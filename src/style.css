@@ -2173,3 +2173,5 @@ body:not([data-phase="finished"]) .result-cloud { display: none; }
 }
 /* Opacity-only arrival: a transform on .intro would become the containing block of the fixed rail above. */
 @keyframes intro-fade { from { opacity: .25; } }
+/* Phone landscape: the coach card grows to show the whole lesson text (EN/中文). */
+@media (max-height: 500px) and (orientation: landscape) { .tutorial-coach { width: min(520px, calc(58vw - 24px)); } .tutorial-copy { max-height: none; overflow: visible; } }
