@@ -523,8 +523,8 @@ try {
     const input = controls.read();
     if (tutorial) prepareTutorialInput(input, autoAssist.isOn());
     else {
+      input.laneAssist = autoAssist.isOn() && !input.throttle; // a held throttle is a driving input too
       if (autoAssist.isOn() && !input.brake) input.throttle = true;
-      input.laneAssist = autoAssist.isOn();
     }
     if (!tutorial && traceRace !== race) { traceRace = race; trace = []; }
     for (let step = 0; step < due.steps; step++) {

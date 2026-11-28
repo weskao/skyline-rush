@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { createRace, startRace, stepRace, requestRaceReset, RACE_TRACKS, ROAD_LIMIT, STEER_RAMP } from '../src/game.js';
 import { COURSE_TRACKS, isModeTrack } from '../src/race-tracks.ts';
 import { CIRCUIT_ID } from '../src/circuit-track.ts';
-import { cornerRate, roadBend, roadDrift, turnAuthority, NOSE_SETTLE } from '../src/corner-force.ts';
-import { steerToward } from '../scripts/pickup-economy.mjs';
+import { cornerRate, roadBend, roadDrift, turnAuthority, ASSIST_IDLE } from '../src/corner-force.ts';
+import { lockFor, steerToward } from '../scripts/pickup-economy.mjs';
 
-// Kart handling (owner, 2026-11-28): steering turns the nose and the car runs along it. Released, the nose lines up
-// with the road within NOSE_SETTLE; a bend sharper than a 700 m radius turns the road away and the car slides to the
-// outside. AUTO is an automatic throttle only.
+// Kart handling (owner, 2026-11-28, fourth report): steering turns the nose and the car runs along it. Released, the
+// nose keeps its direction, not its lane; a bend sharper than a 700 m radius turns the road away and the car meets the
+// outside rail. AUTO keeps the lane only after ASSIST_IDLE with no driving input.
 const TRACKS = [...Object.keys(RACE_TRACKS), ...Object.keys(COURSE_TRACKS), CIRCUIT_ID];
 const modeOf = id => id === CIRCUIT_ID ? 'circuit' : 'time';
 const AUTO = { throttle: true, laneAssist: true };
@@ -70,14 +70,16 @@ test('full lock out-turns every bend at NITRO speed, and an authored kink turns 
   }
 });
 
-test('released on a straight the nose lines up with the road and the slide ends, AUTO on or off', () => {
+// Owner, 2026-11-28 (fourth report): the car moved left or right by itself. It keeps the same direction, not the same
+// lane, as a kart racer does: nothing lines the nose back up while the driver is driving.
+test('released on a straight the nose keeps its direction and the car runs along it, AUTO on or off', () => {
   assert.ok(!racing('neon').sections.some(s => s.to > NEON_STRAIGHT - 50 && s.from < NEON_STRAIGHT + 400), 'no section acts there');
   for (const hz of [30, 60, 120]) for (const input of [AUTO, HANDS_OFF]) {
     const race = racing('neon', 'time', hz), car = race.player;
-    Object.assign(car, { distance: NEON_STRAIGHT, speed: 88, x: -6, steering: 0, heading: .08 });
-    for (let i = 0; i < hz; i++) { car.speed = 88; stepRace(race, input, 1 / hz); }
-    assert.ok(Math.abs(car.heading) < 1e-3, `${hz} Hz: the nose lined up: ${car.heading}`);
-    assert.ok(Math.abs(car.x - (-6 + 88 * .08 * NOSE_SETTLE)) < .01, `${hz} Hz: slid speed x heading x NOSE_SETTLE to ${car.x}`);
+    Object.assign(car, { distance: NEON_STRAIGHT, speed: 88, x: -6, steering: 0, heading: .08, idle: 0 });
+    for (let i = 0; i < hz / 2; i++) { car.speed = 88; stepRace(race, input, 1 / hz); }
+    assert.equal(car.heading, .08, `${hz} Hz: the nose kept its direction`);
+    assert.ok(Math.abs(car.x - (-6 + 88 * Math.sin(.08) / 2)) < .01, `${hz} Hz: ran along the nose to ${car.x}`);
   }
   const race = racing('neon'), car = race.player;
   Object.assign(car, { distance: NEON_STRAIGHT, speed: 88, x: 2, steering: 0, heading: 0 });
@@ -85,22 +87,75 @@ test('released on a straight the nose lines up with the road and the slide ends,
   assert.equal(car.x, 2, 'straight on, it never moves sideways');
 });
 
-// Owner, 2026-11-28 (third report): a slight left or right input shifted the whole car a long way. A 0.1 s tap left
-// .13 rad on the nose for good and reached the rail in 0.97 s.
-test('a short tap moves the car about a metre and it stops there, the same at 30, 60 and 120 FPS', () => {
-  const shift = {};
+// Owner, 2026-11-28 (third report): a slight left or right input shifted the whole car a long way: a 0.1 s tap left
+// .13 rad on the nose and reached the rail in 0.97 s. The turn now builds by the square of the lock's ramp, so a tap is a small
+// turn; it lasts, because the nose never lines itself back up (fourth report).
+test('a short tap turns the nose a little and the car keeps that direction, the same at 30, 60 and 120 FPS', () => {
+  const turned = {};
   for (const hz of [60, 30, 120]) {
     const race = racing('neon', 'time', hz), car = race.player;
     Object.assign(car, { distance: NEON_STRAIGHT, speed: 88, x: 0, steering: 0, heading: 0 });
-    const run = () => { for (let i = 0; i < hz; i++) { car.speed = 88; stepRace(race, { throttle: true, steer: i < hz / 10 && !shift[hz] ? 1 : 0 }, 1 / hz); } };
-    run();
-    shift[hz] = car.x;
-    assert.ok(car.x > .5 && car.x < 1.6, `${hz} Hz: a 0.1 s tap moved the car ${car.x} m`);
-    assert.ok(Math.abs(car.heading) < 1e-3, `${hz} Hz: the nose lined back up: ${car.heading}`);
-    run();
-    assert.ok(Math.abs(car.x - shift[hz]) < .01, `${hz} Hz: it stopped there: ${shift[hz]} -> ${car.x}`);
-    assert.ok(Math.abs(shift[hz] - shift[60]) < .1, `${hz} Hz: ${shift[hz]} m vs ${shift[60]} m at 60 Hz`);
+    for (let i = 0; i < hz / 2; i++) { car.speed = 88; stepRace(race, { throttle: true, steer: i < hz / 10 ? 1 : 0 }, 1 / hz); }
+    turned[hz] = car.heading;
+    assert.ok(car.heading > .02 && car.heading < .05, `${hz} Hz: a 0.1 s tap turned the nose ${car.heading} rad`);
+    const x = car.x;
+    for (let i = 0; i < hz / 2; i++) { car.speed = 88; stepRace(race, HANDS_OFF, 1 / hz); }
+    assert.equal(car.heading, turned[hz], `${hz} Hz: the nose never lined itself back up`);
+    assert.ok(Math.abs(car.x - x - 88 * Math.sin(car.heading) / 2) < .01, `${hz} Hz: the car kept running along it: ${x} -> ${car.x}`);
+    assert.ok(Math.abs(turned[hz] - turned[60]) < .005, `${hz} Hz: ${turned[hz]} rad vs ${turned[60]} rad at 60 Hz`);
   }
+});
+
+// Review of the fourth fix: squaring the lock itself also squared the sensitivity setting (0.4 held a 275 m bend at
+// best, and Neon has 224 m ones) and kept turning the nose after release (a 0.15 s phone tap left .2 rad).
+test('a held part lock turns the nose in proportion, and letting go stops the turn at once', () => {
+  const race = racing('neon'), car = race.player;
+  Object.assign(car, { distance: NEON_STRAIGHT, speed: 88, x: 0, steering: 0, heading: 0 });
+  for (let i = 0; i < 30; i++) { car.speed = 88; car.heading = 0; stepRace(race, { throttle: true, steer: .4 }, 1 / 60); }
+  assert.ok(Math.abs(car.heading - .4 * turnAuthority(88) / 60) < 1e-9, `sensitivity 0.4 turns at 0.4 of full lock: ${car.heading * 60} rad/s`);
+  Object.assign(car, { steering: 0, heading: 0 });
+  for (let i = 0; i < 9; i++) { car.speed = 88; stepRace(race, { throttle: true, steer: 1 }, 1 / 60); }
+  const released = car.heading;
+  assert.ok(released > .05 && released < .12, `a 0.15 s tap turned the nose ${released} rad`);
+  stepRace(race, HANDS_OFF, 1 / 60);
+  assert.ok(car.steering > 0, 'the lock is still unwinding');
+  assert.equal(car.heading, released, 'but the nose stopped turning with the release');
+});
+
+// Owner, 2026-11-28 (fourth report): with AUTO (F2) on, the car may keep its lane by itself only once no button has
+// been pressed for a while, as a kart racer's smart steering does; otherwise nothing moves or turns it.
+test('AUTO keeps the lane only after ASSIST_IDLE with no input: it lines the nose up and follows the bend', () => {
+  for (const hz of [30, 60, 120]) {
+    const race = racing(CIRCUIT_ID, 'circuit', hz), car = race.player, wait = Math.ceil(ASSIST_IDLE * hz);
+    Object.assign(car, { distance: 500, speed: 88, x: 0, steering: 0, heading: 0, idle: 0 });
+    for (let i = 0; i < wait - 1; i++) { car.speed = 88; car.x = 0; stepRace(race, AUTO, 1 / hz); }
+    assert.ok(Math.abs(car.heading) > .2, `${hz} Hz: before ${ASSIST_IDLE} s the bend still turns the road away: ${car.heading}`);
+    for (let i = 0; i < hz; i++) { car.speed = 88; stepRace(race, AUTO, 1 / hz); }
+    assert.ok(Math.abs(car.heading) < 1e-3, `${hz} Hz: the nose lined up with the road: ${car.heading}`);
+    const lane = car.x;
+    let bend = 0;
+    for (let i = 0; i < 3 * hz; i++) { car.speed = 88; bend = Math.max(bend, Math.abs(cornerRate(race, car))); stepRace(race, AUTO, 1 / hz); }
+    assert.ok(bend > .2 && Math.abs(car.x - lane) < .01, `${hz} Hz: followed a ${bend} rad/s bend in its lane: ${lane} -> ${car.x}`);
+    assert.equal(car.railContactSide, 0, `${hz} Hz: never met the rail`);
+  }
+});
+
+test('any driving input hands the nose back at once, and AUTO off never keeps the lane', () => {
+  const presses = [['steer', { steer: .01 }], ['brake', { brake: true }], ['fly', { fly: true }], ['boost', { boost: true }], ['nitro', { nitro: true }], ['AUTO off', { laneAssist: false }]];
+  for (const [name, press] of presses) {
+    const race = racing(CIRCUIT_ID), car = race.player;
+    Object.assign(car, { distance: 500, speed: 88, x: 0, steering: 0, heading: 0, idle: ASSIST_IDLE, fuel: 0, nitro: 0 });
+    for (let i = 0; i < 10; i++) { car.speed = 88; stepRace(race, AUTO, 1 / 60); }
+    assert.ok(car.heading === 0 && car.x === 0 && cornerRate(race, car) !== 0, `${name}: assisted in the bend: ${car.heading}, ${car.x}`);
+    car.speed = 88; stepRace(race, { ...AUTO, ...press }, 1 / 60);
+    const from = car.heading;
+    for (let i = 0; i < 20; i++) { car.speed = 88; stepRace(race, AUTO, 1 / 60); }
+    assert.ok(Math.abs(car.heading - from) > .05, `${name}: the road turns away again: ${from} -> ${car.heading}`);
+  }
+  const race = racing(CIRCUIT_ID), car = race.player;
+  Object.assign(car, { distance: 500, speed: 88, x: 0, steering: 0, heading: 0, idle: 99 });
+  for (let i = 0; i < 20; i++) { car.speed = 88; stepRace(race, HANDS_OFF, 1 / 60); }
+  assert.ok(Math.abs(car.heading) > .05, `AUTO off: the road turned away from a long-released car: ${car.heading}`);
 });
 
 /** The longest stretch of a road gentler than a 700 m radius with no section on it, as [from, to] metres. */
@@ -131,17 +186,16 @@ test('a released car never moves sideways on road gentler than a 700 m radius, o
   assert.equal(car.x, 0, `Tokyo's opening kilometre: drifted to ${car.x}`);
 });
 
-test('released in a bend the road turns away from the nose: it settles at the turn x NOSE_SETTLE and the car slides outward', () => {
+test('released in a bend the road turns away from the nose at speed x curvature', () => {
   const race = racing(CIRCUIT_ID), car = race.player;
   Object.assign(car, { distance: 500, speed: 88, x: 0, steering: 0, heading: 0 });
-  for (let i = 0; i < 60; i++) { car.speed = 88; stepRace(race, HANDS_OFF, 1 / 60); }
-  const settled = cornerRate(race, car) * NOSE_SETTLE;
-  assert.ok(Math.abs(settled) > .02, `the circuit bend turns the road: ${settled}`);
-  assert.ok(Math.abs(car.heading / settled - 1) < .05, `the nose settled off the road: ${car.heading} vs ${settled}`);
-  assert.ok(car.x * Math.sign(settled) > 1.5, `the car slid to the outside: ${car.x}`);
+  let expected = 0;
+  for (let i = 0; i < 30; i++) { car.speed = 88; expected += cornerRate(race, car) / 60; stepRace(race, HANDS_OFF, 1 / 60); }
+  assert.ok(Math.abs(expected) > .1, `the circuit bend turned the road: ${expected}`);
+  assert.ok(Math.abs(car.heading - expected) < 1e-9, `the nose kept its world direction: ${car.heading} vs ${expected}`);
 });
 
-test('steering turns the nose, not the car: no sideways shift, and released the nose lines back up', () => {
+test('steering turns the nose, not the car: no sideways shift, and released the car keeps going where it points', () => {
   const race = racing('neon'), car = race.player;
   Object.assign(car, { distance: NEON_STRAIGHT, speed: 88, x: -8, steering: 0, heading: 0 });
   stepRace(race, { throttle: true, steer: 1 }, 1 / 60);
@@ -150,12 +204,13 @@ test('steering turns the nose, not the car: no sideways shift, and released the 
   assert.ok(Math.abs(car.x + 8 - 88 * Math.sin(turned / 2) / 60) < 1e-12, `moved only along the nose: ${car.x}`);
   for (let i = 0; i < 5; i++) stepRace(race, { throttle: true, steer: 1 }, 1 / 60);
   while (car.steering > 0) stepRace(race, HANDS_OFF, 1 / 60);
-  const held = car.heading;
+  const held = car.heading, x = car.x;
   for (let i = 0; i < 10; i++) stepRace(race, HANDS_OFF, 1 / 60);
-  assert.ok(held > .02 && car.heading < held / 4, `released, the nose lines back up: ${held} -> ${car.heading}`);
+  assert.equal(car.heading, held, 'released, the nose holds its angle');
+  assert.ok(held > 0 && Math.abs(car.x - x - 88 * Math.sin(held) / 6) < .02, `and the car keeps running right along it: ${x} -> ${car.x}`);
 });
 
-test('counter-steer straightens the nose and the car has changed lane', () => {
+test('counter-steer straightens the nose; a lane change ends only when the driver steers back', () => {
   const race = racing('neon'), car = race.player;
   Object.assign(car, { distance: NEON_STRAIGHT, speed: 88, x: -5, steering: 0, heading: 0 });
   for (let i = 0; i < 10; i++) stepRace(race, { throttle: true, steer: 1 }, 1 / 60);
@@ -168,42 +223,39 @@ test('counter-steer straightens the nose and the car has changed lane', () => {
 
 test('holding the lock the bend needs keeps the nose on the road and the car in its lane', () => {
   const race = racing(CIRCUIT_ID), car = race.player;
-  Object.assign(car, { distance: 500, speed: 88, x: 0, steering: 0, heading: 0 });
+  // Already on that lock: the nose keeps whatever angle the ramp up to it would leave.
+  Object.assign(car, { distance: 500, speed: 88, x: 0, heading: 0 });
+  car.steering = lockFor(-cornerRate(race, car), 88);
   for (let i = 0; i < 120; i++) {
     car.speed = 88;
-    stepRace(race, { throttle: true, steer: -cornerRate(race, car) / turnAuthority(88) }, 1 / 60);
+    stepRace(race, { throttle: true, steer: lockFor(-cornerRate(race, car), 88) }, 1 / 60);
   }
   assert.ok(Math.abs(car.x) < .5, `held its lane: ${car.x}`);
   assert.ok(Math.abs(car.heading) < .03, `nose stayed on the road: ${car.heading}`);
 });
 
-// The nose settles instead of turning ever further, so a released car slides out rather than running nose-first into
-// the rail: from the centre it reaches the rail only in a long or tight bend (Cosmic's 228 m radius: 1.45 s, a scrape).
-test('a released car slides to the outside of a bend and never follows it, AUTO on or off', () => {
+test('a released car runs nose-first into the outside rail of the sharpest Coast bend, AUTO off or a hand just lifted', () => {
   const sharpest = sharpestAt('coast', 3000), out = -Math.sign(roadBend('coast', sharpest));
   for (const input of [AUTO, HANDS_OFF]) {
     const race = racing('coast'), car = race.player;
-    Object.assign(car, { distance: sharpest - 40, speed: 88, x: 0, steering: 0, heading: 0 });
-    for (let i = 0; i < 120; i++) { car.speed = 88; stepRace(race, input, 1 / 60); }
-    assert.ok(car.x * out > 1.5, `Coast's sharpest bend carried it ${car.x} m`);
-    const cosmic = racing('cosmic'), released = cosmic.player;
-    Object.assign(released, { distance: sharpestAt('cosmic') - 40, speed: 88, x: 0, steering: 0, heading: 0 });
+    Object.assign(car, { distance: sharpest - 40, speed: 88, x: 0, steering: 0, heading: 0, idle: 0 });
     let steps = 0;
-    for (; steps < 240 && !released.scrape && !released.railContactSide; steps++) { released.speed = 88; stepRace(cosmic, input, 1 / 60); }
-    assert.ok(steps < 120, `Cosmic's sharpest bend: reached the rail in ${(steps / 60).toFixed(2)} s`);
-    assert.equal(Math.sign(released.x), -Math.sign(roadBend('cosmic', sharpestAt('cosmic'))), 'the outside rail');
-    assert.equal(released.heading, 0, 'the rail lines the nose up with the road');
+    for (; steps < 240 && !car.scrape && !car.railContactSide; steps++) { car.speed = 88; stepRace(race, input, 1 / 60); }
+    assert.ok(steps < ASSIST_IDLE * 60, `reached the rail in ${(steps / 60).toFixed(2)} s`);
+    assert.ok(car.railContactSide === Math.sign(car.x) && Math.sign(car.x) === out, 'the outside rail, hit hard');
+    assert.equal(car.heading, 0, 'the rail lines the nose up with the road');
   }
 });
 
-// Owner, 2026-11-28: AUTO is an automatic throttle only. It never holds a lane, corners or steers off a rail.
-test('AUTO changes only the throttle: the same lateral path as AUTO off through a bend, a rail hit, steering, a drift and flight', () => {
-  const cases = [['released', {}, {}], ['steering', { steer: .5 }, {}], ['drifting', { brake: true, steer: -1 }, {}], ['flying', {}, { altitude: 3 }]];
-  for (const hz of [30, 60, 120]) for (const [name, extra, state] of cases) {
+// Owner, 2026-11-28: while the driver is driving, AUTO is an automatic throttle only. It never holds a lane, corners
+// or steers off a rail; hands off, it does nothing either until ASSIST_IDLE has passed.
+test('AUTO in use changes only the throttle: the same lateral path as AUTO off through a bend, a rail hit, steering, a drift and flight', () => {
+  const cases = [['released', {}, {}, ASSIST_IDLE - .1], ['steering', { steer: .5 }, {}, 4], ['drifting', { brake: true, steer: -1 }, {}, 4], ['flying', {}, { altitude: 3 }, ASSIST_IDLE - .1]];
+  for (const hz of [30, 60, 120]) for (const [name, extra, state, seconds] of cases) {
     const [auto, manual] = [AUTO, HANDS_OFF].map(input => {
       const race = racing(CIRCUIT_ID, 'circuit', hz), car = race.player, path = [];
-      Object.assign(car, { distance: 500, speed: 88, x: 0, steering: 0, ...state });
-      for (let i = 0; i < 4 * hz; i++) {
+      Object.assign(car, { distance: 500, speed: 88, x: 0, steering: 0, idle: 0, ...state });
+      for (let i = 0; i < seconds * hz; i++) {
         car.speed = 88;
         stepRace(race, { ...input, ...extra }, 1 / hz);
         path.push([car.x, car.heading, car.steering]);
@@ -219,11 +271,11 @@ test('a released car meets the circuit rail at the same moment at 30, 60 and 120
     const race = racing(CIRCUIT_ID, 'circuit', hz), car = race.player;
     Object.assign(car, { distance: 500, speed: 88, x: 0, steering: 0, heading: 0 });
     let i = 0;
-    for (; i < 6 * hz && !car.railContactSide && !car.scrape; i++) { car.speed = 88; stepRace(race, AUTO, 1 / hz); }
+    for (; i < 6 * hz && !car.railContactSide && !car.scrape; i++) { car.speed = 88; stepRace(race, HANDS_OFF, 1 / hz); }
     return i / hz;
   };
   const reference = contactAt(60);
-  assert.ok(reference < 5, `AUTO hit the rail in the circuit bend after ${reference} s`);
+  assert.ok(reference < 2, `a released car hit the rail in the circuit bend after ${reference} s`);
   for (const hz of [30, 120]) assert.ok(Math.abs(contactAt(hz) - reference) <= 1 / 30, `${hz} FPS: ${contactAt(hz)} s vs ${reference} s`);
 });
 
@@ -348,7 +400,7 @@ test('a hit lines the nose up with the road, and steering turns it through the g
   assert.equal(car.heading, 0, 'the hit lines the nose up');
   race.traffic = [];
   for (let i = 0; i < 30; i++) stepRace(race, { throttle: true, steer: 1 }, 1 / 60);
-  assert.ok(car.cooldown > 0 && car.heading > .15, `still in the grace (${car.cooldown}), the nose turned to ${car.heading}`);
+  assert.ok(car.cooldown > 0 && car.heading > .3, `still in the grace (${car.cooldown}), the nose turned to ${car.heading}`);
 });
 
 test('shortcut corridors and spans keep their authored line', () => {
@@ -370,7 +422,7 @@ test('a released car slides the same per second at 30, 60 and 120 FPS', () => {
   const travel = hz => {
     const race = racing(CIRCUIT_ID, 'circuit', hz);
     Object.assign(race.player, { distance: 500, speed: 88, x: 0, heading: 0 });
-    for (let i = 0; i < hz; i++) stepRace(race, HANDS_OFF, 1 / hz);
+    for (let i = 0; i < hz / 2; i++) stepRace(race, HANDS_OFF, 1 / hz);
     return race.player.x;
   };
   const reference = travel(60);
@@ -378,17 +430,16 @@ test('a released car slides the same per second at 30, 60 and 120 FPS', () => {
   for (const hz of [30, 120]) assert.ok(Math.abs(travel(hz) - reference) < .1, `${hz} FPS: ${travel(hz)} vs ${reference}`);
 });
 
-test('full lock settles the nose at turnAuthority x NOSE_SETTLE, and a diagonal car covers less road than its speed', () => {
+test('the heading never exceeds its cap, and a diagonal car covers less road than its speed', () => {
   const race = racing('neon'), car = race.player;
   Object.assign(car, { distance: NEON_STRAIGHT, speed: 88, x: -ROAD_LIMIT, steering: 0, heading: 0 });
   let max = 0;
   for (let i = 0; i < 60 && !car.railContactSide; i++) { car.speed = 88; stepRace(race, { throttle: true, steer: 1 }, 1 / 60); max = Math.max(max, car.heading); }
-  assert.ok(Math.abs(max - turnAuthority(88) * NOSE_SETTLE) < .001, `heading peaked at ${max}`);
+  assert.ok(max > .3 && max <= .5, `heading peaked at ${max}`);
   Object.assign(car, { distance: NEON_STRAIGHT, x: -ROAD_LIMIT, steering: 0, heading: .4, railContactSide: 0, cooldown: 0 });
   const from = car.distance;
   car.speed = 88; stepRace(race, HANDS_OFF, 1 / 60);
-  // The nose settles from .4 to .34 rad within the step.
-  assert.ok(car.distance - from < 88 / 60 * .95, `weaving gains no ground: ${(car.distance - from) * 60} m/s along the road`);
+  assert.ok(car.distance - from < 88 / 60 * .93, `weaving gains no ground: ${(car.distance - from) * 60} m/s along the road`);
 });
 
 test('Endless on every track stays finite on the road, across mirrored runs', () => {

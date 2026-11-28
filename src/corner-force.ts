@@ -1,6 +1,6 @@
-// Kart handling (owner, 2026-11-28): steering turns the nose and the car runs along it. Released, the nose lines back
-// up with the road within NOSE_SETTLE, so a tap is a small lane shift; a bend still turns the road away and carries a
-// released car outward. AUTO is an automatic throttle only, never a lane keeper.
+// Kart handling (owner, 2026-11-28): steering turns the nose and the car runs along it. Released, the nose keeps its
+// direction, not its lane: nothing lines it back up, and a bend turns the road away from it. Only AUTO, after
+// ASSIST_IDLE with no driving input, lines the nose up and follows the road.
 import { CROSSWIND_SPEED, ROAD_LIMIT } from './game.js'; // read only inside functions, so an import cycle cannot hit the TDZ
 import { legacyClassicRoad } from './classic-road-routes.ts';
 import type { CourseGraph } from './course-graph.ts';
@@ -23,14 +23,18 @@ const MAX_HEADING = .5; // rad, about 29 degrees off the road
 // Owner, 2026-11-28 (third report): a road gentler than a 700 m radius reads straight and never turns away from the nose.
 // Only 0-51% of each track is exactly straight; unthresholded, Tokyo's 9.5 km opening curve put a released car in the rail.
 const STRAIGHT_TURN = 1 / 700;
-/** s the nose takes to line up with the road: a 0.1 s tap at 88 m/s moves the car 1.2 m and stops (it kept sliding 11.7 m/s). */
-export const NOSE_SETTLE = .1;
+/** s the nose takes to line up with the road once AUTO's lane keeping takes over. */
+const NOSE_SETTLE = .1;
+/** s with no driving input before AUTO keeps the lane; any press hands the nose straight back. */
+export const ASSIST_IDLE = 1.5;
 
 interface ForceRace { trackId: string; elapsed: number; course?: CourseRuntime; endless?: { practice?: boolean } }
 interface ForceCar {
   distance: number; x: number; speed: number; altitude: number; steering: number; cooldown: number; impact?: { time: number } | null;
-  span?: boolean; inShortcut?: boolean; section?: string | null; heading?: number;
+  span?: boolean; inShortcut?: boolean; section?: string | null; heading?: number; idle?: number;
 }
+/** `laneAssist` is AUTO with the throttle untouched (src/main.js). */
+interface ForceInput { steer?: number; brake?: boolean; fly?: boolean; boost?: boolean; nitro?: boolean; laneAssist?: boolean }
 
 const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
 const yaw = (forward: readonly number[]): number => Math.atan2(forward[0], -forward[2]);
@@ -73,7 +77,7 @@ function edgeTurn(graph: CourseGraph, edgeId: string, localS: number): number {
 /** The road's turn in rad/m at a distance, capped at MAX_BEND (positive yaws the road toward +x). */
 export const roadBend = (id: string, distance: number): number => clamp(roadTurn(id, distance), -MAX_BEND, MAX_BEND);
 
-/** rad/s full lock turns the nose at this speed. */
+/** rad/s a held full lock turns the nose at this speed; a part lock turns it in proportion. */
 export const turnAuthority = (speed: number): number => TURN_RATE * Math.min(1, Math.max(0, speed) / FULL_TURN_SPEED);
 
 // A knocked car is never turned back into what it hit during the knock's grace (clamp -> shove loop).
@@ -112,15 +116,24 @@ export const roadAdvance = (car: { speed: number; heading?: number }, dt: number
 
 /**
  * Metres of sideways travel this step. Steering turns the nose (`heading`, rad, positive toward +x) at up to
- * `turnAuthority`, and a bend turns the road away from it at `cornerRate`; the car runs along the nose, which lines
- * back up with the road over `NOSE_SETTLE`. Released, the car stops sliding on a straight and slides outward in a bend.
- * A drift keeps the road's line and slides sideways by the lock; crosswind moves every car.
+ * `turnAuthority`, and a bend turns the road away from it at `cornerRate`; the car runs along the nose and the nose
+ * keeps its direction. With AUTO on and no driving input for `ASSIST_IDLE`, the nose lines up with the road over
+ * `NOSE_SETTLE` and follows it instead. A drift keeps the road's line and slides sideways by the lock; crosswind
+ * moves every car.
  */
-export function roadDrift(race: ForceRace, car: ForceCar, section: { dir?: number } | undefined, drifting: boolean, dt: number): number {
+export function roadDrift(race: ForceRace, car: ForceCar, section: { dir?: number } | undefined, drifting: boolean, dt: number, input?: ForceInput, steeringWas = car.steering): number {
   const wind = car.section === 'crosswind' ? (section?.dir ?? 1) * CROSSWIND_SPEED : 0;
+  const driving = !input?.laneAssist || input.steer || input.brake || input.fly || input.boost || input.nitro;
+  car.idle = driving ? 0 : (car.idle ?? 0) + dt;
   if (drifting) { car.heading = 0; return (car.steering * Math.min(9, car.speed * 0.22) * DRIFT_LATERAL + wind) * dt; }
-  // Trapezoid step of heading' = turn - heading / NOSE_SETTLE: the slide after a tap totals the same at any frame rate.
-  const from = car.heading ?? 0, settle = dt / NOSE_SETTLE / 2, turn = car.steering * turnAuthority(car.speed) + cornerRate(race, car);
+  const assist = car.idle >= ASSIST_IDLE, from = car.heading ?? 0;
+  // Trapezoid step of heading' = -heading / NOSE_SETTLE while assisting: the same line-up at any frame rate.
+  const settle = assist ? dt / NOSE_SETTLE / 2 : 0;
+  // The turn builds by the square of the lock's ramp toward the held input, so a tap is a small turn and the
+  // sensitivity setting stays a plain factor; letting go stops the turn at once.
+  // Read at the step's midpoint lock, so a tap turns the nose the same at any frame rate.
+  const held = Math.abs(input?.steer ?? 0), mid = (steeringWas + car.steering) / 2, lock = held ? mid * Math.min(1, Math.abs(mid) / held) : 0;
+  const turn = assist ? 0 : lock * turnAuthority(car.speed) + cornerRate(race, car);
   const heading = clamp((from * (1 - settle) + turn * dt) / (1 + settle), -MAX_HEADING, MAX_HEADING);
   car.heading = heading;
   // The midpoint heading keeps the slide the same per second at any frame rate.

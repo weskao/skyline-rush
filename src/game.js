@@ -171,7 +171,7 @@ export function createRace(trackId = 'coast', modifier = null, presentation = {}
       impact: null, landing: null, steering: 0, railContactSide: 0, boosting: false, braking: false,
       nearMiss: null, nearMisses: 0, combo: 0, scrape: null, scrapeCooldown: 0, flyBuffer: 0,
       poweredFlightTime: 0, flightBoosted: false,
-      section: null, inShortcut: false, falls: 0, fall: null, span: false, heading: 0,
+      section: null, inShortcut: false, falls: 0, fall: null, span: false, heading: 0, idle: 0,
       gapFallStreak: /** @type {import('./gap-recovery-seat.ts').GapFallStreak | null} */ (null),
       nitro: 0, nitroTime: 0, nitroHeld: false, nitroUses: 0, nitroBurst: 0, nitroChain: 0, longestCombo: 0,
       slipstream: { time: 0, active: false, paid: false },
@@ -322,9 +322,9 @@ export function stepRace(race, input, dt) {
   trackPhaseExit(race, dt);
   for (const name of MYSTERY_EFFECTS) car.effects[name] = Math.max(0, car.effects[name] - dt);
   // Linear ramp: full deflection takes STEER_RAMP seconds (longer on ice), like an analog stick.
-  const ramp = STEER_RAMP * (car.section === 'ice' ? ICE_RAMP_FACTOR : 1);
+  const ramp = STEER_RAMP * (car.section === 'ice' ? ICE_RAMP_FACTOR : 1), steeringWas = car.steering;
   car.steering += clamp(steer - car.steering, -dt / ramp, dt / ramp);
-  const lateralPosition = car.x + roadDrift(race, car, section, drifting, dt);
+  const lateralPosition = car.x + roadDrift(race, car, section, drifting, dt, input, steeringWas);
   const previousX = car.x;
   car.x = meetRail(car, lateralPosition);
   // Re-arm sustained rail contact only after the car pulls clear.

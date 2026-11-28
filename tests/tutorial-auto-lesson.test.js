@@ -157,7 +157,7 @@ test('main.js drives the tutorial from AUTO and leaves the race rule alone', () 
   assert.match(main, /prepareTutorialInput\(input, autoAssist\.isOn\(\)\)/);
   assert.match(main, /createInteractiveTutorial\(autoAssist\.isOn\)/);
   assert.match(main, /if \(autoAssist\.isOn\(\) && !input\.brake\) input\.throttle = true;/);
-  assert.match(main, /input\.laneAssist = autoAssist\.isOn\(\);/);
+  assert.match(main, /input\.laneAssist = autoAssist\.isOn\(\) && !input\.throttle;/);
 });
 
 test('with AUTO on, no touch lesson line names the accelerator: GAS is hidden then', () => {
