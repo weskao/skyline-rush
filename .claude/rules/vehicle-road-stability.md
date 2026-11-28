@@ -26,7 +26,8 @@ paths:
 
 These rules cover the player, rivals, traffic, ghost, home previews and future tracks. A
 fix for Sky Spiral must also be checked on the four classic and five World Tour tracks.
-Keep the arcade driving feel; do not replace it with a new physics engine.
+Keep the arcade driving feel (the v0.33.0 road-relative lateral model, owner 2026-11-28 sixth report); do not
+replace it with a new physics engine.
 
 ## One road coordinate system
 
@@ -80,54 +81,41 @@ Keep the arcade driving feel; do not replace it with a new physics engine.
 
 - Drift tuning lives only in `src/drive-rules.ts` (`DRIFT_*`, `driftTier`) and the shared
   `stepRace` drift block; a track or course never adds its own drift constants or rules.
-- Any lateral road force skips the car while `drifting`, so a drift slides at exactly
-  `DRIFT_LATERAL` x the steering rate on every road. Only hazards that push every car (crosswind
-  sections) still act during a drift.
+- A drift slides `steering * min(9, speed * .22) * DRIFT_LATERAL` m/s on every road, in the shared
+  lateral step of `stepRace`. Only hazards that push every car (crosswind sections) still act during a drift.
 
-## Corner push and AUTO's rail recovery (all tracks)
+## Steering, bends and rail contact (all tracks)
 
-Owner brief, 2026-11-22: cornering needs real steering, with a forgiving assist. Owner, 2026-11-24:
-corners still passed themselves (the sharpest bend needed ≤ 31% lock), so the push doubled, Mario Kart-like.
-- One corner force for every track, in `src/corner-force.ts` (`roadDrift`). It pushes a grounded car
-  outward, `clamp(-turn*.5*max(0, speed-35)^2, ±6)` m/s: the sharpest bend at 88 m/s needs two thirds
-  of the 9 m/s steering authority, NITRO saturates it and a drift (no push) is the tight line. Corner plus
-  crosswind is clamped to ±7 m/s (`MAX_FORCE`), so full lock always keeps 2 m/s to steer out. Road ids read `trackFrame`, graph courses
-  read the car's own edge (`currentEdgeId`, `localS`), and Endless on a long-form id reads the shared
-  highway. Curvature is cached lazily per 4 m cell; track geometry is immutable, so a cell is never
-  invalidated. Never add a per-track push or a second curvature table.
-- A force derived from `Math.sin/cos/atan2` is snapped before it enters the simulation (`TURN_STEPS`,
-  2^-30 rad/m). Engines differ in the last bit of trig results: unsnapped, the push passed on a Mac
-  (Node 24, arm64) and broke 9 legacy replay hashes on CI (Node 22, x64). A local run on any Node
-  cannot prove portability; only CI can. Guard: the last-bit trig test in `tests/corner-force.test.js`.
-- **The bend turns the road away from the nose, it does not push the car** (owner, 2026-11-25: a released
-  car must hit the wall nose-first, not appear to steer itself). `roadDrift` keeps `car.heading` (rad, positive
-  toward +x): a bend grows it at `NOSE_TURN` (.35 rad/s) × the lock the push above asks for, and the car slides
-  `speed * sin(heading)`, so a released car's slide accelerates until the rail. Steering against the heading first
-  turns the nose back at the same rate, and also settles it (exponentially, fully once the lock matches the bend);
-  only the lock left over moves the car across. Held at the bend's lock the car keeps its lane as the old constant
-  push did. A heading accumulates only from bends; straights keep the arcade lane change (no counter-steer).
-  The rail clamp (`meetRail`), a knock's grace, a drift and a road recovery reset it to 0. The drawn car yaws by
-  it (`smoothDriftYaw`). Full real-car heading physics on straights is deferred (`TODO.md`).
-- **Rail hits are judged by impact angle** (`resolveRail`): sideways over forward travel in the contact step,
-  whatever carried the car there. Below `SCRAPE_RATIO` (about 6°) with less than .9 lock it scrapes; steeper is
-  a hard hit (75% speed kept). A released car in a sharp bend arrives nose-first and hits hard.
-- Half strength in the air (`AIR_SHARE`, owner 2026-11-25: taking off must not skip a corner). Off while
-  drifting, in tutorial practice, on a Frostbite span, inside a shortcut corridor,
-  and during a knock's 1.5 s grace, so a car is never pressed back into what it hit (clamp -> shove).
-- AUTO (`laneAssist`) never softens a corner (owner, 2026-11-25): a hands-free car runs on into the
-  rail and hits it. Only after a move really reached the rail (`meetRail`, below the 1.3 m rail
-  height) does `assistSteer` steer back toward the centre at .85 lock on the normal steering ramp,
-  and it lets go 1.5 m from the centre, so the corner carries the car out again. .85 beats the 7 m/s
-  force cap (7.65 m/s) yet stays under the .9 lock that makes a rail touch a hard hit. Any player
-  steering cancels it; AUTO off never steers. It writes `autoRecover` only while AUTO is on, so
-  non-AUTO replays keep their state. AUTO keeps auto-throttle.
-- Test bots that steer a lane read `cornerRate(race, car)` and the nose's slide `speed * sin(heading)` to lean
-  into the bend (the shared `botInput` in `scripts/pickup-economy.mjs`), like a player. Bots that pin a lane
-  also set `heading = 0`, or the nose keeps turning under the pinned car.
-- Forks read the lane the driver chose: `forkLateral(x, cornerDrift)` discounts what the corners
-  carried. An inward move (rail clamp, a placed lane, steering back) shrinks it; steering outward
-  clears it. Guard: `tests/corner-force.test.js` (all 17 tracks, AUTO on and off, a lane keeper at
-  88 m/s and NITRO, 30/60/120 FPS, forks, AUTO's rail recovery, knock grace).
+Owner, 2026-11-28, sixth report (replaces the same day's corner push, lane-shift, self-aligning-nose and kart
+models in `src/corner-force.ts`): "like v0.33.0: pressing left or right only moves the car a little, and the nose
+keeps pointing forward. The car must never drift left or right, or corner, by itself; I do that myself." The kart
+model (the nose kept its direction, a bend turned the road away from it, AUTO lined it back up after 1.5 s idle)
+read as the car steering itself.
+
+- **The car is road-relative and only the player moves it sideways.** `stepRace` moves the car
+  `steering * min(9, speed * .22)` m/s (times `DRIFT_LATERAL` in a drift), plus `CROSSWIND_SPEED` toward the
+  section's `dir` on a crosswind section, then clamps `x` to `ROAD_LIMIT`. `car.steering` ramps toward the held
+  input over `STEER_RAMP` (×`ICE_RAMP_FACTOR` on ice) and back to 0 the same way, so after a release the car stops
+  moving sideways within that ramp and then holds its `x`. Distance advances `speed * dt`. This is the v0.33.0
+  model without its `classicCornerPush` and `laneAssist`.
+- **Nothing else changes `x`.** A bend, a kink, a fork, speed, NITRO, BOOST, FLY, braking and AUTO never move the
+  car sideways, so a released car keeps its lane through every bend on every track. Never add a corner push, a
+  heading that a bend turns, a lane pull, a centring force or an idle assist: each reads as the car steering
+  itself. The only sideways forces are the held lock, a brake-and-steer drift, crosswind sections and contact
+  handling (rails, knocks, car separation, road recovery). A new one needs the owner's approval and an entry here.
+- **The nose points along the road.** The drawn car yaws only for a drift (`smoothDriftYaw`), never by a heading.
+- **AUTO is an automatic throttle only**: the lateral path is identical with AUTO on and off. There is no
+  `laneAssist` input.
+- Test bots (`scripts/pickup-economy.mjs`) steer by their `x` error, as in v0.33.0: nothing turns the car away,
+  so there is no bend to hold a lock against.
+- **Rail hits are judged by impact angle** (`resolveRail`): sideways over forward travel in the contact step.
+  Below `SCRAPE_RATIO` with less than .9 lock it scrapes (92% speed kept, placed 1 m inside the rail); steeper is
+  a hard hit (75% kept, `knock` places it about 1 m inside at 88 m/s). Both arm `railContactSide`, so one contact
+  is one penalty until the car pulls 1.2 m clear. A held lock steers straight back into the rail (still the same
+  contact), so a car leaves the rail by releasing or counter-steering.
+- Guard: `tests/lateral-steering.test.js` (every track, AUTO on and off, 30/60/120 FPS; *a released car keeps its
+  x through every bend on every track*, *held full lock moves min(9, .22 v) m/s* and *released, the car stops
+  moving sideways within STEER_RAMP* are RED on 2ddb4091).
 - Guard: `tests/drift-all-tracks.test.js` iterates `RACE_TRACKS`, `COURSE_TRACKS`, the circuit and
   Endless, so a newly registered track is checked without edits; a track it cannot cover is a gap
   to fix in the test, not a skip.
