@@ -2,7 +2,6 @@
 // runtime (spec §5.3, H1–H7). Every hook is `race.course ? <graph path> : <legacy expression, verbatim>`.
 import { physicalGap } from './circuit-track.ts';
 import { chooseCourseNextEdge } from './course-ai-standings.ts';
-import { roadAdvance } from './corner-force.ts';
 import { routeLength, sampleRoute } from './course-route-frame.ts';
 import { COURSE_RUNTIMES, isCourseRuntime } from './course-runtimes.ts';
 import { chooseBranchByLateral, carOf, courseCarsGap, courseNoRoadAt, courseRemaining, createCourseRuntime, placeCourseCar,
@@ -103,7 +102,7 @@ function recover(rt: CourseRuntime, id: string): { edgeId: string; localS: numbe
 export function stepCoursePlayer(race: CourseHost, dt: number, contact: Contact): false {
   const rt = race.course!, player = race.player, { travel, edgeStart } = rt.cars.get(PLAYER_ID)!;
   const prevEdge = travel.currentEdgeId, prevS = travel.localS;
-  const event = stepCar(rt, PLAYER_ID, player, roadAdvance(player, dt),
+  const event = stepCar(rt, PLAYER_ID, player, player.speed * dt,
     () => chooseBranchByLateral(rt.spec.graph, prevEdge, player.x, BRANCH_DEADBAND));
   if (event === 'rejected' || (courseNoRoadAt(rt, PLAYER_ID) && player.altitude < GAP_CLEARANCE)) {
     const seat = recover(rt, PLAYER_ID);

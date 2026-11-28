@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { createRace, stepRace, useHeldItem } from '../src/game.js';
 import { isFollowingVehicle } from '../src/player-contacts.js';
 import { placeCourseCar } from '../src/course-race.ts';
-import { steerToward } from '../scripts/pickup-economy.mjs';
 import { Box3 } from 'three';
 import { CAR_STYLES, TRAFFIC_CAR_STYLES, makeCar } from '../src/car-model.js';
 
@@ -182,8 +181,7 @@ test('the player can steer into a lane that becomes free and accelerate past the
   const { race, player, leader, left } = packedRoad();
   for (let i = 0; i < 30; i++) tick(race);
   race.traffic = race.traffic.filter(other => other !== left);
-  // A kart changes lane by turning the nose out and counter-steering it straight in the freed lane.
-  for (let i = 0; i < 180; i++) stepRace(race, { throttle: true, steer: steerToward(race, player, Math.max(-.1, Math.min(.1, (left.x - player.x) * .1))) }, 1 / 60);
+  for (let i = 0; i < 180; i++) stepRace(race, { throttle: true, steer: -0.4 }, 1 / 60);
   assert.equal(player.collisions, 1);
   assert.ok(player.x < -2 && player.distance > leader.distance + 4.4);
 });

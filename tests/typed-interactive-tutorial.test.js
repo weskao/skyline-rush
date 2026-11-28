@@ -8,11 +8,11 @@ test('interactive tutorial uses one typed state controller without a duplicate l
   assert.equal(existsSync(new URL('../src/interactive-tutorial.js', import.meta.url)), false);
 });
 test('guided input only supplies safe auto-throttle and never invents steering', () => {
-  const input = { steer: 0, brake: false, throttle: false, laneAssist: true };
+  const input = { steer: 0, brake: false, throttle: false };
   assert.equal(prepareTutorialInput(input, true), input);
   assert.equal(input.steer, 0);
   assert.equal(input.throttle, true);
-  assert.equal(input.laneAssist, false);
+  assert.deepEqual(Object.keys(input).sort(), ['brake', 'steer', 'throttle']);
   const braking = { steer: 0, brake: true, throttle: false };
   prepareTutorialInput(braking, true);
   assert.equal(braking.throttle, false);
