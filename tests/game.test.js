@@ -379,7 +379,8 @@ test('AUTO never moves a released car toward a lane centre, and steering still w
 test('a shallow barrier touch scrapes: 0.92 speed, back on the road, no collision, combo kept, once per scrape', () => {
   const race = racing();
   Object.assign(race.player, { speed: 60, x: ROAD_LIMIT, steering: 0.3, combo: 3 });
-  advance(race, 0.3, { steer: 0.3 });
+  stepRace(race, { steer: 0.3 }, 1 / 60);
+  advance(race, 0.3 - 1 / 60); // released: a held lock steers straight back into the rail
   const car = race.player;
   assert.equal(car.impact, null);
   assert.equal(car.collisions, 0);
@@ -389,7 +390,7 @@ test('a shallow barrier touch scrapes: 0.92 speed, back on the road, no collisio
   assert.ok(car.speed < 60 * 0.92 && car.speed > 60 * 0.92 - 1.5);
 });
 
-test('lane assist leaves active steering unchanged in either direction', () => {
+test('the retired laneAssist flag leaves active steering unchanged in either direction', () => {
   for (const steer of [-0.5, 0.5]) {
     const manual = racing();
     const assisted = racing();
@@ -595,7 +596,8 @@ test('crosswind pushes the car sideways only inside its zone', () => {
   const inside = racingOn('canyon');
   Object.assign(inside.player, { distance: wind.from + 10, speed: 30, x: 0 });
   const outside = racingOn('canyon');
-  Object.assign(outside.player, { distance: wind.from - 200, speed: 30, x: 0 });
+  Object.assign(outside.player, { distance: 3600, speed: 30, x: 0 });
+  assert.ok(RACE_TRACKS.canyon.sections.every(s => s.type !== 'crosswind' || s.from > 3700 || s.to < 3600));
   advance(inside, 0.5);
   advance(outside, 0.5);
   assert.ok(inside.player.x * (wind.dir ?? 1) > 1);

@@ -522,10 +522,7 @@ try {
     if (countingDown && previousPhase === 'countdown' && !document.hidden && !world.raceFramePending(race)) advanceCountdown(race, Math.max(0, rawDelta));
     const input = controls.read();
     if (tutorial) prepareTutorialInput(input, autoAssist.isOn());
-    else {
-      if (autoAssist.isOn() && !input.brake) input.throttle = true;
-      input.laneAssist = autoAssist.isOn();
-    }
+    else if (autoAssist.isOn() && !input.brake) input.throttle = true;
     if (!tutorial && traceRace !== race) { traceRace = race; trace = []; }
     for (let step = 0; step < due.steps; step++) {
       captureRaceMotion(race, previousMotion); stepRace(race, input, SIM_STEP); if (!tutorial) captureWave3RaceTelemetry(race);

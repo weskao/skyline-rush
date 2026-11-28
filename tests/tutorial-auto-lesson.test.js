@@ -24,11 +24,11 @@ function lesson(initial) {
 
 test('tutorial throttle follows the race rule for AUTO and never steers', () => {
   for (const auto of [true, false]) for (const brake of [true, false]) {
-    const input = { steer: .3, brake, throttle: false, laneAssist: true };
+    const input = { steer: .3, brake, throttle: false };
     assert.equal(prepareTutorialInput(input, auto), input);
     assert.equal(input.throttle, auto && !brake);
+    assert.deepEqual(Object.keys(input).sort(), ['brake', 'steer', 'throttle'], 'no steering aid is added');
     assert.equal(input.steer, .3);
-    assert.equal(input.laneAssist, false);
   }
   assert.equal(prepareTutorialInput({ throttle: true }, false).throttle, true, 'AUTO off keeps the held accelerator');
 });
@@ -157,7 +157,7 @@ test('main.js drives the tutorial from AUTO and leaves the race rule alone', () 
   assert.match(main, /prepareTutorialInput\(input, autoAssist\.isOn\(\)\)/);
   assert.match(main, /createInteractiveTutorial\(autoAssist\.isOn\)/);
   assert.match(main, /if \(autoAssist\.isOn\(\) && !input\.brake\) input\.throttle = true;/);
-  assert.match(main, /input\.laneAssist = autoAssist\.isOn\(\);/);
+  assert.doesNotMatch(main, /laneAssist/, 'AUTO is a throttle only: no lane assist input');
 });
 
 test('with AUTO on, no touch lesson line names the accelerator: GAS is hidden then', () => {

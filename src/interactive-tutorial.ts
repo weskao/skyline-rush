@@ -8,7 +8,7 @@ import type { EndlessState } from './endless-highway.ts';
 export const TUTORIAL_STEPS = Object.freeze(['throttle', 'left', 'right', 'brake', 'drift', 'fly', 'land', 'boost', 'airChain', 'barrelRoll', 'nitro'] as const);
 export type TutorialStep = typeof TUTORIAL_STEPS[number];
 export interface TutorialInput {
-  throttle?: boolean; brake?: boolean; laneAssist?: boolean; steer?: number;
+  throttle?: boolean; brake?: boolean; steer?: number;
   fly?: boolean; boost?: boolean; nitro?: boolean;
 }
 
@@ -26,10 +26,9 @@ const SPENT_RING_METERS = 60;
 // AUTO passes lesson 1 by itself, so its copy stays up this long first.
 const AUTO_READ_SECONDS = 3;
 
-/** The race's AUTO rule without its lane assist: lessons never steer for the player. */
+/** The race's AUTO rule: an automatic throttle that never steers. */
 export function prepareTutorialInput(input: TutorialInput, autoOn: boolean): TutorialInput {
   if (autoOn && !input.brake) input.throttle = true;
-  input.laneAssist = false;
   return input;
 }
 
