@@ -42,7 +42,7 @@ pre-2026-11-07 baseline (user: more variety, but collecting must not get much ha
   (row, train odds per slot) and `ringDensity` (ring slots only, pickups unchanged): Neon's 10 km rolls fewer rows
   and more trains, or rows pass one shape in three game-wide (`tests/ring-rows.test.js`), and 1.45 times the ring
   slots, because the lines take 2.9 km of the lap from the random rings (22 rings a km or more). A line
-  that runs through a landmark moves, never the landmark; swings go with a bend's corner push, not against it. The
+  that runs through a landmark moves, never the landmark; swings go the way a bend runs a released car wide, not against it. The
   lines do not scale with the grid, so a change re-pins Neon in `tests/scaled-layout.test.js`, the parity, density
   and variety locks and the replay fixture; a mixed-Gauntlet hoop still replaces a line ring within 30 m
 - each shortcut corridor's reward line: a cell every 60 m from `from + 30` and a tank halfway (`createPickups`)

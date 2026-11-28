@@ -26,7 +26,7 @@ paths:
 
 These rules cover the player, rivals, traffic, ghost, home previews and future tracks. A
 fix for Sky Spiral must also be checked on the four classic and five World Tour tracks.
-Keep the arcade driving feel (the v0.33.0 road-relative lateral model, owner 2026-11-28 sixth report); do not
+Keep the arcade driving feel (road-relative with a nose heading, owner 2026-11-29 seventh report); do not
 replace it with a new physics engine.
 
 ## One road coordinate system
@@ -86,36 +86,46 @@ replace it with a new physics engine.
 
 ## Steering, bends and rail contact (all tracks)
 
-Owner, 2026-11-28, sixth report (replaces the same day's corner push, lane-shift, self-aligning-nose and kart
-models in `src/corner-force.ts`): "like v0.33.0: pressing left or right only moves the car a little, and the nose
-keeps pointing forward. The car must never drift left or right, or corner, by itself; I do that myself." The kart
-model (the nose kept its direction, a bend turned the road away from it, AUTO lined it back up after 1.5 s idle)
-read as the car steering itself.
+Owner, 2026-11-29, seventh report (replaces the sixth report's "nothing turns the car" model): "whether or not AUTO
+(F2) is on, the car keeps going where its nose points instead of turning by itself to hold its lane. A U-turn must
+be taken by drifting or slowing down; an assist must not get the car round by bumping into the rails and correcting
+again and again." The owner chose the hybrid model, with rail assist as a separate setting, off by default.
+Sixth report (2026-11-28, still in force for straights): "pressing left or right only moves the car a little, and
+the nose keeps pointing forward."
 
-- **The car is road-relative and only the player moves it sideways.** `stepRace` moves the car
-  `steering * min(9, speed * .22)` m/s (times `DRIFT_LATERAL` in a drift), plus `CROSSWIND_SPEED` toward the
-  section's `dir` on a crosswind section, then clamps `x` to `ROAD_LIMIT`. `car.steering` ramps toward the held
-  input over `STEER_RAMP` (×`ICE_RAMP_FACTOR` on ice) and back to 0 the same way, so after a release the car stops
-  moving sideways within that ramp and then holds its `x`. Distance advances `speed * dt`. This is the v0.33.0
-  model without its `classicCornerPush` and `laneAssist`.
-- **Nothing else changes `x`.** A bend, a kink, a fork, speed, NITRO, BOOST, FLY, braking and AUTO never move the
-  car sideways, so a released car keeps its lane through every bend on every track. Never add a corner push, a
-  heading that a bend turns, a lane pull, a centring force or an idle assist: each reads as the car steering
-  itself. The only sideways forces are the held lock, a brake-and-steer drift, crosswind sections and contact
-  handling (rails, knocks, car separation, road recovery). A new one needs the owner's approval and an entry here.
-- **The nose points along the road.** The drawn car yaws only for a drift (`smoothDriftYaw`), never by a heading.
-- **AUTO is an automatic throttle only**: the lateral path is identical with AUTO on and off. There is no
-  `laneAssist` input.
-- Test bots (`scripts/pickup-economy.mjs`) steer by their `x` error, as in v0.33.0: nothing turns the car away,
-  so there is no bend to hold a lock against.
-- **Rail hits are judged by impact angle** (`resolveRail`): sideways over forward travel in the contact step.
-  Below `SCRAPE_RATIO` with less than .9 lock it scrapes (92% speed kept, placed 1 m inside the rail); steeper is
-  a hard hit (75% kept, `knock` places it about 1 m inside at 88 m/s). Both arm `railContactSide`, so one contact
-  is one penalty until the car pulls 1.2 m clear. A held lock steers straight back into the rail (still the same
-  contact), so a car leaves the rail by releasing or counter-steering.
-- Guard: `tests/lateral-steering.test.js` (every track, AUTO on and off, 30/60/120 FPS; *a released car keeps its
-  x through every bend on every track*, *held full lock moves min(9, .22 v) m/s* and *released, the car stops
-  moving sideways within STEER_RAMP* are RED on 2ddb4091).
+- **The car is road-relative with a nose heading** (`noseStep` in `src/nose-steer.ts`). `car.heading` (rad,
+  positive toward +x, at most `MAX_HEADING`) is the nose's angle off the road. Released, the nose keeps its world
+  direction: a bend turns the road away from it at `cornerRate` (`-speed * turn`, turn capped at `MAX_BEND` 1/60
+  rad/m, 0 on road gentler than a 700 m radius), and the car slides `speed * sin(heading)` toward the outer rail.
+  On a straight the heading stays 0 and a press moves the car `steering * min(9, speed * .22)` m/s, as in v0.33.0.
+  `car.steering` ramps over `STEER_RAMP` (×`ICE_RAMP_FACTOR` on ice).
+- **A held lock turns the nose with the road, limited by grip.** `turnAuthority = min(.1 v, GRIP / v)` rad/s with
+  `GRIP` 65 m/s²: every classic bend holds at 88 m/s, a 60 m hairpin at 62 m/s. Only a lock against the nose's
+  angle turns it, never past the road's line; authority left over moves the car as on a straight. A bend tighter
+  than grip at speed needs the brake or a drift: a drift (brake + steer) keeps the road's line (heading 0) and
+  slides `DRIFT_LATERAL` of the lock.
+- **The rail lines the nose up.** `meetRail` stops the car at `ROAD_LIMIT` and sets heading 0, so a released car in
+  a bend makes one contact and slides along the rail. Rail hits are judged by impact angle (`resolveRail`): below
+  `SCRAPE_RATIO` with less than .9 lock it scrapes (92% speed kept, placed 1 m inside); steeper is a hard hit (75%
+  kept, `knock`). Both arm `railContactSide`, one contact is one penalty until the car pulls 1.2 m clear. A knocked
+  car, a span, a shortcut corridor and Endless practice keep the road's line.
+- **Nothing else turns the car.** Speed, NITRO, BOOST, FLY, braking and AUTO never steer it; a flying car runs wide
+  exactly as a grounded one. Other sideways forces: crosswind sections (`CROSSWIND_SPEED` on top of the nose), the
+  held lock, a drift and contact handling. A new one needs the owner's approval and an entry here.
+- **AUTO is an automatic throttle only**: the lateral path is identical with AUTO on and off.
+- **Rail assist is opt-in** (Settings, `railAssist`, off by default; reaches `stepRace` as `input.railAssist`). Like a
+  kart racer's smart steering it only straightens a nose that would reach the rail within `ASSIST_HORIZON` (.9 s),
+  as a full lock away from the rail, and never when the driver steers toward that rail. It never moves the car
+  inward and never takes a bend tighter than grip: a hairpin still needs the brake or a drift.
+- **The drawn nose shows the heading**: `smoothDriftYaw(yaw, drift, dt, car.heading)` in `world.js` (player and
+  rivals) eases to `driftYaw - heading`, along the road when the heading is 0.
+- Test bots (`scripts/pickup-economy.mjs` `laneInput`) steer into a bend within 70% of grip and drift (brake + steer
+  by the x error) a tighter one; `bendTooTight` looks half a second ahead, 4× that on ice.
+- Guard: `tests/lateral-steering.test.js` (every track, AUTO on and off, 30/60/120 FPS). RED on def8c00f: *released on
+  every track…*, *an authored kink…*, *a held lock spends grip…*, *released in a bend the car runs wide…*, *a bend
+  tighter than grip…*, both *rail assist…* tests, *brake, FLY, BOOST and NITRO alone…*, *a flying car runs wide…*;
+  also `tests/classic-corner-handling.test.js` (Neon corners, frame-rate cornering) and
+  `tests/vehicle-render-motion.test.js` (*outside a drift the drawn nose eases to the simulated heading…*).
 - Guard: `tests/drift-all-tracks.test.js` iterates `RACE_TRACKS`, `COURSE_TRACKS`, the circuit and
   Endless, so a newly registered track is checked without edits; a track it cannot cover is a gap
   to fix in the test, not a skip.
