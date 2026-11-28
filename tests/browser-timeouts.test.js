@@ -661,3 +661,15 @@ test('a spec reads the setting toast straight after the action that raises it', 
   });
   assert.deepEqual(offenders, [], 'call expectToast on the line after the click/press, assert settled state after (.claude/rules/browser-test-stability.md)');
 });
+
+// Trap (2026-11-29, develop CI 46169737868): endless-highway seeded `steering: 1` beside the rail and only then held
+// ArrowRight. A CI frame between the two let the released lock unwind below .9, so the rail read a scrape, which arms
+// the rail, and the fifth hit never came (red on both attempts). Hold the steer key first, then seed the lock.
+test('a spec that seeds a steering lock holds its steer key before the seed, not after', () => {
+  const offenders = FILES.flatMap(file => {
+    const lines = readFileSync(new URL(file, import.meta.url), 'utf8').split('\n');
+    return lines.flatMap((line, i) => /\bsteering:\s*-?(?:[1-9]|0?\.\d*[1-9])/.test(line)
+      && lines.slice(i + 1, i + 4).some(next => /keyboard\.down\('Arrow/.test(next)) ? [`tests/${file}:${i + 1}`] : []);
+  });
+  assert.deepEqual(offenders, [], 'press the steer key before the evaluate that seeds steering (.claude/rules/browser-test-stability.md)');
+});

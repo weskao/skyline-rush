@@ -88,9 +88,10 @@ for (const [label, viewport, locale, touch] of [
         await expect.poll(() => page.evaluate(() => window.gameplay.race.player.altitude)).toBeGreaterThan(.5);
         await page.keyboard.up('Space');
       }
+      // Hold the key before seeding: a frame in between unwinds the seeded lock below .9, a scrape that arms the rail.
+      await page.keyboard.down('ArrowRight');
       await page.evaluate(() => Object.assign(window.gameplay.race.player, { collisions: 4, cooldown: 0,
         x: 10.1, railContactSide: 0, steering: 1, altitude: 0, verticalSpeed: 0, speed: 80 }));
-      await page.keyboard.down('ArrowRight');
       await expect(page.locator('body')).toHaveAttribute('data-phase', 'finished');
       await page.keyboard.up('ArrowRight');
       await expect(page.locator('#overlay-title')).toHaveText(locale === 'en' ? 'SURVIVAL RUN COMPLETE' : '生存挑戰完成');
