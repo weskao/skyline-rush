@@ -97,6 +97,7 @@ export function setupTouchControlsUI({ controls, getRacePhase, isTutorialActive,
     for (const input of controlInputs) {
       const value = controlPrefs[input.dataset.controls as keyof ControlPreferences];
       if (input.type === 'radio') input.checked = input.value === String(value);
+      else if (input.type === 'checkbox') input.checked = value === true;
       else { input.value = String(value); (input.previousElementSibling as HTMLOutputElement).value = `${Math.round(Number(value) * 100)}%`; }
     }
     if (persist) {
@@ -140,7 +141,8 @@ export function setupTouchControlsUI({ controls, getRacePhase, isTutorialActive,
     tiltRequest++;
     controls.clear();
     if (key === 'mode' && input.value === 'tilt') { enableTilt(); return; }
-    controlPrefs = controlSettings({ ...controlPrefs, [key]: ['fullLock', 'opacity', 'sensitivity'].includes(key) ? Number(input.value) : input.value });
+    const value = input.type === 'checkbox' ? input.checked : ['fullLock', 'opacity', 'sensitivity'].includes(key) ? Number(input.value) : input.value;
+    controlPrefs = controlSettings({ ...controlPrefs, [key]: value });
     applyControls();
   });
   async function enableTilt(): Promise<void> {

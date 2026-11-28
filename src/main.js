@@ -520,7 +520,7 @@ try {
     const due = drainSteps(accumulator, countingDown ? 0 : dt); accumulator = due.accumulator;
     // Count elapsed seconds after the track scene has attached and warmed on a rendered frame.
     if (countingDown && previousPhase === 'countdown' && !document.hidden && !world.raceFramePending(race)) advanceCountdown(race, Math.max(0, rawDelta));
-    const input = controls.read();
+    const input = controls.read(); input.railAssist = touchUI.prefs().railAssist; // opt-in setting, AUTO or not
     if (tutorial) prepareTutorialInput(input, autoAssist.isOn());
     else if (autoAssist.isOn() && !input.brake) input.throttle = true;
     if (!tutorial && traceRace !== race) { traceRace = race; trace = []; }
