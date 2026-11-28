@@ -1,6 +1,7 @@
 // Kart handling (owner, 2026-11-28): steering turns the nose and the car runs along it. Released, the nose keeps its
 // direction, not its lane: nothing lines it back up, and a bend turns the road away from it. Only AUTO, after
-// ASSIST_IDLE with no driving input, lines the nose up and follows the road.
+// ASSIST_IDLE with no driving input, lines the nose up and follows the road. Full lock is limited by grip, so a slight
+// press is a slight move; a lock into a bend follows the bend, and steering back toward the road's line is quick.
 import { CROSSWIND_SPEED, ROAD_LIMIT } from './game.js'; // read only inside functions, so an import cycle cannot hit the TDZ
 import { legacyClassicRoad } from './classic-road-routes.ts';
 import type { CourseGraph } from './course-graph.ts';
@@ -14,8 +15,13 @@ const CELL = 4; // m per cached curvature sample
 const REACH = 8; // m either side: reads the bend rather than a frame seam on measured routes
 const TURN_STEPS = 2 ** 30; // per rad/m
 const KNOCK_GRACE = 1.5; // s, the cooldown `knock` grants
-const TURN_RATE = 2; // rad/s the nose turns at full lock: out-turns MAX_BEND at NITRO's 118 m/s
-const FULL_TURN_SPEED = 20; // m/s; slower, the nose turns in proportion, and a stopped car does not turn
+// Owner, 2026-11-28 (fifth report): 2 rad/s at any speed was 176 m/s2 sideways at 88 m/s, and a slight press crossed the road.
+const GRIP = 30; // m/s2 sideways at full lock: a press builds the same slide at any road speed (a lane change takes .8 s)
+const CRAWL_TURN = .1; // rad/s per m/s: slower than about 17 m/s the nose turns in proportion, and a stopped car does not turn
+const RIGHTING = 2; // rad/s full lock turns the nose back toward the road's line: getting straight is quick, leaving it is gentle
+const RIGHTING_FULL = .08; // rad off the road's line where steering back has all of RIGHTING
+/** The lock into a bend that carries the car all the way round it: a full press at the lowest sensitivity setting. */
+export const FOLLOW_LOCK = .4;
 // shortcut: authored kinks (Stormline turns 115 degrees in 4 m) would spin the nose, so the road turns it at most
 // 1/60 rad/m (a 60 m radius) and the rest stays road-relative. Upgrade if a course gets real hairpins tighter than that.
 const MAX_BEND = 1 / 60;
@@ -77,8 +83,8 @@ function edgeTurn(graph: CourseGraph, edgeId: string, localS: number): number {
 /** The road's turn in rad/m at a distance, capped at MAX_BEND (positive yaws the road toward +x). */
 export const roadBend = (id: string, distance: number): number => clamp(roadTurn(id, distance), -MAX_BEND, MAX_BEND);
 
-/** rad/s a held full lock turns the nose at this speed; a part lock turns it in proportion. */
-export const turnAuthority = (speed: number): number => TURN_RATE * Math.min(1, Math.max(0, speed) / FULL_TURN_SPEED);
+/** rad/s a held full lock turns the nose against the road at this speed (grip-limited); a part lock turns it in proportion. */
+export const turnAuthority = (speed: number): number => Math.min(CRAWL_TURN * Math.max(0, speed), GRIP / Math.max(0, speed));
 
 // A knocked car is never turned back into what it hit during the knock's grace (clamp -> shove loop).
 const knocked = (race: ForceRace, car: ForceCar): boolean => car.cooldown > 0 && race.elapsed - (car.impact?.time ?? -Infinity) < KNOCK_GRACE;
@@ -116,8 +122,8 @@ export const roadAdvance = (car: { speed: number; heading?: number }, dt: number
 
 /**
  * Metres of sideways travel this step. Steering turns the nose (`heading`, rad, positive toward +x) at up to
- * `turnAuthority`, and a bend turns the road away from it at `cornerRate`; the car runs along the nose and the nose
- * keeps its direction. With AUTO on and no driving input for `ASSIST_IDLE`, the nose lines up with the road over
+ * `turnAuthority`, and a bend turns the road away from it at `cornerRate`, less the share a lock into the bend
+ * follows (`FOLLOW_LOCK` follows all of it); the car runs along the nose and the nose keeps its direction. With AUTO on and no driving input for `ASSIST_IDLE`, the nose lines up with the road over
  * `NOSE_SETTLE` and follows it instead. A drift keeps the road's line and slides sideways by the lock; crosswind
  * moves every car.
  */
@@ -133,7 +139,10 @@ export function roadDrift(race: ForceRace, car: ForceCar, section: { dir?: numbe
   // sensitivity setting stays a plain factor; letting go stops the turn at once.
   // Read at the step's midpoint lock, so a tap turns the nose the same at any frame rate.
   const held = Math.abs(input?.steer ?? 0), mid = (steeringWas + car.steering) / 2, lock = held ? mid * Math.min(1, Math.abs(mid) / held) : 0;
-  const turn = assist ? 0 : lock * turnAuthority(car.speed) + cornerRate(race, car);
+  // Grip is far below what a bend needs at these speeds, so the lock into a bend carries the car round it instead.
+  const away = cornerRate(race, car), follow = clamp(-lock * Math.sign(away) / FOLLOW_LOCK, 0, 1);
+  const grip = turnAuthority(car.speed), back = clamp(-from * Math.sign(lock) / RIGHTING_FULL, 0, 1);
+  const turn = assist ? 0 : lock * (grip + back * Math.max(0, Math.min(CRAWL_TURN * car.speed, RIGHTING) - grip)) + away * (1 - follow);
   const heading = clamp((from * (1 - settle) + turn * dt) / (1 + settle), -MAX_HEADING, MAX_HEADING);
   car.heading = heading;
   // The midpoint heading keeps the slide the same per second at any frame rate.

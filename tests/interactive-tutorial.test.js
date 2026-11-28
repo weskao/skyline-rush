@@ -350,10 +350,16 @@ test('neutral tutorial controls do not pull left and wrong-step steering still o
   for (let frame = 0; frame < 18; frame++) advance({ steer: 1 });
   assert.equal(session.step, 'left', 'steering opposite the lesson must not skip it');
   assert.ok(car.x > startX + 0.3, 'players can turn right even during the left tutorial step');
-  for (let frame = 0; frame < 50; frame++) advance();
-  const settledX = car.x;
-  for (let frame = 0; frame < 100; frame++) advance();
-  assert.ok(Math.abs(car.x - settledX) < 0.001, 'once steering settles, the car must not auto-center');
+  // Kart handling: the nose keeps the direction it was given, so the car runs on along it and nothing brings it back.
+  for (let frame = 0; frame < 30; frame++) advance();
+  const nose = car.heading;
+  assert.ok(nose > 0, 'the press turned the nose right');
+  for (let frame = 0; frame < 20; frame++) {
+    const x = car.x;
+    advance();
+    assert.ok(car.x > x, 'once steering settles, the car must not auto-center');
+  }
+  assert.equal(car.heading, nose, 'and the nose keeps its direction');
 });
 
 test('the keyboard practice drift entry speed outlasts the first payout tier before the rail', () => {

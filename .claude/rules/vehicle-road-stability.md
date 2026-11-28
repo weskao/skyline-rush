@@ -92,17 +92,27 @@ turns the nose and the car runs along it; released, the nose **keeps its directi
 same day: a 0.1 s tap left .133 rad and slid 11.7 m/s into the rail within a second, and a released car left
 "straights" that were really 1-10 km curves. Fourth report: the 0.1 s self-aligning nose that answered it (82f432f7)
 read as the car moving left and right by itself; the owner wants a kart racer's constant direction, and lane keeping
-only from AUTO after a while with no input.
+only from AUTO after a while with no input. Fifth report: a slight press still threw the car across the road, because
+full lock turned the nose at 2 rad/s at any speed (176 m/s2 sideways at 88 m/s; a 0.2 s press left a 17 m/s slide).
 - **Steering turns the nose; nothing pushes the car or lines it back up.** `roadDrift` (`src/corner-force.ts`) keeps
   `car.heading` (rad, positive toward +x, clamped to ±.5):
-  `heading' = steering * |steering| * turnAuthority(speed) + cornerRate`. The car slides
-  `speed * sine(mid-step heading)` and advances `speed * cosine(heading)` (`roadAdvance`). `turnAuthority` is
-  2 rad/s at full lock from 20 m/s, in proportion below, 0 when stopped. There is no speed gate and no air share (a
-  flying car meets the whole corner). The drawn car yaws by `heading` (`smoothDriftYaw`).
+  `heading' = lock * turnAuthority(speed) + cornerRate * (1 - follow)`. The car slides
+  `speed * sine(mid-step heading)` and advances `speed * cosine(heading)` (`roadAdvance`). There is no speed gate and
+  no air share (a flying car meets the whole corner). The drawn car yaws by `heading` (`smoothDriftYaw`).
+- **Full lock is limited by grip, not by a turn rate** (owner, 2026-11-28, fifth report). `turnAuthority` is
+  `GRIP / speed` (30 m/s2 sideways: .34 rad/s at 88 m/s, .25 at 118), `CRAWL_TURN * speed` below about 17 m/s, 0 when
+  stopped, so a press builds the same slide at any road speed: 0.1 s leaves .44 m/s, 0.15 s 1.5 m/s, 0.2 s 3 m/s
+  (were 2.6, 8.8 and 17.6), and a lane change takes about .8 s. Never give the nose a fixed rad/s at speed, and never
+  raise `GRIP` to make a bend holdable. Bends need far more than grip (a 119 m radius at 118 m/s is 117 m/s2), so
+  two things carry them instead: a lock into the bend follows it (`follow = lock / FOLLOW_LOCK`, all of it from .4, the
+  lowest sensitivity's full press), and steering back toward the road's line is strong (up to `RIGHTING`, 2 rad/s,
+  in full from `RIGHTING_FULL` off the line: .15 rad straightens in .2 s, then the turn goes on at grip). Guards: *a
+  slight press leaves a slow slide*, *a full press at the lowest sensitivity carries the car round every bend at NITRO
+  speed* and *steering back toward the road straightens the nose quickly*.
 - **A released nose never moves.** Never add a decay, centring or lane pull to the heading outside the AUTO assist
   below: it reads as the car steering itself. A tap stays small instead: the turn builds by the square of the lock's
-  ramp toward the held input and stops the moment the input is released (0.1 s tap: .03 rad, 2.6 m/s at 88 m/s, was
-  .133 rad; 0.15 s: .1 rad), the same within .005 rad at 30/60/120 FPS. Never square the lock itself: a held part lock
+  ramp toward the held input and stops the moment the input is released (0.1 s tap: .005 rad at 88 m/s; 0.15 s:
+  .017 rad), the same within .001 rad at 30/60/120 FPS. Never square the lock itself: a held part lock
   turns in proportion, so the sensitivity setting (0.4 minimum) still holds every bend. Guard: *a held part lock turns
   the nose in proportion, and letting go stops the turn at once*.
 - **A road gentler than a 700 m radius is straight** (`STRAIGHT_TURN`, 1/700 rad/m; 40-79% of each track):
@@ -137,8 +147,9 @@ only from AUTO after a while with no input.
   bend, pull toward a lane centre, or read `laneAssist` anywhere else. Guards: *AUTO keeps the lane only after
   ASSIST_IDLE*, *any driving input hands the nose back at once* and the AUTO-vs-off identical-path test.
 - Test bots steer like a kart driver through the shared `steerToward(race, car, aim)` in
-  `scripts/pickup-economy.mjs`: steer toward the aim angle and turn in against `cornerRate` ahead, through `lockFor`
-  (the held lock for a turn rate). A bot that pins a lane also sets `heading = 0`, and a test that
+  `scripts/pickup-economy.mjs`: steer toward the aim angle and hold the lock for the bend averaged over the stretch
+  the lock lags by, through `lockFor` (`roadDrift` inverted: the held lock for a nose turn against a bend). Never
+  chase the bend at one point ahead: a kink shorter than the lock's lag puts the lock on the wrong side of it. A bot that pins a lane also sets `heading = 0`, and a test that
   teleports a car mid-race resets `heading` too.
 - Forks read the car's own lane `x`: nothing discounts a corner's carry, because nothing pushes the car.
   Guard: `tests/corner-force.test.js` (all 17 tracks, AUTO on and off, a lane keeper at 88 m/s and NITRO,

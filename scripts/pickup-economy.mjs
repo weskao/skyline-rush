@@ -3,7 +3,7 @@
 import { pathToFileURL } from 'node:url';
 import { writeFileSync } from 'node:fs';
 import { createRace, startRace, stepRace, RACE_TRACKS } from '../src/game.js';
-import { cornerRate, turnAuthority } from '../src/corner-force.ts';
+import { cornerRate, turnAuthority, FOLLOW_LOCK } from '../src/corner-force.ts';
 
 export const WORLD_TOUR = ['taipei', 'tokyo', 'alpine', 'coastal', 'cosmic'];
 export const CLASSIC_FIRST_THREE = ['coast', 'neon', 'canyon'];
@@ -28,16 +28,23 @@ function clearLane(race, aim) {
 
 /**
  * The lock that brings the nose to `aim` (rad off the road), as a kart driver does: the nose keeps its direction, so
- * steer toward the aim and turn in against the bend just ahead (the lock takes STEER_RAMP to build, four times longer
- * on ice). Shared by test bots.
+ * steer toward the aim and hold the lock for the bend over the stretch the lock lags by (STEER_RAMP, four times longer
+ * on ice), which also rides out a kink shorter than that instead of chasing it. Shared by test bots.
  */
 export function steerToward(race, car, aim) {
-  const ice = car.section === 'ice';
-  return lockFor((aim - (car.heading ?? 0)) * (ice ? 5 : 8) - cornerRate(race, car, car.speed * (ice ? .3 : .08)), car.speed);
+  const ice = car.section === 'ice', reach = car.speed * (ice ? .6 : .15);
+  const away = (cornerRate(race, car) + 2 * cornerRate(race, car, reach / 2) + cornerRate(race, car, reach)) / 4;
+  return lockFor((aim - (car.heading ?? 0)) * (ice ? 5 : 8), car.speed, away);
 }
 
-/** The held lock that turns the nose at `yaw` rad/s. */
-export const lockFor = (yaw, speed) => Math.max(-1, Math.min(1, yaw / Math.max(.01, turnAuthority(speed))));
+/** The held lock that turns the nose at `turn` rad/s while the road turns `away` from it (`cornerRate`): `roadDrift` inverted. */
+export function lockFor(turn, speed, away = 0) {
+  const authority = Math.max(.01, turnAuthority(speed)), lock = (turn - away) / authority;
+  const within = v => Math.max(-1, Math.min(1, v));
+  if (lock * away >= 0) return within(lock); // no bend, or steering out of it: nothing follows
+  const part = (turn - away) / (authority + Math.abs(away) / FOLLOW_LOCK);
+  return within(Math.abs(part) <= FOLLOW_LOCK ? part : turn / authority);
+}
 
 // The bot chases the next ring (else the next pickup), climbs to it, BOOSTs with fuel to spare and
 // fires NITRO as soon as a full charge is banked. No brake, so no drift or trick rewards.
