@@ -1,3 +1,61 @@
+# Startup — monotonic loading rail (2026-11-30)
+
+- [x] Remove repeating fill shimmer; retain the original static orange gradient and single segmented progress rail.
+- [x] Ignore duplicate or older loading stages, start each new animation from the rendered fill, and preserve forward progress with motion changes.
+- [x] Prevent automatic build refresh during Startup; retain reload-once on a subsequent idle Home resume.
+- [x] Local isolated Chromium fixture: baseline 2/6, candidate 6/6 (sweep, duplicate/old stage, motion change, stage handoff, final completion). Not live-game verification.
+- [x] Address the three failures in CI run 46293423170: protected CSS prefix restored and exact Git SHA-1 matches the original fixture; Coming Soon contract checks the new async preview-only path; download units use Intl formatting rather than embedded English in the zh-TW catalog.
+- [ ] Run exact-HEAD startup and build-update browser regression, complete CI and real-device visual acceptance.
+
+# Adaptive minimap — complete remaining UX items (2026-11-30)
+
+- [x] Review all requested adaptive sizes and saved HUD settings; preserve original Auto breakpoints and cap narrow Small widths so numeric captions fit.
+- [x] Strengthen themed mobile background, travelled orange route, halo and real jump/cap markings; retain rival sizes, original track geometry and reduced-motion behavior.
+- [x] Use actual caption height instead of fixed bottom padding; protect enlarged marker with live SVG bounds; cap map to remaining segmented pane width/height and share toolbar clearance.
+- [x] Add pause route entry reusing existing preview (finite full route; streaming current segment), no corner arrow or duplicate dialog.
+- [x] Isolated Chromium fixture RED/GREEN: old rules 2/7, candidate rules 7/7 for compact caption, halo, gap widths and synthetic short fold pane. Fixture is not a live game.
+- [ ] Verify full game with exact-HEAD CI and physical phone/tablet/foldable checks, all HUD modes and size options, safe-area overlap and pause flow.
+
+# Startup — prepare remembered track before entry (2026-11-30)
+
+- [x] Restore the existing last-home-track selection (default Coast) before preparing the matching graphics-tier asset pack.
+- [x] Check receipt, cache and update version before first 3D scene; use existing download, verification and service-worker publication; show localized progress in existing Startup step.
+- [x] Keep ready packs free of repeated download requests; skip remaining-size scans for ready packs and duplicate publication on install. Failed preparation keeps Startup closed with Retry. Unsupported persistent storage retains explicit online fallback.
+- [x] Add isolated startup pack RED/GREEN coverage (Node 22: baseline stub 1/6, new exact helper 6/6); add real-browser startup acceptance scenarios (pending transfer, first entry, reload, stale pack, failure and immediate chooser) and migrate manual-download tests to non-current tracks.
+- [x] Fix restored Coming Soon 3D preview initialization order: restore after World exists, not on an animation frame during the asset download. Local source-fragment order test RED 0/1, GREEN 1/1; real-game slow-transfer browser regression added but not yet run.
+- [ ] Verify exact-HEAD full CI, browser startup, real devices, blocked-storage fallback and network failure; full checkout unavailable locally (GitHub DNS, pnpm absent).
+
+# UI/UX — colorful selected-track download CTA (2026-11-30)
+
+- [x] Implement state-driven localized CTA with download/update/verify/ready/retry/preview labels and distinct colors, reusing existing icon/ring.
+- [x] Add compact chooser-width responsive footer, fixed CTA height, keyboard focus and reduced motion; retain existing download-all control.
+- [x] Show remaining known asset bytes from the actual cache and manifest, disclose incomplete size information without fake values.
+- [x] Add isolated CTA state tests; local Node 22 run against reconstructed pre-change behavior failed 4/4, exact new helper passed 4/4.
+- [ ] Run full repo unit, store-size, typecheck/build, real-game Playwright and exact-HEAD CI; verify physical phones/tablets/foldables. Local GitHub DNS checkout unavailable and pnpm missing.
+- [x] Generate static teaser/HDRI byte sizes during Vite config from actual files; no new requests or asset-receipt signature changes. Preserve explicit unknown sizes when metadata is absent.
+- [x] Isolated Chromium layout fixture (not live game): 308/308 combinations of 11 viewport/pane sizes, two languages, seven CTA labels, and bulk-action visibility; fixed button geometry, no text overflow/overlap, 44px minimum height.
+- [ ] Single-download cancellation and persistent storage management in separate follow-up if needed.
+
+# UI/UX — route preview and selected-track download (2026-11-30)
+
+- [x] Implement one animated route map preview for Home, chooser cards and selected footer, with localized labels, Escape/back navigation and foldable pane constraints.
+- [x] Connect chooser confirmation and per-card download to the existing installation method; preserve WebP icon, progress ring and disappearance after success. Confirm after successful download; ready tracks use the original confirmation path.
+- [ ] Run real-game RED/GREEN and full checks for preview, selected-track download, failure/retry, navigation, both touch orientations, tablets and foldables. Local GitHub DNS blocks checkout and pnpm unavailable; test files written but not executed.
+
+# UI/UX — adaptive minimap (2026-11-30)
+
+- [x] Implement adaptive minimap sizes for desktop, mobile, tablets and foldable panes; enhance route/marker visibility and share landscape toolbar clearance.
+- [x] Add localized persistent size preference, reset and regression assertions.
+- [x] Isolated local Chromium CSS sizing fixture (not real-game): baseline 3/10, new adaptive sizing 10/10, plus vertical foldable size and Large cap passed. Fixture used copied sizing rules with reconstructed DOM; actual HUD overlap, game visuals and full CI remain unverified.
+- [ ] Real-game RED/GREEN, module-size, typecheck, build, unit tests, full exact-HEAD CI and physical-device screenshots. Local GitHub DNS blocks checkout and pnpm is unavailable; browser tests have not been run.
+- [x] Pause-time full-map entry via the shared route preview; streaming modes explicitly show the current route section.
+
+# UI/UX improvements — desktop live minimap (2026-11-30)
+
+- [x] Increase the desktop race minimap width and height to 150% (116×126 → 174×189; short desktop 67×73 → 100.5×109.5). Preserve the corner anchoring, touch/foldable sizing and existing caption/route logic; add size assertions to the existing corner/overlap browser spec for both HUD modes.
+- [ ] Isolated Chromium sizing fixture and real-game RED/GREEN: previous reported results had no reproducible execution evidence; rerun before acceptance.
+- [ ] Run real-game `tests/race-map-corner-browser.spec.js`, module-size, unit tests, typecheck/build, `make verify` and full exact-HEAD quality-gate. Check both HUD modes, actual HUD clearance, foldables, desktop and physical phone portrait/landscape screenshots. Local checkout blocked by GitHub DNS and pnpm unavailable; no real-game RED/GREEN or manual acceptance yet.
+
 # Track download icon progress overlay (2026-11-28)
 
 - [x] Isolated Chromium RED/GREEN at 320×568, 390×844, 844×390 and 1280×720: keep the original 40px WebP during downloading, suppress the duplicate SVG glyph, draw only the outer ring, keep the 44px touch target and footer icon unchanged. Checked missing/update/error/downloading styles and manually supplied 0/25/50/75/100% ring offsets using a reconstructed DOM/CSS fixture, not the running game.

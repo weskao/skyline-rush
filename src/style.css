@@ -2796,3 +2796,90 @@ body[data-tutorial] .tutorial-slot > :is(.tutorial-cue, .tutorial-pass) { positi
 body[data-phase="racing"]:has(#countdown[data-step="GO"]:not([hidden])) .flight-telemetry { visibility: visible; }
 /* Faded-out speed streaks stop their 18 infinite wind-rush loops (data-idle set by flight-fx-hud.ts after the .4s fade, cleared on the next boost). */
 .speed-streaks[data-idle] > i { animation-play-state: paused; }
+
+/* Adaptive live minimap: shared size and toolbar clearance; foldable sizes use the actual pane. */
+body {
+  --live-map-base-w: 116px; --live-map-base-h: 126px; --live-map-scale: 1;
+  --live-map-cap-w: 160px; --live-map-cap-h: 180px;
+  --live-map-w: min(max(64px, calc(var(--live-map-base-w) * var(--live-map-scale))), var(--live-map-cap-w));
+  --live-map-h: min(calc(var(--live-map-base-h) * var(--live-map-scale)), var(--live-map-cap-h));
+}
+body[data-minimap-size="small"] { --live-map-scale: .85; }
+body[data-minimap-size="medium"] { --live-map-scale: .95; }
+body[data-minimap-size="large"] { --live-map-scale: 1.12; }
+@media (hover: hover) and (pointer: fine) and (min-width: 761px) {
+  body { --live-map-base-w: 174px; --live-map-base-h: 189px; --live-map-cap-w: 200px; --live-map-cap-h: 212px; }
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 761px) and (max-height: 500px) {
+  body { --live-map-base-w: 100.5px; --live-map-base-h: 109.5px; --live-map-cap-w: 115px; --live-map-cap-h: 124px; }
+}
+@media (max-width: 760px) {
+  body { --live-map-base-w: 90px; --live-map-base-h: 106px; --live-map-cap-w: 100px; --live-map-cap-h: 118px; }
+}
+@media (max-width: 400px) {
+  body { --live-map-base-w: 76px; --live-map-base-h: 92px; --live-map-cap-w: 84px; --live-map-cap-h: 102px; }
+}
+@media (max-width: 360px) {
+  body { --live-map-base-w: 64px; --live-map-base-h: 78px; --live-map-cap-w: 68px; --live-map-cap-h: 84px; }
+}
+@media (pointer: coarse) and (min-width: 761px) and (min-height: 501px) {
+  body { --live-map-base-w: 139px; --live-map-base-h: 151px; --live-map-cap-w: 150px; --live-map-cap-h: 165px; }
+}
+@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
+  body { --live-map-base-w: 74px; --live-map-base-h: 96px; --live-map-cap-w: 80px; --live-map-cap-h: 104px; }
+  body:not([data-phase="ready"], [data-fold-axis]) .toolbar { margin-right: calc(var(--live-map-w) + 8px); }
+  body:not([data-phase="ready"], [data-fold-axis]):has(#touch-controls[data-steer-mode="buttons"]) .telemetry {
+    right: max(40px, calc(max(12px, var(--safe-right)) + var(--live-map-w) + 8px));
+  }
+  body[data-phase="paused"]:not([data-fold-axis]) .aero-tools { right: calc(max(12px, var(--safe-right)) + var(--live-map-w) + 8px); }
+}
+@media (pointer: coarse) and (max-width: 699px) and (max-height: 500px) and (orientation: landscape) {
+  body { --live-map-base-w: 67px; --live-map-base-h: 88px; --live-map-cap-w: 67px; --live-map-cap-h: 88px; }
+}
+@media (pointer: coarse) and (min-width: 800px) and (min-height: 375px) and (max-height: 500px) and (orientation: landscape) {
+  body { --live-map-base-w: 80px; --live-map-base-h: 104px; --live-map-cap-w: 88px; --live-map-cap-h: 112px; }
+}
+body[data-fold-axis] {
+  --live-map-base-w: 80px; --live-map-base-h: 96px;
+  --live-map-pane-top: max(130px, calc(var(--safe-top) + 112px));
+  --live-map-cap-w: min(104px, calc(var(--fold-scene-width) * .24), calc(var(--fold-scene-width) - 2 * var(--fold-gap-right)));
+  --live-map-cap-h: min(112px, calc(var(--fold-scene-height) * .26), max(0px, calc(var(--fold-scene-height) - var(--live-map-pane-top) - var(--fold-gap-bottom))));
+}
+body[data-fold-axis="horizontal"] { --live-map-pane-top: max(120px, calc(var(--safe-top) + 108px)); }
+body:not([data-hud-map-visible="false"]) .race-info .race-route-map { width: var(--live-map-w); height: var(--live-map-h); }
+body[data-hud-map-visible="false"] #race-route-map { width: var(--live-map-w); }
+/* The caption gets its actual height; no fixed padding or overlay on the route drawing. */
+body:not([data-hud-map-visible="false"], [data-race-mode="endless"]) #race-route-map,
+body:not([data-hud-map-visible="false"]) #race-route-map[data-streaming] {
+  display: grid; grid-template-rows: minmax(0, 1fr) auto;
+  padding: 1px; overflow: hidden;
+}
+body:not([data-hud-map-visible="false"], [data-race-mode="endless"]) #race-route-map > .progress-bar,
+body:not([data-hud-map-visible="false"]) #race-route-map[data-streaming] > .progress-bar {
+  position: static; min-width: 0; padding: 0 1px 1px;
+}
+#race-route-map > svg { min-width: 0; min-height: 0; }
+@media (pointer: coarse), (max-width: 760px) {
+  .race-route-map[data-theme] .route-overview-line, .race-route-map .route-overview-line { stroke-width: 2.9; }
+  .race-route-map .route-travelled { stroke-width: 4; stroke: color-mix(in srgb, var(--accent) 82%, #ffd56b); }
+  .race-route-map .route-player-art, .race-route-map .route-player-arrow { transform: scale(1.25); }
+  .race-route-map .route-player-halo { stroke: #d8f9ff; stroke-width: 2px; }
+  .race-route-map .route-gap-cut { stroke-width: 6px !important; }
+  .race-route-map .route-gap-dots { stroke-width: 1.8px !important; }
+  .race-route-map .route-gap-caps { stroke-width: 2.3px !important; }
+  .race-route-map .progress-labels { font-size: 10px; font-weight: 700; line-height: 1.1; column-gap: 2px; }
+  .race-route-map .progress-labels > span:last-child { font-size: clamp(8px, calc(var(--live-map-w) / 7.5), 10px); }
+  /* Preserve the individual theme; the cut must always match the darker map background. */
+  @supports (color: color-mix(in srgb, white, black)) {
+    .race-route-map[data-theme] { --live-map-bg: color-mix(in srgb, var(--map-bg) 78%, #061223); }
+    body:not([data-hud-map-visible="false"], [data-race-mode="endless"]) #race-route-map[data-theme],
+    body:not([data-hud-map-visible="false"]) #race-route-map[data-theme][data-streaming] { background: var(--live-map-bg); }
+    .race-route-map .route-gap-cut { stroke: var(--live-map-bg, var(--map-bg, #051025)) !important; }
+    .race-route-map[data-theme] .route-overview-line { stroke: color-mix(in srgb, var(--map-line) 70%, white); }
+  }
+}
+.vfx-comfort .race-route-map .route-player-halo { animation: none; opacity: .85; }
+
+.track-route-map[data-theme="harbor-circuit"] {
+ --map-line:#e3bb8d;--map-bg:#203d42;--map-edge:#86b5b0;--map-player:#fff1d6;
+}

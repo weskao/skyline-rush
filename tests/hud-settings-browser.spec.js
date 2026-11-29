@@ -56,6 +56,13 @@ async function setRaceHudFromVfxPanel(page, name, viewport, phase) {
     await click(panel.getByRole('checkbox', { name: label }));
     await expect(page.locator('body')).toHaveAttribute(`data-hud-${flag}-visible`, 'false');
   }
+  for (const [value, name] of [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']]) {
+    const choice = panel.locator(`input[name="minimap-size"][value="${value}"]`);
+    await click(choice);
+    await expect(choice).toBeChecked();
+    await expect(page.locator('body')).toHaveAttribute('data-minimap-size', value);
+    expect(await page.evaluate(() => localStorage.getItem('skyline-rush-minimap-size')), name).toBe(value);
+  }
   for (const label of ['NITRO / BOOST ready sound', 'NITRO / BOOST ready animation']) {
     const box = panel.getByRole('checkbox', { name: label });
     await click(box);
@@ -66,6 +73,8 @@ async function setRaceHudFromVfxPanel(page, name, viewport, phase) {
   // The native button face is white under the panel's light text: it showed as a blank box.
   expect(await reset.evaluate(node => getComputedStyle(node).backgroundColor), `${name} ${phase}`).toBe('rgba(0, 0, 0, 0)');
   await click(reset);
+  await expect(page.locator('body')).toHaveAttribute('data-minimap-size', 'auto');
+  await expect(panel.locator('input[name="minimap-size"][value="auto"]')).toBeChecked();
   await expect(page.locator('body')).toHaveAttribute('data-hud-mode', 'hybrid');
   await click(panel.getByRole('radio', { name: 'Immersive' }));
   // Back to the default for the next size, then fold the panel away.

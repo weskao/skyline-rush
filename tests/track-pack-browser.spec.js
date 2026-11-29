@@ -21,21 +21,31 @@ test('track chooser installs a versioned visual pack once, then reuses it after 
   await page.addInitScript(() => {
     localStorage.setItem('skyline-rush-music', 'off');
     localStorage.setItem('skyline-rush-sound', 'off');
+    localStorage.setItem('skyline-rush-unlocked', JSON.stringify(['coast', 'neon']));
     localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', comfortable: true }));
   });
   await page.goto('/');
   await page.locator('#startup-enter').click();
   await waitForHome(page);
   await page.locator('#lobby-tracks-toggle').click();
-  const card = page.locator('#lobby-track-options [data-track="coast"]');
-  const download = page.locator('#lobby-track-options [data-pack-for="coast"]');
+  const card = page.locator('#lobby-track-options [data-track="neon"]');
+  const download = page.locator('#lobby-track-options [data-pack-for="neon"]');
   await card.click();
   await expect(card).toHaveAttribute('data-pack-state', 'missing', { timeout: ciTimeout(10000) });
   await expect(download).toBeVisible();
   await expect(page.locator('#track-choose-pack-version')).toContainText('v1.0.0');
-  await download.click();
+  await expect(page.locator('#track-choose-confirm')).toHaveAttribute('data-confirm-state', 'missing');
+  await expect(page.locator('#track-choose-confirm')).toHaveText(/Download & Select|下載並選擇/);
+  const expectedMB = new Intl.NumberFormat('en-US', { style: 'unit', unit: 'megabyte', unitDisplay: 'short', minimumFractionDigits: 1, maximumFractionDigits: 2 }).format(readFileSync(new URL('../public/track-teasers/neon.jpg', import.meta.url)).byteLength / 1000000);
+  await expect(page.locator('#track-choose-pack-version')).toContainText(expectedMB);
+  await expect(page.locator('#track-chooser [role="progressbar"]')).toHaveCount(0);
+  // Footer starts the existing installation, then confirms the track on success.
+  await page.locator('#track-choose-confirm').click();
   await expect(card).toHaveAttribute('data-pack-state', 'ready', { timeout: ciTimeout(15000) });
+  await expect(page.locator('#track-chooser')).toBeHidden();
+  await page.locator('#lobby-tracks-toggle').click();
   await expect(download).toBeHidden();
+  await expect(download).toHaveAttribute('data-pack-progress', '100');
   await page.screenshot({ path: testInfo.outputPath('track-download-mobile.png'), animations: 'disabled', scale: 'css' });
   const cachedImage = await card.locator('.track-preview img').getAttribute('src');
   await page.context().setOffline(true);
@@ -70,7 +80,7 @@ test('track download indicator stays legible on a wide chooser', async ({ page }
   const buttons = page.locator('#lobby-track-options .track-card-select');
   await expect(buttons.first()).toHaveAttribute('data-pack-state', /^(checking|missing|ready|update|unavailable)$/);
   await expect(page.locator('#track-choose-confirm')).toBeVisible();
-  await expect(page.locator('#lobby-track-options [data-pack-for="coast"]')).toBeVisible({ timeout: ciTimeout(12000) });
+  await expect(page.locator('#lobby-track-options [data-pack-for="neon"]')).toBeVisible({ timeout: ciTimeout(12000) });
   await page.screenshot({ path: testInfo.outputPath('track-download-desktop.png'), animations: 'disabled', scale: 'css' });
 });
 
@@ -102,7 +112,7 @@ test('update and retry states use the refresh glyph, not the download glyph', as
   await page.locator('#startup-enter').click();
   await waitForHome(page);
   await page.locator('#lobby-tracks-toggle').click();
-  const action = page.locator('#lobby-track-options [data-pack-for="coast"]');
+  const action = page.locator('#lobby-track-options [data-pack-for="neon"]');
   await expect(action).toBeVisible({ timeout: ciTimeout(12000) });
   await action.evaluate(node => { node.dataset.packState = 'update'; });
   await expect.poll(() => action.locator('.track-pack-update-glyph').evaluate(node => getComputedStyle(node).display)).toBe('block');
@@ -137,7 +147,7 @@ test('generated WebP atlas switches hover/update frames without resizing touch t
   await page.locator('#startup-enter').click();
   await waitForHome(page);
   await page.locator('#lobby-tracks-toggle').click();
-  const action = page.locator('#lobby-track-options [data-pack-for="coast"]');
+  const action = page.locator('#lobby-track-options [data-pack-for="neon"]');
   await expect(action).toBeVisible({ timeout: ciTimeout(12000) });
   const frame = () => action.evaluate(node => {
     const style = getComputedStyle(node, '::before');
@@ -167,7 +177,7 @@ test('download controls preserve mobile sightlines and accessible touch area', a
     await page.setViewportSize({ width, height });
     const measured = await page.evaluate(() => {
       const dialog = document.querySelector('#track-chooser').getBoundingClientRect();
-      const action = document.querySelector('#lobby-track-options [data-pack-for="coast"]').getBoundingClientRect();
+      const action = document.querySelector('#lobby-track-options [data-pack-for="neon"]').getBoundingClientRect();
       const footer = document.querySelector('.track-chooser-footer').getBoundingClientRect();
       return { dialog: { top: dialog.top, bottom: dialog.bottom, height: dialog.height },
         action: { width: action.width, height: action.height }, footerBottom: footer.bottom };
@@ -175,6 +185,13 @@ test('download controls preserve mobile sightlines and accessible touch area', a
     expect(measured.dialog.height, `chooser obstruction at ${width}x${height}`).toBeLessThanOrEqual(height * .86 + 1);
     expect(measured.dialog.top, `game background hidden at ${width}x${height}`).toBeGreaterThanOrEqual(0);
     expect(measured.footerBottom, `footer clipped at ${width}x${height}`).toBeLessThanOrEqual(height + 1);
+    const cta = page.locator('#track-choose-confirm');
+    await expect(cta).toBeInViewport({ ratio: 1 });
+    const geometry = await cta.evaluate(el => ({ height: el.getBoundingClientRect().height,
+      width: el.clientWidth, scrollWidth: el.scrollWidth, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight }));
+    expect(geometry.height).toBeGreaterThanOrEqual(44);
+    expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.width);
+    expect(geometry.scrollHeight).toBeLessThanOrEqual(geometry.clientHeight);
     expect(measured.action.width, `touch area width at ${width}x${height}`).toBeGreaterThanOrEqual(44);
     expect(measured.action.height, `touch area height at ${width}x${height}`).toBeGreaterThanOrEqual(44);
     await page.screenshot({ path: testInfo.outputPath(`track-download-compact-${width}x${height}.png`), animations: 'disabled', scale: 'css' });
@@ -186,13 +203,13 @@ test('per-track icon stays bottom-right without covering distance on desktop and
   await page.locator('#startup-enter').click();
   await waitForHome(page);
   await page.locator('#lobby-tracks-toggle').click();
-  const action = page.locator('#lobby-track-options [data-pack-for="coast"]');
+  const action = page.locator('#lobby-track-options [data-pack-for="neon"]');
   await expect(action).toBeVisible({ timeout: ciTimeout(12000) });
   await settled(page.locator('#track-chooser'));
   for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1280, 720]]) {
     await page.setViewportSize({ width, height });
     const geometry = await page.evaluate(() => {
-      const card = document.querySelector('#lobby-track-options [data-track="coast"]');
+      const card = document.querySelector('#lobby-track-options [data-track="neon"]');
       const button = card.parentElement.querySelector('.track-pack-action');
       const distance = card.querySelector(':scope > span:last-child');
       const c = card.getBoundingClientRect(), b = button.getBoundingClientRect();
@@ -218,8 +235,8 @@ test('up-to-date pack hides the corner icon while a new release restores the upd
   await page.locator('#startup-enter').click();
   await waitForHome(page);
   await page.locator('#lobby-tracks-toggle').click();
-  const card = page.locator('#lobby-track-options [data-track="coast"]');
-  const action = page.locator('#lobby-track-options [data-pack-for="coast"]');
+  const card = page.locator('#lobby-track-options [data-track="neon"]');
+  const action = page.locator('#lobby-track-options [data-pack-for="neon"]');
   await expect(action).toBeVisible({ timeout: ciTimeout(12000) });
   await action.click();
   await expect(card).toHaveAttribute('data-pack-state', 'ready', { timeout: ciTimeout(15000) });
@@ -228,7 +245,7 @@ test('up-to-date pack hides the corner icon while a new release restores the upd
   await page.evaluate(async () => {
     const base = new URL(document.baseURI);
     const receipts = await caches.open('skyline-rush:track-pack-receipts:v1');
-    const key = new URL('.skyline-packs/coast/low/track', base);
+    const key = new URL('.skyline-packs/neon/low/track', base);
     await receipts.put(key.href, new Response(JSON.stringify({ version: '0.9.0', signature: 'old-release' })));
   });
   await page.locator('#track-choose-close').click();
@@ -243,7 +260,7 @@ test('each track pack keeps WebP artwork and overlays only the outer progress ri
   await page.locator('#startup-enter').click();
   await waitForHome(page);
   await page.locator('#lobby-tracks-toggle').click();
-  await expect(page.locator('#lobby-track-options [data-pack-for="coast"]')).toBeVisible({ timeout: ciTimeout(12000) });
+  await expect(page.locator('#lobby-track-options [data-pack-for="neon"]')).toBeVisible({ timeout: ciTimeout(12000) });
   await settled(page.locator('#track-chooser'));
 
   for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1280, 720]]) {

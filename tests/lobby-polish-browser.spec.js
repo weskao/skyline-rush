@@ -277,7 +277,7 @@ test('track selection is staged until confirmed and Escape keeps the current rou
   await expect(preview).not.toHaveAttribute('aria-current', 'true');
   await expect(dialog.locator('#track-choose-selection')).toHaveText('霓虹都會');
   await expect(dialog.locator('#track-choose-map svg')).toBeVisible();
-  await expect(dialog.locator('#track-choose-confirm')).toHaveAccessibleName('確認賽道');
+  await expect(dialog.locator('#track-choose-confirm')).toHaveAccessibleName(/^(確認賽道|下載並選擇|更新並選擇)$/);
   await expect(dialog).toHaveCSS('animation-name', 'chooser-in');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(dialog).toHaveCSS('animation-name', 'none');
