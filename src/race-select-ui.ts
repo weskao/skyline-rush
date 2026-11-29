@@ -344,7 +344,6 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
   const cleaned = withoutRacedQuery(search);
   if (cleaned !== search) history.replaceState(history.state, '', `${location.pathname}${cleaned}${location.hash}`);
   upcomingSelection = stage2PreviewRequest(search)?.id ?? upcomingSelection;
-  if (upcomingSelection) requestAnimationFrame(showTracks); // the shared WebGL world exists only after bootstrap
 
   // Card previews animate only while scrolled into view.
   const previewObserver = new IntersectionObserver(entries => {

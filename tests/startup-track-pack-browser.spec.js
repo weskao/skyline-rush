@@ -100,3 +100,31 @@ test('Enter remains hidden while the initial selected asset is actually in fligh
   await expect(page.locator('#startup-enter')).toBeVisible({ timeout: ciTimeout(30000) });
   await expect(page.locator('[data-track="coast"]')).toHaveAttribute('data-pack-state', 'ready');
 });
+
+test('a remembered Coming Soon track restores its live 3D preview after a slow startup download', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('skyline-rush-last-track', 'dune-tempest');
+    const original = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      if (String(input).includes('__srpack_download') && !window.previewTransferReleased) {
+        await new Promise(resolve => { window.releasePreviewTransfer = () => { window.previewTransferReleased = true; resolve(); }; });
+      }
+      return original(input, init);
+    };
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => typeof window.releasePreviewTransfer)).toBe('function');
+  await expect(page.locator('#startup-enter')).toBeHidden();
+  // Give the old animation-frame callback an opportunity to run before World exists.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.evaluate(() => window.releasePreviewTransfer());
+  await expect(page.locator('#startup-enter')).toBeVisible({ timeout: ciTimeout(30000) });
+  await page.locator('#startup-enter').click();
+  await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track', 'dune-tempest');
+  await expect(page.locator('#world')).toBeVisible();
+  await expect(page.locator('#upcoming-scene')).toBeHidden();
+  await expect(page.locator('#start-button')).toBeDisabled();
+  await page.locator('#lobby-tracks-toggle').click();
+  await expect(page.locator('[data-upcoming-track="dune-tempest"]')).toHaveAttribute('data-pack-state', 'ready');
+  await expect(page.locator('[data-pack-for="dune-tempest"]')).toBeHidden();
+});

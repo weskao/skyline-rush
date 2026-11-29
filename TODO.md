@@ -13,6 +13,7 @@
 - [x] Check receipt, cache and update version before first 3D scene; use existing download, verification and service-worker publication; show localized progress in existing Startup step.
 - [x] Keep ready packs free of repeated download requests; skip remaining-size scans for ready packs and duplicate publication on install. Failed preparation keeps Startup closed with Retry. Unsupported persistent storage retains explicit online fallback.
 - [x] Add isolated startup pack RED/GREEN coverage (Node 22: baseline stub 1/6, new exact helper 6/6); add real-browser startup acceptance scenarios (pending transfer, first entry, reload, stale pack, failure and immediate chooser) and migrate manual-download tests to non-current tracks.
+- [x] Fix restored Coming Soon 3D preview initialization order: restore after World exists, not on an animation frame during the asset download. Local source-fragment order test RED 0/1, GREEN 1/1; real-game slow-transfer browser regression added but not yet run.
 - [ ] Verify exact-HEAD full CI, browser startup, real devices, blocked-storage fallback and network failure; full checkout unavailable locally (GitHub DNS, pnpm absent).
 
 # UI/UX — colorful selected-track download CTA (2026-11-30)
