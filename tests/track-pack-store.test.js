@@ -170,6 +170,7 @@ test('remaining size counts only missing cache keys and discloses unknown file s
   const bundle = { ...cached, assets: [...cached.assets,
     { url: 'missing.glb', sha256: '', bytes: 2500000 }, { url: 'teaser.jpg', sha256: '', bytes: 0 }] };
   assert.deepEqual(await store.remainingSize(bundle), { bytes: 2500000, unknown: 1 });
+  assert.deepEqual(await store.remainingSize(bundle, { 'teaser.jpg': 178548 }), { bytes: 2678548, unknown: 0 });
   assert.deepEqual(await store.remainingSize(cached), { bytes: 0, unknown: 0 });
   assert.equal(requests.length, 1, 'a size estimate does not download assets');
 });

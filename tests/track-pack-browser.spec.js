@@ -35,6 +35,8 @@ test('track chooser installs a versioned visual pack once, then reuses it after 
   await expect(page.locator('#track-choose-pack-version')).toContainText('v1.0.0');
   await expect(page.locator('#track-choose-confirm')).toHaveAttribute('data-confirm-state', 'missing');
   await expect(page.locator('#track-choose-confirm')).toHaveText(/Download & Select|下載並選擇/);
+  const expectedMB = (readFileSync(new URL('../public/track-teasers/coast.jpg', import.meta.url)).byteLength / 1000000).toFixed(2);
+  await expect(page.locator('#track-choose-pack-version')).toContainText(expectedMB + ' MB');
   await expect(page.locator('#track-chooser [role="progressbar"]')).toHaveCount(0);
   // Footer starts the existing installation, then confirms the track on success.
   await page.locator('#track-choose-confirm').click();
@@ -182,6 +184,13 @@ test('download controls preserve mobile sightlines and accessible touch area', a
     expect(measured.dialog.height, `chooser obstruction at ${width}x${height}`).toBeLessThanOrEqual(height * .86 + 1);
     expect(measured.dialog.top, `game background hidden at ${width}x${height}`).toBeGreaterThanOrEqual(0);
     expect(measured.footerBottom, `footer clipped at ${width}x${height}`).toBeLessThanOrEqual(height + 1);
+    const cta = page.locator('#track-choose-confirm');
+    await expect(cta).toBeInViewport({ ratio: 1 });
+    const geometry = await cta.evaluate(el => ({ height: el.getBoundingClientRect().height,
+      width: el.clientWidth, scrollWidth: el.scrollWidth, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight }));
+    expect(geometry.height).toBeGreaterThanOrEqual(44);
+    expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.width);
+    expect(geometry.scrollHeight).toBeLessThanOrEqual(geometry.clientHeight);
     expect(measured.action.width, `touch area width at ${width}x${height}`).toBeGreaterThanOrEqual(44);
     expect(measured.action.height, `touch area height at ${width}x${height}`).toBeGreaterThanOrEqual(44);
     await page.screenshot({ path: testInfo.outputPath(`track-download-compact-${width}x${height}.png`), animations: 'disabled', scale: 'css' });

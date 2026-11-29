@@ -5,7 +5,9 @@
 - [x] Show remaining known asset bytes from the actual cache and manifest, disclose incomplete size information without fake values.
 - [x] Add isolated CTA state tests; local Node 22 run against reconstructed pre-change behavior failed 4/4, exact new helper passed 4/4.
 - [ ] Run full repo unit, store-size, typecheck/build, real-game Playwright and exact-HEAD CI; verify physical phones/tablets/foldables. Local GitHub DNS checkout unavailable and pnpm missing.
-- [ ] Complete missing static asset size metadata (teasers/HDRI), single-download cancellation and persistent storage management in separate follow-up if needed.
+- [x] Generate static teaser/HDRI byte sizes during Vite config from actual files; no new requests or asset-receipt signature changes. Preserve explicit unknown sizes when metadata is absent.
+- [x] Isolated Chromium layout fixture (not live game): 308/308 combinations of 11 viewport/pane sizes, two languages, seven CTA labels, and bulk-action visibility; fixed button geometry, no text overflow/overlap, 44px minimum height.
+- [ ] Single-download cancellation and persistent storage management in separate follow-up if needed.
 
 # UI/UX — route preview and selected-track download (2026-11-30)
 

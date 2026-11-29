@@ -7,6 +7,7 @@ import { downloadTrackPackBatch, MAX_CONCURRENT_TRACK_DOWNLOADS, type BatchProgr
 type Graphics = { quality: 'low' | 'medium' | 'high'; ultra: boolean };
 type UiStatus = PackStatus | 'checking' | 'downloading' | 'error';
 const RING = 100;
+declare const __TRACK_PACK_FILE_BYTES__: Readonly<Record<string, number>>;
 
 export function setupTrackPackUI(getGraphics: () => Graphics) {
   const cards = [...document.querySelectorAll<HTMLButtonElement>('#lobby-track-options [data-track], #lobby-track-options [data-upcoming-track]')];
@@ -71,7 +72,8 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     const view = trackConfirmView(status, confirm.dataset.previewOnly === 'true', percent, confirm.dataset.confirmPending === 'true', !!batch);
     confirm.dataset.confirmState = view.state;
     confirm.disabled = !selectedId || view.disabled;
-    confirm.toggleAttribute('aria-busy', view.busy);
+    if (view.busy) confirm.setAttribute('aria-busy', 'true');
+    else confirm.removeAttribute('aria-busy');
     actionLabel.removeAttribute('data-i18n');
     actionLabel.textContent = t(view.key, { percent });
     const size = selected && selectedSize?.signature === selected.signature ? selectedSize : null;
@@ -87,7 +89,8 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     selectedSize = null;
     if (!selected || !supported) return;
     try {
-      const size = await store.remainingSize(selected);
+      const staticBytes = typeof __TRACK_PACK_FILE_BYTES__ === 'undefined' ? {} : __TRACK_PACK_FILE_BYTES__;
+      const size = await store.remainingSize(selected, staticBytes);
       if (current === sizeGeneration) { selectedSize = { signature: selected.signature, ...size }; paintSelection(); }
     } catch { /* Missing storage or unknown size is labelled explicitly, never invented. */ }
   }
@@ -122,11 +125,15 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     if (!supported) { paintAll(); return; }
     const result = await Promise.all(cards.map(async card => {
       const pack = packFor(idOf(card));
-      return pack ? { pack, status: await store.status(pack) === 'missing' && await store.updateRequired(pack) ? 'update' as const : await store.status(pack) } : null;
+      if (!pack) return null;
+      const previous = cached.get(pack.trackId);
+      const status = await store.status(pack);
+      return { pack, previous, status: status === 'missing' && await store.updateRequired(pack) ? 'update' as const : status };
     }));
     if (current !== generation) return;
     for (const entry of result) if (entry && !busy.has(entry.pack.trackId)) {
       const prior = cached.get(entry.pack.trackId);
+      if (prior !== entry.previous) continue; // An installation settled after this read began.
       if (prior?.signature === entry.pack.signature && prior.status === 'error' && entry.status !== 'ready') continue;
       cached.set(entry.pack.trackId, { signature: entry.pack.signature, status: entry.status });
     }
@@ -196,6 +203,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   function downloadSelected(id: string): Promise<boolean> | null {
     const pack = packFor(id);
     if (!supported || !pack || stateFor(pack) === 'ready' || stateFor(pack) === 'unavailable') return null;
+    if (stateFor(pack) === 'checking') return Promise.resolve(false);
     const existing = singleDownloads.get(id);
     if (existing) return existing;
     if (batch || busy.has(id)) return Promise.resolve(false);
