@@ -155,6 +155,20 @@ export function writeHudFeedback(value: HudFeedback, storage?: Pick<Storage, 'se
   try { (storage ?? globalThis.localStorage).setItem(HUD_FEEDBACK_KEY, JSON.stringify(normalizeHudFeedback(value))); }
   catch { /* Retain in-memory preferences when storage is blocked. */ }
 }
+export const MINIMAP_SIZE_KEY = 'skyline-rush-minimap-size';
+export type MinimapSize = 'auto' | 'small' | 'medium' | 'large';
+export function resolveMinimapSize(value: unknown): MinimapSize {
+  return value === 'small' || value === 'medium' || value === 'large' ? value : 'auto';
+}
+export function readMinimapSize(storage?: Pick<Storage, 'getItem'>): MinimapSize {
+  try { return resolveMinimapSize((storage ?? globalThis.localStorage).getItem(MINIMAP_SIZE_KEY)); }
+  catch { return 'auto'; }
+}
+export function writeMinimapSize(size: MinimapSize, storage?: Pick<Storage, 'setItem'>): void {
+  try { (storage ?? globalThis.localStorage).setItem(MINIMAP_SIZE_KEY, resolveMinimapSize(size)); }
+  catch { /* Keep the preference active in memory. */ }
+}
+
 export function resetHudPreferences(storage?: Pick<Storage, 'setItem'>) {
   const mode: HudDisplayMode = 'hybrid';
   const widgets = normalizeHudWidgets(null);
@@ -162,5 +176,6 @@ export function resetHudPreferences(storage?: Pick<Storage, 'setItem'>) {
   writeHudMode(mode, storage);
   writeHudWidgets(widgets, storage);
   writeHudFeedback(feedback, storage);
+  writeMinimapSize('auto', storage);
   return { mode, widgets, feedback };
 }

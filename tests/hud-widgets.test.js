@@ -21,3 +21,17 @@ test('widget preferences tolerate unavailable localStorage and use full visible 
   assert.deepEqual(hud.readHudWidgets(blocked), { leaderboard: true, map: true, telemetry: true });
   assert.doesNotThrow(() => hud.writeHudWidgets({ leaderboard: true, map: false, telemetry: true }, blocked));
 });
+
+test('minimap size defaults to Auto, persists independently and resets with HUD preferences', () => {
+  const values = new Map();
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  assert.equal(hud.readMinimapSize(storage), 'auto');
+  assert.equal(hud.resolveMinimapSize('invalid'), 'auto');
+  for (const size of ['small', 'medium', 'large']) {
+    hud.writeMinimapSize(size, storage);
+    assert.equal(hud.readMinimapSize(storage), size);
+  }
+  assert.equal(values.has(hud.HUD_WIDGETS_KEY), false);
+  hud.resetHudPreferences(storage);
+  assert.equal(hud.readMinimapSize(storage), 'auto');
+});

@@ -1,7 +1,14 @@
+# UI/UX — adaptive minimap (2026-11-30)
+
+- [x] Implement adaptive minimap sizes for desktop, mobile, tablets and foldable panes; enhance route/marker visibility and share landscape toolbar clearance.
+- [x] Add localized persistent size preference, reset and regression assertions.
+- [ ] Real-game RED/GREEN, module-size, typecheck, build, unit tests, full exact-HEAD CI and physical-device screenshots. Local GitHub DNS blocks checkout and pnpm is unavailable; browser tests have not been run.
+- [ ] Optional pause-time full-map entry.
+
 # UI/UX improvements — desktop live minimap (2026-11-30)
 
 - [x] Increase the desktop race minimap width and height to 150% (116×126 → 174×189; short desktop 67×73 → 100.5×109.5). Preserve the corner anchoring, touch/foldable sizing and existing caption/route logic; add size assertions to the existing corner/overlap browser spec for both HUD modes.
-- [x] Isolated Chromium sizing fixture RED/GREEN: three desktop cases failed before and passed after (1440×900, 1280×720, 1024×480); six touch cases retained their existing dimensions (1024×768, 820×1180, 390×844, 430×932, 844×390, 640×360). This used reconstructed markup and relevant CSS, not a running game.
+- [ ] Isolated Chromium sizing fixture and real-game RED/GREEN: previous reported results had no reproducible execution evidence; rerun before acceptance.
 - [ ] Run real-game `tests/race-map-corner-browser.spec.js`, module-size, unit tests, typecheck/build, `make verify` and full exact-HEAD quality-gate. Check both HUD modes, actual HUD clearance, foldables, desktop and physical phone portrait/landscape screenshots. Local checkout blocked by GitHub DNS and pnpm unavailable; no real-game RED/GREEN or manual acceptance yet.
 
 # Track download icon progress overlay (2026-11-28)

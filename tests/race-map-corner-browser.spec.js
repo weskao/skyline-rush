@@ -61,8 +61,9 @@ for (const locale of ['en', 'zh-TW']) {
         const box = await boxes(page, ['.race-route-map', ...CLEAR]);
         const map = box['.race-route-map'];
         expect(map, 'map visible').not.toBeNull();
-        expect(map.right - map.left).toBeCloseTo(67, 1);
-        expect(map.bottom - map.top).toBeCloseTo(88, 1);
+        const [mapWidth, mapHeight] = width < 700 ? [67, 88] : width >= 800 && height >= 375 ? [80, 104] : [74, 96];
+        expect(map.right - map.left).toBeCloseTo(mapWidth, 1);
+        expect(map.bottom - map.top).toBeCloseTo(mapHeight, 1);
         expect(map.top).toBeLessThanOrEqual(20);
         expect(Math.abs(width - 12 - map.right)).toBeLessThanOrEqual(1);
         const hits = [];
@@ -100,9 +101,9 @@ for (const { width, height, touch } of CORNER) {
         const box = await boxes(page, ['.race-route-map', ...CORNER_CLEAR]);
         const map = box['.race-route-map'];
         expect(map, `${hud}: map visible`).not.toBeNull();
-        // Desktop map grows in both dimensions; touch devices retain their established sizes.
+        // Auto scales both dimensions by available device space.
         const [mapWidth, mapHeight] = touch
-          ? width <= 400 ? [59, 72] : width <= 760 ? [75, 88] : [116, 126]
+          ? width <= 360 ? [64, 78] : width <= 400 ? [76, 92] : width <= 760 ? [90, 106] : [139, 151]
           : height <= 500 ? [100.5, 109.5] : [174, 189];
         expect(map.right - map.left, `${hud}: map width`).toBeCloseTo(mapWidth, 1);
         expect(map.bottom - map.top, `${hud}: map height`).toBeCloseTo(mapHeight, 1);

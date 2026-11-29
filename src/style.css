@@ -2797,10 +2797,60 @@ body[data-phase="racing"]:has(#countdown[data-step="GO"]:not([hidden])) .flight-
 /* Faded-out speed streaks stop their 18 infinite wind-rush loops (data-idle set by flight-fx-hud.ts after the .4s fade, cleared on the next boost). */
 .speed-streaks[data-idle] > i { animation-play-state: paused; }
 
-/* Desktop live minimap: 150% of the existing normal/short-window sizes. Touch and foldable layouts keep their own sizing. */
+/* Adaptive live minimap: shared size and toolbar clearance; foldable sizes use the actual pane. */
+body {
+  --live-map-base-w: 116px; --live-map-base-h: 126px; --live-map-scale: 1;
+  --live-map-cap-w: 160px; --live-map-cap-h: 180px;
+  --live-map-w: min(calc(var(--live-map-base-w) * var(--live-map-scale)), var(--live-map-cap-w));
+  --live-map-h: min(calc(var(--live-map-base-h) * var(--live-map-scale)), var(--live-map-cap-h));
+}
+body[data-minimap-size="small"] { --live-map-scale: .85; }
+body[data-minimap-size="medium"] { --live-map-scale: 1; }
+body[data-minimap-size="large"] { --live-map-scale: 1.12; }
 @media (hover: hover) and (pointer: fine) and (min-width: 761px) {
-  body:not([data-fold-axis], [data-hud-map-visible="false"]) .race-route-map { width: 174px; height: 189px; }
+  body { --live-map-base-w: 174px; --live-map-base-h: 189px; --live-map-cap-w: 200px; --live-map-cap-h: 212px; }
 }
 @media (hover: hover) and (pointer: fine) and (min-width: 761px) and (max-height: 500px) {
-  body:not([data-fold-axis], [data-hud-map-visible="false"]) .race-route-map { width: 100.5px; height: 109.5px; }
+  body { --live-map-base-w: 100.5px; --live-map-base-h: 109.5px; --live-map-cap-w: 115px; --live-map-cap-h: 124px; }
+}
+@media (max-width: 760px) {
+  body { --live-map-base-w: 90px; --live-map-base-h: 106px; --live-map-cap-w: 100px; --live-map-cap-h: 118px; }
+}
+@media (max-width: 400px) {
+  body { --live-map-base-w: 76px; --live-map-base-h: 92px; --live-map-cap-w: 84px; --live-map-cap-h: 102px; }
+}
+@media (max-width: 360px) {
+  body { --live-map-base-w: 64px; --live-map-base-h: 78px; --live-map-cap-w: 68px; --live-map-cap-h: 84px; }
+}
+@media (pointer: coarse) and (min-width: 761px) and (min-height: 501px) {
+  body { --live-map-base-w: 139px; --live-map-base-h: 151px; --live-map-cap-w: 150px; --live-map-cap-h: 165px; }
+}
+@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
+  body { --live-map-base-w: 74px; --live-map-base-h: 96px; --live-map-cap-w: 80px; --live-map-cap-h: 104px; }
+  body:not([data-phase="ready"], [data-fold-axis]) .toolbar { margin-right: calc(var(--live-map-w) + 8px); }
+  body:not([data-phase="ready"], [data-fold-axis]):has(#touch-controls[data-steer-mode="buttons"]) .telemetry {
+    right: max(40px, calc(max(12px, var(--safe-right)) + var(--live-map-w) + 8px));
+  }
+  body[data-phase="paused"]:not([data-fold-axis]) .aero-tools { right: calc(max(12px, var(--safe-right)) + var(--live-map-w) + 8px); }
+}
+@media (pointer: coarse) and (max-width: 699px) and (max-height: 500px) and (orientation: landscape) {
+  body { --live-map-base-w: 67px; --live-map-base-h: 88px; --live-map-cap-w: 67px; --live-map-cap-h: 88px; }
+}
+@media (pointer: coarse) and (min-width: 800px) and (min-height: 375px) and (max-height: 500px) and (orientation: landscape) {
+  body { --live-map-base-w: 80px; --live-map-base-h: 104px; --live-map-cap-w: 88px; --live-map-cap-h: 112px; }
+}
+body[data-fold-axis] {
+  --live-map-base-w: 80px; --live-map-base-h: 96px;
+  --live-map-cap-w: min(104px, calc(var(--fold-scene-width) * .24));
+  --live-map-cap-h: min(112px, calc(var(--fold-scene-height) * .26));
+}
+body:not([data-hud-map-visible="false"]) #race-route-map:not([data-streaming]) > svg { max-width: 100%; }
+body:not([data-hud-map-visible="false"]) .race-info .race-route-map { width: var(--live-map-w); height: var(--live-map-h); }
+@media (pointer: coarse), (max-width: 760px) {
+  .race-route-map[data-theme] .route-overview-line, .race-route-map .route-overview-line { stroke-width: 2.9; }
+  .race-route-map .route-travelled { stroke-width: 4; }
+  .race-route-map .route-player-art, .race-route-map .route-player-arrow { transform: scale(1.25); }
+  .race-route-map .progress-labels { font-size: 10px; font-weight: 700; }
+  /* Keep each route's palette, increase line/background contrast; preserve the gap cut's original background. */
+  .race-route-map[data-theme] .route-overview-line { stroke: color-mix(in srgb, var(--map-line) 70%, white); }
 }
