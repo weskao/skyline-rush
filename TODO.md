@@ -1,3 +1,11 @@
+# Startup — monotonic loading rail (2026-11-30)
+
+- [x] Remove repeating fill shimmer; retain the original static orange gradient and single segmented progress rail.
+- [x] Ignore duplicate or older loading stages, start each new animation from the rendered fill, and preserve forward progress with motion changes.
+- [x] Prevent automatic build refresh during Startup; retain reload-once on a subsequent idle Home resume.
+- [x] Local isolated Chromium fixture: baseline 2/6, candidate 6/6 (sweep, duplicate/old stage, motion change, stage handoff, final completion). Not live-game verification.
+- [ ] Run exact-HEAD startup and build-update browser regression, complete CI and real-device visual acceptance.
+
 # Adaptive minimap — complete remaining UX items (2026-11-30)
 
 - [x] Review all requested adaptive sizes and saved HUD settings; preserve original Auto breakpoints and cap narrow Small widths so numeric captions fit.

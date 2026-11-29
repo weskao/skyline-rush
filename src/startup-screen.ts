@@ -57,17 +57,23 @@ function setupStartup() {
   let preparingTrack = false;
   let exit: Animation | undefined;
   let progressAnimation: Animation | undefined;
+  let progressStage = -1, progressTarget = .03;
   let readyHold: Animation | undefined;
   const canAnimate = () => root.dataset.motion !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function advanceProgress(stage: 0 | 1 | 2 | 3) {
+    if (stage <= progressStage) return progressAnimation;
+    progressStage = stage;
     const [ceiling, duration, milestone] = PROGRESS[stage];
     const motion = canAnimate();
-    const from = motion ? getComputedStyle(fill).transform : '';
+    const transform = getComputedStyle(fill).transform;
+    const rendered = parseFloat(transform.slice(transform.indexOf('(') + 1));
+    const from = Number.isFinite(rendered) ? Math.max(.03, Math.min(1, rendered)) : progressTarget;
+    progressTarget = Math.max(from, motion ? ceiling : milestone);
     progressAnimation?.cancel();
-    fill.style.transform = `scaleX(${motion ? ceiling : milestone})`;
-    progressAnimation = motion ? fill.animate([{ transform: from }, { transform: fill.style.transform }],
-      { id: 'startup-progress-fill', duration, easing: stage === 3 ? 'ease-out' : 'cubic-bezier(.24,.65,.45,1)' }) : undefined;
+    fill.style.transform = `scaleX(${progressTarget})`;
+    progressAnimation = motion ? fill.animate([{ transform: `scaleX(${from})` }, { transform: fill.style.transform }],
+      { id: 'startup-progress-fill', duration, fill: 'backwards', easing: stage === 3 ? 'ease-out' : 'cubic-bezier(.24,.65,.45,1)' }) : undefined;
     return progressAnimation;
   }
 
@@ -100,7 +106,7 @@ function setupStartup() {
     get waitingForFrame() { return !entered && !ready && !failed && !preparingTrack; },
     step(step: 1 | 2) {
       if (step === 1) viewport.abort(); // The game owns segment changes after it mounts.
-      if (entered || failed) return;
+      if (entered || failed || step <= progressStage) return;
       root.dataset.stage = String(step);
       status.textContent = copy.steps[step];
       advanceProgress(step);

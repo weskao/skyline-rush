@@ -1,28 +1,36 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/test.js';
+import { ciTimeout } from './helpers/ci.js';
 
-// Plain @playwright/test: drop the route before teardown closes the context under an in-flight route.fetch().
-test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
-
-// The served index.html names a newer entry script than the running page: the app reloads once and then stops,
-// even though the server keeps answering with the same "newer" page (a stuck edge cache).
-test('a newer served build reloads the intro once, never in a loop', async ({ page }) => {
+test.use({ startupSeen: false });
+test('a newer served build never interrupts Startup and reloads an idle Home only once', async ({ page }) => {
   let fetches = 0;
   await page.route('**/', async route => {
     const response = await route.fetch();
     if (route.request().resourceType() !== 'fetch') return route.fulfill({ response });
     fetches++;
-    const body = (await response.text()).replace(/assets\/index-[^"]+\.js/, 'assets/index-NEWBUILD.js');
+    const body = (await response.text()).replace(/(<script[^>]*type="module"[^>]*src=")([^"]+)(")/, (_, start, src, end) =>
+      start + src.replace(/[^/]+\.js$/, 'index-NEWBUILD.js') + end);
     return route.fulfill({ response, body });
   });
   await page.goto('/', { waitUntil: 'commit' });
-  // The reload the stale check triggers. Under load it can land before the first page fires 'load', so read the
-  // document's own navigation type instead of waiting for a later event; mid-navigation reads return null.
   const navigationType = () => page.evaluate(() => performance.getEntriesByType('navigation')[0]?.type).catch(() => null);
-  await expect.poll(navigationType).toBe('reload');
-  await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
-  await expect.poll(() => fetches).toBeGreaterThanOrEqual(2); // the reloaded page checked again…
+  await expect(page.locator('#startup-enter')).toBeVisible({ timeout: ciTimeout(30000) });
+  const before = fetches;
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await expect.poll(() => fetches).toBeGreaterThanOrEqual(3); // …and so did the resume
-  expect(await page.evaluate(() => sessionStorage.getItem('skyline-rush-reloaded-for'))).toBe('/assets/index-NEWBUILD.js');
-  expect(await page.evaluate(() => performance.getEntriesByType('navigation').length)).toBe(1); // no further reload after the first
+  expect(fetches).toBe(before);
+  expect(await navigationType()).toBe('navigate');
+  await page.locator('#startup-enter').click();
+  await expect(page.locator('#startup')).toBeHidden();
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect.poll(navigationType).toBe('reload');
+  await expect(page.locator('#startup-enter')).toBeVisible({ timeout: ciTimeout(30000) });
+  const served = await page.evaluate(() => sessionStorage.getItem('skyline-rush-reloaded-for'));
+  expect(served).toContain('NEWBUILD.js');
+  await page.locator('#startup-enter').click();
+  await expect(page.locator('#startup')).toBeHidden();
+  const afterReload = fetches;
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect.poll(() => fetches).toBeGreaterThan(afterReload);
+  expect(await page.evaluate(() => sessionStorage.getItem('skyline-rush-reloaded-for'))).toBe(served);
+  await expect(page.locator('#startup')).toBeHidden();
 });

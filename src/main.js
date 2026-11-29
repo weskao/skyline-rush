@@ -404,8 +404,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && (race.phase === 'racing' || race.phase === 'countdown')) pause();
   if (!document.hidden) pickUpNewBuild();
 });
-// Only refresh an idle session after reload, resume or bfcache restore; don't interrupt a race.
-const pickUpNewBuild = () => refreshIfStale(() => race.phase === 'ready');
+// Refresh only an entered, idle Home on resume/bfcache restore; never restart an active Startup or race.
+const pickUpNewBuild = () => startup.entered && refreshIfStale(() => startup.entered && race.phase === 'ready');
 window.addEventListener('pageshow', event => { if (event.persisted) pickUpNewBuild(); });
 pickUpNewBuild();
 
