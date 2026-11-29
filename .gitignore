@@ -1,4 +1,6 @@
 node_modules
+# Local env, sourced by a shell; holds a Keychain lookup (see .env.example).
+.env
 dist/
 test-results/
 playwright-report/
