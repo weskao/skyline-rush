@@ -66,10 +66,13 @@ Otherwise signed-in players' cloud saves are rejected (example: layout-2 bests s
 4. Deploy with the same pinned `firebase-tools` that `test:cloud` uses:
 
    ```bash
-   pnpm dlx firebase-tools@15.34.1 deploy --only firestore:rules --project skyline-rush-weskao
+   (set -a; [ -f .env ] && . ./.env; set +a; \
+    pnpm dlx firebase-tools@15.34.1 deploy --only firestore:rules --project skyline-rush-weskao)
    ```
 
-   Not logged in → hand the user `! pnpm dlx firebase-tools@15.34.1 login` and wait.
+   `.env` exports `FIREBASE_TOKEN` from the macOS Keychain (see `.env.example`); firebase-tools reads
+   it from the environment. No token and not logged in → hand the user
+   `! pnpm dlx firebase-tools@15.34.1 login` and wait.
 5. Continue to Phase B only after the output reports the rules were released. Run Phase B with
    `FIRESTORE_RULES_DEPLOYED="$(git hash-object firestore.rules)"` in its environment:
    `scripts/release-gate.sh` refuses to tag changed rules without it. Put the deploy result in the
