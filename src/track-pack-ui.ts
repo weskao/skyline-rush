@@ -15,6 +15,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   const store = createTrackPackStore();
   const cached = new Map<string, { signature: string; status: UiStatus }>();
   const busy = new Map<string, { signature: string; progress: PackProgress }>();
+  const singleDownloads = new Map<string, Promise<boolean>>();
   let selectedId: string | null = null, supported = false, checking = true, generation = 0;
   let batch: AbortController | null = null, batchProgress: BatchProgress | null = null;
   const baseUrl = new URL(import.meta.env.BASE_URL, location.href).href;
@@ -156,11 +157,15 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   function downloadSelected(id: string): Promise<boolean> | null {
     const pack = packFor(id);
     if (!supported || !pack || stateFor(pack) === 'ready' || stateFor(pack) === 'unavailable') return null;
+    const existing = singleDownloads.get(id);
+    if (existing) return existing;
     if (batch || busy.has(id)) return Promise.resolve(false);
-    return install(pack).then(() => stateFor(pack) === 'ready', error => {
+    const task = install(pack).then(() => stateFor(pack) === 'ready', error => {
       console.warn('Track asset download failed:', error);
       return false;
-    });
+    }).finally(() => singleDownloads.delete(id));
+    singleDownloads.set(id, task);
+    return task;
   }
   for (const card of cards) {
     const action = card.parentElement?.querySelector<HTMLButtonElement>('.track-pack-action');

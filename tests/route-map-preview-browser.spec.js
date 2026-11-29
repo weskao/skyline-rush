@@ -1,6 +1,6 @@
 import { test, expect, settled } from './helpers/test.js';
 
-for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1280, height: 720 }]) {
+for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 820, height: 1180 }, { width: 1280, height: 720 }]) {
   test.describe(`route preview ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport, hasTouch: viewport.width < 1000 });
     test('Home and chooser maps open the same preview without changing the pending race', async ({ page }) => {
@@ -34,16 +34,21 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
   });
 }
 
-test('preview remains wholly in a foldable pane', async ({ page }) => {
-  await page.setViewportSize({ width: 844, height: 390 });
-  await page.addInitScript(() => Object.defineProperty(window, 'viewport', { configurable: true, value: {
-    segments: [new DOMRect(0, 0, 410, 390), new DOMRect(434, 0, 410, 390)],
-  } }));
-  await page.goto('/');
-  await page.locator('#lobby-hero-map').click();
-  const preview = page.locator('#route-map-preview');
-  await settled(preview);
-  const bounds = await preview.boundingBox();
-  expect(bounds.x + bounds.width <= 410 || bounds.x >= 434).toBe(true);
-  expect(bounds.y + bounds.height).toBeLessThanOrEqual(390);
-});
+for (const [viewport, panes] of [
+  [{ width: 844, height: 390 }, [{ left: 0, top: 0, width: 410, height: 390 }, { left: 434, top: 0, width: 410, height: 390 }]],
+  [{ width: 600, height: 900 }, [{ left: 0, top: 0, width: 600, height: 430 }, { left: 0, top: 460, width: 600, height: 440 }]],
+]) {
+  test.describe(`foldable preview ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport, hasTouch: true });
+    test('preview remains wholly in one foldable pane', async ({ page }) => {
+      await page.addInitScript(segments => Object.defineProperty(window, 'viewport', { configurable: true, value: { segments } }), panes);
+      await page.goto('/');
+      await page.locator('#lobby-hero-map').click();
+      const preview = page.locator('#route-map-preview');
+      await settled(preview);
+      const bounds = await preview.boundingBox();
+      expect(panes.some(p => bounds.x >= p.left && bounds.y >= p.top &&
+        bounds.x + bounds.width <= p.left + p.width && bounds.y + bounds.height <= p.top + p.height)).toBe(true);
+    });
+  });
+}

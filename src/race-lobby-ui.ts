@@ -29,6 +29,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
   let pending: HTMLButtonElement | undefined;
   let stageVersion = 0;
   setupRouteMapPreview(cards);
+  const setConfirmLabel = (key: string): void => { actionLabel.dataset.i18n = key; actionLabel.textContent = t(key); };
 
   function stage(card: HTMLButtonElement | undefined): void {
     pending = card;
@@ -47,8 +48,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     const previewOnly = trackState === 'locked' || trackState === 'preview';
     confirm.dataset.previewOnly = String(previewOnly);
     const actionKey = previewOnly ? 'track.previewConfirm' : 'track.confirm';
-    actionLabel.dataset.i18n = actionKey;
-    actionLabel.textContent = t(actionKey);
+    setConfirmLabel(actionKey);
     copyRouteMap(map, card, card ? trackId(card) : '');
     confirm.disabled = !card;
     onStage(card ? trackId(card) : null);
@@ -99,11 +99,13 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     if (download) {
       confirm.disabled = true;
       confirm.setAttribute('aria-busy', 'true');
+      setConfirmLabel('track.confirmDownloading');
       const ready = await download;
       if (version !== stageVersion || !dialog.open) return;
       confirm.disabled = false;
       confirm.removeAttribute('aria-busy');
-      if (!ready) return;
+      if (!ready) { setConfirmLabel('track.confirmRetry'); return; }
+      setConfirmLabel(confirm.dataset.previewOnly === 'true' ? 'track.previewConfirm' : 'track.confirm');
     }
     applyTrack(id);
     navigation.close(true);

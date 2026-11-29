@@ -2805,7 +2805,7 @@ body {
   --live-map-h: min(calc(var(--live-map-base-h) * var(--live-map-scale)), var(--live-map-cap-h));
 }
 body[data-minimap-size="small"] { --live-map-scale: .85; }
-body[data-minimap-size="medium"] { --live-map-scale: 1; }
+body[data-minimap-size="medium"] { --live-map-scale: .95; }
 body[data-minimap-size="large"] { --live-map-scale: 1.12; }
 @media (hover: hover) and (pointer: fine) and (min-width: 761px) {
   body { --live-map-base-w: 174px; --live-map-base-h: 189px; --live-map-cap-w: 200px; --live-map-cap-h: 212px; }
@@ -2844,7 +2844,6 @@ body[data-fold-axis] {
   --live-map-cap-w: min(104px, calc(var(--fold-scene-width) * .24));
   --live-map-cap-h: min(112px, calc(var(--fold-scene-height) * .26));
 }
-body:not([data-hud-map-visible="false"]) #race-route-map:not([data-streaming]) > svg { max-width: 100%; }
 body:not([data-hud-map-visible="false"]) .race-info .race-route-map { width: var(--live-map-w); height: var(--live-map-h); }
 @media (pointer: coarse), (max-width: 760px) {
   .race-route-map[data-theme] .route-overview-line, .race-route-map .route-overview-line { stroke-width: 2.9; }

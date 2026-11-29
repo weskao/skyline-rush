@@ -147,3 +147,5 @@ same phone looked fine, so neither proves anything about landscape (fix: `65b73d
   stack two rings or paint an extra button border/shadow. The bulk-download footer
   keeps its separate progress visuals. Guard desktop and phone portrait/landscape
   in `tests/track-pack-browser.spec.js`.
+
+- **Adaptive minimap and route inspection are shared.** Live minimap sizing uses the same width variable as the landscape toolbar and telemetry clearance; respect the selected size, visibility setting, safe area and actual foldable pane. Home and chooser route previews use one dialog and clone the existing route SVG rather than rebuilding geometry. The preview action must not stage a track or trigger a download; card actions are sibling controls, never nested buttons. The chooser confirmation joins the existing track-pack installation and preserves the download icon/progress animation. Guard both orientations, tablet and segmented layouts in the race-map-corner, route-map-preview, foldable-layout and track-pack browser specs.
