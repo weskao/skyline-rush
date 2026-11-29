@@ -17,6 +17,7 @@ export function setupRouteMapPreview(cards: readonly HTMLButtonElement[]): void 
   function relabel(): void {
     close.setAttribute('aria-label', t('route.zoomClose'));
     for (const { button, id } of triggers) {
+      if (button.id === 'pause-route-map') continue; // Its visible localized label describes finite or streaming routes.
       const label = id ? t('route.zoomTrack', { name: trackName(id, getLocale()) }) : t('route.zoom');
       button.setAttribute('aria-label', label);
       button.title = label;
@@ -30,7 +31,13 @@ export function setupRouteMapPreview(cards: readonly HTMLButtonElement[]): void 
       if (!svg || dialog.open) return;
       origin = button;
       map.dataset.theme = source.dataset.theme ?? id ?? '';
-      map.replaceChildren(svg.cloneNode(true));
+      const overview = svg.cloneNode(true) as SVGElement;
+      // Pause uses the same live route geometry, without misleading frozen racing markers.
+      if (source.id === 'race-route-map') {
+        overview.querySelectorAll('.route-travelled, .route-driver, .route-player-pointer').forEach(node => node.remove());
+        overview.setAttribute('viewBox', '0 0 100 100');
+      }
+      map.replaceChildren(overview);
       relabel();
       navigation.open();
       close.focus();
@@ -40,6 +47,7 @@ export function setupRouteMapPreview(cards: readonly HTMLButtonElement[]): void 
     const button = document.getElementById(id) as HTMLButtonElement;
     bind(button, button);
   }
+  bind(document.getElementById('pause-route-map') as HTMLButtonElement, document.getElementById('race-route-map')!);
   for (const card of cards) {
     const source = card.querySelector<HTMLElement>('.track-route-map');
     if (!source) continue;

@@ -569,3 +569,7 @@ body[data-fold-axis] #track-chooser .track-select {
 }
 .vfx-comfort #track-choose-confirm { transition: none; }
 @media (prefers-reduced-motion: reduce) { #track-choose-confirm { transition: none; } }
+
+/* The pause action shares the existing preview and fits the existing overlay action grid. */
+body[data-phase="paused"] #pause-route-map { grid-column: 1 / -1; min-height: 44px; color: #c6f3ff; cursor: zoom-in; }
+#pause-route-map[hidden] { display: none; }

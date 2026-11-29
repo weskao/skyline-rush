@@ -59,3 +59,37 @@ for (const [viewport, panes] of [
     });
   });
 }
+
+for (const [viewport, panes] of [
+  [{ width: 844, height: 390 }, [{ left: 0, top: 0, width: 410, height: 390 }, { left: 434, top: 0, width: 410, height: 390 }]],
+  [{ width: 600, height: 900 }, [{ left: 0, top: 0, width: 600, height: 430 }, { left: 0, top: 460, width: 600, height: 440 }]],
+]) {
+  test.describe(`paused map in foldable ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport, hasTouch: true });
+    test('live minimap and full route preview fit inside one pane', async ({ page }) => {
+      await page.addInitScript(segments => {
+        Object.defineProperty(window, 'viewport', { configurable: true, value: { segments } });
+        localStorage.setItem('skyline-rush-music', 'off');
+      }, panes);
+      await page.goto('/');
+      await page.locator('#start-button').click();
+      await expect(page.locator('body')).toHaveAttribute('data-phase', /^(countdown|racing)$/);
+      const withinPane = async locator => {
+        const bounds = await locator.boundingBox();
+        expect(panes.some(p => bounds.x >= p.left && bounds.y >= p.top &&
+          bounds.x + bounds.width <= p.left + p.width + 1 && bounds.y + bounds.height <= p.top + p.height + 1)).toBe(true);
+      };
+      await withinPane(page.locator('#race-route-map'));
+      await page.locator('#pause-button').click();
+      await expect(page.locator('body')).toHaveAttribute('data-phase', 'paused');
+      await page.locator('#pause-route-map').click();
+      const preview = page.locator('#route-map-preview');
+      await settled(preview);
+      await withinPane(preview);
+      await expect(preview.locator('.route-overview-line')).toBeVisible();
+      await expect(preview.locator('.route-player-pointer')).toHaveCount(0);
+      await preview.locator('button').click();
+      await expect(page.locator('body')).toHaveAttribute('data-phase', 'paused');
+    });
+  });
+}

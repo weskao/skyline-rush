@@ -43,3 +43,5 @@ must show it. Before this, a gap was drawn as a solid road line, so the map hid 
   Dune 1, Skyfall 3), the exact start/end of every mark on the drawn route, no marks on
   gapless tracks or streaming maps, layer order, and one cached geometry per track. Browser:
   `tests/minimap-gap-marks-browser.spec.js`.
+
+- Live minimap sizing is independent of route geometry: adaptive width/height and shared toolbar clearance, segmented scene-pane caps, a caption in normal flow, and smaller rival markers. Mobile color contrast may darken each map theme, but the gap cut must always match the painted background. Enlarged player art/halo must not clip at route extrema. Pause uses the same map preview as Home and the chooser; an unbounded streaming map is labelled as the current section, never a finite full course.

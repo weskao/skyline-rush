@@ -36,12 +36,16 @@ for (const [name, viewport, hasTouch] of [
         background: getComputedStyle(root).backgroundColor,
         inside: capBox.left >= box.left - 1 && capBox.right <= box.right + 1 && capBox.top >= box.top - 1 && capBox.bottom <= box.bottom + 1,
         visible: capBox.width > 1 && capBox.height > 1,
+        capWidth: parseFloat(getComputedStyle(caps).strokeWidth),
+        cutWidth: parseFloat(getComputedStyle(cut).strokeWidth),
       };
     });
     expect(result.subpaths).toBe(count);
     expect(result.visible, 'caps have a visible size').toBe(true);
     expect(result.inside, 'caps stay inside the map').toBe(true);
     expect(result.capColor).toBe('rgb(255, 123, 84)');
+    expect(result.capWidth).toBeCloseTo(hasTouch ? 2.3 : 1.8, 1);
+    expect(result.cutWidth).toBe(hasTouch ? 6 : 5);
     expect(result.cutColor, 'the cut is the map background').toBe(result.background);
   });
 });

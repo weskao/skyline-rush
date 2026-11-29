@@ -1,3 +1,12 @@
+# Adaptive minimap — complete remaining UX items (2026-11-30)
+
+- [x] Review all requested adaptive sizes and saved HUD settings; preserve original Auto breakpoints and cap narrow Small widths so numeric captions fit.
+- [x] Strengthen themed mobile background, travelled orange route, halo and real jump/cap markings; retain rival sizes, original track geometry and reduced-motion behavior.
+- [x] Use actual caption height instead of fixed bottom padding; protect enlarged marker with live SVG bounds; cap map to remaining segmented pane width/height and share toolbar clearance.
+- [x] Add pause route entry reusing existing preview (finite full route; streaming current segment), no corner arrow or duplicate dialog.
+- [x] Isolated Chromium fixture RED/GREEN: old rules 2/7, candidate rules 7/7 for compact caption, halo, gap widths and synthetic short fold pane. Fixture is not a live game.
+- [ ] Verify full game with exact-HEAD CI and physical phone/tablet/foldable checks, all HUD modes and size options, safe-area overlap and pause flow.
+
 # Startup — prepare remembered track before entry (2026-11-30)
 
 - [x] Restore the existing last-home-track selection (default Coast) before preparing the matching graphics-tier asset pack.
@@ -29,7 +38,7 @@
 - [x] Add localized persistent size preference, reset and regression assertions.
 - [x] Isolated local Chromium CSS sizing fixture (not real-game): baseline 3/10, new adaptive sizing 10/10, plus vertical foldable size and Large cap passed. Fixture used copied sizing rules with reconstructed DOM; actual HUD overlap, game visuals and full CI remain unverified.
 - [ ] Real-game RED/GREEN, module-size, typecheck, build, unit tests, full exact-HEAD CI and physical-device screenshots. Local GitHub DNS blocks checkout and pnpm is unavailable; browser tests have not been run.
-- [ ] Optional pause-time full-map entry.
+- [x] Pause-time full-map entry via the shared route preview; streaming modes explicitly show the current route section.
 
 # UI/UX improvements — desktop live minimap (2026-11-30)
 

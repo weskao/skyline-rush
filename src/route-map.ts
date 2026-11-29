@@ -158,7 +158,7 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
     return [x, z] as const;
   } : (classicRoadRoute(trackId) ?? profileRoad(trackId))?.point : undefined;
   let window: ReturnType<typeof streamingRoute> | undefined;
-  const element = svg('svg', { viewBox: '0 0 100 100', class: `route-overview theme-${trackId}`, role: 'img' }); // aria-label: relabel() below
+  const element = svg('svg', { viewBox: live ? '-6 -6 112 112' : '0 0 100 100', class: `route-overview theme-${trackId}`, role: 'img' }); // aria-label: relabel() below
   const graph = minimapGraph(trackId);
   const graphMap = graph ? createCourseRouteProjection(graph, 64) : null;
   if (graphMap) for (const line of graphMap.lines) {
