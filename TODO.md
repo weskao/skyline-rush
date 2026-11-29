@@ -8,6 +8,7 @@
 
 - [x] Implement adaptive minimap sizes for desktop, mobile, tablets and foldable panes; enhance route/marker visibility and share landscape toolbar clearance.
 - [x] Add localized persistent size preference, reset and regression assertions.
+- [x] Isolated local Chromium CSS sizing fixture (not real-game): baseline 3/10, new adaptive sizing 10/10, plus vertical foldable size and Large cap passed. Fixture used copied sizing rules with reconstructed DOM; actual HUD overlap, game visuals and full CI remain unverified.
 - [ ] Real-game RED/GREEN, module-size, typecheck, build, unit tests, full exact-HEAD CI and physical-device screenshots. Local GitHub DNS blocks checkout and pnpm is unavailable; browser tests have not been run.
 - [ ] Optional pause-time full-map entry.
 
