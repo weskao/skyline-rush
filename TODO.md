@@ -1,3 +1,12 @@
+# v0.33.0 flat-road handling restoration (2026-11-30)
+
+- [x] Compare develop `0a95f5fc` with tag `v0.33.0` (`97d1771a`): raw input, steering ramp and cap, drift ratio and normal acceleration are unchanged; classic corner load and AUTO lane assist were removed.
+- [x] Isolated RED: executed the actual lateral block from both versions with the original Neon heading function at 30/60/120 Hz. 12/27 comparisons differ (right/left corner, held lock in a corner, idle AUTO). No full-game checkout was available.
+- [x] Isolated GREEN: the candidate production lateral helper matches all 27 original flat-road comparisons; 7 scope guards, Harbor Circuit AUTO and 4 race-input cases pass. This is not a full stepRace run.
+- [ ] Verify the full stepRace and AUTO integration tests on the current branch; retain flat-road manual steering, Coast/Neon capped corner force, Harbor Circuit AUTO alignment, and non-flat/airborne behavior. The user's flat-road scope is interpreted as Coast, Neon and Harbor Circuit; current drift grace, roof, tutorial and collision guards are preserved.
+- [ ] Regenerate affected real-engine replay fixtures (`RECORD_REPLAY=1 node --test tests/legacy-race-replay.test.js tests/cpu-race-replay.test.js`); verify all unrelated keys unchanged and rerun both without RECORD_REPLAY. Never fabricate new hashes.
+- [ ] Run `node --test tests/module-size.test.js`, focused unit tests, `pnpm run typecheck`, `pnpm test`, production build, `make verify`, exact-HEAD CI and real WebGL/physical touch acceptance (desktop, iPhone/Android portrait and landscape). Local GitHub DNS prevents cloning in this session; automated and manual acceptance remain open.
+
 # Track download icon progress overlay (2026-11-28)
 
 - [x] Isolated Chromium RED/GREEN at 320×568, 390×844, 844×390 and 1280×720: keep the original 40px WebP during downloading, suppress the duplicate SVG glyph, draw only the outer ring, keep the 44px touch target and footer icon unchanged. Checked missing/update/error/downloading styles and manually supplied 0/25/50/75/100% ring offsets using a reconstructed DOM/CSS fixture, not the running game.

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { setupAssistUI } from '../src/assist-ui.ts';
+import { setupAssistUI, applyRaceAssist } from '../src/assist-ui.ts';
 
 const fakeButton = () => {
   const attrs = {}, listeners = [];
@@ -40,5 +40,13 @@ test('AUTO starts on, remembers only a player toggle, and ignores clicks while l
     assert.equal(setupAssistUI({ button: fakeButton(), isLocked: () => false, cue() {} }).isOn(), true, 'no storage keeps AUTO on');
   } finally {
     globalThis.localStorage = saved;
+  }
+});
+
+test('race AUTO preserves manual throttle and braking while forwarding the lane assist toggle', () => {
+  for (const [on, brake, throttle, expected] of [[true, false, false, true], [true, true, false, false], [false, false, true, true], [false, false, false, false]]) {
+    const input = { brake, throttle };
+    applyRaceAssist(input, on);
+    assert.deepEqual(input, { brake, throttle: expected, laneAssist: on });
   }
 });

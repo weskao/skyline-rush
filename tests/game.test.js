@@ -363,12 +363,13 @@ test('steering input ramps to full over 0.15 s and high-speed lateral speed caps
   assert.ok(Math.abs(race.player.x - x - 4.5) < 0.05);
 });
 
-test('AUTO never moves a released car toward a lane centre, and steering still works under it', () => {
+test('flat-road AUTO gently aligns to a lane on release, and active steering still works under it', () => {
   for (const laneAssist of [true, false]) {
     const race = racing(); race.rivals = [];
     Object.assign(race.player, { speed: 40, x: 3.6 });
     advance(race, 2, { throttle: true, laneAssist });
-    assert.equal(race.player.x, 3.6);
+    const expected = laneAssist ? 2.5 + 1.1 * Math.exp(-6) : 3.6;
+    assert.ok(Math.abs(race.player.x - expected) < 1e-9);
   }
   const race = racing(); race.rivals = [];
   Object.assign(race.player, { speed: 40, x: 3.6 });
@@ -390,7 +391,7 @@ test('a shallow barrier touch scrapes: 0.92 speed, back on the road, no collisio
   assert.ok(car.speed < 60 * 0.92 && car.speed > 60 * 0.92 - 1.5);
 });
 
-test('the retired laneAssist flag leaves active steering unchanged in either direction', () => {
+test('flat-road lane assist leaves active steering unchanged in either direction', () => {
   for (const steer of [-0.5, 0.5]) {
     const manual = racing();
     const assisted = racing();
