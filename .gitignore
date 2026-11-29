@@ -1,5 +1,5 @@
 node_modules
-# Local env, sourced by a shell; holds a Keychain lookup (see .env.example).
+# Local env files must never be committed.
 .env
 dist/
 test-results/
