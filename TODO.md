@@ -1,3 +1,14 @@
+# HIGH PRIORITY — Firestore rules deploy credentials (2026-11-30)
+
+`firestore.rules` changed after v0.33.0 (`72b75457`, `bb4fe8a1`, `9b1b8710`), so the next `/release` Phase F must deploy it; `scripts/release-gate.sh` refuses to tag without that. Commit `0a95f5fc` made the deploy read a service-account key instead of `FIREBASE_TOKEN`, and the key does not exist yet. No release can ship until it does. No Firebase MCP is connected, so this is manual.
+
+- [ ] In the Cloud console, create service account `firebase-rules-deployer` in `skyline-rush-weskao` with `Firebase Rules Admin` + `Service Usage Consumer`, then create a JSON key. If key creation is blocked, the cause is an organization policy: pick another credential route before releasing.
+- [ ] Save it as `~/.config/firebase/skyline-rush-weskao-sa.json` (dir `700`, file `600`; the exact name is what `.claude/commands/release.md` reads). Never commit it.
+- [ ] Verify without releasing: `GOOGLE_APPLICATION_CREDENTIALS=<key> pnpm dlx firebase-tools@15.34.1 deploy --only firestore:rules --project skyline-rush-weskao --dry-run` succeeds.
+- [ ] Repeat for `eclipse-survivors-weskao` (`~/.config/firebase/eclipse-survivors-weskao-sa.json`, project `eclipse-survivors`).
+- [ ] Delete the old Keychain item: `security delete-generic-password -a "$USER" -s firebase-token` (no-op if absent). Alternative to steps 1-4: `bash` the helper script from the Eclipse Survivors session scratchpad, if it still exists.
+- [ ] Before the next `/release`, confirm Phase F deploys the rules and the release gate passes.
+
 # Live minimap view — full course / nearby roads (2026-11-30)
 
 - [x] Add bilingual scope options beside existing minimap size; default full on mouse devices, nearby on coarse-pointer devices, persist explicit selections and restore device defaults on HUD reset.
