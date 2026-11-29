@@ -88,7 +88,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     const current = ++sizeGeneration;
     const selected = packFor(selectedId);
     selectedSize = null;
-    if (!selected || !supported) return;
+    if (!selected || !supported || !['missing', 'update', 'error'].includes(stateFor(selected))) return;
     try {
       const staticBytes = typeof __TRACK_PACK_FILE_BYTES__ === 'undefined' ? {} : __TRACK_PACK_FILE_BYTES__;
       const size = await store.remainingSize(selected, staticBytes);
@@ -176,12 +176,13 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     const pack = packFor(id);
     if (!pack || !usable) return 'unavailable';
     if (!supported) throw Error('Track asset worker is not controlling this page');
+    let installed = false;
     const result = await ensureStartupTrackPack({
       status: () => store.status(pack),
       updateRequired: () => store.updateRequired(pack),
-      install: progress => install(pack, progress),
+      install: async progress => { await install(pack, progress); installed = true; },
     }, report);
-    if (result === 'ready') await publishCached(pack);
+    if (result === 'ready' && !installed) await publishCached(pack);
     cached.set(id, { signature: pack.signature, status: result });
     paintAll();
     return result;

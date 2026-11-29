@@ -54,6 +54,7 @@ function setupStartup() {
   let entered = false;
   let ready = false;
   let failed = false;
+  let preparingTrack = false;
   let exit: Animation | undefined;
   let progressAnimation: Animation | undefined;
   let readyHold: Animation | undefined;
@@ -96,7 +97,7 @@ function setupStartup() {
   return {
     sound, deviceSelection,
     get entered() { return entered; },
-    get waitingForFrame() { return !entered && !ready && !failed; },
+    get waitingForFrame() { return !entered && !ready && !failed && !preparingTrack; },
     step(step: 1 | 2) {
       if (step === 1) viewport.abort(); // The game owns segment changes after it mounts.
       if (entered || failed) return;
@@ -106,6 +107,7 @@ function setupStartup() {
     },
     async prepareTrack(prepare: (report: StartupTrackReport) => Promise<'ready' | 'unavailable'>): Promise<boolean> {
       if (entered) return true; // Explicit test/performance startup-skip flag only.
+      preparingTrack = true;
       try {
         const result = await prepare((phase, percent) => {
           if (failed) return;
@@ -118,7 +120,7 @@ function setupStartup() {
         if (!failed) this.fail('track');
         console.error('Startup track assets failed:', error);
         return false;
-      }
+      } finally { preparingTrack = false; }
     },
     async ready(onEnter: () => void) {
       if (!this.waitingForFrame) return;

@@ -571,5 +571,14 @@ body[data-fold-axis] #track-chooser .track-select {
 @media (prefers-reduced-motion: reduce) { #track-choose-confirm { transition: none; } }
 
 /* The pause action shares the existing preview and fits the existing overlay action grid. */
-body[data-phase="paused"] #pause-route-map { grid-column: 1 / -1; min-height: 44px; color: #c6f3ff; cursor: zoom-in; }
+body[data-phase="paused"] #pause-route-map {
+  grid-column: 1 / -1; min-height: 44px; color: #c6f3ff; cursor: zoom-in;
+  white-space: normal; overflow-wrap: anywhere; padding-inline: 6px;
+}
+@media (min-width: 700px) and (max-height: 500px) and (orientation: landscape) {
+  body[data-phase="paused"]:not([data-tutorial]) .overlay-actions:has(#pause-route-map:not([hidden])) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  body[data-phase="paused"] #pause-route-map { grid-column: auto; }
+}
 #pause-route-map[hidden] { display: none; }

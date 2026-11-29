@@ -166,3 +166,21 @@ test('startup fills forward from its current position and settles before showing
   assert.equal(nodes['startup-enter'].hidden, false);
   assert.equal(nodes['startup-progress'].hidden, true);
 });
+
+test('pending track preparation prevents even an early ready call from showing Enter', async () => {
+  const { nodes, startup } = await openPage(memoryStorage());
+  let release;
+  const preparing = startup.prepareTrack(async report => {
+    report('downloading', 50);
+    await new Promise(resolve => { release = resolve; });
+    return 'ready';
+  });
+  assert.equal(nodes['startup-status'].textContent, 'Downloading track assets · 50%');
+  await startup.ready(() => {});
+  assert.equal(nodes['startup-enter'].hidden, true);
+  assert.equal(nodes.app.inert, true);
+  release();
+  assert.equal(await preparing, true);
+  await startup.ready(() => {});
+  assert.equal(nodes['startup-enter'].hidden, false);
+});

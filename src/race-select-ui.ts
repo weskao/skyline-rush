@@ -324,12 +324,13 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     raceRules[input.dataset.raceRule as RuleKey] = input.type === 'checkbox' ? input.checked : ['rivals', 'stages'].includes(input.dataset.raceRule!) ? Number(input.value) : input.value;
     changeRaceSelection();
   });
-  function restoreTrack(id: string | null): void {
+  function restoreTrack(id: string | null): string {
     const canSelect = (id: string): boolean => isUpcomingTrack(id) ? playable(id) : Object.hasOwn(RACE_TRACKS, id);
     const choice = restoreHomeTrack(id, getRace().trackId, canSelect, isUpcomingTrack);
     loadMetrics.select(choice.upcoming ?? choice.trackId);
     upcomingSelection = choice.upcoming as PreviewTrackId | null;
     setRace(selectedRace(choice.trackId));
+    return choice.upcoming ?? choice.trackId;
   }
 
   // The tab remembers the last raced mode. The Home track preference survives across tabs.
@@ -339,7 +340,7 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     if (mode && mode !== 'eventlab' && document.querySelector(`button[data-race-mode="${CSS.escape(mode)}"]`)) selectedMode = mode;
   } catch { /* Classic stays the default without storage. */ }
   const search = location.search;
-  restoreTrack(bootHomeTrack(search, lastHomeTrack(), playable));
+  const restoredTrack = restoreTrack(bootHomeTrack(search, lastHomeTrack(), playable));
   const cleaned = withoutRacedQuery(search);
   if (cleaned !== search) history.replaceState(history.state, '', `${location.pathname}${cleaned}${location.hash}`);
   upcomingSelection = stage2PreviewRequest(search)?.id ?? upcomingSelection;
@@ -355,7 +356,7 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     recreate: eventLab.recreate,
     disconnectPreviews: (): void => previewObserver.disconnect(),
     selectedRace, previewOnlyTrack, canRace, requireUpdated: packs.requireUpdated,
-    prepareStartupTrack: (report: StartupTrackReport) => packs.prepareStartupTrack(upcomingSelection ?? getRace().trackId, report),
+    prepareStartupTrack: (report: StartupTrackReport) => packs.prepareStartupTrack(upcomingSelection ?? restoredTrack, report),
     selectedMode: (): string => selectedMode,
     isUpcomingSelected: (): boolean => Boolean(upcomingSelection),
     currentTrackId: (): string => upcomingSelection ?? getRace().trackId,

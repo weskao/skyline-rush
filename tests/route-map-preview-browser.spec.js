@@ -37,6 +37,17 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       await expect(preview).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(chooser).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(chooser).toBeHidden();
+      await page.locator('#start-button').click();
+      await expect(page.locator('body')).toHaveAttribute('data-phase', /^(countdown|racing)$/);
+      await page.locator('#pause-button').click();
+      await expect(page.locator('body')).toHaveAttribute('data-phase', 'paused');
+      await page.locator('#pause-route-map').click();
+      await settled(preview);
+      await expect(preview.locator('.route-overview-line')).toBeVisible();
+      await preview.locator('button').click();
+      await expect(page.locator('body')).toHaveAttribute('data-phase', 'paused');
     });
   });
 }

@@ -1369,7 +1369,7 @@ body:not([data-phase="ready"]) .mode-indicator { margin-top: var(--safe-top); }
 .track-route-map[data-theme="cosmic"],.race-route-map[data-theme="cosmic"]{
  --map-line:#9caac2;--map-bg:#1f2637;--map-edge:#495e78;--map-player:#eeebec;
 }
-.race-route-map[data-theme="harbor-circuit"] {
+.track-route-map[data-theme="harbor-circuit"],.race-route-map[data-theme="harbor-circuit"] {
  --map-line:#e3bb8d;--map-bg:#203d42;--map-edge:#86b5b0;--map-player:#fff1d6;
 }
 .track-route-map[data-theme],.race-route-map[data-theme] {

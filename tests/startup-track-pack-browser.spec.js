@@ -35,7 +35,16 @@ for (const id of [null, 'neon']) test(`startup prepares ${id ?? 'first coast'} b
   await expect(page.locator(`[data-pack-for="${track}"]`)).toBeHidden();
   await expect(page.locator('#track-choose-confirm')).toHaveAttribute('data-confirm-state', 'ready');
   await expect(page.locator('#track-choose-confirm')).toBeEnabled();
+  const before = await page.evaluate(() => window.packTransfers.length);
+  const immediate = await page.evaluate(track => ({
+    iconHidden: document.querySelector(`[data-pack-for="${track}"]`).hidden,
+    confirmEnabled: !document.getElementById('track-choose-confirm').disabled,
+    state: document.getElementById('track-choose-confirm').dataset.confirmState,
+  }), track);
+  expect(immediate).toEqual({ iconHidden: true, confirmEnabled: true, state: 'ready' });
   await page.locator('#track-choose-confirm').click();
+  await expect(page.locator('#track-chooser')).toBeHidden();
+  expect(await page.evaluate(() => window.packTransfers.length)).toBe(before);
   await page.reload();
   await expect(launch).toBeVisible({ timeout: ciTimeout(30000) });
   expect(await page.evaluate(() => window.packTransfers)).toEqual([]);
@@ -73,4 +82,21 @@ test('download failure keeps the startup gate closed and offers retry', async ({
   await expect(page.locator('#startup-enter')).toBeHidden();
   await expect(page.locator('#app')).toHaveAttribute('inert', '');
   await expect(page.locator('#startup')).toHaveAttribute('data-stage', 'failed');
+});
+
+test('Enter remains hidden while the initial selected asset is actually in flight', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      if (String(input).includes('__srpack_download')) await new Promise(resolve => { window.releaseSelectedPack = resolve; });
+      return original(input, init);
+    };
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#startup')).toHaveAttribute('data-track-pack-state', 'downloading', { timeout: ciTimeout(30000) });
+  await expect(page.locator('#startup-enter')).toBeHidden();
+  await expect(page.locator('#app')).toHaveAttribute('inert', '');
+  await page.evaluate(() => window.releaseSelectedPack());
+  await expect(page.locator('#startup-enter')).toBeVisible({ timeout: ciTimeout(30000) });
+  await expect(page.locator('[data-track="coast"]')).toHaveAttribute('data-pack-state', 'ready');
 });
