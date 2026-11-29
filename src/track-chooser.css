@@ -504,11 +504,6 @@ body[data-fold-axis] #track-chooser .track-select {
 .vfx-comfort #route-map-preview[open] { animation: none; }
 @media (prefers-reduced-motion: reduce) { #route-map-preview[open] { animation: none; } }
 
-.route-preview-trigger::after {
-  content: '↗'; position: absolute; top: 1px; right: 1px; width: 13px; height: 13px;
-  display: grid; place-items: center; border-radius: 3px; background: #0a182c;
-  color: #b9efff; font: 700 11px/1 system-ui, sans-serif; pointer-events: none;
-}
 #lobby-hero-map.route-preview-trigger, #track-choose-map.route-preview-trigger { border: 1px solid #a7e3ff44; }
 @media (max-width: 400px) {
   #lobby-hero-map.route-preview-trigger::before, #track-choose-map.route-preview-trigger::before {

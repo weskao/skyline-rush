@@ -7,6 +7,11 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       await page.goto('/');
       const hero = page.locator('#lobby-hero-map');
       const preview = page.locator('#route-map-preview');
+      // The map itself is the trigger; no decorative corner arrow on any entry point.
+      const expectNoCornerArrow = async locator => {
+        expect(await locator.evaluate(el => getComputedStyle(el, '::after').content)).toMatch(/^(none|normal)$/);
+      };
+      await expectNoCornerArrow(hero);
       await hero.click();
       await settled(preview);
       await expect(preview.locator('svg.route-overview')).toBeVisible();
@@ -18,6 +23,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       await expect(hero).toBeFocused();
       await page.locator('#lobby-tracks-toggle').click();
       const chooser = page.locator('#track-chooser');
+      await expectNoCornerArrow(chooser.locator('#track-choose-map'));
+      for (const trigger of await chooser.locator('.route-card-preview').all()) await expectNoCornerArrow(trigger);
       const before = await chooser.locator('[aria-pressed="true"][data-track]').getAttribute('data-track');
       await chooser.locator('[data-route-preview-for="neon"]').click();
       await settled(preview);
