@@ -124,8 +124,19 @@ export function createTrackPackStore({
     }
   }
 
+  async function remainingSize(pack: TrackAssetPack): Promise<{ bytes: number; unknown: number }> {
+    const assets = storage ? await storage.open(ASSET_CACHE) : null;
+    let bytes = 0, unknown = 0;
+    for (const asset of pack.assets) {
+      if (await assets?.match(key(pack, asset))) continue;
+      if (Number.isFinite(asset.bytes) && asset.bytes > 0) bytes += asset.bytes;
+      else unknown++;
+    }
+    return { bytes, unknown };
+  }
+
   return {
-    status, updateRequired,
+    status, updateRequired, remainingSize,
     download(pack: TrackAssetPack, onProgress?: (state: PackProgress) => void, signal?: AbortSignal): Promise<PackProgress> {
       const existing = working.get(pack.signature);
       if (existing) return existing;

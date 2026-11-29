@@ -515,3 +515,62 @@ body[data-fold-axis] #track-chooser .track-select {
     content: ''; position: absolute; inset: -6px;
   }
 }
+
+/* The selected action is the only primary CTA. No second progress bar or spinner. */
+#track-chooser { container-name: track-chooser; container-type: inline-size; }
+.track-chooser-footer {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(154px, 184px);
+  align-items: center; gap: 8px; padding-inline: max(10px, var(--safe-left)) max(10px, var(--safe-right));
+  background: linear-gradient(115deg, #193b51, #101e32 57%, #162536);
+}
+.track-chooser-footer > div { min-width: 0; }
+#track-choose-pack-summary { margin: 0; font-variant-numeric: tabular-nums; }
+#track-choose-confirm {
+  --cta-top: #ffd1a9; --cta-bottom: #ff9976; --cta-border: #ffc7ae;
+  --cta-shadow: #ff957744; --cta-text: #102438;
+  min-width: 0; width: 100%; height: 48px; padding: 4px 8px;
+  background: linear-gradient(120deg, var(--cta-top), var(--cta-bottom));
+  border: 1px solid var(--cta-border); color: var(--cta-text);
+  box-shadow: 0 4px 14px var(--cta-shadow); font-size: 13px; line-height: 1.15;
+  font-variant-numeric: tabular-nums; transition: filter var(--dur-fast), box-shadow var(--dur-fast);
+}
+#track-choose-confirm > span { min-width: 0; overflow-wrap: anywhere; text-align: center; }
+#track-choose-confirm > svg { flex: none; }
+#track-choose-confirm[data-confirm-state="missing"] {
+  --cta-top: #b7f5ff; --cta-bottom: #59cce9; --cta-border: #bcefff; --cta-shadow: #49c9ed45;
+}
+#track-choose-confirm[data-confirm-state="update"] {
+  --cta-top: #ebd8ff; --cta-bottom: #bb9df6; --cta-border: #e0c9ff; --cta-shadow: #b48cf34a;
+}
+#track-choose-confirm[data-confirm-state="error"] {
+  --cta-top: #ffcfb9; --cta-bottom: #ff948b; --cta-border: #ffc4b8; --cta-shadow: #ff837944;
+}
+#track-choose-confirm:is([data-confirm-state="checking"], [data-confirm-state="downloading"], [data-confirm-state="verifying"]) {
+  --cta-top: #244d68; --cta-bottom: #18364d; --cta-border: #5689a2;
+  --cta-shadow: transparent; --cta-text: #d8f5ff; cursor: default;
+}
+#track-choose-confirm > [data-confirm-icon="download"],
+#track-choose-confirm:is([data-confirm-state="checking"], [data-confirm-state="downloading"], [data-confirm-state="verifying"]) > svg { display: none; }
+#track-choose-confirm:is([data-confirm-state="missing"], [data-confirm-state="update"], [data-confirm-state="error"]) > [data-confirm-icon="arrow"] { display: none; }
+#track-choose-confirm:is([data-confirm-state="missing"], [data-confirm-state="update"], [data-confirm-state="error"]) > [data-confirm-icon="download"] { display: block; }
+#track-choose-confirm:disabled { cursor: default; }
+#track-choose-confirm:disabled:not([aria-busy]) { opacity: .65; }
+#track-choose-confirm:hover:not(:disabled) { background: linear-gradient(120deg, var(--cta-top), var(--cta-bottom)); filter: brightness(1.09); }
+#track-choose-confirm[data-preview-only="true"] { --cta-top: #e5d6ff; --cta-bottom: #b49af7; --cta-border: #d2bfff; --cta-shadow: #9d7afe44; }
+#track-choose-download-all { min-width: 0; min-height: 48px; height: 48px; }
+#track-choose-download-all[hidden] + #track-choose-confirm { grid-column: -2; }
+#track-choose-pack-version { overflow-wrap: anywhere; }
+@container track-chooser (max-width: 580px) {
+  .track-chooser-footer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+  .track-chooser-footer > div { grid-column: 1; }
+  #track-choose-pack-summary { grid-column: 2; align-self: center; text-align: right; }
+  #track-choose-download-all { grid-column: 1; width: 100%; }
+  #track-choose-confirm { grid-column: 2; }
+  #track-choose-download-all[hidden] + #track-choose-confirm { grid-column: 1 / -1; }
+}
+@media (max-height: 380px) and (orientation: landscape) {
+  .track-chooser-footer { padding-block: 4px; }
+  #track-choose-confirm, #track-choose-download-all { height: 44px; min-height: 44px; }
+}
+.vfx-comfort #track-choose-confirm { transition: none; }
+@media (prefers-reduced-motion: reduce) { #track-choose-confirm { transition: none; } }

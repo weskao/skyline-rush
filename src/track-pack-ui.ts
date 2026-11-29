@@ -1,4 +1,5 @@
-import { getLocale } from './i18n.ts';
+import { getLocale, onLocaleChange, t, formatNumber } from './i18n.ts';
+import { trackConfirmView } from './track-confirm-state.ts';
 import { trackAssetPack } from './track-asset-packs.ts';
 import { createTrackPackStore, type PackProgress, type PackStatus, type TrackAssetPack } from './track-pack-store.ts';
 import { downloadTrackPackBatch, MAX_CONCURRENT_TRACK_DOWNLOADS, type BatchProgress } from './track-pack-batch.ts';
@@ -12,6 +13,10 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   const allButton = document.querySelector<HTMLButtonElement>('#track-choose-download-all')!;
   const summary = document.querySelector<HTMLElement>('#track-choose-pack-summary')!;
   const version = document.querySelector<HTMLElement>('#track-choose-pack-version')!;
+  const confirm = document.querySelector<HTMLButtonElement>('#track-choose-confirm')!;
+  const actionLabel = confirm.querySelector<HTMLElement>('span')!;
+  let selectedSize: { signature: string; bytes: number; unknown: number } | null = null;
+  let sizeGeneration = 0;
   const store = createTrackPackStore();
   const cached = new Map<string, { signature: string; status: UiStatus }>();
   const busy = new Map<string, { signature: string; progress: PackProgress }>();
@@ -30,7 +35,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   const stateFor = (pack: TrackAssetPack): UiStatus => {
     if (busy.get(pack.trackId)?.signature === pack.signature) return 'downloading';
     const saved = cached.get(pack.trackId);
-    return saved?.signature === pack.signature ? saved.status : checking ? 'checking' : supported ? 'missing' : 'unavailable';
+    return saved?.signature === pack.signature ? saved.status : checking || supported ? 'checking' : 'unavailable';
   };
   function ring(node: HTMLElement, percent: number): void {
     const circle = node.querySelector<SVGCircleElement>('.track-pack-ring-fill');
@@ -58,6 +63,34 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     control.title = stateLabel + detail + ' · v' + pack.version;
     card.setAttribute('aria-description', stateLabel + ' · v' + pack.version);
   }
+  function paintSelection(): void {
+    const selected = packFor(selectedId);
+    const status = selected ? stateFor(selected) : 'unavailable';
+    const progress = selectedId ? busy.get(selectedId)?.progress : undefined;
+    const percent = Math.round(100 * (progress?.done ?? 0) / Math.max(1, progress?.total ?? 1));
+    const view = trackConfirmView(status, confirm.dataset.previewOnly === 'true', percent, confirm.dataset.confirmPending === 'true', !!batch);
+    confirm.dataset.confirmState = view.state;
+    confirm.disabled = !selectedId || view.disabled;
+    confirm.toggleAttribute('aria-busy', view.busy);
+    actionLabel.removeAttribute('data-i18n');
+    actionLabel.textContent = t(view.key, { percent });
+    const size = selected && selectedSize?.signature === selected.signature ? selectedSize : null;
+    const showSize = selected && ['missing', 'update', 'error'].includes(status) && view.state !== 'preview';
+    const amount = size && formatNumber(size.bytes / 1000000, { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+    const detail = !showSize ? '' : !size || size.unknown && !size.bytes ? t('track.sizeUnknown')
+      : size.unknown ? t('track.sizeAtLeast', { amount }) : t('track.sizeApprox', { amount });
+    version.textContent = selected ? ['v' + selected.version, selected.tier.toUpperCase(), detail].filter(Boolean).join(' · ') : '';
+  }
+  async function refreshSelectedSize(): Promise<void> {
+    const current = ++sizeGeneration;
+    const selected = packFor(selectedId);
+    selectedSize = null;
+    if (!selected || !supported) return;
+    try {
+      const size = await store.remainingSize(selected);
+      if (current === sizeGeneration) { selectedSize = { signature: selected.signature, ...size }; paintSelection(); }
+    } catch { /* Missing storage or unknown size is labelled explicitly, never invented. */ }
+  }
   function paintSummary(): void {
     const packs = cards.map(card => packFor(idOf(card))).filter((pack): pack is TrackAssetPack => !!pack);
     const ready = packs.filter(pack => stateFor(pack) === 'ready').length;
@@ -69,7 +102,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
       : ready === packs.length ? chinese() ? '全部已下載' : 'All downloaded'
       : chinese() ? '下載全部' : 'Download all';
     allButton.hidden = !supported || checking || !packs.length || (!active && ready === packs.length);
-    allButton.disabled = !active && ready === packs.length;
+    allButton.disabled = !active && (ready === packs.length || singleDownloads.size > 0 || busy.size > 0);
     allButton.dataset.packState = !active && ready === packs.length ? 'ready' : active ? 'downloading' : 'missing';
     allButton.querySelector<HTMLElement>('.track-download-label')!.textContent = label;
     allButton.setAttribute('aria-label', label + ' · ' + ready + '/' + packs.length);
@@ -81,9 +114,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   }
   function paintAll(): void {
     for (const card of cards) paintCard(card);
-    const selected = packFor(selectedId);
-    version.textContent = selected ? 'v' + selected.version + ' · ' + selected.tier.toUpperCase() + ' · ' +
-      selected.assets.length + (chinese() ? ' 個素材' : ' assets') : '';
+    paintSelection();
     paintSummary();
   }
   async function refresh(): Promise<void> {
@@ -94,9 +125,13 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
       return pack ? { pack, status: await store.status(pack) === 'missing' && await store.updateRequired(pack) ? 'update' as const : await store.status(pack) } : null;
     }));
     if (current !== generation) return;
-    for (const entry of result) if (entry && !busy.has(entry.pack.trackId))
+    for (const entry of result) if (entry && !busy.has(entry.pack.trackId)) {
+      const prior = cached.get(entry.pack.trackId);
+      if (prior?.signature === entry.pack.signature && prior.status === 'error' && entry.status !== 'ready') continue;
       cached.set(entry.pack.trackId, { signature: entry.pack.signature, status: entry.status });
+    }
     paintAll();
+    void refreshSelectedSize();
   }
   const usable = 'caches' in globalThis && 'serviceWorker' in navigator && globalThis.isSecureContext;
   if (usable) {
@@ -141,10 +176,13 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
         onProgress?.(next);
         const card = cards.find(card => idOf(card) === pack.trackId);
         if (card) paintCard(card);
+        if (selectedId === pack.trackId) paintSelection();
         if (!batch) paintSummary();
       }, signal);
       await publishCached(pack);
-      cached.set(pack.trackId, { signature: pack.signature, status: await store.status(pack) });
+      const status = await store.status(pack);
+      if (status !== 'ready') throw Error('Track pack incomplete: ' + pack.trackId);
+      cached.set(pack.trackId, { signature: pack.signature, status });
       return result;
     } catch (error) {
       if (!signal?.aborted) cached.set(pack.trackId, { signature: pack.signature, status: 'error' });
@@ -152,6 +190,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     } finally {
       busy.delete(pack.trackId);
       paintAll();
+      if (selectedId === pack.trackId) void refreshSelectedSize();
     }
   }
   function downloadSelected(id: string): Promise<boolean> | null {
@@ -163,8 +202,9 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     const task = install(pack).then(() => stateFor(pack) === 'ready', error => {
       console.warn('Track asset download failed:', error);
       return false;
-    }).finally(() => singleDownloads.delete(id));
+    }).finally(() => { singleDownloads.delete(id); paintAll(); });
     singleDownloads.set(id, task);
+    paintSummary();
     return task;
   }
   for (const card of cards) {
@@ -173,9 +213,9 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   }
   allButton.addEventListener('click', async () => {
     if (batch) { batch.abort(); return; }
-    if (!supported) return;
+    if (!supported || busy.size || singleDownloads.size) return;
     await refresh();
-    if (batch) return;
+    if (batch || busy.size || singleDownloads.size) return;
     const packs = cards.map(card => packFor(idOf(card))).filter((pack): pack is TrackAssetPack => !!pack);
     if (!packs.some(pack => stateFor(pack) !== 'ready')) return;
     const current = batch = new AbortController();
@@ -264,9 +304,11 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
       return pendingGate;
     });
   }
+  onLocaleChange(() => paintAll());
   paintAll();
   return {
-    stage(id: string | null): void { selectedId = id; paintAll(); void refresh(); },
+    stage(id: string | null): void { selectedId = id; selectedSize = null; sizeGeneration++; paintAll(); void refresh(); },
+    paintSelection,
     refresh, requireUpdated, downloadSelected,
   };
 }

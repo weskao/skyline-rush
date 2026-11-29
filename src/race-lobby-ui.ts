@@ -1,5 +1,5 @@
 import { dialogNavigation, dialogTabIndex } from './dialog-navigation.ts';
-import { getLocale, t } from './i18n.ts';
+import { getLocale } from './i18n.ts';
 import { CIRCUIT_ID } from './circuit-track.ts';
 import { createRouteMap } from './route-map.ts';
 import { setupRouteMapPreview } from './route-map-preview.ts';
@@ -15,7 +15,7 @@ function copyRouteMap(slot: HTMLElement, card: Element | undefined | null, track
   slot.dataset.theme = track;
 }
 
-export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: () => string, onStage: (id: string | null) => void = () => {}, downloadSelected: (id: string) => Promise<boolean> | null = () => null): void {
+export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: () => string, onStage: (id: string | null) => void = () => {}, downloadSelected: (id: string) => Promise<boolean> | null = () => null, paintSelection = () => {}): void {
   const mode = document.querySelector<HTMLButtonElement>('#lobby-modes-toggle')!;
   const opener = trackOpener();
   const dialog = chooser();
@@ -24,17 +24,15 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
   const map = dialog.querySelector<HTMLElement>('#track-choose-map')!;
   const selection = dialog.querySelector<HTMLElement>('#track-choose-selection')!;
   const state = dialog.querySelector<HTMLElement>('#track-choose-state')!;
-  const actionLabel = confirm.querySelector<HTMLElement>('span')!;
   const navigation = dialogNavigation(dialog);
   let pending: HTMLButtonElement | undefined;
   let stageVersion = 0;
   setupRouteMapPreview(cards);
-  const setConfirmLabel = (key: string): void => { actionLabel.dataset.i18n = key; actionLabel.textContent = t(key); };
 
   function stage(card: HTMLButtonElement | undefined): void {
     pending = card;
     stageVersion++;
-    confirm.removeAttribute('aria-busy');
+    delete confirm.dataset.confirmPending;
     const activeTrack = getTrack();
     for (const option of cards) {
       option.setAttribute('aria-pressed', String(option === card));
@@ -47,8 +45,6 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     state.dataset.trackState = trackState;
     const previewOnly = trackState === 'locked' || trackState === 'preview';
     confirm.dataset.previewOnly = String(previewOnly);
-    const actionKey = previewOnly ? 'track.previewConfirm' : 'track.confirm';
-    setConfirmLabel(actionKey);
     copyRouteMap(map, card, card ? trackId(card) : '');
     confirm.disabled = !card;
     onStage(card ? trackId(card) : null);
@@ -95,17 +91,18 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
   confirm.addEventListener('click', async () => {
     if (!pending || confirm.disabled) return;
     const id = trackId(pending), version = stageVersion;
-    const download = downloadSelected(id);
-    if (download) {
-      confirm.disabled = true;
-      confirm.setAttribute('aria-busy', 'true');
-      setConfirmLabel('track.confirmDownloading');
-      const ready = await download;
-      if (version !== stageVersion || !dialog.open) return;
-      confirm.disabled = false;
-      confirm.removeAttribute('aria-busy');
-      if (!ready) { setConfirmLabel('track.confirmRetry'); return; }
-      setConfirmLabel(confirm.dataset.previewOnly === 'true' ? 'track.previewConfirm' : 'track.confirm');
+    if (confirm.dataset.previewOnly !== 'true') {
+      confirm.dataset.confirmPending = 'true';
+      const download = downloadSelected(id);
+      if (download) {
+        paintSelection();
+        const ready = await download;
+        if (version !== stageVersion || !dialog.open) return;
+        delete confirm.dataset.confirmPending;
+        paintSelection();
+        // Never close an underlying chooser while the player is inspecting a route.
+        if (!ready || document.querySelector('#route-map-preview[open]')) return;
+      } else delete confirm.dataset.confirmPending;
     }
     applyTrack(id);
     navigation.close(true);

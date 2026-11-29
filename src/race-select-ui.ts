@@ -286,7 +286,7 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     options.cueUi();
   }
   const packs = setupTrackPackUI(options.getGraphics);
-  setupLobbyPickers(applyTrack, () => upcomingSelection ?? getRace().trackId, packs.stage, packs.downloadSelected);
+  setupLobbyPickers(applyTrack, () => upcomingSelection ?? getRace().trackId, packs.stage, packs.downloadSelected, packs.paintSelection);
   for (const button of document.querySelectorAll<HTMLElement>('button[data-race-mode]')) button.addEventListener('click', () => {
     if (button.dataset.raceMode === 'eventlab') { eventLab.open(); return; }
     selectedMode = button.dataset.raceMode!;

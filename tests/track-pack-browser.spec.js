@@ -33,6 +33,9 @@ test('track chooser installs a versioned visual pack once, then reuses it after 
   await expect(card).toHaveAttribute('data-pack-state', 'missing', { timeout: ciTimeout(10000) });
   await expect(download).toBeVisible();
   await expect(page.locator('#track-choose-pack-version')).toContainText('v1.0.0');
+  await expect(page.locator('#track-choose-confirm')).toHaveAttribute('data-confirm-state', 'missing');
+  await expect(page.locator('#track-choose-confirm')).toHaveText(/Download & Select|下載並選擇/);
+  await expect(page.locator('#track-chooser [role="progressbar"]')).toHaveCount(0);
   // Footer starts the existing installation, then confirms the track on success.
   await page.locator('#track-choose-confirm').click();
   await expect(card).toHaveAttribute('data-pack-state', 'ready', { timeout: ciTimeout(15000) });

@@ -1,3 +1,12 @@
+# UI/UX — colorful selected-track download CTA (2026-11-30)
+
+- [x] Implement state-driven localized CTA with download/update/verify/ready/retry/preview labels and distinct colors, reusing existing icon/ring.
+- [x] Add compact chooser-width responsive footer, fixed CTA height, keyboard focus and reduced motion; retain existing download-all control.
+- [x] Show remaining known asset bytes from the actual cache and manifest, disclose incomplete size information without fake values.
+- [x] Add isolated CTA state tests; local Node 22 run against reconstructed pre-change behavior failed 4/4, exact new helper passed 4/4.
+- [ ] Run full repo unit, store-size, typecheck/build, real-game Playwright and exact-HEAD CI; verify physical phones/tablets/foldables. Local GitHub DNS checkout unavailable and pnpm missing.
+- [ ] Complete missing static asset size metadata (teasers/HDRI), single-download cancellation and persistent storage management in separate follow-up if needed.
+
 # UI/UX — route preview and selected-track download (2026-11-30)
 
 - [x] Implement one animated route map preview for Home, chooser cards and selected footer, with localized labels, Escape/back navigation and foldable pane constraints.
