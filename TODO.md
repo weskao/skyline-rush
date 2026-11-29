@@ -1,3 +1,9 @@
+# UI/UX improvements — desktop live minimap (2026-11-30)
+
+- [x] Increase the desktop race minimap width and height to 150% (116×126 → 174×189; short desktop 67×73 → 100.5×109.5). Preserve the corner anchoring, touch/foldable sizing and existing caption/route logic; add size assertions to the existing corner/overlap browser spec for both HUD modes.
+- [x] Isolated Chromium sizing fixture RED/GREEN: three desktop cases failed before and passed after (1440×900, 1280×720, 1024×480); six touch cases retained their existing dimensions (1024×768, 820×1180, 390×844, 430×932, 844×390, 640×360). This used reconstructed markup and relevant CSS, not a running game.
+- [ ] Run real-game `tests/race-map-corner-browser.spec.js`, module-size, unit tests, typecheck/build, `make verify` and full exact-HEAD quality-gate. Check both HUD modes, actual HUD clearance, foldables, desktop and physical phone portrait/landscape screenshots. Local checkout blocked by GitHub DNS and pnpm unavailable; no real-game RED/GREEN or manual acceptance yet.
+
 # Track download icon progress overlay (2026-11-28)
 
 - [x] Isolated Chromium RED/GREEN at 320×568, 390×844, 844×390 and 1280×720: keep the original 40px WebP during downloading, suppress the duplicate SVG glyph, draw only the outer ring, keep the 44px touch target and footer icon unchanged. Checked missing/update/error/downloading styles and manually supplied 0/25/50/75/100% ring offsets using a reconstructed DOM/CSS fixture, not the running game.

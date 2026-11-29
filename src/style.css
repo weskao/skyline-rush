@@ -2796,3 +2796,11 @@ body[data-tutorial] .tutorial-slot > :is(.tutorial-cue, .tutorial-pass) { positi
 body[data-phase="racing"]:has(#countdown[data-step="GO"]:not([hidden])) .flight-telemetry { visibility: visible; }
 /* Faded-out speed streaks stop their 18 infinite wind-rush loops (data-idle set by flight-fx-hud.ts after the .4s fade, cleared on the next boost). */
 .speed-streaks[data-idle] > i { animation-play-state: paused; }
+
+/* Desktop live minimap: 150% of the existing normal/short-window sizes. Touch and foldable layouts keep their own sizing. */
+@media (hover: hover) and (pointer: fine) and (min-width: 761px) {
+  body:not([data-fold-axis], [data-hud-map-visible="false"]) .race-route-map { width: 174px; height: 189px; }
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 761px) and (max-height: 500px) {
+  body:not([data-fold-axis], [data-hud-map-visible="false"]) .race-route-map { width: 100.5px; height: 109.5px; }
+}

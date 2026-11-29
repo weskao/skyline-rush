@@ -61,6 +61,8 @@ for (const locale of ['en', 'zh-TW']) {
         const box = await boxes(page, ['.race-route-map', ...CLEAR]);
         const map = box['.race-route-map'];
         expect(map, 'map visible').not.toBeNull();
+        expect(map.right - map.left).toBeCloseTo(67, 1);
+        expect(map.bottom - map.top).toBeCloseTo(88, 1);
         expect(map.top).toBeLessThanOrEqual(20);
         expect(Math.abs(width - 12 - map.right)).toBeLessThanOrEqual(1);
         const hits = [];
@@ -98,6 +100,12 @@ for (const { width, height, touch } of CORNER) {
         const box = await boxes(page, ['.race-route-map', ...CORNER_CLEAR]);
         const map = box['.race-route-map'];
         expect(map, `${hud}: map visible`).not.toBeNull();
+        // Desktop map grows in both dimensions; touch devices retain their established sizes.
+        const [mapWidth, mapHeight] = touch
+          ? width <= 400 ? [59, 72] : width <= 760 ? [75, 88] : [116, 126]
+          : height <= 500 ? [100.5, 109.5] : [174, 189];
+        expect(map.right - map.left, `${hud}: map width`).toBeCloseTo(mapWidth, 1);
+        expect(map.bottom - map.top, `${hud}: map height`).toBeCloseTo(mapHeight, 1);
         const toolbar = box['.toolbar'];
         // AIRFLOW/VFX belong to the top row when they sit right under the toolbar (tablets drop them below POSITION).
         const rowBottom = toolbar.bottom;
