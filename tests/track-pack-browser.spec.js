@@ -33,9 +33,13 @@ test('track chooser installs a versioned visual pack once, then reuses it after 
   await expect(card).toHaveAttribute('data-pack-state', 'missing', { timeout: ciTimeout(10000) });
   await expect(download).toBeVisible();
   await expect(page.locator('#track-choose-pack-version')).toContainText('v1.0.0');
-  await download.click();
+  // Footer starts the existing installation, then confirms the track on success.
+  await page.locator('#track-choose-confirm').click();
   await expect(card).toHaveAttribute('data-pack-state', 'ready', { timeout: ciTimeout(15000) });
+  await expect(page.locator('#track-chooser')).toBeHidden();
+  await page.locator('#lobby-tracks-toggle').click();
   await expect(download).toBeHidden();
+  await expect(download).toHaveAttribute('data-pack-progress', '100');
   await page.screenshot({ path: testInfo.outputPath('track-download-mobile.png'), animations: 'disabled', scale: 'css' });
   const cachedImage = await card.locator('.track-preview img').getAttribute('src');
   await page.context().setOffline(true);

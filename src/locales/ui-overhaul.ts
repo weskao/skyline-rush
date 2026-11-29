@@ -2,6 +2,9 @@ export const UI_OVERHAUL_COPY = {
   en: {
     'nav.progress': 'Progress',
     'track.confirm': 'Confirm track',
+    'route.zoom': 'Enlarge route map',
+    'route.zoomTrack': 'Enlarge {name} route map',
+    'route.zoomClose': 'Close route map',
     'track.previewConfirm': 'Preview on Home',
     'mode.homePreview': 'MODE PREVIEW',
     'settings.display': 'Display & HUD',
@@ -13,6 +16,9 @@ export const UI_OVERHAUL_COPY = {
   'zh-TW': {
     'nav.progress': '進度',
     'track.confirm': '確認賽道',
+    'route.zoom': '放大賽道路線圖',
+    'route.zoomTrack': '放大{name}路線圖',
+    'route.zoomClose': '關閉賽道路線圖',
     'track.previewConfirm': '在首頁預覽',
     'mode.homePreview': '模式預覽',
     'settings.display': '畫面與 HUD',

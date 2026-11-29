@@ -468,3 +468,38 @@ body[data-fold-axis] #track-chooser .track-select {
     padding-inline-end: 8px;
   }
 }
+
+/* One route preview action for Home, the staged footer and each card. Card actions are siblings, never nested. */
+#lobby-hero-map.route-preview-trigger { position: relative; z-index: 1; cursor: zoom-in; }
+#track-choose-map.route-preview-trigger { flex: none; cursor: zoom-in; }
+.track-chooser .track-select .route-card-preview {
+  position: absolute; z-index: 3; inset-inline-start: 9px; bottom: 9px;
+  width: 44px; height: 44px; min-height: 44px; padding: 0;
+  background: transparent; border: 0; cursor: zoom-in;
+}
+.track-chooser .track-select .route-card-preview:hover:not(:disabled) { background: rgb(160 218 244 / .12); }
+.route-preview-trigger:focus-visible { outline: 2px solid #b9efff; outline-offset: -2px; }
+@media (max-width: 760px), (max-height: 500px) {
+  .track-chooser .track-select .route-card-preview { inset-inline-start: 6px; bottom: 6px; }
+}
+@media (max-width: 400px) {
+  .track-chooser .track-select .route-card-preview { inset-inline-start: 2px; bottom: 2px; }
+}
+#route-map-preview {
+  box-sizing: border-box; width: min(560px, calc(100vw - 24px)); height: min(580px, calc(100dvh - 24px));
+  padding: 12px; border: 1px solid #81cde380; border-radius: 14px;
+  color: #eef7ff; background: #101f31; overflow: hidden;
+  box-shadow: 0 24px 70px #000a;
+}
+#route-map-preview[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; animation: route-preview-in 220ms var(--ease-spring) both; }
+#route-map-preview::backdrop { background: #030c15b3; }
+#route-map-preview > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#route-preview-title { min-width: 0; margin: 0; font-size: clamp(18px, 3vw, 27px); overflow-wrap: anywhere; }
+.route-preview-close { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #81cde380; background: #182d40; color: #eef7ff; font-size: 24px; cursor: pointer; }
+.route-preview-close:focus-visible { outline: 2px solid #b9efff; }
+#route-map-preview .route-preview-map { position: static; margin: 0; padding: 8px; width: 100%; height: 100%; min-height: 0; display: grid; place-items: center; border-radius: 8px; }
+#route-map-preview .route-preview-map svg { width: 100%; height: 100%; min-height: 0; }
+#route-map-preview .route-overview-line { vector-effect: none; }
+@keyframes route-preview-in { from { opacity: 0; transform: scale(.82); } }
+.vfx-comfort #route-map-preview[open] { animation: none; }
+@media (prefers-reduced-motion: reduce) { #route-map-preview[open] { animation: none; } }

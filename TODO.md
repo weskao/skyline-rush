@@ -1,3 +1,9 @@
+# UI/UX — route preview and selected-track download (2026-11-30)
+
+- [x] Implement one animated route map preview for Home, chooser cards and selected footer, with localized labels, Escape/back navigation and foldable pane constraints.
+- [x] Connect chooser confirmation and per-card download to the existing installation method; preserve WebP icon, progress ring and disappearance after success. Confirm after successful download; ready tracks use the original confirmation path.
+- [ ] Run real-game RED/GREEN and full checks for preview, selected-track download, failure/retry, navigation, both touch orientations, tablets and foldables. Local GitHub DNS blocks checkout and pnpm unavailable; test files written but not executed.
+
 # UI/UX — adaptive minimap (2026-11-30)
 
 - [x] Implement adaptive minimap sizes for desktop, mobile, tablets and foldable panes; enhance route/marker visibility and share landscape toolbar clearance.

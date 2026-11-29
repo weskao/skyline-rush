@@ -153,13 +153,18 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
       paintAll();
     }
   }
+  function downloadSelected(id: string): Promise<boolean> | null {
+    const pack = packFor(id);
+    if (!supported || !pack || stateFor(pack) === 'ready' || stateFor(pack) === 'unavailable') return null;
+    if (batch || busy.has(id)) return Promise.resolve(false);
+    return install(pack).then(() => stateFor(pack) === 'ready', error => {
+      console.warn('Track asset download failed:', error);
+      return false;
+    });
+  }
   for (const card of cards) {
     const action = card.parentElement?.querySelector<HTMLButtonElement>('.track-pack-action');
-    action?.addEventListener('click', () => {
-      const pack = packFor(idOf(card));
-      if (!supported || !pack || batch || busy.has(pack.trackId) || stateFor(pack) === 'ready') return;
-      void install(pack).catch(error => console.warn('Track asset download failed:', error));
-    });
+    action?.addEventListener('click', () => { void downloadSelected(idOf(card)); });
   }
   allButton.addEventListener('click', async () => {
     if (batch) { batch.abort(); return; }
@@ -257,6 +262,6 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   paintAll();
   return {
     stage(id: string | null): void { selectedId = id; paintAll(); void refresh(); },
-    refresh, requireUpdated,
+    refresh, requireUpdated, downloadSelected,
   };
 }
