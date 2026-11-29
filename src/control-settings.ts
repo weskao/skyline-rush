@@ -169,6 +169,20 @@ export function writeMinimapSize(size: MinimapSize, storage?: Pick<Storage, 'set
   catch { /* Keep the preference active in memory. */ }
 }
 
+export const MINIMAP_SCOPE_KEY = 'skyline-rush-minimap-scope';
+export type MinimapScope = 'full' | 'nearby';
+export function readMinimapScope(storage?: Pick<Storage, 'getItem'>, touch = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false): MinimapScope {
+  try {
+    const saved = (storage ?? globalThis.localStorage).getItem(MINIMAP_SCOPE_KEY);
+    if (saved === 'full' || saved === 'nearby') return saved;
+  } catch { /* Storage is optional. */ }
+  return touch ? 'nearby' : 'full';
+}
+export function writeMinimapScope(scope: MinimapScope | 'auto', storage?: Pick<Storage, 'setItem'>): void {
+  try { (storage ?? globalThis.localStorage).setItem(MINIMAP_SCOPE_KEY, scope); }
+  catch { /* Keep the preference active in memory. */ }
+}
+
 export function resetHudPreferences(storage?: Pick<Storage, 'setItem'>) {
   const mode: HudDisplayMode = 'hybrid';
   const widgets = normalizeHudWidgets(null);
@@ -177,5 +191,6 @@ export function resetHudPreferences(storage?: Pick<Storage, 'setItem'>) {
   writeHudWidgets(widgets, storage);
   writeHudFeedback(feedback, storage);
   writeMinimapSize('auto', storage);
+  writeMinimapScope('auto', storage);
   return { mode, widgets, feedback };
 }

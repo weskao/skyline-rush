@@ -63,6 +63,16 @@ async function setRaceHudFromVfxPanel(page, name, viewport, phase) {
     await expect(page.locator('body')).toHaveAttribute('data-minimap-size', value);
     expect(await page.evaluate(() => localStorage.getItem('skyline-rush-minimap-size')), name).toBe(value);
   }
+  const defaultScope = await page.evaluate(() => matchMedia('(pointer: coarse)').matches ? 'nearby' : 'full');
+  await expect(panel.locator(`input[name="minimap-scope"][value="${defaultScope}"]`)).toBeChecked();
+  for (const scope of ['full', 'nearby']) {
+    const choice = panel.locator(`input[name="minimap-scope"][value="${scope}"]`);
+    await click(choice);
+    await expect(choice).toBeChecked();
+    await expect(page.locator('body')).toHaveAttribute('data-minimap-scope', scope);
+    expect(await page.evaluate(() => localStorage.getItem('skyline-rush-minimap-scope'))).toBe(scope);
+    if (phase === 'paused') await expect(page.locator('#race-route-map > svg')).toHaveAttribute('data-minimap-scope', scope);
+  }
   for (const label of ['NITRO / BOOST ready sound', 'NITRO / BOOST ready animation']) {
     const box = panel.getByRole('checkbox', { name: label });
     await click(box);
@@ -75,6 +85,7 @@ async function setRaceHudFromVfxPanel(page, name, viewport, phase) {
   await click(reset);
   await expect(page.locator('body')).toHaveAttribute('data-minimap-size', 'auto');
   await expect(panel.locator('input[name="minimap-size"][value="auto"]')).toBeChecked();
+  await expect(panel.locator(`input[name="minimap-scope"][value="${defaultScope}"]`)).toBeChecked();
   await expect(page.locator('body')).toHaveAttribute('data-hud-mode', 'hybrid');
   await click(panel.getByRole('radio', { name: 'Immersive' }));
   // Back to the default for the next size, then fold the panel away.

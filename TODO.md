@@ -1,3 +1,10 @@
+# Live minimap view — full course / nearby roads (2026-11-30)
+
+- [x] Add bilingual scope options beside existing minimap size; default full on mouse devices, nearby on coarse-pointer devices, persist explicit selections and restore device defaults on HUD reset.
+- [x] Reuse canonical live SVG projection and racer markers, zoom the local viewport ahead of the player, retain gaps/flight branches and keep static Home/chooser/pause previews full. Streaming remains local.
+- [x] Isolated Node 22 preference fixture: baseline 0/3 (missing scope API), candidate 3/3; full reset wiring and actual map rendering are covered by repository tests but not yet executed.
+- [ ] Verify exact-HEAD unit/typecheck/build, full browser regression, real-device portrait/landscape/foldable and measured-course/streaming visual acceptance; full local checkout blocked by GitHub DNS and pnpm absent.
+
 # Startup — monotonic loading rail (2026-11-30)
 
 - [x] Remove repeating fill shimmer; retain the original static orange gradient and single segmented progress rail.

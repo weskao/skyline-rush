@@ -12,6 +12,7 @@ import { trackOverview, trackPoint } from './track-paths.ts';
 import { SKY_SPIRAL, skyPoint } from './sky-track.ts';
 import { t, trackName, getLocale } from './i18n.ts';
 import { RACE_DRIVER_IDS } from './race-grid.ts';
+import { readMinimapScope } from './control-settings.ts';
 
 const NS = 'http://www.w3.org/2000/svg';
 interface RoutePoint { x: number; y: number }
@@ -22,6 +23,9 @@ const lineCache = new Map<string, string>();
 const overpassCache = new Map<string, string>();
 const racers = RACE_DRIVER_IDS;
 const TRAIL_STEPS = 200;
+const LIVE_VIEWBOX = '-6 -6 112 112';
+const NEARBY_SIZE = 42;
+const NEARBY_MARKER_SCALE = NEARBY_SIZE / 112;
 interface GradeCue extends RoutePoint { distance: number; direction: 'up' | 'down' }
 const gradeCache = new Map<string, GradeCue[]>();
 // Write only when the value changed: the live map updates every frame.
@@ -158,7 +162,9 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
     return [x, z] as const;
   } : (classicRoadRoute(trackId) ?? profileRoad(trackId))?.point : undefined;
   let window: ReturnType<typeof streamingRoute> | undefined;
-  const element = svg('svg', { viewBox: live ? '-6 -6 112 112' : '0 0 100 100', class: `route-overview theme-${trackId}`, role: 'img' }); // aria-label: relabel() below
+  const element = svg('svg', { viewBox: live ? LIVE_VIEWBOX : '0 0 100 100', class: `route-overview theme-${trackId}`, role: 'img' }); // aria-label: relabel() below
+  const initialScope = live ? readMinimapScope() : 'full';
+  if (streamRoad) element.setAttribute('data-streaming', 'true');
   const graph = minimapGraph(trackId);
   const graphMap = graph ? createCourseRouteProjection(graph, 64) : null;
   if (graphMap) for (const line of graphMap.lines) {
@@ -233,6 +239,13 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
     element.append(pointer);
   }
   const updateDrivers = (drivers: readonly RouteDriver[], course?: CourseRuntime): void => {
+    const preference = document.body?.dataset.minimapScope ?? initialScope;
+    const nearby = live && !streamRoad && preference === 'nearby';
+    if (live) {
+      setIfChanged(element, 'data-minimap-scope', streamRoad || nearby ? 'nearby' : 'full');
+      if (!nearby) setIfChanged(element, 'viewBox', LIVE_VIEWBOX);
+    }
+    const markerScale = nearby ? NEARBY_MARKER_SCALE : 1;
     const you = trail && drivers.find(driver => driver.id === 'YOU');
     if (trail && you) {
       const lap = trackId === CIRCUIT_ID ? circuitDistance(you.distance) : you.distance;
@@ -255,6 +268,7 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
     const active = new Set(visible.map(driver => driver.id));
     for (const [id, marker] of markers) {
       setIfChanged(marker, 'visibility', active.has(id) ? 'visible' : 'hidden');
+      setIfChanged(marker, 'r', String((id === 'YOU' ? 3.5 : 2.8) * markerScale));
     }
     if (pointer) setIfChanged(pointer, 'visibility', active.has('YOU') ? 'visible' : 'hidden');
     for (const driver of visible) {
@@ -275,7 +289,16 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
       setIfChanged(marker, 'cx', x);
       setIfChanged(marker, 'cy', y);
       // Arrow tip points along the route; whole degrees keep it from rewriting every frame.
-      if (pointer && driver.id === 'YOU') setIfChanged(pointer, 'transform', `translate(${x} ${y}) rotate(${Math.round(Math.atan2(dy, dx) * 180 / Math.PI + 90)})`);
+      if (pointer && driver.id === 'YOU') {
+        if (nearby) {
+          // Focus on the current road, biased forward along the same projected tangent.
+          // Keep all canonical road/gap/branch layers; SVG clipping limits the visible area.
+          const left = Number(x) + dx / length * 7 - NEARBY_SIZE / 2;
+          const top = Number(y) + dy / length * 7 - NEARBY_SIZE / 2;
+          setIfChanged(element, 'viewBox', `${left.toFixed(1)} ${top.toFixed(1)} ${NEARBY_SIZE} ${NEARBY_SIZE}`);
+        }
+        setIfChanged(pointer, 'transform', `translate(${x} ${y}) rotate(${Math.round(Math.atan2(dy, dx) * 180 / Math.PI + 90)})${nearby ? ` scale(${markerScale})` : ''}`);
+      }
     }
   };
   if (live) updateDrivers(racers.map(id => ({ id, distance: 0 })));

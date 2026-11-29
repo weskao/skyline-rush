@@ -15,6 +15,8 @@ for (const [name, viewport, hasTouch] of [
   test.use({ viewport, hasTouch });
   for (const [track, count] of Object.entries(GAPS)) test(`${track} marks ${count} gap(s) on the race map`, async ({ gameplayPage: page }) => {
     await page.evaluate(() => localStorage.setItem('skyline-rush-unlocked', JSON.stringify(['coast', 'neon', 'canyon', 'aurora', 'spiral'])));
+    // This test checks all gap geometry simultaneously; nearby clipping has its own regression.
+    await page.evaluate(() => localStorage.setItem('skyline-rush-minimap-scope', 'full'));
     await page.reload();
     if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
     await clickLobbyOption(page, `[data-track="${track}"]`);

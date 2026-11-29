@@ -45,3 +45,5 @@ must show it. Before this, a gap was drawn as a solid road line, so the map hid 
   `tests/minimap-gap-marks-browser.spec.js`.
 
 - Live minimap sizing is independent of route geometry: adaptive width/height and shared toolbar clearance, segmented scene-pane caps, a caption in normal flow, and smaller rival markers. Mobile color contrast may darken each map theme, but the gap cut must always match the painted background. Enlarged player art/halo must not clip at route extrema. Pause uses the same map preview as Home and the chooser; an unbounded streaming map is labelled as the current section, never a finite full course.
+
+- Live view scope is separate from size and widget visibility: full course on mouse/desktop, nearby roads on coarse-pointer touch devices by default; explicit user choice persists, HUD reset restores the device default. Nearby scope clips/zooms the same canonical SVG and keeps player/rival marker size stable; no duplicate route data. Home, chooser and pause previews stay full on finite courses. Streaming cannot show a finite full course.

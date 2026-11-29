@@ -111,3 +111,32 @@ test('gap geometry is computed once per track, not per map or frame', async () =
   assert.strictEqual(routeGapPaths('canyon'), routeGapPaths('canyon'));
   assert.strictEqual(routeGapPaths('coast'), null);
 });
+
+test('nearby live map follows the player without replacing geometry and full scope restores the overview', async () => {
+  const { createRouteMap } = await import('../src/route-map.ts');
+  await withFakeDom(() => {
+    document.body = { dataset: { minimapScope: 'nearby' } };
+    for (const id of ['coast', 'canyon', 'spiral', 'harbor-circuit', 'dune-tempest']) {
+      const map = createRouteMap(id, { live: true });
+      const children = [...map.element.children];
+      const start = map.element.getAttribute('viewBox');
+      assert.equal(map.element.getAttribute('data-minimap-scope'), 'nearby');
+      assert.equal(Number(start.split(' ')[2]), 42);
+      map.updateDrivers([{ id: 'YOU', distance: 1800 }]);
+      assert.notEqual(map.element.getAttribute('viewBox'), start, id);
+      assert.deepEqual(map.element.children, children, id);
+      const pointer = map.element.find('route-player-pointer')[0];
+      assert.match(pointer.getAttribute('transform'), /scale\(0\.375\)$/);
+      document.body.dataset.minimapScope = 'full';
+      map.updateDrivers([{ id: 'YOU', distance: 1800 }]);
+      assert.equal(map.element.getAttribute('viewBox'), '-6 -6 112 112');
+      assert.doesNotMatch(pointer.getAttribute('transform'), /scale/);
+      document.body.dataset.minimapScope = 'nearby';
+      assert.equal(createRouteMap(id).element.getAttribute('viewBox'), '0 0 100 100', 'preview remains full');
+    }
+    document.body.dataset.minimapScope = 'full';
+    const streaming = createRouteMap('coast', { live: true, streaming: true });
+    assert.equal(streaming.element.getAttribute('data-minimap-scope'), 'nearby');
+    assert.equal(streaming.element.getAttribute('viewBox'), '-6 -6 112 112');
+  });
+});
