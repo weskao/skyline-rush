@@ -4,6 +4,8 @@
 - [x] Replace schematic cropping with forward-up, fixed metre-scale nearby navigation; reuse racer markers and canonical world/graph/gap sources; keep static previews and full view unchanged.
 - [x] Cache finite derived route paths; stream a bounded 100 m sector window; reuse SVG elements, skip hidden overview trail updates, and clip distant rivals. No extra WebGL draw calls or dependencies.
 - [x] Isolated navigation-frame tests: 1/2 on a north-up baseline fixture, 2/2 on the new projection (Node 22). Added real-map and responsive browser assertions; repository suite pending.
+- [x] Nearby travelled solid roads use the same accent as full scope, reuse cached road samples and update only at sample boundaries; retain real gaps and actual graph branch selection.
+- [x] Isolated road-progress fixture: empty implementation 0/2, candidate 2/2 (Node 22); real-map/colour integration assertions added, not yet run.
 - [ ] Validate real in-race navigation visual quality, measured-course branches, mobile/foldable clipping, frame-time p95 and exact-HEAD CI.
 - [x] Isolated Node 22 preference fixture: baseline 0/3 (missing scope API), candidate 3/3; full reset wiring and actual map rendering are covered by repository tests but not yet executed.
 - [ ] Verify exact-HEAD unit/typecheck/build, full browser regression, real-device portrait/landscape/foldable and measured-course/streaming visual acceptance; full local checkout blocked by GitHub DNS and pnpm absent.

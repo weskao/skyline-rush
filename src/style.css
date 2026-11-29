@@ -2093,7 +2093,7 @@ body[data-phase="racing"] #race-status { display: none; }
 /* zh-TW lifts the caption to 10px, and "2.82 / 5.00 KM" (66px) outgrows the 59-67px maps on narrow portrait and short landscape: the unit yields there. */
 @media (max-width: 400px) and (min-height: 501px) { .race-route-map .unit { display: none; } }
 @media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) { .race-route-map .unit { display: none; } }
-.race-route-map .route-travelled { stroke: var(--accent); stroke-width: 3.2; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+.race-route-map :is(.route-travelled, .route-navigation-travelled) { stroke: var(--accent); stroke-width: 3.2; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
 /* HUD settings can hide the map drawing; the distance caption is essential and stays. */
 body[data-hud-map-visible="false"] #race-route-map > svg { display: none; }
 body[data-hud-map-visible="false"] #race-route-map { height: auto; padding-bottom: 0; border: 0; background: none; }
@@ -2861,7 +2861,7 @@ body:not([data-hud-map-visible="false"]) #race-route-map[data-streaming] > .prog
 #race-route-map > svg { min-width: 0; min-height: 0; }
 @media (pointer: coarse), (max-width: 760px) {
   .race-route-map[data-theme] .route-overview-line, .race-route-map .route-overview-line { stroke-width: 2.9; }
-  .race-route-map .route-travelled { stroke-width: 4; stroke: color-mix(in srgb, var(--accent) 82%, #ffd56b); }
+  .race-route-map :is(.route-travelled, .route-navigation-travelled) { stroke-width: 4; stroke: color-mix(in srgb, var(--accent) 82%, #ffd56b); }
   .race-route-map .route-player-art, .race-route-map .route-player-arrow { transform: scale(1.25); }
   .race-route-map .route-player-halo { stroke: #d8f9ff; stroke-width: 2px; }
   .race-route-map .route-gap-cut { stroke-width: 6px !important; }
@@ -2889,6 +2889,7 @@ body:not([data-hud-map-visible="false"]) #race-route-map[data-streaming] > .prog
 .race-route-map svg[data-minimap-scope="nearby"] > :not(.route-nearby):not(.route-driver):not(.route-player-pointer) { display:none; }
 .route-navigation-guide { stroke:#b5cedb; stroke-opacity:.26; stroke-width:1; stroke-linecap:round; }
 .route-navigation-road { stroke:#e2eaf0; stroke-width:4.5px; stroke-linecap:round; stroke-linejoin:round; }
+.race-route-map .route-navigation-travelled { stroke-width:4.5px; }
 .route-navigation-flight { stroke:#92c9e5; stroke-width:2px; stroke-dasharray:4 3; stroke-linecap:round; }
 .route-navigation-upper { stroke:#ffdc94; stroke-width:2px; stroke-dasharray:3 2; }
 .route-navigation-jump { stroke:#ff9563; stroke-width:2px; stroke-dasharray:2 3; }

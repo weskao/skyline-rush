@@ -156,3 +156,29 @@ test('nearby navigation is forward-up, uses a fixed viewport, and restores full 
     assert.notEqual(path.getAttribute('d'), initial, 'new sector refreshes only the local window');
   });
 });
+
+test('nearby trail shares road samples, advances, and never fills the actual gap', async () => {
+  const { createRouteMap } = await import('../src/route-map.ts');
+  await withFakeDom(() => {
+    document.body={dataset:{minimapScope:'nearby'}};
+    const map=createRouteMap('canyon',{live:true});
+    const world=map.element.find('route-nearby')[0].find('route-navigation-world')[0];
+    const road=world.find('route-navigation-road')[0], trail=world.find('route-navigation-travelled')[0];
+    const [from,to]=classicGaps('canyon')[0];
+    const roadD=road.getAttribute('d');
+    assert.equal(trail.getAttribute('d'),'');
+    map.updateDrivers([{id:'YOU',distance:from}]);
+    const before=trail.getAttribute('d');
+    assert.ok(before.startsWith('M'));
+    assert.equal(before.split('M').length,2,'only first solid road span');
+    map.updateDrivers([{id:'YOU',distance:to+100}]);
+    assert.equal(trail.getAttribute('d').split('M').length,3,'gap remains a break');
+    assert.equal(road.getAttribute('d'),roadD);
+    map.updateDrivers([{id:'YOU',distance:0}]);
+    assert.equal(trail.getAttribute('d'),'');
+    const stream=createRouteMap('coast',{live:true,streaming:true});
+    const streamTrail=stream.element.find('route-nearby')[0].find('route-navigation-world')[0].find('route-navigation-travelled')[0];
+    stream.updateDrivers([{id:'YOU',distance:1500}]);
+    assert.ok(streamTrail.getAttribute('d').startsWith('M'));
+  });
+});

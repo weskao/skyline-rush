@@ -15,6 +15,9 @@ for (const [width,height,touch] of [[1440,900,false],[390,844,true],[844,390,tru
       await expect(map).toHaveAttribute('viewBox','0 0 112 112');
       await expect(map.locator('.route-nearby')).toBeVisible();
       await expect(map.locator('.route-navigation-road')).toBeVisible();
+      await expect(map.locator('.route-navigation-travelled')).toHaveCount(1);
+      const colors=await map.evaluate(root=>({local:getComputedStyle(root.querySelector('.route-navigation-travelled')).stroke,full:getComputedStyle(root.querySelector('.route-travelled')).stroke}));
+      expect(colors.local).toBe(colors.full);
       await expect(map.locator(':scope > .route-overview-line')).toBeHidden();
       await expect(map.locator('[data-racer="YOU"]')).toHaveAttribute('cy','76.00');
       await expect(map.locator('.route-player-pointer')).toHaveAttribute('transform','translate(56.00 76.00) rotate(0)');

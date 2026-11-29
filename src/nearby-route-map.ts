@@ -7,15 +7,17 @@ import { groundAt } from './course-items.ts';
 import { SKY_SPIRAL } from './sky-track.ts';
 import type { CourseRuntime } from './course-race.ts';
 import { navigationFrame } from './navigation-frame.ts';
+import { sampleRoadSpan, spanPath, createTravelledPath, type RoadSpan } from './navigation-road-progress.ts';
+import { CIRCUIT_ID, circuitDistance } from './circuit-track.ts';
 
 interface Point { x: number; y: number }
 interface Driver { id: string; distance: number; x?: number }
 type Gap = readonly [number, number];
 const NS = 'http://www.w3.org/2000/svg';
-const STEP = 16, SECTOR = 100;
+const SECTOR = 100;
 const kinds = ['road','flight','upper','jump','caps'] as const;
-type Geometry = Record<typeof kinds[number],string>;
-const empty = (): Geometry => ({ road:'',flight:'',upper:'',jump:'',caps:'' });
+type Geometry = Record<typeof kinds[number],string> & { spans: RoadSpan[] };
+const empty = (): Geometry => ({ road:'',flight:'',upper:'',jump:'',caps:'',spans:[] });
 const finiteCache = new Map<string,Geometry>();
 const coord = (p: Point) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`;
 const make = (tag:string, attrs:Record<string,string>) => {
@@ -32,14 +34,19 @@ const classicPoint = (id:string,d:number,streaming=false):Point => {
 };
 function span(at:(d:number)=>Point,from:number,to:number):string {
   if(to<=from) return '';
-  const n=Math.ceil((to-from)/STEP);
-  return 'M'+Array.from({length:n+1},(_,i)=>coord(at(from+(to-from)*i/n))).join(' L');
+  return spanPath(sampleRoadSpan(at,from,to));
+}
+function addRoadSpan(out:Geometry,at:(d:number)=>Point,from:number,to:number,edgeId='') {
+  if(to<=from) return;
+  const sampled=sampleRoadSpan(at,from,to,edgeId);
+  out.spans.push(sampled);
+  out.road+=spanPath(sampled);
 }
 /** Split the road at physics-authored gaps; no background-colour masking. */
-function addRoad(out:Geometry,at:(d:number)=>Point,length:number,gaps:readonly Gap[]) {
+function addRoad(out:Geometry,at:(d:number)=>Point,length:number,gaps:readonly Gap[],edgeId='') {
   let start=0;
   for(const [from,to] of [...gaps].sort((a,b)=>a[0]-b[0])) {
-    out.road+=span(at,start,from);
+    addRoadSpan(out,at,start,from,edgeId);
     out.jump+=span(at,from,to);
     for(const end of [from,to]) {
       const p=at(end), a=at(Math.max(0,end-2)), b=at(Math.min(length,end+2));
@@ -49,7 +56,7 @@ function addRoad(out:Geometry,at:(d:number)=>Point,length:number,gaps:readonly G
     }
     start=to;
   }
-  out.road+=span(at,start,length);
+  addRoadSpan(out,at,start,length,edgeId);
 }
 /** Derived path strings only; the physics track/graph is the sole authored geometry. */
 function finiteGeometry(id:string):Geometry {
@@ -61,7 +68,7 @@ function finiteGeometry(id:string):Geometry {
       const length=routeLength(graph,edge.id);
       const at=(d:number):Point=>{const p=sampleRoute(graph,edge.id,d).point;return {x:p[0],y:p[2]};};
       if(edge.mode==='flight') out.flight+=span(at,0,length);
-      else addRoad(out,at,length,COURSE_RUNTIMES[id]?.spec.noRoad[edge.id]??[]);
+      else addRoad(out,at,length,COURSE_RUNTIMES[id]?.spec.noRoad[edge.id]??[],edge.id);
     }
   } else {
     const track=raceTrack(id)!;
@@ -78,11 +85,29 @@ export function createNearbyRouteMap(id:string,streaming:boolean) {
   const guide=make('path',{class:'route-navigation-guide',d:'M12 40H22 M90 40H100 M12 76H22 M90 76H100 M52 7L56 3L60 7',fill:'none'});
   const world=make('g',{class:'route-navigation-world'});
   const paths=kinds.map(kind=>make('path',{class:`route-navigation-${kind}`,fill:'none','vector-effect':'non-scaling-stroke'}));
-  world.append(...paths);
+  const travelled=make('path',{class:'route-navigation-travelled',fill:'none','vector-effect':'non-scaling-stroke',d:''});
+  world.append(paths[0],travelled,...paths.slice(1));
+  const trail=createTravelledPath();
   element.append(guide,world);
   const graph=minimapGraph(id);
   let sector:number|undefined, geometry:Geometry|undefined;
   let lastHeading:Point={x:0,y:-1};
+  // Retain only the route edges actually completed, including while full view is active.
+  const completed:string[]=[];
+  let previousEdge:string|undefined, previousDistance=0;
+  function observe(you:Driver|undefined,course?:CourseRuntime) {
+    const current=you && course?.cars.get('YOU')?.travel.currentEdgeId;
+    if(!graph||!you||!current) return;
+    if(you.distance<previousDistance || (previousEdge && previousEdge!==current && completed.includes(current))) {
+      const index=completed.indexOf(current);
+      completed.splice(index<0?0:index);
+    } else if(previousEdge && previousEdge!==current) {
+      const old=graph.edges.find(e=>e.id===previousEdge), next=graph.edges.find(e=>e.id===current);
+      if(old?.to===next?.from && old && !completed.includes(old.id)) completed.push(old.id);
+      else completed.length=0; // recovery/teleport must not falsely paint a skipped branch
+    }
+    previousEdge=current; previousDistance=you.distance;
+  }
   function pose(driver:Driver,course?:CourseRuntime) {
     const lateral=driver.x??0;
     if(graph) {
@@ -97,6 +122,7 @@ export function createNearbyRouteMap(id:string,streaming:boolean) {
   return {
     element,
     setVisible(visible:boolean){write(element,'display',visible?'inline':'none');},
+    observe,
     update(drivers:readonly Driver[],course?:CourseRuntime) {
       const you=drivers.find(d=>d.id==='YOU');
       if(!you){write(world,'visibility','hidden');return null;}
@@ -104,9 +130,24 @@ export function createNearbyRouteMap(id:string,streaming:boolean) {
       const nextSector=Math.floor(you.distance/SECTOR);
       if(!geometry||(streaming&&nextSector!==sector)) {
         sector=nextSector;
-        geometry=streaming?{...empty(),road:span(d=>classicPoint(id,d,true),Math.max(0,nextSector*SECTOR-450),nextSector*SECTOR+950)}:finiteGeometry(id);
+        if(streaming) {
+          geometry=empty();
+          addRoadSpan(geometry,d=>classicPoint(id,d,true),Math.max(0,nextSector*SECTOR-450),nextSector*SECTOR+950);
+        } else geometry=finiteGeometry(id);
         kinds.forEach((kind,i)=>write(paths[i],'d',geometry![kind]));
       }
+      const travel=course?.cars.get('YOU')?.travel;
+      const at=graph ? travel ? {edgeId:travel.currentEdgeId,localS:travel.localS} : groundAt(graph,you.distance) : null;
+      const groundIndex=graph&&at&&!travel?graph.groundRoute.indexOf(at.edgeId):-1;
+      const distance=id===CIRCUIT_ID&&!streaming?circuitDistance(you.distance):you.distance;
+      const d=trail.update(geometry.spans,edgeId=>{
+        if(!graph||!at) return distance;
+        if(edgeId===at.edgeId) return at.localS;
+        if(travel) return completed.includes(edgeId)?Infinity:0;
+        const index=graph.groundRoute.indexOf(edgeId);
+        return index>=0&&index<groundIndex?Infinity:0;
+      });
+      if(d!==null) write(travelled,'d',d);
       const player=pose(you,course);
       if(Math.hypot(player.direction.x,player.direction.y)>1e-6) lastHeading=player.direction;
       const frame=navigationFrame(player.point,lastHeading);

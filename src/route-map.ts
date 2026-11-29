@@ -233,6 +233,7 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
       setIfChanged(element, 'viewBox', nearby ? NAVIGATION_VIEWBOX : LIVE_VIEWBOX);
     }
     navigation?.setVisible(nearby);
+    if (graph) navigation?.observe(drivers.find(driver => driver.id === 'YOU'), course);
     if (nearby && navigation) {
       const project = navigation.update(drivers, course);
       const active = new Set<string>();
