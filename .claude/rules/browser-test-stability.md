@@ -90,6 +90,14 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
   red on attempt 1 and green on retry, develop CI 44892040873). The walk ends by focusing a control inside the dialog.
   Enforced by `tests/browser-timeouts.test.js` (*a Tab-trap walk ends with focus back inside the dialog*).
 
+- **Seed a hard rail impact only after the real steering key is held.** With flat-road AUTO restored, an idle
+  frame between seeding the car at the rail and pressing the key may align it or arm a scrape. Explicitly seed
+  an unshielded impact, keep the real input and assert the fifth collision and finished result (Endless desktop
+  and phone, CI 46287946071).
+- **An attached instancing pool is not a placed scene.** Coast's initial cliff count is allocated capacity
+  (16 close scans); the first placement pass reduces it to the actual 8 on High. Wait for the independent
+  rail placement count (80, not capacity 160) before measuring the existing geometry and draw-call caps.
+
 ## Catalog drift and deterministic physics
 
 - Home route-map checks cover both `RACE_TRACKS` and `UPCOMING_TRACKS`. Keep classic-only

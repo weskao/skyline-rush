@@ -88,11 +88,21 @@ for (const [label, viewport, locale, touch] of [
         await expect.poll(() => page.evaluate(() => window.gameplay.race.player.altitude)).toBeGreaterThan(.5);
         await page.keyboard.up('Space');
       }
-      await page.evaluate(() => Object.assign(window.gameplay.race.player, { collisions: 4, cooldown: 0,
-        x: 10.1, railContactSide: 0, steering: 1, altitude: 0, verticalSpeed: 0, speed: 80 }));
+      // Hold the real steering key before seeding the impact. An idle simulation frame between
+      // seeding and keydown can re-centre the car with AUTO or arm a scrape instead of a hard hit.
       await page.keyboard.down('ArrowRight');
-      await expect(page.locator('body')).toHaveAttribute('data-phase', 'finished');
-      await page.keyboard.up('ArrowRight');
+      await page.evaluate(() => {
+        const car = window.gameplay.race.player;
+        Object.assign(car, { collisions: 4, cooldown: 0, scrapeCooldown: 0,
+          x: 10.1, railContactSide: 0, steering: 1, altitude: 0, verticalSpeed: 0, flyBuffer: 0, speed: 80 });
+        car.effects.shield = 0; // This scenario exercises an unshielded fifth collision.
+      });
+      try {
+        await expect(page.locator('body')).toHaveAttribute('data-phase', 'finished');
+        expect(await page.evaluate(() => window.gameplay.race.result.collisions)).toBe(5);
+      } finally {
+        await page.keyboard.up('ArrowRight');
+      }
       await expect(page.locator('#overlay-title')).toHaveText(locale === 'en' ? 'SURVIVAL RUN COMPLETE' : '生存挑戰完成');
       await expect(page.locator('#result-stats')).toContainText('1000000.');
       await expect(page.locator('#race-overlay')).toBeVisible();
