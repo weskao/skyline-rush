@@ -27,6 +27,11 @@ The finished screen, paused screen and ready screen are not exempt from input te
   Controls/Audio dropdowns open over the tool row, so raising the tool row to or past the topbar
   covers "How to play" and the key bindings. Guards: `tests/guide-browser.spec.js`,
   `tests/device-quality-browser.spec.js` (real clicks fail on a wrong order).
+- **Driving settings remain operable after FINISH.** The in-settings `#controls-button` must be enabled
+  and its section must respond to actual clicks on a finished race, just as in ready/paused;
+  keep driving settings inaccessible during countdown and active racing. Guard:
+  `tests/controls-panels-ui.test.js` and finished desktop/phone cases in
+  `tests/result-actions-browser.spec.js`.
 - A restart/finish/pause must not leave a stale `<dialog open>`, inert ancestor,
   pointer capture, invisible full-screen clickable surface, or animation that traps
   interaction. Release active driving input and preserve keyboard, mouse, and touch.
@@ -44,7 +49,7 @@ The finished screen, paused screen and ready screen are not exempt from input te
   unlocked, retry, and verify the next race starts. Repeat on desktop and phone
   portrait/landscape. Check actual clicks (not `.click()` dispatched from JS),
   `document.elementFromPoint` and `pageerror`.
-- Verify via Playwright along with `npm test` and `npm run build`. For visible
+- Verify via Playwright along with `pnpm test` and `pnpm run build`. For visible
   buttons, ensure user activation changes state, not merely that the element is present.
   Collect real screenshots of the finished UI and identify any browser/device not tested.
 
@@ -63,7 +68,13 @@ event propagation without proving the cause.
   synced. The Wave 3 receipt stays keyed to the same finished race and renders without
   settling again. Guards: `tests/result-cloud-status.test.js`,
   `tests/result-cloud-browser.spec.js` and `tests/cup-heat-flow-browser.spec.js`.
+- A `<dialog>`'s `close` event is a queued task that input events can overtake: Esc-Esc-Space ran the resume and
+  the Space keydown first, then the settings close handler cleared the held FLY and focused the gear (Space then
+  pressed it). A close handler that clears input or restores focus first checks the race has not resumed
+  (`src/controls-panels-ui.ts`). Guards: `tests/controls-panels-ui.test.js`, `tests/hud-focus-browser.spec.js`.
 - At 360 × 740 the result overlay must show rank, time, record, both demo credits and
   a tappable Next Track before scrolling. Compact the decorative badge and style summary
   before reducing space for controls. The portrait reward layout browser test also opens
   History, checks Escape returns focus to its results opener, and taps Next Track.
+
+- Asynchronous asset-version checks run before restarting. Refresh the selected route and HUD only after the new race instance exists, never immediately after calling an async restart; a declined update must not change the route. Free Drive may already be in `racing` before restart, so browser tests must wait for a new race instance rather than only the unchanged phase. Guards: `tests/result-actions-browser.spec.js` and `tests/mode-acceptance-browser.spec.js`.

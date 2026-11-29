@@ -12,6 +12,171 @@ test.beforeEach(async ({ page }) => {
 });
 const enter = page => page.getByRole('button', { name: 'Enter game', exact: true });
 
+for (const [width, height, locale, caption, enterLabel] of [
+  [1440, 900, 'en', "What's new", 'Enter game'],
+  [390, 844, 'zh-TW', '查看更新', '進入遊戲'],
+  [844, 390, 'zh-TW', '查看更新', '進入遊戲'],
+]) {
+  test.describe(`startup release notes at ${width}×${height}`, () => {
+    test.use({ viewport: { width, height }, isMobile: height !== 900, hasTouch: height !== 900, whatsNewSeen: false });
+
+    test('shares the version action with Home and clears its unread badge after reading', async ({ page }) => {
+      await page.addInitScript(value => localStorage.setItem('skyline-rush-locale', value), locale);
+      await page.goto('/');
+      const launch = page.getByRole('button', { name: enterLabel, exact: true });
+      await expect(launch).toBeVisible();
+      const startup = page.locator('#startup');
+      const opener = startup.locator('#whats-new-open');
+      const dialog = page.locator('#whats-new-screen');
+      await expect(opener).toBeVisible();
+      const version = await opener.locator('.build-version-number').innerText();
+      expect(version).toMatch(/^v\d+\.\d+\.\d+$/);
+      await expect(opener).toHaveAccessibleName(`${caption} · ${version}`);
+      await expect(opener.locator('.build-version-caption')).toBeVisible();
+      await expect(opener.locator('.build-version-caption')).toHaveText(caption);
+      await expect(page.locator('#app')).toHaveAttribute('inert', '');
+      const unreadBadge = opener.locator('.release-tab-unread');
+      await expect(unreadBadge).toBeVisible();
+      const [box, launchBox, badge] = await Promise.all([opener, launch, unreadBadge].map(locator => locator.boundingBox()));
+      expect(Math.abs(box.x + box.width / 2 - width / 2), 'version centered in the viewport').toBeLessThanOrEqual(1);
+      expect(Math.abs(height - box.y - box.height - 4), 'version sits at the bottom edge').toBeLessThanOrEqual(1);
+      expect(box.height, 'version tap target').toBeGreaterThanOrEqual(44);
+      expect(badge.y, 'badge clears Enter game').toBeGreaterThan(launchBox.y + launchBox.height);
+      expect(badge.y + badge.height).toBeLessThan(box.y + box.height / 3);
+      // The badge is a text-free dot (80f10fd1): its fill and ring are its colors; text `color` is only inherited.
+      const badgeStyle = el => {
+        const { backgroundColor, boxShadow, width, height } = getComputedStyle(el);
+        return { backgroundColor, boxShadow, width, height };
+      };
+      const openerBadgeStyle = await unreadBadge.evaluate(badgeStyle);
+      if (height === 900) await opener.press('Enter');
+      else await opener.tap();
+      await expect(dialog).toBeVisible();
+      const currentTab = dialog.locator(`.release-tab[data-version="${version.slice(1)}"]`);
+      if (await currentTab.getAttribute('aria-selected') === 'false') await currentTab.click();
+      await expect(dialog.locator('#release-version')).toHaveText(version);
+      await expect(currentTab.locator('.release-tab-unread')).toHaveCount(0);
+      // Reading the current version clears only that tab; other published versions still keep the Home dot lit.
+      const unreadTabs = dialog.locator('.release-tab:has(.release-tab-unread)');
+      await expect(unreadTabs.first()).toBeVisible();
+      await expect(unreadBadge).toBeVisible();
+      expect(openerBadgeStyle, 'unread badges use the same colors and dimensions').toEqual(await unreadTabs.first().locator('.release-tab-unread').evaluate(badgeStyle));
+      const unreadVersions = await unreadTabs.evaluateAll(tabs => tabs.map(tab => tab.dataset.version));
+      for (const unreadVersion of unreadVersions) {
+        const tab = dialog.locator(`.release-tab[data-version="${unreadVersion}"]`);
+        await tab.click();
+        await expect(tab.locator('.release-tab-unread')).toHaveCount(0);
+      }
+      await expect(unreadTabs).toHaveCount(0);
+      await expect(unreadBadge).toBeHidden();
+      if (height === 900) await page.keyboard.press('Escape');
+      else await dialog.locator('#release-close').tap();
+      await expect(dialog).toBeHidden();
+      await expect(opener).toBeFocused();
+      await expect(unreadBadge).toBeHidden();
+      await expect(startup).toBeVisible();
+      await launch.click();
+      await expect(startup).toBeHidden();
+      const origin = await page.evaluate(() => performance.timeOrigin);
+      await page.locator('.brand:visible, .intro-wordmark:visible').first().click();
+      await expect(startup).toBeHidden();
+      await expect(page.locator('#intro')).toBeVisible();
+      expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
+      const lobbyOpener = page.locator('.bottomline #whats-new-open');
+      await expect(lobbyOpener).toHaveAccessibleName(`${caption} · ${version}`);
+      await expect(lobbyOpener.locator('.build-version-caption')).toBeVisible();
+      await expect(lobbyOpener.locator('.release-tab-unread')).toBeHidden();
+      await expect(dialog).toBeHidden();
+      await lobbyOpener.click();
+      await expect(dialog).toBeVisible();
+    });
+  });
+}
+
+test.describe('mobile startup dock', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('keeps Enter near the bottom through browser height changes and rotation', async ({ page }) => {
+    await page.goto('/');
+    const launch = page.locator('#startup-enter');
+    const version = page.locator('#startup #whats-new-open');
+    await expect(launch).toBeVisible();
+    await expect(version).toBeVisible();
+    const initial = await launch.boundingBox();
+    for (const [width, height] of [[390, 844], [390, 700], [844, 390], [743, 340], [320, 568], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      const [button, footer] = await Promise.all([launch.boundingBox(), version.boundingBox()]);
+      const gap = footer.y - button.y - button.height;
+      expect(button.y, `Enter stays in the lower half at ${width}x${height}`).toBeGreaterThanOrEqual(height / 2);
+      expect(gap, `Enter clears the footer at ${width}x${height}`).toBeGreaterThanOrEqual(7);
+      expect(gap, `Enter remains near the footer at ${width}x${height}`).toBeLessThanOrEqual(60);
+      expect(button.height).toBeGreaterThanOrEqual(44);
+    }
+    const restored = await launch.boundingBox();
+    expect(Math.abs(restored.y - initial.y)).toBeLessThanOrEqual(1);
+    await launch.click();
+    await expect(page.locator('#startup')).toBeHidden();
+  });
+});
+
+// One spot and one look for the What's new chip on every device: shown while the game still loads, identical on Home.
+const VERTICAL_FOLD = [{ left: 0, top: 0, width: 438, height: 700 }, { left: 462, top: 0, width: 438, height: 700 }];
+const HORIZONTAL_FOLD = [{ left: 0, top: 0, width: 900, height: 338 }, { left: 0, top: 362, width: 900, height: 338 }];
+// Preserve the established dock coordinates outside the short-landscape fix, including both hinge layouts.
+for (const [width, height, dockLeft, dockBottom, dockWidth, segments, name] of [
+  [390, 844, 31, 76, 328], [844, 390, 42, 56, 248],
+  [768, 1024, 220, 90, 328], [1024, 768, 348, 69, 328],
+  [1440, 900, 86, 81, 328], [1920, 1080, 112, 97, 328],
+  [900, 700, 32, 63, 328, VERTICAL_FOLD, 'vertical fold'],
+  [900, 700, 54, 56, 328, HORIZONTAL_FOLD, 'horizontal fold'],
+]) {
+  test(`What's new chip keeps one spot and look from loading to Home at ${name ?? `${width}x${height}`}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(value => {
+      if (value) Object.defineProperty(window, 'viewport', { configurable: true, value: { segments: value } });
+      const requestFrame = window.requestAnimationFrame.bind(window);
+      const queued = [];
+      window.requestAnimationFrame = callback => queued.push(callback);
+      window.releaseStartupFrames = () => {
+        window.requestAnimationFrame = requestFrame;
+        queued.forEach(requestFrame);
+      };
+    }, segments ?? null);
+    await page.goto('/');
+    const startup = page.locator('#startup');
+    await expect(startup).toHaveAttribute('data-stage', '2');
+    await expect(enter(page)).toBeHidden();
+    const look = el => {
+      const chip = getComputedStyle(el), pill = getComputedStyle(el, '::before'), box = el.getBoundingClientRect();
+      return { box: [box.x, box.y, box.width, box.height].map(Math.round), font: chip.font, color: chip.color,
+        fill: pill.backgroundColor, edge: pill.borderTopColor, radius: pill.borderTopLeftRadius };
+    };
+    const loading = startup.locator('#whats-new-open');
+    await expect(loading, 'chip shows while the game is still loading').toBeVisible();
+    const assertDock = async action => {
+      await expect(action).toBeVisible();
+      const box = await action.boundingBox();
+      expect(Math.abs(box.x - dockLeft), 'dock retains its horizontal anchor').toBeLessThanOrEqual(1);
+      expect(Math.abs(box.width - dockWidth), 'dock retains its width').toBeLessThanOrEqual(1);
+      expect(Math.abs(height - box.y - box.height - dockBottom), 'dock retains its bottom inset').toBeLessThanOrEqual(1);
+      expect(box.height, 'action retains its touch target').toBeGreaterThanOrEqual(44);
+    };
+    await assertDock(startup.locator('#startup-progress'));
+    const atStartup = await loading.evaluate(look);
+    const [x, y, w, h] = atStartup.box;
+    expect(Math.abs(x + w / 2 - width / 2), 'centered in the viewport').toBeLessThanOrEqual(1);
+    expect(Math.abs(height - 4 - (y + h)), 'at the bottom edge').toBeLessThanOrEqual(1);
+    await page.evaluate(() => window.releaseStartupFrames());
+    await expect(enter(page)).toBeEnabled();
+    await assertDock(enter(page));
+    await enter(page).click();
+    await expect(startup).toBeHidden();
+    const home = page.locator('.bottomline #whats-new-open');
+    await expect(home).toBeVisible();
+    expect(await home.evaluate(look), 'Home chip matches the startup chip').toEqual(atStartup);
+  });
+}
+
 test('saved Chinese appears before the startup module can load', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('skyline-rush-locale', 'zh-TW'));
   await page.route('**/assets/*.js', route => route.abort());

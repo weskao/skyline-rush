@@ -31,6 +31,7 @@ import { updateRaceHalfwayView } from './race-halfway-view.ts';
 import { equippedCar, loadCarPaint, saveCarPaint } from './car-catalog.ts';
 import { createPerfOverlay } from './perf-overlay.ts';
 import { setupFpsUI } from './fps-ui.ts';
+import { createRenderDemand, setupRenderLifecycle } from './render-lifecycle.ts';
 import { advanceCountdown, drainSteps, skipsCountdown, SIM_STEP } from './frame-pacing.ts';
 import { captureRaceMotion } from './vehicle-render-motion.js';
 import { createStuntRun, stuntHeatContinues, stuntHeatLimit } from './stunt-attack.ts';
@@ -87,7 +88,7 @@ let contextLost = false; // iOS drops WebGL on lock/app switch and may never res
 let previousPhase;
 let goUntil = 0;
 let { audio, volume } = readAudio();
-const autoAssist = setupAssistUI({ button: ui['assist-button'], isLocked: () => !!tutorial, cue: () => sound.cue('ui') });
+const autoAssist = setupAssistUI({ button: ui['assist-button'], cue: () => sound.cue('ui') });
 let animationId;
 if (import.meta.env.VITE_DIAG) import('./diag-relay.ts').then(({ startDiag }) => startDiag(window, localStorage, $('#error-message'), () => ({ phase: race.phase, track: race.trackId, mode: race.mode, quality: vfx.settings().ultra ? 'ultra' : vfx.settings().quality, audio: sound.diagnostics() }))); // diagnostic builds only; production drops the module
 let pausedPhase = 'racing';
@@ -123,7 +124,7 @@ const touchUI = setupTouchControlsUI({
 });
 const vfx = setupVfxUI({ getWorld: () => world, onAirflowShown: () => showSwipeHint(), reducedMotion, deviceSelection: startup.deviceSelection });
 const calmMotion = vfx.calm;
-const { motionOptions, enter } = createMotion(calmMotion);
+const { motionOptions, enter, raceWipe } = createMotion(calmMotion);
 const hud = createRaceHud({
   ui,
   getRace: () => race,
@@ -155,12 +156,12 @@ const renderResult = setupResultScreen(() => renderWave3DemoResults(race, getLoc
 const overlayActions = setupOverlayActions();
 const notice = setupPerformanceNotice({ downgraded: vfx.deviceSelection.downgraded, quality: vfx.deviceSelection.settings.quality });
 
-const { renderReleaseNotes, maybeShowReleaseNotes } = setupReleaseNotesUI({
+const { renderReleaseNotes, maybeShowReleaseNotes, finishStartupReleaseNotes } = setupReleaseNotesUI({
   canOpen: () => race.phase === 'ready' && !tutorial,
   canAutoOpen: () => startup.entered && !!world && !document.hidden,
   beforeOpen: () => { controls.clear(); toggleSettings(false); notice.hide(); },
   afterClose: () => notice.restore(race.phase === 'ready'),
-  reducedMotion,
+  reducedMotion, startsAtStartup: !startup.entered,
 });
 
 // One-off re-render on a language switch (never per frame); world.js repaints its road signs via its own onLocaleChange.
@@ -185,7 +186,7 @@ $('#locale-select').addEventListener('change', ({ target }) => { saveLocale(targ
 const raceSelect = setupRaceSelectUI({
   ui,
   getRace: () => race,
-  setRace: next => { race = next; },
+  setRace: next => { race = next; world?.preloadTrackAssets(next.trackId); },
   getDaily: () => daily,
   clearDaily: () => { daily = null; },
   createRace,
@@ -196,13 +197,13 @@ const raceSelect = setupRaceSelectUI({
   refreshPhase: () => phaseUI(),
   clearControls: () => controls.clear(),
   cueUi: () => sound.cue('ui'),
-  reducedMotion, showUpcoming3D: id => world?.setUpcomingTrack(id) ?? false, isUpcomingEnterable,
+  reducedMotion, getGraphics: () => ({ quality: vfx.settings().quality, ultra: vfx.settings().ultra }), onTrackChange: () => { world?.invalidateFrame(); }, showUpcoming3D: id => world?.setUpcomingTrack(id) ?? false, isUpcomingEnterable,
 });
 const { applyTrack, selectedRace, cupCount, focusLobbyTrack } = raceSelect;
 const cupRecovery = setupCupRecovery({ unlocked: () => [...unlockedTracks], cue: () => sound.cue('ui'),
   canResume: () => !!world && race.phase === 'ready' && !contextLost && !document.querySelector('dialog[open]'),
-  resume: function resume(saved) {
-    if (deferWave3RaceStart(() => race.phase === 'ready' && resume(saved))) return;
+  resume: async function resume(saved) {
+    if (!await raceSelect.requireUpdated(saved.tracks[saved.results.length] ?? race.trackId) || deferWave3RaceStart(() => race.phase === 'ready' && resume(saved))) return;
     cup = saved; daily = null; sprintSeries = null; stunt = null;
     raceSelect.restoreCup(saved);
     race.rivalVisualSeed = cupRivalVisualSeed(saved);
@@ -272,7 +273,7 @@ $('#choose-track').addEventListener('click', () => chooseTrack());
 const { showSwipeHint, cancelSwipe } = setupTrackSwipeUI({
   getRace: () => race,
   getWorld: () => world,
-  selectedRace, applyTrack,
+  selectedRace, applyTrack, previewOnlyTrack: raceSelect.previewOnlyTrack,
   getSelectedTrackId: () => raceSelect.currentTrackId(),
   calmMotion,
   motionOptions,
@@ -284,13 +285,13 @@ const { resetVehicle } = setupRaceNavigation({ phase: () => race.phase, pause, c
 
 const { showAudio, toggleSound } = setupAudioUI({ audio, volume, sound });
 
-function start() {
+async function start() {
   if (raceSelect.isUpcomingSelected() || isUpcomingBlocked(race.trackId)) return; // preview selection cannot START, including Daily/unlocked
   if (tutorial) return;
   if (raceSelect.selectedMode() === 'cup' && unlockedTracks.size < cupCount()) return;
   if (!world || race.phase !== 'ready' || (!daily && !raceSelect.canRace(race.trackId)) || document.querySelector('dialog[open]')) return;
   if (contextLost) { location.reload(); return; } // a fresh page is the only way back to a live renderer
-  if (deferWave3RaceStart(start)) return; // the race scope is captured after the wallet restore and 7-day expiry
+  if (!await raceSelect.requireUpdated(race.trackId) || deferWave3RaceStart(start)) return; // refuse a stale installed track
   if (offerFirstStart()) return;
   if (touchUI.isEditing()) touchUI.editLayout(false);
   controls.clear();
@@ -306,28 +307,23 @@ function start() {
   focusRace();
 }
 
-function restart(trackId = race.trackId) {
+async function restart(trackId = race.trackId) {
   if (raceSelect.isUpcomingSelected() || isUpcomingBlocked(trackId)) return;
   if (tutorial) { beginTutorial(); return; }
   if (!world || (!daily && !raceSelect.canRace(trackId))) return;
   if (contextLost) { location.reload(); return; }
-  if (deferWave3RaceStart(() => restart(trackId))) return;
+  if (!await raceSelect.requireUpdated(trackId) || deferWave3RaceStart(() => restart(trackId))) return;
   if (touchUI.isEditing()) touchUI.editLayout(false);
   controls.clear();
-  const wipe = $('#race-wipe');
   const nextGrid = cup && cup.results.length && cup.tracks[cup.results.length] === trackId ? nextCupGrid(cup) : sprintSeries?.results.length ? nextSprintGrid(sprintSeries) : null;
   if (cup) cup = cupRecovery.retry(cup, trackId);
-  wipe.getAnimations().forEach(animation => animation.cancel());
-  wipe.hidden = calmMotion();
-  if (!wipe.hidden) {
-    const animation = wipe.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)', offset: 0.45 }, { transform: 'translateX(100%)' }], motionOptions('slow'));
-    animation.finished.catch(() => {}).then(() => { if (!wipe.getAnimations().length) wipe.hidden = true; });
-  }
+  raceWipe($('#race-wipe'));
   race = race.eventCourse ? raceSelect.recreate(race, trackId) : createRace(trackId, race.modifier ?? (race.mode === 'classic' ? null : race.config), race.session.presentation, nextGrid ?? undefined);
   if (cup) race.rivalVisualSeed = cupRivalVisualSeed(cup);
   if (stunt && race.mode === 'stunt') race.stuntLimit = stuntHeatLimit(stunt);
   hud.resetMemory();
   goUntil = 0;
+  showTracks();
   startRace(race);
   sound.update(race, false, world.raceFramePending(race));
   focusRace();
@@ -390,7 +386,7 @@ $('#next-stage').addEventListener('click', () => {
   else if (cup && race.phase === 'finished' && !cupComplete(cup)) restart(cup.tracks[cup.results.length]);
   else if (stunt && race.phase === 'finished' && stuntHeatContinues(stunt, race.result.endReason)) restart(stunt.trackId);
 });
-$('#next-button').addEventListener('click', ({ currentTarget }) => { restart(currentTarget.dataset.next); showTracks(); });
+$('#next-button').addEventListener('click', ({ currentTarget }) => restart(currentTarget.dataset.next));
 ui['pause-button'].addEventListener('click', pause);
 ui['resume-button'].addEventListener('click', pause);
 setupPhotoUI({ getRace: () => race, getWorld: () => world, cue: name => sound.cue(name) });
@@ -448,7 +444,6 @@ function phaseUI() {
     ui['restart-button'].hidden = true;
     ui['pause-button'].disabled = tutorial.complete;
   }
-  ui['assist-button'].disabled = !!tutorial;
   if (phase === 'paused') {
     $('#new-best').hidden = true;
     enter($('.overlay-content'), 'translateY(12px)');
@@ -505,13 +500,14 @@ function updateUI(now, input) {
   hud.update(now, input);
 }
 try {
-  startup.step(2); world = createWorld($('#world'), vfx.settings()); syncSkins();
+  startup.step(2); world = createWorld($('#world'), vfx.settings()); world.preloadTrackAssets(race.trackId); syncSkins();
   requestAnimationFrame(maybeShowReleaseNotes);
   showHomeStatus(); // the daily card can start a race now
   previewPaint(equippedPaint);
   let previousTime = performance.now(), accumulator = 0, hudElapsed = 0, wasCalm = calmMotion();
   const perfOverlay = createPerfOverlay(location.search, () => world.inspectRenderLoad(), !!import.meta.env.VITE_DIAG);
-  const fps = setupFpsUI(scale => world.setRenderScale(scale));
+  const fps = setupFpsUI(scale => world.setRenderScale(scale), world.deepPerf);
+  const demand = createRenderDemand(), lifecycle = setupRenderLifecycle($('#world'), demand); // on-demand drawing: paused/covered only
   let motionRace = null; const previousMotion = {}, renderMotion = { previous: previousMotion, alpha: 1 };
   function frame(now) {
     // Requested first: a frame that throws still reports its error, but never freezes the game for good.
@@ -519,16 +515,14 @@ try {
     const rawDelta = (now - previousTime) / 1000; previousTime = now;
     const dt = Math.max(0, Math.min(rawDelta, 0.05));
     if (motionRace !== race) { motionRace = race; accumulator = 0; captureRaceMotion(race, previousMotion); }
+    world.deepPerf?.start(now, rawDelta, race.phase, race.phase === 'ready' ? raceSelect.currentTrackId() : race.trackId);
     const countingDown = race.phase === 'countdown';
     const due = drainSteps(accumulator, countingDown ? 0 : dt); accumulator = due.accumulator;
     // Count elapsed seconds after the track scene has attached and warmed on a rendered frame.
     if (countingDown && previousPhase === 'countdown' && !document.hidden && !world.raceFramePending(race)) advanceCountdown(race, Math.max(0, rawDelta));
     const input = controls.read();
-    if (tutorial) prepareTutorialInput(input, tutorial.step);
-    else {
-      if (autoAssist.isOn() && !input.brake) input.throttle = true;
-      input.laneAssist = autoAssist.isOn();
-    }
+    if (tutorial) prepareTutorialInput(input, autoAssist.isOn());
+    else if (autoAssist.isOn() && !input.brake) input.throttle = true;
     if (!tutorial && traceRace !== race) { traceRace = race; trace = []; }
     for (let step = 0; step < due.steps; step++) {
       captureRaceMotion(race, previousMotion); stepRace(race, input, SIM_STEP); if (!tutorial) captureWave3RaceTelemetry(race);
@@ -541,6 +535,7 @@ try {
       }
       if (!race.modifier && (['classic', 'time', 'custom', 'circuit'].includes(race.mode))) recordGhost(trace, race);
     }
+    world.deepPerf?.simulationDone();
     const calm = calmMotion();
     // Watched per frame, not via a change listener: Chrome can drop that event when .matches is read every frame.
     if (calm && !wasCalm) vfx.stopMotionIfCalm(); wasCalm = calm;
@@ -548,7 +543,7 @@ try {
     const ghost = touchUI.prefs().ghost && race.session.presentation.ghostEnabled && race.phase !== 'ready' ? ghosts.forRace(race) : null;
     const shouldRender = fps.shouldRender(now, dt, race.phase === 'racing', document.hidden);
     let drawn = false;
-    if (shouldRender) {
+    if (shouldRender && demand.wants({ phase: race.phase, covered: lifecycle.covered && !startup.waitingForFrame, contextLost, pending: world.raceFramePending(race) })) {
       const renderStarted = performance.now();
       renderMotion.alpha = Math.max(0, Math.min(1, accumulator / SIM_STEP));
       try {
@@ -560,9 +555,9 @@ try {
       }
       if (drawn && startup.waitingForFrame) {
         cancelAnimationFrame(animationId); // The opaque startup screen only needs the first lobby frame.
-        startup.ready(() => { controls.clear(); sound.cue('ui'); maybeShowReleaseNotes(); animationId = requestAnimationFrame(frame); });
+        startup.ready(() => { controls.clear(); sound.cue('ui'); finishStartupReleaseNotes(); animationId = requestAnimationFrame(frame); });
       }
-      if (drawn) fps.completeRender(performance.now() - renderStarted);
+      if (drawn) world.deepPerf?.submission(performance.now() - renderStarted); // diagnostic only: CPU submission is not load
     }
     sound.update(race, presentationState.halfwayStarted, countingDown && world.raceFramePending(race));
     hudElapsed += dt; if (hudElapsed >= 0.075 || previousPhase !== race.phase) {
@@ -570,6 +565,7 @@ try {
       hudElapsed = 0;
     }
     perfOverlay?.record(now, rawDelta, race.phase === 'racing', drawn);
+    world.deepPerf?.finish(drawn, fps.targetFps, fps.renderScale);
   }
   animationId = requestAnimationFrame(frame);
 } catch (error) {
@@ -603,7 +599,7 @@ function beginTutorial(firstStart = raceAfterTutorial) {
   if (touchUI.isEditing()) touchUI.editLayout(false);
   controls.clear(); clearButtonPresses(); toggleSettings(false);
   updateTutorialActions(raceAfterTutorial);
-  tutorial = createInteractiveTutorial(); race = tutorial.race;
+  tutorial = createInteractiveTutorial(autoAssist.isOn); race = tutorial.race;
   race.phase = 'countdown'; // the same 3-2-1 → GO as a race, so equipped Launch Flare charges and bursts here too
   touchUI.applyControls(false);
   goUntil = 0; hud.resetMemory(); hud.forgetFlightMode();
@@ -635,6 +631,7 @@ const { renderTutorial, resetTutorialView } = setupTutorialUI({
   getTouchMatches: () => touchPreference.matches,
   getInputPrefs: () => touchUI.inputPrefs(),
   getControlPrefs: () => touchUI.prefs(),
+  isAutoOn: autoAssist.isOn,
   showKeyMap: () => keymap.showKeyMap(), getKeyMap: () => keymap.getKeyMap(), cue: name => sound.cue(name),
 });
 const { closeGuide, offerFirstStart } = setupGuideUI({

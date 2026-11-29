@@ -1,4 +1,5 @@
 /* Home lobby. Keep the scroll panel and its fixed landscape actions free of new stacking contexts. */
+#intro #rules-restore[hidden] { display: none; }
 #intro.lobby-compact { animation: none; } /* The startup handoff animates only the individual controls. */
 body[data-phase="ready"] :is(.scene-shade, .topbar),
 .upcoming-scene::after { background: none; }
@@ -66,24 +67,16 @@ body[data-phase="ready"] :is(.scene-shade, .topbar),
 /* ‹ name › stepper: the arrows switch the view, the name between them is centred and only a label (no dropdown).
    A long name ("Driving camera") wraps between words, never inside one; CJK names stay on one line. */
 #showcase-camera-name {
-  flex: 1 1 0;
+  flex: 0 1 6.5em;
   min-width: 0;
   min-height: 44px;
   display: grid;
   place-items: center;
   color: #effaff;
-  font-size: 12px;
+  font-size: clamp(11px, 1vw, 12px);
   line-height: 1.15;
   word-break: keep-all;
 }
-/* Every dock has a set width (148-210px or the panel's), so a size container is safe. The 148/158px AIRFLOW docks
-   leave about 40px between the arrows, so the row tightens and the name steps down a size there. */
-.showcase-camera-dock { container-type: inline-size; }
-@container (max-width: 180px) {
-  .showcase-camera-actions { gap: 2px; }
-  #showcase-camera-name { font-size: 11px; }
-}
-.showcase-camera-actions > button { width: 44px; height: 44px; }
 .intro .upcoming-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 60%; }
 
 details.performance-notice {
@@ -153,17 +146,15 @@ details.performance-notice {
   .intro .track-note { display: none; }
   .intro #mode-eligibility { display: none; }
   .intro #rules-restore { display: none; }
-  body:not([data-race-mode="classic"]) .intro #rules-restore { display: inline-flex; }
+  body:not([data-race-mode="classic"]) .intro #rules-restore:not([hidden]) { display: inline-flex; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   body { --z: 1; }
   .intro .intro-actions { z-index: 3; }
   .intro .race-rules-row:has([aria-expanded="true"]) { z-index: 5; }
   body[data-phase="ready"]:not(.airflow-active) .intro #start-button { height: 44px; }
-  body[data-phase="ready"]:not(.airflow-active) .showcase-camera-dock {
-    bottom: calc(var(--edge-bottom) + 48px);
-    padding-block: 2px;
-  }
+  /* No dock padding: the 52px stepper frame (62065c2c) fills the 52px band between Start and Daily. */
+  body[data-phase="ready"]:not(.airflow-active) .showcase-camera-dock { bottom: calc(var(--edge-bottom) + 48px); }
   body[data-phase="ready"]:not(.airflow-active) .daily-card {
     bottom: calc(var(--edge-bottom) + 100px);
     padding-block: 3px;
@@ -273,7 +264,6 @@ details.performance-notice {
   .lobby-compact #lobby-track-status { margin-inline-start: auto; }
 }
 @media (min-width: 1001px) and (min-height: 701px) {
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) .bottomline { bottom: max(4px, var(--safe-bottom)); }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) .lobby-compact {
     display: flex; flex-direction: column;
     justify-content: flex-start;
@@ -294,11 +284,11 @@ body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], .a
 }
 
 @media (max-height: 500px) and (orientation: landscape) {
-  .lobby-compact .lobby-race-heading { flex: none; padding-block: 4px; }
+  .lobby-compact .lobby-race-heading { flex: none; padding-block: 2px; }
   .lobby-compact .lobby-race-heading #intro-title { font-size: clamp(18px, 2.8vw, 26px); }
   .lobby-compact .home-intro-topbar:has(.home-resource-strip) { position: static; }
   .lobby-compact:has(.home-resource-strip) .race-mode-heading { padding-inline-end: 0; }
-  .lobby-compact .lobby-race-heading { margin-block-end: 4px; }
+  .lobby-compact .lobby-race-heading { margin-block-end: 2px; }
 }
 
 /* The results column owns the receipt and keeps its disclosure clear of the next action. */
@@ -369,7 +359,6 @@ body[data-fold-axis] #intro.lobby-compact .lobby-race-heading #intro-title { dis
   }
   body:not([data-fold-axis]) .intro .home-intro-topbar > .route-label > span { display: none; }
   body:not([data-fold-axis]) .intro .home-intro-topbar :is(button, summary) { pointer-events: auto; }
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) .bottomline { bottom: var(--home-footer-bottom, var(--safe-bottom)); }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact {
     --lobby-bottom: calc(var(--safe-bottom) + 48px);
     inset: auto max(12px, var(--safe-right)) var(--lobby-bottom) max(12px, var(--safe-left));
@@ -424,30 +413,23 @@ body[data-fold-axis] #intro.lobby-compact .lobby-race-heading #intro-title { dis
   }
 }
 
+/* The startup chip's spot on every device, foldables included (--version-bottom, startup.css). */
+body[data-phase="ready"] #app > .bottomline {
+  inset: auto auto var(--version-bottom) 50%;
+  translate: -50% 0;
+  display: flex;
+  justify-content: center;
+}
 @media (max-height: 500px) and (orientation: landscape) {
-  body[data-phase="ready"]:not([data-fold-axis]) { --home-version-width: 64px; }
-  body[data-phase="ready"]:not([data-fold-axis]) .bottomline {
-    top: auto;
-    right: auto;
-    bottom: calc(max(4px, var(--safe-bottom)) + max(var(--browser-bar), 100% - 100dvh));
-    left: 50%;
-    translate: -50% 0;
-    width: var(--home-version-width);
-  }
-  body[data-phase="ready"]:not([data-fold-axis]) .build-version {
-    width: 100%;
-    padding-inline: 4px;
-    white-space: nowrap;
-    text-shadow: 0 1px 3px #000;
-  }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro {
-    --version-side-room: calc(50vw - var(--home-version-width) / 2 - 4px);
+    --version-side-room: calc(50vw - 84px);
     --version-panel-limit: calc((var(--version-side-room) - max(16px, var(--safe-left))) / var(--z));
     --panel-width: min(520px, calc((100vw - 280px - var(--safe-left) - var(--safe-right)) / var(--z)), var(--version-panel-limit));
     --rail: min(210px, calc((var(--version-side-room) - max(16px, var(--safe-right))) / var(--z)));
   }
 }
-@media (max-width: 760px) and (max-height: 500px) and (orientation: landscape) {
+@media (max-height: 500px) and (orientation: landscape) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro .intro-actions { column-gap: 4px; }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro .intro-actions > :is(.garage-button, .history-button, .practice-button) {
     flex-direction: column;
     gap: 2px;
@@ -503,3 +485,54 @@ body[data-fold-axis] #intro .race-mode-heading:has(#lobby-modes-toggle[aria-expa
 
 body:is([data-phase="countdown"], [data-phase="racing"]) #settings-button { display: none; }
 body[data-phase="ready"] .toolbar :is(#camera-button, #pause-button) { display: none; }
+
+/* The start screen and lobby share one compact version action: a quiet glass pill at rest, brighter with a slow
+   sheen while a release is unread (the NEW badge stays), so it gets noticed without competing with the race controls. */
+:is(#startup, body[data-phase="ready"]) .build-version {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  position: relative; isolation: isolate; width: max-content; min-height: 44px;
+  padding: 0 12px; border: 0; background: transparent; pointer-events: auto; white-space: nowrap;
+  color: rgb(214 232 244 / .78); font: 500 12px/1 'Avenir Next', 'Segoe UI', var(--cjk-fonts), sans-serif; letter-spacing: .02em;
+  transition: color .2s ease-out;
+}
+.build-version::before, .build-version.has-update::after {
+  content: ''; position: absolute; inset: 6px 0; z-index: -1; border-radius: 999px; pointer-events: none;
+}
+.build-version::before {
+  border: 1px solid rgb(150 227 255 / .16); background: rgb(6 16 30 / .5);
+  transition: border-color .2s ease-out, background-color .2s ease-out;
+}
+.build-version-number { color: rgb(170 196 214 / .8); font-variant-numeric: tabular-nums; }
+.build-version-separator { width: 1px; height: 10px; background: rgb(181 213 230 / .2); }
+.build-version-arrow { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .7; }
+.build-version.has-update { color: #eaf6ff; }
+.build-version.has-update::before { border-color: rgb(150 227 255 / .34); background: rgb(8 22 38 / .66); }
+@media (hover: hover) {
+  .build-version:hover { color: #f4fbff; }
+  .build-version:hover::before { border-color: rgb(150 227 255 / .45); background: rgb(14 34 52 / .82); }
+}
+.build-version .release-tab-unread { top: 6px; right: 0; pointer-events: none; }
+/* One light band crosses the pill every 7 s, only while unread. A ~170x32 px repaint for ~1 s; Home hides it under
+   full-screen dialogs (full-screen-dialogs rule) and the startup chip leaves with the startup screen. */
+@media (prefers-reduced-motion: no-preference) {
+  .build-version.has-update::after {
+    background: linear-gradient(105deg, transparent 44%, rgb(150 227 255 / .26) 50%, transparent 56%) no-repeat 100% 0 / 300% 100%;
+    animation: build-version-sheen 7s ease-in-out 1.5s infinite;
+  }
+}
+@keyframes build-version-sheen { 0% { background-position: 100% 0; } 16%, 100% { background-position: 0 0; } }
+
+/* Landscape actions keep their complete labels within their 44px targets. */
+@media (max-height: 500px) and (orientation: landscape) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro .intro-actions > :is(.garage-button, .history-button, .practice-button) {
+    flex-direction: column; gap: 2px; padding-inline: 2px; letter-spacing: 0; line-height: 1.1; font-size: 10px;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro .intro-actions .lobby-action-art { width: 16px; height: 16px; }
+}
+@media (max-height: 330px) and (orientation: landscape) {
+  .lobby-compact .lobby-race-heading { margin-block-end: 0; padding-block: 2px; }
+  body:not([data-fold-axis], .airflow-active) .lobby-setup .lobby-race-heading { margin-block-end: 0; padding-block: 2px; }
+  /* Preserve the wallet gap; compact the card itself in track-chooser.css. */
+  body:not([data-fold-axis], .airflow-active) #intro.lobby-compact .home-intro-topbar { margin-bottom: 6px; }
+  body:not([data-fold-axis], .airflow-active) #intro #race-mode-picker { padding-block: 0; }
+}

@@ -51,8 +51,8 @@
   --track-current: #8bdef1;
   --track-divider: #719cb447;
   box-sizing: border-box;
-  width: min(1060px, calc(100vw - 32px));
-  max-height: min(780px, calc(100dvh - 28px));
+  width: min(920px, calc(100vw - 36px));
+  max-height: min(600px, calc(100dvh - 42px));
   grid-template-rows: auto minmax(0, 1fr) auto;
   padding: 0;
   overflow: hidden;
@@ -63,7 +63,7 @@
   box-shadow: 0 24px 70px #000a;
 }
 #track-chooser[open] { display: grid; animation: chooser-in 240ms cubic-bezier(.2, .75, .2, 1) both; }
-#track-chooser::backdrop { background: #030c15ad; animation: chooser-backdrop-in 240ms ease-out both; }
+#track-chooser::backdrop { background: #030c158c; animation: chooser-backdrop-in 240ms ease-out both; }
 @keyframes chooser-in { from { opacity: 0; transform: translateY(18px) scale(.98); } }
 @keyframes chooser-backdrop-in { from { opacity: 0; } }
 
@@ -98,7 +98,7 @@
   overscroll-behavior: contain;
   scroll-snap-type: none;
 }
-.track-chooser .track-select > button {
+.track-chooser .track-select .track-card-select {
   position: relative;
   isolation: isolate;
   display: grid;
@@ -107,7 +107,7 @@
   gap: 4px 8px;
   width: 100%;
   min-width: 0;
-  min-height: 116px;
+  min-height: 104px;
   overflow: hidden;
   padding: 10px;
   border: 1px solid #9ccbed60;
@@ -116,12 +116,12 @@
   background: #0c2435;
   transition: border-color 160ms, box-shadow 160ms;
 }
-.track-chooser .track-select > button[aria-current="true"] { border-color: var(--track-current); }
-.track-chooser .track-select > button[aria-pressed="true"] {
+.track-chooser .track-select .track-card-select[aria-current="true"] { border-color: var(--track-current); }
+.track-chooser .track-select .track-card-select[aria-pressed="true"] {
   border-color: var(--track-accent);
   box-shadow: inset 0 0 0 1px var(--track-accent), 0 0 12px #ff9a6444;
 }
-.track-chooser .track-select > button[aria-pressed="true"]::after {
+.track-chooser .track-select .track-card-select[aria-pressed="true"]::after {
   content: '';
   position: absolute;
   inset-block-start: 9px;
@@ -132,12 +132,12 @@
   background: var(--track-accent);
   clip-path: polygon(16% 49%, 26% 40%, 43% 57%, 74% 25%, 84% 34%, 43% 77%);
 }
-.track-chooser .track-select > button:focus-visible {
+.track-chooser .track-select .track-card-select:focus-visible {
   outline: 2px solid #fff;
   outline-offset: -4px;
 }
 @media (hover: hover) {
-  .track-chooser .track-select > button:hover:not(:disabled, [aria-pressed="true"]) { border-color: #d5f5ff; }
+  .track-chooser .track-select .track-card-select:hover:not(:disabled, [aria-pressed="true"]) { border-color: #d5f5ff; }
 }
 .track-chooser .track-select .track-preview {
   position: absolute;
@@ -154,8 +154,8 @@
   inset: 0;
   background: linear-gradient(0deg, #050d17 3%, #081420d4 35%, #08142018 88%);
 }
-.track-chooser .track-select > button[aria-pressed="true"] .track-preview { opacity: 1; }
-.track-chooser .track-select > button.is-locked .track-preview { filter: saturate(.5); }
+.track-chooser .track-select .track-card-select[aria-pressed="true"] .track-preview { opacity: 1; }
+.track-chooser .track-select .track-card-select.is-locked .track-preview { filter: saturate(.5); }
 .track-chooser .track-preview > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 .track-chooser :is(.track-select .track-route-map, #track-choose-map) {
@@ -170,7 +170,7 @@
   background: #0b1c2de8;
 }
 .track-chooser .track-select .track-route-map { grid-area: 1 / 1 / 3; }
-.track-chooser .track-select > button[aria-pressed="true"] .track-route-map { border-color: var(--track-accent); }
+.track-chooser .track-select .track-card-select[aria-pressed="true"] .track-route-map { border-color: var(--track-accent); }
 .track-chooser .track-select button > :is(strong, span:last-child) {
   grid-column: 2;
   margin: 0;
@@ -187,10 +187,23 @@
   color: #d8e8f7;
   font: 700 10px/1.3 system-ui, sans-serif;
 }
-.track-chooser .track-select small { color: #abd5e8; font-size: inherit; }
-.track-chooser .track-select button[aria-current="true"] small { color: var(--track-current); }
-.track-chooser .track-select button[aria-pressed="true"] small { color: var(--track-accent); }
-.track-chooser .track-select button.is-locked small { color: #d3b5a9; }
+/* Status colors describe race availability; the selection ring never overrides them. */
+#track-chooser [data-track-state="available"] { --track-state-color: #83f0b2; }
+#track-chooser [data-track-state="selected"] { --track-state-color: #ffcb82; }
+#track-chooser [data-track-state="locked"] { --track-state-color: #ffb39c; }
+#track-chooser [data-track-state="preview"] { --track-state-color: #c7a9ff; }
+#track-chooser .track-select small {
+  display: inline-block;
+  padding: 1px 5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: #071622dd;
+  color: var(--track-state-color, #83f0b2);
+  font-size: inherit;
+  font-weight: 800;
+}
+/* Keep the KM row clear of the bottom-right download/update touch target. */
+.track-chooser .track-select .track-card-select > span:last-child { padding-inline-end: 44px; }
 
 .track-chooser-footer {
   border-top: 1px solid var(--track-divider);
@@ -208,6 +221,7 @@
 #track-choose-map:empty { display: none; }
 #track-choose-selection { color: #f5f8ff; font-size: clamp(14px, 2.4vw, 20px); }
 .track-chooser-footer small { display: block; margin-top: 3px; color: #b2d6e6; font-size: 11px; }
+#track-choose-state { color: var(--track-state-color, #b2d6e6); font-weight: 800; }
 #track-choose-confirm {
   display: inline-flex;
   align-items: center;
@@ -226,6 +240,12 @@
 #track-choose-confirm > svg { width: 18px; height: 18px; }
 #track-choose-confirm:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 #track-choose-confirm:hover:not(:disabled) { background: #ffc2a2; }
+#track-choose-confirm[data-preview-only="true"] {
+  border-color: #d2bfff;
+  background: linear-gradient(110deg, #d8c5ff, #ad94fa);
+  box-shadow: 0 3px 12px #9d7afe44;
+}
+#track-choose-confirm[data-preview-only="true"]:hover:not(:disabled) { background: #dfccff; }
 
 .vfx-comfort #track-chooser[open],
 .vfx-comfort #track-chooser::backdrop { animation: none; }
@@ -249,17 +269,202 @@
   .track-chooser-heading { padding-top: max(8px, var(--safe-top)); }
   .track-chooser-footer { padding-bottom: max(8px, var(--safe-bottom)); }
   .track-chooser .track-select { grid-template-columns: repeat(auto-fill, minmax(min(100%, 138px), 1fr)); gap: 8px; }
-  .track-chooser .track-select > button { min-height: 93px; padding: 7px; }
+  .track-chooser .track-select .track-card-select { min-height: 88px; padding: 7px; }
   .track-chooser .track-select strong { font-size: 13px; }
 }
 body[data-fold-axis] #track-chooser .track-select {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 138px), 1fr));
 }
 @media (max-width: 400px) {
-  .track-chooser .track-select > button { grid-template-columns: 32px minmax(0, 1fr); gap: 3px 6px; }
+  .track-chooser .track-select .track-card-select { grid-template-columns: 32px minmax(0, 1fr); gap: 3px 6px; }
   .track-chooser :is(.track-select .track-route-map, #track-choose-map) { width: 32px; height: 32px; }
 }
-@media (max-width: 400px) {
+@media (max-width: 400px), (max-width: 760px) and (max-height: 500px) and (orientation: landscape) {
   .intro .lobby-race-heading #lobby-hero-map { width: 36px; height: 36px; }
   .intro .lobby-race-heading { padding-inline-start: 8px; gap: 6px; min-height: 55px; }
+}
+
+/* The indicator belongs to the selected track, not a nested interactive control. */
+
+/* Each card has two independent controls: selection and a compact asset action.
+   Never nest a download button inside the track-select button. */
+.track-chooser .track-card-shell { position: relative; min-width: 0; min-height: 104px; }
+.track-chooser .track-card-select { width: 100%; height: 100%; }
+.track-chooser .track-select .track-pack-action {
+  position: absolute;
+  right: 6px; bottom: 6px; z-index: 4;
+  display: grid; place-items: center;
+  width: 44px; height: 44px; min-height: 0; padding: 4px;
+  border: 1px solid #a1d8ee99; border-radius: 50%;
+  background: #081a2ce8; color: #e3faff;
+  cursor: pointer; box-shadow: 0 2px 10px #0008;
+  flex: none;
+}
+.track-chooser .track-select .track-pack-action[hidden] { display: none; }
+.track-chooser .track-select .track-pack-action:focus-visible,
+#track-choose-download-all:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.track-chooser .track-pack-action svg, #track-choose-download-all .track-bulk-icon { display: block; width: 100%; height: 100%; }
+.track-chooser .track-pack-ring-base { stroke: #658ca6a0; stroke-width: 2.4; }
+.track-chooser .track-pack-ring-fill {
+  stroke: #76e4ff; stroke-width: 3; stroke-linecap: round;
+  stroke-dasharray: 100; stroke-dashoffset: 100;
+  transform: rotate(-90deg); transform-origin: center;
+  transition: stroke-dashoffset 150ms linear;
+}
+.track-chooser .track-pack-download-glyph { stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.track-chooser .track-pack-ready-glyph { display: none; stroke: #a5f7c3; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.track-chooser .track-pack-update-glyph {
+  display: none; stroke: currentColor; stroke-width: 2.4;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.track-chooser .track-pack-action:is([data-pack-state="update"], [data-pack-state="error"]) .track-pack-download-glyph { display: none; }
+.track-chooser .track-pack-action:is([data-pack-state="update"], [data-pack-state="error"]) .track-pack-update-glyph { display: block; }
+
+.track-chooser [data-pack-state="ready"] .track-pack-download-glyph,
+.track-chooser #track-choose-download-all[data-pack-state="ready"] .track-pack-download-glyph { display: none; }
+.track-chooser [data-pack-state="ready"] .track-pack-ready-glyph,
+.track-chooser #track-choose-download-all[data-pack-state="ready"] .track-pack-ready-glyph { display: block; }
+.track-chooser .track-pack-action[data-pack-state="ready"] { color: #a5f7c3; border-color: #4d9e7d99; opacity: .9; cursor: default; }
+.track-chooser .track-pack-action[data-pack-state="update"] { color: #ffcc99; border-color: #dd955b; }
+.track-chooser .track-pack-action[data-pack-state="error"] { color: #ffc0b4; border-color: #d77171; }
+.track-chooser .track-pack-action:disabled { cursor: default; }
+#track-choose-pack-version { opacity: .8; font-variant-numeric: tabular-nums; }
+#track-choose-pack-summary { font: 700 11px/1.25 system-ui, sans-serif; color: #b4d9ed; text-align: right; }
+#track-choose-download-all {
+  display: inline-flex; gap: 7px; align-items: center; justify-content: center;
+  flex: none; min-width: 132px; min-height: 44px; padding: 6px 11px;
+  border: 1px solid #8dd8f0; border-radius: 6px; background: #14364f;
+  color: #e7faff; font: 750 12px/1.2 system-ui, sans-serif;
+}
+#track-choose-download-all[hidden] { display: none; }
+#track-choose-download-all .track-bulk-icon { width: 24px; height: 24px; }
+#track-choose-download-all:disabled { opacity: .68; cursor: default; }
+@media (max-width: 760px), (max-height: 500px) {
+  .track-chooser .track-card-shell { min-height: 88px; }
+  .track-chooser .track-select .track-pack-action { width: 44px; height: 44px; right: 5px; bottom: 5px; }
+  .track-chooser-footer { flex-wrap: wrap; }
+  #track-choose-pack-summary { margin-inline-start: auto; }
+}
+@media (max-width: 400px) {
+  #track-choose-pack-summary { flex: 1 1 100%; text-align: left; }
+  #track-choose-download-all, #track-choose-confirm { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) { .track-chooser .track-pack-ring-fill { transition: none; } }
+
+/* Native modal: stale installed race assets cannot be skipped by keyboard, touch or restart. */
+#track-required-update {
+  width: min(340px, calc(100% - 24px)); max-height: min(62dvh, 340px);
+  padding: clamp(14px, 3vw, 20px); overflow: auto; color: #f4f8ff;
+  background: linear-gradient(155deg, #102941, #091522);
+  border: 1px solid #f7bd63; border-radius: 14px;
+  box-shadow: 0 20px 60px #000b, 0 0 22px #f4a25425;
+}
+#track-required-update::backdrop { background: rgb(2 8 17 / .56); backdrop-filter: blur(2px); }
+#track-required-update h2 { margin: 0 0 12px; color: #ffd086; font: 800 21px/1.3 system-ui, sans-serif; }
+#track-required-update p { margin: 0 0 12px; font: 500 13px/1.6 system-ui, sans-serif; }
+#track-update-progress { color: #9bdff2; font-variant-numeric: tabular-nums; }
+#track-required-update .track-update-actions { display: flex; gap: 10px; margin-top: 20px; }
+#track-required-update button {
+  flex: 1; min-height: 44px; padding: 10px; border: 1px solid #63829c;
+  border-radius: 8px; background: #1c3148; color: #e7f5fe; font: 700 13px system-ui, sans-serif;
+}
+#track-required-update #track-update-now {
+  background: linear-gradient(160deg, #ffca70, #de862b);
+  border-color: #ffda9c; color: #19120a;
+}
+#track-required-update button:disabled { opacity: .65; cursor: progress; }
+#track-required-update button:focus-visible { outline: 2px solid #f7fbff; outline-offset: 3px; }
+
+/* Shared transparent WebP atlas: download/hover/update/hover.
+   Visible artwork is 40px; the transparent keyboard/touch target remains 44px.
+   The :hover selector outranks `.track-select button:hover:not(:disabled)` (style.css), which painted #2a3b4d. */
+.track-chooser .track-select .track-pack-action,
+.track-chooser .track-select .track-pack-action:hover {
+  border: 0; background: transparent; box-shadow: none; padding: 0;
+}
+.track-chooser .track-pack-action::before {
+  content: '';
+  position: absolute; inset: 2px;
+  width: 40px; height: 40px;
+  background: url('./assets/track-pack-icons.webp') 0% 0% / 200% 200% no-repeat;
+  pointer-events: none;
+}
+.track-chooser .track-pack-action[data-pack-state="update"]::before,
+.track-chooser .track-pack-action[data-pack-state="error"]::before { background-position: 0% 100%; }
+.track-chooser .track-pack-action[data-pack-state="ready"]::before { display: none; }
+/* Keep the original 40px WebP visible; overlay only a progress ring outside it.
+   The transparent 44px parent remains the keyboard/touch target. */
+.track-chooser .track-pack-action > svg { display: none; }
+.track-chooser .track-select .track-pack-action[data-pack-state="downloading"] {
+  opacity: 1; overflow: visible;
+}
+.track-chooser .track-pack-action[data-pack-state="downloading"] > svg {
+  display: block; position: absolute; inset: -6px; width: 56px; height: 56px;
+  pointer-events: none;
+}
+.track-chooser .track-pack-action[data-pack-state="downloading"] > svg > :not(circle) { display: none; }
+.track-chooser .track-pack-action[data-pack-state="downloading"] > svg > circle { stroke-width: 2; }
+@media (hover: hover) and (pointer: fine) {
+  .track-chooser .track-pack-action[data-pack-state="missing"]:hover::before { background-position: 100% 0%; }
+  .track-chooser .track-pack-action:is([data-pack-state="update"], [data-pack-state="error"]):hover::before { background-position: 100% 100%; }
+  .track-chooser .track-pack-action:not(:disabled):hover::before { filter: drop-shadow(0 0 5px #65dafa); }
+  #track-choose-download-all:not(:disabled):hover { filter: brightness(1.1); }
+}
+.track-chooser .track-pack-action[data-pack-state="missing"]:focus-visible::before { background-position: 100% 0%; }
+.track-chooser .track-pack-action:is([data-pack-state="update"], [data-pack-state="error"]):focus-visible::before { background-position: 100% 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .track-chooser .track-pack-action::before { transition: filter 150ms ease-out; }
+}
+/* Portrait: a scrollable bottom sheet leaves the race/Home scene visible above it. */
+@media (max-width: 760px) and (orientation: portrait) {
+  body:not([data-fold-axis]) #track-chooser {
+    inset: auto 0 0; margin: 0 auto;
+    width: min(100%, 540px); height: min(78dvh, 650px);
+    max-height: calc(100dvh - 32px);
+    border: 1px solid #81cde380; border-radius: 16px 16px 0 0;
+  }
+  .track-chooser-heading, .track-chooser-footer { gap: 7px; padding-inline: max(10px, var(--safe-left)); }
+  .track-chooser-heading h2 { font-size: 20px; }
+  .track-chooser .track-select { padding: 8px 10px 10px; }
+}
+/* Landscape phones: bounded centered chooser, not an edge-to-edge screen cover. */
+@media (max-height: 500px) and (orientation: landscape) {
+  body:not([data-fold-axis]) #track-chooser {
+    inset: 0; margin: auto;
+    width: min(820px, calc(100vw - 24px));
+    height: min(84dvh, 340px); max-height: calc(100dvh - 18px);
+    border: 1px solid #81cde380; border-radius: 12px;
+  }
+  .track-chooser-heading, .track-chooser-footer { padding-block: 6px; }
+  .track-chooser .track-select { padding-block: 6px; }
+}
+@media (max-width: 400px) {
+  #track-choose-download-all { min-width: 112px; padding-inline: 7px; }
+  .track-chooser-footer small { font-size: 10px; }
+}
+@media (max-width: 760px) and (max-height: 500px) and (orientation: landscape) {
+  .intro .lobby-race-heading { padding-inline-end: 96px; }
+}
+
+/* Ultra-short landscape: recover the wallet clearance without pushing the track card
+   under the fixed Garage row. Keep the grid content and 44px tap target intact. */
+@media (max-height: 330px) and (orientation: landscape) {
+  .intro .lobby-race-heading { min-height: 62px; }
+}
+@media (max-width: 760px) and (max-height: 330px) and (orientation: landscape) {
+  .intro .lobby-race-heading { min-height: 49px; }
+}
+
+/* The version pill limits the left rail to 184px at 568x320. Reserving 96px
+   beside the route map leaves the title only a few characters per line;
+   put the action below the grid instead of shrinking the wallet gap. */
+@media (500px <= width <= 760px) and (max-height: 330px) and (orientation: landscape) {
+  body:not([data-fold-axis], .airflow-active) #intro .lobby-race-heading {
+    padding-inline-end: 8px;
+    padding-block-end: 22px;
+  }
+  body:not([data-fold-axis], .airflow-active) #intro #lobby-tracks-toggle {
+    padding-block-end: 3px;
+    padding-inline-end: 8px;
+  }
 }

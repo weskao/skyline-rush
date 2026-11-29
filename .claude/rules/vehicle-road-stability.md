@@ -26,7 +26,8 @@ paths:
 
 These rules cover the player, rivals, traffic, ghost, home previews and future tracks. A
 fix for Sky Spiral must also be checked on the four classic and five World Tour tracks.
-Keep the arcade driving feel; do not replace it with a new physics engine.
+Keep the arcade driving feel (the v0.33.0 road-relative lateral model, owner 2026-11-28 sixth report); do not
+replace it with a new physics engine.
 
 ## One road coordinate system
 
@@ -80,9 +81,41 @@ Keep the arcade driving feel; do not replace it with a new physics engine.
 
 - Drift tuning lives only in `src/drive-rules.ts` (`DRIFT_*`, `driftTier`) and the shared
   `stepRace` drift block; a track or course never adds its own drift constants or rules.
-- Any track-specific lateral force (like `classicCornerPush`) skips the car while `drifting`, so a
-  drift slides at exactly `DRIFT_LATERAL` x the steering rate on every road. Only hazards that push
-  every car (crosswind sections) still act during a drift.
+- A drift slides `steering * min(9, speed * .22) * DRIFT_LATERAL` m/s on every road, in the shared
+  lateral step of `stepRace`. Only hazards that push every car (crosswind sections) still act during a drift.
+
+## Steering, bends and rail contact (all tracks)
+
+Owner, 2026-11-28, sixth report (replaces the same day's corner push, lane-shift, self-aligning-nose and kart
+models in `src/corner-force.ts`): "like v0.33.0: pressing left or right only moves the car a little, and the nose
+keeps pointing forward. The car must never drift left or right, or corner, by itself; I do that myself." The kart
+model (the nose kept its direction, a bend turned the road away from it, AUTO lined it back up after 1.5 s idle)
+read as the car steering itself.
+
+- **The car is road-relative and only the player moves it sideways.** `stepRace` moves the car
+  `steering * min(9, speed * .22)` m/s (times `DRIFT_LATERAL` in a drift), plus `CROSSWIND_SPEED` toward the
+  section's `dir` on a crosswind section, then clamps `x` to `ROAD_LIMIT`. `car.steering` ramps toward the held
+  input over `STEER_RAMP` (×`ICE_RAMP_FACTOR` on ice) and back to 0 the same way, so after a release the car stops
+  moving sideways within that ramp and then holds its `x`. Distance advances `speed * dt`. This is the v0.33.0
+  model without its `classicCornerPush` and `laneAssist`.
+- **Nothing else changes `x`.** A bend, a kink, a fork, speed, NITRO, BOOST, FLY, braking and AUTO never move the
+  car sideways, so a released car keeps its lane through every bend on every track. Never add a corner push, a
+  heading that a bend turns, a lane pull, a centring force or an idle assist: each reads as the car steering
+  itself. The only sideways forces are the held lock, a brake-and-steer drift, crosswind sections and contact
+  handling (rails, knocks, car separation, road recovery). A new one needs the owner's approval and an entry here.
+- **The nose points along the road.** The drawn car yaws only for a drift (`smoothDriftYaw`), never by a heading.
+- **AUTO is an automatic throttle only**: the lateral path is identical with AUTO on and off. There is no
+  `laneAssist` input.
+- Test bots (`scripts/pickup-economy.mjs`) steer by their `x` error, as in v0.33.0: nothing turns the car away,
+  so there is no bend to hold a lock against.
+- **Rail hits are judged by impact angle** (`resolveRail`): sideways over forward travel in the contact step.
+  Below `SCRAPE_RATIO` with less than .9 lock it scrapes (92% speed kept, placed 1 m inside the rail); steeper is
+  a hard hit (75% kept, `knock` places it about 1 m inside at 88 m/s). Both arm `railContactSide`, so one contact
+  is one penalty until the car pulls 1.2 m clear. A held lock steers straight back into the rail (still the same
+  contact), so a car leaves the rail by releasing or counter-steering.
+- Guard: `tests/lateral-steering.test.js` (every track, AUTO on and off, 30/60/120 FPS; *a released car keeps its
+  x through every bend on every track*, *held full lock moves min(9, .22 v) m/s* and *released, the car stops
+  moving sideways within STEER_RAMP* are RED on 2ddb4091).
 - Guard: `tests/drift-all-tracks.test.js` iterates `RACE_TRACKS`, `COURSE_TRACKS`, the circuit and
   Endless, so a newly registered track is checked without edits; a track it cannot cover is a gap
   to fix in the test, not a skip.
@@ -101,7 +134,7 @@ Keep the arcade driving feel; do not replace it with a new physics engine.
    Inspect real WebGL frames as well; coordinate-only tests cannot prove no clipping.
 4. **Frame rates:** Exercise 30/60/120 FPS or equivalent variable timesteps with explicit
    tolerances. Test repeated edge contact beyond the 1.5 s impact cooldown.
-5. **Browser and build:** Run `npm test`, `npm run build` and the relevant full
+5. **Browser and build:** Run `pnpm test`, `pnpm run build` and the relevant full
    Playwright suites on desktop and mobile, plus any separate World Tour browser config.
    Capture affected corners before/after and report actual results, CI commit SHA,
    untested devices and outstanding gaps. No claim of a completed fix or green CI

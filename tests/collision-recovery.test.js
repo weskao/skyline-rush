@@ -146,11 +146,14 @@ test('CourseGraph hazards clear the body along the safe side during grace', () =
   assert.equal(race.player.collisions, 0);
 });
 
+// On Coast's opening straight (0-280 m): a released kart drifts outward in a bend (300 m is one), which is a new
+// contact with the side car, not the queue these tests hold.
 function packedRoad(reverse = false) {
   const race = raceAt(0);
   const { player } = race;
-  const leader = traffic(0, 305.05, 22);
-  const left = traffic(-2.45, 301, 22), right = traffic(2.45, 301, 22);
+  player.distance = 100;
+  const leader = traffic(0, 105.05, 22);
+  const left = traffic(-2.45, 101, 22), right = traffic(2.45, 101, 22);
   for (const other of [leader, left, right]) other.laneShift = 0;
   const cars = [leader, left, right];
   race.traffic = reverse ? cars.reverse() : cars;
@@ -278,8 +281,8 @@ test('at a wall, steering into a boxed-in neighbour leaves the player on the roa
 test('a fast step cannot cross a full queue when the player starts outside the leader hitbox', () => {
   const { race, player, leader, left, right } = packedRoad();
   player.speed = 125;
-  leader.distance = 305;
-  left.distance = right.distance = 311;
+  leader.distance = player.distance + 5;
+  left.distance = right.distance = player.distance + 11;
   stepRace(race, { throttle: true, nitro: true }, 0.1);
   assert.ok(leader.distance - player.distance >= playerBody.front + trafficBodies[0].rear);
   assert.equal(player.collisions, 1);
@@ -381,7 +384,7 @@ test('an already compressed pack clears both flanks while the front car still bl
 
 test('a trailing car cannot drive into the player while a packed leader is braking', () => {
   const { race, player, leader, left, right } = packedRoad();
-  const rear = traffic(0, 293.5, 35);
+  const rear = traffic(0, player.distance - 6.5, 35);
   rear.laneShift = 0;
   race.traffic.push(rear);
   for (let frame = 0; frame < 120; frame++) {

@@ -337,9 +337,9 @@ test('neutral tutorial controls do not pull left and wrong-step steering still o
   const car = session.race.player;
   const startX = car.x;
   const advance = (action = {}) => {
-    const input = { ...action, laneAssist: true };
-    prepareTutorialInput(input, session.step);
-    assert.equal(input.laneAssist, false, 'practice must not add unrequested steering');
+    const input = { ...action };
+    prepareTutorialInput(input, true);
+    assert.equal(input.steer, action.steer, 'practice must not add unrequested steering');
     stepRace(session.race, input, DT);
     session.update(input, DT);
   };
@@ -350,10 +350,11 @@ test('neutral tutorial controls do not pull left and wrong-step steering still o
   for (let frame = 0; frame < 18; frame++) advance({ steer: 1 });
   assert.equal(session.step, 'left', 'steering opposite the lesson must not skip it');
   assert.ok(car.x > startX + 0.3, 'players can turn right even during the left tutorial step');
-  for (let frame = 0; frame < 50; frame++) advance();
+  // Owner, 2026-11-28 (sixth report): released, the car stops within STEER_RAMP and nothing moves it after that.
+  for (let frame = 0; frame < 10; frame++) advance();
   const settledX = car.x;
   for (let frame = 0; frame < 100; frame++) advance();
-  assert.ok(Math.abs(car.x - settledX) < 0.001, 'once steering settles, the car must not auto-center');
+  assert.equal(car.x, settledX, 'once steering settles, the car must not auto-center or drift');
 });
 
 test('the keyboard practice drift entry speed outlasts the first payout tier before the rail', () => {

@@ -119,8 +119,10 @@ export function createLaunchFlare(effects, vehicle, ground) {
       return true;
     },
     // Low keeps the pool and rays but skips the full-body overdraw; VFX Off / Reduced Motion pass enabled=false.
-    update(dt, time, origin, enabled, quality, power, detail = 0) {
-      if (age < 1) age = Math.min(1, age + dt / duration);
+    update(dt, time, origin, enabled, quality, power, detail = 0, countdownRemaining = undefined) {
+      // Two full waves at the reference 1.4 s cadence; never wrap into a third wave.
+      if (countdownRemaining !== undefined) { duration = 1.4; const elapsed = Math.max(0, 3 - countdownRemaining); age = elapsed >= 2 * duration ? 1 : (elapsed % duration) / duration; }
+      else if (age < 1) age = Math.min(1, age + dt / duration);
       const on = !!style && enabled && (held || age < 1);
       const bursting = on && !held;
       pool.visible = on; glow.visible = bursting && quality > 0.25;

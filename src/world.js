@@ -1,18 +1,18 @@
-import { updateSkyline } from './skyline-scenery.ts';
+import { updateSkyline } from './skyline-scenery.ts'; import { onNeonRoof, neonRoofVisualAltitude } from './neon-roof.ts';
 import * as THREE from 'three';
 import { photoFov } from './photo-export.ts';
 import { capturePhoto } from './photo-capture.ts';
 import { createRoomEnvironment } from './room-environment.ts';
-import { createWeatherPoints } from './weather-points.ts';
+import { createWeatherPoints, centerWeatherOn } from './weather-points.ts';
 import { createSectionSignMaterials } from './section-sign-materials.ts';
 import { createCoastLook } from './coast-look.ts';
 import { applyTrackLighting, configureBloom, upcomingRaceLighting, upcomingRaceBloom, UPCOMING_BLOOM_THRESHOLD, UPCOMING_HOME_BLOOM } from './upcoming-lighting.ts';
 import { createClassicBackdrop } from './classic-backdrop.ts';
+import { createBridgeTowers } from './bridge-towers.ts';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { createLensPass } from './lens-pass.ts';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { roadRibbon, putInstance as put } from './geometry.ts';
 import { classicRoadRoute, legacyClassicRoad } from './classic-road-routes.ts';
 import { createClassicRoadRender } from './classic-road-render.ts';
@@ -23,11 +23,13 @@ import { raceCameraView, rigBack, rigLook, rigHeight, rigFov, rigShake, rigKick,
 import { observeRenderSize, renderPixelRatioForQuality, renderSamples } from './render-resolution.ts';
 import { warmupShaders } from './shader-warmup.ts';
 import { createRenderer } from './webgl-renderer.ts';
+import { createWorldFrameReadiness, createWorldFrameDraw } from './world-frame-readiness.ts';
 import { t, getLocale, onLocaleChange } from './i18n.ts';
 import { createRearLight } from './rear-light.ts';
 import { createRaceVisuals, blizzardLevel, weatherDrops } from './race-visuals.ts';
 import { createGarageStage, GARAGE_LIGHTING } from './garage-stage.ts';
 import { applyCarReflections, createCarEnvironment, outdoorCarRoughness } from './car-reflections.ts';
+import { createDeepPerf } from './deep-perf.ts';
 import { createCarBounds } from './car-bounds.ts'; import { drawnTriangles } from './perf.ts';
 import { currentFoldableLayout, updateFoldableProjection } from './foldable-viewport.ts';
 import { createUpcomingShowcase } from './upcoming-showcase.ts';
@@ -42,7 +44,7 @@ import { createTrafficFleet } from './traffic-fleet.ts';
 import { createCoastScenery, COAST_LIGHTING } from './coast-visuals.ts';
 import { createWorldCoastAssets } from './coast-assets.ts';
 import { nearestLandmark } from './landmark-bounds.ts';
-import { chooseShowcaseFraming } from './showcase-framing.ts';
+import { chooseShowcaseFraming, visibleShowcaseMeshes, isOpaqueShowcaseMesh } from './showcase-framing.ts';
 import { createContactShadow } from './contact-shadow.ts';
 import { isRaining, racePreset } from './board-effects.ts';
 import { createClassicTrackScenery } from './classic-track-scenery.ts';
@@ -69,13 +71,13 @@ export function createWorld(canvas, visual = vfxSettings()) {
   // Scoped continuation: finite career/Ghost path API still clamps at the finish.
   let endlessActive=false, curvedClassic = false, classicRoute = legacyClassicRoad;
   const roadCenter = d => classicRoute.point(d)[0], roadHeading = d => classicRoute.heading(d);
-  const classicPosition = (d, x, y, origin) => {
+  const classicPosition = (d, x, y, origin, _item, out = [0, 0, 0]) => { // also the effects worldPoint: `out` is reused per particle
     const [px, pz] = classicRoute.point(d, x), [ox, oz] = classicRoute.point(origin);
-    return [px - ox, y + (classicRoute.elevation?.(d) ?? 0) - (classicRoute.elevation?.(origin) ?? 0), pz - oz];
+    out[0] = px - ox; out[1] = y + (classicRoute.elevation?.(d) ?? 0) - (classicRoute.elevation?.(origin) ?? 0); out[2] = pz - oz; return out;
   };
   const skyPosition=(d,x=0,y=0,o=0)=>finiteSkyPosition(d,x,y,o,endlessActive),skyFrame=d=>finiteSkyFrame(d,endlessActive),
     trackPoint=(id,d)=>finitePoint(id,d,endlessActive),trackFrame=(id,d,span=false)=>finiteFrame(id,d,endlessActive,span),
-    trackLocalPosition=(id,d,x=0,y=0,o=0)=>finitePosition(id,d,x,y,o,endlessActive);
+    trackLocalPosition=(id,d,x=0,y=0,o=0,out=undefined)=>finitePosition(id,d,x,y,o,endlessActive,out);
   const renderer = createRenderer(canvas);
   renderer.info.autoReset=false; // Combine scene and composer submissions per frame for QA.
   renderer.setPixelRatio(renderPixelRatioForQuality(visual.quality, devicePixelRatio, 1));
@@ -88,7 +90,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 3000);
   const motionPreference = matchMedia('(prefers-reduced-motion: reduce)'), touchPreference = matchMedia('(pointer: coarse)');
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, {
-    type: THREE.HalfFloatType, samples: renderSamples(visual.quality),
+    type: THREE.HalfFloatType, samples: renderSamples(visual.quality), resolveDepthBuffer: false, // nothing samples the scene depth
   }));
   const renderPass = new RenderPass(scene, camera); composer.addPass(renderPass);
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.42, 0.55, 1.1);
@@ -98,9 +100,9 @@ export function createWorld(canvas, visual = vfxSettings()) {
   if (!highPass.fragmentShader.includes(texel)) throw new Error('UnrealBloomPass high pass changed: move the NaN guard');
   highPass.fragmentShader = highPass.fragmentShader.replace(texel, `${texel} if ( any( isnan( texel ) ) || any( isinf( texel ) ) ) texel = vec4( 0.0 );`);
   composer.addPass(bloom);
-  const lens = createLensPass();
-  composer.addPass(lens);
-  composer.addPass(new OutputPass());
+  const lens = createLensPass(bloom);
+  composer.addPass(lens); // also tone-maps and encodes: see lens-pass.ts
+  const deepPerf = createDeepPerf(location.search, renderer, composer, () => visual.quality);
   const environment = createRoomEnvironment(renderer);
   scene.environment = environment.texture;
   scene.environmentIntensity = 0.42; let garageStage = null, garagePaint = null, garagePreviewSkins = {};
@@ -165,26 +167,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
     const panel = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.5), signs.gap); panel.position.y = 5; group.add(panel); scene.add(group);
     return { group, panel };
   });
-  const towers = Array.from({ length: 3 }, () => {
-    const tower = new THREE.Group();
-    const steel = material('#233e55', 0.65, 0.4);
-    const trim = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 1, 1.4) });
-    for (const side of [-1, 1]) {
-      block(tower, steel, side * 16.5, 23, 0, 1.2, 46, 2.5);
-      block(tower, trim, side * 15.85, 29, 1.3, 0.08, 32, 0.08);
-      const cablePoints = Array.from({ length: 25 }, (_, i) => {
-        const z = (i - 12) * 12;
-        return new THREE.Vector3(side * 16.5, 9 + 34 * Math.cos(z / 288 * Math.PI) ** 2, z);
-      });
-      const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePoints), 48, 0.1, 4, false), steel);
-      tower.add(cable);
-      cablePoints.forEach(point => { block(tower, steel, point.x, point.y / 2, point.z, 0.045, point.y, 0.045); });
-    }
-    block(tower, steel, 0, 43, 0, 34, 1.7, 2.5);
-    block(tower, trim, 0, 42.1, 1.3, 32, 0.08, 0.08);
-    scene.add(tower);
-    return tower;
-  });
+  const towers = createBridgeTowers(scene);
   const finish = new THREE.Group();
   const finishMat = material('#d1d6d3');
   block(finish, finishMat, -13, 7, 0, 0.6, 14, 0.6);
@@ -292,6 +275,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
     probe.updateMatrixWorld(true);
     showcaseOccluders.updateMatrixWorld(true);
     player.updateMatrixWorld(true);
+    const visibleMeshes = visibleShowcaseMeshes(showcaseOccluders);
     let clear=0;
     for(const local of carSightPoints) {
       sightTarget.copy(local).applyMatrix4(player.matrixWorld);
@@ -304,14 +288,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
       if(length<.5)continue;
       showcaseRay.set(eye,sightDirection.multiplyScalar(1/length));
       showcaseRay.far=length-.4;
-      const obscured=showcaseRay.intersectObject(showcaseOccluders,true).some(hit=>{
-        if(!hit.object.isMesh)return false;
-        const materials=[].concat(hit.object.material||[]);
-        // Transparent ghost particles and non-depth-writing water should not
-        // count as opaque obstacles; multi-material facades still must count.
-        return materials.some(material=>material &&
-          material.depthWrite!==false && !(material.transparent && material.opacity<.65));
-      });
+      const obscured = showcaseRay.intersectObjects(visibleMeshes, false).some(hit => isOpaqueShowcaseMesh(hit.object));
       if(!obscured)clear++;
     }
     return clear/carSightPoints.length;
@@ -325,11 +302,14 @@ export function createWorld(canvas, visual = vfxSettings()) {
     if(visual.view!=='drive') right.crossVectors(forward.copy(player.position).sub(desiredCamera).setY(0).normalize(),camera.up);
     const offset=([side,up,back])=>right.clone().multiplyScalar(side).addScaledVector(forward,-back).add(new THREE.Vector3(0,up,0));
     // One decision per mode; orbit judges each move around its whole circle and re-aims it as it turns.
-    const key=[trackId,visual.view,visual.airflow,visual.quality,camera.aspect<.8].join(':');
+    const key=[trackId,visual.view,visual.airflow,visual.quality,camera.aspect.toFixed(3),garageHomePreview,garagePose?.mode].join(':');
     if(key!==clearanceKey) {
       clearanceKey=key;
       clearancePlan=[0,0,0];
-      const turns=visual.view==='orbit'?orbitTurns:[0];
+      // Include road-relative bearings every 15° (and their midpoints) instead of eight samples tied to boot time.
+      const delta=desiredCamera.clone().sub(player.position);
+      const bearing=Math.atan2(delta.dot(new THREE.Vector3(...frame.right)),-delta.dot(new THREE.Vector3(...frame.forward)));
+      const turns=visual.view==='orbit'?Array.from({length:48},(_,i)=>i*Math.PI/24-bearing):[0];
       const share=eye=>Math.min(...turns.map(a=>showroomClearShare(spin(eye,a),spin(lookTarget,a))));
       let best=share(desiredCamera);
       // Try a small dolly-back first: for a high landmark aim (Tokyo/Alpine),
@@ -362,36 +342,25 @@ export function createWorld(canvas, visual = vfxSettings()) {
   let cameraMode = 0, cameraSwing = 0;
   const recoveryView = createRoadRecoveryView(canvas);
   let initialized = false, lastRace = null, trackId, carBank = 0, spanLift = new THREE.Vector3(), nextLift = new THREE.Vector3(); const courseOriginPoint = [0, 0, 0];
+  const graphPoint = (s, x, y, origin, item, out) => lastRace.course && item ? courseItemPoint(lastRace.course, item, x, y, courseOriginPoint, out) : trackLocalPosition(trackId, s, x, y, origin, out), graphFrame = (s, item) => courseItemFrame(lastRace.course, item);
+  const classicEffects = { worldPoint: classicPosition, worldFrame: effectFrame }, framedEffects = { worldPoint: graphPoint }; // effects options, refreshed in place each frame
   const classicRoadRender = createClassicRoadRender({ road, laneLines, curbs, edgeLines, railLights, tunnelRoofs, tunnelWalls, shortcutDeck, surfaceMarks }, segments, put, SHORTCUT_TOLERANCE);
   let photoView = null, photoCapture = null, garageCamera = null, garageHomePreview = false, garagePose = null, garageLighting = 'bright';
   const syncGarageLighting = () => { lens.uniforms.gain.value = garageCamera || garagePose ? GARAGE_LIGHTING[garageLighting] : 1; };
   const raceVisuals = createRaceVisuals({ scene, renderer, sky: sky.material.uniforms });
   let warmupPending = true, garageWarmupPending = true;
-  const restoreWarmup = () => { warmupPending = garageWarmupPending = true; };
+  const restoreWarmup = () => { warmupPending = garageWarmupPending = true; frames.invalidate(); };
   canvas.addEventListener('webglcontextrestored', restoreWarmup);
   const sizing = observeRenderSize(canvas, renderer, composer, camera, visual.quality);
-  let paintedGrid = null, frameLoading = true;
-  canvas.setAttribute('data-frame-loading', '');
-  function waitForFrame() {
-    if (!frameLoading) canvas.setAttribute('data-frame-loading', '');
-    frameLoading = true;
-    return false;
-  }
-  function drawFrame(race, dt) {
-    renderer.info.reset(); // Exclude shader warmup draws and previous frames from the counters.
-    composer.render(dt);
-    if (race.phase !== 'ready') paintedGrid = race;
-    if (frameLoading) canvas.removeAttribute('data-frame-loading');
-    frameLoading = false;
-    return true;
-  }
+  const frames = createWorldFrameReadiness(canvas);
+  const drawFrame = createWorldFrameDraw(renderer, composer, frames, deepPerf);
   function updateCar(mesh, car, distance, center, time, dt, isPlayer = false, input = {}, pose = car) {
     const graphView = lastRace?.course && isCourseRuntime(trackId) ? graphCarVisual(lastRace.course, isPlayer ? 'YOU' : car.id, courseOriginPoint) : null;
-    const relative = graphView ? graphView.separation : physicalGap(trackId, distance, pose.distance);
+    const relative = graphView ? graphView.separation : physicalGap(trackId, distance, pose.distance), rooftop = isPlayer && onNeonRoof(trackId, car);
     const pastLine = !endlessActive && pose.distance > lastRace.length;
     const offRoad = car.finishTime == null && (graphView?.finished || (pastLine && trackId !== CIRCUIT_ID && (trackId === 'spiral' || framedRoad(trackId))));
     mesh.visible = isPlayer || (!offRoad && relative < 900 && (graphView != null || relative > -55));
-    if (!mesh.visible) return; mesh.userData.roadDistance = pose.distance; mesh.userData.span = !!car.span; mesh.userData.altitude = (pose.altitude || 0) - (car.span ? FROSTBITE_SPAN.altitude - SHORTCUT_TOLERANCE : 0); // the pose the shadow sits under (a span car's on the deck)
+    if (!mesh.visible) return; mesh.userData.roadDistance = pose.distance; mesh.userData.span = !!car.span; mesh.userData.altitude = rooftop ? 0 : (pose.altitude || 0) - (car.span ? FROSTBITE_SPAN.altitude - SHORTCUT_TOLERANCE : 0); // the pose the shadow sits under (a span car's on the deck)
     if (curvedClassic || trackId === 'spiral' || framedRoad(trackId, endlessActive)) {
       const frame = graphView?.frame ?? (pastLine && car.finishTime != null ? trackRunoutFrame(trackId, pose.distance) : trackFrame(trackId, pose.distance, car.span));
       if (curvedClassic) mesh.position.fromArray(classicPosition(pose.distance, pose.x, pose.altitude || 0, distance));
@@ -406,7 +375,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
       // Reading/writing Euler rotation after setting the track quaternion used to
       // overwrite its banking and snap near 90-degree spiral headings.
       const driftYaw = mesh.userData.driftYaw = smoothDriftYaw(mesh.userData.driftYaw ?? 0, car.drift, dt);
-      const bank = isPlayer ? -(pose.steering || 0) * (pose.altitude > 0.8 ? 0.12 : 0.045) : 0;
+      const bank = isPlayer ? -(pose.steering || 0) * (!rooftop && pose.altitude > 0.8 ? 0.12 : 0.045) : 0;
       const trick = !(motionPreference.matches || visual.comfortable) && car.trick;
       const trickRoll = trick ? trick.dir * Math.PI * 2 * THREE.MathUtils.smoothstep(trick.time, 0, TRICK_ROLL_TIME) : 0;
       const pitch = car.thrusting ? -0.06 : Math.min(0.08, -(pose.verticalSpeed || 0) * 0.006), squat = isPlayer ? squatPitch(sprintVisual.frame.squat) : 0, squatLift = rearAxleLift(mesh, squat);
@@ -415,7 +384,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
       mesh.position.set(roadCenter(pose.distance) - center + pose.x, pose.altitude || 0, -relative);
       const driftYaw = mesh.userData.driftYaw = smoothDriftYaw(mesh.userData.driftYaw ?? 0, car.drift, dt);
       mesh.rotation.y = -roadHeading(pose.distance) + driftYaw;
-      const bank = isPlayer ? -(pose.steering || 0) * (pose.altitude > 0.8 ? 0.12 : 0.045) : 0;
+      const bank = isPlayer ? -(pose.steering || 0) * (!rooftop && pose.altitude > 0.8 ? 0.12 : 0.045) : 0;
       const trick = !(motionPreference.matches || visual.comfortable) && car.trick;
       const bankFrom = THREE.MathUtils.euclideanModulo(mesh.rotation.z + Math.PI, Math.PI * 2) - Math.PI;
       mesh.rotation.z = trick ? bank + trick.dir * Math.PI * 2 * THREE.MathUtils.smoothstep(trick.time, 0, TRICK_ROLL_TIME) : THREE.MathUtils.damp(bankFrom, bank, 8, dt);
@@ -428,10 +397,10 @@ export function createWorld(canvas, visual = vfxSettings()) {
     const { wing } = mesh.userData;
     const downforce = isPlayer && visual.enabled && visual.airflow && visual.aeroMode === 'downforce';
     const boosting = car.boosting || car.nitroTime > 0 || car.miniBoost > 0;
-    if (wing.userData.lift) stepWing(wing, boosting || car.braking, downforce || pose.altitude > 0.8, dt);
+    if (wing.userData.lift) stepWing(wing, boosting || car.braking, downforce || !rooftop && pose.altitude > 0.8, dt);
     else wing.rotation.x = THREE.MathUtils.damp(wing.rotation.x, car.braking || downforce ? -0.35 : boosting ? 0.08 : 0, 8, dt);
     mesh.userData.wheels.forEach(wheel => {
-      const target = (pose.altitude > 0.8 ? Math.PI / 2.6 : 0) * Math.sign(wheel.position.x);
+      const target = (!rooftop && pose.altitude > 0.8 ? Math.PI / 2.6 : 0) * Math.sign(wheel.position.x);
       wheel.rotation.z = THREE.MathUtils.damp(wheel.rotation.z, target, 7, dt);
       wheel.rotation.y = wheel.position.z < 0 ? -(pose.steering || 0) * 0.3 : 0;
       if (wheel.children[2]) wheel.children[2].rotation.x -= pose.speed * dt / 0.44;
@@ -439,7 +408,8 @@ export function createWorld(canvas, visual = vfxSettings()) {
     });
   }
   return {
-    resize: sizing.resize, setUpcomingTrack(id) { return upcomingStage.setTrack(id); }, setGarageCamera(snapshot) { if (!!garageCamera !== !!snapshot) initialized = false; garageCamera = snapshot; if (snapshot && !garageStage) { garageStage = createGarageStage(environment.texture, carEnvironment); garageWarmupPending = true; if (garagePaint) garageStage.setPaint(garagePaint); garageStage.configureVFX(visual); garageStage.setSkins(garagePreviewSkins); } if (!snapshot) renderPass.scene = scene; syncGarageLighting(); }, setCosmeticSkins(ids) { aero.setSkins(ids); effects.setDriftTrail(ids?.['drift-trail']); effects.setNitroTrail(ids); upcomingStage.setAirflowSkin(ids?.airflow); }, setGaragePose(pose) { garagePose = pose; syncGarageLighting(); }, setGarageLighting(level) { garageLighting = level; syncGarageLighting(); },
+    deepPerf,
+    resize: sizing.resize, invalidateFrame() { frames.invalidate(); }, preloadTrackAssets(id) { coastAssets.prefetch(id, visual.quality, visual.ultra); void coastLook.preload(id, 'track', visual.quality); }, setUpcomingTrack(id) { return upcomingStage.setTrack(id); }, setGarageCamera(snapshot) { if (!!garageCamera !== !!snapshot) initialized = false; garageCamera = snapshot; if (snapshot && !garageStage) { garageStage = createGarageStage(environment.texture, carEnvironment); garageWarmupPending = true; if (garagePaint) garageStage.setPaint(garagePaint); garageStage.configureVFX(visual); garageStage.setSkins(garagePreviewSkins); } if (!snapshot) renderPass.scene = scene; syncGarageLighting(); }, setCosmeticSkins(ids) { aero.setSkins(ids); effects.setDriftTrail(ids?.['drift-trail']); effects.setNitroTrail(ids); upcomingStage.setAirflowSkin(ids?.airflow); }, setGaragePose(pose) { garagePose = pose; syncGarageLighting(); }, setGarageLighting(level) { garageLighting = level; syncGarageLighting(); },
     setGarageSkinPreview(ids, home = false, visible = true) {
       garagePreviewSkins = ids;
       garageHomePreview = home && !garageCamera;
@@ -458,7 +428,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
       player.userData.lightColor.fromArray(paint.light);
     },
     setRenderScale: sizing.setScale,
-    raceFramePending: race => paintedGrid !== race || frameLoading,
+    raceFramePending: frames.racePending,
     configureVFX(options) {
       visual=vfxSettings(options); garageHomeVisual = { ...visual, airflow: true }; garageHiddenVisual = { ...visual, enabled: false }; garageStage?.configureVFX(visual);
       sizing.setQuality(visual.quality);
@@ -478,18 +448,19 @@ export function createWorld(canvas, visual = vfxSettings()) {
       if (photoCapture) return Promise.reject(new Error('Photo capture already in progress'));
       return new Promise((resolve,reject) => { photoCapture = { resolve, reject }; });
     },
-    render(race, dt, idleTime, input = {}, presentation = {}, ghost = null, motion = null) {
+    renderSnapshot(race, time) { return this.render(race, 0, time, undefined, undefined, null, null, true); },
+    render(race, dt, idleTime, input = {}, presentation = {}, ghost = null, motion = null, snapshot = false) {
       const modelPending = garageModel.frame(visual.quality === 'low' ? 'low' : 'high', race.phase, garageHomePreview || !!garageCamera, garageCamera ? garageStage?.modelHost ?? null : null, race.phase === 'ready' ? upcomingStage.modelHost : null, homeModelHost, race.mode === 'free' && (!initialized || lastRace !== race));
       const preview = race.phase === 'ready', recovery = recoveryView.update(race.phase, race.player.recovery);
       updateFoldableProjection(camera, garageCamera || photoView ? null : currentFoldableLayout(), preview, preview && !garageCamera && !garageHomePreview && !upcomingStage.scene && !framedRoad(race.trackId) && !(visual.enabled && visual.airflow));
-      if (garageCamera && garageStage && preview) { renderPass.scene = garageStage.scene; garageStage.update(camera, garageCamera, idleTime, motionPreference.matches || visual.comfortable); lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0; configureBloom(bloom, visual.quality, .01, 1.1); if (garageWarmupPending) { garageWarmupPending = false; warmupShaders(renderer, garageStage.scene, camera, composer.renderTarget1); } return drawFrame(race, dt); } // r186 bloom is stronger in the Studio's bright environment.
+      if (garageCamera && garageStage && preview) { renderPass.scene = garageStage.scene; garageStage.update(camera, garageCamera, idleTime, motionPreference.matches || visual.comfortable); lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0; configureBloom(bloom, visual.quality, .01, 1.1); if (garageWarmupPending) { garageWarmupPending = false; warmupShaders(renderer, garageStage.scene, camera, composer.readBuffer); } return drawFrame(race, dt, snapshot, null); } // r186 bloom is stronger in the Studio's bright environment.
       if (preview && upcomingStage.scene) {
-        if (modelPending && !garageHomePreview) return waitForFrame();
+        if (modelPending && !garageHomePreview) return frames.wait(snapshot);
         renderPass.scene = upcomingStage.scene;
         upcomingStage.update(camera, idleTime, visual, motionPreference.matches || visual.comfortable);
         lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0;
         configureBloom(bloom, visual.quality, UPCOMING_HOME_BLOOM, UPCOMING_BLOOM_THRESHOLD);
-        return drawFrame(race, dt);
+        return drawFrame(race, dt, snapshot, upcomingStage.activeTrack ?? race.trackId);
       }
       renderPass.scene = scene;
       endlessActive = !!race.endless;
@@ -498,7 +469,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
       classicRoute = authoredClassic ?? legacyClassicRoad;
       const lighting = upcomingRaceLighting(race.trackId);
       const car = race.player;
-      const alpha = race.phase === 'racing' ? motion?.alpha ?? 1 : 1, visualCar = poseFor(player, car, motion?.previous?.player, alpha);
+      const alpha = race.phase === 'racing' ? motion?.alpha ?? 1 : 1; let visualCar = poseFor(player, car, motion?.previous?.player, alpha);
       const reducedMotion = motionPreference.matches || visual.comfortable;
       const motionDt = preview || race.phase === 'racing' || race.phase === 'countdown' ? dt : 0;
       if (trackId !== race.trackId) {
@@ -533,10 +504,10 @@ export function createWorld(canvas, visual = vfxSettings()) {
       coastLook.update(trackId, visualPreset, visual.quality);
       raceVisuals.apply(visualPreset); const blizzard = preview ? 0 : blizzardLevel(trackId, visualCar.distance, !!race.config.themes); raceVisuals.blizzard(blizzard);
       const distance = preview ? previewDistance(trackId) : visualCar.distance;
-      if (coastAssets.update(trackId, visual.quality, race.phase === 'racing', visualPreset, visual.ultra, curvedClassic ? classicRoute : undefined, distance, race.endless ? race.seed : undefined)) warmupPending = true; // new materials compile before GO
+      if (coastAssets.update(trackId, visual.quality, race.phase === 'racing', visualPreset, visual.ultra, curvedClassic ? classicRoute : undefined, distance, race.endless ? race.seed : undefined)) warmupPending = true; if (trackId === 'neon' && !preview && !car.recovery) { const y = neonRoofVisualAltitude(visualCar.distance, visualCar.altitude, tunnelRoofs.material.visible); if (y !== visualCar.altitude) visualCar = Object.assign(player.userData.roofPose ??= {}, visualCar, { altitude: y }); } // new materials compile before GO; only player pose adapts to original roof; the kits hide the fallback roof by material
       if (race.phase !== 'racing' && !garageHomePreview && (modelPending || coastLook.pending
         || coastAssets.sceneryPending(trackId, visual.quality, visual.ultra)
-        || (race.pickups.length > 0 && effects.pickupsLoading))) return waitForFrame();
+        || (race.pickups.length > 0 && effects.pickupsLoading))) return frames.wait(snapshot);
       if (fleet.sync(race, visual.quality)) flightVehicles.splice(1, rivals.length, ...rivals);
       if (lastRace !== race) { effects.reset(); aero.reset(); sprintVisual.reset(); rearLight.reset(); lastRace = race; initialized = false; carBank = 0; for (const mesh of [player, ...rivals, ...traffic]) mesh.userData.driftYaw = 0; }
       if(trackId==='coast'){coastScenery.show();coastScenery.update(classicRoute,distance,visual.quality,race.endless ? race.seed : undefined,reducedMotion ? 0 : race.elapsed + idleTime);} else coastScenery.hide();
@@ -580,7 +551,6 @@ export function createWorld(canvas, visual = vfxSettings()) {
       if (weather.visible) {
         for (let i = 0; i < 180; i++) weatherPositions[i * 3 + 1] = (i * 17 + time * (raining ? -18 : -3)) % 32;
         weatherGeometry.attributes.position.needsUpdate = true;
-        weather.position.set(visualCar.x, visualCar.altitude + 25, 15);
       }
       if (trackId === CIRCUIT_ID) circuitScene.update(distance); else circuitScene.hide(); if (trackId === FROSTBITE_ID && !endlessActive) frostbiteScene.update(distance); else frostbiteScene.hide(); if (graphCentre) courseScene.update(race, visual.quality, time, reducedMotion); else courseScene.hide(); measuredScenes.update(endlessActive ? '' : trackId, distance, time, reducedMotion);
       if (trackId === 'spiral' || framedRoad(trackId, endlessActive)) {
@@ -700,6 +670,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
         });
         traffic.forEach((mesh, i) => { mesh.visible = i < race.traffic.length; if (mesh.visible) updateCar(mesh, race.traffic[i], distance, center, time, motionDt, false, {}, poseFor(mesh, race.traffic[i], motion?.previous?.traffic?.[i], alpha)); });
       }
+      if (weather.visible) centerWeatherOn(weather, player);
       trafficFleet.sync();
       ghostPhase.update(car, !preview && race.phase !== 'finished', reducedMotion);
       ghostCar.visible = !preview && !!ghost;
@@ -722,7 +693,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
       }
       const { roadDistance, altitude: lift, span } = player.userData; // Classic: equals player.position.y; banked/sloped roads: height above the road
       if (classicRoute.elevation || trackId === 'spiral' || framedRoad(trackId, endlessActive)) placeGroundShadow(shadow, graphCentre ? race.course.cars.get('YOU').pose : trackId === 'spiral' ? skyFrame(roadDistance) : trackFrame(trackId, roadDistance, span), player.position, lift);
-      else { shadow.position.set(player.position.x, 0.03, player.position.z); shadow.rotation.set(-Math.PI / 2, 0, 0); }
+      else { shadow.position.set(player.position.x, onNeonRoof(trackId, car) && !preview ? visualCar.altitude + .03 : .03, player.position.z); shadow.rotation.set(-Math.PI / 2, 0, 0); }
       updateContactShadow(lift, visual.quality, !recovery || recovery.reseated);
       const graphFinish = graphCentre ? graphFinishVisual(race.course, courseOriginPoint) : null;
       if (trackId === 'spiral' || framedRoad(trackId, endlessActive)) {
@@ -733,10 +704,10 @@ export function createWorld(canvas, visual = vfxSettings()) {
         finish.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...frame.right), new THREE.Vector3(...frame.up), new THREE.Vector3(...frame.forward).negate()));
       } else { finish.position.fromArray(classicPosition(race.length, 0, 0, distance)); finish.rotation.set(0, curvedClassic ? -roadHeading(race.length) : 0, 0); }
       finish.visible = graphFinish ? graphFinish.separation < 1400 : trackId === CIRCUIT_ID || (!race.endless && race.length - distance < 1400);
-      const effectsVisual = garageHomePreview && !aero.group.visible ? garageHiddenVisual : visual;
-      if (effects.update(race, motionDt, center, preview, reducedMotion, flightVehicles,
-        curvedClassic ? { ...effectsVisual, classicRoute, roadDistance: distance, worldPoint: classicPosition, worldFrame: effectFrame } :
-        framedRoad(trackId, endlessActive) || trackId === 'spiral' ? { ...effectsVisual, worldPoint: (s,x,y,origin,item) => race.course && item ? courseItemPoint(race.course,item,x,y,courseOriginPoint) : trackLocalPosition(trackId,s,x,y,origin), worldFrame: race.course ? (s,item) => courseItemFrame(race.course,item) : trackId === CIRCUIT_ID || trackId === 'spiral' ? effectFrame : undefined } : effectsVisual, origin)) warmupPending = true; // loaded pickup models compile before GO
+      const effectsVisual = garageHomePreview && !aero.group.visible ? garageHiddenVisual : visual, framedEffect = framedRoad(trackId, endlessActive) || trackId === 'spiral';
+      if (curvedClassic) { Object.assign(classicEffects, effectsVisual); classicEffects.classicRoute = classicRoute; classicEffects.roadDistance = distance; }
+      else if (framedEffect) { Object.assign(framedEffects, effectsVisual); framedEffects.worldFrame = race.course ? graphFrame : trackId === CIRCUIT_ID || trackId === 'spiral' ? effectFrame : undefined; }
+      if (effects.update(race, motionDt, center, preview, reducedMotion, flightVehicles, curvedClassic ? classicEffects : framedEffect ? framedEffects : effectsVisual, origin)) warmupPending = true; // loaded pickup models compile before GO
       Object.assign(sprintInput, {
         phase: race.phase, nitro: car.nitroTime > 0, chain: car.nitroTime > 0 ? car.nitroBurst : 0, boost: !!(car.boosting || car.miniBoost > 0),
         speed: visualCar.speed, dt: motionDt, enabled: visual.enabled, quality: visual.quality, reducedMotion, ultra: visual.ultra,
@@ -839,8 +810,8 @@ export function createWorld(canvas, visual = vfxSettings()) {
       const boostGlow = sprintActive ? sprintBloomBoost(sprintFrame, visual.bloom, feedback.ignition) : 0;
       const bloomStrength = lighting ? upcomingRaceBloom(boostGlow) : TOUR_IDS.has(trackId) ? .085 : coastLook.bloomStrength(trackId === 'coast' ? COAST_LIGHTING.bloom : .42) + boostGlow;
       configureBloom(bloom, visual.quality, bloomStrength, lighting ? UPCOMING_BLOOM_THRESHOLD : coastLook.bloomThreshold(1.1));
-      if (warmupPending) { warmupPending = false; warmupShaders(renderer, scene, camera, composer.renderTarget1); }
-      drawFrame(race, dt);
+      if (warmupPending) { warmupPending = false; warmupShaders(renderer, scene, camera, composer.readBuffer); }
+      if (!drawFrame(race, dt, snapshot, garageHomePreview ? null : race.trackId)) return false;
       if (photoCapture) {
         const request = photoCapture;
         photoCapture = null;
@@ -917,7 +888,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
     dispose() {
       sizing.dispose(); coastLook.dispose(); garageModel?.dispose(); upcomingStage.dispose(); garageStage?.dispose(); stopLocaleSigns(); // the GLB leaves the cars before their materials are disposed
       canvas.removeEventListener('webglcontextrestored', restoreWarmup);
-      circuitScene.dispose(); frostbiteScene.dispose(); courseScene.dispose(); measuredScenes.dispose(); skyScene.dispose(); worldTourScene.dispose(); coastAssets.dispose(); coastScenery.dispose(); classicScenery.dispose();
+      coastAssets.dispose(); circuitScene.dispose(); frostbiteScene.dispose(); courseScene.dispose(); measuredScenes.dispose(); skyScene.dispose(); worldTourScene.dispose(); coastScenery.dispose(); classicScenery.dispose();
       effects.dispose(); fleet.dispose();
       scene.traverse(object => {
         if (object.geometry) object.geometry.dispose();
@@ -928,6 +899,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
       signTextures.forEach(texture => texture.dispose());
       Object.values(signs).forEach(mat => mat.dispose());
       disposeContactShadow();
+      deepPerf?.dispose();
       composer.passes.forEach(pass => pass.dispose());
       composer.dispose();
       renderer.dispose();

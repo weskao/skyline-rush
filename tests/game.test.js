@@ -363,12 +363,12 @@ test('steering input ramps to full over 0.15 s and high-speed lateral speed caps
   assert.ok(Math.abs(race.player.x - x - 4.5) < 0.05);
 });
 
-test('lane assist eases a released car to the nearest lane centre only when enabled', () => {
+test('AUTO never moves a released car toward a lane centre, and steering still works under it', () => {
   for (const laneAssist of [true, false]) {
     const race = racing(); race.rivals = [];
     Object.assign(race.player, { speed: 40, x: 3.6 });
     advance(race, 2, { throttle: true, laneAssist });
-    assert.ok(laneAssist ? Math.abs(race.player.x - 2.5) < 0.05 : race.player.x === 3.6);
+    assert.equal(race.player.x, 3.6);
   }
   const race = racing(); race.rivals = [];
   Object.assign(race.player, { speed: 40, x: 3.6 });
@@ -379,7 +379,8 @@ test('lane assist eases a released car to the nearest lane centre only when enab
 test('a shallow barrier touch scrapes: 0.92 speed, back on the road, no collision, combo kept, once per scrape', () => {
   const race = racing();
   Object.assign(race.player, { speed: 60, x: ROAD_LIMIT, steering: 0.3, combo: 3 });
-  advance(race, 0.3, { steer: 0.3 });
+  stepRace(race, { steer: 0.3 }, 1 / 60);
+  advance(race, 0.3 - 1 / 60); // released: a held lock steers straight back into the rail
   const car = race.player;
   assert.equal(car.impact, null);
   assert.equal(car.collisions, 0);
@@ -389,7 +390,7 @@ test('a shallow barrier touch scrapes: 0.92 speed, back on the road, no collisio
   assert.ok(car.speed < 60 * 0.92 && car.speed > 60 * 0.92 - 1.5);
 });
 
-test('lane assist leaves active steering unchanged in either direction', () => {
+test('the retired laneAssist flag leaves active steering unchanged in either direction', () => {
   for (const steer of [-0.5, 0.5]) {
     const manual = racing();
     const assisted = racing();
@@ -542,8 +543,9 @@ test('every track can be finished', () => {
 });
 
 test('flying into a tunnel roof is barrier contact; driving or flying outside is safe', () => {
-  const tunnel = sectionOf('neon', 'tunnel');
-  const high = racingOn('neon');
+  const tunnel = sectionOf('aurora', 'tunnel');
+  const high = racingOn('aurora');
+  Object.assign(high, { rivals: [], props: [], hazards: [] });
   Object.assign(high.player, { distance: tunnel.from + 10, speed: 50, altitude: 6 });
   stepRace(high, {}, 1 / 60);
   assert.equal(high.player.collisions, 1);
@@ -551,12 +553,14 @@ test('flying into a tunnel roof is barrier contact; driving or flying outside is
   assert.ok(high.player.altitude < TUNNEL_CEILING);
   assert.ok(high.player.speed < 50 * 0.8);
 
-  const low = racingOn('neon');
+  const low = racingOn('aurora');
+  Object.assign(low, { rivals: [], props: [], hazards: [] });
   Object.assign(low.player, { distance: tunnel.from + 10, speed: 50, altitude: 1 });
   stepRace(low, {}, 1 / 60);
   assert.equal(low.player.collisions, 0);
 
-  const outside = racingOn('neon');
+  const outside = racingOn('aurora');
+  Object.assign(outside, { rivals: [], props: [], hazards: [] });
   Object.assign(outside.player, { distance: tunnel.from - 100, speed: 50, altitude: 6 });
   stepRace(outside, {}, 1 / 60);
   assert.equal(outside.player.collisions, 0);
@@ -592,7 +596,8 @@ test('crosswind pushes the car sideways only inside its zone', () => {
   const inside = racingOn('canyon');
   Object.assign(inside.player, { distance: wind.from + 10, speed: 30, x: 0 });
   const outside = racingOn('canyon');
-  Object.assign(outside.player, { distance: wind.from - 200, speed: 30, x: 0 });
+  Object.assign(outside.player, { distance: 3600, speed: 30, x: 0 });
+  assert.ok(RACE_TRACKS.canyon.sections.every(s => s.type !== 'crosswind' || s.from > 3700 || s.to < 3600));
   advance(inside, 0.5);
   advance(outside, 0.5);
   assert.ok(inside.player.x * (wind.dir ?? 1) > 1);
@@ -1220,7 +1225,8 @@ test('slipstream behind traffic pays +0.25 nitro and +6 speed cap only after the
 
 test('slipstream behind a rival counts too, and leaving the draft re-arms it', () => {
   const race = drafting(70, 70, 'rival');
-  const cruise = seconds => { for (let frame = 0; frame < Math.ceil(seconds * 60); frame++) { race.player.speed = race.rivals[0].speed = 70; stepRace(race, {}, 1 / 60); } };
+  // The lane is held too: hands-free, the corner push would carry the car out of the draft.
+  const cruise = seconds => { for (let frame = 0; frame < Math.ceil(seconds * 60); frame++) { race.player.speed = race.rivals[0].speed = 70; race.player.x = race.rivals[0].x; stepRace(race, {}, 1 / 60); } };
   cruise(SLIPSTREAM_TIME + 0.2);
   assert.equal(race.player.nitro, 0.25);
   race.rivals[0].distance += 100; // break away
@@ -1419,8 +1425,9 @@ test('air trick: vehicle contact, a tunnel roof hit and a gap fall cancel the ro
   assert.equal(crash.player.collisions, 1);
   assert.equal(crash.player.trick, null);
 
-  const tunnel = sectionOf('neon', 'tunnel');
-  const roof = airborne(6, 'neon');
+  const tunnel = sectionOf('aurora', 'tunnel');
+  const roof = airborne(6, 'aurora');
+  Object.assign(roof, { props: [], hazards: [] });
   roof.player.distance = tunnel.from - 100;
   flick(roof);
   assert.ok(roof.player.trick);
@@ -1829,4 +1836,34 @@ test('a rival with no room to avoid a Tokyo train crashes into it like the playe
   assert.ok(rival.speed < 70 * 0.5, 'the crash costs speed');
   assert.ok(rival.x <= train.left - 1.1, 'pushed out to the open road');
   assert.equal(rival.cooldown, 1.5);
+});
+
+test('Neon permits the full ordinary flight envelope through the first kilometre', () => {
+  for (const dt of [1 / 30, 1 / 60, 1 / 120]) for (const distance of [150, 330, 689, 690, 700, 800, 909, 910, 950]) {
+    const race = airborne(12, 'neon');
+    Object.assign(race, { props: [], hazards: [] });
+    Object.assign(race.player, { distance, x: 0, speed: 50, altitude: 12, verticalSpeed: 0 });
+    stepRace(race, { fly: true }, dt);
+    assert.equal(race.player.altitude, 12, `flight at ${distance} m, dt=${dt}`);
+    assert.equal(race.player.collisions, 0, `contact at ${distance} m, dt=${dt}`);
+  }
+});
+
+test('Neon still collides with solid scenery in the underpass', () => {
+  const race = airborne(0, 'neon');
+  Object.assign(race, { hazards: [], props: [{ from: 799, to: 801, left: 2, right: 5, bottom: 0, top: 3 }] });
+  Object.assign(race.player, { distance: 798, x: 3.5, speed: 50 });
+  stepRace(race, {}, 1 / 60);
+  assert.equal(race.player.impact?.kind, 'barrier');
+  assert.equal(race.player.collisions, 1);
+});
+
+
+test('Neon retains ordinary roof collision for a tunnel outside the first kilometre', () => {
+  const race = airborne(6, 'neon');
+  Object.assign(race, { props: [], hazards: [], traffic: [], sections: [...race.sections, { from: 1200, to: 1400, type: 'tunnel' }].sort((a, b) => a.from - b.from) });
+  Object.assign(race.player, { distance: 1250, x: 0, speed: 50 });
+  stepRace(race, { fly: true }, 1 / 60);
+  assert.ok(race.player.altitude < TUNNEL_CEILING);
+  assert.equal(race.player.impact?.kind, 'barrier');
 });

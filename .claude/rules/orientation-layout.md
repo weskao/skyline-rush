@@ -68,6 +68,8 @@ same phone looked fine, so neither proves anything about landscape (fix: `65b73d
   reach it (2026-11-14). `#race-overlay` scrolls there; a new summary row is checked at those
   sizes. Guard: the scrolled-to-end assertion in `tests/wave3-demo-results-layout-browser.spec.js`.
 
+- **Desktop Next keeps the portrait receipt clearance.** The desktop `display: contents` action wrapper has no dock padding; reserve 17px between the visible Wave 3 receipt and `#next-button` (portrait 8px margin + 8px padding + 1px border). Only apply this when the receipt is visible; preserve the compact phone layouts and the existing Next beacon. Guard: `tests/wave3-demo-results-layout-browser.spec.js`.
+
 - **A split viewport has two coordinate spaces.** Use the normalized Viewport Segments source
   in `foldable-layout.ts` and its published variables for fixed rails and native dialogs.
   The Home and race scene spans the whole viewport. Keep feedback and controls within visible
@@ -105,8 +107,12 @@ same phone looked fine, so neither proves anything about landscape (fix: `65b73d
 - **The short-landscape Resources list expands in the lobby's scroll flow.** A list positioned below the whole lobby can fall under the pinned Progress button. Keep the currency buttons reachable after opening. Guard: the ultra-short landscape test in `tests/wave3-currency-browser.spec.js`.
 
 - **Short-landscape Home keeps the wallet row distinct from the selected-track hero.** Preserve at least 6 px between
-  `.home-intro-topbar` and `.lobby-race-heading` when the compact resource strip is shown; do not zero the
-  topbar's bottom margin. Guard 345×206, 667×375, 743×340 and 852×393 in `tests/lobby-polish-browser.spec.js`.
+  `.home-intro-topbar` and `.lobby-race-heading` when the compact resource strip is shown; do not reduce the
+  topbar's bottom margin below 6 px. On ultra-short landscape, compact the card minimum height instead, keeping its
+  grid content, 44px target and pinned Garage clearance. Guard 345×206, 568×320, 667×375, 743×340, 756×265 and 852×393 in `tests/lobby-polish-browser.spec.js`.
+  At 568×320 the version pill narrows the left rail; place the chooser action below the title/map grid instead of
+  reserving a large right column that wraps the title vertically. Keep 4px clearance above Garage and test the
+  action label against the title bounds in `tests/responsive-browser.spec.js`.
 
 - **Home displays the track at its original brightness.** Keep the viewport-wide shade out of the ready phase,
   including the concept-image fallback. Any contrast treatment belongs to the controls that need it.
@@ -122,7 +128,22 @@ same phone looked fine, so neither proves anything about landscape (fix: `65b73d
   into `.race-progress` at 390x844, and a one-row variant widened it under the toast (CI 44892040873). Portrait phones
   show icon + readout only, as short landscape does. Guards: `responsive-browser.spec.js` (race HUD),
   `mode-coverage-browser.spec.js`, `toggle-feedback-browser.spec.js`, `race-hud-overlap-browser.spec.js`.
+- **Tutorial cards follow the road centreline, not the HUD side rail.** Position the live `#tutorial-coach` at 50% of the viewport with a half-width translate on desktop and both phone orientations. Cue and pass share one slot on every device: horizontally centred directly below the measured coach bottom (`--tutorial-coach-bottom`); an orientation override may restyle it, never move it (landscape once put it at `left: 79%`). On phones the card folds to its title row while a toast is up, because card + toast must end above the steering pad and speedometer (`top: 55%`) and 320×568 leaves ~100 px under the clock column; the folded copy stays visually hidden, not `display: none`, so its live instruction is still announced. Guard centring, non-overlap and hit targets at 320×568, 360×640, 375×667, 390×844, 743×340, 844×390 and desktop in `tests/tutorial-coach-layout-browser.spec.js`, and the CSS shape in `tests/tutorial-coach-landscape.test.js`.
+- **Countdown never hides the in-race instruments.** While the countdown, scenery loading message or GO is
+  visible, touch devices still show the live `.telemetry` group (fuel, BOOST and NITRO). If the countdown
+  overlaps the HUD, move or compact the countdown itself; never set the entire instrument group to hidden.
+  Guard: `tests/presentation-browser.spec.js` across desktop, phone portrait and landscape.
 - **24px collectible icons need the ≤360 px compaction.** CollectibleIcon (f947f938) put 24px art into Garage mode
   buttons and Store filter/action rows; at 320 px the third mode button wrapped and the first offer fell below the fold.
   ≤360 portrait shrinks them to 16px (`garage-preview-controls.css`, `wave3-demo-store.css`); 390 px keeps 24px.
   Guards: `garage-dense-layout`, `wave3-early-access` and `collectible-ui` browser specs.
+
+- **Home and Garage share the camera controls themselves, not two sets of overrides.** The `#showcase-camera-dock` node moves between hosts; keep `.showcase-camera-actions`, its SVG arrows, label typography, 44 px hit targets and hover/focus design shared. Only the outer dock may change position, padding or visibility for each page. Keep the desktop dock free of inline-size containment so its `max-content` width includes the control row. Guard: `tests/showcase-camera-actions-parity-browser.spec.js` (desktop, portrait, landscape).
+
+- **Per-track pack buttons use image-only idle/update states.** In the track chooser, the
+  44×44 download/update target stays transparent while its WebP artwork is 40×40.
+  During an active download, replace the atlas with the original SVG progress ring,
+  sized to the same visible footprint (~40px), with real percent progress. Never
+  stack two rings or paint an extra button border/shadow. The bulk-download footer
+  keeps its separate progress visuals. Guard desktop and phone portrait/landscape
+  in `tests/track-pack-browser.spec.js`.

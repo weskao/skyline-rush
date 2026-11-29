@@ -3,7 +3,7 @@
 // expressway, harbour, canal, old town, plaza. The 4000 m schematic in track-profiles/neon-downtown is out of date.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classicCornerPush, classicRoadRoute, legacyClassicRoad } from '../src/classic-road-routes.ts';
+import { classicRoadRoute, legacyClassicRoad } from '../src/classic-road-routes.ts';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 import { trackOverview } from '../src/track-paths.ts';
 import { updateSkyline } from '../src/skyline-scenery.ts';
@@ -68,14 +68,14 @@ test('no Neon corner is tighter than the old route and the lap never crosses its
   }
 });
 
-test('a second lap repeats the first, so Endless keeps streaming and the corner push stays bounded', () => {
+test('a second lap repeats the first, so Endless keeps streaming and the road is straight over the line', () => {
   for (const d of [0, 37, 690, 5222.5, 9999]) {
     const [x, z] = road.point(d, 5), [x2, z2] = road.point(d + LAP, 5);
     near(x2, x, 1e-9, `x at ${d}`); near(z2, z, 1e-9, `z at ${d}`);
     near(road.heading(d + LAP), road.heading(d) + TURN, 1e-9, `heading at ${d}`);
   }
   assert.deepEqual([...road.point(-30, 2.5)], [2.5, 30], 'the grid extends straight back');
-  for (let d = LAP - 20; d <= LAP + 20; d += 1) assert.ok(Math.abs(classicCornerPush('neon', d, 90)) < .1, `straight over the line at ${d}`);
+  for (let d = LAP - 20; d <= LAP + 20; d += 1) assert.ok(Math.abs(road.heading(d + 1) - road.heading(d - 1)) / 2 < 1e-4, `straight over the line at ${d}`);
 });
 
 test('offset measures metres from the centre line on every part of the lap', () => {

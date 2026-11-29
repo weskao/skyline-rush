@@ -1,3 +1,236 @@
+# Track download icon progress overlay (2026-11-28)
+
+- [x] Isolated Chromium RED/GREEN at 320×568, 390×844, 844×390 and 1280×720: keep the original 40px WebP during downloading, suppress the duplicate SVG glyph, draw only the outer ring, keep the 44px touch target and footer icon unchanged. Checked missing/update/error/downloading styles and manually supplied 0/25/50/75/100% ring offsets using a reconstructed DOM/CSS fixture, not the running game.
+- [ ] Run real-game Playwright `tests/track-pack-browser.spec.js` (including all 16 tracks), module-size, unit, typecheck/build, make verify and exact-HEAD quality-gate. Verify actual asset progress and captures on desktop/mobile portrait/landscape, including real-device Safari; local checkout blocked by GitHub DNS and pnpm unavailable.
+
+# Desktop results Next spacing (2026-11-28)
+
+- [x] Isolated Chromium DOM/CSS geometry RED/GREEN: visible reward to Next gap changed from 0px to 17px at 1085x728, 1366x768, 1440x900, 768x1024 and 1024x768; 390x844, 360x740 and 600x900 retained 17px. This is a reconstructed layout, not real-game evidence.
+- [ ] Run the real-game layout regression (`tests/wave3-demo-results-layout-browser.spec.js`), module-size, unit, typecheck, build, make verify and exact-HEAD quality-gate; confirm phone orientations and actual game visuals. Local clone blocked by DNS and pnpm unavailable.
+
+# Perf-thermal Wave 3: unmet program targets (2026-11-27)
+
+Baseline A = `d9c144ba`, candidate measured from `feature/perf-thermal-90-integration`. Definitions and method are fixed in `scripts/final-report/build-report.mjs` and `docs/performance/final-report.md`. Every change must keep the visual-fidelity gate (max channel delta 1 or less against the integration head, particle differences proven RNG-only), 4x MSAA, 5-mip bloom, DPR, materials, particle counts and 60 Hz physics.
+
+- [x] 30 GPU frame time -30%: met on `feature/perf-thermal-30-gpu-post`. The lens adds the bloom composite, so the bloom no longer blends into the MSAA scene target, and the scene target resolves once, colour only. LOCAL-CHROME, 3 interleaved rounds, racing `gpuFrameMs.p50` A -> candidate: 6.72 -> 4.20 / 6.87 -> 4.00 / 6.25 -> 4.15 / 6.17 -> 4.12 / 6.25 -> 2.49 ms, median -37.5%. Visual-fidelity gate: max delta 1 or less on all 20 scenes. Evidence: `docs/performance/gpu-pipeline.md` "Wave 3 item 30". Brief: (was -15%). Five racing scenes `gpuFrameMs.p50`; A 6.40 / 6.59 / 6.16 / 5.97 / 6.18 ms (coast / neon / taipei / tokyo / volcanic-crown), goal at or below 4.48 / 4.61 / 4.31 / 4.18 / 4.33 ms. Bloom and lens passes are the remaining cost; only pixel-equivalent changes (pass folding, removed copies/clears, equivalent tap reduction).
+- [ ] 31 Draw calls -40% on the six heaviest non-showcase scenes (now -1.6%). A 623 / 471 / 471 / 412 / 404 / 399 (racing taipei / racing tokyo / home taipei / racing alpine / racing coastal / racing aurora), goal at or below 374 / 283 / 283 / 247 / 242 / 239. Instancing and color-only material merging with identical shading; shadow and post-pass draws count. Measured 2026-11-27 on `feature/perf-thermal-31-draw-calls` (LOCAL-CHROME, 3 rotated rounds): median -13.1% (478 / 457 / 345 / 411 / 403 / 286), from merging the bridge towers. Left open: the colour-only tint pool reached -33% but flips depth-tied seams (three sorts by material id), and no exact contact rule survived the far-plane depth step; see `docs/performance/scene-streaming.md` "Wave 3 item 31". Rival wheel instancing (-19.6%) was rejected by the owner: 7 of 20 visual-gate scenes moved wheel-edge pixels (max delta 53); it was reverted on the branch (`31ea8227`) and never reached the integration branch. Item 31's own result stays -13.1%. Integrated into `feature/perf-thermal-90-integration` at `8e5f4cf6` (with a fix so the merged towers create no `Object3D`, keeping the rival flame phase): final-report re-run C vs A 477 / 456 / 344 / 410 / 401 / 285, median -13.4%, still not met.
+- [ ] 32 CPU render submission -25% (not met, item stays open: owner 接受方案 1 (the owner accepted option 1) on 2026-11-27, so only the pixel-identical probe and volcanic shimmer single pass are kept and no gain is claimed; measured -0% to -9%, within noise; the changes that reach -25% to -43% move pixels and were rejected, see `docs/performance/cpu-submission.md`). Five racing scenes `cpuRenderSubmissionMs.p50`; A 3.2 / 3.5 / 5.2 / 5.5 / 4.5 ms, goal at or below 2.4 / 2.6 / 3.9 / 4.1 / 3.4 ms. Deterministic per-frame work counters plus interleaved rounds, because host load makes single timings unreliable. Integrated at `8e5f4cf6` (merge `194314ea`, docs `049c3764`): final-report re-run C vs A racing median 0% (-4% to +13%), still not met.
+- [x] 39 Integrate 30/31/32 into `feature/perf-thermal-90-integration`, re-run the final-report matrix A vs new head and the visual-fidelity gate, update `docs/performance/final-report.md`. Done at `8e5f4cf6`: Wave 3 gate against the pre-merge head `e8e8d48b` 20 of 20 scenes at max channel delta 0; matrix A `d9c144ba` / B `32b82da7` / C `8e5f4cf6` (LOCAL-CHROME, 3 interleaved rounds): GPU -34% met, particles -81% met, draws -13.4% and CPU submission 0% not met; report and charts regenerated.
+- [ ] 39b Exact-HEAD full-regression CI green on the integration head that carries the 39 report.
+
+# Startup Enter dock viewport regression (2026-11-27)
+
+- [x] Isolated Chromium mobile geometry RED/GREEN: the landscape footer's percentage-based bottom inset was reused as padding, where it resolved against width and collapsed the flexible grid row. At 844x390 the dock's top moved from 140px to 290px with the fix; the footer gap became 8px. Portrait 390x844 and desktop 1440x900 positions were unchanged. All eight isolated viewport checks passed after the fix.
+- [x] Cross-device isolated Chromium geometry check: 22 viewport sizes, 156 comparisons of the pre-fix and fixed CSS layout rules, including loading/ready, footer present/absent, emulated nonzero safe-area inputs and both fold axes. Title, tagline and footer bounds were unchanged in all comparisons; the action bounds were unchanged except the intended short-landscape correction. Added real-game dock coordinate checks for tablet portrait/landscape, desktop and both fold axes; no further runtime CSS change. The harness reconstructs the layout, not the full game, and simulates iOS insets rather than running WebKit.
+- [ ] Run the real-game regression in `tests/startup-browser.spec.js`, full unit/typecheck/build/module-size and exact-HEAD quality-gate; confirm the reported intermittent portrait behavior on a real phone. The isolated reproduction demonstrates the short-landscape CSS defect and rotation recovery, not a reproduction of an exclusively portrait device bug. Full checkout/dependencies unavailable in this session.
+
+# Neon solid rail underpass (2026-11-27)
+
+- [ ] Owner correction: the 690–910 m tunnel is solid on every tier. Inside, the ordinary tunnel ceiling (car roof ≤ 4 m, barrier knock, same as Aurora's tunnel); on top, the 7.2 m roof carries cars (drive, park, take off) with only the normal 12 m flight maximum above; flying into the portal face between them is one barrier hit and puts the car inside (`overNeonRoof` in `src/neon-roof.ts`, `roofHit` in `src/game.js`). Supersedes "upward passage is intentional" below. Inside the tunnel the car is drawn at its true altitude on every tier.
+- [x] RED → GREEN: `tests/neon-underpass-physics.test.js` (solid ceiling vs Aurora, portal wall at 3.5/5/7 m, portal crossing above the roof, 30/60/120 Hz) 11/11; full `pnpm test` 3958/3964, 2 audio-reveal failures that pass 66/66 three times alone (load flake, unrelated); module-size, typecheck, build exit 0.
+- [x] Render bug fixed: the kits hide the fallback roof through `material.visible`, so `world.js` read `tunnelRoofs.visible` (always true) and drew the High car at 4.5 m inside the 7.2 m deck. RED/GREEN `tests/neon-look-browser.spec.js` (*draws a car on the rail roof on top of the roof it shows*, High 7.2 / Low 4.5); suite 14/14. WebGL captures at Low and High: roof, ceiling, portal crossing, portal wall.
+- [ ] Pending: real phones (both orientations), Medium tier capture, `make verify`, exact-HEAD CI.
+- [ ] Owner follow-up: the roof ends at the rail bridges (`rail_portal`, pivots 698 / 902 m: 9.24 m deck, railing top 10.6 m). Driving the roof into the exit bridge was drawn as a climb onto it while physics drove on. Now each bridge face (690, 705.8, 894.2, 910 m) between the tunnel ceiling and 10.6 m is one barrier hit that holds the car at the face (held speed ≤ 18 m/s so FLY still lifts it out); the bridge deck carries cars at 9.24 m; the detailed tier draws the true altitude (no portal lift). `blockNeonPortal` in `src/neon-roof.ts`.
+- [x] RED → GREEN: `tests/neon-underpass-physics.test.js` 13/13 (exit-bridge wall, bridge deck + railing, portal wall to 10 m, 30/60/120 Hz); browser *stops a roof car at the exit rail bridge* High/Low 2/2, existing *draws a car on the rail roof* 2/2; full `pnpm test` 3962 pass / 0 fail; module-size, typecheck, build exit 0. WebGL High capture: car held at 7.2 m against the girder face.
+- [ ] Known limits: Low draws no bridge, so its wall is invisible there (physics is the same on every tier); the HUD shows up to 65 km/h while the car is held at the face.
+
+# Neon rooftop support (2026-11-25)
+
+- [ ] User follow-up: remove artificial flight ceiling in first km and support parking, driving and takeoff on the existing roof. One-way landing at 7.2 m simulation altitude; render-only pose adapts to original procedural 4.5 m and detailed 7.2/9.24 m roof heights; no scenery mesh or assets changed. Upward passage was intentional (reversed 2026-11-27, above). Real-device roof contact, edge interpolation, full CI and browser evidence remain unverified.
+- [ ] RED isolated previous integrator descends through roof to road; regression now covers landing/parking/fuel/drive/relaunch/exit at 30/60/120 Hz and visual alignment, with existing collision tests retained.
+
+# Neon Downtown flight clearance (2026-11-25)
+
+- [ ] Owner correction: keep the original procedural road and GLB model geometry exactly unchanged. Only the artificial overhead clamp for Neon's opening tunnel (690–910 m) is disabled; the normal 12 m flight cap, rail/vehicle/prop/hazard contacts, fuel, gravity and landing remain unchanged. The overhead is intentionally non-solid to player flight; intersecting the visible roof is possible. Other tunnels retain the original roof contact.
+- [ ] Isolated RED: previous visual values were a 14 m roof and 2.642857x rail Y scale, instead of 4 m and 1x. Restore both renderer files and track table to exact base blobs; regression tests assert original dimensions and normal flight/contacts, including other tunnels and the authored roadworks. Isolated GREEN covers the real roof predicate; full simulation and renderer test execution are not verified.
+- [ ] Verify full regression, module-size, pnpm test, make verify, exact-HEAD CI and real-game desktop/mobile captures. Local repository clone blocked by DNS; do not mark unobserved gates green.
+
+# CI 45665976529 follow-up (2026-11-26)
+
+- [x] Original CI RED: Sky Spiral home/racing threw during disposal of an attached kit group; Crimson GT grid comparison timed out after the click-time countdown hold expired. Quality gate failed downstream.
+- [x] Isolated Node reproduction of the disposal ownership and delayed START boundary: 2 failures before, 2 passes after (synthetic fixtures, not full WebGL). Add actual Three.js ownership/order regression tests and keep all existing pose assertions.
+- [ ] Verify exact-HEAD full regression, including thermal home/spiral and racing/spiral, Crimson GT/Roadster grid, module-size, unit, typecheck, build and quality-gate. Local full checkout blocked by GitHub DNS and missing pnpm/Three.js dependencies; physical-device evidence remains separate.
+
+# CI 45577036521 Tilt follow-up (2026-11-25)
+
+- [x] Original browser shard 7 failed twice at Tilt radio check; the denied-permission sibling passed. The existing 2.5s no-reading fallback can race the cross-process test driver. Isolated Chromium DOM reconstruction with delayed driver reproduced unchecked Tilt; observing waiting and feeding a simulated reading in-page kept Tilt checked after the same delay. This is a plausible timing root cause, not proof of the exact remote failure mechanism.
+- [ ] Verify real-game CI for granted, denied, no-reading fallback, steering, recenter and reset. Browser fixture now observes the actual waiting state in-page and supplies the reading without transport timing; runtime fallback and flight-bank assertions are unchanged. Full checkout and real-device checks remain unavailable.
+
+# CI wallet spacing follow-up (2026-11-25)
+
+- [x] Exact-HEAD CI RED: 345x206 wallet-to-track gap was 2px, expected at least 6px; the <=330px override caused the regression.
+- [x] Isolated Chromium geometry RED/GREEN: 345x206 and 756x265 gap 2px -> 6px; compact card min-height 55px -> 49px; card bottom moves 2px upward with the same fixture. Wider ultra-short fixture also retains 6px and moves card bottom 2px upward. Not a full-game capture.
+- [ ] Verify full game layout at 345x206, 568x320, 756x265 and other existing sizes, pinned Garage clearance, focused browser suite and exact-HEAD full CI. Local checkout/dependencies unavailable.
+
+# CI 45538479486 follow-up (2026-11-25)
+
+- [ ] Verify module-size extraction and showcase occlusion guard; original unit gate reported world.js 937/936 lines.
+- [ ] Verify tutorial landscape media scope and 320x568 HUD clearance, 320x740 countdown/fuel clearance, 568x320 lobby pinned row clearance, portrait and landscape, with unchanged browser guards.
+- [ ] Verify measured-route pose assertions in Frostbite and Stormline desktop/phone, including forks, finishes and shader count; avoid assuming a CourseGraph runtime or zero lateral motion.
+- [ ] Investigate Crimson GT drift-trail GLB timeout (passed on retry); distinguish fetch/decode/resource contention before changing timeout policy.
+- [ ] Run focused tests, pnpm test, typecheck, build, make verify, actual device/WebGL evidence, and exact-HEAD quality-gate. Connector environment lacks repository checkout and pnpm; no local full-suite or browser GREEN claimed.
+
+# CI 45480093600 follow-up batch 2 (2026-11-25)
+
+- [x] Isolated RED/GREEN: independent BOOST/NITRO phases (200 samples, max ratio 0.9008 before and 0.7622 after); prefetch-cached road failure (old active callback not called, new callback called once in isolated invocation). Full existing browser guards retained.
+- [ ] Verify exact HEAD CI for tutorial shared slot/paused layout, short landscape action row, GO telemetry, keyboard modal focus, first-start modal readiness, tutorial DOM order, Neon fallback and orbit visibility/sampling. Stormline graph test now compares the rendered horizontal pose against the actual graph-frame lateral/altitude rather than assuming steering stays within 3m of center after corner handling changed.
+- [ ] Full-suite local commands and real-device/WebGL visual verification unavailable in connector environment; GitHub Actions must confirm all fixes and any remaining failures.
+
+# CI 45480093600 follow-up (2026-11-25)
+
+- [x] Isolated tutorial cue/pass entrance transform regression: Chromium RED reproduced a negative coach-to-prompt gap (-8.7px at entry); opacity-only entrance maintained a 10px gap across six sampled times for both cue and pass (GREEN in isolated reproduction). Existing real-game frame-by-frame overlap guard remains intact.
+- [ ] Full regression verification for the new commit: module-size, unit, typecheck, build, real-game browser suites, device screenshots and exact-HEAD quality-gate. Connector environment cannot clone the repository or install dependencies (GitHub DNS unavailable); isolated browser evidence is not full-suite GREEN.
+- [ ] Remaining failures from run 45480093600: tutorial steady-state telemetry/coach and paused layout, main UI contract, first-visit navigation, keyboard mode setup, Neon fallback, Home pinned-row and label geometry, GO telemetry, Taipei/coastal camera occlusion, Stormline outlet pose, flaky rival BOOST flame ratio. Re-evaluate tutorial overlap guards after the animation fix. Do not weaken checks or mark these complete without evidence.
+
+# Kart handling (owner, 2026-11-28; was "Full car-heading physics", deferred 2026-11-25)
+
+Superseded the same day by the sixth report (`fix/hands-free-lane-hold`, below): `src/corner-force.ts` and the kart model are removed, so the two open items here no longer apply.
+
+- [x] Owner decision taken (2026-11-28, "完整跑跑卡丁車手感"): steering turns the nose everywhere, a released car keeps its direction, AUTO is throttle only. `.claude/rules/vehicle-road-stability.md` "Kart handling, straights and rail contact" rewritten.
+- [x] Simulation: `roadDrift`/`roadAdvance` in `src/corner-force.ts` (heading from `turnAuthority` + `cornerRate`, polynomial trig); drift slide moved into `roadDrift`; `forkLateral` removed (forks read `x`); `knock` lines the player's nose up, steering live through the grace. Evidence: `pnpm test` (corner-force, classic-corner-handling, collision-recovery, drift-balance, rail-contact, game, neon-highlights green), typecheck, module-size.
+- [x] Test bots: shared `steerToward` in `scripts/pickup-economy.mjs`; replay fixtures re-recorded (`RECORD_REPLAY=1`, intended change), `tests/cpu-route-curvature.test.js` unchanged.
+- [x] Ghost data: `GhostSample` stays `[distance, x, altitude]`; saved ghosts play back unchanged (they show the old handling's path).
+- [x] Control browser specs (13 files: browser, classic-corners, interactive-tutorial, tutorial-auto, touch-actions, custom-controls, controls-preview, race-recovery, tokyo-finish-controls, touch-gas-auto-layout, endless-highway, race-modes, circuit; desktop, phone portrait and landscape): 166 passed, 1 skipped (LOCAL-CHROME).
+- [ ] Full `pnpm run test:browser`, exact-HEAD `quality-gate`, and a real-device feel check of counter-steering on straights and after an air-trick flick.
+- [ ] Rival AI and traffic still move road-relative (`avoidObstacles` lane shift); revisit only if the owner wants them on kart handling too.
+
+# CI 45403054733 regression follow-up (2026-11-25)
+
+- [ ] Verify updated startup unread-tab, historical release media and launch-flare browser contracts against exact-HEAD CI. RED: startup selected-tab badge missing, Freeze/EMP and enlarged picture locators timed out, old static countdown pool assertion failed on both attempts. These assertions assumed the superseded behavior; checks now select the media-owning tab, assert per-tab read state and record actual animated countdown GLB frames. Local Playwright/build unavailable in connector environment; GREEN not yet observed.
+- [ ] Resolve remaining CI failures: coastal/Taipei showcase occlusion, tutorial cue/pass and telemetry/paused layout, tutorial DOM contract and first-visit return, race GO notice telemetry, Home short-landscape rail/labels, Neon fallback status. Confirm full quality-gate and real-device visuals; do not mark complete before evidence.
+
+# Home wordmark interaction (2026-11-25)
+
+- [x] Superseded: the wordmark no longer reloads; `197386b0` makes it a same-document `#intro` link, so the non-interactive variant was dropped.
+- [ ] Complete regression gates, visual evidence and exact-commit CI. `make verify` blocked by missing pnpm 11.28.13 executable.
+
+# Announcement unread indicators (2026-11-24)
+
+- [x] Trace the shared release controller: opening marked all versions read; closing forcibly hid the Home dot. Isolated storage-logic regression reproduced the out-of-order read bug (RED).
+- [x] Persist individual viewed versions, retain legacy watermark compatibility, and derive Home dot from remaining unread tabs. Isolated storage-logic checks passed 2/2 (GREEN); update unit and browser regressions for tab selection, keyboard, locale, reopening and reload.
+- [ ] Run the full checkout's module-size, unit, build, browser and `make verify` gates; inspect exact-HEAD CI and real desktop/mobile visuals. Connector environment cannot clone the full repository or capture the real game.
+
+# Launch flare on race entry (2026-11-24)
+
+- [x] Latest request: exactly two full 1.4 s countdown waves (2.8 s total); no third wave or GO replay. Preserve original cadence, shader appearance, direct-start and Studio behavior. Isolated RED/GREEN checks pass; renderer regression updated.
+- [ ] Confirm two complete waves and natural disappearance before GO in real WebGL frames; older timing requirements below are superseded.
+
+- [x] User identified the actual speed reference: `feature/3d-pipeline-phase-continuation` (`95e1bcdf`). Restore 1.4 s countdown waves / 1.1 s direct-start burst instead of 0.78 s; preserve existing Studio cadence, current rendering/brightness fixes, and natural last-wave completion after GO. Isolated reference cadence RED/GREEN checks passed; renderer regression updated.
+- [ ] Compare real WebGL captures with the reference branch at the same countdown moments and after GO (all eight styles; current shader/brightness changes intentionally retained).
+
+- [x] Follow-up: sustain animated waves from entry until 0.15 s before GO; use the actual countdown clock, preserve pause/resume, direct start and restart, and prevent a skipped final frame from leaving the effect visible on GO. Isolated age/routing checks pass; renderer regression updated.
+- [x] Restore the original 0.78 s wave cadence (rather than the intermediate 0.95 s stretch), with only the last partial wave fading; unchanged shader speed, Studio cadence and direct-start burst. Isolated RED/GREEN cadence and fade checks pass; full Three.js/WebGL verification remains pending.
+- [x] Latest UX requirement supersedes the pre-GO cutoff: preserve 0.78 s cadence and original power/decay, allow the current wave to finish naturally after GO, and do not schedule a new racing wave. Isolated RED/GREEN timing tests passed; Three.js regression updated.
+- [ ] Visually verify all eight equipped styles remain animated across the countdown and finish smoothly after GO on desktop and phones at different frame rates.
+
+- [x] Trace the old countdown-only static charge and GO trigger in `src/aero-vfx.js`; isolated execution of the actual phase block reproduced zero triggers on countdown entry (RED).
+- [x] Move the existing one-shot launch animation to the first countdown frame (direct racing fallback), preserve pause/resume and avoid a duplicate GO burst. Isolated phase-block regression passed 4/4 (GREEN); updated the renderer regression and optional real-game audit to the new contract.
+- [ ] Run the Three.js launch-flare tests, full `pnpm test`, module-size, typecheck, production build and `make verify`; confirm the exact-HEAD quality-gate. Capture the real first countdown frame and GO on flat Coast and sloped Alpine, desktop and both phone orientations, including VFX Off / Low / Reduced Motion. The connector environment cannot run the full checkout or WebGL capture.
+
+# Upcoming release announcement (2026-11-24)
+- [x] Stamp the published v0.33.0 entry with its tag date (2026-11-22); preserve reviewed copy and media references. Add one unnumbered Upcoming entry, in English and Traditional Chinese, based on changes after v0.33.0.
+- [x] Refresh both languages from `v0.33.0` (`97d1771a`) through verified `origin/develop` (`a9fed6f1`), including corner heading and AUTO recovery, GO instruments, per-version unread state, and returning to Home after finishing. The source range contains 321 commits and the player-facing filter returned 116 subjects. The pre-change announcement check failed because Upcoming had no hero clip.
+- [x] Tokyo hero shows both charging sections and their in-game charge cue. Cut around the halfway and contact notices. Each language and viewport has its own real-game MP4 and poster under `public/whats-new/tokyo-hyperdrive/`.
+- [x] Highlight clips show individual download, batch progress and cancel, switching race modes and swiping tracks, the coach's pause/resume, and the new corner handling and AUTO rail recovery. The countdown clip uses the equipped shock ring in the public Garage trial configuration and shows the race instruments through GO. Clips are silent H.264 at CRF 20 with separate localized desktop and portrait takes and posters under `public/whats-new/`.
+- [x] Localized WebP stills illustrate AUTO on/off, the higher halfway alert, the Home and Garage camera controls, and the welcome and Home announcement entry. AUTO has a separate touch landscape image, and the halfway alert has separate landscape and portrait compositions.
+- [x] Verified the final production build in Chrome at 960×600 desktop, 390×844 touch portrait and 844×390 touch landscape, in both languages. Opened every clip and still from Upcoming. The format audit checked 24 silent 2× MP4s and their posters, 12 WebP files, and a largest clip of 3,898,599 bytes. `pnpm run typecheck`, `pnpm run build`, 56 focused Node cases and 50 release browser cases passed.
+- [ ] Full `make verify` and exact-commit CI. Local typecheck and unit stage passed (3,944 pass, 4 skipped). Chrome startup was blocked under the sandbox for the full browser run, so the focused suite was rerun outside it. World Tour and physical devices were not checked. The baseline `a9fed6f1` quality gate failed on the Garage Studio view in run `45699600955`.
+- [ ] Release Phase N: confirm the release commit uses the captured behavior, run the fresh-eyes review, and get user approval before recording a fingerprint or releasing.
+
+# CI #45378073238 — asynchronous race restart (2026-11-24)
+
+- [x] Browser RED: NEXT entered the Neon race but heading stayed COAST; isolated Node VM with the actual restart/handler source reproduces stale heading and premature refresh on cancelled update (2 failures).
+- [x] Refresh route after replacing race; extract the existing wipe into the motion owner without changing keyframes or timing. Isolated restart checks pass 2/2 and wipe check passes 1/1. Retain browser heading assertions and add actual track ID assertion.
+- [ ] Free Drive browser assertion waits for a genuinely new race instance, not an already-racing phase; verify keyboard and touch in Playwright. Full `make verify`, module-size, typecheck, build, WebGL/mobile and exact-HEAD CI remain pending.
+
+# CI #45378073238 — track pack cleanup race (2026-11-24)
+
+- [x] Reproduced a stale receipt-snapshot race in the exact GitHub store blob (`189f3bc7`): the new pack status was `missing` rather than `ready` (RED).
+- [x] Gate installs on outstanding cleanup; isolated Node 22 `node --experimental-strip-types --test tests/track-pack-store.test.js` passes 12/12 (GREEN). Existing receipt/hash validation unchanged.
+- [ ] Verify the exact-HEAD Download All browser case and full `make verify` / quality-gate; original run has additional unrelated browser failures.
+- [ ] Verify real phone portrait/landscape and cache use after reload.
+
+# Home track swipe first frame (2026-11-24)
+
+- [x] RED on develop `02d3348c`. A pending Neon draw returned false, yet the swipe copied Coast into the incoming page. The timed handoff then exposed the full-screen still before Neon painted. Chrome reproduced both at Medium and High with the tier-specific Neon asphalt request held.
+- [x] GREEN. Trial draws copy only a composed target frame and never publish showcase telemetry. If a target is still loading, its own localized 568:205 teaser fills the card. The single renderer takes over after the slide and the formal frame. Preview stages publish their actual ID, including when the underlying race is unchanged.
+- [x] Unit regressions cover early and late first frames, stage failure, context loss, the 1.8 s input unlock, cancel and reverse. A reversal now reuses the outgoing snapshot. RED captured Coast twice during one reversal, GREEN captured it once.
+- [x] Recorded real Chrome WebGL before and after at 1440×900, Coast → Neon. The target edge changes from Coast pixels to Neon teaser art. The full-screen still fell from 53 to 0 sampled frames at Medium and 77 to 0 at High. Videos, phase screenshots and per-frame timings are local in `artifacts/home-track-swipe-2026-11-24/{before,after}/`.
+- [x] Observed max drag intervals (before → after) were 178.4 → 56.3 ms at Medium and 86.5 → 86.6 ms at High. Selection to first frame was 1347.6 → 666.7 ms at Medium and 1534.9 → 777.3 ms at High. These single runs include a deliberately delayed request and host scheduling variance.
+- [ ] Complete the full `make verify` browser and World Tour gate and check GitHub Actions for the exact fix commit.
+- [ ] Recheck handheld portrait and landscape, physical trackpad input, and frame time on device. The attached iPhone was unavailable and ADB listed no device.
+
+# Desktop Home showcase camera layout
+
+- [x] RED at 1440×900 in `tests/showcase-camera-actions-parity-browser.spec.js`. Inline-size containment collapsed the max-content dock to zero width, and Playwright reported the dock hidden.
+- [x] Let the dock size to its contents. Give the shared desktop controls 6 px vertical padding, 8 px horizontal padding and an 8 px gap.
+- [x] GREEN in Chrome at 1440×900, 390×844 and 844×390. The desktop row fits inside the dock and both arrows change the view. Garage matches Home and keeps 44 px targets. Reviewed the before/after Coast Home WebGL captures.
+- [x] Source module-size check, typecheck and production build pass.
+- [ ] Full `make verify`, exact-commit GitHub `quality-gate` and physical phone checks.
+
+# Track pack icon-only UI (2026-11-23, `fix/track-pack-icon-only`)
+
+- [x] Traced all per-track download/update buttons to `src/track-chooser.css`: legacy SVG progress ring was rendered over/under the icon atlas, and 28px artwork sat inside a 44px touch target.
+- [x] Added a regression test for missing/update/downloading states across 320×568, 390×844, 844×390, 1280×720. Missing/update use the 40px WebP only; downloading keeps its original, scaled-to-match SVG progress ring; all retain a 44px transparent target.
+- [x] Removed the duplicate SVG ring from idle/update states while preserving the active download progress ring and the separate footer download-all progress indicator; pack-state logic is unchanged.
+- [ ] Run Playwright RED/GREEN on a full checkout, `node --test tests/module-size.test.js`, typecheck, build, `make verify`, inspect real-game images in phone portrait/landscape, and verify the exact-HEAD GitHub CI before merging.
+
+# Download All: up to 10 concurrent track installations (2026-11-23)
+- [x] TDD RED on the old batch helper: 16 simultaneous downloads when a caller requested 100 (expected max 10), and missing aggregate progress for parallel downloads.
+- [x] Isolated Node 22 TDD GREEN: 6/6 batch unit tests including both new cases; files reconstructed from fetched project source. Full repository suite still pending.
+- [x] Reuse `MAX_CONCURRENT_TRACK_DOWNLOADS = 10` across the batch cap and the Download All caller. Keep per-map progress rings and update the summary using fractional progress from all active downloads.
+- [ ] Exact-HEAD remote CI, full browser regression, cancellation/partial failures on real devices, and `make verify` are not yet complete.
+
+# Touch AUTO integration (2026-11-22, `feature/touch-auto-integration`)
+
+- [x] Merged `feature/touch-gas-auto-layout` (d401b449) and `feature/tutorial-auto-lesson` (f69758b0) with `--no-ff`; only `TODO.md` conflicted (both sides kept).
+- [x] Removed the `data-tutorial` exclusion from the AUTO rules in `src/touch-sprint-buttons.css`: the tutorial hides GAS and widens NITRO with AUTO on. RED before: `tests/touch-gas-auto-layout.test.js` (4 fail) and the tutorial case in `tests/touch-gas-auto-layout-browser.spec.js` (GAS "visible").
+- [x] Every lesson's touch copy checked with AUTO on: only `tutorial.airChainRetry.slow` ("Keep the throttle on") named the accelerator; AUTO now shows `slowAuto` (RED sweep in `tests/tutorial-auto-lesson.test.js`).
+- [ ] Gates, real WebGL frames and exact-HEAD CI for this branch.
+
+# Finished race Driving Controls settings (2026-11-22, `fix/finished-driving-settings-enable`)
+
+- [x] Root cause: `canOpenControlsPanel('finished')` returned false; `toggleSettings` disabled the Driving tab and switched to Audio.
+- [x] RED reproduced in isolated Node test using GitHub-exact source blobs (policy `aa11a9df`), expected true vs actual false for `finished`.
+- [x] Allow `ready` / `paused` / `finished`, retain restrictions during `racing` / `countdown`, and remove unreachable finished-only fallback.
+- [x] Browser regression tests added to exercise actual settings/tab clicks, Audio→Driving, closure and Race Again at 1440×900, 390×844 and 844×390.
+- [ ] Verify focused unit GREEN, full test/typecheck/build/browser checks and exact-HEAD CI; real phone portrait/landscape confirmation remains separate.
+
+# Countdown HUD visible before GO (2026-11-22, `fix/countdown-telemetry-visible`)
+
+- [x] Found the root cause: `src/style.css` hid `.telemetry` during countdown on touch devices.
+- [x] Added browser regression assertions for charge, BOOST and NITRO on desktop, 390×844, 320×740 and 844×390 during countdown.
+- [x] Removed the countdown-only visibility suppression; existing HUD data paths remain unchanged.
+- [ ] Finish exact-HEAD CI and verify no overlap in mobile portrait/landscape or on a real phone before merging.
+
+# Tutorial AUTO accelerator lesson (2026-11-22, `feature/tutorial-auto-lesson`)
+
+- [x] AUTO (F2) toggles in every lesson; tutorial throttle follows the race rule (AUTO on and not braking); `laneAssist` stays false. Lesson 1 (`throttle`) switches copy and clear rule by AUTO state; AUTO on needs speed > 5 and a 3 s read.
+- [x] Phone path: Settings is reachable from the paused tutorial at 390x844 and 844x390, so touch copy names Pause → Game settings → Driving controls → AUTO; the coach label stays text (no F2 on touch).
+- [x] RED on old code: `tests/tutorial-auto-off-completion.test.js` (AUTO off never holds the accelerator) and `tests/tutorial-auto-lesson.test.js` (missing `tutorialAutoStatus` export). GREEN after.
+- [x] `node --test tests/module-size.test.js`, `npm run typecheck`, `npm test` (3,836: 3,832 pass, 0 fail, 4 skipped), `npm run test:layout` (38 + 23 passed), `npm run build`.
+- [x] Browser: `tests/tutorial-auto-browser.spec.js` 8/8 (keyboard all 11 lessons, 3 s read, AUTO off hold, pause/resume, touch Settings path en/zh-TW portrait and landscape). `tutorial-hand-layout` and the 320x568 paused/slide practice cases 14/14 after the coach label moved into the progress row.
+- [x] GitHub `quality-gate` green on `fd2485bb` (run 45015432467).
+- [x] 844x390 touch: the coach ended 2.9 px over the slide pad (RED in `tests/tutorial-auto-browser.spec.js`); landscape meter margin trimmed in `src/TutorialCoach.vue`, coach bottom 211 vs pad 215. `tutorial-auto`, `tutorial-hand-layout`, `interactive-tutorial` 35/35 serial.
+- [ ] Final rerun of `mobile-guide`, `guide`, `i18n`, `first-visit-start-parity` browser specs and the GitHub `quality-gate` for the pushed HEAD.
+- Known flake, not from this branch: `tests/audio.test.js` reveal/premiere cues drop under heavy load (`CLOCK_STALL_MS` in `src/audio-context-health.ts` vs a mock clock that never advances); reproduced with a 40x `performance.now` shim.
+
+# 版本入口底部置中（2026-11-23）
+
+- [x] RED 與 GREEN。舊版在桌面啟動畫面偏左約 470 CSS px，未讀圓點為 8×8。新版在桌面及手機直向、橫向於畫面底部置中，保留 44 CSS px 操作區，並通過徽章顏色和尺寸比對。
+- [x] 16 項 Chrome 定向回歸通過，涵蓋中英文、版本更新入口、鍵盤、觸控、焦點復原、旋轉、折疊視窗、橫向工具列及安全區。
+- [x] 實際 Chrome 畫面與互動檢查涵蓋 1440×900、390×844、844×390。啟動、公告、主選單截圖位於 `artifacts/version-entry-review/`，三種視窗均無頁面錯誤。
+- [ ] 手機實機與此次修改的 GitHub `quality-gate`。
+
+# 啟動畫面與功能選單共用版本更新入口（2026-11-23）
+
+- [x] RED：桌面 Playwright 可進入啟動畫面，但在 `#startup` 找不到版本更新入口。
+- [x] 啟動畫面與功能選單共用版本號、更新按鈕、未讀狀態和公告視窗。保留 44 CSS px 觸控區，直向與橫向使用相同的文字和樣式。未讀圓點沿用版本分頁徽章的色彩和外框。
+- [x] 型別檢查、正式建置鎖定檢查及 10 項模組／CSS 契約與啟動畫面單元檢查通過。
+- [x] 15 項 Playwright 回歸通過。實際 Chrome 截圖涵蓋 1440×900、390×844、844×390。驗證鍵盤／觸控開啟、關閉後返回啟動畫面、未讀點清除及狹窄有瀏海橫向版面的賽道卡。共用 DOM 按鈕沿用既有音效與畫質設定。
+- [x] `make verify` 的型別、3,800 項單元測試（4 項跳過）與試用模式建置通過。
+- [ ] 全套瀏覽器與 World Tour、手機實機及精確提交的 GitHub `quality-gate`。完整瀏覽器套件共 1,548 項，本次在 8 項通過後停止，保留上述 15 項定向回歸與最後一輪 3 項啟動畫面測試的證據。
+
 # Develop shader warmup in rain (2026-11-21)
 
 - [x] RED on `5f0e321e`: switching Coast from day to rain after GO compiled two extra programs on High for the Roadster (104 → 106) and Crimson GT (108 → 110). Both Low cases passed.
@@ -52,11 +285,10 @@ Three sessions built it (design `docs/designs/nitro-flame/DESIGN.md`; their evid
 - [x] Locked build with the image present: `npm run build` passes; no `dist/feature-assets/garage-vfx-skins`, no `flame-noise` / `nitro-flame` string in `dist/assets`.
 - [x] Gates on the merged tree: module-size 3/3; focused `nitro-trail-comfort`, `garage-nitro-trail`, `nitro-flame-texture`, `shader-safety`, `module-size` 37/37; typecheck and build pass; `shader-warmup`, `black-frame`, `sprint-plume-veil` browser specs 8/8 (none equips a trail skin).
 - [x] Real WebGL captures, Coast, High, DPR 2, 4 skins x 2 cars x 844x390 and 390x844 (16 frames, looked at): nozzle cores read as white points; tongues read clearly in portrait (camera above the road) and only as streaks inside each beam in landscape (jets seen end-on); sparks show beside the jets in the skin colour; no white wash over the rear (veil 1.4 to 76 with a skin, limit 80). The Crimson GT's orange deck hotspot is its own lighting: it stays with `Rear ports` hidden.
-- [ ] Frame cost of a held NITRO (`tests/sprint-plume-cost-browser.spec.js`), 844x390 and 1440x900, Low / Medium / High: not judged. The load average stayed between 100 and 200 from parallel sessions.
-  - 844x390 failed fixture setup 3 times (`#start-button` not attached in 45 s).
-  - 1440x900 ran once at load 160 and read p50 Low 11.3, Medium 12.8, High 12.5 ms, about 2× the sparks session's run at load 30 to 80.
-  - The interleaved A/B of the real image against the neutral texel, with a skin equipped, also failed fixture setup.
-  - Re-run both viewports and that A/B on a quiet machine.
+- [x] Frame cost of a held NITRO, 844x390 and 1440x900, Low / Medium / High: within budget (max(5%, 0.3 ms) on the median), load 23 to 108. Numbers: `docs/designs/sprint-tiers/evidence-nitro-acceptance.md`, "Frame cost".
+  - `tests/sprint-plume-cost-browser.spec.js` passed at both viewports (no skin; p50 844x390 Low 4.5, Medium 6.1, High 7.4 ms; 1440x900 Low 7.9, Medium 12.4, High 12.7 ms).
+  - Interleaved real image vs neutral 1 x 1 texel, cyan skin, 2 runs per viewport: every cell within budget; pooled rise at most +0.15 ms.
+  - Interleaved sparks on vs off (`SPARK_RATE` zeroed live; live points drop to 0), no skin, 3 runs at 844x390 and 2 at 1440x900: pooled rise at most +0.2 ms. Two single-run cells went over, each with an in-arm spread wider than its gap.
 - [ ] Chained NITRO comfort (open since the shader session): the trail clock runs `1 + chain * .5`, so at chain 1 the scrolls reach 4.5 Hz (R) and 4.46 Hz (G); the guard reads the base clock only. Holding 3 Hz on the chained clock means `.r` .67 and `.gb` .18. Needs the coordinating session's call.
 - [x] `FLAME_CYCLES` in `src/nitro-flame-texture.ts` raised to r 3, g 11, b 3 at integration (`8e8b83c3`); the exhaust scrolls dropped to `.r` 1.0 and `.gb` .27 so `tests/sprint-plume-flame.test.js` holds 3 Hz (RED at 4.20 Hz on the old 1.4).
 - [ ] `.claude/rules/sprint-plume.md` Modes row "NITRO with a trail skin": add that the base jets drop to 20% brightness (outside this branch's list).
@@ -816,6 +1048,25 @@ on every tier. Low / VFX Off = tail light + flash; Reduced Motion = no flicker, 
 - [ ] Not run: physical phone, exact-HEAD GitHub `quality-gate`.
 - [x] Showroom pulse (owner's pick over a fixed race length or a hold-to-preview button): Garage/Home plume was 0.83 m vs Preview Studio's 4.70 m (default settings). `tests/sprint-plume.test.js` *showroom plume: loops…* RED on `e4329420` (0.83 m), GREEN after: every showroom loops from idle to ≥ 95% of the race length with the 2.2 s ignition demo; Reduced Motion holds Studio at full length.
 - [ ] Showroom pulse in real Garage/Studio frames, both cars, both phone orientations: delegated recording, not yet reviewed.
+
+## Corner push + AUTO edge guard (2026-11-22, `feature/steering-assist-balance`)
+
+- [x] One outward corner force for all 17 tracks in `src/corner-force.ts` (`roadDrift`); AUTO no
+  longer centres, it only fades outward force near the rail. Guard: `tests/corner-force.test.js`
+  (RED on the old lane centring; fork-intent and knock-grace cases RED before their fixes).
+- [x] Hands-free, AUTO on: all 17 finish, deviation 5.5–12.2 m, 0 hard hits, 0 scrapes. AUTO off:
+  0 hard hits. Lane keeper at lanes ±2/±2.5, 88 m/s and NITRO: deviation < 1.25 m, 0 hard hits.
+- [x] 30/60/120 FPS consistent; step cost ~1.6 → ~1.65 µs (+2%), no per-step allocation.
+- [x] Rings unchanged (layout identical, take ±0.4); pickups and rival gaps near baseline.
+- [x] Replay fixture re-recorded (`RECORD_REPLAY=1`); Frostbite balance tests rewritten to the new
+  contract (hands-free place ≤ 8, mean ≤ 186.6 s), owner's pick.
+- [x] WebGL corner captures, hands-free with AUTO at 88 m/s: Neon desktop, Coast phone portrait, Aurora
+  phone landscape. Outward drift 4.4 / 3.0 / 1.4 m over 2.5 s, no rail contact, car on the road surface.
+- [ ] `make verify`: unit, typecheck and build pass; browser 1453 passed / 4 failed / 88 skipped, so the
+  World Tour long run did not start. `rival-drive-vfx` and the 1024x768 tilt tutorial pass when re-run alone
+  (load timing). `collectible-ui` (`wallet-coin@3x.webp` 9 < 10) and `hero-roadster-equipment` launch-flare
+  glow fail the same way on develop `5f5d11d7`: pre-existing, not from this branch.
+- [ ] Not run: physical phone, World Tour long run, exact-HEAD GitHub `quality-gate`.
 
 ## Wave 3 trial review fixes (2026-11-19, `fix/wave3-review-experience`)
 
@@ -4869,6 +5120,7 @@ the screen is a slide pad; put the thumb down anywhere and slide.
 
 Shared by both modes:
 - [x] **AUTO accelerator on by default on touch** (the existing assist), so no thumb is spent holding the throttle; the gas button stays available when AUTO is off
+- [x] **AUTO on hides GAS; NITRO spans the top row** (BOOST/FLY fixed, one centred flame, tutorial and layout editing keep the 2x2). Evidence: `tests/touch-gas-auto-layout*.{test,spec}.js`, real frames 390x844 / 844x390 / 743x340 at S and L, the wide flame checked in every state against normal NITRO and BOOST; the twin-flame design was rejected on those frames
 - [x] Action hand: FLY (largest), BOOST, NITRO in an arc around it; sliding between FLY and BOOST holds both (AIR DASH)
 - [x] **Drift = brake + steer** in both modes, the same rule as the keyboard
 
@@ -6596,3 +6848,53 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] Real WebGL zh-TW captures at 390×844, 844×390 and 1440×900 (Garage, Garage on Effects, inspect from Effects), annotated and sent to Telegram.
 - [ ] Deviation for owner review: the catalog stays visible in inspect mode, because about ten suites customise inside Studio.
 - [ ] Not done: full `npm test`, `make verify`, the remaining browser suites, a phone-device check, exact-HEAD `quality-gate`.
+
+## 2026-11-23 — Recent Custom preset browser flake (`fix/recent-custom-preset`)
+- [x] Root cause: `race-modes-browser.spec.js:245` clicked START then reloaded at once; `start()` saves `skyline-rush-recent-custom-v1` only after its async stale-pack check, so on a loaded machine the write never landed and `#recent-custom` stayed hidden (4 of 5 repeats red on develop 7e9d9a57, product code unchanged). Same shape in `item-rules-browser.spec.js`.
+- [x] Fix is test-only: `waitForHome` after each load, poll the storage key between the click and the reload. `CI=1 --repeat-each=8 --workers=4 --retries=0`: 8 of 8 green.
+- [x] Prevention: rule in `.claude/rules/browser-test-stability.md` and guard *never reloads straight after the START click* in `tests/browser-timeouts.test.js`; RED on the old specs (names both lines), green now. `pnpm test` 3904/0 (4 skipped), `typecheck`, `module-size` 3/3.
+- [ ] `pnpm run test:layout` is NOT green: `tests/responsive-browser.spec.js:48` "start layout 568x320" fails 3 of 3 (pinned row covers the track cards, 270.03 > 266). Passes on d4d88553, fails on 7e9d9a57: introduced by the `feature/home-release-notes-entry` merge (`src/race-lobby.css`, `src/track-chooser.css`). Not fixed here.
+
+## 2026-11-23 — Shared Home / Garage camera control design (`feature/showcase-camera-controls-parity`)
+
+- [x] Root cause: Garage-only CSS showed WebP arrows while Home used typography glyphs and different button/label sizing. Keep the single reused DOM dock, replace both glyphs with crisp original SVG chevrons, and share the button/label CSS across both hosts.
+- [x] Author a cross-page browser regression for matching controls, 44px hit targets, previous/next and desktop/phone screenshots. Pre-fix source assertions failed on the old text/WebP icon split and Garage-only style overrides; the browser spec itself is awaiting execution.
+- [ ] Run local module-size, focused browser, unit, typecheck and build suites; compare real WebGL screenshots on both pages.
+- [ ] Verify full exact-HEAD GitHub `quality-gate`, iOS/Android device painting and touch acceptance before merging.
+
+- Landscape tutorial coach overlap (2026-11-23): reproduced the fixed top offset in the RED layout guard. Updated the shared landscape placement and removed the duplicate decorative completion panel on short screens. Chrome passed 743×340 and 844×390 HUD/control geometry and the zh-TW turn/completion flow at 844×390. Layout and module-size guards passed. Type checks, unit tests and production build passed; full browser verification stopped after sandboxed Chrome launch failures. Physical-device and exact-commit CI verification remain open.
+
+## 2026-11-24 — CI debuff overlap assertion
+
+- [x] CI run 45212737190: the sampled object contains `toastClear` but the exact equality omitted it; include the value and retain the separate clearance assertion. JavaScript syntax and module-size checks passed.
+- [ ] Run the desktop, portrait and landscape browser cases and investigate the other CI failures; browser checks were not run at the user's request. Full verification and exact-commit CI remain pending.
+
+## 2026-11-28 — Released car drives straight; AUTO is throttle only (`fix/hands-free-lane-hold`)
+
+- [x] Case A cause measured: visual straights carry .05–.2 m/s corner push at 88 m/s (Tokyo 0–1000 m, Stormline, Spiral) and the nose heading only grew, so a released car slid 9.9–13.5 m into the rail. Fix: `STRAIGHT_TURN` in `src/corner-force.ts`.
+- [x] AUTO lane hold (ad03ac13) and rail recovery removed; a scrape places the car 1 m inside the rail and arms `railContactSide`.
+- [x] RED on 8210e2c2 source: 7 `tests/corner-force.test.js` cases; the air gentle-bend case RED on the first fix. GREEN after: 27/27.
+- [x] Replay digests re-recorded on purpose (cpu-race-replay, legacy-race-replay): scripted steer-0 stretches now run straight; every replay that finished still finishes.
+- [x] Exact-HEAD GitHub `quality-gate` for e81ab211: success (run 46056027678; `browser-tests` skipped by CI).
+- [x] Second report (owner, 2026-11-28): gentle curves still moved a released car. Measured: only 5–50% of each track was flatter than the 5 km radius; a 1 m/s curve reached the rail in about 2.3 s. Fix: `STRAIGHT_TURN` is a 700 m radius, judged on the road's turn (`cornerTurn`). RED on e81ab211: the reads-straight and clear-bends-driver cases; GREEN after: 28/28. Replay digests re-recorded on purpose.
+- [x] Third report (owner, 2026-11-28): a slight input moved the whole car a long way, and a released car still drifted. Measured on 5c181e95 (LOCAL-NODE, 88 m/s): a 0.1 s tap left .133 rad for good = 11.7 m/s sideways, rail in 0.97 s; Tokyo 0–1 km (radius ≥ 9550 m) put a released car in the rail after 594 m. Owner chose a self-aligning nose (0.1 s) and the 700 m straight threshold. Fix: `NOSE_SETTLE` + `STRAIGHT_TURN` in `src/corner-force.ts`. After: the tap moves 1.17 m and stops (0.05 s: 0.29 m); Tokyo 0–1 km drift 0.00 m.
+- [x] RED on 5c181e95: *a short tap moves the car about a metre* ("a 0.1 s tap moved the car 9.27 m") and *a released car never moves sideways on road gentler than a 700 m radius* ("coast 2744-3032 m: drifted to -7.39"). GREEN after: `tests/corner-force.test.js` 27/27; `pnpm test` 4088 pass, 0 fail, 4 skipped; typecheck, build and module-size green. Replay digests re-recorded on purpose.
+- [x] Fourth report (owner, 2026-11-28): the car moved left and right by itself; it must keep the same direction, not the same lane, as a kart racer does, and AUTO (F2) may keep the lane only after a while with no input. Cause: the 0.1 s self-aligning nose of 82f432f7. Fix in `src/corner-force.ts`: the nose keeps its direction; the turn builds by the square of the lock's ramp and stops on release (0.1 s tap: .03 rad, was .133), a held part lock turns in proportion; AUTO with the throttle untouched and no steer/brake/fly/boost/nitro for `ASSIST_IDLE` (1.5 s) lines the nose up and follows the road in its lane.
+- [x] RED on 82f432f7 source (LOCAL-NODE): 12 of 29 `tests/corner-force.test.js` cases, e.g. *released on a straight the nose keeps its direction* and *a short tap turns the nose a little* ("turned the nose 0.0024 rad"). GREEN after: 29/29; `pnpm test` 4090 pass, 0 fail; typecheck and build pass. Replay digests re-recorded on purpose (cpu-race-replay, legacy-race-replay).
+- [x] Independent review (Opus, LOCAL-CHROME, Coast, Playwright on the working tree): scenarios AUTO off straight (x 0.000 m in 3 s), tap holds its angle, AUTO idle 1.5 s then lane kept through a 178 m bend (x 3.000 -> 3.000), every input resets the idle on the first frame, AUTO off meets the outside rail. It found the squared lock also squared the sensitivity setting (0.4 held a 275 m bend at best; Neon has 224 m) and a 0.15 s phone tap left .2 rad: fixed by squaring only the ramp-in and stopping the turn on release. RED on the squared lock: *a held part lock turns the nose in proportion, and letting go stops the turn at once* ("0.32 rad/s"); GREEN 30/30.
+- [x] Fourth fix: exact-HEAD GitHub `quality-gate` for adcab0d4: success (run 46151983748).
+- [x] Fifth report (owner, 2026-11-28): a slight left or right press still moved the car a long way. Measured on adcab0d4 (LOCAL-NODE, Neon straight, 88 m/s): a 0.1 s press left a 2.59 m/s slide, 0.15 s 7.8 m in the next second, 0.2 s the rail within a second; full lock was 2 rad/s at any speed = 176 m/s2 sideways (the pre-branch tuning peaked at 60 m/s2 and 9 m/s). Fix in `src/corner-force.ts`: full lock is limited by grip (`GRIP` 30 m/s2), a lock into a bend follows it (`FOLLOW_LOCK`), steering back toward the road's line is strong (`RIGHTING`). After: 0.1 s .44 m/s, 0.15 s 1.5 m/s, 0.2 s 3 m/s, the same at 88 and 118 m/s.
+- [x] RED on adcab0d4: *a slight press leaves a slow slide* ("a 0.10 s press slides at 2.59 m/s"). GREEN after: `tests/corner-force.test.js` 32/32; `pnpm test` 4097 tests, 4093 pass, 0 fail, 4 skipped. Lane-keeping bot worst deviation 1.51 m over all 17 tracks at 88 m/s and NITRO (was 2.79 m), 0 hard rail hits. Replay digests re-recorded on purpose. `tests/interactive-tutorial.test.js` re-specified: its "must not auto-center" case only passed because a 0.3 s press reached the rail.
+- [x] Fifth fix, real input (LOCAL-CHROME, software WebGL, working tree on adcab0d4, Coast 2,750 m, 88 m/s, real key and CDP touch events): a key tap of 0.1 s leaves a 0.44 m/s slide, 0.15 s 2.0 m/s, 0.2 s 4.0 m/s, none reaches a rail and the nose keeps that direction a second later; touch buttons at 390x844 and 844x390 give 1.5, 3.0-3.5 and 4.5-5.0 m/s (the touch release arrives about 40 ms later through CDP). A held key crosses 5 m in 0.68 s and steering back straightens the nose in 0.30 s; a held key through the 3,000 m bend stays off the rail; AUTO keeps the tapped direction for 1.4 s and has the nose lined up by 2.2 s.
+- [x] Fifth fix, browser regression (LOCAL-CHROME, garage trial build of the working tree on adcab0d4): 95 of 95 pass across `coast-scenery`, `cosmic-low-gravity`, `crimson-gt` car picker, `hero-roadster-tracks` (every track, desktop and phone), `item-feedback`, `classic-corners`, `interactive-tutorial`, `touch-actions`, `race-recovery`, `endless-highway`, `circuit`, `handoff` and `finish-frame-recovery`. An earlier full run was stopped at test 263 of 1,671: its six failures all fell on page reloads caused by editing `src/corner-force.ts` while it ran, and all six pass here.
+- [ ] Fifth fix: full browser suite on the exact HEAD (`quality-gate`), physical phone feel check (buttons, tilt and slide pad).
+- [ ] `make verify` and the browser suite (desktop, phone portrait and landscape) for the pushed commit.
+- [ ] Exact-HEAD GitHub `quality-gate` for the second fix; physical phone not run.
+- [x] Sixth report (owner, 2026-11-28): "like v0.33.0: pressing left or right only moves the car a little, and the nose keeps pointing forward; the car must never drift left or right, or corner, by itself." Reading A chosen: the v0.33.0 road-relative lateral model without `classicCornerPush` and the `laneAssist` pull. Rule first: `.claude/rules/vehicle-road-stability.md` "Steering, bends and rail contact", `docs/tutorial-driving.md` (AUTO never steers).
+- [x] RED on 2ddb4091 source (LOCAL-NODE): `tests/lateral-steering.test.js` 17 of 27 fail, e.g. *a released car keeps its x through every bend* ("coast 238.1 m, AUTO false: moved 2.5 -> 2.498…"), *held full lock moves min(9, .22 v) m/s* ("moved 0.2499 m/s"), *released, the car stops within STEER_RAMP* ("30 Hz, AUTO false: kept moving -3.626 -> 8.266").
+- [x] GREEN: `src/corner-force.ts` deleted; `stepRace` moves the car `steering * min(9, .22 v)` (× `DRIFT_LATERAL` in a drift) plus crosswind, distance `speed * dt`; no `heading`, no `laneAssist` input (`src/main.js`, `src/interactive-tutorial.ts`); `smoothDriftYaw` is drift-only again. Kept: crosswind, brake+steer drift, rail/knock handling. Release unwinds over `STEER_RAMP` (0.15 s) exactly as v0.33.0: a 0.1/0.15/0.2 s tap moves 0.6/1.35/1.8 m at 41 m/s and above, then holds.
+- [x] Tests re-specified (none deleted or loosened): `tests/corner-force.test.js` → `tests/lateral-steering.test.js` (27); `classic-corner-handling`, `game`, `interactive-tutorial`, `tutorial-auto-lesson`, `typed-interactive-tutorial`, `vehicle-render-motion`, `neon-loop`, `collision-recovery`, `neon-highlights`. Bot (`scripts/pickup-economy.mjs`) steers by x error as in v0.33.0 and passes a slalom ring on the side of the next one (without the corner push it missed the 1434 m market kerb ring at NITRO speed). Replay digests re-recorded on purpose; `tests/cpu-route-curvature.test.js` unchanged. `src/main.js` ceiling lowered 662 → 659 (file shrank).
+- [x] Checks (LOCAL-NODE): `pnpm test` 4092 tests, 4088 pass, 0 fail, 4 skipped (Firestore emulator); module-size, typecheck, `pnpm run build` pass.
+- [x] Browser regression (LOCAL-CHROME, garage trial build of the working tree on 2ddb4091): `classic-corners`, `interactive-tutorial`, `tutorial-auto`, `touch-actions`, `race-recovery`, `endless-highway`, `circuit`, `race-map-corner` 75 of 76 pass; the one failure (Sky Spiral high, R recovery distance) ran beside a second Playwright job and `race-recovery` alone then passed 15 of 15 (`--repeat-each=3`).
+- [x] Real input (LOCAL-CHROME, Coast 2,750 m, 88 m/s, real key and CDP touch events): key taps of 0.1/0.15/0.2 s with AUTO off and on, and touch-button taps at 390x844 and 844x390, all stop moving sideways within 0.15 s of release (0.0 m over the next 0.9-1.3 s); released through the 2,990-3,300 m bend from x -5, 0 and 5, x stays exactly unchanged with AUTO off and on.
+- [ ] Sixth report: physical phone feel check (buttons, tilt and slide pad, portrait and landscape).

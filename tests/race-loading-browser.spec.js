@@ -1,4 +1,5 @@
 import { ciTimeout } from './helpers/ci.js';
+import { openSettingsSection } from './helpers/settings-browser.js';
 import { expect, test, waitForHome } from './helpers/test.js';
 
 for (const reducedMotion of ['no-preference', 'reduce']) {
@@ -14,7 +15,7 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
 
     let release;
     const held = new Promise(resolve => { release = resolve; });
-    await page.route('**/models/roadster2/roadster2-low.glb', async route => {
+    await page.route('**/materials/coast-asphalt/asphalt_basecolor_2k.ktx2', async route => {
       await held;
       await route.continue();
     });
@@ -22,12 +23,20 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
     const countdown = page.locator('#countdown');
     const rail = countdown.locator('.race-loading-rail');
     const canvas = page.locator('#world');
+    const still = page.locator('#race-frame-still');
     try {
       await page.goto('/');
       await waitForHome(page);
+      await openSettingsSection(page, 'display');
+      await page.locator('select[data-vfx="quality"]').selectOption('high', { force: true });
+      await page.locator('#settings-close').click();
       await page.locator('#start-button').click();
       await expect(countdown).toHaveAttribute('data-step', 'loading');
       await expect(canvas).toBeHidden();
+      await expect(page.locator('#track-swipe-scenes')).toHaveCount(1);
+      await expect(still).toBeVisible();
+      await expect(still).toHaveAttribute('src', /track-teasers\/coast\.jpg/);
+      await expect(still).toHaveCSS('object-fit', 'cover');
       await expect(rail).toBeVisible({ timeout: ciTimeout(2000) });
       await expect(countdown.locator('#countdown-number')).toBeHidden();
       const animation = () => rail.evaluate(element => getComputedStyle(element, '::after').animationName);
@@ -38,6 +47,7 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
     }
 
     await expect(canvas).toBeVisible();
+    await expect(still).toBeHidden();
     await expect(rail).toBeHidden();
     await expect(page.locator('#race-status')).toHaveText('RACING');
   });

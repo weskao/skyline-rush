@@ -121,6 +121,7 @@ test.describe('touch sprint artwork', () => {
 
   test('the thumb cluster shares one bezel and sprint flames burn beyond NITRO and BOOST', async ({ page }) => {
     test.setTimeout(ciTimeout(90000));
+    await page.addInitScript(() => localStorage.setItem('skyline-rush-auto', 'off')); // AUTO on hides GAS, whose bezel and stacking this checks
     await page.goto('/');
     if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
     await clickLobbyOption(page, 'button[data-race-mode="free"]', 'tap');
@@ -163,6 +164,8 @@ test.describe('touch sprint artwork', () => {
       };
       return {
         nitroCharging: read('.touch-nitro', 'data-nitro-state', 'charging'),
+        nitroHeldCharging: read('.touch-nitro', 'data-nitro-state', 'charging', true),
+        boostEmpty: read('.touch-boost', 'data-boost-state', 'charging'),
         nitroReady: read('.touch-nitro', 'data-nitro-state', 'ready'),
         nitroActive: read('.touch-nitro', 'data-nitro-state', 'active'),
         boostReady: read('.touch-boost', 'data-boost-state', 'ready'),
@@ -180,7 +183,10 @@ test.describe('touch sprint artwork', () => {
       };
     });
     expect(flames.gasRim).toBe('rgb(111, 224, 160)');
-    expect(flames.nitroCharging).toEqual({ rest: 0, burning: false });
+    // Not pressed: both burn one idle flame at their own size, charging or ready. Pressed without effect: none.
+    expect(flames.nitroCharging).toEqual({ rest: .55, burning: true });
+    expect(flames.boostEmpty).toEqual({ rest: .3, burning: true });
+    expect(flames.nitroHeldCharging).toEqual({ rest: 0, burning: false });
     expect(flames.boostHeldEmpty).toEqual({ rest: 0, burning: false });
     expect(flames.nitroReady).toEqual({ rest: .55, burning: true });
     expect(flames.boostReady).toEqual({ rest: .3, burning: true });
@@ -208,9 +214,11 @@ test.describe('touch sprint artwork', () => {
         });
         expect(cornerHitsButton).toBe(true);
         if (!sprint) continue;
-        const effect = button.locator('.sprint-ready-effect');
-        await expect(effect).toHaveCSS('pointer-events', 'none');
-        await expect(effect).toHaveCSS('clip-path', 'none');
+        // NITRO also carries the AUTO flank flames: every copy stays untouchable and unclipped.
+        for (const effect of await button.locator('.sprint-ready-effect').all()) {
+          await expect(effect).toHaveCSS('pointer-events', 'none');
+          await expect(effect).toHaveCSS('clip-path', 'none');
+        }
         const flame = await button.evaluate(element => {
           const rect = element.getBoundingClientRect();
           const fire = element.querySelector('.sprint-ready-effect').getBoundingClientRect();

@@ -2,8 +2,10 @@
 import * as THREE from 'three';
 import { PICKUP_ACCENTS, PICKUP_SIZES, pickupPulse } from './pickup-art.js';
 import { glowTexture } from './pickup-collect-vfx.js';
+import { markRange } from './effects-particle-upload.js';
 
-const HALO_SCALE = 2.6, HALO_LEVEL = .5;
+export const PICKUP_HALO_SCALE = 2.6;
+const HALO_LEVEL = .6;
 const PARKED = new THREE.Matrix4().makeTranslation(0, -1e4, 0);
 const scratch = new THREE.Object3D(), tint = new THREE.Color();
 
@@ -24,22 +26,22 @@ export function createPickupAura(capacity) {
     mesh,
     begin() { used = 0; },
     /** One halo at a pickup's animated position, facing the camera and breathing with its emissive pulse. */
-    add(tier, position, facing, time, reducedMotion) {
+    add(tier, position, facing, time, reducedMotion, visibility = 1, level = 1) {
       if (used >= capacity) return;
       const pulse = pickupPulse(tier, time, reducedMotion);
       scratch.position.copy(position);
       scratch.quaternion.copy(facing);
-      scratch.scale.setScalar((PICKUP_SIZES[tier] ?? PICKUP_SIZES.cell) * HALO_SCALE * (.9 + .1 * pulse));
+      scratch.scale.setScalar((PICKUP_SIZES[tier] ?? PICKUP_SIZES.cell) * PICKUP_HALO_SCALE * visibility * (.9 + .1 * pulse));
       scratch.updateMatrix();
       mesh.setMatrixAt(used, scratch.matrix);
-      mesh.setColorAt(used++, tint.set(PICKUP_ACCENTS[tier] ?? 0xffffff).multiplyScalar(HALO_LEVEL * pulse));
+      mesh.setColorAt(used++, tint.set(PICKUP_ACCENTS[tier] ?? 0xffffff).multiplyScalar(HALO_LEVEL * level * pulse));
     },
     end() {
       mesh.visible = used > 0;
       if (!used) return;
       mesh.count = used;
-      mesh.instanceMatrix.needsUpdate = true;
-      mesh.instanceColor.needsUpdate = true;
+      markRange(mesh.instanceMatrix, 0, used); // only the halos drawn this frame, as marker-pool.js uploads
+      markRange(mesh.instanceColor, 0, used);
       mesh.computeBoundingSphere(); // this frame's halos only, as marker-pool.js does
     },
     dispose() { mesh.geometry.dispose(); material.dispose(); texture.dispose(); mesh.dispose(); },

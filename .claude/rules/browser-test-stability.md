@@ -17,7 +17,7 @@ Keep Playwright helper imports outside the source string served by a module mock
 
 A spec that fails to load reddens every shard, because CI plans shards from `playwright test --list`. Trap
 (2026-11-20, develop `a7a6afd1`): two merges both added `clickLobbyOption` to `result-cloud-browser.spec.js`
-and the duplicate import failed all 16 browser shards. Enforced by `tests/browser-specs-load.test.js` (`npm test`, pre-push).
+and the duplicate import failed all 16 browser shards. Enforced by `tests/browser-specs-load.test.js` (`pnpm test`, pre-push).
 
 ## Freeze, then assert
 
@@ -34,6 +34,12 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
   Vite cache); a rival's wheel rim crossed the frustum edge between the baseline and the reading.
   Wait for the camera to come to rest first: `pausedRace()` in `tests/helpers/traffic-browser.js`
   asserts it.
+
+- **A timed HUD element is measured in one browser task.** Callouts expire after ~1.2 s of race time, so rects and
+  opacities read through separate Playwright calls can mix a live element with a stale one. Trap (2026-11-26, CI
+  `45679379454`, `responsive-browser` flight director vs callout at 375x667): the director had already returned when its
+  opacity was read, reporting an overlap with the callout's old rect. Trigger and measure inside one `page.evaluate`
+  on the first frame the element shows; a 1.1 s stall between the reads reproduces the CI error text locally.
 
 ## Poll anything a UI action changes asynchronously
 
@@ -61,6 +67,9 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
 - Hidden elements keep stale text. Check `toBeVisible()` before you judge text, or the
   assertion passes or fails on copy no player sees. Example: hidden `#bonus-status` still held
   "NEXT · AIR +25 · 6 M" in English after a switch to zh-TW.
+- Match a live value's format to its writer, not to the usual sample. `#nitro-meter` `aria-valuenow` is the charge
+  to two decimals (`src/race-hud.ts`); `/^\d+$/` held only while no partial pickup landed in the window, so
+  `hud-compositing-browser` failed on CI with "1.5" and "0.75" (runs 45872013667, 45901796976).
 - Compare against the text actually shown, not a literal guessed in advance. Read it once the
   element is visible and the state is frozen, then assert that it changes.
 - **Reach a lobby mode button the way a player does.** At 1000px wide or less, or 500px tall or less,
@@ -94,6 +103,12 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
 
 ## Judge a feature in its own frame, by its own assets
 
+- Vite can inline small raster assets as data URLs or emit hashed filenames. A browser artwork
+  assertion compares the bytes of the actual CSS image with the committed artwork, not its URL spelling
+  (track-pack atlas, develop CI 45355866805). A raceable track-confirmation scenario explicitly seeds
+  the track unlock; locked and Coming Soon preview-only labels remain independently covered by
+  `tests/track-chooser-states-browser.spec.js`.
+
 Trap (2026-11-14): three merges changed intended behaviour and left sibling browser specs red on develop for a
 day, unseen because each develop push cancelled the previous full CI run. Classic tracks now curve
 (`fbbfb8e5`), Endless shows a rolling minimap (same commit) and pickups are always-on meshopt + KTX2 GLBs (`e30ee752`).
@@ -109,6 +124,26 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
   "Showcase camera" combobox (`498d84d0`), so a page-wide `getByRole('combobox', { name })` hit strict mode in
   `browser.spec.js` and `custom-controls-browser.spec.js` (2026-11-16). Scope role locators to the landmark
   that owns the control (`getByRole('complementary', { name: 'Airflow and visual effects' })`).
+- **A drawn ground pickup's origin is not its item position.** The visibility scale (`place()` in
+  `src/pickup-markers.js`, since b9a161f7) grows a ground pickup with distance and lifts its origin by
+  `-bounds.min.y × size × (scale − 1)` so its base stays on the road. `spiral-items` compared the origin to
+  `skyPosition` and read 0.83–1.02 m off the helix (develop CI 45885340403); the feature merged with that spec red.
+  Judge the model's base (`position.y + bounds.min.y × scale.y`). Guard: *base stays at its clearance* in
+  `tests/pickup-markers.test.js`.
+- **A program-count baseline waits for RACING.** The race's shaders compile on its first composed frame and again
+  for every asset that joins before GO (`warmupPending`, `src/world.js`). `#item-status` reads EMPTY earlier, so
+  item-feedback read 4 programs, then 89, and failed "no shader compiled…" on desktop (develop CI 45885340403).
+  Enforced by `tests/browser-timeouts.test.js` (*program-count baseline is read once the race is RACING*).
+- **A car parked during RACING keeps driving while AUTO is on.** AUTO (`src/assist-ui.ts`) starts on and throttles
+  every RACING step, so `speed: 0` lasts one frame. Once item-feedback waited for RACING, its car parked 120 m before a
+  ring rolled into it (or to the Free Drive finish) during the beam wait: 57 of 64 local repeats passed. A spec that
+  parks the car and then waits turns AUTO off before GO (`F2`, then `#assist-button` `aria-pressed="false"`), or
+  re-pins the car every frame. Guard: *item-feedback turns AUTO off before GO* in `tests/browser-timeouts.test.js`.
+- **Game keys are dropped until the startup screen has left.** `main.js` ignores every action while
+  `startup.entered` is false, and that turns true only after ENTER's exit animation, while `data-phase` is already
+  `ready`. Blocked storage cannot read the tab's startup-skip flag, so `reloadWithBlockedStorage` clicks ENTER and then
+  waits for `#startup` to be hidden; without that wait item-feedback's F2 was lost (fix CI 45994222172). Guard:
+  *reloadWithBlockedStorage returns only after the startup screen has left*.
 - **Rival `i` is `window.gameScene.rivals[i]`, never the i-th scene child.** `createRivalFleet`
   (`src/rival-fleet.js`) keeps one pooled car per chassis in scene order and deals each race a shuffled
   lineup, so `scene.children.filter(o => o.userData.driveCue)[1]` was another rival's car and the NITRO
@@ -156,6 +191,12 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
   locators to Home (`#intro-title`): the startup h1 stays in the DOM. Enforced by the same test file
   (*gesture or absence branch after a page load*). `page.reload()` resolves before `main.js` runs too: take a
   storage or state baseline only after `waitForHome(page)`.
+- **A START click is not a saved setup.** `start()` (`src/main.js`) awaits the stale-pack check and the first-start guide
+  gate before `saveRecentCustom` writes, so `click()` then `page.reload()` loses the recent Custom setup. Trap (2026-11-23):
+  `race-modes-browser` "completed Custom setup appears as a recent preset" passed once alone and failed 4 of 5 repeats on a
+  loaded machine, reading `#recent-custom` hidden; it looked like a product bug and was not (the preset is saved, just not yet).
+  Poll `skyline-rush-recent-custom-v1` between the click and the reload, and `waitForHome(page)` before the first click.
+  Enforced by `tests/browser-timeouts.test.js` (*never reloads straight after the START click*).
 - **`data-phase="ready"` is not a painted preview.** `#world` keeps `data-frame-loading` (`visibility:hidden`,
   `src/race-loading.css`, set in `src/world.js`) until its first frame paints, and again after each race rebuild, so
   `document.elementFromPoint` returns `#app` and a mouse press on the preview never starts a drag. Trap (develop CI
@@ -177,6 +218,11 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
   44925164077): `countdown-slow-render` gave RACING `ciTimeout(4000)` straight after COUNTDOWN and failed both attempts;
   its screenshot shows the race starting just after the budget. Enforced by `tests/browser-timeouts.test.js`
   (*a short RACING wait starts after the grid has left its loading step*).
+- **A shader-count baseline starts at RACING.** The loaded car, scenery and pickups compile on the grid, before GO, so
+  `renderer.info.programs` grows through the whole loading hold. Trap (2026-11-27, CI 45871870230): `item-feedback`
+  read its baseline when the HUD showed `EMPTY`, still on the grid on a slow runner, and the shield flash then "compiled"
+  85 programs (4 → 89) on both attempts. Wait for `data-phase` `racing` (or `#race-status` RACING) first. Enforced by
+  `tests/browser-timeouts.test.js` (*a shader-count baseline taken after START waits for the race to run*).
 - **A route handler can outlive its test.** A spec that ends on a navigation leaves `route.fetch()` in flight;
   closing the context disposes the response and fails a passed test with "Response has been disposed"
   (hazard-captures, track-themes, 44674764907). The shared context fixture runs `unrouteAll` with
@@ -244,6 +290,8 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
   `openGarage()` and follow pause/results/history with `await settled(<overlay locator>)` (both in
   `tests/helpers/test.js`); never loosen a pixel bound to absorb it. Enforced by the same test file
   (*overlay geometry*) for every spec that opens one of them and then calls `getBoundingClientRect`/`boundingBox`.
+  An incoming-debuff card (`hit('freeze'|'emp')`, `player-hit-in` in `src/PlayerHitCenter.vue`) counts too: its
+  40 px artwork measured 39.99996948 px on desktop and 40.00001526 on foldable (2026-11-22); `settled(card)` first.
 - **Read the results dock's hit targets together.** Use one `evaluateAll` per poll for the sticky dock and
   sign-in button. All targets share a layout sample, and the poll can report missing controls without
   waiting on several independent locator evaluations (CI 44468157574).
@@ -285,8 +333,8 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
   `retries`, add `test.describe.configure({ retries })`, or wrap an assertion in a loop to get
   CI green.
 - To check a flake fix locally, stress the spec under CI timing:
-  `CI=1 npx playwright test <spec> --repeat-each=8 --workers=4 --retries=0` after
-  `npm run build`. `--retries=0` keeps the CI retry from hiding a flake. Report the pass count.
+  `CI=1 pnpm exec playwright test <spec> --repeat-each=8 --workers=4 --retries=0` after
+  `pnpm run build`. `--retries=0` keeps the CI retry from hiding a flake. Report the pass count.
   A single local pass does not prove a fix.
 
 ## A long local run needs a checkout nobody else moves
@@ -325,3 +373,10 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
   `toggle-feedback-browser.spec.js` asserted the settled switch state first and, on a starved CI page, those checks
   outlived it (main run 44953782730, red on both attempts). Assert settled state after `expectToast`. Guard: "a spec
   reads the setting toast straight after the action that raises it".
+
+- Upcoming is the first release tab and can have no media; historical clip and picture-viewer specs must select the release that owns the media before testing it. A read tab clears its own dot immediately; compare styling on a still-unread tab and clear every unread version before asserting the aggregate Home dot is gone (CI 45403054733).
+- Arm a page-side frame recorder before Start for launch-flare assertions: countdown waves are transient, animated, and end before GO, not a static pool followed by a GO glow. Keep the GLB attachment, visibility and GPU program-count checks (CI 45403054733).
+
+- Measured-route tracks (Stormline, Frostbite, Monsoon, Volcanic) do not have a CourseGraph runtime. For their rendered player position, use the authored road frame and the rendered/interpolated lateral pose rather than `race.course.cars` or an arbitrary distance from the centreline; keep the strict horizontal error assertion in the measured-race pose helper.
+
+- A stationary-grid test must arm its countdown at the real START boundary, after asynchronous pack preflight. A click-time RAF watcher with a wall-clock expiry can stop before the countdown starts on CPU-only CI (run 45665976529). Retain the actual START click, phase assertion and pose comparisons; use the existing test-only capture hook, never change production countdown timing.

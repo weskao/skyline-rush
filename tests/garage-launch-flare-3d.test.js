@@ -83,33 +83,115 @@ test('flare parts follow quality and comfort settings and never re-upload instan
   assert.notEqual(rays.rotation.y, turn, 'the magenta vortex swirls its rays around the car');
 });
 
-test('countdown holds a dim, steady charge and GO triggers one short burst', () => {
+test('every equipped launch flare plays exactly two countdown waves, then ends naturally', () => {
   const scene = new Scene(), car = new Group();
   car.userData.body = new Mesh(new BoxGeometry(2, 1, 4));
   car.add(car.userData.body); scene.add(car);
   const aero = createAeroVFX(scene, car), race = createRace(), settings = vfxSettings({ enabled: true, quality: 'high' });
-  aero.setSkins({ 'launch-flare': 'launch-flare-gold' });
-  const pool = scene.getObjectByName('Launch flare burst');
-  race.phase = 'countdown';
-  const u = pool.material.uniforms;
-  const moving = ['Launch flare rays', 'Launch flare rings', 'Launch flare sparks', 'Launch flare body glow'].map(name => scene.getObjectByName(name));
-  const origin = new Vector3();
-  const chargeAges = new Set();
-  for (let i = 0; i < 3 * 60; i++) {
-    aero.update(race, 1 / 60, origin, settings, false);
-    chargeAges.add(u.age.value);
-    assert.ok(pool.visible && moving.every(mesh => !mesh.visible), 'only the ground charge is visible');
-    assert.equal(u.charging.value, 1);
+  const pool = scene.getObjectByName('Launch flare burst'), u = pool.material.uniforms;
+  const rays = scene.getObjectByName('Launch flare rays'), rings = scene.getObjectByName('Launch flare rings');
+  const glow = scene.getObjectByName('Launch flare body glow'), origin = new Vector3();
+  const update = (dt = 1 / 60) => aero.update(race, dt, origin, settings, false);
+  for (const [id, style] of Object.entries(LAUNCH_FLARE_STYLES)) {
+    aero.reset(); aero.setSkins({ 'launch-flare': id });
+    race.phase = 'ready'; race.countdown = 3; update();
+    assert.equal(pool.visible, false, `${id}: no flare on Home`);
+    race.phase = 'countdown'; update();
+    assert.ok(pool.visible && glow.visible, `${id}: animated flare is visible on entering the race`);
+    assert.equal(style.shape === 'ring' ? rings.visible : rays.visible, true);
+    assert.equal(u.charging.value, 0, 'no static countdown-only pool');
+    const firstAge = u.age.value;
+    assert.ok(firstAge >= 0 && firstAge < 1);
+    race.countdown = 2.7; update(.1);
+    const pausedAge = u.age.value;
+    assert.ok(pausedAge > firstAge, 'animation advances with the countdown');
+    race.phase = 'paused'; update(0);
+    assert.equal(u.age.value, pausedAge, 'pausing freezes the burst');
+    race.phase = 'countdown'; race.countdown = 2.6; update();
+    assert.ok(u.age.value > pausedAge, 'resume continues rather than restarting');
+    let waves = 1, previousAge = u.age.value;
+    for (let i = 1; i <= 143; i++) {
+      race.countdown = 2.6 - i / 60; update();
+      assert.ok(pool.visible && glow.visible, `${id}: animation continues at ${race.countdown}s remaining`);
+      assert.equal(u.charging.value, 0, 'each wave is animated');
+      if (u.age.value < previousAge) waves++;
+      previousAge = u.age.value;
+    }
+    assert.equal(waves, 2, 'exactly two waves play without changing cadence');
+    race.countdown = .19; update(.05);
+    assert.equal(pool.visible || glow.visible, false, 'the second wave finishes naturally before GO');
+    race.countdown = .1; update(.05);
+    assert.equal(pool.visible, false, 'no third wave during countdown');
+    race.countdown = 0; race.phase = 'racing'; update();
+    assert.equal(pool.visible || glow.visible, false, 'GO does not start another wave');
+    for (let i = 0; i < 60; i++) update();
+    assert.equal(pool.visible, false, 'no new wave begins during racing');
+    aero.reset();
+    race.phase = 'countdown'; race.countdown = 3; update();
+    assert.ok(pool.visible && glow.visible, 'a new race or restart plays its own burst');
   }
-  assert.equal(chargeAges.size, 1);
-  race.phase = 'racing'; aero.update(race, 1 / 60, new Vector3(), settings, false);
-  assert.ok(pool.visible && moving[0].visible, 'GO fires the launch burst');
-  assert.equal(u.charging.value, 0);
-  for (let i = 0; i < 60; i++) aero.update(race, 1 / 60, new Vector3(), settings, false);
-  assert.equal(pool.visible, false, 'the flare ends once the race is under way');
-  race.phase = 'countdown'; aero.setSkins({});
-  aero.update(race, 1 / 60, new Vector3(), settings, false);
+  aero.reset(); aero.setSkins({});
+  race.phase = 'countdown'; update();
   assert.equal(pool.visible, false, 'no launch flare skin, no countdown flare');
+});
+
+test('both countdown waves match the reference branch 1.4 second motion and intensity', () => {
+  const scene = new Scene(), car = new Group();
+  car.userData.body = new Mesh(new BoxGeometry(2, 1, 4));
+  car.add(car.userData.body); scene.add(car);
+  const aero = createAeroVFX(scene, car), race = createRace(), origin = new Vector3();
+  const settings = vfxSettings({ enabled: true, quality: 'high' });
+  aero.setSkins({ 'launch-flare': 'launch-flare-gold' });
+  race.phase = 'countdown';
+  const pool = scene.getObjectByName('Launch flare burst'), u = pool.material.uniforms;
+  const at = remaining => { race.countdown = remaining; aero.update(race, .05, origin, settings, false); };
+  at(3); const power = u.power.value;
+  for (const remaining of [2.3, .9]) {
+    at(remaining);
+    assert.ok(Math.abs(u.age.value - .5) < 1e-6, 'each reference wave reaches half age after .7 s');
+    assert.equal(u.power.value, power, 'ordinary waves retain their original intensity');
+  }
+  at(.21);
+  assert.ok(u.age.value > .99, 'the second wave is still finishing');
+  at(.19);
+  assert.equal(pool.visible, false, 'two full 1.4 s waves end at 2.8 s');
+  at(.1);
+  assert.equal(pool.visible, false, 'no third wave');
+  at(.01);
+  assert.equal(pool.visible, false, 'no extra flash before GO');
+});
+
+test('a skipped final countdown frame cannot start a third wave at GO', () => {
+  const scene = new Scene(), car = new Group();
+  car.userData.body = new Mesh(new BoxGeometry(2, 1, 4));
+  car.add(car.userData.body); scene.add(car);
+  const aero = createAeroVFX(scene, car), race = createRace(), origin = new Vector3();
+  const settings = vfxSettings({ enabled: true, quality: 'high' });
+  aero.setSkins({ 'launch-flare': 'launch-flare-gold' });
+  race.phase = 'countdown'; race.countdown = .45; aero.update(race, .05, origin, settings, false);
+  const pool = scene.getObjectByName('Launch flare burst');
+  assert.ok(pool.visible);
+  race.phase = 'racing'; race.countdown = 0; aero.update(race, .05, origin, settings, false);
+  assert.equal(pool.visible, false, 'a skipped frame cannot resurrect the finished second wave');
+  for (let i = 0; i < 20; i++) aero.update(race, .1, origin, settings, false);
+  assert.equal(pool.visible, false, 'no new wave begins during racing');
+});
+
+test('direct race entry without a countdown still fires the equipped flare once', () => {
+  const scene = new Scene(), car = new Group();
+  car.userData.body = new Mesh(new BoxGeometry(2, 1, 4));
+  car.add(car.userData.body); scene.add(car);
+  const aero = createAeroVFX(scene, car), race = createRace(), origin = new Vector3();
+  const settings = vfxSettings({ enabled: true, quality: 'high' });
+  aero.setSkins({ 'launch-flare': 'launch-flare-gold' });
+  race.phase = 'racing'; aero.update(race, .05, origin, settings, false);
+  const pool = scene.getObjectByName('Launch flare burst');
+  assert.ok(pool.visible);
+  assert.ok(Math.abs(pool.material.uniforms.age.value - .05 / 1.1) < 1e-6, 'direct launch uses the reference 1.1 s burst');
+  for (let i = 0; i < 10; i++) aero.update(race, .1, origin, settings, false);
+  assert.ok(pool.visible, 'direct launch is still animating after 1.05 s');
+  aero.update(race, .1, origin, settings, false);
+  assert.equal(pool.visible, false);
 });
 
 test('flares other than the shock ring are slim shooting streaks with rising sparks and a ground ripple, not solid spikes', () => {

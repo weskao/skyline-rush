@@ -39,9 +39,12 @@ export function botInput(race, bot) {
   bot.boost = bot.boost ? car.fuel > BOOST_OFF : car.fuel >= BOOST_ON;
   // On a span (Frostbite Rift) leaving the corridor is a fall: hold its line and height like a gap.
   const span = car.span && race.sections.find(s => s.span && at >= s.from && at < s.to);
-  const dx = (span ? span.x : clearLane(race, target ? target.x : car.x)) - car.x;
+  // Like a player through a slalom, pass a ring on the side of the next one (1.5 m inside its rim).
+  const next = ring && race.rings.find(r => !r.hit && r.distance > ring.distance && r.distance < ring.distance + 120);
+  const lean = ring ? ring.radius - 1.5 : 0, aim = next ? ring.x + Math.max(-lean, Math.min(lean, next.x - ring.x)) : target?.x;
+  const dx = (span ? span.x : clearLane(race, aim ?? car.x)) - car.x;
   return {
-    throttle: true, laneAssist: true,
+    throttle: true,
     steer: Math.abs(dx) < 0.2 ? 0 : Math.max(-1, Math.min(1, dx * 0.6)),
     fly: (gapNear && car.altitude < GAP_HEIGHT) || (span && car.altitude < span.altitude) || (bot.climb && car.altitude < target.altitude - 0.5),
     boost: bot.boost,

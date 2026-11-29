@@ -1,4 +1,4 @@
-import { expect } from './helpers/test.js';
+import { expect, settled } from './helpers/test.js';
 import { openSettingsSection } from './helpers/settings-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { captureHooks, test } from './helpers/gameplay-browser.js';
@@ -169,7 +169,7 @@ test.describe('short-landscape Home wallet spacing', () => {
   test('keeps a visible gap between the resource row and selected track card', async ({ page }, info) => {
     await page.goto('/');
     await page.evaluate(() => document.fonts.ready);
-    for (const [width, height] of [[345, 206], [667, 375], [743, 340], [852, 393]]) {
+    for (const [width, height] of [[345, 206], [568, 320], [667, 375], [743, 340], [756, 265], [852, 393]]) {
       await test.step(`${width}x${height}`, async () => {
         await page.setViewportSize({ width, height });
         await expect(page.locator('#intro .home-resource-strip')).toBeVisible();
@@ -258,6 +258,8 @@ test('Photo Studio uses the same dropdown for lighting and fog', async ({ page }
 });
 
 test('track selection is staged until confirmed and Escape keeps the current route', async ({ page }, info) => {
+  // This scenario exercises a raceable confirmation, not the locked-track Home preview.
+  await page.addInitScript(() => localStorage.setItem('skyline-rush-unlocked', '["coast","neon"]'));
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   const opener = page.locator('#lobby-tracks-toggle');
@@ -314,13 +316,18 @@ for (const [name, viewport, segments] of [
       if (segments) await expect(page.locator('.scene-shade')).toHaveCSS('background-image', 'none');
       await page.locator('#lobby-tracks-toggle').tap();
       const dialog = page.locator('#track-chooser');
-      await expect(dialog).toBeVisible();
+      await settled(dialog);
       const box = await dialog.boundingBox();
       if (segments) {
         expect(segments.some(pane => box.x >= pane.left - 1 && box.y >= pane.top - 1 &&
           box.x + box.width <= pane.left + pane.width + 1 && box.y + box.height <= pane.top + pane.height + 1)).toBe(true);
       } else {
-        expect(box).toEqual({ x: 0, y: 0, ...viewport });
+        // The compact sheet must remain within safe bounds, leaving Home visible.
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
+        expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
+        expect(box.height).toBeLessThanOrEqual(viewport.height * .86 + 1);
       }
       await expect(dialog.locator('#track-choose-confirm')).toBeInViewport({ ratio: 1 });
       await expect(dialog.locator('#track-choose-close')).toBeInViewport({ ratio: 1 });

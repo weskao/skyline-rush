@@ -1,5 +1,5 @@
 import { toggleSettingsSection } from './helpers/settings-browser.js';
-import { test, expect } from './helpers/test.js';
+import { test, expect, settled } from './helpers/test.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { DRIFT_ENTRY_KMH } from './helpers/tutorial-practice.js';
@@ -15,6 +15,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 const coach = page => page.locator('#tutorial-coach');
+// AUTO defaults to on and rolls the car at GO; a spec about the held accelerator starts with it off.
+const autoOff = page => page.addInitScript(() => localStorage.setItem('skyline-rush-auto', 'off'));
 // BOOST now includes a 700 m timed stretch plus its approach. Slow CI can need over 30 s to drive it.
 const step = (page, name) => expect(coach(page)).toHaveAttribute('data-step', name, { timeout: ciTimeout(name === 'airChain' ? 30000 : 10000) });
 const begin = async page => {
@@ -109,6 +111,7 @@ const keyboardToNitro = async page => {
 };
 
 test('practice opens with the race countdown, stands still at GO, and THROTTLE then FLY answer', async ({ page }) => {
+  await autoOff(page);
   await page.goto('/');
   await toggleSettingsSection(page, 'driving');
   // The 3-2-1 runs on wall clock (3 s) while a slow runner spends that long on two expects: sample it in the page, per frame.
@@ -189,6 +192,7 @@ test('NITRO practice recovers after braking and demands a fresh charged sprint',
 });
 
 test('the final NITRO prompt uses the rebound key in the same cue as THROTTLE', async ({ page }) => {
+  await autoOff(page);
   await page.addInitScript(map => {
     localStorage.setItem('skyline-rush-keymap', JSON.stringify(map));
     localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low' }));
@@ -218,6 +222,7 @@ test('the final NITRO prompt uses the rebound key in the same cue as THROTTLE', 
 test.describe('touch NITRO interruption', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   test('brake and NITRO touches interrupt practice and a new touch spends a fresh charge', async ({ page, context }) => {
+    await autoOff(page);
     await page.addInitScript(() => {
       localStorage.setItem('skyline-rush-controls', JSON.stringify({ version: 1, mode: 'buttons', flyMode: 'hold' }));
       localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low' }));
@@ -264,6 +269,7 @@ test.describe('touch NITRO interruption', () => {
 });
 
 test('practice restores a paused race and uses the current custom throttle key', async ({ page }) => {
+  await autoOff(page);
   await page.addInitScript(() => localStorage.setItem('skyline-rush-keymap', JSON.stringify({throttle:['KeyZ'],brake:['KeyS'],left:['KeyA'],right:['KeyD'],fly:['Space'],boost:['ShiftLeft'],nitro:['KeyE']})));
   await page.goto('/');
   await page.locator('#start-button').click();
@@ -282,6 +288,8 @@ test('practice restores a paused race and uses the current custom throttle key',
   await step(page, 'left');
   await page.locator('#tutorial-exit').click();
   await expect(page.locator('#race-status')).toHaveText('PAUSED');
+  await expect(page.locator('#resume-button span')).toHaveText('Continue racing'); // regular races keep their copy
+  await expect(page.locator('#resume-button')).toHaveAttribute('aria-label', 'Resume race');
   await expect(page.locator('#distance')).toHaveText(distance);
 });
 
@@ -289,18 +297,29 @@ test('the gate arrow points the way and Skip step moves on by a real click', asy
   await begin(page);
   const skip = page.locator('#tutorial-skip-step');
   await expect(skip).toBeVisible();
-  await expect(page.locator('#tutorial-guide')).toHaveAttribute('data-dir', 'ahead'); // the throttle lesson points the way
+  const guide = page.locator('#tutorial-guide');
+  await expect(guide).toHaveAttribute('data-dir', 'ahead'); // the throttle lesson points the way
+  await page.locator('#pause-button').click();
+  await expect(guide).toHaveCount(0); // paused: no forward arrow behind the overlay
+  await page.locator('#resume-button').click();
+  await expect(guide).toHaveAttribute('data-dir', 'ahead');
   await skip.click();
   await step(page, 'left');
   await expect(page.locator('#tutorial-guide')).toHaveAttribute('data-dir', 'left');
   await expect(page.locator('#tutorial-instruction')).toContainText('gate');
   await page.locator('#pause-button').click();
   await expect(skip).toBeHidden();
+  await expect(guide).toHaveCount(0); // paused: no left arrow
   await page.locator('#resume-button').click();
   await expect(skip).toBeVisible();
+  await expect(guide).toHaveAttribute('data-dir', 'left');
   await skip.click();
   await step(page, 'right');
-  await expect(page.locator('#tutorial-guide')).toHaveAttribute('data-dir', 'right');
+  await expect(guide).toHaveAttribute('data-dir', 'right');
+  await page.locator('#pause-button').click();
+  await expect(guide).toHaveCount(0); // paused: no right arrow
+  await page.locator('#resume-button').click();
+  await expect(guide).toHaveAttribute('data-dir', 'right');
   await expect(skip).not.toBeFocused(); // a focused skip button would re-fire on Space or Enter
 });
 
@@ -319,8 +338,12 @@ test('switching language updates the active and paused lesson immediately', asyn
   await selectLocale(page,'zh-TW');
   await expect(page.locator('#tutorial-title')).toContainText('油門');
   await expect(page.locator('#overlay-copy')).toHaveText('練習已暫停，暫停時的操作不會計入。按下方按鈕繼續練習。');
+  await expect(page.locator('#resume-button span')).toHaveText('繼續練習');
+  await expect(page.locator('#resume-button')).toHaveAttribute('aria-label', '繼續練習');
   await selectLocale(page,'en');
   await expect(page.locator('#overlay-copy')).toContainText('Practice is paused');
+  await expect(page.locator('#resume-button span')).toHaveText('Continue practicing');
+  await expect(page.locator('#resume-button')).toHaveAttribute('aria-label', 'Resume practice');
 });
 
 test('the coach offers one control per action: no second pause, no second exit after completion', async ({ page }) => {
@@ -341,7 +364,7 @@ const pauseLayoutClear = page => page.evaluate(() => {
     return r.width > 0 && r.bottom <= Math.min(innerHeight, box.bottom) && r.right <= innerWidth && (r.top >= coach.bottom || r.bottom <= coach.top || r.left >= coach.right || r.right <= coach.left);
   });
 });
-for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { width: 844, height: 390 }, { width: 750, height: 342 }]) {
+for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { width: 844, height: 390 }, { width: 852, height: 393 }, { width: 750, height: 342 }]) {
   test.describe(`paused practice ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport, hasTouch: true, isMobile: true });
     test('the pause screen is readable beside the full coach', async ({ page }) => {
@@ -351,7 +374,28 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
         await expect(page.locator('#tutorial-coach')).toHaveAttribute('data-step', next);
       }
       await page.locator('#pause-button').tap();
+      await settled(page.locator('#race-overlay')); // measure the resume button after the pause card's entry transform
+      // The translated resume label must never resize the original action or clip its text.
+      const resume = page.locator('#resume-button');
+      await expect(resume.locator('span')).toHaveText('Continue practicing');
+      const enBox = await resume.boundingBox();
+      if (viewport.width === 852) { // iPhone 16 landscape screenshot: keep the original 196 × 44 button
+        expect(enBox.width).toBeCloseTo(196, 0);
+        expect(enBox.height).toBeCloseTo(44, 0);
+      }
       await selectLocale(page, 'zh-TW'); // the drift lesson in zh-TW is the tallest coach card
+      await expect(resume.locator('span')).toHaveText('繼續練習');
+      const zhBox = await resume.boundingBox();
+      expect(Math.abs(enBox.width - zhBox.width)).toBeLessThanOrEqual(1);
+      expect(Math.abs(enBox.height - zhBox.height)).toBeLessThanOrEqual(1);
+      await expect.poll(() => resume.evaluate(button => {
+        const text = button.querySelector('span');
+        const icon = button.querySelector('svg');
+        const outer = button.getBoundingClientRect();
+        const iconRect = icon.getBoundingClientRect();
+        return text.scrollWidth <= text.clientWidth + 1 && button.scrollWidth <= button.clientWidth + 1
+          && iconRect.right <= outer.right && iconRect.left >= outer.left;
+      })).toBe(true);
       await expect(page.locator('#race-overlay')).toBeVisible();
       // Paused, the coach keeps its lesson and progress; Exit is its only button.
       for (const id of ['#tutorial-title', '#tutorial-progress', '#tutorial-instruction']) await expect(page.locator(id)).toBeVisible();
@@ -501,7 +545,9 @@ for (const [width,height,mode,flyMode,custom] of [[390,844,'slide','hold'],[320,
         text => document.querySelector('#tutorial-instruction')?.textContent?.includes(text),
         text, { polling: 'raf', timeout },
       );
-      await gesture(button('throttle'),'left');
+      // AUTO defaults to on: GAS is hidden (NITRO spans its cell) and lesson 1 clears after its read. Held GAS: tutorial-auto-browser.spec.js.
+      await expect(button('throttle')).toHaveCSS('visibility','hidden');
+      await step(page,'left');
       await gesture(effectiveMode==='slide'?page.locator('.touch-pad'):button('left'),'right',effectiveMode==='slide'?-55:0);
       await gesture(effectiveMode==='slide'?page.locator('.touch-pad'):button('right'),'brake',effectiveMode==='slide'?55:0);
       await gesture(effectiveMode==='slide'?page.locator('.touch-pad'):button('brake'),'drift',0,effectiveMode==='slide'?66:0);

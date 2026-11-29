@@ -1,4 +1,6 @@
 node_modules
+# Local env, sourced by a shell; holds a Keychain lookup (see .env.example).
+.env
 dist/
 test-results/
 playwright-report/
@@ -28,3 +30,9 @@ __pycache__/
 # Blender saves numbered .blend backups; keep only verified editable masters in Git.
 assets-src/**/*.blend[0-9]*
 *.swp
+
+# Local pnpm content-addressable store (pnpm store-dir fallback when cwd is the repo).
+.pnpm-store/
+
+# Thermal/device evidence remains local; never force-add.
+docs/performance/local/

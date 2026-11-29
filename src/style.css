@@ -710,7 +710,6 @@ body:not([data-phase="ready"]) .track-swipe { display: none; }
 }
 @media (pointer: coarse) {
   .countdown { top: 40%; }
-  body:has(#countdown:not([hidden])) .telemetry { visibility: hidden; }
 }
 
 /* Keep thumb controls clear of phone edges without blocking settings scrolling. */
@@ -1662,10 +1661,23 @@ body.photo-studio #perf-overlay { display: none; }
 .airflow-active[data-phase="ready"] .showcase-camera-dock { visibility: visible; bottom: calc(var(--showcase-start-bottom) + var(--showcase-start-height) + 24px); }
 body:not([data-phase="ready"]) .showcase-camera-dock { display:none; }
 .showcase-camera-heading { font-size:10px; font-weight:750; letter-spacing:1.6px; color:#9ad6e9; }
-.showcase-camera-actions { display:flex; width:100%; justify-content:space-between; align-items:center; gap:5px; }
-.showcase-camera-actions > button { width:40px; height:40px; flex-shrink:0; border:1px solid #8ddcf466; border-radius:9px;
-  background:#1c3d51c9; color:#e0faff; font-size:25px; line-height:1; }
-.showcase-camera-actions > button:hover { background:#315d73; }
+/* The same controls are mounted on Home and Garage. Only the surrounding dock changes layout. */
+.showcase-camera-actions { display:flex; width:auto; max-width:100%; justify-content:center; align-items:center; gap:2px; }
+.showcase-camera-actions > button {
+  display:grid; place-items:center; width:44px; height:44px; flex:0 0 44px; padding:0;
+  border:1px solid #79d9f4; border-radius:9px; color:#e7f3fc; cursor:pointer;
+  background:linear-gradient(155deg,#24465d,#102637);
+  box-shadow:inset 0 1px 0 #ffffff26,0 4px 10px #0005;
+  transition:background 160ms ease,border-color 160ms ease,box-shadow 160ms ease;
+}
+@media (hover:hover) {
+  .showcase-camera-actions > button:hover { border-color:#a5ebff; background:linear-gradient(155deg,#315d73,#163247); }
+}
+.showcase-camera-actions > button:active { background:linear-gradient(155deg,#376a85,#1d3d56); }
+.showcase-camera-actions > button:focus-visible { outline:2px solid #ffd880; outline-offset:2px; }
+.showcase-camera-chevron { display:block; width:24px; height:24px; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 1px 2px #70e3ff88); }
+.showcase-camera-chevron .showcase-chevron-glint { stroke:#77d9ff; stroke-width:1; }
+@media (prefers-reduced-motion:reduce) { .showcase-camera-actions > button { transition:none; } }
 #showcase-camera-name { text-align:center; font-size:12px; font-weight:700; }
 .showcase-camera-dots { display:flex; gap:6px; }
 .showcase-camera-dots i { width:5px; height:5px; border-radius:99px; background:#9ad6e955; }
@@ -1673,7 +1685,6 @@ body:not([data-phase="ready"]) .showcase-camera-dock { display:none; }
 @media (max-width:760px) {
  .showcase-camera-dock { top:auto; bottom:max(130px,calc(env(safe-area-inset-bottom,0px) + 100px)); right:12px;
    width:158px; padding:7px 9px; gap:4px; }
- .showcase-camera-actions > button { width:40px; height:40px; }
 }
 @media (max-width:760px) and (max-height:500px) {
  .showcase-camera-dock, .airflow-active[data-phase="ready"] .showcase-camera-dock { top:80px; bottom:auto; right:12px; width:148px; }
@@ -1686,8 +1697,6 @@ body:not([data-phase="ready"]) .showcase-camera-dock { display:none; }
 /* Release notes reuse the native History dialog and the existing version-label slot. */
 .build-version { min-height: 44px; padding: 0 10px; border: 0; background: transparent; pointer-events: auto; }
 .build-version:hover { color: #f4f0e9; }
-.release-unread { display: none; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
-.build-version.has-update .release-unread { display: inline-block; }
 .release-screen {
   --rp: 24px;
   --top: max(12px, var(--safe-top)); --right: max(12px, var(--safe-right));
@@ -1719,8 +1728,8 @@ body:not([data-phase="ready"]) .showcase-camera-dock { display:none; }
 .release-tab-note { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
 .release-tab-latest { color: var(--accent); font-weight: 800; opacity: 1; }
 .release-tab[aria-selected="true"] .release-tab-latest { color: #b8431f; }
-/* Corner tag straddling the top border, as in live-service game menus; the dark ring cuts it out of the border line. */
-.release-tab-unread { position: absolute; top: 0; right: -6px; transform: translateY(-50%); padding: 2px 6px; border-radius: 999px; color: #0b1f30; background: var(--accent); box-shadow: 0 0 0 2px #040d1c, 0 2px 8px rgb(255 137 102 / .45); font-size: 9px; font-weight: 800; line-height: 1.3; letter-spacing: .06em; text-transform: uppercase; }
+/* Unread dot straddling the top border, shared by the version tabs and the What's new opener; the dark ring cuts it out of the border line. */
+.release-tab-unread { position: absolute; top: 0; right: -5px; width: 10px; height: 10px; transform: translateY(-50%); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px #040d1c, 0 2px 8px rgb(255 137 102 / .45); }
 .release-panel { margin-top: 14px; border-radius: 14px; }
 .release-hero { display: block; width: 100%; aspect-ratio: 16 / 7; max-height: 210px; border: 1px solid rgb(150 227 255 / .2); border-radius: 14px; object-fit: cover; object-position: top; box-shadow: 0 14px 34px rgb(0 6 16 / .45); }
 .release-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 14px 0 12px; }
@@ -2022,6 +2031,18 @@ body[data-tutorial-reward="nitro"] #nitro-meter, body[data-tutorial-reward="nitr
 @media (max-width: 760px) and (min-height: 501px) { .tutorial-pass { top: calc(var(--tutorial-coach-bottom, 300px) + 40px); font-size: 15px; } }
 @media (max-height: 500px) and (orientation: landscape) { .tutorial-pass { top: 34%; left: 79%; max-width: calc(42vw - 32px); padding: 6px 12px; font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { .tutorial-pass, .tutorial-pass-badge, .tutorial-reward, body[data-tutorial-reward] #nitro-meter { animation: none; } }
+/* Practice and race resume labels have different lengths; the tutorial action must not grow with copy.
+   Preserve the original compact 196px × inherited-height button, including the 852×393 landscape layout. */
+body[data-tutorial] #resume-button {
+  inline-size: 220px;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  padding-inline: 16px;
+  gap: 12px;
+  white-space: nowrap;
+}
+body[data-tutorial] #resume-button > svg { flex: none; }
+@media (max-width: 1000px) { body[data-tutorial] #resume-button { inline-size: 196px; } }
 /* Paused practice: the coach keeps its full lesson and progress (Exit is its only button) and the shared
    pause screen starts below it on phones, right of it in landscape; neither covers the other. */
 body[data-tutorial] .aero-tools:has([aria-expanded="true"]) { z-index: 13; } /* an open language/VFX list opens over the coach (12) */
@@ -2211,6 +2232,8 @@ body:not([data-phase="finished"]) .result-cloud { display: none; }
   }
   body[data-phase="finished"]:not([data-tutorial]) .overlay-actions { min-width: 0; }
   body[data-phase="finished"]:not([data-tutorial]) #next-button { min-width: 0; width: 100%; }
+  /* Match portrait dock spacing: 8px margin + 8px padding + 1px border. */
+  body[data-phase="finished"]:not([data-tutorial]) .result-rewards:has(> .wave3-demo-results:not([hidden])) + .overlay-buttons > #next-button { margin-top: 17px; }
 }
 /* Compact the non-interactive podium summary only on very short landscape screens.
    Keep the header/tool clearance and every 44px action target unchanged.
@@ -2255,9 +2278,6 @@ body:not([data-phase="finished"]) .result-cloud { display: none; }
   /* Match the phone bottom-fade rule's :has() specificity: a mask clips every descendant, the fixed rail included;
      its portrait max-height (100dvh - 126px) also lifted the pinned row 32px over the track cards at 320px tall. */
   body:not(.airflow-active) .intro:has(.race-mode-picker) { max-height: none; -webkit-mask-image: none; mask-image: none; }
-  /* The version chip (What's New) moves from the bottom strip into the top bar's gap beside the brand, freeing the
-     bottom edge for the panel's pinned row; its taglines hide. */
-  body[data-phase="ready"] .bottomline { top: 13px; bottom: auto; left: max(245px, calc(var(--safe-left) + 233px)); right: auto; display: block; }
   body[data-phase="ready"] .bottomline > span { display: none; }
   .intro :is(h1, .route-label, .intro-copy, .intro-controls, .flight-tip, .start-hint) { display: none; }
   .intro .race-mode-picker:not(.race-rules-row) { margin: 0; padding: 6px 8px 8px; }
@@ -2281,7 +2301,7 @@ body:not([data-phase="finished"]) .result-cloud { display: none; }
   /* Share the row: English GARAGE / HISTORY / PRACTICE at 14px padding overflowed the 276px panel at 568px wide. */
   .intro :is(.history-button, .garage-button, .practice-button) { flex: 1 1 auto; min-width: 0; height: 44px; padding-inline: 8px; white-space: nowrap; }
   body[data-phase="ready"]:not(.airflow-active) .intro #start-button { position: fixed; z-index: 3; right: calc(max(16px, var(--safe-right)) / var(--z)); bottom: var(--edge-bottom); width: var(--rail); min-width: 0; max-width: none; height: 52px; }
-  body[data-phase="ready"]:not(.airflow-active) .showcase-camera-dock { position: fixed; right: calc(max(16px, var(--safe-right)) / var(--z)); bottom: calc(var(--edge-bottom) + 62px); top: auto; width: var(--rail); margin: 0; padding: 4px 6px; gap: 0; }
+  body[data-phase="ready"]:not(.airflow-active) .showcase-camera-dock { position: fixed; right: calc(max(16px, var(--safe-right)) / var(--z)); bottom: calc(var(--edge-bottom) + 62px); top: auto; width: var(--rail); margin: 0; gap: 0; }
   body[data-phase="ready"]:not(.airflow-active) :is(.showcase-camera-heading, .showcase-camera-dots) { display: none; }
   body[data-phase="ready"]:not(.airflow-active) .daily-card { position: fixed; right: calc(max(16px, var(--safe-right)) / var(--z)); bottom: calc(var(--edge-bottom) + 120px); width: var(--rail); max-width: none; box-sizing: border-box; margin: 0; padding: 6px 6px 6px 10px; gap: 8px; }
   /* One-line Daily (title + route, best hidden) so the rail stays below the AIRFLOW / VFX row at 320px tall in en too. */
@@ -2294,7 +2314,6 @@ body:not([data-phase="finished"]) .result-cloud { display: none; }
 @media (max-height: 500px) and (orientation: landscape) and (max-width: 760px) {
   body:not(.airflow-active) .intro { top: calc(84px / var(--z)); }
   .performance-notice { top: 84px; max-height: calc(100dvh - 84px - max(10px, var(--safe-bottom)) - 62px); }
-  body[data-phase="ready"] .bottomline { top: 19px; left: max(190px, calc(var(--safe-left) + 178px)); }
 }
 
 /* Keep the device notice nonmodal without modifying the byte-locked CSS prefix. */
@@ -2598,3 +2617,182 @@ body[data-phase="finished"] .overlay-actions:has(#choose-track[data-primary-acti
 }
 /* CJK stays at the 10px legibility floor (tests/i18n-browser.spec.js MIN_CJK_PX). */
 html[lang="zh-TW"] .race-clock-state { font-size: 10px; letter-spacing: .5px; }
+
+/* Tutorial coaching (final layer): a mobile-game objective banner. One compact card sits top-centre on every
+   device, over the horizon and clear of the HUD rails and thumb controls. The live cue and the pass toast share
+   ONE slot, horizontally centred directly below the card (--tutorial-coach-bottom, tutorial-ui.ts), so they
+   never jump sideways between orientations and never cover the card. The core contract above the NITRO marker
+   stays unchanged; only this layer overrides it. Guard: tests/tutorial-coach-layout-browser.spec.js. */
+.tutorial-coach {
+  padding: 7px 10px 8px;
+  border-color: rgb(150 190 219 / .65);
+  border-radius: 12px;
+  background: rgb(20 35 52 / .78);
+  box-shadow: 0 6px 18px rgb(0 9 22 / .24);
+}
+.tutorial-coach:not([hidden]) { display: flex; flex-direction: column; }
+.tutorial-heading { gap: 8px; }
+/* The practice note rides under the title, inside the 44px button row, so it costs no line of its own. */
+.tutorial-heading-text { display: grid; min-width: 0; }
+.tutorial-heading strong { min-width: 0; font-size: 14px; line-height: 1.3; }
+#tutorial-assist { display: block; color: #c3d0dc; font-size: 10px; line-height: 1.3; }
+.tutorial-actions button { padding: 4px 8px; font-size: 12px; }
+.tutorial-coach progress { height: 4px; flex-shrink: 0; }
+.tutorial-copy { min-height: 0; max-height: none; overflow: auto; }
+.tutorial-copy p { margin: 4px 0 2px; line-height: 1.35; font-size: 13px; }
+#tutorial-input { font-size: 13px; line-height: 1.35; }
+.tutorial-cue, .tutorial-pass {
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: rgb(20 35 52 / .84);
+  font-size: 15px;
+  line-height: 1.3;
+  box-shadow: 0 0 0 4px rgb(150 227 255 / .12), 0 8px 24px rgb(0 9 22 / .35);
+}
+
+body[data-tutorial] {
+  --coach-top: max(84px, calc(var(--safe-top) + 64px));
+  --coach-width: min(360px, calc(100vw - 24px));
+  --coach-max-height: min(200px, calc(100dvh - 110px));
+}
+body[data-tutorial] .tutorial-coach {
+  top: var(--coach-top);
+  left: 50%;
+  width: var(--coach-width);
+  max-height: var(--coach-max-height);
+  transform: translateX(-50%);
+}
+/* Same slot on every device. cue-in's translate(-50%, -50%) start now reads as a short drop into place. */
+body[data-tutorial] :is(.tutorial-cue, .tutorial-pass) {
+  top: calc(var(--tutorial-coach-bottom, 200px) + 10px);
+  left: 50%;
+  max-width: min(var(--coach-width), calc(100vw - 32px));
+  text-align: center;
+  overflow-wrap: anywhere;
+  transform: translateX(-50%);
+}
+body[data-tutorial] .tutorial-cue-keys { flex-wrap: wrap; }
+/* Phone portrait: the clock column owns the upper-left, so the banner starts just below it, above the car. */
+@media (max-width: 760px) and (min-height: 501px) {
+  body[data-tutorial] {
+    --coach-top: max(calc(var(--safe-top) + 210px), 28dvh);
+    --coach-width: min(342px, calc(100vw - 24px));
+    --coach-max-height: min(150px, max(100px, calc(100dvh - 472px)));
+  }
+  body[data-tutorial] :is(.tutorial-cue, .tutorial-pass) { font-size: 14px; }
+  body[data-tutorial] .tutorial-cue kbd { min-width: 22px; padding: 2px 4px; font-size: 12px; }
+  body[data-tutorial] .tutorial-pass-badge { width: 22px; height: 22px; }
+}
+/* Phone landscape: the banner uses the free strip between the clock and the camera/pause buttons, so the
+   road, the car and both thumb clusters stay clear; long copy scrolls inside the card. */
+@media (max-height: 500px) and (orientation: landscape) {
+  body[data-tutorial] {
+    --coach-top: max(8px, var(--safe-top));
+    --coach-width: min(300px, calc(36vw - 8px));
+    --coach-max-height: calc(48dvh - max(8px, var(--safe-top)));
+  }
+  /* The coach already shows the completion check, title and next actions. */
+  body[data-tutorial] .tutorial-celebration { display: none; }
+  body[data-tutorial] .race-overlay .overlay-content { width: calc(32vw - 24px); margin-right: 12px; }
+  body[data-tutorial] :is(.tutorial-cue, .tutorial-pass) { padding: 5px 10px; font-size: 13px; }
+  body[data-tutorial] .tutorial-cue kbd { min-width: 22px; padding: 2px 4px; font-size: 12px; }
+  body[data-tutorial] .tutorial-pass-badge { width: 22px; height: 22px; }
+}
+/* Phones, one prompt at a time: while a cue or pass toast is up, the card folds to its title row and the toast
+   carries the action. Card + toast must end above the steering pad and speedometer (top: 55%); at 320x568 only
+   ~100px separate them from the clock column, and 360x640 / 375x667 overlapped too. The copy stays in the
+   accessibility tree (visually hidden), so a new lesson's live instruction is still announced. */
+@media (max-width: 760px) and (min-height: 501px), (max-height: 500px) and (orientation: landscape) {
+  body[data-tutorial] .tutorial-coach:has(~ :is(.tutorial-cue, .tutorial-pass)) { padding-block: 4px; }
+  body[data-tutorial] .tutorial-coach:has(~ :is(.tutorial-cue, .tutorial-pass)) .tutorial-meter { display: none; }
+  body[data-tutorial] .tutorial-coach:has(~ :is(.tutorial-cue, .tutorial-pass)) .tutorial-copy {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}
+
+/* Tokyo's powered-road feedback is peripheral and static, including reduced-motion mode. */
+body.tokyo-charge-zone #fuel-meter { box-shadow: 0 0 0 1px rgba(85, 198, 215, .55), 0 0 12px rgba(85, 198, 215, .22); }
+body.tokyo-charge-zone #fuel-caption { color: #b6f5ff; text-shadow: 0 0 8px rgba(85, 198, 215, .35); }
+/* A single camera stepper surface is reused by Home and Garage.
+   The outer dock only places it; it must not add a second, oversized frame. */
+.showcase-camera-dock {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.showcase-camera-heading, .showcase-camera-dots { display: none; }
+.showcase-camera-actions {
+  box-sizing: border-box;
+  gap: 2px;
+  width: max-content;
+  max-width: 100%;
+  padding: 3px 4px;
+  border: 1px solid rgb(122 217 244 / .58);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgb(12 34 51 / .94), rgb(7 23 38 / .94));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .13), 0 6px 18px rgb(0 9 22 / .3);
+  backdrop-filter: blur(10px);
+}
+/* The Garage has higher-specificity generic button rules. Keep both hosts on the
+   exact same arrow surface and 44px tap targets instead of copying per-page CSS. */
+#app #showcase-camera-dock .showcase-camera-actions > button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid rgb(121 217 244 / .62);
+  border-radius: 8px;
+  color: #e7f3fc;
+  background: linear-gradient(160deg, #1c4057, #102a40);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .15);
+}
+#showcase-camera-name { font-size: 11px; line-height: 1.15; }
+@media (min-width: 761px) and (min-height: 501px) {
+  .showcase-camera-dock { width: max-content; }
+  .showcase-camera-actions { gap: 8px; padding: 6px 8px; }
+}
+@media (hover: hover) {
+  #app #showcase-camera-dock .showcase-camera-actions > button:hover {
+    border-color: #a5ebff;
+    background: linear-gradient(155deg, #315d73, #163247);
+  }
+}
+#app #showcase-camera-dock .showcase-camera-actions > button:focus-visible {
+  outline: 2px solid #ffd880;
+  outline-offset: 2px;
+}
+
+/* Tutorial prompts are top-anchored below the coach, not centre-anchored as in cue-in.
+   A vertical entrance transform crosses the coach's buttons during the first frames. */
+@keyframes tutorial-slot-in { from { opacity: 0; } }
+body[data-tutorial] .tutorial-cue { animation-name: tutorial-slot-in, cue-pulse; }
+body[data-tutorial] .tutorial-pass { animation-name: tutorial-slot-in; }
+@media (prefers-reduced-motion: reduce) { body[data-tutorial] :is(.tutorial-cue, .tutorial-pass) { animation: none; } }
+
+/* A single layout slot keeps coach and toast aligned even before ResizeObserver runs. */
+body[data-tutorial] .tutorial-slot { position: fixed; z-index: 12; top: var(--coach-top); left: 50%; width: var(--coach-width); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
+body[data-tutorial] .tutorial-slot > .tutorial-coach { position: relative; inset: auto; width: 100%; box-sizing: border-box; transform: none; }
+body[data-tutorial] .tutorial-slot > :is(.tutorial-cue, .tutorial-pass) { position: relative; inset: auto; transform: none; flex: none; }
+/* On the shortest portrait phones the lifted flight gauges reach the live cue.
+   Use their normal telemetry baseline and a tighter slot gap; keep the instruments visible. */
+@media (max-width: 340px) and (max-height: 600px) and (orientation: portrait) {
+  body[data-tutorial] .telemetry .flight-telemetry { transform: none; }
+  body[data-tutorial] .tutorial-slot { gap: 6px; }
+}
+/* Keep narrow portrait countdown compact, between the progress strip and flight instruments. */
+@media (max-width: 340px) and (orientation: portrait) {
+  .countdown { top: 34%; font-size: 70px; }
+  .start-lights { margin-bottom: 5px; }
+  .countdown > span { margin-top: 5px; }
+}
+/* GO does not hide the instruments; event-callout placement must reserve their space. */
+body[data-phase="racing"]:has(#countdown[data-step="GO"]:not([hidden])) .flight-telemetry { visibility: visible; }
+/* Faded-out speed streaks stop their 18 infinite wind-rush loops (data-idle set by flight-fx-hud.ts after the .4s fade, cleared on the next boost). */
+.speed-streaks[data-idle] > i { animation-play-state: paused; }

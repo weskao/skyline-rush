@@ -1,6 +1,6 @@
 import { panelsView, updatePanelsView } from './control-panels-view-state.ts';
 
-export const canOpenControlsPanel = (phase: string): boolean => phase === 'ready' || phase === 'paused';
+export const canOpenControlsPanel = (phase: string): boolean => phase === 'ready' || phase === 'paused' || phase === 'finished';
 
 interface ControlPanelDependencies {
   getRacePhase: () => string;
@@ -26,8 +26,7 @@ export function setupControlPanels({
     }
     const phase = getRacePhase();
     driving.disabled = !canOpenControlsPanel(phase);
-    if (dialog.open || (driving.disabled && phase !== 'finished') || document.querySelector('dialog[open]')) return;
-    if (driving.disabled && panelsView.section === 'driving') updatePanelsView({ section: 'audio' });
+    if (dialog.open || driving.disabled || document.querySelector('dialog[open]')) return;
     hidePerformanceNotice();
     clearControls();
     updatePanelsView({ settingsOpen: true });
@@ -39,10 +38,13 @@ export function setupControlPanels({
     if (dialog.open) return;
     updatePanelsView({ settingsOpen: false });
     clearRebinding();
-    clearControls();
+    // The close event is queued and can land after an Escape already resumed the race, which cleared the controls
+    // itself: keys pressed since are driving input (a held Space is FLY), and focus stays with the race, not the gear.
+    const resumed = !canOpenControlsPanel(getRacePhase());
+    if (!resumed) clearControls();
     if (!document.querySelector('dialog[open]') && !document.body.classList.contains('layout-editing')) {
       restorePerformanceNotice();
-      gear.focus({ preventScroll: true });
+      if (!resumed) gear.focus({ preventScroll: true });
     }
   });
   dialog.addEventListener('keydown', event => event.stopPropagation());

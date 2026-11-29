@@ -27,6 +27,7 @@ exactly. Topics whose work often starts before a scoped file is open:
 | Shortcut or hidden-path rewards on a course | `.claude/rules/ring-layout.md` |
 | A finish area, or any road that does not close into a loop | `.claude/rules/road-runout.md` (the drawn road runs on past the finish; it never ends in the air) |
 | Course music, or music while a map is only selected on the home screen | `.claude/rules/playable-course-shared-template.md` |
+| Audio unlock, gesture or iOS recovery, result/failure sounds, or adding any new music, sample or media source | `.claude/rules/audio-playback.md` (includes the traps from Eclipse Survivors' 2026-11-28 audio fixes) |
 | Animated Garage/HUD/Store/VFX art (GIF, sprite sheet) | `.claude/rules/animated-image-production.md`, `.claude/rules/raster-artwork.md` |
 | Garage/Store access in `make *unlocked` | `.claude/rules/unlock-separation.md` |
 | Track teaser JPEGs under `public/track-teasers/` | `.claude/rules/track-teaser-artwork.md` |
@@ -38,9 +39,8 @@ exactly. Topics whose work often starts before a scoped file is open:
 | Tutorial lessons, cues or transitions | `docs/tutorial-driving.md` |
 | Anything the player newly acquires or unlocks (car, track, paint, equipment, clothing, medal, currency, reward, store or mission claim) | `.claude/rules/acquisition-reveal.md` (one shared reveal via `presentAcquisition`) |
 | Any confirm, alert, prompt, dropdown, search box or picker; turning an important setting off | `.claude/rules/no-native-ui.md` (in-game `confirmDialog()`, never the browser's native UI) |
+| Performance, thermal diagnostics, frame pacing, new tracks/models/VFX/Garage, HUD writes, audio params, screens/dialogs, the render loop; cutting draw calls (merging, pooling or instancing meshes/materials, changing `renderOrder`) | `.claude/rules/performance.md`, `.claude/rules/performance-review.md` (checklist; draw-order traps), `docs/performance/README.md`; any render change passes `scripts/final-report/visual-fidelity.mjs` (max delta ≤ 1) |
 | Pushing, reading CI, merging, releasing | `.claude/rules/ci-gates.md`, `.claude/rules/branch-release.md` |
-
-**Gap difficulty and recovery rule:** Missing road is a physical chasm at every graphics tier. Throttle-only speed must not bypass BOOST-range ground jumps; deliberate FLY may cross. On classic gaps, a fall in the first 50% (including exactly half) returns before the jump; after half, respawn on safe ground beyond it. Three consecutive falls at the **same** gap trigger an anti-stuck forward rescue, without free rewards or checkpoint credit; normal race time and fall penalties continue. Clear the streak when the gap is cleared, do not increment it for R, and never spawn past FINISH. Match simulation/mesh/minimap, preserve safe run-ups, and test both sides of the midpoint and repeated failures. CourseGraph branch/checkpoint recovery retains its own rules; see the course template.
 
 Player copy (What's New, locales, store text, captions) names a track exactly as `TRACK_NAMES` in
 `src/i18n.ts` does, in en and zh-TW; never a paraphrase or a second table. Renaming a track changes that table.
@@ -78,7 +78,7 @@ removes it, and a guard test that is RED on the old code.
   regression tests, typecheck and build for the changed behavior. A failure is fixed at its
   source, never by compressing code, removing tests or raising a ceiling; what to report is in
   `.claude/rules/module-size.md`.
-- `.githooks/pre-push` runs the module-size gate (even with `SKIP_LAYOUT_GATE=1`) and `npm test`;
+- `.githooks/pre-push` runs the module-size gate (even with `SKIP_LAYOUT_GATE=1`) and `pnpm test`;
   never bypass it with `--no-verify`. A new clone enables the hooks with `make setup`.
 - GitHub API/connector commits bypass local Git hooks: run the available checks yourself, inspect
   the exact-HEAD remote CI and report every command not executed.
@@ -87,11 +87,13 @@ Merge-ready only when the latest `develop` is integrated, required checks are gr
 user-visible symptoms were retested. Never merge into `develop`/`main`, open a PR or deploy
 without explicit user approval.
 
+**Global performance invariant:** Preserve the selected graphics fidelity and fixed 60 Hz simulation; do not hide regressions behind quality reductions, disabled off-screen simulation, or weaker gates. Follow the measured-evidence contract in `.claude/rules/performance.md`.
+
 ## Verification
 
-- Gameplay / progression / build config → `npm test` + `npm run build`.
-- Rendering / navigation / controls / unlock visibility → also `npm run test:browser`, desktop and
-  mobile, portrait and landscape. `npx playwright test <spec>` serves `dist/`: run `npm run build`
+- Gameplay / progression / build config → `pnpm test` + `pnpm run build`.
+- Rendering / navigation / controls / unlock visibility → also `pnpm run test:browser`, desktop and
+  mobile, portrait and landscape. `pnpm exec playwright test <spec>` serves `dist/`: run `pnpm run build`
   first or it tests old code.
 - Bug seen only on a phone → reproduce on that device class and orientation (`make phone-diag`);
   a desktop viewport of the same size is not a reproduction.
@@ -101,22 +103,24 @@ without explicit user approval.
 
 ## Commands
 
-| Command | Purpose |
-| --- | --- |
-| `make setup` | Install npm dependencies (Crucible included) and enable the git hooks |
-| `make` / `make dev` | Vite dev server, saved progression respected |
-| `make dev-unlocked` / `make test-unlocked` | Local Vite playtest server with all catalog cars, paints and equipment available |
-| `make dev-feature <name>` | Worktree of `origin/feature/<name>`, all-unlocked, HTTPS |
-| `make phone [name] [y=1]` | Phone-reachable locked dev server (`y=1` = no prompts) |
-| `make phone-unlocked [name] [y=1]` | Phone-reachable Vite playtest server with the same unlocked catalog |
-| `make dev-diag` / `make phone-diag [name]` | Same servers with the diagnostic banner (`VITE_DIAG=1`) |
-| `npm test` | Node unit tests |
-| `npm run build` | Production build + release-bundle lock assertion |
-| `npm run test:browser` | Playwright suite (pretest builds production assets) |
-| `npm run test:layout` | Home-screen layout browser tests |
-| `make verify` | Full local gate: unit, build, browser, World Tour long-run |
-| `make deploy` | Trigger CI GitHub Pages deploy of remote `main` |
-| `make deploy-netlify` | Build this checkout, deploy to Netlify production, live check, Telegram link |
+`make help` lists every target with its options; the `##` annotation on each Makefile target is
+the single source, so describe a new target there, not here. Not covered by `make help`:
+
+- `pnpm test`: Node unit tests only.
+- `pnpm run build`: production build plus the release-bundle lock assertion.
+- `pnpm run test:browser`: Playwright suite alone (does its own trial build first).
+- `pnpm run test:layout`: home-screen layout browser tests (no make target).
+
+## Road pickup visibility
+
+All four road energy pickup tiers share `pickup-markers.js`, `pickup-art.js` and
+`pickup-visibility.js`. Keep model scale and projection-aware halo independent of Low/Medium/High/Ultra,
+DPR and dynamic render scale; use logical CSS viewport height and camera projection. Preserve the
+near-collection size, ground clearance, reduced-motion behavior, existing instanced pools and
+LOD. Projected size must increase, never shrink, as camera depth decreases at fixed projection;
+fit distant geometry bounds to the active close geometry on creation/model swap. Never change
+simulation collision, reward, respawn or pickup placement to improve readability.
+See `docs/designs/road-pickups/README.md` and the pickup visibility/presentation tests.
 
 ## Branches
 

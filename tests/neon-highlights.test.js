@@ -115,7 +115,7 @@ test('harbour: steering into the wind holds the lane and takes the whole line; a
     const run = createRace('neon'), car = run.player;
     startRace(run); run.phase = 'racing'; run.traffic = []; run.rivals = []; run.hazards = []; run.pickups = [];
     Object.assign(car, { distance: from - 60, x: lane, speed: MAX_SPEED, nitro: 1 });
-    while (car.distance < to) stepRace(run, { throttle: true, laneAssist: false, steer: hold ? Math.max(-1, Math.min(1, (lane - car.x) * 0.6)) : 0, nitro: car.nitro >= 1 && car.nitroTime === 0 }, 1 / 60);
+    while (car.distance < to) stepRace(run, { throttle: true, steer: hold ? Math.max(-1, Math.min(1, (lane - car.x) * 0.6)) : 0, nitro: car.nitro >= 1 && car.nitroTime === 0 }, 1 / 60);
     return car.perfectLines;
   };
   assert.equal(drive(true), 1, `${label}: holding the lane takes the whole line`);

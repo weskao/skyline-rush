@@ -81,7 +81,7 @@ test('the pre-push layout gate runs on a free port, not the default one a stray 
   const pick = hook.match(/^PLAYWRIGHT_PORT=\$\((.+)\)(?: \|\| exit 1)?$/m);
   assert.ok(pick, 'pre-push must assign PLAYWRIGHT_PORT');
   assert.match(hook, /^export PLAYWRIGHT_PORT$/m);
-  assert.ok(hook.indexOf('export PLAYWRIGHT_PORT') < hook.indexOf('npm run test:layout >&2'), 'export before the gate runs');
+  assert.ok(hook.indexOf('export PLAYWRIGHT_PORT') < hook.indexOf('pnpm run test:layout >&2'), 'export before the gate runs');
   const held = net.createServer();
   await new Promise(resolve => held.listen(5178, '127.0.0.1', resolve).on('error', resolve));
   try {
@@ -99,8 +99,8 @@ test('make verify bypasses a busy default port and honors an override for both b
       held.once('error', error => error.code === 'EADDRINUSE' ? resolve() : reject(error));
       held.listen(5178, '127.0.0.1', resolve);
     });
-    writeFileSync(join(bin, 'npm'), '#!/bin/sh\nprintf "%s|%s\\n" "$*" "$PLAYWRIGHT_PORT"\n', { mode: 0o755 });
-    symlinkSync('npm', join(bin, 'npx'));
+    writeFileSync(join(bin, 'pnpm'), '#!/bin/sh\nprintf "%s|%s\\n" "$*" "$PLAYWRIGHT_PORT"\n', { mode: 0o755 });
+    
     for (const override of [undefined, '5198']) {
       const env = { ...process.env, PATH: bin + delimiter + process.env.PATH };
       if (override) env.PLAYWRIGHT_PORT = override;
@@ -111,7 +111,7 @@ test('make verify bypasses a busy default port and honors an override for both b
       assert.equal(result.status, 0, result.stderr);
       const port = result.stdout.match(/^run test:browser\|(\d{1,5})$/m)?.[1];
       assert.ok(port && Number(port) > 0 && Number(port) <= 65535, 'browser tests need a valid port');
-      assert.ok(result.stdout.split('\n').includes(`playwright test --config=playwright.world-tour.config.js|${port}`));
+      assert.ok(result.stdout.split('\n').includes(`exec playwright test --config=playwright.world-tour.config.js|${port}`));
       if (override) assert.equal(port, override);
       else assert.notEqual(port, '5178');
     }
@@ -189,6 +189,21 @@ test('a gesture or an absence branch after a page load waits for Home', () => {
   assert.deepEqual(offenders, [], 'Load with gotoHome(page): isVisible() does not wait and main.js listens after page.goto resolves (.claude/rules/browser-test-stability.md)');
 });
 
+// `start()` (src/main.js) awaits the stale-pack check before it saves the recent Custom setup, so a reload straight after the
+// START click drops the write (race-modes-browser "completed Custom setup", 4 of 5 runs failed on a loaded machine, 2026-11-23).
+test('a spec never reloads straight after the START click, before the state it saves is written', () => {
+  const offenders = FILES.flatMap(file => {
+    const lines = readFileSync(new URL(file, import.meta.url), 'utf8').split('\n');
+    return lines.flatMap((line, i) => {
+      if (!/#start-button'\)\.click\(\)/.test(line)) return [];
+      let j = i + 1;
+      while (j < lines.length && /^\s*(\/\/.*)?$/.test(lines[j])) j++;
+      return /\bpage\.reload\(/.test(lines[j] ?? '') ? [`tests/${file}:${j + 1}: ${lines[j].trim()}`] : [];
+    });
+  });
+  assert.deepEqual(offenders, [], 'Poll the saved localStorage key between the START click and the reload (.claude/rules/browser-test-stability.md)');
+});
+
 // A tap after a raw page.goto lands before main.js attaches its input and diag listeners (diag-relay probe, develop CI 44946255115:
 // the 4.5 s probe poll starved on a cold Vite load). Between the goto and the tap the spec must call waitForHome.
 test('a touch tap after a raw page load waits for Home', () => {
@@ -222,6 +237,22 @@ test('a spec that samples the countdown in the page does not also poll the live 
     return lines.flatMap((line, i) => /toHaveAttribute\('data-phase', 'countdown'/.test(line) ? [`tests/${file}:${i + 1}: ${line.trim()}`] : []);
   });
   assert.deepEqual(offenders, [], 'Read window.__countdownFrames after the race starts instead (.claude/rules/browser-test-stability.md)');
+});
+
+// The starting grid holds on its loading step until the car, scenery and pickups arrive, and their programs compile
+// before GO: a shader-count baseline read before RACING counts that warmup as a mid-race compile (item-feedback shield
+// flash read 4 programs, then 89; CI 45871870230).
+const PROGRAM_BASELINE = /const\s+\w+\s*=\s*await\s+(?:programs\(page\)|page\.evaluate\(\(\)\s*=>\s*window\.gameScene\.renderer\.info\.programs\.length\))/;
+test('a shader-count baseline taken after START waits for the race to run', () => {
+  const offenders = FILES.flatMap(file => {
+    const lines = readFileSync(new URL(file, import.meta.url), 'utf8').split('\n');
+    return lines.flatMap((line, i) => {
+      if (!PROGRAM_BASELINE.test(line)) return [];
+      const start = lines.slice(0, i).findLastIndex(previous => /#start-button['"]\)\.click\(\)/.test(previous));
+      return start >= 0 && !lines.slice(start, i).some(between => /racing|RACING/.test(between)) ? [`tests/${file}:${i + 1}: ${line.trim()}`] : [];
+    });
+  });
+  assert.deepEqual(offenders, [], 'Wait for data-phase racing (or #race-status RACING) before the baseline (.claude/rules/browser-test-stability.md)');
 });
 
 // One test per map: a sweep of every track inside one test grows with each new course and hit the 180 s CI timeout
@@ -300,8 +331,11 @@ test('a slow-frame shim stalls each frame once, not each animation-frame callbac
 // Overlays enter with a transform; a rect read mid-entry is shifted and can be off by a float32 ULP: the Garage car picker
 // thumbnail measured 144.00001526 px in 1 of 30 runs, the paused Race again button 43.99998474 px (2026-11-15).
 // After opening the Garage, pause, results or history, a spec settles the overlay (settled()/openGarage()) before measuring.
-const OVERLAY_OPENER = /#garage-button'\)\.(?:click|tap)\(|#pause-button'\)\.(?:click|tap)\(|data-open-history[^;]*\.(?:click|tap)\(|#race-overlay'\)\)\.toBeVisible\(/;
-const OVERLAY_SETTLE = /\b(?:settled|openGarage)\(/;
+// An incoming-debuff card enters the same way (player-hit-in): its 40 px artwork measured 39.99996948 px (2026-11-22).
+// The track chooser too (chooser-in, scale .98): a 44 px pack action measured 43.35 px and the 320x568 footer ran 5.7 px
+// past the viewport (track-pack, 2026-11-23). Closing it with #track-choose-close ends the window as settling does.
+const OVERLAY_OPENER = /#garage-button'\)\.(?:click|tap)\(|#pause-button'\)\.(?:click|tap)\(|data-open-history[^;]*\.(?:click|tap)\(|#race-overlay'\)\)\.toBeVisible\(|\bhit\('(?:freeze|emp)'|#lobby-tracks-toggle'\)\.(?:click|tap)\(/;
+const OVERLAY_SETTLE = /\b(?:settled|openGarage)\(|#track-choose-close'\)\.(?:click|tap)\(/;
 const RECT_READ = /getBoundingClientRect|\.boundingBox\(\)/;
 
 test('overlay geometry is measured after the entry animation settles', () => {
@@ -487,6 +521,51 @@ test('a short RACING wait starts after the grid has left its loading step', () =
     });
   });
   assert.deepEqual(offenders, [], 'Wait for #countdown to leave data-step="loading" first (.claude/rules/browser-test-stability.md)');
+});
+
+// Shaders for the race compile on its first composed frame and again for each asset that joins before GO (warmupPending,
+// src/world.js), so a program count read while the grid is still READY/COUNTDOWN is not the race's baseline: item-feedback
+// read 4 programs (the world still data-frame-loading) and then 89, "no shader compiled…" (develop CI 45885340403).
+test('a mid-race program-count baseline is read once the race is RACING', () => {
+  const RACING = /'racing'|'RACING'|\bracing\(page\)|\bstartRace\(/;
+  const BASELINE = /const \w+ = await (?:programs\(page\)|page\.evaluate\(\(\) => window\.gameScene\.renderer\.info\.programs\.length\))/;
+  const offenders = FILES.filter(file => file.endsWith('browser.spec.js')).flatMap(file => {
+    const lines = readFileSync(new URL(file, import.meta.url), 'utf8').split('\n');
+    // Local helpers (`const startX = async page => { … };`) that wait for RACING count as a racing wait at their call.
+    const helpers = lines.flatMap((line, i) => {
+      const name = /^const (\w+) = async\b/.exec(line)?.[1];
+      const end = lines.findIndex((next, j) => j >= i && /^};?$/.test(next));
+      return name && lines.slice(i, end + 1).some(body => RACING.test(body)) ? [name] : [];
+    });
+    const waits = line => RACING.test(line) || helpers.some(name => line.includes(`${name}(`));
+    return lines.flatMap((line, i) => {
+      if (!BASELINE.test(line)) return [];
+      let start = i;
+      while (start > 0 && !/^\s*test\(/.test(lines[start])) start--;
+      return lines.slice(start, i).some(waits) ? [] : [`tests/${file}:${i + 1}: ${line.trim()}`];
+    });
+  });
+  assert.deepEqual(offenders, [], 'Wait for data-phase="racing" before the program baseline (.claude/rules/browser-test-stability.md)');
+});
+
+// AUTO is on by default and throttles every RACING step, so once item-feedback waited for RACING (above) its car parked
+// 120 m before a ring drove into it, or to the Free Drive finish, during the beam wait: 57 of 64 local repeats passed.
+test('item-feedback turns AUTO off before GO, so its parked car stays parked', () => {
+  const source = readFileSync(new URL('item-feedback-browser.spec.js', import.meta.url), 'utf8');
+  const helper = /const startWithItems = async[\s\S]*?\n};/.exec(source)?.[0] ?? '';
+  const off = helper.indexOf("keyboard.press('F2')"), go = helper.indexOf("'#start-button'");
+  assert.ok(go > 0, 'startWithItems clicks #start-button');
+  assert.ok(off >= 0 && off < go && helper.includes("toHaveAttribute('aria-pressed', 'false')"),
+    'Turn AUTO off (F2, aria-pressed=false) before #start-button (.claude/rules/browser-test-stability.md)');
+});
+
+// Blocked storage cannot read the startup-skip flag, so the player clicks ENTER; data-phase is already "ready" then and
+// main.js drops every game key until the startup screen has left: F2 in item-feedback's blocked-storage test was lost.
+test('reloadWithBlockedStorage returns only after the startup screen has left', () => {
+  const source = readFileSync(new URL('helpers/test.js', import.meta.url), 'utf8');
+  const helper = /export const reloadWithBlockedStorage = async[\s\S]*?\n};/.exec(source)?.[0] ?? '';
+  const enter = helper.indexOf("'#startup-enter'"), gone = helper.indexOf("locator('#startup')).toBeHidden()");
+  assert.ok(enter > 0 && gone > enter, 'Wait for #startup to be hidden after clicking #startup-enter');
 });
 
 // A held model response on the gameplay (Vite dev) server must not race the loader's 15 s deadline on a slow runner.

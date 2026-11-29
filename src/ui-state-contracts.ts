@@ -41,6 +41,7 @@ export interface ReleaseView {
   compact: boolean;
   openHidden: boolean;
   openHasUpdate: boolean;
+  openOnStartup: boolean;
   tabs: ReleaseTab[];
   entries: ReleaseEntry[];
   panelLabel: string;
@@ -57,6 +58,8 @@ export interface TutorialCoachView {
   step: string;
   title: string;
   instruction: string;
+  /** "Auto accelerator on · F2"; no F2 on touch. */
+  autoStatus: string;
   completeActionsHidden: boolean;
   assistHidden: boolean;
   hintKeys: string;
