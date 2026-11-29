@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { MODES, validateRaceRequest } from '../src/race-config.ts';
 import { createRace, stepRace } from '../src/game.js';
 import { recordModeRace, loadModeBest, loadModeHistory } from '../src/history.ts';
@@ -150,4 +151,10 @@ test('the collision finish settles and syncs a distance record on every Endless 
       assert.equal(mergeProgress({ modeHistory: loadModeHistory(storage) }, null).modeHistory.length, 1, `${id} run must sync`);
     } finally { delete globalThis.localStorage; }
   }
+});
+
+// CI 46250035789: an intervening neutral frame turned the intended fifth hard impact into a latched scrape.
+test('the Endless browser fixture holds and observes steering before seeding the terminal rail contact', () => {
+  const source = readFileSync(new URL('./endless-highway-browser.spec.js', import.meta.url), 'utf8');
+  assert.match(source, /await page\.keyboard\.down\('ArrowRight'\);\s*await expect\.poll\(\(\) => page\.evaluate\(\(\) => window\.gameplay\.race\.player\.steering\)\)\.toBeGreaterThanOrEqual\(\.9\);\s*await page\.evaluate\(\(\) => Object\.assign\(window\.gameplay\.race\.player, \{ collisions: 4,/, 'Hold real steering and poll its ramp before positioning the car at the rail');
 });

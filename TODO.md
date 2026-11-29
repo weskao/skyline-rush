@@ -1,3 +1,9 @@
+# Endless terminal rail collision browser CI (2026-11-29)
+
+- [x] Investigated main CI 46250035789: browser shards 7 and 10 both failed the same fifth-collision assertion on both attempts. An isolated Node model of the steering ramp and rail classification reproduced a neutral frame latching a scrape (4 collisions) versus held steering producing a hard impact (5). This is not a real-game reproduction.
+- [x] Reordered the shared desktop/phone browser fixture to hold and observe real steering before seeding the rail approach; retained the finished-phase, result, storage and restart checks and added an explicit fifth barrier-collision assertion. Added a source-order guard (old source rejected, edited source accepted in isolated check) and documented the timing trap.
+- [ ] Run the real-game Endless browser spec on desktop and phone, module-size, unit tests, typecheck/build, make verify and exact-HEAD full-regression CI. Local checkout blocked by GitHub DNS and pnpm unavailable. Real-device portrait/landscape and actual screenshots are not yet verified.
+
 # Track download icon progress overlay (2026-11-28)
 
 - [x] Isolated Chromium RED/GREEN at 320×568, 390×844, 844×390 and 1280×720: keep the original 40px WebP during downloading, suppress the duplicate SVG glyph, draw only the outer ring, keep the 44px touch target and footer icon unchanged. Checked missing/update/error/downloading styles and manually supplied 0/25/50/75/100% ring offsets using a reconstructed DOM/CSS fixture, not the running game.

@@ -88,11 +88,17 @@ for (const [label, viewport, locale, touch] of [
         await expect.poll(() => page.evaluate(() => window.gameplay.race.player.altitude)).toBeGreaterThan(.5);
         await page.keyboard.up('Space');
       }
+      // Hold real steering before seeding the rail approach. A neutral frame would latch a scrape
+      // (not a collision) before the key event arrives, preventing the fifth impact from settling.
+      await page.keyboard.down('ArrowRight');
+      await expect.poll(() => page.evaluate(() => window.gameplay.race.player.steering)).toBeGreaterThanOrEqual(.9);
       await page.evaluate(() => Object.assign(window.gameplay.race.player, { collisions: 4, cooldown: 0,
         x: 10.1, railContactSide: 0, steering: 1, altitude: 0, verticalSpeed: 0, speed: 80 }));
-      await page.keyboard.down('ArrowRight');
       await expect(page.locator('body')).toHaveAttribute('data-phase', 'finished');
       await page.keyboard.up('ArrowRight');
+      expect(await page.evaluate(() => ({
+        collisions: window.gameplay.race.result.collisions, kind: window.gameplay.race.player.impact?.kind,
+      }))).toEqual({ collisions: 5, kind: 'barrier' });
       await expect(page.locator('#overlay-title')).toHaveText(locale === 'en' ? 'SURVIVAL RUN COMPLETE' : '生存挑戰完成');
       await expect(page.locator('#result-stats')).toContainText('1000000.');
       await expect(page.locator('#race-overlay')).toBeVisible();

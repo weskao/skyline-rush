@@ -21,6 +21,12 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
 
 ## Freeze, then assert
 
+- **Hold the real directional input before seeding a rail impact.** A simulation frame between
+  positioning the car and pressing a key can ramp steering below the hard-impact threshold, register
+  a scrape and latch the rail until the car pulls clear. CI 46250035789 failed both desktop and phone
+  Endless finish tests this way. Press the key, poll the live steering ramp, then seed the terminal
+  contact and assert the actual collision and result. Guard: `tests/endless-highway.test.js`.
+
 - **The race keeps driving while the test reads it.** A slow runner may already have passed
   the pad, ring or checkpoint you wanted to judge. Pause the race (`#pause-button`) or seed
   `race.player.distance` just before the target, *then* assert. Never assume the car is still
