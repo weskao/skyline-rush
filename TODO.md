@@ -4,6 +4,7 @@
 - [x] Ignore duplicate or older loading stages, start each new animation from the rendered fill, and preserve forward progress with motion changes.
 - [x] Prevent automatic build refresh during Startup; retain reload-once on a subsequent idle Home resume.
 - [x] Local isolated Chromium fixture: baseline 2/6, candidate 6/6 (sweep, duplicate/old stage, motion change, stage handoff, final completion). Not live-game verification.
+- [x] Address the three failures in CI run 46293423170: protected CSS prefix restored and exact Git SHA-1 matches the original fixture; Coming Soon contract checks the new async preview-only path; download units use Intl formatting rather than embedded English in the zh-TW catalog.
 - [ ] Run exact-HEAD startup and build-update browser regression, complete CI and real-device visual acceptance.
 
 # Adaptive minimap — complete remaining UX items (2026-11-30)

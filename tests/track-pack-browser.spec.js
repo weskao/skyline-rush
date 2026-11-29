@@ -36,8 +36,8 @@ test('track chooser installs a versioned visual pack once, then reuses it after 
   await expect(page.locator('#track-choose-pack-version')).toContainText('v1.0.0');
   await expect(page.locator('#track-choose-confirm')).toHaveAttribute('data-confirm-state', 'missing');
   await expect(page.locator('#track-choose-confirm')).toHaveText(/Download & Select|下載並選擇/);
-  const expectedMB = (readFileSync(new URL('../public/track-teasers/neon.jpg', import.meta.url)).byteLength / 1000000).toFixed(2);
-  await expect(page.locator('#track-choose-pack-version')).toContainText(expectedMB + ' MB');
+  const expectedMB = new Intl.NumberFormat('en-US', { style: 'unit', unit: 'megabyte', unitDisplay: 'short', minimumFractionDigits: 1, maximumFractionDigits: 2 }).format(readFileSync(new URL('../public/track-teasers/neon.jpg', import.meta.url)).byteLength / 1000000);
+  await expect(page.locator('#track-choose-pack-version')).toContainText(expectedMB);
   await expect(page.locator('#track-chooser [role="progressbar"]')).toHaveCount(0);
   // Footer starts the existing installation, then confirms the track on success.
   await page.locator('#track-choose-confirm').click();

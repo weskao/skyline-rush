@@ -79,7 +79,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     actionLabel.textContent = t(view.key, { percent });
     const size = selected && selectedSize?.signature === selected.signature ? selectedSize : null;
     const showSize = selected && ['missing', 'update', 'error'].includes(status) && view.state !== 'preview';
-    const amount = size && formatNumber(size.bytes / 1000000, { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+    const amount = size && formatNumber(size.bytes / 1000000, { style: 'unit', unit: 'megabyte', unitDisplay: 'short', minimumFractionDigits: 1, maximumFractionDigits: 2 });
     const detail = !showSize ? '' : !size || size.unknown && !size.bytes ? t('track.sizeUnknown')
       : size.unknown ? t('track.sizeAtLeast', { amount }) : t('track.sizeApprox', { amount });
     version.textContent = selected ? ['v' + selected.version, selected.tier.toUpperCase(), detail].filter(Boolean).join(' · ') : '';
