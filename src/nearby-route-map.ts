@@ -67,8 +67,12 @@ function finiteGeometry(id:string):Geometry {
     for(const edge of graph.edges) {
       const length=routeLength(graph,edge.id);
       const at=(d:number):Point=>{const p=sampleRoute(graph,edge.id,d).point;return {x:p[0],y:p[2]};};
-      if(edge.mode==='flight') out.flight+=span(at,0,length);
-      else addRoad(out,at,length,COURSE_RUNTIMES[id]?.spec.noRoad[edge.id]??[],edge.id);
+      const gaps=COURSE_RUNTIMES[id]?.spec.noRoad[edge.id]??[];
+      if(edge.mode==='flight') {
+        out.flight+=span(at,0,length);
+        // Flight shortcuts can contain solid takeoff/landing road and physics-authored gaps.
+        if(gaps.length) addRoad(out,at,length,gaps,edge.id);
+      } else addRoad(out,at,length,gaps,edge.id);
     }
   } else {
     const track=raceTrack(id)!;

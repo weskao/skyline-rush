@@ -116,7 +116,7 @@ test('nearby navigation is forward-up, uses a fixed viewport, and restores full 
   const { createRouteMap } = await import('../src/route-map.ts');
   await withFakeDom(() => {
     document.body = { dataset: { minimapScope: 'nearby' } };
-    for (const id of ['coast', 'canyon', 'spiral', 'harbor-circuit', 'dune-tempest']) {
+    for (const id of ['coast', 'canyon', 'spiral', 'harbor-circuit', 'dune-tempest', 'skyfall-archipelago']) {
       const map = createRouteMap(id, { live: true });
       const children = [...map.element.children];
       const navigation = map.element.find('route-nearby')[0];
@@ -135,7 +135,10 @@ test('nearby navigation is forward-up, uses a fixed viewport, and restores full 
       const you = map.element.children.find(n => n.attrs['data-racer'] === 'YOU');
       assert.equal(you.getAttribute('cx'), '56.00');
       assert.equal(you.getAttribute('cy'), '76.00');
-      if (gapCount(id)) assert.ok(world.find('route-navigation-jump')[0].getAttribute('d').startsWith('M'), id);
+      if (gapCount(id)) {
+        assert.equal(subpaths(world.find('route-navigation-jump')[0].getAttribute('d')).length, gapCount(id), id);
+        assert.equal(subpaths(world.find('route-navigation-caps')[0].getAttribute('d')).length, 2 * gapCount(id), id);
+      }
       document.body.dataset.minimapScope = 'full';
       map.updateDrivers([{ id: 'YOU', distance: 1800 }]);
       assert.equal(map.element.getAttribute('viewBox'), '-6 -6 112 112');
