@@ -4,6 +4,7 @@ import { readInitialDeviceVisuals } from './device-quality.ts';
 import { resolveInitialLocale } from './locale-preference.ts';
 import { refreshFoldableViewport } from './foldable-viewport.ts';
 import { prepareHomeArrival } from './home-arrival.ts';
+import type { StartupTrackReport } from './startup-track-pack.ts';
 
 // These are visual ceilings. Only a successful first frame can complete the rail.
 const PROGRESS = [[.63, 8500, .23], [.81, 2100, .64], [.94, 2600, .83], [1, 220, 1]] as const;
@@ -18,6 +19,8 @@ const COPY = {
     music: 'Play opening music',
     module: 'Game files could not be loaded.',
     renderer: 'The 3D scene could not start. Check WebGL and try again.',
+    track: 'The selected track could not be prepared. Check your connection and retry.',
+    trackSteps: { checking: 'Checking track assets', downloading: 'Downloading track assets', updating: 'Updating track assets', verifying: 'Verifying track assets' },
   },
   'zh-TW': {
     tagline: '駛出公路，飛向天際',
@@ -28,6 +31,8 @@ const COPY = {
     music: '播放開場音樂',
     module: '遊戲檔案載入失敗。',
     renderer: '無法啟動 3D 場景。請確認 WebGL 可用後重試。',
+    track: '無法準備目前賽道素材。請確認網路連線後重試。',
+    trackSteps: { checking: '檢查賽道素材', downloading: '下載賽道素材', updating: '更新賽道素材', verifying: '驗證賽道素材' },
   },
 } as const;
 
@@ -99,6 +104,22 @@ function setupStartup() {
       status.textContent = copy.steps[step];
       advanceProgress(step);
     },
+    async prepareTrack(prepare: (report: StartupTrackReport) => Promise<'ready' | 'unavailable'>): Promise<boolean> {
+      if (entered) return true; // Explicit test/performance startup-skip flag only.
+      try {
+        const result = await prepare((phase, percent) => {
+          if (failed) return;
+          root.dataset.trackPackState = phase;
+          status.textContent = copy.trackSteps[phase] + (phase === 'downloading' || phase === 'updating' ? ` · ${percent}%` : '');
+        });
+        root.dataset.trackPackState = result;
+        return !failed;
+      } catch (error) {
+        if (!failed) this.fail('track');
+        console.error('Startup track assets failed:', error);
+        return false;
+      }
+    },
     async ready(onEnter: () => void) {
       if (!this.waitingForFrame) return;
       ready = true;
@@ -142,7 +163,7 @@ function setupStartup() {
         onEnter();
       }, { once: true });
     },
-    fail(reason: 'module' | 'renderer') {
+    fail(reason: 'module' | 'renderer' | 'track') {
       failed = true;
       delete root.dataset.entering;
       root.dataset.stage = 'failed';

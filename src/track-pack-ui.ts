@@ -1,5 +1,6 @@
 import { getLocale, onLocaleChange, t, formatNumber } from './i18n.ts';
 import { trackConfirmView } from './track-confirm-state.ts';
+import { ensureStartupTrackPack, type StartupTrackReport } from './startup-track-pack.ts';
 import { trackAssetPack } from './track-asset-packs.ts';
 import { createTrackPackStore, type PackProgress, type PackStatus, type TrackAssetPack } from './track-pack-store.ts';
 import { downloadTrackPackBatch, MAX_CONCURRENT_TRACK_DOWNLOADS, type BatchProgress } from './track-pack-batch.ts';
@@ -141,19 +142,50 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     void refreshSelectedSize();
   }
   const usable = 'caches' in globalThis && 'serviceWorker' in navigator && globalThis.isSecureContext;
-  if (usable) {
-    void navigator.serviceWorker.register(new URL('track-asset-sw.js', baseUrl).href, { scope: baseUrl })
-      .then(() => navigator.serviceWorker.ready)
-      .then(async () => {
-        if (!navigator.serviceWorker.controller) await new Promise<void>(resolve => {
-          const timeout = setTimeout(resolve, 3000);
-          navigator.serviceWorker.addEventListener('controllerchange', () => { clearTimeout(timeout); resolve(); }, { once: true });
-        });
-        supported = !!navigator.serviceWorker.controller;
-      })
-      .catch(error => console.warn('Track asset downloads unavailable:', error))
-      .finally(() => { checking = false; void refresh(); });
-  } else checking = false;
+  async function initializeWorker(): Promise<void> {
+    if (!usable) { checking = false; return; }
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const abort = new AbortController();
+    try {
+      await Promise.race([
+        (async () => {
+          await navigator.serviceWorker.register(new URL('track-asset-sw.js', baseUrl).href, { scope: baseUrl });
+          await navigator.serviceWorker.ready;
+          if (!navigator.serviceWorker.controller && !abort.signal.aborted) await new Promise<void>(resolve => {
+            navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true, signal: abort.signal });
+            if (navigator.serviceWorker.controller) resolve();
+          });
+        })(),
+        new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(Error('Track worker setup timed out')), 10000); }),
+      ]);
+      supported = !!navigator.serviceWorker.controller;
+    } catch (error) {
+      console.warn('Track asset downloads unavailable:', error);
+    } finally {
+      clearTimeout(timeout);
+      abort.abort();
+      checking = false;
+      void refresh();
+    }
+  }
+  const workerReady = initializeWorker();
+
+  async function prepareStartupTrack(id: string, report: StartupTrackReport): Promise<'ready' | 'unavailable'> {
+    report('checking', 0);
+    await workerReady;
+    const pack = packFor(id);
+    if (!pack || !usable) return 'unavailable';
+    if (!supported) throw Error('Track asset worker is not controlling this page');
+    const result = await ensureStartupTrackPack({
+      status: () => store.status(pack),
+      updateRequired: () => store.updateRequired(pack),
+      install: progress => install(pack, progress),
+    }, report);
+    if (result === 'ready') await publishCached(pack);
+    cached.set(id, { signature: pack.signature, status: result });
+    paintAll();
+    return result;
+  }
 
   async function publishCached(pack: TrackAssetPack): Promise<void> {
     const controller = navigator.serviceWorker.controller;
@@ -317,6 +349,6 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   return {
     stage(id: string | null): void { selectedId = id; selectedSize = null; sizeGeneration++; paintAll(); void refresh(); },
     paintSelection,
-    refresh, requireUpdated, downloadSelected,
+    refresh, requireUpdated, downloadSelected, prepareStartupTrack,
   };
 }

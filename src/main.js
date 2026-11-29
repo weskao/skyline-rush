@@ -499,7 +499,7 @@ function updateUI(now, input) {
   }
   hud.update(now, input);
 }
-try {
+if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
   startup.step(2); world = createWorld($('#world'), vfx.settings()); world.preloadTrackAssets(race.trackId); syncSkins();
   requestAnimationFrame(maybeShowReleaseNotes);
   showHomeStatus(); // the daily card can start a race now
