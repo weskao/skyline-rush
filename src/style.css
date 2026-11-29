@@ -2883,3 +2883,13 @@ body:not([data-hud-map-visible="false"]) #race-route-map[data-streaming] > .prog
 .track-route-map[data-theme="harbor-circuit"] {
  --map-line:#e3bb8d;--map-bg:#203d42;--map-edge:#86b5b0;--map-player:#fff1d6;
 }
+
+/* Forward-up local navigation: the full schematic is never painted in this mode. */
+.race-route-map svg[data-minimap-scope="nearby"] { overflow:hidden; border-radius:4px; background:rgb(5 13 24 / .48); }
+.race-route-map svg[data-minimap-scope="nearby"] > :not(.route-nearby):not(.route-driver):not(.route-player-pointer) { display:none; }
+.route-navigation-guide { stroke:#b5cedb; stroke-opacity:.26; stroke-width:1; stroke-linecap:round; }
+.route-navigation-road { stroke:#e2eaf0; stroke-width:4.5px; stroke-linecap:round; stroke-linejoin:round; }
+.route-navigation-flight { stroke:#92c9e5; stroke-width:2px; stroke-dasharray:4 3; stroke-linecap:round; }
+.route-navigation-upper { stroke:#ffdc94; stroke-width:2px; stroke-dasharray:3 2; }
+.route-navigation-jump { stroke:#ff9563; stroke-width:2px; stroke-dasharray:2 3; }
+.route-navigation-caps { stroke:#ff9563; stroke-width:2px; stroke-linecap:round; }

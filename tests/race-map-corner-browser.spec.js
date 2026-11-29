@@ -137,6 +137,7 @@ for (const locale of ['en', 'zh-TW']) for (const { width, height, touch } of [{ 
     gameplayTest.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch, locale });
 
     gameplayTest('the distance caption lives inside the map and the trail grows with the race', async ({ gameplayPage: page }) => {
+      await page.evaluate(() => { localStorage.setItem('skyline-rush-minimap-scope','full'); document.body.dataset.minimapScope='full'; });
       await startRace(page, { navigate: false });
       await page.evaluate(() => { const race = window.gameplay.race; race.player.distance = race.length * 0.56; }); // widest digits
       await expectCaptionInMap(page);
