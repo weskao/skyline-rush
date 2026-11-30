@@ -19,7 +19,7 @@ let port, base;
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 let server, dir;
 
-test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: IPHONE });
+test.use({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: IPHONE });
 test.setTimeout(ciTimeout(120000));
 
 test.beforeAll(async () => {
@@ -63,12 +63,15 @@ test('a phone diag session streams device, beat, input, console and pagehide ent
   const badge = page.locator('#diag-status');
   await expect(badge).toHaveText('DIAG ● 連線中');
   await expect.poll(() => badge.evaluate(node => node.matches(':popover-open') && getComputedStyle(node).pointerEvents)).toBe('none');
-  // A controlling asset worker can prevent page.route from observing network requests.
-  // Disconnect the real browser network instead, including the relay's uncached POST.
-  await page.context().setOffline(true);
+  // Block the service worker for this relay-only spec and abort actual relay requests.
+  // Offline emulation alone did not stop the keepalive POSTs on the CI browser.
+  let aborted = 0;
+  const disconnect = async route => { await route.abort('internetdisconnected'); aborted++; };
+  await page.context().route('**/__diag/log', disconnect);
   try {
+    await expect.poll(() => aborted, { timeout: ciTimeout(5000) }).toBeGreaterThan(0);
     await expect(badge).toHaveText(/^DIAG ✕ 中斷 \d+s · network$/, { timeout: ciTimeout(5000) });
-  } finally { await page.context().setOffline(false); }
+  } finally { await page.context().unroute('**/__diag/log', disconnect); }
   await expect(badge).toHaveText('DIAG ● 連線中', { timeout: ciTimeout(5000) });
 
   await page.goto('about:blank'); // pagehide flushes through sendBeacon

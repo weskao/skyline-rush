@@ -2911,4 +2911,10 @@ body:not([data-hud-map-visible="false"]) #race-route-map[data-streaming] > .prog
   body:not([data-phase="ready"], [data-fold-axis], [data-hud-map-visible="false"]) .telemetry {
     right: max(40px, calc(max(12px, var(--safe-right)) + var(--live-map-w) + 8px));
   }
+  /* The map's reserved right gutter must not push the flight readout into the centre mode rows or toast. */
+  body:not([data-phase="ready"], [data-fold-axis], [data-hud-map-visible="false"]) .flight-telemetry { gap: 8px; }
+  body:not([data-phase="ready"], [data-fold-axis], [data-hud-map-visible="false"]) .fuel-stat {
+    width: clamp(100px, calc(50vw - 330px), 150px);
+  }
+  body:not([data-phase="ready"], [data-fold-axis], [data-hud-map-visible="false"]) .fuel-heading { gap: 6px; }
 }
