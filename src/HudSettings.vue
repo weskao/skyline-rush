@@ -67,7 +67,7 @@ function chooseHudMode(mode: HudDisplayMode): void {
             <label v-for="size in mapSizes" :key="size" class="hud-choice"><input type="radio" name="minimap-size" :value="size" :checked="minimapSize === size" @change="chooseMinimapSize(size)"><span>{{ tr('hudSettings.mapSize.' + size) }}</span></label>
           </fieldset>
           <fieldset class="minimap-size-options"><legend>{{ tr('hudSettings.mapScope') }}</legend>
-            <label v-for="scope in mapScopes" :key="scope" class="hud-choice"><input type="radio" name="minimap-scope" :value="scope" :checked="minimapScope === scope" @click="chooseMinimapScope(scope)"><span>{{ tr('hudSettings.mapScope.' + scope) }}</span></label>
+            <label v-for="scope in mapScopes" :key="scope" class="hud-choice"><input type="radio" name="minimap-scope" :value="scope" :checked="minimapScope === scope" @change="chooseMinimapScope(scope)" @click="minimapScope === scope && chooseMinimapScope(scope)"><span>{{ tr('hudSettings.mapScope.' + scope) }}</span></label>
             <p class="minimap-scope-note">{{ tr('hudSettings.mapScope.note') }}</p>
           </fieldset>
           <label class="hud-choice"><input type="checkbox" :checked="feedback.sound" @change="setHudFeedback('sound', !feedback.sound)"><span>{{ tr('hudSettings.readySound') }}</span></label>

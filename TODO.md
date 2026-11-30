@@ -2,7 +2,9 @@
 
 - [x] Inspect failed exact-HEAD CI 46304837952 and develop 46297801263: both fail all 16 browser shards; unit/cloud/World Tour passed on those heads.
 - [x] Implement candidate fixes for asynchronous chooser completion, renderer fallback test isolation (online/no service worker), stale classic streaming path assertion, explicit selection of default minimap scope, localized pack tier, and adaptive HUD clearance. Keep real offline pack and Startup regression suites intact; do not change canonical road geometry or physics.
-- [ ] Run new helper regression, existing browser RED cases and complete exact-HEAD CI; confirm actual layout on devices. Diagnose outstanding Endless terminal rail-contact and diagnostic relay failures separately. Local full checkout blocked by DNS and pnpm unavailable; no GREEN claimed.
+- [x] Isolated Node 22 helper regression (copied helper logic and locator fixture): RED 0/1, GREEN 1/1. Not a live browser run.
+- [x] Implement candidate deterministic Endless fifth-impact fixture (steer first, clear shield; still require real collision and result), assert streaming travelled path, and simulate actual diagnostic network loss rather than relying on page routing behind a service worker.
+- [ ] Run existing browser RED cases and complete exact-HEAD CI; confirm actual layout on devices. Local full checkout blocked by DNS and pnpm unavailable; no full-suite GREEN claimed.
 
 # HIGH PRIORITY — Firestore rules deploy credentials (2026-11-30)
 

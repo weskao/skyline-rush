@@ -63,10 +63,12 @@ test('a phone diag session streams device, beat, input, console and pagehide ent
   const badge = page.locator('#diag-status');
   await expect(badge).toHaveText('DIAG ● 連線中');
   await expect.poll(() => badge.evaluate(node => node.matches(':popover-open') && getComputedStyle(node).pointerEvents)).toBe('none');
-  await page.route('**/__diag/log', route => route.abort());
-  // The seconds count from the last acknowledged batch; a slow CI runner can stall posts past 10 s (run 44012297806: 20s).
-  await expect(badge).toHaveText(/^DIAG ✕ 中斷 \d+s · network$/, { timeout: ciTimeout(5000) });
-  await page.unroute('**/__diag/log');
+  // A controlling asset worker can prevent page.route from observing network requests.
+  // Disconnect the real browser network instead, including the relay's uncached POST.
+  await page.context().setOffline(true);
+  try {
+    await expect(badge).toHaveText(/^DIAG ✕ 中斷 \d+s · network$/, { timeout: ciTimeout(5000) });
+  } finally { await page.context().setOffline(false); }
   await expect(badge).toHaveText('DIAG ● 連線中', { timeout: ciTimeout(5000) });
 
   await page.goto('about:blank'); // pagehide flushes through sendBeacon
