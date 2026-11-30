@@ -582,3 +582,11 @@ body[data-phase="paused"] #pause-route-map {
   body[data-phase="paused"] #pause-route-map { grid-column: auto; }
 }
 #pause-route-map[hidden] { display: none; }
+
+
+/* Keep a real text-to-map gutter after the compact landscape card is scaled. */
+@media (max-height: 500px) and (orientation: landscape) {
+  body:not([data-fold-axis], .airflow-active) #intro .lobby-race-heading #lobby-hero-map {
+    margin-inline-end: 6px;
+  }
+}

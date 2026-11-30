@@ -38,3 +38,31 @@ test('the mode helpers wait for Home before asking whether the mode list is show
     assert.ok(visible > 0 && body.slice(0, visible).includes('await lobbyShown('), `${name} checks visibility before Home is shown`);
   }
 });
+
+test('track helper waits for confirmation to finish and the actual selected track to become current', async () => {
+  const { clickLobbyOption } = await import('./helpers/home-lobby.js');
+  let confirmed = false, closed = false;
+  const selector = '[data-track="neon"]';
+  const card = {
+    first: () => card,
+    click: async () => {},
+    waitFor: async ({ state }) => { assert.equal(state, 'attached'); assert.ok(closed, 'selection is checked after chooser closes'); },
+  };
+  const chooser = {
+    locator: value => { assert.ok(value === selector || value === selector + '[aria-current="true"]'); return card; },
+    waitFor: async ({ state }) => {
+      assert.equal(state, 'hidden');
+      assert.ok(confirmed);
+      await Promise.resolve();
+      closed = true;
+    },
+  };
+  const page = { locator(value) {
+    if (value === '#track-chooser') return chooser;
+    if (value === '#lobby-track-options') return { isVisible: async () => true };
+    if (value === '#track-choose-confirm') return { click: async () => { confirmed = true; } };
+    throw Error('unexpected selector: ' + value);
+  } };
+  await clickLobbyOption(page, selector);
+  assert.ok(closed, 'helper must not return while asset installation is in flight');
+});

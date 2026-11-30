@@ -1,3 +1,9 @@
+# CI repair — shared selection and HUD regressions (2026-11-30)
+
+- [x] Inspect failed exact-HEAD CI 46304837952 and develop 46297801263: both fail all 16 browser shards; unit/cloud/World Tour passed on those heads.
+- [x] Implement candidate fixes for asynchronous chooser completion, renderer fallback test isolation (online/no service worker), stale classic streaming path assertion, explicit selection of default minimap scope, localized pack tier, and adaptive HUD clearance. Keep real offline pack and Startup regression suites intact; do not change canonical road geometry or physics.
+- [ ] Run new helper regression, existing browser RED cases and complete exact-HEAD CI; confirm actual layout on devices. Diagnose outstanding Endless terminal rail-contact and diagnostic relay failures separately. Local full checkout blocked by DNS and pnpm unavailable; no GREEN claimed.
+
 # HIGH PRIORITY — Firestore rules deploy credentials (2026-11-30)
 
 `firestore.rules` changed after v0.33.0 (`72b75457`, `bb4fe8a1`, `9b1b8710`), so the next `/release` Phase F must deploy it; `scripts/release-gate.sh` refuses to tag without that. Commit `0a95f5fc` made the deploy read a service-account key instead of `FIREBASE_TOKEN`, and the key does not exist yet. No release can ship until it does. No Firebase MCP is connected, so this is manual.

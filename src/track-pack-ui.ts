@@ -82,7 +82,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     const amount = size && formatNumber(size.bytes / 1000000, { style: 'unit', unit: 'megabyte', unitDisplay: 'short', minimumFractionDigits: 1, maximumFractionDigits: 2 });
     const detail = !showSize ? '' : !size || size.unknown && !size.bytes ? t('track.sizeUnknown')
       : size.unknown ? t('track.sizeAtLeast', { amount }) : t('track.sizeApprox', { amount });
-    version.textContent = selected ? ['v' + selected.version, selected.tier.toUpperCase(), detail].filter(Boolean).join(' · ') : '';
+    version.textContent = selected ? ['v' + selected.version, t('vfx.quality.' + selected.tier).toUpperCase(), detail].filter(Boolean).join(' · ') : '';
   }
   async function refreshSelectedSize(): Promise<void> {
     const current = ++sizeGeneration;

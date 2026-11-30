@@ -4,6 +4,11 @@ import { captureHooks, test, programs } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { expectClean, watch } from './helpers/black-frames.js';
 
+// These renderer/fallback specs deliberately abort individual visual assets.
+// Exercise the supported online path, not the offline pack installation gate.
+// Real download/verification/failure remains covered by the track-pack suites.
+test.use({ serviceWorkers: 'block' });
+
 // Task 5b step 8: what must hold on Neon Downtown on Medium and above. Written before any Neon asset
 // landed, so each test passes on the procedural scene and keeps guarding once the kit, road and HDRIs arrive.
 const racing = page => expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(30000) });
