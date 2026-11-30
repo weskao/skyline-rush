@@ -4,6 +4,9 @@
 - [x] Implement candidate fixes for asynchronous chooser completion, renderer fallback test isolation (online/no service worker), stale classic streaming path assertion, explicit selection of default minimap scope, localized pack tier, and adaptive HUD clearance. Keep real offline pack and Startup regression suites intact; do not change canonical road geometry or physics.
 - [x] Isolated Node 22 helper regression (copied helper logic and locator fixture): RED 0/1, GREEN 1/1. Not a live browser run.
 - [x] Implement candidate deterministic Endless fifth-impact fixture (steer first, clear shield; still require real collision and result), assert streaming travelled path, and simulate actual diagnostic network loss rather than relying on page routing behind a service worker.
+- [x] Inspect exact-HEAD CI 46357498119: 15/16 browser shards pass; diag relay fails on both attempts before Home readiness because its worker-blocked raw fixture enters the real Startup worker gate.
+- [x] Switch relay-only spec to the existing shared Home fixture; isolated static import guard RED on old source, GREEN on candidate; retain all 20 expect/poll calls and the real network disconnect/reconnect checks. Add repository guard and scoped prevention rule.
+- [ ] Verify the live relay spec and full exact-HEAD CI after the fixture repair; no local Playwright/build/typecheck/full suite available (checkout DNS failure and pnpm absent).
 - [ ] Run existing browser RED cases and complete exact-HEAD CI; confirm actual layout on devices. Local full checkout blocked by DNS and pnpm unavailable; no full-suite GREEN claimed.
 
 # HIGH PRIORITY — Firestore rules deploy credentials (2026-11-30)

@@ -1,11 +1,10 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, waitForHome } from './helpers/test.js';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ciTimeout } from './helpers/ci.js';
-import { waitForHome } from './helpers/test.js';
 
 // Boots its own VITE_DIAG=1 dev server: the shared config serves the production preview, which has no relay by design.
 // A fixed default once equalled PLAYWRIGHT_PORT: --strictPort made this Vite exit and every request hit the preview.
@@ -19,6 +18,8 @@ let port, base;
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 let server, dir;
 
+// The relay test blocks the worker to observe POST failures, so use the shared Home fixture's startup-skip flag.
+// Real startup pack/worker behavior is exercised by the dedicated startup and track-pack specs.
 test.use({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: IPHONE });
 test.setTimeout(ciTimeout(120000));
 
