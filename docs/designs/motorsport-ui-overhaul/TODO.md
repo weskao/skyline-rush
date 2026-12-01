@@ -48,13 +48,14 @@ Base: develop `d0341e1d1035e2668dd8d638bb7c75105bf6850a` (2026-12-02). Implement
 - [ ] Make primary race action and secondary Garage/Progress/Practice/Daily actions clear and reachable on all screen sizes; preserve keyboard focus and safe-area/scroll rules.
 
 ### 05 — Garage and customization
+- [x] Cancel both stages of deferred Garage framing inspection on close; ignore stale callbacks across reopen, coalesce repeated requests and disconnect camera dock observer while Garage is closed. Isolated Node 22 queue RED 0/2 (missing cancellable API) → GREEN 2/2; full controller/browser acceptance pending.
 - [x] Scope Studio drag/pinch/wheel/keyboard listeners to the open Studio session; abort all seven listeners on exit/close, release captured pointers, preserve orbit restoration. Isolated Node 22 EventTarget RED 0/3 (missing lifecycle API and seven idle listeners) → GREEN 3/3, including 20 repeated visits; real browser acceptance pending.
 - [ ] Audit vehicle-first 3D inspection and camera presets; preserve existing car/equipment assets, all graphics tiers and unlock separation.
 - [ ] Improve paint, effects and item-card hierarchy, preview, selection/equipped/locked/owned states, filters or navigation only where needed; no economy changes.
 - [ ] Audit dialogs and touch scrolling, controls and reward/equip flows; keep shared close buttons, no extra render loops or unnecessary expensive effects.
 
 ### 06 — Race results and progression
-- [x] Result count-up avoids rewriting identical rounded text while other numbers animate, retaining the exact final values and existing reduced-motion behavior. Isolated exact-source RED 0/1 → GREEN 1/1 (101 identical initial/final updates, 303 redundant writes → 0 per plateau); full result tests and real-device presentation pending.
+- [x] Result count-up avoids rewriting identical rounded text while other numbers animate, retaining the exact final values and existing reduced-motion behavior. Isolated exact-source RED 0/1 → GREEN 1/1 (101 identical initial/final updates, 303 total writes → 3 per plateau (300 redundant writes removed)); full result tests and real-device presentation pending.
 - [ ] Prioritize position, time, medal, score and personal record; retain existing data, records, localization and result variants.
 - [ ] Review existing animations; improve only where needed and keep reduced motion, no layout jumps, no repeated settlement.
 - [ ] Clear primary Next/Continue/Retry and secondary Choose track/Progress/Photo actions; retain cloud status, receipt details and actual clickability across landscape/portrait/desktop.

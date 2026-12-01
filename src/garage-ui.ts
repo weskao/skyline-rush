@@ -8,6 +8,7 @@ import type { GaragePose } from './track-preview.ts';
 import { garageStudioView, updateGarageStudioView, updateGarageView } from './garage-view-state.ts';
 import { defaultGarageCamera, dragGarageCamera, garagePreset, stepGarageAngle, toggleGarageOrbit, zoomGarageCamera, setGarageMode, toggleGarageWing, garageSectionCamera } from './garage-camera.ts';
 import { setupGarageStudioGestures } from './garage-studio-gestures.ts';
+import { createGarageFrameQueue } from './garage-frame-queue.ts';
 import type { GarageCamera } from './garage-camera.ts';
 import type { GarageLighting } from './garage-stage.ts';
 import { t } from './i18n.ts';
@@ -79,7 +80,8 @@ export function setupGarageUI({
   const owned = (): string[] => availablePaints(getStars());
   let camera = defaultGarageCamera();
   let section = 'cars';
-  let pendingStudioInspection = false, studioViewGeneration = 0;
+  const inspectionQueue = createGarageFrameQueue();
+  let studioViewGeneration = 0;
   function syncSkins(): void {
     const equipped = currentGarageSkins();
     const inGarage = garageScreen.open;
@@ -106,11 +108,9 @@ export function setupGarageUI({
     Math.abs(a.minX - b.minX) + Math.abs(a.maxX - b.maxX) + Math.abs(a.minY - b.minY) + Math.abs(a.maxY - b.maxY) < .02;
   /** Publishes the car's framing once two samples agree: a slow runner is still easing, loading or resizing at the first. */
   function inspectStudioAfterFrame(previous?: StudioBounds, tries = 0) {
-    if (pendingStudioInspection || !garageScreen.open) return;
-    pendingStudioInspection = true;
+    if (inspectionQueue.pending() || !garageScreen.open) return;
     const started = studioViewGeneration;
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      pendingStudioInspection = false;
+    inspectionQueue.schedule(() => {
       if (!garageScreen.open) return;
       if (started !== studioViewGeneration) { inspectStudioAfterFrame(); return; } // the view changed while waiting: sample the new camera
       const bounds = getWorld()?.inspectGarageStudio?.();
@@ -136,11 +136,10 @@ export function setupGarageUI({
       }
       const programs = getWorld()?.inspectPrograms?.();
       if (programs !== undefined) preview.dataset.shaderPrograms = String(programs);
-    }));
+    });
   }
   // A showcase view change moves the Home camera: the previous view's framing must not stand.
-  new MutationObserver(() => { studioViewGeneration++; delete preview.dataset.carInFrame; inspectStudioAfterFrame(); })
-    .observe(dock, { attributes: true, attributeFilter: ['data-view'] });
+  const dockObserver = new MutationObserver(() => { studioViewGeneration++; delete preview.dataset.carInFrame; inspectStudioAfterFrame(); });
 
   function showGarage(id: string = previewing): void {
     const stars = getStars();
@@ -297,6 +296,7 @@ export function setupGarageUI({
     applyCar(() => validateEquippedCar(getStars()));
     clearControls();
     garageScreen.showModal();
+    dockObserver.observe(dock, { attributes: true, attributeFilter: ['data-view'] });
     cue?.('ui');
     preview.append($('#world'));
     previewControls.append(dock);
@@ -324,6 +324,9 @@ export function setupGarageUI({
   });
   garageScreen.addEventListener('close', () => {
     gestures.clear();
+    inspectionQueue.cancel();
+    dockObserver.disconnect();
+    studioViewGeneration++;
     section = 'cars';
     $('#app').prepend($('#world'));
     dockParent.insertBefore(dock, dockNext);
