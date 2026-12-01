@@ -52,5 +52,5 @@ test('layout editor owns its pointer listeners only while editing and never accu
   assert.match(source, /layoutSession\?\.abort\(\)/);
   assert.match(source, /if \(layoutSession\) return;/);
   const block = source.slice(source.indexOf('  function syncLayoutDragListeners('), source.indexOf('  let lastOrientation = currentOrientation();'));
-  assert.equal((block.match(/\{ signal \}/g) ?? []).length, 3);
+  assert.equal((block.match(/, \{ signal \}\);/g) ?? []).length, 3);
 });

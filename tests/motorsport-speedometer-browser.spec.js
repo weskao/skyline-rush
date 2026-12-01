@@ -31,7 +31,7 @@ for (const { width, height, touch } of cases) {
         const unit = node.nextElementSibling;
         if (!unit) throw Error('Speed unit missing');
         try {
-          return [0, 9, 10, 99, 100, 450].map(value => {
+          return [0, 9, 10, 99, 100, 450, 444, 888, 999].map(value => {
             node.textContent = String(value);
             const unitRect = unit.getBoundingClientRect();
             return { x: unitRect.left, left: node.getBoundingClientRect().left, right: unitRect.right, width: innerWidth };

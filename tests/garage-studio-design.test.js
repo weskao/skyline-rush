@@ -23,7 +23,10 @@ test('garage stage publishes render evidence after the actual frame, not per rac
   assert.match(ui, /inspectGarageStudio\?\.\(\)/);
   assert.match(ui, /inspectRenderLoad\?\.\(\)/);
   assert.match(ui, /preview\.dataset\.carInFrame/);
-  assert.match(ui, /requestAnimationFrame\(\(\) => requestAnimationFrame/);
+  assert.match(ui, /inspectionQueue\.schedule\(\(\) => \{/);
+  const queue = src('garage-frame-queue.ts');
+  assert.match(queue, /frame = requestAnimationFrame\(\(\) => \{[\s\S]*?frame = requestAnimationFrame\(\(\) => \{/);
+  assert.match(queue, /cancelAnimationFrame\(frame\)/);
 });
 
 test('camera changes invalidate old frame evidence before the next WebGL capture', () => {

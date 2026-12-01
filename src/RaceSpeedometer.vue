@@ -18,9 +18,10 @@ const hit = computed(() => playerHitView.emp > 0 ? 'emp' : playerHitView.freeze 
 </template>
 
 <style scoped>
-/* Reserve the space of three tabular digits (including the shared -2px tracking).
-   The unit stays in the same place as speed crosses 9/99; no frame-loop changes. */
-.speed-number > strong { min-inline-size: calc(3ch - 6px); text-align: end; flex-shrink: 0; }
+/* Barlow Condensed's digits have different advances even with the tabular request.
+   Use a fixed slot with headroom for wide digits, retaining the shared -2px tracking.
+   Do not let intrinsic text width move KM/H when the displayed value changes. */
+.speed-number > strong { inline-size: calc(3ch + .14em - 6px); min-inline-size: 0; text-align: end; flex-shrink: 0; white-space: nowrap; }
 /* Tight, scale-relative outline reads on snow without masking the active sprint/debuff fill.
    Paint stroke first to preserve the glyph interior; no filter or layout changes. */
 .speed-number > strong { -webkit-text-stroke: .025em #081629; paint-order: stroke fill; }
