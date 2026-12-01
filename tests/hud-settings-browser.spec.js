@@ -50,8 +50,15 @@ async function setRaceHudFromVfxPanel(page, name, viewport, phase) {
   await toggleSettingsSection(page, 'display');
   const panel = page.locator('#vfx-panel');
   const click = async control => { await control.scrollIntoViewIfNeeded(); await expectInside(control, viewport); await control.click(); };
-  await click(panel.getByRole('radio', { name: 'Competitive' }));
+  const immersive = panel.getByRole('radio', { name: 'Immersive' });
+  const competitive = panel.getByRole('radio', { name: 'Competitive' });
+  const activeColor = 'rgba(143, 229, 255, 0.1)', inactiveColor = 'rgba(0, 0, 0, 0)';
+  await expect(immersive.locator('..')).toHaveCSS('background-color', activeColor);
+  await expect(competitive.locator('..')).toHaveCSS('background-color', inactiveColor);
+  await click(competitive);
   await expect(page.locator('body')).toHaveAttribute('data-hud-mode', 'competitive');
+  await expect(immersive.locator('..')).toHaveCSS('background-color', inactiveColor);
+  await expect(competitive.locator('..')).toHaveCSS('background-color', activeColor);
   for (const [label, flag] of [['Show leaderboard', 'leaderboard'], ['Show minimap', 'map'], ['Show secondary stats', 'telemetry']]) {
     await click(panel.getByRole('checkbox', { name: label }));
     await expect(page.locator('body')).toHaveAttribute(`data-hud-${flag}-visible`, 'false');
