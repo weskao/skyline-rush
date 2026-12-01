@@ -1,0 +1,62 @@
+# HIGH PRIORITY (P1) — Futuristic Motorsport UI/UX overhaul
+
+Base: develop `d0341e1d1035e2668dd8d638bb7c75105bf6850a` (2026-12-02). Implementation branch: `feature/ui-ux-motorsport-overhaul`.
+
+## Source and provenance
+
+- Owner reference: https://chatgpt.com/share/6b0ef622-7b64-83ee-aac6-cecf21b14abd — direct retrieval failed. Exact contents, images and share-ID association remain unverified.
+- Recovered earlier Skyline Rush discussion (2026-11-28 Taipei time): Futuristic Motorsport direction; prioritize speedometer/NITRO/flight telemetry, HUD hierarchy, mobile controls, driving feedback, vehicle-led Home, route previews, 3D Garage, animated results, Hybrid/Competitive HUD. This is a provisional reconstruction, not a verbatim copy of the linked conversation.
+- Independently recovered and visually inspected earlier project images: `skyline-rush-home-results-preview.jpg` (desktop v0.31.0 button proposal; blue primary, dark metallic secondary), `skyline-ui-compare-landscape-home.jpg` and `skyline-ui-compare-landscape-results.jpg` (844×390 old/new comparisons), `skyline-rush-lobby-baseline.png` (compact landscape/portrait/tablet). These are historical references, not screenshots of current HEAD or authenticated images from the share. No bytes from those images have been committed.
+- Current repo evidence: [performance visual captures](../../performance/final-report/visual/) (older measured revisions; refresh from current HEAD before making pixel-level decisions). The previous UI overhaul already has `src/race-lobby.css`, `src/RaceSpeedometer.vue`, `src/RaceOverlay.vue`, `src/GaragePanel.vue`, `src/HudSettings.vue` and relevant browser guards. Extend them rather than duplicate them.
+- Keep the project orange/cyan identity unless the original reference explicitly establishes a different palette. Prior screenshots show multiple alternatives, not an approved replacement of the orange primary action.
+
+## Scope and checklist
+
+### 00 — Reference and baseline
+- [x] Create isolated feature branch from latest develop and record immutable base SHA.
+- [x] Recover prior design direction and visually inspect four supplemental historical project images; label provenance and limitations.
+- [ ] Recover the exact shared conversation, its original images and any owner-approved visual details; store authorized references under this directory (not public runtime assets); add source/date/rights and map each requirement to this checklist. Do not invent missing requirements.
+- [ ] Capture current real-game desktop/phone portrait/landscape, tablet and foldable baselines, including all affected screens; record device, quality, locale and commit. Audit against reference before broad redesign.
+
+### 01 — Design system and hierarchy
+- [ ] Audit existing typography, color/contrast, spacing, panel density, action hierarchy, primary/secondary/disabled/focus/pressed states and existing shared components. Preserve current brand unless verified reference directs otherwise.
+- [ ] Apply consistent motorsport visual language through existing scoped styles and components; ensure localization and reduced-motion, no new dependency or duplicate controls. Verify real screenshots and clickability.
+
+### 02 — Racing HUD
+- [ ] Speedometer: stabilize numerical readout and improve glance readability against bright/dark road backgrounds without hiding existing speed, dial, status, Freeze/EMP or sprint feedback.
+- [ ] BOOST/NITRO/FLY: audit hierarchy, ready/active/depleted states, fuel/altitude and charge count; preserve existing tier captions, accessibility and actual values.
+- [ ] Hybrid/Competitive HUD: prioritize speed, race position, remaining distance, timer and road ahead; preserve saved preferences and optional widgets, avoid redundant indicators.
+- [ ] Adaptive minimap: verify full/nearby modes, orange traveled route, gap markers, pause preview and existing device defaults; do not reimplement already merged changes.
+- [ ] Race feedback: event callouts, warnings, pickups, combo/landing, Freeze/EMP, countdown and GO; ensure the road and controls remain unobscured and avoid cue spam. Reuse existing audio/haptic system if needed.
+
+### 03 — Mobile controls and layout
+- [ ] Portrait: preserve a large playfield; separate steering, brake, BOOST, NITRO and FLY with 44px targets and safe-area clearance.
+- [ ] Short landscape: compact side rails, stable controls and telemetry, no clipping or hit-test/paint mismatch; retain AUTO GAS/NITRO behavior, custom layouts and foldable panes.
+- [ ] Verify real touch, rotation, long press, pointer capture, pause/resume/restart/finish on iOS Safari/Chrome and Android Chrome; keyboard and mouse on desktop.
+
+### 04 — Home, mode and track selection
+- [ ] Vehicle-led live showcase: audit framing, focus, camera controls and race CTA prominence; avoid new per-frame work, retain real 3D scene and existing camera presets.
+- [ ] Mode picker: improve hierarchy, compact labels, rules, active/locked/preview states and bilingual readability; keep all modes and selections.
+- [ ] Track picker: inspect cards, route previews, download/verify/retry/ready states and actual cache progress; preserve existing shared route dialog and remembered-track startup.
+- [ ] Make primary race action and secondary Garage/Progress/Practice/Daily actions clear and reachable on all screen sizes; preserve keyboard focus and safe-area/scroll rules.
+
+### 05 — Garage and customization
+- [ ] Audit vehicle-first 3D inspection and camera presets; preserve existing car/equipment assets, all graphics tiers and unlock separation.
+- [ ] Improve paint, effects and item-card hierarchy, preview, selection/equipped/locked/owned states, filters or navigation only where needed; no economy changes.
+- [ ] Audit dialogs and touch scrolling, controls and reward/equip flows; keep shared close buttons, no extra render loops or unnecessary expensive effects.
+
+### 06 — Race results and progression
+- [ ] Prioritize position, time, medal, score and personal record; retain existing data, records, localization and result variants.
+- [ ] Review existing animations; improve only where needed and keep reduced motion, no layout jumps, no repeated settlement.
+- [ ] Clear primary Next/Continue/Retry and secondary Choose track/Progress/Photo actions; retain cloud status, receipt details and actual clickability across landscape/portrait/desktop.
+
+### 07 — Acceptance and integration
+- [ ] For each behavioral change write RED, observe expected failure, implement minimum GREEN, rerun, refactor only with green; attach exact test evidence. Never check off an item solely because code was written.
+- [ ] Run `pnpm test`, `pnpm run typecheck`, `pnpm run build`, relevant Playwright suites and full-regression exact-HEAD CI; check all affected race modes and phases, both locales, all graphics tiers where relevant. Continue independent work while CI runs.
+- [ ] Measure frame time p50/p95 and draw calls on affected real-game scenes; preserve visual fidelity and physics; record physical-device/thermal/power limits honestly. No new full-screen effects or unnecessary per-frame DOM writes.
+- [ ] Verify against original shared reference and record before/after images; owner review, merge per project branch rules only after applicable gates. No main/release change in this work.
+- [ ] Mark completed entries only when their stated acceptance evidence is available; update root TODO and upcoming notes only for verified player-visible changes.
+
+## Execution notes
+
+Follow CLAUDE.md, scoped orientation, UI architecture, touch, phase-interaction, performance and CI rules plus docs/ui-change-checklist.md. Prefer existing Vue/TS and CSS, static UI shared across quality tiers, no new audio unless it serves a distinct player cue. The local execution environment currently cannot resolve github.com for git checkout and lacks pnpm; isolated checks and remote GitHub CI must be labeled accurately. The shared reference remains a source blocker for exact/full acceptance, not an excuse to stop independent improvements.
