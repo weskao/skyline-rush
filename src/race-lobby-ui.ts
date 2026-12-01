@@ -9,10 +9,14 @@ const chooser = (): HTMLDialogElement => document.querySelector<HTMLDialogElemen
 const trackOpener = (): HTMLButtonElement => document.querySelector<HTMLButtonElement>('#lobby-tracks-toggle')!;
 let circuitHomeMap: ReturnType<typeof createRouteMap> | undefined;
 
+/** Static route copies are bounded by the two visible slots; preserve nodes until geometry or locale changes. */
+export function syncCopiedRouteMap(slot: HTMLElement, map: Element | null | undefined, track: string): void {
+  const current = slot.firstElementChild;
+  if (map ? !current?.isEqualNode(map) : current !== null) slot.replaceChildren(...(map ? [map.cloneNode(true)] : []));
+  if (slot.dataset.theme !== track) slot.dataset.theme = track;
+}
 function copyRouteMap(slot: HTMLElement, card: Element | undefined | null, track: string): void {
-  const map = card?.querySelector('.track-route-map')?.firstElementChild;
-  slot.replaceChildren(...(map ? [map.cloneNode(true)] : []));
-  slot.dataset.theme = track;
+  syncCopiedRouteMap(slot, card?.querySelector('.track-route-map')?.firstElementChild, track);
 }
 
 export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: () => string, onStage: (id: string | null) => void = () => {}, downloadSelected: (id: string) => Promise<boolean> | null = () => null, paintSelection = () => {}): void {
@@ -114,8 +118,7 @@ const trackCard = (id: string): Element | null => chooser().querySelector(`[data
 function renderHomeMap(slot: HTMLElement, id: string, card: Element | null): void {
   if (id !== CIRCUIT_ID) { copyRouteMap(slot, card, id); return; }
   circuitHomeMap ??= createRouteMap(CIRCUIT_ID);
-  slot.replaceChildren(circuitHomeMap.element.cloneNode(true));
-  slot.dataset.theme = id;
+  syncCopiedRouteMap(slot, circuitHomeMap.element, id);
 }
 
 export function renderLobbyTrackArt(id: string): void {
@@ -123,8 +126,10 @@ export function renderLobbyTrackArt(id: string): void {
   const image = document.querySelector<HTMLImageElement>('#lobby-hero-art')!;
   const thumbnail = card?.querySelector<HTMLImageElement>('.track-preview img')?.getAttribute('src');
   const still = document.querySelector<HTMLImageElement>('#race-frame-still')!;
-  if (thumbnail) { image.src = thumbnail; still.src = thumbnail; }
-  else { image.removeAttribute('src'); still.removeAttribute('src'); }
+  for (const node of [image, still]) {
+    if (thumbnail) { if (node.getAttribute('src') !== thumbnail) node.src = thumbnail; }
+    else if (node.hasAttribute('src')) node.removeAttribute('src');
+  }
   const slot = document.querySelector<HTMLElement>('#lobby-hero-map')!;
   renderHomeMap(slot, id, card);
 }
