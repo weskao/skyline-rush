@@ -51,7 +51,7 @@ Design decision: retain Skyline Rush orange/cyan brand and actual 3D assets; use
 - [x] Implement stable three-digit speed readout; isolated Chromium RED 0/5 → GREEN 5/5 (1440×900, 1024×768, 390×844, 320×740, 844×390; extracted typography/markup, fallback font, not live game). Unit displacement 36–96px → 0.02px. Added live browser coverage; no audio or quality-tier change for static CSS.
 - [ ] Speedometer: validate real-game stable readout and improve glance readability against bright/dark road backgrounds without hiding existing speed, dial, status, Freeze/EMP or sprint feedback.
 - [ ] BOOST/NITRO/FLY: audit hierarchy, ready/active/depleted states, fuel/altitude and charge count; preserve existing tier captions, accessibility and actual values.
-- [ ] Hybrid/Competitive HUD: prioritize speed, race position, remaining distance, timer and road ahead; preserve saved preferences and optional widgets, avoid redundant indicators.
+- [ ] Hybrid/Competitive HUD: prioritize speed, race position, remaining distance, timer and road ahead; preserve saved preferences and optional widgets, avoid redundant indicators. Implementation: fix solo ↔ ranked field label when numeric rank is unchanged and reset arrow/owned animation on new race identity. Exact-source adapter RED 0/1 → GREEN 1/1; real-game browser regression added; full visual acceptance remains open.
 - [ ] Adaptive minimap: verify full/nearby modes, orange traveled route, gap markers, pause preview and existing device defaults; do not reimplement already merged changes.
 - [ ] Race feedback: event callouts, warnings, pickups, combo/landing, Freeze/EMP, countdown and GO; ensure the road and controls remain unobscured and avoid cue spam. Reuse existing audio/haptic system if needed.
 
