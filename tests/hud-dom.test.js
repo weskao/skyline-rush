@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { setTextIfChanged, setHiddenIfChanged, createAnimationGate, createAnimationBatch, setTransformIfChanged, createSpeedTickUpdater } from '../src/hud-dom.ts';
+import { setTextIfChanged, setHiddenIfChanged, createAnimationGate, createAnimationBatch, setTransformIfChanged, createSpeedTickUpdater, createNitroSegmentUpdater } from '../src/hud-dom.ts';
 
 // A DOM-like setter is enough to prove that high-frequency HUD updates do not
 // reassign properties when their displayed value is already current.
@@ -147,4 +147,29 @@ test('speed ticks only update the changed range and retain the exact original th
     update(speed);
     assert.deepEqual(ticks.map(tick => tick.active), ticks.map((_, i) => i / 24 < speed / 102));
   }
+});
+
+test('nitro refill owns one animation per segment, cancels when motion is disabled and preserves fill', () => {
+  let starts = 0, cancels = 0, active = false;
+  const node = { firstElementChild: { style: { transform: '' } },
+    classList: { toggle(name, value) { assert.equal(name, 'is-full'); active = value; } },
+    animate() { starts++; return { cancel() { cancels++; } }; } };
+  const update = createNitroSegmentUpdater(node);
+  update(1, true, true);
+  assert.equal(starts, 1);
+  update(0.6, false, true);
+  update(1, true, true);
+  assert.equal(starts, 2);
+  assert.equal(cancels, 1, 'refill replaces the prior animation');
+  for (let i = 0; i < 100; i++) update(1, false, false);
+  assert.equal(cancels, 2, 'calm/pause cancels exactly once');
+  update(0.5, false, false);
+  assert.equal(active, false);
+  assert.equal(node.firstElementChild.style.transform, 'scaleX(0.5)');
+  update(1, true, false);
+  assert.equal(starts, 2);
+  assert.equal(active, true);
+  assert.equal(node.firstElementChild.style.transform, 'scaleX(1)');
+  update(1, false, true);
+  assert.equal(starts, 2, 'returning to motion does not replay a refill');
 });

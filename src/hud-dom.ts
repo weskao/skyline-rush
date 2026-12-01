@@ -64,3 +64,14 @@ export function createSpeedTickUpdater(ticks: readonly HTMLElement[]) {
     previous = count;
   };
 }
+
+/** Each charge segment owns its refill cue; no overlapping or post-pause animations. */
+export function createNitroSegmentUpdater(segment: HTMLElement) {
+  const motion = createAnimationGate(segment);
+  return (fill: number, pulse: boolean, moving: boolean): void => {
+    setTransformIfChanged(segment.firstElementChild as HTMLElement, `scaleX(${fill})`);
+    segment.classList.toggle('is-full', fill === 1);
+    if (!moving) motion.cancel();
+    else if (pulse) motion.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 450 });
+  };
+}

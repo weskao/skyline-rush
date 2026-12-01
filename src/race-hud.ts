@@ -1,4 +1,4 @@
-import { setTextIfChanged as setHudText, setHiddenIfChanged as setHudHidden, setAttributeIfChanged as setHudAttr, createAnimationGate, createAnimationBatch, setTransformIfChanged, createSpeedTickUpdater } from './hud-dom.ts';
+import { setTextIfChanged as setHudText, setHiddenIfChanged as setHudHidden, setAttributeIfChanged as setHudAttr, createAnimationGate, createAnimationBatch, setTransformIfChanged, createSpeedTickUpdater, createNitroSegmentUpdater } from './hud-dom.ts';
 import { createFlightFxHud } from './flight-fx-hud.ts';
 import { trackProgressBottom } from './hud-progress-offset.ts';
 import { t, interpolate, getLocale, CATALOGS } from './i18n.ts';
@@ -72,6 +72,7 @@ export function createRaceHud(options: HudOptions) {
   boostStatus.id = 'boost-status';
   boostStatus.className = 'boost-status';
   $('.fuel-stat').append(boostStatus);
+  const boostMotion = createAnimationGate(boostStatus);
   const fuelCue = createPickupFuelCue(ui['fuel-value']!.parentElement!, () => !getVisual().comfortable && !reducedMotion.matches);
   const callouts = createCallouts();
   const haptic = createHaptics();
@@ -86,7 +87,7 @@ export function createRaceHud(options: HudOptions) {
   // Include the dynamically inserted NITRO status in the initial collision geometry.
   const feedbackPlacement = createRoadSafeFeedback(eventCallout, ui['driving-message']!, $<HTMLElement>('#impact-report'), $<HTMLElement>('.mode-indicator'));
   const updateImpact = createImpactHud(ui['impact-report']!, feedbackPlacement.refresh);
-  const nitroSegments = [...nitroHud.querySelectorAll<HTMLElement>('.nitro-segment')];
+  const nitroSegments = [...nitroHud.querySelectorAll<HTMLElement>('.nitro-segment')].map(createNitroSegmentUpdater);
   const nitroStatus = $('#nitro-status');
   const nitroMeter = $('#nitro-meter');
   const nitroButton = touchButtons.find(button => button.dataset.control === 'nitro');
@@ -159,8 +160,7 @@ export function createRaceHud(options: HudOptions) {
     setHudText(hudNodes['style-score']!, race.mode === 'gauntlet' ? t('mode.hazardHud', { n: race.hazards.filter((h: HudRace) => h.passed).length, total: race.hazards.length, score: Math.floor(car.score) }) : interpolate(L['hud.style']!, { n: Math.floor(car.score) }));
     setHudText(ui.altitude!, Math.max(0, car.altitude).toFixed(1));
   }
-  function updateNitro(now: number, race: HudRace, car: HudRace, state: ReturnType<typeof sprintReady.update>, tierCaption: string): void {
-    const visual = getVisual();
+  function updateNitro(now: number, race: HudRace, car: HudRace, state: ReturnType<typeof sprintReady.update>, tierCaption: string, calm: boolean): void {
     if (nitroMeter.dataset.nitroState !== state) nitroMeter.dataset.nitroState = state;
     if (nitroButton) {
       const label = t(state === 'ready' ? 'hud.nitroReady' : state === 'active' ? 'hud.nitroActive'
@@ -176,18 +176,13 @@ export function createRaceHud(options: HudOptions) {
     setHudAttr(nitroMeter, 'data-refilling', String(race.phase === 'racing' && now < nitroRefillUntil));
     setHudText(nitroStatus, state === 'ready' ? L['hud.nitroReady']! : state === 'disabled' ? L['hud.nitroUnavailable']!
       : state === 'active' ? tierCaption : interpolate(L['hud.nitroCount']!, { n: car.nitro.toFixed(2) }));
-    for (const [index, segment] of nitroSegments.entries()) {
+    for (const [index, updateSegment] of nitroSegments.entries()) {
       const fill = Math.min(1, Math.max(0, car.nitro - index));
-      setTransformIfChanged(segment.firstElementChild as HTMLElement, `scaleX(${fill})`);
-      segment.classList.toggle('is-full', fill === 1);
-      if (fill === 1 && previousNitro < index + 1 && race.phase === 'racing' && !visual.comfortable && !reducedMotion.matches) {
-        segment.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 450 });
-      }
+      updateSegment(fill, fill === 1 && previousNitro < index + 1, race.phase === 'racing' && !calm);
     }
     previousNitro = car.nitro;
   }
   function updateCallout(race: HudRace, impactAge: number, calm: boolean): void {
-    const visual = getVisual();
     const callout = callouts.update(race, impactAge <= 1.1);
     if (!callout || calm) calloutMotion.cancel();
     setHudHidden(eventCallout, !callout);
@@ -202,7 +197,7 @@ export function createRaceHud(options: HudOptions) {
       eventCallout.dataset.kind = callout.kind;
       eventCallout.setAttribute('aria-label', `${callout.title} · ${callout.detail}`);
       calloutMotion.cancel();
-      if (!visual.comfortable && !reducedMotion.matches) calloutMotion.animate([
+      if (!calm) calloutMotion.animate([
         { opacity: 0 }, { opacity: 1 },
       ], { duration: 120, easing: 'ease-out' });
     }
@@ -219,8 +214,9 @@ export function createRaceHud(options: HudOptions) {
     const boost = (car.boosting || nitroActive || tunnelBoost) && race.phase === 'racing';
     setHudText(boostStatus, L[tunnelBoost ? 'hud.hyperdrive' : boost ? 'hud.thrustActive' : car.fuel === 0 ? 'hud.chargeEmpty' : car.fuel < 100 && !flying ? 'hud.recharging' : 'hud.boostReady']!);
     setHudAttr(boostStatus, 'data-state', boost ? 'active' : car.fuel === 0 ? 'empty' : 'ready');
-    if (boost && !previousBoost && visual.enabled && !calm) {
-      boostStatus.animate([{ opacity: 0.4, transform: 'translateX(-5px)' }, { opacity: 1, transform: 'translateX(0)' }], { duration: 180 });
+    if (calm || race.phase !== 'racing') boostMotion.cancel();
+    else if (boost && !previousBoost) {
+      boostMotion.animate([{ opacity: 0.4, transform: 'translateX(-5px)' }, { opacity: 1, transform: 'translateX(0)' }], { duration: 180 });
     }
     if (feedbackCar === car && race.phase === 'racing' && touchPreference.matches && visual.haptics && !calm) {
       const hit = car.impact && car.impact !== lastImpact;
@@ -352,7 +348,7 @@ export function createRaceHud(options: HudOptions) {
     const tierCaption = sprintTierHud.update(race.phase === 'racing', nitroActive, car.boosting, car.nitroBurst, L);
     setHudText(ui['flight-state']!, race.modifier === 'no-flight' ? L['daily.flightDisabled.state']! : nitroActive && car.nitroBurst > 1 ? tierCaption! : car.thrusting && car.nitroTime > 0 ? L['hud.airDashNitro']! : airDash ? L['hud.airDash']! : nitroActive ? tierCaption! : car.trick && !car.trick.done ? L['hud.trick']! : car.inShortcut ? L['callout.shortcut']!
       : car.drift ? interpolate(L['callout.drift']!, { tier: L[driftTier(car.drift.time) ? `callout.drift.tier.${driftTier(car.drift.time)}` : 'hud.driftBuilding']! }) : car.miniBoost > 0 && !touchdown ? L['hud.miniBoost']! : state);
-    updateNitro(now, race, car, sprintReady.update(race.phase, car, nitroActive, !!input.boost, visual.enabled && !calm), tierCaption ?? '');
+    updateNitro(now, race, car, sprintReady.update(race.phase, car, nitroActive, !!input.boost, visual.enabled && !calm), tierCaption ?? '', calm);
     updateCallout(race, impactAge, calm);
     document.body.classList.toggle('nitro-active', nitroActive);
     // Inside a shortcut only BOOST drains (3/s); plain flight there is free.
