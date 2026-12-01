@@ -65,7 +65,7 @@ export function createRaceHud(options: HudOptions) {
   const racerRows = new Map<string, HTMLElement>();
   const positionFieldSize = document.getElementById('position-field-size');
   const touchButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-control]')];
-  const speedNeedle = $('#speed-needle');
+  const speedNeedle = $<SVGElement>('#speed-needle');
   const positionChange = $('#position-change');
   const positionMotion = createAnimationBatch(), leaderboardMotion = createAnimationBatch();
   const boostStatus = document.createElement('span');
@@ -112,7 +112,7 @@ export function createRaceHud(options: HudOptions) {
 
   function updateSpeedAndPosition(now: number, race: HudRace, car: HudRace, calm: boolean): void {
     setHudText(ui.speed!, String(Math.round(car.speed * 3.6)));
-    setTransformIfChanged(speedNeedle as SVGElement, `rotate(${-70 + Math.min(1, car.speed / (MAX_SPEED + 30)) * 140}deg)`);
+    setTransformIfChanged(speedNeedle, `rotate(${-70 + Math.min(1, car.speed / (MAX_SPEED + 30)) * 140}deg)`);
     const position = racePosition(race);
     if (previousPosition !== position) {
       ui.position!.textContent = race.rivals.length ? String(position).padStart(2, '0') : '—';

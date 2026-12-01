@@ -1,5 +1,5 @@
 import { getLocale, onLocaleChange, t, formatNumber } from './i18n.ts';
-import { trackConfirmView } from './track-confirm-state.ts';
+import { trackConfirmView, trackPackStateLabel } from './track-confirm-state.ts';
 import { ensureStartupTrackPack, type StartupTrackReport } from './startup-track-pack.ts';
 import { trackAssetPack } from './track-asset-packs.ts';
 import { createTrackPackStore, type PackProgress, type PackStatus, type TrackAssetPack } from './track-pack-store.ts';
@@ -53,13 +53,9 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     control.dataset.packState = state;
     control.dataset.packProgress = String(Math.round(100 * fraction));
     control.hidden = state === 'checking' || state === 'unavailable' || state === 'ready';
-    control.disabled = !!batch || state === 'ready' || state === 'downloading';
+    control.disabled = !!batch || state === 'ready' || state === 'downloading' || state === 'checking' || state === 'unavailable';
     ring(control, fraction);
-    const stateLabel = state === 'ready' ? chinese() ? '已下載' : 'Downloaded'
-      : state === 'update' ? chinese() ? '更新素材' : 'Update assets'
-      : state === 'downloading' ? chinese() ? '下載中' : 'Downloading'
-      : state === 'error' ? chinese() ? '重新下載' : 'Retry download'
-      : chinese() ? '下載素材' : 'Download assets';
+    const stateLabel = trackPackStateLabel(state, chinese());
     const detail = state === 'downloading' ? ' ' + Math.round(fraction * 100) + '%' : '';
     control.setAttribute('aria-label', labelOf(card) + ' · ' + stateLabel + detail + ' · v' + pack.version);
     control.title = stateLabel + detail + ' · v' + pack.version;
