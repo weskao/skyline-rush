@@ -45,3 +45,12 @@ test('browser toolbar height changes preserve steering, but fold/rotation/width 
   assert.match(source, /controls\.clear\(\); drawPad\(\)/);
   assert.doesNotMatch(source, /'resize', \(\) => \{ controls\.clear\(\);/);
 });
+
+test('layout editor owns its pointer listeners only while editing and never accumulates them', () => {
+  const source = readFileSync(new URL('../src/touch-controls-ui.ts', import.meta.url), 'utf8');
+  assert.match(source, /cancelLayoutDrag\(\);\s*editingLayout = editing;\s*syncLayoutDragListeners\(editing\)/);
+  assert.match(source, /layoutSession\?\.abort\(\)/);
+  assert.match(source, /if \(layoutSession\) return;/);
+  const block = source.slice(source.indexOf('  function syncLayoutDragListeners('), source.indexOf('  let lastOrientation = currentOrientation();'));
+  assert.equal((block.match(/\{ signal \}/g) ?? []).length, 3);
+});
