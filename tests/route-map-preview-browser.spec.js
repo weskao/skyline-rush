@@ -46,6 +46,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       await page.locator('#pause-route-map').click();
       await settled(preview);
       await expect(preview.locator('.route-overview-line')).toBeVisible();
+      await expect(preview.locator('.route-nearby')).toHaveCount(0);
+      await expect(preview.locator('svg')).not.toHaveAttribute('data-minimap-scope', 'nearby');
       await preview.locator('button').click();
       await expect(page.locator('body')).toHaveAttribute('data-phase', 'paused');
     });

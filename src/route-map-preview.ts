@@ -1,6 +1,16 @@
 import { dialogNavigation } from './dialog-navigation.ts';
 import { getLocale, onLocaleChange, t, trackName } from './i18n.ts';
 
+/** A finite pause preview is an overview, not an overlaid live navigation map. */
+export function preparePausedRouteOverview(overview: SVGElement): void {
+  overview.querySelectorAll('.route-travelled, .route-driver, .route-player-pointer, .route-navigation-travelled').forEach(node => node.remove());
+  if (!overview.hasAttribute('data-streaming')) {
+    overview.querySelectorAll('.route-nearby').forEach(node => node.remove());
+    overview.removeAttribute('data-minimap-scope');
+    overview.setAttribute('viewBox', '0 0 100 100');
+  }
+}
+
 export function setupRouteMapPreview(cards: readonly HTMLButtonElement[]): void {
   const dialog = document.createElement('dialog');
   dialog.id = 'route-map-preview';
@@ -34,8 +44,7 @@ export function setupRouteMapPreview(cards: readonly HTMLButtonElement[]): void 
       const overview = svg.cloneNode(true) as SVGElement;
       // Pause uses the same live route geometry, without misleading frozen racing markers.
       if (source.id === 'race-route-map') {
-        overview.querySelectorAll('.route-travelled, .route-driver, .route-player-pointer').forEach(node => node.remove());
-        overview.setAttribute('viewBox', '0 0 100 100');
+        preparePausedRouteOverview(overview);
       }
       map.replaceChildren(overview);
       relabel();
