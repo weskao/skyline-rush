@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { setTextIfChanged, setHiddenIfChanged, createAnimationGate, createAnimationBatch, setTransformIfChanged } from '../src/hud-dom.ts';
+import { setTextIfChanged, setHiddenIfChanged, createAnimationGate, createAnimationBatch, setTransformIfChanged, createSpeedTickUpdater } from '../src/hud-dom.ts';
 
 // A DOM-like setter is enough to prove that high-frequency HUD updates do not
 // reassign properties when their displayed value is already current.
@@ -120,5 +120,31 @@ test('CSSOM precision and calc normalization do not defeat transform caching; ex
     setTransformIfChanged(node, requested);
     assert.equal(writes, 2);
     assert.equal(value, serialized);
+  }
+});
+
+test('speed ticks only update the changed range and retain the exact original threshold', () => {
+  let writes = 0;
+  const ticks = Array.from({ length: 24 }, () => ({
+    active: false,
+    classList: { toggle(name, active) { assert.equal(name, 'active'); this.owner.active = active; writes++; } },
+  }));
+  ticks.forEach(tick => { tick.classList.owner = tick; });
+  const update = createSpeedTickUpdater(ticks);
+  update(0);
+  writes = 0;
+  for (let i = 0; i < 100; i++) update(0);
+  assert.equal(writes, 0);
+  update(51);
+  assert.equal(writes, 12);
+  update(52);
+  assert.equal(writes, 13);
+  update(51);
+  assert.equal(writes, 14);
+  update(0);
+  assert.equal(writes, 26);
+  for (const speed of [-1, 0, 0.000001, ...Array.from({length:24}, (_, i) => i / 24 * 102).flatMap(v => [v - 1e-9, v, v + 1e-9]), 102, 120, NaN, Infinity, 0]) {
+    update(speed);
+    assert.deepEqual(ticks.map(tick => tick.active), ticks.map((_, i) => i / 24 < speed / 102));
   }
 });

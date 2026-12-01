@@ -1,4 +1,4 @@
-import { setTextIfChanged as setHudText, setHiddenIfChanged as setHudHidden, setAttributeIfChanged as setHudAttr, createAnimationGate, createAnimationBatch, setTransformIfChanged } from './hud-dom.ts';
+import { setTextIfChanged as setHudText, setHiddenIfChanged as setHudHidden, setAttributeIfChanged as setHudAttr, createAnimationGate, createAnimationBatch, setTransformIfChanged, createSpeedTickUpdater } from './hud-dom.ts';
 import { createFlightFxHud } from './flight-fx-hud.ts';
 import { trackProgressBottom } from './hud-progress-offset.ts';
 import { t, interpolate, getLocale, CATALOGS } from './i18n.ts';
@@ -59,7 +59,7 @@ export function createRaceHud(options: HudOptions) {
   const countdownLabel = $('#countdown-label');
   const raceClock = $('#race-clock');
   const raceClockStatus = $('#race-clock-state');
-  const speedTicks = [...document.querySelectorAll<HTMLElement>('.speed-ticks i')];
+  const updateSpeedTicks = createSpeedTickUpdater([...document.querySelectorAll<HTMLElement>('.speed-ticks i')]);
   let leaderboardRows: HTMLElement[] = [];
   let roster = '';
   const racerRows = new Map<string, HTMLElement>();
@@ -377,7 +377,7 @@ export function createRaceHud(options: HudOptions) {
     updateCountdown(now, race, calm);
     updateStatus(race, car, input, impactAge);
     updateLeaderboard(race, car, calm);
-    speedTicks.forEach((tick, i) => tick.classList.toggle('active', i / 24 < car.speed / 102));
+    updateSpeedTicks(car.speed);
   }
 
   return {

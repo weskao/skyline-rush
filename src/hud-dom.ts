@@ -49,3 +49,18 @@ export function setTransformIfChanged(node: Pick<HTMLElement | SVGElement, 'styl
   node.style.transform = value;
   transforms.set(node, { requested: value, serialized: node.style.transform });
 }
+
+/** The lit ticks form a prefix. Only touch the range that changed, with the original threshold. */
+export function createSpeedTickUpdater(ticks: readonly HTMLElement[]) {
+  let previous: number | undefined;
+  return (speed: number): void => {
+    let count = 0;
+    while (count < ticks.length && count / 24 < speed / 102) count++;
+    if (previous === undefined) {
+      ticks.forEach((tick, i) => tick.classList.toggle('active', i < count));
+    } else {
+      for (let i = Math.min(previous, count); i < Math.max(previous, count); i++) ticks[i]!.classList.toggle('active', i < count);
+    }
+    previous = count;
+  };
+}
