@@ -151,11 +151,18 @@ export function setupTrackSwipeUI({ getRace, getWorld, selectedRace, previewOnly
     handoff = null;
   }
 
+  function replaceSwipePages(...pages: HTMLElement[]): void {
+    for (const page of swipeScenes.children) if (page.tagName === 'CANVAS' && !pages.includes(page as HTMLElement) && page !== handoff?.page) {
+      (page as HTMLCanvasElement).width = (page as HTMLCanvasElement).height = 0;
+    }
+    swipeScenes.replaceChildren(...pages);
+  }
+
   function clearSwipeScenes() {
     stopHandoff();
     swipeSnapback = null;
     swipeScenes.getAnimations().forEach(animation => animation.cancel());
-    swipeScenes.replaceChildren();
+    replaceSwipePages();
     swipeScenes.style.transform = '';
     swipeSceneStep = 0;
     sceneRace = null; sceneTrack = null;
@@ -203,7 +210,7 @@ export function setupTrackSwipeUI({ getRace, getWorld, selectedRace, previewOnly
     }
     current ??= handoff?.page ?? fallbackPage(fromId, -step);
     neighbor ??= fallbackPage(toId, step);
-    swipeScenes.replaceChildren(...(step > 0 ? [current, neighbor] : [neighbor, current]));
+    replaceSwipePages(...(step > 0 ? [current, neighbor] : [neighbor, current]));
     swipeSceneStep = step;
     // Keep pointer capture and hit testing on the single live canvas.
     worldCanvas.style.opacity = '0';
@@ -226,7 +233,7 @@ export function setupTrackSwipeUI({ getRace, getWorld, selectedRace, previewOnly
     swipeSceneStep = 0;
     swipeScenes.style.transform = '';
     next.page.dataset.edge = 'center';
-    swipeScenes.replaceChildren(next.page);
+    replaceSwipePages(next.page);
     presentHandoff(next);
   }
 

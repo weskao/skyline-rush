@@ -289,3 +289,28 @@ test('reversing a drag reuses the already painted outgoing page', async t => {
     cancelSwipe();
   }
 });
+
+test('discarded swipe snapshots release backing storage while the kept page stays intact', async t => {
+  const { setupTrackSwipeUI } = await import('../src/track-swipe-ui.ts');
+  const fixture = swipeFixture(t, ['neon', 'coast', 'canyon']);
+  fixture.canvas.width = 800; fixture.canvas.height = 450;
+  fixture.unblock(); fixture.applyTrack('coast');
+  const { cancelSwipe } = setupTrackSwipeUI(fixture);
+  try {
+    fixture.drag();
+    const [outgoing, neighbor] = fixture.canvas.layer.children;
+    assert.equal(outgoing.width, 800);
+    assert.equal(neighbor.width, 800);
+    fixture.move(620);
+    assert.equal(neighbor.width, 0, 'replaced neighbor releases its pixel buffer');
+    assert.equal(neighbor.height, 0);
+    assert.ok(fixture.canvas.layer.children.includes(outgoing), 'reverse reuses the outgoing snapshot');
+    assert.equal(outgoing.width, 800, 'retained snapshot remains usable');
+    const pages = [...fixture.canvas.layer.children];
+    fixture.getRace().phase = 'racing';
+    cancelSwipe();
+    assert.equal(fixture.canvas.layer.children.length, 0);
+    for (const page of pages) { assert.equal(page.width, 0); assert.equal(page.height, 0); }
+    assert.equal(fixture.canvas.width, 800, 'live WebGL canvas is not disposed');
+  } finally { fixture.getRace().phase = 'racing'; cancelSwipe(); }
+});

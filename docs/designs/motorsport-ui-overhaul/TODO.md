@@ -40,6 +40,7 @@ Base: develop `d0341e1d1035e2668dd8d638bb7c75105bf6850a` (2026-12-02). Implement
 - [ ] Verify real touch, rotation, long press, pointer capture, pause/resume/restart/finish on iOS Safari/Chrome and Android Chrome; keyboard and mouse on desktop.
 
 ### 04 — Home, mode and track selection
+- [x] Release discarded swipe preview canvas backing stores when replacing or clearing pages; preserve the retained outgoing frame and live WebGL canvas. Isolated source-extracted lifecycle RED 0/2 → GREEN 2/2; full swipe fixture regression added; browser/heap/GPU measurement pending.
 - [ ] Vehicle-led live showcase: audit framing, focus, camera controls and race CTA prominence; avoid new per-frame work, retain real 3D scene and existing camera presets.
 - [ ] Mode picker: improve hierarchy, compact labels, rules, active/locked/preview states and bilingual readability; keep all modes and selections.
 - [ ] Track picker: inspect cards, route previews, download/verify/retry/ready states and actual cache progress; preserve existing shared route dialog and remembered-track startup.
