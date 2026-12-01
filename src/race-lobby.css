@@ -255,6 +255,12 @@ details.performance-notice {
 .lobby-race-distance { margin: 0 0 8px; color: #d7edf8; font: 700 13px/1.25 system-ui, sans-serif; }
 .intro .race-mode-tabs button > svg { width: 18px; height: 18px; flex: none; }
 .intro .race-mode-tabs button { display: inline-flex; align-items: center; gap: 5px; }
+/* The selected mode reads as a motorsport instrument, not a second Start CTA. */
+.intro .race-mode-tabs button[aria-pressed="true"] {
+  color: #fff3e8; background: linear-gradient(110deg, #533223, #142b40 72%);
+  border-color: #ffb491; box-shadow: inset 3px 0 #ffb491;
+}
+.intro .race-mode-tabs button[aria-pressed="true"] > svg { color: #ffb491; }
 @media (max-width: 1000px), (max-height: 500px) {
   .lobby-compact .race-mode-heading:has(#lobby-modes-toggle[aria-expanded="false"]) + .race-mode-tabs { display: none; }
   .lobby-compact #mode-description { display: none; }

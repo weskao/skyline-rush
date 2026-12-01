@@ -10,6 +10,19 @@ Base: develop `d0341e1d1035e2668dd8d638bb7c75105bf6850a` (2026-12-02). Implement
 - Current repo evidence: [performance visual captures](../../performance/final-report/visual/) (older measured revisions; refresh from current HEAD before making pixel-level decisions). The previous UI overhaul already has `src/race-lobby.css`, `src/RaceSpeedometer.vue`, `src/RaceOverlay.vue`, `src/GaragePanel.vue`, `src/HudSettings.vue` and relevant browser guards. Extend them rather than duplicate them.
 - Keep the project orange/cyan identity unless the original reference explicitly establishes a different palette. Prior screenshots show multiple alternatives, not an approved replacement of the orange primary action.
 
+## Owner-provided visual references (current conversation, 2026-12-02)
+
+The owner directly supplied four gameplay/showroom screenshots and explicitly asked to prioritize aesthetic UI/UX and implement the preceding design proposal with TDD. These are sufficient design references for independent implementation; the older shared URL itself is still unverified. Third-party screenshots are reference only, not distributable game art.
+
+| Reference | Observation | Application / wave |
+| --- | --- | --- |
+| KartRider snow race | Large speed numerals, compact nitrogen state, readable progress at edges | 02: readable speed on bright scenery, distinct Nitro and thruster, compact feedback |
+| Racing Master wet urban race | Vehicle and road dominate; peripheral map and rank, uncluttered race timer | 02–03: thin HUD rails, no road obstruction, reachable touch controls |
+| Racing Master straight-road test | Minimal readouts, strong contrast against bright sky and road | 02–03: stable numerals and state indicators, no invented gears for the electric vehicle |
+| Racing Master showroom | Large real 3D car, peripheral selection cards, clear primary action | 04–06: vehicle-led Home/Garage, secondary actions separated from the racing CTA, clear reward/equip state |
+
+Design decision: retain Skyline Rush orange/cyan brand and actual 3D assets; use restrained metallic dark surfaces, bright readable type, semantic accent states, deliberate spacing, no decorative full-screen effects. Preserve existing minimap scope defaults, mode settings, real values and all accessibility/reduced-motion contracts. Use actual screenshots for final acceptance, not third-party pixels or mockups.
+
 ## Scope and checklist
 
 ### 00 — Reference and baseline
@@ -19,12 +32,14 @@ Base: develop `d0341e1d1035e2668dd8d638bb7c75105bf6850a` (2026-12-02). Implement
 - [ ] Capture current real-game desktop/phone portrait/landscape, tablet and foldable baselines, including all affected screens; record device, quality, locale and commit. Audit against reference before broad redesign.
 
 ### 01 — Design system and hierarchy
+- [ ] Candidate motorsport mode selection: warm edge stripe, dark metallic gradient, high-contrast text and accent icon; selected style transfers by existing aria-pressed state with no target geometry changes. Isolated Chromium fixture RED 0/5 → GREEN 5/5 (1440×900, 390×844, 320×568, 844×390, 740×320); live browser assertions added. Full verification and visual review pending.
 - [ ] Audit existing typography, color/contrast, spacing, panel density, action hierarchy, primary/secondary/disabled/focus/pressed states and existing shared components. Preserve current brand unless verified reference directs otherwise.
 - [ ] Apply consistent motorsport visual language through existing scoped styles and components; ensure localization and reduced-motion, no new dependency or duplicate controls. Verify real screenshots and clickability.
 
 - [x] Improve HUD settings selected-row contrast using existing native radio/checkbox states. Isolated Chromium RED 0/4 → GREEN 4/4 (desktop, two portrait sizes, landscape), selection highlight transfers with real clicks and 44px row geometry is unchanged. Real settings browser regression extended; exact-HEAD acceptance pending.
 
 ### 02 — Racing HUD
+- [ ] Candidate speed numeral legibility: scale-relative dark glyph outline painted behind existing fill, tight unit shadow, no new DOM or animation; isolated Chromium fixture RED 0/15 → GREEN 15/15 (five viewports × normal/EMP/Freeze; simulated state colors). Live speedometer CSS regression extended; real snow/night captures, actual font rendering and full CI pending. Static CSS is shared across quality tiers; no new audio cue is warranted.
 - [x] Rank/leaderboard animation cancellation uses owned WAAPI handles rather than repeated getAnimations() style queries; clears bounded batches on rank/roster change and calm/pause. Isolated source guard and batch test RED 0/1 → GREEN 1/1 (100 idle cancels, two animation batches); full browser animation acceptance pending.
 - [x] Stop rewriting identical flight bank/streak CSS variables; preserve fade-out, idle animation suspension and boost restart. Isolated source execution with DOM adapter: 100 steady updates per variable now write once; existing two tests and new regression GREEN 3/3 (new regression RED 0/1). Full browser and GPU acceptance pending.
 - [x] Pause route preview removes the live nearby layer from finite full-route maps; streaming routes retain the local navigation viewport and remove live markers. Isolated source-executed clone preparation RED 0/2 → GREEN 2/2; full browser regression extended. Physical-device and streaming visual acceptance pending.

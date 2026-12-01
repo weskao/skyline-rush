@@ -35,6 +35,18 @@ for (const [name, viewport, locale] of [
       await expect(page.locator('#lobby-hero-track')).toHaveText(locale === 'zh-TW' ? '霓虹都會' : 'Neon Downtown');
       await expect(page.locator('#start-button')).toBeDisabled();
       await clickLobbyOption(page, '[data-track="coast"]');
+      const freeMode = page.locator('button[data-race-mode="free"]');
+      const classicMode = page.locator('button[data-race-mode="classic"]');
+      await clickLobbyOption(page, 'button[data-race-mode="free"]');
+      await expect(freeMode).toHaveAttribute('aria-pressed', 'true');
+      await expect(freeMode).toHaveCSS('color', 'rgb(255, 243, 232)');
+      await expect(freeMode).toHaveCSS('background-image', /linear-gradient/);
+      await expect(freeMode).toHaveCSS('box-shadow', /inset/);
+      await expect(classicMode).toHaveAttribute('aria-pressed', 'false');
+      await clickLobbyOption(page, 'button[data-race-mode="classic"]');
+      await expect(classicMode).toHaveAttribute('aria-pressed', 'true');
+      await expect(classicMode).toHaveCSS('background-image', /linear-gradient/);
+      await expect(freeMode).toHaveCSS('background-image', 'none');
       await expect(page.locator('.toolbar #settings-button')).toHaveCount(1);
       await expect(page.locator('#controls-button, #airflow-toggle, #settings-language .custom-select')).not.toHaveCount(0);
       for (const id of ['controls-button', 'airflow-toggle', 'settings-language'])

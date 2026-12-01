@@ -21,6 +21,10 @@ const hit = computed(() => playerHitView.emp > 0 ? 'emp' : playerHitView.freeze 
 /* Reserve the space of three tabular digits (including the shared -2px tracking).
    The unit stays in the same place as speed crosses 9/99; no frame-loop changes. */
 .speed-number > strong { min-inline-size: calc(3ch - 6px); text-align: end; flex-shrink: 0; }
+/* Tight, scale-relative outline reads on snow without masking the active sprint/debuff fill.
+   Paint stroke first to preserve the glyph interior; no filter or layout changes. */
+.speed-number > strong { -webkit-text-stroke: .025em #081629; paint-order: stroke fill; }
+.speed-number > span { text-shadow: 0 1px 2px #081629, 0 0 4px #081629; }
 .speed-hit-arc { opacity: 0; }
 .speedometer[data-debuff] .speed-number { position: relative; }
 .speedometer[data-debuff] .speed-number > strong,

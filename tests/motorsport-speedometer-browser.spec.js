@@ -21,6 +21,10 @@ for (const { width, height, touch } of cases) {
       await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(60_000) });
       const speed = page.locator('#speed');
       await expect(speed).toBeVisible();
+      // Keep the glyph edge readable on snow, bright road markings and dark streets without changing fill colors.
+      await expect(speed).toHaveCSS('-webkit-text-stroke-color', 'rgb(8, 22, 41)');
+      await expect(speed).toHaveCSS('paint-order', 'stroke');
+      expect(await speed.evaluate(node => parseFloat(getComputedStyle(node).webkitTextStrokeWidth))).toBeGreaterThanOrEqual(.8);
       const positions = await speed.evaluate(async node => {
         await document.fonts.ready;
         const previous = node.textContent;
