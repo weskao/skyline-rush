@@ -45,3 +45,20 @@ test('a delayed native close event does not detach the reopened modal history li
   assert.equal(f.count(), 0);
   assert.equal(f.dialog.open, false);
 });
+
+test('a completed exit animation cannot close a new modal session', async t => {
+  const f = fixture(t);
+  let resolveAnimation;
+  const animation = { finished: new Promise(resolve => { resolveAnimation = resolve; }), cancel() {} };
+  f.dialog.animate = () => animation;
+  f.navigation.open();
+  f.navigation.leave([{ opacity: 0 }], { duration: 100 });
+  resolveAnimation();
+  f.dialog.close();
+  f.navigation.open();
+  await Promise.resolve();
+  assert.equal(f.dialog.open, true);
+  assert.equal(f.count(), 1);
+  f.navigation.close(true);
+  f.closeEvent();
+});

@@ -32,7 +32,8 @@ export function dialogNavigation(dialog: HTMLDialogElement, beforeClose = () => 
     if (!dialog.open || leaving.length) return;
     const hold = { ...options, fill: 'forwards' as const };
     leaving = [dialog.animate(keyframes, hold), ...(backdrop ? [dialog.animate(keyframes, { ...hold, pseudoElement: '::backdrop' })] : [])];
-    void leaving[0]!.finished.then(() => close(), () => {});
+    const animation = leaving[0]!;
+    void animation.finished.then(() => { if (leaving[0] === animation) close(); }, () => {});
   }
   dialog.addEventListener('close', () => {
     // A queued native close event may arrive after a new modal session has opened.
