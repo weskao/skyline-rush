@@ -44,7 +44,7 @@ controls. Move the event-driven UI to Vue gradually; keep the hot paths plain JS
 - Not Vue reactive state: a reactive write per frame re-renders every frame.
 - Look up HUD elements once at startup, never `$()` / `querySelector` inside `updateUI` or any
   per-frame path.
-- Write `textContent`, `hidden`, `dataset` only when the value changed.
+- Write `textContent`, `hidden`, `dataset` only when the value changed. ResizeObserver publishers of rounded CSS geometry also skip equal values to avoid root style invalidation; guard `tests/hud-progress-offset.test.js`.
 - A HUD change follows `performance-review.md`: measure frame cost before and after.
 
 ## Preview Studio camera gestures

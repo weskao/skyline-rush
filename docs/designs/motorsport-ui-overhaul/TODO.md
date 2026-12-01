@@ -25,6 +25,7 @@ Base: develop `d0341e1d1035e2668dd8d638bb7c75105bf6850a` (2026-12-02). Implement
 - [x] Improve HUD settings selected-row contrast using existing native radio/checkbox states. Isolated Chromium RED 0/4 → GREEN 4/4 (desktop, two portrait sizes, landscape), selection highlight transfers with real clicks and 44px row geometry is unchanged. Real settings browser regression extended; exact-HEAD acceptance pending.
 
 ### 02 — Racing HUD
+- [x] Cache the rounded progress HUD bottom edge across ResizeObserver notifications; avoid duplicate root CSS variable writes (103 callbacks: 103 → 2 writes in LOCAL-NODE isolated regression, RED 0/1 → GREEN 1/1). Real responsive minimap/HUD acceptance pending; no GPU gain claimed.
 - [x] Implement stable three-digit speed readout; isolated Chromium RED 0/5 → GREEN 5/5 (1440×900, 1024×768, 390×844, 320×740, 844×390; extracted typography/markup, fallback font, not live game). Unit displacement 36–96px → 0.02px. Added live browser coverage; no audio or quality-tier change for static CSS.
 - [ ] Speedometer: validate real-game stable readout and improve glance readability against bright/dark road backgrounds without hiding existing speed, dial, status, Freeze/EMP or sprint feedback.
 - [ ] BOOST/NITRO/FLY: audit hierarchy, ready/active/depleted states, fuel/altitude and charge count; preserve existing tier captions, accessibility and actual values.
