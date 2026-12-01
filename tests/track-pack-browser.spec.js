@@ -341,3 +341,25 @@ test('each track pack keeps WebP artwork and overlays only the outer progress ri
     }
   }
 });
+
+test('native close of mandatory update releases its gate and allows a fresh retry', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', comfortable: true })));
+  await page.goto('/');
+  await page.locator('#startup-enter').click();
+  await waitForHome(page);
+  await page.evaluate(async () => {
+    const key = new URL('.skyline-packs/coast/low/track', document.baseURI);
+    await (await caches.open('skyline-rush:track-pack-receipts:v1')).put(key.href, new Response(JSON.stringify({ version: '0.9.0', signature: 'old-release' })));
+  });
+  const start = page.locator('#start-button'), gate = page.locator('#track-required-update');
+  await start.click();
+  await expect(gate).toBeVisible({ timeout: ciTimeout(10000) });
+  await gate.evaluate(dialog => dialog.close());
+  await expect(gate).toBeHidden();
+  await expect.poll(() => gate.evaluate(dialog => [dialog.onclose, dialog.oncancel, dialog.querySelector('#track-update-now').onclick, dialog.querySelector('#track-update-cancel').onclick].every(handler => handler === null))).toBe(true);
+  await expect(page.locator('#intro')).toBeVisible();
+  await start.click();
+  await expect(gate).toBeVisible({ timeout: ciTimeout(10000) });
+  await page.locator('#track-update-cancel').click();
+  await expect(gate).toBeHidden();
+});

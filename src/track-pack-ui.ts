@@ -317,18 +317,24 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
           if (done) return;
           done = true;
           controller.abort();
-          dialog.close();
-          resolve(allowed);
+          // Native close is cancellation, and a closed gate must not retain the old pack or handlers.
+          const accepted = allowed && dialog.open;
+          cancel.onclick = update.onclick = dialog.oncancel = dialog.onclose = null;
+          if (dialog.open) dialog.close();
+          resolve(accepted);
         };
         cancel.onclick = () => finish(false);
         dialog.oncancel = event => { event.preventDefault(); finish(false); };
+        dialog.onclose = () => { if (!dialog.open) finish(false); };
         update.onclick = async () => {
           update.disabled = true;
           try {
             await install(pack, state => {
+              if (done || !dialog.open) return;
               progress.textContent = (chinese() ? '正在更新 ' : 'Updating ') +
                 state.done + '/' + state.total + ' (' + Math.round(100 * state.done / Math.max(1, state.total)) + '%)';
             }, controller.signal);
+            if (done || !dialog.open) { finish(false); return; }
             if (await store.status(pack) !== 'ready' || await store.updateRequired(pack)) throw Error('Updated pack did not validate');
             finish(true);
           } catch (error) {

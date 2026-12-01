@@ -60,6 +60,7 @@ Design decision: retain Skyline Rush orange/cyan brand and actual 3D assets; use
 - [ ] Verify real touch, rotation, long press, pointer capture, pause/resume/restart/finish on iOS Safari/Chrome and Android Chrome; keyboard and mouse on desktop.
 
 ### 04 — Home, mode and track selection
+- [x] Mandatory track update gate releases its AbortController and dialog handlers on native close/cancel, settles false, and ignores progress from a closed session. Isolated exact-source gate settlement RED 0/2 → GREEN 2/2 (native close and explicit cancel); real Playwright native-close/reopen regression added, full worker acceptance pending.
 - [x] Reuse identical static route SVG nodes in Home/chooser rather than clone and replace on every selection; invalidate on actual geometry or localized label changes, and skip identical hero/still image source assignments. Bounded by existing two slots (no additional cache). Isolated source-extracted RED 0/1 → GREEN 1/1 with twenty repeat selections, geometry/locale changes and clearing; browser acceptance pending.
 - [x] Release discarded swipe preview canvas backing stores when replacing or clearing pages; preserve the retained outgoing frame and live WebGL canvas. Isolated source-extracted lifecycle RED 0/2 → GREEN 2/2; full swipe fixture regression added; browser/heap/GPU measurement pending.
 - [ ] Vehicle-led live showcase: audit framing, focus, camera controls and race CTA prominence; avoid new per-frame work, retain real 3D scene and existing camera presets.
