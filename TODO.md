@@ -1,3 +1,15 @@
+# HIGH PRIORITY (P1) — UI/UX improvements from shared design reference (2026-12-02)
+
+> Owner request: 根據此分享對話修改 UI、改善 UI/UX，列為高優先權處理。
+> Source of truth: [ChatGPT shared UI/UX reference](https://chatgpt.com/share/6b0ef622-7b64-83ee-aac6-cecf21b14abd).
+> Status: planned, not implemented. The shared page could not be retrieved when this task was recorded; its exact screen-by-screen requirements must be recovered before implementation. The acceptance checklist below is provisional and must not be treated as an approved redesign specification.
+
+- [ ] **P1 — UI/UX reference audit:** Open the shared conversation, recover the complete requested changes and any visual examples, compare them with the latest `develop`, and record the affected screens/components, explicit requirements and acceptance criteria. Identify already-implemented items rather than duplicating work.
+- [ ] **P1 — Design and implementation:** Apply the verified reference to the existing Skyline Rush UI, retaining its racing-game visual identity, shared controls, existing functionality and navigation. Improve visual hierarchy, typography, spacing, alignment, contrast, feedback and interactions where required by the reference. Reuse existing components; avoid unnecessary dependencies or broad rewrites.
+- [ ] **P1 — Responsive and accessibility acceptance:** Verify desktop, mobile portrait/landscape, tablet and foldable layouts; preserve safe areas, readable bilingual en/zh-TW text, keyboard focus, touch targets of at least 44 CSS px, reduced-motion behavior and unobstructed race controls. Capture before/after real-game screenshots of affected screens.
+- [ ] **P1 — TDD and performance:** Read `CLAUDE.md` and relevant scoped UI/performance rules before implementation; add targeted RED → GREEN → Refactor regression coverage for the confirmed requirements. Avoid unnecessary per-frame work and preserve gameplay physics, graphics quality, existing settings and save compatibility. Run targeted browser tests, `pnpm test`, typecheck, build and exact-HEAD CI; record evidence and actual-device limitations before marking complete.
+- [ ] **P1 — Integration:** Work on a dedicated branch from latest `develop` following the existing branch/release rules; merge back only after the required gates and review. Update the upcoming announcement only for verified player-facing changes. Do not release or change `main` as part of this TODO.
+
 # CI repair — shared selection and HUD regressions (2026-11-30)
 
 - [x] Inspect failed exact-HEAD CI 46304837952 and develop 46297801263: both fail all 16 browser shards; unit/cloud/World Tour passed on those heads.
