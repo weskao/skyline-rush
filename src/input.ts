@@ -81,7 +81,7 @@ export function createControls(target: ControlTarget = window, onAction: (action
   });
   listen<KeyboardEvent>(target, 'keyup', event => keys.delete(event.code));
   listen(target, 'blur', clear);
-  listen<DeviceOrientationEvent>(target, 'deviceorientation', event => {
+  function handleTilt(event: DeviceOrientationEvent): void {
     if (!tiltEnabled || defaultSettings()?.mode !== 'tilt' || defaultSettings()?.editing ||
       typeof event.gamma !== 'number' || !Number.isFinite(event.gamma) || typeof event.beta !== 'number' || !Number.isFinite(event.beta)) return;
     const angle = target.screen?.orientation?.angle ?? target.orientation ?? 0;
@@ -93,7 +93,7 @@ export function createControls(target: ControlTarget = window, onAction: (action
     tiltSteer = Math.abs(delta) < 2 ? 0 : Math.max(-1, Math.min(1, delta / 20)) * (defaultSettings()?.sensitivity ?? 1);
     tiltAt = Date.now();
     onTilt();
-  });
+  }
   for (const type of ['contextmenu', 'dragstart', 'selectstart']) {
     listen<Event>(target, type, event => event.preventDefault());
   }
@@ -210,9 +210,16 @@ export function createControls(target: ControlTarget = window, onAction: (action
         for (const [id, held] of pointers) pointers.set(id, held.filter(action => action !== 'fly'));
       }
     },
-    setTilt(enabled: boolean) { tiltEnabled = !!enabled; tiltBase = null; tiltSteer = 0; },
+    setTilt(enabled: boolean) {
+      if (enabled !== tiltEnabled) {
+        tiltEnabled = enabled;
+        if (enabled) target.addEventListener('deviceorientation', handleTilt as EventListener);
+        else target.removeEventListener('deviceorientation', handleTilt as EventListener);
+      }
+      tiltBase = null; tiltSteer = 0;
+    },
     toggleFly() { flyLatched = !flyLatched; },
     setFly(on: boolean) { flyLatched = Boolean(on); },
-    destroy() { clear(); cleanups.forEach(remove => remove()); },
+    destroy() { clear(); target.removeEventListener('deviceorientation', handleTilt as EventListener); tiltEnabled = false; cleanups.forEach(remove => remove()); },
   };
 }

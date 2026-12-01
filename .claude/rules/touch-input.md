@@ -79,4 +79,6 @@ Dropdowns are hidden while racing; every return to racing (start, restart, resum
 
 ## Tilt browser tests and motion readings
 
+Device orientation is subscribed only while Tilt is enabled. Switching modes or destroying controls removes the sensor listener; repeated activation must not duplicate it. Guard: `tests/input.test.js`.
+
 The granted Tilt mode falls back to Slide after 2.5 seconds without a reading. A Playwright command round trip must not determine when a simulated sensor first produces data. Observe the actual waiting state and supply the reading within the page; assert checked state, ready state, steering and recenter/reset separately. Preserve a dedicated no-reading fallback case and the denied-permission case. Do not extend the production timeout to make CI pass.

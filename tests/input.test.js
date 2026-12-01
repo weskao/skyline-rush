@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { getEventListeners } from 'node:events';
 import { createControls } from '../src/input.ts';
 import { DEFAULT_KEY_MAP } from '../src/key-map.ts';
 
@@ -527,4 +528,28 @@ test('clearing during a fold releases both captured thumbs and ignores their sub
   assert.equal(controls.read().steer, 0);
   assert.equal(controls.read().throttle, false);
   controls.destroy();
+});
+
+test('motion sensor listener follows Tilt activation and is removed on destroy', () => {
+  const target = new EventTarget();
+  target.screen = { orientation: { angle: 0 } };
+  let readings = 0;
+  const controls = createControls(target, () => {}, { getSettings: () => ({ mode: 'tilt', sensitivity: 1 }), onTilt: () => { readings++; } });
+  const count = () => getEventListeners(target, 'deviceorientation').length;
+  assert.equal(count(), 0, 'non-Tilt sessions must not subscribe to the motion sensor');
+  for (let i = 0; i < 20; i++) {
+    controls.setTilt(true); controls.setTilt(true);
+    assert.equal(count(), 1);
+    send(target, 'deviceorientation', { gamma: 10, beta: 30 });
+    send(target, 'deviceorientation', { gamma: 20, beta: 30 });
+    assert.equal(controls.read().steer, .5);
+    controls.setTilt(false); controls.setTilt(false);
+    assert.equal(count(), 0);
+    send(target, 'deviceorientation', { gamma: 30, beta: 30 });
+    assert.equal(controls.read().steer, 0);
+  }
+  assert.equal(readings, 40);
+  controls.setTilt(true);
+  controls.destroy();
+  assert.equal(count(), 0);
 });

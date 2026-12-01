@@ -36,6 +36,7 @@ Base: develop `d0341e1d1035e2668dd8d638bb7c75105bf6850a` (2026-12-02). Implement
 - [ ] Race feedback: event callouts, warnings, pickups, combo/landing, Freeze/EMP, countdown and GO; ensure the road and controls remain unobscured and avoid cue spam. Reuse existing audio/haptic system if needed.
 
 ### 03 — Mobile controls and layout
+- [x] Subscribe to deviceorientation only while Tilt is enabled; repeated activation never duplicates the listener, switching modes/destroy removes it and resets steering. Exact-source isolated event fixture RED 0/1 → GREEN 1/1 (20 activation cycles, 40 valid readings, no off-mode readings); full input suite and physical iOS/Android sensor acceptance pending.
 - [ ] Portrait: preserve a large playfield; separate steering, brake, BOOST, NITRO and FLY with 44px targets and safe-area clearance.
 - [ ] Short landscape: compact side rails, stable controls and telemetry, no clipping or hit-test/paint mismatch; retain AUTO GAS/NITRO behavior, custom layouts and foldable panes.
 - [ ] Verify real touch, rotation, long press, pointer capture, pause/resume/restart/finish on iOS Safari/Chrome and Android Chrome; keyboard and mouse on desktop.
