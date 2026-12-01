@@ -326,6 +326,7 @@ export function setupGarageUI({
     } else garageScreen.close();
   }
   garageScreen.addEventListener('close', () => {
+    if (garageScreen.open) return; // Ignore close tasks queued before a new Garage visit.
     window.removeEventListener('popstate', onGarageBack);
     leavingGarage = false;
     gestures.clear();
