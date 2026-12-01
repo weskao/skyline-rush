@@ -1,4 +1,4 @@
-import { setTextIfChanged as setHudText, setHiddenIfChanged as setHudHidden, setAttributeIfChanged as setHudAttr, createAnimationGate } from './hud-dom.ts';
+import { setTextIfChanged as setHudText, setHiddenIfChanged as setHudHidden, setAttributeIfChanged as setHudAttr, createAnimationGate, createAnimationBatch } from './hud-dom.ts';
 import { createFlightFxHud } from './flight-fx-hud.ts';
 import { trackProgressBottom } from './hud-progress-offset.ts';
 import { t, interpolate, getLocale, CATALOGS } from './i18n.ts';
@@ -47,7 +47,6 @@ interface HudOptions extends ModePanelOptions {
   reducedMotion: MediaQueryList;
 }
 export interface HudMemory { previousFuel: number; previousNitro: number }
-
 const HUD_NODE_IDS = ['race-length', 'ghost-split', 'style-score', 'aero-flow', 'aero-floor', 'aero-jet'];
 
 export function createRaceHud(options: HudOptions) {
@@ -68,6 +67,7 @@ export function createRaceHud(options: HudOptions) {
   const touchButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-control]')];
   const speedNeedle = $('#speed-needle');
   const positionChange = $('#position-change');
+  const positionMotion = createAnimationBatch(), leaderboardMotion = createAnimationBatch();
   const boostStatus = document.createElement('span');
   boostStatus.id = 'boost-status';
   boostStatus.className = 'boost-status';
@@ -122,18 +122,17 @@ export function createRaceHud(options: HudOptions) {
         positionChange.dataset.direction = ui.position!.dataset.direction = gained ? 'gained' : 'lost';
         positionChange.setAttribute('aria-label', L[gained ? 'hud.gained' : 'hud.lost']!);
         positionUntil = now + 1.2;
-        ui.position!.getAnimations().forEach(animation => animation.cancel());
-        positionChange.getAnimations().forEach(animation => animation.cancel());
+        positionMotion.cancel();
         if (!calm) {
-          ui.position!.animate([{ opacity: .4, transform: `rotateX(${gained ? '-' : ''}65deg)` }, { opacity: 1, transform: 'rotateX(0)' }], motionOptions('base'));
-          positionChange.animate([{ opacity: .35 }, { opacity: 1 }], motionOptions('slow'));
+          positionMotion.animate(ui.position!, [{ opacity: .4, transform: `rotateX(${gained ? '-' : ''}65deg)` }, { opacity: 1, transform: 'rotateX(0)' }], motionOptions('base'));
+          positionMotion.animate(positionChange, [{ opacity: .35 }, { opacity: 1 }], motionOptions('slow'));
         }
       }
       previousPosition = position;
     }
     setHudHidden(positionChange, race.phase !== 'racing' || now >= positionUntil);
     if (positionChange.hidden) delete ui.position!.dataset.direction;
-    if (calm || race.phase !== 'racing') for (const element of [ui.position!, positionChange]) element.getAnimations().forEach(animation => animation.cancel());
+    if (calm || race.phase !== 'racing') positionMotion.cancel();
   }
   function updateProgress(race: HudRace, car: HudRace): void {
     const clockState = raceClockState(race.phase);
@@ -289,6 +288,7 @@ export function createRaceHud(options: HudOptions) {
     if (names.join(',') !== roster) {
       roster = names.join(',');
       if (positionFieldSize) setHudText(positionFieldSize, names.length === 1 ? '' : `/ ${String(names.length).padStart(2, '0')}`);
+      leaderboardMotion.cancel();
       ui.leaderboard!.innerHTML = names.map(() => '<div class="racer"><span></span><i></i><strong></strong><span></span></div>').join('');
       leaderboardRows = [...ui.leaderboard!.children] as HTMLElement[];
       racerRows.clear();
@@ -300,11 +300,11 @@ export function createRaceHud(options: HudOptions) {
     }
     const racers: { name: string; distance: number; player?: boolean }[] = orderRaceLeaderboard([{ name: 'YOU', distance: car.distance, player: true }, ...race.rivals], race.course?.standings);
     const order = racers.map(racer => racer.name).join(',');
-    if (calm || race.phase !== 'racing') leaderboardRows.forEach(row => row.getAnimations().forEach(animation => animation.cancel()));
+    if (calm || race.phase !== 'racing') leaderboardMotion.cancel();
     if (order !== leaderboardOrder) {
       // FLIP reads geometry only on a rank change, with all reads batched before writes.
       const before = !calm && race.phase === 'racing' && leaderboardOrder ? new Map(leaderboardRows.map(row => [row, row.getClientRects().length ? row.getBoundingClientRect().top : NaN])) : null;
-      leaderboardRows.forEach(row => row.getAnimations().forEach(animation => animation.cancel()));
+      leaderboardMotion.cancel();
       ui.leaderboard!.replaceChildren(...racers.map(racer => racerRows.get(racer.name)!));
       // Phones show only the car ahead, YOU and the car behind (CSS hides the rest); first or last place shifts the window.
       const you = racers.findIndex(racer => racer.player);
@@ -312,7 +312,7 @@ export function createRaceHud(options: HudOptions) {
       racers.forEach((racer, i) => racerRows.get(racer.name)!.toggleAttribute('data-near', i >= first && i < first + 3));
       // A row hidden before (NaN start) just appears: `if (delta)` skips it.
       const moves = before ? leaderboardRows.map(row => [row, before.get(row)! - row.getBoundingClientRect().top] as const) : [];
-      for (const [row, delta] of moves) if (delta) row.animate([{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }], motionOptions('base'));
+      for (const [row, delta] of moves) if (delta) leaderboardMotion.animate(row, [{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }], motionOptions('base'));
       leaderboardOrder = order;
     }
     racers.forEach((racer, i) => {

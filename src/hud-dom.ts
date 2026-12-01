@@ -21,3 +21,18 @@ export function createAnimationGate(node: Pick<Element, 'animate' | 'getAnimatio
     cancel(): void { if (!live) return; live = false; node.getAnimations().forEach(animation => animation.cancel()); },
   };
 }
+
+/** Rank animations are owned by the HUD, so cancellation never needs a style/layout query.
+ * A batch is bounded by the position indicators or current roster and replaced on rank changes. */
+export function createAnimationBatch() {
+  const animations: Animation[] = [];
+  return {
+    animate(node: Pick<Element, 'animate'>, ...args: Parameters<Element['animate']>): void {
+      animations.push(node.animate(...args));
+    },
+    cancel(): void {
+      for (const animation of animations) animation.cancel();
+      animations.length = 0;
+    },
+  };
+}

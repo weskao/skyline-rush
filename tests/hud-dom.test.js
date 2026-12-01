@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { setTextIfChanged, setHiddenIfChanged, createAnimationGate } from '../src/hud-dom.ts';
+import { setTextIfChanged, setHiddenIfChanged, createAnimationGate, createAnimationBatch } from '../src/hud-dom.ts';
 
 // A DOM-like setter is enough to prove that high-frequency HUD updates do not
 // reassign properties when their displayed value is already current.
@@ -66,4 +66,22 @@ test('an unchanged HUD attribute is not rewritten: a same-value setAttribute sti
   setAttributeIfChanged(node, 'aria-pressed', 'true');
   assert.equal(writes, 2);
   assert.equal(attributes.get('aria-pressed'), 'true');
+});
+
+test('rank animations cancel only their own recorded animations without scanning the DOM on idle ticks', () => {
+  const hud = readFileSync(new URL('../src/race-hud.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(hud, /\.getAnimations\(/);
+  assert.match(hud, /leaderboardMotion\.cancel\(\);\s+ui\.leaderboard!\.innerHTML/);
+  const batch = createAnimationBatch();
+  let cancels = 0;
+  const row = { animate: () => ({ cancel: () => cancels++ }) };
+  for (let i = 0; i < 100; i++) batch.cancel();
+  assert.equal(cancels, 0);
+  batch.animate(row, [{ opacity: 0 }, { opacity: 1 }], 100);
+  batch.animate(row, [{ opacity: 1 }, { opacity: 0 }], 100);
+  for (let i = 0; i < 100; i++) batch.cancel();
+  assert.equal(cancels, 2);
+  batch.animate(row, [{ opacity: 0 }, { opacity: 1 }], 100);
+  batch.cancel();
+  assert.equal(cancels, 3);
 });
