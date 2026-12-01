@@ -78,8 +78,12 @@ export function setupRouteMapPreview(cards: readonly HTMLButtonElement[]): void 
     if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) navigation.close(true);
   });
   dialog.addEventListener('close', () => {
+    if (dialog.open) return; // A reopened preview owns the new SVG and trigger.
     map.replaceChildren();
-    origin?.focus({ preventScroll: true });
+    delete map.dataset.theme;
+    const trigger = origin;
+    origin = undefined;
+    if (document.activeElement === document.body || dialog.contains(document.activeElement)) trigger?.focus({ preventScroll: true });
   });
   relabel();
   onLocaleChange(relabel);

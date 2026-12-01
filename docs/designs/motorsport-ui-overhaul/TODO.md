@@ -68,7 +68,7 @@ Design decision: retain Skyline Rush orange/cyan brand and actual 3D assets; use
 - [x] Release discarded swipe preview canvas backing stores when replacing or clearing pages; preserve the retained outgoing frame and live WebGL canvas. Isolated source-extracted lifecycle RED 0/2 → GREEN 2/2; full swipe fixture regression added; browser/heap/GPU measurement pending.
 - [ ] Vehicle-led live showcase: audit framing, focus, camera controls and race CTA prominence; avoid new per-frame work, retain real 3D scene and existing camera presets.
 - [ ] Mode picker: improve hierarchy, compact labels, rules, active/locked/preview states and bilingual readability; keep all modes and selections.
-- [ ] Track picker: inspect cards, route previews, download/verify/retry/ready states and actual cache progress; preserve existing shared route dialog and remembered-track startup.
+- [ ] Track picker: inspect cards, route previews, download/verify/retry/ready states and actual cache progress; preserve existing shared route dialog and remembered-track startup. Follow-up: ignore stale native close events on reopened chooser/preview; actual close drops SVG, theme and origin reference without stealing focus from a later action. Extracted close-handler fixture RED 0/2 → GREEN 2/2; four-viewport Playwright regression added, pending full run.
 - [ ] Make primary race action and secondary Garage/Progress/Practice/Daily actions clear and reachable on all screen sizes; preserve keyboard focus and safe-area/scroll rules.
 
 ### 05 — Garage and customization

@@ -70,6 +70,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     pending?.focus();
   });
   dialog.addEventListener('close', () => {
+    if (dialog.open) return; // Ignore a queued close event from the previous visit.
     stage(cards.find(card => trackId(card) === getTrack()));
     opener.setAttribute('aria-expanded', 'false');
     // Native close restores the opener; do not steal focus from the next keyboard action.

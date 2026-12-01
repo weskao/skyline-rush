@@ -29,6 +29,13 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       await chooser.locator('[data-route-preview-for="neon"]').click();
       await settled(preview);
       await expect(preview.locator('.route-preview-map')).toHaveAttribute('data-theme', 'neon');
+      // A delayed native close task from the previous session must not clear a reopened preview.
+      await preview.evaluate(dialog => dialog.dispatchEvent(new Event('close')));
+      await expect(preview.locator('svg.route-overview')).toBeVisible();
+      await expect(preview.locator('.route-preview-map')).toHaveAttribute('data-theme', 'neon');
+      await chooser.evaluate(dialog => dialog.dispatchEvent(new Event('close')));
+      await expect(page.locator('#lobby-tracks-toggle')).toHaveAttribute('aria-expanded', 'true');
+      await expect(chooser.locator(`[data-track="${before}"]`)).toHaveAttribute('aria-pressed', 'true');
       await preview.locator('button').click();
       await expect(preview).toBeHidden();
       await expect(chooser).toBeVisible();
