@@ -109,3 +109,17 @@ test('result count-up only writes changed display values and always reaches the 
   for (let i = 0; i < 100; i++) animateResultCounts(counts, 1);
   assert.deepEqual(rows.map(row => row.writes), [2, 2, 2]);
 });
+
+test('solo result does not show a competitive field denominator in either locale', () => {
+  try {
+    for (const locale of ['en', 'zh-TW']) {
+      setLocale(locale);
+      const solo = resultView(race({ mode: 'time', rivals: [] }), finished());
+      assert.ok(solo.stats.includes('<strong>' + t('mode.solo') + '</strong>'));
+      assert.doesNotMatch(solo.stats, /<small> \/ 1<\/small>/);
+      assert.equal(solo.counts.length, 3);
+      const ranked = resultView(race({ rivals: [{}, {}, {}] }), finished());
+      assert.ok(ranked.stats.includes('<strong>1<small> / 4</small></strong>'));
+    }
+  } finally { setLocale('en'); }
+});

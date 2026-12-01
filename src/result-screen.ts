@@ -118,7 +118,7 @@ function standardView(race: FinishedRace, { best, record, medals, series, next }
       + (race.mode === 'gauntlet' ? ' ' + t('mode.hazardResult', { n: race.hazards.filter((h: { passed: boolean }) => h.passed).length, total: race.hazards.length }) : '')
       + (medals.length ? t('overlay.medal', { list: medals.map(id => t(`medal.${id}`)).join(t('list.separator')) }) : ''),
     ...(next ? { nextTrack: trackName(next, getLocale()) } : {}),
-    stats: `<div><span>${t('race.position')}</span><strong>${race.rivals.length ? result.position : t('mode.solo')}<small> / ${race.rivals.length + 1}</small></strong></div>`
+    stats: `<div><span>${t('race.position')}</span><strong>${race.rivals.length ? `${result.position}<small> / ${race.rivals.length + 1}</small>` : t('mode.solo')}</strong></div>`
       + row(t('result.yourTime'), timeString(displayedTime)) + row(t('result.best'), timeString(best))
       + (finishBadge ? row(getLocale() === 'zh-TW' ? '完賽名次徽章（僅展示）' : 'Placement badge (display only)',
         `<img class="result-trophy-art" src="${placementBadgeArtwork(finishBadge.tier, import.meta.env?.BASE_URL ?? '/').src}" width="96" height="96" alt="" aria-hidden="true" style="vertical-align:middle;object-fit:contain;margin-right:8px">${finishBadge.name}`) : ''),
