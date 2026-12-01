@@ -29,3 +29,10 @@ test('Garage exposes one labeled switch for ground and flight poses', () => {
   assert.match(actions[0], /:aria-checked="garageStudioView.mode === 'flight'"/);
   assert.match(actions[0], /<CollectibleIcon :name="pose" \/>/);
 });
+
+test('Garage history listener is attached only during an open visit and queued focus cannot escape its page', () => {
+  const source = readFileSync(new URL('../src/garage-ui.ts', import.meta.url), 'utf8');
+  assert.match(source, /garageScreen\.showModal\(\);\s*window\.addEventListener\('popstate', onGarageBack\)/);
+  assert.match(source, /garageScreen\.addEventListener\('close', \(\) => \{\s*window\.removeEventListener\('popstate', onGarageBack\)/);
+  assert.match(source, /queueMicrotask\(\(\) => \{\s*if \(garageScreen\.open && garageStudioView\.page === page\)/);
+});

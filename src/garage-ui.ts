@@ -220,7 +220,9 @@ export function setupGarageUI({
     syncSkins();
     followSection();
     inspectStudioAfterFrame();
-    queueMicrotask(() => (page === 'studio' ? preview : $('#garage-studio-open')).focus({ preventScroll: true }));
+    queueMicrotask(() => {
+      if (garageScreen.open && garageStudioView.page === page) (page === 'studio' ? preview : $('#garage-studio-open')).focus({ preventScroll: true });
+    });
   }
   function pushPage(page: 'home' | 'studio'): void {
     history.pushState({ ...(history.state ?? {}), [historyKey]: page }, '');
@@ -296,6 +298,7 @@ export function setupGarageUI({
     applyCar(() => validateEquippedCar(getStars()));
     clearControls();
     garageScreen.showModal();
+    window.addEventListener('popstate', onGarageBack);
     dockObserver.observe(dock, { attributes: true, attributeFilter: ['data-view'] });
     cue?.('ui');
     preview.append($('#world'));
@@ -313,7 +316,7 @@ export function setupGarageUI({
   });
   $('#garage-close').addEventListener('click', leaveGarage);
   garageScreen.addEventListener('cancel', event => { event.preventDefault(); leaveGarage(); });
-  window.addEventListener('popstate', () => {
+  function onGarageBack(): void {
     if (!garageScreen.open) return;
     if (leavingGarage) { continueGarageExit(); return; }
     const page = history.state?.[historyKey];
@@ -321,8 +324,10 @@ export function setupGarageUI({
       // A nested reward dialog owns its own history entry inside the same Garage page.
       if (page !== garageStudioView.page) showPage(page);
     } else garageScreen.close();
-  });
+  }
   garageScreen.addEventListener('close', () => {
+    window.removeEventListener('popstate', onGarageBack);
+    leavingGarage = false;
     gestures.clear();
     inspectionQueue.cancel();
     dockObserver.disconnect();
