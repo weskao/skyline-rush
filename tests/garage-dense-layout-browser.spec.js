@@ -69,6 +69,8 @@ for (const size of sizes) {
     const paints = page.getByRole('button', { name: 'Paints', exact: true });
     const effects = page.getByRole('button', { name: 'Effects', exact: true });
     await expect(cars).toHaveAttribute('aria-pressed', 'true');
+    await expect(cars).toHaveCSS('box-shadow', /inset/);
+    await expect(paints).toHaveCSS('box-shadow', 'none');
     await expect(page.locator('[data-paint="pearl"]')).toBeHidden();
     await expect(page.getByRole('button', { name: 'Missions', exact: true })).toBeInViewport();
     await expect(page.getByRole('button', { name: 'Demo Store', exact: true })).toBeInViewport();
@@ -79,6 +81,8 @@ for (const size of sizes) {
       expect(navigation.x).toBeGreaterThan(original.x + original.width);
     }
     await paints.click();
+    await expect(paints).toHaveCSS('box-shadow', /inset/);
+    await expect(cars).toHaveCSS('box-shadow', 'none');
     await expect(page.locator('[data-car="roadster"]')).toBeHidden();
     await page.locator('[data-paint="obsidian"]').click();
     await expect(page.locator('#garage-status')).toContainText(/unlocks at \d+ stars/);

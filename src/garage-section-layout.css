@@ -139,6 +139,7 @@
   background: #16475c;
   border-color: #72e4f3;
   color: #c6f9ff;
+  box-shadow: inset 0 -3px #72e4f3;
 }
 
 #garage-screen .garage-claim-count { display: block; color: #ffe298; line-height: 1.15; }
@@ -236,4 +237,11 @@ body[data-fold-axis="horizontal"] #garage-screen .garage-layout[data-demo-catalo
 /* At 320-360 px a 24 px icon wraps "Demo Store" onto a second line and pushes the Store offers below the fold. */
 @media (max-width: 360px) {
   #garage-screen .garage-section-nav button > .collectible-icon { inline-size: 16px; block-size: 16px; flex-basis: 16px; }
+}
+
+/* A selected category uses a stationary edge marker as well as colour; reduced motion
+   keeps the selected surface and focus ring without translating cards under the pointer. */
+@media (prefers-reduced-motion: reduce) {
+  #garage-screen .garage-collection :is(.paint-options button, .garage-vfx-category .garage-skin-card, .controls-reset, .garage-restore) { transition: none; transform: none; }
+  #garage-screen .garage-collection :is(.paint-options button, .controls-reset:not(:disabled), .garage-restore):is(:hover, :active) { transform: none; }
 }
