@@ -103,7 +103,7 @@ let cup = null; // Three unlocked point-to-point heats, with rival points carrie
 let stunt = null; // Timed score run composed of explicit point-to-point heats, never fake laps.
 const presentation = createPresentation(updateRaceHalfwayView);
 let presentationState = presentation.update(race, 0);
-let resultCounts = [];
+let resultCounts = [], lastResult;
 try { ({ audio, volume } = readAudio(localStorage)); } catch { /* Audio defaults to on when storage is blocked. */ }
 const keymap = setupKeyMapUI({ clearControls: () => controls.clear(), say });
 // Its action callback only runs on input, so the handlers declared further down are ready by then.
@@ -465,7 +465,6 @@ function phaseUI() {
   }
   phaseText();
 }
-let lastResult;
 // Text only, so a language switch re-renders the current phase without replaying its side effects (records, medals).
 function phaseText() {
   const phase = race.phase;
@@ -475,7 +474,8 @@ function phaseText() {
     ui['overlay-title'].textContent = t('overlay.pausedTitle');
     ui['overlay-copy'].textContent = t(tutorial ? 'tutorial.paused' : 'overlay.pausedCopy');
   }
-  if (phase !== 'finished' || lastResult?.race !== race) return;
+  if (phase !== 'finished') { lastResult = undefined; if (resultCounts.length) resultCounts = []; return; }
+  if (lastResult?.race !== race) return;
   resultCounts = renderResult(resultView(race, lastResult));
 }
 

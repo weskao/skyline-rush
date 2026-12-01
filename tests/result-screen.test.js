@@ -123,3 +123,29 @@ test('solo result does not show a competitive field denominator in either locale
     }
   } finally { setLocale('en'); }
 });
+
+test('phase text releases completed race and count references when leaving results', () => {
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  const body = main.slice(main.indexOf('function phaseText()'), main.indexOf('\nfunction updateUI('));
+  const fixture = new Function(`
+    let race = { phase: 'finished' }, lastResult = { race }, resultCounts = [];
+    let renders = 0;
+    const ui = new Proxy({}, { get: () => ({ setAttribute() {} }) });
+    const t = key => key, tutorial = false;
+    const resultView = (race, result) => result;
+    const renderResult = result => { renders++; return [{ element: {} }]; };
+    ${body}
+    return { update: phaseText, phase: value => { race.phase = value; },
+      refs: () => [lastResult, resultCounts.length, renders] };
+  `)();
+  fixture.update();
+  fixture.update();
+  assert.ok(fixture.refs()[0]);
+  assert.deepEqual(fixture.refs().slice(1), [1, 2], 'locale rerender retains current result');
+  fixture.phase('ready');
+  fixture.update();
+  assert.deepEqual(fixture.refs(), [undefined, 0, 2]);
+  fixture.phase('racing');
+  fixture.update();
+  assert.deepEqual(fixture.refs(), [undefined, 0, 2]);
+});
