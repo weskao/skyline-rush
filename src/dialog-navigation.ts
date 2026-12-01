@@ -34,12 +34,21 @@ export function dialogNavigation(dialog: HTMLDialogElement, beforeClose = () => 
     leaving = [dialog.animate(keyframes, hold), ...(backdrop ? [dialog.animate(keyframes, { ...hold, pseudoElement: '::backdrop' })] : [])];
     void leaving[0]!.finished.then(() => close(), () => {});
   }
-  dialog.addEventListener('close', () => leaving.splice(0).forEach(animation => animation.cancel()));
+  dialog.addEventListener('close', () => {
+    // A queued native close event may arrive after a new modal session has opened.
+    if (dialog.open) return;
+    cleanup();
+    pendingBack = false;
+    leaving.splice(0).forEach(animation => animation.cancel());
+  });
 
   dialog.addEventListener('keydown', event => event.stopPropagation());
   return {
     open() {
       if (dialog.open) return;
+      cleanup();
+      pendingBack = false;
+      leaving.splice(0).forEach(animation => animation.cancel());
       dialog.showModal();
       entry = `${performance.timeOrigin}:${++nextEntry}`;
       try {

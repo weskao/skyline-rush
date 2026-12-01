@@ -67,6 +67,7 @@ Design decision: retain Skyline Rush orange/cyan brand and actual 3D assets; use
 - [ ] Make primary race action and secondary Garage/Progress/Practice/Daily actions clear and reachable on all screen sizes; preserve keyboard focus and safe-area/scroll rules.
 
 ### 05 — Garage and customization
+- [x] Shared native dialog close removes its history listener and clears pending-back state, while a delayed close event cannot detach a reopened session. Isolated exact-source EventTarget adapter RED 1/2 → GREEN 2/2; twenty repeated sessions and immediate reopen covered. Full browser history/exit-animation acceptance pending.
 - [x] Cancel both stages of deferred Garage framing inspection on close; ignore stale callbacks across reopen, coalesce repeated requests and disconnect camera dock observer while Garage is closed. Isolated Node 22 queue RED 0/2 (missing cancellable API) → GREEN 2/2; full controller/browser acceptance pending.
 - [x] Scope Studio drag/pinch/wheel/keyboard listeners to the open Studio session; abort all seven listeners on exit/close, release captured pointers, preserve orbit restoration. Isolated Node 22 EventTarget RED 0/3 (missing lifecycle API and seven idle listeners) → GREEN 3/3, including 20 repeated visits; real browser acceptance pending.
 - [ ] Audit vehicle-first 3D inspection and camera presets; preserve existing car/equipment assets, all graphics tiers and unlock separation.
