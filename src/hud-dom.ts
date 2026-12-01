@@ -13,12 +13,15 @@ export function setAttributeIfChanged(node: Pick<Element, 'getAttribute' | 'setA
   if (node.getAttribute(name) !== value) node.setAttribute(name, value);
 }
 
-/** getAnimations() forces a style flush; an idle node skips it until it has started an animation again. */
-export function createAnimationGate(node: Pick<Element, 'animate' | 'getAnimations'>) {
-  let live = false;
+/** One owned callout animation; cancelling never queries style or unrelated CSS animations. */
+export function createAnimationGate(node: Pick<Element, 'animate'>) {
+  let animation: Animation | undefined;
   return {
-    animate(...args: Parameters<Element['animate']>): Animation { live = true; return node.animate(...args); },
-    cancel(): void { if (!live) return; live = false; node.getAnimations().forEach(animation => animation.cancel()); },
+    animate(...args: Parameters<Element['animate']>): Animation {
+      animation?.cancel();
+      return animation = node.animate(...args);
+    },
+    cancel(): void { animation?.cancel(); animation = undefined; },
   };
 }
 

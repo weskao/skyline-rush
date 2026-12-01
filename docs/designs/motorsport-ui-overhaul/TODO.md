@@ -53,7 +53,7 @@ Design decision: retain Skyline Rush orange/cyan brand and actual 3D assets; use
 - [ ] BOOST/NITRO/FLY: audit hierarchy, ready/active/depleted states, fuel/altitude and charge count; preserve existing tier captions, accessibility and actual values.
 - [ ] Hybrid/Competitive HUD: prioritize speed, race position, remaining distance, timer and road ahead; preserve saved preferences and optional widgets, avoid redundant indicators. Implementation: fix solo ↔ ranked field label when numeric rank is unchanged and reset arrow/owned animation on new race identity. Exact-source adapter RED 0/1 → GREEN 1/1; real-game browser regression added; full visual acceptance remains open.
 - [ ] Adaptive minimap: verify full/nearby modes, orange traveled route, gap markers, pause preview and existing device defaults; do not reimplement already merged changes.
-- [ ] Race feedback: event callouts, warnings, pickups, combo/landing, Freeze/EMP, countdown and GO; ensure the road and controls remain unobscured and avoid cue spam. Reuse existing audio/haptic system if needed.
+- [ ] Race feedback: event callouts, warnings, pickups, combo/landing, Freeze/EMP, countdown and GO; ensure the road and controls remain unobscured and avoid cue spam. Reuse existing audio/haptic system if needed. Follow-up: callout gate owns at most one Animation, cancels on replacement/hide, never queries getAnimations or cancels unrelated CSS animations. Extracted implementation RED 0/1 → GREEN 1/1, updated Node regression.
 
 ### 03 — Mobile controls and layout
 - [x] Subscribe to deviceorientation only while Tilt is enabled; repeated activation never duplicates the listener, switching modes/destroy removes it and resets steering. Exact-source isolated event fixture RED 0/1 → GREEN 1/1 (20 activation cycles, 40 valid readings, no off-mode readings); full input suite and physical iOS/Android sensor acceptance pending.
@@ -96,5 +96,7 @@ Design decision: retain Skyline Rush orange/cyan brand and actual 3D assets; use
 - [ ] Mark completed entries only when their stated acceptance evidence is available; update root TODO and upcoming notes only for verified player-visible changes.
 
 ## Execution notes
+
+Owner instruction (2026-12-02): defer the 30 currently unchecked acceptance items while continuing independent implementation; retain unchecked boxes and evidence, do not represent deferred items as passed or merge/release without required gates. Performance and resource lifecycle constraints still apply to every change; no CI waiting between independent tasks.
 
 Follow CLAUDE.md, scoped orientation, UI architecture, touch, phase-interaction, performance and CI rules plus docs/ui-change-checklist.md. Prefer existing Vue/TS and CSS, static UI shared across quality tiers, no new audio unless it serves a distinct player cue. The local execution environment currently cannot resolve github.com for git checkout and lacks pnpm; isolated checks and remote GitHub CI must be labeled accurately. The shared reference remains a source blocker for exact/full acceptance, not an excuse to stop independent improvements.

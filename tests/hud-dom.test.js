@@ -41,18 +41,23 @@ test('steady HUD visibility does not thrash the DOM', () => {
   assert.equal(writes, 1);
 });
 
-test('an idle HUD node never asks for its animations: getAnimations() forces a style flush every frame', () => {
-  let reads = 0, cancelled = 0;
-  const node = { animate: () => ({}), getAnimations: () => { reads++; return [{ cancel: () => cancelled++ }]; } };
+test('callout gate cancels only its own animation and never queries computed animation state', () => {
+  let reads = 0, cancelled = 0, unrelated = 0;
+  const owned = { cancel: () => cancelled++ };
+  const node = { animate: () => owned, getAnimations: () => { reads++; return [owned, { cancel: () => unrelated++ }]; } };
   const gate = createAnimationGate(node);
   for (let frame = 0; frame < 100; frame++) gate.cancel();
-  assert.equal(reads, 0, 'nothing started, nothing to cancel');
-  gate.animate([{ opacity: 0 }, { opacity: 1 }], 100);
+  assert.equal(reads, 0);
+  assert.equal(gate.animate([{ opacity: 0 }, { opacity: 1 }], 100), owned);
   for (let frame = 0; frame < 100; frame++) gate.cancel();
-  assert.equal(reads, 1, 'one read cancels what was started');
+  assert.equal(reads, 0, 'cancel owned animation without a style flush');
   assert.equal(cancelled, 1);
-  const hud = readFileSync(new URL('../src/race-hud.ts', import.meta.url), 'utf8');
-  assert.doesNotMatch(hud, /eventCallout\.getAnimations\(\)/, 'the callout cancels through the gate');
+  assert.equal(unrelated, 0);
+  gate.animate([{ opacity: 0 }, { opacity: 1 }], 100);
+  gate.animate([{ opacity: 1 }, { opacity: 0 }], 100);
+  assert.equal(cancelled, 2, 'replacement releases the previous animation');
+  gate.cancel();
+  assert.equal(cancelled, 3);
 });
 
 test('an unchanged HUD attribute is not rewritten: a same-value setAttribute still queues a mutation record', async () => {
