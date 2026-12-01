@@ -54,6 +54,7 @@ Base: develop `d0341e1d1035e2668dd8d638bb7c75105bf6850a` (2026-12-02). Implement
 - [ ] Audit dialogs and touch scrolling, controls and reward/equip flows; keep shared close buttons, no extra render loops or unnecessary expensive effects.
 
 ### 06 — Race results and progression
+- [x] Result count-up avoids rewriting identical rounded text while other numbers animate, retaining the exact final values and existing reduced-motion behavior. Isolated exact-source RED 0/1 → GREEN 1/1 (101 identical initial/final updates, 303 redundant writes → 0 per plateau); full result tests and real-device presentation pending.
 - [ ] Prioritize position, time, medal, score and personal record; retain existing data, records, localization and result variants.
 - [ ] Review existing animations; improve only where needed and keep reduced motion, no layout jumps, no repeated settlement.
 - [ ] Clear primary Next/Continue/Retry and secondary Choose track/Progress/Photo actions; retain cloud status, receipt details and actual clickability across landscape/portrait/desktop.

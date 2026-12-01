@@ -2,6 +2,7 @@ import { loadCircuitLapBest } from './circuit-records.ts';
 import { t, trackName, getLocale, applyI18n } from './i18n.ts';
 import { icon } from './icons.ts';
 import { timeString } from './time-format.ts';
+import { setTextIfChanged } from './hud-dom.ts';
 import { presentationPlacementBadge, placementBadgeArtwork } from './finish-placement-badge.ts';
 import { stuntMedal, stuntHeatContinues } from './stunt-attack.ts';
 import { sprintTotal, type SprintSeries } from './sprint-series.ts';
@@ -167,7 +168,7 @@ export interface ResultCount { element: HTMLElement; value: number; format(value
 export function animateResultCounts(counts: readonly ResultCount[], count: number): void {
   counts.forEach(({ element, value, format }, i) => {
     const progress = Math.max(0, Math.min(1, count * 3 - i));
-    element.textContent = format(value * (1 - (1 - progress) ** 3));
+    setTextIfChanged(element, format(value * (1 - (1 - progress) ** 3)));
   });
 }
 const FORMATS: Record<CountFormat, (value: number) => string> = {

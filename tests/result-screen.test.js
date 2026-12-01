@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { resultView, setupResultScreen } from '../src/result-screen.ts';
+import { resultView, setupResultScreen, animateResultCounts } from '../src/result-screen.ts';
 import { timeString } from '../src/time-format.ts';
 import { setLocale, t } from '../src/i18n.ts';
 
@@ -92,4 +92,20 @@ test('NEXT names the unlocked track and the result stats in the chosen language'
   setLocale('en');
   assert.equal(view.nextTrack, '霓虹都會');
   assert.match(view.stats, /你的時間/);
+});
+
+test('result count-up only writes changed display values and always reaches the final totals', () => {
+  const observed = () => {
+    let text = '', writes = 0;
+    return { get textContent() { return text; }, set textContent(value) { text = value; writes++; }, get writes() { return writes; } };
+  };
+  const rows = [observed(), observed(), observed()];
+  const counts = rows.map((element, i) => ({ element, value: [61.5, 60.25, 480][i], format: i < 2 ? timeString : value => String(Math.round(value)) }));
+  animateResultCounts(counts, 0);
+  for (let i = 0; i < 100; i++) animateResultCounts(counts, 0);
+  assert.deepEqual(rows.map(row => row.writes), [1, 1, 1]);
+  animateResultCounts(counts, 1);
+  assert.deepEqual(rows.map(row => row.textContent), ['01:01.50', '01:00.25', '480']);
+  for (let i = 0; i < 100; i++) animateResultCounts(counts, 1);
+  assert.deepEqual(rows.map(row => row.writes), [2, 2, 2]);
 });
