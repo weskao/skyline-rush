@@ -18,6 +18,9 @@ const hit = computed(() => playerHitView.emp > 0 ? 'emp' : playerHitView.freeze 
 </template>
 
 <style scoped>
+/* Reserve the space of three tabular digits (including the shared -2px tracking).
+   The unit stays in the same place as speed crosses 9/99; no frame-loop changes. */
+.speed-number > strong { min-inline-size: calc(3ch - 6px); text-align: end; flex-shrink: 0; }
 .speed-hit-arc { opacity: 0; }
 .speedometer[data-debuff] .speed-number { position: relative; }
 .speedometer[data-debuff] .speed-number > strong,

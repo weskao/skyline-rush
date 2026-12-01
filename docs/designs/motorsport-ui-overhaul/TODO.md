@@ -23,7 +23,8 @@ Base: develop `d0341e1d1035e2668dd8d638bb7c75105bf6850a` (2026-12-02). Implement
 - [ ] Apply consistent motorsport visual language through existing scoped styles and components; ensure localization and reduced-motion, no new dependency or duplicate controls. Verify real screenshots and clickability.
 
 ### 02 — Racing HUD
-- [ ] Speedometer: stabilize numerical readout and improve glance readability against bright/dark road backgrounds without hiding existing speed, dial, status, Freeze/EMP or sprint feedback.
+- [x] Implement stable three-digit speed readout; isolated Chromium RED 0/5 → GREEN 5/5 (1440×900, 1024×768, 390×844, 320×740, 844×390; extracted typography/markup, fallback font, not live game). Unit displacement 36–96px → 0.02px. Added live browser coverage; no audio or quality-tier change for static CSS.
+- [ ] Speedometer: validate real-game stable readout and and improve glance readability against bright/dark road backgrounds without hiding existing speed, dial, status, Freeze/EMP or sprint feedback.
 - [ ] BOOST/NITRO/FLY: audit hierarchy, ready/active/depleted states, fuel/altitude and charge count; preserve existing tier captions, accessibility and actual values.
 - [ ] Hybrid/Competitive HUD: prioritize speed, race position, remaining distance, timer and road ahead; preserve saved preferences and optional widgets, avoid redundant indicators.
 - [ ] Adaptive minimap: verify full/nearby modes, orange traveled route, gap markers, pause preview and existing device defaults; do not reimplement already merged changes.
