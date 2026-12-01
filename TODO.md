@@ -2,6 +2,7 @@
 
 > Owner request: 根據此分享對話修改 UI、改善 UI/UX，列為高優先權處理。
 > Source of truth: [ChatGPT shared UI/UX reference](https://chatgpt.com/share/6b0ef622-7b64-83ee-aac6-cecf21b14abd).
+> Implementation branch: `feature/ui-ux-motorsport-overhaul`. Detailed wave checklist, baseline, evidence and reference provenance: [dedicated TODO](docs/designs/motorsport-ui-overhaul/TODO.md).
 > Status: planned, not implemented. The shared page could not be retrieved when this task was recorded; its exact screen-by-screen requirements must be recovered before implementation. The acceptance checklist below is provisional and must not be treated as an approved redesign specification.
 
 - [ ] **P1 — UI/UX reference audit:** Open the shared conversation, recover the complete requested changes and any visual examples, compare them with the latest `develop`, and record the affected screens/components, explicit requirements and acceptance criteria. Identify already-implemented items rather than duplicating work.

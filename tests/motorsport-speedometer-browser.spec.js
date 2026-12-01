@@ -1,4 +1,5 @@
 import { test, expect, gotoHome } from './helpers/test.js';
+import { ciTimeout } from './helpers/ci.js';
 
 // Exercise the real mounted speedometer with its shipped fonts and styles.
 // Sample each digit count synchronously in one browser task; restore the live value before the next race tick.
@@ -13,10 +14,11 @@ for (const { width, height, touch } of cases) {
   test.describe(`speedometer at ${width}x${height}`, () => {
     test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
     test('speed unit stays in place through one, two and three digits', async ({ page }) => {
+      test.setTimeout(ciTimeout(90_000));
       await gotoHome(page);
       if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
       await page.locator('#start-button').click();
-      await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: 60000 });
+      await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(60_000) });
       const speed = page.locator('#speed');
       await expect(speed).toBeVisible();
       const positions = await speed.evaluate(async node => {
