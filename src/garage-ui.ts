@@ -214,6 +214,7 @@ export function setupGarageUI({
   function showPage(page: 'home' | 'studio'): void {
     if (page === 'home') gestures.clear();
     updateGarageStudioView({ page });
+    if (page === 'studio') gestures.start();
     delete preview.dataset.carInFrame;
     syncWorldCamera();
     getWorld()?.resize();

@@ -52,6 +52,8 @@ controls. Move the event-driven UI to Vue gradually; keep the hot paths plain JS
 - Read the camera's active orbit state when the first pointer starts a gesture. When the last pointer is released, restore that state and keep the adjusted pose. Fixed presets and keyboard rotation can both disable orbit independently of the orbit button. Guard: `tests/garage-studio-browser.spec.js`.
 - When an orbit stops or manual rotation takes over, start from the renderer's current angle. Keep orbit, zoom and camera reset visible without horizontal scrolling. Camera reset restores framing while preserving the displayed vehicle pose.
 
+- Garage Studio input is session-scoped: attach pointer/wheel/keyboard listeners only on Studio entry, abort them on Home/close, release owned pointer captures and clear contacts. Repeated visits must not accumulate listeners; preserve the last-contact orbit restore. Guard: `tests/garage-studio-gestures.test.js`.
+
 ## Types
 
 - **Strict `tsconfig.json` is authoritative** for TypeScript sources and Vue scripts.

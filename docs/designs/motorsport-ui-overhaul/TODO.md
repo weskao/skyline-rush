@@ -26,7 +26,7 @@ Base: develop `d0341e1d1035e2668dd8d638bb7c75105bf6850a` (2026-12-02). Implement
 
 ### 02 — Racing HUD
 - [x] Implement stable three-digit speed readout; isolated Chromium RED 0/5 → GREEN 5/5 (1440×900, 1024×768, 390×844, 320×740, 844×390; extracted typography/markup, fallback font, not live game). Unit displacement 36–96px → 0.02px. Added live browser coverage; no audio or quality-tier change for static CSS.
-- [ ] Speedometer: validate real-game stable readout and and improve glance readability against bright/dark road backgrounds without hiding existing speed, dial, status, Freeze/EMP or sprint feedback.
+- [ ] Speedometer: validate real-game stable readout and improve glance readability against bright/dark road backgrounds without hiding existing speed, dial, status, Freeze/EMP or sprint feedback.
 - [ ] BOOST/NITRO/FLY: audit hierarchy, ready/active/depleted states, fuel/altitude and charge count; preserve existing tier captions, accessibility and actual values.
 - [ ] Hybrid/Competitive HUD: prioritize speed, race position, remaining distance, timer and road ahead; preserve saved preferences and optional widgets, avoid redundant indicators.
 - [ ] Adaptive minimap: verify full/nearby modes, orange traveled route, gap markers, pause preview and existing device defaults; do not reimplement already merged changes.
@@ -44,6 +44,7 @@ Base: develop `d0341e1d1035e2668dd8d638bb7c75105bf6850a` (2026-12-02). Implement
 - [ ] Make primary race action and secondary Garage/Progress/Practice/Daily actions clear and reachable on all screen sizes; preserve keyboard focus and safe-area/scroll rules.
 
 ### 05 — Garage and customization
+- [x] Scope Studio drag/pinch/wheel/keyboard listeners to the open Studio session; abort all seven listeners on exit/close, release captured pointers, preserve orbit restoration. Isolated Node 22 EventTarget RED 0/3 (missing lifecycle API and seven idle listeners) → GREEN 3/3, including 20 repeated visits; real browser acceptance pending.
 - [ ] Audit vehicle-first 3D inspection and camera presets; preserve existing car/equipment assets, all graphics tiers and unlock separation.
 - [ ] Improve paint, effects and item-card hierarchy, preview, selection/equipped/locked/owned states, filters or navigation only where needed; no economy changes.
 - [ ] Audit dialogs and touch scrolling, controls and reward/equip flows; keep shared close buttons, no extra render loops or unnecessary expensive effects.
@@ -54,6 +55,7 @@ Base: develop `d0341e1d1035e2668dd8d638bb7c75105bf6850a` (2026-12-02). Implement
 - [ ] Clear primary Next/Continue/Retry and secondary Choose track/Progress/Photo actions; retain cloud status, receipt details and actual clickability across landscape/portrait/desktop.
 
 ### 07 — Acceptance and integration
+- [ ] **Mandatory resource lifecycle gate for every wave:** measure before/after draw calls, triangles, CPU/GPU frame p50/p95 at identical camera, quality, DPR and simulation; no extra draw calls for DOM-only styling, no quality downgrade to hide costs. Reuse shared geometry/materials/textures, bounded revision-aware caches and existing rendering pipeline; dispose owned geometry/materials/textures/render targets, revoke temporary object URLs, clear canvas snapshots, timers and RAF, disconnect observers and unsubscribe event/audio subscriptions when no longer needed. Preserve shared ownership and invalidate stale async callbacks. Verify at least 20 repeated Home/Garage/chooser/pause/results transitions and route switches with stable listener counts, heap/GPU resource counts and no idle rendering or post-close work; measure physical-device power/thermal separately. Any exception requires measured justification and explicit review.
 - [ ] For each behavioral change write RED, observe expected failure, implement minimum GREEN, rerun, refactor only with green; attach exact test evidence. Never check off an item solely because code was written.
 - [ ] Run `pnpm test`, `pnpm run typecheck`, `pnpm run build`, relevant Playwright suites and full-regression exact-HEAD CI; check all affected race modes and phases, both locales, all graphics tiers where relevant. Continue independent work while CI runs.
 - [ ] Measure frame time p50/p95 and draw calls on affected real-game scenes; preserve visual fidelity and physics; record physical-device/thermal/power limits honestly. No new full-screen effects or unnecessary per-frame DOM writes.
