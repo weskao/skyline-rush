@@ -72,7 +72,7 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
   for (const el of [impact, mode]) if (el) el.dataset.peripheral = 'true';
   let placing = false;
   const refresh = (): void => {
-    if (placing) return;
+    if (placing || !document.body.dataset.phase || document.body.dataset.phase === 'ready') return;
     placing = true;
     try {
       const safe = getComputedStyle(probe);
@@ -138,22 +138,41 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
         impactBox ? [impactBox] : [], true);
     } finally { placing = false; }
   };
-  window.addEventListener('resize', refresh, { passive: true });
-  window.addEventListener('foldablelayoutchange', refresh);
-  const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(refresh);
-  // Only structural layout changes invalidate placements; numeric HUD text changes every tick.
-  for (const block of blocks.filter(el => el.matches('.race-progress, .leaderboard, .race-route-map, .mode-indicator, .flight-telemetry')))
-    observer?.observe(block);
-  new MutationObserver(refresh).observe(document.body, { attributes: true, attributeFilter: ['data-hud-mode', 'data-fold-axis', 'data-phase'] });
+  observeRaceFeedbackLayout(refresh, blocks.filter(el => el.matches('.race-progress, .leaderboard, .race-route-map, .mode-indicator, .flight-telemetry')), controls);
+  return { refresh };
+}
+
+/** Keep a single phase watcher for the app lifetime; watch geometry only while the race HUD is in use. */
+export function observeRaceFeedbackLayout(refresh: () => void, blocks: readonly HTMLElement[], controls: readonly HTMLElement[]): void {
+  let active = false;
+  const geometry = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(refresh);
+  const changes = new MutationObserver(refresh);
   const watch = (id: string, attributeFilter: string[]): void => {
     const el = document.getElementById(id);
-    if (el) new MutationObserver(refresh).observe(el, { attributes: true, attributeFilter });
+    if (el) changes.observe(el, { attributes: true, attributeFilter });
   };
-  // Steering mode can toggle a CSS transform on telemetry without resizing it.
-  // Hand and size move or resize the controls; a custom layout writes each button's inline left/top (never per frame).
-  watch('touch-controls', ['data-steer-mode', 'data-fold-axis', 'data-hand', 'data-size']);
-  for (const el of controls) new MutationObserver(refresh).observe(el, { attributes: true, attributeFilter: ['style'] });
-  // The GO countdown hides the flight telemetry via CSS :has(); when GO clears, that space is taken again.
-  watch('countdown', ['hidden']);
-  return { refresh };
+  const sync = (): void => {
+    const phase = document.body.dataset.phase;
+    const next = !!phase && phase !== 'ready';
+    if (next !== active) {
+      active = next;
+      if (active) {
+        window.addEventListener('resize', refresh, { passive: true });
+        window.addEventListener('foldablelayoutchange', refresh);
+        for (const block of blocks) geometry?.observe(block);
+        changes.observe(document.body, { attributes: true, attributeFilter: ['data-hud-mode', 'data-fold-axis'] });
+        watch('touch-controls', ['data-steer-mode', 'data-fold-axis', 'data-hand', 'data-size']);
+        for (const el of controls) changes.observe(el, { attributes: true, attributeFilter: ['style'] });
+        watch('countdown', ['hidden']);
+      } else {
+        window.removeEventListener('resize', refresh);
+        window.removeEventListener('foldablelayoutchange', refresh);
+        geometry?.disconnect();
+        changes.disconnect();
+      }
+    }
+    if (active) refresh();
+  };
+  new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-phase'] });
+  sync();
 }
