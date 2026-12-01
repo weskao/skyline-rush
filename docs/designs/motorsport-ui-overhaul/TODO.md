@@ -59,6 +59,7 @@ Base: develop `d0341e1d1035e2668dd8d638bb7c75105bf6850a` (2026-12-02). Implement
 - [ ] Audit dialogs and touch scrolling, controls and reward/equip flows; keep shared close buttons, no extra render loops or unnecessary expensive effects.
 
 ### 06 — Race results and progression
+- [x] Enlarge result metric labels from 8px to 10px, increase weight and tighten tracking without changing values, markup or animation. LOCAL-CHROME extracted CSS/markup RED 0/6 → GREEN 6/6 (desktop, phone portrait 390/320, short landscape 844/667 and simulated fold pane; fallback font, no live game). No horizontal overflow or extra stat rows; stat block height increases 3–6px. Rejected .07em tracking (extra row at 320px); shipped .03em. Extended live result tests; overlay-fit/actual-device acceptance pending.
 - [x] Result count-up avoids rewriting identical rounded text while other numbers animate, retaining the exact final values and existing reduced-motion behavior. Isolated exact-source RED 0/1 → GREEN 1/1 (101 identical initial/final updates, 303 total writes → 3 per plateau (300 redundant writes removed)); full result tests and real-device presentation pending.
 - [ ] Prioritize position, time, medal, score and personal record; retain existing data, records, localization and result variants.
 - [ ] Review existing animations; improve only where needed and keep reduced motion, no layout jumps, no repeated settlement.

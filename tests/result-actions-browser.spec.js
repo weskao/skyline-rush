@@ -49,6 +49,9 @@ for (const [name, viewport, hasTouch] of [
 
   test('finished race brand returns to the lobby without reloading', async ({ gameplayPage: page }) => {
     await finishRace(page, { rivalsFirst: true });
+    const labels = page.locator('#result-stats > div > span');
+    expect(await labels.count()).toBeGreaterThan(0);
+    for (const label of await labels.all()) await expect(label).toHaveCSS('font-size', '10px');
     const origin = await page.evaluate(() => performance.timeOrigin);
     await page.locator('.brand').click();
     await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
