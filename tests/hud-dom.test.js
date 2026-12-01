@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { setTextIfChanged, setHiddenIfChanged, createAnimationGate, createAnimationBatch } from '../src/hud-dom.ts';
+import { setTextIfChanged, setHiddenIfChanged, createAnimationGate, createAnimationBatch, setTransformIfChanged } from '../src/hud-dom.ts';
 
 // A DOM-like setter is enough to prove that high-frequency HUD updates do not
 // reassign properties when their displayed value is already current.
@@ -84,4 +84,19 @@ test('rank animations cancel only their own recorded animations without scanning
   batch.animate(row, [{ opacity: 0 }, { opacity: 1 }], 100);
   batch.cancel();
   assert.equal(cancels, 3);
+});
+
+test('stationary gauges do not rewrite transforms and changing telemetry remains exact', () => {
+  let value = '', writes = 0;
+  const node = { style: { get transform() { return value; }, set transform(next) { writes++; value = next; } } };
+  for (let i = 0; i < 100; i++) setTransformIfChanged(node, 'scaleX(0.5)');
+  assert.equal(writes, 1);
+  setTransformIfChanged(node, 'scaleX(0.75)');
+  assert.equal(value, 'scaleX(0.75)');
+  assert.equal(writes, 2);
+  setTransformIfChanged(node, 'scaleX(0)');
+  assert.equal(value, 'scaleX(0)');
+  assert.equal(writes, 3);
+  const hud = readFileSync(new URL('../src/race-hud.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(hud, /\.style\.transform\s*=/);
 });

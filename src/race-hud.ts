@@ -1,4 +1,4 @@
-import { setTextIfChanged as setHudText, setHiddenIfChanged as setHudHidden, setAttributeIfChanged as setHudAttr, createAnimationGate, createAnimationBatch } from './hud-dom.ts';
+import { setTextIfChanged as setHudText, setHiddenIfChanged as setHudHidden, setAttributeIfChanged as setHudAttr, createAnimationGate, createAnimationBatch, setTransformIfChanged } from './hud-dom.ts';
 import { createFlightFxHud } from './flight-fx-hud.ts';
 import { trackProgressBottom } from './hud-progress-offset.ts';
 import { t, interpolate, getLocale, CATALOGS } from './i18n.ts';
@@ -112,7 +112,7 @@ export function createRaceHud(options: HudOptions) {
 
   function updateSpeedAndPosition(now: number, race: HudRace, car: HudRace, calm: boolean): void {
     setHudText(ui.speed!, String(Math.round(car.speed * 3.6)));
-    speedNeedle.style.transform = `rotate(${-70 + Math.min(1, car.speed / (MAX_SPEED + 30)) * 140}deg)`;
+    setTransformIfChanged(speedNeedle as SVGElement, `rotate(${-70 + Math.min(1, car.speed / (MAX_SPEED + 30)) * 140}deg)`);
     const position = racePosition(race);
     if (previousPosition !== position) {
       ui.position!.textContent = race.rivals.length ? String(position).padStart(2, '0') : '—';
@@ -150,7 +150,7 @@ export function createRaceHud(options: HudOptions) {
       setHudAttr(split, 'data-ahead', String(delta >= 0));
     }
     setHudText(ui['fuel-value']!, String(Math.round(car.fuel)));
-    ui['fuel-fill']!.style.transform = `scaleX(${car.fuel / 100})`;
+    setTransformIfChanged(ui['fuel-fill']!, `scaleX(${car.fuel / 100})`);
     setHudAttr(ui['fuel-meter']!, 'aria-valuenow', String(Math.round(car.fuel)));
     setHudAttr(ui['fuel-meter']!, 'aria-valuetext', `${car.fuel < 20 ? L['hud.lowCharge'] : ''}${Math.round(car.fuel)}%`);
     const pickup = fuelCue.update(race.phase === 'racing', race.elapsed, car.pickup);
@@ -178,7 +178,7 @@ export function createRaceHud(options: HudOptions) {
       : state === 'active' ? tierCaption : interpolate(L['hud.nitroCount']!, { n: car.nitro.toFixed(2) }));
     for (const [index, segment] of nitroSegments.entries()) {
       const fill = Math.min(1, Math.max(0, car.nitro - index));
-      (segment.firstElementChild as HTMLElement).style.transform = `scaleX(${fill})`;
+      setTransformIfChanged(segment.firstElementChild as HTMLElement, `scaleX(${fill})`);
       segment.classList.toggle('is-full', fill === 1);
       if (fill === 1 && previousNitro < index + 1 && race.phase === 'racing' && !visual.comfortable && !reducedMotion.matches) {
         segment.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 450 });
@@ -361,7 +361,7 @@ export function createRaceHud(options: HudOptions) {
       : car.exhausted ? interpolate(L['hud.rechargeRoad']!, { action: tap ? L['hud.tapLand']! : release }) : car.speed < 18 ? interpolate(L['hud.reachLift']!, { hold }) : depleted ? L['hud.charging']! : interpolate(L[tap ? 'hud.lift' : 'hud.liftLand']!, { hold }));
     setHudText(ui['fuel-caption']!, race.modifier === 'no-flight' ? L['daily.flightDisabled.fuel']! : car.exhausted ? interpolate(L['hud.toRecharge']!, { action: tap ? L['hud.land']! : release }) : L[race.trackId === 'tokyo' && car.section === 'boost-tunnel' && car.altitude < .1 && car.speed >= 20 ? 'hud.tokyoChargeZone' : car.boosting ? 'hud.sharedCharge' : car.thrusting ? 'hud.thrustersOn' : flying ? !input.fly && car.fuel < 100 ? 'hud.glideRecharge' : 'hud.descendRoad' : 'hud.groundRecharge']!);
     setHudText(ui['climb-rate']!, `${car.verticalSpeed >= 0 ? '+' : ''}${car.verticalSpeed.toFixed(1)} M/S`);
-    ui['height-indicator']!.style.transform = `translateY(${-Math.max(0, car.altitude) / 12 * 110}px)`;
+    setTransformIfChanged(ui['height-indicator']!, `translateY(${-Math.max(0, car.altitude) / 12 * 110}px)`);
     updateBoostAndFeedback(now, race, car, nitroActive, flying, calm);
     updateImpact(car, race.elapsed, race.phase === 'racing');
     updateTouchButtons(race, input, tap);

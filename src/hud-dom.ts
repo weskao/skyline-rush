@@ -36,3 +36,8 @@ export function createAnimationBatch() {
     },
   };
 }
+
+/** Inline style read, not computed style: preserve exact gauge motion without redundant setters. */
+export function setTransformIfChanged(node: Pick<HTMLElement | SVGElement, 'style'>, value: string): void {
+  if (node.style.transform !== value) node.style.transform = value;
+}
