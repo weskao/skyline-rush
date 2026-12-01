@@ -248,7 +248,7 @@ export function setupTrackSwipeUI({ getRace, getWorld, selectedRace, previewOnly
   function cancelSwipe() {
     swipe = null; swipeTarget = null;
     if (swipeChip.dataset.state === 'drag') swipeChip.dataset.state = '';
-    if (getRace().phase !== 'ready') { resetSwipe(); return; }
+    if (getRace().phase !== 'ready') { clearTimeout(swipeChipTimer); swipeChip.dataset.state = ''; resetSwipe(); return; }
     if (!swipeSceneStep) return;
     const restore = () => {
       swipeBusy = false;

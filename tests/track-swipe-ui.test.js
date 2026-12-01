@@ -76,13 +76,13 @@ function swipeFixture(t, tracks = ['coast', 'neon']) {
     }
   }
   const canvas = new Node();
-  const home = new Node();
+  const home = new Node(), chip = new Node();
   const buttons = tracks.map(track => Object.assign(new Node(), {
     dataset: track === 'dune-tempest' ? { upcomingTrack: track } : { track },
   }));
   const document = Object.assign(new Node(), {
     createElement: tag => Object.assign(new Node(), { tagName: tag.toUpperCase() }),
-    querySelector: selector => selector === '#world' ? canvas : selector === '#intro' ? home : selector === 'dialog[open]' ? null : new Node(),
+    querySelector: selector => selector === '#world' ? canvas : selector === '#intro' ? home : selector === '#track-swipe' ? chip : selector === 'dialog[open]' ? null : new Node(),
     querySelectorAll: () => buttons,
   });
   const saves = new Map();
@@ -112,7 +112,7 @@ function swipeFixture(t, tracks = ['coast', 'neon']) {
     button: 0, pointerType: 'touch', pointerId: 1, clientX: x, clientY: 300,
   }));
   return {
-    canvas, captures, world, getRace: () => race, selectedRace: trackId => ({ ...race, trackId }),
+    canvas, chip, captures, world, getRace: () => race, selectedRace: trackId => ({ ...race, trackId }),
     getWorld: () => world, applyTrack: trackId => {
       selected++; active = trackId;
       if (trackId === 'dune-tempest') world.setUpcomingTrack(trackId);
@@ -313,4 +313,19 @@ test('discarded swipe snapshots release backing storage while the kept page stay
     for (const page of pages) { assert.equal(page.width, 0); assert.equal(page.height, 0); }
     assert.equal(fixture.canvas.width, 800, 'live WebGL canvas is not disposed');
   } finally { fixture.getRace().phase = 'racing'; cancelSwipe(); }
+});
+
+test('leaving Home cancels the swipe hint instead of keeping its timeout alive in a race', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { setupTrackSwipeUI } = await import('../src/track-swipe-ui.ts');
+  const fixture = swipeFixture(t);
+  const { showSwipeHint, cancelSwipe } = setupTrackSwipeUI(fixture);
+  showSwipeHint();
+  assert.equal(fixture.chip.dataset.state, 'hint');
+  fixture.getRace().phase = 'racing';
+  cancelSwipe();
+  assert.equal(fixture.chip.dataset.state, '');
+  fixture.chip.dataset.state = 'new-session';
+  t.mock.timers.tick(6000);
+  assert.equal(fixture.chip.dataset.state, 'new-session', 'old Home timer must not mutate another session');
 });
