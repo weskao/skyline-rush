@@ -37,7 +37,12 @@ export function createAnimationBatch() {
   };
 }
 
-/** Inline style read, not computed style: preserve exact gauge motion without redundant setters. */
+// CSSOM canonicalizes precision and calc() order. Keep the last requested and actual
+// value, weakly keyed by its owner; a direct external style change invalidates the hit.
+const transforms = new WeakMap<object, { requested: string; serialized: string }>();
 export function setTransformIfChanged(node: Pick<HTMLElement | SVGElement, 'style'>, value: string): void {
-  if (node.style.transform !== value) node.style.transform = value;
+  const current = node.style.transform, previous = transforms.get(node);
+  if (current === value || previous?.requested === value && previous.serialized === current) return;
+  node.style.transform = value;
+  transforms.set(node, { requested: value, serialized: node.style.transform });
 }

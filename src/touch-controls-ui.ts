@@ -1,4 +1,5 @@
 import { t } from './i18n.ts';
+import { setTransformIfChanged } from './hud-dom.ts';
 import { controlSettings, CONTROLS_KEY, normalizeOrientationLayouts, readOrientationLayouts, writeOrientationLayouts, orientationForViewport, type ControlPreferences } from './control-settings.ts';
 import type { createControls } from './input.ts';
 import { placeInVisibleSegment, type FoldableLayout } from './foldable-layout.ts';
@@ -112,9 +113,10 @@ export function setupTouchControlsUI({ controls, getRacePhase, isTutorialActive,
   const clampPad = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
   // Ring/knob sit at the pad's top-left in CSS; transform alone moves them (percentages centre each on its point).
   function placePad(el: HTMLElement, x: number, y: number, opacity: string): void {
-    el.style.transform = `translate(calc(${x}px - 50%), calc(${y}px - 50%))`;
-    el.style.opacity = opacity;
-    el.style.transition = reducedMotion.matches ? 'none' : 'opacity 0.6s ease';
+    setTransformIfChanged(el, `translate(calc(${x}px - 50%), calc(${y}px - 50%))`);
+    if (el.style.opacity !== opacity) el.style.opacity = opacity;
+    const transition = reducedMotion.matches ? 'none' : 'opacity 0.6s'; // CSSOM omits default ease
+    if (el.style.transition !== transition) el.style.transition = transition;
   }
   function drawPad(showActive = true): void {
     const rect = pad.getBoundingClientRect();

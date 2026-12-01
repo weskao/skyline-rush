@@ -100,3 +100,20 @@ test('stationary gauges do not rewrite transforms and changing telemetry remains
   const hud = readFileSync(new URL('../src/race-hud.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(hud, /\.style\.transform\s*=/);
 });
+
+test('CSSOM precision and calc normalization do not defeat transform caching; external writes invalidate the cache', () => {
+  for (const [requested, serialized] of [
+    ['scaleX(0.123456789)', 'scaleX(0.123457)'],
+    ['rotate(-12.123456789deg)', 'rotate(-12.1235deg)'],
+    ['translate(calc(20.32123123px - 50%), calc(50px - 50%))', 'translate(calc(-50% + 20.3212px), calc(-50% + 50px))'],
+  ]) {
+    let value = '', writes = 0;
+    const node = { style: { get transform() { return value; }, set transform(next) { writes++; value = next === requested ? serialized : next; } } };
+    for (let i = 0; i < 100; i++) setTransformIfChanged(node, requested);
+    assert.equal(writes, 1);
+    value = 'none';
+    setTransformIfChanged(node, requested);
+    assert.equal(writes, 2);
+    assert.equal(value, serialized);
+  }
+});
