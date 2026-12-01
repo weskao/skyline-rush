@@ -2,6 +2,7 @@ import { SWIPE_EDGE_PX, swipeAxis, swipeDistance, swipeOffset, swipeStep, liveSw
 import { trackName, getLocale, t } from './i18n.ts';
 import { isUpcomingTrack, upcomingTrackName, type PreviewTrackId } from './upcoming-tracks.ts';
 import { trackLandscapeHomeScale } from './landscape-home-scale.ts';
+import { captureSwipeFrame, releaseSwipeSnapshot } from './track-swipe-snapshot.ts';
 
 interface SwipeStart {
   button: number;
@@ -133,16 +134,6 @@ export function setupTrackSwipeUI({ getRace, getWorld, selectedRace, previewOnly
     return page;
   }
 
-  function captureSwipeFrame(id: string): HTMLCanvasElement {
-    const canvas = document.createElement('canvas');
-    canvas.dataset.swipeTrack = id;
-    canvas.width = worldCanvas.width;
-    canvas.height = worldCanvas.height;
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('Swipe snapshot context unavailable');
-    context.drawImage(worldCanvas, 0, 0);
-    return canvas;
-  }
 
   function stopHandoff() {
     if (!handoff) return;
@@ -153,7 +144,7 @@ export function setupTrackSwipeUI({ getRace, getWorld, selectedRace, previewOnly
 
   function replaceSwipePages(...pages: HTMLElement[]): void {
     for (const page of swipeScenes.children) if (page.tagName === 'CANVAS' && !pages.includes(page as HTMLElement) && page !== handoff?.page) {
-      (page as HTMLCanvasElement).width = (page as HTMLCanvasElement).height = 0;
+      releaseSwipeSnapshot(page);
     }
     swipeScenes.replaceChildren(...pages);
   }
@@ -194,13 +185,13 @@ export function setupTrackSwipeUI({ getRace, getWorld, selectedRace, previewOnly
     if (world) try {
       const fromStageReady = world.setUpcomingTrack(fromStage);
       if (!current && (!fromStage || fromStageReady) && world.renderSnapshot(getRace(), time)) {
-        current = captureSwipeFrame(fromId);
+        current = captureSwipeFrame(worldCanvas, fromId);
       }
       const target = toStage ? getRace() : selectedRace(toId);
       const stageReady = world.setUpcomingTrack(toStage);
       if (toStage ? stageReady : target.trackId === toId) {
         neighborDrawn = world.renderSnapshot(target, time);
-        if (neighborDrawn) neighbor = captureSwipeFrame(toId);
+        if (neighborDrawn) neighbor = captureSwipeFrame(worldCanvas, toId);
       }
     } catch (error) {
       console.warn('Preview snapshot unavailable:', error);
