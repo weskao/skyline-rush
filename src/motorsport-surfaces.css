@@ -185,3 +185,27 @@
 /* Keep NEW and the next-race action visible, but stop their decorative perpetual paint work. */
 #intro.lobby-compact :is(.garage-button, .garage-new-tag),
 #race-overlay .next-button, #race-overlay .next-button::after { animation: none; }
+
+/* Distinguish real outcomes without inventing rewards or replaying a result animation. */
+@media (forced-colors: none) {
+  body[data-phase="finished"]:not([data-tutorial]) #overlay-title[data-outcome="victory"] { color: var(--motorsport-warning); }
+  body[data-phase="finished"]:not([data-tutorial]) #overlay-title[data-outcome="failed"] { color: #ffaaa3; }
+  body[data-phase="finished"]:not([data-tutorial]) #overlay-title[data-outcome="complete"] { color: var(--motorsport-ink); }
+}
+/* Desktop rank and clock are one compact instrument; the map/mode anchors stay unchanged. */
+@media (min-width: 1200px) and (min-height: 701px) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .position-stat {
+    display: grid; grid-template-columns: auto auto; column-gap: 12px; align-items: end;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .position-stat > :is(.stat-label, .style-score) { grid-column: 1 / -1; }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .position-stat > .race-clock { margin: 0; align-self: center; }
+}
+/* One gauge instance. Preserve debuff and sprint state colours. */
+@media (forced-colors: none) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], .layout-editing) .speedometer {
+    border-radius: 12px 12px 5px 5px;
+    background: linear-gradient(180deg, #08121cbd, #08121c38);
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], .layout-editing) .speed-dial { stroke-width: 2; }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], .layout-editing) .speed-ticks > i { border-radius: 1px; }
+}

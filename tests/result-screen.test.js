@@ -151,3 +151,21 @@ test('phase text releases completed race and count references when leaving resul
   assert.deepEqual(fixture.refs(), [undefined, 0, 2]);
   assert.equal(fixture.clears(), 1, 'only the results exit releases its receipt session');
 });
+
+test('count-up reports completion so the frame loop can release result nodes', () => {
+  const element = { textContent: '' };
+  let formats = 0;
+  const counts = [{ element, value: 123, format(value) { formats++; return String(Math.round(value)); } }];
+  assert.equal(animateResultCounts(counts, .5), false);
+  assert.equal(animateResultCounts(counts, 1), true);
+  assert.equal(element.textContent, '123');
+  assert.equal(formats, 2);
+  assert.equal(animateResultCounts([], .1), true);
+});
+test('result outcome uses actual race success and ranked finish, never fake podium data', () => {
+  assert.equal(resultView(race(), finished()).outcome, 'victory');
+  assert.equal(resultView(race({ rivals: [] }), finished()).outcome, 'complete');
+  assert.equal(resultView(race({ result: { ...race().result, position: 2 } }), finished()).outcome, 'complete');
+  assert.equal(resultView(race({ mode: 'time', result: { ...race().result, success: false } }), finished()).outcome, 'failed');
+  assert.equal(resultView(race({ mode: 'time' }), finished()).outcome, 'complete');
+});

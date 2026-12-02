@@ -53,6 +53,7 @@ test('desktop race uses the original live gauge and outcome with a distinct resu
   await page.locator('#start-button').click();
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(60_000) });
   await expect(page.locator('#speed')).toHaveCount(1);
+  await expect(page.locator('.position-stat')).toHaveCSS('display', 'grid');
   const [dial, digits] = await Promise.all([page.locator('.speed-ticks').boundingBox(), page.locator('.speed-number').boundingBox()]);
   expect(dial).not.toBeNull();
   expect(digits).not.toBeNull();
@@ -64,6 +65,7 @@ test('desktop race uses the original live gauge and outcome with a distinct resu
   });
   await expect(page.locator('#race-overlay')).toBeVisible();
   await expect(page.locator('#result-stats')).toHaveCSS('display', 'grid');
+  await expect(page.locator('#overlay-title')).toHaveAttribute('data-outcome', /^(victory|complete|failed)$/);
   await expect(page.locator('.overlay-buttons')).toHaveCSS('display', 'grid');
   await expect(page.locator('#again-button')).toBeInViewport({ ratio: 1 });
   await page.locator('#again-button').click();

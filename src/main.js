@@ -495,7 +495,7 @@ function updateUI(now, input) {
       overlayActions.focus();
       void presentRaceAcquisitions(race, lastResult.settled, sound.cue, calmMotion(), chooseTrack);
     }
-    animateResultCounts(resultCounts, presentationState.count);
+    if (resultCounts.length && animateResultCounts(resultCounts, presentationState.count)) resultCounts = [];
   }
   hud.update(now, input);
 }

@@ -25,6 +25,7 @@ export interface FinishedResult {
 type CountFormat = 'time' | 'style';
 export interface ResultView {
   title: string;
+  outcome?: 'victory' | 'failed' | 'complete';
   copy: string;
   /** Result stat rows (static markup built from translated strings and numbers). */
   stats: string;
@@ -157,6 +158,7 @@ const VIEWS: [(race: FinishedRace, finished: FinishedResult) => unknown, (race: 
 ];
 export function resultView(race: FinishedRace, finished: FinishedResult): ResultView {
   const view = (VIEWS.find(([applies]) => applies(race, finished))?.[1] ?? standardView)(race, finished);
+  view.outcome = race.result.success === false ? 'failed' : race.mode === 'classic' && race.rivals.length > 0 && race.result.position === 1 && race.result.success === true && !finished.series ? 'victory' : 'complete';
   if (finished.unlockedGt) view.unlockedGt = true;
   if (finished.challengeMedals?.length) view.copy += t('challengeMedal.new', {
     list: finished.challengeMedals.map(id => t(`challengeMedal.${id}`)).join(t('list.separator')),
@@ -165,11 +167,12 @@ export function resultView(race: FinishedRace, finished: FinishedResult): Result
 }
 
 export interface ResultCount { element: HTMLElement; value: number; format(value: number): string }
-export function animateResultCounts(counts: readonly ResultCount[], count: number): void {
+export function animateResultCounts(counts: readonly ResultCount[], count: number): boolean {
   counts.forEach(({ element, value, format }, i) => {
     const progress = Math.max(0, Math.min(1, count * 3 - i));
     setTextIfChanged(element, format(value * (1 - (1 - progress) ** 3)));
   });
+  return counts.length === 0 || count >= 1;
 }
 const FORMATS: Record<CountFormat, (value: number) => string> = {
   time: timeString,
@@ -187,6 +190,7 @@ export function setupResultScreen(afterRender: () => void = () => {}, openGarage
   return function render(view: ResultView): ResultCount[] {
     garage.hidden = !view.unlockedGt;
     title.textContent = view.title;
+    title.dataset.outcome = view.outcome ?? 'complete';
     copy.textContent = view.copy;
     copy.hidden = !view.copy;
     standings.hidden = !view.standings;
