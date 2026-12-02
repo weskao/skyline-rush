@@ -58,3 +58,29 @@ test('BOOST state matches its charge caption and paused tunnel thrust is no long
   assert.deepEqual(state('racing', { fuel: 100 }), ['hud.boostReady', 'ready']);
   assert.deepEqual(state('racing', {}, false, true), ['hud.boostReady', 'ready']);
 });
+
+test('rank change cue resets on solo/rival field transitions and still animates real overtakes', () => {
+  const ui = { speed: {}, position: { dataset: {} } };
+  const arrow = { dataset: {}, hidden: true, setAttribute() {} };
+  const motion = { count: 0, animate() { this.count++; }, cancel() { this.count = 0; } };
+  const update = new Function('ui', 'speedNeedle', 'setHudText', 'setTransformIfChanged', 'MAX_SPEED',
+    'racePosition', 'positionChange', 'positionMotion', 'motionOptions', 'L', 'setHudHidden',
+    'let positionRace, previousPosition = null, positionUntil = 0, positionRivals = -1;\n' +
+    extract('  function updateSpeedAndPosition(', '  function updateProgress(') + '\nreturn updateSpeedAndPosition;')
+    (ui, {}, setTextIfChanged, () => {}, 72, race => race.position, arrow, motion, () => ({}), {}, setHiddenIfChanged);
+  const race = { phase: 'racing', rivals: [1, 2, 3], position: 3 }, car = { speed: 30 };
+  update(0, race, car, false);
+  race.position = 2; update(.1, race, car, false);
+  assert.equal(arrow.hidden, false);
+  assert.equal(ui.position.dataset.direction, 'gained');
+  assert.equal(motion.count, 2);
+  race.rivals = []; race.position = 1; update(.2, race, car, false);
+  assert.deepEqual([arrow.hidden, ui.position.textContent, motion.count, ui.position.dataset.direction], [true, '—', 0, undefined]);
+  race.rivals = [1, 2, 3]; race.position = 3; update(.3, race, car, false);
+  assert.deepEqual([arrow.hidden, ui.position.textContent, motion.count], [true, '03', 0]);
+  race.position = 2; update(.4, race, car, false);
+  assert.equal(arrow.hidden, false);
+  assert.equal(motion.count, 2);
+  race.rivals = [1, 2]; race.position = 1; update(.5, race, car, false);
+  assert.deepEqual([arrow.hidden, motion.count], [true, 0]);
+});

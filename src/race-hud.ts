@@ -104,7 +104,7 @@ export function createRaceHud(options: HudOptions) {
     setHudText(hudNodes['aero-jet']!, L[jetKey]!);
   }
   let leaderboardOrder = '';
-  let previousPosition: number | null = null, positionUntil = 0, positionRace: HudRace | undefined;
+  let previousPosition: number | null = null, positionUntil = 0, positionRace: HudRace | undefined, positionRivals = -1;
   let previousFlight: boolean | undefined; let previousFuel = 100, previousNitro = 0, nitroRefillUntil = 0;
   let previousBoost = false;
   let shownCallout: ReturnType<typeof callouts.update> = null;
@@ -115,7 +115,7 @@ export function createRaceHud(options: HudOptions) {
     setHudText(ui.speed!, String(Math.round(car.speed * 3.6)));
     setTransformIfChanged(speedNeedle, `rotate(${-70 + Math.min(1, car.speed / (MAX_SPEED + 30)) * 140}deg)`);
     const position = racePosition(race);
-    if (positionRace !== race) { positionRace = race; previousPosition = null; positionUntil = 0; positionMotion.cancel(); }
+    if (positionRace !== race || positionRivals !== race.rivals.length) { positionRace = race; positionRivals = race.rivals.length; previousPosition = null; positionUntil = 0; positionMotion.cancel(); }
     setHudText(ui.position!, race.rivals.length ? String(position).padStart(2, '0') : '—');
     if (previousPosition !== position) {
       if (race.rivals.length && previousPosition !== null && race.phase === 'racing') {
@@ -132,7 +132,7 @@ export function createRaceHud(options: HudOptions) {
       }
       previousPosition = position;
     }
-    setHudHidden(positionChange, race.phase !== 'racing' || now >= positionUntil);
+    setHudHidden(positionChange, !race.rivals.length || race.phase !== 'racing' || now >= positionUntil);
     if (positionChange.hidden) delete ui.position!.dataset.direction;
     if (calm || race.phase !== 'racing') positionMotion.cancel();
   }
