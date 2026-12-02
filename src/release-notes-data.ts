@@ -26,7 +26,7 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
   // Source range: v0.33.0..d0341e1d1035e2668dd8d638bb7c75105bf6850a (develop, 534 commits).
   // Keep the entry upcoming until the release version is assigned and the notes are approved.
   {
-    version: UPCOMING, date: '2026-12-02', image: null,
+    version: UPCOMING, date: '2026-12-03', image: null,
     video: video('tokyo-hyperdrive'),
     highlights: [
       {
@@ -37,18 +37,18 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
       {
         id: 'track-downloads', kind: 'new', image: localizedMedia('track-downloads', 'webp'),
         responsiveImages: { portrait: localizedMedia('track-downloads', 'webp', 'portrait') },
-        title: { en: 'Download and update tracks at your pace', 'zh-TW': '賽道下載與更新更自由' },
-        description: { en: 'Download or update tracks one at a time, or choose Download All. Follow the overall progress and cancel the batch whenever you need to.', 'zh-TW': '可逐一下載或更新賽道，也可選擇「下載全部」。整批下載時可查看總進度，並隨時取消。' }
+        title: { en: 'Download tracks your way', 'zh-TW': '賽道下載更自由' },
+        description: { en: 'Download tracks one at a time or choose Download All, follow progress and cancel anytime. If a track has an update, get it before racing on it.', 'zh-TW': '可逐一下載或更新賽道，也可選擇「下載全部」，查看總進度並隨時取消。賽道若有更新，需先完成更新才能開跑。' }
       },
       {
         id: 'home-mode-preview', kind: 'new', video: video('home-mode-preview'),
         title: { en: 'Preview each race mode before you start', 'zh-TW': '開跑前預覽各種賽事模式' },
-        description: { en: 'See a distinct preview and quick rules for each mode. Browse tracks by swiping, and see whether a course is ready to race or still a preview.', 'zh-TW': '每種賽事模式都有專屬預覽與簡明玩法；滑動即可瀏覽賽道，並分辨可開跑與僅供預覽的賽道。' }
+        description: { en: 'See a distinct preview and quick rules for each mode, and tell at a glance whether a course is ready to race or still a preview.', 'zh-TW': '每種賽事模式都有專屬預覽與簡明玩法，賽道是可開跑還是僅供預覽也一目了然。' }
       },
       {
         id: 'tutorial-coach', kind: 'improvement', video: video('tutorial-coach'),
-        title: { en: 'A clearer driving coach', 'zh-TW': '駕駛教學全面改版' },
-        description: { en: 'The compact coach sits above the road, leaving your controls clear. Lessons follow your AUTO setting and pause until you are ready to resume.', 'zh-TW': '精簡教學提示位於車道上方，不遮擋操作；課程配合 AUTO 狀態引導，暫停後可依提示繼續。' }
+        title: { en: 'A clearer driving coach', 'zh-TW': '駕駛教學更清楚' },
+        description: { en: 'A compact coach sits above the road, clear of your controls. Lessons follow your AUTO setting, and you resume when you\'re ready.', 'zh-TW': '精簡的教學提示位於車道上方，不遮擋操作。課程會配合你的 AUTO 設定引導，準備好再繼續。' }
       },
       {
         id: 'touch-auto-nitro', kind: 'improvement', image: localizedMedia('touch-auto-nitro', 'webp'),
@@ -64,7 +64,7 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
       {
         id: 'launch-flare', kind: 'improvement', video: video('launch-flare'),
         title: { en: 'Launch flares light up the countdown', 'zh-TW': '起跑閃焰點亮倒數' },
-        description: { en: 'Equip a launch flare to see two waves of light around your car during the countdown. Both fade before GO.', 'zh-TW': '裝備起跑閃焰後，倒數時車身周圍會亮起兩波特效，並在起跑前淡出。' }
+        description: { en: 'With a launch flare equipped, two waves of light surround your car during the countdown.', 'zh-TW': '裝備起跑閃焰後，倒數時車身周圍會亮起兩波光效。' }
       },
       {
         id: 'race-notice-lane', kind: 'improvement', image: localizedMedia('race-notice-lane', 'webp'),
@@ -86,7 +86,7 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
         id: 'adaptive-minimap', kind: 'new', image: localizedMedia('adaptive-minimap', 'webp'),
         responsiveImages: { portrait: localizedMedia('adaptive-minimap', 'webp', 'portrait') },
         title: { en: 'Two ways to read the race map', 'zh-TW': '雙模式競速小地圖' },
-        description: { en: 'Choose the full course or nearby roads in Display settings. On endless routes, the map always shows nearby roads.', 'zh-TW': '在顯示設定中選擇「完整賽道」或「附近路況」。無限延伸的賽道固定顯示附近路況。' }
+        description: { en: 'Choose the full course or nearby roads in Display settings.', 'zh-TW': '可在顯示設定中選擇「完整賽道」或「附近路況」。' }
       },
       {
         id: 'route-navigation', kind: 'improvement', image: localizedMedia('route-navigation', 'webp'),
@@ -110,7 +110,7 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
         id: 'adaptive-graphics', kind: 'new', image: localizedMedia('adaptive-graphics', 'webp'),
         responsiveImages: { portrait: localizedMedia('adaptive-graphics', 'webp', 'portrait') },
         title: { en: 'Optional adaptive resolution', 'zh-TW': '可開啟自適應解析度' },
-        description: { en: 'Turn on Adaptive resolution in Display settings to help keep the race smooth when the frame rate drops for a while.', 'zh-TW': '在顯示設定中開啟「自適應解析度」，畫面持續掉幀時會自動調整解析度，讓競速更流暢。' }
+        description: { en: 'Turn on Adaptive resolution in Display settings, and resolution adjusts automatically when the frame rate stays low, helping keep the race smooth.', 'zh-TW': '在顯示設定中開啟「自適應解析度」，畫面持續掉幀時會自動調整解析度，讓競速更流暢。' }
       },
       {
         id: 'race-performance', kind: 'improvement', image: null,
@@ -127,12 +127,12 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
         id: 'remembered-track', kind: 'improvement', image: localizedMedia('remembered-track', 'webp'),
         responsiveImages: { portrait: localizedMedia('remembered-track', 'webp', 'portrait') },
         title: { en: 'Your chosen track gets ready on startup', 'zh-TW': '啟動時自動準備上次選擇的賽道' },
-        description: { en: 'Your last selected track prepares as the game starts. Choose a track that needs downloading and confirm to get it ready before racing.', 'zh-TW': '遊戲啟動時會準備上次選擇的賽道；若選擇尚未下載的賽道，確認後即可下載並準備開跑。' }
+        description: { en: 'The game gets your last selected track ready as it starts, so you can get racing sooner.', 'zh-TW': '遊戲啟動時會先準備好你上次選擇的賽道，讓你更快開跑。' }
       },
       {
         id: 'race-restart', kind: 'fix', image: null,
-        title: { en: 'Smoother race starts and restarts', 'zh-TW': '開始與重新比賽更順暢' },
-        description: { en: 'The selected track stays visible while loading, and the route updates for your next race. After finishing, reopen Driving Controls or return to Home.', 'zh-TW': '載入時會保留所選賽道的畫面，開始下一場時會更新路線。完賽後可再次開啟駕駛操作設定，也可直接回首頁。' }
+        title: { en: 'Smoother restarts and trips Home', 'zh-TW': '重新比賽與返回首頁更順暢' },
+        description: { en: 'Return Home without reloading the game. The route map now updates when you restart, and Driving Controls can be opened after you finish.', 'zh-TW': '返回首頁不必重新載入遊戲；重新比賽時路線圖會正確更新，完賽後也能開啟駕駛操作設定。' }
       }
     ]
   },
