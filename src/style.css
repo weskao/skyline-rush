@@ -2936,3 +2936,10 @@ body:not([data-hud-map-visible="false"]) #race-route-map[data-streaming] > .prog
 body:not([data-phase="racing"], [data-tutorial-reward]) .nitro-meter.is-max,
 body:not([data-phase="racing"]) .nitro-meter.is-low .nitro-segment i,
 body.low-charge:not([data-phase="racing"]) .fuel-track > i { animation: none; }
+
+/* Match the existing phone action hierarchy on desktop without changing the box model. */
+@media (min-width: 761px) and (min-height: 501px) {
+  body[data-phase="finished"]:not([data-tutorial]) .overlay-buttons .text-button:not([data-primary-action]) {
+    background: #102337; border-radius: 6px; box-shadow: inset 0 0 0 1px #405a70;
+  }
+}

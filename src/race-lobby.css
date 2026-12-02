@@ -542,3 +542,19 @@ body[data-phase="ready"] .toolbar :is(#camera-button, #pause-button) { display: 
   body:not([data-fold-axis], .airflow-active) #intro.lobby-compact .home-intro-topbar { margin-bottom: 6px; }
   body:not([data-fold-axis], .airflow-active) #intro #race-mode-picker { padding-block: 0; }
 }
+
+/* Secondary Home actions are solid instruments, not a competing primary CTA. */
+body[data-phase="ready"] .intro :is(.history-button, .practice-button) {
+  background: linear-gradient(160deg, #1b3044, #102132);
+  border-color: #53738a; color: #edf7fb; backdrop-filter: none;
+}
+@media (hover: hover) {
+  body[data-phase="ready"] .intro :is(.history-button, .practice-button):hover:not(:disabled) {
+    background: linear-gradient(160deg, #25435a, #162b40); border-color: #96e3ff; color: #fff;
+  }
+}
+/* The full-screen Garage owns the view; visibility alone doesn't cancel CSS animations. */
+#app:has(> #garage-screen[open]) :is(.intro .garage-button, .intro .garage-new-tag, .intro .track-preview),
+#app:has(> #garage-screen[open]) .intro .primary-button::after,
+#app:has(> #garage-screen[open]) .bottomline .build-version.has-update::after,
+#app:has(> #garage-screen[open]) > .speed-streaks > i { animation: none; }
