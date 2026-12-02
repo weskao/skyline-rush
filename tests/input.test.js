@@ -553,3 +553,101 @@ test('motion sensor listener follows Tilt activation and is removed on destroy',
   controls.destroy();
   assert.equal(count(), 0);
 });
+
+
+// Model WebKit missing the release of a previous touch; releasePointerCapture also
+// reports loss synchronously here, exercising the ownership ordering adversarially.
+function capturedTouchTarget() {
+  const target = new EventTarget(), captured = new Set();
+  target.hasPointerCapture = id => captured.has(id);
+  target.setPointerCapture = id => captured.add(id);
+  target.releasePointerCapture = id => {
+    captured.delete(id);
+    send(target, 'lostpointercapture', { pointerId: id });
+  };
+  target.getBoundingClientRect = () => ({ left: 100, right: 160, top: 0, bottom: 70, width: 60, height: 70 });
+  const down = (id, x = 130, y = 30) => {
+    const event = new Event('pointerdown', { cancelable: true });
+    Object.defineProperty(event, 'isTrusted', { value: true });
+    target.dispatchEvent(Object.assign(event, { pointerId: id, pointerType: 'touch', clientX: x, clientY: y }));
+  };
+  return { target, captured, down };
+}
+
+for (const action of ['left', 'right', 'brake', 'throttle', 'fly', 'boost', 'nitro']) {
+  test(`twenty lost ${action} releases retain only the latest capture`, () => {
+    const controls = createControls(new EventTarget());
+    const { target, captured, down } = capturedTouchTarget();
+    controls.bindButton(target, action);
+    const value = () => action === 'left' || action === 'right' ? controls.read().steer !== 0 : controls.read()[action];
+    try {
+      for (let id = 1; id <= 20; id++) {
+        down(id);
+        assert.deepEqual([...captured], [id]);
+        assert.equal(value(), true);
+      }
+      send(target, 'pointermove', { pointerId: 1, pointerType: 'touch', clientX: 130, clientY: 30 });
+      send(target, 'pointerup', { pointerId: 1 });
+      assert.equal(value(), true);
+      controls.clear();
+      assert.equal(captured.size, 0);
+      assert.equal(value(), false);
+    } finally { controls.destroy(); }
+  });
+}
+
+test('slide pad releases replaced capture without clearing its new owner', () => {
+  const controls = createControls(new EventTarget());
+  const { target, captured, down } = capturedTouchTarget();
+  controls.bindSlidePad(target, { getSettings: () => ({ fullLock: 60 }) });
+  try {
+    for (let id = 1; id <= 20; id++) { down(id); assert.deepEqual([...captured], [id]); }
+    send(target, 'pointermove', { pointerId: 20, clientX: 160, clientY: 30 });
+    assert.equal(controls.read().steer, .5);
+    send(target, 'pointerup', { pointerId: 1 });
+    assert.equal(controls.read().steer, .5);
+    controls.clear();
+    assert.equal(captured.size, 0);
+    assert.equal(controls.read().steer, 0);
+  } finally { controls.destroy(); }
+});
+
+test('a second thumb taking BOOST preserves the first thumb FLY at the seam', () => {
+  const controls = createControls(new EventTarget());
+  const fly = capturedTouchTarget(), boost = capturedTouchTarget();
+  boost.target.getBoundingClientRect = () => ({ left: 40, right: 94, top: 0, bottom: 70 });
+  controls.bindButton(fly.target, 'fly');
+  controls.bindButton(boost.target, 'boost');
+  try {
+    fly.down(1);
+    send(fly.target, 'pointermove', { pointerId: 1, pointerType: 'touch', clientX: 97, clientY: 30 });
+    boost.down(2, 70);
+    assert.equal(controls.read().fly, true);
+    assert.equal(controls.read().boost, true);
+    assert.deepEqual([...fly.captured], [1]);
+    assert.deepEqual([...boost.captured], [2]);
+    send(boost.target, 'pointerup', { pointerId: 2 });
+    assert.equal(controls.read().fly, true);
+    assert.equal(controls.read().boost, false);
+    controls.clear();
+    assert.equal(fly.captured.size, 0);
+  } finally { controls.destroy(); }
+});
+
+test('toggle FLY replacement releases the old empty capture and still toggles exactly once', () => {
+  const controls = createControls(new EventTarget());
+  const { target, captured, down } = capturedTouchTarget();
+  controls.bindButton(target, 'fly');
+  controls.setFlyMode('toggle');
+  try {
+    down(1);
+    assert.equal(controls.read().fly, true);
+    down(2);
+    assert.equal(controls.read().fly, false);
+    assert.deepEqual([...captured], [2]);
+    send(target, 'pointerup', { pointerId: 1 });
+    assert.equal(controls.read().fly, false);
+    controls.clear();
+    assert.equal(captured.size, 0);
+  } finally { controls.destroy(); }
+});

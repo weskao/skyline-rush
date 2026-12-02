@@ -87,3 +87,9 @@ The granted Tilt mode falls back to Slide after 2.5 seconds without a reading. A
   Check both resolved and rejected permission requests after the await; a stale callback must not
   change steering or clear controls during countdown/racing. Keep the existing no-reading timeout.
   Guard: `tests/motorsport-input-navigation.test.js`.
+
+- Replacing a lost-release pointer must release the previous native capture and remove its map entry, not
+  just suppress steering. Install the new slide owner before releasing the old capture, because loss can
+  arrive during release. Preserve a thumb that still owns the other action at the FLY/BOOST seam; do not
+  cancel an independent throttle/brake thumb. Guard: repeated lost-release, slide, seam and toggle FLY
+  tests in `tests/input.test.js`. No timeout-based release.

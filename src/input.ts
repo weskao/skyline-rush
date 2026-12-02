@@ -48,6 +48,11 @@ export function createControls(target: ControlTarget = window, onAction: (action
     if (event.isTrusted && typeof element.setPointerCapture === 'function') element.setPointerCapture(event.pointerId);
     captures.set(event.pointerId, element);
   }
+  function releaseCapture(id: number): void {
+    const element = captures.get(id);
+    captures.delete(id);
+    if (element?.hasPointerCapture?.(id)) element.releasePointerCapture(id);
+  }
   function clear() {
     keys.clear(); pointers.clear(); flyLatched = false;
     tiltBase = null; tiltSteer = 0;
@@ -57,10 +62,7 @@ export function createControls(target: ControlTarget = window, onAction: (action
       slide.pad.reset();
       slide.onChange?.();
     }
-    for (const [id, element] of captures) {
-      if (element.hasPointerCapture?.(id)) element.releasePointerCapture(id);
-    }
-    captures.clear();
+    for (const id of captures.keys()) releaseCapture(id);
   }
   listen<KeyboardEvent>(target, 'keydown', event => {
     syncKeys();
@@ -126,8 +128,10 @@ export function createControls(target: ControlTarget = window, onAction: (action
         // WebKit withholds the release of a touch that became an edge-swipe gesture: a new finger on the
         // same button takes it over from any pointer still holding it.
         for (const [id, held] of pointers) {
-          if (isSteering && (held.includes(control) || (held.length === 0 && captures.get(id) === button))) {
+          if (id === event.pointerId) continue;
+          if ((held.includes(control) && held.length === 1) || (held.length === 0 && captures.get(id) === button)) {
             pointers.delete(id);
+            releaseCapture(id);
           } else if (held.includes(control)) pointers.set(id, held.filter(action => action !== control));
         }
         if (control === 'fly' && flyMode === 'toggle') { flyLatched = !flyLatched; pointers.set(event.pointerId, []); }
@@ -178,7 +182,9 @@ export function createControls(target: ControlTarget = window, onAction: (action
       listen<PointerEvent>(element, 'pointerdown', event => {
         event.preventDefault();
         if (getSettings()?.editing) return;
-        slide.pointerId = event.pointerId; // the newest finger owns the pad (see bindButton)
+        const previous = slide.pointerId;
+        slide.pointerId = event.pointerId; // install new owner before releasing the old capture
+        if (previous !== null && previous !== event.pointerId) releaseCapture(previous);
         syncLock();
         slide.pad.down(event.clientX, event.clientY, SLIDE_BRAKE_DISTANCES[getSettings()?.brakePull ?? 'balanced']);
         onChange?.();
