@@ -1,5 +1,5 @@
 import { getLocale, onLocaleChange, t, formatNumber } from './i18n.ts';
-import { setAttributeIfChanged, setHiddenIfChanged } from './hud-dom.ts';
+import { setAttributeIfChanged, setHiddenIfChanged, setTextIfChanged } from './hud-dom.ts';
 import { trackConfirmView, trackPackStateLabel } from './track-confirm-state.ts';
 import { ensureStartupTrackPack, type StartupTrackReport } from './startup-track-pack.ts';
 import { trackAssetPack } from './track-asset-packs.ts';
@@ -81,18 +81,19 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     const progress = selectedId ? busy.get(selectedId)?.progress : undefined;
     const percent = Math.round(100 * (progress?.done ?? 0) / Math.max(1, progress?.total ?? 1));
     const view = trackConfirmView(status, confirm.dataset.previewOnly === 'true', percent, confirm.dataset.confirmPending === 'true', !!batch);
-    confirm.dataset.confirmState = view.state;
-    confirm.disabled = !selectedId || view.disabled;
-    if (view.busy) confirm.setAttribute('aria-busy', 'true');
-    else confirm.removeAttribute('aria-busy');
-    actionLabel.removeAttribute('data-i18n');
-    actionLabel.textContent = t(view.key, { percent });
+    if (confirm.dataset.confirmState !== view.state) confirm.dataset.confirmState = view.state;
+    const disabled = !selectedId || view.disabled;
+    if (confirm.disabled !== disabled) confirm.disabled = disabled;
+    if (view.busy) setAttributeIfChanged(confirm, 'aria-busy', 'true');
+    else if (confirm.hasAttribute('aria-busy')) confirm.removeAttribute('aria-busy');
+    if (actionLabel.hasAttribute('data-i18n')) actionLabel.removeAttribute('data-i18n');
+    setTextIfChanged(actionLabel, t(view.key, { percent }));
     const size = selected && selectedSize?.signature === selected.signature ? selectedSize : null;
     const showSize = selected && ['missing', 'update', 'error'].includes(status) && view.state !== 'preview';
     const amount = size && formatNumber(size.bytes / 1000000, { style: 'unit', unit: 'megabyte', unitDisplay: 'short', minimumFractionDigits: 1, maximumFractionDigits: 2 });
     const detail = !showSize ? '' : !size || size.unknown && !size.bytes ? t('track.sizeUnknown')
       : size.unknown ? t('track.sizeAtLeast', { amount }) : t('track.sizeApprox', { amount });
-    version.textContent = selected ? ['v' + selected.version, t('vfx.quality.' + selected.tier).toUpperCase(), detail].filter(Boolean).join(' · ') : '';
+    setTextIfChanged(version, selected ? ['v' + selected.version, t('vfx.quality.' + selected.tier).toUpperCase(), detail].filter(Boolean).join(' · ') : '');
   }
   async function refreshSelectedSize(): Promise<void> {
     const current = ++sizeGeneration;
@@ -154,16 +155,24 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   const usable = 'caches' in globalThis && 'serviceWorker' in navigator && globalThis.isSecureContext;
   async function initializeWorker(): Promise<void> {
     if (!usable) { checking = false; return; }
+    checking = true;
     let timeout: ReturnType<typeof setTimeout> | undefined;
     const abort = new AbortController();
     try {
       await Promise.race([
         (async () => {
           await navigator.serviceWorker.register(new URL('track-asset-sw.js', baseUrl).href, { scope: baseUrl });
+          if (abort.signal.aborted) return;
           await navigator.serviceWorker.ready;
           if (!navigator.serviceWorker.controller && !abort.signal.aborted) await new Promise<void>(resolve => {
-            navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true, signal: abort.signal });
-            if (navigator.serviceWorker.controller) resolve();
+            const done = () => {
+              abort.signal.removeEventListener('abort', done);
+              navigator.serviceWorker.removeEventListener('controllerchange', done);
+              resolve();
+            };
+            abort.signal.addEventListener('abort', done, { once: true });
+            navigator.serviceWorker.addEventListener('controllerchange', done, { once: true, signal: abort.signal });
+            if (navigator.serviceWorker.controller) done();
           });
         })(),
         new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(Error('Track worker setup timed out')), 10000); }),
@@ -178,11 +187,16 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
       void refresh();
     }
   }
-  const workerReady = initializeWorker();
+  let workerReady: Promise<void> | undefined;
+  function ensureWorkerReady(): Promise<void> {
+    if (supported || !usable) { checking = false; return Promise.resolve(); }
+    return workerReady ??= initializeWorker().finally(() => { workerReady = undefined; });
+  }
+  void ensureWorkerReady();
 
   async function prepareStartupTrack(id: string, report: StartupTrackReport): Promise<'ready' | 'unavailable'> {
     report('checking', 0);
-    await workerReady;
+    await ensureWorkerReady();
     const pack = packFor(id);
     if (!pack || !usable) return 'unavailable';
     if (!supported) throw Error('Track asset worker is not controlling this page');
