@@ -68,7 +68,7 @@ export function acceptsTrackWheelTarget(target: Pick<Element, 'closest'>, deskto
 export function setupTrackSwipeUI({ getRace, getWorld, selectedRace, previewOnlyTrack, applyTrack, calmMotion, motionOptions, isTutorialActive, isEditingLayout, touchMatches, getSelectedTrackId }: SwipeOptions) {
   const $ = <T extends Element = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
   const home = $('#intro');
-  trackLandscapeHomeScale(home, $('.toolbar')); // the home strip's short-landscape panel + rail scale
+  const stopScale = trackLandscapeHomeScale(home, $('.toolbar')); // the home strip's short-landscape panel + rail scale
   // Home screen: swipe (touch) or drag (mouse) the 3D preview to change track, like a carousel page.
   const worldCanvas = $<HTMLCanvasElement>('#world');
   const swipeChip = $('#track-swipe');
@@ -356,7 +356,7 @@ export function setupTrackSwipeUI({ getRace, getWorld, selectedRace, previewOnly
   // distance; the rest of that gesture, momentum included, is spent so one swipe is one track. A pause of WHEEL_END_MS ends it,
   // timed on the events' own timeStamp: a stalled frame or late delivery must not turn the momentum tail into a second swipe.
   const WHEEL_END_MS = 160;
-  document.addEventListener('wheel', event => {
+  const onWheel = (event: WheelEvent) => {
     if (event.ctrlKey || !(event.target instanceof Element) ||
       !acceptsTrackWheelTarget(event.target, !touchMatches())) return;
     if (wheelSwipe && event.timeStamp - wheelSwipe.stamp >= WHEEL_END_MS) { clearTimeout(wheelSwipe.timer); wheelSwipe = null; }
@@ -376,7 +376,15 @@ export function setupTrackSwipeUI({ getRace, getWorld, selectedRace, previewOnly
     const step = swipeStep(gesture.dx, 0, innerWidth);
     const button = step && swipeNeighbour(step);
     if (button) { gesture.spent = true; void commitSwipe(button, step); } else dragSwipe(gesture.dx);
-  }, { passive: false });
+  };
+  let wheelActive = false;
+  function setActive(active: boolean) {
+    if (wheelActive === active) return;
+    wheelActive = active;
+    if (active) document.addEventListener('wheel', onWheel, { passive: false });
+    else { document.removeEventListener('wheel', onWheel); cancelSwipe(); }
+  }
+  setActive(getRace().phase === 'ready');
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) worldCanvas.addEventListener(type, event => {
     if (!swipe || event.pointerId !== swipe.id) return;
     const { axis, x, samples } = swipe;
@@ -386,5 +394,7 @@ export function setupTrackSwipeUI({ getRace, getWorld, selectedRace, previewOnly
     if (button) commitSwipe(button, step); else cancelSwipe();
   });
 
-  return { showSwipeHint, cancelSwipe };
+  return { showSwipeHint, cancelSwipe, setActive,
+    dispose() { setActive(false); clearTimeout(swipeChipTimer); resetSwipe(); observeSelection.disconnect(); stopScale(); },
+  };
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRenderDemand, coversViewport, setupRenderLifecycle, SETTLE_FRAMES } from '../src/render-lifecycle.ts';
+import { createRenderDemand, coversViewport, setupRenderLifecycle, SETTLE_FRAMES, onFinalPageHide } from '../src/render-lifecycle.ts';
 
 const frames = (demand, state, count) => {
   let drawn = 0;
@@ -128,4 +128,17 @@ test('lifecycle: bfcache restore, visibility, orientation and WebGL context rest
     env.fire(target, type, { persisted: true });
     assert.equal(frames(demand, { ...live, phase: 'paused' }, 1000), SETTLE_FRAMES, `${target}:${type}`);
   }
+});
+
+test('final pagehide retains teardown after BFCache visits and disposes once on actual departure', () => {
+  const env = fakeWindow();
+  let disposed = 0;
+  onFinalPageHide(() => disposed++, env.win);
+  for (let i = 0; i < 3; i++) env.fire('window', 'pagehide', { persisted: true });
+  assert.equal(disposed, 0);
+  assert.equal(env.count(), 1);
+  env.fire('window', 'pagehide', { persisted: false });
+  env.fire('window', 'pagehide', { persisted: false });
+  assert.equal(disposed, 1);
+  assert.equal(env.count(), 0);
 });

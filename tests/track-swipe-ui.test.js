@@ -85,9 +85,18 @@ function swipeFixture(t, tracks = ['coast', 'neon']) {
     querySelector: selector => selector === '#world' ? canvas : selector === '#intro' ? home : selector === '#track-swipe' ? chip : selector === 'dialog[open]' ? null : new Node(),
     querySelectorAll: () => buttons,
   });
+  const wheelListeners = new Set();
+  document.addEventListener = (type, listener, options) => {
+    if (type === 'wheel') wheelListeners.add(listener);
+    EventTarget.prototype.addEventListener.call(document, type, listener, options);
+  };
+  document.removeEventListener = (type, listener, options) => {
+    if (type === 'wheel') wheelListeners.delete(listener);
+    EventTarget.prototype.removeEventListener.call(document, type, listener, options);
+  };
   const saves = new Map();
   const rafs = [];
-  for (const [key, value] of Object.entries({ document, innerWidth: 800, requestAnimationFrame: callback => rafs.push(callback), MutationObserver: class { observe() {} } })) {
+  for (const [key, value] of Object.entries({ document, innerWidth: 800, requestAnimationFrame: callback => rafs.push(callback), MutationObserver: class { observe() {} disconnect() {} } })) {
     saves.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
     Object.defineProperty(globalThis, key, { configurable: true, value });
   }
@@ -112,7 +121,7 @@ function swipeFixture(t, tracks = ['coast', 'neon']) {
     button: 0, pointerType: 'touch', pointerId: 1, clientX: x, clientY: 300,
   }));
   return {
-    canvas, chip, captures, world, getRace: () => race, selectedRace: trackId => ({ ...race, trackId }),
+    canvas, chip, captures, world, wheelListeners, getRace: () => race, selectedRace: trackId => ({ ...race, trackId }),
     getWorld: () => world, applyTrack: trackId => {
       selected++; active = trackId;
       if (trackId === 'dune-tempest') world.setUpcomingTrack(trackId);
@@ -328,4 +337,30 @@ test('leaving Home cancels the swipe hint instead of keeping its timeout alive i
   fixture.chip.dataset.state = 'new-session';
   t.mock.timers.tick(6000);
   assert.equal(fixture.chip.dataset.state, 'new-session', 'old Home timer must not mutate another session');
+});
+
+test('Home alone owns the non-passive wheel listener; final disposal releases it and pending snapshots', async t => {
+  const { setupTrackSwipeUI } = await import('../src/track-swipe-ui.ts');
+  const fixture = swipeFixture(t);
+  fixture.canvas.width = 800; fixture.canvas.height = 450;
+  const { setActive, dispose } = setupTrackSwipeUI(fixture);
+  assert.equal(fixture.wheelListeners.size, 1);
+  for (let i = 0; i < 20; i++) {
+    setActive(true);
+    assert.equal(fixture.wheelListeners.size, 1);
+    fixture.getRace().phase = 'racing';
+    setActive(false); setActive(false);
+    assert.equal(fixture.wheelListeners.size, 0);
+    fixture.getRace().phase = 'ready';
+    setActive(true);
+  }
+  fixture.drag();
+  const snapshot = fixture.canvas.layer.children[0];
+  assert.equal(snapshot.width, 800);
+  dispose();
+  dispose();
+  assert.equal(fixture.wheelListeners.size, 0);
+  assert.equal(snapshot.width, 0);
+  assert.equal(fixture.canvas.width, 800);
+  assert.equal(fixture.canvas.layer.childElementCount, 0);
 });

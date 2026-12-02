@@ -72,7 +72,22 @@ async function inspectRoute(page, trigger) {
   await expect(trigger).toBeFocused();
 }
 
-async function visit(page, track) {
+async function verifyPausedIdle(page) {
+  const frame = () => page.evaluate(() => window.gameScene.renderer.info.render.frame);
+  const idleDelta = () => page.evaluate(async () => {
+    const info = window.gameScene.renderer.info.render;
+    const before = info.frame;
+    for (let i = 0; i < 12; i++) await new Promise(requestAnimationFrame);
+    return info.frame - before;
+  });
+  await expect.poll(idleDelta, { timeout: ciTimeout(60_000), message: 'settled pause must stop submitting WebGL frames' }).toBe(0);
+  const before = await frame();
+  const delta = await idleDelta();
+  expect(delta).toBe(0);
+  return { before, delta, sampledAnimationFrames: 12 };
+}
+
+async function visit(page, track, measureIdle) {
   const chooser = page.locator('#track-chooser');
   await page.locator('#lobby-tracks-toggle').click();
   await settled(chooser);
@@ -102,8 +117,10 @@ async function visit(page, track) {
   await phase(page, 'paused');
   await settled(page.locator('.overlay-content'));
   await inspectRoute(page, page.locator('#pause-route-map'));
+  const idle = measureIdle ? await verifyPausedIdle(page) : null;
   await page.locator('#resume-button').click();
   await phase(page, 'racing');
+  if (idle) await expect.poll(() => page.evaluate(() => window.gameScene.renderer.info.render.frame)).toBeGreaterThan(idle.before);
   // Seed the finish only to exercise UI/settlement ownership; not a continuous-driving benchmark.
   await page.evaluate(() => {
     const race = window.gameplay.race;
@@ -116,6 +133,7 @@ async function visit(page, track) {
   await waitForHome(page);
   await waitForWorldFrame(page);
   await expect(page.locator('dialog[open]')).toHaveCount(0);
+  return idle;
 }
 
 test('twenty repeated motorsport UI visits release modal ownership and record resource counts', async ({ gameplayPage: page }, info) => {
@@ -134,14 +152,15 @@ test('twenty repeated motorsport UI visits release modal ownership and record re
     // Warm both real tracks and the dialogs once before measuring 20 visits.
     for (let i = -2; i < 20; i++) {
       const track = i % 2 === 0 ? 'coast' : 'neon';
-      await visit(page, track);
-      const row = await sample(page, cdp, i, track);
+      const idle = await visit(page, track, i === 0 || i === 1);
+      const row = { ...await sample(page, cdp, i, track), idle };
       rows.push(row);
       expect(row).toMatchObject({ phase: 'ready', track, worldCount: 1, sameRendererCanvas: true, openDialogs: 0, previewChildren: 0 });
       if (i < 0) baseline.set(track, row.listeners);
       else await expect.poll(() => windowListeners(cdp), { message: 'Home window listeners after visit ' + i }).toEqual(baseline.get(track));
     }
     expect(rows.filter(row => row.visit >= 0)).toHaveLength(20);
+    expect(rows.filter(row => row.idle?.delta === 0)).toHaveLength(2);
     expect(errors).toEqual([]);
   } finally {
     page.off('pageerror', onError);

@@ -31,7 +31,7 @@ import { updateRaceHalfwayView } from './race-halfway-view.ts';
 import { equippedCar, loadCarPaint, saveCarPaint } from './car-catalog.ts';
 import { createPerfOverlay } from './perf-overlay.ts';
 import { setupFpsUI } from './fps-ui.ts';
-import { createRenderDemand, setupRenderLifecycle } from './render-lifecycle.ts';
+import { createRenderDemand, setupRenderLifecycle, onFinalPageHide } from './render-lifecycle.ts';
 import { advanceCountdown, drainSteps, skipsCountdown, SIM_STEP } from './frame-pacing.ts';
 import { captureRaceMotion } from './vehicle-render-motion.js';
 import { createStuntRun, stuntHeatContinues, stuntHeatLimit } from './stunt-attack.ts';
@@ -270,7 +270,7 @@ function chooseTrack(/** @type {string | undefined} */ trackId = undefined) {
 }
 $('#choose-track').addEventListener('click', () => chooseTrack());
 
-const { showSwipeHint, cancelSwipe } = setupTrackSwipeUI({
+const { showSwipeHint, setActive: setSwipeActive, dispose: disposeSwipe } = setupTrackSwipeUI({
   getRace: () => race,
   getWorld: () => world,
   selectedRace, applyTrack, previewOnlyTrack: raceSelect.previewOnlyTrack,
@@ -427,7 +427,7 @@ function phaseUI() {
   if (ready || overlay) clearButtonPresses();
   document.body.dataset.phase = phase;
   if (!['racing', 'countdown'].includes(phase)) touchUI.resetPad();
-  if (!ready) cancelSwipe();
+  setSwipeActive(ready);
   ui.intro.hidden = !ready && !ui.intro.getAnimations().length;
   if (ready) { ui.intro.inert = false; ui.intro.getAnimations().forEach(animation => animation.cancel()); }
   ui['race-info'].hidden = ready;
@@ -648,12 +648,11 @@ const { closeGuide, offerFirstStart } = setupGuideUI({
   isTutorialActive: () => !!tutorial,
   clearControls: () => controls.clear(),
 });
-window.addEventListener('pagehide', event => {
-  // A cached page resumes the same animation, renderer and controls on back navigation.
-  if (event.persisted) return;
+onFinalPageHide(() => {
   cancelAnimationFrame(animationId);
   raceSelect.disconnectPreviews();
+  disposeSwipe();
   controls.destroy();
   sound.dispose();
   world?.dispose();
-}, { once: true });
+});

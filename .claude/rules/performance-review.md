@@ -248,3 +248,5 @@ Frame loop, screens and dialogs (`frame-lifecycle.md`):
 
 → Read `docs/rendering-performance.md` before touching renderer, scene, effect or shader code, or
 adding a cache, instancing or any per-frame / per-row work.
+
+- Non-passive Home track-wheel input belongs only to the ready phase; remove it when racing, paused or finished and release swipe snapshots/timers on teardown. Rounded Home zoom must not rewrite unchanged root CSS. BFCache `pagehide` is not final departure; do not register unconditional `once: true` teardown that is consumed by a persisted event. Guards: `tests/track-swipe-ui.test.js`, `tests/landscape-home-scale.test.js`, `tests/render-lifecycle.test.js`. The Motorsport lifecycle soak also checks zero WebGL submissions in a settled pause and redraw after resume on both tracks; animated Home/Garage/results remain live.

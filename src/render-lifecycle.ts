@@ -91,3 +91,13 @@ export function setupRenderLifecycle(canvas: EventTarget, demand: RenderDemand, 
     dispose,
   };
 }
+
+/** BFCache visits are not teardown; remove the listener only on final page departure. */
+export function onFinalPageHide(dispose: () => void, win: Pick<Window, 'addEventListener' | 'removeEventListener'> = window): void {
+  const leave = (event: Event) => {
+    if ((event as PageTransitionEvent).persisted) return;
+    win.removeEventListener('pagehide', leave);
+    dispose();
+  };
+  win.addEventListener('pagehide', leave);
+}
