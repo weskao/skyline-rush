@@ -27,7 +27,7 @@ Design decision: retain Skyline Rush orange/cyan brand and actual 3D assets; use
 
 **Owner-approved development exception (2026-12-02):** A checked item without a provisional tag retains its existing evidence-based status. A checked item marked **PROVISIONAL — RELEASE RECHECK** counts toward development completion only: implementation/evidence is recorded below, but human visual/device acceptance and any outstanding integration tests are deferred, not passed. The explicit owner instruction permits this temporary status to unblock development until final release. Original reference recovery, final capture/review and owner approval may be provisional as explicitly authorized; the four outstanding automated/evidence integration gates remain open. A failing automated test is never excused. Every provisional item has an independently unchecked entry in [release-recheck.md](release-recheck.md). Before release, run all remaining automated checks, obtain actual manual evidence, remove the provisional tag only when verified, and follow the existing branch/release gates. No merge, release, quality downgrade, or claim of physical verification is authorized by this exception.
 
-Development checklist: **49/53 (92.5%)** = 25 evidence-based checks + 24 provisional checks; **4 open**. Evidence-based checklist count is 25/53 (47.2%). Full exact-HEAD CI is a separate gate, not implied by either percentage.
+Legacy Stage 00–07 development checklist: **49/53 (92.5%)** = 25 evidence-based checks + 24 provisional checks; **4 open**. Evidence-based checklist count is 25/53 (47.2%). Full exact-HEAD CI is a separate gate, not implied by either percentage.
 
 ### 00 — Reference and baseline
 - [x] Create isolated feature branch from latest develop and record immutable base SHA.
@@ -98,6 +98,65 @@ Development checklist: **49/53 (92.5%)** = 25 evidence-based checks + 24 provisi
 - [ ] Measure frame time p50/p95 and draw calls on affected real-game scenes; preserve visual fidelity and physics; record physical-device/thermal/power limits honestly. No new full-screen effects or unnecessary per-frame DOM writes.
 - [x] **PROVISIONAL — RELEASE RECHECK (07-01).** Verify against original shared reference and record before/after images; owner review, merge per project branch rules only after applicable gates. No main/release change in this work. Owner explicitly permits deferring this human/reference or visual-review gate until release; evidence is not claimed, see release-recheck.md.
 - [x] Mark completed entries only when their stated acceptance evidence is available; update root TODO and upcoming notes only for verified player-visible changes. Root TODO and mandatory release register synchronized; Upcoming contains only two new fix entries with passing exact-code unit evidence (touch ownership and track retry). Existing version/date/review fingerprints untouched; final review remains required. The release script now refuses any open or provisional item in the dedicated TODO/register; no release approval implied.
+
+
+## Stage 08–16 — Structural visual redesign (P0/P1, owner requested 2026-12-02)
+
+The earlier 00–07 checklist measures the incremental UX/performance work; it is **not** visual-overhaul completion. Owner explicitly requests a visibly different UI, not another local CSS recolor. Preserve all old gates and historical evidence. Proposed art direction: Futuristic AAA Motorsport, original orange/cyan identity, dark restrained surfaces, car and road first. Review the [editable visual storyboard](visual-overhaul-preview.html) and [design specification](visual-overhaul-plan.md) before implementation. Storyboard values/art/layout are proposed, not gameplay evidence or approved final art. Stage 08–16 starts at **0/36** implementation checks; 49/53 legacy development checks (24 provisional) remain separate; combined 49/89 (55.1%) development, 25/89 evidence-based. All new checks start open, including visual approval and physical-device checks.
+
+### 08 — Motorsport visual system (P0)
+- [ ] **08-01.** Define typography scale, compact spacing (4/8/12/16/24/32), surface contrast, orange race CTA, cyan telemetry/selection, warning semantics, focus and disabled tokens. Reuse existing fonts and CSS; no dependencies.
+- [ ] **08-02.** Build one shared control hierarchy for race actions, secondary navigation, telemetry blocks, cards and state labels; migrate existing owners without duplicate buttons or listeners.
+- [ ] **08-03.** Create structural before/after acceptance fixtures: compare normalized component bounding boxes and visual screenshots, not pixel color changes alone; preserve 44px touch targets and forced-colors.
+- [ ] **08-04.** Verify shared typography and state hierarchy on light/dark track art, en/zh-TW, reduced motion, forced-colors and 320px width.
+
+### 09 — Vehicle-led Home (P0)
+- [ ] **09-01.** Recompose desktop Home into perimeter header, open vehicle showcase, a dedicated race setup rail and pinned action dock; vehicle area occupies at least 55% of screen width at 1440x900, excluding header/dock.
+- [ ] **09-02.** Move track preview and route map into a distinct race briefing block, with compact mode selection and one dominant Start action; subordinate Garage, Progress, Practice and Daily without removing access.
+- [ ] **09-03.** Reflow the same controls into a bottom briefing/action dock in portrait and a compact side rail in short landscape; preserve real camera framing, swipe, focus, locked/preview states and saved track/mode.
+- [ ] **09-04.** Capture before/after Home at identical track/car/camera where possible, prove hit targets and real Start/track/mode/secondary actions, including 320x568, 844x390 and 1440x900.
+
+### 10 — Racing cockpit HUD (P0)
+- [ ] **10-01.** Recompose rank/time/progress into a compact top telemetry rail, route map at the perimeter and a visibly redesigned speed/energy instrument cluster; protect the central road and vehicle silhouette.
+- [ ] **10-02.** Design a segmented speed dial and stable three-digit readout; separate BOOST fuel, NITRO charge and FLY altitude/availability by label, shape and semantic state; no invented gear, rank or values.
+- [ ] **10-03.** Preserve Hybrid/Competitive settings, map full/nearby defaults, orange travelled route and optional widgets; adapt for solo/ranked/circuit/objective/tutorial and countdown/GO/Freeze/EMP.
+- [ ] **10-04.** Verify actual data, speed unit stability, no control/map overlaps, visible warning states on bright/dark roads and no idle per-frame DOM writes; capture matched race screenshots.
+
+### 11 — Mobile portrait/landscape and foldables (P0)
+- [ ] **11-01.** Define distinct portrait and landscape grid/anchor layouts rather than shrinking desktop; prioritize road/vehicle, use compact telemetry and reachable steering/brake/BOOST/NITRO/FLY.
+- [ ] **11-02.** Use dynamic viewport/safe-area insets and existing foldable geometry; verify browser chrome expands/collapses, rotation, 320x568 portrait, 390x844 portrait, 568x320 and 844x390 landscape, tablet/fold.
+- [ ] **11-03.** Preserve handedness/custom touch positions, tilt permission, auto gas/nitro, simultaneous actions, pointer capture and pause/restart navigation; no transparent overlay intercepts gameplay.
+- [ ] **11-04.** Use real browser click/touch and actual device screenshots; prove 44px interactive target minimum, no clipping, no horizontal page scroll, stable layout on rotation and no idle listener/timer growth.
+
+### 12 — Garage showroom (P1)
+- [ ] **12-01.** Replace dense panel-first composition with vehicle-first showroom, desktop catalog side rail and compact mobile tab/catalog dock; vehicle preview uses actual 3D scene, not a new canvas or fake art.
+- [ ] **12-02.** Group existing cars, paints, VFX, rewards and store/collection states by available existing sections; clearly distinguish preview/equipped/owned/locked, preserve real ownership and no new economy.
+- [ ] **12-03.** Keep existing orbit, pinch, zoom, reset, lighting/pose and camera presets reachable; dock current equip/undo/restore actions with safe-area clearance and preserve dialog focus/history.
+- [ ] **12-04.** Capture Home→Garage→Studio→catalog→equip→close before/after; verify all existing car/paint/effects/reward actions, stage suspension and resource cleanup.
+
+### 13 — Track and mode selection (P1)
+- [ ] **13-01.** Recompose chooser as large selected-track briefing and a scannable route-card catalog; reuse real teaser art, map SVG, distance, track labels and existing metadata only.
+- [ ] **13-02.** Distinguish currently applied vs staged choice, available/download/checking/retry/update/offline/locked/preview with text + shape; preserve pack progress, confirm/download all and no implicit unlock.
+- [ ] **13-03.** Show existing mode options as clear compact cards with selected state and genuine rules/objectives; no new modes, fake difficulty or fabricated stats.
+- [ ] **13-04.** Verify 16-track selection/cache and coming-soon states, map zoom, keyboard/focus/back, narrow layouts, both locales and actual confirm/start behaviors.
+
+### 14 — Results and victory/defeat (P1)
+- [ ] **14-01.** Create prominent outcome block (rank/finish/fail or mode-specific result) and structured score/time/record/reward hierarchy, rather than a uniform small text grid.
+- [ ] **14-02.** Add bounded once-per-result entrance and count-up, final-value skip where supported, distinct success/failure/reduced-motion states; no extra 3D particles or altered settlement.
+- [ ] **14-03.** Keep Next/Continue/Retry as context-specific primary action, Choose track/Progress/Photo/garage links secondary and actual cloud receipt/status; preserve every existing mode-specific result field.
+- [ ] **14-04.** Verify all result variants, cloud/receipt, real button clicks, count stability, no repeated rewards or scrolling required for critical actions; capture both orientations and desktop.
+
+### 15 — Transitions and shared polish (P1)
+- [ ] **15-01.** Define phase and dialog motion tokens: 120–240ms proposed transform/opacity transitions, immediate safety/status/input changes, no continuous decorative animation.
+- [ ] **15-02.** Reuse shared animation gates and native dialogs; test reopen/cancel/back, focus restoration, loading/error/disabled state consistency, reduced-motion and background visibility.
+- [ ] **15-03.** Audit new DOM/CSS/runtime for duplicate controls/styles, listeners, observers, RAF, timers, snapshots and unbounded caches; preserve no-op write guards and disposal.
+- [ ] **15-04.** Review all five primary surfaces plus pause/settings/history/Photo for consistency; capture navigation sequence and run focused regression and lifecycle soak.
+
+### 16 — Visual proof, performance and release gate (P0)
+- [ ] **16-01.** Capture exact before (5d2b1c3) and candidate after actual-game screenshots for five primary surfaces, desktop 1440x900, portrait 390x844 and landscape 844x390, both locales where text changes; add small/tablet/fold evidence. Record SHA, device, track, car, tier, DPR, state and camera; historical captures only context.
+- [ ] **16-02.** Require at least two structural changes per primary surface (layout grouping/anchor, relative size, information order or action hierarchy), evidenced by screenshot plus geometry checks. Color/gradient-only change fails; owner reviews design and actual before/after before integration.
+- [ ] **16-03.** Run full TDD/regression (module size, unit, typecheck, build, real Playwright incl. World Tour/cloud, exact HEAD full CI); three alternating matched A/B runs, 20-visit soak, no added draws for DOM-only redesign, no fidelity downgrade; record unavailable GPU/physical power as open.
+- [ ] **16-04.** Complete physical iOS/Android and desktop review (thermal/power, browser chrome, rotation, touch), reconcile existing Stage 07 and release recheck register, and obtain explicit owner approval before merging or release.
 
 ## Execution notes
 
