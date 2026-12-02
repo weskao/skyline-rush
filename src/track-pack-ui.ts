@@ -28,10 +28,18 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   const baseUrl = new URL(import.meta.env.BASE_URL, location.href).href;
   const chinese = (): boolean => getLocale() === 'zh-TW';
   const idOf = (card: HTMLButtonElement): string => card.dataset.track ?? card.dataset.upcomingTrack ?? '';
+  const packsById = new Map<string, TrackAssetPack>();
+  let packTier = '';
   const packFor = (id: string | null): TrackAssetPack | null => {
     if (!id) return null;
     const { quality, ultra } = getGraphics();
-    return trackAssetPack(id, quality, ultra);
+    const tier = quality === 'high' && ultra ? 'ultra' : quality;
+    if (tier !== packTier) { packsById.clear(); packTier = tier; }
+    const cachedPack = packsById.get(id);
+    if (cachedPack) return cachedPack;
+    const pack = trackAssetPack(id, quality, ultra);
+    if (pack) packsById.set(id, pack);
+    return pack;
   };
   const labelOf = (card: HTMLButtonElement): string => card.querySelector('strong')?.textContent ?? idOf(card);
   const stateFor = (pack: TrackAssetPack): UiStatus => {
