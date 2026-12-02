@@ -156,5 +156,5 @@ test('the collision finish settles and syncs a distance record on every Endless 
 // CI 46250035789: an intervening neutral frame turned the intended fifth hard impact into a latched scrape.
 test('the Endless browser fixture holds and observes steering before seeding the terminal rail contact', () => {
   const source = readFileSync(new URL('./endless-highway-browser.spec.js', import.meta.url), 'utf8');
-  assert.match(source, /await page\.keyboard\.down\('ArrowRight'\);\s*await expect\.poll\(\(\) => page\.evaluate\(\(\) => window\.gameplay\.race\.player\.steering\)\)\.toBeGreaterThanOrEqual\(\.9\);\s*await page\.evaluate\(\(\) => Object\.assign\(window\.gameplay\.race\.player, \{ collisions: 4,/, 'Hold real steering and poll its ramp before positioning the car at the rail');
+  assert.match(source, /await page\.keyboard\.down\('ArrowRight'\);\s*try \{\s*await expect\.poll\(\(\) => page\.evaluate\(\(\) => window\.gameplay\.race\.player\.steering\)\)\.toBeGreaterThanOrEqual\(\.9\);\s*await page\.evaluate\(\(\) => \{\s*const car = window\.gameplay\.race\.player;\s*car\.effects\.shield = 0;\s*Object\.assign\(car, \{ collisions: 4,/, 'Hold real steering and poll its ramp before positioning the unshielded car at the rail');
 });

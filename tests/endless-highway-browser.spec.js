@@ -34,6 +34,8 @@ for (const [label, viewport, locale, touch] of [
         Object.assign(race.player, { distance: 15000, speed: 75, x: 0, cooldown: 2 });
       });
       await expect.poll(() => page.evaluate(() => window.gameplay.race.player.distance)).toBeGreaterThan(15001);
+      await expect(page.locator('#race-route-map .route-navigation-travelled')).toBeVisible();
+      await expect(page.locator('#race-route-map .route-navigation-travelled')).toHaveAttribute('d', /^M/);
       await page.screenshot({ path: `artifacts/endless/${label}-15km.png` });
       const before = await page.evaluate(() => ({ programs: window.gameScene.renderer.info.programs.length,
         geometries: window.gameScene.renderer.info.memory.geometries, textures: window.gameScene.renderer.info.memory.textures,
@@ -88,17 +90,23 @@ for (const [label, viewport, locale, touch] of [
         await expect.poll(() => page.evaluate(() => window.gameplay.race.player.altitude)).toBeGreaterThan(.5);
         await page.keyboard.up('Space');
       }
-      // Hold real steering before seeding the rail approach. A neutral frame would latch a scrape
-      // (not a collision) before the key event arrives, preventing the fifth impact from settling.
+      // Hold steer before placing the car: an intervening neutral frame can turn a hard hit into
+      // a shallow scrape, which latches the rail without counting a collision. Random pickup shields
+      // acquired during the billion-metre sweep must not absorb this deliberately seeded fifth hit.
       await page.keyboard.down('ArrowRight');
-      await expect.poll(() => page.evaluate(() => window.gameplay.race.player.steering)).toBeGreaterThanOrEqual(.9);
-      await page.evaluate(() => Object.assign(window.gameplay.race.player, { collisions: 4, cooldown: 0,
-        x: 10.1, railContactSide: 0, steering: 1, altitude: 0, verticalSpeed: 0, speed: 80 }));
-      await expect(page.locator('body')).toHaveAttribute('data-phase', 'finished');
-      await page.keyboard.up('ArrowRight');
-      expect(await page.evaluate(() => ({
-        collisions: window.gameplay.race.result.collisions, kind: window.gameplay.race.player.impact?.kind,
-      }))).toEqual({ collisions: 5, kind: 'barrier' });
+      try {
+        await expect.poll(() => page.evaluate(() => window.gameplay.race.player.steering)).toBeGreaterThanOrEqual(.9);
+        await page.evaluate(() => {
+          const car = window.gameplay.race.player;
+          car.effects.shield = 0;
+          Object.assign(car, { collisions: 4, cooldown: 0, scrapeCooldown: 0,
+            x: 10.1, railContactSide: 0, steering: 1, altitude: 0, verticalSpeed: 0, speed: 80 });
+        });
+        await expect(page.locator('body')).toHaveAttribute('data-phase', 'finished');
+        expect(await page.evaluate(() => ({
+          collisions: window.gameplay.race.result.collisions, kind: window.gameplay.race.player.impact?.kind,
+        }))).toEqual({ collisions: 5, kind: 'barrier' });
+      } finally { await page.keyboard.up('ArrowRight'); }
       await expect(page.locator('#overlay-title')).toHaveText(locale === 'en' ? 'SURVIVAL RUN COMPLETE' : '生存挑戰完成');
       await expect(page.locator('#result-stats')).toContainText('1000000.');
       await expect(page.locator('#race-overlay')).toBeVisible();

@@ -221,6 +221,7 @@ export function setupOverlayActions() {
   const button = (id: string) => document.getElementById(id) as HTMLButtonElement;
   const resume = button('resume-button'), again = button('again-button'), leave = button('pause-leave');
   const photo = button('photo-open');
+  const map = button('pause-route-map');
   const nextStage = button('next-stage'), nextTrack = button('next-button'), choose = button('choose-track');
   const links = document.getElementById('result-links')!;
   const standings = document.getElementById('result-standings')!;
@@ -239,13 +240,17 @@ export function setupOverlayActions() {
       resume.hidden = false;
       again.hidden = leave.hidden = practice;
       photo.hidden = practice || mode !== 'free';
+      const streaming = document.getElementById('race-route-map')?.hasAttribute('data-streaming');
+      map.hidden = practice || mode === 'endless' && !streaming;
+      map.dataset.i18n = streaming ? 'route.viewSection' : 'route.viewFull';
+      map.textContent = t(map.dataset.i18n);
       nextStage.hidden = nextTrack.hidden = links.hidden = standings.hidden = true;
       copy.hidden = false;
       setPrimary(resume);
       if (!document.querySelector('dialog[open]')) resume.focus({ preventScroll: true });
     },
     finish(settlement: Settlement, mode: string) {
-      resume.hidden = leave.hidden = photo.hidden = true;
+      resume.hidden = leave.hidden = photo.hidden = map.hidden = true;
       again.hidden = links.hidden = false;
       nextStage.hidden = !settlement.intermediateStage;
       nextTrack.hidden = !settlement.next;

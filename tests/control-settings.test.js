@@ -90,3 +90,29 @@ test('HUD preference survives a localStorage getter that throws before access', 
     else delete globalThis.localStorage;
   }
 });
+
+test('minimap scope defaults to full on mouse devices and nearby on touch devices', () => {
+  const { readMinimapScope } = hudSettings;
+  const empty = { getItem: () => null };
+  assert.equal(readMinimapScope(empty, false), 'full');
+  assert.equal(readMinimapScope(empty, true), 'nearby');
+  assert.equal(readMinimapScope({ getItem: () => 'broken' }, true), 'nearby');
+});
+test('explicit scope overrides device and reset restores the device default', () => {
+  const { readMinimapScope, writeMinimapScope, resetHudPreferences } = hudSettings;
+  const values = new Map();
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  writeMinimapScope('full', storage);
+  assert.equal(readMinimapScope(storage, true), 'full');
+  writeMinimapScope('nearby', storage);
+  assert.equal(readMinimapScope(storage, false), 'nearby');
+  resetHudPreferences(storage);
+  assert.equal(readMinimapScope(storage, false), 'full');
+  assert.equal(readMinimapScope(storage, true), 'nearby');
+});
+test('blocked minimap scope storage falls back without throwing', () => {
+  const { readMinimapScope, writeMinimapScope } = hudSettings;
+  const blocked = { getItem() { throw Error('blocked'); }, setItem() { throw Error('blocked'); } };
+  assert.equal(readMinimapScope(blocked, true), 'nearby');
+  assert.doesNotThrow(() => writeMinimapScope('full', blocked));
+});

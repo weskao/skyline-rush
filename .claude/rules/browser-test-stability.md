@@ -158,6 +158,13 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
 - A merge that changes a shared HUD, road or asset rule runs the browser specs that assert it before it lands
   (`git grep` the selector or asset name in `tests/*browser.spec.js`); do not rely on develop's CI to finish.
 
+
+- **A relay-only Home spec that blocks service workers uses the shared test fixture.** In CI
+  `46357498119`, the raw diagnostic spec blocked the worker to intercept POSTs, but the real Startup
+  requires a controlling track worker; Home never reached `data-phase="ready"`. Import `test` from
+  `tests/helpers/test.js` to seed the existing startup-skip flag; keep the worker block and all relay
+  assertions. Dedicated Startup and track-pack specs still exercise real worker initialization.
+
 ## Budgets and retries
 
 - **Specs start at Low graphics; a heavier tier is opt-in per spec.** Making the full 3D look the

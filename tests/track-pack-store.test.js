@@ -162,3 +162,15 @@ test('a new pack cannot publish assets against an older cleanup receipt snapshot
   assert.equal(await store.status(one), 'ready');
   assert.equal(await store.status(two), 'ready');
 });
+
+test('remaining size counts only missing cache keys and discloses unknown file sizes', async () => {
+  const storage = new MemoryStorage(), requests = [], store = create(storage, requests);
+  const cached = pack();
+  await store.download(cached);
+  const bundle = { ...cached, assets: [...cached.assets,
+    { url: 'missing.glb', sha256: '', bytes: 2500000 }, { url: 'teaser.jpg', sha256: '', bytes: 0 }] };
+  assert.deepEqual(await store.remainingSize(bundle), { bytes: 2500000, unknown: 1 });
+  assert.deepEqual(await store.remainingSize(bundle, { 'teaser.jpg': 178548 }), { bytes: 2678548, unknown: 0 });
+  assert.deepEqual(await store.remainingSize(cached), { bytes: 0, unknown: 0 });
+  assert.equal(requests.length, 1, 'a size estimate does not download assets');
+});

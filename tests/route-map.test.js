@@ -223,14 +223,14 @@ test('a streamed classic minimap follows the actual bends after the original fin
   const { createRouteMap } = await import('../src/route-map.ts');
   await withFakeDom(() => {
     const { element, updateDrivers } = createRouteMap('coast', { live: true, streaming: true });
-    const line = element.find('route-overview-line')[0];
+    const line = element.find('route-navigation-road')[0], world = element.find('route-navigation-world')[0];
     updateDrivers([{ id: 'YOU', distance: 205 }]);
-    const first = line.attrs.points, marker = element.find('route-player-pointer')[0].attrs.transform;
+    const first = line.attrs.d, transform = world.attrs.transform;
     updateDrivers([{ id: 'YOU', distance: RACE_TRACKS.coast.length + 205 }]);
-    assert.notEqual(line.attrs.points, first, 'the mirrored next stretch has the opposite bends');
-    assert.notEqual(element.find('route-player-pointer')[0].attrs.transform, marker);
+    assert.notEqual(line.attrs.d, first, 'next stretch updates the real road');
+    assert.notEqual(world.attrs.transform, transform);
     assert.equal(element.find('route-finish').length, 0);
-    assert.ok(line.attrs.points.split(' ').length >= 20);
+    assert.ok(line.attrs.d.split(' L').length >= 20);
   });
 });
 
@@ -238,18 +238,18 @@ test('a streamed Neon minimap draws the same lap again after the finish line', a
   const { createRouteMap } = await import('../src/route-map.ts');
   await withFakeDom(() => {
     const { element, updateDrivers } = createRouteMap('neon', { live: true, streaming: true });
-    const line = element.find('route-overview-line')[0];
+    const line = element.find('route-navigation-road')[0];
     updateDrivers([{ id: 'YOU', distance: 605 }]);
-    const first = line.attrs.points;
+    const first = line.attrs.d;
     updateDrivers([{ id: 'YOU', distance: 1905 }]);
-    assert.notEqual(line.attrs.points, first, 'the window follows the car round the lap');
+    assert.notEqual(line.attrs.d, first, 'the window follows the car round the lap');
     updateDrivers([{ id: 'YOU', distance: RACE_TRACKS.neon.length + 605 }]);
-    assert.equal(line.attrs.points, first, 'the second lap is the first lap');
+    assert.equal(line.attrs.d, first, 'the second lap is the first lap');
     assert.equal(element.find('route-finish').length, 0);
   });
 });
 
-test('the streamed Sky Spiral minimap fits the helix and the nearby racer markers', async () => {
+test('the streamed Sky Spiral minimap uses a bounded navigation window and fixed player', async () => {
   const { createRouteMap, hasStreamingRouteMap } = await import('../src/route-map.ts');
   await withFakeDom(() => {
     assert.equal(hasStreamingRouteMap('spiral', 'endless'), true);
@@ -258,9 +258,10 @@ test('the streamed Sky Spiral minimap fits the helix and the nearby racer marker
     updateDrivers([{ id: 'YOU', distance: 1375 }, { id: 'NOVA', distance: 900 }]);
     assert.equal(element.find('route-finish').length, 0);
     assert.equal(element.find('route-spiral-upper').length, 0);
-    assert.equal(element.find('route-driver-nova')[0].attrs.visibility, 'hidden');
-    const points = element.find('route-overview-line')[0].attrs.points.split(' ').flatMap(pair => pair.split(',').map(Number));
-    assert.ok(points.every(n => n >= 0 && n <= 100), 'the loop stays inside the rolling map');
+    assert.equal(element.find('route-player-pointer')[0].attrs.transform,'translate(56.00 76.00) rotate(0)');
+    const road = element.find('route-navigation-road')[0].attrs.d;
+    assert.ok(road.split(' L').length <= 90, 'streaming window is bounded');
+    assert.doesNotMatch(road,/NaN|Infinity/);
   });
 });
 

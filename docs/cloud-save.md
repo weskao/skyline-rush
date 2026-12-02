@@ -77,6 +77,13 @@ Check the [Firestore Usage dashboard](https://console.firebase.google.com/projec
 
 Publishing needs the updated `firestore.rules` and the website code. The feature branch alone does not update the live site. After an explicitly authorized release, deploy the rules and the site through the project's release process, then test with a real Google account on the published URL. Validate a second device and iPhone Safari. Until that happens, the live login, deletion and restore flow are unverified.
 
+### Rules deploy credentials
+
+Rules deploys authenticate with a service-account key through `GOOGLE_APPLICATION_CREDENTIALS`; the deprecated `FIREBASE_TOKEN` (`firebase login:ci`) flow is not used. One-time owner setup in the Google Cloud console (IAM & Admin → Service Accounts) for `skyline-rush-weskao`:
+
+1. Create a service account such as `firebase-rules-deployer` with the roles **Firebase Rules Admin** and **Service Usage Consumer**. If a deploy fails with a permission error, add only the role it names.
+2. Create a JSON key and save it outside the repository at `~/.config/firebase/skyline-rush-weskao-sa.json` with mode `600`. Never commit it; rotate it by creating a new key and deleting the old one.
+
 ## Device-only data decision
 
 Music and SFX volume, controls, graphics, language, selected paint and recent Custom choices depend on the device or are easy to choose again. Ghost traces are large and can be recreated; each Ghost store is already capped at 512 Ki characters. They stay in browser storage. The existing race-progress export does **not** include them, and there is no import button for them. If users later need them across devices, first define a separate versioned export/import format with validation and a size limit; only add cloud sync after measuring demand and Spark usage. This does not affect cloud restoration of paint **unlock eligibility**, which comes from synced stars.
