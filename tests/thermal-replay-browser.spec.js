@@ -17,7 +17,7 @@ const mainEdits = [
   ["const shouldRender = fps.shouldRender(now, dt, race.phase === 'racing', document.hidden);",
     "const shouldRender = fps.shouldRender(now, dt, race.phase === 'racing', document.hidden) || Boolean(window.thermalReplay?.active && !countingDown && race.phase === 'racing');"],
   ['world.deepPerf?.finish(drawn, fps.targetFps, fps.renderScale);',
-    'world.deepPerf?.finish(drawn, fps.targetFps, fps.renderScale); window.thermalReplay?.present(race, drawn);'],
+    'world.deepPerf?.finish(drawn, fps.targetFps, fps.renderScale); window.thermalReplay?.present(race, drawn, world.deepPerf);'],
 ];
 
 test('fixed inputs replay through the actual app simulation and chase camera twice', async ({ page, gameplayURL }) => {
@@ -41,7 +41,7 @@ test('fixed inputs replay through the actual app simulation and chase camera twi
         inputs.push(fixed);
       },
       after() { if (stepping) { tick++; stepping = false; } },
-      present(race, drawn) {
+      present(race, drawn, deepPerf) {
         if (!this.active || !tick) return;
         if (drawn) draws++;
         if (tick % 60 === 0) {
@@ -50,7 +50,7 @@ test('fixed inputs replay through the actual app simulation and chase camera twi
         }
         if (tick !== total) return;
         const car = ({ id, distance, x, altitude, speed, fuel }) => ({ id, distance, x, altitude, speed, fuel });
-        this.result = { ticks: tick, draws, inputs, camera, simulation: {
+        this.result = { ticks: tick, draws, inputs, camera, diagnostics: deepPerf?.snapshot() ?? null, simulation: {
           track: race.trackId, elapsed: race.elapsed, player: car(race.player), rivals: race.rivals.map(car),
           pickups: race.pickups.map(p => [p.distance, p.x, !!p.hit]),
           rings: race.rings.map(p => [p.distance, p.x, !!p.hit]),
@@ -71,6 +71,8 @@ test('fixed inputs replay through the actual app simulation and chase camera twi
     expect(result.simulation.elapsed).toBeCloseTo(3, 8);
     expect(result.simulation.player.distance).toBeGreaterThan(0);
     expect(result.draws).toBeGreaterThanOrEqual(3);
+    expect(result.diagnostics?.current).toBe('racing/coast');
+    expect(result.diagnostics.reports['racing/coast'].load.drawCalls).toBeGreaterThan(0);
     expect(result.camera.map(sample => sample.tick)).toEqual([60, 120, 180]);
     for (const sample of result.camera) {
       expect(sample.drawn).toBe(true);
