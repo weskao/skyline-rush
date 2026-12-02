@@ -365,3 +365,28 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 667, height: 375 }
     await shot(page, info, `result-style-${viewport.width}.png`);
   });
 }
+
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
+  test(`Home mode keyboard focus follows the existing selection at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/');
+    const toggle = page.locator('#lobby-modes-toggle');
+    const options = page.locator('#lobby-mode-options button');
+    const selected = page.locator('#lobby-mode-options button[aria-pressed="true"]');
+    await expect(toggle).toBeVisible();
+    await expect(selected).toHaveCount(1);
+    const initial = await selected.getAttribute('data-race-mode');
+    await toggle.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(selected).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(options.last()).toBeFocused();
+    await page.keyboard.press('Home');
+    await expect(options.first()).toBeFocused();
+    await expect(selected).toHaveAttribute('data-race-mode', initial);
+    await page.keyboard.press('ArrowRight');
+    await expect(options.nth(1)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(options.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  });
+}

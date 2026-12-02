@@ -77,11 +77,31 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     onStage(card ? trackId(card) : null);
   }
   mode.addEventListener('click', () => mode.setAttribute('aria-expanded', String(mode.getAttribute('aria-expanded') !== 'true')));
+  const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#lobby-mode-options button[data-race-mode]'));
   document.getElementById('intro')!.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || mode.getAttribute('aria-expanded') !== 'true' || dialog.open) return;
+    if (dialog.open) return;
+    if (event.key === 'Escape' && mode.getAttribute('aria-expanded') === 'true') {
+      event.stopPropagation();
+      mode.setAttribute('aria-expanded', 'false');
+      mode.focus({ preventScroll: true });
+      return;
+    }
+    const focused = document.activeElement;
+    const enabled = modeButtons.filter(button => !button.disabled);
+    if (focused === mode && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      if (!enabled.length) return;
+      if (!enabled[0]?.getClientRects().length) mode.setAttribute('aria-expanded', 'true');
+      const selected = enabled.find(button => button.getAttribute('aria-pressed') === 'true');
+      (selected ?? enabled[event.key === 'ArrowDown' ? 0 : enabled.length - 1])?.focus();
+    } else {
+      const index = enabled.indexOf(focused as HTMLButtonElement);
+      if (index < 0) return;
+      const next = dialogTabIndex(index, enabled.length, event.key);
+      if (next === null) return;
+      enabled[next]?.focus();
+    }
+    event.preventDefault();
     event.stopPropagation();
-    mode.setAttribute('aria-expanded', 'false');
-    mode.focus({ preventScroll: true });
   });
   opener.addEventListener('click', () => {
     const enabled = cards.filter(card => !card.disabled);
@@ -108,7 +128,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     const { left, top, right, bottom } = dialog.getBoundingClientRect();
     if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) navigation.close(true);
   });
-  for (const card of cards) card.addEventListener('click', () => stage(card));
+  for (const card of cards) card.addEventListener('click', () => { if (pending !== card) stage(card); });
   dialog.addEventListener('keydown', event => {
     const enabled = cards.filter(card => !card.disabled);
     const index = enabled.indexOf(document.activeElement as HTMLButtonElement);
@@ -119,7 +139,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     enabled[next]?.focus();
   });
   confirm.addEventListener('click', async () => {
-    if (!pending || confirm.disabled) return;
+    if (!dialog.open || !pending || confirm.disabled || confirm.dataset.confirmPending === 'true') return;
     const id = trackId(pending), version = stageVersion;
     if (confirm.dataset.previewOnly !== 'true') {
       confirm.dataset.confirmPending = 'true';

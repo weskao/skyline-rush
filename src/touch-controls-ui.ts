@@ -1,4 +1,5 @@
 import { t } from './i18n.ts';
+import { canOpenControlsPanel } from './controls-panels-ui.ts';
 import { setTransformIfChanged } from './hud-dom.ts';
 import { controlSettings, CONTROLS_KEY, normalizeOrientationLayouts, readOrientationLayouts, writeOrientationLayouts, orientationForViewport, type ControlPreferences } from './control-settings.ts';
 import type { createControls } from './input.ts';
@@ -146,13 +147,14 @@ export function setupTouchControlsUI({ controls, getRacePhase, isTutorialActive,
     applyControls();
   });
   async function enableTilt(): Promise<void> {
+    if (!canOpenControlsPanel(getRacePhase())) return;
     const request = ++tiltRequest;
     try {
       if (!window.isSecureContext || !window.DeviceOrientationEvent) throw new Error('unavailable');
       // iOS asks for motion permission; other browsers grant it implicitly.
       const permission = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }).requestPermission;
       const result = permission ? await permission.call(DeviceOrientationEvent) : 'granted';
-      if (request !== tiltRequest || !['ready', 'paused'].includes(getRacePhase())) return;
+      if (request !== tiltRequest || !canOpenControlsPanel(getRacePhase())) return;
       if (result !== 'granted') throw new Error('denied');
       controls.clear(); tiltGranted = true; tiltSeen = false;
       controlPrefs = { ...controlPrefs, mode: 'tilt' }; applyControls(); controls.setTilt(true);
@@ -165,7 +167,7 @@ export function setupTouchControlsUI({ controls, getRacePhase, isTutorialActive,
         }
       }, 2500);
     } catch (error) {
-      if (request !== tiltRequest) return;
+      if (request !== tiltRequest || !canOpenControlsPanel(getRacePhase())) return;
       controlPrefs = { ...controlPrefs, mode: 'slide' }; applyControls();
       say(tiltStatus, () => t((error as Error).message === 'denied' ? 'tilt.denied' : 'tilt.unavailable'));
     }
