@@ -39,3 +39,15 @@ export function createCourseRouteProjection(graph: CourseGraph, count = 64) {
 export function courseRouteOverview(graph: CourseGraph, count = 64): CourseMapLine[] {
   return createCourseRouteProjection(graph, count).lines;
 }
+
+// Minimap geometry is derived from a readonly graph. Reuse the default projection
+// across Home, chooser and race maps; a replaced graph gets its own projection.
+const minimapProjections = new WeakMap<CourseGraph, ReturnType<typeof createCourseRouteProjection>>();
+export function getCourseMinimapProjection(graph: CourseGraph) {
+  let projection = minimapProjections.get(graph);
+  if (!projection) {
+    projection = createCourseRouteProjection(graph);
+    minimapProjections.set(graph, projection);
+  }
+  return projection;
+}

@@ -3,7 +3,7 @@ import { hasRoadProfile, profileRoad } from './track-profile-road.ts';
 import { raceTrack } from './race-tracks.ts';
 import { minimapGraph } from './course-minimap.ts';
 import { COURSE_RUNTIMES } from './course-runtimes.ts';
-import { createCourseRouteProjection } from './course-route-map.ts';
+import { getCourseMinimapProjection } from './course-route-map.ts';
 import { routeLength } from './course-route-frame.ts';
 import { groundAt } from './course-items.ts';
 import type { CourseRuntime } from './course-race.ts';
@@ -118,7 +118,7 @@ const GAP_STEPS = 8, GAP_CAP = 3.5; // samples per span; cap half-length in map 
 export function routeGapPaths(trackId: string): GapPaths | null {
   if (gapCache.has(trackId)) return gapCache.get(trackId)!;
   const graph = minimapGraph(trackId), noRoad = COURSE_RUNTIMES[trackId]?.spec.noRoad;
-  const projection = graph && noRoad ? createCourseRouteProjection(graph, 64) : null;
+  const projection = graph && noRoad ? getCourseMinimapProjection(graph) : null;
   const spans = projection ? Object.entries(noRoad!).flatMap(([edgeId, gaps]) => gaps.map(([from, to]) => ({ from, to,
     at: (s: number) => { const p = projection.marker(edgeId, s); return { x: p.x * 100, y: p.y * 100 }; } })))
     : graph ? [] : (raceTrack(trackId)?.sections ?? []).filter(s => s.type === 'gap')
@@ -151,7 +151,7 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
   const initialScope = live ? readMinimapScope() : 'full';
   if (streamRoad) element.setAttribute('data-streaming', 'true');
   const graph = minimapGraph(trackId);
-  const graphMap = graph ? createCourseRouteProjection(graph, 64) : null;
+  const graphMap = graph ? getCourseMinimapProjection(graph) : null;
   if (graphMap) for (const line of graphMap.lines) {
     element.append(svg('polyline', {
       points: line.points.map(p => pointText({ x: p.x * 100, y: p.y * 100 })).join(' '),
