@@ -1,4 +1,5 @@
-import { test, expect } from './helpers/gameplay-browser.js';
+import { test } from './helpers/gameplay-browser.js';
+import { expect } from '@playwright/test';
 import { ciTimeout } from './helpers/ci.js';
 
 test.use({ viewport: { width: 1440, height: 900 }, hasTouch: false });
@@ -30,10 +31,19 @@ test('desktop race briefing scrolls independently of the start and navigation do
   await expect(chooser).toBeVisible();
   const card = chooser.locator('[data-track="coast"]');
   expect((await card.boundingBox()).height).toBeGreaterThanOrEqual(180);
+  const artwork = chooser.locator('#track-choose-art');
+  const rail = await chooser.locator('.track-chooser-footer').boundingBox();
+  const catalog = await chooser.locator('.track-select').boundingBox();
+  expect(rail.x + rail.width).toBeLessThanOrEqual(catalog.x + 1);
+  await expect(artwork).toBeVisible();
+  await expect(artwork).toHaveAttribute('src', /track-teasers\/coast\.jpg$/);
+  await chooser.locator('[data-track="neon"]').click();
+  await expect(artwork).toHaveAttribute('src', /track-teasers\/neon\.jpg$/);
   await card.click();
   await expect(card).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#track-choose-confirm').click();
   await expect(chooser).toBeHidden();
+  await expect(artwork).not.toHaveAttribute('src', /.+/);
   await expect(start).toBeEnabled();
 });
 
@@ -58,4 +68,22 @@ test('desktop race uses the original live gauge and outcome with a distinct resu
   await expect(page.locator('#again-button')).toBeInViewport({ ratio: 1 });
   await page.locator('#again-button').click();
   await expect(page.locator('body')).toHaveAttribute('data-phase', /countdown|racing/);
+});
+
+test('desktop showroom keeps one live canvas and static decoration while the catalog is reachable', async ({ gameplayPage: page }) => {
+  test.setTimeout(ciTimeout(90_000));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(page.locator('#garage-button')).toHaveCSS('animation-name', 'none');
+  await page.locator('#garage-button').click();
+  const garage = page.locator('#garage-screen');
+  await expect(garage).toBeVisible();
+  await expect(garage.locator('.garage-visual')).toHaveCSS('display', 'grid');
+  const preview = garage.locator('#garage-preview');
+  expect((await preview.boundingBox()).width).toBeGreaterThan(1440 * .63);
+  await expect(page.locator('#world')).toHaveCount(1);
+  await expect(garage.locator('.garage-section-nav')).toBeVisible();
+  await page.locator('#garage-close').click();
+  await expect(garage).toBeHidden();
+  await expect(page.locator('#start-button')).toBeVisible();
+  await expect(page.locator('#world')).toHaveCount(1);
 });
