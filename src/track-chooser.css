@@ -495,8 +495,6 @@ body[data-fold-axis] #track-chooser .track-select {
 #route-map-preview::backdrop { background: #030c15b3; }
 #route-map-preview > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 #route-preview-title { min-width: 0; margin: 0; font-size: clamp(18px, 3vw, 27px); overflow-wrap: anywhere; }
-.route-preview-close { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #81cde380; background: #182d40; color: #eef7ff; font-size: 24px; cursor: pointer; }
-.route-preview-close:focus-visible { outline: 2px solid #b9efff; }
 #route-map-preview .route-preview-map { position: static; margin: 0; padding: 8px; width: 100%; height: 100%; min-height: 0; display: grid; place-items: center; border-radius: 8px; }
 #route-map-preview .route-preview-map svg { width: 100%; height: 100%; min-height: 0; }
 #route-map-preview .route-overview-line { vector-effect: none; }

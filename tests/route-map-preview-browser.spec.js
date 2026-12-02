@@ -14,6 +14,12 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       await expectNoCornerArrow(hero);
       await hero.click();
       await settled(preview);
+      const close = preview.locator('button.close-button.route-preview-close');
+      await expect(close).toBeFocused();
+      await expect(close).toHaveAccessibleName(/\S/);
+      await expect(close).toHaveText('×');
+      expect(await close.evaluate(el => ({ width: el.offsetWidth, height: el.offsetHeight, radius: getComputedStyle(el).borderRadius }))).toEqual({ width: 44, height: 44, radius: '50%' });
+      expect(await preview.evaluate(el => el.parentElement === document.body)).toBe(true);
       await expect(preview.locator('svg.route-overview')).toBeVisible();
       const size = await preview.locator('.route-preview-map').boundingBox();
       expect(size.width).toBeGreaterThan(100);

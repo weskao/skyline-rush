@@ -12,12 +12,7 @@ export function preparePausedRouteOverview(overview: SVGElement): void {
 }
 
 export function setupRouteMapPreview(cards: readonly HTMLButtonElement[]): void {
-  const dialog = document.createElement('dialog');
-  dialog.id = 'route-map-preview';
-  dialog.setAttribute('aria-labelledby', 'route-preview-title');
-  dialog.innerHTML = '<header><h2 id="route-preview-title"></h2><button type="button" class="route-preview-close">×</button></header>' +
-    '<div class="track-route-map route-preview-map" aria-hidden="true"></div>';
-  document.body.append(dialog);
+  const dialog = document.querySelector<HTMLDialogElement>('#route-map-preview')!;
   const title = dialog.querySelector<HTMLElement>('h2')!;
   const close = dialog.querySelector<HTMLButtonElement>('button')!;
   const map = dialog.querySelector<HTMLElement>('.route-preview-map')!;

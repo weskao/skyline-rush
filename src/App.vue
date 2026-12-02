@@ -50,6 +50,7 @@ import ItemRules from './ItemRules.vue';
 import RaceInfo from './RaceInfo.vue';
 import HomeModePreview from './HomeModePreview.vue';
 import PhotoStudio from './PhotoStudio.vue';
+import RouteMapPreview from './RouteMapPreview.vue';
 
 setupInputModality();
 const homeWalletLocale = ref(getLocale());
@@ -68,6 +69,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
 </script>
 
 <template>
+  <RouteMapPreview />
   <AcquisitionReveal />
   <ReleaseNotesPanel />
   <GuidePanel />
