@@ -1,3 +1,9 @@
+# Endless terminal rail collision browser CI (2026-11-29)
+
+- [x] Investigated main CI 46250035789: browser shards 7 and 10 both failed the same fifth-collision assertion on both attempts. An isolated Node model of the steering ramp and rail classification reproduced a neutral frame latching a scrape (4 collisions) versus held steering producing a hard impact (5). This is not a real-game reproduction.
+- [x] Reordered the shared desktop/phone browser fixture to hold and observe real steering before seeding the rail approach; retained the finished-phase, result, storage and restart checks and added an explicit fifth barrier-collision assertion. Added a source-order guard (old source rejected, edited source accepted in isolated check) and documented the timing trap.
+- [ ] Run the real-game Endless browser spec on desktop and phone, module-size, unit tests, typecheck/build, make verify and exact-HEAD full-regression CI. Local checkout blocked by GitHub DNS and pnpm unavailable. Real-device portrait/landscape and actual screenshots are not yet verified.
+
 # HIGH PRIORITY (P1) — UI/UX improvements from shared design reference (2026-12-02)
 
 > Owner request: 根據此分享對話修改 UI、改善 UI/UX，列為高優先權處理。
