@@ -595,3 +595,19 @@ body[data-phase="paused"] #pause-route-map {
   .track-chooser .track-select .track-card-select[aria-pressed="true"] { border-color: Highlight; }
   .track-chooser .track-select .track-card-select[aria-pressed="true"]::after { background: Highlight; forced-color-adjust: none; }
 }
+
+/* Use a dedicated text area above the two independent hit targets on compact cards. */
+.track-chooser .track-card-shell { container-type: inline-size; }
+#track-chooser .track-select .track-card-select small { white-space: nowrap; flex: none; }
+@container (max-width: 210px) {
+  .track-chooser .track-select .track-card-select {
+    grid-template: minmax(0, 1fr) auto 44px / minmax(0, 1fr);
+    align-items: start;
+  }
+  .track-chooser .track-select .track-card-select > strong { grid-area: 1 / 1; align-self: end; }
+  .track-chooser .track-select .track-card-select[aria-pressed="true"] > strong { padding-inline-end: 25px; }
+  .track-chooser .track-select .track-card-select > span:last-child {
+    grid-area: 2 / 1; padding-inline-end: 0; white-space: nowrap;
+  }
+  .track-chooser .track-select .track-card-select > .track-route-map { grid-area: 3 / 1; align-self: end; }
+}

@@ -213,9 +213,11 @@ test('per-track icon stays bottom-right without covering distance on desktop and
       const button = card.parentElement.querySelector('.track-pack-action');
       const distance = card.querySelector(':scope > span:last-child');
       const c = card.getBoundingClientRect(), b = button.getBoundingClientRect();
-      const d = distance.getBoundingClientRect();
-      return { right: c.right - b.right, bottom: c.bottom - b.bottom, width: b.width, height: b.height,
-        availableDistanceRight: d.right - parseFloat(getComputedStyle(distance).paddingRight), actionLeft: b.left };
+      const range = document.createRange();
+      range.selectNodeContents(distance);
+      const overlap = [...range.getClientRects()].some(d => Math.min(d.right, b.right) - Math.max(d.left, b.left) > .5 &&
+        Math.min(d.bottom, b.bottom) - Math.max(d.top, b.top) > .5);
+      return { right: c.right - b.right, bottom: c.bottom - b.bottom, width: b.width, height: b.height, overlap };
     });
     expect(geometry.right, `right gap at ${width}x${height}`).toBeGreaterThanOrEqual(0);
     expect(geometry.right, `right gap at ${width}x${height}`).toBeLessThanOrEqual(10);
@@ -223,8 +225,7 @@ test('per-track icon stays bottom-right without covering distance on desktop and
     expect(geometry.bottom, `bottom gap at ${width}x${height}`).toBeLessThanOrEqual(10);
     expect(geometry.width).toBeGreaterThanOrEqual(44);
     expect(geometry.height).toBeGreaterThanOrEqual(44);
-    expect(geometry.availableDistanceRight, `distance overlaps icon at ${width}x${height}`)
-      .toBeLessThanOrEqual(geometry.actionLeft + 1);
+    expect(geometry.overlap, `distance/status overlaps icon at ${width}x${height}`).toBe(false);
   }
 });
 

@@ -1,5 +1,6 @@
 import { test, expect } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
+import { selectLocale } from './helpers/locale-browser.js';
 import { RACE_TRACKS } from '../src/game.js';
 import { UPCOMING_TRACKS } from '../src/upcoming-tracks.ts';
 
@@ -62,5 +63,50 @@ test('every playable, locked and upcoming card can select its own Home map witho
     if (Object.hasOwn(UPCOMING_TRACKS, id) || !['coast', 'neon'].includes(id))
       await expect(page.locator('#start-button')).toBeDisabled();
     await page.locator('#lobby-tracks-toggle').click();
+  }
+});
+
+
+test('track badges and actual text lines stay clear of independent map and download hit areas', async ({ page }, info) => {
+  test.setTimeout(ciTimeout(120_000));
+  await page.goto('/');
+  for (const locale of ['en', 'zh-TW']) {
+    await selectLocale(page, locale);
+    await page.locator('#lobby-tracks-toggle').click();
+    const chooser = page.locator('#track-chooser');
+    await expect(chooser).toBeVisible();
+    for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1024, 768], [1280, 720]]) {
+      await page.setViewportSize({ width, height });
+      const issues = await chooser.locator('.track-card-shell').evaluateAll(shells => {
+        const overlap = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > .5 &&
+          Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > .5;
+        const textRects = node => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return [...range.getClientRects()].filter(rect => rect.width > 0);
+        };
+        return shells.flatMap(shell => {
+          const card = shell.querySelector('.track-card-select');
+          const title = card.querySelector('strong'), badge = card.querySelector('small'), meta = badge.parentElement;
+          const controls = [...shell.querySelectorAll('.route-card-preview, .track-pack-action:not([hidden])')]
+            .map(node => node.getBoundingClientRect());
+          const label = badge.getBoundingClientRect(), bounds = card.getBoundingClientRect();
+          const rects = [...textRects(title), ...textRects(meta)];
+          const badgeRects = textRects(badge);
+          const id = card.dataset.track ?? card.dataset.upcomingTrack;
+          const errors = [];
+          if (!badgeRects.length || Math.max(...badgeRects.map(r => r.top)) - Math.min(...badgeRects.map(r => r.top)) > 2)
+            errors.push(id + ': status wraps');
+          if (label.right > bounds.right + 1 || label.bottom > bounds.bottom + 1) errors.push(id + ': badge clipped');
+          if (rects.some(rect => controls.some(control => overlap(rect, control)))) errors.push(id + ': text intersects action');
+          if (controls.some(control => control.width < 44 || control.height < 44)) errors.push(id + ': small hit target');
+          return errors;
+        });
+      });
+      expect(issues, locale + ' ' + width + 'x' + height).toEqual([]);
+      await page.screenshot({ path: info.outputPath('track-download-labels-' + locale + '-' + width + 'x' + height + '.png'), animations: 'disabled', scale: 'css' });
+    }
+    await page.locator('#track-choose-close').click();
+    await expect(chooser).toBeHidden();
   }
 });

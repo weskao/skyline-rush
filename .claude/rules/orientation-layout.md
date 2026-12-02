@@ -155,3 +155,9 @@ same phone looked fine, so neither proves anything about landscape (fix: `65b73d
 - **Startup track readiness:** restore the last Home course (default first Coast; keep a saved preview's asset version distinct from its unlock state), prepare its current graphics-tier pack through the existing cache/worker before first 3D render and entry, and publish readiness to the same chooser state. A valid pack must never be downloaded again merely to confirm the current selection. Network/verification failure keeps the real startup gate closed with localized Retry; lack of persistent cache capability is a distinct online-only fallback. Never mask the startup gate in production to satisfy test timing.
 
 - **Startup progress never rewinds:** keep one static-gradient segmented rail; no repeating fill sweep, duplicate/older stage animation or auto-reload while the startup gate is active. A new stage starts at its actually rendered fraction, never a smaller milestone; only the successful first frame reaches 100%. Preserve the one-time build refresh on an entered idle Home resume.
+
+- Narrow track cards reserve a separate text area above their independent map and download 44px hit
+  targets. Use card-width container queries, not device width, for compact cards in landscape/fold
+  panes. Keep state badges whole; measure actual text rectangles against both actions, not the
+  horizontal padding alone. Guards: `tests/track-pack-browser.spec.js`,
+  `tests/track-chooser-states-browser.spec.js`.
