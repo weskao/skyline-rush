@@ -41,3 +41,5 @@ Run `MOTORSPORT_SOAK=1 pnpm exec playwright test tests/motorsport-lifecycle-soak
 ## Automated pre-release guard
 
 `node scripts/check-motorsport-release.mjs` checks both dedicated Markdown checklists. It must return 0 before tagging; the release-gate script calls it automatically. Do not remove the register or delete pending items to satisfy the gate. Resolve each recheck with actual dated evidence. The check does not claim to verify the truth of manual evidence or replace full CI.
+
+The independent Motorsport lifecycle evidence workflow runs the real 20-visit test on the dedicated branch when its test/workflow changes, and supports manual dispatch once available. Use the exact-SHA artifact; Ubuntu software rendering is not physical GPU or battery evidence. New shared surface finish requires current live visual review across both locales and all layouts; no change to manual pass criteria.

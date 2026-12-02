@@ -51,6 +51,7 @@ import RaceInfo from './RaceInfo.vue';
 import HomeModePreview from './HomeModePreview.vue';
 import PhotoStudio from './PhotoStudio.vue';
 import RouteMapPreview from './RouteMapPreview.vue';
+import './motorsport-surfaces.css';
 
 setupInputModality();
 const homeWalletLocale = ref(getLocale());

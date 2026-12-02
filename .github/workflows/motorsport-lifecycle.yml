@@ -1,0 +1,38 @@
+# Separate opt-in evidence run; never deploys, never replaces the full CI gate.
+name: Motorsport lifecycle evidence
+on:
+  push:
+    branches: ['feature/ui-ux-motorsport-overhaul']
+    paths:
+      - '.github/workflows/motorsport-lifecycle.yml'
+      - 'tests/motorsport-lifecycle-soak-browser.spec.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: motorsport-lifecycle-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  lifecycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+      - name: Record 20 real-game lifecycle visits
+        env:
+          MOTORSPORT_SOAK: '1'
+        run: pnpm exec playwright test tests/motorsport-lifecycle-soak-browser.spec.js --workers=1 --retries=0
+      - name: Preserve lifecycle evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: motorsport-lifecycle-${{ github.sha }}
+          path: test-results/
+          if-no-files-found: warn

@@ -1,0 +1,40 @@
+/* Shared cockpit and showroom finish: opaque, restrained panels; no new layers or animations. */
+:root {
+  --motorsport-surface: linear-gradient(155deg, #182c40, #0c1928);
+  --motorsport-control: linear-gradient(155deg, #20384b, #122335);
+  --motorsport-warm-selection: linear-gradient(110deg, #483126, #182b3d 76%);
+  --motorsport-cool-selection: linear-gradient(155deg, #244a58, #152c40);
+  --motorsport-edge: #58768b;
+  --motorsport-ink: #edf6fc;
+  --motorsport-muted: #c3d5e3;
+}
+@media (forced-colors: none) {
+  .intro .lobby-picker-toggle,
+  #garage-screen .garage-section-nav button,
+  #garage-screen .garage-layout[data-demo-store] .garage-section-nav button {
+    background: var(--motorsport-control); border-color: var(--motorsport-edge); color: var(--motorsport-ink);
+  }
+  .intro .lobby-race-heading { background: var(--motorsport-surface); border-color: var(--motorsport-edge); }
+  .intro .race-mode-tabs button[aria-pressed="true"] { background: var(--motorsport-warm-selection); }
+  #track-chooser { background: #0b1725; border-color: var(--motorsport-edge); }
+  .track-chooser-heading, .track-chooser-footer,
+  #garage-screen .garage-collection { background: var(--motorsport-surface); }
+  .track-chooser .track-select .track-preview::after {
+    background: linear-gradient(180deg, #07111ded 0%, #07111dc4 31%, #07111d38 60%, #07111ded 100%);
+  }
+  #garage-screen .garage-section-nav button[aria-pressed="true"],
+  #garage-screen .garage-layout[data-demo-store] .garage-section-nav button[aria-pressed="true"] {
+    background: var(--motorsport-cool-selection); color: #e3faff; border-color: #85dfed;
+    box-shadow: inset 0 -3px #85dfed;
+  }
+  #garage-screen .garage-collection :is(.paint-options button, .garage-vfx-category .garage-skin-card) {
+    --garage-card-surface: radial-gradient(ellipse at 50% 19%, hsl(var(--card-hue, 195) 60% 36% / .15), transparent 74%), var(--motorsport-surface);
+    --garage-card-border: hsl(var(--card-hue, 195) 32% 44% / .85);
+    border-radius: 8px;
+  }
+  body[data-phase="finished"]:not([data-tutorial]) .race-overlay .result-stats {
+    background: var(--motorsport-surface); border-radius: 8px;
+    box-shadow: inset 0 1px #58768b, inset 0 -1px #344b60;
+  }
+  body[data-phase="finished"]:not([data-tutorial]) .result-stats span { color: var(--motorsport-muted); }
+}

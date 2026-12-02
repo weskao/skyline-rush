@@ -60,11 +60,14 @@ async function sample(page, cdp, visit, track) {
 
 async function inspectRoute(page, trigger) {
   const preview = page.locator('#route-map-preview');
+  const depth = () => page.evaluate(() => history.state?.skylineRushDialog?.length ?? 0);
+  const before = await depth();
   await trigger.click();
   await settled(preview);
   await expect(preview.locator('svg.route-overview')).toBeVisible();
   await preview.locator('button.close-button').click();
   await expect(preview).toBeHidden();
+  await expect.poll(depth).toBe(before); // native history.back completes after immediate close
   await expect(preview.locator('.route-preview-map > *')).toHaveCount(0);
   await expect(trigger).toBeFocused();
 }
