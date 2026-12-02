@@ -23,9 +23,8 @@ const video = (slug: string) => ({ desktop: clip(slug, 'desktop'), mobile: clip(
 export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
   // Upcoming announcement baseline (2026-12-02; draft, not a release date):
   // Previous release: v0.33.0 (97d1771a8450ee166d077b3a5a99891c12111e0f).
-  // Reviewed change range: v0.33.0..3f331afe8cc7504e302ca3c391ef1d77b0308083 (develop, 532 commits).
-  // Next update: compare this recorded HEAD to develop HEAD, reconcile existing highlights,
-  // then advance the baseline. Keep the final version and media review for /release.
+  // Source range: v0.33.0..d0341e1d1035e2668dd8d638bb7c75105bf6850a (develop, 534 commits).
+  // Keep the entry upcoming until the release version is assigned and the notes are approved.
   {
     version: UPCOMING, date: '2026-12-02', image: null,
     video: video('tokyo-hyperdrive'),
@@ -36,9 +35,10 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
         description: { en: 'Drive through two glowing energy corridors to recharge while racing. Watch the charge indicator and time your next BOOST or FLY.', 'zh-TW': '駛過兩段發光的充能道路即可在行駛中補充電量，留意充能提示，掌握下一次 BOOST 或 FLY 的時機。' }
       },
       {
-        id: 'track-downloads', kind: 'new', video: video('track-downloads'),
+        id: 'track-downloads', kind: 'new', image: localizedMedia('track-downloads', 'webp'),
+        responsiveImages: { portrait: localizedMedia('track-downloads', 'webp', 'portrait') },
         title: { en: 'Download and update tracks at your pace', 'zh-TW': '賽道下載與更新更自由' },
-        description: { en: 'Get individual tracks or choose Download All to install up to ten at once. Follow the combined progress and cancel the batch when needed.', 'zh-TW': '可逐一下載或更新賽道，也可一次下載全部，最多同時處理十條；隨時查看整體進度，並可取消整批下載。' }
+        description: { en: 'Download or update tracks one at a time, or choose Download All. Follow the overall progress and cancel the batch whenever you need to.', 'zh-TW': '可逐一下載或更新賽道，也可選擇「下載全部」。整批下載時可查看總進度，並隨時取消。' }
       },
       {
         id: 'home-mode-preview', kind: 'new', video: video('home-mode-preview'),
@@ -74,7 +74,7 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
       },
       {
         id: 'showcase-camera', kind: 'improvement', image: localizedMedia('showcase-camera', 'webp'),
-        title: { en: 'Consistent camera controls in the Garage', 'zh-TW': '首頁與車庫鏡頭操作更一致' },
+        title: { en: 'Matching camera controls on Home and in Garage', 'zh-TW': '首頁與車庫鏡頭操作更一致' },
         description: { en: 'Use the same compact camera arrows on Home and in the Garage. Switch views easily and keep more room for the car.', 'zh-TW': '首頁與車庫使用一致的精簡鏡頭切換按鈕，輕鬆切換視角，也保留更多空間欣賞愛車。' }
       },
       {
@@ -83,42 +83,49 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
         description: { en: 'Open What\'s New from the welcome screen or Home. Each unread version keeps its dot until you open that version.', 'zh-TW': '從歡迎畫面或首頁即可開啟新版本公告。每個版本各有未讀圓點，點開該版本後才會消失。' }
       },
       {
-        id: 'adaptive-minimap', kind: 'new', image: null,
+        id: 'adaptive-minimap', kind: 'new', image: localizedMedia('adaptive-minimap', 'webp'),
+        responsiveImages: { portrait: localizedMedia('adaptive-minimap', 'webp', 'portrait') },
         title: { en: 'Two ways to read the race map', 'zh-TW': '雙模式競速小地圖' },
-        description: { en: 'Choose the full route or a close-up of nearby roads. Phones start with the nearby view; desktops start with the full route.', 'zh-TW': '自由切換完整賽道與附近路況。手機預設顯示附近路況，電腦預設顯示完整賽道。' }
+        description: { en: 'Choose the full course or nearby roads in Display settings. On endless routes, the map always shows nearby roads.', 'zh-TW': '在顯示設定中選擇「完整賽道」或「附近路況」。無限延伸的賽道固定顯示附近路況。' }
       },
       {
-        id: 'route-navigation', kind: 'improvement', image: null,
+        id: 'route-navigation', kind: 'improvement', image: localizedMedia('route-navigation', 'webp'),
+        responsiveImages: { portrait: localizedMedia('route-navigation', 'webp', 'portrait') },
         title: { en: 'See the road ahead and where you have been', 'zh-TW': '清楚掌握前方與已行駛路線' },
         description: { en: 'The nearby map faces your driving direction and marks roads you have covered in orange. The larger desktop map is easier to read.', 'zh-TW': '附近路況會隨行駛方向呈現，已行駛道路以橘色標示；電腦版小地圖也放大，讓路線更容易辨識。' }
       },
       {
-        id: 'route-preview', kind: 'new', image: null,
+        id: 'route-preview', kind: 'new', image: localizedMedia('route-preview', 'webp'),
+        responsiveImages: { portrait: localizedMedia('route-preview', 'webp', 'portrait') },
         title: { en: 'Open a larger route preview', 'zh-TW': '放大預覽完整賽道路線' },
         description: { en: 'Tap or click the route map on Home or in the track chooser to inspect the course before you race.', 'zh-TW': '在首頁或賽道選擇畫面點選路線圖，即可放大查看完整路線，開跑前先掌握賽道。' }
       },
       {
-        id: 'road-pickup-visibility', kind: 'improvement', image: null,
+        id: 'road-pickup-visibility', kind: 'improvement', image: localizedMedia('road-pickup-visibility', 'webp'),
+        responsiveImages: { portrait: localizedMedia('road-pickup-visibility', 'webp', 'portrait') },
         title: { en: 'Spot road pickups sooner', 'zh-TW': '道路道具更容易辨識' },
         description: { en: 'Pickup markers are easier to spot from a distance, on dark tracks and on smaller screens, helping you plan your next move.', 'zh-TW': '遠處、昏暗賽道與小螢幕上的道路道具更容易辨識，讓你提早掌握位置並規劃下一步。' }
       },
       {
-        id: 'adaptive-graphics', kind: 'new', image: null,
-        title: { en: 'Optional adaptive resolution', 'zh-TW': '新增自動畫面解析度調整' },
-        description: { en: 'Enable adaptive resolution to let the game adjust rendering resolution when needed for a steadier racing experience.', 'zh-TW': '開啟自動解析度調整後，遊戲可視情況調整畫面解析度，讓競速體驗更穩定。' }
+        id: 'adaptive-graphics', kind: 'new', image: localizedMedia('adaptive-graphics', 'webp'),
+        responsiveImages: { portrait: localizedMedia('adaptive-graphics', 'webp', 'portrait') },
+        title: { en: 'Optional adaptive resolution', 'zh-TW': '可開啟自適應解析度' },
+        description: { en: 'Turn on Adaptive resolution in Display settings to help keep the race smooth when the frame rate drops for a while.', 'zh-TW': '在顯示設定中開啟「自適應解析度」，畫面持續掉幀時會自動調整解析度，讓競速更流暢。' }
       },
       {
         id: 'race-performance', kind: 'improvement', image: null,
-        title: { en: 'Less work, more room for speed', 'zh-TW': '競速畫面與效能全面優化' },
-        description: { en: 'Races, car effects and scenery use graphics resources more efficiently, and paused or covered scenes avoid unnecessary rendering.', 'zh-TW': '競速畫面、車輛特效及賽道景物更有效率地運用裝置資源，暫停或畫面被遮住時也減少不必要的運算。' }
+        title: { en: 'Lighter on your device during races', 'zh-TW': '比賽更省裝置資源' },
+        description: { en: 'Race scenery and effects use less of your device’s resources. Pausing or opening a full-screen menu gives it a further break.', 'zh-TW': '比賽中的景物與特效更省裝置資源，暫停或開啟全螢幕選單時也能進一步減輕負擔。' }
       },
       {
-        id: 'neon-flight-clearance', kind: 'improvement', image: null,
+        id: 'neon-flight-clearance', kind: 'improvement', image: localizedMedia('neon-flight-clearance', 'webp'),
+        responsiveImages: { portrait: localizedMedia('neon-flight-clearance', 'webp', 'portrait') },
         title: { en: 'More room to fly in Neon Downtown', 'zh-TW': '霓虹都會飛行空間改善' },
         description: { en: 'Fly with more room above the streets and around the rail crossing, while buildings and other solid obstacles still matter.', 'zh-TW': '在霓虹都會的街道與鐵路交會區飛行時，有更充裕的空間；仍須留意建築物及其他實體障礙。' }
       },
       {
-        id: 'remembered-track', kind: 'improvement', image: null,
+        id: 'remembered-track', kind: 'improvement', image: localizedMedia('remembered-track', 'webp'),
+        responsiveImages: { portrait: localizedMedia('remembered-track', 'webp', 'portrait') },
         title: { en: 'Your chosen track gets ready on startup', 'zh-TW': '啟動時自動準備上次選擇的賽道' },
         description: { en: 'Your last selected track prepares as the game starts. Choose a track that needs downloading and confirm to get it ready before racing.', 'zh-TW': '遊戲啟動時會準備上次選擇的賽道；若選擇尚未下載的賽道，確認後即可下載並準備開跑。' }
       },
