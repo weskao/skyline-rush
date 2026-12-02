@@ -19,10 +19,33 @@ function copyRouteMap(slot: HTMLElement, card: Element | undefined | null, track
   syncCopiedRouteMap(slot, card?.querySelector('.track-route-map')?.firstElementChild, track);
 }
 
-export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: () => string, onStage: (id: string | null) => void = () => {}, downloadSelected: (id: string) => Promise<boolean> | null = () => null, paintSelection = () => {}): void {
+/** Observe only visible chooser visits; a queued callback from a previous visit is stale. */
+export function createTrackPreviewVisibility(root: HTMLElement) {
+  const previews = Array.from(root.querySelectorAll<HTMLElement>('.track-preview'));
+  let observer: IntersectionObserver | undefined;
+  return {
+    start() {
+      if (observer) return;
+      const current = new IntersectionObserver(entries => {
+        if (observer !== current) return;
+        for (const entry of entries) (entry.target as HTMLElement).dataset.visible = String(entry.isIntersecting);
+      }, { root });
+      observer = current;
+      for (const preview of previews) current.observe(preview);
+    },
+    stop() {
+      observer?.disconnect();
+      observer = undefined;
+      for (const preview of previews) if (preview.dataset.visible === 'true') preview.dataset.visible = 'false';
+    },
+  };
+}
+
+export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: () => string, onStage: (id: string | null) => void = () => {}, downloadSelected: (id: string) => Promise<boolean> | null = () => null, paintSelection = () => {}) {
   const mode = document.querySelector<HTMLButtonElement>('#lobby-modes-toggle')!;
   const opener = trackOpener();
   const dialog = chooser();
+  const previews = createTrackPreviewVisibility(dialog.querySelector<HTMLElement>('.track-select')!);
   const cards = Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-track], [data-upcoming-track]'));
   const confirm = dialog.querySelector<HTMLButtonElement>('#track-choose-confirm')!;
   const map = dialog.querySelector<HTMLElement>('#track-choose-map')!;
@@ -66,11 +89,13 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     stage(enabled.find(card => trackId(card) === getTrack()) ?? enabled[0]);
     opener.focus({ preventScroll: true });
     navigation.open();
+    previews.start();
     opener.setAttribute('aria-expanded', 'true');
     pending?.focus();
   });
   dialog.addEventListener('close', () => {
     if (dialog.open) return; // Ignore a queued close event from the previous visit.
+    previews.stop();
     stage(cards.find(card => trackId(card) === getTrack()));
     opener.setAttribute('aria-expanded', 'false');
     // Native close restores the opener; do not steal focus from the next keyboard action.
@@ -112,6 +137,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     applyTrack(id);
     navigation.close(true);
   });
+  return { disconnectPreviews: previews.stop };
 }
 
 const trackCard = (id: string): Element | null => chooser().querySelector(`[data-track="${id}"], [data-upcoming-track="${id}"]`);

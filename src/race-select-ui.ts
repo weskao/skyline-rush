@@ -287,7 +287,7 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     options.cueUi();
   }
   const packs = setupTrackPackUI(options.getGraphics);
-  setupLobbyPickers(applyTrack, () => upcomingSelection ?? getRace().trackId, packs.stage, packs.downloadSelected, packs.paintSelection);
+  const lobby = setupLobbyPickers(applyTrack, () => upcomingSelection ?? getRace().trackId, packs.stage, packs.downloadSelected, packs.paintSelection);
   for (const button of document.querySelectorAll<HTMLElement>('button[data-race-mode]')) button.addEventListener('click', () => {
     if (button.dataset.raceMode === 'eventlab') { eventLab.open(); return; }
     selectedMode = button.dataset.raceMode!;
@@ -345,15 +345,9 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
   if (cleaned !== search) history.replaceState(history.state, '', `${location.pathname}${cleaned}${location.hash}`);
   upcomingSelection = stage2PreviewRequest(search)?.id ?? upcomingSelection;
 
-  // Card previews animate only while scrolled into view.
-  const previewObserver = new IntersectionObserver(entries => {
-    for (const entry of entries) (entry.target as HTMLElement).dataset.visible = String(entry.isIntersecting);
-  }, { root: $('.track-select') });
-  document.querySelectorAll('.track-preview').forEach(preview => previewObserver.observe(preview));
-
   return {
     recreate: eventLab.recreate,
-    disconnectPreviews: (): void => previewObserver.disconnect(),
+    disconnectPreviews: lobby.disconnectPreviews,
     selectedRace, previewOnlyTrack, canRace, requireUpdated: packs.requireUpdated,
     prepareStartupTrack: (report: StartupTrackReport) => packs.prepareStartupTrack(upcomingSelection ?? restoredTrack, report),
     selectedMode: (): string => selectedMode,
