@@ -96,3 +96,31 @@ For each Stage 09–14 surface, compare the running game side by side with the c
 - [ ] **12-02 — Expanded visual target:** Existing Garage catalog sections and authentic paint ownership/preview/equip/locked labels retained. Equipped and preview states receive distinct edge treatment; store layout remains excluded from showroom geometry. Real catalog review deferred. Record exact HEAD actual-game/browser/device evidence; reopen on failure.
 
 - [ ] **12-03 — Expanded visual target:** Existing camera orbit/zoom/pose/lighting/stepper and equip/undo/restore owners preserved; shared camera/control selection hierarchy added and prior bounded catalog/action grid retained. Physical viewport, focus and actual interaction review deferred. Record exact HEAD actual-game/browser/device evidence; reopen on failure.
+
+- [ ] **08-03 — Expanded visual target:** Added exact-revision opt-in real-game geometry/screenshot harness, six viewport/locale cases per revision and normalized geometry comparator; execution and 44px/forced-colors acceptance deferred. Review exact candidate SHA and actual evidence; reopen on failure.
+
+- [ ] **08-04 — Expanded visual target:** Existing locale, reduced-motion, small viewport and forced-color regressions retained; screenshot matrix records actual locale and tier. Visual contrast and device acceptance deferred. Review exact candidate SHA and actual evidence; reopen on failure.
+
+- [ ] **09-04 — Expanded visual target:** Desktop independent full-width action dock now aligns Start and secondary controls; existing real Home navigation tests plus capture harness retained. Full matched real-game screenshot and interaction acceptance deferred. Review exact candidate SHA and actual evidence; reopen on failure.
+
+- [ ] **10-04 — Expanded visual target:** Existing live speed/unit, charge and mode tests plus screenshot metadata and arc geometry assertions retained. Actual road/map overlaps and physical verification deferred. Review exact candidate SHA and actual evidence; reopen on failure.
+
+- [ ] **11-04 — Expanded visual target:** Existing 320px, rotation, fold and touch tests retained; portrait height cap restored to protect the existing car clearance. Physical taps, real browser chrome and acceptance deferred. Review exact candidate SHA and actual evidence; reopen on failure.
+
+- [ ] **12-04 — Expanded visual target:** New capture sequence exercises real Garage, Studio and close; existing dense catalog/equip and resource lifecycle tests retained. Matched actual captures and physical acceptance deferred. Review exact candidate SHA and actual evidence; reopen on failure.
+
+- [ ] **13-04 — Expanded visual target:** Existing 16-track cache, selection/map/keyboard tests plus live track snapshot and prior new rail assertions retained. Full matrix execution and visual review deferred. Review exact candidate SHA and actual evidence; reopen on failure.
+
+- [ ] **14-04 — Expanded visual target:** Existing result actions/cloud/receipt tests and new result snapshot retained; final count release regression added in previous commit. Full result matrix and visual acceptance deferred. Review exact candidate SHA and actual evidence; reopen on failure.
+
+- [ ] **15-02 — Expanded visual target:** Retained native dialog/navigation, animation gates and existing focus/reopen/close tests; updated stale continuous-animation assertions to static treatment without removing functional expectations. Full live focus and background acceptance deferred. Review exact candidate SHA and actual evidence; reopen on failure.
+
+- [ ] **15-03 — Expanded visual target:** Scoped audit of added runtime files: one existing canvas, existing observer/animation owner, bounded one staged image reference and existing route slots; no additional cache, permanent listeners, RAF or timers. Static decorations do not loop; actual 20-visit heap/GPU evidence deferred. Review exact candidate SHA and actual evidence; reopen on failure.
+
+- [ ] **15-04 — Expanded visual target:** Capture sequence now covers Home, modes, tracks, Garage, Studio, racing, pause and results; existing settings/history/Photo tests retained. Human secondary-surface review and soak deferred. Review exact candidate SHA and actual evidence; reopen on failure.
+
+- [ ] **16-01 — Expanded visual target:** Exact 5d2b1c3 vs candidate workflow records 48 surface snapshots per revision across three sizes and two locales plus camera/simulation/tier/DPR metadata. Actual workflow results and small/tablet/fold/physical evidence deferred. Review exact candidate SHA and actual evidence; reopen on failure.
+
+- [ ] **16-02 — Expanded visual target:** Normalized comparator reports meaningful changed component geometry, flags fewer than two changed desktop boxes per primary surface, rejects unmatched scene metadata; owner must review structure and screenshots. Actual evidence and approval deferred. Review exact candidate SHA and actual evidence; reopen on failure.
+
+- [ ] **16-04 — Expanded visual target:** Physical-device, thermal/power, browser chrome/rotation and explicit owner approval remain release-only gates per owner request; no integration or release authorized. Review exact candidate SHA and actual evidence; reopen on failure.

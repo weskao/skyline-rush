@@ -4,6 +4,7 @@ on:
   push:
     branches: ['feature/ui-ux-motorsport-overhaul']
     paths:
+      - 'src/motorsport-surfaces.css'
       - '.github/workflows/motorsport-performance.yml'
       - 'tests/thermal-replay-browser.spec.js'
       - 'scripts/thermal-compare.mjs'

@@ -41,7 +41,7 @@ test.describe('rotating a touch device on Home', () => {
     }
   });
 
-  test('keeps the running Start sweep inside the button when rotating both ways', async ({ page }) => {
+  test('Start stays visible and its decoration does not loop when rotating both ways', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/');
     const start = page.locator('#start-button');
@@ -49,23 +49,11 @@ test.describe('rotating a touch device on Home', () => {
     for (const [width, height] of [[390, 844], [844, 390], [390, 844]]) {
       await page.setViewportSize({ width, height });
       await expect(start).toBeInViewport({ ratio: 1 });
-      const frames = await start.evaluate(button => {
-        const sweep = button.getAnimations({ subtree: true }).find(animation => animation.animationName === 'start-sheen');
-        sweep.pause();
-        const { delay, duration } = sweep.effect.getTiming();
-        const samples = [0.62, 0.81].map(progress => {
-          sweep.currentTime = delay + duration * progress;
-          const shine = getComputedStyle(button, '::after');
-          return { inset: shine.inset, translate: shine.translate, position: shine.backgroundPosition };
-        });
-        sweep.play();
-        return samples;
+      const style = await start.evaluate(button => {
+        const shine = getComputedStyle(button, '::after');
+        return { inset: shine.inset, translate: shine.translate, animation: shine.animationName };
       });
-      for (const frame of frames) {
-        expect.soft(frame.inset).toBe('0px');
-        expect.soft(frame.translate, `moving gradient stays inside the button at ${width}x${height}`).toBe('none');
-      }
-      expect.soft(frames[0].position, 'the highlight still moves across the button').not.toBe(frames[1].position);
+      expect(style).toEqual({ inset: '0px', translate: 'none', animation: 'none' });
     }
   });
 });

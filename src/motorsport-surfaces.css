@@ -57,7 +57,8 @@
    Unlike the old scrolling column, only setup scrolls; Start and navigation stay visible. */
 @media (min-width: 1200px) and (min-height: 701px) {
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact {
-    display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+    display: grid; grid-template-rows: auto minmax(0, 1fr);
+    bottom: calc(max(4px, var(--safe-bottom)) + 196px);
     max-width: min(520px, 38vw); max-height: none; gap: calc(2 * var(--motorsport-space));
     overflow: visible; mask-image: none; padding: 0;
   }
@@ -71,17 +72,22 @@
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-race-heading { width: 100%; min-height: 104px; }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #race-mode-picker { max-width: none; margin: 0; }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; overflow: visible;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; overflow: visible; mask-image: none;
   }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button {
     min-width: 0; min-height: 44px; justify-content: flex-start; white-space: normal; text-wrap: balance; font-size: var(--motorsport-label-size);
   }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-width: none;
+    position: fixed; left: max(clamp(24px, 3.2vw, 64px), var(--safe-left));
+    bottom: calc(max(4px, var(--safe-bottom)) + 90px);
+    width: min(740px, calc(100vw - max(clamp(24px, 3.2vw, 64px), var(--safe-left)) - max(24px, var(--safe-right))));
+    display: grid; grid-template-columns: minmax(160px, 1.5fr) repeat(3, minmax(0, 1fr)); align-items: stretch; gap: 8px; max-width: none;
     padding: 8px; border: 1px solid var(--motorsport-edge); border-radius: 8px;
   }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-primary { display: contents; }
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions :is(#start-button, #lobby-access-note) { grid-column: 1 / -1; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact:has(#lobby-access-note:not([hidden])) { bottom: calc(max(4px, var(--safe-bottom)) + 252px); }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions #lobby-access-note { grid-column: 1 / -1; margin: 0; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions #start-button { grid-column: 1; }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions #start-button { width: 100%; max-width: none; min-width: 0; height: 56px; }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions :is(.garage-button, .history-button, .practice-button) {
     min-width: 0; min-height: 44px; padding: 6px; margin: 0; justify-content: center; letter-spacing: 0;
@@ -236,7 +242,7 @@
 /* One motion scale, already shared by the application's native dialog and phase transitions.
    Static accents replace repeating, paint-heavy decorations; race warning cues stay untouched. */
 #intro.lobby-compact .primary-button::after,
-.bottomline .build-version.has-update::after { animation: none; }
+.build-version.has-update::after { animation: none; }
 @media (forced-colors: none) {
   #track-chooser .track-card-select[aria-current="true"]:not([aria-pressed="true"]) { border-style: dashed; }
   #garage-screen .garage-collection .paint-options button[data-state="locked"] { border-style: dashed; }
@@ -267,7 +273,7 @@
   :is(#intro, #race-overlay, #garage-screen, #track-chooser) :is(button, a):focus-visible {
     outline-color: var(--motorsport-focus);
   }
-  #intro.lobby-compact .intro-actions :is(.garage-button, .history-button, .practice-button),
+  #intro.lobby-compact .intro-actions :is(.history-button, .practice-button),
   #garage-screen :is(.garage-camera-controls, .garage-mode-controls) button {
     background: var(--motorsport-control); border-color: var(--motorsport-edge); color: var(--motorsport-ink);
   }
@@ -278,7 +284,6 @@
   #garage-screen .paint-options button:has(.garage-preview-badge) { border-block-start: 2px solid var(--motorsport-warning); }
 }
 @media (min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait) {
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact { max-height: min(46dvh, 400px); }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-setup { gap: 8px; }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-race-heading { min-height: 68px; }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-modes-toggle { min-height: 48px; }

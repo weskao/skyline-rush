@@ -1,0 +1,60 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+// Count genuinely changed geometry, not screenshot color differences. Values are fractions of the viewport.
+export function changedGeometry(before, after, threshold = .015) {
+  return Object.keys(before).filter(key => {
+    const a = before[key], b = after[key];
+    if (!a || !b) return false; // visibility changes require separate review, not an automatic geometry pass
+    return ['x', 'y', 'width', 'height'].some(field =>
+      Number.isFinite(a[field]) && Number.isFinite(b[field]) && Math.abs(a[field] - b[field]) >= threshold);
+  });
+}
+export function compareVisualRecord(before, after) {
+  const fields = ['surface', 'locale', 'quality', 'track', 'mode', 'phase'];
+  const matched = fields.every(field => before[field] === after[field]) &&
+    ['width', 'height', 'dpr'].every(field => before.viewport[field] === after.viewport[field]) &&
+    before.carModel === after.carModel;
+  return { matched, changes: matched ? changedGeometry(before.boxes, after.boxes) : [] };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [, , root, base, head] = process.argv;
+  const sizes = ['1440x900', '390x844', '844x390'];
+  const expected = new Set(sizes.flatMap(size => ['en', 'zh-TW'].map(locale => size + '/' + locale)));
+  const surfaces = ['home', 'modes', 'tracks', 'garage', 'studio', 'race', 'pause', 'results'];
+  const required = new Set(['home', 'tracks', 'garage', 'race', 'results']);
+  const load = (side, sha) => {
+    const dir = join(root, side);
+    const cases = new Map();
+    for (const file of readdirSync(dir, { recursive: true }).filter(name => name.endsWith('visual-records.json'))) {
+      const run = JSON.parse(readFileSync(join(dir, file), 'utf8'));
+      const key = run.viewport.width + 'x' + run.viewport.height + '/' + run.locale;
+      if (run.sha !== sha || !expected.has(key) || cases.has(key)) throw Error('Unexpected evidence identity: ' + side + ' ' + key);
+      cases.set(key, run);
+    }
+    return cases;
+  };
+  const a = load('baseline', base), b = load('candidate', head);
+  let review = 0, incomplete = 0;
+  console.log('# Motorsport structural geometry evidence');
+  console.log('Baseline ' + base + ', candidate ' + head + '. Software WebGL; screenshots and camera/simulation metadata require review, not a pixel similarity score.');
+  for (const key of expected) {
+    const x = a.get(key), y = b.get(key);
+    if (!x || !y) { incomplete++; console.log('- Missing case: ' + key); continue; }
+    for (const surface of surfaces) {
+      const before = x.records.find(record => record.surface === surface);
+      const after = y.records.find(record => record.surface === surface);
+      if (!before || !after) { incomplete++; console.log('- Missing surface: ' + key + '/' + surface); continue; }
+      const result = compareVisualRecord(before, after);
+      const desktopGate = key.startsWith('1440x900/') && required.has(surface);
+      const needsReview = !result.matched || desktopGate && result.changes.length < 2;
+      if (needsReview) review++;
+      console.log('- ' + key + '/' + surface + ': ' + (result.matched ? result.changes.length + ' changed boxes' : 'unmatched scene metadata') +
+        (needsReview ? ' — REVIEW REQUIRED' : '') + (result.changes.length ? ' (' + result.changes.join(', ') + ')' : ''));
+    }
+  }
+  console.log('Incomplete cases/surfaces: ' + incomplete + '; structural review flags: ' + review + '. Owner visual approval remains required.');
+  if (incomplete || review) process.exitCode = 1;
+}

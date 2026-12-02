@@ -22,12 +22,12 @@ test('Garage replaces Practice beside Start, advertises NEW and still opens the 
   expect(await page.locator('.intro-actions > button').evaluateAll(buttons => buttons.map(button => button.id || 'history'))).toEqual(['history', 'practice-button']);
   const garage = page.locator('#garage-button');
   await expect(garage.locator('.garage-new-tag')).toHaveText('NEW');
-  await expect(garage).toHaveCSS('animation-name', 'garage-highlight');
+  await expect(garage).toHaveCSS('animation-name', 'none');
   await garage.click();
   await expect(page.locator('#garage-screen')).toBeVisible();
 });
 
-test('Garage promotion remains distinct but stops animating with reduced motion and comfort mode', async ({ page }) => {
+test('Garage promotion remains distinct and static in all motion modes', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const garage = page.locator('#garage-button');
@@ -35,7 +35,9 @@ test('Garage promotion remains distinct but stops animating with reduced motion 
   await expect(garage.locator('.garage-new-tag')).toHaveCSS('animation-name', 'none');
   await expect(garage.locator('.garage-new-tag')).toBeVisible();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await expect(garage).toHaveCSS('animation-name', 'garage-highlight');
+  await expect(garage).toHaveCSS('animation-name', 'none');
+  await expect(garage.locator('.garage-new-tag')).toHaveCSS('animation-name', 'none');
+  await expect(garage).toHaveCSS('background-image', /gradient/);
   await page.locator('body').evaluate(body => body.classList.add('vfx-comfort'));
   await expect(garage).toHaveCSS('animation-name', 'none');
   await expect(garage.locator('.garage-new-tag')).toHaveCSS('animation-name', 'none');

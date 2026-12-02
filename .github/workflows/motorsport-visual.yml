@@ -1,0 +1,56 @@
+name: Motorsport visual A/B
+on:
+  push:
+    branches: ['feature/ui-ux-motorsport-overhaul']
+    paths:
+      - '.github/workflows/motorsport-visual.yml'
+      - 'tests/motorsport-visual-evidence-browser.spec.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: motorsport-visual-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      BASE_SHA: 5d2b1c3429ce114af1f9ae791f29abd80335e5c9
+      MOTORSPORT_VISUAL: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Prepare both exact revisions
+        run: |
+          git fetch --depth=1 origin "$BASE_SHA"
+          git worktree add --detach "$RUNNER_TEMP/motorsport-visual-base" "$BASE_SHA"
+          cp tests/motorsport-visual-evidence-browser.spec.js "$RUNNER_TEMP/motorsport-visual-base/tests/"
+          pnpm install --frozen-lockfile
+          pnpm run build
+          (cd "$RUNNER_TEMP/motorsport-visual-base"; pnpm install --frozen-lockfile; pnpm run build)
+      - name: Capture both revisions
+        shell: bash
+        run: |
+          candidate="$GITHUB_SHA"
+          status=0
+          for side in baseline candidate; do
+            dir="$GITHUB_WORKSPACE"
+            sha="$candidate"
+            if [[ "$side" == baseline ]]; then dir="$RUNNER_TEMP/motorsport-visual-base"; sha="$BASE_SHA"; fi
+            (cd "$dir"; GITHUB_SHA="$sha" pnpm exec playwright test tests/motorsport-visual-evidence-browser.spec.js --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-visual/$side") || status=1
+          done
+          exit "$status"
+      - name: Compare normalized structural geometry
+        if: always()
+        run: node scripts/motorsport-visual-compare.mjs "$RUNNER_TEMP/motorsport-visual" "$BASE_SHA" "$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: motorsport-visual-${{ github.sha }}
+          path: ${{ runner.temp }}/motorsport-visual/
+          if-no-files-found: warn

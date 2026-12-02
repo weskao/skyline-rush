@@ -14,11 +14,17 @@ test('desktop race briefing scrolls independently of the start and navigation do
   await expect(intro).toHaveCSS('display', 'grid');
   await expect(setup).toHaveCSS('overflow-y', 'auto');
   await expect(dock).toHaveCSS('display', 'grid');
+  await expect(dock).toHaveCSS('position', 'fixed');
+  expect((await dock.boundingBox()).width).toBeGreaterThan((await intro.boundingBox()).width + 100);
   await expect(intro.locator('.race-mode-tabs')).toHaveCSS('display', 'grid');
   const available = await intro.evaluate(node => (innerWidth - node.getBoundingClientRect().right) / innerWidth);
   expect(available).toBeGreaterThanOrEqual(.55);
   const before = await start.boundingBox();
   expect(before).not.toBeNull();
+  for (const selector of ['#garage-button', '#practice-button', '.intro .history-button']) {
+    const box = await page.locator(selector).boundingBox();
+    expect(Math.abs(box.y - before.y)).toBeLessThanOrEqual(1);
+  }
   await setup.evaluate(node => { node.scrollTop = node.scrollHeight; });
   await expect(start).toBeInViewport({ ratio: 1 });
   expect(await start.boundingBox()).toEqual(before);
