@@ -2925,5 +2925,7 @@ body:not([data-hud-map-visible="false"]) #race-route-map[data-streaming] > .prog
   body[data-phase="finished"]:not([data-tutorial]) .overlay-content h2 { margin-bottom: 2px; }
   body[data-phase="finished"]:not([data-tutorial]) .result-stats > div { gap: 2px; }
   body[data-phase="finished"]:not([data-tutorial]) .result-stats { row-gap: 2px; }
-  body[data-phase="finished"]:not([data-tutorial]) .result-cloud { margin-top: 8px; }
+  /* The actions flex gap already separates cloud and controls; hidden receipts must not reserve another gap. */
+  body[data-phase="finished"]:not([data-tutorial]) .result-cloud { margin-top: 0; }
+  body[data-phase="finished"]:not([data-tutorial]) .result-rewards:not(:has(> :not([hidden]))) { display: none; }
 }
