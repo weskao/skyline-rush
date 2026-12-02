@@ -289,7 +289,10 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
   const packs = setupTrackPackUI(options.getGraphics);
   const lobby = setupLobbyPickers(applyTrack, () => upcomingSelection ?? getRace().trackId, packs.stage, packs.downloadSelected, packs.paintSelection);
   for (const button of document.querySelectorAll<HTMLElement>('button[data-race-mode]')) button.addEventListener('click', () => {
+    const race = getRace();
+    if (race.phase !== 'ready') return;
     if (button.dataset.raceMode === 'eventlab') { eventLab.open(); return; }
+    if (button.dataset.raceMode === selectedMode && race.mode === selectedMode && !options.getDaily()) return;
     selectedMode = button.dataset.raceMode!;
     if (selectedMode === 'circuit') upcomingSelection = null; // The circuit mode has its own fixed course.
     changeRaceSelection();

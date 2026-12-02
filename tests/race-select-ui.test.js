@@ -31,3 +31,39 @@ test('13B the mode picker markup lives in App.vue, one button per playable mode;
     if (name !== 'race-select-ui.ts') assert.doesNotMatch(code, /\[data-race-mode\][^\n]*addEventListener|race-mode-tabs/, `${name} must not wire the mode picker`);
   }
 });
+
+test('reselecting the current mode avoids race recreation without swallowing daily exit or Event Lab', () => {
+  const source = readFileSync(new URL('../src/race-select-ui.ts', import.meta.url), 'utf8');
+  const block = source.slice(source.indexOf("  for (const button of document.querySelectorAll<HTMLElement>('button[data-race-mode]')) button.addEventListener"),
+    source.indexOf("  for (const button of document.querySelectorAll<HTMLElement>('[data-race-preset]')) button.addEventListener"))
+    .replaceAll('querySelectorAll<HTMLElement>', 'querySelectorAll').replaceAll('button.dataset.raceMode!', 'button.dataset.raceMode');
+  const fixture = new Function(`
+    let selectedMode = 'classic', upcomingSelection = 'preview', daily = false, changes = 0, labs = 0;
+    const race = { mode: 'classic', phase: 'ready' }, getRace = () => race;
+    const options = { getDaily: () => daily };
+    const eventLab = { open() { labs++; } };
+    const buttons = Object.fromEntries(['classic', 'time', 'circuit', 'eventlab'].map(mode => [mode, {
+      dataset: { raceMode: mode }, addEventListener(_type, fn) { this.click = fn; }
+    }]));
+    const document = { querySelectorAll: () => Object.values(buttons) };
+    function changeRaceSelection() { changes++; daily = false; race.mode = selectedMode; }
+    ${block}
+    return { click: mode => buttons[mode].click(), race, daily: () => { daily = true; },
+      state: () => [selectedMode, changes, labs, upcomingSelection, daily] };
+  `)();
+  fixture.click('classic');
+  assert.deepEqual(fixture.state(), ['classic', 0, 0, 'preview', false]);
+  fixture.click('time');
+  for (let i = 0; i < 20; i++) fixture.click('time');
+  assert.deepEqual(fixture.state(), ['time', 1, 0, 'preview', false]);
+  fixture.daily(); fixture.click('time');
+  assert.deepEqual(fixture.state(), ['time', 2, 0, 'preview', false]);
+  fixture.race.mode = 'classic'; fixture.click('time');
+  assert.deepEqual(fixture.state(), ['time', 3, 0, 'preview', false]);
+  fixture.click('eventlab'); fixture.click('eventlab');
+  assert.deepEqual(fixture.state(), ['time', 3, 2, 'preview', false]);
+  fixture.race.phase = 'racing'; fixture.click('circuit');
+  assert.deepEqual(fixture.state(), ['time', 3, 2, 'preview', false]);
+  fixture.race.phase = 'ready'; fixture.click('circuit');
+  assert.deepEqual(fixture.state(), ['circuit', 4, 2, null, false]);
+});
