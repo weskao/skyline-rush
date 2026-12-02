@@ -146,7 +146,7 @@ test('startup fills forward from its current position and settles before showing
   const ready = startup.ready(() => {});
 
   assert.equal(animations.length, 3);
-  assert.equal(animations[0].frames[0].transform, 'matrix(0.25, 0, 0, 1, 0, 0)');
+  assert.equal(animations[0].frames[0].transform, 'scaleX(0.25)');
   assert.notEqual(animations[1].frames[1].transform, 'scaleX(1)');
   assert.equal(animations[2].frames[1].transform, 'scaleX(1)');
   assert.ok(animations[2].duration <= 250);
@@ -165,4 +165,54 @@ test('startup fills forward from its current position and settles before showing
   await ready;
   assert.equal(nodes['startup-enter'].hidden, false);
   assert.equal(nodes['startup-progress'].hidden, true);
+});
+
+test('pending track preparation prevents even an early ready call from showing Enter', async () => {
+  const { nodes, startup } = await openPage(memoryStorage());
+  let release;
+  const preparing = startup.prepareTrack(async report => {
+    report('downloading', 50);
+    await new Promise(resolve => { release = resolve; });
+    return 'ready';
+  });
+  assert.equal(nodes['startup-status'].textContent, 'Downloading track assets · 50%');
+  await startup.ready(() => {});
+  assert.equal(nodes['startup-enter'].hidden, true);
+  assert.equal(nodes.app.inert, true);
+  release();
+  assert.equal(await preparing, true);
+  await startup.ready(() => {});
+  assert.equal(nodes['startup-enter'].hidden, false);
+});
+
+test('repeated and older startup stages do not restart the fill or roll back the label', async () => {
+  const { nodes, startup } = await openPage(memoryStorage());
+  nodes.startup.dataset.motion = 'high';
+  globalThis.matchMedia = () => ({ matches: false });
+  let animations = 0;
+  nodes['startup-fill'].animate = () => { animations++; return { cancel() {}, finished: Promise.resolve() }; };
+  startup.step(1);
+  startup.step(1);
+  startup.step(2);
+  startup.step(1);
+  assert.equal(animations, 2);
+  assert.equal(nodes['startup-status'].textContent, 'Preparing 3D scene');
+  assert.equal(nodes['startup'].dataset.stage, '2');
+});
+
+test('motion preference changes and invalid computed transforms never rewind the rail', async () => {
+  const { nodes, startup } = await openPage(memoryStorage());
+  nodes.startup.dataset.motion = 'high';
+  globalThis.matchMedia = () => ({ matches: false });
+  globalThis.getComputedStyle = () => ({ transform: 'matrix(0.63, 0, 0, 1, 0, 0)' });
+  startup.step(1);
+  assert.equal(nodes['startup-fill'].style.transform, 'scaleX(0.81)');
+  globalThis.getComputedStyle = () => ({ transform: 'none' });
+  globalThis.matchMedia = () => ({ matches: true });
+  startup.step(2);
+  assert.equal(nodes['startup-fill'].style.transform, 'scaleX(0.83)');
+  startup.step(1);
+  assert.equal(nodes['startup-fill'].style.transform, 'scaleX(0.83)');
+  await startup.ready(() => {});
+  assert.equal(nodes['startup-fill'].style.transform, 'scaleX(1)');
 });

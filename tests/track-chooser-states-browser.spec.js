@@ -37,7 +37,7 @@ test('race availability colors stay distinct from pending selection and the conf
   await expect(action).toHaveText('在首頁預覽');
   await expect(chooser.locator('#track-choose-state')).toHaveCSS('color', 'rgb(255, 179, 156)');
   await chooser.locator('[data-track="neon"]').click();
-  await expect(action).toHaveText('確認賽道');
+  await expect(action).toHaveText(/^(確認賽道|下載並選擇|更新並選擇)$/);
   await expect(action).toHaveAttribute('data-preview-only', 'false');
   await expect(chooser.locator('[data-track="neon"] small')).toHaveCSS('color', 'rgb(131, 240, 178)');
   await action.click();

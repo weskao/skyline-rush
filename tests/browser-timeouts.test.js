@@ -673,3 +673,9 @@ test('a spec that seeds a steering lock holds its steer key before the seed, not
   });
   assert.deepEqual(offenders, [], 'press the steer key before the evaluate that seeds steering (.claude/rules/browser-test-stability.md)');
 });
+
+// A relay-only test blocks service workers; real Startup requires a controlling track asset worker.
+test('the diagnostic relay uses the shared Home fixture when service workers are blocked', () => {
+  const source = readFileSync(new URL('./diag-relay-browser.spec.js', import.meta.url), 'utf8');
+  assert.match(source, /import\s*\{[^}]*\btest\b[^}]*\bwaitForHome\b[^}]*\}\s*from\s*['"]\.\/helpers\/test\.js['"]/, 'Use the shared test fixture to acknowledge Startup before blocking its worker');
+});

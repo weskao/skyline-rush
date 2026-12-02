@@ -4,6 +4,7 @@ import { readInitialDeviceVisuals } from './device-quality.ts';
 import { resolveInitialLocale } from './locale-preference.ts';
 import { refreshFoldableViewport } from './foldable-viewport.ts';
 import { prepareHomeArrival } from './home-arrival.ts';
+import type { StartupTrackReport } from './startup-track-pack.ts';
 
 // These are visual ceilings. Only a successful first frame can complete the rail.
 const PROGRESS = [[.63, 8500, .23], [.81, 2100, .64], [.94, 2600, .83], [1, 220, 1]] as const;
@@ -18,6 +19,8 @@ const COPY = {
     music: 'Play opening music',
     module: 'Game files could not be loaded.',
     renderer: 'The 3D scene could not start. Check WebGL and try again.',
+    track: 'The selected track could not be prepared. Check your connection and retry.',
+    trackSteps: { checking: 'Checking track assets', downloading: 'Downloading track assets', updating: 'Updating track assets', verifying: 'Verifying track assets' },
   },
   'zh-TW': {
     tagline: '駛出公路，飛向天際',
@@ -28,6 +31,8 @@ const COPY = {
     music: '播放開場音樂',
     module: '遊戲檔案載入失敗。',
     renderer: '無法啟動 3D 場景。請確認 WebGL 可用後重試。',
+    track: '無法準備目前賽道素材。請確認網路連線後重試。',
+    trackSteps: { checking: '檢查賽道素材', downloading: '下載賽道素材', updating: '更新賽道素材', verifying: '驗證賽道素材' },
   },
 } as const;
 
@@ -49,19 +54,26 @@ function setupStartup() {
   let entered = false;
   let ready = false;
   let failed = false;
+  let preparingTrack = false;
   let exit: Animation | undefined;
   let progressAnimation: Animation | undefined;
+  let progressStage = -1, progressTarget = .03;
   let readyHold: Animation | undefined;
   const canAnimate = () => root.dataset.motion !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function advanceProgress(stage: 0 | 1 | 2 | 3) {
+    if (stage <= progressStage) return progressAnimation;
+    progressStage = stage;
     const [ceiling, duration, milestone] = PROGRESS[stage];
     const motion = canAnimate();
-    const from = motion ? getComputedStyle(fill).transform : '';
+    const transform = getComputedStyle(fill).transform;
+    const rendered = parseFloat(transform.slice(transform.indexOf('(') + 1));
+    const from = Number.isFinite(rendered) ? Math.max(.03, Math.min(1, rendered)) : progressTarget;
+    progressTarget = Math.max(from, motion ? ceiling : milestone);
     progressAnimation?.cancel();
-    fill.style.transform = `scaleX(${motion ? ceiling : milestone})`;
-    progressAnimation = motion ? fill.animate([{ transform: from }, { transform: fill.style.transform }],
-      { id: 'startup-progress-fill', duration, easing: stage === 3 ? 'ease-out' : 'cubic-bezier(.24,.65,.45,1)' }) : undefined;
+    fill.style.transform = `scaleX(${progressTarget})`;
+    progressAnimation = motion ? fill.animate([{ transform: `scaleX(${from})` }, { transform: fill.style.transform }],
+      { id: 'startup-progress-fill', duration, fill: 'backwards', easing: stage === 3 ? 'ease-out' : 'cubic-bezier(.24,.65,.45,1)' }) : undefined;
     return progressAnimation;
   }
 
@@ -91,13 +103,30 @@ function setupStartup() {
   return {
     sound, deviceSelection,
     get entered() { return entered; },
-    get waitingForFrame() { return !entered && !ready && !failed; },
+    get waitingForFrame() { return !entered && !ready && !failed && !preparingTrack; },
     step(step: 1 | 2) {
       if (step === 1) viewport.abort(); // The game owns segment changes after it mounts.
-      if (entered || failed) return;
+      if (entered || failed || step <= progressStage) return;
       root.dataset.stage = String(step);
       status.textContent = copy.steps[step];
       advanceProgress(step);
+    },
+    async prepareTrack(prepare: (report: StartupTrackReport) => Promise<'ready' | 'unavailable'>): Promise<boolean> {
+      if (entered) return true; // Explicit test/performance startup-skip flag only.
+      preparingTrack = true;
+      try {
+        const result = await prepare((phase, percent) => {
+          if (failed) return;
+          root.dataset.trackPackState = phase;
+          status.textContent = copy.trackSteps[phase] + (phase === 'downloading' || phase === 'updating' ? ` · ${percent}%` : '');
+        });
+        root.dataset.trackPackState = result;
+        return !failed;
+      } catch (error) {
+        if (!failed) this.fail('track');
+        console.error('Startup track assets failed:', error);
+        return false;
+      } finally { preparingTrack = false; }
     },
     async ready(onEnter: () => void) {
       if (!this.waitingForFrame) return;
@@ -142,7 +171,7 @@ function setupStartup() {
         onEnter();
       }, { once: true });
     },
-    fail(reason: 'module' | 'renderer') {
+    fail(reason: 'module' | 'renderer' | 'track') {
       failed = true;
       delete root.dataset.entering;
       root.dataset.stage = 'failed';
