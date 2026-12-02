@@ -389,7 +389,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   onLocaleChange(() => paintAll());
   paintAll();
   return {
-    stage(id: string | null): void { selectedId = id; selectedSize = null; sizeGeneration++; paintAll(); void refresh(); },
+    stage(id: string | null): void { if (selectedId === id) return; const opening = selectedId === null; selectedId = id; selectedSize = null; sizeGeneration++; paintSelection(); if (id) { if (opening) void refresh(); else void refreshSelectedSize(); } },
     paintSelection,
     refresh, requireUpdated, downloadSelected, prepareStartupTrack,
   };

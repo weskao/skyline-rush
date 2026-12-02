@@ -209,3 +209,28 @@
   body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], .layout-editing) .speed-dial { stroke-width: 2; }
   body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], .layout-editing) .speed-ticks > i { border-radius: 1px; }
 }
+
+/* One motion scale, already shared by the application's native dialog and phase transitions.
+   Static accents replace repeating, paint-heavy decorations; race warning cues stay untouched. */
+#intro.lobby-compact .primary-button::after,
+.bottomline .build-version.has-update::after { animation: none; }
+@media (forced-colors: none) {
+  #track-chooser .track-card-select[aria-current="true"]:not([aria-pressed="true"]) { border-style: dashed; }
+  #garage-screen .garage-collection .paint-options button[data-state="locked"] { border-style: dashed; }
+}
+@media (min-width: 1200px) and (min-height: 701px) {
+  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-footer > :is(div, #track-choose-pack-summary, #track-choose-download-all, #track-choose-confirm) {
+    grid-column: 1;
+  }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) .overlay-buttons .result-links:has(> [data-primary-action]) { display: contents; }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) .overlay-buttons [data-primary-action] { order: -1; }
+}
+/* Tall phones have enough height for the illustrated icon-first secondary navigation.
+   The existing safe-area dock, track/mode controls and fold overrides retain their ownership. */
+@media (min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions :is(.garage-button, .history-button, .practice-button) {
+    display: flex; flex-direction: column; gap: 3px; min-height: 52px;
+    padding: 4px 3px; letter-spacing: 0; font-size: 11px; line-height: 1.1;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions #start-button { height: 52px; }
+}

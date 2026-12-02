@@ -77,7 +77,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     confirm.dataset.previewOnly = String(previewOnly);
     copyRouteMap(map, card, card ? trackId(card) : '');
     confirm.disabled = !card;
-    onStage(card ? trackId(card) : null);
+    onStage(showArt && card ? trackId(card) : null);
   }
   mode.addEventListener('click', () => mode.setAttribute('aria-expanded', String(mode.getAttribute('aria-expanded') !== 'true')));
   const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#lobby-mode-options button[data-race-mode]'));

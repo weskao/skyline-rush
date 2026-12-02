@@ -72,3 +72,9 @@ For each Stage 09–14 surface, compare the running game side by side with the c
 - [ ] **10-01 — Expanded visual target:** Desktop rank and clock compact grid, prior segment/digit reordering and existing perimeter map; actual HUD clearance and live screenshots deferred. Record actual browser/device evidence and reopen on regression.
 
 - [ ] **14-02 — Expanded visual target:** Existing bounded 1.2s result count-up and calm final-value behavior retained. Final count references now released on completion; real outcome state gets distinct presentation. Existing entrance retained, human visual/interaction review deferred. Record actual browser/device evidence and reopen on regression.
+
+- [ ] **13-02 — Expanded visual target:** Existing semantic status labels and download states retained; applied-vs-staged uses dashed vs solid/check shape in normal and forced colors; track pack staging now refreshes catalog once on open, only selected-size work on changed choice, cancels stale size result on close. Real interaction review deferred. Record exact HEAD browser/device evidence and reopen on regression.
+
+- [ ] **14-03 — Expanded visual target:** Existing result primary-action ownership retained; desktop nested primary action promoted within the actual action grid without cloning controls. Mobile existing primary hierarchy and actual receipt retained. Browser/cloud review deferred. Record exact HEAD browser/device evidence and reopen on regression.
+
+- [ ] **15-01 — Expanded visual target:** Existing shared 120/240ms tokens and native phase/dialog transitions retained; removed additional repeating Start and version pill sheen, earlier Garage/Next decoration removed; game-critical cues unchanged. Motion review deferred. Record exact HEAD browser/device evidence and reopen on regression.

@@ -119,3 +119,21 @@ test('unchanged track download card emits no DOM writes but progress, locale and
   assert.ok(control.hidden && control.disabled);
   assert.equal(control.dataset.packProgress, '100');
 });
+
+test('chooser stage reuses pack state during a visit and invalidates hidden size work on close', () => {
+  const raw = readFileSync(new URL('../src/track-pack-ui.ts', import.meta.url), 'utf8');
+  const method = raw.match(/    stage\(id: string \| null\): void \{([^\n]+)\},/);
+  assert.ok(method);
+  let refreshes = 0, sizes = 0, paints = 0;
+  const ui = new Function('refresh', 'refreshSelectedSize', 'paintSelection', 'paintAll',
+    'let selectedId = null, selectedSize = null, sizeGeneration = 0; return {stage(id) {' + method[1] + '}, state:()=>[selectedId, sizeGeneration]}')
+    (() => refreshes++, () => sizes++, () => paints++, () => paints++);
+  ui.stage('coast');
+  assert.equal(refreshes, 1);
+  ui.stage('neon'); ui.stage('neon');
+  assert.deepEqual([refreshes, sizes, ...ui.state()], [1, 1, 'neon', 2]);
+  ui.stage(null); ui.stage(null);
+  assert.deepEqual([refreshes, sizes, ...ui.state()], [1, 1, null, 3]);
+  ui.stage('coast');
+  assert.deepEqual([refreshes, sizes, ...ui.state()], [2, 1, 'coast', 4]);
+});

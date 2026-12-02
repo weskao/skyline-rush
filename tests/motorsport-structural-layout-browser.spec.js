@@ -89,3 +89,21 @@ test('desktop showroom keeps one live canvas and static decoration while the cat
   await expect(page.locator('#start-button')).toBeVisible();
   await expect(page.locator('#world')).toHaveCount(1);
 });
+
+test('tall portrait lobby uses a compact briefing and a separate icon navigation dock', async ({ gameplayPage: page }) => {
+  test.setTimeout(ciTimeout(90_000));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const intro = page.locator('#intro');
+  const start = page.locator('#start-button');
+  await expect(intro.locator('.lobby-setup')).toHaveCSS('display', 'grid');
+  await expect(intro.locator('.garage-button')).toHaveCSS('flex-direction', 'column');
+  await expect(start).toBeInViewport({ ratio: 1 });
+  expect((await start.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await expect(page.locator('.intro .history-button')).toBeInViewport({ ratio: 1 });
+  await page.locator('#lobby-tracks-toggle').click();
+  await expect(page.locator('#track-chooser')).toBeVisible();
+  await page.locator('#track-choose-close').click();
+  await expect(page.locator('#track-chooser')).toBeHidden();
+  await expect(start).toBeInViewport({ ratio: 1 });
+});
