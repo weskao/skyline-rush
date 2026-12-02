@@ -51,7 +51,7 @@ import { settleRaceAndDemo, captureWave3RaceTelemetry } from './race-results.ts'
 import { deferWave3RaceStart, forgetWave3DemoAccount } from '#wave3-demo-race';
 import { resultView, setupResultScreen, setupOverlayActions, animateResultCounts } from './result-screen.ts';
 import { presentRaceAcquisitions } from './acquisition-race-reveal.ts';
-import { renderWave3DemoResults } from './wave3-demo-results-integration.ts';
+import { renderWave3DemoResults, clearWave3DemoResults } from './wave3-demo-results-integration.ts';
 import { createRaceHud } from './race-hud.ts';
 import { setupItemUI } from './item-ui.ts';
 import { setupRaceSelectUI } from './race-select-ui.ts';
@@ -474,7 +474,7 @@ function phaseText() {
     ui['overlay-title'].textContent = t('overlay.pausedTitle');
     ui['overlay-copy'].textContent = t(tutorial ? 'tutorial.paused' : 'overlay.pausedCopy');
   }
-  if (phase !== 'finished') { lastResult = undefined; if (resultCounts.length) resultCounts = []; return; }
+  if (phase !== 'finished') { if (lastResult) clearWave3DemoResults(); lastResult = undefined; if (resultCounts.length) resultCounts = []; return; }
   if (lastResult?.race !== race) return;
   resultCounts = renderResult(resultView(race, lastResult));
 }

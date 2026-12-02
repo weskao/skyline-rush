@@ -24,6 +24,24 @@ const put = (element: HTMLElement, value: string): void => {
 const credited = new WeakMap<HTMLElement, ExperienceResult>();
 const shown = new WeakMap<HTMLElement, ExperienceResult | null | undefined>();
 const rollDuration = 900;
+const creditFrames = new WeakMap<HTMLElement, number>();
+
+function stopCredit(credit: HTMLElement): void {
+  const frame = creditFrames.get(credit);
+  if (frame !== undefined) credit.ownerDocument.defaultView?.cancelAnimationFrame(frame);
+  creditFrames.delete(credit);
+  credited.delete(credit);
+  delete credit.dataset.rewardReveal;
+}
+
+/** Release the optional receipt only, leaving the ordinary result DOM intact. */
+export function unmountWave3DemoResults(container: HTMLElement): void {
+  const region = container.querySelector<HTMLElement>('[data-wave3-demo-results]');
+  if (!region) return;
+  for (const credit of region.querySelectorAll<HTMLElement>('.wave3-demo-results__credit')) stopCredit(credit);
+  shown.delete(region);
+  region.remove();
+}
 
 function renderCredit(credit: HTMLElement, reward: string | null, summary: DemoResultView['balance'],
   receipt: ExperienceResult | null | undefined): void {
@@ -35,8 +53,7 @@ function renderCredit(credit: HTMLElement, reward: string | null, summary: DemoR
   put(points, reward ?? '');
   balance.hidden = !summary;
   if (!summary || !receipt) {
-    credited.delete(credit);
-    delete credit.dataset.rewardReveal;
+    stopCredit(credit);
     return;
   }
 
@@ -44,8 +61,8 @@ function renderCredit(credit: HTMLElement, reward: string | null, summary: DemoR
   put(label, title);
   balance.setAttribute('aria-label', `${title} ${total}`);
   if (credited.get(credit) === receipt) return;
+  stopCredit(credit);
   credited.set(credit, receipt);
-  delete credit.dataset.rewardReveal;
   const doc = credit.ownerDocument;
   const win = doc.defaultView;
   const canAnimate = () => win && doc.body.dataset.phase === 'finished' &&
@@ -58,12 +75,14 @@ function renderCredit(credit: HTMLElement, reward: string | null, summary: DemoR
 
   put(value, String(from));
   let started: number | undefined;
-  win.requestAnimationFrame(function tick(now) {
-    if (credited.get(credit) !== receipt || !credit.isConnected) return;
+  const tick = (now: number): void => {
+    if (credited.get(credit) !== receipt) return;
+    creditFrames.delete(credit);
+    if (!credit.isConnected) return;
     const animate = canAnimate();
     // The finish sequence reveals the results overlay after the receipt is mounted.
     if (animate && started === undefined && credit.closest('[hidden]')) {
-      win.requestAnimationFrame(tick);
+      creditFrames.set(credit, win.requestAnimationFrame(tick));
       return;
     }
     started ??= now;
@@ -71,9 +90,10 @@ function renderCredit(credit: HTMLElement, reward: string | null, summary: DemoR
     if (progress < 1 && credit.dataset.rewardReveal === undefined) credit.dataset.rewardReveal = '';
     const eased = 1 - (1 - progress) ** 2;
     put(value, String(from + Math.floor((total - from) * eased)));
-    if (progress < 1) win.requestAnimationFrame(tick);
+    if (progress < 1) creditFrames.set(credit, win.requestAnimationFrame(tick));
     else delete credit.dataset.rewardReveal;
-  });
+  };
+  creditFrames.set(credit, win.requestAnimationFrame(tick));
 }
 
 function makeCredit(doc: Document, className: string, currency: Wave3DemoArtId): HTMLElement {

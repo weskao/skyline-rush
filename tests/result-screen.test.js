@@ -129,14 +129,15 @@ test('phase text releases completed race and count references when leaving resul
   const body = main.slice(main.indexOf('function phaseText()'), main.indexOf('\nfunction updateUI('));
   const fixture = new Function(`
     let race = { phase: 'finished' }, lastResult = { race }, resultCounts = [];
-    let renders = 0;
+    let renders = 0, clears = 0;
+    const clearWave3DemoResults = () => { clears++; };
     const ui = new Proxy({}, { get: () => ({ setAttribute() {} }) });
     const t = key => key, tutorial = false;
     const resultView = (race, result) => result;
     const renderResult = result => { renders++; return [{ element: {} }]; };
     ${body}
     return { update: phaseText, phase: value => { race.phase = value; },
-      refs: () => [lastResult, resultCounts.length, renders] };
+      refs: () => [lastResult, resultCounts.length, renders], clears: () => clears };
   `)();
   fixture.update();
   fixture.update();
@@ -148,4 +149,5 @@ test('phase text releases completed race and count references when leaving resul
   fixture.phase('racing');
   fixture.update();
   assert.deepEqual(fixture.refs(), [undefined, 0, 2]);
+  assert.equal(fixture.clears(), 1, 'only the results exit releases its receipt session');
 });

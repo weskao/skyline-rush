@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { projectWave3DemoResults } from '../src/wave3-demo-results-view.ts';
-import { mountWave3DemoResults } from '../src/wave3-demo-results-ui.ts';
+import { mountWave3DemoResults, unmountWave3DemoResults } from '../src/wave3-demo-results-ui.ts';
 
 const missions = {
   'mission-race': { progress: 1, goal: 1, claimed: false, rewardDemoPoints: 10 },
@@ -197,4 +197,35 @@ test('earned result shows the actual post-race local balance and hides it on a d
   assert.match(balance.getAttribute('aria-label'), /試玩點數總額.*63/);
   mountWave3DemoResults({ container: host, settlement: settlement('duplicate', 0) });
   assert.equal(balance.hidden, true);
+});
+
+test('reward frames stay bounded on locale rerender, replace on a new receipt, and cancel on unmount', () => {
+  const host = fakeHost(), callbacks = new Map();
+  let next = 0;
+  host.ownerDocument.body = { dataset: { phase: 'finished' }, classList: { contains: () => false } };
+  host.ownerDocument.defaultView = {
+    matchMedia: () => ({ matches: false }),
+    requestAnimationFrame(fn) { callbacks.set(++next, fn); return next; },
+    cancelAnimationFrame(id) { callbacks.delete(id); },
+  };
+  const ordinary = host.ownerDocument.createElement('div');
+  host.append(ordinary);
+  const first = settlement('completed', 20, snapshot({ demoPoints: 40 }));
+  const second = settlement('completed', 25, snapshot({ demoPoints: 65 }));
+  mountWave3DemoResults({ container: host, settlement: first, locale: 'en' });
+  assert.equal(callbacks.size, 1);
+  mountWave3DemoResults({ container: host, settlement: first, locale: 'zh-TW' });
+  assert.equal(callbacks.size, 1, 'same receipt never restarts count-up');
+  const stale = [...callbacks.values()][0];
+  mountWave3DemoResults({ container: host, settlement: second });
+  assert.equal(callbacks.size, 1, 'new receipt cancels pending frame');
+  const current = [...callbacks.values()][0];
+  stale(100);
+  assert.equal(callbacks.size, 1, 'old callbacks cannot schedule more work');
+  unmountWave3DemoResults(host);
+  assert.equal(callbacks.size, 0);
+  assert.equal(host.children.length, 1);
+  assert.equal(host.children[0], ordinary);
+  current(200);
+  assert.equal(callbacks.size, 0, 'detached callback cannot restart');
 });
