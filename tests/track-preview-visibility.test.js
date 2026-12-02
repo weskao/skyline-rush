@@ -33,3 +33,26 @@ test('track card visibility is observed only during an open chooser visit', t =>
     assert.equal(previews[0].dataset.visible, 'false');
   }
 });
+
+test('steady intersection state does not rewrite the preview attribute', t => {
+  let writes = 0, observer;
+  const preview = { dataset: new Proxy({}, { set(target, key, value) { writes++; target[key] = value; return true; } }) };
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'IntersectionObserver');
+  class Observer {
+    constructor(callback) { this.callback = callback; observer = this; }
+    observe() {}
+    disconnect() {}
+    emit(visible) { this.callback([{ target: preview, isIntersecting: visible }]); }
+  }
+  Object.defineProperty(globalThis, 'IntersectionObserver', { configurable: true, value: Observer });
+  t.after(() => { if (original) Object.defineProperty(globalThis, 'IntersectionObserver', original); else delete globalThis.IntersectionObserver; });
+  const visibility = createTrackPreviewVisibility({ querySelectorAll: () => [preview] });
+  visibility.start();
+  observer.emit(true); observer.emit(true);
+  assert.equal(writes, 1);
+  visibility.stop(); visibility.stop();
+  assert.equal(writes, 2);
+  observer.emit(true);
+  assert.equal(writes, 2);
+  assert.equal(preview.dataset.visible, 'false');
+});

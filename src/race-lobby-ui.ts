@@ -29,7 +29,10 @@ export function createTrackPreviewVisibility(root: HTMLElement) {
       if (observer) return;
       const current = new IntersectionObserver(entries => {
         if (observer !== current) return;
-        for (const entry of entries) (entry.target as HTMLElement).dataset.visible = String(entry.isIntersecting);
+        for (const entry of entries) {
+          const { dataset } = entry.target as HTMLElement, visible = String(entry.isIntersecting);
+          if (dataset.visible !== visible) dataset.visible = visible;
+        }
       }, { root });
       observer = current;
       for (const preview of previews) current.observe(preview);

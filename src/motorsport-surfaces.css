@@ -100,17 +100,40 @@
   }
 }
 
-/* Reorder the existing gauge rather than create a second one or another update loop. */
-@media (min-width: 1200px) and (min-height: 701px), (max-width: 760px) and (min-height: 800px) and (orientation: portrait) {
-  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speedometer {
-    display: flex; flex-direction: column; align-items: stretch;
+
+/* The original 24 live ticks form a cockpit arc at spacious viewports. No new DOM, draw loop or telemetry source. */
+.speedometer #speed-needle { transform-origin: 100px 100px; }
+@media (min-width: 1200px) and (min-height: 701px), (min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait) {
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speedometer {
+    --motorsport-gauge-radius: 86px;
+    display: grid; grid-template: auto auto / minmax(0, 1fr); align-items: end;
+    width: 200px; flex: 0 0 200px; gap: 0;
   }
-  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-ticks {
-    order: -1; margin: 0 0 8px;
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-ticks {
+    grid-area: 1 / 1; order: 0; position: relative; display: block;
+    width: 100%; aspect-ratio: 200 / 110; padding: 0; margin: 0;
   }
-  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-ticks > i {
-    flex: 1 1 0; min-width: 0;
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-dial { height: 100%; }
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-ticks > i {
+    position: absolute; left: 50%; top: 90.909%; width: 5px; height: 11px; translate: -50% -50%;
+    transform: rotate(var(--motorsport-tick-angle)) translateY(calc(-1 * var(--motorsport-gauge-radius)));
   }
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-number {
+    grid-area: 1 / 1; position: relative; z-index: 1; align-self: end; justify-self: center;
+    padding-bottom: 8px; gap: 4px;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-number > strong { font-size: 60px; }
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-caption {
+    grid-area: 2 / 1; justify-self: center; max-width: 100%; text-align: center;
+  }
+}
+@media (min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait) {
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speedometer {
+    --motorsport-gauge-radius: 56px; width: 130px; flex: 0 0 130px;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-number { padding-bottom: 5px; }
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-number > strong { font-size: 40px; }
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-ticks > i { width: 3px; height: 7px; }
 }
 
 /* Desktop outcome and metrics become separate instruments; compact results keep the proven phone layout. */
@@ -233,4 +256,38 @@
     padding: 4px 3px; letter-spacing: 0; font-size: 11px; line-height: 1.1;
   }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions #start-button { height: 52px; }
+}
+
+/* Use existing static state labels, meter geometry and real shared thruster charge.
+   BOOST and FLY draw from the same charge pool; never invent a second fuel value. */
+@media (forced-colors: none) {
+  .telemetry .fuel-track { border-radius: 3px; outline: 1px solid var(--motorsport-edge); }
+  .telemetry .nitro-segment { border-radius: 2px; }
+  .telemetry .altitude-stat { border-inline-end: 1px solid var(--motorsport-edge); padding-inline-end: 6px; }
+  :is(#intro, #race-overlay, #garage-screen, #track-chooser) :is(button, a):focus-visible {
+    outline-color: var(--motorsport-focus);
+  }
+  #intro.lobby-compact .intro-actions :is(.garage-button, .history-button, .practice-button),
+  #garage-screen :is(.garage-camera-controls, .garage-mode-controls) button {
+    background: var(--motorsport-control); border-color: var(--motorsport-edge); color: var(--motorsport-ink);
+  }
+  #garage-screen :is(.garage-camera-controls, .garage-mode-controls) button:is([aria-pressed="true"], [aria-checked="true"]) {
+    background: var(--motorsport-cool-selection); border-color: var(--motorsport-telemetry);
+  }
+  #garage-screen .paint-options button[data-state="equipped"] { border-inline-start: 3px solid var(--motorsport-telemetry); }
+  #garage-screen .paint-options button:has(.garage-preview-badge) { border-block-start: 2px solid var(--motorsport-warning); }
+}
+@media (min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact { max-height: min(46dvh, 400px); }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-setup { gap: 8px; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-race-heading { min-height: 68px; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-modes-toggle { min-height: 48px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speedometer {
+    font-variant-numeric: tabular-nums;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-caption {
+    letter-spacing: .04em;
+  }
 }

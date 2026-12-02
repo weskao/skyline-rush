@@ -3,6 +3,8 @@ import { computed } from 'vue';
 import { playerHitView } from './item-ui.ts';
 
 const hit = computed(() => playerHitView.emp > 0 ? 'emp' : playerHitView.freeze > 0 ? 'freeze' : undefined);
+// Stable per-segment geometry; the live HUD still changes only the original active prefix.
+const tickStyles = Array.from({ length: 24 }, (_, index) => ({ '--motorsport-tick-angle': `${-70 + index * 140 / 23}deg` }));
 </script>
 
 <template>
@@ -10,8 +12,8 @@ const hit = computed(() => playerHitView.emp > 0 ? 'emp' : playerHitView.freeze 
   <div class="speedometer" :data-debuff="hit" :data-phase="hit && playerHitView[`${hit}Phase`] || undefined" :data-calm="hit ? playerHitView.calm : undefined">
     <div class="speed-number"><strong id="speed">0</strong><span>KM/H</span></div>
     <div class="speed-ticks" aria-hidden="true">
-      <svg class="speed-dial" viewBox="0 0 200 22"><path d="M4 20 Q100 -16 196 20"/><path class="speed-hit-arc" d="M4 20 Q100 -16 196 20" pathLength="100"/><path id="speed-needle" d="M100 20V2"/></svg>
-      <i v-for="i in 24" :key="i"></i>
+      <svg class="speed-dial" viewBox="0 0 200 110" preserveAspectRatio="none"><path d="M14.5 68.9 A91 91 0 0 1 185.5 68.9"/><path class="speed-hit-arc" d="M14.5 68.9 A91 91 0 0 1 185.5 68.9" pathLength="100"/><path id="speed-needle" d="M100 14V5"/></svg>
+      <i v-for="(style, index) in tickStyles" :key="index" :style="style"></i>
     </div>
     <span class="speed-caption" id="speed-caption">READY FOR TAKEOFF</span>
   </div>

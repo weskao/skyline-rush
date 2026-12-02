@@ -57,7 +57,8 @@ test('desktop race uses the original live gauge and outcome with a distinct resu
   const [dial, digits] = await Promise.all([page.locator('.speed-ticks').boundingBox(), page.locator('.speed-number').boundingBox()]);
   expect(dial).not.toBeNull();
   expect(digits).not.toBeNull();
-  expect(dial.y + dial.height).toBeLessThanOrEqual(digits.y);
+  expect(digits.y).toBeGreaterThanOrEqual(dial.y);
+  expect(digits.y + digits.height).toBeLessThanOrEqual(dial.y + dial.height + 1);
   await page.evaluate(() => {
     const race = window.gameplay.race;
     race.elapsed = 80;

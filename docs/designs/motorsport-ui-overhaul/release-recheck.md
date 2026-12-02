@@ -78,3 +78,21 @@ For each Stage 09–14 surface, compare the running game side by side with the c
 - [ ] **14-03 — Expanded visual target:** Existing result primary-action ownership retained; desktop nested primary action promoted within the actual action grid without cloning controls. Mobile existing primary hierarchy and actual receipt retained. Browser/cloud review deferred. Record exact HEAD browser/device evidence and reopen on regression.
 
 - [ ] **15-01 — Expanded visual target:** Existing shared 120/240ms tokens and native phase/dialog transitions retained; removed additional repeating Start and version pill sheen, earlier Garage/Next decoration removed; game-critical cues unchanged. Motion review deferred. Record exact HEAD browser/device evidence and reopen on regression.
+
+- [ ] **08-02 — Expanded visual target:** Existing control owners now share secondary-control, selected, focus and status surfaces across Home, Garage, chooser and results. Existing labels and hit targets preserved; comprehensive live contrast and geometry review deferred. Record exact HEAD actual-game/browser/device evidence; reopen on failure.
+
+- [ ] **09-03 — Expanded visual target:** Tall portrait briefing uses enlarged existing safe-area bottom dock and existing compact landscape side rail. No duplicate controls or camera movement. Actual swipe/focus and narrow/rotation verification deferred. Record exact HEAD actual-game/browser/device evidence; reopen on failure.
+
+- [ ] **10-02 — Expanded visual target:** Original 24 speed segments now form a 140-degree cockpit arc with stable digits at desktop and tall portrait; compact linear fallback retained for short/fold/tutorial layouts. Existing altitude, shared BOOST/FLY charge and distinct NITRO meter use their original real values and labels; no fictional gear or second fuel pool. Full live/debuff review deferred. Record exact HEAD actual-game/browser/device evidence; reopen on failure.
+
+- [ ] **10-03 — Expanded visual target:** Existing mode/Hybrid/Competitive, map, optional widgets and EMP/Freeze owners retained. Arc uses existing SVG effect path and same active prefix; excludes tutorial/fold/layout editor. Mode matrix and actual effect rendering deferred. Record exact HEAD actual-game/browser/device evidence; reopen on failure.
+
+- [ ] **11-01 — Expanded visual target:** Existing portrait bottom and short-landscape side-rail/control layouts retained and tall portrait receives enlarged briefing, icon navigation and cockpit arc. Short landscape keeps compact readout rather than a scaled desktop arc. Full actual road clearance and control review deferred. Record exact HEAD actual-game/browser/device evidence; reopen on failure.
+
+- [ ] **11-02 — Expanded visual target:** Existing dynamic viewport and safe-area/fold geometry remain the layout owners; enlarged tall-phone dock is bounded by dvh and excludes folds. Browser chrome, rotation, tablet and physical fold acceptance deferred. Record exact HEAD actual-game/browser/device evidence; reopen on failure.
+
+- [ ] **11-03 — Expanded visual target:** Existing touch controls, handedness, custom positions and input event owners unchanged; new HUD remains under existing pointer-events-none telemetry. Actual multi-touch/tilt and navigation verification deferred. Record exact HEAD actual-game/browser/device evidence; reopen on failure.
+
+- [ ] **12-02 — Expanded visual target:** Existing Garage catalog sections and authentic paint ownership/preview/equip/locked labels retained. Equipped and preview states receive distinct edge treatment; store layout remains excluded from showroom geometry. Real catalog review deferred. Record exact HEAD actual-game/browser/device evidence; reopen on failure.
+
+- [ ] **12-03 — Expanded visual target:** Existing camera orbit/zoom/pose/lighting/stepper and equip/undo/restore owners preserved; shared camera/control selection hierarchy added and prior bounded catalog/action grid retained. Physical viewport, focus and actual interaction review deferred. Record exact HEAD actual-game/browser/device evidence; reopen on failure.

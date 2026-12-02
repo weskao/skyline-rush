@@ -38,6 +38,18 @@ for (const { width, height, touch } of cases) {
           });
         } finally { node.textContent = previous; }
       });
+      if (width >= 1200 && height >= 701 || width >= 360 && width <= 760 && height >= 800 && height > width) {
+        const geometry = await page.locator('.speedometer').evaluate(node => {
+          const ticks = [...node.querySelectorAll('.speed-ticks > i')].map(tick => tick.getBoundingClientRect());
+          const gauge = node.querySelector('.speed-ticks').getBoundingClientRect();
+          const digits = node.querySelector('.speed-number').getBoundingClientRect();
+          return { count: ticks.length, raised: ticks[11].top < ticks[0].top - 15 && ticks[11].top < ticks[23].top - 15,
+            inside: digits.top >= gauge.top && digits.bottom <= gauge.bottom + 1 };
+        });
+        expect(geometry).toEqual({ count: 24, raised: true, inside: true });
+        const image = await page.screenshot();
+        await test.info().attach('motorsport-live-cockpit', { body: image, contentType: 'image/png' });
+      }
       const offsets = positions.map(p => p.x - p.left);
       expect(Math.max(...offsets) - Math.min(...offsets)).toBeLessThanOrEqual(1);
       for (const p of positions) {
