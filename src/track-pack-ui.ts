@@ -187,17 +187,28 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   async function publishCached(pack: TrackAssetPack): Promise<void> {
     const controller = navigator.serviceWorker.controller;
     if (!controller) return;
-    await new Promise<void>(resolve => {
+    await new Promise<void>((resolve, reject) => {
       const channel = new MessageChannel();
       let complete = false;
-      const done = () => {
-        if (complete) return;
-        complete = true; clearTimeout(timeout); channel.port1.close(); resolve();
+      const cleanup = () => {
+        if (complete) return false;
+        complete = true;
+        clearTimeout(timeout);
+        channel.port1.onmessage = null;
+        channel.port1.close();
+        return true;
       };
+      const done = () => { if (cleanup()) resolve(); };
       const timeout = setTimeout(done, 1000);
       channel.port1.onmessage = done;
-      controller.postMessage({ type: 'track-pack-index-updated',
-        urls: pack.assets.map(asset => new URL(asset.url, baseUrl).href) }, [channel.port2]);
+      try {
+        controller.postMessage({ type: 'track-pack-index-updated',
+          urls: pack.assets.map(asset => new URL(asset.url, baseUrl).href) }, [channel.port2]);
+      } catch (error) {
+        cleanup();
+        channel.port2.close(); // Transfer did not complete; this port is still ours.
+        reject(error);
+      }
     });
   }
   async function install(pack: TrackAssetPack, onProgress?: (progress: PackProgress) => void, signal?: AbortSignal): Promise<PackProgress> {
