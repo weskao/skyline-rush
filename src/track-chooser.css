@@ -590,3 +590,10 @@ body[data-phase="paused"] #pause-route-map {
     margin-inline-end: 6px;
   }
 }
+
+/* Applied and staged tracks remain distinct even when system colors replace the palette. */
+@media (forced-colors: active) {
+  .track-chooser .track-select .track-card-select[aria-current="true"] { border-style: dashed; }
+  .track-chooser .track-select .track-card-select[aria-pressed="true"] { border-color: Highlight; }
+  .track-chooser .track-select .track-card-select[aria-pressed="true"]::after { background: Highlight; forced-color-adjust: none; }
+}

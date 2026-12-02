@@ -558,3 +558,8 @@ body[data-phase="ready"] .intro :is(.history-button, .practice-button) {
 #app:has(> #garage-screen[open]) .intro .primary-button::after,
 #app:has(> #garage-screen[open]) .bottomline .build-version.has-update::after,
 #app:has(> #garage-screen[open]) > .speed-streaks > i { animation: none; }
+
+/* Preserve selected-mode feedback when the OS removes gradients and shadows. */
+@media (forced-colors: active) {
+  .intro .race-mode-tabs button[aria-pressed="true"] { border-color: Highlight; color: Highlight; }
+}
