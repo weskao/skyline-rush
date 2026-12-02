@@ -102,6 +102,17 @@
 - [ ] Isolated Chromium sizing fixture and real-game RED/GREEN: previous reported results had no reproducible execution evidence; rerun before acceptance.
 - [ ] Run real-game `tests/race-map-corner-browser.spec.js`, module-size, unit tests, typecheck/build, `make verify` and full exact-HEAD quality-gate. Check both HUD modes, actual HUD clearance, foldables, desktop and physical phone portrait/landscape screenshots. Local checkout blocked by GitHub DNS and pnpm unavailable; no real-game RED/GREEN or manual acceptance yet.
 
+# v0.33.0 flat-road handling restoration (2026-11-30)
+
+- [x] Compare develop `0a95f5fc` with tag `v0.33.0` (`97d1771a`): raw input, steering ramp and cap, drift ratio and normal acceleration are unchanged; classic corner load and AUTO lane assist were removed.
+- [x] Isolated RED: executed the actual lateral block from both versions with the original Neon heading function at 30/60/120 Hz. 12/27 comparisons differ (right/left corner, held lock in a corner, idle AUTO). No full-game checkout was available.
+- [x] Isolated GREEN: the candidate production lateral helper matches all 27 original flat-road comparisons; 7 scope guards, Harbor Circuit AUTO and 4 race-input cases pass. This is not a full stepRace run.
+- [x] Exact-engine CI RED on `d3034ad9` ([run 46286425455](https://github.com/weskao/skyline-rush/actions/runs/46286425455), unit job 141422494201): typecheck, module-size, all steering/AUTO/roof/flight and other non-replay tests passed. 4,094 tests: 4,070 pass, 20 fail, 4 skipped. All failures are intended replay fixture mismatches (15 legacy, 4 CPU, 1 duplicate Coast determinism assertion).
+- [x] Rebaseline exactly 15 legacy and 4 CPU fixtures from the full real-engine CI assertion `actual` values on `d3034ad9`; validated each original `expected` against the prior fixture, preserved all other keys, and confirmed the duplicate Coast run returned the identical full snapshot. No test assertions or runtime source changed in the rebaseline commit.
+- [x] GREEN: strict replay suites, full unit suite (4,094 tests: 4,090 pass, 0 fail, 4 skipped), typecheck, production build, cloud-save, all 16 browser shards, both World Tour shards and quality-gate passed on exact HEAD `e719d96b` ([CI 46297118173](https://github.com/weskao/skyline-rush/actions/runs/46297118173), completed 2026-11-30).
+- [x] Browser regression fixes on `e719d96b`: retain real fifth Endless collision and exact count; wait for completed Coast placement without relaxing scenery budgets. Both previously failing shards passed in the full CI above. A single successful run does not prove absence of all intermittent failures.
+- [ ] Manual acceptance: run local `make verify` and confirm physical desktop/iPhone/Android controls in portrait and landscape. Local full checkout unavailable in this session; CI evidence is not physical-device acceptance.
+
 # Track download icon progress overlay (2026-11-28)
 
 - [x] Isolated Chromium RED/GREEN at 320×568, 390×844, 844×390 and 1280×720: keep the original 40px WebP during downloading, suppress the duplicate SVG glyph, draw only the outer ring, keep the 44px touch target and footer icon unchanged. Checked missing/update/error/downloading styles and manually supplied 0/25/50/75/100% ring offsets using a reconstructed DOM/CSS fixture, not the running game.

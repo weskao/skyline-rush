@@ -38,7 +38,7 @@ import { createStuntRun, stuntHeatContinues, stuntHeatLimit } from './stunt-atta
 import { trackPressedButtons } from './pressed-buttons.ts';
 import { setupHistoryDialog } from './history-dialog-ui.ts';
 import { setupPhotoUI } from './photo-ui.ts';
-import { setupAssistUI } from './assist-ui.ts';
+import { setupAssistUI, applyRaceAssist } from './assist-ui.ts';
 import { saveLocale, resolveInitialLocale, getLocale, setLocale, onLocaleChange, applyI18n, applyDocumentLocale, t, formatDate } from './i18n.ts';
 import { availableTracks, availablePaints, isUpcomingEnterable } from '@progression-access';
 import { customSelect, refreshCustomSelects } from './custom-select.ts';
@@ -522,7 +522,7 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
     if (countingDown && previousPhase === 'countdown' && !document.hidden && !world.raceFramePending(race)) advanceCountdown(race, Math.max(0, rawDelta));
     const input = controls.read();
     if (tutorial) prepareTutorialInput(input, autoAssist.isOn());
-    else if (autoAssist.isOn() && !input.brake) input.throttle = true;
+    else applyRaceAssist(input, autoAssist.isOn());
     if (!tutorial && traceRace !== race) { traceRace = race; trace = []; }
     for (let step = 0; step < due.steps; step++) {
       captureRaceMotion(race, previousMotion); stepRace(race, input, SIM_STEP); if (!tutorial) captureWave3RaceTelemetry(race);

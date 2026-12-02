@@ -99,7 +99,7 @@ for (const [label, viewport, locale, touch] of [
           const car = window.gameplay.race.player;
           car.effects.shield = 0;
           Object.assign(car, { collisions: 4, cooldown: 0, scrapeCooldown: 0,
-            x: 10.1, railContactSide: 0, steering: 1, altitude: 0, verticalSpeed: 0, speed: 80 });
+            x: 10.1, railContactSide: 0, steering: 1, altitude: 0, verticalSpeed: 0, flyBuffer: 0, speed: 80 });
         });
         await expect(page.locator('body')).toHaveAttribute('data-phase', 'finished');
         expect(await page.evaluate(() => window.gameplay.race.result.collisions)).toBe(5);

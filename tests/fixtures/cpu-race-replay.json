@@ -172,8 +172,8 @@
     "standings": null
   },
   "coast|checkpoint": {
-    "digest": "53587a3ada176890c991e810fae4d868b20c5cc08458c61dd02cca4ed4647eaa",
-    "cueDigest": "cee7fa7bdbe631361953d3be9367d2157b85e3c02d8beb9dbc2260d1a722f61d",
+    "digest": "49473fd7e585c015c4347992f9a6b87fc9f63cc625665963d792f2e23264f2f8",
+    "cueDigest": "1bc30df22eb30a914214f495184aba47494167edc0b3d53a6ecb49ebae9e05d5",
     "ticks": 1681,
     "phase": "finished",
     "elapsed": 28.016667,
@@ -190,7 +190,7 @@
       "falls": 0,
       "nearMisses": 0,
       "score": 377,
-      "distance": 1876.3588
+      "distance": 1874.5062
     },
     "pickupsTaken": 0,
     "ringsHit": 0,
@@ -199,45 +199,45 @@
     "standings": null
   },
   "coast|classic": {
-    "digest": "08bd9a2328fb000586392810c6b7d23d8acdc72caa3888f0f7ece19267f7440d",
-    "cueDigest": "05077992a6dbcd23308112b59954f5fb6042ee734dc3410e4c6f72b89671d77f",
-    "ticks": 3709,
+    "digest": "384d33b2345eac6e35f17f371ee1693b9f9b06f1b1aa9026ebfad844541af0c3",
+    "cueDigest": "944552f64e7e6b8deef8c944fcc5d670d8bec398327030194a4385b5446181d2",
+    "ticks": 3745,
     "phase": "finished",
-    "elapsed": 61.803626,
+    "elapsed": 62.404231,
     "result": {
-      "time": 61.80362632864981,
-      "position": 2,
+      "time": 62.4042313634384,
+      "position": 3,
       "stars": 3,
-      "score": 4597,
+      "score": 4871,
       "success": true
     },
-    "cues": 97,
+    "cues": 105,
     "player": {
-      "collisions": 2,
+      "collisions": 3,
       "falls": 0,
-      "nearMisses": 3,
-      "score": 4597,
+      "nearMisses": 1,
+      "score": 4871,
       "distance": 5000
     },
-    "pickupsTaken": 0,
-    "ringsHit": 16,
+    "pickupsTaken": 1,
+    "ringsHit": 20,
     "rivalFinish": [
       null,
       null,
       null,
       null,
       null,
-      null,
-      61.117164
+      62.054311,
+      61.165772
     ],
     "rivalDistance": [
-      4768.025,
-      4784.291,
-      4748.167,
-      4754.237,
-      4792.241,
-      4982.013,
-      5001.307
+      4818.164,
+      4829.541,
+      4794.086,
+      4800.653,
+      4839.399,
+      5000.987,
+      5000.072
     ],
     "standings": null
   },
@@ -420,27 +420,27 @@
     ]
   },
   "harbor-circuit|circuit": {
-    "digest": "a0448f653f3ce19ec9001c93a68205591695a3b5c84a4da21c871b6d01b80a5d",
-    "cueDigest": "f86b11198a3050792d5c1cd7f3e2fb3a1d15fc6871646f9b6120ac4e34b68596",
-    "ticks": 4239,
+    "digest": "dda3175c7ff8c77cada3f5e7edd5a698318de89f6ddfe5e0dfcdec7f8f285764",
+    "cueDigest": "77fbc42c8d9815d46929dc9fb5ddd5791fcc943f0997a5e4cc561afc0eee0a32",
+    "ticks": 4185,
     "phase": "finished",
-    "elapsed": 70.637613,
+    "elapsed": 69.748719,
     "result": {
-      "time": 70.63761325462258,
+      "time": 69.7487193659755,
       "position": 8,
       "stars": 3,
-      "score": 8154,
+      "score": 8645,
       "success": true
     },
-    "cues": 107,
+    "cues": 110,
     "player": {
       "collisions": 1,
       "falls": 0,
       "nearMisses": 0,
-      "score": 8154,
+      "score": 8645,
       "distance": 6000
     },
-    "pickupsTaken": 1,
+    "pickupsTaken": 4,
     "ringsHit": 43,
     "rivalFinish": [
       56.481523,
@@ -463,28 +463,28 @@
     "standings": null
   },
   "neon|classic": {
-    "digest": "69d1cfefce694e4652f01b0bcf1364500857e2c7f94f145f1de07f3008b0c642",
-    "cueDigest": "85d816d9d810bdeea797b4f690f03077779fce5c6617264a821805c00c2d3440",
-    "ticks": 7104,
+    "digest": "4050a8c9a66e2dcb91405f25be836ba0e35b2dfeaa5aa254ee3d43dfa44d5265",
+    "cueDigest": "7e876849cb25fd62c41827d261a29dac01ecab7c8d3794458e9a9778c1a00a2f",
+    "ticks": 7496,
     "phase": "finished",
-    "elapsed": 118.38843,
+    "elapsed": 124.925123,
     "result": {
-      "time": 118.38843006378927,
+      "time": 124.92512342500555,
       "position": 1,
       "stars": 3,
-      "score": 10764,
+      "score": 7215,
       "success": true
     },
-    "cues": 247,
+    "cues": 271,
     "player": {
-      "collisions": 9,
+      "collisions": 15,
       "falls": 0,
-      "nearMisses": 7,
-      "score": 10764,
+      "nearMisses": 3,
+      "score": 7215,
       "distance": 10000
     },
-    "pickupsTaken": 12,
-    "ringsHit": 36,
+    "pickupsTaken": 13,
+    "ringsHit": 29,
     "rivalFinish": [
       null,
       null,
@@ -495,13 +495,13 @@
       null
     ],
     "rivalDistance": [
-      8784.71,
-      8937.127,
-      8846.381,
-      9109.119,
-      9197.215,
-      9285.702,
-      9454.888
+      9381.063,
+      9227.679,
+      9285.1,
+      9508.519,
+      9706.663,
+      9804.718,
+      9781.554
     ],
     "standings": null
   },

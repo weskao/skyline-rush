@@ -156,8 +156,7 @@ test('main.js drives the tutorial from AUTO and leaves the race rule alone', () 
   assert.doesNotMatch(main, /\['assist-button'\]\.disabled/);
   assert.match(main, /prepareTutorialInput\(input, autoAssist\.isOn\(\)\)/);
   assert.match(main, /createInteractiveTutorial\(autoAssist\.isOn\)/);
-  assert.match(main, /if \(autoAssist\.isOn\(\) && !input\.brake\) input\.throttle = true;/);
-  assert.doesNotMatch(main, /laneAssist/, 'AUTO is a throttle only: no lane assist input');
+  assert.match(main, /else applyRaceAssist\(input, autoAssist\.isOn\(\)\);/, 'only the ordinary race receives lane assist');
 });
 
 test('with AUTO on, no touch lesson line names the accelerator: GAS is hidden then', () => {

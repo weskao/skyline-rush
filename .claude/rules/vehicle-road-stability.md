@@ -1,6 +1,10 @@
 ---
 paths:
   - "src/game.js"
+  - "src/player-lateral.js"
+  - "src/assist-ui.ts"
+  - "tests/classic-corner-handling.test.js"
+  - "tests/lateral-steering.test.js"
   - "src/player-contacts.js"
   - "src/drive-rules.ts"
   - "src/classic-road-routes.ts"
@@ -26,7 +30,7 @@ paths:
 
 These rules cover the player, rivals, traffic, ghost, home previews and future tracks. A
 fix for Sky Spiral must also be checked on the four classic and five World Tour tracks.
-Keep the arcade driving feel (the v0.33.0 road-relative lateral model, owner 2026-11-28 sixth report); do not
+Keep the arcade driving feel (v0.33.0 road-relative lateral model; 2026-11-30 flat-road restoration); do not
 replace it with a new physics engine.
 
 ## One road coordinate system
@@ -86,36 +90,19 @@ replace it with a new physics engine.
 
 ## Steering, bends and rail contact (all tracks)
 
-Owner, 2026-11-28, sixth report (replaces the same day's corner push, lane-shift, self-aligning-nose and kart
-models in `src/corner-force.ts`): "like v0.33.0: pressing left or right only moves the car a little, and the nose
-keeps pointing forward. The car must never drift left or right, or corner, by itself; I do that myself." The kart
-model (the nose kept its direction, a bend turned the road away from it, AUTO lined it back up after 1.5 s idle)
-read as the car steering itself.
+The owner's 2026-11-30 request restores v0.33.0 (`97d1771a8450ee166d077b3a5a99891c12111e0f`) **on flat road surfaces only**. The 2026-11-28 no-self-steering rule still applies everywhere else.
 
-- **The car is road-relative and only the player moves it sideways.** `stepRace` moves the car
-  `steering * min(9, speed * .22)` m/s (times `DRIFT_LATERAL` in a drift), plus `CROSSWIND_SPEED` toward the
-  section's `dir` on a crosswind section, then clamps `x` to `ROAD_LIMIT`. `car.steering` ramps toward the held
-  input over `STEER_RAMP` (×`ICE_RAMP_FACTOR` on ice) and back to 0 the same way, so after a release the car stops
-  moving sideways within that ramp and then holds its `x`. Distance advances `speed * dt`. This is the v0.33.0
-  model without its `classicCornerPush` and `laneAssist`.
-- **Nothing else changes `x`.** A bend, a kink, a fork, speed, NITRO, BOOST, FLY, braking and AUTO never move the
-  car sideways, so a released car keeps its lane through every bend on every track. Never add a corner push, a
-  heading that a bend turns, a lane pull, a centring force or an idle assist: each reads as the car steering
-  itself. The only sideways forces are the held lock, a brake-and-steer drift, crosswind sections and contact
-  handling (rails, knocks, car separation, road recovery). A new one needs the owner's approval and an entry here.
-- **The nose points along the road.** The drawn car yaws only for a drift (`smoothDriftYaw`), never by a heading.
-- **AUTO is an automatic throttle only**: the lateral path is identical with AUTO on and off. There is no
-  `laneAssist` input.
-- Test bots (`scripts/pickup-economy.mjs`) steer by their `x` error, as in v0.33.0: nothing turns the car away,
-  so there is no bend to hold a lock against.
+- **Shared player steering:** `steering * min(9, speed * .22)` m/s (times `DRIFT_LATERAL` in a drift), plus authored crosswind and contact handling. `STEER_RAMP = .15` seconds (×`ICE_RAMP_FACTOR` on ice); forward distance remains `speed * dt`. The nose points along the road; drift yaw stays visual.
+- **Flat-road exception:** `src/player-lateral.js` is the single lateral calculation. Coast and Neon have flat classic road definitions (no elevation function). Their near-ground, non-drifting corner push is the original v0.33.0 heading derivative sampled at distance ±2 m, multiplied by `-.25 * (speed - 35)^2` above 35 m/s, capped at ±2.8 m/s. Harbor Circuit is also flat, but had no corner push at v0.33.0. Never introduce a heading-based kart model.
+- **AUTO:** on flat roads only, at altitude 0 with released steering, speed >5 m/s, no drift, contact cooldown or following queue, approach the nearest of the existing lane centres with `1 - exp(-3 * dt)`. No assist on profiled or graph roads, air, Neon roof, tutorial practice or active drifts. AUTO off never centres. Active steering always takes precedence.
+- Preserve current flight physics, slopes, banking, fixed simulation rate, collision protection and camera/pose code. Do not restore the old rail-scrape distance or replace newer contact handling as part of a handling-only change.
+- Guard with `tests/classic-corner-handling.test.js`, `tests/lateral-steering.test.js`, `tests/game.test.js` and `tests/assist-ui.test.js`. Rebaseline only the affected deterministic replays using the real engine, never by hand or by weakening comparisons. Test unaffected tracks, flight and both AUTO states at 30/60/120 Hz.
 - **Rail hits are judged by impact angle** (`resolveRail`): sideways over forward travel in the contact step.
   Below `SCRAPE_RATIO` with less than .9 lock it scrapes (92% speed kept, placed 1 m inside the rail); steeper is
   a hard hit (75% kept, `knock` places it about 1 m inside at 88 m/s). Both arm `railContactSide`, so one contact
   is one penalty until the car pulls 1.2 m clear. A held lock steers straight back into the rail (still the same
   contact), so a car leaves the rail by releasing or counter-steering.
-- Guard: `tests/lateral-steering.test.js` (every track, AUTO on and off, 30/60/120 FPS; *a released car keeps its
-  x through every bend on every track*, *held full lock moves min(9, .22 v) m/s* and *released, the car stops
-  moving sideways within STEER_RAMP* are RED on 2ddb4091).
+- Guard: `tests/lateral-steering.test.js` (non-flat tracks hold their lane with AUTO on or off; held full lock and release on a flat straight retain the original rate; rail-contact and cross-track coverage stay in place).
 - Guard: `tests/drift-all-tracks.test.js` iterates `RACE_TRACKS`, `COURSE_TRACKS`, the circuit and
   Endless, so a newly registered track is checked without edits; a track it cannot cover is a gap
   to fix in the test, not a skip.
