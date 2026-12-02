@@ -7,11 +7,12 @@ test('charge colours and repeating meter motion follow race phase without disabl
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setContent('<body data-phase="paused" class="low-charge"><span class="boost-status" data-state="charging">RECHARGING</span><span class="boost-status" data-state="empty">EMPTY</span><div id="nitro-meter" class="nitro-meter is-max"><span class="nitro-segment"><i></i></span></div><div class="fuel-track"><i></i></div></body>');
   await page.addStyleTag({ content: readFileSync(new URL('../src/style.css', import.meta.url), 'utf8') });
+  await expect(page.locator('[data-state="charging"]')).toHaveCSS('color', 'rgb(185, 217, 234)');
+  await expect(page.locator('[data-state="empty"]')).toHaveCSS('color', 'rgb(255, 170, 163)');
   const values = await page.evaluate(() => {
     const body = document.body, meter = document.querySelector('#nitro-meter');
     const css = (selector, property) => getComputedStyle(document.querySelector(selector))[property];
-    const result = [css('[data-state="charging"]', 'color'), css('[data-state="empty"]', 'color'),
-      css('#nitro-meter', 'animationName'), css('.fuel-track i', 'animationName')];
+    const result = [css('#nitro-meter', 'animationName'), css('.fuel-track i', 'animationName')];
     meter.className = 'nitro-meter is-low';
     result.push(css('.nitro-segment i', 'animationName'));
     body.dataset.phase = 'racing';
@@ -22,6 +23,6 @@ test('charge colours and repeating meter motion follow race phase without disabl
     result.push(css('#nitro-meter', 'animationName'));
     return result;
   });
-  expect(values).toEqual(['rgb(185, 217, 234)', 'rgb(255, 170, 163)', 'none', 'none', 'none',
+  expect(values).toEqual(['none', 'none', 'none',
     'fuel-low', 'fuel-low', 'nitro-max', 'reward-meter']);
 });

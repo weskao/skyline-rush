@@ -89,6 +89,7 @@
 .track-chooser .track-select {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 221px), 1fr));
+  grid-auto-rows: max-content;
   align-content: start;
   gap: 10px;
   min-height: 0;
@@ -171,7 +172,8 @@
 }
 .track-chooser .track-select .track-route-map { grid-area: 1 / 1 / 3; }
 .track-chooser .track-select .track-card-select[aria-pressed="true"] .track-route-map { border-color: var(--track-accent); }
-.track-chooser .track-select button > :is(strong, span:last-child) {
+.track-chooser .track-select .track-card-select > strong,
+.track-chooser .track-select .track-card-select > span:last-child {
   grid-column: 2;
   margin: 0;
   overflow-wrap: anywhere;
@@ -591,20 +593,22 @@ body[data-phase="paused"] #pause-route-map {
 
 /* Applied and staged tracks remain distinct even when system colors replace the palette. */
 @media (forced-colors: active) {
+  #track-chooser { background: Canvas; }
   .track-chooser .track-select .track-card-select[aria-current="true"] { border-style: dashed; }
   .track-chooser .track-select .track-card-select[aria-pressed="true"] { border-color: Highlight; }
   .track-chooser .track-select .track-card-select[aria-pressed="true"]::after { background: Highlight; forced-color-adjust: none; }
 }
 
 /* Use a dedicated text area above the two independent hit targets on compact cards. */
-.track-chooser .track-card-shell { container-type: inline-size; }
+.track-chooser .track-card-shell { display: grid; container-type: inline-size; }
 #track-chooser .track-select .track-card-select small { white-space: nowrap; flex: none; }
 @container (max-width: 210px) {
   .track-chooser .track-select .track-card-select {
-    grid-template: minmax(0, 1fr) auto 44px / minmax(0, 1fr);
+    height: auto;
+    grid-template: auto auto minmax(44px, 1fr) / minmax(0, 1fr);
     align-items: start;
   }
-  .track-chooser .track-select .track-card-select > strong { grid-area: 1 / 1; align-self: end; }
+  .track-chooser .track-select .track-card-select > strong { grid-area: 1 / 1; }
   .track-chooser .track-select .track-card-select[aria-pressed="true"] > strong { padding-inline-end: 25px; }
   .track-chooser .track-select .track-card-select > span:last-child {
     grid-area: 2 / 1; padding-inline-end: 0; white-space: nowrap;

@@ -1,4 +1,4 @@
-import { test, expect } from './helpers/test.js';
+import { test, expect, settled } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { RACE_TRACKS } from '../src/game.js';
@@ -12,6 +12,18 @@ test.beforeEach(async ({ page }) => {
     localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low' }));
   });
 });
+
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
+  test('forced colors hide the Home content behind the track chooser at ' + viewport.width + 'x' + viewport.height, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.locator('#lobby-tracks-toggle').click();
+    const chooser = page.locator('#track-chooser');
+    await expect(chooser).toBeVisible();
+    await expect(chooser).toHaveCSS('background-color', /^rgb\(/);
+  });
+}
 
 test('race availability colors stay distinct from pending selection and the confirmation action', async ({ page }) => {
   await page.goto('/');
@@ -74,9 +86,10 @@ test('track badges and actual text lines stay clear of independent map and downl
     await selectLocale(page, locale);
     await page.locator('#lobby-tracks-toggle').click();
     const chooser = page.locator('#track-chooser');
-    await expect(chooser).toBeVisible();
+    await settled(chooser);
     for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1024, 768], [1280, 720]]) {
       await page.setViewportSize({ width, height });
+      await page.evaluate(() => document.fonts.ready);
       const issues = await chooser.locator('.track-card-shell').evaluateAll(shells => {
         const overlap = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > .5 &&
           Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > .5;
@@ -98,6 +111,8 @@ test('track badges and actual text lines stay clear of independent map and downl
           if (!badgeRects.length || Math.max(...badgeRects.map(r => r.top)) - Math.min(...badgeRects.map(r => r.top)) > 2)
             errors.push(id + ': status wraps');
           if (label.right > bounds.right + 1 || label.bottom > bounds.bottom + 1) errors.push(id + ': badge clipped');
+          if (rects.some(rect => rect.left < bounds.left - 1 || rect.right > bounds.right + 1 ||
+              rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1)) errors.push(id + ': text clipped');
           if (rects.some(rect => controls.some(control => overlap(rect, control)))) errors.push(id + ': text intersects action');
           if (controls.some(control => control.width < 44 || control.height < 44)) errors.push(id + ': small hit target');
           return errors;

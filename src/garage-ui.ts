@@ -244,6 +244,7 @@ export function setupGarageUI({
     const next = garageSectionCamera(section, camera);
     if (next) setCamera(next.camera, next.angle);
   }
+  // Read the previous selection before Vue updates aria-pressed.
   garageScreen.querySelector('.garage-section-nav')!.addEventListener('click', event => {
     const button = (event.target as Element).closest<HTMLElement>('[data-garage-section]');
     const next = button?.dataset.garageSection;
@@ -251,7 +252,7 @@ export function setupGarageUI({
       section = next;
       if (button?.getAttribute('aria-pressed') !== 'true') followSection();
     }
-  });
+  }, { capture: true });
 
   function equipPaint(id: string): boolean {
     if (!owned().includes(id)) return false;

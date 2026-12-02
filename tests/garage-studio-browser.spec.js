@@ -327,6 +327,8 @@ test('reselecting the current Studio category keeps a manually chosen angle', as
   await page.locator('#garage-studio-open').click();
   await openGarageSection(page, 'paints');
   const preview = page.locator('#garage-preview');
+  const angle = page.locator('#garage-angle-name');
+  await expect(angle).toHaveAttribute('data-angle', 'side');
   await page.locator('#garage-rotate-left').click();
   const yaw = await preview.getAttribute('data-camera-yaw');
   const selected = page.locator('[data-garage-section="paints"]');
@@ -335,5 +337,6 @@ test('reselecting the current Studio category keeps a manually chosen angle', as
   await expect(preview).toHaveAttribute('data-camera-yaw', yaw);
   await openGarageSection(page, 'effects');
   await expect(page.locator('[data-garage-section="effects"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(angle).toHaveAttribute('data-angle', 'rear');
   await expect(preview).not.toHaveAttribute('data-camera-yaw', yaw);
 });

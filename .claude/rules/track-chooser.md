@@ -18,3 +18,7 @@ not from aria-pressed, aria-current, or focus styling. Keep these status colors 
 Preview-only confirmation says Preview on Home; raceable confirmation says Confirm track.
 Keep en / zh-TW labels and the selected card, footer state and action in sync.
 Regress all 16 currently listed courses and mobile/desktop chooser interaction.
+Forced colors suppress the dialog gradient. Keep an opaque system Canvas background so Home
+text and controls cannot bleed through the chooser. Guard: `tests/track-chooser-states-browser.spec.js`.
+Compact cards need intrinsic list row sizing. Let title and metadata rows fit their text above
+the 44px action row. Settle the chooser animation before measuring hit boxes.
