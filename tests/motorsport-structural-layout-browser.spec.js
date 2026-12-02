@@ -1,0 +1,61 @@
+import { test, expect } from './helpers/gameplay-browser.js';
+import { ciTimeout } from './helpers/ci.js';
+
+test.use({ viewport: { width: 1440, height: 900 }, hasTouch: false });
+
+test('desktop race briefing scrolls independently of the start and navigation dock', async ({ gameplayPage: page }) => {
+  test.setTimeout(ciTimeout(90_000));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const intro = page.locator('#intro');
+  const setup = intro.locator('.lobby-setup');
+  const dock = intro.locator('.intro-actions');
+  const start = page.locator('#start-button');
+  await expect(intro).toHaveCSS('display', 'grid');
+  await expect(setup).toHaveCSS('overflow-y', 'auto');
+  await expect(dock).toHaveCSS('display', 'grid');
+  await expect(intro.locator('.race-mode-tabs')).toHaveCSS('display', 'grid');
+  const available = await intro.evaluate(node => (innerWidth - node.getBoundingClientRect().right) / innerWidth);
+  expect(available).toBeGreaterThanOrEqual(.55);
+  const before = await start.boundingBox();
+  expect(before).not.toBeNull();
+  await setup.evaluate(node => { node.scrollTop = node.scrollHeight; });
+  await expect(start).toBeInViewport({ ratio: 1 });
+  expect(await start.boundingBox()).toEqual(before);
+  await expect(page.locator('#garage-button')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#practice-button')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.intro .history-button')).toBeInViewport({ ratio: 1 });
+  await setup.evaluate(node => { node.scrollTop = 0; });
+  await page.locator('#lobby-tracks-toggle').click();
+  const chooser = page.locator('#track-chooser');
+  await expect(chooser).toBeVisible();
+  const card = chooser.locator('[data-track="coast"]');
+  expect((await card.boundingBox()).height).toBeGreaterThanOrEqual(180);
+  await card.click();
+  await expect(card).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#track-choose-confirm').click();
+  await expect(chooser).toBeHidden();
+  await expect(start).toBeEnabled();
+});
+
+test('desktop race uses the original live gauge and outcome with a distinct result dock', async ({ gameplayPage: page }) => {
+  test.setTimeout(ciTimeout(120_000));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('#start-button').click();
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(60_000) });
+  await expect(page.locator('#speed')).toHaveCount(1);
+  const [dial, digits] = await Promise.all([page.locator('.speed-ticks').boundingBox(), page.locator('.speed-number').boundingBox()]);
+  expect(dial).not.toBeNull();
+  expect(digits).not.toBeNull();
+  expect(dial.y + dial.height).toBeLessThanOrEqual(digits.y);
+  await page.evaluate(() => {
+    const race = window.gameplay.race;
+    race.elapsed = 80;
+    Object.assign(race.player, { distance: race.length - 10, speed: 60 });
+  });
+  await expect(page.locator('#race-overlay')).toBeVisible();
+  await expect(page.locator('#result-stats')).toHaveCSS('display', 'grid');
+  await expect(page.locator('.overlay-buttons')).toHaveCSS('display', 'grid');
+  await expect(page.locator('#again-button')).toBeInViewport({ ratio: 1 });
+  await page.locator('#again-button').click();
+  await expect(page.locator('body')).toHaveAttribute('data-phase', /countdown|racing/);
+});

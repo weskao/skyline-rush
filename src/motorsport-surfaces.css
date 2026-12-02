@@ -38,3 +38,104 @@
   }
   body[data-phase="finished"]:not([data-tutorial]) .result-stats span { color: var(--motorsport-muted); }
 }
+
+/* Stage 08–14 visual target: real controls and the existing renderer, never concept-image overlays. */
+:root {
+  --motorsport-base: #08121c;
+  --motorsport-panel: #142431;
+  --motorsport-action: #ff8248;
+  --motorsport-telemetry: #6de6f4;
+  --motorsport-warning: #ffce72;
+  --motorsport-focus: #a9f0ff;
+  --motorsport-disabled-ink: #a9bfce;
+  --motorsport-space: 4px;
+  --motorsport-label-size: 12px;
+  --motorsport-title-size: clamp(26px, 3vw, 44px);
+}
+
+/* Keep the original left-side race setup to match the live showcase camera framing.
+   Unlike the old scrolling column, only setup scrolls; Start and navigation stay visible. */
+@media (min-width: 1200px) and (min-height: 701px) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact {
+    display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+    max-width: min(520px, 38vw); max-height: none; gap: calc(2 * var(--motorsport-space));
+    overflow: visible; mask-image: none; padding: 0;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-setup {
+    display: flex; flex-direction: column; align-items: stretch; gap: 8px;
+    min-height: 0; overflow: auto; overscroll-behavior: contain;
+    padding: 4px 8px 12px 4px; scrollbar-width: thin;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-setup > * { flex-shrink: 0; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-wordmark { font-size: var(--motorsport-title-size); margin: 4px 0; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-race-heading { width: 100%; min-height: 104px; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #race-mode-picker { max-width: none; margin: 0; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; overflow: visible;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button {
+    min-width: 0; min-height: 44px; justify-content: flex-start; white-space: normal; text-wrap: balance; font-size: var(--motorsport-label-size);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-width: none;
+    padding: 8px; border: 1px solid var(--motorsport-edge); border-radius: 8px;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-primary { display: contents; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions :is(#start-button, #lobby-access-note) { grid-column: 1 / -1; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions #start-button { width: 100%; max-width: none; min-width: 0; height: 56px; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions :is(.garage-button, .history-button, .practice-button) {
+    min-width: 0; min-height: 44px; padding: 6px; margin: 0; justify-content: center; letter-spacing: 0;
+  }
+}
+
+/* A taller cinematic card uses the actual lazy teaser and the existing independent map/download buttons. */
+@media (min-width: 1200px) and (min-height: 701px) {
+  body:not([data-fold-axis]) #track-chooser[open] { width: min(1200px, calc(100vw - 64px)); max-height: min(760px, calc(100dvh - 64px)); }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-shell { min-height: 180px; }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select { min-height: 180px; }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select > strong { font-size: 18px; }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-preview::after {
+    background: linear-gradient(0deg, #07111df5 0%, #07111dbb 29%, #07111d0f 64%);
+  }
+}
+
+/* Reorder the existing gauge rather than create a second one or another update loop. */
+@media (min-width: 1200px) and (min-height: 701px), (max-width: 760px) and (min-height: 800px) and (orientation: portrait) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speedometer {
+    display: flex; flex-direction: column; align-items: stretch;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-ticks {
+    order: -1; margin: 0 0 8px;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-ticks > i {
+    flex: 1 1 0; min-width: 0;
+  }
+}
+
+/* Desktop outcome and metrics become separate instruments; compact results keep the proven phone layout. */
+@media (min-width: 1200px) and (min-height: 701px) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) .overlay-summary > h2 { font-size: clamp(64px, 7vw, 100px); line-height: .95; }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #result-stats {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr)); gap: 0;
+  }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #result-stats:not([hidden]) { display: grid; }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #result-stats > div { padding: 12px 8px; border-inline-end: 1px solid var(--motorsport-edge); }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #result-stats > div:last-child { border-inline-end: 0; }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) .overlay-buttons { display: grid; gap: 8px; }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) .overlay-buttons :is(.primary-button, .text-button) { width: 100%; min-width: 0; min-height: 44px; margin: 0; }
+}
+
+/* Shared, opaque controls and strong selection; no blur, animation, raster allocation or event handlers. */
+@media (forced-colors: none) {
+  #intro.lobby-compact .intro-actions { background-color: var(--motorsport-panel); }
+  #intro.lobby-compact #start-button:not(:disabled),
+  #race-overlay .overlay-buttons [data-primary-action]:not(:disabled) {
+    background: linear-gradient(110deg, #ffb486, var(--motorsport-action)); color: var(--motorsport-base);
+  }
+  #intro.lobby-compact #start-button:disabled { color: var(--motorsport-disabled-ink); }
+  #intro.lobby-compact .race-mode-tabs button[aria-pressed="true"] { border-color: var(--motorsport-action); }
+  #intro.lobby-compact :is(button, a):focus-visible, #race-overlay .overlay-buttons button:focus-visible { outline-color: var(--motorsport-focus); }
+  #intro.lobby-compact #lobby-access-note { color: var(--motorsport-warning); }
+  #garage-screen .garage-section-nav button[aria-pressed="true"] { border-color: var(--motorsport-telemetry); }
+}
