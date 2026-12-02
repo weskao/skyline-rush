@@ -17,11 +17,13 @@ export function setupHistoryDialog({ getTrackId, showHistory, clearControls, cal
   const tabs = $('#history-tabs');
   const track = $<HTMLSelectElement>('#history-track');
   let historyOpener: HTMLElement | null = null;
+  let selectionRevision = 0;
 
   async function select(section: HistorySection, focus: 'tab' | 'entry') {
+    const revision = ++selectionRevision;
     updateHistoryView({ section });
     await nextTick();
-    if (!historyScreen.open) return;
+    if (!historyScreen.open || revision !== selectionRevision) return;
     $('.history-content').scrollTop = 0;
     const selectedTab = $(`#history-tab-${section}`);
     const cloudAction = ['#cloud-login', '#cloud-logout', '#cloud-switch'].map(id => $<HTMLButtonElement>(id))
@@ -61,6 +63,11 @@ export function setupHistoryDialog({ getTrackId, showHistory, clearControls, cal
   }
   $('#history-close').addEventListener('click', closeHistory);
   historyScreen.addEventListener('cancel', event => { event.preventDefault(); closeHistory(); });
-  historyScreen.addEventListener('close', () => historyOpener?.focus({ preventScroll: true }));
+  historyScreen.addEventListener('close', () => {
+    if (historyScreen.open) return;
+    const opener = historyOpener;
+    historyOpener = null;
+    opener?.focus({ preventScroll: true });
+  });
   return { close: () => navigation.close(true), isOpen: () => historyScreen.open };
 }
