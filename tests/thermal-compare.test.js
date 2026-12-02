@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { compareRuns, renderTable } from '../scripts/thermal-compare.mjs';
+import { compareRuns, renderTable, replayWorkloadMatches } from '../scripts/thermal-compare.mjs';
 
 const config = { targetWidth: 1170, targetHeight: 2532, targetFps: 60 };
 const record = (cpu, calls, cfg = config, mixed = false) => ({ scenario: 'racing', track: 'coast', seed: 12345, camera: 'default-drive-fixed-step',
@@ -54,4 +54,19 @@ test('GPU time is included only when both reports have available valid samples',
   assert.equal(hasGpu(), true);
   data(after).metrics.gpuFrameMs.p95 = null;
   assert.equal(hasGpu(), false);
+});
+
+test('replay timing matches require presented frames, renderer workload and render configuration', () => {
+  const replay = (calls = 275, triangles = 109909) => ({ ticks: 180, draws: 180,
+    diagnostics: { reports: { 'racing/coast': { mixedConfig: false, config,
+      load: { drawCalls: calls, triangles } } } } });
+  assert.equal(replayWorkloadMatches(replay(), replay()), true);
+  assert.equal(replayWorkloadMatches(replay(), replay(279)), false);
+  assert.equal(replayWorkloadMatches(replay(), replay(275, 110000)), false);
+  assert.equal(replayWorkloadMatches(replay(), replay(null, null)), false);
+  assert.equal(replayWorkloadMatches(replay(), { ...replay(), draws: 179 }), false);
+  const mixed = replay(); mixed.diagnostics.reports['racing/coast'].mixedConfig = true;
+  assert.equal(replayWorkloadMatches(replay(), mixed), false);
+  const different = replay(); different.diagnostics.reports['racing/coast'].config = { ...config, targetFps: 30 };
+  assert.equal(replayWorkloadMatches(replay(), different), false);
 });

@@ -45,6 +45,16 @@ export function compareRuns(before, after) {
   return { rows, skipped };
 }
 
+// Replay draws counts presented frames, not renderer draw calls. Require the same terminal workload before comparing timings.
+export function replayWorkloadMatches(before, after) {
+  const a = before?.diagnostics?.reports?.['racing/coast'], b = after?.diagnostics?.reports?.['racing/coast'];
+  return Boolean(a && b && before.ticks === after.ticks && before.ticks === 180 &&
+    before.draws === before.ticks && after.draws === after.ticks &&
+    a.mixedConfig === false && b.mixedConfig === false &&
+    a.config && b.config && JSON.stringify(a.config) === JSON.stringify(b.config) &&
+    ['drawCalls', 'triangles'].every(key => Number.isInteger(a.load?.[key]) && a.load[key] > 0 && a.load[key] === b.load?.[key]));
+}
+
 export function renderTable({ rows, skipped }) {
   const f = n => (n === undefined ? '' : Number(n.toFixed(2)));
   const delta = r => (r.before ? ((r.after - r.before) / r.before * 100).toFixed(1) + '%' : 'n/a');

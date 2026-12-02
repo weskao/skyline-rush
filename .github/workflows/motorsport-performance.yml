@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/motorsport-performance.yml'
       - 'tests/thermal-replay-browser.spec.js'
+      - 'scripts/thermal-compare.mjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -56,7 +57,7 @@ jobs:
           import assert from 'node:assert/strict';
           import { readFileSync, readdirSync, writeFileSync, appendFileSync } from 'node:fs';
           import { join } from 'node:path';
-          import { compareRuns, renderTable } from './scripts/thermal-compare.mjs';
+          import { compareRuns, renderTable, replayWorkloadMatches } from './scripts/thermal-compare.mjs';
           const root = join(process.env.RUNNER_TEMP, 'motorsport-ab');
           const expected = ['coast', 'neon', 'harbor-circuit'].flatMap(track => ['home', 'racing'].map(phase => phase + '/' + track)).sort();
           function load(round, side) {
@@ -92,9 +93,10 @@ jobs:
                 assert(Math.abs(c.quaternion.reduce((sum, v, j) => sum + v * d.quaternion[j], 0)) > 0.999);
               }
               const before = x.diagnostics.reports['racing/coast'], after = y.diagnostics.reports['racing/coast'];
-              const matched = x.draws === y.draws && !before.mixedConfig && !after.mixedConfig &&
-                JSON.stringify(before.config) === JSON.stringify(after.config);
-              sections.push('Replay ' + name + ': ' + (matched ? 'matched draws and config' : 'unmatched, do not compare timing') +
+              const matched = replayWorkloadMatches(x, y);
+              sections.push('Replay ' + name + ': ' + (matched ? 'matched frame count, terminal draw calls, triangles and config' : 'unmatched workload, do not compare timing') +
+                '; terminal draw calls ' + before.load.drawCalls + ' → ' + after.load.drawCalls +
+                ', triangles ' + before.load.triangles + ' → ' + after.load.triangles +
                 '; GPU ' + x.diagnostics.gpuStatus + ' / ' + y.diagnostics.gpuStatus + '; raw diagnostics attached.');
             }
           }

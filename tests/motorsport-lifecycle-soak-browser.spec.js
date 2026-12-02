@@ -141,7 +141,7 @@ test('twenty repeated motorsport UI visits release modal ownership and record re
   await waitForHome(page);
   await waitForWorldFrame(page);
   const cdp = await page.context().newCDPSession(page);
-  const rows = [], baseline = new Map(), errors = [];
+  const rows = [], baseline = new Map(), measuredResources = new Map(), errors = [];
   const onError = error => errors.push(error.message);
   page.on('pageerror', onError);
   await cdp.send('Performance.enable');
@@ -157,7 +157,15 @@ test('twenty repeated motorsport UI visits release modal ownership and record re
       rows.push(row);
       expect(row).toMatchObject({ phase: 'ready', track, worldCount: 1, sameRendererCanvas: true, openDialogs: 0, previewChildren: 0 });
       if (i < 0) baseline.set(track, row.listeners);
-      else await expect.poll(() => windowListeners(cdp), { message: 'Home window listeners after visit ' + i }).toEqual(baseline.get(track));
+      else {
+        await expect.poll(() => windowListeners(cdp), { message: 'Home window listeners after visit ' + i }).toEqual(baseline.get(track));
+        // Both tracks have warmed before the first measured visit. A later visit must not retain extra renderer resources.
+        const counts = { geometries: row.geometries, textures: row.textures, programs: row.programs };
+        if (!measuredResources.has(track)) measuredResources.set(track, counts);
+        for (const [key, count] of Object.entries(counts)) {
+          expect(count, 'renderer ' + key + ' after visit ' + i).toBeLessThanOrEqual(measuredResources.get(track)[key]);
+        }
+      }
     }
     expect(rows.filter(row => row.visit >= 0)).toHaveLength(20);
     expect(rows.filter(row => row.idle?.delta === 0)).toHaveLength(2);
