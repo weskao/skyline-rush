@@ -1,6 +1,10 @@
 node_modules
 # Local env files must never be committed.
 .env
+# Service-account keys (docs/cloud-save.md). Public repo: NEVER commit one.
+skyline-rush-weskao-*.json
+*service-account*.json
+*-sa.json
 dist/
 test-results/
 playwright-report/
