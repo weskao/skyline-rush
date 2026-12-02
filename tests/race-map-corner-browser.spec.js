@@ -40,6 +40,8 @@ async function expectCaptionInMap(page) {
   expect(caption.left).toBeGreaterThanOrEqual(map.left);
   expect(caption.right).toBeLessThanOrEqual(map.right);
   expect(caption.bottom).toBeLessThanOrEqual(map.bottom + 0.5);
+  const drawing = await page.locator('#race-route-map > svg').boundingBox();
+  expect(drawing.y + drawing.height).toBeLessThanOrEqual(caption.top + 0.5);
   // The text itself (not just its box) must fit: the map clips overflow, which cut "2.81" to ".81" on a 59px portrait map.
   const text = await page.evaluate(() => {
     const range = document.createRange();
@@ -61,6 +63,9 @@ for (const locale of ['en', 'zh-TW']) {
         const box = await boxes(page, ['.race-route-map', ...CLEAR]);
         const map = box['.race-route-map'];
         expect(map, 'map visible').not.toBeNull();
+        const [mapWidth, mapHeight] = width < 700 ? [67, 88] : width >= 800 && height >= 375 ? [80, 104] : [74, 96];
+        expect(map.right - map.left).toBeCloseTo(mapWidth, 1);
+        expect(map.bottom - map.top).toBeCloseTo(mapHeight, 1);
         expect(map.top).toBeLessThanOrEqual(20);
         expect(Math.abs(width - 12 - map.right)).toBeLessThanOrEqual(1);
         const hits = [];
@@ -71,6 +76,13 @@ for (const locale of ['en', 'zh-TW']) {
         await page.locator('#pause-button').click();
         await expect(page.locator('body')).toHaveAttribute('data-phase', 'paused');
         await expect(page.locator('#settings-button')).toBeVisible();
+        await page.locator('#pause-route-map').click();
+        const preview = page.locator('#route-map-preview');
+        await expect(preview).toBeVisible();
+        await expect(preview.locator('.route-overview-line')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(preview).toBeHidden();
+        await expect(page.locator('body')).toHaveAttribute('data-phase', 'paused');
       });
     });
   }
@@ -98,6 +110,12 @@ for (const { width, height, touch } of CORNER) {
         const box = await boxes(page, ['.race-route-map', ...CORNER_CLEAR]);
         const map = box['.race-route-map'];
         expect(map, `${hud}: map visible`).not.toBeNull();
+        // Auto scales both dimensions by available device space.
+        const [mapWidth, mapHeight] = touch
+          ? width <= 360 ? [64, 78] : width <= 400 ? [76, 92] : width <= 760 ? [90, 106] : [139, 151]
+          : height <= 500 ? [100.5, 109.5] : [174, 189];
+        expect(map.right - map.left, `${hud}: map width`).toBeCloseTo(mapWidth, 1);
+        expect(map.bottom - map.top, `${hud}: map height`).toBeCloseTo(mapHeight, 1);
         const toolbar = box['.toolbar'];
         // AIRFLOW/VFX belong to the top row when they sit right under the toolbar (tablets drop them below POSITION).
         const rowBottom = toolbar.bottom;
@@ -119,6 +137,7 @@ for (const locale of ['en', 'zh-TW']) for (const { width, height, touch } of [{ 
     gameplayTest.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch, locale });
 
     gameplayTest('the distance caption lives inside the map and the trail grows with the race', async ({ gameplayPage: page }) => {
+      await page.evaluate(() => { localStorage.setItem('skyline-rush-minimap-scope','full'); document.body.dataset.minimapScope='full'; });
       await startRace(page, { navigate: false });
       await page.evaluate(() => { const race = window.gameplay.race; race.player.distance = race.length * 0.56; }); // widest digits
       await expectCaptionInMap(page);

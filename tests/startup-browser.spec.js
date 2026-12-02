@@ -400,6 +400,7 @@ test('slow startup fills continuously, the Enter hover changes appearance, and d
   try {
     await expect(page.locator('#startup')).toHaveAttribute('data-motion', 'low');
     const first = await scaleAt(1000);
+    await expect.poll(() => fill.evaluate(el => getComputedStyle(el, '::after').animationName)).toBe('none');
     const later = await scaleAt(4500);
     expect(first).toBeGreaterThan(.03);
     expect(later).toBeGreaterThan(first);

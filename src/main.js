@@ -404,8 +404,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && (race.phase === 'racing' || race.phase === 'countdown')) pause();
   if (!document.hidden) pickUpNewBuild();
 });
-// Only refresh an idle session after reload, resume or bfcache restore; don't interrupt a race.
-const pickUpNewBuild = () => refreshIfStale(() => race.phase === 'ready');
+// Refresh only an entered, idle Home on resume/bfcache restore; never restart an active Startup or race.
+const pickUpNewBuild = () => startup.entered && refreshIfStale(() => startup.entered && race.phase === 'ready');
 window.addEventListener('pageshow', event => { if (event.persisted) pickUpNewBuild(); });
 pickUpNewBuild();
 
@@ -499,10 +499,10 @@ function updateUI(now, input) {
   }
   hud.update(now, input);
 }
-try {
+if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
   startup.step(2); world = createWorld($('#world'), vfx.settings()); world.preloadTrackAssets(race.trackId); syncSkins();
   requestAnimationFrame(maybeShowReleaseNotes);
-  showHomeStatus(); // the daily card can start a race now
+  if (raceSelect.isUpcomingSelected()) showTracks(); else showHomeStatus(); // restore the preview only after World exists
   previewPaint(equippedPaint);
   let previousTime = performance.now(), accumulator = 0, hudElapsed = 0, wasCalm = calmMotion();
   const perfOverlay = createPerfOverlay(location.search, () => world.inspectRenderLoad(), !!import.meta.env.VITE_DIAG);

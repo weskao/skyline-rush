@@ -25,6 +25,7 @@ import { cloudView } from './cloud-view-state.ts';
         <button class="primary-button next-button" id="next-button" hidden><span><span data-i18n="result.next">Next ·</span> <b id="next-track"></b></span><svg v-bind="ICON_ATTRS" v-html="icons.arrow"></svg></button>
         <button class="text-button" id="again-button"><span data-i18n="result.again">Race again</span> <svg v-bind="ICON_ATTRS" v-html="icons.restart"></svg></button>
         <button type="button" class="text-button" id="pause-leave" data-i18n="leave.action" hidden>Leave race</button>
+        <button type="button" class="text-button route-preview-trigger" id="pause-route-map" aria-haspopup="dialog" aria-controls="route-map-preview" data-i18n="route.viewFull" hidden>View course map</button>
         <button type="button" class="text-button" id="photo-open" hidden><svg v-bind="ICON_ATTRS" v-html="icons.camera"></svg><span data-i18n="photo.open">PHOTO STUDIO</span></button>
         <div class="result-links" id="result-links" hidden><button type="button" class="text-button" id="result-gt-garage" data-i18n="car.gt.openGarage" hidden>Go to Garage</button><button class="text-button" id="choose-track" data-i18n="track.choose">Choose track</button><button class="text-button" data-open-history data-i18n="nav.progress">Progress</button></div>
       </div>

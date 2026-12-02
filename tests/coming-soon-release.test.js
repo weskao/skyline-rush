@@ -75,7 +75,7 @@ test('Coming Soon cards share the track chooser and retain route maps and distan
   assert.match(shell, /<strong>\{\{ track.names.en \}\}<\/strong><span>\{\{ track.length \/ 1000 \}\} KM <small><\/small><\/span>/);
   assert.doesNotMatch(shell, /class="coming-soon-card"/);
   assert.match(chooser, /querySelectorAll<HTMLButtonElement>\('\[data-track\], \[data-upcoming-track\]'\)/);
-  assert.match(chooser, /confirm.addEventListener\('click', \(\) => \{[\s\S]*?applyTrack\(trackId\(pending\)\)/);
+  assert.match(chooser, /confirm\.addEventListener\('click', async \(\) => \{[\s\S]*?const id = trackId\(pending\)[\s\S]*?if \(confirm\.dataset\.previewOnly !== 'true'\) \{[\s\S]*?downloadSelected\(id\)[\s\S]*?if \(!ready \|\| document\.querySelector\('#route-map-preview\[open\]'\)\) return;[\s\S]*?applyTrack\(id\)/);
   assert.match(select, /const previewOnlyTrack = .*isUpcomingTrack\(id\) && !options\.isUpcomingEnterable\(id\) \? id : null;/);
   assert.match(select, /upcomingSelection = previewOnlyTrack\(id\);/);
   assert.match(select, /isUpcomingTrack\(id\) \? options\.isUpcomingEnterable\(id\) : unlockedTracks\.has\(id\)/, 'preview race is forbidden regardless of saved unlock');

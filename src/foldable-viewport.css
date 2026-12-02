@@ -158,22 +158,17 @@ body[data-fold-axis="vertical"][data-phase="paused"] .race-progress {
   transform: translateX(-100%);
   width: clamp(80px, calc(var(--fold-home-width) - 180px), 190px);
 }
-body[data-fold-axis="vertical"] .race-info .race-route-map {
-  top: max(130px, calc(var(--safe-top) + 112px));
+body[data-fold-axis] .race-info .race-route-map {
+  top: calc(var(--fold-scene-top) + var(--live-map-pane-top));
   bottom: auto;
   left: auto;
-  right: var(--fold-gap-right);
+  right: calc(var(--fold-scene-right) + var(--fold-gap-right));
+  margin-top: 0;
 }
 body[data-fold-axis="vertical"] .leaderboard#leaderboard {
   position: fixed;
   inset: max(98px, calc(var(--safe-top) + 90px)) calc(var(--fold-scene-width) + var(--fold-scene-right) + 12px) auto auto;
   width: min(128px, calc(var(--fold-home-width) - 124px));
-}
-body[data-fold-axis="horizontal"] .race-info .race-route-map {
-  top: max(120px, calc(var(--safe-top) + 108px));
-  bottom: auto;
-  right: var(--fold-gap-right);
-  left: auto;
 }
 body[data-fold-axis="horizontal"][data-phase] .race-progress {
   position: fixed;

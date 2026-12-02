@@ -43,8 +43,10 @@ for (const variant of variants) test.describe(variant.name, () => {
     const map = page.locator('#race-route-map');
     await expect(map).toBeVisible();
     await expect(map.locator('.route-finish')).toHaveCount(0);
-    const line = map.locator('.route-overview-line');
-    const near = await line.getAttribute('points');
+    const line = map.locator('.route-navigation-road');
+    await expect(line).toBeVisible();
+    const near = await line.getAttribute('d');
+    expect(near).toMatch(/^M/);
     expect(near).not.toBe(sprint);
 
     // Each metre sits just before a bend. Neon's lap went from 4 km to 10 km (2026-11-15): 52300 was 300 m into the
@@ -56,7 +58,8 @@ for (const variant of variants) test.describe(variant.name, () => {
       player.effects.ghost = 10;
       Object.assign(player, { distance: d, speed: 70, x: 0, steering: 0, altitude: 0, cooldown: 2 });
     }, distance);
-    await expect.poll(() => line.getAttribute('points')).not.toBe(near);
+    await expect.poll(() => line.getAttribute('d')).not.toBe(near);
+    await expect(map.locator('.route-navigation-travelled')).toHaveAttribute('d', /^M/);
     await expect.poll(() => page.evaluate(() => {
       const { scene, player, camera } = window.gameScene;
       const road = scene.getObjectByName('classic-road'), pos = road.geometry.attributes.position;

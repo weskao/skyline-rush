@@ -1,3 +1,107 @@
+# HIGH PRIORITY (P1) — UI/UX improvements from shared design reference (2026-12-02)
+
+> Owner request: 根據此分享對話修改 UI、改善 UI/UX，列為高優先權處理。
+> Source of truth: [ChatGPT shared UI/UX reference](https://chatgpt.com/share/6b0ef622-7b64-83ee-aac6-cecf21b14abd).
+> Status: planned, not implemented. The shared page could not be retrieved when this task was recorded; its exact screen-by-screen requirements must be recovered before implementation. The acceptance checklist below is provisional and must not be treated as an approved redesign specification.
+
+- [ ] **P1 — UI/UX reference audit:** Open the shared conversation, recover the complete requested changes and any visual examples, compare them with the latest `develop`, and record the affected screens/components, explicit requirements and acceptance criteria. Identify already-implemented items rather than duplicating work.
+- [ ] **P1 — Design and implementation:** Apply the verified reference to the existing Skyline Rush UI, retaining its racing-game visual identity, shared controls, existing functionality and navigation. Improve visual hierarchy, typography, spacing, alignment, contrast, feedback and interactions where required by the reference. Reuse existing components; avoid unnecessary dependencies or broad rewrites.
+- [ ] **P1 — Responsive and accessibility acceptance:** Verify desktop, mobile portrait/landscape, tablet and foldable layouts; preserve safe areas, readable bilingual en/zh-TW text, keyboard focus, touch targets of at least 44 CSS px, reduced-motion behavior and unobstructed race controls. Capture before/after real-game screenshots of affected screens.
+- [ ] **P1 — TDD and performance:** Read `CLAUDE.md` and relevant scoped UI/performance rules before implementation; add targeted RED → GREEN → Refactor regression coverage for the confirmed requirements. Avoid unnecessary per-frame work and preserve gameplay physics, graphics quality, existing settings and save compatibility. Run targeted browser tests, `pnpm test`, typecheck, build and exact-HEAD CI; record evidence and actual-device limitations before marking complete.
+- [ ] **P1 — Integration:** Work on a dedicated branch from latest `develop` following the existing branch/release rules; merge back only after the required gates and review. Update the upcoming announcement only for verified player-facing changes. Do not release or change `main` as part of this TODO.
+
+# CI repair — shared selection and HUD regressions (2026-11-30)
+
+- [x] Inspect failed exact-HEAD CI 46304837952 and develop 46297801263: both fail all 16 browser shards; unit/cloud/World Tour passed on those heads.
+- [x] Implement candidate fixes for asynchronous chooser completion, renderer fallback test isolation (online/no service worker), stale classic streaming path assertion, explicit selection of default minimap scope, localized pack tier, and adaptive HUD clearance. Keep real offline pack and Startup regression suites intact; do not change canonical road geometry or physics.
+- [x] Isolated Node 22 helper regression (copied helper logic and locator fixture): RED 0/1, GREEN 1/1. Not a live browser run.
+- [x] Implement candidate deterministic Endless fifth-impact fixture (steer first, clear shield; still require real collision and result), assert streaming travelled path, and simulate actual diagnostic network loss rather than relying on page routing behind a service worker.
+- [x] Inspect exact-HEAD CI 46357498119: 15/16 browser shards pass; diag relay fails on both attempts before Home readiness because its worker-blocked raw fixture enters the real Startup worker gate.
+- [x] Switch relay-only spec to the existing shared Home fixture; isolated static import guard RED on old source, GREEN on candidate; retain all 20 expect/poll calls and the real network disconnect/reconnect checks. Add repository guard and scoped prevention rule.
+- [ ] Verify the live relay spec and full exact-HEAD CI after the fixture repair; no local Playwright/build/typecheck/full suite available (checkout DNS failure and pnpm absent).
+- [ ] Run existing browser RED cases and complete exact-HEAD CI; confirm actual layout on devices. Local full checkout blocked by DNS and pnpm unavailable; no full-suite GREEN claimed.
+
+# HIGH PRIORITY — Firestore rules deploy credentials (2026-11-30)
+
+`firestore.rules` changed after v0.33.0 (`72b75457`, `bb4fe8a1`, `9b1b8710`), so the next `/release` Phase F must deploy it; `scripts/release-gate.sh` refuses to tag without that. Commit `0a95f5fc` made the deploy read a service-account key instead of `FIREBASE_TOKEN`, and the key does not exist yet. No release can ship until it does. No Firebase MCP is connected, so this is manual.
+
+- [ ] In the Cloud console, create service account `firebase-rules-deployer` in `skyline-rush-weskao` with `Firebase Rules Admin` + `Service Usage Consumer`, then create a JSON key. If key creation is blocked, the cause is an organization policy: pick another credential route before releasing.
+- [ ] Save it as `~/.config/firebase/skyline-rush-weskao-sa.json` (dir `700`, file `600`; the exact name is what `.claude/commands/release.md` reads). Never commit it.
+- [ ] Verify without releasing: `GOOGLE_APPLICATION_CREDENTIALS=<key> pnpm dlx firebase-tools@15.34.1 deploy --only firestore:rules --project skyline-rush-weskao --dry-run` succeeds.
+- [ ] Repeat for `eclipse-survivors-weskao` (`~/.config/firebase/eclipse-survivors-weskao-sa.json`, project `eclipse-survivors`).
+- [ ] Delete the old Keychain item: `security delete-generic-password -a "$USER" -s firebase-token` (no-op if absent). Alternative to steps 1-4: `bash` the helper script from the Eclipse Survivors session scratchpad, if it still exists.
+- [ ] Before the next `/release`, confirm Phase F deploys the rules and the release gate passes.
+
+# Live minimap view — full course / nearby roads (2026-11-30)
+
+- [x] Add bilingual scope options beside existing minimap size; default full on mouse devices, nearby on coarse-pointer devices, persist explicit selections and restore device defaults on HUD reset.
+- [x] Replace schematic cropping with forward-up, fixed metre-scale nearby navigation; reuse racer markers and canonical world/graph/gap sources; keep static previews and full view unchanged.
+- [x] Cache finite derived route paths; stream a bounded 100 m sector window; reuse SVG elements, skip hidden overview trail updates, and clip distant rivals. No extra WebGL draw calls or dependencies.
+- [x] Isolated navigation-frame tests: 1/2 on a north-up baseline fixture, 2/2 on the new projection (Node 22). Added real-map and responsive browser assertions; repository suite pending.
+- [x] Nearby travelled solid roads use the same accent as full scope, reuse cached road samples and update only at sample boundaries; retain real gaps and actual graph branch selection.
+- [x] Isolated road-progress fixture: empty implementation 0/2, candidate 2/2 (Node 22); real-map/colour integration assertions added, not yet run.
+- [ ] Validate real in-race navigation visual quality, measured-course branches, mobile/foldable clipping, frame-time p95 and exact-HEAD CI.
+- [x] Isolated Node 22 preference fixture: baseline 0/3 (missing scope API), candidate 3/3; full reset wiring and actual map rendering are covered by repository tests but not yet executed.
+- [ ] Verify exact-HEAD unit/typecheck/build, full browser regression, real-device portrait/landscape/foldable and measured-course/streaming visual acceptance; full local checkout blocked by GitHub DNS and pnpm absent.
+
+# Startup — monotonic loading rail (2026-11-30)
+
+- [x] Remove repeating fill shimmer; retain the original static orange gradient and single segmented progress rail.
+- [x] Ignore duplicate or older loading stages, start each new animation from the rendered fill, and preserve forward progress with motion changes.
+- [x] Prevent automatic build refresh during Startup; retain reload-once on a subsequent idle Home resume.
+- [x] Local isolated Chromium fixture: baseline 2/6, candidate 6/6 (sweep, duplicate/old stage, motion change, stage handoff, final completion). Not live-game verification.
+- [x] Address the three failures in CI run 46293423170: protected CSS prefix restored and exact Git SHA-1 matches the original fixture; Coming Soon contract checks the new async preview-only path; download units use Intl formatting rather than embedded English in the zh-TW catalog.
+- [ ] Run exact-HEAD startup and build-update browser regression, complete CI and real-device visual acceptance.
+
+# Adaptive minimap — complete remaining UX items (2026-11-30)
+
+- [x] Review all requested adaptive sizes and saved HUD settings; preserve original Auto breakpoints and cap narrow Small widths so numeric captions fit.
+- [x] Strengthen themed mobile background, travelled orange route, halo and real jump/cap markings; retain rival sizes, original track geometry and reduced-motion behavior.
+- [x] Use actual caption height instead of fixed bottom padding; protect enlarged marker with live SVG bounds; cap map to remaining segmented pane width/height and share toolbar clearance.
+- [x] Add pause route entry reusing existing preview (finite full route; streaming current segment), no corner arrow or duplicate dialog.
+- [x] Isolated Chromium fixture RED/GREEN: old rules 2/7, candidate rules 7/7 for compact caption, halo, gap widths and synthetic short fold pane. Fixture is not a live game.
+- [ ] Verify full game with exact-HEAD CI and physical phone/tablet/foldable checks, all HUD modes and size options, safe-area overlap and pause flow.
+
+# Startup — prepare remembered track before entry (2026-11-30)
+
+- [x] Restore the existing last-home-track selection (default Coast) before preparing the matching graphics-tier asset pack.
+- [x] Check receipt, cache and update version before first 3D scene; use existing download, verification and service-worker publication; show localized progress in existing Startup step.
+- [x] Keep ready packs free of repeated download requests; skip remaining-size scans for ready packs and duplicate publication on install. Failed preparation keeps Startup closed with Retry. Unsupported persistent storage retains explicit online fallback.
+- [x] Add isolated startup pack RED/GREEN coverage (Node 22: baseline stub 1/6, new exact helper 6/6); add real-browser startup acceptance scenarios (pending transfer, first entry, reload, stale pack, failure and immediate chooser) and migrate manual-download tests to non-current tracks.
+- [x] Fix restored Coming Soon 3D preview initialization order: restore after World exists, not on an animation frame during the asset download. Local source-fragment order test RED 0/1, GREEN 1/1; real-game slow-transfer browser regression added but not yet run.
+- [ ] Verify exact-HEAD full CI, browser startup, real devices, blocked-storage fallback and network failure; full checkout unavailable locally (GitHub DNS, pnpm absent).
+
+# UI/UX — colorful selected-track download CTA (2026-11-30)
+
+- [x] Implement state-driven localized CTA with download/update/verify/ready/retry/preview labels and distinct colors, reusing existing icon/ring.
+- [x] Add compact chooser-width responsive footer, fixed CTA height, keyboard focus and reduced motion; retain existing download-all control.
+- [x] Show remaining known asset bytes from the actual cache and manifest, disclose incomplete size information without fake values.
+- [x] Add isolated CTA state tests; local Node 22 run against reconstructed pre-change behavior failed 4/4, exact new helper passed 4/4.
+- [ ] Run full repo unit, store-size, typecheck/build, real-game Playwright and exact-HEAD CI; verify physical phones/tablets/foldables. Local GitHub DNS checkout unavailable and pnpm missing.
+- [x] Generate static teaser/HDRI byte sizes during Vite config from actual files; no new requests or asset-receipt signature changes. Preserve explicit unknown sizes when metadata is absent.
+- [x] Isolated Chromium layout fixture (not live game): 308/308 combinations of 11 viewport/pane sizes, two languages, seven CTA labels, and bulk-action visibility; fixed button geometry, no text overflow/overlap, 44px minimum height.
+- [ ] Single-download cancellation and persistent storage management in separate follow-up if needed.
+
+# UI/UX — route preview and selected-track download (2026-11-30)
+
+- [x] Implement one animated route map preview for Home, chooser cards and selected footer, with localized labels, Escape/back navigation and foldable pane constraints.
+- [x] Connect chooser confirmation and per-card download to the existing installation method; preserve WebP icon, progress ring and disappearance after success. Confirm after successful download; ready tracks use the original confirmation path.
+- [ ] Run real-game RED/GREEN and full checks for preview, selected-track download, failure/retry, navigation, both touch orientations, tablets and foldables. Local GitHub DNS blocks checkout and pnpm unavailable; test files written but not executed.
+
+# UI/UX — adaptive minimap (2026-11-30)
+
+- [x] Implement adaptive minimap sizes for desktop, mobile, tablets and foldable panes; enhance route/marker visibility and share landscape toolbar clearance.
+- [x] Add localized persistent size preference, reset and regression assertions.
+- [x] Isolated local Chromium CSS sizing fixture (not real-game): baseline 3/10, new adaptive sizing 10/10, plus vertical foldable size and Large cap passed. Fixture used copied sizing rules with reconstructed DOM; actual HUD overlap, game visuals and full CI remain unverified.
+- [ ] Real-game RED/GREEN, module-size, typecheck, build, unit tests, full exact-HEAD CI and physical-device screenshots. Local GitHub DNS blocks checkout and pnpm is unavailable; browser tests have not been run.
+- [x] Pause-time full-map entry via the shared route preview; streaming modes explicitly show the current route section.
+
+# UI/UX improvements — desktop live minimap (2026-11-30)
+
+- [x] Increase the desktop race minimap width and height to 150% (116×126 → 174×189; short desktop 67×73 → 100.5×109.5). Preserve the corner anchoring, touch/foldable sizing and existing caption/route logic; add size assertions to the existing corner/overlap browser spec for both HUD modes.
+- [ ] Isolated Chromium sizing fixture and real-game RED/GREEN: previous reported results had no reproducible execution evidence; rerun before acceptance.
+- [ ] Run real-game `tests/race-map-corner-browser.spec.js`, module-size, unit tests, typecheck/build, `make verify` and full exact-HEAD quality-gate. Check both HUD modes, actual HUD clearance, foldables, desktop and physical phone portrait/landscape screenshots. Local checkout blocked by GitHub DNS and pnpm unavailable; no real-game RED/GREEN or manual acceptance yet.
+
 # Track download icon progress overlay (2026-11-28)
 
 - [x] Isolated Chromium RED/GREEN at 320×568, 390×844, 844×390 and 1280×720: keep the original 40px WebP during downloading, suppress the duplicate SVG glyph, draw only the outer ring, keep the 44px touch target and footer icon unchanged. Checked missing/update/error/downloading styles and manually supplied 0/25/50/75/100% ring offsets using a reconstructed DOM/CSS fixture, not the running game.
@@ -136,6 +240,13 @@ Superseded the same day by the sixth report (`fix/hands-free-lane-hold`, below):
 - [x] Verified the final production build in Chrome at 960×600 desktop, 390×844 touch portrait and 844×390 touch landscape, in both languages. Opened every clip and still from Upcoming. The format audit checked 24 silent 2× MP4s and their posters, 12 WebP files, and a largest clip of 3,898,599 bytes. `pnpm run typecheck`, `pnpm run build`, 56 focused Node cases and 50 release browser cases passed.
 - [ ] Full `make verify` and exact-commit CI. Local typecheck and unit stage passed (3,944 pass, 4 skipped). Chrome startup was blocked under the sandbox for the full browser run, so the focused suite was rerun outside it. World Tour and physical devices were not checked. The baseline `a9fed6f1` quality gate failed on the Garage Studio view in run `45699600955`.
 - [ ] Release Phase N: confirm the release commit uses the captured behavior, run the fresh-eyes review, and get user approval before recording a fingerprint or releasing.
+
+# v0.34.0 announcement media review (2026-12-03)
+
+- [x] Review all 19 bilingual highlights from `v0.33.0` through `develop` at `d0341e1d`. Attach 32 new real-game WebP files in English and Traditional Chinese, with dedicated desktop and portrait captures for batch downloading, minimap scope, live route navigation, the enlarged route preview, pickups, adaptive resolution, Neon flight and the last track at startup. The last-track image pairs the actual startup screen with a labeled capture of the selected track on Home.
+- [x] Inspect the attached captures, confirm all 44 still images and 16 video posters decode, and check all 16 video variants for silent H.264, native 2× dimensions and the 4 MiB cap. The largest clip is 3,898,599 bytes. The previous steering clip predates the current fix, so this entry uses text. The race-alert still shows Halfway and the launch-flare clip shows the gauges through GO.
+- [x] All 61 focused Node tests, TS/Vue/JS typechecks and the production trial build passed. The announcement checker reports only the pending notes approval.
+- [ ] Confirm wording and approve the final notes before recording the review fingerprint or releasing. Browser tests were skipped by request. Physical devices and the quality gate for a commit containing these edits have not been checked.
 
 # CI #45378073238 — asynchronous race restart (2026-11-24)
 
