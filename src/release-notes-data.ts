@@ -123,6 +123,16 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
         description: { en: 'Your last selected track prepares as the game starts. Choose a track that needs downloading and confirm to get it ready before racing.', 'zh-TW': '遊戲啟動時會準備上次選擇的賽道；若選擇尚未下載的賽道，確認後即可下載並準備開跑。' }
       },
       {
+        id: 'touch-control-recovery', kind: 'fix', image: null,
+        title: { en: 'More reliable touch controls', 'zh-TW': '觸控操作更穩定' },
+        description: { en: 'A new touch on a driving control replaces the previous touch cleanly, while your other driving controls remain responsive.', 'zh-TW': '再次按下駕駛按鈕時，新觸控會正確接手，同時保留其他按鈕的操作。' }
+      },
+      {
+        id: 'track-retry', kind: 'fix', image: null,
+        title: { en: 'Retry track preparation without reloading', 'zh-TW': '賽道準備失敗可再次嘗試' },
+        description: { en: 'If track preparation fails to start, retry after your connection recovers without refreshing the game.', 'zh-TW': '賽道準備未能啟動時，網路恢復後即可重試，不必重新整理遊戲。' }
+      },
+      {
         id: 'race-restart', kind: 'fix', image: null,
         title: { en: 'Smoother race starts and restarts', 'zh-TW': '開始與重新比賽更順暢' },
         description: { en: 'The selected track stays visible while loading, and the route updates for your next race. After finishing, reopen Driving Controls or return to Home.', 'zh-TW': '載入時會保留所選賽道的畫面，開始下一場時會更新路線。完賽後可再次開啟駕駛操作設定，也可直接回首頁。' }
