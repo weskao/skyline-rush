@@ -81,3 +81,5 @@ clickability).
   `aria-pressed` state during click capture, before Vue can render the newly pressed state.
   A real close resets the catalog. A queued close notification must not reset an already reopened dialog. Guards: `tests/motorsport-garage-track-state.test.js`
   and `tests/garage-studio-browser.spec.js`.
+
+- A selected Garage category and its nested demo page are separate state: Back to demo menu keeps the selected Store/Collection category, so pressing it again must reconcile the child page. The child navigation is idempotent when already on the target; preserve scroll and camera for a genuinely unchanged selection. Guards: `tests/motorsport-garage-track-state.test.js` and `tests/wave3-early-access-browser.spec.js`.

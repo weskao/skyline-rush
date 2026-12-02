@@ -14,7 +14,12 @@ function source(path, start, end) {
 test('Garage repeat navigation preserves the catalog scroll and ignores an old close task', () => {
   let navigations = 0;
   const section = { value: 'store' }, catalog = { value: { scrollTop: 123 } };
-  const demo = { value: { navigate() { navigations++; } } };
+  let demoPage = 'store';
+  const demo = { value: { navigate(next, interactive = true) {
+    if (demoPage === next) return;
+    demoPage = next;
+    if (interactive) navigations++;
+  } } };
   const fixture = new Function('section', 'catalog', 'demo', 'wave3DemoEnabled',
     source('GaragePanel.vue', 'function selectSection(', 'const storeIcon') + '\nreturn {selectSection,resetGarage};')
     (section, catalog, demo, true);
@@ -31,6 +36,30 @@ test('Garage repeat navigation preserves the catalog scroll and ignores an old c
   catalog.value.scrollTop = 35;
   fixture.resetGarage({ currentTarget: { open: false } });
   assert.equal(catalog.value.scrollTop, 0);
+});
+
+for (const category of ['store', 'collection']) test('Garage reopens ' + category + ' after its nested demo menu', () => {
+  const section = { value: category }, page = { value: category };
+  const catalog = { value: { scrollTop: 123 } }, collectionItem = { value: undefined };
+  const screen = { value: { closest: () => catalog.value, focus() {} } };
+  let cues = 0;
+  const navigate = new Function('page', 'collectionItem', 'emit', 'props', 'nextTick', 'screen', 'cue',
+    source('Wave3DemoEntry.vue', 'function navigate(', 'function openCollection') + '\nreturn navigate;')
+    (page, collectionItem, (_, next) => { if (next !== 'home') section.value = next; },
+      { embedded: true }, cb => cb(), screen, () => cues++);
+  const demo = { value: { navigate } };
+  const select = new Function('section', 'catalog', 'demo', 'wave3DemoEnabled',
+    source('GaragePanel.vue', 'function selectSection(', 'function resetGarage') + '\nreturn selectSection;')
+    (section, catalog, demo, true);
+  select(category);
+  assert.deepEqual([page.value, catalog.value.scrollTop, cues], [category, 123, 0]);
+  navigate('home');
+  assert.equal(section.value, category);
+  select(category);
+  assert.deepEqual([page.value, catalog.value.scrollTop, cues], [category, 0, 2]);
+  catalog.value.scrollTop = 87;
+  select(category);
+  assert.deepEqual([page.value, catalog.value.scrollTop, cues], [category, 87, 2]);
 });
 
 test('Garage repeated category does not reset a manually adjusted Studio camera', () => {
