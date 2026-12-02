@@ -56,6 +56,7 @@ export function createRaceHud(options: HudOptions) {
   const modePanels = createModePanels(options);
   trackProgressBottom($('.race-progress'));
   const countdownNumber = $('#countdown-number');
+  const countdownMotion = createAnimationGate(countdownNumber);
   const countdownLabel = $('#countdown-label');
   const raceClock = $('#race-clock');
   const raceClockStatus = $('#race-clock-state');
@@ -209,11 +210,12 @@ export function createRaceHud(options: HudOptions) {
     document.body.classList.toggle('low-charge', car.fuel < 20); document.body.classList.toggle('tokyo-charge-zone', tokyoCharge && race.phase === 'racing');
     document.body.classList.toggle('boosting', (car.boosting || nitroActive || (car.miniBoost > 0 && car.boostTunnelEvent)) && race.phase === 'racing');
     document.body.classList.toggle('boost-draining', car.boosting && race.phase === 'racing'); // BOOST alone, not NITRO or tunnel mini-boost: tints the charge bar
-    const tunnelBoost = car.miniBoost > 0 && car.boostTunnelEvent &&
+    const tunnelBoost = race.phase === 'racing' && car.miniBoost > 0 && car.boostTunnelEvent &&
       race.elapsed - car.boostTunnelEvent.time < 3.6;
     const boost = (car.boosting || nitroActive || tunnelBoost) && race.phase === 'racing';
-    setHudText(boostStatus, L[tunnelBoost ? 'hud.hyperdrive' : boost ? 'hud.thrustActive' : car.fuel === 0 ? 'hud.chargeEmpty' : car.fuel < 100 && !flying ? 'hud.recharging' : 'hud.boostReady']!);
-    setHudAttr(boostStatus, 'data-state', boost ? 'active' : car.fuel === 0 ? 'empty' : 'ready');
+    const charging = car.fuel < 100 && !flying;
+    setHudText(boostStatus, L[tunnelBoost ? 'hud.hyperdrive' : boost ? 'hud.thrustActive' : car.fuel === 0 ? 'hud.chargeEmpty' : charging ? 'hud.recharging' : 'hud.boostReady']!);
+    setHudAttr(boostStatus, 'data-state', boost ? 'active' : car.fuel === 0 ? 'empty' : charging ? 'charging' : 'ready');
     if (calm || race.phase !== 'racing') boostMotion.cancel();
     else if (boost && !previousBoost) {
       boostMotion.animate([{ opacity: 0.4, transform: 'translateX(-5px)' }, { opacity: 1, transform: 'translateX(0)' }], { duration: 180 });
@@ -255,10 +257,11 @@ export function createRaceHud(options: HudOptions) {
     const countdown = race.phase === 'countdown';
     const loading = countdown && options.waitingForScenery();
     setHudHidden(ui.countdown!, !(countdown || (race.phase === 'racing' && now < options.getGoUntil())));
+    if (loading || ui.countdown!.hidden || calm) countdownMotion.cancel();
     const step = loading ? 'loading' : countdown ? String(Math.ceil(race.countdown)) : 'GO';
     if (ui.countdown!.dataset.step !== step) {
       ui.countdown!.dataset.step = step;
-      if (!loading && !calm) countdownNumber.animate([{ opacity: 0.4, transform: `scale(${countdown ? 1.3 : 0.65})` }, { opacity: 1, transform: 'scale(1)' }], motionOptions(countdown ? 'base' : 'slow'));
+      if (!loading && !calm && !ui.countdown!.hidden) countdownMotion.animate([{ opacity: 0.4, transform: `scale(${countdown ? 1.3 : 0.65})` }, { opacity: 1, transform: 'scale(1)' }], motionOptions(countdown ? 'base' : 'slow'));
     }
     setHudText(countdownNumber, loading ? '' : countdown ? step : L['hud.go']!);
     setHudText(countdownLabel, L[loading ? 'hud.loadingScenery' : countdown ? options.isAutoThrottle() ? 'hud.autoReady' : 'hud.holdReady' : 'hud.goSkyline']!);

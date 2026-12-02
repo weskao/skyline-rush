@@ -2929,3 +2929,10 @@ body:not([data-hud-map-visible="false"]) #race-route-map[data-streaming] > .prog
   body[data-phase="finished"]:not([data-tutorial]) .result-cloud { margin-top: 0; }
   body[data-phase="finished"]:not([data-tutorial]) .result-rewards:not(:has(> :not([hidden]))) { display: none; }
 }
+
+/* Static charge status remains distinguishable without pulsing over a paused race. */
+.boost-status[data-state="charging"] { color: #b9d9ea; }
+.boost-status[data-state="empty"] { color: #ffaaa3; }
+body:not([data-phase="racing"], [data-tutorial-reward]) .nitro-meter.is-max,
+body:not([data-phase="racing"]) .nitro-meter.is-low .nitro-segment i,
+body.low-charge:not([data-phase="racing"]) .fuel-track > i { animation: none; }
