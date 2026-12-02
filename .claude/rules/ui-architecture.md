@@ -75,3 +75,8 @@ controls. Move the event-driven UI to Vue gradually; keep the hot paths plain JS
 → Read `docs/ui-change-checklist.md` before adding, redesigning or modifying any UI element,
 screen, overlay, interaction or player feedback (audio, quality tiers, iPhone touch, post-race
 clickability).
+
+- Garage category selection is idempotent: selecting the already pressed category preserves catalog
+  scroll and the manual Studio camera. A real close resets the catalog; a queued close notification
+  must not reset an already reopened dialog. Guards: `tests/motorsport-garage-track-state.test.js`
+  and `tests/garage-studio-browser.spec.js`.

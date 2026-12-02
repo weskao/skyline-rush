@@ -27,14 +27,16 @@ const sectionIcon = { cars: 'car', paints: 'paint', effects: 'effects', missions
 const section = ref<(typeof sections)[number]>('cars');
 const catalog = ref<HTMLElement>();
 const claimable = ref(0);
-function selectSection(next: typeof section.value): void {
+function selectSection(next: typeof section.value, force = false): void {
+  if (!force && section.value === next) return;
   section.value = next;
   if (next === 'store' && wave3DemoEnabled) demo.value?.navigate('store');
   if (next === 'collection') demo.value?.navigate('collection');
   if (catalog.value) catalog.value.scrollTop = 0;
 }
-function resetGarage(): void {
-  selectSection('cars');
+function resetGarage(event: Event): void {
+  if ((event.currentTarget as HTMLDialogElement).open) return;
+  selectSection('cars', true);
   demo.value?.navigate('home', false);
 }
 

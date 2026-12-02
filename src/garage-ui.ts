@@ -245,8 +245,12 @@ export function setupGarageUI({
     if (next) setCamera(next.camera, next.angle);
   }
   garageScreen.querySelector('.garage-section-nav')!.addEventListener('click', event => {
-    const next = (event.target as Element).closest<HTMLElement>('[data-garage-section]')?.dataset.garageSection;
-    if (next) { section = next; followSection(); }
+    const button = (event.target as Element).closest<HTMLElement>('[data-garage-section]');
+    const next = button?.dataset.garageSection;
+    if (next) {
+      section = next;
+      if (button?.getAttribute('aria-pressed') !== 'true') followSection();
+    }
   });
 
   function equipPaint(id: string): boolean {

@@ -319,3 +319,21 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
     }
   });
 }
+
+
+test('reselecting the current Studio category keeps a manually chosen angle', async ({ page }) => {
+  await page.goto('/');
+  await openGarage(page);
+  await page.locator('#garage-studio-open').click();
+  await openGarageSection(page, 'paints');
+  const preview = page.locator('#garage-preview');
+  await page.locator('#garage-rotate-left').click();
+  const yaw = await preview.getAttribute('data-camera-yaw');
+  const selected = page.locator('[data-garage-section="paints"]');
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+  await selected.click();
+  await expect(preview).toHaveAttribute('data-camera-yaw', yaw);
+  await openGarageSection(page, 'effects');
+  await expect(page.locator('[data-garage-section="effects"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(preview).not.toHaveAttribute('data-camera-yaw', yaw);
+});

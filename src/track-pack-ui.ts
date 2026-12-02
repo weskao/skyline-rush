@@ -1,4 +1,5 @@
 import { getLocale, onLocaleChange, t, formatNumber } from './i18n.ts';
+import { setAttributeIfChanged, setHiddenIfChanged } from './hud-dom.ts';
 import { trackConfirmView, trackPackStateLabel } from './track-confirm-state.ts';
 import { ensureStartupTrackPack, type StartupTrackReport } from './startup-track-pack.ts';
 import { trackAssetPack } from './track-asset-packs.ts';
@@ -49,7 +50,8 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   };
   function ring(node: HTMLElement, percent: number): void {
     const circle = node.querySelector<SVGCircleElement>('.track-pack-ring-fill');
-    if (circle) circle.style.strokeDashoffset = String(RING * (1 - Math.max(0, Math.min(1, percent))));
+    const offset = String(RING * (1 - Math.max(0, Math.min(1, percent))));
+    if (circle && circle.style.strokeDashoffset !== offset) circle.style.strokeDashoffset = offset;
   }
   function paintCard(card: HTMLButtonElement): void {
     const id = idOf(card), pack = packFor(id);
@@ -57,17 +59,21 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     if (!control || !pack) return;
     const state = stateFor(pack), progress = busy.get(id)?.progress;
     const fraction = state === 'ready' ? 1 : state === 'downloading' ? (progress?.done ?? 0) / Math.max(1, progress?.total ?? 1) : 0;
-    card.dataset.packState = state;
-    control.dataset.packState = state;
-    control.dataset.packProgress = String(Math.round(100 * fraction));
-    control.hidden = state === 'checking' || state === 'unavailable' || state === 'ready';
-    control.disabled = !!batch || state === 'ready' || state === 'downloading' || state === 'checking' || state === 'unavailable';
+    if (card.dataset.packState !== state) card.dataset.packState = state;
+    if (control.dataset.packState !== state) control.dataset.packState = state;
+    const percent = String(Math.round(100 * fraction));
+    if (control.dataset.packProgress !== percent) control.dataset.packProgress = percent;
+    const hidden = state === 'checking' || state === 'unavailable' || state === 'ready';
+    setHiddenIfChanged(control, hidden);
+    const disabled = !!batch || hidden || state === 'downloading';
+    if (control.disabled !== disabled) control.disabled = disabled;
     ring(control, fraction);
     const stateLabel = trackPackStateLabel(state, chinese());
     const detail = state === 'downloading' ? ' ' + Math.round(fraction * 100) + '%' : '';
-    control.setAttribute('aria-label', labelOf(card) + ' · ' + stateLabel + detail + ' · v' + pack.version);
-    control.title = stateLabel + detail + ' · v' + pack.version;
-    card.setAttribute('aria-description', stateLabel + ' · v' + pack.version);
+    setAttributeIfChanged(control, 'aria-label', labelOf(card) + ' · ' + stateLabel + detail + ' · v' + pack.version);
+    const title = stateLabel + detail + ' · v' + pack.version;
+    if (control.title !== title) control.title = title;
+    setAttributeIfChanged(card, 'aria-description', stateLabel + ' · v' + pack.version);
   }
   function paintSelection(): void {
     const selected = packFor(selectedId);
