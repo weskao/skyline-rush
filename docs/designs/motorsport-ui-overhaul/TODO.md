@@ -2,6 +2,8 @@
 
 Base: develop `d0341e1d1035e2668dd8d638bb7c75105bf6850a` (2026-12-02). Implementation branch: `feature/ui-ux-motorsport-overhaul`.
 
+> Current storyboard repair checkpoint (2026-12-03): reviewed the local [high-fidelity deck](docs/designs/motorsport-ui-overhaul/visual-overhaul-preview.html) independently of the earlier provisional counts. Wide gallery production-browser runs confirmed 10 new native portrait WebPs, desktop/phone 3× density, hinge behavior and the original JPG fallback. Tall phone Mode maintains the native Start dock and a 44px Back control. The gallery now waits for its own Back entry to pop before reopening; the deterministic prior-build regression reproduced the stale history entry and the corrected browser run passed, including the full zh-TW desktop language-switch flow. Start's painted face darkens without changing its hit area. These are local checkpoints, not full visual or physical-device acceptance; exact revision CI and A/B evidence remain required.
+
 ## Source and provenance
 
 - Owner reference: https://chatgpt.com/share/6b0ef622-7b64-83ee-aac6-cecf21b14abd — direct retrieval failed. Exact contents, images and share-ID association remain unverified.

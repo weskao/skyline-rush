@@ -221,3 +221,32 @@ test('environment filters browse real cards without changing the applied or stag
   await expect(chooser).toBeHidden();
   await expect(opener).toBeFocused();
 });
+
+test('closing the track gallery consumes its Back entry before rapid reopening', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('skyline-rush-locale', 'zh-TW');
+    localStorage.setItem('skyline-rush-music', 'off');
+  });
+  await page.goto('/');
+  await waitForHome(page);
+  const opener = page.locator('#lobby-tracks-toggle');
+  const gallery = page.locator('#track-chooser');
+  await opener.click();
+  await expect(gallery).toBeVisible();
+  await gallery.evaluate(dialog => {
+    const watch = new MutationObserver(() => {
+      if (dialog.hasAttribute('open')) return;
+      dialog.dataset.historyDepthAtClose = String(history.state?.skylineRushDialog?.length ?? 0);
+      watch.disconnect();
+    });
+    watch.observe(dialog, { attributeFilter: ['open'] });
+  });
+  await gallery.locator('#track-choose-close').click();
+  await expect(gallery).toBeHidden();
+  await expect(gallery).toHaveAttribute('data-history-depth-at-close', '0');
+  await opener.click();
+  await expect(gallery.locator('[data-track="coast"]')).toBeFocused();
+  await page.goBack();
+  await expect(gallery).toBeHidden();
+  await expect(opener).toBeFocused();
+});

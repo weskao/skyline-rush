@@ -205,6 +205,8 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     browse.wide.addEventListener('change', syncFilterSurface);
     window.addEventListener('foldablelayoutchange', syncFilterSurface);
   });
+  // Keep the modal open until its history entry is popped: a rapid reopen must not
+  // inherit the previous visit's asynchronous Back event and close again.
   dialog.addEventListener('close', () => {
     if (dialog.open) return; // Ignore a queued close event from the previous visit.
     stopGalleryWatches();
@@ -214,12 +216,12 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     // Native close restores the opener; do not steal focus from the next keyboard action.
     if (document.activeElement === document.body || dialog.contains(document.activeElement)) opener.focus({ preventScroll: true });
   });
-  dialog.addEventListener('cancel', event => { event.preventDefault(); navigation.close(true); });
-  dialog.querySelector('#track-choose-close')!.addEventListener('click', () => navigation.close(true));
+  dialog.addEventListener('cancel', event => { event.preventDefault(); navigation.close(); });
+  dialog.querySelector('#track-choose-close')!.addEventListener('click', () => navigation.close());
   dialog.addEventListener('click', event => {
     if (event.target !== dialog) return;
     const { left, top, right, bottom } = dialog.getBoundingClientRect();
-    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) navigation.close(true);
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) navigation.close();
   });
   for (const card of cards) card.addEventListener('click', () => { if (pending !== card) stage(card); });
   dialog.addEventListener('keydown', event => {
@@ -248,7 +250,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
       } else delete confirm.dataset.confirmPending;
     }
     applyTrack(id);
-    navigation.close(true);
+    navigation.close();
   });
   return { disconnectPreviews: stopGalleryWatches };
 }
