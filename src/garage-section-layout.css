@@ -266,7 +266,7 @@ body[data-fold-axis="horizontal"] #garage-screen .garage-layout[data-demo-catalo
     align-content: center;
     justify-items: start;
     gap: 3px 5px;
-    padding: 5px;
+    padding: 5px 7px;
     text-align: start;
   }
   body:not([data-fold-axis]) #garage-screen .garage-car-art { grid-row: 1 / span 2; }
