@@ -260,7 +260,12 @@ const comfortOn = page => page.evaluate(() => ({ body: document.body.classList.c
 test('keyboard alone opens the visual panel, reaches Comfort mode and toggles it, keeping the chosen mode', async ({ page }) => {
   await page.goto('/');
   await closeMusicPrompt(page);
-  await page.locator('button[data-race-mode="custom"]').focus();
+  const modesToggle = page.locator('#lobby-modes-toggle');
+  await modesToggle.focus();
+  await page.keyboard.press('Enter');
+  const custom = page.locator('button[data-race-mode="custom"]');
+  await expect(custom).toBeVisible();
+  await custom.focus();
   await page.keyboard.press('Enter');
   await page.locator('#settings-button').focus();
   await page.keyboard.press('Enter');

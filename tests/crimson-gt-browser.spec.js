@@ -1,6 +1,6 @@
 import { GT_EARNED_STARS } from './helpers/gt-progress.js';
 import { clickLobbyOption } from './helpers/home-lobby.js';
-import { openGarageSection } from './helpers/garage-browser.js';
+import { openGarageSection, useGarageRoadView } from './helpers/garage-browser.js';
 import { test, captureHooks, glbRoots, programs, modelInstances as instances, dressedAs as dressed, watchRequests, widenModelDeadline } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { expect } from '@playwright/test';
@@ -153,6 +153,7 @@ test('every shared paint previews on the GT', async ({ gameplayPage: page, gamep
   test.setTimeout(ciTimeout(90000));
   await prepare(page, gameplayURL, { quality: 'low', storage: GT });
   await page.locator('#garage-button').click();
+  await useGarageRoadView(page);
   await modelReady(page);
   await openGarageSection(page, 'paints');
   for (const [id, paint] of Object.entries(PAINTS)) {
@@ -507,7 +508,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
             }
           }
           return { left, right, height, imageLeft: image.left, imageRight: image.right,
-            imageWidth: image.width, imageBottom: image.bottom, nameTop: name.top, clipped,
+            imageWidth: image.width, imageBottom: image.bottom, nameTop: name.top, nameLeft: name.left, clipped,
             artFill: (maxX - minX + 1) / canvas.width };
         });
         expect(bounds.clipped).toBe(0);
@@ -519,7 +520,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
         expect(bounds.imageRight).toBeLessThanOrEqual(bounds.right - 8);
         expect(bounds.imageWidth).toBeGreaterThan(0);
         expect(bounds.imageWidth).toBeLessThanOrEqual(144);
-        expect(bounds.nameTop).toBeGreaterThanOrEqual(bounds.imageBottom);
+        if (viewport.width >= 1200 && viewport.height >= 760)
+          expect(bounds.nameLeft).toBeGreaterThanOrEqual(bounds.imageRight);
+        else expect(bounds.nameTop).toBeGreaterThanOrEqual(bounds.imageBottom);
       }
       await attach(page, `car-picker-${viewport.width}x${viewport.height}`);
     });
