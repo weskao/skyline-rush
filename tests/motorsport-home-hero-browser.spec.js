@@ -11,6 +11,8 @@ test('Coast opens with a larger live hero, keeps explicit angles, and leaves the
   const dock = page.locator('#showcase-camera-dock');
   await expect(world).toHaveAttribute('data-home-hero', 'true');
   await expect(page.locator('#showcase-camera-name')).toHaveText(/Hero camera|主視角/);
+  await expect.poll(() => page.evaluate(() => Math.abs(window.gameScene.player.userData.wheels[0].rotation.z))).toBeLessThan(.04);
+  await expect.poll(() => page.evaluate(() => window.gameScene.scene.getObjectByName('Nitro pickups').children.filter(mesh => mesh.visible).length)).toBe(0);
   const scene = () => page.evaluate(async () => {
     const { camera, player, rivals } = window.gameScene;
     const { createCarBounds } = await import('/src/car-bounds.ts');

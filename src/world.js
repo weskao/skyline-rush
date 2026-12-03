@@ -650,10 +650,10 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       drawRamps(launchRamps, preview ? null : race.ramps, distance, at, curvedClassic ? roadHeading : undefined);
 
       if (preview) {
-        // The tall-phone automatic introduction presents the car on the
-        // pavement. Explicit views, alternate stages and the race keep their
-        // original posing; GARAGE poses still take priority in previewPlayer.
-        const groundedShowcase = visual.enabled && visual.airflow || !!heroPose && camera.aspect < .8;
+        // The automatic Coast introduction presents the car on the pavement.
+        // Explicit views and race posing are unchanged; GARAGE poses still
+        // take priority in previewPlayer.
+        const groundedShowcase = visual.enabled && visual.airflow || !!heroPose;
         const curated=!!HERO_PREVIEWS[trackId];
         updateCar(player, { ...previewPlayer(trackId,car,idleTime,reducedMotion,groundedShowcase,garagePose), distance },
           distance,center,time,dt,true);
@@ -718,7 +718,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const effectsVisual = garageHomePreview && !aero.group.visible ? garageHiddenVisual : visual, framedEffect = framedRoad(trackId, endlessActive) || trackId === 'spiral';
       if (curvedClassic) { Object.assign(classicEffects, effectsVisual); classicEffects.classicRoute = classicRoute; classicEffects.roadDistance = distance; }
       else if (framedEffect) { Object.assign(framedEffects, effectsVisual); framedEffects.worldFrame = race.course ? graphFrame : trackId === CIRCUIT_ID || trackId === 'spiral' ? effectFrame : undefined; }
-      if (effects.update(race, motionDt, center, preview, reducedMotion, flightVehicles, curvedClassic ? classicEffects : framedEffect ? framedEffects : effectsVisual, origin, !!heroPose && camera.aspect < .8)) warmupPending = true; // loaded pickup models compile before GO
+      if (effects.update(race, motionDt, center, preview, reducedMotion, flightVehicles, curvedClassic ? classicEffects : framedEffect ? framedEffects : effectsVisual, origin, !!heroPose)) warmupPending = true; // loaded pickup models compile before GO
       Object.assign(sprintInput, {
         phase: race.phase, nitro: car.nitroTime > 0, chain: car.nitroTime > 0 ? car.nitroBurst : 0, boost: !!(car.boosting || car.miniBoost > 0),
         speed: visualCar.speed, dt: motionDt, enabled: visual.enabled, quality: visual.quality, reducedMotion, ultra: visual.ultra,

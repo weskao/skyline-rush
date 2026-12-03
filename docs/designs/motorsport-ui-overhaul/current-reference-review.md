@@ -173,3 +173,15 @@ Hand mirroring, custom placements, short displays, folded displays and
 forced colors retain their own handling. Real Chromium pointer holds and
 releases were checked at 360, 390 and 480 pixels wide; this is not a physical
 device certification.
+
+## Desktop Home composition
+
+On fine-pointer desktops from 1200 CSS px, the briefing rail has a smaller
+width cap, sizes to its content and still scrolls if the controls need more
+room. At 1440 px its measured footprint shrank from about 403 × 600 to
+288 × 469 CSS px without moving the action deck. The automatic Coast opening
+now poses the live car on the pavement and does not draw the large Nitro
+pickup markers through this presentation. Explicit views and the normal race
+camera are unchanged. Chromium checked both Home locales, the real model and
+the transition to the race. The outdoor scene is still distinct from the
+concept's indoor showroom.

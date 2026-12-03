@@ -31,7 +31,8 @@ for (const locale of ['en-US', 'zh-TW']) {
         expect(primary.x + primary.width, 'Start reaches the right perimeter').toBeGreaterThan(width * .91);
         expect(primary.x, 'Start occupies the right third').toBeGreaterThan(width * .66);
         expect(primary.y, 'Start stays in the bottom deck').toBeGreaterThan(height * .68);
-        expect(panel.x + panel.width, 'the briefing does not take over the live stage').toBeLessThan(width * .37);
+        expect(panel.width, 'the slim briefing leaves more room for the live stage').toBeLessThan(width * .24);
+        expect(panel.y + panel.height, 'the visible rail stops above the action deck').toBeLessThan(bar.y);
         for (const [i, control] of actions.entries()) {
           expect(Math.abs(control.y - primary.y), selectors[i]).toBeLessThanOrEqual(1);
           expect(control.height, selectors[i]).toBeGreaterThanOrEqual(44);
