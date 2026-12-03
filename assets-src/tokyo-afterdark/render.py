@@ -13,7 +13,7 @@ from mathutils import Matrix, Vector
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from blockout import REVIEW, collection, material, mesh
+from blockout import REVIEW, camera, collection, material, mesh
 
 
 def render(views):
@@ -112,6 +112,10 @@ def render(views):
     for at in range(4894, 5300, 28):
         for side in (-1, 1):
             light("Rail sodium spill", position(at, side * 10.7, 3.9), (1, .49, .12), 2250, 1.2)
+    for name, at, side in (("06-station-entry", 4806, -1), ("07-station-exit", 5322, 1)):
+        camera(name, position(at - 16, side * 7, 2.7), position(at + 27, side * 15, 2),
+               scene.camera.users_collection[0], lens=26)
+        light("Station sidewalk spill", position(at + 26, side * 17, 4), (1, .64, .32), 1100, .85)
     for at in range(9170, 10300, 37):
         for side in (-1, 1):
             light("Finish boulevard lamps", position(at, side * 15, 6.4), (.36, .66, 1), 2100, .72)

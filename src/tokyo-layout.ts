@@ -13,9 +13,10 @@ export interface TokyoPlacement {
 export const TOKYO_CROSSING = 712;
 export const TOKYO_RAIL = { from: 4880, to: 5300, heightScale: .64 } as const;
 export const TOKYO_TOWER = { at: 9760, offset: 106 } as const;
+export const isTokyoStationDistrict = (at: number) => at >= 4750 && at <= 5400;
 export const isTokyoLandmarkDistrict = (at: number) =>
   (at >= 535 && at < 835) || (at >= 3060 && at <= 4620) ||
-  (at >= 4750 && at <= 5400) || (at >= 9080 && at <= 10_450);
+  isTokyoStationDistrict(at) || (at >= 9080 && at <= 10_450);
 
 export function tokyoPlacements(): TokyoPlacement[] {
   const rows: TokyoPlacement[] = [];
@@ -35,6 +36,14 @@ export function tokyoPlacements(): TokyoPlacement[] {
   for (let at = TOKYO_RAIL.from + 14; at < TOKYO_RAIL.to; at += 28) {
     rows.push({ piece: 'rail_span', at, lateral: 0, scale: [1, TOKYO_RAIL.heightScale, 1] });
   }
+  rows.push(
+    { piece: 'station_wayfinding_pylon', at: 4812, lateral: -17, yaw: Math.PI / 2 },
+    { piece: 'station_stair_canopy', at: 4828, lateral: -19, yaw: Math.PI / 2 },
+    { piece: 'station_kiosk', at: 4848, lateral: -19, yaw: Math.PI / 2 },
+    { piece: 'station_wayfinding_pylon', at: 5316, lateral: 17, yaw: -Math.PI / 2 },
+    { piece: 'station_stair_canopy', at: 5344, lateral: 19, yaw: -Math.PI / 2 },
+    { piece: 'station_kiosk', at: 5378, lateral: 19, yaw: -Math.PI / 2 },
+  );
   for (let index = 0, at = 140; at < 11_400; index += 1, at += 87) {
     for (const side of [-1, 1]) {
       if (side === -1 && at > 9080 && at < 9880) continue; // Preserve the approach sightline to the tower.

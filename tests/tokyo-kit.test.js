@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { Box3, Vector3 } from 'three';
 import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { TOKYO_MODEL } from '../src/model-manifest-tokyo.ts';
-import { TOKYO_RAIL, isTokyoLandmarkDistrict } from '../src/tokyo-layout.ts';
+import { TOKYO_RAIL, isTokyoLandmarkDistrict, tokyoPlacements } from '../src/tokyo-layout.ts';
 import { createTokyoScenery } from '../src/tokyo-scenery.ts';
 import { sceneryPlan } from '../src/world-tour-scenery.js';
 import { TUNNEL_CEILING } from '../src/game.js';
@@ -50,4 +50,27 @@ test('the old roadside trains stay outside the visible roadway in landmark distr
     .filter(item => item.kind === 'train' && isTokyoLandmarkDistrict(item.distance));
   assert.ok(trains.length > 0);
   for (const item of trains) assert.ok(item.offset - 19 * item.size >= 17 - 1e-9);
+});
+
+test('the Blender station street set is visible at both rail approaches outside the pavement', async () => {
+  const kit = await source();
+  const names = ['station_stair_canopy', 'station_kiosk', 'station_wayfinding_pylon'];
+  const placements = tokyoPlacements().filter(item => names.includes(item.piece));
+  for (const name of names) {
+    const model = kit.getObjectByName(name);
+    assert.ok(model, `the real GLB contains ${name}`);
+    const modelPlacements = placements.filter(item => item.piece === name);
+    assert.ok(modelPlacements.some(item => item.at < TOKYO_RAIL.from));
+    assert.ok(modelPlacements.some(item => item.at > TOKYO_RAIL.to));
+    const bounds = new Box3().setFromObject(model);
+    assert.ok(Math.abs(bounds.min.y) < .002, `${name} sits on the pavement`);
+    const radius = Math.hypot(Math.max(-bounds.min.x, bounds.max.x), Math.max(-bounds.min.z, bounds.max.z));
+    for (const item of modelPlacements) assert.ok(Math.abs(item.lateral) - radius > 15, `${name} stays outside lanes and shoulders`);
+  }
+  const foreground = ['rail-viaduct', 'sign-stack', 'vending'];
+  const oldStreet = [false, true].flatMap(low =>
+    Array.from({ length: 6 }, (_, i) => sceneryPlan('tokyo', 39 + i, low)).flat())
+    .filter(item => item.distance >= 4750 && item.distance <= 5400 && foreground.includes(item.kind));
+  assert.ok(oldStreet.length > 0);
+  for (const item of oldStreet) assert.ok(item.offset >= 36, `${item.kind} at ${item.distance} crowds the station sidewalk`);
 });

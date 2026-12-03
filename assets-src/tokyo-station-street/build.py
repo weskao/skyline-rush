@@ -171,18 +171,23 @@ def validate(mesh):
         topology.free()
 
 
-def build(blockout=False):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    scene = bpy.context.scene
-    scene.name = "Tokyo Afterdark | station street prop kit"
-    scene.unit_settings.system = "METRIC"
-    palette = delivery_materials()
-    signal = palette[SIGN]
+def station_palette(palette):
+    materials = list(palette)
+    signal = materials[SIGN] = palette[SIGN].copy()
     signal.name = "Jade wayfinding"
     signal.diffuse_color = (*srgb("67ccae"), 1)
     shader = next(node for node in signal.node_tree.nodes if node.type == "BSDF_PRINCIPLED")
     shader.inputs["Base Color"].default_value = signal.diffuse_color
     shader.inputs["Emission Color"].default_value = signal.diffuse_color
+    return materials
+
+
+def build(blockout=False):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.name = "Tokyo Afterdark | station street prop kit"
+    scene.unit_settings.system = "METRIC"
+    palette = station_palette(delivery_materials())
     export = bpy.data.collections.new("EXPORT")
     scene.collection.children.link(export)
     triangle_count = 0

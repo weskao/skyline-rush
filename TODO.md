@@ -5,9 +5,10 @@
 - [x] Measure and pin the 10 km layout. `tests/tokyo-route.test.js` failed all three acceptance tests first and passed with the S and 180° U turns, straight rail and finish approaches, and isolated record keys. The focused route, parity, run-out, record and module-size suites passed 31/31.
 - [x] Build the route greybox in Blender 5.2.3 from the live road frame. Saved the editable master and inspected five clay views. Adjusted overhead bounds and the tower camera setback after the first render.
 - [x] Model and render the crossing, tower, railway and construction kit in Blender. Inspect wet-road contrast, the tower silhouette and the uncluttered crossing. Saved editable kit and assembled night-scene masters.
-- [x] Validate the 234,860-byte Meshopt GLB and the download manifest. Medium+ attaches the detailed set, Low and missing-model loads retain the procedural course, and the applied road uses the existing wet asphalt shaders.
-- [ ] Final verification. One `make verify` run passed 4,126 unit tests and type checks, then reported broad Chrome failures while the worktree was changing. Separate run of the Firestore emulator passed 5/5. Repeat against the fixed revision.
-- [ ] Exact-commit CI and physical phone verification. Focused desktop and portrait/landscape touch-viewport Chrome review passed 9/9 on the preceding art pass. Final art recapture and performance checks still open.
+- [x] Build the station stair canopy, lantern kiosk and wayfinding pylon in an isolated Codex worktree (`555e087d`). Integrate all three at both rail approaches. Measured GLB bounds verify lane and shoulder clearance. Older signs and vending machines sit farther back in this district.
+- [x] Validate the 277,128-byte Meshopt GLB and the download manifest. Medium+ attaches the detailed set, Low and missing-model loads retain the procedural course, and the applied road uses the existing wet asphalt shaders.
+- [ ] Final whole-worktree `make verify`. The initial art pass passed 4,126 unit tests and type checks, then reported broad Chrome failures while the worktree was changing. Seven affected browser cases passed in isolation on the fixed revision. The Firestore emulator passed 5/5. The final station pass passed 65 focused Node tests, including module size and cross-track road parity.
+- [ ] Exact-commit CI and physical phone verification. The production menu entered the race with desktop keyboard and emulated portrait/landscape touch. iPhone 17 Simulator Safari loaded the detailed preview on Medium. On-device GPU frame times still need a physical phone.
 
 # HIGH PRIORITY (P1) — UI/UX improvements from shared design reference (2026-12-02)
 

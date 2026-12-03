@@ -17,9 +17,10 @@ The course retains its 10 km sprint. The open-air crossing is at 0.712 km. A pai
 | File | Purpose |
 | --- | --- |
 | `assets-src/tokyo-afterdark/tokyo-route-blockout.blend` | Editable road and district massing from the shipped frame, with five review cameras |
-| `assets-src/tokyo-afterdark/tokyo-night-scene.blend` | Assembled night scene with the detailed Blender kit, real route and Cycles night lights |
+| `assets-src/tokyo-afterdark/tokyo-night-scene.blend` | Assembled night scene with the detailed Blender kit, real route, Cycles night lights and two station review cameras |
 | `assets-src/tokyo-afterdark/tokyo-afterdark.blend` | Exportable mesh and material master |
-| `public/models/tokyo-afterdark/tokyo-afterdark.glb` | Meshopt kit, 234,860 bytes, 18,464 triangles, five materials and 11 named pieces |
+| `public/models/tokyo-afterdark/tokyo-afterdark.glb` | Meshopt kit, 277,128 bytes, 21,364 triangles, six materials and 14 named pieces |
+| `assets-src/tokyo-station-street/` | Editable station stair canopy, lantern kiosk, wayfinding pylon and driver-height preview from the independent Codex thread |
 
 The city, rail, tower and construction pieces are original Skyline Rush geometry. The wet road reuses the existing CC0 `neon-asphalt` texture set with stable world-distance UVs. Medium and above stream the Blender pieces. Low and a failed GLB load keep the procedural course. The tower’s far model preserves the same bounds. The rail span clears the 24 m deck and follows the game’s 4 m car-height constraint. The moving commuter stays above the road. Random roadside trains stay outside the driving surface in the landmark districts.
 
@@ -39,6 +40,7 @@ Export, optimize and check with the shared [model pipeline](task-3-glb-pipeline-
 - [x] Route and record-key tests observed failing first, then passing. Checked exact road and car frames on the five World Tour routes and finish run-out.
 - [x] Measured clay and finished-night reviews built in Blender 5.2.3 LTS. Reviewed the crossing, construction, rail and tower. The Blender application opened the assembled scene using the crossing camera.
 - [x] Shared GLB checker passed. Tests cover the instance capacity, rail clearance, tower bounds and the track download pack.
+- [x] Two copies of the station street set are placed outside the shoulders. The RED test first caught the missing GLB nodes and then the original sign stack crowding the station sidewalk. The updated course passed tests for both cases.
 - [x] Focused WebGL validation passed nine tests. Desktop shots include each district and the finish. Touch-emulated portrait and landscape shots cover the plaza, rail and tower. The browser also exercised both home preview orientations, six Tokyo camera angles and failed-kit fallback.
-- [ ] Final whole-worktree `make verify` and exact-SHA CI. The browser stage has failures under investigation.
-- [ ] Physical phone verification and GPU frame time. Desktop Chrome touch emulation verified the viewport layouts.
+- [ ] Final whole-worktree `make verify` and exact-SHA CI. The earlier World Tour run passed all 75 cases and seven affected browser cases passed in isolation after the initial full run.
+- [ ] Physical phone verification and GPU frame time. Desktop Chrome verified keyboard and emulated touch input in the production race. iPhone 17 Simulator Safari loaded the detailed home preview on Medium.

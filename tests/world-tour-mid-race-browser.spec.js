@@ -57,7 +57,9 @@ test('Tokyo streams the real Blender landmarks on High and keeps the race live f
   await expect(page.locator('#world')).toHaveAttribute('data-tokyo-landmarks', 'attached');
   await expect(page.locator('#world')).toHaveAttribute('data-tokyo-road', 'high');
   const figures = [];
-  for (const [sector, distance] of Object.entries({ crossing: 664, sBends: 3170, hairpin: 3750, rail: 4936, tower: 9370, finish: 9960 })) {
+  const sectors = { crossing: 664, sBends: 3170, hairpin: 3750, stationEntry: 4782, rail: 4936,
+    stationExit: 5308, tower: 9370, finish: 9960 };
+  for (const [sector, distance] of Object.entries(sectors)) {
     const load = await page.evaluate(at => window.worldTourSettleAt('tokyo', at), distance);
     figures.push({ sector, ...load });
     await page.screenshot({ path: info.outputPath(`tokyo-${sector}.png`) });

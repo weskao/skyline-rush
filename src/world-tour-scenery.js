@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RACE_TRACKS } from './game.js';
 import { trackPoint, trackFrame } from './track-paths.ts';
 import { detailModels } from './world-tour-details.js';
-import { isTokyoLandmarkDistrict } from './tokyo-layout.ts';
+import { isTokyoLandmarkDistrict, isTokyoStationDistrict } from './tokyo-layout.ts';
 export { DETAIL_KINDS, detailSetPlan } from './world-tour-details.js';
 
 // Absolute distance anchors: reusing a chunk never restarts an animation or
@@ -82,8 +82,10 @@ export function sceneryPlan(trackId, chunk, low = false, endless = false) {
       :trackId==='coastal'?(compact?20:32):34;
     const offsetSpan=trackId==='cosmic'?43:compact?9:16;
     const landmarkTrain = trackId === 'tokyo' && type === 'train' && isTokyoLandmarkDistrict(distance);
+    const stationSetback = trackId === 'tokyo' && isTokyoStationDistrict(distance) &&
+      ['rail-viaduct', 'sign-stack', 'vending'].includes(type) ? 20 : 0;
     items.push(clearOfRoad({ distance, side, kind:type, slot:i,
-      offset:offsetBase + Math.round(hash(seed,91)*offsetSpan),
+      offset:offsetBase + Math.round(hash(seed,91)*offsetSpan) + stationSetback,
       size: .82 + hash(seed,44)*.46 }, landmarkTrain ? 17 : ROAD_CLEARANCE));
   }
   return items;

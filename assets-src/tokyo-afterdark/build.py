@@ -1,6 +1,7 @@
 """Build the editable Tokyo scenery kit. Export and optimize with scripts/assets."""
 
 from pathlib import Path
+from runpy import run_path
 import sys
 
 import bpy
@@ -40,6 +41,13 @@ def build():
         obj.data.calc_loop_triangles()
         assert obj.data.loop_triangles and all(vertex.co.z >= -.5 for vertex in obj.data.vertices), name
         print(name, len(obj.data.loop_triangles))
+    station = run_path(str(HERE.parent / "tokyo-station-street" / "build.py"))
+    station_materials = station["station_palette"](palette)
+    for name, make in station["BUILDERS"].items():
+        piece = Piece(name, station_materials)
+        make(piece)
+        obj = piece.save(output)
+        print(name, station["validate"](obj.data))
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(HERE / "tokyo-afterdark.blend"))
 
