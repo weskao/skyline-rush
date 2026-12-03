@@ -1,9 +1,12 @@
 import { openLobbyTracks } from './helpers/home-lobby.js';
 import { toggleSettingsSection } from './helpers/settings-browser.js';
-import { test, expect } from './helpers/test.js';
+import { test, expect, settled } from './helpers/test.js';
 import { test as gameplayTest } from './helpers/gameplay-browser.js';
 import { RACE_TRACKS } from '../src/game.js';
 import { UPCOMING_TRACKS } from '../src/upcoming-tracks.ts';
+
+// Coming Soon thumbnails share the class but not the real track animation.
+const racePreviews = page => page.locator('[data-track] .track-preview');
 
 const open = async page => {
   await page.goto('/');
@@ -20,29 +23,45 @@ for (const [name, viewport, hasTouch] of [
   test.use({ viewport, hasTouch });
   test('track previews, countdown, pause and restart have interruptible motion', async ({ page }) => {
     await open(page);
-    // Coming Soon cards reuse .track-preview for their thumbnail; only race tracks animate here.
-    await expect(page.locator('[data-track] .track-preview')).toHaveCount(Object.keys(RACE_TRACKS).length);
+    await expect(racePreviews(page)).toHaveCount(Object.keys(RACE_TRACKS).length);
     await openLobbyTracks(page);
     await expect(page.locator('#track-chooser')).toHaveCSS('animation-name', 'chooser-in');
-    await expect(page.locator('[data-track] .track-preview').first()).toHaveCSS('animation-play-state', 'running');
+    const preview = racePreviews(page).first();
+    await expect(preview).toHaveAttribute('data-visible', 'true');
+    // The redesigned chooser uses a static teaser; only the finite dialog entry animates.
+    await expect(preview).toHaveCSS('animation-name', 'none');
     await page.locator('#track-choose-close').click();
     await page.evaluate(() => {
       window.uiMotion = [];
-      // Observe the actual countdown phase even when a slow WebGL runner reaches GO!
-      // before Playwright's click promise resolves. Record visible gauges on that phase.
-      window.countdownHUD = { seen: false, visible: {} };
-      const watch = ['.telemetry', '#fuel-meter', '#fuel-value', '#nitro-status', '#nitro-meter', '#boost-status'];
-      new MutationObserver(() => {
-        if (document.body.dataset.phase !== 'countdown') return;
-        window.countdownHUD.seen = true;
-        for (const selector of watch) {
-          const element = document.querySelector(selector);
-          const style = element && getComputedStyle(element);
-          window.countdownHUD.visible[selector] = !!element && !element.hidden &&
-            style.display !== 'none' && style.visibility !== 'hidden' &&
-            element.getBoundingClientRect().width > 0 && element.getBoundingClientRect().height > 0;
-        }
-      }).observe(document.body, { attributes: true, attributeFilter: ['data-phase'] });
+      // Collect countdown visibility and geometry on the same numbered frame. On a
+      // slow WebGL runner, the Playwright click can return after the countdown.
+      const countdown = document.querySelector('#countdown');
+      window.countdownHUD = null;
+      const gaugeSelectors = ['.telemetry', '#fuel-meter', '#fuel-value', '#nitro-status', '#nitro-meter', '#boost-status'];
+      const observer = new MutationObserver(() => {
+        if (document.body.dataset.phase !== 'countdown' || countdown.hidden || !/^\d+$/.test(countdown.dataset.step)) return;
+        const visibleRect = element => {
+          if (!element || element.hidden) return null;
+          const style = getComputedStyle(element), rect = element.getBoundingClientRect();
+          return style.display !== 'none' && style.visibility !== 'hidden' && rect.width && rect.height ? rect : null;
+        };
+        // The number scales, not the countdown container. Measure its stable layout box.
+        const countdownRect = visibleRect(countdown);
+        if (!countdownRect) return;
+        const overlaps = ['.race-progress', '.mode-indicator', '.fuel-stat', '.speedometer'].filter(selector => {
+          const rect = visibleRect(document.querySelector(selector));
+          return rect && countdownRect.left < rect.right && rect.left < countdownRect.right &&
+            countdownRect.top < rect.bottom && rect.top < countdownRect.bottom;
+        });
+        window.countdownHUD = {
+          visible: Object.fromEntries(gaugeSelectors.map(selector => [selector, !!visibleRect(document.querySelector(selector))])),
+          touch: ['nitro', 'throttle', 'boost'].map(action => visibleRect(document.querySelector(`[data-control="${action}"]`))?.toJSON()),
+          overlaps,
+        };
+        observer.disconnect();
+      });
+      observer.observe(document.body, { attributes: true, attributeFilter: ['data-phase'] });
+      observer.observe(countdown, { attributes: true, attributeFilter: ['hidden', 'data-step'] });
       const animate = Element.prototype.animate;
       Element.prototype.animate = function (...args) {
         window.uiMotion.push(this.id || this.className);
@@ -50,11 +69,12 @@ for (const [name, viewport, hasTouch] of [
       };
     });
     await page.locator('#start-button').click();
-    await expect(page.locator('#countdown')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.countdownHUD !== null)).toBe(true);
+    const countdownHud = await page.evaluate(() => window.countdownHUD);
     if (hasTouch && viewport.width <= 400) {
-      // fe54c24's right-thumb block is 2x2, [NITRO][GAS] over [BOOST][FLY], at the lower right below the centred car,
-      // held --thumb-edge (24px) off the edge: the thumb pivots on the side edge, so the very corner is the hardest reach.
-      const [nitro, gas, boost] = await Promise.all(['nitro', 'throttle', 'boost'].map(action => page.locator(`[data-control="${action}"]`).boundingBox()));
+      // The right-thumb block is 2x2, below the centred car and off the extreme edge.
+      const [nitro, gas, boost] = countdownHud.touch;
+      for (const rect of [nitro, gas, boost]) expect(rect).toBeTruthy();
       expect(nitro.x, 'NITRO stays in the right thumb half, clear of the centred car').toBeGreaterThanOrEqual(viewport.width / 2);
       expect(Math.abs(nitro.x - boost.x), 'NITRO sits above BOOST').toBeLessThanOrEqual(1);
       expect(Math.abs(nitro.y - gas.y), 'NITRO sits beside GAS').toBeLessThanOrEqual(1);
@@ -63,25 +83,14 @@ for (const [name, viewport, hasTouch] of [
       expect(edge, 'the block stays at the right edge').toBeLessThanOrEqual(24.5);
     }
     // Countdown is already an in-race phase: gauges must not blink out on touch devices.
-    await expect.poll(() => page.evaluate(() => window.countdownHUD.seen)).toBe(true);
     // Short landscape intentionally omits the secondary BOOST caption even during racing.
     const gauges = ['.telemetry', '#fuel-meter', '#fuel-value', '#nitro-status', '#nitro-meter'];
     if (viewport.height > 500) gauges.push('#boost-status');
     for (const selector of gauges) {
-      expect(await page.evaluate(sel => window.countdownHUD.visible[sel], selector), `${name} countdown: ${selector} was visible`).toBe(true);
+      expect(countdownHud.visible[selector], `${name} countdown: ${selector} was visible`).toBe(true);
       await expect(page.locator(selector), `${name} after countdown: ${selector} stays visible`).toBeVisible();
     }
-    await page.waitForTimeout(300);
-    const overlaps = await page.evaluate(() => {
-      const countdown = document.querySelector('#countdown').getBoundingClientRect();
-      return ['.race-progress', '.mode-indicator', '.fuel-stat', '.speedometer'].filter(selector => {
-        const element = document.querySelector(selector), style = getComputedStyle(element);
-        if (style.visibility === 'hidden' || style.display === 'none') return false;
-        const panel = element.getBoundingClientRect();
-        return panel.width && panel.height && countdown.left < panel.right && panel.left < countdown.right && countdown.top < panel.bottom && panel.top < countdown.bottom;
-      });
-    });
-    expect(overlaps, 'Countdown must remain clear of visible instruments').toEqual([]);
+    expect(countdownHud.overlaps, 'Countdown must remain clear of visible instruments').toEqual([]);
     await expect(page.locator('#race-status')).toHaveText('RACING');
     await expect(page.locator('#countdown')).toBeHidden();
     const hudOverlap = await page.evaluate(() => {
@@ -92,6 +101,7 @@ for (const [name, viewport, hasTouch] of [
     expect(hudOverlap, 'Rival rankings must not cover charge and altitude instruments').toBe(false);
     expect(await page.evaluate(() => window.uiMotion)).toEqual(expect.arrayContaining(['intro', 'countdown']));
     await page.locator('#pause-button').click();
+    await settled(page.locator('.overlay-content'));
     await expect(page.locator('#race-overlay')).toBeVisible();
     await expect(page.locator('.overlay-content')).toBeInViewport();
     await page.locator('#restart-button').click();
@@ -99,7 +109,8 @@ for (const [name, viewport, hasTouch] of [
     expect(await page.evaluate(() => window.uiMotion)).toContain('race-wipe');
     await expect(page.locator('#race-wipe')).toBeHidden();
     await expect(page.locator('#race-overlay')).toBeHidden();
-    await expect(page.locator('.track-preview').first()).toHaveCSS('animation-play-state', 'paused');
+    await expect(preview).toHaveAttribute('data-visible', 'false');
+    await expect(preview).toHaveCSS('animation-name', 'none');
   });
 });
 
@@ -108,7 +119,7 @@ test('reduced-motion and comfort suppress presentation movement and looping prev
   await open(page);
   await openLobbyTracks(page);
   await expect(page.locator('#track-chooser')).toHaveCSS('animation-name', 'none');
-  await expect(page.locator('.track-preview').first()).toHaveCSS('animation-name', 'none');
+  await expect(racePreviews(page).first()).toHaveCSS('animation-name', 'none');
   await page.locator('#track-choose-close').click();
   await page.locator('.history-button').click();
   await expect.poll(() => page.locator('#history-screen').evaluate(el => el.getAnimations().length)).toBe(0);
@@ -120,7 +131,7 @@ test('reduced-motion and comfort suppress presentation movement and looping prev
   await expect(page.locator('#settings-panel')).toBeHidden();
   await openLobbyTracks(page);
   await expect(page.locator('#track-chooser')).toHaveCSS('animation-name', 'none');
-  await expect(page.locator('.track-preview').first()).toHaveCSS('animation-name', 'none');
+  await expect(racePreviews(page).first()).toHaveCSS('animation-name', 'none');
 });
 
 test('enabling reduced motion interrupts an intro exit already in progress', async ({ page }) => {

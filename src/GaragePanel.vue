@@ -25,6 +25,7 @@ const demo = ref<{ navigate: (page: 'home' | 'store' | 'collection', interactive
 const sections = ['cars', 'paints', 'effects', 'missions', 'store', 'collection'] as const;
 const sectionIcon = { cars: 'car', paints: 'paint', effects: 'effects', missions: 'mission', store: 'cart', collection: 'collection' };
 const section = ref<(typeof sections)[number]>('cars');
+const storeActive = computed(() => section.value === 'store');
 const catalog = ref<HTMLElement>();
 const claimable = ref(0);
 function selectSection(next: typeof section.value, force = false): void {
@@ -165,10 +166,11 @@ const isPreviewingPaint = (id: string): boolean =>
           <Wave3DemoEntry v-if="wave3DemoEnabled" v-show="section === 'store' || section === 'collection'"
             ref="demo" :locale="locale" :active="section === 'store'" embedded
             @navigate="page => { if (page !== 'home') section = page; }" />
-          <section v-show="section === 'store'" class="garage-store-concepts">
+          <section v-show="storeActive" class="garage-store-concepts">
             <section class="garage-store-entry" data-garage-store-entry
               :aria-label="locale === 'zh-TW' ? '車庫商店' : 'Garage Store concepts'">
               <GarageArtworkImage :src="storeIcon" :size="52" alt=""
+                :loading="storeActive ? 'eager' : 'lazy'"
                 :fallback-text="locale === 'zh-TW' ? '商店' : 'Store'" />
               <div class="garage-store-entry-copy">
                 <strong>{{ locale === 'zh-TW' ? '商店 · 即將推出' : 'Garage Store · Coming Soon' }}</strong>
@@ -178,7 +180,7 @@ const isPreviewingPaint = (id: string): boolean =>
                 <CollectibleIcon name="cart" />{{ locale === 'zh-TW' ? '瀏覽商店概念' : 'Browse Store' }}
               </button>
             </section>
-            <GarageSourceArtGallery ref="storeCatalog" category="garage-store-readiness" />
+            <GarageSourceArtGallery ref="storeCatalog" category="garage-store-readiness" :active="storeActive" />
           </section>
         </div>
         <footer v-show="section === 'paints'" class="garage-paint-actions">

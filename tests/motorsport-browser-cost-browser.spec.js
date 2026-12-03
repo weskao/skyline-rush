@@ -18,6 +18,8 @@ test('measure production startup, chooser navigation and browser costs', async (
   });
   await markStartupSeen(page);
   await page.addInitScript(() => {
+    // Measure the returning-player path identically even when only one revision has release notes.
+    localStorage.setItem('skyline-rush-whats-new-seen-v1', '999.0.0');
     localStorage.setItem('skyline-rush-music', 'off');
     localStorage.setItem('skyline-rush-target-fps-v1', '60');
     performance.setResourceTimingBufferSize(2000);
@@ -46,6 +48,7 @@ test('measure production startup, chooser navigation and browser costs', async (
       observedRequests: assets.length, paintRequests: assets.filter(asset => asset.name.includes('/paint-cards/')).length,
       lastAssetResponseMs: Math.max(0, ...assets.map(asset => asset.responseEnd)) };
   });
+  await expect(page.locator('#whats-new-screen')).toBeHidden();
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
   await page.locator('#lobby-tracks-toggle').click();
   await settled(page.locator('#track-chooser'));

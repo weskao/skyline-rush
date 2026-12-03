@@ -4,6 +4,7 @@ import { CIRCUIT_ID } from './circuit-track.ts';
 import { createRouteMap } from './route-map.ts';
 import { setupRouteMapPreview } from './route-map-preview.ts';
 import { syncTrackTeaser } from './track-teaser.ts';
+import { setAttributeIfChanged } from './hud-dom.ts';
 
 const trackId = (card: HTMLButtonElement): string => card.dataset.track ?? card.dataset.upcomingTrack ?? '';
 const chooser = (): HTMLDialogElement => document.querySelector<HTMLDialogElement>('#track-chooser')!;
@@ -67,9 +68,9 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     delete confirm.dataset.confirmPending;
     const activeTrack = getTrack();
     for (const option of cards) {
-      option.setAttribute('aria-pressed', String(option === card));
-      if (trackId(option) === activeTrack) option.setAttribute('aria-current', 'true');
-      else option.removeAttribute('aria-current');
+      setAttributeIfChanged(option, 'aria-pressed', String(option === card));
+      if (trackId(option) === activeTrack) setAttributeIfChanged(option, 'aria-current', 'true');
+      else if (option.hasAttribute('aria-current')) option.removeAttribute('aria-current');
     }
     syncTrackTeaser(art, showArt ? card?.querySelector<HTMLImageElement>('.track-preview img')?.getAttribute('src') : null);
     selection.textContent = card?.querySelector('strong')?.textContent ?? '';

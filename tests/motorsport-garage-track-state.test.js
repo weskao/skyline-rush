@@ -137,3 +137,30 @@ test('chooser stage reuses pack state during a visit and invalidates hidden size
   ui.stage('coast');
   assert.deepEqual([refreshes, sizes, ...ui.state()], [2, 1, 'coast', 4]);
 });
+
+test('restaging an unchanged track does not rewrite its accessibility state', () => {
+  let writes = 0, current = 'coast';
+  const card = id => {
+    const attrs = new Map();
+    return {
+      id,
+      getAttribute: key => attrs.get(key) ?? null,
+      setAttribute: (key, value) => { writes++; attrs.set(key, value); },
+      removeAttribute: key => { writes++; attrs.delete(key); },
+      hasAttribute: key => attrs.has(key),
+    };
+  };
+  const coast = card('coast'), neon = card('neon'), cards = [coast, neon];
+  const stage = new Function('card', 'cards', 'trackId', 'getTrack', 'setAttributeIfChanged',
+    source('race-lobby-ui.ts', '    const activeTrack = getTrack();', '    syncTrackTeaser('));
+  const select = target => stage(target, cards, option => option.id, () => current, setAttributeIfChanged);
+  select(coast);
+  writes = 0;
+  select(coast);
+  assert.equal(writes, 0);
+  current = 'neon';
+  select(neon);
+  assert.equal(writes, 4);
+  assert.deepEqual(cards.map(option => [option.getAttribute('aria-current'), option.getAttribute('aria-pressed')]),
+    [[null, 'false'], ['true', 'true']]);
+});
