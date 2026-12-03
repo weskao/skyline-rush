@@ -22,6 +22,8 @@ for (const [name, viewport, hasTouch] of [
 ]) test.describe(`presentation ${name}`, () => {
   test.use({ viewport, hasTouch });
   test('track previews, countdown, pause and restart have interruptible motion', async ({ page }) => {
+    // This test verifies the manual GAS/NITRO/BOOST geometry; automatic throttle hides GAS by design.
+    if (hasTouch) await page.addInitScript(() => localStorage.setItem('skyline-rush-auto', 'off'));
     await open(page);
     await expect(racePreviews(page)).toHaveCount(Object.keys(RACE_TRACKS).length);
     await openLobbyTracks(page);
