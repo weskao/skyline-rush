@@ -4,6 +4,10 @@ export const TOKYO_MODEL_ID = 'tokyo-afterdark';
 export const TOKYO_PIECES = ['crossing_podium', 'retail_corner', 'office_mid', 'office_tall', 'tower', 'tower_far',
   'rail_span', 'commuter_car', 'work_crane', 'work_barrier', 'service_hall',
   'station_stair_canopy', 'station_kiosk', 'station_wayfinding_pylon'] as const;
+export const TOKYO_MEDIUM_PIECES: Partial<Record<(typeof TOKYO_PIECES)[number], string>> = {
+  crossing_podium: 'crossing_podium_medium', retail_corner: 'retail_corner_medium',
+  office_mid: 'office_mid_medium', office_tall: 'office_tall_medium', work_barrier: 'work_barrier_medium',
+};
 
 export const TOKYO_MODEL: ModelManifestEntry = {
   id: TOKYO_MODEL_ID,
@@ -11,10 +15,10 @@ export const TOKYO_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/tokyo-afterdark/tokyo-afterdark.blend',
     script: 'assets-src/tokyo-afterdark/build.py',
-    masterSha256: 'f83462d39a1c1d6e9901ada8e8cc9a753dc66207d28fd6061e69da54eb41e7f4',
-    scriptSha256: 'eb0a16094bf83a4efc6f7be0aedf1f44e0c9942b8b32f549bd68b1a68350fe5e',
+    masterSha256: '31b06c28090421629d4e3c9c2d2ebd54521183d6a91906a46493ff48a99879bb',
+    scriptSha256: 'a54245f7e99830ba33629e7719e9c05835222388ff311c1ba880cf6cfac07936',
   },
-  glb: { sha256: '00bde800a3946b607a3ccf2590b77f917ff5a065b40072ea5053d97aa2224777', bytes: 277_128 },
+  glb: { sha256: '96c082d0339439280c7db42bf9d7d49db04ef1dc8b4da0d25e3b60d9ddd930b9', bytes: 303_240 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.2.3',
@@ -27,10 +31,10 @@ export const TOKYO_MODEL: ModelManifestEntry = {
       'node scripts/assets/check-glb.mjs tokyo-afterdark --promote',
     ],
   },
-  nodes: [...TOKYO_PIECES],
+  nodes: [...TOKYO_PIECES, ...Object.values(TOKYO_MEDIUM_PIECES)],
   materials: ['Street structure', 'Amber fixtures', 'Cyan signage', 'Rose trim', 'Vermilion light', 'Jade wayfinding'],
   lods: [],
   fallback: 'procedural-scenery',
   decoders: ['meshopt'],
-  budgets: { triangles: 22_000, bytes: 300_000, textureMaxPx: 0 },
+  budgets: { triangles: 23_000, bytes: 315_000, textureMaxPx: 0 },
 };

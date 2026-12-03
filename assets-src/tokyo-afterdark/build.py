@@ -33,6 +33,11 @@ def build():
         "work_crane": crane,
         "work_barrier": barrier,
         "service_hall": service_hall,
+        "crossing_podium_medium": lambda p: facade(p, "podium", medium=True),
+        "retail_corner_medium": lambda p: facade(p, "corner", medium=True),
+        "office_mid_medium": lambda p: facade(p, "mid", medium=True),
+        "office_tall_medium": lambda p: facade(p, "tall", medium=True),
+        "work_barrier_medium": lambda p: barrier(p, medium=True),
     }
     for name, make in builders.items():
         piece = Piece(name, palette)

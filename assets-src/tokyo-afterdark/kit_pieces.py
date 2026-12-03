@@ -56,7 +56,37 @@ def tower(piece, far=False):
     piece.cylinder(0, 0, 166, .28, 1, RED, light=3)
 
 
-def facade(piece, shape):
+def panel(piece, x, y, z, width, height, side, color, light=0):
+    w, h = width / 2, height / 2
+    corners = [(x - w, y, z - h), (x + w, y, z - h), (x + w, y, z + h), (x - w, y, z + h)]
+    piece.add(corners, [(0, 1, 2, 3) if side < 0 else (3, 2, 1, 0)], color, light)
+
+
+def facade_medium(piece, shape, width, depth, height):
+    storefront = shape in ("podium", "corner")
+    for side in (-1, 1):
+        if storefront:
+            face = side * (depth / 2 + .08)
+            panel(piece, 0, face, 3.05, 20, 4.3, side, "bdab8d", 2)
+            piece.box((0, face + side * 1.2, 5.65), (23.7, 2.75, .43), "453038")
+            panel(piece, 0, face + side * 2.62, 5.65, 23, .19, side, "ed53a3", 4)
+            panel(piece, 0, face, 12.35, 22, 9.15, side, "17497c")
+            for x, rise in ((-6, 2.6), (-2, 4.3), (2, 5.6), (6, 7.2)):
+                y = face + side * .025
+                points = [(x - 1.3, y, 8.3), (x + 1.3, y, 8.3), (x + 1.3, y, 8.3 + rise)]
+                piece.add(points, [(0, 1, 2) if side < 0 else (2, 1, 0)], "53befe", 1)
+        for level in range(6 if storefront else 3, int(height / 3.6), 4):
+            z = level * 3.6 + .4
+            upper = shape == "tall" and z >= 4.75 + height * .63
+            half_width = (width - (7 if upper else 2)) / 2
+            y = side * (depth - (3 if upper else 2 if shape == "tall" else 1)) / 2 + side * .04
+            for index, fraction in enumerate((-.69, -.24, .20, .66)):
+                tint = 2 if (level // 4 + index) % 5 == 0 else 1
+                panel(piece, fraction * half_width + (2 if upper else 0), y + (1 if upper else 0),
+                      z, half_width * .18, .8, side, "add7e1", tint)
+
+
+def facade(piece, shape, medium=False):
     width, depth, height = {"podium": (28, 19, 22), "corner": (28, 24, 33), "mid": (28, 25, 55), "tall": (34, 26, 92)}[shape]
     rng = random.Random(284 + int(height))
     storefront = shape in ("podium", "corner")
@@ -69,6 +99,9 @@ def facade(piece, shape):
     else:
         piece.tier(6.85 if storefront else 4.75, (width - .9, depth - 1), height - 7, 2.4, GLASS)
     piece.tier(height - 1.1, (width * (.46 if shape == "tall" else .92), depth - 2), 1.2, 1, DARK)
+    if medium:
+        facade_medium(piece, shape, width, depth, height)
+        return
     if storefront:
         for sign in (-1, 1):
             face = sign * (depth * .5 + .05)
@@ -176,9 +209,13 @@ def crane(piece):
     piece.box((0, 0, 54.1), (.64, .64, .39), RED, 3)
 
 
-def barrier(piece):
+def barrier(piece, medium=False):
     piece.tier(0, (1.36, 11.7), .35, .15, STONE, top_size=(.62, 11.7))
     piece.tier(.35, (.62, 11.7), .88, .11, STONE, top_size=(.44, 11.7))
+    if medium:
+        for y in (-4.4, 0, 4.4):
+            piece.box((0, y, 1.36), (.22, .20, .22), WARM, 2)
+        return
     for y in (-4.4, 0, 4.4):
         piece.box((0, y, 1.4), (.24, .3, .38), METAL)
         piece.box((0, y, 1.61), (.22, .19, .23), WARM, 2)

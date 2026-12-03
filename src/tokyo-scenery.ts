@@ -2,7 +2,7 @@ import {
   DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Object3D, Vector3,
   type BufferGeometry, type Material, type MeshStandardMaterial,
 } from 'three';
-import { TOKYO_PIECES } from './model-manifest-tokyo.ts';
+import { TOKYO_MEDIUM_PIECES, TOKYO_PIECES } from './model-manifest-tokyo.ts';
 import { TOKYO_RAIL, TOKYO_TOWER, tokyoPlacements, type TokyoPlacement } from './tokyo-layout.ts';
 import { trackFrame } from './track-paths.ts';
 import { REFLECT_LAYER } from './wet-reflection.ts';
@@ -34,7 +34,7 @@ export function createTokyoScenery() {
   root.visible = false;
   const frame = new Matrix4(), merged = new Matrix4(), dummy = new Object3D();
   const right = new Vector3(), up = new Vector3(), back = new Vector3();
-  const pools = new Map<Piece, Pool>();
+  const pools = new Map<string, Pool>();
   const lamps = new Map<Material, MeshBasicMaterial>();
   const tower = new Group();
   tower.name = 'World Tour landmark: tower';
@@ -92,24 +92,26 @@ export function createTokyoScenery() {
   function attach(source: Object3D): void {
     source.updateMatrixWorld(true);
     for (const piece of TOKYO_PIECES) {
-      const node = source.getObjectByName(piece);
-      const sources: KitMesh[] = [];
-      node?.traverse(child => { if ((child as KitMesh).isMesh) sources.push(child as KitMesh); });
-      if (!sources.length) throw new Error(`Missing Tokyo Blender model ${piece}`);
-      if (piece === 'tower') { nearTower = makeTower(sources, piece); continue; }
-      if (piece === 'tower_far') { farTower = makeTower(sources, piece); continue; }
       const capacity = windowCapacity(piece);
-      const instances = sources.map(mesh => {
-        const material = light(mesh.material);
-        const instance = new InstancedMesh(mesh.geometry, material, capacity);
-        instance.name = piece;
-        instance.count = 0;
-        instance.instanceMatrix.setUsage(DynamicDrawUsage);
-        if (material !== mesh.material) instance.layers.enable(REFLECT_LAYER);
-        root.add(instance);
-        return instance;
-      });
-      pools.set(piece, { sources, instances, count: 0 });
+      const medium = TOKYO_MEDIUM_PIECES[piece];
+      for (const name of medium ? [piece, medium] : [piece]) {
+        const sources: KitMesh[] = [];
+        source.getObjectByName(name)?.traverse(child => { if ((child as KitMesh).isMesh) sources.push(child as KitMesh); });
+        if (!sources.length) throw new Error(`Missing Tokyo Blender model ${name}`);
+        if (piece === 'tower') { nearTower = makeTower(sources, piece); continue; }
+        if (piece === 'tower_far') { farTower = makeTower(sources, piece); continue; }
+        const instances = sources.map(mesh => {
+          const material = light(mesh.material);
+          const instance = new InstancedMesh(mesh.geometry, material, capacity);
+          instance.name = name;
+          instance.count = 0;
+          instance.instanceMatrix.setUsage(DynamicDrawUsage);
+          if (material !== mesh.material) instance.layers.enable(REFLECT_LAYER);
+          root.add(instance);
+          return instance;
+        });
+        pools.set(name, { sources, instances, count: 0 });
+      }
     }
     place(tower, { piece: 'tower', at: TOKYO_TOWER.at, lateral: -TOKYO_TOWER.offset });
     loaded = true;
@@ -144,10 +146,11 @@ export function createTokyoScenery() {
       cell = window; tier = quality;
       const origin = window * WINDOW;
       const ahead = quality === 'medium' ? 840 : AHEAD;
-      for (const pool of pools.values()) pool.count = 0;
+      for (const pool of pools.values()) if (pool !== train) pool.count = 0;
       for (const item of drafts) {
         if (item.at < origin - BACK || item.at > origin + ahead) continue;
-        write(pools.get(item.piece)!, item);
+        const medium = quality === 'medium' ? TOKYO_MEDIUM_PIECES[item.piece] : undefined;
+        write(pools.get(medium ?? item.piece)!, item);
       }
       for (const pool of pools.values()) if (pool !== train) upload(pool);
     }

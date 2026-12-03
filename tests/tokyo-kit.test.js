@@ -45,6 +45,24 @@ test('Tokyo keeps streamed geometry within the instance buffers on the full cons
   assert.equal(layer.root.visible, false);
 });
 
+test('Medium keeps the skyline within the start budget and retires the train outside the rail district', async () => {
+  const layer = createTokyoScenery();
+  layer.attach(await source());
+  layer.show(true);
+  layer.stream(0, 'medium', 0, false);
+  let triangles = 0;
+  layer.root.traverseVisible(mesh => {
+    if (mesh.isInstancedMesh) triangles += mesh.count * mesh.geometry.index.count / 3;
+  });
+  assert.ok(triangles > 0 && triangles <= 9_000, `Medium start submits ${triangles} authored triangles`);
+  layer.stream(5000, 'medium', 0, false);
+  const train = layer.root.getObjectByName('commuter_car');
+  assert.equal(train.count, 3);
+  layer.stream(9000, 'medium', 0, false);
+  assert.equal(train.count, 0);
+  layer.detach();
+});
+
 test('the old roadside trains stay outside the visible roadway in landmark districts at every quality', () => {
   const trains = Array.from({ length: 84 }, (_, i) => sceneryPlan('tokyo', i)).flat()
     .filter(item => item.kind === 'train' && isTokyoLandmarkDistrict(item.distance));
