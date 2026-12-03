@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
+import { selectLocale } from './helpers/locale-browser.js';
 import { settled } from './helpers/test.js';
 
 // Teleports the running race over the line; rivalsFirst finishes every rival ahead (last place).
@@ -26,6 +27,28 @@ for (const [name, viewport, hasTouch] of [
   ['phone landscape', { width: 844, height: 390 }, true],
 ]) test.describe(`result actions ${name}`, () => {
   test.use({ viewport, hasTouch });
+
+  if (name === 'desktop') test('desktop trial reward leaves 17px above the primary Race again action', async ({ gameplayPage: page }) => {
+    await selectLocale(page, 'zh-TW');
+    await finishRace(page, { rivalsFirst: true, racing: '比賽中' });
+    const reward = page.locator('#result-rewards > .wave3-demo-results');
+    const again = page.locator('#again-button');
+    await expect(reward).toBeVisible();
+    await expect(again).toHaveAttribute('data-primary-action', '');
+    await settled(page.locator('.overlay-content'));
+
+    for (const size of [viewport, { width: 1085, height: 728 }]) {
+      await page.setViewportSize(size);
+      const gap = await again.evaluate(button => {
+        const card = document.querySelector('#result-rewards > .wave3-demo-results');
+        return button.getBoundingClientRect().top - card.getBoundingClientRect().bottom;
+      });
+      expect(gap, `${size.width}×${size.height}`).toBeCloseTo(17, 0);
+    }
+
+    await again.click();
+    await expect(page.locator('body')).toHaveAttribute('data-phase', /countdown|racing/);
+  });
 
   // WebGL context handling does not depend on the viewport: one phone run each.
   if (name === 'phone') test('a restored graphics context clears the warning so results stay usable', async ({ gameplayPage: page }) => {
