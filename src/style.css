@@ -1358,7 +1358,7 @@ body:not([data-phase="ready"]) .mode-indicator { margin-top: var(--safe-top); }
  --map-line:#cdb89a;--map-bg:#343f43;--map-edge:#938876;--map-player:#e1ddd2;
 }
 .track-route-map[data-theme="tokyo"],.race-route-map[data-theme="tokyo"]{
- --map-line:#ebe4d3;--map-bg:#161a2b;--map-edge:#6b718b;--map-player:#f2e8dc;
+ --map-line:#a3a6bd;--map-bg:#25293a;--map-edge:#6b718b;--map-player:#f2e8dc;
 }
 .track-route-map[data-theme="alpine"],.race-route-map[data-theme="alpine"]{
  --map-line:#c1b69a;--map-bg:#323b36;--map-edge:#6d786c;--map-player:#fff0cd;
@@ -2919,6 +2919,7 @@ body:not([data-hud-map-visible="false"]) #race-route-map[data-streaming] > .prog
   body:not([data-phase="ready"], [data-fold-axis], [data-hud-map-visible="false"]) .fuel-heading { gap: 6px; }
 }
 
+.track-route-map[data-theme="tokyo"],.race-route-map[data-theme="tokyo"] { --map-line:#ebe4d3; --map-bg:#161a2b; }
 .route-tokyo-features { pointer-events:none; }
 .route-tokyo-works { stroke:#db705f; stroke-width:1.35px; }
 .route-tokyo-charge { stroke:#50e5eb; stroke-width:2.3px; }
