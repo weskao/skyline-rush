@@ -47,7 +47,7 @@ test('all seven reprofiled roads render at the sprint finish and beyond it in st
   expect(errors).toEqual([]);
 });
 
-test.describe(() => {
+test.describe('Tokyo detailed landmarks', () => {
   // Match the main suite's raster scale on CPU WebGL while keeping the High asset tier.
   test.use({ deviceScaleFactor: process.env.CI ? 0.25 : 1 });
 
