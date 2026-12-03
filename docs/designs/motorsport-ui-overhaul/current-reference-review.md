@@ -229,3 +229,11 @@ Chromium showed a seeded 42% in Traditional Chinese at 844 × 390 without
 overlapping the toolbar or elapsed time; at 740 × 360 the new shelf is
 removed and the distance caption remains. No race-control placement was
 changed.
+
+### Desktop track gallery header and filter shelf
+
+The wide, fine-pointer chooser places the existing Back action to the left of
+its title, and six wider environment filters above the real track posters.
+Keyboard filtering never changes the active or staged track; the real
+download, lock and confirmation states remain unchanged. The 390px touch
+chooser retains its close cross and returns focus to its opener.

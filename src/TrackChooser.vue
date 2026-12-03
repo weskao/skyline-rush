@@ -12,7 +12,15 @@ const BASE_URL = import.meta.env.BASE_URL;
 
 <template>
   <dialog id="track-chooser" class="track-chooser" aria-labelledby="track-chooser-title">
-    <header class="track-chooser-heading"><h2 id="track-chooser-title" data-i18n="track.choose">Choose track</h2><CloseButton id="track-choose-close" :label="locale === 'zh-TW' ? '關閉賽道選擇' : 'Close track selection'" /></header>
+    <header class="track-chooser-heading">
+      <h2 id="track-chooser-title" data-i18n="track.choose">Choose track</h2>
+      <CloseButton id="track-choose-close" :label="locale === 'zh-TW' ? '關閉賽道選擇' : 'Close track selection'">
+        <span class="track-close-cross" aria-hidden="true">×</span>
+        <svg class="track-close-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M20 12H5m0 0 6-6m-6 6 6 6"/>
+        </svg>
+      </CloseButton>
+    </header>
     <div class="track-gallery-filters" role="group" aria-label="Track environment" data-i18n-aria-label="track.filter.heading">
       <button v-for="filter in TRACK_GALLERY_FILTERS" :key="filter" type="button" :data-track-filter="filter"
         :data-i18n="'track.filter.' + filter" :aria-pressed="filter === 'all'" aria-controls="lobby-track-options"></button>
