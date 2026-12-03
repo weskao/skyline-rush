@@ -15,14 +15,19 @@ permissions:
 concurrency:
   group: motorsport-visual-${{ github.ref }}
   cancel-in-progress: false
+env:
+  BASE_SHA: 5d2b1c3429ce114af1f9ae791f29abd80335e5c9
+  REDESIGN_SHA: af2f1808b1fa71f32650074a2f9d1bb147eb443d
+  MOTORSPORT_VISUAL: '1'
 jobs:
   capture:
+    name: Capture ${{ matrix.side }}
     runs-on: ubuntu-latest
-    timeout-minutes: 100
-    env:
-      BASE_SHA: 5d2b1c3429ce114af1f9ae791f29abd80335e5c9
-      REDESIGN_SHA: af2f1808b1fa71f32650074a2f9d1bb147eb443d
-      MOTORSPORT_VISUAL: '1'
+    timeout-minutes: 125
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [baseline, redesign, candidate]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -30,48 +35,83 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      - name: Build and record the exact revision
+        env:
+          VISUAL_SIDE: ${{ matrix.side }}
+        shell: bash
+        run: |
+          dir="$GITHUB_WORKSPACE"
+          case "$VISUAL_SIDE" in
+            baseline) sha="$BASE_SHA" ;;
+            redesign) sha="$REDESIGN_SHA" ;;
+            candidate) sha="$GITHUB_SHA" ;;
+            *) exit 1 ;;
+          esac
+          if [[ "$VISUAL_SIDE" != candidate ]]; then
+            dir="$RUNNER_TEMP/motorsport-$VISUAL_SIDE"
+            git fetch --depth=1 origin "$sha"
+            git worktree add --detach "$dir" "$sha"
+            cp tests/motorsport-visual-evidence-browser.spec.js "$dir/tests/"
+            cp tests/helpers/motorsport-visual-matrix.mjs "$dir/tests/helpers/"
+          fi
+          cd "$dir"
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install ffmpeg
+          pnpm run build
+          GITHUB_SHA="$sha" pnpm exec playwright test tests/motorsport-visual-evidence-browser.spec.js --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-visual/$VISUAL_SIDE"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: motorsport-source-${{ matrix.side }}
+          path: ${{ runner.temp }}/motorsport-visual/
+          if-no-files-found: error
+  foldable:
+    name: Capture foldable and cover
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Build and capture the exact candidate
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+          pnpm exec playwright test tests/foldable-layout-browser.spec.js --workers=1 --retries=0 \
+            --grep 'hinge keeps controls reachable|stacked segments protect controls' \
+            --output="$RUNNER_TEMP/motorsport-visual/foldable-candidate"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: motorsport-source-foldable
+          path: ${{ runner.temp }}/motorsport-visual/
+          if-no-files-found: error
+  compare:
+    name: Compare exact revisions and reference art
+    needs: [capture, foldable]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Install system FFmpeg for comparison sheets
         run: |
           if ! command -v ffmpeg >/dev/null; then
             sudo apt-get update -qq && sudo apt-get install -y ffmpeg
           fi
-      - name: Prepare original and pre-optimization revisions
-        run: |
-          for side in baseline redesign; do
-            sha="$BASE_SHA"
-            if [[ "$side" == redesign ]]; then sha="$REDESIGN_SHA"; fi
-            dir="$RUNNER_TEMP/motorsport-$side"
-            git fetch --depth=1 origin "$sha"
-            git worktree add --detach "$dir" "$sha"
-            cp tests/motorsport-visual-evidence-browser.spec.js "$dir/tests/"
-            cp tests/helpers/motorsport-visual-matrix.mjs "$dir/tests/helpers/"
-            (cd "$dir"; pnpm install --frozen-lockfile; pnpm run build)
-          done
-          pnpm install --frozen-lockfile
-          pnpm exec playwright install ffmpeg
-          pnpm run build
-      - name: Record all three revisions
-        shell: bash
-        run: |
-          status=0
-          for side in baseline redesign candidate; do
-            dir="$RUNNER_TEMP/motorsport-$side"
-            case "$side" in
-              baseline) sha="$BASE_SHA" ;;
-              redesign) sha="$REDESIGN_SHA" ;;
-              candidate) dir="$GITHUB_WORKSPACE"; sha="$GITHUB_SHA" ;;
-            esac
-            (cd "$dir"; GITHUB_SHA="$sha" pnpm exec playwright test tests/motorsport-visual-evidence-browser.spec.js --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-visual/$side") || status=1
-          done
-          exit "$status"
-      - name: Capture emulated foldable and cover layouts on the candidate
-        if: always()
-        run: |
-          pnpm exec playwright test tests/foldable-layout-browser.spec.js --workers=1 --retries=0 \
-            --grep 'hinge keeps controls reachable|stacked segments protect controls' \
-            --output="$RUNNER_TEMP/motorsport-visual/foldable-candidate"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: motorsport-source-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/motorsport-visual/
       - name: Compare overhaul geometry and verify post-optimization preservation
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           dir="$RUNNER_TEMP/motorsport-visual"
           status=0
@@ -80,10 +120,10 @@ jobs:
           exit "$status"
         shell: bash
       - name: Assemble original, redesign, optimized and concept sheets
-        if: always()
+        if: ${{ !cancelled() }}
         run: bash scripts/motorsport-visual-sheets.sh "$RUNNER_TEMP/motorsport-visual"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           name: motorsport-visual-${{ github.sha }}
           path: ${{ runner.temp }}/motorsport-visual/
