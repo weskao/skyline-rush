@@ -107,16 +107,42 @@ test('each track owns a separate image-only download action and download-all ski
   await expect(page.locator('#lobby-track-options .track-pack-action')).toHaveCount(16);
 });
 
-test('update and retry states use the refresh glyph, not the download glyph', async ({ page }) => {
+test('update and retry states display the refresh frame from the actual pack atlas', async ({ page }) => {
+  await page.addInitScript(() => {
+    const request = window.fetch.bind(window);
+    window.fetch = (input, options) => {
+      const url = new URL(input instanceof Request ? input.url : input, location.href);
+      if (url.pathname.endsWith('/track-teasers/neon.jpg') && url.searchParams.has('__srpack_download')) {
+        return Promise.resolve(new Response('', { status: 503 }));
+      }
+      return request(input, options);
+    };
+  });
   await page.goto('/');
   await page.locator('#startup-enter').click();
   await waitForHome(page);
+  await page.evaluate(async () => {
+    const receipt = new URL('.skyline-packs/neon/low/track', document.baseURI);
+    await (await caches.open('skyline-rush:track-pack-receipts:v1'))
+      .put(receipt.href, new Response(JSON.stringify({ version: '0.9.0', signature: 'old-release' })));
+  });
   await page.locator('#lobby-tracks-toggle').click();
   const action = page.locator('#lobby-track-options [data-pack-for="neon"]');
   await expect(action).toBeVisible({ timeout: ciTimeout(12000) });
-  await action.evaluate(node => { node.dataset.packState = 'update'; });
-  await expect.poll(() => action.locator('.track-pack-update-glyph').evaluate(node => getComputedStyle(node).display)).toBe('block');
-  await expect.poll(() => action.locator('.track-pack-download-glyph').evaluate(node => getComputedStyle(node).display)).toBe('none');
+  const frame = () => action.evaluate(node => {
+    const icon = getComputedStyle(node, '::before');
+    return { position: icon.backgroundPosition, asset: icon.backgroundImage,
+      svg: getComputedStyle(node.querySelector('svg')).display };
+  });
+  await expect(action).toHaveAttribute('data-pack-state', 'update');
+  await expect.poll(async () => (await frame()).position).toBe('0% 100%');
+  expect(await usesTrackPackAtlas(page, (await frame()).asset)).toBe(true);
+  await action.click();
+  await page.mouse.move(0, 0);
+  await expect(action).toHaveAttribute('data-pack-state', 'error');
+  await expect.poll(async () => (await frame()).position).toBe('0% 100%');
+  expect(await usesTrackPackAtlas(page, (await frame()).asset)).toBe(true);
+  expect((await frame()).svg).toBe('none');
 });
 
 test('old downloaded map opens mandatory update dialog and cannot enter until updated', async ({ page }) => {

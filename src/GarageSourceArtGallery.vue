@@ -10,7 +10,7 @@ import { getLocale, onLocaleChange } from './i18n.ts';
 import { WAVE3_PREVIEW_CATALOG, filterWave3PreviewItems, STORE_ITEM_PRESENTATION } from './garage-wave3-preview-catalog.ts';
 import type { Wave3PreviewCategory, Wave3PreviewGroup, Wave3Text } from './garage-wave3-preview-catalog.ts';
 
-const props = defineProps<{ category: Wave3PreviewCategory }>();
+const props = defineProps<{ category: Wave3PreviewCategory; active?: boolean }>();
 const detailsRef = ref<HTMLDetailsElement | null>(null);
 function openStore(): void {
   if (props.category !== 'garage-store-readiness' || !detailsRef.value) return;
@@ -55,7 +55,7 @@ onUnmounted(() => stopListening?.());
           :src="collectibleIconUrl('collection-panel')"
           :size="72" image-id="store-collection-summary"
           :alt="locale === 'zh-TW' ? '商店收藏概念圖示' : 'Store collection concept artwork'"
-          :fallback-text="locale === 'zh-TW' ? '收藏圖示' : 'Collection art'" />
+          :fallback-text="locale === 'zh-TW' ? '收藏圖示' : 'Collection art'" :loading="active ? 'eager' : 'lazy'" />
         <GarageArtworkImage v-else :src="collectibleIconUrl('mission-panel')"
           :size="40" :alt="''" :fallback-text="copy(config.heading)" />
       </span>

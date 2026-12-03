@@ -3,6 +3,10 @@
 - [x] Use three equal columns for rank, race time and best time on a Classic podium finish. Give the placement badge its own row with the trophy beside its label and name.
 - [x] Reproduce the old layout in Chrome on Coast in Traditional Chinese at 1440×900, 390×844 and 844×390. The old layout failed all three geometry checks. Before and after screenshots were captured from the running game. Focused unit and module-size checks passed (23 tests).
 - [ ] Complete production, browser and exact-commit `quality-gate` verification. Physical phone verification is pending.
+- [x] Trace browser failures on [CI 47042817135](https://github.com/weskao/skyline-rush/actions/runs/47042817135): Store entrance and summary WebPs could stay lazy in the nested scroll area; presentation still asserted the removed continuous teaser zoom; the refresh check changed a live dataset instead of using stale pack receipts and tested the inactive SVG. Neon traffic also timed out while settling the paused camera.
+- [x] Local production-trial build, typecheck, module-size and browser guards passed; unit run: 4,240 passed, 4 skipped. In the mounted Chromium build, Store entry/fallback, desktop and portrait motion, and the actual refresh atlas passed. High Neon passed on the dev gameplay fixture using fresh paused snapshots, preserving the 21 + 6 traffic/mirror draw-call assertion.
+- [ ] Recheck all 16 browser shards and the exact replacement CI quality gate. Local Chromium runs are not a physical-device verification.
+
 
 # HIGH PRIORITY (P1) — UI/UX improvements from shared design reference (2026-12-02)
 
