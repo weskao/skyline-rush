@@ -51,9 +51,9 @@ test.describe('rotating a touch device on Home', () => {
       await expect(start).toBeInViewport({ ratio: 1 });
       const style = await start.evaluate(button => {
         const shine = getComputedStyle(button, '::after');
-        return { inset: shine.inset, translate: shine.translate, animation: shine.animationName };
+        return { painted: shine.clipPath.startsWith('polygon('), pointerEvents: shine.pointerEvents, translate: shine.translate, animation: shine.animationName };
       });
-      expect(style).toEqual({ inset: '0px', translate: 'none', animation: 'none' });
+      expect(style).toEqual({ painted: true, pointerEvents: 'none', translate: 'none', animation: 'none' });
     }
   });
 });

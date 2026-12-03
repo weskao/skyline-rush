@@ -32,10 +32,11 @@ for (const [name, viewport, hasTouch] of [
     const result = await map.evaluate(root => {
       const caps = root.querySelector('.route-gap-caps'), cut = root.querySelector('.route-gap-cut');
       const box = root.getBoundingClientRect(), capBox = caps.getBoundingClientRect();
+      const housing = getComputedStyle(root, '::before');
       return {
         subpaths: (cut.getAttribute('d').match(/M/g) ?? []).length,
         capColor: getComputedStyle(caps).stroke, cutColor: getComputedStyle(cut).stroke,
-        background: getComputedStyle(root).backgroundColor,
+        background: housing.content !== 'none' ? housing.backgroundColor : getComputedStyle(root).backgroundColor,
         inside: capBox.left >= box.left - 1 && capBox.right <= box.right + 1 && capBox.top >= box.top - 1 && capBox.bottom <= box.bottom + 1,
         visible: capBox.width > 1 && capBox.height > 1,
         capWidth: parseFloat(getComputedStyle(caps).strokeWidth),

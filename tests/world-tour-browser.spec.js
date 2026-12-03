@@ -54,7 +54,10 @@ test('all home route previews and bilingual names are available without exposing
   await expect(classicMaps.locator('polyline')).toHaveCount(ids.length + 2);
   for (const id of upcomingIds)
     await expect(page.locator(`[data-upcoming-track="${id}"] .route-overview-line`).first(), `${id} has an authored route`).toHaveAttribute('points', /\d/);
-  for (const id of ids) await expect(page.locator(`.preview-${id}`), `${id} preview has its own sky`).not.toHaveCSS('background-image', 'none');
+  for (const id of ids) {
+    const teaser = page.locator('[data-track="' + id + '"] .track-preview img');
+    await expect(teaser, id + ' uses its authored teaser').toHaveAttribute('src', new RegExp('track-teasers/' + id + '\\.jpg$'));
+  }
   await selectLocale(page, 'zh-TW');
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-TW');
   await expect(page.locator('[data-track="taipei"] strong')).toHaveText('台北古都');

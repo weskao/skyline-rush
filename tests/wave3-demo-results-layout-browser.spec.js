@@ -117,12 +117,18 @@ for (const viewport of [
       expect(Math.abs(after.x - before.x)).toBeLessThan(3);
       expect(Math.abs(after.y - before.y)).toBeLessThan(3);
       if (viewport.width >= 761 && viewport.height >= 501) {
-        // Match the portrait dock's 8px margin + 8px padding + 1px border.
-        await expect.poll(() => reward.evaluate(card => {
+        const gap = () => reward.evaluate(card => {
           const next = document.querySelector('#next-button');
-          const gap = next.getBoundingClientRect().top - card.getBoundingClientRect().bottom;
-          return Math.abs(gap - 17);
-        })).toBeLessThanOrEqual(1);
+          return next.getBoundingClientRect().top - card.getBoundingClientRect().bottom;
+        });
+        if (viewport.width >= 1200 && viewport.height >= 760) {
+          // The wide victory dock intentionally spans the bottom of the panel.
+          await expect.poll(gap).toBeGreaterThanOrEqual(16);
+          await expect(page.locator('#next-button')).toBeInViewport({ ratio: 1 });
+        } else {
+          // The narrower docks still sit immediately under the reward.
+          await expect.poll(async () => Math.abs(await gap() - 17)).toBeLessThanOrEqual(1);
+        }
         await page.locator('#next-button').click({ trial: true });
       }
       const toggle = page.locator('.wave3-demo-results__toggle');

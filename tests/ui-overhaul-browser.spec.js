@@ -45,7 +45,14 @@ for (const [name, viewport, locale] of [
       await expect(classicMode).toHaveAttribute('aria-pressed', 'false');
       await clickLobbyOption(page, 'button[data-race-mode="classic"]');
       await expect(classicMode).toHaveAttribute('aria-pressed', 'true');
-      await expect(classicMode).toHaveCSS('background-image', /linear-gradient/);
+      if (name === 'desktop') {
+        await expect.poll(() => classicMode.evaluate(button => {
+          const rim = getComputedStyle(button, '::before');
+          const art = getComputedStyle(button, '::after');
+          return rim.backgroundImage.includes('255, 174, 82') && rim.pointerEvents === 'none' &&
+            art.backgroundImage.includes('featured-classic@3x.webp') && art.pointerEvents === 'none';
+        })).toBe(true);
+      } else await expect(classicMode).toHaveCSS('background-image', /linear-gradient/);
       await expect(freeMode).toHaveCSS('background-image', 'none');
       await expect(page.locator('.toolbar #settings-button')).toHaveCount(1);
       await expect(page.locator('#controls-button, #airflow-toggle, #settings-language .custom-select')).not.toHaveCount(0);

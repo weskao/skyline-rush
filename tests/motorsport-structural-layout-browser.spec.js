@@ -110,7 +110,8 @@ test('desktop race uses the original live gauge and outcome with a distinct resu
   expect(dial.x).toBeGreaterThanOrEqual(screenWidth * .72);
   expect(dial.y + dial.height).toBeLessThanOrEqual(energy.y);
   expect(dial.x + dial.width).toBeLessThanOrEqual(energy.x + energy.width + 1);
-  expect(dial.y).toBeGreaterThanOrEqual(map.y + map.height + 12);
+  expect(dial.x).toBeGreaterThanOrEqual(map.x + map.width + 12);
+  expect(map.y + map.height).toBeLessThanOrEqual(await page.evaluate(() => innerHeight));
   await page.evaluate(() => {
     const race = window.gameplay.race;
     race.elapsed = 80;
