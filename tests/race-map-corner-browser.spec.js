@@ -96,8 +96,8 @@ for (const locale of ['en', 'zh-TW']) {
   }
 }
 
-// Compact and touch layouts keep the map below the toolbar. Only roomy mouse
-// racing uses the reference's diagonal: map low left, elapsed clock high right.
+// Tall touch layouts stack time above the map; compact ones retain the toolbar dock.
+// Roomy mouse racing uses the diagonal: map low left, elapsed clock high right.
 const CORNER = [
   { width: 1440, height: 900, touch: false }, { width: 1280, height: 720, touch: false }, { width: 1024, height: 480, touch: false },
   { width: 1024, height: 768, touch: true }, { width: 820, height: 1180, touch: true }, { width: 884, height: 1104, touch: true },
@@ -142,8 +142,20 @@ for (const { width, height, touch } of CORNER) {
         const rowBottom = toolbar.bottom;
         // The toolbar overruns its 12px margin on a 320px phone (ends 5px from the edge); the map keeps the 12px.
         expect(Math.abs(map.right - Math.min(toolbar.right, width - 12)), `${hud}: right-aligned with the toolbar`).toBeLessThanOrEqual(1);
-        expect(map.top - rowBottom, `${hud}: right under the toolbar row`).toBeGreaterThanOrEqual(2);
-        expect(map.top - rowBottom, `${hud}: right under the toolbar row`).toBeLessThanOrEqual(12);
+        const portraitTimeDock = touch && width >= 360 && width <= 480 && height >= 800;
+        if (portraitTimeDock) {
+          const clock = box['#race-clock'];
+          expect(clock.right).toBeCloseTo(map.right, 1);
+          expect(clock.top - rowBottom, `${hud}: clock below toolbar`).toBeGreaterThanOrEqual(2);
+          expect(clock.top - rowBottom).toBeLessThanOrEqual(14);
+          expect(map.top - clock.bottom, `${hud}: map below clock`).toBeGreaterThanOrEqual(4);
+          for (const key of ['.position-stat', '.mode-indicator', '.leaderboard']) {
+            if (box[key]) expect(overlaps(clock, box[key]), `${hud}: separate from ${key}`).toBe(false);
+          }
+        } else {
+          expect(map.top - rowBottom, `${hud}: right under the toolbar row`).toBeGreaterThanOrEqual(2);
+          expect(map.top - rowBottom, `${hud}: right under the toolbar row`).toBeLessThanOrEqual(12);
+        }
         const hits = CORNER_CLEAR.filter(selector => box[selector] && overlaps(map, box[selector]));
         expect(hits, `${hud}: map overlaps`).toEqual([]);
         if (box['.leaderboard']) expect(box['.leaderboard'].right, `${hud}: leaderboard left of the map`).toBeLessThan(map.left);
@@ -182,9 +194,17 @@ for (const locale of ['en', 'zh-TW']) for (const { width, height, touch } of [{ 
         const ring = await mapPaint(), drawing = await page.locator('#race-route-map > svg').boundingBox();
         expect(ring.borderRadius).toBe('50%');
         expect(Math.hypot(drawing.width, drawing.height)).toBeLessThan(parseFloat(ring.width));
+        const dock = () => boxes(page, ['.toolbar', '#race-clock', '#race-route-map']);
+        const normal = await dock();
+        expect(normal['#race-clock'].top).toBeGreaterThan(normal['.toolbar'].bottom);
+        expect(normal['#race-clock'].bottom).toBeLessThan(normal['#race-route-map'].top);
+        expect(normal['#race-clock'].right).toBeCloseTo(normal['#race-route-map'].right, 1);
         await page.screenshot({ path: info.outputPath('live-portrait-radar.png'), scale: 'css' });
         await page.emulateMedia({ forcedColors: 'active' });
         expect((await mapPaint()).content).toBe('none');
+        const fallback = await dock();
+        expect(fallback['#race-route-map'].top).toBeLessThan(normal['#race-route-map'].top);
+        expect(fallback['#race-clock'].left).toBeLessThan(normal['#race-clock'].left);
         await expectCaptionInMap(page);
       } else {
         expect(await mapPaint()).toEqual({ width: '140px', height: '140px', borderRadius: '50%', content: '""' });

@@ -162,3 +162,14 @@ size of the existing touch targets; sprint and debuff colors still come from
 their live states. Chromium checks covered both languages on 390×844 and
 portrait/landscape cockpit regressions. This does not verify physical touch
 areas or match the concept's full action-row layout.
+
+The elapsed-time readout sits above the route on tall touch portraits rather
+than competing with the rank block. A taller phone with button steering uses
+the same real actions in two rows: Nitro/Boost/Fly above and steering/pedals
+below. Boost and Fly deliberately remain adjacent for the existing touch
+handoff, rather than inserting Nitro between them as in the static artwork.
+AUTO keeps the action row stable and frees the hidden gas slot for Brake.
+Hand mirroring, custom placements, short displays, folded displays and
+forced colors retain their own handling. Real Chromium pointer holds and
+releases were checked at 360, 390 and 480 pixels wide; this is not a physical
+device certification.
