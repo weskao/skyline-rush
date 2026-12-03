@@ -12,7 +12,7 @@ export interface TokyoPlacement {
 
 export const TOKYO_CROSSING = 712;
 export const TOKYO_RAIL = { from: 4880, to: 5300, heightScale: .64 } as const;
-export const TOKYO_TOWER = { at: 9760, offset: 106 } as const;
+export const TOKYO_TOWER = { at: 4020, offset: 130, preview: 3580 } as const;
 export const isTokyoStationDistrict = (at: number) => at >= 4750 && at <= 5400;
 export const isTokyoLandmarkDistrict = (at: number) =>
   (at >= 535 && at < 835) || (at >= 3060 && at <= 4620) ||
@@ -46,7 +46,7 @@ export function tokyoPlacements(): TokyoPlacement[] {
   );
   for (let index = 0, at = 140; at < 11_400; index += 1, at += 87) {
     for (const side of [-1, 1]) {
-      if (side === -1 && at > 9080 && at < 9880) continue; // Preserve the approach sightline to the tower.
+      if (side === -1 && at > TOKYO_TOWER.preview - 240 && at < TOKYO_TOWER.at + 120) continue; // Keep the tower plaza and its approach open.
       if (at > 620 && at < 820) continue; // Set back the tall row behind the crossing.
       const type = (index + (side === 1 ? 1 : 0)) % 3;
       const piece = type === 0 ? 'office_tall' : type === 1 ? 'office_mid' : 'retail_corner';

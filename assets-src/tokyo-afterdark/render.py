@@ -55,7 +55,10 @@ def render(views):
 
     for item in route["placements"]:
         place(item)
-    place({"piece": "tower", "at": route["tower"]["at"], "lateral": -route["tower"]["offset"]})
+    tower = route["tower"]
+    tower_center = position(tower["at"], -tower["offset"], 0)
+    tower_forward = frame(tower["at"])[2]
+    place({"piece": "tower", "at": tower["at"], "lateral": -tower["offset"]})
     for at in (4886, 4910, 4934, 4958):
         place({"piece": "commuter_car", "at": at, "lateral": -3, "height": 5.48})
 
@@ -121,7 +124,8 @@ def render(views):
             light("Finish boulevard lamps", position(at, side * 15, 6.4), (.36, .66, 1), 2100, .72)
     for side in (-1, 1):
         for altitude in (9, 55, 108):
-            light("Tower steel fill", position(9760 + side * 37, -106, altitude), (1, .22, .06), 16_000, 4)
+            light("Tower steel fill", tower_center + tower_forward * (side * 37) + Vector((0, 0, altitude)),
+                  (1, .22, .06), 16_000, 4)
     moon = light("Blue-hour fill", Vector((0, 0, 60)), (.41, .57, 1), .54, 0, "SUN")
     moon.rotation_euler = (.64, -.75, pi * .48)
     scene.world.use_nodes = True
@@ -133,7 +137,7 @@ def render(views):
     scene.cycles.samples = 18
     scene.cycles.use_denoising = True
     scene.render.resolution_x, scene.render.resolution_y = 1200, 720
-    scene.camera = bpy.data.objects["02-crossing"]
+    scene.camera = bpy.data.objects["05-tower"]
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(HERE / "tokyo-night-scene.blend"))
     for name in views:

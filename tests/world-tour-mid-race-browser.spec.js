@@ -1,6 +1,7 @@
 import { test, expect } from './helpers/test.js';
 import { writeFile } from 'node:fs/promises';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
+import { TOKYO_TOWER } from '../src/tokyo-layout.ts';
 for(const id of ['taipei', 'tokyo', 'alpine', 'coastal', 'cosmic']){
   const {length, sections} = RACE_TRACKS[id];
   const {from, to} = sections.find(s => s.type === 'boost-tunnel');
@@ -61,8 +62,8 @@ test.describe(() => {
     // Warm real materials at the suite viewport before taking the desktop captures.
     await page.setViewportSize({ width: 1440, height: 900 });
     const figures = [];
-    const sectors = { crossing: 664, sBends: 3170, hairpin: 3750, stationEntry: 4782, rail: 4936,
-      stationExit: 5308, tower: 9370, finish: 9960 };
+    const sectors = { crossing: 664, sBends: 3170, tower: TOKYO_TOWER.preview + 70, hairpin: 3900,
+      stationEntry: 4782, rail: 4936, stationExit: 5308, finish: 9960 };
     for (const [sector, distance] of Object.entries(sectors)) {
       const load = await page.evaluate(at => window.worldTourSettleAt('tokyo', at), distance);
       figures.push({ sector, ...load });
@@ -85,7 +86,7 @@ for (const [label, viewport] of Object.entries({ portrait: { width: 390, height:
       await page.waitForFunction(() => window.worldTourReady);
       const preview = await page.evaluate(() => window.worldTourPreviewProbe('tokyo', { quality: 'medium' }, 24));
       expect(preview).toMatchObject({ tokyoLandmarks: 'attached', tokyoRoad: 'medium' });
-      for (const [sector, distance] of [['crossing', 664], ['rail', 4936], ['tower', 9370]]) {
+      for (const [sector, distance] of [['crossing', 664], ['tower', TOKYO_TOWER.preview + 70], ['rail', 4936]]) {
         await page.evaluate(at => window.worldTourSettleAt('tokyo', at), distance);
         await page.screenshot({ path: info.outputPath(`tokyo-${label}-${sector}.png`) });
       }

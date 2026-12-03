@@ -19,12 +19,13 @@ test('Tokyo rains by default and streams its Blender models and wet asphalt at M
   assert.equal(low.length, 1);
 });
 
-test('Tokyo presents an open-air crossing before the tunnel and frames its tower on the finish boulevard', () => {
+test('Tokyo presents an open-air crossing and frames its tower between 30% and 50% of the course', () => {
   const landmarks = WORLD_THEMES.tokyo.landmarks;
   const crossing = landmarks.find(landmark => landmark.kind === 'crossing');
   const tower = landmarks.find(landmark => landmark.kind === 'tower');
   assert.ok(crossing.at < RACE_TRACKS.tokyo.sections[0].from - 40);
-  assert.ok(tower.at > 9500 && tower.at < RACE_TRACKS.tokyo.length);
+  const progress = tower.at / RACE_TRACKS.tokyo.length;
+  assert.ok(progress >= .3 && progress <= .5, `Tower placement is at ${(progress * 100).toFixed(1)}% of the course`);
   assert.ok(tower.at - HERO_PREVIEWS.tokyo.distance >= 300);
   assert.ok(tower.at - HERO_PREVIEWS.tokyo.distance <= 600);
 });

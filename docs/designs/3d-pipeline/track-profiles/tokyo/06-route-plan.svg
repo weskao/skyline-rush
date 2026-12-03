@@ -18,22 +18,23 @@
     <text x="310.1" y="475.6" text-anchor="middle" font-size="10">3</text>
     <text x="597" y="231" font-size="16" fill="#ffc392">3. 3.37 km</text>
     <text x="729" y="231" font-size="16">Construction S-bends</text>
-    <circle cx="265.2" cy="499.4" r="10" fill="#0b1327" stroke="#ffc392"/>
-    <text x="265.2" y="503.4" text-anchor="middle" font-size="10">4</text>
-    <text x="597" y="285" font-size="16" fill="#ffc392">4. 4.17 km</text>
-    <text x="729" y="285" font-size="16">Hairpin</text>
+    <line x1="275.5" y1="502.2" x2="276.8" y2="511.6" stroke="#ffc392" stroke-dasharray="2 2"/>
+    <circle cx="276.8" cy="511.6" r="7.5" fill="#0b1327" stroke="#ffc392"/>
+    <text x="276.8" y="515.1" text-anchor="middle" font-size="9">4</text>
+    <text x="597" y="285" font-size="16" fill="#ffc392">4. 4.02 km</text>
+    <text x="729" y="285" font-size="16">Tokyo Tower plaza</text>
+    <circle cx="265.2" cy="499.4" r="9" fill="#0b1327" stroke="#ffc392"/>
+    <text x="265.2" y="503.4" text-anchor="middle" font-size="10">5</text>
+    <text x="597" y="339" font-size="16" fill="#ffc392">5. 4.17 km</text>
+    <text x="729" y="339" font-size="16">Hairpin</text>
     <circle cx="286.4" cy="441.5" r="10" fill="#0b1327" stroke="#ffc392"/>
-    <text x="286.4" y="445.5" text-anchor="middle" font-size="10">5</text>
-    <text x="597" y="339" font-size="16" fill="#ffc392">5. 5.09 km</text>
-    <text x="729" y="339" font-size="16">Rail underpass</text>
+    <text x="286.4" y="445.5" text-anchor="middle" font-size="10">6</text>
+    <text x="597" y="393" font-size="16" fill="#ffc392">6. 5.09 km</text>
+    <text x="729" y="393" font-size="16">Rail underpass</text>
     <circle cx="310.1" cy="322.1" r="10" fill="#0b1327" stroke="#ffc392"/>
-    <text x="310.1" y="326.1" text-anchor="middle" font-size="10">6</text>
-    <text x="597" y="393" font-size="16" fill="#ffc392">6. 7.00 km</text>
-    <text x="729" y="393" font-size="16">Night skyline</text>
-    <circle cx="309.7" cy="184.5" r="10" fill="#0b1327" stroke="#ffc392"/>
-    <text x="309.7" y="188.5" text-anchor="middle" font-size="10">7</text>
-    <text x="597" y="447" font-size="16" fill="#ffc392">7. 9.76 km</text>
-    <text x="729" y="447" font-size="16">Tower</text>
+    <text x="310.1" y="326.1" text-anchor="middle" font-size="10">7</text>
+    <text x="597" y="447" font-size="16" fill="#ffc392">7. 7.00 km</text>
+    <text x="729" y="447" font-size="16">Night skyline</text>
     <circle cx="302.0" cy="168.8" r="10" fill="#0b1327" stroke="#ffc392"/>
     <text x="302.0" y="172.8" text-anchor="middle" font-size="10">8</text>
     <text x="597" y="501" font-size="16" fill="#ffc392">8. 10.00 km</text>

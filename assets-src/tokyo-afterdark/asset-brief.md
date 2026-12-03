@@ -10,7 +10,8 @@ perspective cameras, so apparent distances and storefront widths are inferred.
 | Crossing | Driver-height approach at 690 m, 50° horizontal framing target | Edges at ±12 m, parallel four-lane road, zebra paint, stepped shop podiums at a 7 m setback, layered cyan screens above warm shopfronts |
 | Construction | 3/4 overview at 3,900 m and chase view in the hairpin | S from 3,120 to 3,640 m, then a 180° return between 3,730 and 4,590 m; amber lights, a steel crane and service sheds on the inside |
 | Rail | Level chase view at the 4,880 m approach | Parallel low concrete piers beyond the lane shoulders, steel ribs and a recognizable pale commuter train with a jade stripe; preserve the existing 4,880–5,300 m driving envelope |
-| Tower | Chase view from the finishing boulevard, with the tower to the left | Taper from splayed red legs to an amber observation deck and a narrow mast; finish road remains visible through the gate |
+| Tower | Chase view from the S-bend exit at 3.58 km toward the outer plaza at 4.02 km | Taper from splayed red legs to an amber observation deck and a narrow mast; tower center sits 130 m left of the driving line |
+| Finish | Chase view of the final boulevard and gantry | Keep the continuation visible through the gate |
 
 ## Route and saved data
 

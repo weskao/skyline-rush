@@ -8,6 +8,8 @@ import { TOKYO_RAIL, isTokyoLandmarkDistrict, tokyoPlacements } from '../src/tok
 import { createTokyoScenery } from '../src/tokyo-scenery.ts';
 import { sceneryPlan } from '../src/world-tour-scenery.js';
 import { TUNNEL_CEILING } from '../src/game.js';
+import { RACE_TRACKS } from '../src/race-tracks.ts';
+import { trackFrame } from '../src/track-paths.ts';
 
 const source = async () => (await parseGlb(readFileSync(new URL(`../public/${TOKYO_MODEL.url}`, import.meta.url)))).scene;
 
@@ -43,6 +45,26 @@ test('Tokyo keeps streamed geometry within the instance buffers on the full cons
   }
   layer.detach();
   assert.equal(layer.root.visible, false);
+});
+
+test('the detailed Tokyo tower sits in the middle of the course clear of the road shoulders', async () => {
+  const kit = await source();
+  const layer = createTokyoScenery();
+  layer.attach(kit);
+  try {
+    const { length } = RACE_TRACKS.tokyo;
+    const { at } = layer.tower.userData.entry;
+    assert.ok(at >= length * .3 && at <= length * .5);
+    const { x, z } = layer.tower.position;
+    const bounds = new Box3().setFromObject(kit.getObjectByName('tower'));
+    const radius = Math.hypot(Math.max(-bounds.min.x, bounds.max.x), Math.max(-bounds.min.z, bounds.max.z));
+    for (let station = 0; station <= length; station += 10) {
+      const { point } = trackFrame('tokyo', station, true);
+      assert.ok(Math.hypot(x - point.x, z - point.z) - radius >= 17, `Tower footprint overlaps the road near ${station} m`);
+    }
+  } finally {
+    layer.detach();
+  }
 });
 
 test('Medium keeps the skyline within the start budget and retires the train outside the rail district', async () => {

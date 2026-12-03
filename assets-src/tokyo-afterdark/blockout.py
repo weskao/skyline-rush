@@ -16,7 +16,6 @@ REVIEW = ROOT / ".artifacts" / "tokyo-afterdark"
 CROSSING = 712
 HAIRPIN = 4180
 RAIL = 4880
-TOWER = 9760
 
 
 def mesh(name, vertices, faces, material, collection):
@@ -78,6 +77,7 @@ def build():
     route = json.loads(subprocess.check_output(["node", str(HERE / "route-frames.mjs")]))
     frames = [tuple(Vector(value) for value in values) for values in route["frames"]]
     assert route["step"] == 4 and route["length"] == 10_000 and len(frames) == 2915
+    tower = route["tower"]
 
     def frame(distance):
         return frames[distance // route["step"]]
@@ -126,7 +126,7 @@ def build():
                 gap = (650 <= d <= 795 or 3120 <= d <= 4600 or 4850 <= d <= 5330 or 9270 <= d <= 9980)
                 if row == 0 and gap:
                     continue
-                if sign < 0 and 9270 <= d <= TOWER and row == 1:
+                if sign < 0 and tower["preview"] - 240 <= d <= tower["at"] + 120:
                     continue
                 width = rng.uniform(17, 36)
                 height = rng.uniform(14, 70) + 30 * row
@@ -160,7 +160,7 @@ def build():
     for d in (4972, 4996, 5020, 5044):
         box("Commuter train volume", place(d, 3, 9.9), (3.8, 23.6, 3.5), yaw(d), jade, landmarks)
 
-    center = place(TOWER, -106)
+    center = place(tower["at"], -tower["offset"])
     for x in (-1, 1):
         for y in (-1, 1):
             base = center + Vector((x * 33, y * 33, 5))
@@ -180,15 +180,15 @@ def build():
     span = max(max(xs) - min(xs) + 440, (max(ys) - min(ys) + 440) * 1.6)
     overview = camera("01 · Bird's-eye route", focus + Vector((0, -80, 7900)), focus, cameras, span=span)
     review = {"01-route": overview}
-    for label, d in (("02-crossing", 664), ("03-hairpin", 4056), ("04-rail", 4856), ("05-tower", 9312)):
-        point, right, forward, _ = frame(d)
+    for label, d in (("02-crossing", 664), ("03-hairpin", 4056), ("04-rail", 4856), ("05-tower", tower["preview"])):
+        point, _, forward, _ = frame(d)
         location = point + Vector((0, 0, 4.7))
-        target = point + forward * 48 + right * (-9 if label == "05-tower" else 0)
+        target = point + forward * 48
         if label == "03-hairpin":
             location = place(HAIRPIN, 296, 420)
             target = place(HAIRPIN, 88)
         if label == "05-tower":
-            target.z += 9
+            target = point.lerp(center, .13) + Vector((0, 0, 12))
         review[label] = camera(label, location, target, cameras, lens=25)
     scene.camera = overview
 

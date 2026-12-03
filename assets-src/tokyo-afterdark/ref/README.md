@@ -2,6 +2,8 @@
 
 The built-in ImageGen tool generated these production references. Road and building dimensions come from the shared game frame and the Blender asset brief. The aerial is a compressed view of the districts, and the split rail and tower view is a pair of independent driver-height compositions.
 
+The playable tower is at 4.02 km. The original prompts below record the placement used in the reference sheet.
+
 ## aerial
 
 [aerial.png](aerial.png)

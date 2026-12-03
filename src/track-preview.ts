@@ -1,4 +1,5 @@
 import { SKY_SPIRAL } from './sky-track.ts';
+import { TOKYO_TOWER } from './tokyo-layout.ts';
 
 // Showcase art direction: the player and a rival hover with animated jets,
 // like the original Skyline Rush launch screen. Other rivals ground the shot.
@@ -27,7 +28,7 @@ export const HERO_PREVIEWS: Readonly<Record<string, HeroPreview>> = Object.freez
   // The full portrait orbit clears the kerbside bus stop at this point.
   taipei: { distance: 1090, landmark: 'office', cameraSide: 8.3, cameraBack: 11.8, cameraHeight: 3.5,
     lookSide: -1.4, lookAhead: 3.5, lookHeight: 5 },
-  tokyo: { distance: 9320, landmark: 'tower', cameraSide: 8.3, cameraBack: 11.8, cameraHeight: 3.5,
+  tokyo: { distance: TOKYO_TOWER.preview, landmark: 'tower', cameraSide: 8.3, cameraBack: 11.8, cameraHeight: 3.5,
     lookSide: -1.4, lookAhead: 7, lookHeight: 7 },
   alpine: { distance: 5540, landmark: 'mountain', cameraSide: 8.3, cameraBack: 11.8, cameraHeight: 3.5,
     lookSide: -1.4, lookAhead: 3.5, lookHeight: 9 },

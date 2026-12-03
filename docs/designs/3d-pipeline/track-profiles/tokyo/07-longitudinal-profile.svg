@@ -8,7 +8,9 @@
     <rect x="516.56" width="36.54" y="105" height="385" fill="#233550"/>
     <text x="534.8299999999999" y="551" text-anchor="middle" font-size="13" fill="#ffc392">Rail</text>
     <rect x="878.4799999999999" width="83.52" y="105" height="385" fill="#233550"/>
-    <text x="920.2399999999999" y="551" text-anchor="middle" font-size="13" fill="#ffc392">Tower sprint</text>
+    <text x="920.2399999999999" y="551" text-anchor="middle" font-size="13" fill="#ffc392">Finish boulevard</text>
+    <line x1="441.74" x2="441.74" y1="138" y2="490" stroke="#ff806b" stroke-dasharray="4 5"/>
+    <text x="441.74" y="129" text-anchor="middle" font-size="12" fill="#ffae9b">Tokyo Tower · 4.02 km</text>
     <line x1="92" x2="962" y1="490" y2="490" stroke="#344058"/><text x="82" y="494" text-anchor="end" font-size="12" fill="#aab9cd">0 m</text>
     <line x1="92" x2="962" y1="427" y2="427" stroke="#344058"/><text x="82" y="431" text-anchor="end" font-size="12" fill="#aab9cd">5 m</text>
     <line x1="92" x2="962" y1="364" y2="364" stroke="#344058"/><text x="82" y="368" text-anchor="end" font-size="12" fill="#aab9cd">10 m</text>
