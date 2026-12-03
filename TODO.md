@@ -18,7 +18,8 @@
 - [x] 記錄日式住宅、街道、施工區、鐵塔廣場、站前和賽道節奏的改版方案。[改版規劃與實作待辦](docs/designs/3d-pipeline/phases/task-8e-tokyo-neighborhood-revision.md)
 - [x] 保存四張新版參考原圖、小地圖草案、選擇賽道封面原圖和 1136 × 410 JPEG 候選。[圖像與來源](assets-src/tokyo-afterdark/ref/japanese-neighborhood/README.md)
 - [x] 保留原版兩段地面充電路並設計 A／B 兩條捷徑。小地圖用青藍實線標充電、琥珀虛線標捷徑。
-- [ ] 等使用者指示後開始 Blender 灰盒、遊戲路線、街景組件、小地圖、比賽紀錄和裝置驗收。
+- [x] 更新遊戲共用主線、道路與盃賽紀錄版本，從遊戲座標重建 Blender 灰盒和夜景。住宅、高架方位角與版本測試先失敗，改版後 32 項路線、模型、紀錄及模組檢查通過。
+- [ ] 完成住宅與商店街組件、可駛捷徑、小地圖標示、封面與裝置驗收。
 
 # HIGH PRIORITY (P1) — UI/UX improvements from shared design reference (2026-12-02)
 

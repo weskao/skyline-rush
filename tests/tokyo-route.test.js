@@ -41,9 +41,15 @@ test('Tokyo has a straight and level rail envelope, a straight finish, and room 
 });
 
 test('Tokyo records separate the new driving line from previous layouts in all timed variants', () => {
-  assert.equal(recordTrackId('tokyo'), 'tokyo@6');
-  assert.equal(recordTrackId('tokyo', { mode: 'endless' }), 'tokyo@3');
-  assert.equal(recordTrackId('tokyo', { mode: 'eventlab' }), 'tokyo@3');
-  assert.equal(raceLayout('neon', { mode: 'cup', cupTracks: ['canyon', 'tokyo'] }), 10);
+  assert.equal(recordTrackId('tokyo'), 'tokyo@7');
+  assert.equal(recordTrackId('tokyo', { mode: 'endless' }), 'tokyo@4');
+  assert.equal(recordTrackId('tokyo', { mode: 'eventlab' }), 'tokyo@4');
+  assert.equal(raceLayout('neon', { mode: 'cup', cupTracks: ['canyon', 'tokyo'] }), 11);
   assert.deepEqual(parseRecordTrackId('tokyo@5'), { trackId: 'tokyo', layout: 5 });
+});
+
+test('Tokyo residential and viaduct bends follow the neighborhood design bearings', () => {
+  for (const [station, degrees] of [[1760, -115], [2140, -43], [7330, 108], [8330, -76]]) {
+    assert.ok(Math.abs(heading(station) - degrees * Math.PI / 180) < .005, String(station));
+  }
 });
