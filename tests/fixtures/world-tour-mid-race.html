@@ -6,8 +6,25 @@
 <canvas id="world" width="640" height="360" aria-label="World Tour 3D regression"></canvas>
 <script type="module">
   import * as THREE from 'three';
+  import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
   import { createWorld } from '../../src/world.js';
   import { untilDrawn } from './showcase-probe-draw.js';
+  // Ease fixed capture poses on every tick, and submit their final frame to WebGL.
+  let captureFrame = true;
+  const compose = EffectComposer.prototype.render;
+  EffectComposer.prototype.render = function (...args) {
+    if (captureFrame) return compose.apply(this, args);
+  };
+  function settlePose(frames, render) {
+    try {
+      for (let i = 0; i < frames; i++) {
+        captureFrame = i === frames - 1;
+        render(i);
+      }
+    } finally {
+      captureFrame = true;
+    }
+  }
   // Detailed WebGL diagnostic: Three.js often surfaces an unhelpful
   // "reading visible" error if ANY visible scene mesh has no material.
   const originalRender=THREE.WebGLRenderer.prototype.render;
@@ -29,7 +46,8 @@
     return originalRender.call(this,scene,camera);
   };
   import { createRace, RACE_TRACKS } from '../../src/game.js';
-  const world = createWorld(document.getElementById('world'));
+  const canvas = document.getElementById('world');
+  const world = createWorld(canvas);
   world.configureVFX({ quality: 'low', enabled: true, bloom: 0 });
   let race, selected;
   window.worldTourProbe = (id, distance, mode = 'classic') => {
@@ -59,7 +77,8 @@
   window.worldTourPrograms=()=>world.inspectPrograms();
   window.worldTourRenderLoad=()=>world.inspectRenderLoad();
   window.worldTourSettleAt=(id, distance)=>{
-    for(let i=0;i<24;i++)window.worldTourProbe(id,distance);
+    world.resize();
+    settlePose(24, () => window.worldTourProbe(id,distance));
     return world.inspectRenderLoad();
   };
   // Rivals that already crossed the line while the player is 60 m short of it.
@@ -77,8 +96,9 @@
     await untilDrawn(()=>world.render(race,1/60,2,{}));
     // Default to one second of frames so the 50° preview FOV settles; focused
     // viewpoint coverage may explicitly choose fewer frames once warmed up.
-    for(let i=0;i<frames;i++)world.render(race,1/60,2+i/60,{});
-    return {id,actors:world.inspectShowcase().filter(actor=>actor.visible),landmarks:world.inspectLandmarks()};
+    settlePose(frames, i => world.render(race,1/60,2+i/60,{}));
+    return {id,actors:world.inspectShowcase().filter(actor=>actor.visible),landmarks:world.inspectLandmarks(),
+      tokyoLandmarks:canvas.dataset.tokyoLandmarks,tokyoRoad:canvas.dataset.tokyoRoad};
   };
     window.worldTourReady = true;
 </script>

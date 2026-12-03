@@ -46,28 +46,33 @@ test('all seven reprofiled roads render at the sprint finish and beyond it in st
   expect(errors).toEqual([]);
 });
 
-test('Tokyo streams the real Blender landmarks on High and keeps the race live from plaza to finish', async ({ page }, info) => {
-  const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/tests/fixtures/world-tour-mid-race.html');
-  await page.waitForFunction(() => window.worldTourReady);
-  const preview = await page.evaluate(() => window.worldTourPreviewProbe('tokyo', { quality: 'high' }, 24));
-  expect(preview.landmarks.some(landmark => landmark.kind === 'tower' && landmark.visible)).toBe(true);
-  await expect(page.locator('#world')).toHaveAttribute('data-tokyo-landmarks', 'attached');
-  await expect(page.locator('#world')).toHaveAttribute('data-tokyo-road', 'high');
-  const figures = [];
-  const sectors = { crossing: 664, sBends: 3170, hairpin: 3750, stationEntry: 4782, rail: 4936,
-    stationExit: 5308, tower: 9370, finish: 9960 };
-  for (const [sector, distance] of Object.entries(sectors)) {
-    const load = await page.evaluate(at => window.worldTourSettleAt('tokyo', at), distance);
-    figures.push({ sector, ...load });
-    await page.screenshot({ path: info.outputPath(`tokyo-${sector}.png`) });
-  }
-  await writeFile(info.outputPath('render-load.json'), JSON.stringify(figures, null, 2) + '\n');
-  await info.attach('Tokyo WebGL render load', { path: info.outputPath('render-load.json'), contentType: 'application/json' });
-  expect(figures.every(frame => frame.drawCalls > 0 && frame.triangles > 0)).toBe(true);
-  expect(errors).toEqual([]);
+test.describe(() => {
+  // Match the main suite's raster scale on CPU WebGL while keeping the High asset tier.
+  test.use({ deviceScaleFactor: process.env.CI ? 0.25 : 1 });
+
+  test('Tokyo streams the real Blender landmarks on High and keeps the race live from plaza to finish', async ({ page }, info) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('/tests/fixtures/world-tour-mid-race.html');
+    await page.waitForFunction(() => window.worldTourReady);
+    const preview = await page.evaluate(() => window.worldTourPreviewProbe('tokyo', { quality: 'high' }, 24));
+    expect(preview.landmarks.some(landmark => landmark.kind === 'tower' && landmark.visible)).toBe(true);
+    expect(preview).toMatchObject({ tokyoLandmarks: 'attached', tokyoRoad: 'high' });
+    // Warm real materials at the suite viewport before taking the desktop captures.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const figures = [];
+    const sectors = { crossing: 664, sBends: 3170, hairpin: 3750, stationEntry: 4782, rail: 4936,
+      stationExit: 5308, tower: 9370, finish: 9960 };
+    for (const [sector, distance] of Object.entries(sectors)) {
+      const load = await page.evaluate(at => window.worldTourSettleAt('tokyo', at), distance);
+      figures.push({ sector, ...load });
+      await page.screenshot({ path: info.outputPath(`tokyo-${sector}.png`) });
+    }
+    await writeFile(info.outputPath('render-load.json'), JSON.stringify(figures, null, 2) + '\n');
+    await info.attach('Tokyo WebGL render load', { path: info.outputPath('render-load.json'), contentType: 'application/json' });
+    expect(figures.every(frame => frame.drawCalls > 0 && frame.triangles > 0)).toBe(true);
+    expect(errors).toEqual([]);
+  });
 });
 
 for (const [label, viewport] of Object.entries({ portrait: { width: 390, height: 844 }, landscape: { width: 844, height: 390 } })) {
@@ -78,9 +83,8 @@ for (const [label, viewport] of Object.entries({ portrait: { width: 390, height:
       page.on('pageerror', error => errors.push(error.message));
       await page.goto('/tests/fixtures/world-tour-mid-race.html');
       await page.waitForFunction(() => window.worldTourReady);
-      await page.evaluate(() => window.worldTourPreviewProbe('tokyo', { quality: 'medium' }, 24));
-      await expect(page.locator('#world')).toHaveAttribute('data-tokyo-landmarks', 'attached');
-      await expect(page.locator('#world')).toHaveAttribute('data-tokyo-road', 'medium');
+      const preview = await page.evaluate(() => window.worldTourPreviewProbe('tokyo', { quality: 'medium' }, 24));
+      expect(preview).toMatchObject({ tokyoLandmarks: 'attached', tokyoRoad: 'medium' });
       for (const [sector, distance] of [['crossing', 664], ['rail', 4936], ['tower', 9370]]) {
         await page.evaluate(at => window.worldTourSettleAt('tokyo', at), distance);
         await page.screenshot({ path: info.outputPath(`tokyo-${label}-${sector}.png`) });
@@ -100,6 +104,6 @@ test('Tokyo opens its procedural course when the detailed kit is unavailable', a
   await page.waitForFunction(() => window.worldTourReady);
   const result = await page.evaluate(() => window.worldTourPreviewProbe('tokyo', { quality: 'medium' }, 12));
   expect(result.landmarks.some(landmark => landmark.kind === 'tower' && landmark.visible)).toBe(true);
-  await expect(page.locator('#world')).toHaveAttribute('data-tokyo-landmarks', /^fallback:/);
+  expect(result.tokyoLandmarks).toMatch(/^fallback:/);
   expect(errors).toEqual([]);
 });
