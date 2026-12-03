@@ -17,24 +17,29 @@ const shot = (page, info, name) => process.env.UI_POLISH_SHOTS && page.screensho
   path: info.outputPath(name), animations: 'disabled', scale: 'css', timeout: ciTimeout(20_000),
 });
 
-test('desktop Home leaves the track scene unshaded', async ({ page }, info) => {
+test('desktop Home shades the briefing edges without blocking the track scene', async ({ page }, info) => {
   await page.goto('/');
   await expect(page.locator('#world')).toBeVisible();
-  await shot(page, info, 'unshaded-home-desktop.png');
-  await expect(page.locator('.scene-shade')).toHaveCSS('background-image', 'none');
+  await shot(page, info, 'desktop-home-briefing-shade.png');
+  await expect(page.locator('.scene-shade')).toHaveCSS('background-image', /linear-gradient.*rgba\(0, 0, 0, 0\)/);
+  await expect(page.locator('.scene-shade')).toHaveCSS('pointer-events', 'none');
   await expect(page.locator('.topbar')).toHaveCSS('background-image', 'none');
 });
 
 test.describe('rotating a touch device on Home', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('leaves the track scene unshaded in each orientation and on tablets', async ({ page }, info) => {
+  test('keeps portrait edge paint passive and preserves the unshaded landscape and tablet scene', async ({ page }, info) => {
     await page.goto('/');
     await expect(page.locator('#world')).toBeVisible();
     for (const [width, height] of [[390, 844], [844, 390], [820, 1180]]) {
       await page.setViewportSize({ width, height });
       await shot(page, info, `unshaded-home-${width}x${height}.png`);
-      await expect.soft(page.locator('.scene-shade')).toHaveCSS('background-image', 'none', { timeout: ciTimeout(2000) });
+      const shade = page.locator('.scene-shade');
+      if (width === 390) {
+        await expect.soft(shade).toHaveCSS('background-image', /linear-gradient.*rgba\(0, 0, 0, 0\)/, { timeout: ciTimeout(2000) });
+        await expect(shade).toHaveCSS('pointer-events', 'none');
+      } else await expect.soft(shade).toHaveCSS('background-image', 'none', { timeout: ciTimeout(2000) });
       await expect.soft(page.locator('.topbar')).toHaveCSS('background-image', 'none', { timeout: ciTimeout(2000) });
       const fallbackShade = await page.locator('#upcoming-scene').evaluate(el => getComputedStyle(el, '::after').backgroundImage);
       expect.soft(fallbackShade, 'the concept-image fallback also leaves the scene unshaded').toBe('none');

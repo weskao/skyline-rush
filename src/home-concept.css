@@ -71,7 +71,7 @@
   }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro #home-daily-dock .daily-card-copy small { display: none; }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro #home-daily-dock .daily-card-copy strong {
-    text-overflow: ellipsis; overflow: hidden; white-space: nowrap;
+    white-space: normal; overflow-wrap: anywhere; line-height: 1.12;
   }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro #start-button {
     height: 56px; font-size: 22px;
