@@ -69,6 +69,8 @@
 
 [小地圖及路線草案](../../../../assets-src/tokyo-afterdark/ref/japanese-neighborhood/minimap-concept.svg)採深靛底、暖白主線與朱紅工區段。青藍實線標兩段地面充電，琥珀虛線和 A／B 標記表示可駛捷徑。東京鐵塔以紅色塔形圖示標在路外。主選單、暫停和比賽全圖需由同一份主線與分岔資料生成。手機附近圖維持前進方向與公尺投影，依視窗內的分岔顯示虛線。塔形圖示和文字在狹窄空間讓道給玩家與對手標記。一般巷道依照街景呈現。
 
+[小地圖 PNG 預覽](../../../../assets-src/tokyo-afterdark/ref/japanese-neighborhood/minimap-concept.png)以 2080 × 1224 像素從同一份 SVG 輸出。
+
 現有賽道卡的鐵塔尖端貼近上緣。新版[封面候選](../../../../assets-src/tokyo-afterdark/ref/japanese-neighborhood/chooser-candidate.jpg)提供完整輪廓，純粹以住宅、轉角商店和雨夜街道形成日本街景。檔案沿用 1136 × 410 尺寸。後續把候選圖放入實際卡片，在桌面、手機直向與橫向確認鐵塔、房屋和街道都可辨識後，再決定是否換入遊戲。
 
 ## 實作與驗收待辦
