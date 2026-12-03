@@ -179,7 +179,13 @@ for (const locale of ['en', 'zh-TW']) for (const { width, height, touch } of [{ 
         return { width, height, borderRadius, content };
       });
       if (touch) {
+        const ring = await mapPaint(), drawing = await page.locator('#race-route-map > svg').boundingBox();
+        expect(ring.borderRadius).toBe('50%');
+        expect(Math.hypot(drawing.width, drawing.height)).toBeLessThan(parseFloat(ring.width));
+        await page.screenshot({ path: info.outputPath('live-portrait-radar.png'), scale: 'css' });
+        await page.emulateMedia({ forcedColors: 'active' });
         expect((await mapPaint()).content).toBe('none');
+        await expectCaptionInMap(page);
       } else {
         expect(await mapPaint()).toEqual({ width: '140px', height: '140px', borderRadius: '50%', content: '""' });
         const drawing = await page.locator('#race-route-map > svg').boundingBox();

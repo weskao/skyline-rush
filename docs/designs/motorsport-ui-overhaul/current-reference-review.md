@@ -151,3 +151,14 @@ track and mode areas move the top of the track card from about 439 to 377 CSS px
 The measured live car still clears it by about 53 px. At 360 × 800 the current
 live body leaves about 31 px above the track card. These are geometry readings on
 the project renderer, not pixel-fidelity or physical-device certification.
+
+## Portrait race instruments
+
+Tall, nonfolded phones use a round housing around the same real route SVG and
+keep the selected map scope and the distance row. The wide desktop and the compact
+or forced-color fallbacks retain their own geometry. The lower speed instrument
+adds a dark rounded plate and brighter active segments while preserving the
+size of the existing touch targets; sprint and debuff colors still come from
+their live states. Chromium checks covered both languages on 390×844 and
+portrait/landscape cockpit regressions. This does not verify physical touch
+areas or match the concept's full action-row layout.

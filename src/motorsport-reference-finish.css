@@ -442,3 +442,63 @@
     transform: skewX(-12deg);
   }
 }
+
+/* A portrait speed arc, not another panel over the road. Paint only: the
+   instrument, captions and touch hit areas keep their existing geometry. */
+@media (min-width: 360px) and (max-width: 600px) and (min-height: 800px) and (orientation: portrait) and (forced-colors: none) {
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .speedometer:not([data-debuff]) {
+    border-radius: 48% 48% 8px 8px;
+    background: radial-gradient(ellipse 62% 116% at 50% 104%, #101b2ee8 39%, #0c2032ba 67%, #020b1700 92%);
+  }
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-sprint-tier], .layout-editing, :has(#touch-controls button.is-positioned)) .speedometer:not([data-debuff]) {
+    & .speed-ticks > i.active {
+      background: linear-gradient(180deg, #c9ffff, #2bddf2 42%, #0083a1);
+      box-shadow: 0 0 4px #26c5f0a1;
+    }
+    & .speed-ticks > i.active:nth-of-type(n+18) {
+      background: linear-gradient(180deg, #fff4a7, #ffba42 41%, #fc7015);
+      box-shadow: 0 0 4px #ff9519a1;
+    }
+    & .speed-number > strong { font-style: italic; }
+  }
+}
+
+/* Tall portrait reference: a round housing behind the one real minimap. Keep
+   the dock rectangle, selected size, nearby/full setting and distance row. */
+@media (min-width: 360px) and (max-width: 600px) and (min-height: 800px) and (orientation: portrait) and (forced-colors: none) {
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info #race-route-map {
+    --portrait-radar-size: min(calc(var(--live-map-w) - 3px), calc(var(--live-map-h) - 13px));
+    isolation: isolate;
+    border-color: transparent;
+    background: none;
+  }
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info #race-route-map::before {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    z-index: -1;
+    inset-block-start: 0;
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    inline-size: var(--portrait-radar-size);
+    block-size: var(--portrait-radar-size);
+    box-sizing: border-box;
+    border: 1px solid #b9d7ed;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 50% 54%, #5eacc02c, transparent 74%),
+      var(--live-map-bg, var(--map-bg, #101b2e));
+    box-shadow: inset 0 0 0 1px #49708770, inset 0 0 9px #061121a8;
+  }
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info #race-route-map > svg {
+    inline-size: calc(var(--portrait-radar-size) * .68);
+    block-size: calc(var(--portrait-radar-size) * .68);
+    align-self: start;
+    justify-self: center;
+    margin-block-start: calc(var(--portrait-radar-size) * .14);
+    background: none;
+  }
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info #race-route-map .progress-labels {
+    text-shadow: 0 1px 3px #051023, 0 0 3px #051023;
+  }
+}

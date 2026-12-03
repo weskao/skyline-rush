@@ -648,6 +648,8 @@ for (const [name, width, height] of [['portrait', 390, 844], ['landscape', 844, 
       expect(hud.speed.bottom).toBeLessThanOrEqual(hud.charge.top);
       if (name === 'portrait') {
         expect(Math.abs(hud.speed.x + hud.speed.width / 2 - width / 2)).toBeLessThan(8);
+        await expect(page.locator('.speedometer')).toHaveCSS('border-top-left-radius', '48%');
+        await expect(page.locator('#speed')).toHaveCSS('font-style', 'italic');
       } else {
         expect(hud.speed.left).toBeGreaterThan(width * .67);
         expect(hud.map.bottom <= hud.speed.top || hud.speed.right <= hud.map.left).toBe(true);
