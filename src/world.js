@@ -483,8 +483,9 @@ export function createWorld(canvas, visual = vfxSettings()) {
         scene.background.set(palette.fog); scene.fog.color.set(palette.fog);
         sky.material.uniforms.top.value.set(palette.top); sky.material.uniforms.horizon.value.set(palette.horizon);
         sky.material.uniforms.warmth.value = palette.warmth; sky.material.uniforms.aurora.value = trackId === 'aurora' || trackId === FROSTBITE_ID ? 1 : 0;
-        sky.material.uniforms.cloudOpacity.value = trackId==='cosmic'?0:trackId==='tokyo'?.14:trackId==='alpine'?.45:trackId==='coastal'?.32:trackId==='taipei'?.36:1;
-        sky.material.uniforms.cloudTint.value.set(trackId==='alpine'?'#647575':trackId==='coastal'?'#82989a':trackId==='taipei'?'#77898b':trackId==='tokyo'?'#394354':'#4d3d60');
+        sky.material.uniforms.cloudOpacity.value = trackId==='cosmic'?0:trackId==='tokyo'?.96:trackId==='alpine'?.45:trackId==='coastal'?.32:trackId==='taipei'?.36:1;
+        sky.material.uniforms.cloudTint.value.set(trackId==='alpine'?'#647575':trackId==='coastal'?'#82989a':trackId==='taipei'?'#77898b':trackId==='tokyo'?'#192b4a':'#4d3d60');
+        sky.material.uniforms.cloudSun.value = trackId === 'tokyo' ? .12 : 1;
         applyTrackLighting(trackId, lighting, TOUR_IDS.has(trackId), palette.sun, sunlight, ambient, renderer);
         sun.visible = trackId === 'coast' || trackId === 'canyon';
         sky.visible = trackId !== 'spiral'; // Sky Spiral draws its own dome.
@@ -526,7 +527,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
       if(tour){
         const base=trackId==='cosmic'?.62:trackId==='tokyo'?.8:.98;
         ambient.intensity=base*(1-.67*tunnelFade);
-        sunlight.intensity=.75*(1-.88*tunnelFade);
+        sunlight.intensity=(trackId==='tokyo'?.49:.75)*(1-.88*tunnelFade);
         tunnelLights.forEach((light,i)=>{
           light.visible=trackId==='alpine'; // constant per track: a changing visible-light count recompiles every lit shader (black flash at the bore)
           light.intensity=.65*tunnelFade;

@@ -3,7 +3,7 @@
 from kit_pieces import panel
 
 
-def frontage(piece, style):
+def frontage(piece, style, *, medium=False):
     shop = style == "shop"
     width = 9.2 if shop else 8.4
     depth = 6.0
@@ -21,6 +21,13 @@ def frontage(piece, style):
                (-ridge,0,7.5), (ridge,0,7.5)],
               [(0,1,5,4), (1,2,5), (2,3,4,5), (3,0,4), (3,2,1,0)], tile)
     piece.box((0, 0, 7.52), (2 * ridge + .12, .26, .16), "505864")
+    if not medium:
+        # Follow the slope from the street-facing eave to the roof ridge.
+        for i in range(-3, 4):
+            bottom, top = i * x / 4.2, i * ridge / 4.2
+            piece.add([(bottom - .055, -y, 5.826), (bottom + .055, -y, 5.826),
+                       (top + .035, 0, 7.526), (top - .035, 0, 7.526)],
+                      [(0, 1, 2, 3)], "586170")
     for level in (1.6, 4.32):
         for center in (-width / 4, width / 4):
             panel(piece, center, front - .02, level, 3.15, 1.55, -1, timber)
@@ -39,3 +46,12 @@ def frontage(piece, style):
         piece.cylinder(-2.1, front - 1.25, .2, .53, 1.6, "405b43", top=.28, sides=6)
         panel(piece, 2.3, front - .05, 1.26, 1.22, 2.1, -1, timber)
         panel(piece, 3.13, front - .06, 2.3, .16, .26, -1, "fff1ce")
+    if style == "hip":
+        # Set the concrete pole and transformer above the eaves, inside the frontage footprint.
+        x, y = 3.25, front - 1.36
+        piece.cylinder(x, y, 0, .24, 9.28, "9a9890", top=.13, sides=5)
+        piece.box((x, y, 8.74), (1.68, .18, .15), "626765")
+        if not medium:
+            piece.cylinder(x - .46, y, 7.52, .29, .82, "626765", sides=5)
+            for offset in (-.61, .61):
+                panel(piece, x + offset, y - .07, 8.91, .18, .23, -1, "a09e92")

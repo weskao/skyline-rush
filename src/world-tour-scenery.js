@@ -4,6 +4,7 @@ import { RACE_TRACKS } from './game.js';
 import { trackPoint, trackFrame } from './track-paths.ts';
 import { detailModels } from './world-tour-details.js';
 import { isTokyoLandmarkDistrict, isTokyoStationDistrict } from './tokyo-layout.ts';
+import { createTokyoStreets } from './tokyo-streets.ts';
 export { DETAIL_KINDS, detailSetPlan } from './world-tour-details.js';
 
 // Absolute distance anchors: reusing a chunk never restarts an animation or
@@ -300,7 +301,8 @@ export function createSceneryKit() {
   }
   // Continuous sculpted rock / coast ribbons with *absolute* distance-based
   // noise. Adjacent 120m sections share the same endpoint and do not pop.
-  function terrain(trackId,chunk,low=false,endless=false){
+  /** @param {import('./tokyo-streets.ts').TokyoStreetQuality | null} [streets] */
+  function terrain(trackId,chunk,low=false,endless=false,streets=null){
     if(!['alpine','coastal','tokyo'].includes(trackId))return null;
     const length=RACE_TRACKS[trackId].length, root=new THREE.Group();
     root.name='terrain:'+trackId+':'+chunk;
@@ -308,6 +310,7 @@ export function createSceneryKit() {
     const start=chunk*SCENERY_CHUNK_METRES;
     const end=endless?start+SCENERY_CHUNK_METRES:Math.min(start+SCENERY_CHUNK_METRES,length);
     if(start>=end)return root;
+    if(trackId==='tokyo'&&streets)return createTokyoStreets(start,end,streets);
     for(const side of [-1,1]){
       const vertices=[],index=[];
       for(let j=0;j<=strips;j++){

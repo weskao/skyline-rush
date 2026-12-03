@@ -1,0 +1,75 @@
+import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three';
+import { trackFrame } from './track-paths.ts';
+
+export type TokyoStreetQuality = 'medium' | 'high';
+
+const paving = new MeshStandardMaterial({
+  name: 'Tokyo street paving',
+  roughness: .91,
+  vertexColors: true,
+  side: DoubleSide,
+});
+
+// The upper edges stay below the branch decks where the roads cross the verge.
+const bands = [
+  [15, 16.1, -.12, -.12],
+  [16.1, 16.35, -.12, -.025],
+  [16.35, 17.35, -.025, -.025],
+  [17.35, 17.68, -.025, -.025],
+  [17.68, 21.9, -.025, -.025],
+  [21.9, 24.6, -.025, -.115],
+  [24.6, 48, -.115, -.12],
+  [48, 123, -.12, -.12],
+] as const;
+const city = ['34414e', '75766e', '565953', 'b49556', '565953', '44504e', '38414b', '263041'].map(hex => new Color('#' + hex));
+const homes = ['373c42', '847b68', '655d50', 'ac8c50', '655d50', '4c5046', '3e4547', '263041'].map(hex => new Color('#' + hex));
+const station = ['313d49', '747a78', '606767', 'c6a252', '606767', '4c5c5e', '3a4953', '263041'].map(hex => new Color('#' + hex));
+const park = ['34414e', '75766e', '565953', 'b49556', '565953', '394e3e', '314638', '273d37'].map(hex => new Color('#' + hex));
+
+function streetPalette(distance: number, side: number) {
+  if (distance >= 1376 && distance < 3120) return homes;
+  if (side < 0 && distance >= 3370 && distance < 4520) return park;
+  if (distance >= 4630 && distance < 5450) return station;
+  return city;
+}
+
+export function createTokyoStreets(start: number, end: number, quality: TokyoStreetQuality) {
+  const root = new Group();
+  root.name = 'Tokyo curbs and sidewalks';
+  const segments = Math.ceil((end - start) / (quality === 'high' ? 8 : 12));
+  const frames = Array.from({ length: segments + 1 }, (_, i) =>
+    trackFrame('tokyo', start + (end - start) * i / segments, true));
+  const color = new Color();
+  for (const side of [-1, 1]) {
+    const palette = streetPalette((start + end) / 2, side);
+    const positions: number[] = [], colors: number[] = [], indices: number[] = [];
+    for (let i = 0; i < segments; i++) {
+      for (const [column, [near, far, nearY, farY]] of bands.entries()) {
+        const shade = quality === 'high' && column >= 2 && column <= 6
+          ? .975 + .065 * Math.sin((start + i) * 2.5 + side)
+          : 1;
+        color.copy(palette[column]!).multiplyScalar(shade);
+        const base = positions.length / 3;
+        for (const { point, right, up } of [frames[i]!, frames[i + 1]!]) {
+          for (const [lateral, height] of [[near, nearY], [far, farY]] as const) {
+            positions.push(point.x + right[0] * side * lateral + up[0] * height,
+              point.y + right[1] * side * lateral + up[1] * height,
+              point.z + right[2] * side * lateral + up[2] * height);
+            colors.push(color.r, color.g, color.b);
+          }
+        }
+        if (side > 0) indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+        else indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
+      }
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    const surface = new Mesh(geometry, paving);
+    surface.userData.ownGeometry = true;
+    root.add(surface);
+  }
+  return root;
+}

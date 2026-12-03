@@ -4,7 +4,7 @@ import { trackPoint, trackFrame } from './track-paths.ts';
 import { ROAD_UV_METRES, roadRibbon } from './geometry.ts';
 import { createTokyoScenery } from './tokyo-scenery.ts';
 import { createTokyoShortcutRoad } from './tokyo-shortcut-road.ts';
-import { TOKYO_CROSSING, isTokyoLandmarkDistrict } from './tokyo-layout.ts';
+import { TOKYO_CROSSING } from './tokyo-layout.ts';
 import { makeLandmark } from './world-tour-landmarks.js';
 import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, propParts, clearOfRoad, DETAIL_KINDS, detailSetPlan } from './world-tour-scenery.js';
 import { createTunnelKit } from './world-tour-tunnels.js'; import { createWorldTourMotion } from './world-tour-motion.js';
@@ -95,6 +95,7 @@ export function roadObstacles(id){
 export const endlessRoadObstacles=createEndlessObstacleWindow(WORLD_THEMES,landmarkSafePlan,solidParts,SCENERY_CHUNK_METRES);
 export function createWorldTourScene(scene){
   const group=new THREE.Group();group.name='World Tour authored scenery';group.visible=false;scene.add(skipHiddenMatrixWork(group));
+  const roadEnvironment = scene.environment;
   const geometry=roadRibbon(ROWS);
   const [positions,normals,indices]=[geometry.attributes.position.array,geometry.attributes.normal.array,geometry.index.array];
   const roadMat=new THREE.MeshStandardMaterial({color:'#253446',metalness:.035,roughness:.93,side:THREE.DoubleSide});
@@ -169,15 +170,16 @@ export function createWorldTourScene(scene){
       changed=true;
       const chunk=new THREE.Group();chunk.name='world-tour-'+id+'-chunk-'+index;chunk.userData.chunkIndex=index;
       for(const item of [...detailPlan(id,index,level,true),...detailSetPlan(id,index,level,landmarkBlocker(id),true)]){
-        if (tokyo?.active && isTokyoLandmarkDistrict(item.distance) &&
-          (item.kind === 'train' || item.kind === 'rail-viaduct' || item.kind === 'night-shop') && !solidParts(id,item).length) continue;
-        if (id === 'tokyo' && !endlessActive && !solidParts(id,item).length && blocksTokyoBranch(item)) continue;
-        const prop=kit.build(id,item.kind,item.size);
+        const solid = id === 'tokyo' && solidParts(id, item).length > 0;
+        if (tokyo?.active && ['train', 'rail-viaduct', 'night-shop', 'sign-stack'].includes(item.kind) && !solid) continue;
+        if (id === 'tokyo' && !endlessActive && !solid && blocksTokyoBranch(item)) continue;
+        const model = tokyo?.active ? tokyo.roadside(item.kind, item.size, level, propParts(item.kind)) : undefined;
+        const prop = model ?? kit.build(id,item.kind,item.size);
         kit.place(prop,id,item.distance,item.side*item.offset,
           terrainHeight(id,item.distance,item.side,item.offset));
         chunk.add(prop);
       }
-      const earth=kit.terrain(id,index,level==='low',true);
+      const earth=kit.terrain(id,index,level==='low',true,tokyo?.active ? level==='medium'?'medium':'high' : null);
       if(earth)chunk.add(earth);
       chunk.add(tunnelKit.buildChunk(id,index,sections,!!tokyo?.active));
       // One-time static batching keeps every model/material, greatly reducing
@@ -193,6 +195,7 @@ export function createWorldTourScene(scene){
     const sample=new THREE.Group();sample.name='shader rack '+id;sample.visible=false;
     for(const kind of [...SCENERY_KINDS[id],...DETAIL_KINDS[id]])for(let i=0;i<3;i++)sample.add(kit.build(id,kind));
     const earth=kit.terrain(id,0);if(earth)sample.add(earth);
+    const streets=id==='tokyo'&&kit.terrain(id,0,false,false,'medium');if(streets)sample.add(streets);
     sample.add(tunnelKit.buildChunk(id,0,['tunnel','tunnel','tunnel','boost-tunnel'].map(type=>({type,from:0,to:SCENERY_CHUNK_METRES}))));
     batchStaticChunk(sample);
     for(const kind of [...SCENERY_KINDS[id],...DETAIL_KINDS[id]])sample.add(kit.build(id,kind)); // plain variant, as in a chunk with under three copies
@@ -298,7 +301,7 @@ export function createWorldTourScene(scene){
         if (previous !== tokyo.active) { clearChunks(); cachedOrigin = null; }
       },
       pave(material) {
-        if (material) { material.side = THREE.DoubleSide; material.envMapIntensity = .28; material.name = 'tokyo_asphalt'; }
+        if (material) { material.side = THREE.DoubleSide; material.envMap = roadEnvironment; material.envMapIntensity = .12; material.color.set('#8993a1'); material.name = 'tokyo_asphalt'; }
         road.material = material ?? roadMat; branchRoad?.pave(road.material);
       },
     },

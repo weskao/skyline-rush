@@ -10,6 +10,7 @@ export interface TokyoPlacement {
   yaw?: number;
   height?: number;
   branch?: 'A' | 'B';
+  highOnly?: true;
   scale?: readonly [number, number, number];
 }
 
@@ -22,11 +23,18 @@ export const isTokyoLandmarkDistrict = (at: number) =>
   isTokyoStationDistrict(at) || (at >= 9080 && at <= 10_450);
 
 export function tokyoPlacements(): TokyoPlacement[] {
-  const rows: TokyoPlacement[] = [];
+  const rows: TokyoPlacement[] = [
+    { piece: 'crossing_signal', at: 698, lateral: -15.8 },
+    { piece: 'crossing_signal', at: 766, lateral: -15.8 },
+  ];
   for (const side of [-1, 1]) {
     for (let index = -1; index <= 1; index += 1) {
       rows.push({ piece: index === 0 ? 'crossing_podium' : 'retail_corner', at: TOKYO_CROSSING + index * 36,
         lateral: side * 34, yaw: -side * Math.PI / 2 });
+    }
+    for (const at of [606, 809]) {
+      rows.push({ piece: 'noren_shop', at: at + side * 9, lateral: side * 22.8,
+        yaw: -side * Math.PI / 2 });
     }
     for (let station = 3140; station < 4590; station += 24) {
       rows.push({ piece: 'work_barrier', at: station, lateral: side * 14 });
@@ -38,8 +46,12 @@ export function tokyoPlacements(): TokyoPlacement[] {
   rows.push({ piece: 'work_crane', at: 4052, lateral: 61 }, { piece: 'work_crane', at: 4312, lateral: 66, yaw: Math.PI });
   for (let at = TOKYO_RAIL.from + 14; at < TOKYO_RAIL.to; at += 28) {
     rows.push({ piece: 'rail_span', at, lateral: 0, scale: [1, TOKYO_RAIL.heightScale, 1] });
+    rows.push({ piece: 'rail_span_detail', at, lateral: 0, scale: [1, TOKYO_RAIL.heightScale, 1], highOnly: true });
   }
   rows.push(
+    { piece: 'noren_shop', at: 4770, lateral: -26, yaw: Math.PI / 2 },
+    { piece: 'house_hip', at: 4802, lateral: 24, yaw: -Math.PI / 2 },
+    { piece: 'noren_shop', at: 4858, lateral: 26, yaw: -Math.PI / 2 },
     { piece: 'station_wayfinding_pylon', at: 4812, lateral: -17, yaw: Math.PI / 2 },
     { piece: 'station_stair_canopy', at: 4828, lateral: -19, yaw: Math.PI / 2 },
     { piece: 'station_kiosk', at: 4848, lateral: -19, yaw: Math.PI / 2 },
@@ -95,8 +107,34 @@ export function tokyoPlacements(): TokyoPlacement[] {
       scale: [1, .55 + (at % 210) / 280, 1] });
     rows.push({ piece: 'office_mid', at: at + 35, lateral: -154, yaw: Math.PI / 2, scale: [.84, .76, .72] });
   }
+  for (const [start, end, spacing] of [[640, 795, 112], [1420, 3080, 76], [3540, 4480, 106],
+    [4680, 4850, 82], [5335, 6090, 98], [6350, 8890, 126], [9190, 10_180, 116]]) {
+    for (let at = start, index = 0; at < end; at += spacing, index++) {
+      const side = (at >= 3360 && at <= 4600) || index % 3 === 1 ? 1 : -1;
+      const scale = .86 + .19 * Math.sin(at * .034);
+      rows.push({ piece: 'street_tree', at, lateral: side * 18.75, yaw: Math.sin(at), scale: [scale, 1.05, scale] });
+      rows.push({ piece: 'street_tree', at: at + 13, lateral: side * 28, yaw: Math.cos(at),
+        scale: [scale * 1.15, 1.17, scale * 1.15], highOnly: true });
+    }
+  }
+  for (const at of [3508, 3570, 3640, 3760, 4150, 4460]) {
+    rows.push({ piece: 'street_tree', at, lateral: -22.4, scale: [.62, .44, .62] });
+  }
+  // Frame the plaza with low greenery and keep the background city behind the tower.
+  for (let at = 3440; at <= 4460; at += 53) {
+    const spread = .86 + .16 * Math.sin(at * .027);
+    rows.push({ piece: 'street_tree', at, lateral: -38 - 9 * Math.sin(at * .019),
+      yaw: at * .1, scale: [spread, .88, spread] });
+    rows.push({ piece: 'street_tree', at: at + 18, lateral: -65 - 8 * Math.cos(at * .017),
+      yaw: at * .13, scale: [spread, 1.08, spread], highOnly: true });
+  }
+  for (let at = 3450; at <= 4290; at += 93) {
+    rows.push({ piece: 'office_mid', at, lateral: -213 - 23 * Math.sin(at * .008), yaw: Math.PI / 2,
+      scale: [.88, .39 + .14 * Math.cos(at * .031), .85] });
+  }
   const road = profileRoad('tokyo')!;
-  const clearance = { office_mid: 20, office_tall: 23, retail_corner: 21, house_gable: 7, house_hip: 7, noren_shop: 7 };
+  const clearance = { office_mid: 20, office_tall: 23, retail_corner: 21,
+    house_gable: 7, house_hip: 7, noren_shop: 7, street_tree: 3 };
   const clearRows = rows.filter(item => {
     const radius = clearance[item.piece as keyof typeof clearance];
     if (radius === undefined) return true;

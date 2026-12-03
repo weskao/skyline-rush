@@ -2919,11 +2919,14 @@ body:not([data-hud-map-visible="false"]) #race-route-map[data-streaming] > .prog
   body:not([data-phase="ready"], [data-fold-axis], [data-hud-map-visible="false"]) .fuel-heading { gap: 6px; }
 }
 
-.track-route-map[data-theme="tokyo"],.race-route-map[data-theme="tokyo"] { --map-line:#ebe4d3; --map-bg:#161a2b; }
+:is(.track-route-map,.race-route-map,#route-map-preview)[data-theme="tokyo"] {
+  --map-line:#ebe4d3; --map-bg:#161a2b;
+  --tokyo-charge:#50e5eb; --tokyo-shortcut:#ffca63; --tokyo-tower:#ff705a;
+}
 .route-tokyo-features { pointer-events:none; }
 .route-tokyo-works { stroke:#db705f; stroke-width:1.35px; }
-.route-tokyo-charge { stroke:#50e5eb; stroke-width:2.3px; }
-.route-tokyo-shortcut { stroke:#ffca63; stroke-width:1.5px; stroke-dasharray:2 1.5; }
-.route-tokyo-tower { stroke:#ff705a; stroke-width:1.25px; stroke-linecap:round; }
+.route-tokyo-charge { stroke:var(--tokyo-charge); stroke-width:2.3px; }
+.route-tokyo-shortcut { stroke:var(--tokyo-shortcut); stroke-width:1.5px; stroke-dasharray:2 1.5; }
+.route-tokyo-tower { stroke:var(--tokyo-tower); stroke-width:1.25px; stroke-linecap:round; }
 .route-tokyo-label { fill:#ffe3a0; stroke:#171a29; stroke-width:1.2; paint-order:stroke; font:bold 5px sans-serif; }
 .track-card-select .route-tokyo-label { display:none; }

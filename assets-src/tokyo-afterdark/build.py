@@ -11,7 +11,8 @@ sys.path.insert(0, str(HERE))
 
 from neighborhood import frontage
 from kit_geometry import Piece, delivery_materials
-from kit_pieces import barrier, crane, facade, rail_span, service_hall, tower, train
+from kit_pieces import barrier, crane, facade, rail_span, rail_span_detail, service_hall, tower, train
+from street_furniture import crossing_signal, street_tree, vending, viaduct
 
 
 def build():
@@ -26,14 +27,23 @@ def build():
         "house_gable": lambda p: frontage(p, "gable"),
         "house_hip": lambda p: frontage(p, "hip"),
         "noren_shop": lambda p: frontage(p, "shop"),
+        "house_gable_medium": lambda p: frontage(p, "gable", medium=True),
+        "house_hip_medium": lambda p: frontage(p, "hip", medium=True),
+        "noren_shop_medium": lambda p: frontage(p, "shop", medium=True),
         "crossing_podium": lambda p: facade(p, "podium"),
+        "crossing_signal": crossing_signal,
         "retail_corner": lambda p: facade(p, "corner"),
         "office_mid": lambda p: facade(p, "mid"),
         "office_tall": lambda p: facade(p, "tall"),
         "tower": tower,
         "tower_far": lambda p: tower(p, far=True),
         "rail_span": rail_span,
-        "commuter_car": train,
+        "rail_span_detail": rail_span_detail,
+        "commuter_car": lambda p: train(p, high=True),
+        "commuter_car_medium": train,
+        "street_vending": vending,
+        "street_viaduct": viaduct,
+        "street_tree": street_tree,
         "work_crane": crane,
         "work_barrier": barrier,
         "service_hall": service_hall,

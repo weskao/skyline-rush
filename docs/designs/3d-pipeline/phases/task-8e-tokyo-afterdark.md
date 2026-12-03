@@ -11,20 +11,20 @@ The course retains its 10 km sprint. The open-air crossing is at 0.712 km. A pai
 - [ImageGen concepts and prompts](../../../../assets-src/tokyo-afterdark/ref/README.md) cover the aerial view, crossing, construction, rail and tower. The concepts guided the shape and palette. The shared game frame supplied the metres.
 - [Asset brief, materials and record keys](../../../../assets-src/tokyo-afterdark/asset-brief.md).
 - [Route plan](../track-profiles/tokyo/06-route-plan.svg), [elevation](../track-profiles/tokyo/07-longitudinal-profile.svg) and [rail cross-section](../track-profiles/tokyo/08-cross-section.svg).
-- The street frames use a cyan and rose plaza, amber construction and rail lights, and warm vermilion tower steel. The in-game sky uses Tokyo’s navy procedural sky and shared neutral reflection environment. The night scene in Blender uses original materials and local lights for a separate visual review. Tokyo’s default preset rains.
-- The redesigned driving line uses finite layout 6, road layout 3 and mixed Tokyo cup layout 10. The Firestore rules allow the new best key and retain historical keys. The Firebase emulator passed all five rule tests. Production rules deployment requires a release decision.
+- The street frames use a blue-hour sky, warm shopfronts, amber construction and rail lights, and orange-red tower steel. The Blender master contains the same route-registered sidewalks and utility wires. Tokyo’s default preset rains.
+- The redesigned driving line uses `tokyo@7` for finite racing, road layout 4 and mixed Tokyo cup layout 11. The Firestore rules allow the new best key and retain historical keys. The Firebase emulator passed all five rule tests. Production rules deployment requires a release decision.
 
 ## Blender delivery and game integration
 
 | File | Purpose |
 | --- | --- |
 | `assets-src/tokyo-afterdark/tokyo-route-blockout.blend` | Editable road and district massing from the shipped frame, with five review cameras |
-| `assets-src/tokyo-afterdark/tokyo-night-scene.blend` | Assembled night scene with the detailed Blender kit, real route, Cycles night lights and two station review cameras |
+| `assets-src/tokyo-afterdark/tokyo-night-scene.blend` | Assembled night scene with the Blender kit, main road, both shortcuts, shared sidewalks and cables, and ten review cameras |
 | `assets-src/tokyo-afterdark/tokyo-afterdark.blend` | Exportable mesh and material master |
-| `public/models/tokyo-afterdark/tokyo-afterdark.glb` | Meshopt kit, 303,240 bytes, 22,208 triangles, six materials and 19 named pieces including five Medium variants |
+| `public/models/tokyo-afterdark/tokyo-afterdark.glb` | Meshopt kit, 304,464 bytes, 19,848 triangles and 66 mesh primitives across quality variants |
 | `assets-src/tokyo-station-street/` | Editable station stair canopy, lantern kiosk, wayfinding pylon and driver-height preview from the independent Codex thread |
 
-The city, rail, tower and construction pieces are original Skyline Rush geometry. The wet road reuses the existing CC0 `neon-asphalt` texture set with stable world-distance UVs. Medium and above stream the Blender pieces. Low and a failed GLB load keep the procedural course. The tower’s far model preserves the same bounds. The rail span clears the 24 m deck and follows the game’s 4 m car-height constraint. The moving commuter stays above the road. Random roadside trains stay outside the driving surface in the landmark districts.
+The city, rail, tower and construction pieces are original Skyline Rush geometry. The wet road reuses the existing CC0 `neon-asphalt` texture set with stable world-distance UVs. Medium streams the simplified store fronts, residential roofs and commuter cars. High adds roof and façade details, a denser verge, rail trim, overhead cables and the wet light reflection pass. Low and a failed GLB load keep the procedural course. The tower’s far model preserves the same bounds. The rail span clears the 24 m deck and follows the game’s 4 m car-height constraint. The moving commuter stays above the road. Roadside trains and flyovers that are part of the obstacle layout preserve their existing bounds.
 
 Rebuild the route study with Blender and a Node version supported by the project.
 

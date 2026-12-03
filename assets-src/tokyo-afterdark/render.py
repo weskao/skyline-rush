@@ -55,6 +55,16 @@ def render(views):
 
     for item in route["placements"]:
         place(item)
+    wires = bpy.data.curves.new("Crossarm wire runs", "CURVE")
+    wires.dimensions = "3D"
+    wires.bevel_depth = .024
+    for run in route["utilityCables"]:
+        strand = wires.splines.new("POLY")
+        strand.points.add(len(run) - 1)
+        for point, coordinate in zip(strand.points, run):
+            point.co = (*coordinate, 1)
+    wires.materials.append(material("Utility cable", (.019, .023, .032)))
+    kit.objects.link(bpy.data.objects.new("Crossarm wire runs", wires))
     tower = route["tower"]
     tower_center = position(tower["at"], -tower["offset"], 0)
     tower_forward = frame(tower["at"])[2]
@@ -70,6 +80,16 @@ def render(views):
         faces = [(i, i + 1, i + 3, i + 2) if sign > 0 else (i + 2, i + 3, i + 1, i)
                  for i in range(0, len(vertices) - 2, 2)]
         mesh(f"Street ground {sign}", vertices, faces, concrete, ground)
+    paving = material("Tokyo curb, sidewalk and tactile paving", (.3, .3, .3))
+    paving_shader = next(node for node in paving.node_tree.nodes if node.type == "BSDF_PRINCIPLED")
+    paving_shader.inputs["Roughness"].default_value = .91
+    paving_color = paving.node_tree.nodes.new("ShaderNodeVertexColor")
+    paving_color.layer_name = "Finish"
+    paving.node_tree.links.new(paving_color.outputs["Color"], paving_shader.inputs["Base Color"])
+    streets = route["streets"]
+    pavement = mesh("Tokyo route-registered curb and sidewalks", streets["vertices"], streets["faces"], paving, ground)
+    finish = pavement.data.color_attributes.new(name="Finish", type="FLOAT_COLOR", domain="POINT")
+    finish.data.foreach_set("color", [channel for rgba in streets["colors"] for channel in rgba])
     asphalt = bpy.data.materials["Road | dark graphite"]
     tree = asphalt.node_tree
     shader = next(node for node in tree.nodes if node.type == "BSDF_PRINCIPLED")

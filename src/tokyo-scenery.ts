@@ -1,18 +1,21 @@
 import {
-  DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Object3D, Vector3,
-  type BufferGeometry, type Material, type MeshStandardMaterial,
+  Box3, BufferGeometry, DynamicDrawUsage, Float32BufferAttribute, Group, InstancedMesh,
+  LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, Object3D, Vector3,
+  type Material, type MeshStandardMaterial,
 } from 'three';
-import { TOKYO_MEDIUM_PIECES, TOKYO_PIECES } from './model-manifest-tokyo.ts';
+import { TOKYO_MEDIUM_PIECES, TOKYO_PIECES, TOKYO_ROADSIDE_PIECES } from './model-manifest-tokyo.ts';
 import { TOKYO_RAIL, TOKYO_TOWER, tokyoPlacements, type TokyoPlacement } from './tokyo-layout.ts';
 import { tokyoDriverFrame } from './tokyo-shortcuts.ts';
 import { trackFrame } from './track-paths.ts';
 import { REFLECT_LAYER } from './wet-reflection.ts';
+import { tokyoUtilityCableRuns } from './tokyo-utility-cables.ts';
 
 const TRACK = 'tokyo';
 const WINDOW = 65;
 const BACK = 200;
 const AHEAD = 1200;
 const drafts = tokyoPlacements();
+const roadsidePieces = { train: 'commuter_car', 'rail-viaduct': 'street_viaduct', vending: 'street_vending' } as const;
 type Piece = (typeof TOKYO_PIECES)[number];
 type KitMesh = Mesh<BufferGeometry, MeshStandardMaterial>;
 type Pool = { sources: KitMesh[]; instances: InstancedMesh[]; count: number };
@@ -36,12 +39,14 @@ export function createTokyoScenery() {
   const frame = new Matrix4(), merged = new Matrix4(), dummy = new Object3D();
   const right = new Vector3(), up = new Vector3(), back = new Vector3();
   const pools = new Map<string, Pool>();
+  const roadsideModels = new Map<string, Group>();
   const lamps = new Map<Material, MeshBasicMaterial>();
   const tower = new Group();
   tower.name = 'World Tour landmark: tower';
   tower.userData.entry = { kind: 'tower', at: TOKYO_TOWER.at };
   root.add(tower);
   let nearTower: Group | undefined, farTower: Group | undefined;
+  let cables: LineSegments | undefined;
   let enabled = false, cell = -1, tier = '', loaded = false;
   const trains: TokyoPlacement[] = Array.from({ length: 3 }, (_, index) =>
     ({ piece: 'commuter_car', at: 4948 + index * 24, lateral: -3, height: 8.55 * TOKYO_RAIL.heightScale }));
@@ -67,7 +72,7 @@ export function createTokyoScenery() {
     target.updateMatrix();
   }
 
-  function makeTower(sources: KitMesh[], name: Piece): Group {
+  function makeModel(sources: KitMesh[], name: string): Group {
     const model = new Group();
     model.name = name;
     for (const source of sources) {
@@ -75,32 +80,80 @@ export function createTokyoScenery() {
       const mesh = new Mesh(source.geometry, material);
       mesh.matrix.copy(source.matrixWorld);
       mesh.matrixAutoUpdate = false;
+      mesh.matrixWorldNeedsUpdate = true;
       if (material !== source.material) mesh.layers.enable(REFLECT_LAYER);
       model.add(mesh);
     }
-    tower.add(model);
     return model;
+  }
+
+  function fitTo(model: Group, target: Box3) {
+    model.updateMatrixWorld(true);
+    const bounds = new Box3().setFromObject(model);
+    const fit = new Group();
+    fit.add(model);
+    fit.scale.copy(target.getSize(new Vector3()).divide(bounds.getSize(new Vector3())));
+    fit.position.copy(target.min).sub(bounds.min.multiply(fit.scale));
+    return fit;
+  }
+
+  function roadside(kind: string, size: number, quality: string, parts: readonly Box3[]) {
+    const piece = roadsidePieces[kind as keyof typeof roadsidePieces];
+    if (!enabled || !piece) return undefined;
+    const carName = quality === 'medium' ? TOKYO_MEDIUM_PIECES.commuter_car ?? 'commuter_car' : 'commuter_car';
+    const name = piece === 'commuter_car' ? carName : piece;
+    const key = kind === 'rail-viaduct' ? name + ':' + carName : name;
+    let fitted = roadsideModels.get(key);
+    if (!fitted) {
+      const model = makeModel(pools.get(name)!.sources, name);
+      if (kind === 'train') model.rotation.y = Math.PI / 2;
+      if (kind === 'rail-viaduct') {
+        const car = makeModel(pools.get(carName)!.sources, carName);
+        car.rotation.y = Math.PI / 2;
+        model.add(fitTo(car, new Box3(new Vector3(-12, 17.5, -2), new Vector3(12, 22.5, 2))));
+      }
+      const obstacle = new Box3();
+      for (const part of parts) obstacle.union(part);
+      // Vending is decorative; only the trains and piers retain the legacy obstacle envelope.
+      fitted = new Group();
+      fitted.name = 'Tokyo roadside ' + kind;
+      fitted.add(kind === 'vending' ? model : fitTo(model, obstacle));
+      roadsideModels.set(key, fitted);
+    }
+    const result = fitted.clone();
+    result.scale.setScalar(size);
+    return result;
   }
 
   function detach(): void {
     for (const pool of pools.values()) for (const mesh of pool.instances) { mesh.removeFromParent(); mesh.dispose(); }
     for (const lamp of lamps.values()) lamp.dispose();
-    tower.clear(); pools.clear(); lamps.clear();
+    if (cables) {
+      cables.removeFromParent();
+      cables.geometry.dispose();
+      (cables.material as LineBasicMaterial).dispose();
+      cables = undefined;
+    }
+    tower.clear(); pools.clear(); lamps.clear(); roadsideModels.clear();
     nearTower = farTower = undefined;
     root.visible = enabled = loaded = false; cell = -1;
   }
 
   function attach(source: Object3D): void {
     source.updateMatrixWorld(true);
+    function sourcesOf(name: string) {
+      const sources: KitMesh[] = [];
+      source.getObjectByName(name)?.traverse(child => { if ((child as KitMesh).isMesh) sources.push(child as KitMesh); });
+      if (!sources.length) throw new Error(`Missing Tokyo Blender model ${name}`);
+      return sources;
+    }
     for (const piece of TOKYO_PIECES) {
       const capacity = windowCapacity(piece);
       const medium = TOKYO_MEDIUM_PIECES[piece];
       for (const name of medium ? [piece, medium] : [piece]) {
-        const sources: KitMesh[] = [];
-        source.getObjectByName(name)?.traverse(child => { if ((child as KitMesh).isMesh) sources.push(child as KitMesh); });
-        if (!sources.length) throw new Error(`Missing Tokyo Blender model ${name}`);
-        if (piece === 'tower') { nearTower = makeTower(sources, piece); continue; }
-        if (piece === 'tower_far') { farTower = makeTower(sources, piece); continue; }
+        const sources = sourcesOf(name);
+        if (piece === 'tower') { nearTower = makeModel(sources, piece); tower.add(nearTower); continue; }
+        if (piece === 'tower_far') { farTower = makeModel(sources, piece); tower.add(farTower); continue; }
         const instances = sources.map(mesh => {
           const material = light(mesh.material);
           const instance = new InstancedMesh(mesh.geometry, material, capacity);
@@ -114,6 +167,17 @@ export function createTokyoScenery() {
         pools.set(name, { sources, instances, count: 0 });
       }
     }
+    for (const name of TOKYO_ROADSIDE_PIECES) pools.set(name, { sources: sourcesOf(name), instances: [], count: 0 });
+    const vertices: number[] = [];
+    for (const run of tokyoUtilityCableRuns(drafts)) {
+      for (let point = 1; point < run.length; point++) vertices.push(...run[point - 1]!, ...run[point]!);
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+    cables = new LineSegments(geometry, new LineBasicMaterial({ color: '#202630' }));
+    cables.name = 'Tokyo street utility wires';
+    cables.visible = false;
+    root.add(cables);
     place(tower, { piece: 'tower', at: TOKYO_TOWER.at, lateral: -TOKYO_TOWER.offset });
     loaded = true;
   }
@@ -135,6 +199,7 @@ export function createTokyoScenery() {
   }
 
   function stream(distance: number, quality: string, time: number, reducedMotion: boolean): void {
+    if (cables) cables.visible = quality !== 'medium' && distance >= 1150 && distance < 3210;
     const towerDistance = Math.abs(distance - TOKYO_TOWER.at);
     tower.visible = towerDistance < 1700;
     if (nearTower && farTower) {
@@ -142,7 +207,7 @@ export function createTokyoScenery() {
       farTower.visible = !nearTower.visible;
     }
     const window = Math.floor(distance / WINDOW);
-    const train = pools.get('commuter_car')!;
+    const train = pools.get(quality === 'medium' ? TOKYO_MEDIUM_PIECES.commuter_car! : 'commuter_car')!;
     if (window !== cell || quality !== tier) {
       cell = window; tier = quality;
       const origin = window * WINDOW;
@@ -150,6 +215,7 @@ export function createTokyoScenery() {
       for (const pool of pools.values()) if (pool !== train) pool.count = 0;
       for (const item of drafts) {
         if (item.at < origin - BACK || item.at > origin + ahead) continue;
+        if (item.highOnly && quality === 'medium') continue;
         const medium = quality === 'medium' ? TOKYO_MEDIUM_PIECES[item.piece] : undefined;
         write(pools.get(medium ?? item.piece)!, item);
       }
@@ -165,7 +231,7 @@ export function createTokyoScenery() {
   }
 
   return {
-    root, tower, attach, detach, stream,
+    root, tower, attach, detach, roadside, stream,
     get active() { return enabled; },
     show(on: boolean) {
       if (on !== enabled) cell = -1;
