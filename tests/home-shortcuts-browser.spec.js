@@ -1,6 +1,6 @@
 import { openSettingsSection } from './helpers/settings-browser.js';
 import { toggleSettingsSection } from './helpers/settings-browser.js';
-import { test, expect } from './helpers/test.js';
+import { test, expect, waitForHome } from './helpers/test.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { resizeTo } from './helpers/viewport.js';
@@ -14,12 +14,12 @@ const inViewport = async (page, locator) => {
   return box && box.x >= 0 && box.y >= 0 && box.x + box.width <= width + 1 && box.y + box.height <= height + 1;
 };
 
-test('Garage replaces Practice beside Start, advertises NEW and still opens the showroom', async ({ page }) => {
+test('Garage leads the Home shortcuts, advertises NEW and still opens the showroom', async ({ page }) => {
   await page.goto('/');
-  const primary = page.locator('.intro-primary');
-  // Home renders after the dynamic main.js import, so a one-shot read after goto can find no buttons yet.
-  await expect.poll(() => primary.locator('button').evaluateAll(buttons => buttons.map(button => button.id))).toEqual(['start-button', 'garage-button']);
-  expect(await page.locator('.intro-actions > button').evaluateAll(buttons => buttons.map(button => button.id || 'history'))).toEqual(['history', 'practice-button']);
+  await waitForHome(page);
+  // Home renders after the dynamic main.js import; wait for all four real controls in visual/tab order.
+  await expect.poll(() => page.locator('.intro-actions button').evaluateAll(buttons => buttons.map(button => button.id || 'history')))
+    .toEqual(['garage-button', 'history', 'practice-button', 'start-button']);
   const garage = page.locator('#garage-button');
   await expect(garage.locator('.garage-new-tag')).toHaveText('NEW');
   await expect(garage).toHaveCSS('animation-name', 'none');

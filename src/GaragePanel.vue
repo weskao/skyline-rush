@@ -2,7 +2,7 @@
 import CollectibleIcon from './CollectibleIcon.vue';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { getLocale, onLocaleChange, t } from './i18n.ts';
-import { garageStudioView, garageView } from './garage-view-state.ts';
+import { garageCars, garageStudioView, garageView } from './garage-view-state.ts';
 import { GARAGE_ANGLES } from './garage-camera.ts';
 import { collectibleIconUrl } from './collectible-icons.ts';
 import { PAINTS } from './appearance.ts';
@@ -48,7 +48,7 @@ onMounted(() => {
 });
 onUnmounted(() => unsubscribe?.());
 const copy = computed(() => locale.value === 'zh-TW' ? {
-  showroom: '3D 車輛展示間', title: '車庫', open: '檢視模式', back: '結束檢視',
+  showroomShort: '展示間', vehicle: '展示車輛', shown: '目前顯示', showroom: '3D 車輛展示間', title: '車庫', open: '檢視模式', back: '結束檢視',
   hint: '拖曳旋轉，雙指或滾輪縮放', angles: ['車頭', '車尾', '側面', '俯視', '斜後方'], free: '自由視角', angle: '鏡頭角度', prevAngle: '上一個角度', nextAngle: '下一個角度',
   left: '向左旋轉', right: '向右旋轉', zoomIn: '放大', zoomOut: '縮小',
   auto: '環繞', reset: '重設鏡頭', undo: '復原車漆', ground: '平地', flight: '飛行', wing: '尾翼', collection: '車漆收藏',
@@ -57,7 +57,7 @@ const copy = computed(() => locale.value === 'zh-TW' ? {
   preview: '試看', previewing: '試看中', cars: '車款', paints: '車漆', effects: '特效', missions: '任務',
   store: wave3DemoEnabled ? '試玩商城' : '商店展示', collectionTab: '試玩收藏', ready: '項可領取',
 } : {
-  showroom: '3D vehicle showroom', title: 'Garage', open: 'Inspect', back: 'Done',
+  showroomShort: 'Showroom', vehicle: 'Showcase vehicle', shown: 'On display', showroom: '3D vehicle showroom', title: 'Garage', open: 'Inspect', back: 'Done',
   hint: 'Drag to rotate. Pinch or scroll to zoom.', angles: ['Front', 'Rear', 'Side', 'Top', '3/4 view'], free: 'Free view', angle: 'Camera angle', prevAngle: 'Previous angle', nextAngle: 'Next angle',
   left: 'Rotate left', right: 'Rotate right', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
   auto: 'Orbit', reset: 'Reset camera', undo: 'Undo paint', ground: 'Ground', flight: 'Flight', wing: 'Wing', collection: 'Paint collection',
@@ -90,9 +90,16 @@ const isPreviewingPaint = (id: string): boolean =>
         <div id="garage-preview" class="garage-preview" tabindex="0" role="group" :aria-label="copy.hint" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown + -">
           <p v-show="garageStudioView.page === 'studio'" class="garage-hint">{{ copy.hint }}</p>
         </div>
+        <aside class="garage-showroom-brief" :aria-label="copy.vehicle">
+          <span>{{ copy.shown }}</span>
+          <h3>{{ t('car.' + (garageCars.previewCar ?? garageStudioView.car), undefined, locale) }}</h3>
+          <p>{{ t(garageCars.previewCar ? 'car.preview' : 'car.inUse', undefined, locale) }}</p>
+          <small>{{ copy.cosmetic }}</small>
+        </aside>
         <GarageEffectsToggle :locale="locale" />
         <div class="garage-preview-controls">
           <div class="garage-mode-controls">
+            <button type="button" id="garage-showroom-switch" aria-pressed="false" aria-controls="garage-preview" hidden>{{ copy.showroomShort }}</button>
             <button id="garage-pose-action" type="button" role="switch" :aria-label="copy.flight"
               :aria-checked="garageStudioView.mode === 'flight'" :data-garage-mode="nextPose">
               <span v-for="pose in (['ground', 'flight'] as const)" :key="pose" :data-active="pose === garageStudioView.mode" aria-hidden="true">

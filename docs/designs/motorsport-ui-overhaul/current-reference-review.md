@@ -1,0 +1,153 @@
+# Current reference review
+
+Authority: all 15 images embedded in [the preview](visual-overhaul-preview.html), reread
+directly. The nine individually titled designs are the acceptance targets. The
+two overview boards clarify how the designs fit together. The four historical
+Coast, Tokyo, Garage and results renders below the boards show earlier game
+scenes, not design targets or evidence the current version passes. No earlier
+checklist completion or percentage is counted here.
+
+| Individual reference | Visible target | Next exact comparison |
+| --- | --- | --- |
+| Desktop Home | Compact wordmark and navigation rail, center car, two supporting cards, beveled orange Start | Compare rail share, occupied hero width and warm lighting separately; the existing Coast and equipped vehicle are real game content. |
+| Desktop Track selection | Low header, four cinematic cards and a slim bottom briefing, highly visible selected card | The wide gallery has six real environment filters, slanted poster frames and the staged route’s localized briefing. Route art and pack states remain real rather than copying decorative content from the mockup. |
+| Desktop Garage | Dark showroom, large car to the right of the mini specification panel, separate low car dock | Wide Garage defaults to a live front-quarter showroom with real car status at left. Road camera selection and Studio remain separate; the actual stage architecture and vehicle art still differ. |
+| Desktop Racing HUD | Rank board high left, clock high right, a circular map low left, clear road and lower speed arc/charge | The circular live map and elapsed clock now occupy the concept’s corners at 1440×900. The charge placement, rank-board layout and lighting still differ. |
+| Desktop Results | Big result and time, gold winner accent only when earned, metrics and clear navigation buttons | Desktop victory adds a generated transparent racer and prioritizes real place and time. The ordinary finish has no celebratory art. Wide victories with a next route use a bottom action rail; receipt values keep their real structure. Short, ordinary and forced-colors layouts retain their previous navigation. |
+| Desktop Game modes | Classic Race, Time Attack and Elimination lead in that order; cinematic art and a warm active border | The real lead cards use three deferred 3× assets and tilted frames. The gallery adds a localized back/title and current mode summary; preserve all 12 real modes. |
+| Phone Portrait Home | Full-width centered car, two large route/mode bars, 3 shortcuts, Daily then slanted Start | Tall phones use the double-line slanted brand. Eligible narrow portrait Coast showcases now place the selected live 3D car over an art-directed WebP showroom and expand the track/mode controls below it. Wider, folded, explicit-camera and accessible fallback views keep the road. The model and lighting still differ from the mockup. |
+| Phone Portrait HUD | Top-edge position and clock, upper-right map, low central speed/charge and separated, reachable controls | Compare map, speed, charge and full touch hit targets with both AUTO and manual input. |
+| Phone Landscape HUD | Upper-left map and position, top progress/time, speed/charge on right, steering low left and pedal low right | The actual map can now use a measured left-side slot on the roomier classic landscape view. Shorter, blocked, and special layouts keep the toolbar-side map. The live clock uses the freed right slot; the timing bar and steering composition still differ. |
+
+Tablet portrait/landscape and the two fold orientations have no unique mockup in
+the preview. Apply the same visual language but validate them as distinct
+layouts. Keep the update unaccepted for any unverified target. Structural fit,
+visual appearance, browser emulation and physical devices are separate
+verification levels. An automated screenshot does not imply pixel fidelity.
+
+## Fold and race validation notes
+
+- A Chromium CDP reproduction moved a vertical hinge within the same 844×390
+  viewport. The browser had updated the hinge while the cached UI bounds were
+  unchanged. The native regression now passes with the CSS geometry observer:
+  the controls remained reachable on both split layouts and the state cleared
+  on unfolding. This is browser emulation, not physical hardware.
+- The desktop-only race layout uses the concept's lower-left live map and
+  upper-right elapsed clock when there is enough room. Compact and folded layouts
+  retain their previous map slot. Geometry, captions and live data are
+  validated separately from the treatment; do not count the whole dashboard as
+  visually matched just because the anchors moved. The exact 1440×900 High
+  production build was captured after GO, showing the live geometry and
+  preserving telemetry. The different equipped vehicle and sunny Coast scene
+  are not evidence of a visual match to the night-city concept.
+
+## Desktop victory artwork
+
+- Before: the large outcome phrase dominated; the rank and times shared uniform
+  cells, and the composition lacked a racer. After: the left art, central rank
+  and time, and right live receipt occupy separate columns. The artwork is
+  decorative, with no baked text, awards, labels or statistics.
+- The desktop browser replayed a seeded win and an ordinary finish through real
+  game settlement. The WebP was not requested on Home, rendered only for the true
+  victory and decoded at 1020 × 1320; positions, times, and actions stayed visible.
+  This is browser evidence for the English desktop path, not physical-device or
+  pixel-match certification.
+
+## Phone landscape map
+
+- The manual-button 844 × 390 browser run captured the live map on the left
+  after GO. It kept the real distance caption and cleared the actual touch
+  controls, rank, other HUD instruments, and forward view. The real clock fits
+  in the former right map slot. Resizing to 740 × 360 returns both instruments
+  to their fallback slots and enlarging restores the wide layout. Pausing
+  restores the map on the right, and the course preview remains operable.
+- Candidate geometry uses the existing feedback placement path, not a new game
+  loop or a duplicate map. It leaves the standard location in place if it cannot
+  fit a left slot without overlapping obstacles. This does not certify actual
+  phone safe-area placement or solve the rest of the concept's HUD differences.
+
+## Desktop Garage presentation
+
+- The wide, nonfolded default presents the real vehicle from the front quarter
+  at right, on the existing 3D stage. The left rail uses the real equipped or
+  previewed selection; all cars share a simulation, so no fictional ratings
+  are added. The showroom uses the same canvas and renderer as the road and
+  Studio and leaves an explicit road camera choice available.
+- At 1440 × 900, the current browser build passed the live framing, locked car
+  preview, Garage dock, Studio return, and first race flows. Desktop layout
+  and actual panorama changes remain distinct from pixel fidelity. High-DPI
+  GPU quality and physical display quality remain separate validation targets.
+- Traditional Chinese geometry was also checked at 1200 × 760 and 1920 × 1080:
+  both actual GLB instances fit after the car swap. Bounds measure only meshes
+  visible to the camera, not the hidden fallback car. At 820 × 1180 touch the
+  compact layout kept the established view without the desktop-only rail.
+
+## Tall phone Home silhouette
+
+- Only the automatic tall-portrait Coast preview parks the live car on the
+  road and lifts it into an uncluttered section below the masthead. The mode
+  description remains visible; its decorative diagram and duplicated rules
+  do not sit in front of the car on this specific view.
+- The 390 × 844 browser recorded the car, its real wheel pose, and the Start
+  target in both languages without overlap. The track and mode controls,
+  phone landscape and explicit camera choices keep their prior behavior.
+- The tighter lens was checked against the same visible GLB vertices before
+  and after at 390 × 844: the car occupies about 71% and 80% of the viewport
+  width respectively. This is one geometry measurement, not a similarity
+  score. Browser runs at 360 and 480 pixels wide also keep the full car and
+  controls visible. The 360-wide Daily title and its action are separated.
+  Pickup markers stay out of the automatic portrait preview only and are
+  visible again in the actual race.
+
+## Desktop victory action rail
+
+- In a wide victory, the same choose, progress, retry and next controls sit
+  at the bottom, with Next on the right and the real reward receipt above.
+  Beveled artwork is clipped separately from rectangular inputs and focus.
+- Both languages exercised a seeded victory and ordinary finish through real
+  browser settlement. Shortcut geometry, Tab order, and confirm-focus
+  restoration after resizing were checked; compact and ordinary layouts did
+  not acquire the rail.
+
+## Track environment browsing
+
+- All six environment filters use the existing cards and do not change the
+  currently applied or staged route or install anything. The focused chip
+  returns keyboard focus to the staged card when the narrow UI hides the
+  filters. The narrow layout always shows all cards.
+- Browser interaction passed in English and Traditional Chinese, including
+  filtering, keyboard End, resizing, Escape, and reopening. Locked, playable,
+  preview-only and pack actions retain their independent state.
+
+- The native full-size card and independent download/map hit areas are not
+  clipped to the painted poster. A warm bevel follows the staged choice;
+  an applied-but-not-staged route retains a cool rim. The footer shows the
+  localized note for that staged route while the gallery scrolls and filters.
+  The compact layout does not add a briefing line. Forced colors do not
+  use the decorative paint.
+
+## Phone portrait masthead
+
+The tall-phone masthead uses the existing localized Home link and wordmark:
+two lines, slanted dark steel and orange trim. Browser touch runs at 360 × 800,
+390 × 844 and 480 × 932 confirmed the utility hit areas, separate wallet and
+briefing, Settings open and close, and fallback on rotation and forced colors.
+The car art and stage remain the actual game scene, not a rendered mockup.
+
+## Desktop cockpit circular map
+
+At the existing wide pointer breakpoint, a painted circular housing sits behind the
+same live route SVG, with a separately reserved distance caption. A complete
+centered drawing fits within the ring; no route or marker is clipped to produce
+the round shape. The default-size browser run passed in both locales and verified
+distance and trail growth, both HUD modes, and the existing compact and forced-color
+fallback. Physical devices and GPU performance were not part of this run.
+
+### Portrait showroom briefing
+
+The color-managed room plate does not change the equipped car, park the renderer
+in a separate mode, or replace the race with an image. At 390 × 844, the taller
+track and mode areas move the top of the track card from about 439 to 377 CSS px.
+The measured live car still clears it by about 53 px. At 360 × 800 the current
+live body leaves about 31 px above the track card. These are geometry readings on
+the project renderer, not pixel-fidelity or physical-device certification.

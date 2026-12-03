@@ -246,8 +246,11 @@ body:not(.layout-editing):has(#assist-button[aria-pressed="true"]) #touch-contro
 body:not(.layout-editing):has(#assist-button[aria-pressed="true"]) #touch-controls .touch-actions > .touch-nitro:not(.is-positioned) > .sprint-ready-effect {
   /* One button's padding box: 1px borders sit outside the box the flame is sized on, and buttons steering caps a button at --compact-key-width. */
   --cell: calc(min(var(--touch-cell) * var(--touch-scale, 1), var(--compact-key-width, 999px)) - 2px);
-  /* No sideways reach: this NITRO ends at the cluster's right edge and the centred flame fits inside it. */
+  /* The wide AUTO key meets the outside grid edge on either hand. Its animated readiness shock and flank bursts
+     may extend vertically, but their horizontal overflow must not enlarge the driving grid. Keep the button's hit area. */
   inset: calc(var(--flame-top) * -100%) 0 calc(var(--flame-bottom) * -100%);
+  overflow-x: clip;
+  overflow-y: visible;
 }
 body:not(.layout-editing):has(#assist-button[aria-pressed="true"]) #touch-controls .touch-actions > .touch-nitro:not(.is-positioned) > .sprint-ready-effect::before {
   inset: 0 auto 0 auto;

@@ -25,11 +25,32 @@ test('measure production startup, chooser navigation and browser costs', async (
     performance.setResourceTimingBufferSize(2000);
     window.benchLongTasks = [];
     new PerformanceObserver(list => {
-      for (const entry of list.getEntries()) window.benchLongTasks.push(entry.duration);
+      for (const { startTime, duration } of list.getEntries()) window.benchLongTasks.push({ startTime, duration });
     }).observe({ type: 'longtask', buffered: true });
+    const mark = name => performance.mark(name);
     document.addEventListener('click', event => {
-      if (event.target.closest('#lobby-tracks-toggle')) performance.mark('tracks-click');
+      if (!event.target.closest('#lobby-tracks-toggle')) return;
+      mark('tracks-click');
+      const dialog = document.getElementById('track-chooser');
+      const observer = new MutationObserver(() => {
+        if (!dialog.open) return;
+        observer.disconnect();
+        mark('tracks-open-observed');
+        requestAnimationFrame(() => {
+          mark('tracks-first-frame-callback');
+          const entrance = dialog.getAnimations().find(animation => animation.animationName === 'chooser-in');
+          if (entrance) void entrance.finished.then(() => mark('tracks-entrance-finished'), () => {});
+          requestAnimationFrame(() => mark('tracks-second-frame-callback'));
+        });
+      });
+      dialog.addEventListener('animationstart', event => {
+        if (event.target === dialog && event.animationName === 'chooser-in') mark('tracks-entrance-started');
+      });
+      observer.observe(dialog, { attributes: true, attributeFilter: ['open'] });
     }, true);
+    window.addEventListener('click', event => {
+      if (event.target.closest('#lobby-tracks-toggle')) mark('tracks-click-bubbled');
+    });
   });
   await cdp.send('Tracing.start', { categories: 'devtools.timeline', transferMode: 'ReportEvents' });
   await page.goto('/');
@@ -52,7 +73,26 @@ test('measure production startup, chooser navigation and browser costs', async (
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
   await page.locator('#lobby-tracks-toggle').click();
   await settled(page.locator('#track-chooser'));
-  const chooserSettledMs = await page.evaluate(() => performance.measure('chooser-settled', 'tracks-click').duration);
+  const chooser = await page.evaluate(() => {
+    const measure = (name, end) => performance.getEntriesByName(end).length
+      ? performance.measure(name, 'tracks-click', end).duration : null;
+    const settle = performance.measure('chooser-settled', 'tracks-click');
+    const start = settle.startTime, end = start + settle.duration;
+    const tasks = window.benchLongTasks.map(task => Math.max(0, Math.min(end, task.startTime + task.duration) - Math.max(start, task.startTime)));
+    const resources = performance.getEntriesByType('resource').filter(entry => entry.startTime >= start && entry.startTime <= end);
+    const chooserSettledMs = settle.duration;
+    return { chooserSettledMs,
+      chooserClickDispatchMs: measure('chooser-click-dispatch', 'tracks-click-bubbled'),
+      chooserOpenObservedMs: measure('chooser-open-observed', 'tracks-open-observed'),
+      chooserFirstFrameCallbackMs: measure('chooser-first-frame-callback', 'tracks-first-frame-callback'),
+      chooserSecondFrameCallbackMs: measure('chooser-second-frame-callback', 'tracks-second-frame-callback'),
+      chooserEntranceStartedMs: measure('chooser-entrance-started', 'tracks-entrance-started'),
+      chooserEntranceFinishedMs: measure('chooser-entrance-finished', 'tracks-entrance-finished'),
+      chooserObservedLongTaskMs: tasks.reduce((sum, duration) => sum + duration, 0),
+      chooserLongestObservedTaskMs: Math.max(0, ...tasks),
+      chooserNewCompletedRequests: resources.length,
+    };
+  });
   await page.locator('#track-choose-close').click();
   await expect(page.locator('#track-chooser')).toBeHidden();
   const frames = await page.evaluate(async () => {
@@ -67,7 +107,7 @@ test('measure production startup, chooser navigation and browser costs', async (
     const mean = data => data.reduce((sum, n) => sum + n, 0) / data.length;
     const worst = intervals.sort((a, b) => b - a).slice(0, Math.ceil(intervals.length / 100));
     return { rafAverageFps: 1000 / mean(intervals), rafOnePercentLowFps: 1000 / mean(worst),
-      longTaskCount: window.benchLongTasks.length, longTaskMs: window.benchLongTasks.reduce((sum, n) => sum + n, 0) };
+      longTaskCount: window.benchLongTasks.length, longTaskMs: window.benchLongTasks.reduce((sum, task) => sum + task.duration, 0) };
   });
   const traceDone = new Promise(resolve => cdp.once('Tracing.tracingComplete', resolve));
   await cdp.send('Tracing.end');
@@ -75,11 +115,12 @@ test('measure production startup, chooser navigation and browser costs', async (
   const { metrics } = await cdp.send('Performance.getMetrics');
   const heapUsedBytes = metrics.find(metric => metric.name === 'JSHeapUsedSize').value;
   const { jsEventListeners, nodes } = await cdp.send('Memory.getDOMCounters');
-  expect(chooserSettledMs).toBeGreaterThan(0);
+  expect(chooser.chooserSettledMs).toBeGreaterThan(0);
+  expect(chooser.chooserOpenObservedMs).not.toBeNull();
   expect(heapUsedBytes).toBeGreaterThan(0);
   const file = test.info().outputPath('browser-cost.json');
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, JSON.stringify({ sha: process.env.GITHUB_SHA, ...startup, chooserSettledMs,
+  writeFileSync(file, JSON.stringify({ sha: process.env.GITHUB_SHA, ...startup, ...chooser,
     ...frames, tracedMajorMinorGCEvents: gcEvents, tracedMajorMinorGCMs: gcDurationMs, heapUsedBytes, jsEventListeners, nodes }, null, 2));
   await cdp.detach();
 });

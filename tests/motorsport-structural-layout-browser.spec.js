@@ -1,13 +1,15 @@
 import { test } from './helpers/gameplay-browser.js';
 import { expect } from '@playwright/test';
 import { ciTimeout } from './helpers/ci.js';
-import { openGarage, settled } from './helpers/test.js';
+import { openLobbyModes } from './helpers/home-lobby.js';
+import { gotoHome, openGarage, settled, waitForWorldFrame } from './helpers/test.js';
 
 test.use({ viewport: { width: 1440, height: 900 }, hasTouch: false });
 
-test('desktop race briefing scrolls independently of the start and navigation dock', async ({ gameplayPage: page }) => {
+test('desktop race briefing scrolls independently of the start and navigation dock', async ({ page }) => {
   test.setTimeout(ciTimeout(90_000));
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await gotoHome(page);
   const intro = page.locator('#intro');
   const setup = intro.locator('.lobby-setup');
   const dock = intro.locator('.intro-actions');
@@ -17,7 +19,9 @@ test('desktop race briefing scrolls independently of the start and navigation do
   await expect(dock).toHaveCSS('display', 'grid');
   await expect(dock).toHaveCSS('position', 'fixed');
   expect((await dock.boundingBox()).width).toBeGreaterThan((await intro.boundingBox()).width + 100);
+  await openLobbyModes(page);
   await expect(intro.locator('.race-mode-tabs')).toHaveCSS('display', 'grid');
+  await page.locator('#lobby-modes-toggle').click();
   const available = await intro.evaluate(node => (innerWidth - node.getBoundingClientRect().right) / innerWidth);
   expect(available).toBeGreaterThanOrEqual(.55);
   const before = await start.boundingBox();
@@ -39,9 +43,10 @@ test('desktop race briefing scrolls independently of the start and navigation do
   const card = chooser.locator('[data-track="coast"]');
   expect((await card.boundingBox()).height).toBeGreaterThanOrEqual(180);
   const artwork = chooser.locator('#track-choose-art');
-  const rail = await chooser.locator('.track-chooser-footer').boundingBox();
+  const briefing = await chooser.locator('.track-chooser-footer').boundingBox();
   const catalog = await chooser.locator('.track-select').boundingBox();
-  expect(rail.x + rail.width).toBeLessThanOrEqual(catalog.x + 1);
+  expect(catalog.y + catalog.height).toBeLessThanOrEqual(briefing.y + 1);
+  expect(briefing.width).toBeGreaterThanOrEqual(catalog.width - 1);
   await expect(artwork).toBeVisible();
   await expect(artwork).toHaveAttribute('src', /track-teasers\/coast\.jpg$/);
   await chooser.locator('[data-track="neon"]').click();
@@ -52,6 +57,38 @@ test('desktop race briefing scrolls independently of the start and navigation do
   await expect(chooser).toBeHidden();
   await expect(artwork).not.toHaveAttribute('src', /.+/);
   await expect(start).toBeEnabled();
+});
+
+test('desktop mode cards put mode artwork above readable labels without moving Start', async ({ page }, info) => {
+  test.setTimeout(ciTimeout(90_000));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await gotoHome(page);
+  await openLobbyModes(page);
+  const modes = page.locator('#lobby-mode-options');
+  const classic = modes.locator('button[data-race-mode="classic"]');
+  const time = modes.locator('button[data-race-mode="time"]');
+  const start = page.locator('#start-button');
+  const dockBefore = await start.boundingBox();
+  await expect(classic).toHaveAttribute('aria-pressed', 'true');
+  await expect(modes.locator('[data-race-mode]')).toHaveCount(12);
+  const [card, icon, label] = await Promise.all([classic.boundingBox(), classic.locator('svg').boundingBox(), classic.locator('span').boundingBox()]);
+  const secondary = await time.boundingBox();
+  expect(card.height).toBeGreaterThanOrEqual(108);
+  expect(card.height).toBeGreaterThan(secondary.height + 32);
+  expect(secondary.height).toBeGreaterThanOrEqual(44);
+  expect(icon.height).toBeGreaterThanOrEqual(32);
+  expect(icon.y + icon.height).toBeLessThanOrEqual(label.y);
+  expect(label.x + label.width).toBeLessThanOrEqual(card.x + card.width);
+  await time.click();
+  await expect(time).toHaveAttribute('aria-pressed', 'true');
+  await expect(classic).toHaveAttribute('aria-pressed', 'false');
+  await classic.click();
+  await expect(classic).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Tab');
+  await expect(modes.locator('button[data-race-mode="custom"]')).toBeFocused();
+  await expect(start).toBeInViewport({ ratio: 1 });
+  expect(await start.boundingBox()).toEqual(dockBefore);
+  await modes.screenshot({ path: info.outputPath('desktop-mode-cards.png'), scale: 'css' });
 });
 
 test('desktop race uses the original live gauge and outcome with a distinct result dock', async ({ gameplayPage: page }) => {
@@ -66,6 +103,14 @@ test('desktop race uses the original live gauge and outcome with a distinct resu
   expect(digits).not.toBeNull();
   expect(digits.y).toBeGreaterThanOrEqual(dial.y);
   expect(digits.y + digits.height).toBeLessThanOrEqual(dial.y + dial.height + 1);
+  const [energy, map, screenWidth] = await Promise.all([
+    page.locator('.flight-telemetry').boundingBox(), page.locator('#race-route-map').boundingBox(), page.evaluate(() => innerWidth),
+  ]);
+  expect(dial.width).toBeGreaterThanOrEqual(236);
+  expect(dial.x).toBeGreaterThanOrEqual(screenWidth * .72);
+  expect(dial.y + dial.height).toBeLessThanOrEqual(energy.y);
+  expect(dial.x + dial.width).toBeLessThanOrEqual(energy.x + energy.width + 1);
+  expect(dial.y).toBeGreaterThanOrEqual(map.y + map.height + 12);
   await page.evaluate(() => {
     const race = window.gameplay.race;
     race.elapsed = 80;
@@ -97,17 +142,47 @@ test('desktop showroom keeps one live canvas and static decoration while the cat
   await expect(page.locator('#world')).toHaveCount(1);
 });
 
-test('tall portrait lobby uses a compact briefing and a separate icon navigation dock', async ({ gameplayPage: page }) => {
+test('tall portrait lobby uses a compact briefing and a separate icon navigation dock', async ({ page }, info) => {
   test.setTimeout(ciTimeout(90_000));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await gotoHome(page);
+  await waitForWorldFrame(page);
+  await expect(page.locator('#lobby-mode-name')).toHaveText(/\S/);
   const intro = page.locator('#intro');
   const start = page.locator('#start-button');
   await expect(intro.locator('.lobby-setup')).toHaveCSS('display', 'grid');
   await expect(intro.locator('.garage-button')).toHaveCSS('flex-direction', 'column');
   await expect(start).toBeInViewport({ ratio: 1 });
   expect((await start.boundingBox()).height).toBeGreaterThanOrEqual(44);
-  await expect(page.locator('.intro .history-button')).toBeInViewport({ ratio: 1 });
+  const shortcuts = ['#garage-button', '#intro .history-button', '#practice-button'];
+  const actions = await page.evaluate(selectors => selectors.map(selector => {
+    const { x, y, width, height } = document.querySelector(selector).getBoundingClientRect();
+    return { x, y, width, height };
+  }), [...shortcuts, '#start-button']);
+  const cta = actions.at(-1);
+  for (const { x, y, width, height } of actions.slice(0, -1)) {
+    expect(height).toBeGreaterThanOrEqual(44);
+    expect(y + height).toBeLessThanOrEqual(cta.y);
+    expect(x + width).toBeLessThanOrEqual(cta.x + cta.width);
+  }
+  expect(cta.width).toBeGreaterThan(actions[0].width * 2);
+  await page.locator(shortcuts[0]).focus();
+  for (const selector of [...shortcuts.slice(1), '#start-button']) {
+    await page.keyboard.press('Tab');
+    await expect(page.locator(selector)).toBeFocused();
+  }
+  await page.screenshot({ path: info.outputPath('home-390x844-en.png'), animations: 'disabled', scale: 'css' });
+  const modes = page.locator('#lobby-modes-toggle');
+  await modes.click();
+  const modeOptions = page.locator('#lobby-mode-options');
+  const current = modeOptions.locator('button[aria-pressed="true"]');
+  await expect(current).toBeInViewport({ ratio: .75 });
+  await expect(current).toHaveCSS('min-height', '44px');
+  await expect(modeOptions).toHaveCSS('grid-template-columns', /^\d+(?:\.\d+)?px \d+(?:\.\d+)?px$/);
+  await page.screenshot({ path: info.outputPath('mode-390x844-en.png'), animations: 'disabled', scale: 'css' });
+  await modes.click();
+  await expect(current).toBeHidden();
   await page.locator('#lobby-tracks-toggle').click();
   await expect(page.locator('#track-chooser')).toBeVisible();
   await page.locator('#track-choose-close').click();

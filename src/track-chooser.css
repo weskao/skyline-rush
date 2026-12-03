@@ -615,3 +615,46 @@ body[data-phase="paused"] #pause-route-map {
   }
   .track-chooser .track-select .track-card-select > .track-route-map { grid-area: 3 / 1; align-self: end; }
 }
+
+/* Tall phone portrait mirrors the concept's photo-first cards and separate pinned briefing.
+   Compact and segmented layouts retain their space-efficient existing geometry. */
+@media (min-width: 360px) and (max-width: 540px) and (min-height: 700px) and (orientation: portrait) {
+  body:not([data-fold-axis]) #track-chooser .track-select .track-card-select {
+    grid-template: 36px auto auto minmax(44px, 1fr) / minmax(0, 1fr);
+    align-items: start;
+    min-height: 132px;
+  }
+  body:not([data-fold-axis]) #track-chooser .track-card-select > strong { grid-area: 2 / 1; padding-inline-end: 0; }
+  body:not([data-fold-axis]) #track-chooser .track-card-select > span:last-child { grid-area: 3 / 1; padding-inline-end: 0; }
+  body:not([data-fold-axis]) #track-chooser .track-card-select > .track-route-map { grid-area: 4 / 1; align-self: end; }
+  body:not([data-fold-axis]) #track-chooser .track-card-select .track-preview::after {
+    background: linear-gradient(0deg, #050d17 8%, #081420ed 51%, #08142000 82%);
+  }
+  body:not([data-fold-axis]) #track-chooser .track-chooser-footer > div {
+    grid-column: 1 / -1;
+    position: relative;
+    isolation: isolate;
+    min-height: 58px;
+    padding: 5px 8px;
+    border: 1px solid var(--track-divider);
+    border-radius: 8px;
+    background: #14273a;
+  }
+  body:not([data-fold-axis]) #track-chooser #track-choose-map {
+    flex: none; width: 44px; height: 44px;
+  }
+  body:not([data-fold-axis]) #track-chooser #track-choose-map::before { content: none; }
+  body:not([data-fold-axis]) #track-chooser #track-choose-pack-summary {
+    grid-column: 1 / -1;
+  }
+  @media (forced-colors: none) {
+    body:not([data-fold-axis]) #track-chooser #track-choose-art[src] {
+      position: absolute; inset: 0; z-index: -2;
+      display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit;
+    }
+    body:not([data-fold-axis]) #track-chooser .track-chooser-footer > div:has(#track-choose-art[src])::before {
+      content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+      background: linear-gradient(90deg, #0a182b 38%, #0a182be8 72%, #0a182b52);
+    }
+  }
+}

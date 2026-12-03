@@ -6,6 +6,9 @@ import { selectDeviceQuality, initialDeviceVisuals } from '../src/device-quality
 
 test('typed VFX settings retain defaults, finite clamps and a single preset catalog', () => {
   const defaults = vfxSettings();
+  assert.equal(defaults.homeHero, true);
+  const manuallySelected = vfxSettings({ view: 'drive', homeHero: false });
+  assert.equal(vfxSettings(JSON.parse(JSON.stringify(manuallySelected))).homeHero, false);
   assert.equal(defaults.preset, 'cinematic');
   assert.equal(defaults.quality, 'high');
   assert.equal(defaults.airflowDensity, VFX_RANGES.airflowDensity[4]);

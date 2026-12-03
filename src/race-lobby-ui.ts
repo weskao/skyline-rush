@@ -1,9 +1,10 @@
 import { dialogNavigation, dialogTabIndex } from './dialog-navigation.ts';
-import { getLocale } from './i18n.ts';
+import { getLocale, t } from './i18n.ts';
 import { CIRCUIT_ID } from './circuit-track.ts';
 import { createRouteMap } from './route-map.ts';
 import { setupRouteMapPreview } from './route-map-preview.ts';
 import { syncTrackTeaser } from './track-teaser.ts';
+import { matchesTrackGalleryFilter, type TrackGalleryFilter } from './track-gallery-filters.ts';
 import { setAttributeIfChanged } from './hud-dom.ts';
 
 const trackId = (card: HTMLButtonElement): string => card.dataset.track ?? card.dataset.upcomingTrack ?? '';
@@ -46,17 +47,85 @@ export function createTrackPreviewVisibility(root: HTMLElement) {
   };
 }
 
+// Keep browsing separate from staging; don't consume wheel events or move the focused arrow at an edge.
+function setupTrackGalleryBrowse(dialog: HTMLDialogElement, list: HTMLElement) {
+  const prev = dialog.querySelector<HTMLButtonElement>('#track-gallery-prev')!;
+  const next = dialog.querySelector<HTMLButtonElement>('#track-gallery-next')!;
+  const wide = window.matchMedia('(min-width: 1200px) and (min-height: 701px)');
+  const sync = () => {
+    if (!wide.matches || document.body.hasAttribute('data-fold-axis')) return;
+    const left = list.scrollLeft;
+    const remaining = list.scrollWidth - list.clientWidth - left;
+    setAttributeIfChanged(prev, 'aria-disabled', String(left <= 1));
+    setAttributeIfChanged(next, 'aria-disabled', String(remaining <= 1));
+  };
+  for (const [button, direction] of [[prev, -1], [next, 1]] as const) {
+    button.addEventListener('click', () => {
+      if (!dialog.open || button.getAttribute('aria-disabled') === 'true') return;
+      list.scrollBy({ left: direction * Math.round(list.clientWidth * .75) });
+      sync();
+    });
+  }
+  return {
+    sync, wide,
+    open() {
+      list.addEventListener('scroll', sync, { passive: true });
+      window.addEventListener('resize', sync);
+      sync();
+    },
+    close() {
+      list.removeEventListener('scroll', sync);
+      window.removeEventListener('resize', sync);
+    },
+  };
+}
+
 export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: () => string, onStage: (id: string | null) => void = () => {}, downloadSelected: (id: string) => Promise<boolean> | null = () => null, paintSelection = () => {}) {
   const mode = document.querySelector<HTMLButtonElement>('#lobby-modes-toggle')!;
   const opener = trackOpener();
   const dialog = chooser();
-  const previews = createTrackPreviewVisibility(dialog.querySelector<HTMLElement>('.track-select')!);
-  const cards = Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-track], [data-upcoming-track]'));
+  const list = dialog.querySelector<HTMLElement>('.track-select')!;
+  const previews = createTrackPreviewVisibility(list);
+  const browse = setupTrackGalleryBrowse(dialog, list);
+  const cards = Array.from(dialog.querySelectorAll<HTMLButtonElement>('.track-card-select'));
+  const filters = Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-track-filter]'));
+  let filter: TrackGalleryFilter = 'all';
+  function showFilters(next: TrackGalleryFilter) {
+    if (next === filter) return;
+    filter = next;
+    for (const chip of filters) setAttributeIfChanged(chip, 'aria-pressed', String(chip.dataset.trackFilter === next));
+    for (const card of cards) card.parentElement!.hidden = !matchesTrackGalleryFilter(trackId(card), next);
+    // Filtering is browsing, not staging; keep the current preview and pack action.
+    list.scrollLeft = 0;
+    browse.sync();
+  }
+  const availableFilters = () => browse.wide.matches && !document.body.hasAttribute('data-fold-axis');
+  const syncFilterSurface = () => {
+    if (!availableFilters()) {
+      const active = document.activeElement;
+      const restoreFocus = dialog.open &&
+        (active === document.body || active?.closest('.track-gallery-filters, .track-gallery-browse')) &&
+        !document.querySelector('#route-map-preview[open]');
+      showFilters('all');
+      if (restoreFocus) (pending ?? cards.find(card => !card.disabled))?.focus({ preventScroll: true });
+    }
+    browse.sync();
+  };
+  const stopGalleryWatches = () => {
+    previews.stop();
+    browse.close();
+    browse.wide.removeEventListener('change', syncFilterSurface);
+    window.removeEventListener('foldablelayoutchange', syncFilterSurface);
+  };
+  for (const chip of filters) chip.addEventListener('click', () => {
+    if (dialog.open && availableFilters()) showFilters(chip.dataset.trackFilter as TrackGalleryFilter);
+  });
   const confirm = dialog.querySelector<HTMLButtonElement>('#track-choose-confirm')!;
   const map = dialog.querySelector<HTMLElement>('#track-choose-map')!;
   const selection = dialog.querySelector<HTMLElement>('#track-choose-selection')!;
   const art = dialog.querySelector<HTMLImageElement>('#track-choose-art')!;
   const state = dialog.querySelector<HTMLElement>('#track-choose-state')!;
+  const brief = dialog.querySelector<HTMLElement>('#track-choose-brief')!;
   const navigation = dialogNavigation(dialog);
   let pending: HTMLButtonElement | undefined;
   let stageVersion = 0;
@@ -75,6 +144,15 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     syncTrackTeaser(art, showArt ? card?.querySelector<HTMLImageElement>('.track-preview img')?.getAttribute('src') : null);
     selection.textContent = card?.querySelector('strong')?.textContent ?? '';
     state.textContent = card?.querySelector('small')?.textContent ?? '';
+    if (showArt && card) {
+      const briefKey = `track.note.${trackId(card)}`;
+      setAttributeIfChanged(brief, 'data-i18n', briefKey);
+      const description = t(briefKey);
+      if (brief.textContent !== description) brief.textContent = description;
+    } else {
+      brief.removeAttribute('data-i18n');
+      brief.textContent = '';
+    }
     const trackState = card?.dataset.trackState ?? '';
     state.dataset.trackState = trackState;
     const previewOnly = trackState === 'locked' || trackState === 'preview';
@@ -83,14 +161,18 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     confirm.disabled = !card;
     onStage(showArt && card ? trackId(card) : null);
   }
+  const closeModes = () => {
+    mode.setAttribute('aria-expanded', 'false');
+    mode.focus({ preventScroll: true });
+  };
+  document.getElementById('mode-gallery-back')!.addEventListener('click', closeModes);
   mode.addEventListener('click', () => mode.setAttribute('aria-expanded', String(mode.getAttribute('aria-expanded') !== 'true')));
   const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#lobby-mode-options button[data-race-mode]'));
   document.getElementById('intro')!.addEventListener('keydown', event => {
     if (dialog.open) return;
     if (event.key === 'Escape' && mode.getAttribute('aria-expanded') === 'true') {
       event.stopPropagation();
-      mode.setAttribute('aria-expanded', 'false');
-      mode.focus({ preventScroll: true });
+      closeModes();
       return;
     }
     const focused = document.activeElement;
@@ -119,10 +201,14 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     previews.start();
     opener.setAttribute('aria-expanded', 'true');
     pending?.focus();
+    browse.open();
+    browse.wide.addEventListener('change', syncFilterSurface);
+    window.addEventListener('foldablelayoutchange', syncFilterSurface);
   });
   dialog.addEventListener('close', () => {
     if (dialog.open) return; // Ignore a queued close event from the previous visit.
-    previews.stop();
+    stopGalleryWatches();
+    showFilters('all');
     stage(cards.find(card => trackId(card) === getTrack()));
     opener.setAttribute('aria-expanded', 'false');
     // Native close restores the opener; do not steal focus from the next keyboard action.
@@ -137,7 +223,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
   });
   for (const card of cards) card.addEventListener('click', () => { if (pending !== card) stage(card); });
   dialog.addEventListener('keydown', event => {
-    const enabled = cards.filter(card => !card.disabled);
+    const enabled = cards.filter(card => !card.disabled && !card.parentElement?.hidden);
     const index = enabled.indexOf(document.activeElement as HTMLButtonElement);
     if (index < 0) return;
     const next = dialogTabIndex(index, enabled.length, event.key);
@@ -164,7 +250,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     applyTrack(id);
     navigation.close(true);
   });
-  return { disconnectPreviews: previews.stop };
+  return { disconnectPreviews: stopGalleryWatches };
 }
 
 const trackCard = (id: string): Element | null => chooser().querySelector(`[data-track="${id}"], [data-upcoming-track="${id}"]`);

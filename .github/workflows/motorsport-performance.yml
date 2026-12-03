@@ -79,7 +79,8 @@ jobs:
             assert.equal(browser.sha, sha);
             return { browser, scene: { harness: 'fixed-step-scene-probe', frames: 32, width: 1440, height: 900, dpr: 0.25, source: 'ci-software-webgl', records }, replay: replays[0] };
           }
-          const sections = ['# Same-runner Linux WebGL evidence', 'The renderer below is reported by Chromium. Physical release devices are checked separately.'];
+          const sections = ['# Same-runner Linux WebGL evidence', 'The renderer below is reported by Chromium. Physical release devices are checked separately. Chooser frame callbacks are scheduling landmarks, not proof of presentation.'];
+          const display = value => Number.isFinite(value) ? value.toFixed(2) : 'not observed';
           for (let round = 1; round <= 3; round++) {
             const a = load(round, 'baseline'), b = load(round, 'candidate');
             assert.deepEqual(a.browser.settings, b.browser.settings);
@@ -93,8 +94,8 @@ jobs:
               renderTable({ ...result, rows: timed }));
             if (unequalLoad.size) sections.push('Timing omitted for unequal terminal renderer workloads: ' + [...unequalLoad].join(', '));
             sections.push('| Browser metric | Before | After |\n| --- | ---: | ---: |\n' +
-              Object.entries(a.browser).filter(([, value]) => Number.isFinite(value)).map(([metric, value]) =>
-                '| ' + metric + ' | ' + value.toFixed(2) + ' | ' + b.browser[metric].toFixed(2) + ' |').join('\n'));
+              Object.entries(a.browser).filter(([metric, value]) => Number.isFinite(value) || Number.isFinite(b.browser[metric]) || metric.startsWith('chooser')).map(([metric, value]) =>
+                '| ' + metric + ' | ' + display(value) + ' | ' + display(b.browser[metric]) + ' |').join('\n'));
             for (const name of ['first', 'second']) {
               const x = a.replay[name], y = b.replay[name];
               assert.deepEqual(x.inputs, y.inputs);

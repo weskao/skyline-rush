@@ -4,7 +4,7 @@ import { ciTimeout } from './helpers/ci.js';
 
 // The live map is the race's progress readout: its orange trail is the bar and its caption carries the distance, so no
 // separate progress strip sits on the road view. On touch short landscape it takes the top-right corner like desktop and
-// portrait, the toolbar shifts left by its width and AIRFLOW/VFX join that row. Rules: src/style.css "Touch short landscape".
+// portrait as the fallback. Roomy classic landscape may use a measured left slot after GO.
 const LANDSCAPE = [
   { width: 844, height: 390 }, { width: 740, height: 360 }, { width: 640, height: 360 },
   { width: 874, height: 339 },
@@ -57,17 +57,25 @@ for (const locale of ['en', 'zh-TW']) {
     test.describe(`${locale} ${width}x${height}`, () => {
       test.use({ viewport: { width, height }, hasTouch: true, isMobile: true, locale });
 
-      test('the live map holds the top-right corner and the top row stays clear', async ({ page }) => {
+      test('the live map holds its assigned dock and the top row stays clear', async ({ page }) => {
         await startRace(page);
         await expectCaptionInMap(page);
         const box = await boxes(page, ['.race-route-map', ...CLEAR]);
         const map = box['.race-route-map'];
+        const leftDock = await page.locator('#race-route-map').getAttribute('data-reference-dock') === 'left';
         expect(map, 'map visible').not.toBeNull();
         const [mapWidth, mapHeight] = width < 700 ? [67, 88] : width >= 800 && height >= 375 ? [80, 104] : [74, 96];
         expect(map.right - map.left).toBeCloseTo(mapWidth, 1);
         expect(map.bottom - map.top).toBeCloseTo(mapHeight, 1);
-        expect(map.top).toBeLessThanOrEqual(20);
-        expect(Math.abs(width - 12 - map.right)).toBeLessThanOrEqual(1);
+        if (leftDock) {
+          expect(width).toBeGreaterThanOrEqual(800);
+          expect(height).toBeGreaterThanOrEqual(385);
+          expect(map.right).toBeLessThan(width * .325);
+          expect(map.bottom).toBeLessThanOrEqual(height * .65);
+        } else {
+          expect(map.top).toBeLessThanOrEqual(20);
+          expect(Math.abs(width - 12 - map.right)).toBeLessThanOrEqual(1);
+        }
         const hits = [];
         for (const [i, a] of CLEAR.entries()) for (const b of ['.race-route-map', ...CLEAR.slice(i + 1)])
           if (box[a] && box[b] && overlaps(box[a], box[b])) hits.push(`${a} x ${b}`);
@@ -88,35 +96,48 @@ for (const locale of ['en', 'zh-TW']) {
   }
 }
 
-// Every other layout keeps the map in the top-right corner too, right under the toolbar row (and AIRFLOW/VFX where they
-// share it), right-aligned with the toolbar; the leaderboard yields and joins POSITION on the left, as in short landscape.
-// Short portrait (501-760px tall) used to park the map in the bottom row and desktop/tablet ~300px down. Rules: src/style.css
-// "Live map: top-right corner".
+// Compact and touch layouts keep the map below the toolbar. Only roomy mouse
+// racing uses the reference's diagonal: map low left, elapsed clock high right.
 const CORNER = [
   { width: 1440, height: 900, touch: false }, { width: 1280, height: 720, touch: false }, { width: 1024, height: 480, touch: false },
   { width: 1024, height: 768, touch: true }, { width: 820, height: 1180, touch: true }, { width: 884, height: 1104, touch: true },
   { width: 1104, height: 884, touch: true }, { width: 390, height: 844, touch: true }, { width: 430, height: 932, touch: true },
   { width: 344, height: 882, touch: true }, { width: 375, height: 667, touch: true }, { width: 320, height: 568, touch: true },
 ];
-const CORNER_CLEAR = ['.toolbar', '.aero-tools', '.position-stat', '.leaderboard', '.mode-indicator', '.flight-telemetry', '.telemetry', '#touch-controls'];
+const CORNER_CLEAR = ['.toolbar', '.aero-tools', '.position-stat', '.leaderboard', '.mode-indicator', '.flight-telemetry', '.telemetry', '#touch-controls', '#race-clock'];
 for (const { width, height, touch } of CORNER) {
   test.describe(`corner ${width}x${height}`, () => {
     test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
 
-    test('the live map sits top-right under the toolbar row in both HUD modes', async ({ page }) => {
+    test('the live map keeps its assigned corner clear in both HUD modes', async ({ page }) => {
       for (const hud of ['hybrid', 'competitive']) {
         await page.addInitScript(mode => localStorage.setItem('skyline-rush-hud-mode', mode), hud);
         await startRace(page);
         const box = await boxes(page, ['.race-route-map', ...CORNER_CLEAR]);
         const map = box['.race-route-map'];
         expect(map, `${hud}: map visible`).not.toBeNull();
-        // Auto scales both dimensions by available device space.
+        const diagonal = !touch && width >= 1400 && height >= 880;
+        const toolbar = box['.toolbar'];
+        if (diagonal) {
+          expect(map.right - map.left).toBeCloseTo(160, 1);
+          expect(map.bottom - map.top).toBeCloseTo(156, 1);
+          expect(map.left).toBeCloseTo(40, 1);
+          expect(height - map.bottom).toBeCloseTo(22, 1);
+          expect(box['#race-clock'].right).toBeCloseTo(toolbar.right, 1);
+          expect(box['#race-clock'].top).toBeGreaterThan(toolbar.bottom);
+          // The telemetry grid spans the screen; measure its rendered widgets individually.
+          const rendered = CORNER_CLEAR.filter(selector => selector !== '.telemetry');
+          rendered.push('.speedometer');
+          const widgets = await boxes(page, rendered);
+          expect(rendered.filter(selector => widgets[selector] && overlaps(map, widgets[selector]))).toEqual([]);
+          await expectCaptionInMap(page);
+          continue;
+        }
         const [mapWidth, mapHeight] = touch
           ? width <= 360 ? [64, 78] : width <= 400 ? [76, 92] : width <= 760 ? [90, 106] : [139, 151]
           : height <= 500 ? [100.5, 109.5] : [174, 189];
         expect(map.right - map.left, `${hud}: map width`).toBeCloseTo(mapWidth, 1);
         expect(map.bottom - map.top, `${hud}: map height`).toBeCloseTo(mapHeight, 1);
-        const toolbar = box['.toolbar'];
         // AIRFLOW/VFX belong to the top row when they sit right under the toolbar (tablets drop them below POSITION).
         const rowBottom = toolbar.bottom;
         // The toolbar overruns its 12px margin on a 320px phone (ends 5px from the edge); the map keeps the 12px.
@@ -136,18 +157,55 @@ for (const locale of ['en', 'zh-TW']) for (const { width, height, touch } of [{ 
   gameplayTest.describe(`${locale} ${width}x${height}`, () => {
     gameplayTest.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch, locale });
 
-    gameplayTest('the distance caption lives inside the map and the trail grows with the race', async ({ gameplayPage: page }) => {
+    gameplayTest('the distance caption lives inside the map and the trail grows with the race', async ({ gameplayPage: page }, info) => {
       await page.evaluate(() => { localStorage.setItem('skyline-rush-minimap-scope','full'); document.body.dataset.minimapScope='full'; });
       await startRace(page, { navigate: false });
       await page.evaluate(() => { const race = window.gameplay.race; race.player.distance = race.length * 0.56; }); // widest digits
       await expectCaptionInMap(page);
       const map = (await boxes(page, ['.race-route-map']))['.race-route-map'];
-      expect(map.top).toBeLessThan(height / 2); // upper right, as before
-      expect(map.right).toBeGreaterThan(width - 60);
+      if (touch) {
+        expect(map.top).toBeLessThan(height / 2);
+        expect(map.right).toBeGreaterThan(width - 60);
+      } else {
+        expect(map.top).toBeGreaterThan(height / 2);
+        expect(map.left).toBeCloseTo(40, 1);
+      }
       const trail = () => page.locator('#race-route-map .route-travelled').getAttribute('points').then(points => points.trim().split(/\s+/).length);
       const start = await trail();
       await page.evaluate(() => { window.gameplay.race.player.distance = window.gameplay.race.length * 0.9; }); // +34% of 200 trail samples
       await expect.poll(trail).toBeGreaterThan(start + 50);
+      const mapPaint = () => page.locator('#race-route-map').evaluate(node => {
+        const { width, height, borderRadius, content } = getComputedStyle(node, '::before');
+        return { width, height, borderRadius, content };
+      });
+      if (touch) {
+        expect((await mapPaint()).content).toBe('none');
+      } else {
+        expect(await mapPaint()).toEqual({ width: '140px', height: '140px', borderRadius: '50%', content: '""' });
+        const drawing = await page.locator('#race-route-map > svg').boundingBox();
+        expect(drawing.width).toBe(96);
+        expect(drawing.height).toBe(96);
+        expect(Math.hypot(drawing.width, drawing.height)).toBeLessThan(140); // the whole viewBox fits without clipping
+        await page.screenshot({ path: info.outputPath('live-round-route-map.png'), scale: 'css' });
+        await page.emulateMedia({ forcedColors: 'active' });
+        expect((await mapPaint()).content).toBe('none');
+        await expectCaptionInMap(page);
+        await page.emulateMedia({ forcedColors: 'none' });
+        await page.locator('#pause-button').click();
+        await expect(page.locator('body')).toHaveAttribute('data-phase', 'paused');
+        await page.locator('#settings-button').click();
+        await page.locator('[data-settings-section="display"]').click();
+        await page.locator('input[name="minimap-size"][value="large"]').check();
+        await expect(page.locator('body')).toHaveAttribute('data-minimap-size', 'large');
+        await page.locator('#settings-close').click();
+        await page.locator('#resume-button').click();
+        await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
+        expect(parseFloat((await mapPaint()).width)).toBeCloseTo(156.8, 1);
+        await expectCaptionInMap(page);
+        await page.setViewportSize({ width: 1280, height: 720 });
+        expect((await mapPaint()).content).toBe('none');
+        await expectCaptionInMap(page);
+      }
     });
   });
 }

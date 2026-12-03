@@ -5,7 +5,7 @@ export interface FeedbackRect { left: number; top: number; right: number; bottom
 interface Size { width: number; height: number }
 interface Insets { left?: number; right?: number; top?: number; bottom?: number }
 /** `sky`: as a last resort, also try the band above the road between top-HUD blocks (portrait edges can all be HUD). */
-interface Options { preferred?: 'left' | 'right'; targetY?: number; insets?: Insets; sky?: boolean; segments?: readonly FoldableRect[]; road?: FeedbackRect }
+interface Options { preferred?: 'left' | 'right'; targetY?: number; insets?: Insets; sky?: boolean; segments?: readonly FoldableRect[]; road?: FeedbackRect; onlySide?: 'left' | 'right'; maxBottom?: number }
 const overlap = (a: FeedbackRect, b: FeedbackRect, gap = 3): boolean =>
   a.left < b.right + gap && a.right > b.left - gap && a.top < b.bottom + gap && a.bottom > b.top - gap;
 
@@ -20,9 +20,10 @@ export function pickPeripheralSlot(viewport: Size, size: Size, obstacles: Feedba
     top: viewport.height * .2, bottom: viewport.height * .72 };
   const target = Math.max(minY, Math.min(maxY, options.targetY ?? viewport.height * .43));
   let best = null as { left: number; top: number; score: number } | null; // `as`: scan() assigns it, so no null narrowing
-  const scan = (columns: number[], maxBottom = Infinity): void => {
+  const scan = (columns: number[], maxBottom = options.maxBottom ?? Infinity): void => {
     for (const x of columns) {
       const side = x + size.width / 2 < viewport.width / 2 ? 'left' : 'right';
+      if (options.onlySide && side !== options.onlySide) continue;
       for (let y = minY; y <= maxY && y + size.height <= maxBottom; y += 4) {
         const rect = { left: x, top: y, right: x + size.width, bottom: y + size.height };
         if (options.segments && !options.segments.some(pane => rect.left >= pane.left + 4 && rect.top >= pane.top + 4 &&
@@ -39,11 +40,11 @@ export function pickPeripheralSlot(viewport: Size, size: Size, obstacles: Feedba
   // Edge widgets fill both edge columns (short landscape): try the gaps beside them, never a central fallback.
   const gaps = obstacles.flatMap(block => [block.right + 4, block.left - 4 - size.width]).filter(x => x > left && x < right);
   if (!best) scan(gaps.filter(x => x + size.width <= road.left - 2 || x >= road.right + 2));
-  if (!best && options.sky) scan(gaps, road.top - 2);
+  if (!best && options.sky) scan(gaps, Math.min(options.maxBottom ?? Infinity, road.top - 2));
   return best && { left: best.left, top: best.top };
 }
 
-const SELECTORS = '.brand, .toolbar, .airflow-hud, .race-progress, .mode-indicator, .position-stat, .speedometer, .flight-telemetry, #nitro-status, .leaderboard, .race-route-map, .impact-report, #touch-controls [data-control], .touch-pad, #tutorial-coach';
+const SELECTORS = '.brand, .toolbar, .airflow-hud, .race-progress, .mode-indicator, .position-stat, #race-clock, .speedometer, .flight-telemetry, #nitro-status, .leaderboard, .race-route-map, .impact-report, #touch-controls [data-control], .touch-pad, #tutorial-coach';
 const visible = (el: HTMLElement): boolean => !el.hidden && !!el.getClientRects().length &&
   getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden';
 // The countdown hides the telemetry footer (speed, mode chip, flight stats) with visibility only; the mode chip keeps clear of it for GO.
@@ -53,6 +54,9 @@ const rect = (box: DOMRect): FeedbackRect => ({ left: box.left, right: box.right
 /** `mode` (ROAD/FLIGHT chip) and `impact` (collision chip) dock at an edge too; both have a fixed CSS size, so text updates never re-place them. */
 export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, impact?: HTMLElement, mode?: HTMLElement) {
   const blocks = [...document.querySelectorAll<HTMLElement>(SELECTORS)];
+  const routeMap = blocks.find(el => el.id === 'race-route-map');
+  const clock = blocks.find(el => el.id === 'race-clock');
+  const landscapeMap = matchMedia('(pointer: coarse) and (min-width: 800px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) and (forced-colors: none)');
   const yielding = blocks.filter(el => el.matches('.leaderboard'));
   const controls = blocks.filter(el => el.matches('#touch-controls [data-control], .touch-pad'));
   // POSITION widens for 1.2 s on every place change (its ↑/↓ arrow): measure it with the arrow shown, so a chip docked beside it stays clear.
@@ -72,7 +76,11 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
   for (const el of [impact, mode]) if (el) el.dataset.peripheral = 'true';
   let placing = false;
   const refresh = (): void => {
-    if (placing || !document.body.dataset.phase || document.body.dataset.phase === 'ready') return;
+    if (placing) return;
+    if (!document.body.dataset.phase || document.body.dataset.phase === 'ready') {
+      if (routeMap) delete routeMap.dataset.referenceDock;
+      return;
+    }
     placing = true;
     try {
       const safe = getComputedStyle(probe);
@@ -85,13 +93,36 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
         const area = visible(el) ? rect(el.getBoundingClientRect()) : null;
         if (area && controls.some(control => visible(control) && overlap(area, rect(control.getBoundingClientRect())))) el.style.visibility = 'hidden';
       }
-      const obstacles = blocks.filter(el => el !== impact && el !== mode && visible(el)).map(box);
+      const obstacles = blocks.filter(el => el !== impact && el !== mode && el !== routeMap && el !== clock && visible(el)).map(box);
       const fold = currentFoldableLayout();
       const scene = fold && foldScenePane(fold);
       const road = scene ? { left: scene.left + scene.width * .325, right: scene.left + scene.width * .675,
         top: scene.top + scene.height * .2, bottom: scene.top + scene.height * .72 } : undefined;
       const priority = fold && countdown && visible(countdown) ? [box(countdown)] : [];
       obstacles.push(...priority);
+      // Move the real map below the rank on roomy touch landscape only when a left slot
+      // actually clears the HUD, steering, saved placements and the road. With no slot,
+      // keep the established toolbar-side CSS. Never measure inside the frame loop.
+      if (routeMap) {
+        const body = document.body;
+        const canRelocate = landscapeMap.matches && !fold && body.dataset.phase === 'racing' &&
+          !body.matches('[data-tutorial], [data-hud-map-visible="false"], .layout-editing') &&
+          body.dataset.raceMode === 'classic' && visible(routeMap) && !(countdown && visible(countdown));
+        const slot = canRelocate ? pickPeripheralSlot(viewport, routeMap.getBoundingClientRect(), obstacles, {
+          onlySide: 'left', targetY: viewport.height * .38, maxBottom: viewport.height * .65, insets,
+        }) : null;
+        if (slot) {
+          const left = `${slot.left}px`, top = `${slot.top}px`;
+          if (routeMap.style.getPropertyValue('--reference-map-x') !== left) routeMap.style.setProperty('--reference-map-x', left);
+          if (routeMap.style.getPropertyValue('--reference-map-y') !== top) routeMap.style.setProperty('--reference-map-y', top);
+          if (routeMap.dataset.referenceDock !== 'left') routeMap.dataset.referenceDock = 'left';
+        } else if (routeMap.dataset.referenceDock) delete routeMap.dataset.referenceDock;
+        if (visible(routeMap)) {
+          const liveMap = box(routeMap);
+          obstacles.push(liveMap);
+          if (slot) priority.push(liveMap);
+        }
+      }
       const place = (el: HTMLElement, preferred: 'left' | 'right', targetY: number, extra: FeedbackRect[] = [], sky = false): FeedbackRect | null => {
         if (el.hidden || !el.textContent?.trim()) return null;
         el.style.visibility = '';
@@ -118,6 +149,11 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
         el.style.margin = '0';
         return { left: slot.left, top: slot.top, right: slot.left + size.width, bottom: slot.top + size.height };
       };
+      if (clock && visible(clock)) {
+        const liveClock = box(clock);
+        obstacles.push(liveClock);
+        if (routeMap?.dataset.referenceDock) priority.push(liveClock);
+      }
       const fuel = document.querySelector<HTMLElement>('.fuel-stat');
       const nitro = document.getElementById('nitro-status');
       const score = document.getElementById('style-score');
@@ -160,7 +196,7 @@ export function observeRaceFeedbackLayout(refresh: () => void, blocks: readonly 
         window.addEventListener('resize', refresh, { passive: true });
         window.addEventListener('foldablelayoutchange', refresh);
         for (const block of blocks) geometry?.observe(block);
-        changes.observe(document.body, { attributes: true, attributeFilter: ['data-hud-mode', 'data-fold-axis'] });
+        changes.observe(document.body, { attributes: true, attributeFilter: ['data-hud-mode', 'data-fold-axis', 'data-hud-map-visible'] });
         watch('touch-controls', ['data-steer-mode', 'data-fold-axis', 'data-hand', 'data-size']);
         for (const el of controls) changes.observe(el, { attributes: true, attributeFilter: ['style'] });
         watch('countdown', ['hidden']);
@@ -171,7 +207,7 @@ export function observeRaceFeedbackLayout(refresh: () => void, blocks: readonly 
         changes.disconnect();
       }
     }
-    if (active) refresh();
+    refresh();
   };
   new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-phase'] });
   sync();

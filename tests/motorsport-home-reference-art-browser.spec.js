@@ -1,0 +1,79 @@
+import { test, expect, gotoHome, markStartupSeen, waitForWorldFrame } from './helpers/test.js';
+import { ciTimeout } from './helpers/ci.js';
+
+const namedViewports = [
+  { name: 'desktop', viewport: { width: 1440, height: 900 }, locale: 'en-US' },
+  { name: 'phone-portrait', viewport: { width: 390, height: 844 }, locale: 'zh-TW' },
+  { name: 'phone-small', viewport: { width: 320, height: 568 }, locale: 'en-US' },
+  { name: 'phone-landscape', viewport: { width: 844, height: 390 }, locale: 'en-US' },
+  { name: 'tablet-portrait', viewport: { width: 820, height: 1180 }, locale: 'zh-TW' },
+  { name: 'tablet-landscape', viewport: { width: 1180, height: 820 }, locale: 'en-US' },
+  {
+    name: 'fold-book', viewport: { width: 844, height: 390 }, locale: 'zh-TW', axis: 'vertical',
+    panes: [{ left: 0, top: 0, width: 412, height: 390 }, { left: 432, top: 0, width: 412, height: 390 }],
+  },
+  {
+    name: 'fold-tabletop', viewport: { width: 600, height: 900 }, locale: 'en-US', axis: 'horizontal',
+    panes: [{ left: 0, top: 0, width: 600, height: 435 }, { left: 0, top: 465, width: 600, height: 435 }],
+  },
+];
+
+async function artwork(locator, filename) {
+  return locator.evaluate(async (control, file) => {
+    const css = getComputedStyle(control);
+    const url = [...css.backgroundImage.matchAll(/url\("([^"]+)"\)/g)].find(match => match[1].endsWith(file))?.[1];
+    if (!url) return null;
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    return { native: [img.naturalWidth, img.naturalHeight], displayed: css.backgroundSize.includes('144px 48px') };
+  }, filename);
+}
+
+for (const { name, viewport, locale, axis, panes } of namedViewports) {
+  test.describe(name, () => {
+    test.use({ viewport, locale, hasTouch: name !== 'desktop', reducedMotion: 'reduce' });
+
+    test('reference finish preserves playable Home controls and native 3x artwork', async ({ page }, info) => {
+      test.setTimeout(ciTimeout(85_000));
+      if (panes) await page.addInitScript(segments => {
+        Object.defineProperty(window, 'viewport', { configurable: true, value: { segments } });
+      }, panes);
+      await markStartupSeen(page);
+      await page.addInitScript(() => {
+        localStorage.setItem('skyline-rush-music', 'off');
+        localStorage.setItem('skyline-rush-sound', 'off');
+      });
+      await gotoHome(page);
+      await waitForWorldFrame(page);
+      if (axis) await expect(page.locator('body')).toHaveAttribute('data-fold-axis', axis);
+      const start = page.locator('#start-button');
+      const filename = name + '.png';
+      if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath(filename), animations: 'disabled', scale: 'css' });
+      await expect(start).toBeInViewport({ ratio: 1 });
+      await expect(start).toBeEnabled();
+      const box = await start.boundingBox();
+      if (panes) expect(panes.some(pane => box.x >= pane.left - 1 && box.y >= pane.top - 1 &&
+        box.x + box.width <= pane.left + pane.width + 1 && box.y + box.height <= pane.top + pane.height + 1)).toBe(true);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(await start.evaluate(el => {
+        const box = el.getBoundingClientRect(), cs = getComputedStyle(el, '::before');
+        return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)) &&
+          cs.clipPath.startsWith('polygon(') && cs.pointerEvents === 'none';
+      })).toBe(true);
+      for (const [selector, asset] of [['#lobby-modes-toggle','mode-checkered@3x.webp'], ['#daily-card','daily-grid@3x.webp']]) {
+        const element = page.locator(selector);
+        if (!(await element.isVisible())) continue;
+        expect(await artwork(element, asset), selector).toEqual({ native: [432, 144], displayed: true });
+      }
+      await start.focus();
+      await expect(start).toBeFocused();
+      if (name === 'desktop') {
+        await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+        await expect(start).toBeVisible();
+        expect(await start.evaluate(el => getComputedStyle(el, '::before').clipPath)).toBe('none');
+        await expect(start).toBeFocused();
+      }
+    });
+  });
+}

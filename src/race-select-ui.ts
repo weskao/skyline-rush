@@ -144,7 +144,9 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     for (const button of document.querySelectorAll<HTMLElement>('[data-race-preset]'))
       button.setAttribute('aria-pressed', String(!getRace().config.activeItems && Object.entries(RULE_PRESETS[button.dataset.racePreset as keyof typeof RULE_PRESETS]).every(([key, value]) => getRace().config[key] === value)));
     $('#lobby-mode-name').textContent = t('mode.' + selectedMode);
-    $('#mode-description').textContent = t('mode.description.' + selectedMode);
+    const description = t('mode.description.' + selectedMode);
+    $('#mode-description').textContent = description;
+    $('#mode-gallery-description').textContent = description;
     renderSetupRow();
   }
   // 10A rules row: what this race will use, what it saves, and why a setting cannot apply here.

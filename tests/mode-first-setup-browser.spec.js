@@ -160,9 +160,12 @@ test('setup controls show a visible keyboard focus ring and readable contrast', 
   await clickLobbyOption(page, 'button[data-race-mode="elimination"]');
   expect(await contrast(page, '#mode-conflicts'), '#mode-conflicts').toBeGreaterThanOrEqual(4.5);
   await clickLobbyOption(page, 'button[data-race-mode="custom"]');
-  for (const [from, to] of [['button[data-race-mode="classic"]', 'button[data-race-mode="custom"]'], ['#rules-restore', null]]) {
+  for (const [from, to] of [['button[data-race-mode="classic"]', 'button[data-race-mode="time"]'], ['#rules-restore', null]]) {
     await page.locator(from).focus();
-    if (to) await page.keyboard.press('Tab');
+    if (to) {
+      await page.keyboard.press('Tab');
+      await expect(page.locator(to)).toBeFocused();
+    }
     const ring = await page.evaluate(() => { const cs = getComputedStyle(document.activeElement); return { outline: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0, shadow: cs.boxShadow !== 'none', visible: document.activeElement.matches(':focus-visible') }; });
     if (to) expect(ring.visible, `${to} reached by keyboard`).toBe(true);
     expect(ring.outline || ring.shadow, `${to ?? from} focus ring`).toBe(true);

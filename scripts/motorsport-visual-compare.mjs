@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { evidenceLocales, evidenceSurfaces, evidenceViewports } from '../tests/helpers/motorsport-visual-matrix.mjs';
 
 // Count genuinely changed geometry, not screenshot color differences. Values are fractions of the viewport.
 export function changedGeometry(before, after, threshold = .015, preserveVisibility = false) {
@@ -19,6 +20,19 @@ export function compareVisualRecord(before, after, mode = 'redesign') {
   return { matched, changes: matched ? changedGeometry(before.boxes, after.boxes, .015, mode === 'preserve') : [] };
 }
 
+// Help reviewers distinguish an intentional layout change from unrelated movement, without changing the gate.
+export function geometryMeasurements(before, after, selectors) {
+  const bounds = ({ boxes, viewport }, selector) => {
+    const box = boxes[selector];
+    if (!box) return null;
+    return ['x', 'y', 'width', 'height'].map((field, index) => {
+      const value = box[field] * (index % 2 ? viewport.height : viewport.width);
+      return Number.isFinite(value) ? Math.round(value * 10) / 10 : null;
+    });
+  };
+  return selectors.map(selector => ({ selector, before: bounds(before, selector), after: bounds(after, selector) }));
+}
+
 // The portrait overflow fix narrows the 390px arc by 10 CSS px and lifts its bottom-aligned height by 5.5px.
 export function expectedStage17Change(before, after, selector) {
   if (after.surface !== 'race' || after.viewport.width !== 390 || after.viewport.height !== 844 ||
@@ -31,9 +45,8 @@ export function expectedStage17Change(before, after, selector) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [, , root, base, head, mode] = process.argv;
-  const sizes = ['1440x900', '390x844', '844x390'];
-  const expected = new Set(sizes.flatMap(size => ['en', 'zh-TW'].map(locale => size + '/' + locale)));
-  const surfaces = ['home', 'modes', 'tracks', 'garage', 'studio', 'race', 'pause', 'results'];
+  const expected = new Set(evidenceViewports.flatMap(({ width, height }) => evidenceLocales.map(locale => `${width}x${height}/${locale}`)));
+  const surfaces = evidenceSurfaces;
   const required = new Set(['home', 'tracks', 'garage', 'race', 'results']);
   const load = (side, sha) => {
     const dir = join(root, side);
@@ -67,6 +80,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.log('- ' + key + '/' + surface + ': ' + (result.matched ? result.changes.length + ' changed boxes' : 'unmatched scene metadata') +
         (needsReview ? ' — REVIEW REQUIRED' : '') + (result.changes.length ? ' (' + result.changes.join(', ') + ')' : '') +
         (expectedChanges.length ? ' — portrait overflow correction: ' + expectedChanges.join(', ') : ''));
+      if (mode === 'preserve' && needsReview && result.matched) {
+        const format = box => box ? `[${box.join(', ')}]` : 'not rendered';
+        const pending = result.changes.filter(selector => !expectedChanges.includes(selector));
+        for (const delta of geometryMeasurements(before, after, pending)) {
+          console.log(`  - \`${delta.selector}\`: ${format(delta.before)} → ${format(delta.after)} (x, y, width, height in CSS px)`);
+        }
+      }
     }
   }
   console.log('Incomplete cases/surfaces: ' + incomplete + '; structural review flags: ' + review + '. Owner visual approval remains required.');

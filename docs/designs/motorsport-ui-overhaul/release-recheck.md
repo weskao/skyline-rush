@@ -119,7 +119,7 @@ For each Stage 09–14 surface, compare the running game side by side with the c
 
 - [ ] **15-04 — Expanded visual target:** Capture sequence now covers Home, modes, tracks, Garage, Studio, racing, pause and results; existing settings/history/Photo tests retained. Human secondary-surface review and soak deferred. Review exact candidate SHA and actual evidence; reopen on failure.
 
-- [ ] **16-01 — Expanded visual target:** Exact 5d2b1c3 vs candidate workflow records 48 surface snapshots per revision across three sizes and two locales plus camera/simulation/tier/DPR metadata. Actual workflow results and small/tablet/fold/physical evidence deferred. Review exact candidate SHA and actual evidence; reopen on failure.
+- [ ] **16-01 — Expanded visual target:** At the final SHA compare the original (`5d2b1c3`), pre-optimization redesign (`af2f1808`) and candidate across 12 surfaces, six sizes and two locales (144 snapshots per revision), plus candidate fold emulation. Preserve camera, simulation, quality and DPR metadata. Exact workflow results and physical acceptance are still open.
 
 - [ ] **16-02 — Expanded visual target:** Normalized comparator reports meaningful changed component geometry, flags fewer than two changed desktop boxes per primary surface, rejects unmatched scene metadata; owner must review structure and screenshots. Actual evidence and approval deferred. Review exact candidate SHA and actual evidence; reopen on failure.
 
@@ -133,6 +133,10 @@ Review these highlights for the release that includes the Motorsport changes.
 - **觸控操作更穩定** — 再次按下駕駛按鈕時，新觸控會正確接手，同時保留其他按鈕的操作。
 - **Retry track preparation without reloading** — If track preparation fails to start, retry after your connection recovers without refreshing the game.
 - **賽道準備失敗可再次嘗試** — 賽道準備未能啟動時，網路恢復後即可重試，不必重新整理遊戲。
+
+## Exact-candidate screenshot acceptance
+
+- [ ] Review the six-viewport, bilingual, 12-surface matrix against the actual original and pre-optimization games and the generated concepts as appropriate. Record exact SHA, matching conditions, visual deviations and review outcome. Use [the reproducible macOS commands](visual-evidence-reproduction.md). Software WebGL and emulated touch do not replace physical iOS Safari/Chrome, Android Chrome, rotation, browser chrome and foldable checks.
 
 ## Stage 17 physical performance acceptance
 

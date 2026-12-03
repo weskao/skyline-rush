@@ -563,3 +563,68 @@ body[data-phase="ready"] .intro :is(.history-button, .practice-button) {
 @media (forced-colors: active) {
   .intro .race-mode-tabs button[aria-pressed="true"] { border-color: Highlight; color: Highlight; }
 }
+
+/* Tall portrait: a track/mode card pair above the existing shortcut and Start rows.
+   Keep its height budget, real selection state, and the same focus order as the action dock. */
+@media (min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait) {
+  /* Reveal real options above the fixed-size action rows, then return the
+     showcase to its normal height when the existing disclosure closes. */
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact:has(#lobby-modes-toggle[aria-expanded="true"]) {
+    max-height: min(520px, calc(62dvh - var(--lobby-bottom)));
+  }
+  body:not([data-fold-axis], .airflow-active) .lobby-compact #race-mode-picker {
+    padding: 0;
+  }
+  body:not([data-fold-axis], .airflow-active) .lobby-compact .race-mode-heading {
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0;
+  }
+  body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-modes-toggle {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    column-gap: 10px;
+    row-gap: 0;
+    padding-block: 4px;
+    text-align: start;
+  }
+  body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-modes-toggle > svg {
+    grid-row: 1 / span 2;
+    width: 22px;
+    height: 22px;
+  }
+  body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-modes-toggle > span {
+    font-size: 10px;
+    line-height: 1.1;
+  }
+  body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-modes-toggle > strong {
+    grid-column: 2;
+    font-size: 15px;
+    line-height: 1.15;
+  }
+  body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-modes-toggle::after {
+    grid-area: 1 / 3 / span 2;
+  }
+  body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-mode-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    overflow: visible;
+    padding-block: 3px;
+  }
+  body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-mode-options button {
+    min-width: 0;
+    justify-content: flex-start;
+    white-space: normal;
+    line-height: 1.15;
+    text-align: start;
+  }
+  body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-mode-options svg { flex: none; }
+  @media (forced-colors: none) {
+    body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-modes-toggle {
+      background: linear-gradient(120deg, #142c43 25%, #233a50 66%, #4e3027);
+      border-inline-start: 3px solid var(--motorsport-telemetry);
+    }
+  }
+}

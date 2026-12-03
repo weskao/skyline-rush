@@ -232,6 +232,26 @@ export function setupOverlayActions() {
   const standings = document.getElementById('result-standings')!;
   const copy = document.getElementById('overlay-copy')!;
   let primary = resume;
+  const overlay = document.getElementById('race-overlay')!;
+  const widePodium = matchMedia('(min-width: 1200px) and (min-height: 850px) and (pointer: fine) and (forced-colors: none)');
+  function setDesktopRail(enabled: boolean) {
+    if (overlay.hasAttribute('data-action-rail') === enabled) return;
+    const focused = document.activeElement;
+    // Use the native buttons in their visual left-to-right order instead of
+    // CSS order or tabindex, which would put the tab route out of sequence.
+    overlay.toggleAttribute('data-action-rail', enabled);
+    if (enabled) links.after(again, nextStage, nextTrack);
+    else resume.after(nextStage, nextTrack, again);
+    if (focused instanceof HTMLElement && [again, nextTrack, nextStage].some(node => node === focused))
+      focused.focus({ preventScroll: true });
+  }
+  function syncDesktopRail() {
+    setDesktopRail(widePodium.matches && document.body.dataset.phase === 'finished' &&
+      !document.body.matches('[data-fold-axis], [data-tutorial]') &&
+      overlay.querySelector('#overlay-title')?.getAttribute('data-outcome') === 'victory' && !nextTrack.hidden);
+  }
+  widePodium.addEventListener('change', syncDesktopRail);
+  window.addEventListener('foldablelayoutchange', syncDesktopRail);
   function setPrimary(action: HTMLButtonElement) {
     delete primary.dataset.primaryAction;
     primary = action;
@@ -239,6 +259,7 @@ export function setupOverlayActions() {
   }
   return {
     pause(practice: boolean, mode: string) {
+      setDesktopRail(false);
       resume.dataset.i18nAriaLabel = practice ? 'tutorial.resume.aria' : 'resume.aria';
       resume.querySelector<HTMLElement>('span')!.dataset.i18n = practice ? 'tutorial.resume.label' : 'resume.label';
       applyI18n(resume.parentElement!);
@@ -255,6 +276,7 @@ export function setupOverlayActions() {
       if (!document.querySelector('dialog[open]')) resume.focus({ preventScroll: true });
     },
     finish(settlement: Settlement, mode: string) {
+      setDesktopRail(false);
       resume.hidden = leave.hidden = photo.hidden = map.hidden = true;
       again.hidden = links.hidden = false;
       nextStage.hidden = !settlement.intermediateStage;
@@ -263,6 +285,6 @@ export function setupOverlayActions() {
       setPrimary(settlement.intermediateStage ? nextStage : settlement.next ? nextTrack :
         settlement.series.cup || mode === 'free' ? choose : again);
     },
-    focus() { primary.focus({ preventScroll: true }); },
+    focus() { syncDesktopRail(); primary.focus({ preventScroll: true }); },
   };
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { changedGeometry, compareVisualRecord, expectedStage17Change } from '../scripts/motorsport-visual-compare.mjs';
+import { changedGeometry, compareVisualRecord, expectedStage17Change, geometryMeasurements } from '../scripts/motorsport-visual-compare.mjs';
 
 const box = (x=0,y=0,width=.2,height=.1) => ({x,y,width,height});
 const baseline = {surface:'home',locale:'en',quality:'low',track:'coast',mode:'classic',phase:'ready',carModel:'roadster',viewport:{width:1440,height:900,dpr:1},boxes:{dock:box(),start:box(),hidden:null}};
@@ -21,6 +21,18 @@ test('preservation flags hidden controls, newly visible controls and layout move
   assert.deepEqual(result.changes, ['dock', 'start', 'hidden']);
 });
 
+test('preservation review reports changed bounds in CSS pixels without exempting a moved gauge', () => {
+  const selector = '.speedometer';
+  const from = { ...baseline, surface: 'race', boxes: { [selector]: box(40 / 1440, 705 / 900, 200 / 1440, 130 / 900), hidden: null } };
+  const to = { ...from, boxes: { [selector]: box(1160 / 1440, 568 / 900, 240 / 1440, 142 / 900), hidden: box(.5, .5) } };
+  const { changes } = compareVisualRecord(from, to, 'preserve');
+  assert.deepEqual(geometryMeasurements(from, to, changes), [
+    { selector, before: [40, 705, 200, 130], after: [1160, 568, 240, 142] },
+    { selector: 'hidden', before: null, after: [720, 450, 288, 90] },
+  ]);
+  assert.equal(expectedStage17Change(from, to, selector), false);
+});
+
 test('only the measured portrait arc correction is expected to move', () => {
   const selector = '.speedometer';
   const before = { ...baseline, surface: 'race', viewport: { width: 390, height: 844, dpr: 1 },
@@ -30,4 +42,14 @@ test('only the measured portrait arc correction is expected to move', () => {
   assert.equal(expectedStage17Change(before, { ...after, boxes: { [selector]: null } }, selector), false);
   assert.equal(expectedStage17Change(before, { ...after, boxes: { [selector]: box(.1, 0, 120 / 390, .1) } }, selector), false);
   assert.equal(expectedStage17Change(before, after, '.fuel-stat'), false);
+});
+
+test('evidence matrix covers both locales, six required sizes and twelve distinct surfaces', async () => {
+  const { evidenceViewports, evidenceLocales, evidenceSurfaces } = await import('../tests/helpers/motorsport-visual-matrix.mjs');
+  assert.deepEqual(new Set(evidenceViewports.map(({ width, height }) => `${width}x${height}`)),
+    new Set(['1440x900', '1920x1080', '390x844', '320x568', '844x390', '820x1180']));
+  assert.deepEqual(evidenceLocales, ['en', 'zh-TW']);
+  assert.deepEqual(new Set(evidenceSurfaces), new Set([
+    'home', 'modes', 'tracks', 'garage', 'studio', 'race', 'countdown', 'flight', 'pause', 'results', 'results-ordinary', 'settings',
+  ]));
 });

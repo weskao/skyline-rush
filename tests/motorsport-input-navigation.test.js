@@ -23,12 +23,13 @@ test('mode keyboard navigation opens the compact picker, skips disabled buttons 
     focus() { doc.activeElement = this; },
     getClientRects() { return mode.attrs['aria-expanded'] === 'true' ? [{}] : []; },
   });
-  const mode = make(), intro = make(), buttons = Array.from({ length: 4 }, make);
+  const mode = make(), intro = make(), back = make(), buttons = Array.from({ length: 4 }, make);
+  doc.getElementById = id => id === 'mode-gallery-back' ? back : intro;
   mode.attrs['aria-expanded'] = 'false';
   buttons[1].attrs['aria-pressed'] = 'true';
   buttons[2].disabled = true;
   new Function('mode', 'document', 'dialog', 'dialogTabIndex',
-    source('race-lobby-ui.ts', "  mode.addEventListener('click'", "  opener.addEventListener('click'"))
+    source('race-lobby-ui.ts', "  const closeModes =", "  opener.addEventListener('click'"))
     (mode, doc, { open: false }, dialogTabIndex);
   function key(key) {
     const event = { key, prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; } };
@@ -46,6 +47,9 @@ test('mode keyboard navigation opens the compact picker, skips disabled buttons 
   assert.deepEqual(buttons.filter(button => button.attrs['aria-pressed'] === 'true'), [buttons[1]]);
   key('Escape'); assert.equal(doc.activeElement, mode);
   assert.equal(mode.attrs['aria-expanded'], 'false');
+  mode.listeners.click(); back.listeners.click();
+  assert.equal(mode.attrs['aria-expanded'], 'false');
+  assert.equal(doc.activeElement, mode);
   const unrelated = make(); unrelated.focus();
   const other = key('ArrowDown');
   assert.ok(!other.prevented && !other.stopped);

@@ -65,3 +65,19 @@ test('a split viewport reserves the scene in its actual pane and still has perip
   assert.ok(slot.left > 214 && slot.left + size.width <= 410);
   assert.equal(intersects(box(slot, size.width, size.height), road), false);
 });
+
+test('a left navigation dock does not borrow the opposite half or lower touch lane', () => {
+  const viewport = { width: 844, height: 390 };
+  const size = { width: 80, height: 104 };
+  const options = { onlySide: 'left', maxBottom: 250, targetY: 150 };
+  const rank = rect(40, 82, 116, 172);
+  const leaders = rect(150, 82, 260, 130);
+  const brake = rect(24, 280, 82, 337);
+  const button = rect(94, 244, 152, 302);
+  const slot = pickPeripheralSlot(viewport, size, [rank, leaders, brake, button], options);
+  assert.ok(slot);
+  const map = box(slot, size.width, size.height);
+  assert.ok(map.right < viewport.width / 2 && map.bottom <= 250);
+  for (const block of [rank, leaders, brake, button]) assert.equal(intersects(map, block), false);
+  assert.equal(pickPeripheralSlot(viewport, size, [rect(0, 0, 273, 250)], options), null);
+});

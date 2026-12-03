@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/motorsport-visual.yml'
       - 'tests/motorsport-visual-evidence-browser.spec.js'
+      - 'tests/foldable-layout-browser.spec.js'
+      - 'tests/helpers/motorsport-visual-matrix.mjs'
       - 'scripts/motorsport-visual-*'
       - 'src/**'
   workflow_dispatch:
@@ -18,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 100
     env:
-      BASE_SHA: d0341e1d1035e2668dd8d638bb7c75105bf6850a
+      BASE_SHA: 5d2b1c3429ce114af1f9ae791f29abd80335e5c9
       REDESIGN_SHA: af2f1808b1fa71f32650074a2f9d1bb147eb443d
       MOTORSPORT_VISUAL: '1'
     steps:
@@ -42,6 +44,7 @@ jobs:
             git fetch --depth=1 origin "$sha"
             git worktree add --detach "$dir" "$sha"
             cp tests/motorsport-visual-evidence-browser.spec.js "$dir/tests/"
+            cp tests/helpers/motorsport-visual-matrix.mjs "$dir/tests/helpers/"
             (cd "$dir"; pnpm install --frozen-lockfile; pnpm run build)
           done
           pnpm install --frozen-lockfile
@@ -61,6 +64,12 @@ jobs:
             (cd "$dir"; GITHUB_SHA="$sha" pnpm exec playwright test tests/motorsport-visual-evidence-browser.spec.js --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-visual/$side") || status=1
           done
           exit "$status"
+      - name: Capture emulated foldable and cover layouts on the candidate
+        if: always()
+        run: |
+          pnpm exec playwright test tests/foldable-layout-browser.spec.js --workers=1 --retries=0 \
+            --grep 'hinge keeps controls reachable|stacked segments protect controls' \
+            --output="$RUNNER_TEMP/motorsport-visual/foldable-candidate"
       - name: Compare overhaul geometry and verify post-optimization preservation
         if: always()
         run: |

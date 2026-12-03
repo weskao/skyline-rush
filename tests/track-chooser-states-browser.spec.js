@@ -125,3 +125,37 @@ test('track badges and actual text lines stay clear of independent map and downl
     await expect(chooser).toBeHidden();
   }
 });
+
+test('tall portrait puts real artwork above the card copy and in the pinned track brief', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.locator('#lobby-tracks-toggle').click();
+  const chooser = page.locator('#track-chooser');
+  await settled(chooser);
+  const coast = chooser.locator('[data-track="coast"]');
+  const art = chooser.locator('#track-choose-art');
+  const map = chooser.locator('#track-choose-map');
+  const confirm = chooser.locator('#track-choose-confirm');
+  const list = chooser.locator('.track-select');
+  const title = await coast.locator('strong').boundingBox();
+  const card = await coast.boundingBox();
+  expect(title.y - card.y).toBeGreaterThanOrEqual(42);
+  await expect(art).toBeVisible();
+  await expect(art).toHaveAttribute('src', /track-teasers\/coast\.jpg$/);
+  const [brief, mapBox, actionBefore, listBox] = await Promise.all(
+    [art, map, confirm, list].map(node => node.boundingBox()),
+  );
+  expect(brief.width).toBeGreaterThanOrEqual(340);
+  expect(mapBox.width).toBeGreaterThanOrEqual(44);
+  expect(mapBox.height).toBeGreaterThanOrEqual(44);
+  expect(actionBefore.height).toBeGreaterThanOrEqual(44);
+  expect(brief.y).toBeGreaterThanOrEqual(listBox.y + listBox.height - 1);
+  await chooser.locator('[data-track="neon"]').click();
+  await expect(art).toHaveAttribute('src', /track-teasers\/neon\.jpg$/);
+  await expect(coast).toHaveAttribute('aria-current', 'true');
+  await expect(chooser.locator('[data-track="neon"]')).toHaveAttribute('aria-pressed', 'true');
+  await list.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  expect(await confirm.boundingBox()).toEqual(actionBefore);
+  await page.screenshot({ path: info.outputPath('track-brief-390x844-zh-TW.png'), animations: 'disabled', scale: 'css' });
+});

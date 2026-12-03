@@ -1,0 +1,87 @@
+import { test, expect, gotoHome } from './helpers/test.js';
+import { ciTimeout } from './helpers/ci.js';
+import { openLobbyModes } from './helpers/home-lobby.js';
+
+test.use({ viewport: { width: 1440, height: 900 }, hasTouch: false });
+test('desktop separates the real mode gallery from its live Home hero', async ({ page }, info) => {
+  test.setTimeout(ciTimeout(90_000));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await gotoHome(page);
+  const toggle = page.locator('#lobby-modes-toggle');
+  const gallery = page.locator('#lobby-mode-options');
+  const start = page.locator('#start-button');
+  const dock = await start.boundingBox();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(gallery).toBeHidden({ timeout: ciTimeout(3_000) });
+  expect(await page.evaluate(() => performance.getEntriesByType('resource').filter(entry =>
+    /\/featured-(classic|time|elimination)@3x\.webp$/.test(entry.name)).length), 'closed gallery does not download featured art').toBe(0);
+  await openLobbyModes(page);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(gallery).toBeVisible();
+  const heading = gallery.getByRole('heading', { name: 'Choose a game mode' });
+  const back = gallery.getByRole('button', { name: 'Back to Home' });
+  const description = gallery.locator('#mode-gallery-description');
+  await expect(heading).toBeVisible();
+  await expect(description).toBeVisible();
+  const classicDescription = await description.textContent();
+  expect(classicDescription.length).toBeGreaterThan(20);
+  const panel = await gallery.boundingBox();
+  const lead = ['classic', 'time', 'elimination'];
+  expect(await gallery.locator('button[data-race-mode]').evaluateAll(buttons => buttons.slice(0, 3).map(button => button.dataset.raceMode))).toEqual(lead);
+  const [classic, time, elimination] = await Promise.all(lead.map(mode =>
+    gallery.locator(`button[data-race-mode="${mode}"]`).boundingBox()));
+  expect(panel.width).toBeGreaterThanOrEqual(840);
+  expect(panel.y + panel.height).toBeLessThan(dock.y);
+  expect(classic.height).toBeGreaterThanOrEqual(196);
+  expect(time.x).toBeGreaterThan(classic.x);
+  expect(elimination.x).toBeGreaterThan(time.x);
+  expect(elimination.y).toEqual(classic.y);
+  for (const mode of lead) {
+    const tile = gallery.locator(`button[data-race-mode="${mode}"]`);
+    expect(await tile.evaluate(async (button, modeId) => {
+      const layer = getComputedStyle(button, '::after');
+      if (!layer.clipPath.startsWith('polygon(') || layer.pointerEvents !== 'none') return null;
+      const background = layer.backgroundImage;
+      const imageUrl = [...background.matchAll(/url\("([^"]+)"\)/g)].find(match => match[1].endsWith(`featured-${modeId}@3x.webp`))?.[1];
+      if (!imageUrl) return null;
+      const image = new Image();
+      image.src = imageUrl;
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    }, mode)).toEqual([1200, 900]);
+  }
+  await gallery.screenshot({ path: info.outputPath('desktop-mode-gallery.png'), scale: 'css' });
+  await gallery.locator('button[data-race-mode="classic"]').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(gallery.locator('button[data-race-mode="time"]')).toBeFocused();
+  await expect(gallery.locator('button[data-race-mode="classic"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(gallery.locator('button[data-race-mode]')).toHaveCount(12);
+  await expect(start).toBeInViewport({ ratio: 1 });
+  expect(await start.boundingBox()).toEqual(dock);
+  await gallery.locator('button[data-race-mode="time"]').click();
+  await expect(gallery.locator('button[data-race-mode="time"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(description).not.toHaveText(classicDescription);
+  await back.click();
+  await expect(gallery).toBeHidden();
+  await expect(toggle).toBeFocused();
+  await toggle.press('ArrowDown');
+  await expect(gallery.locator('button[data-race-mode="time"]')).toBeFocused();
+  await page.locator('#lobby-tracks-toggle').click();
+  await expect(page.locator('#track-chooser')).toBeVisible();
+  await expect(gallery).toBeHidden();
+});
+
+test('Traditional Chinese gallery title and summary use the current locale and Escape returns focus', async ({ page }, info) => {
+  test.setTimeout(ciTimeout(90_000));
+  await page.addInitScript(() => localStorage.setItem('skyline-rush-locale', 'zh-TW'));
+  await gotoHome(page);
+  await openLobbyModes(page);
+  const gallery = page.locator('#lobby-mode-options');
+  await expect(gallery.getByRole('heading', { name: '選擇遊戲模式' })).toBeVisible();
+  await expect(gallery.locator('#mode-gallery-description')).toHaveText(/[\u4e00-\u9fff]/);
+  await gallery.screenshot({ path: info.outputPath('desktop-mode-gallery-zh-TW.png'), scale: 'css' });
+  await gallery.getByRole('button', { name: '返回首頁' }).focus();
+  await page.keyboard.press('Escape');
+  await expect(gallery).toBeHidden();
+  await expect(page.locator('#lobby-modes-toggle')).toBeFocused();
+});

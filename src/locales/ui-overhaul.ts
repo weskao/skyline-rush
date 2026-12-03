@@ -1,6 +1,13 @@
 export const UI_OVERHAUL_COPY = {
   en: {
+    'mode.galleryTitle': 'Choose a game mode', 'mode.galleryBack': 'Back to Home',
+    'vfx.view.hero': 'Hero camera',
+    'track.filter.heading': 'Track environment', 'track.filter.all': 'All', 'track.filter.city': 'City',
+    'track.filter.coast': 'Coast', 'track.filter.mountain': 'Mountains', 'track.filter.desert': 'Desert', 'track.filter.special': 'Special',
     'nav.progress': 'Progress',
+    'track.browse': 'Browse tracks',
+    'track.browsePrevious': 'Previous tracks',
+    'track.browseNext': 'Next tracks',
     'track.confirm': 'Confirm track',
     'track.confirmDownload': 'Download & Select',
     'track.confirmUpdate': 'Update & Select',
@@ -25,7 +32,14 @@ export const UI_OVERHAUL_COPY = {
     'settings.driving': 'Driving controls',
   },
   'zh-TW': {
+    'mode.galleryTitle': '選擇遊戲模式', 'mode.galleryBack': '返回首頁',
+    'vfx.view.hero': '主視角',
+    'track.filter.heading': '賽道環境', 'track.filter.all': '全部', 'track.filter.city': '城市',
+    'track.filter.coast': '海岸', 'track.filter.mountain': '山路', 'track.filter.desert': '沙漠', 'track.filter.special': '特殊',
     'nav.progress': '進度',
+    'track.browse': '瀏覽賽道',
+    'track.browsePrevious': '上一組賽道',
+    'track.browseNext': '下一組賽道',
     'track.confirm': '確認賽道',
     'track.confirmDownload': '下載並選擇',
     'track.confirmUpdate': '更新並選擇',

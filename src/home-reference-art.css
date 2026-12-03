@@ -1,0 +1,150 @@
+/* Reference finish: keep the native rectangular controls and their focus/hit areas.
+   The bevel, face, and art are paint-only. Forced colors retain the original controls. */
+@media (forced-colors: none) {
+  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) {
+    --start-outline: polygon(24px 0, calc(100% - 6px) 0, 100% 6px, calc(100% - 16px) calc(100% - 4px), calc(100% - 24px) 100%, 6px 100%, 0 calc(100% - 7px), 17px 5px);
+    --start-face: polygon(21px 0, calc(100% - 5px) 0, 100% 4px, calc(100% - 15px) calc(100% - 3px), calc(100% - 23px) 100%, 5px 100%, 0 calc(100% - 5px), 15px 4px);
+    isolation: isolate; overflow: visible;
+    justify-content: center; padding-inline: 21px; gap: 15px;
+    border: 0; border-radius: 8px; background: transparent; box-shadow: none;
+    color: #fff8ec;
+    font-size: clamp(23px, 5.2vw, 31px); font-weight: 850;
+    filter: drop-shadow(0 1px 4px #f87c2970);
+    text-shadow: 0 2px 2px #541804;
+  }
+  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled)::before,
+  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled)::after {
+    content: ''; position: absolute; z-index: -1; pointer-events: none;
+    animation: none; translate: none;
+  }
+  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled)::before {
+    inset: 0;
+    clip-path: var(--start-outline);
+    background: linear-gradient(180deg, #fff1b8 0%, #ffb03a 21%, #ff7a16 54%, #8c2608 88%, #ec5a06 96%, #ffb951);
+  }
+  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled)::after {
+    inset: 2px 3px 5px;
+    clip-path: var(--start-face);
+    background:
+      linear-gradient(180deg, #fff1bd9c, #ff861115 18%, transparent 63%, #651605aa 100%),
+      linear-gradient(112deg, #ff6d05 0%, #b33b06 22%, #963005 50%, #bd4007 72%, #ec6404 91%, #f99117);
+  }
+  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) > span {
+    letter-spacing: .08em; line-height: 1.06; position: relative;
+  }
+  html[lang="en"] body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) > span {
+    font-family: system-ui, 'Arial Black', sans-serif; font-weight: 900; font-style: italic;
+    letter-spacing: .035em; padding-inline: 3px 5px;
+  }
+  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) > svg {
+    width: 28px; height: 28px; padding: 0;
+    border-radius: 0; background: none; color: inherit;
+  }
+  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:active:not(:disabled)::after {
+    inset-block: 4px 3px;
+  }
+  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:focus-visible {
+    outline: 2px solid var(--motorsport-focus); outline-offset: 3px;
+  }
+  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact .intro-actions :is(.garage-button, .history-button, .practice-button) {
+    border: 1px solid #607888; border-bottom-color: #203843; border-radius: 8px;
+    background: linear-gradient(160deg, #314452 0%, #162635 42%, #0d1622 80%, #182936);
+    box-shadow: inset 0 1px 0 #e2f4ff47, inset 0 -3px #02090e73, 0 2px 3px #020a1180;
+    color: #edf5fc;
+  }
+  html[lang="en"] body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact .intro-actions :is(.garage-button, .history-button, .practice-button) {
+    font-style: italic; font-weight: 750; letter-spacing: .035em;
+  }
+  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact .intro-actions :is(.garage-button, .history-button, .practice-button) .lobby-action-art {
+    filter: drop-shadow(0 1px 1px #000b);
+  }
+  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #lobby-modes-toggle {
+    border: 1px solid #687c8e; border-bottom-color: #304250; border-radius: 10px;
+    background:
+      linear-gradient(90deg, #0d1929 0%, #0d1929 51%, #0d1929e8 64%, #08131e29 82%, #080f1a55 100%),
+      url('/feature-assets/race-lobby/mode-checkered@3x.webp') right 14px center / 144px 48px no-repeat,
+      linear-gradient(145deg, #303d4b, #101c2a 54%, #16233a);
+    box-shadow: inset 0 1px 0 #f0f4ff52, inset 0 -2px #0008;
+  }
+  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #lobby-modes-toggle[aria-expanded="false"]::after {
+    content: ''; display: block; width: 8px; height: 8px; margin-inline: 4px;
+    border: solid #eef6ff; border-width: 2px 2px 0 0; transform: rotate(45deg);
+    align-self: center;
+  }
+  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact :is(#daily-card, #home-daily-dock #daily-card) {
+    border: 1px solid #6e8191; border-bottom-color: #354654; border-radius: 9px;
+    background:
+      linear-gradient(90deg, #101c2a 2%, #122130 32%, #17273546 70%, #09131edc 100%),
+      url('/feature-assets/race-lobby/daily-grid@3x.webp') right 48px center / 144px 48px no-repeat,
+      linear-gradient(145deg, #33414f 0%, #142434 48%, #142031 100%);
+    box-shadow: inset 0 1px 0 #e2f2ff49, inset 0 -2px #02090db0;
+  }
+  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact .daily-card-start {
+    background: linear-gradient(150deg, #523122, #231c21 64%, #36201d);
+    box-shadow: inset 0 1px 0 #ffd7b663, inset 0 -2px #13080b;
+  }
+  @media (hover: hover) {
+    body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:hover:not(:disabled)::after {
+      filter: brightness(1.16);
+    }
+    body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact .intro-actions :is(.garage-button, .history-button, .practice-button):hover {
+      border-color: #a6c6d3; box-shadow: inset 0 1px 0 #e9f7ff99, inset 0 -3px #071016;
+    }
+  }
+  @media (max-width: 760px) and (min-height: 640px) and (orientation: portrait) {
+    body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) {
+      font-size: clamp(24px, 7.2vw, 33px);
+    }
+  }
+  @media (max-width: 900px) and (max-height: 550px) {
+    body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) {
+      font-size: 19px; gap: 8px; padding-inline: 16px;
+    }
+    body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) > svg { width: 22px; height: 22px; }
+  }
+}
+
+/* On the tall Coast introduction the camera needs an open car bay, not a
+   second dashboard across the windscreen. Keep the current mode and its
+   description; the decorative diagram and duplicate rules stay at larger sizes. */
+@media (min-width: 360px) and (max-width: 480px) and (min-height: 800px) and (orientation: portrait) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active):has(#world[data-home-hero="true"]) #home-mode-preview {
+    width: min(174px, 44vw);
+    padding-block: 6px;
+    border-radius: 8px;
+    background: linear-gradient(140deg, #132336ef, #0b1a29eb);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active):has(#world[data-home-hero="true"]) #home-mode-preview .home-mode-preview__stage,
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active):has(#world[data-home-hero="true"]) #home-mode-preview-rules {
+    display: none;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active):has(#world[data-home-hero="true"]) #home-mode-preview-description {
+    margin-block: 4px 0;
+  }
+}
+
+/* The small-screen fallback hides the icon; tall Home still owns a three-
+   column Daily card. Explicit columns keep the action from stealing the title. */
+@media (min-width: 360px) and (max-width: 370px) and (min-height: 800px) and (orientation: portrait) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #home-daily-dock #daily-card > .daily-card-icon {
+    display: grid; width: 32px; height: 32px; grid-column: 1;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #home-daily-dock #daily-card > .daily-card-copy { grid-column: 2; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #home-daily-dock #daily-card > .daily-card-start { grid-column: 3; }
+}
+
+/* Match the illustrated portrait briefing: taller poster controls and shortcuts
+   rise into the former empty floor area. The expanded picker, road camera,
+   segmented screens and fallback artwork keep their original compact layout. */
+@media (min-width: 360px) and (max-width: 418px) and (min-height: 800px) and (orientation: portrait) and (forced-colors: none) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active):has(#world[data-home-showroom="active"]) #intro.lobby-compact {
+    &:not(:has(#lobby-modes-toggle[aria-expanded="true"])) {
+      max-height: min(430px, calc(59dvh - var(--lobby-bottom)));
+      & .lobby-race-heading { min-height: 82px; }
+    }
+    & #lobby-modes-toggle[aria-expanded="false"] { min-height: 70px; background-size: auto, 162px 54px, auto; }
+    & .intro-actions :is(.garage-button, .history-button, .practice-button) { min-height: 63px; }
+    & .intro-actions #start-button { height: 63px; }
+    & #home-daily-dock #daily-card { min-height: 56px; }
+  }
+}

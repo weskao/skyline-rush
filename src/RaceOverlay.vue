@@ -34,3 +34,52 @@ import { cloudView } from './cloud-view-state.ts';
   </div>
 </section>
 </template>
+
+<style>
+/* Keep placement and clocks in a compact timing strip; styling reads the already settled outcome.
+   No changes to receipt height, action order, fold panes, tutorial, or the very short layouts. */
+@media (min-width: 380px) and (max-width: 760px) and (orientation: portrait),
+       (min-width: 761px) and (max-width: 1000px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats:not([hidden]):has(> :nth-child(3):last-child, > :nth-child(4):last-child .result-trophy-art) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats > div { min-width: 0; }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats > div:has(.result-trophy-art) { grid-column: 1 / -1; }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats > div:not(:has(.result-trophy-art)) > span { overflow-wrap: anywhere; }
+  @media (forced-colors: none) {
+    body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats:has(> :nth-child(3):last-child, > :nth-child(4):last-child .result-trophy-art) {
+      background: none;
+      box-shadow: none;
+      --result-highlight: var(--motorsport-telemetry);
+    }
+    body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats {
+      --result-highlight: var(--motorsport-warning);
+    }
+    body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="failed"] ~ #result-stats {
+      --result-highlight: #ffaaa3;
+    }
+    body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats:has(> :nth-child(3):last-child, > :nth-child(4):last-child .result-trophy-art) > div {
+      background: var(--motorsport-surface);
+      border-radius: 4px;
+      border-block-start: 1px solid var(--motorsport-edge);
+    }
+    body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats:has(> :nth-child(3):last-child, > :nth-child(4):last-child .result-trophy-art) > div:first-child {
+      border-block-start-color: var(--result-highlight);
+    }
+    body[data-phase="paused"]:not([data-tutorial], [data-fold-axis]) #race-overlay .overlay-actions .text-button {
+      background: var(--motorsport-control);
+      border-color: var(--motorsport-edge);
+    }
+  }
+}
+@media (min-width: 761px) and (max-width: 1000px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats:not([hidden]):has(> :nth-child(4):last-child .result-trophy-art) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(80px, 1.4fr);
+  }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats > div:has(.result-trophy-art) {
+    grid-column: auto;
+  }
+}
+</style>

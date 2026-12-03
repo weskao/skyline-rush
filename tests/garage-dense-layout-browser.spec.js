@@ -78,9 +78,18 @@ for (const size of sizes) {
     expect(original.height).toBeGreaterThan(size.height * .4);
     if (size.width > size.height) {
       const navigation = await paints.boundingBox();
-      expect(navigation.x).toBeGreaterThan(original.x + original.width);
+      if (size.width >= 1200 && size.height >= 760) {
+        expect(navigation.y).toBeGreaterThan(original.y + original.height);
+      } else {
+        expect(navigation.x).toBeGreaterThan(original.x + original.width);
+      }
     }
     await paints.click();
+    if (size.width > size.height) {
+      const navigation = await paints.boundingBox();
+      const paintedPreview = await preview.boundingBox();
+      expect(navigation.x).toBeGreaterThan(paintedPreview.x + paintedPreview.width);
+    }
     await expect(paints).toHaveCSS('box-shadow', /inset/);
     await expect(cars).toHaveCSS('box-shadow', 'none');
     await expect(page.locator('[data-car="roadster"]')).toBeHidden();

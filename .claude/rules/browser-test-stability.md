@@ -58,6 +58,11 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
   make a `ScriptProcessorNode` miss an entire cue (CI 44250995528). Arm an `AudioWorkletNode`
   before the action and retain its measured peak for the browser assertion.
 
+- **Hold the countdown clock before START for matched visual captures.** A cold software WebGL
+  frame can consume the whole first numeral (the 820×1180 EN evidence first saw 2 and then GO).
+  Hold only countdown time through a fixture, wait for the real scenery-ready numeral 3, assert
+  its recorded state, then release the clock. Do not freeze DOM or replace the production HUD.
+
 ## Assert only what a player can see
 
 - **Accept earned rewards before measuring the mobile results dock.** The native acquisition dialog

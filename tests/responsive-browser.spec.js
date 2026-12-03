@@ -604,3 +604,105 @@ test.describe('small phone readable race ranks', () => {
     await expect(page.locator('#timer')).toBeInViewport({ ratio: 1 });
   });
 });
+
+for (const [name, width, height] of [['portrait', 390, 844], ['landscape', 844, 390]]) {
+  test.describe(`motorsport phone cockpit ${name}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    test('live speed sits above charge and stays clear of countdown and controls', async ({ page }) => {
+      test.setTimeout(ciTimeout(90_000));
+      await page.addInitScript(() => localStorage.setItem('skyline-rush-music', 'off'));
+      await gotoHome(page);
+      await page.evaluate(() => {
+        const countdown = document.querySelector('#countdown');
+        window.cockpitCountdown = { frames: 0, intersections: [] };
+        const capture = () => {
+          if (!countdown.hidden) {
+            window.cockpitCountdown.frames++;
+            const a = countdown.getBoundingClientRect();
+            for (const selector of ['.speedometer', '.flight-telemetry']) {
+              const b = document.querySelector(selector).getBoundingClientRect();
+              if (a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom) {
+                window.cockpitCountdown.intersections.push(`${countdown.dataset.step}: ${selector}`);
+              }
+            }
+          }
+          if (document.body.dataset.phase !== 'racing' || !countdown.hidden) requestAnimationFrame(capture);
+        };
+        requestAnimationFrame(capture);
+      });
+      await page.locator('#start-button').click();
+      await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
+      await expect(page.locator('#countdown')).toBeHidden();
+      await expect(page.locator('#fuel-meter')).toBeVisible();
+      await expect(page.locator('#nitro-meter')).toBeVisible();
+      const hud = await page.evaluate(() => {
+        const bounds = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
+        const controls = [...document.querySelectorAll('#touch-controls button')].filter(el => el.checkVisibility({ visibilityProperty: true, opacityProperty: true })).map(el => {
+          const box = el.getBoundingClientRect();
+          return { ...box.toJSON(), action: el.dataset.control, hit: el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)) };
+        });
+        return { speed: bounds('.speedometer'), charge: bounds('.flight-telemetry'), map: bounds('#race-route-map'), controls, countdown: window.cockpitCountdown };
+      });
+      expect(hud.countdown.frames).toBeGreaterThan(0);
+      expect(hud.countdown.intersections).toEqual([]);
+      expect(hud.speed.bottom).toBeLessThanOrEqual(hud.charge.top);
+      if (name === 'portrait') {
+        expect(Math.abs(hud.speed.x + hud.speed.width / 2 - width / 2)).toBeLessThan(8);
+      } else {
+        expect(hud.speed.left).toBeGreaterThan(width * .67);
+        expect(hud.map.bottom <= hud.speed.top || hud.speed.right <= hud.map.left).toBe(true);
+      }
+      for (const button of hud.controls) {
+        expect(button.width, button.action).toBeGreaterThanOrEqual(44);
+        expect(button.height, button.action).toBeGreaterThanOrEqual(44);
+        expect(button.hit, button.action).toBe(true);
+        for (const instrument of [hud.speed, hud.charge]) {
+          expect(button.bottom <= instrument.top || button.top >= instrument.bottom ||
+            button.right <= instrument.left || button.left >= instrument.right, button.action).toBe(true);
+        }
+      }
+      const path = test.info().outputPath(`motorsport-cockpit-${name}.png`);
+      await page.screenshot({ path });
+      await test.info().attach(`motorsport-cockpit-${name}`, { path, contentType: 'image/png' });
+      if (name === 'landscape') {
+        await page.locator('#pause-button').click();
+        await expect(page.locator('#race-overlay')).toBeVisible();
+        await expect(page.locator('.speed-ticks')).not.toHaveCSS('display', 'block');
+      }
+    });
+  });
+}
+
+test.describe('motorsport readiness on a narrow touch grid', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'no-preference' });
+  test('AUTO NITRO shock stays a decoration, not a horizontal overflow', async ({ page }) => {
+    test.setTimeout(ciTimeout(90_000));
+    await page.addInitScript(() => localStorage.setItem('skyline-rush-music', 'off'));
+    await gotoHome(page);
+    await page.locator('#start-button').click();
+    await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
+    await expect(page.locator('#assist-button')).toHaveAttribute('aria-pressed', 'true');
+    const nitro = page.locator('[data-control="nitro"]');
+    await expect(nitro).toHaveAttribute('data-flame', 'on');
+    const geometry = await nitro.evaluate(button => {
+      const grid = button.closest('#touch-controls');
+      const effect = button.querySelector('.sprint-ready-effect');
+      // Sample the readiness ring near its full scale. Use the real pseudo and
+      // leave driving input, AUTO layout and the resting flame untouched.
+      const edge = { transform: 'scale(1.45)', opacity: .1 };
+      const ring = effect.animate([edge, edge], { duration: 560, pseudoElement: '::after' });
+      ring.pause();
+      ring.currentTime = 0;
+      try {
+        const bounds = button.getBoundingClientRect();
+        return { width: grid.clientWidth, scroll: grid.scrollWidth, opacity: Number(getComputedStyle(effect, '::after').opacity),
+          hit: button.contains(document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)) };
+      } finally {
+        ring.cancel();
+      }
+    });
+    expect(geometry.opacity).toBeGreaterThan(0);
+    expect(geometry.scroll).toBe(geometry.width);
+    expect(geometry.hit).toBe(true);
+  });
+});

@@ -161,3 +161,13 @@ same phone looked fine, so neither proves anything about landscape (fix: `65b73d
   panes. Keep state badges whole; measure actual text rectangles against both actions, not the
   horizontal padding alone. Guards: `tests/track-pack-browser.spec.js`,
   `tests/track-chooser-states-browser.spec.js`.
+
+- **Tall portrait Home disclosure stays usable above the action dock.** The action order is Garage,
+  Progress, Practice, then the full-width Start. Keep keyboard order the same as visual order. While
+  the mode list is expanded, allow its independent scroll region to expose the first mode cards;
+  CSS visibility alone does not mean a card intersects the viewport. Guard this in
+  `tests/motorsport-structural-layout-browser.spec.js`.
+- **The stock mobile cockpit is separate from custom touch coordinates.** Keep the portrait gauge
+  above charge and the roomy landscape gauge at the right perimeter. Very short, tutorial,
+  segmented and custom-layout modes retain their previous clearance; Pause keeps the compact
+  instrument. Validate actual countdown/GO clearance and pointer hits in `tests/responsive-browser.spec.js`.
