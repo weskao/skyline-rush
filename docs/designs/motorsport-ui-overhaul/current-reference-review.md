@@ -185,3 +185,18 @@ pickup markers through this presentation. Explicit views and the normal race
 camera are unchanged. Chromium checked both Home locales, the real model and
 the transition to the race. The outdoor scene is still distinct from the
 concept's indoor showroom.
+
+### Desktop glass showroom
+
+The automatic desktop Coast hero can use the existing renderer's showroom
+layer: a warm window, charcoal ceiling and broad floor frame the equipped 3D
+car. The city through the window is a 2172 × 723 original-pixel WebP (a
+one-row crop of the generated 2172 × 724 input, never enlarged), converted
+with PolyTool's `towebp -c -q 84`. It is 47,686 bytes and occupies at most
+724 × 241 CSS px. Architectural panels, floor and reflections are drawn in
+the shader rather than baked into a game mockup. The leftward optical
+adjustment is limited to the automatic widescreen hero, never the explicit
+Drive view or the race lens. A 1440 × 900 Chromium check measured the full
+model clear of the real briefing and confirmed direct Start returned the
+same canvas to the live route. Reduced-data mode, forced colors, and an
+unavailable image leave the road and Start usable.

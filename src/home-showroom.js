@@ -1,61 +1,81 @@
 import * as THREE from 'three';
+import { desktopShowroomFragment } from './desktop-showroom-shader.js';
 
-// A cosmetic opening shot using the live car/world and existing composer.
-// The world still warms normally before the first race; an unavailable plate uses the road.
+// Cosmetic opening shots use the live car and existing composer. The world
+// still warms normally before the first race; a missing asset leaves the road.
 const HOME_SHOWROOM_LAYER = 29;
-const SHOWROOM_MEDIA = '(min-width: 360px) and (max-width: 418px) and (min-height: 800px) and (orientation: portrait) and (forced-colors: none)';
+const media = {
+  active: '(min-width: 360px) and (max-width: 418px) and (min-height: 800px) and (orientation: portrait) and (forced-colors: none)',
+  desktop: '(min-width: 1200px) and (min-height: 701px) and (min-aspect-ratio: 6/5) and (pointer: fine) and (forced-colors: none)',
+};
+const vertexShader = 'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy, .999, 1.);}';
+const portraitFragment = `
+  uniform sampler2D image;
+  uniform float viewAspect;
+  varying vec2 v;
+  void main() {
+    float row = (1. - v.y) / viewAspect;
+    vec3 room = texture2D(image, vec2(v.x, clamp(1. - row, .0, 1.))).rgb;
+    room = mix(room, vec3(.016, .028, .047), smoothstep(.83, 1., row));
+    float shadow = 1. - smoothstep(.1, 1., length((vec2(v.x, row) - vec2(.53, .80)) / vec2(.38, .055)));
+    gl_FragColor = vec4(room * (1. - shadow * .38), 1.);
+    #include <colorspace_fragment>
+  }`;
+const sources = {
+  active: { width:1254, height:1254, file:'home-showroom', name:'home-showroom-architecture', fragmentShader:portraitFragment },
+  desktop: { width:2172, height:723, file:'home-showroom-skyline', name:'home-showroom-skyline', fragmentShader:desktopShowroomFragment },
+};
 
 export function createHomeShowroom(scene, camera, player, lamps, canvas) {
-  const viewport = matchMedia(SHOWROOM_MEDIA);
-  let plate, texture, requested = false, disposed = false;
-  let known, mask;
+  const portrait = matchMedia(media.active), desktop = matchMedia(media.desktop);
+  const requested = new Set(), plates = new Map();
+  let disposed = false, known, mask;
   function clear() {
     if (canvas.hasAttribute('data-home-showroom')) canvas.removeAttribute('data-home-showroom');
   }
-  function load() {
-    requested = true;
-    new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'feature-assets/race-lobby/home-showroom@3x.webp', image => {
-      if (disposed) { image.dispose(); return; }
-      if (image.image.naturalWidth !== 1254 || image.image.naturalHeight !== 1254) { image.dispose(); return; }
-      texture = image; texture.colorSpace = THREE.SRGBColorSpace;
+  function load(key) {
+    requested.add(key);
+    const { width, height, file, name, fragmentShader } = sources[key];
+    new THREE.TextureLoader().load(import.meta.env.BASE_URL + `feature-assets/race-lobby/${file}@3x.webp`, texture => {
+      if (disposed || texture.image.naturalWidth !== width || texture.image.naturalHeight !== height) {
+        texture.dispose(); return;
+      }
+      texture.colorSpace = THREE.SRGBColorSpace;
       texture.generateMipmaps = false; texture.minFilter = THREE.LinearFilter;
       const material = new THREE.ShaderMaterial({
-        uniforms: { image: { value: texture }, viewAspect: { value: 1 } },
-        vertexShader: 'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy, .999, 1.);}',
-        fragmentShader: `
-          uniform sampler2D image;
-          uniform float viewAspect;
-          varying vec2 v;
-          void main() {
-            float row = (1. - v.y) / viewAspect;
-            vec3 room = texture2D(image, vec2(v.x, clamp(1. - row, .0, 1.))).rgb;
-            room = mix(room, vec3(.016, .028, .047), smoothstep(.83, 1., row));
-            float shadow = 1. - smoothstep(.1, 1., length((vec2(v.x, row) - vec2(.53, .80)) / vec2(.38, .055)));
-            gl_FragColor = vec4(room * (1. - shadow * .38), 1.);
-            #include <colorspace_fragment>
-          }`,
-        depthTest: false, depthWrite: false, toneMapped: false,
+        uniforms: { image: { value: texture }, viewAspect: { value: 1 },
+          viewCss: { value: new THREE.Vector2() }, windowCss: { value: new THREE.Vector2() } },
+        vertexShader, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false,
       });
-      plate = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
-      plate.name = 'home-showroom-architecture'; plate.frustumCulled = false; plate.renderOrder = -1000;
-      plate.layers.set(HOME_SHOWROOM_LAYER);
-      scene.add(plate);
+      const plate = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+      plate.name = name; plate.frustumCulled = false; plate.renderOrder = -1000;
+      plate.visible = false; plate.layers.set(HOME_SHOWROOM_LAYER);
+      plates.set(key, plate); scene.add(plate);
       for (const lamp of lamps) lamp.layers.enable(HOME_SHOWROOM_LAYER);
-    }, undefined, () => {}); // Leave the road visible on a network or decode failure.
+    }, undefined, () => {}); // Leave the road visible on network or decode failure.
   }
+
   return {
     clear,
     begin(eligible) {
-      if (!eligible || !viewport.matches || navigator.connection?.saveData) { clear(); return false; }
-      if (!requested) load();
-      if (!plate) return false;
+      const key = portrait.matches ? 'active' : desktop.matches ? 'desktop' : null;
+      if (!eligible || !key || navigator.connection?.saveData) { clear(); return false; }
+      if (!requested.has(key)) load(key);
+      const plate = plates.get(key);
+      if (!plate) { clear(); return false; }
+      for (const item of plates.values()) item.visible = item === plate;
       const current = canvas.dataset.garageModelInstances;
       if (current !== known || !canvas.hasAttribute('data-home-showroom')) {
         known = current;
         player.traverse(node => node.layers.enable(HOME_SHOWROOM_LAYER));
       }
-      plate.material.uniforms.viewAspect.value = camera.aspect;
-      if (!canvas.hasAttribute('data-home-showroom')) canvas.dataset.homeShowroom = 'active';
+      const { viewAspect, viewCss, windowCss } = plate.material.uniforms;
+      viewAspect.value = camera.aspect;
+      if (key === 'desktop') {
+        viewCss.value.set(innerWidth, innerHeight);
+        windowCss.value.set(Math.min(innerWidth * .455, 724), Math.min(innerHeight * .31, 241));
+      }
+      if (canvas.dataset.homeShowroom !== key) canvas.dataset.homeShowroom = key;
       mask = camera.layers.mask;
       camera.layers.set(HOME_SHOWROOM_LAYER);
       return true;
@@ -63,8 +83,10 @@ export function createHomeShowroom(scene, camera, player, lamps, canvas) {
     end() { camera.layers.mask = mask; },
     dispose() {
       disposed = true; clear();
-      if (!plate) return;
-      plate.removeFromParent(); plate.geometry.dispose(); plate.material.dispose(); texture.dispose();
+      for (const plate of plates.values()) {
+        plate.removeFromParent(); plate.geometry.dispose(); plate.material.uniforms.image.value.dispose(); plate.material.dispose();
+      }
+      plates.clear();
     },
   };
 }

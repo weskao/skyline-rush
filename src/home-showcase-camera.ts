@@ -39,7 +39,8 @@ export function createHomeShowcaseCamera(
       canvas.dataset.homeHero = heroActive;
       canvas.dispatchEvent(new Event('home-hero-change'));
     }
-    frame.homeFov = prepareHomeShowcaseLens(camera, coastDrive && wide?.matches === true);
+    const widescreenHero = frame.heroPose === COAST_HERO_POSES.desktop || frame.heroPose === COAST_HERO_POSES.close;
+    frame.homeFov = prepareHomeShowcaseLens(camera, coastDrive && wide?.matches === true, widescreenHero);
     return frame;
   };
 }

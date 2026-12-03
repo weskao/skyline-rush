@@ -59,13 +59,17 @@ export const COAST_HERO_POSES = Object.freeze({
   portrait: Object.freeze({ cameraSide: 5.9, cameraBack: -6.0, cameraHeight: 2.05, lookSide: .15, lookAhead: .1, lookHeight: 2.65 }),
 }) satisfies Readonly<Record<string, CameraPose>>;
 const COAST_HERO_FOV = 42;
-const COAST_HERO_GAUGE_SHIFT = .12 * Math.tan(COAST_HERO_FOV * Math.PI / 360);
+const COAST_HOME_FILM_SCALE = Math.tan(COAST_HERO_FOV * Math.PI / 360);
 export function prepareHomeShowcaseLens(
   camera: { aspect: number; filmOffset: number; getFilmWidth(): number },
   desktopCoast: boolean,
+  widescreenHero = false,
 ): number {
+  // The static hero gets an extra 10% of frame width toward center, but
+  // the wider road-first Drive view retains its established optical offset.
+  const horizontalShift = widescreenHero ? .32 : .12;
   // Three.js expresses the optical shift in film millimeters, not frame widths.
-  const shift = desktopCoast ? COAST_HERO_GAUGE_SHIFT * camera.getFilmWidth() * camera.aspect : 0;
+  const shift = desktopCoast ? horizontalShift * COAST_HOME_FILM_SCALE * camera.getFilmWidth() * camera.aspect : 0;
   if (camera.filmOffset !== shift) camera.filmOffset = shift;
   return desktopCoast ? COAST_HERO_FOV : 50;
 }
