@@ -162,6 +162,7 @@ service cloud.firestore {
       function validSave(data) {
         let trial = data.get('gtTrialStartedAt', 1);
         return data.keys().hasOnly(['version', 'unlocked', 'stars', 'bests', 'medals', 'history', 'modeHistory', 'daily', 'car', 'gtTrialStartedAt'])
+        && data.keys().hasAll(['version', 'unlocked', 'stars', 'bests', 'medals', 'history', 'modeHistory', 'daily'])
         && data.version == 2
         // Optional equipped car (CARS in src/car-catalog.ts); a save without it is the Roadster.
         && data.get('car', 'roadster') in ['roadster', 'crimson-gt']
