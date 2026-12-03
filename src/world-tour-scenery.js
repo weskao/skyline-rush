@@ -1,3 +1,4 @@
+import { blocksTokyoShortcut } from './tokyo-shortcuts.ts';
 import * as THREE from 'three';
 import { RACE_TRACKS } from './game.js';
 import { trackPoint, trackFrame } from './track-paths.ts';
@@ -103,6 +104,13 @@ export function propParts(kind) {
     partCache.set(kind, group.children.map(mesh => new THREE.Box3().setFromObject(mesh)));
   }
   return partCache.get(kind);
+}
+/** Placement-only clearance for streamed props. The race's solid objects stay on the main road. */
+export function blocksTokyoBranch(item) {
+  const frame = trackFrame('tokyo', item.distance, true), lateral = item.side * item.offset;
+  const radius = Math.max(2, ...propParts(item.kind).map(b =>
+    Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.z, b.max.z)))) * item.size;
+  return blocksTokyoShortcut(frame.point.x + frame.right[0] * lateral, frame.point.z + frame.right[2] * lateral, radius);
 }
 // Wide props (a 38 m Tokyo train) may reach into the road as obstacles, but never
 // nearer the centre line than this, so at least two lanes always stay open.

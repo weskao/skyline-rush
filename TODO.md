@@ -19,7 +19,11 @@
 - [x] 保存四張新版參考原圖、小地圖草案、選擇賽道封面原圖和 1136 × 410 JPEG 候選。[圖像與來源](assets-src/tokyo-afterdark/ref/japanese-neighborhood/README.md)
 - [x] 保留原版兩段地面充電路並設計 A／B 兩條捷徑。小地圖用青藍實線標充電、琥珀虛線標捷徑。
 - [x] 更新遊戲共用主線、道路與盃賽紀錄版本，從遊戲座標重建 Blender 灰盒和夜景。住宅、高架方位角與版本測試先失敗，改版後 32 項路線、模型、紀錄及模組檢查通過。
-- [ ] 完成住宅與商店街組件、可駛捷徑、小地圖標示、封面與裝置驗收。
+- [x] Blender 住宅與暖簾店面共用既有材質和實例池。模型通過 Meshopt 預算（313,968 bytes、22,612 triangles、59 個 GLB primitives），柏油沿用現有雨地材質與快取。
+- [x] 新增 A／B 可駛捷徑、分流碰撞、幽靈回放及全圖和附近小地圖。實跑在同一場通過兩條捷徑、兩段地面充電並以 1:53.50 完賽，保存 `tokyo@7`。
+- [x] 選擇賽道與主選單共用新版封面。桌面、手機直向及橫向的 Chrome 選單與小地圖檢查通過。
+- [x] Firestore 模擬器五項皆通過，包含新版與所有舊版成績共存的滿額存檔。
+- [ ] 完成最終 Chrome 雨地改版重跑、手機完賽與完整 CI。實體 iPhone 目前未連線。
 
 # HIGH PRIORITY (P1) — UI/UX improvements from shared design reference (2026-12-02)
 

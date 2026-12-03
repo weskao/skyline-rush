@@ -9,6 +9,7 @@ import bpy
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+from neighborhood import frontage
 from kit_geometry import Piece, delivery_materials
 from kit_pieces import barrier, crane, facade, rail_span, service_hall, tower, train
 
@@ -22,6 +23,9 @@ def build():
     output = bpy.data.collections.new("EXPORT")
     scene.collection.children.link(output)
     builders = {
+        "house_gable": lambda p: frontage(p, "gable"),
+        "house_hip": lambda p: frontage(p, "hip"),
+        "noren_shop": lambda p: frontage(p, "shop"),
         "crossing_podium": lambda p: facade(p, "podium"),
         "retail_corner": lambda p: facade(p, "corner"),
         "office_mid": lambda p: facade(p, "mid"),

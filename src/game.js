@@ -1,3 +1,4 @@
+import { advanceTokyoCar, TOKYO_BRANCH_LIMIT } from './tokyo-shortcuts.ts';
 import { advanceCountdown } from './frame-pacing.ts';
 import { stepPlayerDrift } from './player-drift.ts'; import { blockNeonPortal, onNeonRoof, overNeonRoof, supportNeonRoof } from './neon-roof.ts';
 export { startRace } from './frame-pacing.ts';
@@ -11,7 +12,7 @@ import { stepRaceWorld } from './race-rivals.js';
 import { seededRng, RACE_STREAMS } from './rng.ts';
 import { createHazards } from './hazards.ts'; import { crossesRamp, launchImpulse, LAUNCH_MIN_SPEED, SKY_GAP_LAUNCH_MIN_SPEED, SKY_GAP_RECOVERY_RUNUP } from './launch-ramps.ts';
 import { stepPlayerHazards } from './hazard-race.ts';
-import { contact, resolvePlayerContacts, trackPhaseExit, clearRecoveryContacts } from './player-contacts.js';
+import { contact, resolvePlayerContacts, scoreNearMisses, trackPhaseExit, clearRecoveryContacts } from './player-contacts.js';
 import { raceHazards, themedExtras } from './track-themes.ts'; import { mixedCourse, withHoops } from './gauntlet-course.ts';
 import { createCheckpointRush, stepCheckpointRush } from './checkpoint-rush.ts';
 import { createPracticeStats, samplePractice } from './practice-stats.ts';
@@ -29,7 +30,6 @@ import { createRaceSessionContract } from './race-session.ts';
 import { skyJumpGap, SKY_JUMPS } from './sky-track.ts'; import { startRoadRecovery, advanceRoadRecovery, RESET_BACKTRACK, stepDeck, stepSpan, SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE } from './road-falls.ts';
 import { planGapRecovery, clearGapFallStreak } from './gap-recovery-seat.ts';
 /** @typedef {import('./game-types.js').RaceSnapshot} RaceSnapshot */
-
 import { RACE_TRACKS, raceTrack, assertTrackMode, itemScale } from './race-tracks.ts';
 export { RACE_TRACKS } from './race-tracks.ts';
 export const RACE_LENGTH = RACE_TRACKS.coast.length;
@@ -233,6 +233,7 @@ export function requestRaceReset(race) {
   const span = car.span && race.sections.find(section => section.span && car.distance < section.to && car.distance >= section.from);
   const distance = Math.min(car.distance, safeRoadDistance(race, span ? span.from : car.distance - RESET_BACKTRACK));
   const seat = race.course ? courseResetSeat(race.course) : { distance };
+  delete car.tokyoShortcut;
   startRoadRecovery(car, seat, car.distance, race.elapsed, GAP_SLOWDOWN, 'reset');
   return true;
 }
@@ -261,7 +262,7 @@ export function stepRace(race, input, dt) {
   if (wasSlowed && hitSpeed === 1) car.speed /= ITEM_HIT_SPEED; // lift the penalty, preserving braking and impacts
   const previousScore = car.score;
   if (race.config.activeItems || race.config.bonusGates) tickItemCooldown(car, dt);
-  const section = race.sections.find(s => car.distance >= s.from && car.distance < s.to);
+  const section = !car.tokyoShortcut && race.sections.find(s => car.distance >= s.from && car.distance < s.to);
   car.section = section?.type ?? null; const grounded = car.altitude === 0 || onNeonRoof(race.trackId, car);
   car.inShortcut = car.section === 'shortcut' && Math.abs(car.x - section.x) < SHORTCUT_HALF_WIDTH &&
     Math.abs(car.altitude - section.altitude) < SHORTCUT_TOLERANCE;
@@ -327,9 +328,10 @@ export function stepRace(race, input, dt) {
   let lateralPosition = car.x + car.steering * Math.min(9, car.speed * 0.22) * (drifting ? DRIFT_LATERAL : 1) * dt;
   if (car.section === 'crosswind') lateralPosition += (section.dir ?? 1) * CROSSWIND_SPEED * dt;
   const previousX = car.x;
-  car.x = clamp(lateralPosition, -ROAD_LIMIT, ROAD_LIMIT);
+  const roadLimit = car.tokyoShortcut ? TOKYO_BRANCH_LIMIT : ROAD_LIMIT;
+  car.x = clamp(lateralPosition, -roadLimit, roadLimit);
   // Re-arm sustained rail contact only after the car pulls clear.
-  if (Math.abs(car.x) < ROAD_LIMIT - 1.2) car.railContactSide = 0;
+  if (Math.abs(car.x) < roadLimit - 1.2) car.railContactSide = 0;
   car.cooldown = Math.max(0, car.cooldown - dt);
   car.scrapeCooldown = Math.max(0, car.scrapeCooldown - dt);
   if (car.nearMiss && race.elapsed - car.nearMiss.time > 5) car.combo = 0;
@@ -370,8 +372,10 @@ export function stepRace(race, input, dt) {
     car.trick = null;
   }
   if (car.altitude > 0 && !onNeonRoof(race.trackId, car)) car.drift = null; // taking off loses the drift build-up
-  const previousDistance = car.distance, previousContacts = car.collisions + car.falls;
-  car.distance += car.speed * dt; const portalHit = blockNeonPortal(race.trackId, car, previousDistance), roofLanded = supportNeonRoof(race.trackId, car, previousAltitude);
+  const previousDistance = car.distance, previousContacts = car.collisions + car.falls, previousBranch = car.tokyoShortcut;
+  if (race.trackId === 'tokyo' && !race.endless) advanceTokyoCar(car, car.speed * dt);
+  else car.distance += car.speed * dt;
+  const portalHit = blockNeonPortal(race.trackId, car, previousDistance), roofLanded = supportNeonRoof(race.trackId, car, previousAltitude);
   const skyGap = race.trackId === 'spiral' && skyJumpGap(car.distance, !!race.endless);
   const gapNow = race.course ? stepCoursePlayer(race, dt, contact) :
     skyGap || (race.trackId !== 'spiral' && race.sections.find(s => s.type === 'gap' && car.distance >= s.from && car.distance < s.to));
@@ -405,30 +409,18 @@ export function stepRace(race, input, dt) {
 
   stepRaceWorld(race, dt);
   if (car.recovery) return finishRecoveryFrame(race, dt);
-  resolvePlayerContacts(race, previousDistance, previousX, lateralPosition, roofHit || portalHit, section, nitro);
-  for (const traffic of race.traffic) {
-    const gap = traffic.distance - traffic.speed * dt - previousDistance;
-    const clearance = Math.abs(traffic.x - car.x);
-    if (gap > -4.4 && traffic.distance - car.distance <= -4.4 &&
-        clearance >= 2 && clearance < 3.5 && car.altitude < 1.8 && car.speed > 35 && car.cooldown === 0) {
-      car.combo = Math.min(5, car.combo + (drifting ? 2 : 1)); // drifting doubles the combo points
-      car.longestCombo = Math.max(car.longestCombo, car.combo);
-      car.nearMisses++;
-      car.score += 100 * car.combo;
-      const charge = Math.min(100 - car.fuel, 6 + car.combo * 2);
-      car.fuel += charge;
-      car.nearMiss = { time: race.elapsed, combo: car.combo, charge };
-    }
-  }
-  takePickups(race, car, previousDistance, addNitro);
+  const switched = previousBranch !== car.tokyoShortcut, onMainRoad = !previousBranch && !car.tokyoShortcut;
+  resolvePlayerContacts(race, previousDistance, switched ? car.x : previousX, switched ? car.x : lateralPosition, roofHit || portalHit, section, nitro);
+  if (onMainRoad) scoreNearMisses(race, car, previousDistance, drifting, dt);
+  if (onMainRoad) takePickups(race, car, previousDistance, addNitro);
   let rowTaken = NaN; // a ring row pays once per car
   for (const ring of race.rings) { // sorted by distance
-    if (ring.distance > car.distance) break;
+    if (!onMainRoad || ring.distance > car.distance) break;
     // shortcut: tests the car's end-of-step x/altitude, not the interpolated crossing (error < 0.7 m at dt 0.1), upgrade if risk rings feel unfair
     if (ring.hit || ring.downUntil > race.elapsed || ring.distance <= previousDistance || (ring.row && ring.distance === rowTaken) || Math.hypot(ring.x - car.x, ring.altitude - car.altitude) >= ring.radius) continue;
     collectRing(race, ring, race.rings.indexOf(ring)); if (ring.row) rowTaken = ring.distance;
   }
-  stepPlayerHazards(race, car, previousDistance, contact);
+  if (onMainRoad) stepPlayerHazards(race, car, previousDistance, contact);
   const travelled = (race.endless ? car.distance : Math.min(car.distance, race.length)) - previousDistance;
   if (car.collisions + car.falls !== previousContacts) car.cleanDistance = 0;
   else {

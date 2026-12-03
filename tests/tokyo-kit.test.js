@@ -114,3 +114,20 @@ test('the Blender station street set is visible at both rail approaches outside 
   assert.ok(oldStreet.length > 0);
   for (const item of oldStreet) assert.ok(item.offset >= 36, `${item.kind} at ${item.distance} crowds the station sidewalk`);
 });
+
+test('Tokyo neighborhood uses street-facing, human-scale Blender homes and shops outside both shoulders', async () => {
+  const kit = await source();
+  const placements = tokyoPlacements();
+  for (const name of ['house_gable', 'house_hip', 'noren_shop']) {
+    const mesh = kit.getObjectByName(name);
+    assert.ok(mesh, name);
+    const bounds = new Box3().setFromObject(mesh);
+    assert.ok(bounds.max.y > 5 && bounds.max.y < 10, name);
+    const row = placements.filter(item => item.piece === name);
+    assert.ok(row.some(item => item.lateral > 0) && row.some(item => item.lateral < 0));
+    for (const item of row) {
+      assert.ok(Math.abs(item.lateral) - bounds.max.z * item.scale[2] > (item.branch ? 5.2 : 12));
+      assert.ok(Math.abs(item.yaw + Math.sign(item.lateral) * Math.PI / 2) < .1);
+    }
+  }
+});

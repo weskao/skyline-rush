@@ -1,0 +1,41 @@
+"""Two-storey Tokyo street frontages on the shared kit palette. Front faces -Y."""
+
+from kit_pieces import panel
+
+
+def frontage(piece, style):
+    shop = style == "shop"
+    width = 9.2 if shop else 8.4
+    depth = 6.0
+    front = -depth / 2
+    plaster = {"gable": "c5bba5", "hip": "a8a69b", "shop": "a89a83"}[style]
+    timber = "584538"
+    tile = "384453"
+    piece.box((0, 0, 2.97), (width, depth, 5.94), plaster)
+    piece.box((0, -.85, .1), (width + .7, depth + 2.65, .2), "8a8780")
+
+    # A ridge parallel to the street, with overhanging eaves and clipped hips.
+    x, y = width / 2 + .47, depth / 2 + .42
+    ridge = x - (2.15 if style == "hip" else .05)
+    piece.add([(-x,-y,5.8), (x,-y,5.8), (x,y,5.8), (-x,y,5.8),
+               (-ridge,0,7.5), (ridge,0,7.5)],
+              [(0,1,5,4), (1,2,5), (2,3,4,5), (3,0,4), (3,2,1,0)], tile)
+    piece.box((0, 0, 7.52), (2 * ridge + .12, .26, .16), "505864")
+    for level in (1.6, 4.32):
+        for center in (-width / 4, width / 4):
+            panel(piece, center, front - .02, level, 3.15, 1.55, -1, timber)
+            for pane in (-1, 0, 1):
+                panel(piece, center + pane * .95, front - .035, level,
+                      .81, 1.37, -1, "edbd77" if pane != 0 else "845f43")
+    piece.box((0, front - .4, 2.94), (width + .4, 1.05, .18), tile)
+    if shop:
+        for i in range(6):
+            panel(piece, (i - 2.5) * .69, front - .91, 2.37, .65, .85, -1, "293851")
+        piece.cylinder(width / 2 - .4, front - .85, 1.85, .23, .59, "ffb664", sides=6, light=2)
+        piece.box((-2.75, front - .38, .93), (2.25, .56, .13), timber)
+    else:
+        piece.box((-2.3, front - 1.85, .64), (3.8, .24, 1.1), "a09e92")
+        piece.box((-2.3, front - 1.85, 1.21), (3.95, .34, .1), "626765")
+        piece.cylinder(-2.1, front - 1.25, .2, .53, 1.6, "405b43", top=.28, sides=6)
+        panel(piece, 2.3, front - .05, 1.26, 1.22, 2.1, -1, timber)
+        panel(piece, 3.13, front - .06, 2.3, .16, .26, -1, "fff1ce")

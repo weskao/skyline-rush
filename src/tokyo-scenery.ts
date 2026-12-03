@@ -4,6 +4,7 @@ import {
 } from 'three';
 import { TOKYO_MEDIUM_PIECES, TOKYO_PIECES } from './model-manifest-tokyo.ts';
 import { TOKYO_RAIL, TOKYO_TOWER, tokyoPlacements, type TokyoPlacement } from './tokyo-layout.ts';
+import { tokyoDriverFrame } from './tokyo-shortcuts.ts';
 import { trackFrame } from './track-paths.ts';
 import { REFLECT_LAYER } from './wet-reflection.ts';
 
@@ -56,7 +57,7 @@ export function createTokyoScenery() {
   }
 
   function place(target: Object3D, item: TokyoPlacement): void {
-    const { point, right: across, up: normal, forward } = trackFrame(TRACK, item.at, true);
+    const { point, right: across, up: normal, forward } = tokyoDriverFrame(item.branch, item.at) ?? trackFrame(TRACK, item.at, true);
     right.fromArray(across); up.fromArray(normal); back.fromArray(forward).negate();
     frame.makeBasis(right, up, back);
     target.position.set(point.x, point.y, point.z).addScaledVector(right, item.lateral).addScaledVector(up, item.height ?? 0);

@@ -11,7 +11,7 @@ import type { TrackAssetPack, TrackPackAsset } from './track-pack-store.ts';
 
 export const TRACK_PACK_VERSIONS: Readonly<Record<string, string>> = Object.freeze({
   coast: '1.0.0', neon: '1.0.0', canyon: '1.0.0', aurora: '1.0.0', spiral: '1.0.0',
-  taipei: '1.0.0', tokyo: '2.0.0', alpine: '1.0.0', coastal: '1.0.0', cosmic: '1.0.0',
+  taipei: '1.0.0', tokyo: '2.1.0', alpine: '1.0.0', coastal: '1.0.0', cosmic: '1.0.0',
   'dune-tempest': '1.0.0', 'monsoon-ruins': '1.0.0', 'skyfall-archipelago': '1.0.0',
   'volcanic-crown': '1.0.0', 'stormline-megacity': '1.0.0', 'frostbite-canyon': '1.0.0',
 });

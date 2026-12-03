@@ -44,7 +44,7 @@ def render(views):
 
     def place(item):
         at, name = item["at"], item["piece"]
-        point, right, forward, up = frame(at)
+        point, right, forward, up = (Vector(value) for value in item["frame"]) if "frame" in item else frame(at)
         orientation = Matrix((right, forward, up)).transposed()
         obj = bpy.data.objects.new(name, pieces[name])
         obj.location = point + right * item["lateral"] + up * item.get("height", 0)
@@ -94,6 +94,11 @@ def render(views):
     tree.links.new(texture.outputs["Fac"], bump.inputs["Height"])
     tree.links.new(bump.outputs["Normal"], shader.inputs["Normal"])
 
+    branch_material = bpy.data.materials["Tokyo shortcut asphalt and road paint"]
+    branch_shader = next(node for node in branch_material.node_tree.nodes if node.type == "BSDF_PRINCIPLED")
+    branch_shader.inputs["Coat Weight"].default_value = .31
+    branch_shader.inputs["Coat Roughness"].default_value = .24
+
     def light(name, location, color, power, radius, kind="POINT"):
         data = bpy.data.lights.new(name, kind)
         data.color = color
@@ -109,6 +114,12 @@ def render(views):
         for side, tint in ((-1, (.12, .58, 1)), (1, (1, .26, .54))):
             light("Plaza display spill", position(at, side * 16, 7), tint, 2600, 2.7)
             light("Plaza warm shopfront", position(at + 8, side * 17, 2.8), (1, .63, .31), 800, 1.4)
+    for item in route["placements"]:
+        if item["piece"] != "noren_shop":
+            continue
+        p, r, _, u = (Vector(value) for value in item["frame"]) if "frame" in item else frame(item["at"])
+        side = item["lateral"]
+        light("Neighborhood storefront spill", p + r * (side * .7) + u * 2.3, (1, .63, .33), 620, 1.05)
     for at in range(3100, 4600, 28):
         for side in (-1, 1):
             light("Construction spill", position(at, side * 13.4, 2.3), (1, .50, .16), 1600, .58)

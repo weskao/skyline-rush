@@ -1,3 +1,4 @@
+import { advanceTokyoCar } from './tokyo-shortcuts.ts';
 import { aiImpacts, avoidObstacles, bumpCars, TRAFFIC_ACCEL } from './car-collisions.js';
 import { stepCircuitRivals } from './circuit-laps.ts';
 import { progressGap, recycleCourseTraffic, stepCourseCars } from './course-race-step.ts';
@@ -26,7 +27,9 @@ export function stepRaceRivals(race, dt) {
     const band = Math.max(0, Math.min(1, (progressGap(race, car, rival) - RUBBER_BAND_FREE) / RUBBER_BAND_RANGE));
     const slow = (rivalItemHit(race, rival) ? ITEM_HIT_SPEED : 1) * (1 - band * RUBBER_BAND_MAX);
     rival.pace = rival.speed * slow;
-    rival.distance += rival.pace * dt;
+    if (race.trackId === 'tokyo' && !race.endless) advanceTokyoCar(rival, rival.pace * dt);
+    else rival.distance += rival.pace * dt;
+    if (rival.tokyoShortcut) return;
     rivalSeek(race, rival); avoidObstacles(race, rival, rival.pace, dt); stepRivalDeck(rival, race.sections, hopFrom, CAR_HEIGHT);
     aiImpacts(race, rival, before, rival.pace); rivalCollects(race, rival, before);
     if (!race.endless && !race.circuit && !race.course && rival.distance >= race.length && rival.finishTime === null) {

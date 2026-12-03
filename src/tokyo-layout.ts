@@ -1,3 +1,5 @@
+import { profileRoad } from './track-profile-road.ts';
+import { blocksTokyoShortcut, TOKYO_SHORTCUTS, tokyoShortcutFrame } from './tokyo-shortcuts.ts';
 import type { TOKYO_PIECES } from './model-manifest-tokyo.ts';
 
 type Piece = (typeof TOKYO_PIECES)[number];
@@ -7,6 +9,7 @@ export interface TokyoPlacement {
   lateral: number;
   yaw?: number;
   height?: number;
+  branch?: 'A' | 'B';
   scale?: readonly [number, number, number];
 }
 
@@ -55,6 +58,22 @@ export function tokyoPlacements(): TokyoPlacement[] {
         scale: [variation, variation, variation] });
     }
   }
+  const frontages = ['house_gable', 'house_hip', 'noren_shop'] as const;
+  for (const [start, end] of [[1376, 1910], [1976, 2796], [2860, 3080], [3400, 3710], [4630, 4760], [5350, 5435]]) {
+    for (let at = start, plot = 0; at < end; at += 18, plot++) {
+      // Cross streets interrupt each block. The tower sightline and the shortcut-facing shoulder stay clear.
+      if (plot % 9 === 8) continue;
+      for (const side of [-1, 1]) {
+        if (at >= 1976 && at < 2796 || at >= 3400 && at < 3710) {
+          if (side === -1) continue;
+        }
+        const type = (plot + (side > 0 ? 1 : 0)) % frontages.length;
+        const variation = Math.sin(plot * 1.9 + side);
+        rows.push({ piece: frontages[type]!, at: at + side * 2, lateral: side * (23 + variation),
+          yaw: -side * Math.PI / 2, scale: [1.12 + .15 * variation, 1 + .11 * variation, 1] });
+      }
+    }
+  }
   for (let at = 521; at < 850; at += 32) {
     const index = Math.round((at - 521) / 32);
     for (const side of [-1, 1]) {
@@ -76,5 +95,25 @@ export function tokyoPlacements(): TokyoPlacement[] {
       scale: [1, .55 + (at % 210) / 280, 1] });
     rows.push({ piece: 'office_mid', at: at + 35, lateral: -154, yaw: Math.PI / 2, scale: [.84, .76, .72] });
   }
-  return rows;
+  const road = profileRoad('tokyo')!;
+  const clearance = { office_mid: 20, office_tall: 23, retail_corner: 21, house_gable: 7, house_hip: 7, noren_shop: 7 };
+  const clearRows = rows.filter(item => {
+    const radius = clearance[item.piece as keyof typeof clearance];
+    if (radius === undefined) return true;
+    const [x, z] = road.point(item.at, item.lateral);
+    return !blocksTokyoShortcut(x, z, radius * Math.max(item.scale?.[0] ?? 1, item.scale?.[2] ?? 1));
+  });
+
+  const alley = TOKYO_SHORTCUTS[0];
+  for (let at = 2140, plot = 0; at < 2645; at += 24, plot++) {
+    if (plot % 6 === 5) continue;
+    for (const side of [-1, 1]) {
+      const lateral = side * (12 + Math.sin(plot * 2 + side));
+      const { point, right } = tokyoShortcutFrame(alley, at);
+      if (road.offset!(point.x + right[0] * lateral, point.z + right[2] * lateral, 26) < 24) continue;
+      clearRows.push({ piece: frontages[(plot + (side > 0 ? 1 : 0)) % frontages.length]!, branch: 'A',
+        at, lateral, yaw: -side * Math.PI / 2, scale: [1.05, .92 + .1 * Math.cos(plot), 1] });
+    }
+  }
+  return clearRows;
 }
