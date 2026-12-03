@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RACE_TRACKS } from './game.js';
 import { trackPoint, trackFrame } from './track-paths.ts';
 import { detailModels } from './world-tour-details.js';
+import { isTokyoLandmarkDistrict } from './tokyo-layout.ts';
 export { DETAIL_KINDS, detailSetPlan } from './world-tour-details.js';
 
 // Absolute distance anchors: reusing a chunk never restarts an animation or
@@ -80,9 +81,10 @@ export function sceneryPlan(trackId, chunk, low = false, endless = false) {
       :trackId==='alpine'?(compact?17:28)
       :trackId==='coastal'?(compact?20:32):34;
     const offsetSpan=trackId==='cosmic'?43:compact?9:16;
+    const landmarkTrain = trackId === 'tokyo' && type === 'train' && isTokyoLandmarkDistrict(distance);
     items.push(clearOfRoad({ distance, side, kind:type, slot:i,
       offset:offsetBase + Math.round(hash(seed,91)*offsetSpan),
-      size: .82 + hash(seed,44)*.46 }));
+      size: .82 + hash(seed,44)*.46 }, landmarkTrain ? 17 : ROAD_CLEARANCE));
   }
   return items;
 }
@@ -103,10 +105,10 @@ export function propParts(kind) {
 // Wide props (a 38 m Tokyo train) may reach into the road as obstacles, but never
 // nearer the centre line than this, so at least two lanes always stay open.
 export const ROAD_CLEARANCE = 4.5;
-export function clearOfRoad(item) {
+export function clearOfRoad(item, clearance=ROAD_CLEARANCE) {
   const parts = propParts(item.kind);
   const reach = item.side === 1 ? -Math.min(...parts.map(b => b.min.x)) : Math.max(...parts.map(b => b.max.x));
-  return { ...item, offset: Math.max(item.offset, ROAD_CLEARANCE + reach * item.size) };
+  return { ...item, offset: Math.max(item.offset, clearance + reach * item.size) };
 }
 
 const GEO = {
@@ -289,7 +291,7 @@ export function createSceneryKit() {
   // Continuous sculpted rock / coast ribbons with *absolute* distance-based
   // noise. Adjacent 120m sections share the same endpoint and do not pop.
   function terrain(trackId,chunk,low=false,endless=false){
-    if(!['alpine','coastal'].includes(trackId))return null;
+    if(!['alpine','coastal','tokyo'].includes(trackId))return null;
     const length=RACE_TRACKS[trackId].length, root=new THREE.Group();
     root.name='terrain:'+trackId+':'+chunk;
     const strips=low?6:10,rings=4;
@@ -303,8 +305,8 @@ export function createSceneryKit() {
         const p=trackPoint(trackId,distance,true),frame=trackFrame(trackId,distance,true);
         // Use terrainHeight for props and ground; never derive them independently.
         for(let i=0;i<rings;i++){
-          const lateral=trackId==='alpine'?[16,23,39,72][i]:[15,25,48,92][i];
-          const altitude=terrainHeight(trackId,distance,side,lateral);
+          const lateral=trackId==='alpine'?[16,23,39,72][i]:trackId==='tokyo'?[15,26,55,123][i]:[15,25,48,92][i];
+          const altitude=terrainHeight(trackId,distance,side,lateral)-(trackId==='tokyo'?.12:0);
           vertices.push(
             p.x+frame.right[0]*lateral*side+frame.up[0]*altitude,
             p.y+frame.right[1]*lateral*side+frame.up[1]*altitude,
@@ -320,7 +322,7 @@ export function createSceneryKit() {
       geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
       geometry.setIndex(index);
       geometry.computeVertexNormals();
-      const surface=new THREE.Mesh(geometry,material(trackId==='alpine'
+      const surface=new THREE.Mesh(geometry,material(trackId==='tokyo' ? '#242c3e' : trackId==='alpine'
         ? (side===1?'#4c5b50':'#5c685c')
         : (side===1?'#72818a':'#82937e')));
       surface.name=trackId+' sculpted '+(side===1?'right':'left')+' terrain';

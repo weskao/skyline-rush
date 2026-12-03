@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SCENERY_CHUNK_METRES } from './world-tour-scenery.js';
+import { TOKYO_RAIL } from './tokyo-layout.ts';
 
 export const TUNNEL_CHARACTER=Object.freeze({
   taipei: {type:'civic-arcade',lit:'#a99c81',walls:'#716e66',spacing:54},
@@ -92,11 +93,12 @@ export function createTunnelKit(sceneryKit) {
     }
     return g;
   }
-  function buildChunk(id,chunk,sections) {
+  function buildChunk(id,chunk,sections,detailedTokyo=false) {
     const root=new THREE.Group();root.name='authored tunnels '+id+' '+chunk;
     const start=chunk*SCENERY_CHUNK_METRES,end=start+SCENERY_CHUNK_METRES;
     const filtered=sections.filter(s=>s.type==='tunnel'||s.type==='boost-tunnel');
     for(const section of filtered){
+      if(detailedTokyo&&section.type==='tunnel'&&section.from===TOKYO_RAIL.from)continue;
       const from=Math.max(start,section.from),to=Math.min(end,section.to);
       if(to<=from)continue;
       const phase=filtered.indexOf(section);

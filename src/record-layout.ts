@@ -13,8 +13,8 @@ export function layoutVersion(trackId: unknown): number {
 }
 
 /** Daily challenges and custom courses version the road independently of the stock item layout.
- *  Neon is on road 3 since it became a closed lap (2026-11-14); the other authored roads are on 2. */
-export const roadRecordLayout = (trackId: string): number => ['neon', 'canyon', 'aurora', 'spiral'].includes(trackId) ? 3 : classicRoadRoute(trackId) || hasRoadProfile(trackId) ? 2 : 1;
+ *  Road 3 separates redesigned routes, including the new Tokyo construction return. */
+export const roadRecordLayout = (trackId: string): number => ['neon', 'canyon', 'aurora', 'spiral', 'tokyo'].includes(trackId) ? 3 : classicRoadRoute(trackId) || hasRoadProfile(trackId) ? 2 : 1;
 
 /** The layout a race runs on; a Cup counts as its newest track. */
 export function raceLayout(trackId: string, config?: unknown): number {
@@ -23,7 +23,8 @@ export function raceLayout(trackId: string, config?: unknown): number {
   const cup = Array.isArray(rules.cupTracks) ? rules.cupTracks : [];
   const stages = [trackId, ...cup];
   // Mixing layouts can mask a geometry change when another stage has a higher version.
-  const cupLayout = !cup.length ? 1 : stages.some(id => typeof id === 'string' && id !== 'canyon' && hasRoadProfile(id)) ? 9
+  const cupLayout = !cup.length ? 1 : stages.includes('tokyo') ? 10
+    : stages.some(id => typeof id === 'string' && id !== 'canyon' && hasRoadProfile(id)) ? 9
     : stages.includes('canyon') ? 8 : 1;
   return Math.max(cupLayout, ...stages.map(layoutVersion));
 }

@@ -1,0 +1,48 @@
+"""Build the editable Tokyo scenery kit. Export and optimize with scripts/assets."""
+
+from pathlib import Path
+import sys
+
+import bpy
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+from kit_geometry import Piece, delivery_materials
+from kit_pieces import barrier, crane, facade, rail_span, service_hall, tower, train
+
+
+def build():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.name = "Tokyo Afterdark | export kit"
+    scene.unit_settings.system = "METRIC"
+    palette = delivery_materials()
+    output = bpy.data.collections.new("EXPORT")
+    scene.collection.children.link(output)
+    builders = {
+        "crossing_podium": lambda p: facade(p, "podium"),
+        "retail_corner": lambda p: facade(p, "corner"),
+        "office_mid": lambda p: facade(p, "mid"),
+        "office_tall": lambda p: facade(p, "tall"),
+        "tower": tower,
+        "tower_far": lambda p: tower(p, far=True),
+        "rail_span": rail_span,
+        "commuter_car": train,
+        "work_crane": crane,
+        "work_barrier": barrier,
+        "service_hall": service_hall,
+    }
+    for name, make in builders.items():
+        piece = Piece(name, palette)
+        make(piece)
+        obj = piece.save(output)
+        obj.data.calc_loop_triangles()
+        assert obj.data.loop_triangles and all(vertex.co.z >= -.5 for vertex in obj.data.vertices), name
+        print(name, len(obj.data.loop_triangles))
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=str(HERE / "tokyo-afterdark.blend"))
+
+
+if __name__ == "__main__":
+    build()

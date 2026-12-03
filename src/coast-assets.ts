@@ -18,6 +18,7 @@ import { detailedTrackLook, trackLook, type TrackLook } from './track-look.ts';
 import type { ClassicRoad } from './classic-road-routes.ts';
 import { createNeonScenery, type NeonScenery } from './neon-scenery.ts';
 import { createSpiralLook, type SpiralLook, type SpiralParts } from './spiral-look.ts';
+import { TOKYO_MODEL_ID } from './model-manifest-tokyo.ts';
 
 interface Clock { value: number }
 interface Scenery {
@@ -28,6 +29,12 @@ type BeforeRender = (renderer: never, scene: Scene, camera: Camera) => void;
 interface Road {
   mesh: { material: Material | Material[]; matrixWorld?: Matrix4; onBeforeRender?: BeforeRender };
   load(file: MaterialFile): Promise<Texture>; anisotropy?: number;
+}
+interface TourLook {
+  attachKit(source: Object3D): void;
+  detachKit(): void;
+  show(on: boolean): void;
+  pave(material: Material | null): void;
 }
 /** The lights-only wet mirror (wet-reflection.ts), injectable for tests. */
 interface Reflection {
@@ -55,6 +62,7 @@ interface Deps {
   neon?: Pick<NeonScenery, 'attachKit' | 'detachKit' | 'pave' | 'update' | 'hide' | 'dispose'>; replaced?: Object3D[];
   /** Task 8c: the Sky Spiral course's own sky, haze and road ribbon (spiral-look.ts). */
   spiral?: Pick<SpiralLook, 'attachKit' | 'detachKit' | 'pave' | 'update' | 'dispose'>;
+  tour?: { road: Road['mesh']; detailedLook: TourLook };
   /** QA state (the canvas dataset): coastScenery, coastBoats, neonCity, neonLandmarks, spiralLandmarks = loading |
    *  waiting-for-race-end | attached | fallback:<reason> | off;
    *  coastRoad, neonGround, spiralRoad = medium | high | ultra (material tier) while the set is on that surface,
@@ -62,7 +70,7 @@ interface Deps {
   dataset?: Record<string, string | undefined>;
 }
 
-export function createCoastAssets({ scenery, cache, boatClock, road, reflection, sky, sea, mountains, poles, city, towers, neon, replaced, spiral, dataset = {} }: Deps) {
+export function createCoastAssets({ scenery, cache, boatClock, road, reflection, sky, sea, mountains, poles, city, towers, neon, replaced, spiral, tour, dataset = {} }: Deps) {
   const controller = new AbortController();
   const procedural = road?.mesh.material;
   const roads = new Map<string, CoastRoad | 'loading' | 'failed'>(); // by road set and tier
@@ -75,9 +83,15 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
     if (material) material.visible = on;
   }));
   const onBeforeRender = road?.mesh.onBeforeRender;
+  const beforeTourRender = tour?.road.onBeforeRender;
   if (road && reflection) road.mesh.onBeforeRender = (renderer, scene, camera) => {
     if (retag) { reflection.tag(scene); retag = false; }
     reflection.render(renderer, scene, camera, road.mesh.matrixWorld?.elements[13] ?? 0);
+  };
+  if (tour && reflection) tour.road.onBeforeRender = (renderer, scene, camera) => {
+    if (!tourRoad.laid) return;
+    if (retag) { reflection.tag(scene); retag = false; }
+    reflection.render(renderer, scene, camera, 0); // World Tour uses a road-relative origin at the car.
   };
 
   /** One GLB a track's look entry names under `slot`: fetched once on Medium+, in the scene only from outside a race on. */
@@ -132,7 +146,8 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
   const cityKit = neon && lateModel('neon-city', 'scenery', 'neonCity', source => neon.attachKit('city', source), () => neon.detachKit('city'));
   const landmarks = neon && lateModel('neon-landmarks', 'landmarks', 'neonLandmarks', source => neon.attachKit('landmarks', source), () => neon.detachKit('landmarks'));
   const spiralKit = spiral && lateModel('spiral-landmarks', 'landmarks', 'spiralLandmarks', source => spiral.attachKit(source), () => spiral.detachKit());
-  const requiredScenery = [scan, boats, cityKit, landmarks, spiralKit];
+  const tourKit = tour && lateModel(TOKYO_MODEL_ID, 'landmarks', 'tokyoLandmarks', tour.detailedLook.attachKit, tour.detailedLook.detachKit);
+  const requiredScenery = [scan, boats, cityKit, landmarks, spiralKit, tourKit];
 
   function loadRoad(id: string, tier: MaterialTier, key: string, { load, anisotropy }: Road): void {
     roads.set(key, 'loading');
@@ -185,14 +200,15 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
       const set = want ? look!.road : 'none';
       if (dataset.coastRoadSet !== set) dataset.coastRoadSet = set;
     }
-    updateMirror(!!want && road.mesh.material === want.material, quality, preset, racing, look?.wetness);
+    const tourWet = !!look?.tour && !!tourRoad.laid;
+    updateMirror(!!want && road.mesh.material === want.material || tourWet, quality, preset, racing, look?.wetness, tourWet ? .6 : 1);
     return swap && !!want;
   }
 
   /** A second surface in a look's own set, through the road's shader (wetness, puddles, mirror): the Neon land (task
    *  5b) and the Sky Spiral ribbon (task 8c). Like the road it is laid only outside a race; `update` is true when
    *  the set just joined the scene and needs the warmup. A set of its own per slot: a surface may edit its material. */
-  function surface(slot: 'ground' | 'helix', status: string, pave?: (material: Material | null) => void) {
+  function surface(slot: 'ground' | 'helix' | 'tour', status: string, pave?: (material: Material | null) => void) {
     const part = {
       key: '', laid: null as CoastRoad | null, // the set and tier wanted now; the set on the surface
       pending(look: TrackLook | undefined, tier: MaterialTier | null): boolean {
@@ -217,11 +233,12 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
   }
   const ground = surface('ground', 'neonGround', neon && (material => neon.pave(material)));
   const helix = surface('helix', 'spiralRoad', spiral && (material => spiral.pave(material)));
-  const surfaces = [ground, helix];
+  const tourRoad = surface('tour', 'tokyoRoad', tour?.detailedLook.pave);
+  const surfaces = [ground, helix, tourRoad];
 
   /** Mirror only while the KTX2 asphalt that samples it is on the road; never while a swap waits for the race end. */
-  function updateMirror(onRoad: boolean, quality: VfxQuality, preset: string, racing: boolean, wetness?: TrackLook['wetness']): void {
-    const strength = onRoad ? wetReflectionStrength(quality, preset, wetness) : 0;
+  function updateMirror(onRoad: boolean, quality: VfxQuality, preset: string, racing: boolean, wetness?: TrackLook['wetness'], gain = 1): void {
+    const strength = onRoad ? wetReflectionStrength(quality, preset, wetness) * gain : 0;
     reflection?.setStrength(strength);
     if (strength > 0 && (!mirrored || (racing && !wasRacing))) retag = true;
     mirrored = strength > 0; wasRacing = racing;
@@ -236,10 +253,10 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
       for (const model of requiredScenery) model?.update(look, true); // true prevents attaching to the previous track
       const tier = coastRoadTier(quality, ultra);
       if (!tier) return;
-      for (const slot of ['road', 'ground', 'helix'] as const) {
+      for (const slot of ['road', 'ground', 'helix', 'tour'] as const) {
         const id = look[slot];
         if (!id) continue;
-        if (slot === 'ground' && !neon || slot === 'helix' && !spiral) continue;
+        if (slot === 'ground' && !neon || slot === 'helix' && !spiral || slot === 'tour' && !tour) continue;
         const key = `${id}:${tier}${slot === 'road' ? '' : ':' + slot}`;
         roadSet(id, tier, key);
       }
@@ -272,16 +289,20 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
       // After the sky: the dome moves under the course only once it shows.
       spiral?.update(trackId, preset, quality, !!spiralKit?.attached && spiralKit.wanted(look), ultra);
       const laid = ground.update(look, quality, racing, preset, ultra), decked = helix.update(look, quality, racing, preset, ultra);
-      return updateRoad(look, quality, racing, preset, ultra) || laid || decked || raised || joined || sailing || built || marked;
+      const tourJoined = tourKit?.update(look, racing) ?? false;
+      tour?.detailedLook.show(!!tourKit?.attached && tourKit.wanted(look));
+      const tourPaved = tourRoad.update(look, quality, racing, preset, ultra);
+      return updateRoad(look, quality, racing, preset, ultra) || laid || decked || raised || joined || sailing || built || marked || tourJoined || tourPaved;
     },
     dispose(): void {
       controller.abort();
-      boats?.dispose(); scan.dispose(); landmarks?.dispose(); cityKit?.dispose(); neon?.dispose(); spiralKit?.dispose();
+      boats?.dispose(); scan.dispose(); landmarks?.dispose(); cityKit?.dispose(); neon?.dispose(); spiralKit?.dispose(); tourKit?.dispose();
       if (mountains) mountains.material.visible = true;
       if (poles) poles.material.visible = true;
       if (bare) { city && (city.visible = true); show(towers, true); }
       if (dressed) show(replaced, true);
       if (road) { road.mesh.material = procedural!; road.mesh.onBeforeRender = onBeforeRender; }
+      if (tour) { tour.detailedLook.pave(null); tour.road.onBeforeRender = beforeTourRender; }
       reflection?.dispose(); sea?.dispose(); spiral?.dispose(); sky?.dispose();
       for (const entry of roads.values()) if (typeof entry === 'object') entry.dispose();
       roads.clear();
@@ -294,7 +315,7 @@ interface WorldRenderer { capabilities: { getMaxAnisotropy(): number; maxTexture
 
 /** World wiring: the track model cache is loaded on demand and shares the renderer's KTX2 transcoder. */
 export function createWorldCoastAssets(renderer: WorldRenderer,
-  targets: { scene: Object3D & Pick<Scene, 'background' | 'fog'>; spiral: SpiralParts; scenery: Scenery & { group: { position: Vector3 } }; road: Road['mesh'] } & Pick<Parameters<typeof createCoastSky>[0], 'sky' | 'sun'> & Pick<Parameters<typeof createCoastSea>[0], 'sea' | 'seaLines'> & Pick<Deps, 'mountains' | 'poles' | 'city' | 'towers' | 'replaced'>,
+  targets: { scene: Object3D & Pick<Scene, 'background' | 'fog'>; spiral: SpiralParts; scenery: Scenery & { group: { position: Vector3 } }; road: Road['mesh'] } & Pick<Parameters<typeof createCoastSky>[0], 'sky' | 'sun'> & Pick<Parameters<typeof createCoastSea>[0], 'sea' | 'seaLines'> & Pick<Deps, 'mountains' | 'poles' | 'city' | 'towers' | 'replaced' | 'tour'>,
   dataset: Deps['dataset'], baseUrl = import.meta.env.BASE_URL) {
   const loadKtx2 = createKtx2Provider(renderer, baseUrl);
   let models: Promise<ModelCache> | undefined;
@@ -311,5 +332,5 @@ export function createWorldCoastAssets(renderer: WorldRenderer,
   };
   const sky = createCoastSky({ sky: targets.sky, sun: targets.sun, load: loadTexture, maxTextureSize: renderer.capabilities.maxTextureSize, dataset });
   const sea = createCoastSea({ sea: targets.sea, seaLines: targets.seaLines, dome: sky.dome, origin: targets.scenery.group.position, load: loadTexture, dataset });
-  return createCoastAssets({ scenery: targets.scenery, boatClock: targets.sea.material.uniforms.time!, road, sky, sea, mountains: targets.mountains, poles: targets.poles, city: targets.city, towers: targets.towers, neon: createNeonScenery(targets.scene), replaced: targets.replaced, spiral: createSpiralLook({ parts: targets.spiral, dome: sky.dome, home: targets.sky, scene: targets.scene, clock: targets.sea.material.uniforms.time! }), dataset, reflection: createWetReflection(), cache: withGreenery({ load: loadModel }) });
+  return createCoastAssets({ scenery: targets.scenery, boatClock: targets.sea.material.uniforms.time!, road, sky, sea, mountains: targets.mountains, poles: targets.poles, city: targets.city, towers: targets.towers, neon: createNeonScenery(targets.scene), replaced: targets.replaced, spiral: createSpiralLook({ parts: targets.spiral, dome: sky.dome, home: targets.sky, scene: targets.scene, clock: targets.sea.material.uniforms.time! }), tour: targets.tour, dataset, reflection: createWetReflection(), cache: withGreenery({ load: loadModel }) });
 }

@@ -1,0 +1,111 @@
+"""Build metre-scale kit meshes with corner colours and a small emissive palette."""
+
+from math import cos, pi, sin
+
+import bpy
+from mathutils import Vector
+
+
+def srgb(hex_color):
+    rgb = [int(hex_color[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    return tuple((v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4) for v in rgb)
+
+
+PALETTE = {
+    "Street structure": None,
+    "Cyan signage": ("53befe", .68),
+    "Amber fixtures": ("ffb664", 2.7),
+    "Vermilion light": ("ff5128", 1.85),
+    "Rose trim": ("ed53a3", 1.25),
+}
+
+
+def delivery_materials():
+    result = []
+    for name, emission in PALETTE.items():
+        mat = bpy.data.materials.new(name)
+        mat.use_backface_culling = True
+        mat.use_nodes = True
+        nodes = mat.node_tree.nodes
+        shader = next(node for node in nodes if node.type == "BSDF_PRINCIPLED")
+        shader.inputs["Roughness"].default_value = .48
+        shader.inputs["Metallic"].default_value = .14
+        if emission:
+            color, power = emission
+            mat.diffuse_color = (*srgb(color), 1)
+            shader.inputs["Base Color"].default_value = mat.diffuse_color
+            shader.inputs["Emission Color"].default_value = mat.diffuse_color
+            shader.inputs["Emission Strength"].default_value = power
+        else:
+            attribute = nodes.new("ShaderNodeVertexColor")
+            attribute.layer_name = "Surface"
+            mat.node_tree.links.new(attribute.outputs["Color"], shader.inputs["Base Color"])
+        result.append(mat)
+    return result
+
+
+class Piece:
+    def __init__(self, name, palette):
+        self.name = name
+        self.palette = palette
+        self.vertices = []
+        self.faces = []
+        self.surfaces = []
+
+    def add(self, vertices, faces, color, light=0):
+        base = len(self.vertices)
+        self.vertices.extend(vertices)
+        self.faces.extend(tuple(base + index for index in face) for face in faces)
+        self.surfaces.extend([(light, (*srgb(color), 1))] * len(faces))
+
+    def box(self, center, size, color, light=0, rotation=None):
+        x, y, z = (value * .5 for value in size)
+        offsets = [(-x, -y, -z), (x, -y, -z), (x, y, -z), (-x, y, -z),
+                   (-x, -y, z), (x, -y, z), (x, y, z), (-x, y, z)]
+        vertices = [Vector(center) + (rotation @ Vector(point) if rotation else Vector(point)) for point in offsets]
+        faces = [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+        self.add(vertices, faces, color, light)
+
+    def beam(self, start, end, width, color, light=0):
+        start, end = Vector(start), Vector(end)
+        axis = end - start
+        self.box((start + end) * .5, (width, width, axis.length), color, light, axis.to_track_quat("Z", "Y"))
+
+    def tier(self, z, size, height, corner, color, *, top_size=None, light=0, at=(0, 0)):
+        def outline(dimensions, level):
+            x, y = (value / 2 for value in dimensions)
+            c = min(corner, x * .8, y * .8)
+            around = [(-x + c, -y), (x - c, -y), (x, -y + c), (x, y - c),
+                      (x - c, y), (-x + c, y), (-x, y - c), (-x, -y + c)]
+            return [(a + at[0], b + at[1], level) for a, b in around]
+
+        vertices = outline(size, z) + outline(top_size or size, z + height)
+        faces = [tuple(reversed(range(8))), tuple(range(8, 16))]
+        faces.extend((i, (i + 1) % 8, (i + 1) % 8 + 8, i + 8) for i in range(8))
+        self.add(vertices, faces, color, light)
+
+    def cylinder(self, x, y, z, radius, height, color, *, top=None, sides=8, light=0):
+        def ring(r, level):
+            return [(x + r * cos(2 * pi * i / sides), y + r * sin(2 * pi * i / sides), level) for i in range(sides)]
+
+        vertices = ring(radius, z) + ring(top or radius, z + height)
+        faces = [tuple(reversed(range(sides))), tuple(range(sides, sides * 2))]
+        faces.extend((i, (i + 1) % sides, (i + 1) % sides + sides, i + sides) for i in range(sides))
+        self.add(vertices, faces, color, light)
+
+    def save(self, collection):
+        data = bpy.data.meshes.new(self.name)
+        data.from_pydata(self.vertices, [], self.faces)
+        colors = data.color_attributes.new(name="Surface", type="BYTE_COLOR", domain="CORNER")
+        data.color_attributes.active_color = colors
+        palette_indices = sorted({index for index, _ in self.surfaces})
+        for index in palette_indices:
+            data.materials.append(self.palette[index])
+        for polygon, (index, rgba) in zip(data.polygons, self.surfaces):
+            polygon.material_index = palette_indices.index(index)
+            for i in polygon.loop_indices:
+                colors.data[i].color = rgba
+        data.update()
+        obj = bpy.data.objects.new(self.name, data)
+        collection.objects.link(obj)
+        return obj

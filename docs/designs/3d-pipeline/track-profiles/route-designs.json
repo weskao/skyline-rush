@@ -671,32 +671,42 @@
       ],
       [
         3120,
-        -140,
+        -142,
         20
       ],
       [
-        3600,
-        -48,
-        15
+        3380,
+        -117,
+        18.5
       ],
       [
-        4200,
-        20,
-        12
+        3640,
+        -145,
+        17
       ],
       [
-        4650,
-        -12,
-        7
+        3730,
+        -145,
+        16.5
       ],
       [
-        5210,
-        -80,
-        3
+        4590,
+        35,
+        8
+      ],
+      [
+        4880,
+        32,
+        4
+      ],
+      [
+        5360,
+        32,
+        4
       ],
       [
         5760,
-        -81,
+        -30,
         4
       ],
       [
@@ -731,13 +741,17 @@
       ],
       [
         10000,
-        32,
+        -26,
         25
       ]
     ],
     "sectors": [
       [
         0,
+        "Midnight avenue"
+      ],
+      [
+        710,
         "Scramble crossing"
       ],
       [
@@ -745,24 +759,28 @@
         "Signal gates"
       ],
       [
-        3000,
-        "Work-zone kinks"
+        3120,
+        "Construction S-bends"
       ],
       [
-        4800,
+        3730,
+        "Construction hairpin"
+      ],
+      [
+        4880,
         "Rail underpass"
       ],
       [
         6520,
-        "Tower approach"
+        "Night skyline"
       ],
       [
-        8180,
-        "Rain sprint"
+        9040,
+        "Tower sprint"
       ]
     ],
     "cross": {
-      "station": 5350,
+      "station": 5090,
       "label": "Flat railway deck with clear vehicle envelope",
       "ground": [
         [
@@ -800,12 +818,12 @@
     ],
     "designDistanceM": 10000,
     "elevationRangeM": [
-      3.0,
+      4.0,
       25.0
     ],
     "computedGradePercentRange": [
-      -1.28,
-      1.82
+      -2.07,
+      2.05
     ]
   },
   {

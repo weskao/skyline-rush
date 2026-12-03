@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>World Tour mid-race browser regression</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>World Tour mid-race browser regression</title>
 <style>html,body{margin:0;background:#081428}canvas{display:block;width:100vw;height:100vh}</style></head>
 <body>
 <canvas id="world" width="640" height="360" aria-label="World Tour 3D regression"></canvas>
@@ -57,6 +57,11 @@
   };
   window.worldTourLandmarks=()=>world.inspectLandmarks();
   window.worldTourPrograms=()=>world.inspectPrograms();
+  window.worldTourRenderLoad=()=>world.inspectRenderLoad();
+  window.worldTourSettleAt=(id, distance)=>{
+    for(let i=0;i<24;i++)window.worldTourProbe(id,distance);
+    return world.inspectRenderLoad();
+  };
   // Rivals that already crossed the line while the player is 60 m short of it.
   window.worldTourFinishProbe=id=>{
     const race=createRace(id), length=RACE_TRACKS[id].length;

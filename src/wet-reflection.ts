@@ -13,7 +13,8 @@ export const wetReflectionStrength = (quality: VfxQuality, preset: string, wetne
 /** Opaque unlit meshes are the scene's light sources; transparent ghosts, decals and lit surfaces stay out. */
 export const isLightSource = (object: THREE.Object3D): boolean => {
   const { isMesh, material } = object as THREE.Mesh;
-  return !!isMesh && !Array.isArray(material) && (material as THREE.MeshBasicMaterial).isMeshBasicMaterial === true && !material.transparent;
+  return !!isMesh && !Array.isArray(material) && (material as THREE.MeshBasicMaterial).isMeshBasicMaterial === true &&
+    !material.transparent && !material.userData.noWetReflection;
 };
 
 interface MirrorRenderer {

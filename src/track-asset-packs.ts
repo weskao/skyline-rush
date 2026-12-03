@@ -11,7 +11,7 @@ import type { TrackAssetPack, TrackPackAsset } from './track-pack-store.ts';
 
 export const TRACK_PACK_VERSIONS: Readonly<Record<string, string>> = Object.freeze({
   coast: '1.0.0', neon: '1.0.0', canyon: '1.0.0', aurora: '1.0.0', spiral: '1.0.0',
-  taipei: '1.0.0', tokyo: '1.0.0', alpine: '1.0.0', coastal: '1.0.0', cosmic: '1.0.0',
+  taipei: '1.0.0', tokyo: '2.0.0', alpine: '1.0.0', coastal: '1.0.0', cosmic: '1.0.0',
   'dune-tempest': '1.0.0', 'monsoon-ruins': '1.0.0', 'skyfall-archipelago': '1.0.0',
   'volcanic-crown': '1.0.0', 'stormline-megacity': '1.0.0', 'frostbite-canyon': '1.0.0',
 });
@@ -39,7 +39,7 @@ export function trackAssetPack(trackId: string, quality: 'low' | 'medium' | 'hig
         if (model) add(model.url, model.glb.sha256, model.glb.bytes);
       }
       const resolution = quality === 'medium' ? TIERS.medium : tier === 'ultra' ? TIERS.ultra : TIERS.high;
-      for (const slot of ['road', 'ground', 'helix'] as const) {
+      for (const slot of ['road', 'ground', 'helix', 'tour'] as const) {
         const id = look[slot];
         const material = id ? MATERIAL_MANIFEST[id] : undefined;
         for (const file of material?.files ?? []) if (file.resolution === resolution) add(file.url, file.sha256, file.bytes);

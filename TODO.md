@@ -1,3 +1,14 @@
+# 東京夜行 — Tokyo Afterdark 3D course
+
+- [x] Review the Coast, Neon Downtown and Sky Spiral production plans, the Tokyo course brief, the shared Blender pipeline, and the 3× asset catalogue at its pinned commit.
+- [x] Draw and review scene references for the aerial route, scramble crossing, construction S/U bends, rail underpass and lattice-tower finish. Four ImageGen originals and prompts are in `assets-src/tokyo-afterdark/ref/`.
+- [x] Measure and pin the 10 km layout. `tests/tokyo-route.test.js` failed all three acceptance tests first and passed with the S and 180° U turns, straight rail and finish approaches, and isolated record keys. The focused route, parity, run-out, record and module-size suites passed 31/31.
+- [x] Build the route greybox in Blender 5.2.3 from the live road frame. Saved the editable master and inspected five clay views. Adjusted overhead bounds and the tower camera setback after the first render.
+- [x] Model and render the crossing, tower, railway and construction kit in Blender. Inspect wet-road contrast, the tower silhouette and the uncluttered crossing. Saved editable kit and assembled night-scene masters.
+- [x] Validate the 234,860-byte Meshopt GLB and the download manifest. Medium+ attaches the detailed set, Low and missing-model loads retain the procedural course, and the applied road uses the existing wet asphalt shaders.
+- [ ] Final verification. One `make verify` run passed 4,126 unit tests and type checks, then reported broad Chrome failures while the worktree was changing. Separate run of the Firestore emulator passed 5/5. Repeat against the fixed revision.
+- [ ] Exact-commit CI and physical phone verification. Focused desktop and portrait/landscape touch-viewport Chrome review passed 9/9 on the preceding art pass. Final art recapture and performance checks still open.
+
 # HIGH PRIORITY (P1) — UI/UX improvements from shared design reference (2026-12-02)
 
 > Owner request: 根據此分享對話修改 UI、改善 UI/UX，列為高優先權處理。

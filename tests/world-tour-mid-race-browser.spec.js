@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { writeFile } from 'node:fs/promises';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 for(const id of ['taipei', 'tokyo', 'alpine', 'coastal', 'cosmic']){
   const {length, sections} = RACE_TRACKS[id];
@@ -42,5 +43,61 @@ test('all seven reprofiled roads render at the sprint finish and beyond it in st
     }
   }
   expect(await page.evaluate(() => window.worldTourPrograms())).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});
+
+test('Tokyo streams the real Blender landmarks on High and keeps the race live from plaza to finish', async ({ page }, info) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/tests/fixtures/world-tour-mid-race.html');
+  await page.waitForFunction(() => window.worldTourReady);
+  const preview = await page.evaluate(() => window.worldTourPreviewProbe('tokyo', { quality: 'high' }, 24));
+  expect(preview.landmarks.some(landmark => landmark.kind === 'tower' && landmark.visible)).toBe(true);
+  await expect(page.locator('#world')).toHaveAttribute('data-tokyo-landmarks', 'attached');
+  await expect(page.locator('#world')).toHaveAttribute('data-tokyo-road', 'high');
+  const figures = [];
+  for (const [sector, distance] of Object.entries({ crossing: 664, sBends: 3170, hairpin: 3750, rail: 4936, tower: 9370, finish: 9960 })) {
+    const load = await page.evaluate(at => window.worldTourSettleAt('tokyo', at), distance);
+    figures.push({ sector, ...load });
+    await page.screenshot({ path: info.outputPath(`tokyo-${sector}.png`) });
+  }
+  await writeFile(info.outputPath('render-load.json'), JSON.stringify(figures, null, 2) + '\n');
+  await info.attach('Tokyo WebGL render load', { path: info.outputPath('render-load.json'), contentType: 'application/json' });
+  expect(figures.every(frame => frame.drawCalls > 0 && frame.triangles > 0)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+for (const [label, viewport] of Object.entries({ portrait: { width: 390, height: 844 }, landscape: { width: 844, height: 390 } })) {
+  test(`Tokyo keeps the road and detailed tower visible on a touch ${label} viewport`, async ({ browser }, info) => {
+    const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport });
+    try {
+      const page = await context.newPage(), errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.goto('/tests/fixtures/world-tour-mid-race.html');
+      await page.waitForFunction(() => window.worldTourReady);
+      await page.evaluate(() => window.worldTourPreviewProbe('tokyo', { quality: 'medium' }, 24));
+      await expect(page.locator('#world')).toHaveAttribute('data-tokyo-landmarks', 'attached');
+      await expect(page.locator('#world')).toHaveAttribute('data-tokyo-road', 'medium');
+      for (const [sector, distance] of [['crossing', 664], ['rail', 4936], ['tower', 9370]]) {
+        await page.evaluate(at => window.worldTourSettleAt('tokyo', at), distance);
+        await page.screenshot({ path: info.outputPath(`tokyo-${label}-${sector}.png`) });
+      }
+      expect(errors).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test('Tokyo opens its procedural course when the detailed kit is unavailable', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('**/models/tokyo-afterdark/tokyo-afterdark.glb', route => route.fulfill({ status: 404 }));
+  await page.goto('/tests/fixtures/world-tour-mid-race.html');
+  await page.waitForFunction(() => window.worldTourReady);
+  const result = await page.evaluate(() => window.worldTourPreviewProbe('tokyo', { quality: 'medium' }, 12));
+  expect(result.landmarks.some(landmark => landmark.kind === 'tower' && landmark.visible)).toBe(true);
+  await expect(page.locator('#world')).toHaveAttribute('data-tokyo-landmarks', /^fallback:/);
   expect(errors).toEqual([]);
 });
