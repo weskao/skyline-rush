@@ -12,31 +12,84 @@ const seed = page => page.addInitScript(ids => {
   localStorage.setItem('skyline-rush-unlocked', JSON.stringify(ids));
   localStorage.setItem('skyline-rush-music', 'off');
 }, ids);
-test('classic track cards render their own teaser artwork', async ({ page }) => {
+test('classic track cards render native 3× teasers at gallery and compact sizes', async ({ page }) => {
   await seed(page);
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
   const artwork = page.locator('[data-track] .track-preview.upcoming-thumb img');
-  await expect(artwork).toHaveCount(ids.length);
-  const rendered = await artwork.evaluateAll(images => Promise.all(images.map(async image => {
-    // Decode every card, including images outside the track picker's scroll viewport.
-    image.loading = 'eager';
-    await image.decode();
-    return [new URL(image.currentSrc).pathname.split('/').pop(), image.naturalWidth,
-      image.naturalHeight, getComputedStyle(image).objectFit];
-  })));
-  expect(rendered).toEqual(ids.map(id => [`${id}.jpg`, 1136, 410, 'cover']));
-  for (const viewport of [{ width: 1440, height: 900 }, { width: 430, height: 932 }, { width: 844, height: 390 }]) {
-    await page.setViewportSize(viewport);
+  const posterRequests = [];
+  page.on('request', request => {
+    if (new URL(request.url()).pathname.includes('/track-posters/')) posterRequests.push(request.url());
+  });
+  for (const { width, height, portraitArtwork } of [
+    { width: 1440, height: 900, portraitArtwork: true }, { width: 1920, height: 1080, portraitArtwork: true },
+    { width: 430, height: 932, portraitArtwork: false }, { width: 844, height: 390, portraitArtwork: false },
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    posterRequests.length = 0;
     await openLobbyTracks(page);
     await settled(page.locator('#track-chooser'));
-    const density = await artwork.evaluateAll(images => images.map(image => {
+    await expect(artwork).toHaveCount(ids.length);
+    const rendered = await artwork.evaluateAll(images => Promise.all(images.map(async image => {
+      // Decode cards outside the scroll viewport as well as the first visible screen.
+      image.loading = 'eager';
+      await image.decode();
       const { width, height } = image.getBoundingClientRect();
-      const ratio = width && height ? Math.min(image.naturalWidth / width, image.naturalHeight / height) : 0;
-      return { ratio, width, height, track: image.closest('[data-track]').dataset.track };
-    }));
-    const lowest = density.reduce((a, b) => a.ratio < b.ratio ? a : b);
-    expect(lowest.ratio, `${viewport.width}×${viewport.height} ${lowest.track} teaser ${lowest.width}×${lowest.height}`).toBeGreaterThanOrEqual(3);
+      return {
+        url: new URL(image.currentSrc).pathname.split('/').pop(), fallback: new URL(image.src).pathname.split('/').pop(),
+        natural: [image.naturalWidth, image.naturalHeight], width, height,
+        fit: getComputedStyle(image).objectFit,
+      };
+    })));
+    for (const [i, id] of ids.entries()) {
+      const image = rendered[i];
+      const context = `${width}×${height} ${id} teaser ${image.width}×${image.height}`;
+      expect(image.fallback, context).toBe(`${id}.jpg`);
+      expect(image.url, context).toBe(portraitArtwork ? `${id}@3x.webp` : `${id}.jpg`);
+      expect(image.fit, context).toBe('cover');
+      if (portraitArtwork) {
+        expect(image.natural[0], context).toBeGreaterThanOrEqual(900);
+        expect(image.natural[1], context).toBeGreaterThanOrEqual(1440);
+      } else expect(image.natural, context).toEqual([1136, 410]);
+      expect(image.width, context).toBeGreaterThan(0);
+      expect(image.height, context).toBeGreaterThan(0);
+      expect(Math.min(image.natural[0] / image.width, image.natural[1] / image.height), context).toBeGreaterThanOrEqual(3);
+    }
+    if (!portraitArtwork) expect(posterRequests, `${width}×${height} no desktop poster requests`).toEqual([]);
   }
+});
+
+test('a wide unfolded display switches posters without stretching art across a hinge', async ({ page }) => {
+  await seed(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.addInitScript(() => {
+    const segments = [{ left: 0, top: 0, width: 620, height: 900 }, { left: 660, top: 0, width: 620, height: 900 }];
+    Object.defineProperty(window, 'viewport', { configurable: true, value: undefined });
+    Object.defineProperty(window, 'getWindowSegments', { configurable: true, value: () => segments });
+  });
+  await page.goto('/');
+  await expect(page.locator('body')).toHaveAttribute('data-fold-axis', 'vertical');
+  await openLobbyTracks(page);
+  const artwork = page.locator('[data-track="coast"] .track-preview img');
+  const source = () => artwork.evaluate(image => image.currentSrc.split('/').pop());
+  await expect.poll(source).toBe('coast.jpg');
+  await page.evaluate(() => {
+    Reflect.deleteProperty(window, 'getWindowSegments');
+    window.dispatchEvent(new Event('resize'));
+  });
+  await expect(page.locator('body')).not.toHaveAttribute('data-fold-axis', 'vertical');
+  await expect.poll(source).toBe('coast@3x.webp');
+});
+
+test('a missing desktop poster keeps that track panorama and the native selection usable', async ({ page }) => {
+  await seed(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route('**/track-posters/coast@3x.webp', route => route.fulfill({ status: 404 }));
+  await page.goto('/');
+  await openLobbyTracks(page);
+  const artwork = page.locator('[data-track="coast"] .track-preview img');
+  await expect.poll(() => artwork.evaluate(image => [image.currentSrc.split('/').pop(), image.naturalWidth])).toEqual(['coast.jpg', 1136]);
+  await expect(page.locator('[data-track="coast"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#track-choose-confirm')).toBeEnabled();
 });
 test('all home route previews and bilingual names are available without exposing classic shortcuts', async ({ page }) => {
   await seed(page);

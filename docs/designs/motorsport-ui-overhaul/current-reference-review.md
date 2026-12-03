@@ -237,3 +237,17 @@ its title, and six wider environment filters above the real track posters.
 Keyboard filtering never changes the active or staged track; the real
 download, lock and confirmation states remain unchanged. The 390px touch
 chooser retains its close cross and returns focus to its opener.
+
+#### Native gallery teaser sources
+
+Each of the ten shipped race routes has a dedicated portrait WebP in
+`public/feature-assets/track-posters/`. These are newly composed illustrations
+based on each route's existing panorama, not panoramas scaled up or captures
+of live gameplay. Nine sources are 1024 × 1536 pixels; Cosmic is 992 × 1586.
+The native PNG sizes were kept during conversion with PolyTool `towebp`.
+The wide gallery uses the portraits at 1200 × 701 and up when not spanning a
+hinge. Compact and folded galleries, the Home preview, the selection briefing
+and track asset lifecycle still use the original 1136 × 410 JPGs. A failed
+portrait request also returns to the original panorama. All art remains
+decorative; names, maps, lock/download state and selectable hit targets remain
+native controls.

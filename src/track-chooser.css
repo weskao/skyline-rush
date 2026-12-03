@@ -157,7 +157,8 @@
 }
 .track-chooser .track-select .track-card-select[aria-pressed="true"] .track-preview { opacity: 1; }
 .track-chooser .track-select .track-card-select.is-locked .track-preview { filter: saturate(.5); }
-.track-chooser .track-preview > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.track-chooser .track-preview > picture { display: contents; }
+.track-chooser .track-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 .track-chooser :is(.track-select .track-route-map, #track-choose-map) {
   position: relative;
