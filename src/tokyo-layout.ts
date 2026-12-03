@@ -27,6 +27,10 @@ export function tokyoPlacements(): TokyoPlacement[] {
     { piece: 'crossing_signal', at: 698, lateral: -15.8 },
     { piece: 'crossing_signal', at: 766, lateral: -15.8 },
   ];
+  for (const [side, stations] of [[-1, [664, 670, 676, 751, 757, 763, 4793, 4799, 4805]],
+    [1, [664, 670, 676, 751, 757, 763, 5361, 5367, 5373]]] as const) {
+    for (const at of stations) rows.push({ piece: 'sidewalk_guard', at, lateral: side * 16.55, height: -.025, highOnly: true });
+  }
   for (const side of [-1, 1]) {
     for (let index = -1; index <= 1; index += 1) {
       rows.push({ piece: index === 0 ? 'crossing_podium' : 'retail_corner', at: TOKYO_CROSSING + index * 36,

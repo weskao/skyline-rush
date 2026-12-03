@@ -1,7 +1,7 @@
 import type { ModelManifestEntry } from './model-manifest.ts';
 
 export const TOKYO_MODEL_ID = 'tokyo-afterdark';
-export const TOKYO_PIECES = ['crossing_podium', 'crossing_signal', 'retail_corner', 'office_mid', 'office_tall', 'tower', 'tower_far',
+export const TOKYO_PIECES = ['crossing_podium', 'crossing_signal', 'sidewalk_guard', 'retail_corner', 'office_mid', 'office_tall', 'tower', 'tower_far',
   'rail_span', 'rail_span_detail', 'commuter_car', 'work_crane', 'work_barrier', 'service_hall',
   'house_gable', 'house_hip', 'noren_shop', 'street_tree',
   'station_stair_canopy', 'station_kiosk', 'station_wayfinding_pylon'] as const;
@@ -19,10 +19,10 @@ export const TOKYO_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/tokyo-afterdark/tokyo-afterdark.blend',
     script: 'assets-src/tokyo-afterdark/build.py',
-    masterSha256: '80897eb92feff0df2ef3c5e67b61a23d30738ef644170e8bdfbfd1a7b99d8c01',
-    scriptSha256: 'fef8362c27f488ce8f34133020d9c5caa5e15f416cd43b78e2d80053df8732c5',
+    masterSha256: '1aa901a961b598b5f24a9cae7cab9bf8b44d55ce81c9f551be7384fc6532dd56',
+    scriptSha256: '2abe8cdd0d9488195c4dbade4b4dbfaed288138fe59bb64744c8428688311005',
   },
-  glb: { sha256: 'e6e44391433e47e8f335a0b3d9c0f6f720779d493a4f1d8b9349a290f74d4cd4', bytes: 304_464 },
+  glb: { sha256: 'b0bd507edecd705f2ebac45d66f3b7ebca0ee32d43f8b459b13183b76522ac85', bytes: 308_196 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.2.3',

@@ -12,7 +12,7 @@ sys.path.insert(0, str(HERE))
 from neighborhood import frontage
 from kit_geometry import Piece, delivery_materials
 from kit_pieces import barrier, crane, facade, rail_span, rail_span_detail, service_hall, tower, train
-from street_furniture import crossing_signal, street_tree, vending, viaduct
+from street_furniture import crossing_signal, sidewalk_guard, street_tree, vending, viaduct
 
 
 def build():
@@ -32,6 +32,7 @@ def build():
         "noren_shop_medium": lambda p: frontage(p, "shop", medium=True),
         "crossing_podium": lambda p: facade(p, "podium"),
         "crossing_signal": crossing_signal,
+        "sidewalk_guard": sidewalk_guard,
         "retail_corner": lambda p: facade(p, "corner"),
         "office_mid": lambda p: facade(p, "mid"),
         "office_tall": lambda p: facade(p, "tall"),

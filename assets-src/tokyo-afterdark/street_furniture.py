@@ -12,6 +12,13 @@ def crossing_signal(piece):
         panel(piece, x, -.177, 6.13, .17, .17, -1, color, 3 if i == 0 else 0)
 
 
+def sidewalk_guard(piece):
+    for y in (-2.7, 2.7):
+        piece.cylinder(0, y, 0, .063, 1, "7f8786", sides=6)
+    for z, color in ((.57, "697675"), (.94, "a1aaa6")):
+        piece.box((0, 0, z), (.092, 5.47, .069), color)
+
+
 def street_tree(piece):
     piece.cylinder(0, 0, 0, .22, 3.35, "5a4b3d", top=.12, sides=6)
     piece.beam((0, 0, 2.1), (1.1, .13, 3.28), .19, "5a4b3d")

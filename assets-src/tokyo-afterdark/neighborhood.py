@@ -8,7 +8,7 @@ def frontage(piece, style, *, medium=False):
     width = 9.2 if shop else 8.4
     depth = 6.0
     front = -depth / 2
-    plaster = {"gable": "c5bba5", "hip": "a8a69b", "shop": "a89a83"}[style]
+    plaster = {"gable": "b5ab99", "hip": "9b9c92", "shop": "9a8b77"}[style]
     timber = "584538"
     tile = "384453"
     piece.box((0, 0, 2.97), (width, depth, 5.94), plaster)
@@ -33,11 +33,18 @@ def frontage(piece, style, *, medium=False):
             panel(piece, center, front - .02, level, 3.15, 1.55, -1, timber)
             for pane in (-1, 0, 1):
                 panel(piece, center + pane * .95, front - .035, level,
-                      .81, 1.37, -1, "edbd77" if pane != 0 else "845f43")
+                      .81, 1.37, -1, "dfab69" if pane != 0 else "845f43")
+            if not medium and (not shop or level > 3):
+                panel(piece, center, front - .063, level - .16, 2.85, .09, -1, timber)
+                for screen in (-1.18, -.73, -.22, .22, .73, 1.18):
+                    panel(piece, center + screen, front - .065, level, .065, 1.39, -1, timber)
     piece.box((0, front - .4, 2.94), (width + .4, 1.05, .18), tile)
     if shop:
         for i in range(6):
-            panel(piece, (i - 2.5) * .69, front - .91, 2.37, .65, .85, -1, "293851")
+            x = (i - 2.5) * .69
+            panel(piece, x, front - .91, 2.37, .65, .85, -1, "344761" if i % 2 else "27354a")
+            if not medium:
+                panel(piece, x, front - .922, 2.11, .56, .054, -1, "b8b196")
         piece.cylinder(width / 2 - .4, front - .85, 1.85, .23, .59, "ffb664", sides=6, light=2)
         piece.box((-2.75, front - .38, .93), (2.25, .56, .13), timber)
     else:

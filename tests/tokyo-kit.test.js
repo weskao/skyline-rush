@@ -209,6 +209,34 @@ test('only High draws the single-batch rail structure trim at the authored under
   }
 });
 
+test('Tokyo pedestrian railings keep crossing and station openings clear', async () => {
+  const kit = await source();
+  const guard = kit.getObjectByName('sidewalk_guard');
+  assert.ok(guard);
+  const bounds = new Box3().setFromObject(guard);
+  assert.ok(bounds.max.y > .85 && bounds.max.y < 1.2);
+  const placements = tokyoPlacements().filter(item => item.piece === 'sidewalk_guard');
+  assert.ok(placements.some(item => item.at < 696));
+  assert.ok(placements.some(item => item.at > 4700));
+  for (const item of placements) {
+    assert.ok(Math.abs(item.lateral) - bounds.max.x > 16);
+    assert.ok([696, 728, 4828, 5344].every(opening => Math.abs(item.at - opening) > bounds.max.z + 4));
+  }
+  const layer = createTokyoScenery();
+  layer.attach(kit);
+  try {
+    layer.show(true);
+    const batches = layer.root.children.filter(mesh => mesh.name === 'sidewalk_guard');
+    assert.equal(batches.length, 1);
+    for (const quality of ['high', 'medium']) {
+      layer.stream(690, quality, 0, false);
+      assert.equal(batches[0].count > 0, quality === 'high');
+    }
+  } finally {
+    layer.detach();
+  }
+});
+
 test('High connects residential utility poles with one static batch of sagging cables', async () => {
   const runs = tokyoUtilityCableRuns();
   assert.ok(runs.length >= 12);
