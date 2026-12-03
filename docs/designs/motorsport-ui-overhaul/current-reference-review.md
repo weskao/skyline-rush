@@ -219,3 +219,13 @@ warm marks at the last few inactive ticks. This is only paint: the existing
 live number, needle, 24 ticks and their angle relationship are unchanged.
 Chromium captured the running dial after GO and confirmed the housing is
 removed with forced colors while the same speedometer remains readable.
+
+### Roomy phone landscape progress shelf
+
+The real Classic course percentage sits across the top when the measured
+left-map and right-clock layout is active. It uses the same simulated
+distance and course length as the existing accessible distance caption.
+Chromium showed a seeded 42% in Traditional Chinese at 844 × 390 without
+overlapping the toolbar or elapsed time; at 740 × 360 the new shelf is
+removed and the distance caption remains. No race-control placement was
+changed.

@@ -44,7 +44,7 @@ export function pickPeripheralSlot(viewport: Size, size: Size, obstacles: Feedba
   return best && { left: best.left, top: best.top };
 }
 
-const SELECTORS = '.brand, .toolbar, .airflow-hud, .race-progress, .mode-indicator, .position-stat, #race-clock, .speedometer, .flight-telemetry, #nitro-status, .leaderboard, .race-route-map, .impact-report, #touch-controls [data-control], .touch-pad, #tutorial-coach';
+const SELECTORS = '.brand, .toolbar, .airflow-hud, .race-progress, #landscape-race-progress, .mode-indicator, .position-stat, #race-clock, .speedometer, .flight-telemetry, #nitro-status, .leaderboard, .race-route-map, .impact-report, #touch-controls [data-control], .touch-pad, #tutorial-coach';
 const visible = (el: HTMLElement): boolean => !el.hidden && !!el.getClientRects().length &&
   getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden';
 // The countdown hides the telemetry footer (speed, mode chip, flight stats) with visibility only; the mode chip keeps clear of it for GO.

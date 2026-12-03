@@ -1,5 +1,6 @@
 import { setTextIfChanged as setHudText, setHiddenIfChanged as setHudHidden, setAttributeIfChanged as setHudAttr, createAnimationGate, createAnimationBatch, setTransformIfChanged, createSpeedTickUpdater, createNitroSegmentUpdater } from './hud-dom.ts';
 import { createFlightFxHud } from './flight-fx-hud.ts';
+import { createCourseDistanceHud } from './race-course-progress.ts';
 import { trackProgressBottom } from './hud-progress-offset.ts';
 import { t, interpolate, getLocale, CATALOGS } from './i18n.ts';
 import { icon } from './icons.ts';
@@ -47,13 +48,14 @@ interface HudOptions extends ModePanelOptions {
   reducedMotion: MediaQueryList;
 }
 export interface HudMemory { previousFuel: number; previousNitro: number }
-const HUD_NODE_IDS = ['race-length', 'ghost-split', 'style-score', 'aero-flow', 'aero-floor', 'aero-jet'];
+const HUD_NODE_IDS = ['ghost-split', 'style-score', 'aero-flow', 'aero-floor', 'aero-jet'];
 
 export function createRaceHud(options: HudOptions) {
   const { ui, getRace, getControlPrefs, getVisual, motionOptions, touchPreference, reducedMotion } = options;
   const $ = <T extends Element = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
   const hudNodes = Object.fromEntries(HUD_NODE_IDS.map(id => [id, document.getElementById(id)!])) as Record<string, HTMLElement>;
   const modePanels = createModePanels(options);
+  const updateCourseDistance = createCourseDistanceHud(ui.distance!, $('#race-length'), $('#race-route-map'));
   trackProgressBottom($('.race-progress'));
   const countdownNumber = $('#countdown-number');
   const countdownMotion = createAnimationGate(countdownNumber);
@@ -141,8 +143,7 @@ export function createRaceHud(options: HudOptions) {
     if (raceClock.dataset.state !== clockState) raceClock.dataset.state = clockState;
     setHudText(raceClockStatus, L[`race.clock.${clockState}`]!);
     setHudText(ui.timer!, raceClockTime(race.elapsed));
-    setHudText(ui.distance!, (car.distance / 1000).toFixed(2));
-    setHudText(hudNodes['race-length']!, race.endless ? '∞' : (race.length / 1000).toFixed(2));
+    updateCourseDistance(car.distance, race.length, !!race.endless);
     const timeGhost = race.mode === 'time' && getControlPrefs().ghost ? options.timeTrialGhost(race) : null;
     const split = hudNodes['ghost-split']!;
     setHudHidden(split, !timeGhost || race.phase !== 'racing');
