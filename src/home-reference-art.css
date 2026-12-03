@@ -43,6 +43,9 @@
     width: 28px; height: 28px; padding: 0;
     border-radius: 0; background: none; color: inherit;
   }
+  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:active:not(:disabled) {
+    filter: brightness(.82) drop-shadow(0 1px 4px #f87c2970);
+  }
   body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:active:not(:disabled)::after {
     inset-block: 4px 3px;
   }
@@ -87,7 +90,7 @@
     box-shadow: inset 0 1px 0 #ffd7b663, inset 0 -2px #13080b;
   }
   @media (hover: hover) {
-    body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:hover:not(:disabled)::after {
+    body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:hover:not(:disabled, :active)::after {
       filter: brightness(1.16);
     }
     body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact .intro-actions :is(.garage-button, .history-button, .practice-button):hover {
