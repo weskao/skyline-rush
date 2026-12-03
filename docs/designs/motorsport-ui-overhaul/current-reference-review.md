@@ -200,3 +200,16 @@ Drive view or the race lens. A 1440 × 900 Chromium check measured the full
 model clear of the real briefing and confirmed direct Start returned the
 same canvas to the live route. Reduced-data mode, forced colors, and an
 unavailable image leave the road and Start usable.
+
+### Desktop classic standings and Nitro
+
+A wide, fine-pointer Classic cockpit stacks the existing position and all
+eight real standings rows along the left, with a cyan highlight on the live
+player row. The central road messages, circular map and elapsed clock keep
+their independent places. The lower Nitro meter is the same accessible
+three-charge instrument, moved between map and speed, with illuminated
+angled segments; the remaining flight telemetry stays at the right.
+Chromium exercised a 1.5-charge state (one full segment, one half, one empty)
+and retained the exact meter reading with forced-colors enabled. Short,
+touch, folded and forced-color layouts retain the existing readout layout.
+The treatment does not apply to other race modes.

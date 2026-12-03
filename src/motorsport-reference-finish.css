@@ -555,3 +555,66 @@
     top: calc(var(--safe-top) + 109px);
   }
 }
+
+/* Wide classic only: form a left-hand standings rail without moving the live
+   route, elapsed clock or central race announcements. */
+@media (min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="racing"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing) #race-info {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    & .position-stat > div:has(#position) { margin-block-start: 2px; }
+    & .position-stat #position { font-size: clamp(49px, 4vw, 67px); }
+    & .position-stat .style-score { margin-block-start: 4px; }
+    & #leaderboard {
+      inline-size: clamp(185px, 15vw, 240px);
+      padding: 4px 6px;
+      background: linear-gradient(92deg, #0e2034e8 20%, #102137bd 71%, #11253866);
+      border-color: #a4dff32d;
+      box-shadow: 0 5px 16px #06111e50;
+    }
+    & #leaderboard .racer { padding-inline: 5px; }
+    & #leaderboard .racer.is-player {
+      color: #f7fdff;
+      border-radius: 3px;
+      background: linear-gradient(94deg, #00799d, #0b5678 63%, #183950);
+      box-shadow: inset 2px 0 #62efff, inset 0 1px #c5ffff39;
+    }
+    & #leaderboard .racer.is-player i { background: #9ff7ff; }
+    & #leaderboard .racer.is-player span:first-child { opacity: 1; }
+  }
+}
+
+/* Desk-only classic race. Dock the existing accessible charge meter rather
+   than introducing a second display or any new keyboard/touch action. */
+@media (min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="racing"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing) .flight-telemetry .nitro-hud {
+    position: fixed;
+    inset: auto auto max(34px, calc(var(--safe-bottom) + 16px)) clamp(308px, 31vw, 650px);
+    width: clamp(220px, 18vw, 320px);
+    margin: 0;
+    padding: 5px 34px 8px 10px;
+    border-radius: 8px 2px 8px 2px;
+    background: linear-gradient(90deg, #101d2bd9, #121e2aab 78%, #10203454);
+    text-shadow: 0 1px 4px #071018, 0 1px 2px #071018;
+    & > img[data-wave3-hud-art] {
+      inset: 50% 3px auto auto;
+      translate: 0 -50%;
+      width: 24px; height: 24px;
+      margin: 0;
+    }
+    & #nitro-status { font-weight: 650; }
+    & #nitro-meter { gap: 5px; margin-block-start: 4px; }
+    & .nitro-segment {
+      height: 10px;
+      border-radius: 1px;
+      transform: skewX(-16deg);
+      border-color: #6a8caa;
+      background: #243345;
+    }
+    & .nitro-segment.is-full { border-color: #b6eafe; }
+    & .nitro-meter:not(.is-low) .nitro-segment i { background: linear-gradient(180deg, #a8f1ff, #00b8e8 80%); }
+    & .nitro-meter:not(.is-low) .nitro-segment:nth-child(2) i { background: linear-gradient(180deg, #d0ffff, #42bbff 80%); }
+    & .nitro-meter:not(.is-low) .nitro-segment:nth-child(3) i { background: linear-gradient(180deg, #f9d0ff, #bc49bf 80%); }
+  }
+}
