@@ -60,10 +60,17 @@ test('wide Home has a closer live car and resets the lens on the first race fram
   await page.setViewportSize(viewport);
   await expectLens(42);
   await openGarage(page);
+  const showroom = page.locator('#garage-showroom-switch');
+  await expect(showroom).toHaveAttribute('aria-pressed', 'true');
+  await expectLens(49);
+  await showroom.click();
+  await expect(showroom).toHaveAttribute('aria-pressed', 'false');
   await expectLens(50);
   await page.locator('#garage-studio-open').click();
   await expectLens(49);
   await page.locator('#garage-studio-back').click();
+  await expect(showroom).toHaveAttribute('aria-pressed', 'false');
+  await expectLens(50);
   await page.locator('#garage-close').click();
   await expect(page.locator('#garage-screen')).toBeHidden();
   await expectLens(42);
