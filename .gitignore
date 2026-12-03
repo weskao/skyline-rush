@@ -40,3 +40,6 @@ assets-src/**/*.blend[0-9]*
 
 # Thermal/device evidence remains local; never force-add.
 docs/performance/local/
+
+# Tokyo Blender previews, browser profiles and local test evidence.
+/.artifacts/tokyo-afterdark/
