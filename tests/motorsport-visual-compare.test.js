@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { changedGeometry, compareVisualRecord } from '../scripts/motorsport-visual-compare.mjs';
+import { changedGeometry, compareVisualRecord, expectedStage17Change } from '../scripts/motorsport-visual-compare.mjs';
 
 const box = (x=0,y=0,width=.2,height=.1) => ({x,y,width,height});
 const baseline = {surface:'home',locale:'en',quality:'low',track:'coast',mode:'classic',phase:'ready',carModel:'roadster',viewport:{width:1440,height:900,dpr:1},boxes:{dock:box(),start:box(),hidden:null}};
@@ -15,3 +15,19 @@ const cases = [
 ];
 
 for (const [i, check] of cases.entries()) test('visual comparison contract ' + (i + 1), () => assert.ok(check()));
+
+test('preservation flags hidden controls, newly visible controls and layout movement', () => {
+  const result = compareVisualRecord(baseline, { ...after, boxes: { ...after.boxes, start: null } }, 'preserve');
+  assert.deepEqual(result.changes, ['dock', 'start', 'hidden']);
+});
+
+test('only the measured portrait arc correction is expected to move', () => {
+  const selector = '.speedometer';
+  const before = { ...baseline, surface: 'race', viewport: { width: 390, height: 844, dpr: 1 },
+    boxes: { [selector]: box(0, 0, 130 / 390, .1) } };
+  const after = { ...before, boxes: { [selector]: box(0, 5.5 / 844, 120 / 390, .1 - 5.5 / 844) } };
+  assert.equal(expectedStage17Change(before, after, selector), true);
+  assert.equal(expectedStage17Change(before, { ...after, boxes: { [selector]: null } }, selector), false);
+  assert.equal(expectedStage17Change(before, { ...after, boxes: { [selector]: box(.1, 0, 120 / 390, .1) } }, selector), false);
+  assert.equal(expectedStage17Change(before, after, '.fuel-stat'), false);
+});

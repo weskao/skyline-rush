@@ -1,6 +1,6 @@
 import { clickLobbyOption, openLobbyTracks } from './helpers/home-lobby.js';
 import { selectLocale } from './helpers/locale-browser.js';
-import { test, expect } from './helpers/test.js';
+import { test, expect, settled } from './helpers/test.js';
 import { RACE_TRACKS } from '../src/game.js';
 import { UPCOMING_TRACKS } from '../src/upcoming-tracks.ts';
 import { brightness } from './helpers/frame-brightness.js';
@@ -28,11 +28,14 @@ test('classic track cards render their own teaser artwork', async ({ page }) => 
   for (const viewport of [{ width: 1440, height: 900 }, { width: 430, height: 932 }, { width: 844, height: 390 }]) {
     await page.setViewportSize(viewport);
     await openLobbyTracks(page);
+    await settled(page.locator('#track-chooser'));
     const density = await artwork.evaluateAll(images => images.map(image => {
       const { width, height } = image.getBoundingClientRect();
-      return width && height ? Math.min(image.naturalWidth / width, image.naturalHeight / height) : 0;
+      const ratio = width && height ? Math.min(image.naturalWidth / width, image.naturalHeight / height) : 0;
+      return { ratio, width, height, track: image.closest('[data-track]').dataset.track };
     }));
-    expect(Math.min(...density)).toBeGreaterThanOrEqual(3);
+    const lowest = density.reduce((a, b) => a.ratio < b.ratio ? a : b);
+    expect(lowest.ratio, `${viewport.width}×${viewport.height} ${lowest.track} teaser ${lowest.width}×${lowest.height}`).toBeGreaterThanOrEqual(3);
   }
 });
 test('all home route previews and bilingual names are available without exposing classic shortcuts', async ({ page }) => {

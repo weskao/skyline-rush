@@ -169,7 +169,7 @@ const isPreviewingPaint = (id: string): boolean =>
             <section class="garage-store-entry" data-garage-store-entry
               :aria-label="locale === 'zh-TW' ? '車庫商店' : 'Garage Store concepts'">
               <GarageArtworkImage :src="storeIcon" :size="52" alt=""
-                :fallback-text="locale === 'zh-TW' ? '商店' : 'Store'" loading="eager" />
+                :fallback-text="locale === 'zh-TW' ? '商店' : 'Store'" />
               <div class="garage-store-entry-copy">
                 <strong>{{ locale === 'zh-TW' ? '商店 · 即將推出' : 'Garage Store · Coming Soon' }}</strong>
                 <span>{{ locale === 'zh-TW' ? '瀏覽未來的外觀、組合與收藏。' : 'Preview future cosmetics, bundles and collections.' }}</span>

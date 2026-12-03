@@ -3,24 +3,34 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 // Count genuinely changed geometry, not screenshot color differences. Values are fractions of the viewport.
-export function changedGeometry(before, after, threshold = .015) {
+export function changedGeometry(before, after, threshold = .015, preserveVisibility = false) {
   return Object.keys(before).filter(key => {
     const a = before[key], b = after[key];
-    if (!a || !b) return false; // visibility changes require separate review, not an automatic geometry pass
+    if (!a || !b) return preserveVisibility && Boolean(a) !== Boolean(b);
     return ['x', 'y', 'width', 'height'].some(field =>
       Number.isFinite(a[field]) && Number.isFinite(b[field]) && Math.abs(a[field] - b[field]) >= threshold);
   });
 }
-export function compareVisualRecord(before, after) {
+export function compareVisualRecord(before, after, mode = 'redesign') {
   const fields = ['surface', 'locale', 'quality', 'track', 'mode', 'phase'];
   const matched = fields.every(field => before[field] === after[field]) &&
     ['width', 'height', 'dpr'].every(field => before.viewport[field] === after.viewport[field]) &&
     before.carModel === after.carModel;
-  return { matched, changes: matched ? changedGeometry(before.boxes, after.boxes) : [] };
+  return { matched, changes: matched ? changedGeometry(before.boxes, after.boxes, .015, mode === 'preserve') : [] };
+}
+
+// The portrait overflow fix narrows the 390px arc by 10 CSS px and lifts its bottom-aligned height by 5.5px.
+export function expectedStage17Change(before, after, selector) {
+  if (after.surface !== 'race' || after.viewport.width !== 390 || after.viewport.height !== 844 ||
+      !['.speedometer', '.speed-ticks'].includes(selector)) return false;
+  const a = before.boxes[selector], b = after.boxes[selector];
+  return Boolean(a && b && Math.abs((a.width - b.width) * 390 - 10) <= 1 &&
+    Math.abs(a.x - b.x) * 390 <= 1 && Math.abs(a.y - b.y) * 844 <= 8 &&
+    Math.abs(a.height - b.height) * 844 <= 8);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [, , root, base, head] = process.argv;
+  const [, , root, base, head, mode] = process.argv;
   const sizes = ['1440x900', '390x844', '844x390'];
   const expected = new Set(sizes.flatMap(size => ['en', 'zh-TW'].map(locale => size + '/' + locale)));
   const surfaces = ['home', 'modes', 'tracks', 'garage', 'studio', 'race', 'pause', 'results'];
@@ -36,7 +46,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
     return cases;
   };
-  const a = load('baseline', base), b = load('candidate', head);
+  const a = load(mode === 'preserve' ? 'redesign' : 'baseline', base), b = load('candidate', head);
   let review = 0, incomplete = 0;
   console.log('# Motorsport structural geometry evidence');
   console.log('Baseline ' + base + ', candidate ' + head + '. Software WebGL; screenshots and camera/simulation metadata require review, not a pixel similarity score.');
@@ -47,12 +57,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const before = x.records.find(record => record.surface === surface);
       const after = y.records.find(record => record.surface === surface);
       if (!before || !after) { incomplete++; console.log('- Missing surface: ' + key + '/' + surface); continue; }
-      const result = compareVisualRecord(before, after);
+      const result = compareVisualRecord(before, after, mode);
       const desktopGate = key.startsWith('1440x900/') && required.has(surface);
-      const needsReview = !result.matched || desktopGate && result.changes.length < 2;
+      const expectedChanges = mode === 'preserve'
+        ? result.changes.filter(selector => expectedStage17Change(before, after, selector)) : [];
+      const needsReview = !result.matched || (mode === 'preserve'
+        ? expectedChanges.length !== result.changes.length : desktopGate && result.changes.length < 2);
       if (needsReview) review++;
       console.log('- ' + key + '/' + surface + ': ' + (result.matched ? result.changes.length + ' changed boxes' : 'unmatched scene metadata') +
-        (needsReview ? ' — REVIEW REQUIRED' : '') + (result.changes.length ? ' (' + result.changes.join(', ') + ')' : ''));
+        (needsReview ? ' — REVIEW REQUIRED' : '') + (result.changes.length ? ' (' + result.changes.join(', ') + ')' : '') +
+        (expectedChanges.length ? ' — portrait overflow correction: ' + expectedChanges.join(', ') : ''));
     }
   }
   console.log('Incomplete cases/surfaces: ' + incomplete + '; structural review flags: ' + review + '. Owner visual approval remains required.');

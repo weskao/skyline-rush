@@ -138,7 +138,8 @@ async function expectHomeEntriesReachable(page, width, height) {
     const [garage, history] = [await page.locator('#garage-button').boundingBox(), await page.locator('.history-button').boundingBox()];
     for (const box of [garage, history]) expect(Math.abs((startBox.y + startBox.height / 2) - (box.y + box.height / 2))).toBeLessThan(2);
   }
-  expect(await page.locator('#intro').evaluate(el => el.scrollWidth <= el.clientWidth), `${width}x${height} intro scrolls sideways`).toBe(true);
+  const scroller = page.locator(width >= 1200 && height >= 701 ? '#intro .lobby-setup' : '#intro');
+  expect(await scroller.evaluate(el => el.scrollWidth <= el.clientWidth), `${width}x${height} intro scrolls sideways`).toBe(true);
 }
 
 // Compact rows may draw smaller than 44px but must still answer a 44px-tall tap (drawn box or hit area).

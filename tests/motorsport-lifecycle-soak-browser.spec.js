@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { test } from './helpers/gameplay-browser.js';
+import { countLifecycleHandles } from './helpers/lifecycle-handles.js';
 import { ciTimeout } from './helpers/ci.js';
 import { openGarage, settled, waitForHome, waitForWorldFrame } from './helpers/test.js';
 
@@ -12,6 +13,7 @@ test.skip(!process.env.MOTORSPORT_SOAK, 'run with MOTORSPORT_SOAK=1 for release 
 test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, gameplaySearch: '?perf=deep&seed=12345' });
 
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(countLifecycleHandles);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     localStorage.setItem('skyline-rush-unlocked', '["coast","neon"]');
@@ -41,10 +43,21 @@ async function sample(page, cdp, visit, track) {
   await cdp.send('HeapProfiler.collectGarbage');
   const { metrics } = await cdp.send('Performance.getMetrics');
   const heap = metrics.find(metric => metric.name === 'JSHeapUsedSize')?.value ?? null;
+  const dom = await cdp.send('Memory.getDOMCounters');
+  const observers = {};
+  const objectGroup = 'motorsport-observers';
+  try {
+    for (const kind of ['ResizeObserver', 'MutationObserver', 'IntersectionObserver']) {
+      const { result } = await cdp.send('Runtime.evaluate', { expression: kind + '.prototype', objectGroup });
+      const { objects } = await cdp.send('Runtime.queryObjects', { prototypeObjectId: result.objectId, objectGroup });
+      const length = await cdp.send('Runtime.callFunctionOn', { objectId: objects.objectId, functionDeclaration: 'function() { return this.length; }', returnByValue: true });
+      observers[kind] = length.result.value;
+    }
+  } finally { await cdp.send('Runtime.releaseObjectGroup', { objectGroup }); }
   const browser = await page.evaluate(() => {
     const { renderer } = window.gameScene, { memory, programs, render } = renderer.info;
     return {
-      phase: document.body.dataset.phase, track: window.gameplay.race.trackId,
+      handles: window.lifecycleHandles(), phase: document.body.dataset.phase, track: window.gameplay.race.trackId,
       locale: document.documentElement.lang, quality: document.body.dataset.vfxQuality,
       viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
       geometries: memory.geometries, textures: memory.textures, programs: programs.length,
@@ -55,7 +68,7 @@ async function sample(page, cdp, visit, track) {
       previewChildren: document.querySelector('#route-map-preview .route-preview-map').childElementCount,
     };
   });
-  return { visit, selectedTrack: track, heapBytes: heap, listeners: await windowListeners(cdp), ...browser };
+  return { visit, selectedTrack: track, heapBytes: heap, dom, observers, listeners: await windowListeners(cdp), ...browser };
 }
 
 async function inspectRoute(page, trigger) {
@@ -88,6 +101,12 @@ async function verifyPausedIdle(page) {
 }
 
 async function visit(page, track, measureIdle) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('#settings-button').click();
+  await settled(page.locator('#settings-panel'));
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.locator('#settings-close').click();
+  await expect(page.locator('#settings-panel')).toBeHidden();
   const chooser = page.locator('#track-chooser');
   await page.locator('#lobby-tracks-toggle').click();
   await settled(chooser);
@@ -129,7 +148,27 @@ async function visit(page, track, measureIdle) {
   });
   await phase(page, 'finished');
   await settled(page.locator('.overlay-content'));
-  await page.locator('#choose-track').click();
+  await page.locator('#again-button').click();
+  await page.waitForFunction(() => ['countdown', 'racing'].includes(document.body.dataset.phase));
+  await page.evaluate(() => { window.gameplay.race.countdown = .01; });
+  await phase(page, 'racing');
+  // Drive the Page Visibility event path deterministically in headless Chromium.
+  for (const hidden of [true, false]) {
+    await page.evaluate(hidden => {
+      if (hidden) {
+        Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+        Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+      } else {
+        delete document.hidden;
+        delete document.visibilityState;
+      }
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+    await phase(page, 'paused');
+  }
+  await page.locator('#pause-leave').click();
+  await settled(page.locator('#leave-screen'));
+  await page.locator('#leave-end').click();
   await waitForHome(page);
   await waitForWorldFrame(page);
   await expect(page.locator('dialog[open]')).toHaveCount(0);

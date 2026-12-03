@@ -37,10 +37,16 @@ export function compareRuns(before, after) {
     for (const metric of METRICS) {
       const x = ra.metrics[metric], y = rb.metrics[metric];
       if (metric === 'gpuFrameMs' && (a.diagnostics.gpuStatus !== 'available' || b.diagnostics.gpuStatus !== 'available')) continue;
-      if (validMetric(x) && validMetric(y)) rows.push({ scenario: key(a), metric, before: x.p50, after: y.p50, before95: x.p95, after95: y.p95 });
+      if (validMetric(x) && validMetric(y)) rows.push({ scenario: key(a), metric, before: x.p50, after: y.p50, before95: x.p95, after95: y.p95, before99: x.p99, after99: y.p99 });
     }
-    rows.push({ scenario: key(a), metric: 'drawCalls', before: ra.load.drawCalls, after: rb.load.drawCalls });
-    rows.push({ scenario: key(a), metric: 'triangles', before: ra.load.triangles, after: rb.load.triangles });
+    if (Number.isFinite(ra.actualFps) && Number.isFinite(rb.actualFps)) {
+      rows.push({ scenario: key(a), metric: 'actualFps', before: ra.actualFps, after: rb.actualFps });
+    }
+    for (const metric of ['drawCalls', 'triangles', 'geometries', 'textures', 'shaderPrograms']) {
+      if (Number.isInteger(ra.load[metric]) && Number.isInteger(rb.load[metric])) {
+        rows.push({ scenario: key(a), metric, before: ra.load[metric], after: rb.load[metric] });
+      }
+    }
   }
   return { rows, skipped };
 }
@@ -58,8 +64,8 @@ export function replayWorkloadMatches(before, after) {
 export function renderTable({ rows, skipped }) {
   const f = n => (n === undefined ? '' : Number(n.toFixed(2)));
   const delta = r => (r.before ? ((r.after - r.before) / r.before * 100).toFixed(1) + '%' : 'n/a');
-  return ['| Scenario | Metric | Before (p50) | After (p50) | Delta | Before p95 | After p95 |', '| --- | --- | --- | --- | --- | --- | --- |',
-    ...rows.map(r => `| ${r.scenario} | ${r.metric} | ${f(r.before)} | ${f(r.after)} | ${delta(r)} | ${f(r.before95)} | ${f(r.after95)} |`),
+  return ['| Scenario | Metric | Before (p50) | After (p50) | Delta | Before p95 | After p95 | Before p99 | After p99 |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    ...rows.map(r => `| ${r.scenario} | ${r.metric} | ${f(r.before)} | ${f(r.after)} | ${delta(r)} | ${f(r.before95)} | ${f(r.after95)} | ${f(r.before99)} | ${f(r.after99)} |`),
     ...(skipped.length ? ['', 'Skipped (missing, invalid or unequal evidence): ' + skipped.join(', ')] : [])].join('\n');
 }
 

@@ -133,3 +133,7 @@ Review these highlights for the release that includes the Motorsport changes.
 - **觸控操作更穩定** — 再次按下駕駛按鈕時，新觸控會正確接手，同時保留其他按鈕的操作。
 - **Retry track preparation without reloading** — If track preparation fails to start, retry after your connection recovers without refreshing the game.
 - **賽道準備失敗可再次嘗試** — 賽道準備未能啟動時，網路恢復後即可重試，不必重新整理遊戲。
+
+## Stage 17 physical performance acceptance
+
+- [ ] On iPhone 16 Pro (Safari and Chrome), Samsung A52 or comparable Android (Chrome), Mac mini M4 and MacBook Pro, record hardware, browser, power mode, selected quality, actual DPR and orientation. Compare three alternating matched runs of Home, Garage/Studio, track selection, racing, pause and results. Record supported GPU queries, energy and sustained thermal measurements, rotation, background recovery, touch latency and visual clearance. Attach exact build SHAs and mark unavailable sensors explicitly.

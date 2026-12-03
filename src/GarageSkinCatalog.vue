@@ -110,7 +110,7 @@ const statusText = (id: SkinId, locale: string) => {
           <span class="garage-loadout-art">
             <GarageArtworkImage :src="item.artwork.src"
               :fallback-src="item.artwork.hasRaster ? item.artwork.fallback : ''"
-              :size="item.artwork.cssSize" alt="" loading="eager"
+              :size="item.artwork.cssSize" alt=""
               :fallback-text="categoryNames[item.category][locale === 'zh-TW' ? 'zh-TW' : 'en']" />
           </span>
           <strong>{{ categoryNames[item.category][locale === 'zh-TW' ? 'zh-TW' : 'en'] }}</strong>

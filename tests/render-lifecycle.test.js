@@ -77,7 +77,7 @@ function fakeWindow() {
     document: { ...on('document'), body: {}, querySelectorAll: () => openDialogs },
   };
   const canvas = { ...on('canvas') };
-  const fire = (target, type, event = {}) => (listeners.get(key(target, type)) ?? []).forEach(fn => fn(event));
+  const fire = (target, type, event = {}) => (listeners.get(key(target, type)) ?? []).forEach(fn => fn({ type, ...event }));
   const count = () => [...listeners.values()].reduce((sum, fns) => sum + fns.length, 0);
   return { win, canvas, fire, count, observers, setOpen: list => { openDialogs = list; }, reads: () => styleReads };
 }
@@ -86,7 +86,10 @@ test('lifecycle: input invalidates, cover is recomputed lazily only on structura
   const env = fakeWindow(), demand = createRenderDemand();
   const lifecycle = setupRenderLifecycle(env.canvas, demand, env.win);
   frames(demand, { ...live, phase: 'paused' }, 1000);
-  env.fire('window', 'pointermove');
+  env.fire('window', 'pointermove', { buttons: 0 });
+  env.fire('window', 'transitionend', { target: { tagName: 'BUTTON' } });
+  assert.equal(frames(demand, { ...live, phase: 'paused' }, 1000), 0, 'hover and UI transitions do not change the paused scene');
+  env.fire('window', 'pointermove', { buttons: 1 });
   assert.equal(frames(demand, { ...live, phase: 'paused' }, 1000), SETTLE_FRAMES);
   assert.equal(lifecycle.covered, false);
   env.setOpen([fakeDialog()]);
@@ -98,7 +101,7 @@ test('lifecycle: input invalidates, cover is recomputed lazily only on structura
   for (let i = 0; i < 100; i++) void lifecycle.covered;
   assert.equal(env.reads(), reads, 'cached until the next structural change');
   env.setOpen([]);
-  env.fire('window', 'transitionend');
+  env.fire('window', 'transitionend', { target: { tagName: 'DIALOG' } });
   assert.equal(lifecycle.covered, false);
 });
 

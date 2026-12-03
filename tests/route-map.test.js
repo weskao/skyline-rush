@@ -293,3 +293,14 @@ test('the live map paints the road already driven, from the start up to the play
     assert.equal(createRouteMap('coast', { live: true, streaming: true }).element.find('route-travelled').length, 0, 'rolling maps have no finish to measure');
   });
 });
+
+test('reopening a graph preview reuses serialized SVG geometry', async t => {
+  const { createRouteMap } = await import('../src/route-map.ts');
+  await withFakeDom(() => {
+    const first = createRouteMap('dune-tempest').element;
+    const formats = t.mock.method(Number.prototype, 'toFixed');
+    const second = createRouteMap('dune-tempest').element;
+    assert.deepEqual(second.children.map(node => node.attrs), first.children.map(node => node.attrs));
+    assert.equal(formats.mock.callCount(), 0, 'unchanged route coordinates were formatted again');
+  });
+});

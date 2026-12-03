@@ -57,10 +57,10 @@
    Unlike the old scrolling column, only setup scrolls; Start and navigation stay visible. */
 @media (min-width: 1200px) and (min-height: 701px) {
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact {
-    display: grid; grid-template-rows: auto minmax(0, 1fr);
+    display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr);
     bottom: calc(max(4px, var(--safe-bottom)) + 196px);
     max-width: min(520px, 38vw); max-height: none; gap: calc(2 * var(--motorsport-space));
-    overflow: visible; mask-image: none; padding: 0;
+    overflow: visible; mask-image: none; padding: 0; animation: none;
   }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-setup {
     display: flex; flex-direction: column; align-items: stretch; gap: 8px;
@@ -81,28 +81,33 @@
     position: fixed; left: max(clamp(24px, 3.2vw, 64px), var(--safe-left));
     bottom: calc(max(4px, var(--safe-bottom)) + 90px);
     width: min(740px, calc(100vw - max(clamp(24px, 3.2vw, 64px), var(--safe-left)) - max(24px, var(--safe-right))));
-    display: grid; grid-template-columns: minmax(160px, 1.5fr) repeat(3, minmax(0, 1fr)); align-items: stretch; gap: 8px; max-width: none;
+    display: grid; grid-template-columns: minmax(160px, 1.5fr) repeat(3, minmax(0, 1fr)); align-items: center; gap: 8px; max-width: none;
     padding: 8px; border: 1px solid var(--motorsport-edge); border-radius: 8px;
   }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-primary { display: contents; }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact:has(#lobby-access-note:not([hidden])) { bottom: calc(max(4px, var(--safe-bottom)) + 252px); }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions #lobby-access-note { grid-column: 1 / -1; margin: 0; }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions #start-button { grid-column: 1; }
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions #start-button { width: 100%; max-width: none; min-width: 0; height: 56px; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions #start-button { width: 100%; max-width: none; min-width: 0; height: 58px; margin: 0; }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions :is(.garage-button, .history-button, .practice-button) {
-    min-width: 0; min-height: 44px; padding: 6px; margin: 0; justify-content: center; letter-spacing: 0;
+    min-width: 0; min-height: 58px; padding: 6px; margin: 0; justify-content: center; letter-spacing: 0;
   }
+}
+
+.track-chooser .track-select .track-preview {
+  max-width: 378px; max-height: 136px; margin-inline: auto; animation: none;
 }
 
 /* A taller cinematic card uses the actual lazy teaser and the existing independent map/download buttons. */
 @media (min-width: 1200px) and (min-height: 701px) {
-  body:not([data-fold-axis]) #track-chooser[open] { width: min(1200px, calc(100vw - 64px)); max-height: min(760px, calc(100dvh - 64px)); }
-  body:not([data-fold-axis]) #track-chooser[open] .track-select { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  body:not([data-fold-axis]) #track-chooser[open] { width: min(1200px, calc(100vw - 64px)); max-height: min(760px, 86dvh); }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select { gap: 12px; }
   body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-shell { min-height: 180px; }
   body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select { min-height: 180px; }
   body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select > strong { font-size: 18px; }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-preview { bottom: auto; height: 134px; }
   body:not([data-fold-axis]) #track-chooser[open] .track-select .track-preview::after {
-    background: linear-gradient(0deg, #07111df5 0%, #07111dbb 29%, #07111d0f 64%);
+    background: linear-gradient(0deg, #0b1725 0%, #07111dbb 29%, #07111d0f 64%);
   }
 }
 
@@ -134,8 +139,10 @@
   }
 }
 @media (min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait) {
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry { gap: 2px; }
   body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speedometer {
-    --motorsport-gauge-radius: 56px; width: 130px; flex: 0 0 130px;
+    --motorsport-gauge-radius: clamp(44px, 14vw, 56px);
+    width: clamp(102px, calc(100vw - 270px), 130px); flex: 0 0 auto;
   }
   body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-number { padding-bottom: 5px; }
   body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-number > strong { font-size: 40px; }
@@ -173,7 +180,7 @@
 #track-choose-art { display: none; }
 @media (min-width: 1200px) and (min-height: 701px) {
   body:not([data-fold-axis]) #track-chooser[open] {
-    height: min(760px, calc(100dvh - 64px));
+    height: min(760px, 86dvh);
     grid-template: auto minmax(0, 1fr) / minmax(252px, 1fr) minmax(0, 3fr);
   }
   body:not([data-fold-axis]) #track-chooser[open] .track-chooser-heading { grid-column: 1 / -1; }
@@ -223,11 +230,11 @@
 }
 /* Desktop rank and clock are one compact instrument; the map/mode anchors stay unchanged. */
 @media (min-width: 1200px) and (min-height: 701px) {
-  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .position-stat {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-race-mode="circuit"], [data-tutorial], [data-fold-axis], .layout-editing) .position-stat {
     display: grid; grid-template-columns: auto auto; column-gap: 12px; align-items: end;
   }
-  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .position-stat > :is(.stat-label, .style-score) { grid-column: 1 / -1; }
-  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .position-stat > .race-clock { margin: 0; align-self: center; }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-race-mode="circuit"], [data-tutorial], [data-fold-axis], .layout-editing) .position-stat > :is(.stat-label, .style-score) { grid-column: 1 / -1; }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-race-mode="circuit"], [data-tutorial], [data-fold-axis], .layout-editing) .position-stat > .race-clock { margin: 0; align-self: center; }
 }
 /* One gauge instance. Preserve debuff and sprint state colours. */
 @media (forced-colors: none) {

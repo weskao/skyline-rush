@@ -455,9 +455,9 @@ for (const [locale, system] of LOCALES.slice(0, 1)) test.describe(`road signs ${
   });
 });
 
-// Start screen: the intro is a vertical scroller. At common desktop heights its content fits, so no text line is cut by the
-// scroller's bottom edge (a cut line once peeked 7px out of the zh-TW intro); shorter screens must still scroll to the last line.
-const introLines = page => page.locator('#intro').evaluate(intro => {
+// The desktop briefing scrolls independently of the fixed Start dock. Check the clip edge at the end of the briefing,
+// where every last line should be fully reachable regardless of locale or viewport height.
+const introLines = scroller => scroller.evaluate(intro => {
   const box = intro.getBoundingClientRect();
   const edge = box.top + intro.clientTop + intro.clientHeight;
   const range = document.createRange();
@@ -472,35 +472,38 @@ const introLines = page => page.locator('#intro').evaluate(intro => {
       for (const r of range.getClientRects()) if (r.width > 0 && r.height > 0) lines.push({ text: node.textContent.trim().slice(0, 24), top: r.top, bottom: r.bottom });
     }
   }
-  return { edge, lines, scrollable: intro.scrollHeight - intro.clientHeight };
+  return { edge, lines };
 });
 // One boot per locale: the seven desktop sizes share a layout class, so the page boots at the first size and resizeTo walks the rest.
 const INTRO_SIZES = [[1440, 900], [1600, 900], [1280, 900], [1920, 1080], [1440, 800], [1366, 768], [1280, 720]];
 for (const [locale, system] of LOCALES) {
   test.describe(`intro bottom edge ${locale} desktop sizes`, () => {
     test.use({ locale: system, viewport: { width: INTRO_SIZES[0][0], height: INTRO_SIZES[0][1] } });
-    test('no text line is cut by the scroller edge, and the last line is reachable', async ({ page }) => {
+    test('the last briefing line clears the scroller edge and Start stays visible', async ({ page }) => {
       test.setTimeout(ciTimeout(60000)); // folded 7 sizes: ~80 CI s estimated
       await page.goto('/');
       await page.evaluate(() => document.fonts.ready);
       const intro = page.locator('#intro');
+      const scroller = intro.locator('.lobby-setup');
       const settleIntro = () => intro.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
       const cut = ({ edge, lines }) => lines.filter(line => line.top < edge - 0.5 && line.bottom > edge + 0.5).map(line => `"${line.text}" ${Math.round(line.top)}..${Math.round(line.bottom)} edge ${Math.round(edge)}`);
       for (const [i, [width, height]] of INTRO_SIZES.entries()) {
         await test.step(`${width}x${height}`, async () => {
           if (i) {
             await resizeTo(page, width, height);
-            await intro.evaluate(el => { el.scrollTop = 0; });
+            await scroller.evaluate(el => { el.scrollTop = 0; });
           }
           await settleIntro();
           const size = `${locale} ${width}x${height}`;
-          const first = await introLines(page);
-          if (height >= 900) {
-            expect.soft(cut(first), `${size}: lines cut by the intro bottom edge`).toEqual([]);
-            expect.soft(first.scrollable, `${size}: intro content fits without scrolling`).toBeLessThanOrEqual(0);
-          }
-          await intro.evaluate(el => { el.scrollTop = el.scrollHeight; });
-          const last = await introLines(page);
+          const start = page.locator('#start-button');
+          const before = await start.boundingBox();
+          const dock = await intro.locator('.intro-actions').boundingBox();
+          const briefing = await scroller.boundingBox();
+          expect.soft(briefing.y + briefing.height, `${size}: briefing clears the fixed dock`).toBeLessThanOrEqual(dock.y);
+          await scroller.evaluate(el => { el.scrollTop = el.scrollHeight; });
+          const last = await introLines(scroller);
+          expect.soft(cut(last), `${size}: lines cut at the end of the briefing`).toEqual([]);
+          expect.soft(await start.boundingBox(), `${size}: scrolling does not move Start`).toEqual(before);
           const lowest = last.lines.reduce((a, b) => (b.bottom > a.bottom ? b : a));
           expect.soft(lowest.bottom, `${size}: last line fully visible once scrolled`).toBeLessThanOrEqual(last.edge + 0.5);
           await expect.soft(page.locator('#start-button'), `${size}: Start is fully visible once scrolled`).toBeInViewport({ ratio: 1 });

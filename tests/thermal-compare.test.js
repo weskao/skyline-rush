@@ -70,3 +70,18 @@ test('replay timing matches require presented frames, renderer workload and rend
   const different = replay(); different.diagnostics.reports['racing/coast'].config = { ...config, targetFps: 30 };
   assert.equal(replayWorkloadMatches(replay(), different), false);
 });
+
+test('reports measured frame rate, renderer resources and CPU p99 in matched runs', () => {
+  const before = record(2, 100), after = record(1, 80);
+  for (const r of [before, after]) {
+    Object.assign(data(r).load, { textures: 9, shaderPrograms: 4, geometries: 7 });
+    data(r).metrics.cpuSimulationMs.p99 = 6;
+    data(r).actualFps = 42;
+  }
+  const result = compareRuns(run(before), run(after));
+  for (const [metric, value] of Object.entries({ actualFps: 42, textures: 9, shaderPrograms: 4, geometries: 7 })) {
+    assert.equal(result.rows.find(r => r.metric === metric)?.before, value);
+  }
+  assert.equal(result.rows.find(r => r.metric === 'cpuSimulationMs')?.after99, 6);
+  assert.match(renderTable(result), /After p99/);
+});

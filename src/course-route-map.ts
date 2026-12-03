@@ -1,5 +1,5 @@
 import type { CourseGraph } from './course-graph.ts';
-import { routeLength, sampleRoute } from './course-route-frame.ts';
+import { routeLength, sampleRoutePoint } from './course-route-frame.ts';
 
 export interface CourseMapLine {
   edgeId: string;
@@ -14,7 +14,7 @@ export function createCourseRouteProjection(graph: CourseGraph, count = 64) {
   const lines = graph.edges.map(edge => {
     const length = routeLength(graph, edge.id);
     const points = Array.from({ length: size }, (_, i) => {
-      const world = sampleRoute(graph, edge.id, length * i / (size - 1)).point;
+      const world = sampleRoutePoint(graph, edge.id, length * i / (size - 1));
       return { x: world[0], y: -world[2] };
     });
     return { edgeId: edge.id, mode: edge.mode, ground: edge.mode === 'ground', points };
@@ -30,8 +30,8 @@ export function createCourseRouteProjection(graph: CourseGraph, count = 64) {
   return {
     lines: lines.map(line => ({ ...line, points: line.points.map(project) })),
     marker(edgeId: string, localS: number) {
-      const frame = sampleRoute(graph, edgeId, localS);
-      return project({ x: frame.point[0], y: -frame.point[2] });
+      const point = sampleRoutePoint(graph, edgeId, localS);
+      return project({ x: point[0], y: -point[2] });
     },
   };
 }
@@ -42,11 +42,19 @@ export function courseRouteOverview(graph: CourseGraph, count = 64): CourseMapLi
 
 // Minimap geometry is derived from a readonly graph. Reuse the default projection
 // across Home, chooser and race maps; a replaced graph gets its own projection.
-const minimapProjections = new WeakMap<CourseGraph, ReturnType<typeof createCourseRouteProjection>>();
+function createMinimapProjection(graph: CourseGraph) {
+  const projection = createCourseRouteProjection(graph);
+  const svgLines = projection.lines.map(({ edgeId, ground, points }) => ({
+    edgeId, ground, points: points.map(p => `${(p.x * 100).toFixed(2)},${(p.y * 100).toFixed(2)}`).join(' '),
+  }));
+  return { ...projection, svgLines };
+}
+
+const minimapProjections = new WeakMap<CourseGraph, ReturnType<typeof createMinimapProjection>>();
 export function getCourseMinimapProjection(graph: CourseGraph) {
   let projection = minimapProjections.get(graph);
   if (!projection) {
-    projection = createCourseRouteProjection(graph);
+    projection = createMinimapProjection(graph);
     minimapProjections.set(graph, projection);
   }
   return projection;

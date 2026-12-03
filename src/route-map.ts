@@ -152,16 +152,15 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
   if (streamRoad) element.setAttribute('data-streaming', 'true');
   const graph = minimapGraph(trackId);
   const graphMap = graph ? getCourseMinimapProjection(graph) : null;
-  if (graphMap) for (const line of graphMap.lines) {
+  if (graphMap) for (const line of graphMap.svgLines) {
     element.append(svg('polyline', {
-      points: line.points.map(p => pointText({ x: p.x * 100, y: p.y * 100 })).join(' '),
+      points: line.points,
       class: line.ground ? 'route-overview-line' : 'route-overview-line route-flight-line',
       'data-edge': line.edgeId, fill: 'none', 'aria-hidden': 'true',
       ...(line.ground ? {} : { 'stroke-dasharray': '3 2' }),
     }));
   }
-  const line = svg('polyline', { points: streamRoad || graphMap ? '' : routePolyline(trackId), class: 'route-overview-line', fill: 'none' });
-  if (!graphMap) element.append(line);
+  if (!graphMap) element.append(svg('polyline', { points: streamRoad ? '' : routePolyline(trackId), class: 'route-overview-line', fill: 'none' }));
   // Road already driven, in the accent colour, rebuilt only when the player crosses one of TRAIL_STEPS samples.
   const total = raceTrack(trackId)!.length;
   const trail = live && !streamRoad ? svg('polyline', { points: '', class: 'route-travelled', fill: 'none', 'aria-hidden': 'true' }) : undefined;

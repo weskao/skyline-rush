@@ -4,9 +4,10 @@ on:
   push:
     branches: ['feature/ui-ux-motorsport-overhaul']
     paths:
-      - 'src/motorsport-surfaces.css'
+      - 'src/**'
       - '.github/workflows/motorsport-lifecycle.yml'
       - 'tests/motorsport-lifecycle-soak-browser.spec.js'
+      - 'tests/helpers/lifecycle-handles.js'
   workflow_dispatch:
 permissions:
   contents: read

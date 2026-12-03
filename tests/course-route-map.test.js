@@ -67,3 +67,15 @@ test('minimap projection reuses readonly graph geometry, not mutable marker resu
   marker.x = -100;
   assert.deepEqual(projection.marker('safe', 10), expected);
 });
+
+test('map construction and live markers only sample the centreline', () => {
+  const edges = graph.edges.map(edge => ({
+    ...edge,
+    get width() { assert.fail('a minimap point built a complete vehicle frame'); },
+  }));
+  const map = createCourseRouteProjection({ ...graph, edges }, 17);
+  for (const line of map.lines) {
+    assert.deepEqual(map.marker(line.edgeId, 0), line.points[0]);
+    assert.deepEqual(map.marker(line.edgeId, Infinity), line.points[0]);
+  }
+});

@@ -6,6 +6,7 @@ import { openLobbyModes } from './helpers/home-lobby.js';
 import { ciTimeout } from './helpers/ci.js';
 
 test.skip(!process.env.MOTORSPORT_VISUAL, 'opt-in matched visual evidence');
+test.use({ video: process.env.MOTORSPORT_VISUAL ? 'on' : 'off' });
 const sizes = [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 844, height: 390 }];
 const surfaces = {
   home: ['#intro', '.intro-actions', '#start-button', '#garage-button', '.lobby-race-heading', '#lobby-mode-options'],

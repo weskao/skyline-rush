@@ -60,7 +60,11 @@ for (const [width, height, hasTouch] of START_LAYOUT_SIZES) {
           bounds.y + bounds.height <= box.y || box.y + box.height <= bounds.y,
         `Intro overlaps ${selector}`).toBe(true);
       }
-      expect(await intro.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+      const dock = intro.locator('.intro-actions');
+      const separateDock = await dock.evaluate(el => getComputedStyle(el).display === 'grid' && getComputedStyle(el).position === 'fixed')
+        && width >= 1200 && height >= 701;
+      const scroller = separateDock ? intro.locator('.lobby-setup') : intro;
+      expect(await scroller.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
       // Landscape phones put Start in the right rail (bottom-right thumb zone): fully on screen, never over the panel.
       const railStart = height <= 500 && width > height;
       if (railStart) {
@@ -87,10 +91,11 @@ for (const [width, height, hasTouch] of START_LAYOUT_SIZES) {
             'rail Start is on screen, right of the panel').toBe(true);
           continue;
         }
-        expect(box.x).toBeGreaterThanOrEqual(bounds.x);
-        expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1);
-        expect(box.y).toBeGreaterThanOrEqual(bounds.y);
-        expect(box.y + box.height).toBeLessThanOrEqual(Math.min(bounds.y + bounds.height, height));
+        const owner = separateDock && selector !== '.flight-tip' ? await dock.boundingBox() : await scroller.boundingBox();
+        expect(box.x).toBeGreaterThanOrEqual(Math.max(0, owner.x));
+        expect(box.x + box.width).toBeLessThanOrEqual(Math.min(width, owner.x + owner.width + 1));
+        expect(box.y).toBeGreaterThanOrEqual(Math.max(0, owner.y));
+        expect(box.y + box.height).toBeLessThanOrEqual(Math.min(owner.y + owner.height, height));
       }
       const [start, history] = await Promise.all([
         intro.locator('#start-button').boundingBox(), intro.locator('.history-button').boundingBox(),

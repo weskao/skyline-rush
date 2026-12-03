@@ -4,9 +4,10 @@ on:
   push:
     branches: ['feature/ui-ux-motorsport-overhaul']
     paths:
-      - 'src/motorsport-surfaces.css'
+      - 'src/**'
       - '.github/workflows/motorsport-performance.yml'
       - 'tests/thermal-replay-browser.spec.js'
+      - 'tests/motorsport-browser-cost-browser.spec.js'
       - 'scripts/thermal-compare.mjs'
   workflow_dispatch:
 permissions:
@@ -19,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      BASE_SHA: d0341e1d1035e2668dd8d638bb7c75105bf6850a
+      BASE_SHA: af2f1808b1fa71f32650074a2f9d1bb147eb443d # Stage 16 redesign, before Stage 17 optimization
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -32,7 +33,7 @@ jobs:
           git fetch --depth=1 origin "$BASE_SHA"
           git worktree add --detach "$RUNNER_TEMP/motorsport-baseline" "$BASE_SHA"
           # Identical test-only replay instrumentation on each revision; no runtime source changes.
-          cp tests/thermal-replay-browser.spec.js "$RUNNER_TEMP/motorsport-baseline/tests/"
+          cp tests/thermal-replay-browser.spec.js tests/motorsport-browser-cost-browser.spec.js "$RUNNER_TEMP/motorsport-baseline/tests/"
           pnpm install --frozen-lockfile
           pnpm run build
           (cd "$RUNNER_TEMP/motorsport-baseline"; pnpm install --frozen-lockfile; pnpm run build)
@@ -49,7 +50,7 @@ jobs:
                 dir="$RUNNER_TEMP/motorsport-baseline"
                 sha="$BASE_SHA"
               fi
-              (cd "$dir"; GITHUB_SHA="$sha" pnpm exec playwright test tests/thermal-baseline-browser.spec.js tests/thermal-replay-browser.spec.js --grep 'thermal scene: (home|racing)/(coast|neon|harbor-circuit)$|fixed inputs replay through the actual app simulation and chase camera twice' --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-ab/$round/$side")
+              (cd "$dir"; MOTORSPORT_BENCH=1 GITHUB_SHA="$sha" pnpm exec playwright test tests/thermal-baseline-browser.spec.js tests/thermal-replay-browser.spec.js tests/motorsport-browser-cost-browser.spec.js --grep 'thermal scene: (home|racing)/(coast|neon|harbor-circuit)$|fixed inputs replay through the actual app simulation and chase camera twice|measure production startup, chooser navigation and browser costs' --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-ab/$round/$side")
             done
           done
       - name: Compare matched scenes and validate replay identity
@@ -72,15 +73,28 @@ jobs:
             const replays = data.filter(record => record.harness === 'actual-app-fixed-tick-replay');
             assert.equal(replays.length, 1);
             assert.equal(replays[0].seed, 12345);
-            return { scene: { harness: 'fixed-step-scene-probe', frames: 32, width: 1440, height: 900, dpr: 0.25, source: 'ci-software-webgl', records }, replay: replays[0] };
+            const costs = readdirSync(dir, { recursive: true }).filter(name => name.endsWith('/browser-cost.json'));
+            assert.equal(costs.length, 1);
+            const browser = JSON.parse(readFileSync(join(dir, costs[0]), 'utf8'));
+            assert.equal(browser.sha, sha);
+            return { browser, scene: { harness: 'fixed-step-scene-probe', frames: 32, width: 1440, height: 900, dpr: 0.25, source: 'ci-software-webgl', records }, replay: replays[0] };
           }
-          const sections = ['# Same-runner software WebGL evidence', 'Not physical GPU or release acceptance.'];
+          const sections = ['# Same-runner Linux WebGL evidence', 'The renderer below is reported by Chromium. Physical release devices are checked separately.'];
           for (let round = 1; round <= 3; round++) {
             const a = load(round, 'baseline'), b = load(round, 'candidate');
+            assert.deepEqual(a.browser.settings, b.browser.settings);
             const result = compareRuns(a.scene, b.scene);
             assert.equal(result.skipped.length, 0, result.skipped.join('; '));
             assert.equal(result.rows.filter(row => row.metric === 'drawCalls').length, expected.length);
-            sections.push('## Round ' + round, renderTable(result));
+            const unequalLoad = new Set(result.rows.filter(row => ['drawCalls', 'triangles'].includes(row.metric) && row.before !== row.after).map(row => row.scenario));
+            const timed = result.rows.filter(row => !unequalLoad.has(row.scenario) ||
+              ['drawCalls', 'triangles', 'geometries', 'textures', 'shaderPrograms'].includes(row.metric));
+            sections.push('## Round ' + round, 'Chromium renderer: ' + (a.browser.settings.gpuRenderer ?? 'unavailable'),
+              renderTable({ ...result, rows: timed }));
+            if (unequalLoad.size) sections.push('Timing omitted for unequal terminal renderer workloads: ' + [...unequalLoad].join(', '));
+            sections.push('| Browser metric | Before | After |\n| --- | ---: | ---: |\n' +
+              Object.entries(a.browser).filter(([, value]) => Number.isFinite(value)).map(([metric, value]) =>
+                '| ' + metric + ' | ' + value.toFixed(2) + ' | ' + b.browser[metric].toFixed(2) + ' |').join('\n'));
             for (const name of ['first', 'second']) {
               const x = a.replay[name], y = b.replay[name];
               assert.deepEqual(x.inputs, y.inputs);

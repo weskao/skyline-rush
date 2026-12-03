@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/motorsport-visual.yml'
       - 'tests/motorsport-visual-evidence-browser.spec.js'
+      - 'scripts/motorsport-visual-*'
+      - 'src/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,7 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 100
     env:
-      BASE_SHA: 5d2b1c3429ce114af1f9ae791f29abd80335e5c9
+      BASE_SHA: d0341e1d1035e2668dd8d638bb7c75105bf6850a
+      REDESIGN_SHA: af2f1808b1fa71f32650074a2f9d1bb147eb443d
       MOTORSPORT_VISUAL: '1'
     steps:
       - uses: actions/checkout@v4
@@ -25,29 +28,46 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - name: Prepare both exact revisions
+      - name: Prepare original and pre-optimization revisions
         run: |
-          git fetch --depth=1 origin "$BASE_SHA"
-          git worktree add --detach "$RUNNER_TEMP/motorsport-visual-base" "$BASE_SHA"
-          cp tests/motorsport-visual-evidence-browser.spec.js "$RUNNER_TEMP/motorsport-visual-base/tests/"
+          for side in baseline redesign; do
+            sha="$BASE_SHA"
+            if [[ "$side" == redesign ]]; then sha="$REDESIGN_SHA"; fi
+            dir="$RUNNER_TEMP/motorsport-$side"
+            git fetch --depth=1 origin "$sha"
+            git worktree add --detach "$dir" "$sha"
+            cp tests/motorsport-visual-evidence-browser.spec.js "$dir/tests/"
+            (cd "$dir"; pnpm install --frozen-lockfile; pnpm run build)
+          done
           pnpm install --frozen-lockfile
+          pnpm exec playwright install ffmpeg
           pnpm run build
-          (cd "$RUNNER_TEMP/motorsport-visual-base"; pnpm install --frozen-lockfile; pnpm run build)
-      - name: Capture both revisions
+      - name: Record all three revisions
         shell: bash
         run: |
-          candidate="$GITHUB_SHA"
           status=0
-          for side in baseline candidate; do
-            dir="$GITHUB_WORKSPACE"
-            sha="$candidate"
-            if [[ "$side" == baseline ]]; then dir="$RUNNER_TEMP/motorsport-visual-base"; sha="$BASE_SHA"; fi
+          for side in baseline redesign candidate; do
+            dir="$RUNNER_TEMP/motorsport-$side"
+            case "$side" in
+              baseline) sha="$BASE_SHA" ;;
+              redesign) sha="$REDESIGN_SHA" ;;
+              candidate) dir="$GITHUB_WORKSPACE"; sha="$GITHUB_SHA" ;;
+            esac
             (cd "$dir"; GITHUB_SHA="$sha" pnpm exec playwright test tests/motorsport-visual-evidence-browser.spec.js --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-visual/$side") || status=1
           done
           exit "$status"
-      - name: Compare normalized structural geometry
+      - name: Compare overhaul geometry and verify post-optimization preservation
         if: always()
-        run: node scripts/motorsport-visual-compare.mjs "$RUNNER_TEMP/motorsport-visual" "$BASE_SHA" "$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          dir="$RUNNER_TEMP/motorsport-visual"
+          status=0
+          node scripts/motorsport-visual-compare.mjs "$dir" "$BASE_SHA" "$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY" || status=1
+          node scripts/motorsport-visual-compare.mjs "$dir" "$REDESIGN_SHA" "$GITHUB_SHA" preserve | tee -a "$GITHUB_STEP_SUMMARY" || status=1
+          exit "$status"
+        shell: bash
+      - name: Assemble original, redesign, optimized and concept sheets
+        if: always()
+        run: bash scripts/motorsport-visual-sheets.sh "$RUNNER_TEMP/motorsport-visual"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -158,6 +158,25 @@ The earlier 00–07 checklist measures the incremental UX/performance work; it i
 - [ ] **16-03.** Run full TDD/regression (module size, unit, typecheck, build, real Playwright incl. World Tour/cloud, exact HEAD full CI); three alternating matched A/B runs, 20-visit soak, no added draws for DOM-only redesign, no fidelity downgrade; record unavailable GPU/physical power as open.
 - [x] **PROVISIONAL — RELEASE RECHECK (16-04).** Complete physical iOS/Android and desktop review (thermal/power, browser chrome, rotation, touch), reconcile existing Stage 07 and release recheck register, and obtain explicit owner approval before merging or release. Physical-device, thermal/power, browser chrome/rotation and explicit owner approval remain release-only gates per owner request; no integration or release authorized.
 
+## Stage 17 — Comprehensive performance optimization
+
+- [x] **17-01.** Audit affected render paths, remove redundant paused submissions, and compare identical scene loads. The mounted-game regression verifies that pointer hover leaves the settled race idle. Matched active scenes retain their draw and triangle counts. The report lists variable scene loads separately.
+- [x] **17-02.** Profile hot JavaScript and eliminate redundant work without changing fixed-step physics. The Stormline route-marker batch median fell from 0.238 to 0.055 ms across three alternating runs with identical output.
+- [x] **17-03.** Verify bounded cache reuse, eviction, invalidation and concurrent request behavior. Graph polylines follow the existing WeakMap lifetime, model slots share pending loads and preserve live references, and track packs retain their signature-based download ownership.
+- [x] **17-04.** Scope input listeners and observers to their owners and check counts across navigation. Static Garage art registers zero intersection targets. The 20-visit run returned to the same Home window listener counts.
+- [x] **17-05.** Remove obsolete animation wakeups and verify hidden, paused and reduced-motion behavior. Settled pause and pointer hover submit zero frames. Photo orbit, photo export, resume and reduced-motion pickup feedback passed.
+- [x] **17-06.** Reduce repeated Vue and DOM work and verify responsive geometry and accessibility. Deferred inactive artwork and corrected Home scroll ownership, Circuit HUD clearance and portrait flight telemetry.
+- [x] **17-07.** Verify teardown of render, audio, asynchronous work and temporary resources. The audited page teardown releases render/audio ownership, and the repeated dialog flows and mounted photo export exercised closure and reuse. Resource ranges are in the performance report.
+- [x] **17-08.** Avoid unnecessary asset fetch/decode and verify native image sizes and quality. Home requests no paint art before entry. Desktop, portrait and landscape artwork decoding and the track teaser pixel-density assertions passed.
+- [x] **17-09.** Exercise mobile-sized workloads in both orientations and stop idle draws. The browser soak exercised live racing and recovered across portrait/landscape and visibility events. Settled pause submitted no frames. Native power and thermal acceptance remains open in the release recheck.
+- [x] **17-10.** Compare three alternating A/B rounds against redesigned baseline af2f1808. Published matched timing, renderer counters, cold navigation, GC and browser cost measurements. Unequal renderer loads are excluded from timing conclusions.
+- [x] **17-11.** Exercise 20 repeated transitions and verify stabilized resource counts after warm-up. Both tracks retained one renderer, 500 geometries, 39 textures and 122 programs on all measured visits. Heap and observer ranges are recorded in the [performance report](stage-17-performance.md).
+- [x] **17-12.** Capture and compare original, redesigned and optimized game surfaces with the concept boards. Local Playwright captured 144 screenshots and 18 recordings. FFmpeg produced 48 four-way sheets. The preservation comparator accepted the measured 10px portrait arc reduction and found no other changes above its threshold.
+- [x] **17-13.** Review the branch diff against develop and resolve reproducible findings. Audited rendering, HUD writes, UI controllers, assets, ownership and evidence workflows. Fixed inherited layout/teaser regressions and removed the duplicate desktop chooser column rule.
+- [ ] **17-14.** Pass unit, type, build, browser, cloud, World Tour and all four exact-commit CI workflows.
+
+Read the [Stage 00–17 completion and performance report](stage-17-performance.md) and the [physical release rechecks](release-recheck.md#stage-17-physical-performance-acceptance).
+
 ## Generated visual targets — Stage 08–16
 
 [High-fidelity visual gallery](visual-overhaul-preview.html) · [original wireframe](visual-overhaul-wireframe.html) · [asset manifest](concept-art/manifest.json). Nine generated screen targets and two original overview boards are **design references**, not actual-game captures. The target is as close as reasonably achievable to the approved art direction, with a 100% visual-fidelity aspiration, not a measured or pre-certified similarity claim.
