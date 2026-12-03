@@ -19,6 +19,15 @@ def sidewalk_guard(piece):
         piece.box((0, 0, z), (.092, 5.47, .069), color)
 
 
+def rail_bed(piece):
+    piece.tier(0, (46.9, 7), 7.92, .36, "495560")
+    piece.tier(7.92, (47, 7.2), .24, .24, "75818a")
+    piece.tier(8.16, (46.7, 6.65), .62, .28, "566571")
+    for side in (-1, 1):
+        for x in (-17.45, -5.8, 5.8, 17.45):
+            panel(piece, x, side * 3.51, 3.82, 10.75, 7.15, side, "53606a")
+
+
 def street_tree(piece):
     piece.cylinder(0, 0, 0, .22, 3.35, "5a4b3d", top=.12, sides=6)
     piece.beam((0, 0, 2.1), (1.1, .13, 3.28), .19, "5a4b3d")

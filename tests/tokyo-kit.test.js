@@ -282,6 +282,19 @@ test('Tokyo roadside rail keeps its obstacle envelope and vending uses human-sca
           assert.ok(authoredBounds.max.distanceTo(originalBounds.max) < .01, kind);
         }
         assert.ok(model.getObjectByName(piece) || model.getObjectByName(piece + '_medium'), kind);
+        if (kind === 'train') {
+          const bed = model.getObjectByName('street_rail_bed');
+          const cars = [];
+          model.traverse(part => { if (part.isGroup && part.name === (quality === 'medium' ? 'commuter_car_medium' : 'commuter_car')) cars.push(part); });
+          assert.ok(bed);
+          assert.equal(cars.length, 2);
+          const deck = new Box3().setFromObject(bed);
+          for (const car of cars) {
+            const carBounds = new Box3().setFromObject(car);
+            assert.ok(carBounds.max.y - carBounds.min.y < 4);
+            assert.ok(Math.abs(carBounds.min.y - deck.max.y) < .04);
+          }
+        }
       }
     }
   } finally {

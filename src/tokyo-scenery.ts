@@ -105,8 +105,15 @@ export function createTokyoScenery() {
     const key = kind === 'rail-viaduct' ? name + ':' + carName : name;
     let fitted = roadsideModels.get(key);
     if (!fitted) {
-      const model = makeModel(pools.get(name)!.sources, name);
-      if (kind === 'train') model.rotation.y = Math.PI / 2;
+      let model = makeModel(pools.get(name)!.sources, name);
+      if (kind === 'train') {
+        model.rotation.y = Math.PI / 2;
+        const first = fitTo(model, new Box3(new Vector3(-22.8, 8.78, -1.9), new Vector3(-.35, 12.32, 1.9)));
+        const second = first.clone();
+        second.position.x += 23.15;
+        model = new Group();
+        model.add(makeModel(pools.get('street_rail_bed')!.sources, 'street_rail_bed'), first, second);
+      }
       if (kind === 'rail-viaduct') {
         const car = makeModel(pools.get(carName)!.sources, carName);
         car.rotation.y = Math.PI / 2;
