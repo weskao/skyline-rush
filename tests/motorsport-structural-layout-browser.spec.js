@@ -72,8 +72,13 @@ test('desktop mode cards put mode artwork above readable labels without moving S
   await expect(classic).toHaveAttribute('aria-pressed', 'true');
   await expect(modes.locator('[data-race-mode]')).toHaveCount(12);
   const [card, icon, label] = await Promise.all([classic.boundingBox(), classic.locator('svg').boundingBox(), classic.locator('span').boundingBox()]);
-  const secondary = await time.boundingBox();
+  const secondary = await modes.locator('button[data-race-mode="custom"]').boundingBox();
+  const [timeCard, eliminationCard] = await Promise.all([
+    time.boundingBox(), modes.locator('button[data-race-mode="elimination"]').boundingBox(),
+  ]);
   expect(card.height).toBeGreaterThanOrEqual(108);
+  expect(timeCard.height).toEqual(card.height);
+  expect(eliminationCard.height).toEqual(card.height);
   expect(card.height).toBeGreaterThan(secondary.height + 32);
   expect(secondary.height).toBeGreaterThanOrEqual(44);
   expect(icon.height).toBeGreaterThanOrEqual(32);
@@ -85,7 +90,7 @@ test('desktop mode cards put mode artwork above readable labels without moving S
   await classic.click();
   await expect(classic).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Tab');
-  await expect(modes.locator('button[data-race-mode="custom"]')).toBeFocused();
+  await expect(time).toBeFocused();
   await expect(start).toBeInViewport({ ratio: 1 });
   expect(await start.boundingBox()).toEqual(dockBefore);
   await modes.screenshot({ path: info.outputPath('desktop-mode-cards.png'), scale: 'css' });
@@ -169,7 +174,7 @@ test('tall portrait lobby uses a compact briefing and a separate icon navigation
   }
   expect(cta.width).toBeGreaterThan(actions[0].width * 2);
   await page.locator(shortcuts[0]).focus();
-  for (const selector of [...shortcuts.slice(1), '#start-button']) {
+  for (const selector of [...shortcuts.slice(1), '#daily-card-open', '#daily-card-start', '#start-button']) {
     await page.keyboard.press('Tab');
     await expect(page.locator(selector)).toBeFocused();
   }
@@ -181,9 +186,13 @@ test('tall portrait lobby uses a compact briefing and a separate icon navigation
   await expect(current).toBeInViewport({ ratio: .75 });
   await expect(current).toHaveCSS('min-height', '44px');
   await expect(modeOptions).toHaveCSS('grid-template-columns', /^\d+(?:\.\d+)?px \d+(?:\.\d+)?px$/);
+  const back = page.locator('#mode-gallery-back');
+  await expect(back).toBeInViewport({ ratio: 1 });
+  await expect(back).toHaveCSS('min-height', '44px');
   await page.screenshot({ path: info.outputPath('mode-390x844-en.png'), animations: 'disabled', scale: 'css' });
-  await modes.click();
+  await back.click();
   await expect(current).toBeHidden();
+  await expect(modes).toBeFocused();
   await page.locator('#lobby-tracks-toggle').click();
   await expect(page.locator('#track-chooser')).toBeVisible();
   await page.locator('#track-choose-close').click();

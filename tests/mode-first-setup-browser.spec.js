@@ -106,7 +106,15 @@ test('switching language live re-renders the rules row without changing mode or 
 test('keyboard alone can pick a mode, a track, restore rules and start', async ({ page }) => {
   await page.goto('/');
   await closeMusicPrompt(page);
-  await page.locator('button[data-race-mode="custom"]').focus();
+  const modes = page.locator('#lobby-modes-toggle');
+  await modes.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(modes).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('button[data-race-mode="classic"]')).toBeFocused();
+  for (const mode of ['time', 'elimination', 'custom']) {
+    await page.keyboard.press('Tab');
+    await expect(page.locator(`button[data-race-mode="${mode}"]`)).toBeFocused();
+  }
   await page.keyboard.press('Enter');
   await expect(page.locator('button[data-race-mode="custom"]')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#lobby-tracks-toggle').press('Enter');

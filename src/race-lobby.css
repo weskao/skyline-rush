@@ -567,13 +567,11 @@ body[data-phase="ready"] .intro :is(.history-button, .practice-button) {
 /* Tall portrait: a track/mode card pair above the existing shortcut and Start rows.
    Keep its height budget, real selection state, and the same focus order as the action dock. */
 @media (min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait) {
-  /* Reveal real options above the fixed-size action rows, then return the
-     showcase to its normal height when the existing disclosure closes. */
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact:has(#lobby-modes-toggle[aria-expanded="true"]) {
-    max-height: min(520px, calc(62dvh - var(--lobby-bottom)));
-  }
+  /* Keep the open picker out of the scrolling Home briefing, and out of the
+     way of the native Mode opener and the persistent action dock below it. */
   body:not([data-fold-axis], .airflow-active) .lobby-compact #race-mode-picker {
     padding: 0;
+    backdrop-filter: none;
   }
   body:not([data-fold-axis], .airflow-active) .lobby-compact .race-mode-heading {
     flex-direction: column;
@@ -606,12 +604,21 @@ body[data-phase="ready"] .intro :is(.history-button, .practice-button) {
   body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-modes-toggle::after {
     grid-area: 1 / 3 / span 2;
   }
-  body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-mode-options {
+  body:not([data-fold-axis], .airflow-active) .lobby-compact .race-mode-heading:has([aria-expanded="true"]) + #lobby-mode-options {
+    position: fixed;
+    z-index: 4;
+    inset: max(124px, calc(var(--safe-top) + 112px)) max(12px, var(--safe-right)) auto max(12px, var(--safe-left));
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
     gap: 6px;
-    overflow: visible;
-    padding-block: 3px;
+    max-height: min(43dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 420px));
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 10px;
+    border: 1px solid var(--motorsport-edge);
+    border-radius: 8px;
+    background: var(--motorsport-base, #0c1928);
   }
   body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-mode-options button {
     min-width: 0;
