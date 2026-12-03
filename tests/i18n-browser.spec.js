@@ -278,7 +278,7 @@ for (const [vpName, viewport, hasTouch] of VIEWPORTS) for (const [locale, system
       await page.waitForTimeout(700); // let the flight HUD settle before its screenshot
       await check(cx, 'race-hud-flight', { hud: true });
       await page.keyboard.up('Space');
-      await expect(page.locator('body')).not.toHaveClass(/airborne/); // the callouts below belong on the road, not mid-descent
+      await expect(page.locator('body')).not.toHaveClass(/airborne/, { timeout: ciTimeout(35_000) }); // wait for the actual descent on software WebGL
       await expect(page.locator('.flight-director')).toHaveCSS('opacity', '0'); // and not over the flight HUD's 0.3s fade-out
       await page.evaluate(() => { window.gameplay.race.player.perfectLines++; });
       await expect(page.locator('#event-callout')).toBeVisible();

@@ -1,4 +1,4 @@
-import { expect, settled } from './helpers/test.js';
+import { expect, settled, waitForWorldFrame } from './helpers/test.js';
 import { openSettingsSection } from './helpers/settings-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { captureHooks, test } from './helpers/gameplay-browser.js';
@@ -217,12 +217,14 @@ test('phone portrait keeps the wordmark and resources above the preview and the 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(gameplayURL);
   await expect(page.locator('.topbar .brand > span')).toBeVisible();
-  const [brand, wallet, card, mode, start] = await Promise.all([
-    '.topbar .brand', '#intro .home-resource-strip', '.lobby-race-heading', '#lobby-modes-toggle', '#start-button',
+  await waitForWorldFrame(page);
+  const [brand, wallet, preview, card, mode, start] = await Promise.all([
+    '.topbar .brand', '#intro .home-resource-strip', '#home-mode-preview', '.lobby-race-heading', '#lobby-modes-toggle', '#start-button',
   ].map(selector => page.locator(selector).boundingBox()));
   expect(brand.y + brand.height).toBeLessThanOrEqual(wallet.y);
   expect(wallet.y + wallet.height).toBeLessThan(844 * .25);
-  expect(card.y).toBeGreaterThanOrEqual(844 * .615);
+  expect(wallet.y + wallet.height).toBeLessThanOrEqual(preview.y + 1);
+  expect(preview.y + preview.height).toBeLessThanOrEqual(card.y - 6);
   expect(card.y + card.height).toBeLessThanOrEqual(mode.y);
   expect(mode.y + mode.height).toBeLessThanOrEqual(start.y);
   await expect(page.locator('#intro .wallet-currency')).toHaveCount(3);

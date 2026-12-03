@@ -75,6 +75,7 @@ test('Garage and Preview Studio keep equipped and previewed paint while switchin
   test.setTimeout(ciTimeout(90000));
   const { requests, errors } = await prepare(page, gameplayURL, { quality: 'low', storage: OWNED_GT });
   await page.locator('#garage-button').click();
+  await useGarageRoadView(page);
   await expect(carButton(page, 'roadster')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#garage-screen [data-paint]')).toHaveCount(7);
   await expect.poll(() => dressed(page)).toBe('roadster2');
@@ -110,6 +111,7 @@ test('Garage and Preview Studio keep equipped and previewed paint while switchin
   await expect.poll(() => paintHex(page)).toEqual({ model: 'crimson-gt', glb: PAINTS.aurora.paint.slice(1), proc: PAINTS.aurora.paint.slice(1) });
 
   await page.locator('#garage-button').click();
+  await useGarageRoadView(page);
   await expect(carButton(page, 'crimson-gt')).toHaveAttribute('aria-pressed', 'true');
   await carButton(page, 'roadster').focus(); // keyboard: the picker is native buttons
   await page.keyboard.press('Enter');
@@ -182,6 +184,7 @@ test('legacy graphics URL keeps the equipped Crimson GT and follows the Garage c
   await expect.poll(dressedAs).toBe('crimson-gt');
   expect(requests).toEqual(['/models/crimson-gt/crimson-gt-low.glb']); // settled: the dressed model was polled above
   await page.locator('#garage-button').click();
+  await useGarageRoadView(page);
   await carButton(page, 'roadster').click();
   await expect.poll(dressedAs).toBe('roadster2');
   await carButton(page, 'crimson-gt').click();
@@ -330,8 +333,10 @@ const wingRig = page => page.evaluate(() => {
 });
 
 test('the GT wing rests stowed, tilts and raises with the procedural wing, and the lift fans follow the jets', async ({ gameplayPage: page, gameplayURL }) => {
+  test.setTimeout(ciTimeout(75_000)); // Three genuine WebGL screenshots on software runners.
   const { errors } = await prepare(page, gameplayURL, { storage: GT });
   await page.locator('#garage-button').click();
+  await useGarageRoadView(page);
   await modelReady(page);
   const follows = rig => JSON.stringify(rig.wing[0]) === JSON.stringify(rig.wing[1]) && JSON.stringify(rig.blade[0]) === JSON.stringify(rig.blade[1]);
   // The wing eases down as the Garage opens: wait for the rest height, not only for the GLB to follow.
