@@ -21,6 +21,6 @@ perspective cameras, so apparent distances and storefront widths are inferred.
 
 ## Surface, light and delivery
 
-- Layout: an open-air cyan plaza gives way to the amber construction island and amber rail ceiling. The finish opens out with a vermilion tower, warm balcony light and restrained cyan street accents.
+- The open-air cyan plaza leads into the amber construction island. The vermilion tower and its warm balcony light mark the midcourse plaza before the amber rail underpass. Restrained cyan street accents lead into the finish boulevard.
 - Use the generated art for visual guidance and original Blender geometry and materials for models. The crossing's LED panels display original abstract artwork. Keep the broad screens softer than the narrow marker lights. Keep the neutral midnight sky behind the city and reserve light contrast for the lane.
 - Reuse the existing CC0 asphalt where it fits the continuous World Tour UVs. Low quality and failed assets use the existing lightweight renderer. Validate GLB count, draw budget, clipping and shader warmup with the shared look workflow.
