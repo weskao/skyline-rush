@@ -213,3 +213,9 @@ Chromium exercised a 1.5-charge state (one full segment, one half, one empty)
 and retained the exact meter reading with forced-colors enabled. Short,
 touch, folded and forced-color layouts retain the existing readout layout.
 The treatment does not apply to other race modes.
+
+The wide Classic speed display now sits in a rounded, shaded housing with
+warm marks at the last few inactive ticks. This is only paint: the existing
+live number, needle, 24 ticks and their angle relationship are unchanged.
+Chromium captured the running dial after GO and confirmed the housing is
+removed with forced colors while the same speedometer remains readable.
