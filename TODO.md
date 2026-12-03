@@ -247,6 +247,13 @@ Superseded the same day by the sixth report (`fix/hands-free-lane-hold`, below):
 - [ ] Full `make verify` and exact-commit CI. Local typecheck and unit stage passed (3,944 pass, 4 skipped). Chrome startup was blocked under the sandbox for the full browser run, so the focused suite was rerun outside it. World Tour and physical devices were not checked. The baseline `a9fed6f1` quality gate failed on the Garage Studio view in run `45699600955`.
 - [ ] Release Phase N: confirm the release commit uses the captured behavior, run the fresh-eyes review, and get user approval before recording a fingerprint or releasing.
 
+# v0.34.0 announcement media review (2026-12-03)
+
+- [x] Review all 19 bilingual highlights from `v0.33.0` through `develop` at `d0341e1d`. Attach 32 new real-game WebP files in English and Traditional Chinese, with dedicated desktop and portrait captures for batch downloading, minimap scope, live route navigation, the enlarged route preview, pickups, adaptive resolution, Neon flight and the last track at startup. The last-track image pairs the actual startup screen with a labeled capture of the selected track on Home.
+- [x] Inspect the attached captures, confirm all 44 still images and 16 video posters decode, and check all 16 video variants for silent H.264, native 2× dimensions and the 4 MiB cap. The largest clip is 3,898,599 bytes. The previous steering clip predates the current fix, so this entry uses text. The race-alert still shows Halfway and the launch-flare clip shows the gauges through GO.
+- [x] All 61 focused Node tests, TS/Vue/JS typechecks and the production trial build passed. The announcement checker reports only the pending notes approval.
+- [ ] Confirm wording and approve the final notes before recording the review fingerprint or releasing. Browser tests were skipped by request. Physical devices and the quality gate for a commit containing these edits have not been checked.
+
 # CI #45378073238 — asynchronous race restart (2026-11-24)
 
 - [x] Browser RED: NEXT entered the Neon race but heading stayed COAST; isolated Node VM with the actual restart/handler source reproduces stale heading and premature refresh on cancelled update (2 failures).
