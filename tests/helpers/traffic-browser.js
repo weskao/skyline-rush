@@ -39,9 +39,14 @@ const cameraSettled = page => page.evaluate(async () => {
 // The paused race still renders every frame, so the cars stay where this puts them: `shown` of them spread over the
 // drawn window ahead of the player (-55 to 900 m), the rest beyond it. Graph courses seat traffic on their own edges:
 // those keep the cars where the race put them.
-export const place = (page, shown, count) => page.evaluate(([shown, count]) => {
+export const place = (page, shown, count) => page.evaluate(async ([shown, count]) => {
   const { player, traffic, course } = window.gameplay.race;
   while (traffic.length < count) traffic.push({ ...traffic[traffic.length % 5] });
   if (!course) traffic.forEach((car, i) => { car.distance = player.distance + (i < shown ? 30 + i * 840 / traffic.length : 5000); });
-  return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(window.gameScene.renderer.info.render.calls))));
+  const { render } = window.gameScene.renderer.info;
+  const before = render.frame;
+  // Traffic edits bypass UI input, so request the paused renderer to redraw.
+  window.dispatchEvent(new Event('resize'));
+  while (render.frame === before) await new Promise(requestAnimationFrame);
+  return render.calls;
 }, [shown, count]);
