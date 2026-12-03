@@ -2,6 +2,8 @@
 
 Part of the [shared track-look plan](task-8-track-look-shared-plan.md). The 3D course is in local review on `feature/tokyo-afterdark-3d`.
 
+The [Japanese neighborhood revision plan](task-8e-tokyo-neighborhood-revision.md) records the new art and route proposal for implementation after review. The sections below document the existing playable course.
+
 ## Route and visual brief
 
 The course retains its 10 km sprint. The open-air crossing is at 0.712 km. A pair of reverse bends runs from 3.12 to 3.64 km and a 180° construction return from 3.73 to 4.59 km. Tokyo Tower stands in the outer plaza at 4.02 km (40.2%), 130 m left of the driving line, after the S-bend approach. The showcase looks toward it from 3.58 km. The active rail underpass is straight and level at 4.88–5.30 km. The final boulevard visibly continues through the finish.

@@ -13,6 +13,12 @@
 - [ ] Final whole-worktree `make verify`. The initial art pass passed 4,126 unit tests and type checks, then reported broad Chrome failures while the worktree was changing. Seven affected browser cases passed in isolation on the fixed revision. The Firestore emulator passed 5/5. The station pass passed 65 focused Node tests, including module size and cross-track road parity. After the Medium mesh change, all four Tokyo production WebGL cases passed. At 1440×900, scenery triangles dropped from 138,211 to 60,937 against the CI ceiling of 67,374.
 - [ ] Exact-commit CI and physical phone verification. The production menu entered the race with desktop keyboard and emulated portrait/landscape touch. iPhone 17 Simulator Safari loaded the detailed preview on Medium. On-device GPU frame times still need a physical phone.
 
+## 東京夜行 · 日式街區改版
+
+- [x] 記錄日式住宅、街道、施工區、鐵塔廣場、站前和賽道節奏的改版方案。[改版規劃與實作待辦](docs/designs/3d-pipeline/phases/task-8e-tokyo-neighborhood-revision.md)
+- [x] 保存四張新版參考原圖、小地圖草案、選擇賽道封面原圖和 1136 × 410 JPEG 候選。[圖像與來源](assets-src/tokyo-afterdark/ref/japanese-neighborhood/README.md)
+- [ ] 等使用者指示後開始 Blender 灰盒、遊戲路線、街景組件、小地圖、比賽紀錄和裝置驗收。
+
 # HIGH PRIORITY (P1) — UI/UX improvements from shared design reference (2026-12-02)
 
 > Owner request: 根據此分享對話修改 UI、改善 UI/UX，列為高優先權處理。
