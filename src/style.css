@@ -2185,7 +2185,6 @@ body:not([data-phase="ready"]) .mode-indicator[data-peripheral][data-compact="tr
   body:not([data-tutorial]) .result-stats { gap: 6px 22px; margin: 8px 0; }
   body:not([data-tutorial]) .result-stats > div { gap: 4px; }
   body:not([data-tutorial]) .result-stats strong { font-size: 24px; }
-  body:not([data-tutorial]) .result-stats > div:has(.result-trophy-art) > span { max-width: 15em; margin-inline: auto; } /* the long badge label wraps instead of pushing the trophy to a second row */
   body:not([data-tutorial]) .result-trophy-art { max-width: 48px; max-height: 48px; }
   body:not([data-tutorial]) .result-style { grid-template-columns: auto auto; justify-content: center; align-items: center; margin: 4px 0 0; gap: 2px 12px; }
   body:not([data-tutorial]) .result-style small { grid-column: 1 / -1; line-height: 1.4; }
@@ -2207,7 +2206,6 @@ body:not([data-phase="ready"]) .mode-indicator[data-peripheral][data-compact="tr
   body[data-fold-axis="vertical"]:not([data-tutorial]) .overlay-actions { padding-inline: 12px max(16px, var(--safe-right)); }
   body[data-fold-axis="vertical"]:not([data-tutorial]) .result-stats { column-gap: 12px; } /* one stats row in a ~410px pane */
   body[data-fold-axis="vertical"]:not([data-tutorial]) .result-stats strong { font-size: 22px; }
-  body[data-fold-axis="vertical"]:not([data-tutorial]) .result-stats > div:has(.result-trophy-art) > span { max-width: 9em; }
 }
 /* Results cloud line + sign-in (src/cloud-ui.ts). The overlay also serves pause, so the block shows on finished only.
    Phone landscape keeps it in the actions column; guard: tests/overlay-landscape-fit-browser.spec.js. */

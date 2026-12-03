@@ -1,3 +1,9 @@
+# Podium result spacing
+
+- [x] Use three equal columns for rank, race time and best time on a Classic podium finish. Give the placement badge its own row with the trophy beside its label and name.
+- [x] Reproduce the old layout in Chrome on Coast in Traditional Chinese at 1440×900, 390×844 and 844×390. The old layout failed all three geometry checks. Before and after screenshots were captured from the running game. Focused unit and module-size checks passed (23 tests).
+- [ ] Complete production, browser and exact-commit `quality-gate` verification. Physical phone verification is pending.
+
 # HIGH PRIORITY (P1) — UI/UX improvements from shared design reference (2026-12-02)
 
 > Owner request: 根據此分享對話修改 UI、改善 UI/UX，列為高優先權處理。
