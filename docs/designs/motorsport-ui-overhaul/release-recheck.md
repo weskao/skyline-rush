@@ -124,3 +124,12 @@ For each Stage 09–14 surface, compare the running game side by side with the c
 - [ ] **16-02 — Expanded visual target:** Normalized comparator reports meaningful changed component geometry, flags fewer than two changed desktop boxes per primary surface, rejects unmatched scene metadata; owner must review structure and screenshots. Actual evidence and approval deferred. Review exact candidate SHA and actual evidence; reopen on failure.
 
 - [ ] **16-04 — Expanded visual target:** Physical-device, thermal/power, browser chrome/rotation and explicit owner approval remain release-only gates per owner request; no integration or release authorized. Review exact candidate SHA and actual evidence; reopen on failure.
+
+## Draft release notes
+
+Review these highlights for the release that includes the Motorsport changes.
+
+- **More reliable touch controls** — A new touch on a driving control replaces the previous touch cleanly, while your other driving controls remain responsive.
+- **觸控操作更穩定** — 再次按下駕駛按鈕時，新觸控會正確接手，同時保留其他按鈕的操作。
+- **Retry track preparation without reloading** — If track preparation fails to start, retry after your connection recovers without refreshing the game.
+- **賽道準備失敗可再次嘗試** — 賽道準備未能啟動時，網路恢復後即可重試，不必重新整理遊戲。

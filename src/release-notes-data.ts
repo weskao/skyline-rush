@@ -130,16 +130,6 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
         description: { en: 'The game gets your last selected track ready as it starts, so you can get racing sooner.', 'zh-TW': '遊戲啟動時會先準備好你上次選擇的賽道，讓你更快開跑。' }
       },
       {
-        id: 'touch-control-recovery', kind: 'fix', image: null,
-        title: { en: 'More reliable touch controls', 'zh-TW': '觸控操作更穩定' },
-        description: { en: 'A new touch on a driving control replaces the previous touch cleanly, while your other driving controls remain responsive.', 'zh-TW': '再次按下駕駛按鈕時，新觸控會正確接手，同時保留其他按鈕的操作。' }
-      },
-      {
-        id: 'track-retry', kind: 'fix', image: null,
-        title: { en: 'Retry track preparation without reloading', 'zh-TW': '賽道準備失敗可再次嘗試' },
-        description: { en: 'If track preparation fails to start, retry after your connection recovers without refreshing the game.', 'zh-TW': '賽道準備未能啟動時，網路恢復後即可重試，不必重新整理遊戲。' }
-      },
-      {
         id: 'race-restart', kind: 'fix', image: null,
         title: { en: 'Smoother restarts and trips Home', 'zh-TW': '重新比賽與返回首頁更順暢' },
         description: { en: 'Return Home without reloading the game. The route map now updates when you restart, and Driving Controls can be opened after you finish.', 'zh-TW': '返回首頁不必重新載入遊戲；重新比賽時路線圖會正確更新，完賽後也能開啟駕駛操作設定。' }

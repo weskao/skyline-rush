@@ -1,6 +1,7 @@
 import { test } from './helpers/gameplay-browser.js';
 import { expect } from '@playwright/test';
 import { ciTimeout } from './helpers/ci.js';
+import { openGarage, settled } from './helpers/test.js';
 
 test.use({ viewport: { width: 1440, height: 900 }, hasTouch: false });
 
@@ -34,7 +35,7 @@ test('desktop race briefing scrolls independently of the start and navigation do
   await setup.evaluate(node => { node.scrollTop = 0; });
   await page.locator('#lobby-tracks-toggle').click();
   const chooser = page.locator('#track-chooser');
-  await expect(chooser).toBeVisible();
+  await settled(chooser);
   const card = chooser.locator('[data-track="coast"]');
   expect((await card.boundingBox()).height).toBeGreaterThanOrEqual(180);
   const artwork = chooser.locator('#track-choose-art');
@@ -83,9 +84,8 @@ test('desktop showroom keeps one live canvas and static decoration while the cat
   test.setTimeout(ciTimeout(90_000));
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect(page.locator('#garage-button')).toHaveCSS('animation-name', 'none');
-  await page.locator('#garage-button').click();
+  await openGarage(page);
   const garage = page.locator('#garage-screen');
-  await expect(garage).toBeVisible();
   await expect(garage.locator('.garage-visual')).toHaveCSS('display', 'grid');
   const preview = garage.locator('#garage-preview');
   expect((await preview.boundingBox()).width).toBeGreaterThan(1440 * .63);
