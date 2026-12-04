@@ -547,24 +547,55 @@
       width: 100%;
       max-width: none;
     }
-    & .touch-actions .touch-nitro { grid-area: 1 / 1 / 2 / 5; }
-    & .touch-actions .touch-boost { grid-area: 1 / 5 / 2 / 9; }
-    & .touch-actions .touch-fly { grid-area: 1 / 9 / 2 / 13; }
+    & .touch-actions .touch-nitro { grid-area: 1 / 7 / 2 / 9; }
+    & .touch-actions .touch-boost { grid-area: 1 / 9 / 2 / 11; }
+    & .touch-actions .touch-fly {
+      grid-area: 1 / 11 / 2 / 13;
+      width: calc(100% - 4px);
+      margin-inline-end: 4px;
+    }
     & .touch-pedals .touch-gas { grid-area: 2 / 7 / 3 / 10; }
-    & .touch-brake { grid-area: 2 / 10 / 3 / 13; align-self: end; }
+    & button.touch-brake {
+      grid-area: 2 / 10 / 3 / 13;
+      align-self: end;
+      justify-self: stretch;
+      width: auto;
+      margin-inline-start: 4px;
+    }
   }
   body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing):has(#assist-button[aria-pressed="true"]) #touch-controls[data-steer-mode="buttons"]:not(:has(.is-positioned)) {
     & .touch-brake { grid-column: 7 / -1; }
     /* The unused pedal is now beside Brake, not beside Nitro. Don't stretch
        Nitro below the action row or add the borrowed-slot flame flanks. */
-    & .touch-actions > .touch-nitro:not(.is-positioned) { grid-area: 1 / 1 / 2 / 5; width: 100%; }
+    & .touch-actions > .touch-nitro:not(.is-positioned) { grid-area: 1 / 7 / 2 / 9; width: 100%; }
     & .touch-actions > .touch-nitro:not(.is-positioned)[data-flame="on"] > .sprint-ready-flank { display: none; }
+  }
+}
+
+/* Leave room for the system edge gesture on ordinary portrait phones.
+   Brake stays nearer the thumb than Fly; narrow covers retain 44px targets. */
+@media (min-width: 380px) and (max-width: 480px) and (min-height: 800px) and (orientation: portrait) and (forced-colors: none) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) #touch-controls[data-steer-mode="buttons"]:not(:has(.is-positioned)) {
+    & button.touch-brake { margin-inline: 4px; }
+    & .touch-actions .touch-fly { justify-self: start; width: calc(100% - 8px); margin-inline-end: 8px; }
   }
 }
 
 /* Tall touch portrait: align the live time above its radar. The real toolbar
    keeps the top strip, and the unchanged rank and mode keep the left corner. */
 @media (pointer: coarse) and (min-width: 360px) and (max-width: 480px) and (min-height: 800px) and (orientation: portrait) and (forced-colors: none) {
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) {
+    --reference-portrait-map-top: 109px;
+    /* Keep the native Settings toast below the same adaptive map, including
+       the pill's 8px upward entrance. Race-halfway notices share this floor. */
+    --setting-toast-top: max(246px, calc(var(--reference-portrait-map-top) + var(--live-map-h) + 18px));
+  }
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info .race-progress {
+    /* Mode rows keep their vertical anchor and use only the lane left of radar. */
+    left: 0;
+    width: calc(100% - var(--live-map-w) - 8px);
+    transform: none;
+  }
   body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info .position-stat > #race-clock {
     position: fixed;
     inset: calc(var(--safe-top) + 72px) max(12px, var(--safe-right)) auto auto;
@@ -579,7 +610,7 @@
     background: linear-gradient(160deg, #263851, #09182a 72%);
   }
   body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info #race-route-map {
-    top: calc(var(--safe-top) + 109px);
+    top: calc(var(--safe-top) + var(--reference-portrait-map-top));
   }
 }
 

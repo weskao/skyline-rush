@@ -83,6 +83,14 @@ function setupTrackGalleryBrowse(dialog: HTMLDialogElement, list: HTMLElement) {
   };
 }
 
+/** Close Home-only controls before a race can leave them covering its return path. */
+export function publishRacePhase(phase: string): void {
+  if (phase !== 'ready' && document.body.dataset.phase === 'ready') {
+    document.getElementById('lobby-modes-toggle')?.setAttribute('aria-expanded', 'false');
+  }
+  document.body.dataset.phase = phase;
+}
+
 export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: () => string, onStage: (id: string | null) => void = () => {}, downloadSelected: (id: string) => Promise<boolean> | null = () => null, paintSelection = () => {}) {
   const mode = document.querySelector<HTMLButtonElement>('#lobby-modes-toggle')!;
   const opener = trackOpener();
@@ -171,12 +179,31 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     confirm.disabled = !card;
     onStage(showArt && card ? trackId(card) : null);
   }
+  const modeOptions = document.getElementById('lobby-mode-options')!;
+  const portraitGallery = matchMedia('(min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait)');
+  const fitPortraitModes = () => {
+    if (!portraitGallery.matches || mode.getAttribute('aria-expanded') !== 'true' ||
+      document.body.matches('[data-fold-axis], .airflow-active')) {
+      modeOptions.style.removeProperty('--portrait-mode-gallery-max');
+      return;
+    }
+    const available = Math.max(0, Math.floor(opener.getBoundingClientRect().top - modeOptions.getBoundingClientRect().top - 8));
+    const size = `${available}px`;
+    if (modeOptions.style.getPropertyValue('--portrait-mode-gallery-max') !== size)
+      modeOptions.style.setProperty('--portrait-mode-gallery-max', size);
+  };
+  window.addEventListener('resize', fitPortraitModes, { passive: true });
+  document.querySelector('.lobby-setup')?.addEventListener('scroll', fitPortraitModes, { passive: true });
+  const setModesExpanded = (expanded: boolean) => {
+    mode.setAttribute('aria-expanded', String(expanded));
+    fitPortraitModes();
+  };
   const closeModes = () => {
-    mode.setAttribute('aria-expanded', 'false');
+    setModesExpanded(false);
     mode.focus({ preventScroll: true });
   };
   document.getElementById('mode-gallery-back')!.addEventListener('click', closeModes);
-  mode.addEventListener('click', () => mode.setAttribute('aria-expanded', String(mode.getAttribute('aria-expanded') !== 'true')));
+  mode.addEventListener('click', () => setModesExpanded(mode.getAttribute('aria-expanded') !== 'true'));
   const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#lobby-mode-options button[data-race-mode]'));
   document.getElementById('intro')!.addEventListener('keydown', event => {
     if (dialog.open) return;
@@ -189,7 +216,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     const enabled = modeButtons.filter(button => !button.disabled);
     if (focused === mode && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       if (!enabled.length) return;
-      if (!enabled[0]?.getClientRects().length) mode.setAttribute('aria-expanded', 'true');
+      if (!enabled[0]?.getClientRects().length) setModesExpanded(true);
       const selected = enabled.find(button => button.getAttribute('aria-pressed') === 'true');
       (selected ?? enabled[event.key === 'ArrowDown' ? 0 : enabled.length - 1])?.focus();
     } else {
@@ -204,7 +231,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
   });
   opener.addEventListener('click', () => {
     const enabled = cards.filter(card => !card.disabled);
-    mode.setAttribute('aria-expanded', 'false');
+    setModesExpanded(false);
     stage(enabled.find(card => trackId(card) === getTrack()) ?? enabled[0], true);
     opener.focus({ preventScroll: true });
     navigation.open();

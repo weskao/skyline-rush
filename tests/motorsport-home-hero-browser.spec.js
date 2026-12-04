@@ -33,11 +33,19 @@ test('Coast opens with a larger live hero, keeps explicit angles, and leaves the
       deckClearance: actions.top - y - h,
       cameraClearance: Math.max(cameraDock.left - x - w, cameraDock.top - y - h) };
   });
-  await expect.poll(async () => {
-    const shot = await scene();
-    return shot.w > 610 && shot.leftClearance > 24 && shot.rightClearance > 6 && shot.deckClearance > 20 && shot.cameraClearance > 6;
-  }, { timeout: ciTimeout(30_000), message: 'Complete live hero must clear the briefing, Daily, camera and Start areas' }).toBe(true);
-  await info.attach('desktop-live-hero.json', { body: JSON.stringify(await scene()), contentType: 'application/json' });
+  // Poll the failed constraints, not a boolean: CI reports the exact camera
+  // or panel clearance even when it cannot reach the screenshot assertions.
+  let latestShot;
+  try {
+    await expect.poll(async () => {
+      latestShot = await scene();
+      const requirements = { w: 610, leftClearance: 24, rightClearance: 6, deckClearance: 20, cameraClearance: 6 };
+      return Object.entries(requirements).filter(([key, min]) => !(latestShot[key] > min))
+        .map(([key, min]) => `${key} ${latestShot[key]} <= ${min}`);
+    }, { timeout: ciTimeout(30_000), message: 'Complete live hero must clear the briefing, Daily, camera and Start areas' }).toEqual([]);
+  } finally {
+    if (latestShot) await info.attach('desktop-live-hero.json', { body: JSON.stringify(latestShot), contentType: 'application/json' });
+  }
   if (process.env.MOTORSPORT_VISUAL) {
     await page.screenshot({ path: info.outputPath('desktop-live-coast-hero.png'), scale: 'css', animations: 'disabled' });
   }

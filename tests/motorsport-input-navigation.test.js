@@ -28,9 +28,9 @@ test('mode keyboard navigation opens the compact picker, skips disabled buttons 
   mode.attrs['aria-expanded'] = 'false';
   buttons[1].attrs['aria-pressed'] = 'true';
   buttons[2].disabled = true;
-  new Function('mode', 'document', 'dialog', 'dialogTabIndex',
-    source('race-lobby-ui.ts', "  const closeModes =", "  opener.addEventListener('click'"))
-    (mode, doc, { open: false }, dialogTabIndex);
+  new Function('mode', 'document', 'dialog', 'dialogTabIndex', 'fitPortraitModes',
+    source('race-lobby-ui.ts', "  const setModesExpanded =", "  opener.addEventListener('click'"))
+    (mode, doc, { open: false }, dialogTabIndex, () => {});
   function key(key) {
     const event = { key, prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; } };
     intro.listeners.keydown(event);

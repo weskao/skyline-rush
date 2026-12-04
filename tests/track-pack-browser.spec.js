@@ -114,9 +114,21 @@ test('update and retry states use the refresh glyph, not the download glyph', as
   await page.locator('#lobby-tracks-toggle').click();
   const action = page.locator('#lobby-track-options [data-pack-for="neon"]');
   await expect(action).toBeVisible({ timeout: ciTimeout(12000) });
-  await action.evaluate(node => { node.dataset.packState = 'update'; });
-  await expect.poll(() => action.locator('.track-pack-update-glyph').evaluate(node => getComputedStyle(node).display)).toBe('block');
-  await expect.poll(() => action.locator('.track-pack-download-glyph').evaluate(node => getComputedStyle(node).display)).toBe('none');
+  // This card renders the WebP sprite, not the legacy SVG (except its
+  // progress ring). Sample each state in one tick so an async repaint cannot
+  // reset the fixture between setting a state and observing its artwork.
+  const frames = await action.evaluate(node => {
+    const original = node.dataset.packState;
+    try {
+      return ['missing', 'update', 'error'].map(state => {
+        node.dataset.packState = state;
+        const rendered = getComputedStyle(node, '::before');
+        return { visible: rendered.display !== 'none', image: rendered.backgroundImage, pos: rendered.backgroundPosition };
+      });
+    } finally { node.dataset.packState = original; }
+  });
+  expect(frames.map(frame => [frame.visible, frame.pos])).toEqual([[true, '0% 0%'], [true, '0% 100%'], [true, '0% 100%']]);
+  for (const frame of frames) expect(await usesTrackPackAtlas(page, frame.image)).toBe(true);
 });
 
 test('old downloaded map opens mandatory update dialog and cannot enter until updated', async ({ page }) => {

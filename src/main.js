@@ -55,6 +55,7 @@ import { renderWave3DemoResults, clearWave3DemoResults } from './wave3-demo-resu
 import { createRaceHud } from './race-hud.ts';
 import { setupItemUI } from './item-ui.ts';
 import { setupRaceSelectUI } from './race-select-ui.ts';
+import { publishRacePhase } from './race-lobby-ui.ts';
 import { isUpcomingTrack } from './upcoming-tracks.ts';
 const isUpcomingBlocked = id => isUpcomingTrack(id) && !isUpcomingEnterable(id); // the build's access module decides
 import { timeString } from './time-format.ts';
@@ -425,7 +426,7 @@ function phaseUI() {
   const ready = phase === 'ready';
   const overlay = phase === 'paused' || phase === 'finished';
   if (ready || overlay) clearButtonPresses();
-  document.body.dataset.phase = phase;
+  publishRacePhase(phase);
   if (!['racing', 'countdown'].includes(phase)) touchUI.resetPad();
   setSwipeActive(ready);
   ui.intro.hidden = !ready && !ui.intro.getAnimations().length;

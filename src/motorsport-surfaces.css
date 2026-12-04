@@ -99,6 +99,15 @@
     font-size: clamp(36px, 3.25vw, 44px); margin: 0;
   }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-race-heading { width: 100%; min-height: 104px; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-race-heading #intro-title {
+    font-size: clamp(26px, 2.12vw, 36px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  html[lang="zh-TW"] body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-race-heading #intro-title {
+    font-size: clamp(21px, 1.72vw, 30px);
+  }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #race-mode-picker { max-width: none; margin: 0; }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs {
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; overflow: visible; mask-image: none;

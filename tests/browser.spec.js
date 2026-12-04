@@ -1148,7 +1148,14 @@ for (const sizes of [[[390, 844], [320, 740]], [[844, 390]]]) {
         }
         expect(hand === 'left' ? brake.x + brake.width / 2 : width - (brake.x + brake.width / 2), size).toBeGreaterThan(width / 2);
         const brakeEdge = hand === 'left' ? width - (brake.x + brake.width) : brake.x;
-        expect(brakeEdge, `${size} brake margin`).toBeGreaterThanOrEqual(24);
+        const dock = brakeEdge >= 24 ? '' : JSON.stringify(await page.locator('[data-control="brake"]').evaluate(el => {
+          const style = getComputedStyle(el), parent = getComputedStyle(el.parentElement);
+          return { phase: document.body.dataset.phase, cls: el.className, rect: el.getBoundingClientRect().toJSON(),
+            parent: el.parentElement.getBoundingClientRect().toJSON(), columns: parent.gridTemplateColumns,
+            gridColumn: style.gridColumn, justify: style.justifySelf, direction: style.direction,
+            margins: [style.marginInlineStart, style.marginInlineEnd], position: style.position, zoom: style.zoom };
+        }));
+        expect(brakeEdge, `${size} ${hand} brake margin ${dock}`).toBeGreaterThanOrEqual(24);
         expect(brakeEdge, `${size} brake closer to the thumb than FLY`).toBeLessThan(flyEdge);
         expect(brake.width, size).toBeGreaterThanOrEqual(44);
         expect(brake.height, size).toBeGreaterThanOrEqual(44);

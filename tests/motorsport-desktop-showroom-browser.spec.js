@@ -26,8 +26,12 @@ test('the desktop skyline frames the equipped car and gives the same canvas back
     const center = .5 + (bounds.minX + bounds.maxX) / 4;
     const left = (1 + bounds.minX) * innerWidth / 2;
     const rail = document.querySelector('.lobby-setup').getBoundingClientRect();
-    return center < .59 && center > .48 && left - rail.right > 24;
-  }), { timeout: ciTimeout(6_000), message: 'The live car must read as the centered hero without covering the briefing' }).toBe(true);
+    const clearance = left - rail.right;
+    return [
+      ...(!(center > .48 && center < .59) ? [`normalized center ${center}, expected within (.48, .59)`] : []),
+      ...(!(clearance > 24) ? [`briefing clearance ${clearance}px, expected >24px`] : []),
+    ];
+  }), { timeout: ciTimeout(6_000), message: 'The live car must read as the centered hero without covering the briefing' }).toEqual([]);
   const evidence = await measure();
   expect(evidence).toMatchObject({ width: 2172, height: 723 });
   expect(evidence.maxScale).toBeLessThanOrEqual(1);
