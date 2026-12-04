@@ -864,6 +864,14 @@
     max-height: min(812px, 85dvh);
     & .track-select { grid-auto-columns: clamp(281px, 17vw, 334px); }
     & .track-gallery-filters { width: min(88%, 1320px); }
+    & .track-select .track-card-select {
+      --poster-outline: polygon(31px 0, calc(100% - 5px) 0, 100% 6px, calc(100% - 30px) 100%, 5px 100%, 0 calc(100% - 6px));
+    }
+    & .track-select .track-card-select[aria-pressed="true"] {
+      --poster-edge: linear-gradient(154deg, #ffedc2 0%, #ffab58 22%, #f46b17 53%, #8f320b 76%, #fff1ac 100%);
+      filter: drop-shadow(0 0 8px #ff8f409c);
+      & .track-preview { inset: 4px 4px 5px; }
+    }
     & .track-chooser-heading {
       padding-inline: 28px;
       background: linear-gradient(104deg, #0c1727f7 25%, #1b252769 63%, #0a1521cf),

@@ -45,3 +45,34 @@ test('widescreen track gallery brings four full tall posters forward without cov
   expect((await chooser.boundingBox()).width).toBeLessThan(frame.width);
   await expect(cta).toBeVisible();
 });
+
+test('only the staged wide poster has a raised amber rim in Traditional Chinese', async ({ page }, info) => {
+  test.setTimeout(ciTimeout(105_000));
+  await page.addInitScript(() => {
+    localStorage.setItem('skyline-rush-locale', 'zh-TW');
+    localStorage.setItem('skyline-rush-unlocked', '["coast","neon"]');
+    localStorage.setItem('skyline-rush-music', 'off');
+  });
+  await page.goto('/');
+  await waitForHome(page);
+  await page.locator('#lobby-tracks-toggle').click();
+  const chooser = page.locator('#track-chooser');
+  await settled(chooser);
+  const coast = chooser.locator('[data-track="coast"]');
+  const neon = chooser.locator('[data-track="neon"]');
+  const rim = (card) => card.locator('.track-preview').evaluate(preview => parseFloat(getComputedStyle(preview).insetInlineStart));
+  await expect(coast).toHaveAttribute('aria-pressed', 'true');
+  expect(await rim(coast)).toBeGreaterThanOrEqual(4);
+  expect(await rim(neon)).toBe(2);
+  await neon.click();
+  await expect(neon).toHaveAttribute('aria-pressed', 'true');
+  expect(await rim(neon)).toBeGreaterThanOrEqual(4);
+  expect(await rim(coast)).toBe(2);
+  await expect(coast).toHaveAttribute('aria-current', 'true');
+  await expect(chooser.locator('#track-choose-confirm')).toBeVisible();
+  const focus = await neon.evaluate(el => getComputedStyle(el).clipPath);
+  expect(focus).toBe('none');
+  if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath('widescreen-staged-poster-zh-TW.png'), scale: 'css' });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track','coast');
+});
