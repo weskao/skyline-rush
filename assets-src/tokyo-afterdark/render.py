@@ -35,7 +35,10 @@ def render(views):
     overview = scene.camera
     for name in ("City massing", "Landmark blockout"):
         for obj in list(bpy.data.collections[name].objects):
-            if not obj.name.startswith(("Plaza zebra", "Finish")):
+            if obj.name.startswith("Plaza zebra"):
+                obj.location.z -= route["crosswalk"][0]["height"]
+                obj.scale.z = .4
+            elif not obj.name.startswith("Finish"):
                 bpy.data.objects.remove(obj, do_unlink=True)
     kit = collection("Tokyo | models placed from game")
     with bpy.data.libraries.load(str(HERE / "tokyo-afterdark.blend")) as (source, target):
@@ -55,6 +58,34 @@ def render(views):
 
     for item in route["placements"]:
         place(item)
+
+    def weather_surface(surface, color, roughness, scale):
+        tree = surface.node_tree
+        shader = next(node for node in tree.nodes if node.type == "BSDF_PRINCIPLED")
+        shader.inputs["Roughness"].default_value = roughness
+        noise = tree.nodes.new("ShaderNodeTexNoise")
+        noise.inputs["Scale"].default_value = scale
+        coordinates = tree.nodes.new("ShaderNodeTexCoord")
+        tree.links.new(coordinates.outputs["Object"], noise.inputs["Vector"])
+        tones = tree.nodes.new("ShaderNodeMapRange")
+        tones.inputs["To Min"].default_value = .76
+        tones.inputs["To Max"].default_value = 1.08
+        tree.links.new(noise.outputs["Fac"], tones.inputs["Value"])
+        tint = tree.nodes.new("ShaderNodeMixRGB")
+        tint.blend_type = "MULTIPLY"
+        tint.inputs[0].default_value = 1
+        tree.links.new(color, tint.inputs[1])
+        tree.links.new(tones.outputs["Result"], tint.inputs[2])
+        tree.links.new(tint.outputs["Color"], shader.inputs["Base Color"])
+        bump = tree.nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = .17
+        bump.inputs["Distance"].default_value = .025
+        tree.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+        tree.links.new(bump.outputs["Normal"], shader.inputs["Normal"])
+
+    plaster = bpy.data.materials["Street structure"]
+    plaster_color = next(node for node in plaster.node_tree.nodes if node.type == "VERTEX_COLOR")
+    weather_surface(plaster, plaster_color.outputs["Color"], .65, 5)
     wires = bpy.data.curves.new("Crossarm wire runs", "CURVE")
     wires.dimensions = "3D"
     wires.bevel_depth = .024
@@ -69,8 +100,21 @@ def render(views):
     tower_center = position(tower["at"], -tower["offset"], 0)
     tower_forward = frame(tower["at"])[2]
     place({"piece": "tower", "at": tower["at"], "lateral": -tower["offset"]})
-    for at in (4886, 4910, 4934, 4958):
-        place({"piece": "commuter_car", "at": at, "lateral": -3, "height": 5.48})
+    train = route["train"]
+    for car in range(train["cars"]):
+        place({"piece": "commuter_car", "at": train["at"] + car * train["spacing"],
+               "lateral": train["lateral"], "height": train["height"]})
+
+    def frame_view(name, location, target, lens):
+        view = bpy.data.objects[name]
+        view.location = location
+        view.rotation_euler = (target - location).to_track_quat("-Z", "Y").to_euler()
+        view.data.lens = lens
+
+    frame_view("02-crossing", position(684, -18.1, 2.7), position(728, -10, 2.6), 24)
+    frame_view("03-hairpin", position(3770, -19, 18),
+               position(4050, 2, 4).lerp(tower_center, .35) + Vector((0, 0, 20)), 24)
+    frame_view("04-rail", position(4841, -13.5, 2.6), position(4921, -4, 4.5), 26)
 
     ground = collection("Tokyo | surface and lighting")
     concrete = material("Dark urban ground", (.037, .044, .057))
@@ -81,11 +125,9 @@ def render(views):
                  for i in range(0, len(vertices) - 2, 2)]
         mesh(f"Street ground {sign}", vertices, faces, concrete, ground)
     paving = material("Tokyo curb, sidewalk and tactile paving", (.3, .3, .3))
-    paving_shader = next(node for node in paving.node_tree.nodes if node.type == "BSDF_PRINCIPLED")
-    paving_shader.inputs["Roughness"].default_value = .91
     paving_color = paving.node_tree.nodes.new("ShaderNodeVertexColor")
     paving_color.layer_name = "Finish"
-    paving.node_tree.links.new(paving_color.outputs["Color"], paving_shader.inputs["Base Color"])
+    weather_surface(paving, paving_color.outputs["Color"], .77, 9)
     streets = route["streets"]
     pavement = mesh("Tokyo route-registered curb and sidewalks", streets["vertices"], streets["faces"], paving, ground)
     finish = pavement.data.color_attributes.new(name="Finish", type="FLOAT_COLOR", domain="POINT")
@@ -95,7 +137,7 @@ def render(views):
     shader = next(node for node in tree.nodes if node.type == "BSDF_PRINCIPLED")
     shader.inputs["Base Color"].default_value = (.037, .048, .065, 1)
     shader.inputs["Metallic"].default_value = .05
-    shader.inputs["Coat Weight"].default_value = .47
+    shader.inputs["Coat Weight"].default_value = .35
     shader.inputs["Coat Roughness"].default_value = .14
     texture = tree.nodes.new("ShaderNodeTexNoise")
     texture.inputs["Scale"].default_value = 1.8
@@ -103,9 +145,9 @@ def render(views):
     tree.links.new(coords.outputs["Object"], texture.inputs["Vector"])
     ramp = tree.nodes.new("ShaderNodeValToRGB")
     ramp.color_ramp.elements[0].position = .25
-    ramp.color_ramp.elements[0].color = (.14, .14, .14, 1)
+    ramp.color_ramp.elements[0].color = (.17, .17, .17, 1)
     ramp.color_ramp.elements[1].position = .72
-    ramp.color_ramp.elements[1].color = (.46, .46, .46, 1)
+    ramp.color_ramp.elements[1].color = (.48, .48, .48, 1)
     tree.links.new(texture.outputs["Fac"], ramp.inputs[0])
     tree.links.new(ramp.outputs[0], shader.inputs["Roughness"])
     bump = tree.nodes.new("ShaderNodeBump")
@@ -130,10 +172,10 @@ def render(views):
         node.location = location
         return node
 
-    for at in range(580, 880, 22):
-        for side, tint in ((-1, (.12, .58, 1)), (1, (1, .26, .54))):
-            light("Plaza display spill", position(at, side * 16, 7), tint, 2600, 2.7)
-            light("Plaza warm shopfront", position(at + 8, side * 17, 2.8), (1, .63, .31), 800, 1.4)
+    for at in range(580, 880, 26):
+        for side in (-1, 1):
+            light("Plaza street fill", position(at, side * 16, 7), (.55, .70, 1), 950, 2.7)
+            light("Plaza warm shopfront", position(at + 8, side * 18, 3.5), (1, .69, .40), 1150, 1.4)
     for item in route["placements"]:
         if item["piece"] != "noren_shop":
             continue
@@ -142,10 +184,11 @@ def render(views):
         light("Neighborhood storefront spill", p + r * (side * .7) + u * 2.3, (1, .63, .33), 620, 1.05)
     for at in range(3100, 4600, 28):
         for side in (-1, 1):
-            light("Construction spill", position(at, side * 13.4, 2.3), (1, .50, .16), 1600, .58)
-    for at in range(4894, 5300, 28):
+            light("Construction spill", position(at, side * 13.4, 2.3), (1, .56, .22), 1050, .58)
+    rail = route["rail"]
+    for at in range(rail["from"] + 14, rail["to"], 28):
         for side in (-1, 1):
-            light("Rail sodium spill", position(at, side * 10.7, 3.9), (1, .49, .12), 2250, 1.2)
+            light("Rail sodium spill", position(at, side * 10.7, 3.9), (1, .53, .19), 1550, 1.2)
     for name, at, side in (("06-station-entry", 4806, -1), ("07-station-exit", 5322, 1)):
         camera(name, position(at - 16, side * 7, 2.7), position(at + 27, side * 15, 2),
                scene.camera.users_collection[0], lens=26)
@@ -157,20 +200,31 @@ def render(views):
         for altitude in (9, 55, 108):
             light("Tower steel fill", tower_center + tower_forward * (side * 37) + Vector((0, 0, altitude)),
                   (1, .22, .06), 16_000, 4)
-    moon = light("Blue-hour fill", Vector((0, 0, 60)), (.41, .57, 1), .54, 0, "SUN")
+    moon = light("Blue-hour fill", Vector((0, 0, 60)), (.41, .57, 1), .42, 0, "SUN")
     moon.rotation_euler = (.64, -.75, pi * .48)
     scene.world.use_nodes = True
-    background = next(node for node in scene.world.node_tree.nodes if node.type == "BACKGROUND")
-    background.inputs["Color"].default_value = (.027, .044, .085, 1)
+    sky = scene.world.node_tree
+    background = next(node for node in sky.nodes if node.type == "BACKGROUND")
+    sky_direction = sky.nodes.new("ShaderNodeTexCoord")
+    cloud = sky.nodes.new("ShaderNodeTexNoise")
+    cloud.inputs["Scale"].default_value = 5
+    cloud.inputs["Detail"].default_value = 3
+    sky.links.new(sky_direction.outputs["Normal"], cloud.inputs["Vector"])
+    sky_tones = sky.nodes.new("ShaderNodeValToRGB")
+    sky_tones.color_ramp.elements[0].color = (.021, .041, .083, 1)
+    sky_tones.color_ramp.elements[1].color = (.087, .133, .225, 1)
+    sky.links.new(cloud.outputs["Fac"], sky_tones.inputs[0])
+    sky.links.new(sky_tones.outputs["Color"], background.inputs["Color"])
     background.inputs["Strength"].default_value = .58
     scene.view_settings.exposure = .58
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 18
     scene.cycles.use_denoising = True
-    scene.render.resolution_x, scene.render.resolution_y = 1200, 720
+    scene.render.resolution_x, scene.render.resolution_y = 960, 576
     scene.camera = bpy.data.objects["05-tower"]
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(HERE / "tokyo-night-scene.blend"))
+    REVIEW.mkdir(parents=True, exist_ok=True)
     for name in views:
         scene.camera = overview if name == "01-route" else bpy.data.objects[name]
         scene.render.filepath = str(REVIEW / f"night-{name}.png")

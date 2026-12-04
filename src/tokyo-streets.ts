@@ -1,4 +1,5 @@
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three';
+import { TOKYO_SIDE_STREETS } from './tokyo-layout.ts';
 import { trackFrame } from './track-paths.ts';
 
 export type TokyoStreetQuality = 'medium' | 'high';
@@ -25,6 +26,7 @@ const city = ['34414e', '75766e', '565953', 'b49556', '565953', '44504e', '38414
 const homes = ['373c42', '847b68', '655d50', 'ac8c50', '655d50', '4c5046', '3e4547', '263041'].map(hex => new Color('#' + hex));
 const station = ['313d49', '747a78', '606767', 'c6a252', '606767', '4c5c5e', '3a4953', '263041'].map(hex => new Color('#' + hex));
 const park = ['34414e', '75766e', '565953', 'b49556', '565953', '394e3e', '314638', '273d37'].map(hex => new Color('#' + hex));
+const alley = new Color('#323d49');
 
 function streetPalette(distance: number, side: number) {
   if (distance >= 1376 && distance < 3120) return homes;
@@ -37,21 +39,29 @@ export function createTokyoStreets(start: number, end: number, quality: TokyoStr
   const root = new Group();
   root.name = 'Tokyo curbs and sidewalks';
   const segments = Math.ceil((end - start) / (quality === 'high' ? 8 : 12));
-  const frames = Array.from({ length: segments + 1 }, (_, i) =>
-    trackFrame('tokyo', start + (end - start) * i / segments, true));
+  const stations = Array.from({ length: segments + 1 }, (_, i) => start + (end - start) * i / segments);
+  for (const { from, to } of TOKYO_SIDE_STREETS) {
+    for (const edge of [from, to]) if (start < edge && edge < end) stations.push(edge);
+  }
+  const sorted = [...new Set(stations)].sort((a, b) => a - b);
+  const frames = sorted.map(station => trackFrame('tokyo', station, true));
   const color = new Color();
   for (const side of [-1, 1]) {
-    const palette = streetPalette((start + end) / 2, side);
     const positions: number[] = [], colors: number[] = [], indices: number[] = [];
-    for (let i = 0; i < segments; i++) {
+    for (let i = 0; i < sorted.length - 1; i++) {
+      const centre = (sorted[i]! + sorted[i + 1]!) / 2;
+      const palette = streetPalette(centre, side);
+      const open = TOKYO_SIDE_STREETS.some(link => link.side === side && link.from <= centre && centre < link.to);
       for (const [column, [near, far, nearY, farY]] of bands.entries()) {
         const shade = quality === 'high' && column >= 2 && column <= 6
           ? .975 + .065 * Math.sin((start + i) * 2.5 + side)
           : 1;
-        color.copy(palette[column]!).multiplyScalar(shade);
+        const useAlley = open && far <= 48;
+        color.copy(useAlley ? alley : palette[column]!).multiplyScalar(shade);
         const base = positions.length / 3;
         for (const { point, right, up } of [frames[i]!, frames[i + 1]!]) {
-          for (const [lateral, height] of [[near, nearY], [far, farY]] as const) {
+          for (const [lateral, elevation] of [[near, nearY], [far, farY]] as const) {
+            const height = useAlley ? -.12 : elevation;
             positions.push(point.x + right[0] * side * lateral + up[0] * height,
               point.y + right[1] * side * lateral + up[1] * height,
               point.z + right[2] * side * lateral + up[2] * height);

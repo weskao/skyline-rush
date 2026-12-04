@@ -10,6 +10,7 @@ import { createSceneryKit, propParts, sceneryPlan } from '../src/world-tour-scen
 import { TUNNEL_CEILING } from '../src/game.js';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 import { trackFrame } from '../src/track-paths.ts';
+import { createTokyoStreets } from '../src/tokyo-streets.ts';
 import { tokyoUtilityCableRuns } from '../src/tokyo-utility-cables.ts';
 
 const source = async () => (await parseGlb(readFileSync(new URL(`../public/${TOKYO_MODEL.url}`, import.meta.url)))).scene;
@@ -136,6 +137,61 @@ test('Tokyo neighborhood uses street-facing, human-scale Blender homes and shops
   }
 });
 
+test('Tokyo crossing has continuous low-rise frontage on both approaches without closing its alleys', () => {
+  const frontage = new Set(['house_gable', 'house_hip', 'noren_shop']);
+  const crossing = tokyoPlacements().filter(item => frontage.has(item.piece) && item.at >= 550 && item.at <= 860);
+  for (const side of [-1, 1]) {
+    const row = crossing.filter(item => Math.sign(item.lateral) === side);
+    assert.ok(row.length >= 6, `crossing side ${side} only has ${row.length} low-rise frontages`);
+    assert.ok(row.some(item => item.piece === 'noren_shop' && item.at < 712));
+    assert.ok(row.some(item => item.piece === 'noren_shop' && item.at > 712));
+    assert.ok(row.every(item => Math.abs(item.at - (side < 0 ? 632 : 788)) >= 12));
+  }
+});
+
+test('the residential side street reaches the main shoulder at road level', () => {
+  const street = createTokyoStreets(600, 720, 'high');
+  const { point, right } = trackFrame('tokyo', 632, true);
+  const target = new Vector3(point.x, -.12, point.z).addScaledVector(new Vector3(...right), -17.35);
+  const v = new Vector3();
+  let distance = Infinity;
+  for (const { geometry } of street.children) {
+    const positions = geometry.attributes.position;
+    for (let i = 0; i < positions.count; i++) {
+      distance = Math.min(distance, v.fromBufferAttribute(positions, i).distanceTo(target));
+    }
+    geometry.dispose();
+  }
+  assert.ok(distance < .002, `closest surface at the alley entrance is ${distance} m away`);
+});
+
+test('worksite fencing and station bicycle racks stream in High outside the racing shoulders', async () => {
+  const kit = await source();
+  const layer = createTokyoScenery();
+  layer.attach(kit);
+  try {
+    layer.show(true);
+    for (const [name, stations, minimum] of [['work_site_fence', [4020], 7], ['station_bicycle_rack', [4812, 5344], 2]]) {
+      const model = kit.getObjectByName(name);
+      assert.ok(model, name);
+      const bounds = new Box3().setFromObject(model);
+      const radius = Math.hypot(Math.max(-bounds.min.x, bounds.max.x), Math.max(-bounds.min.z, bounds.max.z));
+      const rows = tokyoPlacements().filter(item => item.piece === name);
+      assert.ok(rows.length >= minimum);
+      for (const item of rows) assert.ok(Math.abs(item.lateral) - radius > 15);
+      for (const station of stations) {
+        layer.stream(station, 'high', 0, true);
+        const batch = layer.root.getObjectByName(name);
+        assert.ok(batch.count > 0);
+        layer.stream(station, 'medium', 0, true);
+        assert.equal(batch.count, 0);
+      }
+    }
+  } finally {
+    layer.detach();
+  }
+});
+
 test('the hip-roof frontage includes a pavement utility pole in the same mesh batch', async () => {
   const kit = await source();
   const frontage = kit.getObjectByName('house_hip');
@@ -250,7 +306,8 @@ test('High connects residential utility poles with one static batch of sagging c
   try {
     layer.show(true);
     const wires = layer.root.getObjectByName('Tokyo street utility wires');
-    for (const [at, quality, visible] of [[1800, 'high', true], [1800, 'medium', false], [4100, 'high', false]]) {
+    for (const [at, quality, visible] of [[712, 'high', true], [1800, 'high', true], [1800, 'medium', false],
+      [4100, 'high', false], [4812, 'high', true]]) {
       layer.stream(at, quality, 0, false);
       assert.equal(wires.visible, visible);
     }

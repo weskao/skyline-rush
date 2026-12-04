@@ -1,6 +1,54 @@
 """Metre-scale Tokyo roadside pieces using the street kit palette."""
 
+from math import cos, pi, sin
+
 from kit_pieces import panel
+
+
+def street_planter(piece):
+    piece.tier(0, (3.8, 1.02), .47, .09, "8c8881", top_size=(3.98, 1.14))
+    piece.box((0, 0, .49), (3.89, 1.04, .045), "41483c")
+    for x, size, color in ((-1.38, .55, "4f6948"), (-.54, .7, "304738"),
+                           (.34, .58, "536951"), (1.28, .78, "3d6346")):
+        piece.tier(.48, (size, .82), size * .53, .24, color, top_size=(size * .55, .51), at=(x, 0))
+
+
+def work_site_fence(piece):
+    # Zinc cladding below a see-through upper rail, with reflectors on the road face.
+    piece.box((0, 0, .69), (.11, 13.65, 1.06), "878d87")
+    for y in (-6.82, -3.4, 0, 3.4, 6.82):
+        piece.box((0, y, .89), (.16, .18, 1.78), "454e50")
+    for height in (.20, 1.23, 1.7):
+        piece.box((0, 0, height), (.14, 13.78, .075), "5b6567")
+    for y in (-4.9, 0, 4.9):
+        panel(piece, y, -.08, .76, 1.34, .21, -1, "bc744c", along_y=True)
+        panel(piece, y, -.091, .76, .84, .12, -1, "f2d392", along_y=True)
+
+
+def station_bicycle_rack(piece):
+    piece.box((0, .13, .055), (3.86, .82, .11), "686e6b")
+    for x in (-1.28, 0, 1.28):
+        piece.beam((x, -.58, .10), (x, -.58, .66), .065, "899b9b")
+        piece.beam((x, -.58, .66), (x, .08, .66), .065, "899b9b")
+        piece.beam((x, .08, .66), (x, .08, .10), .065, "899b9b")
+    for x, color in ((-.92, "7b5542"), (.86, "3d5962")):
+        for y in (-.58, .64):
+            wheel = [(x + side, y + radius * cos(i * pi / 5), .36 + radius * sin(i * pi / 5))
+                     for side in (-.028, .028) for radius in (.35, .274) for i in range(10)]
+            faces = []
+            for i in range(10):
+                following = (i + 1) % 10
+                faces.extend(((i + 10, following + 10, following, i),
+                              (i + 20, following + 20, following + 30, i + 30),
+                              (i, following, following + 20, i + 20),
+                              (i + 30, following + 30, following + 10, i + 10)))
+            piece.add(wheel, faces, "2a3035")
+        for a, b in [((-.58, .36), (-.3, .71)), ((-.3, .71), (.2, .78)),
+                     ((.2, .78), (.64, .36)), ((.64, .36), (-.04, .39)),
+                     ((-.04, .39), (-.58, .36)), ((-.04, .39), (-.3, .71))]:
+            piece.beam((x, *a), (x, *b), .043, color)
+        piece.box((x, -.36, .76), (.20, .18, .065), "353939")
+        piece.box((x, .27, .87), (.39, .065, .062), "676d6c")
 
 
 def crossing_signal(piece):

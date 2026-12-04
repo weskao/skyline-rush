@@ -4,10 +4,10 @@ import {
   type Material, type MeshStandardMaterial,
 } from 'three';
 import { TOKYO_MEDIUM_PIECES, TOKYO_PIECES, TOKYO_ROADSIDE_PIECES } from './model-manifest-tokyo.ts';
-import { TOKYO_RAIL, TOKYO_TOWER, tokyoPlacements, type TokyoPlacement } from './tokyo-layout.ts';
+import { TOKYO_TOWER, TOKYO_TRAIN, tokyoPlacements, type TokyoPlacement } from './tokyo-layout.ts';
 import { createTokyoPlacer } from './tokyo-placement.ts';
 import { REFLECT_LAYER } from './wet-reflection.ts';
-import { tokyoUtilityCableRuns } from './tokyo-utility-cables.ts';
+import { tokyoUtilityCableRuns, tokyoUtilityDistrict } from './tokyo-utility-cables.ts';
 
 const WINDOW = 65;
 const BACK = 200;
@@ -19,7 +19,7 @@ type KitMesh = Mesh<BufferGeometry, MeshStandardMaterial>;
 type Pool = { sources: KitMesh[]; instances: InstancedMesh[]; count: number };
 
 function windowCapacity(piece: Piece): number {
-  if (piece === 'commuter_car') return 3;
+  if (piece === 'commuter_car') return TOKYO_TRAIN.cars;
   const stations = drafts.filter(item => item.piece === piece).map(item => item.at).sort((a, b) => a - b);
   let first = 0, largest = 0;
   for (const [last, station] of stations.entries()) {
@@ -47,8 +47,8 @@ export function createTokyoScenery() {
   let nearTower: Group | undefined, farTower: Group | undefined;
   let cables: LineSegments | undefined;
   let enabled = false, cell = -1, tier = '', loaded = false;
-  const trains: TokyoPlacement[] = Array.from({ length: 3 }, (_, index) =>
-    ({ piece: 'commuter_car', at: 4948 + index * 24, lateral: -3, height: 8.55 * TOKYO_RAIL.heightScale }));
+  const trains: TokyoPlacement[] = Array.from({ length: TOKYO_TRAIN.cars }, (_, index) =>
+    ({ piece: 'commuter_car', at: TOKYO_TRAIN.at + index * TOKYO_TRAIN.spacing, lateral: TOKYO_TRAIN.lateral, height: TOKYO_TRAIN.height }));
 
   function light(material: MeshStandardMaterial) {
     if (!material.emissive?.getHex()) return material;
@@ -194,7 +194,7 @@ export function createTokyoScenery() {
   }
 
   function stream(distance: number, quality: string, time: number, reducedMotion: boolean): void {
-    if (cables) cables.visible = quality !== 'medium' && distance >= 1150 && distance < 3210;
+    if (cables) cables.visible = quality !== 'medium' && tokyoUtilityDistrict(distance);
     const towerDistance = Math.abs(distance - TOKYO_TOWER.at);
     tower.visible = towerDistance < 1700;
     if (nearTower && farTower) {

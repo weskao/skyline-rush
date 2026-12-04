@@ -2,6 +2,11 @@ import { Vector3 } from 'three';
 import { tokyoPlacements, type TokyoPlacement } from './tokyo-layout.ts';
 import { trackFrame } from './track-paths.ts';
 
+const districts = [[535, 860], [1376, 3080], [4630, 5450]] as const;
+
+export const tokyoUtilityDistrict = (at: number) =>
+  districts.some(([from, to]) => from - 225 <= at && at < to + 125);
+
 function crossarm(item: TokyoPlacement, offset: number) {
   const { point, right, up, forward } = trackFrame('tokyo', item.at, true);
   const [sx, sy, sz] = item.scale ?? [1, 1, 1];
@@ -17,8 +22,9 @@ function crossarm(item: TokyoPlacement, offset: number) {
 export function tokyoUtilityCableRuns(placements = tokyoPlacements()): number[][][] {
   const runs: number[][][] = [];
   for (const side of [-1, 1]) {
-    const poles = placements.filter(item => item.piece === 'house_hip' && !item.branch && item.at >= 1376 && item.at < 3080 &&
-      Math.sign(item.lateral) === side).sort((a, b) => a.at - b.at);
+    const poles = placements.filter(item => item.piece === 'house_hip' && !item.branch &&
+      districts.some(([from, to]) => from <= item.at && item.at < to) && Math.sign(item.lateral) === side)
+      .sort((a, b) => a.at - b.at);
     for (let i = 1; i < poles.length; i++) {
       const from = poles[i - 1]!, to = poles[i]!;
       const spacing = to.at - from.at;

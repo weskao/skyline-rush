@@ -61,9 +61,21 @@ def frontage(piece, style, *, medium=False):
                 panel(piece, x, front - .922, 2.11, .56, .054, -1, "b8b196")
         piece.cylinder(width / 2 - .4, front - .85, 1.85, .23, .59, "ffb664", sides=6, light=2)
         piece.box((-2.75, front - .38, .93), (2.25, .56, .13), timber)
+        if not medium:
+            piece.box((-width / 2 + .36, front - .32, 3.65), (.63, .53, 1.66), "4a4a45")
+            panel(piece, -width / 2 + .36, front - .60, 3.65, .46, 1.39, -1, "f3d4a6", 2)
+            piece.box((1.8, front - 1.38, .47), (.86, .54, .09), "544d43")
+            for dx in (-.36, .36):
+                piece.box((1.8 + dx, front - 1.38, .23), (.065, .42, .46), "64675e")
     else:
         piece.box((-2.3, front - 1.85, .64), (3.8, .24, 1.1), "a09e92")
         piece.box((-2.3, front - 1.85, 1.21), (3.95, .34, .1), "626765")
+        if not medium:
+            for row, height in enumerate((.42, .68, .94)):
+                panel(piece, -2.3, front - 1.981, height, 3.68, .018, -1, "6d7068")
+                for x in range(5):
+                    panel(piece, -3.71 + x * .60 + (row % 2) * .18, front - 1.982,
+                          height - .12, .014, .22, -1, "77786d")
         piece.cylinder(-2.1, front - 1.25, .2, .53, 1.6, "405b43", top=.28, sides=6)
         panel(piece, 2.3, front - .05, 1.26, 1.22, 2.1, -1, timber)
         panel(piece, 3.13, front - .06, 2.3, .16, .26, -1, "fff1ce")

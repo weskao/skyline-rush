@@ -46,6 +46,7 @@
 - [x] 最新遊戲內容以高畫質及極致畫質穿越 A／B 捷徑與兩段充電，分別以 2:05.24、1:52.48 完賽。iPhone 17 模擬器 Safari 的本機試玩版以中畫質跑完 10 公里並重新開賽。4,147 項本機單元測試通過，4 項跳過，正式版建置與五項東京 World Tour 瀏覽器個案通過。
 - [x] 本機全套回歸曾發現無盡模式停格與太空軌道低重力測試有取樣時序問題。保留原門檻，分別量測恢復的首個影格與首個固定模擬步。在 CI 時限下各重複八次，四個 worker、零重試，16 項皆通過。
 - [x] 車流效能測試在暫停時主動要求重繪，等 WebGL 確實提交新畫面後，才檢查 Neon 與 Coast 的既有 draw call 上限。兩個案例單 worker 通過，同樣以四個 worker、零重試各跑八次，16 項皆通過。
+- [x] 以新版街景參考精修路口、捷徑 A、工區和站前。臨街建物密度、巷口接平、圍籬與自行車架測試先失敗，接上共用配置及新版模型後通過。49 項聚焦回歸含兩條捷徑、跨賽道道路與模組限制，型別檢查與正式版建置均通過。GLB 為 308,888 bytes、18,536 triangles，七處 Blender 離線畫面已更新到[場景圖集](docs/designs/3d-pipeline/track-profiles/tokyo/concept-references.md)。
 - [ ] 完整 `make verify`、精修提交的 GitHub `quality-gate` 及實體手機驗收。驗收後標註並送出這次實跑的重點照片。
 
 # HIGH PRIORITY (P1) — UI/UX improvements from shared design reference (2026-12-02)
