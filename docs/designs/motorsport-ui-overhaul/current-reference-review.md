@@ -332,3 +332,40 @@ paused, and removes the decorative face in forced colors. A second
 raster-light Chromium run passed the live progress shelf, three portrait
 touch sizes, and both touch tablet landscape layouts. This does not verify
 real phone fonts, reach, or thermal behavior.
+
+## December 5 interaction follow-up (Taipei)
+
+The [paired artboards](interaction-compositions.html) draw the intended
+surfaces before implementation. This review distinguishes the playable
+build from the artboards and excludes the overview sheets and historical
+mockups from the nine single-screen targets.
+
+| Surface | Live comparison and retained differences |
+| --- | --- |
+| Desktop Home | Real showroom and single equipped car, with the brand only at top left. The left briefing is readable without moving the car or Start. The original concept's center wordmark is intentionally removed at the owner's request. |
+| Desktop Tracks | The selected artwork keeps its warm edge and anchored footer. Download, update, and confirmation are distinct actions; offline setup can be retried and a browser without caching can still select a track online. |
+| Desktop Garage | A wider stage frames the actual Roadster and Crimson GT. Inventory, lock state, and equipment remain driven by the game rather than the concept's sample values. |
+| Desktop Race | Rank, map, and live clock stay off the driving line. The revised wide speed dial still uses the simulation's actual speed and tick values, with no illustrative scenery adopted as gameplay. |
+| Desktop Results | The victory image accents the live finishing rank and legally available Next Race. Ordinary results keep their own retry and receipt; no victory art or fictitious payout is added. |
+| Desktop Modes | The three primary tilted cards use the artwork and copper selection. Focus and selection remain distinct, and the other playable modes remain available. |
+| Portrait Home | The rail follows the actual car, briefing, and Start. Quick swaps display one car. Functional shortcuts and status chips remain even where the concept omits them. |
+| Portrait Race | The native speed arc, route map, controls, and live flight information remain readable. The default joystick differs from the reference's manual controls; validate both input profiles rather than declaring a match from one image. |
+| Landscape Race | In manual-button mode the left round radar and right dial leave the road clear. Very short surfaces retain their working fallback rather than forcing the illustrated spacing. |
+
+Candidate `0abef53` passed [branch CI](https://github.com/weskao/skyline-rush/actions/runs/47404579127),
+including 17 browser tests against the Firebase Auth and Firestore
+emulators plus five rules tests. Those tests did not use live accounts.
+The cumulative candidate's Chromium evidence covered 12 live states at
+1440 × 900, 390 × 844, and 844 × 390. Subsequent commit `0a2a2a3` verified
+and captured the actual angled Pause plate at 1440 × 900, 390 × 844, and
+743 × 340, including reduced motion, forced colors on desktop, working
+Resume, and advancing to ordinary results and retry.
+
+These are branch implementation and browser checks, not pixel-similarity,
+physical-device, full-regression, or release approval claims.
+
+The cockpit toolbar reuses the steel controls and vectors from the
+artboard. Pause switches to a clear Resume icon and localized tooltip
+while stopped, returning to Pause once driving. Its footprint and
+shortcut stay unchanged. Browser regressions checked desktop Escape,
+forced colors, and the 743 × 340 touch layout.

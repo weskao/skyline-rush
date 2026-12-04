@@ -1152,6 +1152,10 @@
   }
 }
 
+/* The button's action, picture and tooltip agree, including forced colors. */
+body:not([data-phase="paused"]) #pause-button [data-toolbar-glyph="resume"],
+body[data-phase="paused"] #pause-button [data-toolbar-glyph="pause"] { display: none; }
+
 /* Compact controls use the same steel as the dialog chrome; the native
    glyphs, sizing, key hints and event bindings stay in their real buttons. */
 @media (forced-colors: none) {
@@ -1167,6 +1171,7 @@
     stroke-width: 1.9;
     filter: drop-shadow(0 1px 1px #040b13);
   }
+  body[data-phase="paused"] .topbar #pause-button,
   .topbar :is(#settings-button[aria-expanded="true"], #camera-button[aria-pressed="true"]) {
     --cockpit-button-rim: #ffbb82;
     --cockpit-button-face: linear-gradient(165deg, #643d29, #30222a 62%, #181721);
@@ -1181,6 +1186,7 @@
       --cockpit-button-face: linear-gradient(162deg, #48748dcf, #24465ce6 46%, #142a40);
       color: #fff;
     }
+    body[data-phase="paused"] .topbar #pause-button:not(:disabled):hover,
     .topbar :is(#settings-button[aria-expanded="true"], #camera-button[aria-pressed="true"]):not(:disabled):hover {
       --cockpit-button-rim: #ffe0b0;
       --cockpit-button-face: linear-gradient(165deg, #90613c, #49302a 53%, #27212b);

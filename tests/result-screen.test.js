@@ -133,6 +133,7 @@ test('phase text releases completed race and count references when leaving resul
     const clearWave3DemoResults = () => { clears++; };
     const ui = new Proxy({}, { get: () => ({ setAttribute() {} }) });
     const t = key => key, tutorial = false;
+    const overlayActions = { relabelPause() {} };
     const resultView = (race, result) => result;
     const renderResult = result => { renders++; return [{ element: {} }]; };
     ${body}

@@ -226,6 +226,7 @@ export function setupOverlayActions() {
   const button = (id: string) => document.getElementById(id) as HTMLButtonElement;
   const resume = button('resume-button'), again = button('again-button'), leave = button('pause-leave');
   const photo = button('photo-open');
+  const pauseTool = button('pause-button');
   const map = button('pause-route-map');
   const nextStage = button('next-stage'), nextTrack = button('next-button'), choose = button('choose-track');
   const links = document.getElementById('result-links')!;
@@ -258,6 +259,11 @@ export function setupOverlayActions() {
     primary.dataset.primaryAction = '';
   }
   return {
+    relabelPause(paused: boolean) {
+      const action = t(paused ? 'resume.aria' : 'pause.aria');
+      pauseTool.setAttribute('aria-label', action);
+      pauseTool.title = paused ? `${action} · Esc` : t('pause.title');
+    },
     pause(practice: boolean, mode: string) {
       setDesktopRail(false);
       resume.dataset.i18nAriaLabel = practice ? 'tutorial.resume.aria' : 'resume.aria';

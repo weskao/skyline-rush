@@ -470,7 +470,7 @@ function phaseUI() {
 function phaseText() {
   const phase = race.phase;
   ui['race-status'].textContent = t(`phase.${phase}`);
-  ui['pause-button'].setAttribute('aria-label', t(phase === 'paused' ? 'resume.aria' : 'pause.aria'));
+  overlayActions.relabelPause(phase === 'paused');
   if (phase === 'paused') {
     ui['overlay-title'].textContent = t('overlay.pausedTitle');
     ui['overlay-copy'].textContent = t(tutorial ? 'tutorial.paused' : 'overlay.pausedCopy');
