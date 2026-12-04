@@ -7,6 +7,9 @@ UI `src/App.vue`, `src/main.js`, `src/style.css`.
 Preserve existing tracks, touch controls, NITRO/FLY/BOOST, race history, Garage paints and
 browser support. Prefer small changes with deterministic unit tests + browser regression.
 
+Place new track reference images under `docs/designs/3d-pipeline/track-profiles/<map_name>/`
+(PNG, JPEG, WebP, or SVG), grouped by map.
+
 **No personal paths in files.** This repo is public: never write a user-specific absolute path
 (`/Users/<name>/…`, `/home/<name>/…`, `C:\Users\<name>\…`) into any committed file (code, docs,
 specs, configs, tests, logs). Use repo-relative paths, `$HOME`/`~`, or a placeholder such as

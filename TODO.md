@@ -3,12 +3,13 @@
 - [x] 整合 A／B 捷徑及兩條東京分支的街景。匯回標線測試先在 A 失敗，補上 A／B 入口與出口的一致導引後通過。保留 A 巷弄住宅與電線，補上人行道和排水帶，B 增添高架護牆反光標線。
 - [x] 重建含雙捷徑的 Blender 灰盒、夜景與 Meshopt 模型。GLB 通過既有 315 KB／23,000 triangles 上限（292,780 B／17,654 triangles），包括中畫質起點預算在內共 59 項聚焦測試通過。
 - [x] 整合後型別檢查、正式建置及完整單元測試通過（4,154 項通過、4 項跳過）。Chrome 的 7 項東京賽道案例覆蓋雙捷徑取景、地標與模型退回。3 項選圖案例驗證桌面及手機直向、橫向的實際小地圖。
+- [x] 整理東京原始參考圖與鐵道剖面，保留已更新的鐵道、站前道具與遊戲模型。文件合併後 42 項聚焦單元測試通過。
 - [ ] 執行整合提交的完整瀏覽器回歸、GitHub CI、實體手機觸控及 GPU 驗收。
 
 
 - [x] 精修東京建築、鐵塔、施工、鐵路、車站與街道物件，補上共用 Blender 街燈及回程六處街坊。Three.js 解碼整包 287,328 bytes、17,214 tris；Medium 起點送繪 8,904 個場景實例三角形。東京與模組測試 28/28、型別及正式建置通過。Chrome WebGL 於 664、2050、3900、4936、7290、9960 m 量得整幀 draw calls 為 Medium 241–429、High 274–528。未重新擷取畫面或測量實機 GPU。
 - [x] Review the Coast, Neon Downtown and Sky Spiral production plans, the Tokyo course brief, the shared Blender pipeline, and the 3× asset catalogue at its pinned commit.
-- [x] Draw and review scene references for the aerial route, scramble crossing, construction S/U bends, rail underpass and lattice tower. Four ImageGen originals and prompts are in `assets-src/tokyo-afterdark/ref/`.
+- [x] Draw and review scene references for the aerial route, scramble crossing, construction S/U bends, rail underpass and lattice tower. Four ImageGen originals and prompts are in `docs/designs/3d-pipeline/track-profiles/tokyo/`.
 - [x] Measure and pin the 10 km layout. `tests/tokyo-route.test.js` failed all three acceptance tests first and passed with the S and 180° U turns, straight rail and finish approaches, and isolated record keys. The focused route, parity, run-out, record and module-size suites passed 31/31.
 - [x] Build the route greybox in Blender 5.2.3 from the live road frame. Saved the editable master and inspected five clay views. Adjusted overhead bounds and the tower camera setback after the first render.
 - [x] Model and render the crossing, tower, railway and construction kit in Blender. Inspect wet-road contrast, the tower silhouette and the uncluttered crossing. Saved editable kit and assembled night-scene masters.

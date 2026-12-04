@@ -8,7 +8,7 @@ The [Japanese neighborhood revision plan](task-8e-tokyo-neighborhood-revision.md
 
 The course retains its 10 km sprint. The open-air crossing is at 0.712 km. A pair of reverse bends runs from 3.12 to 3.64 km and a 180° construction return from 3.73 to 4.59 km. Tokyo Tower stands in the outer plaza at 4.02 km (40.2%), 130 m left of the driving line, after the S-bend approach. The showcase looks toward it from 3.58 km. The active rail underpass is straight and level at 4.88–5.30 km. The final boulevard visibly continues through the finish.
 
-- [ImageGen concepts and prompts](../../../../assets-src/tokyo-afterdark/ref/README.md) cover the aerial view, crossing, construction, rail and tower. The concepts guided the shape and palette. The shared game frame supplied the metres.
+- [ImageGen concepts and prompts](../track-profiles/tokyo/concept-references.md) cover the aerial view, crossing, construction, rail and tower. The concepts guided the shape and palette. The shared game frame supplied the metres.
 - [Asset brief, materials and record keys](../../../../assets-src/tokyo-afterdark/asset-brief.md).
 - [Route plan](../track-profiles/tokyo/06-route-plan.svg), [elevation](../track-profiles/tokyo/07-longitudinal-profile.svg) and [rail cross-section](../track-profiles/tokyo/08-cross-section.svg).
 - The street frames use a blue-hour sky, warm shopfronts, amber construction and rail lights, and orange-red tower steel. The Blender master contains the same route-registered sidewalks and utility wires. Tokyo’s default preset rains.

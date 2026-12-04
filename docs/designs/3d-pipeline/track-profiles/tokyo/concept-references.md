@@ -1,6 +1,6 @@
 # Tokyo Afterdark concept references
 
-The [Japanese neighborhood revision](japanese-neighborhood/README.md) contains the newer concept images, route and minimap draft, and track chooser cover candidate. This page keeps the original images and prompts.
+The [Japanese neighborhood revision](../../../../../assets-src/tokyo-afterdark/ref/japanese-neighborhood/README.md) contains the newer concept images, route and minimap draft, and track chooser cover candidate. This page keeps the original images and prompts.
 
 The built-in ImageGen tool generated these production references. Road and building dimensions come from the shared game frame and the Blender asset brief. The aerial is a compressed view of the districts, and the split rail and tower view is a pair of independent driver-height compositions.
 
