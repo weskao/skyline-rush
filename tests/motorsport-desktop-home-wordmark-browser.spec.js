@@ -1,3 +1,4 @@
+import { ciTimeout } from './helpers/ci.js';
 import { expect, waitForHome } from './helpers/test.js';
 import { dressedAs, HERO_MODEL, test } from './helpers/gameplay-browser.js';
 
@@ -8,15 +9,15 @@ for (const {locale,viewport,reducedMotion} of [
   test.describe(locale, () => {
     test.use({ viewport, locale, reducedMotion });
     test('paints a readable stacked desktop showroom wordmark without merging controls', async ({ gameplayPage: page }, info) => {
-      test.setTimeout(120_000);
+      test.setTimeout(ciTimeout(120_000));
       await waitForHome(page);
-      await expect(page.locator('#world')).toHaveAttribute('data-home-showroom','desktop', { timeout:45000 });
-      await expect.poll(() => dressedAs(page), { timeout:30000 }).toBe(HERO_MODEL);
+      await expect(page.locator('#world')).toHaveAttribute('data-home-showroom','desktop', { timeout: ciTimeout(45_000) });
+      await expect.poll(() => dressedAs(page), { timeout: ciTimeout(30_000) }).toBe(HERO_MODEL);
       await page.evaluate(() => document.fonts.ready);
       const brand = page.locator('#intro .intro-wordmark');
       await expect(brand).toBeVisible();
       await expect(page.locator('.topbar .brand')).toBeHidden();
-      await expect(brand.locator(':scope > span')).toHaveCSS('display','grid',{ timeout:5000 });
+      await expect(brand.locator(':scope > span')).toHaveCSS('display','grid',{ timeout: ciTimeout(5_000) });
       await expect(brand.locator('b')).toHaveCSS('color','rgb(255, 158, 95)');
       await expect(brand).toHaveAttribute('href','#intro');
       await expect(brand).toBeInViewport({ ratio:1 });
@@ -44,7 +45,7 @@ for (const {locale,viewport,reducedMotion} of [
       await expect(page.locator('#leave-screen')).toBeHidden();
       await page.screenshot({ path:info.outputPath('desktop-home-masthead.png'),scale:'css',animations:'disabled' });
       await page.emulateMedia({ forcedColors:'active' });
-      await expect(brand.locator(':scope > span')).not.toHaveCSS('display','grid',{ timeout:5000 });
+      await expect(brand.locator(':scope > span')).not.toHaveCSS('display','grid',{ timeout: ciTimeout(5_000) });
       await expect(brand).toBeInViewport({ ratio:1 });
     });
   });
