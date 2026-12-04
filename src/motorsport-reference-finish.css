@@ -1075,3 +1075,24 @@
     }
   }
 }
+
+/* Keep the winning rank dominant on standard desktops, with the original
+   3× driver slot and the roomier podium treatment left intact. */
+@media (min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none) {
+  @media (width < 1600px) or (height < 960px) {
+    body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay[data-action-rail]:not([hidden]):has(#overlay-title[data-outcome="victory"]) {
+      background:
+        radial-gradient(ellipse at 12% 68%, #87461f83, transparent 39%),
+        radial-gradient(ellipse at 89% 13%, #3f78974d, transparent 42%),
+        linear-gradient(123deg, #0c1824ee, #09121eef 54%, #132c40e8);
+      & .overlay-content::before {
+        background-position: left bottom;
+        translate: -8px 6px;
+      }
+      & #overlay-title[data-outcome="victory"] {
+        font-size: clamp(30px, 2.6vw, 45px);
+        margin-block: 6px 4px;
+      }
+    }
+  }
+}

@@ -61,6 +61,24 @@ test('the widescreen victory board fills the stage without covering real awards 
   await expect.poll(async () => (await content.boundingBox()).width).toBeLessThan(1480);
   expect(await shell()).not.toContain('repeating-linear-gradient');
   await expect(next).toBeFocused();
+  // The standard desktop board gives rank the emphasis without upscaling
+  // the background photograph or moving the native progression action.
+  const compact = await content.evaluate(el => {
+    const art = getComputedStyle(el, '::before');
+    return { caption: parseFloat(getComputedStyle(el.querySelector('#overlay-title')).fontSize),
+      art: art.backgroundImage, height: parseFloat(art.height), width: parseFloat(art.width) };
+  });
+  expect(compact.caption).toBeLessThanOrEqual(40);
+  expect(compact.art).toContain('/victory-driver@3x.webp');
+  expect(compact.height).toBe(440);
+  expect(compact.width).toBeLessThanOrEqual(340);
+  await expect(next).toBeInViewport({ ratio: 1 });
+  await page.emulateMedia({ forcedColors: 'active' });
+  await expect(overlay).not.toHaveAttribute('data-action-rail', '');
+  await expect(next).toBeFocused();
+  await page.emulateMedia({ forcedColors: 'none' });
+  await expect(overlay).toHaveAttribute('data-action-rail', '');
+  await expect(next).toBeFocused();
   await page.setViewportSize({ width: 1920, height: 1080 });
   await finish('#again-button', false);
   await expect(overlay).not.toHaveAttribute('data-action-rail', '');
