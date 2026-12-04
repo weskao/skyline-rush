@@ -56,6 +56,7 @@ import './home-concept.css';
 import './home-reference-art.css';
 import './motorsport-reference-finish.css';
 import './tablet-home.css';
+import './desktop-victory-emblem.css';
 import { useHomeDailyDock } from './home-daily-dock.ts';
 
 setupInputModality();

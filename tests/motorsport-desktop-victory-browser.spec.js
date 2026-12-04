@@ -17,7 +17,10 @@ test('capture desktop victory and ordinary result with real settlement',async({g
   await waitForWorldFrame(page);
   const imageryRequests = () => page.evaluate(() =>
     performance.getEntriesByType('resource').filter(entry => new URL(entry.name).pathname.endsWith('/victory-driver@3x.webp')).length);
+  const laurelRequests = () => page.evaluate(() =>
+    performance.getEntriesByType('resource').filter(entry => new URL(entry.name).pathname.endsWith('/victory-laurel.svg')).length);
   expect(await imageryRequests()).toBe(0);
+  expect(await laurelRequests()).toBe(0);
   const overlay = page.locator('#race-overlay');
   const content = overlay.locator('.overlay-content');
   const podiumStyle = () => content.evaluate(element => {
@@ -62,7 +65,25 @@ test('capture desktop victory and ordinary result with real settlement',async({g
         await img.decode();
         return [img.naturalWidth, img.naturalHeight];
       })).toEqual([1020,1320]);
-      await expect(stats.locator(':scope > div').first().locator('strong')).toHaveText(/1\s*\/\s*8/);
+      const rank = stats.locator(':scope > div').first().locator('strong');
+      await expect(rank).toHaveText(/1\s*\/\s*8/);
+      const winnerEmblem = await rank.evaluate(node => {
+        const rankBox = node.getBoundingClientRect(), row = node.parentElement.getBoundingClientRect();
+        const left = getComputedStyle(node, '::before'), right = getComputedStyle(node, '::after');
+        return {
+          size: parseFloat(getComputedStyle(node).fontSize), width: rankBox.width,
+          fits: rankBox.left >= row.left && rankBox.right <= row.right,
+          sides: [left, right].map(style => ({ source: style.backgroundImage, hit: style.pointerEvents })),
+        };
+      });
+      expect(winnerEmblem.size).toBeGreaterThanOrEqual(136);
+      expect(winnerEmblem.fits).toBe(true);
+      expect(winnerEmblem.width).toBeGreaterThanOrEqual(300);
+      for (const side of winnerEmblem.sides) {
+        expect(side.source).toContain('/victory-laurel.svg');
+        expect(side.hit).toBe('none');
+      }
+      await expect.poll(laurelRequests).toBe(1);
       const next = overlay.locator('#next-button');
       await expect(next).toBeInViewport({ratio:1});
       await expect(overlay).toHaveAttribute('data-action-rail','');
@@ -102,7 +123,9 @@ test('capture desktop victory and ordinary result with real settlement',async({g
       await expect(overlay).not.toHaveAttribute('data-action-rail','');
       expect(art.image).toBe('none');
       await expect(stats.locator('.result-trophy-art')).toHaveCount(0);
-      await expect(stats.locator(':scope > div').first().locator('strong')).toHaveText(/8\s*\/\s*8/);
+      const rank = stats.locator(':scope > div').first().locator('strong');
+      await expect(rank).toHaveText(/8\s*\/\s*8/);
+      expect(await rank.evaluate(node => getComputedStyle(node, '::before').backgroundImage)).toBe('none');
     }
     await page.screenshot({path:info.outputPath('desktop-results-'+kind+'.png'),scale:'css'});
   }

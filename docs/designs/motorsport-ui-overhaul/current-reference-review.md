@@ -281,3 +281,13 @@ covered separate native 44px controls, the clear driving line, Airflow
 avoidance, pause and resume. The compact phone test still reads the real
 42% from the same course state. This is responsive browser evidence, not
 physical acceptance or a similarity score.
+
+### Wide desktop victory emphasis
+
+The reference uses the winning position as its main visual. At 1440 × 900, the
+real result now uses a larger rank with an authored scalable gold laurel on
+each side. It still reads the same live position, time, reward receipt and
+best record. The graphic is decorative, starts loading only for a genuine
+wide desktop victory, and stays absent on an ordinary finish. English and
+Traditional Chinese browser runs covered both outcomes, the sign-in prompt,
+the existing full-size result actions, and focus across a compact resize.
