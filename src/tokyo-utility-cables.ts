@@ -3,7 +3,7 @@ import type { TokyoPlacement } from './tokyo-layout.ts';
 import { tokyoLayout } from './tokyo-clearance.ts';
 import { trackFrame } from './track-paths.ts';
 
-const districts = [[535, 860], [1376, 3080], [4630, 5450]] as const;
+const districts = [[535, 860], [1376, 3080], [4630, 5450], [7150, 8150]] as const;
 
 export const tokyoUtilityDistrict = (at: number) =>
   districts.some(([from, to]) => from - 225 <= at && at < to + 125);

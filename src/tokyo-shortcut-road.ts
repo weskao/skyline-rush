@@ -45,9 +45,9 @@ function builder() {
 }
 
 /** Street level under a branch point, relative to it, from the main road's nearest station (verge drop -0.12 m). */
-function groundBelow(main: ClassicRoad, f: Frame, near: { station: number }) {
+export function groundBelow(main: ClassicRoad, f: Pick<Frame, 'point'>, near: { station: number }, behind = 24, ahead = 48) {
   let best = Infinity, station = near.station;
-  for (let s = near.station - 24; s <= near.station + 48; s += 2) {
+  for (let s = near.station - behind; s <= near.station + ahead; s += 2) {
     const [x, z] = main.point(s);
     const distance = Math.hypot(x - f.point.x, z - f.point.z);
     if (distance < best) {

@@ -2,6 +2,7 @@ import { profileRoad } from './track-profile-road.ts';
 import { blocksTokyoShortcut, TOKYO_SHORTCUTS, tokyoShortcutFrame } from './tokyo-shortcuts.ts';
 import { TOKYO_WORKSITE, tokyoWorksiteGround } from './tokyo-worksite.ts';
 import { TOKYO_FOOTPRINTS } from './tokyo-footprints.ts';
+import { addTokyoShopBicycles, addTokyoStreetDensity, addTokyoViaductStreets } from './tokyo-street-density.ts';
 import type { TOKYO_PIECES } from './model-manifest-tokyo.ts';
 
 type Piece = (typeof TOKYO_PIECES)[number];
@@ -151,6 +152,8 @@ export function tokyoPlacements(): TokyoPlacement[] {
     rows.push({ piece: 'office_mid', at, lateral: -213 - 23 * Math.sin(at * .008), yaw: Math.PI / 2,
       scale: [.88, .39 + .14 * Math.cos(at * .031), .85] });
   }
+  addTokyoStreetDensity(rows);
+  addTokyoShopBicycles(rows);
   const road = profileRoad('tokyo')!;
   const clearRows = rows.filter(clearsTokyoShortcuts);
 
@@ -165,6 +168,7 @@ export function tokyoPlacements(): TokyoPlacement[] {
         at, lateral, yaw: -side * Math.PI / 2, scale: [1.05, .92 + .1 * Math.cos(plot), 1] });
     }
   }
+  addTokyoViaductStreets(clearRows);
   for (const item of clearRows) groundTokyoItem(item);
   return clearRows;
 }
