@@ -1,4 +1,5 @@
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, type Material } from 'three';
+import type { ClassicRoad } from './classic-road-routes.ts';
 import { profileRoad } from './track-profile-road.ts';
 import { TOKYO_BRANCH_LANE, TOKYO_SHORTCUTS, tokyoShortcutFrame } from './tokyo-shortcuts.ts';
 
@@ -10,23 +11,93 @@ const steel = [.28, .30, .31] as const;
 const gutter = [.075, .093, .095] as const;
 const paving = [.135, .15, .15] as const;
 const verge = [.067, .081, .076] as const;
+const capstone = [.27, .285, .28] as const;
+const bay = [.165, .19, .2] as const;
+const soffit = [.115, .13, .135] as const;
+const grate = [.03, .036, .04] as const;
+const lamp = [1, .67, .32] as const;
 type Frame = ReturnType<typeof tokyoShortcutFrame>;
+type Builder = ReturnType<typeof builder>;
+
+/** Shortcut B stands on retained fill until its deck clears the street by this much, then on piers. */
+export const TOKYO_VIADUCT = { piers: 2.8, slab: -1.25, crosshead: -2.05, pierEvery: 5 } as const;
+
+function builder() {
+  const vertices: number[] = [], colors: number[] = [], base: number[] = [], trim: number[] = [];
+  function quad(color: Color, corners: readonly (readonly [Frame, number, number])[]) {
+    const index = vertices.length / 3;
+    for (const [f, offset, height] of corners) {
+      vertices.push(f.point.x + f.right[0] * offset, f.point.y + height, f.point.z + f.right[2] * offset);
+      colors.push(...color);
+    }
+    (color === asphalt ? base : trim).push(index, index + 1, index + 2, index + 1, index + 3, index + 2);
+  }
+  /** A strip between two frames; equal offsets with different heights make a wall. */
+  function ribbon(a: Frame, b: Frame, left: number, right: number, y: number, color: Color, endY = y) {
+    const [first, second] = left > right ? [[right, endY], [left, y]] as const : [[left, y], [right, endY]] as const;
+    quad(color, [[a, ...first], [a, ...second], [b, ...first], [b, ...second]]);
+  }
+  /** A face across one frame, closing the ends of a pier. */
+  function face(f: Frame, left: number, right: number, top: number, bottom: number, color: Color) {
+    quad(color, [[f, left, top], [f, right, top], [f, left, bottom], [f, right, bottom]]);
+  }
+  return { vertices, colors, base, trim, ribbon, face };
+}
+
+/** Street level under a branch point, relative to it, from the main road's nearest station (verge drop -0.12 m). */
+function groundBelow(main: ClassicRoad, f: Frame, near: { station: number }) {
+  let best = Infinity, station = near.station;
+  for (let s = near.station - 24; s <= near.station + 48; s += 2) {
+    const [x, z] = main.point(s);
+    const distance = Math.hypot(x - f.point.x, z - f.point.z);
+    if (distance < best) {
+      best = distance;
+      station = s;
+    }
+  }
+  near.station = station;
+  return main.elevation!(station) - .12 - f.point.y;
+}
+
+function pier(mesh: Builder, a: Frame, b: Frame, ground: number) {
+  const { slab, crosshead } = TOKYO_VIADUCT;
+  for (const side of [-1, 1]) {
+    mesh.ribbon(a, b, side * 1.1, side * 1.1, ground - .2, concrete, crosshead);
+    mesh.ribbon(a, b, side * 4.6, side * 4.6, crosshead, concrete, slab);
+  }
+  mesh.ribbon(a, b, -4.6, 4.6, crosshead, bay);
+  for (const f of [a, b]) {
+    mesh.face(f, -1.1, 1.1, crosshead, ground - .2, bay);
+    mesh.face(f, -4.6, 4.6, slab, crosshead, bay);
+  }
+}
+
+/** Parapets with pipe rails, kerb grates, lamps and joints; retained fill where low, a slab on piers where high. */
+function viaductSegment(mesh: Builder, at: (i: number) => Frame, i: number, ground: number) {
+  const previous = at(i - 1), next = at(i);
+  const elevated = ground < -TOKYO_VIADUCT.piers;
+  for (const side of [-1, 1]) {
+    mesh.ribbon(previous, next, 5.18 * side, 5.18 * side, .071, concrete, 1);
+    mesh.ribbon(previous, next, 5.18 * side, 5.52 * side, 1, capstone);
+    // The outer face is the retaining wall down to the street, or the slab fascia once piers carry the deck.
+    mesh.ribbon(previous, next, 5.52 * side, 5.52 * side, elevated ? TOKYO_VIADUCT.slab : ground - .2, i % 2 ? bay : concrete, 1);
+    mesh.ribbon(previous, next, 5.36 * side, 5.36 * side, 1.3, steel, 1.42);
+    mesh.ribbon(previous, next, 5.36 * side, 5.36 * side, 1.12, steel, 1.17);
+    if (i % 2 === 0) {
+      mesh.ribbon(at(i - .03), next, 5.36 * side, 5.36 * side, 1, steel, 1.42);
+      mesh.ribbon(at(i - .7), at(i - .55), 4.62 * side, 5 * side, .074, grate);
+    }
+    if (i % 3 === 0) mesh.ribbon(at(i - .5), at(i - .44), 5.17 * side, 5.17 * side, .52, lamp, .66);
+  }
+  if (elevated) mesh.ribbon(previous, next, -5.52, 5.52, TOKYO_VIADUCT.slab, soffit);
+  if (i % 12 === 6) mesh.ribbon(at(i - .04), next, -4.32, 4.32, .062, gutter);
+  if (elevated && i % TOKYO_VIADUCT.pierEvery === 0) pier(mesh, at(i - .12), at(i + .12), ground);
+}
 
 export function tokyoShortcutMeshes() {
   const main = profileRoad('tokyo')!;
   return TOKYO_SHORTCUTS.map(branch => {
-    const vertices: number[] = [], colors: number[] = [], base: number[] = [], trim: number[] = [];
-    function ribbon(a: Frame, b: Frame, left: number, right: number, y: number, color: Color, endY = y) {
-      const index = vertices.length / 3;
-      const edges = [[left, y], [right, endY]] as const;
-      for (const f of [a, b]) {
-        for (const [offset, height] of left > right ? [edges[1], edges[0]] : edges) {
-          vertices.push(f.point.x + f.right[0] * offset, f.point.y + height, f.point.z + f.right[2] * offset);
-          colors.push(...color);
-        }
-      }
-      (color === asphalt ? base : trim).push(index, index + 1, index + 2, index + 1, index + 3, index + 2);
-    }
+    const mesh = builder(), { ribbon } = mesh;
     function approach(at: number): Frame {
       const [x, z] = main.point(at, TOKYO_BRANCH_LANE), h = main.heading(at);
       return { point: { x, y: main.elevation!(at), z }, right: [Math.cos(h), 0, Math.sin(h)], forward: [0, 0, -1], up: [0, 1, 0] };
@@ -41,6 +112,7 @@ export function tokyoShortcutMeshes() {
     }
 
     const at = (i: number) => tokyoShortcutFrame(branch, branch.from + (branch.to - branch.from) * i / 144);
+    const near = { station: branch.from };
     let previous = at(0);
     for (let i = 1; i <= 144; i++) {
       const next = at(i);
@@ -49,20 +121,16 @@ export function tokyoShortcutMeshes() {
       for (const side of [-1, 1]) {
         ribbon(previous, next, 4.32 * side, 4.47 * side, .07, amber);
         ribbon(previous, next, 4.47 * side, 5.18 * side, .071, concrete);
-        if (!separated) continue;
-        if (branch.id === 'A') {
-          ribbon(previous, next, 5.18 * side, 5.52 * side, .073, gutter);
-          ribbon(previous, next, 5.52 * side, 8.5 * side, .09, paving);
-          ribbon(previous, next, 8.5 * side, 15 * side, .028, verge, -.12);
-        } else {
-          ribbon(previous, next, 5.18 * side, 5.18 * side, -.95, concrete, .45);
-          ribbon(previous, next, 5.18 * side, 4.98 * side, .45, steel);
-          if (i % 4 === 0) ribbon(previous, next, 4.98 * side, 4.83 * side, .451, amber);
-        }
+        if (!separated || branch.id !== 'A') continue;
+        ribbon(previous, next, 5.18 * side, 5.52 * side, .073, gutter);
+        ribbon(previous, next, 5.52 * side, 8.5 * side, .09, paving);
+        ribbon(previous, next, 8.5 * side, 15 * side, .028, verge, -.12);
       }
+      if (separated && branch.id === 'B') viaductSegment(mesh, at, i, groundBelow(main, next, near));
       if (i % 4 < 2) ribbon(previous, next, -.085, .085, .064, concrete);
       previous = next;
     }
+    const { vertices, colors, base, trim } = mesh;
     return { id: branch.id, vertices, colors, indices: [...base, ...trim], baseCount: base.length };
   });
 }

@@ -14,7 +14,7 @@ from kit_geometry import Piece, delivery_materials
 from kit_pieces import barrier, crane, facade, rail_span, rail_span_detail, service_hall, tower, train
 from street_furniture import (
     crossing_signal, rail_bed, sidewalk_guard, station_bicycle_rack, street_planter, street_tree, vending, viaduct,
-    work_site_fence,
+    work_site_fence, work_site_props,
 )
 
 
@@ -53,6 +53,7 @@ def build():
         "sidewalk_guard": sidewalk_guard,
         "street_planter": street_planter,
         "work_site_fence": work_site_fence,
+        "work_site_props": work_site_props,
         "station_bicycle_rack": station_bicycle_rack,
         "retail_corner": lambda p: facade(p, "corner"),
         "office_mid": lambda p: facade(p, "mid"),

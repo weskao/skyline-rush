@@ -149,6 +149,26 @@ test('Tokyo crossing has continuous low-rise frontage on both approaches without
   }
 });
 
+test('High tier joins the crossing frontage into one street wall but leaves both alley mouths open', () => {
+  const frontage = new Set(['house_gable', 'house_hip', 'noren_shop']);
+  for (const [side, alley] of [[-1, 632], [1, 788]]) {
+    const at = tokyoPlacements().filter(item => frontage.has(item.piece) && Math.sign(item.lateral) === side &&
+      item.at >= 550 && item.at <= 860).map(item => item.at).sort((a, b) => a - b);
+    for (let i = 1; i < at.length; i++) {
+      const gap = at[i] - at[i - 1], mouth = at[i - 1] < alley && at[i] > alley;
+      assert.ok(mouth ? gap >= 24 : gap <= 18, `crossing side ${side}: ${gap} m between ${at[i - 1]} and ${at[i]}`);
+    }
+  }
+});
+
+test('no tall office towers over the crossing, the homes, the tower plaza, the worksite or the stations', () => {
+  const lowRise = at => (at >= 520 && at <= 950) || (at >= 1300 && at <= 3120) || (at >= 3360 && at <= 4600) ||
+    (at >= TOKYO_RAIL.from - 100 && at <= TOKYO_RAIL.to + 100);
+  const near = tokyoPlacements().filter(item => item.piece === 'office_tall' && !item.branch &&
+    lowRise(item.at) && Math.abs(item.lateral) < 100);
+  assert.deepEqual(near.map(item => [item.at, item.lateral]), []);
+});
+
 test('the residential side street reaches the main shoulder at road level', () => {
   const street = createTokyoStreets(600, 720, 'high');
   const { point, right } = trackFrame('tokyo', 632, true);

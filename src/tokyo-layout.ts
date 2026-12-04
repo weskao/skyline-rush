@@ -1,5 +1,6 @@
 import { profileRoad } from './track-profile-road.ts';
 import { blocksTokyoShortcut, TOKYO_SHORTCUTS, tokyoShortcutFrame } from './tokyo-shortcuts.ts';
+import { TOKYO_WORKSITE, tokyoWorksiteGround } from './tokyo-worksite.ts';
 import type { TOKYO_PIECES } from './model-manifest-tokyo.ts';
 
 type Piece = (typeof TOKYO_PIECES)[number];
@@ -48,7 +49,7 @@ export function tokyoPlacements(): TokyoPlacement[] {
   }
   addStreetFrontages(rows);
   for (const [bay, at] of [3900, 4020, 4140, 4260, 4380].entries()) {
-    rows.push({ piece: 'service_hall', at, lateral: 42 + bay % 3 * 5, yaw: Math.PI / 2,
+    rows.push({ piece: 'service_hall', at, lateral: 46 + bay % 3 * 5, yaw: Math.PI / 2,
       scale: [1 + bay % 2 * .17, .78 + bay % 3 * .22, 1] });
   }
   rows.push({ piece: 'work_crane', at: 4052, lateral: 61 }, { piece: 'work_crane', at: 4312, lateral: 66, yaw: Math.PI });
@@ -74,11 +75,12 @@ export function tokyoPlacements(): TokyoPlacement[] {
       const type = (index + (side === 1 ? 1 : 0)) % 3;
       const station = isTokyoStationDistrict(at);
       const crossing = at >= 520 && at <= 950;
-      const worksite = side === 1 && at >= 3730 && at <= 4600;
-      const lowSkyline = station || crossing || worksite;
+      // Two-storey homes, the tower approach and the worksite keep their offices back as a low skyline.
+      const setBack = crossing || (at >= 1300 && at <= 3120) || (at >= 3360 && at <= 4600);
+      const lowSkyline = station || setBack;
       const piece = type === 2 ? 'retail_corner' : type === 1 || lowSkyline ? 'office_mid' : 'office_tall';
       const variation = 1 + Math.sin(index * 2.83 + side) * .18;
-      const offset = station ? 48 + index % 3 * 9 : (crossing || worksite ? 114 : 63) + index % 4 * 14;
+      const offset = station ? 70 + index % 3 * 9 : (setBack ? 114 : 63) + index % 4 * 14;
       rows.push({ piece, at: at + side * 14, lateral: side * offset, yaw: -side * Math.PI / 2,
         scale: [1 + (index % 3) * .08, variation * (lowSkyline ? .62 : 1) + side * .12, variation] });
     }
@@ -169,6 +171,13 @@ export function tokyoPlacements(): TokyoPlacement[] {
         at, lateral, yaw: -side * Math.PI / 2, scale: [1.05, .92 + .1 * Math.cos(plot), 1] });
     }
   }
+  // Everything behind the inner sidewalk of the S/U return stands on the graded courses, bank or platform.
+  for (const item of clearRows) {
+    if (item.branch || item.height !== undefined || item.lateral <= 21.9) continue;
+    if (item.at < TOKYO_WORKSITE.from || item.at > TOKYO_WORKSITE.to) continue;
+    const ground = tokyoWorksiteGround(item.at, item.lateral);
+    if (ground > 0) item.height = ground;
+  }
   return clearRows;
 }
 
@@ -182,7 +191,8 @@ function addStreetFrontages(rows: TokyoPlacement[]): void {
   for (const [index, frontages] of homes.entries()) {
     const side = index === 0 ? -1 : 1;
     for (const [plot, [at, piece]] of frontages.entries()) {
-      rows.push({ piece, at, lateral: side * (22.4 + (plot % 3) * .65), yaw: -side * Math.PI / 2,
+      // Forecourt slabs stop behind the tactile strip (17.35-17.68 m) so the guidance paving stays visible.
+      rows.push({ piece, at, lateral: side * (22.9 + (plot % 3) * .65), yaw: -side * Math.PI / 2,
         scale: [1.04 + (plot % 2) * .08, .91 + (plot % 3) * .06, 1] });
     }
   }
@@ -191,9 +201,24 @@ function addStreetFrontages(rows: TokyoPlacement[]): void {
     [4694, -1], [4732, 1], [4781, 1], [5357, -1], [5418, 1]] as const) {
     rows.push({ piece: 'street_planter', at, lateral: side * 20.1, yaw: -side * Math.PI / 2, highOnly: true });
   }
+  // The fence runs along the upper retaining-course cap; gate gaps every ninth panel.
   for (let at = 3775, plot = 0; at < 4500; at += 15, plot++) {
     if (plot % 9 === 8) continue;
-    rows.push({ piece: 'work_site_fence', at, lateral: 23.6 + (plot % 3) * .8, highOnly: true });
+    rows.push({ piece: 'work_site_fence', at, lateral: 23.3, highOnly: true });
+  }
+  // Site offices, lamp masts and cones stand on the platform between the service halls.
+  for (const [plot, at] of [3820, 3955, 4085, 4200, 4320, 4440].entries()) {
+    rows.push({ piece: 'work_site_props', at, lateral: 33.5, yaw: (plot % 3 - 1) * .08, highOnly: true,
+      scale: [1, 1, .94 + (plot % 3) * .06] });
+  }
+  // Infill keeps both crossing approaches a connected two-storey street wall; the alley mouths stay open.
+  for (const [side, stations] of [[-1, [567, 593, 620, 644, 668, 683, 711, 723, 735, 747, 758, 781, 792, 819, 847]],
+    [1, [566, 594, 621, 636, 664, 676, 689, 702, 714, 739, 769, 802, 830, 858]]] as const) {
+    for (const [plot, at] of stations.entries()) {
+      const piece = (['house_gable', 'noren_shop', 'house_hip'] as const)[(plot + (side > 0 ? 1 : 0)) % 3]!;
+      rows.push({ piece, at, lateral: side * (22.9 + (plot % 4) * .4), yaw: -side * Math.PI / 2, highOnly: true,
+        scale: [.98 + (plot % 3) * .05, .84 + (plot % 4) * .07, 1] });
+    }
   }
   for (const [at, lateral] of [[4818, -24], [4858, -22], [5311, 22.5], [5367, 21.8]] as const) {
     rows.push({ piece: 'station_bicycle_rack', at, lateral, yaw: -Math.sign(lateral) * Math.PI / 2, highOnly: true });

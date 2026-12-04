@@ -1,5 +1,6 @@
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three';
 import { TOKYO_SIDE_STREETS } from './tokyo-layout.ts';
+import { TOKYO_WORKSITE, tokyoWorksiteSection } from './tokyo-worksite.ts';
 import { trackFrame } from './track-paths.ts';
 
 export type TokyoStreetQuality = 'medium' | 'high';
@@ -27,6 +28,12 @@ const homes = ['373c42', '847b68', '655d50', 'ac8c50', '655d50', '4c5046', '3e45
 const station = ['313d49', '747a78', '606767', 'c6a252', '606767', '4c5c5e', '3a4953', '263041'].map(hex => new Color('#' + hex));
 const park = ['34414e', '75766e', '565953', 'b49556', '565953', '394e3e', '314638', '273d37'].map(hex => new Color('#' + hex));
 const alley = new Color('#323d49');
+// Drainage channel, course face, cap, upper face, cap, planted bank, site platform.
+const worksite = ['2b3338', '6f716b', '8e8d85', '676963', '8e8d85', '34483a', '4b4841'].map(hex => new Color('#' + hex));
+
+type Band = readonly [near: number, far: number, nearY: number, farY: number];
+const profile = (station: number, graded: boolean): readonly Band[] =>
+  graded ? [...bands.slice(0, 5), ...tokyoWorksiteSection(station)] : bands;
 
 function streetPalette(distance: number, side: number) {
   if (distance >= 1376 && distance < 3120) return homes;
@@ -52,14 +59,20 @@ export function createTokyoStreets(start: number, end: number, quality: TokyoStr
       const centre = (sorted[i]! + sorted[i + 1]!) / 2;
       const palette = streetPalette(centre, side);
       const open = TOKYO_SIDE_STREETS.some(link => link.side === side && link.from <= centre && centre < link.to);
-      for (const [column, [near, far, nearY, farY]] of bands.entries()) {
+      const graded = side > 0 && TOKYO_WORKSITE.from <= centre && centre < TOKYO_WORKSITE.to;
+      const sections = [profile(sorted[i]!, graded), profile(sorted[i + 1]!, graded)] as const;
+      for (const [column, [near, far]] of sections[0].entries()) {
         const shade = quality === 'high' && column >= 2 && column <= 6
           ? .975 + .065 * Math.sin((start + i) * 2.5 + side)
           : 1;
         const useAlley = open && far <= 48;
-        color.copy(useAlley ? alley : palette[column]!).multiplyScalar(shade);
+        // Alternate the concrete bays of the retaining courses so their joints read on every segment.
+        const joint = graded && column >= 6 && column <= 9 ? (i % 2 ? .93 : 1.04) : 1;
+        color.copy(useAlley ? alley : graded && column >= 5 ? worksite[column - 5]! : palette[column]!)
+          .multiplyScalar(shade * joint);
         const base = positions.length / 3;
-        for (const { point, right, up } of [frames[i]!, frames[i + 1]!]) {
+        for (const [end, { point, right, up }] of [frames[i]!, frames[i + 1]!].entries()) {
+          const [, , nearY, farY] = sections[end]![column]!;
           for (const [lateral, elevation] of [[near, nearY], [far, farY]] as const) {
             const height = useAlley ? -.12 : elevation;
             positions.push(point.x + right[0] * side * lateral + up[0] * height,

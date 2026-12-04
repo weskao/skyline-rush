@@ -25,6 +25,30 @@ def work_site_fence(piece):
         panel(piece, y, -.091, .76, .84, .12, -1, "f2d392", along_y=True)
 
 
+def work_site_props(piece):
+    # Site gate kit on the platform: stacked prefab office, flood-lamp mast, cones and a tarp-covered stack.
+    # The road face is -X; +Y follows the road.
+    for z in (1.29, 3.87):
+        piece.box((0, 0, z), (2.4, 5.4, 2.55), "c3c1b6")
+    piece.box((0, 0, 5.2), (2.52, 5.52, .12), "3c4448")
+    for y in (-1.6, 0, 1.6):
+        panel(piece, y, -1.21, 4.05, 1.1, .95, -1, "e9c58c", 2, along_y=True)
+        panel(piece, y, -1.21, 1.5, 1.1, .95, -1, "39434a", along_y=True)
+    panel(piece, 0, -1.215, 2.79, 5.3, .07, -1, "5b6567", along_y=True)
+    piece.add([(-1.25, 4.75, .05), (-.4, 4.75, .05), (-.4, 2.75, 2.6), (-1.25, 2.75, 2.6)],
+              [(0, 1, 2, 3), (3, 2, 1, 0)], "6e7472")
+    piece.beam((-1.28, 4.75, 1), (-1.28, 2.75, 3.55), .05, "a9b0ad")
+    piece.box((-.6, -4.2, .15), (.9, .9, .3), "d29135")
+    piece.cylinder(-.6, -4.2, .3, .08, 6.7, "5f6868", top=.06, sides=6)
+    piece.box((-.72, -4.2, 7.1), (.28, 1.4, .46), "30373a")
+    panel(piece, -4.2, -.87, 7.1, 1.24, .32, -1, "fff0c8", 2, along_y=True)
+    for y in (-2.4, -.4, 1.6):
+        piece.cylinder(-2.1, y, 0, .17, .7, "d9642c", top=.035, sides=6)
+        piece.cylinder(-2.1, y, .34, .112, .13, "e6e2d6", top=.094, sides=6)
+    piece.box((1.85, -1.1, .36), (1.1, 1.2, .72), "8a6f4c")
+    piece.tier(0, (1.2, 1.4), 1.05, .14, "3d6a86", top_size=(1.0, 1.2), at=(1.85, 1.05))
+
+
 def station_bicycle_rack(piece):
     piece.box((0, .13, .055), (3.86, .82, .11), "686e6b")
     for x in (-1.28, 0, 1.28):
