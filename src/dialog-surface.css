@@ -106,3 +106,50 @@ body:is([data-phase="paused"], [data-phase="finished"]):not([data-tutorial])
     #race-overlay:not([hidden], [data-action-rail], :has(#overlay-title[data-outcome="victory"]))
     .overlay-buttons :is(button, a):focus-visible { outline-color: Highlight; }
 }
+
+/* Pause remains live over the track. The angled plate is paint-only: it does
+   not change the action order, focus ring, hit target, or landscape height. */
+@media (forced-colors: none) {
+  body[data-phase="paused"]:not([data-tutorial], [data-fold-axis]) #race-overlay .overlay-content {
+    position: relative;
+    isolation: isolate;
+  }
+  body[data-phase="paused"]:not([data-tutorial], [data-fold-axis]) #race-overlay .overlay-content::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    z-index: -1;
+    inset: -18px -14px;
+    clip-path: polygon(0 15px, 15px 0, 100% 0, 100% calc(100% - 20px),
+      calc(100% - 20px) 100%, 0 100%);
+    background:
+      linear-gradient(96deg, #f9b676 0, #e98652 18%, transparent 62%) left top / 100% 2px no-repeat,
+      linear-gradient(90deg, #43627887, #a8cbd343 66%, #48607475) left bottom / 100% 1px no-repeat,
+      linear-gradient(146deg, #29485ad9 0, #132839ed 41%, #0c1a28ee 82%, #182c3bef);
+    box-shadow: inset 1px 0 #86b5c44a, inset -1px 0 #63889c4a;
+  }
+  body[data-phase="paused"]:not([data-tutorial]) #race-overlay .overlay-route::before {
+    content: "";
+    display: inline-block;
+    vertical-align: -1px;
+    width: 8px;
+    height: 8px;
+    margin-inline-end: 8px;
+    border-inline: 2px solid #ffb675;
+  }
+  body[data-phase="paused"]:not([data-tutorial])
+    #race-overlay:not([hidden]) .overlay-buttons #pause-leave:not(:disabled) {
+    color: #ffd8c4;
+    border-color: #9c6e64;
+  }
+  @media (min-width: 1000px) and (min-height: 600px) {
+    body[data-phase="paused"]:not([data-tutorial], [data-fold-axis]) #race-overlay .overlay-content::before {
+      inset: -26px -38px;
+    }
+  }
+  @media (orientation: landscape) and (max-height: 500px) {
+    body[data-phase="paused"]:not([data-tutorial], [data-fold-axis]) #race-overlay .overlay-content::before {
+      inset: -8px -10px;
+    }
+  }
+}

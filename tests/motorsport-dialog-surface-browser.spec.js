@@ -89,6 +89,7 @@ for (const [name, viewport] of [
 
 for (const [name, viewport] of [
   ['desktop', { width: 1440, height: 900 }],
+  ['phone portrait', { width: 390, height: 844 }],
   ['short phone landscape', { width: 743, height: 340 }],
 ]) {
   test.describe(name, () => {
@@ -109,6 +110,19 @@ for (const [name, viewport] of [
       await expect(resume).toBeFocused();
       await expectReachable(resume);
       await expect(overlay).toHaveCSS('background-image', /^radial-gradient\(/);
+      const plate = () => overlay.locator('.overlay-content').evaluate(el => {
+        const paint = getComputedStyle(el, '::before');
+        return { clip: paint.clipPath, pointer: paint.pointerEvents };
+      });
+      await expect.poll(plate).toEqual({ clip: expect.stringMatching(/^polygon/), pointer: 'none' });
+      await expectReachable(overlay.locator('#again-button'));
+      await expectReachable(overlay.locator('#pause-leave'));
+      if (name === 'desktop') {
+        await page.emulateMedia({ forcedColors: 'active' });
+        await expect.poll(async () => (await plate()).clip).toBe('none');
+        await expect(resume).toBeFocused();
+        await page.emulateMedia({ forcedColors: 'none' });
+      }
       const steel = await overlay.locator('#again-button').evaluate(button => getComputedStyle(button).backgroundImage);
       expect(steel).toContain('rgb(43, 70, 89)');
       await capture(page, info, 'pause-overlay');
@@ -124,6 +138,7 @@ for (const [name, viewport] of [
       await settled(overlay.locator('.overlay-content'));
       expect(await page.evaluate(() => window.gameplay.race.result.position)).toBeGreaterThan(1);
       await expect(overlay).toHaveCSS('background-image', /^radial-gradient\(/);
+      await expect.poll(async () => (await plate()).clip).toBe('none');
       const again = overlay.locator('#again-button');
       await expectReachable(again);
       await capture(page, info, 'ordinary-results-overlay');
