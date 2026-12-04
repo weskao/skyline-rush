@@ -313,3 +313,11 @@ files. Browser checks covered both languages, keyboard selection and focus,
 1280-pixel and forced-colors fallback, and all three portrait tablet sizes.
 The other mode rows still scroll below the primary choices; this is not an
 edge-to-edge replica of the concept.
+
+The second visual pass adds a dark diagonal steel stage, a warm chevron at
+the genuine mode description, and a brighter, higher artwork crop within the
+same three slanted plates. It reuses the existing deferred WebPs; neither
+the native modes nor the compact and forced-colors layouts require new
+artwork or interaction. At 1440 × 900 the stronger car silhouettes and
+diagonal accents are visible in both locales, while the extra mode rows,
+actual track content and readable localized labels intentionally remain.
