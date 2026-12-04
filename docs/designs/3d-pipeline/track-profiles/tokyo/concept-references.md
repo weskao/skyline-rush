@@ -1,31 +1,14 @@
-# Tokyo Afterdark concept references
+# 東京夜行 · 場景圖集
 
-The [Japanese neighborhood revision](../../../../../assets-src/tokyo-afterdark/ref/japanese-neighborhood/README.md) contains the newer concept images, route and minimap draft, and track chooser cover candidate. This page keeps the original images and prompts.
+[日式街區參考圖與提示詞](neighborhood-references.md)用於建築、配色和照明。以下六張圖從本版的 Blender 夜景輸出，使用遊戲路線和場景模型定位。遊戲內的即時光照與特效會隨畫質調整。
 
-The built-in ImageGen tool generated these production references. Road and building dimensions come from the shared game frame and the Blender asset brief. The aerial is a compressed view of the districts, and the split rail and tower view is a pair of independent driver-height compositions.
+| 路段 | Blender 場景 |
+| --- | --- |
+| 路口 | [斑馬線、沿街店面](scene-review/crossing.webp) |
+| 捷徑 A | [住宅巷弄](scene-review/shortcut-a.webp) |
+| 工區 | [施工彎道](scene-review/construction.webp) |
+| 鐵塔 | [東京鐵塔廣場](scene-review/tower.webp) |
+| 鐵道 | [高架鐵道下穿](scene-review/rail.webp) |
+| 捷徑 B | [高架支線](scene-review/shortcut-b.webp) |
 
-The playable tower is at 4.02 km. The original prompts below record the placement used in the reference sheet.
-
-## aerial
-
-[aerial.png](aerial.png)
-
-Use case: stylized-concept. A wide, polished aerial environment concept painting for the original Skyline Rush race course Tokyo Afterdark. Oblique architectural aerial cutaway view of a rainy blue-hour Tokyo-inspired district, dense but believable human-scale buildings. Draw one clearly readable continuous point-to-point racing road, foreground scramble crossing and layered cyan LED facades, left-to-right S through an amber lit construction site, a rounded wide 180-degree return wrapping an island of construction, then a flat steel railway underpass, then clear boulevard sprint toward an original warm vermilion tapered lattice broadcast tower beside the finish. Never interpenetrate buildings or abruptly stop road; draw the onward road beyond finish. Street widths believable for racing, crosswalk marks and crisp kerb edges. Cool navy and aqua, sodium amber service district, a warm red-lit tower, wet asphalt reflections, muted magenta as accent. Strong scale, precise silhouettes and navigation readability, seamless beautiful 3D game level concept, no HUD, no brand marks, no text labels. Landscape frame.
-
-## crossing
-
-[crossing.png](crossing.png)
-
-Use case: stylized-concept. Game environment production concept for original Skyline Rush Tokyo Afterdark. Wide street-level driver-height image, symmetrical but varied Tokyo-inspired scramble crossing viewed from its approach, one continuous four-lane race road fully visible. Crisp zebra crosswalks converge around a clear main racing corridor, layered podium retail architecture with narrow storefronts and tall air-well, cyan and cobalt LED billboards on dark glass above, restrained hot pink trim, authentic tiny warm-lit noodle bars, signal arms and railings away from driving space. Wet graphite asphalt, intentional soft reflections, moderate cinematic mist, deep readable shadows, simulated game-camera composition. Renderable architectural volumes with real geometry and coherent lighting. No people or cars obstructing lane, no UI, no logos, no large text. Wide landscape.
-
-## construction
-
-[construction.png](construction.png)
-
-Use case: stylized-concept. Game environment production concept for original Skyline Rush Tokyo Afterdark construction district. Oblique elevated 3/4 camera following one continuous wide race road in a shallow left-right S feeding a broad U shaped hairpin around a dense construction island with a yellow tower crane, staggered concrete walls with amber marker lamps, reflective chevron boards aimed at the turn, stacked shuttered containers, catwalk, almost dark blue glass towers behind. The empty wet road should be entirely traceable and the hairpin is sweeping and believable for a racing car. Distinct amber local lighting, cool overall midnight palette, headlights absent, wet reflections, geometric modular structure buildable in Blender. City atmosphere with distant violet highlights, no interface, no labels, no logos. Wide frame.
-
-## rail-tower
-
-[rail-tower.png](rail-tower.png)
-
-Use case: stylized-concept. A two-panel wide architectural production art sheet for original Skyline Rush Tokyo Afterdark nighttime racing course. Two equal side by side uncropped driver-eye shots, clear compositions. Left shot: flat four-lane wet road under a Japanese elevated urban railway, big concrete portal and off-road pylons, ribbed steel deck, an ivory commuter train with dark jade stripe on top gliding laterally, warm amber sodium strips illuminate the lane markings below. Right shot: exhilarating straight finishing sprint to a distinctive tall vermilion lattice broadcast tower on a raised plaza to the left of the route, leg splay, boxy warm observation ring, pale amber spire, dark stepped city blocks and low cyan finish gantry. The road continues visibly beyond the gantry. Navy rain air and readable wet pavement, original stylized realistic 3D level art, no interface, no captions, no logos.
+[小地圖與全路線](06-route-plan.svg)與遊戲共用路線取樣，琥珀色虛線標出 A／B，青色實線標出兩段地面充電路。[縱剖面](07-longitudinal-profile.svg)和[鐵道橫剖面](08-cross-section.svg)提供工程尺寸。

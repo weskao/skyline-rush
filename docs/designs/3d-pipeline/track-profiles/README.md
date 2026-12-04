@@ -88,7 +88,7 @@
 
 從第一個交通閘門建立反應節拍，後段將施工縮道和連續變向分開，讓濕地刻線能看清。平頂高架的支撐採直梁與立柱。信號閘門不和最窄的施工變向設於同一個彎心。
 
-[空拍](tokyo/01-aerial-overview.webp) · 場景 [1](tokyo/02-scramble-crossing.webp) / [2](tokyo/03-construction-s-bends.webp) / [3](tokyo/04-flat-rail-underpass.webp) / [4](tokyo/05-tower-sprint.webp) · [製作概念圖與提示詞](tokyo/concept-references.md) · [俯視路線](tokyo/06-route-plan.svg) · [縱剖面](tokyo/07-longitudinal-profile.svg) · [橫剖面](tokyo/08-cross-section.svg) · [3D 建置計畫](../phases/task-8e-tokyo-afterdark.md)
+[本版場景圖集](tokyo/concept-references.md) · [日式街區參考圖與提示詞](tokyo/neighborhood-references.md) · [小地圖與 A／B 捷徑](tokyo/06-route-plan.svg) · [縱剖面](tokyo/07-longitudinal-profile.svg) · [橫剖面](tokyo/08-cross-section.svg) · [3D 建置計畫](../phases/task-8e-tokyo-afterdark.md)
 
 ## 08 山岳鐵道 · Alpine Rail Pass
 

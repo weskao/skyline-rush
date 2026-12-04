@@ -37,6 +37,26 @@ test('Tokyo wet asphalt keeps the local reflection gain when the scene environme
   }
 });
 
+test('Tokyo sprint mounts both shortcut roads before the entrances at every graphics tier', () => {
+  const scene = new THREE.Scene();
+  const tour = createWorldTourScene(scene);
+  try {
+    for (const quality of ['low', 'medium', 'high', 'ultra']) {
+      for (const [id, entrance] of [['A', 1900], ['B', 7160]]) {
+        tour.update('tokyo', entrance, quality, RACE_TRACKS.tokyo.sections);
+        const road = scene.getObjectByName('Tokyo shortcut ' + id);
+        assert.ok(road?.isMesh && road.parent.visible, `Missing shortcut ${id} at ${quality}`);
+        assert.ok(road.geometry.getIndex().count > 0);
+        assert.equal(road.material[0], tour.road.material);
+      }
+    }
+    tour.update('taipei', 1900, 'high', RACE_TRACKS.taipei.sections);
+    assert.equal(scene.getObjectByName('Tokyo shortcut A').parent.visible, false);
+  } finally {
+    tour.dispose();
+  }
+});
+
 test('hero architecture is present and distinguishable across all five locations',()=>{
  for(const id of ids){
   const theme=WORLD_THEMES[id];
