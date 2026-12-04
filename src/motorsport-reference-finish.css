@@ -493,6 +493,13 @@
   }
 }
 
+/* Match the wider optical framing without placing metal over the real car. */
+@media (min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none) {
+  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] #garage-preview[data-garage-mode="ground"]::after {
+    height: 23.5%;
+  }
+}
+
 /* The diagonal belongs to the poster material, not to the native buttons' hit areas. */
 #track-choose-brief { display: none; }
 @media (min-width: 1200px) and (min-height: 701px) {

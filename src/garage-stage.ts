@@ -109,6 +109,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   rimLight.position.set(6, 7, 6);
   scene.add(ambient, key, rimLight);
   const look = carCenter.clone();
+  const posterComposition = globalThis.matchMedia?.('(min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none)');
 
   let wasShowroom = false;
   function update(camera: THREE.PerspectiveCamera, state: GarageCamera, time: number, reducedMotion: boolean) {
@@ -157,8 +158,13 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
       // Keep the optical shift local to this draw: the road/Studio use their
       // normal frusta. A little more horizontal room is left for real car data.
       const lens = camera.projectionMatrix.elements;
-      if (!flying) { lens[0]! *= 1.10; lens[5]! *= 1.10; }
-      lens[8]! -= .30;
+      const poster = !flying && posterComposition?.matches === true;
+      if (!flying) {
+        const scale = poster ? 1.18 : 1.10;
+        lens[0]! *= scale; lens[5]! *= scale;
+      }
+      lens[8]! -= poster ? .37 : .30;
+      if (poster) lens[9]! -= .07;
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     }
     camera.updateMatrixWorld(true);
