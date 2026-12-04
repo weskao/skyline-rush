@@ -203,7 +203,9 @@
 
 /* The original 24 live ticks form a cockpit arc at spacious viewports. No new DOM, draw loop or telemetry source. */
 .speedometer #speed-needle { transform-origin: 100px 100px; }
-@media (min-width: 1200px) and (min-height: 701px), (min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait) {
+@media (min-width: 1200px) and (min-height: 701px),
+       (min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait),
+       (min-width: 761px) and (max-width: 1100px) and (min-height: 850px) and (orientation: portrait) and (pointer: coarse) {
   body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speedometer {
     --motorsport-gauge-radius: 86px;
     display: grid; grid-template: auto auto / minmax(0, 1fr); align-items: end;
@@ -236,6 +238,21 @@
   body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-number { padding-bottom: 5px; }
   body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-number > strong { font-size: 40px; }
   body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-ticks > i { width: 3px; height: 7px; }
+}
+
+/* The portrait tablet has room for a larger working gauge while the pedals keep their own native dock. */
+@media (min-width: 761px) and (max-width: 1100px) and (min-height: 850px) and (orientation: portrait) and (pointer: coarse) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .speedometer {
+    --tablet-dial-width: clamp(156px, 23vw, 200px);
+    --motorsport-gauge-radius: calc(var(--tablet-dial-width) * .43);
+    width: var(--tablet-dial-width); flex-basis: var(--tablet-dial-width);
+  }
+  @media (forced-colors: none) {
+    body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .speedometer:not([data-debuff]) {
+      border-radius: 47% 47% 8px 8px;
+      background: radial-gradient(ellipse 64% 105% at 50% 108%, #101d2de8 36%, #0c203366 70%, transparent 96%);
+    }
+  }
 }
 
 /* Desktop outcome and metrics become separate instruments; compact results keep the proven phone layout. */

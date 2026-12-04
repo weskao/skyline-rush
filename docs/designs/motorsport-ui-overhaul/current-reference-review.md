@@ -264,3 +264,8 @@ covered 768 × 1024, 820 × 1180, and 1024 × 1366 with actual touch camera
 changes, Mode and Track actions, and racing entry. Phone, folded and
 landscape layouts are outside this composition. Physical tablet acceptance
 remains unverified.
+
+The same tablet cockpit now uses the real 24-tick speedometer arc. The measured
+820 × 1180 touch browser view retained its separate 44px+ steering and action
+targets, with no overlap between them and the gauge. The evidence is a real
+race screenshot taken after the start prompt cleared, not a physical-device test.
