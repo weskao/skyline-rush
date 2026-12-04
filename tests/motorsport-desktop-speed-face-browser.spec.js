@@ -21,12 +21,41 @@ test('wide Classic gives the real desktop speed dial a round face without replac
   const clock = await page.locator('#race-clock').boundingBox();
   expect(box.x).toBeGreaterThan(map.x + map.width + 40);
   expect(box.y).toBeGreaterThan(clock.y + clock.height + 40);
+  const rim = dial.locator('.speed-dial');
+  const highlight = 'rgb(169, 194, 217)';
+  await expect(rim).toHaveCSS('stroke', highlight);
+  await expect(rim).toHaveCSS('stroke-width', '2.15px');
+  // The visual gate has no game-state side effects. Exercise each shared
+  // stylesheet boundary synchronously and restore it before the next frame.
+  const exclusions = await dial.evaluate(node => {
+    const rim = node.querySelector('.speed-dial');
+    const withAttribute = (el, key, value) => {
+      const previous = el.getAttribute(key);
+      try {
+        el.setAttribute(key, value);
+        return getComputedStyle(rim).stroke;
+      } finally {
+        if (previous === null) el.removeAttribute(key);
+        else el.setAttribute(key, previous);
+      }
+    };
+    return [
+      withAttribute(document.body, 'data-race-mode', 'time-attack'),
+      withAttribute(document.body, 'data-tutorial', 'active'),
+      withAttribute(document.body, 'data-fold-axis', 'vertical'),
+      withAttribute(document.body, 'data-sprint-tier', 'nitro'),
+      withAttribute(node, 'data-debuff', 'freeze'),
+    ];
+  });
+  for (const stroke of exclusions) expect(stroke).not.toBe(highlight);
+  await expect(rim).toHaveCSS('stroke', highlight);
   if (process.env.MOTORSPORT_VISUAL) {
     await expect(page.locator('#countdown')).toBeHidden();
     await page.screenshot({ path: info.outputPath('desktop-speed-face.png'), scale: 'css' });
   }
-  await page.emulateMedia({forcedColors:'active'});
+  await page.emulateMedia({ forcedColors: 'active' });
   await expect.poll(face).toBe('none');
+  await expect(rim).not.toHaveCSS('stroke', highlight);
   await expect(dial.locator('#speed')).toBeVisible();
   await expect(dial.locator('#speed-needle')).toHaveCount(1);
 });
