@@ -2,6 +2,8 @@
 
 from math import cos, pi, sin
 
+from mathutils import Vector
+
 from kit_pieces import panel
 
 
@@ -35,8 +37,9 @@ def work_site_props(piece):
         panel(piece, y, -1.21, 4.05, 1.1, .95, -1, "e9c58c", 2, along_y=True)
         panel(piece, y, -1.21, 1.5, 1.1, .95, -1, "39434a", along_y=True)
     panel(piece, 0, -1.215, 2.79, 5.3, .07, -1, "5b6567", along_y=True)
-    piece.add([(-1.25, 4.75, .05), (-.4, 4.75, .05), (-.4, 2.75, 2.6), (-1.25, 2.75, 2.6)],
-              [(0, 1, 2, 3), (3, 2, 1, 0)], "6e7472")
+    # Stair slab: a thin closed box (one quad with its reversed twin made the mesh invalid).
+    slope = Vector((0, -2, 2.55))
+    piece.box((-.825, 3.75, 1.3), (.85, .06, slope.length), "6e7472", rotation=slope.to_track_quat("Z", "Y"))
     piece.beam((-1.28, 4.75, 1), (-1.28, 2.75, 3.55), .05, "a9b0ad")
     piece.box((-.6, -4.2, .15), (.9, .9, .3), "d29135")
     piece.cylinder(-.6, -4.2, .3, .08, 6.7, "5f6868", top=.06, sides=6)
