@@ -269,3 +269,15 @@ The same tablet cockpit now uses the real 24-tick speedometer arc. The measured
 820 × 1180 touch browser view retained its separate 44px+ steering and action
 targets, with no overlap between them and the gauge. The evidence is a real
 race screenshot taken after the start prompt cleared, not a physical-device test.
+
+### Touch tablet landscape racing
+
+The shared measured cockpit can now move the real map below the left rank
+and place the timer and arched speed instrument above the right ability shelf.
+The top shelf uses live course progress and does not cover the route name.
+An inactive Airflow panel no longer occupies that slot; enabling actual Airflow
+still reserves its visible space. The 1024 × 768 and 1180 × 820 browser checks
+covered separate native 44px controls, the clear driving line, Airflow
+avoidance, pause and resume. The compact phone test still reads the real
+42% from the same course state. This is responsive browser evidence, not
+physical acceptance or a similarity score.

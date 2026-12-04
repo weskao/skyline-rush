@@ -205,7 +205,8 @@
 .speedometer #speed-needle { transform-origin: 100px 100px; }
 @media (min-width: 1200px) and (min-height: 701px),
        (min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait),
-       (min-width: 761px) and (max-width: 1100px) and (min-height: 850px) and (orientation: portrait) and (pointer: coarse) {
+       (min-width: 761px) and (max-width: 1100px) and (min-height: 850px) and (orientation: portrait) and (pointer: coarse),
+       (pointer: coarse) and (min-width: 1000px) and (max-width: 1400px) and (min-height: 700px) and (orientation: landscape) and (forced-colors: none) {
   body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speedometer {
     --motorsport-gauge-radius: 86px;
     display: grid; grid-template: auto auto / minmax(0, 1fr); align-items: end;

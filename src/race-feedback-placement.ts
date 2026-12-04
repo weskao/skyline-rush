@@ -46,6 +46,7 @@ export function pickPeripheralSlot(viewport: Size, size: Size, obstacles: Feedba
 
 const SELECTORS = '.brand, .toolbar, .airflow-hud, .race-progress, #landscape-race-progress, .mode-indicator, .position-stat, #race-clock, .speedometer, .flight-telemetry, #nitro-status, .leaderboard, .race-route-map, .impact-report, #touch-controls [data-control], .touch-pad, #tutorial-coach';
 const visible = (el: HTMLElement): boolean => !el.hidden && !!el.getClientRects().length &&
+  !(el.id === 'airflow-hud' && el.getAttribute('aria-hidden') === 'true') &&
   getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden';
 // The countdown hides the telemetry footer (speed, mode chip, flight stats) with visibility only; the mode chip keeps clear of it for GO.
 const reserved = (el: HTMLElement): boolean => visible(el) || (!el.hidden && !!el.getClientRects().length && !!el.closest('.telemetry'));
@@ -56,7 +57,10 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
   const blocks = [...document.querySelectorAll<HTMLElement>(SELECTORS)];
   const routeMap = blocks.find(el => el.id === 'race-route-map');
   const clock = blocks.find(el => el.id === 'race-clock');
-  const landscapeMap = matchMedia('(pointer: coarse) and (min-width: 800px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) and (forced-colors: none)');
+  const landscapeMap = matchMedia([
+    '(pointer: coarse) and (min-width: 800px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) and (forced-colors: none)',
+    '(pointer: coarse) and (min-width: 1000px) and (max-width: 1400px) and (min-height: 700px) and (orientation: landscape) and (forced-colors: none)',
+  ].join(', '));
   const yielding = blocks.filter(el => el.matches('.leaderboard'));
   const controls = blocks.filter(el => el.matches('#touch-controls [data-control], .touch-pad'));
   // POSITION widens for 1.2 s on every place change (its ↑/↓ arrow): measure it with the arrow shown, so a chip docked beside it stays clear.
@@ -109,7 +113,7 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
           !body.matches('[data-tutorial], [data-hud-map-visible="false"], .layout-editing') &&
           body.dataset.raceMode === 'classic' && visible(routeMap) && !(countdown && visible(countdown));
         const slot = canRelocate ? pickPeripheralSlot(viewport, routeMap.getBoundingClientRect(), obstacles, {
-          onlySide: 'left', targetY: viewport.height * .38, maxBottom: viewport.height * .65, insets,
+          onlySide: 'left', targetY: viewport.height * (viewport.height > 500 ? .27 : .38), maxBottom: viewport.height * .65, insets,
         }) : null;
         if (slot) {
           const left = `${slot.left}px`, top = `${slot.top}px`;
@@ -200,6 +204,7 @@ export function observeRaceFeedbackLayout(refresh: () => void, blocks: readonly 
         watch('touch-controls', ['data-steer-mode', 'data-fold-axis', 'data-hand', 'data-size']);
         for (const el of controls) changes.observe(el, { attributes: true, attributeFilter: ['style'] });
         watch('countdown', ['hidden']);
+        watch('airflow-hud', ['aria-hidden']);
       } else {
         window.removeEventListener('resize', refresh);
         window.removeEventListener('foldablelayoutchange', refresh);

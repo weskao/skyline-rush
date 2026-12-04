@@ -239,7 +239,8 @@
 
 /* The touch placement controller checks live rectangles before opening this dock.
    Keep the real map geometry and caption; CSS only moves the painted panel. */
-@media (pointer: coarse) and (min-width: 800px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) and (forced-colors: none) {
+@media (pointer: coarse) and (min-width: 800px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) and (forced-colors: none),
+       (pointer: coarse) and (min-width: 1000px) and (max-width: 1400px) and (min-height: 700px) and (orientation: landscape) and (forced-colors: none) {
   body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], .layout-editing) #race-info #race-route-map[data-reference-dock="left"] {
     inset: var(--reference-map-y) auto auto var(--reference-map-x);
     margin: 0; /* the measured slot already includes the safe-area inset */
@@ -674,7 +675,8 @@
 #landscape-race-progress { display: none; }
 /* The top shelf uses a gap already outside live steering and telemetry.
    It is present only when the measured left-map / right-clock dock is active. */
-@media (pointer: coarse) and (min-width: 800px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) and (forced-colors: none) {
+@media (pointer: coarse) and (min-width: 800px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) and (forced-colors: none),
+       (pointer: coarse) and (min-width: 1000px) and (max-width: 1400px) and (min-height: 700px) and (orientation: landscape) and (forced-colors: none) {
   body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], .layout-editing) #race-info:has(#race-route-map[data-reference-dock="left"]) #landscape-race-progress {
     position: fixed;
     inset: max(12px, calc(var(--safe-top) + 8px)) max(264px, calc(var(--safe-right) + 250px)) auto max(142px, calc(var(--safe-left) + 129px));
@@ -741,5 +743,38 @@
       border-radius: 7px 3px 7px 3px;
       font-style: italic;
     }
+  }
+}
+
+
+/* A taller touch landscape has separate room for the wide clock, upper dial,
+   and the real course-progress shelf. Keep saved steering placements intact. */
+@media (pointer: coarse) and (min-width: 1000px) and (max-width: 1400px) and (min-height: 700px) and (orientation: landscape) and (forced-colors: none) {
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], .layout-editing) #race-info:has(#race-route-map[data-reference-dock="left"]) .position-stat > #race-clock {
+    inset-block-start: max(72px, calc(var(--safe-top) + 60px));
+    inset-inline-end: max(20px, var(--safe-right));
+  }
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], .layout-editing):has(#race-route-map[data-reference-dock="left"]) .topbar .route-heading {
+    position: fixed; inset: max(57px, calc(var(--safe-top) + 50px)) auto auto max(18px, var(--safe-left));
+    max-width: min(205px, 22vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], .layout-editing) #race-info:has(#race-route-map[data-reference-dock="left"]) #landscape-race-progress {
+    inset-inline-start: max(278px, calc(var(--safe-left) + 260px));
+    inset-inline-end: max(280px, calc(var(--safe-right) + 260px));
+  }
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)):has(#race-route-map[data-reference-dock="left"]) .telemetry > .speedometer {
+    --motorsport-gauge-radius: 74px;
+    position: fixed; inset: max(126px, calc(var(--safe-top) + 114px)) max(16px, var(--safe-right)) auto auto;
+    width: 174px; border-radius: 48% 48% 8px 8px;
+    background: radial-gradient(ellipse 66% 108% at 50% 108%, #1d3345eb 32%, #13233699 64%, transparent 95%);
+  }
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)):has(#race-route-map[data-reference-dock="left"]) .telemetry > .flight-telemetry {
+    position: fixed; inset: max(252px, calc(var(--safe-top) + 240px)) max(16px, var(--safe-right)) auto auto;
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px;
+    width: min(195px, 21vw);
+    & .altitude-stat { display: flex; align-items: baseline; justify-content: space-between; text-align: start; }
+    & .altitude-stat > strong { margin: 0; font-size: 24px; }
+    & .fuel-stat { width: 100%; min-width: 0; }
+    & .fuel-heading { gap: 6px; }
   }
 }
