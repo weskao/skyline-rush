@@ -1,5 +1,14 @@
 # 東京夜行 — Tokyo Afterdark 3D course
 
+- [x] 整合東京後續版本後，原先失敗的東京路面反射與粗糙度、台北場景區塊回收測試皆通過。連同東京模型、捷徑、路線及模組大小，共 66 項定向測試通過。
+- [x] 將日式街區的 8 個參考圖檔與說明移入 `docs/designs/3d-pipeline/track-profiles/tokyo/`。確認圖檔位元組一致，並驗證 266 個本機 Markdown 連結。
+- [x] 整合 A／B 捷徑及兩條東京分支的街景。匯回標線測試先在 A 失敗，補上 A／B 入口與出口的一致導引後通過。保留 A 巷弄住宅與電線，補上人行道和排水帶，B 增添高架護牆反光標線。
+- [x] 重建含雙捷徑的 Blender 灰盒、夜景與 Meshopt 模型。GLB 通過既有 315 KB／23,000 triangles 上限（292,780 B／17,654 triangles），包括中畫質起點預算在內共 59 項聚焦測試通過。
+- [x] 整合後型別檢查、正式建置及完整單元測試通過（4,154 項通過、4 項跳過）。Chrome 的 7 項東京賽道案例覆蓋雙捷徑取景、地標與模型退回。3 項選圖案例驗證桌面及手機直向、橫向的實際小地圖。
+- [ ] 執行整合提交的完整瀏覽器回歸、GitHub CI、實體手機觸控及 GPU 驗收。
+
+
+- [x] 精修東京建築、鐵塔、施工、鐵路、車站與街道物件，補上共用 Blender 街燈及回程六處街坊。Three.js 解碼整包 287,328 bytes、17,214 tris；Medium 起點送繪 8,904 個場景實例三角形。東京與模組測試 28/28、型別及正式建置通過。Chrome WebGL 於 664、2050、3900、4936、7290、9960 m 量得整幀 draw calls 為 Medium 241–429、High 274–528。未重新擷取畫面或測量實機 GPU。
 - [x] Review the Coast, Neon Downtown and Sky Spiral production plans, the Tokyo course brief, the shared Blender pipeline, and the 3× asset catalogue at its pinned commit.
 - [x] Draw and review scene references for the aerial route, scramble crossing, construction S/U bends, rail underpass and lattice tower. Four ImageGen originals and prompts are in `docs/designs/3d-pipeline/track-profiles/tokyo/`.
 - [x] Measure and pin the 10 km layout. `tests/tokyo-route.test.js` failed all three acceptance tests first and passed with the S and 180° U turns, straight rail and finish approaches, and isolated record keys. The focused route, parity, run-out, record and module-size suites passed 31/31.
@@ -12,6 +21,29 @@
 - [x] Name the Tokyo High test group so the World Tour shard planner can address it. Both shard jobs failed at test discovery while its group was unnamed. The actual CI planner now selects all 75 tests across the two shards and matches the High capture in shard 2.
 - [ ] Final whole-worktree `make verify`. The initial art pass passed 4,126 unit tests and type checks, then reported broad Chrome failures while the worktree was changing. Seven affected browser cases passed in isolation on the fixed revision. The Firestore emulator passed 5/5. The station pass passed 65 focused Node tests, including module size and cross-track road parity. After the Medium mesh change, all four Tokyo production WebGL cases passed. At 1440×900, scenery triangles dropped from 138,211 to 60,937 against the CI ceiling of 67,374.
 - [ ] Exact-commit CI and physical phone verification. The production menu entered the race with desktop keyboard and emulated portrait/landscape touch. iPhone 17 Simulator Safari loaded the detailed preview on Medium. On-device GPU frame times still need a physical phone.
+
+## 東京夜行 · 日式街區改版
+
+- [x] 記錄日式住宅、街道、施工區、鐵塔廣場、站前和賽道節奏的改版方案。[改版規劃與實作待辦](docs/designs/3d-pipeline/phases/task-8e-tokyo-neighborhood-revision.md)
+- [x] 保存四張新版參考原圖、小地圖草案、選擇賽道封面原圖和 1136 × 410 JPEG 候選。[圖像與來源](docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-references.md)
+- [x] 保留原版兩段地面充電路並設計 A／B 兩條捷徑。小地圖用青藍實線標充電、琥珀虛線標捷徑。
+- [x] 更新遊戲共用主線、道路與盃賽紀錄版本，從遊戲座標重建 Blender 灰盒和夜景。住宅、高架方位角與版本測試先失敗，改版後 32 項路線、模型、紀錄及模組檢查通過。
+- [x] Blender 住宅與暖簾店面共用既有材質和實例池。模型通過 Meshopt 預算（313,968 bytes、22,612 triangles、59 個 GLB primitives），柏油沿用現有雨地材質與快取。
+- [x] 新增 A／B 可駛捷徑、分流碰撞、幽靈回放及全圖和附近小地圖。實跑在同一場通過兩條捷徑、兩段地面充電並以 1:53.50 完賽，保存 `tokyo@7`。
+- [x] 選擇賽道與主選單共用新版封面。桌面、手機直向及橫向的 Chrome 選單與小地圖檢查通過。
+- [x] Firestore 模擬器五項皆通過，包含新版與所有舊版成績共存的滿額存檔。
+- [x] Chrome 直向觸控以附近小地圖完成 10 公里，結束後關閉獎勵並重新開賽。只重錄東京的 CPU 與 30／60／120 Hz 回放基準。
+- [x] Chrome 橫向觸控以中畫質跑完 10 公里並重新開賽。直向與橫向完賽用時分別為 2:01.11 和 2:08.69，均無遊戲腳本錯誤。
+- [x] 依實跑截圖定位舊程序販賣機、列車和高架。沿用既有碰撞範圍，改用重新製作的 Blender 外觀，並抽掉無碰撞的重複鐵道裝飾。
+- [x] 完成藍調天空、日式店面、暖窗、路緣、觸覺鋪面和植栽。中畫質保留主要輪廓，高畫質增加屋頂、車身、鐵道及電線細節。Meshopt 模型由 313,968 B／22,612 triangles 降至 304,464 B／19,848 triangles。中畫質起點仍符合 9,000 造景三角形上限。
+- [x] 精修版本比對日式參考圖與 14 處固定鏡頭，並檢視桌面高畫質實跑。實跑通過 A／B 捷徑及兩段地面充電，以 1:54.84 完賽。66 項定向單元測試、型別檢查和正式版建置通過。正式版選圖與完賽控制 8 項通過、1 項選擇性跳過，另有 4 項 World Tour 畫質、觸控和下載退回測試通過。
+- [x] 比對參考圖後補上住宅木窗格、暖簾邊與路口、站前行人欄杆。以同一組 14 個駕駛視角重拍。中畫質的 draw calls 與三角形數維持一致，高畫質每個畫面增加 0–1 個 draw call，程式數維持 104。GLB 為 308,196 bytes、20,064 triangles。欄杆測試先因缺少模型失敗，接入模型後驗證斑馬線、站前開口及畫質限制。
+- [x] 上一輪精修以 Ultra 進入遊戲並跑完 10 公里，通過 A／B 捷徑及兩段充電。iPhone 17 模擬器 Safari 以中畫質通過兩段充電、1:59.38 完賽並能重新開賽。
+- [x] 修正路旁列車沿用舊碰撞盒時，車身被拉成約一棟住宅高度的問題。把舊障礙範圍做成鐵道路堤，上方放兩節同材質、正常比例的車廂。中、高畫質的車廂均低於四公尺，測試驗證車輪所在底面與路堤相接，原碰撞外框一致。
+- [x] 最新遊戲內容以高畫質及極致畫質穿越 A／B 捷徑與兩段充電，分別以 2:05.24、1:52.48 完賽。iPhone 17 模擬器 Safari 的本機試玩版以中畫質跑完 10 公里並重新開賽。4,147 項本機單元測試通過，4 項跳過，正式版建置與五項東京 World Tour 瀏覽器個案通過。
+- [x] 本機全套回歸曾發現無盡模式停格與太空軌道低重力測試有取樣時序問題。保留原門檻，分別量測恢復的首個影格與首個固定模擬步。在 CI 時限下各重複八次，四個 worker、零重試，16 項皆通過。
+- [x] 車流效能測試在暫停時主動要求重繪，等 WebGL 確實提交新畫面後，才檢查 Neon 與 Coast 的既有 draw call 上限。兩個案例單 worker 通過，同樣以四個 worker、零重試各跑八次，16 項皆通過。
+- [ ] 完整 `make verify`、精修提交的 GitHub `quality-gate` 及實體手機驗收。驗收後標註並送出這次實跑的重點照片。
 
 # HIGH PRIORITY (P1) — UI/UX improvements from shared design reference (2026-12-02)
 

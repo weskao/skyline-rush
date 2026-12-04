@@ -2,15 +2,17 @@ import type { PointLight } from 'three';
 import { TOKYO_RAIL } from './tokyo-layout.ts';
 
 const TOKYO_LIGHTS = {
-  rail: { color: '#f4a44f', intensity: .22, offset: 11, height: 3.45 },
-  works: { color: '#f1aa64', intensity: .19, offset: 15, height: 5 },
-  cyan: { color: '#92bcdc', intensity: .18, offset: 17, height: 8.5 },
-  rose: { color: '#d6a2be', intensity: .17, offset: 17, height: 8.5 },
+  rail: { color: '#ffb36d', intensity: 9, offset: 10.8, height: 3.7 },
+  works: { color: '#f5a95d', intensity: 12, offset: 15, height: 5.0 },
+  porch: { color: '#ffcca0', intensity: 15, offset: 18, height: 4.8 },
+  cyan: { color: '#a3d5fa', intensity: 8, offset: 17, height: 7.5 },
+  rose: { color: '#f0ad91', intensity: 10, offset: 17, height: 7.5 },
 };
 
 function tokyoStreetLight(station: number, side: number) {
   if (station >= TOKYO_RAIL.from && station <= TOKYO_RAIL.to) return TOKYO_LIGHTS.rail;
   if (station >= 3060 && station <= 4620) return TOKYO_LIGHTS.works;
+  if (station >= 1360 && station < 3060 || station >= 4630 && station <= 5450) return TOKYO_LIGHTS.porch;
   return side < 0 ? TOKYO_LIGHTS.cyan : TOKYO_LIGHTS.rose;
 }
 

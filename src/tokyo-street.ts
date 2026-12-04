@@ -1,24 +1,31 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, InstancedMesh, Object3D, type BufferGeometry, type Material } from 'three';
-import { TOKYO_CROSSING } from './tokyo-layout.ts';
+import { TOKYO_CROSSING, type TokyoPlacement } from './tokyo-layout.ts';
 import { createTokyoPlacer } from './tokyo-placement.ts';
 
-/** World-space paint shares the streamed scenery origin. The two diagonals meet at one unpainted centre. */
-export function createTokyoCrosswalk(geometry: BufferGeometry, material: Material) {
-  const mesh = new InstancedMesh(geometry, material, 50);
-  const stripe = new Object3D(), place = createTokyoPlacer();
-  let count = 0;
+/** Both diagonals leave the centre open, in the game and in the Blender study. */
+export function tokyoCrosswalkStripes() {
+  const stripes: Omit<TokyoPlacement, 'piece'>[] = [];
   for (const side of [-1, 1]) {
     for (let i = -7; i <= 7; i++) {
-      place(stripe, { at: TOKYO_CROSSING + side * 16, lateral: i * 1.5, height: .055, scale: [.68, .035, 4.4] });
-      mesh.setMatrixAt(count++, stripe.matrix);
+      stripes.push({ at: TOKYO_CROSSING + side * 16, lateral: i * 1.5, height: .055, scale: [.68, .035, 4.4] });
     }
     for (let i = -5; i <= 5; i++) {
       if (!i) continue;
-      place(stripe, { at: TOKYO_CROSSING + i * 2, lateral: side * i * 2, height: .055,
+      stripes.push({ at: TOKYO_CROSSING + i * 2, lateral: side * i * 2, height: .055,
         yaw: -side * Math.PI / 4, scale: [2.6, .035, .75] });
-      mesh.setMatrixAt(count++, stripe.matrix);
     }
   }
+  return stripes;
+}
+
+export function createTokyoCrosswalk(geometry: BufferGeometry, material: Material) {
+  const stripes = tokyoCrosswalkStripes();
+  const mesh = new InstancedMesh(geometry, material, stripes.length);
+  const stripe = new Object3D(), place = createTokyoPlacer();
+  stripes.forEach((item, i) => {
+    place(stripe, item);
+    mesh.setMatrixAt(i, stripe.matrix);
+  });
   mesh.name = 'Tokyo scramble crossing';
   mesh.computeBoundingSphere();
   return mesh;

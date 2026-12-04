@@ -480,7 +480,7 @@ function phaseText() {
 }
 
 function updateUI(now, input) {
-  raceSelect.raceRouteMap().updateDrivers([{ id: 'YOU', distance: race.player.distance, x: race.player.x, player: true }, ...race.rivals.map(r => ({ id: r.name, distance: r.distance, x: r.x }))], race.course);
+  raceSelect.raceRouteMap().updateDrivers([{ id: 'YOU', distance: race.player.distance, x: race.player.x, tokyoShortcut: race.player.tokyoShortcut, player: true }, ...race.rivals.map(r => ({ id: r.name, distance: r.distance, x: r.x, tokyoShortcut: r.tokyoShortcut }))], race.course);
   if (previousPhase !== race.phase) {
     if (previousPhase === 'countdown' && race.phase === 'racing' && !skipsCountdown(race)) goUntil = now + 0.8;
     phaseUI();

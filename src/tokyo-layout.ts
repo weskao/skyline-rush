@@ -1,3 +1,5 @@
+import { profileRoad } from './track-profile-road.ts';
+import { blocksTokyoShortcut, TOKYO_SHORTCUTS, tokyoShortcutFrame } from './tokyo-shortcuts.ts';
 import type { TOKYO_PIECES } from './model-manifest-tokyo.ts';
 
 type Piece = (typeof TOKYO_PIECES)[number];
@@ -7,6 +9,8 @@ export interface TokyoPlacement {
   lateral: number;
   yaw?: number;
   height?: number;
+  branch?: 'A' | 'B';
+  highOnly?: true;
   scale?: readonly [number, number, number];
 }
 
@@ -19,12 +23,23 @@ export const isTokyoLandmarkDistrict = (at: number) =>
   isTokyoStationDistrict(at) || (at >= 9080 && at <= 10_450);
 
 export function tokyoPlacements(): TokyoPlacement[] {
-  const rows: TokyoPlacement[] = [];
+  const rows: TokyoPlacement[] = [
+    { piece: 'crossing_signal', at: 698, lateral: -15.8 },
+    { piece: 'crossing_signal', at: 766, lateral: -15.8 },
+  ];
+  for (const [side, stations] of [[-1, [664, 670, 676, 751, 757, 763, 4793, 4799, 4805]],
+    [1, [664, 670, 676, 751, 757, 763, 5361, 5367, 5373]]] as const) {
+    for (const at of stations) rows.push({ piece: 'sidewalk_guard', at, lateral: side * 16.55, height: -.025, highOnly: true });
+  }
   for (const side of [-1, 1]) {
     for (let index = -1; index <= 1; index += 1) {
       rows.push({ piece: index === 0 ? 'crossing_podium' : 'retail_corner', at: TOKYO_CROSSING + index * 36,
         lateral: side * (32 + 2 * index + side), yaw: -side * Math.PI / 2,
         scale: [1 + index * .08, 1 + side * .14 + index * .06, 1] });
+    }
+    for (const at of [606, 809]) {
+      rows.push({ piece: 'noren_shop', at: at + side * 9, lateral: side * 22.8,
+        yaw: -side * Math.PI / 2 });
     }
     for (let station = 3140; station < 4590; station += 24) {
       rows.push({ piece: 'work_barrier', at: station, lateral: side * 14 });
@@ -37,8 +52,12 @@ export function tokyoPlacements(): TokyoPlacement[] {
   rows.push({ piece: 'work_crane', at: 4052, lateral: 61 }, { piece: 'work_crane', at: 4312, lateral: 66, yaw: Math.PI });
   for (let at = TOKYO_RAIL.from + 14; at < TOKYO_RAIL.to; at += 28) {
     rows.push({ piece: 'rail_span', at, lateral: 0, scale: [1, TOKYO_RAIL.heightScale, 1] });
+    rows.push({ piece: 'rail_span_detail', at, lateral: 0, scale: [1, TOKYO_RAIL.heightScale, 1], highOnly: true });
   }
   rows.push(
+    { piece: 'noren_shop', at: 4770, lateral: -26, yaw: Math.PI / 2 },
+    { piece: 'house_hip', at: 4802, lateral: 24, yaw: -Math.PI / 2 },
+    { piece: 'noren_shop', at: 4858, lateral: 26, yaw: -Math.PI / 2 },
     { piece: 'station_wayfinding_pylon', at: 4812, lateral: -17, yaw: Math.PI / 2 },
     { piece: 'station_stair_canopy', at: 4828, lateral: -19, yaw: Math.PI / 2 },
     { piece: 'station_kiosk', at: 4848, lateral: -19, yaw: Math.PI / 2 },
@@ -57,6 +76,22 @@ export function tokyoPlacements(): TokyoPlacement[] {
         scale: [1 + (index % 3) * .08, variation + side * .12, variation] });
     }
   }
+  const frontages = ['house_gable', 'house_hip', 'noren_shop'] as const;
+  for (const [start, end] of [[1376, 1910], [1976, 2796], [2860, 3080], [3400, 3710], [4630, 4760], [5350, 5435]]) {
+    for (let at = start, plot = 0; at < end; at += 18, plot++) {
+      // Cross streets interrupt each block. The tower sightline and the shortcut-facing shoulder stay clear.
+      if (plot % 9 === 8) continue;
+      for (const side of [-1, 1]) {
+        if (at >= 1976 && at < 2796 || at >= 3400 && at < 3710) {
+          if (side === -1) continue;
+        }
+        const type = (plot + (side > 0 ? 1 : 0)) % frontages.length;
+        const variation = Math.sin(plot * 1.9 + side);
+        rows.push({ piece: frontages[type]!, at: at + side * 2, lateral: side * (23 + variation),
+          yaw: -side * Math.PI / 2, scale: [1.12 + .15 * variation, 1 + .11 * variation, 1] });
+      }
+    }
+  }
   for (let at = 521; at < 850; at += 32) {
     const index = Math.round((at - 521) / 32);
     for (const side of [-1, 1]) {
@@ -69,6 +104,14 @@ export function tokyoPlacements(): TokyoPlacement[] {
       }
     }
   }
+  // Small blocks carry the station shopping street into the quieter return boulevard.
+  for (const start of [5610, 6060, 6680, 7290, 8020, 8660]) {
+    const side = start % 4 === 0 ? -1 : 1;
+    for (const [plot, piece] of frontages.entries()) {
+      rows.push({ piece, at: start + plot * 17, lateral: side * (23 + plot % 2),
+        yaw: -side * Math.PI / 2, scale: [1.06, .98, 1] });
+    }
+  }
   for (let at = 9100; at < 10_600; at += 62) {
     rows.push({ piece: 'office_mid', at, lateral: 38, yaw: -Math.PI / 2, scale: [.89, .64 + (at % 190) / 210, .89] });
     rows.push({ piece: 'retail_corner', at: at + 28, lateral: 31, yaw: -Math.PI / 2, scale: [.74, .53, .78] });
@@ -78,5 +121,51 @@ export function tokyoPlacements(): TokyoPlacement[] {
       scale: [1, .55 + (at % 210) / 280, 1] });
     rows.push({ piece: 'office_mid', at: at + 35, lateral: -154, yaw: Math.PI / 2, scale: [.84, .76, .72] });
   }
-  return rows;
+  for (const [start, end, spacing] of [[640, 795, 112], [1420, 3080, 76], [3540, 4480, 106],
+    [4680, 4850, 82], [5335, 6090, 98], [6350, 8890, 126], [9190, 10_180, 116]]) {
+    for (let at = start, index = 0; at < end; at += spacing, index++) {
+      const side = (at >= 3360 && at <= 4600) || index % 3 === 1 ? 1 : -1;
+      const scale = .86 + .19 * Math.sin(at * .034);
+      rows.push({ piece: 'street_tree', at, lateral: side * 18.75, yaw: Math.sin(at), scale: [scale, 1.05, scale] });
+      rows.push({ piece: 'street_tree', at: at + 13, lateral: side * 28, yaw: Math.cos(at),
+        scale: [scale * 1.15, 1.17, scale * 1.15], highOnly: true });
+    }
+  }
+  for (const at of [3508, 3570, 3640, 3760, 4150, 4460]) {
+    rows.push({ piece: 'street_tree', at, lateral: -22.4, scale: [.62, .44, .62] });
+  }
+  // Frame the plaza with low greenery and keep the background city behind the tower.
+  for (let at = 3440; at <= 4460; at += 53) {
+    const spread = .86 + .16 * Math.sin(at * .027);
+    rows.push({ piece: 'street_tree', at, lateral: -38 - 9 * Math.sin(at * .019),
+      yaw: at * .1, scale: [spread, .88, spread] });
+    rows.push({ piece: 'street_tree', at: at + 18, lateral: -65 - 8 * Math.cos(at * .017),
+      yaw: at * .13, scale: [spread, 1.08, spread], highOnly: true });
+  }
+  for (let at = 3450; at <= 4290; at += 93) {
+    rows.push({ piece: 'office_mid', at, lateral: -213 - 23 * Math.sin(at * .008), yaw: Math.PI / 2,
+      scale: [.88, .39 + .14 * Math.cos(at * .031), .85] });
+  }
+  const road = profileRoad('tokyo')!;
+  const clearance = { office_mid: 20, office_tall: 23, retail_corner: 21,
+    house_gable: 7, house_hip: 7, noren_shop: 7, street_tree: 3 };
+  const clearRows = rows.filter(item => {
+    const radius = clearance[item.piece as keyof typeof clearance];
+    if (radius === undefined) return true;
+    const [x, z] = road.point(item.at, item.lateral);
+    return !blocksTokyoShortcut(x, z, radius * Math.max(item.scale?.[0] ?? 1, item.scale?.[2] ?? 1));
+  });
+
+  const alley = TOKYO_SHORTCUTS[0];
+  for (let at = 2140, plot = 0; at < 2645; at += 24, plot++) {
+    if (plot % 6 === 5) continue;
+    for (const side of [-1, 1]) {
+      const lateral = side * (12 + Math.sin(plot * 2 + side));
+      const { point, right } = tokyoShortcutFrame(alley, at);
+      if (road.offset!(point.x + right[0] * lateral, point.z + right[2] * lateral, 26) < 24) continue;
+      clearRows.push({ piece: frontages[(plot + (side > 0 ? 1 : 0)) % frontages.length]!, branch: 'A',
+        at, lateral, yaw: -side * Math.PI / 2, scale: [1.05, .92 + .1 * Math.cos(plot), 1] });
+    }
+  }
+  return clearRows;
 }

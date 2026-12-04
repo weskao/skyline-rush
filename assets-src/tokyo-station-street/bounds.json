@@ -2,10 +2,10 @@
   "units": "metres",
   "axes": "glTF Y-up, front +Z",
   "pivot": "ground centre",
-  "sourceSha256": "0337d0ae9f408d5803b5da72778a1a64613d117c606478cada933b6dff6fe68a",
-  "glbSha256": "6033af51bdfeb503f72f654e13d80dcc9ad0b6a38a694f60934acb2d1b8652c0",
-  "bytes": 45324,
-  "triangles": 2900,
+  "sourceSha256": "7dd23c4fb92a1794d5739eb67a98649670455b85563360e1b785b83c2d07f03c",
+  "glbSha256": "3f5953530fd29fd7de3c9fcfe1ab4397e4b8bcfeffd8730330e0e67bf1c7447e",
+  "bytes": 48532,
+  "triangles": 3168,
   "draws": 8,
   "materials": [
     "Street structure",
@@ -29,7 +29,7 @@
         3.511,
         2.621
       ],
-      "triangles": 636,
+      "triangles": 960,
       "draws": 3
     },
     "station_kiosk": {
@@ -43,7 +43,7 @@
         3.0949,
         1.75
       ],
-      "triangles": 1840,
+      "triangles": 1472,
       "draws": 3
     },
     "station_wayfinding_pylon": {
@@ -57,7 +57,7 @@
         2.66,
         0.34
       ],
-      "triangles": 424,
+      "triangles": 736,
       "draws": 2
     }
   }

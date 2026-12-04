@@ -6,10 +6,11 @@ import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { TOKYO_MODEL } from '../src/model-manifest-tokyo.ts';
 import { TOKYO_RAIL, isTokyoLandmarkDistrict, tokyoPlacements } from '../src/tokyo-layout.ts';
 import { createTokyoScenery } from '../src/tokyo-scenery.ts';
-import { sceneryPlan } from '../src/world-tour-scenery.js';
+import { createSceneryKit, propParts, sceneryPlan } from '../src/world-tour-scenery.js';
 import { TUNNEL_CEILING } from '../src/game.js';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 import { trackFrame } from '../src/track-paths.ts';
+import { tokyoUtilityCableRuns } from '../src/tokyo-utility-cables.ts';
 
 const source = async () => (await parseGlb(readFileSync(new URL(`../public/${TOKYO_MODEL.url}`, import.meta.url)))).scene;
 
@@ -78,9 +79,12 @@ test('Medium keeps the skyline within the start budget and retires the train out
   });
   assert.ok(triangles > 0 && triangles <= 9_000, `Medium start submits ${triangles} authored triangles`);
   layer.stream(5000, 'medium', 0, false);
-  const train = layer.root.getObjectByName('commuter_car');
+  const train = layer.root.getObjectByName('commuter_car_medium');
   assert.equal(train.count, 3);
   layer.stream(9000, 'medium', 0, false);
+  assert.equal(train.count, 0);
+  layer.stream(5000, 'high', 0, false);
+  assert.equal(layer.root.getObjectByName('commuter_car').count, 3);
   assert.equal(train.count, 0);
   layer.detach();
 });
@@ -115,6 +119,213 @@ test('the Blender station street set is visible at both rail approaches outside 
   for (const item of oldStreet) assert.ok(item.offset >= 36, `${item.kind} at ${item.distance} crowds the station sidewalk`);
 });
 
+test('Tokyo neighborhood uses street-facing, human-scale Blender homes and shops outside both shoulders', async () => {
+  const kit = await source();
+  const placements = tokyoPlacements();
+  for (const name of ['house_gable', 'house_hip', 'noren_shop']) {
+    const mesh = kit.getObjectByName(name);
+    assert.ok(mesh, name);
+    const bounds = new Box3().setFromObject(mesh);
+    assert.ok(bounds.max.y > 5 && bounds.max.y < 10, name);
+    const row = placements.filter(item => item.piece === name);
+    assert.ok(row.some(item => item.lateral > 0) && row.some(item => item.lateral < 0));
+    for (const item of row) {
+      assert.ok(Math.abs(item.lateral) - bounds.max.z * (item.scale?.[2] ?? 1) > (item.branch ? 5.2 : 12));
+      assert.ok(Math.abs(item.yaw + Math.sign(item.lateral) * Math.PI / 2) < .1);
+    }
+  }
+});
+
+test('the hip-roof frontage includes a pavement utility pole in the same mesh batch', async () => {
+  const kit = await source();
+  const frontage = kit.getObjectByName('house_hip');
+  const meshes = [];
+  frontage.traverse(mesh => { if (mesh.isMesh) meshes.push(mesh); });
+  assert.equal(meshes.length, 1);
+  kit.updateMatrixWorld(true);
+  const vertices = meshes[0].geometry.attributes.position;
+  const point = new Vector3();
+  const crossarm = [];
+  for (let i = 0; i < vertices.count; i++) {
+    point.fromBufferAttribute(vertices, i).applyMatrix4(meshes[0].matrixWorld);
+    if (point.y > 8.1 && point.z > 3.6) crossarm.push(point.x);
+  }
+  assert.ok(Math.max(...crossarm) - Math.min(...crossarm) > 1.1, 'the roadside pole has a readable crossarm above the eaves');
+});
+
+test('Tokyo walkways add curb and pavement finishes without adding ground draws', () => {
+  const kit = createSceneryKit(), chunk = 14;
+  const medium = kit.terrain('tokyo', chunk, false, false, 'medium');
+  const high = kit.terrain('tokyo', chunk, false, false, 'high');
+  const procedural = kit.terrain('tokyo', chunk, true);
+  for (const street of [medium, high]) {
+    assert.equal(street.children.length, procedural.children.length);
+    for (const { geometry, material } of street.children) {
+      assert.equal(material.vertexColors, true);
+      const colors = geometry.getAttribute('color');
+      assert.ok(colors && colors.count === geometry.getAttribute('position').count);
+      const shades = new Set(colors.array.filter((_, i) => i % 3 === 0));
+      assert.ok(shades.size >= 5, 'curb, gutter, sidewalk and setback have separate surfaces');
+    }
+  }
+  assert.ok(high.children[0].geometry.getAttribute('position').count >
+    medium.children[0].geometry.getAttribute('position').count, 'high includes fine pavement seams');
+  assert.equal(procedural.children[0].material.vertexColors, false);
+});
+
+test('Tokyo street trees dress the corners and verges without blocking the tower plaza', async () => {
+  const kit = await source();
+  const tree = kit.getObjectByName('street_tree');
+  assert.ok(tree);
+  const bounds = new Box3().setFromObject(tree);
+  assert.ok(Math.abs(bounds.min.y) < .002 && bounds.max.y >= 4);
+  const placements = tokyoPlacements().filter(item => item.piece === 'street_tree');
+  for (const [from, to] of [[600, 800], [1376, 3080], [4630, 5400], [5450, 6090], [7210, 8900], [9100, 10000]]) {
+    assert.ok(placements.some(item => item.at >= from && item.at < to), `trees in district ${from}`);
+  }
+  for (const item of placements) {
+    assert.ok(Math.abs(item.lateral) - Math.max(bounds.max.x, bounds.max.z) * item.scale[0] >= 13);
+    if (item.lateral < 0 && item.at >= 3360 && item.at <= 4600) {
+      const limit = item.lateral > -27 ? 2.5 : 6;
+      assert.ok(bounds.max.y * item.scale[1] < limit, 'the low plaza planting keeps the tower in view');
+    }
+  }
+});
+
+test('only High draws the single-batch rail structure trim at the authored underpass', async () => {
+  const layer = createTokyoScenery();
+  layer.attach(await source());
+  try {
+    layer.show(true);
+    const trim = layer.root.children.filter(mesh => mesh.name === 'rail_span_detail');
+    assert.equal(trim.length, 1);
+    for (const quality of ['high', 'medium', 'high']) {
+      layer.stream(4936, quality, 1, false);
+      assert.equal(trim[0].visible, quality === 'high');
+      assert.equal(trim[0].count > 0, quality === 'high');
+    }
+  } finally {
+    layer.detach();
+  }
+});
+
+test('Tokyo pedestrian railings keep crossing and station openings clear', async () => {
+  const kit = await source();
+  const guard = kit.getObjectByName('sidewalk_guard');
+  assert.ok(guard);
+  const bounds = new Box3().setFromObject(guard);
+  assert.ok(bounds.max.y > .85 && bounds.max.y < 1.2);
+  const placements = tokyoPlacements().filter(item => item.piece === 'sidewalk_guard');
+  assert.ok(placements.some(item => item.at < 696));
+  assert.ok(placements.some(item => item.at > 4700));
+  for (const item of placements) {
+    assert.ok(Math.abs(item.lateral) - bounds.max.x > 16);
+    assert.ok([696, 728, 4828, 5344].every(opening => Math.abs(item.at - opening) > bounds.max.z + 4));
+  }
+  const layer = createTokyoScenery();
+  layer.attach(kit);
+  try {
+    layer.show(true);
+    const batches = layer.root.children.filter(mesh => mesh.name === 'sidewalk_guard');
+    assert.equal(batches.length, 1);
+    for (const quality of ['high', 'medium']) {
+      layer.stream(690, quality, 0, false);
+      assert.equal(batches[0].count > 0, quality === 'high');
+    }
+  } finally {
+    layer.detach();
+  }
+});
+
+test('High connects residential utility poles with one static batch of sagging cables', async () => {
+  const runs = tokyoUtilityCableRuns();
+  assert.ok(runs.length >= 12);
+  for (const run of runs) {
+    assert.equal(run.length, 7);
+    const [first, , , middle, , , last] = run;
+    assert.ok(middle[1] < (first[1] + last[1]) / 2);
+  }
+  const layer = createTokyoScenery();
+  layer.attach(await source());
+  try {
+    layer.show(true);
+    const wires = layer.root.getObjectByName('Tokyo street utility wires');
+    for (const [at, quality, visible] of [[1800, 'high', true], [1800, 'medium', false], [4100, 'high', false]]) {
+      layer.stream(at, quality, 0, false);
+      assert.equal(wires.visible, visible);
+    }
+  } finally {
+    layer.detach();
+  }
+});
+
+test('Tokyo roadside rail keeps its obstacle envelope and vending uses human-scale Blender geometry', async () => {
+  const layer = createTokyoScenery();
+  layer.attach(await source());
+  try {
+    assert.equal(layer.roadside('train', 1, 'medium', propParts('train')), undefined);
+    layer.show(true);
+    for (const [kind, piece] of [['train', 'commuter_car'], ['rail-viaduct', 'street_viaduct'], ['vending', 'street_vending']]) {
+      const parts = propParts(kind);
+      for (const quality of ['medium', 'high']) {
+        const model = layer.roadside(kind, 1, quality, parts);
+        assert.ok(model, kind);
+        assert.equal(model.name, 'Tokyo roadside ' + kind);
+        model.updateMatrixWorld(true);
+        const authoredBounds = new Box3().setFromObject(model);
+        const originalBounds = parts.reduce((box, part) => box.union(part), new Box3());
+        if (kind === 'vending') {
+          assert.ok(Math.abs(authoredBounds.min.y) < .002);
+          assert.ok(authoredBounds.max.y > 1.9 && authoredBounds.max.y < 2.2);
+        } else {
+          assert.ok(authoredBounds.min.distanceTo(originalBounds.min) < .01, kind);
+          assert.ok(authoredBounds.max.distanceTo(originalBounds.max) < .01, kind);
+        }
+        assert.ok(model.getObjectByName(piece) || model.getObjectByName(piece + '_medium'), kind);
+        if (kind === 'train') {
+          const bed = model.getObjectByName('street_rail_bed');
+          const cars = [];
+          model.traverse(part => { if (part.isGroup && part.name === (quality === 'medium' ? 'commuter_car_medium' : 'commuter_car')) cars.push(part); });
+          assert.ok(bed);
+          assert.equal(cars.length, 2);
+          const deck = new Box3().setFromObject(bed);
+          for (const car of cars) {
+            const carBounds = new Box3().setFromObject(car);
+            assert.ok(carBounds.max.y - carBounds.min.y < 4);
+            assert.ok(Math.abs(carBounds.min.y - deck.max.y) < .04);
+          }
+        }
+      }
+    }
+  } finally {
+    layer.detach();
+  }
+});
+
+test('Tokyo street lamps reuse the authored fixture geometry and materials across road chunks', async () => {
+  const layer = createTokyoScenery();
+  layer.attach(await source());
+  try {
+    layer.show(true);
+    const lamps = ['medium', 'high'].map(quality => layer.roadside('tokyo-lamp', 1, quality, []));
+    assert.ok(lamps.every(lamp => lamp?.getObjectByName('street_lamp')));
+    const meshes = lamps.map(lamp => {
+      const parts = [];
+      lamp.traverse(child => { if (child.isMesh) parts.push(child); });
+      return parts;
+    });
+    assert.equal(meshes[0].length, 2, 'metalwork and luminous diffuser');
+    meshes[0].forEach((mesh, i) => {
+      assert.equal(mesh.geometry, meshes[1][i].geometry);
+      assert.equal(mesh.material, meshes[1][i].material);
+    });
+    const box = new Box3().setFromObject(lamps[0]);
+    assert.ok(Math.abs(box.min.y) < .01 && box.max.y > 6 && box.max.y < 9);
+  } finally {
+    layer.detach();
+  }
+});
+
 test('Tokyo crossing keeps the scramble diagonals and both zebra rows in one static batch', async () => {
   const { createTokyoCrosswalk } = await import('../src/tokyo-street.ts');
   const { BoxGeometry, MeshBasicMaterial, Matrix4 } = await import('three');
@@ -142,7 +353,6 @@ test('Tokyo street blocks vary their setbacks and rooflines across the crossing 
 });
 
 test('Tokyo vending machines fit a pedestrian storefront', async () => {
-  const { propParts } = await import('../src/world-tour-scenery.js');
   const machine = propParts('vending').reduce((box, part) => box.union(part), new Box3());
   assert.ok(machine.max.y > 1.75 && machine.max.y < 2.3, 'pedestrian-height cabinet');
   assert.ok(Math.abs(machine.min.y) < .02);

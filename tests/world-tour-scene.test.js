@@ -16,6 +16,27 @@ const expected={
   cosmic:['planet','cosmic-gate'],
 };
 
+test('Tokyo wet asphalt keeps the local reflection gain when the scene environment changes', () => {
+  const scene = new THREE.Scene(), room = new THREE.Texture(), asphalt = new THREE.MeshStandardMaterial();
+  scene.environment = room;
+  const tour = createWorldTourScene(scene);
+  try {
+    scene.environment = new THREE.Texture();
+    scene.environmentIntensity = .42;
+    tour.detailedLook.pave(asphalt);
+    assert.equal(asphalt.envMap, room);
+    assert.ok(asphalt.envMapIntensity < scene.environmentIntensity);
+    assert.equal(scene.environmentIntensity, .42);
+    tour.detailedLook.pave(null);
+    assert.notEqual(tour.road.material, asphalt);
+    scene.environment.dispose();
+  } finally {
+    tour.dispose();
+    asphalt.dispose();
+    room.dispose();
+  }
+});
+
 test('hero architecture is present and distinguishable across all five locations',()=>{
  for(const id of ids){
   const theme=WORLD_THEMES[id];

@@ -1,0 +1,78 @@
+"""Two-storey Tokyo street frontages on the shared kit palette. Front faces -Y."""
+
+from kit_pieces import panel
+
+
+def frontage(piece, style, *, medium=False):
+    shop = style == "shop"
+    width = 9.2 if shop else 8.4
+    depth = 6.0
+    front = -depth / 2
+    plaster = {"gable": "b5ab99", "hip": "9b9c92", "shop": "9a8b77"}[style]
+    timber = "584538"
+    tile = "384453"
+    piece.box((0, 0, 2.97), (width, depth, 5.94), plaster)
+    piece.box((0, -.85, .1), (width + .7, depth + 2.65, .2), "8a8780")
+
+    # A ridge parallel to the street, with overhanging eaves and clipped hips.
+    x, y = width / 2 + .47, depth / 2 + .42
+    ridge = x - (2.15 if style == "hip" else .05)
+    piece.add([(-x,-y,5.8), (x,-y,5.8), (x,y,5.8), (-x,y,5.8),
+               (-ridge,0,7.5), (ridge,0,7.5)],
+              [(0,1,5,4), (1,2,5), (2,3,4,5), (3,0,4), (3,2,1,0)], tile)
+    piece.box((0, 0, 7.52), (2 * ridge + .12, .26, .16), "505864")
+    if not medium:
+        # Follow the slope from the street-facing eave to the roof ridge.
+        for i in range(-3, 4):
+            bottom, top = i * x / 4.2, i * ridge / 4.2
+            piece.add([(bottom - .055, -y, 5.826), (bottom + .055, -y, 5.826),
+                       (top + .035, 0, 7.526), (top - .035, 0, 7.526)],
+                      [(0, 1, 2, 3)], "586170")
+    for side in (-1, 1):
+        # Lead-in views expose the side walls before the front comes into view.
+        wall = side * width / 2
+        panel(piece, -.48, wall + side * .026, 4.32, 2.26, 1.35, side,
+              timber, along_y=True)
+        for offset, glass in ((-.53, "716454"), (.53, "bd9f75")):
+            panel(piece, -.48 + offset, wall + side * .044, 4.32, .94, 1.15,
+                  side, glass, along_y=True)
+    for level in (1.6, 4.32):
+        for center in (-width / 4, width / 4):
+            panel(piece, center, front - .02, level, 3.15, 1.55, -1, timber)
+            for pane in (-1, 0, 1):
+                panel(piece, center + pane * .95, front - .035, level,
+                      .81, 1.37, -1, "dfab69" if pane != 0 else "845f43")
+            if not medium and (not shop or level > 3):
+                panel(piece, center, front - .063, level - .16, 2.85, .09, -1, timber)
+                for screen in (-.96, -.48, .48, .96):
+                    panel(piece, center + screen, front - .065, level, .065, 1.39, -1, timber)
+    # Cantilevered lean-to eaves slope down to a timber fascia above the street.
+    eave = width / 2 + .2
+    far, near = front - .925, front + .125
+    awning = [(-eave, far, 2.79), (eave, far, 2.79), (eave, far, 2.94),
+              (-eave, far, 2.94), (-eave, near, 3.27), (eave, near, 3.27)]
+    piece.add(awning, [(3, 2, 5, 4), (0, 3, 4), (1, 5, 2), (4, 5, 1, 0)], tile)
+    piece.add(awning[:4], [(0, 1, 2, 3)], timber)
+    if shop:
+        for i in range(6):
+            x = (i - 2.5) * .69
+            panel(piece, x, front - .91, 2.37 + (i % 3) * .027, .65, .85, -1, "344761" if i % 2 else "27354a")
+            if not medium:
+                panel(piece, x, front - .922, 2.11, .56, .054, -1, "b8b196")
+        piece.cylinder(width / 2 - .4, front - .85, 1.85, .23, .59, "ffb664", sides=6, light=2)
+        piece.box((-2.75, front - .38, .93), (2.25, .56, .13), timber)
+    else:
+        piece.box((-2.3, front - 1.85, .64), (3.8, .24, 1.1), "a09e92")
+        piece.box((-2.3, front - 1.85, 1.21), (3.95, .34, .1), "626765")
+        piece.cylinder(-2.1, front - 1.25, .2, .53, 1.6, "405b43", top=.28, sides=6)
+        panel(piece, 2.3, front - .05, 1.26, 1.22, 2.1, -1, timber)
+        panel(piece, 3.13, front - .06, 2.3, .16, .26, -1, "fff1ce")
+    if style == "hip":
+        # Set the concrete pole and transformer above the eaves, inside the frontage footprint.
+        x, y = 3.25, front - 1.36
+        piece.cylinder(x, y, 0, .24, 9.28, "9a9890", top=.13, sides=5)
+        piece.box((x, y, 8.74), (1.68, .18, .15), "626765")
+        if not medium:
+            piece.cylinder(x - .46, y, 7.52, .29, .82, "626765", sides=5)
+            for offset in (-.61, .61):
+                panel(piece, x + offset, y - .07, 8.91, .18, .23, -1, "a09e92")

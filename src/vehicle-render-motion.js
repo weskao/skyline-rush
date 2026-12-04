@@ -3,6 +3,7 @@ const FIELDS = ['distance', 'x', 'altitude', 'speed', 'steering', 'verticalSpeed
 
 function capture(car, out = {}) {
   for (const field of FIELDS) out[field] = car[field] ?? 0;
+  out.tokyoShortcut = car.tokyoShortcut;
   return out;
 }
 
@@ -36,7 +37,8 @@ export function smoothDriftYaw(yaw, drift, dt) {
 
 // Reuse a buffer per visible car rather than allocating 50+ interpolated objects every frame.
 export function poseFor(mesh, car, previous, alpha) {
-  return previous && alpha < 1 && !(car.recovery?.reseated && !previous.reseated) ? interpolateMotion(car, previous, alpha, mesh.userData.renderMotion ??= {}) : car;
+  if (!previous || alpha >= 1 || previous.tokyoShortcut !== car.tokyoShortcut || (car.recovery?.reseated && !previous.reseated)) return car;
+  return interpolateMotion(car, previous, alpha, mesh.userData.renderMotion ??= {});
 }
 
 // NITRO/BOOST ignition squat (presentation only): the nose lifts SQUAT_PITCH radians (about 2 degrees) at a full squat share.

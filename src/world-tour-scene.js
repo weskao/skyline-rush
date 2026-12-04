@@ -3,10 +3,11 @@ import { RACE_TRACKS, ROAD_LIMIT } from './game.js';
 import { trackPoint, trackFrame } from './track-paths.ts';
 import { ROAD_UV_METRES, roadRibbon } from './geometry.ts';
 import { createTokyoScenery } from './tokyo-scenery.ts';
+import { createTokyoShortcutRoad } from './tokyo-shortcut-road.ts';
 import { isTokyoLandmarkDistrict } from './tokyo-layout.ts';
 import { createTokyoCrosswalk, createTokyoPavingTile } from './tokyo-street.ts';
 import { makeLandmark } from './world-tour-landmarks.js';
-import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, propParts, clearOfRoad, DETAIL_KINDS, detailSetPlan } from './world-tour-scenery.js';
+import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, propParts, clearOfRoad, DETAIL_KINDS, detailSetPlan } from './world-tour-scenery.js';
 import { createTunnelKit } from './world-tour-tunnels.js'; import { createWorldTourMotion } from './world-tour-motion.js';
 import { batchStaticChunk, poolStaticChunks, releaseStaticPool, mergeStaticMeshes } from './world-tour-batching.ts';
 import { createEndlessObstacleWindow } from './endless-world-tour-window.js'; import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
@@ -95,6 +96,7 @@ export function roadObstacles(id){
 export const endlessRoadObstacles=createEndlessObstacleWindow(WORLD_THEMES,landmarkSafePlan,solidParts,SCENERY_CHUNK_METRES);
 export function createWorldTourScene(scene){
   const group=new THREE.Group();group.name='World Tour authored scenery';group.visible=false;scene.add(skipHiddenMatrixWork(group));
+  const roadEnvironment = scene.environment;
   const geometry=roadRibbon(ROWS);
   const [positions,normals,indices]=[geometry.attributes.position.array,geometry.attributes.normal.array,geometry.index.array];
   const roadMat=new THREE.MeshStandardMaterial({color:'#253446',metalness:.035,roughness:.93,side:THREE.DoubleSide});
@@ -134,7 +136,7 @@ export function createWorldTourScene(scene){
 
   const heroGroup=new THREE.Group();group.add(heroGroup);
   const sceneryLayer=new THREE.Group();sceneryLayer.name='Distance-anchored continuous scenery';group.add(sceneryLayer);
-  let tokyo = null;
+  let tokyo = null, branchRoad = null;
   function detachTokyo() {
     tokyo?.detach();
     tokyo?.root.removeFromParent();
@@ -170,14 +172,16 @@ export function createWorldTourScene(scene){
       changed=true;
       const chunk=new THREE.Group();chunk.name='world-tour-'+id+'-chunk-'+index;chunk.userData.chunkIndex=index;
       for(const item of [...detailPlan(id,index,level,true),...detailSetPlan(id,index,level,landmarkBlocker(id),true)]){
-        if (tokyo?.active && isTokyoLandmarkDistrict(item.distance) &&
-          (item.kind === 'train' || item.kind === 'rail-viaduct' || item.kind === 'night-shop') && !solidParts(id,item).length) continue;
-        const prop=kit.build(id,item.kind,item.size);
+        const solid = id === 'tokyo' && solidParts(id, item).length > 0;
+        if (tokyo?.active && ['train', 'rail-viaduct', 'night-shop', 'sign-stack'].includes(item.kind) && !solid) continue;
+        if (id === 'tokyo' && !endlessActive && !solid && blocksTokyoBranch(item)) continue;
+        const model = tokyo?.active ? tokyo.roadside(item.kind, item.size, level, propParts(item.kind)) : undefined;
+        const prop = model ?? kit.build(id,item.kind,item.size);
         kit.place(prop,id,item.distance,item.side*item.offset,
           terrainHeight(id,item.distance,item.side,item.offset));
         chunk.add(prop);
       }
-      const earth=kit.terrain(id,index,level==='low',true);
+      const earth=kit.terrain(id,index,level==='low',true,tokyo?.active ? level==='medium'?'medium':'high' : null);
       if(earth)chunk.add(earth);
       chunk.add(tunnelKit.buildChunk(id,index,sections,!!tokyo?.active));
       // One-time static batching keeps every model/material, greatly reducing
@@ -193,6 +197,7 @@ export function createWorldTourScene(scene){
     const sample=new THREE.Group();sample.name='shader rack '+id;sample.visible=false;
     for(const kind of [...SCENERY_KINDS[id],...DETAIL_KINDS[id]])for(let i=0;i<3;i++)sample.add(kit.build(id,kind));
     const earth=kit.terrain(id,0);if(earth)sample.add(earth);
+    const streets=id==='tokyo'&&kit.terrain(id,0,false,false,'medium');if(streets)sample.add(streets);
     sample.add(tunnelKit.buildChunk(id,0,['tunnel','tunnel','tunnel','boost-tunnel'].map(type=>({type,from:0,to:SCENERY_CHUNK_METRES}))));
     batchStaticChunk(sample);
     for(const kind of [...SCENERY_KINDS[id],...DETAIL_KINDS[id]])sample.add(kit.build(id,kind)); // plain variant, as in a chunk with under three copies
@@ -229,7 +234,7 @@ export function createWorldTourScene(scene){
     arrowGroup.add(root);return root;
   });
   const crosswalk=createTokyoCrosswalk(cube,stripeMat);
-  sceneryLayer.add(crosswalk);
+  group.add(crosswalk);
 
   const dummy=new THREE.Object3D(),basis=new THREE.Matrix4(),world=new THREE.Vector3();
   let active=null, heroMaterials=[],cachedOrigin=null,cachedQuality=null,homeId=null,homeOrigin=null,homePoint=null,cachedTunnel=null;
@@ -301,8 +306,8 @@ export function createWorldTourScene(scene){
         if (previous !== tokyo.active) { clearChunks(); cachedOrigin = null; }
       },
       pave(material) {
-        if (material) { material.side = THREE.DoubleSide; material.envMapIntensity = .28; material.name = 'tokyo_asphalt'; }
-        road.material = material ?? roadMat;
+        if (material) { material.side = THREE.DoubleSide; material.envMap = roadEnvironment; material.envMapIntensity = .12; material.color.set('#8993a1'); material.name = 'tokyo_asphalt'; }
+        road.material = material ?? roadMat; branchRoad?.pave(road.material);
       },
     },
     update(id,distance,quality='high',sections=[],time=0,reducedMotion=false,endless=false){
@@ -319,6 +324,12 @@ export function createWorldTourScene(scene){
       const home=trackPoint(id,origin,endlessActive),current=trackPoint(id,distance,endlessActive);
       group.position.set(home.x-current.x,home.y-current.y,home.z-current.z);
       sceneryLayer.position.set(-home.x,-home.y,-home.z);
+      if (crosswalk.visible) crosswalk.position.copy(sceneryLayer.position);
+      if (id === 'tokyo' && !branchRoad) { branchRoad = createTokyoShortcutRoad(road.material); group.add(branchRoad.group); }
+      if (branchRoad) {
+        branchRoad.group.visible = id === 'tokyo' && !endless;
+        branchRoad.group.position.copy(sceneryLayer.position);
+      }
       streamScenery(id,distance,quality,sections);
       motion.update(id,distance,tokyo?.active ? 'low' : quality,time,reducedMotion,endless);
       if (tokyo?.active) { tokyo.root.position.copy(sceneryLayer.position); tokyo.stream(distance,quality,time,reducedMotion); }
@@ -432,7 +443,7 @@ export function createWorldTourScene(scene){
     landmarks(){return tokyo?.active ? [tokyo.tower] : heroGroup.children;},
     hide(){group.visible=false;},
     dispose(){
-      detachTokyo();clearHeroes();clearChunks();kit.dispose();tunnelKit.dispose();group.removeFromParent();
+      branchRoad?.dispose();detachTokyo();clearHeroes();clearChunks();kit.dispose();tunnelKit.dispose();group.removeFromParent();
       geometry.dispose();roadMat.dispose();glowMat.dispose();architectureMat.dispose();windowMat.dispose();terrainMat.dispose();stripeMat.dispose();shoulderMat.dispose();
       pavingTile?.dispose();crosswalk.dispose();roadEdges.dispose();shoulders.dispose();laneMarks.dispose();skyline.dispose();windows.dispose();terrain.dispose();asteroids.dispose();
       water.geometry.dispose();water.material.dispose();starGeo.dispose();stars.material.dispose();portalGeo.dispose();portalMat.dispose();portalSecondary.dispose();glassMat.dispose();sideGlass.dispose();ceilingGlass.dispose();

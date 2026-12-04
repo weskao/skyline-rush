@@ -1,8 +1,10 @@
+import { blocksTokyoShortcut } from './tokyo-shortcuts.ts';
 import * as THREE from 'three';
 import { RACE_TRACKS } from './game.js';
 import { trackPoint, trackFrame } from './track-paths.ts';
 import { detailModels } from './world-tour-details.js';
 import { isTokyoLandmarkDistrict, isTokyoStationDistrict } from './tokyo-layout.ts';
+import { createTokyoStreets } from './tokyo-streets.ts';
 export { DETAIL_KINDS, detailSetPlan } from './world-tour-details.js';
 
 // Absolute distance anchors: reusing a chunk never restarts an animation or
@@ -50,7 +52,7 @@ export function terrainHeight(trackId,distance,side,lateral) {
 
 export const ROAD_CHARACTER = Object.freeze({
   taipei: { markings:'urban', shoulder:'#777e7a', lane:'#c6c3b3', edge:'#969c95', pavement:'#373e41', roughness:0.93, metalness:0.02 },
-  tokyo: { markings:'expressway', shoulder:'#49566c', lane:'#a5abb6', edge:'#727e96', pavement:'#202b3b', roughness:0.68, metalness:0.06 },
+  tokyo: { markings:'expressway', shoulder:'#49566c', lane:'#a5abb6', edge:'#727e96', pavement:'#202b3b', roughness:0.86, metalness:0.045 },
   alpine: { markings:'mountain', shoulder:'#5e655a', lane:'#bdb99d', edge:'#e1d8a9', pavement:'#414640', roughness:0.97, metalness:0.01 },
   coastal: { markings:'coastal', shoulder:'#a3977a', lane:'#bdb0a0', edge:'#bdd1c8', pavement:'#454b49', roughness:0.9, metalness:0.018 },
   cosmic: { markings:'orbital', shoulder:'#35415f', lane:'#5b738d', edge:'#68889b', pavement:'#22293c', roughness:0.88, metalness:0.055 },
@@ -103,6 +105,13 @@ export function propParts(kind) {
     partCache.set(kind, group.children.map(mesh => new THREE.Box3().setFromObject(mesh)));
   }
   return partCache.get(kind);
+}
+/** Placement-only clearance for streamed props. The race's solid objects stay on the main road. */
+export function blocksTokyoBranch(item) {
+  const frame = trackFrame('tokyo', item.distance, true), lateral = item.side * item.offset;
+  const radius = Math.max(2, ...propParts(item.kind).map(b =>
+    Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.z, b.max.z)))) * item.size;
+  return blocksTokyoShortcut(frame.point.x + frame.right[0] * lateral, frame.point.z + frame.right[2] * lateral, radius);
 }
 // Wide props (a 38 m Tokyo train) may reach into the road as obstacles, but never
 // nearer the centre line than this, so at least two lanes always stay open.
@@ -298,7 +307,8 @@ export function createSceneryKit() {
   }
   // Continuous sculpted rock / coast ribbons with *absolute* distance-based
   // noise. Adjacent 120m sections share the same endpoint and do not pop.
-  function terrain(trackId,chunk,low=false,endless=false){
+  /** @param {import('./tokyo-streets.ts').TokyoStreetQuality | null} [streets] */
+  function terrain(trackId,chunk,low=false,endless=false,streets=null){
     if(!['alpine','coastal','tokyo'].includes(trackId))return null;
     const length=RACE_TRACKS[trackId].length, root=new THREE.Group();
     root.name='terrain:'+trackId+':'+chunk;
@@ -306,6 +316,7 @@ export function createSceneryKit() {
     const start=chunk*SCENERY_CHUNK_METRES;
     const end=endless?start+SCENERY_CHUNK_METRES:Math.min(start+SCENERY_CHUNK_METRES,length);
     if(start>=end)return root;
+    if(trackId==='tokyo'&&streets)return createTokyoStreets(start,end,streets);
     for(const side of [-1,1]){
       const vertices=[],index=[];
       for(let j=0;j<=strips;j++){

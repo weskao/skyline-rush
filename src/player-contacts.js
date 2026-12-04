@@ -1,3 +1,4 @@
+import { TOKYO_BRANCH_LIMIT } from './tokyo-shortcuts.ts';
 import { aiRetention, clearOf, hitProp, knock, knockX, propTouches } from './car-collisions.js';
 import { carGap, syncCourseContact } from './course-race-step.ts';
 import { FINISH_IMPACT_RETENTION, isParkedRival, pushFinishedRival } from './finished-rival.js';
@@ -68,14 +69,14 @@ const vehicleContacts = new WeakMap();
 const paceOf = other => other.pace ?? other.speed;
 
 function spaceFree(race, car, body, x, partner, opponents, exit) {
-  if (Math.abs(x) > ROAD_LIMIT) return false;
+  if (Math.abs(x) > (car.tokyoShortcut ? TOKYO_BRANCH_LIMIT : ROAD_LIMIT)) return false;
   for (const other of opponents) {
     if (other === car || other === partner || (car === race.player && exit?.cars.has(other))) continue;
     const otherBody = vehicleContactSize(race, other);
     if (Math.abs(x - other.x) < body.halfWidth + otherBody.halfWidth && bodiesShareHeight(car, other) &&
         overlapsLength(carGap(race, car, other), body, otherBody)) return false;
   }
-  return !hitProp(race.props, { distance: car.distance, altitude: car.altitude, x, body }, car.distance);
+  return car.tokyoShortcut != null || !hitProp(race.props, { distance: car.distance, altitude: car.altitude, x, body }, car.distance);
 }
 
 function separation(race, car, body, other, otherBody, side, intensity, fresh, opponents, exit) {
@@ -189,20 +190,21 @@ function resolveVehicles(race, previousDistance, previousX, retention, exit) {
 }
 
 function resolveRail(race, lateralPosition, intensity, previousX, previousDistance) {
+  const limit = race.player.tokyoShortcut ? TOKYO_BRANCH_LIMIT : ROAD_LIMIT;
   const car = race.player, side = Math.sign(lateralPosition);
-  if (Math.abs(lateralPosition) <= ROAD_LIMIT || car.altitude >= 1.3 || car.speed <= 12 || car.railContactSide === side) return;
+  if (Math.abs(lateralPosition) <= limit || car.altitude >= 1.3 || car.speed <= 12 || car.railContactSide === side) return;
   // The impact angle: sideways over forward travel this step, whether the steering or the nose's own line carried it there.
   const angle = Math.abs(lateralPosition - previousX) / Math.max(1e-6, car.distance - previousDistance);
   if (Math.abs(car.steering) < 0.9 && angle < SCRAPE_RATIO) {
     // Owner, 2026-11-28: a scrape leaves the car about 1 m inside the rail, armed like a hard hit so it is one contact.
-    car.x = side * (ROAD_LIMIT - 1);
+    car.x = side * (limit - 1);
     car.railContactSide = side;
     if (car.cooldown > 0 || car.scrapeCooldown > 0) return;
     car.speed *= 0.92;
     car.scrapeCooldown = 0.5;
     car.scrape = { side, x: car.x, time: race.elapsed };
   } else {
-    contact(race, 'barrier', side * (ROAD_LIMIT + 1), intensity, 0.75);
+    contact(race, 'barrier', side * (limit + 1), intensity, 0.75);
     car.railContactSide = side;
   }
 }
@@ -213,7 +215,7 @@ export function resolvePlayerContacts(race, previousDistance, previousX, lateral
   if (car.effects.ghost <= 0) {
     const exit = phaseExits.get(car);
     resolveVehicles(race, previousDistance, previousX, retention, exit);
-    const prop = hitProp(race.props, car, previousDistance, exit?.props.length ? part => exit.props.some(old => samePart(old, part)) : undefined);
+    const prop = !car.tokyoShortcut && hitProp(race.props, car, previousDistance, exit?.props.length ? part => exit.props.some(old => samePart(old, part)) : undefined);
     if (prop) {
       contact(race, 'barrier', (prop.left + prop.right) / 2, clamp(car.speed / 100, 0.25, 1), retention);
       car.x = clearOf(prop, car.x);
@@ -232,4 +234,21 @@ export function resolvePlayerContacts(race, previousDistance, previousX, lateral
   }
   resolveRail(race, lateralPosition, intensity, previousX, previousDistance);
   if (race.course) syncCourseContact(race, car);
+}
+
+export function scoreNearMisses(race, car, previousDistance, drifting, dt) {
+  for (const traffic of race.traffic) {
+    const gap = traffic.distance - traffic.speed * dt - previousDistance;
+    const clearance = Math.abs(traffic.x - car.x);
+    if (gap > -4.4 && traffic.distance - car.distance <= -4.4 &&
+        clearance >= 2 && clearance < 3.5 && car.altitude < 1.8 && car.speed > 35 && car.cooldown === 0) {
+      car.combo = Math.min(5, car.combo + (drifting ? 2 : 1)); // drifting doubles the combo points
+      car.longestCombo = Math.max(car.longestCombo, car.combo);
+      car.nearMisses++;
+      car.score += 100 * car.combo;
+      const charge = Math.min(100 - car.fuel, 6 + car.combo * 2);
+      car.fuel += charge;
+      car.nearMiss = { time: race.elapsed, combo: car.combo, charge };
+    }
+  }
 }

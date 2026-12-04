@@ -12,7 +12,7 @@ export const WORLD_THEMES = {
     ],
   },
   tokyo: {
-    top:'#121a31',horizon:'#38415e',fog:'#32364d',rock:'#252e44',road:'#202b3b',ground:'#232c40',rail:'#838a98',sun:'#a0a7bc',warmth:0,
+    top:'#1c315c',horizon:'#4b6895',fog:'#405473',rock:'#29364a',road:'#202b3b',ground:'#2a3649',rail:'#838a98',sun:'#a7b8d2',warmth:0,
     buildings:'#29305c',accent:'#ff49bd',prop:'neon',landmarks:[
       {kind:'crossing',at:TOKYO_CROSSING,side:-1,offset:68,scale:1.2},
       {kind:'tower',at:TOKYO_TOWER.at,side:-1,offset:TOKYO_TOWER.offset,scale:1.25,plaza:580,radius:36},

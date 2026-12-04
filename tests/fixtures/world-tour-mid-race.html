@@ -50,7 +50,7 @@
   const world = createWorld(canvas);
   world.configureVFX({ quality: 'low', enabled: true, bloom: 0 });
   let race, selected;
-  window.worldTourProbe = (id, distance, mode = 'classic') => {
+  window.worldTourProbe = (id, distance, mode = 'classic', branch) => {
     // Reuse the SAME race and GPU renderer during the entire sweep, just as a
     // real driving session does. Fresh races only on track changes.
     const selection = id + ':' + mode;
@@ -61,7 +61,7 @@
     }
     const d = race.endless ? distance : Math.min(RACE_TRACKS[id].length - 30, distance);
     race.elapsed = Math.max(0, d / 90);
-    Object.assign(race.player, { distance: d, speed: 72, altitude: 0, miniBoost: 0 });
+    Object.assign(race.player, { distance: d, speed: 72, altitude: 0, miniBoost: 0, tokyoShortcut: branch });
     race.rivals.forEach((r, i) => { r.distance = d + i * 16 + 35; r.speed = 60 + i * 4; });
     world.render(race, 1 / 60, 0, { throttle: true, steer: 0 });
     return { distance: race.player.distance, id };
@@ -76,10 +76,13 @@
   window.worldTourLandmarks=()=>world.inspectLandmarks();
   window.worldTourPrograms=()=>world.inspectPrograms();
   window.worldTourRenderLoad=()=>world.inspectRenderLoad();
-  window.worldTourSettleAt=(id, distance)=>{
+  window.worldTourSettleAt=(id, distance, branch)=>{
+    // Fixed review stations teleport across the course and must start with a fresh camera pose.
+    if (branch) world.resetRaceCamera();
     world.resize();
-    settlePose(24, () => window.worldTourProbe(id,distance));
-    return world.inspectRenderLoad();
+    settlePose(24, () => window.worldTourProbe(id,distance,'classic',branch));
+    const load = world.inspectRenderLoad();
+    return branch ? { ...load, playerScreenX: world.inspectShowcase()[0].x } : load;
   };
   // Rivals that already crossed the line while the player is 60 m short of it.
   window.worldTourFinishProbe=id=>{

@@ -4,11 +4,11 @@ Standalone props for the Tokyo Afterdark rail approaches. Each named root has an
 
 | Root | Minimum XYZ (m) | Maximum XYZ (m) | Triangles | Material draws |
 | --- | --- | --- | ---: | ---: |
-| `station_stair_canopy` | −2.2500, 0, −2.6031 | 2.2500, 3.5110, 2.6210 | 636 | 3 |
-| `station_kiosk` | −2.0750, 0, −1.1500 | 2.0750, 3.0949, 1.7500 | 1,840 | 3 |
-| `station_wayfinding_pylon` | −0.5250, 0, −0.3400 | 0.5250, 2.6600, 0.3400 | 424 | 2 |
+| `station_stair_canopy` | −2.2500, 0, −2.6031 | 2.2500, 3.5110, 2.6210 | 960 | 3 |
+| `station_kiosk` | −2.0750, 0, −1.1500 | 2.0750, 3.0949, 1.7500 | 1,472 | 3 |
+| `station_wayfinding_pylon` | −0.5250, 0, −0.3400 | 0.5250, 2.6600, 0.3400 | 736 | 2 |
 
-The combined GLB is 45,324 bytes and uses `EXT_meshopt_compression`. Each prop has one mesh in the Blender master with up to three material groups. All surfaces use vertex colours or material values. The runtime file contains zero textures, lights, cameras or animations. `bounds.json` holds machine-readable bounds, budgets and SHA-256 hashes. The placement preview uses its own lighting at 1.35 m camera height.
+The combined GLB is 48,532 bytes and uses `EXT_meshopt_compression`. Each prop has one mesh in the Blender master with up to three material groups. All surfaces use vertex colours or material values. The runtime file contains zero textures, lights, cameras or animations. `bounds.json` holds machine-readable bounds, budgets and SHA-256 hashes. The original placement preview uses its own lighting at 1.35 m camera height and predates the current detail pass.
 
 ## Source and licensing
 

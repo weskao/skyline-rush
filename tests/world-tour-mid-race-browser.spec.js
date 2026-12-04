@@ -2,6 +2,7 @@ import { test, expect } from './helpers/test.js';
 import { writeFile } from 'node:fs/promises';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 import { TOKYO_TOWER } from '../src/tokyo-layout.ts';
+import { TOKYO_SHORTCUTS } from '../src/tokyo-shortcuts.ts';
 for(const id of ['taipei', 'tokyo', 'alpine', 'coastal', 'cosmic']){
   const {length, sections} = RACE_TRACKS[id];
   const {from, to} = sections.find(s => s.type === 'boost-tunnel');
@@ -68,6 +69,16 @@ test.describe('Tokyo detailed landmarks', () => {
       const load = await page.evaluate(at => window.worldTourSettleAt('tokyo', at), distance);
       figures.push({ sector, ...load });
       await page.screenshot({ path: info.outputPath(`tokyo-${sector}.png`) });
+    }
+    for (const { id, from, to } of TOKYO_SHORTCUTS) {
+      for (const [phase, distance, branch] of [
+        ['entry', from - 40], ['road', (from + to) / 2, id], ['rejoin', to - 35, id],
+      ]) {
+        const load = await page.evaluate(([at, active]) => window.worldTourSettleAt('tokyo', at, active), [distance, branch]);
+        if (branch) expect(Math.abs(load.playerScreenX)).toBeLessThan(.35);
+        figures.push({ sector: 'shortcut-' + id + '-' + phase, ...load });
+        await page.screenshot({ path: info.outputPath('tokyo-shortcut-' + id + '-' + phase + '.png') });
+      }
     }
     await writeFile(info.outputPath('render-load.json'), JSON.stringify(figures, null, 2) + '\n');
     await info.attach('Tokyo WebGL render load', { path: info.outputPath('render-load.json'), contentType: 'application/json' });

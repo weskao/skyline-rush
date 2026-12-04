@@ -921,3 +921,28 @@ test('stopping the reveal fades its stereo score and leaves unrelated feedback a
   assert.ok(camera.stopped > 0 && camera.stopped < .08);
   assert.ok(equip.every(node => Number.isFinite(node.stopped)));
 });
+
+test('Tokyo plays the four phrases in order and returns to the opening after 32 bars', t => {
+  const { nodes, sound } = installAudio(t);
+  let clock;
+  globalThis.AudioContext = class extends globalThis.AudioContext {
+    constructor() { super(); clock = this; }
+  };
+  const race = createRace('tokyo');
+  race.phase = 'racing';
+  race.player.speed = 40;
+  sound.setMusic(true);
+  sound.update(race);
+  for (let frame = 1; frame <= 1170; frame++) {
+    clock.currentTime = frame * .05;
+    sound.update(race);
+  }
+  for (const [bar, midi, type] of [[0, 75, 'square'], [8, 85, 'square'], [16, 89, 'triangle'],
+    [24, 84, 'square'], [32, 75, 'square']]) {
+    const at = .03 + bar * 16 * 15 / 132;
+    assert.ok(nodes.some(node => node.kind === 'oscillator' && node.type === type &&
+      node.stopped !== undefined && Math.abs(node.started - at) < .001 &&
+      Math.abs(node.frequency.value - midiHz(midi)) < .05 &&
+      node.destination?.destination?.type === 'lowpass'), `Tokyo phrase at bar ${bar}`);
+  }
+});

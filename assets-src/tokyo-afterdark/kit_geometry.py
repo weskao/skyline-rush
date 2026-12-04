@@ -16,7 +16,7 @@ PALETTE = {
     "Cyan signage": ("53befe", .68),
     "Amber fixtures": ("ffb664", 2.7),
     "Vermilion light": ("ff5128", 1.85),
-    "Rose trim": ("ed53a3", 1.25),
+    "Tower wash": ("ef713b", .72),
 }
 
 

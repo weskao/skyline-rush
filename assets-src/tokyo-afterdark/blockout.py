@@ -112,6 +112,23 @@ def build():
         mesh(name, verts, faces, surface, road)
 
     strip("24 m driving surface", -12, 12, asphalt)
+    shortcuts = collection("Tokyo | playable shortcuts")
+    for branch in route["shortcutMeshes"]:
+        vertices = list(zip(branch["vertices"][::3], [-z for z in branch["vertices"][2::3]], branch["vertices"][1::3]))
+        faces = list(zip(branch["indices"][::3], branch["indices"][1::3], branch["indices"][2::3]))
+        obj = mesh(f"Shortcut {branch['id']} pavement and details", vertices, faces, asphalt, shortcuts)
+        surface = obj.data.color_attributes.new(name="Shortcut surface", type="FLOAT_COLOR", domain="POINT")
+        for index, item in enumerate(surface.data):
+            item.color = (*branch["colors"][index * 3:index * 3 + 3], 1)
+    branch_material = material("Tokyo shortcut asphalt and road paint", (.14, .17, .22))
+    nodes = branch_material.node_tree.nodes
+    colors = nodes.new("ShaderNodeVertexColor")
+    colors.layer_name = "Shortcut surface"
+    shader = next(node for node in nodes if node.type == "BSDF_PRINCIPLED")
+    shader.inputs["Roughness"].default_value = .72
+    branch_material.node_tree.links.new(colors.outputs["Color"], shader.inputs["Base Color"])
+    for obj in shortcuts.objects:
+        obj.data.materials[0] = branch_material
     for sign in (-1, 1):
         strip(f"Shoulder {sign}", *sorted((12 * sign, 17 * sign)), concrete, -.04)
         strip(f"Edge marking {sign}", *sorted((11.45 * sign, 11.6 * sign)), paint, .025)
@@ -136,9 +153,12 @@ def build():
                 center.z += height * .5 - 1
                 box("City block", center, (width, width * 1.2, height), yaw(d), navy, city)
 
+    for stripe in route["crosswalk"]:
+        d = stripe["at"]
+        width, height, depth = stripe["scale"]
+        box("Plaza zebra", place(d, stripe["lateral"], stripe["height"]), (width, depth, height),
+            yaw(d) + stripe.get("yaw", 0), paint, landmarks)
     for d in (CROSSING - 16, CROSSING + 16):
-        for index in range(-7, 8):
-            box("Plaza zebra", place(d, index * 1.5, .04), (.68, 4.4, .04), yaw(d), paint, landmarks)
         for sign in (-1, 1):
             box("Stepped LED podium", place(d, sign * 33, 8), (28, 19, 16), yaw(d), glass, landmarks)
             box("Stepped LED tower", place(d, sign * 40, 26), (23, 17, 35), yaw(d), navy, landmarks)
@@ -190,6 +210,13 @@ def build():
         if label == "05-tower":
             target = point.lerp(center, .13) + Vector((0, 0, 12))
         review[label] = camera(label, location, target, cameras, lens=25)
+    for name, station in (("06-residential", 1752), ("07-alley", 2370), ("08-viaduct", 7580)):
+        if name == "06-residential":
+            point, _, forward, _ = frame(station)
+        else:
+            branch = "A" if name == "07-alley" else "B"
+            point, _, forward, _ = (Vector(v) for v in route["shortcutViews"][branch])
+        review[name] = camera(name, point + Vector((0, 0, 3.3)), point + forward * 52, cameras, lens=26)
     scene.camera = overview
 
     scene.render.engine = "BLENDER_WORKBENCH"

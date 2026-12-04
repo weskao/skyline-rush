@@ -1,13 +1,39 @@
 import { RACE_TRACKS } from '../../src/race-tracks.ts';
 import { trackFrame } from '../../src/track-paths.ts';
+import { TOKYO_SHORTCUTS, tokyoDriverFrame } from '../../src/tokyo-shortcuts.ts';
+import { tokyoShortcutMeshes } from '../../src/tokyo-shortcut-road.ts';
 import { TOKYO_TOWER, tokyoPlacements } from '../../src/tokyo-layout.ts';
+import { tokyoUtilityCableRuns } from '../../src/tokyo-utility-cables.ts';
+import { tokyoCrosswalkStripes } from '../../src/tokyo-street.ts';
+import { createTokyoStreets } from '../../src/tokyo-streets.ts';
+import { SCENERY_CHUNK_METRES } from '../../src/world-tour-scenery.js';
 
 const { length, sections } = RACE_TRACKS.tokyo;
 const step = 4;
 const blenderAxes = ([x, y, z]) => [x, -z, y];
+const blenderFrame = ({ point: { x, y, z }, right, forward, up }) =>
+  [blenderAxes([x, y, z]), blenderAxes(right), blenderAxes(forward), blenderAxes(up)];
 const frames = Array.from({ length: (length + 1656) / step + 1 }, (_, index) => {
   const station = index * step;
-  const { point: { x, y, z }, right, forward, up } = trackFrame('tokyo', station, true);
-  return [blenderAxes([x, y, z]), blenderAxes(right), blenderAxes(forward), blenderAxes(up)];
+  return blenderFrame(trackFrame('tokyo', station, true));
 });
-process.stdout.write(JSON.stringify({ step, length, sections, frames, tower: TOKYO_TOWER, placements: tokyoPlacements() }));
+const streets = { vertices: [], faces: [], colors: [] };
+for (let from = 0; from < length + 660; from += SCENERY_CHUNK_METRES) {
+  const chunk = createTokyoStreets(from, from + SCENERY_CHUNK_METRES, 'high');
+  for (const { geometry } of chunk.children) {
+    const first = streets.vertices.length;
+    const { position, color } = geometry.attributes;
+    for (let i = 0; i < position.count; i++) {
+      streets.vertices.push(blenderAxes([position.getX(i), position.getY(i), position.getZ(i)]));
+      streets.colors.push([color.getX(i), color.getY(i), color.getZ(i), 1]);
+    }
+    for (let i = 0; i < geometry.index.count; i += 3) {
+      streets.faces.push([first + geometry.index.getX(i), first + geometry.index.getX(i + 1), first + geometry.index.getX(i + 2)]);
+    }
+    geometry.dispose();
+  }
+}
+process.stdout.write(JSON.stringify({ step, length, sections, frames, tower: TOKYO_TOWER, crosswalk: tokyoCrosswalkStripes(), shortcutViews: Object.fromEntries(TOKYO_SHORTCUTS.map(({ id, from, to }) =>
+  [id, blenderFrame(tokyoDriverFrame(id, (from + to) / 2))])), placements: tokyoPlacements().map(item => item.branch ? {
+  ...item, frame: blenderFrame(tokyoDriverFrame(item.branch, item.at)),
+} : item), shortcutMeshes: tokyoShortcutMeshes(), utilityCables: tokyoUtilityCableRuns().map(run => run.map(blenderAxes)), streets }));

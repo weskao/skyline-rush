@@ -81,15 +81,18 @@ export function trackLocalPosition(trackId: string, distance: number, lateral = 
 }
 
 // Fit the real lateral and longitudinal route extents to the small HUD map.
-const mapFit = (points: readonly OverviewPoint[], mode: 'flat' | 'world-tour'): OverviewPoint[] => {
+export const overviewFit = (points: readonly {x:number; y:number}[], mode: 'flat' | 'world-tour') => {
   const xs=points.map(p=>p.x), ys=points.map(p=>p.y);
   const minX=Math.min(...xs), maxX=Math.max(...xs), minY=Math.min(...ys), maxY=Math.max(...ys);
   const midX=(minX+maxX)/2, spanX=Math.max(maxX-minX,1), spanY=Math.max(maxY-minY,1);
-  return points.map(p=>({
-    distance:p.distance,
+  return (p: {x:number; y:number}) => ({
     x:.5 + (p.x-midX)/spanX*(mode==='flat'?.72:.84),
     y:.08 + (p.y-minY)/spanY*.84,
-  }));
+  });
+};
+const mapFit = (points: OverviewPoint[], mode: 'flat' | 'world-tour') => {
+  const project = overviewFit(points, mode);
+  return points.map(p => ({ distance:p.distance, ...project(p) }));
 };
 
 export function trackOverview(trackId: string, count = 128): OverviewPoint[] {

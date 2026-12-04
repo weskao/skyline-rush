@@ -11,6 +11,8 @@ import { CIRCUIT_ID, circuitDistance } from './circuit-track.ts';
 import { trackOverview, trackPoint } from './track-paths.ts';
 import { SKY_SPIRAL } from './sky-track.ts';
 import { createNearbyRouteMap } from './nearby-route-map.ts';
+import { tokyoMapFeatures, tokyoMapGeometry, tokyoBranchHistory, branchMarker } from './tokyo-route-map.ts';
+import { createTravelledPath } from './navigation-road-progress.ts';
 import { t, trackName, getLocale } from './i18n.ts';
 import { RACE_DRIVER_IDS } from './race-grid.ts';
 import { readMinimapScope } from './control-settings.ts';
@@ -18,7 +20,7 @@ import { readMinimapScope } from './control-settings.ts';
 const NS = 'http://www.w3.org/2000/svg';
 interface RoutePoint { x: number; y: number }
 interface RouteSample extends RoutePoint { distance: number }
-interface RouteDriver { id: string; distance: number; x?: number }
+interface RouteDriver { tokyoShortcut?: string; id: string; distance: number; x?: number }
 const cache = new Map<string, RouteSample[]>();
 const lineCache = new Map<string, string>();
 const overpassCache = new Map<string, string>();
@@ -164,7 +166,10 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
   if (!graphMap) element.append(line);
   // Road already driven, in the accent colour, rebuilt only when the player crosses one of TRAIL_STEPS samples.
   const total = raceTrack(trackId)!.length;
-  const trail = live && !streamRoad ? svg('polyline', { points: '', class: 'route-travelled', fill: 'none', 'aria-hidden': 'true' }) : undefined;
+  const tokyo = trackId === 'tokyo' && !streamRoad;
+  const branchHistory = live && tokyo ? tokyoBranchHistory() : undefined;
+  const tokyoTrail = branchHistory ? createTravelledPath() : undefined;
+  const trail = live && !streamRoad ? svg(tokyo ? 'path' : 'polyline', { points: '', class: 'route-travelled', fill: 'none', 'aria-hidden': 'true' }) : undefined;
   let trailSamples: string[] | undefined, trailStep = -1;
   const trailPoint = (d: number): string => {
     const at = graph && graphMap ? groundAt(graph, d) : null;
@@ -172,6 +177,7 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
     return pointText(at ? { x: p.x * 100, y: p.y * 100 } : p);
   };
   if (trail) element.append(trail);
+  if (tokyo) element.append(tokyoMapFeatures(false, svg));
   // Endless/Elimination clear every section, so a streaming map has no gap to mark.
   const gaps = streamRoad ? null : routeGapPaths(trackId);
   if (gaps) element.append(
@@ -234,8 +240,10 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
     }
     navigation?.setVisible(nearby);
     if (graph) navigation?.observe(drivers.find(driver => driver.id === 'YOU'), course);
+    const player = branchHistory && drivers.find(driver => driver.id === 'YOU');
+    const progress = branchHistory && player ? branchHistory(player.distance,player.tokyoShortcut) : undefined;
     if (nearby && navigation) {
-      const project = navigation.update(drivers, course);
+      const project = navigation.update(drivers, course, progress);
       const active = new Set<string>();
       if (project) for (const driver of drivers) {
         const marker = markers.get(driver.id);
@@ -254,7 +262,10 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
       return;
     }
     const you = trail && drivers.find(driver => driver.id === 'YOU');
-    if (trail && you) {
+    if (trail && tokyoTrail && progress) {
+      const d = tokyoTrail.update(tokyoMapGeometry(false).spans,progress);
+      if (d !== null) setIfChanged(trail,'d',d);
+    } else if (trail && you) {
       const lap = trackId === CIRCUIT_ID ? circuitDistance(you.distance) : you.distance;
       const step = Math.round(clamp(lap / total) * TRAIL_STEPS);
       if (step !== trailStep) {
@@ -275,8 +286,8 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
       const travel = graphMap ? course?.cars.get(driver.id)?.travel : undefined;
       const at = graph && graphMap ? travel ? { edgeId: travel.currentEdgeId, localS: travel.localS } : groundAt(graph, driver.distance) : null;
       const next = graph && graphMap ? travel ? { edgeId: travel.currentEdgeId, localS: travel.localS + 10 } : groundAt(graph, driver.distance + 10) : null;
-      const point = at && graphMap ? graphMap.marker(at.edgeId, at.localS) : routeMarker(trackId, driver.distance);
-      const ahead = next && graphMap ? graphMap.marker(next.edgeId, next.localS) : routeMarker(trackId, driver.distance + 10);
+      const point = at && graphMap ? graphMap.marker(at.edgeId, at.localS) : branchMarker(driver.tokyoShortcut,driver.distance) ?? routeMarker(trackId, driver.distance);
+      const ahead = next && graphMap ? graphMap.marker(next.edgeId, next.localS) : branchMarker(driver.tokyoShortcut,driver.distance+10) ?? routeMarker(trackId, driver.distance + 10);
       if (at) { point.x *= 100; point.y *= 100; ahead.x *= 100; ahead.y *= 100; }
       const dx = ahead.x - point.x, dy = ahead.y - point.y;
       const length = Math.hypot(dx, dy) || 1;
