@@ -2,6 +2,7 @@ export const UI_OVERHAUL_COPY = {
   en: {
     'mode.galleryTitle': 'Choose a game mode', 'mode.galleryBack': 'Back to Home',
     'vfx.view.hero': 'Hero camera',
+    'track.classicBest': 'Classic best',
     'track.filter.heading': 'Track environment', 'track.filter.all': 'All', 'track.filter.city': 'City',
     'track.filter.coast': 'Coast', 'track.filter.mountain': 'Mountains', 'track.filter.desert': 'Desert', 'track.filter.special': 'Special',
     'nav.progress': 'Progress',
@@ -34,6 +35,7 @@ export const UI_OVERHAUL_COPY = {
   'zh-TW': {
     'mode.galleryTitle': '選擇遊戲模式', 'mode.galleryBack': '返回首頁',
     'vfx.view.hero': '主視角',
+    'track.classicBest': '經典賽最佳',
     'track.filter.heading': '賽道環境', 'track.filter.all': '全部', 'track.filter.city': '城市',
     'track.filter.coast': '海岸', 'track.filter.mountain': '山路', 'track.filter.desert': '沙漠', 'track.filter.special': '特殊',
     'nav.progress': '進度',

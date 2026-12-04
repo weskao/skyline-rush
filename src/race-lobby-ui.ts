@@ -6,6 +6,9 @@ import { setupRouteMapPreview } from './route-map-preview.ts';
 import { syncTrackTeaser } from './track-teaser.ts';
 import { matchesTrackGalleryFilter, type TrackGalleryFilter } from './track-gallery-filters.ts';
 import { setAttributeIfChanged } from './hud-dom.ts';
+import { loadBests } from './history-achievements.ts';
+import { recordTrackId } from './record-layout.ts';
+import { timeString } from './time-format.ts';
 
 const trackId = (card: HTMLButtonElement): string => card.dataset.track ?? card.dataset.upcomingTrack ?? '';
 const chooser = (): HTMLDialogElement => document.querySelector<HTMLDialogElement>('#track-chooser')!;
@@ -126,6 +129,8 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
   const art = dialog.querySelector<HTMLImageElement>('#track-choose-art')!;
   const state = dialog.querySelector<HTMLElement>('#track-choose-state')!;
   const brief = dialog.querySelector<HTMLElement>('#track-choose-brief')!;
+  const best = dialog.querySelector<HTMLElement>('#track-choose-best')!;
+  const bestClock = best.querySelector('time')!;
   const navigation = dialogNavigation(dialog);
   let pending: HTMLButtonElement | undefined;
   let stageVersion = 0;
@@ -153,6 +158,11 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
       brief.removeAttribute('data-i18n');
       brief.textContent = '';
     }
+    const record = showArt && card ? loadBests()[recordTrackId(trackId(card))] : undefined;
+    best.hidden = typeof record !== 'number';
+    bestClock.textContent = typeof record === 'number' ? timeString(record) : '';
+    if (typeof record === 'number') bestClock.dateTime = `PT${record}S`;
+    else bestClock.removeAttribute('datetime');
     const trackState = card?.dataset.trackState ?? '';
     state.dataset.trackState = trackState;
     const previewOnly = trackState === 'locked' || trackState === 'preview';

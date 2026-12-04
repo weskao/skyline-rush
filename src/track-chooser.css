@@ -225,6 +225,22 @@
 #track-choose-selection { color: #f5f8ff; font-size: clamp(14px, 2.4vw, 20px); }
 .track-chooser-footer small { display: block; margin-top: 3px; color: #b2d6e6; font-size: 11px; }
 #track-choose-state { color: var(--track-state-color, #b2d6e6); font-weight: 800; }
+
+/* Put the real record beside the desktop briefing; compact devices keep their action room. */
+#track-choose-best { display: none; }
+@media (min-width: 1200px) and (min-height: 701px) {
+  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-footer > div:has(#track-choose-best:not([hidden])) {
+    grid-template-columns: clamp(96px, 10vw, 144px) 52px minmax(0, 1fr) max-content;
+  }
+  body:not([data-fold-axis]) #track-chooser[open] #track-choose-best:not([hidden]) {
+    display: grid; grid-column: 4; grid-template: auto auto / 26px auto;
+    align-items: center; column-gap: 7px; margin: 0; padding: 6px 8px;
+    border-inline-start: 1px solid var(--track-divider);
+  }
+  #track-choose-best > svg { grid-row: 1 / span 2; width: 23px; height: 23px; color: var(--track-accent); }
+  #track-choose-best > small { margin: 0; font-weight: 700; }
+  #track-choose-best > time { color: inherit; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+}
 #track-choose-confirm {
   display: inline-flex;
   align-items: center;
