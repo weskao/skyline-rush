@@ -1,16 +1,19 @@
 # 東京夜行 · 場景圖集
 
-[日式街區參考圖與提示詞](neighborhood-references.md)用於建築、配色和照明。下列七張圖由新版 Blender 場景重新渲染。Blender 與 Three.js 共用路線、建物配置、人行鋪面、架空線與列車起始位置。圖中的藍調雲層、店面補光與雨地反射使用離線渲染設定，遊戲內的即時光照與特效會隨畫質調整。
+[日式街區參考圖與提示詞](neighborhood-references.md)用於建築、配色和照明。下列十張圖由新版 Blender 場景重新渲染。Blender 與 Three.js 共用路線、建物配置、人行鋪面、架空線與列車起始位置。圖中的藍調雲層、店面補光與雨地反射使用離線渲染設定，遊戲內的即時光照與特效會隨畫質調整。
 
 | 路段 | Blender 場景 |
 | --- | --- |
-| 路口 | [斑馬線、暖簾與沿街店面](scene-review/crossing.webp) |
+| 路口 | [斑馬線、暖簾與連續的兩層街屋](scene-review/crossing.webp) |
+| 路口轉角 | [降低的巷口、觸覺鋪面與護欄](scene-review/crossing-corner.webp) |
 | 捷徑 A | [住宅巷弄](scene-review/shortcut-a.webp) |
-| 工區 | [施工彎道、內側圍籬與鐵塔](scene-review/construction.webp) |
+| 工區 | [擋土台階上的工區、吊車與完整鐵塔](scene-review/construction.webp) |
 | 鐵塔 | [東京鐵塔廣場](scene-review/tower.webp) |
 | 鐵道 | [高架鐵道下穿](scene-review/rail.webp) |
+| 列車 | [路旁高架上的青綠色通勤列車](scene-review/train.webp) |
 | 車站 | [人行道、車站入口與自行車架](scene-review/station.webp) |
 | 捷徑 B | [高架支線](scene-review/shortcut-b.webp) |
+| 捷徑 B 橋面 | [護欄、橋面邊緣與下降段](scene-review/shortcut-b-deck.webp) |
 
 ## 路線與剖面
 
