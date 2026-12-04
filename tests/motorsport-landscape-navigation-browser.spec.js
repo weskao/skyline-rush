@@ -26,6 +26,20 @@ test('the phone landscape map docks left only while the measured gap is free', a
     return { offRoad: bounds.right < innerWidth * .325, clear: hit.map(el => el.className) };
   })).toEqual({ offRoad: true, clear: [] });
   await expect(map.locator('#distance')).toBeVisible();
+  expect(await map.evaluate(el => {
+    const face = getComputedStyle(el, '::before');
+    const route = el.querySelector('svg').getBoundingClientRect();
+    const dock = el.getBoundingClientRect();
+    const caption = el.querySelector('.progress-bar').getBoundingClientRect();
+    const diameter = parseFloat(face.width);
+    return {
+      round: face.borderRadius === '50%' && face.width === face.height,
+      withinDock: diameter >= 50 && diameter < dock.width && dock.top + diameter < caption.top,
+      routeFits: route.width === route.height && route.width <= diameter * .72
+        && Math.abs((route.left + route.right) - (dock.left + dock.right)) < 2
+        && Math.abs(route.top + route.height / 2 - (dock.top + diameter / 2)) < 3,
+    };
+  })).toEqual({ round: true, withinDock: true, routeFits: true });
   const clock = page.locator('#race-clock');
   await expect(clock.locator('#timer')).toBeVisible();
   const [clockBox, toolbarBox] = await Promise.all([clock.boundingBox(), page.locator('.toolbar').boundingBox()]);
@@ -39,9 +53,15 @@ test('the phone landscape map docks left only while the measured gap is free', a
   await page.setViewportSize({ width: 740, height: 360 });
   await expect(map).not.toHaveAttribute('data-reference-dock', 'left');
   await expect.poll(async () => (await map.boundingBox())?.x).toBeGreaterThan(640);
+  expect(await map.evaluate(el => getComputedStyle(el, '::before').content)).toBe('none');
   await expect.poll(async () => (await clock.boundingBox())?.x).toBeLessThan(130);
   await expect(map.locator('#distance')).toBeVisible();
   await page.setViewportSize({ width: 844, height: 390 });
+  await expect(map).toHaveAttribute('data-reference-dock', 'left');
+  await page.emulateMedia({ forcedColors: 'active' });
+  expect(await map.evaluate(el => getComputedStyle(el, '::before').content)).toBe('none');
+  await expect(map.locator('#distance')).toBeVisible();
+  await page.emulateMedia({ forcedColors: 'none' });
   await expect(map).toHaveAttribute('data-reference-dock', 'left');
   await page.locator('#pause-button').tap();
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'paused');

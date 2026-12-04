@@ -321,3 +321,14 @@ the native modes nor the compact and forced-colors layouts require new
 artwork or interaction. At 1440 × 900 the stronger car silhouettes and
 diagonal accents are visible in both locales, while the extra mode rows,
 actual track content and readable localized labels intentionally remain.
+
+### Round phone landscape radar
+
+At 844 × 390 the existing measured left dock now paints a round face around
+the same route drawing. It keeps the distance in a separate row and does
+not change the dock's occupied rectangle, steering, or clock. The browser
+check preserves the right-side fallback on a shorter display or while
+paused, and removes the decorative face in forced colors. A second
+raster-light Chromium run passed the live progress shelf, three portrait
+touch sizes, and both touch tablet landscape layouts. This does not verify
+real phone fonts, reach, or thermal behavior.
