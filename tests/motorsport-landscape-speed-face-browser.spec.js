@@ -29,6 +29,8 @@ test('landscape presents a wider live right-side dial without taking road or tou
     const inset = browserName === 'chromium' ? simulatedInset : 0;
     if (width !== 844) await resizeTo(page, width, height, inset ? { top: 0, bottom: 0, left: inset, right: inset } : undefined);
     await expect(map).toHaveAttribute('data-reference-dock','left');
+    await expect(dial.locator('.speed-reference-rim')).toHaveCSS('opacity', '1');
+    await expect(dial.locator('#speed')).toHaveCSS('font-style', 'italic');
     const [d,c,m,t] = await Promise.all([dial.boundingBox(),charge.boundingBox(),map.boundingBox(),timer.boundingBox()]);
     expect(d.width).toBeGreaterThanOrEqual(132);
     expect(d.x).toBeGreaterThan(width * .70);
@@ -47,5 +49,8 @@ test('landscape presents a wider live right-side dial without taking road or tou
       if (b.x >= width * .55) expect(b.y).toBeGreaterThanOrEqual(c.y + c.height);
     }
   }
-  if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path:info.outputPath('landscape-speed-face.png'),scale:'css' });
+  if (process.env.MOTORSPORT_VISUAL) {
+    await dial.screenshot({ path: info.outputPath('matched-dial.png'), scale: 'css' });
+    await page.screenshot({ path:info.outputPath('landscape-speed-face.png'),scale:'css' });
+  }
 });

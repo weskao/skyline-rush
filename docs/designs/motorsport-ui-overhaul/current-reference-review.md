@@ -369,3 +369,13 @@ artboard. Pause switches to a clear Resume icon and localized tooltip
 while stopped, returning to Pause once driving. Its footprint and
 shortcut stay unchanged. Browser regressions checked desktop Escape,
 forced colors, and the 743 × 340 touch layout.
+
+The follow-up speedometer review uses the desktop, portrait and landscape
+HUD concept crops directly. The live bezel is now double-edged with
+cyan-to-warm contrast, stronger graduation, and an italic speed centered
+over its unit. The steering controls, underlying readout, 24 live
+segments, single driven needle, and EMP effect are unchanged. The
+illustrated gear and tachometer numbers are not live gameplay values, so
+they were not added. Chromium passed all three layouts and five EMP
+checks, including forced colors, a narrower landscape and safe-area
+overrides. Captured speeds differ because these are live race views.

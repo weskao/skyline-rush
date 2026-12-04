@@ -12,7 +12,21 @@ const tickStyles = Array.from({ length: 24 }, (_, index) => ({ '--motorsport-tic
   <div class="speedometer" :data-debuff="hit" :data-phase="hit && playerHitView[`${hit}Phase`] || undefined" :data-calm="hit ? playerHitView.calm : undefined">
     <div class="speed-number"><strong id="speed">0</strong><span>KM/H</span></div>
     <div class="speed-ticks" aria-hidden="true">
-      <svg class="speed-dial" viewBox="0 0 200 110" preserveAspectRatio="none"><path d="M14.5 68.9 A91 91 0 0 1 185.5 68.9"/><path class="speed-hit-arc" d="M14.5 68.9 A91 91 0 0 1 185.5 68.9" pathLength="100"/><path id="speed-needle" d="M100 14V5"/></svg>
+      <svg class="speed-dial" viewBox="0 0 200 110" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="speed-reference-gradient">
+            <stop stop-color="var(--speed-rim-low, #55eaff)"/>
+            <stop offset=".62" stop-color="var(--speed-rim-crown, #d9ffff)"/>
+            <stop offset=".84" stop-color="var(--speed-rim-warm, #ffb52d)"/>
+            <stop offset="1" stop-color="var(--speed-rim-end, #ff7920)"/>
+          </linearGradient>
+        </defs>
+        <path d="M14.5 68.9 A91 91 0 0 1 185.5 68.9"/>
+        <path class="speed-reference-rim" d="M11.7 67.9 A94 94 0 0 1 188.3 67.9"/>
+        <path class="speed-reference-inner" d="M33.3 75.7 A71 71 0 0 1 166.7 75.7"/>
+        <path class="speed-hit-arc" d="M14.5 68.9 A91 91 0 0 1 185.5 68.9" pathLength="100"/>
+        <path id="speed-needle" d="M100 14V5"/>
+      </svg>
       <i v-for="(style, index) in tickStyles" :key="index" :style="style"></i>
     </div>
     <span class="speed-caption" id="speed-caption">READY FOR TAKEOFF</span>

@@ -21,6 +21,16 @@ test('wide Classic gives the real desktop speed dial a round face without replac
   const clock = await page.locator('#race-clock').boundingBox();
   expect(box.x).toBeGreaterThan(map.x + map.width + 40);
   expect(box.y).toBeGreaterThan(clock.y + clock.height + 40);
+  if (process.env.MOTORSPORT_VISUAL)
+    await dial.screenshot({ path: info.outputPath('matched-dial.png'), scale: 'css' });
+  const reference = dial.locator('.speed-reference-rim');
+  await expect(reference).toHaveCSS('opacity', '1');
+  await expect(dial.locator('#speed')).toHaveCSS('font-style', 'italic');
+  const typography = await dial.locator('.speed-number').evaluate(el => {
+    const [number, unit] = [...el.children].map(node => node.getBoundingClientRect());
+    return unit.top >= number.bottom - 1 && Math.abs((unit.left + unit.right) - (number.left + number.right)) <= 2;
+  });
+  expect(typography).toBe(true);
   const rim = dial.locator('.speed-dial');
   const highlight = 'rgb(169, 194, 217)';
   await expect(rim).toHaveCSS('stroke', highlight);
@@ -55,6 +65,7 @@ test('wide Classic gives the real desktop speed dial a round face without replac
   }
   await page.emulateMedia({ forcedColors: 'active' });
   await expect.poll(face).toBe('none');
+  await expect(reference).toHaveCSS('opacity', '0');
   await expect(rim).not.toHaveCSS('stroke', highlight);
   await expect(dial.locator('#speed')).toBeVisible();
   await expect(dial.locator('#speed-needle')).toHaveCount(1);

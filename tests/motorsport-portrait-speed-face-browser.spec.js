@@ -17,6 +17,8 @@ test('the portrait gauge uses broad live segments and keeps the road and control
   await expect(page.locator('body')).toHaveAttribute('data-phase','racing');
   await expect(page.locator('#countdown')).toBeHidden();
   const dial = page.locator('.telemetry > .speedometer');
+  await expect(dial.locator('.speed-reference-rim')).toHaveCSS('opacity', '1');
+  await expect(dial.locator('#speed')).toHaveCSS('font-style', 'italic');
   const ticks = dial.locator('.speed-ticks > i');
   await expect(ticks).toHaveCount(24);
   const read = () => dial.evaluate(el => {
@@ -43,7 +45,11 @@ test('the portrait gauge uses broad live segments and keeps the road and control
   // still reads the real player's speed state, not a mocked HUD value.
   await page.evaluate(() => { window.gameplay.race.player.speed = 74; });
   await expect.poll(async () => (await read()).active).toBeGreaterThan(face.active);
-  if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path:info.outputPath('portrait-analog-gauge.png'),scale:'css' });
+  if (process.env.MOTORSPORT_VISUAL) {
+    await dial.screenshot({ path: info.outputPath('matched-dial.png'), scale: 'css' });
+    await page.screenshot({ path:info.outputPath('portrait-analog-gauge.png'),scale:'css' });
+  }
   await page.emulateMedia({forcedColors:'active'});
+  await expect(dial.locator('.speed-reference-rim')).toHaveCSS('opacity', '0');
   await expect.poll(async () => (await read()).tickWidth).toBeLessThan(face.tickWidth);
 });
