@@ -11,7 +11,8 @@ import { VFX_RANGES, vfxLabelKey } from './vfx-settings.ts';
 import './progress-bars.css';
 import './race-loading.css';
 import './touch-sprint-buttons.css';
-import { MODE_ART } from './lobby-art.ts';
+import RaceModeGlyph from './RaceModeGlyph.vue';
+import ModeGalleryHeading from './ModeGalleryHeading.vue';
 import './race-lobby.css';
 import './dropdown-appearance.css';
 import './foldable-viewport.css';
@@ -177,23 +178,21 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
           <small id="mode-description"></small>
         </div>
         <div class="race-mode-tabs" id="lobby-mode-options">
-          <header class="mode-gallery-heading">
-            <button id="mode-gallery-back" type="button" aria-label="Back to Home" data-i18n-aria-label="mode.galleryBack"><svg v-bind="ICON_ATTRS" viewBox="0 0 24 24"><path d="m13 6-6 6 6 6M7 12h13"/></svg></button>
-            <h2 data-i18n="mode.galleryTitle">Choose a game mode</h2>
-          </header>
-          <button type="button" data-race-mode="classic" aria-pressed="true"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.classic"></svg><span data-i18n="mode.classic">Classic Race</span></button>
-          <button type="button" data-race-mode="time" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.time"></svg><span data-i18n="mode.time">Time Attack</span></button>
-          <button type="button" data-race-mode="elimination" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.elimination"></svg><span data-i18n="mode.elimination">Elimination</span></button>
+          <ModeGalleryHeading />
+          <button type="button" data-race-mode="classic" aria-pressed="true"><RaceModeGlyph mode="classic" /><span data-i18n="mode.classic">Classic Race</span></button>
+          <button type="button" data-race-mode="time" aria-pressed="false"><RaceModeGlyph mode="time" /><span data-i18n="mode.time">Time Attack</span></button>
+          <button type="button" data-race-mode="elimination" aria-pressed="false"><RaceModeGlyph mode="elimination" /><span data-i18n="mode.elimination">Elimination</span></button>
           <p id="mode-gallery-description" class="mode-gallery-description"></p>
-          <button type="button" data-race-mode="custom" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.custom"></svg><span data-i18n="mode.custom">Custom Race</span></button>
-          <button type="button" data-race-mode="free" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.free"></svg><span data-i18n="mode.free">Free Drive</span></button>
-          <button type="button" data-race-mode="gauntlet" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.gauntlet"></svg><span data-i18n="mode.gauntlet">Obstacle Run</span></button>
-          <button type="button" data-race-mode="checkpoint" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.checkpoint"></svg><span data-i18n="mode.checkpoint">Checkpoint Rush</span></button>
-          <button type="button" data-race-mode="cup" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.cup"></svg><span data-i18n="mode.cup">Championship Cup</span></button>
-          <button type="button" data-race-mode="stunt" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.stunt"></svg><span data-i18n="mode.stunt">Stunt Attack</span></button>
-          <button type="button" data-race-mode="endless" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.endless"></svg><span data-i18n="mode.endless">Endless Highway</span></button>
-          <button type="button" data-race-mode="circuit" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.circuit"></svg><span data-i18n="mode.circuit">Circuit Race</span></button>
-          <button type="button" data-race-mode="eventlab" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.eventlab"></svg><span data-i18n="mode.eventlab">Event Lab</span></button>
+          <h3 class="mode-gallery-section" data-i18n="mode.galleryMore">More race modes</h3>
+          <button type="button" data-race-mode="custom" aria-pressed="false"><RaceModeGlyph mode="custom" /><span data-i18n="mode.custom">Custom Race</span></button>
+          <button type="button" data-race-mode="free" aria-pressed="false"><RaceModeGlyph mode="free" /><span data-i18n="mode.free">Free Drive</span></button>
+          <button type="button" data-race-mode="gauntlet" aria-pressed="false"><RaceModeGlyph mode="gauntlet" /><span data-i18n="mode.gauntlet">Obstacle Run</span></button>
+          <button type="button" data-race-mode="checkpoint" aria-pressed="false"><RaceModeGlyph mode="checkpoint" /><span data-i18n="mode.checkpoint">Checkpoint Rush</span></button>
+          <button type="button" data-race-mode="cup" aria-pressed="false"><RaceModeGlyph mode="cup" /><span data-i18n="mode.cup">Championship Cup</span></button>
+          <button type="button" data-race-mode="stunt" aria-pressed="false"><RaceModeGlyph mode="stunt" /><span data-i18n="mode.stunt">Stunt Attack</span></button>
+          <button type="button" data-race-mode="endless" aria-pressed="false"><RaceModeGlyph mode="endless" /><span data-i18n="mode.endless">Endless Highway</span></button>
+          <button type="button" data-race-mode="circuit" aria-pressed="false"><RaceModeGlyph mode="circuit" /><span data-i18n="mode.circuit">Circuit Race</span></button>
+          <button type="button" data-race-mode="eventlab" aria-pressed="false"><RaceModeGlyph mode="eventlab" /><span data-i18n="mode.eventlab">Event Lab</span></button>
         </div>
       </div>
       <p id="track-note" class="track-note"></p>
@@ -244,7 +243,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
         </details>
         <details class="race-mode-rules" id="race-mode-rules" hidden>
           <summary data-i18n="mode.rules">Customize race rules</summary>
-          <div class="race-presets" role="group" aria-label="Rule presets" data-i18n-aria-label="mode.presets">
+          <div class="race-presets" role="group" aria-label="Rule presets" data-i18n-aria-label="mode.presets"><strong class="rule-preset-title" data-i18n="mode.presets">Quick presets</strong>
             <button type="button" data-race-preset="standard" aria-pressed="true" data-i18n="mode.preset.standard">Standard</button>
             <button type="button" data-race-preset="traffic" aria-pressed="false" data-i18n="mode.preset.traffic">Traffic Rush</button>
             <button type="button" data-race-preset="noitems" aria-pressed="false" data-i18n="mode.preset.noitems">No Items</button>

@@ -23,8 +23,8 @@ test('mode keyboard navigation opens the compact picker, skips disabled buttons 
     focus() { doc.activeElement = this; },
     getClientRects() { return mode.attrs['aria-expanded'] === 'true' ? [{}] : []; },
   });
-  const mode = make(), intro = make(), back = make(), buttons = Array.from({ length: 4 }, make);
-  doc.getElementById = id => id === 'mode-gallery-back' ? back : intro;
+  const mode = make(), intro = make(), back = make(), done = make(), buttons = Array.from({ length: 4 }, make);
+  doc.getElementById = id => id === 'mode-gallery-back' ? back : id === 'mode-gallery-done' ? done : intro;
   mode.attrs['aria-expanded'] = 'false';
   buttons[1].attrs['aria-pressed'] = 'true';
   buttons[2].disabled = true;
@@ -48,6 +48,9 @@ test('mode keyboard navigation opens the compact picker, skips disabled buttons 
   key('Escape'); assert.equal(doc.activeElement, mode);
   assert.equal(mode.attrs['aria-expanded'], 'false');
   mode.listeners.click(); back.listeners.click();
+  assert.equal(mode.attrs['aria-expanded'], 'false');
+  assert.equal(doc.activeElement, mode);
+  mode.listeners.click(); done.listeners.click();
   assert.equal(mode.attrs['aria-expanded'], 'false');
   assert.equal(doc.activeElement, mode);
   const unrelated = make(); unrelated.focus();

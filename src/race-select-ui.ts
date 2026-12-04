@@ -9,7 +9,8 @@ import { raceTrack } from './race-tracks.ts';
 import { t, trackName, getLocale } from './i18n.ts';
 import { RACE_TRACKS } from './game.js';
 import { RULE_PRESETS } from './race-config.ts';
-import { DEFAULT_RULES, lobbyDriverLabel, lobbyStartState, modeEligibility, modeRulesSummary, ruleConflicts } from './mode-setup.ts';
+import { DEFAULT_RULES, lobbyDriverLabel, lobbyStartState, modeEligibility, ruleConflicts } from './mode-setup.ts';
+import { showRaceRulesSummary } from './mode-rules-summary-ui.ts';
 import { itemRuleValue } from './item-ui.ts';
 import { createCup, nextCupGrid, type CupState } from './championship-cup.ts';
 import { loadRecentCustom } from './recent-custom.ts';
@@ -152,7 +153,7 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
   // 10A rules row: what this race will use, what it saves, and why a setting cannot apply here.
   function renderSetupRow(): void {
     const race = getRace(), daily = !!options.getDaily();
-    $('#mode-rules-summary').textContent = modeRulesSummary(race.config, t);
+    showRaceRulesSummary($('#mode-rules-summary'), race.config, t);
     $('#mode-eligibility').textContent = t('mode.eligibility.' + modeEligibility(selectedMode, { daily }));
     const conflicts = ruleConflicts(selectedMode, raceRules, { unlocked: unlockedTracks.size, cupCount: cupCount() });
     $('#mode-conflicts').textContent = conflicts.map(c => t(c.reason, c.params)).join(' · ');

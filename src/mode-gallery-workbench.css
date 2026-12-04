@@ -1,0 +1,119 @@
+/* The same icon box and label survive light/forced color, asset delay and
+   offline fetch errors. Buttons, not their images, stay as hit targets. */
+#lobby-mode-options .mode-glyph {
+  position: relative;
+  inline-size: 40px;
+  block-size: 40px;
+  display: grid;
+  flex: 0 0 40px;
+  place-items: center;
+}
+#lobby-mode-options .mode-glyph > :is(img, svg) {
+  grid-area: 1 / 1;
+  pointer-events: none;
+}
+#lobby-mode-options .mode-glyph img { width: 40px; height: 40px; object-fit: contain; visibility: hidden; }
+#lobby-mode-options .mode-glyph svg { width: 21px; height: 21px; }
+@media (forced-colors: none) {
+  #lobby-mode-options .mode-glyph[data-decoded] img { visibility: visible; }
+  #lobby-mode-options .mode-glyph[data-decoded] svg { visibility: hidden; }
+}
+
+/* Keep the live selector controller. Title/Done turn the opened picker
+   into a named destination at every size, rather than an unlabeled menu. */
+.lobby-compact #lobby-mode-options > .mode-gallery-heading,
+.lobby-compact #lobby-mode-options > .mode-gallery-section { display: none; }
+body[data-phase="ready"] #intro.lobby-compact .race-mode-heading:has(#lobby-modes-toggle[aria-expanded="true"]) + #lobby-mode-options > .mode-gallery-heading {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--motorsport-edge);
+}
+#intro.lobby-compact #lobby-mode-options .mode-gallery-heading h2 {
+  color: inherit; margin: 0; font-size: clamp(15px, 2.2vw, 23px); line-height: 1.2;
+}
+#intro.lobby-compact #lobby-mode-options .mode-gallery-heading > button {
+  width: auto; min-width: 44px; min-height: 44px;
+  display: grid; place-items: center; padding: 5px 11px;
+}
+#intro.lobby-compact #lobby-mode-options #mode-gallery-done {
+  border: 1px solid #86b2cb; color: #f3f8ff; background: linear-gradient(157deg, #314d63, #14273a 60%);
+  font-size: 13px;
+}
+body[data-phase="ready"] #intro.lobby-compact .race-mode-heading:has(#lobby-modes-toggle[aria-expanded="true"]) + #lobby-mode-options > .mode-gallery-section {
+  display: block; grid-column: 1 / -1; margin: 3px 0 0; padding-block: 7px 0;
+  border-top: 1px solid #6d879c80; color: #cde9f8; font-size: 12px; font-weight: 800;
+}
+body[data-phase="ready"] #intro.lobby-compact #lobby-mode-options button[data-race-mode] {
+  min-height: 50px;
+  gap: 7px;
+  min-width: 0;
+}
+body[data-phase="ready"] #intro.lobby-compact #lobby-mode-options button[data-race-mode] > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1000px), (max-height: 759px) {
+  body[data-phase="ready"] #intro.lobby-compact .race-mode-heading:has(#lobby-modes-toggle[aria-expanded="true"]) + #lobby-mode-options > .mode-gallery-description {
+    display: block; grid-column: 1 / -1; padding: 6px 8px; margin: 0;
+    border-inline-start: 2px solid #ff9f61; color: #dcebf4; font-size: 12px;
+  }
+}
+@media (forced-colors: active) {
+  #intro.lobby-compact #lobby-mode-options #mode-gallery-done {
+    color: ButtonText; border-color: ButtonText; background: ButtonFace;
+  }
+}
+
+/* The custom brief is separated from the controls it summarizes. Presets
+   and disclosures remain finger-sized and existing rules still auto-apply. */
+#intro .race-rules-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px;
+  padding-block: 8px;
+}
+#race-rules-step { grid-area: 1 / 1; font-size: 12px; letter-spacing: .07em; }
+.race-rules-text { grid-area: 2 / 1 / auto / -1; gap: 5px; }
+#rules-restore { grid-area: 1 / 2; color: #cce8f6; }
+#mode-rules-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.rule-summary-chip {
+  padding: 2px 5px; border: 1px solid #5e8196a6; border-radius: 3px;
+  color: #edf9ff; background: #172b3d; line-height: 1.35;
+}
+#mode-eligibility { color: #b5eafa; }
+#intro #race-rules-row > .race-mode-rules { margin-block: 6px; }
+#intro #race-rules-row > .race-mode-rules > summary {
+  min-height: 44px; align-items: center; gap: 7px; padding: 7px 9px;
+  border: 1px solid #7295ad; border-radius: 5px;
+  color: #f5faff; font-size: 13px;
+}
+#intro #race-rules-row > #race-mode-rules > summary { border-inline-start: 3px solid #f9a463; }
+#intro #race-rules-row > .race-mode-rules[open] > summary { margin-bottom: 6px; }
+#intro .race-mode-rule-grid > label > span:first-child { font-size: 12px; }
+#intro .race-mode-rule-grid :is(select, .custom-select > button) { min-height: 44px; }
+@media (max-width: 390px) {
+  #intro .race-mode-rule-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (forced-colors: none) {
+  #intro #race-rules-row > .race-mode-rules > summary {
+    background: linear-gradient(155deg, #28485d, #132638);
+    box-shadow: inset 0 1px #c9eff32d;
+  }
+  #intro #race-rules-row > .race-mode-rules[open] > summary {
+    background: linear-gradient(155deg, #35576b, #1a3345);
+  }
+}
+.rule-preset-title { flex: 0 0 100%; color: #d6ebf7; font-size: 12px; }
+
+/* A decoded badge is taller than the legacy 24px vector row. Give it its
+   actual 40px track, so it cannot overlap a label in the mouse gallery. */
+@media (min-width: 1200px) and (min-height: 701px) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button[data-race-mode] {
+    grid-template-rows: 40px auto;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button[data-race-mode]:not([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]) {
+    min-height: 74px;
+  }
+}

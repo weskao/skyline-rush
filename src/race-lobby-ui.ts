@@ -203,6 +203,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     mode.focus({ preventScroll: true });
   };
   document.getElementById('mode-gallery-back')!.addEventListener('click', closeModes);
+  document.getElementById('mode-gallery-done')!.addEventListener('click', closeModes);
   mode.addEventListener('click', () => setModesExpanded(mode.getAttribute('aria-expanded') !== 'true'));
   const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#lobby-mode-options button[data-race-mode]'));
   document.getElementById('intro')!.addEventListener('keydown', event => {
