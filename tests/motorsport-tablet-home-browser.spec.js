@@ -1,4 +1,5 @@
 import { test, expect, settled, waitForHome, waitForWorldFrame } from './helpers/test.js';
+import { clickLobbyOption } from './helpers/home-lobby.js';
 import { CATALOGS } from '../src/i18n.ts';
 
 for (const viewport of [{ width: 768, height: 1024 }, { width: 820, height: 1180 }, { width: 1024, height: 1366 }]) {
@@ -43,8 +44,7 @@ for (const viewport of [{ width: 768, height: 1024 }, { width: 820, height: 1180
       await expect(choices.locator('button[data-race-mode="classic"]')).toBeInViewport({ ratio: 1 });
       await page.keyboard.press('Escape');
       await expect(choices).toBeHidden();
-      await mode.tap();
-      await choices.locator('button[data-race-mode="time"]').tap();
+      await clickLobbyOption(page, 'button[data-race-mode="time"]', 'tap');
       await expect(mode.locator('#lobby-mode-name')).toHaveText(CATALOGS['zh-TW']['mode.time']);
       if (await mode.getAttribute('aria-expanded') === 'true') await page.keyboard.press('Escape');
       await page.locator('#lobby-tracks-toggle').tap();
