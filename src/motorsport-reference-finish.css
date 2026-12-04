@@ -1054,3 +1054,16 @@
     inset: 5px 5px 6px;
   }
 }
+@media (min-width: 1400px) and (min-height: 860px) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"])[aria-pressed="true"] {
+    --mode-plate: linear-gradient(145deg, #fff2bb 0%, #ffd383 24%, #f47c37 45%, #aa4618 72%, #ffba62 100%);
+    filter: drop-shadow(0 0 11px #f88e4dae);
+    &::after {
+      inset: 3px;
+      background:
+        radial-gradient(ellipse at 50% 93%, #f980322b 0%, transparent 57%),
+        linear-gradient(180deg, #080f1bf3 0%, #0b1626c7 29%, #0b16266e 45%, #0b172911 64%, #0b162530 100%),
+        var(--featured-mode-image) center bottom / max(100%, 390px) auto no-repeat, #0c1828;
+    }
+  }
+}

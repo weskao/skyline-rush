@@ -106,3 +106,54 @@ test('wide gallery yields to the compact and forced-colors layouts', async ({ pa
   await page.keyboard.press('Escape');
   await expect(page.locator('#lobby-modes-toggle')).toBeFocused();
 });
+
+for (const { width, height, locale } of [
+  { width: 1440, height: 900, locale: 'en' },
+  { width: 1920, height: 1080, locale: 'zh-TW' },
+]) {
+  test(`amber selection and keyboard focus remain distinct at ${width}`, async ({ page }, info) => {
+    test.setTimeout(ciTimeout(90_000));
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(lang => localStorage.setItem('skyline-rush-locale', lang), locale);
+    await gotoHome(page);
+    await openLobbyModes(page);
+    const gallery = page.locator('#lobby-mode-options');
+    const start = page.locator('#start-button');
+    const classic = gallery.locator('button[data-race-mode="classic"]');
+    const time = gallery.locator('button[data-race-mode="time"]');
+    const custom = gallery.locator('button[data-race-mode="custom"]');
+    const inset = tile => tile.evaluate(el => getComputedStyle(el, '::after').inset);
+    const rects = () => Promise.all([classic, time, start].map(el => el.boundingBox()));
+    await expect(classic).toHaveAttribute('aria-pressed', 'true');
+    expect(await inset(classic), 'only the selected feature receives the thicker amber plate').toBe('3px');
+    expect(await inset(time)).toBe('2px');
+    const stable = await rects();
+    await classic.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(time).toBeFocused();
+    await expect(time).toHaveCSS('outline-style', 'solid');
+    await expect(time).toHaveAttribute('aria-pressed', 'false');
+    expect(await inset(classic)).toBe('3px');
+    expect(await inset(time)).toBe('2px');
+    if (process.env.MOTORSPORT_VISUAL) await gallery.screenshot({ path: info.outputPath('classic-selected-time-focused.png'), scale: 'css' });
+    await time.press('Enter');
+    await expect(time).toHaveAttribute('aria-pressed', 'true');
+    expect(await inset(time)).toBe('3px');
+    expect(await inset(classic)).toBe('2px');
+    expect(await rects()).toEqual(stable);
+    if (process.env.MOTORSPORT_VISUAL) await gallery.screenshot({ path: info.outputPath('time-selected.png'), scale: 'css' });
+    await custom.click();
+    await expect(custom).toHaveAttribute('aria-pressed', 'true');
+    expect(await inset(time)).toBe('2px');
+    expect(await inset(custom)).not.toBe('3px');
+    await expect(gallery.locator('button[data-race-mode]')).toHaveCount(12);
+    await expect(start).toBeInViewport({ ratio: 1 });
+    await page.emulateMedia({ forcedColors: 'active' });
+    await expect(custom).toBeVisible();
+    expect(await inset(time)).not.toBe('3px');
+    await page.keyboard.press('Escape');
+    await expect(gallery).toBeHidden();
+    await expect(page.locator('#lobby-modes-toggle')).toBeFocused();
+  });
+}
