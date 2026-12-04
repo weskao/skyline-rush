@@ -4,7 +4,7 @@ import { PICKUP_ACCENTS, PICKUP_SIZES, pickupPulse } from './pickup-art.js';
 import { glowTexture } from './pickup-collect-vfx.js';
 import { markRange } from './effects-particle-upload.js';
 
-export const PICKUP_HALO_SCALE = 2.6;
+export const PICKUP_HALO_SCALE = 1.7; // was 2.6: the wider glow hid the car ahead; peak brightness is unchanged
 const HALO_LEVEL = .6;
 const PARKED = new THREE.Matrix4().makeTranslation(0, -1e4, 0);
 const scratch = new THREE.Object3D(), tint = new THREE.Color();

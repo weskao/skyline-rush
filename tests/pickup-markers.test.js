@@ -49,7 +49,7 @@ test('one renderer poses the model and its halo exactly like the shared pickup a
     aura.getColorAt(0, tint);
     assert.ok(aura.visible && aura.count === 1);
     assert.ok(at.distanceTo(marker.position) < 1e-5, 'the halo sits on the animated pickup'); // instance matrices are float32
-    assert.ok(scale.x > PICKUP_SIZES.tank * 2, 'and is wider than the model');
+    assert.ok(scale.x > PICKUP_SIZES.tank * 1.5 && scale.x <= PICKUP_SIZES.tank * 1.7 + 1e-5, 'wider than the model, never a wash over the road');
     assert.ok(tint.r > tint.b, 'in the tier accent (gold)');
   }
   markers.frame(4, false, true);

@@ -36,6 +36,7 @@ exactly. Topics whose work often starts before a scoped file is open:
 | Choosing a camera angle, lens, shot timing or light direction for a car or prop (reveal, showroom, title shot); checking a new GLB's silhouette and scale; a turntable or draft MP4 | `.claude/rules/crucible-mcp.md` (study it in Crucible MCP, ship the numbers as data) |
 | Vehicle glare, exterior paint and glass, track lighting or bloom | `.claude/rules/vehicle-lighting.md` |
 | A Garage item, paint, cosmetic or vehicle-mounted VFX; adding or switching a selectable car | `.claude/rules/garage-equipment.md` (every item works on every car) |
+| Road energy pickups' size, halo or glow, or anything they hide on the road | `.claude/rules/road-pickup-visibility.md` (the halo never outgrows the model) |
 | Tutorial lessons, cues or transitions | `docs/tutorial-driving.md` |
 | Anything the player newly acquires or unlocks (car, track, paint, equipment, clothing, medal, currency, reward, store or mission claim) | `.claude/rules/acquisition-reveal.md` (one shared reveal via `presentAcquisition`) |
 | Any confirm, alert, prompt, dropdown, search box or picker; turning an important setting off | `.claude/rules/no-native-ui.md` (in-game `confirmDialog()`, never the browser's native UI) |
@@ -110,17 +111,6 @@ the single source, so describe a new target there, not here. Not covered by `mak
 - `pnpm run build`: production build plus the release-bundle lock assertion.
 - `pnpm run test:browser`: Playwright suite alone (does its own trial build first).
 - `pnpm run test:layout`: home-screen layout browser tests (no make target).
-
-## Road pickup visibility
-
-All four road energy pickup tiers share `pickup-markers.js`, `pickup-art.js` and
-`pickup-visibility.js`. Keep model scale and projection-aware halo independent of Low/Medium/High/Ultra,
-DPR and dynamic render scale; use logical CSS viewport height and camera projection. Preserve the
-near-collection size, ground clearance, reduced-motion behavior, existing instanced pools and
-LOD. Projected size must increase, never shrink, as camera depth decreases at fixed projection;
-fit distant geometry bounds to the active close geometry on creation/model swap. Never change
-simulation collision, reward, respawn or pickup placement to improve readability.
-See `docs/designs/road-pickups/README.md` and the pickup visibility/presentation tests.
 
 ## Branches
 

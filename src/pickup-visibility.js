@@ -3,9 +3,11 @@ export const pickupTargetPixels = (aspect, height) => aspect >= .8 && height <= 
 
 // Model and halo caps. A short landscape phone loses most of its height to the HUD, so it may
 // compensate further; the bound keeps a far item from towering over tunnels and signs.
+// The halo shares the model's cap: a larger one (2.8x, 4.06x on a short phone) washed over the car ahead.
 export function pickupVisibilityCaps(height) {
   const short = Number.isFinite(height) && height > 0 ? Math.min(1.45, Math.max(1, 720 / height)) : 1;
-  return { model: 1.9 * short, halo: 2.8 * short };
+  const model = 1.9 * short;
+  return { model, halo: model };
 }
 
 // Portrait only: tank and overcharge ease to 85% between about 15 and 50 m so they do not cover

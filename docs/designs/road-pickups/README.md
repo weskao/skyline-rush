@@ -34,10 +34,14 @@ Collision volumes, rewards, placement, respawn timers and balance are unchanged.
 The race applies additional projection-aware visibility to every quality (Low, Medium, High, Ultra).
 The guide and collection transfer retain the enlarged base size. The race uses logical CSS viewport
 height and camera projection, never DPR or render quality. Partial perspective compensation starts
-at a smooth knee (at least 30 m), capped at 1.9× for models and 2.8× for the existing halo
-(`pickupVisibilityCaps`). Short viewports raise both caps by `720 / CSS height`, at most 1.45×
-(2.75× / 4.06× at 393 px): a phone in landscape loses most of its height to the HUD. On a 393 px
+at a smooth knee (at least 30 m), capped at 1.9× for the model and the halo alike
+(`pickupVisibilityCaps`). Short viewports raise the cap by `720 / CSS height`, at most 1.45×
+(2.75× at 393 px): a phone in landscape loses most of its height to the HUD. On a 393 px
 landscape phone a cell at 150 m went from about 8 to 12 CSS px.
+The halo is 1.7× the model (`PICKUP_HALO_SCALE`) and never compensates more than the model.
+It was 2.6× with its own 2.8× cap (4.06× on a short landscape phone): about 10× the model at
+150 m. That additive glow washed over the rival behind the pickup. Shrinking it left the peak
+brightness unchanged and did not move the 24 px model detection distance.
 In portrait only, tank and overcharge ease to 85% between about 15 and 50 m so they do not cover
 the car, and are back at full size by collection depth (`pickupNearScale`). The halo brightens up
 to 1.6× under a dark fog colour (`pickupHaloLevel`, read from `scene.fog.color` once per frame),
