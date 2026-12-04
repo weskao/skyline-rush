@@ -12,7 +12,17 @@ for(const [width,height,locale,touch] of [[1200,760,'zh-TW',false],[1920,1080,'z
       const garage=page.locator('#garage-screen');
       const brief=garage.locator('.garage-showroom-brief');
       const preview=garage.locator('#garage-preview');
-      if(touch){await expect(brief).toBeHidden();await expect(garage.locator('#garage-showroom-switch')).toBeHidden();}
+      const rail = () => preview.evaluate(el => {
+        const style = getComputedStyle(el, '::after');
+        const car = JSON.parse(el.getAttribute('data-car-bounds') || 'null');
+        return { visible: style.content !== 'none',
+          clearance: car ? el.clientHeight * (1 - car.maxY) / 2 - parseFloat(style.height) : 0 };
+      });
+      if(touch){
+        await expect(brief).toBeHidden();
+        await expect(garage.locator('#garage-showroom-switch')).toBeHidden();
+        expect((await rail()).visible).toBe(false);
+      }
       else {
         await expect(garage).toHaveAttribute('data-showroom','true');
         await expect(brief).toContainText('天航 R2');
@@ -24,6 +34,7 @@ for(const [width,height,locale,touch] of [[1200,760,'zh-TW',false],[1920,1080,'z
         const b=await preview.getAttribute('data-car-bounds');
         console.log(width,height,'roadster',b);
         expect(JSON.parse(b).inFrame,b).toBe(true);
+        expect((await rail()).clearance).toBeGreaterThan(16);
         await garage.locator('[data-car="crimson-gt"]').click();
         await expect(brief).toContainText('夜鋒 GT');
         await expect.poll(async () => {
@@ -34,6 +45,11 @@ for(const [width,height,locale,touch] of [[1200,760,'zh-TW',false],[1920,1080,'z
         const c=await preview.getAttribute('data-car-bounds');
         console.log(width,height,'GT',c);
         expect(JSON.parse(c).inFrame,c).toBe(true);
+        expect((await rail()).clearance).toBeGreaterThan(16);
+        await page.emulateMedia({ forcedColors: 'active' });
+        await expect.poll(async () => (await rail()).visible).toBe(false);
+        await page.emulateMedia({ forcedColors: 'none' });
+        await expect.poll(async () => (await rail()).visible).toBe(true);
       }
       await expect(garage.locator('canvas')).toHaveCount(1);
       await page.screenshot({path:info.outputPath('garage-device.png'),scale:'css'});
