@@ -5,6 +5,8 @@ import { ciTimeout } from './helpers/ci.js';
 
 test.use({ viewport: { width: 844, height: 390 }, locale: 'en-US', isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
 test.beforeEach(async ({ page }) => {
+  // This guest gameplay check uses only the local game server and its assets.
+  await page.context().route(url => /^https?:$/.test(url.protocol) && !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname), route => route.abort());
   await page.addInitScript(() => {
     localStorage.setItem('skyline-rush-auto', 'off');
     localStorage.setItem('skyline-rush-music', 'off');
@@ -12,7 +14,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('landscape presents a wider live right-side dial without taking road or touch targets', async ({ gameplayPage: page }, info) => {
+test('landscape presents a wider live right-side dial without taking road or touch targets', async ({ gameplayPage: page, browserName }, info) => {
   test.setTimeout(ciTimeout(110_000));
   await waitForHome(page);
   await page.locator('#start-button').tap();
@@ -22,8 +24,10 @@ test('landscape presents a wider live right-side dial without taking road or tou
   const charge = page.locator('.flight-telemetry');
   const map = page.locator('#race-route-map');
   const timer = page.locator('#race-clock');
-  for (const [width, height, inset] of [[844,390,0],[800,390,8],[932,430,22]]) {
-    if (inset) await resizeTo(page, width, height, { top: 0, bottom: 0, left: inset, right: inset });
+  for (const [width, height, simulatedInset] of [[844,390,0],[800,390,8],[932,430,22]]) {
+    // The safe-area override uses CDP. Other engines still exercise every viewport.
+    const inset = browserName === 'chromium' ? simulatedInset : 0;
+    if (width !== 844) await resizeTo(page, width, height, inset ? { top: 0, bottom: 0, left: inset, right: inset } : undefined);
     await expect(map).toHaveAttribute('data-reference-dock','left');
     const [d,c,m,t] = await Promise.all([dial.boundingBox(),charge.boundingBox(),map.boundingBox(),timer.boundingBox()]);
     expect(d.width).toBeGreaterThanOrEqual(132);

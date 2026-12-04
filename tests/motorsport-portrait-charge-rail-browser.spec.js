@@ -8,6 +8,8 @@ for (const locale of ['en', 'zh-TW']) {
     test.use({ viewport: { width: 390, height: 844 }, locale: locale === 'en' ? 'en-US' : locale,
       isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
     test.beforeEach(async ({ page }) => {
+      // This guest gameplay check uses only the local game server and its assets.
+      await page.context().route(url => /^https?:$/.test(url.protocol) && !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname), route => route.abort());
       await page.addInitScript(lang => {
         localStorage.setItem('skyline-rush-locale', lang);
         localStorage.setItem('skyline-rush-auto', 'off');
@@ -15,17 +17,19 @@ for (const locale of ['en', 'zh-TW']) {
         localStorage.setItem('skyline-rush-controls', JSON.stringify({ version: 1, mode: 'buttons', hand: 'left', size: 'M' }));
       }, locale);
     });
-    test('stays under the dial and retains live altitude, fuel and sprint status beside usable controls', async ({ gameplayPage: page }, info) => {
+    test('stays under the dial and retains live altitude, fuel and sprint status beside usable controls', async ({ gameplayPage: page, browserName }, info) => {
       test.setTimeout(ciTimeout(110_000));
       await waitForHome(page);
       await page.locator('#start-button').tap();
       await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
       await expect(page.locator('#countdown')).toBeHidden();
+      await page.evaluate(async () => { await document.fonts.ready; });
       const rail = page.locator('.flight-telemetry');
       const dial = page.locator('.speedometer');
       const meter = rail.getByRole('meter', { name: locale === 'en' ? 'Thruster charge' : '推進器電量', exact: true });
       for (const [width, height, bottom] of [[390, 844, 0], [360, 800, 34], [430, 932, 34]]) {
-        if (width === 360 || width === 430) await resizeTo(page, width, height, { top: 45, bottom, left: 0, right: 0 });
+        if (width !== 390) await resizeTo(page, width, height, browserName === 'chromium'
+          ? { top: 45, bottom, left: 0, right: 0 } : undefined);
         const [r, s] = await Promise.all([rail.boundingBox(), dial.boundingBox()]);
         expect(r.height, `${width}×${height} cockpit charge rail height`).toBeLessThanOrEqual(92);
         expect(r.x).toBeGreaterThan(8);
@@ -48,12 +52,14 @@ for (const locale of ['en', 'zh-TW']) {
       await expect.poll(async () => Number(await meter.getAttribute('aria-valuenow'))).toBeLessThan(85);
       await expect.poll(() => rail.evaluate(el => el.querySelector('#fuel-value').textContent ===
         el.querySelector('#fuel-meter').getAttribute('aria-valuenow'))).toBe(true);
-      await resizeTo(page, 390, 844, { top: 0, bottom: 0, left: 0, right: 0 });
+      await resizeTo(page, 390, 844, browserName === 'chromium' ? { top: 0, bottom: 0, left: 0, right: 0 } : undefined);
       if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath(`portrait-charge-rail-${locale}.png`), scale: 'css' });
-      await page.emulateMedia({ forcedColors: 'active' });
-      await expect(meter).toBeVisible();
-      await expect(rail.locator('#altitude')).toBeVisible();
-      expect((await rail.boundingBox()).height).toBeGreaterThan(92);
+      if (browserName === 'chromium') {
+        await page.emulateMedia({ forcedColors: 'active' });
+        await expect(meter).toBeVisible();
+        await expect(rail.locator('#altitude')).toBeVisible();
+        expect((await rail.boundingBox()).height).toBeGreaterThan(92);
+      }
     });
   });
 }
