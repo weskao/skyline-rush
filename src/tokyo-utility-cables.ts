@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
-import { tokyoPlacements, type TokyoPlacement } from './tokyo-layout.ts';
+import type { TokyoPlacement } from './tokyo-layout.ts';
+import { tokyoLayout } from './tokyo-clearance.ts';
 import { trackFrame } from './track-paths.ts';
 
 const districts = [[535, 860], [1376, 3080], [4630, 5450]] as const;
@@ -19,7 +20,7 @@ function crossarm(item: TokyoPlacement, offset: number) {
     .addScaledVector(new Vector3(...forward), Math.sin(yaw) * x - Math.cos(yaw) * z);
 }
 
-export function tokyoUtilityCableRuns(placements = tokyoPlacements()): number[][][] {
+export function tokyoUtilityCableRuns(placements = tokyoLayout()): number[][][] {
   const runs: number[][][] = [];
   for (const side of [-1, 1]) {
     const poles = placements.filter(item => item.piece === 'house_hip' && !item.branch &&

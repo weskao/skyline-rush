@@ -1,6 +1,7 @@
 import { profileRoad } from './track-profile-road.ts';
 import { blocksTokyoShortcut, TOKYO_SHORTCUTS, tokyoShortcutFrame } from './tokyo-shortcuts.ts';
 import { TOKYO_WORKSITE, tokyoWorksiteGround } from './tokyo-worksite.ts';
+import { TOKYO_FOOTPRINTS } from './tokyo-footprints.ts';
 import type { TOKYO_PIECES } from './model-manifest-tokyo.ts';
 
 type Piece = (typeof TOKYO_PIECES)[number];
@@ -151,14 +152,7 @@ export function tokyoPlacements(): TokyoPlacement[] {
       scale: [.88, .39 + .14 * Math.cos(at * .031), .85] });
   }
   const road = profileRoad('tokyo')!;
-  const clearance = { office_mid: 20, office_tall: 23, retail_corner: 21,
-    house_gable: 7, house_hip: 7, noren_shop: 7, street_tree: 3 };
-  const clearRows = rows.filter(item => {
-    const radius = clearance[item.piece as keyof typeof clearance];
-    if (radius === undefined) return true;
-    const [x, z] = road.point(item.at, item.lateral);
-    return !blocksTokyoShortcut(x, z, radius * Math.max(item.scale?.[0] ?? 1, item.scale?.[2] ?? 1));
-  });
+  const clearRows = rows.filter(clearsTokyoShortcuts);
 
   const alley = TOKYO_SHORTCUTS[0];
   for (let at = 2140, plot = 0; at < 2645; at += 18, plot++) {
@@ -171,14 +165,32 @@ export function tokyoPlacements(): TokyoPlacement[] {
         at, lateral, yaw: -side * Math.PI / 2, scale: [1.05, .92 + .1 * Math.cos(plot), 1] });
     }
   }
-  // Everything behind the inner sidewalk of the S/U return stands on the graded courses, bank or platform.
-  for (const item of clearRows) {
-    if (item.branch || item.height !== undefined || item.lateral <= 21.9) continue;
-    if (item.at < TOKYO_WORKSITE.from || item.at > TOKYO_WORKSITE.to) continue;
-    const ground = tokyoWorksiteGround(item.at, item.lateral);
-    if (ground > 0) item.height = ground;
-  }
+  for (const item of clearRows) groundTokyoItem(item);
   return clearRows;
+}
+
+const SHORTCUT_CLEARANCE = { office_mid: 20, office_tall: 23, retail_corner: 21,
+  house_gable: 7, house_hip: 7, noren_shop: 7, street_tree: 3 };
+/** Buildings and trees keep their radius clear of both shortcut corridors. */
+export function clearsTokyoShortcuts(item: TokyoPlacement): boolean {
+  const radius = SHORTCUT_CLEARANCE[item.piece as keyof typeof SHORTCUT_CLEARANCE];
+  if (radius === undefined) return true;
+  const [x, z] = profileRoad('tokyo')!.point(item.at, item.lateral);
+  return !blocksTokyoShortcut(x, z, radius * Math.max(item.scale?.[0] ?? 1, item.scale?.[2] ?? 1));
+}
+
+/** Behind the inner sidewalk of the S/U return a piece stands on the graded courses, bank or platform at its lowest corner. */
+export function groundTokyoItem(item: TokyoPlacement): void {
+  if (item.branch || item.height !== undefined || item.lateral <= 21.9) return;
+  if (item.at < TOKYO_WORKSITE.from || item.at > TOKYO_WORKSITE.to) return;
+  const [x0, z0, x1, z1] = TOKYO_FOOTPRINTS[item.piece]?.[0] ?? [0, 0, 0, 0];
+  const [sx, , sz] = item.scale ?? [1, 1, 1], cos = Math.cos(item.yaw ?? 0), sin = Math.sin(item.yaw ?? 0);
+  let ground = tokyoWorksiteGround(item.at, item.lateral);
+  for (const [x, z] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]] as const) {
+    // Local z points back along the road, so a corner's station is `at` minus its rotated z.
+    ground = Math.min(ground, tokyoWorksiteGround(item.at + sin * sx * x - cos * sz * z, item.lateral + cos * sx * x + sin * sz * z));
+  }
+  if (ground !== 0) item.height = ground; // a corner over the -0.12 m base ground sinks the piece, never floats it
 }
 
 function addStreetFrontages(rows: TokyoPlacement[]): void {
@@ -201,10 +213,14 @@ function addStreetFrontages(rows: TokyoPlacement[]): void {
     [4694, -1], [4732, 1], [4781, 1], [5357, -1], [5418, 1]] as const) {
     rows.push({ piece: 'street_planter', at, lateral: side * 20.1, yaw: -side * Math.PI / 2, highOnly: true });
   }
-  // The fence runs along the upper retaining-course cap; gate gaps every ninth panel.
+  // The fence runs along the upper retaining-course cap; gate gaps every ninth panel. On the inner
+  // curve a panel shortens to the chord to the next post, so neighbours never cut into each other.
+  const road = profileRoad('tokyo')!;
   for (let at = 3775, plot = 0; at < 4500; at += 15, plot++) {
     if (plot % 9 === 8) continue;
-    rows.push({ piece: 'work_site_fence', at, lateral: 23.3, highOnly: true });
+    const [ax, az] = road.point(at, 23.3), [bx, bz] = road.point(at + 15, 23.3);
+    rows.push({ piece: 'work_site_fence', at, lateral: 23.3, highOnly: true,
+      scale: [1, 1, Math.min(1, Math.hypot(bx - ax, bz - az) / 13.9)] });
   }
   // Site offices, lamp masts and cones stand on the platform between the service halls.
   for (const [plot, at] of [3820, 3955, 4085, 4200, 4320, 4440].entries()) {

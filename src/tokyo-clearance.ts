@@ -1,0 +1,94 @@
+// Tokyo kit pieces and streamed props share one street: no piece cuts into another on any tier or the fallback.
+// The race's solid props never move; kit pieces give way along the road, then drop when no spot is clear.
+import { RACE_TRACKS } from './race-tracks.ts';
+import { clashDepth, createClashIndex, footprintBoxes, placedSlabs, TOKYO_CLASH_TOLERANCE, type Slab } from './tokyo-clash.ts';
+import { clearsTokyoShortcuts, groundTokyoItem, TOKYO_CROSSING, tokyoPlacements, type TokyoPlacement } from './tokyo-layout.ts';
+// Called at runtime only (world-tour-scene.js imports this module through tokyo-scenery.ts).
+import { landmarkSafePlan } from './world-tour-scene.js';
+import { detailSetPlan, isSolidProp, SCENERY_CHUNK_METRES, tokyoPropSlabs } from './world-tour-scenery.js';
+
+type Streamed = { distance: number; side: number; offset: number; kind: string; size: number };
+const UNPLACED = new Set(['tower', 'tower_far', 'commuter_car']);
+const HOUSES = new Set(['house_gable', 'house_hip', 'noren_shop']);
+const OFFICES = new Set(['office_mid', 'office_tall', 'retail_corner']);
+const SMALL = new Set(['street_tree', 'street_planter', 'station_bicycle_rack']);
+// Along-road shifts (m) per class: fixed structure, street houses, offices, small street dressing.
+const SHIFTS = [[], [2, -2, 4, -4, 6, -6], [6, -6, 12, -12, 18, -18], [3, -3, 6, -6, 9, -9]] as const;
+// Medium and High draw these streamed props, so the kit layout makes room for them.
+const DRAWN_NON_SOLID = new Set(['vending', 'tokyo-lamp']);
+
+function rank(item: TokyoPlacement): number {
+  // The crossing's own corner blocks belong to the crossing structure.
+  if (OFFICES.has(item.piece)) return Math.abs(item.at - TOKYO_CROSSING) <= 40 && Math.abs(item.lateral) < 40 ? 0 : 2;
+  return HOUSES.has(item.piece) ? 1 : SMALL.has(item.piece) ? 3 : 0;
+}
+const slabsOf = (item: TokyoPlacement): Slab[] => placedSlabs(item, footprintBoxes(item.piece));
+const chunks = () => Math.floor(RACE_TRACKS.tokyo.length / SCENERY_CHUNK_METRES) + 1;
+const streamedPlan = (chunk: number): Streamed[] => landmarkSafePlan('tokyo', chunk, false, true);
+
+function shifted(item: TokyoPlacement, along: number): TokyoPlacement {
+  const { height: _height, ...rest } = item;
+  const moved = { ...rest, at: item.at + along };
+  groundTokyoItem(moved);
+  return moved;
+}
+
+/** The drafted layout with every clash resolved, in draft order. */
+export function resolveTokyoLayout(drafts: readonly TokyoPlacement[]): TokyoPlacement[] {
+  const index = createClashIndex<TokyoPlacement | null>();
+  for (let chunk = 0; chunk < chunks(); chunk++) {
+    for (const item of streamedPlan(chunk)) {
+      if (isSolidProp(item) || DRAWN_NON_SOLID.has(item.kind)) index.add(tokyoPropSlabs(item), null);
+    }
+  }
+  const placed: (TokyoPlacement | undefined)[] = [...drafts];
+  const order = drafts.map((_, i) => i).filter(i => !UNPLACED.has(drafts[i]!.piece))
+    .sort((a, b) => rank(drafts[a]!) - rank(drafts[b]!) || a - b);
+  for (const i of order) {
+    const item = drafts[i]!, tier = rank(item);
+    if (!tier) { index.add(slabsOf(item), item); continue; }
+    placed[i] = undefined;
+    for (const along of [0, ...item.branch ? [] : SHIFTS[tier]!]) {
+      const candidate = along ? shifted(item, along) : item;
+      if (along && !clearsTokyoShortcuts(candidate)) continue;
+      const slabs = slabsOf(candidate);
+      if (index.clash(slabs) !== undefined) continue; // streamed props are indexed with a null owner
+      index.add(slabs, candidate);
+      placed[i] = candidate;
+      break;
+    }
+  }
+  return placed.filter(item => item !== undefined);
+}
+
+let layout: TokyoPlacement[] | undefined, layoutIndex: ReturnType<typeof createClashIndex<TokyoPlacement>> | undefined;
+/** The shipped Tokyo layout, resolved once (static data, so it never goes stale). */
+export const tokyoLayout = (): TokyoPlacement[] => layout ??= resolveTokyoLayout(tokyoPlacements());
+
+// The resolved layout as a clash index, built once with it.
+function kitIndex() {
+  if (!layoutIndex) {
+    layoutIndex = createClashIndex<TokyoPlacement>();
+    for (const item of tokyoLayout()) if (!UNPLACED.has(item.piece)) layoutIndex.add(slabsOf(item), item);
+  }
+  return layoutIndex;
+}
+/** In the GLB scene a streamed prop that cuts into a fixed kit structure (rail deck, guard rail, fence) is not drawn. */
+export const tokyoKitBlocks = (item: Streamed, high: boolean): boolean =>
+  kitIndex().clash(tokyoPropSlabs(item), owner => !high && !!owner.highOnly) !== undefined;
+
+/** Detail props (billboards, vans, masts) also give way to the kit layout, the streamed props and the other details. */
+export function tokyoDetailBlocker(base: (item: Streamed) => boolean) {
+  const index = kitIndex(), near = new Map<number, { distance: number; slabs: Slab[] }[]>();
+  const around = (chunk: number) => near.get(chunk) ?? near.set(chunk, [chunk - 1, chunk, chunk + 1]
+    .flatMap(c => [...streamedPlan(c), ...detailSetPlan('tokyo', c, 'high', null, true)])
+    .map(other => ({ distance: other.distance, slabs: tokyoPropSlabs(other) }))).get(chunk)!;
+  return (item: Streamed): boolean => {
+    if (base(item)) return true;
+    const slabs = tokyoPropSlabs(item);
+    if (index.clash(slabs)) return true;
+    // A detail that moves keeps its distance, so that distance names its own first spot.
+    return around(Math.floor(item.distance / SCENERY_CHUNK_METRES))
+      .some(other => other.distance !== item.distance && clashDepth(slabs, other.slabs) > TOKYO_CLASH_TOLERANCE);
+  };
+}

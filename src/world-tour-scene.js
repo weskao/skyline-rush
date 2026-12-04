@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RACE_TRACKS, ROAD_LIMIT } from './game.js';
+import { RACE_TRACKS } from './game.js';
 import { trackPoint, trackFrame } from './track-paths.ts';
 import { ROAD_UV_METRES, roadRibbon } from './geometry.ts';
 import { createTokyoScenery } from './tokyo-scenery.ts';
@@ -7,11 +7,11 @@ import { createTokyoShortcutRoad } from './tokyo-shortcut-road.ts';
 import { isTokyoLandmarkDistrict } from './tokyo-layout.ts';
 import { createTokyoCrosswalk, createTokyoPavingTile } from './tokyo-street.ts';
 import { makeLandmark } from './world-tour-landmarks.js';
-import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, propParts, clearOfRoad, DETAIL_KINDS, detailSetPlan } from './world-tour-scenery.js';
+import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, propParts, clearOfRoad, DETAIL_KINDS, detailSetPlan, PROP_REACH, tokyoPropsApart } from './world-tour-scenery.js';
 import { createTunnelKit } from './world-tour-tunnels.js'; import { createWorldTourMotion } from './world-tour-motion.js';
 import { batchStaticChunk, poolStaticChunks, releaseStaticPool, mergeStaticMeshes } from './world-tour-batching.ts';
 import { createEndlessObstacleWindow } from './endless-world-tour-window.js'; import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
-import { WORLD_THEMES } from './world-tour-themes.js';
+import { WORLD_THEMES } from './world-tour-themes.js'; import { tokyoDetailBlocker, tokyoKitBlocks } from './tokyo-clearance.ts';
 export { WORLD_THEMES };
 const ROWS=138, STEP=12, HALF=12;
 const cube=new THREE.BoxGeometry(1,1,1);
@@ -52,8 +52,8 @@ export function landmarkSafePlan(id,chunk,low=false,endless=false){
   const items=sceneryPlan(id,chunk,low,endless);
   if(!items.some(blocks))return items;
   const placed=[chunk-1,chunk,chunk+1].flatMap(c=>sceneryPlan(id,c,low,endless)).filter(i=>!blocks(i));
-  const clear=c=>!blocks(c)&&placed.every(p=>p.side!==c.side||
-    Math.abs(p.distance-c.distance)>=9||Math.abs(p.offset-c.offset)>=14);
+  const clear=c=>!blocks(c)&&placed.every(p=>(p.side!==c.side||Math.abs(p.distance-c.distance)>=9||
+    Math.abs(p.offset-c.offset)>=14)&&(id!=='tokyo'||tokyoPropsApart(p,c)));
   return items.map(item=>{
     if(!blocks(item))return item;
     const across={...item,side:-item.side},out=o=>({...item,offset:item.offset+o});
@@ -65,12 +65,11 @@ export function landmarkSafePlan(id,chunk,low=false,endless=false){
 
 // Prop parts within reach of the car (lateral, along-road distance and height
 // relative to the road), so scenery that reaches into the road is solid.
-const REACH=ROAD_LIMIT+.85;
 function solidParts(id,item){
   const rise=terrainHeight(id,item.distance,item.side,item.offset),parts=[];
   for(const b of propParts(item.kind)){
     const left=item.side*item.offset+b.min.x*item.size,right=item.side*item.offset+b.max.x*item.size;
-    if(right>-REACH&&left<REACH)parts.push({from:item.distance-b.max.z*item.size,to:item.distance-b.min.z*item.size,
+    if(right>-PROP_REACH&&left<PROP_REACH)parts.push({from:item.distance-b.max.z*item.size,to:item.distance-b.min.z*item.size,
       left,right,bottom:rise+b.min.y*item.size,top:rise+b.max.y*item.size,kind:item.kind});
   }
   return parts;
@@ -171,9 +170,9 @@ export function createWorldTourScene(scene){
       if(chunks.has(index))continue;
       changed=true;
       const chunk=new THREE.Group();chunk.name='world-tour-'+id+'-chunk-'+index;chunk.userData.chunkIndex=index;
-      for(const item of [...detailPlan(id,index,level,true),...detailSetPlan(id,index,level,landmarkBlocker(id),true)]){
+      for(const item of [...detailPlan(id,index,level,true),...detailSetPlan(id,index,level,id==='tokyo'?tokyoDetailBlocker(landmarkBlocker(id)):landmarkBlocker(id),true)]){
         const solid = id === 'tokyo' && solidParts(id, item).length > 0;
-        if (tokyo?.active && ['train', 'rail-viaduct', 'night-shop', 'sign-stack'].includes(item.kind) && !solid) continue;
+        if (tokyo?.active && !solid && (['train', 'rail-viaduct', 'night-shop', 'sign-stack'].includes(item.kind) || tokyoKitBlocks(item, level === 'high'))) continue;
         if (id === 'tokyo' && !endlessActive && !solid && blocksTokyoBranch(item)) continue;
         const model = tokyo?.active ? tokyo.roadside(item.kind, item.size, level, propParts(item.kind)) : undefined;
         const prop = model ?? kit.build(id,item.kind,item.size);

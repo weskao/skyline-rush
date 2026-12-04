@@ -4,7 +4,8 @@ import {
   type Material, type MeshStandardMaterial,
 } from 'three';
 import { TOKYO_MEDIUM_PIECES, TOKYO_PIECES, TOKYO_ROADSIDE_PIECES } from './model-manifest-tokyo.ts';
-import { TOKYO_TOWER, TOKYO_TRAIN, tokyoPlacements, type TokyoPlacement } from './tokyo-layout.ts';
+import { TOKYO_TOWER, TOKYO_TRAIN, type TokyoPlacement } from './tokyo-layout.ts';
+import { tokyoLayout } from './tokyo-clearance.ts';
 import { createTokyoPlacer } from './tokyo-placement.ts';
 import { REFLECT_LAYER } from './wet-reflection.ts';
 import { tokyoUtilityCableRuns, tokyoUtilityDistrict } from './tokyo-utility-cables.ts';
@@ -12,7 +13,7 @@ import { tokyoUtilityCableRuns, tokyoUtilityDistrict } from './tokyo-utility-cab
 const WINDOW = 65;
 const BACK = 200;
 const AHEAD = 1200;
-const drafts = tokyoPlacements();
+let drafts: TokyoPlacement[] = []; // the resolved layout, read when the first scenery is created
 const roadsidePieces = { train: 'commuter_car', 'rail-viaduct': 'street_viaduct', vending: 'street_vending', 'tokyo-lamp': 'street_lamp' } as const;
 type Piece = (typeof TOKYO_PIECES)[number];
 type KitMesh = Mesh<BufferGeometry, MeshStandardMaterial>;
@@ -31,6 +32,7 @@ function windowCapacity(piece: Piece): number {
 
 /** Instances borrow GLB geometry from the model cache. Only local materials and instance buffers are owned here. */
 export function createTokyoScenery() {
+  drafts = tokyoLayout();
   const root = new Group();
   root.name = 'Tokyo Afterdark Blender scenery';
   root.visible = false;

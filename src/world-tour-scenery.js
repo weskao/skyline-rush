@@ -1,6 +1,7 @@
 import { blocksTokyoShortcut } from './tokyo-shortcuts.ts';
 import * as THREE from 'three';
-import { RACE_TRACKS } from './game.js';
+import { RACE_TRACKS, ROAD_LIMIT } from './game.js';
+import { clashDepth, footprintBoxes, partBoxes, placedSlabs, TOKYO_CLASH_TOLERANCE } from './tokyo-clash.ts';
 import { trackPoint, trackFrame } from './track-paths.ts';
 import { detailModels } from './world-tour-details.js';
 import { isTokyoLandmarkDistrict, isTokyoStationDistrict } from './tokyo-layout.ts';
@@ -63,6 +64,34 @@ const hash = (a, b = 0, c = 0) => {
   return ((n ^ (n >>> 13)) >>> 0) / 4294967296;
 };
 export function sceneryPlan(trackId, chunk, low = false, endless = false) {
+  const items = rawSceneryPlan(trackId, chunk, low, endless);
+  return trackId === 'tokyo' ? settleTokyoProps(items, chunk, endless) : items;
+}
+// Decorative Tokyo props settle in distance order: one that cuts into a solid prop or a settled earlier one
+// steps out to a spot that also leaves the later props' spots free. Solid props never move, so the race's
+// obstacles and the per-chunk count stay as they were.
+// A few metres along the road clear a cross-street train or a deep shop; farther out comes after.
+const SETTLE_STEPS = [[0, 4], [0, -4], [0, 8], [0, -8], [8, 0], [16, 0], [24, 0], [32, 0]];
+function settleTokyoProps(items, chunk, endless) {
+  // shortcut: the window starts two chunks back, so a chain of steps longer than that could still meet;
+  // tests/tokyo-clearance.test.js checks every pair on the track.
+  const near = [chunk - 2, chunk - 1, chunk, chunk + 1].flatMap(c => rawSceneryPlan('tokyo', c, false, endless))
+    .sort((a, b) => a.distance - b.distance)
+    .map(item => ({ raw: item, item, solid: isSolidProp(item), slabs: tokyoPropSlabs(item) }));
+  const clear = (slabs, others) => others.every(o => clashDepth(slabs, o.slabs) <= TOKYO_CLASH_TOLERANCE);
+  near.forEach((entry, i) => {
+    const before = near.filter((o, j) => j < i || o.solid), after = near.filter((o, j) => j > i && !o.solid);
+    if (entry.solid || clear(entry.slabs, before)) return;
+    for (const [out, along] of SETTLE_STEPS) {
+      const item = { ...entry.raw, offset: entry.raw.offset + out, distance: entry.raw.distance + along };
+      const slabs = tokyoPropSlabs(item);
+      if (clear(slabs, before) && clear(slabs, after)) return Object.assign(entry, { item, slabs });
+    }
+    // shortcut: no clear step within 32 m keeps the spot; the clearance test names any such pair.
+  });
+  return items.map(item => near.find(o => o.raw.distance === item.distance && o.raw.side === item.side).item);
+}
+function rawSceneryPlan(trackId, chunk, low, endless) {
   if (!SCENERY_KINDS[trackId]) throw Error('Unknown World Tour scenery: ' + trackId);
   const kinds = SCENERY_KINDS[trackId], length = RACE_TRACKS[trackId].length;
   const items = [];
@@ -106,6 +135,18 @@ export function propParts(kind) {
   }
   return partCache.get(kind);
 }
+// A prop part within this lateral reach of the centre line is solid in the race.
+export const PROP_REACH = ROAD_LIMIT + .85;
+export const isSolidProp = item => propParts(item.kind).some(b =>
+  item.side * item.offset + b.max.x * item.size > -PROP_REACH && item.side * item.offset + b.min.x * item.size < PROP_REACH);
+// Medium and High draw these Tokyo kit pieces in place of the procedural prop, so both shapes count.
+const TOKYO_ROADSIDE = { vending: 'street_vending', 'tokyo-lamp': 'street_lamp' };
+/** Two streamed Tokyo props stand apart (they may touch). */
+export const tokyoPropsApart = (a, b) => clashDepth(tokyoPropSlabs(a), tokyoPropSlabs(b)) <= TOKYO_CLASH_TOLERANCE;
+/** World slabs of a streamed Tokyo prop as the procedural kit or the GLB roadside piece draws it. */
+export const tokyoPropSlabs = item => placedSlabs({ at: item.distance, lateral: item.side * item.offset,
+  scale: [item.size, item.size, item.size] },
+[...partBoxes(propParts(item.kind)), ...(TOKYO_ROADSIDE[item.kind] ? footprintBoxes(TOKYO_ROADSIDE[item.kind]) : [])]);
 /** Placement-only clearance for streamed props. The race's solid objects stay on the main road. */
 export function blocksTokyoBranch(item) {
   const frame = trackFrame('tokyo', item.distance, true), lateral = item.side * item.offset;
