@@ -40,8 +40,14 @@ for (const [name, viewport, locale] of [
       await clickLobbyOption(page, 'button[data-race-mode="free"]');
       await expect(freeMode).toHaveAttribute('aria-pressed', 'true');
       await expect(freeMode).toHaveCSS('color', 'rgb(255, 243, 232)');
-      await expect(freeMode).toHaveCSS('background-image', /linear-gradient/);
-      await expect(freeMode).toHaveCSS('box-shadow', /inset/);
+      const freePaint = () => freeMode.evaluate(button => {
+        const face = getComputedStyle(button, '::after');
+        return {background: face.backgroundImage, cut: face.clipPath, hit: face.pointerEvents};
+      });
+      const selectedFinish = await freePaint();
+      expect(selectedFinish.background).toMatch(/linear-gradient/);
+      expect(selectedFinish.cut).toMatch(/^polygon/);
+      expect(selectedFinish.hit).toBe('none');
       await expect(classicMode).toHaveAttribute('aria-pressed', 'false');
       await clickLobbyOption(page, 'button[data-race-mode="classic"]');
       await expect(classicMode).toHaveAttribute('aria-pressed', 'true');
@@ -49,11 +55,16 @@ for (const [name, viewport, locale] of [
         await expect.poll(() => classicMode.evaluate(button => {
           const rim = getComputedStyle(button, '::before');
           const art = getComputedStyle(button, '::after');
-          return rim.backgroundImage.includes('255, 174, 82') && rim.pointerEvents === 'none' &&
+          return rim.backgroundImage.includes('255, 211, 131') && rim.pointerEvents === 'none' &&
             art.backgroundImage.includes('featured-classic@3x.webp') && art.pointerEvents === 'none';
         })).toBe(true);
       } else await expect(classicMode).toHaveCSS('background-image', /linear-gradient/);
-      await expect(freeMode).toHaveCSS('background-image', 'none');
+      await expect(freeMode).toHaveAttribute('aria-pressed', 'false');
+      const neutralFinish = await freePaint();
+      expect(neutralFinish.background).not.toBe(selectedFinish.background);
+      expect(neutralFinish.background).toMatch(/rgb\(52, 79, 100\)/);
+      expect(neutralFinish.cut).toBe(selectedFinish.cut);
+      expect(neutralFinish.hit).toBe('none');
       await expect(page.locator('.toolbar #settings-button')).toHaveCount(1);
       await expect(page.locator('#controls-button, #airflow-toggle, #settings-language .custom-select')).not.toHaveCount(0);
       for (const id of ['controls-button', 'airflow-toggle', 'settings-language'])

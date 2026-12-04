@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CollectibleIcon from './CollectibleIcon.vue';
+import CameraStepperChevron from './CameraStepperChevron.vue';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { getLocale, onLocaleChange, t } from './i18n.ts';
 import { garageCars, garageStudioView, garageView } from './garage-view-state.ts';
@@ -122,9 +123,9 @@ const isPreviewingPaint = (id: string): boolean =>
           </div>
           <div class="garage-camera-angles">
             <span class="garage-angle-stepper" role="group" :aria-label="copy.angle">
-              <button type="button" id="garage-angle-prev" :aria-label="copy.prevAngle"><CollectibleIcon name="left" /></button>
+              <button type="button" id="garage-angle-prev" :aria-label="copy.prevAngle"><CameraStepperChevron previous /></button>
               <span id="garage-angle-name" :data-angle="garageStudioView.angle || undefined" role="status" aria-live="polite">{{ angleName }}</span>
-              <button type="button" id="garage-angle-next" :aria-label="copy.nextAngle"><CollectibleIcon name="right" /></button>
+              <button type="button" id="garage-angle-next" :aria-label="copy.nextAngle"><CameraStepperChevron /></button>
             </span>
             <button type="button" id="garage-rotate-left" :aria-label="copy.left" :title="copy.left"><CollectibleIcon name="undo" /></button>
             <button type="button" id="garage-rotate-right" :aria-label="copy.right" :title="copy.right"><CollectibleIcon name="redo" /></button>

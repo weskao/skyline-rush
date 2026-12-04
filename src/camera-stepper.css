@@ -1,0 +1,74 @@
+/* Home and Garage share the moving dock. Studio's separate angle selector
+   uses the same materials, without copying its layout or camera controls. */
+#app :is(#showcase-camera-dock .showcase-camera-actions, #garage-screen .garage-camera-controls .garage-angle-stepper) {
+  --camera-stepper-frame: linear-gradient(158deg, #233b4e, #101e2e 45%, #0a1524);
+  --camera-stepper-highlight: linear-gradient(116deg, #e3af7436, transparent 33%, transparent 70%, #6cbded22);
+  --camera-stepper-face: linear-gradient(155deg, #426175, #213c51 43%, #122438);
+  --camera-stepper-rim: #749eb6;
+  --camera-stepper-text: #edf8ff;
+  --camera-stepper-relief: inset 0 1px rgb(230 250 255 / .26), inset 0 -2px rgb(1 9 18 / .5);
+  border-color: #638194;
+  border-radius: 10px;
+  background: var(--camera-stepper-highlight), var(--camera-stepper-frame);
+  box-shadow: inset 0 0 0 1px #63819490, inset 0 2px #ddf1ff15, 0 4px 12px #02091455;
+}
+
+#app :is(#showcase-camera-dock .showcase-camera-actions, #garage-screen .garage-camera-controls .garage-angle-stepper) > button {
+  border-color: var(--camera-stepper-rim);
+  border-radius: 7px;
+  background: var(--camera-stepper-face);
+  color: var(--camera-stepper-text);
+  box-shadow: var(--camera-stepper-relief);
+}
+
+#app :is(#showcase-camera-dock .showcase-camera-actions, #garage-screen .garage-camera-controls .garage-angle-stepper) > :is(#showcase-camera-name, #garage-angle-name) {
+  color: var(--camera-stepper-text);
+  font-weight: 760;
+  text-shadow: 0 1px 2px #03090e;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #app :is(#showcase-camera-dock .showcase-camera-actions, #garage-screen .garage-camera-controls .garage-angle-stepper) > button:hover:not(:disabled) {
+    --camera-stepper-face: linear-gradient(155deg, #56788d, #2c4a60 43%, #1b3246);
+    --camera-stepper-rim: #b3e7fa;
+  }
+}
+
+#app :is(#showcase-camera-dock .showcase-camera-actions, #garage-screen .garage-camera-controls .garage-angle-stepper) > button:active:not(:disabled) {
+  --camera-stepper-face: linear-gradient(155deg, #172e42, #2e4a5d);
+  --camera-stepper-relief: inset 0 2px rgb(1 9 18 / .5);
+}
+
+#app :is(#showcase-camera-dock .showcase-camera-actions, #garage-screen .garage-camera-controls .garage-angle-stepper) > button:focus-visible {
+  outline: 2px solid #ffe0a4;
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app :is(#showcase-camera-dock .showcase-camera-actions, #garage-screen .garage-camera-controls .garage-angle-stepper) > button { transition: none; }
+}
+
+@media (forced-colors: active) {
+  #app :is(#showcase-camera-dock .showcase-camera-actions, #garage-screen .garage-camera-controls .garage-angle-stepper) {
+    background: Canvas;
+    border-color: ButtonText;
+    box-shadow: none;
+  }
+  #app :is(#showcase-camera-dock .showcase-camera-actions, #garage-screen .garage-camera-controls .garage-angle-stepper) > button {
+    border-color: ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+    box-shadow: none;
+    filter: none;
+  }
+  #app :is(#showcase-camera-dock .showcase-camera-actions, #garage-screen .garage-camera-controls .garage-angle-stepper) > button:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+#garage-screen .garage-angle-stepper .showcase-camera-chevron { margin-inline: auto; }
+
+@media (forced-colors: active) {
+  #app .showcase-camera-chevron { filter: none; }
+  #app .showcase-chevron-glint { display: none; }
+}

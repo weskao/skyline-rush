@@ -26,6 +26,16 @@ const sources = {
   desktop: { width:2172, height:723, file:'home-showroom-skyline', name:'home-showroom-skyline', fragmentShader:desktopShowroomFragment },
 };
 
+/** Mirror only car parts that the normal scene camera would draw. */
+export function syncHomeShowroomCarLayers(player) {
+  player.traverse(node => {
+    // The GLB dresser masks the procedural shell and wheels on a separate
+    // layer. Enabling the showroom layer on them would draw a second car.
+    if (node.layers.isEnabled(0)) node.layers.enable(HOME_SHOWROOM_LAYER);
+    else node.layers.disable(HOME_SHOWROOM_LAYER);
+  });
+}
+
 export function createHomeShowroom(scene, camera, player, lamps, canvas) {
   const portrait = matchMedia(media.active), desktop = matchMedia(media.desktop);
   const requested = new Set(), plates = new Map();
@@ -67,7 +77,7 @@ export function createHomeShowroom(scene, camera, player, lamps, canvas) {
       const current = canvas.dataset.garageModelInstances;
       if (current !== known || !canvas.hasAttribute('data-home-showroom')) {
         known = current;
-        player.traverse(node => node.layers.enable(HOME_SHOWROOM_LAYER));
+        syncHomeShowroomCarLayers(player);
       }
       const { viewAspect, viewCss, windowCss } = plate.material.uniforms;
       viewAspect.value = camera.aspect;

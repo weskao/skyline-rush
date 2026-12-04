@@ -57,6 +57,7 @@ import './home-reference-art.css';
 import './motorsport-reference-finish.css';
 import './tablet-home.css';
 import './desktop-victory-emblem.css';
+import './dialog-surface.css';
 import { useHomeDailyDock } from './home-daily-dock.ts';
 
 setupInputModality();
@@ -84,7 +85,6 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
   <EventLabPanel />
   <TutorialCoach />
   <canvas id="world" aria-label="3D coastal racing highway"></canvas>
-  <div id="home-showroom-marque" aria-hidden="true"><span>SKYLINE</span><span>RUSH</span></div>
   <img id="race-frame-still" alt="" aria-hidden="true" decoding="async" />
   <HomeModePreview />
   <div id="upcoming-scene" class="upcoming-scene" hidden><img id="upcoming-scene-image" alt="" /><span id="upcoming-scene-fallback" role="status">3D preview unavailable · concept image</span></div>

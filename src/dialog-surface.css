@@ -1,0 +1,108 @@
+/* Shared chrome, not shared layout: compact sheets, fold segments, top-layer
+   order and panel-specific animations stay with their individual dialogs. */
+@media (forced-colors: none) {
+  dialog:is(#settings-panel, #history-screen, #guide-screen, #whats-new-screen,
+    #leave-screen, #confirm-dialog, #event-lab-dialog, #route-map-preview, #track-required-update)[open] {
+    background:
+      radial-gradient(ellipse at 0 0, #3754684d 0, transparent 60%),
+      linear-gradient(150deg, #172d3e, #101d2d 52%, #0c1624);
+    border-color: #718b9c;
+    box-shadow: inset 0 1px #d3edf63b, inset 0 -2px #08121d82,
+      0 18px 42px #02081199;
+  }
+
+  /* Keep the track softly visible and preserve the bespoke winning podium. */
+  body:is([data-phase="paused"], [data-phase="finished"]):not([data-tutorial])
+    #race-overlay:not([hidden], [data-action-rail], :has(#overlay-title[data-outcome="victory"])) {
+    background:
+      radial-gradient(ellipse at 0 0, #37546852 0, transparent 60%),
+      linear-gradient(150deg, #172d3ee8, #101d2ddd 52%, #0c1624e8);
+    box-shadow: inset 0 1px #a6c8d744, inset 0 -1px #8197a733;
+  }
+
+  dialog:is(#settings-panel, #history-screen, #guide-screen, #whats-new-screen,
+    #leave-screen, #confirm-dialog, #event-lab-dialog, #route-map-preview, #track-required-update)[open]::backdrop {
+    background: radial-gradient(ellipse at center, #071321ad, #030911e8);
+  }
+  /* An asset update still reads as a warning, not a routine settings sheet. */
+  dialog#track-required-update[open] { border-color: #d9aa70; }
+
+  /* Photo Studio is intentionally non-obscuring: leave its backdrop untouched. */
+  dialog#photo-screen[open] {
+    border-color: #92b6c5;
+    background: linear-gradient(145deg, #1d3446f5, #0b1d2bf2);
+    box-shadow: inset 0 1px #b6e6f14a, 0 14px 32px #0309128f;
+  }
+
+  dialog:is(#settings-panel, #history-screen, #guide-screen, #whats-new-screen, #event-lab-dialog,
+    #route-map-preview) > :is(.settings-heading, .history-heading, .guide-header, .release-header, .lab-header, header) {
+    background-image:
+      linear-gradient(95deg, #ffb675 0, #cf793e 34px, #5f8da654 68px, transparent 78%),
+      linear-gradient(100deg, #a1d6f015, transparent 78%);
+    background-position: left bottom, left top;
+    background-repeat: no-repeat;
+    background-size: 100% 1px, 100% 100%;
+    border-radius: 6px 6px 0 0;
+  }
+  dialog:is(#settings-panel, #history-screen, #guide-screen,
+    #event-lab-dialog, #route-map-preview) > header h2,
+  body:is([data-phase="paused"], [data-phase="finished"]):not([data-tutorial])
+    #race-overlay:not([hidden], [data-action-rail], :has(#overlay-title[data-outcome="victory"]))
+    #overlay-title:not([data-outcome="failed"]) {
+    color: #f5faff;
+    text-shadow: 0 1px 1px #030b14, 0 0 15px #8fcbe236;
+  }
+
+  /* Use the same light lip and darker lower bevel on secondary controls;
+     the primary action stays the existing warm, prominent action. */
+  dialog:is(#settings-panel, #history-screen, #guide-screen, #whats-new-screen,
+    #leave-screen, #event-lab-dialog, #route-map-preview) > header .close-button,
+  dialog#leave-screen > .close-button,
+  dialog:is(#leave-screen, #confirm-dialog) .leave-actions > .controls-reset,
+  body:is([data-phase="paused"], [data-phase="finished"]):not([data-tutorial])
+    #race-overlay:not([hidden], [data-action-rail], :has(#overlay-title[data-outcome="victory"]))
+    .overlay-buttons :is(.controls-reset, .text-button):not(.primary-button, [data-primary-action], :disabled) {
+    border-color: #69899d;
+    background: linear-gradient(145deg, #2b4659, #172b3a 52%, #122334);
+    box-shadow: inset 0 1px #c9ecf640, inset 0 -2px #07121a94;
+  }
+  body:is([data-phase="paused"], [data-phase="finished"]):not([data-tutorial])
+    #race-overlay:not([hidden], [data-action-rail], :has(#overlay-title[data-outcome="victory"]))
+    .overlay-buttons :is(.primary-button, [data-primary-action]):not(:disabled) {
+    box-shadow: inset 0 1px #fff3d480, inset 0 -2px #4d1b1880, 0 4px 12px #02081066;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    dialog:is(#settings-panel, #history-screen, #guide-screen, #whats-new-screen,
+      #leave-screen, #event-lab-dialog, #route-map-preview) > header .close-button:hover,
+    dialog#leave-screen > .close-button:hover,
+    dialog:is(#leave-screen, #confirm-dialog) .leave-actions > .controls-reset:hover,
+    body:is([data-phase="paused"], [data-phase="finished"]):not([data-tutorial])
+    #race-overlay:not([hidden], [data-action-rail], :has(#overlay-title[data-outcome="victory"]))
+      .overlay-buttons :is(.controls-reset, .text-button):not(.primary-button, [data-primary-action], :disabled):hover {
+      border-color: #a8e1f1;
+      background: linear-gradient(145deg, #3b6175, #223e50 52%, #142b3b);
+    }
+  }
+}
+
+/* Retain the shared round × and its target. An inset ring avoids clipping
+   close to the viewport edge; no added transitions or blur filters. */
+dialog:is(#settings-panel, #history-screen, #guide-screen, #whats-new-screen,
+  #leave-screen, #event-lab-dialog, #route-map-preview) :is(header > .close-button, #leave-close):focus-visible,
+dialog:is(#leave-screen, #confirm-dialog) .leave-actions > :is(button, a):focus-visible,
+body:is([data-phase="paused"], [data-phase="finished"]):not([data-tutorial])
+    #race-overlay:not([hidden], [data-action-rail], :has(#overlay-title[data-outcome="victory"]))
+  .overlay-buttons :is(button, a):focus-visible {
+  outline: 2px solid #a1edff;
+  outline-offset: -3px;
+}
+
+@media (forced-colors: active) {
+  dialog:is(#settings-panel, #history-screen, #guide-screen, #whats-new-screen,
+    #leave-screen, #event-lab-dialog, #route-map-preview) :is(header > .close-button, #leave-close):focus-visible,
+  dialog:is(#leave-screen, #confirm-dialog) .leave-actions > :is(button, a):focus-visible,
+  body:is([data-phase="paused"], [data-phase="finished"]):not([data-tutorial])
+    #race-overlay:not([hidden], [data-action-rail], :has(#overlay-title[data-outcome="victory"]))
+    .overlay-buttons :is(button, a):focus-visible { outline-color: Highlight; }
+}

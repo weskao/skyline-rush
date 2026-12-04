@@ -7016,3 +7016,19 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] Browser regression (LOCAL-CHROME, garage trial build of the working tree on 2ddb4091): `classic-corners`, `interactive-tutorial`, `tutorial-auto`, `touch-actions`, `race-recovery`, `endless-highway`, `circuit`, `race-map-corner` 75 of 76 pass; the one failure (Sky Spiral high, R recovery distance) ran beside a second Playwright job and `race-recovery` alone then passed 15 of 15 (`--repeat-each=3`).
 - [x] Real input (LOCAL-CHROME, Coast 2,750 m, 88 m/s, real key and CDP touch events): key taps of 0.1/0.15/0.2 s with AUTO off and on, and touch-button taps at 390x844 and 844x390, all stop moving sideways within 0.15 s of release (0.0 m over the next 0.9-1.3 s); released through the 2,990-3,300 m bend from x -5, 0 and 5, x stays exactly unchanged with AUTO off and on.
 - [ ] Sixth report: physical phone feel check (buttons, tilt and slide pad, portrait and landscape).
+
+## 2026-12-05：賽車介面一致性與功能回歸
+
+本區依目前使用者回饋新增，與前版已勾選工作分開。對照 [互動樣式預覽](docs/designs/motorsport-ui-overhaul/visual-overhaul-preview.html#interaction-followup)。
+
+- [x] 恢復賽道單張／全部下載、更新和重試；無離線支援時顯示原因且保留線上遊玩，驗證實際安裝和下載後選擇。已通過正式版瀏覽器定向與回歸測試；此提交尚待推送。
+- [x] 統一賽道、篩選和玩法按鈕質感；懸停不變更選擇，鍵盤焦點和觸控皆可用。已驗證桌面及手機，沿用既有圖示／素材；此提交尚待推送。
+- [x] 修正首頁切換不同車款時重疊；快速切換只顯示一輛選定車，已在桌面及手機瀏覽器驗證車庫換車與實際進入競賽；此提交尚待推送。
+- [x] 放大桌面首頁左欄的資訊和操作；只在桌面增加有限度的動態。正式建置驗證桌面三種尺寸、直向手機與旋轉；平板／摺疊維持既有版面，未實機驗證。
+- [x] 移除大廳中央 SKYLINE RUSH 字樣；已驗證雙語、左上標誌、展間及回退行為。
+- [ ] 讓雲端儲存清楚呈現未登入、同步中、已同步、錯誤及可用操作；保留原有備份、帳號、隱私和同步行為。
+- [ ] 統一全站對話框的材質、標題、關閉和按鈕樣式；窄／短畫面保持可捲動、可關閉及鍵盤焦點。
+- [ ] 統一首頁、車庫和攝影棚的相機／角度切換外觀，保持真實相機切換和觸控區。
+- [ ] 改善暫停與結算的資訊、動作和立體按鈕；保留續玩、重試、獎勵和下一場的條件。
+- [ ] 統一右上角設定、暫停、相機及相關圖示與面板的外觀，向量仍清楚時保留；如需新圖，採 3× 透明 WebP，不讓裝飾遮住功能。
+- [ ] 更新互動樣式預覽、完成對照；驗證正常與錯誤路徑、桌面／手機／平板／摺疊瀏覽器、高對比、減少動態、正式建置與當前提交 CI。尚無實機驗收時另行註明。

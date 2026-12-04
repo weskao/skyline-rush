@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { RACE_TRACKS } from './game.js';
 import { icons, ICON_ATTRS } from './icons.ts';
-import SignInButton from './SignInButton.vue';
+import CloudSavePanel from './CloudSavePanel.vue';
 import CloseButton from './CloseButton.vue';
 import ChallengeMedals from './ChallengeMedals.vue';
 import { historySections, historyView } from './history-view-state.ts';
-import { cloudView, updateCloudView } from './cloud-view-state.ts';
-function hideBrokenCloudAvatar() { updateCloudView({ avatarFailed: true }); }
 
 const tabLabels = {
   races: ['nav.history', 'History'], daily: ['daily.title', 'Daily challenge'],
@@ -67,29 +65,7 @@ const MEDALS = [['first-win', 'First victory', 'Win your first race'], ['clean-r
         <ChallengeMedals />
       </section>
       <section id="history-panel-cloud" role="tabpanel" aria-labelledby="history-tab-cloud" :hidden="historyView.section !== 'cloud'">
-        <section class="history-extra history-first" aria-labelledby="cloud-title">
-          <h3 id="cloud-title" data-i18n="cloud.title">Cloud save</h3>
-          <p data-i18n="cloud.explain">Sign in to save race progress and restore it after clearing browser data. Existing progress on this device will be merged. Device settings and ghosts stay here.</p>
-          <SignInButton id="cloud-login" label-key="cloud.login" :hidden="cloudView.loginHidden" :disabled="cloudView.loginDisabled">Sign in with Google</SignInButton>
-          <button type="button" class="controls-reset" id="cloud-logout" data-i18n="cloud.logout" :hidden="cloudView.logoutHidden">Sign out</button>
-          <p id="cloud-logout-note" class="cloud-logout-note" data-i18n="cloud.logoutNote" :hidden="cloudView.logoutNoteHidden">Signing out does not delete cloud results or your Google account.</p>
-          <button type="button" class="controls-reset" id="cloud-switch" data-i18n="cloud.switch" :hidden="cloudView.switchHidden">Use this account</button>
-          <button type="button" class="controls-reset" id="cloud-sync-now" data-i18n="cloud.syncNow" :disabled="cloudView.syncDisabled">Sync now</button>
-          <button type="button" class="controls-reset" id="cloud-export" data-i18n="cloud.export">Export race progress</button>
-          <button type="button" class="controls-reset" id="cloud-import" data-i18n="cloud.import">Import race progress</button>
-          <input id="cloud-import-file" type="file" accept=".json,application/json" hidden />
-          <button type="button" class="controls-reset" id="cloud-delete" data-i18n="cloud.delete" :hidden="cloudView.deleteHidden" :disabled="cloudView.deleteDisabled">Delete race progress</button>
-          <div class="cloud-player" aria-live="polite">
-            <img id="cloud-avatar" class="cloud-avatar" alt="" referrerpolicy="no-referrer" :src="cloudView.avatarUrl || undefined" :hidden="!cloudView.avatarUrl || cloudView.avatarFailed" @error="hideBrokenCloudAvatar" />
-            <span id="cloud-avatar-fallback" class="cloud-avatar-fallback" aria-hidden="true" :hidden="!!cloudView.avatarUrl && !cloudView.avatarFailed">G</span>
-            <div class="cloud-player-details">
-              <strong id="cloud-name">{{ cloudView.name }}</strong>
-              <p id="cloud-identity">{{ cloudView.identity }}</p>
-            </div>
-          </div>
-          <p id="cloud-status" role="status" :data-cloud-state="cloudView.statusState" :aria-busy="cloudView.statusBusy">{{ cloudView.statusText }}</p>
-          <p id="cloud-last-sync">{{ cloudView.lastSyncText }}</p>
-        </section>
+        <CloudSavePanel />
       </section>
     </div>
   </dialog>

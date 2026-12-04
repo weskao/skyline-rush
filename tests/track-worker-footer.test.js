@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
+import { createTrackPackWorker } from '../src/track-pack-worker.ts';
 import { setAttributeIfChanged, setTextIfChanged } from '../src/hud-dom.ts';
 
 const raw = readFileSync(new URL('../src/track-pack-ui.ts', import.meta.url), 'utf8');
@@ -11,39 +12,62 @@ function source(start, end) {
   return stripTypeScriptTypes(raw.slice(a, b));
 }
 
-test('track worker initialization shares concurrent requests, settles timeout and retries after recovery', async () => {
-  let registered = 0, controller = null, timerId = 0;
-  const listeners = new Set(), timeouts = new Map();
-  const worker = {
+test('track worker shares a registration, handles timeout, and recovers only with its own controller', async (t) => {
+  const base = 'https://example.test/game/';
+  const script = base + 'track-asset-sw.js';
+  let controller = { scriptURL: 'https://example.test/other-sw.js' };
+  let registrations = 0, timerId = 0;
+  const listeners = new Set(), timeouts = new Map(), states = [];
+  const workers = {
     get controller() { return controller; },
-    register: async () => { registered++; },
-    ready: Promise.resolve(),
+    async register(url, options) {
+      assert.equal(url, script);
+      assert.deepEqual(options, { scope: base });
+      registrations++;
+    },
     addEventListener(_, fn) { listeners.add(fn); },
     removeEventListener(_, fn) { listeners.delete(fn); },
   };
-  const api = new Function('usable', 'navigator', 'baseUrl', 'URL', 'AbortController', 'setTimeout', 'clearTimeout', 'console', 'refresh',
-    'let checking=true,supported=false;\n' +
-    source('  async function initializeWorker()', '  async function prepareStartupTrack(') +
-    '\nreturn { start: ensureWorkerReady, status: () => ({checking,supported}) };')
-    (true, { serviceWorker: worker }, 'https://example.test/', URL, AbortController,
-      fn => { timeouts.set(++timerId, fn); return timerId; }, id => timeouts.delete(id), { warn() {} }, () => {});
-  const first = api.start(), parallel = api.start();
-  await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
-  assert.equal(first, parallel);
-  assert.equal(registered, 1);
-  assert.equal(listeners.size, 1);
-  for (const fn of [...timeouts.values()]) fn();
+  const fixtures = Object.fromEntries(['isSecureContext', 'caches', 'navigator'].map(
+    key => [key, Object.getOwnPropertyDescriptor(globalThis, key)],
+  ));
+  t.after(() => {
+    for (const [key, descriptor] of Object.entries(fixtures)) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  });
+  Object.defineProperties(globalThis, {
+    isSecureContext: { value: true, configurable: true },
+    caches: { value: {}, configurable: true },
+    navigator: { value: { serviceWorker: workers }, configurable: true },
+  });
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(globalThis, 'setTimeout', fn => { timeouts.set(++timerId, fn); return timerId; });
+  t.mock.method(globalThis, 'clearTimeout', id => timeouts.delete(id));
+
+  const api = createTrackPackWorker(base, state => states.push(state));
+  assert.equal(api.controller(), null, 'a foreign worker does not provide offline packs');
+  const first = api.ensure();
+  assert.equal(first, api.ensure());
+  assert.equal(registrations, 1);
+  assert.equal(listeners.size, 2, 'persistent activation observer and temporary registration observer');
+  for (const timeout of [...timeouts.values()]) timeout();
   await first;
-  assert.deepEqual(api.status(), { checking: false, supported: false });
-  assert.equal(listeners.size, 0);
+  assert.equal(api.state, 'error');
+  assert.equal(listeners.size, 1);
   assert.equal(timeouts.size, 0);
-  controller = {};
-  await api.start();
-  assert.deepEqual(api.status(), { checking: false, supported: true });
-  assert.equal(registered, 2);
-  await api.start();
-  assert.equal(registered, 2);
-  assert.equal(listeners.size, 0);
+
+  const retry = api.ensure();
+  assert.equal(registrations, 2);
+  controller = { scriptURL: script };
+  for (const fn of [...listeners]) fn();
+  await retry;
+  assert.equal(api.controller(), controller);
+  assert.deepEqual(states, ['error', 'checking', 'ready']);
+  await api.ensure();
+  assert.equal(registrations, 2);
+  assert.equal(listeners.size, 1);
   assert.equal(timeouts.size, 0);
 });
 

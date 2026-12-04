@@ -561,10 +561,14 @@ body[data-fold-axis] #track-chooser .track-select {
   --cta-top: #244d68; --cta-bottom: #18364d; --cta-border: #5689a2;
   --cta-shadow: transparent; --cta-text: #d8f5ff; cursor: default;
 }
-#track-choose-confirm > [data-confirm-icon="download"],
+#track-choose-confirm > :is([data-confirm-icon="download"], [data-confirm-icon="refresh"]),
 #track-choose-confirm:is([data-confirm-state="checking"], [data-confirm-state="downloading"], [data-confirm-state="verifying"]) > svg { display: none; }
 #track-choose-confirm:is([data-confirm-state="missing"], [data-confirm-state="update"], [data-confirm-state="error"]) > [data-confirm-icon="arrow"] { display: none; }
-#track-choose-confirm:is([data-confirm-state="missing"], [data-confirm-state="update"], [data-confirm-state="error"]) > [data-confirm-icon="download"] { display: block; }
+#track-choose-confirm[data-confirm-state="missing"] > [data-confirm-icon="download"],
+#track-choose-confirm:is([data-confirm-state="update"], [data-confirm-state="error"]) > [data-confirm-icon="refresh"] { display: block; }
+#track-choose-download-all[data-pack-state="error"] .track-pack-download-glyph { display: none; }
+#track-choose-download-all[data-pack-state="error"] .track-pack-update-glyph { display: block; }
+#track-choose-download-all[data-pack-state="error"] :is(.track-pack-ring-base, .track-pack-ring-fill) { display: none; }
 #track-choose-confirm:disabled { cursor: default; }
 #track-choose-confirm:disabled:not([aria-busy]) { opacity: .65; }
 #track-choose-confirm:hover:not(:disabled) { background: linear-gradient(120deg, var(--cta-top), var(--cta-bottom)); filter: brightness(1.09); }
@@ -673,5 +677,19 @@ body[data-phase="paused"] #pause-route-map {
       content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
       background: linear-gradient(90deg, #0a182b 38%, #0a182be8 72%, #0a182b52);
     }
+  }
+}
+
+/* A packaged atlas is decorative: native vector controls stay legible
+   when the browser forces its own palette. */
+@media (forced-colors: active) {
+  .track-chooser .track-select .track-pack-action:not([hidden]) {
+    border: 1px solid ButtonText; background: ButtonFace; color: ButtonText;
+  }
+  .track-chooser .track-pack-action::before { display: none; }
+  .track-chooser .track-pack-action:not([data-pack-state="downloading"]) > svg { display: block; }
+  .track-chooser :is(.track-pack-ring-base, .track-pack-ring-fill) { stroke: ButtonText; }
+  .track-chooser :is(.track-pack-action, #track-choose-download-all, #track-choose-confirm):focus-visible {
+    outline: 2px solid Highlight; outline-offset: 2px;
   }
 }
