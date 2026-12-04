@@ -192,10 +192,16 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     if (modeOptions.style.getPropertyValue('--portrait-mode-gallery-max') !== size)
       modeOptions.style.setProperty('--portrait-mode-gallery-max', size);
   };
+  const setup = document.querySelector('.lobby-setup');
+  const smallPortrait = matchMedia('(max-width: 359px) and (max-height: 699px) and (orientation: portrait)');
   window.addEventListener('resize', fitPortraitModes, { passive: true });
-  document.querySelector('.lobby-setup')?.addEventListener('scroll', fitPortraitModes, { passive: true });
+  setup?.addEventListener('scroll', fitPortraitModes, { passive: true });
   const setModesExpanded = (expanded: boolean) => {
     mode.setAttribute('aria-expanded', String(expanded));
+    if (setup && smallPortrait.matches && !document.body.matches('[data-fold-axis], .airflow-active')) {
+      setup.scrollTop = 0;
+      if (expanded) document.getElementById('mode-gallery-back')?.focus({ preventScroll: true });
+    }
     fitPortraitModes();
   };
   const closeModes = () => {

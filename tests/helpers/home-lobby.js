@@ -4,11 +4,11 @@ import { ciTimeout } from './ci.js';
 // (cup-recovery desktop overflowed #intro by 82px on CI). Wait until the option or the toggle is shown first.
 const lobbyShown = (page, option) => option.or(page.locator('#lobby-modes-toggle')).first().waitFor();
 
-export async function openLobbyModes(page) {
+export async function openLobbyModes(page, action = 'click') {
   const options = page.locator('#lobby-mode-options');
   await lobbyShown(page, options);
   if (!await options.isVisible()) {
-    await page.locator('#lobby-modes-toggle').click();
+    await page.locator('#lobby-modes-toggle')[action]();
   }
 }
 

@@ -21,6 +21,9 @@ paths:
   effective settings before optional details; make disclosures visibly actionable and keep
   mode-specific controls and reset behavior tied to the real rules. Closing the chooser must
   return focus to its opener. Verify keyboard, narrow touch, rotation, and short landscape.
+  On short phones (include 320 × 568), verify the opener is touchable on first paint, the
+  lower choices are reachable by a native swipe, and Back/Done stay reachable. Locator
+  auto-scrolling does not prove any of these interactions.
 - Use the [raster artwork rule](raster-artwork.md) for generated transparent icons, including
   the exact 3× dimensions, complete silhouette, alpha padding, and an auditable master.
   Check decoded assets inside the real gallery, not just the source contact sheet.
