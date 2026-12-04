@@ -1029,3 +1029,21 @@
     row-gap: 14px;
   }
 }
+/* Highlight the staged route, not the previously applied track. Only
+   the painted bevel changes; cards and pack controls retain their rectangles. */
+@media (min-width: 1200px) and (min-height: 701px) and (pointer: fine) and (forced-colors: none) {
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select[aria-pressed="true"] {
+    --poster-edge: linear-gradient(154deg, #fff1cb 0%, #ffb66b 23%, #eb6418 55%, #9c3e0e 79%, #ffe3a3 100%);
+    filter: drop-shadow(0 0 9px #f9893ab0);
+    & .track-preview { inset: 4px 4px 5px; }
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select > strong {
+    color: #fbf5ee;
+    text-shadow: 0 1px 3px #050a11, 0 3px 8px #04080f;
+  }
+}
+@media (min-width: 1600px) and (min-height: 960px) and (pointer: fine) and (forced-colors: none) {
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select[aria-pressed="true"] .track-preview {
+    inset: 5px 5px 6px;
+  }
+}
