@@ -40,11 +40,11 @@ for (const viewport of [{ width: 768, height: 1024 }, { width: 820, height: 1180
       await expect(cameraName).toHaveText(firstCamera);
       await mode.tap();
       const choices = page.locator('#lobby-mode-options');
-      await expect(choices.locator('[data-race-mode="classic"]')).toBeInViewport({ ratio: 1 });
+      await expect(choices.locator('button[data-race-mode="classic"]')).toBeInViewport({ ratio: 1 });
       await page.keyboard.press('Escape');
       await expect(choices).toBeHidden();
       await mode.tap();
-      await choices.locator('[data-race-mode="time"]').tap();
+      await choices.locator('button[data-race-mode="time"]').tap();
       await expect(mode.locator('#lobby-mode-name')).toHaveText(CATALOGS['zh-TW']['mode.time']);
       if (await mode.getAttribute('aria-expanded') === 'true') await page.keyboard.press('Escape');
       await page.locator('#lobby-tracks-toggle').tap();
