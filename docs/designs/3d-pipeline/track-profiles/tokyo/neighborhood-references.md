@@ -14,6 +14,26 @@
 
 五張 PNG 都保留所選 ImageGen 輸出的原始尺寸與位元組。封面 JPEG 採用等比縮小和置中裁切。[場景圖集](concept-references.md)記錄本版 Blender 夜景。
 
+## 高低差與接地細節
+
+這兩張 1536 × 1024 圖由 ChatGPT ImageGen 補繪，供材質、構件和照明取樣。坡度、道路淨寬與支線高程以[施工彎縱剖面](10-construction-tower.svg)和[捷徑縱剖面](09-shortcut-details.svg)為準。
+
+- [施工彎坡面與內側工區](detail-construction-grade.png)呈現沿坡路緣、截水溝、擋土牆、工區平台、反光板和琥珀色工作燈。
+- [捷徑 B 高架接地](detail-shortcut-b-viaduct.png)呈現低高差橋面、伸縮縫、護欄、排水和下層街廓。
+
+<details>
+<summary>補繪提示詞</summary>
+
+施工彎
+
+> Use case: precise-object-edit. Create a photoreal Blender modeling reference for the original Skyline Rush Tokyo Afterdark track, horizontal 3:2. Image 1 is the editable project-render target: keep its elevated oblique approach, sweeping racing-road bend, four continuous lanes, crane on the inside right, and entire full-height red-white tower on the outer left. Image 2 guides architectural scale, blue hour and wet materials. Refine the construction side of the curve so the existing descent is readable in 3D: low flush curb and grated drainage follow the road grade, outside sidewalk and planting form stepped levels beyond the curb, inner crane and shed use graded concrete platforms separated from racing lanes by a continuous steel-gray zinc fence, a low retaining stem wall with form ties, fine rail, restrained red/white reflector boards and a few ochre work lamps. Model the useful transitions at curb height, including an expansion joint where grade changes and a narrow rain gutter. Blend in coherent warm local Japanese shops, shallow wood shutters, individual roofs and low planting, no giant billboards. Damp blue-gray pavement with restrained specular, amber working lights, blue hour sky, no cars or pedestrians on track, no overlays, words, branding, arrows or measurement labels. Keep the same major 3D geometry and direction of travel as image 1. An aesthetic reference for details, not a technical survey.
+
+捷徑 B
+
+> Use case: precise-object-edit. Produce a photoreal Blender reference of shortcut B in the original Skyline Rush Tokyo Afterdark track, horizontal 3:2. Image 1 is the rendering to develop: keep the single two-lane left-bending shortcut ramp, driver-height travel direction and narrow racetrack boundaries, preserve the left-curving silhouette and unobstructed racing deck. Image 2 is visual vocabulary only for concrete steel weathering, tactile urban infrastructure and cool wet Tokyo blue hour. Use a mildly more oblique low three-quarter angle from the right shoulder so the change in height is visible at human eye level. This is a local shallow rise over an adjacent lower main road, only about 4 m at maximum, with retaining wall at grade and simple structural support where the gap is open. Show believable concrete parapets, an asphalt expansion joint, galvanized low crash rails, faded width and merge markings, restrained warm reflector lamps, grates and dark damp concrete. Visible neighborhood below with low buildings contrasting with the modest elevated deck. No big aerial motorway, separate flyover, added railway, beams blocking road, artificial neon, labels or icons. The ramp must feel naturally driveable with consistent grade and direct rejoin, no jump. One image with a readable local detail, design reference only.
+
+</details>
+
 ## 生成提示詞
 
 ### 空拍總覽
