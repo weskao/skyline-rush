@@ -14,7 +14,11 @@ function source(path, start, end) {
 }
 
 test('mode keyboard navigation opens the compact picker, skips disabled buttons and never commits on focus', () => {
-  const doc = { activeElement: null, querySelectorAll: () => buttons, getElementById: () => intro };
+  const setup = { scrollTop: 126 };
+  const smallPortrait = { matches: false };
+  let folded = false;
+  const doc = { activeElement: null, body: { matches: () => folded },
+    querySelectorAll: () => buttons, getElementById: () => intro };
   const make = () => ({
     attrs: {}, dataset: {}, listeners: {}, disabled: false,
     addEventListener(key, fn) { this.listeners[key] = fn; },
@@ -28,9 +32,9 @@ test('mode keyboard navigation opens the compact picker, skips disabled buttons 
   mode.attrs['aria-expanded'] = 'false';
   buttons[1].attrs['aria-pressed'] = 'true';
   buttons[2].disabled = true;
-  new Function('mode', 'document', 'dialog', 'dialogTabIndex', 'fitPortraitModes',
+  new Function('mode', 'document', 'dialog', 'dialogTabIndex', 'fitPortraitModes', 'setup', 'smallPortrait',
     source('race-lobby-ui.ts', "  const setModesExpanded =", "  opener.addEventListener('click'"))
-    (mode, doc, { open: false }, dialogTabIndex, () => {});
+    (mode, doc, { open: false }, dialogTabIndex, () => {}, setup, smallPortrait);
   function key(key) {
     const event = { key, prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; } };
     intro.listeners.keydown(event);
@@ -57,6 +61,23 @@ test('mode keyboard navigation opens the compact picker, skips disabled buttons 
   const other = key('ArrowDown');
   assert.ok(!other.prevented && !other.stopped);
   assert.equal(doc.activeElement, unrelated);
+
+  // Regular layouts keep their scroll position. Compact portrait opens at the
+  // header, resets the scroller, and restores the opener on Done.
+  assert.equal(setup.scrollTop, 126);
+  smallPortrait.matches = true;
+  mode.listeners.click();
+  assert.equal(doc.activeElement, back);
+  assert.equal(setup.scrollTop, 0);
+  setup.scrollTop = 205;
+  done.listeners.click();
+  assert.equal(doc.activeElement, mode);
+  assert.equal(setup.scrollTop, 0);
+  folded = true;
+  setup.scrollTop = 74;
+  mode.listeners.click();
+  assert.equal(doc.activeElement, mode);
+  assert.equal(setup.scrollTop, 74);
 });
 
 test('repeated selection and confirmation while downloading keep the original staged race', async () => {
