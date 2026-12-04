@@ -22,6 +22,19 @@ test('desktop landing frames the actual car and leaves the road camera and Studi
   expect((bounds.maxX+bounds.minX)/2).toBeGreaterThan(.15);
   expect((bounds.maxX-bounds.minX)/2).toBeGreaterThan(.43);
   expect(await canvas.evaluate(el=>el.parentElement?.id)).toBe('garage-preview');
+  const trim = () => preview.evaluate(el => {
+    const style = getComputedStyle(el, '::after');
+    const bounds = JSON.parse(el.getAttribute('data-car-bounds'));
+    return { visible: style.content !== 'none', height: parseFloat(style.height),
+      clearance: el.clientHeight * (1 - bounds.maxY) / 2 - parseFloat(style.height),
+      pointerEvents: style.pointerEvents, background: style.backgroundImage };
+  });
+  const rail = await trim();
+  expect(rail.visible).toBe(true);
+  expect(rail.height).toBeGreaterThan(80);
+  expect(rail.clearance).toBeGreaterThan(16);
+  expect(rail.pointerEvents).toBe('none');
+  expect(rail.background).toContain('repeating-linear-gradient');
   await page.screenshot({path:info.outputPath('showroom-wide-real.png'),scale:'css'});
   await garage.locator('[data-car="crimson-gt"]').click();
   await expect(brief).toContainText('Vantaire GT');
@@ -38,6 +51,7 @@ test('desktop landing frames the actual car and leaves the road camera and Studi
   await garage.locator('#garage-studio-open').click();
   await expect(garage).toHaveAttribute('data-page','studio');
   await expect(brief).toBeHidden();
+  expect((await trim()).visible).toBe(false);
   await expect(toggle).toBeHidden();
   await expect(preview).toHaveAttribute('data-car-in-frame','true');
   await garage.locator('#garage-close').click();
