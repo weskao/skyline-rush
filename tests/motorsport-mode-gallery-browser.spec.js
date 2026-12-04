@@ -30,9 +30,11 @@ test('desktop separates the real mode gallery from its live Home hero', async ({
   expect(await gallery.locator('button[data-race-mode]').evaluateAll(buttons => buttons.slice(0, 3).map(button => button.dataset.raceMode))).toEqual(lead);
   const [classic, time, elimination] = await Promise.all(lead.map(mode =>
     gallery.locator(`button[data-race-mode="${mode}"]`).boundingBox()));
-  expect(panel.width).toBeGreaterThanOrEqual(840);
+  expect(panel.width).toBeGreaterThanOrEqual(1135);
+  expect(panel.x).toBeLessThan(270);
   expect(panel.y + panel.height).toBeLessThan(dock.y);
-  expect(classic.height).toBeGreaterThanOrEqual(196);
+  expect(classic.height).toBeGreaterThanOrEqual(330);
+  expect(classic.width).toBeGreaterThanOrEqual(340);
   expect(time.x).toBeGreaterThan(classic.x);
   expect(elimination.x).toBeGreaterThan(time.x);
   expect(elimination.y).toEqual(classic.y);
@@ -83,5 +85,24 @@ test('Traditional Chinese gallery title and summary use the current locale and E
   await gallery.getByRole('button', { name: '返回首頁' }).focus();
   await page.keyboard.press('Escape');
   await expect(gallery).toBeHidden();
+  await expect(page.locator('#lobby-modes-toggle')).toBeFocused();
+});
+
+test('wide gallery yields to the compact and forced-colors layouts', async ({ page }) => {
+  test.setTimeout(ciTimeout(90_000));
+  await gotoHome(page);
+  await openLobbyModes(page);
+  const gallery = page.locator('#lobby-mode-options');
+  const classic = gallery.locator('button[data-race-mode="classic"]');
+  await expect.poll(async () => (await classic.boundingBox())?.height).toBeGreaterThanOrEqual(330);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect.poll(async () => (await classic.boundingBox())?.height).toBeLessThan(330);
+  await expect(gallery.locator('button[data-race-mode]')).toHaveCount(12);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ forcedColors: 'active' });
+  await expect.poll(async () => (await classic.boundingBox())?.height).toBeLessThan(330);
+  await gallery.locator('button[data-race-mode="eventlab"]').focus();
+  await expect(gallery.locator('button[data-race-mode="eventlab"]')).toBeFocused();
+  await page.keyboard.press('Escape');
   await expect(page.locator('#lobby-modes-toggle')).toBeFocused();
 });

@@ -302,3 +302,14 @@ forced-colors, explicit Airflow, folded and blocked-route layouts keep their
 previous treatment. English and Traditional Chinese browser runs covered the
 action geometry, keyboard flow, car clearance and race entry. The car model,
 lighting and briefing contents still differ from the concept.
+
+### Wider desktop mode plates
+
+The wide fine-pointer gallery gives the three lead modes more of the stage.
+At 1440 × 900 it grew from about 948 CSS px to at least 1135 px while keeping
+the native track and Start controls outside it. All 12 modes remain selectable
+and keyboard ordered. The three illustrations use the existing deferred 3×
+files. Browser checks covered both languages, keyboard selection and focus,
+1280-pixel and forced-colors fallback, and all three portrait tablet sizes.
+The other mode rows still scroll below the primary choices; this is not an
+edge-to-edge replica of the concept.

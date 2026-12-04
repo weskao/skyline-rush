@@ -128,6 +128,23 @@
   }
 }
 
+/* Wide desktop: give the three real hero plates the visual hierarchy of the
+   reference, while keeping the Track/Mode opener and Start reachable outside. */
+@media (min-width: 1400px) and (min-height: 860px) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-heading:has([aria-expanded="true"]) + #lobby-mode-options {
+    inset-inline-start: max(17vw, calc(var(--home-edge-start) + 208px));
+    column-gap: clamp(14px, 1.35vw, 26px);
+    padding-inline: clamp(20px, 1.7vw, 32px);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]) {
+    min-height: clamp(330px, 38vh, 410px);
+    font-size: clamp(27px, 2.15vw, 40px);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"])::after {
+    background-size: auto, 100% auto, auto;
+  }
+}
+
 /* Match the reference's diagonal race instrumentation in a tested wide mouse
    cockpit. Compact, touch, foldable, tutorial and high contrast retain the
    toolbar-clear map placement. No DOM order, map data or input state changes. */
