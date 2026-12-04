@@ -163,8 +163,12 @@ body.airflow-active[data-phase="ready"] #intro #start-button > span { line-heigh
       & .lobby-race-heading { min-height: 82px; }
     }
     & #lobby-modes-toggle[aria-expanded="false"] { min-height: 70px; }
+    & #home-daily-dock #daily-card { min-height: 56px; }
+  }
+  /* Reserve the action dock before the first showroom frame. A slow car load
+     must not resize the controls while the player is opening a setup menu. */
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact {
     & .intro-actions :is(.garage-button, .history-button, .practice-button) { min-height: 63px; }
     & .intro-actions #start-button { height: 63px; }
-    & #home-daily-dock #daily-card { min-height: 56px; }
   }
 }

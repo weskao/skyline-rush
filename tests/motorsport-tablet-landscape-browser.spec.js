@@ -6,12 +6,13 @@ for (const viewport of [{ width: 1024, height: 768 }, { width: 1180, height: 820
     test.use({ viewport, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
     test('the live landscape UI keeps race controls readable and away from the driving line', async ({ page }, info) => {
       test.setTimeout(ciTimeout(65_000));
-      await page.addInitScript(() => {
+      await page.addInitScript(locale => {
+        localStorage.setItem('skyline-rush-locale', locale);
         localStorage.setItem('skyline-rush-music', 'off');
         localStorage.setItem('skyline-rush-auto', 'off');
         localStorage.setItem('skyline-rush-controls', JSON.stringify({ version: 1, mode: 'buttons', hand: 'right', size: 'M' }));
         localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low' }));
-      });
+      }, viewport.width === 1024 ? 'zh-TW' : 'en');
       await page.goto('/');
       await waitForHome(page);
       await waitForWorldFrame(page);
@@ -59,6 +60,17 @@ for (const viewport of [{ width: 1024, height: 768 }, { width: 1180, height: 820
       const spills = await page.locator('.flight-telemetry :is(.altitude-stat, .fuel-stat, .fuel-heading)').evaluateAll(nodes => nodes.some(node =>
         node.getBoundingClientRect().right > innerWidth - 2 || node.clientWidth + 1 < node.scrollWidth));
       expect(spills, 'all real ability readouts fit inside the tablet rail').toBe(false);
+      if (viewport.width === 1024) {
+        // Typical font metrics vary across Linux, Android and iOS. Exercise the
+        // same rail with a taller live instrument instead of hard-coding its height.
+        await speedometer.evaluate(node => { node.style.minBlockSize = '138px'; });
+        try {
+          const [expanded, abilities] = await Promise.all([speedometer.boundingBox(), page.locator('.flight-telemetry').boundingBox()]);
+          expect(abilities.y - expanded.y - expanded.height, 'instruments keep a gap when the gauge gets taller').toBeGreaterThanOrEqual(6);
+        } finally {
+          await speedometer.evaluate(node => { node.style.minBlockSize = ''; });
+        }
+      }
       await page.screenshot({ path: info.outputPath(`landscape-tablet-race-${viewport.width}.png`), animations: 'disabled', scale: 'css' });
       await page.keyboard.press('v');
       const airflow = page.locator('#airflow-hud');

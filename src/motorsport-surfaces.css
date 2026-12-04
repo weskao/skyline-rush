@@ -101,9 +101,10 @@
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-race-heading { width: 100%; min-height: 104px; }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-race-heading #intro-title {
     font-size: clamp(26px, 2.12vw, 36px);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.22;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: visible;
   }
   html[lang="zh-TW"] body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-race-heading #intro-title {
     font-size: clamp(21px, 1.72vw, 30px);

@@ -138,6 +138,22 @@ for (const { width, height, touch } of CORNER) {
           : height <= 500 ? [100.5, 109.5] : [174, 189];
         expect(map.right - map.left, `${hud}: map width`).toBeCloseTo(mapWidth, 1);
         expect(map.bottom - map.top, `${hud}: map height`).toBeCloseTo(mapHeight, 1);
+        const leftDock = await page.locator('#race-route-map').getAttribute('data-reference-dock') === 'left';
+        if (leftDock) {
+          expect(touch && width >= 1000 && width <= 1400 && height >= 700 && width > height).toBe(true);
+          expect(map.right, `${hud}: map leaves the road open`).toBeLessThan(width * .325);
+          expect(map.bottom).toBeLessThanOrEqual(height * .65);
+          const clock = box['#race-clock'];
+          expect(clock.right).toBeCloseTo(toolbar.right, 1);
+          expect(clock.top).toBeGreaterThan(toolbar.bottom);
+          const rendered = CORNER_CLEAR.filter(selector => selector !== '.telemetry');
+          rendered.push('.speedometer', '.touch-pad', ...['fly', 'boost', 'nitro', 'throttle', 'brake', 'left', 'right']
+            .map(action => `#touch-controls [data-control="${action}"]`));
+          const widgets = await boxes(page, rendered);
+          expect(rendered.filter(selector => widgets[selector] && overlaps(map, widgets[selector])), `${hud}: left dock clear`).toEqual([]);
+          await expectCaptionInMap(page);
+          continue;
+        }
         // AIRFLOW/VFX belong to the top row when they sit right under the toolbar (tablets drop them below POSITION).
         const rowBottom = toolbar.bottom;
         // The toolbar overruns its 12px margin on a 320px phone (ends 5px from the edge); the map keeps the 12px.

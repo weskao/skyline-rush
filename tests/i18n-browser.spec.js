@@ -499,6 +499,11 @@ for (const [locale, system] of LOCALES) {
           const before = await start.boundingBox();
           const dock = await intro.locator('.intro-actions').boundingBox();
           const briefing = await scroller.boundingBox();
+          const keyHints = intro.locator('.intro-controls');
+          if (await keyHints.isVisible()) {
+            const overflow = await keyHints.evaluate(el => el.scrollWidth - el.clientWidth);
+            expect.soft(overflow, `${size}: both drive binding sets fit inside the briefing`).toBeLessThanOrEqual(0);
+          }
           expect.soft(briefing.y + briefing.height, `${size}: briefing clears the fixed dock`).toBeLessThanOrEqual(dock.y);
           await scroller.evaluate(el => { el.scrollTop = el.scrollHeight; });
           const last = await introLines(scroller);
