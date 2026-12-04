@@ -9,10 +9,10 @@
 | 捷徑 A | [住宅巷弄](scene-review/shortcut-a.webp) |
 | 工區 | [擋土台階上的工區、吊車與完整鐵塔](scene-review/construction.webp) |
 | 鐵塔 | [東京鐵塔廣場](scene-review/tower.webp) |
-| 鐵道 | [高架鐵道下穿](scene-review/rail.webp) |
+| 鐵道 | [高架鐵道下穿與兩側窄面寬街屋](scene-review/rail.webp) |
 | 列車 | [路旁高架上的青綠色通勤列車](scene-review/train.webp) |
 | 車站 | [人行道、車站入口與自行車架](scene-review/station.webp) |
-| 捷徑 B | [高架支線](scene-review/shortcut-b.webp) |
+| 捷徑 B | [高架支線與兩側落在下層街道的住宅](scene-review/shortcut-b.webp) |
 | 捷徑 B 橋面 | [護欄、橋面邊緣與下降段](scene-review/shortcut-b-deck.webp) |
 
 ## 路線與剖面
