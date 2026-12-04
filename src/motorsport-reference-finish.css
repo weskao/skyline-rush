@@ -1012,3 +1012,20 @@
     }
   }
 }
+
+/* Open the standard victory panel on roomier monitors. The driver remains
+   within the original 340 × 440 CSS artwork slot at native 3× density. */
+@media (min-width: 1600px) and (min-height: 960px) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="finished"]:not([data-fold-axis], [data-tutorial]) #race-overlay[data-action-rail]:has(#overlay-title[data-outcome="victory"]) {
+    background:
+      linear-gradient(128deg, #0c1d2a00 45%, #0b1b2c8c 72%, #10253c00 100%) right top / 60% 53% no-repeat,
+      repeating-linear-gradient(132deg, #84a9c500 0 28px, #84a9c519 29px 56px, #182e4352 57px 77px) right top / min(46vw, 860px) min(37vh, 400px) no-repeat,
+      radial-gradient(ellipse 46% 82% at 10% 63%, #63362585 0, #2c1f295e 38%, transparent 76%),
+      linear-gradient(123deg, #101923f2, #071220f0 54%, #12283ef2);
+  }
+  body[data-phase="finished"]:not([data-fold-axis], [data-tutorial]) #race-overlay[data-action-rail] .overlay-content:has(#overlay-title[data-outcome="victory"]) {
+    width: min(1560px, calc(100% - 112px));
+    grid-template-columns: minmax(320px, .92fr) minmax(400px, 1.16fr) minmax(315px, .92fr);
+    row-gap: 14px;
+  }
+}
