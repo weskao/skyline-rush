@@ -199,3 +199,26 @@ body.airflow-active[data-phase="ready"] #intro #start-button > span { line-heigh
     color: #ffd5ac;
   }
 }
+
+/* Two showroom briefings share the same metal finish, with blue for the
+   live mode and brass for Daily. No altered hit targets or extra content. */
+@media (min-width: 1360px) and (min-height: 800px) and (min-aspect-ratio: 31/20) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active):has(#world[data-home-showroom="desktop"]) #home-mode-preview {
+    border-inline-start-color: #3f90c7;
+    border-block-start-color: #568eb0;
+    background:
+      radial-gradient(ellipse at 100% 10%, #2e6188a8, transparent 69%),
+      linear-gradient(145deg, #14283a, #072035 53%, #0a1524);
+    box-shadow: inset 0 1px #b3e3ff50, inset 0 -3px #050b13ac, 0 7px 16px #06101b58;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active):has(#world[data-home-showroom="desktop"]) #intro.lobby-compact #daily-card {
+    border-inline-start-color: #c7954d;
+    border-block-start-color: #a67849;
+    background:
+      radial-gradient(ellipse at 100% 0%, #a263333f, transparent 72%),
+      linear-gradient(90deg, #1a1b2a 4%, #211e2c 38%, #24213077 72%, #141724a8),
+      url('/feature-assets/race-lobby/daily-grid@3x.webp') right 48px center / 144px 48px no-repeat,
+      #1e1925;
+    box-shadow: inset 0 1px #ffdaa858, inset 0 -3px #110d15b0, 0 7px 16px #08071173;
+  }
+}
