@@ -10,7 +10,7 @@ The course retains its 10 km sprint. The open-air crossing is at 0.712 km. A pai
 
 - [Neighborhood concepts and prompts](../track-profiles/tokyo/neighborhood-references.md) guide the shape and palette. The [Blender scene gallery](../track-profiles/tokyo/concept-references.md) shows the current crossing, construction, rail, tower and both shortcuts at the positions used in the game.
 - [Asset brief, materials and record keys](../../../../assets-src/tokyo-afterdark/asset-brief.md).
-- [Route plan](../track-profiles/tokyo/06-route-plan.svg), [elevation](../track-profiles/tokyo/07-longitudinal-profile.svg) and [rail cross-section](../track-profiles/tokyo/08-cross-section.svg).
+- [Route plan](../track-profiles/tokyo/06-route-plan.svg), [full-course elevation](../track-profiles/tokyo/07-longitudinal-profile.svg), [shortcut profiles](../track-profiles/tokyo/09-shortcut-details.svg), [construction and tower approach](../track-profiles/tokyo/10-construction-tower.svg), [crossing markings](../track-profiles/tokyo/11-scramble-crossing.svg) and [rail cross-section](../track-profiles/tokyo/08-cross-section.svg).
 - The street frames use a blue-hour sky, warm shopfronts, amber construction and rail lights, and orange-red tower steel. The Blender master contains the same route-registered sidewalks and utility wires. Tokyo’s default preset rains.
 - The redesigned driving line uses `tokyo@7` for finite racing, road layout 4 and mixed Tokyo cup layout 11. The Firestore rules allow the new best key and retain historical keys. The Firebase emulator passed all five rule tests. Production rules deployment requires a release decision.
 
