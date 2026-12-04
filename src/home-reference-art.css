@@ -172,3 +172,30 @@ body.airflow-active[data-phase="ready"] #intro #start-button > span { line-heigh
     & .intro-actions #start-button { height: 63px; }
   }
 }
+
+/* A static wall sign in the desktop showroom's clear left-wall pocket. The
+   canvas marker owns visibility, so a missing plate never leaves a floating logo. */
+#home-showroom-marque { display: none; }
+
+@media (min-width: 1360px) and (min-height: 800px) and (min-aspect-ratio: 31/20) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active):has(#world[data-home-showroom="desktop"]) #home-showroom-marque {
+    position: absolute;
+    z-index: 1;
+    top: 26%;
+    left: 26%;
+    display: grid;
+    justify-items: end;
+    width: max-content;
+    color: #ffdfc4;
+    font: italic 900 clamp(31px, 4.65vw, 78px)/.82 'Avenir Next', 'Arial Black', sans-serif;
+    letter-spacing: -.065em;
+    text-shadow: 0 .035em .015em #7b4031, 0 0 .25em #f18d61a0;
+    pointer-events: none;
+    transform: skewY(8deg) scaleX(1.1);
+    transform-origin: left center;
+  }
+  #home-showroom-marque span + span {
+    margin-inline-end: .06em;
+    color: #ffd5ac;
+  }
+}

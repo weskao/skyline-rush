@@ -1,6 +1,6 @@
 import { ciTimeout } from './helpers/ci.js';
 import { dressedAs, HERO_MODEL, test, watchRequests } from './helpers/gameplay-browser.js';
-import { expect, waitForHome, waitForWorldFrame } from './helpers/test.js';
+import { expect, openGarage, waitForHome, waitForWorldFrame } from './helpers/test.js';
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -32,13 +32,44 @@ test('the desktop skyline frames the equipped car and gives the same canvas back
       ...(!(clearance > 24) ? [`briefing clearance ${clearance}px, expected >24px`] : []),
     ];
   }), { timeout: ciTimeout(6_000), message: 'The live car must read as the centered hero without covering the briefing' }).toEqual([]);
+  const marque = page.locator('#home-showroom-marque');
+  await expect(marque).toBeVisible({ timeout: ciTimeout(4_000) });
+  await expect(marque).toHaveAttribute('aria-hidden', 'true');
+  await expect(marque).toHaveCSS('pointer-events', 'none');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(marque).toBeHidden();
+  for (const viewport of [{ width: 1366, height: 820 }, { width: 1920, height: 1080 }]) {
+    await page.setViewportSize(viewport);
+    await expect(marque).toBeVisible();
+    const wall = await marque.boundingBox();
+    const rail = await page.locator('.lobby-setup').boundingBox();
+    expect(wall.x).toBeGreaterThan(rail.x + rail.width + 12);
+    expect(wall.x + wall.width).toBeLessThan(viewport.width * .53);
+    expect(wall.y + wall.height).toBeLessThan(viewport.height * .48);
+  }
   const evidence = await measure();
   expect(evidence).toMatchObject({ width: 2172, height: 723 });
   expect(evidence.maxScale).toBeLessThanOrEqual(1);
+  await openGarage(page);
+  await expect(marque).toBeHidden();
+  await page.locator('#garage-close').click();
+  await expect(page.locator('#garage-screen')).toBeHidden();
+  await expect(marque).toBeVisible();
+  await expect(page.locator('#garage-button')).toBeInViewport();
+  await expect(page.locator('#showcase-camera-next')).toBeInViewport();
   await page.screenshot({ path: info.outputPath('desktop-live-showroom.png'), scale: 'css' });
+  const dock = page.locator('#showcase-camera-dock');
+  await page.locator('#showcase-camera-next').press('Enter');
+  await expect(dock).toHaveAttribute('data-view', 'front');
+  await expect(marque).toBeHidden();
+  // Manually returning to Drive keeps the player's explicit camera preference.
+  await page.locator('#showcase-camera-prev').press('Enter');
+  await expect(dock).toHaveAttribute('data-view', 'drive');
+  await expect(marque).toBeHidden();
   await page.locator('#start-button').click();
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(24_000) });
   await expect(canvas).not.toHaveAttribute('data-home-showroom');
+  await expect(marque).toBeHidden();
   await expect(page.locator('#race-route-map svg')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.gameScene.camera.layers.mask)).toBe(1);
   expect(await original.evaluate(node => node === document.getElementById('world'))).toBe(true);
@@ -56,6 +87,7 @@ for (const fallback of ['forced-colors', 'data-saver', 'blocked-image']) {
     await waitForHome(page);
     await waitForWorldFrame(page);
     await expect(page.locator('#world')).not.toHaveAttribute('data-home-showroom');
+    await expect(page.locator('#home-showroom-marque')).toBeHidden();
     await expect(page.locator('#start-button')).toBeEnabled();
     if (fallback === 'blocked-image') await expect.poll(() => seen.length).toBe(1);
     else expect(seen).toHaveLength(0);
