@@ -251,3 +251,16 @@ and track asset lifecycle still use the original 1136 × 410 JPGs. A failed
 portrait request also returns to the original panorama. All art remains
 decorative; names, maps, lock/download state and selectable hit targets remain
 native controls.
+
+### Touch tablet portrait Home
+
+In the published browser build, the 820 × 1180 Home briefing started at
+174 CSS px and sat in front of the live car stage. The tablet composition
+moves Track/Mode/Daily and the native Start/navigation dock below the real
+car, keeps status and resources up top, and anchors the camera control to
+the deck without covering the track title. The same Mode and Track controls
+remain usable; no replica UI or duplicate scene is drawn. Local browser checks
+covered 768 × 1024, 820 × 1180, and 1024 × 1366 with actual touch camera
+changes, Mode and Track actions, and racing entry. Phone, folded and
+landscape layouts are outside this composition. Physical tablet acceptance
+remains unverified.

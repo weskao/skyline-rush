@@ -55,6 +55,7 @@ import './motorsport-surfaces.css';
 import './home-concept.css';
 import './home-reference-art.css';
 import './motorsport-reference-finish.css';
+import './tablet-home.css';
 import { useHomeDailyDock } from './home-daily-dock.ts';
 
 setupInputModality();
