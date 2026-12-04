@@ -69,15 +69,20 @@ test('the detailed Tokyo tower sits in the middle of the course clear of the roa
   }
 });
 
+const streamedTriangles = layer => {
+  let triangles = 0;
+  layer.root.traverseVisible(mesh => {
+    if (mesh.isInstancedMesh) triangles += mesh.count * mesh.geometry.index.count / 3;
+  });
+  return triangles;
+};
+
 test('Medium keeps the skyline within the start budget and retires the train outside the rail district', async () => {
   const layer = createTokyoScenery();
   layer.attach(await source());
   layer.show(true);
   layer.stream(0, 'medium', 0, false);
-  let triangles = 0;
-  layer.root.traverseVisible(mesh => {
-    if (mesh.isInstancedMesh) triangles += mesh.count * mesh.geometry.index.count / 3;
-  });
+  const triangles = streamedTriangles(layer);
   assert.ok(triangles > 0 && triangles <= 9_000, `Medium start submits ${triangles} authored triangles`);
   layer.stream(5000, 'medium', 0, false);
   const train = layer.root.getObjectByName('commuter_car_medium');
@@ -88,6 +93,27 @@ test('Medium keeps the skyline within the start budget and retires the train out
   assert.equal(layer.root.getObjectByName('commuter_car').count, 3);
   assert.equal(train.count, 0);
   layer.detach();
+});
+
+// High's streamed kit triangles as measured on 2026-12-05, after the street-density pass and the tower/house
+// remodel (TODO.md). More High scenery needs device evidence (performance.md) before a ceiling moves.
+const HIGH_KIT_TRIANGLES = [[0, 46_558], [5000, 73_058], [7600, 66_890]];
+
+test('High keeps the streamed Tokyo kit within its measured triangle budget', async () => {
+  const layer = createTokyoScenery();
+  layer.attach(await source());
+  layer.show(true);
+  try {
+    const over = HIGH_KIT_TRIANGLES.flatMap(([at, ceiling]) => {
+      layer.stream(at, 'high', 0, false);
+      const triangles = streamedTriangles(layer);
+      assert.ok(triangles > 0, `High streams no kit at ${at} m`);
+      return triangles > ceiling ? [`${at} m: ${triangles} > ${ceiling}`] : [];
+    });
+    assert.deepEqual(over, []);
+  } finally {
+    layer.detach();
+  }
 });
 
 test('the old roadside trains stay outside the visible roadway in landmark districts at every quality', () => {
