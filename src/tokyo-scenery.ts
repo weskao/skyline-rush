@@ -1,13 +1,12 @@
 import {
-  DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Object3D, Vector3,
+  DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Object3D,
   type BufferGeometry, type Material, type MeshStandardMaterial,
 } from 'three';
 import { TOKYO_MEDIUM_PIECES, TOKYO_PIECES } from './model-manifest-tokyo.ts';
 import { TOKYO_RAIL, TOKYO_TOWER, tokyoPlacements, type TokyoPlacement } from './tokyo-layout.ts';
-import { trackFrame } from './track-paths.ts';
+import { createTokyoPlacer } from './tokyo-placement.ts';
 import { REFLECT_LAYER } from './wet-reflection.ts';
 
-const TRACK = 'tokyo';
 const WINDOW = 65;
 const BACK = 200;
 const AHEAD = 1200;
@@ -32,8 +31,9 @@ export function createTokyoScenery() {
   const root = new Group();
   root.name = 'Tokyo Afterdark Blender scenery';
   root.visible = false;
-  const frame = new Matrix4(), merged = new Matrix4(), dummy = new Object3D();
-  const right = new Vector3(), up = new Vector3(), back = new Vector3();
+  const merged = new Matrix4(), dummy = new Object3D();
+  const place = createTokyoPlacer();
+  const staticPoses = new Map<TokyoPlacement, Matrix4>();
   const pools = new Map<string, Pool>();
   const lamps = new Map<Material, MeshBasicMaterial>();
   const tower = new Group();
@@ -55,17 +55,6 @@ export function createTokyoScenery() {
     return owned;
   }
 
-  function place(target: Object3D, item: TokyoPlacement): void {
-    const { point, right: across, up: normal, forward } = trackFrame(TRACK, item.at, true);
-    right.fromArray(across); up.fromArray(normal); back.fromArray(forward).negate();
-    frame.makeBasis(right, up, back);
-    target.position.set(point.x, point.y, point.z).addScaledVector(right, item.lateral).addScaledVector(up, item.height ?? 0);
-    target.quaternion.setFromRotationMatrix(frame);
-    if (item.yaw) target.rotateY(item.yaw);
-    target.scale.fromArray(item.scale ?? [1, 1, 1]);
-    target.updateMatrix();
-  }
-
   function makeTower(sources: KitMesh[], name: Piece): Group {
     const model = new Group();
     model.name = name;
@@ -85,6 +74,7 @@ export function createTokyoScenery() {
     for (const pool of pools.values()) for (const mesh of pool.instances) { mesh.removeFromParent(); mesh.dispose(); }
     for (const lamp of lamps.values()) lamp.dispose();
     tower.clear(); pools.clear(); lamps.clear();
+    staticPoses.clear();
     nearTower = farTower = undefined;
     root.visible = enabled = loaded = false; cell = -1;
   }
@@ -113,14 +103,13 @@ export function createTokyoScenery() {
         pools.set(name, { sources, instances, count: 0 });
       }
     }
-    place(tower, { piece: 'tower', at: TOKYO_TOWER.at, lateral: -TOKYO_TOWER.offset });
+    place(tower, { at: TOKYO_TOWER.at, lateral: -TOKYO_TOWER.offset });
     loaded = true;
   }
 
-  function write(pool: Pool, item: TokyoPlacement): void {
-    place(dummy, item);
+  function write(pool: Pool, matrix: Matrix4): void {
     for (const [i, mesh] of pool.instances.entries()) {
-      merged.multiplyMatrices(dummy.matrix, pool.sources[i]!.matrixWorld);
+      merged.multiplyMatrices(matrix, pool.sources[i]!.matrixWorld);
       mesh.setMatrixAt(pool.count, merged);
     }
     pool.count += 1;
@@ -150,7 +139,13 @@ export function createTokyoScenery() {
       for (const item of drafts) {
         if (item.at < origin - BACK || item.at > origin + ahead) continue;
         const medium = quality === 'medium' ? TOKYO_MEDIUM_PIECES[item.piece] : undefined;
-        write(pools.get(medium ?? item.piece)!, item);
+        let matrix = staticPoses.get(item);
+        if (!matrix) {
+          place(dummy, item);
+          matrix = dummy.matrix.clone();
+          staticPoses.set(item, matrix);
+        }
+        write(pools.get(medium ?? item.piece)!, matrix);
       }
       for (const pool of pools.values()) if (pool !== train) upload(pool);
     }
@@ -158,7 +153,10 @@ export function createTokyoScenery() {
     train.count = 0;
     if (distance > 3850 && distance < 5420) {
       const offset = reducedMotion ? 58 : 220 * (.5 - .5 * Math.cos(time * .13));
-      for (const item of trains) write(train, { ...item, at: item.at + offset });
+      for (const item of trains) {
+        place(dummy, { ...item, at: item.at + offset });
+        write(train, dummy.matrix);
+      }
     }
     if (train.count || oldCount) upload(train);
   }

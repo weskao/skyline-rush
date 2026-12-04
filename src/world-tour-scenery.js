@@ -50,7 +50,7 @@ export function terrainHeight(trackId,distance,side,lateral) {
 
 export const ROAD_CHARACTER = Object.freeze({
   taipei: { markings:'urban', shoulder:'#777e7a', lane:'#c6c3b3', edge:'#969c95', pavement:'#373e41', roughness:0.93, metalness:0.02 },
-  tokyo: { markings:'expressway', shoulder:'#49566c', lane:'#a5abb6', edge:'#727e96', pavement:'#202b3b', roughness:0.86, metalness:0.045 },
+  tokyo: { markings:'expressway', shoulder:'#49566c', lane:'#a5abb6', edge:'#727e96', pavement:'#202b3b', roughness:0.68, metalness:0.06 },
   alpine: { markings:'mountain', shoulder:'#5e655a', lane:'#bdb99d', edge:'#e1d8a9', pavement:'#414640', roughness:0.97, metalness:0.01 },
   coastal: { markings:'coastal', shoulder:'#a3977a', lane:'#bdb0a0', edge:'#bdd1c8', pavement:'#454b49', roughness:0.9, metalness:0.018 },
   cosmic: { markings:'orbital', shoulder:'#35415f', lane:'#5b738d', edge:'#68889b', pavement:'#22293c', roughness:0.88, metalness:0.055 },
@@ -181,12 +181,18 @@ export function createSceneryKit() {
     },
     'night-shop'(g){B(g,'#38405d',0,16,1,16,32,16);
       for(let y=5;y<=28;y+=6)for(let x=-5;x<=5;x+=5)B(g,'#687a86',x,y,9.3,3.4,2.6,.35);
-      B(g,'#a36988',0,6.8,10.8,14,2.2,2);B(g,'#445d77',0,3.3,10.1,11,5,.5);
+      B(g,'#445d77',0,3.3,10.1,11,5,.5);
+      for(const side of [-1,1]){
+        B(g,'#445d77',side*8.05,3.3,1,.16,4.6,12);
+        B(g,'#a36988',side*8.16,6.8,1,.55,.55,13);
+      }
+      B(g,'#a36988',0,6.8,10.8,14,.65,2);
       B(g,'#6a7a9b',8.1,16,11,1,12,1);
     },
-    vending(g){B(g,'#e2e0d3',0,3,0,4.2,6,2.8);B(g,'#a45f59',0,5.5,1.5,4.3,.8,.5);
-      for(let y=2;y<=4;y++)for(let x=-1;x<=1;x++)B(g,'#7d9aa0',x, y,1.5,.62,.6,.15);
-      B(g,'#363f46',1.4,2.8,1.65,.35,1.1,.25);
+    vending(g){B(g,'#e2e0d3',0,1,0,1.3,2,.85);B(g,'#a45f59',0,1.83,.43,1.32,.22,.09);
+      for(let y=0;y<3;y++)for(let x=-1;x<=1;x++)B(g,'#7d9aa0',x*.3,.86+y*.23,.44,.19,.18,.05);
+      B(g,'#363f46',.45,.92,.45,.12,.35,.08);
+      B(g,'#363f46',-.09,.35,.44,.72,.15,.06);
     },
     'rail-viaduct'(g){for(const x of [-9,0,9])R(g,'#747a81',x,8,0,.9,16);
       B(g,'#626c78',0,16,0,26,2,7);B(g,'#c7b7ad',0,20,0,24,5,4);

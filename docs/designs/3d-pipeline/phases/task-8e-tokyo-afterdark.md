@@ -19,7 +19,7 @@ The course retains its 10 km sprint. The open-air crossing is at 0.712 km. A pai
 | `assets-src/tokyo-afterdark/tokyo-route-blockout.blend` | Editable road and district massing from the shipped frame, with five review cameras |
 | `assets-src/tokyo-afterdark/tokyo-night-scene.blend` | Assembled night scene with the detailed Blender kit, real route, Cycles night lights and two station review cameras |
 | `assets-src/tokyo-afterdark/tokyo-afterdark.blend` | Exportable mesh and material master |
-| `public/models/tokyo-afterdark/tokyo-afterdark.glb` | Meshopt kit, 303,240 bytes, 22,208 triangles, six materials and 19 named pieces including five Medium variants |
+| `public/models/tokyo-afterdark/tokyo-afterdark.glb` | Meshopt kit, 285,836 bytes, 19,668 triangles, six materials and 19 named pieces including five Medium variants |
 | `assets-src/tokyo-station-street/` | Editable station stair canopy, lantern kiosk, wayfinding pylon and driver-height preview from the independent Codex thread |
 
 The city, rail, tower and construction pieces are original Skyline Rush geometry. The wet road reuses the existing CC0 `neon-asphalt` texture set with stable world-distance UVs. Medium and above stream the Blender pieces. Low and a failed GLB load keep the procedural course. The tower’s far model preserves the same bounds. The rail span clears the 24 m deck and follows the game’s 4 m car-height constraint. The moving commuter stays above the road. Random roadside trains stay outside the driving surface in the landmark districts.

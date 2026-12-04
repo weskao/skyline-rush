@@ -108,3 +108,16 @@ test('Tokyo opens its procedural course when the detailed kit is unavailable', a
   expect(result.tokyoLandmarks).toMatch(/^fallback:/);
   expect(errors).toEqual([]);
 });
+
+for (const quality of ['low', 'ultra']) {
+  test(`Tokyo railway renders on ${quality} quality`, async ({ page }, info) => {
+    await page.goto('/tests/fixtures/world-tour-mid-race.html');
+    await page.waitForFunction(() => window.worldTourReady);
+    const preview = await page.evaluate(quality => window.worldTourPreviewProbe('tokyo', { quality }, 24), quality);
+    if (quality === 'ultra') expect(preview.tokyoLandmarks).toBe('attached');
+    else expect(preview.tokyoLandmarks).not.toBe('attached');
+    const frame = await page.evaluate(() => window.worldTourSettleAt('tokyo', 4936));
+    expect(frame.triangles).toBeGreaterThan(0);
+    await page.screenshot({ path: info.outputPath(`tokyo-${quality}-rail.png`) });
+  });
+}

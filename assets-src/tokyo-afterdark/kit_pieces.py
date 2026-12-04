@@ -1,5 +1,6 @@
 """Original Tokyo Afterdark architecture. +Y follows the road; street-facing fronts face -Y."""
 
+from math import cos, pi, sin
 import random
 
 STONE = "777e86"
@@ -62,19 +63,41 @@ def panel(piece, x, y, z, width, height, side, color, light=0):
     piece.add(corners, [(0, 1, 2, 3) if side < 0 else (3, 2, 1, 0)], color, light)
 
 
+def screen_art(piece, face, side, shape, medium=False):
+    # Faceted LED tiles break up the billboard at racing distance.
+    for column in range(0 if medium else 6):
+        x = -10.8 + column * 3.6
+        for row in range(2):
+            z = 8 + row * 4.3
+            tile = [(x, face, z), (x + 3.56, face, z), (x + 3.56, face, z + 4.25), (x, face, z + 4.25)]
+            for triangle, shade in zip(((0, 1, 2), (0, 2, 3)), ("205590", "3075a4")):
+                piece.add(tile, [triangle if side < 0 else triangle[::-1]], shade)
+    face += side * .035
+    # Two continuous ribbons read at driver height and survive the Medium mesh.
+    strips = 3 if medium else 12
+    for band in range(2):
+        vertices = []
+        for step in range(strips + 1):
+            t = step / strips
+            wave = sin(t * pi * 1.65 + band * .6) if shape == "podium" else cos(t * pi + band * .45)
+            z = 10.3 + band * 2.8 + wave * 1.65
+            x = -10.75 + t * 21.5
+            vertices.extend([(x, face, z), (x, face, z + .46 + .64 * t)])
+        faces = [(i, i + 2, i + 3, i + 1) for i in range(0, strips * 2, 2)]
+        piece.add(vertices, faces if side < 0 else [f[::-1] for f in faces], "53befe", 1)
+
+
 def facade_medium(piece, shape, width, depth, height):
     storefront = shape in ("podium", "corner")
     for side in (-1, 1):
         if storefront:
             face = side * (depth / 2 + .08)
-            panel(piece, 0, face, 3.05, 20, 4.3, side, "bdab8d", 2)
-            piece.box((0, face + side * 1.2, 5.65), (23.7, 2.75, .43), "453038")
+            for bay in (-1, 0, 1):
+                panel(piece, bay * 6.5, face, 2.95, 5.7, 4.05, side,
+                      "765c4d" if bay % 2 else WARM, 0 if bay % 2 else 2)
             panel(piece, 0, face + side * 2.62, 5.65, 23, .19, side, "ed53a3", 4)
             panel(piece, 0, face, 12.35, 22, 9.15, side, "17497c")
-            for x, rise in ((-6, 2.6), (-2, 4.3), (2, 5.6), (6, 7.2)):
-                y = face + side * .025
-                points = [(x - 1.3, y, 8.3), (x + 1.3, y, 8.3), (x + 1.3, y, 8.3 + rise)]
-                piece.add(points, [(0, 1, 2) if side < 0 else (2, 1, 0)], "53befe", 1)
+            screen_art(piece, face + side * .035, side, shape, medium=True)
         for level in range(6 if storefront else 3, int(height / 3.6), 4):
             z = level * 3.6 + .4
             upper = shape == "tall" and z >= 4.75 + height * .63
@@ -99,6 +122,34 @@ def facade(piece, shape, medium=False):
     else:
         piece.tier(6.85 if storefront else 4.75, (width - .9, depth - 1), height - 7, 2.4, GLASS)
     piece.tier(height - 1.1, (width * (.46 if shape == "tall" else .92), depth - 2), 1.2, 1, DARK)
+    if storefront:
+        # Carry the canopy around the corner so it casts a shadow over the approach-side shop windows.
+        piece.tier(5.4, (width + 2.4, depth + 5.2), .46, 3.5, "534454")
+        for side in (-1, 1):
+            x = side * (width / 2 + .04)
+            bays = 3 if medium else 6
+            pitch = (depth - 5) / bays
+            for i in range(bays):
+                y = (i + .5 - bays / 2) * pitch
+                left, right = y - pitch * .46, y + pitch * .46
+                glass = [(x, left, .72), (x, right, .72), (x, right, 4.95), (x, left, 4.95)]
+                face = (0, 1, 2, 3) if side > 0 else (3, 2, 1, 0)
+                piece.add(glass, [face], ("996846", "496272", "c18c59")[i % 3])
+                if not medium:
+                    piece.box((x, y, 3.65), (.18, pitch * .93, .12), METAL)
+    # End elevations face the approaching driver; use flat glazing on the existing palette.
+    for side in (-1, 1):
+        x = side * ((width - .9) / 2 + .04 if shape != "tall" else width / 2 - .95)
+        for floor in range(0, 3 if storefront else (4 if medium else 8)):
+            z = (8 if storefront else 6) + floor * (3.5 if storefront else 5)
+            for bay in ((0,) if medium else (-1, 1)):
+                y = bay * depth * .2
+                w = depth * (.25 if medium else .16 if storefront else .12)
+                h = 2.45 if storefront else 1.12
+                corners = [(x, y-w, z), (x, y+w, z), (x, y+w, z+h), (x, y-w, z+h)]
+                lit = (floor + bay + side) % 3 == 0
+                piece.add(corners, [(0, 1, 2, 3) if side > 0 else (3, 2, 1, 0)],
+                          "4f6478" if not lit else WARM, 2 if lit else 0)
     if medium:
         facade_medium(piece, shape, width, depth, height)
         return
@@ -107,36 +158,34 @@ def facade(piece, shape, medium=False):
             face = sign * (depth * .5 + .05)
             for x in (-10.5, -7, -3.5, 0, 3.5, 7, 10.5):
                 piece.box((x, face, 2.7), (2.85, .18, 4.55), "beac8b", 2 if abs(x) > 8 else 0)
+                # A transom, recessed display shelf and timber jambs divide the warm shop bays.
+                panel(piece, x, face + sign * .13, 3.94, 2.68, .91, sign, "5a4842")
+                panel(piece, x, face + sign * .14, 2.1, 2.61, 1.15, sign, "625146")
+                piece.box((x, face + sign * .21, 1.62), (2.72, .40, .14), "ad7951")
                 piece.box((x - 1.43, face, 3.35), (.16, .43, 5.2), METAL)
                 piece.box((x, face, 1.45), (2.93, .4, .2), DARK)
-            piece.box((0, face + sign * 1.2, 5.65), (23.7, 2.75, .43), "453038")
             piece.box((0, face + sign * 2.6, 5.7), (23.2, .09, .15), "ed53a3", 4)
             piece.box((0, face, 12.3), (22.6, .45, 9.85), METAL)
             piece.box((0, face + sign * .28, 12.35), (22, .15, 9.15), "17497c")
-            for i in range(8):
-                x = -9.8 + i * 2.79
-                y = face + sign * .371
-                top = 8.4 + (i * 1.8) % 8
-                p = [(x, y, 8.2), (x + 1.94, y, 8.2), (x + 1.94, y, top + .62)]
-                piece.add(p, [(0, 1, 2) if sign == -1 else (2, 1, 0)], "53befe", 1)
-                piece.box((x - .43, y, 12.35), (.07, .05, 9.1), DARK)
+            screen_art(piece, face + sign * .37, sign, shape)
         piece.tier(17.3, (width, depth), .65, 2.5, STONE)
         piece.tier(17.84, (width + .05, depth + .05), .12, 2.5, "dd4b9e", light=4)
     for level in range(2 if not storefront else 6, int(height / 3.6)):
         z = level * 3.6 + .4
-        frontage = (width - 2 if shape != "tall" or z < 63 else width - 8) * .5
-        if shape == "tall" and z > 84:
-            frontage = width * .2
+        if shape == "tall" and z >= 4.75 + height * .88:
+            continue
+        upper = shape == "tall" and z >= 4.75 + height * .63
+        half_width = (width - (7 if upper else 2)) * .5
+        half_depth = (depth - (3 if upper else 2 if shape == "tall" else 1)) * .5
         for sign in (-1, 1):
-            face = sign * (depth * .5 - (.44 if shape != "tall" else 1.1))
-            face -= sign * (1.4 if shape == "tall" and z > 63 else 0)
+            face = (1 if upper else 0) + sign * (half_depth + .07)
             for i in range(-4, 5):
-                x = i * frontage / 4.8
-                if rng.random() < .37:
-                    continue
-                light = 1 if rng.random() > .18 else 2
-                piece.box((x, face, z), (frontage / 6.1, .15, .68), "add7e1", light)
-            piece.box((0, face, z - 1), (frontage * 2, .38, .17), METAL)
+                x = (2 if upper else 0) + i * half_width / 5
+                lit = rng.random()
+                tint = 2 if lit > .91 else 1 if lit > .78 else 0
+                panel(piece, x, face, z, half_width * .185, 2.42, sign,
+                      ("354957", "41556b", "586271")[(i + level) % 3], tint)
+            piece.box(((2 if upper else 0), face, z - 1.38), (half_width * 1.86, .38, .18), METAL)
     if shape == "tall":
         piece.box((1, 0, height + 1.65), (12, 10, 3), METAL)
         piece.cylinder(1, .1, height + 3, .22, 4.2, METAL)
@@ -153,7 +202,13 @@ def rail_span(piece):
             for stripe in range(-2, 3):
                 piece.box((x + stripe * .56, y * 2.06, 1.15), (.22, .05, .86), YELLOW)
         piece.box((side * 13.9, 0, 6.64), (.8, 27.96, .45), METAL)
-        piece.box((side * 10.7, 0, 6.35), (.54, 10.6, .13), WARM, 2)
+        for y in (-7, 7):
+            piece.box((side * 10.7, y, 6.59), (.76, 4.9, .42), METAL)
+            piece.box((side * 10.7, y, 6.35), (.51, 4.65, .13), WARM, 2)
+        for offset in (3, 8):
+            x_beam = side * offset
+            piece.box((x_beam, 0, 6.73), (.18, 28, .40), DARK)
+            piece.box((x_beam, 0, 6.51), (.62, 28, .12), METAL)
         piece.box((side * 17.2, 0, 8.95), (.4, 27.96, .45), METAL)
         for y in (-9, 0, 9):
             piece.box((side * 17.2, y, 9.06), (.15, .17, 1.25), METAL)
