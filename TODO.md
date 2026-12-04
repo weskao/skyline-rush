@@ -1,3 +1,11 @@
+# Finish-line vehicle clipping — 2026-12-05
+
+- [x] Trace the shared post-finish render-only coast in `presentation.ts` and `world.js`; the physics solver stops at FINISH but the rendered player keeps advancing into frozen opponents.
+- [x] Isolated Node 22 regression: `node --experimental-strip-types --test tests/finish-coast.test.js` RED 1/4 (rival, traffic, circuit seam fail), GREEN 4/4. Copied presentation and contact-size logic; unrelated halfway and graph dependencies stubbed in the local fixture, not a repository-wide run.
+- [x] Implement a candidate shared clearance cap, cached once on entering FINISH, reuse vehicle dimensions and signed physical/graph gaps, and keep framed movement aligned to the road. Preserve the frozen official result and existing collision response. Add cross-track finish contact assertions and a scoped prevention rule.
+- [ ] Run the repository module-size, typecheck, unit/build, browser and World Tour gates on the candidate, then inspect real WebGL desktop/mobile (portrait and landscape) with same-lane parked rivals, traffic and clear lanes. Local checkout blocked by GitHub DNS; full graph/browser validation and visual/performance evidence are not claimed.
+- [ ] Confirm exact-HEAD full CI and manual evidence before merge; leave develop/main unchanged until authorized.
+
 # HIGH PRIORITY (P1) — UI/UX improvements from shared design reference (2026-12-02)
 
 > Owner request: 根據此分享對話修改 UI、改善 UI/UX，列為高優先權處理。

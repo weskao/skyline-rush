@@ -659,10 +659,10 @@ export function createWorld(canvas, visual = vfxSettings()) {
       } else {
         updateCar(player, car, distance, center, time, motionDt, true, input, visualCar);
         if (recovery) poseRoadRecovery(player, recovery, visualCar.altitude, race.course?.cars.get('YOU').travel.altitude, reducedMotion);
-        if (race.phase === 'finished') {
-          const finishTravel = presentation.finishDistance || 0;
-          if (curvedClassic) player.position.fromArray(classicPosition(visualCar.distance + finishTravel, visualCar.x, visualCar.altitude, distance));
-          else player.position.z -= finishTravel;
+        if (race.phase === 'finished' && presentation.finishDistance) {
+          if (curvedClassic) player.position.fromArray(classicPosition(visualCar.distance + presentation.finishDistance, visualCar.x, visualCar.altitude, distance));
+          else if (race.course || trackId === 'spiral' || framedRoad(trackId, endlessActive)) player.position.addScaledVector(nextLift.fromArray(race.course?.cars.get('YOU').pose.forward ?? trackFrame(trackId, visualCar.distance, car.span).forward), presentation.finishDistance);
+          else player.position.z -= presentation.finishDistance;
         }
         rivals.forEach((mesh, i) => {
           mesh.visible = i < race.rivals.length;
