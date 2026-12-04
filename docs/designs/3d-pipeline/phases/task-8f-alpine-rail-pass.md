@@ -8,11 +8,11 @@ Part of [task-8-track-look-shared-plan.md](task-8-track-look-shared-plan.md) · 
 
 Concept art and mood reference only (rule item 7). No concept-board panel exists for this track.
 
-- [01-aerial-overview.webp](../track-profiles/alpine/01-aerial-overview.webp): granite peaks with snow, stacked hairpins, rack railway.
-- [02-uphill-hairpin.webp](../track-profiles/alpine/02-uphill-hairpin.webp), [03-granite-rail-portal.webp](../track-profiles/alpine/03-granite-rail-portal.webp),
-  [04-avalanche-chute.webp](../track-profiles/alpine/04-avalanche-chute.webp), [05-ridge-descent.webp](../track-profiles/alpine/05-ridge-descent.webp).
-- [06-route-plan.svg](../track-profiles/alpine/06-route-plan.svg), [07-longitudinal-profile.svg](../track-profiles/alpine/07-longitudinal-profile.svg),
-  [08-cross-section.svg](../track-profiles/alpine/08-cross-section.svg).
+- [01-aerial-overview.webp](../track-profile/alpine/01-aerial-overview.webp): granite peaks with snow, stacked hairpins, rack railway.
+- [02-uphill-hairpin.webp](../track-profile/alpine/02-uphill-hairpin.webp), [03-granite-rail-portal.webp](../track-profile/alpine/03-granite-rail-portal.webp),
+  [04-avalanche-chute.webp](../track-profile/alpine/04-avalanche-chute.webp), [05-ridge-descent.webp](../track-profile/alpine/05-ridge-descent.webp).
+- [06-route-plan.svg](../track-profile/alpine/06-route-plan.svg), [07-longitudinal-profile.svg](../track-profile/alpine/07-longitudinal-profile.svg),
+  [08-cross-section.svg](../track-profile/alpine/08-cross-section.svg).
 - Look items: clear day, granite and snow, hairpins on retaining walls, a red rack-railway train, a stone tunnel
   portal, a snow-roofed avalanche gallery, an open chute with snow fences and boulders.
 

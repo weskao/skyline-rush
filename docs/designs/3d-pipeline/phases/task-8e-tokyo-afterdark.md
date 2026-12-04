@@ -6,9 +6,9 @@ Part of the [shared track-look plan](task-8-track-look-shared-plan.md). The 3D c
 
 The course retains its 10 km sprint. The open-air crossing is at 0.712 km. A pair of reverse bends runs from 3.12 to 3.64 km and a 180° construction return from 3.73 to 4.59 km. Tokyo Tower stands in the outer plaza at 4.02 km (40.2%), 130 m left of the driving line, after the S-bend approach. The showcase looks toward it from 3.58 km. The active rail underpass is straight and level at 4.88–5.30 km. The final boulevard visibly continues through the finish.
 
-- [ImageGen concepts and prompts](../../../../assets-src/tokyo-afterdark/ref/README.md) cover the aerial view, crossing, construction, rail and tower. The concepts guided the shape and palette. The shared game frame supplied the metres.
+- [ImageGen concepts and prompts](../../../../docs/designs/3d-pipeline/track-profile/tokyo/concept-references.md) cover the aerial view, crossing, construction, rail and tower. The concepts guided the shape and palette. The shared game frame supplied the metres.
 - [Asset brief, materials and record keys](../../../../assets-src/tokyo-afterdark/asset-brief.md).
-- [Route plan](../track-profiles/tokyo/06-route-plan.svg), [elevation](../track-profiles/tokyo/07-longitudinal-profile.svg) and [rail cross-section](../track-profiles/tokyo/08-cross-section.svg).
+- [Route plan](../track-profile/tokyo/06-route-plan.svg), [elevation](../track-profile/tokyo/07-longitudinal-profile.svg) and [rail cross-section](../track-profile/tokyo/08-cross-section.svg).
 - The street frames use a cyan and rose plaza, amber construction and rail lights, and warm vermilion tower steel. The in-game sky uses Tokyo’s navy procedural sky and shared neutral reflection environment. The night scene in Blender uses original materials and local lights for a separate visual review. Tokyo’s default preset rains.
 - The redesigned driving line uses finite layout 6, road layout 3 and mixed Tokyo cup layout 10. The Firestore rules allow the new best key and retain historical keys. The Firebase emulator passed all five rule tests. Production rules deployment requires a release decision.
 

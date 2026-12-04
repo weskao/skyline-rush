@@ -8,11 +8,11 @@ Part of [task-8-track-look-shared-plan.md](task-8-track-look-shared-plan.md) · 
 
 Concept art and mood reference only (rule item 7). No concept-board panel exists for this track.
 
-- [01-aerial-overview.webp](../track-profiles/aurora/01-aerial-overview.webp): night, green aurora, snowy peaks, frozen lake.
-- [02-black-ice-lakeshore.webp](../track-profiles/aurora/02-black-ice-lakeshore.webp), [03-fir-lined-s-bends.webp](../track-profiles/aurora/03-fir-lined-s-bends.webp),
-  [04-avalanche-gallery.webp](../track-profiles/aurora/04-avalanche-gallery.webp), [05-aurora-switchback.webp](../track-profiles/aurora/05-aurora-switchback.webp).
-- [06-route-plan.svg](../track-profiles/aurora/06-route-plan.svg), [07-longitudinal-profile.svg](../track-profiles/aurora/07-longitudinal-profile.svg),
-  [08-cross-section.svg](../track-profiles/aurora/08-cross-section.svg).
+- [01-aerial-overview.webp](../track-profile/aurora/01-aerial-overview.webp): night, green aurora, snowy peaks, frozen lake.
+- [02-black-ice-lakeshore.webp](../track-profile/aurora/02-black-ice-lakeshore.webp), [03-fir-lined-s-bends.webp](../track-profile/aurora/03-fir-lined-s-bends.webp),
+  [04-avalanche-gallery.webp](../track-profile/aurora/04-avalanche-gallery.webp), [05-aurora-switchback.webp](../track-profile/aurora/05-aurora-switchback.webp).
+- [06-route-plan.svg](../track-profile/aurora/06-route-plan.svg), [07-longitudinal-profile.svg](../track-profile/aurora/07-longitudinal-profile.svg),
+  [08-cross-section.svg](../track-profile/aurora/08-cross-section.svg).
 - Look items: aurora over snow peaks, black ice that mirrors the aurora, snowy fir forest, guard-railed lakeshore
   with bollard lamps, a lit concrete avalanche gallery.
 

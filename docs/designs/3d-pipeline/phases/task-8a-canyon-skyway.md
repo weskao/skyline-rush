@@ -9,11 +9,11 @@ Part of [task-8-track-look-shared-plan.md](task-8-track-look-shared-plan.md) · 
 Concept art and mood reference only, never a screenshot target (rule item 7). No concept-board panel exists for
 this track ([../concept-art/README.md](../concept-art/README.md)).
 
-- [01-aerial-overview.webp](../track-profiles/canyon/01-aerial-overview.webp): red sandstone mesas, start grid with service buildings, gorge.
-- [02-cliff-ledge.webp](../track-profiles/canyon/02-cliff-ledge.webp), [03-broken-slab.webp](../track-profiles/canyon/03-broken-slab.webp),
-  [04-rock-cut-hairpin.webp](../track-profiles/canyon/04-rock-cut-hairpin.webp), [05-mesa-sweep.webp](../track-profiles/canyon/05-mesa-sweep.webp).
-- [06-route-plan.svg](../track-profiles/canyon/06-route-plan.svg), [07-longitudinal-profile.svg](../track-profiles/canyon/07-longitudinal-profile.svg),
-  [08-cross-section.svg](../track-profiles/canyon/08-cross-section.svg).
+- [01-aerial-overview.webp](../track-profile/canyon/01-aerial-overview.webp): red sandstone mesas, start grid with service buildings, gorge.
+- [02-cliff-ledge.webp](../track-profile/canyon/02-cliff-ledge.webp), [03-broken-slab.webp](../track-profile/canyon/03-broken-slab.webp),
+  [04-rock-cut-hairpin.webp](../track-profile/canyon/04-rock-cut-hairpin.webp), [05-mesa-sweep.webp](../track-profile/canyon/05-mesa-sweep.webp).
+- [06-route-plan.svg](../track-profile/canyon/06-route-plan.svg), [07-longitudinal-profile.svg](../track-profile/canyon/07-longitudinal-profile.svg),
+  [08-cross-section.svg](../track-profile/canyon/08-cross-section.svg).
 - Look items: clear desert sky with a hard sun, layered red sandstone walls, a broken concrete slab bridge on piers
   over the gorge (the `gap` sections), chevron signs and dust at the rock-cut hairpin.
 

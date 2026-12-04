@@ -1,6 +1,6 @@
 # Sky Spiral look brief (Task 8c, recorded before any look change)
 
-Target: the five frames in `track-profiles/spiral/` (concept art, mood only; never a geometry source or in-game
+Target: the five frames in `track-profile/spiral/` (concept art, mood only; never a geometry source or in-game
 evidence). No concept-board panel exists for this track. Each row says how the running game reproduces a view for
 the spec v2 §8.1 side-by-side, and which of the seven §8.1 items the view actually scores. Composites and scores
 live in the git-ignored `audits/`; this file only fixes the capture recipe.
