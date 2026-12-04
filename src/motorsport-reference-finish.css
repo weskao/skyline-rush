@@ -855,6 +855,23 @@
 }
 
 
+/* Roomy fine-pointer displays give the track posters the edge-to-edge
+   emphasis from the board without losing native navigation or the fixed dock. */
+@media (min-width: 1600px) and (min-height: 960px) and (pointer: fine) and (forced-colors: none) {
+  body:not([data-fold-axis]) #track-chooser[open] {
+    width: min(1580px, calc(100vw - 112px));
+    height: min(812px, 85dvh);
+    max-height: min(812px, 85dvh);
+    & .track-select { grid-auto-columns: clamp(281px, 17vw, 334px); }
+    & .track-gallery-filters { width: min(88%, 1320px); }
+    & .track-chooser-heading {
+      padding-inline: 28px;
+      background: linear-gradient(104deg, #0c1727f7 25%, #1b252769 63%, #0a1521cf),
+        repeating-linear-gradient(150deg, #101a28 0 44px, #303239 52px 66px, #a86f3966 69px 72px, #172333 76px 113px);
+    }
+  }
+}
+
 /* A taller touch landscape has separate room for the wide clock, upper dial,
    and the real course-progress shelf. Keep saved steering placements intact. */
 @media (pointer: coarse) and (min-width: 1000px) and (max-width: 1400px) and (min-height: 700px) and (orientation: landscape) and (forced-colors: none) {
