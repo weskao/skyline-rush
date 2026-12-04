@@ -989,3 +989,26 @@
     & .fuel-heading { gap: 6px; }
   }
 }
+
+/* Once the live map has found a safe left dock, the landscape phone dial
+   can claim the released right-hand space instead of floating over the road. */
+@media (pointer: coarse) and (min-width: 800px) and (max-width: 999px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) and (forced-colors: none) {
+  body[data-phase="racing"]:has(#race-route-map[data-reference-dock="left"]):has(#touch-controls[data-steer-mode="buttons"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) {
+    & .telemetry > .speedometer {
+      width: 140px; margin-inline-end: 4px;
+      & .speed-ticks > i { width: 4px; height: 8px; transform: rotate(var(--motorsport-tick-angle)) translateY(-57px); }
+      & .speed-number > strong { font-size: 43px; }
+    }
+    & .telemetry > .flight-telemetry {
+      border-color: #52738c; border-radius: 8px 3px 8px 3px;
+      background: linear-gradient(155deg, #192d42f5, #0b1825f5 70%);
+      & .fuel-track { margin-block: 3px 2px; }
+      & .nitro-hud { margin-block-start: 2px; }
+    }
+    & .telemetry > .speedometer:not([data-debuff]) {
+      border-radius: 48% 48% 7px 7px;
+      background: radial-gradient(ellipse 66% 111% at 50% 107%, #081322 33%, #092437e8 72%, #020b1700 91%);
+      & .speed-dial { stroke-width: 3; }
+    }
+  }
+}

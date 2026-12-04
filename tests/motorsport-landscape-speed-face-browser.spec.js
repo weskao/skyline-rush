@@ -1,0 +1,47 @@
+import { test } from './helpers/gameplay-browser.js';
+import { expect, waitForHome } from './helpers/test.js';
+import { resizeTo } from './helpers/viewport.js';
+import { ciTimeout } from './helpers/ci.js';
+
+test.use({ viewport: { width: 844, height: 390 }, locale: 'en-US', isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('skyline-rush-auto', 'off');
+    localStorage.setItem('skyline-rush-music', 'off');
+    localStorage.setItem('skyline-rush-controls', JSON.stringify({ version: 1, mode: 'buttons', hand: 'left', size: 'M' }));
+  });
+});
+
+test('landscape presents a wider live right-side dial without taking road or touch targets', async ({ gameplayPage: page }, info) => {
+  test.setTimeout(ciTimeout(110_000));
+  await waitForHome(page);
+  await page.locator('#start-button').tap();
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
+  await expect(page.locator('#countdown')).toBeHidden();
+  const dial = page.locator('.speedometer');
+  const charge = page.locator('.flight-telemetry');
+  const map = page.locator('#race-route-map');
+  const timer = page.locator('#race-clock');
+  for (const [width, height, inset] of [[844,390,0],[800,390,8],[932,430,22]]) {
+    if (inset) await resizeTo(page, width, height, { top: 0, bottom: 0, left: inset, right: inset });
+    await expect(map).toHaveAttribute('data-reference-dock','left');
+    const [d,c,m,t] = await Promise.all([dial.boundingBox(),charge.boundingBox(),map.boundingBox(),timer.boundingBox()]);
+    expect(d.width).toBeGreaterThanOrEqual(132);
+    expect(d.x).toBeGreaterThan(width * .70);
+    expect(d.x + d.width).toBeLessThanOrEqual(width - inset - 4);
+    expect(d.y).toBeGreaterThanOrEqual(t.y + t.height);
+    expect(d.y + d.height).toBeLessThanOrEqual(c.y);
+    expect(m.x + m.width).toBeLessThan(width * .42);
+    const points = await page.locator('#touch-controls button[data-control]:visible').evaluateAll(nodes => nodes.map(el => {
+      const b = el.getBoundingClientRect();
+      return { x:b.x, y:b.y, w:b.width, h:b.height, hit:el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)) };
+    }));
+    expect(points.length).toBe(7);
+    for (const b of points) {
+      expect(Math.min(b.w,b.h)).toBeGreaterThanOrEqual(44);
+      expect(b.hit).toBe(true);
+      if (b.x >= width * .55) expect(b.y).toBeGreaterThanOrEqual(c.y + c.height);
+    }
+  }
+  if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path:info.outputPath('landscape-speed-face.png'),scale:'css' });
+});
