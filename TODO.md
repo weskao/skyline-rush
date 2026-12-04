@@ -54,6 +54,7 @@
 - [x] 修正所有畫質與 fallback 的景物穿模。`src/tokyo-footprints.ts` 記錄從實際 GLB 量得的分層平面範圍，`scripts/assets/tokyo-footprints.mjs` 可重新量測，測試確認表格與 GLB 一致。`src/tokyo-clearance.ts` 讓 kit 物件沿道路讓位，找不到空位才移除；固定結構與路旁實體道具不移動。測試涵蓋高、中畫質 kit 互不相交，低、中、高畫質的串流道具在 fallback 與 GLB 兩條路徑都不互穿，交接列出的 676 m、10,246 m 與 10,594 m 三組辦公樓分開，以及 S／U 工區坡面上每件物件的四角都貼地。Blender 匯出時 `work_site_props` 的斜板有反向重複面，改為封閉的旋轉方塊後重建主檔與 GLB（314,596 bytes）。
 - [x] 第二輪街景密度依參考圖補齊留白最大的路段：鐵道下穿兩側、捷徑 B 主線兩側與高架兩側、工區後街、鐵塔廣場後的外側路緣，以及每三家暖簾店一組的自行車架。新共用模組 `src/tokyo-street-density.ts` 只重用既有 kit 物件，沒有新增網格或實例池，因此 draw calls 不變；架空線延伸到捷徑 B。配置數由 1,050 增為 1,313。LOCAL-NODE 串流視窗的 kit 實例三角形：中畫質 0 m 8,202 不變、5,000 m 26,420 → 29,472、7,600 m 5,342 → 13,814；高畫質 0 m 42,270 → 44,798、5,000 m 56,014 → 69,864、7,600 m 26,424 → 60,292。低畫質程序化街景不變。高畫質增量沒有自動預算關卡，也未在實機量測。
 - [x] 捷徑 B 高架兩側的住宅沿用支線 2.9% 縱坡，原先只對齊中心點，一端最多懸空 0.09 m（7,286 m）。新斷言先失敗，改為取房屋兩端地面的較低者後通過。密度測試 5 項、穿模測試、模組大小及 CPU 回放基準均通過；全套 Node 單元測試 4,183 項中 4,179 項通過、4 項跳過，型別檢查與正式版建置通過。Blender 夜景已重建，10 張[場景圖集](docs/designs/3d-pipeline/track-profiles/tokyo/concept-references.md)更新。依指示未跑瀏覽器測試。
+- [x] 鐵塔與住宅依參考圖精修後（1edb52fd、0012fc35），GLB 為 304,784 bytes、18,014 triangles、75 個 primitives，分層佔地表不變。LOCAL-NODE 串流視窗的 kit 實例三角形：中畫質 0 m 8,226（仍在 9,000 上限內）、5,000 m 29,728、7,600 m 14,310；高畫質 0 m 46,558、5,000 m 73,058、7,600 m 66,890。Blender 夜景以新模型重建，10 張[場景圖集](docs/designs/3d-pipeline/track-profiles/tokyo/concept-references.md)更新。依指示未跑瀏覽器測試，也未在實機量測。
 - [ ] 完整 `make verify`、精修提交的 GitHub `quality-gate` 及實體手機驗收。驗收後標註並送出這次實跑的重點照片。
 
 # HIGH PRIORITY (P1) — UI/UX improvements from shared design reference (2026-12-02)
