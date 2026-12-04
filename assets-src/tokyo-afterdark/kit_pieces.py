@@ -1,5 +1,6 @@
 """Original Tokyo Afterdark architecture. +Y follows the road; street-facing fronts face -Y."""
 
+from math import cos, pi, sin
 import random
 
 STONE = "777e86"
@@ -76,6 +77,30 @@ def panel(piece, x, y, z, width, height, side, color, light=0, *, along_y=False)
     piece.add(corners, [(0, 1, 2, 3) if side < 0 else (3, 2, 1, 0)], color, light)
 
 
+def screen_art(piece, face, side, shape):
+    # Faceted LED tiles break up the billboard at racing distance.
+    for column in range(6):
+        x = -10.8 + column * 3.6
+        for row in range(2):
+            z = 8 + row * 4.3
+            tile = [(x, face, z), (x + 3.56, face, z), (x + 3.56, face, z + 4.25), (x, face, z + 4.25)]
+            for triangle, shade in zip(((0, 1, 2), (0, 2, 3)), ("205590", "3075a4")):
+                piece.add(tile, [triangle if side < 0 else triangle[::-1]], shade)
+    face += side * .035
+    # Two continuous ribbons read at driver height.
+    strips = 12
+    for band in range(2):
+        vertices = []
+        for step in range(strips + 1):
+            t = step / strips
+            wave = sin(t * pi * 1.65 + band * .6) if shape == "podium" else cos(t * pi + band * .45)
+            z = 10.3 + band * 2.8 + wave * 1.65
+            x = -10.75 + t * 21.5
+            vertices.extend([(x, face, z), (x, face, z + .46 + .64 * t)])
+        faces = [(i, i + 2, i + 3, i + 1) for i in range(0, strips * 2, 2)]
+        piece.add(vertices, faces if side < 0 else [f[::-1] for f in faces], "53befe", 1)
+
+
 def commercial_front(piece, shape, medium):
     width, depth, floors = (25.6, 16.1, 4) if shape == "podium" else (23.2, 16.8, 5)
     eave = 4.6
@@ -90,10 +115,13 @@ def commercial_front(piece, shape, medium):
         piece.tier(.26, (width, depth), height - .26, .56, concrete)
         piece.tier(height, (width + .4, depth + .18), .38, .56, METAL)
         piece.tier(height + .38, (4.9, 4.3), 1.1, .2, concrete, at=(width / 4, .65))
+    # A wrapped cornice and compact LED ribbons connect the crossing to the shop arcade.
+    piece.box((0, 0, 5.55), (30.4, depth + 2.2, .24), "534454")
     bays = (-.37, -.185, 0, .185, .37)
     for side in (-1, 1):
         frontage = side * (depth / 2 + .025)
-        piece.box((0, frontage, eave - .02), (width + .03, 1.6, .23), "343e49")
+        if not medium:
+            piece.box((0, frontage, eave - .02), (width + .03, 1.6, .23), "343e49")
         for index, fraction in enumerate(bays):
             x = width * fraction
             lit = index in (0, 2, 3)
@@ -114,12 +142,16 @@ def commercial_front(piece, shape, medium):
                 for mullion in (-1, 0, 1):
                     panel(piece, x + mullion * width * .036, frontage + side * .10, 2.53,
                           .095, 2.64, side, "3a3530")
+        if not medium:
+            screen = frontage + side * .99
+            panel(piece, 0, screen, 12.35, 22, 9.15, side, "17497c")
+            screen_art(piece, screen + side * .035, side, shape)
         for floor in range(floors - 1):
             base = eave + floor * 3.2
             if not medium:
                 piece.box((0, frontage, base + .25), (width + .13, .9, .22), "a4a7a3")
             panel(piece, 0, frontage + side * (.4 if not medium else .04),
-                  base + .68, width - .48, .64, side, "6d7880")
+                  base + .68, width - .48, .64, side, "3c6290" if medium and floor == 1 else "6d7880")
             for index, fraction in enumerate(bays):
                 warm = (index + floor * 2) % 5 in (1, 3)
                 x = width * fraction
@@ -214,7 +246,12 @@ def rail_span(piece, *, high=False):
                 piece.add(points, [(0, 1, 2, 3) if end < 0 else (3, 2, 1, 0)], YELLOW)
         piece.box((side * 13.9, 0, 6.64), (.8, 27.96, .45), METAL)
         for y in (-7, 7):
-            piece.box((side * 10.7, y, 6.35), (.46, 3.8, .13), WARM, 2)
+            piece.box((side * 10.7, y, 6.59), (.76, 4.9, .42), METAL)
+            piece.box((side * 10.7, y, 6.35), (.51, 4.65, .13), WARM, 2)
+        for offset in (3, 8):
+            x_beam = side * offset
+            piece.box((x_beam, 0, 6.73), (.18, 28, .40), DARK)
+            piece.box((x_beam, 0, 6.51), (.62, 28, .12), METAL)
         for z, width, depth in ((7.02, .52, .20), (7.89, .52, .21), (8.95, .4, .45)):
             piece.box((side * 17.2, 0, z), (width, 27.96, depth), METAL)
         for y in (-9, 0, 9):

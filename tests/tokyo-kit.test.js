@@ -325,3 +325,71 @@ test('Tokyo street lamps reuse the authored fixture geometry and materials acros
     layer.detach();
   }
 });
+
+test('Tokyo crossing keeps the scramble diagonals and both zebra rows in one static batch', async () => {
+  const { createTokyoCrosswalk } = await import('../src/tokyo-street.ts');
+  const { BoxGeometry, MeshBasicMaterial, Matrix4 } = await import('three');
+  const geometry = new BoxGeometry(), material = new MeshBasicMaterial();
+  const crossing = createTokyoCrosswalk(geometry, material);
+  assert.ok(crossing.isInstancedMesh);
+  assert.ok(crossing.count > 30);
+  const stripe = new Matrix4(), directions = new Set();
+  for (let i = 0; i < crossing.count; i++) {
+    crossing.getMatrixAt(i, stripe);
+    directions.add(Math.round(Math.atan2(stripe.elements[8], stripe.elements[10]) * 4));
+  }
+  assert.ok(directions.size >= 3);
+  assert.ok(crossing.boundingSphere.radius < 45);
+  crossing.dispose(); geometry.dispose(); material.dispose();
+});
+
+test('Tokyo street blocks vary their setbacks and rooflines across the crossing and works', () => {
+  const rows = tokyoPlacements();
+  for (const piece of ['crossing_podium', 'service_hall']) {
+    const buildings = rows.filter(row => row.piece === piece);
+    assert.ok(new Set(buildings.map(row => Math.abs(row.lateral))).size > 1, piece);
+    assert.ok(new Set(buildings.map(row => row.scale?.[1])).size > 1, piece);
+  }
+});
+
+test('Tokyo vending machines fit a pedestrian storefront', async () => {
+  const machine = propParts('vending').reduce((box, part) => box.union(part), new Box3());
+  assert.ok(machine.max.y > 1.75 && machine.max.y < 2.3, 'pedestrian-height cabinet');
+  assert.ok(Math.abs(machine.min.y) < .02);
+});
+
+test('Tokyo rail ceiling has recessed longitudinal girders between its amber lamp rows', async () => {
+  const kit = await source();
+  const span = kit.getObjectByName('rail_span');
+  span.updateWorldMatrix(true, true);
+  const point = new Vector3();
+  const edges = new Set();
+  span.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    const positions = mesh.geometry.attributes.position;
+    for (let i = 0; i < positions.count; i++) {
+      point.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld);
+      if (Math.abs(point.z) > 13.8 && point.y > 6.4 && point.y < 6.9) {
+        edges.add(Math.round(point.x));
+      }
+    }
+  });
+  for (const x of [-8, -3, 3, 8]) assert.ok(edges.has(x), `missing ceiling girder at ${x} m`);
+});
+
+test('crossing shops keep their wraparound first-floor cornice at both mesh tiers', async () => {
+  const kit = await source();
+  kit.updateMatrixWorld(true);
+  for (const name of ['crossing_podium', 'retail_corner', 'crossing_podium_medium', 'retail_corner_medium']) {
+    let extent = 0;
+    kit.getObjectByName(name).traverse(mesh => {
+      if (!mesh.isMesh) return;
+      const pos = mesh.geometry.attributes.position, point = new Vector3();
+      for (let i = 0; i < pos.count; i++) {
+        point.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+        if (point.y > 5 && point.y < 6) extent = Math.max(extent, Math.abs(point.x));
+      }
+    });
+    assert.ok(extent >= 15, `${name} first-floor cornice reaches ${extent} m`);
+  }
+});

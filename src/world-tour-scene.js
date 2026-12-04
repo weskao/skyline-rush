@@ -4,7 +4,8 @@ import { trackPoint, trackFrame } from './track-paths.ts';
 import { ROAD_UV_METRES, roadRibbon } from './geometry.ts';
 import { createTokyoScenery } from './tokyo-scenery.ts';
 import { createTokyoShortcutRoad } from './tokyo-shortcut-road.ts';
-import { TOKYO_CROSSING } from './tokyo-layout.ts';
+import { isTokyoLandmarkDistrict } from './tokyo-layout.ts';
+import { createTokyoCrosswalk, createTokyoPavingTile } from './tokyo-street.ts';
 import { makeLandmark } from './world-tour-landmarks.js';
 import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, propParts, clearOfRoad, DETAIL_KINDS, detailSetPlan } from './world-tour-scenery.js';
 import { createTunnelKit } from './world-tour-tunnels.js'; import { createWorldTourMotion } from './world-tour-motion.js';
@@ -107,6 +108,7 @@ export function createWorldTourScene(scene){
   const stripeMat=new THREE.MeshBasicMaterial({color:'#d2cbb6',toneMapped:true});stripeMat.userData.noWetReflection=true;
   const shoulderMat=new THREE.MeshStandardMaterial({color:'#727c79',roughness:.97,metalness:0});
   const roadEdges=new THREE.InstancedMesh(cube,glowMat,ROWS*2);
+  let pavingTile=null;
   const shoulders=new THREE.InstancedMesh(cube,shoulderMat,ROWS*2);
   const laneMarks=new THREE.InstancedMesh(cube,stripeMat,ROWS*3);
   const skyline=new THREE.InstancedMesh(cube,architectureMat,94);
@@ -231,8 +233,8 @@ export function createWorldTourScene(scene){
     }
     arrowGroup.add(root);return root;
   });
-  const crosswalk=new THREE.InstancedMesh(cube,stripeMat,30);group.add(crosswalk);
-  crosswalk.frustumCulled=false;
+  const crosswalk=createTokyoCrosswalk(cube,stripeMat);
+  group.add(crosswalk);
 
   const dummy=new THREE.Object3D(),basis=new THREE.Matrix4(),world=new THREE.Vector3();
   let active=null, heroMaterials=[],cachedOrigin=null,cachedQuality=null,homeId=null,homeOrigin=null,homePoint=null,cachedTunnel=null;
@@ -265,6 +267,9 @@ export function createWorldTourScene(scene){
     roadMat.roughness=ROAD_CHARACTER[id].roughness;roadMat.metalness=ROAD_CHARACTER[id].metalness;
     glowMat.color.set(ROAD_CHARACTER[id].edge);
     stripeMat.color.set(ROAD_CHARACTER[id].lane);
+    shoulderMat.map=id==='tokyo' ? (pavingTile ??= createTokyoPavingTile()) : null;
+    shoulderMat.roughnessMap=shoulderMat.map;
+    shoulderMat.needsUpdate=true;
     shoulderMat.color.set(ROAD_CHARACTER[id].shoulder);
     portalMat.color.set(id==='cosmic'?'#688b9a':id==='tokyo'?'#55c6d7':'#9b9587');
     portalSecondary.color.set(id==='cosmic'?'#8b819f':id==='tokyo'?'#dd83c5':'#aa9b83');
@@ -319,6 +324,7 @@ export function createWorldTourScene(scene){
       const home=trackPoint(id,origin,endlessActive),current=trackPoint(id,distance,endlessActive);
       group.position.set(home.x-current.x,home.y-current.y,home.z-current.z);
       sceneryLayer.position.set(-home.x,-home.y,-home.z);
+      if (crosswalk.visible) crosswalk.position.copy(sceneryLayer.position);
       if (id === 'tokyo' && !branchRoad) { branchRoad = createTokyoShortcutRoad(road.material); group.add(branchRoad.group); }
       if (branchRoad) {
         branchRoad.group.visible = id === 'tokyo' && !endless;
@@ -433,20 +439,13 @@ export function createWorldTourScene(scene){
           }
         }
       }
-      if(crosswalk.visible&&rebuild){
-        for(let i=0;i<crosswalk.count;i++){
-          const d=TOKYO_CROSSING+(i<15?-16:16);
-          instance(crosswalk,i,id,d,(i%15-7)*1.5,.055,[.68,.035,4.4],origin);
-        }
-        crosswalk.instanceMatrix.needsUpdate=true;
-      }
     },
     landmarks(){return tokyo?.active ? [tokyo.tower] : heroGroup.children;},
     hide(){group.visible=false;},
     dispose(){
-      branchRoad?.dispose();crosswalk.dispose();detachTokyo();clearHeroes();clearChunks();kit.dispose();tunnelKit.dispose();group.removeFromParent();
+      branchRoad?.dispose();detachTokyo();clearHeroes();clearChunks();kit.dispose();tunnelKit.dispose();group.removeFromParent();
       geometry.dispose();roadMat.dispose();glowMat.dispose();architectureMat.dispose();windowMat.dispose();terrainMat.dispose();stripeMat.dispose();shoulderMat.dispose();
-      roadEdges.dispose();shoulders.dispose();laneMarks.dispose();skyline.dispose();windows.dispose();terrain.dispose();asteroids.dispose();
+      pavingTile?.dispose();crosswalk.dispose();roadEdges.dispose();shoulders.dispose();laneMarks.dispose();skyline.dispose();windows.dispose();terrain.dispose();asteroids.dispose();
       water.geometry.dispose();water.material.dispose();starGeo.dispose();stars.material.dispose();portalGeo.dispose();portalMat.dispose();portalSecondary.dispose();glassMat.dispose();sideGlass.dispose();ceilingGlass.dispose();
     },
   };

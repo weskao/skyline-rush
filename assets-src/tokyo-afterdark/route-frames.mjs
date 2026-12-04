@@ -1,9 +1,10 @@
 import { RACE_TRACKS } from '../../src/race-tracks.ts';
 import { trackFrame } from '../../src/track-paths.ts';
-import { tokyoDriverFrame } from '../../src/tokyo-shortcuts.ts';
+import { TOKYO_SHORTCUTS, tokyoDriverFrame } from '../../src/tokyo-shortcuts.ts';
 import { tokyoShortcutMeshes } from '../../src/tokyo-shortcut-road.ts';
 import { TOKYO_TOWER, tokyoPlacements } from '../../src/tokyo-layout.ts';
 import { tokyoUtilityCableRuns } from '../../src/tokyo-utility-cables.ts';
+import { tokyoCrosswalkStripes } from '../../src/tokyo-street.ts';
 import { createTokyoStreets } from '../../src/tokyo-streets.ts';
 import { SCENERY_CHUNK_METRES } from '../../src/world-tour-scenery.js';
 
@@ -32,6 +33,7 @@ for (let from = 0; from < length + 660; from += SCENERY_CHUNK_METRES) {
     geometry.dispose();
   }
 }
-process.stdout.write(JSON.stringify({ step, length, sections, frames, tower: TOKYO_TOWER, placements: tokyoPlacements().map(item => item.branch ? {
+process.stdout.write(JSON.stringify({ step, length, sections, frames, tower: TOKYO_TOWER, crosswalk: tokyoCrosswalkStripes(), shortcutViews: Object.fromEntries(TOKYO_SHORTCUTS.map(({ id, from, to }) =>
+  [id, blenderFrame(tokyoDriverFrame(id, (from + to) / 2))])), placements: tokyoPlacements().map(item => item.branch ? {
   ...item, frame: blenderFrame(tokyoDriverFrame(item.branch, item.at)),
 } : item), shortcutMeshes: tokyoShortcutMeshes(), utilityCables: tokyoUtilityCableRuns().map(run => run.map(blenderAxes)), streets }));

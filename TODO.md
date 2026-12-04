@@ -1,5 +1,10 @@
 # 東京夜行 — Tokyo Afterdark 3D course
 
+- [x] 整合 A／B 捷徑及兩條東京分支的街景。匯回標線測試先在 A 失敗，補上 A／B 入口與出口的一致導引後通過。保留 A 巷弄住宅與電線，補上人行道和排水帶，B 增添高架護牆反光標線。
+- [x] 重建含雙捷徑的 Blender 灰盒、夜景與 Meshopt 模型。GLB 通過既有 315 KB／23,000 triangles 上限（292,780 B／17,654 triangles），包括中畫質起點預算在內共 59 項聚焦測試通過。
+- [x] 整合後型別檢查、正式建置及完整單元測試通過（4,154 項通過、4 項跳過）。Chrome 的 7 項東京賽道案例覆蓋雙捷徑取景、地標與模型退回。3 項選圖案例驗證桌面及手機直向、橫向的實際小地圖。
+- [ ] 執行整合提交的完整瀏覽器回歸、GitHub CI、實體手機觸控及 GPU 驗收。
+
 
 - [x] 精修東京建築、鐵塔、施工、鐵路、車站與街道物件，補上共用 Blender 街燈及回程六處街坊。Three.js 解碼整包 287,328 bytes、17,214 tris；Medium 起點送繪 8,904 個場景實例三角形。東京與模組測試 28/28、型別及正式建置通過。Chrome WebGL 於 664、2050、3900、4936、7290、9960 m 量得整幀 draw calls 為 Medium 241–429、High 274–528。未重新擷取畫面或測量實機 GPU。
 - [x] Review the Coast, Neon Downtown and Sky Spiral production plans, the Tokyo course brief, the shared Blender pipeline, and the 3× asset catalogue at its pinned commit.
@@ -7049,3 +7054,11 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] Browser regression (LOCAL-CHROME, garage trial build of the working tree on 2ddb4091): `classic-corners`, `interactive-tutorial`, `tutorial-auto`, `touch-actions`, `race-recovery`, `endless-highway`, `circuit`, `race-map-corner` 75 of 76 pass; the one failure (Sky Spiral high, R recovery distance) ran beside a second Playwright job and `race-recovery` alone then passed 15 of 15 (`--repeat-each=3`).
 - [x] Real input (LOCAL-CHROME, Coast 2,750 m, 88 m/s, real key and CDP touch events): key taps of 0.1/0.15/0.2 s with AUTO off and on, and touch-button taps at 390x844 and 844x390, all stop moving sideways within 0.15 s of release (0.0 m over the next 0.9-1.3 s); released through the 2,990-3,300 m bend from x -5, 0 and 5, x stays exactly unchanged with AUTO off and on.
 - [ ] Sixth report: physical phone feel check (buttons, tilt and slide pad, portrait and landscape).
+
+- [ ] Tokyo railway reference pass — compare the ribbed soffit and paired amber luminaires against the driver-eye rail reference. The original GLB failed the longitudinal girder test at −8 m. Verify clearance, quality tiers and the in-game rail view.
+  - [x] Rebuilt the Blender kit and assembled night scene. Optimized GLB passed at 22,432 triangles and 306,104 bytes. Tokyo and module-size checks passed (13/13), including loaded-mesh clearance and the new girder regression.
+  - [x] Six Chromium cases passed across Low, Medium touch portrait/landscape, High, Ultra and missing-GLB fallback. At 4.936 km Medium retains the bridge structure; High and Ultra also show its warm reflections. Screenshots and logs: `.artifacts/tokyo-afterdark/rail-refinement/`.
+
+- [ ] Tokyo building facade pass — compare retail corners and office glazing with crossing.png. Exported podium first-floor cornice measured 12.01 m before the change; check wraparound canopy on Medium and High.
+  - [x] Final kit 19,668 triangles, 285,836 bytes, 55 primitive draws. Manifest, Tokyo kit and module-size tests passed 30/30. Six Chromium scenarios passed; crossing captures cover High desktop and Medium touch in both orientations. Blender crossing render and before/after WebGL comparison refreshed.
+  - [ ] Full gate remains open. The preceding make verify failed three world-tour-visual-polish assertions (Tokyo road reflectivity, Tokyo Low roughness and Taipei roadside chunk count), also reproduced independently during this pass. Physical-device timing and exact-commit CI remain open.

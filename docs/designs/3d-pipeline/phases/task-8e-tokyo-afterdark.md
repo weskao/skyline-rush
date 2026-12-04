@@ -19,9 +19,9 @@ The course retains its 10 km sprint. The open-air crossing is at 0.712 km. A pai
 | File | Purpose |
 | --- | --- |
 | `assets-src/tokyo-afterdark/tokyo-route-blockout.blend` | Editable road and district massing from the shipped frame, with five review cameras |
-| `assets-src/tokyo-afterdark/tokyo-night-scene.blend` | Assembled night scene with the Blender kit, main road, both shortcuts, shared sidewalks and cables, and ten review cameras |
+| `assets-src/tokyo-afterdark/tokyo-night-scene.blend` | Assembled night scene with the Blender kit, main road, both shortcuts, shared sidewalks and cables, and driver-height cameras on A and B |
 | `assets-src/tokyo-afterdark/tokyo-afterdark.blend` | Exportable mesh and material master |
-| `public/models/tokyo-afterdark/tokyo-afterdark.glb` | Meshopt kit, 287,328 bytes, 17,214 triangles and 70 mesh primitives across quality variants |
+| `public/models/tokyo-afterdark/tokyo-afterdark.glb` | Meshopt kit, 292,780 bytes, 17,654 triangles and 72 mesh primitives across quality variants |
 | `assets-src/tokyo-station-street/` | Editable station stair canopy, lantern kiosk, wayfinding pylon and driver-height preview from the independent Codex thread |
 
 The city, rail, tower and construction pieces are original Skyline Rush geometry. The wet road reuses the existing CC0 `neon-asphalt` texture set with stable world-distance UVs. Medium streams simplified storefronts, residential roofs and commuter cars. High adds roof and façade details, wooden window grilles, pedestrian railings, a denser verge, rail trim, overhead cables and the wet light reflection pass. Ultra samples an additional repeat of the road normal map for close asphalt grain. Low and a failed GLB load keep the procedural course. The tower’s far model preserves the same bounds. The rail span clears the 24 m deck and follows the game’s 4 m car-height constraint. The moving commuter stays above the road. Roadside train obstacles use two cars on a retaining deck within their original bounds. Roadside flyovers retain their original bounds.

@@ -2,6 +2,7 @@ import { test, expect } from './helpers/test.js';
 import { writeFile } from 'node:fs/promises';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 import { TOKYO_TOWER } from '../src/tokyo-layout.ts';
+import { TOKYO_SHORTCUTS } from '../src/tokyo-shortcuts.ts';
 for(const id of ['taipei', 'tokyo', 'alpine', 'coastal', 'cosmic']){
   const {length, sections} = RACE_TRACKS[id];
   const {from, to} = sections.find(s => s.type === 'boost-tunnel');
@@ -69,6 +70,16 @@ test.describe('Tokyo detailed landmarks', () => {
       figures.push({ sector, ...load });
       await page.screenshot({ path: info.outputPath(`tokyo-${sector}.png`) });
     }
+    for (const { id, from, to } of TOKYO_SHORTCUTS) {
+      for (const [phase, distance, branch] of [
+        ['entry', from - 40], ['road', (from + to) / 2, id], ['rejoin', to - 35, id],
+      ]) {
+        const load = await page.evaluate(([at, active]) => window.worldTourSettleAt('tokyo', at, active), [distance, branch]);
+        if (branch) expect(Math.abs(load.playerScreenX)).toBeLessThan(.35);
+        figures.push({ sector: 'shortcut-' + id + '-' + phase, ...load });
+        await page.screenshot({ path: info.outputPath('tokyo-shortcut-' + id + '-' + phase + '.png') });
+      }
+    }
     await writeFile(info.outputPath('render-load.json'), JSON.stringify(figures, null, 2) + '\n');
     await info.attach('Tokyo WebGL render load', { path: info.outputPath('render-load.json'), contentType: 'application/json' });
     expect(figures.every(frame => frame.drawCalls > 0 && frame.triangles > 0)).toBe(true);
@@ -108,3 +119,16 @@ test('Tokyo opens its procedural course when the detailed kit is unavailable', a
   expect(result.tokyoLandmarks).toMatch(/^fallback:/);
   expect(errors).toEqual([]);
 });
+
+for (const quality of ['low', 'ultra']) {
+  test(`Tokyo railway renders on ${quality} quality`, async ({ page }, info) => {
+    await page.goto('/tests/fixtures/world-tour-mid-race.html');
+    await page.waitForFunction(() => window.worldTourReady);
+    const preview = await page.evaluate(quality => window.worldTourPreviewProbe('tokyo', { quality }, 24), quality);
+    if (quality === 'ultra') expect(preview.tokyoLandmarks).toBe('attached');
+    else expect(preview.tokyoLandmarks).not.toBe('attached');
+    const frame = await page.evaluate(() => window.worldTourSettleAt('tokyo', 4936));
+    expect(frame.triangles).toBeGreaterThan(0);
+    await page.screenshot({ path: info.outputPath(`tokyo-${quality}-rail.png`) });
+  });
+}

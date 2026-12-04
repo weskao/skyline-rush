@@ -7,7 +7,9 @@ const asphalt = [.04, .052, .071] as const;
 const concrete = [.19, .22, .23] as const;
 const amber = [.90, .48, .13] as const;
 const steel = [.28, .30, .31] as const;
-const shoulder = [.075, .093, .095] as const;
+const gutter = [.075, .093, .095] as const;
+const paving = [.135, .15, .15] as const;
+const verge = [.067, .081, .076] as const;
 type Frame = ReturnType<typeof tokyoShortcutFrame>;
 
 export function tokyoShortcutMeshes() {
@@ -29,10 +31,12 @@ export function tokyoShortcutMeshes() {
       const [x, z] = main.point(at, TOKYO_BRANCH_LANE), h = main.heading(at);
       return { point: { x, y: main.elevation!(at), z }, right: [Math.cos(h), 0, Math.sin(h)], forward: [0, 0, -1], up: [0, 1, 0] };
     }
-    for (let at = branch.from - 68; at < branch.from; at += 13) {
-      for (const side of [-1, 1]) {
-        const x = side * 2.55;
-        ribbon(approach(at), approach(at + 6), x - .13, x + .13, .065, amber);
+    for (const [start, end] of [[branch.from - 68, branch.from], [branch.to + 5, branch.to + 57]] as const) {
+      for (let at = start; at < end; at += 13) {
+        for (const side of [-1, 1]) {
+          const x = side * 2.55;
+          ribbon(approach(at), approach(at + 6), x - .13, x + .13, .065, amber);
+        }
       }
     }
 
@@ -46,10 +50,14 @@ export function tokyoShortcutMeshes() {
         ribbon(previous, next, 4.32 * side, 4.47 * side, .07, amber);
         ribbon(previous, next, 4.47 * side, 5.18 * side, .071, concrete);
         if (!separated) continue;
-        if (branch.id === 'A') ribbon(previous, next, 5.18 * side, 15 * side, .028, shoulder);
-        else {
+        if (branch.id === 'A') {
+          ribbon(previous, next, 5.18 * side, 5.52 * side, .073, gutter);
+          ribbon(previous, next, 5.52 * side, 8.5 * side, .09, paving);
+          ribbon(previous, next, 8.5 * side, 15 * side, .028, verge, -.12);
+        } else {
           ribbon(previous, next, 5.18 * side, 5.18 * side, -.95, concrete, .45);
           ribbon(previous, next, 5.18 * side, 4.98 * side, .45, steel);
+          if (i % 4 === 0) ribbon(previous, next, 4.98 * side, 4.83 * side, .451, amber);
         }
       }
       if (i % 4 < 2) ribbon(previous, next, -.085, .085, .064, concrete);

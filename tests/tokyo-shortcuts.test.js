@@ -41,3 +41,18 @@ test('ghost replay stays in the chosen lane through both coordinate changes', ()
   assert.deepEqual(ghostAt(ghost, .075), { distance: 1952, x: 0, altitude: 0, tokyoShortcut: 'A' });
   assert.deepEqual(ghostAt(ghost, .275), { distance: 2832, x: -7, altitude: 0 });
 });
+
+test('both Tokyo shortcuts visibly guide drivers back into the main-road lane', async () => {
+  const { tokyoShortcutMeshes } = await import('../src/tokyo-shortcut-road.ts');
+  const { profileRoad } = await import('../src/track-profile-road.ts');
+  const meshes = tokyoShortcutMeshes();
+  const main = profileRoad('tokyo');
+  for (const branch of TOKYO_SHORTCUTS) {
+    const { vertices } = meshes.find(mesh => mesh.id === branch.id);
+    for (const side of [-1, 1]) {
+      const [x, z] = main.point(branch.to + 31, -7 + side * 2.55);
+      assert.ok(vertices.some((value, i) => i % 3 === 0 && Math.hypot(value - x, vertices[i + 2] - z) < 4),
+        'missing rejoin lane markings for shortcut ' + branch.id);
+    }
+  }
+});

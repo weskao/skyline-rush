@@ -34,7 +34,8 @@ export function tokyoPlacements(): TokyoPlacement[] {
   for (const side of [-1, 1]) {
     for (let index = -1; index <= 1; index += 1) {
       rows.push({ piece: index === 0 ? 'crossing_podium' : 'retail_corner', at: TOKYO_CROSSING + index * 36,
-        lateral: side * 34, yaw: -side * Math.PI / 2 });
+        lateral: side * (32 + 2 * index + side), yaw: -side * Math.PI / 2,
+        scale: [1 + index * .08, 1 + side * .14 + index * .06, 1] });
     }
     for (const at of [606, 809]) {
       rows.push({ piece: 'noren_shop', at: at + side * 9, lateral: side * 22.8,
@@ -44,8 +45,9 @@ export function tokyoPlacements(): TokyoPlacement[] {
       rows.push({ piece: 'work_barrier', at: station, lateral: side * 14 });
     }
   }
-  for (const at of [3900, 4020, 4140, 4260, 4380]) {
-    rows.push({ piece: 'service_hall', at, lateral: 44, yaw: Math.PI / 2 });
+  for (const [bay, at] of [3900, 4020, 4140, 4260, 4380].entries()) {
+    rows.push({ piece: 'service_hall', at, lateral: 42 + bay % 3 * 5, yaw: Math.PI / 2,
+      scale: [1 + bay % 2 * .17, .78 + bay % 3 * .22, 1] });
   }
   rows.push({ piece: 'work_crane', at: 4052, lateral: 61 }, { piece: 'work_crane', at: 4312, lateral: 66, yaw: Math.PI });
   for (let at = TOKYO_RAIL.from + 14; at < TOKYO_RAIL.to; at += 28) {
@@ -70,8 +72,8 @@ export function tokyoPlacements(): TokyoPlacement[] {
       const type = (index + (side === 1 ? 1 : 0)) % 3;
       const piece = type === 0 ? 'office_tall' : type === 1 ? 'office_mid' : 'retail_corner';
       const variation = 1 + Math.sin(index * 2.83 + side) * .18;
-      rows.push({ piece, at: at + side * 14, lateral: side * (63 + (index % 4) * 14), yaw: -side * Math.PI / 2,
-        scale: [variation, variation, variation] });
+      rows.push({ piece, at: at + side * 14, lateral: side * (isTokyoStationDistrict(at) ? 46 + index % 3 * 7 : 63 + index % 4 * 14), yaw: -side * Math.PI / 2,
+        scale: [1 + (index % 3) * .08, variation + side * .12, variation] });
     }
   }
   const frontages = ['house_gable', 'house_hip', 'noren_shop'] as const;

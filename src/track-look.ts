@@ -32,7 +32,7 @@ const TRACK_LOOKS: Readonly<Record<string, TrackLook>> = {
   // A clear day above the clouds on the default and `day`. The procedural scene shares these presets.
   // Coast's day sky, Neon's asphalt set, always dry; the kit and the road set on every preset.
   spiral: { env: { track: 'day', day: 'day' }, helix: 'neon-asphalt', wetness: {}, landmarks: 'spiral-landmarks' },
-  tokyo: { env: {}, tour: 'neon-asphalt', wetness: { track: .71, rain: .85 }, landmarks: TOKYO_MODEL_ID },
+  tokyo: { env: {}, tour: 'neon-asphalt', wetness: { track: .8, rain: .85 }, landmarks: TOKYO_MODEL_ID },
 };
 
 export const trackLook = (trackId: string): TrackLook | undefined => Object.hasOwn(TRACK_LOOKS, trackId) ? TRACK_LOOKS[trackId] : undefined;

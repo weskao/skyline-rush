@@ -153,9 +153,12 @@ def build():
                 center.z += height * .5 - 1
                 box("City block", center, (width, width * 1.2, height), yaw(d), navy, city)
 
+    for stripe in route["crosswalk"]:
+        d = stripe["at"]
+        width, height, depth = stripe["scale"]
+        box("Plaza zebra", place(d, stripe["lateral"], stripe["height"]), (width, depth, height),
+            yaw(d) + stripe.get("yaw", 0), paint, landmarks)
     for d in (CROSSING - 16, CROSSING + 16):
-        for index in range(-7, 8):
-            box("Plaza zebra", place(d, index * 1.5, .04), (.68, 4.4, .04), yaw(d), paint, landmarks)
         for sign in (-1, 1):
             box("Stepped LED podium", place(d, sign * 33, 8), (28, 19, 16), yaw(d), glass, landmarks)
             box("Stepped LED tower", place(d, sign * 40, 26), (23, 17, 35), yaw(d), navy, landmarks)
@@ -211,8 +214,8 @@ def build():
         if name == "06-residential":
             point, _, forward, _ = frame(station)
         else:
-            rows = next(row for row in route["placements"] if row.get("branch") == "A" and row["at"] >= 2360)
-            point, _, forward, _ = (Vector(v) for v in rows["frame"]) if name == "07-alley" else frame(station)
+            branch = "A" if name == "07-alley" else "B"
+            point, _, forward, _ = (Vector(v) for v in route["shortcutViews"][branch])
         review[name] = camera(name, point + Vector((0, 0, 3.3)), point + forward * 52, cameras, lens=26)
     scene.camera = overview
 
