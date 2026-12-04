@@ -1,5 +1,7 @@
 # 東京夜行 — Tokyo Afterdark 3D course
 
+
+- [x] 精修東京建築、鐵塔、施工、鐵路、車站與街道物件，補上共用 Blender 街燈及回程六處街坊。Three.js 解碼整包 287,328 bytes、17,214 tris；Medium 起點送繪 8,904 個場景實例三角形。東京與模組測試 28/28、型別及正式建置通過。Chrome WebGL 於 664、2050、3900、4936、7290、9960 m 量得整幀 draw calls 為 Medium 241–429、High 274–528。未重新擷取畫面或測量實機 GPU。
 - [x] Review the Coast, Neon Downtown and Sky Spiral production plans, the Tokyo course brief, the shared Blender pipeline, and the 3× asset catalogue at its pinned commit.
 - [x] Draw and review scene references for the aerial route, scramble crossing, construction S/U bends, rail underpass and lattice tower. Four ImageGen originals and prompts are in `assets-src/tokyo-afterdark/ref/`.
 - [x] Measure and pin the 10 km layout. `tests/tokyo-route.test.js` failed all three acceptance tests first and passed with the S and 180° U turns, straight rail and finish approaches, and isolated record keys. The focused route, parity, run-out, record and module-size suites passed 31/31.

@@ -28,6 +28,14 @@ def frontage(piece, style, *, medium=False):
             piece.add([(bottom - .055, -y, 5.826), (bottom + .055, -y, 5.826),
                        (top + .035, 0, 7.526), (top - .035, 0, 7.526)],
                       [(0, 1, 2, 3)], "586170")
+    for side in (-1, 1):
+        # Lead-in views expose the side walls before the front comes into view.
+        wall = side * width / 2
+        panel(piece, -.48, wall + side * .026, 4.32, 2.26, 1.35, side,
+              timber, along_y=True)
+        for offset, glass in ((-.53, "716454"), (.53, "bd9f75")):
+            panel(piece, -.48 + offset, wall + side * .044, 4.32, .94, 1.15,
+                  side, glass, along_y=True)
     for level in (1.6, 4.32):
         for center in (-width / 4, width / 4):
             panel(piece, center, front - .02, level, 3.15, 1.55, -1, timber)
@@ -36,13 +44,19 @@ def frontage(piece, style, *, medium=False):
                       .81, 1.37, -1, "dfab69" if pane != 0 else "845f43")
             if not medium and (not shop or level > 3):
                 panel(piece, center, front - .063, level - .16, 2.85, .09, -1, timber)
-                for screen in (-1.18, -.73, -.22, .22, .73, 1.18):
+                for screen in (-.96, -.48, .48, .96):
                     panel(piece, center + screen, front - .065, level, .065, 1.39, -1, timber)
-    piece.box((0, front - .4, 2.94), (width + .4, 1.05, .18), tile)
+    # Cantilevered lean-to eaves slope down to a timber fascia above the street.
+    eave = width / 2 + .2
+    far, near = front - .925, front + .125
+    awning = [(-eave, far, 2.79), (eave, far, 2.79), (eave, far, 2.94),
+              (-eave, far, 2.94), (-eave, near, 3.27), (eave, near, 3.27)]
+    piece.add(awning, [(3, 2, 5, 4), (0, 3, 4), (1, 5, 2), (4, 5, 1, 0)], tile)
+    piece.add(awning[:4], [(0, 1, 2, 3)], timber)
     if shop:
         for i in range(6):
             x = (i - 2.5) * .69
-            panel(piece, x, front - .91, 2.37, .65, .85, -1, "344761" if i % 2 else "27354a")
+            panel(piece, x, front - .91, 2.37 + (i % 3) * .027, .65, .85, -1, "344761" if i % 2 else "27354a")
             if not medium:
                 panel(piece, x, front - .922, 2.11, .56, .054, -1, "b8b196")
         piece.cylinder(width / 2 - .4, front - .85, 1.85, .23, .59, "ffb664", sides=6, light=2)

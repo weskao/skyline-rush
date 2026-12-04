@@ -53,6 +53,21 @@ def stair_canopy(piece, width=4.5, depth=5.2, steps=7, *, detail=True):
         piece.box((x, 0, .98), (.085, 3.46, .61), JADE)
         piece.box((x, 0, 1.31), (.14, 3.68, .075), INK)
     if detail:
+        for side in (-1, 1):
+            x = side * width * .325
+            for step in (0, 3, 6):
+                y = -1.80 + step * .43
+                height = (step + 1) * .095
+                piece.box((x, y, height + .40), (.055, .055, .80), "899b9b")
+            piece.beam((x, -1.83, .895), (x, .80, 1.465), .065, "b6c4bc")
+            piece.beam((x, .80, 1.465), (x, 1.52, 1.465), .065, "b6c4bc")
+        for y in (.90, 1.02, 1.14):
+            piece.box((0, y, steps * .095 + .008), (width * .62, .065, .016), "d5ab54")
+        # Hanging exit panel below the leading fascia, legible beneath the eave.
+        piece.box((0, -2.20, 2.81), (1.32, .09, .32), NAVY)
+        for x in (-.53, .53):
+            piece.box((x, -2.20, 2.99), (.035, .04, .19), INK)
+        exit_sign(piece, -.05, -2.255, 2.81, .21)
         for x in (-1.35, -.67, 0, .67, 1.35):
             for (a, za), (b, zb) in zip(profile, profile[1:]):
                 piece.beam((x, a, za + .014), (x, b, zb + .014), .034, INK)
@@ -103,18 +118,37 @@ def kiosk(piece, width=3.5, depth=2.18, *, detail=True):
                        (1, 5, 7, 3), (0, 4, 5, 1), (2, 3, 7, 6)], JADE)
     if not detail:
         return
-    for row in range(4):
-        for col in range(12):
-            x = (col - 5.5) * (width / 12)
+    for row in range(3):
+        for col in range(7):
+            x = (col - 3) * (width / 7)
             tone = ("c4bdb0", "bbbaa9", "a8b4ab", "d3c7b5")[(row * 3 + col * 7) % 4]
-            piece.box((x, front - .005, .29 + row * .178), (width / 12 - .014, .045, .159), tone)
+            piece.box((x, front - .005, .32 + row * .23), (width / 7 - .018, .045, .205), tone)
     for side in (-1, 1):
-        for row in range(4):
-            for col in range(6):
-                piece.box((side * (width / 2 + .009), (col - 2.5) * .33, .29 + row * .178),
-                          (.040, .315, .159), TILE)
-    for x in (-1.1, -.79, .79, 1.1):
-        piece.box((x, front + .57, 1.76), (.20, .14, .31), "b68251")
+        for row in range(3):
+            for col in range(4):
+                piece.box((side * (width / 2 + .009), (col - 1.5) * .50, .32 + row * .23),
+                          (.040, .48, .205), TILE)
+    # Split noren panels fold forward from the rod and leave the counter open below.
+    piece.box((0, front - .07, 2.39), (width - .36, .06, .065), WOOD)
+    for index in range(5):
+        x = (index - 2) * .57
+        drop = (.35, .38, .36, .39, .35)[index]
+        fold = .055 if index % 2 else .082
+        cloth = [(x + dx, front - .09 - dy, 2.39 - dz)
+                 for dy, dz in ((0, 0), (fold, drop))
+                 for dx in (-.27, 0, .27)]
+        # Thicken the cloth so its back and folded edges remain visible.
+        back = [(a, b + .015, c) for a, b, c in cloth]
+        cloth[4] = (x, cloth[4][1] - .045, cloth[4][2] + .035)
+        back[4] = (x, back[4][1] - .045, back[4][2] + .035)
+        faces = [(0, 3, 4, 1), (1, 4, 5, 2), (6, 7, 10, 9), (7, 8, 11, 10),
+                 (0, 1, 7, 6), (1, 2, 8, 7), (2, 5, 11, 8), (5, 4, 10, 11),
+                 (4, 3, 9, 10), (3, 0, 6, 9)]
+        piece.add(cloth + back, faces, ("36526a", "426075")[index % 2])
+    piece.box((0, front + .47, 1.78), (width - .64, .38, .075), WOOD)
+    for x, height, tone in ((-1.06, .25, "a85938"), (-.76, .31, "e1ce9d"), (.92, .27, "718775")):
+        piece.cylinder(x, front + .47, 1.82, .12, height, tone)
+        piece.cylinder(x, front + .47, 1.82 + height, .125, .035, INK)
     for x in (-1.25, 0, 1.25):
         lantern(KioskLantern(piece), x, front - .47, 2.68, .51, "amber")
     for i in range(11):
@@ -122,6 +156,23 @@ def kiosk(piece, width=3.5, depth=2.18, *, detail=True):
         piece.beam((x, front - .65, 2.707), (x, .92, 3.082), .026, NAVY)
     for z in (1.23, 1.53, 1.83, 2.13):
         piece.box((0, -front + .012, z), (width * .77, .056, .15), WOOD)
+
+
+def exit_sign(piece, x, y, z, size, facing=1):
+    """Model the stroke groups of 出口 on a pedestrian-scale sign."""
+    def bar(a, b, w, h):
+        piece.box((x + facing * a * size, y, z + b * size),
+                  (w * size, .012, h * size), TILE, SIGN)
+
+    bar(-.47, 0, .11, .94)
+    for level in (-.40, .02):
+        bar(-.47, level, .69, .10)
+        for post in (-.76, -.18):
+            bar(post, level + .11, .10, .29)
+    for post in (.14, .72):
+        bar(post, 0, .10, .64)
+    for level in (-.31, .31):
+        bar(.43, level, .67, .10)
 
 
 def wayfinding_pylon(piece, width=.76, height=2.66, *, detail=True):
@@ -136,12 +187,16 @@ def wayfinding_pylon(piece, width=.76, height=2.66, *, detail=True):
         if not detail:
             continue
         y = side * .199
-        piece.box((0, y, height - .32), (.23, .018, .10), TILE, SIGN)
+        piece.box((0, y, height - .32), (.45, .018, .24), INK)
+        exit_sign(piece, 0, y + side * .018, height - .32, .185, -side)
         piece.box((0, y, 1.57), (.39, .02, .046), JADE, SIGN)
         for x in (-.18, 0, .18):
             piece.box((x, y + side * .015, 1.57), (.055, .020, .090), TILE, SIGN)
-        for z in (1.37, 1.26):
-            piece.box((-.11 * side, y, z), (.15, .022, .027), TILE)
+        x0, x1 = .115 * side, -.045 * side
+        piece.beam((x0, y, 1.36), (x1, y, 1.49), .024, "d79854")
+        piece.box((x1, y, 1.52), (.024, .024, .08), "d79854")
+        for x, z in ((x0, 1.36), (x1, 1.49)):
+            piece.box((x, y + side * .014, z), (.043, .016, .043), TILE)
         x = .155 * side
         piece.beam((x, y, 1.80), (x, y, 1.95), .031, TILE, SIGN)
         for offset in (-.059, .059):

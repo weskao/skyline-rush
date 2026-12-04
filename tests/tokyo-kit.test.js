@@ -301,3 +301,27 @@ test('Tokyo roadside rail keeps its obstacle envelope and vending uses human-sca
     layer.detach();
   }
 });
+
+test('Tokyo street lamps reuse the authored fixture geometry and materials across road chunks', async () => {
+  const layer = createTokyoScenery();
+  layer.attach(await source());
+  try {
+    layer.show(true);
+    const lamps = ['medium', 'high'].map(quality => layer.roadside('tokyo-lamp', 1, quality, []));
+    assert.ok(lamps.every(lamp => lamp?.getObjectByName('street_lamp')));
+    const meshes = lamps.map(lamp => {
+      const parts = [];
+      lamp.traverse(child => { if (child.isMesh) parts.push(child); });
+      return parts;
+    });
+    assert.equal(meshes[0].length, 2, 'metalwork and luminous diffuser');
+    meshes[0].forEach((mesh, i) => {
+      assert.equal(mesh.geometry, meshes[1][i].geometry);
+      assert.equal(mesh.material, meshes[1][i].material);
+    });
+    const box = new Box3().setFromObject(lamps[0]);
+    assert.ok(Math.abs(box.min.y) < .01 && box.max.y > 6 && box.max.y < 9);
+  } finally {
+    layer.detach();
+  }
+});

@@ -102,6 +102,14 @@ export function tokyoPlacements(): TokyoPlacement[] {
       }
     }
   }
+  // Small blocks carry the station shopping street into the quieter return boulevard.
+  for (const start of [5610, 6060, 6680, 7290, 8020, 8660]) {
+    const side = start % 4 === 0 ? -1 : 1;
+    for (const [plot, piece] of frontages.entries()) {
+      rows.push({ piece, at: start + plot * 17, lateral: side * (23 + plot % 2),
+        yaw: -side * Math.PI / 2, scale: [1.06, .98, 1] });
+    }
+  }
   for (let at = 9100; at < 10_600; at += 62) {
     rows.push({ piece: 'office_mid', at, lateral: 38, yaw: -Math.PI / 2, scale: [.89, .64 + (at % 190) / 210, .89] });
     rows.push({ piece: 'retail_corner', at: at + 28, lateral: 31, yaw: -Math.PI / 2, scale: [.74, .53, .78] });

@@ -8,9 +8,9 @@
 
 **Parts and silhouettes**
 
-- Stair canopy: raised stair flight and landing, masonry cheeks, four steel posts, jade side inserts, broad curved standing-seam roof and amber strip lights.
-- Kiosk: tiled plinth and sides, inset timber counter and open hatch, large overhanging sloped awning, and three hanging amber lanterns.
-- Wayfinding pylon: beveled footing, tall capped navy blade, jade header and route line, with arrows and generic transit diagrams on both faces.
+- Stair canopy: raised stair flight and landing, masonry cheeks, four steel posts, jade side inserts, sloped steel handrails, ochre tactile landing strips, a hanging 出口 sign, a curved standing-seam roof and amber strip lights.
+- Kiosk: tiled plinth and sides, inset timber counter and open hatch, five folded indigo noren panels, lidded counter canisters, a sloped awning and three hanging amber lanterns.
+- Wayfinding pylon: beveled footing, tall capped navy blade, backlit 出口 headers, direction arrows and two-colour interchange diagrams on both faces.
 
 **Materials** · Navy enamel and slate, jade accents, amber practicals, warm wood and cream tiles. Surface colours are modelled with vertex colours and emissive materials. No brand marks, textures, baked lighting, or external scans.
 

@@ -11,7 +11,7 @@ export const TOKYO_MEDIUM_PIECES: Partial<Record<(typeof TOKYO_PIECES)[number], 
   commuter_car: 'commuter_car_medium', house_gable: 'house_gable_medium',
   house_hip: 'house_hip_medium', noren_shop: 'noren_shop_medium',
 };
-export const TOKYO_ROADSIDE_PIECES = ['street_vending', 'street_viaduct', 'street_rail_bed'] as const;
+export const TOKYO_ROADSIDE_PIECES = ['street_vending', 'street_viaduct', 'street_rail_bed', 'street_lamp'] as const;
 
 export const TOKYO_MODEL: ModelManifestEntry = {
   id: TOKYO_MODEL_ID,
@@ -19,10 +19,10 @@ export const TOKYO_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/tokyo-afterdark/tokyo-afterdark.blend',
     script: 'assets-src/tokyo-afterdark/build.py',
-    masterSha256: '6c997ef77ce96b1d2eda1f9d8ce6955b7707005430e18cecff001f1d034e1b06',
-    scriptSha256: 'ca536523d5f19cd196e92282184a606f220be35e3e1642b02d3050a22dcbf33a',
+    masterSha256: '57f4eb865a63d3051d891c8bf0e5d87a4ac65c2ee36b39c9d19ba9e0562a8962',
+    scriptSha256: 'ec9041aef4f14947a551e725927ed8b40f40f1d5db9fcfae7b66d8b856712a06',
   },
-  glb: { sha256: '5f09ad2115695aa19bc26d045c03c650356532bc6eb9f830b326b849183614f1', bytes: 310_688 },
+  glb: { sha256: '66261c53ffcfff8740fdb7cdca20452795e34b551b1ef179a9508e4f1c6d3322', bytes: 287_328 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.2.3',

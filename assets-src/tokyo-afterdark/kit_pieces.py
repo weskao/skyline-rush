@@ -34,13 +34,22 @@ def tower(piece, far=False):
             steel = "ea6946" if orange else "e3d5c0"
             wash = 4 if z < 72 else 0
             piece.beam(low[i], high[i], 2.5 if z < 55 else 1.5, steel, wash)
-            piece.beam(low[i], low[j], .95, steel, wash)
-            piece.beam(low[i], high[j], .58 if z < 101 else .42, steel)
+            if z >= 27:
+                piece.beam(low[i], low[j], .95, steel, wash)
+                piece.beam(low[i], high[j], .58 if z < 101 else .42, steel)
+                if not far:
+                    piece.beam(low[j], high[i], .58 if z < 101 else .42, steel)
             if not far:
-                piece.beam(low[j], high[i], .58 if z < 101 else .42, steel)
-                for u in (.18, .59):
-                    point = tuple(a + u * (b - a) for a, b in zip(low[i], high[i]))
-                    piece.box(point, (.92, .92, .82), RED, 3)
+                if z in (27, 55, 89, 119):
+                    # Navigation lamps sit outside the corner columns.
+                    x, y = corners[i]
+                    piece.box((x * (r + .8), y * (r + .8), z + .7), (1.4, 1.4, .9), RED, 3)
+    # The four curved lower portals give the landmark its recognizable silhouette.
+    for side in (-1, 1):
+        arch = [(-29.9, 15), (-18, 26), (-7, 30), (7, 30), (18, 26), (29.9, 15)]
+        for (a, za), (b, zb) in zip(arch, arch[1:]):
+            piece.beam((a, side * (35 - za * .34), za), (b, side * (35 - zb * .34), zb), 1.25, RED, 4)
+            piece.beam((side * (35 - za * .34), a, za), (side * (35 - zb * .34), b, zb), 1.25, RED, 4)
     for height, width in [(88, 31), (132, 14)]:
         piece.tier(height, (width - 3, width - 3), 1.5, 3, RED, top_size=(width, width))
         piece.tier(height + 1.5, (width, width), 4.8, 3, GLASS)
@@ -48,8 +57,9 @@ def tower(piece, far=False):
         for side in (-1, 1):
             for n in range(-3, 4):
                 window = n * (width - 6) / 7
-                piece.box((window, side * (width / 2 + .01), height + 4), ((width - 6) / 8, .17, 2.5), WARM, 2)
-                piece.box((side * (width / 2 + .01), window, height + 4), (.17, (width - 6) / 8, 2.5), WARM, 2)
+                for along_y in (False, True):
+                    panel(piece, window, side * (width / 2 + .06), height + 4,
+                          (width - 6) / 8, 2.5, side, WARM, 2, along_y=along_y)
     piece.cylinder(0, 0, 145, 2.35, 5.5, RED, top=1.8)
     for i in range(5):
         piece.cylinder(0, 0, 150 + i * 3.2, 1.4 - i * .16, 3.2, RED if i % 2 else "e4d1ae",
@@ -87,17 +97,23 @@ def commercial_front(piece, shape, medium):
         for index, fraction in enumerate(bays):
             x = width * fraction
             lit = index in (0, 2, 3)
+            if index == 1 and (not medium or side < 0):
+                # Three indigo noren leaves hang forward of the recessed shop glazing.
+                for leaf in (-1, 0, 1):
+                    panel(piece, x + leaf * .98, frontage + side * .52, 3.55,
+                          .92, .78 - abs(leaf) * .1, side, "324e64")
             if not medium:
                 panel(piece, x, frontage, 2.26, width * .165, 3.45, side, "403b3a")
                 panel(piece, x, frontage + side * .07, 1.04, width * .14, .11, side, "3c3834")
             panel(piece, x, frontage + side * .04, 2.34,
                   width * .137, 3.02, side, "ffe1a2" if lit else "78858a", 2 if lit else 0)
-            panel(piece, x, frontage + side * .88, 4.11, width * .144, .41, side,
-                  "575044" if index % 2 else "c3a880")
+            if not medium or side < 0:
+                panel(piece, x, frontage + side * .88, 4.11, width * .144, .41, side,
+                      "575044" if index % 2 else "c3a880")
             if not medium:
                 for mullion in (-1, 0, 1):
-                    piece.box((x + mullion * width * .036, frontage + side * .063, 2.53),
-                              (.075, .09, 2.64), "3a3530")
+                    panel(piece, x + mullion * width * .036, frontage + side * .10, 2.53,
+                          .095, 2.64, side, "3a3530")
         for floor in range(floors - 1):
             base = eave + floor * 3.2
             if not medium:
@@ -143,24 +159,33 @@ def facade(piece, shape, medium=False):
     else:
         piece.tier(4.75, (width - .9, depth - 1), height - 7, 2.4, GLASS)
     piece.tier(height - 1.1, (width * (.46 if shape == "tall" else .92), depth - 2), 1.2, 1, DARK)
+    for side in ((-1,) if medium else (-1, 1)):
+        # Set the ground-floor lobby into the podium under a projecting metal canopy.
+        face = side * (depth / 2 + .04)
+        panel(piece, 0, face, 2.2, width * .44, 3.2, side, "172331")
+        for x in (-.13, -.044, .044, .13):
+            panel(piece, x * width, face + side * .035, 2.24, width * .078, 2.72, side, "b49b70")
+        piece.box((0, face, 4.03), (width * .49, 1.7, .23), METAL)
     if medium:
         facade_medium(piece, shape, width, depth, height)
         return
     for level in range(2, int(height / 3.6)):
         z = level * 3.6 + .4
-        frontage = (width - 2 if shape != "tall" or z < 63 else width - 8) * .5
-        if shape == "tall" and z > 84:
-            frontage = width * .2
+        upper = shape == "tall" and z >= 4.75 + height * .63
+        crown = shape == "tall" and z >= 4.75 + height * .88
+        frontage = ((width * .42 if crown else width - 7 if upper else width - 2) / 2
+                    if shape == "tall" else (width - .9) / 2)
+        offset_x, offset_y = (4, 2) if crown else (2, 1) if upper else (0, 0)
+        half_depth = (depth - (9 if crown else 3 if upper else 2 if shape == "tall" else 1)) / 2
         for sign in (-1, 1):
-            face = sign * (depth * .5 - (.44 if shape != "tall" else 1.1))
-            face -= sign * (1.4 if shape == "tall" and z > 63 else 0)
+            face = offset_y + sign * (half_depth + .04)
             for i in range(-4, 5):
-                x = i * frontage / 4.8
+                x = offset_x + i * frontage / 4.8
                 if rng.random() < .37:
                     continue
                 light = 1 if rng.random() > .18 else 2
                 panel(piece, x, face + sign * .075, z, frontage / 6.1, .68, sign, "add7e1", light)
-            piece.box((0, face, z - 1), (frontage * 2, .38, .17), METAL)
+            panel(piece, offset_x, face, z - 1, frontage * 2 - 2.6, .18, sign, METAL)
             if shape == "mid" or z < 58:
                 flank = sign * (width - (2 if shape == "tall" else .9)) / 2
                 for off in (-.28, -.04, .19):
@@ -183,7 +208,10 @@ def rail_span(piece, *, high=False):
         for end in (-1, 1):
             panel(piece, x, end * 2.05, 1.37, 2.8, .75, end, DARK)
             for stripe in (-1, 0, 1):
-                panel(piece, x + stripe * .86, end * 2.07, 1.37, .38, .64, end, YELLOW)
+                a = x + stripe * .86
+                y = end * 2.07
+                points = [(a - .33, y, 1.05), (a, y, 1.05), (a + .33, y, 1.69), (a, y, 1.69)]
+                piece.add(points, [(0, 1, 2, 3) if end < 0 else (3, 2, 1, 0)], YELLOW)
         piece.box((side * 13.9, 0, 6.64), (.8, 27.96, .45), METAL)
         for y in (-7, 7):
             piece.box((side * 10.7, y, 6.35), (.46, 3.8, .13), WARM, 2)
@@ -206,7 +234,7 @@ def rail_span_detail(piece):
     """Optional High trim in the rail_span frame, using just Street structure."""
     for side in (-1, 1):
         for y in (-10.5, -3.5, 3.5, 10.5):
-            piece.box((side * 17.4, y, 7.46), (.26, .17, .77), "646e7b")
+            piece.beam((side * 17.20, y - .36, 7.09), (side * 17.44, y + .36, 7.83), .18, "89939b")
         for y in (-7, 7):
             piece.box((side * 10.7, y, 6.59), (.81, 4.2, .39), DARK)
         piece.box((side * 15.3, 0, 6.21), (3.5, 4.55, .25), METAL)
@@ -246,6 +274,9 @@ def train(piece, *, high=False):
         panel(piece, 0, end * 11.76, 2.14, .79, 1.93, end, DARK)
         panel(piece, 0, end * 11.78, 2.38, .54, .9, end, window_tint)
         panel(piece, 0, end * 11.78, 2.97, .57, .14, end, WARM, 2)
+        for x in (-.92, .92):
+            panel(piece, x, end * 11.765, 2.40, .72, .73, end, "536b77")
+            panel(piece, x, end * 11.775, 2.64, .69, .12, end, "a7b5b4")
         for x in (-1.34, 1.34):
             piece.box((x, y, .94), (.24, .13, .24), WARM, 2)
             panel(piece, x * .73, end * 11.76, .94, .2, .15, end, RED)
@@ -269,16 +300,33 @@ def crane(piece):
             piece.beam((i + 2, y, 51.1), (i + 4, y, 49.3), .16, YELLOW)
     piece.box((-11.65, 0, 49.5), (3.4, 1.7, 2.3), STONE)
     piece.box((2.3, -1.45, 50.65), (2.5, 1.7, 2.3), GLASS)
+    panel(piece, 2.3, -2.32, 50.75, 1.91, 1.52, -1, "aebbb6")
+    panel(piece, 2.3, -2.34, 50.75, .12, 1.55, -1, DARK)
+    for x in (-12.5, -11.65, -10.8):
+        panel(piece, x, -.87, 49.53, .09, 2.18, -1, DARK)
     piece.beam((0, 0, 54), (24, 0, 51.1), .12, DARK)
     piece.beam((0, 0, 54), (-13, 0, 51.1), .12, DARK)
     piece.beam((19, 0, 49), (19, 0, 33), .09, METAL)
     piece.box((19, 0, 32.8), (.55, .55, .71), YELLOW)
+    piece.beam((19, 0, 32.52), (19.38, 0, 31.91), .22, DARK)
+    piece.beam((19.38, 0, 31.91), (19.72, 0, 32.28), .22, DARK)
     piece.box((0, 0, 54.1), (.64, .64, .39), RED, 3)
 
 
 def barrier(piece, medium=False):
     piece.tier(0, (1.36, 11.7), .35, .15, STONE, top_size=(.62, 11.7))
     piece.tier(.35, (.62, 11.7), .88, .11, STONE, top_size=(.44, 11.7))
+    for side in (-1, 1):
+        for y in (-3.9, 0, 3.9):
+            x = side * .35
+            panel(piece, y, x, .78, 2.42, .62, side, DARK, along_y=True)
+            for j in (-.67, .18):
+                tip = y + j
+                face = x + side * .015
+                corners = [(face, tip + a, .78 + b) for a, b in
+                           ((-.29, -.26), (.04, -.26), (.29, 0), (.04, .26), (-.29, .26), (-.04, 0))]
+                faces = [(0, 1, 2, 5), (5, 2, 3, 4)]
+                piece.add(corners, faces if side > 0 else [f[::-1] for f in faces], YELLOW)
     if medium:
         for y in (-4.4, 0, 4.4):
             piece.box((0, y, 1.36), (.22, .20, .22), WARM, 2)
@@ -286,13 +334,6 @@ def barrier(piece, medium=False):
     for y in (-4.4, 0, 4.4):
         piece.box((0, y, 1.4), (.24, .3, .38), METAL)
         piece.box((0, y, 1.61), (.22, .19, .23), WARM, 2)
-    for side in (-1, 1):
-        for y in (-3.9, 0, 3.9):
-            x = side * .35
-            piece.box((x, y, .78), (.09, 2.42, .62), DARK)
-            for j in (-.63, .18):
-                piece.beam((x + side * .056, y + j - .15, .49), (x + side * .056, y + j + .15, .78), .16, YELLOW)
-                piece.beam((x + side * .056, y + j + .15, .78), (x + side * .056, y + j - .15, 1.04), .16, YELLOW)
 
 
 def service_hall(piece):
@@ -304,8 +345,14 @@ def service_hall(piece):
             y = sign * 13.55
             piece.box((x, y, 3), (8, .14, 4.6), DARK)
             for z in (1.3, 1.8, 2.3, 2.8, 3.3, 3.8, 4.3, 4.8):
-                piece.box((x, y + sign * .15, z), (7.65, .14, .11), STONE)
+                panel(piece, x, y + sign * .12, z, 7.65, .095, sign, STONE)
             piece.box((x, y + sign * .4, 5.75), (3.8, .7, .25), WARM, 2)
+        flank = sign * 10.03
+        for y in (-8.4, -2.8, 2.8, 8.4):
+            panel(piece, y, flank, 4.6, 4.3, 1.52, sign, DARK, along_y=True)
+            for leaf in (-1, 1):
+                panel(piece, y + leaf, flank + sign * .035, 4.62, 1.8, 1.14, sign,
+                      "a99b79" if y < 0 else "536773", along_y=True)
     piece.tier(7.65, (15, 6), 3.4, .22, "6b3f3e", at=(-.5, 3.8))
     for i in range(-6, 7):
         piece.box((i, .79, 9.35), (.13, .15, 3.24), METAL)

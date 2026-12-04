@@ -15,7 +15,7 @@ const WINDOW = 65;
 const BACK = 200;
 const AHEAD = 1200;
 const drafts = tokyoPlacements();
-const roadsidePieces = { train: 'commuter_car', 'rail-viaduct': 'street_viaduct', vending: 'street_vending' } as const;
+const roadsidePieces = { train: 'commuter_car', 'rail-viaduct': 'street_viaduct', vending: 'street_vending', 'tokyo-lamp': 'street_lamp' } as const;
 type Piece = (typeof TOKYO_PIECES)[number];
 type KitMesh = Mesh<BufferGeometry, MeshStandardMaterial>;
 type Pool = { sources: KitMesh[]; instances: InstancedMesh[]; count: number };
@@ -121,10 +121,10 @@ export function createTokyoScenery() {
       }
       const obstacle = new Box3();
       for (const part of parts) obstacle.union(part);
-      // Vending is decorative; only the trains and piers retain the legacy obstacle envelope.
+      // Trains and piers retain their legacy collision envelopes.
       fitted = new Group();
       fitted.name = 'Tokyo roadside ' + kind;
-      fitted.add(kind === 'vending' ? model : fitTo(model, obstacle));
+      fitted.add(kind === 'train' || kind === 'rail-viaduct' ? fitTo(model, obstacle) : model);
       roadsideModels.set(key, fitted);
     }
     const result = fitted.clone();
