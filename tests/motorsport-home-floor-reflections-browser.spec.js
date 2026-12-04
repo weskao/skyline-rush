@@ -27,9 +27,13 @@ test('the desktop showroom projects warm window light onto the metal floor', asy
   };
   const lit = sample(.874, .72);
   const shade = sample(.922, .72);
+  const innerEdge = sample(.84, .72);
   const foreground = sample(.905, .83);
   expect(lit.r - shade.r, 'a distinct warm streak rather than a uniform blue-grey floor').toBeGreaterThan(19);
   expect(lit.r - lit.b, 'warm reflected glass contrasts with blue steel').toBeGreaterThan(10);
   expect(lit.r - foreground.r, 'the sheen subsides before the action deck').toBeGreaterThan(25);
+  expect(innerEdge.r - innerEdge.b, 'the copper sheen extends inward across the floor').toBeGreaterThan(9);
+  expect(shade.b - shade.r, 'steel next to the sheen stays cool').toBeGreaterThan(9);
+  await expect(page.locator('#start-button')).toBeInViewport({ ratio: 1 });
   await expect(page.locator('#start-button')).toBeEnabled();
 });
