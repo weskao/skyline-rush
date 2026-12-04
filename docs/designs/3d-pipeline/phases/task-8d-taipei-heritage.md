@@ -8,11 +8,11 @@ Part of [task-8-track-look-shared-plan.md](task-8-track-look-shared-plan.md) · 
 
 Concept art and mood reference only (rule item 7). No concept-board panel exists for this track.
 
-- [01-aerial-overview.webp](../track-profile/taipei/01-aerial-overview.webp): dusk city with heritage landmarks and a river.
-- [02-presidential-office-boulevard.webp](../track-profile/taipei/02-presidential-office-boulevard.webp), [03-historic-city-gate.webp](../track-profile/taipei/03-historic-city-gate.webp),
-  [04-temple-market-chicane.webp](../track-profile/taipei/04-temple-market-chicane.webp), [05-riverside-return.webp](../track-profile/taipei/05-riverside-return.webp).
-- [06-route-plan.svg](../track-profile/taipei/06-route-plan.svg), [07-longitudinal-profile.svg](../track-profile/taipei/07-longitudinal-profile.svg),
-  [08-cross-section.svg](../track-profile/taipei/08-cross-section.svg).
+- [01-aerial-overview.webp](../track-profiles/taipei/01-aerial-overview.webp): dusk city with heritage landmarks and a river.
+- [02-presidential-office-boulevard.webp](../track-profiles/taipei/02-presidential-office-boulevard.webp), [03-historic-city-gate.webp](../track-profiles/taipei/03-historic-city-gate.webp),
+  [04-temple-market-chicane.webp](../track-profiles/taipei/04-temple-market-chicane.webp), [05-riverside-return.webp](../track-profiles/taipei/05-riverside-return.webp).
+- [06-route-plan.svg](../track-profiles/taipei/06-route-plan.svg), [07-longitudinal-profile.svg](../track-profiles/taipei/07-longitudinal-profile.svg),
+  [08-cross-section.svg](../track-profiles/taipei/08-cross-section.svg).
 - Look items: dusk, a red-brick office building with a central tower on a palm boulevard, a historic city gate,
   a lantern-lit temple street, a tall tower in the skyline, a riverside return.
 

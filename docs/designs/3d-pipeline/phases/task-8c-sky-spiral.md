@@ -10,11 +10,11 @@ device-dependent line below is open.
 
 Concept art and mood reference only (rule item 7). No concept-board panel exists for this track.
 
-- [01-aerial-overview.webp](../track-profile/spiral/01-aerial-overview.webp): tall white tower, banked helix, cloud sea.
-- [02-tower-approach.webp](../track-profile/spiral/02-tower-approach.webp), [03-banked-tower-helix.webp](../track-profile/spiral/03-banked-tower-helix.webp),
-  [04-launch-gap.webp](../track-profile/spiral/04-launch-gap.webp), [05-cloud-slalom.webp](../track-profile/spiral/05-cloud-slalom.webp).
-- [06-route-plan.svg](../track-profile/spiral/06-route-plan.svg), [07-longitudinal-profile.svg](../track-profile/spiral/07-longitudinal-profile.svg),
-  [08-cross-section.svg](../track-profile/spiral/08-cross-section.svg).
+- [01-aerial-overview.webp](../track-profiles/spiral/01-aerial-overview.webp): tall white tower, banked helix, cloud sea.
+- [02-tower-approach.webp](../track-profiles/spiral/02-tower-approach.webp), [03-banked-tower-helix.webp](../track-profiles/spiral/03-banked-tower-helix.webp),
+  [04-launch-gap.webp](../track-profiles/spiral/04-launch-gap.webp), [05-cloud-slalom.webp](../track-profiles/spiral/05-cloud-slalom.webp).
+- [06-route-plan.svg](../track-profiles/spiral/06-route-plan.svg), [07-longitudinal-profile.svg](../track-profiles/spiral/07-longitudinal-profile.svg),
+  [08-cross-section.svg](../track-profiles/spiral/08-cross-section.svg).
 - Look items: day sky with cirrus, a white tower with a blue light strip, banked helix road with blue rail lights,
   a cloud sea below, floating spire platforms, an S-bend sky deck with chevron signs.
 - The procedural scene in `src/sky-scene.js` shares the detailed look's default daylight. It renders its sky and

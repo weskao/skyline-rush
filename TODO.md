@@ -1,7 +1,7 @@
 # 東京夜行 — Tokyo Afterdark 3D course
 
 - [x] Review the Coast, Neon Downtown and Sky Spiral production plans, the Tokyo course brief, the shared Blender pipeline, and the 3× asset catalogue at its pinned commit.
-- [x] Draw and review scene references for the aerial route, scramble crossing, construction S/U bends, rail underpass and lattice tower. Four ImageGen originals and prompts are in `docs/designs/3d-pipeline/track-profile/tokyo/`.
+- [x] Draw and review scene references for the aerial route, scramble crossing, construction S/U bends, rail underpass and lattice tower. Four ImageGen originals and prompts are in `docs/designs/3d-pipeline/track-profiles/tokyo/`.
 - [x] Measure and pin the 10 km layout. `tests/tokyo-route.test.js` failed all three acceptance tests first and passed with the S and 180° U turns, straight rail and finish approaches, and isolated record keys. The focused route, parity, run-out, record and module-size suites passed 31/31.
 - [x] Build the route greybox in Blender 5.2.3 from the live road frame. Saved the editable master and inspected five clay views. Adjusted overhead bounds and the tower camera setback after the first render.
 - [x] Model and render the crossing, tower, railway and construction kit in Blender. Inspect wet-road contrast, the tower silhouette and the uncluttered crossing. Saved editable kit and assembled night-scene masters.

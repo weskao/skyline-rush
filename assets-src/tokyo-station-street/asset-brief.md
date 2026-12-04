@@ -2,7 +2,7 @@
 
 **Asset** · PR_TokyoStationStreet, three static roadside props.
 
-**Views** · The existing Tokyo Afterdark crossing concept shows warm timber kiosks against blue steel and dark glazing. The rail panel shows amber strips under concrete and a jade stripe. Aerial and construction concepts inform district palette and scale cues. See the four production concepts in `../../docs/designs/3d-pipeline/track-profile/tokyo/`. These are perspective mood references with independent cameras. Only the kiosk has a direct silhouette cue. All three props have original dimensions and unseen sides.
+**Views** · The existing Tokyo Afterdark crossing concept shows warm timber kiosks against blue steel and dark glazing. The rail panel shows amber strips under concrete and a jade stripe. Aerial and construction concepts inform district palette and scale cues. See the four production concepts in `../../docs/designs/3d-pipeline/track-profiles/tokyo/`. These are perspective mood references with independent cameras. Only the kiosk has a direct silhouette cue. All three props have original dimensions and unseen sides.
 
 **Scale and proportions** · The design uses a 2.1 m doorway as a human-scale cue. The canopy spans 4.5 m between its outside roof edges and clears 2.5 m over the raised landing at its high end. A 3.1 m tile-and-timber kiosk puts its counter at about 1 m. The 2.66 m pylon has a 0.76 m wide panel. These are authored dimensions inferred from pedestrian architecture. The runtime contract measures the exported bounds.
 

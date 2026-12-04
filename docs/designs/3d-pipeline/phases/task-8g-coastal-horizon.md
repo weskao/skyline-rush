@@ -8,11 +8,11 @@ Part of [task-8-track-look-shared-plan.md](task-8-track-look-shared-plan.md) · 
 
 Concept art and mood reference only (rule item 7). No concept-board panel exists for this track.
 
-- [01-aerial-overview.webp](../track-profile/coastal/01-aerial-overview.webp): golden hour, rocky headlands, lighthouse, surf.
-- [02-lighthouse-rise.webp](../track-profile/coastal/02-lighthouse-rise.webp), [03-windward-headland.webp](../track-profile/coastal/03-windward-headland.webp),
-  [04-sea-wall-turn.webp](../track-profile/coastal/04-sea-wall-turn.webp), [05-sheltered-bay.webp](../track-profile/coastal/05-sheltered-bay.webp).
-- [06-route-plan.svg](../track-profile/coastal/06-route-plan.svg), [07-longitudinal-profile.svg](../track-profile/coastal/07-longitudinal-profile.svg),
-  [08-cross-section.svg](../track-profile/coastal/08-cross-section.svg).
+- [01-aerial-overview.webp](../track-profiles/coastal/01-aerial-overview.webp): golden hour, rocky headlands, lighthouse, surf.
+- [02-lighthouse-rise.webp](../track-profiles/coastal/02-lighthouse-rise.webp), [03-windward-headland.webp](../track-profiles/coastal/03-windward-headland.webp),
+  [04-sea-wall-turn.webp](../track-profiles/coastal/04-sea-wall-turn.webp), [05-sheltered-bay.webp](../track-profiles/coastal/05-sheltered-bay.webp).
+- [06-route-plan.svg](../track-profiles/coastal/06-route-plan.svg), [07-longitudinal-profile.svg](../track-profiles/coastal/07-longitudinal-profile.svg),
+  [08-cross-section.svg](../track-profiles/coastal/08-cross-section.svg).
 - Look items: golden hour, a white lighthouse with keeper's houses on a rocky headland, surf, a guard-railed cliff
   road, a concrete sea wall with scaffold and barriers, green headlands, a sheltered bay.
 

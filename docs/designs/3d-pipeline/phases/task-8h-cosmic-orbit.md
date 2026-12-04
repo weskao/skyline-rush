@@ -8,11 +8,11 @@ Part of [task-8-track-look-shared-plan.md](task-8-track-look-shared-plan.md) · 
 
 Concept art and mood reference only (rule item 7). No concept-board panel exists for this track.
 
-- [01-aerial-overview.webp](../track-profile/cosmic/01-aerial-overview.webp): space, ringed planet, asteroid field, station.
-- [02-debris-weave.webp](../track-profile/cosmic/02-debris-weave.webp), [03-low-gravity-flight.webp](../track-profile/cosmic/03-low-gravity-flight.webp),
-  [04-hyperdrive-channel.webp](../track-profile/cosmic/04-hyperdrive-channel.webp), [05-docking-sequence.webp](../track-profile/cosmic/05-docking-sequence.webp).
-- [06-route-plan.svg](../track-profile/cosmic/06-route-plan.svg), [07-longitudinal-profile.svg](../track-profile/cosmic/07-longitudinal-profile.svg),
-  [08-cross-section.svg](../track-profile/cosmic/08-cross-section.svg).
+- [01-aerial-overview.webp](../track-profiles/cosmic/01-aerial-overview.webp): space, ringed planet, asteroid field, station.
+- [02-debris-weave.webp](../track-profiles/cosmic/02-debris-weave.webp), [03-low-gravity-flight.webp](../track-profiles/cosmic/03-low-gravity-flight.webp),
+  [04-hyperdrive-channel.webp](../track-profiles/cosmic/04-hyperdrive-channel.webp), [05-docking-sequence.webp](../track-profiles/cosmic/05-docking-sequence.webp).
+- [06-route-plan.svg](../track-profiles/cosmic/06-route-plan.svg), [07-longitudinal-profile.svg](../track-profiles/cosmic/07-longitudinal-profile.svg),
+  [08-cross-section.svg](../track-profiles/cosmic/08-cross-section.svg).
 - Look items: starfield with a ringed purple planet, asteroids, modular station blocks, a violet-lit road deck on
   pylons, ring flight gates, a square hyperdrive tunnel with violet strip lights.
 
