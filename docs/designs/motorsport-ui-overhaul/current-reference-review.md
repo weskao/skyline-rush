@@ -291,3 +291,14 @@ best record. The graphic is decorative, starts loading only for a genuine
 wide desktop victory, and stays absent on an ordinary finish. English and
 Traditional Chinese browser runs covered both outcomes, the sign-in prompt,
 the existing full-size result actions, and focus across a compact resize.
+
+### Detached desktop Home actions
+
+The wide, tall, fine-pointer Home now has separate shortcut, camera and Start
+plates instead of one opaque band. At 1440 × 900 the controls sit about
+42 CSS px lower, and the empty strip no longer intercepts pointer input. The
+actions retain their native hit targets and keyboard order. The compact,
+forced-colors, explicit Airflow, folded and blocked-route layouts keep their
+previous treatment. English and Traditional Chinese browser runs covered the
+action geometry, keyboard flow, car clearance and race entry. The car model,
+lighting and briefing contents still differ from the concept.

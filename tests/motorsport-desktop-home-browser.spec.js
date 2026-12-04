@@ -39,6 +39,15 @@ for (const locale of ['en-US', 'zh-TW']) {
           await expect(page.locator(selectors[i])).toBeInViewport({ ratio: 1 });
         }
         if (width >= 1420 && height >= 880) {
+          await expect(dock).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+          await expect(dock).toHaveCSS('pointer-events', 'none');
+          expect(height - primary.y - primary.height, 'the detached Start plate sits by the lower perimeter').toBeLessThan(65);
+          const clickable = await start.evaluate(button => {
+            const r = button.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return !!hit && button.contains(hit);
+          });
+          expect(clickable, 'native Start stays directly targetable').toBe(true);
           const camera = await page.locator('#showcase-camera-dock').boundingBox();
           expect(camera.y, 'camera controls share the Start row').toBeCloseTo(primary.y, 0);
           expect(primary.x - camera.x - camera.width, 'camera controls leave space before Start').toBeGreaterThanOrEqual(12);

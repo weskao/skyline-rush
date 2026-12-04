@@ -552,3 +552,21 @@
     }
   }
 }
+
+/* Tall desktop reference: individual shortcut plates and a detached Start
+   frame the car. The empty span is showroom space, not a full-width panel. */
+@media (min-width: 1420px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active, :has(#lobby-access-note:not([hidden]))) {
+    --home-deck-bottom: max(52px, calc(var(--safe-bottom) + 40px));
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active, :has(#lobby-access-note:not([hidden]))) #intro.lobby-compact .intro-actions {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    pointer-events: none;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active, :has(#lobby-access-note:not([hidden]))) #intro.lobby-compact .intro-actions :is(button, a) {
+    pointer-events: auto;
+  }
+}
