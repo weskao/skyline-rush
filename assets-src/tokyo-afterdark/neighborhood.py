@@ -3,6 +3,12 @@
 from kit_pieces import panel
 
 
+def condenser(piece, x, y, z):
+    """Split-system outdoor unit with its fan grille facing the street."""
+    piece.box((x, y, z), (.8, .34, .6), "c8c9c4")
+    panel(piece, x - .12, y - .175, z, .42, .42, -1, "3a3f44")
+
+
 def frontage(piece, style, *, medium=False):
     shop = style == "shop"
     width = 9.2 if shop else 8.4
@@ -17,11 +23,24 @@ def frontage(piece, style, *, medium=False):
     # A ridge parallel to the street, with overhanging eaves and clipped hips.
     x, y = width / 2 + .47, depth / 2 + .42
     ridge = x - (2.15 if style == "hip" else .05)
-    piece.add([(-x,-y,5.8), (x,-y,5.8), (x,y,5.8), (-x,y,5.8),
-               (-ridge,0,7.5), (ridge,0,7.5)],
-              [(0,1,5,4), (1,2,5), (2,3,4,5), (3,0,4), (3,2,1,0)], tile)
+    if style == "hip":
+        piece.add([(-x,-y,5.8), (x,-y,5.8), (x,y,5.8), (-x,y,5.8),
+                   (-ridge,0,7.5), (ridge,0,7.5)],
+                  [(0,1,5,4), (1,2,5), (2,3,4,5), (3,0,4), (3,2,1,0)], tile)
+    else:
+        # A thin tiled roof oversails plaster gable walls: the verges show their underside.
+        w = width / 2
+        piece.add([(-x,-y,5.8), (x,-y,5.8), (x,y,5.8), (-x,y,5.8), (-x,0,7.5), (x,0,7.5),
+                   (-w,-y,5.8), (w,-y,5.8), (w,y,5.8), (-w,y,5.8), (-w,0,7.5), (w,0,7.5)],
+                  [(0,1,5,4), (2,3,4,5), (9,8,7,6),
+                   (0,4,10,6), (4,3,9,10), (1,7,11,5), (5,11,8,2)], tile)
+        piece.add([(w,-y,5.8), (w,y,5.8), (w,0,7.5), (-w,y,5.8), (-w,-y,5.8), (-w,0,7.5)],
+                  [(0,1,2), (3,4,5)], plaster)
     piece.box((0, 0, 7.52), (2 * ridge + .12, .26, .16), "505864")
     if not medium:
+        # Front gutter under the eave tiles, with its downpipe at the corner.
+        piece.box((0, -y - .03, 5.75), (2 * x, .13, .13), "4a5058")
+        piece.box((width / 2 - .22, front - .08, 2.97), (.11, .11, 5.6), "4a5058", caps=False)
         # Follow the slope from the street-facing eave to the roof ridge.
         for i in range(-3, 4):
             bottom, top = i * x / 4.2, i * ridge / 4.2
@@ -38,6 +57,8 @@ def frontage(piece, style, *, medium=False):
                   side, glass, along_y=True)
     for level in (1.6, 4.32):
         for center in (-width / 4, width / 4):
+            if not shop and level < 3 and center > 0:
+                continue  # the entrance door stands in this bay
             panel(piece, center, front - .02, level, 3.15, 1.55, -1, timber)
             for pane in (-1, 0, 1):
                 panel(piece, center + pane * .95, front - .035, level,
@@ -79,6 +100,22 @@ def frontage(piece, style, *, medium=False):
         piece.cylinder(-2.1, front - 1.25, .2, .53, 1.6, "405b43", top=.28, sides=6)
         panel(piece, 2.3, front - .05, 1.26, 1.22, 2.1, -1, timber)
         panel(piece, 3.13, front - .06, 2.3, .16, .26, -1, "fff1ce")
+        if not medium:
+            panel(piece, 2.3, front - .03, 1.33, 1.5, 2.3, -1, "3d3a36")
+            panel(piece, 2.3, front - .07, 1.75, .5, .7, -1, "bd9f75")
+    if style == "gable":
+        # Upper-floor balcony over the street eave, with the air-conditioner condenser on its slab.
+        bx, by = -width / 4, front - .4  # stays inside the street eave line
+        piece.box((bx, by, 3.46), (3.6, 1, .12), "8a8780")
+        piece.box((bx, by - .47, 3.71), (3.6, .06, .38), "c9c2b2")
+        if not medium:
+            condenser(piece, bx - 1.1, by + .1, 3.82)
+            piece.box((bx, by - .47, 4.42), (3.6, .07, .07), "4a5058")
+            for end in (-1, 1):
+                piece.box((bx + end * 1.77, by, 4.42), (.07, 1, .07), "4a5058")
+                piece.box((bx + end * 1.77, by - .47, 4.25), (.07, .07, .34), "4a5058", caps=False)
+    elif not medium:
+        condenser(piece, *((width / 2 - .45, front - .2, 3.7) if shop else (.55, front - .3, .52)))
     if style == "hip":
         # Set the concrete pole and transformer above the eaves, inside the frontage footprint.
         x, y = 3.25, front - 1.36

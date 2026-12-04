@@ -24,3 +24,25 @@ perspective cameras, so apparent distances and storefront widths are inferred.
 - Warm shop windows and muted concrete frame the crossing. Amber work lights mark the construction island, and the vermilion tower and its warm balcony light mark the midcourse plaza before the rail underpass. Restrained cyan street accents lead into the finish boulevard.
 - The editable Blender night scene reads the Three.js placements and pavement mesh. Match the reference images with original roof forms, shop fascias, planted curbs and a cool wet road with local amber highlights.
 - Reuse the existing CC0 asphalt where it fits the continuous World Tour UVs. Low quality and failed assets use the existing lightweight renderer. Validate GLB count, draw budget, clipping and shader warmup with the shared look workflow.
+
+## Tower
+
+`tower()` in `kit_pieces.py` works in real metres above the plaza and scales them by 163/333, so the 333 m tower
+fills the piece's unchanged 167 m height on its 4 m plaza; `tests/tokyo-tower-house.test.js` measures the shipped GLB.
+
+| Feature | Value used | Source |
+| --- | --- | --- |
+| Height, Main Deck (two floors), Top Deck, FootTown under the legs | 333 m, 150 m, 250 m | Operator, https://en.tokyotower.co.jp/facts/ |
+| Night look: warm orange floodlit steel, white-lit decks | "Tower wash" steel, amber deck glazing | Operator, https://en.tokyotower.co.jp/lightup/ |
+| Leg spacing 88 m, decks at about 120 m and 223.5 m above the ground, mast from 252.65 m, legs arched below 40 m, white and international-orange bands | as listed | https://ja.wikipedia.org/wiki/東京タワー (not an operator source) |
+| Concave leg curve (`44 * exp(-h / 98.5)`), band heights, deck widths, FootTown and lift-shaft sizes, crown rings, mast taper | fitted by eye | INFERRED from the track-profile reference images |
+
+The far LOD keeps every band boundary and deck, with every other lattice joint. No operator logo or signage is modelled.
+
+## Houses and shops
+
+`frontage()` in `neighborhood.py`: tiled roofs oversail plaster gable walls, with a front gutter and downpipe; the
+gable house carries an upper-floor balcony and its air-conditioner condenser, the hip house a ground condenser, the
+shop a wall-mounted one; the house door has its own bay. Footprints, anchors and draw counts are unchanged; Medium
+keeps the roof and balcony slab and drops the trim. All details follow the neighbourhood reference images; none
+copies a real shop.

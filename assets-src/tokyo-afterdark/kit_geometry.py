@@ -58,18 +58,25 @@ class Piece:
         self.faces.extend(tuple(base + index for index in face) for face in faces)
         self.surfaces.extend([(light, (*srgb(color), 1))] * len(faces))
 
-    def box(self, center, size, color, light=0, rotation=None):
+    def box(self, center, size, color, light=0, rotation=None, caps=True):
         x, y, z = (value * .5 for value in size)
         offsets = [(-x, -y, -z), (x, -y, -z), (x, y, -z), (-x, y, -z),
                    (-x, -y, z), (x, -y, z), (x, y, z), (-x, y, z)]
         vertices = [Vector(center) + (rotation @ Vector(point) if rotation else Vector(point)) for point in offsets]
         faces = [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
-        self.add(vertices, faces, color, light)
+        self.add(vertices, faces if caps else faces[2:], color, light)
 
-    def beam(self, start, end, width, color, light=0):
+    def beam(self, start, end, width, color, light=0, *, caps=True):
+        """caps=False drops the two end faces of a member whose ends are buried in a joint."""
         start, end = Vector(start), Vector(end)
         axis = end - start
-        self.box((start + end) * .5, (width, width, axis.length), color, light, axis.to_track_quat("Z", "Y"))
+        self.box((start + end) * .5, (width, width, axis.length), color, light, axis.to_track_quat("Z", "Y"), caps)
+
+    def strap(self, start, end, width, normal, color, light=0):
+        """Flat two-sided member lying across `normal`: lattice bracing at a third of a beam's triangles."""
+        start, end = Vector(start), Vector(end)
+        side = (end - start).cross(Vector(normal)).normalized() * (width * .5)
+        self.add([start - side, start + side, end + side, end - side], [(0, 1, 2, 3), (3, 2, 1, 0)], color, light)
 
     def tier(self, z, size, height, corner, color, *, top_size=None, light=0, at=(0, 0)):
         def outline(dimensions, level):

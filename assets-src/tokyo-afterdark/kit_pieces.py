@@ -1,6 +1,7 @@
 """Original Tokyo Afterdark architecture. +Y follows the road; street-facing fronts face -Y."""
 
 import random
+from math import exp
 
 STONE = "777e86"
 DARK = "242e40"
@@ -14,56 +15,100 @@ WARM = "ffb664"
 def tower(piece, far=False):
     piece.tier(0, (76, 76), 2.8, 5, DARK)
     piece.tier(2.8, (72, 72), 1.2, 5, STONE)
-    piece.tier(4, (62, 62), 2.6, 4, METAL)
     for offset in range(7):
         near = -(36 + .7 * offset)
         piece.box((0, near, .4 + offset * .31), (26, 1.4, .8), STONE)
         if not far and offset % 2 == 0:
             piece.box((0, near - .7, .52 + offset * .31), (23, .08, .12), WARM, 2)
-    levels = [(6, 32.5), (15, 29.9), (27, 25.6), (40, 21.6), (55, 17.4),
-              (72, 13.8), (89, 10.6), (101, 8.9), (119, 6.6), (135, 3.7), (146, 2.3)]
-    if far:
-        levels = levels[::2]
-    corners = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
-    for (z, r), (top, narrow) in zip(levels, levels[1:]):
-        low = [(x * r, y * r, z) for x, y in corners]
-        high = [(x * narrow, y * narrow, top) for x, y in corners]
-        for i in range(4):
-            j = (i + 1) % 4
-            orange = int(z // 22) % 2 == 0 or z < 72
-            steel = "ea6946" if orange else "e3d5c0"
-            wash = 4 if z < 72 else 0
-            piece.beam(low[i], high[i], 2.5 if z < 55 else 1.5, steel, wash)
-            if z >= 27:
-                piece.beam(low[i], low[j], .95, steel, wash)
-                piece.beam(low[i], high[j], .58 if z < 101 else .42, steel)
+    # Heights below are real metres above the plaza (asset-brief.md "Tower"); the 333 m tower
+    # fills the 163 kit metres between the plaza top and the tip, so the piece's bounds hold.
+    scale = 163 / 333
+    orange, white = "ea6946", "e3d5c0"
+    normals = [(0, -1, 0), (1, 0, 0), (0, 1, 0), (-1, 0, 0)]
+
+    def up(h):
+        return 4 + h * scale
+
+    def half(h):
+        # 88 m between leg centres at the ground, closing on the concave curve of the photographs.
+        return 44 * exp(-h / 98.5) * scale
+
+    def leg_box(h):
+        return (20 - h * .15) * scale
+
+    def at(face, along, h, inset=0):
+        r, z = half(h) - inset, up(h)
+        return [(along, -r, z), (r, along, z), (-along, r, z), (-r, -along, z)][face]
+
+    def steel(h):
+        return (white, 0) if 93 <= h < 120 or 160 <= h < 199 else (orange, 4)
+
+    # Four lattice legs stand apart below 40 m, joined by the arched portals.
+    for h0, h1 in ([(0, 40)] if far else [(0, 20), (20, 40)]):
+        r0, r1 = half(h0), half(h1)
+        i0, i1 = r0 - leg_box(h0), r1 - leg_box(h1)
+        for face in range(4):
+            piece.beam(at(face, -r0, h0), at(face, -r1, h1), 1.5, orange, 4, caps=False)
+            for end in (-1, 1):
+                piece.beam(at(face, end * i0, h0), at(face, end * i1, h1), .95, orange, 4, caps=False)
+                piece.strap(at(face, end * r0, h0), at(face, end * i1, h1), .5, normals[face], orange, 4)
+                piece.strap(at(face, end * r1, h1), at(face, end * i1, h1), .6, normals[face], orange, 4)
                 if not far:
-                    piece.beam(low[j], high[i], .58 if z < 101 else .42, steel)
-            if not far:
-                if z in (27, 55, 89, 119):
-                    # Navigation lamps sit outside the corner columns.
-                    x, y = corners[i]
-                    piece.box((x * (r + .8), y * (r + .8), z + .7), (1.4, 1.4, .9), RED, 3)
-    # The four curved lower portals give the landmark its recognizable silhouette.
+                    piece.strap(at(face, end * i0, h0), at(face, end * r1, h1), .5, normals[face], orange, 4)
+    arch = [(-1, 6), (-.6, 30), (0, 38), (.6, 30), (1, 6)] if far else \
+        [(-1, 6), (-.84, 21), (-.5, 33), (0, 38), (.5, 33), (.84, 21), (1, 6)]
+    for face in range(4):
+        for (a, ha), (b, hb) in zip(arch, arch[1:]):
+            piece.beam(at(face, a * (half(ha) - leg_box(ha)), ha), at(face, b * (half(hb) - leg_box(hb)), hb),
+                       1.05, orange, 4, caps=False)
+    spans = ([40, 93, 120], [131, 160, 199, 223.5], [232, 252.65]) if far else \
+        ([40, 58, 76, 93, 108, 120], [131, 146, 160, 174, 187, 199, 211, 223.5], [232, 242, 252.65])
+    for heights in spans:
+        for h0, h1 in zip(heights, heights[1:]):
+            color, wash = steel(h0)
+            r0, r1, width = half(h0), half(h1), 1.9 - h0 * .0044
+            for face in range(4):
+                piece.beam(at(face, -r0, h0), at(face, -r1, h1), width, color, wash, caps=False)
+                piece.strap(at(face, -r0, h0), at(face, r0, h0), width * .62, normals[face], color, wash)
+                piece.strap(at(face, -r0, h0), at(face, r1, h1), width * .4, normals[face], color, wash)
+                piece.strap(at(face, r0, h0), at(face, -r1, h1), width * .4, normals[face], color, wash)
+    # FootTown fills the ground between the legs; the lift shaft climbs from it to the Main Deck.
+    piece.box((0, 0, 8.9), (23, 23, 9.8), "8f9499")
+    piece.box((0, 0, 38.2), (4.6, 4.6, 49), "5a6370", caps=False)
     for side in (-1, 1):
-        arch = [(-29.9, 15), (-18, 26), (-7, 30), (7, 30), (18, 26), (29.9, 15)]
-        for (a, za), (b, zb) in zip(arch, arch[1:]):
-            piece.beam((a, side * (35 - za * .34), za), (b, side * (35 - zb * .34), zb), 1.25, RED, 4)
-            piece.beam((side * (35 - za * .34), a, za), (side * (35 - zb * .34), b, zb), 1.25, RED, 4)
-    for height, width in [(88, 31), (132, 14)]:
-        piece.tier(height, (width - 3, width - 3), 1.5, 3, RED, top_size=(width, width))
-        piece.tier(height + 1.5, (width, width), 4.8, 3, GLASS)
-        piece.tier(height + 6.3, (width + .4, width + .4), .8, 3, METAL)
+        for along_y in (False, True):
+            for z in ((9,) if far else (6.2, 9, 11.8)):
+                panel(piece, 0, side * 11.56, z, 19.5, .8, side, WARM, 2, along_y=along_y)
+    if not far:
+        piece.box((2, -1, 14.5), (9, 7, 1.4), METAL)
+        for x in (-1, 1):
+            for y in (-1, 1):
+                piece.box((x * 16.6, y * 16.6, 4.6), (11.2, 11.2, 1.2), STONE)
+                # Aviation lamps mark the Main Deck roof corners and the legs below it.
+                piece.box((x * 8.6, y * 8.6, up(131) + .9), (.9, .9, .7), RED, 3)
+                piece.box((x * (half(76) + .9), y * (half(76) + .9), up(76)), (1, 1, .8), RED, 3)
+    # Main Deck (two floors) and Top Deck: white bodies with lit glazing, as on the real decks.
+    for low, high, width, floors, bays in ((120, 131, 17.6, 2, 5), (223.5, 232, 7.2, 1, 3)):
+        base, tall = up(low), up(high) - up(low)
+        piece.tier(base - 1, (width - 3, width - 3), 1, 1.2, orange, top_size=(width, width), light=4)
+        piece.tier(base, (width, width), tall, 1.2, "ece7da")
+        piece.tier(base + tall, (width + .5, width + .5), .45, 1.2, METAL)
+        glazed = width - 3
         for side in (-1, 1):
-            for n in range(-3, 4):
-                window = n * (width - 6) / 7
-                for along_y in (False, True):
-                    panel(piece, window, side * (width / 2 + .06), height + 4,
-                          (width - 6) / 8, 2.5, side, WARM, 2, along_y=along_y)
-    piece.cylinder(0, 0, 145, 2.35, 5.5, RED, top=1.8)
-    for i in range(5):
-        piece.cylinder(0, 0, 150 + i * 3.2, 1.4 - i * .16, 3.2, RED if i % 2 else "e4d1ae",
-                       top=1.28 - i * .16)
+            for along_y in (False, True):
+                for floor in range(floors):
+                    z = base + tall * (floor + .55) / floors
+                    for bay in ([0] if far else range(bays)):
+                        centre = 0 if far else (bay - (bays - 1) / 2) * glazed / bays
+                        panel(piece, centre, side * (width / 2 + .05), z, glazed if far else glazed / bays - .35,
+                              tall / floors * .5, side, WARM, 2, along_y=along_y)
+    # White ring platforms in the crown, then the drum and the banded antenna mast.
+    for h, radius in (((242, 2.7),) if far else ((237, 2.9), (246, 2.6))):
+        piece.cylinder(0, 0, up(h), radius, .7, white)
+    piece.cylinder(0, 0, up(252.65), 3.1, 5.4, white, top=2.9)
+    for i, radius in enumerate((1.25, 1.05, .85, .65, .45)):
+        piece.cylinder(0, 0, 133.07 + i * 6.586, radius, 6.586, white if i % 2 else orange,
+                       top=radius - .15, sides=6)
     piece.cylinder(0, 0, 166, .28, 1, RED, light=3)
 
 
