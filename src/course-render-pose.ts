@@ -1,7 +1,8 @@
 import type { CourseRuntime } from './course-race.ts';
 import { chooseBranchByLateral } from './course-race.ts';
-import { edgeOf, routeLength, sampleRoute, sampleVisualRoute } from './course-route-frame.ts';
+import { edgeOf, routeLength, sampleRoute } from './course-route-frame.ts';
 import type { CoursePoint3 } from './course-graph.ts';
+import { skyfallVisualFrame, skyfallVisualPosition } from './courses/skyfall-visual-surface.ts';
 
 export interface GraphRenderTravel {
   edgeId: string; localS: number; lateral: number; altitude: number; runout: number; finished: boolean;
@@ -40,7 +41,7 @@ export function graphRenderTravel(rt: CourseRuntime, id: string, previous?: Grap
     altitude: mix(previous.altitude, now.altitude), runout: mix(previous.runout, now.runout), finished: now.finished};
 }
 export function graphOrigin(rt: CourseRuntime, visual?: GraphRenderTravel): CoursePoint3 {
-  if (visual) return sampleVisualRoute(rt.spec.graph, visual.edgeId, visual.localS).point;
+  if (visual) return skyfallVisualFrame(visual.edgeId, visual.localS).point;
   const car = rt.cars.get('YOU');
   if (!car) throw new Error('CourseGraph runtime has no player');
   return sampleRoute(rt.spec.graph, car.travel.currentEdgeId, car.travel.localS).point;
@@ -52,8 +53,8 @@ export function graphCarVisual(rt: CourseRuntime, id: string, origin: CoursePoin
   if (!car || !player) return null;
   const from = player.pose.point;
   if (visual) {
-    const f = sampleVisualRoute(rt.spec.graph, visual.edgeId, visual.localS);
-    const world = f.point.map((v, i) => v + f.right[i]! * visual.lateral + f.up[i]! * visual.altitude + f.forward[i]! * visual.runout);
+    const f = skyfallVisualFrame(visual.edgeId, visual.localS, visual.lateral);
+    const world = skyfallVisualPosition(visual.edgeId, visual.localS, visual.lateral, visual.altitude).map((v,i)=>v+f.forward[i]!*visual.runout);
     return {position: world.map((v, i) => v - origin[i]!),
       frame: {point: world, right: [...f.right], up: [...f.up], forward: [...f.forward]},
       finished: visual.finished, separation: id === 'YOU' ? 0 : Math.hypot(world[0]! - from[0]!, world[1]! - from[1]!, world[2]! - from[2]!)};
@@ -71,13 +72,13 @@ export function graphLookAhead(rt: CourseRuntime, lateral: number, ahead: number
   const graph = rt.spec.graph, travel = rt.cars.get('YOU')?.travel;
   if (!travel) throw new Error('CourseGraph runtime has no player');
   let edgeId = visual?.edgeId ?? travel.currentEdgeId, s = visual?.localS ?? travel.localS, remaining = Math.max(0, ahead);
-  const sample = graph.id === 'skyfall-archipelago' ? sampleVisualRoute : sampleRoute;
+  const sample = (id: string, s: number) => graph.id === 'skyfall-archipelago' ? skyfallVisualFrame(id,s,lateral) : sampleRoute(graph,id,s);
   for (let i = 0; i <= graph.edges.length; i++) {
     const length = routeLength(graph, edgeId);
-    if (s + remaining <= length) return sample(graph, edgeId, s + remaining);
+    if (s + remaining <= length) return sample(edgeId, s + remaining);
     const edge = edgeOf(graph, edgeId);
     const next = edge && chooseBranchByLateral(graph, edgeId, lateral, 2.5);
-    if (!next) return sample(graph, edgeId, length);
+    if (!next) return sample(edgeId, length);
     remaining -= Math.max(0, length - s);
     edgeId = next; s = 0;
   }
