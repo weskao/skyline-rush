@@ -46,7 +46,17 @@ for (const [name, width, height, locale, segments] of layouts) {
       await openSettingsSection(page, 'driving');
       const close = dialog.locator('#settings-close');
       const { y: headerTop } = await close.boundingBox();
-      await expectFullDensityArt(dialog.locator('.settings-sections'));
+      const tabs = dialog.locator('.settings-sections');
+      await expectFullDensityArt(tabs);
+      if (name === 'phone portrait' || name === 'phone landscape') {
+        const positions = await tabs.getByRole('button').evaluateAll(buttons => buttons.map(button => {
+          const { x, y, width, height } = button.getBoundingClientRect();
+          return { x, y, width, height };
+        }));
+        const axis = name === 'phone portrait' ? 'y' : 'x';
+        expect(new Set(positions.map(rect => Math.round(rect[axis]))).size).toBe(1);
+        expect(positions.every(rect => rect.width >= 43.9 && rect.height >= 43.9)).toBe(true);
+      }
       for (const [section, control] of [['driving', '#guide-open'], ['display', '#target-fps + .custom-select > button'], ['audio', '#mute-all'], ['language', '#locale-select + .custom-select > button']]) {
         await openSettingsSection(page, section);
         await expect(dialog.locator(`#settings-${section} .dialog-section-intro h3`)).toBeVisible();

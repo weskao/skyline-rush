@@ -1,5 +1,5 @@
 {
-  "source": "GPT Image generated 4×4 sheets, transparent, downsampled without upscaling",
+  "source": "GPT Image sheets and the color follow-up artwork, fit to exact transparent 3× canvases without upscaling",
   "icons": [
     {
       "id": "cars",
@@ -70,32 +70,28 @@
       "cssPixels": 24,
       "pixelWidth": 72,
       "pixelHeight": 72,
-      "sheet": 1,
-      "cell": 9
+      "sourceArtwork": "docs/designs/motorsport-ui-overhaul/color-icon-art/driving@3x.webp"
     },
     {
       "id": "display",
       "cssPixels": 24,
       "pixelWidth": 72,
       "pixelHeight": 72,
-      "sheet": 1,
-      "cell": 10
+      "sourceArtwork": "docs/designs/motorsport-ui-overhaul/color-icon-art/display@3x.webp"
     },
     {
       "id": "audio",
       "cssPixels": 24,
       "pixelWidth": 72,
       "pixelHeight": 72,
-      "sheet": 1,
-      "cell": 11
+      "sourceArtwork": "docs/designs/motorsport-ui-overhaul/color-icon-art/audio@3x.webp"
     },
     {
       "id": "language",
       "cssPixels": 24,
       "pixelWidth": 72,
       "pixelHeight": 72,
-      "sheet": 1,
-      "cell": 12
+      "sourceArtwork": "docs/designs/motorsport-ui-overhaul/color-icon-art/language@3x.webp"
     },
     {
       "id": "history",
@@ -134,16 +130,14 @@
       "cssPixels": 22,
       "pixelWidth": 66,
       "pixelHeight": 66,
-      "sheet": 2,
-      "cell": 1
+      "sourceArtwork": "docs/designs/motorsport-ui-overhaul/color-icon-art/settings@3x.webp"
     },
     {
       "id": "airflow",
       "cssPixels": 18,
       "pixelWidth": 54,
       "pixelHeight": 54,
-      "sheet": 2,
-      "cell": 2
+      "sourceArtwork": "docs/designs/motorsport-ui-overhaul/color-icon-art/airflow@3x.webp"
     },
     {
       "id": "camera",
