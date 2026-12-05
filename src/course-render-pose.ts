@@ -40,7 +40,7 @@ export function graphRenderTravel(rt: CourseRuntime, id: string, previous?: Grap
   return {edgeId, localS, lateral: mix(previous.lateral, now.lateral),
     altitude: mix(previous.altitude, now.altitude), runout: mix(previous.runout, now.runout), finished: now.finished};
 }
-export function graphOrigin(rt: CourseRuntime, visual?: GraphRenderTravel): CoursePoint3 {
+export function graphOrigin(rt: CourseRuntime, visual = graphRenderTravel(rt, 'YOU')): CoursePoint3 {
   if (visual) return skyfallVisualFrame(visual.edgeId, visual.localS).point;
   const car = rt.cars.get('YOU');
   if (!car) throw new Error('CourseGraph runtime has no player');
