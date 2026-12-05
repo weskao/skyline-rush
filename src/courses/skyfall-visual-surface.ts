@@ -1,6 +1,6 @@
 import type { CoursePoint3 } from '../course-graph.ts';
 import { routeSampleDistances, sampleVisualRoute, type CourseRouteFrame } from '../course-route-frame.ts';
-import { SKYFALL_COURSE, SKYFALL_GRAPH, getSkyfallEdgeLength } from './skyfall-archipelago.ts';
+import { SKYFALL_COURSE, SKYFALL_GRAPH, getSkyfallEdgeLength, hasSkyfallRoadContact } from './skyfall-archipelago.ts';
 
 /**
  * Skyfall's race physics is measured in relative lane/altitude and arc metres.
@@ -127,4 +127,43 @@ export function skyfallVisualPosition(edgeId: string,s: number,lateral=0,altitud
   if(!altitude)return point;
   const f=skyfallVisualFrame(edgeId,s,lateral);
   return [point[0]+f.up[0]*altitude,point[1]+f.up[1]*altitude,point[2]+f.up[2]*altitude];
+}
+
+/** The exact triangles emitted by makeRoad, cached by fixed mesh station. The
+ * wheel contact query checks only the short piece beneath the car, not the scene. */
+type SurfaceRows = {marks: number[]; rows: Map<number, CoursePoint3[]>};
+const surfaceRows = new Map<string,SurfaceRows>();
+function rowsFor(edgeId: string): SurfaceRows {
+  let rows=surfaceRows.get(edgeId);
+  if(!rows){rows={marks:skyfallRoadMarks(edgeId,0,getSkyfallEdgeLength(edgeId)),rows:new Map()};surfaceRows.set(edgeId,rows);}
+  return rows;
+}
+function rowAt(edgeId:string, rows:SurfaceRows,i:number):CoursePoint3[] {
+  let row=rows.rows.get(i);
+  if(!row){
+    const s=rows.marks[i],half=raw(edgeId,s).width/2;
+    row=[-half,-SKYFALL_DRIVE_LIMIT,SKYFALL_DRIVE_LIMIT,half].map(x=>skyfallVisualSurface(edgeId,s,x,true));
+    rows.rows.set(i,row);
+  }
+  return row;
+}
+export function skyfallDeckHeightAt(edgeId:string,localS:number,x:number,z:number,referenceY:number):number|undefined {
+  if(!hasSkyfallRoadContact(edgeId,localS))return;
+  const rows=rowsFor(edgeId), marks=rows.marks;
+  let low=0,high=marks.length-1;
+  while(low+1<high){const mid=(low+high)>>1;if(marks[mid]<localS-16)low=mid;else high=mid;}
+  let closest:number|undefined;
+  const accept=(y:number|undefined)=>{if(y!==undefined&&(closest===undefined||Math.abs(y-referenceY)<Math.abs(closest-referenceY)))closest=y;};
+  for(let i=Math.max(0,low);i<marks.length-1&&marks[i]<localS+16;i++){
+    if(!hasSkyfallRoadContact(edgeId,(marks[i]+marks[i+1])/2))continue;
+    const a=rowAt(edgeId,rows,i),b=rowAt(edgeId,rows,i+1);
+    for(let j=0;j<3;j++){accept(triangleY(a[j],a[j+1],b[j],x,z));accept(triangleY(a[j+1],b[j+1],b[j],x,z));}
+  }
+  const twin=twins.get(edgeId);
+  if(twin){
+    const ground=groundProjection(twin.id,x,z,referenceY)?.surface;
+    // The visible shared pad is the ground-owned top, not the recessed air deck.
+    if(ground!==undefined && (closest===undefined || Math.abs(ground-closest)<.5))closest=ground;
+  }
+  return closest;
 }
