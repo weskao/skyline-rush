@@ -53,16 +53,43 @@ const wideColorSelectors = {
     '.speed-ticks > i:nth-of-type(12)', '.position-stat', '#race-clock', '.fuel-stat', '#nitro-meter', '#race-route-map'],
   flight: ['.speedometer', '#flight-state', '.altitude-stat', '.fuel-stat', '#race-route-map'],
 };
-const wideColorSurface = (record) => Object.hasOwn(wideColorSelectors, record.surface) &&
-  wideColorCases.some(({ width, height }) => record.viewport.width === width && record.viewport.height === height);
+const phoneColorSelectors = { race: wideColorSelectors.race, flight: wideColorSelectors.flight };
+const colorGroups = [
+  { name: 'wide', sizes: wideColorCases, selectors: wideColorSelectors, label: 'wide Classic instruments and Garage rail' },
+  { name: 'portrait', sizes: [{ width: 390, height: 844 }], selectors: phoneColorSelectors, label: 'tall portrait Classic instruments' },
+];
+const isColorSurface = (group, record) => Object.hasOwn(group.selectors, record.surface) &&
+  group.sizes.some(({ width, height }) => record.viewport.width === width && record.viewport.height === height);
 const validColorBox = (box) => box &&
   ['x', 'y', 'width', 'height'].every(field => Number.isFinite(box[field])) &&
   box.width > 0 && box.height > 0;
-export function withWideColorGeometry(before, reference) {
-  if (!wideColorSurface(before) || !reference || before.mode !== 'classic' || !compareVisualRecord(before, reference).matched) return null;
-  const selectors = wideColorSelectors[before.surface];
+function withColorGeometry(group, before, reference) {
+  if (!isColorSurface(group, before) || !reference || before.mode !== 'classic' || !compareVisualRecord(before, reference).matched) return null;
+  const selectors = group.selectors[before.surface];
   if (selectors.some(selector => !Object.hasOwn(before.boxes, selector) || !validColorBox(reference.boxes[selector]))) return null;
   return { ...before, boxes: { ...before.boxes, ...Object.fromEntries(selectors.map(selector => [selector, reference.boxes[selector]])) } };
+}
+export const withWideColorGeometry = (before, reference) => withColorGeometry(colorGroups[0], before, reference);
+export const withPortraitColorGeometry = (before, reference) => withColorGeometry(colorGroups[1], before, reference);
+
+function loadColorReference(group, base, head) {
+  const proof = JSON.parse(readFileSync(new URL(`./motorsport-visual-${group.name}-color-bounds.json`, import.meta.url), 'utf8'));
+  if (!/^[0-9a-f]{40}$/.test(proof.sourceSha) || proof.sourceSha === head || proof.preservationSha !== base)
+    throw Error('Color references must identify a separate captured revision: ' + group.name);
+  const cases = new Map();
+  const missing = new Set(group.sizes.flatMap(({ width, height }) => evidenceLocales.map(locale => `${width}x${height}/${locale}`)));
+  for (const run of proof.cases) {
+    const key = `${run.viewport.width}x${run.viewport.height}/${run.locale}`;
+    if (!missing.delete(key) || run.records.length !== Object.keys(group.selectors).length ||
+        new Set(run.records.map(record => record.surface)).size !== run.records.length ||
+        run.records.some(record => !isColorSurface(group, record) || record.locale !== run.locale ||
+          record.viewport.width !== run.viewport.width || record.viewport.height !== run.viewport.height ||
+          record.mode !== 'classic' || !group.selectors[record.surface].every(selector => validColorBox(record.boxes[selector]))))
+      throw Error('Invalid ' + group.name + ' color reference case: ' + key);
+    cases.set(key, run.records);
+  }
+  if (missing.size) throw Error('Missing ' + group.name + ' color reference cases: ' + [...missing].join(', '));
+  return { group, cases, sourceSha: proof.sourceSha };
 }
 
 // Help reviewers distinguish an intentional layout change from unrelated movement, without changing the gate.
@@ -132,32 +159,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
     if (keys.size) throw Error('Missing portrait Results reference cases: ' + [...keys].join(', '));
   }
-  let wideColorReference = null;
-  let wideColorLabel;
-  if (mode === 'preserve-current' && base === '4e907434cdab9ff80515df560c9756b443c3d544') {
-    const proof = JSON.parse(readFileSync(new URL('./motorsport-visual-wide-color-bounds.json', import.meta.url), 'utf8'));
-    if (!/^[0-9a-f]{40}$/.test(proof.sourceSha) || proof.sourceSha === head || proof.preservationSha !== base)
-      throw Error('Wide color references must identify a separate captured revision.');
-    wideColorLabel = proof.sourceSha;
-    wideColorReference = new Map();
-    const missing = new Set(wideColorCases.flatMap(({ width, height }) => evidenceLocales.map(locale => `${width}x${height}/${locale}`)));
-    for (const run of proof.cases) {
-      const key = `${run.viewport.width}x${run.viewport.height}/${run.locale}`;
-      if (!missing.delete(key) || run.records.length !== Object.keys(wideColorSelectors).length ||
-          new Set(run.records.map(record => record.surface)).size !== run.records.length ||
-          run.records.some(record => !wideColorSurface(record) || record.locale !== run.locale ||
-            record.viewport.width !== run.viewport.width || record.viewport.height !== run.viewport.height ||
-            record.mode !== 'classic' || !wideColorSelectors[record.surface].every(selector => validColorBox(record.boxes[selector]))))
-        throw Error('Invalid wide color reference case: ' + key);
-      wideColorReference.set(key, run.records);
-    }
-    if (missing.size) throw Error('Missing wide color reference cases: ' + [...missing].join(', '));
-  }
+  const colorReferences = mode === 'preserve-current' && base === '4e907434cdab9ff80515df560c9756b443c3d544'
+    ? colorGroups.map(group => loadColorReference(group, base, head)) : [];
   let review = 0, incomplete = 0;
   console.log('# Motorsport structural geometry evidence');
   if (modesSha) console.log('Only redesigned mode gallery bounds reference ' + modesSha + '; Home and Start use the preservation baseline.');
   if (portraitResultsLabel) console.log('Only redesigned portrait Results bounds reference ' + portraitResultsLabel + '; landscape, desktop and pause use the preservation baseline.');
-  if (wideColorLabel) console.log('Only wide Classic race/flight instruments and Garage rail use the color-board reference ' + wideColorLabel + '.');
+  for (const { group, sourceSha } of colorReferences) console.log('Only ' + group.label + ' use the color-board reference ' + sourceSha + '.');
   console.log('Baseline ' + base + ', candidate ' + head + '. Software WebGL; screenshots and camera/simulation metadata require review, not a pixel similarity score.');
   for (const key of expected) {
     const x = a.get(key), y = b.get(key);
@@ -176,9 +184,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         before = source?.length === 2 ? withPortraitResultGeometry(before, source.find(record => record.surface === surface)) : null;
         if (!before) { incomplete++; console.log('- Missing or unmatched portrait Results reference: ' + key + '/' + surface); continue; }
       }
-      if (wideColorReference && wideColorSurface(before)) {
-        before = withWideColorGeometry(before, wideColorReference.get(key)?.find(record => record.surface === surface));
-        if (!before) { incomplete++; console.log('- Missing or unmatched wide color reference: ' + key + '/' + surface); continue; }
+      const color = colorReferences.find(({ group }) => isColorSurface(group, before));
+      if (color) {
+        before = withColorGeometry(color.group, before, color.cases.get(key)?.find(record => record.surface === surface));
+        if (!before) { incomplete++; console.log('- Missing or unmatched ' + color.group.name + ' color reference: ' + key + '/' + surface); continue; }
       }
       const result = compareVisualRecord(before, after, mode);
       const desktopGate = key.startsWith('1440x900/') && required.has(surface);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { changedGeometry, compareVisualRecord, expectedStage17Change, geometryMeasurements, withModeGeometry, withPortraitResultGeometry, withWideColorGeometry } from '../scripts/motorsport-visual-compare.mjs';
+import { changedGeometry, compareVisualRecord, expectedStage17Change, geometryMeasurements, withModeGeometry, withPortraitResultGeometry, withWideColorGeometry, withPortraitColorGeometry } from '../scripts/motorsport-visual-compare.mjs';
 
 const box = (x=0,y=0,width=.2,height=.1) => ({x,y,width,height});
 const baseline = {surface:'home',locale:'en',quality:'low',track:'coast',mode:'classic',phase:'ready',carModel:'roadster',viewport:{width:1440,height:900,dpr:1},boxes:{dock:box(),start:box(),hidden:null}};
@@ -104,4 +104,18 @@ test('reviewed desktop Garage geometry only updates its rail and preview', () =>
     { ...old, viewport: { width: 844, height: 390, dpr: 1 } },
     { ...old, mode: 'time' },
   ]) assert.equal(withWideColorGeometry(other, other), null);
+});
+
+test('the independently captured phone HUD applies only to the 390px portrait case', () => {
+  const boxes = Object.fromEntries(['.speedometer', '#flight-state', '.altitude-stat', '.fuel-stat', '#race-route-map', '.protected-control'].map(selector => [selector, box()]));
+  const old = { ...baseline, surface: 'flight', phase: 'racing', viewport: { width: 390, height: 844, dpr: 1 }, boxes };
+  const reviewed = { ...old, boxes: { ...boxes, '.speedometer': box(.1), '.protected-control': box(.4) } };
+  const proof = withPortraitColorGeometry(old, reviewed);
+  assert.deepEqual(compareVisualRecord(proof, reviewed, 'preserve-current').changes, ['.protected-control']);
+  assert.deepEqual(compareVisualRecord(proof, { ...proof, boxes: { ...proof.boxes, '.speedometer': null } }, 'preserve-current').changes, ['.speedometer']);
+  assert.equal(withPortraitColorGeometry(old, { ...reviewed, track: 'neon' }), null);
+  for (const [width, height] of [[320, 568], [820, 1180], [844, 390], [1440, 900]]) {
+    const other = { ...old, viewport: { width, height, dpr: 1 } };
+    assert.equal(withPortraitColorGeometry(other, other), null);
+  }
 });
