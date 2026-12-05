@@ -212,11 +212,11 @@ export function createWorldTourScene(scene){
       chunk.add(tunnelKit.buildChunk(id,index,sections));
       // One-time static batching keeps every model/material, greatly reducing
       // draw calls while the level streams through the camera.
-      const stats=batchStaticChunk(chunk);
+      const stats=batchStaticChunk(chunk,3,id==='taipei'?60:Infinity);
       chunk.userData.batchStats=stats;
       sceneryLayer.add(chunk);chunks.set(index,chunk);
     }
-    if(changed)pooled=poolStaticChunks(sceneryLayer,chunks.values(),pooled,2);
+    if(changed)pooled=poolStaticChunks(sceneryLayer,chunks.values(),pooled,2,id==='taipei'?60:Infinity);
   }
   // Warm every streamed shader/variant before a new chunk appears mid-race.
   function shaderRack(id){
