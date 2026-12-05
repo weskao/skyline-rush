@@ -194,13 +194,18 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
   };
   const setup = document.querySelector('.lobby-setup');
   const smallPortrait = matchMedia('(max-width: 359px) and (max-height: 699px) and (orientation: portrait)');
+  const shortLandscape = matchMedia('(max-height: 500px) and (orientation: landscape) and (pointer: coarse)');
   window.addEventListener('resize', fitPortraitModes, { passive: true });
   setup?.addEventListener('scroll', fitPortraitModes, { passive: true });
   const setModesExpanded = (expanded: boolean) => {
     mode.setAttribute('aria-expanded', String(expanded));
-    if (setup && smallPortrait.matches && !document.body.matches('[data-fold-axis], .airflow-active')) {
-      setup.scrollTop = 0;
-      if (expanded) document.getElementById('mode-gallery-back')?.focus({ preventScroll: true });
+    if (!document.body.matches('[data-fold-axis], .airflow-active')) {
+      const scroller = smallPortrait.matches ? setup
+        : shortLandscape.matches ? document.getElementById('intro') : null;
+      if (scroller) {
+        scroller.scrollTop = 0;
+        if (expanded) document.getElementById('mode-gallery-back')?.focus({ preventScroll: true });
+      }
     }
     fitPortraitModes();
   };

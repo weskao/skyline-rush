@@ -681,3 +681,31 @@ body[data-phase="ready"] .intro :is(.history-button, .practice-button) {
     }
   }
 }
+
+/* On short touch landscapes, open the mode list in the left setup column
+   instead of appending it beneath Track and behind the fixed shortcut row. */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact:has(#lobby-modes-toggle[aria-expanded="true"]) {
+    overflow-anchor: none;
+    scroll-padding-bottom: 52px;
+    & .lobby-setup > :not(#race-mode-picker, #showcase-camera-dock, #daily-card),
+    & .race-mode-heading { display: none; }
+    @media (max-width: 640px) {
+      & .home-intro-topbar { display: none; }
+    }
+    & #race-mode-picker { min-width: 0; overflow: visible; padding-block: 0; }
+    & #lobby-mode-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(115px, 100%), 1fr));
+      gap: 5px;
+      overflow: visible;
+      mask-image: none;
+    }
+    & #lobby-mode-options > .mode-gallery-heading {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--motorsport-base, #0c1928);
+    }
+  }
+}

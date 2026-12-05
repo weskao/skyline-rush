@@ -16,6 +16,7 @@ function source(path, start, end) {
 test('mode keyboard navigation opens the compact picker, skips disabled buttons and never commits on focus', () => {
   const setup = { scrollTop: 126 };
   const smallPortrait = { matches: false };
+  const shortLandscape = { matches: false };
   let folded = false;
   const doc = { activeElement: null, body: { matches: () => folded },
     querySelectorAll: () => buttons, getElementById: () => intro };
@@ -32,9 +33,9 @@ test('mode keyboard navigation opens the compact picker, skips disabled buttons 
   mode.attrs['aria-expanded'] = 'false';
   buttons[1].attrs['aria-pressed'] = 'true';
   buttons[2].disabled = true;
-  new Function('mode', 'document', 'dialog', 'dialogTabIndex', 'fitPortraitModes', 'setup', 'smallPortrait',
+  new Function('mode', 'document', 'dialog', 'dialogTabIndex', 'fitPortraitModes', 'setup', 'smallPortrait', 'shortLandscape',
     source('race-lobby-ui.ts', "  const setModesExpanded =", "  opener.addEventListener('click'"))
-    (mode, doc, { open: false }, dialogTabIndex, () => {}, setup, smallPortrait);
+    (mode, doc, { open: false }, dialogTabIndex, () => {}, setup, smallPortrait, shortLandscape);
   function key(key) {
     const event = { key, prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; } };
     intro.listeners.keydown(event);
@@ -77,6 +78,16 @@ test('mode keyboard navigation opens the compact picker, skips disabled buttons 
   setup.scrollTop = 74;
   mode.listeners.click();
   assert.equal(doc.activeElement, mode);
+  assert.equal(setup.scrollTop, 74);
+
+  mode.listeners.click(); // Close the folded gallery before switching to a short, non-folded landscape.
+  folded = false;
+  smallPortrait.matches = false;
+  shortLandscape.matches = true;
+  intro.scrollTop = 128;
+  mode.listeners.click();
+  assert.equal(doc.activeElement, back);
+  assert.equal(intro.scrollTop, 0);
   assert.equal(setup.scrollTop, 74);
 });
 
