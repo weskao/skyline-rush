@@ -12,7 +12,7 @@ watch(modeGalleryVisible, visible => {
 </script>
 
 <template>
-  <section class="mode-gallery-page" id="lobby-mode-options" aria-labelledby="mode-gallery-title" hidden>
+  <section class="mode-gallery-page" id="lobby-mode-options" data-setup-atmosphere aria-labelledby="mode-gallery-title" hidden>
     <ModeGalleryHeading />
     <div ref="layout" class="mode-gallery-layout" data-scroll-cue>
       <aside id="mode-gallery-briefing" data-scroll-cue aria-labelledby="mode-gallery-briefing-title">

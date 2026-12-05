@@ -35,3 +35,18 @@ parallelogram with four rounded corners; older CSS engines keep its softened
 multi-point fallback. Fonts and interactive regions don't skew. The independent
 download control is inset to clear the diagonal, and keyboard focus paints the
 same rim rather than forming an outside frame.
+
+
+## Mobile atmosphere
+
+One original GPT Image backdrop serves Track Atlas and Mode on compact touch
+viewports. Polytool `towebp -c -q 78` encoded the native 1536 × 1024 source
+without upscaling (59,496 bytes). It renders at a maximum of 512 CSS px wide.
+The single decorated plane is non-interactive, behind all live content, and
+disabled in Forced Colors. Asset failure leaves the original background.
+The source concept is shown in the [design preview](visual-overhaul-preview.html#mobile-setup-atmosphere).
+
+Tested from the real pages in narrow portrait, short landscape and a book fold
+in Traditional Chinese: title, route status, Close, confirmation, mode summary,
+expandable rules and Done are not covered. Touch interaction still works when
+the backdrop does not load. No track photo or modal layer is replaced.

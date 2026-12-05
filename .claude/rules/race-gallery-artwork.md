@@ -59,3 +59,14 @@ paths:
 - Provide a bounded fallback for older engines and native focus/selection in
   forced colors. Do not skew, stretch, or rotate text or readable imagery
   just to obtain a diagonal frame.
+
+
+### Compact selector backgrounds
+
+- Reuse one small, low-contrast scene treatment behind related pages.
+  It must not cover the track photo, live text or input. Supply the same
+  readable layout with Forced Colors or a failed WebP request.
+- Keep native 3× density at the largest painted size and use Polytool
+  for WebP export. Keep bright points away from text; do not bake labels
+  or actions into background art. Verify actual hit testing, not visibility
+  alone, around pinned actions and a folded viewport's hinge.

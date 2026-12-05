@@ -36,7 +36,7 @@ function fallbackTeaser(event: Event, id: string) {
 </script>
 
 <template>
-  <dialog id="track-chooser" class="track-chooser" aria-labelledby="track-chooser-title">
+  <dialog id="track-chooser" class="track-chooser" data-setup-atmosphere aria-labelledby="track-chooser-title">
     <header class="track-chooser-heading">
       <div class="track-chooser-title-group">
         <span class="track-mobile-kicker" aria-hidden="true">{{ locale === 'zh-TW' ? '賽道圖庫' : 'TRACK ATLAS' }}</span>
