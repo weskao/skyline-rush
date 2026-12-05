@@ -16,6 +16,9 @@ but never promote a locked or Coming Soon race to playable as a side effect.
 Availability badge colors derive from explicit track state (selected / available / locked / preview),
 not from aria-pressed, aria-current, or focus styling. Keep these status colors distinct and accessible.
 Preview-only confirmation says Preview on Home; raceable confirmation says Confirm track.
+Download & Select locks chooser controls and its same-document Back path while verifying assets.
+Commit the map only after the chooser closes; a failed pack keeps the staged map and returns focus to Retry.
+Plain download and Download All remain independently usable outside a selection transfer.
 Keep en / zh-TW labels and the selected card, footer state and action in sync.
 Regress all 16 currently listed courses and mobile/desktop chooser interaction.
 Forced colors suppress the dialog gradient. Keep an opaque system Canvas background so Home

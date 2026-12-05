@@ -1112,16 +1112,6 @@
     --pack-rim: #bb9366; color: #ffe4bb;
     background: linear-gradient(165deg, #503b29, #231f22 65%, #18171b);
   }
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button[data-race-mode]:not([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"], [aria-pressed="true"]) {
-    --secondary-rim: #4b687e;
-    --secondary-face: linear-gradient(173deg, #2d4354, #192b3a 57%, #12202f);
-    border-color: var(--secondary-rim); background: var(--secondary-face);
-    box-shadow: inset 0 1px #c6ebff23, inset 0 -2px #070f19;
-    color: #eff7fd;
-  }
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button[data-race-mode]:not([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]):focus-visible {
-    outline: 2px solid var(--motorsport-focus, #a6f3ff); outline-offset: -2px;
-  }
   @media (hover: hover) and (pointer: fine) {
     #track-chooser[open] .track-gallery-filters button:not(:disabled, [aria-pressed="true"]):hover {
       --filter-rim: linear-gradient(150deg, #d0f7ff, #5f93ab 52%, #89b5c9);
@@ -1136,10 +1126,6 @@
     }
     #track-choose-download-all:not(:disabled):hover { --pack-rim: #b1e6f7; }
     #track-choose-download-all[data-pack-state="error"]:not(:disabled):hover { --pack-rim: #ffcf93; }
-    body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button[data-race-mode]:not([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"], [aria-pressed="true"], :disabled):hover {
-      --secondary-rim: #9dd4e6;
-      --secondary-face: linear-gradient(150deg, #385b70, #223c50 55%, #172b3c);
-    }
     @media (min-width: 1200px) and (min-height: 760px) {
       body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]):not(:disabled, [aria-pressed="true"]):hover {
         --mode-plate: linear-gradient(154deg, #e3f7ff, #69b9d7 40%, #2f5774 72%, #9bcadd);
@@ -1191,41 +1177,5 @@ body[data-phase="paused"] #pause-button [data-toolbar-glyph="pause"] { display: 
       --cockpit-button-rim: #ffe0b0;
       --cockpit-button-face: linear-gradient(165deg, #90613c, #49302a 53%, #27212b);
     }
-  }
-}
-
-/* Artboard V2: draw only the paint, never skew a native hit target. */
-@media (forced-colors: none) {
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options [data-race-mode]:not([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]) {
-    --side-cut-size: 12px;
-    --side-cut-outline: polygon(var(--side-cut-size) 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - var(--side-cut-size)), calc(100% - var(--side-cut-size)) 100%, 4px 100%, 0 calc(100% - 4px), 0 var(--side-cut-size));
-    --side-steel: linear-gradient(147deg, #a5bfd5, #4c687c 38%, #213449 73%, #7793ad);
-    --side-face: linear-gradient(155deg, #344f64, #1c3042 55%, #102030);
-    position: relative;
-    isolation: isolate;
-    border-color: transparent;
-    background: transparent;
-    box-shadow: none;
-    &::before, &::after {
-      content: '';
-      position: absolute;
-      pointer-events: none;
-      clip-path: var(--side-cut-outline);
-    }
-    &::before { inset: 0; z-index: -2; background: var(--side-steel); }
-    &::after { inset: 1px 1px 3px; z-index: -1; background: var(--side-face); }
-    &[aria-pressed="true"] {
-      --side-steel: var(--reference-amber-bevel);
-      --side-face: var(--reference-amber-face);
-    }
-    @media (hover:hover) and (pointer:fine) {
-      &:not(:disabled, [aria-pressed="true"]):hover {
-        --side-steel: linear-gradient(149deg, #e1f8ff, #75b2cb 38%, #36596f 65%, #acd9e8);
-        --side-face: linear-gradient(155deg, #405e74, #233c54 57%, #172c40);
-      }
-    }
-  }
-  @media (max-width:680px) {
-    body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options [data-race-mode] { --side-cut-size: 8px; }
   }
 }

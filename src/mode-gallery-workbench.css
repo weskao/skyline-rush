@@ -117,3 +117,174 @@ body[data-phase="ready"] #intro.lobby-compact #lobby-mode-options button[data-ra
     min-height: 74px;
   }
 }
+/* Open Mode is a reading surface over the showroom, not a transparent menu.
+   Keep the same controls, hit areas and DOM order; only the non-interactive
+   desktop description moves ahead of the feature plates. */
+body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact .race-mode-heading:has(#lobby-modes-toggle[aria-expanded="true"]) + #lobby-mode-options {
+  --mode-gallery-backdrop: radial-gradient(ellipse at 86% 0%, #385e7b71, transparent 62%),
+    linear-gradient(152deg, rgb(19 35 52 / .96), rgb(8 17 29 / .98) 72%);
+  --mode-gallery-heading-face: linear-gradient(115deg, #2c465c, #17293d 64%, #152439);
+  --mode-gallery-label: #eff7fe;
+  --mode-gallery-body-text: #d8e8f4;
+  color: var(--mode-gallery-label);
+  min-width: 0;
+  & > .mode-gallery-heading {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    column-gap: clamp(6px, 1.5vw, 14px);
+    align-items: center;
+    min-width: 0;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    border-radius: 6px 6px 3px 3px;
+    padding: 3px 4px 5px;
+    background-color: #17293d;
+    background-image: var(--mode-gallery-heading-face);
+  }
+  & .mode-gallery-heading h2 {
+    font-size: clamp(18px, 2.3vw, 29px);
+    line-height: 1.12;
+    font-weight: 800;
+    letter-spacing: -.015em;
+    text-wrap: balance;
+  }
+  & .mode-gallery-heading > button { font-size: 14px; font-weight: 750; }
+  & #mode-gallery-done { font-size: 14px; }
+  & > .mode-gallery-description {
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--mode-gallery-body-text);
+    background: linear-gradient(95deg, #20384e, #142438 76%, #172638bc);
+  }
+  & > .mode-gallery-section {
+    font-size: 14px;
+    line-height: 1.25;
+    letter-spacing: .035em;
+    color: var(--mode-gallery-body-text);
+  }
+  & > button[data-race-mode] {
+    font-size: 14px;
+    font-weight: 750;
+    line-height: 1.2;
+  }
+  & > button[data-race-mode] > span:last-child {
+    word-break: normal;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+  @media (forced-colors: none) {
+    background: var(--mode-gallery-backdrop);
+    border-color: #6d8da2;
+    box-shadow: inset 0 1px #c7e8fc42, inset 0 -1px #020917a0;
+    & > .mode-gallery-heading {
+      border-bottom: 1px solid #8eaec2;
+      box-shadow: inset 0 1px #ccedff45, 0 4px 8px #060c17b8;
+    }
+    & > button[data-race-mode]:focus-visible { outline-offset: -2px; }
+  }
+  @media (forced-colors: active) {
+    & > .mode-gallery-heading { background: Canvas; }
+    & > button[data-race-mode]:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+  }
+}
+
+/* Scroll-managed drawers keep their own header visible; compact landscape
+   and the 320px Home panel still own their existing sticky geometry. */
+@media (min-width: 360px) and (min-height: 700px) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-heading:has(#lobby-modes-toggle[aria-expanded="true"]) + #lobby-mode-options {
+    scroll-padding-block-start: 58px;
+  }
+}
+
+/* Shorter portraits use the Home scroller; keep the heading and group
+   labels full width instead of wrapping them into arbitrary flex rows. */
+@media (max-width: 760px) and (max-height: 799px) and (orientation: portrait) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-heading:has(#lobby-modes-toggle[aria-expanded="true"]) + #lobby-mode-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    overflow: visible;
+  }
+}
+
+/* The folded setup scrolls in the usable pane, not across the hinge. */
+body[data-phase="ready"][data-fold-axis]:not(.airflow-active) #intro.lobby-compact .race-mode-heading:has(#lobby-modes-toggle[aria-expanded="true"]) + #lobby-mode-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(115px, 100%), 1fr));
+  gap: 6px;
+  padding: 4px;
+  overflow: visible;
+}
+
+@media (min-width: 1200px) and (min-height: 760px) and (pointer: fine) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-heading:has(#lobby-modes-toggle[aria-expanded="true"]) + #lobby-mode-options {
+    & > .mode-gallery-description { grid-row: 2; min-height: 40px; font-size: 16px; }
+    & > button[data-race-mode]:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]) {
+      font-size: clamp(23px, 2.3vw, 44px);
+      & > span:last-child {
+        padding: 3px 9px;
+        max-width: 92%;
+      }
+    }
+    & > button[data-race-mode]:not([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]) {
+      display: grid;
+      grid-template: auto / 40px minmax(0, 1fr);
+      align-items: center;
+      justify-items: start;
+      padding-inline: 12px 16px;
+      font-size: 17px;
+      text-align: start;
+    }
+    & > .mode-gallery-section { font-size: 16px; }
+    @media (forced-colors: none) {
+      & > button[data-race-mode]:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]) > span:last-child {
+        background: linear-gradient(90deg, transparent, rgb(5 13 25 / .81) 15% 85%, transparent);
+      }
+    }
+  }
+}
+
+/* Draw the bevel and face in the same chamfer. A painted rectangular
+   native border behind these layers leaves a triangular corner sliver.
+   The native button is never clipped, including its keyboard outline. */
+@media (forced-colors: none) {
+  body[data-phase="ready"] #intro.lobby-compact .race-mode-heading:has(#lobby-modes-toggle[aria-expanded="true"]) + #lobby-mode-options > button[data-race-mode]:not([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]) {
+    --side-cut-size: clamp(8px, 1vw, 12px);
+    --side-cut-outline: polygon(var(--side-cut-size) 0, calc(100% - 4px) 0, 100% 4px,
+      100% calc(100% - var(--side-cut-size)), calc(100% - var(--side-cut-size)) 100%, 4px 100%, 0 calc(100% - 4px), 0 var(--side-cut-size));
+    --side-steel: linear-gradient(147deg, #a5bfd5, #4c687c 38%, #213449 73%, #7793ad);
+    --side-face: linear-gradient(155deg, #344f64, #1c3042 55%, #102030);
+    position: relative;
+    isolation: isolate;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    &::before, &::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+      clip-path: var(--side-cut-outline);
+    }
+    &::before { inset: -1px; z-index: -2; background: var(--side-steel); }
+    &::after { inset: 0 0 2px; z-index: -1; background: var(--side-face); }
+    &[aria-pressed="true"] {
+      --side-steel: var(--reference-amber-bevel);
+      --side-face: var(--reference-amber-face);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      &:not(:disabled, [aria-pressed="true"]):hover {
+        --side-steel: linear-gradient(149deg, #e1f8ff, #75b2cb 38%, #36596f 65%, #acd9e8);
+        --side-face: linear-gradient(155deg, #405e74, #233c54 57%, #172c40);
+      }
+    }
+  }
+}
+
+@media (min-width: 1200px) and (min-height: 760px) and (pointer: fine) {
+  /* The fixed camera dock and scrolled Event Lab card share the gallery's
+     lower-right corner. Restore the camera immediately when Mode closes. */
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active):has(#lobby-modes-toggle[aria-expanded="true"]) #intro #showcase-camera-dock {
+    visibility: hidden;
+  }
+}

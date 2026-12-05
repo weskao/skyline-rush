@@ -16,6 +16,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   const cards = [...document.querySelectorAll<HTMLButtonElement>('#lobby-track-options [data-track], #lobby-track-options [data-upcoming-track]')];
   const allButton = document.querySelector<HTMLButtonElement>('#track-choose-download-all')!;
   const summary = document.querySelector<HTMLElement>('#track-choose-pack-summary')!;
+  const chooser = summary.closest('dialog')!;
   const version = document.querySelector<HTMLElement>('#track-choose-pack-version')!;
   const confirm = document.querySelector<HTMLButtonElement>('#track-choose-confirm')!;
   const actionLabel = confirm.querySelector<HTMLElement>('span')!;
@@ -94,6 +95,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     else if (confirm.hasAttribute('aria-busy')) confirm.removeAttribute('aria-busy');
     if (actionLabel.hasAttribute('data-i18n')) actionLabel.removeAttribute('data-i18n');
     setTextIfChanged(actionLabel, t(view.key, { percent }));
+    if (chooser.hasAttribute('data-selection-downloading')) setTextIfChanged(summary, t('track.selectTransferWait'));
     const size = selected && selectedSize?.signature === selected.signature ? selectedSize : null;
     const showSize = selected && ['missing', 'update', 'error'].includes(status) && view.state !== 'preview';
     const amount = size && formatNumber(size.bytes / 1000000, { style: 'unit', unit: 'megabyte', unitDisplay: 'short', minimumFractionDigits: 1, maximumFractionDigits: 2 });
@@ -113,6 +115,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     } catch { /* Missing storage or unknown size is labelled explicitly, never invented. */ }
   }
   function paintSummary(): void {
+    if (chooser.hasAttribute('data-selection-downloading')) return;
     const packs = cards.map(card => packFor(idOf(card))).filter((pack): pack is TrackAssetPack => !!pack);
     const ready = packs.filter(pack => stateFor(pack) === 'ready').length;
     const fraction = batchProgress && batchProgress.total
@@ -371,7 +374,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   else { paintAll(); void worker.ensure(); }
   return {
     stage(id: string | null): void { if (selectedId === id) return; const opening = selectedId === null; selectedId = id; selectedSize = null; sizeGeneration++; paintSelection(); if (id) { if (opening) void refresh(); else void refreshSelectedSize(); } },
-    paintSelection,
+    paintSelection() { paintSelection(); paintSummary(); },
     refresh, requireUpdated, downloadSelected, prepareStartupTrack,
   };
 }

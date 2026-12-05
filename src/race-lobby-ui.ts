@@ -139,9 +139,24 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
   const brief = dialog.querySelector<HTMLElement>('#track-choose-brief')!;
   const best = dialog.querySelector<HTMLElement>('#track-choose-best')!;
   const bestClock = best.querySelector('time')!;
-  const navigation = dialogNavigation(dialog);
+  const progress = dialog.querySelector<HTMLElement>('#track-choose-pack-summary')!;
+  const lockedControls = dialog.querySelectorAll<HTMLElement>(
+    '#track-choose-close, .track-gallery-filters, .track-gallery-browse, .track-select, #track-choose-map, #track-choose-download-all');
+  const isLocked = () => dialog.hasAttribute('data-selection-downloading');
+  function lockSelection(locked: boolean): void {
+    dialog.toggleAttribute('data-selection-downloading', locked);
+    for (const control of lockedControls) control.inert = locked;
+    if (locked) progress.focus({ preventScroll: true });
+  }
   let pending: HTMLButtonElement | undefined;
+  let trackToApply: string | null = null;
   let stageVersion = 0;
+  const navigation = dialogNavigation(dialog, undefined, () => {
+    lockSelection(false);
+    const track = trackToApply;
+    trackToApply = null;
+    if (track !== null) applyTrack(track);
+  }, () => !isLocked() || trackToApply !== null);
   setupRouteMapPreview(cards);
 
   function stage(card: HTMLButtonElement | undefined, showArt = dialog.open): void {
@@ -242,6 +257,8 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     event.stopPropagation();
   });
   opener.addEventListener('click', () => {
+    if (dialog.open) return;
+    lockSelection(false);
     const enabled = cards.filter(card => !card.disabled);
     setModesExpanded(false);
     stage(enabled.find(card => trackId(card) === getTrack()) ?? enabled[0], true);
@@ -258,9 +275,12 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
   // inherit the previous visit's asynchronous Back event and close again.
   dialog.addEventListener('close', () => {
     if (dialog.open) return; // Ignore a queued close event from the previous visit.
+    lockSelection(false);
+    trackToApply = null;
     stopGalleryWatches();
     showFilters('all');
     stage(cards.find(card => trackId(card) === getTrack()));
+    paintSelection();
     opener.setAttribute('aria-expanded', 'false');
     // Native close restores the opener; do not steal focus from the next keyboard action.
     if (document.activeElement === document.body || dialog.contains(document.activeElement)) opener.focus({ preventScroll: true });
@@ -274,6 +294,10 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
   });
   for (const card of cards) card.addEventListener('click', () => { if (pending !== card) stage(card); });
   dialog.addEventListener('keydown', event => {
+    if (isLocked()) {
+      if (event.key === 'Tab') event.preventDefault();
+      return;
+    }
     const enabled = cards.filter(card => !card.disabled && !card.parentElement?.hidden);
     const index = enabled.indexOf(document.activeElement as HTMLButtonElement);
     if (index < 0) return;
@@ -289,16 +313,20 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
       confirm.dataset.confirmPending = 'true';
       const download = downloadSelected(id);
       if (download) {
+        lockSelection(true);
         paintSelection();
-        const ready = await download;
+        const ready = await download.catch(() => false);
         if (version !== stageVersion || !dialog.open) return;
-        delete confirm.dataset.confirmPending;
-        paintSelection();
-        // Never close an underlying chooser while the player is inspecting a route.
-        if (!ready || document.querySelector('#route-map-preview[open]')) return;
+        if (!ready) {
+          delete confirm.dataset.confirmPending;
+          lockSelection(false);
+          paintSelection();
+          confirm.focus({ preventScroll: true });
+          return;
+        }
       } else delete confirm.dataset.confirmPending;
     }
-    applyTrack(id);
+    trackToApply = id;
     navigation.close();
   });
   return { disconnectPreviews: stopGalleryWatches };

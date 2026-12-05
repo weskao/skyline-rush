@@ -6,6 +6,7 @@ paths:
   - "src/RaceModeGlyph.vue"
   - "src/ModeGalleryHeading.vue"
   - "src/mode-gallery-workbench.css"
+  - "src/motorsport-reference-finish.css"
   - "public/feature-assets/race-lobby/mode-icons/**"
   - "public/feature-assets/track-posters/**"
   - "tests/*mode*browser.spec.js"
@@ -17,6 +18,10 @@ paths:
 - Keep one real choice per mode, with a visible text label and independent selected and
   keyboard-focused states. Art is decorative; an image failure or forced colors must leave
   the label, vector fallback, and action available. Use 44px or larger touch targets.
+- Keep the chooser's Back and Done in a solid, distinctly outlined header
+  that remains usable while its choices scroll. Apply chamfered edges to the
+  decorative bevel and face only, and keep the underlying native button paint
+  transparent so its clipped corners do not expose a second rectangular rim.
 - Separate choosing a mode from reading or editing its rules. Show the current mode and
   effective settings before optional details; make disclosures visibly actionable and keep
   mode-specific controls and reset behavior tied to the real rules. Closing the chooser must

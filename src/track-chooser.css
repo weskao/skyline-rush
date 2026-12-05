@@ -570,6 +570,8 @@ body[data-fold-axis] #track-chooser .track-select {
 #track-choose-download-all[data-pack-state="error"] .track-pack-update-glyph { display: block; }
 #track-choose-download-all[data-pack-state="error"] :is(.track-pack-ring-base, .track-pack-ring-fill) { display: none; }
 #track-choose-confirm:disabled { cursor: default; }
+#track-chooser[data-selection-downloading], #track-chooser[data-selection-downloading] #track-choose-confirm { cursor: wait; }
+#track-chooser[data-selection-downloading] :is(#track-choose-close, #track-gallery-prev, #track-gallery-next, #track-choose-map, #track-choose-download-all) { opacity: .6; }
 #track-choose-confirm:disabled:not([aria-busy]) { opacity: .65; }
 #track-choose-confirm:hover:not(:disabled) { background: linear-gradient(120deg, var(--cta-top), var(--cta-bottom)); filter: brightness(1.09); }
 #track-choose-confirm[data-preview-only="true"] { --cta-top: #e5d6ff; --cta-bottom: #b49af7; --cta-border: #d2bfff; --cta-shadow: #9d7afe44; }
