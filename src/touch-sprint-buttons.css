@@ -3,6 +3,10 @@
 @property --face-top { syntax: '<color>'; inherits: true; initial-value: #384558; }
 @property --face-bottom { syntax: '<color>'; inherits: true; initial-value: #1c2836; }
 
+/* Loaded artwork explicitly reveals itself. Honor the cluster's hidden state
+   without removing button boxes (iOS still needs to deliver a pending release). */
+#touch-controls[hidden] .motorsport-art-icon > img { visibility: hidden; }
+
 /* Right-thumb cluster: NITRO, GAS, BOOST and FLY share one chamfered bezel. */
 #touch-controls :is(.touch-actions, .touch-pedals) > :is(.touch-nitro, .touch-boost, .touch-fly, .touch-gas) {
   --cut: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);

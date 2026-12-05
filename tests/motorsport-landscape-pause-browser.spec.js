@@ -19,7 +19,7 @@ async function minimumLabelInset(control, label = null) {
   }, label);
 }
 
-for (const [width, height, locale] of [[844, 390, 'zh-TW'], [740, 360, 'en'], [320, 568, 'zh-TW'], [1440, 900, 'en']]) {
+for (const [width, height, locale] of [[844, 390, 'zh-TW'], [740, 360, 'en'], [320, 568, 'zh-TW'], [320, 568, 'en'], [390, 844, 'en'], [1440, 900, 'en']]) {
   test.describe(`Action label clearance ${width}×${height} ${locale}`, () => {
     const touch = width < 1000;
     const activate = touch ? 'tap' : 'click';
@@ -47,6 +47,13 @@ for (const [width, height, locale] of [[844, 390, 'zh-TW'], [740, 360, 'en'], [3
       await expect(page.locator('body')).toHaveAttribute('data-phase', 'paused');
       const overlay = page.locator('#race-overlay');
       await settled(overlay);
+      const touchControls = page.locator('#touch-controls');
+      if (touch) {
+        await expect(touchControls).toHaveAttribute('hidden', '');
+        const art = touchControls.locator('.touch-actions .motorsport-art-icon > img[data-loaded="true"]');
+        await expect(art).toHaveCount(3);
+        for (const icon of await art.all()) await expect(icon).toHaveCSS('visibility', 'hidden', { timeout: 2000 });
+      }
       for (const id of ['resume-button', 'again-button', 'pause-leave', 'pause-route-map']) {
         const control = overlay.locator('#' + id);
         await expect(control).toBeVisible();
@@ -84,6 +91,7 @@ for (const [width, height, locale] of [[844, 390, 'zh-TW'], [740, 360, 'en'], [3
       await expect(leave).toBeHidden();
       await overlay.locator('#resume-button')[activate]();
       await expect(page.locator('body')).toHaveAttribute('data-phase', /^(countdown|racing)$/);
+      if (touch) await expect(touchControls.locator('.touch-fly img[data-loaded="true"]')).toBeVisible();
     });
   });
 }
