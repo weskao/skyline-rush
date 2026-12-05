@@ -100,6 +100,25 @@ function joinedForward(graph: CourseGraph, edge: CourseEdge, localS: number, len
   return unit([mix(0), mix(1), mix(2)]);
 }
 
+/** Canonical arc-length knots let the rendered road include every physical centreline segment. */
+export function routeSampleDistances(graph: CourseGraph, edgeId: string): readonly number[] {
+  return samplesFor(findEdge(graph, edgeId)).distances;
+}
+
+// A Skyfall-specific continuous frame: the old secant changes instantly at each LUT
+// knot, rotating a laterally offset car and chase camera even on an ordinary bend.
+// Preserve the existing endpoint secants (the authored junctions are pinned to them),
+// centreline, lengths and gates. Interpolate adjacent knot tangents instead.
+function skyfallForward(data: Samples, low: number, high: number, t: number): CoursePoint3 {
+  const points = data.points, last = points.length - 1;
+  const tangent = (i: number): CoursePoint3 => unit(sub(
+    points[Math.min(last, i === 0 ? 2 : i + 1)],
+    points[Math.max(0, i === last ? last - 2 : i - 1)],
+  ));
+  const a = tangent(low), b = tangent(high);
+  return unit([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
+}
+
 /** Arc-length distance in metres, shared by geometry, vehicle pose, camera and AI. */
 export function sampleRoute(graph: CourseGraph, edgeId: string, distance: number): CourseRouteFrame {
   const edge = findEdge(graph, edgeId), data = samplesFor(edge);
@@ -115,7 +134,9 @@ export function sampleRoute(graph: CourseGraph, edgeId: string, distance: number
   const lerp = (i: number): number => a[i] + (b[i] - a[i]) * t;
   const point: CoursePoint3 = [lerp(0), lerp(1), lerp(2)];
   const before = data.points[Math.max(0, low - 1)], after = data.points[Math.min(data.points.length - 1, high + 1)];
-  const forward = joinedForward(graph, edge, localS, data.length, unit(sub(after, before)));
+  const tangent = graph.id === 'skyfall-archipelago'
+    ? skyfallForward(data, low, high, t) : unit(sub(after, before));
+  const forward = joinedForward(graph, edge, localS, data.length, tangent);
   const horizontal = Math.hypot(forward[0], forward[2]);
   const right: CoursePoint3 = horizontal > 1e-7
     ? [-forward[2] / horizontal, 0, forward[0] / horizontal] : [1, 0, 0];
