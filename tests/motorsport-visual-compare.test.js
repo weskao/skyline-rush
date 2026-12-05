@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { changedGeometry, compareVisualRecord, expectedStage17Change, geometryMeasurements, withModeGeometry, withPortraitResultGeometry } from '../scripts/motorsport-visual-compare.mjs';
+import { changedGeometry, compareVisualRecord, expectedStage17Change, geometryMeasurements, withModeGeometry, withPortraitResultGeometry, withWideColorGeometry } from '../scripts/motorsport-visual-compare.mjs';
 
 const box = (x=0,y=0,width=.2,height=.1) => ({x,y,width,height});
 const baseline = {surface:'home',locale:'en',quality:'low',track:'coast',mode:'classic',phase:'ready',carModel:'roadster',viewport:{width:1440,height:900,dpr:1},boxes:{dock:box(),start:box(),hidden:null}};
@@ -84,4 +84,24 @@ test('only portrait Results use their reviewed layout and still reject occlusion
     ['results-ordinary', { width: 844, height: 390, dpr: 1 }]]) {
     assert.equal(withPortraitResultGeometry({ ...old, surface, viewport }, { ...reviewed, surface, viewport }), null);
   }
+});
+
+test('reviewed desktop Garage geometry only updates its rail and preview', () => {
+  const old = { ...baseline, surface: 'garage', boxes: {
+    '#garage-preview': box(), '.garage-section-nav': box(), '#garage-studio-open': box(),
+  } };
+  const reviewed = { ...old, boxes: {
+    '#garage-preview': box(.1), '.garage-section-nav': box(.2), '#garage-studio-open': box(.3),
+  } };
+  const proof = withWideColorGeometry(old, reviewed);
+  assert.deepEqual(compareVisualRecord(proof, reviewed, 'preserve-current').changes, ['#garage-studio-open']);
+  const hidden = { ...proof, boxes: { ...proof.boxes, '.garage-section-nav': null } };
+  assert.deepEqual(compareVisualRecord(proof, hidden, 'preserve-current').changes, ['.garage-section-nav']);
+  assert.equal(withWideColorGeometry(old, { ...reviewed, boxes: hidden.boxes }), null);
+  assert.equal(withWideColorGeometry(old, { ...reviewed, locale: 'zh-TW' }), null);
+  for (const other of [
+    { ...old, surface: 'studio' }, { ...old, surface: 'countdown' },
+    { ...old, viewport: { width: 844, height: 390, dpr: 1 } },
+    { ...old, mode: 'time' },
+  ]) assert.equal(withWideColorGeometry(other, other), null);
 });
