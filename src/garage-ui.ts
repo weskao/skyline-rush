@@ -1,3 +1,4 @@
+import { PORTRAIT_GARAGE_SHOWROOM } from './garage-showroom-layout.ts';
 import { garagePresentation } from './garage-presentation.ts';
 export { garagePresentation } from './garage-presentation.ts';
 import { PAINTS, type PaintPreset } from './appearance.ts';
@@ -59,9 +60,10 @@ export function setupGarageUI({
   const dock = $('#showcase-camera-dock');
   const dockParent = dock.parentElement!, dockNext = dock.nextSibling;
   const wideShowroom = matchMedia('(min-width: 1200px) and (min-height: 760px) and (pointer: fine) and (forced-colors: none)');
+  const tallShowroom = matchMedia(PORTRAIT_GARAGE_SHOWROOM);
   const showroomButton = $<HTMLButtonElement>('#garage-showroom-switch');
   let showroomPreference: boolean | null = null; // affects only this Garage visit
-  const eligibleShowroom = () => wideShowroom.matches && !document.body.hasAttribute('data-fold-axis');
+  const eligibleShowroom = () => (wideShowroom.matches || tallShowroom.matches) && !document.body.hasAttribute('data-fold-axis');
   const defaultShowroom = () => dock.dataset.view === 'drive';
   const historyKey = '__skylineGaragePage';
   let leavingGarage = false;
@@ -289,6 +291,7 @@ export function setupGarageUI({
     showroomPreference = null;
     garageScreen.showModal();
     wideShowroom.addEventListener('change', refreshGaragePresentation);
+    tallShowroom.addEventListener('change', refreshGaragePresentation);
     window.addEventListener('foldablelayoutchange', refreshGaragePresentation);
     window.addEventListener('popstate', onGarageBack);
     dockObserver.observe(dock, { attributes: true, attributeFilter: ['data-view'] });
@@ -327,6 +330,7 @@ export function setupGarageUI({
     previewInspection.cancel();
     dockObserver.disconnect();
     wideShowroom.removeEventListener('change', refreshGaragePresentation);
+    tallShowroom.removeEventListener('change', refreshGaragePresentation);
     window.removeEventListener('foldablelayoutchange', refreshGaragePresentation);
     delete garageScreen.dataset.showroom;
     showroomButton.hidden = true;

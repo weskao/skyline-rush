@@ -1,3 +1,4 @@
+import { PORTRAIT_GARAGE_SHOWROOM } from './garage-showroom-layout.ts';
 import * as THREE from 'three';
 import { CAR_STYLES, makeCar, poseWing } from './car-model.js';
 import { createAeroVFX } from './aero-vfx.js';
@@ -109,6 +110,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   rimLight.position.set(6, 7, 6);
   scene.add(ambient, key, rimLight);
   const look = carCenter.clone();
+  const portraitComposition = globalThis.matchMedia?.(PORTRAIT_GARAGE_SHOWROOM);
   const posterComposition = globalThis.matchMedia?.('(min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none)');
 
   let wasShowroom = false;
@@ -163,7 +165,8 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
         const scale = poster ? 1.18 : 1.10;
         lens[0]! *= scale; lens[5]! *= scale;
       }
-      lens[8]! -= poster ? .37 : .30;
+      const compact = portraitComposition?.matches === true;
+      lens[8]! -= compact ? 0 : poster ? .37 : .30;
       if (poster) lens[9]! -= .07;
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     }

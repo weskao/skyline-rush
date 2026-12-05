@@ -37,3 +37,34 @@
     flex-basis: clamp(190px, 28%, 214px);
   }
 }
+
+/* Reuse the isolated live garage stage. The camera toggle occupies an existing
+   clear corner and does not reduce the car canvas or replace the road camera. */
+@media (min-width: 390px) and (max-width: 550px) and (min-height: 780px) and (orientation: portrait) and (pointer: coarse) {
+  body:not([data-fold-axis]) #garage-screen[data-page="home"] .garage-visual { position: relative; }
+  body:not([data-fold-axis]) #garage-screen[data-page="home"] #garage-showroom-switch:not([hidden]) {
+    position: absolute;
+    inset: 10px auto auto 10px;
+    z-index: 2;
+    border-radius: 6px 12px;
+  }
+  body:not([data-fold-axis]) #garage-screen[data-page="home"] #garage-showroom-switch[aria-pressed="true"] {
+    border-color: #edb67b;
+    color: #fff6e7;
+    box-shadow: inset 0 1px #f4b76d5e;
+  }
+}
+
+@media (min-width: 390px) and (max-width: 550px) and (min-height: 780px) and (orientation: portrait) and (pointer: coarse) and (forced-colors: none) {
+  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] #garage-preview::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 26%;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(150deg, #0e233800 0 25%, #a0caff40 25.5%, #b7ebff87 26%, #16334a7a 27%, transparent 28% 48%),
+      linear-gradient(155deg, #153349 0%, #172d46cc 63%, #1d49707d);
+    mask-image: linear-gradient(#000 0%, #000b 55%, transparent 100%);
+  }
+}
