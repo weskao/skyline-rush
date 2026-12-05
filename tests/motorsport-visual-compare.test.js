@@ -19,6 +19,7 @@ for (const [i, check] of cases.entries()) test('visual comparison contract ' + (
 test('preservation flags hidden controls, newly visible controls and layout movement', () => {
   const result = compareVisualRecord(baseline, { ...after, boxes: { ...after.boxes, start: null } }, 'preserve');
   assert.deepEqual(result.changes, ['dock', 'start', 'hidden']);
+  assert.deepEqual(compareVisualRecord(baseline, { ...after, boxes: { ...after.boxes, start: null } }, 'preserve-current'), result);
 });
 
 test('preservation review reports changed bounds in CSS pixels without exempting a moved gauge', () => {

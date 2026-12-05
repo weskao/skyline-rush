@@ -12,12 +12,14 @@ export function changedGeometry(before, after, threshold = .015, preserveVisibil
       Number.isFinite(a[field]) && Number.isFinite(b[field]) && Math.abs(a[field] - b[field]) >= threshold);
   });
 }
+const preservesGeometry = mode => mode === 'preserve' || mode === 'preserve-current';
+
 export function compareVisualRecord(before, after, mode = 'redesign') {
   const fields = ['surface', 'locale', 'quality', 'track', 'mode', 'phase'];
   const matched = fields.every(field => before[field] === after[field]) &&
     ['width', 'height', 'dpr'].every(field => before.viewport[field] === after.viewport[field]) &&
     before.carModel === after.carModel;
-  return { matched, changes: matched ? changedGeometry(before.boxes, after.boxes, .015, mode === 'preserve') : [] };
+  return { matched, changes: matched ? changedGeometry(before.boxes, after.boxes, .015, preservesGeometry(mode)) : [] };
 }
 
 // Help reviewers distinguish an intentional layout change from unrelated movement, without changing the gate.
@@ -59,7 +61,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
     return cases;
   };
-  const a = load(mode === 'preserve' ? 'redesign' : 'baseline', base), b = load('candidate', head);
+  const a = load(preservesGeometry(mode) ? 'redesign' : 'baseline', base), b = load('candidate', head);
   let review = 0, incomplete = 0;
   console.log('# Motorsport structural geometry evidence');
   console.log('Baseline ' + base + ', candidate ' + head + '. Software WebGL; screenshots and camera/simulation metadata require review, not a pixel similarity score.');
@@ -74,13 +76,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const desktopGate = key.startsWith('1440x900/') && required.has(surface);
       const expectedChanges = mode === 'preserve'
         ? result.changes.filter(selector => expectedStage17Change(before, after, selector)) : [];
-      const needsReview = !result.matched || (mode === 'preserve'
+      const needsReview = !result.matched || (preservesGeometry(mode)
         ? expectedChanges.length !== result.changes.length : desktopGate && result.changes.length < 2);
       if (needsReview) review++;
       console.log('- ' + key + '/' + surface + ': ' + (result.matched ? result.changes.length + ' changed boxes' : 'unmatched scene metadata') +
         (needsReview ? ' — REVIEW REQUIRED' : '') + (result.changes.length ? ' (' + result.changes.join(', ') + ')' : '') +
         (expectedChanges.length ? ' — portrait overflow correction: ' + expectedChanges.join(', ') : ''));
-      if (mode === 'preserve' && needsReview && result.matched) {
+      if (preservesGeometry(mode) && needsReview && result.matched) {
         const format = box => box ? `[${box.join(', ')}]` : 'not rendered';
         const pending = result.changes.filter(selector => !expectedChanges.includes(selector));
         for (const delta of geometryMeasurements(before, after, pending)) {

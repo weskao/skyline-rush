@@ -6,6 +6,8 @@ on:
       - '.github/workflows/motorsport-visual.yml'
       - 'tests/motorsport-visual-evidence-browser.spec.js'
       - 'tests/foldable-layout-browser.spec.js'
+      - 'tests/motorsport-compact-home-clearance-browser.spec.js'
+      - 'tests/motorsport-landscape-mode-clearance-browser.spec.js'
       - 'tests/helpers/motorsport-visual-matrix.mjs'
       - 'scripts/motorsport-visual-*'
       - 'src/**'
@@ -17,7 +19,8 @@ concurrency:
   cancel-in-progress: false
 env:
   BASE_SHA: 5d2b1c3429ce114af1f9ae791f29abd80335e5c9
-  REDESIGN_SHA: af2f1808b1fa71f32650074a2f9d1bb147eb443d
+  # Pinned reviewed geometry; never use a moving branch or the candidate SHA.
+  PRESERVATION_SHA: 4e907434cdab9ff80515df560c9756b443c3d544
   MOTORSPORT_VISUAL: '1'
 jobs:
   capture:
@@ -35,6 +38,13 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      - name: Ensure Traditional Chinese screenshots have glyph coverage
+        run: |
+          if [ -z "$(fc-list :lang=zh-tw family)" ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y fonts-noto-cjk
+          fi
+          test -n "$(fc-list :lang=zh-tw family)"
       - name: Build and record the exact revision
         env:
           VISUAL_SIDE: ${{ matrix.side }}
@@ -43,7 +53,7 @@ jobs:
           dir="$GITHUB_WORKSPACE"
           case "$VISUAL_SIDE" in
             baseline) sha="$BASE_SHA" ;;
-            redesign) sha="$REDESIGN_SHA" ;;
+            redesign) sha="$PRESERVATION_SHA" ;;
             candidate) sha="$GITHUB_SHA" ;;
             *) exit 1 ;;
           esac
@@ -66,7 +76,7 @@ jobs:
           path: ${{ runner.temp }}/motorsport-visual/
           if-no-files-found: error
   foldable:
-    name: Capture foldable and cover
+    name: Check compact layouts, foldables and cover
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -76,13 +86,15 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - name: Build and capture the exact candidate
+      - name: Build and check exact candidate layouts
         run: |
           pnpm install --frozen-lockfile
           pnpm run build
           pnpm exec playwright test tests/foldable-layout-browser.spec.js --workers=1 --retries=0 \
             --grep 'hinge keeps controls reachable|stacked segments protect controls' \
             --output="$RUNNER_TEMP/motorsport-visual/foldable-candidate"
+          pnpm exec playwright test tests/motorsport-compact-home-clearance-browser.spec.js tests/motorsport-landscape-mode-clearance-browser.spec.js \
+            --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-visual/compact-clearance"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
@@ -110,16 +122,17 @@ jobs:
           pattern: motorsport-source-*
           merge-multiple: true
           path: ${{ runner.temp }}/motorsport-visual/
-      - name: Compare overhaul geometry and verify post-optimization preservation
+      - name: Compare original and verify current layout preservation
         if: ${{ !cancelled() }}
         run: |
           dir="$RUNNER_TEMP/motorsport-visual"
+          test "$PRESERVATION_SHA" != "$GITHUB_SHA"
           status=0
           node scripts/motorsport-visual-compare.mjs "$dir" "$BASE_SHA" "$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY" || status=1
-          node scripts/motorsport-visual-compare.mjs "$dir" "$REDESIGN_SHA" "$GITHUB_SHA" preserve | tee -a "$GITHUB_STEP_SUMMARY" || status=1
+          node scripts/motorsport-visual-compare.mjs "$dir" "$PRESERVATION_SHA" "$GITHUB_SHA" preserve-current | tee -a "$GITHUB_STEP_SUMMARY" || status=1
           exit "$status"
         shell: bash
-      - name: Assemble original, redesign, optimized and concept sheets
+      - name: Assemble original, preservation reference, candidate and concept sheets
         if: ${{ !cancelled() }}
         run: bash scripts/motorsport-visual-sheets.sh "$RUNNER_TEMP/motorsport-visual"
       - uses: actions/upload-artifact@v4
