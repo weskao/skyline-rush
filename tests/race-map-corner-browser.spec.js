@@ -96,7 +96,7 @@ for (const locale of ['en', 'zh-TW']) {
   }
 }
 
-// Tall touch layouts stack time above the map; compact ones retain the toolbar dock.
+// The tall hybrid cockpit uses separate left timing and right route lanes. Competitive retains the original dock.
 // The wide Classic color cockpit stacks the right-hand map and charge beneath the tools.
 const CORNER = [
   { width: 1440, height: 900, touch: false }, { width: 1280, height: 720, touch: false }, { width: 1024, height: 480, touch: false },
@@ -134,6 +134,21 @@ for (const { width, height, touch } of CORNER) {
           const widgets = await boxes(page, rendered);
           expect(rendered.filter(selector => widgets[selector] && overlaps(map, widgets[selector]))).toEqual([]);
           await expectCaptionInMap(page);
+          continue;
+        }
+        const portraitColor = touch && hud === 'hybrid' && width >= 360 && width <= 480 && height >= 800;
+        if (portraitColor) {
+          expect(map.right - map.left).toBeCloseTo(width * .45, 0);
+          expect(map.bottom - map.top).toBeCloseTo(94, 0);
+          expect(map.right).toBeCloseTo(toolbar.right, 0);
+          expect(map.top).toBeGreaterThan(toolbar.bottom + 3);
+          expect(box['#race-clock'].right).toBeLessThan(map.left);
+          expect(box['.leaderboard']).toBeNull();
+          if (box['.flight-telemetry']) {
+            expect(box['.flight-telemetry'].top).toBeGreaterThan(map.bottom + 4);
+            expect(box['.flight-telemetry'].right).toBeCloseTo(map.right, 0);
+          }
+          expect(CORNER_CLEAR.filter(key => key !== '.telemetry' && box[key] && overlaps(map, box[key]))).toEqual([]);
           continue;
         }
         const [mapWidth, mapHeight] = touch
@@ -198,43 +213,26 @@ for (const locale of ['en', 'zh-TW']) for (const { width, height, touch } of [{ 
         expect(map.top).toBeLessThan(height / 2);
         expect(map.right).toBeGreaterThan(width - 60);
       } else {
-        expect(map.top).toBeGreaterThan(height / 2);
-        expect(map.left).toBeCloseTo(40, 1);
+        expect(map.top).toBeLessThan(height / 3);
+        expect(width - map.right).toBeCloseTo(40, 0);
       }
       const trail = () => page.locator('#race-route-map .route-travelled').getAttribute('points').then(points => points.trim().split(/\s+/).length);
       const start = await trail();
       await page.evaluate(() => { window.gameplay.race.player.distance = window.gameplay.race.length * 0.9; }); // +34% of 200 trail samples
       await expect.poll(trail).toBeGreaterThan(start + 50);
-      const mapPaint = () => page.locator('#race-route-map').evaluate(node => {
-        const { width, height, borderRadius, content } = getComputedStyle(node, '::before');
-        return { width, height, borderRadius, content };
-      });
-      if (touch) {
-        const ring = await mapPaint(), drawing = await page.locator('#race-route-map > svg').boundingBox();
-        expect(ring.borderRadius).toBe('50%');
-        expect(Math.hypot(drawing.width, drawing.height)).toBeLessThan(parseFloat(ring.width));
-        const dock = () => boxes(page, ['.toolbar', '#race-clock', '#race-route-map']);
-        const normal = await dock();
-        expect(normal['#race-clock'].top).toBeGreaterThan(normal['.toolbar'].bottom);
-        expect(normal['#race-clock'].bottom).toBeLessThan(normal['#race-route-map'].top);
-        expect(normal['#race-clock'].right).toBeCloseTo(normal['#race-route-map'].right, 1);
-        await page.screenshot({ path: info.outputPath('live-portrait-radar.png'), scale: 'css' });
-        await page.emulateMedia({ forcedColors: 'active' });
-        expect((await mapPaint()).content).toBe('none');
-        const fallback = await dock();
-        expect(fallback['#race-route-map'].top).toBeLessThan(normal['#race-route-map'].top);
-        expect(fallback['#race-clock'].left).toBeLessThan(normal['#race-clock'].left);
-        await expectCaptionInMap(page);
-      } else {
-        expect(await mapPaint()).toEqual({ width: '140px', height: '140px', borderRadius: '50%', content: '""' });
-        const drawing = await page.locator('#race-route-map > svg').boundingBox();
-        expect(drawing.width).toBe(96);
-        expect(drawing.height).toBe(96);
-        expect(Math.hypot(drawing.width, drawing.height)).toBeLessThan(140); // the whole viewBox fits without clipping
-        await page.screenshot({ path: info.outputPath('live-round-route-map.png'), scale: 'css' });
-        await page.emulateMedia({ forcedColors: 'active' });
-        expect((await mapPaint()).content).toBe('none');
-        await expectCaptionInMap(page);
+      const radar = page.locator('#race-route-map');
+      const getDock = () => boxes(page, ['.toolbar', '#race-clock', '#race-route-map']);
+      const clean = await getDock();
+      expect(clean['#race-route-map'].top).toBeGreaterThan(clean['.toolbar'].bottom);
+      expect(clean['#race-clock'].right).toBeLessThan(clean['#race-route-map'].left);
+      await expect(radar).toHaveCSS('border-top-left-radius', touch ? '9px' : '10px');
+      await page.screenshot({ path: info.outputPath('live-route-map.png'), scale: 'css' });
+      await page.emulateMedia({ forcedColors: 'active' });
+      const fallback = await getDock();
+      expect(fallback['#race-route-map'].right).toBeCloseTo(clean['#race-route-map'].right, 0);
+      expect(fallback['#race-route-map'].right - fallback['#race-route-map'].left).toBeLessThan(clean['#race-route-map'].right - clean['#race-route-map'].left);
+      await expectCaptionInMap(page);
+      if (!touch) {
         await page.emulateMedia({ forcedColors: 'none' });
         await page.locator('#pause-button').click();
         await expect(page.locator('body')).toHaveAttribute('data-phase', 'paused');
@@ -245,10 +243,12 @@ for (const locale of ['en', 'zh-TW']) for (const { width, height, touch } of [{ 
         await page.locator('#settings-close').click();
         await page.locator('#resume-button').click();
         await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
-        expect(parseFloat((await mapPaint()).width)).toBeCloseTo(156.8, 1);
+        const large = await radar.boundingBox();
+        expect(large.width).toBeCloseTo((map.right - map.left) * 1.12, 0);
         await expectCaptionInMap(page);
         await page.setViewportSize({ width: 1280, height: 720 });
-        expect((await mapPaint()).content).toBe('none');
+        const compact = await radar.boundingBox();
+        expect(compact.width).toBeLessThan(large.width);
         await expectCaptionInMap(page);
       }
     });
