@@ -3,6 +3,11 @@ import { ACQUISITION_KIND, type AcquisitionKind } from './acquisition-reveal.ts'
 // [start Hz, end Hz, length, delay, gain, waveform]. All motifs go through the SFX bus.
 type Note = readonly [number, number, number, number, number, OscillatorType?];
 export const FEEDBACK_SOUNDS = {
+  // Dry cockpit controls: short, quiet and distinct from a race or reward cue.
+  'menu-tap': [[620, 440, .057, 0, .025, 'triangle']],
+  'menu-select': [[765, 925, .059, 0, .024, 'triangle']],
+  'menu-confirm': [[945, 1140, .084, 0, .027, 'triangle']],
+  'menu-back': [[508, 335, .069, 0, .023, 'triangle']],
   'freeze-hit': [[310, 105, .22, 0, .035, 'triangle'], [1750, 960, .26, .014, .025], [2640, 1620, .22, .055, .017]],
   'freeze-thaw': [[1740, 2710, .13, .018, .015], [2210, 1410, .19, .051, .009]],
   'emp-hit': [[162, 63, .29, 0, .035, 'triangle'], [680, 182, .14, .009, .019, 'square'], [543, 146, .1, .108, .014, 'square']],

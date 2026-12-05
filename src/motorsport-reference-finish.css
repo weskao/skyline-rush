@@ -56,7 +56,6 @@
     gap: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--motorsport-edge);
   }
   #lobby-mode-options > .mode-gallery-heading h2 { margin: 0; font: 800 17px/1.2 var(--font-display, system-ui); }
-  #lobby-mode-options > .mode-gallery-heading #mode-gallery-back { justify-content: center; padding: 0; }
 }
 
 /* Match the concept's three hero themes. The assets exist only in the expanded,
@@ -75,12 +74,7 @@
     color: #f2f7fa; padding-block-end: 6px;
   }
   #lobby-mode-options > .mode-gallery-heading h2 { margin: 0; font-size: clamp(18px, 1.7vw, 25px); }
-  #intro.lobby-compact #lobby-mode-options #mode-gallery-back {
-    display: grid; place-items: center; width: 48px; min-height: 44px; grid-template: 1fr / 1fr;
-    border: 1px solid var(--reference-steel-edge); border-block-end-color: #293b4a;
-    background: var(--reference-steel-face); box-shadow: inset 0 1px #d6edf94d;
-    color: #f3f8fc;
-  }
+  #intro.lobby-compact #lobby-mode-options #mode-gallery-back { inline-size: 48px; }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options > .mode-gallery-description {
     grid-column: 1 / -1; display: flex; align-items: center; gap: 12px;
     margin: 0; padding: 9px 14px;
@@ -590,6 +584,7 @@
   body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .speedometer:not([data-debuff]) {
     border-radius: 48% 48% 8px 8px;
     background: radial-gradient(ellipse 62% 116% at 50% 104%, #101b2ee8 39%, #0c2032ba 67%, #020b1700 92%);
+    & .speed-number > strong { font-style: italic; }
   }
   body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-sprint-tier], .layout-editing, :has(#touch-controls button.is-positioned)) .speedometer:not([data-debuff]) {
     & .speed-ticks > i.active {
@@ -600,14 +595,13 @@
       background: linear-gradient(180deg, #fff4a7, #ffba42 41%, #fc7015);
       box-shadow: 0 0 4px #ff9519a1;
     }
-    & .speed-number > strong { font-style: italic; }
   }
 }
 
 /* Thicker angular segments and a stacked unit on the tall Classic phone face.
    The original 24 live ticks, needle, captions and touch targets stay put. */
 @media (pointer: coarse) and (min-width: 360px) and (max-width: 480px) and (min-height: 800px) and (orientation: portrait) and (forced-colors: none) {
-  body[data-phase="racing"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], [data-sprint-tier], .layout-editing, :has(#touch-controls button.is-positioned)) .speedometer:not([data-debuff]) {
+  body[data-phase="racing"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .speedometer:not([data-debuff]) {
     background: radial-gradient(ellipse 65% 120% at 50% 106%, #081322 33%, #092437e8 72%, #020b1700 89%);
     & .speed-dial { stroke: #a5cddd; stroke-width: 2; }
     & #speed-needle { stroke-width: 2; }
@@ -852,15 +846,15 @@
     }
     & .speed-caption { margin-block-start: 4px; text-shadow: 0 1px 4px #01070e, 0 1px 2px #01070e; }
   }
-  body[data-phase="racing"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], [data-sprint-tier], .layout-editing) .telemetry > .speedometer:not([data-debuff]) {
+  body[data-phase="racing"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry > .speedometer:not([data-debuff]) {
     &::before {
       inset: 0 6px 13px;
       border-color: #b0c7df9c;
       background: radial-gradient(ellipse at 50% 62%, #1c3550e8, #080f19f2 76%);
       box-shadow: inset 0 0 0 2px #355676, inset 0 3px #e0ecff24, inset 0 -10px 22px #030915b3, 0 5px 15px #03091380;
     }
-    & .speed-dial { stroke: #a9c2d9; stroke-width: 2.15px; }
-    & .speed-number > strong { text-shadow: 0 1px 4px #01070e, 0 0 9px #a5dcf05c; }
+    & .speed-dial { stroke: var(--tier-rim, #a9c2d9); stroke-width: 2.15px; }
+    & .speed-number > strong { text-shadow: 0 1px 4px #01070e, 0 0 calc(var(--tier-glow, 9px) + var(--chain-glow, 0px)) var(--tier-rim, #a5dcf05c); }
     & .speed-ticks > i:not(.active) { background: #62819a; opacity: .55; }
     & .speed-ticks > i:nth-of-type(n+21):not(.active) { background: #ff675f; opacity: .84; }
   }
@@ -905,7 +899,6 @@
   }
 }
 
-#track-choose-close .track-close-back { display: none; }
 @media (min-width: 1200px) and (min-height: 760px) and (pointer: fine) and (forced-colors: none) {
   body:not([data-fold-axis]) #track-chooser[open] {
     & .track-chooser-heading {
@@ -919,12 +912,10 @@
     & #track-choose-close {
       order: -1;
       inline-size: 52px;
-      border-radius: 8px 3px 8px 3px;
-      background: var(--reference-steel-face);
-      box-shadow: inset 0 1px #d9f5ff4c;
+      --panel-nav-shape: var(--panel-nav-back-shape);
     }
-    & #track-choose-close .track-close-cross { display: none; }
-    & #track-choose-close .track-close-back { display: block; width: 22px; height: 22px; }
+    & #track-choose-close .panel-nav-button__close { display: none; }
+    & #track-choose-close .panel-nav-button__back { display: inline-grid; }
     & .track-gallery-filters {
       display: grid;
       grid-template-columns: repeat(6,minmax(0,1fr));

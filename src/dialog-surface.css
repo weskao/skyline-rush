@@ -55,9 +55,6 @@
 
   /* Use the same light lip and darker lower bevel on secondary controls;
      the primary action stays the existing warm, prominent action. */
-  dialog:is(#settings-panel, #history-screen, #guide-screen, #whats-new-screen,
-    #leave-screen, #event-lab-dialog, #route-map-preview) > header .close-button,
-  dialog#leave-screen > .close-button,
   dialog:is(#leave-screen, #confirm-dialog) .leave-actions > .controls-reset,
   body:is([data-phase="paused"], [data-phase="finished"]):not([data-tutorial])
     #race-overlay:not([hidden], [data-action-rail], :has(#overlay-title[data-outcome="victory"]))
@@ -73,9 +70,6 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    dialog:is(#settings-panel, #history-screen, #guide-screen, #whats-new-screen,
-      #leave-screen, #event-lab-dialog, #route-map-preview) > header .close-button:hover,
-    dialog#leave-screen > .close-button:hover,
     dialog:is(#leave-screen, #confirm-dialog) .leave-actions > .controls-reset:hover,
     body:is([data-phase="paused"], [data-phase="finished"]):not([data-tutorial])
     #race-overlay:not([hidden], [data-action-rail], :has(#overlay-title[data-outcome="victory"]))
@@ -86,10 +80,7 @@
   }
 }
 
-/* Retain the shared round × and its target. An inset ring avoids clipping
-   close to the viewport edge; no added transitions or blur filters. */
-dialog:is(#settings-panel, #history-screen, #guide-screen, #whats-new-screen,
-  #leave-screen, #event-lab-dialog, #route-map-preview) :is(header > .close-button, #leave-close):focus-visible,
+/* The shared navigation button owns its focus treatment; match it on actions. */
 dialog:is(#leave-screen, #confirm-dialog) .leave-actions > :is(button, a):focus-visible,
 body:is([data-phase="paused"], [data-phase="finished"]):not([data-tutorial])
     #race-overlay:not([hidden], [data-action-rail], :has(#overlay-title[data-outcome="victory"]))
@@ -99,8 +90,6 @@ body:is([data-phase="paused"], [data-phase="finished"]):not([data-tutorial])
 }
 
 @media (forced-colors: active) {
-  dialog:is(#settings-panel, #history-screen, #guide-screen, #whats-new-screen,
-    #leave-screen, #event-lab-dialog, #route-map-preview) :is(header > .close-button, #leave-close):focus-visible,
   dialog:is(#leave-screen, #confirm-dialog) .leave-actions > :is(button, a):focus-visible,
   body:is([data-phase="paused"], [data-phase="finished"]):not([data-tutorial])
     #race-overlay:not([hidden], [data-action-rail], :has(#overlay-title[data-outcome="victory"]))

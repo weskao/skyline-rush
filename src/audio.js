@@ -4,6 +4,7 @@ import { audioSessionInterrupted, createAudioContextHealth } from './audio-conte
 import { FEEDBACK_SOUNDS, FEEDBACK_TEXTURES, STINGERS } from './feedback-sounds.ts';
 import { musicForMode } from './mode-audio.ts'; import { driftTier } from './drive-rules.ts';
 import { createRaceAudioEvents } from './race-audio-events.ts';
+import { trackInteractionCues } from './ui-click-audio.ts';
 import { createParamMixer, writeEngineParams } from './audio-engine-mix.ts';
 import { TRACKS, LOOP_STEPS, sprintFactor, pitch } from './music-tracks.ts';
 
@@ -351,7 +352,7 @@ export function createSound(gapWarning = () => null) {
     return musicOn;
   }
   return {
-    cue,
+    ...trackInteractionCues(cue),
     setGapWarning(next) { gapWarning = next; },
     setOpening(next) {
       if (opening === next) return;

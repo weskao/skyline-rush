@@ -482,3 +482,10 @@ Source owners / review entry points: CloudSavePanel.vue / ConfirmDialog.vue / sh
 - [Forza Motorsport Quick Start Guide](https://support.forza.net/hc/en-us/articles/21424324412051-Forza-Motorsport-Quick-Start-Guide): Free Play configures mode, track, race length and rules in one race setup flow.
 - [EA SPORTS F1 25 setup guide](https://help.ea.com/en/articles/f1/f1-25/car-setups-guide/): mode → event → pre-race setup; expose only supported settings.
 - [Gameloft Asphalt Legends Unite launch](https://www.gameloft.com/newsroom/asphalt-legends-unite-launch): track and mode parameters in private lobby; cross-platform navigation/accessibility improvements. These sources support workflow hierarchy, not a claim that every game uses identical full-screen geometry.
+
+### Speedometer · one face across sprint states (2026-12-05)
+
+- [x] Compare the two owner-supplied gameplay crops. Keep the taller finished housing, centered italic reading and stacked KM/H instead of switching profiles on charge.
+- [x] Reproduce the jump in a live Classic race: BOOST shrank the desktop gauge from 254.16px to 240px, moved the digits/unit and hid the reference rim.
+- [x] Keep the shared responsive face and live marks active across BOOST, NITRO and combined. Only the existing sprint palette and caption change; no new draw calls, runtime work or assets.
+- [ ] Complete exact-revision CI and device acceptance. The new browser regression exercises the actual sprint ladder with desktop, phone portrait/landscape, tablet and an emulated hinge.

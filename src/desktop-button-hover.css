@@ -4,7 +4,7 @@
   :is(
     #performance-notice-dismiss,
     #intro.lobby-compact :is(#rules-restore, .race-presets button, .recent-custom-runs button),
-    #intro.lobby-compact #lobby-mode-options :is(#mode-gallery-back, #mode-gallery-done),
+    #intro.lobby-compact #lobby-mode-options #mode-gallery-done,
     #settings-panel :is(.keymap-binding, .controls-reset, #assist-button, #airflow-toggle, #vfx-reset, .hud-default),
     #history-screen :is(.history-tabs button, #daily-start),
     #guide-screen :is(#guide-close, #guide-start-race, button[data-guide-device]),
@@ -13,7 +13,7 @@
       .garage-tier button, .garage-mission-claim),
     #garage-screen :is(.demo-filters button, .demo-item-preview, .demo-item-collection, .demo-actions button:not(.store-action-button),
       .collection-filters button, .collection-item, .collection-actions button, .collection-empty button),
-    #photo-screen .photo-actions button,
+    #photo-screen .photo-actions button:not(.panel-nav-button),
     #activate-item, #tutorial-coach .tutorial-actions button,
     #race-overlay:not([data-action-rail]):has(#overlay-title[data-outcome="victory"]) .overlay-buttons button.text-button:not([data-primary-action]),
     #event-lab-dialog button:not(.close-button)

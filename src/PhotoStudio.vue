@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PanelNavButton from './PanelNavButton.vue';
+
 // Photo Studio dialog markup; photo-ui.ts wires its controls and capture.
 </script>
 
@@ -21,7 +23,7 @@
         </details>
         <p id="photo-status" role="status" data-i18n="photo.status">This photo stays on your device.</p>
       </div>
-      <div class="photo-actions"><button type="button" id="photo-close" data-i18n="photo.close">BACK</button>
+      <div class="photo-actions"><PanelNavButton id="photo-close" kind="back" label="Back" data-i18n-aria-label="photo.close"><template #text><span data-i18n="photo.close">BACK</span></template></PanelNavButton>
         <button type="button" id="photo-save" data-i18n="photo.save">SAVE PNG</button></div>
     </div>
   </dialog>

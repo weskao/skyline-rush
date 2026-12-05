@@ -67,7 +67,7 @@ test.describe('portrait to landscape on the phone', () => {
     await expect(neon).toHaveAttribute('aria-pressed', 'true');
     await expect(chooser.locator('#track-choose-art')).toHaveAttribute('src', /neon.jpg$/);
     await expect(chooser.locator('.track-chooser-heading .track-mobile-kicker')).toHaveText('賽道圖庫');
-    const back = chooser.locator('#track-choose-close .track-close-mobile-art img');
+    const back = chooser.locator('#track-choose-close .panel-nav-button__back img');
     await expect(back).toBeVisible();
     await expect.poll(() => back.evaluate(icon => [icon.naturalWidth, icon.naturalHeight])).toEqual([72, 72]);
 

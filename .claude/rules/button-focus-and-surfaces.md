@@ -1,0 +1,6 @@
+# Button surfaces and focus
+
+- Use one recognizable button face. Do not add a separate outline, frame, or background plate around a button or its parent just to announce focus, hover, or press.
+- Keep a clear keyboard-only focus indicator **inside** the visible button. Rectangular or rounded buttons use the shared inset outline in `src/style.css`; a chamfered or clipped button lights the existing painted face rather than drawing an external rectangle. Retain a system-color inset outline in Forced Colors.
+- Keep the hit target, keyboard order and accessible name intact; never remove focus without a readable replacement. Do not draw focus after pointer or touch input where the app suppresses it. For cases needing additional feedback, reuse the existing button component/styles and verify hover, keyboard and touch separately.
+- Distinguish input focus from selected or enabled state, while keeping any status-only treatment inside the visible face. Exceptions for tutorial overlays and HUD layout edit targets are not button chrome.

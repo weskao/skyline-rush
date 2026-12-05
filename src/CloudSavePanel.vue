@@ -40,7 +40,8 @@ function hideBrokenCloudAvatar() { updateCloudView({ avatarFailed: true }); }
         <button type="button" class="controls-reset cloud-primary" id="cloud-sync-now" :hidden="!cloudView.loginHidden || !cloudView.switchHidden" :disabled="cloudView.syncDisabled">{{ cloudView.syncActionText }}</button>
         <button type="button" class="controls-reset cloud-primary" id="cloud-switch" data-i18n="cloud.switch" :hidden="cloudView.switchHidden">Use this account</button>
       </div>
-      <p class="cloud-explanation" data-i18n="cloud.explain">Sign in to save race progress and restore it after clearing browser data. Existing progress on this device will be merged. Device settings and ghosts stay here.</p>
+      <p class="cloud-explanation" :hidden="!cloudView.logoutHidden" data-i18n="cloud.explain">Sign in to save race progress and restore it after clearing browser data. Existing progress on this device will be merged. Device settings and ghosts stay here.</p>
+      <p class="cloud-explanation" :hidden="cloudView.logoutHidden" data-i18n="cloud.panelSignedInHint">Cloud backup covers race progress only. Device settings and ghosts stay on this device.</p>
     </div>
 
     <section class="dialog-interior-card cloud-group" aria-labelledby="cloud-backups-title">

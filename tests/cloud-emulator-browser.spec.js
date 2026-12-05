@@ -402,6 +402,8 @@ for (const [width, height] of [[1440, 900], [390, 844]]) test.describe(`Cloud sa
       ? page.screenshot({ path: info.outputPath(name + '.png'), scale: 'css', animations: 'disabled' }) : undefined;
     await expect(status).toHaveAttribute('data-cloud-state', 'signed-out');
     await expect(account).toBeHidden();
+    await expect(page.locator('[data-i18n="cloud.explain"]')).toBeVisible();
+    await expect(page.locator('[data-i18n="cloud.panelSignedInHint"]')).toBeHidden();
     await shot('signed-out');
     // Other cases exercise the Google popup. Here use a real local Auth
     // emulator identity so the layout check does not depend on popup painting.
@@ -411,6 +413,8 @@ for (const [width, height] of [[1440, 900], [390, 844]]) test.describe(`Cloud sa
     }, `status-${width}@example.test`);
     await expect(status).toHaveAttribute('data-cloud-state', 'synced');
     await expect(account).toContainText(`status-${width}@example.test`);
+    await expect(page.locator('[data-i18n="cloud.explain"]')).toBeHidden();
+    await expect(page.locator('[data-i18n="cloud.panelSignedInHint"]')).toHaveText('Cloud backup covers race progress only. Device settings and ghosts stay on this device.');
     expect((await account.boundingBox()).y).toBeLessThan((await status.boundingBox()).y);
     await expect(page.locator('#cloud-last-sync')).toContainText('Last synced');
     await shot('synced');
@@ -420,6 +424,8 @@ for (const [width, height] of [[1440, 900], [390, 844]]) test.describe(`Cloud sa
     await expect(status).toHaveAttribute('data-cloud-state', 'offline');
     await expect(status).toHaveAttribute('role', 'status');
     await expect(sync).toBeEnabled();
+    await expect(page.locator('[data-i18n="cloud.explain"]')).toBeHidden();
+    await expect(page.locator('[data-i18n="cloud.panelSignedInHint"]')).toBeVisible();
     await shot('offline');
     await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true }));
     await sync.click();

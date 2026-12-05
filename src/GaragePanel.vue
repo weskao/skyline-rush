@@ -11,6 +11,7 @@ import { PAINTS } from './appearance.ts';
 import { CARS, loadCarPaint } from './car-catalog.ts';
 import GarageCarPicker from './GarageCarPicker.vue';
 import CloseButton from './CloseButton.vue';
+import PanelNavButton from './PanelNavButton.vue';
 import GaragePaintPreview from './GaragePaintPreview.vue';
 import GarageSourceArtGallery from './GarageSourceArtGallery.vue';
 import GarageMissionBoard from '#wave3-demo-mission-ui';
@@ -136,7 +137,7 @@ const isPreviewingPaint = (id: string): boolean =>
       <h2 id="garage-title">{{ copy.title }}</h2>
       <!-- Inspect mode is a state of the one Garage, not a second page: both buttons sit in the same spot. -->
       <button id="garage-studio-open" v-show="garageStudioView.page === 'home'" type="button" class="garage-entry garage-inspect-toggle"><MotorsportArtIcon name="inspect" fallback="⌕" /><span>{{ copy.open }}</span></button>
-      <button v-show="garageStudioView.page === 'studio'" id="garage-studio-back" type="button" class="garage-inspect-toggle" :aria-label="copy.back"><MotorsportArtIcon name="inspect" fallback="⌕" /><span>{{ copy.back }}</span></button>
+      <PanelNavButton v-show="garageStudioView.page === 'studio'" id="garage-studio-back" kind="back" :label="copy.back"><template #text><span>{{ copy.back }}</span></template></PanelNavButton>
       <CloseButton id="garage-close" label="Close garage" data-i18n-aria-label="garage.close"><CollectibleIcon name="close" /></CloseButton></header>
     <div id="garage-desktop-nav" v-show="navTarget === '#garage-desktop-nav'"></div>
     <div class="garage-layout" :data-active-section="section" :data-demo-store="wave3DemoEnabled && section === 'store' ? '' : undefined"
@@ -279,7 +280,7 @@ const isPreviewingPaint = (id: string): boolean =>
 #garage-screen.garage-screen[open] { display: flex; }
 #garage-screen .garage-heading { display: flex; align-items: center; gap: 6px; flex: none; min-height: 44px; }
 #garage-screen .garage-heading h2 { margin: 0; flex: 1; min-width: 0; font-size: clamp(18px, 2.4vw, 26px); }
-#garage-screen .garage-heading > button:not(.close-button), #garage-screen .garage-camera-controls button, #garage-screen .garage-entry { min-height: 44px; border: 1px solid #698297; border-radius: 6px; background: #1b3044; padding: 8px 12px; }
+#garage-screen .garage-heading > button:not(.panel-nav-button), #garage-screen .garage-camera-controls button, #garage-screen .garage-entry { min-height: 44px; border: 1px solid #698297; border-radius: 6px; background: #1b3044; padding: 8px 12px; }
 #garage-screen .garage-inspect-toggle { display: inline-flex; align-items: center; gap: 6px; }
 #garage-screen .garage-entry { flex: 0 1 auto; align-self: center; max-width: min(49vw, 240px); border-color: var(--accent); font-weight: 700; line-height: 1.15; font-size: clamp(11px, 1.5vw, 13px); padding-inline: 9px; }
 /* Preserve both 96px artwork columns after the catalog's padding and scrollbar. */

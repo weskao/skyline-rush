@@ -113,12 +113,12 @@
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs {
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; overflow: visible; mask-image: none;
   }
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:not(.panel-nav-button) {
     min-width: 0; min-height: 64px; display: grid; grid-template-rows: 24px auto; align-content: center;
     justify-content: stretch; justify-items: center; gap: 5px; padding: 7px 5px;
     white-space: normal; text-wrap: balance; text-align: center; line-height: 1.15; font-size: var(--motorsport-label-size);
   }
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button > svg { width: 24px; height: 24px; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:not(.panel-nav-button) > svg { width: 24px; height: 24px; }
   /* The first three real modes are the lead cards; keeping their DOM order also keeps keyboard order. */
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]) {
     min-height: 112px; grid-template-rows: 38px auto; align-content: end; gap: 10px; padding: 10px 5px 12px;

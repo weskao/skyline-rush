@@ -52,7 +52,7 @@ body[data-phase="ready"] :is(.scene-shade, .topbar),
   scrollbar-width: thin;
   mask-image: none;
 }
-.intro .race-mode-tabs button { flex: 0 0 auto; min-height: 44px; padding-inline: 8px; }
+.intro .race-mode-tabs button:not(.panel-nav-button) { flex: 0 0 auto; min-height: 44px; padding-inline: 8px; }
 .intro .race-mode-heading:has([aria-expanded="true"]) + .race-mode-tabs { flex-wrap: wrap; }
 #lobby-access-note {
   flex-basis: 100%;
@@ -253,8 +253,8 @@ details.performance-notice {
 }
 .lobby-compact .lobby-race-heading .lobby-race-distance { margin: 0; }
 .lobby-race-distance { margin: 0 0 8px; color: #d7edf8; font: 700 13px/1.25 system-ui, sans-serif; }
-.intro .race-mode-tabs button > svg { width: 18px; height: 18px; flex: none; }
-.intro .race-mode-tabs button { display: inline-flex; align-items: center; gap: 5px; }
+.intro .race-mode-tabs button:not(.panel-nav-button) > svg { width: 18px; height: 18px; flex: none; }
+.intro .race-mode-tabs button:not(.panel-nav-button) { display: inline-flex; align-items: center; gap: 5px; }
 /* The selected mode reads as a motorsport instrument, not a second Start CTA. */
 .intro .race-mode-tabs button[aria-pressed="true"] {
   color: #fff3e8; background: linear-gradient(110deg, #533223, #142b40 72%);
@@ -619,7 +619,7 @@ body[data-phase="ready"] .intro :is(.history-button, .practice-button) {
     border-radius: 8px;
     background: var(--motorsport-base, #0c1928);
   }
-  body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-mode-options button {
+  body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-mode-options button:not(.panel-nav-button) {
     min-width: 0;
     justify-content: flex-start;
     white-space: normal;

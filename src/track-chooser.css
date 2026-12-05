@@ -46,7 +46,6 @@
 #lobby-tracks-toggle > svg { width: 16px; height: 16px; flex: none; }
 #lobby-tracks-toggle:disabled { visibility: hidden; }
 .intro .lobby-race-heading:has(#lobby-tracks-toggle:hover) { border-color: #96e3ff; }
-.intro .lobby-race-heading:has(#lobby-tracks-toggle:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
 
 #track-chooser {
   --track-accent: #ffae8d;

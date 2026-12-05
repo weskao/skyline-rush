@@ -49,8 +49,11 @@
   body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:active:not(:disabled)::after {
     inset-block: 4px 3px;
   }
-  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:focus-visible {
-    outline: 2px solid var(--motorsport-focus); outline-offset: 3px;
+  html:not([data-input="pointer"]) body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled):focus-visible {
+    outline-color: transparent;
+  }
+  html:not([data-input="pointer"]) body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled):focus-visible::after {
+    box-shadow: var(--button-face-focus);
   }
   body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact .intro-actions :is(.garage-button, .history-button, .practice-button) {
     border: 1px solid #607888; border-bottom-color: #203843; border-radius: 4px;

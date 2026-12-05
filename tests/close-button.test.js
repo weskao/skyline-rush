@@ -4,10 +4,10 @@ import { readFileSync, readdirSync } from 'node:fs';
 
 // Every panel closes through src/CloseButton.vue: one round × instead of per-panel "Close" text buttons.
 // Labelled acknowledgements/navigation are not close buttons and keep their words.
-const LABELLED_ACTIONS = new Set(['photo-close', 'guide-close']);
+const LABELLED_ACTIONS = new Set(['guide-close']);
 const src = new URL('../src/', import.meta.url);
 const markup = [
-  ...readdirSync(src).filter(name => name.endsWith('.vue') && name !== 'CloseButton.vue').map(name => [`src/${name}`, readFileSync(new URL(name, src), 'utf8')]),
+  ...readdirSync(src).filter(name => name.endsWith('.vue') && name !== 'CloseButton.vue' && name !== 'PanelNavButton.vue').map(name => [`src/${name}`, readFileSync(new URL(name, src), 'utf8')]),
   ['index.html', readFileSync(new URL('../index.html', import.meta.url), 'utf8')],
 ];
 
@@ -19,8 +19,10 @@ test('close buttons are never hand-rolled outside CloseButton.vue', () => {
 
 test('the shared close button has default artwork with a × fallback and keeps panel-specific artwork accessible', () => {
   const component = readFileSync(new URL('CloseButton.vue', src), 'utf8');
-  assert.match(component, /defineProps<\{ label: string \}>/);
-  assert.match(component, /:aria-label="label"[^>]*><slot><MotorsportArtIcon name="close" fallback="×" \/><\/slot><\/button>/);
+  assert.match(component, /defineProps<\{ label: string; adaptive\?: boolean \}>/);
+  assert.match(component, /<PanelNavButton class="close-button" :label="label"/);
+  const shared = readFileSync(new URL('PanelNavButton.vue', src), 'utf8');
+  assert.match(shared, /:aria-label="label"[\s\S]*<slot>[\s\S]*name="close" fallback="×"/);
   const garage = readFileSync(new URL('GaragePanel.vue', src), 'utf8');
   assert.match(garage, /<CloseButton id="garage-close"[^>]*><CollectibleIcon name="close" \/><\/CloseButton>/);
   const uses = markup.flatMap(([, text]) => [...text.matchAll(/<CloseButton\b[^>]*>/g)].map(match => match[0]));
@@ -29,7 +31,7 @@ test('the shared close button has default artwork with a × fallback and keeps p
   for (const use of uses) assert.match(use, /\blabel=|:label=/, use);
 });
 
-test('all visible cross glyph buttons reuse the shared garage component', () => {
+test('all visible cross glyph buttons reuse the shared CloseButton', () => {
   const rogue = markup.flatMap(([file, source]) => [...source.matchAll(/>\s*[×✕✖]\s*<\/button>/g)]
     .map(() => file));
   assert.deepEqual(rogue, [], 'standalone × buttons must use CloseButton.vue');

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import MotorsportArtIcon from './MotorsportArtIcon.vue';
+import PanelNavButton from './PanelNavButton.vue';
 </script>
 
 <template>
   <header class="mode-gallery-heading">
-    <button id="mode-gallery-back" type="button" aria-label="Back to Home" data-i18n-aria-label="mode.galleryBack"><MotorsportArtIcon name="back" fallback="‹" /></button>
+    <PanelNavButton id="mode-gallery-back" kind="back" label="Back to Home" data-i18n-aria-label="mode.galleryBack" />
     <h2 data-i18n="mode.galleryTitle">Choose a game mode</h2>
     <button id="mode-gallery-done" type="button"><MotorsportArtIcon class="mode-done-art" name="done" fallback="✓" /><span data-i18n="mode.galleryDone">Done</span></button>
   </header>

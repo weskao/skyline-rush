@@ -56,12 +56,11 @@ test.describe('compact track chooser', () => {
     await opener.tap();
     const close = chooser.locator('#track-choose-close');
     await expect(close).toHaveAccessibleName('Close track selection');
-    await expect(close.locator('.track-close-cross')).toBeHidden();
-    await expect(close.locator('.track-close-back')).toBeHidden();
-    await expect(close.locator('.track-close-mobile-art img')).toBeVisible();
-    await expect(close.locator('.track-close-mobile-art img')).toHaveAttribute('src', /back@3x\.webp$/);
+    await expect(close.locator('.panel-nav-button__close')).toBeHidden();
+    await expect(close.locator('.panel-nav-button__back img')).toBeVisible();
+    await expect(close.locator('.panel-nav-button__back img')).toHaveAttribute('src', /back@3x\.webp$/);
     await page.emulateMedia({ forcedColors: 'active' });
-    await expect(close.locator('.motorsport-art-fallback')).toBeVisible();
+    await expect(close.locator('.panel-nav-button__back .motorsport-art-fallback')).toBeVisible();
     await close.tap();
     await expect(chooser).toBeHidden();
     await expect(opener).toBeFocused();
