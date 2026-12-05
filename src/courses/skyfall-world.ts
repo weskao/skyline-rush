@@ -5,7 +5,7 @@ import {
   type SkyfallFrame,
 } from './skyfall-archipelago.ts';
 import { createRoadRunout } from '../road-runout.ts';
-import { skyfallRoadMarks, skyfallSharedPad, skyfallVisualFrame, skyfallVisualSurface, SKYFALL_DRIVE_LIMIT } from './skyfall-visual-surface.ts';
+import { skyfallRoadMarks, skyfallRoadLanes, skyfallSharedPad, skyfallVisualFrame, skyfallVisualSurface, SKYFALL_DRIVE_LIMIT } from './skyfall-visual-surface.ts';
 
 type Tier = 'low' | 'medium' | 'high';
 // Only fixed scene-building samples enter these caches, never live car distances.
@@ -20,14 +20,10 @@ function sampleSkyfallRoad(edgeId: string, localS: number): SkyfallFrame {
   frames.set(key,result); return result;
 }
 function framePoint(f: SkyfallFrame, lateral = 0, height = 0, deck = false): THREE.Vector3 {
-  if(f.edgeId.endsWith('-air')) {
-    const key = f.edgeId+':'+f.localS+':'+lateral+':'+deck;
-    let p = surfaces.get(key);
-    if(!p) {p=skyfallVisualSurface(f.edgeId,f.localS,lateral,deck);surfaces.set(key,p);}
-    return new THREE.Vector3(p[0]+f.up[0]*height,p[1]+f.up[1]*height,p[2]+f.up[2]*height);
-  }
-  return new THREE.Vector3(f.point.x+f.right[0]*lateral+f.up[0]*height,
-    f.point.y+f.right[1]*lateral+f.up[1]*height,f.point.z+f.right[2]*lateral+f.up[2]*height);
+  const key = f.edgeId+':'+f.localS+':'+lateral+':'+deck;
+  let p = surfaces.get(key);
+  if(!p) {p=skyfallVisualSurface(f.edgeId,f.localS,lateral,deck);surfaces.set(key,p);}
+  return new THREE.Vector3(p[0]+f.up[0]*height,p[1]+f.up[1]*height,p[2]+f.up[2]*height);
 }
 
 // Track-local visual palette: matte blue slate decks against a bright cloud sea.
@@ -52,15 +48,15 @@ function makeRoad(edgeId: string, start: number, end: number): THREE.BufferGeome
   for (let i = 1; i < marks.length; i++) {
     const from = marks[i-1], to = marks[i];
     if (!hasSkyfallRoadContact(edgeId, (from + to) / 2)) continue;
-    const a = sampleSkyfallRoad(edgeId, from), b = sampleSkyfallRoad(edgeId, to);
-    // Darker inset shoulders make the actual drivable corridor readable without a second coplanar mesh.
-    const across = [-1, 0, 1, 2];
-    const x = (f: SkyfallFrame, k: number) => k === -1 ? -f.width / 2 : k === 0 ? -DRIVE_LIMIT : k === 1 ? DRIVE_LIMIT : f.width / 2;
-    for (let j = 1; j < across.length; j++) {
-      quad(xyz, framePoint(a, x(a, across[j-1]), 0, true), framePoint(a, x(a, across[j]), 0, true),
-        framePoint(b, x(b, across[j-1]), 0, true), framePoint(b, x(b, across[j]), 0, true));
-      const shade = j === 2 ? .97 + .025 * Math.cos((from + to) * .013) : .69;
-      for (let v = 0; v < 6; v++) colors.push(shade, shade, shade);
+    // Exactly the same rows as the contact sampler; air pads need more lateral vertices.
+    const lanes=skyfallRoadLanes(edgeId);
+    const rowA=lanes.map(x=>new THREE.Vector3(...skyfallVisualSurface(edgeId,from,x,true)));
+    const rowB=lanes.map(x=>new THREE.Vector3(...skyfallVisualSurface(edgeId,to,x,true)));
+    for(let j=1;j<lanes.length;j++) {
+      quad(xyz,rowA[j-1],rowA[j],rowB[j-1],rowB[j]);
+      const middle=(lanes[j-1]+lanes[j])/2;
+      const shade=Math.abs(middle)<=DRIVE_LIMIT ? .97+.025*Math.cos((from+to)*.013) : .69;
+      for(let v=0;v<6;v++)colors.push(shade,shade,shade);
     }
   }
   const geometry = geometryFrom(xyz);
@@ -451,6 +447,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
     chunk.traverse(obj => {
       if (!(obj instanceof THREE.Mesh)) return;
       obj.geometry.dispose();
+      if (obj instanceof THREE.InstancedMesh) obj.dispose();
       for (const material of Array.isArray(obj.material) ? obj.material : [obj.material]) {
         if (material !== ground && material !== air) material.dispose();
       }
@@ -481,6 +478,13 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
         if (!key.startsWith(edge.id + ':')) continue;
         const k = Number(key.slice(edge.id.length + 1));
         if (Number.isInteger(k) && localS >= k * CHUNK_METERS - 2 * CHUNK_METERS - 45 && localS <= (k + 2) * CHUNK_METERS + 45) wanted.add(key);
+      }
+      // Common platforms remain present even with only the time-trial player.
+      const twins=SKYFALL_COURSE.edges.filter(e=>e.id!==edge.id&&e.from===edge.from&&e.to===edge.to);
+      for(const twin of twins){
+        const count=Math.ceil(getSkyfallEdgeLength(twin.id)/CHUNK_METERS);
+        if(localS<CHUNK_METERS){include(twin.id,0);include(twin.id,1);}
+        if(length-localS<CHUNK_METERS){include(twin.id,count-1);include(twin.id,count-2);}
       }
       if (localS < CHUNK_METERS) {
         for (const previous of SKYFALL_COURSE.edges.filter(e => e.to === edge.from)) {

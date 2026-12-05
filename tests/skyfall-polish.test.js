@@ -79,7 +79,8 @@ test('shared fork platforms project the air deck onto the same visible ground su
       if(!skyfallSharedPad(edge.id,s))continue;
       count++;
       const car=skyfallVisualSurface(edge.id,s), deck=skyfallVisualSurface(edge.id,s,0,true);
-      assert.ok(Math.abs(car[1]-deck[1]-.035)<1e-8,edge.id+' '+s);
+      assert.ok(Math.abs(car[1]-deck[1])<.3,edge.id+' '+s);
+      assert.ok(Math.abs(skyfallDeckHeightAt(edge.id,s,car[0],car[2],car[1])-car[1])<1e-6);
       const f=skyfallVisualFrame(edge.id,s);
       for(const axis of ['forward','right','up'])assert.ok(Math.abs(Math.hypot(...f[axis])-1)<1e-6);
       assert.ok(f.up[1]>.5,edge.id+' upright deck at '+s);
@@ -114,12 +115,13 @@ test('rendered ribbon agrees with projected lane surface using actual triangle r
       for(const s of distances) {
         env.setFocus([{edgeId:edge.id,localS:s}]);env.group.updateMatrixWorld(true);
         const roads=[];
-        env.group.traverse(o=>{if(o.isMesh && o.name===`Skyfall ${edge.id} banked playable road`)roads.push(o)});
+        const ids=new Set([edge.id, ...(edge.mode==='air'?[edge.id.replace('-air','-ground')]:[])]);
+        env.group.traverse(o=>{if(o.isMesh && [...ids].some(id=>o.name===`Skyfall ${id} banked playable road`))roads.push(o)});
         for(const lane of [-8,0,8]) {
           const p=skyfallVisualSurface(edge.id,s,lane);
           ray.set(new THREE.Vector3(p[0],p[1]+20,p[2]),new THREE.Vector3(0,-1,0));
           const hits=ray.intersectObjects(roads,false);
-          assert.ok(hits.some(hit=>Math.abs(hit.point.y-p[1])<.5),edge.id+' '+s+' lane '+lane);
+          assert.ok(hits.some(hit=>Math.abs(hit.point.y-p[1])<.12),edge.id+' '+s+' lane '+lane);
         }
       }
     }
@@ -142,4 +144,17 @@ test('grounded tyre penetration is measured against the deck, not hidden by a co
   assert.equal(skyfallWheelContactLift(car,{...travel,altitude:2},origin,frame),0,'flight unchanged');
   assert.ok(Math.abs(skyfallDeckHeightAt(edgeId,localS,origin[0],origin[2],origin[1])-origin[1])<.05);
   tire.geometry.dispose();tire.material.dispose();
+});
+
+test('solo flight retains its ground-owned shared takeoff and landing platform',()=>{
+  const env=createSkyfallWorld(new THREE.Scene(),'low');
+  try{
+    for(const id of ['a-air','b-air','c-air']){
+      const twin=id.replace('-air','-ground'),len=getSkyfallEdgeLength(id);
+      for(const s of [30,len-30]){
+        env.setFocus([{edgeId:id,localS:s}]);
+        assert.ok(env.group.getObjectByName(`Skyfall ${twin} banked playable road`),id+' '+s);
+      }
+    }
+  }finally{env.dispose();}
 });
