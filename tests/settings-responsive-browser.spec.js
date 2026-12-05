@@ -67,9 +67,9 @@ for (const [name, width, height, segments] of layouts) {
 }
 
 async function expectToolbarArt(button, name, size) {
-  const art = button.locator('img.toolbar-artwork');
+  const art = button.locator('.toolbar-artwork > img');
   await expect(art).toBeVisible();
-  await expect(art).toHaveAttribute('src', new RegExp(`/toolbar-${name}@3x\\.webp$`));
+  await expect(art).toHaveAttribute('src', new RegExp(`/${name}@3x\\.webp$`));
   expect(await art.evaluate(async img => {
     await img.decode();
     const canvas = document.createElement('canvas');
@@ -113,16 +113,16 @@ for (const [width, height] of [[1366, 768], [390, 844], [844, 390], [820, 1180]]
   });
 }
 
-test('toolbar artwork keeps the original glyph on failed downloads and in forced colors', async ({ page }) => {
-  await page.route('**/toolbar-airflow@3x.webp', route => route.fulfill({ status: 404 }));
+test('toolbar artwork keeps a high-contrast text fallback on failed downloads and in forced colors', async ({ page }) => {
+  await page.route('**/motorsport-icons/airflow@3x.webp', route => route.fulfill({ status: 404 }));
   await page.goto('/');
   const airflow = page.locator('#home-airflow-toggle');
   const settings = page.locator('#settings-button');
-  await expect(airflow.locator('svg.toolbar-artwork')).toBeVisible();
-  await expect(settings.locator('img.toolbar-artwork')).toBeVisible();
+  await expect(airflow.locator('.toolbar-artwork .motorsport-art-fallback')).toBeVisible();
+  await expect(settings.locator('.toolbar-artwork > img')).toBeVisible();
   await page.emulateMedia({ forcedColors: 'active' });
-  await expect(settings.locator('img.toolbar-artwork')).toBeHidden();
-  await expect(settings.locator('svg.toolbar-artwork')).toBeVisible();
+  await expect(settings.locator('.toolbar-artwork > img')).toBeHidden();
+  await expect(settings.locator('.toolbar-artwork .motorsport-art-fallback')).toBeVisible();
   await settings.click();
   await expect(page.locator('#settings-panel')).toBeVisible();
 });

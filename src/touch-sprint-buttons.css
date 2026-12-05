@@ -86,11 +86,11 @@
   background: linear-gradient(to top, color-mix(in srgb, var(--nitro) 40%, transparent) var(--level), var(--nitro) var(--level), var(--nitro) calc(var(--level) + 1.5px), transparent 0),
     linear-gradient(180deg, var(--face-top), var(--face-bottom) 85%);
 }
-#touch-controls .touch-nitro[data-nitro-state="charging"] > svg { filter: grayscale(.7); opacity: .7; }
+#touch-controls .touch-nitro[data-nitro-state="charging"] > :is(svg, .motorsport-art-icon) { filter: grayscale(.7); opacity: .7; }
 #touch-controls .touch-nitro[data-nitro-state="ready"] { --rim: color-mix(in srgb, var(--nitro), white 25%); --face-top: color-mix(in srgb, var(--nitro), black 58%); }
 #touch-controls .touch-nitro[data-nitro-state="active"] { --rim: color-mix(in srgb, var(--nitro), white 70%); --face-top: color-mix(in srgb, var(--nitro), black 45%); --face-bottom: color-mix(in srgb, var(--nitro), black 78%); }
 #touch-controls .touch-nitro[data-nitro-state="disabled"] { --rim: #8794a8; --face-top: #384558; --face-bottom: #1c2836; }
-#touch-controls .touch-nitro[data-nitro-state="disabled"] > svg { filter: grayscale(1); }
+#touch-controls .touch-nitro[data-nitro-state="disabled"] > :is(svg, .motorsport-art-icon) { filter: grayscale(1); }
 
 #touch-controls .touch-boost {
   --rim: var(--boost);
@@ -124,7 +124,7 @@
   --face-bottom: color-mix(in srgb, var(--boost-deep), black 70%);
   color: color-mix(in srgb, var(--boost-text), #8794a8 45%);
 }
-#touch-controls .touch-boost[data-boost-state="charging"] > svg { filter: grayscale(.8); opacity: .55; }
+#touch-controls .touch-boost[data-boost-state="charging"] > :is(svg, .motorsport-art-icon) { filter: grayscale(.8); opacity: .55; }
 
 /* Not pressed (charging or ready): each button burns its own idle size (--flame-idle above); pressed burns full. */
 #touch-controls :is([data-nitro-state="charging"], [data-nitro-state="ready"], [data-boost-state="charging"], [data-boost-state="ready"]):not(.is-held) {
@@ -148,7 +148,7 @@ body[data-sprint-tier] #touch-controls :is([data-nitro-state="active"], [data-bo
 
 /* Pressed: the face sinks a pixel and the icon follows. The bezel and the hit area stay put. */
 #touch-controls :is(.touch-nitro, .touch-boost).is-held::after { inset: 2px; }
-#touch-controls :is(.touch-nitro, .touch-boost).is-held > svg { translate: 0 1px; }
+#touch-controls :is(.touch-nitro, .touch-boost).is-held > :is(svg, .motorsport-art-icon) { translate: 0 1px; }
 
 #touch-controls .touch-fly {
   --rim: var(--fly);

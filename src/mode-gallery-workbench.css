@@ -312,3 +312,48 @@ body[data-phase="ready"][data-fold-axis]:not(.airflow-active) #intro.lobby-compa
     visibility: hidden;
   }
 }
+
+/* On touchscreens the featured choices are compact instruments, not
+   desktop poster downloads. The colored plate is decoration only. */
+@media (pointer: coarse) and (max-width: 1000px) and (forced-colors: none) {
+  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact .race-mode-heading:has(#lobby-modes-toggle[aria-expanded="true"]) + #lobby-mode-options {
+    & > button[data-race-mode="classic"] { --mode-touch-tint: #326072; --mode-touch-edge: #78dce9; }
+    & > button[data-race-mode="time"] { --mode-touch-tint: #483e78; --mode-touch-edge: #b6aeff; }
+    & > button[data-race-mode="elimination"] { --mode-touch-tint: #6a344f; --mode-touch-edge: #ff9ab5; }
+    & > button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]) {
+      --mode-touch-cut: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+      --mode-touch-rim: linear-gradient(145deg, var(--mode-touch-edge), #678398 57%, #9ab3c6);
+      position: relative;
+      isolation: isolate;
+      border-color: transparent;
+      background: transparent;
+      box-shadow: none;
+      color: #f5faff;
+      &::before, &::after {
+        content: '';
+        position: absolute;
+        pointer-events: none;
+        clip-path: var(--mode-touch-cut);
+      }
+      &::before { inset: -1px; z-index: -2; background: var(--mode-touch-rim); }
+      &::after {
+        inset: 0 0 1px; z-index: -1;
+        background:
+          linear-gradient(96deg, #102030 12%, #132337f2 57%, #13233742 100%),
+          repeating-linear-gradient(136deg, transparent 0 10px, #b4e6ff22 10px 11px, transparent 11px 20px),
+          linear-gradient(145deg, #243748, var(--mode-touch-tint));
+      }
+      &[aria-pressed="true"] {
+        --mode-touch-rim: linear-gradient(145deg, #ffe6a4, #ffad62 34%, #a84c27 73%, #ffc087);
+        &::after { inset: 1px 1px 2px; }
+      }
+      &:active:not(:disabled)::after { filter: brightness(1.15); }
+    }
+    & > .mode-gallery-heading #mode-gallery-done {
+      border-color: #83c4d7;
+      background: linear-gradient(145deg, #2c586b, #183347 62%, #13283b);
+      box-shadow: inset 0 1px #d5f9ff60;
+      color: #f4fcff;
+    }
+  }
+}

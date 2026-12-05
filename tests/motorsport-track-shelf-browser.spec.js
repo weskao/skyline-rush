@@ -41,7 +41,7 @@ test('desktop track shelf places Back and broad environment tabs above the origi
 
 test.describe('compact track chooser', () => {
   test.use({ viewport:{width:390,height:844}, hasTouch:true, isMobile:true });
-  test('compact retains the close cross and returns focus without choosing a new track', async ({page}) => {
+  test('compact Back keeps the native close action and restores focus without selecting a track', async ({page}) => {
     test.setTimeout(ciTimeout(60_000));
     await page.addInitScript(() => localStorage.setItem('skyline-rush-music','off'));
     await page.goto('/');
@@ -50,8 +50,13 @@ test.describe('compact track chooser', () => {
     const chooser = page.locator('#track-chooser');
     await opener.tap();
     const close = chooser.locator('#track-choose-close');
-    await expect(close.locator('.track-close-cross')).toBeVisible();
+    await expect(close).toHaveAccessibleName('Close track selection');
+    await expect(close.locator('.track-close-cross')).toBeHidden();
     await expect(close.locator('.track-close-back')).toBeHidden();
+    await expect(close.locator('.track-close-mobile-art img')).toBeVisible();
+    await expect(close.locator('.track-close-mobile-art img')).toHaveAttribute('src', /back@3x\.webp$/);
+    await page.emulateMedia({ forcedColors: 'active' });
+    await expect(close.locator('.motorsport-art-fallback')).toBeVisible();
     await close.tap();
     await expect(chooser).toBeHidden();
     await expect(opener).toBeFocused();

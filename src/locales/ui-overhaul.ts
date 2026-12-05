@@ -37,6 +37,10 @@ export const UI_OVERHAUL_COPY = {
     'settings.close': 'Close settings',
     'settings.language': 'Language',
     'settings.driving': 'Driving controls',
+    'settings.driving.intro': 'Adjust driving assists, steering and your touch or keyboard controls.',
+    'settings.display.intro': 'Tune graphics, airflow and what you see on the race HUD.',
+    'settings.audio.intro': 'Control music and sound effects independently.',
+    'settings.language.intro': 'Choose the language used in menus and during races.',
   },
   'zh-TW': {
     'mode.galleryTitle': '選擇遊戲模式', 'mode.galleryBack': '返回首頁',
@@ -76,5 +80,9 @@ export const UI_OVERHAUL_COPY = {
     'settings.close': '關閉設定',
     'settings.language': '語言',
     'settings.driving': '駕駛操控',
+    'settings.driving.intro': '調整駕駛輔助、轉向，以及觸控或鍵盤操作。',
+    'settings.display.intro': '調整畫質、氣流特效與比賽抬頭顯示。',
+    'settings.audio.intro': '分別調整音樂和遊戲音效。',
+    'settings.language.intro': '選擇選單與比賽中顯示的語言。',
   },
 } as const;

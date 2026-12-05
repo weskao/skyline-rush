@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MotorsportArtIcon from './MotorsportArtIcon.vue';
 import SignInButton from './SignInButton.vue';
 import { cloudView, updateCloudView } from './cloud-view-state.ts';
 function hideBrokenCloudAvatar() { updateCloudView({ avatarFailed: true }); }
@@ -6,11 +7,9 @@ function hideBrokenCloudAvatar() { updateCloudView({ avatarFailed: true }); }
 
 <template>
   <section id="cloud-save-panel" class="history-extra" aria-labelledby="cloud-title">
-    <div class="cloud-summary" :data-state="cloudView.statusState">
+    <div class="cloud-summary dialog-interior-card" :data-state="cloudView.statusState">
       <div class="cloud-summary-heading">
-        <svg class="cloud-summary-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M7 18a4.5 4.5 0 1 1 .7-8.9 5.5 5.5 0 0 1 10.6 1.2A3.9 3.9 0 0 1 18 18Z" />
-        </svg>
+        <MotorsportArtIcon name="cloud" />
         <div>
           <h3 id="cloud-title" data-i18n="cloud.title">Cloud save</h3>
           <p class="cloud-badge" id="cloud-status-title">{{ cloudView.statusTitle }}</p>
@@ -26,7 +25,7 @@ function hideBrokenCloudAvatar() { updateCloudView({ avatarFailed: true }); }
       <p class="cloud-explanation" data-i18n="cloud.explain">Sign in to save race progress and restore it after clearing browser data. Existing progress on this device will be merged. Device settings and ghosts stay here.</p>
     </div>
 
-    <section class="cloud-group" :hidden="cloudView.logoutHidden" aria-labelledby="cloud-account-title">
+    <section class="dialog-interior-card cloud-group" :hidden="cloudView.logoutHidden" aria-labelledby="cloud-account-title">
       <h4 id="cloud-account-title" data-i18n="cloud.panelAccount">Account</h4>
       <div class="cloud-account">
         <div class="cloud-player">
@@ -42,7 +41,7 @@ function hideBrokenCloudAvatar() { updateCloudView({ avatarFailed: true }); }
       <p id="cloud-logout-note" class="cloud-logout-note" data-i18n="cloud.logoutNote" :hidden="cloudView.logoutNoteHidden">Signing out does not delete saved race results or your Google account.</p>
     </section>
 
-    <section class="cloud-group" aria-labelledby="cloud-backups-title">
+    <section class="dialog-interior-card cloud-group" aria-labelledby="cloud-backups-title">
       <h4 id="cloud-backups-title" data-i18n="cloud.panelBackupFiles">Backup files</h4>
       <p data-i18n="cloud.panelBackupHint">Keep a copy on this device. Importing a backup merges it with your current progress.</p>
       <div class="cloud-actions">
@@ -52,7 +51,7 @@ function hideBrokenCloudAvatar() { updateCloudView({ avatarFailed: true }); }
       </div>
     </section>
 
-    <section id="cloud-danger" class="cloud-group cloud-danger" :hidden="cloudView.deleteHidden" aria-labelledby="cloud-danger-title">
+    <section id="cloud-danger" class="dialog-interior-card cloud-group cloud-danger" :hidden="cloudView.deleteHidden" aria-labelledby="cloud-danger-title">
       <h4 id="cloud-danger-title" data-i18n="cloud.panelDelete">Delete data</h4>
       <p data-i18n="cloud.panelDeleteHint">This removes race progress from the cloud and this device, not your Google account.</p>
       <button type="button" class="controls-reset" id="cloud-delete" data-i18n="cloud.delete" :hidden="cloudView.deleteHidden" :disabled="cloudView.deleteDisabled">Delete race progress</button>
@@ -62,21 +61,19 @@ function hideBrokenCloudAvatar() { updateCloudView({ avatarFailed: true }); }
 
 <style scoped>
 #cloud-save-panel { margin: 0; padding: 4px 0; border: 0; }
-.cloud-summary, .cloud-group { min-width: 0; padding: clamp(12px, 3vw, 20px); border: 1px solid #3e5b73; border-radius: 12px; }
-.cloud-summary { --state-ink: #b8cadd; --state-fill: #27364a; background: linear-gradient(135deg, #1a334a, #102436 67%); }
+.cloud-summary { --state-ink: #b8cadd; --state-fill: #27364a; }
 .cloud-summary[data-state="syncing"], .cloud-summary[data-state="signing-in"] { --state-ink: #a4ecff; --state-fill: #123749; }
 .cloud-summary[data-state="synced"] { --state-ink: #a5f0cc; --state-fill: #164436; }
 .cloud-summary:is([data-state="offline"], [data-state="other-account"], [data-state="deleting"]) { --state-ink: #ffe1a5; --state-fill: #4e391d; }
 .cloud-summary:is([data-state="error"], [data-state="local-error"]) { --state-ink: #ffc9c1; --state-fill: #543137; }
 .cloud-summary-heading { display: flex; align-items: center; gap: 11px; min-width: 0; }
-.cloud-summary-icon { width: 40px; height: 40px; flex: 0 0 40px; padding: 9px; border: 1px solid #5a7e97; border-radius: 11px; color: #d0f5ff; background: #102a40; }
 .cloud-summary-heading h3 { margin: 0; font: 750 clamp(21px, 4vw, 27px)/1.15 system-ui, sans-serif; color: #f4faff; }
 .cloud-summary .cloud-badge { display: inline-flex; align-items: center; gap: 6px; margin: 5px 0 0; padding: 3px 9px; border-radius: 20px; background: var(--state-fill); color: var(--state-ink); font-weight: 760; font-size: 12px; }
 .cloud-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 #cloud-status { margin: 12px 0 0; color: #f3f9ff; font-weight: 590; }
 #cloud-last-sync { margin: 5px 0 0; color: #b5cede; }
 .cloud-summary .cloud-explanation { margin: 12px 0 0; padding-top: 11px; border-top: 1px solid #52718b80; }
-.cloud-group { margin-top: 10px; background: #112337; }
+.cloud-group { margin-top: 10px; }
 .cloud-group h4 { margin: 0; color: #f3f9ff; font: 700 16px/1.3 system-ui, sans-serif; }
 .cloud-group p, .cloud-explanation, #cloud-last-sync { margin-bottom: 0; color: #c6dae8; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
 .cloud-account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }

@@ -1,3 +1,5 @@
+@import './track-chooser-mobile.css';
+
 /* One card on Home, with the same map silhouette and teaser as the chooser. */
 .intro .lobby-race-heading {
   display: grid;

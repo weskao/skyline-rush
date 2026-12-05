@@ -1083,6 +1083,8 @@
     body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay[data-action-rail]:not([hidden]):has(#overlay-title[data-outcome="victory"]) {
       background:
         radial-gradient(ellipse at 12% 68%, #87461f83, transparent 39%),
+        linear-gradient(129deg, transparent 32%, #0f2a3c66 72%, transparent) right top / 60% 48% no-repeat,
+        repeating-linear-gradient(132deg, transparent 0 27px, #6aa9ce22 28px 50px, #1c3b5366 51px 76px) right top / min(41vw, 660px) min(28vh, 290px) no-repeat,
         radial-gradient(ellipse at 89% 13%, #3f78974d, transparent 42%),
         linear-gradient(123deg, #0c1824ee, #09121eef 54%, #132c40e8);
       & .overlay-content::before {
@@ -1178,4 +1180,50 @@ body[data-phase="paused"] #pause-button [data-toolbar-glyph="pause"] { display: 
       --cockpit-button-face: linear-gradient(165deg, #90613c, #49302a 53%, #27212b);
     }
   }
+}
+
+/* Desktop track presentation: full-bleed gantry and separate route deck.
+   Keep poster footprints, arrow centering, native focus and transfer colors. */
+@media (min-width: 1200px) and (min-height: 760px) and (pointer: fine) and (forced-colors: none) {
+  body:not([data-fold-axis]) #track-chooser[open] {
+    border-color: transparent;
+    border-radius: 3px;
+    background: radial-gradient(ellipse at 65% 0%, #25374c, transparent 56%),
+      linear-gradient(155deg, #111c2a, #060e19 68%);
+    box-shadow: none;
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-heading {
+    border-bottom-color: #a8876454;
+    background:
+      linear-gradient(98deg, #101b2a 21%, #111d2d55 66%, #050b15b8),
+      repeating-linear-gradient(151deg, #0e1725 0 40px, #232b34 46px 63px, #a3784e99 64px 67px, #17243a 74px 106px);
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-footer {
+    background: linear-gradient(101deg, #1b2d3d 9%, #101a26 50%, #29251f);
+    border-top-color: #c58f5663;
+  }
+  body:not([data-fold-axis]) #track-chooser[open] #track-choose-confirm:not([aria-busy], :disabled) > [data-confirm-icon="download"] {
+    filter: drop-shadow(0 1px 2px #0b1729);
+  }
+  body:not([data-fold-axis]) #track-chooser[open] #track-choose-confirm:is([data-confirm-state="ready"], :not([data-confirm-state])):not([data-preview-only="true"]) {
+    --cta-top: #ab410b; --cta-bottom: #7f2905; --cta-border: #ffa668;
+    --cta-text: #fff9ef; --cta-shadow: #ee692867;
+    border-radius: 8px 3px 8px 3px;
+    box-shadow: inset 0 1px #ffda8699, inset 0 -3px #4f190ad9, 0 3px 13px var(--cta-shadow);
+  }
+  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-showroom-brief {
+    isolation: isolate;
+    background: linear-gradient(100deg, #081522f5 1%, #102338e8 66%, #122031ab);
+    border-inline-start-color: #ffad63;
+    border-radius: 1px 11px 4px 1px;
+    box-shadow: inset 0 1px #aacee14a, 0 12px 30px #02071067;
+  }
+  #garage-screen .garage-showroom-brief dl { display: grid; gap: 5px; margin: 0; }
+  #garage-screen .garage-showroom-brief dl > div {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    padding-block: 3px; border-bottom: 1px solid #93b3cb40; font-size: 12px;
+  }
+  #garage-screen .garage-showroom-brief dt { color: #bdd3e4; }
+  #garage-screen .garage-showroom-brief dd { margin: 0; color: #f4fbff; font-weight: 750; text-align: end; }
+  #garage-screen .garage-showroom-brief progress { width: 100%; height: 5px; accent-color: #ffad63; }
 }

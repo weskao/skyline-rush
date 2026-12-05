@@ -86,13 +86,31 @@ test.describe('download and select modal', () => {
   });
 });
 
-test.describe('download failure on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'zh-TW', reducedMotion: 'reduce' });
+for (const [orientation, viewport, locale] of [
+  ['portrait', { width: 390, height: 844 }, 'zh-TW'],
+  ['short landscape', { width: 568, height: 320 }, 'en-US'],
+]) test.describe(`download failure on a phone · ${orientation}`, () => {
+  test.use({ viewport, hasTouch: true, isMobile: true, locale, reducedMotion: 'reduce' });
 
   test('returns focus to Retry and keeps the staged map until a retry succeeds', async ({ page }) => {
     test.setTimeout(ciTimeout(55_000));
     const { chooser, confirm } = await openUninstalledTrack(page);
     await beginHeldDownload(page, confirm);
+    if (orientation === 'short landscape') {
+      const fit = await chooser.evaluate(dialog => {
+        const footer = dialog.querySelector('.track-chooser-footer');
+        const bounds = selector => footer.querySelector(selector).getBoundingClientRect();
+        const brief = bounds('div');
+        const status = bounds('#track-choose-pack-summary');
+        return {
+          noExtraScroll: footer.scrollHeight <= footer.clientHeight + 1,
+          briefStartsInside: bounds('#track-choose-selection').top >= brief.top - 1,
+          copyClearsStatus: bounds('#track-choose-pack-version').bottom <= status.top + 1,
+          confirmInside: bounds('#track-choose-confirm').bottom <= footer.getBoundingClientRect().bottom + 1,
+        };
+      });
+      expect(fit).toEqual({ noExtraScroll: true, briefStartsInside: true, copyClearsStatus: true, confirmInside: true });
+    }
     await page.keyboard.press('Escape');
     await expect(chooser).toBeVisible();
     await page.evaluate(() => window.releaseTrackTransfer(false));

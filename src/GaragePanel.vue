@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CollectibleIcon from './CollectibleIcon.vue';
+import MotorsportArtIcon from './MotorsportArtIcon.vue';
 import CameraStepperChevron from './CameraStepperChevron.vue';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { getLocale, onLocaleChange, t } from './i18n.ts';
@@ -7,6 +8,7 @@ import { garageCars, garageStudioView, garageView } from './garage-view-state.ts
 import { GARAGE_ANGLES } from './garage-camera.ts';
 import { collectibleIconUrl } from './collectible-icons.ts';
 import { PAINTS } from './appearance.ts';
+import { CARS, loadCarPaint } from './car-catalog.ts';
 import GarageCarPicker from './GarageCarPicker.vue';
 import CloseButton from './CloseButton.vue';
 import GaragePaintPreview from './GaragePaintPreview.vue';
@@ -24,17 +26,22 @@ const locale = ref(getLocale());
 const storeCatalog = ref<{ openStore: () => void } | null>(null);
 const demo = ref<{ navigate: (page: 'home' | 'store' | 'collection', interactive?: boolean) => void } | null>(null);
 const sections = ['cars', 'paints', 'effects', 'missions', 'store', 'collection'] as const;
-const sectionIcon = { cars: 'car', paints: 'paint', effects: 'effects', missions: 'mission', store: 'cart', collection: 'collection' };
+const sectionIcon = { cars: '▱', paints: '◈', effects: '✦', missions: '⚑', store: '▣', collection: '▦' };
 const section = ref<(typeof sections)[number]>('cars');
 const storeActive = computed(() => section.value === 'store');
 const catalog = ref<HTMLElement>();
 const claimable = ref(0);
 function selectSection(next: typeof section.value, force = false): void {
-  const changed = force || section.value !== next;
-  if (changed) section.value = next;
+  if (section.value !== next) {
+    section.value = next;
+    resetCatalogScroll();
+  }
   if (next === 'store' && wave3DemoEnabled) demo.value?.navigate('store');
   if (next === 'collection') demo.value?.navigate('collection');
-  if (changed && catalog.value) catalog.value.scrollTop = 0;
+  if (force) resetCatalogScroll();
+}
+function resetCatalogScroll(): void {
+  if (catalog.value) catalog.value.scrollTop = 0;
 }
 function resetGarage(event: Event): void {
   if ((event.currentTarget as HTMLDialogElement).open) return;
@@ -42,6 +49,12 @@ function resetGarage(event: Event): void {
   demo.value?.navigate('home', false);
 }
 
+// An embedded return may change the Garage section without a tab click.
+function followEmbeddedNavigation(page: 'home' | 'store' | 'collection') {
+  if (page === 'home' || section.value === page) return;
+  section.value = page;
+  resetCatalogScroll();
+}
 const storeIcon = collectibleIconUrl('cart-panel');
 let unsubscribe: (() => void) | undefined;
 onMounted(() => {
@@ -50,23 +63,30 @@ onMounted(() => {
 onUnmounted(() => unsubscribe?.());
 const copy = computed(() => locale.value === 'zh-TW' ? {
   showroomShort: '展示間', vehicle: '展示車輛', shown: '目前顯示', showroom: '3D 車輛展示間', title: '車庫', open: '檢視模式', back: '結束檢視',
+  trial: '試用中', finish: '目前車漆', access: '車款資格', included: '標準配備', starGate: (need: number) => `${need} 顆星解鎖`,
   hint: '拖曳旋轉，雙指或滾輪縮放', angles: ['車頭', '車尾', '側面', '俯視', '斜後方'], free: '自由視角', angle: '鏡頭角度', prevAngle: '上一個角度', nextAngle: '下一個角度',
   left: '向左旋轉', right: '向右旋轉', zoomIn: '放大', zoomOut: '縮小',
   auto: '環繞', reset: '重設鏡頭', undo: '復原車漆', ground: '平地', flight: '飛行', wing: '尾翼', collection: '車漆收藏',
   coming: GARAGE_RELEASE_MODE === 'coming-soon' ? '外觀特效即將推出' : GARAGE_RELEASE_MODE === 'trial' ? '外觀特效免費試用中：重新載入後記住此帳號最後的選擇；不代表永久擁有' : '外觀特效已開放，裝備須具備擁有權', equipped: '已裝備', owned: '已擁有', locked: '未解鎖',
   cosmetic: '外觀不影響車輛性能', restore: '恢復預設車漆',
   preview: '試看', previewing: '試看中', cars: '車款', paints: '車漆', effects: '特效', missions: '任務',
-  store: wave3DemoEnabled ? '試玩商城' : '商店展示', collectionTab: '試玩收藏', ready: '項可領取',
+  store: wave3DemoEnabled ? '試玩商城' : '商店展示', collectionTab: '試玩收藏', claimReady: (count: number) => `${count} 項可領取`,
 } : {
   showroomShort: 'Showroom', vehicle: 'Showcase vehicle', shown: 'On display', showroom: '3D vehicle showroom', title: 'Garage', open: 'Inspect', back: 'Done',
+  trial: 'On trial', finish: 'Current finish', access: 'Vehicle access', included: 'Standard issue', starGate: (need: number) => `${need} stars to unlock`,
   hint: 'Drag to rotate. Pinch or scroll to zoom.', angles: ['Front', 'Rear', 'Side', 'Top', '3/4 view'], free: 'Free view', angle: 'Camera angle', prevAngle: 'Previous angle', nextAngle: 'Next angle',
   left: 'Rotate left', right: 'Rotate right', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
   auto: 'Orbit', reset: 'Reset camera', undo: 'Undo paint', ground: 'Ground', flight: 'Flight', wing: 'Wing', collection: 'Paint collection',
   coming: GARAGE_RELEASE_MODE === 'coming-soon' ? 'Cosmetic VFX coming soon' : GARAGE_RELEASE_MODE === 'trial' ? 'Try VFX for free. Your last pick is remembered on reload for this account; no permanent ownership.' : 'Cosmetic VFX is available; equip requires ownership', equipped: 'Equipped', owned: 'Owned', locked: 'Locked',
   cosmetic: 'Appearance does not change performance', restore: 'Restore default paint',
   preview: 'Preview', previewing: 'Previewing', cars: 'Cars', paints: 'Paints', effects: 'Effects', missions: 'Missions',
-  store: wave3DemoEnabled ? 'Demo Store' : 'Store Preview', collectionTab: 'Collection', ready: 'ready to claim',
+  store: wave3DemoEnabled ? 'Demo Store' : 'Store Preview', collectionTab: 'Collection', claimReady: (count: number) => `${count} ready to claim`,
 });
+const shownCar = computed(() => garageCars.previewCar ?? garageStudioView.car);
+const shownPaint = computed(() => garageCars.previewCar
+  ? loadCarPaint(shownCar.value, garageStudioView.ownedPaints) : garageView.selected);
+const starGate = computed(() => CARS[shownCar.value].stars);
+const shownFinish = computed(() => t('paint.' + shownPaint.value, undefined, locale.value));
 const angleName = computed(() => copy.value.angles[GARAGE_ANGLES.indexOf(garageStudioView.angle as typeof GARAGE_ANGLES[number])] ?? copy.value.free);
 const nextPose = computed(() => garageStudioView.mode === 'flight' ? 'ground' : 'flight');
 const sectionLabel = (id: typeof section.value) => id === 'collection' ? copy.value.collectionTab : copy.value[id];
@@ -82,8 +102,8 @@ const isPreviewingPaint = (id: string): boolean =>
     <header class="garage-heading">
       <h2 id="garage-title">{{ copy.title }}</h2>
       <!-- Inspect mode is a state of the one Garage, not a second page: both buttons sit in the same spot. -->
-      <button id="garage-studio-open" v-show="garageStudioView.page === 'home'" type="button" class="garage-entry garage-inspect-toggle"><CollectibleIcon name="inspect" /><span>{{ copy.open }}</span></button>
-      <button v-show="garageStudioView.page === 'studio'" id="garage-studio-back" type="button" class="garage-inspect-toggle" :aria-label="copy.back"><CollectibleIcon name="inspect" /><span>{{ copy.back }}</span></button>
+      <button id="garage-studio-open" v-show="garageStudioView.page === 'home'" type="button" class="garage-entry garage-inspect-toggle"><MotorsportArtIcon name="inspect" fallback="⌕" /><span>{{ copy.open }}</span></button>
+      <button v-show="garageStudioView.page === 'studio'" id="garage-studio-back" type="button" class="garage-inspect-toggle" :aria-label="copy.back"><MotorsportArtIcon name="inspect" fallback="⌕" /><span>{{ copy.back }}</span></button>
       <CloseButton id="garage-close" label="Close garage" data-i18n-aria-label="garage.close"><CollectibleIcon name="close" /></CloseButton></header>
     <div class="garage-layout" :data-demo-store="wave3DemoEnabled && section === 'store' ? '' : undefined"
       :data-demo-catalog="wave3DemoEnabled && (section === 'store' || section === 'collection') ? '' : undefined">
@@ -93,8 +113,16 @@ const isPreviewingPaint = (id: string): boolean =>
         </div>
         <aside class="garage-showroom-brief" :aria-label="copy.vehicle">
           <span>{{ copy.shown }}</span>
-          <h3>{{ t('car.' + (garageCars.previewCar ?? garageStudioView.car), undefined, locale) }}</h3>
+          <h3>{{ t('car.' + shownCar, undefined, locale) }}</h3>
           <p>{{ t(garageCars.previewCar ? 'car.preview' : 'car.inUse', undefined, locale) }}</p>
+          <dl>
+            <div><dt>{{ copy.finish }}</dt><dd>{{ shownFinish }}</dd></div>
+            <div><dt>{{ copy.access }}</dt><dd>{{ starGate === 0 ? copy.included : copy[garageCars.access] }}</dd></div>
+          </dl>
+          <template v-if="starGate > 0 && garageCars.access !== 'owned'">
+            <progress :value="Math.min(garageCars.stars, starGate)" :max="starGate" :aria-label="copy.starGate(starGate)" />
+            <small>{{ copy.starGate(starGate) }} · {{ Math.min(garageCars.stars, starGate) }}/{{ starGate }}</small>
+          </template>
           <small>{{ copy.cosmetic }}</small>
         </aside>
         <GarageEffectsToggle :locale="locale" />
@@ -140,10 +168,11 @@ const isPreviewingPaint = (id: string): boolean =>
             :data-wave3-open-collection="id === 'collection' && wave3DemoEnabled ? '' : undefined"
             aria-controls="garage-catalog-scroll" :aria-label="sectionLabel(id)"
             :aria-describedby="id === 'missions' && claimable ? 'garage-claim-count' : undefined" @click="selectSection(id)">
-            <CollectibleIcon :name="sectionIcon[id]" /><span>{{ sectionLabel(id) }}</span>
-            <small v-if="id === 'missions' && claimable" id="garage-claim-count" class="garage-claim-count" role="status">{{ claimable }} {{ copy.ready }}</small>
+            <MotorsportArtIcon class="collectible-icon garage-section-icon" :name="id" :fallback="sectionIcon[id]" /><span class="garage-section-label">{{ sectionLabel(id) }}</span>
+            <small v-if="id === 'missions' && claimable" class="garage-claim-count" aria-hidden="true">{{ claimable }}</small>
           </button>
         </nav>
+        <span id="garage-claim-count" class="garage-visually-hidden" role="status">{{ claimable ? copy.claimReady(claimable) : '' }}</span>
         <div id="garage-catalog-scroll" ref="catalog" class="garage-catalog-scroll">
           <GarageCarPicker v-show="section === 'cars'" :locale="locale" />
           <section v-show="section === 'paints'" class="garage-paints">
@@ -173,7 +202,7 @@ const isPreviewingPaint = (id: string): boolean =>
           </section>
           <Wave3DemoEntry v-if="wave3DemoEnabled" v-show="section === 'store' || section === 'collection'"
             ref="demo" :locale="locale" :active="section === 'store'" embedded
-            @navigate="page => { if (page !== 'home') section = page; }" />
+            @navigate="followEmbeddedNavigation" />
           <section v-show="storeActive" class="garage-store-concepts">
             <section class="garage-store-entry" data-garage-store-entry
               :aria-label="locale === 'zh-TW' ? '車庫商店' : 'Garage Store concepts'">
@@ -191,7 +220,8 @@ const isPreviewingPaint = (id: string): boolean =>
             <GarageSourceArtGallery ref="storeCatalog" category="garage-store-readiness" :active="storeActive" />
           </section>
         </div>
-        <footer v-show="section === 'paints'" class="garage-paint-actions">
+        <footer v-show="section === 'paints'" class="garage-paint-actions"
+          :data-has-secondary="garageView.canUndo || garageStudioView.page === 'studio'">
           <p id="garage-status" class="collection-note" role="status">{{ garageView.status }}</p>
           <button id="garage-equip" type="button" class="controls-reset" :disabled="garageView.equipDisabled"
             aria-label="Equip finish" data-i18n-aria-label="garage.equip"><CollectibleIcon name="paint" />{{ garageView.equipLabel }}</button>

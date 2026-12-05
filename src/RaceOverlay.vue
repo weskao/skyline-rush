@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Pause / results overlay markup; race-navigation-ui.ts and cloud-ui.ts drive it by id.
-import { icons, ICON_ATTRS } from './icons.ts';
+import MotorsportArtIcon from './MotorsportArtIcon.vue';
 import SignInButton from './SignInButton.vue';
 import { cloudView } from './cloud-view-state.ts';
 </script>
@@ -21,13 +21,13 @@ import { cloudView } from './cloud-view-state.ts';
     <div class="overlay-actions">
       <div class="result-rewards" id="result-rewards"></div>
       <div class="overlay-buttons">
-        <button class="primary-button" id="resume-button" aria-label="Resume race" data-i18n-aria-label="resume.aria"><span data-i18n="resume.label">Continue racing</span><svg v-bind="ICON_ATTRS" v-html="icons.arrow"></svg></button>
+        <button class="primary-button" id="resume-button" aria-label="Resume race" data-i18n-aria-label="resume.aria"><span data-i18n="resume.label">Continue racing</span><MotorsportArtIcon name="play" fallback="›" /></button>
         <button class="primary-button next-button" id="next-stage" hidden>Next stage</button>
-        <button class="primary-button next-button" id="next-button" hidden><span><span data-i18n="result.next">Next ·</span> <b id="next-track"></b></span><svg v-bind="ICON_ATTRS" v-html="icons.arrow"></svg></button>
-        <button class="text-button" id="again-button"><span data-i18n="result.again">Race again</span> <svg v-bind="ICON_ATTRS" v-html="icons.restart"></svg></button>
+        <button class="primary-button next-button" id="next-button" hidden><span><span data-i18n="result.next">Next ·</span> <b id="next-track"></b></span><MotorsportArtIcon name="play" fallback="›" /></button>
+        <button class="text-button" id="again-button"><span data-i18n="result.again">Race again</span> <MotorsportArtIcon name="retry" fallback="↻" /></button>
         <button type="button" class="text-button" id="pause-leave" data-i18n="leave.action" hidden>Leave race</button>
         <button type="button" class="text-button route-preview-trigger" id="pause-route-map" aria-haspopup="dialog" aria-controls="route-map-preview" data-i18n="route.viewFull" hidden>View course map</button>
-        <button type="button" class="text-button" id="photo-open" hidden><svg v-bind="ICON_ATTRS" v-html="icons.camera"></svg><span data-i18n="photo.open">PHOTO STUDIO</span></button>
+        <button type="button" class="text-button" id="photo-open" hidden><MotorsportArtIcon name="camera" :size="22" fallback="▣" /><span data-i18n="photo.open">PHOTO STUDIO</span></button>
         <div class="result-links" id="result-links" hidden><button type="button" class="text-button" id="result-gt-garage" data-i18n="car.gt.openGarage" hidden>Go to Garage</button><button class="text-button" id="choose-track" data-i18n="track.choose">Choose track</button><button class="text-button" data-open-history data-i18n="nav.progress">Progress</button></div>
       </div>
       <div class="result-cloud" id="result-cloud" :hidden="cloudView.resultHidden" :data-state="cloudView.resultState"><p id="result-cloud-status" role="status" aria-live="polite" :aria-busy="cloudView.resultBusy">{{ cloudView.resultText }}</p><SignInButton id="result-cloud-login" label-key="cloud.login" :hidden="cloudView.resultSignInHidden" :disabled="cloudView.resultSignInDisabled">Sign in with Google</SignInButton></div>

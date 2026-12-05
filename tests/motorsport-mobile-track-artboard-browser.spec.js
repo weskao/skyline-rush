@@ -1,0 +1,122 @@
+import { ciTimeout } from './helpers/ci.js';
+import { expect, gotoHome, settled, test } from './helpers/test.js';
+
+const dimensions = chooser => chooser.evaluate(dialog => {
+  const bounds = selector => {
+    const node = dialog.querySelector(selector);
+    const r = node.getBoundingClientRect();
+    return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom };
+  };
+  return {
+    dialog: bounds(':scope > header'), back: bounds('#track-choose-close'),
+    list: bounds('.track-select'), footer: bounds('.track-chooser-footer'),
+    image: bounds('#track-choose-art'), map: bounds('#track-choose-map'),
+    confirm: bounds('#track-choose-confirm'), bulk: bounds('#track-choose-download-all'),
+  };
+});
+
+const missedTargets = chooser => chooser.evaluate(dialog => {
+  const usable = node => {
+    const r = node.getBoundingClientRect();
+    if (r.width < 44 || r.height < 44) return false;
+    return node.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  };
+  return [...dialog.querySelectorAll('#track-choose-close, #track-choose-map, #track-choose-confirm, #track-choose-download-all:not([hidden])')].filter(node => !usable(node)).map(node => node.id);
+});
+
+const cardObstructions = chooser => chooser.evaluate(dialog => {
+  const overlap = (a,b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > .5 &&
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > .5;
+  const positions = node => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return [...range.getClientRects()].filter(r => r.width > 0);
+  };
+  return [...dialog.querySelectorAll('.track-card-shell')].flatMap(shell => {
+    const card = shell.querySelector('.track-card-select'), label = card.querySelector('strong');
+    const actions = [...shell.querySelectorAll('.route-card-preview, .track-pack-action:not([hidden])')]
+      .map(button => button.getBoundingClientRect());
+    const r = card.getBoundingClientRect();
+    return [...positions(label), ...positions(card.querySelector('small').parentElement)].some(text =>
+      text.left < r.left - 1 || text.right > r.right + 1 || text.bottom > r.bottom + 1 ||
+      actions.some(hit => overlap(text, hit))) ? [card.dataset.track ?? card.dataset.upcomingTrack] : [];
+  });
+});
+
+async function openChooser(page, input) {
+  await page.addInitScript(() => {
+    localStorage.setItem('skyline-rush-unlocked', '["coast","neon"]');
+    localStorage.setItem('skyline-rush-music', 'off');
+  });
+  await gotoHome(page);
+  const opener = page.locator('#lobby-tracks-toggle');
+  await opener[input]();
+  const chooser = page.locator('#track-chooser');
+  await settled(chooser);
+  return { chooser, opener };
+}
+
+test.describe('portrait to landscape on the phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'zh-TW', reducedMotion: 'reduce' });
+
+  test('keeps the native brief and 44 px controls pinned through rotation and scrolling', async ({ page }, info) => {
+    test.setTimeout(ciTimeout(90_000));
+    const { chooser, opener } = await openChooser(page, 'tap');
+    const neon = chooser.locator('[data-track="neon"]');
+    await neon.tap();
+    await expect(neon).toHaveAttribute('aria-pressed', 'true');
+    await expect(chooser.locator('#track-choose-art')).toHaveAttribute('src', /neon.jpg$/);
+    await expect(chooser.locator('.track-chooser-heading .track-mobile-kicker')).toHaveText('賽道圖庫');
+    const back = chooser.locator('#track-choose-close .track-close-mobile-art img');
+    await expect(back).toBeVisible();
+    await expect.poll(() => back.evaluate(icon => [icon.naturalWidth, icon.naturalHeight])).toEqual([72, 72]);
+
+    for (const [width, height] of [[390, 844], [320, 568], [844, 390], [667, 375], [568, 320], [756, 265]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => document.fonts.ready);
+      const rail = width > height && height >= 310;
+      const d = await dimensions(chooser);
+      if (process.env.MOTORSPORT_VISUAL) await info.attach(`geometry-${width}x${height}`, { body: JSON.stringify(d), contentType: 'application/json' });
+      expect(d.back.x, `${width}×${height} back`).toBeLessThan(d.dialog.x + 24);
+      expect(d.footer.right, `${width}×${height} footer`).toBeLessThanOrEqual(width + 1);
+      expect(d.footer.bottom, `${width}×${height} footer`).toBeLessThanOrEqual(height + 1);
+      if (rail) {
+        expect(d.list.right, `${width}×${height} list beside rail`).toBeLessThanOrEqual(d.footer.x + 1);
+        expect(d.confirm.y, `${width}×${height} CTA separated from bulk`).toBeGreaterThanOrEqual(d.bulk.bottom);
+        expect(d.image.w, `${width}×${height} teaser`).toBeGreaterThan(100);
+        expect(d.image.y).toBeGreaterThanOrEqual(d.footer.y);
+      } else {
+        expect(d.list.bottom, `${width}×${height} list above footer`).toBeLessThanOrEqual(d.footer.y + 1);
+        expect(d.confirm.x).toBeGreaterThanOrEqual(d.footer.x);
+      }
+      expect(await cardObstructions(chooser), `${width}×${height} labels and controls must not intersect`).toEqual([]);
+      await expect.poll(() => missedTargets(chooser), { message: `${width}×${height} native controls` }).toEqual([]);
+      if ((width === 390 || width === 844) && process.env.MOTORSPORT_VISUAL) {
+        await page.screenshot({ path: info.outputPath(`track-chooser-${width}x${height}.png`), scale: 'css' });
+      }
+    }
+    await page.setViewportSize({ width: 844, height: 390 });
+    await chooser.locator('.track-select').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(neon).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => missedTargets(chooser)).toEqual([]);
+    await page.emulateMedia({ forcedColors: 'active' });
+    await expect(chooser).toHaveCSS('background-image', 'none');
+    await expect.poll(() => missedTargets(chooser)).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(chooser).toBeHidden();
+    await expect(opener).toBeFocused();
+    await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track', 'coast');
+  });
+});
+
+test.describe('desktop retains its independent track layout', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+
+  test('never exposes the mobile rail or labels on other layouts', async ({ page }) => {
+    const { chooser } = await openChooser(page, 'click');
+    const d = await dimensions(chooser);
+    await expect(chooser.locator('.track-chooser-heading .track-mobile-kicker')).toBeHidden();
+    await expect(chooser.locator('#track-gallery-next')).toBeVisible();
+    expect(d.list.bottom).toBeLessThanOrEqual(d.footer.y + 1);
+  });
+});

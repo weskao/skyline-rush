@@ -23,6 +23,7 @@ import './road-recovery.css';
 import { icons, ICON_ATTRS } from './icons.ts';
 import CloseButton from './CloseButton.vue';
 import ToolbarArtwork from './ToolbarArtwork.vue';
+import MotorsportArtIcon from './MotorsportArtIcon.vue';
 import GaragePanel from './GaragePanel.vue';
 import GuidePanel from './GuidePanel.vue';
 import ReleaseNotesPanel from './ReleaseNotesPanel.vue';
@@ -108,7 +109,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
       <button type="button" class="icon-button home-airflow-toggle" id="home-airflow-toggle" aria-pressed="false" aria-keyshortcuts="V" title="Toggle airflow · V" data-i18n-title="aero.toggleTitle"><ToolbarArtwork name="airflow" /><span data-i18n="aero.airflow">AIRFLOW</span><kbd class="key-badge" aria-hidden="true">V</kbd></button>
       <SettingsPanel>
         <template #driving><ControlsPanel /></template>
-        <template #assist><button class="icon-button assist-button" id="assist-button" aria-label="Auto accelerate" data-i18n-aria-label="assist.aria" aria-pressed="false" title="Auto accelerator · F2" aria-keyshortcuts="F2"><svg v-bind="ICON_ATTRS" v-html="icons.assist"></svg><span data-i18n="assist.label">AUTO</span><kbd class="key-badge" aria-hidden="true">F2</kbd></button></template>
+        <template #assist><button class="icon-button assist-button" id="assist-button" aria-label="Auto accelerate" data-i18n-aria-label="assist.aria" aria-pressed="false" title="Auto accelerator · F2" aria-keyshortcuts="F2"><MotorsportArtIcon name="wheel" fallback="◴" /><span data-i18n="assist.label">AUTO</span><kbd class="key-badge" aria-hidden="true">F2</kbd></button></template>
         <template #display>
           <button id="airflow-toggle" aria-pressed="false" aria-keyshortcuts="V" title="Toggle airflow · V" data-i18n-title="aero.toggleTitle"><ToolbarArtwork name="airflow" /><span data-i18n="aero.airflow">AIRFLOW</span><kbd aria-hidden="true">V</kbd></button>
           <div id="vfx-panel">
@@ -136,12 +137,12 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
           <select id="locale-select" aria-label="Language" data-i18n-aria-label="locale.switch"><option value="en" lang="en">English</option><option value="zh-TW" lang="zh-TW">繁體中文</option></select>
         </template>
       </SettingsPanel>
-      <button class="icon-button" id="camera-button" aria-label="Change camera" data-i18n-aria-label="camera.aria" aria-pressed="false" title="Camera · C" data-i18n-title="camera.title" aria-keyshortcuts="C"><svg v-bind="ICON_ATTRS" v-html="icons.camera"></svg><kbd class="key-badge" aria-hidden="true">C</kbd></button>
-      <button class="icon-button" id="restart-button" aria-label="Restart race" data-i18n-aria-label="restart.aria" title="Restart · Backspace" data-i18n-title="restart.title" aria-keyshortcuts="Backspace" hidden><svg v-bind="ICON_ATTRS" v-html="icons.restart"></svg><kbd class="key-badge" aria-hidden="true">⌫</kbd></button>
+      <button class="icon-button" id="camera-button" aria-label="Change camera" data-i18n-aria-label="camera.aria" aria-pressed="false" title="Camera · C" data-i18n-title="camera.title" aria-keyshortcuts="C"><MotorsportArtIcon name="camera" :size="22" fallback="▣" /><kbd class="key-badge" aria-hidden="true">C</kbd></button>
+      <button class="icon-button" id="restart-button" aria-label="Restart race" data-i18n-aria-label="restart.aria" title="Restart · Backspace" data-i18n-title="restart.title" aria-keyshortcuts="Backspace" hidden><MotorsportArtIcon name="retry" :size="24" fallback="↻" /><kbd class="key-badge" aria-hidden="true">⌫</kbd></button>
       <button type="button" class="icon-button" id="vehicle-reset-button" aria-label="Reset vehicle" data-i18n-aria-label="controls.vehicleReset" data-i18n-title="controls.vehicleResetTitle" title="Reset vehicle · R" aria-keyshortcuts="R">
-        <svg v-bind="ICON_ATTRS" v-html="icons.vehicleReset"></svg><span aria-hidden="true" data-i18n="controls.vehicleResetShort">Reset</span><kbd class="key-badge" aria-hidden="true">R</kbd>
+        <MotorsportArtIcon name="reset" :size="18" fallback="↶" /><span aria-hidden="true" data-i18n="controls.vehicleResetShort">Reset</span><kbd class="key-badge" aria-hidden="true">R</kbd>
       </button>
-      <button class="icon-button" id="pause-button" aria-label="Pause race" data-i18n-aria-label="pause.aria" title="Pause · Esc" data-i18n-title="pause.title" aria-keyshortcuts="Escape" disabled><svg v-bind="ICON_ATTRS"><g data-toolbar-glyph="pause" v-html="icons.pause"></g><g data-toolbar-glyph="resume" v-html="icons.resume"></g></svg><kbd class="key-badge" aria-hidden="true">Esc</kbd></button>
+      <button class="icon-button" id="pause-button" aria-label="Pause race" data-i18n-aria-label="pause.aria" title="Pause · Esc" data-i18n-title="pause.title" aria-keyshortcuts="Escape" disabled><MotorsportArtIcon data-toolbar-glyph="pause" name="pause" :size="22" fallback="Ⅱ" /><MotorsportArtIcon data-toolbar-glyph="resume" name="play" fallback="▶" /><kbd class="key-badge" aria-hidden="true">Esc</kbd></button>
     </nav>
   </header>
   <!-- Home preview swipe (main.js): the track being swiped to, the track just chosen, or the one-time gesture hint. -->
@@ -161,7 +162,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
     </details>
     <section class="intro lobby-compact" id="intro" aria-label="Race setup" data-i18n-aria-label="lobby.title">
       <div class="home-intro-topbar">
-        <div class="route-label"><span class="route-line"></span> <span id="track-length">5 KM SPRINT</span> <span>·</span> <span class="route-drivers"></span><button class="medal-chip cloud-chip" id="cloud-open" data-open-history="cloud" data-i18n="cloud.title">Cloud save</button><button class="medal-chip" id="medal-chip" data-open-history="medals" :aria-label="homeStatusView.medalLabel" :class="{ 'has-medals': homeStatusView.hasMedals }"><svg v-bind="ICON_ATTRS" v-html="icons.star"></svg><span id="medal-count">{{ homeStatusView.medalCount }}</span></button></div>
+        <div class="route-label"><span class="route-line"></span> <span id="track-length">5 KM SPRINT</span> <span>·</span> <span class="route-drivers"></span><button class="medal-chip cloud-chip" id="cloud-open" data-open-history="cloud" data-i18n="cloud.title">Cloud save</button><button class="medal-chip" id="medal-chip" data-open-history="medals" :aria-label="homeStatusView.medalLabel" :class="{ 'has-medals': homeStatusView.hasMedals }"><MotorsportArtIcon name="medal" :size="13" fallback="★" /><span id="medal-count">{{ homeStatusView.medalCount }}</span></button></div>
         <Wave3CurrencyStrip v-if="wave3DemoExperience" compact
           class="home-resource-strip" :experience="wave3DemoExperience" :locale="homeWalletLocale" />
       </div>
@@ -310,7 +311,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
     <div class="driving-message" id="driving-message" role="status"></div>
     <div class="impact-report" id="impact-report" role="status" hidden>
       <span class="impact-icon" id="impact-brake-icon"><svg v-bind="ICON_ATTRS" v-html="icons.brake"></svg></span>
-      <span class="impact-icon" id="impact-protection-icon" hidden><svg v-bind="ICON_ATTRS" v-html="icons.shield"></svg></span>
+      <span class="impact-icon" id="impact-protection-icon" hidden><MotorsportArtIcon name="shield" fallback="◇" /></span>
       <div><strong id="impact-title"></strong><span id="impact-detail"><b id="impact-loss">0</b> <span data-i18n="impact.lost">KM/H LOST</span></span></div>
     </div>
 
@@ -367,22 +368,15 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
     <div class="touch-steer"><button data-control="left" aria-label="Steer left" data-i18n-aria-label="touch.left"><svg v-bind="ICON_ATTRS" v-html="icons.left"></svg></button><button data-control="right" aria-label="Steer right" data-i18n-aria-label="touch.right"><svg v-bind="ICON_ATTRS" v-html="icons.right"></svg></button></div>
     <div class="touch-actions">
       <button class="touch-nitro" data-control="nitro" aria-label="Activate nitro" data-i18n-aria-label="touch.nitro">
-        <svg viewBox="0 0 28 28" aria-hidden="true" fill="none">
-          <path d="M16.7 2.5 5.8 15.4h7.3l-2 10.1L22.4 12h-7.2z" style="fill: var(--nitro-text); stroke: var(--nitro)" stroke-width="1.15" stroke-linejoin="round" />
-          <path d="M6 7.5H3.8M4.8 10.5H1.7M24 18h2.2m-3.6 3h2.6" style="stroke: var(--nitro)" stroke-width="1.4" stroke-linecap="round" />
-        </svg>
+        <MotorsportArtIcon name="nitro" :size="22" fallback="ϟ" />
         <span lang="en">NITRO</span>
         <span class="sprint-ready-effect" aria-hidden="true"></span>
         <span class="sprint-ready-effect sprint-ready-flank" data-side="start" aria-hidden="true"></span>
         <span class="sprint-ready-effect sprint-ready-flank" data-side="end" aria-hidden="true"></span>
       </button>
-      <button class="touch-fly" data-control="fly" aria-label="Hold to fly" data-i18n-aria-label="hint.fly"><svg v-bind="ICON_ATTRS" v-html="icons.fly"></svg><svg class="touch-fly-lock" v-bind="ICON_ATTRS" v-html="icons.lock"></svg><span lang="en">FLY</span></button>
+      <button class="touch-fly" data-control="fly" aria-label="Hold to fly" data-i18n-aria-label="hint.fly"><MotorsportArtIcon name="fly" :size="22" fallback="↑" /><svg class="touch-fly-lock" v-bind="ICON_ATTRS" v-html="icons.lock"></svg><span lang="en">FLY</span></button>
       <button class="touch-boost" data-control="boost" aria-label="Hold to boost" data-i18n-aria-label="touch.boost">
-        <svg viewBox="0 0 28 28" aria-hidden="true" fill="none">
-          <path d="M11 7h4.7l6.2 7-6.2 7H11l6.2-7z" style="fill: var(--boost-text)" />
-          <path d="M18.5 7H23l4 7-4 7h-4.5l5.2-7z" style="fill: var(--boost)" />
-          <path d="M4.5 10h5M1 14h10m-6.5 4h5" style="stroke: var(--boost)" stroke-width="1.5" stroke-linecap="round" />
-        </svg>
+        <MotorsportArtIcon name="boost" :size="22" fallback="»" />
         <span lang="en">BOOST</span>
         <span class="sprint-ready-effect" aria-hidden="true"></span>
       </button>

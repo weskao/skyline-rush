@@ -55,11 +55,11 @@ test('the NITRO and BOOST touch buttons draw every colour from the tokens, with 
   assert.match(rules(buttons, /\.touch-fly$/)[0].body, /--rim: var\(--fly\)/);
 });
 
-test('the NITRO and BOOST icons and the Controls preview follow the tokens', () => {
+test('NITRO and BOOST mount their distinct artwork and the Controls preview follows the tokens', () => {
   for (const action of ['nitro', 'boost']) {
-    const svg = app.match(new RegExp(`class="touch-${action}"[\\s\\S]*?</svg>`))[0];
-    assert.doesNotMatch(svg, /(fill|stroke)="#/, `${action} icon has no hard-coded colour`);
-    assert.match(svg, new RegExp(`var\\(--${action}`), `${action} icon uses the ${action} tokens`);
+    const button = app.match(new RegExp(`class="touch-${action}"[\\s\\S]*?</button>`))?.[0] ?? '';
+    assert.match(button, new RegExp(`<MotorsportArtIcon name="${action}" :size="22" fallback="[^"]+" />`));
+    assert.doesNotMatch(button, /<svg[\s>]/);
   }
   const preview = [...rules(buttons, /controls-preview-keys \.touch-nitro/), ...rules(style, /^\s*\.controls-preview-keys \.touch-(boost|fly)$/)];
   assert.equal(preview.length, 3);

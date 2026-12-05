@@ -21,6 +21,9 @@ Commit the map only after the chooser closes; a failed pack keeps the staged map
 Plain download and Download All remain independently usable outside a selection transfer.
 Desktop mouse or keyboard focus may center a track within the actual list bounds, without adding spacer cards.
 Keep keyboard travel separate from staging, keep touch scrolling native, and honor reduced motion.
+On touch landscape, keep the selected route, status and confirmation in one independent rail.
+Very short landscape and split-screen foldables keep their own footer, never a clipped rail.
+In portrait keep the fixed bottom brief; do not duplicate native map or download targets.
 Keep en / zh-TW labels and the selected card, footer state and action in sync.
 Regress all 16 currently listed courses and mobile/desktop chooser interaction.
 Forced colors suppress the dialog gradient. Keep an opaque system Canvas background so Home

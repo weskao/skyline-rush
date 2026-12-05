@@ -9,9 +9,9 @@ const BASE_URL = import.meta.env.BASE_URL;
   <section class="race-info" id="race-info" aria-label="Race progress" data-i18n-aria-label="race.progress" hidden>
     <div class="position-stat">
       <span class="stat-label" data-i18n="race.position">POSITION</span>
-      <div><strong id="position">08</strong><span id="position-field-size">/ 08</span><span id="position-change" hidden></span></div>
+      <div class="race-place"><strong id="position">08</strong><span id="position-field-size">/ 08</span><span id="position-change" hidden></span></div>
       <div class="race-clock" id="race-clock" data-state="ready" role="group" aria-label="Race time" data-i18n-aria-label="race.elapsed">
-        <img class="race-clock-icon" :src="`${BASE_URL}feature-assets/race-hud/race-stopwatch.svg`" width="42" height="42" alt="" draggable="false" decoding="async">
+        <img class="race-clock-icon" :src="`${BASE_URL}feature-assets/motorsport-icons/history@3x.webp`" width="24" height="24" alt="" draggable="false" decoding="async">
         <div class="race-clock-content"><span class="race-clock-state" id="race-clock-state" data-i18n="race.clock.ready">ON THE GRID</span><output id="timer" class="race-clock-readout" role="timer" aria-live="off">00:00.000</output></div>
       </div>
       <span id="style-score" class="style-score">STYLE 0</span>
@@ -24,3 +24,5 @@ const BASE_URL = import.meta.env.BASE_URL;
     <div class="leaderboard" id="leaderboard" aria-label="Race leaderboard" data-i18n-aria-label="race.leaderboard"></div><div id="race-route-map" class="race-route-map" role="region" aria-label="Full course map with live racer positions" data-i18n-aria-label="race.map"><div class="progress-bar"><div class="progress-labels"><span id="race-status">READY</span><span><span id="distance">0.00</span> / <span id="race-length">5.00</span><span class="unit"> KM</span></span></div></div></div>
   </section>
 </template>
+
+<style src="./race-cockpit.css"></style>
