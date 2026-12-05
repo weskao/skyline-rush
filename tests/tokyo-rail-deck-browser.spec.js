@@ -1,0 +1,152 @@
+import { clickLobbyOption } from './helpers/home-lobby.js';
+import { test } from './helpers/gameplay-browser.js';
+import { expect } from '@playwright/test';
+import { saveArtifact } from './helpers/artifact.js';
+import { ciTimeout } from './helpers/ci.js';
+import { CAR_HEIGHT, TUNNEL_CEILING } from '../src/game.js';
+import { RACE_CAMERA } from '../src/race-camera.ts';
+import { TOKYO_TRAIN, tokyoTrainParts } from '../src/tokyo-layout.ts';
+import { TOKYO_BRANCH_LANE, TOKYO_SHORTCUTS } from '../src/tokyo-shortcuts.ts';
+
+// Real WebGL evidence for .claude/rules/drivable-structures.md and .claude/rules/shortcut-camera.md: the deck the
+// physics holds the car on is the surface drawn under it (kit GLB and fallback), the train on it is solid, and the
+// camera looks where the car will be at the end of a Tokyo branch and past the rejoin.
+const DECK = TOKYO_TRAIN.height, [nose] = tokyoTrainParts(), [branch] = TOKYO_SHORTCUTS;
+
+/** `quality` pins a graphics tier; without it the suite's Low start applies (the lightweight scene: fallback deck). */
+async function raceTokyo(page, quality) {
+  await page.evaluate(tier => {
+    localStorage.setItem('skyline-rush-unlocked', JSON.stringify(['tokyo']));
+    if (tier) localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: tier, preset: 'cinematic', enabled: true }));
+  }, quality);
+  await page.reload();
+  if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
+  await clickLobbyOption(page, '[data-track="tokyo"]');
+  await page.locator('#start-button').click();
+  await expect(page.locator('#race-status')).not.toHaveText('READY', { timeout: ciTimeout(15_000) });
+  await expect(page.locator('#countdown')).toBeHidden({ timeout: ciTimeout(30_000) }); // High holds the grid while the kit loads
+  await page.evaluate(() => { const { race } = window.gameplay; race.traffic = []; race.pickups = []; race.rings = []; });
+}
+
+/** Puts the car in `state` and re-applies only `keep` each frame, so everything else stays the simulation's. */
+const hold = (page, state, keep = ['distance', 'x', 'speed']) => page.evaluate(({ state, keep }) => {
+  cancelAnimationFrame(window.deckPin);
+  const { race } = window.gameplay;
+  Object.assign(race.player, { tokyoShortcut: undefined, verticalSpeed: 0, ...state });
+  const pin = () => { if (race.phase === 'racing') for (const key of keep) race.player[key] = state[key]; window.deckPin = requestAnimationFrame(pin); };
+  pin();
+}, { state, keep });
+const frames = (page, count) => page.evaluate(async n => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); }, count);
+
+/** Metres from the car's origin down to the first drawn surface below it, and that surface's name. */
+const surfaceBelow = page => page.evaluate(async () => {
+  const THREE = await import('/node_modules/three/build/three.module.js');
+  await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const { player, scene } = window.gameScene;
+  scene.updateMatrixWorld(true);
+  const own = new Set(); player.traverse(o => own.add(o));
+  const surfaces = [];
+  // Opaque drawn meshes only: the car's blob shadow and VFX planes follow the car and would always "hit".
+  scene.traverseVisible(o => { if (o.isMesh && !o.isSprite && !own.has(o) && !o.material.transparent && o.material.visible !== false) surfaces.push(o); });
+  const hit = new THREE.Raycaster(player.position.clone().add(new THREE.Vector3(0, 1, 0)), new THREE.Vector3(0, -1, 0)).intersectObjects(surfaces, false)[0];
+  const names = []; for (let o = hit?.object; o; o = o.parent) if (o.name) names.push(o.name);
+  return { gap: hit ? +(hit.distance - 1).toFixed(3) : null, names: names.slice(0, 3), altitude: window.gameplay.race.player.altitude };
+});
+
+const VIEWPORTS = [
+  ['desktop', { width: 1440, height: 900 }, false],
+  ['phone-portrait', { width: 390, height: 844 }, true],
+  ['phone-landscape', { width: 844, height: 390 }, true],
+];
+
+for (const [name, viewport, hasTouch] of VIEWPORTS) test.describe(`tokyo rail deck ${name}`, () => {
+  test.use({ viewport, hasTouch });
+
+  test('the car lands on the drawn deck, is stopped by the train and stays under the ceiling inside', async ({ gameplayPage: page }) => {
+    test.setTimeout(ciTimeout(120_000));
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await raceTokyo(page, 'high'); // the kit GLB's deck; the fallback tier has its own test below
+
+    // Dropped from the air beside the train: only distance, lane and speed are held, so the deck itself carries the car.
+    await hold(page, { distance: nose.from - 14, x: 4, speed: 0, altitude: 9 });
+    await expect.poll(async () => (await surfaceBelow(page)).altitude, { timeout: ciTimeout(15_000) }).toBeCloseTo(DECK, 2);
+    await frames(page, 20);
+    const onDeck = await surfaceBelow(page);
+    expect(onDeck.altitude).toBeCloseTo(DECK, 2);
+    expect(onDeck.names, 'the kit deck, not the fallback slab').toContain('rail_span');
+    expect(Math.abs(onDeck.gap), `drawn surface under the wheels: ${JSON.stringify(onDeck)}`).toBeLessThan(0.15); // the slab between the rail heads; 0.20 m before the relief pass
+    await saveArtifact(page, { path: `artifacts/tokyo-rail-deck/${name}-on-deck.jpeg`, quality: 70 });
+
+    // Driven along the deck into the train's lane: a barrier hit, and the car never passes through the first car.
+    const crash = await page.evaluate(async ({ from, lane, deck }) => {
+      cancelAnimationFrame(window.deckPin);
+      const car = window.gameplay.race.player, before = car.collisions;
+      Object.assign(car, { distance: from, x: lane, speed: 40, altitude: deck, verticalSpeed: 0, cooldown: 0 });
+      for (let i = 0; i < 600 && car.collisions === before; i++) { car.x = lane; await new Promise(requestAnimationFrame); }
+      return { hits: car.collisions - before, distance: car.distance, altitude: car.altitude };
+    }, { from: nose.from - 20, lane: TOKYO_TRAIN.lateral, deck: DECK });
+    expect(crash.hits, JSON.stringify(crash)).toBe(1);
+    expect(crash.distance).toBeLessThan(nose.to);
+    expect(crash.altitude).toBeCloseTo(DECK, 2);
+
+    // On the road beneath, a climbing car meets the ceiling: the deck above is not reachable from inside.
+    await hold(page, { distance: nose.from + 6, x: 3, speed: 0, altitude: 2, verticalSpeed: 9 });
+    await frames(page, 30);
+    const inside = await page.evaluate(() => window.gameplay.race.player.altitude);
+    expect(inside).toBeLessThanOrEqual(TUNNEL_CEILING - CAR_HEIGHT + 1e-6);
+    await saveArtifact(page, { path: `artifacts/tokyo-rail-deck/${name}-under-deck.jpeg`, quality: 70 });
+    await page.evaluate(() => cancelAnimationFrame(window.deckPin));
+    expect(errors).toEqual([]);
+  });
+
+  test('the camera looks where the car will be at the end of a branch and past the rejoin', async ({ gameplayPage: page }) => {
+    test.setTimeout(ciTimeout(150_000));
+    await raceTokyo(page);
+    /** Metres between the camera's sightline and the car's own position `ahead` metres on, on the ground plane. */
+    const sightlineMiss = ahead => page.evaluate(async reach => {
+      const { advanceTokyoCar, tokyoDriverFrame } = await import('/src/tokyo-shortcuts.ts');
+      const { trackFrame, trackPoint } = await import('/src/track-paths.ts');
+      const car = window.gameplay.race.player, { camera } = window.gameScene;
+      const probe = { distance: car.distance, x: car.x, altitude: 0, tokyoShortcut: car.tokyoShortcut };
+      advanceTokyoCar(probe, reach);
+      const f = tokyoDriverFrame(probe.tokyoShortcut, probe.distance) ?? trackFrame('tokyo', probe.distance), o = trackPoint('tokyo', car.distance);
+      const qx = f.point.x - o.x + f.right[0] * probe.x, qz = f.point.z - o.z + f.right[2] * probe.x;
+      const d = camera.getWorldDirection(camera.position.clone()), length = Math.hypot(d.x, d.z);
+      return Math.abs((qx - camera.position.x) * d.z - (qz - camera.position.z) * d.x) / length;
+    }, ahead);
+    const SPOTS = [
+      ['before', { distance: branch.from - 60, x: TOKYO_BRANCH_LANE }],
+      ['branch-end', { distance: branch.to - 14, x: 1, tokyoShortcut: branch.id }], // the look-at is already on the main road
+      ['after', { distance: branch.to + 20, x: TOKYO_BRANCH_LANE + 1 }],
+    ];
+    for (const [mode, view] of [['chase', viewport.height > viewport.width ? RACE_CAMERA.chasePortrait : RACE_CAMERA.chase], ['first', RACE_CAMERA.first]]) {
+      if (mode === 'first') await page.locator('#camera-button').click();
+      for (const [spot, state] of SPOTS) {
+        await hold(page, { ...state, speed: 0, altitude: 0 });
+        let last = Infinity; // the rig eases to its target: wait until the sightline stops moving
+        await expect.poll(async () => { await frames(page, 12); const miss = await sightlineMiss(view.ahead), settled = Math.abs(miss - last) < 0.02; last = miss; return settled; },
+          { timeout: ciTimeout(20_000) }).toBe(true);
+        expect(last, `${name} ${mode} ${spot}: sightline misses the car's own path by ${last.toFixed(2)} m`).toBeLessThan(1.5);
+        if (spot !== 'before') await saveArtifact(page, { path: `artifacts/tokyo-shortcut-camera/${name}-${mode}-${spot}.jpeg`, quality: 70 });
+      }
+    }
+    await page.evaluate(() => cancelAnimationFrame(window.deckPin));
+  });
+});
+
+test.describe('tokyo rail deck fallback', () => {
+  test('without the kit GLB the fallback draws the deck the physics uses', async ({ gameplayPage: page }) => {
+    test.setTimeout(ciTimeout(120_000));
+    await page.route('**/tokyo-afterdark.glb', route => route.abort());
+    await raceTokyo(page);
+    await hold(page, { distance: nose.from - 14, x: 4, speed: 0, altitude: 9 });
+    await expect.poll(async () => (await surfaceBelow(page)).altitude, { timeout: ciTimeout(15_000) }).toBeCloseTo(DECK, 2);
+    await frames(page, 20);
+    const onDeck = await surfaceBelow(page);
+    expect(onDeck.names, 'the fallback slab (batched), not the kit span').not.toContain('rail_span');
+    expect(Math.abs(onDeck.gap), `fallback surface under the wheels: ${JSON.stringify(onDeck)}`).toBeLessThan(0.05);
+    await saveArtifact(page, { path: 'artifacts/tokyo-rail-deck/desktop-fallback-on-deck.jpeg', quality: 70 });
+    await page.evaluate(() => cancelAnimationFrame(window.deckPin));
+  });
+});
