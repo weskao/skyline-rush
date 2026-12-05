@@ -35,6 +35,8 @@ const expectVfxOffDialog = async (page, lang = 'en') => {
   const copy = VFX_OFF_COPY[lang];
   await expect(dialog(page)).toBeVisible();
   await expect(page.locator('#confirm-title')).toHaveText(copy.title);
+  await expect(dialog(page)).toHaveAttribute('data-tone', 'review');
+  await expect(dialog(page).locator('.confirm-emblem img')).toHaveAttribute('data-loaded', 'true');
   await expect(page.locator('#confirm-body li')).toHaveText(copy.points);
   await expect(page.locator('#confirm-cancel')).toHaveText(copy.keep);
   await expect(page.locator('#confirm-accept')).toHaveText(copy.confirm);

@@ -430,6 +430,14 @@ for (const [width, height] of [[1440, 900], [390, 844]]) test.describe(`Cloud sa
       await action.click({ trial: true });
     }
     await expect(page.locator('#history-close')).toBeInViewport();
+    await page.locator('#cloud-delete').click();
+    const warning = page.locator('#confirm-dialog');
+    await expect(warning).toHaveAttribute('data-tone', 'danger');
+    await expect(warning.locator('.confirm-emblem img')).toHaveAttribute('data-loaded', 'true');
+    await expect(warning.locator('#confirm-cancel')).toBeFocused();
+    await warning.locator('#confirm-cancel').click();
+    await expect(warning).toBeHidden();
+    await expect(status).toHaveAttribute('data-cloud-state', 'synced');
   });
 });
 

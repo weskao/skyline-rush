@@ -285,7 +285,7 @@ export function setupCloudUI({ services, getProgress, applyProgress, getLocalCha
   $('#cloud-delete').addEventListener('click', async () => {
     if (!cloudUser) return;
     const uid = cloudUser.uid;
-    if (!await confirmDialog({ title: t('cloud.delete'), body: t('cloud.deleteConfirm'), confirm: t('cloud.delete'), cancel: t('confirm.cancel') })) return;
+    if (!await confirmDialog({ tone: 'danger', title: t('cloud.delete'), body: t('cloud.deleteConfirm'), confirm: t('cloud.delete'), cancel: t('confirm.cancel') })) return;
     if (cloudUser?.uid !== uid || cloudDeleting) return;
     updateCloudView({ deleteDisabled: true });
     cloudDeleting = true;

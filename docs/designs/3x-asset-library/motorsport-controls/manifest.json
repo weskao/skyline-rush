@@ -257,6 +257,20 @@
       "pixelWidth": 54,
       "pixelHeight": 54,
       "source": "docs/designs/motorsport-ui-overhaul/color-icon-art/upload@3x.webp"
+    },
+    {
+      "id": "info",
+      "cssPixels": 32,
+      "pixelWidth": 96,
+      "pixelHeight": 96,
+      "source": "docs/designs/motorsport-ui-overhaul/color-icon-art/info@3x.webp"
+    },
+    {
+      "id": "warning",
+      "cssPixels": 32,
+      "pixelWidth": 96,
+      "pixelHeight": 96,
+      "source": "docs/designs/motorsport-ui-overhaul/color-icon-art/warning@3x.webp"
     }
   ]
 }
