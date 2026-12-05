@@ -10,6 +10,7 @@ import { createTokyoPlacer } from './tokyo-placement.ts';
 import { REFLECT_LAYER } from './wet-reflection.ts';
 import { tokyoUtilityCableRuns, tokyoUtilityDistrict } from './tokyo-utility-cables.ts';
 import type { TokyoConcrete } from './tokyo-concrete.ts';
+import { createTokyoDeckDetail } from './tokyo-deck-detail.ts';
 
 const WINDOW = 65;
 const CONCRETE_PIECES = ['rail_span', 'rail_span_portal']; // the deck cars drive on and its portal
@@ -49,7 +50,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
   tower.userData.entry = { kind: 'tower', at: TOKYO_TOWER.at };
   root.add(tower);
   let nearTower: Group | undefined, farTower: Group | undefined;
-  let cables: LineSegments | undefined;
+  let cables: LineSegments | undefined, deck: ReturnType<typeof createTokyoDeckDetail> | undefined;
   let enabled = false, cell = -1, tier = '', loaded = false;
   const trains: TokyoPlacement[] = Array.from({ length: TOKYO_TRAIN.cars }, (_, index) =>
     ({ piece: 'commuter_car', at: TOKYO_TRAIN.at + index * TOKYO_TRAIN.spacing, lateral: TOKYO_TRAIN.lateral, height: TOKYO_TRAIN.height }));
@@ -89,12 +90,13 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
     return fit;
   }
 
-  function roadside(kind: string, size: number, quality: string, parts: readonly Box3[]) {
+  /** `side` (-1 left, 1 right of the road) runs a train's line on away from the road, past its solid envelope. */
+  function roadside(kind: string, size: number, quality: string, parts: readonly Box3[], side = 0) {
     const piece = roadsidePieces[kind as keyof typeof roadsidePieces];
     if (!enabled || !piece) return undefined;
     const carName = quality === 'medium' ? TOKYO_MEDIUM_PIECES.commuter_car ?? 'commuter_car' : 'commuter_car';
     const name = piece === 'commuter_car' ? carName : piece;
-    const key = kind === 'rail-viaduct' ? name + ':' + carName : name;
+    const key = kind === 'rail-viaduct' ? name + ':' + carName + side : kind === 'train' ? name + side : name;
     let fitted = roadsideModels.get(key);
     if (!fitted) {
       let model = makeModel(pools.get(name)!.sources, name);
@@ -117,6 +119,17 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
       fitted = new Group();
       fitted.name = 'Tokyo roadside ' + kind;
       fitted.add(kind === 'train' || kind === 'rail-viaduct' ? fitTo(model, obstacle) : model);
+      if ((kind === 'train' || kind === 'rail-viaduct') && side) {
+        // The line ends out of sight behind the building rows instead of at the envelope: two more spans, not solid
+        // (a ground train's are empty beds, a viaduct's carry the rest of its train).
+        const width = obstacle.max.x - obstacle.min.x;
+        for (const span of [1, 2]) {
+          const bed = fitted.children[0]!.clone();
+          if (kind === 'train') bed.children[0]!.remove(...bed.children[0]!.children.slice(1));
+          bed.position.x += side * span * width;
+          fitted.add(bed);
+        }
+      }
       roadsideModels.set(key, fitted);
     }
     const result = fitted.clone();
@@ -133,6 +146,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
       (cables.material as LineBasicMaterial).dispose();
       cables = undefined;
     }
+    if (deck) { root.remove(...deck.meshes); deck.dispose(); deck = undefined; }
     tower.clear(); pools.clear(); lamps.clear(); roadsideModels.clear();
     staticPoses.clear();
     nearTower = farTower = undefined;
@@ -179,6 +193,8 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
     cables.visible = false;
     root.add(cables);
     place(tower, { at: TOKYO_TOWER.at, lateral: -TOKYO_TOWER.offset });
+    deck = createTokyoDeckDetail();
+    root.add(...deck.meshes);
     loaded = true;
     surface();
   }
@@ -211,7 +227,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
     }
   }
 
-  function stream(distance: number, quality: string, time: number, reducedMotion: boolean): void {
+  function stream(distance: number, quality: string): void {
     if (cables) cables.visible = quality !== 'medium' && tokyoUtilityDistrict(distance);
     const towerDistance = Math.abs(distance - TOKYO_TOWER.at);
     tower.visible = towerDistance < 1700;
@@ -220,13 +236,13 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
       farTower.visible = !nearTower.visible;
     }
     const window = Math.floor(distance / WINDOW);
-    const train = pools.get(quality === 'medium' ? TOKYO_MEDIUM_PIECES.commuter_car! : 'commuter_car')!;
     if (window !== cell || quality !== tier) {
       cell = window; tier = quality;
       const origin = window * WINDOW;
       const ahead = quality === 'medium' ? 840 : AHEAD;
-      for (const pool of pools.values()) if (pool !== train) pool.count = 0;
-      for (const item of drafts) {
+      for (const pool of pools.values()) pool.count = 0;
+      // The deck train is parked on its solid parts (tokyoTrainParts): written with the window, never per frame.
+      for (const item of [...drafts, ...trains]) {
         if (item.at < origin - BACK || item.at > origin + ahead) continue;
         if (item.highOnly && quality === 'medium') continue;
         const medium = quality === 'medium' ? TOKYO_MEDIUM_PIECES[item.piece] : undefined;
@@ -238,18 +254,8 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
         }
         write(pools.get(medium ?? item.piece)!, matrix);
       }
-      for (const pool of pools.values()) if (pool !== train) upload(pool);
+      for (const pool of pools.values()) upload(pool);
     }
-    const oldCount = train.count;
-    train.count = 0;
-    if (distance > 3850 && distance < 5420) {
-      const offset = reducedMotion ? 58 : 220 * (.5 - .5 * Math.cos(time * .13));
-      for (const item of trains) {
-        place(dummy, { ...item, at: item.at + offset });
-        write(train, dummy.matrix);
-      }
-    }
-    if (train.count || oldCount) upload(train);
   }
 
   return {

@@ -30,7 +30,13 @@ landmarks · `src/world.js` lighting · `src/route-map.js` + `src/style.css` rou
   geometry: the tunnel lining and rail deck take the `tokyo-concrete` set (`src/tokyo-concrete.ts`, `lining` in
   `src/track-look.ts`; Low and a failed load keep the flat colours), and open ground beside the road is filled by
   `src/tokyo-roadside.ts` (quads in the streets mesh, keyed by absolute 24 m bay, skipped where the kit already
-  builds). Guards: `tests/tokyo-concrete.test.js`, `tests/tokyo-roadside.test.js`.
+  builds). Guards: `tests/tokyo-concrete.test.js`, `tests/tokyo-roadside.test.js`. The rail deck's sleepers, joints
+  and train light are `src/tokyo-deck-detail.ts` (`drivable-structures.md`).
+- A roadside train's line never ends at its solid envelope: `roadside(..., side)` (`src/tokyo-scenery.ts`) runs two
+  more spans on away from the road (a ground `train`: empty beds; a `rail-viaduct`: piers carrying the rest of its
+  train), not solid, ending inside the back building rows — hidden from the road, visible from the air. The
+  road-side end stays at the envelope (a line over the road would be a drivable structure). Guard: `tests/tokyo-kit.test.js` (*a roadside train line runs on
+  away from the road past its solid envelope, never toward it*).
 - Collectibles and particles use `trackLocalPosition` (no hovering pickups / buried effects on
   elevated or curved roads). Minimap never reveals shortcuts.
 - Keep bloom, emissive and mirror asphalt subdued in the centre sightline; put subdued lights on

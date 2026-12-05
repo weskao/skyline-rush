@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Box3, Vector3 } from 'three';
+import { Box3, Matrix4, Vector3 } from 'three';
 import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { TOKYO_MODEL } from '../src/model-manifest-tokyo.ts';
-import { TOKYO_RAIL, isTokyoLandmarkDistrict, tokyoPlacements } from '../src/tokyo-layout.ts';
+import { TOKYO_RAIL, isTokyoLandmarkDistrict, tokyoPlacements, tokyoTrainParts } from '../src/tokyo-layout.ts';
 import { createTokyoScenery } from '../src/tokyo-scenery.ts';
 import { createSceneryKit, propParts, sceneryPlan } from '../src/world-tour-scenery.js';
 import { TUNNEL_CEILING } from '../src/game.js';
@@ -494,5 +494,53 @@ test('crossing shops keep their wraparound first-floor cornice at both mesh tier
       }
     });
     assert.ok(extent >= 15, `${name} first-floor cornice reaches ${extent} m`);
+  }
+});
+
+test('the deck train is drawn parked on its solid parts, in every frame and motion setting', async () => {
+  const layer = createTokyoScenery();
+  layer.attach(await source());
+  layer.show(true);
+  try {
+    const drawn = new Matrix4(), centre = new Vector3();
+    const cars = tokyoTrainParts().filter((_, half) => half % 2).map(part => part.from); // a car's centre is its second half's start
+    for (const [quality, name] of [['high', 'commuter_car'], ['medium', 'commuter_car_medium']]) {
+      for (const [time, reducedMotion] of [[0, false], [12, false], [12, true]]) {
+        layer.stream(5000, quality, time, reducedMotion);
+        const mesh = layer.root.getObjectByName(name);
+        assert.equal(mesh.count, cars.length);
+        mesh.geometry.computeBoundingBox();
+        for (const [index, at] of cars.entries()) {
+          mesh.getMatrixAt(index, drawn);
+          mesh.geometry.boundingBox.getCenter(centre).applyMatrix4(drawn);
+          const { point, forward } = trackFrame('tokyo', at, true);
+          const along = (centre.x - point.x) * forward[0] + (centre.y - point.y) * forward[1] + (centre.z - point.z) * forward[2];
+          assert.ok(Math.abs(along) < 1, `${quality} car ${index} is drawn ${along.toFixed(1)} m from its solid part at t=${time}`);
+        }
+      }
+    }
+  } finally {
+    layer.detach();
+  }
+});
+
+test('a roadside train line runs on away from the road past its solid envelope, never toward it', async () => {
+  const layer = createTokyoScenery();
+  layer.attach(await source());
+  layer.show(true);
+  try {
+    for (const kind of ['train', 'rail-viaduct']) for (const side of [-1, 1]) {
+      const parts = propParts(kind), solid = parts.reduce((box, part) => box.union(part), new Box3());
+      const model = layer.roadside(kind, 1, 'high', parts, side);
+      model.updateMatrixWorld(true);
+      const drawn = new Box3().setFromObject(model);
+      const [inner, outer, solidInner, solidOuter] = side > 0 ? [drawn.min.x, drawn.max.x, solid.min.x, solid.max.x]
+        : [-drawn.max.x, -drawn.min.x, -solid.max.x, -solid.min.x];
+      assert.ok(Math.abs(inner - solidInner) < .01, 'the road end stays on the solid envelope');
+      assert.ok(outer >= solidOuter + 2 * (solidOuter - solidInner) - .01, `${kind} side ${side} line ends ${(outer - solidOuter).toFixed(1)} m past the envelope`);
+      assert.ok(Math.abs(drawn.min.y - solid.min.y) < .01 && Math.abs(drawn.max.y - solid.max.y) < .01);
+    }
+  } finally {
+    layer.detach();
   }
 });

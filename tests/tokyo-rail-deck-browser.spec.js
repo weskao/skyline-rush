@@ -48,9 +48,11 @@ const surfaceBelow = page => page.evaluate(async () => {
   const surfaces = [];
   // Opaque drawn meshes only: the car's blob shadow and VFX planes follow the car and would always "hit".
   scene.traverseVisible(o => { if (o.isMesh && !o.isSprite && !own.has(o) && !o.material.transparent && o.material.visible !== false) surfaces.push(o); });
-  const hit = new THREE.Raycaster(player.position.clone().add(new THREE.Vector3(0, 1, 0)), new THREE.Vector3(0, -1, 0)).intersectObjects(surfaces, false)[0];
+  const hits = new THREE.Raycaster(player.position.clone().add(new THREE.Vector3(0, 1, 0)), new THREE.Vector3(0, -1, 0)).intersectObjects(surfaces, false), hit = hits[0];
   const names = []; for (let o = hit?.object; o; o = o.parent) if (o.name) names.push(o.name);
-  return { gap: hit ? +(hit.distance - 1).toFixed(3) : null, names: names.slice(0, 3), altitude: window.gameplay.race.player.altitude };
+  // `slab`: everything drawn within 0.2 m under the first surface (flat relief such as sleepers lies on the deck it belongs to).
+  const slab = hits.filter(h => h.distance - hit.distance < .2).map(h => h.object.name);
+  return { gap: hit ? +(hit.distance - 1).toFixed(3) : null, names: names.slice(0, 3), slab, altitude: window.gameplay.race.player.altitude };
 });
 
 const VIEWPORTS = [
@@ -74,7 +76,7 @@ for (const [name, viewport, hasTouch] of VIEWPORTS) test.describe(`tokyo rail de
     await frames(page, 20);
     const onDeck = await surfaceBelow(page);
     expect(onDeck.altitude).toBeCloseTo(DECK, 2);
-    expect(onDeck.names, 'the kit deck, not the fallback slab').toContain('rail_span');
+    expect(onDeck.slab, `the kit deck, not the fallback slab: ${JSON.stringify(onDeck)}`).toContain('rail_span');
     expect(Math.abs(onDeck.gap), `drawn surface under the wheels: ${JSON.stringify(onDeck)}`).toBeLessThan(0.15); // the slab between the rail heads; 0.20 m before the relief pass
     await saveArtifact(page, { path: `artifacts/tokyo-rail-deck/${name}-on-deck.jpeg`, quality: 70 });
 

@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Vector3 } from 'three';
+import { createTokyoDeckDetail, tokyoDeckSpans, tokyoTrainLightQuads } from '../src/tokyo-deck-detail.ts';
+import { TOKYO_RAIL, TOKYO_TRAIN, tokyoTrainParts } from '../src/tokyo-layout.ts';
+import { trackFrame } from '../src/track-paths.ts';
+
+const DECK = 8.40 * TOKYO_RAIL.heightScale, RAIL_HEAD = 8.55 * TOKYO_RAIL.heightScale;
+
+/** Road-relative [along, lateral, height] of a world point, by the nearest sampled station. */
+function roadRelative(point) {
+  let best = { error: Infinity };
+  for (let at = TOKYO_RAIL.from - 20; at <= TOKYO_RAIL.to + 20; at += .5) {
+    const frame = trackFrame('tokyo', at, true), delta = point.clone().sub(frame.point);
+    const along = delta.dot(new Vector3(...frame.forward));
+    if (Math.abs(along) < best.error) best = { error: Math.abs(along), at: at + along, lateral: delta.dot(new Vector3(...frame.right)), height: delta.dot(new Vector3(...frame.up)) };
+  }
+  return best;
+}
+
+test('deck relief lies flat on the rail deck: inside its span and parapets, never above the rail heads the car drives on', () => {
+  assert.equal(tokyoDeckSpans().length, 15);
+  const detail = createTokyoDeckDetail();
+  assert.deepEqual(detail.meshes.map(mesh => mesh.name), ['Tokyo rail deck track', 'Tokyo train light on the deck']);
+  for (const mesh of detail.meshes) {
+    const position = mesh.geometry.getAttribute('position');
+    assert.ok(position.count > 0 && position.count % 6 === 0);
+    for (let i = 0; i < position.count; i++) {
+      const { at, lateral, height } = roadRelative(new Vector3().fromBufferAttribute(position, i));
+      assert.ok(at >= TOKYO_RAIL.from - .6 && at <= TOKYO_RAIL.to + .6, `${mesh.name} vertex at ${at.toFixed(1)} m is off the deck`);
+      assert.ok(Math.abs(lateral) <= 12.5, `${mesh.name} vertex ${lateral.toFixed(2)} m from the centre is past the parapet`);
+      assert.ok(height > DECK && height < RAIL_HEAD, `${mesh.name} vertex at ${height.toFixed(3)} m is not between the deck top and the rail head`);
+    }
+  }
+  detail.dispose();
+});
+
+test('the train light lies beside and beyond the parked train, never under a moved one', () => {
+  const parts = tokyoTrainParts(), [head, tail, ...spill] = tokyoTrainLightQuads();
+  assert.equal(head[3], parts.at(-1).to);
+  assert.equal(tail[3], parts[0].from);
+  assert.ok(head[4] > head[3] && tail[4] < tail[3]);
+  assert.equal(spill.length, parts.length * 2);
+  for (const [l0, l1, , from, to] of spill) {
+    const part = parts.find(p => p.from === from && p.to === to);
+    assert.ok(part, 'spill follows a solid part');
+    assert.ok(l0 === part.left || l0 === part.right);
+    assert.ok(Math.abs(l1 - TOKYO_TRAIN.lateral) > Math.abs(l0 - TOKYO_TRAIN.lateral), 'spill fades away from the train');
+  }
+});

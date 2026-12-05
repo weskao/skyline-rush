@@ -38,6 +38,14 @@ roof, a bridge, a gantry wide enough to land on.
   physics height (Tokyo `rail_span`: within 8.40–8.55 m unscaled across |x| ≤ 12.5 m, nothing but the
   train above it, parapets and masts outside). The fallback tier draws the same deck and the same solid
   parts (`src/world-tour-tunnels.js`); never collide with something invisible, never drive on air.
+- **Drawn on its solid parts, in every frame.** A drawn train is written once with its window at the stations of
+  `tokyoTrainParts()`, never slid along the deck per frame. Trap (2026-12-05): the deck train was drawn 58 m
+  (reduced motion) to 220 m from its solid parts, so the car passed through the picture and crashed into empty
+  deck. A train that must move needs moving solid parts first. Guard: `tests/tokyo-kit.test.js` (*the deck train is
+  drawn parked on its solid parts, in every frame and motion setting*; RED at 108.8 m).
+- **Relief on the top is flat.** Sleepers, joints and light pools are quads between the deck top and the drive
+  surface (`src/tokyo-deck-detail.ts`, two draws, attached with the kit so the warm-up compiles them), never
+  geometry a car could meet. Guard: `tests/tokyo-deck-detail.test.js`.
 - **Authored course only unless streamed.** Endless and Elimination stream other sections over those
   metres; a row is `finiteOnly` until the stream places the structure itself.
 - Not covered yet: rivals and traffic stay on the road, the train is parked, and a car that hits the

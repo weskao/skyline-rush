@@ -175,7 +175,7 @@ export function createWorldTourScene(scene){
         const solid = id === 'tokyo' && solidParts(id, item).length > 0;
         if (tokyo?.active && !solid && (['train', 'rail-viaduct', 'night-shop', 'sign-stack'].includes(item.kind) || tokyoKitBlocks(item, level === 'high'))) continue;
         if (id === 'tokyo' && !endlessActive && !solid && blocksTokyoBranch(item)) continue;
-        const model = tokyo?.active ? tokyo.roadside(item.kind, item.size, level, propParts(item.kind)) : undefined;
+        const model = tokyo?.active ? tokyo.roadside(item.kind, item.size, level, propParts(item.kind), item.side) : undefined;
         const prop = model ?? kit.build(id,item.kind,item.size);
         kit.place(prop,id,item.distance,item.side*item.offset,
           terrainHeight(id,item.distance,item.side,item.offset));
@@ -323,7 +323,7 @@ export function createWorldTourScene(scene){
       }
       streamScenery(id,distance,quality,sections);
       motion.update(id,distance,tokyo?.active ? 'low' : quality,time,reducedMotion,endless);
-      if (tokyo?.active) { tokyo.root.position.copy(sceneryLayer.position); tokyo.stream(distance,quality,time,reducedMotion); }
+      if (tokyo?.active) { tokyo.root.position.copy(sceneryLayer.position); tokyo.stream(distance,quality); }
       const tunnel=sections.find(s=>s.type==='boost-tunnel' && Math.abs(distance-(s.from+s.to)/2)<(id==='tokyo'?1300:1500));
       const rebuild=cachedOrigin!==origin||cachedQuality!==quality||cachedTunnel!==tunnel?.from;
       if(rebuild){
