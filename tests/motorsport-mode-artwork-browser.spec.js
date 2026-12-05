@@ -14,8 +14,18 @@ for (const profile of [
       test.setTimeout(ciTimeout(110_000));
       await page.addInitScript(locale => localStorage.setItem('skyline-rush-locale', locale), profile.locale);
       await gotoHome(page);
-      await openLobbyModes(page);
       const gallery = page.locator('#lobby-mode-options');
+      // The three visible featured cards should never flash the generic fallback
+      // when the player opens the gallery; scrolling can still load the lower grid.
+      const featured = gallery.locator('button:is([data-race-mode=classic], [data-race-mode=time], [data-race-mode=elimination]) .mode-glyph');
+      await expect(featured).toHaveCount(3);
+      for (const icon of await featured.all()) {
+        await expect(icon.locator('img')).toHaveAttribute('loading', 'eager');
+        await expect(icon).toHaveAttribute('data-decoded', '');
+      }
+      const other = gallery.locator('[data-race-mode="custom"] .mode-glyph img');
+      await expect(other).toHaveAttribute('loading', 'lazy');
+      await openLobbyModes(page);
       await expect(gallery.getByRole('heading', { name: profile.touch ? '選擇遊戲模式' : 'Choose a game mode' })).toBeVisible();
       const choices = gallery.locator('button[data-race-mode]');
       await expect(choices).toHaveCount(12);
