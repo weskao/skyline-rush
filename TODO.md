@@ -9,7 +9,7 @@
 - [x] 將本機開發服務的工作樹切回含雙捷徑的整合版，驗證 A／B 道路在各畫質的東京 10 公里賽事皆會載入。文件改用遊戲路線取樣繪製 A／B 琥珀虛線，並更新六張 Blender 場景圖。
 - [x] 依實際遊戲路線與 GLB 更新五張東京技術圖，涵蓋全線高程、A／B、施工與鐵塔、下穿淨高及路口標線。完成離線預覽、SVG 與 162 個文件連結檢查，43 項定向測試通過。
 - [x] 鐵道高架可飛上去行駛：`ROOFS` 新增東京列（僅限正式賽道），橋面高度取自 `TOKYO_TRAIN.height`，列車拆成 6 個實體件進 `race.props`。`tests/tokyo-rail-deck.test.js` 於 30／60／120 Hz 先失敗後通過（橋下淨高、立面碰撞、落地行駛、FLY 至 12 m、僅橋面撞列車、開口端落回路面、Endless 無橋面、退回畫質同樣繪出）。規則：`.claude/rules/drivable-structures.md`。
-- [x] 捷徑維持既有視角：注視點改由 `roadLookAhead` 沿車輛實際行駛的分支取樣。舊算式在分支末段偏離 7.45 m（RED），修正後 3 種視窗 × 追尾／第一人稱皆小於 1.5 m。規則：`.claude/rules/shortcut-camera.md`，單元守門 `tests/shortcut-camera.test.js`。
+- [x] 捷徑維持既有視角：注視點改由 `roadLookAhead` 沿車輛實際行駛的分支取樣。舊算式在分支末段偏離 7.45 m（RED），修正後 3 種視窗 × 追尾／第一人稱皆小於 1.5 m（靜止車輛）。錄影發現第二個問題：攝影機在主幹道座標內平滑，85 m/s 行駛分支時落後車輛 2.97–3.86 m、車輛偏到半螢幕寬的 0.96–2.6 倍（RED，LOCAL-CHROME 軟體 WebGL）；`roadLift` 每幀帶動攝影機後為 0.32–0.34 m、0.04–0.17（3 種視窗）。規則：`.claude/rules/shortcut-camera.md`，單元守門 `tests/shortcut-camera.test.js`。
 - [x] Blender 立體化（緣石與排水溝、圍欄、牆面、鐵道橋面與鋼軌、列車頭尾燈、橋口門框、岔路前立體箭頭）。GLB 306,008 B／315,000 B 上限。`tests/tokyo-rail-deck-browser.spec.js` 於 Chrome WebGL 7 項通過：High 模型橋面與物理高度相差 0.07 m（改版前 0.20 m），桌面與手機直向、橫向皆同；退回畫質小於 0.05 m。整合後單元測試 4,209 項通過、4 項跳過，模組大小、型別檢查及正式建置通過。
 - [ ] 東京立體化第二輪：Hyperdrive 隧道牆面（`src/world-tour-tunnels.js` 程序化方塊）與路面仍為平面；鋼軌扣件、人孔蓋、排水格柵未做。GLB 僅餘約 9 KB 預算。
 - [ ] 本次未執行：效能證據瀏覽器關卡（High 3800 m 三角形 +3%，Medium 4870／5000 m 三角形 +3%、draw calls +2）、完整 `pnpm run test:browser`、CI 時序壓力重複、實體手機。
