@@ -250,6 +250,13 @@
       "pixelHeight": 72,
       "sheet": 2,
       "cell": 16
+    },
+    {
+      "id": "upload",
+      "cssPixels": 18,
+      "pixelWidth": 54,
+      "pixelHeight": 54,
+      "source": "docs/designs/motorsport-ui-overhaul/color-icon-art/upload@3x.webp"
     }
   ]
 }

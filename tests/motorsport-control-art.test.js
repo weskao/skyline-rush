@@ -6,8 +6,8 @@ const manifest = JSON.parse(readFileSync(new URL('../docs/designs/3x-asset-libra
 const directory = new URL('../public/feature-assets/motorsport-icons/', import.meta.url);
 test('new game icons are exactly transparent 3× WebP assets, without extra runtime files', () => {
   const expected = manifest.icons.map(icon => icon.id + '@3x.webp').sort();
-  assert.equal(expected.length, 32);
-  assert.equal(new Set(expected).size, 32);
+  assert.equal(expected.length, 33);
+  assert.equal(new Set(expected).size, 33);
   assert.deepEqual(readdirSync(directory).sort(), expected);
   for (const icon of manifest.icons) {
     const bytes = readFileSync(new URL(icon.id + '@3x.webp', directory));
