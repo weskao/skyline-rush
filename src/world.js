@@ -52,6 +52,7 @@ import { TRACK_PALETTES, applyTrackSurfaceStyle } from './track-palettes.ts';
 import { createSkyScene } from './sky-scene.js';
 import { skyPosition as finiteSkyPosition, skyFrame as finiteSkyFrame } from './sky-track.ts';
 import { orientCarOnRoad, placeGroundShadow } from './vehicle-pose.ts';
+import { skyfallWheelContactLift } from './courses/skyfall-wheel-contact.ts';
 import { createRoadRecoveryView, poseRoadRecovery, frameRoadRecovery } from './road-recovery-view.ts';
 import { poseFor, smoothDriftYaw, squatPitch, rearAxleLift } from './vehicle-render-motion.js';
 import { trackPoint as finitePoint, trackFrame as finiteFrame, trackLocalPosition as finitePosition, lookAheadDistance, trackRunoutFrame } from './track-paths.ts';
@@ -408,6 +409,13 @@ export function createWorld(canvas, visual = vfxSettings()) {
       if (wheel.children[2]) wheel.children[2].rotation.x -= pose.speed * dt / 0.44;
       else if (mesh.userData.rivalDetail) wheel.children[1].rotateY(pose.speed * dt / 0.44);
     });
+    if (graphTravel && graphView && !car.recovery) {
+      const contactLift = skyfallWheelContactLift(mesh, graphTravel, courseOriginPoint, graphView.frame);
+      if (contactLift) {
+        mesh.position.addScaledVector(new THREE.Vector3(...graphView.frame.up), contactLift);
+        mesh.userData.altitude += contactLift;
+      }
+    }
   }
   return {
     deepPerf,
