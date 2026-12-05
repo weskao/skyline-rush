@@ -133,6 +133,31 @@ for (const [name, viewport, hasTouch] of VIEWPORTS) test.describe(`tokyo rail de
     }
     await page.evaluate(() => cancelAnimationFrame(window.deckPin));
   });
+
+  test('the camera carries the car through a branch at speed as it does on the road', async ({ gameplayPage: page }) => {
+    test.setTimeout(ciTimeout(150_000));
+    await raceTokyo(page);
+    // The rig is smoothed in main-road space, which a branch car leaves: a standing check cannot see the lag.
+    const carried = await page.evaluate(async ({ from, lane }) => {
+      const { race } = window.gameplay, car = race.player, { camera, player } = window.gameScene;
+      Object.assign(car, { distance: from - 80, x: lane, speed: 85, altitude: 0, verticalSpeed: 0, tokyoShortcut: undefined });
+      const behind = () => Math.hypot(camera.position.x - player.position.x, camera.position.z - player.position.z);
+      const onScreen = () => Math.abs(player.position.clone().project(camera).x);
+      let road = 0, trail = 0, edge = 0, entered = false;
+      while (race.phase === 'racing' && car.distance < from + 200) {
+        car.speed = 85; // AUTO would otherwise set the pace
+        await new Promise(requestAnimationFrame);
+        entered ||= !!car.tokyoShortcut;
+        if (car.distance < from - 10) road = behind(); // settled on the main road
+        else if (car.tokyoShortcut) { trail = Math.max(trail, Math.abs(behind() - road)); edge = Math.max(edge, onScreen()); }
+      }
+      return { road: +road.toFixed(2), trail: +trail.toFixed(2), edge: +edge.toFixed(3), entered };
+    }, { from: branch.from, lane: TOKYO_BRANCH_LANE });
+    test.info().annotations.push({ type: 'carried', description: JSON.stringify(carried) });
+    expect(carried.entered, JSON.stringify(carried)).toBe(true);
+    expect(carried.trail, `${name}: on the branch the rig trails the car ${carried.trail} m off its road distance (${carried.road} m)`).toBeLessThan(1); // 0.32-0.34 carried by roadLift; 2.97-3.86 before
+    expect(carried.edge, `${name}: the car drifts to ${carried.edge} of the half screen width`).toBeLessThan(0.4); // 0.04-0.17; 0.96-2.6 before (at or past the screen edge)
+  });
 });
 
 test.describe('tokyo rail deck fallback', () => {

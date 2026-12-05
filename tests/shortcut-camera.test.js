@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { RACE_CAMERA } from '../src/race-camera.ts';
-import { roadLookAhead } from '../src/road-look-ahead.ts';
-import { TOKYO_SHORTCUTS, advanceTokyoCar, tokyoDriverFrame } from '../src/tokyo-shortcuts.ts';
+import { FROSTBITE_ID, frostbiteSpanLift } from '../src/courses/frostbite-race.ts';
+import { roadLift, roadLookAhead } from '../src/road-look-ahead.ts';
+import { TOKYO_BRANCH_LANE, TOKYO_SHORTCUTS, advanceTokyoCar, tokyoDriverFrame } from '../src/tokyo-shortcuts.ts';
 import { lookAheadDistance, trackFrame } from '../src/track-paths.ts';
 
 // .claude/rules/shortcut-camera.md: a shortcut keeps the race camera's view. The look-at point is the place the
@@ -48,7 +49,31 @@ test('off a branch the look-at frame is the main-road one, unchanged', () => {
   }
 });
 
-test('world.js takes its look-at frame from roadLookAhead', () => {
+// The rig is eased in main-road space (origin: the main road at the car's odometer). A branch leaves that origin at
+// up to tens of m/s, so the eased camera trailed a fast car by metres. world.js carries the rig by roadLift's change.
+for (const branch of TOKYO_SHORTCUTS) test(`Tokyo shortcut ${branch.id}: carried by roadLift the car stays in its lane for the rig`, () => {
+  let last, far = 0;
+  for (let at = branch.from; at <= branch.to; at += 1) {
+    const lift = roadLift('tokyo', at, false, false, branch.id), road = trackFrame('tokyo', at).point, car = tokyoDriverFrame(branch.id, at).point;
+    const seen = [car.x - road.x - lift[0], car.y - road.y - lift[1], car.z - road.z - lift[2]]; // where the rig sees the car
+    assert.ok(Math.abs(Math.hypot(...seen) + TOKYO_BRANCH_LANE) < 1e-6, `${branch.id} at ${at}: the car is ${Math.hypot(...seen).toFixed(2)} m from the origin`);
+    if (last) assert.ok(Math.hypot(seen[0] - last[0], seen[1] - last[1], seen[2] - last[2]) < .2, `${branch.id} at ${at}: the car still moves sideways for the rig`);
+    last = seen; far = Math.max(far, Math.hypot(...lift));
+  }
+  assert.ok(far > 20, `the branch leaves the main road by ${far.toFixed(1)} m: the uncarried rig lagged by that speed / 7`);
+  for (const end of [branch.from, branch.to]) assert.ok(Math.hypot(...roadLift('tokyo', end, false, false, branch.id)) < .05, 'no step where the branch joins the road');
+});
+
+test('roadLift is zero on the main road and Frostbite keeps its span lift', () => {
+  for (const [id, distance, extended] of [['tokyo', 1200, false], ['tokyo', 2400, false], ['alpine', 3000, false], ['tokyo', 12000, true]]) {
+    assert.deepEqual([...roadLift(id, distance, extended, false, undefined)], [0, 0, 0]);
+  }
+  for (const [distance, span] of [[900, false], [900, true], [2600, true]]) assert.deepEqual(roadLift(FROSTBITE_ID, distance, false, span), frostbiteSpanLift(distance, span));
+});
+
+test('world.js takes its look-at frame from roadLookAhead and carries the rig by roadLift on every map', () => {
   const source = readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
   assert.match(source, /roadLookAhead\(trackId,\s*distance,\s*view\.ahead/);
+  assert.match(source, /nextLift\.fromArray\(roadLift\(trackId, distance, endlessActive, !!car\.span, car\.tokyoShortcut\)\)/);
+  assert.doesNotMatch(source, /if \(trackId === FROSTBITE_ID[^\n]*nextLift/); // one carry for every map, not a per-track branch
 });
