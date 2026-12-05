@@ -52,7 +52,7 @@ for (const [width, height, locale] of [[844, 390, 'zh-TW'], [740, 360, 'en'], [3
         await expect(touchControls).toHaveAttribute('hidden', '');
         const art = touchControls.locator('.touch-actions .motorsport-art-icon > img[data-loaded="true"]');
         await expect(art).toHaveCount(3);
-        for (const icon of await art.all()) await expect(icon).toHaveCSS('visibility', 'hidden', { timeout: 2000 });
+        for (const icon of await art.all()) await expect(icon).toHaveCSS('visibility', 'hidden');
       }
       for (const id of ['resume-button', 'again-button', 'pause-leave', 'pause-route-map']) {
         const control = overlay.locator('#' + id);
