@@ -12,8 +12,11 @@
 - [x] 捷徑維持既有視角：注視點改由 `roadLookAhead` 沿車輛實際行駛的分支取樣。舊算式在分支末段偏離 7.45 m（RED），修正後 3 種視窗 × 追尾／第一人稱皆小於 1.5 m（靜止車輛）。錄影發現第二個問題：攝影機在主幹道座標內平滑，85 m/s 行駛分支時落後車輛 2.97–3.86 m、車輛偏到半螢幕寬的 0.96–2.6 倍（RED，LOCAL-CHROME 軟體 WebGL）；`roadLift` 每幀帶動攝影機後為 0.32–0.34 m、0.04–0.17（3 種視窗）。規則：`.claude/rules/shortcut-camera.md`，單元守門 `tests/shortcut-camera.test.js`。
 - [x] Blender 立體化（緣石與排水溝、圍欄、牆面、鐵道橋面與鋼軌、列車頭尾燈、橋口門框、岔路前立體箭頭）。GLB 306,008 B／315,000 B 上限。`tests/tokyo-rail-deck-browser.spec.js` 於 Chrome WebGL 7 項通過：High 模型橋面與物理高度相差 0.07 m（改版前 0.20 m），桌面與手機直向、橫向皆同；退回畫質小於 0.05 m。整合後單元測試 4,209 項通過、4 項跳過，模組大小、型別檢查及正式建置通過。
 - [x] 東京立體化第二輪（材質與街道網格，不動 kit GLB）：Hyperdrive 隧道襯砌與鐵道橋面改用 `tokyo-concrete` PBR 組（`src/tokyo-concrete.ts`，Low 與載入失敗維持原色）；起點至 3,120 m 的空曠路側補上低層街屋（`src/tokyo-roadside.ts`，65 棟，併入街道網格，每區塊僅多 1 個亮窗 draw）。`pnpm test` 4,243 項通過、0 失敗；`shader-warmup`、`tokyo-rail-deck`、`track-look-quality` 瀏覽器 18 項與 `world-tour-mid-race` 12 項通過（LOCAL-CHROME）。前後對照：`docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/relief-pass/r2-before-*`／`r2-after-*`（12 站）。路側測試未先觀察到 RED（模組先於測試寫成）。
-- [ ] 路面貼花（人孔蓋、排水格柵，`src/tokyo-road-decals.ts`）已接線且單元測試通過，但 12 張實拍中無法辨識：需近距離實拍確認外觀，調整或停用。鋼軌扣件未做。
-- [ ] 第二輪效能證據未執行：ABAB（每側至少 3 次）draw calls／三角形／program／frame time，High 與 Medium。
+- [x] 路面貼花（人孔蓋、排水格柵，`src/tokyo-road-decals.ts`）近距離實拍可辨識（`relief-pass/r3-before-decal-110.png`，LOCAL-CHROME High，鏡頭距 8 m），維持啟用、未調整。
+- [x] 第二、三輪效能證據：`scripts/tokyo-relief-perf.mjs` 三方交錯（每側 3 次、每站 120 幀，High 與 Medium，300／3,800／4,950／5,600 m），結果與判讀在 `docs/performance/tokyo-relief.md`（LOCAL-CHROME，Apple M4 ANGLE Metal；僅 CPU 提交時間，未量 GPU 時間）。pre `74db22bd`／r2 `35b8b84d`／now `c78b41c8`。第二輪 +35 至 +41 draw calls（3,800 m +7）、+5 programs；第三輪至多 +4 draw calls、+3 programs；`submitMs` 各側各次量測範圍重疊（最大為 4,950 m High 中位數 2.60 → 3.30 ms，3 次量測無法判定），無站點接近 16.7 ms，未合併 draw。
+- [x] 東京鐵道第三輪：橋面列車原本畫在實體碰撞件 58–220 m 之外（`tests/tokyo-kit.test.js` RED 於 108.8 m），改為依 `tokyoTrainParts()` 停放並移除每幀滑動與上傳；橋面新增軌枕、扣件、伸縮縫與列車燈光（`src/tokyo-deck-detail.ts`，2 個 draw，`tests/tokyo-deck-detail.test.js`）；路側 `train`／`rail-viaduct` 線路向遠離道路側延伸兩跨。`pnpm test` 4,247 項通過、0 失敗；`shader-warmup`、`tokyo-rail-deck`、`track-look-quality` 瀏覽器 18 項與 `world-tour-mid-race` 12 項通過（LOCAL-CHROME）。前後對照：`relief-pass/r3-before-*`／`r3-after-*`。
+- [ ] 340 m 路側高架靠道路一端仍止於路緣，從駕駛視角與改版前相同（延伸段只在空中可見，且穿入後排建築體積）。跨越道路需新增可行駛結構與碰撞，待業主決定：跨路、改為平行道路，或移除該段。
+- [ ] 列車模型本體未精修：kit GLB 306,008／315,000 B 與三角形上限無餘量，需業主決定是否調整預算。鋼軌扣件以橋面貼圖呈現，非幾何。
 - [ ] 本次未執行：效能證據瀏覽器關卡（High 3800 m 三角形 +3%，Medium 4870／5000 m 三角形 +3%、draw calls +2）、完整 `pnpm run test:browser`、CI 時序壓力重複、實體手機。
 - [ ] 執行整合提交的完整瀏覽器回歸、GitHub CI、實體手機觸控及 GPU 驗收。
 

@@ -1,7 +1,7 @@
 // Real WebGL stills of Tokyo Afterdark's roadside relief at fixed stations (chase camera, High, 1280x720), plus one
 // view along the rail deck top at the parked train. Serves the source through Vite with the browser specs' capture
 // hooks (the production bundle exposes no race state).
-// Run: node scripts/capture-tokyo-relief.mjs <before|after> [station ...]
+// Run: node scripts/capture-tokyo-relief.mjs <before|after> [station | name=eye>target ...]
 import { createServer } from 'vite';
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
@@ -14,6 +14,12 @@ mkdirSync(out, { recursive: true });
 const STATIONS = [300, 700, 1000, 2000, 2800, 3800, 4870, 5000, 5600, 7600, 8500];
 // The deck view: 4,900 m, 7 m above the road, 2 m right of centre, looking along the deck at the parked train's tail end.
 const DECK = { name: 'deck-4900', at: 4900, lateral: 2, height: 7, target: { at: 5010, lateral: -3, height: 7.2 } };
+// More free-camera views, "name=at,lateral,height>at,lateral,height" (eye > target), e.g. stub-340=318,3,2.2>344,24,7.
+const eyeOf = text => { const [at, lateral, height] = text.split(',').map(Number); return { at, lateral, height }; };
+const FREE = only.filter(arg => arg.includes('=')).map(arg => {
+  const [name, pose] = arg.split('='), [eye, target] = pose.split('>').map(eyeOf);
+  return { name, pin: { at: eye.at, eye: { ...eye, target } } };
+});
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const server = await createServer({ root, logLevel: 'error', server: { host: '127.0.0.1', port: 0 } });
@@ -77,7 +83,7 @@ try {
     };
   });
   const shots = [...STATIONS.map(at => ({ name: String(at), pin: { at } })), { name: DECK.name, pin: { at: DECK.at, eye: DECK } }]
-    .filter(shot => !only.length || only.includes(shot.name));
+    .filter(shot => !only.length || only.includes(shot.name)).concat(FREE);
   for (const shot of shots) {
     await page.evaluate(pin => { window.reliefPin = pin; }, shot.pin);
     // Let streaming, the scenery window and the chase camera settle on the new station.
