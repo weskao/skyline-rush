@@ -83,3 +83,67 @@ body[data-phase="finished"]:not([data-fold-axis="horizontal"], [data-tutorial]) 
     margin-block-start: 4px;
   }
 }
+
+/* The tall phone result board leads with the existing placement medal, then
+   actual timing and the receipt. The independent reading pane and action dock
+   are untouched; landscape, narrow cover, tutorial and folded views keep theirs. */
+@media (pointer: coarse) and (width >= 380px) and (width <= 600px) and (height >= 710px) and (orientation: portrait) and (forced-colors: none) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay[data-result-reader] #result-stats:not([hidden]):has(> :nth-child(4):last-child .result-trophy-art) {
+    --medal-accent: #f4c476;
+    --medal-halo: #d88b39a1;
+    &:has(.result-trophy-art[src$="trophy-silver@3x.webp"]) { --medal-accent: #e1f2ff; --medal-halo: #6eaccb99; }
+    &:has(.result-trophy-art[src$="trophy-bronze@3x.webp"]) { --medal-accent: #fac8a7; --medal-halo: #b75f3a99; }
+    & > :nth-child(1) { grid-area: 2 / 1; }
+    & > :nth-child(2) { grid-area: 2 / 2; }
+    & > :nth-child(3) { grid-area: 2 / 3; }
+    & > :last-child {
+      grid-area: 1 / 1 / 2 / -1;
+      padding: 6px 8px;
+      border: 1px solid color-mix(in srgb, var(--medal-accent) 50%, #20364b);
+      border-radius: 12px 5px 13px 5px;
+      background:
+        radial-gradient(ellipse at 49% 78%, var(--medal-halo), #07182900 72%),
+        linear-gradient(141deg, #1c3650, #0a1627 72%);
+      box-shadow: inset 0 1px #f5db9a26;
+      & > span { color: #e7eef7; }
+      & > strong {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--medal-accent);
+        font-size: clamp(26px, 7vw, 41px);
+        line-height: 1.1;
+      }
+      & .result-trophy-art:not([hidden]) { inline-size: 74px; block-size: 74px; max-inline-size: 74px; max-block-size: 74px; }
+    }
+  }
+}
+
+@media (pointer: coarse) and (width >= 380px) and (width <= 600px) and (height >= 710px) and (orientation: portrait) and (forced-colors: none) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #result-reader {
+    & .wave3-demo-results__toggle {
+      --receipt-toggle-explicit: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 44px;
+      width: 100%;
+      margin-block-start: 7px;
+      padding-inline: 10px;
+      border: 1px solid #7cb7d395;
+      border-radius: 8px 3px 8px 3px;
+      background: linear-gradient(150deg, #193b57, #102339);
+      color: #d8f5ff;
+      font: 700 13px/1.2 system-ui, sans-serif;
+      cursor: pointer;
+    }
+    & .wave3-demo-results__toggle:focus-visible { outline: 2px solid #95e2f6; outline-offset: 2px; }
+    & .wave3-demo-results__toggle::after { content: '▾'; }
+    & .wave3-demo-results__toggle[aria-expanded="true"]::after { content: '▴'; }
+    /* Keep the live settlement status visible, even with the detail list closed. */
+    & .wave3-demo-results:not([data-open]) :is(.wave3-demo-results__distinction, .wave3-demo-results__disclaimer, .wave3-demo-results__missions) {
+      display: none;
+    }
+  }
+}

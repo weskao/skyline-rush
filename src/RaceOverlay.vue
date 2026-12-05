@@ -3,12 +3,23 @@
 import MotorsportArtIcon from './MotorsportArtIcon.vue';
 import SignInButton from './SignInButton.vue';
 import { cloudView } from './cloud-view-state.ts';
+
+// On a short portrait viewport Chromium can send End to the page rather than
+// the focused nested scroller. Keep keyboard navigation on the visible reader.
+function onReaderKey(event: KeyboardEvent) {
+  if (event.target !== event.currentTarget || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+      (event.key !== 'Home' && event.key !== 'End')) return;
+  const reader = event.currentTarget;
+  if (!(reader instanceof HTMLElement) || reader.scrollHeight <= reader.clientHeight) return;
+  event.preventDefault();
+  reader.scrollTo({ top: event.key === 'End' ? reader.scrollHeight : 0, behavior: 'instant' });
+}
 </script>
 
 <template>
 <section class="race-overlay" id="race-overlay" aria-labelledby="overlay-title" hidden>
   <div class="overlay-content">
-    <div id="result-reader" role="group" aria-labelledby="overlay-title" tabindex="0" hidden></div>
+    <div id="result-reader" role="group" aria-labelledby="overlay-title" tabindex="0" hidden @keydown="onReaderKey"></div>
     <div class="overlay-summary">
       <span class="overlay-route">SKYLINE RUSH / COASTAL RUN</span>
       <h2 id="overlay-title">Take a breather.</h2>

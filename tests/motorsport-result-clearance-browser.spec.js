@@ -69,7 +69,13 @@ for (const viewport of [{ width: 391, height: 776 }, { width: 778, height: 390 }
         await reader.focus();
         await page.keyboard.press('ArrowDown');
         await expect.poll(() => reader.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
-        await page.keyboard.press('End');
+        const receiptDisclosure = page.locator('.wave3-demo-results__toggle');
+        if (await receiptDisclosure.isVisible()) {
+          await receiptDisclosure.tap();
+          await expect(receiptDisclosure).toHaveAttribute('aria-expanded', 'true');
+          await reader.focus();
+        }
+        await reader.press('End');
         await expect.poll(() => reader.evaluate(node => node.scrollHeight - node.scrollTop - node.clientHeight)).toBeLessThanOrEqual(1);
         await expect(page.locator('.wave3-demo-results__disclaimer')).toBeInViewport({ ratio: 1 });
         const login = page.locator('#result-cloud-login');
