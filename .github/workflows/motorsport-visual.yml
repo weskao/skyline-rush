@@ -8,6 +8,9 @@ on:
       - 'tests/foldable-layout-browser.spec.js'
       - 'tests/motorsport-compact-home-clearance-browser.spec.js'
       - 'tests/motorsport-landscape-mode-clearance-browser.spec.js'
+      - 'tests/motorsport-mode-readability-browser.spec.js'
+      - 'tests/settings-responsive-browser.spec.js'
+      - 'tests/track-confirm-download-browser.spec.js'
       - 'tests/helpers/motorsport-visual-matrix.mjs'
       - 'scripts/motorsport-visual-*'
       - 'src/**'
@@ -21,6 +24,8 @@ env:
   BASE_SHA: 5d2b1c3429ce114af1f9ae791f29abd80335e5c9
   # Pinned reviewed geometry; never use a moving branch or the candidate SHA.
   PRESERVATION_SHA: 4e907434cdab9ff80515df560c9756b443c3d544
+  # Only the explicitly redesigned Mode gallery geometry uses its own reviewed revision.
+  MODE_GALLERY_SHA: f81b7a85f244cfdefd541e787e1a8bd16b31fac7
   MOTORSPORT_VISUAL: '1'
 jobs:
   capture:
@@ -30,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        side: [baseline, redesign, candidate]
+        side: [baseline, redesign, candidate, mode-reference]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -55,6 +60,7 @@ jobs:
             baseline) sha="$BASE_SHA" ;;
             redesign) sha="$PRESERVATION_SHA" ;;
             candidate) sha="$GITHUB_SHA" ;;
+            mode-reference) sha="$MODE_GALLERY_SHA"; export MOTORSPORT_VISUAL_MODES_ONLY=1 ;;
             *) exit 1 ;;
           esac
           if [[ "$VISUAL_SIDE" != candidate ]]; then
@@ -86,6 +92,13 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      - name: Ensure Traditional Chinese interaction coverage
+        run: |
+          if [ -z "$(fc-list :lang=zh-tw family)" ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y fonts-noto-cjk
+          fi
+          test -n "$(fc-list :lang=zh-tw family)"
       - name: Build and check exact candidate layouts
         run: |
           pnpm install --frozen-lockfile
@@ -95,6 +108,10 @@ jobs:
             --output="$RUNNER_TEMP/motorsport-visual/foldable-candidate"
           pnpm exec playwright test tests/motorsport-compact-home-clearance-browser.spec.js tests/motorsport-landscape-mode-clearance-browser.spec.js \
             --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-visual/compact-clearance"
+          pnpm exec playwright test tests/motorsport-mode-readability-browser.spec.js tests/track-confirm-download-browser.spec.js \
+            --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-visual/home-interactions"
+          pnpm exec playwright test tests/settings-responsive-browser.spec.js --grep 'toolbar artwork' \
+            --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-visual/toolbar-icons"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
@@ -127,9 +144,11 @@ jobs:
         run: |
           dir="$RUNNER_TEMP/motorsport-visual"
           test "$PRESERVATION_SHA" != "$GITHUB_SHA"
+          test "$MODE_GALLERY_SHA" != "$GITHUB_SHA"
+          test "$MODE_GALLERY_SHA" != "$PRESERVATION_SHA"
           status=0
           node scripts/motorsport-visual-compare.mjs "$dir" "$BASE_SHA" "$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY" || status=1
-          node scripts/motorsport-visual-compare.mjs "$dir" "$PRESERVATION_SHA" "$GITHUB_SHA" preserve-current | tee -a "$GITHUB_STEP_SUMMARY" || status=1
+          node scripts/motorsport-visual-compare.mjs "$dir" "$PRESERVATION_SHA" "$GITHUB_SHA" preserve-current "$MODE_GALLERY_SHA" | tee -a "$GITHUB_STEP_SUMMARY" || status=1
           exit "$status"
         shell: bash
       - name: Assemble original, preservation reference, candidate and concept sheets

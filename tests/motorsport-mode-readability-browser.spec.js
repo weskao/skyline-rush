@@ -92,11 +92,21 @@ for (const [name, width, height, locale, segments] of layouts) {
         return card.left <= label.left && label.right <= card.right && card.top <= label.top && label.bottom <= card.bottom;
       })).toBe(true);
       if (name === 'desktop' || name === 'portrait') {
+        expect(await header.evaluate(el => {
+          const cover = getComputedStyle(el, '::before');
+          return cover.backgroundColor === 'rgb(23, 41, 61)' && parseFloat(cover.height) >= 10 && cover.pointerEvents === 'none';
+        })).toBe(true);
         const before = await gallery.evaluate(el => el.scrollTop);
         const after = await gallery.evaluate(el => { el.scrollTop += 180; return el.scrollTop; });
         expect(after).toBeGreaterThan(before);
-        for (const stickyControl of [header, back, done]) await expect(stickyControl).toBeInViewport({ ratio: 1 });
-        for (const stickyControl of [back, done]) await stickyControl.click({ trial: true });
+        // A locator click can auto-scroll a sticky target back to its initial row.
+        // Check native hit testing before any Playwright action can change scroll.
+        await expect.poll(() => gallery.evaluate(el => ['#mode-gallery-back', '#mode-gallery-done'].every(selector => {
+          const control = el.querySelector(selector);
+          const box = control.getBoundingClientRect();
+          return control.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+        }))).toBe(true);
+        expect(await gallery.evaluate(el => el.scrollTop)).toBeGreaterThan(before);
         if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath('mode-readable-scrolled.png'), scale: 'css' });
         await gallery.evaluate(el => { el.scrollTop = 0; });
       }

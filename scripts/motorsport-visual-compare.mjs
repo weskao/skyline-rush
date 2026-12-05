@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { evidenceLocales, evidenceSurfaces, evidenceViewports } from '../tests/helpers/motorsport-visual-matrix.mjs';
+import { evidenceLocales, evidenceSurfaces, evidenceViewports, modeGalleryGeometrySelectors } from '../tests/helpers/motorsport-visual-matrix.mjs';
 
 // Count genuinely changed geometry, not screenshot color differences. Values are fractions of the viewport.
 export function changedGeometry(before, after, threshold = .015, preserveVisibility = false) {
@@ -20,6 +20,17 @@ export function compareVisualRecord(before, after, mode = 'redesign') {
     ['width', 'height', 'dpr'].every(field => before.viewport[field] === after.viewport[field]) &&
     before.carModel === after.carModel;
   return { matched, changes: matched ? changedGeometry(before.boxes, after.boxes, .015, preservesGeometry(mode)) : [] };
+}
+
+
+// Calibrate only the explicitly redesigned gallery. The Home shell and Start still
+// use the original preservation reference, with the same threshold and visibility gate.
+export function withModeGeometry(before, reference) {
+  if (before.surface !== 'modes' || !reference || !compareVisualRecord(before, reference).matched ||
+      modeGalleryGeometrySelectors.some(selector => !Object.hasOwn(before.boxes, selector) || !Object.hasOwn(reference.boxes, selector))) return null;
+  const boxes = { ...before.boxes };
+  for (const selector of modeGalleryGeometrySelectors) boxes[selector] = reference.boxes[selector];
+  return { ...before, boxes };
 }
 
 // Help reviewers distinguish an intentional layout change from unrelated movement, without changing the gate.
@@ -46,7 +57,10 @@ export function expectedStage17Change(before, after, selector) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [, , root, base, head, mode] = process.argv;
+  const [, , root, base, head, mode, modesSha] = process.argv;
+  if (modesSha && (mode !== 'preserve-current' || modesSha === head || modesSha === base)) {
+    throw Error('A mode reference must be a separate reviewed revision in current preservation mode.');
+  }
   const expected = new Set(evidenceViewports.flatMap(({ width, height }) => evidenceLocales.map(locale => `${width}x${height}/${locale}`)));
   const surfaces = evidenceSurfaces;
   const required = new Set(['home', 'tracks', 'garage', 'race', 'results']);
@@ -62,16 +76,23 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     return cases;
   };
   const a = load(preservesGeometry(mode) ? 'redesign' : 'baseline', base), b = load('candidate', head);
+  const modeReference = modesSha ? load('mode-reference', modesSha) : null;
   let review = 0, incomplete = 0;
   console.log('# Motorsport structural geometry evidence');
+  if (modesSha) console.log('Only redesigned mode gallery bounds reference ' + modesSha + '; Home and Start use the preservation baseline.');
   console.log('Baseline ' + base + ', candidate ' + head + '. Software WebGL; screenshots and camera/simulation metadata require review, not a pixel similarity score.');
   for (const key of expected) {
     const x = a.get(key), y = b.get(key);
     if (!x || !y) { incomplete++; console.log('- Missing case: ' + key); continue; }
     for (const surface of surfaces) {
-      const before = x.records.find(record => record.surface === surface);
+      let before = x.records.find(record => record.surface === surface);
       const after = y.records.find(record => record.surface === surface);
       if (!before || !after) { incomplete++; console.log('- Missing surface: ' + key + '/' + surface); continue; }
+      if (modeReference && surface === 'modes') {
+        const source = modeReference.get(key)?.records;
+        before = source?.length === 1 ? withModeGeometry(before, source[0]) : null;
+        if (!before) { incomplete++; console.log('- Missing or unmatched mode reference: ' + key); continue; }
+      }
       const result = compareVisualRecord(before, after, mode);
       const desktopGate = key.startsWith('1440x900/') && required.has(surface);
       const expectedChanges = mode === 'preserve'

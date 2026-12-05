@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { changedGeometry, compareVisualRecord, expectedStage17Change, geometryMeasurements } from '../scripts/motorsport-visual-compare.mjs';
+import { changedGeometry, compareVisualRecord, expectedStage17Change, geometryMeasurements, withModeGeometry } from '../scripts/motorsport-visual-compare.mjs';
 
 const box = (x=0,y=0,width=.2,height=.1) => ({x,y,width,height});
 const baseline = {surface:'home',locale:'en',quality:'low',track:'coast',mode:'classic',phase:'ready',carModel:'roadster',viewport:{width:1440,height:900,dpr:1},boxes:{dock:box(),start:box(),hidden:null}};
@@ -53,4 +53,21 @@ test('evidence matrix covers both locales, six required sizes and twelve distinc
   assert.deepEqual(new Set(evidenceSurfaces), new Set([
     'home', 'modes', 'tracks', 'garage', 'studio', 'race', 'countdown', 'flight', 'pause', 'results', 'results-ordinary', 'settings',
   ]));
+});
+
+test('mode recalibration preserves the old Home frame and Start and requires matched records', () => {
+  const gallery = '#lobby-mode-options';
+  const feature = '#lobby-mode-options button[data-race-mode="classic"]';
+  const more = '#lobby-mode-options button[data-race-mode="custom"]';
+  const old = { ...baseline, surface: 'modes',
+    boxes: { '#intro': box(), '#start-button': box(), [gallery]: box(), [feature]: box(), [more]: box() } };
+  const reviewed = { ...old,
+    boxes: { '#intro': box(.5), '#start-button': box(.3), [gallery]: box(.25), [feature]: box(.4), [more]: box(.45) } };
+  const proof = withModeGeometry(old, reviewed);
+  assert.deepEqual(compareVisualRecord(proof, reviewed, 'preserve-current').changes, ['#intro', '#start-button']);
+  const moved = { ...proof, boxes: { ...proof.boxes, [gallery]: box(.27), [feature]: null } };
+  assert.deepEqual(compareVisualRecord(proof, moved, 'preserve-current').changes, [gallery, feature]);
+  assert.equal(withModeGeometry(old, { ...reviewed, locale: 'zh-TW' }), null);
+  assert.equal(withModeGeometry(old, { ...reviewed, boxes: {} }), null);
+  assert.equal(withModeGeometry(baseline, reviewed), null);
 });

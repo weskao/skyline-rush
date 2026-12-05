@@ -9,3 +9,9 @@ export const evidenceSurfaces = [
   'home', 'modes', 'tracks', 'garage', 'studio', 'race', 'countdown', 'flight',
   'pause', 'results', 'results-ordinary', 'settings',
 ];
+
+export const modeGalleryGeometrySelectors = [
+  '#lobby-mode-options',
+  '#lobby-mode-options button[data-race-mode="classic"]',
+  '#lobby-mode-options button[data-race-mode="custom"]',
+];

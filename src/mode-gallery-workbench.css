@@ -197,6 +197,29 @@ body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact .race-mode-he
   }
 }
 
+/* Only the fixed, internally scrolling variants have a top gutter to cover.
+   The flowing variants must not paint over the nearby Mode opener. */
+@media (min-width: 1200px) and (min-height: 760px) and (pointer: fine),
+       (min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait),
+       (min-width: 761px) and (max-width: 1100px) and (min-height: 850px) and (orientation: portrait) and (pointer: coarse) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-heading:has(#lobby-modes-toggle[aria-expanded="true"]) + #lobby-mode-options {
+    /* Paint only: no change to the sticky rect or target hit testing. */
+    --mode-gallery-top-cover: 12px;
+    & > .mode-gallery-heading::before {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      inset-block-end: 100%;
+      block-size: var(--mode-gallery-top-cover);
+      background: #17293d;
+      pointer-events: none;
+    }
+    @media (forced-colors: active) {
+      & > .mode-gallery-heading::before { background: Canvas; }
+    }
+  }
+}
+
 /* Shorter portraits use the Home scroller; keep the heading and group
    labels full width instead of wrapping them into arbitrary flex rows. */
 @media (max-width: 760px) and (max-height: 799px) and (orientation: portrait) {
@@ -219,6 +242,7 @@ body[data-phase="ready"][data-fold-axis]:not(.airflow-active) #intro.lobby-compa
 
 @media (min-width: 1200px) and (min-height: 760px) and (pointer: fine) {
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-heading:has(#lobby-modes-toggle[aria-expanded="true"]) + #lobby-mode-options {
+    --mode-gallery-top-cover: calc(clamp(12px, 1.6vw, 25px) + 1px);
     & > .mode-gallery-description { grid-row: 2; min-height: 40px; font-size: 16px; }
     & > button[data-race-mode]:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]) {
       font-size: clamp(23px, 2.3vw, 44px);

@@ -4,14 +4,15 @@ import { test } from './helpers/gameplay-browser.js';
 import { waitForHome, waitForWorldFrame, openGarage, settled } from './helpers/test.js';
 import { openLobbyModes } from './helpers/home-lobby.js';
 import { ciTimeout } from './helpers/ci.js';
-import { evidenceLocales, evidenceSurfaces, evidenceViewports } from './helpers/motorsport-visual-matrix.mjs';
+import { evidenceLocales, evidenceSurfaces, evidenceViewports, modeGalleryGeometrySelectors } from './helpers/motorsport-visual-matrix.mjs';
 
 test.skip(!process.env.MOTORSPORT_VISUAL, 'opt-in matched visual evidence');
 const smoke = process.env.MOTORSPORT_VISUAL_SMOKE === '1';
+const modesOnly = process.env.MOTORSPORT_VISUAL_MODES_ONLY === '1';
 test.use({ video: process.env.MOTORSPORT_VISUAL_VIDEO === '1' && !smoke ? 'on' : 'off' });
 const surfaces = {
   home: ['#intro', '.intro-actions', '#start-button', '#garage-button', '.lobby-race-heading', '#lobby-mode-options'],
-  modes: ['#intro', '#lobby-mode-options', '[data-race-mode="classic"]', '[data-race-mode="custom"]', '#start-button'],
+  modes: ['#intro', ...modeGalleryGeometrySelectors, '#start-button'],
   tracks: ['#track-chooser', '.track-select', '.track-chooser-footer', '[data-track="coast"]', '#track-choose-confirm', '#track-choose-map'],
   garage: ['#garage-screen', '#garage-preview', '.garage-collection', '.garage-section-nav', '#garage-studio-open'],
   studio: ['#garage-screen', '#garage-preview', '.garage-collection', '.garage-preview-controls', '#garage-studio-back'],
@@ -83,6 +84,11 @@ for (const viewport of evidenceViewports) for (const locale of evidenceLocales) 
         await waitForWorldFrame(page);
         await page.evaluate(() => document.fonts.ready);
         await expect(page.locator('html')).toHaveAttribute('lang', locale);
+        if (modesOnly) {
+          await openLobbyModes(page);
+          await capture(page, info, 'modes', records);
+          return;
+        }
         await capture(page, info, 'home', records);
         await page.locator('#settings-button').click();
         await settled(page.locator('#settings-panel'));
