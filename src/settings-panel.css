@@ -167,6 +167,8 @@ body[data-fold-axis="vertical"] #settings-panel .settings-layout {
   grid-template: "nav" auto "content" minmax(0, 1fr) "footer" auto / minmax(0, 1fr);
 }
 body[data-fold-axis="vertical"] #settings-panel .settings-sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Keep a focused field off the fading scroll edge inside a narrow fold pane. */
+body[data-fold-axis="vertical"] #settings-panel .settings-content { scroll-padding-block: 8px; }
 @media (max-height: 300px) and (orientation: landscape) {
   #settings-panel { padding: 8px; }
   .settings-heading { padding-bottom: 4px; margin-bottom: 6px; }
