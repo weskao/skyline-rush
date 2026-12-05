@@ -38,3 +38,20 @@ The representative review below uses the actual candidate images at 1440×900 EN
 
 - [65a4bc0 visual A/B](https://github.com/weskao/skyline-rush/actions/runs/47525053412) completed all captures with **zero missing cases/surfaces**. The preservation gate remained red with **81 geometry flags**. It explicitly requires review; expanded Mode/Track workspaces and the larger Settings panel are examples of deliberate redesign differences, but they do not clear other flags or replace owner approval. No baseline or tolerance was changed.
 - On [f8aaaed](https://github.com/weskao/skyline-rush/commit/f8aaaed86f06d9be3fd2b6f1f9ff0b4ba0618764), [performance A/B](https://github.com/weskao/skyline-rush/actions/runs/47525557417) passed. Its [visual A/B](https://github.com/weskao/skyline-rush/actions/runs/47525557496) is separate.
+
+
+The [f8aaaed comparison](https://github.com/weskao/skyline-rush/actions/runs/47525557496) reproduced that split: **144 candidate screens**, **43 hosted compact, fold and cover interaction checks passed**, **0 original-redesign flags**, and **81 preservation flags**. The [comparison sheets](https://github.com/weskao/skyline-rush/actions/runs/47525557496/artifacts/15938938718) and logged bounds were reviewed by group:
+
+| Flagged screens | Cases | Review notes |
+| --- | ---: | --- |
+| Mode and Track | 24 | Full-screen browsing, the mobile Mode header, the lower Track confirmation area, and the user-requested mode positions differ from the inset references. The larger stage is intentional. |
+| Settings | 12 | The larger panel separates navigation, content, and Done; scrolling is in the inner content. The subsequent fold-only inset corrects a clipped Language field without shrinking other controls. |
+| Live race and countdown | 16 | The live speed number is wider within the new gauge. The countdown uses a separate 0-speed layout, preserving the countdown label and the view ahead rather than forcing the live pointer composition during the 3. |
+| Studio and Pause | 9 | The Studio back button changes width but stays 44px tall. The shorter English Pause heading and more spacious landscape retry button change measured height. |
+| Victory and ordinary Results | 20 | Full-screen Results reserves space for the map, toolbar and receipt. The ordinary result deliberately does not copy the victory trophy. Desktop sheets exposed a real defect: the ending speed and charge remained visible through the backdrop. |
+
+The preservation result is not a measure of similarity to the concept art. The thresholds and independent references remain unchanged; the review does not approve a release or substitute for a device test.
+
+The Results fix hides the finished race’s driving-only telemetry footer, not the world, toolbar or course map. A desktop playthrough reproduced the visible stale footer before the change. The focused ordinary-result regression passed on 1440×900 desktop, 844×390 landscape and 320×568 portrait: results and course map remain usable, and Retry restores the same live gauge. No countdown, pause, or racing layout changed.
+
+The separate victory check passed on a portrait tablet and both simulated fold directions (3/3). The fold fixture captures through the same native device session so screenshots preserve the hinge override; the tabletop reward and Retry are checked after the player-equivalent scroll, and Settings is checked after opening. The configured margins, result route map, reward disclosure, Settings focus return, and real Retry stay covered.

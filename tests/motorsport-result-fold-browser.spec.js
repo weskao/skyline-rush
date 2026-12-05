@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs';
 import { test } from './helpers/gameplay-browser.js';
 import { expect, settled, waitForWorldFrame } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
@@ -13,8 +14,8 @@ for (const { name, viewport, axis, from, to } of devices) {
 
     test('victory and reward stay reachable with settings above results and retry underneath', async ({ gameplayPage: page }, info) => {
       test.setTimeout(ciTimeout(65_000));
-      if (axis) {
-        const cdp = await page.context().newCDPSession(page);
+      const cdp = axis ? await page.context().newCDPSession(page) : null;
+      if (cdp) {
         await cdp.send('Emulation.setDeviceMetricsOverride', {
           ...viewport, screenWidth: viewport.width, screenHeight: viewport.height, deviceScaleFactor: 0.25, mobile: true,
           displayFeature: { orientation: axis, offset: from, maskLength: to - from },
@@ -40,6 +41,7 @@ for (const { name, viewport, axis, from, to } of devices) {
       });
       await expect(body).toHaveAttribute('data-phase', 'finished', { timeout: ciTimeout(15_000) });
       await expect(page.locator('#overlay-title')).toHaveAttribute('data-outcome', 'victory');
+      await expect(page.locator('footer.telemetry')).toBeHidden();
       const overlay = page.locator('#race-overlay');
       await settled(overlay.locator('.overlay-content'));
       const reward = page.locator('.wave3-demo-results--earned');
@@ -52,7 +54,16 @@ for (const { name, viewport, axis, from, to } of devices) {
       });
       await info.attach('result-geometry', { body: JSON.stringify(edges), contentType: 'application/json' });
       if (process.env.OVERLAY_CLEARANCE_SHOTS) {
-        await page.screenshot({ path: info.outputPath('fold-result.png'), scale: 'css', animations: 'disabled' });
+        const path = info.outputPath('fold-result.png');
+        // Playwright's CSS-scale screenshot resets the native hinge override.
+        // The same Chromium session can capture without replacing its emulation.
+        if (cdp) {
+          const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+          writeFileSync(path, Buffer.from(data, 'base64'));
+          await expect(body).toHaveAttribute('data-fold-axis', axis);
+        } else {
+          await page.screenshot({ path, scale: 'css', animations: 'disabled' });
+        }
       }
       expect.soft(edges.left).toBeCloseTo(0);
       expect.soft(edges.right).toBeCloseTo(viewport.width);
@@ -67,7 +78,16 @@ for (const { name, viewport, axis, from, to } of devices) {
         const [start, end] = axis === 'vertical' ? [box.x, box.x + box.width] : [box.y, box.y + box.height];
         expect.soft(start >= to - .5 || end <= from + .5, `hinge overlaps ${locator}`).toBe(true);
       };
-      for (const item of [settings, retry, reward]) await fitHinge(item);
+      await fitHinge(settings);
+      // The tabletop receipt is taller than its pane. Measure real visible
+      // positions after native scrolling rather than offscreen layout boxes.
+      for (const item of [retry, reward]) {
+        if (axis === 'horizontal') {
+          await item.scrollIntoViewIfNeeded();
+          await expect(item).toBeInViewport({ ratio: .98 });
+        }
+        await fitHinge(item);
+      }
       const details = reward.locator('.wave3-demo-results__toggle');
       if (await details.isVisible()) {
         await details.tap();
@@ -77,7 +97,7 @@ for (const { name, viewport, axis, from, to } of devices) {
       }
       await retry.tap({ trial: true });
       await settings.tap();
-      await expect(sheet).toBeVisible();
+      await settled(sheet);
       expect(await sheet.evaluate(el => el.matches(':modal'))).toBe(true);
       await fitHinge(sheet);
       await sheet.locator('[data-settings-section="audio"]').tap();

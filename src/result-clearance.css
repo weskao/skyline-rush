@@ -1,6 +1,6 @@
-/* Hide the driving-only fly/road hint once the podium is open; the result
-   already exposes the real score, and the stale HUD chip crossed its edge. */
-body[data-phase="finished"]:not([data-tutorial]) .mode-indicator { visibility: hidden; }
+/* The results use a translucent backdrop in some layouts. Keep the finished
+   world and course map, not the stale speed, flight, and charge readings. */
+body[data-phase="finished"]:not([data-tutorial]) .telemetry { display: none; }
 
 /* The finished-race course diagram belongs to the toolbar. The driving HUD
    keeps its independent, larger map while racing, paused, or practicing. */
