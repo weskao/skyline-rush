@@ -212,7 +212,7 @@ body[data-fold-axis] #mode-gallery-catalog > button:is([data-race-mode="classic"
   #mode-gallery-catalog > button[data-race-mode], #lobby-mode-options :is(#mode-gallery-back, #mode-gallery-done) {
     background: ButtonFace; border-color: ButtonText; color: ButtonText; box-shadow: none;
   }
-  #mode-gallery-catalog > button[data-race-mode]::before, #mode-gallery-catalog > button[data-race-mode]::after { display: none; }
+  #mode-gallery-catalog > button[data-race-mode]::before, #mode-gallery-catalog > button[data-race-mode]::after { display: none; clip-path: none; }
   #mode-gallery-catalog > button[data-race-mode][aria-pressed="true"] { border: 3px double Highlight; color: ButtonText; }
   #lobby-mode-options button:focus-visible { outline-color: Highlight; }
 }

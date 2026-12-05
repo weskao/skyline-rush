@@ -17,7 +17,7 @@ withDefaults(defineProps<{ label: string; kind?: 'close' | 'back' | 'adaptive' }
 </template>
 
 <style>
-.panel-nav-button {
+.panel-nav-button, .photo-actions .panel-nav-button {
   --panel-nav-back-shape: 8px 3px 8px 3px;
   display: inline-flex;
   align-items: center;

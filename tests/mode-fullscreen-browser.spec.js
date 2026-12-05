@@ -35,7 +35,8 @@ for (const [name, width, height, segments] of layouts) {
       await expect(gallery).toBeVisible();
       await expect(back).toBeFocused();
       expect(await gallery.evaluate(el => el.closest('main, dialog') === null)).toBe(true);
-      expect(await homeStart.evaluate(el => el.closest('[inert]') !== null)).toBe(true);
+      expect(await homeStart.evaluate(el => el.closest('[inert][aria-hidden="true"]') !== null)).toBe(true);
+      await expect(page.getByRole('button', { name: 'Start race', exact: true })).toHaveCount(0);
       const bounds = await gallery.boundingBox();
       if (segments) expect(segments.some(([x, y, w, h]) => bounds.x === x && bounds.y === y && bounds.width === w && bounds.height === h)).toBe(true);
       else expect(bounds).toEqual({ x: 0, y: 0, width, height });
@@ -57,7 +58,7 @@ for (const [name, width, height, segments] of layouts) {
       await expect(gallery.locator('button[data-race-mode]').nth(1)).toHaveText('Endless Highway');
       if (name === 'desktop') {
         await page.keyboard.press('Shift+Tab');
-        expect(await page.evaluate(() => document.querySelector('#lobby-mode-options').contains(document.activeElement))).toBe(true);
+        await expect.poll(() => page.evaluate(() => document.querySelector('#lobby-mode-options').contains(document.activeElement))).toBe(true);
         await page.keyboard.press('Tab');
         await expect(back).toBeFocused();
         await page.keyboard.press('Tab');

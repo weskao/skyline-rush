@@ -22,7 +22,7 @@ export function setupModeGallery(): void {
   const buttons = Array.from(page.querySelectorAll<HTMLButtonElement>('button[data-race-mode]'));
   const available = () => buttons.filter(button => !button.disabled);
   let entry: string | undefined, counter = 0, closing = false, restore = true;
-  let inactive: HTMLElement[] = [];
+  const inactive = new Map<HTMLElement, string | null>();
 
   const hide = () => {
     if (page.hidden) return;
@@ -30,8 +30,11 @@ export function setupModeGallery(): void {
     modeGalleryVisible.value = false;
     delete document.body.dataset.modeGalleryOpen;
     opener.setAttribute('aria-expanded', 'false');
-    for (const element of inactive) element.inert = false;
-    inactive = [];
+    for (const [element, hidden] of inactive) {
+      element.inert = false;
+      if (hidden === null) element.removeAttribute('aria-hidden'); else element.setAttribute('aria-hidden', hidden);
+    }
+    inactive.clear();
     entry = undefined;
     closing = false;
     if (restore && !opener.disabled) opener.focus({ preventScroll: true });
@@ -59,9 +62,11 @@ export function setupModeGallery(): void {
     opener.setAttribute('aria-expanded', 'true');
     // The editor opens as a nested native top-layer panel. Other Home surfaces
     // must not receive touch, keyboard or assistive-technology focus here.
-    inactive = Array.from(page.parentElement!.children).filter((child): child is HTMLElement =>
-      child instanceof HTMLElement && child !== page && child.id !== 'event-lab-dialog' && !child.inert);
-    for (const element of inactive) element.inert = true;
+    for (const child of page.parentElement!.children) {
+      if (!(child instanceof HTMLElement) || child === page || child.id === 'event-lab-dialog' || child.inert) continue;
+      inactive.set(child, child.getAttribute('aria-hidden'));
+      child.inert = true;
+    }
     restore = true;
     try {
       entry = `${performance.timeOrigin}:${++counter}`;
@@ -73,6 +78,7 @@ export function setupModeGallery(): void {
     const selected = modes.find(button => button.getAttribute('aria-pressed') === 'true');
     if (key) (selected ?? modes[key === 'ArrowDown' ? 0 : modes.length - 1] ?? back).focus();
     else back.focus({ preventScroll: true });
+    for (const element of inactive.keys()) element.setAttribute('aria-hidden', 'true');
   }
 
   opener.addEventListener('click', () => open());

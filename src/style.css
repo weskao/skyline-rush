@@ -10,14 +10,7 @@ body { min-width: 320px; -webkit-tap-highlight-color: transparent; }
 button, a { -webkit-user-select: none; user-select: none; }
 button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 button:disabled { opacity: .35; cursor: default; }
-button:focus-visible, a:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
-/* Shared button policy over legacy component offsets: never paint a second
-   rectangular plate outside a target. Cut faces can draw their own inset cue. */
-:root { --button-focus-inset: -3px; --button-face-focus: inset 0 2px 0 #d4f7ff, inset 0 -2px 0 #8fe8ff; }
-:is(button, [role="button"], input:is([type="button"], [type="submit"], [type="reset"]), a:is(.primary-button, .text-button)):focus-visible,
-.controls-choice:has(input:focus-visible) {
-  outline-offset: var(--button-focus-inset) !important;
-}
+button:focus-visible, a:focus-visible { outline: 2px solid var(--blue); outline-offset: 5px; }
 /* A focus ring is for the keyboard. After a tap or click, focus handed back by script (closing a dialog) must not flash one, in any dialog;
    containers that only take focus to scroll never draw one. */
 html[data-input="pointer"] :focus-visible { outline: none !important; }
@@ -1428,9 +1421,9 @@ body:not([data-phase="ready"]) .mode-indicator { margin-top: var(--safe-top); }
 .mode-conflicts { display: block; font-size: 10px; line-height: 1.4; color: #ffd39c; padding-bottom: 6px; }
 .mode-conflicts:empty { display: none; }
 #rules-restore { margin: 0; min-height: 44px; padding: 0 8px; font-size: 11px; white-space: nowrap; }
-.race-mode-tabs button:not(.panel-nav-button) { min-height: 36px; padding: 3px 5px; border: 1px solid #627c8d; border-radius: 5px; background: #22384a; color: #eef6f8; font: 700 10px/1.25 'Avenir Next','Segoe UI',sans-serif; overflow-wrap: normal; }
+.race-mode-tabs button { min-height: 36px; padding: 3px 5px; border: 1px solid #627c8d; border-radius: 5px; background: #22384a; color: #eef6f8; font: 700 10px/1.25 'Avenir Next','Segoe UI',sans-serif; overflow-wrap: normal; }
 .race-mode-tabs button[aria-pressed="true"] { color: #102338; background: #ffb491; border-color: #ffcfb4; }
-.race-mode-tabs button:not(.panel-nav-button):focus-visible { outline: 3px solid #9de4ff; outline-offset: 2px; }
+.race-mode-tabs button:focus-visible { outline: 3px solid #9de4ff; outline-offset: 2px; }
 .race-mode-rules { margin-top: 10px; }
 .race-mode-rules summary { display: flex; justify-content: space-between; list-style: none; color: #aee7fa; font-size: 11px; font-weight: 700; cursor: pointer; padding-block: 5px; }
 .race-mode-rules summary::-webkit-details-marker { display: none; }
@@ -1443,7 +1436,7 @@ body:not([data-phase="ready"]) .mode-indicator { margin-top: var(--safe-top); }
 .race-mode-rule-grid input { accent-color: #ffb491; }
 @media (max-width:760px) {
  .race-mode-picker { padding: 8px; margin: 10px 0 0; }
- .race-mode-tabs button:not(.panel-nav-button) { font-size: 10px; min-height: 36px; padding: 4px; }
+ .race-mode-tabs button { font-size: 10px; min-height: 36px; padding: 4px; }
  .intro:has(.race-mode-picker) { max-height: calc(100dvh - 126px - env(safe-area-inset-bottom)); overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; padding: 2px 6px 32px; } /* 6px matches the track strip's -6px bleed; 32px lets the last row scroll clear of the fade */
  /* Fades the scroll edge above the footer. Not with AIRFLOW: a mask also clips its fixed-position Start and camera dock. */
  body:not(.airflow-active) .intro:has(.race-mode-picker) { -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
@@ -1454,7 +1447,7 @@ body:not([data-phase="ready"]) .mode-indicator { margin-top: var(--safe-top); }
 }
 /* Touch: the picker scrolls inside the intro on phones, so its controls take full 44px rows. */
 @media (pointer: coarse) {
- .race-mode-tabs button:not(.panel-nav-button), .race-mode-rules summary, .race-presets button, .race-mode-rule-grid .custom-select > button, .race-mode-rule-grid label.race-items { min-height: 44px; }
+ .race-mode-tabs button, .race-mode-rules summary, .race-presets button, .race-mode-rule-grid .custom-select > button, .race-mode-rule-grid label.race-items { min-height: 44px; }
  .race-mode-rules summary { align-items: center; }
 }
 .mode-history-runs p { padding: 9px 0; border-bottom: 1px solid #405465; margin: 0; font-variant-numeric: tabular-nums; color: #e5edf4; }
@@ -1500,7 +1493,7 @@ body[data-race-mode="free"] .race-mode-rule-grid label:has([data-race-rule="diff
    so the pinned row's containing block is the scrolling intro itself; History and Practice scroll below it. */
 @media (max-width: 760px), (max-height: 500px) {
  .race-mode-tabs { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; padding-bottom: 2px; }
- .race-mode-tabs button:not(.panel-nav-button) { flex: 0 0 auto; scroll-snap-align: start; white-space: nowrap; }
+ .race-mode-tabs button { flex: 0 0 auto; scroll-snap-align: start; white-space: nowrap; }
  .intro .intro-actions { display: contents; }
  .intro .intro-primary { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-block: 10px 4px; /* 320px: Garage wraps under Start */
    background: linear-gradient(rgb(5 18 31 / 0), rgb(5 18 31 / .92) 10px); }
@@ -1576,9 +1569,8 @@ body[data-race-mode="cup"] #sprint-stage { color:#ffe5a2; text-shadow:0 0 12px #
 #photo-advanced > summary { display: list-item; align-content: center; min-height: 44px; cursor: pointer; }
 #photo-advanced[open] > label + label { margin-top: 8px; }
 .photo-actions { display: flex; flex: none; gap: 8px; padding-top: 8px; }
-.photo-actions button { flex: 1; }
-.photo-actions button:not(.panel-nav-button) { min-height: 44px; border-radius: 6px; border: 1px solid #81e9e7; background: #21536a; color: #efffff; font-weight: 700; }
-.photo-actions button:not(.panel-nav-button):focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+.photo-actions button { min-height: 44px; flex: 1; border-radius: 6px; border: 1px solid #81e9e7; background: #21536a; color: #efffff; font-weight: 700; }
+.photo-actions button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media (orientation: portrait) and (max-width: 600px) {
   .photo-screen { inset: auto max(12px, var(--safe-right)) max(12px, var(--safe-bottom)) max(12px, var(--safe-left)); width: auto; max-height: min(38dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px)); }
 }
@@ -2292,7 +2284,7 @@ body:not([data-phase="finished"]) .result-cloud { display: none; }
   .intro .race-mode-heading { margin-bottom: 4px; }
   /* No snap: with these wider tabs a start-snap pulled Elimination back half outside the row after it was scrolled to. */
   .race-mode-tabs { scroll-snap-type: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
-  .race-mode-tabs button:not(.panel-nav-button) { min-height: 44px; padding: 4px 10px; font-size: 12px; }
+  .race-mode-tabs button { min-height: 44px; padding: 4px 10px; font-size: 12px; }
   .intro .track-select { flex: none; margin: 6px -6px -2px; }
   .intro .track-select button { flex-basis: 132px; height: 78px; min-height: 0; padding: 6px 8px; }
   .intro .track-select .track-preview { height: 34px; margin-bottom: 5px; }
