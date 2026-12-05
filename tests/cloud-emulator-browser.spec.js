@@ -388,21 +388,49 @@ test('cloud dialog explains sign-out separately from deleting Google identity', 
   await expect(page.locator('#cloud-logout-note')).toBeHidden();
 });
 
-test('Cloud save announces typed sync states, with a recoverable offline state', async ({ context, page }) => {
-  await context.route(liveApis, route => route.abort());
-  await page.addInitScript(disableWebGL);
-  await page.goto('/?firebase-emulator=1');
-  await page.locator('#cloud-open').click();
-  await expect(page.locator('#cloud-status')).toHaveAttribute('data-cloud-state', 'signed-out');
-  await mockGoogleSignIn(page, { email: 'status@example.test' });
-  await expect(page.locator('#cloud-status')).toHaveAttribute('data-cloud-state', 'synced');
-  await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }));
-  await page.locator('#cloud-sync-now').click();
-  await expect(page.locator('#cloud-status')).toHaveAttribute('data-cloud-state', 'offline');
-  await expect(page.locator('#cloud-status')).toHaveAttribute('role', 'status');
-  await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true }));
-  await page.locator('#cloud-sync-now').click();
-  await expect(page.locator('#cloud-status')).toHaveAttribute('data-cloud-state', 'synced');
+for (const [width, height] of [[1440, 900], [390, 844]]) test.describe(`Cloud save ${width}×${height}`, () => {
+  test.use({ viewport: { width, height }, hasTouch: width < 500, isMobile: width < 500, reducedMotion: 'reduce' });
+
+  test('Cloud save announces typed sync states, with a recoverable offline state', async ({ context, page }, info) => {
+    await context.route(liveApis, route => route.abort());
+    await page.addInitScript(disableWebGL);
+    await page.goto('/?firebase-emulator=1');
+    await page.locator('#cloud-open').click();
+    const status = page.locator('#cloud-status');
+    const account = page.locator('.cloud-account-card');
+    const shot = name => process.env.MOTORSPORT_VISUAL
+      ? page.screenshot({ path: info.outputPath(name + '.png'), scale: 'css', animations: 'disabled' }) : undefined;
+    await expect(status).toHaveAttribute('data-cloud-state', 'signed-out');
+    await expect(account).toBeHidden();
+    await shot('signed-out');
+    // Other cases exercise the Google popup. Here use a real local Auth
+    // emulator identity so the layout check does not depend on popup painting.
+    await page.evaluate(async email => {
+      const { createLocalCloudTestAccount } = await import('/tests/fixtures/cloud-emulator-auth.js');
+      await createLocalCloudTestAccount(email);
+    }, `status-${width}@example.test`);
+    await expect(status).toHaveAttribute('data-cloud-state', 'synced');
+    await expect(account).toContainText(`status-${width}@example.test`);
+    expect((await account.boundingBox()).y).toBeLessThan((await status.boundingBox()).y);
+    await expect(page.locator('#cloud-last-sync')).toContainText('Last synced');
+    await shot('synced');
+    const sync = page.locator('#cloud-sync-now');
+    await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }));
+    await sync.click();
+    await expect(status).toHaveAttribute('data-cloud-state', 'offline');
+    await expect(status).toHaveAttribute('role', 'status');
+    await expect(sync).toBeEnabled();
+    await shot('offline');
+    await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true }));
+    await sync.click();
+    await expect(status).toHaveAttribute('data-cloud-state', 'synced');
+    for (const id of ['cloud-export', 'cloud-import']) {
+      const action = page.locator('#' + id);
+      await expect(action.locator('img')).toHaveAttribute('data-loaded', 'true');
+      await action.click({ trial: true });
+    }
+    await expect(page.locator('#history-close')).toBeInViewport();
+  });
 });
 
 test('Cloud save profile provides an avatar fallback and accessible account identity', async ({ context, page }) => {
