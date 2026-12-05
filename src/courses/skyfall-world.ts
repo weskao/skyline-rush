@@ -5,19 +5,30 @@ import {
   type SkyfallFrame,
 } from './skyfall-archipelago.ts';
 import { createRoadRunout } from '../road-runout.ts';
-import { skyfallRoadMarks, skyfallSharedPad, skyfallVisualFrame, skyfallVisualPosition, SKYFALL_DRIVE_LIMIT } from './skyfall-visual-surface.ts';
+import { skyfallRoadMarks, skyfallSharedPad, skyfallVisualFrame, skyfallVisualSurface, SKYFALL_DRIVE_LIMIT } from './skyfall-visual-surface.ts';
 
 type Tier = 'low' | 'medium' | 'high';
+// Only fixed scene-building samples enter these caches, never live car distances.
+const frames = new Map<string, SkyfallFrame>();
+const surfaces = new Map<string, readonly [number,number,number]>();
 function sampleSkyfallRoad(edgeId: string, localS: number): SkyfallFrame {
+  const key = edgeId + ':' + localS, cached = frames.get(key);
+  if(cached)return cached;
   const f = skyfallVisualFrame(edgeId, localS);
-  return {point: {x:f.point[0],y:f.point[1],z:f.point[2]}, forward:[...f.forward],
+  const result: SkyfallFrame = {point: {x:f.point[0],y:f.point[1],z:f.point[2]}, forward:[...f.forward],
     right:[...f.right], up:[...f.up], width:f.width, bank:0, edgeId, localS:f.localS};
+  frames.set(key,result); return result;
 }
-const framePoint = (f: SkyfallFrame, lateral = 0, height = 0, deck = false) =>
-  f.edgeId.endsWith('-air') ? new THREE.Vector3(...skyfallVisualPosition(f.edgeId,f.localS,lateral,height,deck))
-  : new THREE.Vector3(f.point.x + f.right[0] * lateral + f.up[0] * height,
-    f.point.y + f.right[1] * lateral + f.up[1] * height,
-    f.point.z + f.right[2] * lateral + f.up[2] * height);
+function framePoint(f: SkyfallFrame, lateral = 0, height = 0, deck = false): THREE.Vector3 {
+  if(f.edgeId.endsWith('-air')) {
+    const key = f.edgeId+':'+f.localS+':'+lateral+':'+deck;
+    let p = surfaces.get(key);
+    if(!p) {p=skyfallVisualSurface(f.edgeId,f.localS,lateral,deck);surfaces.set(key,p);}
+    return new THREE.Vector3(p[0]+f.up[0]*height,p[1]+f.up[1]*height,p[2]+f.up[2]*height);
+  }
+  return new THREE.Vector3(f.point.x+f.right[0]*lateral+f.up[0]*height,
+    f.point.y+f.right[1]*lateral+f.up[1]*height,f.point.z+f.right[2]*lateral+f.up[2]*height);
+}
 
 // Track-local visual palette: matte blue slate decks against a bright cloud sea.
 const COLORS = {
