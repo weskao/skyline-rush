@@ -43,3 +43,62 @@ for (const [width, height, hasTouch, locale] of [
     });
   });
 }
+
+test.describe('next race action in phone portrait', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('skyline-rush-unlocked', '["coast","neon"]'));
+  });
+  test('fits the English track label and starts that track', async ({ gameplayPage: page }, info) => {
+    test.setTimeout(ciTimeout(65_000));
+    await selectLocale(page, 'en');
+    await waitForWorldFrame(page);
+    await page.locator('#start-button').tap();
+    await page.evaluate(() => { window.gameplay.race.countdown = .01; });
+    await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
+    await page.evaluate(() => {
+      const { race } = window.gameplay;
+      race.elapsed = 83.16;
+      for (const rival of race.rivals) rival.finishTime = 1;
+      Object.assign(race.player, { distance: race.length - 1, speed: 62.5 });
+    });
+    const next = page.locator('#next-button');
+    await expect(next).toBeVisible();
+    await expect(next).toHaveAttribute('data-next', 'neon');
+    await expect(next).toContainText('Neon Downtown');
+    await page.evaluate(() => document.fonts.ready);
+    const textBounds = () => next.evaluate(button => {
+      const label = button.firstElementChild;
+      const line = parseFloat(getComputedStyle(label).lineHeight);
+      const buttonRect = button.getBoundingClientRect();
+      const icon = button.lastElementChild.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      const text = range.getBoundingClientRect();
+      return {
+        oneLine: text.height <= line + 2,
+        verticalInset: Math.min(text.top - buttonRect.top, buttonRect.bottom - text.bottom),
+        horizontalInset: text.left - buttonRect.left,
+        iconGap: icon.left - text.right,
+        iconWidth: icon.width,
+      };
+    });
+    const normal = await textBounds();
+    expect(normal.oneLine, JSON.stringify(normal)).toBe(true);
+    expect(normal.verticalInset).toBeGreaterThanOrEqual(6);
+    expect(normal.horizontalInset).toBeGreaterThanOrEqual(10);
+    expect(normal.iconGap).toBeGreaterThanOrEqual(6);
+    expect(normal.iconWidth).toBeCloseTo(24, 0);
+    if (process.env.OVERLAY_CLEARANCE_SHOTS) {
+      await next.screenshot({ path: info.outputPath('next-track-action.png'), animations: 'disabled', scale: 'css' });
+    }
+    await page.setViewportSize({ width: 320, height: 568 });
+    const cover = await textBounds();
+    expect(cover.verticalInset).toBeGreaterThanOrEqual(6);
+    expect(cover.horizontalInset).toBeGreaterThanOrEqual(10);
+    expect(cover.iconGap).toBeGreaterThanOrEqual(6);
+    await next.tap();
+    await expect.poll(() => page.evaluate(() => window.gameplay.race.trackId)).toBe('neon');
+    await expect(page.locator('body')).toHaveAttribute('data-phase', /countdown|racing/);
+  });
+});
