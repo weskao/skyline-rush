@@ -57,6 +57,7 @@ const phoneColorSelectors = { race: wideColorSelectors.race, flight: wideColorSe
 const colorGroups = [
   { name: 'wide', sizes: wideColorCases, selectors: wideColorSelectors, label: 'wide Classic instruments and Garage rail' },
   { name: 'portrait', sizes: [{ width: 390, height: 844 }], selectors: phoneColorSelectors, label: 'tall portrait Classic instruments' },
+  { name: 'landscape', sizes: [{ width: 844, height: 390 }], selectors: phoneColorSelectors, label: 'short landscape Classic instruments' },
 ];
 const isColorSurface = (group, record) => Object.hasOwn(group.selectors, record.surface) &&
   group.sizes.some(({ width, height }) => record.viewport.width === width && record.viewport.height === height);
@@ -71,6 +72,7 @@ function withColorGeometry(group, before, reference) {
 }
 export const withWideColorGeometry = (before, reference) => withColorGeometry(colorGroups[0], before, reference);
 export const withPortraitColorGeometry = (before, reference) => withColorGeometry(colorGroups[1], before, reference);
+export const withLandscapeColorGeometry = (before, reference) => withColorGeometry(colorGroups[2], before, reference);
 
 function loadColorReference(group, base, head) {
   const proof = JSON.parse(readFileSync(new URL(`./motorsport-visual-${group.name}-color-bounds.json`, import.meta.url), 'utf8'));
