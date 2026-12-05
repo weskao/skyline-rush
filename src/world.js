@@ -36,7 +36,7 @@ import { createUpcomingShowcase } from './upcoming-showcase.ts';
 import { UPCOMING_ENVIRONMENTS } from './upcoming-scenes/index.ts';
 import { createCircuitScene } from './circuit-scene.ts';
 import { createFrostbiteRaceScene } from './frostbite-race-scene.ts'; import { fitText } from './sign-text.ts'; import { MEASURED_COURSE_IDS, createMeasuredCourseScenes } from './measured-course-scenes.ts';
-import { createCourseRaceScene } from './course-race-scene.ts'; import { graphOrigin, graphCarVisual, graphLookAhead, graphFinishVisual, graphRenderTravel } from './course-render-pose.ts'; import { courseItemFrame, courseItemPoint } from './course-items.ts'; import { isCourseRuntime } from './course-runtimes.ts';
+import { createCourseRaceScene } from './course-race-scene.ts'; import { graphOrigin, graphCarVisual, graphLookAhead, graphFinishVisual, graphRenderTravel } from './course-render-pose.ts'; import { courseItemVisualFrame, courseItemVisualPoint } from './course-items.ts'; import { isCourseRuntime } from './course-runtimes.ts';
 import { FROSTBITE_ID, FROSTBITE_SPAN, frostbiteObjectSpan, frostbiteSpanLift } from './courses/frostbite-race.ts';
 import { CIRCUIT_ID, physicalGap } from './circuit-track.ts';
 import { instances, material, block, CAR_STYLES, makeCar, stepWing } from './car-model.js';
@@ -52,7 +52,7 @@ import { TRACK_PALETTES, applyTrackSurfaceStyle } from './track-palettes.ts';
 import { createSkyScene } from './sky-scene.js';
 import { skyPosition as finiteSkyPosition, skyFrame as finiteSkyFrame } from './sky-track.ts';
 import { orientCarOnRoad, placeGroundShadow } from './vehicle-pose.ts';
-import { skyfallWheelContactLift } from './courses/skyfall-wheel-contact.ts';
+import { updateVehicleWheels, applySkyfallWheelContact } from './vehicle-wheel-visuals.ts';
 import { createRoadRecoveryView, poseRoadRecovery, frameRoadRecovery } from './road-recovery-view.ts';
 import { poseFor, smoothDriftYaw, squatPitch, rearAxleLift } from './vehicle-render-motion.js';
 import { trackPoint as finitePoint, trackFrame as finiteFrame, trackLocalPosition as finitePosition, lookAheadDistance, trackRunoutFrame } from './track-paths.ts';
@@ -343,7 +343,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
   let cameraMode = 0, cameraSwing = 0;
   const recoveryView = createRoadRecoveryView(canvas);
   let initialized = false, lastRace = null, trackId, carBank = 0, spanLift = new THREE.Vector3(), nextLift = new THREE.Vector3(); const courseOriginPoint = [0, 0, 0];
-  const graphPoint = (s, x, y, origin, item, out) => lastRace.course && item ? courseItemPoint(lastRace.course, item, x, y, courseOriginPoint, out) : trackLocalPosition(trackId, s, x, y, origin, out), graphFrame = (s, item) => courseItemFrame(lastRace.course, item);
+  const graphPoint = (s, x, y, origin, item, out) => lastRace.course && item ? courseItemVisualPoint(lastRace.course, item, x, y, courseOriginPoint, out) : trackLocalPosition(trackId, s, x, y, origin, out), graphFrame = (s, item) => courseItemVisualFrame(lastRace.course, item);
   const classicEffects = { worldPoint: classicPosition, worldFrame: effectFrame }, framedEffects = { worldPoint: graphPoint }; // effects options, refreshed in place each frame
   const classicRoadRender = createClassicRoadRender({ road, laneLines, curbs, edgeLines, railLights, tunnelRoofs, tunnelWalls, shortcutDeck, surfaceMarks }, segments, put, SHORTCUT_TOLERANCE);
   let photoView = null, photoCapture = null, garageCamera = null, garageHomePreview = false, garagePose = null, garageLighting = 'bright';
@@ -402,20 +402,8 @@ export function createWorld(canvas, visual = vfxSettings()) {
     const boosting = car.boosting || car.nitroTime > 0 || car.miniBoost > 0;
     if (wing.userData.lift) stepWing(wing, boosting || car.braking, downforce || !rooftop && pose.altitude > 0.8, dt);
     else wing.rotation.x = THREE.MathUtils.damp(wing.rotation.x, car.braking || downforce ? -0.35 : boosting ? 0.08 : 0, 8, dt);
-    mesh.userData.wheels.forEach(wheel => {
-      const target = (!rooftop && pose.altitude > 0.8 ? Math.PI / 2.6 : 0) * Math.sign(wheel.position.x);
-      wheel.rotation.z = THREE.MathUtils.damp(wheel.rotation.z, target, 7, dt);
-      wheel.rotation.y = wheel.position.z < 0 ? -(pose.steering || 0) * 0.3 : 0;
-      if (wheel.children[2]) wheel.children[2].rotation.x -= pose.speed * dt / 0.44;
-      else if (mesh.userData.rivalDetail) wheel.children[1].rotateY(pose.speed * dt / 0.44);
-    });
-    if (graphTravel && graphView && !car.recovery) {
-      const contactLift = skyfallWheelContactLift(mesh, graphTravel, courseOriginPoint, graphView.frame);
-      if (contactLift) {
-        mesh.position.addScaledVector(new THREE.Vector3(...graphView.frame.up), contactLift);
-        mesh.userData.altitude += contactLift;
-      }
-    }
+    updateVehicleWheels(mesh, pose, rooftop, dt);
+    if (graphTravel && graphView && !car.recovery) applySkyfallWheelContact(mesh, graphTravel, courseOriginPoint, graphView.frame);
   }
   return {
     deepPerf,
