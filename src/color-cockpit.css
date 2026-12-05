@@ -120,6 +120,11 @@
     }
 
     & .telemetry { align-items: flex-start; }
+    /* The slide pad stays fully interactive. Its resting hint is centered
+       between 55vh and the bottom, so reserve its 44px radius plus a gap. */
+    &:has(#touch-controls[data-steer-mode="slide"][data-hand="left"]) .telemetry {
+      bottom: max(calc(var(--safe-bottom) + 180px), calc(22.5vh + 51px));
+    }
     & .telemetry > .speedometer {
       isolation: isolate;
       background: radial-gradient(ellipse at center bottom, #193853ed 3%, #091524f2 73%);
