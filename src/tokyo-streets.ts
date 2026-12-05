@@ -1,5 +1,6 @@
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { TOKYO_SIDE_STREETS } from './tokyo-layout.ts';
+import { type SpillQuads, tokyoSpillQuads } from './tokyo-light-spill.ts';
 import { tokyoRoadsideQuads } from './tokyo-roadside.ts';
 import { TOKYO_WORKSITE, tokyoWorksiteSection } from './tokyo-worksite.ts';
 import { trackFrame } from './track-paths.ts';
@@ -54,6 +55,20 @@ function streetPalette(distance: number, side: number) {
   return city;
 }
 
+const PAVEMENT = 7; // the 17.68-21.9 m band the light spill lies on
+// The segment holding a station; a cell running past the chunk's ends takes the colour of its last segment.
+const segmentAt = (sorted: number[], station: number) => {
+  const next = sorted.findIndex(edge => edge > station);
+  return Math.min(Math.max(next < 0 ? sorted.length - 2 : next - 1, 0), sorted.length - 2);
+};
+
+function appendSpill(spill: SpillQuads, positions: number[], colors: number[], indices: number[]) {
+  const offset = positions.length / 3;
+  for (const index of spill.indices) indices.push(offset + index);
+  for (const value of spill.positions) positions.push(value);
+  for (const value of spill.colors) colors.push(value);
+}
+
 export function createTokyoStreets(start: number, end: number, quality: TokyoStreetQuality) {
   const root = new Group();
   root.name = 'Tokyo curbs and sidewalks';
@@ -68,6 +83,7 @@ export function createTokyoStreets(start: number, end: number, quality: TokyoStr
   const lamps: number[] = [], lampColors: number[] = [], lampIndices: number[] = [];
   for (const side of [-1, 1]) {
     const positions: number[] = [], colors: number[] = [], indices: number[] = [];
+    const pavement: number[][] = []; // each segment's pavement-band colour, which the light spill fades back to
     for (let i = 0; i < sorted.length - 1; i++) {
       const centre = (sorted[i]! + sorted[i + 1]!) / 2;
       const palette = streetPalette(centre, side);
@@ -84,6 +100,7 @@ export function createTokyoStreets(start: number, end: number, quality: TokyoStr
         const joint = graded && pave >= 6 && pave <= 9 ? (i % 2 ? .93 : 1.04) : 1;
         color.copy(useAlley ? alley : graded && pave >= 5 ? worksite[pave - 5]! : palette[column]!)
           .multiplyScalar(shade * joint);
+        if (column === PAVEMENT) pavement.push([color.r, color.g, color.b]);
         const base = positions.length / 3;
         for (const [end, { point, right, up }] of [frames[i]!, frames[i + 1]!].entries()) {
           const [, , nearY, farY] = sections[end]![column]!;
@@ -107,6 +124,7 @@ export function createTokyoStreets(start: number, end: number, quality: TokyoStr
       for (const value of quads.positions) to.push(value);
       for (const value of quads.colors) tint.push(value);
     }
+    appendSpill(tokyoSpillQuads(start, end, side, station => pavement[segmentAt(sorted, station)]!), positions, colors, indices);
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
     geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
