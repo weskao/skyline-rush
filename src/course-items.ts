@@ -5,7 +5,7 @@
 // never drawn). Rivals and traffic sweep items on their own edges (course-race-step.ts).
 import type { CourseGraph, CoursePoint3 } from './course-graph.ts';
 import { addCourseCar, placeCourseCar, TRAFFIC_PREFIX, type CourseRuntime } from './course-race.ts';
-import { edgeOf, routeLength, sampleRoute } from './course-route-frame.ts';
+import { edgeOf, routeLength, sampleRoute, sampleVisualRoute } from './course-route-frame.ts';
 import { burstRing, burstStations } from './shortcut-rewards.ts';
 
 export interface CourseItem {
@@ -111,7 +111,7 @@ const worlds = new WeakMap<object, { point: number[]; frame: ReturnType<typeof s
 function world(rt: CourseRuntime, item: CourseItem, x: number, altitude: number) {
   let hit = worlds.get(item);
   if (!hit) {
-    const frame = sampleRoute(rt.spec.graph, item.edgeId!, item.localS!);
+    const frame = sampleVisualRoute(rt.spec.graph, item.edgeId!, item.localS!);
     hit = { frame, point: [0, 1, 2].map(i => frame.point[i]! + frame.right[i]! * x + frame.up[i]! * altitude) };
     worlds.set(item, hit);
   }
@@ -124,4 +124,4 @@ export function courseItemPoint(rt: CourseRuntime, item: CourseItem, x: number, 
   return out;
 }
 /** effects.js `worldFrame` on a graph course: the item's edge frame (gates face along their own road). */
-export const courseItemFrame = (rt: CourseRuntime, item: CourseItem) => sampleRoute(rt.spec.graph, item.edgeId!, item.localS!);
+export const courseItemFrame = (rt: CourseRuntime, item: CourseItem) => sampleVisualRoute(rt.spec.graph, item.edgeId!, item.localS!);
