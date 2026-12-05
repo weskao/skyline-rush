@@ -13,9 +13,13 @@ const paving = new MeshStandardMaterial({
 });
 
 // The upper edges stay below the branch decks where the roads cross the verge.
+// Road edge, gutter dish falling to the kerb, kerb upstand, chamfer, kerb top, then the pavement.
 const bands = [
-  [15, 16.1, -.12, -.12],
-  [16.1, 16.35, -.12, -.025],
+  [15, 15.7, -.12, -.12],
+  [15.7, 16.08, -.12, -.15],
+  [16.08, 16.13, -.15, -.045],
+  [16.13, 16.21, -.045, -.025],
+  [16.21, 16.35, -.025, -.025],
   [16.35, 17.35, -.025, -.025],
   [17.35, 17.68, -.025, -.025],
   [17.68, 21.9, -.025, -.025],
@@ -23,17 +27,21 @@ const bands = [
   [24.6, 48, -.115, -.12],
   [48, 123, -.12, -.12],
 ] as const;
-const city = ['34414e', '75766e', '565953', 'b49556', '565953', '44504e', '38414b', '263041'].map(hex => new Color('#' + hex));
-const homes = ['373c42', '847b68', '655d50', 'ac8c50', '655d50', '4c5046', '3e4547', '263041'].map(hex => new Color('#' + hex));
-const station = ['313d49', '747a78', '606767', 'c6a252', '606767', '4c5c5e', '3a4953', '263041'].map(hex => new Color('#' + hex));
-const park = ['34414e', '75766e', '565953', 'b49556', '565953', '394e3e', '314638', '273d37'].map(hex => new Color('#' + hex));
+// Each palette lists road edge, kerb stone, then the pavement bands; the gutter and kerb faces are spliced in.
+const KERB_BANDS = 3;
+const kerbed = (hexes: string[]) => [hexes[0]!, '2a3239', hexes[1]!, hexes[1]!, hexes[1]!, ...hexes.slice(2)]
+  .map(hex => new Color('#' + hex));
+const city = kerbed(['34414e', '75766e', '565953', 'b49556', '565953', '44504e', '38414b', '263041']);
+const homes = kerbed(['373c42', '847b68', '655d50', 'ac8c50', '655d50', '4c5046', '3e4547', '263041']);
+const station = kerbed(['313d49', '747a78', '606767', 'c6a252', '606767', '4c5c5e', '3a4953', '263041']);
+const park = kerbed(['34414e', '75766e', '565953', 'b49556', '565953', '394e3e', '314638', '273d37']);
 const alley = new Color('#323d49');
 // Drainage channel, course face, cap, upper face, cap, planted bank, site platform.
 const worksite = ['2b3338', '6f716b', '8e8d85', '676963', '8e8d85', '34483a', '4b4841'].map(hex => new Color('#' + hex));
 
 type Band = readonly [near: number, far: number, nearY: number, farY: number];
 const profile = (station: number, graded: boolean): readonly Band[] =>
-  graded ? [...bands.slice(0, 5), ...tokyoWorksiteSection(station)] : bands;
+  graded ? [...bands.slice(0, 5 + KERB_BANDS), ...tokyoWorksiteSection(station)] : bands;
 
 function streetPalette(distance: number, side: number) {
   if (distance >= 1376 && distance < 3120) return homes;
@@ -62,13 +70,14 @@ export function createTokyoStreets(start: number, end: number, quality: TokyoStr
       const graded = side > 0 && TOKYO_WORKSITE.from <= centre && centre < TOKYO_WORKSITE.to;
       const sections = [profile(sorted[i]!, graded), profile(sorted[i + 1]!, graded)] as const;
       for (const [column, [near, far]] of sections[0].entries()) {
-        const shade = quality === 'high' && column >= 2 && column <= 6
+        const pave = column - KERB_BANDS; // the band's index in the pavement and worksite tables
+        const shade = quality === 'high' && pave >= 2 && pave <= 6
           ? .975 + .065 * Math.sin((start + i) * 2.5 + side)
           : 1;
         const useAlley = open && far <= 48;
         // Alternate the concrete bays of the retaining courses so their joints read on every segment.
-        const joint = graded && column >= 6 && column <= 9 ? (i % 2 ? .93 : 1.04) : 1;
-        color.copy(useAlley ? alley : graded && column >= 5 ? worksite[column - 5]! : palette[column]!)
+        const joint = graded && pave >= 6 && pave <= 9 ? (i % 2 ? .93 : 1.04) : 1;
+        color.copy(useAlley ? alley : graded && pave >= 5 ? worksite[pave - 5]! : palette[column]!)
           .multiplyScalar(shade * joint);
         const base = positions.length / 3;
         for (const [end, { point, right, up }] of [frames[i]!, frames[i + 1]!].entries()) {
