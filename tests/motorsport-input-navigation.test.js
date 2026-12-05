@@ -93,22 +93,53 @@ test('mode keyboard navigation opens the compact picker, skips disabled buttons 
 
 test('repeated selection and confirmation while downloading keep the original staged race', async () => {
   const confirm = { disabled: false, dataset: {}, addEventListener(_, fn) { this.click = fn; } };
-  const card = { dataset: { track: 'neon' }, addEventListener(_, fn) { this.click = fn; } };
-  const dialog = { open: true, addEventListener() {} };
-  let applies = 0, downloads = 0, stages = 0, resolve;
+  const makeCard = track => ({ dataset: { track }, addEventListener(_, fn) { this.click = fn; } });
+  const card = makeCard('neon'), other = makeCard('coast');
+  const attrs = new Set(), controls = [{ inert: false }, { inert: false }];
+  let progressFocus = 0, finishClose, downloads = 0, resolve;
+  const staged = [], applied = [], revealed = [];
+  const dialog = {
+    open: true,
+    addEventListener() {},
+    querySelector: () => ({ focus() { progressFocus++; } }),
+    querySelectorAll: () => controls,
+    hasAttribute: key => attrs.has(key),
+    toggleAttribute(key, enabled) { if (enabled) attrs.add(key); else attrs.delete(key); },
+  };
   const task = new Promise(r => { resolve = r; });
-  const bind = new Function('cards', 'confirm', 'dialog', 'pending', 'onStage', 'trackId', 'downloadSelected',
-    'paintSelection', 'applyTrack', 'navigation', 'document', 'dialogTabIndex',
-    'let stageVersion = 0; function stage(card) { pending = card; stageVersion++; delete confirm.dataset.confirmPending; onStage(card); }\n' +
+  const bind = new Function('cards', 'confirm', 'dialog', 'initialCard', 'onStage', 'trackId', 'downloadSelected',
+    'paintSelection', 'applyTrack', 'dialogNavigation', 'trackFocus', 'document', 'dialogTabIndex',
+    source('race-lobby-ui.ts', '  const progress = dialog.querySelector', '  setupRouteMapPreview(cards);') +
+    'pending = initialCard; function stage(card) { pending = card; stageVersion++; delete confirm.dataset.confirmPending; onStage(card); }\n' +
     source('race-lobby-ui.ts', '  for (const card of cards) card.addEventListener', '  return { disconnectPreviews'));
-  bind([card], confirm, dialog, card, () => stages++, node => node.dataset.track, () => { downloads++; return task; },
-    () => {}, () => applies++, { close() { dialog.open = false; } }, { querySelector: () => null }, dialogTabIndex);
+  bind([card, other], confirm, dialog, card, node => staged.push(node), node => node.dataset.track,
+    () => { downloads++; return task; }, () => {}, id => {
+      assert.equal(dialog.open, false, 'Home changes only after native close');
+      applied.push(id);
+    }, (node, _beforeClose, afterClose, canClose) => ({
+      close() {
+        assert.ok(canClose(), 'only successful confirmation unlocks navigation');
+        finishClose = () => { node.open = false; afterClose(); };
+      },
+    }), { reveal: node => revealed.push(node) }, { querySelector: () => null }, dialogTabIndex);
+
   const first = confirm.click();
-  card.click();
+  assert.ok(controls.every(control => control.inert));
+  assert.equal(progressFocus, 1);
+  other.click({ pointerType: 'mouse', detail: 1 });
+  card.click({ pointerType: 'mouse', detail: 1 });
   const repeated = confirm.click();
+  assert.equal(downloads, 1);
+  assert.deepEqual(staged, []);
+  assert.deepEqual(revealed, []);
+  assert.equal(finishClose, undefined);
   resolve(true);
   await Promise.all([first, repeated]);
-  assert.deepEqual([stages, downloads, applies], [0, 1, 1]);
+  assert.equal(dialog.open, true);
+  assert.deepEqual(applied, []);
+  finishClose();
+  assert.ok(controls.every(control => !control.inert));
+  assert.deepEqual(applied, ['neon']);
 });
 
 test('Tilt permission uses the same settings phases and ignores a late rejection or grant in active driving', async () => {

@@ -78,7 +78,12 @@ test('Coming Soon cards share the track chooser and retain route maps and distan
   assert.doesNotMatch(shell, /class="coming-soon-card"/);
   assert.match(shell, /class="track-card-select" :data-track="id"/);
   assert.match(chooser, /querySelectorAll<HTMLButtonElement>\('\.track-card-select'\)/);
-  assert.match(chooser, /confirm\.addEventListener\('click', async \(\) => \{[\s\S]*?const id = trackId\(pending\)[\s\S]*?if \(confirm\.dataset\.previewOnly !== 'true'\) \{[\s\S]*?downloadSelected\(id\)[\s\S]*?if \(!ready \|\| document\.querySelector\('#route-map-preview\[open\]'\)\) return;[\s\S]*?applyTrack\(id\)/);
+  const confirmHandler = chooser.split("confirm.addEventListener('click', async () => {")[1]?.split('return { disconnectPreviews:')[0];
+  assert.ok(confirmHandler);
+  assert.match(confirmHandler, /const id = trackId\(pending\)[\s\S]*?if \(confirm\.dataset\.previewOnly !== 'true'\) \{[\s\S]*?downloadSelected\(id\)[\s\S]*?lockSelection\(true\)[\s\S]*?const ready = await download[\s\S]*?if \(!ready\) \{[\s\S]*?lockSelection\(false\)[\s\S]*?return;[\s\S]*?trackToApply = id;\s*navigation\.close\(\)/);
+  assert.doesNotMatch(confirmHandler, /applyTrack\(/, 'Home cannot load until the modal closes');
+  assert.match(chooser, /const navigation = dialogNavigation\(dialog, undefined, \(\) => \{[\s\S]*?const track = trackToApply;[\s\S]*?if \(track !== null\) applyTrack\(track\)/);
+  assert.match(chooser, /'#track-choose-close,[^']*#track-choose-map[^']*'[\s\S]*?for \(const control of lockedControls\) control\.inert = locked/, 'a held transfer makes the nested route control inert');
   assert.match(select, /const previewOnlyTrack = .*isUpcomingTrack\(id\) && !options\.isUpcomingEnterable\(id\) \? id : null;/);
   assert.match(select, /upcomingSelection = previewOnlyTrack\(id\);/);
   assert.match(select, /isUpcomingTrack\(id\) \? options\.isUpcomingEnterable\(id\) : unlockedTracks\.has\(id\)/, 'preview race is forbidden regardless of saved unlock');

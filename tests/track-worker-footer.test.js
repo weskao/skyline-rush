@@ -72,7 +72,7 @@ test('track worker shares a registration, handles timeout, and recovers only wit
 });
 
 test('track confirmation footer skips unchanged writes and preserves progress, locale and ready state', () => {
-  let writes = 0, locale = 'en', status = 'downloading', progress = { done: 2, total: 5 };
+  let writes = 0, locale = 'en', status = 'downloading', locked = true, progress = { done: 2, total: 5 };
   const pack = { signature: 'p', version: '1', tier: 'low' };
   function node(attrs = {}) {
     const a = new Map(Object.entries(attrs));
@@ -86,21 +86,26 @@ test('track confirmation footer skips unchanged writes and preserves progress, l
       get disabled() { return disabled; }, set disabled(v) { writes++; disabled = v; },
     };
   }
-  const confirm = node(), label = node({ 'data-i18n': 'track.select' }), version = node();
+  const confirm = node(), label = node({ 'data-i18n': 'track.select' }), version = node(), summary = node();
+  const chooser = { hasAttribute: name => name === 'data-selection-downloading' && locked };
   const paint = new Function('confirm', 'actionLabel', 'version', 'packFor', 'stateFor', 'busy', 'trackConfirmView',
-    'batch', 't', 'formatNumber', 'setAttributeIfChanged', 'setTextIfChanged',
+    'batch', 't', 'formatNumber', 'setAttributeIfChanged', 'setTextIfChanged', 'chooser', 'summary',
     "let selectedId='coast', selectedSize=null;\n" +
     source('  function paintSelection()', '  async function refreshSelectedSize()') + '\nreturn paintSelection;')
     (confirm, label, version, () => pack, () => status, { get: () => ({ progress }) },
       (state, _preview, percent) => ({ state, key: state + ' ' + percent, busy: state === 'downloading', disabled: state === 'downloading' }),
-      null, key => locale + ':' + key, String, setAttributeIfChanged, setTextIfChanged);
-  paint(); writes = 0;
+      null, key => locale + ':' + key, String, setAttributeIfChanged, setTextIfChanged, chooser, summary);
+  paint();
+  assert.equal(summary.textContent, 'en:track.selectTransferWait');
+  writes = 0;
   for (let i = 0; i < 100; i++) paint();
   assert.equal(writes, 0);
   progress = { done: 3, total: 5 }; paint();
   assert.equal(label.textContent, 'en:downloading 60');
   locale = 'zh'; paint();
   assert.equal(label.textContent, 'zh:downloading 60');
+  assert.equal(summary.textContent, 'zh:track.selectTransferWait');
+  locked = false;
   status = 'ready'; paint();
   assert.equal(confirm.disabled, false);
   assert.equal(confirm.hasAttribute('aria-busy'), false);
