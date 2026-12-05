@@ -1,3 +1,4 @@
+import './track-required-update.css';
 import { getLocale, onLocaleChange, t, formatNumber } from './i18n.ts';
 import { setAttributeIfChanged, setHiddenIfChanged, setTextIfChanged } from './hud-dom.ts';
 import { trackConfirmView, trackPackStateLabel } from './track-confirm-state.ts';
@@ -311,12 +312,18 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
           dialog = document.createElement('dialog');
           dialog.id = 'track-required-update';
           dialog.setAttribute('aria-labelledby', 'track-update-title');
-          dialog.innerHTML = '<h2 id="track-update-title"></h2><p id="track-update-message"></p>' +
+          dialog.setAttribute('aria-describedby', 'track-update-message');
+          dialog.innerHTML = '<header><img class="track-update-warning" width="32" height="32" alt="" decoding="async">' +
+            '<h2 id="track-update-title"></h2></header><p id="track-update-message"></p>' +
             '<p id="track-update-progress" role="status" aria-live="polite"></p>' +
             '<div class="track-update-actions"><button id="track-update-cancel" type="button"></button>' +
             '<button id="track-update-now" type="button"></button></div>';
+          const warning = dialog.querySelector('img')!;
+          warning.src = `${import.meta.env.BASE_URL}feature-assets/motorsport-icons/warning@3x.webp`;
+          warning.addEventListener('error', () => { warning.hidden = true; }, { once: true });
           document.body.append(dialog);
         }
+        dialog.dataset.updateState = 'ready';
         const title = dialog.querySelector<HTMLElement>('#track-update-title')!;
         const info = dialog.querySelector<HTMLElement>('#track-update-message')!;
         const progress = dialog.querySelector<HTMLElement>('#track-update-progress')!;
@@ -345,6 +352,8 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
         dialog.oncancel = event => { event.preventDefault(); finish(false); };
         dialog.onclose = () => { if (!dialog.open) finish(false); };
         update.onclick = async () => {
+          dialog.dataset.updateState = 'downloading';
+          progress.textContent = t('track.updateStarting');
           update.disabled = true;
           try {
             await install(pack, state => {
@@ -357,9 +366,12 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
             finish(true);
           } catch (error) {
             if (controller.signal.aborted) return;
-            progress.textContent = chinese() ? '更新失敗，請確認網路後重試。' : 'Update failed. Check your connection and retry.';
+            dialog.dataset.updateState = 'error';
+            progress.textContent = t('track.updateFailed');
+            update.textContent = t('track.confirmRetry');
             console.warn('Track version update failed:', error);
             update.disabled = false;
+            if (document.activeElement === document.body || document.activeElement === dialog) update.focus();
           }
         };
         update.disabled = false;

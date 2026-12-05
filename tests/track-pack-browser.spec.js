@@ -137,6 +137,7 @@ test('old downloaded map opens mandatory update dialog and cannot enter until up
   await page.locator('#startup-enter').click();
   await waitForHome(page);
   await page.evaluate(async () => {
+    await caches.delete('skyline-rush:track-assets:v1');
     const base = new URL(document.baseURI);
     const key = new URL('.skyline-packs/coast/low/track', base);
     await (await caches.open('skyline-rush:track-pack-receipts:v1')).put(key.href, new Response(JSON.stringify({ version: '0.9.0', signature: 'old-release' })));
@@ -144,11 +145,23 @@ test('old downloaded map opens mandatory update dialog and cannot enter until up
   await page.locator('#start-button').click();
   const gate = page.locator('#track-required-update');
   await expect(gate).toBeVisible({ timeout: ciTimeout(10000) });
+  await expect(gate).toHaveAttribute('data-update-state', 'ready');
+  await expect.poll(() => gate.locator('.track-update-warning').evaluate(image => image.naturalWidth)).toBe(96);
   await expect(page.locator('#intro')).toBeVisible();
   await page.locator('#track-update-cancel').click();
   await expect(gate).toBeHidden();
   await page.locator('#start-button').click();
   await expect(gate).toBeVisible();
+  await page.context().setOffline(true);
+  try {
+    await page.locator('#track-update-now').click();
+    await expect(gate).toHaveAttribute('data-update-state', 'error');
+    await expect(gate.locator('[role="status"]')).toHaveText(/Update failed/);
+    await expect(page.locator('#track-update-now')).toHaveAccessibleName('Retry download');
+    await expect(page.locator('#intro')).toBeVisible();
+  } finally {
+    await page.context().setOffline(false);
+  }
   await page.locator('#track-update-now').click();
   await expect(gate).toBeHidden({ timeout: ciTimeout(15000) });
   await expect(page.locator('#intro')).toBeHidden({ timeout: ciTimeout(20000) });
@@ -357,6 +370,7 @@ test('each track pack keeps WebP artwork and overlays only the outer progress ri
 });
 
 test('native close of mandatory update releases its gate and allows a fresh retry', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
   await page.addInitScript(() => localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', comfortable: true })));
   await page.goto('/');
   await page.locator('#startup-enter').click();
@@ -368,6 +382,8 @@ test('native close of mandatory update releases its gate and allows a fresh retr
   const start = page.locator('#start-button'), gate = page.locator('#track-required-update');
   await start.click();
   await expect(gate).toBeVisible({ timeout: ciTimeout(10000) });
+  await expect(gate.locator('#track-update-cancel')).toBeInViewport({ ratio: .98 });
+  await expect(gate.locator('#track-update-now')).toBeInViewport({ ratio: .98 });
   await gate.evaluate(dialog => dialog.close());
   await expect(gate).toBeHidden();
   await expect.poll(() => gate.evaluate(dialog => [dialog.onclose, dialog.oncancel, dialog.querySelector('#track-update-now').onclick, dialog.querySelector('#track-update-cancel').onclick].every(handler => handler === null))).toBe(true);
