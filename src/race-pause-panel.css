@@ -1,3 +1,14 @@
+/* Let long action names wrap inside the visible face, not against its bevel. */
+body[data-phase="paused"]:not([data-tutorial]) #race-overlay .overlay-actions
+  :is(#resume-button, #again-button, #pause-leave, #pause-route-map) {
+  padding-block: var(--ui-label-block);
+  padding-inline: var(--ui-label-inline);
+}
+body[data-phase="paused"]:not([data-tutorial]) #race-overlay #again-button > span[data-i18n] {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
 /* The ordinary Resume action and touch toolbar remain in their verified positions. */
 #pause-overlay-close { display: none; }
 

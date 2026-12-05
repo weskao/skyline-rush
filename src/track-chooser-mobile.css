@@ -68,7 +68,7 @@
   }
   body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select {
     grid-template: minmax(13px,1fr) auto auto minmax(44px,1fr) / minmax(0,1fr);
-    align-items: start; padding: 6px;
+    align-items: start; padding: 6px var(--ui-label-inline);
   }
   body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select > strong { grid-area: 2 / 1; }
   body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select > span:last-child {
@@ -88,7 +88,7 @@
   }
   body:not([data-fold-axis]) #track-chooser[open] .track-chooser-footer > div {
     position: relative; isolation: isolate; gap: 5px;
-    min-block-size: 0; padding: 4px;
+    min-block-size: 0; padding: var(--ui-label-block) var(--ui-label-inline);
     border: 1px solid var(--track-divider); border-radius: 7px 4px 7px 4px;
   }
   body:not([data-fold-axis]) #track-chooser[open] #track-choose-selection {
@@ -98,7 +98,7 @@
   body:not([data-fold-axis]) #track-chooser[open] #track-choose-pack-version { font-size: 10px; }
   body:not([data-fold-axis]) #track-chooser[open] #track-choose-pack-summary { text-align: start; align-self: center; }
   body:not([data-fold-axis]) #track-chooser[open] :is(#track-choose-confirm, #track-choose-download-all) {
-    inline-size: 100%; block-size: 44px; padding: 3px 6px;
+    inline-size: 100%; min-block-size: 44px; padding: var(--ui-label-block) var(--ui-label-inline);
   }
   body:not([data-fold-axis]) #track-chooser[open] #track-choose-download-all .track-bulk-icon { flex: none; inline-size: 20px; }
 

@@ -142,3 +142,14 @@ body:is([data-phase="paused"], [data-phase="finished"]):not([data-tutorial])
     }
   }
 }
+
+
+/* The shared confirmation/leave actions can grow instead of pinching longer translations. */
+dialog:is(#leave-screen, #confirm-dialog) .leave-actions > :is(button, a) {
+  min-inline-size: 0;
+  min-block-size: 44px;
+  block-size: auto;
+  padding: var(--ui-label-block) var(--ui-label-inline);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
