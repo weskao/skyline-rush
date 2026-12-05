@@ -1,4 +1,3 @@
-import './track-required-update.css';
 import { getLocale, onLocaleChange, t, formatNumber } from './i18n.ts';
 import { setAttributeIfChanged, setHiddenIfChanged, setTextIfChanged } from './hud-dom.ts';
 import { trackConfirmView, trackPackStateLabel } from './track-confirm-state.ts';

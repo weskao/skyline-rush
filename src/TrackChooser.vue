@@ -80,3 +80,5 @@ function fallbackTeaser(event: Event, id: string) {
 </template>
 
 <style src="./track-gallery-color.css"></style>
+
+<style src="./track-required-update.css"></style>
