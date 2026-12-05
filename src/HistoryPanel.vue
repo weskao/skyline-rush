@@ -5,6 +5,7 @@ import './dialog-interior.css';
 import CloudSavePanel from './CloudSavePanel.vue';
 import CloseButton from './CloseButton.vue';
 import ChallengeMedals from './ChallengeMedals.vue';
+import HistoryRouteOverview from './HistoryRouteOverview.vue';
 import { historySections, historyView } from './history-view-state.ts';
 
 const tabLabels = {
@@ -28,13 +29,16 @@ const MEDALS = [['first-win', 'First victory', 'Win your first race'], ['clean-r
     <div class="history-content">
       <section id="history-panel-races" role="tabpanel" aria-labelledby="history-tab-races" :hidden="historyView.section !== 'races'">
         <div class="dialog-interior-card history-records">
-          <label class="history-filter">
-            <span data-i18n="history.track">Track</span>
-            <select id="history-track" aria-label="History track" data-i18n-aria-label="history.trackAria">
-              <option v-for="(track, id) in RACE_TRACKS" :key="id" :value="id">{{ track.name }}</option>
-              <option value="harbor-circuit">Harbor Circuit</option>
-            </select>
-          </label>
+          <div class="history-route-filters">
+            <label class="history-filter">
+              <span data-i18n="history.track">Track</span>
+              <select id="history-track" aria-label="History track" data-i18n-aria-label="history.trackAria">
+                <option v-for="(track, id) in RACE_TRACKS" :key="id" :value="id">{{ track.name }}</option>
+                <option value="harbor-circuit">Harbor Circuit</option>
+              </select>
+            </label>
+            <HistoryRouteOverview v-if="historyView.section === 'races' && historyView.previewTrack" :track="historyView.previewTrack" />
+          </div>
           <p id="history-empty" data-i18n="history.empty" :hidden="!historyView.historyEmpty">No runs here yet. Finish a race to start your history.</p>
           <div id="history-runs" class="history-runs">
             <details v-for="(run, i) in historyView.historyRuns" :key="i" class="history-run">

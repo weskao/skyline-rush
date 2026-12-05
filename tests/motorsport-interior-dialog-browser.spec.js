@@ -96,6 +96,23 @@ for (const [name, width, height, locale, segments] of layouts) {
       await expectContained(scroller);
       await expect(dialog.locator('#history-panel-races .dialog-interior-card')).toHaveCount(3);
       await expectUsable(dialog.locator('#history-track + .custom-select > button'));
+      const course = dialog.locator('.history-course-preview');
+      await expect(course.locator('svg')).toHaveCount(1);
+      await expect(course.locator('.route-overview-line').first()).toHaveAttribute('points', /\d[, .-]+\d/);
+      await expect(course.locator('.route-driver')).toHaveCount(0);
+      if (name === 'desktop') {
+        const track = dialog.locator('#history-track');
+        const change = id => track.evaluate((control, value) => {
+          control.value = value;
+          control.dispatchEvent(new Event('change', { bubbles: true }));
+        }, id);
+        await change('neon');
+        await expect(course).toHaveAttribute('data-preview-track', 'neon');
+        await expect(course.locator('svg.theme-neon')).toHaveCount(1);
+        await expect(dialog.locator('#history-empty')).toBeVisible();
+        await change('coast');
+        await expect(course.locator('svg.theme-coast')).toHaveCount(1);
+      }
       await run.locator('summary').click();
       await expect(run).toHaveAttribute('open', '');
       if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ scale: 'css', path: info.outputPath('progress-history.png') });

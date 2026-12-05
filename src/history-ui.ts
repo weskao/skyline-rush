@@ -130,6 +130,7 @@ export function createHistoryView({ getData, timeString }: HistoryDependencies) 
     const points = historyTrendPoints(recent);
     updateHistoryView({
       careerSummary,
+      previewTrack: trackId,
       historyEmpty: runs.length === 0,
       trendVisible: recent.length !== 0,
       trendLabel: count('history.trend', recent.length),

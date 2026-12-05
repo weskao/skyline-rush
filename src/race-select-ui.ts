@@ -57,8 +57,8 @@ const RESETTABLE_MODES = new Set(['custom', 'free', 'time', 'gauntlet', 'checkpo
 export function setupRaceSelectUI(options: RaceSelectOptions) {
   const { ui, getRace, setRace, unlockedTracks } = options;
   const $ = <T extends Element = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
-  const trackButtons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('[data-track]')];
-  const upcomingButtons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('[data-upcoming-track]')];
+  const trackButtons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('button[data-track]')];
+  const upcomingButtons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('button[data-upcoming-track]')];
   const ruleInputs = (): HTMLInputElement[] => [...document.querySelectorAll<HTMLInputElement>('[data-race-rule]')];
   let selectedMode = 'classic';
   const loadMetrics = setupTrackLoadTelemetry(() => getRace().trackId);

@@ -31,6 +31,7 @@ interface HistoryView {
   achievementStatus: string;
   careerSummary: string;
   historyEmpty: boolean;
+  previewTrack: string | null;
   trendVisible: boolean;
   trendLabel: string;
   trendPolyPoints: string;
@@ -44,7 +45,7 @@ export const historyView = reactive<HistoryView>({
   dailyStatus: 'No daily challenge is available yet.', dailyStartDisabled: true,
   dailyBoard: ['No challenge runs recorded yet.'],
   medalAwards: {}, medalNotAwarded: 'Not awarded', achievementStatus: 'Your awarded medals will appear here when available.',
-  careerSummary: '', historyEmpty: true, trendVisible: false,
+  careerSummary: '', historyEmpty: true, previewTrack: null, trendVisible: false,
   trendLabel: '', trendPolyPoints: '', trendCircles: [], historyRuns: [],
 });
 export function updateHistoryView(changes: Partial<HistoryView>): void {
