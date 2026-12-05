@@ -589,6 +589,15 @@ body[data-phase="paused"] #pause-route-map {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   body[data-phase="paused"] #pause-route-map { grid-column: auto; }
+  /* In the compact three-card rail, a side-by-side retry icon can squeeze CJK
+     down to one character per line. Put the mark above its intact label. */
+  body[data-phase="paused"]:not([data-tutorial]) .overlay-actions:has(#pause-route-map:not([hidden]))
+    :is(#again-button, #pause-leave, #pause-route-map) {
+    padding: 5px 4px; gap: 3px; text-align: center; line-height: 1.2;
+  }
+  body[data-phase="paused"]:not([data-tutorial]) .overlay-actions:has(#pause-route-map:not([hidden])) #again-button {
+    flex-direction: column-reverse;
+  }
 }
 #pause-route-map[hidden] { display: none; }
 
