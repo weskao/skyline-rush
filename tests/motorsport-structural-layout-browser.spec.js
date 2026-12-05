@@ -20,8 +20,9 @@ test('desktop race briefing scrolls independently of the start and navigation do
   await expect(dock).toHaveCSS('position', 'fixed');
   expect((await dock.boundingBox()).width).toBeGreaterThan((await intro.boundingBox()).width + 100);
   await openLobbyModes(page);
-  await expect(intro.locator('.race-mode-tabs')).toHaveCSS('display', 'grid');
-  await page.locator('#lobby-modes-toggle').click();
+  await expect(page.locator('#lobby-mode-options')).toHaveCSS('display', 'grid');
+  await page.locator('#mode-gallery-done').click();
+  await expect(page.locator('#lobby-mode-options')).toBeHidden();
   const available = await intro.evaluate(node => (innerWidth - node.getBoundingClientRect().right) / innerWidth);
   expect(available).toBeGreaterThanOrEqual(.55);
   const before = await start.boundingBox();
@@ -63,18 +64,19 @@ test('desktop mode cards put mode artwork above readable labels without moving S
   test.setTimeout(ciTimeout(90_000));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await gotoHome(page);
+  const dockBefore = await page.locator('#start-button').boundingBox();
   await openLobbyModes(page);
   const modes = page.locator('#lobby-mode-options');
   const classic = modes.locator('button[data-race-mode="classic"]');
+  const featured = modes.locator('button[data-race-mode="endless"]');
   const time = modes.locator('button[data-race-mode="time"]');
   const start = page.locator('#start-button');
-  const dockBefore = await start.boundingBox();
   await expect(classic).toHaveAttribute('aria-pressed', 'true');
   await expect(modes.locator('[data-race-mode]')).toHaveCount(12);
-  const [card, icon, label] = await Promise.all([classic.boundingBox(), classic.locator('svg').boundingBox(), classic.locator('span').boundingBox()]);
+  const [card, icon, label] = await Promise.all([classic.boundingBox(), classic.locator('.mode-glyph').boundingBox(), classic.locator('[data-i18n]').boundingBox()]);
   const secondary = await modes.locator('button[data-race-mode="custom"]').boundingBox();
   const [timeCard, eliminationCard] = await Promise.all([
-    time.boundingBox(), modes.locator('button[data-race-mode="elimination"]').boundingBox(),
+    featured.boundingBox(), modes.locator('button[data-race-mode="elimination"]').boundingBox(),
   ]);
   expect(card.height).toBeGreaterThanOrEqual(108);
   expect(timeCard.height).toEqual(card.height);
@@ -90,10 +92,12 @@ test('desktop mode cards put mode artwork above readable labels without moving S
   await classic.click();
   await expect(classic).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Tab');
-  await expect(time).toBeFocused();
+  await expect(featured).toBeFocused();
+  await modes.screenshot({ path: info.outputPath('desktop-mode-cards.png'), scale: 'css' });
+  await page.locator('#mode-gallery-done').click();
+  await expect(modes).toBeHidden();
   await expect(start).toBeInViewport({ ratio: 1 });
   expect(await start.boundingBox()).toEqual(dockBefore);
-  await modes.screenshot({ path: info.outputPath('desktop-mode-cards.png'), scale: 'css' });
 });
 
 test('desktop race uses the original live gauge and outcome with a distinct result dock', async ({ gameplayPage: page }) => {
@@ -184,8 +188,8 @@ test('tall portrait lobby uses a compact briefing and a separate icon navigation
   const modeOptions = page.locator('#lobby-mode-options');
   const current = modeOptions.locator('button[aria-pressed="true"]');
   await expect(current).toBeInViewport({ ratio: .75 });
-  await expect(current).toHaveCSS('min-height', '44px');
-  await expect(modeOptions).toHaveCSS('grid-template-columns', /^\d+(?:\.\d+)?px \d+(?:\.\d+)?px$/);
+  expect((await current.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  expect((await modeOptions.boundingBox()).width).toBe(390);
   const back = page.locator('#mode-gallery-back');
   await expect(back).toBeInViewport({ ratio: 1 });
   await expect(back).toHaveCSS('min-height', '44px');

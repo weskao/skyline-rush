@@ -1,0 +1,58 @@
+/* A post-race scene, not a floating pause card. Keep the existing outcome
+   composition, receipt, and action order; only the stage fills the viewport.
+   A tabletop fold keeps the result in its own physical pane. */
+body[data-phase="finished"]:not([data-tutorial], [data-fold-axis="horizontal"]) #race-overlay.race-overlay:not([hidden]) {
+  --result-chrome-height: max(calc(var(--safe-top) + 86px), calc(var(--toolbar-height) + 3px));
+  --result-floor-inset: max(24px, var(--safe-bottom));
+  inset: 0;
+  padding-block: var(--result-chrome-height) var(--result-floor-inset);
+  scroll-padding-block-start: var(--result-chrome-height);
+  overscroll-behavior-y: contain;
+  overflow-y: auto;
+  align-items: safe center;
+  /* The full-screen surface is opaque; don't re-blur the world behind it. */
+  backdrop-filter: none;
+  background-color: #0b1523;
+  box-shadow: none;
+}
+body[data-phase="finished"]:not([data-tutorial], [data-fold-axis="horizontal"]) #race-overlay.race-overlay[data-result-reader]:not([hidden]) {
+  align-items: stretch;
+  overflow: hidden;
+  scroll-padding-block: 0;
+}
+body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay.race-overlay:not([hidden]) {
+  padding-inline: var(--safe-left) var(--safe-right);
+}
+/* Only the compact map remains from the racing HUD. Keep it next to,
+   not behind, the native Settings trigger in the shared chrome band. */
+body[data-phase="finished"]:not([data-tutorial], [data-fold-axis="horizontal"]) #race-info {
+  z-index: 6;
+}
+body[data-phase="finished"]:not([data-tutorial], [data-fold-axis="horizontal"]) #race-info > :not(#race-route-map) {
+  display: none;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis="horizontal"]) #race-overlay.race-overlay:not([hidden]) {
+    --result-chrome-height: max(calc(var(--safe-top) + 83px), calc(var(--toolbar-height) + 7px));
+    --result-floor-inset: max(12px, var(--safe-bottom));
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis="horizontal"]) #race-overlay.race-overlay:not([hidden]) {
+    --result-chrome-height: max(calc(var(--safe-top) + 74px), 90px);
+    --result-floor-inset: max(10px, var(--safe-bottom));
+  }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay.race-overlay:not([hidden]) {
+    padding-inline: max(16px, var(--safe-left)) max(16px, var(--safe-right));
+  }
+}
+@media (forced-colors: none) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis="horizontal"])
+    #race-overlay.race-overlay:not([hidden], [data-action-rail], :has(#overlay-title[data-outcome="victory"])) {
+    background-image:
+      linear-gradient(180deg, #090f1b 0, #0c162366 28%, transparent 48%),
+      repeating-linear-gradient(132deg, transparent 0 29px, #819fbd16 30px 51px, #455f7718 52px 74px) right top / min(52vw, 770px) 37% no-repeat,
+      radial-gradient(ellipse at 0 70%, #63321c40, transparent 44%),
+      linear-gradient(140deg, #16293b, #0b1626 52%, #172a3b);
+  }
+}

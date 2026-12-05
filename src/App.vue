@@ -11,8 +11,8 @@ import { VFX_RANGES, vfxLabelKey } from './vfx-settings.ts';
 import './progress-bars.css';
 import './race-loading.css';
 import './touch-sprint-buttons.css';
-import RaceModeGlyph from './RaceModeGlyph.vue';
-import ModeGalleryHeading from './ModeGalleryHeading.vue';
+import ModeGallery from './ModeGallery.vue';
+import { modeGalleryVisible } from './race-mode-gallery-ui.ts';
 import './race-lobby.css';
 import './dropdown-appearance.css';
 import './foldable-viewport.css';
@@ -182,25 +182,9 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
           <button class="lobby-picker-toggle" id="lobby-modes-toggle" type="button" aria-expanded="false" aria-controls="lobby-mode-options"><svg v-bind="ICON_ATTRS" v-html="icons.flag"></svg><span data-i18n="lobby.mode">Mode</span><strong id="lobby-mode-name"></strong></button>
           <small id="mode-description"></small>
         </div>
-        <div class="race-mode-tabs" id="lobby-mode-options">
-          <ModeGalleryHeading />
-          <button type="button" data-race-mode="classic" aria-pressed="true"><RaceModeGlyph mode="classic" /><span data-i18n="mode.classic">Classic Race</span></button>
-          <button type="button" data-race-mode="endless" data-mode-plate="time" aria-pressed="false"><RaceModeGlyph mode="endless" featured /><span data-i18n="mode.endless">Endless Highway</span></button>
-          <button type="button" data-race-mode="elimination" aria-pressed="false"><RaceModeGlyph mode="elimination" /><span data-i18n="mode.elimination">Elimination</span></button>
-          <p id="mode-gallery-description" class="mode-gallery-description"></p>
-          <h3 class="mode-gallery-section" data-i18n="mode.galleryMore">More race modes</h3>
-          <button type="button" data-race-mode="custom" aria-pressed="false"><RaceModeGlyph mode="custom" /><span data-i18n="mode.custom">Custom Race</span></button>
-          <button type="button" data-race-mode="free" aria-pressed="false"><RaceModeGlyph mode="free" /><span data-i18n="mode.free">Free Drive</span></button>
-          <button type="button" data-race-mode="gauntlet" aria-pressed="false"><RaceModeGlyph mode="gauntlet" /><span data-i18n="mode.gauntlet">Obstacle Run</span></button>
-          <button type="button" data-race-mode="checkpoint" aria-pressed="false"><RaceModeGlyph mode="checkpoint" /><span data-i18n="mode.checkpoint">Checkpoint Rush</span></button>
-          <button type="button" data-race-mode="cup" aria-pressed="false"><RaceModeGlyph mode="cup" /><span data-i18n="mode.cup">Championship Cup</span></button>
-          <button type="button" data-race-mode="stunt" aria-pressed="false"><RaceModeGlyph mode="stunt" /><span data-i18n="mode.stunt">Stunt Attack</span></button>
-          <button type="button" data-race-mode="time" data-mode-plate="endless" aria-pressed="false"><RaceModeGlyph mode="time" /><span data-i18n="mode.time">Time Attack</span></button>
-          <button type="button" data-race-mode="circuit" aria-pressed="false"><RaceModeGlyph mode="circuit" /><span data-i18n="mode.circuit">Circuit Race</span></button>
-          <button type="button" data-race-mode="eventlab" aria-pressed="false"><RaceModeGlyph mode="eventlab" /><span data-i18n="mode.eventlab">Event Lab</span></button>
-        </div>
       </div>
       <p id="track-note" class="track-note"></p>
+      <Teleport to="#mode-gallery-rules-target" :disabled="!modeGalleryVisible" defer>
       <section class="race-mode-picker race-rules-row" id="race-rules-row" aria-labelledby="race-rules-step">
         <div class="race-rules-head"><span id="race-rules-step" data-i18n="mode.step.rules">3 · Rules</span><p class="race-rules-text"><small id="mode-rules-summary" role="status"></small><small id="mode-eligibility"></small></p><button type="button" class="text-button" id="rules-restore" data-i18n="mode.restoreDefaults">Restore defaults</button></div>
         <small id="mode-conflicts" class="mode-conflicts" role="status"></small>
@@ -269,6 +253,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
           <RacePresentation />
         </details>
       </section>
+      </Teleport>
       <!-- Reserve space for the camera controls in compact layouts. -->
       <ShowcaseCameraDock />
       <Teleport to="#home-daily-dock" :disabled="!dailyInDock" defer>
@@ -321,6 +306,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
     <RaceOverlay />
     <div id="error-message" class="error-message" role="alert" hidden></div>
   </main>
+  <ModeGallery />
   <TrackChooser :locale="homeWalletLocale" />
   <PhotoStudio />
   <div id="race-wipe" class="race-wipe" aria-hidden="true" hidden></div>

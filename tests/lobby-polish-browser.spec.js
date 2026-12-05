@@ -1,3 +1,4 @@
+import { closeLobbyModes } from './helpers/home-lobby.js';
 import { expect, settled, waitForWorldFrame } from './helpers/test.js';
 import { openSettingsSection } from './helpers/settings-browser.js';
 import { ciTimeout } from './helpers/ci.js';
@@ -116,9 +117,10 @@ test.describe('portrait', () => {
     await shot(page, info, 'home-portrait.png');
     await page.locator('#lobby-modes-toggle').click();
     await expect(page.locator('button[data-race-mode="classic"]')).toBeVisible();
-    await expectDock();
+    await expect(page.locator('#lobby-mode-options')).toHaveCSS('position', 'fixed');
     await shot(page, info, 'home-portrait-modes.png');
     await page.locator('button[data-race-mode="custom"]').click();
+    await closeLobbyModes(page);
     await page.locator('#race-mode-rules > summary').click();
     const weather = page.locator('#race-visual-preset + .custom-select > button');
     await weather.click();

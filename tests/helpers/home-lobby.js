@@ -18,6 +18,13 @@ export async function openLobbyTracks(page) {
   }
 }
 
+export async function closeLobbyModes(page, action = 'click') {
+  const options = page.locator('#lobby-mode-options');
+  if (!await options.isVisible()) return;
+  await page.locator('#mode-gallery-done')[action]();
+  await options.waitFor({ state: 'hidden' });
+}
+
 export async function clickLobbyOption(page, selector, action = 'click') {
   if (/\[data-(?:upcoming-)?track=/.test(selector)) {
     await openLobbyTracks(page);
@@ -34,4 +41,5 @@ export async function clickLobbyOption(page, selector, action = 'click') {
   await lobbyShown(page, option);
   if (!await option.isVisible()) await openLobbyModes(page);
   await option[action]();
+  if (!selector.includes('data-race-mode="eventlab"')) await closeLobbyModes(page, action);
 }

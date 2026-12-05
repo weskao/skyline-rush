@@ -91,8 +91,26 @@ test.describe('portrait to landscape on the phone', () => {
       }
       expect(await cardObstructions(chooser), `${width}×${height} labels and controls must not intersect`).toEqual([]);
       await expect.poll(() => missedTargets(chooser), { message: `${width}×${height} native controls` }).toEqual([]);
-      if ((width === 390 || width === 844) && process.env.MOTORSPORT_VISUAL) {
-        await page.screenshot({ path: info.outputPath(`track-chooser-${width}x${height}.png`), scale: 'css' });
+      if (width === 390 || width === 844) {
+        const layers = await chooser.evaluate(dialog => {
+          const poster = dialog.querySelector('[data-track="neon"] .track-preview');
+          const panel = dialog.querySelector('.track-chooser-footer > div');
+          const copy = panel.querySelector('.track-brief-copy');
+          return {
+            posterVeil: getComputedStyle(poster, '::after').content,
+            artOpacity: getComputedStyle(poster).opacity,
+            briefVeil: getComputedStyle(panel, '::before').content,
+            copyBacking: getComputedStyle(copy).backgroundColor,
+            copyWidth: copy.getBoundingClientRect().width,
+            briefWidth: panel.getBoundingClientRect().width,
+          };
+        });
+        expect(layers.posterVeil).toBe('none');
+        expect(layers.artOpacity).toBe('1');
+        expect(layers.briefVeil).toBe('none');
+        expect(layers.copyBacking).toBe('rgba(7, 16, 28, 0.78)');
+        expect(layers.copyWidth).toBeLessThan(layers.briefWidth);
+        if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath(`track-chooser-${width}x${height}.png`), scale: 'css' });
       }
     }
     await page.setViewportSize({ width: 844, height: 390 });

@@ -18,14 +18,14 @@ const probe = (page) => page.evaluate(() => {
 for (const [width, height, locale] of [[568, 320, 'en'], [844, 390, 'en'], [844, 390, 'zh-TW']]) {
   test.describe(`${width}x${height} ${locale}`, () => {
     test.use({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
-    test('short landscape Mode shows choices and keeps Back and Start touchable', async ({ page }) => {
+    test('short landscape Mode shows choices and keeps Back touchable and restores Start', async ({ page }) => {
       test.setTimeout(ciTimeout(60_000));
       await page.addInitScript(value => localStorage.setItem('skyline-rush-locale', value), locale);
       await gotoHome(page);
       await openLobbyModes(page, 'tap');
       const mode = page.locator('#lobby-modes-toggle');
       await expect(mode).toHaveAttribute('aria-expanded', 'true');
-      await expect.poll(() => probe(page)).toEqual({ modes: expect.any(Number), back: true, start: true });
+      await expect.poll(() => probe(page)).toEqual({ modes: expect.any(Number), back: true, start: false });
       await expect.poll(async () => (await probe(page)).modes).toBeGreaterThan(0);
       const option = page.locator('button[data-race-mode="custom"]');
       await option.tap();

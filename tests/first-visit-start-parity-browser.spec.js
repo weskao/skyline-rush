@@ -1,12 +1,10 @@
 import { clickLobbyOption } from './helpers/home-lobby.js';
 import { test, expect } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
-import { openLobbyModes } from './helpers/home-lobby.js';
 
 async function chooseNeonTimeAttack(page) {
   await clickLobbyOption(page, '[data-track="neon"]');
-  await openLobbyModes(page);
-  await page.locator('button[data-race-mode="time"]').click();
+  await clickLobbyOption(page, 'button[data-race-mode="time"]');
 }
 
 test.use({ guideSeen: false });

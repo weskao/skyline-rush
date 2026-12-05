@@ -53,7 +53,7 @@ for (const [name, width, height, locale, segments] of layouts) {
       const cameraDock = page.locator('#showcase-camera-dock');
       if (!touch) await expect(cameraDock).toBeVisible();
       await openLobbyModes(page, touch ? 'tap' : 'click');
-      if (!touch) await expect(cameraDock).toBeHidden();
+      expect(await cameraDock.evaluate(el => Boolean(el.closest('[inert]')))).toBe(true);
       const gallery = page.locator('#lobby-mode-options');
       const heading = gallery.locator('h2');
       const back = gallery.locator('#mode-gallery-back');
@@ -81,14 +81,13 @@ for (const [name, width, height, locale, segments] of layouts) {
       await expect(done).toBeInViewport({ ratio: 1 });
       await expect(choice).toHaveAttribute('aria-pressed', 'true');
       if (name === 'medium phone') {
-        // Before any locator scroll, the first real mode and the pinned Start
-        // must both have visible, independent native hit targets.
-        const hits = await page.evaluate(() => ['#lobby-mode-options [data-race-mode="classic"]', '#start-button'].every(selector => {
+        // The mode replaces Home interaction, even where Start was pinned.
+        const hits = await page.evaluate(() => ['#lobby-mode-options [data-race-mode="classic"]', '#start-button'].map(selector => {
           const el = document.querySelector(selector);
           const b = el.getBoundingClientRect();
           return b.width >= 44 && b.height >= 44 && el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
         }));
-        expect(hits).toBe(true);
+        expect(hits).toEqual([true, false]);
       }
       if (process.env.MOTORSPORT_VISUAL && (name === 'desktop' || name === 'portrait')) {
         await page.screenshot({ path: info.outputPath('mode-readable-open.png'), scale: 'css' });
@@ -101,11 +100,7 @@ for (const [name, width, height, locale, segments] of layouts) {
         const card = el.getBoundingClientRect();
         return card.left <= label.left && label.right <= card.right && card.top <= label.top && label.bottom <= card.bottom;
       })).toBe(true);
-      if (name === 'desktop' || name === 'portrait') {
-        expect(await header.evaluate(el => {
-          const cover = getComputedStyle(el, '::before');
-          return cover.backgroundColor === 'rgb(23, 41, 61)' && parseFloat(cover.height) >= 10 && cover.pointerEvents === 'none';
-        })).toBe(true);
+      if (await gallery.evaluate(el => el.scrollHeight > el.clientHeight)) {
         const before = await gallery.evaluate(el => el.scrollTop);
         const after = await gallery.evaluate(el => { el.scrollTop += 180; return el.scrollTop; });
         expect(after).toBeGreaterThan(before);

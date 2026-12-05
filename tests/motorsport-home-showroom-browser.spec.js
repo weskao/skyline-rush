@@ -57,7 +57,7 @@ for (const [width, height] of [[360, 800], [418, 896]]) {
         const mode = page.locator('#lobby-modes-toggle'), chooser = page.locator('#track-chooser');
         await mode.tap();
         await expect(mode).toHaveAttribute('aria-expanded', 'true');
-        await mode.tap();
+        await page.locator('#mode-gallery-back').tap();
         await expect(mode).toHaveAttribute('aria-expanded', 'false');
         await page.locator('#lobby-tracks-toggle').tap();
         await expect(chooser).toBeVisible();

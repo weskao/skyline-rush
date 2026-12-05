@@ -6,7 +6,7 @@ import PanelNavButton from './PanelNavButton.vue';
 <template>
   <header class="mode-gallery-heading">
     <PanelNavButton id="mode-gallery-back" kind="back" label="Back to Home" data-i18n-aria-label="mode.galleryBack" />
-    <h2 data-i18n="mode.galleryTitle">Choose a game mode</h2>
+    <h2 id="mode-gallery-title" data-i18n="mode.galleryTitle">Choose a game mode</h2>
     <button id="mode-gallery-done" type="button"><MotorsportArtIcon class="mode-done-art" name="done" fallback="✓" /><span data-i18n="mode.galleryDone">Done</span></button>
   </header>
 </template>

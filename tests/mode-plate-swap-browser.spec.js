@@ -22,7 +22,7 @@ for (const item of [
       await (item.touch ? tile.tap() : tile.click());
       await expect(tile).toHaveAttribute('aria-pressed', 'true');
       await expect(page.locator('body')).toHaveAttribute('data-race-mode', item.mode);
-      if (item.touch) await page.locator('#mode-gallery-done').tap();
+      await page.locator('#mode-gallery-done')[item.touch ? 'tap' : 'click']();
       await page.locator('#start-button').click();
       await expect(page.locator('body')).toHaveAttribute('data-phase', /^(countdown|racing)$/);
       await expect(page.locator('body')).toHaveAttribute('data-race-mode', item.mode);

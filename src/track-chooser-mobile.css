@@ -14,15 +14,7 @@
     display: block; color: #a4d9ec; font: 800 10px/1.15 system-ui, sans-serif;
     letter-spacing: .1em;
   }
-  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-heading h2 {
-    padding: 0; border: 0; font-size: clamp(19px, 4.9vw, 23px);
-  }
-  body:not([data-fold-axis]) #track-chooser[open] #track-choose-close {
-    order: -1;
-    --panel-nav-shape: var(--panel-nav-back-shape);
-  }
-  body:not([data-fold-axis]) #track-chooser[open] #track-choose-close .panel-nav-button__close { display: none; }
-  body:not([data-fold-axis]) #track-chooser[open] #track-choose-close .panel-nav-button__back { display: inline-grid; }
+  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-heading h2 { font-size: clamp(19px, 4.9vw, 23px); }
   body:not([data-fold-axis]) #track-chooser[open] #track-choose-map { width: 44px; height: 44px; }
   body:not([data-fold-axis]) #track-chooser[open] #track-choose-map::before { content: none; }
   body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select { border-radius: 8px 4px 8px 4px; }
@@ -39,7 +31,6 @@
   @media (forced-colors: none) {
     body:not([data-fold-axis]) #track-chooser[open] {
       background: linear-gradient(145deg,#152839,#0b1622 65%,#101f2d);
-      border-color: #6d91a9;
     }
     body:not([data-fold-axis]) #track-chooser[open] .track-chooser-heading {
       border-color: #79aec087; box-shadow: inset 3px 0 #e7a56f;
@@ -47,9 +38,6 @@
     }
     body:not([data-fold-axis]) #track-chooser[open] .track-chooser-footer {
       border-color: #6facc483; background: linear-gradient(135deg,#1d384e,#102134 61%,#172b3d);
-    }
-    body:not([data-fold-axis]) #track-chooser[open] .track-select .track-preview::after {
-      background: linear-gradient(0deg,#06101a 7%,#091722f5 49%,#08142140 78%,#08142100);
     }
     body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select[aria-pressed="true"] {
       border-color: #ffb77d; box-shadow: inset 0 2px #ffbb8a88, 0 2px 7px #b4602a37;
@@ -76,7 +64,7 @@
   body:not([data-fold-axis]) #track-chooser[open] .track-select {
     grid-area: 2 / 1;
     grid-template-columns: repeat(auto-fill,minmax(min(100%,152px),1fr));
-    gap: 7px; padding: 8px 8px 8px max(8px, calc(var(--safe-left) - 12px));
+    gap: 7px; padding: 8px 8px 8px max(8px, var(--safe-left));
   }
   body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select {
     grid-template: minmax(13px,1fr) auto auto minmax(44px,1fr) / minmax(0,1fr);
@@ -92,7 +80,7 @@
   body:not([data-fold-axis]) #track-chooser[open] .track-chooser-footer {
     grid-area: 2 / 2; min-block-size: 0; min-inline-size: 0; overflow: auto;
     grid-template: minmax(62px,1fr) minmax(0,max-content) auto auto / minmax(0,1fr);
-    align-items: stretch; gap: 5px; padding: 7px max(7px, calc(var(--safe-right) - 12px)) max(7px, calc(var(--safe-bottom) - 12px)) 7px;
+    align-items: stretch; gap: 5px; padding: 7px max(7px, var(--safe-right)) max(7px, var(--safe-bottom)) 7px;
     border-block-start: 0; border-inline-start: 1px solid var(--track-divider);
   }
   body:not([data-fold-axis]) #track-chooser[open] .track-chooser-footer > :is(div, #track-choose-pack-summary, #track-choose-download-all, #track-choose-confirm) {
@@ -119,10 +107,6 @@
       display: block; position: absolute; inset: 0; z-index: -2;
       width: 100%; height: 100%; object-fit: cover; border-radius: inherit;
     }
-    body:not([data-fold-axis]) #track-chooser[open] .track-chooser-footer > div:has(#track-choose-art[src])::before {
-      content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
-      background: linear-gradient(90deg,#0b1b2e 2%,#0b1a2ada 78%,#08142191);
-    }
   }
 }
 
@@ -131,5 +115,30 @@
 @media (orientation: landscape) and (max-width: 1000px) and (310px <= height <= 350px) and (pointer: coarse) {
   body:not([data-fold-axis]) #track-chooser[open][data-selection-downloading] .track-chooser-footer .track-mobile-kicker {
     display: none;
+  }
+}
+
+/* Compact circuit art stays visible down to the independent map/download controls.
+   Use a small contrast backing on live copy, never a full-card or full-brief mask. */
+@media (max-width: 760px), (max-width: 1000px) and (max-height: 500px) {
+  @media (forced-colors: none) {
+    #track-chooser .track-select .track-card-select .track-preview {
+      opacity: 1; max-width: none; max-height: none;
+    }
+    #track-chooser .track-select .track-card-select .track-preview::after { content: none; }
+    #track-chooser .track-select .track-card-select > :is(strong, span:last-child),
+    #track-chooser .track-chooser-footer > div:has(#track-choose-art[src]) .track-brief-copy {
+      min-inline-size: 0; max-inline-size: 100%;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: rgb(7 16 28 / .78);
+    }
+    #track-chooser .track-select .track-card-select > :is(strong, span:last-child) { justify-self: start; }
+    #track-chooser .track-select .track-card-select[aria-pressed="true"] > strong {
+      max-inline-size: calc(100% - 24px); padding-inline-end: 5px;
+    }
+    #track-chooser .track-chooser-footer > div:has(#track-choose-art[src]) .track-brief-copy {
+      padding: 4px 7px;
+    }
   }
 }

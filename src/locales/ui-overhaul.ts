@@ -1,7 +1,7 @@
 export const UI_OVERHAUL_COPY = {
   en: {
     'mode.galleryTitle': 'Choose a game mode', 'mode.galleryBack': 'Back to Home',
-    'mode.galleryDone': 'Done', 'mode.galleryMore': 'More race modes',
+    'mode.galleryBriefing': 'Mode briefing', 'mode.galleryDone': 'Done', 'mode.galleryMore': 'More race modes',
     'vfx.view.hero': 'Hero camera',
     'track.classicBest': 'Classic best',
     'track.filter.heading': 'Track environment', 'track.filter.all': 'All', 'track.filter.city': 'City',
@@ -50,7 +50,7 @@ export const UI_OVERHAUL_COPY = {
   },
   'zh-TW': {
     'mode.galleryTitle': '選擇遊戲模式', 'mode.galleryBack': '返回首頁',
-    'mode.galleryDone': '完成', 'mode.galleryMore': '更多比賽模式',
+    'mode.galleryBriefing': '模式簡報', 'mode.galleryDone': '完成', 'mode.galleryMore': '更多比賽模式',
     'vfx.view.hero': '主視角',
     'track.classicBest': '經典賽最佳',
     'track.filter.heading': '賽道環境', 'track.filter.all': '全部', 'track.filter.city': '城市',

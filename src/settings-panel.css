@@ -187,3 +187,11 @@ body[data-fold-axis="vertical"] #settings-panel .settings-sections { grid-templa
   body:not([data-fold-axis]) #settings-panel .vfx-heading > :is(span, strong) { display: none; }
   body:not([data-fold-axis]) #settings-panel .settings-content { scroll-padding-block: 8px; }
 }
+
+/* Keep context behind Settings without competing with its content. The dialog
+   stays in the browser's native top layer; no z-index escalation or second gear. */
+@media (forced-colors: none) {
+  body:is([data-phase="paused"], [data-phase="finished"]) #settings-panel[open]::backdrop {
+    background: radial-gradient(ellipse at center, #08142491, #030912d9);
+  }
+}

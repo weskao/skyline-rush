@@ -1,9 +1,11 @@
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
+import { settled } from './helpers/test.js';
 
 for (const [name, width, height, touch] of [
   ['desktop', 1440, 900, false],
   ['landscape phone', 844, 390, true],
+  ['tablet', 820, 1180, true],
 ]) {
   test.describe(name, () => {
     test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' });
@@ -16,6 +18,18 @@ for (const [name, width, height, touch] of [
         await expect(gear).toBeVisible();
         await gear.click();
         await expect(dialog).toBeVisible();
+        await expect(dialog).toHaveJSProperty('open', true);
+        await expect(dialog.locator('#settings-close')).toBeFocused();
+        await expect.poll(() => page.evaluate(() => {
+          const modal = document.querySelector('#settings-panel');
+          const rect = modal.querySelector('#settings-close').getBoundingClientRect();
+          return modal.matches(':modal') && modal.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+        })).toBe(true);
+        if (phase === 'finished') {
+          const retry = page.locator('#again-button');
+          await retry.evaluate(el => el.focus());
+          await expect(retry).not.toBeFocused();
+        }
         await page.keyboard.press('Escape');
         await expect(dialog).toBeHidden();
         await expect(gear).toBeFocused();
@@ -34,6 +48,8 @@ for (const [name, width, height, touch] of [
       });
       await page.locator('#start-button').click();
       await expect(body).toHaveAttribute('data-phase', 'countdown');
+      await expect.poll(() => page.evaluate(() => window.__countdownGear.frames)).toBeGreaterThan(0);
+      await page.evaluate(() => { window.gameplay.race.countdown = .01; });
       await expect(body).toHaveAttribute('data-phase', 'racing');
       const counted = await page.evaluate(() => window.__countdownGear);
       expect(counted.frames).toBeGreaterThan(0);
@@ -53,6 +69,31 @@ for (const [name, width, height, touch] of [
         Object.assign(race.player, { distance: race.length - 10, speed: 60 });
       });
       await expect(body).toHaveAttribute('data-phase', 'finished');
+      const overlay = page.locator('#race-overlay');
+      await settled(overlay.locator('.overlay-content'));
+      await expect(overlay).toHaveCSS('inset', '0px');
+      await openAndClose('finished');
+      if (name !== 'landscape phone') return;
+
+      // The result keeps its live buttons during unfolding / tabletop rotation.
+      const applyFold = async (segments, viewport, axis) => {
+        await page.setViewportSize(viewport);
+        await page.evaluate(segments => {
+          Object.defineProperty(window, 'viewport', { configurable: true, value: { segments } });
+          window.dispatchEvent(new Event('resize'));
+        }, segments);
+        await expect(body).toHaveAttribute('data-fold-axis', axis);
+      };
+      const again = page.locator('#again-button');
+      await applyFold([{ left: 0, top: 0, width: 410, height: 390 },
+        { left: 434, top: 0, width: 410, height: 390 }], { width: 844, height: 390 }, 'vertical');
+      await expect(overlay).toHaveCSS('inset', '0px');
+      await again.tap({ trial: true });
+      await expect.poll(() => again.boundingBox().then(rect => rect.x >= 434 && rect.x + rect.width <= 844)).toBe(true);
+      await applyFold([{ left: 0, top: 0, width: 600, height: 430 },
+        { left: 0, top: 460, width: 600, height: 440 }], { width: 600, height: 900 }, 'horizontal');
+      await again.tap({ trial: true });
+      await expect.poll(() => again.boundingBox().then(rect => rect.y >= 460 && rect.y + rect.height <= 900)).toBe(true);
       await openAndClose('finished');
     });
   });

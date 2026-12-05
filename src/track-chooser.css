@@ -47,26 +47,44 @@
 #lobby-tracks-toggle:disabled { visibility: hidden; }
 .intro .lobby-race-heading:has(#lobby-tracks-toggle:hover) { border-color: #96e3ff; }
 
-#track-chooser {
+/* Full-screen Atlas. Keep the native top layer and history entry for accessibility
+   and nested previews, not the visual shell of a centered popup. */
+#track-chooser.track-chooser {
   --track-accent: #ffae8d;
   --track-current: #8bdef1;
   --track-divider: #719cb447;
   box-sizing: border-box;
-  width: min(920px, calc(100vw - 36px));
-  max-height: min(600px, calc(100dvh - 42px));
+  position: fixed; inset: 0;
+  width: 100%; height: 100dvh;
+  max-width: none; max-height: none; margin: 0;
   grid-template-rows: auto minmax(0, 1fr) auto;
   padding: 0;
   overflow: hidden;
-  border: 1px solid #81cde380;
-  border-radius: 14px;
+  border: 0; border-radius: 0; box-shadow: none;
   color: #eef7ff;
-  background: linear-gradient(145deg, #142c40df, #08121ce8 70%);
-  box-shadow: 0 24px 70px #000a;
+  background: radial-gradient(ellipse at 72% 25%, #233f58, transparent 65%), linear-gradient(152deg, #152940, #080f1b 82%);
 }
-#track-chooser[open] { display: grid; animation: chooser-in 240ms cubic-bezier(.2, .75, .2, 1) both; }
-#track-chooser::backdrop { background: #030c158c; animation: chooser-backdrop-in 240ms ease-out both; }
-@keyframes chooser-in { from { opacity: 0; transform: translateY(18px) scale(.98); } }
-@keyframes chooser-backdrop-in { from { opacity: 0; } }
+#track-chooser[open] { display: grid; animation: atlas-in var(--dur-fast, .16s) ease-out both; }
+#track-chooser::backdrop { background: #080f1b; }
+@keyframes atlas-in { from { opacity: .84; } }
+@media (forced-colors: active) {
+  #track-chooser.track-chooser, #track-chooser::backdrop { color: CanvasText; background: Canvas; }
+}
+
+/* As with the full-screen Garage, stop covered Home UI from compositing over
+   this screen on WebKit. Top-level sibling dialogs can still open above it. */
+#app:has(> #track-chooser[open]) > :not(dialog),
+#app:has(> #track-chooser[open]) > :not(dialog) * { visibility: hidden !important; }
+#app:has(> #track-chooser[open]) :is(.intro .garage-button, .intro .garage-new-tag, .intro .track-preview),
+#app:has(> #track-chooser[open]) .intro .primary-button::after,
+#app:has(> #track-chooser[open]) .bottomline .build-version.has-update::after,
+#app:has(> #track-chooser[open]) > .speed-streaks > i { animation: none; }
+
+body[data-fold-axis] #track-chooser.track-chooser {
+  inset: var(--fold-scene-top) var(--fold-scene-right) var(--fold-scene-bottom) var(--fold-scene-left);
+  width: var(--fold-scene-width); height: var(--fold-scene-height);
+  max-width: none; max-height: none; margin: 0;
+}
 
 .track-chooser-heading, .track-chooser-footer {
   display: flex;
@@ -76,16 +94,19 @@
   padding: 10px max(14px, var(--safe-right)) 10px max(14px, var(--safe-left));
 }
 .track-chooser-heading {
+  justify-content: flex-start; gap: 12px;
+  padding-block-start: max(10px, var(--safe-top));
   border-bottom: 1px solid var(--track-divider);
-  background: linear-gradient(105deg, #192f44ed, #101c2bd1);
+  background: linear-gradient(105deg, #213b53, #101c2b);
 }
 .track-chooser-heading h2 {
   margin: 0;
-  padding-inline-start: 10px;
-  border-inline-start: 3px solid var(--track-accent);
   font: 800 clamp(22px, 3vw, 34px)/1.1 'Barlow Condensed', system-ui, sans-serif;
+  overflow-wrap: anywhere;
 }
-#track-choose-close { flex: none; }
+#track-choose-close { order: -1; --panel-nav-shape: var(--panel-nav-back-shape); }
+#track-choose-close .panel-nav-button__close { display: none; }
+#track-choose-close .panel-nav-button__back { display: inline-grid; }
 
 .track-chooser .track-select {
   display: grid;
@@ -225,7 +246,7 @@
   overflow-wrap: anywhere;
   line-height: 1.2;
 }
-#track-choose-map { flex: none; }
+#track-choose-map { flex: none; min-width: 44px; min-height: 44px; }
 #track-choose-map:empty { display: none; }
 #track-choose-selection { color: #f5f8ff; font-size: clamp(14px, 2.4vw, 20px); }
 .track-chooser-footer small { display: block; margin-top: 3px; color: #b2d6e6; font-size: 11px; }
@@ -271,27 +292,15 @@
 }
 #track-choose-confirm[data-preview-only="true"]:hover:not(:disabled) { background: #dfccff; }
 
-.vfx-comfort #track-chooser[open],
-.vfx-comfort #track-chooser::backdrop { animation: none; }
+.vfx-comfort #track-chooser[open] { animation: none; }
 .vfx-comfort #track-chooser .track-select :is(button, .track-preview) { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  #track-chooser[open], #track-chooser::backdrop { animation: none; }
+  #track-chooser[open] { animation: none; }
   #track-chooser .track-select :is(button, .track-preview) { transition: none; }
 }
 
 @media (max-width: 760px), (max-height: 500px) {
-  body:not([data-fold-axis]) #track-chooser {
-    inset: 0;
-    width: 100%;
-    height: 100dvh;
-    max-width: none;
-    max-height: none;
-    margin: 0;
-    border: 0;
-    border-radius: 0;
-  }
   .track-chooser-heading { padding-top: max(8px, var(--safe-top)); }
-  .track-chooser-footer { padding-bottom: max(8px, var(--safe-bottom)); }
   .track-chooser .track-select { grid-template-columns: repeat(auto-fill, minmax(min(100%, 138px), 1fr)); gap: 8px; }
   .track-chooser .track-select .track-card-select { min-height: 88px; padding: 7px; }
   .track-chooser .track-select strong { font-size: 13px; }
@@ -415,27 +424,15 @@ body[data-fold-axis] #track-chooser .track-select {
 @media (prefers-reduced-motion: no-preference) {
   .track-chooser .track-pack-action::before { transition: filter 150ms ease-out; }
 }
-/* Portrait: a scrollable bottom sheet leaves the race/Home scene visible above it. */
+/* Compact gutters only; the Atlas occupies the whole viewport in both orientations. */
 @media (max-width: 760px) and (orientation: portrait) {
-  body:not([data-fold-axis]) #track-chooser {
-    inset: auto 0 0; margin: 0 auto;
-    width: min(100%, 540px); height: min(78dvh, 650px);
-    max-height: calc(100dvh - 32px);
-    border: 1px solid #81cde380; border-radius: 16px 16px 0 0;
-  }
-  .track-chooser-heading, .track-chooser-footer { gap: 7px; padding-inline: max(10px, var(--safe-left)); }
+  .track-chooser-heading, .track-chooser-footer { gap: 7px; padding-inline: max(10px, var(--safe-left)) max(10px, var(--safe-right)); }
   .track-chooser-heading h2 { font-size: 20px; }
-  .track-chooser .track-select { padding: 8px 10px 10px; }
+  .track-chooser .track-select { padding: 8px max(10px, var(--safe-right)) 10px max(10px, var(--safe-left)); }
 }
-/* Landscape phones: bounded centered chooser, not an edge-to-edge screen cover. */
 @media (max-height: 500px) and (orientation: landscape) {
-  body:not([data-fold-axis]) #track-chooser {
-    inset: 0; margin: auto;
-    width: min(820px, calc(100vw - 24px));
-    height: min(84dvh, 340px); max-height: calc(100dvh - 18px);
-    border: 1px solid #81cde380; border-radius: 12px;
-  }
-  .track-chooser-heading, .track-chooser-footer { padding-block: 6px; }
+  .track-chooser-heading { padding-block: max(6px, var(--safe-top)) 6px; }
+  .track-chooser-footer { padding-block: 6px max(6px, var(--safe-bottom)); }
   .track-chooser .track-select { padding-block: 6px; }
 }
 @media (max-width: 400px) {
@@ -514,6 +511,7 @@ body[data-fold-axis] #track-chooser .track-select {
 .track-chooser-footer {
   display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(154px, 184px);
   align-items: center; gap: 8px; padding-inline: max(10px, var(--safe-left)) max(10px, var(--safe-right));
+  padding-block-end: max(10px, var(--safe-bottom));
   background: linear-gradient(115deg, #193b51, #101e32 57%, #162536);
 }
 .track-chooser-footer > div { min-width: 0; }
@@ -559,7 +557,7 @@ body[data-fold-axis] #track-chooser .track-select {
 #track-choose-download-all { min-width: 0; min-height: 48px; height: 48px; }
 #track-choose-download-all[hidden] + #track-choose-confirm { grid-column: -2; }
 #track-choose-pack-version { overflow-wrap: anywhere; }
-@container track-chooser (max-width: 580px) {
+@container track-chooser (max-width: 640px) {
   .track-chooser-footer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
   .track-chooser-footer > div { grid-column: 1; }
   #track-choose-pack-summary { grid-column: 2; align-self: center; text-align: right; }
@@ -568,7 +566,7 @@ body[data-fold-axis] #track-chooser .track-select {
   #track-choose-download-all[hidden] + #track-choose-confirm { grid-column: 1 / -1; }
 }
 @media (max-height: 380px) and (orientation: landscape) {
-  .track-chooser-footer { padding-block: 4px; }
+  .track-chooser-footer { padding-block: 4px max(4px, var(--safe-bottom)); }
   #track-choose-confirm, #track-choose-download-all { height: 44px; min-height: 44px; }
 }
 .vfx-comfort #track-choose-confirm { transition: none; }
@@ -597,7 +595,6 @@ body[data-phase="paused"] #pause-route-map {
 
 /* Applied and staged tracks remain distinct even when system colors replace the palette. */
 @media (forced-colors: active) {
-  #track-chooser { background: Canvas; }
   .track-chooser .track-select .track-card-select[aria-current="true"] { border-style: dashed; }
   .track-chooser .track-select .track-card-select[aria-pressed="true"] { border-color: Highlight; }
   .track-chooser .track-select .track-card-select[aria-pressed="true"]::after { background: Highlight; forced-color-adjust: none; }
@@ -631,9 +628,6 @@ body[data-phase="paused"] #pause-route-map {
   body:not([data-fold-axis]) #track-chooser .track-card-select > strong { grid-area: 2 / 1; padding-inline-end: 0; }
   body:not([data-fold-axis]) #track-chooser .track-card-select > span:last-child { grid-area: 3 / 1; padding-inline-end: 0; }
   body:not([data-fold-axis]) #track-chooser .track-card-select > .track-route-map { grid-area: 4 / 1; align-self: end; }
-  body:not([data-fold-axis]) #track-chooser .track-card-select .track-preview::after {
-    background: linear-gradient(0deg, #050d17 8%, #081420ed 51%, #08142000 82%);
-  }
   body:not([data-fold-axis]) #track-chooser .track-chooser-footer > div {
     grid-column: 1 / -1;
     position: relative;
@@ -655,10 +649,6 @@ body[data-phase="paused"] #pause-route-map {
     body:not([data-fold-axis]) #track-chooser #track-choose-art[src] {
       position: absolute; inset: 0; z-index: -2;
       display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit;
-    }
-    body:not([data-fold-axis]) #track-chooser .track-chooser-footer > div:has(#track-choose-art[src])::before {
-      content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
-      background: linear-gradient(90deg, #0a182b 38%, #0a182be8 72%, #0a182b52);
     }
   }
 }

@@ -22,12 +22,12 @@ test('the desktop gallery shows only the staged track’s actual Classic persona
   const all = chooser.locator('[data-track-filter="all"]');
   const materials = await all.evaluate(button => {
     const rim = getComputedStyle(button, '::before'), face = getComputedStyle(button, '::after');
-    const wash = getComputedStyle(button.closest('dialog'), '::backdrop');
-    return { rim: rim.clipPath, face: face.backgroundImage, wash: wash.backgroundColor, height: button.getBoundingClientRect().height };
+    const surface = getComputedStyle(button.closest('dialog'));
+    return { rim: rim.clipPath, face: face.backgroundImage, surface: surface.backgroundImage, height: button.getBoundingClientRect().height };
   });
   expect(materials.rim).toMatch(/^polygon/);
   expect(materials.face).toContain('linear-gradient');
-  expect(materials.wash).toBe('rgba(7, 13, 24, 0.93)');
+  expect(materials.surface).toContain('radial-gradient');
   expect(materials.height).toBeGreaterThanOrEqual(44);
   await expect(record.locator('small')).toHaveText('經典賽最佳');
   await expect(record.locator('time')).toHaveText('01:32.61');

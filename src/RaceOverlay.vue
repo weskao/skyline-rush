@@ -100,3 +100,5 @@ function onReaderKey(event: KeyboardEvent) {
 </style>
 
 <style src="./result-clearance.css"></style>
+
+<style src="./result-fullscreen.css"></style>

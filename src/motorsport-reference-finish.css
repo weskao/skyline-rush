@@ -463,7 +463,6 @@
   }
   .track-gallery-filters button:focus-visible { outline: 2px solid var(--motorsport-focus); outline-offset: 2px; }
   @media (forced-colors: none) {
-    body:not([data-fold-axis]) #track-chooser::backdrop { background: #070d18ed; }
     .track-gallery-filters button {
       --filter-rim: linear-gradient(170deg, #7c94a4, #263644 65%, #5b7789);
       --filter-face: var(--reference-steel-face);
@@ -901,21 +900,7 @@
 
 @media (min-width: 1200px) and (min-height: 760px) and (pointer: fine) and (forced-colors: none) {
   body:not([data-fold-axis]) #track-chooser[open] {
-    & .track-chooser-heading {
-      justify-content: flex-start;
-      gap: 13px;
-    }
-    & .track-chooser-heading h2 {
-      border-inline-start: 0;
-      padding-inline-start: 0;
-    }
-    & #track-choose-close {
-      order: -1;
-      inline-size: 52px;
-      --panel-nav-shape: var(--panel-nav-back-shape);
-    }
-    & #track-choose-close .panel-nav-button__close { display: none; }
-    & #track-choose-close .panel-nav-button__back { display: inline-grid; }
+    & #track-choose-close { inline-size: 52px; }
     & .track-gallery-filters {
       display: grid;
       grid-template-columns: repeat(6,minmax(0,1fr));
@@ -937,9 +922,7 @@
    emphasis from the board without losing native navigation or the fixed dock. */
 @media (min-width: 1600px) and (min-height: 960px) and (pointer: fine) and (forced-colors: none) {
   body:not([data-fold-axis]) #track-chooser[open] {
-    width: min(1580px, calc(100vw - 112px));
-    height: min(812px, 85dvh);
-    max-height: min(812px, 85dvh);
+    --track-shelf-limit: 600px;
     & .track-select { grid-auto-columns: clamp(281px, 17vw, 334px); }
     & .track-gallery-filters { width: min(88%, 1320px); }
     & .track-select .track-card-select {
@@ -951,7 +934,7 @@
       & .track-preview { inset: 4px 4px 5px; }
     }
     & .track-chooser-heading {
-      padding-inline: 28px;
+      padding-inline: max(28px, var(--safe-left)) max(28px, var(--safe-right));
       background: linear-gradient(104deg, #0c1727f7 25%, #1b252769 63%, #0a1521cf),
         repeating-linear-gradient(150deg, #101a28 0 44px, #303239 52px 66px, #a86f3966 69px 72px, #172333 76px 113px);
     }
@@ -1179,11 +1162,8 @@ body[data-phase="paused"] #pause-button [data-toolbar-glyph="pause"] { display: 
    Keep poster footprints, arrow centering, native focus and transfer colors. */
 @media (min-width: 1200px) and (min-height: 760px) and (pointer: fine) and (forced-colors: none) {
   body:not([data-fold-axis]) #track-chooser[open] {
-    border-color: transparent;
-    border-radius: 3px;
     background: radial-gradient(ellipse at 65% 0%, #25374c, transparent 56%),
       linear-gradient(155deg, #111c2a, #060e19 68%);
-    box-shadow: none;
   }
   body:not([data-fold-axis]) #track-chooser[open] .track-chooser-heading {
     border-bottom-color: #a8876454;

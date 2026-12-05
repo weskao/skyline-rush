@@ -1,3 +1,4 @@
+import { closeModeGallery, modeGalleryOpen } from './race-mode-gallery-ui.ts';
 import { dialogNavigation, dialogTabIndex } from './dialog-navigation.ts';
 import { getLocale, t } from './i18n.ts';
 import { CIRCUIT_ID } from './circuit-track.ts';
@@ -88,13 +89,12 @@ function setupTrackGalleryBrowse(dialog: HTMLDialogElement, list: HTMLElement) {
 /** Close Home-only controls before a race can leave them covering its return path. */
 export function publishRacePhase(phase: string): void {
   if (phase !== 'ready' && document.body.dataset.phase === 'ready') {
-    document.getElementById('lobby-modes-toggle')?.setAttribute('aria-expanded', 'false');
+    closeModeGallery(false);
   }
   document.body.dataset.phase = phase;
 }
 
 export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: () => string, onStage: (id: string | null) => void = () => {}, downloadSelected: (id: string) => Promise<boolean> | null = () => null, paintSelection = () => {}) {
-  const mode = document.querySelector<HTMLButtonElement>('#lobby-modes-toggle')!;
   const opener = trackOpener();
   const dialog = chooser();
   const list = dialog.querySelector<HTMLElement>('.track-select')!;
@@ -200,74 +200,10 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     confirm.disabled = !card;
     onStage(showArt && card ? trackId(card) : null);
   }
-  const modeOptions = document.getElementById('lobby-mode-options')!;
-  const portraitGallery = matchMedia('(min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait)');
-  const fitPortraitModes = () => {
-    if (!portraitGallery.matches || mode.getAttribute('aria-expanded') !== 'true' ||
-      document.body.matches('[data-fold-axis], .airflow-active')) {
-      modeOptions.style.removeProperty('--portrait-mode-gallery-max');
-      return;
-    }
-    const available = Math.max(0, Math.floor(opener.getBoundingClientRect().top - modeOptions.getBoundingClientRect().top - 8));
-    const size = `${available}px`;
-    if (modeOptions.style.getPropertyValue('--portrait-mode-gallery-max') !== size)
-      modeOptions.style.setProperty('--portrait-mode-gallery-max', size);
-  };
-  const setup = document.querySelector('.lobby-setup');
-  const smallPortrait = matchMedia('(max-width: 359px) and (max-height: 699px) and (orientation: portrait), ' +
-    '(width >= 360px) and (width <= 430px) and (height >= 600px) and (height <= 735px) and (orientation: portrait)');
-  const shortLandscape = matchMedia('(max-height: 500px) and (orientation: landscape) and (pointer: coarse)');
-  window.addEventListener('resize', fitPortraitModes, { passive: true });
-  setup?.addEventListener('scroll', fitPortraitModes, { passive: true });
-  const setModesExpanded = (expanded: boolean) => {
-    mode.setAttribute('aria-expanded', String(expanded));
-    if (!document.body.matches('[data-fold-axis], .airflow-active')) {
-      const scroller = smallPortrait.matches ? setup
-        : shortLandscape.matches ? document.getElementById('intro') : null;
-      if (scroller) {
-        scroller.scrollTop = 0;
-        if (expanded) document.getElementById('mode-gallery-back')?.focus({ preventScroll: true });
-      }
-    }
-    fitPortraitModes();
-  };
-  const closeModes = () => {
-    setModesExpanded(false);
-    mode.focus({ preventScroll: true });
-  };
-  document.getElementById('mode-gallery-back')!.addEventListener('click', closeModes);
-  document.getElementById('mode-gallery-done')!.addEventListener('click', closeModes);
-  mode.addEventListener('click', () => setModesExpanded(mode.getAttribute('aria-expanded') !== 'true'));
-  const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#lobby-mode-options button[data-race-mode]'));
-  document.getElementById('intro')!.addEventListener('keydown', event => {
-    if (dialog.open) return;
-    if (event.key === 'Escape' && mode.getAttribute('aria-expanded') === 'true') {
-      event.stopPropagation();
-      closeModes();
-      return;
-    }
-    const focused = document.activeElement;
-    const enabled = modeButtons.filter(button => !button.disabled);
-    if (focused === mode && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-      if (!enabled.length) return;
-      if (!enabled[0]?.getClientRects().length) setModesExpanded(true);
-      const selected = enabled.find(button => button.getAttribute('aria-pressed') === 'true');
-      (selected ?? enabled[event.key === 'ArrowDown' ? 0 : enabled.length - 1])?.focus();
-    } else {
-      const index = enabled.indexOf(focused as HTMLButtonElement);
-      if (index < 0) return;
-      const next = dialogTabIndex(index, enabled.length, event.key);
-      if (next === null) return;
-      enabled[next]?.focus();
-    }
-    event.preventDefault();
-    event.stopPropagation();
-  });
   opener.addEventListener('click', () => {
-    if (dialog.open) return;
+    if (dialog.open || modeGalleryOpen()) return;
     lockSelection(false);
     const enabled = cards.filter(card => !card.disabled);
-    setModesExpanded(false);
     stage(enabled.find(card => trackId(card) === getTrack()) ?? enabled[0], true);
     opener.focus({ preventScroll: true });
     navigation.open();
@@ -294,11 +230,6 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
   });
   dialog.addEventListener('cancel', event => { event.preventDefault(); navigation.close(); });
   dialog.querySelector('#track-choose-close')!.addEventListener('click', () => navigation.close());
-  dialog.addEventListener('click', event => {
-    if (event.target !== dialog) return;
-    const { left, top, right, bottom } = dialog.getBoundingClientRect();
-    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) navigation.close();
-  });
   for (const card of cards) card.addEventListener('click', event => {
     if (isLocked()) return;
     if (pending !== card) stage(card);

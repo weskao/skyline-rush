@@ -28,6 +28,7 @@ for (const viewport of [{ width: 391, height: 776 }, { width: 778, height: 390 }
         const box = (selector) => document.querySelector(selector).getBoundingClientRect();
         const map = box('#race-route-map');
         const overlay = box('#race-overlay');
+        const content = box('#race-overlay .overlay-content');
         const actions = box('#race-overlay .overlay-buttons');
         const reward = box('.wave3-demo-results--earned');
         const reader = document.querySelector('#result-reader:not([hidden])')?.getBoundingClientRect();
@@ -38,9 +39,11 @@ for (const viewport of [{ width: 391, height: 776 }, { width: 778, height: 390 }
             document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
         });
         return {
-          mapClear: map.width > 0 && map.height > 0 && (
-            map.bottom <= overlay.top - 2 || map.top >= overlay.bottom + 2 ||
-            map.right <= overlay.left - 2 || map.left >= overlay.right + 2),
+          fullStage: overlay.left === 0 && overlay.top === 0 &&
+            overlay.right === innerWidth && overlay.bottom === innerHeight,
+          mapClear: map.width > 0 && map.height > 0 && map.bottom <= content.top - 2 &&
+            Number(getComputedStyle(document.querySelector('#race-info')).zIndex) >
+            Number(getComputedStyle(document.querySelector('#race-overlay')).zIndex),
           toolbarClear: toolbar.right <= map.left - 4 && toolsHittable,
           rewardClear: (reader ? Math.min(reader.bottom, reward.bottom) : reward.bottom) <= actions.top - 4,
           widthFits: document.querySelector('#race-overlay').scrollWidth <= overlay.width + 1,
@@ -58,7 +61,7 @@ for (const viewport of [{ width: 391, height: 776 }, { width: 778, height: 390 }
         await page.screenshot({ path: info.outputPath('results-clearance.png'), animations: 'disabled', scale: 'css' });
       }
       await expect.poll(geometry, { timeout: ciTimeout(3000) }).toEqual({
-        mapClear: true, toolbarClear: true, rewardClear: true, widthFits: true,
+        fullStage: true, mapClear: true, toolbarClear: true, rewardClear: true, widthFits: true,
       });
       const primary = page.locator('#race-overlay [data-primary-action]');
       const dock = page.locator('#race-overlay .overlay-buttons');

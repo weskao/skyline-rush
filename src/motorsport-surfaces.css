@@ -16,7 +16,6 @@
   }
   .intro .lobby-race-heading { background: var(--motorsport-surface); border-color: var(--motorsport-edge); }
   .intro .race-mode-tabs button[aria-pressed="true"] { background: var(--motorsport-warm-selection); }
-  #track-chooser { background: #0b1725; border-color: var(--motorsport-edge); }
   .track-chooser-heading, .track-chooser-footer,
   #garage-screen .garage-collection { background: var(--motorsport-surface); }
   .track-chooser .track-select .track-preview::after {
@@ -293,16 +292,18 @@
 }
 
 /* Wide desktop: art leads a browsable gallery; the one real selection/pack brief
-   and action dock stay visible while the list scrolls. Compact/fold sheets stay independent. */
+   and action dock stay visible while the list scrolls. Compact/fold layouts stay independent. */
 :is(#track-choose-art, .track-gallery-browse) { display: none; }
 @media (min-width: 1200px) and (min-height: 701px) {
   body:not([data-fold-axis]) #track-chooser[open] {
-    width: min(1320px, calc(100vw - 64px)); height: min(660px, 86dvh);
-    max-height: min(660px, 86dvh); grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    --track-shelf-limit: 564px;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
   }
-  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-heading { grid-area: 1 / 1; padding-inline: 20px; }
+  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-heading { grid-area: 1 / 1; padding-inline: max(20px, var(--safe-left)) max(20px, var(--safe-right)); }
   body:not([data-fold-axis]) #track-chooser[open] .track-select {
-    grid-area: 2 / 1; margin-inline: 52px;
+    grid-area: 2 / 1; margin-inline: max(52px, var(--safe-left)) max(52px, var(--safe-right));
+    align-self: center; box-sizing: border-box;
+    height: min(100%, var(--track-shelf-limit));
     grid-template: minmax(0, 1fr) / none;
     grid-auto-flow: column; grid-auto-columns: clamp(240px, 19.2vw, 280px);
     align-content: stretch; gap: 14px; padding: 14px 8px;
@@ -310,7 +311,7 @@
   }
   body:not([data-fold-axis]) #track-chooser[open] .track-gallery-browse {
     grid-area: 2 / 1; align-self: center; z-index: 1;
-    display: flex; justify-content: space-between; padding-inline: 6px;
+    display: flex; justify-content: space-between; padding-inline: max(6px, var(--safe-left)) max(6px, var(--safe-right));
     pointer-events: none;
   }
   #track-chooser .track-gallery-browse button {
@@ -344,7 +345,8 @@
   body:not([data-fold-axis]) #track-chooser[open] .track-chooser-footer {
     grid-area: 3 / 1;
     grid-template-columns: minmax(0, 1fr) minmax(108px, auto) minmax(136px, 176px) minmax(176px, 220px);
-    align-items: center; gap: 14px; padding: 10px 20px;
+    align-items: center; gap: 14px;
+    padding: 10px max(20px, var(--safe-right)) max(10px, var(--safe-bottom)) max(20px, var(--safe-left));
   }
   body:not([data-fold-axis]) #track-chooser[open] .track-chooser-footer > div {
     display: grid; grid-template-columns: clamp(96px, 10vw, 144px) 52px minmax(0, 1fr); gap: 10px;
