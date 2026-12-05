@@ -37,6 +37,7 @@ const navTarget = computed(() => navLocation.value && garageStudioView.page === 
 const nav = ref<HTMLElement>();
 let desktopQuery: MediaQueryList | undefined;
 let portraitQuery: MediaQueryList | undefined;
+let foldObserver: MutationObserver | undefined;
 function syncNavigationPlacement() {
   navLocation.value = document.body.hasAttribute('data-fold-axis') ? null
     : desktopQuery?.matches ? 'desktop' : portraitQuery?.matches ? 'portrait' : null;
@@ -77,13 +78,15 @@ onMounted(() => {
   portraitQuery = matchMedia('(min-width: 390px) and (max-width: 550px) and (min-height: 780px) and (orientation: portrait) and (pointer: coarse)');
   desktopQuery.addEventListener('change', syncNavigationPlacement);
   portraitQuery.addEventListener('change', syncNavigationPlacement);
-  window.addEventListener('foldablelayoutchange', syncNavigationPlacement);
+  // The first segment stamp can arrive after Vue mounts but before the input dock emits a layout event.
+  foldObserver = new MutationObserver(syncNavigationPlacement);
+  foldObserver.observe(document.body, { attributes: true, attributeFilter: ['data-fold-axis'] });
   syncNavigationPlacement();
 });
 onUnmounted(() => {
   desktopQuery?.removeEventListener('change', syncNavigationPlacement);
   portraitQuery?.removeEventListener('change', syncNavigationPlacement);
-  window.removeEventListener('foldablelayoutchange', syncNavigationPlacement);
+  foldObserver?.disconnect();
 });
 let unsubscribe: (() => void) | undefined;
 onMounted(() => {
