@@ -25,8 +25,12 @@
     renderer = r;
     const direct = r.renderBufferDirect.bind(r);
     r.renderBufferDirect = (camera, scene, geometry, material, object, group) => {
-      if (log) log.push(describe(camera, material, object, geometry, group));
-      return direct(camera, scene, geometry, material, object, group);
+      if (!log) return direct(camera, scene, geometry, material, object, group);
+      const row = describe(camera, material, object, geometry, group), before = r.properties.get(material).currentProgram;
+      log.push(row);
+      direct(camera, scene, geometry, material, object, group);
+      // A material whose program differs from the one it held before this draw was re-resolved (getProgram) for it.
+      Object.assign(row, { key: r.properties.get(material).currentProgram?.cacheKey, camera: camera.uuid, name: material.name, receiveShadow: object.receiveShadow, skinned: !!object.isSkinnedMesh, swapped: !!before && before !== r.properties.get(material).currentProgram });
     };
   };
   const names = object => {
@@ -55,8 +59,11 @@
     !['uuid', 'id', 'name', 'color', 'version', 'userData', '_listeners', 'uniforms', 'uniformsGroups'].includes(k)
     && typeof v !== 'function').map(([k, v]) => [k, v?.isColor ? v.getHexString() : v?.isTexture ? v.uuid : v?.isEuler ? v.toArray() : v]));
   window.thermalScenarios = thermalScenarios;
-  window.drawAttribution = async ({ id, phase, frames = 180 }) => {
-    const world = createWorld(document.getElementById('world'), vfxSettings({ quality: 'high', preset: 'cinematic' }));
+  // `trace` adds one row per frame (distance, rAF interval, CPU submit ms, renderer counters, JS heap) for a
+  // continuous drive: scripts/tokyo-profile.mjs. `settle` renders that many frames first so async kits attach.
+  window.drawAttribution = async ({ id, phase, frames = 180, quality = 'high', trace = false, settle = 0 }) => {
+    const world = createWorld(document.getElementById('world'), vfxSettings({ quality, preset: 'cinematic' }));
+    const rows = trace ? [] : null;
     try {
       setLayoutSeed(() => SEED);
       const track = phase === 'showcase' ? 'coast' : id;
@@ -65,20 +72,31 @@
       if (phase === 'showcase' && !world.setUpcomingTrack(id)) throw Error('Unavailable 3D showcase: ' + id);
       world.preloadTrackAssets(track);
       await untilDrawn(() => world.render(race, STEP, 2, {}));
+      for (let i = 0; i < settle; i++) { await next(); world.render(race, STEP, 2, {}); }
       if (phase === 'racing') {
         startRace(race);
         await untilDrawn(() => world.render(race, STEP, 0, {}));
         while (race.phase === 'countdown') stepRace(race, {}, STEP);
         for (let i = 0; i < 60; i++) { await next(); stepRace(race, INPUT, STEP); world.render(race, STEP, 0, INPUT, presentation.update(race, STEP)); }
       }
-      for (let i = 0; i < frames; i++) {
-        await next();
+      let previous = performance.now();
+      for (let i = 0; i < frames && race.phase !== 'finished'; i++) {
+        const now = await next();
         if (phase === 'racing') stepRace(race, INPUT, STEP);
         if (i === frames - 1) log = [];
+        const begin = performance.now();
         world.render(race, STEP, phase === 'racing' ? 0 : 2 + i * STEP, INPUT, presentation.update(race, STEP));
+        if (rows) {
+          const load = world.inspectRenderLoad();
+          rows.push([race.player.distance, now - previous, performance.now() - begin, load.drawCalls, load.triangles,
+            world.inspectPrograms(), load.geometries, load.textures, performance.memory?.usedJSHeapSize ?? 0]);
+        }
+        previous = now;
       }
-      const calls = log; log = null;
-      return { id, phase, drawCalls: world.inspectRenderLoad().drawCalls, programs: world.inspectPrograms(), calls };
+      const calls = log ?? []; log = null;
+      const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
+      return { id, phase, quality, drawCalls: world.inspectRenderLoad().drawCalls, programs: world.inspectPrograms(), calls, rows,
+        endDistance: race.player.distance, gpu: info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'unknown' };
     } finally { world.dispose(); }
   };
 </script>
