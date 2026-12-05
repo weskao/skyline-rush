@@ -9,8 +9,10 @@ import { tokyoLayout } from './tokyo-clearance.ts';
 import { createTokyoPlacer } from './tokyo-placement.ts';
 import { REFLECT_LAYER } from './wet-reflection.ts';
 import { tokyoUtilityCableRuns, tokyoUtilityDistrict } from './tokyo-utility-cables.ts';
+import type { TokyoConcrete } from './tokyo-concrete.ts';
 
 const WINDOW = 65;
+const CONCRETE_PIECES = ['rail_span', 'rail_span_portal']; // the deck cars drive on and its portal
 const BACK = 200;
 const AHEAD = 1200;
 let drafts: TokyoPlacement[] = []; // the resolved layout, read when the first scenery is created
@@ -31,7 +33,7 @@ function windowCapacity(piece: Piece): number {
 }
 
 /** Instances borrow GLB geometry from the model cache. Only local materials and instance buffers are owned here. */
-export function createTokyoScenery() {
+export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => null) {
   drafts = tokyoLayout();
   const root = new Group();
   root.name = 'Tokyo Afterdark Blender scenery';
@@ -178,6 +180,20 @@ export function createTokyoScenery() {
     root.add(cables);
     place(tower, { at: TOKYO_TOWER.at, lateral: -TOKYO_TOWER.offset });
     loaded = true;
+    surface();
+  }
+
+  /** The rail deck follows the concrete set as it joins or leaves; lamps keep their own material. */
+  function surface(): void {
+    const set = concrete();
+    for (const name of CONCRETE_PIECES) {
+      const pool = pools.get(name);
+      if (!pool) continue;
+      for (const [i, mesh] of pool.instances.entries()) {
+        const base = pool.sources[i]!.material;
+        mesh.material = set && !base.emissive?.getHex() ? set.deck(base) : light(base);
+      }
+    }
   }
 
   function write(pool: Pool, matrix: Matrix4): void {
@@ -237,7 +253,7 @@ export function createTokyoScenery() {
   }
 
   return {
-    root, tower, attach, detach, roadside, stream,
+    root, tower, attach, detach, roadside, stream, surface,
     get active() { return enabled; },
     show(on: boolean) {
       if (on !== enabled) cell = -1;
