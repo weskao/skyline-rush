@@ -636,11 +636,25 @@ body[data-phase="ready"] .intro :is(.history-button, .practice-button) {
   }
 }
 
-/* The shortest portrait dock can clip the Mode opener below Track. Give
-   it a full row at rest and use the setup scrollport as the opened gallery. */
+/* The shortest portrait dock needs room for Track, Mode and both camera
+   arrows above its pinned actions. Keep the account row clear of the brief. */
 @media (max-width: 359px) and (max-height: 699px) and (orientation: portrait) {
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact {
-    max-height: min(239px, calc(100dvh - var(--lobby-bottom) - 125px));
+    max-height: min(276px, calc(100dvh - var(--lobby-bottom) - 125px));
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #home-mode-preview {
+    top: calc(157px + var(--safe-top));
+    width: min(190px, 60vw);
+    padding-block: 6px;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #home-mode-preview .home-mode-preview__stage { display: none; }
+  /* The duplicated rule text is still in the lobby's Rules section. */
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #home-mode-preview-rules {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    margin: -1px; padding: 0; clip-path: inset(50%); white-space: nowrap;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active):has(#lobby-modes-toggle[aria-expanded="true"]) #home-mode-preview {
+    visibility: hidden;
   }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact:has(#lobby-modes-toggle[aria-expanded="true"]) {
     max-height: calc(100dvh - var(--lobby-bottom) - max(112px, calc(var(--safe-top) + 104px)));
