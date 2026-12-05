@@ -6,14 +6,30 @@ function capture(car, out = {}) {
   return out;
 }
 
+// Keep a route-aware snapshot for presentation only. Recovery and branch changes
+// must never be inferred from a flattened odometer.
+function captureCourse(race, id, out) {
+  const car = race.course?.spec.graph.id === 'skyfall-archipelago' ? race.course.cars.get(id) : undefined;
+  if (!car) { delete out.courseTravel; return; }
+  const snap = out.courseTravel ??= {};
+  snap.edgeId = car.travel.currentEdgeId; snap.localS = car.travel.localS;
+  snap.lateral = car.travel.lateral; snap.altitude = car.travel.altitude;
+  snap.runout = car.runout; snap.finished = car.travel.finished;
+  snap.id = id; snap.race = race.course;
+}
+
 export function captureRaceMotion(race, previous = {}) {
   previous.player = capture(race.player, previous.player);
   previous.player.reseated = race.player.recovery?.reseated;
+  captureCourse(race, 'YOU', previous.player);
   for (const kind of ['rivals', 'traffic']) {
     const snapshots = previous[kind] ??= [];
     const vehicles = race[kind];
     snapshots.length = vehicles.length;
-    for (let i = 0; i < vehicles.length; i++) snapshots[i] = capture(vehicles[i], snapshots[i]);
+    for (let i = 0; i < vehicles.length; i++) {
+      snapshots[i] = capture(vehicles[i], snapshots[i]);
+      captureCourse(race, vehicles[i].id, snapshots[i]);
+    }
   }
   return previous;
 }
