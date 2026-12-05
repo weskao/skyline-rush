@@ -48,11 +48,15 @@ for (const width of [320, 390]) {
     ] } }), width);
     await gotoHome(page);
     await expect(page.locator('body')).toHaveAttribute('data-fold-axis', 'horizontal');
-    for (const selector of ['#garage-button', '#intro .history-button', '#practice-button']) {
-      expect(await page.locator(selector).evaluate(el => {
+    for (const selector of ['#garage-button', '#intro .history-button', '#practice-button', '#whats-new-open']) {
+      const rect = await page.locator(selector).evaluate(el => {
         const { x, y, width, height } = el.getBoundingClientRect();
-        return width >= 44 && height >= 44 && el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
-      })).toBe(true);
+        const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+        return { width, height, reachable: el.contains(hit), hit: hit?.className || hit?.id };
+      });
+      expect(rect.reachable, `${selector} hit ${rect.hit}`).toBe(true);
+      expect(rect.width, selector).toBeGreaterThanOrEqual(44);
+      expect(rect.height, selector).toBeGreaterThanOrEqual(44);
     }
     await openGarage(page);
     const garage = page.locator('#garage-screen');
