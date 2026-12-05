@@ -61,6 +61,7 @@ import './reference-speed-face.css';
 import './tablet-home.css';
 import './desktop-victory-emblem.css';
 import './dialog-surface.css';
+import './desktop-button-hover.css';
 import { useHomeDailyDock } from './home-daily-dock.ts';
 
 setupInputModality();

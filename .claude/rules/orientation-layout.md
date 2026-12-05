@@ -5,6 +5,10 @@ paths:
   - "src/home-arrival.ts"
   - "src/track-chooser.css"
   - "src/wave3-demo-results.css"
+  - "src/result-clearance.css"
+  - "src/result-screen.ts"
+  - "src/RaceOverlay.vue"
+  - "tests/motorsport-result-clearance-browser.spec.js"
   - "src/ReleaseNotesPanel.vue"
   - "src/App.vue"
   - "tests/responsive-browser.spec.js"
@@ -171,3 +175,10 @@ same phone looked fine, so neither proves anything about landscape (fix: `65b73d
   above charge and the roomy landscape gauge at the right perimeter. Very short, tutorial,
   segmented and custom-layout modes retain their previous clearance; Pause keeps the compact
   instrument. Validate actual countdown/GO clearance and pointer hits in `tests/responsive-browser.spec.js`.
+
+- **Finished course diagram and portrait action dock own separate space.** The completed-course
+  minimap fits the toolbar's reserved side lane, not beneath the results sheet. In portrait,
+  the real summary, reward and cloud controls scroll in a readable pane above the action
+  dock; no sticky action paints across receipt rows. Restore the original nodes and focus
+  on rotation/split changes. Driving and pause keep their own HUD geometry. Test the actual
+  Google, Retry and reward targets as well as rectangles through the results scroller.

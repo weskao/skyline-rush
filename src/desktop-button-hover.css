@@ -1,0 +1,69 @@
+/* Gap-fill only. Start, track posters/actions, the main toolbar, camera dock,
+   Garage artwork and close buttons keep their existing surface-owned hover. */
+@media (hover: hover) and (pointer: fine) {
+  :is(
+    #performance-notice-dismiss,
+    #intro.lobby-compact :is(#rules-restore, .race-presets button, .recent-custom-runs button),
+    #intro.lobby-compact #lobby-mode-options :is(#mode-gallery-back, #mode-gallery-done),
+    #settings-panel :is(.keymap-binding, .controls-reset, #assist-button, #airflow-toggle, #vfx-reset, .hud-default),
+    #history-screen :is(.history-tabs button, #daily-start),
+    #guide-screen :is(#guide-close, #guide-start-race, button[data-guide-device]),
+    #garage-screen :is(.garage-section-nav button, .garage-inspect-toggle, .garage-camera-actions button,
+      #garage-rotate-left, #garage-rotate-right, #garage-wing, #garage-lighting, #garage-effects-toggle,
+      .garage-tier button, .garage-mission-claim),
+    #garage-screen :is(.demo-filters button, .demo-item-preview, .demo-item-collection, .demo-actions button:not(.store-action-button),
+      .collection-filters button, .collection-item, .collection-actions button, .collection-empty button),
+    #photo-screen .photo-actions button,
+    #activate-item, #tutorial-coach .tutorial-actions button,
+    #race-overlay:not([data-action-rail]):has(#overlay-title[data-outcome="victory"]) .overlay-buttons button.text-button:not([data-primary-action]),
+    #event-lab-dialog button:not(.close-button)
+  ):hover:not(
+    :disabled, :active, [aria-disabled="true"], [aria-busy="true"], [aria-pressed="true"],
+    [aria-selected="true"], [aria-checked="true"], [aria-current]:not([aria-current="false"]),
+    .selected, [inert], [inert] *
+  ) {
+    @media (forced-colors: none) {
+      border-color: var(--desktop-hover-rim, #a0e1f4);
+      box-shadow: inset 0 0 0 1px var(--desktop-hover-lip, #a0e1f461);
+    }
+    @media (forced-colors: active) {
+      &:not(:focus-visible) { outline: 2px dashed Highlight; outline-offset: -3px; }
+    }
+  }
+
+  #event-lab-dialog #lab-use, #photo-screen #photo-save, #activate-item {
+    --desktop-hover-rim: #ffd496;
+    --desktop-hover-lip: #ffd49670;
+  }
+
+  /* The compact gallery does not use the large feature-poster hover treatment. */
+  @media (width < 1200px) or (height < 760px) {
+    #intro.lobby-compact #lobby-mode-options
+      button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]):hover:not(
+        :disabled, :active, [aria-disabled="true"], [aria-pressed="true"], [inert], [inert] *
+      ) {
+      @media (forced-colors: none) { border-color: #a0e1f4; box-shadow: inset 0 0 0 1px #a0e1f461; }
+      @media (forced-colors: active) {
+        &:not(:focus-visible) { outline: 2px dashed Highlight; outline-offset: -3px; }
+      }
+    }
+  }
+
+  /* Illuminate the existing clipped lip, never a rectangular exterior halo. */
+  @media (forced-colors: none) {
+    body[data-phase="finished"] #race-overlay[data-action-rail] .overlay-buttons
+      .text-button:not([data-primary-action], :disabled, :active, [aria-disabled="true"], [inert], [inert] *):hover {
+      --rail-rim: linear-gradient(152deg, #ebf8ff, #8cc6e2 27%, #426f8d 62%, #bbe8fa);
+      --rail-face: linear-gradient(154deg, #45667c, #223a50 54%, #172737);
+    }
+  }
+
+  /* Media buttons need an inset hover indicator rather than a brighter border behind their image. */
+  #whats-new-screen button:is(.release-preview, .release-zoom, .release-zoom-corner):hover:not(
+    :disabled, :active, :focus-visible, [aria-disabled="true"], [inert], [inert] *
+  ) {
+    outline: 2px solid #a0e1f4;
+    outline-offset: -2px;
+    @media (forced-colors: active) { outline-color: Highlight; outline-style: dashed; }
+  }
+}

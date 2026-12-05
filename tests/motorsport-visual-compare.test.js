@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { changedGeometry, compareVisualRecord, expectedStage17Change, geometryMeasurements, withModeGeometry } from '../scripts/motorsport-visual-compare.mjs';
+import { changedGeometry, compareVisualRecord, expectedStage17Change, geometryMeasurements, withModeGeometry, withPortraitResultGeometry } from '../scripts/motorsport-visual-compare.mjs';
 
 const box = (x=0,y=0,width=.2,height=.1) => ({x,y,width,height});
 const baseline = {surface:'home',locale:'en',quality:'low',track:'coast',mode:'classic',phase:'ready',carModel:'roadster',viewport:{width:1440,height:900,dpr:1},boxes:{dock:box(),start:box(),hidden:null}};
@@ -70,4 +70,18 @@ test('mode recalibration preserves the old Home frame and Start and requires mat
   assert.equal(withModeGeometry(old, { ...reviewed, locale: 'zh-TW' }), null);
   assert.equal(withModeGeometry(old, { ...reviewed, boxes: {} }), null);
   assert.equal(withModeGeometry(baseline, reviewed), null);
+});
+
+test('only portrait Results use their reviewed layout and still reject occlusion or metadata mismatch', () => {
+  const old = { ...baseline, surface: 'results', phase: 'finished', viewport: { width: 390, height: 844, dpr: 1 } };
+  const reviewed = { ...old, boxes: { ...old.boxes, dock: box(.4, .2), start: box(.1, .7) } };
+  const proof = withPortraitResultGeometry(old, reviewed);
+  assert.deepEqual(compareVisualRecord(proof, reviewed, 'preserve-current').changes, []);
+  assert.deepEqual(compareVisualRecord(proof, { ...reviewed, boxes: { ...reviewed.boxes, start: null } }, 'preserve-current').changes, ['start']);
+  assert.equal(withPortraitResultGeometry(old, { ...reviewed, locale: 'zh-TW' }), null);
+  assert.equal(withPortraitResultGeometry(old, { ...reviewed, boxes: {} }), null);
+  for (const [surface, viewport] of [['pause', old.viewport], ['results', baseline.viewport],
+    ['results-ordinary', { width: 844, height: 390, dpr: 1 }]]) {
+    assert.equal(withPortraitResultGeometry({ ...old, surface, viewport }, { ...reviewed, surface, viewport }), null);
+  }
 });

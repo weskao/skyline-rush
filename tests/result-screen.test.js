@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { resultView, setupResultScreen, animateResultCounts } from '../src/result-screen.ts';
+import { resultView, setupResultScreen, setupOverlayActions, animateResultCounts } from '../src/result-screen.ts';
 import { timeString } from '../src/time-format.ts';
 import { setLocale, t } from '../src/i18n.ts';
 
@@ -169,4 +169,102 @@ test('result outcome uses actual race success and ranked finish, never fake podi
   assert.equal(resultView(race({ result: { ...race().result, position: 2 } }), finished()).outcome, 'complete');
   assert.equal(resultView(race({ mode: 'time', result: { ...race().result, success: false } }), finished()).outcome, 'failed');
   assert.equal(resultView(race({ mode: 'time' }), finished()).outcome, 'complete');
+});
+
+
+test('portrait results reparent live details without losing controls or focus on rotation', () => {
+  let focused;
+  class Element {
+    constructor(id) { this.id = id; this.children = []; this.dataset = {}; this.attributes = new Map(); this.listeners = new Map(); this.hidden = false; }
+    detach(node) {
+      if (node.parent) node.parent.children.splice(node.parent.children.indexOf(node), 1);
+      node.parent = this;
+    }
+    append(...nodes) { for (const node of nodes) { this.detach(node); this.children.push(node); } }
+    prepend(node) { this.detach(node); this.children.unshift(node); }
+    after(node) {
+      const parent = this.parent;
+      parent.detach(node);
+      parent.children.splice(parent.children.indexOf(this) + 1, 0, node);
+    }
+    contains(node) { return this === node || this.children.some(child => child.contains(node)); }
+    hasAttribute(attribute) { return this.attributes.has(attribute); }
+    toggleAttribute(attribute, force) { if (force) this.attributes.set(attribute, ''); else this.attributes.delete(attribute); }
+    addEventListener(type, listener) { this.listeners.set(type, listener); }
+    focus(options) { focused = this; this.focusOptions = options; }
+  }
+  const ids = [
+    'race-overlay', 'result-reader', 'result-rewards', 'result-cloud', 'overlay-copy', 'result-standings', 'resume-button',
+    'again-button', 'pause-leave', 'photo-open', 'pause-button', 'pause-route-map', 'next-stage', 'next-button',
+    'choose-track', 'result-links',
+  ];
+  const nodes = Object.fromEntries(ids.map(id => [id, new Element(id)]));
+  const overlay = nodes['race-overlay'], reader = nodes['result-reader'], reward = nodes['result-rewards'], cloud = nodes['result-cloud'];
+  const summary = new Element('summary'), actions = new Element('actions'), buttons = new Element('buttons');
+  const login = new Element('login');
+  overlay.querySelector = selector => ({ '.overlay-summary': summary, '.overlay-actions': actions })[selector];
+  overlay.append(reader, summary, actions);
+  actions.append(reward, buttons, cloud);
+  cloud.append(login);
+  reader.hidden = true;
+  const media = Object.assign(new EventTarget(), { matches: true });
+  const window = new EventTarget();
+  let finished = true, folded = false;
+  const globals = {
+    document: {
+      get activeElement() { return focused; },
+      getElementById: id => nodes[id],
+      body: { matches: () => finished && !folded },
+    },
+    window, HTMLElement: Element,
+    matchMedia: query => query.includes('orientation: portrait') ? media : Object.assign(new EventTarget(), { matches: false }),
+  };
+  const original = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { configurable: true, value });
+  try {
+    login.focus();
+    const controls = setupOverlayActions();
+    controls.finish({ next: 'neon', series: {} }, 'classic');
+    assert.deepEqual(reader.children, [summary, reward, cloud]);
+    assert.deepEqual(actions.children, [buttons]);
+    assert.equal(focused, login);
+    assert.equal(reader.hidden, false);
+    assert.equal(overlay.hasAttribute('data-result-reader'), true);
+    const onReaderKey = reader.listeners.get('keydown');
+    let intercepted = 0;
+    for (const key of ['ArrowDown', 'End', ' ', 'Enter'])
+      onReaderKey({ target: reader, key, stopPropagation: () => intercepted++ });
+    onReaderKey({ target: reader, key: 'Tab', stopPropagation: () => intercepted++ });
+    onReaderKey({ target: login, key: 'Enter', stopPropagation: () => intercepted++ });
+    assert.equal(intercepted, 4);
+    reader.scrollTop = 172;
+    controls.focus();
+    assert.equal(focused, nodes['next-button']);
+    assert.equal(reader.scrollTop, 0);
+    login.focus();
+    media.matches = false;
+    media.dispatchEvent(new Event('change'));
+    assert.deepEqual(actions.children, [reward, buttons, cloud]);
+    assert.equal(summary.parent, overlay);
+    assert.equal(reader.hidden, true);
+    assert.deepEqual(login.focusOptions, { preventScroll: true });
+    assert.equal(focused, login);
+
+    media.matches = true;
+    folded = true;
+    window.dispatchEvent(new Event('foldablelayoutchange'));
+    assert.equal(reader.hidden, true);
+    folded = false;
+    window.dispatchEvent(new Event('foldablelayoutchange'));
+    assert.deepEqual(reader.children, [summary, reward, cloud]);
+    finished = false;
+    media.dispatchEvent(new Event('change'));
+    assert.deepEqual(actions.children, [reward, buttons, cloud]);
+    assert.equal(focused, login);
+  } finally {
+    for (const [key, descriptor] of Object.entries(original)) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  }
 });

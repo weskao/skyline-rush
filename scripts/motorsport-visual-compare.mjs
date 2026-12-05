@@ -33,6 +33,15 @@ export function withModeGeometry(before, reference) {
   return { ...before, boxes };
 }
 
+const portraitResultSurface = (record) => ['results', 'results-ordinary'].includes(record.surface) &&
+  record.viewport.width <= 760 && record.viewport.height > record.viewport.width;
+
+export function withPortraitResultGeometry(before, reference) {
+  if (!portraitResultSurface(before) || !reference || !compareVisualRecord(before, reference).matched ||
+      Object.keys(before.boxes).some(selector => !Object.hasOwn(reference.boxes, selector))) return null;
+  return { ...before, boxes: Object.fromEntries(Object.keys(before.boxes).map(selector => [selector, reference.boxes[selector]])) };
+}
+
 // Help reviewers distinguish an intentional layout change from unrelated movement, without changing the gate.
 export function geometryMeasurements(before, after, selectors) {
   const bounds = ({ boxes, viewport }, selector) => {
@@ -77,9 +86,33 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   };
   const a = load(preservesGeometry(mode) ? 'redesign' : 'baseline', base), b = load('candidate', head);
   const modeReference = modesSha ? load('mode-reference', modesSha) : null;
+  let portraitResultsReference = null;
+  let portraitResultsLabel;
+  // The covered layout is real Chromium evidence, versioned independently of the candidate.
+  // This keeps the gate usable on feature branches without adding a new workflow job.
+  if (mode === 'preserve-current' && base === '4e907434cdab9ff80515df560c9756b443c3d544') {
+    const proposal = JSON.parse(readFileSync(new URL('./motorsport-visual-portrait-result-bounds.json', import.meta.url), 'utf8'));
+    const keys = new Set(evidenceViewports
+      .filter(viewport => portraitResultSurface({ viewport, surface: 'results' }))
+      .flatMap(({ width, height }) => evidenceLocales.map(locale => `${width}x${height}/${locale}`)));
+    if (!/^[0-9a-f]{40}$/.test(proposal.sha) || proposal.sha === head || proposal.preservationSha !== base) {
+      throw Error('The reviewed portrait Results reference does not match this preservation baseline.');
+    }
+    portraitResultsLabel = proposal.sha;
+    portraitResultsReference = new Map();
+    for (const proof of proposal.cases) {
+      const key = `${proof.viewport.width}x${proof.viewport.height}/${proof.locale}`;
+      if (!keys.delete(key) || proof.records.length !== 2 ||
+          new Set(proof.records.map(record => record.surface)).size !== 2 ||
+          proof.records.some(record => !portraitResultSurface(record))) throw Error('Invalid portrait Results reference case: ' + key);
+      portraitResultsReference.set(key, proof);
+    }
+    if (keys.size) throw Error('Missing portrait Results reference cases: ' + [...keys].join(', '));
+  }
   let review = 0, incomplete = 0;
   console.log('# Motorsport structural geometry evidence');
   if (modesSha) console.log('Only redesigned mode gallery bounds reference ' + modesSha + '; Home and Start use the preservation baseline.');
+  if (portraitResultsLabel) console.log('Only redesigned portrait Results bounds reference ' + portraitResultsLabel + '; landscape, desktop and pause use the preservation baseline.');
   console.log('Baseline ' + base + ', candidate ' + head + '. Software WebGL; screenshots and camera/simulation metadata require review, not a pixel similarity score.');
   for (const key of expected) {
     const x = a.get(key), y = b.get(key);
@@ -92,6 +125,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         const source = modeReference.get(key)?.records;
         before = source?.length === 1 ? withModeGeometry(before, source[0]) : null;
         if (!before) { incomplete++; console.log('- Missing or unmatched mode reference: ' + key); continue; }
+      }
+      if (portraitResultsReference && portraitResultSurface(before)) {
+        const source = portraitResultsReference.get(key)?.records;
+        before = source?.length === 2 ? withPortraitResultGeometry(before, source.find(record => record.surface === surface)) : null;
+        if (!before) { incomplete++; console.log('- Missing or unmatched portrait Results reference: ' + key + '/' + surface); continue; }
       }
       const result = compareVisualRecord(before, after, mode);
       const desktopGate = key.startsWith('1440x900/') && required.has(surface);

@@ -8,6 +8,7 @@ import { cloudView } from './cloud-view-state.ts';
 <template>
 <section class="race-overlay" id="race-overlay" aria-labelledby="overlay-title" hidden>
   <div class="overlay-content">
+    <div id="result-reader" role="group" aria-labelledby="overlay-title" tabindex="0" hidden></div>
     <div class="overlay-summary">
       <span class="overlay-route">SKYLINE RUSH / COASTAL RUN</span>
       <h2 id="overlay-title">Take a breather.</h2>
@@ -83,3 +84,5 @@ import { cloudView } from './cloud-view-state.ts';
   }
 }
 </style>
+
+<style src="./result-clearance.css"></style>

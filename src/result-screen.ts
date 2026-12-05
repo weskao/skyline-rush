@@ -234,6 +234,38 @@ export function setupOverlayActions() {
   const copy = document.getElementById('overlay-copy')!;
   let primary = resume;
   const overlay = document.getElementById('race-overlay')!;
+  const reader = document.getElementById('result-reader')!;
+  // Keep the browser's native scrolling keys when the reader itself has
+  // focus, rather than letting the window-level driving shortcuts take them.
+  reader.addEventListener('keydown', event => {
+    if (event.target === reader && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Enter'].includes(event.key))
+      event.stopPropagation();
+  });
+  const summary = overlay.querySelector('.overlay-summary')!;
+  const actions = overlay.querySelector('.overlay-actions')!;
+  const rewards = document.getElementById('result-rewards')!;
+  const cloud = document.getElementById('result-cloud')!;
+  const portraitResults = matchMedia('(max-width: 760px) and (orientation: portrait)');
+  function setResultReader(enabled: boolean) {
+    if (enabled === overlay.hasAttribute('data-result-reader')) return;
+    const focused = document.activeElement;
+    const movingFocus = focused instanceof HTMLElement && [summary, rewards, cloud].some(node => node.contains(focused));
+    // Use the existing live receipt and account controls, not a second copy.
+    if (enabled) reader.append(summary, rewards, cloud);
+    else {
+      reader.after(summary);
+      actions.prepend(rewards);
+      actions.append(cloud);
+    }
+    reader.hidden = !enabled;
+    overlay.toggleAttribute('data-result-reader', enabled);
+    if (movingFocus && focused instanceof HTMLElement) focused.focus({ preventScroll: true });
+  }
+  function syncResultReader() {
+    setResultReader(portraitResults.matches && document.body.matches('[data-phase="finished"]:not([data-tutorial], [data-fold-axis])'));
+  }
+  portraitResults.addEventListener('change', syncResultReader);
+  window.addEventListener('foldablelayoutchange', syncResultReader);
   const widePodium = matchMedia('(min-width: 1200px) and (min-height: 850px) and (pointer: fine) and (forced-colors: none)');
   function setDesktopRail(enabled: boolean) {
     if (overlay.hasAttribute('data-action-rail') === enabled) return;
@@ -265,6 +297,7 @@ export function setupOverlayActions() {
       pauseTool.title = paused ? `${action} · Esc` : t('pause.title');
     },
     pause(practice: boolean, mode: string) {
+      setResultReader(false);
       setDesktopRail(false);
       resume.dataset.i18nAriaLabel = practice ? 'tutorial.resume.aria' : 'resume.aria';
       resume.querySelector<HTMLElement>('span')!.dataset.i18n = practice ? 'tutorial.resume.label' : 'resume.label';
@@ -282,6 +315,7 @@ export function setupOverlayActions() {
       if (!document.querySelector('dialog[open]')) resume.focus({ preventScroll: true });
     },
     finish(settlement: Settlement, mode: string) {
+      syncResultReader();
       setDesktopRail(false);
       resume.hidden = leave.hidden = photo.hidden = map.hidden = true;
       again.hidden = links.hidden = false;
@@ -291,6 +325,6 @@ export function setupOverlayActions() {
       setPrimary(settlement.intermediateStage ? nextStage : settlement.next ? nextTrack :
         settlement.series.cup || mode === 'free' ? choose : again);
     },
-    focus() { syncDesktopRail(); primary.focus({ preventScroll: true }); },
+    focus() { syncDesktopRail(); reader.scrollTop = 0; primary.focus({ preventScroll: true }); },
   };
 }

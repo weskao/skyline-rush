@@ -9,6 +9,7 @@ import { evidenceLocales, evidenceSurfaces, evidenceViewports, modeGalleryGeomet
 test.skip(!process.env.MOTORSPORT_VISUAL, 'opt-in matched visual evidence');
 const smoke = process.env.MOTORSPORT_VISUAL_SMOKE === '1';
 const modesOnly = process.env.MOTORSPORT_VISUAL_MODES_ONLY === '1';
+const portraitResultsOnly = process.env.MOTORSPORT_VISUAL_PORTRAIT_RESULTS_ONLY === '1';
 test.use({ video: process.env.MOTORSPORT_VISUAL_VIDEO === '1' && !smoke ? 'on' : 'off' });
 const surfaces = {
   home: ['#intro', '.intro-actions', '#start-button', '#garage-button', '.lobby-race-heading', '#lobby-mode-options'],
@@ -89,54 +90,58 @@ for (const viewport of evidenceViewports) for (const locale of evidenceLocales) 
           await capture(page, info, 'modes', records);
           return;
         }
-        await capture(page, info, 'home', records);
-        await page.locator('#settings-button').click();
-        await settled(page.locator('#settings-panel'));
-        await capture(page, info, 'settings', records);
-        await page.locator('#settings-close').click();
-        await expect(page.locator('#settings-panel')).toBeHidden();
-        await openLobbyModes(page);
-        await capture(page, info, 'modes', records);
-        const mode = page.locator('#lobby-modes-toggle');
-        if (await mode.getAttribute('aria-expanded') === 'true') {
-          // The compact gallery hides its Home opener and Track row while open.
-          // Older revisions can still close the inline picker using its toggle.
-          const back = page.locator('#mode-gallery-back');
-          if (await back.isVisible()) await back.click();
-          else await mode.click();
-          await expect(mode).toHaveAttribute('aria-expanded', 'false');
+        if (!portraitResultsOnly) {
+          await capture(page, info, 'home', records);
+          await page.locator('#settings-button').click();
+          await settled(page.locator('#settings-panel'));
+          await capture(page, info, 'settings', records);
+          await page.locator('#settings-close').click();
+          await expect(page.locator('#settings-panel')).toBeHidden();
+          await openLobbyModes(page);
+          await capture(page, info, 'modes', records);
+          const mode = page.locator('#lobby-modes-toggle');
+          if (await mode.getAttribute('aria-expanded') === 'true') {
+            // The compact gallery hides its Home opener and Track row while open.
+            // Older revisions can still close the inline picker using its toggle.
+            const back = page.locator('#mode-gallery-back');
+            if (await back.isVisible()) await back.click();
+            else await mode.click();
+            await expect(mode).toHaveAttribute('aria-expanded', 'false');
+          }
+          await page.locator('#lobby-tracks-toggle').click();
+          await settled(page.locator('#track-chooser'));
+          // A settled dialog animation does not guarantee its native lazy teasers have decoded.
+          await expect.poll(() => page.locator('#track-chooser .track-preview img').evaluateAll(images => {
+            const list = document.querySelector('#track-chooser .track-select').getBoundingClientRect();
+            const visible = images.filter(image => {
+              const box = image.getBoundingClientRect();
+              return box.width > 0 && box.height > 0 && box.bottom > list.top && box.top < list.bottom
+                && box.right > list.left && box.left < list.right;
+            });
+            return visible.length > 0 && visible.every(image => image.complete && image.naturalWidth > 0);
+          }), { timeout: ciTimeout(20_000), message: 'The visible authored track artwork has loaded' }).toBe(true);
+          await capture(page, info, 'tracks', records);
+          await page.locator('#track-choose-close').click();
+          await expect(page.locator('#track-chooser')).toBeHidden();
+          await openGarage(page);
+          await settled(page.locator('#garage-screen'));
+          await capture(page, info, 'garage', records);
+          await page.locator('#garage-studio-open').click();
+          await expect(page.locator('#garage-preview')).toHaveAttribute('data-car-in-frame', 'true');
+          await capture(page, info, 'studio', records);
+          await page.locator('#garage-studio-back').click();
+          await page.locator('#garage-close').click();
+          await expect(page.locator('#garage-screen')).toBeHidden();
+          await waitForWorldFrame(page);
         }
-        await page.locator('#lobby-tracks-toggle').click();
-        await settled(page.locator('#track-chooser'));
-        // A settled dialog animation does not guarantee its native lazy teasers have decoded.
-        await expect.poll(() => page.locator('#track-chooser .track-preview img').evaluateAll(images => {
-          const list = document.querySelector('#track-chooser .track-select').getBoundingClientRect();
-          const visible = images.filter(image => {
-            const box = image.getBoundingClientRect();
-            return box.width > 0 && box.height > 0 && box.bottom > list.top && box.top < list.bottom
-              && box.right > list.left && box.left < list.right;
-          });
-          return visible.length > 0 && visible.every(image => image.complete && image.naturalWidth > 0);
-        }), { timeout: ciTimeout(20_000), message: 'The visible authored track artwork has loaded' }).toBe(true);
-        await capture(page, info, 'tracks', records);
-        await page.locator('#track-choose-close').click();
-        await expect(page.locator('#track-chooser')).toBeHidden();
-        await openGarage(page);
-        await settled(page.locator('#garage-screen'));
-        await capture(page, info, 'garage', records);
-        await page.locator('#garage-studio-open').click();
-        await expect(page.locator('#garage-preview')).toHaveAttribute('data-car-in-frame', 'true');
-        await capture(page, info, 'studio', records);
-        await page.locator('#garage-studio-back').click();
-        await page.locator('#garage-close').click();
-        await expect(page.locator('#garage-screen')).toBeHidden();
-        await waitForWorldFrame(page);
         await page.locator('#start-button').click();
         await expect(page.locator('body')).toHaveAttribute('data-phase', 'countdown', { timeout: ciTimeout(60_000) });
         await expect(page.locator('#countdown')).toBeVisible();
         await expect(page.locator('#countdown-number')).toHaveText('3');
-        await capture(page, info, 'countdown', records);
-        expect(records.at(-1).simulation.countdown).toBe(3);
+        if (!portraitResultsOnly) {
+          await capture(page, info, 'countdown', records);
+          expect(records.at(-1).simulation.countdown).toBe(3);
+        }
         await page.evaluate(() => {
           window.__motorsportCaptureCountdown = false;
           window.gameplay.race.countdown = .01;
@@ -144,18 +149,20 @@ for (const viewport of evidenceViewports) for (const locale of evidenceLocales) 
         await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(60_000) });
         // Early racing still shows GO. Compare the unobstructed HUD separately from the countdown.
         await expect(page.locator('#countdown')).toBeHidden({ timeout: ciTimeout(30_000) });
-        await capture(page, info, 'race', records);
-        await page.evaluate(() => { window.gameplay.race.player.speed = 60; });
-        await page.keyboard.down('Space');
-        try {
-          await expect.poll(() => page.evaluate(() => window.gameplay.race.player.altitude)).toBeGreaterThan(3);
-          await capture(page, info, 'flight', records);
-        } finally { await page.keyboard.up('Space'); }
-        await page.locator('#pause-button').click();
-        await settled(page.locator('.overlay-content'));
-        await capture(page, info, 'pause', records);
-        await page.locator('#resume-button').click();
-        await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
+        if (!portraitResultsOnly) {
+          await capture(page, info, 'race', records);
+          await page.evaluate(() => { window.gameplay.race.player.speed = 60; });
+          await page.keyboard.down('Space');
+          try {
+            await expect.poll(() => page.evaluate(() => window.gameplay.race.player.altitude)).toBeGreaterThan(3);
+            await capture(page, info, 'flight', records);
+          } finally { await page.keyboard.up('Space'); }
+          await page.locator('#pause-button').click();
+          await settled(page.locator('.overlay-content'));
+          await capture(page, info, 'pause', records);
+          await page.locator('#resume-button').click();
+          await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
+        }
         await page.evaluate(() => {
           const race = window.gameplay.race;
           race.elapsed = 80;
@@ -183,7 +190,8 @@ for (const viewport of evidenceViewports) for (const locale of evidenceLocales) 
       } finally {
         writeFileSync(info.outputPath('visual-records.json'), JSON.stringify({ sha: process.env.GITHUB_SHA ?? 'local', viewport, locale, records }, null, 2));
       }
-      expect(records.map(record => record.surface).sort()).toEqual([...evidenceSurfaces].sort());
+      const expected = portraitResultsOnly ? ['results', 'results-ordinary'] : evidenceSurfaces;
+      expect(records.map(record => record.surface).sort()).toEqual([...expected].sort());
     });
   });
 }
