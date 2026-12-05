@@ -16,6 +16,8 @@ test('desktop track shelf places Back and broad environment tabs above the origi
   const caption = gallery.locator('#track-chooser-title');
   const filters = gallery.locator('.track-gallery-filters button');
   await expect(filters).toHaveCount(6);
+  const tiles = gallery.locator('.track-card-shell');
+  await expect(filters.first().locator('.track-filter-count')).toHaveText(String(await tiles.count()));
   const [b, c, first, last, shelf] = await Promise.all([
     back, caption, filters.first(), filters.last(), gallery.locator('.track-select'),
   ].map(locator=>locator.boundingBox()));
@@ -32,6 +34,9 @@ test('desktop track shelf places Back and broad environment tabs above the origi
   await city.focus();
   await page.keyboard.press('Enter');
   await expect(city).toHaveAttribute('aria-pressed','true');
+  const matching = await gallery.locator('.track-card-shell:visible').count();
+  expect(matching).toBeGreaterThan(0);
+  await expect(city.locator('.track-filter-count')).toHaveText(String(matching));
   expect(await gallery.locator('.track-card-select[aria-pressed="true"]').getAttribute('data-track')).toBe(before);
   if (process.env.MOTORSPORT_VISUAL) await page.screenshot({path:info.outputPath('desktop-track-shelf.png'),scale:'css'});
   await back.click();

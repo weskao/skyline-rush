@@ -1,0 +1,34 @@
+/* Count actual catalog entries, not unlocks. Keep amber for the staged track
+   and cyan for the view filter so changing view never reads as selecting a route. */
+@media (min-width: 1200px) and (min-height: 701px) {
+  #track-chooser .track-gallery-filters button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+  #track-chooser .track-filter-count {
+    min-inline-size: 21px;
+    padding: 2px 4px;
+    border: 1px solid currentColor;
+    border-radius: 5px;
+    text-align: center;
+    font-size: 11px;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (forced-colors: none) {
+    #track-chooser .track-filter-count { color: #a9d1e7; background: #080f1ebd; }
+    #track-chooser .track-gallery-filters button[aria-pressed="true"] {
+      --filter-rim: linear-gradient(145deg, #efffff, #4eeafa 38%, #0f678e 80%, #8ceaff);
+      --filter-face: linear-gradient(148deg, #204e69, #10263c 68%);
+      color: #e5faff;
+      filter: drop-shadow(0 0 5px #44d7f266);
+    }
+    #track-chooser .track-gallery-filters button[aria-pressed="true"] .track-filter-count {
+      color: #dcfaff;
+      background: #105575;
+    }
+  }
+}

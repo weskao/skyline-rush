@@ -4,12 +4,16 @@ import { RACE_TRACKS } from './game.js';
 import { UPCOMING_TRACKS } from './upcoming-tracks.ts';
 import type { Locale } from './i18n.ts';
 import { icons, ICON_ATTRS } from './icons.ts';
-import { TRACK_GALLERY_FILTERS } from './track-gallery-filters.ts';
+import { matchesTrackGalleryFilter, TRACK_GALLERY_FILTERS } from './track-gallery-filters.ts';
 import CloseButton from './CloseButton.vue';
 import MotorsportArtIcon from './MotorsportArtIcon.vue';
 
 defineProps<{ locale: Locale }>();
 const BASE_URL = import.meta.env.BASE_URL;
+const galleryTracks = [...Object.keys(RACE_TRACKS), ...Object.keys(UPCOMING_TRACKS)];
+const filterCounts = Object.fromEntries(TRACK_GALLERY_FILTERS.map(filter => [
+  filter, galleryTracks.filter(id => matchesTrackGalleryFilter(id, filter)).length,
+]));
 // The poster replaces only the large gallery crop. Briefings and compact cards still use the panorama.
 const PORTRAIT_GALLERY = '(min-width: 1200px) and (min-height: 701px)';
 const UPCOMING_DESKTOP_POSTERS = new Set([
@@ -48,7 +52,11 @@ function fallbackTeaser(event: Event, id: string) {
     </header>
     <div class="track-gallery-filters" role="group" aria-label="Track environment" data-i18n-aria-label="track.filter.heading">
       <button v-for="filter in TRACK_GALLERY_FILTERS" :key="filter" type="button" :data-track-filter="filter"
-        :data-i18n="'track.filter.' + filter" :aria-pressed="filter === 'all'" aria-controls="lobby-track-options"></button>
+        :aria-pressed="filter === 'all'" aria-controls="lobby-track-options"
+        :aria-description="locale === 'zh-TW' ? `${filterCounts[filter]} 條賽道` : `${filterCounts[filter]} tracks`">
+        <span :data-i18n="'track.filter.' + filter"></span>
+        <small class="track-filter-count" aria-hidden="true">{{ filterCounts[filter] }}</small>
+      </button>
     </div>
     <div class="track-gallery-browse" role="group" aria-label="Browse tracks" data-i18n-aria-label="track.browse">
       <button id="track-gallery-prev" type="button" aria-label="Previous tracks" data-i18n-aria-label="track.browsePrevious" aria-controls="lobby-track-options" aria-disabled="true"><svg v-bind="ICON_ATTRS" v-html="icons.left"></svg></button>
@@ -70,3 +78,5 @@ function fallbackTeaser(event: Event, id: string) {
     <footer class="track-chooser-footer"><div aria-live="polite"><img id="track-choose-art" alt="" loading="lazy" decoding="async" width="320" height="200"><button type="button" id="track-choose-map" class="track-route-map route-preview-trigger" aria-haspopup="dialog" aria-controls="route-map-preview" data-i18n-aria-label="route.zoom"></button><div><span class="track-mobile-kicker" aria-hidden="true">{{ locale === 'zh-TW' ? '賽道簡報' : 'ROUTE BRIEF' }}</span><strong id="track-choose-selection"></strong><small id="track-choose-state"></small><small id="track-choose-pack-version"></small><small id="track-choose-brief"></small></div><p id="track-choose-best" hidden><svg v-bind="ICON_ATTRS" v-html="icons.trophy"></svg><small data-i18n="track.classicBest"></small><time></time></p></div><span id="track-choose-pack-summary" role="status" aria-live="polite" tabindex="-1"></span><button type="button" id="track-choose-download-all" hidden><svg class="track-bulk-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle class="track-pack-ring-base" cx="20" cy="20" r="15.9155"/><circle class="track-pack-ring-fill" cx="20" cy="20" r="15.9155"/><g class="track-pack-download-glyph" transform="translate(8 8)" v-html="icons.download"></g><path class="track-pack-update-glyph" d="M28 15a9 9 0 1 0 1 10M28 9v7h-7"/><path class="track-pack-ready-glyph" d="m12 20 5 5 11-12"/></svg><span class="track-download-label">Download all</span></button><button type="button" id="track-choose-confirm"><span>Confirm track</span><svg data-confirm-icon="arrow" v-bind="ICON_ATTRS" v-html="icons.arrow"></svg><MotorsportArtIcon data-confirm-icon="download" name="download" :size="18" fallback="↓" /><svg data-confirm-icon="refresh" v-bind="ICON_ATTRS"><path d="M20 10a8 8 0 1 0 .5 5M20 4v6h-6"/></svg></button></footer>
   </dialog>
 </template>
+
+<style src="./track-gallery-color.css"></style>
