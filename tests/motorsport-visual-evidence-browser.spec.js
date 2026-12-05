@@ -8,6 +8,7 @@ import { evidenceLocales, evidenceSurfaces, evidenceViewports, modeGalleryGeomet
 
 test.skip(!process.env.MOTORSPORT_VISUAL, 'opt-in matched visual evidence');
 const smoke = process.env.MOTORSPORT_VISUAL_SMOKE === '1';
+const garageOnly = process.env.MOTORSPORT_VISUAL_GARAGE_ONLY === '1';
 const modesOnly = process.env.MOTORSPORT_VISUAL_MODES_ONLY === '1';
 const portraitResultsOnly = process.env.MOTORSPORT_VISUAL_PORTRAIT_RESULTS_ONLY === '1';
 test.use({ video: process.env.MOTORSPORT_VISUAL_VIDEO === '1' && !smoke ? 'on' : 'off' });
@@ -85,6 +86,14 @@ for (const viewport of evidenceViewports) for (const locale of evidenceLocales) 
         await waitForWorldFrame(page);
         await page.evaluate(() => document.fonts.ready);
         await expect(page.locator('html')).toHaveAttribute('lang', locale);
+        if (garageOnly) {
+          await expect.poll(() => page.evaluate(() => window.gameScene.player.children
+            .find(part => part.userData.garageModel)?.userData.garageModel)).toBe('roadster2');
+          await openGarage(page);
+          await expect(page.locator('#garage-preview')).toHaveAttribute('data-car-in-frame', 'true');
+          await capture(page, info, 'garage', records);
+          return;
+        }
         if (modesOnly) {
           await openLobbyModes(page);
           await capture(page, info, 'modes', records);

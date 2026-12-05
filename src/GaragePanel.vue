@@ -31,12 +31,15 @@ const section = ref<(typeof sections)[number]>('cars');
 const storeActive = computed(() => section.value === 'store');
 const catalog = ref<HTMLElement>();
 const claimable = ref(0);
-const largePointerScreen = ref(false);
-const desktopRail = computed(() => largePointerScreen.value && garageStudioView.page === 'home');
+const navLocation = ref<'desktop' | 'portrait' | null>(null);
+const navTarget = computed(() => navLocation.value && garageStudioView.page === 'home'
+  ? `#garage-${navLocation.value}-nav` : null);
 const nav = ref<HTMLElement>();
 let desktopQuery: MediaQueryList | undefined;
-function syncDesktopRail() {
-  largePointerScreen.value = desktopQuery?.matches === true && !document.body.hasAttribute('data-fold-axis');
+let portraitQuery: MediaQueryList | undefined;
+function syncNavigationPlacement() {
+  navLocation.value = document.body.hasAttribute('data-fold-axis') ? null
+    : desktopQuery?.matches ? 'desktop' : portraitQuery?.matches ? 'portrait' : null;
 }
 function selectSection(next: typeof section.value, force = false): void {
   if (section.value !== next) {
@@ -63,7 +66,7 @@ function followEmbeddedNavigation(page: 'home' | 'store' | 'collection') {
   resetCatalogScroll();
 }
 const storeIcon = collectibleIconUrl('cart-panel');
-watch(desktopRail, () => {
+watch(navTarget, () => {
   const active = document.activeElement;
   if (active instanceof HTMLElement && nav.value?.contains(active)) {
     void nextTick(() => { if (nav.value?.contains(active)) active.focus({ preventScroll: true }); });
@@ -71,13 +74,16 @@ watch(desktopRail, () => {
 });
 onMounted(() => {
   desktopQuery = matchMedia('(min-width: 1200px) and (min-height: 760px) and (orientation: landscape) and (pointer: fine)');
-  desktopQuery.addEventListener('change', syncDesktopRail);
-  window.addEventListener('foldablelayoutchange', syncDesktopRail);
-  syncDesktopRail();
+  portraitQuery = matchMedia('(min-width: 390px) and (max-width: 550px) and (min-height: 780px) and (orientation: portrait) and (pointer: coarse)');
+  desktopQuery.addEventListener('change', syncNavigationPlacement);
+  portraitQuery.addEventListener('change', syncNavigationPlacement);
+  window.addEventListener('foldablelayoutchange', syncNavigationPlacement);
+  syncNavigationPlacement();
 });
 onUnmounted(() => {
-  desktopQuery?.removeEventListener('change', syncDesktopRail);
-  window.removeEventListener('foldablelayoutchange', syncDesktopRail);
+  desktopQuery?.removeEventListener('change', syncNavigationPlacement);
+  portraitQuery?.removeEventListener('change', syncNavigationPlacement);
+  window.removeEventListener('foldablelayoutchange', syncNavigationPlacement);
 });
 let unsubscribe: (() => void) | undefined;
 onMounted(() => {
@@ -129,7 +135,7 @@ const isPreviewingPaint = (id: string): boolean =>
       <button id="garage-studio-open" v-show="garageStudioView.page === 'home'" type="button" class="garage-entry garage-inspect-toggle"><MotorsportArtIcon name="inspect" fallback="⌕" /><span>{{ copy.open }}</span></button>
       <button v-show="garageStudioView.page === 'studio'" id="garage-studio-back" type="button" class="garage-inspect-toggle" :aria-label="copy.back"><MotorsportArtIcon name="inspect" fallback="⌕" /><span>{{ copy.back }}</span></button>
       <CloseButton id="garage-close" label="Close garage" data-i18n-aria-label="garage.close"><CollectibleIcon name="close" /></CloseButton></header>
-    <div id="garage-desktop-nav" v-show="desktopRail"></div>
+    <div id="garage-desktop-nav" v-show="navTarget === '#garage-desktop-nav'"></div>
     <div class="garage-layout" :data-active-section="section" :data-demo-store="wave3DemoEnabled && section === 'store' ? '' : undefined"
       :data-demo-catalog="wave3DemoEnabled && (section === 'store' || section === 'collection') ? '' : undefined">
       <section class="garage-visual" :aria-label="copy.showroom">
@@ -184,7 +190,7 @@ const isPreviewingPaint = (id: string): boolean =>
         </nav>
       </section>
       <aside class="garage-collection">
-        <Teleport to="#garage-desktop-nav" :disabled="!desktopRail" defer>
+        <Teleport :to="navTarget ?? '#garage-desktop-nav'" :disabled="!navTarget" defer>
         <nav ref="nav" class="garage-section-nav" :aria-label="locale === 'zh-TW' ? '車庫分類' : 'Garage sections'">
           <button v-for="id in sections" v-show="id !== 'collection' || wave3DemoEnabled"
             :key="id" type="button" :data-garage-section="id" :aria-pressed="section === id"
@@ -256,6 +262,7 @@ const isPreviewingPaint = (id: string): boolean =>
         </footer>
       </aside>
     </div>
+    <div id="garage-portrait-nav" v-show="navTarget === '#garage-portrait-nav'"></div>
   </dialog>
 </template>
 
@@ -362,3 +369,4 @@ const isPreviewingPaint = (id: string): boolean =>
 
 <style src="./garage-section-layout.css"></style>
 <style src="./garage-preview-controls.css"></style>
+<style src="./garage-portrait-navigation.css"></style>
