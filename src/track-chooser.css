@@ -677,3 +677,6 @@ body[data-phase="paused"] #pause-route-map {
     outline: 2px solid Highlight; outline-offset: 2px;
   }
 }
+
+/* Only programmatic card focus pauses snapping; native browse and drag keep their own momentum. */
+body:not([data-fold-axis]) #track-chooser[open] .track-select[data-track-gliding] { scroll-snap-type: none; }

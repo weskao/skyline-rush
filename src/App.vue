@@ -184,7 +184,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
         <div class="race-mode-tabs" id="lobby-mode-options">
           <ModeGalleryHeading />
           <button type="button" data-race-mode="classic" aria-pressed="true"><RaceModeGlyph mode="classic" /><span data-i18n="mode.classic">Classic Race</span></button>
-          <button type="button" data-race-mode="time" aria-pressed="false"><RaceModeGlyph mode="time" /><span data-i18n="mode.time">Time Attack</span></button>
+          <button type="button" data-race-mode="endless" data-mode-plate="time" aria-pressed="false"><RaceModeGlyph mode="endless" featured /><span data-i18n="mode.endless">Endless Highway</span></button>
           <button type="button" data-race-mode="elimination" aria-pressed="false"><RaceModeGlyph mode="elimination" /><span data-i18n="mode.elimination">Elimination</span></button>
           <p id="mode-gallery-description" class="mode-gallery-description"></p>
           <h3 class="mode-gallery-section" data-i18n="mode.galleryMore">More race modes</h3>
@@ -194,7 +194,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
           <button type="button" data-race-mode="checkpoint" aria-pressed="false"><RaceModeGlyph mode="checkpoint" /><span data-i18n="mode.checkpoint">Checkpoint Rush</span></button>
           <button type="button" data-race-mode="cup" aria-pressed="false"><RaceModeGlyph mode="cup" /><span data-i18n="mode.cup">Championship Cup</span></button>
           <button type="button" data-race-mode="stunt" aria-pressed="false"><RaceModeGlyph mode="stunt" /><span data-i18n="mode.stunt">Stunt Attack</span></button>
-          <button type="button" data-race-mode="endless" aria-pressed="false"><RaceModeGlyph mode="endless" /><span data-i18n="mode.endless">Endless Highway</span></button>
+          <button type="button" data-race-mode="time" data-mode-plate="endless" aria-pressed="false"><RaceModeGlyph mode="time" /><span data-i18n="mode.time">Time Attack</span></button>
           <button type="button" data-race-mode="circuit" aria-pressed="false"><RaceModeGlyph mode="circuit" /><span data-i18n="mode.circuit">Circuit Race</span></button>
           <button type="button" data-race-mode="eventlab" aria-pressed="false"><RaceModeGlyph mode="eventlab" /><span data-i18n="mode.eventlab">Event Lab</span></button>
         </div>

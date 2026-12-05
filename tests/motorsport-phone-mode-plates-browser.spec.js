@@ -3,7 +3,7 @@ import { openLobbyModes } from './helpers/home-lobby.js';
 import { expect, gotoHome, test } from './helpers/test.js';
 
 const heading = '#lobby-mode-options > .mode-gallery-heading';
-const featured = ['classic', 'time', 'elimination'];
+const featured = ['classic', 'endless', 'elimination'];
 
 async function plate(button) {
   return button.evaluate(tile => {

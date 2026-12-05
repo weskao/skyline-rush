@@ -120,15 +120,15 @@
   }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button > svg { width: 24px; height: 24px; }
   /* The first three real modes are the lead cards; keeping their DOM order also keeps keyboard order. */
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]) {
     min-height: 112px; grid-template-rows: 38px auto; align-content: end; gap: 10px; padding: 10px 5px 12px;
     font-size: clamp(13px, 1.1vw, 16px);
   }
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]) > svg {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]) > svg {
     width: 36px; height: 36px;
   }
   @media (forced-colors: none) {
-    body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]) {
+    body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]) {
       --mode-art-color: #38aac5;
       background:
         linear-gradient(to top, #0a1423 21%, #101a2ba6 48%, transparent 75%),
@@ -136,9 +136,9 @@
         radial-gradient(ellipse at 22% 16%, color-mix(in srgb, var(--mode-art-color), #12253b 55%), #12253b 75%);
     }
     body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button[data-race-mode="classic"] { --mode-art-color: #82cbe1; }
-    body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button[data-race-mode="time"] { --mode-art-color: #686ffe; }
+    body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button[data-mode-plate="time"] { --mode-art-color: #686ffe; }
     body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button[data-race-mode="elimination"] { --mode-art-color: #d45063; }
-    body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"])[aria-pressed="true"] { --mode-art-color: var(--motorsport-action); }
+    body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"])[aria-pressed="true"] { --mode-art-color: var(--motorsport-action); }
     body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button[aria-pressed="true"] {
       box-shadow: inset 0 -3px var(--motorsport-action), inset 0 0 0 1px #ff82486b;
     }
@@ -194,12 +194,12 @@
     background: var(--motorsport-base);
     border: 1px solid #527189; border-radius: 12px;
   }
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]) {
     min-height: clamp(196px, 25vh, 276px);
     grid-template-rows: auto auto; align-content: center; gap: 16px; padding: 16px 8px;
     font-size: clamp(21px, 2vw, 30px);
   }
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]) > svg {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]) > svg {
     width: 52px; height: 52px;
   }
 }

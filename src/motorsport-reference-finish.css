@@ -90,13 +90,13 @@
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button[data-race-mode="classic"] {
     --featured-mode-image: url('/feature-assets/race-lobby/featured-classic@3x.webp');
   }
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button[data-race-mode="time"] {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button[data-mode-plate="time"] {
     --featured-mode-image: url('/feature-assets/race-lobby/featured-time@3x.webp');
   }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button[data-race-mode="elimination"] {
     --featured-mode-image: url('/feature-assets/race-lobby/featured-elimination@3x.webp');
   }
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]) {
     --mode-cut: polygon(11% 0, 100% 0, 89% 100%, 0 100%);
     --mode-plate: linear-gradient(145deg, #95afc9, #405f7c 54%, #8396ab);
     position: relative; isolation: isolate;
@@ -106,20 +106,20 @@
     border-color: transparent; background: none; box-shadow: none;
     color: #faf8ef; text-shadow: 0 2px 3px #071019;
   }
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"])[aria-pressed="true"] {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"])[aria-pressed="true"] {
     --mode-plate: linear-gradient(145deg, #fff0b0, #ffae52 42%, #a64b20 74%, #ffb757);
     border-color: transparent; box-shadow: none;
     filter: drop-shadow(0 0 7px #f88e4d8a);
   }
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"])::before,
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"])::after {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"])::before,
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"])::after {
     content: ''; position: absolute; pointer-events: none;
     clip-path: var(--mode-cut);
   }
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"])::before {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"])::before {
     inset: 0; z-index: -2; background: var(--mode-plate);
   }
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"])::after {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"])::after {
     inset: 2px; z-index: -1;
     background:
       linear-gradient(180deg, #080f1bf2 1%, #0b1626bd 37%, #0b172938 60%, #0b162569 100%),
@@ -149,11 +149,11 @@
     background: linear-gradient(155deg, #ffd494, #e77437 55%, #96431f);
     clip-path: polygon(0 0, 6px 0, 13px 50%, 6px 100%, 0 100%, 7px 50%, 0 0, 12px 0, 18px 0, 26px 50%, 18px 100%, 12px 100%, 19px 50%, 12px 0);
   }
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]) {
     min-height: clamp(330px, 38vh, 410px);
     font-size: clamp(27px, 2.15vw, 40px);
   }
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"])::after {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"])::after {
     background:
       linear-gradient(180deg, #080f1bf3 0%, #0b1626c7 29%, #0b16266e 45%, #0b17291f 64%, #0b16255c 100%),
       var(--featured-mode-image) center bottom / max(100%, 390px) auto no-repeat, #0c1828;
@@ -1066,7 +1066,7 @@
   }
 }
 @media (min-width: 1400px) and (min-height: 860px) and (pointer: fine) and (forced-colors: none) {
-  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"])[aria-pressed="true"] {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"])[aria-pressed="true"] {
     --mode-plate: linear-gradient(145deg, #fff2bb 0%, #ffd383 24%, #f47c37 45%, #aa4618 72%, #ffba62 100%);
     filter: drop-shadow(0 0 11px #f88e4dae);
     &::after {
@@ -1131,11 +1131,11 @@
     #track-choose-download-all:not(:disabled):hover { --pack-rim: #b1e6f7; }
     #track-choose-download-all[data-pack-state="error"]:not(:disabled):hover { --pack-rim: #ffcf93; }
     @media (min-width: 1200px) and (min-height: 760px) {
-      body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]):not(:disabled, [aria-pressed="true"]):hover {
+      body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]):not(:disabled, [aria-pressed="true"]):hover {
         --mode-plate: linear-gradient(154deg, #e3f7ff, #69b9d7 40%, #2f5774 72%, #9bcadd);
         filter: drop-shadow(0 0 6px #75bcde6b);
       }
-      body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]):not(:disabled, [aria-pressed="true"]):hover::after {
+      body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]):not(:disabled, [aria-pressed="true"]):hover::after {
         filter: brightness(1.12);
       }
     }

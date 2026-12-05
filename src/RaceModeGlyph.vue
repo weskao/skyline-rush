@@ -2,11 +2,11 @@
 import { ref } from 'vue';
 import { ICON_ATTRS } from './icons.ts';
 import { MODE_ART } from './lobby-art.ts';
-const props = defineProps<{ mode: keyof typeof MODE_ART }>();
+const props = defineProps<{ mode: keyof typeof MODE_ART; featured?: boolean }>();
 const decoded = ref(false);
 // Warm only the three lead cards while the gallery is closed. The lower
 // grid can still wait for scrolling and always has its vector fallback.
-const featured = ['classic', 'time', 'elimination'].includes(props.mode);
+const featured = props.featured || ['classic', 'elimination'].includes(props.mode);
 const source = `${import.meta.env.BASE_URL}feature-assets/race-lobby/mode-icons/${props.mode}@3x.webp`;
 </script>
 

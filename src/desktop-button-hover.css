@@ -39,7 +39,7 @@
   /* The compact gallery does not use the large feature-poster hover treatment. */
   @media (width < 1200px) or (height < 760px) {
     #intro.lobby-compact #lobby-mode-options
-      button:is([data-race-mode="classic"], [data-race-mode="time"], [data-race-mode="elimination"]):hover:not(
+      button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]):hover:not(
         :disabled, :active, [aria-disabled="true"], [aria-pressed="true"], [inert], [inert] *
       ) {
       @media (forced-colors: none) { border-color: #a0e1f4; box-shadow: inset 0 0 0 1px #a0e1f461; }

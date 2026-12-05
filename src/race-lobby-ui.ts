@@ -66,7 +66,8 @@ function setupTrackGalleryBrowse(dialog: HTMLDialogElement, list: HTMLElement) {
   for (const [button, direction] of [[prev, -1], [next, 1]] as const) {
     button.addEventListener('click', () => {
       if (!dialog.open || button.getAttribute('aria-disabled') === 'true') return;
-      list.scrollBy({ left: direction * Math.round(list.clientWidth * .75) });
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('vfx-comfort');
+      list.scrollBy({ left: direction * Math.round(list.clientWidth * .75), behavior: calm ? 'instant' : 'smooth' });
       sync();
     });
   }

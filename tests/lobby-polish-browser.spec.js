@@ -56,10 +56,19 @@ test.describe('rotating a touch device on Home', () => {
       await expect(start).toBeInViewport({ ratio: 1 });
       const style = await start.evaluate(button => {
         const shine = getComputedStyle(button, '::after');
-        return { painted: shine.clipPath.startsWith('polygon('), pointerEvents: shine.pointerEvents, translate: shine.translate, animation: shine.animationName };
+        const bevel = getComputedStyle(button, '::before');
+        return { painted: shine.clipPath.startsWith('polygon('), pointerEvents: shine.pointerEvents, translate: shine.translate,
+          animation: shine.animationName, cue: bevel.animationName, iterations: bevel.animationIterationCount };
       });
-      expect(style).toEqual({ painted: true, pointerEvents: 'none', translate: 'none', animation: 'none' });
+      expect(style).toEqual({ painted: true, pointerEvents: 'none', translate: 'none', animation: 'none', cue: 'lobby-start-glint', iterations: '1' });
     }
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await start.evaluate(button => getComputedStyle(button, '::before').animationName)).toBe('none');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    expect(await start.evaluate(button => {
+      document.body.classList.add('vfx-comfort');
+      return getComputedStyle(button, '::before').animationName;
+    })).toBe('none');
   });
 });
 

@@ -17,7 +17,7 @@ for (const profile of [
       const gallery = page.locator('#lobby-mode-options');
       // The three visible featured cards should never flash the generic fallback
       // when the player opens the gallery; scrolling can still load the lower grid.
-      const featured = gallery.locator('button:is([data-race-mode=classic], [data-race-mode=time], [data-race-mode=elimination]) .mode-glyph');
+      const featured = gallery.locator('button:is([data-race-mode=classic], [data-mode-plate=time], [data-race-mode=elimination]) .mode-glyph');
       await expect(featured).toHaveCount(3);
       for (const icon of await featured.all()) {
         await expect(icon.locator('img')).toHaveAttribute('loading', 'eager');

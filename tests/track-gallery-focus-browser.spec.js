@@ -27,6 +27,27 @@ const scrollPosition = shelf => shelf.evaluate(el => [el.scrollLeft, el.scrollTo
 test.describe('fine-pointer horizontal desktop gallery', () => {
   test.use({ viewport: { width: 1260, height: 800 }, reducedMotion: 'no-preference' });
 
+  test('a glide starts without a jump and yields immediately to manual input or reduced motion', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', comfortable: false })));
+    const { shelf, cards } = await openGallery(page);
+    const card = cards.nth(2);
+    const capture = await card.evaluate(node => {
+      const list = node.closest('.track-select');
+      const before = list.scrollLeft;
+      node.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+      const active = list.hasAttribute('data-track-gliding');
+      const after = list.scrollLeft;
+      const snap = getComputedStyle(list).scrollSnapType;
+      list.dispatchEvent(new WheelEvent('wheel', { deltaX: 40, bubbles: true }));
+      return { before, after, active, snap, released: !list.hasAttribute('data-track-gliding') };
+    });
+    expect(capture).toMatchObject({ before: 0, after: 0, active: true, snap: 'none', released: true });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await card.click();
+    await expect(shelf).not.toHaveAttribute('data-track-gliding', '');
+    await expect.poll(() => aligned(card, 'x')).toBe(true);
+  });
+
   test('click and keyboard center real posters, clamp the ends, and never change Home until Confirm', async ({ page }) => {
     test.setTimeout(ciTimeout(85_000));
     const { chooser, shelf, cards } = await openGallery(page);

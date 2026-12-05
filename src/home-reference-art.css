@@ -384,3 +384,14 @@ body.airflow-active[data-phase="ready"] #intro #start-button > span { line-heigh
   html[lang="zh-TW"] body[data-phase="ready"]:not([data-fold-axis], .airflow-active)
     #intro.lobby-compact :is(.intro-controls > div, .flight-tip) { font-size: 12px !important; }
 }
+
+/* A single gentle warm-up on the existing bevel, with no moving hit target. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  body[data-phase="ready"]:not(.airflow-active, .vfx-comfort) #intro.lobby-compact #start-button:not(:disabled)::before {
+    animation: lobby-start-glint 1.9s ease-in-out .35s 1;
+  }
+}
+@keyframes lobby-start-glint {
+  0%, 100% { filter: brightness(1); }
+  46% { filter: brightness(1.25); }
+}
