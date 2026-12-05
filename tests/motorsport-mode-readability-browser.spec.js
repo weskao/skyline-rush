@@ -64,7 +64,7 @@ for (const [name, width, height, locale, segments] of layouts) {
       expect(await fontSize(heading)).toBeGreaterThanOrEqual(touch ? 18 : 26);
       expect(await fontSize(secondary)).toBeGreaterThanOrEqual(touch ? 14 : 17);
       await expect(gallery).toHaveCSS('background-image', /radial-gradient.+linear-gradient/);
-      if (name === 'short portrait' || name === 'short landscape') await expect(back).toBeFocused();
+      if (['short portrait', 'medium phone', 'short landscape'].includes(name)) await expect(back).toBeFocused();
       else await back.focus();
       await expect(heading).toBeInViewport({ ratio: 1 });
       const header = gallery.locator('.mode-gallery-heading');
@@ -80,6 +80,16 @@ for (const [name, width, height, locale, segments] of layouts) {
       await expect(back).toBeInViewport({ ratio: 1 });
       await expect(done).toBeInViewport({ ratio: 1 });
       await expect(choice).toHaveAttribute('aria-pressed', 'true');
+      if (name === 'medium phone') {
+        // Before any locator scroll, the first real mode and the pinned Start
+        // must both have visible, independent native hit targets.
+        const hits = await page.evaluate(() => ['#lobby-mode-options [data-race-mode="classic"]', '#start-button'].every(selector => {
+          const el = document.querySelector(selector);
+          const b = el.getBoundingClientRect();
+          return b.width >= 44 && b.height >= 44 && el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+        }));
+        expect(hits).toBe(true);
+      }
       if (process.env.MOTORSPORT_VISUAL && (name === 'desktop' || name === 'portrait')) {
         await page.screenshot({ path: info.outputPath('mode-readable-open.png'), scale: 'css' });
       }

@@ -213,7 +213,8 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
       modeOptions.style.setProperty('--portrait-mode-gallery-max', size);
   };
   const setup = document.querySelector('.lobby-setup');
-  const smallPortrait = matchMedia('(max-width: 359px) and (max-height: 699px) and (orientation: portrait)');
+  const smallPortrait = matchMedia('(max-width: 359px) and (max-height: 699px) and (orientation: portrait), ' +
+    '(width >= 360px) and (width <= 430px) and (height >= 600px) and (height <= 735px) and (orientation: portrait)');
   const shortLandscape = matchMedia('(max-height: 500px) and (orientation: landscape) and (pointer: coarse)');
   window.addEventListener('resize', fitPortraitModes, { passive: true });
   setup?.addEventListener('scroll', fitPortraitModes, { passive: true });
