@@ -77,6 +77,7 @@ function onReaderKey(event: KeyboardEvent) {
     }
     body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats:has(> :nth-child(3):last-child, > :nth-child(4):last-child .result-trophy-art) > div {
       background: var(--motorsport-surface);
+      padding: 4px;
       border-radius: 4px;
       border-block-start: 1px solid var(--motorsport-edge);
     }
