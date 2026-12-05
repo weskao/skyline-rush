@@ -1,13 +1,18 @@
 import * as THREE from 'three';
 import {
   SKYFALL_COURSE, SKYFALL_GRAPH, SKYFALL_GROUND_PATH, SKYFALL_OBSTACLES,
-  getSkyfallEdgeLength, hasSkyfallRoadContact, sampleSkyfallRoad,
+  getSkyfallEdgeLength, hasSkyfallRoadContact,
   type SkyfallFrame,
 } from './skyfall-archipelago.ts';
 import { createRoadRunout } from '../road-runout.ts';
-import { routeSampleDistances } from '../course-route-frame.ts';
+import { routeSampleDistances, sampleVisualRoute } from '../course-route-frame.ts';
 
 type Tier = 'low' | 'medium' | 'high';
+function sampleSkyfallRoad(edgeId: string, localS: number): SkyfallFrame {
+  const f = sampleVisualRoute(SKYFALL_GRAPH, edgeId, localS);
+  return {point: {x:f.point[0],y:f.point[1],z:f.point[2]}, forward:[...f.forward],
+    right:[...f.right], up:[...f.up], width:f.width, bank:0, edgeId, localS:f.localS};
+}
 const framePoint = (f: SkyfallFrame, lateral = 0, height = 0) => new THREE.Vector3(
   f.point.x + f.right[0] * lateral + f.up[0] * height,
   f.point.y + f.right[1] * lateral + f.up[1] * height,
