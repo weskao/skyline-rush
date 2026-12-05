@@ -34,6 +34,16 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
   Vite cache); a rival's wheel rim crossed the frustum edge between the baseline and the reading.
   Wait for the camera to come to rest first: `pausedRace()` in `tests/helpers/traffic-browser.js`
   asserts it.
+  If the test only measures draw counts, the High Neon check uses a paused production snapshot at
+  the snapped chase pose for each count. This preserves the real mirror pass without waiting for
+  camera interpolation on slow runners. Keep live camera checks on the normal pause path.
+- **Check the icon actually painted.** Track pack update/retry controls use the WebP atlas
+  outside the progress ring. Seed a stale receipt and exercise an actual failed download; never
+  overwrite the asynchronously managed `data-pack-state` to assert a hidden SVG glyph.
+- **Store entry art loads when its tab is selected.** Keep inactive Garage art lazy, but promote
+  the entry and summary to eager when Store opens; the nested scroll area can otherwise defer them
+  indefinitely before the player sees the art or its localized fallback.
+
 
 - **A timed HUD element is measured in one browser task.** Callouts expire after ~1.2 s of race time, so rects and
   opacities read through separate Playwright calls can mix a live element with a stale one. Trap (2026-11-26, CI

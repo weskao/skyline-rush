@@ -18,13 +18,14 @@ for (const [name, viewport, hasTouch] of [
   ['landscape', { width: 844, height: 390 }, true],
 ]) test.describe(`presentation ${name}`, () => {
   test.use({ viewport, hasTouch });
-  test('track previews, countdown, pause and restart have interruptible motion', async ({ page }) => {
+  test('track teasers stay static while chooser, countdown and restart retain motion', async ({ page }) => {
     await open(page);
-    // Coming Soon cards reuse .track-preview for their thumbnail; only race tracks animate here.
+    // Coming Soon cards reuse .track-preview; count only playable-track selectors.
     await expect(page.locator('[data-track] .track-preview')).toHaveCount(Object.keys(RACE_TRACKS).length);
     await openLobbyTracks(page);
     await expect(page.locator('#track-chooser')).toHaveCSS('animation-name', 'chooser-in');
-    await expect(page.locator('[data-track] .track-preview').first()).toHaveCSS('animation-play-state', 'running');
+    // The redesign preserves original 3x teaser pixels without a perpetual zoom.
+    await expect(page.locator('[data-track] .track-preview').first()).toHaveCSS('animation-name', 'none');
     await page.locator('#track-choose-close').click();
     await page.evaluate(() => {
       window.uiMotion = [];
@@ -99,7 +100,8 @@ for (const [name, viewport, hasTouch] of [
     expect(await page.evaluate(() => window.uiMotion)).toContain('race-wipe');
     await expect(page.locator('#race-wipe')).toBeHidden();
     await expect(page.locator('#race-overlay')).toBeHidden();
-    await expect(page.locator('.track-preview').first()).toHaveCSS('animation-play-state', 'paused');
+    await expect(page.locator('#track-chooser')).toBeHidden();
+    await expect(page.locator('[data-track] .track-preview').first()).toHaveCSS('animation-name', 'none');
   });
 });
 

@@ -1,4 +1,4 @@
-import { test, expect } from './helpers/test.js';
+import { test, expect, gotoHome, waitForWorldFrame } from './helpers/test.js';
 import { clickLobbyOption } from './helpers/home-lobby.js';
 import { ciTimeout } from './helpers/ci.js';
 
@@ -14,7 +14,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       localStorage.setItem('skyline-rush-music', 'off');
       localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low' }));
     });
-    await page.goto('/');
+    await gotoHome(page);
+    await waitForWorldFrame(page);
     const preview = page.locator('#home-mode-preview');
     await expect(preview).toBeVisible();
     for (const mode of MODES) {

@@ -9,14 +9,18 @@ import { pausedRace, place } from './helpers/traffic-browser.js';
 const TRAFFIC_CALLS = 21, MIRROR_CALLS = 6, POOL = 108; // 108: Neon with the double-traffic daily modifier
 
 test('Neon traffic costs a fixed number of draw calls at any car count', async ({ gameplayPage: page, gameplayURL }) => {
-  await pausedRace(page, gameplayURL, 'neon');
-  const none = await place(page, 0, POOL);
+  // Neon’s High mirror pass is expensive in software WebGL. Use the real snapshot
+  // renderer at a fixed chase pose rather than waiting on hundreds of camera lerps.
+  const snapshot = { snapshot: true };
+  await pausedRace(page, gameplayURL, 'neon', snapshot);
+  const parked = shown => place(page, shown, POOL, snapshot);
+  const none = await parked(0);
   const calls = [];
-  for (const shown of [3, 12, 54, POOL]) calls.push(await place(page, shown, POOL) - none);
+  for (const shown of [3, 12, 54, POOL]) calls.push(await parked(shown) - none);
   // High draws Neon's wet streets, so its mirror pass redraws the lamps too (src/wet-reflection.ts).
   const fixed = TRAFFIC_CALLS + MIRROR_CALLS;
   expect(calls, 'traffic draw calls with 3, 12, 54 and 108 cars in view').toEqual([fixed, fixed, fixed, fixed]);
-  expect(await place(page, 0, POOL), 'no car in view draws nothing').toBe(none);
+  expect(await parked(0), 'no car in view draws nothing').toBe(none);
 });
 
 test.describe('High quality wet road', () => {

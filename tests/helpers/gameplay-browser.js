@@ -8,7 +8,12 @@ import { CARS } from '../../src/car-catalog.ts';
 export async function captureHooks(page, mainEdits = []) {
   await markStartupSeen(page);
   for (const [file, anchor, replacement] of [
-    ['main.js', 'let race = createRace();', 'let race = createRace(); window.gameplay = { get race() { return race; } };'],
+    ['main.js', 'let race = createRace();', `let race = createRace();
+      window.gameplay = { get race() { return race; }, drawPausedSnapshot() {
+        if (race.phase !== 'paused') return false;
+        world.resetRaceCamera();
+        return world.renderSnapshot(race, 0);
+      } };`],
     ['world.js', 'scene.add(player);', 'scene.add(player); window.gameScene = { scene, player, renderer, camera, composer, get rivals() { return rivals; } };'],
   ]) await page.route(url => url.pathname === `/src/${file}`, async route => {
     const response = await route.fetch();

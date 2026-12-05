@@ -1,4 +1,4 @@
-import { captureHooks, test } from './helpers/gameplay-browser.js';
+import { captureHooks, test, widenModelDeadline } from './helpers/gameplay-browser.js';
 import { openGarageSection } from './helpers/garage-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { expect } from '@playwright/test';
@@ -43,6 +43,9 @@ const attach = async (page, name) => {
 };
 
 test('Garage Home shows the Roadster GLB; wheels, wing, flight and paint follow the procedural car', async ({ page, gameplayURL }) => {
+  // The CPU-rendered dev fixture can stall GLB fetch/decode while Home warms up.
+  // Keep the real model and rig assertions; production timeout behavior is tested separately.
+  if (process.env.CI) await widenModelDeadline(page, true);
   const { requests, errors } = await prepare(page, gameplayURL);
   await page.locator('#garage-button').click();
   await expect(world(page)).toHaveAttribute('data-garage-model', 'model', { timeout: ciTimeout(20000) });
