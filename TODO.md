@@ -7118,4 +7118,6 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] 桌面賽道簡報預留兩行高度；從海岸切到冰霜峽谷時保持頁尾及鍵盤位置不動，長文字可換行、不裁切。
 - [x] 暫停時隱藏觸控 NITRO／FLY／BOOST 的殘留圖示；恢復比賽後圖示重新顯示，且保留 iOS 觸控按鈕盒與放開事件。
 - [ ] 補驗其餘對話框、細項與不同 HUD 編排的畫面遮擋；全矩陣不以代表視窗取代。
+- [x] 修正高直向手機遊戲模式頁的「完成」換行；返回、標題和完成都留在同一列，並保持遊戲原本的選取與焦點。
+- [x] [收尾比對紀錄](docs/designs/motorsport-ui-overhaul/closeout-review.md) 獨立列出搭配實際畫面、仍需檢查的參考稿差距，及預期不同的遊戲資料。
 - [ ] 完整視覺 A/B、實機及這次改動的 GitHub CI 另行驗收。

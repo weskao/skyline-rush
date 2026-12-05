@@ -83,7 +83,10 @@ for (const viewport of evidenceViewports) for (const locale of evidenceLocales) 
       const records = [];
       try {
         await waitForHome(page);
-        await waitForWorldFrame(page);
+        // Full native-resolution software WebGL can still be warming up after the ordinary UI
+        // assertion budget expires. Require the same real frame, never a placeholder screenshot.
+        await expect(page.locator('#world'), 'the native-resolution Home frame is presented')
+          .not.toHaveAttribute('data-frame-loading', /.*/, { timeout: ciTimeout(30_000) });
         await page.evaluate(() => document.fonts.ready);
         await expect(page.locator('html')).toHaveAttribute('lang', locale);
         if (garageOnly) {

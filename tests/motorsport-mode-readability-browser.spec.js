@@ -79,6 +79,20 @@ for (const [name, width, height, locale, segments] of layouts) {
       }
       await expect(back).toBeInViewport({ ratio: 1 });
       await expect(done).toBeInViewport({ ratio: 1 });
+      if (!segments) {
+        const headerLayout = await header.evaluate(el => {
+          const [back, title, done] = [...el.children].map(child => child.getBoundingClientRect());
+          const label = el.querySelector('#mode-gallery-done > span[data-i18n]');
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          return {
+            row: Math.abs(back.top + back.height / 2 - done.top - done.height / 2) <= 1,
+            titleBetween: title.left >= back.right && title.right <= done.left,
+            labelLines: [...range.getClientRects()].filter(rect => rect.width > 0).length,
+          };
+        });
+        expect(headerLayout).toEqual({ row: true, titleBetween: true, labelLines: 1 });
+      }
       await expect(choice).toHaveAttribute('aria-pressed', 'true');
       if (name === 'medium phone') {
         // The mode replaces Home interaction, even where Start was pinned.

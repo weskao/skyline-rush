@@ -52,7 +52,7 @@
 
 @media (min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait) {
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #lobby-mode-options > .mode-gallery-heading {
-    display: grid; grid-column: 1 / -1; grid-template-columns: 44px minmax(0, 1fr); align-items: center;
+    grid-column: 1 / -1;
     gap: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--motorsport-edge);
   }
   #lobby-mode-options > .mode-gallery-heading h2 { margin: 0; font: 800 17px/1.2 var(--font-display, system-ui); }
