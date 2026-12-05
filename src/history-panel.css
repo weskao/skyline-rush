@@ -244,3 +244,32 @@
   #history-screen .history-daily-rank { grid-row: span 2; align-self: start; }
   #history-screen .history-daily-ranks strong { grid-column: 2 / -1; }
 }
+
+#history-screen .history-medals-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 6px;
+  row-gap: 4px;
+  margin-bottom: 8px;
+  padding: 5px 2px;
+}
+#history-screen .history-medals-summary #achievement-status { margin: 0; text-align: end; }
+#history-screen .history-medals-summary progress {
+  grid-column: 1 / -1;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 11px;
+  accent-color: #60daf4;
+}
+@media (forced-colors: none) {
+  #history-screen .history-medals-summary progress { appearance: none; border: 0; border-radius: 8px; background: #233f53; }
+  #history-screen .history-medals-summary progress::-webkit-progress-bar { border-radius: 8px; background: #233f53; }
+  #history-screen .history-medals-summary progress::-webkit-progress-value { border-radius: 8px; background: linear-gradient(90deg, #207e9e, #72e1f7); }
+  #history-screen .history-medals-summary progress::-moz-progress-bar { border-radius: 8px; background: #60daf4; }
+}
+@container (max-width: 290px) {
+  #history-screen .history-medals-summary { grid-template-columns: auto minmax(0, 1fr); }
+  #history-screen .history-medals-summary #achievement-status { grid-column: 2; text-align: start; }
+}

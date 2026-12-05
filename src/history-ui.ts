@@ -169,10 +169,11 @@ export function createHistoryView({ getData, timeString }: HistoryDependencies) 
     const medalAwards = Object.fromEntries(MEDALS.map(id => [
       id, sessionMedals[id] ? t('medal.awarded', { date: shortDate(sessionMedals[id]) }) : null,
     ]));
+    const awardedMedalCount = Object.values(medalAwards).filter(Boolean).length;
     updateHistoryView({
-      medalAwards,
+      medalAwards, awardedMedalCount,
       medalNotAwarded: t('medal.notAwarded'),
-      achievementStatus: t('medal.count', { n: Object.keys(sessionMedals).length }),
+      achievementStatus: t('medal.count', { n: awardedMedalCount }),
     });
   }
   // Home status: today's challenge and the medal tally sit on the start screen instead of inside History.

@@ -112,8 +112,12 @@ const MEDALS = [['first-win', 'First victory', 'Win your first race'], ['clean-r
       </section>
       <section id="history-panel-medals" role="tabpanel" aria-labelledby="history-tab-medals" :hidden="historyView.section !== 'medals'">
         <section class="history-extra history-first dialog-interior-card" aria-labelledby="achievements-title">
-          <h3 id="achievements-title" data-i18n="medal.title">Medals</h3>
-          <p id="achievement-status">{{ historyView.achievementStatus }}</p>
+          <div class="history-medals-summary">
+            <MotorsportArtIcon name="trophy" :size="24" />
+            <h3 id="achievements-title" data-i18n="medal.title">Medals</h3>
+            <p id="achievement-status">{{ historyView.achievementStatus }}</p>
+            <progress :max="MEDALS.length" :value="historyView.awardedMedalCount" aria-labelledby="achievement-status" />
+          </div>
           <ul id="achievement-list" class="achievement-list">
             <li v-for="[id, name, detail] in MEDALS" :key="id" :data-medal="id" :class="{ 'is-awarded': Boolean(historyView.medalAwards[id]) }">
               <MotorsportArtIcon name="trophy" />

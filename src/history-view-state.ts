@@ -31,6 +31,7 @@ interface HistoryView {
   medalAwards: Record<string, string | null>;
   medalNotAwarded: string;
   achievementStatus: string;
+  awardedMedalCount: number;
   careerSummary: string;
   historyEmpty: boolean;
   previewTrack: string | null;
@@ -45,7 +46,7 @@ export const historyView = reactive<HistoryView>({
   challengeMedals: [], challengeMedalCount: '', challengeMedalPeaks: '',
   modeHistoryEmpty: true, modeRuns: [],
   dailyStatus: 'No daily challenge is available yet.', dailyCourse: null, dailyStartDisabled: true, dailyBoard: [],
-  medalAwards: {}, medalNotAwarded: 'Not awarded', achievementStatus: 'Your awarded medals will appear here when available.',
+  awardedMedalCount: 0, medalAwards: {}, medalNotAwarded: 'Not awarded', achievementStatus: 'Your awarded medals will appear here when available.',
   careerSummary: '', historyEmpty: true, previewTrack: null, trendVisible: false,
   trendLabel: '', trendPolyPoints: '', trendCircles: [], historyRuns: [],
 });
