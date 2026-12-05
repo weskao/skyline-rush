@@ -4,6 +4,10 @@ import * as THREE from 'three';
 import { SKYFALL_GRAPH, SKYFALL_COURSE, getSkyfallEdgeLength, sampleSkyfallRoad } from '../src/courses/skyfall-archipelago.ts';
 import { routeSampleDistances, sampleRoute, sampleVisualRoute } from '../src/course-route-frame.ts';
 import { createSkyfallWorld } from '../src/courses/skyfall-world.ts';
+import { skyfallVisualFrame, skyfallVisualSurface, skyfallSharedPad } from '../src/courses/skyfall-visual-surface.ts';
+import { SKYFALL_ARCHIPELAGO_RACE } from '../src/courses/skyfall-archipelago-race.ts';
+import { createCourseRuntime, placeCourseCar } from '../src/course-race.ts';
+import { graphRenderTravel, graphOrigin, graphCarVisual } from '../src/course-render-pose.ts';
 
 test('Skyfall rendered road frame stays continuous across every arc-length knot', () => {
   for (const edge of SKYFALL_GRAPH.edges) {
@@ -28,6 +32,8 @@ test('Skyfall streams opaque lane edges and deck sides on every supported approa
       env.setFocus([{edgeId: edge.id, localS: 90}]);
       for (const name of ['drive boundary', 'outer edge', 'deck fascia']) {
         const mesh = env.group.getObjectByName('Skyfall ' + edge.id + ' ' + name);
+        // Shared pads use the ground deck's guidance.
+        if (edge.mode === 'air' && !mesh) continue;
         assert.ok(mesh?.isMesh, edge.id + ' ' + name);
         assert.equal(mesh.material.transparent, false);
         assert.equal(mesh.material.depthWrite, true);
@@ -61,4 +67,59 @@ test('Skyfall decorative terrace objects are instanced and below the local road'
       assert.ok(p.y < sampleSkyfallRoad('approach', 100).point.y - 5);
     }
   } finally { env.dispose(); }
+});
+
+test('shared fork platforms project the air deck onto the same visible ground surface', () => {
+  for (const edge of SKYFALL_COURSE.edges.filter(e=>e.mode==='air')) {
+    const length=getSkyfallEdgeLength(edge.id);
+    let count=0;
+    for(let s=0;s<length;s+=5) {
+      if(!skyfallSharedPad(edge.id,s))continue;
+      count++;
+      const car=skyfallVisualSurface(edge.id,s), deck=skyfallVisualSurface(edge.id,s,0,true);
+      assert.ok(Math.abs(car[1]-deck[1]-.035)<1e-8,edge.id+' '+s);
+      const f=skyfallVisualFrame(edge.id,s);
+      for(const axis of ['forward','right','up'])assert.ok(Math.abs(Math.hypot(...f[axis])-1)<1e-6);
+      assert.ok(f.up[1]>.5,edge.id+' upright deck at '+s);
+    }
+    assert.ok(count>5,edge.id+' should have a common platform');
+  }
+});
+test('graph render interpolation uses the selected route and never mutates race state', () => {
+  const rt=createCourseRuntime(SKYFALL_ARCHIPELAGO_RACE,[{id:'YOU',distance:0,x:0}]);
+  const length=getSkyfallEdgeLength('approach');
+  placeCourseCar(rt,'YOU','approach',length-2,{distance:length-2,x:2,altitude:0});
+  const prior={...graphRenderTravel(rt,'YOU'),id:'YOU',race:rt};
+  placeCourseCar(rt,'YOU','a-air',2,{distance:length+2,x:2,altitude:0});
+  const before=JSON.stringify(rt.cars.get('YOU'));
+  const a=graphRenderTravel(rt,'YOU',prior,.25),b=graphRenderTravel(rt,'YOU',prior,.75);
+  assert.equal(a.edgeId,'approach'); assert.equal(b.edgeId,'a-air');
+  assert.ok(Math.abs(a.localS-(length-1))<1e-5);
+  assert.ok(Math.abs(b.localS-1)<1e-5);
+  const view=graphCarVisual(rt,'YOU',graphOrigin(rt,b),b);
+  const surface=skyfallVisualSurface(b.edgeId,b.localS,b.lateral);
+  assert.ok(Math.hypot(...view.position.map((v,i)=>v+graphOrigin(rt,b)[i]-surface[i]))<1e-6);
+  assert.equal(JSON.stringify(rt.cars.get('YOU')),before);
+  placeCourseCar(rt,'YOU','c-ground',100,{distance:6000,x:0,altitude:0});
+  assert.equal(graphRenderTravel(rt,'YOU',prior,.1).edgeId,'c-ground','recovery must snap, never lerp across unrelated branches');
+});
+test('rendered ribbon agrees with projected lane surface using actual triangle raycasts', () => {
+  const env=createSkyfallWorld(new THREE.Scene(),'low'), ray=new THREE.Raycaster();
+  try {
+    for(const edge of SKYFALL_COURSE.edges) {
+      const length=getSkyfallEdgeLength(edge.id);
+      const distances=[25,100,length*.45,length*.8,length-25].filter(s=>s>0&&s<length&&!edge.gaps.some(g=>s>g.from&&s<g.to));
+      for(const s of distances) {
+        env.setFocus([{edgeId:edge.id,localS:s}]);env.group.updateMatrixWorld(true);
+        const roads=[];
+        env.group.traverse(o=>{if(o.isMesh && o.name===`Skyfall ${edge.id} banked playable road`)roads.push(o)});
+        for(const lane of [-8,0,8]) {
+          const p=skyfallVisualSurface(edge.id,s,lane);
+          ray.set(new THREE.Vector3(p[0],p[1]+20,p[2]),new THREE.Vector3(0,-1,0));
+          const hits=ray.intersectObjects(roads,false);
+          assert.ok(hits.some(hit=>Math.abs(hit.point.y-p[1])<.5),edge.id+' '+s+' lane '+lane);
+        }
+      }
+    }
+  } finally {env.dispose();}
 });
