@@ -120,7 +120,7 @@ function skyfallForward(data: Samples, low: number, high: number, t: number): Co
 }
 
 /** Arc-length distance in metres, shared by geometry, vehicle pose, camera and AI. */
-export function sampleRoute(graph: CourseGraph, edgeId: string, distance: number): CourseRouteFrame {
+function sampleRouteInternal(graph: CourseGraph, edgeId: string, distance: number, visual: boolean): CourseRouteFrame {
   const edge = findEdge(graph, edgeId), data = samplesFor(edge);
   const localS = Number.isFinite(distance) ? Math.max(0, Math.min(data.length, distance)) : 0;
   let low = 0, high = data.distances.length - 1;
@@ -134,7 +134,7 @@ export function sampleRoute(graph: CourseGraph, edgeId: string, distance: number
   const lerp = (i: number): number => a[i] + (b[i] - a[i]) * t;
   const point: CoursePoint3 = [lerp(0), lerp(1), lerp(2)];
   const before = data.points[Math.max(0, low - 1)], after = data.points[Math.min(data.points.length - 1, high + 1)];
-  const tangent = graph.id === 'skyfall-archipelago'
+  const tangent = visual && graph.id === 'skyfall-archipelago'
     ? skyfallForward(data, low, high, t) : unit(sub(after, before));
   const forward = joinedForward(graph, edge, localS, data.length, tangent);
   const horizontal = Math.hypot(forward[0], forward[2]);
@@ -147,4 +147,13 @@ export function sampleRoute(graph: CourseGraph, edgeId: string, distance: number
     data.curvature[low] = curvature = Math.hypot(...sub(prev, next)) / Math.max(1, data.distances[high] - data.distances[low]);
   }
   return { edgeId, localS, point, forward, right, up, width: edge.width, curvature };
+}
+
+/** Authoritative fixed-step collision and signed-gate sampler. Replay data stays byte-identical. */
+export function sampleRoute(graph: CourseGraph, edgeId: string, distance: number): CourseRouteFrame {
+  return sampleRouteInternal(graph, edgeId, distance, false);
+}
+/** Same canonical centreline and distances; continuous presentation tangent for Skyfall. */
+export function sampleVisualRoute(graph: CourseGraph, edgeId: string, distance: number): CourseRouteFrame {
+  return sampleRouteInternal(graph, edgeId, distance, true);
 }
