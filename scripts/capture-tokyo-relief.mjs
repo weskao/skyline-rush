@@ -1,7 +1,8 @@
 // Real WebGL stills of Tokyo Afterdark's roadside relief at fixed stations (chase camera, High, 1280x720), plus one
 // view along the rail deck top at the parked train. Serves the source through Vite with the browser specs' capture
 // hooks (the production bundle exposes no race state).
-// Run: node scripts/capture-tokyo-relief.mjs <before|after> [station | name=eye>target ...]
+// Run: node scripts/capture-tokyo-relief.mjs <before|after> [station | A2300 | name=eye>target ...]
+// "A2300" / "B7600" put the car on that shortcut at the main-road station, chase camera as driven.
 import { createServer } from 'vite';
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
@@ -20,6 +21,7 @@ const FREE = only.filter(arg => arg.includes('=')).map(arg => {
   const [name, pose] = arg.split('='), [eye, target] = pose.split('>').map(eyeOf);
   return { name, pin: { at: eye.at, eye: { ...eye, target } } };
 });
+const BRANCH = only.filter(arg => /^[AB]\d+$/.test(arg)).map(arg => ({ name: arg, pin: { at: Number(arg.slice(1)), branch: arg[0] } }));
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const server = await createServer({ root, logLevel: 'error', server: { host: '127.0.0.1', port: 0 } });
@@ -72,7 +74,8 @@ try {
       if (pin && race.phase === 'racing') {
         race.traffic = [];
         for (const rival of race.rivals) rival.distance = Math.min(rival.distance, 10);
-        Object.assign(race.player, { distance: pin.at, x: pin.x ?? 0, speed: 0, altitude: 0, verticalSpeed: 0, boosting: false });
+        Object.assign(race.player, { distance: pin.at, x: pin.x ?? 0, speed: 0, altitude: 0, verticalSpeed: 0, boosting: false,
+          tokyoShortcut: pin.branch });
         if (pin.eye) {
           camera.position.set(...at(pin.eye));
           camera.lookAt(...at(pin.eye.target));
@@ -83,7 +86,7 @@ try {
     };
   });
   const shots = [...STATIONS.map(at => ({ name: String(at), pin: { at } })), { name: DECK.name, pin: { at: DECK.at, eye: DECK } }]
-    .filter(shot => !only.length || only.includes(shot.name)).concat(FREE);
+    .filter(shot => !only.length || only.includes(shot.name)).concat(BRANCH, FREE);
   for (const shot of shots) {
     await page.evaluate(pin => { window.reliefPin = pin; }, shot.pin);
     // Let streaming, the scenery window and the chase camera settle on the new station.
