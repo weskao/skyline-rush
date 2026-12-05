@@ -17,7 +17,7 @@ paths:
 
 - Keep one real choice per mode, with a visible text label and independent selected and
   keyboard-focused states. Art is decorative; an image failure or forced colors must leave
-  the label, vector fallback, and action available. Use 44px or larger touch targets.
+  the label, a text or high-contrast fallback, and action available. Use 44px or larger touch targets.
 - Keep the chooser's Back and Done in a solid, distinctly outlined header
   that remains usable while its choices scroll. Apply chamfered edges to the
   decorative bevel and face only, and keep the underlying native button paint
@@ -42,3 +42,9 @@ paths:
   selection hit areas, locks, copy, or actions to fit a poster. Validate currentSrc, native
   dimensions, landscape fallback, and a visible focal point in screenshots at desktop
   1440 × 900 / 1920 × 1080 and touch 390 × 844 / 844 × 390.
+
+- On touch layouts, keep the selected route and the download/confirm action visible while
+  the list scrolls. Test the longest progress/error text on a 568 × 320 landscape viewport
+  while a transfer is held open. Decorative labels can yield space; do not hide progress,
+  remove retry or make the primary action move. After dismissal, use a real touch gesture
+  to check that another Home action (for example, Garage) is immediately reachable.

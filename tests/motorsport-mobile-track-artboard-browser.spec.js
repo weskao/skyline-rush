@@ -1,5 +1,5 @@
 import { ciTimeout } from './helpers/ci.js';
-import { expect, gotoHome, settled, test } from './helpers/test.js';
+import { expect, gotoHome, openGarage, settled, test } from './helpers/test.js';
 
 const dimensions = chooser => chooser.evaluate(dialog => {
   const bounds = selector => {
@@ -106,6 +106,14 @@ test.describe('portrait to landscape on the phone', () => {
     await expect(chooser).toBeHidden();
     await expect(opener).toBeFocused();
     await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track', 'coast');
+    // The touch dismissal must restore the whole Home, not just the Track opener.
+    await page.emulateMedia({ forcedColors: 'none' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await opener.tap();
+    await expect(chooser).toBeVisible();
+    await chooser.locator('#track-choose-close').tap();
+    await expect(chooser).toBeHidden();
+    await openGarage(page, 'tap');
   });
 });
 

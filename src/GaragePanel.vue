@@ -86,6 +86,7 @@ const shownCar = computed(() => garageCars.previewCar ?? garageStudioView.car);
 const shownPaint = computed(() => garageCars.previewCar
   ? loadCarPaint(shownCar.value, garageStudioView.ownedPaints) : garageView.selected);
 const starGate = computed(() => CARS[shownCar.value].stars);
+const showStarGate = computed(() => starGate.value > 0 && garageCars.access !== 'owned');
 const shownFinish = computed(() => t('paint.' + shownPaint.value, undefined, locale.value));
 const angleName = computed(() => copy.value.angles[GARAGE_ANGLES.indexOf(garageStudioView.angle as typeof GARAGE_ANGLES[number])] ?? copy.value.free);
 const nextPose = computed(() => garageStudioView.mode === 'flight' ? 'ground' : 'flight');
@@ -119,10 +120,8 @@ const isPreviewingPaint = (id: string): boolean =>
             <div><dt>{{ copy.finish }}</dt><dd>{{ shownFinish }}</dd></div>
             <div><dt>{{ copy.access }}</dt><dd>{{ starGate === 0 ? copy.included : copy[garageCars.access] }}</dd></div>
           </dl>
-          <template v-if="starGate > 0 && garageCars.access !== 'owned'">
-            <progress :value="Math.min(garageCars.stars, starGate)" :max="starGate" :aria-label="copy.starGate(starGate)" />
-            <small>{{ copy.starGate(starGate) }} · {{ Math.min(garageCars.stars, starGate) }}/{{ starGate }}</small>
-          </template>
+          <progress v-if="showStarGate" :value="Math.min(garageCars.stars, starGate)" :max="starGate" :aria-label="copy.starGate(starGate)" />
+          <small v-if="showStarGate">{{ copy.starGate(starGate) }} · {{ Math.min(garageCars.stars, starGate) }}/{{ starGate }}</small>
           <small>{{ copy.cosmetic }}</small>
         </aside>
         <GarageEffectsToggle :locale="locale" />
