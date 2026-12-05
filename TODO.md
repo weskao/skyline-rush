@@ -7068,5 +7068,10 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 ### 彩色設計原稿補充驗收
 
 - [x] 保存並核對 17 張參考畫板、101 款透明 WebP，已從 [改版預覽](docs/designs/motorsport-ui-overhaul/visual-overhaul-preview.html#color-followup) 索引。
+- [x] 車庫寬桌面分類移到展示車上方；保留窄螢幕、平板及摺疊的位置與單一導覽。
+- [x] 一般經典賽的桌面、直向及橫向 HUD 已依各自畫板調整；Chromium 核對英／繁中、實際地圖和能量、滑動及按鈕轉向。
+- [x] 桌面賽道篩選顯示實際目錄數量、區分青色檢視與橘色賽道選取；保留鍵盤置中、原本海報及下載流程。
+- [x] 手機直向結算把真實獎牌置於成績前，結算詳情可收合；保留收據狀態、操作列及 320px 讀取區的鍵盤捲動。
+- [x] 以新版畫板與實際瀏覽器畫面建立可追溯比對；[分項證據](docs/designs/motorsport-ui-overhaul/color-followup-implementation.md) 仍區分已驗證與待比對部分。
 - [ ] 依畫板逐一對照車庫、設定／進度、結算、賽道／模式與各尺寸比賽 HUD；分開記錄實作、瀏覽器驗證和外觀差距，不以匯入畫板當成驗收。
 - [ ] 將新增圖示對照實際控制項及顯示尺寸；有相同名稱時先比對畫面、分辨率和替代文字，不直接覆蓋。

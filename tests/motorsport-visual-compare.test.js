@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { changedGeometry, compareVisualRecord, expectedStage17Change, geometryMeasurements, withModeGeometry, withPortraitResultGeometry, withWideColorGeometry, withPortraitColorGeometry, withLandscapeColorGeometry } from '../scripts/motorsport-visual-compare.mjs';
+import { changedGeometry, compareVisualRecord, expectedStage17Change, geometryMeasurements, withModeGeometry, withPortraitResultGeometry, withWideColorGeometry, withPortraitColorGeometry, withLandscapeColorGeometry, withPortraitReceiptGeometry } from '../scripts/motorsport-visual-compare.mjs';
 
 const box = (x=0,y=0,width=.2,height=.1) => ({x,y,width,height});
 const baseline = {surface:'home',locale:'en',quality:'low',track:'coast',mode:'classic',phase:'ready',carModel:'roadster',viewport:{width:1440,height:900,dpr:1},boxes:{dock:box(),start:box(),hidden:null}};
@@ -132,4 +132,14 @@ test('the narrow landscape snapshot preserves viewport identity and unrelated co
     const other = { ...old, viewport: { width, height, dpr: 1 } };
     assert.equal(withLandscapeColorGeometry(other, other), null);
   }
+});
+
+
+test('the collapsed portrait receipt relocates the ordinary result summary but still checks the action buttons', () => {
+  const boxes = { '.overlay-summary': box(), '#overlay-title': box(), '#result-stats': box(), '#again-button': box() };
+  const old = { ...baseline, surface: 'results-ordinary', phase: 'finished', viewport: { width: 390, height: 844, dpr: 1 }, boxes };
+  const reviewed = { ...old, boxes: { ...boxes, '.overlay-summary': box(.07), '#again-button': null } };
+  const proof = withPortraitReceiptGeometry(old, reviewed);
+  assert.deepEqual(compareVisualRecord(proof, reviewed, 'preserve-current').changes, ['#again-button']);
+  assert.equal(withPortraitReceiptGeometry({ ...old, surface: 'results' }, { ...reviewed, surface: 'results' }), null);
 });
