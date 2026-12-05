@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TOKYO_ROADSIDE, tokyoRoadsideBlocks, tokyoRoadsideQuads } from '../src/tokyo-roadside.ts';
+import { drawRoadsideFacade } from '../src/tokyo-roadside-facade.ts';
 import { createTokyoStreets } from '../src/tokyo-streets.ts';
 import { tokyoLayout } from '../src/tokyo-clearance.ts';
 import { ROAD_LIMIT } from '../src/game.js';
@@ -43,6 +44,51 @@ test('quads are finite, four corners each, and stand on the ground', () => {
     }
     assert.ok(wall.positions.length > 0 && lit.positions.length > 0);
     assert.ok(lit.colors.every(value => value < .9), 'lamps stay under the bloom threshold');
+  }
+});
+
+// Every quad of one block's facade, in block coordinates [along, lateral, height].
+const partsOf = block => {
+  const parts = [];
+  drawRoadsideFacade(block, (set, rgb, shade, corners, part) => parts.push({ set, rgb: rgb.map(v => v * shade), corners, part }));
+  return parts;
+};
+
+test('every block has a part standing proud of its street face above the ground floor', () => {
+  for (const block of all) {
+    const proud = partsOf(block).filter(({ set, corners }) => set === 'wall'
+      && corners.some(([, lateral, height]) => lateral <= block.near - .15 && height >= 2.2));
+    assert.ok(proud.length > 0, `flat street face at ${block.at} side ${block.side}`);
+  }
+});
+
+test('three facade silhouettes, never three alike side by side', () => {
+  assert.ok(new Set(all.map(block => block.facade)).size >= 3);
+  const silhouette = block => [...new Set(partsOf(block).map(part => part.part))].sort().join();
+  assert.ok(new Set(all.map(silhouette)).size >= 3, 'the facade types differ in parts, not only in colour');
+  for (const side of [-1, 1]) {
+    const row = all.filter(block => block.side === side);
+    for (let i = 2; i < row.length; i++) {
+      if (row[i].at - row[i - 2].at !== 48) continue; // three neighbouring bays
+      assert.ok(!(row[i].facade === row[i - 1].facade && row[i].facade === row[i - 2].facade), `three alike at ${row[i].at}`);
+    }
+  }
+});
+
+test('ground floors carry a lit shopfront and a coloured awning or noren', () => {
+  for (const block of all) {
+    const parts = partsOf(block);
+    const shop = parts.filter(part => part.part === 'shopfront');
+    assert.ok(shop.length > 0 && shop.every(part => part.set === 'lit'), `no lit shopfront at ${block.at}`);
+    assert.ok(shop.every(part => part.corners.every(([, , height]) => height < 3.2)), 'the shopfront is on the ground floor');
+    const width = shop.reduce((sum, { corners }) => sum + Math.abs(corners[1][0] - corners[0][0]), 0);
+    assert.ok(width >= .6, `shopfront spans ${width} of the block at ${block.at}`);
+    assert.ok(parts.some(part => part.part === 'awning' && part.set === 'wall'), `no awning at ${block.at}`);
+    for (const part of parts) {
+      assert.equal(part.corners.length, 4);
+      assert.ok(part.corners.flat().every(Number.isFinite));
+      if (part.set === 'lit') assert.ok(part.rgb.every(value => value < .9));
+    }
   }
 });
 

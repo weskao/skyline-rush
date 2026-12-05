@@ -2,13 +2,14 @@
 // kilometres. They are plain quads for the streets mesh (tokyo-streets.ts): no kit triangle, and the walls add no
 // draw call. Far outside the driven width (ROAD_LIMIT), so nothing here is solid.
 import { TOKYO_SIDE_STREETS, tokyoPlacements } from './tokyo-layout.ts';
-import { drawRoadsideFacade, FLOOR, hash, WALLS } from './tokyo-roadside-facade.ts';
+import { drawRoadsideFacade, facadeFloors, FACADES, FLOOR, hash, WALLS } from './tokyo-roadside-facade.ts';
 import { blocksTokyoShortcut } from './tokyo-shortcuts.ts';
 import { profileRoad } from './track-profile-road.ts';
 import { trackFrame } from './track-paths.ts';
 
 export const TOKYO_ROADSIDE = { until: 3120, bay: 24, tunnel: [838, 1362], floor: FLOOR } as const;
-export interface RoadsideBlock { at: number; side: number; near: number; far: number; length: number; floors: number; tone: number; key: number }
+export interface RoadsideBlock { at: number; side: number; near: number; far: number; length: number; floors: number; tone: number; key: number;
+  facade: number } // one of FACADES silhouettes (tokyo-roadside-facade.ts)
 
 let taken: { at: number; lateral: number }[] | undefined; // kit pieces already standing in the band the blocks use
 // The authored placements, not the resolved layout: tokyo-clearance.ts imports the scene, which imports the streets.
@@ -30,7 +31,10 @@ export function tokyoRoadsideBlocks(start: number, end: number): RoadsideBlock[]
       if (occupied(at, side)) continue;
       const [x, z] = profileRoad('tokyo')!.point(at, side * (near + far) / 2);
       if (blocksTokyoShortcut(x, z, 14)) continue;
-      blocks.push({ at, side, near, far, length: 16 + hash(key, 3) * 4, floors: 2 + Math.floor(hash(key, 4) * 3), tone: Math.floor(hash(key, 5) * WALLS.length), key });
+      // Steps one silhouette per bay plus a coin flip of one more, so three neighbouring bays never share one.
+      const facade = (index + (hash(key, 6) < .5 ? 0 : 1)) % FACADES;
+      blocks.push({ at, side, near, far, length: 16 + hash(key, 3) * 4, floors: facadeFloors(facade, key),
+        tone: Math.floor(hash(key, 5) * WALLS.length), key, facade });
     }
   }
   return blocks;
