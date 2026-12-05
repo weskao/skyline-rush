@@ -143,7 +143,7 @@ export function createWorldTourScene(scene){
     tokyo = null;
   }
   const kit=createSceneryKit(),tunnelKit=createTunnelKit(kit),chunks=new Map(),motion=createWorldTourMotion(kit,group,sceneryLayer);
-  let sceneryTrack=null,sceneryDetail=null,rack=null,pooled=null;
+  let sceneryTrack=null,sceneryDetail=null,rack=null,pooled=null,detailBlocks=null; // detailBlocks: one per chunk set, it keeps the neighbourhood plans
   function releaseChunk(node){
     node.traverse(object=>{
       if(object.userData?.ownGeometry)object.geometry.dispose();
@@ -153,7 +153,7 @@ export function createWorldTourScene(scene){
     });
     node.removeFromParent();
   }
-  function clearChunks(){releaseStaticPool(pooled);pooled=null;for(const node of chunks.values())releaseChunk(node);chunks.clear();}
+  function clearChunks(){releaseStaticPool(pooled);pooled=detailBlocks=null;for(const node of chunks.values())releaseChunk(node);chunks.clear();}
   function streamScenery(id,distance,quality,sections){
     let changed=false;
     const level=quality==='low'?'low':quality==='medium'?'medium':'high';
@@ -171,7 +171,7 @@ export function createWorldTourScene(scene){
       if(chunks.has(index))continue;
       changed=true;
       const chunk=new THREE.Group();chunk.name='world-tour-'+id+'-chunk-'+index;chunk.userData.chunkIndex=index;
-      for(const item of [...detailPlan(id,index,level,true),...detailSetPlan(id,index,level,id==='tokyo'?tokyoDetailBlocker(landmarkBlocker(id)):landmarkBlocker(id),true)]){
+      for(const item of [...detailPlan(id,index,level,true),...detailSetPlan(id,index,level,detailBlocks??=id==='tokyo'?tokyoDetailBlocker(landmarkBlocker(id)):landmarkBlocker(id),true)]){
         const solid = id === 'tokyo' && solidParts(id, item).length > 0;
         if (tokyo?.active && !solid && (['train', 'rail-viaduct', 'night-shop', 'sign-stack'].includes(item.kind) || tokyoKitBlocks(item, level === 'high'))) continue;
         if (id === 'tokyo' && !endlessActive && !solid && blocksTokyoBranch(item)) continue;

@@ -98,3 +98,11 @@ test('pieces on the S/U worksite grade stand on it at every footprint corner', (
   }
   assert.deepEqual(floating, []);
 });
+
+test('one detail blocker shared by every chunk places the same details as a fresh one per chunk', () => {
+  const shared = tokyoDetailBlocker(landmarks); // more chunks than the blocker keeps, so eviction is covered
+  for (let chunk = 0; chunk < CHUNKS; chunk++) {
+    assert.deepEqual(detailSetPlan('tokyo', chunk, 'high', shared, true),
+      detailSetPlan('tokyo', chunk, 'high', tokyoDetailBlocker(landmarks), true), `chunk ${chunk}`);
+  }
+});

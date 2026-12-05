@@ -77,18 +77,31 @@ function kitIndex() {
 export const tokyoKitBlocks = (item: Streamed, high: boolean): boolean =>
   kitIndex().clash(tokyoPropSlabs(item), owner => !high && !!owner.highOnly) !== undefined;
 
+const NEAR_CHUNKS = 32; // the High stream window is 14 chunks plus one neighbour each side
 /** Detail props (billboards, vans, masts) also give way to the kit layout, the streamed props and the other details. */
 export function tokyoDetailBlocker(base: (item: Streamed) => boolean) {
+  // Each chunk's streamed props and details are planned once per blocker and shared by the three chunks that ask.
+  // Owner: the scene's chunk set (track, tier and Endless change it); bound: NEAR_CHUNKS, oldest first.
   const index = kitIndex(), near = new Map<number, { distance: number; slabs: Slab[] }[]>();
-  const around = (chunk: number) => near.get(chunk) ?? near.set(chunk, [chunk - 1, chunk, chunk + 1]
-    .flatMap(c => [...streamedPlan(c), ...detailSetPlan('tokyo', c, 'high', null, true)])
-    .map(other => ({ distance: other.distance, slabs: tokyoPropSlabs(other) }))).get(chunk)!;
+  const others = (chunk: number) => {
+    let found = near.get(chunk);
+    if (!found) {
+      found = [...streamedPlan(chunk), ...detailSetPlan('tokyo', chunk, 'high', null, true)]
+        .map(other => ({ distance: other.distance, slabs: tokyoPropSlabs(other) }));
+      if (near.size >= NEAR_CHUNKS) near.delete(near.keys().next().value!);
+      near.set(chunk, found);
+    }
+    return found;
+  };
   return (item: Streamed): boolean => {
     if (base(item)) return true;
     const slabs = tokyoPropSlabs(item);
     if (index.clash(slabs)) return true;
     // A detail that moves keeps its distance, so that distance names its own first spot.
-    return around(Math.floor(item.distance / SCENERY_CHUNK_METRES))
-      .some(other => other.distance !== item.distance && clashDepth(slabs, other.slabs) > TOKYO_CLASH_TOLERANCE);
+    const chunk = Math.floor(item.distance / SCENERY_CHUNK_METRES);
+    for (let c = chunk - 1; c <= chunk + 1; c++) {
+      if (others(c).some(other => other.distance !== item.distance && clashDepth(slabs, other.slabs) > TOKYO_CLASH_TOLERANCE)) return true;
+    }
+    return false;
   };
 }
