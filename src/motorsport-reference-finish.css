@@ -225,8 +225,11 @@
     justify-self: center;
     align-self: center;
     pointer-events: none;
-    background: url('/feature-assets/race-results/victory-driver@3x.webp') center bottom / contain no-repeat;
-    mask-image: linear-gradient(#000 90%, transparent);
+    background:
+      url('/feature-assets/garage-rewards-and-missions/raster/trophy-gold@3x.webp') center calc(50% - 28px) / 96px 96px no-repeat,
+      radial-gradient(ellipse at center, #f8b85325 0%, #99582d33 54%, transparent 71%) center calc(50% - 31px) / 240px 222px no-repeat,
+      radial-gradient(ellipse at 50% 48%, #1f1b2633 48%, #ffce81 62%, #d47732 64%, #e9a34b55 68%, transparent 72%) center calc(50% + 34px) / 174px 33px no-repeat,
+      radial-gradient(ellipse at 50% 36%, #ffe4a438 37%, #56210ed9 59%, #b5632aab 68%, transparent 72%) center calc(50% + 43px) / 181px 41px no-repeat;
   }
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] {
     font-size: clamp(36px, 3.65vw, 55px);
@@ -1028,8 +1031,8 @@
   }
 }
 
-/* Open the standard victory panel on roomier monitors. The driver remains
-   within the original 340 × 440 CSS artwork slot at native 3× density. */
+/* Open the standard victory panel on roomier monitors. The podium
+   uses the existing artwork slot; the trophy face itself stays at native 3× density. */
 @media (min-width: 1600px) and (min-height: 960px) and (pointer: fine) and (forced-colors: none) {
   body[data-phase="finished"]:not([data-fold-axis], [data-tutorial]) #race-overlay[data-action-rail]:has(#overlay-title[data-outcome="victory"]) {
     background:
@@ -1077,7 +1080,7 @@
 }
 
 /* Keep the winning rank dominant on standard desktops, with the original
-   3× driver slot and the roomier podium treatment left intact. */
+   3× artwork slot and the roomier podium treatment left intact. */
 @media (min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none) {
   @media (width < 1600px) or (height < 960px) {
     body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay[data-action-rail]:not([hidden]):has(#overlay-title[data-outcome="victory"]) {
@@ -1088,7 +1091,6 @@
         radial-gradient(ellipse at 89% 13%, #3f78974d, transparent 42%),
         linear-gradient(123deg, #0c1824ee, #09121eef 54%, #132c40e8);
       & .overlay-content::before {
-        background-position: left bottom;
         translate: -8px 6px;
       }
       & #overlay-title[data-outcome="victory"] {

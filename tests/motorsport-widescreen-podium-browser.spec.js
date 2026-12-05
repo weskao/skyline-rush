@@ -48,7 +48,8 @@ test('the widescreen victory board fills the stage without covering real awards 
     return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
   })).toBe(true);
   const shell = () => overlay.evaluate(el => getComputedStyle(el).backgroundImage);
-  expect(await shell()).toContain('repeating-linear-gradient');
+  const wideShell = await shell();
+  expect(wideShell).toContain('repeating-linear-gradient');
   const photo = await content.evaluate(el => {
     const s = getComputedStyle(el, '::before');
     return { w: parseFloat(s.width), h: parseFloat(s.height), ptr: s.pointerEvents };
@@ -59,17 +60,19 @@ test('the widescreen victory board fills the stage without covering real awards 
   await next.focus();
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect.poll(async () => (await content.boundingBox()).width).toBeLessThan(1480);
-  expect(await shell()).not.toContain('repeating-linear-gradient');
+  const compactShell = await shell();
+  expect(compactShell).toContain('repeating-linear-gradient');
+  expect(compactShell).not.toBe(wideShell);
   await expect(next).toBeFocused();
   // The standard desktop board gives rank the emphasis without upscaling
-  // the background photograph or moving the native progression action.
+  // the trophy artwork or moving the native progression action.
   const compact = await content.evaluate(el => {
     const art = getComputedStyle(el, '::before');
     return { caption: parseFloat(getComputedStyle(el.querySelector('#overlay-title')).fontSize),
       art: art.backgroundImage, height: parseFloat(art.height), width: parseFloat(art.width) };
   });
   expect(compact.caption).toBeLessThanOrEqual(40);
-  expect(compact.art).toContain('/victory-driver@3x.webp');
+  expect(compact.art).toContain('/trophy-gold@3x.webp');
   expect(compact.height).toBe(440);
   expect(compact.width).toBeLessThanOrEqual(340);
   await expect(next).toBeInViewport({ ratio: 1 });

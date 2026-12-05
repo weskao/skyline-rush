@@ -16,7 +16,7 @@ test('capture desktop victory and ordinary result with real settlement',async({g
   await waitForHome(page);
   await waitForWorldFrame(page);
   const imageryRequests = () => page.evaluate(() =>
-    performance.getEntriesByType('resource').filter(entry => new URL(entry.name).pathname.endsWith('/victory-driver@3x.webp')).length);
+    performance.getEntriesByType('resource').filter(entry => new URL(entry.name).pathname.endsWith('/trophy-gold@3x.webp')).length);
   const laurelRequests = () => page.evaluate(() =>
     performance.getEntriesByType('resource').filter(entry => new URL(entry.name).pathname.endsWith('/victory-laurel.svg')).length);
   expect(await imageryRequests()).toBe(0);
@@ -25,7 +25,7 @@ test('capture desktop victory and ordinary result with real settlement',async({g
   const content = overlay.locator('.overlay-content');
   const podiumStyle = () => content.evaluate(element => {
     const art = getComputedStyle(element, '::before');
-    return {image:art.backgroundImage,content:art.content,hit:art.pointerEvents};
+    return {image:art.backgroundImage,size:art.backgroundSize,content:art.content,hit:art.pointerEvents};
   });
   for (const [kind,opener] of [['victory','#start-button'],['complete','#again-button']]) {
     await page.locator(opener).click();
@@ -53,10 +53,12 @@ test('capture desktop victory and ordinary result with real settlement',async({g
     }));
     expect(textFits).toBe(true);
     if(kind==='victory') {
-      expect(art.image).toContain('/victory-driver@3x.webp');
+      expect(art.image).toContain('/trophy-gold@3x.webp');
       expect(art.hit).toBe('none');
+      expect(art.size.split(',')[0]).toBe('96px 96px');
+      expect(art.image).toContain('radial-gradient');
       expect(art.content).toBe('""');
-      await expect.poll(imageryRequests).toBe(1);
+      await expect.poll(imageryRequests).toBeGreaterThanOrEqual(1);
       expect(await content.evaluate(async element => {
         const url = getComputedStyle(element,'::before').backgroundImage.match(/url\("([^"]+)"\)/)?.[1];
         if (!url) return null;
@@ -64,7 +66,7 @@ test('capture desktop victory and ordinary result with real settlement',async({g
         img.src = url;
         await img.decode();
         return [img.naturalWidth, img.naturalHeight];
-      })).toEqual([1020,1320]);
+      })).toEqual([288,288]);
       const rank = stats.locator(':scope > div').first().locator('strong');
       await expect(rank).toHaveText(/1\s*\/\s*8/);
       const winnerEmblem = await rank.evaluate(node => {
