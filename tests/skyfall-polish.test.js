@@ -2,15 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { SKYFALL_GRAPH, SKYFALL_COURSE, getSkyfallEdgeLength, sampleSkyfallRoad } from '../src/courses/skyfall-archipelago.ts';
-import { routeSampleDistances, sampleRoute } from '../src/course-route-frame.ts';
+import { routeSampleDistances, sampleRoute, sampleVisualRoute } from '../src/course-route-frame.ts';
 import { createSkyfallWorld } from '../src/courses/skyfall-world.ts';
 
-test('Skyfall road frame stays continuous across every arc-length knot', () => {
+test('Skyfall rendered road frame stays continuous across every arc-length knot', () => {
   for (const edge of SKYFALL_GRAPH.edges) {
     const knots = routeSampleDistances(SKYFALL_GRAPH, edge.id);
     for (const s of knots.slice(1, -1)) {
-      const a = sampleRoute(SKYFALL_GRAPH, edge.id, s - .0001);
-      const b = sampleRoute(SKYFALL_GRAPH, edge.id, s + .0001);
+      const a = sampleVisualRoute(SKYFALL_GRAPH, edge.id, s - .0001);
+      const b = sampleVisualRoute(SKYFALL_GRAPH, edge.id, s + .0001);
       for (const axis of ['forward', 'right', 'up']) {
         assert.ok(Math.hypot(...a[axis].map((x, i) => x - b[axis][i])) < .001,
           edge.id + ' ' + s + ' ' + axis);
