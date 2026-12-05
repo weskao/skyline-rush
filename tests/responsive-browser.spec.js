@@ -367,7 +367,13 @@ for (const { name, locale, hasTouch, sizes } of RACE_HUD_CLASSES) {
             await expect(page.locator('#countdown'), `${w}x${h} countdown`).toBeHidden();
             await expect(page.locator('.race-route-map'), `${w}x${h} live map`).toBeVisible();
           }
-          expectHudBlocksApart(await readHudBoxes(page), w, h);
+          const boxes = await readHudBoxes(page);
+          expectHudBlocksApart(boxes, w, h);
+          if (locale === 'zh-TW' && w === 844 && h === 390) {
+            const hud = Object.fromEntries(boxes);
+            const rank = hud['.position-stat'];
+            expect(hud['.speedometer'].y - (rank.y + rank.height), 'Traditional Chinese rank keeps a visible gap above the dial').toBeGreaterThanOrEqual(4);
+          }
         });
       }
     });
@@ -605,19 +611,26 @@ test.describe('small phone readable race ranks', () => {
   });
 });
 
-for (const [name, width, height] of [['portrait', 390, 844], ['landscape', 844, 390]]) {
-  test.describe(`motorsport phone cockpit ${name}`, () => {
+for (const [name, width, height, hudMode] of [
+  ['portrait', 390, 844, 'hybrid'], ['landscape', 844, 390, 'hybrid'],
+  ['portrait', 390, 844, 'competitive'], ['landscape', 844, 390, 'competitive'],
+]) {
+  test.describe(`motorsport phone cockpit ${name} ${hudMode}`, () => {
     test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
-    test('live speed sits above charge and stays clear of countdown and controls', async ({ page }) => {
+    test('live instruments stay clear of countdown and controls', async ({ page }) => {
       test.setTimeout(ciTimeout(90_000));
-      await page.addInitScript(() => localStorage.setItem('skyline-rush-music', 'off'));
+      await page.addInitScript(mode => {
+        localStorage.setItem('skyline-rush-music', 'off');
+        localStorage.setItem('skyline-rush-hud-mode', mode);
+      }, hudMode);
       await gotoHome(page);
       await page.evaluate(() => {
         const countdown = document.querySelector('#countdown');
-        window.cockpitCountdown = { frames: 0, intersections: [] };
+        window.cockpitCountdown = { frames: 0, sawGo: false, intersections: [] };
         const capture = () => {
           if (!countdown.hidden) {
             window.cockpitCountdown.frames++;
+            window.cockpitCountdown.sawGo ||= countdown.dataset.step === 'GO';
             const a = countdown.getBoundingClientRect();
             for (const selector of ['.speedometer', '.flight-telemetry']) {
               const b = document.querySelector(selector).getBoundingClientRect();
@@ -635,6 +648,7 @@ for (const [name, width, height] of [['portrait', 390, 844], ['landscape', 844, 
       await expect(page.locator('#countdown')).toBeHidden();
       await expect(page.locator('#fuel-meter')).toBeVisible();
       await expect(page.locator('#nitro-meter')).toBeVisible();
+      await expect(page.locator('body')).toHaveAttribute('data-hud-mode', hudMode);
       const hud = await page.evaluate(() => {
         const bounds = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
         const controls = [...document.querySelectorAll('#touch-controls button')].filter(el => el.checkVisibility({ visibilityProperty: true, opacityProperty: true })).map(el => {
@@ -644,15 +658,25 @@ for (const [name, width, height] of [['portrait', 390, 844], ['landscape', 844, 
         return { speed: bounds('.speedometer'), charge: bounds('.flight-telemetry'), map: bounds('#race-route-map'), controls, countdown: window.cockpitCountdown };
       });
       expect(hud.countdown.frames).toBeGreaterThan(0);
+      expect(hud.countdown.sawGo).toBe(true);
       expect(hud.countdown.intersections).toEqual([]);
-      expect(hud.speed.bottom).toBeLessThanOrEqual(hud.charge.top);
-      if (name === 'portrait') {
+      if (hudMode === 'hybrid') {
+        // The reference Classic layout puts the dial left and charge below the right map.
+        expect(hud.speed.left).toBeLessThan(width * .14);
+        expect(hud.speed.right).toBeLessThan(hud.charge.left);
+        expect(hud.map.bottom).toBeLessThanOrEqual(hud.charge.top);
+        if (name === 'portrait') await expect(page.locator('#speed')).toHaveCSS('font-style', 'italic');
+      } else if (name === 'portrait') {
+        expect(hud.speed.bottom).toBeLessThanOrEqual(hud.charge.top);
         expect(Math.abs(hud.speed.x + hud.speed.width / 2 - width / 2)).toBeLessThan(8);
         await expect(page.locator('.speedometer')).toHaveCSS('border-top-left-radius', '48%');
         await expect(page.locator('#speed')).toHaveCSS('font-style', 'italic');
       } else {
+        expect(hud.speed.bottom).toBeLessThanOrEqual(hud.charge.top);
         expect(hud.speed.left).toBeGreaterThan(width * .67);
-        expect(hud.map.bottom <= hud.speed.top || hud.speed.right <= hud.map.left).toBe(true);
+        // Compact Competitive can dock the route map to the left of its right-hand dial.
+        expect(hud.map.bottom <= hud.speed.top || hud.map.right <= hud.speed.left ||
+          hud.speed.right <= hud.map.left, JSON.stringify({ map: hud.map, dial: hud.speed })).toBe(true);
       }
       for (const button of hud.controls) {
         expect(button.width, button.action).toBeGreaterThanOrEqual(44);
@@ -663,9 +687,9 @@ for (const [name, width, height] of [['portrait', 390, 844], ['landscape', 844, 
             button.right <= instrument.left || button.left >= instrument.right, button.action).toBe(true);
         }
       }
-      const path = test.info().outputPath(`motorsport-cockpit-${name}.png`);
+      const path = test.info().outputPath(`motorsport-cockpit-${name}-${hudMode}.png`);
       await page.screenshot({ path });
-      await test.info().attach(`motorsport-cockpit-${name}`, { path, contentType: 'image/png' });
+      await test.info().attach(`motorsport-cockpit-${name}-${hudMode}`, { path, contentType: 'image/png' });
       if (name === 'landscape') {
         await page.locator('#pause-button').click();
         await expect(page.locator('#race-overlay')).toBeVisible();

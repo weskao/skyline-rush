@@ -119,6 +119,11 @@
       & > svg { inline-size: 100%; block-size: 100%; margin-block-start: 0; }
     }
 
+    /* GO persists briefly after the racing HUD has moved charge below the map. */
+    & #countdown[data-step="GO"] {
+      top: max(36%, calc(var(--color-phone-map-top) + var(--color-phone-radar-space) + 98px));
+    }
+
     & .telemetry { align-items: flex-start; }
     /* The slide pad stays fully interactive. Its resting hint is centered
        between 55vh and the bottom, so reserve its 44px radius plus a gap. */
@@ -171,6 +176,8 @@
     &[data-hud-map-visible="false"] { --color-landscape-map-space: 20px; }
 
     & .topbar .toolbar { margin-right: 0; }
+    /* Keep the localized rank stack clear of the dial above the left slide pad. */
+    & #race-info .position-stat > .race-clock + .style-score { margin-block-start: 5px; }
     &:has(#touch-controls[data-steer-mode="slide"][data-hand="left"]) .telemetry > .speedometer {
       inset-block-end: max(calc(var(--safe-bottom) + 92px), calc(22.5vh + 50px));
     }
