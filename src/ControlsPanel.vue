@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { icons, ICON_ATTRS } from './icons.ts';
+import MotorsportArtIcon from './MotorsportArtIcon.vue';
 import { panelsView } from './control-panels-view-state.ts';
 const STEERING_CHOICES = {
   mode: ['Steering method', [['buttons', 'Buttons'], ['slide', 'Slide'], ['tilt', 'Tilt']]],
@@ -17,7 +18,7 @@ const TOUCH_CHOICES = {
           <button class="controls-reset" id="tutorial-open" data-i18n="tutorial.start">Start interactive practice</button>
           <section class="controls-section" role="group" aria-labelledby="controls-touch-title">
             <h3 id="controls-touch-title" data-i18n="controls.section.touch"></h3>
-            <button class="controls-reset" id="layout-edit" data-i18n="layout.edit">Edit touch layout</button>
+            <button type="button" class="controls-reset" id="layout-edit"><MotorsportArtIcon name="touch-layout" :size="24" hide-when-unavailable /><span data-i18n="layout.edit">Edit touch layout</span></button>
             <fieldset v-for="([legend, options], key) in TOUCH_CHOICES" class="controls-field"><legend :data-i18n="`controls.${key}`">{{ legend }}</legend><label v-for="[value, label] in options" class="controls-choice"><input type="radio" :name="`controls-${key}`" :data-controls="key" :value="value"><span :data-i18n="`controls.${key}.${value}`">{{ label }}</span></label></fieldset>
             <label class="controls-field controls-range"><span data-i18n="controls.opacity">Touch button opacity</span> <output for="controls-opacity"></output><input id="controls-opacity" aria-label="Touch button opacity" data-i18n-aria-label="controls.opacity" type="range" data-controls="opacity" min="0.4" max="1" step="0.05"></label>
             <div class="controls-preview" aria-hidden="true"><span class="controls-preview-label" data-i18n="controls.preview">Preview</span><span class="controls-preview-keys"><i class="touch-nitro"><svg v-bind="ICON_ATTRS" v-html="icons.nitro"></svg></i><i class="touch-fly"><svg v-bind="ICON_ATTRS" v-html="icons.fly"></svg></i><i class="touch-boost"><svg v-bind="ICON_ATTRS" v-html="icons.boost"></svg></i><i class="touch-gas"><svg v-bind="ICON_ATTRS" v-html="icons.pedal"></svg></i></span></div>
@@ -57,5 +58,5 @@ const TOUCH_CHOICES = {
 .controls-section h3 { margin: 3px 6px; color: #a3e8fb; font-size: 12px; }
 #controls-brake-pull { flex-wrap: wrap; }
 #controls-brake-note { flex-basis: 100%; margin: 0; }
-#layout-edit { background: #19384c; color: #d9f5ff; font-weight: 700; }
+#layout-edit { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; white-space: normal; overflow-wrap: anywhere; background: #19384c; color: #d9f5ff; font-weight: 700; }
 </style>

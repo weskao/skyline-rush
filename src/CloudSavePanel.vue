@@ -37,7 +37,7 @@ function hideBrokenCloudAvatar() { updateCloudView({ avatarFailed: true }); }
       </div>
       <div class="cloud-actions">
         <SignInButton id="cloud-login" label-key="cloud.login" :hidden="cloudView.loginHidden" :disabled="cloudView.loginDisabled">Sign in with Google</SignInButton>
-        <button type="button" class="controls-reset cloud-primary" id="cloud-sync-now" :hidden="!cloudView.loginHidden || !cloudView.switchHidden" :disabled="cloudView.syncDisabled">{{ cloudView.syncActionText }}</button>
+        <button type="button" class="controls-reset cloud-primary" id="cloud-sync-now" :hidden="!cloudView.loginHidden || !cloudView.switchHidden" :disabled="cloudView.syncDisabled"><MotorsportArtIcon name="sync" :size="18" hide-when-unavailable /><span>{{ cloudView.syncActionText }}</span></button>
         <button type="button" class="controls-reset cloud-primary" id="cloud-switch" data-i18n="cloud.switch" :hidden="cloudView.switchHidden">Use this account</button>
       </div>
       <p class="cloud-explanation" :hidden="!cloudView.logoutHidden" data-i18n="cloud.explain">Sign in to save race progress and restore it after clearing browser data. Existing progress on this device will be merged. Device settings and ghosts stay here.</p>
@@ -79,7 +79,7 @@ function hideBrokenCloudAvatar() { updateCloudView({ avatarFailed: true }); }
 .cloud-group { margin-top: 10px; }
 .cloud-account-card { margin: 0 0 10px; }
 .cloud-state-readout { margin-top: 10px; padding: 8px 10px; border-inline-start: 2px solid var(--state-ink); }
-.cloud-actions > :is(#cloud-export, #cloud-import) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.cloud-actions > :is(#cloud-sync-now, #cloud-export, #cloud-import) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .cloud-group h4 { margin: 0; color: #f3f9ff; font: 700 16px/1.3 system-ui, sans-serif; }
 .cloud-group p, .cloud-explanation, #cloud-last-sync { margin-bottom: 0; color: #c6dae8; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
 .cloud-account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }

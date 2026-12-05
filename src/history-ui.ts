@@ -183,7 +183,8 @@ export function createHistoryView({ getData, timeString }: HistoryDependencies) 
     const best = dailyBoard(sessionDaily, today.id)[0];
     const medals = Object.keys(sessionMedals).length;
     updateHomeStatusView({
-      dailyRoute: `${trackName(today.track, getLocale())} · ${t(`modifier.${today.modifier}`)}`,
+      dailyRoute: trackName(today.track, getLocale()),
+      dailyModifier: t(`modifier.${today.modifier}`),
       dailyBest: best ? t('daily.best', { time: timeString(best.time), position: best.position }) : t('daily.fresh'),
       dailyStartDisabled: !world,
       medalCount: `${medals}/${MEDALS.length}`,

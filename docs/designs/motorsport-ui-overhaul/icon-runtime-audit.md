@@ -212,3 +212,21 @@
 - 設定、氣流、暫停、相機、雲端、確認和共用返回／關閉的點陣圖透過 MotorsportArtIcon.vue 或相同的已核准圖路徑；已載入才顯示，適用文字／原符號回退。資產檔名不能替代實際的 aria 狀態。
 - icons.ts 既有向量按用途保留：方向、踏板、觸控鎖、收合、點擊地圖或進度環本身傳達即時幾何和狀態；GuidePanel.vue、MobileGuide.vue 的操控示意與 RouteMapPreview.vue 的實際 SVG 路線不是裝飾按鈕。若新增彩色裝飾只用已驗證透明 WebP，不新增單色 SVG 充當新美術。
 - 逐畫面驗收仍需真實 Chromium 介面桌面、兩種手機方向、平板及摺疊、繁中／英文、強制色彩與阻斷 WebP 讀取；這次圖像比較沒有替代實際 DOM hit-target、顏色對比或實機檢查。
+
+
+## Final disposition of the eight trials
+
+- Retain the existing Track, Mode, Filter and Details controls. Their route
+  previews, real mode glyphs, environment counts or disclosure labels already
+  describe the action. An extra universal icon would duplicate or confuse it.
+- Do not promote the Guide candidate (art reaches the native canvas' side
+  edges and includes an existing plate) or Delete candidate (cyan rim conflicts
+  with the destructive action). Keep the current labels and warning flow.
+- Promote **Edit touch layout** (72px WebP at 24 CSS px) and **Cloud Sync / Retry**
+  (54px WebP at 18 CSS px) using transparent 3× masters and the
+  [Polytool provenance](../3x-asset-library/motorsport-secondary-actions/manifest.json).
+  Preserve text, intent and live state. Assets are hidden, not substituted
+  with empty frames, in Forced Colors or upon decode failure. Seven real
+  Chromium interface cases cover desktop, phone portrait/landscape,
+  blocked WebP, forced colors, local cloud-state retry and delete cancellation.
+  No production-account or physical-device sign-off.

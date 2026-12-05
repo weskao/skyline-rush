@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, waitForHome } from './helpers/test.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { ciTimeout } from './helpers/ci.js';
+import { expectNativeActionArt } from './helpers/native-action-art.js';
 
 const test = base.extend({
   gameplayURL: [async ({}, use) => {
@@ -78,8 +79,12 @@ test('the existing Cloud entry leads with real save state and a next action', as
   await expect(badge(page)).toHaveText('Backup failed');
   await expect(sync).toHaveText('Retry sync');
   await expect(sync).toBeEnabled();
+  await expectNativeActionArt(sync, 'sync', 18);
   if (process.env.MOTORSPORT_VISUAL) await page.locator('#history-screen').screenshot({ path: info.outputPath('desktop-cloud-retry.png') });
   await expect(sheet.locator('#cloud-last-sync')).toHaveText(/Last synced:/);
+  await page.emulateMedia({ forcedColors: 'active' });
+  await expect(sync.locator('[data-art-icon]')).toBeHidden();
+  await expect(sync).toHaveAccessibleName('Retry sync');
   await sync.click();
   await expect(badge(page)).toHaveText('Syncing');
   await expect.poll(() => page.evaluate(() => window.cloudFixture.pending)).toBe(true);
@@ -98,8 +103,8 @@ test('the existing Cloud entry leads with real save state and a next action', as
   await expect(entry(page)).toBeFocused();
 });
 
-test.describe('compact cloud save', () => {
-  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
+for (const [width, height] of [[320, 568], [844, 390]]) test.describe(`compact cloud save ${width}×${height}`, () => {
+  test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
   test('traditional Chinese cloud actions fit inside the phone panel', async ({ gameplayPage: page }, info) => {
     test.setTimeout(ciTimeout(45_000));
     await waitForHome(page);
@@ -114,9 +119,15 @@ test.describe('compact cloud save', () => {
       const box = await action.boundingBox();
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.x).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width).toBeLessThanOrEqual(320);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
     }
-    await expect(sheet.locator('#cloud-sync-now')).toBeHidden();
+    const sync = sheet.locator('#cloud-sync-now');
+    await expect(sync).toBeHidden();
+    await sheet.locator('#cloud-login').tap();
+    await expect.poll(() => page.evaluate(() => window.cloudFixture.pending)).toBe(true);
+    await page.evaluate(() => window.cloudFixture.complete());
+    await expect(sync).toBeEnabled();
+    await expectNativeActionArt(sync, 'sync', 18);
     if (process.env.MOTORSPORT_VISUAL) await page.locator('#history-screen').screenshot({ path: info.outputPath('mobile-cloud-zh.png') });
   });
 });

@@ -88,6 +88,36 @@ body[data-phase="finished"]:not([data-fold-axis="horizontal"], [data-tutorial]) 
    actual timing and the receipt. The independent reading pane and action dock
    are untouched; landscape, narrow cover, tutorial and folded views keep theirs. */
 @media (pointer: coarse) and (width >= 380px) and (width <= 600px) and (height >= 710px) and (orientation: portrait) and (forced-colors: none) {
+  /* Make the real award the first large visual, as in the portrait storyboard.
+     A short outcome and its optional record stamp share one header line. */
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay[data-result-reader]
+    .overlay-summary:has(#overlay-title[data-outcome="victory"]):has(.result-trophy-art) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    column-gap: 8px;
+    & > .overlay-route { flex: 1 0 100%; }
+    & > #overlay-title {
+      min-inline-size: 0;
+      margin-block: 3px 4px;
+      font-size: clamp(23px, 6.5vw, 29px);
+      line-height: 1.1;
+      text-wrap: balance;
+    }
+    & > .new-best:not([hidden]) {
+      padding: 3px 7px;
+      border-radius: 6px 2px;
+      font-size: 10px;
+      line-height: 1.2;
+      letter-spacing: .045em;
+    }
+    & > :is(#overlay-copy, #result-stats, #result-standings, #result-style) {
+      flex: 1 0 100%;
+      min-inline-size: 0;
+      order: 1;
+    }
+  }
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay[data-result-reader] #result-stats:not([hidden]):has(> :nth-child(4):last-child .result-trophy-art) {
     --medal-accent: #f4c476;
     --medal-halo: #d88b39a1;
@@ -98,11 +128,12 @@ body[data-phase="finished"]:not([data-fold-axis="horizontal"], [data-tutorial]) 
     & > :nth-child(3) { grid-area: 2 / 3; }
     & > :last-child {
       grid-area: 1 / 1 / 2 / -1;
-      padding: 6px 8px;
+      padding: 4px 8px;
       border: 1px solid color-mix(in srgb, var(--medal-accent) 50%, #20364b);
       border-radius: 12px 5px 13px 5px;
       background:
-        radial-gradient(ellipse at 49% 78%, var(--medal-halo), #07182900 72%),
+        radial-gradient(ellipse at 49% 77%, var(--medal-halo), transparent 69%),
+        repeating-linear-gradient(132deg, transparent 0 18px, #92b4d012 19px 20px) right / 36% 100% no-repeat,
         linear-gradient(141deg, #1c3650, #0a1627 72%);
       box-shadow: inset 0 1px #f5db9a26;
       & > span { color: #e7eef7; }
@@ -114,7 +145,7 @@ body[data-phase="finished"]:not([data-fold-axis="horizontal"], [data-tutorial]) 
         font-size: clamp(26px, 7vw, 41px);
         line-height: 1.1;
       }
-      & .result-trophy-art:not([hidden]) { inline-size: 74px; block-size: 74px; max-inline-size: 74px; max-block-size: 74px; }
+      & .result-trophy-art:not([hidden]) { inline-size: 84px; block-size: 84px; max-inline-size: 84px; max-block-size: 84px; }
     }
   }
 }

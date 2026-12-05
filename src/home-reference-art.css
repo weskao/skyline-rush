@@ -412,3 +412,35 @@ body.airflow-active[data-phase="ready"] #intro #start-button > span { line-heigh
     overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
 }
+
+
+/* The same card is docked at several breakpoints. Follow its actual width,
+   so a short viewport or fold does not spend the route's lane on an arrow. */
+#daily-card { container: home-daily / inline-size; }
+@container home-daily (max-width: 218px) {
+  #daily-card .daily-card-copy {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start; gap: 0;
+    box-sizing: border-box; min-block-size: 44px; padding-block-start: 17px;
+  }
+  #daily-card #daily-card-title { overflow: visible; font-size: 10px; line-height: 1.15; letter-spacing: .065em; }
+  #daily-card #daily-card-open {
+    position: absolute; inset: 0;
+    display: flex; align-items: flex-start;
+    min-inline-size: 44px; min-block-size: 44px;
+    padding-block-start: 4px; white-space: nowrap;
+  }
+  #daily-card #daily-card-open::after { content: none; }
+  #daily-card #daily-card-route { font-size: 13px; line-height: 1.12; overflow: visible; white-space: normal; text-overflow: clip; }
+  /* The trigger's aria-describedby still includes the modifier. The Daily
+     details panel presents the same unabridged information for everyone. */
+  #daily-card .daily-card-modifier {
+    position: absolute; width: 1px; height: 1px;
+    margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  #daily-card .daily-card-start {
+    justify-content: center; min-inline-size: 44px; min-block-size: 44px;
+    padding-inline: 5px; letter-spacing: .045em;
+  }
+  #daily-card .daily-card-start svg { display: none; }
+}

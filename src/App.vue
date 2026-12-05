@@ -267,8 +267,8 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
       <section class="daily-card" id="daily-card" aria-labelledby="daily-card-title">
         <span class="daily-card-icon" aria-hidden="true"><svg v-bind="ICON_ATTRS" v-html="icons.star"></svg></span>
         <div class="daily-card-copy">
-          <h2 id="daily-card-title"><button type="button" id="daily-card-open" data-open-history="daily" data-i18n="daily.title">Daily challenge</button></h2>
-          <strong id="daily-card-route">{{ homeStatusView.dailyRoute }}</strong>
+          <h2 id="daily-card-title"><button type="button" id="daily-card-open" data-open-history="daily" data-i18n="daily.title" aria-describedby="daily-card-route">Daily challenge</button></h2>
+          <strong id="daily-card-route"><span class="daily-card-route-name">{{ homeStatusView.dailyRoute }}</span><span v-if="homeStatusView.dailyModifier" class="daily-card-modifier"> · {{ homeStatusView.dailyModifier }}</span></strong>
           <small id="daily-card-best">{{ homeStatusView.dailyBest }}</small>
         </div>
         <button class="daily-card-start" id="daily-card-start" :disabled="homeStatusView.dailyStartDisabled" aria-describedby="daily-card-route"><span data-i18n="daily.play">Play</span><svg v-bind="ICON_ATTRS" v-html="icons.arrow"></svg></button>

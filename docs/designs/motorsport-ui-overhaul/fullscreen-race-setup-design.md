@@ -18,4 +18,12 @@ Treat choosing a mode or track as a major pre-race destination, not a small aler
 - Use existing approved posters and 12 mode WebPs. Reference [track and mode concept](concept-art/color-followup/track-mode-overhaul.webp), [mobile track board](mobile-track-artboard.html), [mobile mode board](mode-mobile-control-board.html); they are inputs, not already full-screen screen captures. Draw dedicated full-screen refinements, test and review before release.
 - Sources: [GT7](https://www.gran-turismo.com/us/gt7/manual/worldcircuit/01), [Forza Motorsport](https://support.forza.net/hc/en-us/articles/21424324412051-Forza-Motorsport-Quick-Start-Guide), [F1 25](https://help.ea.com/en/articles/f1/f1-25/car-setups-guide/), [Asphalt Legends Unite](https://www.gameloft.com/newsroom/asphalt-legends-unite-launch). Their public documentation establishes separate selection and race setup stages; it does not prove a universal modal/fullscreen rule.
 
-No runtime source changed by this documentation update. Implementation and visual approval are open in TODO 18-06.
+## Implemented follow-up
+
+The real Mode and Track screens now share heading placement and visual hierarchy.
+In the actual Chromium captures used for the review, Mode has an inset, top-aligned
+brief and a one-shot selected surface; Track keeps the amber selection, distinct
+download state, and four rounded poster corners on desktop. The mobile reference
+now includes [the shared low-contrast WebP](visual-overhaul-preview.html#mobile-setup-atmosphere),
+shown behind actual touch controls without hiding the route image. No claim of
+pixel equality or final visual A/B/physical sign-off is made.

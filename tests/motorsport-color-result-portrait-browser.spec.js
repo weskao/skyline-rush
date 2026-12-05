@@ -30,10 +30,20 @@ test('portrait puts the real trophy before the timing cards without covering the
   const result = await page.evaluate(() => {
     const reader = document.querySelector('#result-reader').getBoundingClientRect();
     const dock = document.querySelector('.overlay-buttons').getBoundingClientRect();
+    const title = document.querySelector('#overlay-title').getBoundingClientRect();
+    const badge = document.querySelector('#new-best').getBoundingClientRect();
+    const art = document.querySelector('.result-trophy-art').getBoundingClientRect();
     const medal = document.querySelector('.result-trophy-art').closest('div').getBoundingClientRect();
     const time = document.querySelector('#result-stats > div:nth-child(2)').getBoundingClientRect();
-    return { medalBottom: medal.bottom, timeTop: time.top, dockTop: dock.top, readerBottom: reader.bottom };
+    return {
+      medalBottom: medal.bottom, timeTop: time.top, dockTop: dock.top, readerBottom: reader.bottom,
+      titleHeight: title.height, trophyWidth: art.width, badgeBesideTitle: badge.left >= title.right + 3 &&
+        badge.top < title.bottom && badge.bottom > title.top,
+    };
   });
+  expect(result.badgeBesideTitle).toBe(true);
+  expect(result.titleHeight).toBeLessThan(result.trophyWidth / 2);
+  expect(result.trophyWidth).toBeGreaterThanOrEqual(80);
   expect(result.medalBottom + 3).toBeLessThanOrEqual(result.timeTop);
   expect(result.readerBottom + 4).toBeLessThanOrEqual(result.dockTop);
   await expect(page.locator('.wave3-demo-results--earned')).toBeVisible();

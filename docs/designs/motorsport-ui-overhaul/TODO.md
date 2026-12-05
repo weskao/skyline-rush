@@ -307,136 +307,141 @@ Owner follow-up 2026-12-05: [main visual gallery — all 17 boards and 101 icons
 
 ### Complete 101-icon replacement inventory
 
+Checked entries here record a final asset disposition (applied derivative, retained
+approved artwork, or not applicable), not 101 replacements. The rationale, exact
+consumer and source bytes are in the [runtime audit](icon-runtime-audit.md).
+An unchecked candidate still needs an actual UI trial or an explicit retain decision.
+
 ### 導覽、賽道與模式
 
 Source owners / review entry points: App.vue / TrackChooser.vue / HomeModePreview.vue / RaceModeGlyph.vue. All entries are review and replacement decisions, not evidence of completed runtime integration. A matching runtime filename means a candidate comparison exists; preserve approved art until review.
 
-- [ ] **home** — [GPT WebP](color-icon-art/home@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **garage** — [GPT WebP](color-icon-art/garage@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **race** — [GPT WebP](color-icon-art/race@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **track** — [GPT WebP](color-icon-art/track@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **mode** — [GPT WebP](color-icon-art/mode@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **classic** — [GPT WebP](color-icon-art/classic@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **challenge** — [GPT WebP](color-icon-art/challenge@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **free-drive** — [GPT WebP](color-icon-art/free-drive@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **time-trial** — [GPT WebP](color-icon-art/time-trial@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **practice** — [GPT WebP](color-icon-art/practice@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **event** — [GPT WebP](color-icon-art/event@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **location** — [GPT WebP](color-icon-art/location@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **weather** — [GPT WebP](color-icon-art/weather@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **filter** — [GPT WebP](color-icon-art/filter@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **sort** — [GPT WebP](color-icon-art/sort@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **download** — [GPT WebP](color-icon-art/download@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/download@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **start** — [GPT WebP](color-icon-art/start@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
+- [x] **home** — [GPT WebP](color-icon-art/home@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留／不套用。
+- [x] **garage** — [GPT WebP](color-icon-art/garage@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **race** — [GPT WebP](color-icon-art/race@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **track** — [GPT WebP](color-icon-art/track@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留既有：賽道入口已有路線、照片與方向提示；不再加一層通用圖。
+- [x] **mode** — [GPT WebP](color-icon-art/mode@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖：每種模式使用自己的圖，不加可能誤認為選中模式的通用頭盔。
+- [x] **classic** — [GPT WebP](color-icon-art/classic@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **challenge** — [GPT WebP](color-icon-art/challenge@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **free-drive** — [GPT WebP](color-icon-art/free-drive@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **time-trial** — [GPT WebP](color-icon-art/time-trial@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **practice** — [GPT WebP](color-icon-art/practice@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **event** — [GPT WebP](color-icon-art/event@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **location** — [GPT WebP](color-icon-art/location@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **weather** — [GPT WebP](color-icon-art/weather@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **filter** — [GPT WebP](color-icon-art/filter@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用：目前直接以清楚的有字環境按鈕選取，不是漏斗選單。
+- [x] **sort** — [GPT WebP](color-icon-art/sort@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **download** — [GPT WebP](color-icon-art/download@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/download@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **start** — [GPT WebP](color-icon-art/start@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
 
 ### 車庫、外觀與攝影棚
 
 Source owners / review entry points: GaragePanel.vue / GarageCarPicker.vue / GarageSkinCatalog.vue / GaragePaintPreview.vue / GarageMissionBoard.vue / Wave3DemoStore.vue / Wave3DemoCollection.vue / PhotoStudio.vue. All entries are review and replacement decisions, not evidence of completed runtime integration. A matching runtime filename means a candidate comparison exists; preserve approved art until review.
 
-- [ ] **cars** — [GPT WebP](color-icon-art/cars@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/cars@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **paints** — [GPT WebP](color-icon-art/paints@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/paints@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **effects** — [GPT WebP](color-icon-art/effects@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/effects@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **missions** — [GPT WebP](color-icon-art/missions@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/missions@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **store** — [GPT WebP](color-icon-art/store@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/store@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **collection** — [GPT WebP](color-icon-art/collection@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/collection@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **inspect** — [GPT WebP](color-icon-art/inspect@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/inspect@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **ground** — [GPT WebP](color-icon-art/ground@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **wing** — [GPT WebP](color-icon-art/wing@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **lighting** — [GPT WebP](color-icon-art/lighting@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **orbit** — [GPT WebP](color-icon-art/orbit@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **zoom-in** — [GPT WebP](color-icon-art/zoom-in@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **zoom-out** — [GPT WebP](color-icon-art/zoom-out@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **vehicle** — [GPT WebP](color-icon-art/vehicle@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **parts** — [GPT WebP](color-icon-art/parts@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
+- [x] **cars** — [GPT WebP](color-icon-art/cars@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/cars@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **paints** — [GPT WebP](color-icon-art/paints@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/paints@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **effects** — [GPT WebP](color-icon-art/effects@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/effects@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **missions** — [GPT WebP](color-icon-art/missions@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/missions@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **store** — [GPT WebP](color-icon-art/store@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/store@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **collection** — [GPT WebP](color-icon-art/collection@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/collection@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **inspect** — [GPT WebP](color-icon-art/inspect@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/inspect@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **ground** — [GPT WebP](color-icon-art/ground@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **wing** — [GPT WebP](color-icon-art/wing@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **lighting** — [GPT WebP](color-icon-art/lighting@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **orbit** — [GPT WebP](color-icon-art/orbit@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **zoom-in** — [GPT WebP](color-icon-art/zoom-in@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **zoom-out** — [GPT WebP](color-icon-art/zoom-out@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **vehicle** — [GPT WebP](color-icon-art/vehicle@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **parts** — [GPT WebP](color-icon-art/parts@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
 
 ### 設定與輸入
 
 Source owners / review entry points: SettingsPanel.vue / ControlsPanel.vue / HudSettings.vue / App.vue. All entries are review and replacement decisions, not evidence of completed runtime integration. A matching runtime filename means a candidate comparison exists; preserve approved art until review.
 
-- [ ] **settings** — [GPT WebP](color-icon-art/settings@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/settings@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **driving** — [GPT WebP](color-icon-art/driving@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/driving@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **display** — [GPT WebP](color-icon-art/display@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/display@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **audio** — [GPT WebP](color-icon-art/audio@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/audio@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **language** — [GPT WebP](color-icon-art/language@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/language@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **controls-guide** — [GPT WebP](color-icon-art/controls-guide@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **guide** — [GPT WebP](color-icon-art/guide@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **touch-layout** — [GPT WebP](color-icon-art/touch-layout@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **touch** — [GPT WebP](color-icon-art/touch@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **slider** — [GPT WebP](color-icon-art/slider@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **toggle** — [GPT WebP](color-icon-art/toggle@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **edit** — [GPT WebP](color-icon-art/edit@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
+- [x] **settings** — [GPT WebP](color-icon-art/settings@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/settings@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 已套用衍生。
+- [x] **driving** — [GPT WebP](color-icon-art/driving@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/driving@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 已套用衍生。
+- [x] **display** — [GPT WebP](color-icon-art/display@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/display@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 已套用衍生。
+- [x] **audio** — [GPT WebP](color-icon-art/audio@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/audio@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 已套用衍生。
+- [x] **language** — [GPT WebP](color-icon-art/language@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/language@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 已套用衍生。
+- [x] **controls-guide** — [GPT WebP](color-icon-art/controls-guide@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **guide** — [GPT WebP](color-icon-art/guide@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用：原稿左右裁切且已有底板，保留原有帶文字入口。
+- [x] **touch-layout** — [GPT WebP](color-icon-art/touch-layout@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 已套用原生 3× 衍生圖：桌面及手機實測，失敗／強制色彩保留文字。
+- [x] **touch** — [GPT WebP](color-icon-art/touch@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **slider** — [GPT WebP](color-icon-art/slider@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **toggle** — [GPT WebP](color-icon-art/toggle@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **edit** — [GPT WebP](color-icon-art/edit@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
 
 ### 比賽 HUD 與快捷操作
 
 Source owners / review entry points: App.vue / RaceSpeedometer.vue / RaceOverlay.vue / icons.ts. All entries are review and replacement decisions, not evidence of completed runtime integration. A matching runtime filename means a candidate comparison exists; preserve approved art until review.
 
-- [ ] **airflow** — [GPT WebP](color-icon-art/airflow@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/airflow@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **airflow-off** — [GPT WebP](color-icon-art/airflow-off@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **boost-state** — [GPT WebP](color-icon-art/boost-state@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **boost** — [GPT WebP](color-icon-art/boost@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/boost@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **brake** — [GPT WebP](color-icon-art/brake@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **camera** — [GPT WebP](color-icon-art/camera@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/camera@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **clock** — [GPT WebP](color-icon-art/clock@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **energy** — [GPT WebP](color-icon-art/energy@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **fly-state** — [GPT WebP](color-icon-art/fly-state@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **fly** — [GPT WebP](color-icon-art/fly@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/fly@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **lap** — [GPT WebP](color-icon-art/lap@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **minimap** — [GPT WebP](color-icon-art/minimap@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **network** — [GPT WebP](color-icon-art/network@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **nitro-charge** — [GPT WebP](color-icon-art/nitro-charge@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **nitro** — [GPT WebP](color-icon-art/nitro@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/nitro@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **pause** — [GPT WebP](color-icon-art/pause@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/pause@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **rank** — [GPT WebP](color-icon-art/rank@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **restart** — [GPT WebP](color-icon-art/restart@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **resume** — [GPT WebP](color-icon-art/resume@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **shield** — [GPT WebP](color-icon-art/shield@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/shield@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **speed** — [GPT WebP](color-icon-art/speed@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
+- [x] **airflow** — [GPT WebP](color-icon-art/airflow@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/airflow@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 已套用衍生。
+- [x] **airflow-off** — [GPT WebP](color-icon-art/airflow-off@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **boost-state** — [GPT WebP](color-icon-art/boost-state@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **boost** — [GPT WebP](color-icon-art/boost@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/boost@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **brake** — [GPT WebP](color-icon-art/brake@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留功能圖。
+- [x] **camera** — [GPT WebP](color-icon-art/camera@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/camera@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **clock** — [GPT WebP](color-icon-art/clock@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **energy** — [GPT WebP](color-icon-art/energy@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **fly-state** — [GPT WebP](color-icon-art/fly-state@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **fly** — [GPT WebP](color-icon-art/fly@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/fly@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **lap** — [GPT WebP](color-icon-art/lap@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **minimap** — [GPT WebP](color-icon-art/minimap@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留功能圖。
+- [x] **network** — [GPT WebP](color-icon-art/network@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **nitro-charge** — [GPT WebP](color-icon-art/nitro-charge@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **nitro** — [GPT WebP](color-icon-art/nitro@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/nitro@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **pause** — [GPT WebP](color-icon-art/pause@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/pause@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **rank** — [GPT WebP](color-icon-art/rank@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **restart** — [GPT WebP](color-icon-art/restart@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留別名。
+- [x] **resume** — [GPT WebP](color-icon-art/resume@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留別名。
+- [x] **shield** — [GPT WebP](color-icon-art/shield@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/shield@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **speed** — [GPT WebP](color-icon-art/speed@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
 
 ### 結算、進度與獎勵
 
 Source owners / review entry points: RaceOverlay.vue / HistoryPanel.vue / AcquisitionReveal.vue / GarageMissionBoard.vue. All entries are review and replacement decisions, not evidence of completed runtime integration. A matching runtime filename means a candidate comparison exists; preserve approved art until review.
 
-- [ ] **bronze-trophy** — [GPT WebP](color-icon-art/bronze-trophy@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **silver-trophy** — [GPT WebP](color-icon-art/silver-trophy@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **gold-trophy** — [GPT WebP](color-icon-art/gold-trophy@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **trophy** — [GPT WebP](color-icon-art/trophy@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/trophy@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **medal** — [GPT WebP](color-icon-art/medal@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/medal@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **stars** — [GPT WebP](color-icon-art/stars@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **score** — [GPT WebP](color-icon-art/score@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **result** — [GPT WebP](color-icon-art/result@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **retry** — [GPT WebP](color-icon-art/retry@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/retry@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **details** — [GPT WebP](color-icon-art/details@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **history** — [GPT WebP](color-icon-art/history@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/history@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **daily** — [GPT WebP](color-icon-art/daily@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/daily@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **leaderboard** — [GPT WebP](color-icon-art/leaderboard@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **progress** — [GPT WebP](color-icon-art/progress@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **demo-reward** — [GPT WebP](color-icon-art/demo-reward@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **coin** — [GPT WebP](color-icon-art/coin@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **diamond** — [GPT WebP](color-icon-art/diamond@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **gift** — [GPT WebP](color-icon-art/gift@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
+- [x] **bronze-trophy** — [GPT WebP](color-icon-art/bronze-trophy@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **silver-trophy** — [GPT WebP](color-icon-art/silver-trophy@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **gold-trophy** — [GPT WebP](color-icon-art/gold-trophy@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **trophy** — [GPT WebP](color-icon-art/trophy@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/trophy@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **medal** — [GPT WebP](color-icon-art/medal@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/medal@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **stars** — [GPT WebP](color-icon-art/stars@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **score** — [GPT WebP](color-icon-art/score@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **result** — [GPT WebP](color-icon-art/result@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **retry** — [GPT WebP](color-icon-art/retry@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/retry@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **details** — [GPT WebP](color-icon-art/details@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留既有：收合資訊沿用有文字的標籤和箭頭，不用另一輔助圖重複提示。
+- [x] **history** — [GPT WebP](color-icon-art/history@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/history@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **daily** — [GPT WebP](color-icon-art/daily@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/daily@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **leaderboard** — [GPT WebP](color-icon-art/leaderboard@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **progress** — [GPT WebP](color-icon-art/progress@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **demo-reward** — [GPT WebP](color-icon-art/demo-reward@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **coin** — [GPT WebP](color-icon-art/coin@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **diamond** — [GPT WebP](color-icon-art/diamond@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **gift** — [GPT WebP](color-icon-art/gift@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
 
 ### 帳號、雲端與通用 Dialog
 
 Source owners / review entry points: CloudSavePanel.vue / ConfirmDialog.vue / shared dialog components / MotorsportArtIcon.vue. All entries are review and replacement decisions, not evidence of completed runtime integration. A matching runtime filename means a candidate comparison exists; preserve approved art until review.
 
-- [ ] **account** — [GPT WebP](color-icon-art/account@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **cloud** — [GPT WebP](color-icon-art/cloud@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/cloud@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **sync** — [GPT WebP](color-icon-art/sync@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **upload** — [GPT WebP](color-icon-art/upload@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/upload@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **delete** — [GPT WebP](color-icon-art/delete@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **back** — [GPT WebP](color-icon-art/back@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/back@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **cancel** — [GPT WebP](color-icon-art/cancel@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **check** — [GPT WebP](color-icon-art/check@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **chevron-down** — [GPT WebP](color-icon-art/chevron-down@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **close** — [GPT WebP](color-icon-art/close@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/close@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **error** — [GPT WebP](color-icon-art/error@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **exit** — [GPT WebP](color-icon-art/exit@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **info** — [GPT WebP](color-icon-art/info@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/info@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
-- [ ] **lock** — [GPT WebP](color-icon-art/lock@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **new** — [GPT WebP](color-icon-art/new@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **next** — [GPT WebP](color-icon-art/next@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **previous** — [GPT WebP](color-icon-art/previous@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable.
-- [ ] **warning** — [GPT WebP](color-icon-art/warning@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/warning@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing.
+- [x] **account** — [GPT WebP](color-icon-art/account@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **cloud** — [GPT WebP](color-icon-art/cloud@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/cloud@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **sync** — [GPT WebP](color-icon-art/sync@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 已套用原生 3× 衍生圖：同步與重試實測，失敗／強制色彩保留文字。
+- [x] **upload** — [GPT WebP](color-icon-art/upload@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/upload@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 已套用衍生。
+- [x] **delete** — [GPT WebP](color-icon-art/delete@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留既有：原稿的冷青色外環和危險操作暖色語意相衝，保留警示與兩步確認。
+- [x] **back** — [GPT WebP](color-icon-art/back@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/back@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **cancel** — [GPT WebP](color-icon-art/cancel@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **check** — [GPT WebP](color-icon-art/check@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留別名。
+- [x] **chevron-down** — [GPT WebP](color-icon-art/chevron-down@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留功能圖。
+- [x] **close** — [GPT WebP](color-icon-art/close@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/close@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **error** — [GPT WebP](color-icon-art/error@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **exit** — [GPT WebP](color-icon-art/exit@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **info** — [GPT WebP](color-icon-art/info@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/info@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 已套用衍生。
+- [x] **lock** — [GPT WebP](color-icon-art/lock@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留功能圖。
+- [x] **new** — [GPT WebP](color-icon-art/new@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **next** — [GPT WebP](color-icon-art/next@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留功能圖。
+- [x] **previous** — [GPT WebP](color-icon-art/previous@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留功能圖。
+- [x] **warning** — [GPT WebP](color-icon-art/warning@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/warning@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 已套用衍生。
 
 ### Existing runtime raster inventory (do not replace blindly)
 
