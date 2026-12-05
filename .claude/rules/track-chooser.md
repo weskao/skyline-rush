@@ -19,6 +19,8 @@ Preview-only confirmation says Preview on Home; raceable confirmation says Confi
 Download & Select locks chooser controls and its same-document Back path while verifying assets.
 Commit the map only after the chooser closes; a failed pack keeps the staged map and returns focus to Retry.
 Plain download and Download All remain independently usable outside a selection transfer.
+Desktop mouse or keyboard focus may center a track within the actual list bounds, without adding spacer cards.
+Keep keyboard travel separate from staging, keep touch scrolling native, and honor reduced motion.
 Keep en / zh-TW labels and the selected card, footer state and action in sync.
 Regress all 16 currently listed courses and mobile/desktop chooser interaction.
 Forced colors suppress the dialog gradient. Keep an opaque system Canvas background so Home

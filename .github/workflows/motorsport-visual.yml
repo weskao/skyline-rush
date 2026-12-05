@@ -11,6 +11,7 @@ on:
       - 'tests/motorsport-mode-readability-browser.spec.js'
       - 'tests/settings-responsive-browser.spec.js'
       - 'tests/track-confirm-download-browser.spec.js'
+      - 'tests/track-gallery-focus-browser.spec.js'
       - 'tests/helpers/motorsport-visual-matrix.mjs'
       - 'scripts/motorsport-visual-*'
       - 'src/**'
@@ -108,7 +109,7 @@ jobs:
             --output="$RUNNER_TEMP/motorsport-visual/foldable-candidate"
           pnpm exec playwright test tests/motorsport-compact-home-clearance-browser.spec.js tests/motorsport-landscape-mode-clearance-browser.spec.js \
             --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-visual/compact-clearance"
-          pnpm exec playwright test tests/motorsport-mode-readability-browser.spec.js tests/track-confirm-download-browser.spec.js \
+          pnpm exec playwright test tests/motorsport-mode-readability-browser.spec.js tests/track-confirm-download-browser.spec.js tests/track-gallery-focus-browser.spec.js \
             --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-visual/home-interactions"
           pnpm exec playwright test tests/settings-responsive-browser.spec.js --grep 'toolbar artwork' \
             --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-visual/toolbar-icons"

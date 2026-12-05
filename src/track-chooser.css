@@ -99,6 +99,10 @@
   overscroll-behavior: contain;
   scroll-snap-type: none;
 }
+/* An explicitly revealed poster centers without adding extra space at either end. */
+@media (min-width: 1200px) and (min-height: 701px) and (hover: hover) and (pointer: fine) {
+  body:not([data-fold-axis]) #track-chooser[open] .track-select > .track-card-shell[data-track-centered] { scroll-snap-align: center; }
+}
 .track-chooser .track-select .track-card-select {
   position: relative;
   isolation: isolate;

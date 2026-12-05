@@ -6,6 +6,7 @@ import { setupRouteMapPreview } from './route-map-preview.ts';
 import { syncTrackTeaser } from './track-teaser.ts';
 import { matchesTrackGalleryFilter, type TrackGalleryFilter } from './track-gallery-filters.ts';
 import { setAttributeIfChanged } from './hud-dom.ts';
+import { setupTrackGalleryFocus } from './track-gallery-focus.ts';
 import { loadBests } from './history-achievements.ts';
 import { recordTrackId } from './record-layout.ts';
 import { timeString } from './time-format.ts';
@@ -98,6 +99,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
   const list = dialog.querySelector<HTMLElement>('.track-select')!;
   const previews = createTrackPreviewVisibility(list);
   const browse = setupTrackGalleryBrowse(dialog, list);
+  const trackFocus = setupTrackGalleryFocus(dialog, list, browse.wide);
   const cards = Array.from(dialog.querySelectorAll<HTMLButtonElement>('.track-card-select'));
   const filters = Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-track-filter]'));
   let filter: TrackGalleryFilter = 'all';
@@ -107,12 +109,14 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     for (const chip of filters) setAttributeIfChanged(chip, 'aria-pressed', String(chip.dataset.trackFilter === next));
     for (const card of cards) card.parentElement!.hidden = !matchesTrackGalleryFilter(trackId(card), next);
     // Filtering is browsing, not staging; keep the current preview and pack action.
+    trackFocus.clear();
     list.scrollLeft = 0;
     browse.sync();
   }
   const availableFilters = () => browse.wide.matches && !document.body.hasAttribute('data-fold-axis');
   const syncFilterSurface = () => {
     if (!availableFilters()) {
+      trackFocus.clear();
       const active = document.activeElement;
       const restoreFocus = dialog.open &&
         (active === document.body || active?.closest('.track-gallery-filters, .track-gallery-browse')) &&
@@ -123,6 +127,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     browse.sync();
   };
   const stopGalleryWatches = () => {
+    trackFocus.clear();
     previews.stop();
     browse.close();
     browse.wide.removeEventListener('change', syncFilterSurface);
@@ -292,7 +297,13 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     const { left, top, right, bottom } = dialog.getBoundingClientRect();
     if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) navigation.close();
   });
-  for (const card of cards) card.addEventListener('click', () => { if (pending !== card) stage(card); });
+  for (const card of cards) card.addEventListener('click', event => {
+    if (isLocked()) return;
+    if (pending !== card) stage(card);
+    // A laptop with a mouse still accepts touch or pen; leave those gestures native.
+    if (!('pointerType' in event) || !event.pointerType || event.pointerType === 'mouse')
+      trackFocus.reveal(card, event.detail > 0);
+  });
   dialog.addEventListener('keydown', event => {
     if (isLocked()) {
       if (event.key === 'Tab') event.preventDefault();
@@ -304,7 +315,8 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     const next = dialogTabIndex(index, enabled.length, event.key);
     if (next === null) return;
     event.preventDefault();
-    enabled[next]?.focus();
+    const target = enabled[next];
+    if (target && !trackFocus.reveal(target)) target.focus();
   });
   confirm.addEventListener('click', async () => {
     if (!dialog.open || !pending || confirm.disabled || confirm.dataset.confirmPending === 'true') return;
