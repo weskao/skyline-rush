@@ -6,6 +6,8 @@ test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true
 test('the phone landscape map docks left only while the measured gap is free', async ({ page }, info) => {
   test.setTimeout(ciTimeout(120_000));
   await page.addInitScript(() => {
+    // Competitive retains the measured left radar dock. Hybrid uses the new color layout.
+    localStorage.setItem('skyline-rush-hud-mode', 'competitive');
     localStorage.setItem('skyline-rush-music', 'off');
     localStorage.setItem('skyline-rush-controls', JSON.stringify({ version: 1, mode: 'buttons', hand: 'right' }));
   });

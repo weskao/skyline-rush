@@ -8,6 +8,8 @@ test.beforeEach(async ({ page }) => {
   // This guest gameplay check uses only the local game server and its assets.
   await page.context().route(url => /^https?:$/.test(url.protocol) && !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname), route => route.abort());
   await page.addInitScript(() => {
+    // Competitive retains the measured left radar dock. Hybrid uses the new color layout.
+    localStorage.setItem('skyline-rush-hud-mode', 'competitive');
     localStorage.setItem('skyline-rush-auto', 'off');
     localStorage.setItem('skyline-rush-music', 'off');
     localStorage.setItem('skyline-rush-controls', JSON.stringify({ version: 1, mode: 'buttons', hand: 'left', size: 'M' }));

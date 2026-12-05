@@ -109,7 +109,8 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
       // keep the established toolbar-side CSS. Never measure inside the frame loop.
       if (routeMap) {
         const body = document.body;
-        const canRelocate = landscapeMap.matches && !fold && body.dataset.phase === 'racing' &&
+        const colorCockpit = safe.getPropertyValue('--color-landscape-cockpit').trim() === '1';
+        const canRelocate = landscapeMap.matches && !colorCockpit && !fold && body.dataset.phase === 'racing' &&
           !body.matches('[data-tutorial], [data-hud-map-visible="false"], .layout-editing') &&
           body.dataset.raceMode === 'classic' && visible(routeMap) && !(countdown && visible(countdown));
         const slot = canRelocate ? pickPeripheralSlot(viewport, routeMap.getBoundingClientRect(), obstacles, {

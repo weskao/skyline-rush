@@ -5,6 +5,8 @@ import { expect, waitForHome } from './helpers/test.js';
 test.use({ viewport:{ width:844, height:390 }, hasTouch:true, isMobile:true, reducedMotion:'reduce' });
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
+    // Competitive retains the measured left radar dock. Hybrid uses the new color layout.
+    localStorage.setItem('skyline-rush-hud-mode', 'competitive');
     localStorage.setItem('skyline-rush-controls', JSON.stringify({ version:1, mode:'buttons', hand:'right' }));
     localStorage.setItem('skyline-rush-locale', 'zh-TW');
   });

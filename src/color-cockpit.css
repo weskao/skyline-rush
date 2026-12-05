@@ -156,3 +156,69 @@
     }
   }
 }
+
+/* The new phone-landscape board puts the dial over the left gutter and the
+   live route above charge on the right. Keep the existing thumb layout and
+   use the old measuring fallback for shorter, remapped or competitive lanes. */
+@media (pointer: coarse) and (width >= 800px) and (width <= 999px) and (height >= 385px) and (height <= 500px) and (orientation: landscape) and (forced-colors: none) {
+  body[data-phase="racing"][data-race-mode="classic"]:has(#touch-controls:is([data-steer-mode="buttons"], [data-steer-mode="slide"])):not([data-hud-mode="competitive"], [data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) {
+    --color-landscape-cockpit: 1;
+    --color-landscape-edge: max(12px, calc(var(--safe-right) + 8px));
+    --color-landscape-map-top: calc(var(--safe-top) + 65px);
+    --color-landscape-map-w: min(229px, calc(clamp(174px, 22vw, 220px) * var(--live-map-scale)));
+    --color-landscape-map-h: calc(clamp(72px, 20vh, 90px) * var(--live-map-scale));
+    --color-landscape-map-space: calc(var(--color-landscape-map-h) + 6px);
+    &[data-hud-map-visible="false"] { --color-landscape-map-space: 20px; }
+
+    & .topbar .toolbar { margin-right: 0; }
+    &:has(#touch-controls[data-steer-mode="slide"][data-hand="left"]) .telemetry > .speedometer {
+      inset-block-end: max(calc(var(--safe-bottom) + 92px), calc(22.5vh + 50px));
+    }
+    &:has(#touch-controls[data-hand="right"]) .telemetry > .speedometer {
+      inset-block-end: calc(max(var(--thumb-lift), var(--safe-bottom)) + 132px);
+      width: 120px;
+      & .speed-ticks > i { transform: rotate(var(--motorsport-tick-angle)) translateY(-50px); }
+    }
+    & #race-info #race-route-map {
+      inset: var(--color-landscape-map-top) var(--color-landscape-edge) auto auto;
+      margin: 0;
+      width: var(--color-landscape-map-w);
+    }
+    &:not([data-hud-map-visible="false"]) #race-info #race-route-map {
+      height: var(--color-landscape-map-h);
+      border: 1px solid #82c9ed8f;
+      border-radius: 9px;
+      background: linear-gradient(154deg, #172f47f5, #081b2bf5);
+      box-shadow: inset 0 1px #e4faff25;
+      & > svg { inline-size: 100%; block-size: 100%; margin-block-start: 0; }
+    }
+    & .telemetry > .speedometer {
+      position: fixed;
+      inset: auto auto calc(max(12px, var(--safe-bottom)) + 81px) max(14px, var(--safe-left));
+      width: 140px;
+      margin: 0;
+      border-radius: 21% 13% 8px 8px / 32% 22% 8px 8px;
+      background: radial-gradient(ellipse at center bottom, #193853ed 3%, #091524f2 73%);
+      box-shadow: inset 0 0 0 1px #65adce, inset 0 -3px 8px #36cedc61, 0 4px 9px #05101b72;
+      & .speed-ticks > i { width: 4px; height: 8px; transform: rotate(var(--motorsport-tick-angle)) translateY(-57px); }
+      & .speed-number > strong { font-size: 40px; }
+    }
+    & .telemetry > .flight-telemetry {
+      position: fixed;
+      inset: calc(var(--color-landscape-map-top) + var(--color-landscape-map-space)) var(--color-landscape-edge) auto auto;
+      display: grid;
+      grid-template-columns: 46px minmax(0, 1fr);
+      gap: 6px;
+      inline-size: var(--color-landscape-map-w);
+      padding: 4px 6px;
+      background: linear-gradient(154deg, #172f47f5, #081b2bf5);
+      border: 1px solid #82c9ed8f;
+      border-radius: 9px;
+      transform: none;
+      & .altitude-stat { padding-inline-end: 2px; text-align: start; }
+      & .fuel-stat { min-inline-size: 0; width: auto; }
+      & .fuel-heading { gap: 3px; line-height: 1; }
+      & .fuel-heading .stat-label { white-space: normal; }
+    }
+  }
+}

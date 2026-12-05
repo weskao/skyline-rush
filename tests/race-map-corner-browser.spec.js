@@ -64,10 +64,17 @@ for (const locale of ['en', 'zh-TW']) {
         const map = box['.race-route-map'];
         const leftDock = await page.locator('#race-route-map').getAttribute('data-reference-dock') === 'left';
         expect(map, 'map visible').not.toBeNull();
-        const [mapWidth, mapHeight] = width < 700 ? [67, 88] : width >= 800 && height >= 375 ? [80, 104] : [74, 96];
+        const color = width >= 800 && width <= 999 && height >= 385 && height <= 500;
+        const [mapWidth, mapHeight] = color ? [width * .22, height * .20]
+          : width < 700 ? [67, 88] : width >= 800 && height >= 375 ? [80, 104] : [74, 96];
         expect(map.right - map.left).toBeCloseTo(mapWidth, 1);
         expect(map.bottom - map.top).toBeCloseTo(mapHeight, 1);
-        if (leftDock) {
+        if (color) {
+          expect(leftDock).toBe(false);
+          expect(map.top).toBeGreaterThan(box['.toolbar'].bottom + 2);
+          expect(box['.flight-telemetry'].top).toBeGreaterThan(map.bottom + 4);
+          expect(map.right).toBeCloseTo(width - 12, 0);
+        } else if (leftDock) {
           expect(width).toBeGreaterThanOrEqual(800);
           expect(height).toBeGreaterThanOrEqual(385);
           expect(map.right).toBeLessThan(width * .325);
