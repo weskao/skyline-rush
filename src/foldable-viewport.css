@@ -325,3 +325,25 @@ body[data-phase="ready"]:is([data-fold-axis="vertical"], [data-fold-axis="horizo
   justify-content: center;
   white-space: normal;
 }
+
+/* Narrow book/tabletop phones still need three independent 44px actions. */
+@media (max-width: 450px) {
+  body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active) #intro {
+    --fold-rail-width: min(150px, max(100px, calc(var(--fold-home-width) - 200px)));
+  }
+  body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active)
+    #intro .intro-actions > :is(.garage-button, .history-button, .practice-button) {
+    flex-direction: column;
+    gap: 2px;
+    padding: 3px 2px;
+    font-size: 10px;
+    line-height: 1.05;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+  }
+  body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active) #intro .intro-actions .lobby-action-art {
+    width: 16px;
+    height: 16px;
+    pointer-events: none;
+  }
+}

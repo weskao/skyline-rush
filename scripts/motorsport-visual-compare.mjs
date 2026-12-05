@@ -60,6 +60,8 @@ const colorGroups = [
   { name: 'landscape', sizes: [{ width: 844, height: 390 }], selectors: phoneColorSelectors, label: 'short landscape Classic instruments' },
   { name: 'receipt', sizes: [{ width: 390, height: 844 }], label: 'the ordinary portrait result summary',
     selectors: { 'results-ordinary': ['.overlay-summary', '#overlay-title', '#result-stats'] } },
+  { name: 'garage-portrait', sizes: [{ width: 390, height: 844 }], label: 'portrait Garage category dock',
+    selectors: { garage: ['#garage-preview', '.garage-collection', '.garage-section-nav'] } },
 ];
 const isColorSurface = (group, record) => Object.hasOwn(group.selectors, record.surface) &&
   group.sizes.some(({ width, height }) => record.viewport.width === width && record.viewport.height === height);
@@ -76,6 +78,7 @@ export const withWideColorGeometry = (before, reference) => withColorGeometry(co
 export const withPortraitColorGeometry = (before, reference) => withColorGeometry(colorGroups[1], before, reference);
 export const withLandscapeColorGeometry = (before, reference) => withColorGeometry(colorGroups[2], before, reference);
 export const withPortraitReceiptGeometry = (before, reference) => withColorGeometry(colorGroups[3], before, reference);
+export const withPortraitGarageGeometry = (before, reference) => withColorGeometry(colorGroups[4], before, reference);
 
 function loadColorReference(group, base, head) {
   const proof = JSON.parse(readFileSync(new URL(`./motorsport-visual-${group.name}-color-bounds.json`, import.meta.url), 'utf8'));

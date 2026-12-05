@@ -39,15 +39,24 @@ test('portrait Garage docks one live category row below the real showroom and pr
   await expect(paints).toBeFocused();
 });
 
-test('the dock does not take space away from a segmented Garage', async ({ page }) => {
-  await page.addInitScript(() => Object.defineProperty(window, 'viewport', { value: { segments: [
-    { left: 0, top: 0, width: 390, height: 410 },
-    { left: 0, top: 434, width: 390, height: 410 },
-  ] } }));
-  await gotoHome(page);
-  await openGarage(page);
-  const garage = page.locator('#garage-screen');
-  await expect(page.locator('body')).toHaveAttribute('data-fold-axis', 'horizontal');
-  await expect(garage.locator('#garage-portrait-nav')).toBeHidden();
-  await expect(garage.locator('.garage-collection nav.garage-section-nav')).toHaveCount(1);
-});
+for (const width of [320, 390]) {
+  test(`segmented Garage at ${width}px keeps distinct Home actions and the original catalog rail`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.addInitScript(width => Object.defineProperty(window, 'viewport', { value: { segments: [
+      { left: 0, top: 0, width, height: 410 },
+      { left: 0, top: 434, width, height: 410 },
+    ] } }), width);
+    await gotoHome(page);
+    await expect(page.locator('body')).toHaveAttribute('data-fold-axis', 'horizontal');
+    for (const selector of ['#garage-button', '#intro .history-button', '#practice-button']) {
+      expect(await page.locator(selector).evaluate(el => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return width >= 44 && height >= 44 && el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      })).toBe(true);
+    }
+    await openGarage(page);
+    const garage = page.locator('#garage-screen');
+    await expect(garage.locator('#garage-portrait-nav')).toBeHidden();
+    await expect(garage.locator('.garage-collection nav.garage-section-nav')).toHaveCount(1);
+  });
+}

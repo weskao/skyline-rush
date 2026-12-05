@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { changedGeometry, compareVisualRecord, expectedStage17Change, geometryMeasurements, withModeGeometry, withPortraitResultGeometry, withWideColorGeometry, withPortraitColorGeometry, withLandscapeColorGeometry, withPortraitReceiptGeometry } from '../scripts/motorsport-visual-compare.mjs';
+import { changedGeometry, compareVisualRecord, expectedStage17Change, geometryMeasurements, withModeGeometry, withPortraitResultGeometry, withWideColorGeometry, withPortraitColorGeometry, withLandscapeColorGeometry, withPortraitReceiptGeometry, withPortraitGarageGeometry } from '../scripts/motorsport-visual-compare.mjs';
 
 const box = (x=0,y=0,width=.2,height=.1) => ({x,y,width,height});
 const baseline = {surface:'home',locale:'en',quality:'low',track:'coast',mode:'classic',phase:'ready',carModel:'roadster',viewport:{width:1440,height:900,dpr:1},boxes:{dock:box(),start:box(),hidden:null}};
@@ -142,4 +142,22 @@ test('the collapsed portrait receipt relocates the ordinary result summary but s
   const proof = withPortraitReceiptGeometry(old, reviewed);
   assert.deepEqual(compareVisualRecord(proof, reviewed, 'preserve-current').changes, ['#again-button']);
   assert.equal(withPortraitReceiptGeometry({ ...old, surface: 'results' }, { ...reviewed, surface: 'results' }), null);
+});
+
+test('portrait Garage anchors only its moved dock, catalog and showroom on the reviewed phone', () => {
+  const before = { ...baseline, surface: 'garage', viewport: { width: 390, height: 844, dpr: 1 }, boxes: {
+    '#garage-screen': box(), '#garage-preview': box(), '.garage-collection': box(), '.garage-section-nav': box(),
+    '#garage-studio-open': box(),
+  } };
+  const reference = { ...before, boxes: {
+    '#garage-preview': box(0, .1), '.garage-collection': box(0, .6), '.garage-section-nav': box(0, .9),
+    '#garage-studio-open': box(.2),
+  } };
+  const reviewed = withPortraitGarageGeometry(before, reference);
+  assert.deepEqual(changedGeometry(before.boxes, reviewed.boxes), ['#garage-preview', '.garage-collection', '.garage-section-nav']);
+  const unrelated = { ...reviewed, boxes: { ...reviewed.boxes, '#garage-studio-open': box(.4) } };
+  assert.deepEqual(compareVisualRecord(reviewed, unrelated, 'preserve-current').changes, ['#garage-studio-open']);
+  assert.equal(withPortraitGarageGeometry({ ...before, surface: 'studio' }, reference), null);
+  const otherViewport = { width: 320, height: 568, dpr: 1 };
+  assert.equal(withPortraitGarageGeometry({ ...before, viewport: otherViewport }, { ...reference, viewport: otherViewport }), null);
 });
