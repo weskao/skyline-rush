@@ -1,6 +1,6 @@
 import type { CoursePoint3 } from '../course-graph.ts';
 import { routeSampleDistances, sampleVisualRoute, type CourseRouteFrame } from '../course-route-frame.ts';
-import { SKYFALL_COURSE, SKYFALL_GRAPH, getSkyfallEdgeLength, hasSkyfallRoadContact } from './skyfall-archipelago.ts';
+import { SKYFALL_COURSE, SKYFALL_GRAPH, getSkyfallEdgeLength } from './skyfall-archipelago.ts';
 
 /**
  * Skyfall's race physics is measured in relative lane/altitude and arc metres.
@@ -95,7 +95,7 @@ export function skyfallVisualSurface(edgeId: string,s: number,lateral=0,deck=fal
   const projection=groundProjection(twin.id,p[0],p[2],p[1]);
   if(!projection)return p;
   const {distance,nearestY,surface}=projection;
-  if(surface!==undefined) return [p[0],surface-(deck?.035:0),p[2]];
+  if(surface!==undefined) return [p[0],surface-(deck ? .035 : 0),p[2]];
   const weight=1-smooth((distance-twin.width/2)/BLEND);
   return [p[0],p[1]+(nearestY-p[1])*weight,p[2]];
 }
