@@ -1,6 +1,7 @@
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { TOKYO_SIDE_STREETS } from './tokyo-layout.ts';
 import { tokyoRoadsideQuads } from './tokyo-roadside.ts';
+import { tokyoPlazaQuads } from './tokyo-plaza.ts';
 import { TOKYO_WORKSITE, tokyoWorksiteSection } from './tokyo-worksite.ts';
 import { trackFrame } from './track-paths.ts';
 
@@ -100,7 +101,9 @@ export function createTokyoStreets(start: number, end: number, quality: TokyoStr
       }
     }
     const { wall, lit } = tokyoRoadsideQuads(start, end, side);
-    for (const [quads, to, tint, list] of [[wall, positions, colors, indices], [lit, lamps, lampColors, lampIndices]] as const) {
+    const plaza = tokyoPlazaQuads(quality === 'high' ? start : end, end, side); // High only: Medium asks an empty range
+    for (const [quads, to, tint, list] of [[wall, positions, colors, indices], [lit, lamps, lampColors, lampIndices],
+      [plaza.wall, positions, colors, indices], [plaza.lit, lamps, lampColors, lampIndices]] as const) {
       for (let base = to.length / 3, last = base + quads.positions.length / 3; base < last; base += 4) {
         list.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
       }
