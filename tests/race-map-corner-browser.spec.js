@@ -1,4 +1,4 @@
-import { test, expect } from './helpers/test.js';
+import { test, expect, settled } from './helpers/test.js';
 import { test as gameplayTest } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 
@@ -243,6 +243,7 @@ for (const locale of ['en', 'zh-TW']) for (const { width, height, touch } of [{ 
         await page.emulateMedia({ forcedColors: 'none' });
         await page.locator('#pause-button').click();
         await expect(page.locator('body')).toHaveAttribute('data-phase', 'paused');
+        await settled(page.locator('#race-overlay .overlay-content'));
         await page.locator('#settings-button').click();
         await page.locator('[data-settings-section="display"]').click();
         await page.locator('input[name="minimap-size"][value="large"]').check();
