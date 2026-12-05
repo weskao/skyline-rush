@@ -3,7 +3,7 @@ import { expect, test, waitForHome } from './helpers/test.js';
 
 test.use({ reducedMotion: 'reduce' });
 
-test('wide desktop stacks the complete live standings below the rank without moving the clock', async ({ page }, info) => {
+test('wide desktop shows the complete live standings next to the rank and clock', async ({ page }, info) => {
   test.setTimeout(ciTimeout(70_000));
   await page.addInitScript(() => localStorage.setItem('skyline-rush-music', 'off'));
   await page.goto('/');
@@ -18,17 +18,16 @@ test('wide desktop stacks the complete live standings below the rank without mov
     const read = (selector) => document.querySelector(selector).getBoundingClientRect();
     const rank = read('.position-stat'), board = read('#leaderboard');
     const map = read('#race-route-map'), clock = read('#race-clock');
-    return { rank: { x:rank.left, bottom:rank.bottom }, board: { x:board.left, y:board.top, w:board.width, bottom:board.bottom },
-      map: { y:map.top }, clock: { x:clock.left, y:clock.top }, viewport: { w:innerWidth,h:innerHeight } };
+    return { rank: { x:rank.left, right:rank.right, top:rank.top, bottom:rank.bottom }, board: { x:board.left, y:board.top, w:board.width, bottom:board.bottom },
+      map: { x:map.left, y:map.top }, clock: { x:clock.left, y:clock.top }, viewport: { w:innerWidth,h:innerHeight } };
   });
   let geometry = await measure();
-  expect(Math.abs(geometry.rank.x-geometry.board.x)).toBeLessThanOrEqual(4);
-  expect(geometry.board.y - geometry.rank.bottom).toBeGreaterThanOrEqual(4);
-  expect(geometry.board.y - geometry.rank.bottom).toBeLessThanOrEqual(16);
+  expect(geometry.board.x - geometry.rank.right).toBeGreaterThanOrEqual(16);
+  expect(Math.abs(geometry.board.y - geometry.rank.top)).toBeLessThanOrEqual(4);
   expect(geometry.board.w).toBeLessThan(geometry.viewport.w*.19);
-  expect(geometry.board.bottom).toBeLessThan(geometry.map.y - 20);
-  expect(geometry.clock.x).toBeGreaterThan(geometry.viewport.w*.8);
-  expect(geometry.clock.y).toBeLessThan(geometry.viewport.h*.25);
+  expect(geometry.board.x + geometry.board.w).toBeLessThan(geometry.map.x - 20);
+  expect(geometry.clock.x).toBeCloseTo(geometry.rank.x, 0);
+  expect(geometry.clock.y).toBeLessThan(geometry.rank.bottom);
   await expect.poll(() => page.evaluate(() => {
     const above = Number(document.querySelector('#position').textContent);
     const inRows = Number(document.querySelector('#leaderboard .racer.is-player span').textContent);
@@ -39,7 +38,7 @@ test('wide desktop stacks the complete live standings below the rank without mov
   await page.emulateMedia({ forcedColors: 'active' });
   await expect.poll(async () => {
     geometry = await measure();
-    return geometry.board.x - geometry.rank.x;
+    return geometry.board.x - geometry.rank.right;
   }).toBeGreaterThan(25);
   await expect(rows).toHaveCount(8);
   await expect(player).toBeVisible();

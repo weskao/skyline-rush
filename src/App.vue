@@ -59,6 +59,7 @@ import './home-concept.css';
 import './home-reference-art.css';
 import './motorsport-reference-finish.css';
 import './reference-speed-face.css';
+import './color-cockpit.css';
 import './tablet-home.css';
 import './desktop-victory-emblem.css';
 import './dialog-surface.css';

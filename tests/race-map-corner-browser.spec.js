@@ -97,7 +97,7 @@ for (const locale of ['en', 'zh-TW']) {
 }
 
 // Tall touch layouts stack time above the map; compact ones retain the toolbar dock.
-// Roomy mouse racing uses the diagonal: map low left, elapsed clock high right.
+// The wide Classic color cockpit stacks the right-hand map and charge beneath the tools.
 const CORNER = [
   { width: 1440, height: 900, touch: false }, { width: 1280, height: 720, touch: false }, { width: 1024, height: 480, touch: false },
   { width: 1024, height: 768, touch: true }, { width: 820, height: 1180, touch: true }, { width: 884, height: 1104, touch: true },
@@ -116,15 +116,18 @@ for (const { width, height, touch } of CORNER) {
         const box = await boxes(page, ['.race-route-map', ...CORNER_CLEAR]);
         const map = box['.race-route-map'];
         expect(map, `${hud}: map visible`).not.toBeNull();
-        const diagonal = !touch && width >= 1400 && height >= 880;
+        const wideCockpit = !touch && width >= 1400 && height >= 880;
         const toolbar = box['.toolbar'];
-        if (diagonal) {
-          expect(map.right - map.left).toBeCloseTo(160, 1);
-          expect(map.bottom - map.top).toBeCloseTo(156, 1);
-          expect(map.left).toBeCloseTo(40, 1);
-          expect(height - map.bottom).toBeCloseTo(22, 1);
-          expect(box['#race-clock'].right).toBeCloseTo(toolbar.right, 1);
-          expect(box['#race-clock'].top).toBeGreaterThan(toolbar.bottom);
+        if (wideCockpit) {
+          expect(map.right - map.left).toBeCloseTo(width * .19, 0);
+          expect(map.bottom - map.top).toBeCloseTo(height * .16, 0);
+          expect(map.right).toBeCloseTo(toolbar.right, 0);
+          expect(map.top).toBeGreaterThan(toolbar.bottom + 6);
+          expect(box['#race-clock'].right).toBeLessThan(width * .25);
+          if (box['.flight-telemetry']) {
+            expect(box['.flight-telemetry'].top).toBeGreaterThan(map.bottom + 5);
+            expect(box['.flight-telemetry'].right).toBeCloseTo(map.right, 0);
+          }
           // The telemetry grid spans the screen; measure its rendered widgets individually.
           const rendered = CORNER_CLEAR.filter(selector => selector !== '.telemetry');
           rendered.push('.speedometer');
