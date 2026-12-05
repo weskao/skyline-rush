@@ -15,7 +15,7 @@ export function updateFoldableProjection(
   // The classic portrait showcase lifts the car above the setup dock. Framed showcases keep their own compositions.
   const top = fold?.axis === 'horizontal' ? 0.20 : !fold && portraitLobby && camera.aspect < .75 ? portraitShift : 0;
   if (left || top) {
-    if (camera.view?.offsetX !== left || camera.view.offsetY !== top || !camera.view.enabled)
+    if (camera.view?.offsetX !== left || camera.view.offsetY !== top || camera.view.width !== camera.aspect || camera.view.height !== 1 || !camera.view.enabled)
       camera.setViewOffset(camera.aspect, 1, left, top, camera.aspect, 1);
   } else if (camera.view?.enabled) camera.clearViewOffset();
 }

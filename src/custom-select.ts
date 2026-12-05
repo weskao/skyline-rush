@@ -23,6 +23,7 @@ export function customSelect(select: HTMLSelectElement): () => void {
   for (const [key, value] of Object.entries({ type: 'button', role: 'combobox', 'aria-label': name, 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-controls': `${id}-list` })) button.setAttribute(key, value);
   Object.assign(list, { id: `${id}-list`, hidden: true });
   list.setAttribute('role', 'listbox');
+  list.setAttribute('data-scroll-cue', '');
   list.setAttribute('aria-label', name);
   const floats = typeof list.showPopover === 'function';
   if (floats) list.popover = 'manual';

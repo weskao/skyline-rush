@@ -7,7 +7,7 @@ import PanelNavButton from './PanelNavButton.vue';
 <template>
   <dialog id="photo-screen" class="photo-screen" aria-labelledby="photo-title">
     <div class="photo-panel">
-      <div class="photo-tools">
+      <div class="photo-tools" data-scroll-cue>
         <h2 id="photo-title" data-i18n="photo.title">PHOTO STUDIO</h2>
         <label><span data-i18n="photo.orbit">Camera orbit</span>
           <input id="photo-orbit" type="range" min="0" max="360" step="15" value="30"></label>

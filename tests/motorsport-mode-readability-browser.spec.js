@@ -100,20 +100,22 @@ for (const [name, width, height, locale, segments] of layouts) {
         const card = el.getBoundingClientRect();
         return card.left <= label.left && label.right <= card.right && card.top <= label.top && label.bottom <= card.bottom;
       })).toBe(true);
-      if (await gallery.evaluate(el => el.scrollHeight > el.clientHeight)) {
-        const before = await gallery.evaluate(el => el.scrollTop);
-        const after = await gallery.evaluate(el => { el.scrollTop += 180; return el.scrollTop; });
-        expect(after).toBeGreaterThan(before);
-        // A locator click can auto-scroll a sticky target back to its initial row.
-        // Check native hit testing before any Playwright action can change scroll.
+      const scroller = gallery.locator(name === 'desktop' || name === 'short landscape' ? '#mode-gallery-catalog' : '.mode-gallery-layout');
+      if (await scroller.evaluate(el => el.scrollHeight > el.clientHeight)) {
+        await scroller.evaluate(el => { el.scrollTop = 0; });
+        const headerBox = await header.boundingBox();
+        const after = await scroller.evaluate(el => { el.scrollTop = 180; return el.scrollTop; });
+        expect(after).toBeGreaterThan(0);
+        // Check native hit testing before any locator click can reset the scroll position.
         await expect.poll(() => gallery.evaluate(el => ['#mode-gallery-back', '#mode-gallery-done'].every(selector => {
           const control = el.querySelector(selector);
           const box = control.getBoundingClientRect();
           return control.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
         }))).toBe(true);
-        expect(await gallery.evaluate(el => el.scrollTop)).toBeGreaterThan(before);
+        expect(await scroller.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+        expect(await header.boundingBox()).toEqual(headerBox);
         if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath('mode-readable-scrolled.png'), scale: 'css' });
-        await gallery.evaluate(el => { el.scrollTop = 0; });
+        await scroller.evaluate(el => { el.scrollTop = 0; });
       }
       const perform = touch ? 'tap' : 'click';
       await secondary[perform]();

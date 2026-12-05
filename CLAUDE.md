@@ -124,6 +124,31 @@ fit distant geometry bounds to the active close geometry on creation/model swap.
 simulation collision, reward, respawn or pickup placement to improve readability.
 See `docs/designs/road-pickups/README.md` and the pickup visibility/presentation tests.
 
+## Scroll continuation
+
+Use the shared `data-scroll-cue` on interactive scrollports, not a permanent
+mask or dark panel. The cue follows the actual remaining overflow in each
+direction and clears when all items fit or that edge reaches its end. Keep a
+narrow fade, leave the visible part of the next item recognizable, retain native
+wheel/touch/keyboard/scrollbar behavior, and never cover keyboard focus. Use
+`data-scroll-cue="overlay"` for Home's scrollers that contain fixed controls:
+the cosmetic sibling does not create a clipping context or take input. In
+forced colors keep the native scrollbar. Test horizontal and vertical lists,
+content/filter changes, both ends, phone rotation, tablet and folded panes.
+See [.claude/rules/scroll-continuation.md](.claude/rules/scroll-continuation.md).
+
+## Race setup hierarchy
+
+Keep full-screen race setup pages in the same visual family: full-width header,
+44 px leading navigation target within safe insets, same text hierarchy and steel
+surface, with completion in the trailing position or the respective action dock.
+Give real descriptions and rules a padded, readable area; don't stretch a brief
+into a mostly empty rail. Position featured artwork titles and icons inside
+their painted card, and preserve each real action, selection and keyboard order.
+Use a single amber selection treatment, with at most a brief inward sheen when
+motion is allowed. Use [race gallery artwork rules](.claude/rules/race-gallery-artwork.md)
+and verify long text, touch, forced colors, reduced motion and hinged panes.
+
 ## Branches
 
 Commit and push to the current branch. `feature/**`, `fix/**`, `refactor/**` branch from and

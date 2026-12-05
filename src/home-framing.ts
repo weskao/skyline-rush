@@ -1,0 +1,124 @@
+import type { PerspectiveCamera, Vector3 } from 'three';
+import type { ScreenBounds } from './car-bounds.ts';
+import type { FoldableRect } from './foldable-layout.ts';
+
+type Rect = { left: number; top: number; right: number; bottom: number };
+type Crop = { scale: number; x: number; y: number };
+const identity: Crop = { scale: 1, x: 0, y: 0 };
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+const intersects = (a: Rect, b: Rect) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+const inset = (rect: Rect, pad: number) => ({
+  left: rect.left + pad, right: rect.right - pad, top: rect.top + pad, bottom: rect.bottom - pad,
+});
+
+/** Fill the usable camera bay, not the physical viewport; keep the current composition centre where possible. */
+export function fitHomeCar(
+  car: Rect, pane: Rect, panels: readonly Rect[], width: number, height: number, maxScale: number,
+): Crop {
+  const carW = car.right - car.left, carH = car.bottom - car.top;
+  if (!(width > 0 && height > 0 && carW > 0 && carH > 0) || ![carW, carH].every(Number.isFinite)) return identity;
+  const safe = inset(pane, clamp(Math.min(pane.right - pane.left, pane.bottom - pane.top) * .035, 10, 26));
+  const obstacles = panels.map(panel => inset(panel, -9)).filter(panel => intersects(panel, safe));
+  const yEdges = [...new Set([safe.top, safe.bottom, ...obstacles.flatMap(({ top, bottom }) => [
+    clamp(top, safe.top, safe.bottom), clamp(bottom, safe.top, safe.bottom),
+  ])])].sort((a, b) => a - b);
+  const cx = (car.left + car.right) / 2, cy = (car.top + car.bottom) / 2;
+  let best = identity, bestScore = -Infinity;
+  const consider = (left: number, top: number, right: number, bottom: number) => {
+    const scale = Math.min(maxScale, (right - left) / carW, (bottom - top) / carH);
+    if (scale < .62) return;
+    const halfW = carW * scale / 2, halfH = carH * scale / 2;
+    const x = clamp(cx, left + halfW, right - halfW), y = clamp(cy, top + halfH, bottom - halfH);
+    // Among similarly sized bays, preserve the designer's eye line rather than jumping to an adjacent corner.
+    const score = scale - .22 * Math.hypot((x - cx) / width, (y - cy) / height);
+    if (score <= bestScore) return;
+    bestScore = score;
+    best = { scale, x: 2 * (x - scale * cx) / width + scale - 1, y: 1 - scale + 2 * (scale * cy - y) / height };
+  };
+  obstacles.sort((a, b) => a.left - b.left);
+  // For each available vertical band, subtract its merged lateral obstructions.
+  for (const top of yEdges) for (const bottom of yEdges) {
+    if (bottom - top < carH * .62) continue;
+    let left = safe.left;
+    for (const panel of obstacles) {
+      if (panel.top >= bottom || panel.bottom <= top) continue;
+      consider(left, top, clamp(panel.left, safe.left, safe.right), bottom);
+      left = Math.max(left, Math.min(panel.right, safe.right));
+    }
+    consider(left, top, safe.right, bottom);
+  }
+  if (Math.abs(best.scale - 1) < .002 && Math.abs(best.x) < .002 && Math.abs(best.y) < .002) return identity;
+  return best;
+}
+
+/** Preserve the existing portrait/fold lens, then apply the Home-only crop in normalized screen space. */
+export function applyHomeCarCrop(camera: PerspectiveCamera, crop: Crop): void {
+  const v = camera.view?.enabled ? camera.view : null, aspect = camera.aspect;
+  const fullWidth = v?.fullWidth ?? aspect, fullHeight = v?.fullHeight ?? 1;
+  const width = v?.width ?? fullWidth, height = v?.height ?? fullHeight;
+  const center = 1 - 1 / crop.scale;
+  camera.setViewOffset(fullWidth, fullHeight,
+    (v?.offsetX ?? 0) + width * (center - crop.x / crop.scale) / 2,
+    (v?.offsetY ?? 0) + height * (center + crop.y / crop.scale) / 2,
+    width / crop.scale, height / crop.scale);
+}
+
+const PANELS = [
+  '.topbar', '.home-intro-topbar', '.lobby-setup', '.lobby-race-heading', '#race-mode-picker',
+  '#home-mode-preview', '#daily-card', '#showcase-camera-dock', '.intro-actions', '#start-button', '.intro-wordmark',
+];
+type Measure = (eye: Vector3, look: Vector3, measure: boolean, host: undefined, fov: number, visibleOnly: boolean) => ScreenBounds;
+
+/** Layout and mesh projection are sampled only on a real viewport, UI, or model change, never each animation frame. */
+export function createHomeFraming(canvas: HTMLCanvasElement, camera: PerspectiveCamera) {
+  const panels = PANELS.map(selector => document.querySelector<HTMLElement>(selector)).filter(node => node !== null);
+  let dirty = true, lastFrame = false;
+  let lastWidth = 0, lastHeight = 0, lastFov = 0;
+  let lastStage = '', lastModel: string | undefined, lastFold: FoldableRect | undefined;
+  let crop: Crop = identity;
+  const observer = new ResizeObserver(() => { dirty = true; });
+  observer.observe(canvas);
+  for (const panel of panels) observer.observe(panel);
+  function update(
+    active: boolean, eye: Vector3, look: Vector3, fov: number, stage: string,
+    model: string | undefined, fold: FoldableRect | undefined, measure: Measure,
+  ): void {
+    if (!active) { lastFrame = false; return; }
+    const width = innerWidth, height = innerHeight;
+    if (!lastFrame || dirty || width !== lastWidth || height !== lastHeight || fov !== lastFov
+        || stage !== lastStage || model !== lastModel || fold !== lastFold) {
+      lastFrame = true;
+      dirty = false;
+      lastWidth = width; lastHeight = height; lastFov = fov;
+      lastStage = stage; lastModel = model; lastFold = fold;
+      const b = measure(eye, look, true, undefined, fov, true);
+      const car = { left: (1 + b.minX) * width / 2, right: (1 + b.maxX) * width / 2,
+        top: (1 - b.maxY) * height / 2, bottom: (1 - b.minY) * height / 2 };
+      const body = getComputedStyle(document.body);
+      const edge = (side: string) => parseFloat(body.getPropertyValue('--safe-' + side)) || 0;
+      const pane = fold ? {
+        left: Math.max(fold.left, edge('left')), top: Math.max(fold.top, edge('top')),
+        right: Math.min(fold.left + fold.width, width - edge('right')),
+        bottom: Math.min(fold.top + fold.height, height - edge('bottom')),
+      } : { left: edge('left'), top: edge('top'), right: width - edge('right'), bottom: height - edge('bottom') };
+      const wide = !fold && width >= 1200;
+      const footprints = panels.flatMap(panel => {
+        if (getComputedStyle(panel).visibility !== 'visible') return [];
+        const rect = panel.getBoundingClientRect();
+        if (!rect.width || !rect.height) return [];
+        // The desktop briefing and Start deck need room for the car's
+        // silhouette, idle motion, and outer light to breathe.
+        return [{
+          left: rect.left, bottom: rect.bottom,
+          right: rect.right + (wide && panel.matches('.lobby-setup') ? 18 : 0),
+          top: rect.top - (wide && panel.matches('.intro-actions') ? 15 : 0),
+        }];
+      });
+      // Big screens can use more of the room. Phones and narrow hinges preserve ample foreground controls.
+      const cap = fold ? 2.2 : width >= 1200 ? 1.7 : width >= 750 && height > width ? 2.05 : 1.95;
+      crop = fitHomeCar(car, pane, footprints, width, height, cap);
+    }
+    if (crop !== identity) applyHomeCarCrop(camera, crop);
+  }
+  return { update, dispose: () => observer.disconnect() };
+}

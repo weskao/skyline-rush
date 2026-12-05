@@ -13,8 +13,8 @@ import HudSourceArtwork from './HudSourceArtwork.vue';
 import { panelsView } from './control-panels-view-state.ts';
 import { audioView } from './audio-view-state.ts';
 const sections = [
-  ['driving', 'settings.driving'], ['display', 'settings.display'],
-  ['audio', 'audio.head'], ['language', 'settings.language'],
+  ['driving', 'settings.driving', '↔'], ['display', 'settings.display', '▣'],
+  ['audio', 'audio.head', '♫'], ['language', 'settings.language', '文'],
 ] as const;
 const AUDIO_CHANNELS = [{ kind: 'music', label: 'Music' }, { kind: 'sfx', label: 'Sound effects' }] as const;
 </script>
@@ -30,15 +30,15 @@ const AUDIO_CHANNELS = [{ kind: 'music', label: 'Music' }, { kind: 'sfx', label:
         <CloseButton id="settings-close" :label="tr('settings.close')" />
       </header>
       <div class="settings-layout">
-        <nav class="settings-sections dialog-section-nav" :aria-label="tr('settings.game')">
-          <button v-for="[id, label] in sections" :key="id" type="button" :data-settings-section="id"
+        <nav class="settings-sections dialog-section-nav" data-scroll-cue :aria-label="tr('settings.game')">
+          <button v-for="[id, label, fallback] in sections" :key="id" type="button" :data-settings-section="id"
             :id="id === 'driving' ? 'controls-button' : undefined" :aria-pressed="panelsView.section === id"
             :aria-controls="'settings-' + id">
-            <MotorsportArtIcon :name="id" :size="24" />
+            <MotorsportArtIcon :name="id" :size="24" :fallback="fallback" />
             <span>{{ tr(label) }}</span>
           </button>
         </nav>
-        <div class="settings-content">
+        <div class="settings-content" data-scroll-cue>
           <section v-for="[id, label] in sections" :id="'settings-' + id" :key="id"
             :aria-labelledby="'settings-label-' + id" :hidden="panelsView.section !== id">
             <header class="dialog-section-intro">
@@ -55,7 +55,7 @@ const AUDIO_CHANNELS = [{ kind: 'music', label: 'Music' }, { kind: 'sfx', label:
               <div class="audio-head"><button class="mute-all" id="mute-all" aria-keyshortcuts="M"><span>{{ audioView.muteAllText }}</span><kbd aria-hidden="true">M</kbd></button></div>
               <div class="audio-channel dialog-interior-card" v-for="{ kind, label: channelLabel } in AUDIO_CHANNELS" :key="kind">
                 <button class="setting" role="switch" :data-audio="kind" :aria-checked="audioView[kind].enabled">
-                  <MotorsportArtIcon name="audio" :size="24" />
+                  <MotorsportArtIcon name="audio" :size="24" :fallback="kind === 'music' ? '♫' : '♪'" />
                   <span :data-i18n="'audio.' + kind">{{ channelLabel }}</span><b aria-hidden="true">{{ audioView[kind].displayText }}</b>
                 </button>
                 <input type="range" min="0" max="100" step="5" :value="audioView[kind].level" :aria-valuetext="audioView[kind].valueText"
@@ -63,11 +63,14 @@ const AUDIO_CHANNELS = [{ kind: 'music', label: 'Music' }, { kind: 'sfx', label:
               </div>
             </template>
             <div v-else class="settings-language-choice dialog-interior-card">
-              <MotorsportArtIcon name="language" />
+              <MotorsportArtIcon name="language" fallback="文" />
               <slot name="language" />
             </div>
           </section>
         </div>
+        <form class="settings-footer" method="dialog">
+          <button class="settings-done" type="submit"><span aria-hidden="true">✓</span>{{ tr('settings.done') }}</button>
+        </form>
       </div>
     </dialog>
   </div>

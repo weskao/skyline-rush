@@ -398,3 +398,17 @@ body.airflow-active[data-phase="ready"] #intro #start-button > span { line-heigh
   0%, 100% { filter: brightness(1); }
   46% { filter: brightness(1.25); }
 }
+
+
+/* Keep the selected mode visible on the smallest portrait inset without placing
+   its duplicated description across the live car. Full rules remain in Mode. */
+@media (max-width: 359px) and (max-height: 699px) and (orientation: portrait) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #home-mode-preview {
+    width: min(125px, 42vw);
+    padding: 6px 7px;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #home-mode-preview-description {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}

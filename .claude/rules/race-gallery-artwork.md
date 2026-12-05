@@ -48,3 +48,14 @@ paths:
   while a transfer is held open. Decorative labels can yield space; do not hide progress,
   remove retry or make the primary action move. After dismissal, use a real touch gesture
   to check that another Home action (for example, Garage) is immediately reachable.
+
+
+### Poster geometry
+
+- Put angled or rounded silhouettes on decorative surfaces only. The real
+  selection and independent download target retain normal rectangular hit boxes.
+  Inset the underlying photo, the glyph, and the download control far enough
+  to clear the slanted lower corner. Focus lights that same painted rim.
+- Provide a bounded fallback for older engines and native focus/selection in
+  forced colors. Do not skew, stretch, or rotate text or readable imagery
+  just to obtain a diagonal frame.

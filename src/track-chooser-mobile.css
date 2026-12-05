@@ -118,27 +118,31 @@
   }
 }
 
-/* Compact circuit art stays visible down to the independent map/download controls.
-   Use a small contrast backing on live copy, never a full-card or full-brief mask. */
-@media (max-width: 760px), (max-width: 1000px) and (max-height: 500px) {
+/* Keep the desktop's blue-at-the-foot composition, with a shorter,
+   lighter transition on compact cards. The photo's upper area stays unshaded. */
+@media (max-width: 1000px), (max-width: 1180px) and (pointer: coarse) {
   @media (forced-colors: none) {
     #track-chooser .track-select .track-card-select .track-preview {
       opacity: 1; max-width: none; max-height: none;
     }
-    #track-chooser .track-select .track-card-select .track-preview::after { content: none; }
-    #track-chooser .track-select .track-card-select > :is(strong, span:last-child),
-    #track-chooser .track-chooser-footer > div:has(#track-choose-art[src]) .track-brief-copy {
-      min-inline-size: 0; max-inline-size: 100%;
-      padding: 2px 5px;
-      border-radius: 4px;
-      background: rgb(7 16 28 / .78);
+    #track-chooser .track-select .track-card-select .track-preview::after {
+      background: linear-gradient(to top, rgb(var(--track-art-shade) / .78),
+        rgb(var(--track-art-shade) / .48) 37%, rgb(var(--track-art-shade) / .20) 53%, transparent 67%);
     }
-    #track-chooser .track-select .track-card-select > :is(strong, span:last-child) { justify-self: start; }
-    #track-chooser .track-select .track-card-select[aria-pressed="true"] > strong {
-      max-inline-size: calc(100% - 24px); padding-inline-end: 5px;
-    }
+    #track-chooser .track-card-select > :is(strong, span:last-child),
     #track-chooser .track-chooser-footer > div:has(#track-choose-art[src]) .track-brief-copy {
-      padding: 4px 7px;
+      min-inline-size: 0;
+      text-shadow: 0 1px 2px #091621, 0 0 6px #091621;
+    }
+    #track-chooser .track-card-select[aria-pressed="true"] > strong { padding-inline-end: 24px; }
+    #track-chooser .track-chooser-footer > div:has(#track-choose-art[src]) .track-brief-copy {
+      position: relative; isolation: isolate;
+      padding: 2px 4px;
+    }
+    #track-chooser .track-chooser-footer > div:has(#track-choose-art[src]) .track-brief-copy::before {
+      content: ''; position: absolute; z-index: -1; pointer-events: none;
+      inset: -2px -10px -2px -4px; border-radius: 5px;
+      background: linear-gradient(90deg, #091621d9, #091621aa 73%, transparent);
     }
   }
 }

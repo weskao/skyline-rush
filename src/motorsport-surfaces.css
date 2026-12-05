@@ -361,7 +361,7 @@
   @media (forced-colors: none) {
     body:not([data-fold-axis]) #track-chooser[open] .track-select { scrollbar-color: #739bb7 #112335; }
     body:not([data-fold-axis]) #track-chooser[open] .track-preview::after {
-      background: linear-gradient(0deg, #091621 5%, #091621e8 24%, #09162166 49%, #08142000 75%);
+      background: linear-gradient(0deg, rgb(var(--track-art-shade)) 5%, rgb(var(--track-art-shade) / .91) 24%, rgb(var(--track-art-shade) / .4) 49%, transparent 75%);
     }
     body:not([data-fold-axis]) #track-chooser[open] .track-card-select[aria-pressed="true"] {
       border-color: #ffb27a; box-shadow: inset 0 0 0 2px #ffe3ad78, 0 0 14px #ff8c4888;

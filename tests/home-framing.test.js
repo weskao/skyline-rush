@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { applyHomeCarCrop, fitHomeCar } from '../src/home-framing.ts';
+import { updateFoldableProjection } from '../src/foldable-viewport.ts';
+
+const rect = (left, top, right, bottom) => ({ left, top, right, bottom });
+const transform = (r, crop, w, h) => rect(
+  (r.left - w / 2) * crop.scale + (1 + crop.x) * w / 2,
+  (r.top - h / 2) * crop.scale + (1 - crop.y) * h / 2,
+  (r.right - w / 2) * crop.scale + (1 + crop.x) * w / 2,
+  (r.bottom - h / 2) * crop.scale + (1 - crop.y) * h / 2,
+);
+const layouts = [
+  { name: 'wide desktop', w: 1440, h: 900, car: rect(420, 370, 1075, 640), bay: rect(0, 0, 1440, 900),
+    ui: [rect(0, 0, 1440, 76), rect(40, 100, 358, 667), rect(1088, 100, 1394, 362), rect(46, 772, 1390, 849)] },
+  { name: 'portrait phone', w: 390, h: 844, car: rect(55, 220, 363, 326), bay: rect(0, 0, 390, 844),
+    ui: [rect(0, 0, 390, 82), rect(209, 132, 382, 192), rect(12, 373, 378, 794)] },
+  { name: 'tablet', w: 820, h: 1180, car: rect(265, 430, 550, 555), bay: rect(0, 0, 820, 1180),
+    ui: [rect(0, 0, 820, 82), rect(524, 142, 800, 316), rect(94, 746, 726, 1125)] },
+  { name: 'book fold', w: 844, h: 390, car: rect(415, 102, 578, 176), bay: rect(434, 0, 844, 390),
+    ui: [rect(0, 0, 844, 64), rect(640, 80, 834, 140), rect(654, 206, 834, 352)] },
+  { name: 'tabletop fold', w: 600, h: 900, car: rect(215, 178, 409, 263), bay: rect(0, 0, 600, 430),
+    ui: [rect(0, 0, 600, 68), rect(0, 460, 600, 900)] },
+];
+for (const { name, w, h, car, bay, ui } of layouts) {
+  test(name + ' enlarges the car without occupying UI, safe edges or the hinge', () => {
+    const crop = fitHomeCar(car, bay, ui, w, h, 1.9);
+    const moved = transform(car, crop, w, h);
+    assert.ok(crop.scale > 1);
+    assert.ok(moved.left >= bay.left + 9 && moved.right <= bay.right - 9);
+    assert.ok(moved.top >= bay.top + 9 && moved.bottom <= bay.bottom - 9);
+    for (const panel of ui) assert.ok(moved.left >= panel.right || moved.right <= panel.left ||
+      moved.top >= panel.bottom || moved.bottom <= panel.top);
+  });
+}
+
+test('optical crop preserves aspect and works on top of the existing off-axis fold projection', () => {
+  const camera = new PerspectiveCamera(42, 1.6, .1, 100);
+  camera.setViewOffset(1.6, 1, -.25, .2, 1.6, 1);
+  camera.filmOffset = 3;
+  camera.updateProjectionMatrix();
+  const point = new Vector3(1, .6, -4);
+  const before = point.clone().project(camera);
+  const crop = { scale: 1.3, x: .17, y: -.24 };
+  applyHomeCarCrop(camera, crop);
+  const after = point.clone().project(camera);
+  assert.equal(camera.aspect, 1.6);
+  assert.equal(camera.fov, 42);
+  assert.equal(after.z, before.z);
+  assert.ok(Math.abs(after.x - (before.x * crop.scale + crop.x)) < .000001);
+  assert.ok(Math.abs(after.y - (before.y * crop.scale + crop.y)) < .000001);
+});
+
+
+test('an optical crop never carries forward into the next canonical race or fold lens', () => {
+  const camera = new PerspectiveCamera(50, 1.6, .1, 100);
+  const fold = { axis: 'horizontal', segments: [{ left: 0, top: 0, width: 600, height: 430 },
+    { left: 0, top: 460, width: 600, height: 440 }], hinge: { left: 0, top: 430, width: 600, height: 30 } };
+  updateFoldableProjection(camera, fold, true);
+  // Deliberately place the crop so both offsets remain unchanged; lens width/height still need restoring.
+  applyHomeCarCrop(camera, { scale: 1.4, x: .4, y: -.4 });
+  updateFoldableProjection(camera, fold, false);
+  assert.equal(camera.view.width, camera.aspect);
+  assert.equal(camera.view.height, 1);
+  assert.equal(camera.view.offsetY, .2);
+  updateFoldableProjection(camera, null, false);
+  assert.equal(camera.view.enabled, false);
+});

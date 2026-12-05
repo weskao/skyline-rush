@@ -19,9 +19,9 @@ function onReaderKey(event: KeyboardEvent) {
 </script>
 
 <template>
-<section class="race-overlay" id="race-overlay" aria-labelledby="overlay-title" hidden>
+<section class="race-overlay" data-scroll-cue id="race-overlay" aria-labelledby="overlay-title" hidden>
   <div class="overlay-content">
-    <div id="result-reader" role="group" aria-labelledby="overlay-title" tabindex="0" hidden @keydown="onReaderKey"></div>
+    <div id="result-reader" data-scroll-cue role="group" aria-labelledby="overlay-title" tabindex="0" hidden @keydown="onReaderKey"></div>
     <div class="overlay-summary">
       <span class="overlay-route">SKYLINE RUSH / COASTAL RUN</span>
       <h2 id="overlay-title">Race paused</h2>
@@ -29,7 +29,7 @@ function onReaderKey(event: KeyboardEvent) {
       <p id="overlay-copy">The skyline can wait.</p>
       <span id="new-best" class="new-best" data-i18n="result.newBest" hidden>NEW BEST</span>
       <div id="result-stats" class="result-stats" hidden></div>
-      <ol id="result-standings" class="result-standings" role="list" tabindex="0" data-i18n-aria-label="mode.cupStandings" hidden></ol>
+      <ol id="result-standings" class="result-standings" data-scroll-cue role="list" tabindex="0" data-i18n-aria-label="mode.cupStandings" hidden></ol>
       <div id="result-style" class="result-style" hidden></div>
     </div>
     <div class="overlay-actions">

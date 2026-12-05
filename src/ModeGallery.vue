@@ -1,13 +1,26 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue';
+import { modeGalleryVisible } from './race-mode-gallery-ui.ts';
 import ModeGalleryHeading from './ModeGalleryHeading.vue';
 import RaceModeGlyph from './RaceModeGlyph.vue';
+
+const layout = ref<HTMLElement>();
+watch(modeGalleryVisible, visible => {
+  // A keyboard opener already focuses the selected card and may scroll it into view.
+  if (visible && layout.value && !layout.value.contains(document.activeElement)) layout.value.scrollTop = 0;
+}, { flush: 'post' });
 </script>
 
 <template>
   <section class="mode-gallery-page" id="lobby-mode-options" aria-labelledby="mode-gallery-title" hidden>
     <ModeGalleryHeading />
-    <div class="mode-gallery-layout">
-      <div id="mode-gallery-catalog">
+    <div ref="layout" class="mode-gallery-layout" data-scroll-cue>
+      <aside id="mode-gallery-briefing" data-scroll-cue aria-labelledby="mode-gallery-briefing-title">
+        <h3 id="mode-gallery-briefing-title" data-i18n="mode.galleryBriefing">Mode briefing</h3>
+        <p id="mode-gallery-description" class="mode-gallery-description"></p>
+        <div id="mode-gallery-rules-target"></div>
+      </aside>
+      <div id="mode-gallery-catalog" data-scroll-cue>
         <button type="button" data-race-mode="classic" aria-pressed="true"><RaceModeGlyph mode="classic" /><span data-i18n="mode.classic">Classic Race</span></button>
         <button type="button" data-race-mode="endless" data-mode-plate="time" aria-pressed="false"><RaceModeGlyph mode="endless" featured /><span data-i18n="mode.endless">Endless Highway</span></button>
         <button type="button" data-race-mode="elimination" aria-pressed="false"><RaceModeGlyph mode="elimination" /><span data-i18n="mode.elimination">Elimination</span></button>
@@ -22,11 +35,6 @@ import RaceModeGlyph from './RaceModeGlyph.vue';
         <button type="button" data-race-mode="circuit" aria-pressed="false"><RaceModeGlyph mode="circuit" /><span data-i18n="mode.circuit">Circuit Race</span></button>
         <button type="button" data-race-mode="eventlab" aria-pressed="false"><RaceModeGlyph mode="eventlab" /><span data-i18n="mode.eventlab">Event Lab</span></button>
       </div>
-      <aside id="mode-gallery-briefing" aria-labelledby="mode-gallery-briefing-title">
-        <h3 id="mode-gallery-briefing-title" data-i18n="mode.galleryBriefing">Mode briefing</h3>
-        <p id="mode-gallery-description" class="mode-gallery-description"></p>
-        <div id="mode-gallery-rules-target"></div>
-      </aside>
     </div>
   </section>
 </template>

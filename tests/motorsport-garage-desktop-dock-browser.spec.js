@@ -2,7 +2,7 @@ import { writeFile } from 'node:fs/promises';
 import { test, expect, gotoHome, openGarage } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 
-test('desktop Cars leaves a wide live showroom over a separate navigation and car dock', async ({ page }, info) => {
+test('desktop Cars keeps the live showroom between Home’s top navigation and the bottom car dock', async ({ page }, info) => {
   test.setTimeout(ciTimeout(90_000));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -29,8 +29,16 @@ test('desktop Cars leaves a wide live showroom over a separate navigation and ca
     expect(box.width / 1440, stage + ' showroom width share').toBeGreaterThanOrEqual(.88);
     expect(box.height / 900, stage + ' showroom height share').toBeGreaterThanOrEqual(.57);
     expect(dock.y).toBeGreaterThanOrEqual(box.y + box.height);
-    expect(nav.width).toBeGreaterThanOrEqual(dock.width - 24);
-    expect(row.y).toBeGreaterThanOrEqual(nav.y + nav.height);
+    if (stage === 'home') {
+      await expect(garage.locator('#garage-desktop-nav nav')).toBeVisible();
+      expect(nav.y + nav.height).toBeLessThan(box.y);
+      expect(nav.width).toBeGreaterThanOrEqual(Math.min(1100, dock.width) - 24);
+      expect(row.y).toBeGreaterThanOrEqual(dock.y);
+    } else {
+      await expect(catalog.locator('nav.garage-section-nav')).toBeVisible();
+      expect(nav.width).toBeGreaterThanOrEqual(dock.width - 24);
+      expect(row.y).toBeGreaterThanOrEqual(nav.y + nav.height);
+    }
     expect(row.y + row.height).toBeLessThanOrEqual(dock.y + dock.height);
     measures[stage] = { box, dock, nav, row };
     for (const id of ['roadster', 'crimson-gt']) {
@@ -38,7 +46,7 @@ test('desktop Cars leaves a wide live showroom over a separate navigation and ca
     }
     await expect(selectSection('paints')).toBeInViewport({ ratio: .99 });
     await expect(garage.locator('[data-gt-trial]')).toBeInViewport({ ratio: .99 });
-    await page.screenshot({ path: info.outputPath(`garage-desktop-${stage}.png`), scale: 'css' });
+    if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath(`garage-desktop-${stage}.png`), scale: 'css' });
   }
 
   await garage.locator('#garage-angle-next').click();

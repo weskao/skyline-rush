@@ -32,3 +32,29 @@
     }
   }
 }
+
+
+/* Amber is pending confirmation; cyan is the route already applied on Home.
+   Use the existing card surface (including the native angled desktop bevel). */
+@media (forced-colors: none) {
+  #track-chooser .track-select .track-card-select[aria-pressed="true"] {
+    --atlas-title-ink: #ffe5b3;
+  }
+  #track-chooser .track-select .track-card-select[aria-pressed="true"] .track-preview::before {
+    content: ''; position: absolute; z-index: 1; inset: 0; pointer-events: none;
+    background: linear-gradient(140deg, #ffba681e, transparent 26% 84%, #ffb56823);
+  }
+  #track-chooser .track-select .track-card-select[aria-current="true"]:not([aria-pressed="true"]) {
+    --atlas-applied-edge: linear-gradient(160deg, #b3efff, #398ba9 48%, #25526d 81%, #68d4e7);
+  }
+}
+@media (forced-colors: none) and (prefers-reduced-motion: no-preference) {
+  body:not(.vfx-comfort) #track-chooser[open] .track-card-select[aria-pressed="true"] > .track-selection-mark {
+    animation: atlas-selected-apex 420ms cubic-bezier(.22,.8,.28,1) both;
+  }
+}
+@keyframes atlas-selected-apex {
+  from { opacity: .52; transform: scale(.82); }
+  60% { opacity: 1; transform: scale(1.06); }
+  to { opacity: 1; transform: scale(1); }
+}

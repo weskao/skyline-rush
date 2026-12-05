@@ -510,19 +510,36 @@
     }
     body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select {
       --poster-edge: linear-gradient(158deg, #a7c1d6, #55788d 25%, #253746 63%, #658096);
-      --poster-outline: polygon(22px 0, calc(100% - 5px) 0, 100% 6px, calc(100% - 22px) 100%, 5px 100%, 0 calc(100% - 6px));
+      --poster-outline: polygon(51px 0, calc(100% - 8px) 0, calc(100% - 3px) 2px,
+        calc(100% - 1px) 8px, calc(100% - 43px) calc(100% - 8px),
+        calc(100% - 46px) calc(100% - 2px), calc(100% - 51px) 100%,
+        8px 100%, 3px calc(100% - 2px), 1px calc(100% - 8px), 43px 8px, 46px 2px);
       border-color: transparent; border-radius: 0; background: none; box-shadow: none;
-      padding-inline: 15px 27px;
+      padding-inline: 19px 51px;
+    }
+    @supports (clip-path: shape(from 0 0, line to 100% 0, close)) {
+      body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select {
+        --poster-outline: shape(from 51px 0,
+          line to calc(100% - 8px) 0, curve to calc(100% - 1px) 8px with 100% 0,
+          line to calc(100% - 43px) calc(100% - 8px),
+          curve to calc(100% - 51px) 100% with calc(100% - 44px) 100%,
+          line to 8px 100%, curve to 1px calc(100% - 8px) with 0 100%,
+          line to 43px 8px, curve to 51px 0 with 44px 0, close);
+      }
     }
     body:not([data-fold-axis]) #track-chooser .track-select .track-card-select:is([aria-current="true"], :hover:not(:disabled)):not([aria-pressed="true"]) {
-      --poster-edge: linear-gradient(158deg, #e8f1f8, #83b2cc 32%, #3b6b83 68%, #90c3dd);
+      --poster-edge: var(--atlas-applied-edge, linear-gradient(158deg, #e8f1f8, #83b2cc 32%, #3b6b83 68%, #90c3dd));
     }
     body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select[aria-pressed="true"] {
-      --poster-edge: var(--reference-amber-bevel);
-      filter: drop-shadow(0 0 5px #ff822c91);
+      --poster-edge: linear-gradient(145deg, #fff0ad 2%, #ffba69 34%, #bd5e29 75%, #ffd58b);
+      --track-mark-inset: 14px;
     }
-    body:not([data-fold-axis]) #track-chooser .track-select .track-card-select:focus-visible {
-      outline: 2px solid var(--motorsport-focus, #a6f3ff); outline-offset: -3px;
+    body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select:focus-visible {
+      --poster-edge: linear-gradient(155deg, #e8fdff, #74ddf3 58%, #a8f3ff);
+      outline: none;
+    }
+    body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select[aria-pressed="true"]:focus-visible {
+      --poster-edge: linear-gradient(155deg, #d4fbff, #ffce87 46%, #ffaf52 70%, #83e7ff);
     }
     body:not([data-fold-axis]) #track-chooser .track-select .track-card-select::before {
       content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none;
@@ -535,10 +552,12 @@
     body:not([data-fold-axis]) #track-chooser .track-select .track-card-select:not([aria-pressed="true"]) .track-preview img {
       opacity: .89;
     }
-    body:not([data-fold-axis]) #track-chooser .track-select .track-card-select[aria-pressed="true"]::after {
-      inset-inline-end: 12px;
+    body:not([data-fold-axis]) #track-chooser .track-select .track-card-select[aria-pressed="true"] .track-preview {
+      inset: 3px 4px 4px;
     }
-    body:not([data-fold-axis]) #track-chooser .track-select .track-pack-action { inset-inline-end: 24px; }
+    /* The shell remains rectangular for input; keep the download target
+       inside the painted bottom corner rather than skewing the button. */
+    body:not([data-fold-axis]) #track-chooser .track-select .track-pack-action { inset-inline-end: 51px; }
   }
 }
 
@@ -1030,7 +1049,7 @@
     & .track-preview { inset: 4px 4px 5px; }
   }
   body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select > strong {
-    color: #fbf5ee;
+    color: var(--atlas-title-ink, #fbf5ee);
     text-shadow: 0 1px 3px #050a11, 0 3px 8px #04080f;
   }
 }

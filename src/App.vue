@@ -66,17 +66,22 @@ import './dialog-surface.css';
 import './desktop-button-hover.css';
 import './button-focus.css';
 import './motorsport-control-feedback.css';
+import './scroll-cues.css';
+import { installScrollCues } from './scroll-cues.ts';
 import { useHomeDailyDock } from './home-daily-dock.ts';
 
 setupInputModality();
 const homeWalletLocale = ref(getLocale());
 const dailyInDock = useHomeDailyDock();
 let stopWalletLocale: (() => void) | undefined;
+let stopScrollCues: (() => void) | undefined;
 onMounted(() => {
+  document.querySelector('.vfx-settings')?.setAttribute('data-scroll-cue', '');
+  stopScrollCues = installScrollCues(document.getElementById('app')!);
   homeWalletLocale.value = getLocale();
   stopWalletLocale = onLocaleChange(next => { homeWalletLocale.value = next; });
 });
-onUnmounted(() => stopWalletLocale?.());
+onUnmounted(() => { stopWalletLocale?.(); stopScrollCues?.(); });
 
 const BASE_URL = import.meta.env.BASE_URL;
 const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar brand and the start-screen wordmark
@@ -158,18 +163,18 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
   </section>
 
   <main>
-    <details class="performance-notice" id="performance-notice" hidden>
+    <details data-scroll-cue class="performance-notice" id="performance-notice" hidden>
       <summary><span id="performance-notice-title"></span></summary>
       <p id="performance-notice-text"></p>
       <button type="button" id="performance-notice-dismiss">Got it</button>
     </details>
-    <section class="intro lobby-compact" id="intro" aria-label="Race setup" data-i18n-aria-label="lobby.title">
+    <section data-scroll-cue="overlay" class="intro lobby-compact" id="intro" aria-label="Race setup" data-i18n-aria-label="lobby.title">
       <div class="home-intro-topbar">
         <div class="route-label"><span class="route-line"></span> <span id="track-length">5 KM SPRINT</span> <span>·</span> <span class="route-drivers"></span><button class="medal-chip cloud-chip" id="cloud-open" data-open-history="cloud" data-i18n="cloud.title">Cloud save</button><button class="medal-chip" id="medal-chip" data-open-history="medals" :aria-label="homeStatusView.medalLabel" :class="{ 'has-medals': homeStatusView.hasMedals }"><MotorsportArtIcon name="medal" :size="13" fallback="★" /><span id="medal-count">{{ homeStatusView.medalCount }}</span></button></div>
         <Wave3CurrencyStrip v-if="wave3DemoExperience" compact
           class="home-resource-strip" :experience="wave3DemoExperience" :locale="homeWalletLocale" />
       </div>
-      <div class="lobby-setup">
+      <div data-scroll-cue="overlay" class="lobby-setup">
       <a class="intro-wordmark" href="#intro" aria-label="Skyline Rush home" data-i18n-aria-label="nav.home"><svg viewBox="0 0 38 38" fill="none" aria-hidden="true"><path :d="LOGO_PATH" stroke="currentColor" stroke-width="3"/></svg><span lang="en">SKYLINE <b>RUSH</b></span></a>
       <div class="lobby-race-heading">
         <img id="lobby-hero-art" alt="" decoding="async" />
@@ -189,13 +194,13 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
       <section class="race-mode-picker race-rules-row" id="race-rules-row" aria-labelledby="race-rules-step">
         <div class="race-rules-head"><span id="race-rules-step" data-i18n="mode.step.rules">3 · Rules</span><p class="race-rules-text"><small id="mode-rules-summary" role="status"></small><small id="mode-eligibility"></small></p><button type="button" class="text-button" id="rules-restore" data-i18n="mode.restoreDefaults">Restore defaults</button></div>
         <small id="mode-conflicts" class="mode-conflicts" role="status"></small>
-        <details class="race-mode-rules" id="recent-custom" hidden>
+        <details data-scroll-cue class="race-mode-rules" id="recent-custom" hidden>
           <summary data-i18n="mode.recent">RECENT CUSTOM SETUPS</summary>
           <div id="recent-custom-runs" class="recent-custom-runs"></div>
         </details>
         <label id="bonus-gates-rule" class="bonus-gates-rule" hidden><input type="checkbox" data-race-rule="bonusGates"> <span data-i18n="mode.bonusGates">Bonus gates · temporary boosts and double style score</span></label>
         <CircuitSettings />
-        <details class="race-mode-rules" id="stunt-rules" hidden>
+        <details data-scroll-cue class="race-mode-rules" id="stunt-rules" hidden>
           <summary data-i18n="mode.stuntRules">Stunt Attack duration</summary>
           <label><span data-i18n="mode.stuntDuration">Active driving time</span>
             <select id="stunt-duration" aria-label="Stunt duration" data-i18n-aria-label="mode.stuntDuration">
@@ -203,7 +208,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
             </select>
           </label>
         </details>
-        <details class="race-mode-rules" id="cup-rules" hidden>
+        <details data-scroll-cue class="race-mode-rules" id="cup-rules" hidden>
           <summary data-i18n="mode.cupSettings">Championship format</summary>
           <CupRecovery />
           <label><span data-i18n="mode.cupLength">Number of unique tracks</span>
@@ -212,11 +217,11 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
             </select>
           </label>
         </details>
-        <details class="race-mode-rules" id="time-trial-rules" hidden>
+        <details data-scroll-cue class="race-mode-rules" id="time-trial-rules" hidden>
           <summary data-i18n="mode.cleanRules">Clean Time Trial</summary>
           <label><input type="checkbox" id="clean-trial"> <span data-i18n="mode.cleanDescription">No collisions allowed for a valid record</span></label>
         </details>
-        <details class="race-mode-rules" id="gauntlet-rules" hidden>
+        <details data-scroll-cue class="race-mode-rules" id="gauntlet-rules" hidden>
           <summary data-i18n="mode.gauntletDifficulty">Obstacle intensity</summary>
           <label><span data-i18n="mode.hazardTier">Obstacle speed and spacing</span>
             <select id="hazard-tier" aria-label="Obstacle intensity" data-i18n-aria-label="mode.gauntletDifficulty">
@@ -231,7 +236,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
             </select>
           </label>
         </details>
-        <details class="race-mode-rules" id="race-mode-rules" hidden>
+        <details data-scroll-cue class="race-mode-rules" id="race-mode-rules" hidden>
           <summary data-i18n="mode.rules">Customize race rules</summary>
           <div class="race-presets" role="group" aria-label="Rule presets" data-i18n-aria-label="mode.presets"><strong class="rule-preset-title" data-i18n="mode.presets">Quick presets</strong>
             <button type="button" data-race-preset="standard" aria-pressed="true" data-i18n="mode.preset.standard">Standard</button>

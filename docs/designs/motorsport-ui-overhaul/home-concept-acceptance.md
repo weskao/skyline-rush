@@ -69,3 +69,22 @@ The eight High browser scenes also cover both languages at 1920×1080 and the 36
 phone edges. Nine interaction tests separately passed: bilingual Home placements, existing Daily
 navigation, explicit camera fallback, Garage, orientation change and first live race optics.
 Physical device and broader release evidence remain separate.
+
+
+## Responsive automatic showroom framing
+
+The car is the hero, not a fixed fraction of the device: the automatic Home
+camera uses projected real model bounds and the clear bay left by the briefing,
+camera controls, Start row, safe insets and hinge. Manual camera selections,
+authored landmark compositions, races and Garage do not change. The target is
+the largest complete silhouette that still leaves usable controls.
+
+Direction reference: [Gran Turismo 7's car presentation in Brand Central](https://www.gran-turismo.com/us/gt7/manual/brandcentral/02).
+No game screenshots, art or unfinished values were copied into runtime.
+
+Measured with the same real vehicle, route and lens in Chromium WebGL: Roadster
+at 568×320, 116→155 CSS px wide; Roadster at 820×1180, 354→725;
+Crimson GT on a horizontal fold, 289→408 and entirely within the top pane.
+Roadster on the vertical book fold, 141→164 and entirely within the right pane.
+Alternate Crimson GT and Canyon Skyway also rendered with the new policy.
+Matching these sizes does not certify a physical iOS/Android or folding device.

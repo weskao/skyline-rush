@@ -12,7 +12,7 @@ const TOUCH_CHOICES = {
 };
 </script>
 <template>
-        <div class="controls-panel" id="controls-panel" role="group" aria-label="Driving controls" data-i18n-aria-label="controls.title">
+        <div class="controls-panel" data-scroll-cue id="controls-panel" role="group" aria-label="Driving controls" data-i18n-aria-label="controls.title">
           <button class="controls-reset" id="guide-open" data-i18n="guide.open">How to play</button>
           <button class="controls-reset" id="tutorial-open" data-i18n="tutorial.start">Start interactive practice</button>
           <section class="controls-section" role="group" aria-labelledby="controls-touch-title">

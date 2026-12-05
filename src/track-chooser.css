@@ -148,16 +148,22 @@ body[data-fold-axis] #track-chooser.track-chooser {
   border-color: var(--track-accent);
   box-shadow: inset 0 0 0 1px var(--track-accent), 0 0 12px #ff9a6444;
 }
-.track-chooser .track-select .track-card-select[aria-pressed="true"]::after {
-  content: '';
-  position: absolute;
-  inset-block-start: 9px;
-  inset-inline-end: 9px;
-  width: 22px;
-  height: 22px;
-  border-radius: 5px;
-  background: var(--track-accent);
-  clip-path: polygon(16% 49%, 26% 40%, 43% 57%, 74% 25%, 84% 34%, 43% 77%);
+/* The text-free mark mirrors the pressing state; aria-pressed remains the
+   accessible announcement. The applied route keeps a separate cool rim. */
+.track-chooser .track-selection-mark { display: none; }
+.track-chooser .track-select .track-card-select[aria-pressed="true"] > .track-selection-mark {
+  display: grid; place-items: center; position: absolute; z-index: 1; pointer-events: none;
+  inset-block-start: 6px; inset-inline-end: var(--track-mark-inset, 6px);
+  inline-size: 25px; block-size: 23px;
+  border: 1px solid #ffe8ac; border-radius: 6px 2px;
+  color: #16100b; background: linear-gradient(155deg, #fff1b8, #ffae59 68%, #f89346);
+  font: 900 16px/1 system-ui, sans-serif;
+  box-shadow: inset 0 1px #fff7d8;
+}
+@media (forced-colors: active) {
+  .track-chooser .track-select .track-card-select[aria-pressed="true"] > .track-selection-mark {
+    border-color: Highlight; background: Highlight; color: HighlightText; box-shadow: none;
+  }
 }
 .track-chooser .track-select .track-card-select:focus-visible {
   outline: 2px solid #fff;
@@ -179,7 +185,8 @@ body[data-fold-axis] #track-chooser.track-chooser {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(0deg, #050d17 3%, #081420d4 35%, #08142018 88%);
+  --track-art-shade: 9 22 33;
+  background: linear-gradient(0deg, rgb(var(--track-art-shade)) 3%, rgb(var(--track-art-shade) / .83) 35%, rgb(var(--track-art-shade) / .09) 88%);
 }
 .track-chooser .track-select .track-card-select[aria-pressed="true"] .track-preview { opacity: 1; }
 .track-chooser .track-select .track-card-select.is-locked .track-preview { filter: saturate(.5); }
@@ -206,7 +213,7 @@ body[data-fold-axis] #track-chooser.track-chooser {
   overflow-wrap: anywhere;
   text-shadow: 0 2px 4px #000;
 }
-.track-chooser .track-select strong { color: #f4f8ff; font-size: 15px; line-height: 1.16; }
+.track-chooser .track-select strong { color: var(--atlas-title-ink, #f4f8ff); font-size: 15px; line-height: 1.16; }
 .track-chooser .track-select button > span:last-child {
   display: flex;
   flex-wrap: wrap;
@@ -597,7 +604,7 @@ body[data-phase="paused"] #pause-route-map {
 @media (forced-colors: active) {
   .track-chooser .track-select .track-card-select[aria-current="true"] { border-style: dashed; }
   .track-chooser .track-select .track-card-select[aria-pressed="true"] { border-color: Highlight; }
-  .track-chooser .track-select .track-card-select[aria-pressed="true"]::after { background: Highlight; forced-color-adjust: none; }
+
 }
 
 /* Use a dedicated text area above the two independent hit targets on compact cards. */

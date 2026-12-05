@@ -7,3 +7,31 @@ This implementation follows the [full-screen race setup decision](fullscreen-rac
 - Back, Escape, and browser Back return to the Home trigger, while previewing a route restores focus to that route’s trigger inside the atlas. The native top-layer mechanics are kept internally for route-preview layering, accessibility, and the existing download-and-select lock. An empty backdrop or the hinge cannot dismiss this full-screen route.
 
 The mobile card and selected Route Brief photographs extend behind the small controls without a dark lower half. Local backing below the title/status maintains contrast without obscuring the road, buildings, or terrain.
+
+
+## Scroll continuation
+
+The clipped right poster in the desktop review is the continuation signal:
+soften only that edge while later posters remain. Both edges can signal in the
+middle. On touch devices, the same rule follows the vertical grid and does not
+mask the pinned controls. In forced colors it yields to native scrollbar and
+navigation controls. No changes were made to the card width, carousel snap,
+download selection, route dialog or original track images.
+
+The compact photo treatment uses the desktop midnight blue at the foot of the
+art, fades to transparent sooner and keeps small labels readable with a soft
+text shadow. The independent route brief places contrast behind its text, not
+over the entire landscape.
+
+
+The pending choice has a warm title, visible amber check and stronger internal
+edge. The applied route stays cool when it is not the pending choice. Download
+status and keyboard focus keep their own signals; Forced Colors displays a
+system-colored check. The brief selection animation is omitted in reduced motion.
+
+
+On wide desktops both the metal and the underlying photo share a steeper
+parallelogram with four rounded corners; older CSS engines keep its softened
+multi-point fallback. Fonts and interactive regions don't skew. The independent
+download control is inset to clear the diagonal, and keyboard focus paints the
+same rim rather than forming an outside frame.

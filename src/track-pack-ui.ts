@@ -310,6 +310,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
         if (!dialog) {
           dialog = document.createElement('dialog');
           dialog.id = 'track-required-update';
+          dialog.setAttribute('data-scroll-cue', '');
           dialog.setAttribute('aria-labelledby', 'track-update-title');
           dialog.setAttribute('aria-describedby', 'track-update-message');
           dialog.innerHTML = '<header><img class="track-update-warning" width="32" height="32" alt="" decoding="async">' +

@@ -9,24 +9,24 @@ import HistoryRouteOverview from './HistoryRouteOverview.vue';
 import { historySections, historyView } from './history-view-state.ts';
 
 const tabLabels = {
-  races: ['nav.history', 'History', 'history'], daily: ['daily.title', 'Daily challenge', 'daily'],
-  medals: ['medal.title', 'Medals', 'trophy'], cloud: ['cloud.title', 'Cloud save', 'cloud'],
+  races: ['nav.history', 'History', 'history', '≡'], daily: ['daily.title', 'Daily challenge', 'daily', '◷'],
+  medals: ['medal.title', 'Medals', 'trophy', '★'], cloud: ['cloud.title', 'Cloud save', 'cloud', '☁︎'],
 } as const;
 const MEDALS = [['first-win', 'First victory', 'Win your first race'], ['clean-run', 'Clean run', 'Finish without a collision'], ['perfect-five', 'Perfect flight', 'Five PERFECT LINEs in one race'], ['nitro-chain', 'Triple burst', 'Chain three NITRO charges']];
 </script>
 
 <template>
-  <dialog id="history-screen" class="history-screen motorsport-interior" aria-labelledby="history-title">
+  <dialog id="history-screen" class="history-screen motorsport-interior" data-scroll-cue aria-labelledby="history-title">
     <header class="history-heading"><h2 id="history-title" data-i18n="nav.progress">Progress</h2><CloseButton id="history-close" label="Close history" data-i18n-aria-label="history.close" /></header>
     <div id="history-tabs" class="history-tabs dialog-section-nav" role="tablist" aria-labelledby="history-title">
       <button v-for="section in historySections" :key="section" :id="`history-tab-${section}`" type="button"
         role="tab" :tabindex="historyView.section === section ? 0 : -1" :aria-selected="historyView.section === section"
         :aria-controls="`history-panel-${section}`">
-        <MotorsportArtIcon :name="tabLabels[section][2]" :size="24" />
+        <MotorsportArtIcon :name="tabLabels[section][2]" :size="24" :fallback="tabLabels[section][3]" />
         <span :data-i18n="tabLabels[section][0]">{{ tabLabels[section][1] }}</span>
       </button>
     </div>
-    <div class="history-content">
+    <div class="history-content" data-scroll-cue>
       <section id="history-panel-races" role="tabpanel" aria-labelledby="history-tab-races" :hidden="historyView.section !== 'races'">
         <div class="dialog-interior-card history-records">
           <div class="history-route-filters">
@@ -113,14 +113,14 @@ const MEDALS = [['first-win', 'First victory', 'Win your first race'], ['clean-r
       <section id="history-panel-medals" role="tabpanel" aria-labelledby="history-tab-medals" :hidden="historyView.section !== 'medals'">
         <section class="history-extra history-first dialog-interior-card" aria-labelledby="achievements-title">
           <div class="history-medals-summary">
-            <MotorsportArtIcon name="trophy" :size="24" />
+            <MotorsportArtIcon name="trophy" :size="24" fallback="★" />
             <h3 id="achievements-title" data-i18n="medal.title">Medals</h3>
             <p id="achievement-status">{{ historyView.achievementStatus }}</p>
             <progress :max="MEDALS.length" :value="historyView.awardedMedalCount" aria-labelledby="achievement-status" />
           </div>
           <ul id="achievement-list" class="achievement-list">
             <li v-for="[id, name, detail] in MEDALS" :key="id" :data-medal="id" :class="{ 'is-awarded': Boolean(historyView.medalAwards[id]) }">
-              <MotorsportArtIcon name="trophy" />
+              <MotorsportArtIcon name="trophy" fallback="★" />
               <div><strong :data-i18n="`medal.${id}`">{{ name }}</strong><span :data-i18n="`medal.${id}.detail`">{{ detail }}</span></div>
               <small>{{ historyView.medalAwards[id] ?? historyView.medalNotAwarded }}</small>
             </li>

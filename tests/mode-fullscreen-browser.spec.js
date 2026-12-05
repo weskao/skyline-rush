@@ -45,17 +45,35 @@ for (const [name, width, height, segments] of layouts) {
       const description = briefing.locator('#mode-gallery-description');
       await expect(description).toBeVisible();
       const initialDescription = await description.textContent();
-      const [left, right] = await Promise.all([catalog.boundingBox(), briefing.boundingBox()]);
+      const [left, right, header, backBox] = await Promise.all([
+        catalog.boundingBox(), briefing.boundingBox(), gallery.locator('header.mode-gallery-heading').boundingBox(), back.boundingBox(),
+      ]);
+      expect(header.x).toBe(bounds.x);
+      expect(header.width).toBe(bounds.width);
+      expect(backBox.x - bounds.x).toBeLessThanOrEqual(28);
+      expect(backBox.width).toBe(44);
+      expect(backBox.height).toBe(44);
+      expect(await back.locator('[data-art-icon="back"]').count()).toBe(1);
+      expect(right.y - (header.y + header.height)).toBeGreaterThanOrEqual(7);
       if (name === 'desktop' || name === 'landscape') {
         expect(left.x + left.width).toBeLessThan(right.x);
+        expect(Math.abs(left.y - right.y)).toBeLessThanOrEqual(1);
+        if (name === 'desktop') expect(right.height, 'brief should not stretch into an empty column').toBeLessThan(left.height / 2);
         await expect(catalog).toHaveCSS('overflow-y', 'auto');
         await expect(briefing).toHaveCSS('overflow-y', 'auto');
       } else {
-        expect(left.y + left.height).toBeLessThanOrEqual(right.y);
+        expect(right.y + right.height).toBeLessThanOrEqual(left.y);
         expect((await catalog.evaluate(el => getComputedStyle(el).gridTemplateColumns)).split(' ')).toHaveLength(1);
       }
       await expect(gallery.locator('button[data-race-mode]')).toHaveCount(12);
       await expect(gallery.locator('button[data-race-mode]').nth(1)).toHaveText('Endless Highway');
+      if (name === 'desktop') {
+        const featured = catalog.locator('button[data-race-mode="classic"]');
+        const [{ y, height }, label] = await Promise.all([featured.boundingBox(), featured.locator(':scope > span:last-child').boundingBox()]);
+        expect(y + height - (label.y + label.height)).toBeGreaterThanOrEqual(28);
+        const photo = await featured.evaluate(el => getComputedStyle(el, '::after').backgroundImage);
+        expect(photo).toContain('/feature-assets/race-lobby/featured-classic@3x.webp');
+      }
       if (name === 'desktop') {
         await page.keyboard.press('Shift+Tab');
         await expect.poll(() => page.evaluate(() => document.querySelector('#lobby-mode-options').contains(document.activeElement))).toBe(true);
@@ -84,12 +102,22 @@ for (const [name, width, height, segments] of layouts) {
       await page.goBack();
       await expect(gallery).toBeHidden();
       await expect(opener).toBeFocused();
-      if (name === 'desktop') {
+      if (name === 'desktop' || name === 'portrait') {
         await opener.press('ArrowDown');
         await expect(time).toBeFocused();
+        await expect(time).toBeInViewport();
         await page.keyboard.press('Escape');
         await expect(gallery).toBeHidden();
         await expect(opener).toBeFocused();
+      }
+      if (['desktop', 'portrait', 'landscape'].includes(name)) {
+        await activate(page.locator('#lobby-tracks-toggle'));
+        const atlasBack = page.locator('#track-choose-close');
+        await expect(atlasBack).toBeVisible();
+        const atlasBox = await atlasBack.boundingBox();
+        expect(Math.abs(atlasBox.x - backBox.x)).toBeLessThanOrEqual(1);
+        expect(Math.abs(atlasBox.y - backBox.y)).toBeLessThanOrEqual(2);
+        await expect(atlasBack.locator('[data-art-icon="back"]')).toBeVisible();
       }
     });
   });

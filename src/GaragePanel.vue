@@ -142,7 +142,7 @@ const isPreviewingPaint = (id: string): boolean =>
     <div id="garage-desktop-nav" v-show="navTarget === '#garage-desktop-nav'"></div>
     <div class="garage-layout" :data-active-section="section" :data-demo-store="wave3DemoEnabled && section === 'store' ? '' : undefined"
       :data-demo-catalog="wave3DemoEnabled && (section === 'store' || section === 'collection') ? '' : undefined">
-      <section class="garage-visual" :aria-label="copy.showroom">
+      <section class="garage-visual" data-scroll-cue :aria-label="copy.showroom">
         <div id="garage-preview" class="garage-preview" tabindex="0" role="group" :aria-label="copy.hint" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown + -">
           <p v-show="garageStudioView.page === 'studio'" class="garage-hint">{{ copy.hint }}</p>
         </div>
@@ -182,7 +182,7 @@ const isPreviewingPaint = (id: string): boolean =>
             <button type="button" id="garage-zoom-in" :aria-label="copy.zoomIn" :title="copy.zoomIn"><CollectibleIcon name="zoom-in" /></button>
             <button type="button" id="garage-reset" :aria-label="copy.reset" :title="copy.reset"><CollectibleIcon name="reset" /></button>
           </div>
-          <div class="garage-camera-angles">
+          <div class="garage-camera-angles" data-scroll-cue>
             <span class="garage-angle-stepper" role="group" :aria-label="copy.angle">
               <button type="button" id="garage-angle-prev" :aria-label="copy.prevAngle"><CameraStepperChevron previous /></button>
               <span id="garage-angle-name" :data-angle="garageStudioView.angle || undefined" role="status" aria-live="polite">{{ angleName }}</span>
@@ -208,7 +208,7 @@ const isPreviewingPaint = (id: string): boolean =>
         </nav>
         </Teleport>
         <span id="garage-claim-count" class="garage-visually-hidden" role="status">{{ claimable ? copy.claimReady(claimable) : '' }}</span>
-        <div id="garage-catalog-scroll" ref="catalog" class="garage-catalog-scroll">
+        <div id="garage-catalog-scroll" ref="catalog" class="garage-catalog-scroll" data-scroll-cue>
           <GarageCarPicker v-show="section === 'cars'" :locale="locale" />
           <section v-show="section === 'paints'" class="garage-paints">
             <h3>{{ copy.collection }}</h3>

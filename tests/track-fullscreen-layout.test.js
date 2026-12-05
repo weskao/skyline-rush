@@ -17,9 +17,13 @@ test('Track selection is an edge-to-edge screen while preserving its native moda
   }
 });
 
-test('compact artwork has a text backing, not a lower-half poster or full-brief mask', () => {
+test('compact art keeps the desktop hue, a transparent upper photo and contrast confined to brief text', () => {
   const mobile = source('track-chooser-mobile.css');
-  assert.match(mobile, /\.track-preview::after\s*\{\s*content:\s*none;/);
-  assert.match(mobile, /\.track-brief-copy\s*\{[^}]*background:\s*rgb\(7 16 28 \/ \.78\);/s);
+  const desktop = source('motorsport-reference-finish.css') + source('motorsport-surfaces.css');
+  const card = mobile.match(/\.track-preview::after\s*\{([^}]+)\}/)?.[1] ?? '';
+  assert.match(desktop, /rgb\(var\(--track-art-shade\)\)/, 'the desktop and compact photos share a base hue');
+  assert.match(card, /linear-gradient\(to top, rgb\(var\(--track-art-shade\) \/ \.78\),/);
+  assert.match(card, /transparent 67%\)/, 'the top third retains fully visible art');
+  assert.match(mobile, /\.track-brief-copy::before\s*\{[^}]*pointer-events:\s*none;[^}]*linear-gradient\(90deg,[^}]*transparent\)/s);
   assert.doesNotMatch(source('track-chooser.css') + mobile, /\.track-chooser-footer[^{}]*:has\(#track-choose-art\[src\]\)::before/);
 });
