@@ -80,6 +80,16 @@
    left-hand road margin above the user's real controls. Full competitive
    standings and edited layouts keep their own spacing; no touch target moves. */
 @media (pointer: coarse) and (width >= 360px) and (width <= 480px) and (height >= 800px) and (orientation: portrait) and (forced-colors: none) {
+  body[data-phase="countdown"][data-race-mode="classic"]:not([data-hud-mode="competitive"], [data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) {
+    /* 3-2-1 grows during its entry pulse; keep that larger frame above the dial. */
+    & #countdown:not([data-step="loading"]) {
+      top: 30%;
+      font-size: clamp(48px, 7.5dvh, 68px);
+      & > .start-lights { margin-bottom: 7px; }
+      & > span { margin-top: 7px; }
+    }
+    & #countdown[data-step="loading"] { top: 39%; }
+  }
   body[data-phase="racing"][data-race-mode="classic"]:not([data-hud-mode="competitive"], [data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) {
     --color-phone-radar-w: clamp(154px, 45vw, 206px);
     --color-phone-map-top: calc(var(--safe-top) + 75px);
@@ -122,6 +132,13 @@
     /* GO persists briefly after the racing HUD has moved charge below the map. */
     & #countdown[data-step="GO"] {
       top: max(36%, calc(var(--color-phone-map-top) + var(--color-phone-radar-space) + 98px));
+    }
+    /* A visible map pushes charge down. Compact GO between it and the raised dial. */
+    &:not([data-hud-map-visible="false"]) #countdown[data-step="GO"] {
+      top: max(36%, calc(var(--color-phone-map-top) + var(--color-phone-radar-space) + 128px));
+      font-size: clamp(48px, 6.5dvh, 64px);
+      & > .start-lights { margin-bottom: 7px; }
+      & > span { margin-top: 7px; }
     }
 
     & .telemetry { align-items: flex-start; }

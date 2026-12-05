@@ -611,29 +611,47 @@ test.describe('small phone readable race ranks', () => {
   });
 });
 
-for (const [name, width, height, hudMode] of [
+for (const [name, width, height, hudMode, islandMap] of [
   ['portrait', 390, 844, 'hybrid'], ['landscape', 844, 390, 'hybrid'],
   ['portrait', 390, 844, 'competitive'], ['landscape', 844, 390, 'competitive'],
+  ['portrait island large map', 390, 844, 'hybrid', true],
+  ['portrait island large map narrow', 360, 800, 'hybrid', true],
+  ['portrait island hidden map', 390, 844, 'hybrid', false],
 ]) {
   test.describe(`motorsport phone cockpit ${name} ${hudMode}`, () => {
     test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
-    test('live instruments stay clear of countdown and controls', async ({ page }) => {
+    test('live instruments stay clear of countdown and controls', async ({ page, context }) => {
       test.setTimeout(ciTimeout(90_000));
-      await page.addInitScript(mode => {
+      await page.addInitScript(({ mode, map }) => {
         localStorage.setItem('skyline-rush-music', 'off');
         localStorage.setItem('skyline-rush-hud-mode', mode);
-      }, hudMode);
+        if (map !== undefined) {
+          localStorage.setItem('skyline-rush-locale', 'zh-TW');
+          localStorage.setItem('skyline-rush-minimap-size', 'large');
+          localStorage.setItem('skyline-rush-hud-widgets', JSON.stringify({ map }));
+        }
+      }, { mode: hudMode, map: islandMap });
+      if (islandMap !== undefined) {
+        const cdp = await context.newCDPSession(page);
+        await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34, left: 0, right: 0 } });
+      }
       await gotoHome(page);
+      if (islandMap !== undefined) {
+        await expect(page.locator('body')).toHaveAttribute('data-minimap-size', 'large');
+        await expect(page.locator('body')).toHaveAttribute('data-hud-map-visible', String(islandMap));
+      }
       await page.evaluate(() => {
         const countdown = document.querySelector('#countdown');
         window.cockpitCountdown = { frames: 0, sawGo: false, intersections: [] };
         const capture = () => {
-          if (!countdown.hidden) {
+          if (countdown.checkVisibility({ visibilityProperty: true, opacityProperty: true })) {
             window.cockpitCountdown.frames++;
             window.cockpitCountdown.sawGo ||= countdown.dataset.step === 'GO';
             const a = countdown.getBoundingClientRect();
             for (const selector of ['.speedometer', '.flight-telemetry']) {
-              const b = document.querySelector(selector).getBoundingClientRect();
+              const instrument = document.querySelector(selector);
+              if (!instrument.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+              const b = instrument.getBoundingClientRect();
               if (a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom) {
                 window.cockpitCountdown.intersections.push(`${countdown.dataset.step}: ${selector}`);
               }
@@ -664,8 +682,12 @@ for (const [name, width, height, hudMode] of [
         // The reference Classic layout puts the dial left and charge below the right map.
         expect(hud.speed.left).toBeLessThan(width * .14);
         expect(hud.speed.right).toBeLessThan(hud.charge.left);
-        expect(hud.map.bottom).toBeLessThanOrEqual(hud.charge.top);
-        if (name === 'portrait') await expect(page.locator('#speed')).toHaveCSS('font-style', 'italic');
+        if (islandMap === false) {
+          // The map toggle removes the SVG but deliberately keeps the course progress bar.
+          await expect(page.locator('#race-route-map > svg')).toBeHidden();
+          await expect(page.locator('#race-route-map > .progress-bar')).toBeVisible();
+        } else expect(hud.map.bottom).toBeLessThanOrEqual(hud.charge.top);
+        if (height > width) await expect(page.locator('#speed')).toHaveCSS('font-style', 'italic');
       } else if (name === 'portrait') {
         expect(hud.speed.bottom).toBeLessThanOrEqual(hud.charge.top);
         expect(Math.abs(hud.speed.x + hud.speed.width / 2 - width / 2)).toBeLessThan(8);
