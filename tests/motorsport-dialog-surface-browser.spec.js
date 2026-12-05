@@ -107,7 +107,22 @@ for (const [name, viewport] of [
       await expect(phase).toHaveAttribute('data-phase', 'paused');
       await settled(overlay.locator('.overlay-content'));
       const resume = overlay.locator('#resume-button');
+      const pauseClose = overlay.locator('#pause-overlay-close');
+      await expect(overlay.locator('#overlay-title')).toHaveText('Race paused');
       await expect(resume).toBeFocused();
+      if (name === 'desktop') {
+        await expect(overlay.locator('.overlay-route')).toHaveText('Coast');
+        await expect(pauseClose).toHaveAccessibleName('Close pause menu');
+        await expectReachable(pauseClose);
+        await pauseClose.click();
+        await expect(phase).toHaveAttribute('data-phase', 'racing');
+        await page.locator('#pause-button').click();
+        await expect(phase).toHaveAttribute('data-phase', 'paused');
+        await settled(overlay.locator('.overlay-content'));
+        await expect(resume).toBeFocused();
+      } else {
+        await expect(pauseClose).toBeHidden();
+      }
       await expectReachable(resume);
       await expect(overlay).toHaveCSS('background-image', /^radial-gradient\(/);
       const plate = () => overlay.locator('.overlay-content').evaluate(el => {

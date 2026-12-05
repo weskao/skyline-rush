@@ -578,14 +578,14 @@ test('desktop: start, drive, steer, fly, land, pause and restart through real co
   await expect(page.locator('#flight-mode')).toHaveText('ROAD MODE');
   await expect(page.locator('#altitude')).toHaveText('0.0');
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('heading', { name: 'Take a breather.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Race paused' })).toBeVisible();
   const distance = await page.locator('#distance').textContent();
   await page.waitForTimeout(300);
   await expect(page.locator('#distance')).toHaveText(distance);
-  await page.getByRole('region', { name: 'Take a breather.' }).getByRole('button', { name: 'Resume race' }).click();
+  await page.getByRole('region', { name: 'Race paused' }).getByRole('button', { name: 'Resume race' }).click();
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   await expect(page.locator('#race-status')).toHaveText('PAUSED');
-  await page.getByRole('region', { name: 'Take a breather.' }).getByRole('button', { name: 'Resume race' }).click();
+  await page.getByRole('region', { name: 'Race paused' }).getByRole('button', { name: 'Resume race' }).click();
   await page.locator('#pause-button').click();
   await page.locator('#again-button').click();
   await expect(page.locator('#speed')).toHaveText('0');

@@ -226,7 +226,8 @@ export function setupOverlayActions() {
   const button = (id: string) => document.getElementById(id) as HTMLButtonElement;
   const resume = button('resume-button'), again = button('again-button'), leave = button('pause-leave');
   const photo = button('photo-open');
-  const pauseTool = button('pause-button');
+  const pauseTool = button('pause-button'), pauseClose = button('pause-overlay-close');
+  pauseClose.addEventListener('click', () => resume.click());
   const map = button('pause-route-map');
   const nextStage = button('next-stage'), nextTrack = button('next-button'), choose = button('choose-track');
   const links = document.getElementById('result-links')!;
@@ -291,7 +292,9 @@ export function setupOverlayActions() {
     primary.dataset.primaryAction = '';
   }
   return {
-    relabelPause(paused: boolean) {
+    relabelPause(pausedTrack: string | null) {
+      const paused = pausedTrack !== null;
+      if (paused) setTextIfChanged(overlay.querySelector<HTMLElement>('.overlay-route')!, trackName(pausedTrack, getLocale()));
       const action = t(paused ? 'resume.aria' : 'pause.aria');
       pauseTool.setAttribute('aria-label', action);
       pauseTool.title = paused ? `${action} · Esc` : t('pause.title');
@@ -303,6 +306,7 @@ export function setupOverlayActions() {
       resume.querySelector<HTMLElement>('span')!.dataset.i18n = practice ? 'tutorial.resume.label' : 'resume.label';
       applyI18n(resume.parentElement!);
       resume.hidden = false;
+      pauseClose.hidden = practice;
       again.hidden = leave.hidden = practice;
       photo.hidden = practice || mode !== 'free';
       const streaming = document.getElementById('race-route-map')?.hasAttribute('data-streaming');
@@ -317,7 +321,7 @@ export function setupOverlayActions() {
     finish(settlement: Settlement, mode: string) {
       syncResultReader();
       setDesktopRail(false);
-      resume.hidden = leave.hidden = photo.hidden = map.hidden = true;
+      resume.hidden = pauseClose.hidden = leave.hidden = photo.hidden = map.hidden = true;
       again.hidden = links.hidden = false;
       nextStage.hidden = !settlement.intermediateStage;
       nextTrack.hidden = !settlement.next;

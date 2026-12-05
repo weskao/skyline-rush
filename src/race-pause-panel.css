@@ -1,0 +1,19 @@
+/* The ordinary Resume action and touch toolbar remain in their verified positions. */
+#pause-overlay-close { display: none; }
+
+@media (min-width: 1000px) and (min-height: 600px) and (pointer: fine) {
+  body[data-phase="paused"]:not([data-tutorial], [data-fold-axis]) #race-overlay .overlay-content {
+    position: relative;
+  }
+  body[data-phase="paused"]:not([data-tutorial], [data-fold-axis]) #race-overlay #pause-overlay-close:not([hidden]) {
+    display: grid;
+    position: absolute;
+    inset: -15px -25px auto auto;
+    z-index: 1;
+  }
+  body[data-phase="paused"]:not([data-tutorial], [data-fold-axis]) #race-overlay .overlay-route {
+    letter-spacing: .16em;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+}

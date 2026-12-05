@@ -195,7 +195,7 @@ test('portrait results reparent live details without losing controls or focus on
   }
   const ids = [
     'race-overlay', 'result-reader', 'result-rewards', 'result-cloud', 'overlay-copy', 'result-standings', 'resume-button',
-    'again-button', 'pause-leave', 'photo-open', 'pause-button', 'pause-route-map', 'next-stage', 'next-button',
+    'again-button', 'pause-leave', 'photo-open', 'pause-button', 'pause-overlay-close', 'pause-route-map', 'next-stage', 'next-button',
     'choose-track', 'result-links',
   ];
   const nodes = Object.fromEntries(ids.map(id => [id, new Element(id)]));
@@ -224,6 +224,10 @@ test('portrait results reparent live details without losing controls or focus on
   try {
     login.focus();
     const controls = setupOverlayActions();
+    let resumed = 0;
+    nodes['resume-button'].click = () => resumed++;
+    nodes['pause-overlay-close'].listeners.get('click')();
+    assert.equal(resumed, 1);
     controls.finish({ next: 'neon', series: {} }, 'classic');
     assert.deepEqual(reader.children, [summary, reward, cloud]);
     assert.deepEqual(actions.children, [buttons]);

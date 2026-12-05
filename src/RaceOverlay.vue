@@ -1,5 +1,7 @@
 <script setup lang="ts">
 // Pause / results overlay markup; race-navigation-ui.ts and cloud-ui.ts drive it by id.
+import './race-pause-panel.css';
+import CloseButton from './CloseButton.vue';
 import MotorsportArtIcon from './MotorsportArtIcon.vue';
 import SignInButton from './SignInButton.vue';
 import { cloudView } from './cloud-view-state.ts';
@@ -22,7 +24,8 @@ function onReaderKey(event: KeyboardEvent) {
     <div id="result-reader" role="group" aria-labelledby="overlay-title" tabindex="0" hidden @keydown="onReaderKey"></div>
     <div class="overlay-summary">
       <span class="overlay-route">SKYLINE RUSH / COASTAL RUN</span>
-      <h2 id="overlay-title">Take a breather.</h2>
+      <h2 id="overlay-title">Race paused</h2>
+      <CloseButton id="pause-overlay-close" label="Close pause menu" data-i18n-aria-label="pause.menuClose" hidden />
       <p id="overlay-copy">The skyline can wait.</p>
       <span id="new-best" class="new-best" data-i18n="result.newBest" hidden>NEW BEST</span>
       <div id="result-stats" class="result-stats" hidden></div>
