@@ -16,15 +16,21 @@ def street_planter(piece):
 
 
 def work_site_fence(piece):
-    # Zinc cladding below a see-through upper rail, with reflectors on the road face.
-    piece.box((0, 0, .69), (.11, 13.65, 1.06), "878d87")
+    # Corrugated zinc sheeting on the road face (-X), posts on base plates behind it, a see-through top rail
+    # and reflectors: sheet, trim and post as separate depth layers.
+    ridges = 12
+    sheet = [(.03, .16), (.03, 1.22)] + [(-.055 if i % 2 == 0 else -.03, 1.22 - i * 1.06 / (2 * ridges))
+                                         for i in range(2 * ridges + 1)]
+    piece.extrude(sheet, -6.83, 6.83, "878d87", caps=False)
     for y in (-6.82, -3.4, 0, 3.4, 6.82):
-        piece.box((0, y, .89), (.16, .18, 1.78), "454e50")
-    for height in (.20, 1.23, 1.7):
-        piece.box((0, 0, height), (.14, 13.78, .075), "5b6567")
+        piece.box((.12, y, .015), (.34, .3, .03), "3f4749")
+        piece.box((.12, y, .9), (.16, .18, 1.74), "454e50")
+    piece.box((.12, 0, 1.7), (.1, 13.78, .075), "5b6567")
+    for height in (.19, 1.23):
+        piece.box((-.075, 0, height), (.04, 13.78, .06), "5b6567")
     for y in (-4.9, 0, 4.9):
-        panel(piece, y, -.08, .76, 1.34, .21, -1, "bc744c", along_y=True)
-        panel(piece, y, -.091, .76, .84, .12, -1, "f2d392", along_y=True)
+        panel(piece, y, -.072, .76, 1.34, .21, -1, "bc744c", along_y=True)
+        panel(piece, y, -.073, .76, .84, .12, -1, "f2d392", along_y=True)
 
 
 def work_site_props(piece):
@@ -93,13 +99,18 @@ def crossing_signal(piece):
 
 
 def sidewalk_guard(piece):
+    # Round posts on bolted base plates; round rails held off the posts by brackets on the road side (-X).
+    rail = [(.03 * cos(2 * pi * i / 6), .03 * sin(2 * pi * i / 6)) for i in range(6)]
     for y in (-2.7, 2.7):
-        piece.cylinder(0, y, 0, .063, 1, "7f8786", sides=6)
+        piece.box((0, y, .012), (.2, .2, .024), "5c6463")
+        piece.cylinder(0, y, .024, .045, .976, "7f8786", sides=8)
+        for z in (.57, .94):
+            piece.box((-.04, y, z), (.06, .05, .05), "5c6463")
     for z, color in ((.57, "697675"), (.94, "a1aaa6")):
-        piece.box((0, 0, z), (.092, 5.47, .069), color)
-    for side in (-1, 1):
-        for y in (-2.48, 2.48):
-            panel(piece, y, .047 * side, .94, .19, .061, side, "d7ac64", along_y=True)
+        piece.extrude([(-.07 + a, z + b) for a, b in rail], -2.75, 2.75, color)
+    for y in (-2.48, 2.48):
+        panel(piece, y, -.101, .94, .19, .05, -1, "d7ac64", along_y=True)
+        panel(piece, y, -.039, .94, .19, .05, 1, "d7ac64", along_y=True)
 
 
 def rail_bed(piece):
@@ -114,6 +125,11 @@ def rail_bed(piece):
             order = tuple(range(6))
             piece.add([(a, side * 3.51, b) for a, b in face],
                       [order if side < 0 else order[::-1]], "394650")
+        # Pilasters between the bays and drain pipes in front: bay, pipe and pilaster read as three depths.
+        for x in (-23.1, -11.62, 0, 11.62, 23.1):
+            piece.box((x, side * 3.6, 3.9), (.7, .24, 7.8), "4a5761")
+        for x in (-6.4, 17.0):
+            piece.cylinder(x * side, side * 3.63, 0, .07, 7.9, "2f3a42", sides=6)
 
 
 def street_tree(piece):
@@ -160,3 +176,31 @@ def viaduct(piece):
         side = -1 if y < 0 else 1
         for x in (-8.55, 0, 8.55):
             panel(piece, x, side * 3.485, 15.76, 8.10, .79, side, "334652")
+        # Ribs between the recessed panels and at the ends of the girder face.
+        for x in (-12.75, -4.275, 4.275, 12.75):
+            piece.box((x, side * 3.53, 15.9), (.34, .14, 1.9), "889297")
+
+
+def _slab(piece, outline, height, color):
+    """A thin raised plate over the road: convex outline (x, y), top face and sides; the ground face is culled."""
+    if sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(outline, outline[1:] + outline[:1])) < 0:
+        outline = outline[::-1]
+    n = len(outline)
+    vertices = [(x, y, 0) for x, y in outline] + [(x, y, height) for x, y in outline]
+    faces = [tuple(range(n)[::-1]), tuple(range(n, 2 * n))]
+    faces += [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)]
+    piece.add(vertices, faces, color, convex=True)
+
+
+def road_arrow(piece):
+    """Straight-or-left lane arrow before a fork (+y = direction of travel, -x = the left branch), 3 cm proud."""
+    paint, h = "e3e1d6", .03
+    _slab(piece, [(-.15, -3.0), (.15, -3.0), (.15, 1.1), (-.15, 1.1)], h, paint)
+    _slab(piece, [(-.6, 1.1), (.6, 1.1), (0, 2.7)], h, paint)
+    ux, uy = -.57, .82
+    px, py = uy, -ux
+    base, end = (0, -.6), (-1.3, 1.27)
+    _slab(piece, [(base[0] + px * .15, base[1] + py * .15), (end[0] + px * .15, end[1] + py * .15),
+                  (end[0] - px * .15, end[1] - py * .15), (base[0] - px * .15, base[1] - py * .15)], h, paint)
+    _slab(piece, [(end[0] + px * .55, end[1] + py * .55), (end[0] + ux * 1.4, end[1] + uy * 1.4),
+                  (end[0] - px * .55, end[1] - py * .55)], h, paint)

@@ -11,9 +11,10 @@ sys.path.insert(0, str(HERE))
 
 from neighborhood import frontage
 from kit_geometry import Piece, delivery_materials
-from kit_pieces import barrier, crane, facade, rail_span, rail_span_detail, service_hall, tower, train
+from kit_pieces import barrier, crane, facade, service_hall, tower
+from rail_viaduct import rail_span, rail_span_detail, rail_span_portal, train
 from street_furniture import (
-    crossing_signal, rail_bed, sidewalk_guard, station_bicycle_rack, street_planter, street_tree, vending, viaduct,
+    crossing_signal, rail_bed, road_arrow, sidewalk_guard, station_bicycle_rack, street_planter, street_tree, vending, viaduct,
     work_site_fence, work_site_props,
 )
 
@@ -62,6 +63,7 @@ def build():
         "tower_far": lambda p: tower(p, far=True),
         "rail_span": rail_span,
         "rail_span_detail": rail_span_detail,
+        "rail_span_portal": rail_span_portal,
         "commuter_car": lambda p: train(p, high=True),
         "commuter_car_medium": train,
         "street_rail_bed": rail_bed,
@@ -77,9 +79,10 @@ def build():
         "office_mid_medium": lambda p: facade(p, "mid", medium=True),
         "office_tall_medium": lambda p: facade(p, "tall", medium=True),
         "work_barrier_medium": lambda p: barrier(p, medium=True),
+        "road_arrow": road_arrow,
     }
     for name, make in builders.items():
-        piece = Piece(name, palette)
+        piece = Piece(name, palette, cull=True)
         make(piece)
         obj = piece.save(output)
         obj.data.calc_loop_triangles()
