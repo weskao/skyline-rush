@@ -21,6 +21,10 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       expect(await close.evaluate(el => ({ width: el.offsetWidth, height: el.offsetHeight, radius: getComputedStyle(el).borderRadius }))).toEqual({ width: 44, height: 44, radius: '50%' });
       expect(await preview.evaluate(el => el.parentElement === document.body)).toBe(true);
       await expect(preview.locator('svg.route-overview')).toBeVisible();
+      await expect(preview.locator('.route-preview-kicker')).toHaveText('Track details');
+      await expect(preview.locator('.route-preview-distance')).toHaveText('5 km');
+      await expect(preview.locator('.route-preview-art')).toHaveAttribute('src', /track-teasers\/coast\.jpg$/);
+      await expect.poll(() => preview.locator('.route-preview-art').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
       const size = await preview.locator('.route-preview-map').boundingBox();
       expect(size.width).toBeGreaterThan(100);
       expect(size.height).toBeGreaterThan(100);
@@ -35,6 +39,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       await chooser.locator('[data-route-preview-for="neon"]').click();
       await settled(preview);
       await expect(preview.locator('.route-preview-map')).toHaveAttribute('data-theme', 'neon');
+      await expect(preview.locator('.route-preview-distance')).toHaveText('10 km');
+      await expect(preview.locator('.route-preview-art')).toHaveAttribute('src', /track-teasers\/neon\.jpg$/);
       // A delayed native close task from the previous session must not clear a reopened preview.
       await preview.evaluate(dialog => dialog.dispatchEvent(new Event('close')));
       await expect(preview.locator('svg.route-overview')).toBeVisible();
