@@ -83,6 +83,15 @@ test.describe('fine-pointer horizontal desktop gallery', () => {
     await expect.poll(() => scrollPosition(shelf)).toEqual([0, 0, 0, 0]);
     await expect(chooser.locator('#track-gallery-prev')).toHaveAttribute('aria-disabled', 'true');
     expect(await footer.boundingBox()).toEqual(before);
+    const brief = footer.locator('#track-choose-brief');
+    await expect(brief).toContainText('Rift Spine');
+    expect(await brief.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return [...range.getClientRects()].every(line => line.left >= box.left - 1 &&
+        line.right <= box.right + 1 && line.top >= box.top - 1 && line.bottom <= box.bottom + 1);
+    })).toBe(true);
     await expect(last).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track', 'coast');
 

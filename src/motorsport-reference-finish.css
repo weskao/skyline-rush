@@ -502,6 +502,9 @@
   body:not([data-fold-axis]) #track-chooser[open] #track-choose-brief:not(:empty) {
     display: block; color: var(--motorsport-muted, #b2d6e6);
     font-size: 12px; line-height: 1.3;
+    /* A two-line briefing must not move the footer and keyboard shelf.
+       Let longer copy or enlarged text grow instead of clipping it. */
+    min-block-size: 2lh;
   }
   @media (forced-colors: none) {
     body:not([data-fold-axis]) #track-chooser[open] .track-chooser-heading {
