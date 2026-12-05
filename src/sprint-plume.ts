@@ -69,7 +69,7 @@ export function createSprintPlume(parent: THREE.Object3D, ports: readonly Port[]
         float radius=mix(cone,max(cone,${NOZZLE}+(${glsl(PLUME.fat)}-${NOZZLE})*d/(d+${glsl(PLUME.half)})),thick);
         vSpread=cone*cone/(radius*radius); // the chase camera sees the jet end-on: the thin cone's light spread over the fat disc
         vec2 crossSection=position.xy*radius;
-        crossSection.x+=fan*beam.w*d*smoothstep(0.,.8,d)*thick;
+        crossSection.x+=fan*beam.w*d*smoothstep(0.,.45,d)*thick;
         vec4 view=modelViewMatrix*vec4(crossSection,position.z,1.);
         vec3 viewRay=normalize(-view.xyz+vec3(0.,0.,1e-5));
         vFacing=abs(dot(normalize(mat3(modelViewMatrix)*vec3(position.xy,0.)),viewRay));
@@ -100,15 +100,16 @@ export function createSprintPlume(parent: THREE.Object3D, ports: readonly Port[]
         ${THRUSTER_SHAPE}
         // Narrow soft centre and interrupted shoulders on the same tube. No new light, draw call or wide flash.
         float rim=clamp(vFacing/max(vAxis,.10),0.,1.);
-        float beamCore=pow(max(0.,rim),beam.x+1.9);
-        float shoulder=pow(max(0.,rim),1.4)*mix(1.,.42+1.16*smoothstep(.20,.80,tongue),beam.z);
+        float beamCore=pow(max(0.,rim),beam.x+4.2);
+        float shoulder=pow(max(0.,rim),1.75)*mix(1.,.42+1.16*smoothstep(.20,.80,tongue),beam.z);
         float rooted=(1.-smoothstep(.10,.67,d))*core;
-        float beamAlpha=beamCore*(beam.y+hair*.24)+shoulder*(.20+body*.30+cells*.16)+rooted*.20;
-        float spread=mix(.72,clamp(.48+vSpread*1.28,.48,.88),glare);
+        float shaftDecay=1.-.47*smoothstep(1.15,4.8,d);
+        float beamAlpha=beamCore*(beam.y+hair*.18)*shaftDecay+shoulder*(.105+body*.15+cells*.08)+rooted*.22;
+        float spread=mix(.77,clamp(.43+vSpread*.97,.43,.78),glare);
         vec3 hue=mix(color,mix(color,vec3(.76,.91,1.),.35),beamCore*(1.-clamp(nitroMix,0.,1.)));
         vec3 light=hue*brightness;
-        light*=.91/max(.91,max(light.r,max(light.g,light.b)));
-        gl_FragColor=vec4(light,min(.56,fade*beamAlpha*spread*(.5+.5*fine.x)*lick*power*shape));}`,
+        light*=.86/max(.86,max(light.r,max(light.g,light.b)));
+        gl_FragColor=vec4(light,min(.49,fade*beamAlpha*spread*(.5+.5*fine.x)*lick*power*shape));}`,
   });
   nitroFlame.request(); // once per page, 293 KB; until it arrives the jets draw on the neutral texel
   const jets = ports.map((port, i) => {

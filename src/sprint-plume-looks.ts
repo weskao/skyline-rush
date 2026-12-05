@@ -21,9 +21,9 @@ export const THRUSTER_LOOKS: readonly ThrusterLook[] = [
  * Standard is a compact cool jet, Ion reads as the tightest shaft, and Plasma keeps a wider braided shoulder.
  * Void has its own instanced material. Alpha and emission caps are shared across all four looks. */
 export const THRUSTER_BEAMS = [
-  [2.5, 0.62, 0.46, 0.17],
-  [3.7, 0.78, 0.55, 0.20],
-  [2.0, 0.57, 0.68, 0.14],
+  [2.5, 0.67, 0.46, 0.28],
+  [3.7, 0.79, 0.55, 0.31],
+  [2.0, 0.62, 0.68, 0.24],
   [2.8, 0.60, 0.54, 0.16],
 ] as const;
 

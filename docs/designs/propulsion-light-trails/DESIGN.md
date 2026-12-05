@@ -26,3 +26,7 @@ Use the same rendering path on the two cars and the paired same-track capture so
 - Live Garage catalog: `PROPULSION_CAPTURE=1 pnpm run test:browser -- tests/propulsion-looks-browser.spec.js`.
 - Chase and glare: see the capture commands in the sprint-plume rule and `tests/sprint-plume-veil-browser.spec.js`.
 - Browser rendering and physical-phone acceptance are separate checks.
+
+### Visual review passes
+
+Matched Chromium/SwiftShader captures used the production Garage stage and procedural Roadster, a fixed rear three-quarter camera and the same shader clock. The first pass made the source easier to locate but still read as a bright slab behind the inner nozzles. The second pass steepens optical falloff across each shaft, fans from closer to each mouth and fades the distant core without reducing its near-nozzle definition. Cyan NITRO stays a separate cooler, longer cue. These fixed-camera comparisons are not all-car, race or physical-device acceptance.
