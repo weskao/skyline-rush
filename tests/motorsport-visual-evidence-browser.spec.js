@@ -92,7 +92,14 @@ for (const viewport of evidenceViewports) for (const locale of evidenceLocales) 
         await openLobbyModes(page);
         await capture(page, info, 'modes', records);
         const mode = page.locator('#lobby-modes-toggle');
-        if (await mode.isVisible() && await mode.getAttribute('aria-expanded') === 'true') await mode.click();
+        if (await mode.getAttribute('aria-expanded') === 'true') {
+          // The compact gallery hides its Home opener and Track row while open.
+          // Older revisions can still close the inline picker using its toggle.
+          const back = page.locator('#mode-gallery-back');
+          if (await back.isVisible()) await back.click();
+          else await mode.click();
+          await expect(mode).toHaveAttribute('aria-expanded', 'false');
+        }
         await page.locator('#lobby-tracks-toggle').click();
         await settled(page.locator('#track-chooser'));
         // A settled dialog animation does not guarantee its native lazy teasers have decoded.
