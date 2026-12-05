@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { CoursePoint3 } from './course-graph.ts';
 import { edgeOf, routeLength, sampleRoute } from './course-route-frame.ts';
 import { TRAFFIC_PREFIX, type CourseRuntime } from './course-race.ts';
 import { DUNE_TEMPEST_ID } from './courses/dune-tempest-race.ts';
@@ -38,7 +39,7 @@ export function createCourseRaceScene(scene: THREE.Scene) {
     dune = null;
     quality = null;
   };
-  const update = (race: RaceView, tier: Quality, time = race.elapsed ?? 0, reducedMotion = false) => {
+  const update = (race: RaceView, tier: Quality, time = race.elapsed ?? 0, reducedMotion = false, visualOrigin?: CoursePoint3) => {
     if (!race.course || (race.trackId !== DUNE_TEMPEST_ID && race.trackId !== SKYFALL_ARCHIPELAGO_ID)) {
       hide(); return;
     }
@@ -58,7 +59,8 @@ export function createCourseRaceScene(scene: THREE.Scene) {
       const player = runtime.cars.get('YOU');
       if (player) {
         const frame = sampleRoute(graph, player.travel.currentEdgeId, player.travel.localS);
-        root.position.set(-frame.point[0], -frame.point[1], -frame.point[2]);
+        const point = visualOrigin ?? frame.point;
+        root.position.set(-point[0], -point[1], -point[2]);
       }
       return;
     }
