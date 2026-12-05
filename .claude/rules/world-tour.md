@@ -26,6 +26,11 @@ landmarks · `src/world.js` lighting · `src/route-map.js` + `src/style.css` rou
   grounded and moving >=20 m/s. BOOST retains net drain. Render the **nearby** sector in
   every graphics tier, with subdued roadside lighting; never reuse the first sector at
   all distances or make stopped/airborne cars farm charge.
+- Tokyo relief that the kit GLB has no bytes or triangles left for is material or streets-mesh work, never kit
+  geometry: the tunnel lining and rail deck take the `tokyo-concrete` set (`src/tokyo-concrete.ts`, `lining` in
+  `src/track-look.ts`; Low and a failed load keep the flat colours), and open ground beside the road is filled by
+  `src/tokyo-roadside.ts` (quads in the streets mesh, keyed by absolute 24 m bay, skipped where the kit already
+  builds). Guards: `tests/tokyo-concrete.test.js`, `tests/tokyo-roadside.test.js`.
 - Collectibles and particles use `trackLocalPosition` (no hovering pickups / buried effects on
   elevated or curved roads). Minimap never reveals shortcuts.
 - Keep bloom, emissive and mirror asphalt subdued in the centre sightline; put subdued lights on

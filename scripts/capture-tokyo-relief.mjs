@@ -11,7 +11,7 @@ import { clickLobbyOption } from '../tests/helpers/home-lobby.js';
 const [label = 'after', ...only] = process.argv.slice(2);
 const out = fileURLToPath(new URL('../docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/relief-pass/', import.meta.url));
 mkdirSync(out, { recursive: true });
-const STATIONS = [700, 1000, 3800, 4870, 5000, 5600, 7600];
+const STATIONS = [300, 700, 1000, 2000, 2800, 3800, 4870, 5000, 5600, 7600, 8500];
 // The deck view: 4,900 m, 7 m above the road, 2 m right of centre, looking along the deck at the parked train's tail end.
 const DECK = { name: 'deck-4900', at: 4900, lateral: 2, height: 7, target: { at: 5010, lateral: -3, height: 7.2 } };
 

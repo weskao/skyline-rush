@@ -64,8 +64,9 @@ frame and on every track change, so no per-module warmup flag is needed. Keep it
 
 - Every material a race can show is attached to some object in the scene before racing starts;
   hidden is fine. Pooled meshes carry every variant (`effects.js` rings/pickups cycle through all
-  tiers), and streamed content has a hidden sample (`shaderRack` in `world-tour-scene.js`: every
-  prop kind batched and plain, the terrain ribbon, all tunnel shells and entrances per track). A
+  tiers), and streamed content has a hidden sample (`buildShaderRack` in
+  `src/world-tour-shader-rack.ts`: every prop kind batched and plain, the terrain ribbon, Tokyo's
+  streets with their roadside windows, all tunnel shells and entrances per track). A
   material only used after a swap (`mesh.material = …`) must still sit on a pooled mesh at load.
 - Detailed looks can hide fallback skies and terrain with `material.visible` while keeping their
   children visible. Warmup draws those materials too, then restores visibility before the real frame.
