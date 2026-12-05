@@ -17,6 +17,16 @@ export const THRUSTER_LOOKS: readonly ThrusterLook[] = [
   { floor: 0.35, depth: 0.56, strands: 1, twist: 13, spin: 5, sharp: 1, tear: 0.7, hair: 0.25, tiles: 1, stretch: 0.12 }, // Void pulse: one slow swell (its jets are hidden while its beams draw)
 ];
 
+/** Optical profile on the existing jet surface: shoulder width, fine core share, gap depth, and fan.
+ * Standard is a compact cool jet, Ion reads as the tightest shaft, and Plasma keeps a wider braided shoulder.
+ * Void has its own instanced material. Alpha and emission caps are shared across all four looks. */
+export const THRUSTER_BEAMS = [
+  [2.5, 0.62, 0.46, 0.17],
+  [3.7, 0.78, 0.55, 0.20],
+  [2.0, 0.57, 0.68, 0.14],
+  [2.8, 0.60, 0.54, 0.16],
+] as const;
+
 /** How one sprint tier burns (the `tier` uniform, eased). `core`: the white-hot core's falloff along the jet, lower is
  *  longer. `tongues`: scales every skin's `tear` and `hair`. `sheath`: the --boost red-orange layer around the core.
  *  `taper`: the tail's fade exponent, lower keeps light further back. `flow`: flame-clock seconds per second, at most 1

@@ -1,3 +1,9 @@
+# Propulsion light trails — feature/propulsion-light-trails (2026-12-05)
+
+- [x] Define separately readable thruster and NITRO looks; preserve existing controls, gameplay and VFX budgets. See [design and verification commands](docs/designs/propulsion-light-trails/DESIGN.md).
+- [x] RED → GREEN regression for the per-nozzle optics and bounded chain motion.
+- [ ] Review exact-commit CI and confirm visual comfort on physical hardware before merging.
+
 # HIGH PRIORITY (P1) — UI/UX improvements from shared design reference (2026-12-02)
 
 > Owner request: 根據此分享對話修改 UI、改善 UI/UX，列為高優先權處理。
