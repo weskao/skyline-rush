@@ -1,5 +1,5 @@
 import { profileRoad } from './track-profile-road.ts';
-import { blocksTokyoShortcut, TOKYO_SHORTCUTS, tokyoShortcutFrame } from './tokyo-shortcuts.ts';
+import { blocksTokyoShortcut, TOKYO_BRANCH_LANE, TOKYO_SHORTCUTS, tokyoShortcutFrame } from './tokyo-shortcuts.ts';
 import { TOKYO_WORKSITE, tokyoWorksiteGround } from './tokyo-worksite.ts';
 import { TOKYO_FOOTPRINTS } from './tokyo-footprints.ts';
 import { addTokyoShopBicycles, addTokyoStreetDensity, addTokyoViaductStreets } from './tokyo-street-density.ts';
@@ -58,6 +58,10 @@ export function tokyoPlacements(): TokyoPlacement[] {
       rows.push({ piece: 'work_barrier', at: station, lateral: side * 14 });
     }
   }
+  // Raised straight-or-left arrows in the branch lane before each fork.
+  for (const { from } of TOKYO_SHORTCUTS) {
+    for (const back of [80, 45]) rows.push({ piece: 'road_arrow', at: from - back, lateral: TOKYO_BRANCH_LANE, height: .04 });
+  }
   addStreetFrontages(rows);
   for (const [bay, at] of [3900, 4020, 4140, 4260, 4380].entries()) {
     rows.push({ piece: 'service_hall', at, lateral: 46 + bay % 3 * 5, yaw: Math.PI / 2,
@@ -67,6 +71,10 @@ export function tokyoPlacements(): TokyoPlacement[] {
   for (let at = TOKYO_RAIL.from + 14; at < TOKYO_RAIL.to; at += 28) {
     rows.push({ piece: 'rail_span', at, lateral: 0, scale: [1, TOKYO_RAIL.heightScale, 1] });
     rows.push({ piece: 'rail_span_detail', at, lateral: 0, scale: [1, TOKYO_RAIL.heightScale, 1], highOnly: true });
+  }
+  // The closed end faces at 4880 and 5300, drawn with the end spans (kit y -14 faces outward).
+  for (const [at, yaw] of [[TOKYO_RAIL.from + 14, 0], [TOKYO_RAIL.to - 14, Math.PI]]) {
+    rows.push({ piece: 'rail_span_portal', at, lateral: 0, yaw, scale: [1, TOKYO_RAIL.heightScale, 1] });
   }
   rows.push(
     { piece: 'noren_shop', at: 4770, lateral: -26, yaw: Math.PI / 2 },

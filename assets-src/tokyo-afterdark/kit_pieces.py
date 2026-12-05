@@ -254,96 +254,6 @@ def facade(piece, shape, medium=False):
         piece.box((1, .1, height + 7.35), (.55, .55, .5), RED, 3)
 
 
-def rail_span(piece, *, high=False):
-    # Preserve the 28 m repeat, shoulder setback and tunnel soffit.
-    for side in (-1, 1):
-        x = side * 15.3
-        piece.tier(0, (4.7, 5.3), .8, .55, DARK, at=(x, 0))
-        piece.tier(.8, (3.4, 4.1), 5.42, .4, STONE, top_size=(2.9, 3.5), at=(x, 0))
-        piece.tier(6.22, (2.9, 3.5), .7, .55, "969b9e", top_size=(4.5, 6.1), at=(x, 0))
-        for end in (-1, 1):
-            panel(piece, x, end * 2.05, 1.37, 2.8, .75, end, DARK)
-            for stripe in (-1, 0, 1):
-                a = x + stripe * .86
-                y = end * 2.07
-                points = [(a - .33, y, 1.05), (a, y, 1.05), (a + .33, y, 1.69), (a, y, 1.69)]
-                piece.add(points, [(0, 1, 2, 3) if end < 0 else (3, 2, 1, 0)], YELLOW)
-        piece.box((side * 13.9, 0, 6.64), (.8, 27.96, .45), METAL)
-        for y in (-7, 7):
-            piece.box((side * 10.7, y, 6.59), (.76, 4.9, .42), METAL)
-            piece.box((side * 10.7, y, 6.35), (.51, 4.65, .13), WARM, 2)
-        for offset in (3, 8):
-            x_beam = side * offset
-            piece.box((x_beam, 0, 6.73), (.18, 28, .40), DARK)
-            piece.box((x_beam, 0, 6.51), (.62, 28, .12), METAL)
-        for z, width, depth in ((7.02, .52, .20), (7.89, .52, .21), (8.95, .4, .45)):
-            piece.box((side * 17.2, 0, z), (width, 27.96, depth), METAL)
-        for y in (-9, 0, 9):
-            piece.box((side * 17.2, y, 9.06), (.15, .17, 1.25), METAL)
-    piece.tier(6.92, (34.1, 28.02), .96, .38, "697786", top_size=(34.65, 28.02))
-    piece.tier(7.88, (34.65, 28.02), .16, .38, "969b9e", top_size=(35.4, 28.02))
-    piece.box((0, 0, 8.14), (8.9, 28, .2), DARK)
-    for y in (-9.33, 0, 9.33):
-        piece.box((0, y, 6.76), (29, .55, .52), METAL)
-    for x in (-7, -3.75, -2.26, 2.26, 3.75, 7):
-        piece.box((x, 0, 8.36), (.17, 28.01, .18), METAL)
-    if high:
-        rail_span_detail(piece)
-
-
-def rail_span_detail(piece):
-    """Optional High trim in the rail_span frame, using just Street structure."""
-    for side in (-1, 1):
-        for y in (-10.5, -3.5, 3.5, 10.5):
-            piece.beam((side * 17.20, y - .36, 7.09), (side * 17.44, y + .36, 7.83), .18, "89939b")
-        for y in (-7, 7):
-            piece.box((side * 10.7, y, 6.59), (.81, 4.2, .39), DARK)
-        piece.box((side * 15.3, 0, 6.21), (3.5, 4.55, .25), METAL)
-
-
-def train(piece, *, high=False):
-    silver, jade, window_tint = "bac6c9", "15896e", "747e78"
-    piece.tier(0, (3.5, 22.8), .48, .35, DARK)
-    piece.tier(.48, (3.82, 23.45), 2.68, .42, silver)
-    piece.tier(3.16, (3.82, 23.45), .31, .42, "74838f", top_size=(3.34, 22.7))
-    piece.tier(3.47, (2.65, 22.2), .09, .4, METAL, top_size=(2.35, 21.6))
-    piece.tier(.91, (3.85, 23.47), .38, .42, jade)
-    for side in (-1, 1):
-        panel(piece, 0, side * 1.916, 3.04, 22.54, .09, side, jade, along_y=True)
-        for y in (-8.1, -2.7, 2.7, 8.1):
-            panel(piece, y, side * 1.933, 1.81, 1.72, 2.36, side, METAL, along_y=True)
-            for leaf in (y - .4, y + .4):
-                panel(piece, leaf, side * 1.944, 1.81, .74, 2.24, side, silver, along_y=True)
-                panel(piece, leaf, side * 1.957, 1.10, .74, .38, side, jade, along_y=True)
-                panel(piece, leaf, side * 1.965, 2.29, .56, 1.02, side, GLASS, along_y=True)
-                panel(piece, leaf, side * 1.979, 2.47, .36, .42, side, WARM, 2, along_y=True)
-            panel(piece, y, side * 2.0115, .66, 1.8, .13, side, DARK, along_y=True)
-        for y, width in ((-10.15, 1.55), (-5.4, 3.08), (0, 3.08), (5.4, 3.08), (10.15, 1.55)):
-            panel(piece, y, side * 1.947, 2.24, width, 1.14, side, DARK, along_y=True)
-            panel(piece, y, side * 1.961, 2.23, width - .17, .88, side, window_tint, along_y=True)
-            panel(piece, y, side * 1.978, 2.57, width - .29, .23, side, WARM, 2, along_y=True)
-            if high and width > 2:
-                piece.box((side * 1.967, y, 2.24), (.08, .13, 1.04), METAL)
-                piece.box((side * 1.938, y, 1.73), (.14, width, .085), "939fa5")
-        if high:
-            for y in (-7.2, 7.2):
-                piece.box((side * 1.62, y, .37), (.55, 2.25, .41), METAL)
-                piece.box((side * 1.29, y, 3.44), (.32, 2.45, .22), DARK)
-    for end in (-1, 1):
-        y = end * 11.74
-        panel(piece, 0, y, 2.34, 2.78, 1.35, end, GLASS)
-        panel(piece, 0, end * 11.76, 2.14, .79, 1.93, end, DARK)
-        panel(piece, 0, end * 11.78, 2.38, .54, .9, end, window_tint)
-        panel(piece, 0, end * 11.78, 2.97, .57, .14, end, WARM, 2)
-        for x in (-.92, .92):
-            panel(piece, x, end * 11.765, 2.40, .72, .73, end, "536b77")
-            panel(piece, x, end * 11.775, 2.64, .69, .12, end, "a7b5b4")
-        for x in (-1.34, 1.34):
-            piece.box((x, y, .94), (.24, .13, .24), WARM, 2)
-            panel(piece, x * .73, end * 11.76, .94, .2, .15, end, RED)
-        piece.box((0, end * 11.65, .48), (.8, .33, .28), METAL)
-
-
 def crane(piece):
     piece.tier(0, (8, 8), 1.3, .4, STONE)
     for x in (-1.55, 1.55):
@@ -379,11 +289,12 @@ def barrier(piece, medium=False):
     piece.tier(.35, (.62, 11.7), .88, .11, STONE, top_size=(.44, 11.7))
     for side in (-1, 1):
         for y in (-3.9, 0, 3.9):
+            # A boxed chevron board standing off the sloped barrier face (its back meets the slope).
+            piece.box((side * .3, y, .78), (.1, 2.42, .62), DARK)
             x = side * .35
-            panel(piece, y, x, .78, 2.42, .62, side, DARK, along_y=True)
             for j in (-.67, .18):
                 tip = y + j
-                face = x + side * .015
+                face = x + side * .006
                 corners = [(face, tip + a, .78 + b) for a, b in
                            ((-.29, -.26), (.04, -.26), (.29, 0), (.04, .26), (-.29, .26), (-.04, 0))]
                 faces = [(0, 1, 2, 5), (5, 2, 3, 4)]
