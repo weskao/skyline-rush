@@ -2,7 +2,7 @@
 import CollectibleIcon from './CollectibleIcon.vue';
 import MotorsportArtIcon from './MotorsportArtIcon.vue';
 import CameraStepperChevron from './CameraStepperChevron.vue';
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { getLocale, onLocaleChange, t } from './i18n.ts';
 import { garageCars, garageStudioView, garageView } from './garage-view-state.ts';
 import { GARAGE_ANGLES } from './garage-camera.ts';
@@ -31,6 +31,13 @@ const section = ref<(typeof sections)[number]>('cars');
 const storeActive = computed(() => section.value === 'store');
 const catalog = ref<HTMLElement>();
 const claimable = ref(0);
+const largePointerScreen = ref(false);
+const desktopRail = computed(() => largePointerScreen.value && garageStudioView.page === 'home');
+const nav = ref<HTMLElement>();
+let desktopQuery: MediaQueryList | undefined;
+function syncDesktopRail() {
+  largePointerScreen.value = desktopQuery?.matches === true && !document.body.hasAttribute('data-fold-axis');
+}
 function selectSection(next: typeof section.value, force = false): void {
   if (section.value !== next) {
     section.value = next;
@@ -56,6 +63,22 @@ function followEmbeddedNavigation(page: 'home' | 'store' | 'collection') {
   resetCatalogScroll();
 }
 const storeIcon = collectibleIconUrl('cart-panel');
+watch(desktopRail, () => {
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && nav.value?.contains(active)) {
+    void nextTick(() => { if (nav.value?.contains(active)) active.focus({ preventScroll: true }); });
+  }
+});
+onMounted(() => {
+  desktopQuery = matchMedia('(min-width: 1200px) and (min-height: 760px) and (orientation: landscape) and (pointer: fine)');
+  desktopQuery.addEventListener('change', syncDesktopRail);
+  window.addEventListener('foldablelayoutchange', syncDesktopRail);
+  syncDesktopRail();
+});
+onUnmounted(() => {
+  desktopQuery?.removeEventListener('change', syncDesktopRail);
+  window.removeEventListener('foldablelayoutchange', syncDesktopRail);
+});
 let unsubscribe: (() => void) | undefined;
 onMounted(() => {
   unsubscribe = onLocaleChange(value => { locale.value = value; });
@@ -106,7 +129,8 @@ const isPreviewingPaint = (id: string): boolean =>
       <button id="garage-studio-open" v-show="garageStudioView.page === 'home'" type="button" class="garage-entry garage-inspect-toggle"><MotorsportArtIcon name="inspect" fallback="⌕" /><span>{{ copy.open }}</span></button>
       <button v-show="garageStudioView.page === 'studio'" id="garage-studio-back" type="button" class="garage-inspect-toggle" :aria-label="copy.back"><MotorsportArtIcon name="inspect" fallback="⌕" /><span>{{ copy.back }}</span></button>
       <CloseButton id="garage-close" label="Close garage" data-i18n-aria-label="garage.close"><CollectibleIcon name="close" /></CloseButton></header>
-    <div class="garage-layout" :data-demo-store="wave3DemoEnabled && section === 'store' ? '' : undefined"
+    <div id="garage-desktop-nav" v-show="desktopRail"></div>
+    <div class="garage-layout" :data-active-section="section" :data-demo-store="wave3DemoEnabled && section === 'store' ? '' : undefined"
       :data-demo-catalog="wave3DemoEnabled && (section === 'store' || section === 'collection') ? '' : undefined">
       <section class="garage-visual" :aria-label="copy.showroom">
         <div id="garage-preview" class="garage-preview" tabindex="0" role="group" :aria-label="copy.hint" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown + -">
@@ -160,7 +184,8 @@ const isPreviewingPaint = (id: string): boolean =>
         </nav>
       </section>
       <aside class="garage-collection">
-        <nav class="garage-section-nav" :aria-label="locale === 'zh-TW' ? '車庫分類' : 'Garage sections'">
+        <Teleport to="#garage-desktop-nav" :disabled="!desktopRail" defer>
+        <nav ref="nav" class="garage-section-nav" :aria-label="locale === 'zh-TW' ? '車庫分類' : 'Garage sections'">
           <button v-for="id in sections" v-show="id !== 'collection' || wave3DemoEnabled"
             :key="id" type="button" :data-garage-section="id" :aria-pressed="section === id"
             :data-wave3-open-store="id === 'store' && wave3DemoEnabled ? '' : undefined"
@@ -171,6 +196,7 @@ const isPreviewingPaint = (id: string): boolean =>
             <small v-if="id === 'missions' && claimable" class="garage-claim-count" aria-hidden="true">{{ claimable }}</small>
           </button>
         </nav>
+        </Teleport>
         <span id="garage-claim-count" class="garage-visually-hidden" role="status">{{ claimable ? copy.claimReady(claimable) : '' }}</span>
         <div id="garage-catalog-scroll" ref="catalog" class="garage-catalog-scroll">
           <GarageCarPicker v-show="section === 'cars'" :locale="locale" />

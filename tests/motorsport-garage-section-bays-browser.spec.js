@@ -53,6 +53,25 @@ for (const { name, viewport, hasTouch, zh, segments } of cases) {
       };
       await checkGeometry();
 
+      const location = dialog.locator('#garage-desktop-nav .garage-section-nav');
+      if (name === 'desktop') {
+        const preview = dialog.locator('#garage-preview');
+        await expect(location).toBeVisible();
+        const bounds = await location.boundingBox(), stage = await preview.boundingBox();
+        expect(bounds.y + bounds.height).toBeLessThan(stage.y);
+        await tab('cars').focus();
+        await page.setViewportSize({ width: 1100, height: 720 });
+        await expect(location).toHaveCount(0);
+        await expect(tab('cars')).toBeFocused();
+        await page.setViewportSize(viewport);
+        await expect(location).toBeVisible();
+        await expect(tab('cars')).toBeFocused();
+        await checkGeometry();
+      } else {
+        await expect(location).toHaveCount(0);
+        await expect(dialog.locator('.garage-collection .garage-section-nav')).toBeVisible();
+      }
+
       await tab('effects').focus();
       await page.keyboard.press('Enter');
       await expect(tab('effects')).toHaveAttribute('aria-pressed', 'true');
