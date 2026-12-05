@@ -76,6 +76,11 @@ frame and on every track change, so no per-module warmup flag is needed. Keep it
 - Instanced vs plain, `DoubleSide`, `flatShading`, `vertexColors` and `transparent` each make a
   separate program: a new combination needs a placeholder too. Never mutate a shared material
   (`material.side = …`) to get one; ask the kit for a dedicated material.
+- A blended `DoubleSide` material is drawn twice (back, then front) and re-resolves its program for both passes on
+  every frame: about 100 lookups per frame for one GLB car. Do not switch it to `forceSinglePass` to save them, even
+  at opacity 1 with depth write: where a back face ties a front face in depth the winner changes (up to 6 pixels,
+  max delta 43 on m-home-coast, spread over all ten car materials), which fails the fidelity gate. REJECTED in
+  `docs/performance/tokyo-presentation.md`; a fix must keep the back-then-front order.
 - Guards: `tests/shader-warmup-browser.spec.js` (no program compiles after the first racing frame
   through boost, afterimages, shockwave and top speed) and `tests/world-tour-mid-race-browser.spec.js`
   (program count constant across each tunnel, `playwright.world-tour.config.js`). A new effect,
@@ -164,6 +169,11 @@ Scene and streaming (`scene-streaming.md`):
   depth tie, and the depth step grows with distance² (~1.2 m at 1.3 km, ~5.4 m at the 3,000 m far
   plane). A 0.25 m contact check still changed m-photo-tokyo by 11 (Wave 3 item 31 tint pool, reverted).
   Draw-call work must pass `scripts/final-report/visual-fidelity.mjs` (all 20 scenes, max delta ≤ 1).
+- A placement filter that looks at neighbouring chunks is built once per chunk set and dropped with it
+  (`detailBlocks` in `src/world-tour-scene.js`, cleared by `clearChunks`), never once per streamed chunk: a new
+  Tokyo detail blocker per chunk planned three chunks again for each one built. Its cache is bounded
+  (`NEAR_CHUNKS`, `src/tokyo-clearance.ts`). Guards: `tests/world-tour-details.test.js` (*reuses the neighbourhood
+  already planned*), `tests/tokyo-clearance.test.js` (*one detail blocker shared by every chunk*).
 - Repeated small props in a streamed chunk are one `InstancedMesh` whose bounding sphere covers the
   animated extent (Monsoon ferns, `tests/monsoon-ruins-scene.test.js`).
 - Wrap every parked or streamed scene host in `skipHiddenMatrixWork` (`src/scene-matrix-culling.ts`)
