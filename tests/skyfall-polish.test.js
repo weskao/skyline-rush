@@ -4,10 +4,12 @@ import * as THREE from 'three';
 import { SKYFALL_GRAPH, SKYFALL_COURSE, getSkyfallEdgeLength, sampleSkyfallRoad } from '../src/courses/skyfall-archipelago.ts';
 import { routeSampleDistances, sampleRoute, sampleVisualRoute } from '../src/course-route-frame.ts';
 import { createSkyfallWorld } from '../src/courses/skyfall-world.ts';
-import { skyfallVisualFrame, skyfallVisualSurface, skyfallSharedPad } from '../src/courses/skyfall-visual-surface.ts';
+import { skyfallVisualFrame, skyfallVisualSurface, skyfallSharedPad, skyfallDeckHeightAt } from '../src/courses/skyfall-visual-surface.ts';
 import { SKYFALL_ARCHIPELAGO_RACE } from '../src/courses/skyfall-archipelago-race.ts';
 import { createCourseRuntime, placeCourseCar } from '../src/course-race.ts';
 import { graphRenderTravel, graphOrigin, graphCarVisual } from '../src/course-render-pose.ts';
+import { skyfallWheelContactLift } from '../src/courses/skyfall-wheel-contact.ts';
+import { orientCarOnRoad } from '../src/vehicle-pose.ts';
 
 test('Skyfall rendered road frame stays continuous across every arc-length knot', () => {
   for (const edge of SKYFALL_GRAPH.edges) {
@@ -122,4 +124,22 @@ test('rendered ribbon agrees with projected lane surface using actual triangle r
       }
     }
   } finally {env.dispose();}
+});
+
+test('grounded tyre penetration is measured against the deck, not hidden by a constant lift', () => {
+  const edgeId='approach',localS=400,frame=skyfallVisualFrame(edgeId,localS);
+  const car=new THREE.Group(),wheel=new THREE.Group(), tire=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.27,16),new THREE.MeshBasicMaterial());
+  tire.rotation.z=Math.PI/2;
+  wheel.position.set(1.05,.46,1.42);wheel.add(tire);car.add(wheel);car.userData.wheels=[wheel];
+  const travel={edgeId,localS,lateral:0,altitude:0,runout:0,finished:false};
+  const origin=frame.point;
+  orientCarOnRoad(car,{right:[...frame.right],up:[...frame.up],forward:[...frame.forward]});
+  car.position.addScaledVector(new THREE.Vector3(...frame.up),-.13);
+  const lift=skyfallWheelContactLift(car,travel,origin,frame);
+  assert.ok(lift>.05&&lift<.2,'measured penetration '+lift);
+  car.position.addScaledVector(new THREE.Vector3(...frame.up),lift);
+  assert.ok(skyfallWheelContactLift(car,travel,origin,frame)<.01);
+  assert.equal(skyfallWheelContactLift(car,{...travel,altitude:2},origin,frame),0,'flight unchanged');
+  assert.ok(Math.abs(skyfallDeckHeightAt(edgeId,localS,origin[0],origin[2],origin[1])-origin[1])<.05);
+  tire.geometry.dispose();tire.material.dispose();
 });
