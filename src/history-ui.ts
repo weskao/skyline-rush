@@ -155,13 +155,16 @@ export function createHistoryView({ getData, timeString }: HistoryDependencies) 
     updateHistoryView({ historyRuns });
     const today = dailyChallenge();
     const board: Array<Pick<SavedDailyRace, 'time' | 'position' | 'score'>> = dailyBoard(sessionDaily, today.id).slice(0, 5);
+    const name = trackName(today.track, getLocale());
+    const modifier = t('modifier.' + today.modifier);
     updateHistoryView({
-      dailyStatus: t('daily.status', { track: trackName(today.track, getLocale()), modifier: t('modifier.' + today.modifier) }),
+      dailyCourse: { track: today.track, name, modifier },
+      dailyStatus: t('daily.status', { track: name, modifier }),
       dailyStartDisabled: !world,
-      dailyBoard: board.length
-        ? board.map((run, i) => t('daily.line', {
-          rank: i + 1, time: timeString(run.time), position: run.position, score: Math.round(run.score),
-        })) : [t('daily.empty')],
+      dailyBoard: board.map(run => ({
+        time: timeString(run.time), finish: t('history.position', { n: run.position }),
+        style: t('daily.style', { score: Math.round(run.score) }),
+      })),
     });
     const medalAwards = Object.fromEntries(MEDALS.map(id => [
       id, sessionMedals[id] ? t('medal.awarded', { date: shortDate(sessionMedals[id]) }) : null,

@@ -180,3 +180,67 @@
   #history-screen .history-course-preview { border-color: CanvasText; }
   #history-screen .history-course-preview :is(.route-overview-line, .route-spiral-upper, .route-spiral-direction) { stroke: CanvasText; }
 }
+
+/* The Daily route uses live track data; the rank rows contain real runs, not artwork meters. */
+#history-screen .history-daily-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(62px, 22%, 156px);
+  align-items: center;
+  gap: 8px 12px;
+  background: linear-gradient(125deg, #183b51, #102534 70%);
+}
+#history-screen .history-daily-name {
+  display: block;
+  margin: 4px 0 6px;
+  color: #f5fcff;
+  font-size: clamp(18px, 4cqi, 30px);
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+#history-screen .history-daily-modifier {
+  display: inline-block;
+  max-width: 100%;
+  padding: 3px 7px;
+  border: 1px solid #5b9fb2;
+  border-radius: 4px 9px 4px 9px;
+  background: #0b283b;
+  color: #b6efff;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#history-screen .history-daily-hero .history-course-preview { height: clamp(58px, 14cqi, 92px); }
+#history-screen .history-daily-hero .history-course-preview > svg { max-height: 90px; }
+#history-screen .history-daily-note { margin: 0; grid-column: 1 / -1; }
+#history-screen .history-daily-hero #daily-start { grid-column: 1 / -1; min-height: 44px; justify-self: end; }
+#history-screen .history-daily-ranks { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+#history-screen .history-daily-ranks li {
+  display: grid;
+  grid-template-columns: minmax(24px, max-content) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 9px;
+  padding: 8px;
+  border: 1px solid #547481;
+  border-radius: 5px 11px 5px 11px;
+  background: #102432;
+  color: var(--dialog-text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+#history-screen .history-daily-ranks li:first-child { border-color: #58c0dc; }
+#history-screen .history-daily-rank {
+  display: grid; place-items: center; min-height: 24px;
+  border: 1px solid currentColor; border-radius: 3px 8px;
+  color: #aed9e8;
+}
+#history-screen .history-daily-ranks li:first-child .history-daily-rank { color: #a1eeff; }
+#history-screen .history-daily-ranks strong {
+  color: #f6fbff;
+  font: 700 clamp(18px, 4cqi, 24px)/1 'Barlow Condensed', sans-serif;
+}
+@container (max-width: 340px) {
+  #history-screen .history-daily-hero #daily-start { justify-self: stretch; }
+  #history-screen .history-daily-ranks li { grid-template-columns: minmax(24px, max-content) minmax(0, 1fr) minmax(0, 1fr); }
+  #history-screen .history-daily-rank { grid-row: span 2; align-self: start; }
+  #history-screen .history-daily-ranks strong { grid-column: 2 / -1; }
+}

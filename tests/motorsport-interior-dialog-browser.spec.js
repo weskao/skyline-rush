@@ -1,5 +1,6 @@
 import { expect, gotoHome, test } from './helpers/test.js';
 import { openSettingsSection } from './helpers/settings-browser.js';
+import { dailyChallenge } from '../src/game.js';
 import { roadRecordLayout } from '../src/record-layout.ts';
 
 const layouts = [
@@ -37,7 +38,7 @@ async function expectUsable(target) {
 
 for (const [name, width, height, locale, segments] of layouts) {
   test.describe(name, () => {
-    test.use({ viewport: { width, height }, locale, reducedMotion: 'reduce', hasTouch: name !== 'desktop' });
+    test.use({ viewport: { width, height }, locale, timezoneId: 'UTC', reducedMotion: 'reduce', hasTouch: name !== 'desktop' });
     test('settings presents all four readable sections with independently reachable controls', async ({ page }, info) => {
       await page.addInitScript(() => localStorage.setItem('skyline-rush-music', 'off'));
       if (segments) await page.addInitScript(value => Object.defineProperty(window, 'viewport', { value: { segments: value } }), segments);
@@ -76,13 +77,21 @@ for (const [name, width, height, locale, segments] of layouts) {
     });
 
     test('progress keeps filters, records, daily action and cloud backup reachable inside its scrolling pane', async ({ page }, info) => {
-      await page.addInitScript(({ segments, layout }) => {
+      const fixtureDate = new Date('2026-12-05T12:00:00.000Z');
+      await page.clock.setFixedTime(fixtureDate);
+      const challenge = dailyChallenge(new Date(2026, 11, 5, 12));
+      const saved = { ...challenge, layout: roadRecordLayout(challenge.track), date: fixtureDate.toISOString() };
+      await page.addInitScript(({ segments, layout, saved }) => {
         localStorage.setItem('skyline-rush-music', 'off');
         localStorage.setItem('skyline-rush-history', JSON.stringify([{ track: 'coast', layout, date: '2026-12-05T04:00:00.000Z',
           position: 1, time: 51.88, collisions: 0, nearMisses: 3, rings: 34, perfectLines: 1, nitroUses: 2, longestCombo: 2,
           score: 550, fuelOuts: 0, gapFalls: 0, distance: 15000 }]));
+        if (saved) localStorage.setItem('skyline-rush-daily', JSON.stringify([
+          { ...saved, time: 68.57, position: 2, score: 73 },
+          { ...saved, time: 42.38, position: 1, score: 446 },
+        ]));
         if (segments) Object.defineProperty(window, 'viewport', { value: { segments } });
-      }, { segments, layout: roadRecordLayout('coast') });
+      }, { segments, layout: roadRecordLayout('coast'), saved: name === 'desktop' ? saved : null });
       await gotoHome(page);
       const opener = page.locator('#intro .history-button');
       await opener.click();
@@ -125,7 +134,22 @@ for (const [name, width, height, locale, segments] of layouts) {
         await expect(tab).toHaveAttribute('aria-selected', 'true');
         await expectContained(scroller);
         if (control) await expectUsable(dialog.locator(control));
-        else await expect(dialog.locator('[data-medal="first-win"]')).toBeVisible();
+        if (section === 'daily') {
+          await expect(dialog.locator('#history-panel-daily .history-course-preview')).toHaveAttribute('data-preview-track', challenge.track);
+          await expect(dialog.locator('#daily-start')).toHaveAttribute('aria-describedby', 'daily-status');
+          if (name === 'desktop') {
+            const rows = dialog.locator('#daily-board ol > li');
+            await expect(rows).toHaveCount(2);
+            await expect(dialog.locator('#daily-board p')).toBeHidden();
+            await expect(rows.first().locator('strong')).toHaveText('00:42.38');
+            await expect(rows.last().locator('strong')).toHaveText('01:08.57');
+            await expect(rows.first()).toContainText('446');
+          } else {
+            await expect(dialog.locator('#daily-board p')).toBeVisible();
+            await expect(dialog.locator('#daily-board p')).toContainText(locale === 'zh-TW' ? '今天還沒有' : 'No challenge runs');
+          }
+        }
+        if (!control) await expect(dialog.locator('[data-medal="first-win"]')).toBeVisible();
         await expect(close).toBeInViewport({ ratio: .99 });
         expect((await close.boundingBox()).y).toBeCloseTo(headerTop, 0);
         if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ scale: 'css', path: info.outputPath(`progress-${section}.png`) });

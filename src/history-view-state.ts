@@ -16,6 +16,7 @@ interface HistoryModeRow {
   ghost: boolean;
   text: string;
 }
+interface DailyBoardEntry { time: string; finish: string; style: string }
 interface HistoryView {
   section: HistorySection;
   challengeMedals: Array<{ id: string; name: string; detail: string; awarded: boolean; status: string }>;
@@ -24,8 +25,9 @@ interface HistoryView {
   modeHistoryEmpty: boolean;
   modeRuns: HistoryModeRow[];
   dailyStatus: string;
+  dailyCourse: { track: string; name: string; modifier: string } | null;
   dailyStartDisabled: boolean;
-  dailyBoard: string[];
+  dailyBoard: DailyBoardEntry[];
   medalAwards: Record<string, string | null>;
   medalNotAwarded: string;
   achievementStatus: string;
@@ -42,8 +44,7 @@ export const historyView = reactive<HistoryView>({
   section: 'races',
   challengeMedals: [], challengeMedalCount: '', challengeMedalPeaks: '',
   modeHistoryEmpty: true, modeRuns: [],
-  dailyStatus: 'No daily challenge is available yet.', dailyStartDisabled: true,
-  dailyBoard: ['No challenge runs recorded yet.'],
+  dailyStatus: 'No daily challenge is available yet.', dailyCourse: null, dailyStartDisabled: true, dailyBoard: [],
   medalAwards: {}, medalNotAwarded: 'Not awarded', achievementStatus: 'Your awarded medals will appear here when available.',
   careerSummary: '', historyEmpty: true, previewTrack: null, trendVisible: false,
   trendLabel: '', trendPolyPoints: '', trendCircles: [], historyRuns: [],

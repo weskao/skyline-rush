@@ -84,13 +84,29 @@ const MEDALS = [['first-win', 'First victory', 'Win your first race'], ['clean-r
       <section id="history-panel-daily" role="tabpanel" aria-labelledby="history-tab-daily" :hidden="historyView.section !== 'daily'">
         <section id="daily-challenge" class="history-extra history-first" aria-labelledby="daily-title">
           <div class="dialog-interior-card history-daily-hero">
-            <h3 id="daily-title" data-i18n="daily.title">Daily challenge</h3>
-            <p id="daily-status">{{ historyView.dailyStatus }}</p>
-            <button id="daily-start" class="controls-reset" data-i18n="daily.start" :disabled="historyView.dailyStartDisabled">Start daily challenge</button>
+            <div>
+              <h3 id="daily-title" data-i18n="daily.today">Today's course</h3>
+              <p id="daily-status" hidden>{{ historyView.dailyStatus }}</p>
+              <template v-if="historyView.dailyCourse">
+                <strong class="history-daily-name">{{ historyView.dailyCourse.name }}</strong>
+                <span class="history-daily-modifier">{{ historyView.dailyCourse.modifier }}</span>
+              </template>
+            </div>
+            <HistoryRouteOverview v-if="historyView.section === 'daily' && historyView.dailyCourse" :track="historyView.dailyCourse.track" />
+            <p class="history-daily-note" data-i18n="daily.isolation">Daily runs stay on this board, separate from race records and ghosts.</p>
+            <button id="daily-start" class="controls-reset" data-i18n="daily.start" aria-describedby="daily-status" :disabled="historyView.dailyStartDisabled">Start daily challenge</button>
           </div>
           <section class="dialog-interior-card history-daily-board" aria-labelledby="history-board-title">
             <h4 id="history-board-title" data-i18n="daily.board">Daily board</h4>
-            <div id="daily-board"><p v-for="(line, i) in historyView.dailyBoard" :key="i">{{ line }}</p></div>
+            <div id="daily-board">
+              <ol v-if="historyView.dailyBoard.length" class="history-daily-ranks" role="list">
+                <li v-for="(run, i) in historyView.dailyBoard" :key="i">
+                  <span class="history-daily-rank" aria-hidden="true">{{ i + 1 }}</span>
+                  <strong>{{ run.time }}</strong><span>{{ run.finish }}</span><span>{{ run.style }}</span>
+                </li>
+              </ol>
+              <p v-show="!historyView.dailyBoard.length" data-i18n="daily.empty">No challenge runs recorded yet today.</p>
+            </div>
           </section>
         </section>
       </section>
