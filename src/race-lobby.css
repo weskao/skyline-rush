@@ -407,7 +407,6 @@ body[data-fold-axis] #intro.lobby-compact .lobby-race-heading #intro-title { dis
     margin: 0;
     padding: 5px 2px 0;
     gap: 4px;
-    background: linear-gradient(180deg, #0a182bf2, #091321);
   }
   body:not([data-fold-axis], .airflow-active) .intro .intro-primary { display: contents; }
   .intro .intro-actions #start-button { width: 100%; min-width: 0; max-width: none; height: 46px; }

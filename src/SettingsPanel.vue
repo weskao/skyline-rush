@@ -7,6 +7,7 @@ onUnmounted(onLocaleChange(value => { locale.value = value; }));
 const tr = (key: string): string => t(key, undefined, locale.value);
 import { icons, ICON_ATTRS } from './icons.ts';
 import CloseButton from './CloseButton.vue';
+import ToolbarArtwork from './ToolbarArtwork.vue';
 import HudSourceArtwork from './HudSourceArtwork.vue';
 import { panelsView } from './control-panels-view-state.ts';
 import { audioView } from './audio-view-state.ts';
@@ -20,7 +21,7 @@ const AUDIO_CHANNELS = [{ kind: 'music', label: 'Music' }, { kind: 'sfx', label:
   <div class="settings">
     <button class="icon-button" id="settings-button" type="button" :aria-label="tr('settings.game')"
       :aria-expanded="panelsView.settingsOpen" aria-haspopup="dialog" aria-controls="settings-panel" :title="tr('settings.game')">
-      <svg v-bind="ICON_ATTRS" v-html="icons.settings"></svg>
+      <ToolbarArtwork name="settings" />
     </button>
     <dialog id="settings-panel" aria-labelledby="settings-title">
       <header class="settings-heading">

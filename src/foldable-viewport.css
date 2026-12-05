@@ -251,14 +251,14 @@ body[data-phase="ready"]:is([data-fold-axis="vertical"], [data-fold-axis="horizo
   top: auto;
   width: var(--fold-rail-width);
 }
-body[data-phase="ready"]:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]):not(.airflow-active) #intro #start-button { bottom: calc(var(--fold-gap-bottom) + 36px); }
+body[data-phase="ready"]:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]):not(.airflow-active) #intro #start-button { bottom: calc(var(--fold-gap-bottom) + 36px + var(--fold-rail-lift, 0px)); }
 body[data-phase="ready"]:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]):not(.airflow-active) #intro #showcase-camera-dock {
-  bottom: calc(var(--fold-gap-bottom) + 92px);
+  bottom: calc(var(--fold-gap-bottom) + 92px + var(--fold-rail-lift, 0px));
   padding: 4px 5px;
 }
 body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #intro .showcase-camera-dock :is(.showcase-camera-heading, .showcase-camera-dots) { display: none; }
 body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #intro .showcase-camera-dock .showcase-camera-actions { flex-wrap: nowrap; }
-body[data-phase="ready"]:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]):not(.airflow-active) #intro .daily-card { bottom: calc(var(--fold-gap-bottom) + 154px); }
+body[data-phase="ready"]:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]):not(.airflow-active) #intro .daily-card { bottom: calc(var(--fold-gap-bottom) + 154px + var(--fold-rail-lift, 0px)); }
 body[data-phase="ready"]:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]):not(.airflow-active) #intro .daily-card {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;
@@ -284,7 +284,13 @@ body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) .flight-tele
 body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) .driving-message[data-peripheral] { font-size: 11px; }
 
 body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active) #intro {
+  /* Give the 44px version action an 8px gap below Start, outside the left shortcuts. */
+  --fold-rail-lift: 16px;
   right: calc(var(--fold-home-right) + var(--fold-gap-right) + var(--fold-rail-width) + 8px);
+}
+body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active) #app > .bottomline {
+  inset: auto var(--fold-gap-right) var(--fold-gap-bottom) auto;
+  translate: none;
 }
 body[data-phase="ready"][data-fold-axis="horizontal"] #intro .intro-wordmark { display: none; }
 body[data-phase="ready"][data-fold-axis="horizontal"] #intro .race-mode-picker { margin-top: 6px; }
@@ -307,7 +313,6 @@ body[data-phase="ready"]:is([data-fold-axis="vertical"], [data-fold-axis="horizo
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   padding-top: 7px;
-  background: rgb(5 18 31 / .94);
 }
 body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active) #intro .intro-actions {
   width: calc(var(--fold-home-width) - var(--fold-gap-left) - var(--fold-gap-right) - var(--fold-rail-width) - 24px);

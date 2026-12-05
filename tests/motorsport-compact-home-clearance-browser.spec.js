@@ -47,3 +47,63 @@ for (const locale of ['en', 'zh-TW']) {
     await expect(camera).toHaveText(before);
   });
 }
+
+const actionDockScenarios = [
+  { width: 1366, height: 768 },
+  { width: 1440, height: 900 },
+  { width: 1024, height: 768, touch: true },
+  { width: 820, height: 1180, touch: true },
+  { width: 320, height: 568, touch: true },
+  { width: 390, height: 844, touch: true },
+  { width: 568, height: 320, touch: true },
+  { width: 844, height: 390, touch: true, fold: 'vertical' },
+  { width: 600, height: 900, touch: true, fold: 'horizontal' },
+  { width: 1366, height: 768, forcedColors: 'active' },
+];
+
+for (const { width, height, touch = false, fold, forcedColors = 'none' } of actionDockScenarios) {
+  const label = [`${width} × ${height}`, fold, forcedColors === 'active' && 'forced colors'].filter(Boolean).join(' ');
+  test.describe(label, () => {
+    test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch, forcedColors });
+    test('Home shortcuts have no shared backplate and remain usable', async ({ page }) => {
+      test.setTimeout(ciTimeout(60_000));
+      if (fold) {
+        const segments = fold === 'vertical'
+          ? [{ left: 0, top: 0, width: 410, height }, { left: 434, top: 0, width: 410, height }]
+          : [{ left: 0, top: 0, width, height: 438 }, { left: 0, top: 462, width, height: 438 }];
+        await page.addInitScript(value => {
+          Object.defineProperty(window, 'viewport', { configurable: true, value: undefined });
+          Object.defineProperty(window, 'getWindowSegments', { configurable: true, value: () => value });
+        }, segments);
+      }
+      await gotoHome(page);
+      if (fold) await expect(page.locator('body')).toHaveAttribute('data-fold-axis', fold);
+      const dock = page.locator('#intro .intro-actions');
+      await expect(dock).toHaveCSS('background-image', 'none');
+      await expect(dock).toHaveCSS('background-color', /, 0\)$/);
+      await expect(dock).toHaveCSS('border-top-style', 'none');
+      await expect(dock).toHaveCSS('box-shadow', 'none');
+      const actions = '#garage-button, .history-button, #practice-button, #start-button';
+      await expect.poll(() => dock.locator(actions).evaluateAll(buttons => buttons.filter(button => {
+        const rect = button.getBoundingClientRect();
+        return !button.disabled && rect.width > 0 && rect.height > 0 && button.contains(
+          document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+      }).length)).toBe(4);
+      if (fold === 'horizontal') {
+        const version = page.locator('#whats-new-open');
+        await expect(version).toBeVisible();
+        const [footer, start, shortcuts] = await Promise.all([
+          version.boundingBox(), dock.locator('#start-button').boundingBox(), dock.boundingBox(),
+        ]);
+        expect(footer.y).toBeGreaterThanOrEqual(start.y + start.height + 7);
+        expect(footer.x).toBeGreaterThanOrEqual(shortcuts.x + shortcuts.width);
+      }
+      if (forcedColors === 'none') {
+        const plates = await dock.locator(actions).evaluateAll(buttons => buttons.filter(button =>
+          [null, '::before', '::after'].some(layer => getComputedStyle(button, layer).backgroundImage !== 'none')
+        ).length);
+        expect(plates).toBe(4);
+      }
+    });
+  });
+}

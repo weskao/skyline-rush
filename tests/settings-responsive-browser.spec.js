@@ -65,3 +65,64 @@ for (const [name, width, height, segments] of layouts) {
     });
   });
 }
+
+async function expectToolbarArt(button, name, size) {
+  const art = button.locator('img.toolbar-artwork');
+  await expect(art).toBeVisible();
+  await expect(art).toHaveAttribute('src', new RegExp(`/toolbar-${name}@3x\\.webp$`));
+  expect(await art.evaluate(async img => {
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const frame = img.getBoundingClientRect();
+    const buttonFrame = img.closest('button').getBoundingClientRect();
+    return {
+      pixels: [img.naturalWidth, img.naturalHeight],
+      css: [img.offsetWidth, img.offsetHeight],
+      transparentCorners: [[0, 0], [canvas.width - 1, 0], [0, canvas.height - 1], [canvas.width - 1, canvas.height - 1]]
+        .every(([x, y]) => ctx.getImageData(x, y, 1, 1).data[3] === 0),
+      inside: frame.left >= buttonFrame.left && frame.right <= buttonFrame.right &&
+        frame.top >= buttonFrame.top && frame.bottom <= buttonFrame.bottom,
+    };
+  })).toEqual({ pixels: [size * 3, size * 3], css: [size, size], transparentCorners: true, inside: true });
+}
+
+for (const [width, height] of [[1366, 768], [390, 844], [844, 390], [820, 1180]]) {
+  test.describe(`toolbar artwork ${width} × ${height}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: width < 1000, isMobile: width < 1000, reducedMotion: 'reduce' });
+    test('shows transparent 3× artwork without changing Settings or Airflow actions', async ({ page }) => {
+      test.setTimeout(ciTimeout(60_000));
+      await page.goto('/');
+      const homeAirflow = page.locator('#home-airflow-toggle');
+      const settings = page.locator('#settings-button');
+      await expectToolbarArt(homeAirflow, 'airflow', 18);
+      await expectToolbarArt(settings, 'settings', 22);
+      await homeAirflow.click();
+      await expect(homeAirflow).toHaveAttribute('aria-pressed', 'true');
+      await page.keyboard.press('v');
+      await expect(homeAirflow).toHaveAttribute('aria-pressed', 'false');
+      await openSettingsSection(page, 'display');
+      await expect(settings).toHaveAttribute('aria-expanded', 'true');
+      await expectToolbarArt(page.locator('#airflow-toggle'), 'airflow', 18);
+      await page.locator('#settings-close').click();
+      await expect(settings).toBeFocused();
+    });
+  });
+}
+
+test('toolbar artwork keeps the original glyph on failed downloads and in forced colors', async ({ page }) => {
+  await page.route('**/toolbar-airflow@3x.webp', route => route.fulfill({ status: 404 }));
+  await page.goto('/');
+  const airflow = page.locator('#home-airflow-toggle');
+  const settings = page.locator('#settings-button');
+  await expect(airflow.locator('svg.toolbar-artwork')).toBeVisible();
+  await expect(settings.locator('img.toolbar-artwork')).toBeVisible();
+  await page.emulateMedia({ forcedColors: 'active' });
+  await expect(settings.locator('img.toolbar-artwork')).toBeHidden();
+  await expect(settings.locator('svg.toolbar-artwork')).toBeVisible();
+  await settings.click();
+  await expect(page.locator('#settings-panel')).toBeVisible();
+});

@@ -147,8 +147,8 @@
     position: fixed; inset: auto var(--home-edge-end) var(--home-deck-bottom) var(--home-edge-start);
     width: auto; max-width: none; margin: 0;
     display: grid; grid-template-columns: repeat(3, minmax(106px, 154px)) minmax(0, 1fr) clamp(230px, 24vw, 380px);
-    align-items: center; gap: 8px; padding: 8px;
-    border: 1px solid var(--motorsport-edge); border-radius: 12px;
+    /* Keep the former border space without painting a shared action backplate. */
+    align-items: center; gap: 8px; padding: 9px;
   }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-primary { display: contents; }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact:has(#lobby-access-note:not([hidden])) { bottom: calc(max(4px, var(--safe-bottom)) + 252px); }
@@ -281,7 +281,6 @@
 
 /* Shared, opaque controls and strong selection; no blur, animation, raster allocation or event handlers. */
 @media (forced-colors: none) {
-  #intro.lobby-compact .intro-actions { background-color: var(--motorsport-panel); }
   #intro.lobby-compact #start-button:not(:disabled),
   #race-overlay .overlay-buttons [data-primary-action]:not(:disabled) {
     background: linear-gradient(110deg, #ffb486, var(--motorsport-action)); color: var(--motorsport-base);
@@ -561,10 +560,6 @@
     --home-deck-bottom: max(52px, calc(var(--safe-bottom) + 40px));
   }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active, :has(#lobby-access-note:not([hidden]))) #intro.lobby-compact .intro-actions {
-    background: transparent;
-    border-color: transparent;
-    box-shadow: none;
-    backdrop-filter: none;
     pointer-events: none;
   }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active, :has(#lobby-access-note:not([hidden]))) #intro.lobby-compact .intro-actions :is(button, a) {

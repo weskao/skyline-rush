@@ -2294,7 +2294,7 @@ body:not([data-phase="finished"]) .result-cloud { display: none; }
   .intro .race-rules-row { flex: none; }
   /* Garage, History and Practice: one pinned row at the panel's bottom edge (Start moves to the rail); the panel's 52px
      bottom padding lets its last row scroll clear of it. */
-  .intro .intro-actions { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: nowrap; gap: 8px; margin-top: auto; padding-top: 8px; background: linear-gradient(rgb(5 18 31 / 0), rgb(5 18 31 / .92) 8px); }
+  .intro .intro-actions { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: nowrap; gap: 8px; margin-top: auto; padding-top: 8px; }
   body:not(.airflow-active) .intro .intro-actions { position: fixed; left: calc(var(--panel-left) + 6px); bottom: var(--edge-bottom); width: calc(var(--panel-width) - 12px); }
   .intro .intro-primary { display: contents; }
   .intro .intro-actions > .text-button { margin: 0; }
