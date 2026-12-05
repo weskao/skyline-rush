@@ -1,5 +1,6 @@
-import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three';
+import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { TOKYO_SIDE_STREETS } from './tokyo-layout.ts';
+import { tokyoRoadsideQuads } from './tokyo-roadside.ts';
 import { TOKYO_WORKSITE, tokyoWorksiteSection } from './tokyo-worksite.ts';
 import { trackFrame } from './track-paths.ts';
 
@@ -11,6 +12,9 @@ const paving = new MeshStandardMaterial({
   vertexColors: true,
   side: DoubleSide,
 });
+
+// Lit windows of the roadside blocks (tokyo-roadside.ts): one unlit mesh per chunk, both sides.
+const windows = new MeshBasicMaterial({ name: 'Tokyo roadside windows', vertexColors: true, side: DoubleSide });
 
 // The upper edges stay below the branch decks where the roads cross the verge.
 // Road edge, gutter dish falling to the kerb, kerb upstand, chamfer, kerb top, then the pavement.
@@ -61,6 +65,7 @@ export function createTokyoStreets(start: number, end: number, quality: TokyoStr
   const sorted = [...new Set(stations)].sort((a, b) => a - b);
   const frames = sorted.map(station => trackFrame('tokyo', station, true));
   const color = new Color();
+  const lamps: number[] = [], lampColors: number[] = [], lampIndices: number[] = [];
   for (const side of [-1, 1]) {
     const positions: number[] = [], colors: number[] = [], indices: number[] = [];
     for (let i = 0; i < sorted.length - 1; i++) {
@@ -94,6 +99,14 @@ export function createTokyoStreets(start: number, end: number, quality: TokyoStr
         else indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
       }
     }
+    const { wall, lit } = tokyoRoadsideQuads(start, end, side);
+    for (const [quads, to, tint, list] of [[wall, positions, colors, indices], [lit, lamps, lampColors, lampIndices]] as const) {
+      for (let base = to.length / 3, last = base + quads.positions.length / 3; base < last; base += 4) {
+        list.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+      }
+      for (const value of quads.positions) to.push(value);
+      for (const value of quads.colors) tint.push(value);
+    }
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
     geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
@@ -102,6 +115,16 @@ export function createTokyoStreets(start: number, end: number, quality: TokyoStr
     const surface = new Mesh(geometry, paving);
     surface.userData.ownGeometry = true;
     root.add(surface);
+  }
+  if (lampIndices.length) {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(lamps, 3));
+    geometry.setAttribute('color', new Float32BufferAttribute(lampColors, 3));
+    geometry.setIndex(lampIndices);
+    const glow = new Mesh(geometry, windows);
+    glow.name = windows.name;
+    glow.userData.ownGeometry = true;
+    root.add(glow);
   }
   return root;
 }
