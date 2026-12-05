@@ -23,7 +23,7 @@ for (const profile of [
         await expect(icon.locator('img')).toHaveAttribute('loading', 'eager');
         await expect(icon).toHaveAttribute('data-decoded', '');
       }
-      const other = gallery.locator('[data-race-mode="custom"] .mode-glyph img');
+      const other = gallery.locator('button[data-race-mode="custom"] .mode-glyph img');
       await expect(other).toHaveAttribute('loading', 'lazy');
       await openLobbyModes(page);
       await expect(gallery.getByRole('heading', { name: profile.touch ? '選擇遊戲模式' : 'Choose a game mode' })).toBeVisible();
