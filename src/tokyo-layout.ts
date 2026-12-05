@@ -20,7 +20,16 @@ export interface TokyoPlacement {
 export const TOKYO_CROSSING = 712;
 export const TOKYO_RAIL = { from: 4880, to: 5300, heightScale: .64 } as const;
 export const TOKYO_TRAIN = { at: 4948, cars: 3, spacing: 24, lateral: -3, height: 8.55 * TOKYO_RAIL.heightScale } as const;
-export const TOKYO_TOWER = { at: 4020, offset: 130, preview: 3580 } as const;
+// The parked train as solid parts on the deck: two halves per car, each under the 20 m prop look-back
+// (car-collisions.js firstProp). Envelope from the kit's `train` piece: 3.85 m wide, 23.47 m long, 3.56 m tall.
+export const tokyoTrainParts = () => Array.from({ length: TOKYO_TRAIN.cars * 2 }, (_, half) => {
+  const from = TOKYO_TRAIN.at + (half >> 1) * TOKYO_TRAIN.spacing + (half % 2 - 1) * 11.735;
+  return {
+    from, to: from + 11.735, left: TOKYO_TRAIN.lateral - 1.925, right: TOKYO_TRAIN.lateral + 1.925,
+    bottom: TOKYO_TRAIN.height, top: TOKYO_TRAIN.height + 3.56, kind: 'train',
+  };
+});
+export const TOKYO_TOWER ={ at: 4020, offset: 130, preview: 3580 } as const;
 export const TOKYO_SIDE_STREETS = [
   { from: 625, to: 639, side: -1 },
   { from: 781, to: 795, side: 1 },

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SCENERY_CHUNK_METRES } from './world-tour-scenery.js';
-import { TOKYO_RAIL } from './tokyo-layout.ts';
+import { TOKYO_RAIL, TOKYO_TRAIN, tokyoTrainParts } from './tokyo-layout.ts'; import { TUNNEL_CEILING } from './game.js';
 
 export const TUNNEL_CHARACTER=Object.freeze({
   taipei: {type:'civic-arcade',lit:'#a99c81',walls:'#716e66',spacing:54},
@@ -98,7 +98,8 @@ export function createTunnelKit(sceneryKit) {
     const start=chunk*SCENERY_CHUNK_METRES,end=start+SCENERY_CHUNK_METRES;
     const filtered=sections.filter(s=>s.type==='tunnel'||s.type==='boost-tunnel');
     for(const section of filtered){
-      if(detailedTokyo&&section.type==='tunnel'&&section.from===TOKYO_RAIL.from)continue;
+      const rail=id==='tokyo'&&section.type==='tunnel'&&section.from===TOKYO_RAIL.from;
+      if(detailedTokyo&&rail)continue;
       const from=Math.max(start,section.from),to=Math.min(end,section.to);
       if(to<=from)continue;
       const phase=filtered.indexOf(section);
@@ -108,8 +109,22 @@ export function createTunnelKit(sceneryKit) {
       for(let d=section.from+12;d<section.to;d+=24){
         if(d<start||d>=end)continue;
         const piece=segment(id,variant,Math.floor(d/24));
+        if(rail){
+          // The slab between the inside ceiling and the deck cars drive on (neon-roof.ts); the last piece
+          // runs on to the open end, which the 24 m rhythm stops 12 m short of.
+          const extra=d+36>section.to?section.to-d-12:0;
+          add(piece,'#59627c',0,(TUNNEL_CEILING+TOKYO_TRAIN.height)/2,-extra/2,27.8,TOKYO_TRAIN.height-TUNNEL_CEILING,24+extra).name='rail deck';
+        }
         sceneryKit.place(piece,id,d,0,0);
         root.add(piece);
+      }
+      // Solid in race.props on every tier, so the fallback draws it too (world-tour.md "Solid props").
+      if(rail)for(const part of tokyoTrainParts()){
+        if(part.from<start||part.from>=end)continue;
+        const car=new THREE.Group();
+        add(car,'#657687',TOKYO_TRAIN.lateral,(part.top+part.bottom)/2,0,part.right-part.left,part.top-part.bottom,part.to-part.from).name='parked train';
+        sceneryKit.place(car,id,(part.from+part.to)/2,0,0);
+        root.add(car);
       }
       // Non-repeating start signage: landmark marker at the true authored
       // entrance, no high-intensity glow directly in the driving sightline.

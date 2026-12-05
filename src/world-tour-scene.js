@@ -4,7 +4,7 @@ import { trackPoint, trackFrame } from './track-paths.ts';
 import { ROAD_UV_METRES, roadRibbon } from './geometry.ts';
 import { createTokyoScenery } from './tokyo-scenery.ts';
 import { createTokyoShortcutRoad } from './tokyo-shortcut-road.ts';
-import { isTokyoLandmarkDistrict } from './tokyo-layout.ts';
+import { isTokyoLandmarkDistrict, tokyoTrainParts } from './tokyo-layout.ts';
 import { createTokyoCrosswalk, createTokyoPavingTile } from './tokyo-street.ts';
 import { makeLandmark } from './world-tour-landmarks.js';
 import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, propParts, clearOfRoad, DETAIL_KINDS, detailSetPlan, PROP_REACH, tokyoPropsApart } from './world-tour-scenery.js';
@@ -87,7 +87,7 @@ export function roadObstacles(id){
     const parts=[];
     for(let c=0;c*SCENERY_CHUNK_METRES<=RACE_TRACKS[id].length;c++)
       for(const item of landmarkSafePlan(id,c))parts.push(...solidParts(id,item));
-    obstacleCache.set(id,parts.sort((a,b)=>a.from-b.from));
+    obstacleCache.set(id,parts.concat(id==='tokyo'?tokyoTrainParts():[]).sort((a,b)=>a.from-b.from)); // + the train on the rail deck
   }
   return obstacleCache.get(id);
 }

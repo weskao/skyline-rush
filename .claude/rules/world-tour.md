@@ -21,7 +21,7 @@ landmarks · `src/world.js` lighting · `src/route-map.js` + `src/style.css` rou
   player; mountain/coastal terrain joins exactly at chunk boundaries.
 - `src/game.js` owns `boost-tunnel` rewards: one claim **per authored section** per race,
   keyed by section start; visual trigger volumes never grant repeated frame rewards.
-- Tokyo keeps the original 4880–5300 m low-clearance rail underpass intact. Its two
+- Tokyo keeps the original 4880–5300 m low-clearance rail underpass intact from inside; its top is a drivable deck with a solid parked train (`drivable-structures.md`). Its two
   well-separated 640/680 m Hyperdrive sections (5450–6090 / 8220–8900 m) add only +4 charge/sec while
   grounded and moving >=20 m/s. BOOST retains net drain. Render the **nearby** sector in
   every graphics tier, with subdued roadside lighting; never reuse the first sector at
@@ -47,7 +47,8 @@ landmarks · `src/world.js` lighting · `src/route-map.js` + `src/style.css` rou
   `LANE_SHIFT` m/s, return to `homeX` once past. Moving hazards block their whole sweep; a rival
   higher than the barrier passes over it. Overhead parts the car fits under are not blockers.
 - Non-player cars past the finish on clamped routes are hidden (`world.js`), not parked.
-- New solid props need a test in `tests/game.test.js` that fails without the collision.
+- New solid props need a test that fails without the collision: `tests/game.test.js`, or the structure's own guard (`tests/tokyo-rail-deck.test.js`).
+- A prop standing on a drivable deck (`bottom` at the deck height) may sit inside `ROAD_CLEARANCE`; it leaves a drivable line on the deck (`drivable-structures.md`).
 
 ## Shared collision physics
 

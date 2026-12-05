@@ -120,18 +120,23 @@ export function trackOverview(trackId: string, count = 128): OverviewPoint[] {
 }
 
 const MAX_LOOK_TURN = 22 * Math.PI / 180;
-const turnBetween = (trackId: string, from: number, to: number, extended: boolean): number => {
-  const f = trackFrame(trackId, from, extended).forward, g = trackFrame(trackId, to, extended).forward;
-  return Math.acos(clamp(f[0] * g[0] + f[1] * g[1] + f[2] * g[2], -1, 1));
-};
-/** Chase-camera look-ahead in metres: `reach`, shortened where the road turns more than 22° before it (hairpins). */
-export function lookAheadDistance(trackId: string, distance: number, reach: number, extended = false): number {
-  if (turnBetween(trackId, distance, distance + reach, extended) <= MAX_LOOK_TURN) return reach;
+/** `reach`, shortened where the road ahead (`forwardAt(metres)` from the car) turns more than 22° before it. */
+export function limitLookReach(forwardAt: (metres: number) => readonly number[], reach: number): number {
+  const f = forwardAt(0);
+  const within = (metres: number): boolean => {
+    const g = forwardAt(metres);
+    return Math.acos(clamp(f[0] * g[0] + f[1] * g[1] + f[2] * g[2], -1, 1)) <= MAX_LOOK_TURN;
+  };
+  if (within(reach)) return reach;
   let low = 0, high = reach;
   for (let i = 0; i < 10; i++) {
     const mid = (low + high) / 2;
-    if (turnBetween(trackId, distance, distance + mid, extended) <= MAX_LOOK_TURN) low = mid;
+    if (within(mid)) low = mid;
     else high = mid;
   }
   return low;
+}
+/** Chase-camera look-ahead in metres: `reach`, shortened where the road turns more than 22° before it (hairpins). */
+export function lookAheadDistance(trackId: string, distance: number, reach: number, extended = false): number {
+  return limitLookReach(metres => trackFrame(trackId, distance + metres, extended).forward, reach);
 }

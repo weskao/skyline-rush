@@ -6,6 +6,7 @@ import { sceneryPlan, propParts, ROAD_CLEARANCE } from '../src/world-tour-scener
 import { makeLandmark } from '../src/world-tour-landmarks.js';
 import { RACE_TRACKS } from '../src/game.js';
 import { trackLocalPosition } from '../src/track-paths.ts';
+import { TOKYO_TRAIN } from '../src/tokyo-layout.ts';
 
 const ids=['taipei','tokyo','alpine','coastal','cosmic'];
 const expected={
@@ -159,8 +160,10 @@ test('roadside props may reach into the road as solid obstacles, never nearer th
       solidCount+=obstacles.length;
       for(const item of obstacles)assert.ok(low.some(l=>l.distance===item.distance&&l.side===item.side&&l.kind===item.kind),id+' low detail hides a solid '+item.kind);
     }
-    for(const p of roadObstacles(id))assert.ok(p.left>=ROAD_CLEARANCE-1e-9||p.right<=-ROAD_CLEARANCE+1e-9,id+' obstacle reaches the centre lanes');
+    // Parts standing on Tokyo's rail deck are 5.47 m above the road: the lanes under them stay open (tests/tokyo-rail-deck.test.js).
+    for(const p of roadObstacles(id))assert.ok(p.bottom===TOKYO_TRAIN.height||p.left>=ROAD_CLEARANCE-1e-9||p.right<=-ROAD_CLEARANCE+1e-9,id+' obstacle reaches the centre lanes');
   }
+  assert.ok(roadObstacles('tokyo').filter(p=>p.bottom===TOKYO_TRAIN.height).every(p=>p.kind==='train'&&p.right<=-1),'only the train stands on the deck, leaving the other track open');
   assert.ok(solidCount>40,'solid props were checked against low detail');
   assert.ok(roadObstacles('tokyo').some(p=>p.kind==='train'&&p.bottom<1),'Tokyo trains stay in the road as obstacles');
 });

@@ -2,28 +2,52 @@
 // between two rail bridges (rail_portal, pivots 698 and 902), each a 9.24 m deck behind a railing that tops out
 // at 10.6 m. Under the railing every bridge face is a wall; above it the normal 12 m flight maximum applies.
 // Fallback meshes draw the roof at 4.5 m. Physics is independent of graphics quality or asset readiness.
+import { TOKYO_RAIL, TOKYO_TRAIN } from './tokyo-layout.ts';
+
 export const NEON_ROOF_HEIGHT = 7.2;
 const FROM = 690, TO = 910, MAX_FLIGHT = 12;
-const DECK = 9.24, RAILING_TOP = 10.6, ENTRY_INNER = 705.8, EXIT_INNER = 894.2; // girder faces: pivot ± 7.8 m
-const FACES = [FROM, ENTRY_INNER, EXIT_INNER, TO], REST = .05;
-const INSIDE_TOP = 4 - 1.2; // TUNNEL_CEILING - CAR_HEIGHT; not imported, game.js imports this module
-const inRoof = (distance: number) => distance >= FROM && distance < TO;
-const surface = (distance: number) => distance >= ENTRY_INNER && distance < EXIT_INNER ? NEON_ROOF_HEIGHT : DECK;
+const REST = .05, INSIDE_TOP = 4 - 1.2; // TUNNEL_CEILING - CAR_HEIGHT; not imported, game.js imports this module
+// One row per drivable roof (.claude/rules/drivable-structures.md). `height` is the surface between the inner
+// faces, `deck` the surface outside them; a face is a wall between the tunnel ceiling and `railingTop`.
+// Neon: girder faces at pivot ± 7.8 m. Tokyo: the rail viaduct's fascia is its only face and the far end is
+// open, so a car drives off it and falls to the road. Tokyo's deck exists on the authored course only: Endless
+// streams other sections over those metres.
+type Roof = {
+  from: number; to: number; height: number; deck: number; railingTop: number;
+  innerFrom: number; innerTo: number; faces: readonly number[]; finiteOnly?: true;
+};
+const ROOFS: Record<string, Roof> = {
+  neon: { from: FROM, to: TO, height: NEON_ROOF_HEIGHT, deck: 9.24, railingTop: 10.6, innerFrom: 705.8, innerTo: 894.2, faces: [FROM, 705.8, 894.2, TO] },
+  tokyo: {
+    from: TOKYO_RAIL.from, to: TOKYO_RAIL.to, height: TOKYO_TRAIN.height, deck: TOKYO_TRAIN.height, railingTop: TOKYO_TRAIN.height,
+    innerFrom: TOKYO_RAIL.from, innerTo: TOKYO_RAIL.to, faces: [TOKYO_RAIL.from], finiteOnly: true,
+  },
+};
+type RoofRace = { trackId: string; endless?: unknown };
 type RoofCar = { distance: number; altitude: number; verticalSpeed: number };
+const roofOf = (race: RoofRace) => { const roof = ROOFS[race.trackId]; return roof && !(roof.finiteOnly && race.endless) ? roof : undefined; };
+function roofAt(race: RoofRace, distance: number): Roof | undefined {
+  const roof = roofOf(race);
+  return roof && distance >= roof.from && distance < roof.to ? roof : undefined;
+}
+const surface = (roof: Roof, distance: number) => distance >= roof.innerFrom && distance < roof.innerTo ? roof.height : roof.deck;
 
 // Over the roof (or rising past it at the portal), so the tunnel's ceiling does not apply.
-export function overNeonRoof(trackId: string, car: Pick<RoofCar, 'distance' | 'altitude'>, previousAltitude: number): boolean {
-  return trackId === 'neon' && inRoof(car.distance) && Math.max(previousAltitude, car.altitude) >= NEON_ROOF_HEIGHT;
+export function overNeonRoof(race: RoofRace, car: Pick<RoofCar, 'distance' | 'altitude'>, previousAltitude: number): boolean {
+  const roof = roofAt(race, car.distance);
+  return !!roof && Math.max(previousAltitude, car.altitude) >= roof.height;
 }
 
-export function onNeonRoof(trackId: string, car: Pick<RoofCar, 'distance' | 'altitude'>): boolean {
-  return trackId === 'neon' && inRoof(car.distance) && car.altitude === surface(car.distance);
+export function onNeonRoof(race: RoofRace, car: Pick<RoofCar, 'distance' | 'altitude'>): boolean {
+  const roof = roofAt(race, car.distance);
+  return !!roof && car.altitude === surface(roof, car.distance);
 }
 
 // Leave descent speed intact until the normal touchdown event consumes it.
-export function supportNeonRoof(trackId: string, car: RoofCar, previousAltitude: number): boolean {
-  if (trackId !== 'neon' || !inRoof(car.distance)) return false;
-  const top = surface(car.distance);
+export function supportNeonRoof(race: RoofRace, car: RoofCar, previousAltitude: number): boolean {
+  const roof = roofAt(race, car.distance);
+  if (!roof) return false;
+  const top = surface(roof, car.distance);
   if (previousAltitude < top || car.altitude > top || car.verticalSpeed > 0) return false;
   car.altitude = top;
   return true;
@@ -33,9 +57,10 @@ export function supportNeonRoof(trackId: string, car: RoofCar, previousAltitude:
 // arrival: a car resting against the face (throttle held) is held there without another hit. Its speed
 // stays at most the FLY thrust minimum (game.js: speed >= 18), so it can still climb out over the railing.
 const HELD_SPEED = 18;
-export function blockNeonPortal(trackId: string, car: Pick<RoofCar, 'distance' | 'altitude'> & { speed: number }, previousDistance: number): boolean {
-  if (trackId !== 'neon' || car.altitude <= INSIDE_TOP || car.altitude >= RAILING_TOP) return false;
-  const face = FACES.find(f => previousDistance < f && car.distance >= f);
+export function blockNeonPortal(race: RoofRace, car: Pick<RoofCar, 'distance' | 'altitude'> & { speed: number }, previousDistance: number): boolean {
+  const roof = roofOf(race);
+  if (!roof || car.altitude <= INSIDE_TOP || car.altitude >= roof.railingTop) return false;
+  const face = roof.faces.find(f => previousDistance < f && car.distance >= f);
   if (face === undefined) return false;
   car.distance = face - REST;
   if (previousDistance !== face - REST) return true;

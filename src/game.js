@@ -263,7 +263,7 @@ export function stepRace(race, input, dt) {
   const previousScore = car.score;
   if (race.config.activeItems || race.config.bonusGates) tickItemCooldown(car, dt);
   const section = !car.tokyoShortcut && race.sections.find(s => car.distance >= s.from && car.distance < s.to);
-  car.section = section?.type ?? null; const grounded = car.altitude === 0 || onNeonRoof(race.trackId, car);
+  car.section = section?.type ?? null; const grounded = car.altitude === 0 || onNeonRoof(race, car);
   car.inShortcut = car.section === 'shortcut' && Math.abs(car.x - section.x) < SHORTCUT_HALF_WIDTH &&
     Math.abs(car.altitude - section.altitude) < SHORTCUT_TOLERANCE;
   const brake = input.brake === true;
@@ -365,17 +365,17 @@ export function stepRace(race, input, dt) {
     car.verticalSpeed = Math.max(car.verticalSpeed, launchImpulse(car.speed));
   }
   car.altitude = clamp(car.altitude + car.verticalSpeed * dt, 0, 12);
-  const roofHit = car.section === 'tunnel' && !overNeonRoof(race.trackId, car, previousAltitude) && car.altitude + CAR_HEIGHT > TUNNEL_CEILING; // also Neon's portal face; its roof carries cars above
+  const roofHit = car.section === 'tunnel' && !overNeonRoof(race, car, previousAltitude) && car.altitude + CAR_HEIGHT > TUNNEL_CEILING; // also Neon's portal face; its roof carries cars above
   if (roofHit) {
     car.altitude = TUNNEL_CEILING - CAR_HEIGHT;
     car.verticalSpeed = Math.min(0, car.verticalSpeed);
     car.trick = null;
   }
-  if (car.altitude > 0 && !onNeonRoof(race.trackId, car)) car.drift = null; // taking off loses the drift build-up
+  if (car.altitude > 0 && !onNeonRoof(race, car)) car.drift = null; // taking off loses the drift build-up
   const previousDistance = car.distance, previousContacts = car.collisions + car.falls, previousBranch = car.tokyoShortcut;
   if (race.trackId === 'tokyo' && !race.endless) advanceTokyoCar(car, car.speed * dt);
   else car.distance += car.speed * dt;
-  const portalHit = blockNeonPortal(race.trackId, car, previousDistance), roofLanded = supportNeonRoof(race.trackId, car, previousAltitude);
+  const portalHit = blockNeonPortal(race, car, previousDistance), roofLanded = supportNeonRoof(race, car, previousAltitude);
   const skyGap = race.trackId === 'spiral' && skyJumpGap(car.distance, !!race.endless);
   const gapNow = race.course ? stepCoursePlayer(race, dt, contact) :
     skyGap || (race.trackId !== 'spiral' && race.sections.find(s => s.type === 'gap' && car.distance >= s.from && car.distance < s.to));
@@ -428,7 +428,7 @@ export function stepRace(race, input, dt) {
     car.score += Math.floor(car.cleanDistance / 500) * 100;
     car.cleanDistance %= 500;
   }
-  if (car.altitude > 0 && !onNeonRoof(race.trackId, car) && car.speed >= 18) car.score += dt * 10;
+  if (car.altitude > 0 && !onNeonRoof(race, car) && car.speed >= 18) car.score += dt * 10;
   if (race.checkpoint) {
     car.score += stepCheckpointRush(race.checkpoint, previousDistance, car, dt);
   }
