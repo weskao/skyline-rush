@@ -7128,6 +7128,7 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] 賽中小地圖還原右上角；短橫向移除速度及充能區多餘外框，直向障礙挑戰改成下方並排。教學共用儀表材質，320px 提示避開計時及讀數。Chromium 驗證桌面、手機直橫向與平板、里程、暫停開圖及高對比回退。
 - [x] 充能與高度區在所有版型共用無外框漸隱，保留讀值、BOOST／NITRO 狀態、內分隔、按鈕與小地圖位置。以桌面、手機直橫向、平板和摺疊模擬複核。
 - [x] 統一賽道／模式進場推移與返回淡出，車庫、攝影側欄、暫停及結算沿用短動態；保留鍵盤焦點、原生返回、下載鎖定與無動畫回退。參考與示意見 [選單轉場](docs/designs/motorsport-ui-overhaul/menu-motion.md)。
+- [x] 依兩張參考圖繪製 Skyline Rush 原創流線字標，橫排與疊排套用於啟動與左上品牌，保留文字回退與無障礙名稱；大廳中央不復加標題。[字標預覽](docs/designs/motorsport-ui-overhaul/brand-wordmark-preview.html)。
 - [ ] 完成其他畫面與不同 HUD 編排的全矩陣收尾；不以代表視窗取代。
 - [x] 修正高直向手機遊戲模式頁的「完成」換行；返回、標題和完成都留在同一列，並保持遊戲原本的選取與焦點。
 - [x] [收尾比對紀錄](docs/designs/motorsport-ui-overhaul/closeout-review.md) 獨立列出搭配實際畫面、仍需檢查的參考稿差距，及預期不同的遊戲資料。

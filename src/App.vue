@@ -23,6 +23,7 @@ import './road-recovery.css';
 import { icons, ICON_ATTRS } from './icons.ts';
 import CloseButton from './CloseButton.vue';
 import ToolbarArtwork from './ToolbarArtwork.vue';
+import BrandWordmark from './BrandWordmark.vue';
 import MotorsportArtIcon from './MotorsportArtIcon.vue';
 import GaragePanel from './GaragePanel.vue';
 import GuidePanel from './GuidePanel.vue';
@@ -112,7 +113,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
   <header class="topbar">
     <a class="brand" href="#intro" aria-label="Skyline Rush home" data-i18n-aria-label="nav.home">
       <svg viewBox="0 0 38 38" fill="none" aria-hidden="true"><path :d="LOGO_PATH" stroke="currentColor" stroke-width="3"/></svg>
-      <span lang="en">SKYLINE<span class="brand-rush">RUSH</span></span>
+      <BrandWordmark />
     </a>
     <div class="route-heading"><span class="live-dot"></span> COASTAL EXPRESSWAY <span class="route-divider">/</span> <span>DUSK RUN</span></div>
     <nav class="toolbar" aria-label="Game controls" data-i18n-aria-label="nav.toolbar">
@@ -177,7 +178,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
           class="home-resource-strip" :experience="wave3DemoExperience" :locale="homeWalletLocale" />
       </div>
       <div data-scroll-cue="overlay" class="lobby-setup">
-      <a class="intro-wordmark" href="#intro" aria-label="Skyline Rush home" data-i18n-aria-label="nav.home"><svg viewBox="0 0 38 38" fill="none" aria-hidden="true"><path :d="LOGO_PATH" stroke="currentColor" stroke-width="3"/></svg><span lang="en">SKYLINE <b>RUSH</b></span></a>
+      <a class="intro-wordmark" href="#intro" aria-label="Skyline Rush home" data-i18n-aria-label="nav.home"><svg viewBox="0 0 38 38" fill="none" aria-hidden="true"><path :d="LOGO_PATH" stroke="currentColor" stroke-width="3"/></svg><BrandWordmark surface="lobby" /></a>
       <div class="lobby-race-heading">
         <img id="lobby-hero-art" alt="" decoding="async" />
         <button type="button" class="track-route-map route-preview-trigger" id="lobby-hero-map" aria-haspopup="dialog" aria-controls="route-map-preview" data-i18n-aria-label="route.zoom"></button>
