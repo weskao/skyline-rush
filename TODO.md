@@ -19,6 +19,13 @@
 - [x] Chrome WebGL on Coast Free Drive verified flight, barrel roll and drift with desktop keyboard (1280×720) and emulated touch (390×844 and 844×390). About 5.5 seconds after the flick, the old build was at 288 km/h and the fix held 317 km/h in all three layouts. Flight and short drift recovered 317 km/h with zero NITRO uses or mini boosts. Logs and before/after frames are in `.artifacts/auto-idle-verification/`.
 - [ ] Complete `make verify`, exact-commit GitHub `quality-gate` and physical-phone checks.
 
+# CI repair — Race HUD viewport budget (2026-12-06)
+
+- [x] Inspect [develop run 47639928573](https://github.com/weskao/skyline-rush/actions/runs/47639928573). Shard 14 hit its 270 s test deadline in the laptop-ready HUD reset on both attempts. The captured settings panel still showed Reset HUD to default and the selected Immersive mode.
+- [x] Separate all eight viewport runs in both Ready and Paused so each can be scheduled independently. Retain real clicks, viewport bounds, reset and settings assertions.
+- [x] Browser stability, spec loading, AUTO throttle and module-size checks passed 65/65. Playwright discovery lists all 16 HUD settings cases.
+- [ ] Confirm browser execution and the exact-commit `quality-gate`.
+
 # CI repair — shared selection and HUD regressions (2026-11-30)
 
 - [x] Inspect failed exact-HEAD CI 46304837952 and develop 46297801263: both fail all 16 browser shards; unit/cloud/World Tour passed on those heads.
