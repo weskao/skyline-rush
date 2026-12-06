@@ -140,7 +140,8 @@ test('chained NITRO lengthens and moves the tail faster without increasing trail
   for (let i = 0; i < 24; i++) { first.step(); full.step(); }
   const one = first.streaks.material.uniforms, three = full.streaks.material.uniforms;
   assert.ok(three.trailLength.value > one.trailLength.value + 1);
-  assert.ok(three.time.value > one.time.value);
+  assert.equal(three.time.value, one.time.value, "broad waves retain the base clock");
+  assert.ok(three.filamentTime.value > one.filamentTime.value, "only narrow filaments accelerate");
   assert.equal(three.power.value, one.power.value);
   const nozzle = rig => rig.car.getObjectByName('Cold gas nozzle 1').material.uniforms.power.value;
   assert.equal(nozzle(full), nozzle(first));

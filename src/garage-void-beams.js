@@ -1,35 +1,44 @@
 import * as THREE from 'three';
+import { MAX_SPEED } from './drive-rules.ts';
 
 // One instanced draw for four physical car-mounted beams, rather than recolouring the airflow.
 // Geometry/material are created once, then reused for every equip and animation frame.
+// `surge` (0 parked to 1 at MAX_SPEED) builds the rays up with speed: longer, brighter, a faster helix.
 export function createVoidPulseBeams(car, rearPorts) {
   const geometry = new THREE.CylinderGeometry(0.07, 0.2, 1, 16, 1, true); // nozzle end (bottom) wide, far end narrow: perspective depth
   const material = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    uniforms: { time: { value: 0 }, power: { value: 0 }, quality: { value: 1 } },
-    vertexShader: `varying vec2 vUv;varying float vFacing;void main(){vUv=uv;vec4 mv=modelViewMatrix*instanceMatrix*vec4(position,1.);
+    transparent: true, depthWrite: false, side: THREE.FrontSide, blending: THREE.AdditiveBlending,
+    uniforms: { time: { value: 0 }, power: { value: 0 }, quality: { value: 1 }, surge: { value: 0 } },
+    vertexShader: `varying vec2 vUv;varying float vFacing;uniform float surge;void main(){vUv=uv;
+      vec3 p=position;p.y=(p.y+.5)*mix(.6,1.3,surge)-.5; // stretch from the nozzle end only
+      vec4 mv=modelViewMatrix*instanceMatrix*vec4(p,1.);
       vFacing=abs(dot(normalize(normalMatrix*mat3(instanceMatrix)*normal),normalize(-mv.xyz+vec3(0.,0.,1e-5)))); // rod volume: bright core, soft edges
       gl_Position=projectionMatrix*mv;}`,
-    fragmentShader: `varying vec2 vUv;varying float vFacing;uniform float time,power,quality;
+    fragmentShader: `varying vec2 vUv;varying float vFacing;uniform float time,power,quality,surge;
       void main(){
         float axial=clamp(vUv.y,0.,1.);
-        float wave=fract(axial*4.5-time*2.4+vUv.x*2.); // helical bolts: spirals keep depth where flat bands read as rings
+        float wave=fract(axial*4.5-time+vUv.x*2.); // helical bolts: spirals keep depth where flat bands read as rings
         float bolt=pow(max(0.,1.-abs(wave-.36)*4.),3.);
         float innerArc=pow(max(0.,1.-abs(wave-.61)*6.),3.);
-        float bright=(.30+bolt*.27+innerArc*.04)*power*quality;
-        float taper=pow(max(0.,1.-abs(axial-.42)*1.9),1.4);
+        // Leave dark space between the four rays. One slow travelling helix crosses a stable inner shaft.
+        float rim=clamp(vFacing*2.6,0.,1.);
+        float bright=(.13+pow(max(0.,rim),2.9)*.46+bolt*mix(.12,.32,surge)+innerArc*.07)*power*mix(.70,1.,quality)*mix(.6,1.1,surge);
+        float taper=(1.-smoothstep(.24,1.,axial))*smoothstep(0.,.055,axial);
         vec3 violet=vec3(.48,.23,.8);vec3 core=vec3(.60,.53,.91);
-        vec3 color=mix(violet,core,clamp(bolt*.44+innerArc*.15+pow(max(0.,vFacing),3.)*.42,0.,1.));
-        gl_FragColor=vec4(color,min(1.,bright*taper*(.25+.75*vFacing)));
+        vec3 color=mix(violet,core,clamp(bolt*.44+innerArc*.15+pow(max(0.,vFacing),3.)*.42+surge*.12,0.,1.));
+        gl_FragColor=vec4(color,min(mix(.4,.55,surge),bright*taper*(.24+.76*rim)));
       }`,
   });
   const mesh = new THREE.InstancedMesh(geometry, material, rearPorts.length);
   mesh.name = 'Void pulse beams';
   mesh.frustumCulled = false;
-  const obj = new THREE.Object3D();
+  const obj = new THREE.Object3D(), axis = new THREE.Vector3(0, 1, 0), direction = new THREE.Vector3();
   rearPorts.forEach((port, index) => {
-    obj.position.set(port.position[0], port.position[1], port.position[2] + 2.05);
-    obj.rotation.set(Math.PI / 2, 0, 0);
+    direction.fromArray(port.direction);
+    direction.x += port.position[0] * .16;
+    direction.normalize();
+    obj.position.fromArray(port.position).addScaledVector(direction, 2.05);
+    obj.quaternion.setFromUnitVectors(axis, direction);
     obj.scale.set(1, 4.1, 1);
     obj.updateMatrix();
     mesh.setMatrixAt(index, obj.matrix);
@@ -37,15 +46,19 @@ export function createVoidPulseBeams(car, rearPorts) {
   mesh.instanceMatrix.needsUpdate = true;
   mesh.visible = false;
   car.add(mesh);
-  let selected = false;
+  let selected = false, phase = 0, last = Infinity;
+  const u = material.uniforms;
   return {
     mesh,
     setSelected(next) { selected = next; if (!next) mesh.visible = false; },
-    update(time, power, quality, enabled) {
+    update(time, power, quality, enabled, speed = 0) {
       mesh.visible = selected && enabled && power > 0.005;
-      material.uniforms.time.value = time;
-      material.uniforms.power.value = Math.min(1, Math.max(0, power));
-      material.uniforms.quality.value = Math.min(1, Math.max(0.25, quality));
+      u.surge.value = Math.min(1, Math.max(0, speed) / MAX_SPEED);
+      phase += Math.min(0.1, Math.max(0, time - last)) * (1.6 + 1.4 * u.surge.value); // accumulated, so a speed change never jumps the helix; <= 3 Hz (nitro-trail-vfx.md)
+      last = time;
+      u.time.value = phase;
+      u.power.value = Math.min(1, Math.max(0, power));
+      u.quality.value = Math.min(1, Math.max(0.25, quality));
     },
   };
 }

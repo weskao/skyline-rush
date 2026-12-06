@@ -26,6 +26,10 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
   `race.player.distance` just before the target, *then* assert. Never assume the car is still
   where it was a few awaits ago (bonus-gates: the car passed every pad before the locale
   switch, 2026-11-04).
+- **Pause before stepping to the Circuit finish seam.** A live race seeded 60 m before the finish
+  can finish between the HUD poll and the Escape key. In `tests/circuit-browser.spec.js`, pause
+  with Escape before stepping the fixture to the seam in one browser task. Then resume with Escape
+  and let the real finish update the result and History.
 - **Pause freezes the race clock.** Timed labels such as COLLECTED (1.2 s) stay up while paused.
   Judge whichever label the frozen state legitimately shows, not one fixed string.
 - **Pause does not freeze the camera.** The chase camera keeps easing to its rig (about 1.6 s at
