@@ -1,6 +1,7 @@
 # 東京夜行 — Tokyo Afterdark 3D course
 
 - [x] 光圈角度根因：3D 賽道的 `framedEffects.worldFrame` 只傳給 Circuit／Spiral，東京等賽道退回 X 軸斜率。對原始 HEAD 的接線斷言為 RED；同一斷言對候選修正為 GREEN（GitHub 原始碼檢查，非完整 Node 測試）。改為共用道路 frame；不動光圈配置、碰撞、獎勵或刻意旋轉的特效。更新 `CLAUDE.md` 與 `ring-layout.md`。
+- [x] 跨地圖防回歸測試擴充：依 `RACE_TRACKS`、`COURSE_TRACKS` 與 `CIRCUIT_ID` 自動列出全部賽道，檢查各 seed 的所有有限賽道光圈、所有 graph edge（含支線）、Frostbite span、Harbor Circuit 3 laps、Endless／Elimination 跨越終點後的串流光圈；新增東京鐵塔及髮夾彎桌面／直向／橫向擷取。此項只代表測試已撰寫，不代表已執行。
 - [ ] 光圈回歸驗收：`node --test tests/ring-road-frame.test.js`、`pnpm test`、型別檢查、正式建置、模組大小、`make verify`、東京全程多 seed WebGL 法線測試、桌面／手機直向與橫向實際畫面、效能比對與精確 HEAD GitHub quality-gate。此環境無法 clone 或執行 pnpm，尚未觀察完整測試 RED/GREEN；不能以接線斷言代替實際 WebGL 驗收。
 
 - [x] 首頁「東京夜行」從 3,530 m 的彎道取景，望向前方 490 m 的東京鐵塔。直向地標投影測試先重現塔尖被模式預覽遮住，再通過修正。Chrome 實際操作選賽道及開賽，桌面 1440×900、手機直向 390×844、橫向 844×390 均可辨識鐵塔與道路。截圖在 `artifacts/tokyo-home-showcase/after-*.png`。

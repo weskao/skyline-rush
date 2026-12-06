@@ -50,6 +50,14 @@
   import { createRace, RACE_TRACKS, setLayoutSeed } from '../../src/game.js';
   import { drawnMarkers } from '../../src/marker-pool.js';
   import { trackFrame } from '../../src/track-paths.ts';
+  import { raceTrack } from '../../src/race-tracks.ts';
+  import { CIRCUIT_ID } from '../../src/circuit-track.ts';
+  import { FROSTBITE_ID, frostbiteObjectSpan } from '../../src/courses/frostbite-race.ts';
+  import { legacyClassicRoad } from '../../src/classic-road-routes.ts';
+  import { streamEndless } from '../../src/endless-highway.ts';
+  import { groundOffset, projectCourseItems } from '../../src/course-items.ts';
+  import { placeCourseCar } from '../../src/course-race.ts';
+  import { routeLength, sampleRoute } from '../../src/course-route-frame.ts';
   const canvas = document.getElementById('world');
   const world = createWorld(canvas);
   world.configureVFX({ quality: 'low', enabled: true, bloom: 0 });
@@ -70,35 +78,72 @@
     world.render(race, 1 / 60, 0, { throttle: true, steer: 0 });
     return { distance: race.player.distance, id };
   };
-  window.worldTourRingAudit = (seed) => {
-    selected = undefined;
-    const id = 'tokyo', length = RACE_TRACKS[id].length;
-    const seen = new Set(), failures = [];
-    let maxAngle = 0;
+  // Test the actual pooled instance matrices through world.render, including graph-edge ownership.
+  // Reduced motion is set by the caller so intentionally spinning hoops expose their unanimated base frame.
+  window.worldTourRingAudit = (id, seed, mode = id === CIRCUIT_ID ? 'circuit' : 'classic') => {
+    selected = undefined; // the ordinary probe must not reuse this audit's race
+    const seen = new Set(), expected = new Set(), failures = [];
+    let maxAngle = 0, windows = 0;
     setLayoutSeed(() => seed);
     try {
-      for (let start = 0; start < length; start += 800) {
-        const { distance } = window.worldTourProbe(id, start);
-        const ahead = race.rings.filter(r => !r.hit && !(r.downUntil > race.elapsed) &&
+      const audit = createRace(id, { mode, ...(id === CIRCUIT_ID ? { laps: 3 } : {}) });
+      audit.phase = 'racing';
+      const graph = audit.course?.spec.graph, length = audit.length;
+      const frameFor = ring => {
+        if (graph) return sampleRoute(graph, ring.edgeId, ring.localS);
+        if (audit.endless && !Object.hasOwn(RACE_TRACKS, id)) {
+          const h = legacyClassicRoad.heading(ring.distance);
+          return { forward: [Math.sin(h), 0, -Math.cos(h)] };
+        }
+        return trackFrame(id, ring.distance, !!audit.endless,
+          id === FROSTBITE_ID && frostbiteObjectSpan(ring.distance, ring.x, ring.altitude));
+      };
+      const renderAt = (distance, edge, localS) => {
+        Object.assign(audit.player, { distance, x: 0, speed: 72, altitude: 0, miniBoost: 0 });
+        audit.elapsed = Math.max(0, distance / 90);
+        if (edge) {
+          placeCourseCar(audit.course, 'YOU', edge.id, localS, audit.player);
+          projectCourseItems(audit);
+        }
+        if (audit.endless) streamEndless(audit);
+        world.resetRaceCamera();
+        world.render(audit, 1 / 60, 0, { throttle: true, steer: 0 });
+        windows++;
+        const ahead = audit.rings.filter(r => !r.hit && !(r.downUntil > audit.elapsed) &&
           r.distance > distance && r.distance <= distance + 900);
+        if (audit.endless) ahead.forEach(r => expected.add(r));
         const markers = ringGroup ? drawnMarkers(ringGroup) : [];
         if (markers.length !== ahead.length) {
-          failures.push({ start, expected: ahead.length, drawn: markers.length });
-          continue;
+          failures.push({ distance, edge: edge?.id, expected: ahead.length, drawn: markers.length });
+          return;
         }
         ahead.forEach((ring, index) => {
-          if (ring.spin) return; // intentional swivel, not a normal collection ring
-          const marker = markers[index], frame = trackFrame(id, ring.distance);
-          const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(marker.quaternion);
-          const dot = Math.abs(normal.dot(new THREE.Vector3(...frame.forward)));
+          const marker = markers[index], frame = frameFor(ring);
+          const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(marker.quaternion).normalize();
+          const dot = Math.abs(normal.dot(new THREE.Vector3(...frame.forward).normalize()));
           const angle = Math.acos(Math.min(1, dot)) * 180 / Math.PI;
           maxAngle = Math.max(maxAngle, angle);
           seen.add(ring);
-          if (!Number.isFinite(angle) || angle > .1) failures.push({ distance: ring.distance, x: ring.x, angle });
+          if (!Number.isFinite(angle) || angle > .1) failures.push({ distance: ring.distance, edge: ring.edgeId, x: ring.x, angle });
         });
+      };
+      if (graph) {
+        // Every alternate edge is visited, not merely the edges reachable along the main route.
+        audit.rings.filter(r => r.localS > 0 || r.distance > 0).forEach(r => expected.add(r));
+        for (const edge of graph.edges) {
+          const edgeLength = routeLength(graph, edge.id), base = groundOffset(graph, edge.id, 0);
+          for (let localS = 0; localS < edgeLength; localS += 800) renderAt(base + localS, edge, localS);
+        }
+      } else if (audit.endless) {
+        // Check the reflected/continued route beyond the finite finish, not only the initial streamed chunk.
+        const lap = raceTrack(id).length;
+        for (const distance of [0, lap - 400, lap + 100, 2 * lap + 100]) renderAt(distance);
+      } else {
+        audit.rings.filter(r => r.distance > 0 && r.distance <= length).forEach(r => expected.add(r));
+        for (let distance = 0; distance < length; distance += 800) renderAt(distance);
       }
-      return { seed, checked: seen.size, expected: race.rings.filter(r => !r.spin && r.distance > 0 && r.distance <= length).length,
-        maxAngle, failures };
+      return { id, mode, seed, windows, checked: [...expected].filter(r => seen.has(r)).length,
+        expected: expected.size, maxAngle, failures };
     } finally { setLayoutSeed(); }
   };
   window.worldTourSweep = async (id, from, to, frames=180) => {
