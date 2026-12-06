@@ -3,6 +3,8 @@
 - [x] Define separately readable thruster and NITRO looks; preserve existing controls, gameplay and VFX budgets. See [design and verification commands](docs/designs/propulsion-light-trails/DESIGN.md).
 - [x] RED → GREEN regression for the per-nozzle optics and bounded chain motion.
 - [x] Follow-up: reduce near-axis shoulder overlap without dimming the beam cores or affecting side-on views. Reviewed matched Coast BOOST and Neon NITRO race frames in Low SwiftShader; focused suite (64), live Preview Studio, typecheck and locked build passed.
+- [x] Void pulse: keep its four nozzle jets under the violet rays and build the rays up with speed (length x0.6–1.3, light x0.6–1.1, helix 1.6–3 Hz; alpha cap unchanged at top speed). RED → GREEN: two Void cases in `tests/propulsion-optics.test.js`; the old "void beams replace the jets" assertion in `tests/sprint-plume.test.js` now holds Void to the same jet profile as every skin. Preview Studio WebGL frame (Chromium/SwiftShader, same camera) compared before/after.
+- [ ] Void pulse: live NITRO veil measurement with Void equipped (`tests/sprint-plume-veil-browser.spec.js` covers the default thruster only) and a race chase capture.
 - [ ] Review exact-commit CI and confirm visual comfort on physical hardware before merging.
 
 # HIGH PRIORITY (P1) — UI/UX improvements from shared design reference (2026-12-02)

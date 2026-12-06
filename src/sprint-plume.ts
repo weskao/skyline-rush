@@ -11,7 +11,7 @@ interface Port { position: readonly number[]; direction: readonly number[]; size
 /** `reach`: jet length (m). `quality`: 0.25 Low, 0.5 Medium, 1 High. `calm`: Reduced Motion or Comfortable.
  *  `tier`: the sprint tier the caller is in (never derived here). `chain`: NITRO chain motion, 0 to 0.4: flow speed only. */
 export interface PlumeFrame { time: number; power: number; nitroMix: number; reach: number; brightness: number; diamonds: number;
-  extreme: number; tail: number; quality: number; enabled: boolean; calm: boolean; voidPulse: boolean; racing: boolean; grounded: boolean; showroom?: boolean;
+  extreme: number; tail: number; quality: number; enabled: boolean; calm: boolean; racing: boolean; grounded: boolean; showroom?: boolean;
   tier?: SprintTierId; chain?: number }
 
 /** The flame in metres behind the nozzle. Fixed: as fat and as bright on Low + Realistic as on High + Extreme, whatever the tail length. */
@@ -169,7 +169,7 @@ export function createSprintPlume(parent: THREE.Object3D, ports: readonly Port[]
       rowOf(THRUSTER_LOOKS[pattern] ?? THRUSTER_LOOKS[0]!, look.value); // a skin with no row yet burns as the first
     },
     update(frame: PlumeFrame): void {
-      const lit = frame.enabled && frame.power > 0.005, on = lit && !frame.voidPulse, power = Math.min(1, frame.power), dim = frame.calm ? 0.6 : 1; // a x3 chain is no bigger
+      const lit = frame.enabled && frame.power > 0.005, on = lit, power = Math.min(1, frame.power), dim = frame.calm ? 0.6 : 1; // a x3 chain is no bigger
       const skinFade = trail > 0 && !frame.calm ? THREE.MathUtils.clamp(frame.nitroMix, 0, 1) : 0; // a trail skin draws its own NITRO flame
       const step = THREE.MathUtils.clamp(frame.time - last, 0, 0.1), id = frame.tier ?? 'idle'; // 0 on the first frame and while `time` is frozen (calm)
       last = frame.time;

@@ -4,6 +4,7 @@ import { AdditiveBlending, Group } from 'three';
 import { REAR_PORTS } from '../src/aero-vfx.js';
 import { createSprintPlume } from '../src/sprint-plume.ts';
 import { createNitroTrail } from '../src/garage-nitro-trail.js';
+import { createVoidPulseBeams } from '../src/garage-void-beams.js';
 
 test('each standard exhaust is attached to its own nozzle with direction-dependent light, not a luminous sheet', () => {
   const parent = new Group();
@@ -41,4 +42,38 @@ test('chaining NITRO speeds the fine filaments without speeding the broad animat
   assert.ok(chained.filamentTime.value > normal.filamentTime.value);
   assert.equal(chained.power.value, normal.power.value);
   assert.ok(chained.trailLength.value > normal.trailLength.value);
+});
+
+test('Void pulse keeps the four individual jet beams under its violet rays, like every other thruster', async () => {
+  const { Scene, Vector3, Mesh, BoxGeometry } = await import('three');
+  const { createAeroVFX } = await import('../src/aero-vfx.js');
+  const { createRace } = await import('../src/game.js');
+  const { vfxSettings } = await import('../src/vfx-settings.ts');
+  const scene = new Scene(), vehicle = new Group();
+  vehicle.userData.body = new Mesh(new BoxGeometry(2, 1, 4));
+  scene.add(vehicle);
+  const vfx = createAeroVFX(scene, vehicle), race = createRace();
+  race.phase = 'racing'; race.player.boosting = true; race.player.speed = 80;
+  vfx.setSkins({ thruster: 'thruster-void' });
+  for (let i = 0; i < 10; i++) vfx.update(race, 0.05, new Vector3(), vfxSettings({}), false);
+  const jets = vehicle.getObjectByName('Rear ports').children.filter(child => child.material?.uniforms?.diamonds);
+  assert.equal(vfx.inspectCosmetics().voidBeams, true, 'the Void rays still draw');
+  assert.ok(jets.length === 4 && jets.every(jet => jet.visible), 'each nozzle keeps its own beam');
+});
+
+test('Void pulse rays build up with car speed: longer, brighter and a faster helix', () => {
+  const run = speed => {
+    const beams = createVoidPulseBeams(new Group(), REAR_PORTS);
+    beams.setSelected(true);
+    beams.update(0, 1, 1, true, speed);
+    beams.update(1, 1, 1, true, speed);
+    return beams.mesh.material.uniforms;
+  };
+  const crawl = run(20), top = run(88), parked = run(0);
+  assert.ok(top.surge.value > crawl.surge.value && crawl.surge.value > parked.surge.value);
+  assert.equal(top.surge.value, 1);
+  assert.ok(top.time.value > crawl.time.value, 'the helix travels faster at speed');
+  const shader = createVoidPulseBeams(new Group(), REAR_PORTS).mesh.material;
+  assert.match(shader.vertexShader, /surge/, 'the rays lengthen with speed');
+  assert.match(shader.fragmentShader, /surge/, 'the rays brighten with speed');
 });

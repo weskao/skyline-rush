@@ -45,7 +45,7 @@ instanced nozzle flare, plus one road glow. Every part blends additively: the ex
 
 - **Solid core bar (2026-11-16, removed).** An instanced core tube per nozzle (9 cm wide, 1.8 m long, normal blending,
   alpha 0.85) was added so daylight could not wash the exhaust out. Seen from the chase camera or the Garage it read as
-  a solid grey bar inside each nozzle ring on the Standard, Ion and Plasma thrusters (Void pulse hides the jets). The
+  a solid grey bar inside each nozzle ring on the Standard, Ion and Plasma thrusters (Void pulse then hid the jets). The
   fat additive jet already carries the visibility on its own, so the core is gone. Never put a normal-blended mesh in
   the plume. Guard: `tests/sprint-plume.test.js` (*no solid bar in the nozzle*).
 
@@ -71,7 +71,11 @@ instanced nozzle flare, plus one road glow. Every part blends additively: the ex
   - **The image ships in every build.** `public/feature-assets/nitro-flame/flame-noise.png` (293,450 bytes,
     requested once when the first exhaust is created) sits outside `garage-vfx-skins/`, which the locked build
     deletes. Guard: `tests/nitro-flame-texture.test.js` (*the path ships in the locked build*).
-  - **Void pulse hides the jets** (its beams, `src/garage-void-beams.js`), so its row shows only where the jets do.
+  - **Void pulse keeps the jets (2026-12-06).** Hiding them left Void as faint rays with no shafts beside the
+    other thrusters; now its row and `THRUSTER_BEAMS` entry draw like the others and the rays of
+    `src/garage-void-beams.js` sit over them. The rays build with speed (`surge` = speed / `MAX_SPEED`: length
+    x0.6 to x1.3, light x0.6 to x1.1, helix 1.6 to 3 Hz), and their alpha cap stays at the old .55 at top speed,
+    so stacking on the jets adds no glare. Guard: `tests/propulsion-optics.test.js` (*Void pulse* x2).
 
 ## Looks (data: `src/sprint-plume-looks.ts`)
 
@@ -94,7 +98,7 @@ its `SprintTierId`. Colour stays in `src/garage-skin-palette.ts` and the `:root`
 | Low (quality 0.25) | on, full light (no bloom) | on | off |
 | Medium, High | on | on | on |
 | Airborne, or not racing (Garage, Home) | on | on | off |
-| Void pulse skin | off (its beams) | on | as above |
+| Void pulse skin | on, under its violet rays | on | as above |
 | Reduced Motion / Comfortable (`calm`) | on, both clocks frozen (the flame holds one still shape) | x0.6, no flicker | off for NITRO, x0.6 for BOOST |
 | Parked showroom (Garage Home, phase `ready`) | BOOST tier, or NITRO while a trail skin previews | on | off |
 | Showroom that drives a racing car (Garage Inspect, Coming Soon; phase `racing`) | the driver's tier, as in a race | on | off |

@@ -9,7 +9,7 @@ Make the four rear nozzles legible as individual light sources in chase and Insp
 | Standard thruster | Cool, separate beams with a steady near-nozzle highlight and a broken shoulder |
 | Ion | Tightest cyan shaft, with faster-looking fine filaments |
 | Plasma | Warmer, broader braided shoulder; retain dark gaps between jets |
-| Void | Tapered violet rays with a soft helix on a steady shaft |
+| Void | Its own per-nozzle shafts (like the other thrusters) under tapered violet rays with a soft helix; the rays grow longer, brighter and faster with car speed, capped at the earlier brightness |
 | Standard NITRO | Gold-tinted shared exhaust and existing world-space wake |
 | Cyan / Gold / Crimson / Nebula | Long thin filament / slow amber bands / soft red segments / violet double ribbons |
 
