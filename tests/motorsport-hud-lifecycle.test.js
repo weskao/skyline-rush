@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
-import { createAnimationGate, setHiddenIfChanged, setTextIfChanged } from '../src/hud-dom.ts';
+import { createAnimationGate, createSpeedReadoutUpdater, setHiddenIfChanged, setTextIfChanged } from '../src/hud-dom.ts';
 
 const source = readFileSync(new URL('../src/race-hud.ts', import.meta.url), 'utf8');
 function extract(start, end) {
@@ -63,13 +63,17 @@ test('rank change cue resets on solo/rival field transitions and still animates 
   const ui = { speed: {}, position: { dataset: {} } };
   const arrow = { dataset: {}, hidden: true, setAttribute() {} };
   const motion = { count: 0, animate() { this.count++; }, cancel() { this.count = 0; } };
-  const update = new Function('ui', 'speedNeedle', 'setHudText', 'setTransformIfChanged', 'MAX_SPEED',
+  const needle = { style: { transform: '' } };
+  const update = new Function('ui', 'updateSpeedReadout', 'setHudText',
     'racePosition', 'positionChange', 'positionMotion', 'motionOptions', 'L', 'setHudHidden',
     'let positionRace, previousPosition = null, positionUntil = 0, positionRivals = -1;\n' +
     extract('  function updateSpeedAndPosition(', '  function updateProgress(') + '\nreturn updateSpeedAndPosition;')
-    (ui, {}, setTextIfChanged, () => {}, 72, race => race.position, arrow, motion, () => ({}), {}, setHiddenIfChanged);
+    (ui, createSpeedReadoutUpdater(ui.speed, needle, 102), setTextIfChanged,
+      race => race.position, arrow, motion, () => ({}), {}, setHiddenIfChanged);
   const race = { phase: 'racing', rivals: [1, 2, 3], position: 3 }, car = { speed: 30 };
   update(0, race, car, false);
+  assert.equal(ui.speed.textContent, '108');
+  assert.match(needle.style.transform, /^rotate\(.+deg\)$/);
   race.position = 2; update(.1, race, car, false);
   assert.equal(arrow.hidden, false);
   assert.equal(ui.position.dataset.direction, 'gained');
