@@ -2,7 +2,7 @@
 import CollectibleIcon from './CollectibleIcon.vue';
 import { computed, inject, nextTick, ref, watch } from 'vue';
 import GarageArtworkImage from './GarageArtworkImage.vue';
-import GarageArtworkTile from './GarageArtworkTile.vue';
+import GarageBadgeShowcase from './GarageBadgeShowcase.vue';
 import { GARAGE_SKINS, SKIN_CATEGORIES, skinAccentHue, skinArtwork } from './garage-skin-catalog.ts';
 import GarageSkinCardFace from './GarageSkinCardFace.vue';
 import { garageSkinState, garageSkinEntry, selectGarageSkin, equipGarageSkin, selectedGarageSkins, currentGarageSkins } from './garage-skin-runtime.ts';
@@ -17,36 +17,6 @@ const props = defineProps<{ locale: string; active?: boolean }>();
 const driftPreview = ref<HTMLElement>();
 const showingDrift = ref(false);
 watch(() => props.active, active => { if (!active) showingDrift.value = false; });
-
-// Source-only cosmetic status and rarity icon gallery. These artworks do not
-// create a badge, inventory entitlement, artificial rarity or monetary offer.
-const badgeArt = ['badge-equipped', 'badge-favorite', 'badge-limited', 'badge-locked',
-  'badge-new', 'badge-trial', 'rarity-common', 'rarity-rare', 'rarity-epic',
-  'rarity-legendary', 'rarity-mythic'] as const;
-const badgeNames: Record<(typeof badgeArt)[number], readonly [string, string]> = {
-  'badge-equipped': ['Equipped badge', '已裝備徽章'],
-  'badge-favorite': ['Favorite badge', '收藏徽章'],
-  'badge-limited': ['Limited badge', '限定徽章'],
-  'badge-locked': ['Locked badge', '未解鎖徽章'],
-  'badge-new': ['New badge', '新款徽章'],
-  'badge-trial': ['Trial badge', '試用徽章'],
-  'rarity-common': ['Common rarity', '普通稀有度'],
-  'rarity-rare': ['Rare rarity', '稀有等級'],
-  'rarity-epic': ['Epic rarity', '史詩等級'],
-  'rarity-legendary': ['Legendary rarity', '傳說等級'],
-  'rarity-mythic': ['Mythic rarity', '神話等級'],
-};
-const badgeLabel = (id: (typeof badgeArt)[number], locale: string): string =>
-  badgeNames[id][locale === 'zh-TW' ? 1 : 0];
-const nativePngBadges = new Set(['badge-equipped', 'badge-favorite', 'badge-limited']);
-const badgeSrc = (id: string) =>
-  `${import.meta.env.BASE_URL}feature-assets/garage-vfx-skins/raster/${id}@3x.${nativePngBadges.has(id) ? 'png' : 'webp'}`;
-const badgeTone: Record<(typeof badgeArt)[number], 'cyan' | 'magenta' | 'gold' | 'slate' | 'azure' | 'amber' | 'red'> = {
-  'badge-equipped': 'cyan', 'badge-favorite': 'magenta', 'badge-limited': 'gold',
-  'badge-locked': 'slate', 'badge-new': 'amber', 'badge-trial': 'gold',
-  'rarity-common': 'slate', 'rarity-rare': 'azure', 'rarity-epic': 'magenta',
-  'rarity-legendary': 'gold', 'rarity-mythic': 'red',
-};
 
 const categoryNames: Record<SkinCategory, { en: string; 'zh-TW': string }> = {
   thruster: { en: 'Thruster', 'zh-TW': '推進器' },
@@ -174,15 +144,7 @@ const statusText = (id: SkinId, locale: string) => {
         </li>
       </ul>
     </div>
-    <section id="garage-vfx-art-badges" class="garage-art-showcase" :aria-label="locale === 'zh-TW' ? '徽章與稀有度素材展示' : 'Badge and rarity art preview'">
-      <h4>{{ locale === 'zh-TW' ? '徽章與稀有度 · 素材展示' : 'Badges and rarity · art reference' }}</h4>
-      <p class="garage-vfx-message">{{ locale === 'zh-TW' ? '僅展示 3× 原始素材，不代表已擁有、限時活動或已解鎖稀有度。' : 'Artwork reference only. No ownership, time-limited event or rarity entitlement is implied.' }}</p>
-      <div class="garage-art-badges">
-        <GarageArtworkTile v-for="id in badgeArt" :key="id" :id="id"
-          :label="badgeLabel(id, locale)" :src="badgeSrc(id)"
-          :tone="badgeTone[id]" :restored="true" />
-      </div>
-    </section>
+    <GarageBadgeShowcase :locale="locale" />
     <p class="garage-vfx-message" role="status">{{ locale === 'zh-TW' ? '特效僅改變外觀，不影響速度、獎勵或舊有車漆。' : 'Cosmetics only. Speed, rewards and existing paints are unchanged.' }}</p>
   </section>
 </template>
@@ -331,17 +293,6 @@ const statusText = (id: SkinId, locale: string) => {
 @media (hover: none) {
   .garage-vfx-category li.garage-skin-card:active { transform: scale(.99); }
 }
-.garage-art-showcase { margin: 18px 0 10px; padding-top: 14px; border-top: 1px solid #46688b; }
-.garage-art-showcase h4 { color: #d4ddff; letter-spacing: .04em; }
-/* 104px = 88px art frame + 7px card padding + borders: three badges fit the 328px list of a 360px phone. */
-.garage-art-badges {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 104px), 1fr));
-  gap: 6px;
-  align-items: stretch;
-}
-.garage-art-showcase { min-width: 0; }
-.garage-art-showcase h4 { margin-bottom: 10px; }
 @media (prefers-reduced-motion: reduce), (prefers-reduced-data: reduce) {
   .garage-vfx-catalog *, .garage-vfx-catalog *::after { animation: none !important; transition: none !important; }
 }
