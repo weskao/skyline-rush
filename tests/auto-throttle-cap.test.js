@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRace, startRace, stepRace, MAX_SPEED } from '../src/game.js';
+import { createRace, startRace, stepRace, requestRaceReset, MAX_SPEED, TRICK_ROLL_TIME } from '../src/game.js';
 import { AUTO_MAX_SPEED, BOOST_CAP_BONUS } from '../src/drive-rules.ts';
 import { prepareTutorialInput } from '../src/interactive-tutorial.ts';
 
@@ -60,6 +60,61 @@ test('both steering directions restore AUTO cruising and restart the five-second
   assert.equal(race.player.speed, MAX_SPEED, 'right input starts a fresh grace period');
   drive(1, {}, true, race);
   assert.equal(race.player.speed, AUTO_MAX_SPEED, 'another idle period reapplies the penalty');
+});
+
+test('powered flight restores 317 km/h on AUTO without BOOST or NITRO', () => {
+  const race = racing();
+  drive(8, {}, true, race);
+  assert.equal(race.player.speed, AUTO_MAX_SPEED);
+  drive(0.8, { fly: true }, true, race);
+  assert.ok(race.player.thrusting && race.player.altitude > 0);
+  assert.equal(Math.round(race.player.speed * 3.6), 317);
+  drive(6, {}, true, race);
+  assert.equal(race.player.speed, AUTO_MAX_SPEED, 'coasting after releasing FLY becomes idle');
+  assert.equal(race.player.nitroUses, 0);
+});
+
+test('a short drift restores 317 km/h after release without any speed bonus', () => {
+  const race = racing();
+  drive(8, {}, true, race);
+  assert.equal(race.player.speed, AUTO_MAX_SPEED);
+  drive(0.3, { brake: true, steer: 1 }, true, race);
+  assert.equal(race.player.drift?.dir, 1);
+  drive(0.8, {}, true, race);
+  assert.equal(race.player.drift, null);
+  assert.equal(race.player.miniBoostEvent, null, 'this drift is too short to earn a speed bonus');
+  assert.equal(race.player.nitroUses, 0);
+  assert.equal(Math.round(race.player.speed * 3.6), 317);
+});
+
+test('an airborne barrel roll counts until the rotation completes', () => {
+  const race = racing();
+  drive(8, {}, true, race);
+  assert.equal(race.player.speed, AUTO_MAX_SPEED);
+  drive(0.8, { fly: true }, true, race);
+  drive(0.1, { steer: -1 }, true, race);
+  drive(1 / 60, { steer: 1 }, true, race);
+  assert.equal(race.player.trick?.done, false);
+
+  drive(TRICK_ROLL_TIME + 4.8, {}, true, race);
+  assert.equal(race.player.nitroUses, 0);
+  assert.equal(race.player.miniBoostEvent, null);
+  assert.equal(Math.round(race.player.speed * 3.6), 317, 'the grace period begins when the roll ends');
+  drive(0.8, {}, true, race);
+  assert.equal(race.player.speed, AUTO_MAX_SPEED);
+});
+
+test('manually resetting the vehicle restarts the AUTO grace period', () => {
+  const race = racing();
+  drive(8, {}, true, race);
+  assert.equal(race.player.speed, AUTO_MAX_SPEED);
+  assert.equal(requestRaceReset(race), true);
+  for (let frame = 0; frame < 600 && race.player.recovery; frame++) drive(1 / 60, {}, true, race);
+  assert.ok(!race.player.recovery, 'the vehicle has returned to the road');
+  drive(4, {}, true, race);
+  assert.equal(Math.round(race.player.speed * 3.6), 317);
+  drive(4, {}, true, race);
+  assert.equal(race.player.speed, AUTO_MAX_SPEED);
 });
 
 test('holding the throttle yourself lifts the AUTO cap to the normal one', () => {

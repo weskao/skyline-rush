@@ -12,10 +12,11 @@ export const BOOST_ACCEL = 12; // m/s² on top of the throttle
 export const NITRO_ACCEL = 40; // m/s² on top of the throttle
 export const OVER_CAP_DECEL = 18; // m/s² shed while above the current cap
 
-interface AutoThrottleInput { autoThrottle?: boolean; fly?: boolean; boost?: boolean; nitro?: boolean }
+interface AutoThrottleInput { autoThrottle?: boolean; brake?: boolean; fly?: boolean; boost?: boolean; nitro?: boolean }
 
-export function playerSpeedLimit(car: { speed: number; autoIdleTime?: number }, input: AutoThrottleInput, steer: number, nitro: boolean, boosted: boolean, dt: number): number {
-  const idle = input.autoThrottle === true && steer === 0 && !input.fly && !input.boost && !input.nitro;
+export function playerSpeedLimit(car: { trick?: { done: boolean } | null; autoIdleTime?: number }, input: AutoThrottleInput, steer: number, nitro: boolean, boosted: boolean, dt: number): number {
+  const rolling = car.trick?.done === false;
+  const idle = input.autoThrottle === true && steer === 0 && !input.brake && !input.fly && !input.boost && !input.nitro && !rolling;
   // Keep manual-only race state identical for deterministic replays.
   const autoIdleTime = idle ? Math.min(AUTO_IDLE_SECONDS, (car.autoIdleTime ?? 0) + dt) : 0;
   if (idle || car.autoIdleTime) car.autoIdleTime = autoIdleTime;

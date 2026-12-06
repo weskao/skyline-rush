@@ -14,7 +14,10 @@
 
 - [x] Make the AUTO penalty depend on five continuous racing seconds without driving input. Steering and other driving inputs reset the timer and restore the normal 88 m/s cruise cap. The existing deceleration brings idle AUTO down to 80 m/s.
 - [x] `node --test tests/auto-throttle-cap.test.js` failed on both new cases with the old cap (80 m/s where 88 m/s was expected). Both pass with the shared fix, including pause and Coast, Sky Spiral and Tokyo at 30/60/120 Hz. Typecheck, module-size and production build passed.
-- [ ] Complete `make verify`, desktop and touch WebGL driving evidence, and `quality-gate` for the pushed commit. Physical-phone handling still needs a device check.
+- [x] Flight, barrel roll, drift and manual vehicle reset can all restore 317 km/h on AUTO without BOOST or NITRO. Begin the five-second idle window after the roll completes.
+- [x] Maneuver TDD against `369441f6` reproduced two failures at 288 km/h instead of 317 km/h. The updated AUTO, race, cross-track drift and steering, recovery and module-size suites pass 166/166. Typecheck and the locked production build pass.
+- [x] Chrome WebGL on Coast Free Drive verified flight, barrel roll and drift with desktop keyboard (1280×720) and emulated touch (390×844 and 844×390). About 5.5 seconds after the flick, the old build was at 288 km/h and the fix held 317 km/h in all three layouts. Flight and short drift recovered 317 km/h with zero NITRO uses or mini boosts. Logs and before/after frames are in `.artifacts/auto-idle-verification/`.
+- [ ] Complete `make verify`, exact-commit GitHub `quality-gate` and physical-phone checks.
 
 # CI repair — shared selection and HUD regressions (2026-11-30)
 

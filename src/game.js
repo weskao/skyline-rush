@@ -232,8 +232,8 @@ export function requestRaceReset(race) {
   if (race.phase !== 'racing' || car.recovery) return false;
   const span = car.span && race.sections.find(section => section.span && car.distance < section.to && car.distance >= section.from);
   const distance = Math.min(car.distance, safeRoadDistance(race, span ? span.from : car.distance - RESET_BACKTRACK));
-  const seat = race.course ? courseResetSeat(race.course) : { distance };
-  startRoadRecovery(car, seat, car.distance, race.elapsed, GAP_SLOWDOWN, 'reset');
+  if (car.autoIdleTime) car.autoIdleTime = 0;
+  startRoadRecovery(car, race.course ? courseResetSeat(race.course) : { distance }, car.distance, race.elapsed, GAP_SLOWDOWN, 'reset');
   return true;
 }
 
