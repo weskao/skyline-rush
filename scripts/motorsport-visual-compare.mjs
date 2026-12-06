@@ -100,6 +100,57 @@ function loadColorReference(group, base, head) {
   return { group, cases, sourceSha: proof.sourceSha };
 }
 
+
+const reviewedSelectors = {
+  modes: ['#intro', ...modeGalleryGeometrySelectors],
+  tracks: ['#track-chooser', '.track-select', '.track-chooser-footer',
+    '[data-track="coast"]', '#track-choose-confirm', '#track-choose-map'],
+  race: ['.speed-number'],
+  countdown: ['.telemetry', '#countdown', '#countdown-number', '#countdown-label'],
+  results: ['.overlay-content', '.overlay-summary', '.overlay-actions', '#overlay-title', '#result-stats',
+    '#again-button', '#choose-track'],
+  'results-ordinary': ['.overlay-content', '.overlay-summary', '.overlay-actions', '#overlay-title', '#result-stats',
+    '#again-button'],
+  settings: ['#settings-panel', '#settings-audio', '#settings-close'],
+  studio: ['#garage-studio-back'],
+  pause: ['.overlay-content', '.overlay-summary', '.overlay-actions', '#resume-button', '#again-button'],
+};
+
+function reviewedBoxEntries(reference) {
+  const allowed = Object.hasOwn(reviewedSelectors, reference.surface) ? reviewedSelectors[reference.surface] : [];
+  const entries = Object.entries(reference.boxes ?? {});
+  return entries.length && entries.every(([selector, box]) => allowed.includes(selector) && validColorBox(box))
+    ? entries : null;
+}
+
+// Apply only the audited coordinates onto existing expected bounds. The regular
+// comparator still enforces scene identity, visibility and the .015 threshold.
+export function withReviewedGeometry(before, reference) {
+  if (!reference || !compareVisualRecord(before, reference).matched) return null;
+  const entries = reviewedBoxEntries(reference);
+  if (!entries || entries.some(([selector]) => !Object.hasOwn(before.boxes, selector))) return null;
+  return { ...before, boxes: { ...before.boxes, ...Object.fromEntries(entries) } };
+}
+
+function loadReviewedGeometry(base, head, mode, modesSha, expected) {
+  if (mode !== 'preserve-current') return null;
+  const review = JSON.parse(readFileSync(new URL('./motorsport-visual-reviewed-bounds.json', import.meta.url), 'utf8'));
+  if (base !== review.preservationSha || modesSha !== review.modeGallerySha) return null;
+  if (!/^[0-9a-f]{40}$/.test(review.sha) || [head, base, modesSha].includes(review.sha)) {
+    throw Error('Reviewed bounds must come from an independent visual capture.');
+  }
+  const byScene = new Map();
+  for (const record of review.records) {
+    const key = `${record.viewport.width}x${record.viewport.height}/${record.locale}`;
+    const scene = `${key}/${record.surface}`;
+    if (!expected.has(key) || byScene.has(scene) || !reviewedBoxEntries(record)) {
+      throw Error('Invalid or duplicate reviewed bounds: ' + scene);
+    }
+    byScene.set(scene, record);
+  }
+  return { sha: review.sha, sourceRun: review.sourceRun, byScene };
+}
+
 // Help reviewers distinguish an intentional layout change from unrelated movement, without changing the gate.
 export function geometryMeasurements(before, after, selectors) {
   const bounds = ({ boxes, viewport }, selector) => {
@@ -169,11 +220,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   const colorReferences = mode === 'preserve-current' && base === '4e907434cdab9ff80515df560c9756b443c3d544'
     ? colorGroups.map(group => loadColorReference(group, base, head)) : [];
+  const reviewed = loadReviewedGeometry(base, head, mode, modesSha, expected);
   let review = 0, incomplete = 0;
   console.log('# Motorsport structural geometry evidence');
   if (modesSha) console.log('Only redesigned mode gallery bounds reference ' + modesSha + '; Home and Start use the preservation baseline.');
   if (portraitResultsLabel) console.log('Only redesigned portrait Results bounds reference ' + portraitResultsLabel + '; landscape, desktop and pause use the preservation baseline.');
   for (const { group, sourceSha } of colorReferences) console.log('Only ' + group.label + ' use the color-board reference ' + sourceSha + '.');
+  if (reviewed) console.log('Use only owner-reviewed bounds in ' + reviewed.byScene.size + ' scenes from ' + reviewed.sha +
+    ' (visual run ' + reviewed.sourceRun + '); other bounds, visibility and tolerances are unchanged.');
   console.log('Baseline ' + base + ', candidate ' + head + '. Software WebGL; screenshots and camera/simulation metadata require review, not a pixel similarity score.');
   for (const key of expected) {
     const x = a.get(key), y = b.get(key);
@@ -196,6 +250,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (color) {
         before = withColorGeometry(color.group, before, color.cases.get(key)?.find(record => record.surface === surface));
         if (!before) { incomplete++; console.log('- Missing or unmatched ' + color.group.name + ' color reference: ' + key + '/' + surface); continue; }
+      }
+      const approved = reviewed?.byScene.get(`${key}/${surface}`);
+      if (approved) {
+        before = withReviewedGeometry(before, approved);
+        if (!before) { incomplete++; console.log('- Missing or unmatched reviewed bounds: ' + key + '/' + surface); continue; }
       }
       const result = compareVisualRecord(before, after, mode);
       const desktopGate = key.startsWith('1440x900/') && required.has(surface);

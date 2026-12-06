@@ -161,3 +161,20 @@ test('portrait Garage anchors only its moved dock, catalog and showroom on the r
   const otherViewport = { width: 320, height: 568, dpr: 1 };
   assert.equal(withPortraitGarageGeometry({ ...before, viewport: otherViewport }, { ...reference, viewport: otherViewport }), null);
 });
+
+test('approved snapshots update only listed bounds and still catch shifts, missing controls and metadata drift', async () => {
+  const { withReviewedGeometry } = await import('../scripts/motorsport-visual-compare.mjs');
+  const chosen = '#track-choose-confirm';
+  const stable = '#track-choose-map';
+  const old = { ...baseline, surface: 'tracks', boxes: { [chosen]: box(), [stable]: box() } };
+  const review = { ...old, boxes: { [chosen]: box(.3) } };
+  const proof = withReviewedGeometry(old, review);
+  assert.deepEqual(compareVisualRecord(proof, { ...old, boxes: { [chosen]: box(.306), [stable]: box() } }, 'preserve-current').changes, []);
+  assert.deepEqual(compareVisualRecord(proof, { ...old, boxes: { [chosen]: box(.32), [stable]: null } }, 'preserve-current').changes, [chosen, stable]);
+  assert.deepEqual(compareVisualRecord(proof, { ...old, boxes: { [chosen]: null, [stable]: box(.03) } }, 'preserve-current').changes, [chosen, stable]);
+  assert.equal(withReviewedGeometry(old, { ...review, locale: 'zh-TW' }), null);
+  assert.equal(withReviewedGeometry(old, { ...review, boxes: { [chosen]: null } }), null);
+  assert.equal(withReviewedGeometry(old, { ...review, boxes: { '#other': box() } }), null);
+  assert.equal(withReviewedGeometry(old, { ...review, boxes: { '.track-select': box() } }), null);
+  assert.equal(withReviewedGeometry(baseline, { ...review, surface: 'home' }), null);
+});

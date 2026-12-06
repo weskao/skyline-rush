@@ -494,3 +494,8 @@ Source owners / review entry points: CloudSavePanel.vue / ConfirmDialog.vue / sh
 - [x] Reproduce the jump in a live Classic race: BOOST shrank the desktop gauge from 254.16px to 240px, moved the digits/unit and hid the reference rim.
 - [x] Keep the shared responsive face and live marks active across BOOST, NITRO and combined. Only the existing sprint palette and caption change; no new draw calls, runtime work or assets.
 - [ ] Complete exact-revision CI and device acceptance. The new browser regression exercises the actual sprint ladder with desktop, phone portrait/landscape, tablet and an emulated hinge.
+
+### 2026-12-06 — Scoped visual acceptance
+
+- [x] Review and record only the owner-approved structural bounds. [Scope, screenshots and independent replay](reviewed-visual-preservation.md). No change to concept art, original comparator, or tolerance.
+- [ ] Confirm the hosted visual comparison and record exact revision evidence after the scoped refresh; this is branch acceptance, not physical-device or release approval.
