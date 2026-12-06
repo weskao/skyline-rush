@@ -3,6 +3,8 @@
 // hooks (the production bundle exposes no race state).
 // Run: node scripts/capture-tokyo-relief.mjs <before|after> [station | A2300 | name=eye>target ... | car:4100 | time:37]
 // "car:4100" holds the car there under free-camera views; "time:37" holds race time (the deck train runs on it).
+// Optional: view:desktop|portrait|landscape (phone views 390x844 / 844x390 at DPR 3, touch), tier:low|medium|high|ultra,
+// out:<folder relative to the repo> (default the relief-pass folder).
 // "A2300" / "B7600" put the car on that shortcut at the main-road station, chase camera as driven.
 import { createServer } from 'vite';
 import { chromium } from '@playwright/test';
@@ -11,14 +13,22 @@ import { fileURLToPath } from 'node:url';
 import { clickLobbyOption } from '../tests/helpers/home-lobby.js';
 
 const [label = 'after', ...only] = process.argv.slice(2);
-const out = fileURLToPath(new URL('../docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/relief-pass/', import.meta.url));
+const text = key => only.find(arg => arg.startsWith(`${key}:`))?.slice(key.length + 1);
+const folder = (text('out') ?? 'docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/relief-pass').replace(/\/?$/, '/');
+const out = fileURLToPath(new URL(`../${folder}`, import.meta.url));
 mkdirSync(out, { recursive: true });
-const STATIONS = [300, 700, 1000, 2000, 2800, 3800, 4870, 5000, 5600, 7600, 8500];
+const VIEWS = { desktop: { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 },
+  portrait: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
+  landscape: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } };
+const view = VIEWS[text('view') ?? 'desktop'], tier = text('tier') ?? 'high';
+if (!view || !['low', 'medium', 'high', 'ultra'].includes(tier)) throw new Error('Bad view: or tier: argument');
+// Any bare number argument (e.g. 4780) is one more station.
+const STATIONS = [...new Set([300, 700, 1000, 2000, 2800, 3800, 4870, 5000, 5600, 7600, 8500, ...only.filter(arg => /^\d+$/.test(arg)).map(Number)])];
 // The deck view: 4,900 m, 7 m above the road, 2 m right of centre, looking along the deck at the train's tail end at its station.
 const DECK = { name: 'deck-4900', at: 4900, lateral: 2, height: 7, target: { at: 5010, lateral: -3, height: 7.2 } };
 // More free-camera views, "name=at,lateral,height>at,lateral,height" (eye > target), e.g. stub-340=318,3,2.2>344,24,7.
-const eyeOf = text => { const [at, lateral, height] = text.split(',').map(Number); return { at, lateral, height }; };
-const option = key => { const arg = only.find(text => text.startsWith(`${key}:`)); return arg ? Number(arg.slice(key.length + 1)) : undefined; };
+const eyeOf = pose => { const [at, lateral, height] = pose.split(',').map(Number); return { at, lateral, height }; };
+const option = key => { const value = text(key); return value === undefined ? undefined : Number(value); };
 const car = option('car'), time = option('time');
 const FREE = only.filter(arg => arg.includes('=')).map(arg => {
   const [name, pose] = arg.split('='), [eye, target] = pose.split('>').map(eyeOf);
@@ -32,15 +42,15 @@ let browser;
 try {
   await server.listen();
   browser = await chromium.launch({ channel: 'chrome', headless: true });
-  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, reducedMotion: 'reduce', locale: 'en-US' });
-  await context.addInitScript(() => {
+  const context = await browser.newContext({ ...view, reducedMotion: 'reduce', locale: 'en-US' });
+  await context.addInitScript(tier => {
     sessionStorage.setItem('skyline-rush-startup-skip', '1');
     localStorage.setItem('skyline-rush-guide-seen', '1');
     localStorage.setItem('skyline-rush-whats-new-seen-v1', '999.0.0');
     localStorage.setItem('skyline-rush-unlocked', JSON.stringify(['coast', 'tokyo']));
-    localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'high', preset: 'cinematic', comfortable: true,
-      bloom: 0.3, motionBlur: 0, afterimages: 0, shake: 0 }));
-  });
+    localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: tier === 'ultra' ? 'high' : tier, ultra: tier === 'ultra', preset: 'cinematic',
+      comfortable: true, bloom: 0.3, motionBlur: 0, afterimages: 0, shake: 0 }));
+  }, tier);
   for (const [file, anchor, replacement] of [
     ['main.js', 'let race = createRace();', 'let race = createRace(); window.gameplay = { get race() { return race; } };'],
     ['world.js', 'scene.add(player);', 'scene.add(player); window.gameScene = { scene, player, renderer, camera, composer };'],
