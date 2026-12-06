@@ -2,6 +2,60 @@ import { writeFile } from 'node:fs/promises';
 import { test, expect, gotoHome, openGarage } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 
+test('desktop Garage selection uses only the angled face and preserves keyboard focus', async ({ page }, info) => {
+  test.setTimeout(ciTimeout(60_000));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ forcedColors: 'none', reducedMotion: 'reduce' });
+  await gotoHome(page);
+  await openGarage(page);
+
+  const nav = page.locator('#garage-desktop-nav .garage-section-nav');
+  const cars = nav.locator('[data-garage-section="cars"]');
+  const paints = nav.locator('[data-garage-section="paints"]');
+  await expect(cars).toHaveAttribute('aria-pressed', 'true');
+  await cars.click();
+  const face = button => button.evaluate(el => {
+    const style = getComputedStyle(el);
+    const angle = getComputedStyle(el, '::before');
+    return {
+      border: style.borderTopColor,
+      background: style.backgroundImage,
+      shadow: style.boxShadow,
+      angled: angle.clipPath.startsWith('polygon('),
+      accent: angle.boxShadow,
+    };
+  });
+  if (process.env.MOTORSPORT_VISUAL) {
+    await nav.screenshot({ path: info.outputPath('garage-desktop-categories.png'), scale: 'css' });
+  }
+  expect(await face(cars)).toMatchObject({
+    border: 'rgba(0, 0, 0, 0)', background: 'none', shadow: 'none', angled: true,
+  });
+  expect((await face(cars)).accent).not.toBe((await face(paints)).accent);
+  expect((await cars.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  const unfocusedPaint = (await face(paints)).accent;
+  await page.keyboard.press('Tab');
+  await expect(paints).toBeFocused();
+  await expect(paints).toHaveCSS('outline-style', 'none');
+  expect((await face(paints)).accent).not.toBe(unfocusedPaint);
+  await page.keyboard.press('Space');
+  await expect(paints).toHaveAttribute('aria-pressed', 'true');
+  await expect(cars).toHaveAttribute('aria-pressed', 'false');
+  expect(await cars.evaluate(el => el.matches(':hover'))).toBe(true);
+  expect(await face(cars)).toMatchObject({
+    border: 'rgba(0, 0, 0, 0)', shadow: 'none', angled: true,
+  });
+  expect(await cars.evaluate(el => getComputedStyle(el, '::before').filter)).toBe('brightness(1.2)');
+  expect(await face(paints)).toMatchObject({
+    border: 'rgba(0, 0, 0, 0)', background: 'none', shadow: 'none', angled: true,
+  });
+  if (process.env.MOTORSPORT_VISUAL) {
+    await nav.screenshot({ path: info.outputPath('garage-desktop-keyboard-selection.png'), scale: 'css' });
+  }
+  await page.emulateMedia({ forcedColors: 'active' });
+  await expect(paints).toHaveCSS('outline-style', 'solid');
+});
+
 test('desktop Cars keeps the live showroom between Home’s top navigation and the bottom car dock', async ({ page }, info) => {
   test.setTimeout(ciTimeout(90_000));
   await page.setViewportSize({ width: 1440, height: 900 });
