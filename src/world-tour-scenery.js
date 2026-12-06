@@ -1,12 +1,14 @@
 import { blocksTokyoShortcut } from './tokyo-shortcuts.ts';
 import * as THREE from 'three';
 import { RACE_TRACKS, ROAD_LIMIT } from './game.js';
-import { clashDepth, footprintBoxes, partBoxes, placedSlabs, TOKYO_CLASH_TOLERANCE } from './tokyo-clash.ts';
+import { clashDepth, TOKYO_CLASH_TOLERANCE } from './tokyo-clash.ts';
 import { trackPoint, trackFrame } from './track-paths.ts';
 import { detailModels } from './world-tour-details.js';
 import { isTokyoLandmarkDistrict, isTokyoStationDistrict } from './tokyo-layout.ts';
 import { createTokyoStreets } from './tokyo-streets.ts';
 export { DETAIL_KINDS, detailSetPlan } from './world-tour-details.js';
+import { tokyoPropSlabs } from './tokyo-prop-slabs.js';
+export { tokyoPropsApart, tokyoPropSlabs, tokyoRunOnShifts, tokyoSpanSlabs } from './tokyo-prop-slabs.js';
 
 // Absolute distance anchors: reusing a chunk never restarts an animation or
 // causes the same roadside block to jump back to the camera.
@@ -139,14 +141,6 @@ export function propParts(kind) {
 export const PROP_REACH = ROAD_LIMIT + .85;
 export const isSolidProp = item => propParts(item.kind).some(b =>
   item.side * item.offset + b.max.x * item.size > -PROP_REACH && item.side * item.offset + b.min.x * item.size < PROP_REACH);
-// Medium and High draw these Tokyo kit pieces in place of the procedural prop, so both shapes count.
-const TOKYO_ROADSIDE = { vending: 'street_vending', 'tokyo-lamp': 'street_lamp' };
-/** Two streamed Tokyo props stand apart (they may touch). */
-export const tokyoPropsApart = (a, b) => clashDepth(tokyoPropSlabs(a), tokyoPropSlabs(b)) <= TOKYO_CLASH_TOLERANCE;
-/** World slabs of a streamed Tokyo prop as the procedural kit or the GLB roadside piece draws it. */
-export const tokyoPropSlabs = item => placedSlabs({ at: item.distance, lateral: item.side * item.offset,
-  scale: [item.size, item.size, item.size] },
-[...partBoxes(propParts(item.kind)), ...(TOKYO_ROADSIDE[item.kind] ? footprintBoxes(TOKYO_ROADSIDE[item.kind]) : [])]);
 /** Placement-only clearance for streamed props. The race's solid objects stay on the main road. */
 export function blocksTokyoBranch(item) {
   const frame = trackFrame('tokyo', item.distance, true), lateral = item.side * item.offset;

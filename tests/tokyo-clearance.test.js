@@ -4,13 +4,13 @@ import { Object3D, Vector3 } from 'three';
 import { loadTokyoKit, measureTokyoFootprints } from '../scripts/assets/tokyo-footprints.mjs';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 import { createClashIndex, clashDepth, footprintBoxes, placedSlabs, TOKYO_CLASH_TOLERANCE } from '../src/tokyo-clash.ts';
-import { tokyoDetailBlocker, tokyoKitBlocks, tokyoLayout } from '../src/tokyo-clearance.ts';
+import { tokyoDetailBlocker, tokyoKitBlocks, tokyoLayout, tokyoRunOn } from '../src/tokyo-clearance.ts';
 import { TOKYO_FOOTPRINTS } from '../src/tokyo-footprints.ts';
 import { createTokyoPlacer } from '../src/tokyo-placement.ts';
 import { TOKYO_WORKSITE, tokyoWorksiteGround } from '../src/tokyo-worksite.ts';
 import { trackFrame } from '../src/track-paths.ts';
 import { WORLD_THEMES, blocksLandmark, detailPlan } from '../src/world-tour-scene.js';
-import { SCENERY_CHUNK_METRES, blocksTokyoBranch, detailSetPlan, isSolidProp, tokyoPropSlabs } from '../src/world-tour-scenery.js';
+import { SCENERY_CHUNK_METRES, blocksTokyoBranch, detailSetPlan, isSolidProp, tokyoPropSlabs, tokyoRunOnShifts, tokyoSpanSlabs } from '../src/world-tour-scenery.js';
 
 const CHUNKS = Math.floor(RACE_TRACKS.tokyo.length / SCENERY_CHUNK_METRES) + 1;
 const UNPLACED = new Set(['tower', 'tower_far', 'commuter_car']);
@@ -22,18 +22,20 @@ const label = item => item.piece ? `${item.piece}@${item.at.toFixed(0)}/${item.l
 const composite = (a, b) => a.piece?.startsWith('rail_span') && b.piece?.startsWith('rail_span') && a.at === b.at;
 
 /** Pieces in order, each checked against the earlier ones (and an optional fixed set): the clashing pairs. */
-function clashes(groups) {
-  const index = createClashIndex(), found = [];
+function clashes(groups, glb = true) {
+  const index = createClashIndex(), found = [], of = item => slabsOf(item, glb);
   for (const [items, check] of groups) {
     for (const item of items) {
-      const slabs = slabsOf(item), other = check && index.clash(slabs, owner => composite(owner, item));
-      if (other) found.push(`${label(item)} <> ${label(other)} ${clashDepth(slabs, slabsOf(other)).toFixed(2)}`);
+      const slabs = of(item), other = check && index.clash(slabs, owner => composite(owner, item));
+      if (other) found.push(`${label(item)} <> ${label(other)} ${clashDepth(slabs, of(other)).toFixed(2)}`);
       index.add(slabs, item);
     }
   }
   return found;
 }
-const slabsOf = item => item.piece ? placedSlabs(item, footprintBoxes(item.piece)) : tokyoPropSlabs(item);
+// As drawn: a solid rail line on the GLB tiers runs on over the spans tokyoRunOn keeps; the fallback draws no run-on.
+const slabsOf = (item, glb = true) => item.piece ? placedSlabs(item, footprintBoxes(item.piece))
+  : tokyoRunOnShifts(item).away.length ? [0, ...glb ? tokyoRunOn(item) : []].flatMap(dx => tokyoSpanSlabs(item, dx)) : tokyoPropSlabs(item);
 
 // The streamed props a chunk draws, filtered as world-tour-scene.js streams them.
 function streamed(level, glb) {
@@ -75,7 +77,7 @@ test('the reported crossing and return-boulevard office pairs stand apart', () =
 for (const [level, glb] of [['low', false], ['medium', false], ['high', false], ['medium', true], ['high', true]]) {
   test(`streamed Tokyo props stay clear of each other${glb ? ' and of the kit layout' : ''} on ${level} (${glb ? 'GLB' : 'fallback'})`, () => {
     const props = streamed(level, glb);
-    const found = clashes([...glb ? [[layoutAt(level), false]] : [], [props, true]]);
+    const found = clashes([...glb ? [[layoutAt(level), false]] : [], [props, true]], glb);
     assert.deepEqual(found, [], `${found.length} overlaps`);
   });
 }

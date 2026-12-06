@@ -12,7 +12,7 @@ import { createTunnelKit } from './world-tour-tunnels.js'; import { createWorldT
 import { batchStaticChunk, poolStaticChunks, releaseStaticPool, mergeStaticMeshes } from './world-tour-batching.ts';
 import { buildShaderRack } from './world-tour-shader-rack.ts'; import { tokyoRoadDecalMesh } from './tokyo-road-decals.ts';
 import { createEndlessObstacleWindow } from './endless-world-tour-window.js'; import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
-import { WORLD_THEMES } from './world-tour-themes.js'; import { tokyoDetailBlocker, tokyoKitBlocks } from './tokyo-clearance.ts';
+import { WORLD_THEMES } from './world-tour-themes.js'; import { tokyoDetailBlocker, tokyoKitBlocks, tokyoRunOn } from './tokyo-clearance.ts';
 export { WORLD_THEMES };
 const ROWS=138, STEP=12, HALF=12;
 const cube=new THREE.BoxGeometry(1,1,1);
@@ -175,7 +175,7 @@ export function createWorldTourScene(scene){
         const solid = id === 'tokyo' && solidParts(id, item).length > 0;
         if (tokyo?.active && !solid && (['train', 'rail-viaduct', 'night-shop', 'sign-stack'].includes(item.kind) || tokyoKitBlocks(item, level === 'high'))) continue;
         if (id === 'tokyo' && !endlessActive && !solid && blocksTokyoBranch(item)) continue;
-        const model = tokyo?.active ? tokyo.roadside(item.kind, item.size, level, propParts(item.kind), item.side, item.offset) : undefined;
+        const model = tokyo?.active ? tokyo.roadside(item.kind, item.size, level, propParts(item.kind), tokyoRunOn(item)) : undefined;
         const prop = model ?? kit.build(id,item.kind,item.size);
         kit.place(prop,id,item.distance,item.side*item.offset,
           terrainHeight(id,item.distance,item.side,item.offset));

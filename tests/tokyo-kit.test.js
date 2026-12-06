@@ -552,7 +552,7 @@ test('a roadside train line runs on away from the road past its solid envelope, 
   try {
     for (const kind of ['train', 'rail-viaduct']) for (const side of [-1, 1]) {
       const parts = propParts(kind), solid = parts.reduce((box, part) => box.union(part), new Box3());
-      const model = layer.roadside(kind, 1, 'high', parts, side);
+      const width = solid.max.x - solid.min.x, model = layer.roadside(kind, 1, 'high', parts, [side * width, 2 * side * width]);
       model.updateMatrixWorld(true);
       const drawn = new Box3().setFromObject(model);
       const [inner, outer, solidInner, solidOuter] = side > 0 ? [drawn.min.x, drawn.max.x, solid.min.x, solid.max.x]

@@ -5,7 +5,7 @@ import { clashDepth, createClashIndex, footprintBoxes, placedSlabs, TOKYO_CLASH_
 import { clearsTokyoShortcuts, groundTokyoItem, TOKYO_CROSSING, tokyoPlacements, type TokyoPlacement } from './tokyo-layout.ts';
 // Called at runtime only (world-tour-scene.js imports this module through tokyo-scenery.ts).
 import { landmarkSafePlan } from './world-tour-scene.js';
-import { detailSetPlan, isSolidProp, SCENERY_CHUNK_METRES, tokyoPropSlabs } from './world-tour-scenery.js';
+import { detailSetPlan, isSolidProp, SCENERY_CHUNK_METRES, tokyoPropSlabs, tokyoRunOnShifts, tokyoSpanSlabs } from './world-tour-scenery.js';
 
 type Streamed = { distance: number; side: number; offset: number; kind: string; size: number };
 const UNPLACED = new Set(['tower', 'tower_far', 'commuter_car']);
@@ -24,7 +24,10 @@ function rank(item: TokyoPlacement): number {
 }
 const slabsOf = (item: TokyoPlacement): Slab[] => placedSlabs(item, footprintBoxes(item.piece));
 const chunks = () => Math.floor(RACE_TRACKS.tokyo.length / SCENERY_CHUNK_METRES) + 1;
-const streamedPlan = (chunk: number): Streamed[] => landmarkSafePlan('tokyo', chunk, false, true);
+// Static per chunk: the race track's chunks are kept (bounded by its length); Endless chunks past it are planned afresh.
+const plans: Streamed[][] = [];
+const streamedPlan = (chunk: number): Streamed[] =>
+  plans[chunk] ?? (chunk < chunks() ? plans[chunk] = landmarkSafePlan('tokyo', chunk, false, true) : landmarkSafePlan('tokyo', chunk, false, true));
 
 function shifted(item: TokyoPlacement, along: number): TokyoPlacement {
   const { height: _height, ...rest } = item;
@@ -73,6 +76,26 @@ function kitIndex() {
   }
   return layoutIndex;
 }
+/**
+ * The run-on spans (`tokyoRunOnShifts`) a solid rail line draws. Movable kit pieces, street blocks and decorative props give
+ * way to them; on each side the line stops before the first span that would cut into what never moves (a fixed kit
+ * structure or another solid prop), so no line runs through a building.
+ */
+export function tokyoRunOn(item: Streamed): number[] {
+  const { away, across } = tokyoRunOnShifts(item);
+  if (!away.length) return [];
+  const chunk = Math.floor(item.distance / SCENERY_CHUNK_METRES), fixed = kitIndex();
+  const solids = [chunk - 1, chunk, chunk + 1].flatMap(c => c < 0 ? [] : streamedPlan(c))
+    .filter(other => other.distance !== item.distance && isSolidProp(other)).map(tokyoPropSlabs);
+  const clear = (dx: number) => {
+    const slabs = tokyoSpanSlabs(item, dx);
+    return fixed.clash(slabs, owner => rank(owner) > 0) === undefined
+      && solids.every(other => clashDepth(slabs, other) <= TOKYO_CLASH_TOLERANCE);
+  };
+  const upTo = (run: number[]) => { const stop = run.findIndex(dx => !clear(dx)); return stop < 0 ? run : run.slice(0, stop); };
+  return [...upTo(away), ...upTo(across)];
+}
+
 /** In the GLB scene a streamed prop that cuts into a fixed kit structure (rail deck, guard rail, fence) is not drawn. */
 export const tokyoKitBlocks = (item: Streamed, high: boolean): boolean =>
   kitIndex().clash(tokyoPropSlabs(item), owner => !high && !!owner.highOnly) !== undefined;

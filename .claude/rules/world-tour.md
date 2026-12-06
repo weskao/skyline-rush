@@ -35,15 +35,18 @@ landmarks · `src/world.js` lighting · `src/route-map.js` + `src/style.css` rou
   the palette's sRGB hexes. Guards: `tests/tokyo-concrete.test.js`, `tests/tokyo-roadside.test.js`,
   `tests/tokyo-light-spill.test.js`, `tests/tokyo-plaza.test.js`. The rail deck's sleepers, joints
   and train light are `src/tokyo-deck-detail.ts` (`drivable-structures.md`).
-- A roadside train's line never ends at its solid envelope: `roadside(..., side)` (`src/tokyo-scenery.ts`) runs two
-  more spans on away from the road (a ground `train`: empty beds; a `rail-viaduct`: piers carrying the rest of its
-  train), not solid, ending inside the back building rows — hidden from the road, visible from the air. The
-  road-side end stays at the envelope (a line over the road would be a drivable structure). Guard: `tests/tokyo-kit.test.js` (*a roadside train line runs on
-  away from the road past its solid envelope, never toward it*).
-- The line also resumes across the road: given the prop's `offset`, `roadside` adds three of the same not-solid
-  spans on the far side, starting at `PROP_REACH`, so no line reads as cut off at one kerb and nothing new is in the
-  race. Trap (2026-12-06): with `side` only, every cross-street train ended above the road with nothing opposite.
-  Guard: `tests/tokyo-rail-run-on.test.js` (RED on the one-sided run-on).
+- A roadside train's line never ends at its solid envelope: a solid `train` / `rail-viaduct` runs on two spans away
+  from the road (a ground `train`: empty beds; a viaduct: piers carrying the rest of its train) and three across it,
+  starting at `PROP_REACH`, all not solid (`tokyoRunOnShifts`, `src/world-tour-scenery.js`). The road-side end stays at
+  the envelope (a line over the road would be a drivable structure). Guards: `tests/tokyo-kit.test.js` (*a roadside
+  train line runs on away from the road past its solid envelope, never toward it*), `tests/tokyo-rail-run-on.test.js`.
+- A run-on is part of the line's footprint (`tokyoPropSlabs`), so movable kit pieces, decorative props and details give
+  way to it and street blocks leave its bay open (`src/tokyo-roadside.ts`). On each side the line stops before the first
+  span that would cut into what never moves (a fixed kit structure, another solid prop): `tokyoRunOn`
+  (`src/tokyo-clearance.ts`) is what `roadside(..., runOn)` draws. Traps: (2026-12-06) with the near side only, every
+  cross-street train ended above the road; (2026-12-07) the spans were in no footprint, so 140 buildings, street blocks
+  and props stood across drawn lines. Guard: `tests/tokyo-rail-run-on.test.js` (*no drawn Tokyo rail line runs through
+  a building*, RED on the old footprints); `tests/tokyo-clearance.test.js` checks the lines as drawn.
 - Collectibles and particles use `trackLocalPosition` (no hovering pickups / buried effects on
   elevated or curved roads). Minimap never reveals shortcuts.
 - Keep bloom, emissive and mirror asphalt subdued in the centre sightline; put subdued lights on

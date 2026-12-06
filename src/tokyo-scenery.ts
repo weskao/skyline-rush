@@ -11,7 +11,6 @@ import { REFLECT_LAYER } from './wet-reflection.ts';
 import { tokyoUtilityCableRuns, tokyoUtilityDistrict } from './tokyo-utility-cables.ts';
 import type { TokyoConcrete } from './tokyo-concrete.ts';
 import { createTokyoDeckDetail } from './tokyo-deck-detail.ts';
-import { PROP_REACH } from './world-tour-scenery.js';
 import { tokyoTrainShift, tokyoTrainState, type TokyoTrainState } from './tokyo-train-motion.ts';
 
 const WINDOW = 65;
@@ -94,15 +93,15 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
   }
 
   /**
-   * `side` (-1 left, 1 right of the road) runs a train's line on away from the road, past its solid envelope; with its
-   * `offset` (metres from the centre line) the line also resumes across the road, so it never ends at the road edge.
+   * `runOn` (local x shifts at size 1, `tokyoRunOn` in tokyo-clearance.ts) carries a train's line on past its solid
+   * envelope, away from the road and across it, so it never ends at the road edge nor runs through a building.
    */
-  function roadside(kind: string, size: number, quality: string, parts: readonly Box3[], side = 0, offset = 0) {
+  function roadside(kind: string, size: number, quality: string, parts: readonly Box3[], runOn: readonly number[] = []) {
     const piece = roadsidePieces[kind as keyof typeof roadsidePieces];
     if (!enabled || !piece) return undefined;
     const carName = quality === 'medium' ? TOKYO_MEDIUM_PIECES.commuter_car ?? 'commuter_car' : 'commuter_car';
     const name = piece === 'commuter_car' ? carName : piece;
-    const key = kind === 'rail-viaduct' ? name + ':' + carName + side : kind === 'train' ? name + side : name;
+    const key = kind === 'rail-viaduct' ? name + ':' + carName : name;
     let fitted = roadsideModels.get(key);
     if (!fitted) {
       let model = makeModel(pools.get(name)!.sources, name);
@@ -125,31 +124,16 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
       fitted = new Group();
       fitted.name = 'Tokyo roadside ' + kind;
       fitted.add(kind === 'train' || kind === 'rail-viaduct' ? fitTo(model, obstacle) : model);
-      if ((kind === 'train' || kind === 'rail-viaduct') && side) {
-        // The line ends out of sight behind the building rows instead of at the envelope: two more spans, not solid
-        // (a ground train's are empty beds, a viaduct's carry the rest of its train).
-        const width = obstacle.max.x - obstacle.min.x;
-        for (const span of [1, 2]) {
-          const bed = fitted.children[0]!.clone();
-          if (kind === 'train') bed.children[0]!.remove(...bed.children[0]!.children.slice(1));
-          bed.position.x += side * span * width;
-          fitted.add(bed);
-        }
-      }
       roadsideModels.set(key, fitted);
     }
     const result = fitted.clone();
     result.scale.setScalar(size);
-    if ((kind === 'train' || kind === 'rail-viaduct') && side && offset) {
-      // Across the road the same not-solid spans start just past the road's solid reach: never in the race.
-      const obstacle = parts.reduce((box, part) => box.union(part), new Box3()), runOn = fitted.children[1]!;
-      fitted.updateMatrixWorld(true);
-      const drawn = new Box3().setFromObject(runOn), roadEnd = side === 1 ? drawn.max.x : drawn.min.x;
-      for (const span of [0, 1, 2]) {
-        const bed = runOn.clone();
-        bed.position.x += -side * ((PROP_REACH + offset) / size + span * (obstacle.max.x - obstacle.min.x)) - roadEnd;
-        result.add(bed);
-      }
+    // Not-solid spans: a ground train's are empty beds, a viaduct's carry the rest of its train.
+    for (const shift of runOn) {
+      const bed = fitted.children[0]!.clone();
+      if (kind === 'train') bed.children[0]!.remove(...bed.children[0]!.children.slice(1));
+      bed.position.x += shift;
+      result.add(bed);
     }
     return result;
   }

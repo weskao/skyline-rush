@@ -23,8 +23,9 @@ const LIT: Partial<Record<string, { half: number; warmth: number }>> = {
 const REACH = 40; // a frontage set further back than this lights its own forecourt, not the pavement
 const BLOCK_WARMTH = .5; // a roadside block's ground floor, about half its windows lit
 
-// No frontage faces the pavement in the tunnels and Hyperdrive sections (race-tracks.ts).
-const COVERED = [TOKYO_ROADSIDE.tunnel, [TOKYO_RAIL.from, TOKYO_RAIL.to], [5450, 6090], [8220, 8900]] as const;
+// No frontage faces the pavement in the tunnels and Hyperdrive sections (race-tracks.ts); TOKYO_ROADSIDE.tunnel is
+// added at runtime (tokyo-roadside.ts sits in an import cycle with this module through the streamed scenery).
+const COVERED = [[TOKYO_RAIL.from, TOKYO_RAIL.to], [5450, 6090], [8220, 8900]] as const;
 
 interface Light { at: number; side: number; half: number; warmth: number }
 let lights: Light[] | undefined;
@@ -40,7 +41,7 @@ const allLights = () => lights ??= [
 ];
 
 const closed = (side: number): readonly (readonly [number, number])[] => [
-  ...COVERED,
+  TOKYO_ROADSIDE.tunnel, ...COVERED,
   ...TOKYO_SIDE_STREETS.filter(link => link.side === side).map(link => [link.from, link.to] as const),
   ...side > 0 ? [[TOKYO_WORKSITE.from, TOKYO_WORKSITE.to] as const] : [], // the graded side replaces the pavement
 ];

@@ -66,8 +66,16 @@ function depth(a: Slab, b: Slab): number {
   return best;
 }
 
+function bounds(slabs: readonly Slab[]): [number, number, number, number] {
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const s of slabs) { x0 = Math.min(x0, s.x0); x1 = Math.max(x1, s.x1); z0 = Math.min(z0, s.z0); z1 = Math.max(z1, s.z1); }
+  return [x0, x1, z0, z1];
+}
 /** Deepest plan overlap between two slab sets at a shared height; 0 when they are apart or only stacked. */
 export function clashDepth(a: readonly Slab[], b: readonly Slab[]): number {
+  // Most pairs are far apart: one pass over each set's plan bounds skips the |a|·|b| slab pairs.
+  const ba = bounds(a), bb = bounds(b);
+  if (ba[1] <= bb[0] || bb[1] <= ba[0] || ba[3] <= bb[2] || bb[3] <= ba[2]) return 0;
   let worst = 0;
   for (const p of a) for (const q of b) worst = Math.max(worst, depth(p, q));
   return worst;
