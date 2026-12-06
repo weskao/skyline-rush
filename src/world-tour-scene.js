@@ -175,7 +175,7 @@ export function createWorldTourScene(scene){
         const solid = id === 'tokyo' && solidParts(id, item).length > 0;
         if (tokyo?.active && !solid && (['train', 'rail-viaduct', 'night-shop', 'sign-stack'].includes(item.kind) || tokyoKitBlocks(item, level === 'high'))) continue;
         if (id === 'tokyo' && !endlessActive && !solid && blocksTokyoBranch(item)) continue;
-        const model = tokyo?.active ? tokyo.roadside(item.kind, item.size, level, propParts(item.kind), item.side) : undefined;
+        const model = tokyo?.active ? tokyo.roadside(item.kind, item.size, level, propParts(item.kind), item.side, item.offset) : undefined;
         const prop = model ?? kit.build(id,item.kind,item.size);
         kit.place(prop,id,item.distance,item.side*item.offset,
           terrainHeight(id,item.distance,item.side,item.offset));

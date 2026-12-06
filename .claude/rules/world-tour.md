@@ -40,6 +40,10 @@ landmarks · `src/world.js` lighting · `src/route-map.js` + `src/style.css` rou
   train), not solid, ending inside the back building rows — hidden from the road, visible from the air. The
   road-side end stays at the envelope (a line over the road would be a drivable structure). Guard: `tests/tokyo-kit.test.js` (*a roadside train line runs on
   away from the road past its solid envelope, never toward it*).
+- The line also resumes across the road: given the prop's `offset`, `roadside` adds three of the same not-solid
+  spans on the far side, starting at `PROP_REACH`, so no line reads as cut off at one kerb and nothing new is in the
+  race. Trap (2026-12-06): with `side` only, every cross-street train ended above the road with nothing opposite.
+  Guard: `tests/tokyo-rail-run-on.test.js` (RED on the one-sided run-on).
 - Collectibles and particles use `trackLocalPosition` (no hovering pickups / buried effects on
   elevated or curved roads). Minimap never reveals shortcuts.
 - Keep bloom, emissive and mirror asphalt subdued in the centre sightline; put subdued lights on
