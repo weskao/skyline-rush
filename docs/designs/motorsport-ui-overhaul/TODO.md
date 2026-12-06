@@ -521,3 +521,7 @@ Source owners / review entry points: CloudSavePanel.vue / ConfirmDialog.vue / sh
 - [x] Remove the extra luminous layer from the tall phone's Mode card without changing the original flag artwork or action.
 - [x] Add small, symmetric label insets in the shared camera stepper, retaining the 44px arrows.
 - [x] Harmonize Home selector, shortcut and Daily control materials across layouts; retain orange Start as the only dominant CTA and preserve existing focus semantics.
+
+### 2026-12-06 — In-game Settings dialog sizing
+
+- [x] Size the dialog to the usable pane, with safe-area insets, an independently scrolling content region and persistently accessible close and done controls. Verify narrow portrait, short and notched landscape, desktop, tablet, and both simulated fold directions.
