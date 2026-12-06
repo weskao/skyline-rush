@@ -3,6 +3,7 @@ import { physicalGap } from './circuit-track.ts';
 // The one set of speed and fuel rules every racer drives by: the player (game.js) and the rivals
 // (rival-driver.ts) read the same numbers, so a rival can never out-accelerate or out-run the player's car.
 export const MAX_SPEED = 88; // m/s on the throttle alone
+export const AUTO_MAX_SPEED = 80; // m/s (288 km/h) while AUTO holds the throttle for the player; held gas, BOOST and NITRO lift it
 export const BOOST_CAP_BONUS = 14; // m/s added to the cap while BOOST (or a mini boost) runs
 export const NITRO_CAP_BONUS = 30; // m/s added to the cap during NITRO
 export const THROTTLE_ACCEL = 15; // m/s²

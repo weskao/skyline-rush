@@ -12,7 +12,7 @@ test('guided input only supplies safe auto-throttle and never invents steering',
   assert.equal(prepareTutorialInput(input, true), input);
   assert.equal(input.steer, 0);
   assert.equal(input.throttle, true);
-  assert.deepEqual(Object.keys(input).sort(), ['brake', 'steer', 'throttle']);
+  assert.deepEqual(Object.keys(input).sort(), ['autoThrottle', 'brake', 'steer', 'throttle']);
   const braking = { steer: 0, brake: true, throttle: false };
   prepareTutorialInput(braking, true);
   assert.equal(braking.throttle, false);

@@ -10,6 +10,8 @@ export type TutorialStep = typeof TUTORIAL_STEPS[number];
 export interface TutorialInput {
   throttle?: boolean; brake?: boolean; steer?: number;
   fly?: boolean; boost?: boolean; nitro?: boolean;
+  /** Set when AUTO, not the player, holds the throttle: stepRace caps the car at AUTO_MAX_SPEED. */
+  autoThrottle?: boolean;
 }
 
 // Success feedback stays on screen this long after a lesson clears.
@@ -26,9 +28,9 @@ const SPENT_RING_METERS = 60;
 // AUTO passes lesson 1 by itself, so its copy stays up this long first.
 const AUTO_READ_SECONDS = 3;
 
-/** The race's AUTO rule: an automatic throttle that never steers. */
+/** The race's AUTO rule: an automatic throttle that never steers; a held throttle is the player's own. */
 export function prepareTutorialInput(input: TutorialInput, autoOn: boolean): TutorialInput {
-  if (autoOn && !input.brake) input.throttle = true;
+  if (autoOn && !input.brake && !input.throttle) input.throttle = input.autoThrottle = true;
   return input;
 }
 
