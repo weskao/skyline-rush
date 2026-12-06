@@ -40,6 +40,13 @@ for (const [width, height, touch, locale] of [[1440,900,false,'en'], [390,844,tr
         expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
       }
       if (clock) expect(overlap(clock, c), 'coach keeps the live clock readable').toBe(false);
+      if (width <= 340) {
+        const styleScore = page.locator('#style-score');
+        await expect(styleScore).toBeVisible();
+        const score = await styleScore.boundingBox();
+        expect(overlap(score, c), 'coach keeps style points readable on the narrow phone').toBe(false);
+        expect(score.x + score.width).toBeLessThanOrEqual(width);
+      }
       if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath('tutorial-reference-hud.png'), scale: 'css' });
       await page.emulateMedia({ forcedColors: 'active' });
       await expect(rim).toHaveCSS('opacity', '0');
