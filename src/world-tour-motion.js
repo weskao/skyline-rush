@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { RACE_TRACKS } from './game.js';
 import { BEACON, SPRAY, skylinePulse } from './world-tour-details.js';
+import { TOKYO_TRAIN, tokyoTrainParts } from './tokyo-layout.ts';
+import { tokyoTrainShift } from './tokyo-train-motion.ts';
+import { cube } from './world-tour-tunnels.js';
+
+const DECK_TRAIN_RANGE = 1500; // past the widest streamed scenery window (High: 3 chunks back, 10 ahead)
 
 // One moving background piece per World Tour road (11C): far from the road, posed by
 // time alone, never batched or collided with. Models come from the shared scenery kit.
@@ -45,14 +50,34 @@ export function createWorldTourMotion(kit, parent, sceneryLayer) {
     }
     return pieces.get(kind);
   }
+  // Tokyo's deck train on the fallback tier: solid (race.props), so it is drawn on every tier and in reduced motion at
+  // its solid parts' stations for this race time (drivable-structures.md); the detailed kit draws its own.
+  const deckTrain = new THREE.Group(); deckTrain.name = 'Tokyo deck train'; deckTrain.visible = false; layer.add(deckTrain);
+  const deckParts = tokyoTrainParts().map(part => {
+    const car = new THREE.Group(), box = new THREE.Mesh(cube, kit.material('#657687'));
+    box.name = 'deck train'; box.userData.dynamic = true;
+    box.position.set(TOKYO_TRAIN.lateral, (part.top + part.bottom) / 2, 0); box.scale.set(part.right - part.left, part.top - part.bottom, part.to - part.from);
+    car.add(box); deckTrain.add(car);
+    return { car, at: (part.from + part.to) / 2 };
+  });
+  let deckShift = NaN;
+  function runDeckTrain(distance, time) {
+    const shift = tokyoTrainShift(time);
+    // Only while its chunks would stream: no draws for a train kilometres away.
+    deckTrain.visible = Math.abs(TOKYO_TRAIN.at + shift - distance) < DECK_TRAIN_RANGE;
+    if (!deckTrain.visible || shift === deckShift) return;
+    deckShift = shift;
+    for (const { car, at } of deckParts) kit.place(car, 'tokyo', at + shift, 0, 0);
+  }
   return {
-    update(id, distance, quality, time, reducedMotion, endless = false) {
+    update(id, distance, quality, time, reducedMotion, endless = false, detailed = false) {
       if (reducedMotion) glow.beacon = glow.spray = 1; else skylinePulse(time, glow);
       for (const g of glows) g.material.color.copy(g.base).multiplyScalar(glow[g.name]);
-      const kind = quality === 'low' ? null : MOTION_KINDS[id];
+      layer.position.copy(sceneryLayer.position);
+      if (id === 'tokyo' && !endless && !detailed) runDeckTrain(distance, time); else deckTrain.visible = false;
+      const kind = quality === 'low' || detailed ? null : MOTION_KINDS[id];
       for (const p of pieces.values()) p.root.visible = p.kind === kind;
       if (!kind) return;
-      layer.position.copy(sceneryLayer.position);
       motionPose(id, distance, reducedMotion ? 0 : time, pose, endless); const p = piece(kind);
       // Sample the road frame only when the piece crosses a 12 m step (no trig per frame).
       const step = Math.floor(pose.distance / STEP) * STEP;

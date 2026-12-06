@@ -41,6 +41,7 @@ export function stepRaceRivals(race, dt) {
 }
 
 export function stepRaceWorld(race, dt) {
+  race.moveProps?.(race.elapsed); // moving solid props (Tokyo's deck train) follow race time before anyone meets them
   const car = race.player;
   for (const traffic of race.traffic) {
     traffic.cooldown = Math.max(0, (traffic.cooldown || 0) - dt);

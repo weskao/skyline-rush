@@ -12,6 +12,7 @@ import { tokyoUtilityCableRuns, tokyoUtilityDistrict } from './tokyo-utility-cab
 import type { TokyoConcrete } from './tokyo-concrete.ts';
 import { createTokyoDeckDetail } from './tokyo-deck-detail.ts';
 import { PROP_REACH } from './world-tour-scenery.js';
+import { tokyoTrainShift } from './tokyo-train-motion.ts';
 
 const WINDOW = 65;
 const CONCRETE_PIECES = ['rail_span', 'rail_span_portal']; // the deck cars drive on and its portal
@@ -52,7 +53,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
   root.add(tower);
   let nearTower: Group | undefined, farTower: Group | undefined;
   let cables: LineSegments | undefined, deck: ReturnType<typeof createTokyoDeckDetail> | undefined;
-  let enabled = false, cell = -1, tier = '', loaded = false;
+  let enabled = false, cell = -1, tier = '', loaded = false, trainShift = 0;
   const trains: TokyoPlacement[] = Array.from({ length: TOKYO_TRAIN.cars }, (_, index) =>
     ({ piece: 'commuter_car', at: TOKYO_TRAIN.at + index * TOKYO_TRAIN.spacing, lateral: TOKYO_TRAIN.lateral, height: TOKYO_TRAIN.height }));
 
@@ -242,7 +243,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
     }
   }
 
-  function stream(distance: number, quality: string): void {
+  function stream(distance: number, quality: string, time = 0): void {
     if (cables) cables.visible = quality !== 'medium' && tokyoUtilityDistrict(distance);
     const towerDistance = Math.abs(distance - TOKYO_TOWER.at);
     tower.visible = towerDistance < 1700;
@@ -250,14 +251,13 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
       nearTower.visible = towerDistance < (quality === 'medium' ? 360 : 630);
       farTower.visible = !nearTower.visible;
     }
-    const window = Math.floor(distance / WINDOW);
+    const window = Math.floor(distance / WINDOW), shift = tokyoTrainShift(time);
     if (window !== cell || quality !== tier) {
       cell = window; tier = quality;
       const origin = window * WINDOW;
       const ahead = quality === 'medium' ? 840 : AHEAD;
       for (const pool of pools.values()) pool.count = 0;
-      // The deck train is parked on its solid parts (tokyoTrainParts): written with the window, never per frame.
-      for (const item of [...drafts, ...trains]) {
+      for (const item of drafts) {
         if (item.at < origin - BACK || item.at > origin + ahead) continue;
         if (item.highOnly && quality === 'medium') continue;
         const medium = quality === 'medium' ? TOKYO_MEDIUM_PIECES[item.piece] : undefined;
@@ -270,7 +270,26 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
         write(pools.get(medium ?? item.piece)!, matrix);
       }
       for (const pool of pools.values()) upload(pool);
+      runTrain(shift);
+    } else if (shift !== trainShift) runTrain(shift);
+  }
+
+  /** The deck train on its solid parts (tokyoTrainParts at race time): rewritten only when it moved or the window changed. */
+  function runTrain(shift: number): void {
+    trainShift = shift;
+    const origin = cell * WINDOW, ahead = tier === 'medium' ? 840 : AHEAD;
+    const pool = pools.get(tier === 'medium' ? TOKYO_MEDIUM_PIECES.commuter_car ?? 'commuter_car' : 'commuter_car');
+    deck?.move(shift);
+    if (!pool) return;
+    pool.count = 0;
+    for (let i = 0; i < trains.length; i++) {
+      const car = trains[i]!;
+      car.at = TOKYO_TRAIN.at + shift + i * TOKYO_TRAIN.spacing;
+      if (car.at < origin - BACK || car.at > origin + ahead) continue;
+      place(dummy, car);
+      write(pool, dummy.matrix);
     }
+    upload(pool);
   }
 
   return {
