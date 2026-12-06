@@ -301,7 +301,7 @@ export function createWorldTourScene(scene){
         road.material = material ?? roadMat; branchRoad?.pave(road.material);
       },
     },
-    update(id,distance,quality='high',sections=[],time=0,reducedMotion=false,endless=false){
+    update(id,distance,quality='high',sections=[],time=0,reducedMotion=false,endless=false,seed=0){
       if (!Object.hasOwn(WORLD_THEMES, id)) { group.visible = false; return; }
       if(endlessActive!==endless){cachedOrigin=null;homeOrigin=null;clearChunks();}
       endlessActive=endless; configure(id);group.visible=true;
@@ -322,8 +322,8 @@ export function createWorldTourScene(scene){
         branchRoad.group.position.copy(sceneryLayer.position);
       }
       streamScenery(id,distance,quality,sections);
-      motion.update(id,distance,quality,time,reducedMotion,endless,!!tokyo?.active);
-      if (tokyo?.active) { tokyo.root.position.copy(sceneryLayer.position); tokyo.stream(distance,quality,time); }
+      motion.update(id,distance,quality,time,reducedMotion,endless,!!tokyo?.active,seed);
+      if (tokyo?.active) { tokyo.root.position.copy(sceneryLayer.position); tokyo.stream(distance,quality,time,seed); }
       const tunnel=sections.find(s=>s.type==='boost-tunnel' && Math.abs(distance-(s.from+s.to)/2)<(id==='tokyo'?1300:1500));
       const rebuild=cachedOrigin!==origin||cachedQuality!==quality||cachedTunnel!==tunnel?.from;
       if(rebuild){

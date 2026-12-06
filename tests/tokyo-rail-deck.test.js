@@ -157,29 +157,41 @@ test('the fallback tier draws the deck the physics uses', async () => {
   } finally { tunnels.dispose(); kit.dispose(); }
 });
 
-test('the fallback tier draws the running train on its solid parts, reduced motion included', async () => {
+test('the fallback tier draws the passing train on its solid parts, on and off the deck, reduced motion included, and nothing between passes', async () => {
   const THREE = await import('three');
   const { RACE_TRACKS } = await import('../src/game.js');
   const { createSceneryKit } = await import('../src/world-tour-scenery.js');
   const { createWorldTourScene } = await import('../src/world-tour-scene.js');
-  const { tokyoTrainShift } = await import('../src/tokyo-train-motion.ts');
+  const { tokyoTrainShift, tokyoTrainState } = await import('../src/tokyo-train-motion.ts');
+  const { TOKYO_RAIL_LINE, TOKYO_TRAIN_HALF_WIDTH, tokyoRailLateral, tokyoRailSlope } = await import('../src/tokyo-layout.ts');
   const scene = new THREE.Scene(), tour = createWorldTourScene(scene), kit = createSceneryKit(), probe = new THREE.Group();
   const drawn = () => { const out = []; scene.traverse(o => { let shown = o.name === 'deck train' && o.visible; o.traverseAncestors(a => { shown &&= a.visible; }); if (shown) out.push(o); }); return out; };
-  const sections = RACE_TRACKS.tokyo.sections;
+  const sections = RACE_TRACKS.tokyo.sections, SEED = 7;
+  const times = { deck: null, curve: null, empty: null };
+  for (let t = 0; t < 2000 && Object.values(times).includes(null); t += .25) {
+    const state = tokyoTrainState(SEED, t), low = state && Math.min(state.head, state.tail);
+    if (!state) times.empty ??= t;
+    else if (low >= 4960 && low < 5000) times.deck ??= t;
+    else if (low >= TOKYO_RAIL.to + 40 && low < TOKYO_RAIL.to + 80) times.curve ??= t;
+  }
   try {
-    for (const quality of ['low', 'medium', 'high']) for (const [time, reduced] of [[0, false], [12, false], [37, false], [37, true]]) {
-      tour.update('tokyo', 5000, quality, sections, time, reduced);
-      const cars = drawn(), parts = tokyoTrainParts(tokyoTrainShift(time));
-      assert.equal(cars.length, parts.length, `${quality} t=${time}: one box per solid part`);
+    for (const quality of ['low', 'medium', 'high']) for (const [time, reduced] of [[times.deck, false], [times.deck, true], [times.curve, false]]) {
+      tour.update('tokyo', 5000, quality, sections, time, reduced, false, SEED);
+      const cars = drawn(), parts = tokyoTrainParts(tokyoTrainShift(SEED, time)).filter(p => (p.from + p.to) / 2 <= TOKYO_RAIL_LINE.to);
+      assert.equal(cars.length, parts.length, `${quality} t=${time}: one box per solid part on the line`);
       for (const [i, part] of parts.entries()) {
-        const box = cars[i], group = box.parent, layer = group.parent;
-        kit.place(probe, 'tokyo', (part.from + part.to) / 2, 0, 0);
+        const box = cars[i], group = box.parent, layer = group.parent, mid = (part.from + part.to) / 2;
+        kit.place(probe, 'tokyo', mid, tokyoRailLateral(mid), 0).rotateY(-Math.atan(tokyoRailSlope(mid)));
         assert.ok(group.position.clone().sub(layer.position).distanceTo(probe.position) < 1e-6, `${quality} t=${time}: part ${i} drawn where it is solid`);
-        assert.equal(box.position.x, TOKYO_TRAIN.lateral);
+        assert.ok(group.quaternion.angleTo(probe.quaternion) < 1e-6, 'turned along the line');
+        assert.equal(box.position.x, 0);
+        assert.equal(box.scale.x, 2 * TOKYO_TRAIN_HALF_WIDTH);
         assert.ok(Math.abs(box.position.y + box.scale.y / 2 - part.top) < 1e-9 && Math.abs(box.scale.z - (part.to - part.from)) < 1e-9);
       }
     }
-    tour.update('tokyo', 5000, 'low', sections, 12, false, true);
+    tour.update('tokyo', 5000, 'low', sections, times.empty, false, false, SEED);
+    assert.equal(drawn().length, 0, 'the line is empty between passes');
+    tour.update('tokyo', 5000, 'low', sections, times.deck, false, true, SEED);
     assert.equal(drawn().length, 0, 'Endless Tokyo has no deck and no train');
   } finally { tour.dispose(); kit.dispose(); }
 });

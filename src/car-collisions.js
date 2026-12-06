@@ -3,6 +3,7 @@ import { FINISH_IMPACT_RETENTION, isParkedRival, pushFinishedRival } from './fin
 import { ROAD_LIMIT } from './game.js';
 import { hazardReach, hazardTouch, nudge } from './hazard-race.ts';
 import { bodiesShareHeight, vehicleContactSize } from './vehicle-contact-size.js';
+import { carryOn } from './prop-carry.ts';
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 // Index of the first scenery part (sorted by `from`, each under 20 m deep) that can still reach distance d.
@@ -104,8 +105,8 @@ export function aiImpacts(race, other, before, pace) {
   if (other.cooldown > 0) return;
   const prop = hitProp(race.props, other, before);
   if (prop) {
-    knock(race, other, Math.sign(other.x - (prop.left + prop.right) / 2) || -1, clamp(pace / 100, 0.25, 1), aiRetention(other));
-    other.x = clearOf(prop, other.x);
+    knock(race, other, Math.sign(other.x - (prop.left + prop.right) / 2) || -1, clamp(Math.abs(pace - (prop.speed ?? 0)) / 100, 0.25, 1), aiRetention(other));
+    if (!carryOn(other, prop)) other.x = clearOf(prop, other.x); // a moving prop carries it (prop-carry.ts), like the player
     return;
   }
   if ((other.altitude || 0) >= 2.4) return;

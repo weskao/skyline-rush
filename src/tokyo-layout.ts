@@ -23,13 +23,31 @@ export const TOKYO_TRAIN = { at: 4948, cars: 3, spacing: 24, lateral: -3, height
 // The deck train as solid parts, `shift` m past its station (tokyo-train-motion.ts runs it on race time): two halves per car, each under the 20 m prop look-back
 // (car-collisions.js firstProp). Envelope from the kit's `train` piece: 3.85 m wide, 23.47 m long, 3.56 m tall.
 export const TOKYO_TRAIN_HALF = 11.735;
+export const TOKYO_TRAIN_HALF_WIDTH = 1.925;
 /** Where a half starts, `shift` m past the station: the one formula every copy of the train uses. */
 export const tokyoTrainHalfFrom = (half: number, shift = 0) =>
   TOKYO_TRAIN.at + shift + (half >> 1) * TOKYO_TRAIN.spacing + (half % 2 - 1) * TOKYO_TRAIN_HALF;
+// The deck train's line (owner, 2026-12-06): it runs 300 m on past each deck end and curves LEFT, the train's side.
+// Beyond an end, u m out: lateral = TOKYO_TRAIN.lateral - u²/(2·220) for u ≤ 150 m (a 220 m radius arc, C1 with the
+// straight deck), then the arc's tangent (slope 150/220 = .68). The train's outer side (|lateral| - 1.925) clears the
+// road edge (11.05 m) from u = 66 m (-12.9 m at 65, -14.1 m at 70); at the line ends lateral is -156 m.
+export const TOKYO_RAIL_LINE = { from: TOKYO_RAIL.from - 300, to: TOKYO_RAIL.to + 300 } as const;
+const LINE_RADIUS = 220, LINE_ARC = 150;
+const beyondDeck = (at: number) => Math.max(0, TOKYO_RAIL.from - at, at - TOKYO_RAIL.to);
+/** The line's centre, m right of the road centre, at road distance `at`: TOKYO_TRAIN.lateral on the deck. */
+export function tokyoRailLateral(at: number): number {
+  const u = beyondDeck(at);
+  return TOKYO_TRAIN.lateral - (u <= LINE_ARC ? u * u : LINE_ARC * (2 * u - LINE_ARC)) / (2 * LINE_RADIUS);
+}
+/** d lateral / d distance of the line at `at` (0 on the deck). */
+export function tokyoRailSlope(at: number): number {
+  const turn = Math.min(beyondDeck(at), LINE_ARC) / LINE_RADIUS;
+  return at > TOKYO_RAIL.to ? -turn : turn;
+}
 export const tokyoTrainParts = (shift = 0) => Array.from({ length: TOKYO_TRAIN.cars * 2 }, (_, half) => {
   const from = tokyoTrainHalfFrom(half, shift);
   return {
-    from, to: from + TOKYO_TRAIN_HALF, left: TOKYO_TRAIN.lateral - 1.925, right: TOKYO_TRAIN.lateral + 1.925,
+    from, to: from + TOKYO_TRAIN_HALF, left: TOKYO_TRAIN.lateral - TOKYO_TRAIN_HALF_WIDTH, right: TOKYO_TRAIN.lateral + TOKYO_TRAIN_HALF_WIDTH,
     bottom: TOKYO_TRAIN.height, top: TOKYO_TRAIN.height + 3.56, kind: 'train',
   };
 });

@@ -40,9 +40,9 @@ export interface FallingCar {
 
 const FALL_TIME = .76;
 const RESET_FADE_TIME = .18;
-const LAND_TIME = .46;
+export const LAND_TIME = .46; // s from the reseat to touchdown
 const GRAVITY = 24;
-const LAND_HEIGHT = 2.2;
+export const LAND_HEIGHT = 2.2; // m above the road at the reseat
 export const RESET_BACKTRACK = 28; // m, before searching for a safer approach
 
 export function startRoadRecovery(car: FallingCar, seat: RecoverySeat, from: number, time: number, slowdown: number, reason: RoadRecovery['reason'] = 'fall', falling = reason === 'fall'): void {

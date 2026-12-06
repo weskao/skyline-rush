@@ -4,7 +4,7 @@ import {
   type Material, type MeshStandardMaterial,
 } from 'three';
 import { TOKYO_MEDIUM_PIECES, TOKYO_PIECES, TOKYO_ROADSIDE_PIECES } from './model-manifest-tokyo.ts';
-import { TOKYO_TOWER, TOKYO_TRAIN, type TokyoPlacement } from './tokyo-layout.ts';
+import { TOKYO_RAIL_LINE, TOKYO_TOWER, TOKYO_TRAIN, tokyoRailLateral, tokyoRailSlope, type TokyoPlacement } from './tokyo-layout.ts';
 import { tokyoLayout } from './tokyo-clearance.ts';
 import { createTokyoPlacer } from './tokyo-placement.ts';
 import { REFLECT_LAYER } from './wet-reflection.ts';
@@ -12,7 +12,7 @@ import { tokyoUtilityCableRuns, tokyoUtilityDistrict } from './tokyo-utility-cab
 import type { TokyoConcrete } from './tokyo-concrete.ts';
 import { createTokyoDeckDetail } from './tokyo-deck-detail.ts';
 import { PROP_REACH } from './world-tour-scenery.js';
-import { tokyoTrainShift } from './tokyo-train-motion.ts';
+import { tokyoTrainShift, tokyoTrainState, type TokyoTrainState } from './tokyo-train-motion.ts';
 
 const WINDOW = 65;
 const CONCRETE_PIECES = ['rail_span', 'rail_span_portal']; // the deck cars drive on and its portal
@@ -53,7 +53,8 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
   root.add(tower);
   let nearTower: Group | undefined, farTower: Group | undefined;
   let cables: LineSegments | undefined, deck: ReturnType<typeof createTokyoDeckDetail> | undefined;
-  let enabled = false, cell = -1, tier = '', loaded = false, trainShift = 0;
+  let enabled = false, cell = -1, tier = '', loaded = false, trainShift = 0, trainDir = 1;
+  const trainState: TokyoTrainState = { head: 0, tail: 0, speed: 0 };
   const trains: TokyoPlacement[] = Array.from({ length: TOKYO_TRAIN.cars }, (_, index) =>
     ({ piece: 'commuter_car', at: TOKYO_TRAIN.at + index * TOKYO_TRAIN.spacing, lateral: TOKYO_TRAIN.lateral, height: TOKYO_TRAIN.height }));
 
@@ -243,7 +244,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
     }
   }
 
-  function stream(distance: number, quality: string, time = 0): void {
+  function stream(distance: number, quality: string, time = 0, seed = 0): void {
     if (cables) cables.visible = quality !== 'medium' && tokyoUtilityDistrict(distance);
     const towerDistance = Math.abs(distance - TOKYO_TOWER.at);
     tower.visible = towerDistance < 1700;
@@ -251,7 +252,8 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
       nearTower.visible = towerDistance < (quality === 'medium' ? 360 : 630);
       farTower.visible = !nearTower.visible;
     }
-    const window = Math.floor(distance / WINDOW), shift = tokyoTrainShift(time);
+    const window = Math.floor(distance / WINDOW), shift = tokyoTrainShift(seed, time);
+    trainDir = Math.sign(tokyoTrainState(seed, time, trainState)?.speed ?? 1) || 1;
     if (window !== cell || quality !== tier) {
       cell = window; tier = quality;
       const origin = window * WINDOW;
@@ -271,7 +273,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
       }
       for (const pool of pools.values()) upload(pool);
       runTrain(shift);
-    } else if (shift !== trainShift) runTrain(shift);
+    } else if (!Object.is(shift, trainShift)) runTrain(shift); // NaN (line empty) is written once, then left
   }
 
   /** The deck train on its solid parts (tokyoTrainParts at race time): rewritten only when it moved or the window changed. */
@@ -279,13 +281,14 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
     trainShift = shift;
     const origin = cell * WINDOW, ahead = tier === 'medium' ? 840 : AHEAD;
     const pool = pools.get(tier === 'medium' ? TOKYO_MEDIUM_PIECES.commuter_car ?? 'commuter_car' : 'commuter_car');
-    deck?.move(shift);
+    deck?.move(shift, trainDir);
     if (!pool) return;
     pool.count = 0;
     for (let i = 0; i < trains.length; i++) {
       const car = trains[i]!;
-      car.at = TOKYO_TRAIN.at + shift + i * TOKYO_TRAIN.spacing;
-      if (car.at < origin - BACK || car.at > origin + ahead) continue;
+      car.at = TOKYO_TRAIN.at + shift + i * TOKYO_TRAIN.spacing; // NaN between passes: drawn nowhere
+      if (!(car.at >= origin - BACK && car.at <= origin + ahead && car.at >= TOKYO_RAIL_LINE.from && car.at <= TOKYO_RAIL_LINE.to)) continue;
+      car.lateral = tokyoRailLateral(car.at); car.yaw = -Math.atan(tokyoRailSlope(car.at));
       place(dummy, car);
       write(pool, dummy.matrix);
     }

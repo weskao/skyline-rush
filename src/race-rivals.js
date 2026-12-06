@@ -8,6 +8,7 @@ import { rivalItemHit, ITEM_HIT_SPEED } from './item-attacks.ts';
 import { driveRival } from './rival-driver.ts';
 import { RIVAL_HOP_PERIOD, rivalCollects, rivalSeek } from './rival-items.ts';
 import { stepRivalDeck } from './road-falls.ts';
+import { stepCarries } from './prop-carry.ts';
 
 export function stepRaceRivals(race, dt) {
   const car = race.player;
@@ -41,7 +42,7 @@ export function stepRaceRivals(race, dt) {
 }
 
 export function stepRaceWorld(race, dt) {
-  race.moveProps?.(race.elapsed); // moving solid props (Tokyo's deck train) follow race time before anyone meets them
+  race.moveProps?.(race); // moving solid props (Tokyo's deck train) follow race time before anyone meets them
   const car = race.player;
   for (const traffic of race.traffic) {
     traffic.cooldown = Math.max(0, (traffic.cooldown || 0) - dt);
@@ -61,4 +62,5 @@ export function stepRaceWorld(race, dt) {
     for (const other of traffic) bumpCars(race, rivals[i], other, dt);
   }
   for (let i = 0; i < traffic.length; i++) for (let j = i + 1; j < traffic.length; j++) bumpCars(race, traffic[i], traffic[j]);
+  stepCarries(race, dt); // cars a moving prop hit ride with it, every kind alike (prop-carry.ts)
 }

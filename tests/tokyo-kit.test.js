@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs';
 import { Box3, Matrix4, Vector3 } from 'three';
 import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { TOKYO_MODEL } from '../src/model-manifest-tokyo.ts';
-import { TOKYO_RAIL, isTokyoLandmarkDistrict, tokyoPlacements, tokyoTrainParts } from '../src/tokyo-layout.ts';
+import { TOKYO_RAIL, TOKYO_RAIL_LINE, isTokyoLandmarkDistrict, tokyoPlacements, tokyoRailLateral, tokyoTrainParts } from '../src/tokyo-layout.ts';
 import { createTokyoScenery } from '../src/tokyo-scenery.ts';
-import { tokyoTrainShift } from '../src/tokyo-train-motion.ts';
+import { tokyoTrainShift, tokyoTrainState } from '../src/tokyo-train-motion.ts';
 import { createSceneryKit, propParts, sceneryPlan } from '../src/world-tour-scenery.js';
 import { TUNNEL_CEILING } from '../src/game.js';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
@@ -85,12 +85,14 @@ test('Medium keeps the skyline within the start budget and retires the train out
   layer.stream(0, 'medium', 0, false);
   const triangles = streamedTriangles(layer);
   assert.ok(triangles > 0 && triangles <= 9_000, `Medium start submits ${triangles} authored triangles`);
-  layer.stream(5000, 'medium', 0, false);
+  // The train is drawn only while a pass runs (seeded race time): take the moment it crosses its old parked station.
+  const SEED = 7, onDeck = (() => { for (let t = 0; ; t += 1 / 60) { const shift = tokyoTrainShift(SEED, t); if (shift >= 0 && shift < 1) return t; } })();
+  layer.stream(5000, 'medium', onDeck, SEED);
   const train = layer.root.getObjectByName('commuter_car_medium');
   assert.equal(train.count, 3);
-  layer.stream(9000, 'medium', 0, false);
+  layer.stream(9000, 'medium', onDeck, SEED);
   assert.equal(train.count, 0);
-  layer.stream(5000, 'high', 0, false);
+  layer.stream(5000, 'high', onDeck, SEED);
   assert.equal(layer.root.getObjectByName('commuter_car').count, 3);
   assert.equal(train.count, 0);
   layer.detach();
@@ -498,28 +500,43 @@ test('crossing shops keep their wraparound first-floor cornice at both mesh tier
   }
 });
 
-test('the deck train is drawn on its solid parts as it runs, in every frame and motion setting, with the car near or far', async () => {
+test('the deck train is drawn on its solid parts as it passes, on and off the deck, with the car near or far, and not between passes', async () => {
   const layer = createTokyoScenery();
   layer.attach(await source());
   layer.show(true);
+  const SEED = 7, low = state => Math.min(state.head, state.tail);
+  /** The first race time (0.25 s grid) a pass running `dir` has its low end at `at` or beyond, in its direction. */
+  const when = (dir, at) => {
+    for (let t = 0; t < 2000; t += .25) {
+      const state = tokyoTrainState(SEED, t);
+      if (state && Math.sign(state.speed) === dir && (dir > 0 ? low(state) >= at : low(state) <= at)) return t;
+    }
+    throw new Error(`no pass ${dir} at ${at}`);
+  };
+  const empty = (() => { for (let t = 0; ; t += .25) if (!tokyoTrainState(SEED, t)) return t; })();
   try {
     const drawn = new Matrix4(), centre = new Vector3();
     for (const [quality, name] of [['high', 'commuter_car'], ['medium', 'commuter_car_medium']]) {
-      // Reduced motion does not freeze it: the train is solid, so the picture follows the physics.
-      for (const [time, reducedMotion, distance] of [[0, false, 5000], [12, false, 5000], [12, true, 5000], [37, false, 5000], [37, true, 5000],
-        [60, false, 5000], [37, false, 4100], [21, false, 4100], [5, false, 4100]]) {
+      // On the deck, on the curved run-on past its far end, partly off the line, both ways; then the empty line.
+      for (const [time, distance] of [[when(1, 4800), 5000], [when(1, 4960), 5000], [when(1, 5300), 5000], [when(1, 5560), 5000],
+        [when(-1, 5300), 5000], [when(-1, 4900), 5000], [when(1, 4960), 4100], [when(-1, 4800), 4100], [empty, 5000]]) {
         if (quality === 'medium' && distance < 5000) continue; // Medium draws 840 m ahead: a car 850 m back sees no deck yet
-        const cars = tokyoTrainParts(tokyoTrainShift(time)).filter((_, half) => half % 2).map(part => part.from); // a car's centre is its second half's start
-        layer.stream(distance, quality, time, reducedMotion);
+        const shift = tokyoTrainShift(SEED, time), origin = Math.floor(distance / 65) * 65, ahead = quality === 'medium' ? 840 : 1200;
+        const cars = Number.isNaN(shift) ? [] : tokyoTrainParts(shift).filter((_, half) => half % 2).map(part => part.from) // a car's centre is its second half's start
+          .filter(at => at >= TOKYO_RAIL_LINE.from && at <= TOKYO_RAIL_LINE.to && at >= origin - 200 && at <= origin + ahead);
+        layer.stream(distance, quality, time, SEED);
         const mesh = layer.root.getObjectByName(name);
         assert.equal(mesh.count, cars.length, `${quality} t=${time} car at ${distance} m`);
+        if (!Number.isNaN(shift) && distance === 5000) assert.ok(cars.length > 0, `t=${time}: the pass is in view`);
         mesh.geometry.computeBoundingBox();
         for (const [index, at] of cars.entries()) {
           mesh.getMatrixAt(index, drawn);
           mesh.geometry.boundingBox.getCenter(centre).applyMatrix4(drawn);
-          const { point, forward } = trackFrame('tokyo', at, true);
+          const { point, forward, right } = trackFrame('tokyo', at, true);
           const along = (centre.x - point.x) * forward[0] + (centre.y - point.y) * forward[1] + (centre.z - point.z) * forward[2];
+          const across = (centre.x - point.x) * right[0] + (centre.y - point.y) * right[1] + (centre.z - point.z) * right[2];
           assert.ok(Math.abs(along) < 1, `${quality} car ${index} is drawn ${along.toFixed(1)} m from its solid part at t=${time}, car at ${distance} m`);
+          assert.ok(Math.abs(across - tokyoRailLateral(at)) < .5, `${quality} car ${index} drawn ${across.toFixed(1)} m across, its line is at ${tokyoRailLateral(at).toFixed(1)} m`);
         }
       }
     }

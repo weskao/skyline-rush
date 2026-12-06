@@ -80,17 +80,28 @@ for (const [name, viewport, hasTouch] of VIEWPORTS) test.describe(`tokyo rail de
     expect(Math.abs(onDeck.gap), `drawn surface under the wheels: ${JSON.stringify(onDeck)}`).toBeLessThan(0.15); // the slab between the rail heads; 0.20 m before the relief pass
     await saveArtifact(page, { path: `artifacts/tokyo-rail-deck/${name}-on-deck.jpeg`, quality: 70 });
 
-    // Driven along the deck into the train's lane: a barrier hit, and the car never passes through the first car.
-    const crash = await page.evaluate(async ({ from, lane, deck }) => {
+    // The train passes on race time (tokyo-train-motion.ts): jump the clock to the next pass running forward with its
+    // tail on the deck at `tail`, and drive into it from behind: a barrier hit, never through the first car; then the
+    // train carries the car and the automatic reset puts it back on the road.
+    const crash = await page.evaluate(async ({ tail, lane, deck }) => {
       cancelAnimationFrame(window.deckPin);
-      const car = window.gameplay.race.player, before = car.collisions;
-      Object.assign(car, { distance: from, x: lane, speed: 40, altitude: deck, verticalSpeed: 0, cooldown: 0 });
-      for (let i = 0; i < 600 && car.collisions === before; i++) { car.x = lane; await new Promise(requestAnimationFrame); }
-      return { hits: car.collisions - before, distance: car.distance, altitude: car.altitude };
-    }, { from: nose.from - 20, lane: TOKYO_TRAIN.lateral, deck: DECK });
+      const { tokyoTrainState } = await import('/src/tokyo-train-motion.ts');
+      const { race } = window.gameplay, car = race.player, before = car.collisions;
+      let t = race.elapsed;
+      for (let state = null; !(state && state.speed > 0 && state.tail >= tail); t += 1 / 60) state = tokyoTrainState(race.layoutSeed, t);
+      race.elapsed = t;
+      Object.assign(car, { distance: tail - 20, x: lane, speed: 40, altitude: deck, verticalSpeed: 0, cooldown: 0 });
+      const until = race.elapsed + 5, train = () => race.props.filter(p => p.kind === 'train' && p.bottom === deck);
+      while (car.collisions === before && race.elapsed < until) { car.x = lane; await new Promise(requestAnimationFrame); }
+      const hit = { hits: car.collisions - before, distance: car.distance, altitude: car.altitude, trainFrom: Math.min(...train().map(p => p.from)) };
+      let carried = false, reset = false;
+      while (!(reset && !car.recovery) && race.elapsed < until + 5) { carried ||= !!car.carry; reset ||= !!car.recovery; await new Promise(requestAnimationFrame); }
+      return { ...hit, carried, reset };
+    }, { tail: nose.from + 60, lane: TOKYO_TRAIN.lateral, deck: DECK });
     expect(crash.hits, JSON.stringify(crash)).toBe(1);
-    expect(crash.distance).toBeLessThan(nose.to);
+    expect(crash.distance, JSON.stringify(crash)).toBeLessThan(crash.trainFrom);
     expect(crash.altitude).toBeCloseTo(DECK, 2);
+    expect(crash.carried && crash.reset, `carried, then reset: ${JSON.stringify(crash)}`).toBe(true);
 
     // On the road beneath, a climbing car meets the ceiling: the deck above is not reachable from inside.
     await hold(page, { distance: nose.from + 6, x: 3, speed: 0, altitude: 2, verticalSpeed: 9 });

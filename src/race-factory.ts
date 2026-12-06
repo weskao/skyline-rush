@@ -6,7 +6,7 @@ import { movingTokyoTrain } from './tokyo-train-motion.ts';
 type BareRace = ReturnType<typeof createBareRace>;
 type AppRace = Omit<BareRace, 'props' | 'checkpoint'> & {
   props: ReturnType<typeof roadObstacles>; checkpoint: BareRace['checkpoint'] | ReturnType<typeof createCheckpointRush>;
-  endless?: unknown; streamProps?: (distance: number) => void; moveProps?: (time: number) => void;
+  endless?: unknown; streamProps?: (distance: number) => void; moveProps?: (race: { elapsed: number }) => void;
 };
 
 // Every race in the app places its rings and pickups anew (tests and tools keep the repeatable track seed).
@@ -20,7 +20,7 @@ export function createRace(...args: Parameters<typeof createBareRace>): AppRace 
   const created = createBareRace(...args) as unknown as AppRace;
   created.props = roadObstacles(created.trackId);
   if (created.trackId === 'tokyo' && !created.endless) {
-    const train = movingTokyoTrain(created.props); created.props = train.props; created.moveProps = train.move;
+    const train = movingTokyoTrain(created.props, created.layoutSeed); created.props = train.props; created.moveProps = train.move;
   }
   if (created.endless) { created.streamProps = distance => { created.props = endlessRoadObstacles(created.trackId, distance); }; created.streamProps(0); }
   if (created.checkpoint && created.props.length)

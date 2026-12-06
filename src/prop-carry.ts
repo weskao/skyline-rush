@@ -1,0 +1,39 @@
+// A moving solid prop (Tokyo's deck train) that hits a car carries it. Shared by the player, rivals and traffic: the
+// hit itself is the ordinary `knock` (player-contacts.js `contact`, car-collisions.js `aiImpacts`); this module only
+// holds the car against the prop's face at the prop's speed while they touch, then ends the carry.
+import { clearOf, propTouches } from './car-collisions.js';
+import { requestRaceReset } from './game.js';
+
+/** Seconds a car stays carried before it is let go: the player is reset as by R, a rival or traffic car is set beside the prop. */
+export const PROP_HIT_RESET = 1.2;
+
+type MovingProp = { from: number; to: number; left: number; right: number; bottom: number; top: number; speed?: number };
+type Carry = { prop: MovingProp; offset: number; x: number; time: number };
+type CarriedCar = { distance: number; x: number; altitude?: number; recovery?: unknown; carry?: Carry };
+type CarryRace = { player: CarriedCar; rivals: CarriedCar[]; traffic: CarriedCar[] };
+
+/** Start carrying `car` after `prop` knocked it; false (nothing to carry) when the prop stands still. */
+export function carryOn(car: CarriedCar, prop: MovingProp): boolean {
+  if (!prop.speed) return false;
+  car.carry = { prop, offset: car.distance - prop.from, x: car.x, time: 0 };
+  return true;
+}
+
+function stepCarry(race: CarryRace, car: CarriedCar, dt: number) {
+  const carry = car.carry!, { prop } = carry;
+  if (car.recovery || !prop.speed) return void delete car.carry; // a reset or fall takes over; the pass has ended
+  car.distance = prop.from + carry.offset; car.x = carry.x; // held against the face: steering and avoidance cannot slip out
+  carry.time += dt;
+  // Climbing above it or dropping below it (carried off an open deck end) is an ordinary flight or fall, no reset.
+  if (!propTouches(prop, car, car.distance)) return void delete car.carry;
+  if (carry.time < PROP_HIT_RESET - 1e-9) return;
+  delete car.carry;
+  if (car !== race.player || !requestRaceReset(race)) car.x = clearOf(prop, car.x);
+}
+
+/** Once per step, after every car has moved and met the props (end of `stepRaceWorld`). Allocates nothing. */
+export function stepCarries(race: CarryRace, dt: number) {
+  if (race.player.carry) stepCarry(race, race.player, dt);
+  for (const car of race.rivals) if (car.carry) stepCarry(race, car, dt);
+  for (const car of race.traffic) if (car.carry) stepCarry(race, car, dt);
+}

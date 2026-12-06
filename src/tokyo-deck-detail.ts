@@ -43,11 +43,13 @@ function trackTexture(): DataTexture {
 /** Quads as [lateral0, lateral1, height, from, to] in metres along the road; `to - from` may be negative. */
 type Quad = readonly [number, number, number, number, number];
 export const tokyoDeckSpans = () => Array.from({ length: Math.round((TOKYO_RAIL.to - TOKYO_RAIL.from) / SPAN) }, (_, i) => TOKYO_RAIL.from + SPAN / 2 + i * SPAN);
-export function tokyoTrainLightQuads(): Quad[] {
-  const parts = tokyoTrainParts(), tail = parts[0]!.from, head = parts.at(-1)!.to, { lateral } = TOKYO_TRAIN;
+/** `dir` -1: the train runs toward the start, so the headlight pool lies before its low end and the red one past its high end. */
+export function tokyoTrainLightQuads(dir = 1): Quad[] {
+  const parts = tokyoTrainParts(), low = parts[0]!.from, high = parts.at(-1)!.to, { lateral } = TOKYO_TRAIN;
+  const [head, tail] = dir > 0 ? [high, low] : [low, high];
   // Head pool, tail pool, then the window spill beside each solid part (a part is straight; the train bends with the deck).
   return [
-    [lateral - SLAB_HALF, lateral + SLAB_HALF, SLAB + .016, head, head + 9], [lateral - SLAB_HALF, lateral + SLAB_HALF, SLAB + .016, tail, tail - 5],
+    [lateral - SLAB_HALF, lateral + SLAB_HALF, SLAB + .016, head, head + dir * 9], [lateral - SLAB_HALF, lateral + SLAB_HALF, SLAB + .016, tail, tail - dir * 5],
     ...parts.flatMap(({ from, to, left, right }): Quad[] => [[left, left - 2, DECK + .012, from, to], [right, right + 2, DECK + .012, from, to]]),
   ];
 }
@@ -60,12 +62,15 @@ export function createTokyoDeckDetail() {
   // Each quad is straight in the frame of the span it lies on, as the kit's 28 m span is, so it never slides off a slab on the bend.
   function corners([l0, l1, height, from, to]: Quad, shift: number, out: { [index: number]: number }, offset: number) {
     const mid = (from + to) / 2;
-    station.at = mid + shift;
+    // A quad that would leave the deck (the train runs on past both ends, tokyo-train-motion.ts) collapses to a point on its end.
+    const on = Math.min(from, to) + shift >= TOKYO_RAIL.from && Math.max(from, to) + shift <= TOKYO_RAIL.to;
+    station.at = on ? mid + shift : Math.min(TOKYO_RAIL.to, Math.max(TOKYO_RAIL.from, mid + shift));
     place(pose, station);
     for (let k = 0; k < CORNERS.length; k++) {
       const [a, b] = CORNERS[k]!;
       // Local z points back along the road (tokyo-placement.ts).
-      corner.set(a ? l1 : l0, height, -((b ? to : from) - mid)).applyMatrix4(pose.matrix);
+      if (on) corner.set(a ? l1 : l0, height, -((b ? to : from) - mid)); else corner.set(l0, height, 0);
+      corner.applyMatrix4(pose.matrix);
       out[offset + k * 3] = corner.x; out[offset + k * 3 + 1] = corner.y; out[offset + k * 3 + 2] = corner.z;
     }
   }
@@ -84,7 +89,7 @@ export function createTokyoDeckDetail() {
       quad(track, [l0!, l1!, DECK + .008, at + SPAN / 2 - .06, at + SPAN / 2 + .06], [.75, .75, 0, 0], white);
     }
   }
-  const trainLight = tokyoTrainLightQuads(), [head, tail, ...spill] = trainLight;
+  const trainLight = tokyoTrainLightQuads(), backward = tokyoTrainLightQuads(-1), [head, tail, ...spill] = trainLight;
   const off = [0, 0, 0], warm = [.24, .18, .1], lamp = [.3, .27, .2], red = [.3, .03, .02];
   quad(light, head!, [0, 1, 0, 1], [lamp, lamp]); quad(light, tail!, [0, 1, 0, 1], [red, red]);
   for (const side of spill) quad(light, side, [0, 1, 0, 1], [warm, off]);
@@ -110,9 +115,13 @@ export function createTokyoDeckDetail() {
   const lit = meshes[1]!.geometry, litPosition = lit.getAttribute('position') as Float32BufferAttribute;
   return {
     meshes,
-    /** The train light follows the train (tokyo-train-motion.ts): its quads rewritten in place, never a new buffer. */
-    move(shift: number) {
-      for (let i = 0; i < trainLight.length; i++) corners(trainLight[i]!, shift, litPosition.array, i * 18);
+    /** The train light follows the train (tokyo-train-motion.ts): its quads rewritten in place, never a new buffer. NaN (no
+     *  train on the line) hides it; `dir` is the sign of the train's speed. */
+    move(shift: number, dir = 1) {
+      meshes[1]!.visible = !Number.isNaN(shift);
+      if (!meshes[1]!.visible) return;
+      const quads = dir < 0 ? backward : trainLight;
+      for (let i = 0; i < quads.length; i++) corners(quads[i]!, shift, litPosition.array, i * 18);
       litPosition.needsUpdate = true;
       lit.computeBoundingSphere();
     },

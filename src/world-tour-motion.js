@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RACE_TRACKS } from './game.js';
 import { BEACON, SPRAY, skylinePulse } from './world-tour-details.js';
-import { TOKYO_TRAIN, tokyoTrainParts } from './tokyo-layout.ts';
+import { TOKYO_RAIL_LINE, TOKYO_TRAIN, TOKYO_TRAIN_HALF_WIDTH, tokyoRailLateral, tokyoRailSlope, tokyoTrainParts } from './tokyo-layout.ts';
 import { tokyoTrainShift } from './tokyo-train-motion.ts';
 import { cube } from './world-tour-tunnels.js';
 
@@ -56,25 +56,29 @@ export function createWorldTourMotion(kit, parent, sceneryLayer) {
   const deckParts = tokyoTrainParts().map(part => {
     const car = new THREE.Group(), box = new THREE.Mesh(cube, kit.material('#657687'));
     box.name = 'deck train'; box.userData.dynamic = true;
-    box.position.set(TOKYO_TRAIN.lateral, (part.top + part.bottom) / 2, 0); box.scale.set(part.right - part.left, part.top - part.bottom, part.to - part.from);
+    box.position.set(0, (part.top + part.bottom) / 2, 0); box.scale.set(TOKYO_TRAIN_HALF_WIDTH * 2, part.top - part.bottom, part.to - part.from);
     car.add(box); deckTrain.add(car);
     return { car, at: (part.from + part.to) / 2 };
   });
   let deckShift = NaN;
-  function runDeckTrain(distance, time) {
-    const shift = tokyoTrainShift(time);
-    // Only while its chunks would stream: no draws for a train kilometres away.
+  function runDeckTrain(distance, time, seed) {
+    const shift = tokyoTrainShift(seed, time);
+    // Only during a pass and while its chunks would stream: no draws for a train kilometres away or between passes.
     deckTrain.visible = Math.abs(TOKYO_TRAIN.at + shift - distance) < DECK_TRAIN_RANGE;
     if (!deckTrain.visible || shift === deckShift) return;
     deckShift = shift;
-    for (const { car, at } of deckParts) kit.place(car, 'tokyo', at + shift, 0, 0);
+    for (const { car, at } of deckParts) {
+      const station = at + shift;
+      car.visible = station >= TOKYO_RAIL_LINE.from && station <= TOKYO_RAIL_LINE.to; // off the line it is not solid either
+      if (car.visible) kit.place(car, 'tokyo', station, tokyoRailLateral(station), 0).rotateY(-Math.atan(tokyoRailSlope(station)));
+    }
   }
   return {
-    update(id, distance, quality, time, reducedMotion, endless = false, detailed = false) {
+    update(id, distance, quality, time, reducedMotion, endless = false, detailed = false, seed = 0) {
       if (reducedMotion) glow.beacon = glow.spray = 1; else skylinePulse(time, glow);
       for (const g of glows) g.material.color.copy(g.base).multiplyScalar(glow[g.name]);
       layer.position.copy(sceneryLayer.position);
-      if (id === 'tokyo' && !endless && !detailed) runDeckTrain(distance, time); else deckTrain.visible = false;
+      if (id === 'tokyo' && !endless && !detailed) runDeckTrain(distance, time, seed); else deckTrain.visible = false;
       const kind = quality === 'low' || detailed ? null : MOTION_KINDS[id];
       for (const p of pieces.values()) p.root.visible = p.kind === kind;
       if (!kind) return;

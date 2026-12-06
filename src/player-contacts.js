@@ -6,6 +6,7 @@ import { recoveryRetention } from './bonus-gates.ts';
 import { ROAD_LIMIT, SCRAPE_RATIO, shortcutPylons } from './game.js';
 import { SHORTCUT_TOLERANCE } from './road-falls.ts';
 import { bodiesShareHeight, vehicleContactSize } from './vehicle-contact-size.js';
+import { carryOn } from './prop-carry.ts';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const SIDE_CLEARANCE = 0.01, FOLLOW_CLEARANCE = 0.03, RELEASE_CLEARANCE = 0.12;
@@ -215,10 +216,11 @@ export function resolvePlayerContacts(race, previousDistance, previousX, lateral
   if (car.effects.ghost <= 0) {
     const exit = phaseExits.get(car);
     resolveVehicles(race, previousDistance, previousX, retention, exit);
-    const prop = !car.tokyoShortcut && hitProp(race.props, car, previousDistance, exit?.props.length ? part => exit.props.some(old => samePart(old, part)) : undefined);
+    const prop = !car.tokyoShortcut && !car.carry && hitProp(race.props, car, previousDistance, exit?.props.length ? part => exit.props.some(old => samePart(old, part)) : undefined);
     if (prop) {
-      contact(race, 'barrier', (prop.left + prop.right) / 2, clamp(car.speed / 100, 0.25, 1), retention);
-      car.x = clearOf(prop, car.x);
+      const shielded = car.effects.shield > 0; // a shield spends itself on the hit: no knock, so nothing carries the car
+      if (!contact(race, 'barrier', (prop.left + prop.right) / 2, clamp(Math.abs(car.speed - (prop.speed ?? 0)) / 100, 0.25, 1), retention) ||
+        shielded || !carryOn(car, prop)) car.x = clearOf(prop, car.x);
     }
   } else {
     following.delete(car);

@@ -44,23 +44,38 @@ roof, a bridge, a gantry wide enough to land on.
   and crashed into empty deck. Guard: `tests/tokyo-kit.test.js` (*the deck train is drawn on its solid parts as it
   runs, in every frame and motion setting*; RED at 108.8 m, again at 6.7 m when the train began to run).
 - **Something that moves on the top runs on race time, never on the car's arrival.** Owner, 2026-12-06: Tokyo's
-  deck train runs up and down the deck as a pure function of `race.elapsed` (`tokyoTrainShift`,
-  `src/tokyo-train-motion.ts`): same time, same place, whatever the car does, in every run. The race owns a copy of
-  its props (`movingTokyoTrain`, wired in `src/race-factory.ts`) and `stepRaceWorld` moves the parts before anyone
-  meets them, keeping `race.props` sorted; the shared `roadObstacles` cache is never mutated. It starts the race at
-  its old parked station, keeps moving under reduced motion (it is solid), and stops short of the open end so its
-  light pool stays on the deck. The kit pool, the deck light (`deck.move`) and the fallback boxes
-  (`src/world-tour-motion.js`, a chunk never bakes the train) rewrite only when the shift changes. Guards:
-  `tests/tokyo-train-motion.test.js` (same seed and time with the car anywhere, crash where it runs, pause and
-  restart), `tests/tokyo-deck-detail.test.js`, `tests/tokyo-rail-deck.test.js` (fallback, every tier).
+  deck train passes through. Each pass runs the whole line `TOKYO_RAIL_LINE` (the 420 m deck plus 300 m past both
+  ends, where `tokyoRailLateral`/`tokyoRailSlope` curve it left, `src/tokyo-layout.ts`) at `TOKYO_TRAIN_SPEED`
+  (20 m/s); then the line is empty for 20–60 s. Direction and gap come from the layout seed (`race.layoutSeed`):
+  `tokyoTrainState(seed, time)` / `tokyoTrainShift(seed, time)` (NaN between passes, `src/tokyo-train-motion.ts`),
+  same seed and time, same place, whatever any car does. The race owns a copy of its props (`movingTokyoTrain`,
+  wired in `src/race-factory.ts`) and `stepRaceWorld` moves the parts before anyone meets them, keeping
+  `race.props` sorted; the shared `roadObstacles` cache is never mutated. A part follows the line's lateral and
+  carries the train's signed `speed`; between passes, or off the line, it stands 10 km left (untouchable). It keeps
+  moving under reduced motion (it is solid). The kit pool and the fallback boxes (`src/world-tour-motion.js`, a chunk
+  never bakes the train) draw each car at its line station, lateral and yaw and nothing between passes; the deck
+  light (`deck.move(shift, dir)`) is hidden between passes and its pools collapse at the deck end as the train runs
+  off. All rewrite only when the shift changes.
+- **A train hit is the shared knock, then a carry, then the reset.** The player, rivals and traffic meet a moving
+  part through the same `knock` (intensity from the speed difference), then `carryOn` (`src/prop-carry.ts`) holds
+  the car against the face: `stepCarries` (end of `stepRaceWorld`) keeps its offset to the part and its lateral.
+  The carry ends when contact is lost (a car carried off the open deck end falls like any car), when the pass ends,
+  on recovery, or after `PROP_HIT_RESET` (1.2 s): the player then gets `requestRaceReset` (as R, seat from
+  `safe-respawn.md`), a rival or traffic car is put on the open side (`clearOf`). A shield blocks the knock and the
+  carry. No AI-only path.
 - **Relief on the top is flat.** Sleepers, joints and light pools are quads between the deck top and the drive
   surface (`src/tokyo-deck-detail.ts`, two draws, attached with the kit so the warm-up compiles them), never
   geometry a car could meet. Guard: `tests/tokyo-deck-detail.test.js`.
 - **Authored course only unless streamed.** Endless and Elimination stream other sections over those
   metres; a row is `finiteOnly` until the stream places the structure itself.
-- Not covered yet: rivals and traffic stay on the road, and a car that hits the train is put on its open (right)
-  side.
+- Not covered yet: rivals and traffic stay on the road (their AI never flies onto the deck), so only traffic and
+  rivals placed on it meet the train; the drawn line past the deck ends has no viaduct of its own under it.
 - Guard: `tests/tokyo-rail-deck.test.js` (30/60/120 Hz: ceiling from inside, fascia hit, landing and
   driving at the deck height, FLY to 12 m, train crash on the deck only, the open end, no deck in
-  Endless, the fallback deck and train). A new structure adds its row and its case there, RED first.
-  Confirm on real WebGL frames: on the deck, at the train, under the deck, on the fallback tier.
+  Endless, the fallback deck and the passing train on every tier). A new structure adds its row and its case
+  there, RED first. The pass: `tests/tokyo-train-pass.test.js` (the line, the seeded schedule, knock and carry,
+  the reset, carried off the end, no reset into danger, traffic), `tests/tokyo-train-motion.test.js` (race time
+  only, sorted copy, pause and restart), `tests/tokyo-deck-detail.test.js` (light both ways, off the deck,
+  hidden between passes), `tests/tokyo-kit.test.js` (drawn on its parts on and off the deck).
+  Confirm on real WebGL frames: on the deck, at the train, under the deck, on the fallback tier
+  (`tests/tokyo-rail-deck-browser.spec.js` crashes into a forward pass, then waits for the carry and the reset).
