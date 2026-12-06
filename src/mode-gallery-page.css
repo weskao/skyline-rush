@@ -203,6 +203,18 @@ body[data-mode-gallery-open]::after {
 #mode-gallery-catalog > button[data-mode-plate="time"] { --mode-tint: #483e78; --mode-edge: #b6aeff; }
 #mode-gallery-catalog > button[data-race-mode="elimination"] { --mode-tint: #6a344f; --mode-edge: #ff9ab5; }
 
+/* Same icon row and label origin on each wide poster. An extra translated
+   line grows down into the title band instead of raising the icon. */
+@media (min-width: 1050px) and (pointer: fine) {
+  body:not([data-fold-axis]) #mode-gallery-catalog > button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]) {
+    grid-template-rows: 40px auto;
+    align-content: start; align-items: start; row-gap: 5px;
+    padding: clamp(17px, 2.25vh, 24px) clamp(16px, 2.3vw, 38px) 12px;
+    font-size: clamp(18px, 2.1vw, 34px);
+    line-height: 1.1;
+    & > span:last-child { max-inline-size: 100%; text-wrap: balance; }
+  }
+}
 @media (min-width: 1050px) and (pointer: fine) and (forced-colors: none) {
   #mode-gallery-catalog > button[data-race-mode="classic"] { --mode-poster: url('/feature-assets/race-lobby/featured-classic@3x.webp'); }
   #mode-gallery-catalog > button[data-mode-plate="time"] { --mode-poster: url('/feature-assets/race-lobby/featured-time@3x.webp'); }

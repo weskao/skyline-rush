@@ -50,3 +50,7 @@ Tested from the real pages in narrow portrait, short landscape and a book fold
 in Traditional Chinese: title, route status, Close, confirmation, mode summary,
 expandable rules and Done are not covered. Touch interaction still works when
 the backdrop does not load. No track photo or modal layer is replaced.
+
+## Selection feedback
+
+參考 [Gran Turismo 7 的 World Circuits](https://www.gran-turismo.com/us/gt7/manual/worldcircuit/01) 與 [Forza 的賽事設定流程](https://support.forza.net/hc/en-us/articles/21424324412051-Forza-Motorsport-Quick-Start-Guide)，保留瀏覽、暫選與確認之間的分工。Skyline Rush 以琥珀色標示暫選、青色標示已套用的路線；選取後只讓既有邊緣原地短暫亮一次，不加掃光，大圖不位移、不循環閃爍。右上勾記使用切角金屬徽章，強制色彩保留系統高對比勾記；減少動態與舒適模式只顯示靜態狀態。
