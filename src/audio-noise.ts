@@ -1,3 +1,11 @@
+/** One second of white noise: the shared source of every noise voice and burst. */
+export function createNoiseBuffer(context: AudioContext) {
+  const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  return buffer;
+}
+
 export function createLoopingNoiseGain(
   context: AudioContext, buffer: AudioBuffer, output: AudioNode, frequency: number, type: BiquadFilterType,
 ) {

@@ -1,5 +1,5 @@
 import { acquisitionAudioBuffer } from './acquisition-audio.ts';
-import { createLoopingNoiseGain } from './audio-noise.ts';
+import { createLoopingNoiseGain, createNoiseBuffer } from './audio-noise.ts';
 import { audioSessionInterrupted, createAudioContextHealth } from './audio-context-health.ts';
 import { FEEDBACK_SOUNDS, FEEDBACK_TEXTURES, STINGERS } from './feedback-sounds.ts';
 import { musicForMode } from './mode-audio.ts'; import { driftTier } from './drive-rules.ts';
@@ -9,7 +9,7 @@ import { TRACKS, LOOP_STEPS, sprintFactor, pitch } from './music-tracks.ts';
 
 /** @param {(race: any) => number | null} gapWarning */
 export function createSound(gapWarning = () => null) {
-  let context, oscillator, gain, filter, master, noiseBuffer, thrustGain, windGain, skidGain;
+  let context, oscillator, gain, filter, master, noiseBuffer, thrustGain, windGain, skidGain, trainGain;
   let music, warm, hats, snares, song = null, step = 0, nextStep = 0;
   let opening = false;
   let enabled = false, musicOn = false, hidden = false, current = null;
@@ -302,16 +302,15 @@ export function createSound(gapWarning = () => null) {
       gain.gain.value = 0;
       oscillator.connect(filter).connect(gain).connect(master);
       oscillator.start();
-      noiseBuffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
-      const data = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      noiseBuffer = createNoiseBuffer(context);
       thrustGain = createLoopingNoiseGain(context, noiseBuffer, master, 950, 'bandpass');
       windGain = createLoopingNoiseGain(context, noiseBuffer, master, 400, 'lowpass');
       skidGain = createLoopingNoiseGain(context, noiseBuffer, master, 2300, 'bandpass');
+      trainGain = createLoopingNoiseGain(context, noiseBuffer, master, 320, 'bandpass'); // the Tokyo deck train's rumble
       warm = filtered('lowpass', 1800);
       hats = filtered('highpass', 7000);
       snares = filtered('bandpass', 1800);
-      engine = { oscillator, filter, gain, thrustGain, windGain, skidGain, music };
+      engine = { oscillator, filter, gain, thrustGain, windGain, skidGain, trainGain, music };
     }
     setHidden(pageHidden(), tap);
   }
@@ -386,7 +385,7 @@ export function createSound(gapWarning = () => null) {
         const musicMix = opening ? .32 : race.phase === 'paused' ? .25 : active ? .5 : .65;
         // Both off: master and music gains are already 0, so the audio thread has nothing to hear and nothing is written.
         if (enabled || musicOn) writeEngineParams(mixer, engine, car, active, boosting,
-          musicOn ? musicLevel * musicMix * (now >= duckFrom && now < duckUntil ? duckRatio : 1) : 0, car.drift ? driftTier(car.drift.time) : 0, now);
+          musicOn ? musicLevel * musicMix * (now >= duckFrom && now < duckUntil ? duckRatio : 1) : 0, car.drift ? driftTier(car.drift.time) : 0, now, race);
         const name = !musicOn ? null : opening ? 'opening' : musicForMode(race);
         if (name !== song) { song = name; step = 0; cutMusic(); }
         const urgency = race.mode === 'checkpoint' && race.checkpoint?.timeLeft < 10 ? 1.1 :
