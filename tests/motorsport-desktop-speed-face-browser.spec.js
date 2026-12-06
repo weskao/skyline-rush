@@ -10,8 +10,8 @@ test('wide Classic gives the real desktop speed dial a round face without replac
   await page.locator('#start-button').click();
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(22_000) });
   const dial = page.locator('.speedometer');
-  const face = () => dial.evaluate(node => getComputedStyle(node,'::before').content);
-  await expect.poll(face).toBe('""');
+  const housing = dial.locator('.speed-housing');
+  await expect(housing).toBeVisible();
   await expect(dial.locator('#speed')).toBeVisible();
   await expect(dial.locator('.speed-ticks > i')).toHaveCount(24);
   await expect(dial.locator('#speed-needle')).toHaveCount(1);
@@ -35,25 +35,27 @@ test('wide Classic gives the real desktop speed dial a round face without replac
     return unit.top >= number.bottom - 1 && Math.abs((unit.left + unit.right) - (number.left + number.right)) <= 2;
   });
   expect(typography).toBe(true);
-  const rim = dial.locator('.speed-dial');
-  const highlight = 'rgb(169, 194, 217)';
-  await expect(rim).toHaveCSS('stroke', highlight);
-  await expect(rim).toHaveCSS('stroke-width', '2.15px');
-  // The visual gate has no game-state side effects. Exercise each shared
-  // stylesheet boundary synchronously and restore it before the next frame.
-  const exclusions = await dial.evaluate(node => {
-    const rim = node.querySelector('.speed-dial');
+  await expect(housing).toHaveCSS('fill', 'url("#speed-housing-paint")');
+  await expect(reference).toHaveCSS('stroke', 'url("#speed-reference-gradient")');
+  // The same normalized SVG and active-segment slots survive layout, mode
+  // and gameplay palette changes; none swaps in a second gauge face.
+  const signatures = await dial.evaluate(node => {
+    const svg = node.querySelector('.speed-dial');
+    const signature = () => [svg.getAttribute('viewBox'), svg.querySelector('.speed-housing').getAttribute('d'),
+      svg.querySelector('.speed-reference-rim').getAttribute('d'),
+      node.querySelectorAll('.speed-ticks > i').length, node.querySelectorAll('#speed-needle').length];
+    const original = signature();
     const withAttribute = (el, key, value) => {
       const previous = el.getAttribute(key);
       try {
         el.setAttribute(key, value);
-        return getComputedStyle(rim).stroke;
+        return signature();
       } finally {
         if (previous === null) el.removeAttribute(key);
         else el.setAttribute(key, previous);
       }
     };
-    return [
+    return [original,
       withAttribute(document.body, 'data-race-mode', 'time-attack'),
       withAttribute(document.body, 'data-tutorial', 'active'),
       withAttribute(document.body, 'data-fold-axis', 'vertical'),
@@ -61,16 +63,15 @@ test('wide Classic gives the real desktop speed dial a round face without replac
       withAttribute(node, 'data-debuff', 'freeze'),
     ];
   });
-  for (const stroke of exclusions) expect(stroke).not.toBe(highlight);
-  await expect(rim).toHaveCSS('stroke', highlight);
+  for (const geometry of signatures) expect(geometry).toEqual(signatures[0]);
   if (process.env.MOTORSPORT_VISUAL) {
     await expect(page.locator('#countdown')).toBeHidden();
     await page.screenshot({ path: info.outputPath('desktop-speed-face.png'), scale: 'css' });
   }
   await page.emulateMedia({ forcedColors: 'active' });
-  await expect.poll(face).toBe('none');
   await expect(reference).toHaveCSS('opacity', '0');
-  await expect(rim).not.toHaveCSS('stroke', highlight);
+  await expect(housing).not.toHaveCSS('fill', 'url("#speed-housing-paint")');
+  await expect(housing).toBeVisible();
   await expect(dial.locator('#speed')).toBeVisible();
   await expect(dial.locator('#speed-needle')).toHaveCount(1);
 });

@@ -1,99 +1,187 @@
-/* Native paint for boards 04, 08 and 09. This rim has no data-bearing marks;
-   the single live needle and 24 existing segments still own speed.
-   Sprint tiers recolor this face only; they never select its dimensions or type. */
-.speed-reference-rim,
-.speed-reference-inner { opacity: 0; pointer-events: none; }
+/* The existing .speedometer still owns its dock, width and caption; this one
+   inner face scales within that slot at every viewport, race mode and phase. */
+#live-speedometer {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#live-speedometer::before {
+  /* Legacy per-dock skins may still declare the pseudo-element; do not render
+     a second shape behind the shared SVG housing. */
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+#live-speedometer #speedometer-face {
+  inline-size: 100%;
+  min-inline-size: 0;
+  aspect-ratio: 200 / 110;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-area: 1 / 1;
+  container-type: inline-size;
+}
+#live-speedometer #speedometer-face .speed-ticks {
+  position: relative;
+  grid-area: 1 / 1;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  padding: 0;
+}
+#live-speedometer #speedometer-face .speed-dial {
+  block-size: 100%;
+  fill: none;
+  stroke: none;
+}
+#live-speedometer #speedometer-face .speed-housing {
+  fill: url(#speed-housing-paint);
+  stroke: #193443;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+#live-speedometer #speedometer-face .speed-reference-rim {
+  stroke: url(#speed-reference-gradient);
+  stroke-width: 1.85;
+  opacity: 1;
+}
+#live-speedometer #speedometer-face .speed-reference-inner {
+  stroke: #254552;
+  stroke-width: 1.25;
+  opacity: .85;
+}
+#live-speedometer #speedometer-face .speed-index-marks {
+  stroke: #b0dce3;
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  opacity: .7;
+}
+#live-speedometer #speedometer-face .speed-hot-point { fill: url(#speed-hot-point); opacity: 0; }
+#live-speedometer:not([data-debuff]) #speedometer-face .speed-ticks:has(> i:nth-of-type(18).active) .speed-hot-point {
+  opacity: .83;
+}
+#live-speedometer #speedometer-face #speed-needle {
+  stroke: var(--speed-color, var(--tier-core, #effeff));
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  transform-origin: 100px 94px;
+  transform: rotate(-96deg);
+}
+#live-speedometer #speedometer-face .speed-ticks > i {
+  --segment-edge: #67f5ff;
+  --segment-core: #16d8ea;
+  --segment-base: #0499b4;
+  --segment-idle: #285565;
+  position: absolute;
+  left: 50%;
+  top: 85.454545%;
+  inline-size: 5.25cqw;
+  block-size: 5.75cqw;
+  translate: -50% -50%;
+  transform: rotate(var(--motorsport-tick-angle)) translateY(-42cqw);
+  clip-path: polygon(0 0, 100% 0, 92% 100%, 8% 100%);
+  opacity: .43;
+  background: var(--segment-idle);
+  box-shadow: none;
+}
+#live-speedometer #speedometer-face .speed-ticks > i:nth-of-type(n + 16) {
+  --segment-edge: #e2ffff;
+  --segment-core: #69ecf5;
+  --segment-base: #31b7bc;
+}
+#live-speedometer #speedometer-face .speed-ticks > i:nth-of-type(18) {
+  --segment-edge: #fff;
+  --segment-core: #ffffdf;
+  --segment-base: #ffdf77;
+  --segment-idle: #82705a;
+}
+#live-speedometer #speedometer-face .speed-ticks > i:nth-of-type(n + 19) {
+  --segment-edge: #ffde95;
+  --segment-core: #ffac32;
+  --segment-base: #f37719;
+  --segment-idle: #ed9d45;
+  opacity: .55;
+}
+#live-speedometer #speedometer-face .speed-ticks > i:nth-of-type(n + 22) {
+  --segment-edge: #ffc374;
+  --segment-core: #ff8727;
+  --segment-base: #ee4d21;
+  --segment-idle: #ea823d;
+}
+#live-speedometer #speedometer-face .speed-ticks > i.active {
+  opacity: 1;
+  background: linear-gradient(
+    color-mix(in srgb, var(--segment-edge) 65%, var(--tier-core, var(--segment-edge))),
+    color-mix(in srgb, var(--segment-core) 60%, var(--tier-rim, var(--segment-core))) 58%,
+    var(--segment-base)
+  );
+}
+#live-speedometer[data-debuff] #speedometer-face .speed-ticks > i.active {
+  background: linear-gradient(#e4faff, var(--speed-color) 62%, var(--segment-base));
+}
+#live-speedometer #speedometer-face .speed-number {
+  display: flex;
+  position: relative;
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: center;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(1px, .85cqw, 2px);
+  z-index: 1;
+  padding: 0 0 clamp(2px, 2.05cqw, 6px);
+}
+#live-speedometer #speedometer-face .speed-number > strong {
+  color: var(--speed-color, var(--tier-core, #f5f9ff));
+  font: italic 850 clamp(23px, 27cqw, 75px)/.92 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -.04em;
+  text-align: center;
+  text-shadow: 0 1px 3px #030a12, 0 0 4px #06131e;
+}
+#live-speedometer #speedometer-face .speed-number > span {
+  color: var(--speed-color, #deedf4);
+  font: italic 760 clamp(8px, 5.45cqw, 14px)/1 system-ui, sans-serif;
+  letter-spacing: .035em;
+}
+@media (forced-colors: active) {
+  #live-speedometer #speedometer-face .speed-housing { fill: Canvas; stroke: CanvasText; }
+  #live-speedometer #speedometer-face .speed-reference-rim,
+  #live-speedometer #speedometer-face .speed-reference-inner,
+  #live-speedometer:not([data-debuff]) #speedometer-face .speed-ticks:has(> i:nth-of-type(18).active) .speed-hot-point { opacity: 0; }
+  #live-speedometer #speedometer-face .speed-index-marks { stroke: GrayText; }
+  #live-speedometer #speedometer-face #speed-needle { stroke: Highlight; }
+  #live-speedometer #speedometer-face .speed-ticks > i {
+    forced-color-adjust: none;
+    inline-size: 2.8cqw;
+    clip-path: none;
+    background: GrayText;
+  }
+  #live-speedometer #speedometer-face .speed-ticks > i.active,
+  #live-speedometer[data-debuff] #speedometer-face .speed-ticks > i.active { background: Highlight; }
+}
 
 @media (forced-colors: none) {
   :root {
     --speed-hud-glass: radial-gradient(ellipse 64% 108% at 50% 106%, #13263ce8 31%, #091625a8 68%, transparent 98%);
     --charge-hud-glass: radial-gradient(ellipse 51% 52% at 52% 50%, #152c42f4 35%, #0b1b2ded 69%, #0b1b2d90 87%, transparent);
   }
-  .speed-reference-rim {
-    opacity: var(--speed-reference-opacity, 0); stroke: url(#speed-reference-gradient); stroke-width: 3;
-  }
-  .speed-reference-inner {
-    opacity: calc(var(--speed-reference-opacity, 0) * .7); stroke: #6f9dbd; stroke-width: 1;
-  }
-  /* Practice shares the racing face, without borrowing its viewport or moving
-     the coach, the live readouts, or any teaching hit target. */
-  body[data-phase="racing"][data-tutorial] .telemetry > .speedometer:not([data-debuff]) {
-    --speed-reference-opacity: 1;
-    --speed-rim-crown: var(--tier-core, #d9ffff);
-    --speed-rim-warm: var(--tier-rim, #ffb52d);
-    border-radius: 48% 48% 8px 8px;
-    background: var(--speed-hud-glass);
-    & .speed-number > strong { font-style: italic; }
-    & .speed-ticks > i { border-radius: 1px; }
-  }
-  /* One soft charge surface for every dock, including practice and folds.
-     Keep layout, the internal separator and the meters' real state colors. */
+  /* Existing charge and fuel stay separate from the speedometer. */
   body:is([data-phase="racing"], [data-phase="countdown"]):not(.layout-editing) .telemetry > .flight-telemetry {
     background: var(--charge-hud-glass);
     text-shadow: 0 1px 2px #040c17, 0 0 4px #040c17;
   }
-  @media (pointer: fine) and (min-width: 1400px) and (min-height: 880px),
-         (pointer: coarse) and (min-width: 360px) and (max-width: 480px) and (min-height: 800px) and (orientation: portrait),
-         (pointer: coarse) and (min-width: 800px) and (max-width: 999px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) {
-    body[data-phase="racing"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) .telemetry > .speedometer:not([data-debuff]) {
-      --speed-reference-opacity: 1;
-      --speed-rim-low: #55eaff;
-      --speed-rim-crown: var(--tier-core, #d9ffff);
-      --speed-rim-warm: var(--tier-rim, #ffb52d);
-      --speed-rim-end: #ff7920;
-      & .speed-number { flex-direction: column; align-items: center; gap: 2px; padding-bottom: 3px; }
-      & .speed-number > strong {
-        font-family: system-ui, sans-serif;
-        font-weight: 850;
-        font-style: italic;
-        line-height: .91;
-        text-align: center;
-        letter-spacing: -.04em;
-      }
-      & .speed-number > span {
-        font-size: 9px;
-        font-style: italic;
-        font-weight: 700;
-        letter-spacing: .06em;
-        line-height: 1;
-      }
-      & .speed-ticks > i { border-radius: 1px; }
-      & .speed-ticks > i:nth-of-type(4n + 1) { box-shadow: 0 0 0 .25px #bee6ff56; }
-
-      & .speed-ticks > i.active { background: linear-gradient(var(--tier-core, #e2ffff), var(--tier-rim, #37dff3) 45%, color-mix(in srgb, var(--tier-rim, #06a0c3) 82%, #082038)); }
-      & .speed-ticks > i:nth-of-type(n+19).active { background: linear-gradient(var(--tier-core, #fff5ad), var(--tier-rim, #ffb236) 54%, color-mix(in srgb, var(--tier-rim, #ef6721) 82%, #4d1720)); }
-    }
-  }
+  /* Keep the established Classic slots; geometry scales the same face
+     rather than switching between a desktop and phone skin. */
   @media (pointer: fine) and (min-width: 1400px) and (min-height: 880px) {
-    body[data-phase="racing"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry > .speedometer:not([data-debuff]) {
+    body[data-phase="racing"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry > #live-speedometer {
       width: clamp(246px, 17.65vw, 268px);
-      --motorsport-gauge-radius: clamp(106px, 7.58vw, 115px);
-      --speed-rim-low: #6cdae9;
-      --speed-rim-crown: var(--tier-core, #f1f7ff);
-      --speed-rim-warm: var(--tier-rim, #ff9e70);
-      --speed-rim-end: #ff5547;
-      &::before {
-        background: radial-gradient(ellipse at 53% 71%, #162c45 17%, #07101cee 67%);
-      }
-      & .speed-number { padding-bottom: 5px; }
-      & .speed-number > strong { font-size: clamp(59px, 4.45vw, 74px); }
-      & .speed-number > span { font-size: 11px; }
-      & .speed-ticks > i:nth-of-type(n+20):not(.active) { opacity: .68; }
     }
   }
   @media (pointer: coarse) and (min-width: 360px) and (max-width: 480px) and (min-height: 800px) and (orientation: portrait) {
-    body[data-phase="racing"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) .telemetry > .speedometer:not([data-debuff]) {
+    body[data-phase="racing"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) .telemetry > #live-speedometer {
       width: clamp(154px, 45vw, 184px);
-      --motorsport-gauge-radius: clamp(66px, 19.35vw, 79px);
-      & .speed-ticks > i { width: 6px; height: 12px; }
-      & .speed-number > strong { font-size: 43px; }
-    }
-  }
-  @media (pointer: coarse) and (min-width: 800px) and (max-width: 999px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) {
-    body[data-phase="racing"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) .telemetry > .speedometer:not([data-debuff]) {
-      & .speed-number > strong { font-size: 34px; }
-      & .speed-number > span { font-size: 8px; }
-      & .speed-ticks > i { width: 4.5px; }
     }
   }
 }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { setTextIfChanged, setHiddenIfChanged, createAnimationGate, createAnimationBatch, setTransformIfChanged, createSpeedTickUpdater, createNitroSegmentUpdater } from '../src/hud-dom.ts';
+import { setTextIfChanged, setHiddenIfChanged, createAnimationGate, createAnimationBatch, setTransformIfChanged, createSpeedReadoutUpdater, createSpeedTickUpdater, createNitroSegmentUpdater } from '../src/hud-dom.ts';
 
 // A DOM-like setter is enough to prove that high-frequency HUD updates do not
 // reassign properties when their displayed value is already current.
@@ -121,6 +121,20 @@ test('CSSOM precision and calc normalization do not defeat transform caching; ex
     assert.equal(writes, 2);
     assert.equal(value, serialized);
   }
+});
+
+test('the shared speed readout keeps the real number and clamps only the needle sweep', () => {
+  const number = observed('0');
+  const needle = { style: { transform: '' } };
+  const update = createSpeedReadoutUpdater(number, needle, 100);
+  update(287 / 3.6);
+  assert.equal(number.value, '287');
+  assert.notEqual(needle.style.transform, 'rotate(-96deg)');
+  update(287 / 3.6);
+  assert.equal(number.writes, 1);
+  update(120);
+  assert.equal(number.value, '432');
+  assert.equal(needle.style.transform, 'rotate(96deg)');
 });
 
 test('speed ticks only update the changed range and retain the exact original threshold', () => {

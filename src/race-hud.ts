@@ -1,4 +1,4 @@
-import { setTextIfChanged as setHudText, setHiddenIfChanged as setHudHidden, setAttributeIfChanged as setHudAttr, createAnimationGate, createAnimationBatch, setTransformIfChanged, createSpeedTickUpdater, createNitroSegmentUpdater } from './hud-dom.ts';
+import { setTextIfChanged as setHudText, setHiddenIfChanged as setHudHidden, setAttributeIfChanged as setHudAttr, createAnimationGate, createAnimationBatch, setTransformIfChanged, createSpeedReadoutUpdater, createSpeedTickUpdater, createNitroSegmentUpdater } from './hud-dom.ts';
 import { createFlightFxHud } from './flight-fx-hud.ts';
 import { createCourseDistanceHud } from './race-course-progress.ts';
 import { trackProgressBottom } from './hud-progress-offset.ts';
@@ -68,7 +68,7 @@ export function createRaceHud(options: HudOptions) {
   const racerRows = new Map<string, HTMLElement>();
   const positionFieldSize = document.getElementById('position-field-size');
   const touchButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-control]')];
-  const speedNeedle = $<SVGElement>('#speed-needle');
+  const updateSpeedReadout = createSpeedReadoutUpdater(ui.speed!, $<SVGElement>('#speed-needle'), MAX_SPEED + 30);
   const positionChange = $('#position-change');
   const positionMotion = createAnimationBatch(), leaderboardMotion = createAnimationBatch();
   const boostStatus = document.createElement('span');
@@ -114,8 +114,7 @@ export function createRaceHud(options: HudOptions) {
   let feedbackCar: unknown, lastImpact: unknown, lastDriftPayout: unknown, lastTrickPayout: unknown, lastPickup: unknown, lastNitroTime = 0;
 
   function updateSpeedAndPosition(now: number, race: HudRace, car: HudRace, calm: boolean): void {
-    setHudText(ui.speed!, String(Math.round(car.speed * 3.6)));
-    setTransformIfChanged(speedNeedle, `rotate(${-70 + Math.min(1, car.speed / (MAX_SPEED + 30)) * 140}deg)`);
+    updateSpeedReadout(car.speed);
     const position = racePosition(race);
     if (positionRace !== race || positionRivals !== race.rivals.length) { positionRace = race; positionRivals = race.rivals.length; previousPosition = null; positionUntil = 0; positionMotion.cancel(); }
     setHudText(ui.position!, race.rivals.length ? String(position).padStart(2, '0') : '—');

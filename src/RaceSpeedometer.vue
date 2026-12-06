@@ -1,33 +1,50 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { playerHitView } from './item-ui.ts';
+import { speedDialAngle, speedDialArc, speedDialIndexMarks, SPEED_DIAL_SEGMENTS } from './speed-dial-geometry.ts';
 
 const hit = computed(() => playerHitView.emp > 0 ? 'emp' : playerHitView.freeze > 0 ? 'freeze' : undefined);
-// Stable per-segment geometry; the live HUD still changes only the original active prefix.
-const tickStyles = Array.from({ length: 24 }, (_, index) => ({ '--motorsport-tick-angle': `${-70 + index * 140 / 23}deg` }));
+// The HUD still changes only the original 24-segment active prefix.
+const tickStyles = Array.from({ length: SPEED_DIAL_SEGMENTS }, (_, index) =>
+  ({ '--motorsport-tick-angle': `${speedDialAngle(index / (SPEED_DIAL_SEGMENTS - 1))}deg` }));
+const outerArc = speedDialArc(91);
+const baseArc = speedDialArc(84);
+const innerArc = speedDialArc(75);
 </script>
 
 <template>
   <!-- Each effect's gauge look is in src/debuff/<effect>/<effect>.css; `.speed-hit-arc` is theirs to light. -->
-  <div class="speedometer" :data-debuff="hit" :data-phase="hit && playerHitView[`${hit}Phase`] || undefined" :data-calm="hit ? playerHitView.calm : undefined">
-    <div class="speed-number"><strong id="speed">0</strong><span>KM/H</span></div>
-    <div class="speed-ticks" aria-hidden="true">
-      <svg class="speed-dial" viewBox="0 0 200 110" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="speed-reference-gradient">
-            <stop stop-color="var(--speed-rim-low, #55eaff)"/>
-            <stop offset=".62" stop-color="var(--speed-rim-crown, #d9ffff)"/>
-            <stop offset=".84" stop-color="var(--speed-rim-warm, #ffb52d)"/>
-            <stop offset="1" stop-color="var(--speed-rim-end, #ff7920)"/>
-          </linearGradient>
-        </defs>
-        <path d="M14.5 68.9 A91 91 0 0 1 185.5 68.9"/>
-        <path class="speed-reference-rim" d="M11.7 67.9 A94 94 0 0 1 188.3 67.9"/>
-        <path class="speed-reference-inner" d="M33.3 75.7 A71 71 0 0 1 166.7 75.7"/>
-        <path class="speed-hit-arc" d="M14.5 68.9 A91 91 0 0 1 185.5 68.9" pathLength="100"/>
-        <path id="speed-needle" d="M100 14V5"/>
-      </svg>
-      <i v-for="(style, index) in tickStyles" :key="index" :style="style"></i>
+  <div id="live-speedometer" class="speedometer" :data-debuff="hit" :data-phase="hit && playerHitView[`${hit}Phase`] || undefined" :data-calm="hit ? playerHitView.calm : undefined">
+    <div id="speedometer-face">
+      <div class="speed-number"><strong id="speed">0</strong><span>KM/H</span></div>
+      <div class="speed-ticks" aria-hidden="true">
+        <svg class="speed-dial" viewBox="0 0 200 110" preserveAspectRatio="none">
+          <defs>
+            <radialGradient id="speed-housing-paint" cx="52%" cy="59%" r="78%">
+              <stop stop-color="#111e2d"/><stop offset=".69" stop-color="#061016"/>
+              <stop offset="1" stop-color="#111d27"/>
+            </radialGradient>
+            <linearGradient id="speed-reference-gradient" x1="0" x2="1" y1="0" y2="1">
+              <stop stop-color="#1d434c"/>
+              <stop offset=".46" stop-color="#638e95"/>
+              <stop offset="1" stop-color="#1d3c49"/>
+            </linearGradient>
+            <radialGradient id="speed-hot-point">
+              <stop stop-color="#fff1bc" stop-opacity=".85"/>
+              <stop offset=".45" stop-color="#ffb94c" stop-opacity=".28"/>
+              <stop offset="1" stop-color="#ffa02b" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <path class="speed-housing" d="M4 101C0 54 21 22 57 8C82-2 118-2 143 8C179 22 200 54 196 101Q195 109 187 109H13Q5 109 4 101Z"/>
+          <path class="speed-reference-rim" :d="outerArc"/>
+          <path class="speed-reference-inner" :d="innerArc"/>
+          <path class="speed-index-marks" :d="speedDialIndexMarks"/>
+          <circle class="speed-hot-point" cx="160" cy="35" r="13"/>
+          <path class="speed-hit-arc" :d="baseArc" pathLength="100"/>
+          <path id="speed-needle" d="M100 23V18"/>
+        </svg>
+        <i v-for="(style, index) in tickStyles" :key="index" :style="style"></i>
+      </div>
     </div>
     <span class="speed-caption" id="speed-caption">READY FOR TAKEOFF</span>
   </div>

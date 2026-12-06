@@ -1,3 +1,5 @@
+import { speedDialAngle } from './speed-dial-geometry.ts';
+
 // The hot HUD runs every animation frame. Avoid redundant DOM setters without
 // introducing Vue reactivity or changing the rendered value.
 export function setTextIfChanged(node: Pick<Node, 'textContent'>, value: string): void {
@@ -48,6 +50,14 @@ export function setTransformIfChanged(node: Pick<HTMLElement | SVGElement, 'styl
   if (current === value || previous?.requested === value && previous.serialized === current) return;
   node.style.transform = value;
   transforms.set(node, { requested: value, serialized: node.style.transform });
+}
+
+/** The same speed sample drives the physical needle and the live digits. */
+export function createSpeedReadoutUpdater(readout: HTMLElement, needle: SVGElement, maxSpeed: number) {
+  return (speed: number): void => {
+    setTextIfChanged(readout, String(Math.round(speed * 3.6)));
+    setTransformIfChanged(needle, `rotate(${speedDialAngle(speed / maxSpeed)}deg)`);
+  };
 }
 
 /** The lit ticks form a prefix. Only touch the range that changed, with the original threshold. */

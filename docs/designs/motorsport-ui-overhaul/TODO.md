@@ -525,3 +525,8 @@ Source owners / review entry points: CloudSavePanel.vue / ConfirmDialog.vue / sh
 ### 2026-12-06 — In-game Settings dialog sizing
 
 - [x] Size the dialog to the usable pane, with safe-area insets, an independently scrolling content region and persistently accessible close and done controls. Verify narrow portrait, short and notched landscape, desktop, tablet, and both simulated fold directions.
+
+### 2026-12-06 — Shared live speedometer face
+
+- [x] Use the existing shared speedometer element for the common cyan-to-amber face, dark housing and centered italic readout across racing and tutorial variants. Keep the viewport-specific dock and separate HUD controls.
+- [x] Keep real speed, 24 active segments, one driven needle and the actual BOOST/NITRO/effects logic. Verify the common face and touch clearance across desktop and mobile, including a simulated fold.
