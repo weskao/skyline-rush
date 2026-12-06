@@ -49,6 +49,13 @@ export function tokyoRailSlope(at: number): number {
 export const TOKYO_RUN_ON = { halfWidth: 6.2, depth: 1.4 } as const;
 /** The run-on viaduct's centre, m right of the road centre: the deck's centre line carried along the line's curve. */
 export const tokyoRunOnCentre = (at: number) => tokyoRailLateral(at) - TOKYO_TRAIN.lateral;
+// A car body reaches 11.05 m from the road centre (game.js ROAD_LIMIT 10.2 + its .85 m half width), the drawn road
+// edge. The run-on viaduct's right edge leaves that reach u m past each deck end, on the arc (u²/2R = reach + halfWidth,
+// u = 87.1 m). Between these stations it overhangs the road and is solid (neon-roof.ts); beyond them no car can touch it,
+// so draw it on along the line, but nothing a car could meet (pier, parapet) may stand on the road between them.
+const CAR_REACH = 11.05, RUN_ON_REACH = Math.sqrt(2 * LINE_RADIUS * (CAR_REACH + TOKYO_RUN_ON.halfWidth));
+/** Road distances where the run-on viaduct's solid band starts (before the deck) and ends (after it). */
+export const TOKYO_RUN_ON_SOLID = { from: TOKYO_RAIL.from - RUN_ON_REACH, to: TOKYO_RAIL.to + RUN_ON_REACH } as const;
 export const tokyoTrainParts = (shift = 0) => Array.from({ length: TOKYO_TRAIN.cars * 2 }, (_, half) => {
   const from = tokyoTrainHalfFrom(half, shift);
   return {

@@ -30,9 +30,10 @@ test('the Tokyo rail underpass keeps its solid ceiling from inside at 30/60/120 
 });
 
 test('flying into the Tokyo viaduct fascia below the deck is one wall hit at 30/60/120 Hz', () => {
+  // x 9: right of the run-on viaduct, which carries the deck on through the fascia (tests/tokyo-run-on.test.js).
   for (const hz of RATES) for (const altitude of [3.4, 4.4, 5.2]) {
     const race = fresh();
-    Object.assign(race.player, { distance: TOKYO_RAIL.from - 4, x: 3, altitude, verticalSpeed: 0, speed: 50 });
+    Object.assign(race.player, { distance: TOKYO_RAIL.from - 4, x: 9, altitude, verticalSpeed: 0, speed: 50 });
     for (let i = 0; i < hz && race.player.distance < TOKYO_RAIL.from + 8; i++) {
       stepRace(race, {}, 1 / hz);
       assert.ok(race.player.distance < TOKYO_RAIL.from || race.player.altitude <= INSIDE_TOP, `never inside the slab at ${hz} Hz`);

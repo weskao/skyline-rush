@@ -2,11 +2,12 @@
 // between two rail bridges (rail_portal, pivots 698 and 902), each a 9.24 m deck behind a railing that tops out
 // at 10.6 m. Under the railing every bridge face is a wall; above it the normal 12 m flight maximum applies.
 // Fallback meshes draw the roof at 4.5 m. Physics is independent of graphics quality or asset readiness.
-import { TOKYO_RAIL, TOKYO_TRAIN } from './tokyo-layout.ts';
+import { TOKYO_RAIL, TOKYO_RUN_ON, TOKYO_RUN_ON_SOLID, TOKYO_TRAIN, tokyoRunOnCentre } from './tokyo-layout.ts';
+import { CAR_HALF_WIDTH, solidSlab } from './road-falls.ts';
 
 export const NEON_ROOF_HEIGHT = 7.2;
 const FROM = 690, TO = 910, MAX_FLIGHT = 12;
-const REST = .05, INSIDE_TOP = 4 - 1.2; // TUNNEL_CEILING - CAR_HEIGHT; not imported, game.js imports this module
+const CAR_HEIGHT = 1.2, REST = .05, INSIDE_TOP = 4 - CAR_HEIGHT; // game.js CAR_HEIGHT, TUNNEL_CEILING; not imported, game.js imports this module
 // One row per drivable roof (.claude/rules/drivable-structures.md). `height` is the surface between the inner
 // faces, `deck` the surface outside them; a face is a wall between the tunnel ceiling and `railingTop`.
 // Neon: girder faces at pivot ± 7.8 m. Tokyo: the rail viaduct's fascia is its only face and the far end is
@@ -14,23 +15,32 @@ const REST = .05, INSIDE_TOP = 4 - 1.2; // TUNNEL_CEILING - CAR_HEIGHT; not impo
 // streams other sections over those metres.
 // `under` (a bridge over the open road, tokyo-rail-bridge.ts): the highest a car beneath it rides; its faces are walls
 // from there up. Such rows come with the race (`race.roofs`, sorted by `from`), not from this table.
+// `band`: the structure runs on past [from, to) as a slab of `depth` under the deck surface, |x - centre(distance)|
+// < halfWidth (car margin included), within [band.from, band.to). Tokyo: the run-on viaduct along the curving line,
+// solid where a car can reach it (TOKYO_RUN_ON_SOLID). The fascia at 4880 stays a face outside the band; inside it
+// only the deck top (which clears it) or the road under the girder can meet it.
+type Band = { from: number; to: number; centre: (distance: number) => number; halfWidth: number; depth: number };
 export type Roof = {
   from: number; to: number; height: number; deck: number; railingTop: number;
-  innerFrom: number; innerTo: number; faces: readonly number[]; finiteOnly?: true; under?: number;
+  innerFrom: number; innerTo: number; faces: readonly number[]; finiteOnly?: true; under?: number; band?: Band;
 };
 const ROOFS: Record<string, Roof> = {
   neon: { from: FROM, to: TO, height: NEON_ROOF_HEIGHT, deck: 9.24, railingTop: 10.6, innerFrom: 705.8, innerTo: 894.2, faces: [FROM, 705.8, 894.2, TO] },
   tokyo: {
     from: TOKYO_RAIL.from, to: TOKYO_RAIL.to, height: TOKYO_TRAIN.height, deck: TOKYO_TRAIN.height, railingTop: TOKYO_TRAIN.height,
     innerFrom: TOKYO_RAIL.from, innerTo: TOKYO_RAIL.to, faces: [TOKYO_RAIL.from], finiteOnly: true,
+    band: { ...TOKYO_RUN_ON_SOLID, centre: tokyoRunOnCentre, halfWidth: TOKYO_RUN_ON.halfWidth + CAR_HALF_WIDTH, depth: TOKYO_RUN_ON.depth },
   },
 };
 type RoofRace = { trackId: string; endless?: unknown; roofs?: readonly Roof[] };
-type RoofCar = { distance: number; altitude: number; verticalSpeed: number };
+type RoofCar = { distance: number; x: number; altitude: number; verticalSpeed: number };
 const roofOf = (race: RoofRace) => { const roof = ROOFS[race.trackId]; return roof && !(roof.finiteOnly && race.endless) ? roof : undefined; };
-function roofAt(race: RoofRace, distance: number): Roof | undefined {
+// The main span whatever x is; the band only for a car (x given) inside it.
+function roofAt(race: RoofRace, distance: number, x?: number): Roof | undefined {
   const roof = roofOf(race);
   if (roof && distance >= roof.from && distance < roof.to) return roof;
+  const band = roof?.band;
+  if (band && x !== undefined && distance >= band.from && distance < band.to && Math.abs(x - band.centre(distance)) < band.halfWidth) return roof;
   if (race.roofs) for (const row of race.roofs) { if (row.from > distance) break; if (distance < row.to) return row; }
   return undefined;
 }
@@ -42,23 +52,24 @@ export function overNeonRoof(race: RoofRace, car: Pick<RoofCar, 'distance' | 'al
   return !!roof && Math.max(previousAltitude, car.altitude) >= roof.height;
 }
 
-export function onNeonRoof(race: RoofRace, car: Pick<RoofCar, 'distance' | 'altitude'>): boolean {
-  const roof = roofAt(race, car.distance);
+export function onNeonRoof(race: RoofRace, car: Pick<RoofCar, 'distance' | 'x' | 'altitude'>): boolean {
+  const roof = roofAt(race, car.distance, car.x);
   return !!roof && car.altitude === surface(roof, car.distance);
 }
 
-// Leave descent speed intact until the normal touchdown event consumes it.
+// Leave descent speed intact until the normal touchdown event consumes it. On the band, a car that is not landing
+// never sits inside the slab: from below it stops at the underside, from a side it goes over or under (solidSlab).
 export function supportNeonRoof(race: RoofRace, car: RoofCar, previousAltitude: number): boolean {
-  const roof = roofAt(race, car.distance);
+  const roof = roofAt(race, car.distance, car.x);
   if (!roof) return false;
   const top = surface(roof, car.distance);
   if (roof.under !== undefined && previousAltitude <= roof.under && car.altitude > roof.under) { // rising under a bridge
     car.altitude = roof.under; car.verticalSpeed = Math.min(0, car.verticalSpeed);
     return false;
   }
-  if (previousAltitude < top || car.altitude > top || car.verticalSpeed > 0) return false;
-  car.altitude = top;
-  return true;
+  if (previousAltitude >= top && car.altitude <= top && car.verticalSpeed <= 0) { car.altitude = top; return true; }
+  if (roof.band && (car.distance < roof.from || car.distance >= roof.to)) solidSlab(car, top, top - roof.band.depth, previousAltitude, CAR_HEIGHT);
+  return false;
 }
 
 // A bridge face between the tunnel ceiling and the railing top stops the car at the face. True only on

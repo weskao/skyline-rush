@@ -131,14 +131,19 @@ export function stepSpan(car: FallingCar, section: TrackSection | undefined, tim
   else if (over && car.altitude < (section.altitude ?? 0) + SHORTCUT_TOLERANCE) car.span = true;
 }
 
-const CAR_HALF_WIDTH = .85; // m: half the car-vs-car box (|Δx| < 1.7)
+export const CAR_HALF_WIDTH = .85; // m: half the car-vs-car box (|Δx| < 1.7)
 /**
  * Solid deck (`section.deck`): a car body never sits inside the slab. Whichever side the car came from wins:
  * from below its roof stops at the underside, from above it rests on the top and drops off past the end or a side.
  */
 export function stepDeck(car: Pick<FallingCar, 'distance' | 'x' | 'altitude' | 'verticalSpeed'>, section: TrackSection | undefined, previousAltitude: number, carHeight: number): void {
   if (!section?.deck || car.distance >= section.to || Math.abs(car.x - (section.x ?? 0)) >= SHORTCUT_HALF_WIDTH + CAR_HALF_WIDTH) return;
-  const top = (section.altitude ?? 0) - SHORTCUT_TOLERANCE, under = top - DECK_DEPTH;
+  const top = (section.altitude ?? 0) - SHORTCUT_TOLERANCE;
+  solidSlab(car, top, top - DECK_DEPTH, previousAltitude, carHeight);
+}
+
+/** A solid slab from `under` to `top` that the car overlaps laterally (stepDeck, Tokyo's run-on girder in neon-roof.ts). */
+export function solidSlab(car: Pick<FallingCar, 'altitude' | 'verticalSpeed'>, top: number, under: number, previousAltitude: number, carHeight: number): void {
   if (car.altitude + carHeight <= under || car.altitude >= top) return;
   if (previousAltitude + carHeight / 2 < (top + under) / 2) { car.altitude = under - carHeight; car.verticalSpeed = Math.min(0, car.verticalSpeed); }
   else { car.altitude = top; car.verticalSpeed = Math.max(0, car.verticalSpeed); }

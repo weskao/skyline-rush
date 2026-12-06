@@ -144,12 +144,22 @@ test('the automatic reset follows the hit after PROP_HIT_RESET and behaves as R 
   }
 });
 
-test('a car carried off the open end of the deck falls to the road like any car, without a reset (c)', () => {
+// The deck end is no longer open: the run-on viaduct carries the deck on (tests/tokyo-run-on.test.js).
+test('a car carried past the deck end rides onto the run-on deck without a drop, then is reset as on the deck (c)', () => {
   const race = parked(1, TOKYO_RAIL.to - 8), car = race.player;
   for (let i = 0; i < 30 && !car.impact; i++) stepRace(race, {}, DT);
   assert.ok(car.impact);
-  for (let i = 0; i < 3 * 60; i++) { stepRace(race, {}, DT); assert.equal(car.recovery, undefined, 'an ordinary fall'); }
-  assert.ok(car.distance > TOKYO_RAIL.to);
+  let farthest = car.distance;
+  while (race.elapsed < car.impact.time + 3) {
+    stepRace(race, {}, DT);
+    if (car.recovery) break;
+    assert.equal(car.altitude, DECK, `on the deck at ${car.distance.toFixed(1)} m`);
+    farthest = Math.max(farthest, car.distance);
+  }
+  assert.ok(farthest > TOKYO_RAIL.to, 'carried across the joint onto the run-on deck');
+  assert.equal(car.falls, 0, 'no fall at the joint');
+  assert.equal(car.recovery?.reason, 'reset', 'the R reset, as on the deck');
+  while (car.recovery) stepRace(race, {}, DT);
   assert.equal(car.altitude, 0, 'back on the road');
 });
 
