@@ -11,6 +11,7 @@ import { setupTrackGalleryFocus } from './track-gallery-focus.ts';
 import { loadBests } from './history-achievements.ts';
 import { recordTrackId } from './record-layout.ts';
 import { timeString } from './time-format.ts';
+import { calmMenuMotion, menuReturnFrames, menuReturnOptions } from './menu-motion.ts';
 
 const trackId = (card: HTMLButtonElement): string => card.dataset.track ?? card.dataset.upcomingTrack ?? '';
 const chooser = (): HTMLDialogElement => document.querySelector<HTMLDialogElement>('#track-chooser')!;
@@ -163,6 +164,15 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     trackToApply = null;
     if (track !== null) applyTrack(track);
   }, () => !isLocked() || trackToApply !== null);
+  const leaveChooser = () => {
+    if (!dialog.open || dialog.hasAttribute('data-menu-leaving') || (isLocked() && trackToApply === null)) return;
+    if (calmMenuMotion()) { navigation.close(); return; }
+    dialog.dataset.menuLeaving = '';
+    navigation.leave(menuReturnFrames(dialog), menuReturnOptions(), true);
+  };
+  for (const type of ['click', 'keydown']) dialog.addEventListener(type, event => {
+    if (dialog.hasAttribute('data-menu-leaving')) { event.preventDefault(); event.stopImmediatePropagation(); }
+  }, true);
   setupRouteMapPreview(cards);
 
   function stage(card: HTMLButtonElement | undefined, showArt = dialog.open): void {
@@ -218,6 +228,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
   // inherit the previous visit's asynchronous Back event and close again.
   dialog.addEventListener('close', () => {
     if (dialog.open) return; // Ignore a queued close event from the previous visit.
+    delete dialog.dataset.menuLeaving;
     lockSelection(false);
     trackToApply = null;
     stopGalleryWatches();
@@ -228,8 +239,8 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     // Native close restores the opener; do not steal focus from the next keyboard action.
     if (document.activeElement === document.body || dialog.contains(document.activeElement)) opener.focus({ preventScroll: true });
   });
-  dialog.addEventListener('cancel', event => { event.preventDefault(); navigation.close(); });
-  dialog.querySelector('#track-choose-close')!.addEventListener('click', () => navigation.close());
+  dialog.addEventListener('cancel', event => { event.preventDefault(); leaveChooser(); });
+  dialog.querySelector('#track-choose-close')!.addEventListener('click', leaveChooser);
   for (const card of cards) card.addEventListener('click', event => {
     if (isLocked()) return;
     if (pending !== card) stage(card);
@@ -272,7 +283,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
       } else delete confirm.dataset.confirmPending;
     }
     trackToApply = id;
-    navigation.close();
+    leaveChooser();
   });
   return { disconnectPreviews: stopGalleryWatches };
 }

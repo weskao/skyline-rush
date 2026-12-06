@@ -1,5 +1,6 @@
 import { shallowRef } from 'vue';
 import { dialogTabIndex } from './dialog-navigation.ts';
+import { calmMenuMotion, menuReturnFrames, menuReturnOptions } from './menu-motion.ts';
 
 const historyKey = 'skylineRushModeGallery';
 let dismiss: (restore?: boolean) => void = () => {};
@@ -22,11 +23,15 @@ export function setupModeGallery(): void {
   const buttons = Array.from(page.querySelectorAll<HTMLButtonElement>('button[data-race-mode]'));
   const available = () => buttons.filter(button => !button.disabled);
   let entry: string | undefined, counter = 0, closing = false, restore = true;
+  let leaveMotion: Animation | undefined, backRequested = false;
   const inactive = new Map<HTMLElement, string | null>();
 
   const hide = () => {
     if (page.hidden) return;
     page.hidden = true;
+    leaveMotion?.cancel();
+    leaveMotion = undefined;
+    delete page.dataset.menuLeaving;
     modeGalleryVisible.value = false;
     delete document.body.dataset.modeGalleryOpen;
     opener.setAttribute('aria-expanded', 'false');
@@ -36,17 +41,29 @@ export function setupModeGallery(): void {
     }
     inactive.clear();
     entry = undefined;
-    closing = false;
+    closing = backRequested = false;
     if (restore && !opener.disabled) opener.focus({ preventScroll: true });
   };
 
+  const returnHome = () => {
+    if (!entry || history.state?.[historyKey] !== entry) { hide(); return; }
+    if (backRequested) return;
+    backRequested = true;
+    history.back();
+  };
   const close = (returnFocus = true) => {
-    if (page.hidden || closing) return;
+    if (page.hidden || (closing && returnFocus)) return;
     restore = returnFocus;
-    if (entry && history.state?.[historyKey] === entry) {
-      closing = true;
-      history.back();
-    } else hide();
+    closing = true;
+    if (!returnFocus && leaveMotion) {
+      leaveMotion.cancel();
+      leaveMotion = undefined;
+    }
+    if (!returnFocus || calmMenuMotion()) { returnHome(); return; }
+    page.dataset.menuLeaving = '';
+    const animation = page.animate(menuReturnFrames(page), { ...menuReturnOptions(), fill: 'forwards' });
+    leaveMotion = animation;
+    void animation.finished.then(() => { if (leaveMotion === animation) returnHome(); }, () => {});
   };
   dismiss = close;
 
@@ -90,8 +107,12 @@ export function setupModeGallery(): void {
   back.addEventListener('click', () => close());
   done.addEventListener('click', () => close());
 
+  page.addEventListener('click', event => {
+    if (closing) { event.preventDefault(); event.stopImmediatePropagation(); }
+  }, true);
   page.addEventListener('keydown', event => {
     event.stopPropagation(); // Never send a driving shortcut through the chooser.
+    if (closing) { event.preventDefault(); return; }
     if (event.key === 'Escape') { event.preventDefault(); close(); return; }
     const target = document.activeElement as HTMLButtonElement;
     const modes = available();

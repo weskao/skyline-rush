@@ -64,9 +64,8 @@
   color: #eef7ff;
   background: radial-gradient(ellipse at 72% 25%, #233f58, transparent 65%), linear-gradient(152deg, #152940, #080f1b 82%);
 }
-#track-chooser[open] { display: grid; animation: atlas-in var(--dur-fast, .16s) ease-out both; }
+#track-chooser[open] { display: grid; }
 #track-chooser::backdrop { background: #080f1b; }
-@keyframes atlas-in { from { opacity: .84; } }
 @media (forced-colors: active) {
   #track-chooser.track-chooser, #track-chooser::backdrop { color: CanvasText; background: Canvas; }
 }
@@ -308,10 +307,8 @@ body[data-fold-axis] #track-chooser.track-chooser {
 }
 #track-choose-confirm[data-preview-only="true"]:hover:not(:disabled) { background: #dfccff; }
 
-.vfx-comfort #track-chooser[open] { animation: none; }
 .vfx-comfort #track-chooser .track-select :is(button, .track-preview) { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  #track-chooser[open] { animation: none; }
   #track-chooser .track-select :is(button, .track-preview) { transition: none; }
 }
 
