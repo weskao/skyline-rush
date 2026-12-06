@@ -120,10 +120,6 @@ body[data-fold-axis] #track-chooser.track-chooser {
   overscroll-behavior: contain;
   scroll-snap-type: none;
 }
-/* An explicitly revealed poster centers without adding extra space at either end. */
-@media (min-width: 1200px) and (min-height: 701px) and (hover: hover) and (pointer: fine) {
-  body:not([data-fold-axis]) #track-chooser[open] .track-select > .track-card-shell[data-track-centered] { scroll-snap-align: center; }
-}
 .track-chooser .track-select .track-card-select {
   position: relative;
   isolation: isolate;
@@ -151,27 +147,26 @@ body[data-fold-axis] #track-chooser.track-chooser {
    accessible announcement. The applied route keeps a separate cool rim. */
 .track-chooser .track-selection-mark { display: none; }
 .track-chooser .track-select .track-card-select[aria-pressed="true"] > .track-selection-mark {
-  --track-mark-shape: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
-  display: grid; place-items: center; position: absolute; z-index: 1; pointer-events: none;
-  isolation: isolate;
-  inset-block-start: 6px; inset-inline-end: var(--track-mark-inset, 6px);
-  inline-size: 25px; block-size: 23px;
-  clip-path: var(--track-mark-shape);
-  color: #fff1cb; background: linear-gradient(145deg, #fff2c3, #ffb760 46%, #9d501d 79%, #ffd18b);
+  /* Reach both edges: the amber shoulder is part of the selected rim, not a
+     floating badge over the photo. Reset the generic track label's alignment. */
+  display: grid; place-content: center; place-items: center; gap: 0;
+  position: absolute; z-index: 1; pointer-events: none;
+  inset-block-start: 0; inset-inline-end: 0;
+  inline-size: var(--track-mark-width, 32px); block-size: var(--track-mark-height, 24px);
+  border-start-end-radius: inherit;
+  clip-path: var(--track-mark-cut, polygon(0 0, 100% 0, 100% 100%, 7px 100%));
+  color: #2b180c;
+  background: linear-gradient(152deg, #fff0c6 0%, #ffd995 54%, #ffb466 100%);
 }
-.track-selection-mark::before {
-  content: ''; position: absolute; z-index: -1; inset: 1px;
-  clip-path: var(--track-mark-shape);
-  background: linear-gradient(150deg, #63503a, #322a29 42%, #151f2a 70%);
+.track-selection-mark svg {
+  display: block;
+  inline-size: var(--track-mark-glyph, 15px); block-size: var(--track-mark-glyph, 15px);
 }
-.track-selection-mark svg { inline-size: 16px; block-size: 16px; }
 @media (forced-colors: active) {
   .track-chooser .track-select .track-card-select[aria-pressed="true"] > .track-selection-mark {
     forced-color-adjust: none;
-    clip-path: none; border: 1px solid HighlightText; border-radius: 4px;
     background: Highlight; color: HighlightText;
   }
-  .track-selection-mark::before { content: none; }
 }
 .track-chooser .track-select .track-card-select:focus-visible {
   outline: 2px solid #fff;

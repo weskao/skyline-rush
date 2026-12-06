@@ -532,7 +532,11 @@
     }
     body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select[aria-pressed="true"] {
       --poster-edge: linear-gradient(145deg, #fff0ad 2%, #ffba69 34%, #bd5e29 75%, #ffd58b);
-      --track-mark-inset: 14px;
+      --track-mark-width: 40px; --track-mark-height: 29px; --track-mark-glyph: 17px;
+      /* The shoulder follows the poster's upper-right bevel before angling
+         back into the image. Leave the native rectangular hit area unchanged. */
+      --track-mark-cut: polygon(0 0, calc(100% - 8px) 0, calc(100% - 3px) 2px,
+        calc(100% - 1px) 8px, calc(100% - 3px) 100%, 10px 100%);
     }
     body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select:focus-visible {
       --poster-edge: linear-gradient(155deg, #e8fdff, #74ddf3 58%, #a8f3ff);
@@ -946,6 +950,7 @@
     }
     & .track-select .track-card-select[aria-pressed="true"] {
       --poster-edge: linear-gradient(154deg, #ffedc2 0%, #ffab58 22%, #f46b17 53%, #8f320b 76%, #fff1ac 100%);
+      --track-mark-cut: polygon(0 0, calc(100% - 5px) 0, 100% 6px, calc(100% - 1px) 100%, 10px 100%);
       filter: drop-shadow(0 0 8px #ff8f409c);
       & .track-preview { inset: 4px 4px 5px; }
     }

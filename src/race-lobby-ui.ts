@@ -53,35 +53,57 @@ export function createTrackPreviewVisibility(root: HTMLElement) {
   };
 }
 
-// Keep browsing separate from staging; don't consume wheel events or move the focused arrow at an edge.
-function setupTrackGalleryBrowse(dialog: HTMLDialogElement, list: HTMLElement) {
+// Keep browsing separate from staging; arrow availability follows the real scroll range.
+function setupTrackGalleryBrowse(
+  dialog: HTMLDialogElement, list: HTMLElement, wide: MediaQueryList, browseBy: (direction: number) => void,
+) {
   const prev = dialog.querySelector<HTMLButtonElement>('#track-gallery-prev')!;
   const next = dialog.querySelector<HTMLButtonElement>('#track-gallery-next')!;
-  const wide = window.matchMedia('(min-width: 1200px) and (min-height: 701px)');
+  const setReachable = (arrow: HTMLButtonElement, reachable: boolean) => {
+    const focused = document.activeElement === arrow;
+    setAttributeIfChanged(arrow, 'aria-disabled', String(!reachable));
+    const tabIndex = reachable ? 0 : -1;
+    if (arrow.tabIndex !== tabIndex) arrow.tabIndex = tabIndex;
+    if (reachable || !focused) return;
+    // The disappearing arrow must not take focus with it. Move to a visible
+    // poster on its side of the rail, without staging it or scrolling again.
+    const viewport = list.getBoundingClientRect();
+    const posters = Array.from(list.querySelectorAll<HTMLButtonElement>('.track-card-select:not(:disabled)'));
+    if (arrow === next) posters.reverse();
+    const visible = posters.find(poster => {
+      const bounds = poster.getBoundingClientRect();
+      return bounds.width > 0 && bounds.left >= viewport.left - 1 && bounds.right <= viewport.right + 1;
+    });
+    (visible ?? dialog.querySelector<HTMLButtonElement>('#track-choose-close'))?.focus({ preventScroll: true });
+  };
   const sync = () => {
     if (!wide.matches || document.body.hasAttribute('data-fold-axis')) return;
     const left = list.scrollLeft;
     const remaining = list.scrollWidth - list.clientWidth - left;
-    setAttributeIfChanged(prev, 'aria-disabled', String(left <= 1));
-    setAttributeIfChanged(next, 'aria-disabled', String(remaining <= 1));
+    setReachable(prev, left > 1);
+    setReachable(next, remaining > 1);
+  };
+  const settleWidth = (event: TransitionEvent) => {
+    if (event.propertyName === 'inline-size') sync();
   };
   for (const [button, direction] of [[prev, -1], [next, 1]] as const) {
     button.addEventListener('click', () => {
       if (!dialog.open || button.getAttribute('aria-disabled') === 'true') return;
-      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('vfx-comfort');
-      list.scrollBy({ left: direction * Math.round(list.clientWidth * .75), behavior: calm ? 'instant' : 'smooth' });
+      browseBy(direction);
       sync();
     });
   }
   return {
-    sync, wide,
+    sync,
     open() {
       list.addEventListener('scroll', sync, { passive: true });
+      list.addEventListener('transitionend', settleWidth);
       window.addEventListener('resize', sync);
       sync();
     },
     close() {
       list.removeEventListener('scroll', sync);
+      list.removeEventListener('transitionend', settleWidth);
       window.removeEventListener('resize', sync);
     },
   };
@@ -100,8 +122,9 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
   const dialog = chooser();
   const list = dialog.querySelector<HTMLElement>('.track-select')!;
   const previews = createTrackPreviewVisibility(list);
-  const browse = setupTrackGalleryBrowse(dialog, list);
-  const trackFocus = setupTrackGalleryFocus(dialog, list, browse.wide);
+  const wide = window.matchMedia('(min-width: 1200px) and (min-height: 701px)');
+  const trackFocus = setupTrackGalleryFocus(dialog, list, wide);
+  const browse = setupTrackGalleryBrowse(dialog, list, wide, trackFocus.browse);
   const cards = Array.from(dialog.querySelectorAll<HTMLButtonElement>('.track-card-select'));
   const filters = Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-track-filter]'));
   let filter: TrackGalleryFilter = 'all';
@@ -115,7 +138,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     list.scrollLeft = 0;
     browse.sync();
   }
-  const availableFilters = () => browse.wide.matches && !document.body.hasAttribute('data-fold-axis');
+  const availableFilters = () => wide.matches && !document.body.hasAttribute('data-fold-axis');
   const syncFilterSurface = () => {
     if (!availableFilters()) {
       trackFocus.clear();
@@ -130,9 +153,10 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
   };
   const stopGalleryWatches = () => {
     trackFocus.clear();
+    for (const card of cards) delete card.dataset.trackRim;
     previews.stop();
     browse.close();
-    browse.wide.removeEventListener('change', syncFilterSurface);
+    wide.removeEventListener('change', syncFilterSurface);
     window.removeEventListener('foldablelayoutchange', syncFilterSurface);
   };
   for (const chip of filters) chip.addEventListener('click', () => {
@@ -219,9 +243,9 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     navigation.open();
     previews.start();
     opener.setAttribute('aria-expanded', 'true');
-    pending?.focus();
+    if (pending && !trackFocus.reveal(pending, 'nearest', false)) pending.focus();
     browse.open();
-    browse.wide.addEventListener('change', syncFilterSurface);
+    wide.addEventListener('change', syncFilterSurface);
     window.addEventListener('foldablelayoutchange', syncFilterSurface);
   });
   // Keep the modal open until its history entry is popped: a rapid reopen must not
@@ -245,9 +269,12 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     if (!dialog.open || isLocked() || card.disabled || card.parentElement?.hidden) return;
     // A laptop with a mouse still accepts touch or pen; their card geometry and scrolling stay native.
     const mouseOrKeyboard = !('pointerType' in event) || !event.pointerType || event.pointerType === 'mouse';
+    const changed = pending !== card;
+    card.dataset.trackRim = card.dataset.trackRim === 'a' ? 'b' : 'a';
     const expanded = trackFocus.expand(card, mouseOrKeyboard);
-    if (pending !== card) stage(card);
-    if (mouseOrKeyboard) trackFocus.reveal(card, event.detail > 0, expanded);
+    if (changed) stage(card);
+    if (mouseOrKeyboard) trackFocus.reveal(card, changed || expanded ? 'center' : 'nearest', true, expanded);
+    browse.sync();
   });
   dialog.addEventListener('keydown', event => {
     if (isLocked()) {
@@ -260,8 +287,12 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     const next = dialogTabIndex(index, enabled.length, event.key);
     if (next === null) return;
     event.preventDefault();
+    const anchor = event.key === 'Home' ? 'first' : event.key === 'End' ? 'last' : 'nearest';
+    // Don't wrap across a long off-screen shelf when the player keeps holding a directional key.
+    const forward = event.key === 'ArrowRight' || event.key === 'ArrowDown';
+    if (anchor === 'nearest' && (forward ? next < index : next > index)) return;
     const target = enabled[next];
-    if (target && !trackFocus.reveal(target)) target.focus();
+    if (target && !trackFocus.reveal(target, anchor)) target.focus();
   });
   confirm.addEventListener('click', async () => {
     if (!dialog.open || !pending || confirm.disabled || confirm.dataset.confirmPending === 'true') return;

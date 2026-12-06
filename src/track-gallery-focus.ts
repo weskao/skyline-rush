@@ -7,27 +7,46 @@ export function trackGlideProgress(t: number): number {
   return p * p * (3 - 2 * p);
 }
 
-/** Reveal a desktop track inside its own scroller; never pan the dialog or the page. */
+type TrackAnchor = 'center' | 'nearest' | 'first' | 'last';
+const clamp = (value: number, max: number): number => Math.max(0, Math.min(max, value));
+
+/** One scroll owner for staged posters, keyboard focus and browse arrows. */
 export function setupTrackGalleryFocus(dialog: HTMLDialogElement, list: HTMLElement, wide: MediaQueryList) {
   const desktop = window.matchMedia('(min-width: 761px) and (min-height: 501px) and (hover: hover) and (pointer: fine)');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const contrast = window.matchMedia('(forced-colors: active)');
-  let centered: HTMLElement | null = null;
   let expanded: HTMLElement | null = null;
   let frameId = 0;
+  type Motion = {
+    horizontal: boolean;
+    target: () => number;
+    elapsed: number;
+    duration: number;
+    minimum: number;
+    lastFrame: number;
+    position: number;
+  };
+  let motion: Motion | null = null;
+
+  const offset = (horizontal: boolean) => horizontal ? list.scrollLeft : list.scrollTop;
+  const size = (horizontal: boolean) => horizontal ? list.clientWidth : list.clientHeight;
+  const extent = (horizontal: boolean) => (horizontal ? list.scrollWidth : list.scrollHeight) - size(horizontal);
+  const setOffset = (horizontal: boolean, value: number) => list.scrollTo({
+    [horizontal ? 'left' : 'top']: value, behavior: 'instant',
+  });
+  const canMove = () => dialog.open && !list.inert && !dialog.hasAttribute('data-menu-leaving') &&
+    !document.body.hasAttribute('data-fold-axis');
+  const calm = () => reduced.matches || contrast.matches || document.body.dataset.vfxEnabled === 'false' ||
+    document.body.classList.contains('vfx-comfort');
+
   function stop(): void {
-    if (!frameId) return;
-    window.cancelAnimationFrame(frameId);
+    if (frameId) window.cancelAnimationFrame(frameId);
     frameId = 0;
+    motion = null;
     list.removeAttribute('data-track-gliding');
   }
-  function clearFocus(): void {
-    stop();
-    centered?.removeAttribute('data-track-centered');
-    centered = null;
-  }
   function clear(): void {
-    clearFocus();
+    stop();
     expanded?.removeAttribute('data-track-expanded');
     expanded = null;
   }
@@ -41,63 +60,94 @@ export function setupTrackGalleryFocus(dialog: HTMLDialogElement, list: HTMLElem
     shell.dataset.trackExpanded = layout;
     return canWiden;
   }
-  // Touch, scrollbar drag and wheel/trackpad input are always native and immediately take priority.
-  for (const event of ['pointerdown', 'wheel']) list.addEventListener(event, stop, { passive: true });
-  reduced.addEventListener('change', stop);
-  window.addEventListener('resize', stop, { passive: true });
-  function reveal(card: HTMLButtonElement, animate = false, expanding = false): boolean {
-    const shell = card.parentElement;
-    if (!desktop.matches || !dialog.open || list.inert || !shell || shell.hidden ||
-      document.body.hasAttribute('data-fold-axis')) return false;
 
+  // Native wheel, touch and scrollbar interaction take control without any later recentering.
+  for (const event of ['pointerdown', 'wheel']) list.addEventListener(event, stop, { passive: true });
+  for (const query of [reduced, contrast, desktop, wide]) query.addEventListener('change', stop);
+  window.addEventListener('resize', stop, { passive: true });
+
+  function tick(now: number): void {
+    frameId = 0;
+    const active = motion;
+    if (!active || !canMove() || wide.matches !== active.horizontal) { stop(); return; }
+    const progress = trackGlideProgress(active.elapsed / active.duration);
+    // Don't pay back a dropped browser frame with one big visible jump.
+    active.elapsed += Math.min(32, Math.max(0, now - active.lastFrame));
+    active.lastFrame = now;
+    const target = active.target();
+    if (active.elapsed >= active.duration) {
+      setOffset(active.horizontal, target);
+      stop();
+      return;
+    }
+    // Take only this frame's share of the remaining distance, never jump back
+    // to the stale starting offset when a poster grows or the focus is retargeted.
+    const next = trackGlideProgress(active.elapsed / active.duration);
+    const rendered = offset(active.horizontal);
+    // Retain sub-pixel progress unless layout itself has clamped the requested position.
+    const current = Math.abs(active.position - rendered) > .75 ? rendered : active.position;
+    active.position = current + (target - current) * (next - progress) / (1 - progress);
+    setOffset(active.horizontal, active.position);
+    frameId = window.requestAnimationFrame(tick);
+  }
+  function move(horizontal: boolean, target: () => number, animate: boolean, minimum = 0): void {
+    const destination = target();
+    const position = offset(horizontal);
+    const distance = destination - position;
+    if (!animate || calm()) {
+      stop();
+      setOffset(horizontal, destination);
+      return;
+    }
+    const previous = motion?.horizontal === horizontal ? motion : null;
+    const floor = Math.max(minimum, previous?.minimum ?? 0);
+    if (!floor && Math.abs(distance) <= 1) { stop(); return; }
+    const duration = Math.max(floor, trackGlideDuration(distance));
+    // Keep easing through repeated keys, but give a late retarget enough runway.
+    const elapsed = Math.min(previous?.elapsed ?? 0, duration * .35);
+    motion = {
+      horizontal, target, duration: Math.max(duration, minimum + elapsed), minimum: floor,
+      lastFrame: previous?.lastFrame ?? performance.now(), position, elapsed,
+    };
+    list.setAttribute('data-track-gliding', '');
+    if (!frameId) frameId = window.requestAnimationFrame(tick);
+  }
+
+  function reveal(card: HTMLButtonElement, anchor: TrackAnchor, animate = true, expanding = false): boolean {
+    const shell = card.parentElement;
+    if (!desktop.matches || !canMove() || !shell || shell.hidden) return false;
     card.focus({ preventScroll: true });
     const horizontal = wide.matches;
-    const offset = () => horizontal ? list.scrollLeft : list.scrollTop;
-    const destination = () => {
-      const size = horizontal ? list.clientWidth : list.clientHeight;
-      const max = (horizontal ? list.scrollWidth : list.scrollHeight) - size;
-      const frame = list.getBoundingClientRect(), target = card.getBoundingClientRect();
+    const target = () => {
+      const max = extent(horizontal);
+      if (anchor === 'first') return 0;
+      if (anchor === 'last') return Math.max(0, max);
+      const frame = list.getBoundingClientRect(), box = shell.getBoundingClientRect();
       // Rectangles include the chooser's entry scale; scroll offsets are in CSS layout pixels.
       const scale = horizontal ? list.offsetWidth / frame.width : list.offsetHeight / frame.height;
-      const midpoint = horizontal ? target.left + target.width / 2 - frame.left : target.top + target.height / 2 - frame.top;
-      const border = horizontal ? list.clientLeft : list.clientTop;
-      return Math.max(0, Math.min(max, offset() + midpoint * scale - border - size / 2));
-    };
-    const setOffset = (position: number) => list.scrollTo({ [horizontal ? 'left' : 'top']: position, behavior: 'instant' });
-    const settle = () => {
-      const final = destination();
-      frameId = 0;
-      if (horizontal) {
-        centered = shell;
-        shell.setAttribute('data-track-centered', '');
+      const start = (horizontal ? box.left - frame.left : box.top - frame.top) * scale -
+        (horizontal ? list.clientLeft : list.clientTop);
+      const length = (horizontal ? box.width : box.height) * scale;
+      const viewport = size(horizontal);
+      const current = offset(horizontal);
+      if (anchor === 'nearest' && length + 16 <= viewport) {
+        if (start < 8) return clamp(current + start - 8, max);
+        if (start + length > viewport - 8) return clamp(current + start + length - viewport + 8, max);
+        return current;
       }
-      setOffset(final);
-      list.removeAttribute('data-track-gliding');
+      return clamp(current + start + (length - viewport) / 2, max);
     };
-    clearFocus();
-    const prior = offset();
-    const delta = destination() - prior;
-    const changingWidth = horizontal && expanding && !contrast.matches;
-    if ((!animate && !changingWidth) || reduced.matches || document.body.classList.contains('vfx-comfort') ||
-      (!changingWidth && Math.abs(delta) <= 1)) {
-      settle();
-      return true;
-    }
-    // Native proximity snapping can jump to a new target if it changes during the move.
-    // Pause snapping only for the glide, then restore it at the real end position.
-    list.setAttribute('data-track-gliding', '');
-    const start = performance.now();
-    const duration = Math.max(changingWidth ? 300 : 0, trackGlideDuration(delta));
-    const tick = (now: number) => {
-      if (!dialog.open || list.inert || shell.hidden || wide.matches !== horizontal) { clearFocus(); return; }
-      const elapsed = now - start;
-      if (elapsed >= duration) { settle(); return; }
-      const shift = changingWidth ? destination() - prior : delta;
-      setOffset(prior + shift * trackGlideProgress(elapsed / duration));
-      frameId = window.requestAnimationFrame(tick);
-    };
-    frameId = window.requestAnimationFrame(tick);
+    // Match the inline-size transition rather than letting the scroll drop out mid-expansion.
+    const widenTime = horizontal && expanding
+      ? Number.parseFloat(getComputedStyle(shell).getPropertyValue('--track-width-motion-ms')) || 320 : 0;
+    move(horizontal, target, animate, widenTime);
     return true;
   }
-  return { clear, expand, reveal };
+
+  function browse(direction: number): void {
+    if (!canMove() || !wide.matches) return;
+    const position = clamp(offset(true) + direction * Math.round(size(true) * .75), extent(true));
+    move(true, () => position, true);
+  }
+  return { clear, expand, reveal, browse };
 }

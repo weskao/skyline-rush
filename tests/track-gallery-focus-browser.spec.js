@@ -23,6 +23,10 @@ const aligned = (card, axis) => card.evaluate((node, axis) => {
 }, axis);
 
 const scrollPosition = shelf => shelf.evaluate(el => [el.scrollLeft, el.scrollTop, window.scrollX, window.scrollY]);
+// Compositor rounding at the end of the dialog entrance is not a layout shift.
+const expectStableBox = (before, after) => {
+  for (const axis of ['width', 'height', 'x', 'y']) expect(Math.abs(after[axis] - before[axis])).toBeLessThan(.5);
+};
 
 test.describe('fine-pointer horizontal desktop gallery', () => {
   test.use({ viewport: { width: 1260, height: 800 }, reducedMotion: 'no-preference' });
@@ -43,12 +47,85 @@ test.describe('fine-pointer horizontal desktop gallery', () => {
     });
     expect(capture).toMatchObject({ before: 0, after: 0, active: true, snap: 'none', released: true });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await card.click();
+    // Choose a different poster to request centering after manually interrupting the old one.
+    const next = cards.nth(3);
+    await next.click();
     await expect(shelf).not.toHaveAttribute('data-track-gliding', '');
-    await expect.poll(() => aligned(card, 'x')).toBe(true);
+    await expect.poll(() => aligned(next, 'x')).toBe(true);
   });
 
-  test('click and keyboard center real posters, clamp the ends, and never change Home until Confirm', async ({ page }) => {
+  test('visible directional focus keeps the shelf still and rapid retargeting follows only the latest poster', async ({ page }) => {
+    test.setTimeout(ciTimeout(70_000));
+    await page.addInitScript(() => localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', comfortable: false })));
+    const { shelf, cards } = await openGallery(page);
+    const selected = cards.nth(3);
+    const next = cards.nth(4);
+    await selected.click();
+    await expect.poll(() => aligned(selected, 'x')).toBe(true);
+    await expect(shelf).not.toHaveAttribute('data-track-gliding', '');
+    await expect(next).toBeInViewport({ ratio: 1 });
+    const centeredAt = await scrollPosition(shelf);
+    await page.keyboard.press('ArrowRight');
+    await expect(next).toBeFocused();
+    await expect.poll(() => scrollPosition(shelf), { timeout: ciTimeout(3800) }).toEqual(centeredAt);
+    await expect(selected).toHaveAttribute('aria-pressed', 'true');
+    await expect(shelf).toHaveCSS('scroll-snap-type', 'none');
+
+    // Dispatch a burst before the next frame. No intermediate request may move the rail or stage a card.
+    const burst = await shelf.evaluate(list => {
+      const before = list.scrollLeft;
+      for (const key of ['End', 'Home', 'End']) {
+        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      }
+      return [before, list.scrollLeft];
+    });
+    expect(burst[1]).toBe(burst[0]);
+    const last = cards.last();
+    await expect(last).toBeFocused();
+    await expect(shelf).not.toHaveAttribute('data-track-gliding', '');
+    await expect.poll(() => aligned(last, 'x')).toBe(true);
+    await page.keyboard.press('ArrowRight');
+    await expect(last).toBeFocused();
+    await expect(selected).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('edge arrows fade in fixed slots and pass focus to a visible poster without staging', async ({ page }) => {
+    test.setTimeout(ciTimeout(65_000));
+    await page.addInitScript(() => localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', comfortable: false })));
+    const { chooser, shelf, cards } = await openGallery(page);
+    const prev = chooser.locator('#track-gallery-prev');
+    const next = chooser.locator('#track-gallery-next');
+    const slots = () => chooser.locator('.track-gallery-browse button').evaluateAll(els =>
+      els.map(el => el.getBoundingClientRect().toJSON()));
+    const initialSlots = await slots();
+    await expect(prev).toHaveAttribute('aria-disabled', 'true');
+    await expect(prev).toHaveAttribute('tabindex', '-1');
+    await expect(prev).toHaveCSS('opacity', '0');
+    await expect(prev).toHaveCSS('transition-duration', '0.18s, 0s');
+    await expect(prev).toHaveCSS('pointer-events', 'none');
+
+    const box = await shelf.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(420, 0);
+    await expect(prev).toHaveAttribute('aria-disabled', 'false');
+    await expect(prev).toHaveCSS('opacity', '1');
+    expect(await slots()).toEqual(initialSlots);
+
+    await shelf.evaluate(el => { el.scrollLeft = el.scrollWidth - el.clientWidth - 60; });
+    await next.focus();
+    await expect(next).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(next).toHaveAttribute('aria-disabled', 'true');
+    await expect(next).toHaveAttribute('tabindex', '-1');
+    await expect(next).toHaveCSS('opacity', '0');
+    const focusedPoster = shelf.locator('.track-card-select:focus');
+    await expect(focusedPoster).toHaveCount(1);
+    await expect(focusedPoster).toBeInViewport({ ratio: 1 });
+    await expect(cards.first()).toHaveAttribute('aria-pressed', 'true');
+    expect(await slots()).toEqual(initialSlots);
+  });
+
+  test('staging centers real posters, keyboard focus clamps at edges, and Home only changes on Confirm', async ({ page }) => {
     test.setTimeout(ciTimeout(85_000));
     const { chooser, shelf, cards } = await openGallery(page);
     const middle = cards.nth(2);
@@ -65,7 +142,7 @@ test.describe('fine-pointer horizontal desktop gallery', () => {
     const nearby = cards.nth(3);
     await page.keyboard.press('ArrowRight');
     await expect(nearby).toBeFocused();
-    await expect.poll(() => aligned(nearby, 'x')).toBe(true);
+    await expect(nearby).toBeInViewport({ ratio: 1 });
     await expect(middle).toHaveAttribute('aria-pressed', 'true');
 
     await page.keyboard.press('End');
@@ -82,7 +159,7 @@ test.describe('fine-pointer horizontal desktop gallery', () => {
     await expect(first).toBeInViewport({ ratio: 1 });
     await expect.poll(() => scrollPosition(shelf)).toEqual([0, 0, 0, 0]);
     await expect(chooser.locator('#track-gallery-prev')).toHaveAttribute('aria-disabled', 'true');
-    expect(await footer.boundingBox()).toEqual(before);
+    expectStableBox(before, await footer.boundingBox());
     const brief = footer.locator('#track-choose-brief');
     await expect(brief).toContainText('Rift Spine');
     expect(await brief.evaluate(el => {
@@ -166,14 +243,14 @@ test('a desktop poster grows in the shelf and keeps its neighbors and action doc
   await card.click();
   await expect(card).toHaveAttribute('aria-pressed', 'true');
   const shell = dialog.locator('.track-card-shell[data-track-expanded="wide"]');
-  await expect(shell).toHaveCSS('transition-duration', '0.28s');
+  await expect(shell).toHaveCSS('transition-duration', '0.32s');
   await expect.poll(async () => (await card.boundingBox()).width - before.width).toBeGreaterThan(100);
   await expect(shelf).not.toHaveAttribute('data-track-gliding', '');
   const selected = await card.boundingBox(), neighbor = await adjacent.boundingBox();
   expect(selected.x + selected.width).toBeLessThan(neighbor.x);
   const viewport = await shelf.boundingBox();
   expect(Math.abs(selected.x + selected.width / 2 - viewport.x - viewport.width / 2)).toBeLessThan(2);
-  expect(await dock.boundingBox()).toEqual(fixedDock);
+  expectStableBox(fixedDock, await dock.boundingBox());
   await expect(dialog.locator('.track-card-shell[data-track-expanded]')).toHaveCount(1);
   await adjacent.focus();
   await adjacent.press('Enter');
@@ -214,7 +291,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       await card.tap();
       await expect(card).toHaveAttribute('aria-pressed', 'true');
       await expect(picture).toHaveCSS('scale', 'none');
-      expect(await card.boundingBox()).toEqual(before);
+      expectStableBox(before, await card.boundingBox());
       expect(await shelf.evaluate(node => node.scrollTop)).toBe(scrollBefore);
       await expect(dialog.locator('#track-choose-confirm')).toBeInViewport({ ratio: 1 });
     });

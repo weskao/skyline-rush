@@ -9,6 +9,13 @@
   of the next card/row when layout permits. Keep native direct manipulation,
   focus, scrollbar and any existing browse buttons; a visual hint alone is not
   a new control. Leave the last item and any focused item fully readable.
+- For a gallery with non-wrapping previous/next browse arrows, base availability
+  on measured overflow at each edge. An unreachable arrow fades out in place
+  and becomes non-interactive immediately; it fades back when useful. Keep
+  its slot to avoid shifting content, remove it from the Tab order, and hand
+  existing focus to a reachable visible control without selecting an item.
+  If all content fits, both arrows are unavailable. Reduced motion, Comfort,
+  VFX Off and forced colors bypass the fade. A cyclic stepper has no edge.
 - Keep the effect local (typically 16–32 CSS px) and static; no permanent
   scrim, new smooth-scroll mechanism, motion, or outer button frame. Do not
   put a CSS mask around fixed descendants. Home uses the shared overlay variant.

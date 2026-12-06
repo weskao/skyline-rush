@@ -70,3 +70,16 @@ paths:
   for WebP export. Keep bright points away from text; do not bake labels
   or actions into background art. Verify actual hit testing, not visibility
   alone, around pinned actions and a folded viewport's hinge.
+
+### Explicit selection and finite motion
+
+- Keyboard focus and a staged pick are separate. Directional focus leaves a
+  fully visible choice in place; reveal an offscreen choice to the nearest
+  useful edge. Center an explicit staged poster only when available scroll
+  space allows it. Use one interruptible motion for expansion and scroll; let
+  native wheel, drag and touch cancel it without a delayed snap.
+- A selected card may replay one short, stationary rim pulse per explicit
+  activation, including repeat activation. No sweeping light, looping glow,
+  synthetic confirmation, or second interactive control. Keep the selection
+  glyph centered inside the border treatment with a system-color fallback.
+  Honor reduced motion, Comfort and VFX Off without suppressing selection.

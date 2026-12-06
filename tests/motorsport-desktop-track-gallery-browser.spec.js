@@ -84,7 +84,7 @@ test('desktop track gallery presents large art above a fixed bottom briefing', a
   await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track', 'coast');
 });
 
-test('desktop gallery browse arrows scroll without staging and keep focus at the end', async ({ page }) => {
+test('desktop gallery browse arrows keep their slots and transfer focus at the edge', async ({ page }) => {
   test.setTimeout(ciTimeout(90_000));
   await page.addInitScript(() => localStorage.setItem('skyline-rush-music', 'off'));
   await page.goto('/');
@@ -92,8 +92,8 @@ test('desktop gallery browse arrows scroll without staging and keep focus at the
   const opener = page.locator('#lobby-tracks-toggle');
   await opener.click();
   const chooser = page.locator('#track-chooser');
-  const prev = chooser.getByRole('button', { name: 'Previous tracks' });
-  const next = chooser.getByRole('button', { name: 'Next tracks' });
+  const prev = chooser.locator('#track-gallery-prev');
+  const next = chooser.locator('#track-gallery-next');
   const list = chooser.locator('.track-select');
   const coast = chooser.locator('[data-track="coast"]');
   const confirm = chooser.locator('#track-choose-confirm');
@@ -104,7 +104,8 @@ test('desktop gallery browse arrows scroll without staging and keep focus at the
   await expect(prev).toHaveAttribute('aria-disabled', 'true');
   await expect(next).toHaveAttribute('aria-disabled', 'false');
 
-  const [left, shelf, right, cta] = await Promise.all([prev, list, next, confirm].map(el => el.boundingBox()));
+  const left = await prev.evaluate(el => el.getBoundingClientRect().toJSON());
+  const [shelf, right, cta] = await Promise.all([list, next, confirm].map(el => el.boundingBox()));
   expect(left.width).toBeGreaterThanOrEqual(44);
   expect(right.width).toBeGreaterThanOrEqual(44);
   expect(left.x + left.width).toBeLessThanOrEqual(shelf.x);
@@ -132,14 +133,16 @@ test('desktop gallery browse arrows scroll without staging and keep focus at the
   await prev.click();
   await expect.poll(offset).toBe(0);
   await expect(prev).toHaveAttribute('aria-disabled', 'true');
-  await expect(prev).toBeFocused();
+  await expect(prev).toBeHidden();
+  await expect(coast).toBeFocused();
 
-  for (let pageIndex = 0; pageIndex < 8 && await next.getAttribute('aria-disabled') === 'false'; pageIndex++) await next.click();
+  for (let pageIndex = 0; pageIndex < 8 && await next.getAttribute('aria-disabled') === 'false'; pageIndex++) {
+    await next.click();
+    await expect(list).not.toHaveAttribute('data-track-gliding', '');
+  }
   await expect(next).toHaveAttribute('aria-disabled', 'true');
-  await expect(next).toBeFocused();
-  const atEnd = await offset();
-  await page.keyboard.press('Enter');
-  expect(await offset()).toBe(atEnd);
+  await expect(next).toBeHidden();
+  await expect(list.locator('.track-card-select:focus')).toBeInViewport({ ratio: 1 });
   await expect(coast).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape');
   await expect(chooser).toBeHidden();
@@ -148,7 +151,8 @@ test('desktop gallery browse arrows scroll without staging and keep focus at the
   await selectLocale(page, 'zh-TW');
   await opener.click();
   await expect(chooser.getByRole('group', { name: '瀏覽賽道' })).toBeVisible();
-  await expect(chooser.getByRole('button', { name: '上一組賽道' })).toBeVisible();
+  await expect(prev).toHaveAttribute('aria-label', '上一組賽道');
+  await expect(prev).toBeHidden();
   await expect(chooser.getByRole('button', { name: '下一組賽道' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(chooser).toBeHidden();

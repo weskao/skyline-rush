@@ -509,3 +509,9 @@ Source owners / review entry points: CloudSavePanel.vue / ConfirmDialog.vue / sh
 
 - [x] Redraw all 11 named status and rarity icons as native 216×216 transparent WebP, preserving the original labels, display-only purpose and color roles. Include the artwork in [the storyboard](visual-overhaul-preview.html#garage-badge-redraw).
 - [x] Apply an individual, one-shot in-view motion tune to each icon, retaining image fallback and suppressing motion in reduced-motion, Comfort, low/off graphics and forced colors.
+
+### 2026-12-06 — Atlas selection and navigation follow-up
+
+- [x] Center the selected check in a corner shoulder that joins the rim; keep it decorative and contrast-safe.
+- [x] Give explicit selections a short settings-aware rim response, synchronize lateral expansion and centering, and keep keyboard focus distinct from selection.
+- [x] Fade non-wrapping browse arrows at the actual endpoints, preserving focus and direct scrolling; document the common rule in [CLAUDE.md](../../../CLAUDE.md#scroll-continuation).

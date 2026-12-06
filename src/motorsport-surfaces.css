@@ -311,7 +311,8 @@
     grid-auto-flow: column; grid-auto-columns: max-content;
     --track-poster-width: clamp(240px, 19.2vw, 280px);
     align-content: stretch; gap: 14px; padding: 14px 8px;
-    overflow: auto hidden; scroll-snap-type: x proximity; scroll-padding-inline: 8px;
+    /* A changing-width live shelf has one scroll owner; prevent browser re-snaps and anchoring jumps. */
+    overflow: auto hidden; overflow-anchor: none;
   }
   body:not([data-fold-axis]) #track-chooser[open] .track-gallery-browse {
     grid-area: 2 / 1; align-self: center; z-index: 1;
@@ -323,12 +324,20 @@
     border: 1px solid currentColor; border-radius: 8px; color: var(--motorsport-ink);
     background: var(--motorsport-control); pointer-events: auto;
   }
-  #track-chooser .track-gallery-browse button[aria-disabled="true"] { opacity: .47; cursor: default; }
-  @media (forced-colors: active) {
-    #track-chooser .track-gallery-browse button[aria-disabled="true"] { opacity: 1; color: GrayText; }
+  /* Fade out the unavailable arrow in its existing slot; never reflow the shelf. */
+  #track-chooser .track-gallery-browse button[aria-disabled="true"] {
+    opacity: 0; visibility: hidden; pointer-events: none;
+  }
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    body:not(.vfx-comfort, [data-vfx-enabled="false"]) #track-chooser .track-gallery-browse button {
+      transition: opacity 180ms ease-out, visibility 0s;
+    }
+    body:not(.vfx-comfort, [data-vfx-enabled="false"]) #track-chooser .track-gallery-browse button[aria-disabled="true"] {
+      transition-delay: 0s, 180ms;
+    }
   }
   #track-chooser .track-gallery-browse svg { width: 24px; height: 24px; stroke-width: 2; }
-  body:not([data-fold-axis]) #track-chooser[open] .track-card-shell { min-height: 0; inline-size: var(--track-poster-width); scroll-snap-align: start; }
+  body:not([data-fold-axis]) #track-chooser[open] .track-card-shell { min-height: 0; inline-size: var(--track-poster-width); }
   body:not([data-fold-axis]) #track-chooser[open] .track-card-select {
     min-height: 0; border-radius: 12px;
     grid-template: minmax(0, 1fr) auto auto 44px / minmax(0, 1fr);

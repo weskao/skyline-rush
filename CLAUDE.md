@@ -135,6 +135,13 @@ wheel/touch/keyboard/scrollbar behavior, and never cover keyboard focus. Use
 the cosmetic sibling does not create a clipping context or take input. In
 forced colors keep the native scrollbar. Test horizontal and vertical lists,
 content/filter changes, both ends, phone rotation, tablet and folded panes.
+For non-wrapping galleries with previous/next arrows, fade the unavailable
+arrow out at its real content edge and back in when that direction is reachable.
+Reserve its slot so neither arrow nor the layout jumps. While unavailable, remove
+it from pointer and Tab navigation; if it holds focus, move focus to a reachable
+control without changing selection or scrolling the page. Reduced motion,
+Comfort, VFX Off and forced colors use an immediate change. Leave wrapping
+camera, input, and other non-scroll steppers alone.
 See [.claude/rules/scroll-continuation.md](.claude/rules/scroll-continuation.md).
 
 ## Race setup hierarchy
@@ -145,8 +152,10 @@ surface, with completion in the trailing position or the respective action dock.
 Give real descriptions and rules a padded, readable area; don't stretch a brief
 into a mostly empty rail. Position featured artwork titles and icons inside
 their painted card, and preserve each real action, selection and keyboard order.
-Use a single amber selection treatment, with at most a brief inward sheen when
-motion is allowed. Use [race gallery artwork rules](.claude/rules/race-gallery-artwork.md)
+Use a single amber selection treatment. An explicit pick can replay a brief edge
+pulse, not a scanning shimmer; focus movement alone does not select a card. A
+resize reveal and programmatic centering share one interruptible scroll motion.
+Focus navigation reveals only what is offscreen; native wheel and touch take over. Use [race gallery artwork rules](.claude/rules/race-gallery-artwork.md)
 and verify long text, touch, forced colors, reduced motion and hinged panes.
 
 ## Branches
