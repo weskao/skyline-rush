@@ -150,3 +150,73 @@ test.describe('touch on a wide track gallery', () => {
     await expect.poll(() => scrollPosition(shelf)).toEqual(before);
   });
 });
+
+test('a desktop poster grows in the shelf and keeps its neighbors and action dock accessible', async ({ page }) => {
+  test.setTimeout(ciTimeout(65_000));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', comfortable: false })));
+  const dialog = (await openGallery(page)).chooser;
+  const shelf = dialog.locator('.track-select');
+  const card = shelf.locator('.track-card-select').nth(2);
+  const adjacent = shelf.locator('.track-card-select').nth(3);
+  const dock = dialog.locator('.track-chooser-footer');
+  const before = await card.boundingBox();
+  const fixedDock = await dock.boundingBox();
+  await card.click();
+  await expect(card).toHaveAttribute('aria-pressed', 'true');
+  const shell = dialog.locator('.track-card-shell[data-track-expanded="wide"]');
+  await expect(shell).toHaveCSS('transition-duration', '0.28s');
+  await expect.poll(async () => (await card.boundingBox()).width - before.width).toBeGreaterThan(100);
+  await expect(shelf).not.toHaveAttribute('data-track-gliding', '');
+  const selected = await card.boundingBox(), neighbor = await adjacent.boundingBox();
+  expect(selected.x + selected.width).toBeLessThan(neighbor.x);
+  const viewport = await shelf.boundingBox();
+  expect(Math.abs(selected.x + selected.width / 2 - viewport.x - viewport.width / 2)).toBeLessThan(2);
+  expect(await dock.boundingBox()).toEqual(fixedDock);
+  await expect(dialog.locator('.track-card-shell[data-track-expanded]')).toHaveCount(1);
+  await adjacent.focus();
+  await adjacent.press('Enter');
+  await expect(adjacent).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => Math.abs((await card.boundingBox()).width - before.width)).toBeLessThan(1);
+  await expect(dialog.locator('.track-card-shell[data-track-expanded] .track-card-select')).toHaveCount(1);
+  await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track', 'coast');
+  await dialog.locator('#track-choose-close').click();
+  await expect(dialog).not.toHaveAttribute('open', '');
+  await expect(dialog.locator('[data-track-expanded]')).toHaveCount(0);
+});
+
+test('reduced motion keeps the wide composition but skips the width transition and glide', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const dialog = (await openGallery(page)).chooser;
+  const card = dialog.locator('.track-card-select').nth(2);
+  const before = await card.boundingBox();
+  await card.click();
+  const shell = dialog.locator('.track-card-shell[data-track-expanded]');
+  await expect(shell).toHaveCSS('transition-duration', '0s');
+  expect((await card.boundingBox()).width - before.width).toBeGreaterThan(100);
+  await expect(dialog.locator('.track-select')).not.toHaveAttribute('data-track-gliding', '');
+});
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 820, height: 1180 }]) {
+  test.describe(`touch panorama ${viewport.width}×${viewport.height}`, () => {
+    test.use({ viewport, hasTouch: true, isMobile: true });
+
+    test('pulls back the photo without reflowing touch cards or scrolling the shelf', async ({ page }) => {
+      const dialog = (await openGallery(page)).chooser;
+      const shelf = dialog.locator('.track-select');
+      const card = dialog.locator('.track-card-select').nth(1);
+      const picture = card.locator('.track-preview img');
+      await expect(picture).toHaveCSS('scale', '1.095');
+      const before = await card.boundingBox();
+      const scrollBefore = await shelf.evaluate(node => node.scrollTop);
+      await card.tap();
+      await expect(card).toHaveAttribute('aria-pressed', 'true');
+      await expect(picture).toHaveCSS('scale', 'none');
+      expect(await card.boundingBox()).toEqual(before);
+      expect(await shelf.evaluate(node => node.scrollTop)).toBe(scrollBefore);
+      await expect(dialog.locator('#track-choose-confirm')).toBeInViewport({ ratio: 1 });
+    });
+  });
+}

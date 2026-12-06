@@ -75,3 +75,39 @@
 @keyframes atlas-selected-rim {
   45% { filter: brightness(1.18); }
 }
+
+/* Widen the selected poster in the shelf's real layout, not on top of another
+   card. The gallery focus glide follows the growing center. */
+@media (min-width: 1200px) and (min-height: 701px) and (hover: hover) and (pointer: fine) {
+  body:not([data-fold-axis]) #track-chooser[open] .track-card-shell[data-track-expanded="wide"] {
+    inline-size: calc(var(--track-poster-width) + clamp(86px, 8vw, 144px));
+  }
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    body:not(.vfx-comfort, [data-fold-axis]) #track-chooser[open] .track-card-shell {
+      transition: inline-size 280ms cubic-bezier(.22,.74,.26,1);
+    }
+    body:not(.vfx-comfort) #track-chooser[open] [data-track-expanded="compact"] .track-preview img {
+      animation: atlas-panorama-pullback 280ms cubic-bezier(.22,.74,.26,1);
+    }
+  }
+}
+
+/* Compact grids keep stable tap targets. Instead of moving their neighbors,
+   pull back the cover crop to reveal more of the same panorama. */
+@media (forced-colors: none) {
+  @media (max-width: 1199px), (max-height: 700px), (hover: none), (pointer: coarse) {
+    #track-chooser .track-card-shell:not([data-track-expanded]) .track-preview img {
+      scale: 1.095;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      body:not(.vfx-comfort) #track-chooser .track-preview img {
+        transition: scale 280ms cubic-bezier(.22,.74,.26,1);
+      }
+    }
+  }
+}
+
+@keyframes atlas-panorama-pullback {
+  from { scale: 1.095; }
+  to { scale: 1; }
+}

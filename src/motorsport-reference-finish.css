@@ -939,7 +939,7 @@
 @media (min-width: 1600px) and (min-height: 960px) and (pointer: fine) and (forced-colors: none) {
   body:not([data-fold-axis]) #track-chooser[open] {
     --track-shelf-limit: 600px;
-    & .track-select { grid-auto-columns: clamp(281px, 17vw, 334px); }
+    & .track-select { --track-poster-width: clamp(281px, 17vw, 334px); }
     & .track-gallery-filters { width: min(88%, 1320px); }
     & .track-select .track-card-select {
       --poster-outline: polygon(31px 0, calc(100% - 5px) 0, 100% 6px, calc(100% - 30px) 100%, 5px 100%, 0 calc(100% - 6px));

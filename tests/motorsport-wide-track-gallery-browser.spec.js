@@ -3,7 +3,7 @@ import { expect, settled, test, waitForHome } from './helpers/test.js';
 
 test.use({ viewport: { width: 1920, height: 1080 }, reducedMotion: 'reduce' });
 
-test('widescreen track gallery brings four full tall posters forward without covering its actions', async ({ page }, info) => {
+test('widescreen track gallery brings at least four tall posters forward without covering its actions', async ({ page }, info) => {
   test.setTimeout(ciTimeout(110_000));
   await page.addInitScript(() => {
     localStorage.setItem('skyline-rush-locale', 'en');
@@ -19,16 +19,23 @@ test('widescreen track gallery brings four full tall posters forward without cov
   const cards = gallery.locator('.track-card-select');
   const footer = chooser.locator('.track-chooser-footer');
   const cta = chooser.locator('#track-choose-confirm');
-  const [frame, shelf, first, fifth, bar, start] = await Promise.all([
-    chooser.boundingBox(), gallery.boundingBox(), cards.first().boundingBox(), cards.nth(4).boundingBox(), footer.boundingBox(), cta.boundingBox(),
+  const [frame, shelf, first, bar, start] = await Promise.all([
+    chooser.boundingBox(), gallery.boundingBox(), cards.first().boundingBox(), footer.boundingBox(), cta.boundingBox(),
   ]);
   expect(frame.width).toBeGreaterThanOrEqual(1510);
   expect(frame.height).toBeGreaterThanOrEqual(775);
   expect(first.height).toBeGreaterThanOrEqual(510);
   expect(first.width).toBeGreaterThanOrEqual(300);
   await expect(cards.nth(3)).toBeInViewport({ ratio: 1 });
-  expect(fifth.x).toBeLessThan(shelf.x + shelf.width);
-  expect(fifth.x + fifth.width).toBeGreaterThan(shelf.x + shelf.width);
+  // Widescreen can fit five full posters depending on the rail density.
+  // The next cropped poster still signals more content; don't pin its index.
+  expect(await gallery.evaluate(list => {
+    const right = list.getBoundingClientRect().right;
+    return [...list.querySelectorAll('.track-card-select')].some(card => {
+      const box = card.getBoundingClientRect();
+      return box.left < right - 1 && box.right > right + 1;
+    });
+  })).toBe(true);
   expect(shelf.y + shelf.height).toBeLessThanOrEqual(bar.y + 1);
   expect(start.width).toBeGreaterThanOrEqual(200);
   expect(start.height).toBeGreaterThanOrEqual(44);
@@ -42,8 +49,9 @@ test('widescreen track gallery brings four full tall posters forward without cov
   await page.emulateMedia({ forcedColors: 'active' });
   await opener.click();
   await settled(chooser);
-  expect((await chooser.boundingBox()).width).toBeLessThan(frame.width);
-  await expect(cta).toBeVisible();
+  expect((await chooser.boundingBox()).width).toBe(frame.width);
+  await expect(cards.first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(cta).toBeInViewport({ ratio: 1 });
 });
 
 test('only the staged wide poster has a raised amber rim in Traditional Chinese', async ({ page }, info) => {

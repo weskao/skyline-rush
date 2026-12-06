@@ -499,3 +499,8 @@ Source owners / review entry points: CloudSavePanel.vue / ConfirmDialog.vue / sh
 
 - [x] Review and record only the owner-approved structural bounds. [Scope, screenshots and independent replay](reviewed-visual-preservation.md). No change to concept art, original comparator, or tolerance.
 - [x] Confirm hosted visual and standard CI on the scoped refresh revision `f5f7555`: [144 candidate screenshots, no missing scenes, zero structural flags in both comparisons, and 43 compact/fold/interaction checks](https://github.com/weskao/skyline-rush/actions/runs/47671665786); [standard CI](https://github.com/weskao/skyline-rush/actions/runs/47671665766). This is acceptance of this branch UI/UX batch, not physical-device or release approval.
+
+### 2026-12-06 — Selected track panorama
+
+- [x] Give an explicitly selected desktop Atlas card a bounded horizontal reveal and keep the preview centered where the scrollbar allows. Use a pull-back on compact touch layouts. Keep preview separate from confirmation and the existing selection sound; no sweep or extra audio.
+- [x] Add a replayable artwork mockup to [the visual storyboard](visual-overhaul-preview.html) and reference the design rationale in [track-panorama-motion.md](track-panorama-motion.md).

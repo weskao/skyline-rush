@@ -308,7 +308,8 @@
     align-self: center; box-sizing: border-box;
     height: min(100%, var(--track-shelf-limit));
     grid-template: minmax(0, 1fr) / none;
-    grid-auto-flow: column; grid-auto-columns: clamp(240px, 19.2vw, 280px);
+    grid-auto-flow: column; grid-auto-columns: max-content;
+    --track-poster-width: clamp(240px, 19.2vw, 280px);
     align-content: stretch; gap: 14px; padding: 14px 8px;
     overflow: auto hidden; scroll-snap-type: x proximity; scroll-padding-inline: 8px;
   }
@@ -327,7 +328,7 @@
     #track-chooser .track-gallery-browse button[aria-disabled="true"] { opacity: 1; color: GrayText; }
   }
   #track-chooser .track-gallery-browse svg { width: 24px; height: 24px; stroke-width: 2; }
-  body:not([data-fold-axis]) #track-chooser[open] .track-card-shell { min-height: 0; scroll-snap-align: start; }
+  body:not([data-fold-axis]) #track-chooser[open] .track-card-shell { min-height: 0; inline-size: var(--track-poster-width); scroll-snap-align: start; }
   body:not([data-fold-axis]) #track-chooser[open] .track-card-select {
     min-height: 0; border-radius: 12px;
     grid-template: minmax(0, 1fr) auto auto 44px / minmax(0, 1fr);

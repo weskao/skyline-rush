@@ -242,11 +242,12 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
   dialog.addEventListener('cancel', event => { event.preventDefault(); leaveChooser(); });
   dialog.querySelector('#track-choose-close')!.addEventListener('click', leaveChooser);
   for (const card of cards) card.addEventListener('click', event => {
-    if (isLocked()) return;
+    if (!dialog.open || isLocked() || card.disabled || card.parentElement?.hidden) return;
+    // A laptop with a mouse still accepts touch or pen; their card geometry and scrolling stay native.
+    const mouseOrKeyboard = !('pointerType' in event) || !event.pointerType || event.pointerType === 'mouse';
+    const expanded = trackFocus.expand(card, mouseOrKeyboard);
     if (pending !== card) stage(card);
-    // A laptop with a mouse still accepts touch or pen; leave those gestures native.
-    if (!('pointerType' in event) || !event.pointerType || event.pointerType === 'mouse')
-      trackFocus.reveal(card, event.detail > 0);
+    if (mouseOrKeyboard) trackFocus.reveal(card, event.detail > 0, expanded);
   });
   dialog.addEventListener('keydown', event => {
     if (isLocked()) {
