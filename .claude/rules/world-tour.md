@@ -37,9 +37,18 @@ landmarks · `src/world.js` lighting · `src/route-map.js` + `src/style.css` rou
   and train light are `src/tokyo-deck-detail.ts` (`drivable-structures.md`).
 - A roadside train's line never ends at its solid envelope: a solid `train` / `rail-viaduct` runs on two spans away
   from the road (a ground `train`: empty beds; a viaduct: piers carrying the rest of its train) and three across it,
-  starting at `PROP_REACH`, all not solid (`tokyoRunOnShifts`, `src/world-tour-scenery.js`). The road-side end stays at
-  the envelope (a line over the road would be a drivable structure). Guards: `tests/tokyo-kit.test.js` (*a roadside
-  train line runs on away from the road past its solid envelope, never toward it*), `tests/tokyo-rail-run-on.test.js`.
+  starting at `PROP_REACH`, all not solid (`tokyoRunOnShifts`, `src/world-tour-scenery.js`). Guards:
+  `tests/tokyo-kit.test.js` (*a roadside train line's kit spans run on away from the road…*), `tests/tokyo-rail-run-on.test.js`.
+- A line never stops at the road either (owner, 2026-12-07; trap: every cross-street line showed a kerb-to-kerb gap
+  above the road). Outside a tunnel, each such line is one row of `tokyoRailBridges()` (`src/tokyo-rail-bridge.ts`):
+  `src/tokyo-rail-line.js` draws slab, girders, parapets and underside lights from the prop's road-side edge to the
+  far kerb on every tier (one builder; the fallback draws no run-on, so its bridge lands on an abutment there, as does
+  a kit line whose far run-on a building stops). The line's cars become one train that crosses on race time
+  (`tokyoLineTrainCentre(row, seed, time)`, 20 m/s, 20–60 s gaps, direction from the layout seed), drawn where its
+  solid part is and heard by true distance (`src/tokyo-train-audio.ts`). A deck under the 12 m flight maximum is a
+  drivable structure (`drivable-structures.md`); the road under it gets no new limit. Today: 41 lines, 38 bridged,
+  3 inside the 850–1350 m tunnel unchanged; 34 decks drivable, 4 viaducts above 12 m drawn only. Guards:
+  `tests/tokyo-rail-bridge.test.js` (RED before the bridge), `tests/tokyo-rail-bridge-browser.spec.js`.
 - A run-on is part of the line's footprint (`tokyoPropSlabs`), so movable kit pieces, decorative props and details give
   way to it and street blocks leave its bay open (`src/tokyo-roadside.ts`). On each side the line stops before the first
   span that would cut into what never moves (a fixed kit structure, another solid prop): `tokyoRunOn`

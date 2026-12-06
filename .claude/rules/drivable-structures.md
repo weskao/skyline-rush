@@ -9,6 +9,10 @@ paths:
   - "src/courses/**"
   - "assets-src/**"
   - "tests/tokyo-rail-deck.test.js"
+  - "src/tokyo-rail-bridge.ts"
+  - "src/tokyo-rail-line.js"
+  - "src/prop-carry.ts"
+  - "tests/tokyo-rail-bridge.test.js"
   - "tests/neon-underpass-physics.test.js"
 ---
 
@@ -79,3 +83,16 @@ roof, a bridge, a gantry wide enough to land on.
   hidden between passes), `tests/tokyo-kit.test.js` (drawn on its parts on and off the deck).
   Confirm on real WebGL frames: on the deck, at the train, under the deck, on the fallback tier
   (`tests/tokyo-rail-deck-browser.spec.js` crashes into a forward pass, then waits for the carry and the reset).
+- **A structure that comes from streamed data is a `race.roofs` row.** Tokyo's bridged rail lines
+  (`tokyoBridgeRoofs()`, `src/tokyo-rail-bridge.ts`, set in `src/race-factory.ts`) use the same roof physics as
+  `ROOFS`: `roofAt` falls back to the race's sorted rows. A row's `under` is the drawn underside less the car's
+  height: a car on the road passes freely, a car rising under the deck is stopped there, and the approach face from
+  `under` to the parapet top is one wall hit. The deck's open end is a drop. Only decks below the 12 m flight maximum
+  get a row.
+- **A train crossing the road is a `drift` prop.** Each drivable line has one `line-train` part with fixed stations
+  whose `left`/`right` follow race time (`moveTokyoLineTrains`, called from `movingTokyoTrain`'s `move`); `drift` is
+  its signed lateral speed. `carryOn` holds a knocked car against the leading face (within the .85 m body half
+  width, or the carry ends on the next step and the train hits again), and the carry ends with the shared reset as
+  soon as the car is pushed past the kerb. A car is drawn whenever any of it is on the drawn line, so the part is
+  never solid unseen. Guard: `tests/tokyo-rail-bridge.test.js` (landing, face, underside, carry and reset at
+  30/60/120 Hz).

@@ -1,5 +1,6 @@
 import { TOKYO_RAIL_LINE, TOKYO_TRAIN, TOKYO_TRAIN_HALF, TOKYO_TRAIN_HALF_WIDTH, tokyoRailLateral, tokyoTrainHalfFrom, tokyoTrainParts } from './tokyo-layout.ts';
 import { seededRng } from './rng.ts';
+import { moveTokyoLineTrains } from './tokyo-rail-bridge.ts';
 
 // Tokyo's deck train passes through (owner, 2026-12-06): each pass runs the whole line (TOKYO_RAIL_LINE, 300 m past
 // both deck ends) at one steady speed, then the line is empty for 20–60 s. Direction and gap come from the layout
@@ -53,7 +54,8 @@ const AWAY = -1e4;
 /** A race's own copy of `props` whose deck-train parts follow race time. The shared cache is never touched. */
 export function movingTokyoTrain<P extends Prop>(shared: readonly P[], seed: number) {
   const isTrain = (p: P) => p.kind === 'train' && p.bottom === TOKYO_TRAIN.height;
-  const props = shared.map(p => (isTrain(p) ? { ...p } : p));
+  const props = shared.map(p => (isTrain(p) || p.kind === 'line-train' ? { ...p } : p));
+  const lines = props.filter(p => p.kind === 'line-train'); // the trains on the bridged lines: lateral only, stations fixed
   const train = props.filter(isTrain);
   if (train.length !== PARTS.length) throw new Error(`Tokyo deck train: ${train.length} parts, expected ${PARTS.length}`);
   train.sort((a, b) => a.from - b.from);
@@ -63,6 +65,7 @@ export function movingTokyoTrain<P extends Prop>(shared: readonly P[], seed: num
   const at = { shift: Infinity, placed: 0, speed: 0 };
   // Takes the race (its `elapsed`), not a number: a double passed to this non-inlined call was boxed, 16 B per step.
   const move = (clock: { elapsed: number }) => {
+    moveTokyoLineTrains(lines as unknown as Parameters<typeof moveTokyoLineTrains>[0], seed, clock.elapsed);
     // tokyoTrainShift, inlined: a double returned from a call that V8 does not inline is boxed (16 B per step).
     const state = tokyoTrainState(seed, clock.elapsed, scratch), moving = state !== null;
     const next = moving ? Math.min(state.head, state.tail) - PARTS[0]!.from : Number.NaN;

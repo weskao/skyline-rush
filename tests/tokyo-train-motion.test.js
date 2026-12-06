@@ -39,7 +39,9 @@ test('the train is where race time puts it, wherever the car is, in every run wi
 });
 
 test('the race copy stays sorted and holds the same props on every step of several passes, both ways', () => {
-  const shared = roadObstacles('tokyo'), others = shared.filter(p => !isTrain(p));
+  // A bridged line's train (tokyo-rail-bridge.ts) crosses the road on race time too: only its lateral span moves.
+  const still = p => !isTrain(p) && p.kind !== 'line-train', stations = list => list.filter(p => p.kind === 'line-train').map(p => [p.from, p.to, p.bottom, p.top]);
+  const shared = roadObstacles('tokyo'), others = shared.filter(still);
   for (const seed of [7, 99]) {
     const train = movingTokyoTrain(shared, seed), seen = new Set();
     for (let step = 0; step <= 4 * (TOKYO_TRAIN_PASS + 60) * 60; step++) {
@@ -53,7 +55,8 @@ test('the race copy stays sorted and holds the same props on every step of sever
     }
     assert.equal(seen.size, 2, `seed ${seed}: both directions run within four passes`);
     assert.equal(train.props.length, shared.length);
-    assert.deepEqual(train.props.filter(p => !isTrain(p)), others, 'every other prop kept, once, in order');
+    assert.deepEqual(train.props.filter(still), others, 'every other prop kept, once, in order');
+    assert.deepEqual(stations(train.props), stations(shared), 'a line train keeps its stations and height');
   }
 });
 

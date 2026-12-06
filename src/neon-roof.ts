@@ -12,9 +12,11 @@ const REST = .05, INSIDE_TOP = 4 - 1.2; // TUNNEL_CEILING - CAR_HEIGHT; not impo
 // Neon: girder faces at pivot ± 7.8 m. Tokyo: the rail viaduct's fascia is its only face and the far end is
 // open, so a car drives off it and falls to the road. Tokyo's deck exists on the authored course only: Endless
 // streams other sections over those metres.
-type Roof = {
+// `under` (a bridge over the open road, tokyo-rail-bridge.ts): the highest a car beneath it rides; its faces are walls
+// from there up. Such rows come with the race (`race.roofs`, sorted by `from`), not from this table.
+export type Roof = {
   from: number; to: number; height: number; deck: number; railingTop: number;
-  innerFrom: number; innerTo: number; faces: readonly number[]; finiteOnly?: true;
+  innerFrom: number; innerTo: number; faces: readonly number[]; finiteOnly?: true; under?: number;
 };
 const ROOFS: Record<string, Roof> = {
   neon: { from: FROM, to: TO, height: NEON_ROOF_HEIGHT, deck: 9.24, railingTop: 10.6, innerFrom: 705.8, innerTo: 894.2, faces: [FROM, 705.8, 894.2, TO] },
@@ -23,12 +25,14 @@ const ROOFS: Record<string, Roof> = {
     innerFrom: TOKYO_RAIL.from, innerTo: TOKYO_RAIL.to, faces: [TOKYO_RAIL.from], finiteOnly: true,
   },
 };
-type RoofRace = { trackId: string; endless?: unknown };
+type RoofRace = { trackId: string; endless?: unknown; roofs?: readonly Roof[] };
 type RoofCar = { distance: number; altitude: number; verticalSpeed: number };
 const roofOf = (race: RoofRace) => { const roof = ROOFS[race.trackId]; return roof && !(roof.finiteOnly && race.endless) ? roof : undefined; };
 function roofAt(race: RoofRace, distance: number): Roof | undefined {
   const roof = roofOf(race);
-  return roof && distance >= roof.from && distance < roof.to ? roof : undefined;
+  if (roof && distance >= roof.from && distance < roof.to) return roof;
+  if (race.roofs) for (const row of race.roofs) { if (row.from > distance) break; if (distance < row.to) return row; }
+  return undefined;
 }
 const surface = (roof: Roof, distance: number) => distance >= roof.innerFrom && distance < roof.innerTo ? roof.height : roof.deck;
 
@@ -48,6 +52,10 @@ export function supportNeonRoof(race: RoofRace, car: RoofCar, previousAltitude: 
   const roof = roofAt(race, car.distance);
   if (!roof) return false;
   const top = surface(roof, car.distance);
+  if (roof.under !== undefined && previousAltitude <= roof.under && car.altitude > roof.under) { // rising under a bridge
+    car.altitude = roof.under; car.verticalSpeed = Math.min(0, car.verticalSpeed);
+    return false;
+  }
   if (previousAltitude < top || car.altitude > top || car.verticalSpeed > 0) return false;
   car.altitude = top;
   return true;
@@ -57,10 +65,17 @@ export function supportNeonRoof(race: RoofRace, car: RoofCar, previousAltitude: 
 // arrival: a car resting against the face (throttle held) is held there without another hit. Its speed
 // stays at most the FLY thrust minimum (game.js: speed >= 18), so it can still climb out over the railing.
 const HELD_SPEED = 18;
+function faceMet(roof: Roof | undefined, car: Pick<RoofCar, 'distance' | 'altitude'>, previousDistance: number) {
+  if (!roof || car.altitude <= (roof.under ?? INSIDE_TOP) || car.altitude >= roof.railingTop) return undefined;
+  for (const face of roof.faces) if (previousDistance < face && car.distance >= face) return face;
+  return undefined;
+}
 export function blockNeonPortal(race: RoofRace, car: Pick<RoofCar, 'distance' | 'altitude'> & { speed: number }, previousDistance: number): boolean {
-  const roof = roofOf(race);
-  if (!roof || car.altitude <= INSIDE_TOP || car.altitude >= roof.railingTop) return false;
-  const face = roof.faces.find(f => previousDistance < f && car.distance >= f);
+  let face = faceMet(roofOf(race), car, previousDistance);
+  if (face === undefined && race.roofs) for (const roof of race.roofs) {
+    if (roof.from > car.distance || face !== undefined) break;
+    face = faceMet(roof, car, previousDistance);
+  }
   if (face === undefined) return false;
   car.distance = face - REST;
   if (previousDistance !== face - REST) return true;

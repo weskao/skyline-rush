@@ -33,7 +33,8 @@ function clashes(groups, glb = true) {
   }
   return found;
 }
-// As drawn: a solid rail line on the GLB tiers runs on over the spans tokyoRunOn keeps; the fallback draws no run-on.
+// As drawn: a solid rail line on the GLB tiers runs on over the spans tokyoRunOn keeps; the fallback draws no run-on
+// (its bridge over the road lands on an abutment at the far kerb, tokyo-rail-line.js).
 const slabsOf = (item, glb = true) => item.piece ? placedSlabs(item, footprintBoxes(item.piece))
   : tokyoRunOnShifts(item).away.length ? [0, ...glb ? tokyoRunOn(item) : []].flatMap(dx => tokyoSpanSlabs(item, dx)) : tokyoPropSlabs(item);
 

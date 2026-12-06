@@ -4,6 +4,7 @@ import { BEACON, SPRAY, skylinePulse } from './world-tour-details.js';
 import { TOKYO_RAIL_LINE, TOKYO_TRAIN, TOKYO_TRAIN_HALF_WIDTH, tokyoRailLateral, tokyoRailSlope, tokyoTrainParts } from './tokyo-layout.ts';
 import { tokyoTrainShift } from './tokyo-train-motion.ts';
 import { cube } from './world-tour-tunnels.js';
+import { runTokyoLineTrains } from './tokyo-rail-line.js';
 
 const DECK_TRAIN_RANGE = 1500; // past the widest streamed scenery window (High: 3 chunks back, 10 ahead)
 
@@ -79,6 +80,7 @@ export function createWorldTourMotion(kit, parent, sceneryLayer) {
       for (const g of glows) g.material.color.copy(g.base).multiplyScalar(glow[g.name]);
       layer.position.copy(sceneryLayer.position);
       if (id === 'tokyo' && !endless && !detailed) runDeckTrain(distance, time, seed); else deckTrain.visible = false;
+      if (id === 'tokyo' && !endless) runTokyoLineTrains(sceneryLayer, time, seed); // the bridged lines' trains, every tier
       const kind = quality === 'low' || detailed ? null : MOTION_KINDS[id];
       for (const p of pieces.values()) p.root.visible = p.kind === kind;
       if (!kind) return;

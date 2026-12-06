@@ -59,7 +59,8 @@ test('every Tokyo rail line that meets the road runs on off both sides of it, ne
         assert.ok(meshes.some(([min, max]) => side * (side > 0 ? min : max) >= PROP_REACH - 1e-6
           && side * (side > 0 ? min : max) < PROP_REACH + 30), `${at}: no rail on the ${side < 0 ? 'left' : 'right'}`);
       }
-      // Collision is unchanged: anything drawn within the road's reach lies inside the prop's solid envelope.
+      // The kit's own spans keep to the solid envelope within the road's reach: what closes the road between them is the
+      // bridge (tokyo-rail-line.js; kerb to kerb in tests/tokyo-rail-bridge.test.js), never a kit span.
       const lo = item.side * item.offset + Math.min(...parts.map(b => b.min.x)) * item.size;
       const hi = item.side * item.offset + Math.max(...parts.map(b => b.max.x)) * item.size;
       for (const [min, max] of meshes) if (max > -PROP_REACH + 1e-6 && min < PROP_REACH - 1e-6)

@@ -545,7 +545,7 @@ test('the deck train is drawn on its solid parts as it passes, on and off the de
   }
 });
 
-test('a roadside train line runs on away from the road past its solid envelope, never toward it', async () => {
+test('a roadside train line\'s kit spans run on away from the road past its solid envelope; the road side is the bridge\'s', async () => {
   const layer = createTokyoScenery();
   layer.attach(await source());
   layer.show(true);
@@ -557,7 +557,7 @@ test('a roadside train line runs on away from the road past its solid envelope, 
       const drawn = new Box3().setFromObject(model);
       const [inner, outer, solidInner, solidOuter] = side > 0 ? [drawn.min.x, drawn.max.x, solid.min.x, solid.max.x]
         : [-drawn.max.x, -drawn.min.x, -solid.max.x, -solid.min.x];
-      assert.ok(Math.abs(inner - solidInner) < .01, 'the road end stays on the solid envelope');
+      assert.ok(Math.abs(inner - solidInner) < .01, 'the kit span\'s road end stays on the solid envelope (the bridge starts there)');
       assert.ok(outer >= solidOuter + 2 * (solidOuter - solidInner) - .01, `${kind} side ${side} line ends ${(outer - solidOuter).toFixed(1)} m past the envelope`);
       assert.ok(Math.abs(drawn.min.y - solid.min.y) < .01 && Math.abs(drawn.max.y - solid.max.y) < .01);
     }

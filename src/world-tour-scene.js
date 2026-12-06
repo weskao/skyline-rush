@@ -4,7 +4,7 @@ import { trackPoint, trackFrame } from './track-paths.ts';
 import { ROAD_UV_METRES, roadRibbon } from './geometry.ts';
 import { createTokyoScenery } from './tokyo-scenery.ts';
 import { createTokyoShortcutRoad } from './tokyo-shortcut-road.ts';
-import { isTokyoLandmarkDistrict, tokyoTrainParts } from './tokyo-layout.ts';
+import { isTokyoLandmarkDistrict } from './tokyo-layout.ts'; import { tokyoSolids } from './tokyo-rail-bridge.ts';
 import { createTokyoCrosswalk, createTokyoPavingTile } from './tokyo-street.ts';
 import { makeLandmark } from './world-tour-landmarks.js';
 import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, propParts, clearOfRoad, DETAIL_KINDS, detailSetPlan, PROP_REACH, tokyoPropsApart } from './world-tour-scenery.js';
@@ -12,7 +12,7 @@ import { createTunnelKit } from './world-tour-tunnels.js'; import { createWorldT
 import { batchStaticChunk, poolStaticChunks, releaseStaticPool, mergeStaticMeshes } from './world-tour-batching.ts';
 import { buildShaderRack } from './world-tour-shader-rack.ts'; import { tokyoRoadDecalMesh } from './tokyo-road-decals.ts';
 import { createEndlessObstacleWindow } from './endless-world-tour-window.js'; import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
-import { WORLD_THEMES } from './world-tour-themes.js'; import { tokyoDetailBlocker, tokyoKitBlocks, tokyoRunOn } from './tokyo-clearance.ts';
+import { WORLD_THEMES } from './world-tour-themes.js'; import { tokyoDetailBlocker, tokyoKitBlocks } from './tokyo-clearance.ts'; import { tokyoStreamedProp } from './tokyo-rail-line.js';
 export { WORLD_THEMES };
 const ROWS=138, STEP=12, HALF=12;
 const cube=new THREE.BoxGeometry(1,1,1);
@@ -88,7 +88,7 @@ export function roadObstacles(id){
     const parts=[];
     for(let c=0;c*SCENERY_CHUNK_METRES<=RACE_TRACKS[id].length;c++)
       for(const item of landmarkSafePlan(id,c))parts.push(...solidParts(id,item));
-    obstacleCache.set(id,parts.concat(id==='tokyo'?tokyoTrainParts():[]).sort((a,b)=>a.from-b.from)); // + the train on the rail deck
+    obstacleCache.set(id,(id==='tokyo'?tokyoSolids(parts):parts).sort((a,b)=>a.from-b.from)); // Tokyo: + the trains on its decks
   }
   return obstacleCache.get(id);
 }
@@ -175,8 +175,7 @@ export function createWorldTourScene(scene){
         const solid = id === 'tokyo' && solidParts(id, item).length > 0;
         if (tokyo?.active && !solid && (['train', 'rail-viaduct', 'night-shop', 'sign-stack'].includes(item.kind) || tokyoKitBlocks(item, level === 'high'))) continue;
         if (id === 'tokyo' && !endlessActive && !solid && blocksTokyoBranch(item)) continue;
-        const model = tokyo?.active ? tokyo.roadside(item.kind, item.size, level, propParts(item.kind), tokyoRunOn(item)) : undefined;
-        const prop = model ?? kit.build(id,item.kind,item.size);
+        const prop = tokyoStreamedProp(kit, tokyo?.active ? tokyo : undefined, id, item, level, !endlessActive);
         kit.place(prop,id,item.distance,item.side*item.offset,
           terrainHeight(id,item.distance,item.side,item.offset));
         chunk.add(prop);
