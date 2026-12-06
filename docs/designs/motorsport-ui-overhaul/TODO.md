@@ -498,4 +498,4 @@ Source owners / review entry points: CloudSavePanel.vue / ConfirmDialog.vue / sh
 ### 2026-12-06 — Scoped visual acceptance
 
 - [x] Review and record only the owner-approved structural bounds. [Scope, screenshots and independent replay](reviewed-visual-preservation.md). No change to concept art, original comparator, or tolerance.
-- [ ] Confirm the hosted visual comparison and record exact revision evidence after the scoped refresh; this is branch acceptance, not physical-device or release approval.
+- [x] Confirm hosted visual and standard CI on the scoped refresh revision `f5f7555`: [144 candidate screenshots, no missing scenes, zero structural flags in both comparisons, and 43 compact/fold/interaction checks](https://github.com/weskao/skyline-rush/actions/runs/47671665786); [standard CI](https://github.com/weskao/skyline-rush/actions/runs/47671665766). This is acceptance of this branch UI/UX batch, not physical-device or release approval.
