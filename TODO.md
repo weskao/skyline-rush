@@ -1,3 +1,13 @@
+# Road energy pickup size (2026-12-06)
+
+- [x] Reproduce oversized road pickups on `36b2fecf`. The silhouette and distance-cap guards failed on the old sizes. The tank alone measured 3.61 × 3.57 m (width × height).
+- [x] Reduce the four shared render scales and cap model compensation at 1.5× (2.175× on short viewports). Focused pickup, effects and module-size checks pass. The production build and all three typechecks pass.
+- [x] Review matched Coast race captures on LOCAL-CHROME (Apple M4 WebGL). The 1440×900 desktop, 390×844 portrait and 844×390 landscape views show more of the road and traffic at the same race position. All four tiers remain visible near and far. These captures use seeded test placements and emulated phone viewports. See `.artifacts/pickup-size/{before,after}-{desktop,portrait,landscape}-{near,far}.png` and the adjacent scale measurements.
+- [x] Run the pickup and Sky Spiral browser specs after the production build. All 13 pass, covering both Sky Spiral viewports and desktop, touch and reduced-motion pickup feedback.
+- [ ] Review the complete `visual-fidelity.mjs` report. The mobile Coast race already shows an intended pickup-size delta (maximum 182 RGB levels, 0.137% of pixels over 8, zero repeat delta).
+- [ ] Full local `make verify` and exact-commit GitHub `quality-gate`.
+- [ ] Review on physical phones.
+
 # HIGH PRIORITY (P1) — UI/UX improvements from shared design reference (2026-12-02)
 
 > Owner request: 根據此分享對話修改 UI、改善 UI/UX，列為高優先權處理。
