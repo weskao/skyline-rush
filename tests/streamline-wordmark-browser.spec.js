@@ -89,3 +89,28 @@ test('the real corner link retains visible, localized-safe lettering when both S
   await expect(mark.locator('.brand-wordmark-art img')).toBeHidden();
   await expect(mark).toHaveAccessibleName('Skyline Rush home');
 });
+
+test.describe('compact desktop masthead without WebGL', () => {
+  test.use({ viewport: { width: 1280, height: 720 } });
+  test('the brand keeps its own hit area and Cloud Save opens', async ({ page }) => {
+    await page.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+        return kind.startsWith('webgl') ? null : getContext.call(this, kind, ...args);
+      };
+    });
+    await gotoHome(page);
+    const brand = page.locator('#intro .intro-wordmark');
+    const cloud = page.locator('#cloud-open');
+    await assertArtwork(brand, 'wide');
+    await expect(cloud).toBeVisible();
+    await expect.poll(async () => {
+      const [b, c] = await Promise.all([brand.boundingBox(), cloud.boundingBox()]);
+      return b && c ? c.x - b.x - b.width : -Infinity;
+    }, { message: 'the brand ends before the Cloud Save button begins' }).toBeGreaterThanOrEqual(8);
+    await brand.focus();
+    await expect(brand).toBeFocused();
+    await cloud.click();
+    await expect(page.locator('#history-screen')).toBeVisible();
+  });
+});

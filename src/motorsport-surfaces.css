@@ -59,6 +59,7 @@
     --home-edge-start: max(clamp(24px, 3.2vw, 64px), var(--safe-left));
     --home-edge-end: max(clamp(24px, 3.2vw, 64px), var(--safe-right));
     --home-header-height: calc(76px + var(--safe-top));
+    --home-header-brand-slot: 292px;
     --home-deck-bottom: calc(max(4px, var(--safe-bottom)) + 90px);
   }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #app::before {
@@ -73,7 +74,7 @@
   }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .home-intro-topbar {
     position: fixed;
-    inset: calc(16px + var(--safe-top)) auto auto calc(var(--home-edge-start) + 292px);
+    inset: calc(16px + var(--safe-top)) auto auto calc(var(--home-edge-start) + var(--home-header-brand-slot));
     width: min(580px, calc(100vw - var(--home-edge-start) - var(--home-edge-end) - 542px));
     min-height: 44px; margin: 0; gap: 4px 10px;
   }
@@ -95,6 +96,8 @@
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-setup > * { flex-shrink: 0; }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-wordmark {
     position: fixed; inset: calc(16px + var(--safe-top)) auto auto var(--home-edge-start);
+    /* The wider fallback wordmark must stay in its own lane even without WebGL. */
+    max-inline-size: calc(var(--home-header-brand-slot) - 12px);
     font-size: clamp(36px, 3.25vw, 44px); margin: 0;
   }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-race-heading { width: 100%; min-height: 104px; }
