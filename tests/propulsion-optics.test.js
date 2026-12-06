@@ -61,6 +61,15 @@ test('Void pulse keeps the four individual jet beams under its violet rays, like
   assert.ok(jets.length === 4 && jets.every(jet => jet.visible), 'each nozzle keeps its own beam');
 });
 
+test('Void pulse rays read as four separate plumes: per-instance phase, shock-diamond banding, bounded flicker', () => {
+  const { mesh } = createVoidPulseBeams(new Group(), REAR_PORTS);
+  const { vertexShader, fragmentShader } = mesh.material;
+  assert.match(vertexShader, /vPhase=instanceMatrix\[3\]/, 'each beam reads its own world position so the four do not pulse in lockstep');
+  assert.match(fragmentShader, /vPhase/, 'the phase offset reaches the fragment shader');
+  assert.match(fragmentShader, /diamond=pow\(max\(0\.,1\.-abs\(fract\(axial\*mix\(/, 'shock-diamond rings give the plume axial depth, like a real afterburner');
+  assert.doesNotMatch(fragmentShader, /sin\(time|float flash/, 'no unbounded flicker term');
+});
+
 test('Void pulse rays build up with car speed: longer, brighter and a faster helix', () => {
   const run = speed => {
     const beams = createVoidPulseBeams(new Group(), REAR_PORTS);

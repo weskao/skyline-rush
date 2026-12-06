@@ -9,23 +9,28 @@ export function createVoidPulseBeams(car, rearPorts) {
   const material = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.FrontSide, blending: THREE.AdditiveBlending,
     uniforms: { time: { value: 0 }, power: { value: 0 }, quality: { value: 1 }, surge: { value: 0 } },
-    vertexShader: `varying vec2 vUv;varying float vFacing;uniform float surge;void main(){vUv=uv;
+    vertexShader: `varying vec2 vUv;varying float vFacing,vPhase;uniform float surge;void main(){vUv=uv;
       vec3 p=position;p.y=(p.y+.5)*mix(.6,1.3,surge)-.5; // stretch from the nozzle end only
       vec4 mv=modelViewMatrix*instanceMatrix*vec4(p,1.);
       vFacing=abs(dot(normalize(normalMatrix*mat3(instanceMatrix)*normal),normalize(-mv.xyz+vec3(0.,0.,1e-5)))); // rod volume: bright core, soft edges
+      vPhase=instanceMatrix[3].x*1.7+instanceMatrix[3].z*.3; // each port's own world offset: the four plumes never pulse in lockstep
       gl_Position=projectionMatrix*mv;}`,
-    fragmentShader: `varying vec2 vUv;varying float vFacing;uniform float time,power,quality,surge;
+    fragmentShader: `varying vec2 vUv;varying float vFacing,vPhase;uniform float time,power,quality,surge;
       void main(){
         float axial=clamp(vUv.y,0.,1.);
         float wave=fract(axial*4.5-time+vUv.x*2.); // helical bolts: spirals keep depth where flat bands read as rings
         float bolt=pow(max(0.,1.-abs(wave-.36)*4.),3.);
         float innerArc=pow(max(0.,1.-abs(wave-.61)*6.),3.);
+        // Shock-diamond rings: slow axial drift (<<3Hz), more of them at full throttle, phase-offset per port so the four plumes read as separate combustion, not one sheet.
+        float diamond=pow(max(0.,1.-abs(fract(axial*mix(5.,8.,surge)+time*.12+vPhase)-.5)*2.6),4.);
         // Leave dark space between the four rays. One slow travelling helix crosses a stable inner shaft.
         float rim=clamp(vFacing*2.6,0.,1.);
-        float bright=(.13+pow(max(0.,rim),2.9)*.46+bolt*mix(.12,.32,surge)+innerArc*.07)*power*mix(.70,1.,quality)*mix(.6,1.1,surge);
+        // Bounded core flicker (<=3Hz, the large-area rule): dips to 80%, never off, smooth edges, fract-driven only.
+        float flicker=.8+.2*smoothstep(0.,1.,abs(fract(time*2.1+vPhase*3.)*2.-1.));
+        float bright=(.13+pow(max(0.,rim),2.9)*.46*flicker+bolt*mix(.12,.32,surge)+innerArc*.07+diamond*mix(.1,.26,surge))*power*mix(.70,1.,quality)*mix(.6,1.1,surge);
         float taper=(1.-smoothstep(.24,1.,axial))*smoothstep(0.,.055,axial);
-        vec3 violet=vec3(.48,.23,.8);vec3 core=vec3(.60,.53,.91);
-        vec3 color=mix(violet,core,clamp(bolt*.44+innerArc*.15+pow(max(0.,vFacing),3.)*.42+surge*.12,0.,1.));
+        vec3 violet=vec3(.48,.23,.8);vec3 hot=vec3(.78,.74,.97);
+        vec3 color=mix(violet,hot,clamp(bolt*.4+innerArc*.14+diamond*.3+pow(max(0.,vFacing),3.)*.4+surge*.1,0.,1.));
         gl_FragColor=vec4(color,min(mix(.4,.55,surge),bright*taper*(.24+.76*rim)));
       }`,
   });
