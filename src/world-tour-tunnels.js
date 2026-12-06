@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SCENERY_CHUNK_METRES } from './world-tour-scenery.js';
-import { TOKYO_RAIL, TOKYO_TRAIN, tokyoTrainParts } from './tokyo-layout.ts'; import { TUNNEL_CEILING } from './game.js';
+import { TOKYO_RAIL, TOKYO_TRAIN } from './tokyo-layout.ts'; import { TUNNEL_CEILING } from './game.js';
 import { createTokyoConcrete } from './tokyo-concrete.ts';
 
 export const TUNNEL_CHARACTER=Object.freeze({
@@ -25,7 +25,7 @@ const tunnelShell=(()=>{
   g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
   g.setIndex(indices);g.computeVertexNormals();return g;
 })();
-const cube=new THREE.BoxGeometry(1,1,1);
+export const cube=new THREE.BoxGeometry(1,1,1); // shared, never disposed
 export function createTunnelKit(sceneryKit) {
   const shellMaterials=new Map();
   function mat(color){
@@ -136,14 +136,6 @@ export function createTunnelKit(sceneryKit) {
         }
         sceneryKit.place(piece,id,d,0,0);
         root.add(piece);
-      }
-      // Solid in race.props on every tier, so the fallback draws it too (world-tour.md "Solid props").
-      if(rail)for(const part of tokyoTrainParts()){
-        if(part.from<start||part.from>=end)continue;
-        const car=new THREE.Group();
-        add(car,'#657687',TOKYO_TRAIN.lateral,(part.top+part.bottom)/2,0,part.right-part.left,part.top-part.bottom,part.to-part.from).name='parked train';
-        sceneryKit.place(car,id,(part.from+part.to)/2,0,0);
-        root.add(car);
       }
       // Non-repeating start signage: landmark marker at the true authored
       // entrance, no high-intensity glow directly in the driving sightline.

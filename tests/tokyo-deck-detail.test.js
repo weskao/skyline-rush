@@ -4,6 +4,7 @@ import { Vector3 } from 'three';
 import { createTokyoDeckDetail, tokyoDeckSpans, tokyoTrainLightQuads } from '../src/tokyo-deck-detail.ts';
 import { TOKYO_RAIL, TOKYO_TRAIN, tokyoTrainParts } from '../src/tokyo-layout.ts';
 import { trackFrame } from '../src/track-paths.ts';
+import { TOKYO_TRAIN_RUN } from '../src/tokyo-train-motion.ts';
 
 const DECK = 8.40 * TOKYO_RAIL.heightScale, RAIL_HEAD = 8.55 * TOKYO_RAIL.heightScale;
 
@@ -35,7 +36,26 @@ test('deck relief lies flat on the rail deck: inside its span and parapets, neve
   detail.dispose();
 });
 
-test('the train light lies beside and beyond the parked train, never under a moved one', () => {
+test('the train light runs with the train and stays on the deck', () => {
+  const detail = createTokyoDeckDetail(), light = detail.meshes[1].geometry, position = light.getAttribute('position');
+  const parked = Array.from(position.array), quads = tokyoTrainLightQuads();
+  const reach = shift => [Math.min(...quads.map(q => Math.min(q[3], q[4]))) + shift, Math.max(...quads.map(q => Math.max(q[3], q[4]))) + shift];
+  for (const shift of [TOKYO_TRAIN_RUN / 2, TOKYO_TRAIN_RUN]) {
+    detail.move(shift);
+    const [from, to] = reach(shift);
+    for (let i = 0; i < position.count; i++) {
+      const vertex = new Vector3().fromBufferAttribute(position, i), { at, height } = roadRelative(vertex);
+      assert.ok(at >= from - .6 && at <= to + .6, `light vertex at ${at.toFixed(1)} m is not with the train (${from.toFixed(1)}–${to.toFixed(1)})`);
+      assert.ok(at <= TOKYO_RAIL.to + .6 && height > DECK && height < RAIL_HEAD, 'still lying on the deck');
+      assert.ok(light.boundingSphere.distanceToPoint(vertex) <= 1e-4, 'culled by where it is now');
+    }
+  }
+  detail.move(0);
+  assert.deepEqual(Array.from(position.array), parked, 'back at the station, the same light');
+  detail.dispose();
+});
+
+test('the train light lies beside and beyond the train at its station, never under it', () => {
   const parts = tokyoTrainParts(), [head, tail, ...spill] = tokyoTrainLightQuads();
   assert.equal(head[3], parts.at(-1).to);
   assert.equal(tail[3], parts[0].from);

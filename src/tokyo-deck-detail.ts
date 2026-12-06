@@ -1,5 +1,5 @@
 // Tokyo rail deck relief the kit GLB has no bytes or triangles left for (world-tour.md): sleepers, fastener plates and
-// ballast on both slab tracks, a sealed joint between the 28 m spans, and the parked train's light on the deck (window
+// ballast on both slab tracks, a sealed joint between the 28 m spans, and the train's light on the deck, running with it (window
 // spill along both sides, a headlight pool ahead, a red one behind). Two merged meshes of flat quads, 1-2 cm over the
 // surface they lie on and never above the rail heads the car drives on (drivable-structures.md). No collision changes.
 import {
@@ -52,17 +52,26 @@ export function tokyoTrainLightQuads(): Quad[] {
   ];
 }
 
+const CORNERS = [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]] as const;
+
 export function createTokyoDeckDetail() {
-  const place = createTokyoPlacer(), pose = new Object3D(), corner = new Vector3();
+  const place = createTokyoPlacer(), pose = new Object3D(), corner = new Vector3(), station = { at: 0, lateral: 0 };
   const track = { positions: [] as number[], uvs: [] as number[], colors: [] as number[] }, light = { positions: [] as number[], uvs: [] as number[], colors: [] as number[] };
   // Each quad is straight in the frame of the span it lies on, as the kit's 28 m span is, so it never slides off a slab on the bend.
-  function quad(out: typeof track, [l0, l1, height, from, to]: Quad, uv: readonly [number, number, number, number], rgb: readonly [number[], number[]]) {
+  function corners([l0, l1, height, from, to]: Quad, shift: number, out: { [index: number]: number }, offset: number) {
     const mid = (from + to) / 2;
-    place(pose, { at: mid, lateral: 0 });
-    for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]] as const) {
+    station.at = mid + shift;
+    place(pose, station);
+    for (let k = 0; k < CORNERS.length; k++) {
+      const [a, b] = CORNERS[k]!;
       // Local z points back along the road (tokyo-placement.ts).
       corner.set(a ? l1 : l0, height, -((b ? to : from) - mid)).applyMatrix4(pose.matrix);
-      out.positions.push(corner.x, corner.y, corner.z);
+      out[offset + k * 3] = corner.x; out[offset + k * 3 + 1] = corner.y; out[offset + k * 3 + 2] = corner.z;
+    }
+  }
+  function quad(out: typeof track, shape: Quad, uv: readonly [number, number, number, number], rgb: readonly [number[], number[]]) {
+    corners(shape, 0, out.positions, out.positions.length);
+    for (const [a, b] of CORNERS) {
       out.uvs.push(a ? uv[1] : uv[0], b ? uv[3] : uv[2]);
       out.colors.push(...rgb[a]!);
     }
@@ -75,7 +84,7 @@ export function createTokyoDeckDetail() {
       quad(track, [l0!, l1!, DECK + .008, at + SPAN / 2 - .06, at + SPAN / 2 + .06], [.75, .75, 0, 0], white);
     }
   }
-  const [head, tail, ...spill] = tokyoTrainLightQuads();
+  const trainLight = tokyoTrainLightQuads(), [head, tail, ...spill] = trainLight;
   const off = [0, 0, 0], warm = [.24, .18, .1], lamp = [.3, .27, .2], red = [.3, .03, .02];
   quad(light, head!, [0, 1, 0, 1], [lamp, lamp]); quad(light, tail!, [0, 1, 0, 1], [red, red]);
   for (const side of spill) quad(light, side, [0, 1, 0, 1], [warm, off]);
@@ -98,8 +107,15 @@ export function createTokyoDeckDetail() {
     mesh('Tokyo train light on the deck', light, new MeshBasicMaterial({ name: 'tokyo_train_light', vertexColors: true,
       side: DoubleSide, blending: AdditiveBlending, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })),
   ];
+  const lit = meshes[1]!.geometry, litPosition = lit.getAttribute('position') as Float32BufferAttribute;
   return {
     meshes,
+    /** The train light follows the train (tokyo-train-motion.ts): its quads rewritten in place, never a new buffer. */
+    move(shift: number) {
+      for (let i = 0; i < trainLight.length; i++) corners(trainLight[i]!, shift, litPosition.array, i * 18);
+      litPosition.needsUpdate = true;
+      lit.computeBoundingSphere();
+    },
     dispose() { map.dispose(); for (const { geometry, material } of meshes) { geometry.dispose(); material.dispose(); } },
   };
 }

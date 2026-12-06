@@ -5,7 +5,7 @@ import { roadObstacles } from '../src/world-tour-scene.js';
 import { TOKYO_RAIL, TOKYO_TRAIN, tokyoTrainParts } from '../src/tokyo-layout.ts';
 
 // Tokyo's rail viaduct (4880–5300 m) is a structure, not a ceiling with nothing above it: a car that flies over
-// the portal lands on the deck, drives it, crashes into the parked train and leaves by the open far end.
+// the portal lands on the deck, drives it, crashes into the train and leaves by the open far end.
 // Rule: .claude/rules/drivable-structures.md.
 const DECK = TOKYO_TRAIN.height, INSIDE_TOP = TUNNEL_CEILING - CAR_HEIGHT, MAX_FLIGHT = 12;
 const RATES = [30, 60, 120];
@@ -66,7 +66,7 @@ test('clearing the fascia lands on the Tokyo rail deck, which is driven like roa
   }
 });
 
-test('the parked train is solid on the deck only: a crash on its track, clear beside, above and beneath it', () => {
+test('the deck train is solid on the deck only: a crash on its track, clear beside, above and beneath it', () => {
   const parts = tokyoTrainParts();
   assert.equal(parts.length, TOKYO_TRAIN.cars * 2);
   for (const part of parts) {
@@ -129,7 +129,7 @@ test('the rail deck belongs to the authored course only: Endless Tokyo has no de
   assert.equal(race.player.altitude, 0);
 });
 
-test('the fallback tier draws the deck and the train the physics uses', async () => {
+test('the fallback tier draws the deck the physics uses', async () => {
   const { RACE_TRACKS } = await import('../src/game.js');
   const { SCENERY_CHUNK_METRES, createSceneryKit } = await import('../src/world-tour-scenery.js');
   const { createTunnelKit } = await import('../src/world-tour-tunnels.js');
@@ -153,10 +153,33 @@ test('the fallback tier draws the deck and the train the physics uses', async ()
     }
     // Slabs are 24 m pieces on the tunnel rhythm; together they cover every metre the deck carries a car.
     assert.equal(decks.reduce((sum, deck) => sum + deck.scale.z, 0), TOKYO_RAIL.to - TOKYO_RAIL.from);
-    assert.equal(trains.length, tokyoTrainParts().length);
-    for (const train of trains) {
-      assert.ok(Math.abs(top(train) - (DECK + 3.56)) < 1e-9);
-      assert.equal(train.position.x, TOKYO_TRAIN.lateral);
-    }
+    assert.equal(trains.length, 0, 'the train runs on race time, so no chunk bakes it in place');
   } finally { tunnels.dispose(); kit.dispose(); }
+});
+
+test('the fallback tier draws the running train on its solid parts, reduced motion included', async () => {
+  const THREE = await import('three');
+  const { RACE_TRACKS } = await import('../src/game.js');
+  const { createSceneryKit } = await import('../src/world-tour-scenery.js');
+  const { createWorldTourScene } = await import('../src/world-tour-scene.js');
+  const { tokyoTrainShift } = await import('../src/tokyo-train-motion.ts');
+  const scene = new THREE.Scene(), tour = createWorldTourScene(scene), kit = createSceneryKit(), probe = new THREE.Group();
+  const drawn = () => { const out = []; scene.traverse(o => { let shown = o.name === 'deck train' && o.visible; o.traverseAncestors(a => { shown &&= a.visible; }); if (shown) out.push(o); }); return out; };
+  const sections = RACE_TRACKS.tokyo.sections;
+  try {
+    for (const quality of ['low', 'medium', 'high']) for (const [time, reduced] of [[0, false], [12, false], [37, false], [37, true]]) {
+      tour.update('tokyo', 5000, quality, sections, time, reduced);
+      const cars = drawn(), parts = tokyoTrainParts(tokyoTrainShift(time));
+      assert.equal(cars.length, parts.length, `${quality} t=${time}: one box per solid part`);
+      for (const [i, part] of parts.entries()) {
+        const box = cars[i], group = box.parent, layer = group.parent;
+        kit.place(probe, 'tokyo', (part.from + part.to) / 2, 0, 0);
+        assert.ok(group.position.clone().sub(layer.position).distanceTo(probe.position) < 1e-6, `${quality} t=${time}: part ${i} drawn where it is solid`);
+        assert.equal(box.position.x, TOKYO_TRAIN.lateral);
+        assert.ok(Math.abs(box.position.y + box.scale.y / 2 - part.top) < 1e-9 && Math.abs(box.scale.z - (part.to - part.from)) < 1e-9);
+      }
+    }
+    tour.update('tokyo', 5000, 'low', sections, 12, false, true);
+    assert.equal(drawn().length, 0, 'Endless Tokyo has no deck and no train');
+  } finally { tour.dispose(); kit.dispose(); }
 });

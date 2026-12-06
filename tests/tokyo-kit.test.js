@@ -6,6 +6,7 @@ import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { TOKYO_MODEL } from '../src/model-manifest-tokyo.ts';
 import { TOKYO_RAIL, isTokyoLandmarkDistrict, tokyoPlacements, tokyoTrainParts } from '../src/tokyo-layout.ts';
 import { createTokyoScenery } from '../src/tokyo-scenery.ts';
+import { tokyoTrainShift } from '../src/tokyo-train-motion.ts';
 import { createSceneryKit, propParts, sceneryPlan } from '../src/world-tour-scenery.js';
 import { TUNNEL_CEILING } from '../src/game.js';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
@@ -497,15 +498,16 @@ test('crossing shops keep their wraparound first-floor cornice at both mesh tier
   }
 });
 
-test('the deck train is drawn parked on its solid parts, in every frame and motion setting', async () => {
+test('the deck train is drawn on its solid parts as it runs, in every frame and motion setting', async () => {
   const layer = createTokyoScenery();
   layer.attach(await source());
   layer.show(true);
   try {
     const drawn = new Matrix4(), centre = new Vector3();
-    const cars = tokyoTrainParts().filter((_, half) => half % 2).map(part => part.from); // a car's centre is its second half's start
     for (const [quality, name] of [['high', 'commuter_car'], ['medium', 'commuter_car_medium']]) {
-      for (const [time, reducedMotion] of [[0, false], [12, false], [12, true]]) {
+      // Reduced motion does not freeze it: the train is solid, so the picture follows the physics.
+      for (const [time, reducedMotion] of [[0, false], [12, false], [12, true], [37, false], [37, true], [60, false]]) {
+        const cars = tokyoTrainParts(tokyoTrainShift(time)).filter((_, half) => half % 2).map(part => part.from); // a car's centre is its second half's start
         layer.stream(5000, quality, time, reducedMotion);
         const mesh = layer.root.getObjectByName(name);
         assert.equal(mesh.count, cars.length);
