@@ -11,6 +11,7 @@ import { REFLECT_LAYER } from './wet-reflection.ts';
 import { tokyoUtilityCableRuns, tokyoUtilityDistrict } from './tokyo-utility-cables.ts';
 import type { TokyoConcrete } from './tokyo-concrete.ts';
 import { createTokyoDeckDetail } from './tokyo-deck-detail.ts';
+import { PROP_REACH } from './world-tour-scenery.js';
 
 const WINDOW = 65;
 const CONCRETE_PIECES = ['rail_span', 'rail_span_portal']; // the deck cars drive on and its portal
@@ -90,8 +91,11 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
     return fit;
   }
 
-  /** `side` (-1 left, 1 right of the road) runs a train's line on away from the road, past its solid envelope. */
-  function roadside(kind: string, size: number, quality: string, parts: readonly Box3[], side = 0) {
+  /**
+   * `side` (-1 left, 1 right of the road) runs a train's line on away from the road, past its solid envelope; with its
+   * `offset` (metres from the centre line) the line also resumes across the road, so it never ends at the road edge.
+   */
+  function roadside(kind: string, size: number, quality: string, parts: readonly Box3[], side = 0, offset = 0) {
     const piece = roadsidePieces[kind as keyof typeof roadsidePieces];
     if (!enabled || !piece) return undefined;
     const carName = quality === 'medium' ? TOKYO_MEDIUM_PIECES.commuter_car ?? 'commuter_car' : 'commuter_car';
@@ -134,6 +138,17 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
     }
     const result = fitted.clone();
     result.scale.setScalar(size);
+    if ((kind === 'train' || kind === 'rail-viaduct') && side && offset) {
+      // Across the road the same not-solid spans start just past the road's solid reach: never in the race.
+      const obstacle = parts.reduce((box, part) => box.union(part), new Box3()), runOn = fitted.children[1]!;
+      fitted.updateMatrixWorld(true);
+      const drawn = new Box3().setFromObject(runOn), roadEnd = side === 1 ? drawn.max.x : drawn.min.x;
+      for (const span of [0, 1, 2]) {
+        const bed = runOn.clone();
+        bed.position.x += -side * ((PROP_REACH + offset) / size + span * (obstacle.max.x - obstacle.min.x)) - roadEnd;
+        result.add(bed);
+      }
+    }
     return result;
   }
 
