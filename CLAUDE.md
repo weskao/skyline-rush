@@ -25,6 +25,7 @@ exactly. Topics whose work often starts before a scoped file is open:
 | Starting on… | → Read first |
 | --- | --- |
 | Home / HUD layout, any `(orientation: landscape)` or `max-height` media query | `.claude/rules/orientation-layout.md` (iOS paints portrait and landscape differently; check both) |
+| Home track previews | Frame a signature playable section in the default view, such as the Tokyo Tower approach for Tokyo Afterdark. Verify that the landmark and road are recognizable through the actual Home UI on desktop and in both phone orientations. → Read `.claude/rules/track-showcase.md`. |
 | Creating or modifying any course, including its sky, weather, lighting or graphics-tier fallback | `.claude/rules/playable-course-shared-template.md` |
 | Track gaps, minimum jump speed, failed flight, or vehicle resets | `.claude/rules/playable-course-shared-template.md` (gap physics and shared recovery) |
 | Shortcut or hidden-path rewards on a course | `.claude/rules/ring-layout.md` |

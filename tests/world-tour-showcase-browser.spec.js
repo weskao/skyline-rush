@@ -59,6 +59,11 @@ for(const [layout,viewport] of [['landscape',{width:640,height:360}],['portrait'
       } else {
         expect(landmark.minX, `${id} portrait left edge in frame`).toBeGreaterThan(-.98);
         expect(landmark.maxX, `${id} portrait right edge in frame`).toBeLessThan(.98);
+        if (id === 'tokyo') {
+          // The portrait mode card starts near NDC x=.07. The tower tapers around its centre.
+          expect((landmark.minX + landmark.maxX) / 2, 'Tokyo Tower spire left of the portrait mode preview').toBeLessThan(.06);
+          expect(landmark.maxY, 'Tokyo Tower spire below the portrait resource strip').toBeLessThan(.70);
+        }
       }
       expect(landmark.unobstructed,`${id} ${layout}: roadside props must not hide the landmark`).toBeGreaterThan(.6);
       await page.screenshot({path:info.outputPath(`world-tour-${id}-${layout}-landmark-showcase.png`)});

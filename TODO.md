@@ -1,5 +1,9 @@
 # 東京夜行 — Tokyo Afterdark 3D course
 
+- [x] 首頁「東京夜行」從 3,530 m 的彎道取景，望向前方 490 m 的東京鐵塔。直向地標投影測試先重現塔尖被模式預覽遮住，再通過修正。Chrome 實際操作選賽道及開賽，桌面 1440×900、手機直向 390×844、橫向 844×390 均可辨識鐵塔與道路。截圖在 `artifacts/tokyo-home-showcase/after-*.png`。
+- [x] `node --test tests/module-size.test.js` 隨聚焦單元測試通過。`make verify` 的型別檢查、單元測試（4,264 通過、4 跳過）及正式建置通過。地標構圖、環繞、AIRFLOW 及賽中接近地標共 11 項瀏覽器回歸通過，正式建置的選賽道及開賽鏡頭另有 9 項通過。直向 WebGL 取景的每幀 draw calls 增加 11（Medium 248 → 259，High 292 → 303），紋理與幾何物件計數相同，未量測 GPU 幀時間。
+- 賽中畫面補充比對於 85.76 m 的列車窗與遠景燈光有像素差異，跳過首頁暖場的對照也能重現差異。Chrome 實際開賽與追尾鏡頭回歸通過。比對記錄在 `artifacts/tokyo-home-showcase/visual-fidelity-matched-routes.txt`。
+- [ ] 上線前完成完整瀏覽器套件、實體手機實測及功能提交的 GitHub `quality-gate`。本機 `make verify` 的完整瀏覽器階段於 30 項通過後中止。
 - [x] 整合東京後續版本後，原先失敗的東京路面反射與粗糙度、台北場景區塊回收測試皆通過。連同東京模型、捷徑、路線及模組大小，共 66 項定向測試通過。
 - [x] 將日式街區的 8 個參考圖檔與說明移入 `docs/designs/3d-pipeline/track-profiles/tokyo/`。確認圖檔位元組一致，並驗證 266 個本機 Markdown 連結。
 - [x] 整合 A／B 捷徑及兩條東京分支的街景。匯回標線測試先在 A 失敗，補上 A／B 入口與出口的一致導引後通過。保留 A 巷弄住宅與電線，補上人行道和排水帶，B 增添高架護牆反光標線。
