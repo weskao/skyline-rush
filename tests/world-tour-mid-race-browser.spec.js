@@ -132,3 +132,24 @@ for (const quality of ['low', 'ultra']) {
     await page.screenshot({ path: info.outputPath(`tokyo-${quality}-rail.png`) });
   });
 }
+
+// Actual instanced TorusGeometry normals, not just the mathematical route frame.
+test('Tokyo collection rings face their local road along the entire 10 km course', async ({ page }, info) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/tests/fixtures/world-tour-mid-race.html');
+  await page.waitForFunction(() => window.worldTourReady === true);
+  const audits = [];
+  for (const seed of [1, 2, 99]) {
+    const audit = await page.evaluate(seed => window.worldTourRingAudit(seed), seed);
+    audits.push(audit);
+  }
+  await info.attach('Tokyo full-course ring orientation', { body: JSON.stringify(audits, null, 2), contentType: 'application/json' });
+  for (const audit of audits) {
+    expect(audit.checked).toBeGreaterThan(0);
+    expect(audit.checked, JSON.stringify(audit)).toBe(audit.expected);
+    expect(audit.failures, JSON.stringify(audit)).toEqual([]);
+    expect(audit.maxAngle).toBeLessThanOrEqual(.1);
+  }
+  expect(errors).toEqual([]);
+});

@@ -27,9 +27,11 @@
   }
   // Detailed WebGL diagnostic: Three.js often surfaces an unhelpful
   // "reading visible" error if ANY visible scene mesh has no material.
+  let ringGroup;
   const originalRender=THREE.WebGLRenderer.prototype.render;
   THREE.WebGLRenderer.prototype.render=function(scene,camera){
     if(scene?.isScene) {
+      ringGroup = scene.getObjectByName('Race rings') ?? ringGroup;
       const issues=[];
       const check=(object,chain)=>{
         if(!object){issues.push('undefined child of '+chain);return;}
@@ -45,7 +47,9 @@
     }
     return originalRender.call(this,scene,camera);
   };
-  import { createRace, RACE_TRACKS } from '../../src/game.js';
+  import { createRace, RACE_TRACKS, setLayoutSeed } from '../../src/game.js';
+  import { drawnMarkers } from '../../src/marker-pool.js';
+  import { trackFrame } from '../../src/track-paths.ts';
   const canvas = document.getElementById('world');
   const world = createWorld(canvas);
   world.configureVFX({ quality: 'low', enabled: true, bloom: 0 });
@@ -65,6 +69,37 @@
     race.rivals.forEach((r, i) => { r.distance = d + i * 16 + 35; r.speed = 60 + i * 4; });
     world.render(race, 1 / 60, 0, { throttle: true, steer: 0 });
     return { distance: race.player.distance, id };
+  };
+  window.worldTourRingAudit = (seed) => {
+    selected = undefined;
+    const id = 'tokyo', length = RACE_TRACKS[id].length;
+    const seen = new Set(), failures = [];
+    let maxAngle = 0;
+    setLayoutSeed(() => seed);
+    try {
+      for (let start = 0; start < length; start += 800) {
+        const { distance } = window.worldTourProbe(id, start);
+        const ahead = race.rings.filter(r => !r.hit && !(r.downUntil > race.elapsed) &&
+          r.distance > distance && r.distance <= distance + 900);
+        const markers = ringGroup ? drawnMarkers(ringGroup) : [];
+        if (markers.length !== ahead.length) {
+          failures.push({ start, expected: ahead.length, drawn: markers.length });
+          continue;
+        }
+        ahead.forEach((ring, index) => {
+          if (ring.spin) return; // intentional swivel, not a normal collection ring
+          const marker = markers[index], frame = trackFrame(id, ring.distance);
+          const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(marker.quaternion);
+          const dot = Math.abs(normal.dot(new THREE.Vector3(...frame.forward)));
+          const angle = Math.acos(Math.min(1, dot)) * 180 / Math.PI;
+          maxAngle = Math.max(maxAngle, angle);
+          seen.add(ring);
+          if (!Number.isFinite(angle) || angle > .1) failures.push({ distance: ring.distance, x: ring.x, angle });
+        });
+      }
+      return { seed, checked: seen.size, expected: race.rings.filter(r => !r.spin && r.distance > 0 && r.distance <= length).length,
+        maxAngle, failures };
+    } finally { setLayoutSeed(); }
   };
   window.worldTourSweep = async (id, from, to, frames=180) => {
     for(let i=0;i<=frames;i++){

@@ -1,6 +1,10 @@
 ---
 paths:
   - "src/ring-layout.ts"
+  - "src/world.js"
+  - "src/effects.js"
+  - "tests/world-tour-mid-race-browser.spec.js"
+  - "tests/fixtures/world-tour-mid-race.html"
   - "src/race-tracks.ts"
   - "src/game.js"
   - "src/track-themes*.ts"
@@ -19,6 +23,10 @@ paths:
 ---
 
 # Ring and reward layout: authored sequences are design
+
+## Collection ring orientation (all courses)
+
+A normal collection ring stands across its own road: its torus local Z axis is parallel to the local road forward tangent (either sign), and its plane spans road right/up. Use the same full 3D route frame as placement, at the ring's station and on its own edge or span, not the player's current heading, a global yaw, or an X-only derivative of a curved 3D path. In `world.js` every framed course supplies `worldFrame` to `effects.js`; graph items use their own edge frame, Frostbite span items use their span frame. The legacy X-only fallback is only for the legacy road representation, not profiled 3D roads. Keep intentionally authored spinning hoops' animation relative to their base frame, and do not alter ring layout, rewards, hit radii or scoring to fix orientation. Guard: `tests/ring-road-frame.test.js` and the full Tokyo WebGL ring audit in `tests/world-tour-mid-race-browser.spec.js` (multiple seeded layouts, start to finish; compare the actual instanced ring normals with route tangents). Capture the tower approach, curves and reverse-direction road on desktop and both phone orientations before accepting a visual fix.
 
 Rings come from two sources. Keep them apart.
 
