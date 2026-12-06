@@ -229,7 +229,9 @@
   #settings-panel .settings-heading h2 { font-size: clamp(19px, 3cqi, 26px); }
   #settings-panel .settings-footer { padding-block-start: 4px; }
 }
-@container settings-board (height <= 410px) and (width > 495px) {
+/* Pocket-size landscape still has room for a short 2×2 rail. Keeping the
+   navigation above the content here would cost another entire touch row. */
+@container settings-board ((height <= 410px) and (width > 495px)) or ((height < 250px) and (width >= 400px)) {
   #settings-panel .settings-layout {
     grid-template:
       "nav content" minmax(0,1fr)
@@ -254,7 +256,7 @@
   }
   #settings-panel .settings-done { inline-size: auto; }
 }
-@container settings-board (height < 250px) and (width > 495px) {
+@container settings-board (height < 250px) and (width >= 400px) {
   #settings-panel .settings-layout { grid-template-columns: 92px minmax(0,1fr); }
   #settings-panel .settings-sections { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }

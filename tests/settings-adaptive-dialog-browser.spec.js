@@ -2,6 +2,7 @@ import { expect, gotoHome, test } from './helpers/test.js';
 import { openSettingsSection } from './helpers/settings-browser.js';
 
 const cases = [
+  { name: 'extra narrow landscape', viewport: { width: 480, height: 270 }, touch: true, compact: true },
   { name: 'short touch landscape', viewport: { width: 568, height: 270 }, touch: true, compact: true },
   { name: 'notched landscape', viewport: { width: 874, height: 419 }, touch: true, compact: true,
     safe: { top: 8, right: 48, bottom: 20, left: 12 } },

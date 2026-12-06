@@ -59,6 +59,23 @@ for (const [name, width, height, touch] of [
       await expect(body).toHaveAttribute('data-phase', 'paused');
       await expect(page.locator('#race-overlay button[aria-controls="settings-panel"]')).toHaveCount(0);
       await openAndClose('paused');
+      if (name === 'landscape phone') {
+        await gear.click();
+        const audio = dialog.locator('[data-settings-section="audio"]');
+        await audio.tap();
+        await audio.focus();
+        await page.setViewportSize({ width: 480, height: 270 });
+        await expect(audio).toBeFocused();
+        await expect(audio).toHaveAttribute('aria-pressed', 'true');
+        await expect(dialog.locator('#settings-audio')).toBeVisible();
+        const done = dialog.locator('.settings-done');
+        await expect(done).toBeInViewport({ ratio: .99 });
+        await done.tap();
+        await expect(dialog).toBeHidden();
+        await expect(gear).toBeFocused();
+        await expect(body).toHaveAttribute('data-phase', 'paused');
+        await page.setViewportSize({ width, height });
+      }
       await page.locator('#resume-button').click();
       await expect(body).toHaveAttribute('data-phase', 'racing');
       await expect(gear).toBeHidden();

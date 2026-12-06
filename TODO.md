@@ -7133,3 +7133,7 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] 修正高直向手機遊戲模式頁的「完成」換行；返回、標題和完成都留在同一列，並保持遊戲原本的選取與焦點。
 - [x] [收尾比對紀錄](docs/designs/motorsport-ui-overhaul/closeout-review.md) 獨立列出搭配實際畫面、仍需檢查的參考稿差距，及預期不同的遊戲資料。
 - [ ] 完整視覺 A/B、實機及這次改動的 GitHub CI 另行驗收。
+
+### 遊戲內設定：極短橫向視窗
+
+- [x] 480 × 270 的設定視窗把分類改為 2 × 2 側邊區，避免壓縮中央可捲動內容。保留 44px 點按區、固定關閉／完成及返回設定按鈕的焦點；原有直向、一般橫向、桌面、平板與摺疊窗格規則不變。
