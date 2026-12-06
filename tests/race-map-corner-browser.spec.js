@@ -3,8 +3,7 @@ import { test as gameplayTest } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 
 // The live map is the race's progress readout: its orange trail is the bar and its caption carries the distance, so no
-// separate progress strip sits on the road view. On touch short landscape it takes the top-right corner like desktop and
-// portrait as the fallback. Roomy classic landscape may use a measured left slot after GO.
+// separate progress strip sits on the road view. The map stays in the upper-right in landscape, portrait, and desktop.
 const LANDSCAPE = [
   { width: 844, height: 390 }, { width: 740, height: 360 }, { width: 640, height: 360 },
   { width: 874, height: 339 },
@@ -62,23 +61,17 @@ for (const locale of ['en', 'zh-TW']) {
         await expectCaptionInMap(page);
         const box = await boxes(page, ['.race-route-map', ...CLEAR]);
         const map = box['.race-route-map'];
-        const leftDock = await page.locator('#race-route-map').getAttribute('data-reference-dock') === 'left';
         expect(map, 'map visible').not.toBeNull();
+        expect(map.left).toBeGreaterThan(width * .65);
         const color = width >= 800 && width <= 999 && height >= 385 && height <= 500;
         const [mapWidth, mapHeight] = color ? [width * .22, height * .20]
           : width < 700 ? [67, 88] : width >= 800 && height >= 375 ? [80, 104] : [74, 96];
         expect(map.right - map.left).toBeCloseTo(mapWidth, 1);
         expect(map.bottom - map.top).toBeCloseTo(mapHeight, 1);
         if (color) {
-          expect(leftDock).toBe(false);
           expect(map.top).toBeGreaterThan(box['.toolbar'].bottom + 2);
           expect(box['.flight-telemetry'].top).toBeGreaterThan(map.bottom + 4);
           expect(map.right).toBeCloseTo(width - 12, 0);
-        } else if (leftDock) {
-          expect(width).toBeGreaterThanOrEqual(800);
-          expect(height).toBeGreaterThanOrEqual(385);
-          expect(map.right).toBeLessThan(width * .325);
-          expect(map.bottom).toBeLessThanOrEqual(height * .65);
         } else {
           expect(map.top).toBeLessThanOrEqual(20);
           expect(Math.abs(width - 12 - map.right)).toBeLessThanOrEqual(1);
@@ -163,19 +156,16 @@ for (const { width, height, touch } of CORNER) {
           : height <= 500 ? [100.5, 109.5] : [174, 189];
         expect(map.right - map.left, `${hud}: map width`).toBeCloseTo(mapWidth, 1);
         expect(map.bottom - map.top, `${hud}: map height`).toBeCloseTo(mapHeight, 1);
-        const leftDock = await page.locator('#race-route-map').getAttribute('data-reference-dock') === 'left';
-        if (leftDock) {
-          expect(touch && width >= 1000 && width <= 1400 && height >= 700 && width > height).toBe(true);
-          expect(map.right, `${hud}: map leaves the road open`).toBeLessThan(width * .325);
-          expect(map.bottom).toBeLessThanOrEqual(height * .65);
-          const clock = box['#race-clock'];
-          expect(clock.right).toBeCloseTo(toolbar.right, 1);
-          expect(clock.top).toBeGreaterThan(toolbar.bottom);
+        expect(map.left, `${hud}: map is on the right`).toBeGreaterThan(width * .65);
+        if (touch && width >= 1000 && width <= 1400 && height >= 700 && width > height) {
+          expect(map.right).toBeCloseTo(width - 12, 0);
+          expect(map.bottom).toBeLessThanOrEqual(height * .38);
+          expect(box['#race-clock'].right).toBeLessThan(map.left);
           const rendered = CORNER_CLEAR.filter(selector => selector !== '.telemetry');
           rendered.push('.speedometer', '.touch-pad', ...['fly', 'boost', 'nitro', 'throttle', 'brake', 'left', 'right']
             .map(action => `#touch-controls [data-control="${action}"]`));
           const widgets = await boxes(page, rendered);
-          expect(rendered.filter(selector => widgets[selector] && overlaps(map, widgets[selector])), `${hud}: left dock clear`).toEqual([]);
+          expect(rendered.filter(selector => widgets[selector] && overlaps(map, widgets[selector])), `${hud}: upper-right dock clear`).toEqual([]);
           await expectCaptionInMap(page);
           continue;
         }

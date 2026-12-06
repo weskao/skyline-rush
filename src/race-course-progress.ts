@@ -17,7 +17,7 @@ export function createCourseDistanceHud(distance: HTMLElement, length: HTMLEleme
     if (!meter || !percent || endless || total <= 0) return;
     const portraitVisible = portrait?.matches && body?.dataset.phase === 'racing' && body.dataset.raceMode === 'classic' &&
       !body.matches('[data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], .layout-editing');
-    if (map.dataset.referenceDock !== 'left' && !portraitVisible) return;
+    if (map.dataset.referenceDock !== 'right' && !portraitVisible) return;
     const value = Math.min(100, Math.max(0, Math.round(current / total * 100)));
     if (meter.value !== value) meter.value = value;
     setTextIfChanged(percent, `${value}%`);

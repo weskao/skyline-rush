@@ -42,7 +42,7 @@ for (const viewport of [{ width: 1024, height: 768 }, { width: 1180, height: 820
       const speedometer = page.locator('.speedometer');
       const progress = page.locator('#landscape-race-progress');
       await expect(map).toBeInViewport();
-      await expect(map).toHaveAttribute('data-reference-dock', 'left');
+      await expect(map).toHaveAttribute('data-reference-dock', 'right');
       await expect(progress).toBeVisible();
       await expect(progress.locator('output')).toHaveText(/^\d+%$/);
       await expect(page.locator('#race-clock')).toBeInViewport();
@@ -50,7 +50,8 @@ for (const viewport of [{ width: 1024, height: 768 }, { width: 1180, height: 820
       expect(brand.y + brand.height).toBeLessThanOrEqual(routeHeading.y);
       expect(routeHeading.x + routeHeading.width).toBeLessThanOrEqual(progressBox.x);
       const [mapBox, speedBox, clockBox] = await Promise.all([map, speedometer, page.locator('#race-clock')].map(x => x.boundingBox()));
-      expect(mapBox.x + mapBox.width).toBeLessThan(viewport.width * .4);
+      expect(mapBox.x).toBeGreaterThan(viewport.width * .65);
+      expect(mapBox.y + mapBox.height).toBeLessThanOrEqual(speedBox.y);
       expect(speedBox.x).toBeGreaterThan(viewport.width * .6);
       expect(clockBox.y + clockBox.height).toBeLessThanOrEqual(speedBox.y);
       await expect(speedometer).toHaveCSS('display', 'grid');
@@ -80,7 +81,7 @@ for (const viewport of [{ width: 1024, height: 768 }, { width: 1180, height: 820
         visibleAirflow.y < visibleMap.y + visibleMap.height && visibleAirflow.y + visibleAirflow.height > visibleMap.y).toBe(false);
       await page.keyboard.press('v');
       await expect(airflow).toHaveAttribute('aria-hidden', 'true');
-      await expect(map).toHaveAttribute('data-reference-dock', 'left');
+      await expect(map).toHaveAttribute('data-reference-dock', 'right');
       await page.locator('#pause-button').tap();
       const resume = page.locator('#resume-button');
       await expect(resume).toBeInViewport({ ratio: 1 });

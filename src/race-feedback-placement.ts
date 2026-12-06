@@ -104,28 +104,21 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
         top: scene.top + scene.height * .2, bottom: scene.top + scene.height * .72 } : undefined;
       const priority = fold && countdown && visible(countdown) ? [box(countdown)] : [];
       obstacles.push(...priority);
-      // Move the real map below the rank on roomy touch landscape only when a left slot
-      // actually clears the HUD, steering, saved placements and the road. With no slot,
-      // keep the established toolbar-side CSS. Never measure inside the frame loop.
+      // Roomy landscape retains the composing shelf and the gauge stack, but the
+      // map itself stays in the predictable upper-right toolbar-side dock.
       if (routeMap) {
         const body = document.body;
         const colorCockpit = safe.getPropertyValue('--color-landscape-cockpit').trim() === '1';
-        const canRelocate = landscapeMap.matches && !colorCockpit && !fold && body.dataset.phase === 'racing' &&
+        const useLandscapeDock = landscapeMap.matches && !colorCockpit && !fold && body.dataset.phase === 'racing' &&
           !body.matches('[data-tutorial], [data-hud-map-visible="false"], .layout-editing') &&
           body.dataset.raceMode === 'classic' && visible(routeMap) && !(countdown && visible(countdown));
-        const slot = canRelocate ? pickPeripheralSlot(viewport, routeMap.getBoundingClientRect(), obstacles, {
-          onlySide: 'left', targetY: viewport.height * (viewport.height > 500 ? .27 : .38), maxBottom: viewport.height * .65, insets,
-        }) : null;
-        if (slot) {
-          const left = `${slot.left}px`, top = `${slot.top}px`;
-          if (routeMap.style.getPropertyValue('--reference-map-x') !== left) routeMap.style.setProperty('--reference-map-x', left);
-          if (routeMap.style.getPropertyValue('--reference-map-y') !== top) routeMap.style.setProperty('--reference-map-y', top);
-          if (routeMap.dataset.referenceDock !== 'left') routeMap.dataset.referenceDock = 'left';
+        if (useLandscapeDock) {
+          if (routeMap.dataset.referenceDock !== 'right') routeMap.dataset.referenceDock = 'right';
         } else if (routeMap.dataset.referenceDock) delete routeMap.dataset.referenceDock;
         if (visible(routeMap)) {
           const liveMap = box(routeMap);
           obstacles.push(liveMap);
-          if (slot) priority.push(liveMap);
+          if (useLandscapeDock) priority.push(liveMap);
         }
       }
       const place = (el: HTMLElement, preferred: 'left' | 'right', targetY: number, extra: FeedbackRect[] = [], sky = false): FeedbackRect | null => {

@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
   // This guest gameplay check uses only the local game server and its assets.
   await page.context().route(url => /^https?:$/.test(url.protocol) && !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname), route => route.abort());
   await page.addInitScript(() => {
-    // Competitive retains the measured left radar dock. Hybrid uses the new color layout.
+    // Competitive retains its circular radar. Hybrid uses the wide color layout.
     localStorage.setItem('skyline-rush-hud-mode', 'competitive');
     localStorage.setItem('skyline-rush-auto', 'off');
     localStorage.setItem('skyline-rush-music', 'off');
@@ -30,16 +30,17 @@ test('landscape presents a wider live right-side dial without taking road or tou
     // The safe-area override uses CDP. Other engines still exercise every viewport.
     const inset = browserName === 'chromium' ? simulatedInset : 0;
     if (width !== 844) await resizeTo(page, width, height, inset ? { top: 0, bottom: 0, left: inset, right: inset } : undefined);
-    await expect(map).toHaveAttribute('data-reference-dock','left');
+    await expect(map).toHaveAttribute('data-reference-dock','right');
     await expect(dial.locator('.speed-reference-rim')).toHaveCSS('opacity', '1');
     await expect(dial.locator('#speed')).toHaveCSS('font-style', 'italic');
     const [d,c,m,t] = await Promise.all([dial.boundingBox(),charge.boundingBox(),map.boundingBox(),timer.boundingBox()]);
     expect(d.width).toBeGreaterThanOrEqual(132);
-    expect(d.x).toBeGreaterThan(width * .70);
+    expect(d.x).toBeGreaterThan(width * .65);
     expect(d.x + d.width).toBeLessThanOrEqual(width - inset - 4);
-    expect(d.y).toBeGreaterThanOrEqual(t.y + t.height);
+    expect(t.x + t.width).toBeLessThan(d.x);
     expect(d.y + d.height).toBeLessThanOrEqual(c.y);
-    expect(m.x + m.width).toBeLessThan(width * .42);
+    expect(m.x).toBeGreaterThan(width * .65);
+    expect(d.x < m.x + m.width && d.x + d.width > m.x && d.y < m.y + m.height && d.y + d.height > m.y).toBe(false);
     const points = await page.locator('#touch-controls button[data-control]:visible').evaluateAll(nodes => nodes.map(el => {
       const b = el.getBoundingClientRect();
       return { x:b.x, y:b.y, w:b.width, h:b.height, hit:el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)) };

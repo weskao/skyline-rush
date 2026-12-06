@@ -157,3 +157,9 @@ CI 保留原檢查門檻，只有已改版的駕駛艙元件與寬桌面車庫�
   The procedural course, medal eligibility, and console mockup stats are
   not copied from art. Entire-app visual A/B and every secondary dialog
   remain separate from the checked targeted regressions.
+
+## 右上小地圖、教學儀表與短橫向留白
+
+以 [橫向 HUD 畫板](concept-art/color-followup/race-hud-landscape.webp) 的右上導航、左側儀表與清楚的充能刻度為參考。比賽小地圖不再切換到左側；橫向競技配置保留圓形圖面、里程和實際進度，計時留在名次旁，平板的能量與速度錶排在地圖下方。原本的隱藏設定、暫停路線詳情和摺疊分區保留。
+
+短橫向速度錶和充能區取消硬邊框，以柔和暗底讓即時讀數仍能辨識；教學共用雙弧和同樣材質，不抄用會遮住提示的賽事定位。極窄教學上移提示卡；直向障礙挑戰的標準按鈕配置讓讀數下方並排，保留道路視野及原有操作範圍。

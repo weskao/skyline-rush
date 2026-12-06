@@ -16,7 +16,7 @@ test('the landscape readout is drawn only in the active dock from the same finit
   const update = createCourseDistanceHud(distance, length, map);
   update(2100, 5000, false);
   assert.deepEqual([distance.textContent, length.textContent, value, label.textContent], ['2.10', '5.00', 0, '']);
-  map.dataset.referenceDock = 'left';
+  map.dataset.referenceDock = 'right';
   update(2100, 5000, false);
   update(2101, 5000, false);
   assert.deepEqual([assignments, value, label.textContent], [1, 42, '42%']);
