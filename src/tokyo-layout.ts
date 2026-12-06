@@ -44,6 +44,11 @@ export function tokyoRailSlope(at: number): number {
   const turn = Math.min(beyondDeck(at), LINE_ARC) / LINE_RADIUS;
   return at > TOKYO_RAIL.to ? -turn : turn;
 }
+// The viaduct that carries the line on past each deck end: a two-track deck `halfWidth` m either side of its centre,
+// `depth` m of girder under the deck top (TOKYO_TRAIN.height). Physics and every drawn tier read these, never a copy.
+export const TOKYO_RUN_ON = { halfWidth: 6.2, depth: 1.4 } as const;
+/** The run-on viaduct's centre, m right of the road centre: the deck's centre line carried along the line's curve. */
+export const tokyoRunOnCentre = (at: number) => tokyoRailLateral(at) - TOKYO_TRAIN.lateral;
 export const tokyoTrainParts = (shift = 0) => Array.from({ length: TOKYO_TRAIN.cars * 2 }, (_, half) => {
   const from = tokyoTrainHalfFrom(half, shift);
   return {
