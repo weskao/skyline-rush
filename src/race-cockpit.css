@@ -7,8 +7,6 @@
    Road/flight placement, controls, meter values and warning colours keep their existing owners. */
 @media (forced-colors: none) {
   body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], .layout-editing) {
-    --cockpit-face: linear-gradient(155deg, #192e45f5, #0c1a2bee 68%, #081321f2);
-    --cockpit-edge: #7da4bf8c;
     --cockpit-ink: #e5f3fb;
     --cockpit-muted: #c4d9e8;
     --cockpit-shadow: 0 1px 3px #020a15, 0 0 6px #020a15a6;
@@ -93,11 +91,7 @@
         align-items: stretch;
         gap: 9px;
         padding: 4px 7px;
-        background: var(--cockpit-face);
-        border: 1px solid var(--cockpit-edge);
-        border-radius: 9px 3px 9px 3px;
-        box-shadow: inset 0 1px #e5f5ff25;
-        text-shadow: 0 1px 2px #040c17;
+        border: 1px solid transparent; /* Preserve the measured dock size. */
       }
       & .altitude-stat { align-self: stretch; padding-inline-end: 7px; }
       & .altitude-stat > strong { margin-block-start: 5px; font-size: 26px; }

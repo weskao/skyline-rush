@@ -56,7 +56,6 @@
       inline-size: var(--color-race-map-width);
       max-inline-size: none;
       transform: none;
-      border-radius: 10px;
       padding: 8px;
     }
     & .telemetry > .flight-telemetry .nitro-hud {
@@ -162,9 +161,7 @@
       inline-size: var(--color-phone-radar-w);
       padding: 5px;
       transform: none;
-      background: linear-gradient(154deg, #172f47f5, #081b2bf5);
-      border: 1px solid #82c9ed8f;
-      border-radius: 9px;
+      border: 1px solid transparent;
       & .altitude-stat { min-inline-size: 0; padding-inline-end: 3px; text-align: start; }
       & .altitude-stat > strong { font-size: 21px; }
       & .altitude-stat small { margin-inline-start: 1px; }
@@ -235,10 +232,7 @@
       gap: 6px;
       inline-size: var(--color-landscape-map-w);
       padding: 4px 6px;
-      background: var(--charge-hud-glass);
       border: 1px solid transparent;
-      box-shadow: none;
-      border-radius: 9px;
       transform: none;
       & .altitude-stat { padding-inline-end: 2px; text-align: start; }
       & .fuel-stat { min-inline-size: 0; width: auto; }

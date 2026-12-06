@@ -114,3 +114,53 @@ test.describe('short landscape Hybrid instruments', () => {
     if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath('hybrid-landscape-hud.png'), scale: 'css' });
   });
 });
+
+for (const [width, height, touch, steering, hud, segments] of [
+  [1440, 900, false, 'buttons', 'hybrid'],
+  [390, 844, true, 'slide', 'hybrid'],
+  [390, 740, true, 'buttons', 'competitive'],
+  [1024, 768, true, 'buttons', 'competitive'],
+  [844, 390, true, 'buttons', 'competitive', [
+    { left: 0, top: 0, width: 410, height: 390 },
+    { left: 434, top: 0, width: 410, height: 390 },
+  ]],
+]) {
+  test.describe(`flight telemetry ${width}×${height}${segments ? ' book fold' : ''}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' });
+    test('shows live altitude and charge with no outer frame', async ({ page }, info) => {
+      test.setTimeout(ciTimeout(75_000));
+      await page.addInitScript(({ steering, hud, segments }) => {
+        localStorage.setItem('skyline-rush-locale', 'zh-TW');
+        localStorage.setItem('skyline-rush-hud-mode', hud);
+        localStorage.setItem('skyline-rush-controls', JSON.stringify({ version: 1, mode: steering, hand: 'right' }));
+        if (segments) Object.defineProperty(window, 'viewport', { configurable: true, value: { segments } });
+      }, { steering, hud, segments });
+      await gotoHome(page);
+      await page.locator('#start-button')[touch ? 'tap' : 'click']();
+      await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(30_000) });
+      await expect(page.locator('#countdown')).toBeHidden();
+      if (segments) await expect(page.locator('body')).toHaveAttribute('data-fold-axis', 'vertical');
+      const telemetry = page.locator('.flight-telemetry');
+      expect(await telemetry.evaluate(node => {
+        const style = getComputedStyle(node);
+        return ['top', 'right', 'bottom', 'left'].filter(side =>
+          parseFloat(style.getPropertyValue(`border-${side}-width`)) > 0 &&
+          style.getPropertyValue(`border-${side}-color`) !== 'rgba(0, 0, 0, 0)');
+      }), 'no painted perimeter').toEqual([]);
+      await expect(telemetry).toHaveCSS('box-shadow', 'none');
+      await expect(telemetry).toHaveCSS('background-image', /^radial-gradient/);
+      await expect(telemetry.locator('.altitude-stat strong')).toBeVisible();
+      await expect(telemetry.locator('#fuel-meter')).toHaveAttribute('aria-valuenow', /^\d+/);
+      await expect(telemetry.locator('#nitro-meter')).toBeVisible();
+      const panel = await telemetry.boundingBox();
+      expect(panel.x).toBeGreaterThanOrEqual(0);
+      expect(panel.x + panel.width).toBeLessThanOrEqual(width + 1);
+      expect(panel.y).toBeGreaterThanOrEqual(0);
+      expect(panel.y + panel.height).toBeLessThanOrEqual(height + 1);
+      if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath('borderless-flight-rail.png'), scale: 'css' });
+      await page.emulateMedia({ forcedColors: 'active' });
+      await expect(telemetry.locator('#fuel-meter')).toBeVisible();
+      await expect(telemetry.locator('#nitro-meter')).toBeVisible();
+    });
+  });
+}
