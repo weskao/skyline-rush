@@ -4,6 +4,19 @@ import * as THREE from 'three';
 import { createPickupGeometries, PICKUP_SIZES, animatePickup } from '../src/pickup-art.js';
 import { createMarkerPool, drawnMarkers } from '../src/marker-pool.js';
 
+test('every road pickup fits within the near-driving silhouette budget', () => {
+  const shapes = createPickupGeometries();
+  const marker = new THREE.Object3D();
+  try {
+    for (const [tier, shape] of Object.entries(shapes)) {
+      animatePickup(marker, { tier, distance: 0 }, 0, true);
+      shape.computeBoundingBox();
+      const { x, y, z } = shape.boundingBox.getSize(new THREE.Vector3()).multiply(marker.scale);
+      assert.ok(Math.max(x, z) <= 2.5 && y <= 3, `${tier} spans ${x.toFixed(2)} × ${y.toFixed(2)} × ${z.toFixed(2)} m`);
+    }
+  } finally { Object.values(shapes).forEach(shape => shape.dispose()); }
+});
+
 test('each roadside tier has its own finite, colored, volumetric collectible mesh', () => {
   const shapes = createPickupGeometries();
   try {
