@@ -2,6 +2,7 @@
 
 - [x] Define separately readable thruster and NITRO looks; preserve existing controls, gameplay and VFX budgets. See [design and verification commands](docs/designs/propulsion-light-trails/DESIGN.md).
 - [x] RED → GREEN regression for the per-nozzle optics and bounded chain motion.
+- [x] Follow-up: reduce near-axis shoulder overlap without dimming the beam cores or affecting side-on views. Reviewed matched Coast BOOST and Neon NITRO race frames in Low SwiftShader; focused suite (64), live Preview Studio, typecheck and locked build passed.
 - [ ] Review exact-commit CI and confirm visual comfort on physical hardware before merging.
 
 # HIGH PRIORITY (P1) — UI/UX improvements from shared design reference (2026-12-02)

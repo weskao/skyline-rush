@@ -19,6 +19,15 @@ test('each standard exhaust is attached to its own nozzle with direction-depende
   }
 });
 
+test('the near-axis chase view suppresses overlapping shoulders without reducing the fine core', () => {
+  const { jets } = createSprintPlume(new Group(), REAR_PORTS);
+  const shader = jets[0].material.fragmentShader;
+  assert.match(shader, /chaseShoulder=mix\(\.64,1\.,smoothstep\(\.28,\.78,vAxis\)\)/);
+  const alpha = shader.match(/float beamAlpha=(.*);/)[1];
+  assert.match(alpha, /^beamCore\*\(beam\.y\+hair\*\.18\)\*shaftDecay\+/);
+  assert.match(alpha, /shoulder\*chaseShoulder/);
+});
+
 test('chaining NITRO speeds the fine filaments without speeding the broad animation', () => {
   const frames = chain => {
     const trail = createNitroTrail(new Group(), REAR_PORTS);

@@ -104,7 +104,8 @@ export function createSprintPlume(parent: THREE.Object3D, ports: readonly Port[]
         float shoulder=pow(max(0.,rim),1.75)*mix(1.,.42+1.16*smoothstep(.20,.80,tongue),beam.z);
         float rooted=(1.-smoothstep(.10,.67,d))*core;
         float shaftDecay=1.-.47*smoothstep(1.15,4.8,d);
-        float beamAlpha=beamCore*(beam.y+hair*.18)*shaftDecay+shoulder*(.105+body*.15+cells*.08)+rooted*.22;
+        float chaseShoulder=mix(.64,1.,smoothstep(.28,.78,vAxis)); // reduce overlapping halos only along the jet axis
+        float beamAlpha=beamCore*(beam.y+hair*.18)*shaftDecay+shoulder*chaseShoulder*(.105+body*.15+cells*.08)+rooted*.22;
         float spread=mix(.77,clamp(.43+vSpread*.97,.43,.78),glare);
         vec3 hue=mix(color,mix(color,vec3(.76,.91,1.),.35),beamCore*(1.-clamp(nitroMix,0.,1.)));
         vec3 light=hue*brightness;
