@@ -199,19 +199,21 @@ body.airflow-active[data-phase="ready"] #intro #start-button > span { line-heigh
   }
 }
 
-/* Let the checkered banner read across the tall phone's mode control without
-   scaling the 3× artwork or brightening the text's left-hand reading area. */
+/* Keep the tall phone banner photographic: no extra light band or screen blend. */
 @media (min-width: 360px) and (max-width: 418px) and (min-height: 800px) and (orientation: portrait) and (forced-colors: none) {
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active):has(#world[data-home-showroom="active"]) #intro.lobby-compact #lobby-modes-toggle[aria-expanded="false"] {
-    background:
-      linear-gradient(112deg, #0d192a 19%, #0c1826e8 34%, transparent 66%, #07121b90 100%),
-      url('/feature-assets/race-lobby/mode-checkered@3x.webp') right 14px center / 144px 48px no-repeat,
-      linear-gradient(164deg, transparent 35%, #943a1388 48%, #ff994e8c 51%, transparent 60%),
-      linear-gradient(156deg, transparent 36%, #54251a 59%, #a64a20 68%, #151929 82%),
-      #101e31;
-    background-blend-mode: normal, screen, normal, normal;
+    position: relative; isolation: isolate;
+    background: linear-gradient(145deg, #182b3d, #101e31 65%, #101d2d);
     border-block-start-color: #899bab;
     box-shadow: inset 0 1px 0 #edf5ff75, inset 0 -2px #030910be;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active):has(#world[data-home-showroom="active"]) #intro.lobby-compact #lobby-modes-toggle[aria-expanded="false"]::before {
+    content: ''; position: absolute; z-index: -1; pointer-events: none;
+    inline-size: 144px; block-size: 48px; inset-block-start: calc(50% - 24px); inset-inline-end: 14px;
+    background: url('/feature-assets/race-lobby/mode-checkered@3x.webp') center / 144px 48px no-repeat;
+    mask-image: linear-gradient(90deg, transparent 4%, #000 41%, #000 94%, transparent),
+      linear-gradient(0deg, transparent, #000 22%, #000 78%, transparent);
+    mask-composite: intersect;
   }
 }
 
@@ -443,4 +445,49 @@ body.airflow-active[data-phase="ready"] #intro #start-button > span { line-heigh
     padding-inline: 5px; letter-spacing: .045em;
   }
   #daily-card .daily-card-start svg { display: none; }
+}
+
+/* Home action family: one dark steel rim and relief, with each live photo
+   kept as the face of its own card. Keep amber for an action, not a backdrop. */
+@media (forced-colors: none) {
+  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact {
+    --home-action-rim: #738b9d;
+    --home-action-rim-deep: #374f63;
+    --home-action-radius: 10px;
+    --home-action-steel: linear-gradient(155deg, #334b5d, #182b3e 45%, #0d1a2a 88%);
+    --home-action-light: inset 0 1px #bfd3e036, inset 0 -2px #060e18ad;
+    --home-action-ink: #f2f8fd;
+    --home-action-amber: #ffd6ac;
+    & :is(.lobby-race-heading, #lobby-modes-toggle, #daily-card, .intro-actions :is(.garage-button, .history-button, .practice-button)) {
+      border-color: var(--home-action-rim);
+      border-block-end-color: var(--home-action-rim-deep);
+      border-radius: var(--home-action-radius);
+      box-shadow: var(--home-action-light);
+    }
+    & .intro-actions :is(.garage-button, .history-button, .practice-button) {
+      background: var(--home-action-steel);
+      color: var(--home-action-ink);
+    }
+    & #lobby-tracks-toggle > span {
+      color: var(--home-action-ink);
+      background: linear-gradient(150deg, #1a3449f2, #0b1a2bf2);
+    }
+    & #daily-card .daily-card-start:not(:disabled) {
+      border-color: #b38363;
+      background: var(--home-action-steel);
+      box-shadow: var(--home-action-light);
+      color: var(--home-action-amber);
+    }
+    & #daily-card .daily-card-start:not(:disabled) svg {
+      background: transparent;
+      color: currentColor;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact {
+      & .intro-actions :is(.garage-button, .history-button, .practice-button):hover:not(:disabled),
+      & #lobby-modes-toggle:hover:not(:disabled) { border-color: #a9cbdf; }
+      & #daily-card .daily-card-start:hover:not(:disabled) { border-color: #ffd6ac; }
+    }
+  }
 }

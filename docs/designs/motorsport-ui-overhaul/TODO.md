@@ -515,3 +515,9 @@ Source owners / review entry points: CloudSavePanel.vue / ConfirmDialog.vue / sh
 - [x] Center the selected check in a corner shoulder that joins the rim; keep it decorative and contrast-safe.
 - [x] Give explicit selections a short settings-aware rim response, synchronize lateral expansion and centering, and keep keyboard focus distinct from selection.
 - [x] Fade non-wrapping browse arrows at the actual endpoints, preserving focus and direct scrolling; document the common rule in [CLAUDE.md](../../../CLAUDE.md#scroll-continuation).
+
+### 2026-12-06 — Home control materials
+
+- [x] Remove the extra luminous layer from the tall phone's Mode card without changing the original flag artwork or action.
+- [x] Add small, symmetric label insets in the shared camera stepper, retaining the 44px arrows.
+- [x] Harmonize Home selector, shortcut and Daily control materials across layouts; retain orange Start as the only dominant CTA and preserve existing focus semantics.

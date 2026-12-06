@@ -26,7 +26,8 @@ async function cameraAppearance(page) {
       gap: css(actions).gap,
       justify: css(actions).justifyContent,
       align: css(actions).alignItems,
-      label: { color: label.color, fontSize: label.fontSize, fontWeight: label.fontWeight, lineHeight: label.lineHeight },
+      label: { color: label.color, fontSize: label.fontSize, fontWeight: label.fontWeight, lineHeight: label.lineHeight,
+        paddingStart: label.paddingInlineStart, paddingEnd: label.paddingInlineEnd },
       arrows: [...actions.querySelectorAll('button')].map(appearance),
     };
   });
@@ -50,6 +51,8 @@ for (const viewport of [
     if (viewport.width !== 1440) expect(parseFloat(home.inset.left)).toBeLessThanOrEqual(5);
     expect(home.inset.left).toBe(home.inset.right);
     expect(home.inset.border).toBe('1px');
+    expect(parseFloat(home.label.paddingStart)).toBeGreaterThanOrEqual(4);
+    expect(home.label.paddingStart).toBe(home.label.paddingEnd);
     await expect(dock).toHaveCSS('border-top-width', '0px');
     await waitForWorldFrame(page);
     await page.screenshot({ path: info.outputPath(`camera-home-${viewport.width}.png`), animations: 'disabled' });

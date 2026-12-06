@@ -20,8 +20,9 @@ const namedViewports = [
 
 async function artwork(locator, filename) {
   return locator.evaluate(async (control, file) => {
-    const css = getComputedStyle(control);
-    const url = [...css.backgroundImage.matchAll(/url\("([^"]+)"\)/g)].find(match => match[1].endsWith(file))?.[1];
+    const css = [getComputedStyle(control), getComputedStyle(control, '::before')]
+      .find(layer => layer.backgroundImage.includes(file));
+    const url = [...(css?.backgroundImage ?? '').matchAll(/url\("([^"]+)"\)/g)].find(match => match[1].endsWith(file))?.[1];
     if (!url) return null;
     const img = new Image();
     img.src = url;
@@ -65,6 +66,36 @@ for (const { name, viewport, locale, axis, panes } of namedViewports) {
         const element = page.locator(selector);
         if (!(await element.isVisible())) continue;
         expect(await artwork(element, asset), selector).toEqual({ native: [432, 144], displayed: true });
+      }
+      if (name === 'phone-portrait') {
+        const mode = page.locator('#lobby-modes-toggle');
+        const paint = await mode.evaluate(control => {
+          const css = getComputedStyle(control);
+          const photo = getComputedStyle(control, '::before');
+          return { gradients: [...css.backgroundImage.matchAll(/linear-gradient/g)].length,
+            normalBlend: css.backgroundBlendMode === 'normal', art: photo.backgroundImage.includes('mode-checkered@3x.webp'),
+            softEdges: photo.maskImage.startsWith('linear-gradient'), decorative: photo.pointerEvents === 'none' };
+        });
+        expect(paint).toEqual({ gradients: 1, normalBlend: true, art: true, softEdges: true, decorative: true });
+        await mode.click();
+        await expect(mode).toHaveAttribute('aria-expanded', 'true');
+        await page.keyboard.press('Escape');
+        await expect(mode).toHaveAttribute('aria-expanded', 'false');
+      }
+      const family = await page.locator('#intro').evaluate(intro => {
+        const elements = [...intro.querySelectorAll('.intro-actions :is(.garage-button, .history-button, .practice-button)')];
+        const skin = elements.map(button => {
+          const state = getComputedStyle(button);
+          return { rim: state.borderTopColor, radius: state.borderRadius, face: state.backgroundImage,
+            inline: Math.round(button.getBoundingClientRect().width) };
+        });
+        return { skin, hasSharedPaint: getComputedStyle(intro).getPropertyValue('--home-action-steel').trim().startsWith('linear-gradient') };
+      });
+      expect(family.hasSharedPaint).toBe(true);
+      expect(family.skin).toHaveLength(3);
+      for (const { rim, radius, face, inline } of family.skin) {
+        expect([rim, radius, face]).toEqual([family.skin[0].rim, family.skin[0].radius, family.skin[0].face]);
+        if (inline) expect(inline).toBeGreaterThanOrEqual(44);
       }
       await start.focus();
       await expect(start).toBeFocused();
