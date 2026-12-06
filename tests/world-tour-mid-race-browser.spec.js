@@ -1,6 +1,7 @@
 import { test, expect } from './helpers/test.js';
 import { writeFile } from 'node:fs/promises';
-import { RACE_TRACKS } from '../src/race-tracks.ts';
+import { RACE_TRACKS, COURSE_TRACKS } from '../src/race-tracks.ts';
+import { CIRCUIT_ID } from '../src/circuit-track.ts';
 import { TOKYO_TOWER } from '../src/tokyo-layout.ts';
 import { TOKYO_SHORTCUTS } from '../src/tokyo-shortcuts.ts';
 for(const id of ['taipei', 'tokyo', 'alpine', 'coastal', 'cosmic']){
@@ -132,3 +133,44 @@ for (const quality of ['low', 'ultra']) {
     await page.screenshot({ path: info.outputPath(`tokyo-${quality}-rail.png`) });
   });
 }
+
+// Actual instanced TorusGeometry normals, not just mathematical route frames. Reduced motion reveals
+// the base frame of even the intentionally animated hoops; existing animation tests remain unchanged.
+const ringMaps = [...Object.keys(RACE_TRACKS), ...Object.keys(COURSE_TRACKS), CIRCUIT_ID];
+for (const id of ringMaps) {
+  test(`${id}: all collection ring planes are perpendicular to their own road`, async ({ page }, info) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/tests/fixtures/world-tour-mid-race.html');
+    await page.waitForFunction(() => window.worldTourReady === true);
+    const audits = [];
+    for (const seed of id === 'tokyo' ? [1, 2, 99] : [1, 99]) {
+      audits.push(await page.evaluate(([id, seed]) => window.worldTourRingAudit(id, seed), [id, seed]));
+    }
+    if (id !== CIRCUIT_ID) for (const mode of ['endless', 'elimination']) {
+      audits.push(await page.evaluate(([id, mode]) => window.worldTourRingAudit(id, 1, mode), [id, mode]));
+    }
+    await info.attach(id + ' ring orientation audit', { body: JSON.stringify(audits, null, 2), contentType: 'application/json' });
+    for (const audit of audits) {
+      expect(audit.checked).toBeGreaterThan(0);
+      expect(audit.checked, JSON.stringify(audit)).toBe(audit.expected);
+      expect(audit.failures, JSON.stringify(audit)).toEqual([]);
+      expect(audit.maxAngle).toBeLessThanOrEqual(.1);
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const [label, viewport] of Object.entries({
+  desktop: { width: 1440, height: 900 }, portrait: { width: 390, height: 844 }, landscape: { width: 844, height: 390 },
+})) test(`Tokyo ring orientation visual evidence on ${label}`, async ({ page }, info) => {
+  await page.setViewportSize(viewport);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/tests/fixtures/world-tour-mid-race.html');
+  await page.waitForFunction(() => window.worldTourReady === true);
+  for (const distance of [3530, 3870, 4200]) {
+    await page.evaluate(at => window.worldTourSettleAt('tokyo', at), distance);
+    await page.screenshot({ path: info.outputPath(`tokyo-rings-${label}-${distance}.png`) });
+  }
+});
