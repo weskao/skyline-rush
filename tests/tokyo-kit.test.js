@@ -498,7 +498,7 @@ test('crossing shops keep their wraparound first-floor cornice at both mesh tier
   }
 });
 
-test('the deck train is drawn on its solid parts as it runs, in every frame and motion setting', async () => {
+test('the deck train is drawn on its solid parts as it runs, in every frame and motion setting, with the car near or far', async () => {
   const layer = createTokyoScenery();
   layer.attach(await source());
   layer.show(true);
@@ -506,18 +506,20 @@ test('the deck train is drawn on its solid parts as it runs, in every frame and 
     const drawn = new Matrix4(), centre = new Vector3();
     for (const [quality, name] of [['high', 'commuter_car'], ['medium', 'commuter_car_medium']]) {
       // Reduced motion does not freeze it: the train is solid, so the picture follows the physics.
-      for (const [time, reducedMotion] of [[0, false], [12, false], [12, true], [37, false], [37, true], [60, false]]) {
+      for (const [time, reducedMotion, distance] of [[0, false, 5000], [12, false, 5000], [12, true, 5000], [37, false, 5000], [37, true, 5000],
+        [60, false, 5000], [37, false, 4100], [21, false, 4100], [5, false, 4100]]) {
+        if (quality === 'medium' && distance < 5000) continue; // Medium draws 840 m ahead: a car 850 m back sees no deck yet
         const cars = tokyoTrainParts(tokyoTrainShift(time)).filter((_, half) => half % 2).map(part => part.from); // a car's centre is its second half's start
-        layer.stream(5000, quality, time, reducedMotion);
+        layer.stream(distance, quality, time, reducedMotion);
         const mesh = layer.root.getObjectByName(name);
-        assert.equal(mesh.count, cars.length);
+        assert.equal(mesh.count, cars.length, `${quality} t=${time} car at ${distance} m`);
         mesh.geometry.computeBoundingBox();
         for (const [index, at] of cars.entries()) {
           mesh.getMatrixAt(index, drawn);
           mesh.geometry.boundingBox.getCenter(centre).applyMatrix4(drawn);
           const { point, forward } = trackFrame('tokyo', at, true);
           const along = (centre.x - point.x) * forward[0] + (centre.y - point.y) * forward[1] + (centre.z - point.z) * forward[2];
-          assert.ok(Math.abs(along) < 1, `${quality} car ${index} is drawn ${along.toFixed(1)} m from its solid part at t=${time}`);
+          assert.ok(Math.abs(along) < 1, `${quality} car ${index} is drawn ${along.toFixed(1)} m from its solid part at t=${time}, car at ${distance} m`);
         }
       }
     }
