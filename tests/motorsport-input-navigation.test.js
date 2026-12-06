@@ -16,6 +16,7 @@ function source(path, start, end) {
 test('fullscreen mode keyboard navigation skips disabled buttons and restores the original focus and background', () => {
   const document = { activeElement: null, body: { dataset: { phase: 'ready' } } };
   class Control {
+    dataset = {};
     attrs = new Map();
     listeners = new Map();
     disabled = false;
@@ -46,8 +47,8 @@ test('fullscreen mode keyboard navigation skips disabled buttons and restores th
   };
   const file = readFileSync(new URL('../src/race-mode-gallery-ui.ts', import.meta.url), 'utf8');
   const setup = stripTypeScriptTypes(file.slice(file.indexOf('export function setupModeGallery()')).replace('export function', 'function'));
-  new Function('document', 'window', 'history', 'HTMLElement', 'dialogTabIndex', 'historyKey', 'modeGalleryVisible', 'dismiss', setup + '\nsetupModeGallery();')
-    (document, window, history, Control, dialogTabIndex, 'skylineRushModeGallery', modeGalleryVisible, null);
+  new Function('document', 'window', 'history', 'HTMLElement', 'dialogTabIndex', 'historyKey', 'modeGalleryVisible', 'dismiss', 'calmMenuMotion', setup + '\nsetupModeGallery();')
+    (document, window, history, Control, dialogTabIndex, 'skylineRushModeGallery', modeGalleryVisible, null, () => true);
 
   const press = (node, key) => {
     const event = { key, prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; } };
@@ -86,10 +87,11 @@ test('repeated selection and confirmation while downloading keep the original st
   const makeCard = track => ({ dataset: { track }, addEventListener(_, fn) { this.click = fn; } });
   const card = makeCard('neon'), other = makeCard('coast');
   const attrs = new Set(), controls = [{ inert: false }, { inert: false }];
-  let progressFocus = 0, finishClose, downloads = 0, resolve;
+  let progressFocus = 0, finishClose, downloads = 0, resolve, animated = false;
   const staged = [], applied = [], revealed = [];
   const dialog = {
     open: true,
+    dataset: {},
     addEventListener() {},
     querySelector: () => ({ focus() { progressFocus++; } }),
     querySelectorAll: () => controls,
@@ -98,7 +100,7 @@ test('repeated selection and confirmation while downloading keep the original st
   };
   const task = new Promise(r => { resolve = r; });
   const bind = new Function('cards', 'confirm', 'dialog', 'initialCard', 'onStage', 'trackId', 'downloadSelected',
-    'paintSelection', 'applyTrack', 'dialogNavigation', 'trackFocus', 'document', 'dialogTabIndex',
+    'paintSelection', 'applyTrack', 'dialogNavigation', 'trackFocus', 'document', 'dialogTabIndex', 'calmMenuMotion', 'menuReturnFrames', 'menuReturnOptions',
     source('race-lobby-ui.ts', '  const progress = dialog.querySelector', '  setupRouteMapPreview(cards);') +
     'pending = initialCard; function stage(card) { pending = card; stageVersion++; delete confirm.dataset.confirmPending; onStage(card); }\n' +
     source('race-lobby-ui.ts', '  for (const card of cards) card.addEventListener', '  return { disconnectPreviews'));
@@ -107,11 +109,16 @@ test('repeated selection and confirmation while downloading keep the original st
       assert.equal(dialog.open, false, 'Home changes only after native close');
       applied.push(id);
     }, (node, _beforeClose, afterClose, canClose) => ({
-      close() {
+      close() { assert.fail('normal motion waits for the native exit animation'); },
+      leave(frames, options, backdrop) {
         assert.ok(canClose(), 'only successful confirmation unlocks navigation');
+        assert.equal(frames.at(-1).opacity, 0);
+        assert.ok(options.duration > 0 && backdrop);
+        animated = true;
         finishClose = () => { node.open = false; afterClose(); };
       },
-    }), { reveal: node => revealed.push(node) }, { querySelector: () => null }, dialogTabIndex);
+    }), { reveal: node => revealed.push(node) }, { querySelector: () => null }, dialogTabIndex,
+    () => false, () => [{ opacity: 1 }, { opacity: 0 }], () => ({ duration: 120 }));
 
   const first = confirm.click();
   assert.ok(controls.every(control => control.inert));
@@ -125,6 +132,7 @@ test('repeated selection and confirmation while downloading keep the original st
   assert.equal(finishClose, undefined);
   resolve(true);
   await Promise.all([first, repeated]);
+  assert.ok(animated, 'the verified pack stages the exit before replacing Home');
   assert.equal(dialog.open, true);
   assert.deepEqual(applied, []);
   finishClose();

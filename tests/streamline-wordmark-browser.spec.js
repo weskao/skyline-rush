@@ -48,7 +48,7 @@ for (const { name, width, height, touch, stacked, segments } of cases) {
       if (name === 'phone portrait') {
         const origin = await page.evaluate(() => performance.timeOrigin);
         await mark.tap();
-        expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
+        await expect.poll(() => page.evaluate(() => performance.timeOrigin)).toBe(origin);
         await settings.tap();
         await expect(page.locator('#settings-panel')).toBeVisible();
         await page.locator('#settings-close').tap();
