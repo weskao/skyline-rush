@@ -10,7 +10,7 @@ export type TutorialStep = typeof TUTORIAL_STEPS[number];
 export interface TutorialInput {
   throttle?: boolean; brake?: boolean; steer?: number;
   fly?: boolean; boost?: boolean; nitro?: boolean;
-  /** Set when AUTO, not the player, holds the throttle: stepRace caps the car at AUTO_MAX_SPEED. */
+  /** Marks throttle supplied by AUTO so stepRace can detect inactivity. */
   autoThrottle?: boolean;
 }
 

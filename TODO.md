@@ -10,6 +10,12 @@
 - [ ] **P1 — TDD and performance:** Read `CLAUDE.md` and relevant scoped UI/performance rules before implementation; add targeted RED → GREEN → Refactor regression coverage for the confirmed requirements. Avoid unnecessary per-frame work and preserve gameplay physics, graphics quality, existing settings and save compatibility. Run targeted browser tests, `pnpm test`, typecheck, build and exact-HEAD CI; record evidence and actual-device limitations before marking complete.
 - [ ] **P1 — Integration:** Work on a dedicated branch from latest `develop` following the existing branch/release rules; merge back only after the required gates and review. Update the upcoming announcement only for verified player-facing changes. Do not release or change `main` as part of this TODO.
 
+# AUTO inactivity speed cap (2026-12-06)
+
+- [x] Make the AUTO penalty depend on five continuous racing seconds without driving input. Steering and other driving inputs reset the timer and restore the normal 88 m/s cruise cap. The existing deceleration brings idle AUTO down to 80 m/s.
+- [x] `node --test tests/auto-throttle-cap.test.js` failed on both new cases with the old cap (80 m/s where 88 m/s was expected). Both pass with the shared fix, including pause and Coast, Sky Spiral and Tokyo at 30/60/120 Hz. Typecheck, module-size and production build passed.
+- [ ] Complete `make verify`, desktop and touch WebGL driving evidence, and `quality-gate` for the pushed commit. Physical-phone handling still needs a device check.
+
 # CI repair — shared selection and HUD regressions (2026-11-30)
 
 - [x] Inspect failed exact-HEAD CI 46304837952 and develop 46297801263: both fail all 16 browser shards; unit/cloud/World Tour passed on those heads.
