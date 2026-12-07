@@ -130,6 +130,7 @@ test('Tokyo keeps its scene when the yatai props kit is unavailable', async ({ p
   const result = await page.evaluate(() => window.worldTourPreviewProbe('tokyo', { quality: 'medium' }, 12));
   expect(result.tokyoLandmarks).toBe('attached');
   expect(result.tokyoYatai).toMatch(/^fallback:/);
+  expect(result.tokyoVendors).toBe('procedural');
   expect(errors).toEqual([]);
 });
 
@@ -138,8 +139,11 @@ for (const quality of ['low', 'ultra']) {
     await page.goto('/tests/fixtures/world-tour-mid-race.html');
     await page.waitForFunction(() => window.worldTourReady);
     const preview = await page.evaluate(quality => window.worldTourPreviewProbe('tokyo', { quality }, 24), quality);
-    if (quality === 'ultra') expect(preview.tokyoLandmarks).toBe('attached');
-    else expect(preview.tokyoLandmarks).not.toBe('attached');
+    if (quality === 'ultra') expect(preview).toMatchObject({ tokyoLandmarks: 'attached', tokyoYatai: 'attached' });
+    else {
+      expect(preview.tokyoLandmarks).not.toBe('attached');
+      expect(preview.tokyoVendors).toBe('procedural');
+    }
     const frame = await page.evaluate(() => window.worldTourSettleAt('tokyo', 4936));
     expect(frame.triangles).toBeGreaterThan(0);
     await page.screenshot({ path: info.outputPath(`tokyo-${quality}-rail.png`) });
