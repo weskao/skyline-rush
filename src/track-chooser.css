@@ -243,6 +243,15 @@ body[data-fold-axis] #track-chooser.track-chooser {
 }
 /* Keep the KM row clear of the bottom-right download/update touch target. */
 .track-chooser .track-select .track-card-select > span:last-child { padding-inline-end: 44px; }
+/* Mid-width two-row cards place the title beside the top of the download
+   target. Reserve the same lane for both text rows while that action is visible. */
+@media (760px < width < 1200px) and (height > 500px) {
+  @container (width > 210px) {
+    .track-chooser .track-select .track-card-shell:has(> .track-pack-action:not([hidden])) .track-card-select > strong {
+      padding-inline-end: 44px;
+    }
+  }
+}
 
 .track-chooser-footer {
   border-top: 1px solid var(--track-divider);

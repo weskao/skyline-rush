@@ -48,6 +48,14 @@ for (const { width, height, touch, locale, fold } of views) {
         // Leave room for a wider system font, not just the CI runner's font.
         await label.evaluate(el => { el.style.letterSpacing = '.10em'; });
         expect(await lineCount()).toBe(1);
+        const labelFits = await label.evaluate(el => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const text = range.getBoundingClientRect();
+          const button = el.closest('button').getBoundingClientRect();
+          return text.left - button.left >= 2 && button.right - text.right >= 2;
+        });
+        expect(labelFits, 'wider Language text remains padded inside its button').toBe(true);
         await label.evaluate(el => { el.style.removeProperty('letter-spacing'); });
         const tabs = await dialog.locator('.settings-sections > button').all();
         expect(tabs).toHaveLength(4);

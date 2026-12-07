@@ -551,7 +551,7 @@ for (const [width, height] of [[756, 265], [320, 568], [768, 840], [840, 768]]) 
 
     test('primary actions have 44px hit areas before scrolling in both locales', async ({ page }, testInfo) => {
       await page.addInitScript(() => localStorage.setItem('skyline-rush-music', 'off'));
-      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      await gotoHome(page);
       for (const locale of ['en', 'zh-TW']) {
         await page.locator('#locale-select').selectOption(locale, { force: true });
         await expect(page.locator('html')).toHaveAttribute('lang', locale);
@@ -559,8 +559,13 @@ for (const [width, height] of [[756, 265], [320, 568], [768, 840], [840, 768]]) 
         const targets = await page.evaluate(() => ['#start-button', '#garage-button', '#practice-button'].map(selector => {
           const target = document.querySelector(selector);
           const { x, y, width, height } = target.getBoundingClientRect();
-          const hits = [[2, 2], [width - 2, 2], [width / 2, height / 2], [2, height - 2], [width - 2, height - 2]]
-            .every(([dx, dy]) => target.contains(document.elementFromPoint(x + dx, y + dy)));
+          // Rounded Home action faces don't paint the 2px corner points.
+          // Sample just inside the curve and along all four edges to catch obstruction.
+          const corner = Math.max(2, Math.ceil((parseFloat(getComputedStyle(target).borderTopLeftRadius) || 0) * .4));
+          const hits = [
+            [corner, corner], [width - corner, corner], [corner, height - corner], [width - corner, height - corner],
+            [width / 2, 2], [width / 2, height - 2], [2, height / 2], [width - 2, height / 2], [width / 2, height / 2],
+          ].every(([dx, dy]) => target.contains(document.elementFromPoint(x + dx, y + dy)));
           return { selector, width, height, hits };
         }));
         for (const { selector, width, height, hits } of targets) {
