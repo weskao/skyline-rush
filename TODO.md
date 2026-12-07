@@ -1,5 +1,41 @@
 # 東京夜行 — Tokyo Afterdark 3D course
 
+## 東京夜行 · 街景、細部物件與專屬交通車建模待辦（2026-12-07）
+
+本節以新增的近照／造型圖為實作依據，先對照現有 Blender kit、程序式物件與各畫質配置，重用既有模型；只補足差異，避免重複建模。所有圖均為概念參考，非實測工程圖；不得據此改動已確認的道路路線、碰撞淨距或捷徑。參考圖完成不等同於模型、遊戲整合或驗收完成。
+
+### 場景（Scene）
+
+- [x] 保存原有雨夜街景：[巴士站](docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-city-bus.png)、[屋台攤販](docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-yatai-stalls.png)、[日式商店街](docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-street-life.png)。
+- [x] 保存新增街景、近照及物件圖，共 8 張 PNG；[完整圖像索引](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/README.md)。
+- [ ] 商店街：依[商店街近景](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street.png)調整拉麵店、蕎麥麵店、居酒屋、閉店鐵捲門、商店街雨棚與巷口的連續性，留出合法行車淨距。
+- [ ] 住宅巷口：依[住宅巷弄](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/residential-alley.png)補足日式瓦屋頂、格柵玄關、圍牆、排水、綠植及架空電線；依道路實際地形放置，不把支巷封死。
+- [ ] 鐵路高架下與站前：依[車站橋下近景](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/station-underpass.png)精修站梯雨棚、橋墩鋼梁、店面、單車架與販賣機；保留既有列車運動、橋面高度及可行駛碰撞。
+- [ ] 街景材質與光照：依新增雨夜近照校正濕柏油、細微反射、冷暖對比、門窗與燈具；保留既有晴天、夜晚、雨天和各畫質行為。
+
+### 可重用物件（Modular Props）
+
+- [ ] [四款店面正面＋斜視圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/storefront-kit.png)：拉麵店、便利商店、鐵捲門店面、居酒屋；以參數化門面、共享材質、低成本窗光／不透明貼圖表現內部，避免逐店製作室內幾何。
+- [ ] [街道設施建模圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/street-furniture-kit.png)：日式橫式號誌、行人號誌、護欄、街燈、凸面鏡、巴士站牌與候車亭、電線桿防撞條、單車架、花台；號誌各時刻只顯示合法燈色，不照搬概念圖的同時亮燈。
+- [ ] [路面與民生物件建模圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/curb-utility-detail.png)：導盲磚、路緣、排水格柵、人孔蓋、電線桿底座與電箱、販賣機、冷氣室外機及屋台。
+- [ ] [屋台攤販特寫](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-yatai.png)：木框、雨棚、深藍暖簾、紅燈籠、櫃檯、凳子、收納櫃與鍋具；遠距離以簡化模型／材質表現。
+- [ ] [街角排水與護欄特寫](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-street-corner.png)：沿道路局部 frame 拼接彎曲路緣、導盲磚、排水槽、護欄固定點、電箱與凸面鏡；不得侵入可行駛道路。
+
+### 東京專屬交通車（Traffic Vehicles）
+
+- [x] 保存更新後的六視角建模參考：[TOK-BUS-01 日式低地板巴士（渋谷駅）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png)、[TOK-TAXI-01 黑色日式計程車（不透明車窗）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/taxi-turnaround.png)；[車型建模說明](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/README.md)。
+- [ ] 建模 TOK-BUS-01：綠白車身、橘色方向幕「渋谷駅」、左側乘客門、右駕、兩軸輪組、車頂空調、頭尾燈。近遠 LOD 維持輪廓，車內細節優先採貼圖／簡化處理。
+- [ ] 建模 TOK-TAXI-01：黑色箱型四門車身、葉子板後視鏡、暖白車頂燈牌、鍍鉻飾條、方形燈組及不透明深色反光玻璃；無需建模室內。
+- [ ] 將兩款模型導出優化 GLB，加入 Tokyo 專屬 traffic vehicle 選擇配置，只在 `tokyo` 地圖生成。共用交通行為、碰撞與渲染池；其他地圖保持各自車型，不改玩家車庫。
+- [ ] 驗證交通車尺寸、輪胎接地、生成淨距、碰撞（含終點延伸段）、車流行駛和回收；不得穿模或改動既有交通規則。
+
+### 整合與驗收
+
+- [ ] 對照既有 kit／程序式物件，重用 parametric builder、instancing／merging、共享材質與紋理 atlas；限制 LOD 三角形、draw calls、透明物件、即時燈光和記憶體，避免新增每幀配置與監聽器。
+- [ ] 遵循 3D asset pipeline、prop reuse、performance 與 playable course shared template 規則；依現行預算驗證 Low／Medium／High／Ultra、串流、GLB 載入失敗的 fallback；先修正既有 Tokyo Medium 三角形超標，不藉由降低既有畫質掩蓋問題。
+- [ ] 依 regression-first 流程做 RED → GREEN、聚焦測試、跨地圖回歸、`make verify`、實際 WebGL 前後對照（桌面／手機直向與橫向）及 exact-HEAD CI quality-gate；實機效能與熱耗驗收另行記錄。未實作或未驗證一律保持未完成。
+
+
 - [x] 「白天」場景改為晴朗陽光（2026-12-07）。根因：東京沒有 `day` 的天空設定，白天只套用共用的灰色薄霧，夜間主光 0.49、街燈、窗光與夜色柏油都還在。現在 Medium 以上使用 Coast 的晴天 HDRI（曝光 1.25），Low 與 HDRI 載入中或失敗時用程序式藍天和同一顆太陽；主光 2.6，街燈強度 0（燈數不變），窗光與招牌降為 12%，柏油在白天提亮 2.3 倍，離開白天時還原。`tests/tokyo-daylight.test.js` 在 b8b463be 為 RED，現為 8 項 GREEN；規則寫入 `.claude/rules/world-tour.md`。
 - [x] 白天的實際 WebGL 畫面（LOCAL-CHROME）：桌面 1440×900 的 High／Medium／Ultra／Low、手機直向 390×844、橫向 844×390，首頁預覽與 700 m、3,580 m 賽中，皆為藍天、暖色日照、受光面與背光面分明。引擎沒有陰影貼圖，所以沒有投射陰影。截圖在 `.artifacts/tokyo-day/shots/`（未提交）。
 - [x] 其他場景像素不變（LOCAL-CHROME，基準 b8b463be）：`scripts/final-report/visual-fidelity.mjs` 20 個場景中 19 個最大差 0；`m-race-neon-ultra` 為 4，與候選版自己重複渲染的差 4 相同。以同一方法逐場景比對東京 track／dusk／night／rain／fog，以及 Coast、Sky Spiral、Taipei 的 track／day：High 與 Low 共 32 項全部最大差 0。東京 Medium 的地平線帶（8,042 像素）有既存的載入時序差異，乾淨的 b8b463be 自己重複渲染也會出現；兩輪比對中 5 個場景都至少一次最大差 0。

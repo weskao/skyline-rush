@@ -1,0 +1,16 @@
+# 東京夜行 · 街景與細部建模參考
+
+既有雨夜街景風格的補充圖，共 8 張原始 PNG。圖像為美術參考，不是工程測量圖；請以實際遊戲道路 frame、既有 kit、淨距和預算為準。生成圖不作為運行期貼圖直接載入，實作時優先沿用共用 parametric builder、材質、實例池及 LOD。
+
+| 參考圖 | 建模與配置用途 |
+| --- | --- |
+| [shopping-street.png](shopping-street.png) | 商店街連續門面、暖簾、雨棚與路緣 |
+| [residential-alley.png](residential-alley.png) | 住宅巷口、屋頂、圍牆、電線及排水 |
+| [station-underpass.png](station-underpass.png) | 高架鋼梁、橋墩、站梯、單車架及店面 |
+| [storefront-kit.png](storefront-kit.png) | 四款可重用店面正面／斜視 |
+| [street-furniture-kit.png](street-furniture-kit.png) | 號誌、護欄、街燈、凸面鏡、候車亭、電線桿、單車架及花台 |
+| [curb-utility-detail.png](curb-utility-detail.png) | 導盲磚、排水、人孔蓋、電箱、販賣機、空調、屋台 |
+| [closeup-yatai.png](closeup-yatai.png) | 屋台木結構、暖簾、燈籠與櫃檯近照 |
+| [closeup-street-corner.png](closeup-street-corner.png) | 街角材質、排水、護欄與交通設施安裝細部 |
+
+原有 [街區圖像索引](../neighborhood-references.md) 與 [專屬車型](../vehicles/README.md) 保留並供交叉參考。實作待辦及驗收狀態以專案根目錄 [TODO.md](../../../../../../TODO.md) 為準。
