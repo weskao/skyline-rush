@@ -4,7 +4,7 @@ import { ciTimeout } from './helpers/ci.js';
 import { resizeTo } from './helpers/viewport.js';
 
 for (const locale of ['en', 'zh-TW']) {
-  test.describe(`tall manual cockpit charge rail ${locale}`, () => {
+  test.describe(`tall manual Competitive cockpit charge rail ${locale}`, () => {
     test.use({ viewport: { width: 390, height: 844 }, locale: locale === 'en' ? 'en-US' : locale,
       isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
     test.beforeEach(async ({ page }) => {
@@ -13,6 +13,9 @@ for (const locale of ['en', 'zh-TW']) {
       await page.addInitScript(lang => {
         localStorage.setItem('skyline-rush-locale', lang);
         localStorage.setItem('skyline-rush-auto', 'off');
+        // Competitive retains the stacked rail. The reference Hybrid cockpit
+        // puts charge below the map and has its own portrait geometry spec.
+        localStorage.setItem('skyline-rush-hud-mode', 'competitive');
         localStorage.setItem('skyline-rush-music', 'off');
         localStorage.setItem('skyline-rush-controls', JSON.stringify({ version: 1, mode: 'buttons', hand: 'left', size: 'M' }));
       }, locale);
@@ -20,6 +23,7 @@ for (const locale of ['en', 'zh-TW']) {
     test('stays under the dial and retains live altitude, fuel and sprint status beside usable controls', async ({ gameplayPage: page, browserName }, info) => {
       test.setTimeout(ciTimeout(110_000));
       await waitForHome(page);
+      await expect(page.locator('body')).toHaveAttribute('data-hud-mode', 'competitive');
       await page.locator('#start-button').tap();
       await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
       await expect(page.locator('#countdown')).toBeHidden();
