@@ -79,4 +79,4 @@ Dropdowns are hidden while racing; every return to racing (start, restart, resum
 
 ## Tilt browser tests and motion readings
 
-The granted Tilt mode falls back to Slide after 2.5 seconds without a reading. A Playwright command round trip must not determine when a simulated sensor first produces data. Observe the actual waiting state and supply the reading within the page; assert checked state, ready state, steering and recenter/reset separately. Preserve a dedicated no-reading fallback case and the denied-permission case. Do not extend the production timeout to make CI pass.
+The granted Tilt mode falls back to Slide after 2.5 seconds without a reading. A Playwright command round trip must not determine when a simulated sensor first produces data. Use the shared `armTiltReading` helper in `tests/helpers/tilt-browser.js` before choosing Tilt to observe the actual waiting state and supply the reading within the page; assert checked state, ready state, steering and recenter/reset separately. Preserve a dedicated no-reading fallback case and the denied-permission case. Do not extend the production timeout to make CI pass.

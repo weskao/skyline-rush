@@ -7019,3 +7019,9 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] Browser regression (LOCAL-CHROME, garage trial build of the working tree on 2ddb4091): `classic-corners`, `interactive-tutorial`, `tutorial-auto`, `touch-actions`, `race-recovery`, `endless-highway`, `circuit`, `race-map-corner` 75 of 76 pass; the one failure (Sky Spiral high, R recovery distance) ran beside a second Playwright job and `race-recovery` alone then passed 15 of 15 (`--repeat-each=3`).
 - [x] Real input (LOCAL-CHROME, Coast 2,750 m, 88 m/s, real key and CDP touch events): key taps of 0.1/0.15/0.2 s with AUTO off and on, and touch-button taps at 390x844 and 844x390, all stop moving sideways within 0.15 s of release (0.0 m over the next 0.9-1.3 s); released through the 2,990-3,300 m bend from x -5, 0 and 5, x stays exactly unchanged with AUTO off and on.
 - [ ] Sixth report: physical phone feel check (buttons, tilt and slide pad, portrait and landscape).
+
+## CI: granted Tilt tutorial fixture (2026-12-07)
+
+- [x] RED: exact-HEAD CI run 47497513401, browser-tests (13), both attempts of `orientation input advances steering and survives a viewport rotation`: expected `tilt`, received `slide` before the test supplied a sensor reading. The real 2.5 s no-reading fallback raced the Playwright command transport.
+- [x] GREEN: arm the shared page-side `armTiltReading` fixture before selecting Tilt, then require real ready state and retain the steering/rotation assertions. Local Chromium 158 (software WebGL, CI timeout settings) passed the original failing case. No production timeout or behavior changed; denied/no-reading paths remain covered separately.
+- [ ] Verify full exact-HEAD GitHub `quality-gate` after the fix; physical-device orientation acceptance is not covered by the synthetic sensor fixture.
