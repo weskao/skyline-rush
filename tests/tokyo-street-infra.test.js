@@ -1,0 +1,171 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { TOKYO_INFRA_BOXES, TOKYO_LENS_NODES, tokyoSignalPhase, tokyoStreetInfraPlan } from '../src/tokyo-street-infra-plan.ts';
+import { TOKYO_INFRA_WINDOW, createTokyoStreetInfra, tokyoInfraWindow } from '../src/tokyo-street-infra.ts';
+
+const bounds = JSON.parse(readFileSync(new URL('../assets-src/tokyo-street-infra/bounds.json', import.meta.url)));
+const plan = tokyoStreetInfraPlan();
+const NODES = Object.keys(bounds.nodes);
+
+/** A stand-in for the parsed GLB: every node the kit ships, the bus shelter as a group of two meshes. */
+function fakeGlb() {
+  const root = new THREE.Group();
+  for (const name of NODES) {
+    const node = name === 'bus_shelter' ? new THREE.Group() : new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    if (!node.isMesh) for (let i = 0; i < 2; i++) node.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()));
+    node.name = name;
+    root.add(node);
+  }
+  return root;
+}
+const materials = [];
+const material = (hex, glow) => { const made = new THREE.MeshStandardMaterial({ color: hex }); made.userData.glow = !!glow; materials.push(made); return made; };
+function layer(clock = { t: 0 }) {
+  const parent = new THREE.Group(), infra = createTokyoStreetInfra(material, () => clock.t);
+  parent.add(infra.root);
+  return { parent, infra, clock };
+}
+const pools = (infra, mode) => infra.root.children.filter(mesh => mesh.isInstancedMesh && mesh.userData.mode === mode);
+const drawn = (infra, mode) => pools(infra, mode).filter(mesh => mesh.visible && infra.root.visible).reduce((sum, mesh) => sum + mesh.count, 0);
+const inWindow = (distance, quality) => { const [from, to] = tokyoInfraWindow(distance, quality); return plan.filter(item => item.at >= from && item.at <= to); };
+
+test('the fallback lens boxes are where the shipped GLB has its lenses', () => {
+  for (const [node, { box }] of Object.entries(TOKYO_LENS_NODES)) {
+    assert.deepEqual(box, [...bounds.nodes[node].min, ...bounds.nodes[node].max], node);
+  }
+  assert.deepEqual(Object.keys(TOKYO_LENS_NODES).sort(), NODES.filter(name => !(name in TOKYO_INFRA_BOXES)).sort());
+});
+
+test('Low draws the fallback boxes for every piece in the window, before any GLB', () => {
+  const { infra } = layer();
+  infra.update('tokyo', 1500, 'low', false, false);
+  assert.equal(infra.root.visible, true);
+  assert.equal(drawn(infra, 'glb'), 0);
+  const items = inWindow(1500, 'low');
+  const boxes = items.reduce((sum, item) => sum + TOKYO_INFRA_BOXES[item.piece].length, 0);
+  const structure = pools(infra, 'fallback').filter(mesh => !mesh.userData.lens).reduce((sum, mesh) => sum + mesh.count, 0);
+  assert.ok(items.length > 20, `${items.length} items near 1500 m`);
+  assert.equal(structure, boxes);
+  // Every lit material the fallback needs exists from construction, so the warm-up compiles it before GO.
+  assert.ok(pools(infra, 'fallback').some(mesh => mesh.userData.lens) && pools(infra, 'fallback').every(mesh => mesh.material));
+});
+
+test('Medium and High draw the attached GLB instead, and fall back on Low, detach or a failed attach', () => {
+  const { infra } = layer();
+  infra.attach(fakeGlb());
+  for (const quality of ['medium', 'high']) {
+    infra.update('tokyo', 1500, quality, false, false);
+    assert.equal(drawn(infra, 'fallback'), 0, quality);
+    const shelters = inWindow(1500, quality).filter(item => item.piece === 'bus_shelter').length;
+    const shelterPools = pools(infra, 'glb').filter(mesh => mesh.userData.piece === 'bus_shelter');
+    assert.equal(shelterPools.length, 2, 'one pool per mesh of a multi-mesh node');
+    for (const mesh of shelterPools) assert.equal(mesh.count, shelters, quality);
+    assert.ok(drawn(infra, 'glb') > 20, quality);
+  }
+  infra.update('tokyo', 1500, 'low', false, false);
+  assert.equal(drawn(infra, 'glb'), 0);
+  assert.ok(drawn(infra, 'fallback') > 0);
+  infra.update('tokyo', 1500, 'high', false, false);
+  infra.detach();
+  infra.update('tokyo', 1500, 'high', false, false);
+  assert.equal(pools(infra, 'glb').length, 0, 'detach frees the GLB pools');
+  assert.ok(drawn(infra, 'fallback') > 0);
+  const broken = fakeGlb(); broken.remove(broken.getObjectByName('utility_pole'));
+  assert.throws(() => infra.attach(broken), /utility_pole/);
+  assert.equal(pools(infra, 'glb').length, 0, 'a failed attach leaves no half kit');
+});
+
+test('pieces are placed on the road frame, only inside the window, rewritten per sector', () => {
+  const { infra } = layer();
+  infra.attach(fakeGlb());
+  infra.update('tokyo', 2000, 'high', false, false);
+  const poles = pools(infra, 'glb').find(mesh => mesh.userData.piece === 'utility_pole');
+  assert.equal(poles.count, inWindow(2000, 'high').filter(item => item.piece === 'utility_pole').length);
+  const version = poles.instanceMatrix.version;
+  infra.update('tokyo', 2001, 'high', false, false);
+  assert.equal(poles.instanceMatrix.version, version, 'no upload inside one sector');
+  infra.update('tokyo', 2000 + TOKYO_INFRA_WINDOW.sector, 'high', false, false);
+  assert.ok(poles.instanceMatrix.version > version);
+  const matrix = new THREE.Matrix4(), p = new THREE.Vector3();
+  for (let i = 0; i < poles.count; i++) {
+    poles.getMatrixAt(i, matrix);
+    p.setFromMatrixPosition(matrix);
+    assert.ok([p.x, p.y, p.z].every(Number.isFinite) && p.length() > 0);
+  }
+});
+
+test('hidden off Tokyo and in Endless', () => {
+  const { infra } = layer();
+  infra.update('tokyo', 1500, 'high', true, false);
+  assert.equal(infra.root.visible, false);
+  infra.update('alpine', 1500, 'high', false, false);
+  assert.equal(infra.root.visible, false);
+  infra.update('tokyo', 1500, 'high', false, false);
+  assert.equal(infra.root.visible, true);
+});
+
+test('only legal lamps are lit, on both tiers, and the lamps run on a clock that plays through the countdown', () => {
+  for (const glb of [false, true]) {
+    const { infra, clock } = layer({ t: 100 });
+    if (glb) infra.attach(fakeGlb());
+    const mode = glb ? 'glb' : 'fallback', phase = {};
+    let last = infra.clock();
+    for (let frame = 0; frame < 46 * 30; frame++) {
+      clock.t += 1 / 30;
+      infra.update('tokyo', 700, glb ? 'high' : 'low', false, false);
+      // A render-frame clock: no race state gates it, so it moves from the first countdown frame and never jumps at GO.
+      assert.ok(infra.clock() > last && infra.clock() - last <= .1 + 1e-9);
+      last = infra.clock();
+      tokyoSignalPhase(infra.clock(), false, phase);
+      const lit = new Set(pools(infra, mode).filter(mesh => mesh.userData.lens && mesh.visible && mesh.count).map(mesh => mesh.userData.lens));
+      const expected = new Set([phase.vehicle, ...phase.walk === 'dark' ? [] : [phase.walk]]);
+      assert.deepEqual(lit, expected, `${mode} at ${infra.clock().toFixed(2)} s`);
+    }
+  }
+});
+
+test('a long stall advances the clock by at most a tenth of a second', () => {
+  const { infra, clock } = layer({ t: 5 });
+  infra.update('tokyo', 700, 'low', false, false);
+  const before = infra.clock();
+  clock.t += 30;
+  infra.update('tokyo', 700, 'low', false, false);
+  assert.ok(infra.clock() - before <= .1 + 1e-9);
+});
+
+test('overhead wires hang between the poles on every tier, drawn as one line set', () => {
+  const { infra } = layer();
+  infra.update('tokyo', 1500, 'low', false, false);
+  const wires = infra.root.children.filter(child => child.isLineSegments);
+  assert.equal(wires.length, 1);
+  assert.ok(wires[0].geometry.attributes.position.count > 1000);
+  assert.equal(wires[0].material.color.getHexString(), '202630');
+});
+
+test('dispose leaves the parent and frees what the layer owns, never the GLB', () => {
+  const { parent, infra } = layer();
+  const source = fakeGlb();
+  infra.attach(source);
+  infra.update('tokyo', 1500, 'high', false, false);
+  const meshes = pools(infra, 'glb'), disposed = [];
+  for (const mesh of meshes) mesh.addEventListener('dispose', () => disposed.push(mesh));
+  let freed = 0;
+  source.traverse(node => node.isMesh && node.geometry.addEventListener('dispose', () => freed++));
+  infra.dispose();
+  assert.equal(parent.children.length, 0);
+  assert.equal(disposed.length, meshes.length);
+  assert.equal(freed, 0, 'the model cache owns the GLB geometry');
+  infra.dispose(); // idempotent
+});
+
+test('the manifest entry pins the shipped GLB as check.mjs measured it', async () => {
+  const { TOKYO_INFRA_MODEL } = await import('../src/tokyo-street-infra-manifest.ts');
+  assert.deepEqual([...TOKYO_INFRA_MODEL.nodes].sort(), [...NODES].sort());
+  assert.deepEqual([...TOKYO_INFRA_MODEL.materials].sort(), [...bounds.materials].sort());
+  assert.equal(TOKYO_INFRA_MODEL.glb.sha256, bounds.glbSha256);
+  assert.equal(TOKYO_INFRA_MODEL.glb.bytes, bounds.bytes);
+  assert.equal(TOKYO_INFRA_MODEL.source.masterSha256, bounds.sourceSha256);
+  assert.deepEqual(TOKYO_INFRA_MODEL.budgets, bounds.budgets);
+});
