@@ -41,18 +41,22 @@ const AUDIO_CHANNELS = [{ kind: 'music', label: 'Music' }, { kind: 'sfx', label:
         <div class="settings-content" data-scroll-cue>
           <section v-for="[id, label] in sections" :id="'settings-' + id" :key="id"
             :aria-labelledby="'settings-label-' + id" :hidden="panelsView.section !== id">
-            <header class="dialog-section-intro">
-              <h3 :id="'settings-label-' + id">{{ tr(label) }}</h3>
-              <p>{{ tr('settings.' + id + '.intro') }}</p>
+            <header class="settings-section-head">
+              <div class="dialog-section-intro">
+                <h3 :id="'settings-label-' + id">{{ tr(label) }}</h3>
+                <p :id="'settings-help-' + id">{{ tr('settings.' + id + '.intro') }}</p>
+              </div>
+              <button v-if="id === 'audio'" type="button" class="mute-all" id="mute-all" aria-keyshortcuts="M">
+                <span>{{ audioView.muteAllText }}</span><kbd aria-hidden="true">M</kbd>
+              </button>
             </header>
             <template v-if="id === 'driving'">
-              <slot name="assist" /><slot name="driving" />
+              <slot name="driving" />
             </template>
             <template v-else-if="id === 'display'">
               <slot name="display" /><HudSourceArtwork />
             </template>
             <template v-else-if="id === 'audio'">
-              <div class="audio-head"><button class="mute-all" id="mute-all" aria-keyshortcuts="M"><span>{{ audioView.muteAllText }}</span><kbd aria-hidden="true">M</kbd></button></div>
               <div class="audio-channel dialog-interior-card" v-for="{ kind, label: channelLabel } in AUDIO_CHANNELS" :key="kind">
                 <button class="setting" role="switch" :data-audio="kind" :aria-checked="audioView[kind].enabled">
                   <MotorsportArtIcon name="audio" :size="24" :fallback="kind === 'music' ? '♫' : '♪'" />

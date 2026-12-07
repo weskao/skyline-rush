@@ -11,6 +11,7 @@ on:
       - 'tests/motorsport-landscape-pause-browser.spec.js'
       - 'tests/motorsport-mode-readability-browser.spec.js'
       - 'tests/settings-responsive-browser.spec.js'
+      - 'tests/settings-interior-browser.spec.js'
       - 'tests/track-confirm-download-browser.spec.js'
       - 'tests/track-gallery-focus-browser.spec.js'
       - 'tests/helpers/motorsport-visual-matrix.mjs'
@@ -115,6 +116,8 @@ jobs:
             --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-visual/home-interactions"
           pnpm exec playwright test tests/settings-responsive-browser.spec.js --grep 'toolbar artwork' \
             --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-visual/toolbar-icons"
+          pnpm exec playwright test tests/settings-interior-browser.spec.js \
+            --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-visual/settings-interior"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

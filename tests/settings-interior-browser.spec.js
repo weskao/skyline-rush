@@ -1,0 +1,105 @@
+import { expect, gotoHome, test } from './helpers/test.js';
+import { openSettingsSection } from './helpers/settings-browser.js';
+
+const views = [
+  { width: 480, height: 270, touch: true, locale: 'zh-TW' },
+  { width: 320, height: 568, touch: true, locale: 'en-US' },
+  { width: 390, height: 844, touch: true, locale: 'zh-TW' },
+  { width: 820, height: 1180, touch: true, locale: 'en-US' },
+  { width: 1440, height: 900, touch: false, locale: 'en-US' },
+  { width: 844, height: 390, touch: true, locale: 'zh-TW', fold: true },
+];
+
+for (const { width, height, touch, locale, fold } of views) {
+  test.describe(`${width}×${height}${fold ? ' book fold' : ''}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch, locale, reducedMotion: 'reduce' });
+
+    test('read and operate individual settings without covering the modal actions', async ({ page }, info) => {
+      if (fold) await page.addInitScript(() => Object.defineProperty(window, 'viewport', {
+        value: { segments: [
+          { left: 0, top: 0, width: 410, height: 390 },
+          { left: 434, top: 0, width: 410, height: 390 },
+        ] },
+      }));
+      await gotoHome(page);
+      const dialog = page.locator('#settings-panel');
+      const pane = dialog.locator('.settings-content');
+      const close = dialog.locator('#settings-close');
+      const done = dialog.locator('.settings-done');
+      const fit = async control => {
+        const [part, frame] = await Promise.all([control.boundingBox(), pane.boundingBox()]);
+        expect(part.x).toBeGreaterThanOrEqual(frame.x - 1);
+        expect(part.x + part.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
+        expect(part.y).toBeGreaterThanOrEqual(frame.y - 1);
+        expect(part.y + part.height).toBeLessThanOrEqual(frame.y + frame.height + 1);
+      };
+      await openSettingsSection(page, 'audio');
+      const music = dialog.locator('[data-audio="music"]');
+      const volume = music.locator('+ input[type=range]');
+      await fit(music);
+      await fit(volume);
+      expect((await volume.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      if (process.env.SETTINGS_INTERIOR_SHOTS) await page.screenshot({
+        path: info.outputPath('audio.png'), animations: 'disabled', scale: 'css',
+      });
+      const enabled = await music.getAttribute('aria-checked');
+      await music.click();
+      await expect(music).toHaveAttribute('aria-checked', enabled === 'true' ? 'false' : 'true');
+      await music.click();
+      await expect(music).toHaveAttribute('aria-checked', enabled);
+      await volume.focus();
+      await page.keyboard.press('Home');
+      await expect(volume).toHaveValue('0');
+      await page.keyboard.press('End');
+      await expect(volume).toHaveValue('100');
+
+      await openSettingsSection(page, 'driving');
+      await fit(dialog.locator('#assist-button'));
+      await dialog.locator('#ghost-enabled').check();
+      await expect(dialog.locator('#ghost-enabled')).toBeChecked();
+      await dialog.locator('[data-controls="mode"][value="buttons"]').check({ force: true });
+      await expect(dialog.locator('[data-controls="mode"][value="buttons"]')).toBeChecked();
+
+      await openSettingsSection(page, 'display');
+      await expect(dialog.locator('.settings-option-group h4')).toHaveCount(4);
+      const fps = dialog.locator('#target-fps + .custom-select > button');
+      const originalActions = [await close.boundingBox(), await done.boundingBox()];
+      await fps.click();
+      const choices = dialog.getByRole('listbox');
+      await expect(choices).toBeVisible();
+      const [menu, reading] = await Promise.all([choices.boundingBox(), pane.boundingBox()]);
+      expect(menu.x).toBeGreaterThanOrEqual(reading.x);
+      expect(menu.x + menu.width).toBeLessThanOrEqual(reading.x + reading.width + 1);
+      expect(menu.y).toBeGreaterThanOrEqual(reading.y);
+      expect(menu.y + menu.height).toBeLessThanOrEqual(reading.y + reading.height + 1);
+      expect(await close.boundingBox()).toEqual(originalActions[0]);
+      expect(await done.boundingBox()).toEqual(originalActions[1]);
+      if (process.env.SETTINGS_INTERIOR_SHOTS) await page.screenshot({
+        path: info.outputPath('fps-options.png'), animations: 'disabled', scale: 'css',
+      });
+      await fps.press('End');
+      await expect(choices.getByRole('option').last()).toBeInViewport();
+      await fps.press('Escape');
+      await expect(choices).toBeHidden();
+      await expect(fps).toBeFocused();
+      const fine = dialog.locator('.vfx-tuning');
+      await fine.locator('summary').click();
+      await expect(fine).toHaveAttribute('open', '');
+      await expect(fine.locator('input[type=range]').first()).toBeInViewport({ ratio: .5 });
+      await expect(fine.locator('summary')).toBeFocused();
+
+      await openSettingsSection(page, 'language');
+      const language = dialog.locator('#locale-select + .custom-select > button');
+      await language.click();
+      const target = locale === 'zh-TW' ? 'en' : 'zh-TW';
+      await choices.getByRole('option', { name: target === 'en' ? 'English' : '繁體中文' }).click();
+      await expect(dialog.locator('#locale-select')).toHaveValue(target);
+      await expect(dialog.locator('#settings-title')).toHaveText(target === 'en' ? 'Game settings' : '遊戲設定');
+      await expect(choices).toBeHidden();
+      await expect(dialog).toBeVisible();
+      expect(await pane.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      await done.click();
+      await expect(page.locator('#settings-button')).toBeFocused();
+    });
+  });
+}

@@ -110,7 +110,7 @@
   }
 }
 
-#settings-panel .settings-content :is(.controls-section, .vfx-settings, .audio-channel) {
+#settings-panel .settings-content :is(.controls-section, .settings-option-group, .audio-channel) {
   margin: 8px 0 0;
   padding: var(--dialog-pad);
   border: 1px solid var(--dialog-rule);
@@ -118,12 +118,31 @@
   background: var(--dialog-depth);
   box-shadow: var(--dialog-bevel);
 }
-#settings-panel .controls-section h3 {
-  margin: 0 6px 5px;
+#settings-panel :is(.controls-section, .settings-option-group) > h4 {
+  margin: 0 0 4px;
   color: var(--dialog-cool);
-  font-size: 15px;
+  font: 750 14px/1.3 system-ui, sans-serif;
+  overflow-wrap: anywhere;
 }
-#settings-panel :is(.controls-note, .vfx-settings > small) { color: var(--dialog-text-muted); }
+#settings-panel :is(.controls-note, .settings-option-help) { color: var(--dialog-text-muted); }
+#settings-panel .controls-note { font-size: 12px; line-height: 1.45; }
+.settings-action-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 144px), 1fr));
+  align-items: stretch;
+  gap: 5px;
+}
+#settings-panel .settings-action-row > :is(button, label) {
+  min-width: 0;
+  margin: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#settings-panel .settings-action-row .ghost-setting {
+  padding-inline: 8px;
+  border: 1px solid var(--dialog-rule);
+  border-radius: var(--dialog-round);
+}
 #settings-panel .controls-choice {
   min-width: 0;
   padding: 4px;
@@ -140,34 +159,95 @@
   box-shadow: var(--dialog-bevel);
   overflow-wrap: anywhere;
 }
-#settings-panel .vfx-settings > label:not(.vfx-range) {
-  border-bottom: 1px solid #85a9bf29;
+body:is([data-phase="countdown"], [data-phase="racing"]) #settings-panel .settings-option-group > label:has(> .custom-select) {
+  display: none;
+}
+#settings-panel .settings-option-group { min-width: 0; }
+#settings-panel .settings-option-group > label {
   font-size: 13px;
   padding-block: 4px;
 }
-#settings-panel .vfx-settings > small { margin-block: 5px; }
-#settings-panel .vfx-heading { gap: 4px; padding-bottom: 11px; }
-#settings-panel .vfx-heading > span { font-size: 10px; }
-#settings-panel .audio-head { justify-content: flex-start; padding: 0; }
-#settings-panel .audio-channel { gap: 3px; padding: 5px 8px 0; }
-#settings-panel .audio-channel .setting { gap: 8px; padding-inline: 5px; font-size: 14px; }
+#settings-panel .settings-option-group > label + label { border-top: 1px solid #85a9bf29; }
+#settings-panel .settings-option-group > label > span { min-width: 0; overflow-wrap: anywhere; }
+#settings-panel .settings-option-help {
+  display: block;
+  margin: 0 0 7px;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.settings-section-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+}
+#settings-panel .settings-section-head .mute-all { margin: 0; padding: 4px 10px; max-width: 135px; }
+#settings-panel .settings-content .audio-channel {
+  grid-template-columns: minmax(0, 1fr) minmax(72px, .85fr);
+  align-items: center;
+  gap: 4px 8px;
+  margin-block-start: 7px;
+  padding: 2px 7px;
+}
+#settings-panel .audio-channel .setting { gap: 5px; padding-inline: 5px; font-size: 14px; }
 #settings-panel .audio-channel .setting > span[data-i18n] { min-width: 0; overflow-wrap: anywhere; }
 #settings-panel .audio-channel b { white-space: nowrap; font-size: 11px; letter-spacing: .03em; }
 #settings-panel .audio-channel [aria-checked="false"] > [data-art-icon] { opacity: .45; }
-#settings-panel .audio-channel input[type="range"] { min-height: 44px; margin-inline: 4px; }
+#settings-panel .audio-channel input[type="range"] { min-height: 44px; width: 100%; min-width: 0; margin: 0; }
+@container (width < 264px) {
+  #settings-panel .settings-content .audio-channel { grid-template-columns: minmax(0, 1fr); }
+  #settings-panel .settings-section-head .mute-all { max-width: 96px; }
+}
 #settings-panel .settings-language-choice {
   display: flex;
   align-items: center;
   gap: 9px;
 }
-#settings-panel .settings-language-choice .custom-select { flex: 1; max-width: 260px; }
-#settings-panel .settings-language-choice .custom-select > button[role="combobox"] {
-  --select-icon: none;
-  --select-icon-padding: 12px;
+#settings-panel .settings-language-choice .custom-select { flex: 1; max-width: 360px; }
+#settings-panel .settings-language-choice .custom-select > button[role="combobox"] { width: 100%; }
+#settings-panel .custom-select [role="option"] {
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+#settings-panel .custom-select [role="option"][aria-selected="true"] {
+  border-inline-start: 2px solid currentColor;
+}
+#settings-panel .vfx-tuning {
+  margin-block: 10px;
+  padding-inline: 10px;
+  border: 1px solid var(--dialog-rule);
+  border-radius: var(--dialog-round);
+  background: var(--dialog-button);
+}
+#settings-panel .vfx-tuning > summary {
+  align-items: center;
+  min-height: 44px;
+  gap: 6px;
+  padding: 5px 0;
+  border-top: 0;
+  font-weight: 700;
+}
+#settings-panel .vfx-tuning > label:not([hidden]) {
+  border-top: 1px solid #85a9bf29;
+  font-size: 13px;
+}
+#settings-panel :is(.vfx-range, .controls-range) input[type="range"] { min-height: 44px; }
+#settings-panel .vfx-settings .custom-select {
+  width: clamp(104px, 49%, 205px);
+}
+#settings-panel .vfx-settings .custom-select > button {
+  width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (forced-colors: active) {
+  #settings-panel .custom-select [role="option"][aria-selected="true"] { color: Highlight; }
 }
 @container (max-width: 320px) {
-  #settings-panel .vfx-settings .custom-select { width: min(125px, 51%); }
-  #settings-panel .settings-content .controls-section { padding-inline: 7px; }
+  #settings-panel .settings-content :is(.controls-section, .settings-option-group) { padding-inline: 7px; }
 }
 @media (hover: hover) and (pointer: fine) {
   #settings-panel :is(.controls-reset, .controls-choice, .mute-all, #vfx-reset, .hud-default):not(:disabled):hover {
@@ -274,9 +354,15 @@
 @container settings-board (width <= 540px) or (height <= 410px) {
   #settings-panel .dialog-section-intro { padding-block-end: 4px; margin-block-end: 7px; }
   #settings-panel .dialog-section-intro p { margin-block-start: 3px; }
-  #settings-panel .vfx-heading { gap: 0; padding-block: 4px; }
-  #settings-panel .vfx-heading > :is(span, strong) { display: none; }
 }
+@container settings-board (height < 275px) {
+  #settings-panel .settings-section-head .dialog-section-intro { padding-block-end: 1px; margin-block-end: 3px; }
+  #settings-panel .settings-content .settings-driving-quick { padding-block: 5px; margin-block-start: 4px; }
+  #settings-panel .settings-driving-quick .settings-action-row {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  }
+}
+
 /* Keep context behind Settings without competing with its content. The dialog
    stays in the browser's native top layer; no z-index escalation or second gear. */
 @media (forced-colors: none) {

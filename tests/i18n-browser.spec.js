@@ -197,7 +197,7 @@ for (const [vpName, viewport, hasTouch] of VIEWPORTS) for (const [locale, system
       await check(cx, 'audio-panel');
       // Volume sliders and Mute all: the visible label and each slider's accessible name come from the active catalog.
       const L = CATALOGS[cx.locale];
-      expect.soft(await page.locator('#settings-panel .audio-head > span').textContent(), `${cx.id} audio heading`).toBe(L['audio.head']);
+      expect.soft(await page.locator('#settings-label-audio').textContent(), `${cx.id} audio heading`).toBe(L['audio.head']);
       expect.soft(await page.locator('#mute-all > span').textContent(), `${cx.id} mute all`).toBe(L['audio.muteAll']);
       for (const kind of ['music', 'sfx']) {
         expect.soft(await page.locator(`[data-audio="${kind}"] > span`).textContent(), `${cx.id} ${kind} label`).toBe(L[`audio.${kind}`]);

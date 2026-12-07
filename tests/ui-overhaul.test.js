@@ -103,7 +103,8 @@ test('home settings use one modal with all four sections and no separate VFX or 
     assert.ok(settings.includes(section), section);
   const app = source('App.vue');
   assert.doesNotMatch(app, /class="aero-tools"/);
-  assert.match(app, /<template #display>[\s\S]*id="vfx-panel"/);
+  assert.match(app, /<template #display><DisplaySettings/);
+  assert.match(source('DisplaySettings.vue'), /id="vfx-panel"/);
 });
 
 test('classic results reveal driving score and scoring rules without a disclosure', () => {

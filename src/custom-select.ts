@@ -16,11 +16,13 @@ export function customSelect(select: HTMLSelectElement): () => void {
   const id = `select-${++count}`;
   const accessibleName = (): string => select.getAttribute('aria-label') ?? select.closest('label')?.firstChild?.textContent?.trim() ?? '';
   const name = accessibleName();
+  const description = select.getAttribute('aria-describedby');
   const box = document.createElement('span');
   box.className = 'custom-select';
   const button = document.createElement('button');
   const list = document.createElement('ul');
   for (const [key, value] of Object.entries({ type: 'button', role: 'combobox', 'aria-label': name, 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-controls': `${id}-list` })) button.setAttribute(key, value);
+  if (description) button.setAttribute('aria-describedby', description);
   Object.assign(list, { id: `${id}-list`, hidden: true });
   list.setAttribute('role', 'listbox');
   list.setAttribute('data-scroll-cue', '');
