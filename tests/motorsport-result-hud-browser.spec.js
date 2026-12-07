@@ -3,6 +3,7 @@ import { test } from './helpers/gameplay-browser.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { waitForWorldFrame } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
+import { clickLobbyOption } from './helpers/home-lobby.js';
 
 for (const [width, height, hasTouch, locale] of [
   [1440, 900, false, 'en'], [844, 390, true, 'zh-TW'], [320, 568, true, 'zh-TW'], [390, 844, true, 'zh-TW'],
@@ -26,6 +27,7 @@ for (const [width, height, hasTouch, locale] of [
       });
       await expect(page.locator('body')).toHaveAttribute('data-phase', 'finished');
       await expect(page.locator('#result-stats')).toBeVisible();
+      await expect(page.locator('#result-stats > div:first-child strong')).toHaveText('8 / 8');
       if (width !== 320) {
         const labelInsets = await page.locator('#result-stats > div').evaluateAll(cards => cards.map(card => {
           const label = card.querySelector('span');
@@ -100,5 +102,41 @@ test.describe('next race action in phone portrait', () => {
     await next.tap();
     await expect.poll(() => page.evaluate(() => window.gameplay.race.trackId)).toBe('neon');
     await expect(page.locator('body')).toHaveAttribute('data-phase', /countdown|racing/);
+  });
+});
+
+
+test.describe('Neon finish recovery placement', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block', reducedMotion: 'reduce' });
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('skyline-rush-unlocked', '["coast","neon"]'));
+  });
+
+  test('shows a third-place finish and bronze instead of a victory after a zero-travel finish frame', async ({ gameplayPage: page }, info) => {
+    test.setTimeout(ciTimeout(65_000));
+    await selectLocale(page, 'zh-TW');
+    await clickLobbyOption(page, '[data-track="neon"]');
+    await waitForWorldFrame(page);
+    await page.locator('#start-button').click();
+    await page.evaluate(() => { window.gameplay.race.countdown = .01; });
+    await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
+    await page.evaluate(async () => {
+      const { requestRaceReset } = await import('/src/game.js');
+      const { race } = window.gameplay;
+      race.elapsed = 125.39;
+      race.player.distance = race.length;
+      for (const [index, time] of [121, 124].entries()) {
+        Object.assign(race.rivals[index], { distance: race.length + 5, finishTime: time, speed: 0 });
+      }
+      if (!requestRaceReset(race)) throw new Error('Expected recovery at the finish boundary');
+    });
+    await expect(page.locator('#result-stats > div:first-child strong')).toHaveText('3 / 8');
+    await expect(page.locator('#overlay-title')).toHaveAttribute('data-outcome', 'complete');
+    await expect(page.locator('#result-stats')).toContainText('銅牌');
+    await expect(page.locator('#result-stats .result-trophy-art')).toHaveAttribute('src', /trophy-bronze@3x/);
+    expect(await page.evaluate(() => Number.isFinite(window.gameplay.race.result.time))).toBe(true);
+    if (process.env.OVERLAY_CLEARANCE_SHOTS) await page.screenshot({
+      path: info.outputPath('neon-third-place.png'), animations: 'disabled', scale: 'css',
+    });
   });
 });

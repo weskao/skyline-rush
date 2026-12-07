@@ -404,7 +404,7 @@ export function stepRace(race, input, dt) {
   }
 
   stepRaceWorld(race, dt);
-  if (car.recovery) return finishRecoveryFrame(race, dt);
+  if (car.recovery) return finishRecoveryFrame(race, dt, previousDistance);
   resolvePlayerContacts(race, previousDistance, previousX, lateralPosition, roofHit || portalHit, section, nitro);
   for (const traffic of race.traffic) {
     const gap = traffic.distance - traffic.speed * dt - previousDistance;
