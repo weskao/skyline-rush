@@ -263,6 +263,42 @@ test('a desktop poster grows in the shelf and keeps its neighbors and action doc
   await expect(dialog.locator('[data-track-expanded]')).toHaveCount(0);
 });
 
+test('category tabs restore the selected poster at its final width and focus position without replaying motion', async ({ page }) => {
+  test.setTimeout(ciTimeout(65_000));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', comfortable: false })));
+  const { chooser, shelf } = await openGallery(page);
+  const canyon = chooser.locator('.track-card-select[data-track="canyon"]');
+  const all = chooser.locator('[data-track-filter="all"]');
+  const city = chooser.locator('[data-track-filter="city"]');
+  const desert = chooser.locator('[data-track-filter="desert"]');
+  const shell = canyon.locator('..');
+  await canyon.click();
+  await expect(shelf).not.toHaveAttribute('data-track-gliding', '');
+  const chosenSize = (await shell.boundingBox()).width;
+  const footer = chooser.locator('#track-choose-selection');
+  const staged = await footer.textContent();
+  await city.click();
+  await expect(canyon).toBeHidden();
+  await expect(footer).toHaveText(staged);
+  await desert.press('Enter');
+  await expect(desert).toBeFocused();
+  await expect(canyon).toHaveAttribute('aria-pressed', 'true');
+  await expect(shell).toHaveAttribute('data-track-expanded', 'wide');
+  await expect(shelf).not.toHaveAttribute('data-track-gliding', '');
+  await expect(canyon).not.toHaveAttribute('data-track-rim', /./);
+  expect((await shell.boundingBox()).width).toBeCloseTo(chosenSize, 0);
+  expect(await aligned(canyon, 'x')).toBe(true);
+  expect(await shell.evaluate(node => node.getAnimations().length)).toBe(0);
+  await all.click();
+  await expect(all).toBeFocused();
+  await expect(canyon).toHaveAttribute('aria-pressed', 'true');
+  expect(await aligned(canyon, 'x')).toBe(true);
+  await expect(footer).toHaveText(staged);
+  await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track', 'coast');
+});
+
 test('the desktop focus follows a poster whose layout settles after its scroll easing', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });

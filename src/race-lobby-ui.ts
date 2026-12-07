@@ -128,17 +128,25 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
   const cards = Array.from(dialog.querySelectorAll<HTMLButtonElement>('.track-card-select'));
   const filters = Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-track-filter]'));
   let filter: TrackGalleryFilter = 'all';
+  let pending: HTMLButtonElement | undefined;
+  const availableFilters = () => wide.matches && !document.body.hasAttribute('data-fold-axis');
   function showFilters(next: TrackGalleryFilter) {
     if (next === filter) return;
     filter = next;
+    const restore = dialog.open && availableFilters();
+    dialog.toggleAttribute('data-track-filter-restoring', restore);
     for (const chip of filters) setAttributeIfChanged(chip, 'aria-pressed', String(chip.dataset.trackFilter === next));
     for (const card of cards) card.parentElement!.hidden = !matchesTrackGalleryFilter(trackId(card), next);
-    // Filtering is browsing, not staging; keep the current preview and pack action.
+    // Filtering never stages a different course or replays a selection effect.
     trackFocus.clear();
     list.scrollLeft = 0;
+    if (pending) {
+      delete pending.dataset.trackRim;
+      if (restore && !pending.parentElement?.hidden) trackFocus.restore(pending);
+    }
     browse.sync();
+    dialog.removeAttribute('data-track-filter-restoring');
   }
-  const availableFilters = () => wide.matches && !document.body.hasAttribute('data-fold-axis');
   const syncFilterSurface = () => {
     if (!availableFilters()) {
       trackFocus.clear();
@@ -179,7 +187,6 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     for (const control of lockedControls) control.inert = locked;
     if (locked) progress.focus({ preventScroll: true });
   }
-  let pending: HTMLButtonElement | undefined;
   let trackToApply: string | null = null;
   let stageVersion = 0;
   const navigation = dialogNavigation(dialog, undefined, () => {

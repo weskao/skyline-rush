@@ -127,10 +127,10 @@ export function setupTrackGalleryFocus(dialog: HTMLDialogElement, list: HTMLElem
     if (!frameId) frameId = window.requestAnimationFrame(tick);
   }
 
-  function reveal(card: HTMLButtonElement, anchor: TrackAnchor, animate = true, expanding = false): boolean {
+  function reveal(card: HTMLButtonElement, anchor: TrackAnchor, animate = true, expanding = false, focus = true): boolean {
     const shell = card.parentElement;
-    if (!desktop.matches || !canMove() || !shell || shell.hidden) return false;
-    card.focus({ preventScroll: true });
+    if ((focus && !desktop.matches) || !canMove() || !shell || shell.hidden) return false;
+    if (focus) card.focus({ preventScroll: true });
     const horizontal = wide.matches;
     const target = () => {
       const max = extent(horizontal);
@@ -158,10 +158,16 @@ export function setupTrackGalleryFocus(dialog: HTMLDialogElement, list: HTMLElem
     return true;
   }
 
+  function restore(card: HTMLButtonElement): void {
+    expand(card, true);
+    // Restore layout focus, not DOM focus: keyboard users stay on the category.
+    reveal(card, 'center', false, false, false);
+  }
+
   function browse(direction: number): void {
     if (!canMove() || !wide.matches) return;
     const position = clamp(offset(true) + direction * Math.round(size(true) * .75), extent(true));
     move(true, () => position, true);
   }
-  return { clear, expand, reveal, browse };
+  return { clear, expand, reveal, restore, browse };
 }

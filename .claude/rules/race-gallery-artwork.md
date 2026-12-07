@@ -83,3 +83,8 @@ paths:
   synthetic confirmation, or second interactive control. Keep the selection
   glyph centered inside the border treatment with a system-color fallback.
   Honor reduced motion, Comfort and VFX Off without suppressing selection.
+- A category change is browsing, not a new pick. If the staged poster is in
+  the new shelf, render its settled size and center it within the available
+  scroll range on the first frame. Keep keyboard focus on the category and
+  do not replay the rim or reveal. If the poster is filtered out, keep its
+  staging, briefing, and download action; never pick another as a side effect.

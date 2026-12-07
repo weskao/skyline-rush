@@ -113,6 +113,10 @@
   }
 }
 
+/* Category changes reveal the settled selection, never a new width animation. */
+#track-chooser[open][data-track-filter-restoring] .track-select .track-card-shell,
+#track-chooser[open][data-track-filter-restoring] .track-select .track-preview img { transition: none; animation: none; }
+
 /* Compact grids keep stable tap targets. Instead of moving their neighbors,
    pull back the cover crop to reveal more of the same panorama. */
 @media (forced-colors: none) {
