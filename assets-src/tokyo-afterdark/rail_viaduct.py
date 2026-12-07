@@ -7,6 +7,7 @@ Within |x| <= 12.5 the deck's top stays at 8.40-8.55 (drivable-structures.md): s
 from kit_pieces import DARK, GLASS, METAL, RED, STONE, WARM, YELLOW, panel
 
 CONCRETE, PALE = "969b9e", "8a9096"
+GIRDER, MAST = "41594f", "4f5a66"  # painted steel girder green and galvanised mast grey (rail-overpass-reference.png)
 DECK_TOP, SLAB_TOP, RAIL_TOP = 8.40, 8.44, 8.55
 TRACKS = (-3, 3)
 GAUGE = 1.49
@@ -72,6 +73,29 @@ def rail_span_detail(piece):
     for y in (-4.67, 4.67):
         piece.box((0, y, 6.79), (25, .3, .25), DARK)
     piece.box((0, 13.95, DECK_TOP + .005), (24, .1, .01), METAL)
+    # rail-overpass-reference.png: a painted steel plate girder on each deck edge and overhead-line masts on the parapet.
+    # All of it stays inside rail_span's own plan (|x| <= 17.67) and outside the running lanes (|x| > 12.5).
+    for side in (-1, 1):
+        girder = [(17.36, 6.72), (17.62, 6.72), (17.62, 6.82), (17.43, 6.82), (17.43, 7.86), (17.36, 7.86)]
+        piece.extrude([(side * a, b) for a, b in girder], -14, 14, GIRDER, caps=False)
+        for y in (-7, 0, 7):  # web stiffeners: outer face and both cheeks, the web hides the fourth
+            a, b = side * 17.43, side * 17.6
+            rib = [(a, y - .04, 6.82), (b, y - .04, 6.82), (b, y + .04, 6.82), (a, y + .04, 6.82),
+                   (a, y - .04, 7.86), (b, y - .04, 7.86), (b, y + .04, 7.86), (a, y + .04, 7.86)]
+            faces = [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6)]
+            piece.add(rib, faces if side > 0 else [face[::-1] for face in faces], GIRDER)
+        piece.box((side * 17.25, 0, 13.25), (.2, .2, 7.5), MAST, caps=False)
+        piece.box((side * 17.25, 0, 17.005), (.2, .2, .01), MAST)
+        piece.beam((side * 17.25, 0, 16.3), (side * 14.2, 0, 16.3), .12, MAST)
+
+
+def rail_span_lights(piece):
+    """High underpass downlights in the rail_span frame, one amber batch (station-underpass.png): flat panels under the
+    soffit between the girders, above the girder flanges (6.45), so the ceiling a car meets is unchanged."""
+    for x in (-5.5, 0, 5.5):
+        for y in (-7, 7):
+            piece.add([(x - 1.1, y - .35, 6.84), (x - 1.1, y + .35, 6.84), (x + 1.1, y + .35, 6.84), (x + 1.1, y - .35, 6.84)],
+                      [(0, 1, 2, 3)], WARM, 2)
 
 
 def rail_span_portal(piece):

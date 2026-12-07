@@ -1,5 +1,5 @@
-import { clickLobbyOption } from './helpers/home-lobby.js';
 import { test } from './helpers/gameplay-browser.js';
+import { frames, hold, raceTokyo } from './helpers/tokyo-race.js';
 import { expect } from '@playwright/test';
 import { saveArtifact } from './helpers/artifact.js';
 import { ciTimeout } from './helpers/ci.js';
@@ -12,31 +12,6 @@ import { TOKYO_BRANCH_LANE, TOKYO_SHORTCUTS } from '../src/tokyo-shortcuts.ts';
 // physics holds the car on is the surface drawn under it (kit GLB and fallback), the train on it is solid, and the
 // camera looks where the car will be at the end of a Tokyo branch and past the rejoin.
 const DECK = TOKYO_TRAIN.height, [nose] = tokyoTrainParts(), [branch] = TOKYO_SHORTCUTS;
-
-/** `quality` pins a graphics tier; without it the suite's Low start applies (the lightweight scene: fallback deck). */
-async function raceTokyo(page, quality) {
-  await page.evaluate(tier => {
-    localStorage.setItem('skyline-rush-unlocked', JSON.stringify(['tokyo']));
-    if (tier) localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: tier, preset: 'cinematic', enabled: true }));
-  }, quality);
-  await page.reload();
-  if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
-  await clickLobbyOption(page, '[data-track="tokyo"]');
-  await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).not.toHaveText('READY', { timeout: ciTimeout(15_000) });
-  await expect(page.locator('#countdown')).toBeHidden({ timeout: ciTimeout(30_000) }); // High holds the grid while the kit loads
-  await page.evaluate(() => { const { race } = window.gameplay; race.traffic = []; race.pickups = []; race.rings = []; });
-}
-
-/** Puts the car in `state` and re-applies only `keep` each frame, so everything else stays the simulation's. */
-const hold = (page, state, keep = ['distance', 'x', 'speed']) => page.evaluate(({ state, keep }) => {
-  cancelAnimationFrame(window.deckPin);
-  const { race } = window.gameplay;
-  Object.assign(race.player, { tokyoShortcut: undefined, verticalSpeed: 0, ...state });
-  const pin = () => { if (race.phase === 'racing') for (const key of keep) race.player[key] = state[key]; window.deckPin = requestAnimationFrame(pin); };
-  pin();
-}, { state, keep });
-const frames = (page, count) => page.evaluate(async n => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); }, count);
 
 /** Metres from the car's origin down to the first drawn surface below it, and that surface's name. */
 const surfaceBelow = page => page.evaluate(async () => {
