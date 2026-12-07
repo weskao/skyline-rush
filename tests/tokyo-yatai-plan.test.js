@@ -1,0 +1,105 @@
+// Where Tokyo's street vendors and local props stand: a pure plan, checked against the real layout and road.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { RACE_TRACKS } from '../src/race-tracks.ts';
+import { profileRoad } from '../src/track-profile-road.ts';
+import { blocksTokyoShortcut } from '../src/tokyo-shortcuts.ts';
+import { TOKYO_SIDE_STREETS } from '../src/tokyo-layout.ts';
+import { tokyoLayout } from '../src/tokyo-clearance.ts';
+import { TOKYO_FOOTPRINTS } from '../src/tokyo-footprints.ts';
+import { clashDepth, footprintBoxes, placedSlabs, TOKYO_CLASH_TOLERANCE } from '../src/tokyo-clash.ts';
+import { TOKYO_SPECIES, TOKYO_STALLS, TOKYO_STALL_FAR } from '../src/tokyo-yatai-manifest.ts';
+import { TOKYO_YATAI_BOXES, TOKYO_YATAI_SPANS, tokyoYataiPlan } from '../src/tokyo-yatai-plan.ts';
+
+const plan = tokyoYataiPlan();
+const side = item => Math.sign(item.lateral);
+const slabsOf = item => placedSlabs(item, TOKYO_YATAI_BOXES[item.node]);
+
+test('the plan is deterministic and built once', () => {
+  assert.equal(tokyoYataiPlan(), plan);
+  assert.ok(plan.length > 120, `${plan.length} items`);
+  assert.deepEqual(plan.map(item => item.at), [...plan.map(item => item.at)].sort((a, b) => a - b), 'sorted by distance');
+});
+
+test('every item is a known node with a finite pose and a scale above zero', () => {
+  const known = new Set([...TOKYO_SPECIES, ...TOKYO_STALLS]);
+  for (const item of plan) {
+    assert.ok(known.has(item.node), item.node);
+    assert.ok(Number.isFinite(item.at) && Number.isFinite(item.lateral) && Number.isFinite(item.yaw ?? 0), JSON.stringify(item));
+    assert.ok(item.scale.every(n => n > 0), JSON.stringify(item));
+  }
+});
+
+test('every species and both stalls are used, and a stall has a far node', () => {
+  const used = new Set(plan.map(item => item.node));
+  for (const node of [...TOKYO_SPECIES, ...TOKYO_STALLS]) assert.ok(used.has(node), `${node} is never placed`);
+  for (const item of plan.filter(item => TOKYO_STALLS.includes(item.node))) assert.equal(item.far, TOKYO_STALL_FAR[item.node]);
+  assert.ok(plan.filter(item => TOKYO_STALLS.includes(item.node)).length >= 50);
+});
+
+test('nothing stands in a tunnel, the crossing, the plaza, the worksite, the station, the rail line or either end', () => {
+  const length = RACE_TRACKS.tokyo.length;
+  for (const item of plan) {
+    for (const [from, to] of TOKYO_YATAI_SPANS) assert.ok(item.at < from || item.at > to, `${item.node} at ${item.at} inside ${from}-${to}`);
+    assert.ok(item.at > 120 && item.at < length - 150, `${item.node} at ${item.at} near an end`);
+  }
+  for (const { from, to } of TOKYO_SIDE_STREETS) assert.ok(plan.every(item => Math.abs(item.at - (from + to) / 2) > 20));
+});
+
+test('a stall faces the road from the pavement, clear of the lane the car can reach', () => {
+  for (const item of plan.filter(item => TOKYO_STALLS.includes(item.node))) {
+    assert.ok(Math.abs(Math.abs(item.yaw + side(item) * Math.PI / 2)) < 1e-9, `yaw ${item.yaw} on side ${side(item)}`);
+    const front = Math.abs(item.lateral) - 1.3 * item.scale[2]; // the stall's own front reaches 1.24 m (measured on the GLB)
+    assert.ok(front >= 13.2, `front edge at ${front} m of a 11.05 m car reach`);
+    assert.ok(Math.abs(item.lateral) <= 17.2, `${item.lateral} m is off the pavement`);
+  }
+});
+
+test('nothing stands in a shortcut corridor', () => {
+  const road = profileRoad('tokyo');
+  for (const item of plan) {
+    const [x, z] = road.point(item.at, item.lateral);
+    assert.ok(!blocksTokyoShortcut(x, z, 2), `${item.node} at ${item.at}`);
+  }
+});
+
+test('nothing cuts into the kit layout, another vendor prop or a high-rise on any side', () => {
+  const kit = tokyoLayout().filter(item => TOKYO_FOOTPRINTS[item.piece]);
+  const hosts = new Set(plan.map(item => item.host).filter(Boolean));
+  const mine = plan.map(slabsOf);
+  for (const [i, item] of plan.entries()) {
+    for (const other of kit) {
+      if (other === item.host || Math.abs(other.at - item.at) > 40) continue;
+      assert.ok(clashDepth(mine[i], placedSlabs(other, footprintBoxes(other.piece))) <= TOKYO_CLASH_TOLERANCE,
+        `${item.node} at ${item.at} cuts into ${other.piece} at ${other.at}`);
+    }
+    for (let j = i + 1; j < plan.length && plan[j].at - item.at < 12; j++) {
+      assert.ok(clashDepth(mine[i], mine[j]) <= TOKYO_CLASH_TOLERANCE, `${item.node} and ${plan[j].node} at ${item.at}`);
+    }
+  }
+  assert.ok(hosts.size > 10, 'wall props name the house they hang on');
+});
+
+test('neighbours of one species differ: a row cycles variants, yaw and scale', () => {
+  for (const node of TOKYO_STALLS) {
+    const row = plan.filter(item => item.node === node);
+    const scales = new Set(row.map(item => item.scale[0].toFixed(2)));
+    assert.ok(scales.size >= 3, `${node} has ${scales.size} scales`);
+  }
+  const vending = plan.filter(item => item.node.startsWith('vending_machine'));
+  assert.ok(new Set(vending.map(item => item.node)).size >= 2);
+  for (const species of ['potted_plant', 'shop_sign', 'paper_lantern']) {
+    const names = new Set(plan.filter(item => item.node.startsWith(species)).map(item => item.node));
+    assert.ok(names.size >= 2, `${species} has ${names.size} variants`);
+  }
+});
+
+test('an outdoor unit or a shop sign hangs on its house wall, a vending machine or plant stands on the ground', () => {
+  for (const item of plan.filter(item => item.node === 'ac_unit' || item.node.startsWith('shop_sign'))) {
+    assert.ok(item.host, `${item.node} at ${item.at} has no host`);
+    assert.ok((item.height ?? 0) >= 2.6, `${item.node} at ${item.at} hangs at ${item.height}`);
+  }
+  for (const item of plan.filter(item => item.node.startsWith('vending_machine') || item.node.startsWith('potted_plant'))) {
+    assert.ok(!item.host && (item.height ?? 0) === 0, `${item.node} at ${item.at}`);
+  }
+});
