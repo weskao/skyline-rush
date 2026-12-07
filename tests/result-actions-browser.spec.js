@@ -106,6 +106,8 @@ for (const [name, viewport, hasTouch] of [
 
   // Podium NEXT is viewport-independent; its unlock/hidden logic lives in race-results.test.js.
   if (name === 'phone') test('a podium finish offers NEXT straight into the newly unlocked track', async ({ gameplayPage: page }) => {
+    // Geometry and navigation, not the finish-cut timing, are under test here.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await finishRace(page);
     const trophy = page.locator('#result-stats .result-trophy-art');
     await expect(trophy).toBeVisible();
@@ -114,8 +116,12 @@ for (const [name, viewport, hasTouch] of [
     await expect(trophy).toHaveJSProperty('naturalHeight', 288);
     await expect(trophy).toHaveAttribute('width', '96');
     await expect(trophy).toHaveAttribute('height', '96');
-    // The .52s reward-podium-reveal scales the art in; judge its settled 1x size, not a mid-animation frame.
-    await expect.poll(async () => (await trophy.boundingBox()).width).toBe(96);
+    // Portrait uses a compact 84px medal above the stats; the 96px markup still
+    // declares the native 1x asset size. Check the settled art on both axes.
+    await expect.poll(async () => {
+      const { width, height } = await trophy.boundingBox();
+      return [width, height];
+    }).toEqual([84, 84]);
     await expect(page.locator('#result-stats')).toContainText('Placement badge (display only)');
     const next = page.locator('#next-button');
     await expect(next).toBeVisible();

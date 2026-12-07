@@ -296,39 +296,37 @@ test.describe('landscape track cards show the whole card', () => {
 
   test('route, name and KM row fit inside each card at 743x340 844x390 932x430, collapsed and expanded', async ({ page }) => {
     test.setTimeout(ciTimeout(60000));
-    await page.goto('/');
+    await gotoHome(page);
     const toggle = page.locator('#lobby-tracks-toggle');
     await expect(toggle).toBeVisible();
     for (const [width, height] of [[743, 340], [844, 390], [932, 430]]) {
       await resizeTo(page, width, height);
-      for (const expanded of ['false', 'true']) {
-        if (await toggle.getAttribute('aria-expanded') !== expanded) await toggle.click();
-        await expect(toggle).toHaveAttribute('aria-expanded', expanded);
-        if (expanded === 'false') {
-          await expect(page.locator('#lobby-track-options')).toBeHidden();
-          await expect(page.locator('#lobby-race-distance')).toBeVisible();
-          continue;
-        }
-        await settled(page.locator('[data-track="coast"] .route-overview'));
-        const { cards, footerTop } = await page.evaluate(() => {
-          const box = el => el.getBoundingClientRect();
-          const cards = [...document.querySelectorAll('.track-select .track-card-select')].slice(0, 2).map(button => {
-            const card = box(button), sky = box(button.querySelector('.track-preview'));
-            const route = box(button.querySelector('.track-route-map')), km = box(button.querySelector(':scope > span:last-child'));
-            return { bottom: card.bottom, skyHeight: sky.height, cardHeight: card.height, routeHeight: route.height, km: km.bottom, kmHeight: km.height };
-          });
-          return { cards, footerTop: box(document.querySelector('.track-chooser-footer')).top };
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.locator('#lobby-track-options')).toBeHidden();
+      await expect(page.locator('#lobby-race-distance')).toBeVisible();
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await settled(page.locator('[data-track="coast"] .route-overview'));
+      const { cards, footer } = await page.evaluate(() => {
+        const box = el => el.getBoundingClientRect();
+        const cards = [...document.querySelectorAll('.track-select .track-card-select')].slice(0, 2).map(button => {
+          const card = box(button), sky = box(button.querySelector('.track-preview'));
+          const route = box(button.querySelector('.track-route-map')), km = box(button.querySelector(':scope > span:last-child'));
+          return { right: card.right, bottom: card.bottom, skyHeight: sky.height, cardHeight: card.height, routeHeight: route.height, km: km.bottom, kmHeight: km.height };
         });
-        for (const [i, c] of cards.entries()) {
-          const at = `${width}x${height} expanded=${expanded} card ${i}`;
-          expect(c.skyHeight, `${at}: sky / teaser art shrunk to an unreadable strip`).toBeGreaterThanOrEqual(c.cardHeight - 4);
-          expect(c.routeHeight, `${at}: route box too short to read`).toBeGreaterThanOrEqual(36);
-          expect(c.kmHeight, `${at}: KM row collapsed`).toBeGreaterThan(8);
-          expect(c.km, `${at}: KM row cut off`).toBeLessThanOrEqual(c.bottom - 2);
-          expect(c.bottom, `${at}: confirmation bar covers the first card row`).toBeLessThanOrEqual(footerTop);
-        }
-        await page.locator('#track-choose-close').click();
+        return { cards, footer: box(document.querySelector('.track-chooser-footer')).toJSON() };
+      });
+      for (const [i, c] of cards.entries()) {
+        const at = `${width}x${height} open Atlas card ${i}`;
+        expect(c.skyHeight, `${at}: sky / teaser art shrunk to an unreadable strip`).toBeGreaterThanOrEqual(c.cardHeight - 4);
+        expect(c.routeHeight, `${at}: route box too short to read`).toBeGreaterThanOrEqual(36);
+        expect(c.kmHeight, `${at}: KM row collapsed`).toBeGreaterThan(8);
+        expect(c.km, `${at}: KM row cut off`).toBeLessThanOrEqual(c.bottom - 2);
+        expect(c.right <= footer.left + 1 || c.bottom <= footer.top + 1,
+          `${at}: confirmation dock covers the first card row`).toBe(true);
       }
+      await page.locator('#track-choose-close').click();
+      await expect(page.locator('#track-chooser')).toBeHidden();
     }
   });
 });

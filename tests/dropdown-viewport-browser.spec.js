@@ -90,12 +90,20 @@ for (const [name, width, height, segments] of layouts) {
       const tabs = page.locator('.settings-sections');
       const display = tabs.getByRole('button', { name: 'Display & HUD' });
       if (process.env.UI_OVERHAUL_SHOTS) await page.screenshot({ path: info.outputPath('settings.png') });
-      await expect(tabs.locator('button svg[aria-hidden="true"]')).toHaveCount(4);
-      await expect(tabs).toHaveCSS('row-gap', /^(8|10)px$/);
+      const artwork = tabs.locator('button > [data-art-icon][aria-hidden="true"] > img[data-loaded="true"]');
+      await expect(artwork).toHaveCount(4);
       await expect(display).toHaveAttribute('aria-pressed', 'true');
+      const tabBoxes = [];
       for (const tab of await tabs.getByRole('button').all()) {
         await expect(tab).toBeInViewport({ ratio: 1 });
-        expect((await tab.boundingBox()).height).toBeGreaterThanOrEqual(44);
+        const box = await tab.boundingBox();
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        for (const earlier of tabBoxes) {
+          const horizontalGap = Math.max(earlier.x - box.x - box.width, box.x - earlier.x - earlier.width);
+          const verticalGap = Math.max(earlier.y - box.y - box.height, box.y - earlier.y - earlier.height);
+          expect(Math.max(horizontalGap, verticalGap)).toBeGreaterThanOrEqual(4);
+        }
+        tabBoxes.push(box);
       }
       const camera = page.locator('[data-vfx="view"] + .custom-select');
       const trigger = camera.getByRole('combobox');
