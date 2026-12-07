@@ -3,7 +3,7 @@
 // hooks (the production bundle exposes no race state).
 // Run: node scripts/capture-tokyo-relief.mjs <before|after> [station | A2300 | name=eye>target ... | car:4100 | time:37]
 // "car:4100" holds the car there under free-camera views; "time:37" holds race time (the deck train runs on it).
-// Optional: view:desktop|portrait|landscape (phone views 390x844 / 844x390 at DPR 3, touch), tier:low|medium|high|ultra,
+// Optional: view:desktop|wide|portrait|landscape (wide 1440x900; phone views 390x844 / 844x390 at DPR 3, touch), tier:low|medium|high|ultra,
 // out:<folder relative to the repo> (default the relief-pass folder).
 // "A2300" / "B7600" put the car on that shortcut at the main-road station, chase camera as driven.
 import { createServer } from 'vite';
@@ -18,6 +18,7 @@ const folder = (text('out') ?? 'docs/designs/3d-pipeline/track-profiles/tokyo/sc
 const out = fileURLToPath(new URL(`../${folder}`, import.meta.url));
 mkdirSync(out, { recursive: true });
 const VIEWS = { desktop: { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 },
+  wide: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
   portrait: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
   landscape: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } };
 const view = VIEWS[text('view') ?? 'desktop'], tier = text('tier') ?? 'high';

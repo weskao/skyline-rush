@@ -1,6 +1,8 @@
 # Tokyo Afterdark: the Medium scenery triangle gate
 
-Status 2026-12-07: **open, owner decision needed**. No change that keeps Medium's picture closes the gap.
+Status 2026-12-07: **open**. No change that keeps Medium's picture closes the gap. The owner chose option 1 on
+2026-12-07: once the street models of that day are integrated, set the budget from the measured figure. Until that
+measurement is recorded here the gate stays red and the limit is unchanged.
 
 ## The gate
 
