@@ -68,6 +68,12 @@ export const TOKYO_SIDE_STREETS = [
   { from: 625, to: 639, side: -1 },
   { from: 781, to: 795, side: 1 },
 ] as const;
+export function clearsTokyoSideStreet(item: TokyoPlacement): boolean {
+  if (item.branch || Math.abs(item.lateral) >= 30) return true;
+  const half = 4.3 * (item.scale?.[0] ?? 1);
+  return TOKYO_SIDE_STREETS.every(mouth => mouth.side !== Math.sign(item.lateral) ||
+    item.at + half <= mouth.from || item.at - half >= mouth.to);
+}
 export const isTokyoStationDistrict = (at: number) => at >= 4750 && at <= 5400;
 export const isTokyoLandmarkDistrict = (at: number) =>
   (at >= 535 && at < 835) || (at >= 3060 && at <= 4620) ||
