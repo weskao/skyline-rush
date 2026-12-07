@@ -26,7 +26,7 @@ const triangles = (geometry: BufferGeometry) => (geometry.index?.count ?? geomet
 
 /** Instances borrow the cached GLB's geometry; only the lamp materials and the instance buffers are owned here. */
 export function createTokyoYatai() {
-  const items = tokyoYataiPlan();
+  let items: readonly YataiItem[] = []; // the plan (0.4 s once) is read when the GLB attaches
   const root = new Group();
   root.name = 'Tokyo Afterdark street vendors and props';
   root.visible = false;
@@ -35,7 +35,6 @@ export function createTokyoYatai() {
   const pools = new Map<string, Pool>();
   const lamps = new Map<Material, MeshBasicMaterial>();
   const capacity = new Map<string, number>();
-  for (const item of items) for (const name of item.far ? [item.node, item.far] : [item.node]) capacity.set(name, (capacity.get(name) ?? 0) + 1);
   let enabled = false, loaded = false, daylit = false, cell = -1, tier: Tier | '' = '';
 
   /** Emissive kit materials draw unlit at their glow; the corner colours carry the baked light and shade (3d-asset-pipeline). */
@@ -61,6 +60,9 @@ export function createTokyoYatai() {
 
   function attach(source: Object3D): void {
     source.updateMatrixWorld(true);
+    items = tokyoYataiPlan();
+    capacity.clear();
+    for (const item of items) for (const name of item.far ? [item.node, item.far] : [item.node]) capacity.set(name, (capacity.get(name) ?? 0) + 1);
     const found = new Map<string, KitMesh[]>();
     for (const name of TOKYO_YATAI_MODEL.nodes ?? []) {
       const sources: KitMesh[] = [];

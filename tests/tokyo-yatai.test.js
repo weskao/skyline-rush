@@ -115,3 +115,22 @@ test('a kit missing a node throws at attach so the loader falls back', async () 
   assert.throws(() => layer.attach(new Group()), /Missing Tokyo yatai model/);
   assert.equal(layer.root.children.length, 0);
 });
+
+test('the Tokyo layer carries the props: drawn with the kit, hidden without it, gone on detach', async () => {
+  const { createTokyoScenery } = await import('../src/tokyo-scenery.ts');
+  const { TOKYO_MODEL } = await import('../src/model-manifest-tokyo.ts');
+  const kit = (await parseGlb(readFileSync(new URL(`../public/${TOKYO_MODEL.url}`, import.meta.url)))).scene;
+  const drawn = layer => { let count = 0; layer.root.traverse(o => { if (o.isInstancedMesh && o.name.startsWith('yatai_') && o.count > 0) count += o.count; }); return count; };
+  const layer = createTokyoScenery();
+  layer.attach(await load(), 'props');
+  layer.show(true);
+  assert.equal(layer.active, false, 'the host streams only an active layer');
+  assert.equal(drawn(layer), 0, 'props alone (no Tokyo kit) must not draw');
+  layer.attach(kit);
+  layer.show(true);
+  layer.stream(busiest, 'high', 0, 0);
+  assert.ok(drawn(layer) > 0, 'props not drawn with the kit');
+  layer.detach();
+  assert.equal(drawn(layer), 0);
+  assert.equal(layer.root.children.some(child => child.isInstancedMesh), false);
+});
