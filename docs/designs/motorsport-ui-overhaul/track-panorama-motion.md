@@ -10,7 +10,8 @@ bring one location into focus without committing to the race. The expanding
 card and its timing are original to this Atlas, not a copy of those animations.
 
 - Wide desktop: a staged poster expands 86–144 CSS px over 320 ms. The gallery
-  follows the center of the widening card, clamps at the first and last track,
+  follows the center of the widening card until its layout transition settles,
+  even if it outlasts the scroll easing. It clamps at the first and last track
   and stops scripted scrolling immediately for manual input. Arrow keys keep
   fully visible cards still and reveal hidden choices by the closest edge.
   Browse arrows fade out when the real edge prevents movement, without changing

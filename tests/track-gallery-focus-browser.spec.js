@@ -263,6 +263,24 @@ test('a desktop poster grows in the shelf and keeps its neighbors and action doc
   await expect(dialog.locator('[data-track-expanded]')).toHaveCount(0);
 });
 
+test('the desktop focus follows a poster whose layout settles after its scroll easing', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', comfortable: false })));
+  const { shelf, cards } = await openGallery(page);
+  // Make a transition that outlives the initial easing deterministic.
+  await page.addStyleTag({
+    content: '#track-chooser[open] .track-card-shell { transition: inline-size 3200ms linear !important; }',
+  });
+  const card = cards.nth(2);
+  await card.click();
+  await expect(card).toHaveAttribute('aria-pressed', 'true');
+  await expect(shelf).toHaveAttribute('data-track-gliding', '');
+  await expect(shelf).not.toHaveAttribute('data-track-gliding', '');
+  expect(await card.evaluate(node => node.parentElement.getAnimations().some(a => a.playState === 'running'))).toBe(false);
+  await expect.poll(() => aligned(card, 'x')).toBe(true);
+});
+
 test('reduced motion keeps the wide composition but skips the width transition and glide', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });

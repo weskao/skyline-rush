@@ -25,6 +25,7 @@ export function setupTrackGalleryFocus(dialog: HTMLDialogElement, list: HTMLElem
     minimum: number;
     lastFrame: number;
     position: number;
+    followWidth: boolean;
   };
   let motion: Motion | null = null;
 
@@ -66,6 +67,15 @@ export function setupTrackGalleryFocus(dialog: HTMLDialogElement, list: HTMLElem
   for (const query of [reduced, contrast, desktop, wide]) query.addEventListener('change', stop);
   window.addEventListener('resize', stop, { passive: true });
 
+  function widthIsChanging(): boolean {
+    if (typeof CSSTransition === 'undefined') return false;
+    return Array.from(list.querySelectorAll('.track-card-shell')).some(shell =>
+      shell.getAnimations().some(animation =>
+        animation instanceof CSSTransition &&
+        ['inline-size', 'width'].includes(animation.transitionProperty) &&
+        (animation.pending || animation.playState === 'running')));
+  }
+
   function tick(now: number): void {
     frameId = 0;
     const active = motion;
@@ -77,7 +87,11 @@ export function setupTrackGalleryFocus(dialog: HTMLDialogElement, list: HTMLElem
     const target = active.target();
     if (active.elapsed >= active.duration) {
       setOffset(active.horizontal, target);
-      stop();
+      // The CSS transition can start after the scroll clock, or an earlier
+      // poster can still be collapsing. Stay on its live geometry until the
+      // browser finishes those transitions, not just until our easing ends.
+      if (active.followWidth && widthIsChanging()) frameId = window.requestAnimationFrame(tick);
+      else stop();
       return;
     }
     // Take only this frame's share of the remaining distance, never jump back
@@ -90,7 +104,7 @@ export function setupTrackGalleryFocus(dialog: HTMLDialogElement, list: HTMLElem
     setOffset(active.horizontal, active.position);
     frameId = window.requestAnimationFrame(tick);
   }
-  function move(horizontal: boolean, target: () => number, animate: boolean, minimum = 0): void {
+  function move(horizontal: boolean, target: () => number, animate: boolean, minimum = 0, followWidth = false): void {
     const destination = target();
     const position = offset(horizontal);
     const distance = destination - position;
@@ -107,7 +121,7 @@ export function setupTrackGalleryFocus(dialog: HTMLDialogElement, list: HTMLElem
     const elapsed = Math.min(previous?.elapsed ?? 0, duration * .35);
     motion = {
       horizontal, target, duration: Math.max(duration, minimum + elapsed), minimum: floor,
-      lastFrame: previous?.lastFrame ?? performance.now(), position, elapsed,
+      lastFrame: previous?.lastFrame ?? performance.now(), position, elapsed, followWidth,
     };
     list.setAttribute('data-track-gliding', '');
     if (!frameId) frameId = window.requestAnimationFrame(tick);
@@ -140,7 +154,7 @@ export function setupTrackGalleryFocus(dialog: HTMLDialogElement, list: HTMLElem
     // Match the inline-size transition rather than letting the scroll drop out mid-expansion.
     const widenTime = horizontal && expanding
       ? Number.parseFloat(getComputedStyle(shell).getPropertyValue('--track-width-motion-ms')) || 320 : 0;
-    move(horizontal, target, animate, widenTime);
+    move(horizontal, target, animate, widenTime, horizontal && anchor === 'center');
     return true;
   }
 
