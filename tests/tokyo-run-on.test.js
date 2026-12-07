@@ -5,7 +5,7 @@ import { createRace as createAppRace } from '../src/race-factory.ts';
 import { propTouches } from '../src/car-collisions.js';
 import { CAR_HALF_WIDTH } from '../src/road-falls.ts';
 import { TOKYO_RAIL, TOKYO_RAIL_LINE, TOKYO_RUN_ON, TOKYO_RUN_ON_SOLID, TOKYO_TRAIN, tokyoRunOnCentre } from '../src/tokyo-layout.ts';
-import { tokyoTrainState } from '../src/tokyo-train-motion.ts';
+import { TOKYO_TRAIN_SPEED, tokyoTrainState } from '../src/tokyo-train-motion.ts';
 
 // The rail viaduct runs on past both deck ends along the curving line (owner, 2026-12-06): where a car can reach it,
 // its top is driven like the deck and its girder is solid from below and the sides. Rule: .claude/rules/drivable-structures.md.
@@ -136,6 +136,12 @@ function arrival(seed, dir, station) {
   }
   throw new Error(`no ${dir} pass reaches ${station} m`);
 }
+// The forward pass's head level with `station` exactly: the 60 Hz grid step overshoots by up to 0.33 m, which moved the
+// first contact across the car's reach, so this case depended on where the schedule happened to fall on the grid.
+function headAt(seed, station) {
+  const first = arrival(seed, 1, station);
+  return first - (tokyoTrainState(seed, first).head - station) / TOKYO_TRAIN_SPEED;
+}
 function appRace(seed = 7) {
   setLayoutSeed(() => seed);
   const race = createAppRace('tokyo', { mode: 'custom', rivals: 0, traffic: 'off', items: false });
@@ -147,7 +153,7 @@ test('(f) a car on the run-on deck meets the passing train through the shared kn
   const seed = 7, station = TOKYO_RAIL.to + 30, lateral = TOKYO_TRAIN.lateral + tokyoRunOnCentre(station);
   // Player on the run-on deck in the train's path.
   let race = appRace(seed);
-  race.elapsed = arrival(seed, 1, station - 2.2) - .2;
+  race.elapsed = headAt(seed, station - 2.2) - .2;
   Object.assign(race.player, { distance: station, x: lateral, altitude: DECK, verticalSpeed: 0, speed: 2, cooldown: 0, collisions: 0 });
   for (let i = 0; i < 30 && !race.player.impact; i++) stepRace(race, {}, DT);
   assert.equal(race.player.impact?.kind, 'barrier', 'the player is hit on the run-on deck');
@@ -155,7 +161,7 @@ test('(f) a car on the run-on deck meets the passing train through the shared kn
   assert.equal(race.player.altitude, DECK, 'still on the run-on deck');
   // Traffic placed on the run-on deck: the same knock and carry.
   race = appRace(seed);
-  race.elapsed = arrival(seed, 1, station - 2.2) - .2;
+  race.elapsed = headAt(seed, station - 2.2) - .2;
   race.player.distance = 0;
   const other = { x: lateral, homeX: lateral, distance: station, speed: 2, cruise: 2, altitude: DECK, cooldown: 0, color: 0 };
   race.traffic.push(other);
@@ -194,7 +200,7 @@ test('(h) FLY from the run-on deck reaches the 12 m flight maximum, over the tra
     assert.equal(car.altitude, MAX_FLIGHT, `12 m above the run-on deck at ${hz} Hz`);
   }
   const seed = 7, station = TOKYO_RAIL.to + 30, race = appRace(seed), car = race.player;
-  race.elapsed = arrival(seed, 1, station - 2.2) - .2;
+  race.elapsed = headAt(seed, station - 2.2) - .2;
   Object.assign(car, { distance: station, x: TOKYO_TRAIN.lateral + tokyoRunOnCentre(station), altitude: MAX_FLIGHT, verticalSpeed: 0, speed: 20, fuel: 100 });
   for (let i = 0; i < 60; i++) {
     stepRace(race, { fly: true, throttle: true }, DT); // FLY thrust needs 18 m/s; the train runs at 20 beneath

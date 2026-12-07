@@ -3,7 +3,7 @@ import { seededRng } from './rng.ts';
 import { moveTokyoLineTrains } from './tokyo-rail-bridge.ts';
 
 // Tokyo's deck train passes through (owner, 2026-12-06): each pass runs the whole line (TOKYO_RAIL_LINE, 300 m past
-// both deck ends) at one steady speed, then the line is empty for 20–60 s. Direction and gap come from the layout
+// both deck ends) at one steady speed, then the line is empty for 15–45 s (owner, 2026-12-07: a little more often than the first 20–60 s). Direction and gap come from the layout
 // seed; where the train is depends on (seed, race.elapsed) only, never on any car.
 const PARTS = tokyoTrainParts();
 const LENGTH = PARTS.at(-1)!.to - PARTS[0]!.from;
@@ -11,9 +11,9 @@ const LENGTH = PARTS.at(-1)!.to - PARTS[0]!.from;
 export const TOKYO_TRAIN_SPEED = 20;
 /** Seconds one pass occupies the line: head in at one end until tail out at the other. */
 export const TOKYO_TRAIN_PASS = (TOKYO_RAIL_LINE.to - TOKYO_RAIL_LINE.from + LENGTH) / TOKYO_TRAIN_SPEED;
-// Pass k starts at k·SLOT + 20·u_k (u_k in [0, 1)), so the empty line between two passes lasts 40 + 20·(u_k+1 − u_k):
-// always within 20–60 s, and pass k−1 has always left before slot k begins.
-const JITTER = 20, SLOT = TOKYO_TRAIN_PASS + 40;
+// Pass k starts at k·SLOT + 15·u_k (u_k in [0, 1)), so the empty line between two passes lasts 30 + 15·(u_k+1 − u_k):
+// always within 15–45 s, and pass k−1 has always left before slot k begins.
+const JITTER = 15, SLOT = TOKYO_TRAIN_PASS + 30;
 
 export type TokyoTrainState = { head: number; tail: number; speed: number };
 

@@ -58,7 +58,7 @@ test('the schedule is a function of the layout seed and race time only (a)', () 
       if (state) {
         assert.equal(Math.abs(state.speed), TOKYO_TRAIN_SPEED, 'a steady speed');
         assert.ok(Math.abs(state.head - state.tail) - (tokyoTrainParts().at(-1).to - tokyoTrainParts()[0].from) < 1e-9);
-        if (!previous) { list.push({ start: t, dir: Math.sign(state.speed), head: state.head }); if (list.length > 1) { const gap = t - end; assert.ok(gap >= 20 - 2 * DT && gap <= 60 + 2 * DT, `gap ${gap.toFixed(2)} s`); } }
+        if (!previous) { list.push({ start: t, dir: Math.sign(state.speed), head: state.head }); if (list.length > 1) { const gap = t - end; assert.ok(gap >= 15 - 2 * DT && gap <= 45 + 2 * DT, `gap ${gap.toFixed(2)} s`); } }
         else if (Math.sign(previous.speed) === Math.sign(state.speed)) assert.ok(Math.abs(state.head - previous.head - state.speed * DT) < 1e-6, 'no jump within a pass');
         end = t;
       }
@@ -182,7 +182,10 @@ test('no Tokyo reset lands in danger, across deck positions and race times (d)',
 
 test('a traffic car hit by the train takes the same knock and carry, and is left clear (e)', () => {
   const seed = 7, station = 5090, race = fresh(seed);
-  race.elapsed = arrival(seed, 1, station - 2.2) - 0.2;
+  // The head level with station − 2.2 m exactly (the grid step overshoots by up to 0.33 m, which moves the first contact
+  // across the car's reach and made this case depend on where the schedule happens to fall on the 60 Hz grid).
+  const first = arrival(seed, 1, station - 2.2);
+  race.elapsed = first - (tokyoTrainState(seed, first).head - (station - 2.2)) / TOKYO_TRAIN_SPEED - 0.2;
   const other = { x: TOKYO_TRAIN.lateral, homeX: TOKYO_TRAIN.lateral, distance: station, speed: 2, cruise: 2, altitude: DECK, cooldown: 0, color: 0 };
   race.traffic.push(other);
   for (let i = 0; i < 30 && !other.cooldown; i++) stepRace(race, {}, DT);
