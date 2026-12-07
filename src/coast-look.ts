@@ -2,7 +2,7 @@ import type { Color, Scene, Texture, Vector3, WebGLRenderer } from 'three';
 import { createCoastEnvironments } from './coast-environment.ts';
 import { COAST_ENV_VARIANTS, coastEnvPlan, type CoastEnvName } from './coast-lighting.ts';
 import { coastSkyYaw, coastSunDirection } from './coast-sky.ts';
-import { spiralDay } from './track-look.ts';
+import { clearDay, trackLook } from './track-look.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
 interface Envs { get(name: CoastEnvName): Texture | undefined; preload(names: readonly CoastEnvName[]): Promise<unknown>;
@@ -30,9 +30,9 @@ export function createCoastLook({ scene, renderer, lens, room, roomIntensity, en
   let key = '', pending = false;
   let applied: CoastEnvName | null = null, palette: { color: Color; intensity: number; position?: Vector3 } | null = null; // the track's own sun
   let paletteTrack = ''; // the track the procedural lighting was saved on
-  let baseExposure = renderer.toneMappingExposure;
+  let baseExposure = renderer.toneMappingExposure, appliedExposure = 0; // the exposure the HDRI on screen was given
   function applyRoom(trackId: string, daylight = false) {
-    if (applied && trackId === paletteTrack && renderer.toneMappingExposure === COAST_ENV_VARIANTS[applied].exposure) renderer.toneMappingExposure = baseExposure;
+    if (applied && trackId === paletteTrack && renderer.toneMappingExposure === appliedExposure) renderer.toneMappingExposure = baseExposure;
     scene.environment = room; scene.environmentIntensity = roomIntensity;
     grade.saturation.value = grade.contrast.value = 1; grade.tint.value.setRGB(1, 1, 1);
     if (scene.environmentRotation) scene.environmentRotation.y = 0;
@@ -53,9 +53,10 @@ export function createCoastLook({ scene, renderer, lens, room, roomIntensity, en
     if (sun.position && palette.position) coastSunDirection(name, sun.position).multiplyScalar(palette.position.length());
   }
   function applyVariant(name: CoastEnvName, texture: Texture, trackId: string) {
-    if (!applied || renderer.toneMappingExposure !== COAST_ENV_VARIANTS[applied].exposure) baseExposure = renderer.toneMappingExposure;
+    if (!applied || renderer.toneMappingExposure !== appliedExposure) baseExposure = renderer.toneMappingExposure;
     const v = COAST_ENV_VARIANTS[name];
-    scene.environment = texture; scene.environmentIntensity = v.intensity; renderer.toneMappingExposure = v.exposure;
+    scene.environment = texture; scene.environmentIntensity = v.intensity;
+    renderer.toneMappingExposure = appliedExposure = name === 'day' && trackLook(trackId)?.dayExposure || v.exposure;
     grade.saturation.value = v.grade.saturation; grade.contrast.value = v.grade.contrast; grade.tint.value.setRGB(...v.grade.tint);
     if (scene.environmentRotation) scene.environmentRotation.y = coastSkyYaw(name);
     environments.paintCars?.(v.carSky ? name : null);
@@ -73,8 +74,8 @@ export function createCoastLook({ scene, renderer, lens, room, roomIntensity, en
       const plan = coastEnvPlan(trackId, preset, quality);
       // Keyed by track as well: world.js resets the sun and exposure on a track change, so a track that shares the
       // last one's sky (Coast to Sky Spiral, both `day`) must have them applied again.
-      const daylight = spiralDay(trackId, preset);
-      const next = plan.kind === 'room' ? (daylight ? 'spiral:procedural-day' : 'room') : `${trackId}:${plan.variant}`;
+      const daylight = clearDay(trackId, preset);
+      const next = plan.kind === 'room' ? (daylight ? `${trackId}:procedural-day` : 'room') : `${trackId}:${plan.variant}`;
       if (next === key) return;
       key = next; pending = false;
       if (plan.kind === 'room') return applyRoom(trackId, daylight);

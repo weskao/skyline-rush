@@ -2,7 +2,7 @@
 // (coast-boats.ts), the KTX2 asphalt road, the HDRI sky dome (coast-sky.ts) and the water that mirrors it (coast-sea.ts).
 // Low and tracks without a look entry never fetch track assets. New materials join the scene only outside 'racing': the world's
 // warmupShaders pass must build their programs before GO (performance-review.md). Weather is a uniform, never a swap.
-import type { BufferGeometry, Camera, Material, Matrix4, Mesh, Object3D, Scene, Texture, Vector3 } from 'three';
+import type { BufferGeometry, Camera, Color, Material, Matrix4, Mesh, Object3D, Scene, Texture, Vector3 } from 'three';
 import type { ShoreSink } from './coast-scenery-glb.ts';
 import { createCoastSea } from './coast-sea.ts';
 import { createCoastSky, waitForSceneTexture } from './coast-sky.ts';
@@ -20,6 +20,7 @@ import { createNeonScenery, type NeonScenery } from './neon-scenery.ts';
 import { createSpiralLook, type SpiralLook, type SpiralParts } from './spiral-look.ts';
 import { TOKYO_MODEL_ID } from './model-manifest-tokyo.ts';
 import { loadTokyoRoadDecals, type TokyoRoadDecals } from './tokyo-road-decals.ts';
+import { createDayTint, createTokyoDaylight, tokyoSunny, type DaylightTargets } from './world-tour-lighting.ts';
 
 interface Clock { value: number }
 interface Scenery {
@@ -34,7 +35,7 @@ interface Road {
 interface TourLook {
   attachKit(source: Object3D): void;
   detachKit(): void;
-  show(on: boolean): void;
+  show(on: boolean, sunny?: boolean): void;
   pave(material: Material | null): void;
   /** The set whose maps the tunnel lining and rail deck wear; drawn nowhere itself. */
   line(material: Material | null): void;
@@ -53,6 +54,8 @@ interface Deps {
   /** Seconds, as the sea shader counts them (0 under reduced motion): with it the boats GLB loads and sails. */
   boatClock?: Clock;
   road?: Road; reflection?: Reflection; sky?: Sky; sea?: Sea;
+  /** Tokyo's clear day: the sky, ground plane and sun disc race-visuals.ts leaves as night (world-tour-lighting.ts). */
+  daylight?: Pick<ReturnType<typeof createTokyoDaylight>, 'update'>;
   /** The procedural far cones (classic-backdrop.ts): off on Coast while the scan coast, which has its own far
    *  headlands (coast-scenery-glb.ts), is drawn. */
   mountains?: { material: { visible: boolean } };
@@ -75,8 +78,9 @@ interface Deps {
   dataset?: Record<string, string | undefined>;
 }
 
-export function createCoastAssets({ scenery, cache, boatClock, road, reflection, sky, sea, mountains, poles, city, towers, neon, replaced, spiral, tour, dataset = {} }: Deps) {
+export function createCoastAssets({ scenery, cache, boatClock, road, reflection, sky, sea, daylight, mountains, poles, city, towers, neon, replaced, spiral, tour, dataset = {} }: Deps) {
   const controller = new AbortController();
+  const tintRoad = createDayTint(2.3); // Tokyo's asphalt is coloured for neon at night
   const procedural = road?.mesh.material;
   const roads = new Map<string, CoastRoad | 'loading' | 'failed'>(); // by road set and tier
   let roadKey = ''; // the set and tier the road wants now
@@ -323,14 +327,17 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
       if (kitted) neon?.update(route, distance, quality, seed); else neon?.hide();
       sky?.update(trackId, preset, quality, ultra); // its program exists from creation: nothing to warm up
       sea?.update(trackId, preset, quality); // after the sky: the water shows only under the dome it mirrors
+      const sunny = tokyoSunny(trackId, preset);
+      daylight?.update(sunny, trackId === 'tokyo'); // after the sky: the sun disc shows only with its dome
       const raised = spiralKit?.update(look, racing) ?? false;
       // After the sky: the dome moves under the course only once it shows.
       spiral?.update(trackId, preset, quality, !!spiralKit?.attached && spiralKit.wanted(look), ultra);
       const laid = ground.update(look, quality, racing, preset, ultra), decked = helix.update(look, quality, racing, preset, ultra);
       const tourJoined = tourKit?.update(look, racing) ?? false;
-      tour?.detailedLook.show(!!tourKit?.attached && tourKit.wanted(look));
+      tour?.detailedLook.show(!!tourKit?.attached && tourKit.wanted(look), sunny);
       const tourPaved = tourRoad.update(look, quality, racing, preset, ultra);
       const tourLined = tourLining.update(look, quality, racing, preset, ultra);
+      if (tour) tintRoad(tour.road.material as unknown as { color: Color }, sunny); // after the set joins: every tier's road
       const marksLaid = decals.update(look, look ? coastRoadTier(quality, ultra) : null, racing);
       return updateRoad(look, quality, racing, preset, ultra) || laid || decked || raised || joined || sailing || built || marked || tourJoined || tourPaved || tourLined || marksLaid;
     },
@@ -373,5 +380,6 @@ export function createWorldCoastAssets(renderer: WorldRenderer,
   };
   const sky = createCoastSky({ sky: targets.sky, sun: targets.sun, load: loadTexture, maxTextureSize: renderer.capabilities.maxTextureSize, dataset });
   const sea = createCoastSea({ sea: targets.sea, seaLines: targets.seaLines, dome: sky.dome, origin: targets.scenery.group.position, load: loadTexture, dataset });
-  return createCoastAssets({ scenery: targets.scenery, boatClock: targets.sea.material.uniforms.time!, road, sky, sea, mountains: targets.mountains, poles: targets.poles, city: targets.city, towers: targets.towers, neon: createNeonScenery(targets.scene), replaced: targets.replaced, spiral: createSpiralLook({ parts: targets.spiral, dome: sky.dome, home: targets.sky, scene: targets.scene, clock: targets.sea.material.uniforms.time! }), tour: targets.tour, dataset, reflection: createWetReflection(), cache: withGreenery({ load: loadModel }) });
+  const daylight = createTokyoDaylight({ sky: (targets.sky.material as unknown as { uniforms: DaylightTargets['sky'] }).uniforms, ground: targets.sea.material.uniforms as unknown as DaylightTargets['ground'], disc: targets.sun, dome: sky.dome });
+  return createCoastAssets({ scenery: targets.scenery, boatClock: targets.sea.material.uniforms.time!, road, sky, sea, daylight, mountains: targets.mountains, poles: targets.poles, city: targets.city, towers: targets.towers, neon: createNeonScenery(targets.scene), replaced: targets.replaced, spiral: createSpiralLook({ parts: targets.spiral, dome: sky.dome, home: targets.sky, scene: targets.scene, clock: targets.sea.material.uniforms.time! }), tour: targets.tour, dataset, reflection: createWetReflection(), cache: withGreenery({ load: loadModel }) });
 }

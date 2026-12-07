@@ -60,6 +60,16 @@ landmarks · `src/world.js` lighting · `src/route-map.js` + `src/style.css` rou
   elevated or curved roads). Minimap never reveals shortcuts.
 - Keep bloom, emissive and mirror asphalt subdued in the centre sightline; put subdued lights on
   the edges. Alpine railroad bore: dark, enclosed, rare amber service lamps.
+- Tokyo's `day` preset is a clear sunny day on every tier (owner, 2026-12-07). Trap: the shared grey `day` haze was
+  drawn over Tokyo's night rig (moon-blue key at .49, overcast clouds, lamps and window glow lit, neon-black asphalt).
+  `clearDay(trackId, preset)` (`src/track-look.ts`: `sunny` + `env.day`) decides it once. Medium and above reuse
+  Coast's `day` HDRI and dome; Low and a pending or failed HDRI keep the same key sun (`src/coast-look.ts`) under a
+  blue procedural sky (`createTokyoDaylight`, `src/world-tour-lighting.ts`). Night-only sources are turned down by
+  value, never by `visible` (the light count is a shader key): roadside lamps to intensity 0, kit lamps by
+  `tokyoLampGain`, the asphalt colour by `createDayTint`, exposure by the look's `dayExposure`. On a sunny Tokyo
+  `raceVisuals.apply` runs before `coastLook.update` (`src/world.js`), or the HDRI's exposure is saved as the night
+  default. The engine has no shadow maps: shade reads as sunlit against shaded faces. Every other preset stays
+  pixel-identical (`scripts/final-report/visual-fidelity.mjs`). Guard: `tests/tokyo-daylight.test.js` (RED on b8b463be).
 - Landmarks: recognizable skyline silhouettes from original geometry, with low/high quality and
   reduced-motion variants.
   When moving a landmark across the road or changing its approach, recheck the facade's

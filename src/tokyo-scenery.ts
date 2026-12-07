@@ -12,6 +12,7 @@ import { tokyoUtilityCableRuns, tokyoUtilityDistrict } from './tokyo-utility-cab
 import type { TokyoConcrete } from './tokyo-concrete.ts';
 import { createTokyoDeckDetail } from './tokyo-deck-detail.ts';
 import { tokyoTrainShift, tokyoTrainState, type TokyoTrainState } from './tokyo-train-motion.ts';
+import { tokyoLampGain } from './world-tour-lighting.ts';
 
 const WINDOW = 65;
 const CONCRETE_PIECES = ['rail_span', 'rail_span_portal']; // the deck cars drive on and its portal
@@ -52,7 +53,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
   root.add(tower);
   let nearTower: Group | undefined, farTower: Group | undefined;
   let cables: LineSegments | undefined, deck: ReturnType<typeof createTokyoDeckDetail> | undefined;
-  let enabled = false, cell = -1, tier = '', loaded = false, trainShift = 0, trainDir = 1;
+  let enabled = false, cell = -1, tier = '', loaded = false, trainShift = 0, trainDir = 1, daylit = false;
   const trainState: TokyoTrainState = { head: 0, tail: 0, speed: 0 };
   const trains: TokyoPlacement[] = Array.from({ length: TOKYO_TRAIN.cars }, (_, index) =>
     ({ piece: 'commuter_car', at: TOKYO_TRAIN.at + index * TOKYO_TRAIN.spacing, lateral: TOKYO_TRAIN.lateral, height: TOKYO_TRAIN.height }));
@@ -63,7 +64,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
     if (!owned) {
       // The tower's floodlight is baked into its corner colours (assets-src/tokyo-afterdark/tower.py `floodlight`).
       owned = new MeshBasicMaterial({
-        color: material.emissive.clone().multiplyScalar(material.emissiveIntensity), name: material.name, vertexColors: material.name === 'Tower wash',
+        color: material.emissive.clone().multiplyScalar(material.emissiveIntensity * tokyoLampGain(material.name, daylit)), name: material.name, vertexColors: material.name === 'Tower wash',
       });
       lamps.set(material, owned);
     }
@@ -285,9 +286,14 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
   return {
     root, tower, attach, detach, roadside, stream, surface,
     get active() { return enabled; },
-    show(on: boolean) {
+    /** `sunny`: the lamps keep a fifth of their night glow in daylight (a colour write, on the change only). */
+    show(on: boolean, sunny = false) {
       if (on !== enabled) cell = -1;
       root.visible = enabled = on && loaded;
+      if (sunny === daylit) return;
+      daylit = sunny;
+      for (const [source, lamp] of lamps as Map<MeshStandardMaterial, MeshBasicMaterial>)
+        lamp.color.copy(source.emissive).multiplyScalar(source.emissiveIntensity * tokyoLampGain(source.name, sunny));
     },
   };
 }

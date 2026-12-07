@@ -6,7 +6,7 @@ import { createRoomEnvironment } from './room-environment.ts';
 import { createWeatherPoints, centerWeatherOn } from './weather-points.ts';
 import { createSectionSignMaterials } from './section-sign-materials.ts';
 import { createCoastLook } from './coast-look.ts';
-import { updateWorldTourLamps } from './world-tour-lighting.ts';
+import { tokyoSunny, tourLight, updateWorldTourLamps } from './world-tour-lighting.ts';
 import { applyTrackLighting, configureBloom, upcomingRaceLighting, upcomingRaceBloom, UPCOMING_BLOOM_THRESHOLD, UPCOMING_HOME_BLOOM } from './upcoming-lighting.ts';
 import { createClassicBackdrop } from './classic-backdrop.ts';
 import { createBridgeTowers } from './bridge-towers.ts';
@@ -503,7 +503,8 @@ export function createWorld(canvas, visual = vfxSettings()) {
         weather.material.size = trackId === 'neon' ? .12 : .24;
         warmupPending = true; // track-specific props hidden until an event get their pipelines before racing
       }
-      const visualPreset = racePreset(race);
+      const visualPreset = racePreset(race), sunny = tokyoSunny(trackId, visualPreset);
+      if (sunny) raceVisuals.apply(visualPreset); // first, so the HDRI's exposure is not saved as Tokyo's night default
       coastLook.update(trackId, visualPreset, visual.quality);
       raceVisuals.apply(visualPreset); const blizzard = preview ? 0 : blizzardLevel(trackId, visualCar.distance, !!race.config.themes); raceVisuals.blizzard(blizzard);
       const distance = preview ? previewDistance(trackId) : visualCar.distance;
@@ -525,9 +526,9 @@ export function createWorld(canvas, visual = vfxSettings()) {
         (s.type==='tunnel'||s.type==='boost-tunnel')&&distance>=s.from&&distance<=s.to):null;
       const tunnelFade=bore?Math.min(1,(distance-bore.from)/38,(bore.to-distance)/38):0;
       if(tour){
-        const base=trackId==='cosmic'?.62:trackId==='tokyo'?.8:.98;
-        ambient.intensity=base*(1-.67*tunnelFade);
-        sunlight.intensity=(trackId==='tokyo'?.49:.75)*(1-.88*tunnelFade);
+        const light=tourLight(trackId,sunny);
+        ambient.intensity=light.fill*(1-.67*tunnelFade);
+        sunlight.intensity=light.sun*(1-.88*tunnelFade);
         tunnelLights.forEach((light,i)=>{
           light.visible=trackId==='alpine'; // constant per track: a changing visible-light count recompiles every lit shader (black flash at the bore)
           light.intensity=.65*tunnelFade;
@@ -535,7 +536,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
           light.position.fromArray(trackLocalPosition(trackId,distance+21,(i===0?-1:1)*11.7,8,distance));
         });
       }else tunnelLights.forEach(light=>light.visible=false);
-      updateWorldTourLamps(roadsideLamps, trackId, distance, reducedMotion, trackLocalPosition);
+      updateWorldTourLamps(roadsideLamps, trackId, distance, reducedMotion, trackLocalPosition, sunny);
       const time = race.elapsed + idleTime;
       sea.material.uniforms.time.value = reducedMotion ? 0 : time;
       sky.material.uniforms.time.value = reducedMotion ? 0 : time;

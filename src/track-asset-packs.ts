@@ -55,7 +55,7 @@ export function trackAssetPack(trackId: string, quality: 'low' | 'medium' | 'hig
         const files = COAST_SKY_MANIFEST.skies[variant].files;
         for (const file of files) if (file.width === 4096 || tier === 'ultra') add(file.url, file.sha256, file.bytes);
       }
-      if (variants.size) add(COAST_SEA_MANIFEST.url, COAST_SEA_MANIFEST.sha256, COAST_SEA_MANIFEST.bytes);
+      if (variants.size && !look.tour) add(COAST_SEA_MANIFEST.url, COAST_SEA_MANIFEST.sha256, COAST_SEA_MANIFEST.bytes);
     }
   }
   const assets = [...entries.values()];

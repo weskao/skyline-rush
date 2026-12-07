@@ -287,10 +287,10 @@ export function createWorldTourScene(scene){
         group.add(tokyo.root);
       },
       detachKit: detachTokyo,
-      show(on) {
+      show(on, sunny) {
         if (!tokyo) return;
         const previous = tokyo.active;
-        tokyo.show(on);
+        tokyo.show(on, sunny);
         if (previous !== tokyo.active) { clearChunks(); cachedOrigin = null; }
       },
       // The concrete set joined or left (outside a race): rebuild the lined chunks and the rack that warms them.

@@ -7,6 +7,10 @@ import { TOKYO_MODEL_ID } from './model-manifest-tokyo.ts';
 export interface TrackLook {
   /** Race visual preset → HDRI variant; a preset not listed keeps RoomEnvironment. */
   readonly env: Readonly<Record<string, CoastEnvName | undefined>>;
+  /** Low and a pending or failed HDRI keep the `day` variant's key light (clearDay). */
+  readonly sunny?: true;
+  /** Exposure under the `day` HDRI in place of the variant's own: a kit built for night has a darker road and glass. */
+  readonly dayExposure?: number;
   /** Material-manifest id of the KTX2 road set on the classic road mesh; none on a course that draws its own road. */
   readonly road?: string;
   /** Material-manifest id of the KTX2 road set on the helix course's own ribbon (spiral-look.ts). */
@@ -35,8 +39,9 @@ const TRACK_LOOKS: Readonly<Record<string, TrackLook>> = {
   neon: { env: { track: 'nightRain', rain: 'nightRain', night: 'night' }, road: 'neon-asphalt', wetness: { track: .85, rain: .85 }, scenery: 'neon-city', landmarks: 'neon-landmarks', ground: 'neon-pavement' },
   // A clear day above the clouds on the default and `day`. The procedural scene shares these presets.
   // Coast's day sky, Neon's asphalt set, always dry; the kit and the road set on every preset.
-  spiral: { env: { track: 'day', day: 'day' }, helix: 'neon-asphalt', wetness: {}, landmarks: 'spiral-landmarks' },
-  tokyo: { env: {}, tour: 'neon-asphalt', lining: 'tokyo-concrete', decals: 'tokyo-road-decals', wetness: { track: .8, rain: .85 }, landmarks: TOKYO_MODEL_ID },
+  spiral: { env: { track: 'day', day: 'day' }, sunny: true, helix: 'neon-asphalt', wetness: {}, landmarks: 'spiral-landmarks' },
+  // Night by default; `day` is Coast's clear day (world-tour-lighting.ts turns the night lamps down).
+  tokyo: { env: { day: 'day' }, sunny: true, dayExposure: 1.25, tour: 'neon-asphalt', lining: 'tokyo-concrete', decals: 'tokyo-road-decals', wetness: { track: .8, rain: .85 }, landmarks: TOKYO_MODEL_ID },
 };
 
 export const trackLook = (trackId: string): TrackLook | undefined => Object.hasOwn(TRACK_LOOKS, trackId) ? TRACK_LOOKS[trackId] : undefined;
@@ -45,6 +50,11 @@ export const trackLook = (trackId: string): TrackLook | undefined => Object.hasO
 export const detailedTrackLook = (trackId: string, quality: VfxQuality): TrackLook | undefined =>
   quality === 'low' ? undefined : trackLook(trackId);
 
+/** The same clear day on every tier: the detailed scene's HDRI and the procedural scene's key light. */
+export const clearDay = (trackId: string, preset: string): boolean => {
+  const look = trackLook(trackId);
+  return !!look?.sunny && Object.hasOwn(look.env, preset) && look.env[preset] === 'day';
+};
+
 /** The same time of day for the detailed and procedural Sky Spiral scenes. */
-export const spiralDay = (trackId: string, preset: string): boolean =>
-  trackId === 'spiral' && Object.hasOwn(TRACK_LOOKS.spiral.env, preset) && TRACK_LOOKS.spiral.env[preset] === 'day';
+export const spiralDay = (trackId: string, preset: string): boolean => trackId === 'spiral' && clearDay(trackId, preset);
