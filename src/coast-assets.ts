@@ -19,6 +19,7 @@ import type { ClassicRoad } from './classic-road-routes.ts';
 import { createNeonScenery, type NeonScenery } from './neon-scenery.ts';
 import { createSpiralLook, type SpiralLook, type SpiralParts } from './spiral-look.ts';
 import { TOKYO_MODEL_ID } from './model-manifest-tokyo.ts';
+import { TOKYO_INFRA_MODEL_ID } from './tokyo-street-infra-manifest.ts';
 import { loadTokyoRoadDecals, type TokyoRoadDecals } from './tokyo-road-decals.ts';
 import { createDayTint, createTokyoDaylight, tokyoSunny, type DaylightTargets } from './world-tour-lighting.ts';
 
@@ -41,6 +42,8 @@ interface TourLook {
   line(material: Material | null): void;
   /** The decal atlas material the streamed Tokyo chunks lay on the road (tokyo-road-decals.ts). */
   marks(material: Material | null): void;
+  /** Tokyo's street infrastructure layer (tokyo-street-infra.ts): draws its boxes until this GLB joins. */
+  infra?: { attach(source: Object3D): void; detach(): void };
 }
 /** The lights-only wet mirror (wet-reflection.ts), injectable for tests. */
 interface Reflection {
@@ -104,7 +107,7 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
   };
 
   /** One GLB a track's look entry names under `slot`: fetched once on Medium+, in the scene only from outside a race on. */
-  function lateModel(id: string, slot: 'scenery' | 'boats' | 'landmarks', status: string, attach: (source: Object3D) => void, detach: () => void) {
+  function lateModel(id: string, slot: 'scenery' | 'boats' | 'landmarks' | 'infra', status: string, attach: (source: Object3D) => void, detach: () => void) {
     let requested = false, failed = false, handle: ModelHandle | null = null;
     const fallback = (reason: string): void => { failed = true; dataset[status] = `fallback:${reason}`; };
     const part = {
@@ -156,7 +159,8 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
   const landmarks = neon && lateModel('neon-landmarks', 'landmarks', 'neonLandmarks', source => neon.attachKit('landmarks', source), () => neon.detachKit('landmarks'));
   const spiralKit = spiral && lateModel('spiral-landmarks', 'landmarks', 'spiralLandmarks', source => spiral.attachKit(source), () => spiral.detachKit());
   const tourKit = tour && lateModel(TOKYO_MODEL_ID, 'landmarks', 'tokyoLandmarks', tour.detailedLook.attachKit, tour.detailedLook.detachKit);
-  const requiredScenery = [scan, boats, cityKit, landmarks, spiralKit, tourKit];
+  const infra = tour?.detailedLook.infra, infraKit = infra && lateModel(TOKYO_INFRA_MODEL_ID, 'infra', 'tokyoInfra', infra.attach, infra.detach);
+  const requiredScenery = [scan, boats, cityKit, landmarks, spiralKit, tourKit, infraKit];
 
   function loadRoad(id: string, tier: MaterialTier, key: string, { load, anisotropy }: Road): void {
     roads.set(key, 'loading');
@@ -333,17 +337,17 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
       // After the sky: the dome moves under the course only once it shows.
       spiral?.update(trackId, preset, quality, !!spiralKit?.attached && spiralKit.wanted(look), ultra);
       const laid = ground.update(look, quality, racing, preset, ultra), decked = helix.update(look, quality, racing, preset, ultra);
-      const tourJoined = tourKit?.update(look, racing) ?? false;
+      const tourJoined = tourKit?.update(look, racing) ?? false, infraJoined = infraKit?.update(look, racing) ?? false;
       tour?.detailedLook.show(!!tourKit?.attached && tourKit.wanted(look), sunny);
       const tourPaved = tourRoad.update(look, quality, racing, preset, ultra);
       const tourLined = tourLining.update(look, quality, racing, preset, ultra);
       if (tour) tintRoad(tour.road.material as unknown as { color: Color }, sunny); // after the set joins: every tier's road
       const marksLaid = decals.update(look, look ? coastRoadTier(quality, ultra) : null, racing);
-      return updateRoad(look, quality, racing, preset, ultra) || laid || decked || raised || joined || sailing || built || marked || tourJoined || tourPaved || tourLined || marksLaid;
+      return updateRoad(look, quality, racing, preset, ultra) || laid || decked || raised || joined || sailing || built || marked || tourJoined || infraJoined || tourPaved || tourLined || marksLaid;
     },
     dispose(): void {
       controller.abort();
-      boats?.dispose(); scan.dispose(); landmarks?.dispose(); cityKit?.dispose(); neon?.dispose(); spiralKit?.dispose(); tourKit?.dispose();
+      boats?.dispose(); scan.dispose(); landmarks?.dispose(); cityKit?.dispose(); neon?.dispose(); spiralKit?.dispose(); tourKit?.dispose(); infraKit?.dispose();
       if (mountains) mountains.material.visible = true;
       if (poles) poles.material.visible = true;
       if (bare) { city && (city.visible = true); show(towers, true); }
