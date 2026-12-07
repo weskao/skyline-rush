@@ -281,9 +281,9 @@ export function createWorldTourScene(scene){
   return {
     road,
     detailedLook: {
-      attachKit(source) {
+      attachKit(source, part) {
         tokyo ??= createTokyoScenery(() => tunnelKit.lining);
-        tokyo.attach(source);
+        tokyo.attach(source, part);
         group.add(tokyo.root);
       },
       detachKit: detachTokyo,

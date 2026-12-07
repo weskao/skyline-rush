@@ -3,6 +3,7 @@
 import type { CoastEnvName } from './coast-lighting.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 import { TOKYO_MODEL_ID } from './model-manifest-tokyo.ts';
+import { TOKYO_YATAI_ID } from './tokyo-yatai-manifest.ts';
 
 export interface TrackLook {
   /** Race visual preset → HDRI variant; a preset not listed keeps RoomEnvironment. */
@@ -29,6 +30,8 @@ export interface TrackLook {
   /** Model-manifest id of the landmark kit: drawn with a kit `scenery` (neon-scenery.ts), or on its own on the helix
    *  course (spiral-scenery.ts). */
   readonly landmarks?: string;
+  /** Model-manifest id of the street vendors and local props drawn on top of a kit look (tokyo-yatai.ts). */
+  readonly props?: string;
   /** Material-manifest id of the KTX2 set on the kit's land (neon-scenery.ts): the road's shader, tier and wetness. */
   readonly ground?: string;
 }
@@ -41,7 +44,7 @@ const TRACK_LOOKS: Readonly<Record<string, TrackLook>> = {
   // Coast's day sky, Neon's asphalt set, always dry; the kit and the road set on every preset.
   spiral: { env: { track: 'day', day: 'day' }, sunny: true, helix: 'neon-asphalt', wetness: {}, landmarks: 'spiral-landmarks' },
   // Night by default; `day` is Coast's clear day (world-tour-lighting.ts turns the night lamps down).
-  tokyo: { env: { day: 'day' }, sunny: true, dayExposure: 1.25, tour: 'neon-asphalt', lining: 'tokyo-concrete', decals: 'tokyo-road-decals', wetness: { track: .8, rain: .85 }, landmarks: TOKYO_MODEL_ID },
+  tokyo: { env: { day: 'day' }, sunny: true, dayExposure: 1.25, tour: 'neon-asphalt', lining: 'tokyo-concrete', decals: 'tokyo-road-decals', wetness: { track: .8, rain: .85 }, landmarks: TOKYO_MODEL_ID, props: TOKYO_YATAI_ID },
 };
 
 export const trackLook = (trackId: string): TrackLook | undefined => Object.hasOwn(TRACK_LOOKS, trackId) ? TRACK_LOOKS[trackId] : undefined;

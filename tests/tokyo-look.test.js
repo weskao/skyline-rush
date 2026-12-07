@@ -12,6 +12,8 @@ test('Tokyo rains by default and streams its Blender models and wet asphalt at M
   assert.equal(isRaining('track', 'tokyo'), true);
   assert.equal(isRaining('day', 'tokyo'), false);
   assert.equal(detailedTrackLook('tokyo', 'medium')?.landmarks, 'tokyo-afterdark');
+  assert.equal(detailedTrackLook('tokyo', 'medium')?.props, 'tokyo-yatai');
+  assert.equal(detailedTrackLook('tokyo', 'low')?.props, undefined, 'Low loads no kit GLB');
   const low = trackAssetPack('tokyo', 'low').assets;
   const medium = trackAssetPack('tokyo', 'medium').assets;
   assert.ok(medium.some(asset => asset.url === 'models/tokyo-afterdark/tokyo-afterdark.glb' && asset.sha256.length === 64));
