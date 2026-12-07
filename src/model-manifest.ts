@@ -1,4 +1,5 @@
 // Phase 2 model manifest. Contract: docs/designs/3d-pipeline/phase2-model-contracts.md §1.
+import { TOKYO_SHOPS_MODEL } from './tokyo-shops-manifest.ts';
 import { NEON_MODELS } from './model-manifest-neon.ts';
 import { SPIRAL_MODELS } from './model-manifest-spiral.ts';
 import { TOKYO_MODEL, TOKYO_TAXI_MODEL } from './model-manifest-tokyo.ts';
@@ -63,6 +64,7 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
   [TOKYO_TAXI_MODEL.id]: TOKYO_TAXI_MODEL,
   [TOKYO_BUS_MODEL.id]: TOKYO_BUS_MODEL,
   [TOKYO_HOMES_MODEL.id]: TOKYO_HOMES_MODEL,
+  [TOKYO_SHOPS_MODEL.id]: TOKYO_SHOPS_MODEL,
   'pipeline-probe': {
     id: 'pipeline-probe',
     url: 'models/pipeline-probe/pipeline-probe.glb',

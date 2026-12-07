@@ -2,7 +2,7 @@
 // The race's solid props never move; kit pieces give way along the road, then drop when no spot is clear.
 import { RACE_TRACKS } from './race-tracks.ts';
 import { clashDepth, createClashIndex, footprintBoxes, placedSlabs, TOKYO_CLASH_TOLERANCE, type Slab } from './tokyo-clash.ts';
-import { clearsTokyoShortcuts, groundTokyoItem, TOKYO_CROSSING, tokyoPlacements, type TokyoPlacement } from './tokyo-layout.ts';
+import { clearsTokyoShortcuts, clearsTokyoSideStreet, groundTokyoItem, TOKYO_CROSSING, tokyoPlacements, type TokyoPlacement } from './tokyo-layout.ts';
 // Called at runtime only (world-tour-scene.js imports this module through tokyo-scenery.ts).
 import { landmarkSafePlan } from './world-tour-scene.js';
 import { detailSetPlan, isSolidProp, SCENERY_CHUNK_METRES, tokyoPropSlabs, tokyoRunOnShifts, tokyoSpanSlabs } from './world-tour-scenery.js';
@@ -54,6 +54,7 @@ export function resolveTokyoLayout(drafts: readonly TokyoPlacement[]): TokyoPlac
     for (const along of [0, ...item.branch ? [] : SHIFTS[tier]!]) {
       const candidate = along ? shifted(item, along) : item;
       if (along && !clearsTokyoShortcuts(candidate)) continue;
+      if (tier === 1 && !clearsTokyoSideStreet(candidate)) continue;
       const slabs = slabsOf(candidate);
       if (index.clash(slabs) !== undefined) continue; // streamed props are indexed with a null owner
       index.add(slabs, candidate);

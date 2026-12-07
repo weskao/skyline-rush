@@ -33,7 +33,7 @@ export function trackAssetPack(trackId: string, quality: 'low' | 'medium' | 'hig
   if (quality !== 'low') {
     const look = trackLook(trackId);
     if (look) {
-      for (const slot of ['scenery', 'boats', 'landmarks', 'homes'] as const) {
+      for (const slot of ['scenery', 'boats', 'landmarks', 'homes', 'shops'] as const) {
         const id = look[slot];
         const model = id && MODEL_MANIFEST[id];
         if (model) add(model.url, model.glb.sha256, model.glb.bytes);

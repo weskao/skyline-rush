@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Object3D, Vector3 } from 'three';
+import { tokyoLayout } from '../src/tokyo-clearance.ts';
+import { clearsTokyoShortcuts, TOKYO_SIDE_STREETS } from '../src/tokyo-layout.ts';
+import { createTokyoPlacer } from '../src/tokyo-placement.ts';
+import {
+  TOKYO_SHOP_ATTACHMENTS, TOKYO_SHOP_FRONT_REACH, TOKYO_SHOP_PIECES, TOKYO_SHOP_STREETS, tokyoShopAttachments, tokyoShopPlan,
+} from '../src/tokyo-shops-plan.ts';
+
+const layout = tokyoLayout();
+const shops = tokyoShopPlan(layout);
+const inStreet = at => TOKYO_SHOP_STREETS.some(([from, to]) => at >= from && at <= to);
+
+test('every plain house on a shopping street becomes a shop on its own plot', () => {
+  const houses = layout.filter(item => /^house_(gable|hip)$/.test(item.piece) && !item.branch && Math.abs(item.lateral) < 30 && inStreet(item.at));
+  assert.ok(houses.length >= 40, `only ${houses.length} plots`);
+  assert.equal(shops.length, houses.length);
+  assert.deepEqual(new Set(shops.map(shop => shop.replaces)), new Set(houses));
+  for (const shop of shops) {
+    const { piece, replaces, ...placed } = shop;
+    const { piece: _, ...plot } = replaces;
+    assert.ok(TOKYO_SHOP_PIECES.includes(piece));
+    // Same station, lateral, yaw, height, scale and tier flag: the plot's clearance proof carries over.
+    assert.deepEqual(placed, plot);
+  }
+  // Houses elsewhere and the kit's own noren shops are left alone.
+  assert.ok(shops.every(shop => inStreet(shop.at)));
+  assert.ok(layout.some(item => item.piece === 'house_gable' && !inStreet(item.at)));
+});
+
+test('the row cycles every shop type and neighbours on one side never match', () => {
+  assert.deepEqual(new Set(shops.map(shop => shop.piece)), new Set(TOKYO_SHOP_PIECES));
+  for (const side of [-1, 1]) {
+    const row = shops.filter(shop => Math.sign(shop.lateral) === side).sort((a, b) => a.at - b.at);
+    assert.ok(row.length >= 15, `side ${side}: ${row.length}`);
+    row.forEach((shop, i) => i && assert.notEqual(shop.piece, row[i - 1].piece, `side ${side} at ${shop.at}`));
+  }
+  // The two sides start on different types, so a shop does not face its twin.
+  const first = side => shops.filter(shop => Math.sign(shop.lateral) === side).sort((a, b) => a.at - b.at)[0].piece;
+  assert.notEqual(first(-1), first(1));
+});
+
+test('shops leave the road, the pavement edge, the shortcuts and the side-street mouths clear', () => {
+  for (const shop of shops) {
+    assert.ok(clearsTokyoShortcuts({ ...shop, piece: shop.replaces.piece }), `shortcut at ${shop.at}`);
+    // Front reach is measured on the GLB (tests/tokyo-shops-glb.test.js); 17.68 m is the pavement's road edge, the car reaches 11.05 m.
+    assert.ok(Math.abs(shop.lateral) - TOKYO_SHOP_FRONT_REACH >= 17.68, `kerb at ${shop.at}: ${shop.lateral}`);
+    const half = 4.3 * (shop.scale?.[0] ?? 1);
+    for (const mouth of TOKYO_SIDE_STREETS) {
+      if (Math.sign(shop.lateral) !== mouth.side) continue;
+      assert.ok(shop.at + half <= mouth.from || shop.at - half >= mouth.to, `mouth ${mouth.from} blocked at ${shop.at}`);
+    }
+  }
+});
+
+test('attachment points for the shared small species follow the placed shop', () => {
+  const species = new Set(Object.values(TOKYO_SHOP_ATTACHMENTS).flat().map(point => point.species));
+  for (const name of ['lantern', 'noren', 'menu_board', 'potted_plant', 'ac_unit', 'vending_machine']) assert.ok(species.has(name), name);
+  for (const piece of TOKYO_SHOP_PIECES) assert.ok(TOKYO_SHOP_ATTACHMENTS[piece].length > 0, piece);
+  const place = createTokyoPlacer(), body = new Object3D(), part = new Object3D(), local = new Vector3();
+  let worst = 0, count = 0;
+  for (const shop of shops) {
+    place(body, shop);
+    const points = TOKYO_SHOP_ATTACHMENTS[shop.piece], placed = tokyoShopAttachments(shop);
+    assert.equal(placed.length, points.length);
+    placed.forEach((item, i) => {
+      place(part, item);
+      local.set(points[i].x, points[i].y, points[i].z).applyMatrix4(body.matrix);
+      worst = Math.max(worst, local.distanceTo(part.position));
+      assert.equal(item.species, points[i].species);
+      assert.equal(item.yaw, (shop.yaw ?? 0) + (points[i].yaw ?? 0));
+      count++;
+    });
+  }
+  assert.ok(count > 100);
+  // Road-frame placement of a point a few metres off the plot centre: within a hand's width on the tightest curve.
+  assert.ok(worst < .15, `worst ${worst.toFixed(3)} m`);
+});

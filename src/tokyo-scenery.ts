@@ -12,6 +12,7 @@ import { tokyoUtilityCableRuns, tokyoUtilityDistrict } from './tokyo-utility-cab
 import type { TokyoConcrete } from './tokyo-concrete.ts';
 import { createTokyoDeckDetail } from './tokyo-deck-detail.ts';
 import { tokyoTrainShift, tokyoTrainState, type TokyoTrainState } from './tokyo-train-motion.ts';
+import { createTokyoShops, isTokyoShops } from './tokyo-shops.ts';
 import { tokyoLampGain } from './world-tour-lighting.ts';
 
 const WINDOW = 65;
@@ -43,6 +44,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
   root.visible = false;
   const merged = new Matrix4(), dummy = new Object3D();
   const place = createTokyoPlacer();
+  const shops = createTokyoShops(drafts, place);
   const staticPoses = new Map<TokyoPlacement, Matrix4>();
   const pools = new Map<string, Pool>();
   const roadsideModels = new Map<string, Group>();
@@ -50,7 +52,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
   const tower = new Group();
   tower.name = 'World Tour landmark: tower';
   tower.userData.entry = { kind: 'tower', at: TOKYO_TOWER.at };
-  root.add(tower);
+  root.add(tower, shops.root);
   let nearTower: Group | undefined, farTower: Group | undefined;
   let cables: LineSegments | undefined, deck: ReturnType<typeof createTokyoDeckDetail> | undefined;
   let enabled = false, cell = -1, tier = '', loaded = false, trainShift = 0, trainDir = 1, daylit = false;
@@ -143,6 +145,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
   }
 
   function detach(): void {
+    shops.detach();
     for (const pool of pools.values()) for (const mesh of pool.instances) { mesh.removeFromParent(); mesh.dispose(); }
     for (const lamp of lamps.values()) lamp.dispose();
     if (cables) {
@@ -159,6 +162,11 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
   }
 
   function attach(source: Object3D): void {
+    if (isTokyoShops(source)) {
+      shops.attach(source);
+      cell = -1;
+      return;
+    }
     source.updateMatrixWorld(true);
     function sourcesOf(name: string) {
       const sources: KitMesh[] = [];
@@ -246,9 +254,11 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
       cell = window; tier = quality;
       const origin = window * WINDOW;
       const ahead = quality === 'medium' ? 840 : AHEAD;
+      shops.stream(origin - BACK, origin + ahead, quality);
       for (const pool of pools.values()) pool.count = 0;
       for (const item of drafts) {
         if (item.at < origin - BACK || item.at > origin + ahead) continue;
+        if (shops.replaces(item)) continue;
         if (item.highOnly && quality === 'medium') continue;
         const medium = quality === 'medium' ? TOKYO_MEDIUM_PIECES[item.piece] : undefined;
         let matrix = staticPoses.get(item);
@@ -290,6 +300,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
     show(on: boolean, sunny = false) {
       if (on !== enabled) cell = -1;
       root.visible = enabled = on && loaded;
+      shops.light(sunny);
       if (sunny === daylit) return;
       daylit = sunny;
       for (const [source, lamp] of lamps as Map<MeshStandardMaterial, MeshBasicMaterial>)
