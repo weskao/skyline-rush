@@ -39,6 +39,7 @@ exactly. Topics whose work often starts before a scoped file is open:
 | Tutorial lessons, cues or transitions | `docs/tutorial-driving.md` |
 | Anything the player newly acquires or unlocks (car, track, paint, equipment, clothing, medal, currency, reward, store or mission claim) | `.claude/rules/acquisition-reveal.md` (one shared reveal via `presentAcquisition`) |
 | Any confirm, alert, prompt, dropdown, search box or picker; turning an important setting off | `.claude/rules/no-native-ui.md` (in-game `confirmDialog()`, never the browser's native UI) |
+| Anything animated in view that a player could see before GO: trains, sky objects, scenery loops, a map's moving props; any `race.phase === 'racing'` or `race.elapsed` gate on a drawn animation | `.claude/rules/countdown-scene-animation.md` (the scene plays from the first frame of the 3-2-1 countdown; only physics, input, clock and scoring wait for GO) |
 | Performance, thermal diagnostics, frame pacing, new tracks/models/VFX/Garage, HUD writes, audio params, screens/dialogs, the render loop; cutting draw calls (merging, pooling or instancing meshes/materials, changing `renderOrder`) | `.claude/rules/performance.md`, `.claude/rules/performance-review.md` (checklist; draw-order traps), `docs/performance/README.md`; any render change passes `scripts/final-report/visual-fidelity.mjs` (max delta ≤ 1) |
 | Pushing, reading CI, merging, releasing | `.claude/rules/ci-gates.md`, `.claude/rules/branch-release.md` |
 
