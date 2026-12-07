@@ -175,10 +175,22 @@ test('setup controls show a visible keyboard focus ring and readable contrast', 
     await page.locator(from).focus();
     if (to) {
       await page.keyboard.press('Tab');
-      await expect(page.locator(to)).toBeFocused();
+    } else {
+      // Closing the menu by mouse leaves pointer modality active; actually tab
+      // back onto Restore so this checks its keyboard indicator, not click focus.
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
     }
-    const ring = await page.evaluate(() => { const cs = getComputedStyle(document.activeElement); return { outline: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0, shadow: cs.boxShadow !== 'none', visible: document.activeElement.matches(':focus-visible') }; });
-    if (to) expect(ring.visible, `${to} reached by keyboard`).toBe(true);
+    await expect(page.locator(to ?? from)).toBeFocused();
+    const ring = await page.evaluate(() => {
+      const target = document.activeElement;
+      const style = getComputedStyle(target), face = getComputedStyle(target, '::after');
+      const faceRing = face.content !== 'none' && face.display !== 'none' && face.visibility === 'visible'
+        && face.boxShadow.includes('inset') && face.boxShadow.includes('rgb(212, 247, 255)');
+      return { outline: style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0,
+        shadow: style.boxShadow !== 'none' || faceRing, visible: target.matches(':focus-visible') };
+    });
+    expect(ring.visible, `${to ?? from} reached by keyboard`).toBe(true);
     expect(ring.outline || ring.shadow, `${to ?? from} focus ring`).toBe(true);
   }
 });

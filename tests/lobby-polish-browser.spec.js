@@ -378,7 +378,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await page.goto('/');
     const toggle = page.locator('#lobby-modes-toggle');
     const options = page.locator('#lobby-mode-options button[data-race-mode]');
-    const selected = page.locator('#lobby-mode-options button[aria-pressed="true"]');
+    const selected = options.and(page.locator('[aria-pressed="true"]'));
     await expect(toggle).toBeVisible();
     await expect(selected).toHaveCount(1);
     const initial = await selected.getAttribute('data-race-mode');

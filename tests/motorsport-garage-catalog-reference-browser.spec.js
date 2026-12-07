@@ -32,7 +32,14 @@ test('showroom catalog gives the real categories a metal plate without changing 
   await paints.focus();
   await page.keyboard.press('Enter');
   await expect(paints).toHaveAttribute('aria-pressed', 'true');
-  await expect(await paints.evaluate(el => getComputedStyle(el).outlineStyle)).not.toBe('none');
+  await expect(paints).toBeFocused();
+  const focus = await paints.evaluate(el => {
+    const face = getComputedStyle(el, '::before');
+    return { keyboard: el.matches(':focus-visible'), rim: face.boxShadow };
+  });
+  expect(focus.keyboard).toBe(true);
+  expect(focus.rim).toMatch(/rgb\(214, 248, 255\).*inset/);
+  expect(focus.rim).toContain('rgb(255, 175, 105)'); // keep selection visually distinct from focus
   await expect(garage.locator('.garage-paints')).toBeVisible();
   // Non-Cars sections deliberately return the catalog to the side rail.
   expect(await reachable(paints)).toBe(true);

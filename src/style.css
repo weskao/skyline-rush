@@ -2879,12 +2879,11 @@ body:not([data-hud-map-visible="false"]) #race-route-map[data-streaming] > .prog
   .race-route-map .route-gap-caps { stroke-width: 2.3px !important; }
   .race-route-map .progress-labels { font-size: 10px; font-weight: 700; line-height: 1.1; column-gap: 2px; }
   .race-route-map .progress-labels > span:last-child { font-size: clamp(8px, calc(var(--live-map-w) / 7.5), 10px); }
-  /* Preserve the individual theme; the cut must always match the darker map background. */
+  /* Preserve the individual mobile map theme. The gap mask reveals this surface. */
   @supports (color: color-mix(in srgb, white, black)) {
     .race-route-map[data-theme] { --live-map-bg: color-mix(in srgb, var(--map-bg) 78%, #061223); }
     body:not([data-hud-map-visible="false"], [data-race-mode="endless"]) #race-route-map[data-theme],
     body:not([data-hud-map-visible="false"]) #race-route-map[data-theme][data-streaming] { background: var(--live-map-bg); }
-    .race-route-map .route-gap-cut { stroke: var(--live-map-bg, var(--map-bg, #051025)) !important; }
     .race-route-map[data-theme] .route-overview-line { stroke: color-mix(in srgb, var(--map-line) 70%, white); }
   }
 }
