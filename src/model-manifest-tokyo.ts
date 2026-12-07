@@ -43,3 +43,42 @@ export const TOKYO_MODEL: ModelManifestEntry = {
   decoders: ['meshopt'],
   budgets: { triangles: 23_000, bytes: 345_000, textureMaxPx: 0 },
 };
+
+// Tokyo black taxi (TOK-TAXI-01): road traffic now, a player car later, so it carries the playable-car rig
+// (crimson-gt's nodes and contract pivots). No textures; Low LOD is the traffic copy.
+export const TOKYO_TAXI_MODEL: ModelManifestEntry = {
+  id: 'tokyo-taxi',
+  url: 'models/tokyo-taxi/tokyo-taxi.glb',
+  source: {
+    master: 'assets-src/tokyo-taxi/tokyo-taxi.blend',
+    script: 'assets-src/tokyo-taxi/build.py',
+    masterSha256: '285204b279ce4839517771d31c8c57bd838e6128dc84ae45a33e963466bc959b',
+    scriptSha256: '48182c3220c62459239e51142a20d961b5befac499aebc420502f4dd63cf6eb9',
+  },
+  glb: { sha256: '5e43e0610b364baa75f67e78eefe3b8b23397d23413995f7c208565d17d9d6dc', bytes: 159_136 },
+  license: { id: 'owned', creator: 'Skyline Rush project' },
+  provenance: {
+    blender: '5.2.3',
+    exporter: '5.2.41',
+    gltfTransform: '4.5.1',
+    commands: [
+      '$BLENDER_BIN --background --factory-startup --python assets-src/tokyo-taxi/build.py',
+      'node scripts/assets/export-glb.mjs tokyo-taxi',
+      'node scripts/assets/optimize-glb.mjs tokyo-taxi',
+      'node scripts/assets/optimize-glb.mjs tokyo-taxi --lod low',
+      'node scripts/assets/check-glb.mjs tokyo-taxi --promote',
+      'node scripts/assets/check-glb.mjs tokyo-taxi --lod low --promote',
+    ],
+  },
+  nodes: [
+    'body', 'wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr', 'wheel_fl_spin', 'wheel_fr_spin', 'wheel_rl_spin', 'wheel_rr_spin',
+    'wing', 'wing_blade', 'wing_tip_l', 'wing_tip_r', 'wing_rams',
+    'thruster_01', 'thruster_02', 'thruster_03', 'thruster_04', 'nozzle_rear_01', 'nozzle_rear_02', 'nozzle_rear_03', 'nozzle_rear_04',
+    'lift_fans', 'lift_fan_01', 'lift_fan_02', 'lift_fan_03', 'lift_fan_04',
+  ],
+  materials: ['taxi_paint', 'taxi_glass', 'taxi_chrome', 'taxi_trim', 'taxi_tire', 'taxi_rim', 'taxi_light', 'taxi_lamp', 'taxi_amber', 'taxi_sign'],
+  lods: [{ quality: 'low', url: 'models/tokyo-taxi/tokyo-taxi-low.glb' }],
+  fallback: 'procedural-car',
+  decoders: ['meshopt'],
+  budgets: { triangles: 16_000, bytes: 400_000, textureMaxPx: 0 },
+};
