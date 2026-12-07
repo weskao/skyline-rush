@@ -1,7 +1,7 @@
 // Phase 2 model manifest. Contract: docs/designs/3d-pipeline/phase2-model-contracts.md §1.
 import { NEON_MODELS } from './model-manifest-neon.ts';
 import { SPIRAL_MODELS } from './model-manifest-spiral.ts';
-import { TOKYO_MODEL } from './model-manifest-tokyo.ts';
+import { TOKYO_MODEL, TOKYO_TAXI_MODEL } from './model-manifest-tokyo.ts';
 
 export const FALLBACK_KEYS = ['procedural-car', 'procedural-scenery', 'procedural-pickup'] as const;
 export type FallbackKey = (typeof FALLBACK_KEYS)[number];
@@ -58,6 +58,7 @@ function pickupModel(tier: string, triangles: number, sha = { master: UNRECORDED
 // Hashes/bytes come from `node scripts/assets/check-glb.mjs <id>` and shasum of the committed sources.
 export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
   [TOKYO_MODEL.id]: TOKYO_MODEL,
+  [TOKYO_TAXI_MODEL.id]: TOKYO_TAXI_MODEL,
   'pipeline-probe': {
     id: 'pipeline-probe',
     url: 'models/pipeline-probe/pipeline-probe.glb',
