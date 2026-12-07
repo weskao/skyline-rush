@@ -160,12 +160,14 @@ test('dispose leaves the parent and frees what the layer owns, never the GLB', (
   infra.dispose(); // idempotent
 });
 
-test('the manifest entry pins the shipped GLB as check.mjs measured it', async () => {
+test('the manifest entry pins the shipped GLB as check.mjs measured it, and the game registers it', async () => {
   const { TOKYO_INFRA_MODEL } = await import('../src/tokyo-street-infra-manifest.ts');
+  const { MODEL_MANIFEST } = await import('../src/model-manifest.ts');
   assert.deepEqual([...TOKYO_INFRA_MODEL.nodes].sort(), [...NODES].sort());
   assert.deepEqual([...TOKYO_INFRA_MODEL.materials].sort(), [...bounds.materials].sort());
   assert.equal(TOKYO_INFRA_MODEL.glb.sha256, bounds.glbSha256);
   assert.equal(TOKYO_INFRA_MODEL.glb.bytes, bounds.bytes);
   assert.equal(TOKYO_INFRA_MODEL.source.masterSha256, bounds.sourceSha256);
   assert.deepEqual(TOKYO_INFRA_MODEL.budgets, bounds.budgets);
+  assert.equal(MODEL_MANIFEST[TOKYO_INFRA_MODEL.id], TOKYO_INFRA_MODEL);
 });
