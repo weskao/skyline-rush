@@ -15,7 +15,7 @@ const BODY_MID = TOKYO_TRAIN.height + 1.8;
 interface Heard { trackId: string; endless?: unknown; layoutSeed: number; elapsed: number; phase: string; player: { distance: number; x: number; altitude: number } }
 const scratch: TokyoTrainState = { head: 0, tail: 0, speed: 0 };
 
-/** Train loudness 0..1: 0 with no pass on any line near, off Tokyo, in Endless or unless racing; else smoothstep 260 m to 8 m. */
+/** Train loudness 0..1: 0 with no pass on any line near, off Tokyo, in Endless or unless racing; else the squared ramp from 260 m to 8 m. */
 export function tokyoTrainLoudness(race: Heard): number {
   if (race.trackId !== 'tokyo' || race.endless || race.phase !== 'racing') return 0;
   const state = tokyoTrainState(race.layoutSeed, race.elapsed, scratch), car = race.player;
@@ -39,5 +39,7 @@ export function tokyoTrainLoudness(race: Heard): number {
     nearest = Math.min(nearest, Math.sqrt(along * along + side * side + up * up));
   }
   const t = (TRAIN_AUDIO_RANGE - nearest) / (TRAIN_AUDIO_RANGE - TRAIN_AUDIO_NEAR);
-  return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+  // Squared, not smoothstep: smoothstep is flat at the near end (8 m to 40 m differed by 0.4 dB), so a train a few tens
+  // of metres off sounded as loud as one beside the car. Squared gives about 2, 8 and 17 dB down at 40, 100 and 200 m.
+  return t <= 0 ? 0 : t >= 1 ? 1 : t * t;
 }

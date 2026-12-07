@@ -45,6 +45,17 @@ test('equal distance approaching and leaving is equally loud, and 260 m is the e
   assert.equal(loud(meet - 5 / speed), 1, 'full inside 8 m of the body (the car sits 1.8 m below the roofline point)');
 });
 
+test('the level keeps falling audibly with distance on the near side too, not only far away', () => {
+  // Body distance d from the car at the deck-train's middle (side offset only; the car sits at the roofline height).
+  const mid = meet + length / 2 / speed;
+  const at = d => loud(mid, { x: tokyoRailLateral(CAR) + d, altitude: TOKYO_TRAIN.height + 1.8 });
+  const db = (a, b) => 20 * Math.log10(at(a) / at(b));
+  assert.ok(db(8, 40) >= 2, `8 m vs 40 m: ${db(8, 40).toFixed(1)} dB`);
+  assert.ok(db(8, 100) >= 6, `8 m vs 100 m: ${db(8, 100).toFixed(1)} dB`);
+  assert.ok(db(40, 100) >= 3, `40 m vs 100 m: ${db(40, 100).toFixed(1)} dB`);
+  assert.ok(db(100, 200) >= 6, `100 m vs 200 m: ${db(100, 200).toFixed(1)} dB`);
+});
+
 test('the car lateral and altitude matter: beside the deck beats the road beneath at the same road distance', () => {
   const mid = meet + length / 2 / speed; // the car is level with the body's middle
   const beside = TOKYO_TRAIN.lateral + 12; // 12 m off the line: on the deck beside the train, or on the road beneath it
