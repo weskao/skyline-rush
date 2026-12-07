@@ -6,7 +6,7 @@
 // Exit 1 on any failure. Car space: three.js, Y up, nose toward -Z, metres, origin at ground centre.
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { Box3 } from 'three';
+import { Box3, Vector3 } from 'three';
 import { MODEL_MANIFEST } from '../../src/model-manifest.ts';
 import { REAR_PORTS } from '../../src/aero-vfx.js';
 import { LIFT_PORTS } from '../../src/lift-ports.js';
@@ -20,16 +20,6 @@ const WHEELS = { wheel_fl: [-1.05, 0.46, -1.35], wheel_fr: [1.05, 0.46, -1.35], 
 const HUB = [0.8, 0.33]; // taxi track and hub height (build/taxi_body.py HUB_X, HUB_Y); the tyre hangs on `<wheel>_axle`
 const NOZZLE_OFFSET = [0, -0.34, 0.11]; // nozzle minus contract rear port: under the rear bumper (build/taxi_parts.py)
 const WING = [0, 1.08, 2.25];
-
-function pivots(json) {
-  const parent = new Map();
-  json.nodes.forEach((node, i) => { for (const child of node.children ?? []) parent.set(child, i); });
-  const world = i => {
-    const t = json.nodes[i].translation ?? [0, 0, 0];
-    return parent.has(i) ? world(parent.get(i)).map((v, k) => v + t[k]) : t;
-  };
-  return new Map(json.nodes.map((node, i) => [node.name, world(i)]));
-}
 
 const near = (actual, expected, label, tol = 1e-4) => {
   assert.ok(actual, `${label}: node exists`);
@@ -55,8 +45,8 @@ async function measure(buffer) {
       width: r3(body.max.x - body.min.x),
       widthWithMirrors: r3(all.max.x - all.min.x),
       height: r3(all.max.y),
-      wheelbase: r3(WHEELS.wheel_rl[2] - WHEELS.wheel_fl[2]),
-      track: r3(2 * HUB[0]),
+      wheelbase: r3(pivotAt(scene, 'wheel_rl_axle')[2] - pivotAt(scene, 'wheel_fl_axle')[2]),
+      track: r3(pivotAt(scene, 'wheel_fr_axle')[0] - pivotAt(scene, 'wheel_fl_axle')[0]),
       wheelRadius: r3((tyre.max.y - tyre.min.y) / 2),
       groundClearanceY: r3(all.min.y),
       noseZ: r3(all.min.z),
@@ -67,19 +57,32 @@ async function measure(buffer) {
   };
 }
 
+const pivotAt = (scene, name) => scene.getObjectByName(name)?.getWorldPosition(new Vector3()).toArray();
+
 async function check(buffer, label, expected) {
   const json = glbJson(buffer);
-  const at = pivots(json);
-  for (const name of entry.nodes) assert.ok(at.has(name), `${label}: manifest node ${name}`);
+  const { scene, bounds, lamps } = await measure(buffer);
+  const at = name => pivotAt(scene, name);
+  for (const name of entry.nodes) assert.ok(scene.getObjectByName(name), `${label}: manifest node ${name}`);
   for (const [name, [x, y, z]] of Object.entries(WHEELS)) {
-    near(at.get(name), [x, y, z], `${label} ${name}`);
+    const wheel = scene.getObjectByName(name);
+    const axle = scene.getObjectByName(`${name}_axle`);
+    const spin = scene.getObjectByName(`${name}_spin`);
+    assert.ok(axle?.parent === wheel, `${label}: ${name}_axle parent`);
+    assert.ok(spin?.parent === axle, `${label}: ${name}_spin parent`);
+    near(axle.scale.toArray(), [1, 1, 1], `${label} ${name}_axle scale`);
+    near(axle.quaternion.toArray(), [0, 0, 0, 1], `${label} ${name}_axle rotation`);
+    for (const part of ['cap', 'vents']) {
+      assert.ok(scene.getObjectByName(`${name}_${part}`)?.parent === spin, `${label}: ${name}_${part} parent`);
+    }
+    near(at(name), [x, y, z], `${label} ${name}`);
     const hub = [Math.sign(x) * HUB[0], HUB[1], z];
-    near(at.get(`${name}_axle`), hub, `${label} ${name}_axle`);
-    near(at.get(`${name}_spin`), hub, `${label} ${name}_spin`);
+    near(at(`${name}_axle`), hub, `${label} ${name}_axle`);
+    near(at(`${name}_spin`), hub, `${label} ${name}_spin`);
   }
-  near(at.get('wing'), WING, `${label} wing`);
-  LIFT_PORTS.forEach(([x, z], i) => near(at.get(`thruster_0${i + 1}`), [x, 0.3, z], `${label} thruster_0${i + 1}`));
-  REAR_PORTS.forEach((port, i) => near(at.get(`nozzle_rear_0${i + 1}`), port.position.map((v, k) => v + NOZZLE_OFFSET[k]), `${label} nozzle_rear_0${i + 1}`));
+  near(at('wing'), WING, `${label} wing`);
+  LIFT_PORTS.forEach(([x, z], i) => near(at(`thruster_0${i + 1}`), [x, 0.3, z], `${label} thruster_0${i + 1}`));
+  REAR_PORTS.forEach((port, i) => near(at(`nozzle_rear_0${i + 1}`), port.position.map((v, k) => v + NOZZLE_OFFSET[k]), `${label} nozzle_rear_0${i + 1}`));
   for (const node of json.nodes.filter(n => /^wing_tip_[lr]$/.test(n.name))) {
     assert.equal(node.mesh, undefined, `${label}: ${node.name} carries no mesh`);
     assert.equal(node.children?.length ?? 0, 0, `${label}: ${node.name} has no children`);
@@ -96,13 +99,12 @@ async function check(buffer, label, expected) {
   assert.ok(glass.pbrMetallicRoughness.baseColorFactor.slice(0, 3).every(c => c < 0.03), `${label}: glass is dark`);
   assert.ok(!json.nodes.some(n => /cabin|seat|interior|dash/i.test(n.name)), `${label}: no interior geometry`);
   assert.equal(json.images?.length ?? 0, 0, `${label}: no textures (shared flat materials)`);
-  const { bounds, lamps } = await measure(buffer);
   // taxi_lamp also lights the clear reverse strip in each tail cluster (build/taxi_parts.py), so only its front edge is checked.
   assert.ok(lamps.head.min.z < bounds.noseZ + 0.1 && lamps.tail.min.z > 0, `${label}: headlamps at the nose (-Z, min ${lamps.head.min.z.toFixed(3)}), red tail lights only at the tail (+Z, min ${lamps.tail.min.z.toFixed(3)})`);
   assert.ok(bounds.groundClearanceY >= 0 && bounds.groundClearanceY < 0.05, `${label}: rests on the ground (${bounds.groundClearanceY})`);
   assert.equal(bounds.roofSignTopY, bounds.height, `${label}: the roof sign is the top of the car`);
   if (expected) {
-    for (const key of ['length', 'width', 'widthWithMirrors', 'height', 'wheelRadius', 'noseZ', 'tailZ']) {
+    for (const key of ['length', 'width', 'widthWithMirrors', 'height', 'wheelbase', 'track', 'wheelRadius', 'noseZ', 'tailZ']) {
       assert.ok(Math.abs(bounds[key] - expected[key]) <= 0.01, `${label}: ${key} ${bounds[key]} vs bounds.json ${expected[key]}`);
     }
   }
