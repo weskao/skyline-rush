@@ -61,3 +61,19 @@ The native-DPR Results follow-up captured ordinary and victory states on 1440×9
 [The cbe638d hosted comparison](https://github.com/weskao/skyline-rush/actions/runs/47548043369) captured all 144 images (12 surfaces, six viewport sizes, two locales). The 43 compact/fold/cover interaction tests passed, as did standard CI, lifecycle and performance. The original-redesign comparison found no structural flags. Preservation still reported 81 against the pinned older layout; no cases were added or cleared. The only changes to the logged flagged geometry since 08cad92 were eight phone Results cases (both phone orientations and languages, ordinary and victory), consistent with the timing-card inset. The preservation gate was not passed or altered.
 
 The [exact captured phone Results](https://github.com/weskao/skyline-rush/actions/runs/47548043369/artifacts/15947531756) also exposed an avoidable wrap in the English “Next · Neon Downtown” action. The portrait dock now uses the available label width, leaves padding around the text, and can grow if a long track name truly needs another line. The case uses the real unlocked Neon track and requires the button to start it. Desktop, landscape, folded Results and the separate Next Stage action keep their existing styles and behavior.
+
+### Current branch acceptance (2026-12-07)
+
+The `c3008f0` runtime is the basis of this checkpoint. It supersedes the incomplete capture counts above without changing any baseline, tolerance, or original design reference.
+
+| Check | Result on `c3008f0` |
+| --- | --- |
+| Standard GitHub CI | [Passed](https://github.com/weskao/skyline-rush/actions/runs/47732499996): 4,291 unit tests passed, four skipped. The push used the focused feature-branch gate. |
+| Browser interaction | [57 checks passed](https://github.com/weskao/skyline-rush/actions/runs/47732499960/job/146344886898), including the reorganized Settings across six layouts. A separate local Chromium run passed 12 keyboard/HUD cases and both current-API simulated hinge cases. These were not physical-device checks. |
+| Performance and lifecycle | [Performance](https://github.com/weskao/skyline-rush/actions/runs/47732499866) and [lifecycle](https://github.com/weskao/skyline-rush/actions/runs/47732499869) passed. |
+| Visual capture and reference comparison | [144/144 captures](https://github.com/weskao/skyline-rush/actions/runs/47732499960/job/146381654318), no missing surfaces or original-design structural flags. This is not a pixel-similarity rating. |
+| Preservation comparison | 26 cases are still flagged against the older layout. Compared with `77d455d`, the eight additional cases come from `#settings-audio`; the other HUD and Settings geometry flags were already present. The Audio region at 844×390 shrank from about 376 to 176 CSS px and now shows both channel controls without scrolling in the initial view. Scope and approve any baseline update separately. |
+| Full browser and World Tour checks | Run the repository's existing full-regression gate for the feature branch and keep the result separate from focused CI. |
+| Physical devices | Not yet verified. Check actual short-landscape Safari paint, Settings dropdown, Pause/Resume, and rotation separately from Chromium simulations. |
+
+Keep HUD and Flight matched to their corresponding viewport and state, and Settings changes matched to the actual content (Audio, Display, Driving, or Language). Do not replace the older preservation baseline as a shortcut for reviewing its flagged elements.
