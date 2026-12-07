@@ -13,6 +13,8 @@
   let captureFrame = true;
   const compose = EffectComposer.prototype.render;
   EffectComposer.prototype.render = function (...args) {
+    // WebGLRenderer.render is an instance property, so the prototype hook below never runs: read the scene here.
+    ringGroup ??= this.passes.find(pass => pass.scene)?.scene.getObjectByName('Race rings');
     if (captureFrame) return compose.apply(this, args);
   };
   function settlePose(frames, render) {
