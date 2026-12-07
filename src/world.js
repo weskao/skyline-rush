@@ -204,7 +204,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
   const flightVehicles = [player, ...rivals];
   // ×2 covers the double-traffic daily modifier. Instanced (traffic-fleet.ts): `traffic` holds poses, not meshes.
   const trafficFleet = createTrafficFleet(scene, Math.max(...Object.values(RACE_TRACKS).map(track => Math.round(36 * track.trafficDensity * 2)))), traffic = trafficFleet.cars;
-  applyCarReflections(trafficFleet.group, carEnvironment, 'outdoor');
+  applyCarReflections(trafficFleet.group, carEnvironment, 'outdoor'); trafficFleet.dress(carEnvironment, renderer);
   // Best-run ghost: the player's shape in one translucent material.
   const ghostCar = makeCar(CAR_STYLES.roadster);
   const ghostMaterial = new THREE.MeshBasicMaterial({ color: '#8fd3ff', transparent: true, opacity: 0.3, depthWrite: false });
@@ -668,7 +668,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
         traffic.forEach((mesh, i) => { mesh.visible = i < race.traffic.length; if (mesh.visible) updateCar(mesh, race.traffic[i], distance, center, time, motionDt, false, {}, poseFor(mesh, race.traffic[i], motion?.previous?.traffic?.[i], alpha)); });
       }
       if (weather.visible) centerWeatherOn(weather, player);
-      trafficFleet.sync();
+      trafficFleet.sync(race.traffic, visual.quality);
       ghostPhase.update(car, !preview && race.phase !== 'finished', reducedMotion);
       ghostCar.visible = !preview && !!ghost;
       rearLight.update(race, motionDt, reducedMotion || !visual.enabled);
@@ -886,7 +886,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
       sizing.dispose(); coastLook.dispose(); garageModel?.dispose(); upcomingStage.dispose(); garageStage?.dispose(); stopLocaleSigns(); // the GLB leaves the cars before their materials are disposed
       canvas.removeEventListener('webglcontextrestored', restoreWarmup);
       coastAssets.dispose(); circuitScene.dispose(); frostbiteScene.dispose(); courseScene.dispose(); measuredScenes.dispose(); skyScene.dispose(); worldTourScene.dispose(); coastScenery.dispose(); classicScenery.dispose();
-      effects.dispose(); fleet.dispose();
+      effects.dispose(); fleet.dispose(); trafficFleet.dispose();
       scene.traverse(object => {
         if (object.geometry) object.geometry.dispose();
         if (object.material) for (const mat of [].concat(object.material)) mat.dispose();

@@ -242,7 +242,8 @@ export function scoreNearMisses(race, car, previousDistance, drifting, dt) {
   for (const traffic of race.traffic) {
     const gap = traffic.distance - traffic.speed * dt - previousDistance;
     const clearance = Math.abs(traffic.x - car.x);
-    if (gap > -4.4 && traffic.distance - car.distance <= -4.4 &&
+    const reach = -2.2 - (traffic.body?.front ?? 2.2); // the pass counts once the car's tail clears the vehicle's nose
+    if (gap > reach && traffic.distance - car.distance <= reach &&
         clearance >= 2 && clearance < 3.5 && car.altitude < 1.8 && car.speed > 35 && car.cooldown === 0) {
       car.combo = Math.min(5, car.combo + (drifting ? 2 : 1)); // drifting doubles the combo points
       car.longestCombo = Math.max(car.longestCombo, car.combo);
