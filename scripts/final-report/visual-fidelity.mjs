@@ -4,6 +4,8 @@
 // floor. Writes metrics JSON plus one WebP composite per scene (baseline | candidate | amplified difference).
 // Canvas only: DOM overlays (menus, HUD, results text) are not part of the comparison.
 // Usage: node scripts/final-report/visual-fidelity.mjs <out-dir> <base=checkout> <candidate=checkout> [scene-filter]
+// Each checkout needs its own node_modules/.vite. With one node_modules symlinked into the other checkout the two
+// servers overwrite each other's pre-bundled three.js and every car renders differently (max 118 to 226, repeat 0).
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 import { mkdirSync, writeFileSync } from 'node:fs';

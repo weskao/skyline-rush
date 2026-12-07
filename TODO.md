@@ -1,5 +1,12 @@
 # 東京夜行 — Tokyo Afterdark 3D course
 
+- [x] 「白天」場景改為晴朗陽光（2026-12-07）。根因：東京沒有 `day` 的天空設定，白天只套用共用的灰色薄霧，夜間主光 0.49、街燈、窗光與夜色柏油都還在。現在 Medium 以上使用 Coast 的晴天 HDRI（曝光 1.25），Low 與 HDRI 載入中或失敗時用程序式藍天和同一顆太陽；主光 2.6，街燈強度 0（燈數不變），窗光與招牌降為 12%，柏油在白天提亮 2.3 倍，離開白天時還原。`tests/tokyo-daylight.test.js` 在 b8b463be 為 RED，現為 8 項 GREEN；規則寫入 `.claude/rules/world-tour.md`。
+- [x] 白天的實際 WebGL 畫面（LOCAL-CHROME）：桌面 1440×900 的 High／Medium／Ultra／Low、手機直向 390×844、橫向 844×390，首頁預覽與 700 m、3,580 m 賽中，皆為藍天、暖色日照、受光面與背光面分明。引擎沒有陰影貼圖，所以沒有投射陰影。截圖在 `.artifacts/tokyo-day/shots/`（未提交）。
+- [x] 其他場景像素不變（LOCAL-CHROME，基準 b8b463be）：`scripts/final-report/visual-fidelity.mjs` 20 個場景中 19 個最大差 0；`m-race-neon-ultra` 為 4，與候選版自己重複渲染的差 4 相同。以同一方法逐場景比對東京 track／dusk／night／rain／fog，以及 Coast、Sky Spiral、Taipei 的 track／day：High 與 Low 共 32 項全部最大差 0。東京 Medium 的地平線帶（8,042 像素）有既存的載入時序差異，乾淨的 b8b463be 自己重複渲染也會出現；兩輪比對中 5 個場景都至少一次最大差 0。
+- 比對陷阱：基準 checkout 的 `node_modules` 若是指向候選 checkout 的 symlink，兩個 Vite 伺服器共用同一個 `node_modules/.vite` 並互相覆寫預打包檔，前 9 個場景出現最大差 118 到 226 的假差異。已寫入 `scripts/final-report/visual-fidelity.mjs` 的用法說明。
+- [x] 全地圖光環方向稽核（`tests/world-tour-mid-race-browser.spec.js` 17 項）自 `4115b433` 加入起一直是 RED（`checked` 0，CI run 47691951411 同樣失敗）：fixture 把光環群組掛在 `THREE.WebGLRenderer.prototype.render`，但 r186 的 `render` 是建構子裡指定的實例屬性，該掛鉤從不執行。改由已有的 `EffectComposer.prototype.render` 掛鉤從 RenderPass 的場景讀取。修正後整份規格 32 項通過（LOCAL-CHROME），未改動的基準 checkout 套同一修正 17 項通過。同一掛鉤裡的「Invalid scene graph」診斷仍未執行，未動。
+- [ ] 白天場景上線前：實體手機實測（直向與橫向）。
+
 - [x] 光圈角度根因：3D 賽道的 `framedEffects.worldFrame` 只傳給 Circuit／Spiral，東京等賽道退回 X 軸斜率。對原始 HEAD 的接線斷言為 RED；同一斷言對候選修正為 GREEN（GitHub 原始碼檢查，非完整 Node 測試）。改為共用道路 frame；不動光圈配置、碰撞、獎勵或刻意旋轉的特效。更新 `CLAUDE.md` 與 `ring-layout.md`。
 - [x] 跨地圖防回歸測試擴充：依 `RACE_TRACKS`、`COURSE_TRACKS` 與 `CIRCUIT_ID` 自動列出全部賽道，檢查各 seed 的所有有限賽道光圈、所有 graph edge（含支線）、Frostbite span、Harbor Circuit 3 laps、Endless／Elimination 跨越終點後的串流光圈；新增東京鐵塔及髮夾彎桌面／直向／橫向擷取。此項只代表測試已撰寫，不代表已執行。
 - [ ] 光圈回歸驗收：`node --test tests/ring-road-frame.test.js`、`pnpm test`、型別檢查、正式建置、模組大小、`make verify`、東京全程多 seed WebGL 法線測試、桌面／手機直向與橫向實際畫面、效能比對與精確 HEAD GitHub quality-gate。此環境無法 clone 或執行 pnpm，尚未觀察完整測試 RED/GREEN；不能以接線斷言代替實際 WebGL 驗收。
