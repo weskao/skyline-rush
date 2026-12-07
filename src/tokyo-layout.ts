@@ -104,7 +104,7 @@ export function tokyoPlacements(): TokyoPlacement[] {
   rows.push({ piece: 'work_crane', at: 4052, lateral: 61 }, { piece: 'work_crane', at: 4312, lateral: 66, yaw: Math.PI });
   for (let at = TOKYO_RAIL.from + 14; at < TOKYO_RAIL.to; at += 28) {
     rows.push({ piece: 'rail_span', at, lateral: 0, scale: [1, TOKYO_RAIL.heightScale, 1] });
-    rows.push({ piece: 'rail_span_detail', at, lateral: 0, scale: [1, TOKYO_RAIL.heightScale, 1], highOnly: true });
+    for (const piece of ['rail_span_detail', 'rail_span_lights'] as const) rows.push({ piece, at, lateral: 0, scale: [1, TOKYO_RAIL.heightScale, 1], highOnly: true });
   }
   // The closed end faces at 4880 and 5300, drawn with the end spans (kit y -14 faces outward).
   for (const [at, yaw] of [[TOKYO_RAIL.from + 14, 0], [TOKYO_RAIL.to - 14, Math.PI]]) {
@@ -291,7 +291,10 @@ function addStreetFrontages(rows: TokyoPlacement[]): void {
         scale: [.98 + (plot % 3) * .05, .84 + (plot % 4) * .07, 1] });
     }
   }
-  for (const [at, lateral] of [[4818, -24], [4858, -22], [5311, 22.5], [5367, 21.8]] as const) {
+  for (const [at, lateral] of [[4824, -24], [4864, -22], [5311, 22.5], [5367, 21.8]] as const) {
     rows.push({ piece: 'station_bicycle_rack', at, lateral, yaw: -Math.sign(lateral) * Math.PI / 2, highOnly: true });
+    // A shelter over each rack but the last (under the shop eave at 5370 m). 4% taller, so that on the sloping west
+    // forecourt its roof band starts above the rack's band and the clearance pass leaves the rack under it.
+    if (at < 5367) rows.push({ piece: 'station_bicycle_shed', at, lateral, yaw: -Math.sign(lateral) * Math.PI / 2, scale: [1, 1.04, 1], highOnly: true });
   }
 }

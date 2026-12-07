@@ -84,6 +84,16 @@ def station_bicycle_rack(piece):
         piece.box((x, .27, .87), (.39, .065, .062), "676d6c")
 
 
+def station_bicycle_shed(piece):
+    """High shelter over one station_bicycle_rack, same origin and yaw (station-underpass.png). Kit +y is away from the
+    road: the post row stands behind the rack and everything else is above 2.6 m, so the two share no clearance band."""
+    for x in (-1.5, 1.5):
+        piece.beam((x, 1.05, 0), (x, 1.05, 2.77), .09, "5d6672", caps=False)
+        piece.beam((x, 1.1, 2.7), (x, -1.0, 2.9), .08, "5d6672")
+    piece.extrude([(1.25, 2.74), (-1.1, 2.96), (-1.1, 3.0), (1.25, 2.78)], -2.0, 2.0, "3f4a55", axis="x")
+    piece.add([(-1.3, -.2, 2.83), (-1.3, 0, 2.83), (1.3, 0, 2.83), (1.3, -.2, 2.83)], [(0, 1, 2, 3)], "ffb664", 2)
+
+
 def crossing_signal(piece):
     piece.cylinder(0, 0, 0, .19, 6.48, "636a69", top=.13, sides=6)
     piece.box((1.3, 0, 6.25), (2.6, .17, .15), "454c4a")
