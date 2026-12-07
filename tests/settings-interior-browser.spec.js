@@ -34,6 +34,28 @@ for (const { width, height, touch, locale, fold } of views) {
         expect(part.y + part.height).toBeLessThanOrEqual(frame.y + frame.height + 1);
       };
       await openSettingsSection(page, 'audio');
+      // Keep the single English category word intact on the narrow four-tab rail.
+      if (width === 320 && locale === 'en-US') {
+        const languageTab = dialog.getByRole('button', { name: 'Language', exact: true });
+        await expect(languageTab).toBeVisible();
+        const label = languageTab.locator('span').last();
+        const lineCount = () => label.evaluate(el => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getClientRects().length;
+        });
+        expect(await lineCount()).toBe(1);
+        // Leave room for a wider system font, not just the CI runner's font.
+        await label.evaluate(el => { el.style.letterSpacing = '.10em'; });
+        expect(await lineCount()).toBe(1);
+        await label.evaluate(el => { el.style.removeProperty('letter-spacing'); });
+        const tabs = await dialog.locator('.settings-sections > button').all();
+        expect(tabs).toHaveLength(4);
+        for (const tab of tabs) {
+          const { width: hitWidth, height: hitHeight } = await tab.boundingBox();
+          expect(Math.min(hitWidth, hitHeight)).toBeGreaterThanOrEqual(44);
+        }
+      }
       const music = dialog.locator('[data-audio="music"]');
       const volume = music.locator('+ input[type=range]');
       await fit(music);

@@ -301,6 +301,14 @@ body:is([data-phase="countdown"], [data-phase="racing"]) #settings-panel .settin
   }
   #settings-panel .settings-done { inline-size: 100%; }
 }
+/* A narrow portrait rail has room for four targets, but equal columns
+   split the longer Language label mid-word. Share the unused Audio width
+   without shrinking either label or the 44px touch targets. */
+@container settings-board (260px <= width <= 300px) {
+  #settings-panel .settings-sections {
+    grid-template-columns: repeat(2, minmax(44px, 1fr)) minmax(44px, .8fr) minmax(44px, 1.2fr);
+  }
+}
 @container settings-board (width < 260px) {
   #settings-panel .settings-sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
