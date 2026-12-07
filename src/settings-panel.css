@@ -265,6 +265,32 @@ body:is([data-phase="countdown"], [data-phase="racing"]) #settings-panel .settin
   min-height: 44px; width: auto; padding: 4px 10px; border: 1px solid #3e5e76; border-radius: 6px; margin-bottom: 8px;
   background: #152b40; color: #eff7fa;
 }
+/* The driving row needs its own rhythm, not the fixed toolbar-button height.
+   Keep the AUTO label, wheel and optional key badge inside one growing face. */
+#settings-panel .settings-driving-quick .settings-action-row {
+  margin-block: 3px;
+  row-gap: 8px;
+}
+#settings-panel #assist-button {
+  block-size: auto;
+  min-block-size: 48px;
+  margin-block: 0;
+  padding-block: max(8px, var(--ui-label-block));
+  flex-direction: row;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+#settings-panel #assist-button > [data-i18n] {
+  font: 750 13px/1.25 system-ui, sans-serif;
+  letter-spacing: normal;
+}
+#settings-panel #assist-button > .key-badge {
+  position: static;
+  block-size: auto;
+  padding: 2px 4px;
+  font-size: 10px;
+  line-height: 1.2;
+}
 #settings-panel #settings-language .custom-select > button { min-height: 44px; }
 @media (pointer: coarse) {
   #settings-panel #airflow-toggle kbd { display: none; }
@@ -365,8 +391,11 @@ body:is([data-phase="countdown"], [data-phase="racing"]) #settings-panel .settin
 }
 @container settings-board (height < 275px) {
   #settings-panel .settings-section-head .dialog-section-intro { padding-block-end: 1px; margin-block-end: 3px; }
-  #settings-panel .settings-content .settings-driving-quick { padding-block: 5px; margin-block-start: 4px; }
+  /* Reclaim space outside the control on very short phones, not inside it. */
+  #settings-panel .settings-content .settings-driving-quick { padding-block: 3px; margin-block-start: 1px; }
+  #settings-panel .settings-driving-quick > h4 { margin-block-end: 1px; }
   #settings-panel .settings-driving-quick .settings-action-row {
+    margin-block: 0;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
   }
 }

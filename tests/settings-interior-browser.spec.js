@@ -76,7 +76,29 @@ for (const { width, height, touch, locale, fold } of views) {
       await expect(volume).toHaveValue('100');
 
       await openSettingsSection(page, 'driving');
-      await fit(dialog.locator('#assist-button'));
+      const assist = dialog.locator('#assist-button');
+      await fit(assist);
+      const spacing = await assist.evaluate(button => {
+        const box = button.getBoundingClientRect();
+        const visible = [...button.children].filter(child => child.getClientRects().length);
+        const rects = visible.map(child => child.getBoundingClientRect());
+        const contentTop = Math.min(...rects.map(rect => rect.top));
+        const contentBottom = Math.max(...rects.map(rect => rect.bottom));
+        return [box.height, contentTop - box.top, box.bottom - contentBottom,
+          Number.parseFloat(getComputedStyle(button).marginBlockEnd)];
+      });
+      expect(spacing[0]).toBeGreaterThanOrEqual(44);
+      expect(spacing[1]).toBeGreaterThanOrEqual(8);
+      expect(spacing[2]).toBeGreaterThanOrEqual(8);
+      expect(spacing[3]).toBe(0);
+      if (process.env.SETTINGS_INTERIOR_SHOTS) await page.screenshot({
+        path: info.outputPath('driving-assist.png'), animations: 'disabled', scale: 'css',
+      });
+      const auto = await assist.getAttribute('aria-pressed');
+      await assist.click();
+      await expect(assist).toHaveAttribute('aria-pressed', auto === 'true' ? 'false' : 'true');
+      await assist.click();
+      await expect(assist).toHaveAttribute('aria-pressed', auto);
       await dialog.locator('#ghost-enabled').check();
       await expect(dialog.locator('#ghost-enabled')).toBeChecked();
       await dialog.locator('[data-controls="mode"][value="buttons"]').check({ force: true });
