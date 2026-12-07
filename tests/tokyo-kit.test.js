@@ -70,6 +70,23 @@ test('the detailed Tokyo tower sits in the middle of the course clear of the roa
   }
 });
 
+test('the tower draws its baked floodlight: only the wash lamp reads the corner colours', async () => {
+  const layer = createTokyoScenery();
+  layer.attach(await source());
+  try {
+    const lamps = new Map();
+    layer.root.traverse(mesh => { if (mesh.material?.isMeshBasicMaterial) lamps.set(mesh.material.name, mesh.material); });
+    const wash = lamps.get('Tower wash');
+    assert.ok(wash, 'the tower has no wash lamp');
+    assert.equal(wash.vertexColors, true, 'the wash ignores its baked light');
+    // White times the gain: the baked colours carry the paint and the light.
+    assert.ok(wash.color.r === wash.color.g && wash.color.g === wash.color.b && wash.color.r > 1);
+    for (const name of ['Amber fixtures', 'Vermilion light']) assert.equal(lamps.get(name).vertexColors, false, `${name} is a plain lamp`);
+  } finally {
+    layer.detach();
+  }
+});
+
 const streamedTriangles = layer => {
   let triangles = 0;
   layer.root.traverseVisible(mesh => {

@@ -20,10 +20,10 @@ export const TOKYO_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/tokyo-afterdark/tokyo-afterdark.blend',
     script: 'assets-src/tokyo-afterdark/build.py',
-    masterSha256: '7ab7e3f1ac0b8ba8a196e927b1db503a0c70abafc5e5473d20eb26d321a6ae8f',
-    scriptSha256: '507bc08b2cbaefd220eec6a27c5e4be047638a080ddef0d8f1dd086d7f791a08',
+    masterSha256: 'c0f3781e17629a5cd6f2c309508bcbc0dfdda38079940bab9a8ce222574c3f83',
+    scriptSha256: '12dea7ac61914e4b2f2df4755c12fb17c523eb1da92a8d9ab031f5775de82a52',
   },
-  glb: { sha256: 'f7472fdeb0fddf48f17f5cd45031155b09b5911c47dce311bf869f1af23626d1', bytes: 306_008 },
+  glb: { sha256: 'e3afd69ddd68cfc2e364a4add821b8bb32a913b37f1933fe06db93654894a563', bytes: 332_348 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.2.3',
@@ -41,5 +41,5 @@ export const TOKYO_MODEL: ModelManifestEntry = {
   lods: [],
   fallback: 'procedural-scenery',
   decoders: ['meshopt'],
-  budgets: { triangles: 23_000, bytes: 315_000, textureMaxPx: 0 },
+  budgets: { triangles: 23_000, bytes: 345_000, textureMaxPx: 0 },
 };

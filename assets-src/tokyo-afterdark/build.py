@@ -11,12 +11,13 @@ sys.path.insert(0, str(HERE))
 
 from neighborhood import frontage
 from kit_geometry import Piece, delivery_materials
-from kit_pieces import barrier, crane, facade, service_hall, tower
+from kit_pieces import barrier, crane, facade, service_hall
 from rail_viaduct import rail_span, rail_span_detail, rail_span_portal, train
 from street_furniture import (
     crossing_signal, rail_bed, road_arrow, sidewalk_guard, station_bicycle_rack, street_planter, street_tree, vending, viaduct,
     work_site_fence, work_site_props,
 )
+from tower import tower
 
 
 def street_lamp(piece):

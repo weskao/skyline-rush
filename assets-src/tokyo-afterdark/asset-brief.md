@@ -27,13 +27,15 @@ perspective cameras, so apparent distances and storefront widths are inferred.
 
 ## Tower
 
-`tower()` in `kit_pieces.py` works in real metres above the plaza and scales them by 163/333, so the 333 m tower
+`tower()` in `tower.py` works in real metres above the plaza and scales them by 163/333, so the 333 m tower
 fills the piece's unchanged 167 m height on its 4 m plaza; `tests/tokyo-tower-house.test.js` measures the shipped GLB.
 
 | Feature | Value used | Source |
 | --- | --- | --- |
 | Height, Main Deck (two floors), Top Deck, FootTown under the legs | 333 m, 150 m, 250 m | Operator, https://en.tokyotower.co.jp/facts/ |
 | Night look: warm orange floodlit steel, white-lit decks | "Tower wash" steel, amber deck glazing | Operator, https://en.tokyotower.co.jp/lightup/ |
+| Floodlight: lamp banks at the plinth, over the arches (40 m), at each paint band's foot (93, 160, 199 m) and on both deck roofs (131, 232 m); each section glows from its bank and fades upward | `floodlight()` bakes it per corner into COLOR_0 of the "Tower wash" faces (`BANKS`, `REACH`, `LIT`); the runtime draws it unlit with `vertexColors` (`src/tokyo-scenery.ts` `light`): no light, texture or draw added | Bank heights and falloff INFERRED from night photographs in the track-profile references |
+| Structure: four-chord box-truss legs, two braced bays per face about a centre post, spandrel straps over the arch portals, deck roof plant, mast work platforms | detailed model only; the far model keeps three chords and single bays | INFERRED from the track-profile reference images |
 | Leg spacing 88 m, decks at about 120 m and 223.5 m above the ground, mast from 252.65 m, legs arched below 40 m, white and international-orange bands | as listed | https://ja.wikipedia.org/wiki/東京タワー (not an operator source) |
 | Concave leg curve (`44 * exp(-h / 98.5)`), band heights, deck widths, FootTown and lift-shaft sizes, crown rings, mast taper | fitted by eye | INFERRED from the track-profile reference images |
 

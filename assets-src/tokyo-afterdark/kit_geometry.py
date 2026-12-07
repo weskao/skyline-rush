@@ -16,8 +16,10 @@ PALETTE = {
     "Cyan signage": ("53befe", .68),
     "Amber fixtures": ("ffb664", 2.7),
     "Vermilion light": ("ff5128", 1.85),
-    "Tower wash": ("ef713b", .72),
+    # The tower's floodlit steel: its light is baked per corner (tower.py `floodlight`); this is only the gain.
+    "Tower wash": ("ffffff", 1.5),
 }
+BAKED = {"Street structure", "Tower wash"}  # materials whose corner colours are exported (COLOR_0)
 
 
 def delivery_materials():
@@ -36,7 +38,8 @@ def delivery_materials():
             shader.inputs["Base Color"].default_value = mat.diffuse_color
             shader.inputs["Emission Color"].default_value = mat.diffuse_color
             shader.inputs["Emission Strength"].default_value = power
-        else:
+        if name in BAKED:
+            # The exporter writes real corner colours only for a material that reads them; otherwise COLOR_0 is white.
             attribute = nodes.new("ShaderNodeVertexColor")
             attribute.layer_name = "Surface"
             mat.node_tree.links.new(attribute.outputs["Color"], shader.inputs["Base Color"])
@@ -174,8 +177,9 @@ class Piece:
             data.materials.append(self.palette[index])
         for polygon, (index, rgba) in zip(data.polygons, surfaces):
             polygon.material_index = palette_indices.index(index)
-            for i in polygon.loop_indices:
-                colors.data[i].color = rgba
+            for corner, i in enumerate(polygon.loop_indices):
+                # One colour per face, or one per corner where a light is baked in.
+                colors.data[i].color = rgba[corner] if isinstance(rgba[0], tuple) else rgba
         data.update()
         obj = bpy.data.objects.new(self.name, data)
         collection.objects.link(obj)

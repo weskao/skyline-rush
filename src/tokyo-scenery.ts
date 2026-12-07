@@ -61,7 +61,10 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
     if (!material.emissive?.getHex()) return material;
     let owned = lamps.get(material);
     if (!owned) {
-      owned = new MeshBasicMaterial({ color: material.emissive.clone().multiplyScalar(material.emissiveIntensity), name: material.name });
+      // The tower's floodlight is baked into its corner colours (assets-src/tokyo-afterdark/tower.py `floodlight`).
+      owned = new MeshBasicMaterial({
+        color: material.emissive.clone().multiplyScalar(material.emissiveIntensity), name: material.name, vertexColors: material.name === 'Tower wash',
+      });
       lamps.set(material, owned);
     }
     return owned;
