@@ -26,7 +26,7 @@ const slabsOf = (item: TokyoPlacement): Slab[] => placedSlabs(item, footprintBox
 const chunks = () => Math.floor(RACE_TRACKS.tokyo.length / SCENERY_CHUNK_METRES) + 1;
 // Static per chunk: the race track's chunks are kept (bounded by its length); Endless chunks past it are planned afresh.
 const plans: Streamed[][] = [];
-const streamedPlan = (chunk: number): Streamed[] =>
+export const streamedPlan = (chunk: number): Streamed[] =>
   plans[chunk] ?? (chunk < chunks() ? plans[chunk] = landmarkSafePlan('tokyo', chunk, false, true) : landmarkSafePlan('tokyo', chunk, false, true));
 
 function shifted(item: TokyoPlacement, along: number): TokyoPlacement {
