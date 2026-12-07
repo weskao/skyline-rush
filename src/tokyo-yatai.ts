@@ -17,6 +17,7 @@ const CELL = 32; // the window is rewritten when the car enters another cell or 
 const BANDS = {
   high: { back: 60, near: 150, far: 560, small: 220 },
   medium: { back: 40, near: 90, far: 320, small: 120 },
+  low: { back: 40, near: 60, far: 240, small: 80 }, // box stand-ins (tokyo-yatai-procedural.ts)
 } as const;
 type Tier = keyof typeof BANDS;
 type KitMesh = Mesh<BufferGeometry, MeshStandardMaterial>;
@@ -25,8 +26,8 @@ type Pool = { sources: KitMesh[]; instances: InstancedMesh[]; count: number };
 const triangles = (geometry: BufferGeometry) => (geometry.index?.count ?? geometry.attributes.position!.count) / 3;
 
 /** Instances borrow the cached GLB's geometry; only the lamp materials and the instance buffers are owned here. */
-export function createTokyoYatai() {
-  let items: readonly YataiItem[] = []; // the plan (0.4 s once) is read when the GLB attaches
+export function createTokyoYatai(plan: () => readonly YataiItem[] = tokyoYataiPlan, nodes: readonly string[] = TOKYO_YATAI_MODEL.nodes ?? []) {
+  let items: readonly YataiItem[] = []; // the plan (0.4 s once) is read when the models attach
   const root = new Group();
   root.name = 'Tokyo Afterdark street vendors and props';
   root.visible = false;
@@ -60,11 +61,11 @@ export function createTokyoYatai() {
 
   function attach(source: Object3D): void {
     source.updateMatrixWorld(true);
-    items = tokyoYataiPlan();
+    items = plan();
     capacity.clear();
     for (const item of items) for (const name of item.far ? [item.node, item.far] : [item.node]) capacity.set(name, (capacity.get(name) ?? 0) + 1);
     const found = new Map<string, KitMesh[]>();
-    for (const name of TOKYO_YATAI_MODEL.nodes ?? []) {
+    for (const name of nodes) {
       const sources: KitMesh[] = [];
       source.getObjectByName(name)?.traverse(child => { if ((child as KitMesh).isMesh) sources.push(child as KitMesh); });
       if (!sources.length) throw new Error(`Missing Tokyo yatai model ${name}`);
@@ -97,7 +98,7 @@ export function createTokyoYatai() {
 
   function stream(distance: number, quality: string): void {
     if (!enabled) return;
-    const next = quality === 'medium' ? 'medium' : 'high', now = Math.floor(distance / CELL);
+    const next = quality === 'low' || quality === 'medium' ? quality : 'high', now = Math.floor(distance / CELL);
     if (now === cell && next === tier) return;
     cell = now; tier = next;
     const band = BANDS[next], origin = now * CELL;
