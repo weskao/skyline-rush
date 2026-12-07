@@ -1,4 +1,5 @@
 // Phase 2 model manifest. Contract: docs/designs/3d-pipeline/phase2-model-contracts.md §1.
+import { TOKYO_SHOPS_MODEL } from './tokyo-shops-manifest.ts';
 import { NEON_MODELS } from './model-manifest-neon.ts';
 import { SPIRAL_MODELS } from './model-manifest-spiral.ts';
 import { TOKYO_MODEL } from './model-manifest-tokyo.ts';
@@ -58,6 +59,7 @@ function pickupModel(tier: string, triangles: number, sha = { master: UNRECORDED
 // Hashes/bytes come from `node scripts/assets/check-glb.mjs <id>` and shasum of the committed sources.
 export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
   [TOKYO_MODEL.id]: TOKYO_MODEL,
+  [TOKYO_SHOPS_MODEL.id]: TOKYO_SHOPS_MODEL,
   'pipeline-probe': {
     id: 'pipeline-probe',
     url: 'models/pipeline-probe/pipeline-probe.glb',
