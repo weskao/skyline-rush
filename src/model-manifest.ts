@@ -3,6 +3,7 @@ import { NEON_MODELS } from './model-manifest-neon.ts';
 import { SPIRAL_MODELS } from './model-manifest-spiral.ts';
 import { TOKYO_MODEL, TOKYO_TAXI_MODEL } from './model-manifest-tokyo.ts';
 import { TOKYO_BUS_MODEL } from './model-manifest-tokyo-traffic.ts';
+import { TOKYO_HOMES_MODEL } from './tokyo-homes-manifest.ts';
 
 export const FALLBACK_KEYS = ['procedural-car', 'procedural-scenery', 'procedural-pickup'] as const;
 export type FallbackKey = (typeof FALLBACK_KEYS)[number];
@@ -61,6 +62,7 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
   [TOKYO_MODEL.id]: TOKYO_MODEL,
   [TOKYO_TAXI_MODEL.id]: TOKYO_TAXI_MODEL,
   [TOKYO_BUS_MODEL.id]: TOKYO_BUS_MODEL,
+  [TOKYO_HOMES_MODEL.id]: TOKYO_HOMES_MODEL,
   'pipeline-probe': {
     id: 'pipeline-probe',
     url: 'models/pipeline-probe/pipeline-probe.glb',
