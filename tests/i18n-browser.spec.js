@@ -53,6 +53,9 @@ const layoutProblems = (page, { blocks, leaves }) => page.evaluate(({ blocks, le
   const visible = el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   const sized = el => { const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2; };
   const problems = { overflow: [], clipped: [], overlap: [], offscreen: [] };
+  // Readiness rings intentionally grow past their buttons. Measure scroll widths without the decorative layer.
+  const effects = document.querySelectorAll('#touch-controls [data-flame="on"] > .sprint-ready-effect:not([hidden])');
+  for (const effect of effects) effect.hidden = true;
   const doc = document.documentElement;
   if (doc.scrollWidth > doc.clientWidth) problems.overflow.push(`page ${doc.scrollWidth}>${doc.clientWidth}`);
   if (document.body.scrollWidth > doc.clientWidth) problems.overflow.push(`body ${document.body.scrollWidth}>${doc.clientWidth}`);
@@ -60,6 +63,7 @@ const layoutProblems = (page, { blocks, leaves }) => page.evaluate(({ blocks, le
     // A deliberate horizontal scroller (the track carousel) is not an overflow defect.
     if (visible(el) && el.scrollWidth > el.clientWidth && !['auto', 'scroll'].includes(getComputedStyle(el).overflowX)) problems.overflow.push(`${selector} ${el.scrollWidth}>${el.clientWidth}`);
   }
+  for (const effect of effects) effect.hidden = false;
   const range = document.createRange();
   for (const el of document.body.querySelectorAll('*')) {
     if (['SCRIPT', 'STYLE', 'CANVAS', 'OPTION', 'SELECT', 'svg'].includes(el.tagName) || !visible(el) || !sized(el)) continue;
@@ -177,6 +181,26 @@ const reloadHome = async page => {
   await waitForHome(page);
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
 };
+
+test.describe('phone touch layout audit', () => {
+  test.use({ viewport: VIEWPORTS[1][1], hasTouch: true, isMobile: true });
+
+  test('distinguishes the NITRO readiness ring from overflowing controls', async ({ gameplayPage: page }) => {
+    await page.locator('#start-button').click();
+    const nitro = page.locator('#touch-controls .touch-nitro');
+    await expect(nitro).toHaveAttribute('data-flame', 'on');
+    await nitro.evaluate(button => {
+      const effect = button.querySelector('.sprint-ready-effect');
+      const ring = effect.animate([{ transform: 'scale(1.5)' }], { duration: 560, fill: 'both', pseudoElement: '::after' });
+      ring.pause();
+      ring.currentTime = 559;
+    });
+    const overflow = async () => (await layoutProblems(page, { blocks: ['#touch-controls'], leaves: [] })).overflow;
+    expect(await overflow()).toEqual([]);
+    await nitro.evaluate(button => { button.style.translate = '100vw 0'; });
+    expect(await overflow()).toContainEqual(expect.stringMatching(/^#touch-controls /));
+  });
+});
 
 for (const [vpName, viewport, hasTouch] of VIEWPORTS) for (const [locale, system, htmlLang] of LOCALES) {
   test.describe(`i18n flow ${locale} ${vpName}`, () => {

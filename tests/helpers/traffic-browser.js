@@ -36,12 +36,17 @@ const cameraSettled = page => page.evaluate(async () => {
   return false;
 });
 
-// The paused race still renders every frame, so the cars stay where this puts them: `shown` of them spread over the
-// drawn window ahead of the player (-55 to 900 m), the rest beyond it. Graph courses seat traffic on their own edges:
-// those keep the cars where the race put them.
-export const place = (page, shown, count) => page.evaluate(([shown, count]) => {
-  const { player, traffic, course } = window.gameplay.race;
-  while (traffic.length < count) traffic.push({ ...traffic[traffic.length % 5] });
-  if (!course) traffic.forEach((car, i) => { car.distance = player.distance + (i < shown ? 30 + i * 840 / traffic.length : 5000); });
-  return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(window.gameScene.renderer.info.render.calls))));
-}, [shown, count]);
+// Spread `shown` cars inside the draw window and move the others beyond it. Graph courses seat traffic on their
+// own edges, so keep their original positions. Request a new render because a settled paused scene draws on demand.
+export async function place(page, shown, count) {
+  const previous = await page.evaluate(([shown, count]) => {
+    const { player, traffic, course } = window.gameplay.race;
+    while (traffic.length < count) traffic.push({ ...traffic[traffic.length % 5] });
+    if (!course) traffic.forEach((car, i) => { car.distance = player.distance + (i < shown ? 30 + i * 840 / traffic.length : 5000); });
+    const frame = window.gameScene.renderer.info.render.frame;
+    window.dispatchEvent(new Event('resize'));
+    return frame;
+  }, [shown, count]);
+  await page.waitForFunction(frame => window.gameScene.renderer.info.render.frame > frame, previous, { timeout: ciTimeout(10000) });
+  return page.evaluate(() => window.gameScene.renderer.info.render.calls);
+}

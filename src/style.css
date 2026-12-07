@@ -2781,7 +2781,7 @@ body[data-tutorial] .tutorial-slot { position: fixed; z-index: 12; top: var(--co
 body[data-tutorial] .tutorial-slot > .tutorial-coach { position: relative; inset: auto; width: 100%; box-sizing: border-box; transform: none; }
 body[data-tutorial] .tutorial-slot > :is(.tutorial-cue, .tutorial-pass) { position: relative; inset: auto; transform: none; flex: none; }
 /* On the shortest portrait phones the lifted flight gauges reach the live cue.
-   Use their normal telemetry baseline and a tighter slot gap; keep the instruments visible. */
+   Use their normal telemetry baseline and compact the toast to clear the instruments. */
 @media (max-width: 340px) and (max-height: 600px) and (orientation: portrait) {
   body[data-tutorial] { --coach-top: max(calc(var(--safe-top) + 194px), 28dvh); }
   /* Keep the small style readout alongside the clock, above the teaching card. */
@@ -2794,6 +2794,7 @@ body[data-tutorial] .tutorial-slot > :is(.tutorial-cue, .tutorial-pass) { positi
   }
   body[data-tutorial] .telemetry .flight-telemetry { transform: none; }
   body[data-tutorial] .tutorial-slot { gap: 6px; }
+  body[data-tutorial] .tutorial-slot > :is(.tutorial-cue, .tutorial-pass) { padding-block: 2px; }
 }
 /* Keep narrow portrait countdown compact, between the progress strip and flight instruments. */
 @media (max-width: 340px) and (orientation: portrait) {
