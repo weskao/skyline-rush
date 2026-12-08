@@ -119,7 +119,7 @@ function rawSceneryPlan(trackId, chunk, low, endless) {
       ['rail-viaduct', 'sign-stack', 'vending'].includes(type) ? 20 : 0;
     items.push(clearOfRoad({ distance, side, kind:type, slot:i,
       offset:offsetBase + Math.round(hash(seed,91)*offsetSpan) + stationSetback,
-      size: .82 + hash(seed,44)*.46 }, landmarkTrain ? 17 : ROAD_CLEARANCE));
+      size: .82 + hash(seed,44)*.46 }, landmarkTrain ? 17 : inTokyoTunnel(trackId, type, distance) ? TOKYO_TUNNEL_SHELL : ROAD_CLEARANCE));
   }
   return items;
 }
@@ -141,6 +141,11 @@ export function propParts(kind) {
 export const PROP_REACH = ROAD_LIMIT + .85;
 export const isSolidProp = item => propParts(item.kind).some(b =>
   item.side * item.offset + b.max.x * item.size > -PROP_REACH && item.side * item.offset + b.min.x * item.size < PROP_REACH);
+// Tokyo's plain tunnel wall stands 14.8 m out and is 1.8 m thick (world-tour-tunnels.js). A rail line there came out of
+// the wall (owner, 2026-12-09), so it stands behind the wall's outer face instead (tunnel-interior.md).
+export const TOKYO_TUNNEL_SHELL = 15.7;
+const inTokyoTunnel = (trackId, kind, distance) => trackId === 'tokyo' && (kind === 'train' || kind === 'rail-viaduct') &&
+  RACE_TRACKS.tokyo.sections.some(s => s.type === 'tunnel' && distance > s.from - 8 && distance < s.to + 8);
 /** Placement-only clearance for streamed props. The race's solid objects stay on the main road. */
 export function blocksTokyoBranch(item) {
   const frame = trackFrame('tokyo', item.distance, true), lateral = item.side * item.offset;

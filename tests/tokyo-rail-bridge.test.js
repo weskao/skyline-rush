@@ -46,8 +46,8 @@ const emptyAt = (bridge, from = 0) => { for (let t = from; ; t += .25) if (Numbe
 
 test('every solid Tokyo rail line outside a tunnel is a bridge: most lines kept, counts stated', () => {
   const open = lines.filter(item => !inTunnel(item));
-  assert.equal(lines.length, 41, 'solid rail lines planned');
-  assert.equal(open.length, 38, 'lines in the open (3 stand inside the 850–1350 m tunnel and stay as they were)');
+  assert.equal(lines.length, 38, 'solid rail lines planned');
+  assert.equal(open.length, 38, 'all in the open: lines in the 850–1350 m tunnel stand behind its walls (tunnel-interior.md)');
   assert.deepEqual(bridges.map(b => b.at), open.map(item => item.distance).sort((a, b) => a - b));
   for (const item of open) assert.equal(tokyoRailBridge(item)?.at, item.distance);
   for (const item of lines.filter(inTunnel)) assert.equal(tokyoRailBridge(item), undefined);

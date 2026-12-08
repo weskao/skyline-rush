@@ -368,9 +368,11 @@ export function stepRace(race, input, dt) {
     car.verticalSpeed = Math.max(car.verticalSpeed, launchImpulse(car.speed));
   }
   car.altitude = clamp(car.altitude + car.verticalSpeed * dt, 0, 12);
-  const roofHit = car.section === 'tunnel' && !overNeonRoof(race, car, previousAltitude) && car.altitude + CAR_HEIGHT > TUNNEL_CEILING; // also Neon's portal face; its roof carries cars above
+  // A tunnel's own `ceiling` is its drawn clearance; above the 12 m flight maximum it never stops the car.
+  const ceiling = section?.ceiling ?? TUNNEL_CEILING;
+  const roofHit = car.section === 'tunnel' && !overNeonRoof(race, car, previousAltitude) && car.altitude + CAR_HEIGHT > ceiling; // also Neon's portal face; its roof carries cars above
   if (roofHit) {
-    car.altitude = TUNNEL_CEILING - CAR_HEIGHT;
+    car.altitude = ceiling - CAR_HEIGHT;
     car.verticalSpeed = Math.min(0, car.verticalSpeed);
     car.trick = null;
   }
