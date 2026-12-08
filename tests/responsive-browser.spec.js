@@ -625,30 +625,36 @@ for (const [name, width, height, hudMode, islandMap] of [
     test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
     test('live instruments stay clear of countdown and controls', async ({ page, context }) => {
       test.setTimeout(ciTimeout(90_000));
-      await page.addInitScript(({ mode, map }) => {
+      // Manual steering raises the dial while the notch and large map lower
+      // the countdown lane. Exercise the tightest combination at 360px.
+      const manual = width === 360;
+      await page.addInitScript(({ mode, map, manual }) => {
         localStorage.setItem('skyline-rush-music', 'off');
         localStorage.setItem('skyline-rush-hud-mode', mode);
+        if (manual) localStorage.setItem('skyline-rush-auto', 'off');
         if (map !== undefined) {
           localStorage.setItem('skyline-rush-locale', 'zh-TW');
           localStorage.setItem('skyline-rush-minimap-size', 'large');
           localStorage.setItem('skyline-rush-hud-widgets', JSON.stringify({ map }));
         }
-      }, { mode: hudMode, map: islandMap });
+      }, { mode: hudMode, map: islandMap, manual });
       if (islandMap !== undefined) {
         const cdp = await context.newCDPSession(page);
         await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34, left: 0, right: 0 } });
       }
       await gotoHome(page);
+      if (manual) await expect(page.locator('#assist-button')).toHaveAttribute('aria-pressed', 'false');
       if (islandMap !== undefined) {
         await expect(page.locator('body')).toHaveAttribute('data-minimap-size', 'large');
         await expect(page.locator('body')).toHaveAttribute('data-hud-map-visible', String(islandMap));
       }
       await page.evaluate(() => {
         const countdown = document.querySelector('#countdown');
-        window.cockpitCountdown = { frames: 0, sawGo: false, intersections: [] };
+        window.cockpitCountdown = { frames: 0, sawNumber: false, sawGo: false, intersections: [] };
         const capture = () => {
           if (countdown.checkVisibility({ visibilityProperty: true, opacityProperty: true })) {
             window.cockpitCountdown.frames++;
+            window.cockpitCountdown.sawNumber ||= /^\d+$/.test(countdown.dataset.step);
             window.cockpitCountdown.sawGo ||= countdown.dataset.step === 'GO';
             const a = countdown.getBoundingClientRect();
             for (const selector of ['.speedometer', '.flight-telemetry']) {
@@ -679,6 +685,7 @@ for (const [name, width, height, hudMode, islandMap] of [
         return { speed: bounds('.speedometer'), charge: bounds('.flight-telemetry'), map: bounds('#race-route-map'), controls, countdown: window.cockpitCountdown };
       });
       expect(hud.countdown.frames).toBeGreaterThan(0);
+      expect(hud.countdown.sawNumber).toBe(true);
       expect(hud.countdown.sawGo).toBe(true);
       expect(hud.countdown.intersections).toEqual([]);
       if (hudMode === 'hybrid') {

@@ -88,6 +88,15 @@
       font-size: clamp(48px, 6.5dvh, 64px);
       & > .start-lights { margin-bottom: 7px; }
       & > span { margin-top: 7px; }
+      /* A raised manual-steering dial leaves a shorter central lane on
+         narrow notched phones. Keep all three lights and the readable hint. */
+      @media (width <= 380px) {
+        top: max(35%, calc(var(--color-phone-map-top) + var(--color-phone-radar-space) + var(--color-phone-countdown-clearance) - 8px));
+        font-size: 40px;
+        & > .start-lights { margin-bottom: 4px; }
+        & > .start-lights > i { width: 10px; height: 10px; }
+        & > span { margin-top: 4px; line-height: 1.1; }
+      }
     }
     & #countdown[data-step="loading"] {
       /* Like the numeral, anchor the loader by its top edge. Keep the
