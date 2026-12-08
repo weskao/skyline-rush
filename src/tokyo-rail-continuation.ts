@@ -8,7 +8,7 @@ import { trackFrame } from './track-paths.ts';
 export const TOKYO_RAIL_DRAW_REACH = 3300;
 /** Longitudinal ends must clear the diagonal frustum from every part of the
  * winding Tokyo route, not merely be 3 km from the end of the service line. */
-export const TOKYO_LONGITUDINAL_DRAW_REACH = 11_200;
+export const TOKYO_LONGITUDINAL_DRAW_REACH = 19_000;
 const STEP = 4, GAUGE = 1.49, THICKNESS = .065;
 const SLAB_COLOR = new Color('#697586'), RAIL_COLOR = new Color('#9398a2');
 

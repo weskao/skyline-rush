@@ -10,6 +10,9 @@ import { tokyoStreamedProp } from '../src/tokyo-rail-line.js';
 import { TOKYO_RAIL, TOKYO_RAIL_LINE, TOKYO_TRAIN, tokyoRunOnCentre } from '../src/tokyo-layout.ts';
 import { TOKYO_TRAIN_SPEED, tokyoTrainState } from '../src/tokyo-train-motion.ts';
 import { trackFrame } from '../src/track-paths.ts';
+import { MAX_SPEED, NITRO_CAP_BONUS } from '../src/drive-rules.ts';
+import { RACE_CAMERA, rigFov } from '../src/race-camera.ts';
+import { NITRO_CHAIN_LIFT, sprintFovOffset, VFX_RANGES } from '../src/vfx-settings.ts';
 import { createTokyoRailContinuation, TOKYO_LONGITUDINAL_DRAW_REACH } from '../src/tokyo-rail-continuation.ts';
 
 const crossing = () => Array.from({length: Math.ceil(RACE_TRACKS.tokyo.length / SCENERY_CHUNK_METRES)},
@@ -88,8 +91,12 @@ test('longitudinal rail ends stay outside the flight frustum from the whole Toky
     return overRail ? p.addScaledVector(new Vector3(...right),tokyoRunOnCentre(station))
       .addScaledVector(new Vector3(...up),TOKYO_TRAIN.height) : p;
   };
-  // Bound every viewing direction, including the corners of a 32:9 camera at an 80° vertical FOV.
-  const side = Math.tan(80 * Math.PI / 360);
+  // Bound every viewing direction at 32:9, including the widest race rig at
+  // top chained-NITRO speed and the far corners with the FOV slider at maximum.
+  const chain = NITRO_CHAIN_LIFT.at(-1);
+  const baseFov = Math.max(...Object.values(RACE_CAMERA).map(view=>rigFov(view,MAX_SPEED + NITRO_CAP_BONUS)));
+  const widest = baseFov + sprintFovOffset({fov:chain,punch:chain},{enabled:true,fov:VFX_RANGES.fov[2]});
+  const side = Math.tan(widest * Math.PI / 360);
   const cameraReach = 3000 * Math.hypot(1, side, side * 32 / 9) + 45; // follow/run-on meter margin
   const {mesh,dispose}=createTokyoRailContinuation();
   try {
