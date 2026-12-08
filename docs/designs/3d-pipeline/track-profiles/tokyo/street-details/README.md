@@ -18,3 +18,7 @@
 ## 道路標線、交通標誌及實體安全設施
 
 另見[日本道路設施補充圖與全 10 km 路段配置](../road-infrastructure/README.md)，沿用本組美術風格；包含路面標線、交通牌、反光設施及駕駛視角。
+
+## 屋台、居酒屋、燈籠與道路細部精修圖板（2026-12-09）
+
+[六張新增圖板及 Blender 建模規格](model-details/README.md)，包含拉麵屋台多視角、關東煮屋台爆炸拆件、居酒屋側剖面、紙燈籠剖面、道路與人行道剖面及雨夜街景近照。[後續 AI 實作交接](model-details/implementation-prompt.md)。
