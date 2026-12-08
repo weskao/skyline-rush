@@ -18,7 +18,7 @@ FRONT, REAR = cabin_shell.FRONT, cabin_shell.REAR
 TOP = CABIN_FLOOR + 0.004                 # floor covering top, just proud of the body's cut face
 STEP_Z = PLATFORM_Z - 0.20                # the lower of the two 0.20 m steps up to the platform
 # Wheel tub side profile (dz from the axle, y): clears the 0.56 m arch and the tyre, flat-topped like the floor plan.
-TUB = ((-0.64, TOP), (-0.62, 0.78), (-0.52, 0.97), (-0.32, 1.08), (0.32, 1.08), (0.52, 0.97), (0.62, 0.78), (0.64, TOP))
+TUB = ((-0.64, TOP), (-0.62, 0.78), (-0.52, 0.97), (-0.32, 1.07), (0.32, 1.07), (0.52, 0.97), (0.62, 0.78), (0.64, TOP))
 TUB_X = 0.78
 WHEELCHAIR = (-0.16, 0.59, 0.87, 1.89)    # floor plate x0, x1, z0, z1 (floor plan, opposite the middle door)
 BOARD = (0.78, 1.30, 1.05, 1.85)          # padded backrest board y0, y1, z0, z1 on the right wall
@@ -38,6 +38,8 @@ def floor(c, mats):
     slab = [box(-W, W, CABIN_FLOOR - 0.015, TOP, FRONT, STEP_Z)]
     edges, plates = [], []
     for i, (z0, z1) in enumerate(DOORS):
+        if i == 0:   # the front entry sill and its strip are driver.py front_entry_step/_strip
+            continue
         # Door sill: ribbed tread plate across the wall thickness, yellow nosing on the outer edge.
         plates.append(box(-HALF_W_TRUE, -W, CABIN_FLOOR - 0.02, TOP - 0.001, z0, z1))
         edges.append(box(-HALF_W_TRUE, -HALF_W_TRUE + 0.07, TOP - 0.002, TOP + 0.003, z0, z1))

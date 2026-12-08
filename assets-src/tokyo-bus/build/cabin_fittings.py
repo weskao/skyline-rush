@@ -16,7 +16,7 @@ Used by: cabin.py (wheelchair_area_rail also uses `handrail`).
 """
 import math
 
-from bus_dims import CABIN_CEIL, CABIN_FLOOR, CABIN_HALF_W, PLATFORM_Y
+from bus_dims import CABIN_CEIL, CABIN_FLOOR, CABIN_HALF_W, PLATFORM_Y, PLATFORM_Z, SILL
 from bus_geom import box, cylinder, merge, part
 
 W = CABIN_HALF_W
@@ -103,8 +103,10 @@ def build(c, mats):
     part("cabin_straps", c, *merge(*straps), mats["bus_pole"])
 
     buttons = [((POLE_X[1] - 0.004, 1.40, z), -1) for side, z, _ in POLES if side > 0]
-    buttons += [((-W + 0.025, 1.22, z), 1) for z in (-1.84, -0.62, 3.56)]       # -X wall, at the window pillars
-    buttons += [((W - 0.025, 1.22, z), -1) for z in (1.97, 3.90)]               # +X wall: wheelchair area, rear
+    # Wall buttons sit on the window pillar over the seat backs (cutaway): above the sill, higher over the platform.
+    wall_y = {False: SILL + 0.09, True: 1.78}
+    buttons += [((-W + 0.025, wall_y[z > PLATFORM_Z], z), 1) for z in (-1.84, -0.62, 3.56)]       # -X wall
+    buttons += [((W - 0.025, wall_y[z > PLATFORM_Z], z), -1) for z in (1.97, 3.90)]       # +X wall: wheelchair, rear
     made = [stop_button(p, n) for p, n in buttons]
     ob = part("stop_buttons", c, *merge(*[h for h, _ in made]), mats["bus_pole"])
     part("stop_buttons_face", c, *merge(*[f for _, f in made]), mats["bus_trim"], ob)
