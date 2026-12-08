@@ -6,6 +6,7 @@ import { trackPoint, trackFrame } from './track-paths.ts';
 import { detailModels } from './world-tour-details.js';
 import { terrainHeight, TERRAIN_VISTAS } from './world-tour-terrain-profile.js';
 import { alpineGraniteGeometry } from './alpine-granite-terrain.ts';
+import { fitAlpineHillside } from './alpine-hillside-structures.ts';
 export { terrainHeight, TERRAIN_VISTAS, ROAD_CHARACTER } from './world-tour-terrain-profile.js';
 import { isTokyoLandmarkDistrict, isTokyoStationDistrict } from './tokyo-layout.ts';
 import { createTokyoStreets } from './tokyo-streets.ts';
@@ -335,13 +336,7 @@ export function createSceneryKit() {
       p.y+f.right[1]*lateral+f.up[1]*rise,
       p.z+f.right[2]*lateral+f.up[2]*rise);
     group.quaternion.setFromRotationMatrix(basis);
-    if(trackId==='alpine'&&group.name==='snowbreak'){
-      const reach=8*group.scale.x, side=Math.sign(lateral), offset=Math.abs(lateral);
-      const grade=(terrainHeight(trackId,distance+reach,side,offset)
-        -terrainHeight(trackId,distance-reach,side,offset))/(2*reach);
-      // Model +Z is backwards in the road frame; tilt the posts with the grade.
-      group.rotateX(Math.atan(grade));
-    }
+    if(trackId==='alpine')fitAlpineHillside(group,distance,lateral,rise);
     return group;
   }
   function build(trackId,kind,size=1) {
