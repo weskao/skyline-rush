@@ -360,11 +360,12 @@ export function createWorld(canvas, visual = vfxSettings()) {
     const graphView = lastRace?.course && isCourseRuntime(trackId) ? graphCarVisual(lastRace.course, isPlayer ? 'YOU' : car.id, courseOriginPoint) : null;
     const relative = graphView ? graphView.separation : physicalGap(trackId, distance, pose.distance), rooftop = isPlayer && onNeonRoof(lastRace, car);
     const pastLine = !endlessActive && pose.distance > lastRace.length;
-    const offRoad = car.finishTime == null && (graphView?.finished || (pastLine && trackId !== CIRCUIT_ID && (trackId === 'spiral' || framedRoad(trackId))));
+    const onRunout = pastLine && (car.finishTime != null || (trackId === 'tokyo' && lastRace.traffic.includes(car)));
+    const offRoad = car.finishTime == null && (graphView?.finished || (pastLine && !onRunout && trackId !== CIRCUIT_ID && (trackId === 'spiral' || framedRoad(trackId))));
     mesh.visible = isPlayer || (!offRoad && relative < 900 && (graphView != null || relative > -55));
     if (!mesh.visible) return; mesh.userData.roadDistance = pose.distance; mesh.userData.span = !!car.span; mesh.userData.altitude = rooftop ? 0 : (pose.altitude || 0) - (car.span ? FROSTBITE_SPAN.altitude - SHORTCUT_TOLERANCE : 0); // the pose the shadow sits under (a span car's on the deck)
     if (curvedClassic || trackId === 'spiral' || framedRoad(trackId, endlessActive)) {
-      const frame = graphView?.frame ?? (pastLine && car.finishTime != null ? trackRunoutFrame(trackId, pose.distance) : trackFrame(trackId, pose.distance, car.span, car.tokyoShortcut));
+      const frame = graphView?.frame ?? (onRunout ? trackRunoutFrame(trackId, pose.distance) : trackFrame(trackId, pose.distance, car.span, car.tokyoShortcut));
       if (curvedClassic) mesh.position.fromArray(classicPosition(pose.distance, pose.x, pose.altitude || 0, distance));
       else if (graphView) mesh.position.fromArray(graphView.position);
       else {
