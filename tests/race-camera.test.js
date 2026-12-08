@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import * as rig from '../src/race-camera.ts';
 import { RACE_CAMERA, raceCameraView, rigBack, rigHeight, rigFov, rigShake, stepCameraSwing } from '../src/race-camera.ts';
 import { CAR_HEIGHT, ROAD_LIMIT } from '../src/game.js';
@@ -402,4 +402,40 @@ test('world.js takes its race camera numbers from the table', () => {
   assert.ok(!/portrait \? 14\.5 : 12\.5|57 \+ visualCar\.speed/.test(world), 'the old inline offsets and FOV are gone');
   assert.ok(!/time \* 65|boostStrength \* \(visual\.enabled \? 0\.22|rigShake\([^)]*boostStrength/.test(world),
     'no sprint shake outside the rig: the 10 Hz ignition sway, the world-Z push and the sustained boost shake are gone');
+});
+
+test('steep airborne chase look-ahead is bounded vertically without forcing a flat horizon', () => {
+  const eye = new Vector3(-1.03, 10.48, 9.55), car = new Vector3(0, 8.61, 4.15);
+  const look = new Vector3(-2.4, 27.5, -24);
+  const view = new PerspectiveCamera(60, 844 / 390, .1, 3000);
+  view.position.copy(eye);
+  const cameraY = () => {
+    view.lookAt(look); view.updateMatrixWorld();
+    return car.clone().project(view).y;
+  };
+  assert.ok(cameraY() < -1, 'fixture must begin with the driver missing below the screen');
+  rig.frameAirborneChasePitch(eye, look, car, 57);
+  assert.ok(cameraY() > -.66 && cameraY() < -.3, 'approach reads ahead with the airborne car in frame');
+  assert.deepEqual([look.x, look.z], [-2.4, -24], 'no lateral aim or look-ahead distance change');
+  const normal = new Vector3(0, 4.7, -24), unchanged = normal.clone();
+  rig.frameAirborneChasePitch(eye, normal, car, 57);
+  assert.deepEqual(normal.toArray(), unchanged.toArray(), 'readable frames need no pitch correction');
+});
+
+test('the same graph chase guard keeps the driver away from a narrow screen edge', () => {
+  const eye = new Vector3(-1.4, 9.25, 13.5), car = new Vector3(0, 8.61, 3);
+  const look = new Vector3(-2.45, 15.8, -23);
+  const view = new PerspectiveCamera(64, 390 / 844, .1, 3000);
+  view.position.copy(eye);
+  const cameraX = () => {
+    view.lookAt(look); view.updateMatrixWorld();
+    return car.clone().project(view).x;
+  };
+  assert.ok(cameraX() > .4, 'the fixture originally crowds the right edge');
+  rig.frameGraphChaseVisibility(eye, look, car, view.aspect, 61);
+  assert.ok(Math.abs(cameraX()) < .24);
+  assert.deepEqual(view.position.toArray(), eye.toArray());
+  const world = readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
+  assert.match(world, /race\.course && !first\) frameGraphChaseVisibility/);
+  assert.doesNotMatch(world, /canyon-air-crossing/, 'framing belongs to the shared rig, not a shortcut view');
 });

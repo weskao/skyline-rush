@@ -20,7 +20,7 @@ import { createClassicRoadRender } from './classic-road-render.ts'; import { set
 import { createEffects } from './effects.js';
 import { createAeroVFX } from './aero-vfx.js';
 import { vfxSettings, createSprintVfx, sprintBloomBoost, sprintFovOffset } from './vfx-settings.ts';
-import { raceCameraView, rigBack, rigLook, rigHeight, rigFov, rigShake, rigKick, rigRumble, rigJolt, rumbleFloor, stepCameraSwing, frameChaseSightline } from './race-camera.ts';
+import { raceCameraView, rigBack, rigLook, rigHeight, rigFov, rigShake, rigKick, rigRumble, rigJolt, rumbleFloor, stepCameraSwing, frameChaseSightline, frameGraphChaseVisibility } from './race-camera.ts';
 import { observeRenderSize, renderPixelRatioForQuality, renderSamples } from './render-resolution.ts';
 import { warmupShaders } from './shader-warmup.ts';
 import { createRenderer } from './webgl-renderer.ts';
@@ -764,7 +764,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
           desiredCamera.fromArray(frame.forward).multiplyScalar(-back).applyAxisAngle(camera.up, cameraSwing).add(player.position).y += height;
           const f=race.course?graphLookAhead(race.course,visualCar.x,view.ahead):roadLookAhead(trackId, distance, view.ahead, endlessActive, car.span, car.tokyoShortcut),p=f.point,o=race.course?courseOriginPoint:trackPoint(trackId,distance);
           lookTarget.set((race.course?p[0]-o[0]:p.x-o.x)+f.right[0]*visualCar.x,(race.course?p[1]-o[1]:p.y-o.y)+visualCar.altitude+look,(race.course?p[2]-o[2]:p.z-o.z)+f.right[2]*visualCar.x);
-          if (trackId === 'volcanic-crown' && portrait && !first) frameChaseSightline(desiredCamera, lookTarget, player.position, camera.aspect, view.fov);
+          if (race.course && !first) frameGraphChaseVisibility(desiredCamera, lookTarget, player.position, camera.aspect, view.fov); else if (trackId === 'volcanic-crown' && portrait && !first) frameChaseSightline(desiredCamera, lookTarget, player.position, camera.aspect, view.fov);
         } else if (first) {
           desiredCamera.set(visualCar.x * view.follow, visualCar.altitude + height, back);
           lookTarget.set(visualCar.x + roadCenter(distance + view.ahead) - center, visualCar.altitude + look, -view.ahead);

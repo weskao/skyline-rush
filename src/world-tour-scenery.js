@@ -126,6 +126,14 @@ function rawSceneryPlan(trackId, chunk, low, endless) {
     const original = clearOfRoad({ distance, side, kind:type, slot:i,
       offset:offsetBase + Math.round(hash(seed,91)*offsetSpan) + stationSetback,
       size: .82 + hash(seed,44)*.46 }, landmarkTrain ? 17 : ROAD_CLEARANCE);
+    // The chute follows the uphill slope without closing off the left-side peak.
+    // Replace one existing slot per chunk; alternate between terrain rings so
+    // the fence follows the lower scree and then steps back uphill.
+    if(trackId==='alpine' && distance>=5800 && distance<=7880 && i===0 &&
+        side===(chunk*SCENERY_CHUNK_METRES<TERRAIN_VISTAS.alpine[0].to?1:-1) && !isSolidProp(original)){
+      items.push(clearOfRoad({...original,kind:'snowbreak',offset:chunk%3===1?39:23},PROP_REACH+1));
+      continue;
+    }
     const blend = Math.min(1, (distance - from) / 90, (to - distance) / 90);
     const refined = side === kerb && i < 2 && hash(seed,62) < blend && !isSolidProp(original);
     const kind = refined ? species[Math.floor(hash(seed,74)*species.length)] : type;
@@ -281,6 +289,15 @@ export function createSceneryKit() {
       B(g,'#515955',0,3,5.3,3.4,5,.5);B(g,'#7a8c83',-3.8,5,5.3,2,2,.5);
       R(g,'#7e7869',7,5,0,.35,10);
     },
+    snowbreak(g){
+      const timber='#62574b';
+      for(const z of [-8,0,8]){
+        B(g,timber,0,.95,z,.23,4.5,.27);
+        const brace=B(g,timber,.18,.65,z,.18,2.9,.22);
+        brace.rotation.z=-.63;
+      }
+      for(let y=.72;y<3;y+=.47)B(g,timber,0,y,0,.17,.23,16.5);
+    },
     'stone-wall'(g){B(g,'#6e746e',0,5,0,18,10,4);for(let y=1;y<=9;y+=2)for(let x=-7;x<=7;x+=4)
       B(g,'#969b8e',x+(y%3),y,2.2,3.4,.28,.3);
     },
@@ -342,6 +359,13 @@ export function createSceneryKit() {
       p.y+f.right[1]*lateral+f.up[1]*rise,
       p.z+f.right[2]*lateral+f.up[2]*rise);
     group.quaternion.setFromRotationMatrix(basis);
+    if(trackId==='alpine'&&group.name==='snowbreak'){
+      const reach=8*group.scale.x, side=Math.sign(lateral), offset=Math.abs(lateral);
+      const grade=(terrainHeight(trackId,distance+reach,side,offset)
+        -terrainHeight(trackId,distance-reach,side,offset))/(2*reach);
+      // Model +Z is backwards in the road frame; tilt the posts with the grade.
+      group.rotateX(Math.atan(grade));
+    }
     return group;
   }
   function build(trackId,kind,size=1) {

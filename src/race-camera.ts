@@ -96,15 +96,39 @@ export const rigFov = (view: RaceCameraView, speed: number): number => view.fov 
  * Keep the chase car inside a narrow viewport when the road immediately bends
  * away from the car's heading. Preserve the look target's height and distance.
  */
-export function frameChaseSightline(eye: Vector3, look: Vector3, car: Vector3, aspect: number, verticalFov: number): void {
+export function frameChaseSightline(eye: Vector3, look: Vector3, car: Vector3, aspect: number, verticalFov: number, frameShare = .5): void {
   const heading = Math.atan2(car.x - eye.x, car.z - eye.z);
   const dx = look.x - eye.x, dz = look.z - eye.z;
   const offset = Math.atan2(Math.sin(Math.atan2(dx, dz) - heading), Math.cos(Math.atan2(dx, dz) - heading));
-  const limit = Math.atan(.5 * aspect * Math.tan(verticalFov * Math.PI / 360));
+  const limit = Math.atan(frameShare * aspect * Math.tan(verticalFov * Math.PI / 360));
   if (Math.abs(offset) <= limit) return;
   const angle = heading + Math.sign(offset) * limit, reach = Math.hypot(dx, dz);
   look.x = eye.x + Math.sin(angle) * reach;
   look.z = eye.z + Math.cos(angle) * reach;
+}
+
+/**
+ * Bound vertical chase aim on a steep flight leg. A look-ahead point can be on
+ * the far side of a crest while the car is still below it. Keep the original
+ * horizontal aim and leave headroom for the complete car rather than its pivot.
+ */
+export function frameAirborneChasePitch(eye: Vector3, look: Vector3, car: Vector3, verticalFov: number): void {
+  const dx = look.x - eye.x, dz = look.z - eye.z;
+  const run = Math.hypot(dx, dz);
+  if (run < .01) return;
+  const carDepth = ((car.x - eye.x) * dx + (car.z - eye.z) * dz) / run;
+  if (carDepth < .01) return;
+  const pitch = Math.atan2(look.y - eye.y, run), carPitch = Math.atan2(car.y - eye.y, carDepth);
+  const steepness = unit((Math.abs(pitch) - .18) / .20);
+  const room = (.32 - .10 * steepness) * verticalFov * Math.PI / 180;
+  const framed = Math.max(carPitch - room, Math.min(carPitch + room, pitch));
+  if (framed !== pitch) look.y = eye.y + Math.tan(framed) * run;
+}
+
+/** A shared safety bound for graph chase framing, irrespective of the active edge. It does not change camera mode, eye or FOV. */
+export function frameGraphChaseVisibility(eye: Vector3, look: Vector3, car: Vector3, aspect: number, verticalFov: number): void {
+  frameChaseSightline(eye, look, car, aspect, verticalFov, aspect < .8 ? .18 : .6);
+  frameAirborneChasePitch(eye, look, car, verticalFov);
 }
 
 /**
