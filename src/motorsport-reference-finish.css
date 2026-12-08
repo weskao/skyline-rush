@@ -423,9 +423,9 @@
     grid-area: 2 / 1 / auto / -1; display: grid;
     grid-template-columns: minmax(0, 1.1fr) minmax(0, .85fr) minmax(0, 1.15fr);
     align-items: stretch; column-gap: 12px;
-    padding: 10px; border-block: 1px solid #294559;
-    border-radius: 10px;
-    background: linear-gradient(160deg, #233447, #101d2b 42%, #0b1422);
+    /* Preserve the rail spacing without painting a shared frame behind the buttons. */
+    padding: 11px 10px; border: 0;
+    background: none; box-shadow: none;
   }
   #race-overlay[data-action-rail] .result-links { display: flex; gap: 6px; order: 0; }
   #race-overlay[data-action-rail] .overlay-buttons :is(#choose-track, [data-open-history], #result-gt-garage, #again-button, #next-button) {

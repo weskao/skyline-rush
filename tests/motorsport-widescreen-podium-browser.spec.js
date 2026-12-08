@@ -36,6 +36,13 @@ test('the widescreen victory board fills the stage without covering real awards 
   await expect(overlay).toHaveAttribute('data-action-rail', '');
   const actions = overlay.locator('.overlay-buttons');
   const next = actions.locator('#next-button');
+  const railPaint = () => actions.evaluate(el => {
+    const style = getComputedStyle(el);
+    return [style.backgroundImage, style.backgroundColor, style.borderBlockStartWidth, style.boxShadow];
+  });
+  const clearRail = ['none', 'rgba(0, 0, 0, 0)', '0px', 'none'];
+  await expect.poll(railPaint).toEqual(clearRail);
+  expect(await next.evaluate(el => getComputedStyle(el, '::after').backgroundImage)).toContain('gradient');
   const [frame, rail, n, summary] = await Promise.all([content.boundingBox(), actions.boundingBox(),
     next.boundingBox(), overlay.locator('.overlay-summary').boundingBox()]);
   if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath('widescreen-podium.png'), scale: 'css' });
@@ -64,15 +71,16 @@ test('the widescreen victory board fills the stage without covering real awards 
   expect(compactShell).toContain('repeating-linear-gradient');
   expect(compactShell).not.toBe(wideShell);
   await expect(next).toBeFocused();
+  await expect.poll(railPaint).toEqual(clearRail);
   // The standard desktop board gives rank the emphasis without upscaling
-  // the trophy artwork or moving the native progression action.
+  // the raised-fist artwork or moving the native progression action.
   const compact = await content.evaluate(el => {
     const art = getComputedStyle(el, '::before');
     return { caption: parseFloat(getComputedStyle(el.querySelector('#overlay-title')).fontSize),
       art: art.backgroundImage, height: parseFloat(art.height), width: parseFloat(art.width) };
   });
   expect(compact.caption).toBeLessThanOrEqual(40);
-  expect(compact.art).toContain('/trophy-gold@3x.webp');
+  expect(compact.art).toContain('/victory-driver@3x.webp');
   expect(compact.height).toBe(440);
   expect(compact.width).toBeLessThanOrEqual(340);
   await expect(next).toBeInViewport({ ratio: 1 });
