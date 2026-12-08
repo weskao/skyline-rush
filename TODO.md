@@ -3,6 +3,12 @@
 - [x] Pin Three-Live 1.5.1 for project MCP in Codex and Claude Code. The MCP handshake listed 10 tools and validated a synthetic box. Codex loaded the server configuration and Claude Code reported it connected.
 - [x] Pin img2threejs skill v2.0.1 from its GitHub release. Both agents discovered the same project skill and the Python workflow exposed its built-in profiles.
 
+## 2026-12-09 Motorsport and Tokyo integration
+
+- [x] Preserve the Tokyo shortcut map and localized legend inside the Motorsport route dialog, keep Tokyo recovery and route-relative camera behavior, and retain both chooser test sets.
+- [x] Module-size RED before moving menu cue tracking to startup. The merged `src/audio.js` had 401 lines. The focused module-size, race audio, menu audio, train audio, and minimap suite passed 128/128 after the move.
+- [ ] Full `make verify`, real-game visual review, and GitHub `quality-gate` for the resulting `develop` commit.
+
 # 東京夜行 — Tokyo Afterdark 3D course
 
 ## 東京夜行 · 地鐵空間聲音、撞擊與 R 重置（2026-12-09）
