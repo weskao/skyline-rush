@@ -27,6 +27,9 @@ export interface YataiItem {
 const SHOP_DRESSING = [
   ['shop_ramen', 555, -1, 'noren'], ['shop_shutter', 579, 1, 'potted_plant'],
   ['shop_soba', 4686, 1, 'menu_board'], ['arcade_canopy', 550, 1, 'lantern'],
+  ['arcade_canopy', 804, -1, 'lantern', 'paper_lantern_round'],
+  ['shop_shutter', 835, -1, 'potted_plant', 'potted_plant_tall'],
+  ['shop_soba', 5066, -1, 'noren'], ['shop_soba', 5066, -1, 'menu_board'],
 ] as const;
 const RESIDENTIAL_DRESSING = [[1461, 1], [1903, -1], [2277, 1]] as const;
 
@@ -34,13 +37,14 @@ const RESIDENTIAL_DRESSING = [[1461, 1], [1903, -1], [2277, 1]] as const;
 export function tokyoStreetLifePlan(shops: readonly TokyoShop[]): YataiItem[] {
   const plan = [...tokyoYataiPlan()];
   for (const shop of shops) {
-    const selected = SHOP_DRESSING.find(([piece, at, side]) => piece === shop.piece && at === shop.at && side === Math.sign(shop.lateral));
-    if (!selected && shop.piece !== 'shop_izakaya' && shop.piece !== 'shop_konbini') continue;
+    const defaultDressing = shop.piece === 'shop_izakaya' || shop.piece === 'shop_konbini';
     for (const point of tokyoShopAttachments(shop)) {
-      if (selected && point.species !== selected[3]) continue;
-      const node = point.species === 'lantern' ? 'paper_lantern' : point.species === 'noren' ? 'noren_curtain_short' : point.species;
+      const selected = SHOP_DRESSING.find(([piece, at, side, species]) =>
+        piece === shop.piece && at === shop.at && side === Math.sign(shop.lateral) && species === point.species);
+      if (!selected && !defaultDressing) continue;
+      const node = selected?.[4] ?? (point.species === 'lantern' ? 'paper_lantern' : point.species === 'noren' ? 'noren_curtain_short' : point.species);
       const item: YataiItem = { ...point, node, scale: [1, 1, 1], shop };
-      plan.push(selected && (node === 'menu_board' || node === 'potted_plant') ? groundedVendor(item) : item);
+      plan.push(selected && (point.species === 'menu_board' || point.species === 'potted_plant') ? groundedVendor(item) : item);
     }
   }
   return plan.sort((a, b) => a.at - b.at);

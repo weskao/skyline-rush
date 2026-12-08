@@ -95,12 +95,16 @@ test('attachment points for the shared small species follow the placed shop', ()
   assert.ok(worst < .15, `worst ${worst.toFixed(3)} m`);
 });
 
-test('the shopping block dresses the ramen, soba, shutter and arcade with clear, visible fittings', () => {
+test('staggered storefront fittings sit in clear sockets across both shopping districts', () => {
   const expected = [
     ['shop_ramen', 555, -1, 'noren', 'noren_curtain_short', 1],
     ['shop_shutter', 579, 1, 'potted_plant', 'potted_plant', 1],
     ['shop_soba', 4686, 1, 'menu_board', 'menu_board', 1],
     ['arcade_canopy', 550, 1, 'lantern', 'paper_lantern', 2],
+    ['arcade_canopy', 804, -1, 'lantern', 'paper_lantern_round', 2],
+    ['shop_shutter', 835, -1, 'potted_plant', 'potted_plant_tall', 1],
+    ['shop_soba', 5066, -1, 'noren', 'noren_curtain_short', 1],
+    ['shop_soba', 5066, -1, 'menu_board', 'menu_board', 1],
   ];
   const plan = tokyoStreetLifePlan(shops);
   const index = createClashIndex();
