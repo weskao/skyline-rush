@@ -13,12 +13,12 @@ VIEWS      one 1536 x 1024 turnaround sheet, six panels:
            top (0..867 x 667..1024): orthographic, but its width (1.77 m) disagrees with front and rear (1.83 m):
            used for the roof sign and plan shape only.
            front-left three-quarter (871..1536 x 667..1024): perspective concept, ~35 mm; detail only.
-SCALE      body width 1.83 m from the front and rear mattes (the Japanese box-taxi class is ~1.70-1.83 m);
-           every other length follows the side view at that scale: length 4.75 m, height 1.645 m to the sign top,
+SCALE      the front and rear mattes gave a 1.83 m body study. The built shell is fitted to 1.695 m.
+           The side view sets the length 4.75 m, height 1.645 m to the sign top,
            wheelbase 2.77 m (the playable-car contract axles, z -1.35 / +1.42), wheel radius 0.31 m
 PROPORTIONS from the build constants (build/taxi_body.py), gated as silhouettes by world_gate.py below:
            wheelbase / length 0.58 (2.77 / 4.75); roof height / length 0.31 (1.465 / 4.75);
-           width / roof height 1.25 (1.83 / 1.465); nose to windshield base / length 0.28 (1.32 / 4.75);
+           width / nominal roof height 1.16 (1.695 / 1.465); nose to windshield base / length 0.28 (1.32 / 4.75);
            back-glass base to tail / length 0.17 (0.79 / 4.75); roof length / length 0.30 (1.44 / 4.75);
            sign height / overall height 0.10 (0.16 / 1.645); wheel diameter / height to roof 0.42 (0.62 / 1.465)
 PARTS      body (loft + greenhouse joined into one `body` mesh, taxi_paint; arches cut by EXACT boolean): rigid, root
@@ -26,7 +26,7 @@ PARTS      body (loft + greenhouse joined into one `body` mesh, taxi_paint; arch
            chrome (bumper bars, grille, window surround, mirror stalks, door handles, shut lines): rigid, body
            trim (bumpers, sills, sign base, mirrors, plate): rigid, body
            headlamp, tail_light, signal (amber), roof_sign: rigid, body; separate for emissive materials
-           wheels: `<wheel>` contract pivot -> `<wheel>_axle` (hub at x ±0.80, y 0.33) -> `<wheel>_spin` ->
+           wheels: `<wheel>` contract pivot -> `<wheel>_axle` (hub at x ±0.741, y 0.33) -> `<wheel>_spin` ->
            tire / rim / cap / vents; spin about X
            wing (folding blade on wing_blade, tips empty), thrusters, rear nozzles, lift fans: playable-car contract
            pivots, hidden under the body until the rig deploys them
@@ -49,7 +49,9 @@ TARGET     three.js r186 (src/garage-model.ts loader), GLB + meshopt, low LOD by
            traffic at chase-camera distance (~128 px tall at 25 m) and player-car framing
 ```
 
-## Forms gate (world_gate.py, reference mattes from `ref/make_mattes.py`)
+The [Toyota Crown Comfort factory specification](https://www.toyota.co.jp/jpn/company/history/75years/vehicle_lineage/car/id60005626/) lists 4.695 m length, 1.695 m body width, 1.515 m roof height, and a 2.785 m wheelbase. The fitted shell measures 1.491 m to the roof and 1.645 m to the lit taxi sign.
+
+## Original concept forms gate (world_gate.py, reference mattes from `ref/make_mattes.py`)
 
 | View | IoU (target 0.90) | Bands outside ±0.03 (band: diff of ref height) and cause |
 | --- | --- | --- |
@@ -63,10 +65,10 @@ modelling deviations of 3-5 cm.
 
 ## Deviations from the playable-car contract (all recorded in `check-contract.mjs`)
 
-- Wheel hubs sit on `<wheel>_axle` at x ±0.80, y 0.33 (a narrow-track sedan with 0.31 m wheels), below the
+- Wheel hubs sit on `<wheel>_axle` at x ±0.741, y 0.33 (a narrow-track sedan with 0.31 m wheels), below the
   contract pivots at x ±1.05, y 0.46, as the Crimson GT does.
 - Rear nozzles sit one rigid offset (0, -0.34, +0.11) from REAR_PORTS, under the rear bumper.
 - Lift fans sit inboard at x ±0.48 under the floor; the thrusters stay on LIFT_PORTS.
-- Real width 1.83 m (mirrors 1.93 m); `fitToRoadsterSize` scales it like every player car.
+- Body width is 1.695 m (1.787 m across mirrors). `fitToRoadsterSize` applies when a model dresses the player car.
 - Blender's AgX review renders show the emissives paler than the runtime (tail lights salmon, sign beige);
   the in-game WebGL capture is the judge.

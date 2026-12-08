@@ -23,8 +23,8 @@ const vehicle = (id: string, length: number, width: number, height: number, whee
 });
 
 export const TRAFFIC_VEHICLES: Readonly<Record<string, TrafficVehicle>> = Object.freeze({
-  'tokyo-bus': vehicle('tokyo-bus', 10, 2.6, 3.296, 5.22, 0.48, '#f2f4ee', '#1f8a4c'),
-  'tokyo-taxi': vehicle('tokyo-taxi', 4.747, 1.83, 1.645, 2.77, 0.31, '#16181c', '#f2c230', 2.196, 2.551),
+  'tokyo-bus': vehicle('tokyo-bus', 10, 2.49, 3.296, 5.22, 0.48, '#f2f4ee', '#1f8a4c'),
+  'tokyo-taxi': vehicle('tokyo-taxi', 4.747, 1.695, 1.645, 2.77, 0.31, '#16181c', '#f2c230', 2.196, 2.551),
 });
 
 /** Slots repeat in spawn order, so increasing traffic density keeps the mix. */

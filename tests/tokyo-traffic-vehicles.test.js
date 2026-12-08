@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { Box3, Matrix4, Object3D, Vector3 } from 'three';
+import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { RACE_TRACKS, setLayoutSeed, stepRace } from '../src/game.js';
 import { bumpCars } from '../src/car-collisions.js';
 import { createRace } from '../src/race-factory.ts';
 import { stepRaceWorld } from '../src/race-rivals.js';
+import { createTrafficVehiclePool } from '../src/tokyo-traffic-models.ts';
 import { TRAFFIC_MIX, TRAFFIC_VEHICLES, tokyoTrafficPreRoll, trafficVehicleAt } from '../src/tokyo-traffic-vehicles.ts';
 import { vehicleContactSize } from '../src/vehicle-contact-size.js';
 
@@ -12,8 +15,6 @@ const POOL = 36; // instances per vehicle in the traffic render pool (world.js s
 const OTHER_MAPS = [...Object.keys(RACE_TRACKS).filter(id => id !== 'tokyo'), 'frostbite-canyon', 'monsoon-ruins',
   'volcanic-crown', 'stormline-megacity', 'dune-tempest', 'skyfall-archipelago', 'harbor-circuit'];
 const boundsOf = id => new URL(`../assets-src/${id}/bounds.json`, import.meta.url);
-// agent G owns the taxi files. Keep the bounds test active before integration using its tagged measurements.
-const taxiBounds = { length: 4.747, width: 1.83, height: 1.645, wheelbase: 2.77, wheelRadius: 0.31, noseZ: -2.196, tailZ: 2.551 };
 const kinds = race => race.traffic.map(car => car.kind).filter(Boolean);
 const count = (race, id) => kinds(race).filter(kind => kind === id).length;
 const tokyo = (options = {}, seed = 7) => {
@@ -23,12 +24,37 @@ const tokyo = (options = {}, seed = 7) => {
 };
 
 for (const id of ['tokyo-bus', 'tokyo-taxi']) test(`${id}: the one vehicle definition carries the size its model was built to`, () => {
-  const file = boundsOf(id);
-  const bounds = id === 'tokyo-taxi' && !existsSync(file) ? taxiBounds : JSON.parse(readFileSync(file, 'utf8'));
+  const bounds = JSON.parse(readFileSync(boundsOf(id), 'utf8'));
   const vehicle = TRAFFIC_VEHICLES[id];
   for (const key of ['length', 'width', 'height', 'wheelbase', 'wheelRadius']) assert.equal(vehicle[key], bounds[key], key);
   assert.deepEqual(vehicle.body, { halfWidth: bounds.width / 2, front: bounds.front ?? -bounds.noseZ, rear: bounds.rear ?? bounds.tailZ });
 });
+
+// Isuzu Erga (2,490 mm) and Toyota Crown Comfort (1,695 mm). Mirrors are excluded from body/contact width.
+for (const [id, expectedWidth] of [['tokyo-bus', 2.49], ['tokyo-taxi', 1.695]]) {
+  test(`${id}: full, Low, fallback and road contact use the real body width`, async () => {
+    const { body, glb, lowGlb } = TRAFFIC_VEHICLES[id];
+    const assertWidth = (width, label) =>
+      assert.ok(Math.abs(width - expectedWidth) < 0.01, `${label}: ${width.toFixed(3)} m, expected ${expectedWidth} m`);
+    for (const file of [glb, lowGlb]) {
+      const { scene } = await parseGlb(readFileSync(new URL(`../public/${file}`, import.meta.url)));
+      assertWidth(new Box3().setFromObject(scene.getObjectByName('body'), true).getSize(new Vector3()).x, file);
+    }
+    assertWidth(body.halfWidth * 2, 'road contact');
+    const pool = createTrafficVehiclePool(new Object3D(), 1, { fetch: async () => new Response(null, { status: 404 }) });
+    try {
+      await pool.preload('low');
+      pool.begin('low');
+      assert.equal(pool.add(id, new Matrix4()), true);
+      pool.end();
+      const fallback = pool.group.getObjectByName(`${id}:lit0`).geometry;
+      fallback.computeBoundingBox();
+      assertWidth(fallback.boundingBox.getSize(new Vector3()).x, 'fallback');
+    } finally {
+      pool.dispose();
+    }
+  });
+}
 
 test('both vehicles name their GLBs by the path contract, full and low', () => {
   assert.deepEqual(Object.keys(TRAFFIC_VEHICLES), ['tokyo-bus', 'tokyo-taxi']);

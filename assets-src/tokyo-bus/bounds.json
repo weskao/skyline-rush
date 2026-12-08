@@ -4,7 +4,7 @@
   "forward": "-Z",
   "up": "+Y",
   "length": 10.0,
-  "width": 2.6,
+  "width": 2.49,
   "height": 3.296,
   "wheelbase": 5.22,
   "wheelRadius": 0.48,
@@ -12,7 +12,7 @@
   "rear": 5.0,
   "frontAxleZ": -2.36,
   "rearAxleZ": 2.86,
-  "track": 2.2,
+  "track": 2.1069,
   "tyreBottom": 0.02,
   "rearPortOffset": [
     0,

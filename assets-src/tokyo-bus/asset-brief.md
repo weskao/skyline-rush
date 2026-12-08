@@ -24,12 +24,12 @@ The turnaround crops are in `ref/`. The street image informs livery and lighting
 
 ## SCALE
 
-One unit is one metre. The GLBs use +Y up, −Z forward and a ground-centre pivot. The left profile supplied the 878 px body length, scaled to 10.0 m using a real-world low-floor bus as the size prior. Other dimensions are measured on the delivered geometry and recorded in `bounds.json`.
+One unit is one metre. The GLBs use +Y up, −Z forward and a ground-centre pivot. The left profile supplied the 878 px body length, scaled to 10.0 m. The body and attached trim use the 2.49 m width of the [Isuzu Erga low-floor city bus](https://www.isuzu.co.jp/museum/tms/2007/pdf/tms2007.pdf#page=8). The model's overall height and length including mirrors are within 0.06 m of that variant's published 3.27 m height and 10.425 m length. The body, wheel and pivot measurements are recorded in `bounds.json`.
 
 | Measurement | Metres |
 | --- | ---: |
-| Hull length × width, overall height | 10.0 × 2.6 × 3.296 |
-| Wheelbase, wheel radius, axle track | 5.22 / 0.48 / 2.2 |
+| Hull length × width, overall height | 10.0 × 2.49 × 3.296 |
+| Wheelbase, wheel radius, axle track | 5.22 / 0.48 / 2.107 |
 | Hull front, hull rear from the pivot | 5.0 / 5.0 |
 | Front axle Z, rear axle Z | −2.36 / +2.86 |
 | Tyre bottom Y | 0.02 |
@@ -42,7 +42,7 @@ The following reference-derived targets use the calibrated left and front elevat
 
 | Feature | Normalized target |
 | --- | ---: |
-| Hull width / length | 0.260 |
+| Hull width / length | 0.249 |
 | Overall height / length | 0.330 |
 | Wheelbase / length | 0.522 |
 | Front overhang / length | 0.264 |

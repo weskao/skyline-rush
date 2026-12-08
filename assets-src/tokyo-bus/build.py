@@ -22,7 +22,7 @@ from mathutils import Matrix
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "..", "roadster2", "build")]
 
-from roadster_geom import cylinder, extrude, loft, merge, node, part  # noqa: E402
+from roadster_geom import cylinder, extrude, loft, merge, node, part, scale_body_width  # noqa: E402
 from roadster_materials import make_materials  # noqa: E402
 from roadster_parts import LIFT_PORTS, REAR_PORT_X, WHEELS, WHEEL_Y, WING_POS, HINGE  # noqa: E402
 
@@ -31,9 +31,10 @@ DESTINATION = "渋谷駅"
 # Three.js car space: Y up, nose toward -Z, the passenger doors on the left (-X). Measured on ref/left.png at
 # 87.8 px per metre (overall height 3.3 m with the roof unit, asset-brief.md SCALE).
 HALF_L, HALF_W = 5.0, 1.3          # body 878 px long; front elevation 226 px wide
+WIDTH_SCALE = 2.49 / (2 * HALF_W)  # Isuzu Erga body width, excluding mirrors
 FLOOR, ROOF, AC_TOP = 0.30, 2.96, 3.29
 GROUND = 0.02                      # tyre bottom, the Roadster's and the GT's ground offset
-TYRE_R, TYRE_W, HUB_X = 0.48, 0.30, 1.10
+TYRE_R, TYRE_W, HUB_X = 0.48, 0.30, 1.10 * WIDTH_SCALE
 HUB_Y = GROUND + TYRE_R
 AXLE_Z = {"f": -2.36, "r": 2.86}   # front overhang 232 px, wheelbase 458 px
 ARCH_R = 0.56
@@ -192,6 +193,7 @@ def build_bus(c, mats):
         part("turn_signal_" + side, c, *box(s * 1.08, s * 1.22, 1.36, 1.62, rear - 0.01, rear + 0.016), mats["bus_led"], signals)
     destination("destination_front", c, mats["bus_led"], (0, 2.73, front - 0.018), 0.30, True)
     destination("destination_rear", c, mats["bus_led"], (0, 2.64, rear + 0.020), 0.20, False)
+    scale_body_width(c, WIDTH_SCALE)
 
     # Wheels: contract pivot > static axle offset out to the bus hub > spin node (tests/crimson-gt-model.test.js).
     for name, (x, z) in WHEELS.items():

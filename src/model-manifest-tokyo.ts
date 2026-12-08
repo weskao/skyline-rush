@@ -52,10 +52,10 @@ export const TOKYO_TAXI_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/tokyo-taxi/tokyo-taxi.blend',
     script: 'assets-src/tokyo-taxi/build.py',
-    masterSha256: '285204b279ce4839517771d31c8c57bd838e6128dc84ae45a33e963466bc959b',
+    masterSha256: 'a6b7e27f12dccef55c72732b4f62721aea1abfbcde9adc53c9301cbbbdce7563',
     scriptSha256: '48182c3220c62459239e51142a20d961b5befac499aebc420502f4dd63cf6eb9',
   },
-  glb: { sha256: '5e43e0610b364baa75f67e78eefe3b8b23397d23413995f7c208565d17d9d6dc', bytes: 159_136 },
+  glb: { sha256: '208d1c9c1684dba33c8007a1e7071c554f859a7757f622d175d464cba9af583a', bytes: 158_348 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.2.3',

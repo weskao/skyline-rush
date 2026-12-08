@@ -15,10 +15,10 @@ export const TOKYO_BUS_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/tokyo-bus/tokyo-bus.blend',
     script: 'assets-src/tokyo-bus/build.py',
-    masterSha256: '20f6c3fd7ed738649b3ed846b136a4e2c7b69c207b671493db5234364fc68149',
-    scriptSha256: 'f6eff7ec98edd275e6af473e9ad0c6955cb89b3f14cf25b72894860eb2a328e0',
+    masterSha256: '4ce30ca123bc0a6e0bd851963d2d9a26b3ff54fcee068468d4c2e1e0c6de4ba3',
+    scriptSha256: 'ab003cb0046ad448d3c94f8745c6a1402396b3331032eefeb6285a122a5828c8',
   },
-  glb: { sha256: '8e223841773912fb8c95eb155799cdfb4a53becf3ddafa91eccd1a9746effd92', bytes: 94_036 },
+  glb: { sha256: '74cff74b382ae88a0d929e5ab1996c683d379a0158c43210623ea3b4e4f96472', bytes: 94_144 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.2.3',
