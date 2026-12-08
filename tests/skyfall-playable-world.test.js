@@ -163,3 +163,29 @@ test('Skyfall marks all four ordered checkpoints as non-contact elevated world l
     env.dispose();
   }
 });
+
+test('island terraces and rock rims clear both lanes at the a-merge overlap in all tiers', () => {
+  const ray = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0,-1,0), 0, 15);
+  for (const quality of ['low','medium','high']) {
+    const env = createSkyfallWorld(new THREE.Scene(), quality);
+    for (const localS of [45,70,95,120,150]) {
+      env.setFocus([{edgeId:'midway-one',localS}]);
+      env.group.updateMatrixWorld(true);
+      const landscape = [];
+      env.group.traverse(mesh => {
+        if (mesh.isInstancedMesh && /^Skyfall playable (island terraces|hanging island meshes)$/.test(mesh.name)) landscape.push(mesh);
+      });
+      assert.ok(landscape.length > 0);
+      const frame = sampleSkyfallRoad('midway-one',localS);
+      for (const lateral of [-.48,-.28,0,.28,.48]) {
+        const x = frame.point.x + frame.right[0] * lateral * frame.width;
+        const y = frame.point.y + frame.right[1] * lateral * frame.width;
+        const z = frame.point.z + frame.right[2] * lateral * frame.width;
+        ray.ray.origin.set(x,y+8,z);
+        assert.equal(ray.intersectObjects(landscape,false).length,0,
+          `${quality} terrace/rim encroaches on midway-one ${localS}m (lateral ${lateral})`);
+      }
+    }
+    env.dispose();
+  }
+});

@@ -7,6 +7,7 @@ import {
 } from './skyfall-archipelago.ts';
 import { createRoadRunout } from '../road-runout.ts';
 import { addSkyfallCableBridge } from './skyfall-bridge-dressing.ts';
+import { constrainSkyfallIslandY } from './skyfall-island-clearance.ts';
 
 type Tier = 'low' | 'medium' | 'high';
 const framePoint = (f: SkyfallFrame, lateral = 0, height = 0) => new THREE.Vector3(
@@ -72,7 +73,7 @@ function addFloatingIslands(group: THREE.Group, quality: Tier,
   const m=new THREE.Object3D();
   samples.forEach(({point,index},i)=>{
     const radius=quality==='low'?120:145+(index%5)*25;
-    const surfaceY = point.y + 12; // road remains ~10 m above the suspended terrace
+    const surfaceY = constrainSkyfallIslandY(point.x, point.y + 12, point.z, radius);
     const hangingHeight = 80 + (index % 3) * 30;
     m.position.copy(point); m.position.y = surfaceY - hangingHeight * .85;
     m.rotation.set(Math.PI,0,0); m.scale.set(radius,hangingHeight,radius);
