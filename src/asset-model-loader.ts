@@ -198,7 +198,7 @@ export function createModelCache(options: ModelCacheOptions): ModelCache {
       const lod = quality ? entry.lods.find(l => l.quality === quality) : undefined;
       const url = modelUrl(lod?.url ?? entry.url, baseUrl);
       const key = `${id}|${url}`;
-      const slot = slots.get(key) ?? begin(key, entry, url);
+      const slot = slots.get(key) ?? begin(key, lod ? { ...entry, ...lod } : entry, url);
       slot.waiters++;
       try {
         const result = await raceAbort(slot.work, signal);
