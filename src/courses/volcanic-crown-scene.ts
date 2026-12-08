@@ -5,6 +5,7 @@ import {
   volcanicWorldPosition, VOLCANIC_CROWN_COURSE_GRAPH, type RouteFrame,
 } from './volcanic-crown.ts';
 import { VOLCANIC_OBSTACLES, volcanicObstaclePose } from './volcanic-crown-obstacles.ts';
+import { dressVolcanicGallery, hasVolcanicGallery } from './volcanic-vent-gallery.ts';
 
 // A map-specific streaming chunk. No renderer/camera/animation loop is created here.
 export const VOLCANIC_CHUNK_METERS = 240;
@@ -163,8 +164,14 @@ export function createVolcanicCrownChunk(
     road.name='physical-road';group.add(road);
     const bed=new THREE.Mesh(ribbon(edgeId,from,to,edge.width/2+9,rows,0,1.7),rock);
     bed.name='basalt-road-foundation';group.add(bed);
+    const gallery = hasVolcanicGallery(edgeId, from, to);
+    const shoulderMaterial = gallery ? new THREE.MeshStandardMaterial({
+      vertexColors: true, roughness: .94, side: THREE.DoubleSide, flatShading: true,
+    }) : rock;
     for(const side of [-1,1]){
-      const terrain=new THREE.Mesh(shoulder(edgeId,from,to,rows,side,edge.width),rock);
+      const slope = shoulder(edgeId, from, to, rows, side, edge.width);
+      const terrain = new THREE.Mesh(gallery
+        ? dressVolcanicGallery(slope, edgeId, from, to, side, edge.width / 2) : slope, shoulderMaterial);
       terrain.name=side===1?'right-terrain':'left-terrain';group.add(terrain);
     }
     const lava=new THREE.Mesh(ribbon(edgeId,from,to,11,rows,edge.width/2+47,18),lavaMat);

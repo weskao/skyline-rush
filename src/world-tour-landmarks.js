@@ -10,6 +10,41 @@ const sphere = new THREE.SphereGeometry(1, 18, 12);
 const cone = new THREE.ConeGeometry(1, 1, 12);
 const torus = new THREE.TorusGeometry(1, .1, 8, 48);
 
+// Shared swept tile shell for both Taipei temple tiers. The corner lift
+// grows toward the corners and the steep ridge flattens into the eaves.
+const templeRoof = (() => {
+  const x = [-1,-.87,-.68,-.38,0,.38,.68,.87,1];
+  const z = [-1,-.76,-.43,0,.43,.76,1], rise = [0,.07,.42,1,.42,.07,0];
+  const vertices = [], triangles = [];
+  for (let j=0;j<z.length;j++) for (const u of x) {
+    const tip = Math.max(0,(Math.abs(u)-.68)/.32);
+    vertices.push(u,rise[j]+tip*tip*(.32+.2*Math.abs(z[j])),z[j]);
+  }
+  for(let j=0;j<z.length-1;j++)for(let i=0;i<x.length-1;i++){
+    const a=j*x.length+i,b=a+1,c=a+x.length,d=c+1;
+    triangles.push(a,c,b,b,c,d);
+  }
+  // Narrow tile fascia hides the single surface edge from the low chase camera.
+  const ring=[...x.map((_,i)=>i),...z.slice(1).map((_,j)=>(j+2)*x.length-1),
+    ...x.slice(1).map((_,i)=>z.length*x.length-2-i),
+    ...z.slice(2).map((_,j)=>(z.length-j-2)*x.length)];
+  const start=vertices.length/3;
+  for (const index of ring) {
+    const at=index*3; vertices.push(vertices[at],vertices[at+1]-.15,vertices[at+2]);
+  }
+  ring.forEach((a,i)=>{
+    const j=(i+1)%ring.length,b=ring[j];
+    triangles.push(a,b,start+i,b,start+j,start+i);
+  });
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geometry.setIndex(triangles);geometry.computeVertexNormals();
+  return geometry;
+})();
+
+const templeLantern = new THREE.LatheGeometry(
+  [[0,-1],[.61,-.92],[1,-.33],[1,.33],[.61,.92],[0,1]].map(p=>new THREE.Vector2(...p)), 8);
+
 export function makeLandmark(kind, palette = {}) {
   const root = new THREE.Group();
   root.name = `World Tour landmark: ${kind}`;
@@ -91,16 +126,30 @@ export function makeLandmark(kind, palette = {}) {
     orb(0,47,0,1.8);
     for(const x of [-15,15])for(const y of [3,6,9,12,15])atlasPart('masonry',x,y,7.54,14,.13,.12,'stone');
   }else if(kind==='temple'){
-    // A Taiwan temple silhouette: layered glazed eaves, dragon-ridge
-    // accents, red entrance posts, painted brackets and lanterns.
-    block(0,10,0,38,20,21,'brick');
-    for(const x of [-15,-5,5,15])column(x,8,12.2,1.6,16,'red');
-    block(0,8,11.8,8,15,2,'dark');
-    roof(22,50,32);
-    roof(31,32,20);
-    for(const x of [-18,18]){orb(x,18,15,2.5,'red');column(x,15,15,.1,3,'gold');}
-    for(const x of [-12,12])spire(x,38,0,3,7,'gold');
-    for(const x of [-18,-12,-6,6,12,18])atlasPart('eaves',x,21.45,15.2,1.4,1.1,.75,'gold');
+    // Set the sanctuary back behind a real shadow porch instead of pasting
+    // a door onto a solid cube. +Z points to the street after landmark pose.
+    block(0,10,-5,38,20,11,'brick');
+    for(const x of [-16.9,16.9])block(x,10,3.5,4.2,20,10,'brick');
+    block(0,1.05,1,41,2.1,29,'dark');
+    for(let i=0;i<3;i++)block(0,.22+i*.31,17.7-i*.95,15,.43+i*.62,1.15,'dark');
+    for(const x of [-15,-5,5,15])column(x,10.2,12.2,1.1,16.2,'red');
+    block(0,6.4,.63,8,9,.18,'dark');
+    for(const x of [-9,9])block(x,9,.66,2.8,5.7,.3,'gold');
+    block(0,19,11,36,2.2,4,'brick');
+    block(0,16.2,8,7.8,1.6,1.3,'dark');
+    block(0,16.35,8.69,5.4,.38,.2,'gold');
+    block(0,24.6,0,29,6.6,16,'brick');
+    for (const [y,w,h,d] of [[20.4,25,7.2,16],[27.9,16,6,10.5]]) {
+      add(templeRoof,'roof',0,y,0,w,h,d).name='taipei-swept-eave';
+      block(0,y+h+.11,0,w*1.55,.48,.8,'gold');
+      for(const side of [-1,1])
+        beam([side*w*.69,y+h,0],[side*w*.96,y+h+.78,0],.32,'gold');
+    }
+    for(const x of [-18,-12,-6,6,12,18])atlasPart('eaves',x,20.3,13.7,1.4,.9,.76,'gold');
+    for(const x of [-15,-7.5,7.5,15]){
+      add(templeLantern,'red',x,15.1,14.3,1.3,1.1,1.3);
+      block(x,13.7,14.3,.22,.72,.22,'gold');
+    }
   }else if(kind==='tower'){
     // Tokyo Tower: distinctly tapered orange/white four-legged
     // open lattice with two observation decks and a long antenna.
