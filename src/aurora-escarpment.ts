@@ -81,3 +81,25 @@ export function createAuroraEscarpment(scene: THREE.Scene) {
     },
   };
 }
+
+/** Select the authored shelf batch or retain the stock cliff look on the other courses. */
+export function updateClassicCliffs(
+  legacy: THREE.InstancedMesh,
+  aurora: ReturnType<typeof createAuroraEscarpment>,
+  id: string, route: ClassicRoad, distance: number, quality: VfxQuality, finite: boolean,
+  position: (s:number,x:number,y:number,origin:number)=>number[],
+  backdropOffset: (s:number,lateral:number)=>number,
+): void {
+  const bespoke = id === 'aurora' && finite;
+  if (bespoke) aurora.update(route,distance,quality); else aurora.hide();
+  legacy.visible = id === 'canyon' || (id === 'aurora' && !bespoke);
+  if (!legacy.visible) return;
+  legacy.count = quality === 'low' ? 20 : 40;
+  for (let i=0;i<legacy.count;i++) {
+    const s = Math.floor(distance/75)*75+Math.floor(i/2)*75;
+    const lane = (i%2 ? 1 : -1)*(38+i%4*10);
+    const [x,y,z] = position(s,backdropOffset(s,lane),15,distance);
+    putInstance(legacy,i,x,y,z,28,50+i%5*10,40,i);
+  }
+  legacy.instanceMatrix.needsUpdate = true;
+}

@@ -1,4 +1,4 @@
-import { createAuroraEscarpment } from './aurora-escarpment.ts';
+import { createAuroraEscarpment, updateClassicCliffs } from './aurora-escarpment.ts';
 import { updateAuroraIce } from './aurora-lakeshore-ice.ts';
 import { updateSkyline } from './skyline-scenery.ts'; import { onNeonRoof, neonRoofVisualAltitude } from './neon-roof.ts';
 import * as THREE from 'three';
@@ -598,18 +598,8 @@ export function createWorld(canvas, visual = vfxSettings()) {
           group.rotation.set(0, curvedClassic ? -roadHeading(section.from - 65) : 0, 0);
         }
       });
-      const bespokeAuroraCliffs = trackId==='aurora' && curvedClassic && !endlessActive;
-      if (bespokeAuroraCliffs) auroraEscarpment.update(classicRoute,distance,touch?'low':visual.quality); else auroraEscarpment.hide();
-      cliffs.visible = trackId === 'canyon' || (trackId === 'aurora' && !bespokeAuroraCliffs);
-      if (cliffs.visible) {
-        const count = touch || visual.quality === 'low' ? 20 : 40;
-        cliffs.count = count;
-        for (let i = 0; i < count; i++) {
-          const d = Math.floor(distance / 75) * 75 + Math.floor(i / 2) * 75;
-          put(cliffs, i, ...classicPosition(d, atlasScene.classicBackdropOffset(d,(i % 2 ? 1 : -1) * (38 + i % 4 * 10)), 15, distance), 28, 50 + i % 5 * 10, 40, i);
-        }
-        cliffs.instanceMatrix.needsUpdate = true;
-      }
+      updateClassicCliffs(cliffs,auroraEscarpment,trackId,classicRoute,distance,touch?'low':visual.quality,
+        curvedClassic&&!endlessActive,classicPosition,atlasScene.classicBackdropOffset);
       towers.forEach((tower, i) => {
         const d = Math.floor(distance / 1100) * 1100 + (i + 1) * 1100 - 500;
         tower.position.fromArray(classicPosition(d, 0, 0, distance));
