@@ -4,7 +4,7 @@
 // Run: node scripts/capture-tokyo-relief.mjs <before|after> [station | A2300 | name=eye>target ... | car:4100 | time:37]
 // "car:4100" holds the car there under free-camera views; "time:37" holds race time (the deck train runs on it).
 // Optional: view:desktop|wide|portrait|landscape (wide 1440x900; phone views 390x844 / 844x390 at DPR 3, touch), tier:low|medium|high|ultra,
-// out:<folder relative to the repo> (default the relief-pass folder).
+// weather:day|night|rain|fog|dusk, out:<folder relative to the repo> (default the relief-pass folder).
 // "A2300" / "B7600" put the car on that shortcut at the main-road station, chase camera as driven.
 import { createServer } from 'vite';
 import { chromium } from '@playwright/test';
@@ -22,6 +22,7 @@ const VIEWS = { desktop: { viewport: { width: 1280, height: 720 }, deviceScaleFa
   portrait: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
   landscape: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } };
 const view = VIEWS[text('view') ?? 'desktop'], tier = text('tier') ?? 'high';
+const weather = text('weather');
 if (!view || !['low', 'medium', 'high', 'ultra'].includes(tier)) throw new Error('Bad view: or tier: argument');
 // Any bare number argument (e.g. 4780) is one more station.
 const STATIONS = [...new Set([300, 700, 1000, 2000, 2800, 3800, 4870, 5000, 5600, 7600, 8500, ...only.filter(arg => /^\d+$/.test(arg)).map(Number)])];
@@ -69,8 +70,21 @@ try {
   await page.waitForFunction(() => document.body.dataset.phase === 'ready', null, { timeout: 120000 });
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
   await clickLobbyOption(page, '[data-track="tokyo"]');
+  if (weather) {
+    await clickLobbyOption(page, 'button[data-race-mode="free"]');
+    const rules = page.locator('#race-mode-rules');
+    if (!await rules.evaluate(element => element.open)) await rules.locator('summary').click();
+    const name = await page.locator(`#race-visual-preset option[value="${weather}"]`).textContent();
+    const picker = page.locator('#race-visual-preset + .custom-select');
+    await picker.getByRole('combobox').click();
+    await picker.getByRole('option', { name, exact: true }).click();
+  }
   await page.locator('#start-button').click();
   await page.waitForFunction(() => document.body.dataset.phase === 'racing', null, { timeout: 120000 });
+  if (weather) {
+    const applied = await page.evaluate(() => window.gameplay.race.session.presentation.visualPreset);
+    if (applied !== weather) throw new Error(`Expected weather ${weather}, got ${applied}`);
+  }
   await page.evaluate(async () => {
     const { trackFrame } = await import('/src/track-paths.ts');
     const { composer, camera } = window.gameScene;
