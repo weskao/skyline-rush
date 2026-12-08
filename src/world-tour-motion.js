@@ -8,6 +8,8 @@ import { runTokyoLineTrains } from './tokyo-rail-line.js';
 import { createTokyoStreetInfra } from './tokyo-street-infra.ts';
 import { createTokyoBackgroundTraffic } from './tokyo-background-traffic.ts';
 import { createTokyoShopFallback } from './tokyo-shop-fallback.ts';
+import { createTokyoRoadSigns } from './tokyo-road-signs.ts';
+import { createTokyoRoadSafety } from './tokyo-road-safety.ts';
 
 const DECK_TRAIN_RANGE = 1500; // past the widest streamed scenery window (High: 3 chunks back, 10 ahead)
 
@@ -40,6 +42,8 @@ export function createWorldTourMotion(kit, parent, sceneryLayer, vehicles) {
   const layer = new THREE.Group(); layer.name = 'World Tour moving background'; parent.add(layer);
   // Tokyo's signals, poles, shelters and kerb pieces: on this layer for its offset, every tier, its own GLB or boxes.
   const infra = createTokyoStreetInfra(kit.material); layer.add(infra.root);
+  const signs = createTokyoRoadSigns(); layer.add(signs.root);
+  const safety = createTokyoRoadSafety(); layer.add(safety.root);
   const traffic = createTokyoBackgroundTraffic(layer, vehicles);
   const shopFallback = createTokyoShopFallback(layer);
   const pieces = new Map(), next = new THREE.Vector3(), pose = {}, glow = {};
@@ -83,7 +87,7 @@ export function createWorldTourMotion(kit, parent, sceneryLayer, vehicles) {
   }
   return {
     infra, traffic, shopFallback,
-    dispose() { infra.dispose(); shopFallback.dispose(); },
+    dispose() { infra.dispose(); signs.dispose(); safety.dispose(); shopFallback.dispose(); },
     update(id, distance, quality, time, reducedMotion, endless = false, detailed = false, seed = 0, hasShopKit = false) {
       if (reducedMotion) glow.beacon = glow.spray = 1; else skylinePulse(time, glow);
       for (const g of glows) g.material.color.copy(g.base).multiplyScalar(glow[g.name]);
@@ -91,6 +95,9 @@ export function createWorldTourMotion(kit, parent, sceneryLayer, vehicles) {
       if (id === 'tokyo' && !endless && !detailed) runDeckTrain(distance, time, seed); else deckTrain.visible = false;
       if (id === 'tokyo' && !endless) runTokyoLineTrains(sceneryLayer, time, seed); // the bridged lines' trains, every tier
       infra.update(id, distance, quality, endless, reducedMotion, time);
+      signs.root.visible = id === 'tokyo' && !endless;
+      if (signs.root.visible) signs.update(distance, quality);
+      safety.update(id, distance, quality, endless);
       traffic.update(id, distance, endless);
       shopFallback.update(id === 'tokyo' && !endless && (!detailed || !hasShopKit), distance, time, reducedMotion);
       const kind = quality === 'low' || detailed ? null : MOTION_KINDS[id];

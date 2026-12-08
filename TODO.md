@@ -13,13 +13,14 @@
 
 ## 東京夜行 · TOK-BUS-01 巴士內部結構及剖面建模（2026-12-08）
 
-以[原始巴士六視角](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png)為外觀基準；[內裝圖像索引](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/README.md)。以下為獨立新增內裝項目，不影響已完成的外觀 GLB、交通整合與不透明車窗。
+以[原始巴士六視角](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png)為外觀基準；[內裝圖像索引](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/README.md)。內裝與車身外觀由同一個巴士主檔維護，沿用既有車軸、碰撞和交通設定。
 
 - [x] 生成並保存四張內部結構建模參考 PNG：[縱向全車剖面](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/longitudinal-cutaway.png)、[俯視座位配置](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/overhead-floor-plan.png)、[駕駛區與前門特寫](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/driver-and-front-entry.png)、[中門／橫剖／後艙](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/doors-rear-cross-sections.png)。
-- [ ] P1：依縱剖與俯視圖，在既有 `assets-src/tokyo-bus/build.py` 外殼基準內建立車廂地板、前後輪拱、中央走道、頂棚、後段階梯與高地板；統一輪軸、門窗及座椅配置，勿照抄各圖不一致的比例。
-- [ ] P1：建立右駕駛室（方向盤、儀表、駕駛椅、隔板、收費機及 IC 感應器）、左側前門／中門、無障礙區及門框踏板，核對門與走道空間。
-- [ ] P1：建立可重用的座椅、扶手、吊環、停車鈴、頂棚照明、空調出風口與內壁模組；後艙及引擎區採必要的簡化幾何，不做機械模擬。
-- [ ] P2：以共享材質處理深綠椅面、黃色扶手、防滑地板、頂棚與柔和暖光；先保留既有不透明窗材，只有經效能驗證的近距高畫質選項才考慮可見內裝，遠距及低畫質不繪製隱藏內部幾何。
+- [x] 依縱剖與俯視圖建立深灰走道、前後輪拱、頂棚、兩段後排踏階與高地板。一般與 Low GLB 皆以射線檢查階梯高度及票機位置。
+- [x] 補入右駕方向盤、儀表台、駕駛椅與前門票機，沿用左側前門和中門。
+- [ ] 後續可補無障礙區標示、隔板與獨立 IC 感應器。
+- [ ] 後續可補吊環、停車鈴及車廂空調出風口。
+- [x] 以共享材質呈現深綠椅面、黃色扶手、深灰地板及暖色頂燈。兩種 LOD 使用半透明藍灰窗與環境反射後視鏡。
 - [ ] P2：輸出及驗證內裝資產，保留東京專屬車型、既有碰撞外殼、車流與道路淨距；以 `tokyo-bus-model.test.js` 等相關測試保護外觀與 LOD，核對 Blender 多角度、實際 WebGL（日／夜、各畫質）、三角形、draw calls、顯存及手機效能，完成 exact-HEAD CI 驗收後才勾選。
 - [ ] 車內座椅精細化：以單一參數化座椅建構函式產生一般座、博愛座、輪椅區折疊座、後段平台座與駕駛座，含曲面坐墊與椅背、側翼、車縫或滾邊、頭枕或握把、背殼、金屬框架、立柱或懸臂及固定件；深綠織紋椅布、塑膠與金屬材質。座椅只在近距 LOD0 繪製。驗收：A/B 報告列出座椅三角形與 draw calls、近拍與前後對照渲染，並以測試保護數量、配置與 LOD 範圍。
 - [ ] 車燈與 LED 方向幕精細化：前燈組（燈殼、透明外罩、反射罩或投射器、遠近燈分開、琥珀色方向燈、位置燈、飾框、側標燈與側方向燈），尾燈組（煞車／尾燈、方向燈、白色倒車燈、高位煞車燈、車牌燈）。前、側、後方向幕皆顯示「渋谷駅」點陣字，含暗點、內凹玻璃面板及外框，於建置時烘焙貼圖，執行期不繪字、不逐幀更新，低 LOD 用較小貼圖。只用自發光加既有 bloom，日間不眩光。驗收：Blender 與參考圖並排的前後對照、日夜 WebGL 截圖、各 LOD 貼圖及燈具自發光的測試、A/B 報告成本。
@@ -42,12 +43,13 @@
 
 - [x] 生成並保存道路標線、補充文字／禁制標線、交通標誌、道路反光與安全設施、分區駕駛視角共五張建模參考圖（不代表遊戲已套用）。
 - [x] 按 0–10 km 主線、1.95–2.83 km 捷徑 A、7.21–8.08 km 捷徑 B、兩段 Hyperdrive 與終點延伸補齊逐段配置；保留既有幾何、車流及碰撞。
-- [ ] P0：核對共用車道線與東京既有標線，補足適用的白實／虛線、黃色實線、邊線、停止線、斑馬線、菱形、箭頭、路面日文、速限和支路停車標；標線不得與充電帶、起終點、捷徑提示或既有競速車道語意衝突。
-- [ ] P0：核對日式交通牌的形狀、色彩、日文、方向與合理管制位置，優先補齊支巷止まれ、徐行、速限、單向及路口方向牌；不把平交道標示套於既有高架鐵道，不任意新增調撥車道或高速車距標。
-- [ ] P1：用既有 Blender／程序化 kit 補齊道路鋲、反光導標、警示板、路肩分隔柱、工區防撞緩衝桶／交通錐、短柱和施工警示燈。檢查與車道、捷徑、彎道淨距、既有場景物件及列車的碰撞／視線。
-- [ ] P1：依圖像索引逐段精修 0.712 km 路口、住宅商店街、工區 S／U 彎、鐵塔廣場、車站與鐵道下穿、兩組充電路、高架與匯流、終點大道及 A／B；既有項目優先重用，核對 Low／Mid／High。
-- [ ] P2：標線以共享 atlas 及道路 frame 合批；重複物件用 instancing／共享材質、LOD、chunk 清理及快取，反光使用現有材質／照明而非逐物件光源；控制額外 draw calls、三角形及顯存，避免 z-fighting、接縫和手機熱耗。
-- [ ] 實作後以 RED→GREEN 定向測試、全程 10 km 及兩條捷徑的實際 WebGL／Blender 固定視角、不同天候／畫質、手機直橫向實拍、效能比較與 exact-HEAD CI 驗收；未驗收不得宣稱完成。
+- [x] P0：整合白實／虛線、單條黃實線、邊線、停止線、既有斑馬線、預告菱形、箭頭、路面日文、速限、自行車、巴士、路緣禁制及導流標線。驗證路面貼合、方向、充電路與捷徑淨空。
+- [x] P0：整合 25 面日式交通牌，核對牌面、日文、朝向、支巷合理位置及高架鐵路淨空。
+- [x] P1：重用 Blender／GLB 路側套件，補上道路鋲、反光導標、警示板、分隔柱、緩衝桶、交通錐、短柱和工區警示燈。幾何回歸涵蓋既有設施、捷徑、車道與鐵道下方的淨空。
+- [x] P1：逐段精修主線、兩組充電路、終點延伸及 A／B 捷徑。實際 WebGL 固定視角覆蓋 28 組前後比較，核對 Low／Medium／High／Ultra、日／夜／雨與手機直橫向模擬。
+- [x] P2：共享 atlas、幾何合批、里程／畫質裁切、串流及資源釋放。反光以共享材質模擬，同機 High／Medium 交替 A/B 已量測 draw calls、三角形、shader programs 和 CPU 提交。[畫面與數據](docs/designs/3d-pipeline/track-profiles/tokyo/road-infrastructure/implementation.md)
+- [ ] 完整 `make verify`、遊戲流程回歸及分支目前提交的 GitHub CI `quality-gate`。
+- [ ] 實體手機直橫向操作、GPU frame time、顯存與長時間溫升。SafariDriver 回報已配對的 iPhone Web Inspector 尚未啟用。
 
 ## 東京夜行 · 街景、細部物件與專屬交通車建模待辦（2026-12-07）
 
@@ -78,10 +80,10 @@
 - [x] 保存更新後的六視角建模參考：[TOK-BUS-01 日式低地板巴士（渋谷駅）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png)、[TOK-TAXI-01 黑色日式計程車（不透明車窗）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/taxi-turnaround.png)；[車型建模說明](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/README.md)。
 - [x] 建模 TOK-BUS-01：綠白車身、橘色方向幕「渋谷駅」、左側乘客門、兩軸輪組、車頂空調、頭尾燈；兩種 LOD 皆有淡色半透明車窗、右駕駛座、座椅、扶手、暖色頂燈及環境反射後視鏡。核對 `assets-src/tokyo-bus/build.py` 與 `tokyo-bus-model.test.js`。
 - [x] 巴士外觀回歸：舊模型在透光、鏡片與執行期混合檢查出現 10 個預期失敗。新版檢查車窗射線、後視鏡朝向、Low／Full LOD 與現有 6,000 三角形、120,000 位元組上限。
-- [x] 在 Blender 開啟巴士場景，查看 42 個模型網格。Chrome WebGL 擷取桌面 High、模擬手機直向 High 與橫向 Low 的賽中畫面，確認兩種 LOD 的半透明材質與環境貼圖。新版一般／Low 檔案為 118,452／110,508 B。
+- [x] 在 Blender 開啟更新後的巴士場景。Chrome WebGL 擷取桌面 High、模擬手機直向 High 與橫向 Low 的賽中畫面，確認兩種 LOD 的半透明材質與環境貼圖。新版一般／Low GLB 為 5,808／4,546 個三角形、119,756／113,496 B。
 - [ ] 巴士外觀尚待實體手機直橫向及整合提交完整 CI 驗收。
 - [x] 建模 TOK-TAXI-01：黑色箱型四門車身、葉子板後視鏡、暖白車頂燈牌、鍍鉻飾條、方形燈組及不透明深色反光玻璃。核對 `assets-src/tokyo-taxi/build.py`、`tokyo-traffic-fleet.test.js` 與[車頭](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/tokyo-taxi/desktop-front.webp)、[車尾](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/tokyo-taxi/desktop-rear.webp)畫面；[模型說明](assets-src/tokyo-taxi/asset-brief.md)記錄與概念輪廓的尺寸差。
-- [x] 將兩款模型導出優化 GLB，加入 Tokyo 專屬 traffic vehicle 選擇配置，只在 `tokyo` 地圖生成。共用交通行為、碰撞與渲染池；其他地圖保持各自車型，不改玩家車庫。`tokyo-traffic-vehicles.test.js` 通過；公開 GLB 解碼及預算檢查通過，巴士一般／Low 為 94,144／86,660 B，計程車為 158,348／133,076 B。
+- [x] 將兩款模型導出優化 GLB，加入 Tokyo 專屬 traffic vehicle 選擇配置，只在 `tokyo` 地圖生成。共用交通行為、碰撞與渲染池；其他地圖保持各自車型，不改玩家車庫。`tokyo-traffic-vehicles.test.js` 通過；公開 GLB 解碼及預算檢查通過，計程車一般／Low 為 158,348／133,076 B。
 - [x] 依 Isuzu Erga 與 Toyota Crown Comfort 原廠規格校正車身寬，巴士 2.600 → 2.490 m、計程車 1.830 → 1.695 m。同步更新兩種 GLB、輪距、碰撞盒與備援渲染。兩款車的輪胎底部維持距模型基準 0.02 m。原寬度在規格測試為 RED，修正後聚焦測試通過。Chrome WebGL 四項驗證涵蓋桌面 High、直向 High 備援、橫向 Low 載入與備援，以及停車區、終點碰撞與 Neon 對照。[原廠規格、模型與前後截圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md#traffic-vehicle-dimensions)
 - [x] 驗證交通車尺寸、輪胎接地、生成淨距、碰撞（含終點延伸段）、車流行駛和回收。共用交通與東京車型 164 項 Node 測試通過，實際賽中 WebGL 驗證桌面 High、模擬手機直向 High 與橫向 Low 的載入及退回；輪胎最低點射線對照實際道路與停車區網格。Neon 賽中未載入兩款東京車型。
 - [x] 東京有限賽道的巴士與計程車皆有路邊停放版本，也在車道行駛且可碰撞。`src/tokyo-background-traffic.ts` 放置站牌旁巴士及巷口計程車，`src/tokyo-traffic-vehicles.ts` 透過共用交通模擬產生行駛車。Chrome WebGL `tokyo-side-traffic-browser.spec.js` 驗證起跑後各有多輛物理交通車、各一輛路邊停放車、行駛位置更新與碰撞。兩款車的參考、Blender 原始檔與一般／Low GLB 路徑見[街景資產清冊](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md)。

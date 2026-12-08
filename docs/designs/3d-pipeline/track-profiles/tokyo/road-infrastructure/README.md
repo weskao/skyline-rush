@@ -65,13 +65,14 @@
 參考路段來源：[10 km 駕駛節奏](../../../phases/task-8e-tokyo-neighborhood-revision.md)、[捷徑圖](../09-shortcut-details.svg)、
 [鐵道橫剖面](../08-cross-section.svg)、[施工與鐵塔](../10-construction-tower.svg)、[十字路口圖](../11-scramble-crossing.svg)。
 
-## 實作限制及驗收（未執行）
+## 實作限制及驗收
+
+[遊戲整合、WebGL 擷取與效能結果](implementation.md)。
 
 - 路面標線用既有道路 frame、穩定里程與合批 mesh／共享 atlas，按局部坡度／曲率定向，防止 z-fighting、重疊斷線與跨 chunk 接縫；先核對 `src/tokyo-street.ts`、`src/tokyo-road-decals.ts` 及共用道路標線，不重複繪製。
 - 反光物件重用 `src/tokyo-street-infra-planner.ts`、`src/tokyo-street-infra.ts` 及現有工區／捷徑程式的 clearance、chunk 和實例機制。新增遮擋物須按既有碰撞規則驗收，不能改寫車流或救援位置。
 - 依 Low／Mid／High／晴雨夜效果分層；最低畫質保證重要導引線，反射只用共享材質／既有光照，避免每物件燈光、獨立貼圖或 draw call；卸載釋放資源。
 - 實作前記錄 RED 驗證，完成後覆蓋全 10 km 與 A/B、兩段充電、終點延伸、各畫質和天候，固定鏡位對比 WebGL／Blender；驗證實體手機直橫向、GPU frame time、draw calls、記憶體、溫升，通過現有 gate 才勾選實作與驗收。
-- 本次只交付文件與概念圖，沒有變更 `src/`、runtime textures、交通規則、碰撞、賽道幾何、HUD 或物理。
 
 ## 官方參考（2026-12-08）
 

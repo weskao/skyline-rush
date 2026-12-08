@@ -214,3 +214,18 @@ test('the low LOD is lighter than the full model and keeps its silhouette', () =
   const high = new Box3().setFromObject(scenes.high), low = new Box3().setFromObject(scenes.low);
   [...high.min.toArray(), ...high.max.toArray()].forEach((value, i) => near([...low.min.toArray(), ...low.max.toArray()][i], value, `bounds[${i}]`, 0.03));
 });
+
+test('LOD0: the aisle steps up to the rear platform and the IC reader faces the entry', () => {
+  const { high } = scenes;
+  const deck = ['cabin_floor', 'rear_platform'].map(name => high.getObjectByName(name));
+  for (const [z, y] of [[0, 0.444], [2.2, 0.64], [3.8, 0.84]]) {
+    const down = new Raycaster(new Vector3(0, 1.5, z), new Vector3(0, -1, 0));
+    const [hit] = down.intersectObjects(deck);
+    assert.equal(hit?.object.material.name, 'bus_floor', 'dark floor');
+    near(hit.point.y, y, `floor height at ${z} m`);
+  }
+  assert.ok(new Box3().setFromObject(high.getObjectByName('front_entry_step')).max.x < 0, 'passengers board on the left');
+  const fare = new Raycaster(new Vector3(0.08, 1.28, -3.8), new Vector3(0, 0, -1));
+  const [hit] = fare.intersectObject(high.getObjectByName('ic_reader'));
+  assert.ok(hit?.normal.z > 0.8, 'reader face points toward boarding passengers');
+});

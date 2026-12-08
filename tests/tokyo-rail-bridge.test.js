@@ -1,19 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Box3, Group } from 'three';
+import { Box3, Group, Raycaster, Scene, Vector3 } from 'three';
 import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { stepRace, setLayoutSeed, ROAD_LIMIT } from '../src/game.js';
 import { createRace } from '../src/race-factory.ts';
 import { TOKYO_MODEL } from '../src/model-manifest-tokyo.ts';
 import { createTokyoScenery } from '../src/tokyo-scenery.ts';
-import { roadObstacles, landmarkSafePlan } from '../src/world-tour-scene.js';
+import { createWorldTourScene, roadObstacles, landmarkSafePlan } from '../src/world-tour-scene.js';
 import { PROP_REACH, createSceneryKit, isSolidProp, propParts } from '../src/world-tour-scenery.js';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 import { PROP_HIT_RESET } from '../src/prop-carry.ts';
 import { TRAIN_AUDIO_RANGE, tokyoTrainLoudness } from '../src/tokyo-train-audio.ts';
 import { TOKYO_LINE_SPEED, tokyoLineTrainCentre, tokyoRailBridge, tokyoRailBridges } from '../src/tokyo-rail-bridge.ts';
 import { runTokyoLineTrains, tokyoStreamedProp } from '../src/tokyo-rail-line.js';
+import { TOKYO_SHORTCUTS, tokyoShortcutFrame } from '../src/tokyo-shortcuts.ts';
+import { trackFrame } from '../src/track-paths.ts';
 
 // Every streamed Tokyo rail line that reaches into the road bridges it (owner, 2026-12-07): deck, girders and
 // railings kerb to kerb at the height the physics carries a car, a train running the line on race time, heard by
@@ -63,6 +65,31 @@ async function kitLayer() {
   layer.show(true);
   return layer;
 }
+
+test('crossing rail spurs leave the playable maintenance deck open at car height', async () => {
+  const scene = new Scene(), tour = createWorldTourScene(scene);
+  tour.detailedLook.attachKit((await parseGlb(readFileSync(new URL(`../public/${TOKYO_MODEL.url}`, import.meta.url)))).scene);
+  tour.detailedLook.show(true);
+  const branch = TOKYO_SHORTCUTS[1], ray = new Raycaster(undefined, undefined, 0, 10);
+  try {
+    for (const quality of ['low', 'medium', 'high']) {
+      tour.detailedLook.show(quality !== 'low');
+      for (const at of [7464, 7614, 7837, 7933]) {
+        tour.update('tokyo', at, quality, RACE_TRACKS.tokyo.sections, 0, true);
+        scene.updateMatrixWorld(true);
+        const road = trackFrame('tokyo', at, true).point;
+        const { point, forward } = tokyoShortcutFrame(branch, at);
+        const visible = [];
+        scene.traverseVisible(mesh => { if (mesh.isMesh) visible.push(mesh); });
+        ray.set(new Vector3(point.x - road.x, point.y - road.y + 1, point.z - road.z), new Vector3(...forward));
+        const [hit] = ray.intersectObjects(visible, false);
+        assert.ok(!hit, `${quality} at ${at} m: ${hit?.object.name} visibly crosses the shortcut`);
+      }
+    }
+  } finally {
+    tour.dispose();
+  }
+});
 const kit = createSceneryKit();
 const itemOf = bridge => lines.find(item => item.distance === bridge.at);
 /** The line as world-tour-scene.js streams it, unplaced: local x is metres across the road from its own offset. */

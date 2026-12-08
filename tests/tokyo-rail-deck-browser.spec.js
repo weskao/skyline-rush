@@ -68,7 +68,7 @@ for (const [name, viewport, hasTouch] of VIEWPORTS) test.describe(`tokyo rail de
       Object.assign(car, { distance: tail - 20, x: lane, speed: 40, altitude: deck, verticalSpeed: 0, cooldown: 0 });
       const until = race.elapsed + 5, train = () => race.props.filter(p => p.kind === 'train' && p.bottom === deck);
       while (car.collisions === before && race.elapsed < until) { car.x = lane; await new Promise(requestAnimationFrame); }
-      const hit = { hits: car.collisions - before, distance: car.distance, altitude: car.altitude, trainFrom: Math.min(...train().map(p => p.from)) };
+      const hit = { hits: car.collisions - before, distance: car.distance, altitude: car.recovery?.startAltitude, trainFrom: Math.min(...train().map(p => p.from)) };
       let animated = false, reset = false, visibleImpact = false, rotation = 0;
       const mesh = window.gameScene.player, startRotation = mesh.quaternion.clone();
       while (!(reset && !car.recovery) && race.elapsed < until + 5) {

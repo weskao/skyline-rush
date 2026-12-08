@@ -7,6 +7,7 @@ type Color = readonly [number, number, number];
 const asphalt = [.04, .052, .071] as const;
 const concrete = [.19, .22, .23] as const;
 const amber = [.90, .48, .13] as const;
+const whiteEdge = [.72, .74, .72] as const;
 const steel = [.28, .30, .31] as const;
 const gutter = [.075, .093, .095] as const;
 const paving = [.135, .15, .15] as const;
@@ -41,7 +42,7 @@ function builder() {
   function face(f: Frame, left: number, right: number, top: number, bottom: number, color: Color) {
     quad(color, [[f, left, top], [f, right, top], [f, left, bottom], [f, right, bottom]]);
   }
-  return { vertices, colors, base, trim, ribbon, face };
+  return { vertices, colors, base, trim, quad, ribbon, face };
 }
 
 /** Street level under a branch point, relative to it, from the main road's nearest station (verge drop -0.12 m). */
@@ -87,10 +88,18 @@ function viaductSegment(mesh: Builder, at: (i: number) => Frame, i: number, grou
       mesh.ribbon(at(i - .03), next, 5.36 * side, 5.36 * side, 1, steel, 1.42);
       mesh.ribbon(at(i - .7), at(i - .55), 4.62 * side, 5 * side, .074, grate);
     }
-    if (i % 3 === 0) mesh.ribbon(at(i - .5), at(i - .44), 5.17 * side, 5.17 * side, .52, lamp, .66);
+    if (i % 3 === 0) {
+      mesh.ribbon(at(i - .5), at(i - .44), 5.17 * side, 5.17 * side, .52, lamp, .66);
+      mesh.ribbon(at(i - .53), at(i - .39), 5.16 * side, 5.16 * side, .26, gutter, .44);
+      mesh.ribbon(at(i - .515), at(i - .41), 5.15 * side, 5.15 * side, .29, whiteEdge, .41);
+    }
   }
   if (elevated) mesh.ribbon(previous, next, -5.52, 5.52, TOKYO_VIADUCT.slab, soffit);
-  if (i % 12 === 6) mesh.ribbon(at(i - .04), next, -4.32, 4.32, .062, gutter);
+  if (i % 12 === 6) {
+    mesh.ribbon(at(i - .055), next, -4.32, 4.32, .062, gutter);
+    mesh.ribbon(at(i - .06), at(i - .048), -4.32, 4.32, .065, steel);
+    mesh.ribbon(at(i - .012), next, -4.32, 4.32, .065, steel);
+  }
   if (elevated && i % TOKYO_VIADUCT.pierEvery === 0) pier(mesh, at(i - .12), at(i + .12), ground);
 }
 
@@ -111,16 +120,24 @@ export function tokyoShortcutMeshes() {
       }
     }
 
-    const at = (i: number) => tokyoShortcutFrame(branch, branch.from + (branch.to - branch.from) * i / 144);
+    const sample = (i: number) => tokyoShortcutFrame(branch, branch.from + (branch.to - branch.from) * i / 144);
+    const frames = Array.from({ length: 145 }, (_, i) => sample(i));
+    const at = (i: number) => frames[i] ?? sample(i);
+    const open = frames.map(({ point }) => main.offset!(point.x, point.z, 31) > 20);
     const near = { station: branch.from };
-    let previous = at(0);
     for (let i = 1; i <= 144; i++) {
-      const next = at(i);
-      const separated = main.offset!(next.point.x, next.point.z, 31) > 20;
+      const previous = frames[i - 1]!, next = frames[i]!;
+      const separated = open[i]!;
       ribbon(previous, next, -4.32, 4.32, .055, asphalt);
       for (const side of [-1, 1]) {
         ribbon(previous, next, 4.32 * side, 4.47 * side, .07, amber);
         ribbon(previous, next, 4.47 * side, 5.18 * side, .071, concrete);
+        if (separated) ribbon(previous, next, 4.01 * side, 4.17 * side, .068, whiteEdge);
+        // Keep the shoulder hatching outside the amber cue and off the main-road junction.
+        if (branch.id === 'B' && separated && i % 2 === 0 && (!open[i - 7] || !open[i + 7])) {
+          mesh.quad(whiteEdge, [[at(i - .84), 4.52 * side, .085], [at(i - .51), 5.02 * side, .085],
+            [at(i - .79), 4.52 * side, .085], [at(i - .46), 5.02 * side, .085]]);
+        }
         if (!separated || branch.id !== 'A') continue;
         ribbon(previous, next, 5.18 * side, 5.52 * side, .073, gutter);
         ribbon(previous, next, 5.52 * side, 8.5 * side, .09, paving);
@@ -128,7 +145,6 @@ export function tokyoShortcutMeshes() {
       }
       if (separated && branch.id === 'B') viaductSegment(mesh, at, i, groundBelow(main, next, near));
       if (i % 4 < 2) ribbon(previous, next, -.085, .085, .064, concrete);
-      previous = next;
     }
     const { vertices, colors, base, trim } = mesh;
     return { id: branch.id, vertices, colors, indices: [...base, ...trim], baseCount: base.length };

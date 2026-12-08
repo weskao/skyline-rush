@@ -1,8 +1,9 @@
 // Tokyo kit pieces and streamed props share one street: no piece cuts into another on any tier or the fallback.
 // The race's solid props never move; kit pieces give way along the road, then drop when no spot is clear.
 import { RACE_TRACKS } from './race-tracks.ts';
-import { clashDepth, createClashIndex, footprintBoxes, placedSlabs, TOKYO_CLASH_TOLERANCE, type Slab } from './tokyo-clash.ts';
+import { clashDepth, createClashIndex, footprintBoxes, placedSlabs, TOKYO_CLASH_TOLERANCE, type LocalBox, type Slab } from './tokyo-clash.ts';
 import { clearsTokyoShortcuts, clearsTokyoSideStreet, groundTokyoItem, TOKYO_CROSSING, tokyoPlacements, type TokyoPlacement } from './tokyo-layout.ts';
+import { TOKYO_SHORTCUTS } from './tokyo-shortcuts.ts';
 // Called at runtime only (world-tour-scene.js imports this module through tokyo-scenery.ts).
 import { landmarkSafePlan } from './world-tour-scene.js';
 import { detailSetPlan, isSolidProp, SCENERY_CHUNK_METRES, tokyoPropSlabs, tokyoRunOnShifts, tokyoSpanSlabs } from './world-tour-scenery.js';
@@ -76,6 +77,25 @@ function kitIndex() {
     for (const item of tokyoLayout()) if (!UNPLACED.has(item.piece)) layoutIndex.add(slabsOf(item), item);
   }
   return layoutIndex;
+}
+
+let shortcutClearance: ReturnType<typeof createClashIndex<boolean>> | undefined;
+function shortcutIndex() {
+  if (shortcutClearance) return shortcutClearance;
+  shortcutClearance = createClashIndex<boolean>();
+  const corridor: LocalBox = [-5.5, -.45, -4, 5.5, 3.2, 4];
+  for (const { id: branch, from, to } of TOKYO_SHORTCUTS) {
+    for (let at = from; at <= to; at += 6) {
+      shortcutClearance.add(placedSlabs({ at, branch, lateral: 0 }, [corridor]), true);
+    }
+  }
+  return shortcutClearance;
+}
+
+/** Clearance in one rail line's local frame. A grade-separated deck can still pass above it. */
+export function tokyoShortcutBlocksRail(item: Streamed, boxes: readonly LocalBox[]): boolean {
+  const { distance: at, side, offset, size } = item;
+  return !!shortcutIndex().clash(placedSlabs({ at, lateral: side * offset, scale: [size, size, size] }, boxes));
 }
 /**
  * The run-on spans (`tokyoRunOnShifts`) a solid rail line draws. Movable kit pieces, street blocks and decorative props give

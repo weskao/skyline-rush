@@ -12,6 +12,7 @@ import {
   type TokyoInfraPiece, type TokyoSignalLens, type TokyoSignalPhase,
 } from './tokyo-street-infra-plan.ts';
 import { tokyoResidentialPoles } from './tokyo-residential-poles.ts';
+import { tokyoShortcutMirrors } from './tokyo-road-safety-plan.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
 /** Metres drawn behind and ahead of the car per tier; matrices are rewritten once per `sector`. */
@@ -30,7 +31,7 @@ export function createTokyoStreetInfra(material: (hex: string, glow?: boolean) =
   const root = new Group();
   root.name = 'Tokyo street infrastructure';
   root.visible = false;
-  const street = tokyoStreetInfraPlan(), lane = tokyoResidentialPoles(), plan = [...street, ...lane];
+  const street = tokyoStreetInfraPlan(), lane = tokyoResidentialPoles(), plan = [...street, ...lane, ...tokyoShortcutMirrors];
   const place = createTokyoPlacer(), at = new Object3D(), matrix = new Matrix4();
   const placed = plan.map(item => { place(at, item); return at.matrix.clone(); });
   const capacity = new Map<TokyoInfraPiece, number>();
@@ -81,6 +82,8 @@ export function createTokyoStreetInfra(material: (hex: string, glow?: boolean) =
     }
     plan.forEach((item, i) => {
       if (item.at < from || item.at > to) return;
+      // The existing fallback box is a clearance envelope, too large to stand at the alley's edge.
+      if (mode === 'fallback' && 'branch' in item && item.piece === 'curve_mirror') return;
       for (const { mesh, local } of pools[mode].get(item.piece) ?? []) {
         if (mesh.visible) mesh.setMatrixAt(mesh.count++, matrix.multiplyMatrices(placed[i]!, local));
       }
