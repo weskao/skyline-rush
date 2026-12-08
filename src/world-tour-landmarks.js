@@ -8,6 +8,7 @@ const box = new THREE.BoxGeometry(1, 1, 1);
 const cylinder = new THREE.CylinderGeometry(1, 1, 1, 12);
 const sphere = new THREE.SphereGeometry(1, 18, 12);
 const cone = new THREE.ConeGeometry(1, 1, 12);
+const lighthouseTower = new THREE.CylinderGeometry(5,8,54,18);
 const torus = new THREE.TorusGeometry(1, .1, 8, 48);
 
 // Shared swept tile shell for both Taipei temple tiers. The corner lift
@@ -203,15 +204,45 @@ export function makeLandmark(kind, palette = {}) {
       spire(x,h-12,z,r*.3,25,'white');
     }
   }else if(kind==='lighthouse'){
-    // Coastal beacon: tapered white tower, red bands, balcony and lantern.
-    const tapered=new THREE.CylinderGeometry(5,8,54,18);
-    add(tapered,'white',0,27,0);
-    for(const y of [13,27,40])column(0,y,0,7.1,5,'red');
-    column(0,57,0,10,2,'dark');
-    column(0,61,0,5,8,'windows');
-    spire(0,68,0,10,8,'red');
-    orb(0,62,0,3,'gold');
-    for(const x of [-6,6])for(const z of [-5,0,5])atlasPart('balcony',x,58.6,z,.28,1.6,.28,'dark');
+    // White masonry tower and linked keeper quarters, as in the cape reference.
+    // Build inside the landmark's five existing opaque material groups.
+    add(lighthouseTower,'white',0,29,0);
+    block(15.5,.65,0,56,3,25.6,'dark');
+    block(0,2.25,0,17,.6,17,'white');
+    for(const [z,h] of [[13.2,1.65],[14.2,1.1],[15.2,.55]])
+      block(0,h*.5,z,4.4,h,1.07,'dark');
+    block(0,4.6,7.8,2.7,4.9,.6,'dark');
+    for(const [y,z] of [[12,7.55],[25,6.75],[41,5.92]])
+      block(0,y,z,.9,2.1,.54,'dark');
+    atlasPart('keeper-house',23,7.45,-1.3,25,10.6,15.7,'white');
+    block(9,4.3,-1.4,9,5.2,10,'white');
+    block(9,7.1,-1.4,9.2,.5,10.2,'dark');
+    for(const side of [-1,1]){
+      const roofPanel=block(23,14.6,-1.3+side*4.4,26,.55,10.2,'dark');
+      roofPanel.rotation.x=side*.47;
+    }
+    for(const x of [13.8,27.6,32.5])block(x,8.5,6.6,2,3.2,.25,'dark');
+    block(20.5,5.4,6.62,3.1,5.7,.29,'dark');
+    for(const x of [17,30])block(x,16,-2.4,1.4,4,1.4,'dark');
+    column(0,56.4,0,9.2,1.25,'dark');
+    column(0,57.2,0,5.45,.55,'red');
+    for(let i=0;i<12;i++){
+      const angle=i*Math.PI/6, x=Math.cos(angle)*8.5,z=Math.sin(angle)*8.5;
+      atlasPart('balcony',x,57.85,z,.19,1.85,.19,'dark');
+      const mid=angle+Math.PI/12, rail=block(Math.cos(mid)*8.21,58.72,Math.sin(mid)*8.21,4.42,.24,.24,'dark');
+      rail.rotation.y=Math.PI/2-mid;
+    }
+    mats.windows.color.set('#f6d09c'); mats.windows.emissive.set('#f1ad61');
+    for(let i=0;i<8;i++){
+      const angle=i*Math.PI/4;
+      const pane=block(Math.cos(angle)*4.15,61.18,Math.sin(angle)*4.15,3.44,5.65,.22,'windows');
+      pane.rotation.y=Math.PI/2-angle;
+      const corner=angle+Math.PI/8;
+      block(Math.cos(corner)*4.52,61.2,Math.sin(corner)*4.52,.27,5.92,.27,'dark');
+    }
+    column(0,64.22,0,5.25,.58,'gold');
+    spire(0,66.95,0,6.1,5.1,'red');
+    column(0,69.68,0,.22,1.6,'dark');
   }else if(kind==='bridge'){
     // Two pylons, catenary-inspired cable segments and side stays.
     for(const x of [-34,34])block(x,39,0,5,78,8,'stone');

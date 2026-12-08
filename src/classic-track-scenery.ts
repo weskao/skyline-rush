@@ -77,13 +77,16 @@ function spruceGeometry(snow: boolean): THREE.BufferGeometry {
   return mesh;
 }
 
-function coloredBox(width: number, height: number, depth: number, x: number, y: number, z: number,
-  hex: string): THREE.BufferGeometry {
-  const geometry = new THREE.BoxGeometry(width, height, depth).translate(x, y, z);
+function tintGeometry(geometry: THREE.BufferGeometry, hex: string): THREE.BufferGeometry {
   const { r, g, b } = new THREE.Color(hex), colors = [];
   for (let i = 0; i < geometry.getAttribute('position').count; i++) colors.push(r, g, b);
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   return geometry;
+}
+
+function coloredBox(width: number, height: number, depth: number, x: number, y: number, z: number,
+  hex: string): THREE.BufferGeometry {
+  return tintGeometry(new THREE.BoxGeometry(width, height, depth).translate(x, y, z), hex);
 }
 
 function canyonShoulderGeometry(): THREE.BufferGeometry {
@@ -93,11 +96,22 @@ function canyonShoulderGeometry(): THREE.BufferGeometry {
     coloredBox(.11, .12, 6.39, 0, .754, 0, '#72675b'),
     coloredBox(.19, .85, .20, 0, .425, -2.4, '#5c5146'),
     coloredBox(.19, .85, .20, 0, .425, 2.4, '#5c5146'),
-    coloredBox(.29, .30, .16, 0, .9, 3.23, '#e6ac49'),
+    tintGeometry(new THREE.PlaneGeometry(.29, .30).translate(0, .9, 3.203), '#e6ac49'),
   ];
+  const grateTriangleStart = parts.reduce((tris, part) => tris + part.index!.count / 3, 0);
+  // Alternate non-overlapping dark slots and cast-iron bars on the calibrated curb cap.
+  // This is a visual insert only, 3 mm proud of the cap, not a hole in the road or kerb.
+  const bands = [-.38, -.22, -.08, .08, .22, .38];
+  for (let i = 0; i < bands.length - 1; i++) {
+    const a = bands[i]!, b = bands[i + 1]!;
+    const band = new THREE.PlaneGeometry(.44, b - a).rotateX(-Math.PI / 2)
+      .translate(0, CLASSIC_CURB.height / 2 - CURB_POST_SEAT + .003, (a + b) / 2);
+    parts.push(tintGeometry(band, i % 2 ? '#777165' : '#252422'));
+  }
   const mesh = mergeGeometries(parts);
   for (const part of parts) part.dispose();
-  mesh.name = 'Canyon reflective guardrail ends';
+  mesh.userData.grateTriangleStart = grateTriangleStart;
+  mesh.name = 'Canyon reflective guardrail ends with slotted curb grate';
   return mesh;
 }
 
