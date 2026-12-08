@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { FROSTBITE_CANYON_GRAPH as graph, FROSTBITE_SEED } from './courses/frostbite-canyon.ts';
 import { FROSTBITE_SPAN, FROSTBITE_TRACK, frostbiteFrame, frostbiteLeg } from './courses/frostbite-race.ts';
+import { frostbiteBasinDrift } from './courses/frostbite-basin-drift.ts';
 import { addFrostbiteRoadIce } from './courses/frostbite-road-ice.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 import { buildFrostbiteSentinelRidges } from './courses/frostbite-sentinel-ridges.ts';
@@ -230,7 +231,10 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     const [tx, tz] = tile.split(',').map(Number), x0 = tx * TILE, z0 = tz * TILE, n = TILE / CELL;
     const plane = new THREE.PlaneGeometry(TILE, TILE, n, n).rotateX(-Math.PI / 2).translate(x0 + TILE / 2, 0, z0 + TILE / 2);
     const position = plane.getAttribute('position');
-    for (let i = 0; i < position.count; i++) position.setY(i, height(position.getX(i), position.getZ(i), fallbackY));
+    for (let i=0;i<position.count;i++) {
+      const x=position.getX(i),z=position.getZ(i);
+      position.setY(i,height(x,z,fallbackY)+frostbiteBasinDrift(x,z));
+    }
     plane.computeVertexNormals(); paintGlacier(plane);
     const detail = waterfall.get(tile);
     const terrain = detail ? bakeFrostbiteWaterfall(plane, detail) : plane;
