@@ -25,6 +25,10 @@
 - [ ] 驗收實體 iPhone 16 Pro 的直向、橫向、GPU 幀時間與長時間熱耗。Xcode 已透過網路辨識實機，SafariDriver 回報裝置尚未啟用網頁檢閱器。
 - [x] 修正終點後仍可碰撞、卻未繪出的交通。新瀏覽器測試在 `1a78f6d9` 為 RED，採用既有延伸段座標後為 GREEN。從 9,991 m 接近及越過 10 km 終點時，巴士、計程車及一般車流都能繪出並沿用共用碰撞。
 
+### 提高列車出現頻率
+
+- [x] 將主線和跨路支線每班列車通過後的空檔由 15–45 秒縮短為 3–9 秒，保留依賽道種子與賽時計算的時刻、支線相位錯開及列車全程行駛。舊排程超出新空檔上限。新版回歸涵蓋多個種子、兩個方向及碰撞後的推行與重置，並修正掃掠碰撞當幀跨出車頭接觸範圍而提早結束推行的問題。
+
 ## 東京夜行 · 日本道路標線、交通標誌與實體安全設施（2026-12-08）
 
 [完整圖像索引及 10 km 主線／A、B 捷徑配置](docs/designs/3d-pipeline/track-profiles/tokyo/road-infrastructure/README.md)。依既有雨夜街景及建模圖風格補充；所有圖僅為美術概念參考，實作以前述規格、既有 road frame、車道／碰撞及實際路段為準。
@@ -65,7 +69,10 @@
 ### 東京專屬交通車（Traffic Vehicles）
 
 - [x] 保存更新後的六視角建模參考：[TOK-BUS-01 日式低地板巴士（渋谷駅）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png)、[TOK-TAXI-01 黑色日式計程車（不透明車窗）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/taxi-turnaround.png)；[車型建模說明](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/README.md)。
-- [x] 建模 TOK-BUS-01：綠白車身、橘色方向幕「渋谷駅」、左側乘客門、兩軸輪組、車頂空調、頭尾燈；兩種 LOD 都使用不透明窗材。核對 `assets-src/tokyo-bus/build.py`、`tokyo-bus-model.test.js` 與[實際賽中車頭畫面](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/tokyo-bus/desktop-high-front-detail.png)。
+- [x] 建模 TOK-BUS-01：綠白車身、橘色方向幕「渋谷駅」、左側乘客門、兩軸輪組、車頂空調、頭尾燈；兩種 LOD 皆有淡色半透明車窗、右駕駛座、座椅、扶手、暖色頂燈及環境反射後視鏡。核對 `assets-src/tokyo-bus/build.py` 與 `tokyo-bus-model.test.js`。
+- [x] 巴士外觀回歸：舊模型在透光、鏡片與執行期混合檢查出現 10 個預期失敗。新版檢查車窗射線、後視鏡朝向、Low／Full LOD 與現有 6,000 三角形、120,000 位元組上限。
+- [x] 在 Blender 開啟巴士場景，查看 42 個模型網格。Chrome WebGL 擷取桌面 High、模擬手機直向 High 與橫向 Low 的賽中畫面，確認兩種 LOD 的半透明材質與環境貼圖。新版一般／Low 檔案為 118,452／110,508 B。
+- [ ] 巴士外觀尚待實體手機直橫向及整合提交完整 CI 驗收。
 - [x] 建模 TOK-TAXI-01：黑色箱型四門車身、葉子板後視鏡、暖白車頂燈牌、鍍鉻飾條、方形燈組及不透明深色反光玻璃。核對 `assets-src/tokyo-taxi/build.py`、`tokyo-traffic-fleet.test.js` 與[車頭](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/tokyo-taxi/desktop-front.webp)、[車尾](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/tokyo-taxi/desktop-rear.webp)畫面；[模型說明](assets-src/tokyo-taxi/asset-brief.md)記錄與概念輪廓的尺寸差。
 - [x] 將兩款模型導出優化 GLB，加入 Tokyo 專屬 traffic vehicle 選擇配置，只在 `tokyo` 地圖生成。共用交通行為、碰撞與渲染池；其他地圖保持各自車型，不改玩家車庫。`tokyo-traffic-vehicles.test.js` 通過；公開 GLB 解碼及預算檢查通過，巴士一般／Low 為 94,144／86,660 B，計程車為 158,348／133,076 B。
 - [x] 依 Isuzu Erga 與 Toyota Crown Comfort 原廠規格校正車身寬，巴士 2.600 → 2.490 m、計程車 1.830 → 1.695 m。同步更新兩種 GLB、輪距、碰撞盒與備援渲染。兩款車的輪胎底部維持距模型基準 0.02 m。原寬度在規格測試為 RED，修正後聚焦測試通過。Chrome WebGL 四項驗證涵蓋桌面 High、直向 High 備援、橫向 Low 載入與備援，以及停車區、終點碰撞與 Neon 對照。[原廠規格、模型與前後截圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md#traffic-vehicle-dimensions)

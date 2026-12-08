@@ -10,14 +10,19 @@ export const PROP_HIT_RESET = 1.2;
 const FACE = .8; // m from a crossing prop's leading edge: inside the .85 m body half width, so the carry keeps touching
 type MovingProp = { from: number; to: number; left: number; right: number; bottom: number; top: number; speed?: number; drift?: number };
 type Carry = { prop: MovingProp; offset: number; x: number; time: number };
-type CarriedCar = { distance: number; x: number; altitude?: number; recovery?: unknown; carry?: Carry };
+type CarriedCar = { distance: number; x: number; altitude?: number; body?: { front: number; rear: number }; recovery?: unknown; carry?: Carry };
 type CarryRace = { player: CarriedCar; rivals: CarriedCar[]; traffic: CarriedCar[] };
 
 /** Start carrying `car` after `prop` knocked it; false (nothing to carry) when the prop stands still. */
 export function carryOn(car: CarriedCar, prop: MovingProp): boolean {
   if (!prop.speed && !prop.drift) return false;
+  // A swept hit can end beyond the nose. Keep the carried body inside the contact boundary on the next step.
+  const offset = car.distance - prop.from;
+  const held = prop.speed
+    ? Math.max(0.01 - (car.body?.front ?? 2.2), Math.min(offset, prop.to - prop.from + (car.body?.rear ?? 2.2) - 0.01))
+    : offset;
   // A prop crossing the road (`drift`, a Tokyo line train) pushes the car sideways: `x` is then its offset to the prop's edge.
-  car.carry = { prop, offset: car.distance - prop.from, x: prop.drift ? (prop.drift > 0 ? Math.min(FACE, car.x - prop.right) : Math.max(-FACE, car.x - prop.left)) : car.x, time: 0 };
+  car.carry = { prop, offset: held, x: prop.drift ? (prop.drift > 0 ? Math.min(FACE, car.x - prop.right) : Math.max(-FACE, car.x - prop.left)) : car.x, time: 0 };
   return true;
 }
 
