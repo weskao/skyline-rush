@@ -154,12 +154,16 @@
   }
 }
 
-/* Match the reference's diagonal race instrumentation in a tested wide mouse
-   cockpit. Compact, touch, foldable, tutorial and high contrast retain the
-   toolbar-clear map placement. No DOM order, map data or input state changes. */
+/* Dock the wide live map under the timer instead of across the road from it.
+   Classic stacks its own map and charge; compact, folded and tutorial layouts
+   keep their existing docks and no extra map is mounted. */
 @media (min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info {
+    --wide-reference-right: max(40px, var(--safe-right));
+    --wide-reference-clock-top: max(134px, calc(var(--safe-top) + 106px));
+  }
   body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info #race-route-map {
-    inset: auto auto max(22px, var(--safe-bottom)) max(40px, var(--safe-left));
+    inset: calc(var(--wide-reference-clock-top) + 64px) var(--wide-reference-right) auto auto;
     --cockpit-map-disc: calc(140px * var(--live-map-scale));
     --cockpit-map-drawing: calc(96px * var(--live-map-scale));
     --live-map-w: calc(160px * var(--live-map-scale));
@@ -186,7 +190,7 @@
   }
   body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info .position-stat > #race-clock {
     position: fixed;
-    inset: max(134px, calc(var(--safe-top) + 106px)) max(40px, var(--safe-right)) auto auto;
+    inset: var(--wide-reference-clock-top) var(--wide-reference-right) auto auto;
   }
 }
 @media (forced-colors: none) {

@@ -1,6 +1,7 @@
 import { test, expect, settled } from './helpers/test.js';
 import { test as gameplayTest } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
+import { clickLobbyOption } from './helpers/home-lobby.js';
 
 // The live map is the race's progress readout: its orange trail is the bar and its caption carries the distance, so no
 // separate progress strip sits on the road view. The map stays in the upper-right in landscape, portrait, and desktop.
@@ -94,6 +95,35 @@ for (const locale of ['en', 'zh-TW']) {
       });
     });
   }
+}
+
+// The legacy wide reference still put non-Classic modes on the opposite
+// corner. Keep the timer and map in separate rows in the right-hand rail.
+for (const [width, height, mode] of [[1440, 900, 'free'], [1920, 1080, 'time']]) {
+  test.describe(`wide ${mode} route dock`, () => {
+    test.use({ viewport: { width, height }, reducedMotion: 'reduce' });
+    test('keeps the live map above the road and clear of timing and instruments', async ({ page }, info) => {
+      test.setTimeout(ciTimeout(65_000));
+      await page.addInitScript(() => localStorage.setItem('skyline-rush-music', 'off'));
+      await page.goto('/');
+      await clickLobbyOption(page, '[data-race-mode="' + mode + '"]');
+      await startRace(page, { navigate: false });
+      await expect(page.locator('body')).toHaveAttribute('data-race-mode', mode);
+      const mapSelector = '#race-route-map';
+      const elements = ['.toolbar', '#race-clock', '.speedometer', '.flight-telemetry', '.aero-tools', '.leaderboard'];
+      const measured = await boxes(page, [mapSelector, ...elements]);
+      const map = measured[mapSelector];
+      expect(map, 'the original live map is rendered').not.toBeNull();
+      expect(map.left, 'the map stays in the right-hand rail').toBeGreaterThan(width * .7);
+      expect(map.top, 'the map is in the upper part of the screen').toBeLessThan(height * .33);
+      expect(map.right).toBeCloseTo(width - 40, 0);
+      expect(measured['#race-clock'], 'mode timer appears in its own row').not.toBeNull();
+      expect(map.top).toBeGreaterThanOrEqual(measured['#race-clock'].bottom + 5);
+      expect(elements.filter(selector => measured[selector] && overlaps(map, measured[selector]))).toEqual([]);
+      await expectCaptionInMap(page);
+      if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath(`wide-${mode}-right-map.png`), scale: 'css' });
+    });
+  });
 }
 
 // The tall hybrid cockpit uses separate left timing and right route lanes. Competitive retains the original dock.

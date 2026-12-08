@@ -32,14 +32,13 @@ verification levels. An automated screenshot does not imply pixel fidelity.
   unchanged. The native regression now passes with the CSS geometry observer:
   the controls remained reachable on both split layouts and the state cleared
   on unfolding. This is browser emulation, not physical hardware.
-- The desktop-only race layout uses the concept's lower-left live map and
-  upper-right elapsed clock when there is enough room. Compact and folded layouts
-  retain their previous map slot. Geometry, captions and live data are
-  validated separately from the treatment; do not count the whole dashboard as
-  visually matched just because the anchors moved. The exact 1440×900 High
-  production build was captured after GO, showing the live geometry and
-  preserving telemetry. The different equipped vehicle and sunny Coast scene
-  are not evidence of a visual match to the night-city concept.
+- The original wide race concept placed the map in the lower left. The latest
+  upper-right map direction takes precedence: Free at 1440×900 and Time Attack
+  at 1920×1080 now stack the live map below the clock and toolbar. Chromium
+  captures verified the caption, separation from instruments, and existing
+  Classic Hybrid/Competitive clearance. Compact, folded and Tutorial positions
+  stay unchanged. This is layout evidence, not a claim that the scene or the
+  whole dashboard matches the night-city concept pixel for pixel.
 
 ## Desktop victory artwork
 
