@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { FROSTBITE_CANYON_GRAPH as graph, FROSTBITE_SEED } from './courses/frostbite-canyon.ts';
 import { FROSTBITE_SPAN, FROSTBITE_TRACK, frostbiteFrame, frostbiteLeg } from './courses/frostbite-race.ts';
+import { buildFrostbiteSentinelRidges } from './courses/frostbite-sentinel-ridges.ts';
 import { bakeFrostbiteWaterfall, buildFrostbiteWaterfall } from './courses/frostbite-waterfall.ts';
 import { routeLength } from './course-route-frame.ts';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
 import { DECK_DEPTH } from './road-falls.ts';
 import type { TrackSection } from './game-types.ts';
 import { seededRng } from './rng.ts';
-import { chasmMist, crystalField, crystalSentinels, edgeReflectors, iceArch } from './upcoming-scenes/frostbite-landmarks.ts';
+import { chasmMist, crystalField, edgeReflectors, iceArch } from './upcoming-scenes/frostbite-landmarks.ts';
 import { paintGlacier, ridgeNoise, smooth } from './upcoming-scenes/frostbite-terrain.ts';
 
 // Frostbite Canyon RACE scene: the whole 13.8 km ground route, built once from the same `frostbiteFrame`
@@ -259,12 +260,16 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
 
   // Signature landmarks from the authored set, standing on this corridor's terrain (never on the road).
   const seed = seededRng(FROSTBITE_SEED, 'frostbite-race'), ground = (x: number, z: number): number => height(x, z);
-  const sentinels = crystalSentinels(graph, ground, 'frozen-basin', 1150);
+  for(const sentinels of buildFrostbiteSentinelRidges(ground)){
+    const bounds=(sentinels.children[0] as THREE.Mesh).geometry.boundingSphere!;
+    chunks.push({group:sentinels,x:bounds.center.x,z:bounds.center.z,radius:bounds.radius});
+    group.add(sentinels);
+  }
   const arch = iceArch(graph, ground, 'glacier-gate', 150, 42);
   const crystals = crystalField(graph, ground, seed, graph.groundRoute.map((edgeId, i) =>
     ({ edgeId, from: 30, to: routeLength(graph, edgeId) - 30, side: i % 2 ? 1 : -1 })));
   const reflectors = edgeReflectors(graph, graph.groundRoute.map(id => ({ id, from: 0, to: routeLength(graph, id) })), ROAD_HALF, 24);
-  group.add(sentinels, arch, crystals, reflectors);
+  group.add(arch, crystals, reflectors);
   // Rift chasm mist under the span, beside the lower road (sheet inner edge 17 m out, ROAD_HALF is 12).
   const { from, to } = FROSTBITE_SPAN, mist = chasmMist(Array.from({ length: 6 }, (_, i) => {
     const f = frostbiteFrame(from + 70 + i * (to - from - 140) / 5);
