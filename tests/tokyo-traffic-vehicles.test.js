@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { existsSync, readFileSync } from 'node:fs';
-import { RACE_TRACKS, stepRace } from '../src/game.js';
+import { RACE_TRACKS, setLayoutSeed, stepRace } from '../src/game.js';
 import { bumpCars } from '../src/car-collisions.js';
 import { createRace } from '../src/race-factory.ts';
 import { stepRaceWorld } from '../src/race-rivals.js';
-import { TRAFFIC_MIX, TRAFFIC_VEHICLES, assignTrafficVehicles, tokyoTrafficPreRoll, trafficVehicleAt } from '../src/tokyo-traffic-vehicles.ts';
+import { TRAFFIC_MIX, TRAFFIC_VEHICLES, tokyoTrafficPreRoll, trafficVehicleAt } from '../src/tokyo-traffic-vehicles.ts';
 import { vehicleContactSize } from '../src/vehicle-contact-size.js';
 
 const POOL = 36; // instances per vehicle in the traffic render pool (world.js sizes the fleet for 108 cars, three styles)
@@ -17,11 +17,9 @@ const taxiBounds = { length: 4.747, width: 1.83, height: 1.645, wheelbase: 2.77,
 const kinds = race => race.traffic.map(car => car.kind).filter(Boolean);
 const count = (race, id) => kinds(race).filter(kind => kind === id).length;
 const tokyo = (options = {}, seed = 7) => {
-  const race = createRace('tokyo', options);
-  for (const car of race.traffic) { delete car.kind; delete car.body; }
-  race.layoutSeed = seed;
-  assignTrafficVehicles(race);
-  return race;
+  setLayoutSeed(() => seed);
+  try { return createRace('tokyo', options); }
+  finally { setLayoutSeed(); }
 };
 
 for (const id of ['tokyo-bus', 'tokyo-taxi']) test(`${id}: the one vehicle definition carries the size its model was built to`, () => {
@@ -41,11 +39,15 @@ test('both vehicles name their GLBs by the path contract, full and low', () => {
   }
 });
 
-test('the mix is data: Tokyo alone lists vehicles, as shares of the shared traffic and not as a count', () => {
+test('each Tokyo spawn cycle keeps three buses, five taxis and a majority of ordinary traffic', () => {
   assert.deepEqual(Object.keys(TRAFFIC_MIX), ['tokyo']);
-  const { cycle, shares } = TRAFFIC_MIX.tokyo;
-  assert.deepEqual(shares.map(([id]) => id), ['tokyo-bus', 'tokyo-taxi']);
-  assert.ok(shares.reduce((sum, [, share]) => sum + share, 0) < cycle, 'ordinary traffic keeps a share');
+  const { cycle } = TRAFFIC_MIX.tokyo;
+  for (const seed of [0, 19, 12345, 0xffffffff]) {
+    const kinds = Array.from({ length: cycle }, (_, index) => trafficVehicleAt('tokyo', seed, index)?.id);
+    assert.equal(kinds.filter(kind => kind === 'tokyo-bus').length, 3);
+    assert.equal(kinds.filter(kind => kind === 'tokyo-taxi').length, 5);
+    assert.ok(kinds.filter(kind => kind === undefined).length > cycle / 2);
+  }
 });
 
 for (const trackId of OTHER_MAPS) test(`${trackId}: neither vehicle can spawn`, () => {
@@ -76,6 +78,29 @@ test('the real Tokyo race puts several buses and several taxis on the road toget
   assert.notDeepEqual(tokyo({}, 1).traffic.map(car => car.kind), tokyo({}, 2).traffic.map(car => car.kind), 'the seed moves them');
 });
 
+test('normal Tokyo traffic brings both vehicle kinds within 320 m in every kilometre at race pace', () => {
+  const dt = 1 / 60, pace = 60;
+  for (const seed of [12340, 12341, 12345, 12351]) {
+    const race = tokyo({ mode: 'custom', traffic: 'normal', rivals: 0 }, seed);
+    const sectors = Array.from({ length: 10 }, () => new Set());
+    race.phase = 'racing';
+    race.player.speed = pace;
+    for (let frame = 0; frame * dt * pace < race.length; frame++) {
+      const distance = frame * dt * pace;
+      Object.assign(race.player, { distance, x: 0 });
+      race.elapsed = frame * dt;
+      if (frame % 12 === 0) for (const car of race.traffic) {
+        const gap = car.distance - distance;
+        if (car.kind && car.speed > 0 && gap >= 0 && gap <= 320) sectors[Math.floor(distance / 1000)].add(car.kind);
+      }
+      stepRaceWorld(race, dt);
+    }
+    for (const [sector, seen] of sectors.entries()) for (const id of Object.keys(TRAFFIC_VEHICLES)) {
+      assert.ok(seen.has(id), `seed ${seed}, kilometre ${sector + 1}: no ${id} within 320 m ahead`);
+    }
+  }
+});
+
 test('the densest Tokyo traffic never asks for more of one vehicle than the render pool holds', () => {
   let cars = 0;
   for (let seed = 0; seed < 40; seed++) {
@@ -84,7 +109,7 @@ test('the densest Tokyo traffic never asks for more of one vehicle than the rend
     for (const id of Object.keys(TRAFFIC_VEHICLES)) assert.ok(count(race, id) <= POOL, `${id}: ${count(race, id)}`);
   }
   // Any fleet the world can draw (108 cars), whatever the seed.
-  for (let seed = 0; seed < 20; seed++) for (const [id] of TRAFFIC_MIX.tokyo.shares)
+  for (let seed = 0; seed < 20; seed++) for (const id of Object.keys(TRAFFIC_VEHICLES))
     assert.ok(Array.from({ length: 108 }, (_, i) => trafficVehicleAt('tokyo', seed, i)).filter(v => v?.id === id).length <= POOL);
   assert.ok(cars >= 50, `${cars} cars checked`);
 });
