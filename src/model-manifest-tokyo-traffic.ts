@@ -29,6 +29,7 @@ export const TOKYO_BUS_MODEL: ModelManifestEntry = {
       'node scripts/assets/export-glb.mjs tokyo-bus',
       'node scripts/assets/optimize-glb.mjs tokyo-bus',
       'node scripts/assets/check-glb.mjs tokyo-bus --promote',
+      'node scripts/assets/export-glb.mjs tokyo-bus --lod low',
       'node scripts/assets/optimize-glb.mjs tokyo-bus --lod low',
       'node scripts/assets/check-glb.mjs tokyo-bus --lod low --promote',
     ],
