@@ -1,5 +1,16 @@
 # 東京夜行 — Tokyo Afterdark 3D course
 
+## 東京夜行 · TOK-BUS-01 巴士內部結構及剖面建模（2026-12-08）
+
+以[原始巴士六視角](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png)為外觀基準；[內裝圖像索引](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/README.md)。以下為獨立新增內裝項目，不影響已完成的外觀 GLB、交通整合與不透明車窗。
+
+- [x] 生成並保存四張內部結構建模參考 PNG：[縱向全車剖面](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/longitudinal-cutaway.png)、[俯視座位配置](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/overhead-floor-plan.png)、[駕駛區與前門特寫](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/driver-and-front-entry.png)、[中門／橫剖／後艙](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/doors-rear-cross-sections.png)。
+- [ ] P1：依縱剖與俯視圖，在既有 `assets-src/tokyo-bus/build.py` 外殼基準內建立車廂地板、前後輪拱、中央走道、頂棚、後段階梯與高地板；統一輪軸、門窗及座椅配置，勿照抄各圖不一致的比例。
+- [ ] P1：建立右駕駛室（方向盤、儀表、駕駛椅、隔板、收費機及 IC 感應器）、左側前門／中門、無障礙區及門框踏板，核對門與走道空間。
+- [ ] P1：建立可重用的座椅、扶手、吊環、停車鈴、頂棚照明、空調出風口與內壁模組；後艙及引擎區採必要的簡化幾何，不做機械模擬。
+- [ ] P2：以共享材質處理深綠椅面、黃色扶手、防滑地板、頂棚與柔和暖光；先保留既有不透明窗材，只有經效能驗證的近距高畫質選項才考慮可見內裝，遠距及低畫質不繪製隱藏內部幾何。
+- [ ] P2：輸出及驗證內裝資產，保留東京專屬車型、既有碰撞外殼、車流與道路淨距；以 `tokyo-bus-model.test.js` 等相關測試保護外觀與 LOD，核對 Blender 多角度、實際 WebGL（日／夜、各畫質）、三角形、draw calls、顯存及手機效能，完成 exact-HEAD CI 驗收後才勾選。
+
 ## Tokyo street-life integration audit
 
 - [x] 驗證倒數與起跑第一幀的列車、背景車流、計時及起跑位置。Chrome WebGL 的 `tokyo-countdown-browser.spec.js` 與 `tokyo-side-traffic-browser.spec.js` 通過；`tokyo-rail-deck.test.js` 保護橋面高度與列車碰撞。
