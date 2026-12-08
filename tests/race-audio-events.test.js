@@ -415,3 +415,29 @@ test('halfway sound follows the shared presentation event and consumes it when m
   assert.deepEqual(updateMuted(false), []);
   assert.deepEqual(updateMuted(true), []);
 });
+
+test('train collision has a dedicated strength-scaled impulse and a single physical contact before reset', () => {
+  const race = racing(), events = createRaceAudioEvents(), read = (enabled = true) => [...events.update(race, enabled).sounds];
+  read();
+  startRoadRecovery(race.player, { distance: 20 }, 30, 0, .3, 'reset', false, { forward: 15, lateral: 12, lift: 4 });
+  race.player.impact = { time: race.elapsed, intensity: .8, kind: 'barrier' };
+  assert.deepEqual(read(), [{ intensity: .8, landing: false, barrier: true, train: true }]);
+  assert.deepEqual(read(), []);
+  race.player.recovery.elapsed = .85;
+  assert.deepEqual(read(), ['train-crash-contact']);
+  assert.deepEqual(read(), []);
+  race.player.recovery.reseated = true;
+  assert.deepEqual(read(), ['recovery-return']);
+  race.player.recovery = undefined;
+  assert.deepEqual(read(), ['recovery-touchdown']);
+});
+
+test('muting during the train contact consumes it instead of replaying it', () => {
+  const race = racing(), events = createRaceAudioEvents();
+  events.update(race, true);
+  startRoadRecovery(race.player, { distance: 20 }, 30, 0, .3, 'reset', false, { forward: 15, lateral: 12, lift: 4 });
+  events.update(race, false);
+  race.player.recovery.elapsed = .85;
+  assert.deepEqual(cues(events.update(race, false)), []);
+  assert.deepEqual(cues(events.update(race, true)), []);
+});

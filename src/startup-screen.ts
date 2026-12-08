@@ -1,5 +1,6 @@
 import { createSound } from './audio.js';
 import { startOpeningAudio } from './startup-audio.ts';
+import { trackInteractionCues } from './ui-click-audio.ts';
 import { readInitialDeviceVisuals } from './device-quality.ts';
 import { resolveInitialLocale } from './locale-preference.ts';
 import { refreshFoldableViewport } from './foldable-viewport.ts';
@@ -46,7 +47,8 @@ function setupStartup() {
   const enter = root.querySelector<HTMLButtonElement>('#startup-enter')!;
   const retry = root.querySelector<HTMLButtonElement>('#startup-retry')!;
   const music = root.querySelector<HTMLButtonElement>('#startup-music')!;
-  const sound = createSound();
+  const engine = createSound();
+  const sound = { ...engine, ...trackInteractionCues(engine.cue) };
   const locale = resolveInitialLocale();
   const deviceSelection = readInitialDeviceVisuals();
   const copy = COPY[locale];

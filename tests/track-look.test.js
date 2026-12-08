@@ -26,7 +26,7 @@ test('Coast has a look entry; a track without one, and an inherited key, has non
 test('every model and material set a look names is registered in its manifest', () => {
   for (const track of ['coast', 'neon', 'spiral']) {
     const look = trackLook(track);
-    for (const slot of ['scenery', 'boats', 'landmarks']) if (look[slot]) assert.ok(Object.hasOwn(MODEL_MANIFEST, look[slot]), `${track} ${slot}: ${look[slot]}`);
+    for (const slot of ['scenery', 'boats', 'landmarks', 'props']) if (look[slot]) assert.ok(Object.hasOwn(MODEL_MANIFEST, look[slot]), `${track} ${slot}: ${look[slot]}`);
     for (const slot of ['road', 'helix', 'ground']) if (look[slot]) assert.ok(Object.hasOwn(MATERIAL_MANIFEST, look[slot]), `${track} ${slot}: ${look[slot]}`);
   }
 });

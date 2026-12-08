@@ -21,6 +21,7 @@ export function setupRouteMapPreview(cards: readonly HTMLButtonElement[]): void 
   const kicker = dialog.querySelector<HTMLElement>('.route-preview-kicker')!;
   const distance = dialog.querySelector<HTMLElement>('.route-preview-distance')!;
   const map = dialog.querySelector<HTMLElement>('.route-preview-map')!;
+  const key = dialog.querySelector<HTMLElement>('.route-preview-key')!;
   const navigation = dialogNavigation(dialog);
   let origin: HTMLButtonElement | undefined;
   const triggers: { button: HTMLButtonElement; id?: string }[] = [];
@@ -48,6 +49,8 @@ export function setupRouteMapPreview(cards: readonly HTMLButtonElement[]): void 
       if (!svg || dialog.open) return;
       origin = button;
       map.dataset.theme = source.dataset.theme ?? id ?? '';
+      dialog.dataset.theme = map.dataset.theme;
+      key.hidden = map.dataset.theme !== 'tokyo';
       const overview = svg.cloneNode(true) as SVGElement;
       // Pause uses the same live route geometry, without misleading frozen racing markers.
       if (source.id === 'race-route-map') {

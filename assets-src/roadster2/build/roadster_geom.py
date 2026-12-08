@@ -14,6 +14,16 @@ def to_blender(p):
     return (p[0], -p[2], p[1])
 
 
+def scale_body_width(collection, factor):
+    """Fit assembled body meshes in car space before building wheels and flight hardware."""
+    scale = Matrix.Diagonal((factor, 1, 1, 1))
+    bpy.context.view_layer.update()
+    for obj in collection.all_objects:
+        if obj.type == "MESH":
+            frame = obj.matrix_world
+            obj.data.transform(frame.inverted() @ scale @ frame)
+
+
 def cylinder(p0, p1, r0, r1, n, cap=True):
     """Frustum from p0 (radius r0) to p1 (radius r1). Returns (verts, faces)."""
     a, b = Vector(p0), Vector(p1)

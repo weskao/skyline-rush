@@ -15,6 +15,11 @@ import CloseButton from './CloseButton.vue';
         <CloseButton class="route-preview-close" label="Close route preview" data-i18n-aria-label="route.zoomClose" />
       </header>
       <div class="track-route-map route-preview-map" aria-hidden="true"></div>
+      <ul class="route-preview-key" hidden>
+        <li class="route-preview-key-shortcut"><span aria-hidden="true"></span><span data-i18n="route.tokyoShortcuts"></span></li>
+        <li class="route-preview-key-charge"><span aria-hidden="true"></span><span data-i18n="route.tokyoCharge"></span></li>
+        <li class="route-preview-key-tower"><span aria-hidden="true"></span><span data-i18n="route.tokyoTower"></span></li>
+      </ul>
     </dialog>
   </Teleport>
 </template>

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { SCENERY_CHUNK_METRES } from './world-tour-scenery.js';
+import { TOKYO_RAIL, TOKYO_TRAIN } from './tokyo-layout.ts'; import { TUNNEL_CEILING } from './game.js';
+import { createTokyoConcrete } from './tokyo-concrete.ts';
 
 export const TUNNEL_CHARACTER=Object.freeze({
   taipei: {type:'civic-arcade',lit:'#a99c81',walls:'#716e66',spacing:54},
@@ -23,7 +25,7 @@ const tunnelShell=(()=>{
   g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
   g.setIndex(indices);g.computeVertexNormals();return g;
 })();
-const cube=new THREE.BoxGeometry(1,1,1);
+export const cube=new THREE.BoxGeometry(1,1,1); // shared, never disposed
 export function createTunnelKit(sceneryKit) {
   const shellMaterials=new Map();
   function mat(color){
@@ -31,10 +33,27 @@ export function createTunnelKit(sceneryKit) {
       new THREE.MeshStandardMaterial({color,roughness:1,metalness:0,side:THREE.DoubleSide,flatShading:true}));
     return shellMaterials.get(color);
   }
-  const add=(root,color,x,y,z,w,h,d)=>{
-    const m=new THREE.Mesh(cube,sceneryKit.material(color));
+  // Tokyo's concrete set while it is loaded (Medium and above); null keeps the flat kit colours.
+  let lining=null;
+  const add=(root,color,x,y,z,w,h,d,lined=false)=>{
+    const m=new THREE.Mesh(cube,lined&&lining?lining.material(color):sceneryKit.material(color));
     m.position.set(x,y,z);m.scale.set(w,h,d);root.add(m);return m;
   };
+  // Cast-lining relief the flat shell lacks: a ring rib at every 24 m joint, a raised service walkway with its
+  // kerb, a cable tray on brackets, a crown duct and a recessed bay. All of it stands outside the driven width.
+  function tokyoRelief(g,index){
+    for(const side of [-1,1]){
+      add(g,'#6a7286',side*13.75,7,-12,.5,14.5,.9,true).name='lining rib';
+      add(g,'#565d70',side*13.25,.42,0,1.3,.84,24,true).name='service walkway';
+      add(g,'#7a8090',side*12.56,.9,0,.09,.12,24,true).name='walkway kerb';
+      add(g,'#39404f',side*13.72,11.6,0,.34,.2,24).name='cable tray';
+      for(const z of [-9,-3,3,9])add(g,'#4b5262',side*13.8,11.36,z,.22,.3,.16).name='tray bracket';
+      add(g,'#3a4152',side*13.86,4.4,index%2?4:-4,.12,5.2,5.4,true).name='recessed bay';
+      add(g,'#6f7789',side*13.8,2.2,0,.2,.16,24,true).name='dado course';
+    }
+    add(g,'#6a7286',0,15.1,-12,27,.5,.9,true).name='lining rib';
+    add(g,'#454c5d',index%2?-5.2:5.2,14.95,0,1.5,.8,24).name='crown duct';
+  }
   function segment(id, variant, index) {
     const g=new THREE.Group();g.name='tunnel:'+id+':'+variant;
     const style=TUNNEL_CHARACTER[id],dark=mat(style.walls);
@@ -65,12 +84,13 @@ export function createTunnelKit(sceneryKit) {
       if(index%3===0)add(g,'#b4a58f',0,17,0,32,1.5,4);
     }else if(id==='tokyo'){
       for(const side of [-1,1]){
-        add(g,'#444b5f',side*14.8,7,0,1.8,14.5,24);
-        add(g,'#62697a',side*14.7,13.9,0,2,1.1,24);
-        for(const z of [-8,8])add(g,'#657687',side*14,6,z,.45,6,.7);
-        if(index%2===0)add(g,'#8f8398',side*13.4,10,0,.35,1.2,6);
+        add(g,'#444b5f',side*14.8,7,0,1.8,14.5,24,true);
+        add(g,'#62697a',side*14.7,13.9,0,2,1.1,24,true);
+        for(const z of [-8,8])add(g,'#657687',side*14,6,z,.45,6,.7,true);
+        if(index%2===0)add(g,'#8f8398',side*13.4,10,0,.35,1.2,6,true);
       }
-      add(g,'#59627c',0,16.1,0,30,1.5,24);
+      add(g,'#59627c',0,16.1,0,30,1.5,24,true);
+      if(lining)tokyoRelief(g,index);
       if(variant==='charged')for(const side of [-1,1]){
         add(g,side<0?'#36c9d9':'#e482bd',side*12.5,.22,0,.25,.13,23);
         if(index%3===0)add(g,'#81b7c6',side*14.2,10,0,.2,3,.8);
@@ -92,11 +112,13 @@ export function createTunnelKit(sceneryKit) {
     }
     return g;
   }
-  function buildChunk(id,chunk,sections) {
+  function buildChunk(id,chunk,sections,detailedTokyo=false) {
     const root=new THREE.Group();root.name='authored tunnels '+id+' '+chunk;
     const start=chunk*SCENERY_CHUNK_METRES,end=start+SCENERY_CHUNK_METRES;
     const filtered=sections.filter(s=>s.type==='tunnel'||s.type==='boost-tunnel');
     for(const section of filtered){
+      const rail=id==='tokyo'&&section.type==='tunnel'&&section.from===TOKYO_RAIL.from;
+      if(detailedTokyo&&rail)continue;
       const from=Math.max(start,section.from),to=Math.min(end,section.to);
       if(to<=from)continue;
       const phase=filtered.indexOf(section);
@@ -106,6 +128,12 @@ export function createTunnelKit(sceneryKit) {
       for(let d=section.from+12;d<section.to;d+=24){
         if(d<start||d>=end)continue;
         const piece=segment(id,variant,Math.floor(d/24));
+        if(rail){
+          // The slab between the inside ceiling and the deck cars drive on (neon-roof.ts); the last piece
+          // runs on to the open end, which the 24 m rhythm stops 12 m short of.
+          const extra=d+36>section.to?section.to-d-12:0;
+          add(piece,'#59627c',0,(TUNNEL_CEILING+TOKYO_TRAIN.height)/2,-extra/2,27.8,TOKYO_TRAIN.height-TUNNEL_CEILING,24+extra).name='rail deck';
+        }
         sceneryKit.place(piece,id,d,0,0);
         root.add(piece);
       }
@@ -128,5 +156,13 @@ export function createTunnelKit(sceneryKit) {
     }
     return root;
   }
-  return { buildChunk,dispose(){for(const m of shellMaterials.values())m.dispose();shellMaterials.clear();} };
+  return {
+    buildChunk,
+    get lining(){return lining;},
+    /** The loaded tokyo-concrete maps, or null when the set leaves; chunks built afterwards follow. */
+    line(maps){lining?.dispose();lining=maps?createTokyoConcrete(maps):null;},
+    /** One un-batched mesh per program variant buildChunk can leave plain. */
+    plainSamples:id=>id==='tokyo'&&lining?[new THREE.Mesh(cube,lining.material('#444b5f'))]:[],
+    dispose(){lining?.dispose();lining=null;for(const m of shellMaterials.values())m.dispose();shellMaterials.clear();},
+  };
 }

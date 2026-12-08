@@ -11,9 +11,10 @@ animated element.
   collision with the player, the timer, lap and score counters, race audio that is not scenery.
 - **Time source.** A scene animation reads a clock that already runs in the countdown (render-frame time,
   or the race time plus the countdown's own elapsed seconds), never a value that is 0 until GO. Where a
-  position must stay a pure function of `(layoutSeed, race.elapsed)` (so replays, ghosts and a solid part agree),
-  give the countdown a negative race time (`-countdown` rising to 0) or a documented pre-roll offset instead of
-  freezing the animation; a drawn solid keeps using the same time as its physics part.
+  position must stay a pure function of `(layoutSeed, race.elapsed)` (Tokyo's trains, so replays, ghosts
+  and the solid part agree), give the countdown a negative race time (`-countdown` rising to 0) or a
+  documented pre-roll offset instead of freezing the animation; the drawn train and its solid part keep
+  using the same time (`drivable-structures.md`: drawn where the physics is).
 - **No jump at GO.** The hand-off from countdown to racing is continuous: no animation restarts, snaps or
   skips at the phase change, in either direction (pause during the countdown, restart, track switch).
 - **Pause and reduced motion still apply.** `paused` freezes it, `prefers-reduced-motion` and the VFX
@@ -21,11 +22,12 @@ animated element.
 - **Guard for each new animated element:** a test that steps the scene (or the pure time function)
   through the countdown and asserts the element has moved, plus the hand-off frame at GO.
 
-## Known gaps when this rule was written (read from the code, not yet measured in the browser)
+## Tokyo regression coverage
 
-- `src/main.js` drains no simulation steps while counting down (`drainSteps(…, countingDown ? 0 : dt)`), so
-  `race.elapsed` stays 0 until GO. Everything driven by `race.elapsed` is frozen until then. Each such
-  animation (a map's moving trains or props, anything in the sky) needs the time-source change above, with its
-  test, before the rule holds on that map.
-- `src/world.js` already advances its own `motionDt` in the countdown; audit the other scene animations
-  (sky objects, per-map props) against this rule and list what is still gated.
+- `src/main.js` keeps the simulation stationary through the countdown and passes its remaining time as a
+  negative scene offset. The Tokyo deck train, bridged trains, street signals and ambient motion sample
+  that scene time. At GO the scene and simulation share the same race time and the rail collision stays
+  aligned with the visible train.
+- `tests/tokyo-countdown-browser.spec.js` measures the first submitted grid frame, motion through the count,
+  the stationary player and race clock, and continuity at GO. `tests/frame-pacing.test.js` covers pause and
+  resume and Free Drive's skipped countdown.

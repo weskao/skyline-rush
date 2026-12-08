@@ -1,8 +1,14 @@
+import { blocksTokyoShortcut } from './tokyo-shortcuts.ts';
 import * as THREE from 'three';
-import { RACE_TRACKS } from './game.js';
+import { RACE_TRACKS, ROAD_LIMIT } from './game.js';
+import { clashDepth, TOKYO_CLASH_TOLERANCE } from './tokyo-clash.ts';
 import { trackPoint, trackFrame } from './track-paths.ts';
 import { detailModels } from './world-tour-details.js';
+import { isTokyoLandmarkDistrict, isTokyoStationDistrict } from './tokyo-layout.ts';
+import { createTokyoStreets } from './tokyo-streets.ts';
 export { DETAIL_KINDS, detailSetPlan } from './world-tour-details.js';
+import { tokyoPropSlabs } from './tokyo-prop-slabs.js';
+export { tokyoPropsApart, tokyoPropSlabs, tokyoRunOnShifts, tokyoSpanSlabs } from './tokyo-prop-slabs.js';
 
 // Absolute distance anchors: reusing a chunk never restarts an animation or
 // causes the same roadside block to jump back to the camera.
@@ -60,6 +66,34 @@ const hash = (a, b = 0, c = 0) => {
   return ((n ^ (n >>> 13)) >>> 0) / 4294967296;
 };
 export function sceneryPlan(trackId, chunk, low = false, endless = false) {
+  const items = rawSceneryPlan(trackId, chunk, low, endless);
+  return trackId === 'tokyo' ? settleTokyoProps(items, chunk, endless) : items;
+}
+// Decorative Tokyo props settle in distance order: one that cuts into a solid prop or a settled earlier one
+// steps out to a spot that also leaves the later props' spots free. Solid props never move, so the race's
+// obstacles and the per-chunk count stay as they were.
+// A few metres along the road clear a cross-street train or a deep shop; farther out comes after.
+const SETTLE_STEPS = [[0, 4], [0, -4], [0, 8], [0, -8], [8, 0], [16, 0], [24, 0], [32, 0]];
+function settleTokyoProps(items, chunk, endless) {
+  // shortcut: the window starts two chunks back, so a chain of steps longer than that could still meet;
+  // tests/tokyo-clearance.test.js checks every pair on the track.
+  const near = [chunk - 2, chunk - 1, chunk, chunk + 1].flatMap(c => rawSceneryPlan('tokyo', c, false, endless))
+    .sort((a, b) => a.distance - b.distance)
+    .map(item => ({ raw: item, item, solid: isSolidProp(item), slabs: tokyoPropSlabs(item) }));
+  const clear = (slabs, others) => others.every(o => clashDepth(slabs, o.slabs) <= TOKYO_CLASH_TOLERANCE);
+  near.forEach((entry, i) => {
+    const before = near.filter((o, j) => j < i || o.solid), after = near.filter((o, j) => j > i && !o.solid);
+    if (entry.solid || clear(entry.slabs, before)) return;
+    for (const [out, along] of SETTLE_STEPS) {
+      const item = { ...entry.raw, offset: entry.raw.offset + out, distance: entry.raw.distance + along };
+      const slabs = tokyoPropSlabs(item);
+      if (clear(slabs, before) && clear(slabs, after)) return Object.assign(entry, { item, slabs });
+    }
+    // shortcut: no clear step within 32 m keeps the spot; the clearance test names any such pair.
+  });
+  return items.map(item => near.find(o => o.raw.distance === item.distance && o.raw.side === item.side).item);
+}
+function rawSceneryPlan(trackId, chunk, low, endless) {
   if (!SCENERY_KINDS[trackId]) throw Error('Unknown World Tour scenery: ' + trackId);
   const kinds = SCENERY_KINDS[trackId], length = RACE_TRACKS[trackId].length;
   const items = [];
@@ -80,9 +114,12 @@ export function sceneryPlan(trackId, chunk, low = false, endless = false) {
       :trackId==='alpine'?(compact?17:28)
       :trackId==='coastal'?(compact?20:32):34;
     const offsetSpan=trackId==='cosmic'?43:compact?9:16;
+    const landmarkTrain = trackId === 'tokyo' && type === 'train' && isTokyoLandmarkDistrict(distance);
+    const stationSetback = trackId === 'tokyo' && isTokyoStationDistrict(distance) &&
+      ['rail-viaduct', 'sign-stack', 'vending'].includes(type) ? 20 : 0;
     items.push(clearOfRoad({ distance, side, kind:type, slot:i,
-      offset:offsetBase + Math.round(hash(seed,91)*offsetSpan),
-      size: .82 + hash(seed,44)*.46 }));
+      offset:offsetBase + Math.round(hash(seed,91)*offsetSpan) + stationSetback,
+      size: .82 + hash(seed,44)*.46 }, landmarkTrain ? 17 : ROAD_CLEARANCE));
   }
   return items;
 }
@@ -100,13 +137,24 @@ export function propParts(kind) {
   }
   return partCache.get(kind);
 }
+// A prop part within this lateral reach of the centre line is solid in the race.
+export const PROP_REACH = ROAD_LIMIT + .85;
+export const isSolidProp = item => propParts(item.kind).some(b =>
+  item.side * item.offset + b.max.x * item.size > -PROP_REACH && item.side * item.offset + b.min.x * item.size < PROP_REACH);
+/** Placement-only clearance for streamed props. The race's solid objects stay on the main road. */
+export function blocksTokyoBranch(item) {
+  const frame = trackFrame('tokyo', item.distance, true), lateral = item.side * item.offset;
+  const radius = Math.max(2, ...propParts(item.kind).map(b =>
+    Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.z, b.max.z)))) * item.size;
+  return blocksTokyoShortcut(frame.point.x + frame.right[0] * lateral, frame.point.z + frame.right[2] * lateral, radius);
+}
 // Wide props (a 38 m Tokyo train) may reach into the road as obstacles, but never
 // nearer the centre line than this, so at least two lanes always stay open.
 export const ROAD_CLEARANCE = 4.5;
-export function clearOfRoad(item) {
+export function clearOfRoad(item, clearance=ROAD_CLEARANCE) {
   const parts = propParts(item.kind);
   const reach = item.side === 1 ? -Math.min(...parts.map(b => b.min.x)) : Math.max(...parts.map(b => b.max.x));
-  return { ...item, offset: Math.max(item.offset, ROAD_CLEARANCE + reach * item.size) };
+  return { ...item, offset: Math.max(item.offset, clearance + reach * item.size) };
 }
 
 const GEO = {
@@ -177,12 +225,18 @@ export function createSceneryKit() {
     },
     'night-shop'(g){B(g,'#38405d',0,16,1,16,32,16);
       for(let y=5;y<=28;y+=6)for(let x=-5;x<=5;x+=5)B(g,'#687a86',x,y,9.3,3.4,2.6,.35);
-      B(g,'#a36988',0,6.8,10.8,14,2.2,2);B(g,'#445d77',0,3.3,10.1,11,5,.5);
+      B(g,'#445d77',0,3.3,10.1,11,5,.5);
+      for(const side of [-1,1]){
+        B(g,'#445d77',side*8.05,3.3,1,.16,4.6,12);
+        B(g,'#a36988',side*8.16,6.8,1,.55,.55,13);
+      }
+      B(g,'#a36988',0,6.8,10.8,14,.65,2);
       B(g,'#6a7a9b',8.1,16,11,1,12,1);
     },
-    vending(g){B(g,'#e2e0d3',0,3,0,4.2,6,2.8);B(g,'#a45f59',0,5.5,1.5,4.3,.8,.5);
-      for(let y=2;y<=4;y++)for(let x=-1;x<=1;x++)B(g,'#7d9aa0',x, y,1.5,.62,.6,.15);
-      B(g,'#363f46',1.4,2.8,1.65,.35,1.1,.25);
+    vending(g){B(g,'#e2e0d3',0,1,0,1.3,2,.85);B(g,'#a45f59',0,1.83,.43,1.32,.22,.09);
+      for(let y=0;y<3;y++)for(let x=-1;x<=1;x++)B(g,'#7d9aa0',x*.3,.86+y*.23,.44,.19,.18,.05);
+      B(g,'#363f46',.45,.92,.45,.12,.35,.08);
+      B(g,'#363f46',-.09,.35,.44,.72,.15,.06);
     },
     'rail-viaduct'(g){for(const x of [-9,0,9])R(g,'#747a81',x,8,0,.9,16);
       B(g,'#626c78',0,16,0,26,2,7);B(g,'#c7b7ad',0,20,0,24,5,4);
@@ -288,14 +342,16 @@ export function createSceneryKit() {
   }
   // Continuous sculpted rock / coast ribbons with *absolute* distance-based
   // noise. Adjacent 120m sections share the same endpoint and do not pop.
-  function terrain(trackId,chunk,low=false,endless=false){
-    if(!['alpine','coastal'].includes(trackId))return null;
+  /** @param {import('./tokyo-streets.ts').TokyoStreetQuality | null} [streets] */
+  function terrain(trackId,chunk,low=false,endless=false,streets=null){
+    if(!['alpine','coastal','tokyo'].includes(trackId))return null;
     const length=RACE_TRACKS[trackId].length, root=new THREE.Group();
     root.name='terrain:'+trackId+':'+chunk;
     const strips=low?6:10,rings=4;
     const start=chunk*SCENERY_CHUNK_METRES;
     const end=endless?start+SCENERY_CHUNK_METRES:Math.min(start+SCENERY_CHUNK_METRES,length);
     if(start>=end)return root;
+    if(trackId==='tokyo'&&streets)return createTokyoStreets(start,end,streets);
     for(const side of [-1,1]){
       const vertices=[],index=[];
       for(let j=0;j<=strips;j++){
@@ -303,8 +359,8 @@ export function createSceneryKit() {
         const p=trackPoint(trackId,distance,true),frame=trackFrame(trackId,distance,true);
         // Use terrainHeight for props and ground; never derive them independently.
         for(let i=0;i<rings;i++){
-          const lateral=trackId==='alpine'?[16,23,39,72][i]:[15,25,48,92][i];
-          const altitude=terrainHeight(trackId,distance,side,lateral);
+          const lateral=trackId==='alpine'?[16,23,39,72][i]:trackId==='tokyo'?[15,26,55,123][i]:[15,25,48,92][i];
+          const altitude=terrainHeight(trackId,distance,side,lateral)-(trackId==='tokyo'?.12:0);
           vertices.push(
             p.x+frame.right[0]*lateral*side+frame.up[0]*altitude,
             p.y+frame.right[1]*lateral*side+frame.up[1]*altitude,
@@ -320,7 +376,7 @@ export function createSceneryKit() {
       geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
       geometry.setIndex(index);
       geometry.computeVertexNormals();
-      const surface=new THREE.Mesh(geometry,material(trackId==='alpine'
+      const surface=new THREE.Mesh(geometry,material(trackId==='tokyo' ? '#242c3e' : trackId==='alpine'
         ? (side===1?'#4c5b50':'#5c685c')
         : (side===1?'#72818a':'#82937e')));
       surface.name=trackId+' sculpted '+(side===1?'right':'left')+' terrain';

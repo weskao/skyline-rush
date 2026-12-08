@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  TOKYO_MEDIUM_SCENERY_TRIANGLE_LIMIT,
   WORLD_TOUR_SOFTWARE_BASELINE,
   checkPerformanceEvidenceCoverage,
 } from '../src/performance-evidence.ts';
@@ -64,8 +65,9 @@ for (const record of records.sort((a,b) => a.track.localeCompare(b.track)
     // The baseline predates the GLB race car (ba867d53) and the motorsport rivals (2f904b5f): it budgets scenery,
     // so every drawn car (player and rivals) is not counted; rival bodies have their own per-car budget.
     const scenery = record.triangles - record.carTriangles;
-    if (scenery > baseline.triangles * 1.65) {
-      problems.push(`${record.track}: ${scenery} scenery triangles exceeds pre-pool budget ${baseline.triangles} (+65% tolerance)`);
+    const sceneryLimit = record.track === 'tokyo' ? TOKYO_MEDIUM_SCENERY_TRIANGLE_LIMIT : baseline.triangles * 1.65;
+    if (scenery > sceneryLimit) {
+      problems.push(`${record.track}: ${scenery} scenery triangles exceeds budget ${Math.floor(sceneryLimit)}`);
     }
   }
 }

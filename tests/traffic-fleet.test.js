@@ -20,7 +20,7 @@ test('world.js draws traffic through the fleet, not one makeCar() group per car'
   const world = readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
   assert.doesNotMatch(world, /makeCar\(TRAFFIC_CAR_STYLES/);
   assert.match(world, /createTrafficFleet\(scene, /);
-  assert.match(world, /trafficFleet\.sync\(\)/);
+  assert.match(world, /trafficFleet\.sync\(/);
 });
 
 for (const count of [36, 108]) test(`${count} traffic cars cost at most ${MAX_CALLS} draw calls`, () => {

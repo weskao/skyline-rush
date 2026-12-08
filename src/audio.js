@@ -1,16 +1,15 @@
 import { acquisitionAudioBuffer } from './acquisition-audio.ts';
-import { createLoopingNoiseGain } from './audio-noise.ts';
+import { createLoopingNoiseGain, createNoiseBuffer, createTrainNoise } from './audio-noise.ts';
 import { audioSessionInterrupted, createAudioContextHealth } from './audio-context-health.ts';
-import { FEEDBACK_SOUNDS, FEEDBACK_TEXTURES, STINGERS } from './feedback-sounds.ts';
+import { FEEDBACK_SOUNDS, FEEDBACK_TEXTURES, STINGERS, playTrainCrash } from './feedback-sounds.ts';
 import { musicForMode } from './mode-audio.ts'; import { driftTier } from './drive-rules.ts';
 import { createRaceAudioEvents } from './race-audio-events.ts';
-import { trackInteractionCues } from './ui-click-audio.ts';
 import { createParamMixer, writeEngineParams } from './audio-engine-mix.ts';
 import { TRACKS, LOOP_STEPS, sprintFactor, pitch } from './music-tracks.ts';
 
 /** @param {(race: any) => number | null} gapWarning */
 export function createSound(gapWarning = () => null) {
-  let context, oscillator, gain, filter, master, noiseBuffer, thrustGain, windGain, skidGain;
+  let context, oscillator, gain, filter, master, noiseBuffer, thrustGain, windGain, skidGain, train;
   let music, warm, hats, snares, song = null, step = 0, nextStep = 0;
   let opening = false;
   let enabled = false, musicOn = false, hidden = false, current = null;
@@ -96,15 +95,16 @@ export function createSound(gapWarning = () => null) {
     schedule(PRELUDE);
   }
   function playStep(tune, index, time) {
-    const bar = Math.floor(index / 16), beat = index % 16, chord = tune.chords[bar % 8], sixteenth = 15 / tune.bpm;
+    const bar = Math.floor(index / 16), beat = index % 16, chord = tune.chords[bar % tune.chords.length], sixteenth = 15 / tune.bpm;
+    const tokyo = tune === TRACKS.tokyo;
     const note = (type, midi, length, volume, attack, destination = music) => voice(type, pitch(midi), pitch(midi), time, sixteenth * length, volume, attack, destination, false);
     if (beat === 0) chord.slice(1).forEach(midi => note('triangle', midi, 16, 0.022, 0.4));
-    if (beat % tune.arp === 0) note('square', chord[1 + (beat / tune.arp) % 3] + 12, 1.5, 0.012, 0.005);
+    if (beat % (tokyo && bar >= 16 && bar < 24 ? 2 : tune.arp) === 0) note(tokyo && beat % 4 !== 0 ? 'triangle' : 'square', chord[1 + (beat / tune.arp) % 3] + 12, tokyo ? .85 : 1.5, 0.012, 0.005);
     if (bar >= tune.enter.bass && tune.bass.includes(beat)) note('sawtooth', chord[0], 1.8, 0.05, 0.01, warm);
-    const lead = beat % 2 === 0 && bar >= tune.enter.lead && tune.lead[(bar % 8) * 8 + beat / 2];
-    if (lead) note('square', lead, 3, 0.02, 0.02, warm);
+    const lead = beat % 2 === 0 && bar >= tune.enter.lead && tune.lead[(bar % tune.chords.length) * 8 + beat / 2];
+    if (lead) note(tokyo && bar >= 16 && bar < 24 ? 'triangle' : 'square', lead, tokyo && beat % 4 !== 0 ? 1.6 : 3, 0.02, tokyo ? .008 : .02, warm);
     if (bar < tune.enter.drums) return;
-    if (beat % 4 === 0) voice('sine', 140, 45, time, 0.22, 0.18, 0.004, music, false);
+    if (beat % 4 === 0) voice('sine', tokyo && (beat === 0 || beat === 12) ? 190 : 140, 45, time, 0.22, 0.18, 0.004, music, false);
     if (beat === 4 || beat === 12) hit(snares, time, 0.14, 0.07);
     if (beat % 4 === 2) hit(hats, time, 0.045, 0.03);
   }
@@ -302,16 +302,15 @@ export function createSound(gapWarning = () => null) {
       gain.gain.value = 0;
       oscillator.connect(filter).connect(gain).connect(master);
       oscillator.start();
-      noiseBuffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
-      const data = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      noiseBuffer = createNoiseBuffer(context);
       thrustGain = createLoopingNoiseGain(context, noiseBuffer, master, 950, 'bandpass');
       windGain = createLoopingNoiseGain(context, noiseBuffer, master, 400, 'lowpass');
       skidGain = createLoopingNoiseGain(context, noiseBuffer, master, 2300, 'bandpass');
+      train = createTrainNoise(context, noiseBuffer, master);
       warm = filtered('lowpass', 1800);
       hats = filtered('highpass', 7000);
       snares = filtered('bandpass', 1800);
-      engine = { oscillator, filter, gain, thrustGain, windGain, skidGain, music };
+      engine = { oscillator, filter, gain, thrustGain, windGain, skidGain, train, music };
     }
     setHidden(pageHidden(), tap);
   }
@@ -352,7 +351,7 @@ export function createSound(gapWarning = () => null) {
     return musicOn;
   }
   return {
-    ...trackInteractionCues(cue),
+    cue,
     setGapWarning(next) { gapWarning = next; },
     setOpening(next) {
       if (opening === next) return;
@@ -379,6 +378,7 @@ export function createSound(gapWarning = () => null) {
       if (silence) silenceCues();
       for (const sound of sounds) {
         if (typeof sound === 'string') cue(sound);
+        else if (sound.train) playTrainCrash(sound.intensity, voices.size, context.currentTime, filteredBurst, tone);
         else impulse(sound.intensity, sound.landing, sound.barrier);
       }
       if (context) {
@@ -386,7 +386,7 @@ export function createSound(gapWarning = () => null) {
         const musicMix = opening ? .32 : race.phase === 'paused' ? .25 : active ? .5 : .65;
         // Both off: master and music gains are already 0, so the audio thread has nothing to hear and nothing is written.
         if (enabled || musicOn) writeEngineParams(mixer, engine, car, active, boosting,
-          musicOn ? musicLevel * musicMix * (now >= duckFrom && now < duckUntil ? duckRatio : 1) : 0, car.drift ? driftTier(car.drift.time) : 0, now);
+          musicOn ? musicLevel * musicMix * (now >= duckFrom && now < duckUntil ? duckRatio : 1) : 0, car.drift ? driftTier(car.drift.time) : 0, now, race);
         const name = !musicOn ? null : opening ? 'opening' : musicForMode(race);
         if (name !== song) { song = name; step = 0; cutMusic(); }
         const urgency = race.mode === 'checkpoint' && race.checkpoint?.timeLeft < 10 ? 1.1 :
