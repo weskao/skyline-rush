@@ -140,17 +140,17 @@ window.atlasSweep=async(id, quality, altitude, spacing, maskCar)=>{
   for(const {s,branch} of [...groundSamples,...branchSamples]){
     const location=branch?{s,edge:branch.edge,local:branch.local}:{s};
     poseAt(s,altitude,branch);
-    world.resetRaceCamera();
-    let frame;
-    for(let i=0;i<3;i++)frame=world.render(race,1/60,2,{throttle:true});
+    world.resetRaceCamera(); // The next frame snaps to its chase pose; no camera easing to settle.
+    const frame=world.render(race,1/60,2,{throttle:true});
     checks.sampled++;
+    if (!frame) { checks.failures.push({...location,reason:'gameplay frame was not presented'}); continue; }
     // Count the presented frame only; auxiliary A/B passes are QA work, not gameplay calls.
     checks.callsMax=Math.max(checks.callsMax,world.inspectRenderLoad().drawCalls);
     const player=world.inspectShowcase()[0];
     if(player.visible&&Number.isFinite(player.x)&&Number.isFinite(player.y)&&Math.abs(player.x)<1&&Math.abs(player.y)<1&&Math.abs(player.z)<1)checks.inCamera++;
     else checks.failures.push({...location,reason:'invalid or off-screen car projection'});
     const stage=graph?.getObjectByName('Track atlas landmark detail');
-    if(stage?.visible&&frame!==false){
+    if(stage?.visible){
       checks.atlasFrames++;
       const kit=stage.children.find(node=>node.visible);
       if(kit)seenStations.add(kit.name);

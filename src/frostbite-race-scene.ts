@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { FROSTBITE_CANYON_GRAPH as graph, FROSTBITE_SEED } from './courses/frostbite-canyon.ts';
 import { FROSTBITE_SPAN, FROSTBITE_TRACK, frostbiteFrame, frostbiteLeg } from './courses/frostbite-race.ts';
+import { bakeFrostbiteWaterfall, buildFrostbiteWaterfall } from './courses/frostbite-waterfall.ts';
 import { routeLength } from './course-route-frame.ts';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
 import { DECK_DEPTH } from './road-falls.ts';
@@ -220,15 +221,21 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     chunks.push({ group: chunk, x: c.x, z: c.z, radius: CHUNK / 2 });
     group.add(chunk);
   }
+  const waterfall = buildFrostbiteWaterfall(TILE, height);
   for (const [tile, fallbackY] of terrainTiles()) {
     const [tx, tz] = tile.split(',').map(Number), x0 = tx * TILE, z0 = tz * TILE, n = TILE / CELL;
     const plane = new THREE.PlaneGeometry(TILE, TILE, n, n).rotateX(-Math.PI / 2).translate(x0 + TILE / 2, 0, z0 + TILE / 2);
     const position = plane.getAttribute('position');
     for (let i = 0; i < position.count; i++) position.setY(i, height(position.getX(i), position.getZ(i), fallbackY));
-    plane.computeVertexNormals(); plane.computeBoundingSphere(); paintGlacier(plane);
-    const mesh = new THREE.Mesh(plane, materials.terrain), chunk = new THREE.Group();
+    plane.computeVertexNormals(); paintGlacier(plane);
+    const detail = waterfall.get(tile);
+    const terrain = detail ? bakeFrostbiteWaterfall(plane, detail) : plane;
+    terrain.computeBoundingSphere();
+    const mesh = new THREE.Mesh(terrain, materials.terrain), chunk = new THREE.Group();
     mesh.name = 'canyon-terrain'; chunk.name = `frostbite-tile-${tile}`; chunk.add(mesh);
-    chunks.push({ group: chunk, x: x0 + TILE / 2, z: z0 + TILE / 2, radius: TILE * Math.SQRT1_2 });
+    const x = x0 + TILE / 2, z = z0 + TILE / 2, bounds = terrain.boundingSphere!;
+    const radius = detail ? bounds.radius + Math.hypot(bounds.center.x - x, bounds.center.z - z) : TILE * Math.SQRT1_2;
+    chunks.push({ group: chunk, x, z, radius });
     group.add(chunk);
   }
 

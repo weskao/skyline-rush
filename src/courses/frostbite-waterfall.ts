@@ -1,0 +1,85 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { frostbiteFrame } from './frostbite-race.ts';
+
+type Ground = (x: number, z: number, fallbackY: number) => number;
+type Batch = { positions: number[]; colors: number[]; indices: number[] };
+type CourseLocalRing = readonly [offset: number, along: number, width: number, depth: number, height: number];
+const facets = ['#83d5f3','#bcecf9','#4b9dcb','#66b4dd','#397ba7'].map(hex => new THREE.Color(hex));
+const cap = new THREE.Color('#e7f4fc');
+
+/** Baked once: irregular spill curtains, hanging ice spears and grounded talus in the existing terrain batches. */
+export function buildFrostbiteWaterfall(tileMetres: number, ground: Ground) {
+  const tiles = new Map<string, Batch>();
+  for (const [cluster, centre] of [3350, 3555, 3805].entries()) {
+    const anchor = frostbiteFrame(centre);
+    const ax = anchor.point.x - anchor.right[0] * 60, az = anchor.point.z - anchor.right[2] * 60;
+    const key = Math.floor(ax / tileMetres) + ',' + Math.floor(az / tileMetres);
+    const batch = tiles.get(key) ?? { positions: [], colors: [], indices: [] };
+    tiles.set(key, batch);
+
+    // Each ring is a five-sided asymmetric cut. A negative ring height embeds the footing into terrain.
+    function icemass(metres: number, rings: readonly CourseLocalRing[], style: number): void {
+      const { point: p, right, forward } = frostbiteFrame(metres);
+      const base = batch.positions.length / 3, sides = 5;
+      const bed = ground(p.x - right[0] * rings[0][0], p.z - right[2] * rings[0][0], p.y);
+      const color = new THREE.Color();
+      for (const [row, [offset, along, width, depth, lift]] of rings.entries()) {
+        for (let side = 0; side < sides; side++) {
+          const angle = (side + row * .075 + style * .112) * Math.PI * 2 / sides;
+          const lateral = -offset + Math.cos(angle) * depth, length = along + Math.sin(angle) * width;
+          const x = p.x + right[0] * lateral + forward[0] * length;
+          const z = p.z + right[2] * lateral + forward[2] * length;
+          const y = lift < 0 ? ground(x,z,p.y) + lift : bed + lift;
+          batch.positions.push(x,y,z);
+          color.copy(facets[(side + style) % facets.length]);
+          color.lerp(cap, lift < 0 || row === rings.length - 1 ? .42 : .07);
+          color.toArray(batch.colors, batch.colors.length);
+        }
+      }
+      for (let row = 0; row < rings.length - 1; row++) for (let side = 0; side < sides; side++) {
+        const a = base + row * sides + side, b = base + row * sides + (side + 1) % sides;
+        batch.indices.push(a,b,b+sides,a,b+sides,a+sides);
+      }
+      const top = base + sides * (rings.length - 1);
+      for (let i = 1; i < sides - 1; i++) batch.indices.push(top,top+i,top+i+1);
+    }
+
+    for (let i = 0; i < 8; i++) {
+      const metres = centre - 48 + i * 13, stagger = Math.sin(i * 6.4 + cluster * 3);
+      const h = 37 + 18 * Math.sin(i * .47 + .55) + cluster * 5;
+      icemass(metres, [
+        [52 + stagger * 3, 0, 10, 7, -3], [54 + stagger * 3, 1, 8.7, 6, h * .30],
+        [59 + stagger * 3, -1, 8, 5.8, h * .72], [64 + stagger * 3, 2, 10, 9, h],
+      ], i + cluster);
+      if (i % 2 === 0) {
+        // Forward tier: narrow suspended teeth overlap the back curtain at the frozen lip.
+        icemass(metres + 4, [
+          [49 + stagger * 3, 1, .24, .2, h * .28], [51 + stagger * 3, 1, 1.4, .9, h * .57],
+          [56 + stagger * 3, 0, 2.9, 2.8, h * .81], [62 + stagger * 3, -2, 4.2, 5, h * .97],
+        ], i + 2);
+      } else {
+        icemass(metres - 2, [
+          [43 + stagger * 2, 1, 5.4, 5.5, -2], [44 + stagger * 2, -1, 4.6, 4.1, 2.7],
+          [46 + stagger * 2, -2, 2.1, 1.6, 6 + cluster * 2],
+        ], i + 1);
+      }
+    }
+  }
+  return new Map([...tiles].map(([key, batch]) => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(batch.positions, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(batch.colors, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(batch.positions.length / 3 * 2), 2));
+    geo.setIndex(batch.indices);
+    geo.computeVertexNormals();
+    return [key, geo] as const;
+  }));
+}
+
+export function bakeFrostbiteWaterfall(terrain: THREE.BufferGeometry, detail: THREE.BufferGeometry): THREE.BufferGeometry {
+  const combined = mergeGeometries([terrain, detail])!;
+  combined.userData.waterfallFirstVertex = terrain.getAttribute('position').count;
+  terrain.dispose(); detail.dispose();
+  return combined;
+}
