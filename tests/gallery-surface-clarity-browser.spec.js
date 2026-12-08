@@ -29,7 +29,7 @@ for (const profile of [
       const gallery = page.locator('#lobby-mode-options');
       const modeBack = gallery.locator('#mode-gallery-back');
       const modeDone = gallery.locator('#mode-gallery-done');
-      const classic = gallery.locator('[data-race-mode="classic"]');
+      const classic = gallery.locator('button[data-race-mode="classic"]');
       await expect(classic.locator('.mode-glyph')).toHaveAttribute('data-decoded', '');
       const heading = await classic.evaluate(tile => {
         const glyph = tile.querySelector('.mode-glyph'), title = tile.lastElementChild;
@@ -62,7 +62,7 @@ for (const profile of [
 
       await classic.focus();
       await page.keyboard.press(profile.width === 390 ? 'ArrowDown' : 'ArrowRight');
-      await expect(gallery.locator('[data-race-mode="endless"]')).toBeFocused();
+      await expect(gallery.locator('button[data-race-mode="endless"]')).toBeFocused();
       await expect(classic).toHaveAttribute('aria-pressed', 'true');
       await modeBack[profile.touch ? 'tap' : 'click']();
       await expect(page.locator('#lobby-modes-toggle')).toBeFocused();
@@ -72,7 +72,9 @@ for (const profile of [
       await settled(tracks);
       const trackBack = tracks.locator('#track-choose-close');
       const trackConfirm = tracks.locator('#track-choose-confirm');
-      await expect(trackBack).toHaveAttribute('class', /panel-nav-button--back/);
+      await expect(trackBack).toHaveAttribute('type', 'button');
+      await expect(trackBack.locator('.panel-nav-button__back')).toBeVisible();
+      await expect(trackBack.locator('.panel-nav-button__close')).toBeHidden();
       const trackBackBox = await trackBack.boundingBox();
       for (const box of [modeBackBox, trackBackBox]) {
         expect(box.width).toBeGreaterThanOrEqual(44);

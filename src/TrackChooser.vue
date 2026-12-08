@@ -5,7 +5,7 @@ import { UPCOMING_TRACKS } from './upcoming-tracks.ts';
 import type { Locale } from './i18n.ts';
 import { icons, ICON_ATTRS } from './icons.ts';
 import { matchesTrackGalleryFilter, TRACK_GALLERY_FILTERS } from './track-gallery-filters.ts';
-import PanelNavButton from './PanelNavButton.vue';
+import CloseButton from './CloseButton.vue';
 import MotorsportArtIcon from './MotorsportArtIcon.vue';
 import TrackSelectionMark from './TrackSelectionMark.vue';
 
@@ -43,7 +43,7 @@ function fallbackTeaser(event: Event, id: string) {
         <span class="track-mobile-kicker" aria-hidden="true">{{ locale === 'zh-TW' ? '賽道圖庫' : 'TRACK ATLAS' }}</span>
         <h2 id="track-chooser-title" data-i18n="track.choose">Choose track</h2>
       </div>
-      <PanelNavButton id="track-choose-close" class="close-button" kind="back" :label="locale === 'zh-TW' ? '關閉賽道選擇' : 'Close track selection'" />
+      <CloseButton id="track-choose-close" adaptive :label="locale === 'zh-TW' ? '關閉賽道選擇' : 'Close track selection'" />
     </header>
     <div class="track-gallery-filters" data-scroll-cue role="group" aria-label="Track environment" data-i18n-aria-label="track.filter.heading">
       <button v-for="filter in TRACK_GALLERY_FILTERS" :key="filter" type="button" :data-track-filter="filter"
