@@ -15,4 +15,33 @@ These models use original Skyline Rush geometry. The asset briefs document the c
 | TOK-STREET-01 | 7 m signal mast, 3.6 m pedestrian signal, 11 m utility pole. Infrastructure pack 3,736 triangles and 67,468 B; crosswalk paint and collision geometry use the existing road systems. | Signal posts, crossing and kerb furniture outside the playable envelope. [Furniture reference](street-details/street-furniture-kit.png) · [Master notes](../../../../../assets-src/tokyo-street-infra/asset-brief.md) |
 | TOK-CONBINI-01 | Frontage 8.28 × 6.71 × 6.46 m, 428/144 triangles, including original 24h lettering and two refrigerator silhouettes. | Existing far sidewalk storefront plots. [Frontage reference](street-details/storefront-kit.png) · [Master notes](../../../../../assets-src/tokyo-shops/asset-brief.md) |
 
-The 83,788 B shop pack contains 3,600 triangles across both stored LODs. The 89,040 B yatai pack contains 3,578 triangles across all pieces and both stall LODs. The 338,896 B Tokyo Afterdark pack contains 18,920 triangles across all its pieces. Pack totals include geometry for alternate pieces and LODs. Per-frame scene totals also include the road, other streamed scenery, vehicles and render passes.
+The 83,788 B shop pack contains 3,600 triangles across both stored LODs. The 89,044 B yatai pack contains 3,578 triangles across all pieces and both stall LODs. The 338,896 B Tokyo Afterdark pack contains 18,920 triangles across all its pieces. Pack totals include geometry for alternate pieces and LODs. Per-frame scene totals also include the road, other streamed scenery, vehicles and render passes.
+
+| Asset pack | Shipped GLB directory | Game integration |
+| --- | --- | --- |
+| Course, elevated rail | [tokyo-afterdark](../../../../../public/models/tokyo-afterdark/) | [Tokyo route kit](../../../../../src/tokyo-scenery.ts) |
+| Shops, homes, street furniture | [shops](../../../../../public/models/tokyo-shops/) · [homes](../../../../../public/models/tokyo-homes/) · [infrastructure](../../../../../public/models/tokyo-street-infra/) | [World Tour asset loading](../../../../../src/coast-assets.ts) |
+| Station forecourt | [tokyo-station-street](../../../../../public/models/tokyo-station-street/) | [Station trim and clearance](../../../../../src/tokyo-rail-station.ts) |
+| Yatai and vending machines | [tokyo-yatai](../../../../../public/models/tokyo-yatai/) | [Yatai placement](../../../../../src/tokyo-yatai-plan.ts) |
+| Bus and taxi | [bus](../../../../../public/models/tokyo-bus/) · [taxi](../../../../../public/models/tokyo-taxi/) | [Road traffic](../../../../../src/tokyo-traffic-vehicles.ts) · [Roadside parking](../../../../../src/tokyo-background-traffic.ts) |
+
+## In-game review
+
+The before-and-after views use Chrome WebGL on the same Mac with a pinned chase camera and the moving fleet
+disabled for the street comparisons. The phones are Chrome viewport emulation. The race clock and timed pickups
+can differ between runs. The separate finish test places the moving fleet on the road beyond the timing stripe.
+
+| View | 0.70 km, shopping street | 4.87 km, railway underpass |
+| --- | --- | --- |
+| Desktop High, 1440×900 | [Before and after](scene-review/street-life-integration/wide-700.webp) | [Before and after](scene-review/street-life-integration/wide-4870.webp) |
+| Phone portrait High, 390×844 | [Before and after](scene-review/street-life-integration/portrait-700.webp) | [Before and after](scene-review/street-life-integration/portrait-4870.webp) |
+| Phone landscape High, 844×390 | [Before and after](scene-review/street-life-integration/landscape-700.webp) | [Before and after](scene-review/street-life-integration/landscape-4870.webp) |
+
+[Traffic beyond the finish](scene-review/street-life-integration/finish-traffic.webp) · [Station, yatai, housing and rail in day, night and rain](scene-review/street-life-integration/station-yatai-weather.webp) · [Matched shop and housing details](scene-review/street-life-integration/shop-housing-details.webp) · [Matched station and oden details](scene-review/street-life-integration/station-oden-details.webp) · [Performance results](../../../../performance/tokyo-street-models.md)
+
+The shop detail comparison covers ramen and soba noren/signage, shutter-side planting and arcade lanterns.
+The housing comparison shows the new alley utility poles and the AC and planter details. The shop and
+vendor props reuse the [yatai Blender master and generator](../../../../../assets-src/tokyo-yatai/), and the
+poles reuse the [street furniture pack](../../../../../assets-src/tokyo-street-infra/). The placement checks are in
+[shops](../../../../../tests/tokyo-shops-plan.test.js), [homes](../../../../../tests/tokyo-homes.test.js),
+[infrastructure](../../../../../tests/tokyo-street-infra.test.js) and [yatai](../../../../../tests/tokyo-yatai-plan.test.js).

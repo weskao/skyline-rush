@@ -2,9 +2,11 @@
 
 ## Tokyo street-life integration audit
 
-- [ ] Verify countdown scenery motion through GO with an unchanged race clock, grid and rail collision envelope.
-- [ ] Verify all ten asset IDs, background traffic clearance, fallback handling, WebGL appearance and performance.
-- [ ] Review exact-commit full CI and physical-device acceptance after the local handoff.
+- [x] 驗證倒數與起跑第一幀的列車、背景車流、計時及起跑位置。Chrome WebGL 的 `tokyo-countdown-browser.spec.js` 與 `tokyo-side-traffic-browser.spec.js` 通過；`tokyo-rail-deck.test.js` 保護橋面高度與列車碰撞。
+- [x] 驗證 10 個公開 GLB、路邊停放及車道交通的淨距、模型退回與實際 WebGL。以相同視窗、畫質和測試流程比較街景效能，結果見[效能報告](docs/performance/tokyo-street-models.md)。
+- [ ] 驗收整合分支頂端提交的完整 GitHub CI。
+- [ ] 驗收實體 iPhone 16 Pro 的直向、橫向、GPU 幀時間與長時間熱耗。Xcode 偵測到 USB 手機，但目前無法開啟裝置。
+- [x] 修正終點後仍可碰撞、卻未繪出的交通。新瀏覽器測試在 `1a78f6d9` 為 RED，採用既有延伸段座標後為 GREEN。從 9,991 m 接近及越過 10 km 終點時，巴士、計程車及一般車流都能繪出並沿用共用碰撞。
 
 ## 東京夜行 · 街景、細部物件與專屬交通車建模待辦（2026-12-07）
 
@@ -14,30 +16,34 @@
 
 - [x] 保存原有雨夜街景：[巴士站](docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-city-bus.png)、[屋台攤販](docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-yatai-stalls.png)、[日式商店街](docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-street-life.png)。
 - [x] 保存新增街景、近照及物件圖，共 8 張 PNG；[完整圖像索引](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/README.md)。
-- [ ] 商店街：依[商店街近景](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street.png)調整拉麵店、蕎麥麵店、居酒屋、閉店鐵捲門、商店街雨棚與巷口的連續性，留出合法行車淨距。
-- [ ] 住宅巷口：依[住宅巷弄](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/residential-alley.png)補足日式瓦屋頂、格柵玄關、圍牆、排水、綠植及架空電線；依道路實際地形放置，不把支巷封死。
-- [ ] 鐵路高架下與站前：依[車站橋下近景](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/station-underpass.png)精修站梯雨棚、橋墩鋼梁、店面、單車架與販賣機；保留既有列車運動、橋面高度及可行駛碰撞。
+- [x] 商店街：依[商店街近景](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street.png)調整拉麵店、蕎麥麵店、居酒屋、閉店鐵捲門、商店街雨棚與巷口的連續性，留出合法行車淨距。
+- [x] 住宅巷口：依[住宅巷弄](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/residential-alley.png)補足日式瓦屋頂、格柵玄關、圍牆、排水、綠植及架空電線；依道路實際地形放置，不把支巷封死。
+- [x] 鐵路高架下與站前：依[車站橋下近景](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/station-underpass.png)精修站梯雨棚、橋墩鋼梁、店面、單車架與販賣機；保留既有列車運動、橋面高度及可行駛碰撞。
 - [ ] 街景材質與光照：依新增雨夜近照校正濕柏油、細微反射、冷暖對比、門窗與燈具；保留既有晴天、夜晚、雨天和各畫質行為。
 
 ### 可重用物件（Modular Props）
 
-- [ ] [四款店面正面＋斜視圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/storefront-kit.png)：拉麵店、便利商店、鐵捲門店面、居酒屋；以參數化門面、共享材質、低成本窗光／不透明貼圖表現內部，避免逐店製作室內幾何。
-- [ ] [街道設施建模圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/street-furniture-kit.png)：日式橫式號誌、行人號誌、護欄、街燈、凸面鏡、巴士站牌與候車亭、電線桿防撞條、單車架、花台；號誌各時刻只顯示合法燈色，不照搬概念圖的同時亮燈。
-- [ ] [路面與民生物件建模圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/curb-utility-detail.png)：導盲磚、路緣、排水格柵、人孔蓋、電線桿底座與電箱、販賣機、冷氣室外機及屋台。
-- [ ] [屋台攤販特寫](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-yatai.png)：木框、雨棚、深藍暖簾、紅燈籠、櫃檯、凳子、收納櫃與鍋具；遠距離以簡化模型／材質表現。
-- [ ] [街角排水與護欄特寫](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-street-corner.png)：沿道路局部 frame 拼接彎曲路緣、導盲磚、排水槽、護欄固定點、電箱與凸面鏡；不得侵入可行駛道路。
+- [x] [四款店面正面＋斜視圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/storefront-kit.png)：拉麵店、便利商店、鐵捲門店面、居酒屋；以參數化門面、共享材質、低成本窗光／不透明貼圖表現內部，避免逐店製作室內幾何。
+- [x] [街道設施建模圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/street-furniture-kit.png)：日式橫式號誌、行人號誌、護欄、街燈、凸面鏡、巴士站牌與候車亭、電線桿防撞條、單車架、花台；號誌各時刻只顯示合法燈色，不照搬概念圖的同時亮燈。
+- [x] [路面與民生物件建模圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/curb-utility-detail.png)：導盲磚、路緣、排水格柵、人孔蓋、電線桿底座與電箱、販賣機、冷氣室外機及屋台。
+- [x] [屋台攤販特寫](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-yatai.png)：木框、雨棚、深藍暖簾、紅燈籠、櫃檯、凳子、收納櫃與鍋具；遠距離以簡化模型／材質表現。
+- [ ] [街角排水與護欄特寫](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-street-corner.png)：沿道路局部 frame 拼接彎曲路緣、導盲磚、排水槽、護欄固定點、電箱與凸面鏡；不得侵入可行駛道路。現有配置與淨距測試通過，極近距離街角固定件仍待逐項核對。
+- [x] 對照並啟用四組既有店面掛件接點、三處住宅巷的室外機與植栽、1.903 km 私巷的電線桿和四條架空線。三組缺漏在舊版為 RED，補件後 180 項場景聚焦測試通過。來源、模型及[改版前後畫面](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md#in-game-review)已登錄。
+- [x] 補上兩側站前十處販賣機、菜單板及盆栽，並以 Blender 重匯出深藍暖簾的關東煮屋台。站前道具沿用共享模型，維持橋面與列車配置。定向測試與[站前雨天、屋台夜間對照](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/street-life-integration/station-oden-details.webp)通過。
 
 ### 東京專屬交通車（Traffic Vehicles）
 
 - [x] 保存更新後的六視角建模參考：[TOK-BUS-01 日式低地板巴士（渋谷駅）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png)、[TOK-TAXI-01 黑色日式計程車（不透明車窗）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/taxi-turnaround.png)；[車型建模說明](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/README.md)。
-- [ ] 建模 TOK-BUS-01：綠白車身、橘色方向幕「渋谷駅」、左側乘客門、右駕、兩軸輪組、車頂空調、頭尾燈。近遠 LOD 維持輪廓，車內細節優先採貼圖／簡化處理。
-- [ ] 建模 TOK-TAXI-01：黑色箱型四門車身、葉子板後視鏡、暖白車頂燈牌、鍍鉻飾條、方形燈組及不透明深色反光玻璃；無需建模室內。
-- [ ] 將兩款模型導出優化 GLB，加入 Tokyo 專屬 traffic vehicle 選擇配置，只在 `tokyo` 地圖生成。共用交通行為、碰撞與渲染池；其他地圖保持各自車型，不改玩家車庫。
-- [ ] 驗證交通車尺寸、輪胎接地、生成淨距、碰撞（含終點延伸段）、車流行駛和回收；不得穿模或改動既有交通規則。
+- [x] 建模 TOK-BUS-01：綠白車身、橘色方向幕「渋谷駅」、左側乘客門、兩軸輪組、車頂空調、頭尾燈；兩種 LOD 都使用不透明窗材。核對 `assets-src/tokyo-bus/build.py`、`tokyo-bus-model.test.js` 與[實際賽中車頭畫面](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/tokyo-bus/desktop-high-front-detail.png)。
+- [x] 建模 TOK-TAXI-01：黑色箱型四門車身、葉子板後視鏡、暖白車頂燈牌、鍍鉻飾條、方形燈組及不透明深色反光玻璃。核對 `assets-src/tokyo-taxi/build.py`、`tokyo-traffic-fleet.test.js` 與[車頭](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/tokyo-taxi/desktop-front.webp)、[車尾](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/tokyo-taxi/desktop-rear.webp)畫面；[模型說明](assets-src/tokyo-taxi/asset-brief.md)記錄與概念輪廓的尺寸差。
+- [x] 將兩款模型導出優化 GLB，加入 Tokyo 專屬 traffic vehicle 選擇配置，只在 `tokyo` 地圖生成。共用交通行為、碰撞與渲染池；其他地圖保持各自車型，不改玩家車庫。`tokyo-traffic-vehicles.test.js` 通過；公開 GLB 解碼及預算檢查通過，巴士一般／Low 為 94,036／86,448 B，計程車為 159,136／135,440 B。
+- [x] 驗證交通車尺寸、輪胎接地、生成淨距、碰撞（含終點延伸段）、車流行駛和回收。共用交通與東京車型 164 項 Node 測試通過，實際賽中 WebGL 驗證桌面 High、模擬手機直向 High 與橫向 Low 的載入及退回；輪胎最低點射線對照實際道路與停車區網格。Neon 賽中未載入兩款東京車型。
+- [x] 東京有限賽道的巴士與計程車皆有路邊停放版本，也在車道行駛且可碰撞。`src/tokyo-background-traffic.ts` 放置站牌旁巴士及巷口計程車，`src/tokyo-traffic-vehicles.ts` 透過共用交通模擬產生行駛車。Chrome WebGL `tokyo-side-traffic-browser.spec.js` 驗證起跑後各有多輛物理交通車、各一輛路邊停放車、行駛位置更新與碰撞。兩款車的參考、Blender 原始檔與一般／Low GLB 路徑見[街景資產清冊](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md)。
 
 ### 整合與驗收
 
-- [ ] 對照既有 kit／程序式物件，重用 parametric builder、instancing／merging、共享材質與紋理 atlas；限制 LOD 三角形、draw calls、透明物件、即時燈光和記憶體，避免新增每幀配置與監聽器。
+- [x] 對照既有 kit／程序式物件，重用 parametric builder、instancing／merging、共享材質與紋理 atlas；限制 LOD 三角形、draw calls、透明物件、即時燈光和記憶體，避免新增每幀配置與監聽器。
+- [x] 驗證公開的東京 GLB 共 10 個檔案：以 `scripts/assets/check-glb.mjs` 逐一解碼並檢查預算，站前包以 `assets-src/tokyo-station-street/check.mjs` 檢查。站前包為 3,168 triangles／48,532 B。參考圖、原始檔與遊戲物件對照見[街景資產清冊](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md)。
 - [ ] 遵循 3D asset pipeline、prop reuse、performance 與 playable course shared template 規則；依現行預算驗證 Low／Medium／High／Ultra、串流、GLB 載入失敗的 fallback；先修正既有 Tokyo Medium 三角形超標，不藉由降低既有畫質掩蓋問題。
 - [ ] 依 regression-first 流程做 RED → GREEN、聚焦測試、跨地圖回歸、`make verify`、實際 WebGL 前後對照（桌面／手機直向與橫向）及 exact-HEAD CI quality-gate；實機效能與熱耗驗收另行記錄。未實作或未驗證一律保持未完成。
 
@@ -47,7 +53,7 @@
 - [x] 其他場景像素不變（LOCAL-CHROME，基準 b8b463be）：`scripts/final-report/visual-fidelity.mjs` 20 個場景中 19 個最大差 0；`m-race-neon-ultra` 為 4，與候選版自己重複渲染的差 4 相同。以同一方法逐場景比對東京 track／dusk／night／rain／fog，以及 Coast、Sky Spiral、Taipei 的 track／day：High 與 Low 共 32 項全部最大差 0。東京 Medium 的地平線帶（8,042 像素）有既存的載入時序差異，乾淨的 b8b463be 自己重複渲染也會出現；兩輪比對中 5 個場景都至少一次最大差 0。
 - 比對陷阱：基準 checkout 的 `node_modules` 若是指向候選 checkout 的 symlink，兩個 Vite 伺服器共用同一個 `node_modules/.vite` 並互相覆寫預打包檔，前 9 個場景出現最大差 118 到 226 的假差異。連結式 `node_modules` 還有第二個陷阱：在基準 checkout 執行 pnpm 指令會把候選 checkout 的 10 個 `.bin` shim 改寫成基準路徑，基準移除後 `pnpm exec` 全部 `MODULE_NOT_FOUND`。兩者都已寫入 `scripts/final-report/visual-fidelity.mjs` 的用法說明：每個 checkout 各自 `pnpm install`。
 - [x] 完整 CI 回歸（手動觸發 run 47808908616，分支頂端 `61913122`，含白天場景三個 commit，SOFTWARE-WEBGL-CI）：browser-tests 16 個分片、world-tour-mid-race 2 個分片、unit-tests、cloud-save 全部通過。`2d48464a` 自己的 push run 47805707987 被另一個工作階段的 push 取消（已通過 unit-tests 與 cloud-save）。
-- [ ] `quality-gate` 仍為紅：Tokyo Medium 1440×900 場景三角形 90,066 超過預算 67,374（40,833 +65%）。在白天場景之前就存在：`e5b725f2`（鐵道橋，run 47691951411）已是 113,646 個三角形，頂端為 111,578。屬於鐵道與東京鐵塔細節的範圍，本次未處理。2026-12-07 來源調查（LOCAL-CHROME，`scripts/draw-attribution.mjs` 加 `ATTR_OCCLUSION=1`，1440×900 Medium、34.5 m）：超出 22,692，其中完全沒有像素上畫面的 draw 只有約 11,300（兩條捷徑道路 7,406、共用批次 2,292、其他約 1,600），全部移除仍超出約 11,400，所以沒有不降畫質就能通過的修法。四個選項與逐來源表在 `docs/performance/tokyo-medium-triangle-gate.md`；owner 於 2026-12-07 選定「整合完成後依實測值重設預算」，量測前預算不動、此項保持紅。
+- [x] 查明舊版 Tokyo Medium 幾何預算超標並依 2026-12-07 的決定重設。整合前同條件為 81,500 場景三角形，整合後最高觀測為 134,889，三次重測範圍 119,197–134,825。保留原有取樣、draw-call 限制、其他賽道與證據覆蓋，東京單一門檻設為 140,000。140,001 仍觸發失敗，詳見[三角形關卡與量測](docs/performance/tokyo-medium-triangle-gate.md)。
 - [ ] 本機 `make verify` 未完整跑完：typecheck、單元測試（4,319 通過）、build 通過；瀏覽器套件跑到 1,709 項中的第 605 項時因上述 shim 問題與主機負載（load average 50 到 296）中止，當時 7 項失敗。修復 shim 後重跑這五份規格 62 項通過、1 項略過（LOCAL-CHROME）。
 - [x] 全地圖光環方向稽核（`tests/world-tour-mid-race-browser.spec.js` 17 項）自 `4115b433` 加入起一直是 RED（`checked` 0，CI run 47691951411 同樣失敗）：fixture 把光環群組掛在 `THREE.WebGLRenderer.prototype.render`，但 r186 的 `render` 是建構子裡指定的實例屬性，該掛鉤從不執行。改由已有的 `EffectComposer.prototype.render` 掛鉤從 RenderPass 的場景讀取。修正後整份規格 32 項通過（LOCAL-CHROME），未改動的基準 checkout 套同一修正 17 項通過。同一掛鉤裡的「Invalid scene graph」診斷仍未執行，未動。
 - [ ] 白天場景上線前：實體手機實測（直向與橫向）。
