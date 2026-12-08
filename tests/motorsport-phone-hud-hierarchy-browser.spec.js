@@ -56,6 +56,8 @@ for (const phone of phones) {
         const box = el => el.getBoundingClientRect().toJSON();
         const read = selector => box(document.querySelector(selector));
         const shown = el => el.getClientRects().length && getComputedStyle(el).visibility === 'visible';
+        const energy = getComputedStyle(document.querySelector('.flight-telemetry'));
+        const separator = getComputedStyle(document.querySelector('.altitude-stat'));
         return {
           rank: read('.race-place'), time: read('#race-clock'), map: read('#race-route-map'),
           speed: read('#live-speedometer'), energy: read('.flight-telemetry'),
@@ -63,7 +65,13 @@ for (const phone of phones) {
           controls: [...document.querySelectorAll('#touch-controls button[data-control]')].filter(shown).map(el => ({
             ...box(el), control: el.dataset.control,
           })),
-          energyEdge: getComputedStyle(document.querySelector('.flight-telemetry')).boxShadow,
+          energyBacking: energy.backgroundImage,
+          energyShadow: energy.boxShadow,
+          paintedEnergyEdges: ['top', 'right', 'bottom', 'left'].filter(side =>
+            parseFloat(energy.getPropertyValue('border-' + side + '-width')) > 0
+            && energy.getPropertyValue('border-' + side + '-color') !== 'rgba(0, 0, 0, 0)'),
+          energySeparator: [separator.borderInlineEndWidth, separator.borderInlineEndColor],
+          visibleEnergyReadings: ['#altitude', '#fuel-meter'].every(selector => shown(document.querySelector(selector))),
         };
       });
       const intersects = (a, b) =>
@@ -73,7 +81,13 @@ for (const phone of phones) {
         expect(g.speed.right, label + ': speed stays in the left gutter').toBeLessThan(width * .52);
         expect(g.energy.left, label + ': charge keeps to the right').toBeGreaterThan(width * .5);
         expect(g.energy.top - g.map.bottom, label + ': air between map and charge').toBeGreaterThanOrEqual(4);
-        expect(g.energyEdge, label + ': distinct shallow instrument edge').not.toBe('none');
+        // The charge rail keeps its own legible glass, not an outer box around the readings.
+        expect(g.energyBacking, label + ': distinct radial charge backing').toMatch(/^radial-gradient/);
+        expect(g.energyShadow, label + ': no secondary outer shadow frame').toBe('none');
+        expect(g.paintedEnergyEdges, label + ': no painted outer border').toEqual([]);
+        expect(parseFloat(g.energySeparator[0]), label + ': inner divider thickness').toBeGreaterThan(0);
+        expect(g.energySeparator[1], label + ': visible inner divider').not.toBe('rgba(0, 0, 0, 0)');
+        expect(g.visibleEnergyReadings, label + ': altitude and fuel readings visible').toBe(true);
         expect(g.time.left, label + ': time stays with rank').toBeLessThan(width * .2);
         expect(g.time.top, label + ': time stays below rank').toBeGreaterThanOrEqual(g.rank.bottom - 1);
         expect(g.map.left, label + ': map remains on the toolbar side').toBeGreaterThan(width * .5);

@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
 import { openSettingsSection } from './helpers/settings-browser.js';
-import { waitForHome } from './helpers/test.js';
+import { settled, waitForHome } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 
 const layoutKey = 'skyline-rush-controls-layout-v2';
@@ -49,6 +49,7 @@ for (const [orientation, width, height] of [['portrait', 390, 844], ['landscape'
       // Now move the control deliberately onto the gauge itself. Settings/Pause
       // are real actions; never replace the saved coords with synthetic defaults.
       await page.locator('#pause-button').tap();
+      await settled(page.locator('#race-overlay .overlay-content'));
       await openSettingsSection(page, 'driving');
       await page.locator('#layout-edit').tap();
       await moveTo(initialGauge.x + initialGauge.width / 2, initialGauge.y + initialGauge.height / 2);

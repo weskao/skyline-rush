@@ -19,11 +19,16 @@ test('wide Classic gives the real desktop speed dial a round face without replac
   const box = await dial.boundingBox();
   const map = await page.locator('#race-route-map').boundingBox();
   const clock = await page.locator('#race-clock').boundingBox();
-  // The current color cockpit shares the right rail: map, then flight telemetry, then speed.
+  // Shared cockpit: live speed on the left, map and charge on the right.
   const energy = await page.locator('.flight-telemetry').boundingBox();
-  expect(box.x + box.width).toBeCloseTo(map.x + map.width, 0);
+  const { width, height } = page.viewportSize();
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThan(width * .35);
+  expect(box.y + box.height).toBeLessThanOrEqual(height);
+  expect(map.x).toBeGreaterThan(width * .72);
+  expect(energy.x).toBeGreaterThan(width * .72);
+  expect(energy.x + energy.width).toBeLessThanOrEqual(width);
   expect(energy.y).toBeGreaterThanOrEqual(map.y + map.height + 5);
-  expect(box.y).toBeGreaterThan(energy.y + energy.height + 55);
   expect(box.y).toBeGreaterThan(clock.y + clock.height + 40);
   if (process.env.MOTORSPORT_VISUAL)
     await dial.screenshot({ path: info.outputPath('matched-dial.png'), scale: 'css' });
