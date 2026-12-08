@@ -4,6 +4,7 @@ import { makeMonsoonPatinaBox } from './monsoon-ruin-patina.ts';
 import { dressMonsoonEntry } from './monsoon-entry-dressing.ts';
 import { dressMonsoonRidge } from './monsoon-ridge-dressing.ts';
 import { makeMonsoonRain } from './monsoon-scene-rain.ts';
+import { setMonsoonRoadFilm } from './monsoon-wet-road.ts';
 import {
   MONSOON_RUINS_COURSE, MONSOON_RUNOUT, sampleMonsoonRoute, monsoonWetContact,
   monsoonTerrainOffset, monsoonTerrainHeight,
@@ -43,14 +44,15 @@ const box = (group: THREE.Group, name: string, size: [number, number, number],
   return mesh;
 };
 function roadMesh(from: number, to: number, edgeId: MonsoonEdgeId,
-  width: number, material: THREE.Material, lift: number | ((distance: number) => number) = .07, lateralOffset = 0): THREE.Mesh {
-  const steps = Math.ceil((to - from) / 7), positions: number[] = [], indices: number[] = [];
+  width: number, material: THREE.Material, lift: number | ((distance: number) => number) = .07, lateralOffset = 0, wetUV = false): THREE.Mesh {
+  const steps = Math.ceil((to - from) / 7), positions: number[] = [], indices: number[] = [], uvs: number[] = [];
   for (let i = 0; i <= steps; i++) {
     const s = from + (to - from) * i / steps;
     const { point, right } = sampleMonsoonRoute(edgeId, s);
     for (const side of [-1, 1]) {
       positions.push(point[0] + right[0] * (lateralOffset + side * width / 2),
         point[1] + (typeof lift === 'number' ? lift : lift(s)), point[2] + right[2] * (lateralOffset + side * width / 2));
+      if (wetUV) uvs.push((side + 1) / 2, s);
     }
     if (i < steps) {
       const j = i * 2;
@@ -59,6 +61,7 @@ function roadMesh(from: number, to: number, edgeId: MonsoonEdgeId,
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  if (wetUV) geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   const road = new THREE.Mesh(geometry, material);
@@ -277,7 +280,7 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
   ];
   const [mud, stone, terrain, bark, shadow, foliage, crown, water] = owned;
   root.add(roadMesh(from, to, edgeId, branch?.width ?? 27,
-    edgeId === 'ground' || edgeId === 'river-ford' ? mud : stone));
+    edgeId === 'ground' || edgeId === 'river-ford' ? mud : stone, .07, 0, edgeId === 'ground'));
   if (edgeId === 'ground' && from < 4850 && to > 2850) {
     const a = Math.max(from, 2850), b = Math.min(to, 4850);
     if (b - a > 3) {
@@ -341,10 +344,15 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
   mist.name = 'monsoon-mist-sheets';
   const mistX = mist.children.map(c => c.position.x);
   let disposed = false;
-  let lastFernTime=Number.NaN, lastFernReduced=false;
+  let lastFernTime=Number.NaN, lastFernReduced=false, wetRoad=false;
   function update(timeSeconds: number, reducedMotion = false, activeQuality:Quality = quality) {
     if (disposed) return;
     const t = Number.isFinite(timeSeconds) ? timeSeconds : 0;
+    const useFilm=edgeId==='ground'&&activeQuality!=='low';
+    if(useFilm!==wetRoad){
+      wetRoad=useFilm;
+      setMonsoonRoadFilm(mud,wetRoad);
+    }
     animateRain(t, reducedMotion, activeQuality);
     setForestQuality?.(activeQuality);
     const ferns = leaves.children[0] as THREE.InstancedMesh | undefined;
