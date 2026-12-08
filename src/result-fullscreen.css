@@ -56,3 +56,82 @@ body[data-phase="finished"]:not([data-tutorial], [data-fold-axis="horizontal"]) 
       linear-gradient(140deg, #16293b, #0b1626 52%, #172a3b);
   }
 }
+
+/* Classic Results: read the real rank and finish clock before the receipt.
+   Keep the existing stat cells, scroll reader and action dock as they are.
+   A completed non-win uses the cool instrument palette; the warm rank is
+   reserved for the already-settled victory state. */
+@media (forced-colors: none) {
+  body[data-phase="finished"][data-race-mode="classic"]:not([data-tutorial])
+    #race-overlay #result-stats:not([hidden]) {
+    --result-rank-ink: #d4f7ff;
+    --result-rank-rim: #79bed9a6;
+    --result-rank-face: #24536c4d;
+    --result-time-ink: #f5faff;
+
+    &:has(> :first-child > strong > small) > :first-child {
+      box-shadow: inset 0 1px var(--result-rank-rim);
+      background-image: linear-gradient(163deg, var(--result-rank-face), transparent 80%);
+    }
+    &:has(> :first-child > strong > small) > :first-child > strong {
+      color: var(--result-rank-ink);
+      font-weight: 800;
+    }
+    & > :first-child > strong > small { color: #b3c7d8; }
+    & > :nth-child(2) > strong {
+      color: var(--result-time-ink);
+      font-weight: 800;
+    }
+    & > :nth-child(3) > strong { color: #c2d0df; }
+  }
+
+  body[data-phase="finished"][data-race-mode="classic"]:not([data-tutorial])
+    #race-overlay:has(#overlay-title[data-outcome="victory"]) #result-stats:not([hidden]) {
+    --result-rank-ink: #ffd07b;
+    --result-rank-rim: #f7bc6ca6;
+    --result-rank-face: #66411d56;
+  }
+
+  /* The reward and its real amounts stay visible. Its cooler, quieter shell
+     no longer competes with the finish numbers. The details control, earned
+     credit styling and receipt expansion are unchanged. */
+  body[data-phase="finished"][data-race-mode="classic"]:not([data-tutorial])
+    #race-overlay .result-rewards .wave3-demo-results {
+    background: linear-gradient(148deg, #152d41f3 0%, #101d30ed 67%, #1c2136ed 100%);
+    border-color: #7796b174;
+    box-shadow: 0 4px 12px #050b1280, inset 0 1px #ccedff1c;
+  }
+  body[data-phase="finished"][data-race-mode="classic"]:not([data-tutorial])
+    #race-overlay .result-rewards .wave3-demo-results__heading {
+    color: #e1edf7;
+    text-shadow: none;
+  }
+}
+
+/* A few more pixels for the actual rank on portrait and the short two-column
+   view. Keep timing/dock geometry predictable with no new wrapping or margins. */
+@media (max-width: 760px) and (orientation: portrait),
+       (max-height: 500px) and (orientation: landscape) {
+  body[data-phase="finished"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis])
+    #race-overlay #result-stats:not([hidden]) > :first-child > strong:has(small) {
+    font-size: clamp(25px, 3.6vmin + 14px, 29px);
+    line-height: 1;
+  }
+}
+
+@media (min-width: 1200px) and (min-height: 701px) {
+  /* The oversized generic completion title used to outweigh the actual
+     settlement. Desktop victory has its own podium and keeps that treatment. */
+  body[data-phase="finished"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis])
+    #race-overlay #overlay-title[data-outcome="complete"] {
+    font-size: clamp(42px, 4.3vw, 64px);
+    line-height: 1.04;
+  }
+}
+
+@media (max-width: 379px) and (orientation: portrait) {
+  body[data-phase="finished"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis])
+    #race-overlay #result-stats:not([hidden]) > div {
+    padding-block-start: 4px;
+  }
+}

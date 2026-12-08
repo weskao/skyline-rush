@@ -53,6 +53,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       await expect(title).toHaveAttribute('data-outcome', 'victory');
       await expect(stats).toHaveCSS('display', 'grid');
       const accent = stats.locator(':scope > div').first();
+      await expect(accent.locator('strong')).toHaveCSS('color', 'rgb(255, 208, 123)');
       const gold = await accent.evaluate(card => getComputedStyle(card).borderBlockStartColor);
       await expect(next).toBeFocused();
       await canTap(next);

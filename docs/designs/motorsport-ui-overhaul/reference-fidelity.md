@@ -28,3 +28,22 @@ checkered flag and asphalt grid only. No gameplay, text, currency, new draw pass
 static substitution for the live car was introduced.
 
 The [featured mode scenes](../3x-asset-library/motorsport-modes/README.md) are cosmetic card artwork. Their CSS is limited to the visible, expanded, roomy pointer gallery; compact and high-contrast views stay lightweight.
+
+### Follow-up: shared Mode and Track actions
+
+The chooser screens use the same Back control material and warm completion
+action. Track still distinguishes a missing download, an update, a retry,
+and a ready selection. Featured Mode glyphs and titles gain contrast and
+space without changing the track poster proportions or removing modes.
+Treat the screenshots as layout evidence: a browser fixture verified the
+ready-versus-download paint through an actual cached pack transition; separate
+phone, tablet and simulated book-fold checks covered the existing layouts.
+
+### Follow-up: real finish hierarchy
+
+Classic Results give actual rank and finish time the strongest reading order,
+with best time and the existing reward receipt secondary. Gold stays tied to
+the existing genuine-victory outcome; ordinary results do not invent a prize.
+The dock and race settlement are unchanged. Real Chromium traces checked the
+narrow portrait and desktop/landscape completion and Retry flows, and a scoped
+Neon recovery case asserts the third-place badge and authoritative finish time.

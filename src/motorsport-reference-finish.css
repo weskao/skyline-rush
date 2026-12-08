@@ -737,7 +737,7 @@
   body[data-phase="racing"]:has(#assist-button[aria-pressed="false"]):has(#touch-controls[data-steer-mode="buttons"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#countdown:not([hidden]), #touch-controls .is-positioned))
     .telemetry > .flight-telemetry {
     display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 8px;
-    width: min(230px, 100%); padding: 4px 8px;
+    width: var(--color-phone-radar-w, min(230px, 100%)); padding: 4px 8px;
     color: #f3f8ff;
     & .altitude-stat { text-align: start; border-inline-end: 1px solid #57728970; padding-inline-end: 4px; }
     & .altitude-stat > strong { margin-block-start: 3px; font-size: 25px; }

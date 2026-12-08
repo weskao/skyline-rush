@@ -7256,5 +7256,5 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 ### 2026-12-08 reference-directed polish round
 - [x] Carry the reference button materials into the handheld Home without changing navigation or hit areas: brighter amber Start, a small checker inlay, and coherent steel secondary controls. Check short landscape, narrow portrait, tablet/fold fallbacks, and desktop independence.
 - [ ] Refine the handheld race HUD's reading order and clear road area while keeping live rank, time, map, speed, energy and actual driving controls. Verify Auto/manual, countdown and flight.
-- [ ] Prioritize actual rank, time and medal on Results; keep the real receipt secondary and the compact action dock reachable. Verify genuine victory and non-first results.
-- [ ] Align Mode and Track gallery navigation and states, and make featured modes easier to read. Preserve all modes, staged focus, track download and selected-card proportions. Check desktop and mobile.
+- [x] Prioritize actual rank, time and medal on Results; keep the real receipt secondary and the compact action dock reachable. Verify genuine victory and non-first results.
+- [x] Align Mode and Track gallery navigation and states, and make featured modes easier to read. Preserve all modes, staged focus, track download and selected-card proportions. Check desktop and mobile.

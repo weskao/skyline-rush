@@ -180,7 +180,7 @@
     }
   }
   @media (pointer: coarse) and (min-width: 360px) and (max-width: 480px) and (min-height: 800px) and (orientation: portrait) {
-    body[data-phase="racing"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) .telemetry > #live-speedometer {
+    body:is([data-phase="racing"], [data-phase="countdown"])[data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) .telemetry > #live-speedometer {
       width: clamp(154px, 45vw, 184px);
     }
   }
