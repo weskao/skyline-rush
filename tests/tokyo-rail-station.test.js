@@ -9,6 +9,11 @@ import { tokyoLayout } from '../src/tokyo-clearance.ts';
 import { TOKYO_RAIL } from '../src/tokyo-layout.ts';
 import { TOKYO_STATION_DRESSING } from '../src/tokyo-rail-station.ts';
 import { createTokyoScenery } from '../src/tokyo-scenery.ts';
+import { tokyoStreetInfraPlan, tokyoInfraSlabs } from '../src/tokyo-street-infra-plan.ts';
+import { TOKYO_YATAI_BOXES, tokyoYataiPlan } from '../src/tokyo-yatai-plan.ts';
+import { tokyoVendorFallbackPlan } from '../src/tokyo-yatai-procedural.ts';
+import { tokyoStreamedSlabs } from '../src/tokyo-yatai-streamed.ts';
+import { RACE_TRACKS } from '../src/race-tracks.ts';
 
 const source = async () => (await parseGlb(readFileSync(new URL(`../public/${TOKYO_MODEL.url}`, import.meta.url)))).scene;
 const TRIM = ['rail_span_detail', 'rail_span_lights', 'station_bicycle_shed'];
@@ -100,15 +105,25 @@ test('each station bicycle shelter stands over its rack, clear of the road, with
   assert.ok(Math.min(...shed.map(p => p.y)) < .05, 'posts reach the paving');
 });
 
-test('positions listed for the shared street species are on the station pavement and clear of the kit', () => {
+test('both forecourts receive their authored vendors on the detailed and fallback street, clear of solid scenery', () => {
   const index = createClashIndex();
   for (const item of tokyoLayout()) if (!['tower', 'tower_far', 'commuter_car'].includes(item.piece)) index.add(placedSlabs(item, footprintBoxes(item.piece)), item);
+  for (const item of tokyoStreetInfraPlan()) index.add(tokyoInfraSlabs(item), item);
+  for (const slabs of tokyoStreamedSlabs(RACE_TRACKS.tokyo.length)) index.add(slabs, { piece: 'streamed prop' });
+  const detailed = tokyoYataiPlan(), fallback = tokyoVendorFallbackPlan();
   assert.ok(TOKYO_STATION_DRESSING.length >= 6);
   for (const row of TOKYO_STATION_DRESSING) {
+    const item = detailed.find(item => item.node === row.species && item.at === row.at && item.lateral === row.lateral);
+    const label = `${row.species}@${row.at}/${row.lateral}`;
+    assert.ok(item, `${label} is missing from the streamed vendor plan`);
+    assert.ok(fallback.includes(item), `${label} is missing from the fallback street`);
+    assert.equal(item.yaw, row.yaw, `${label} faces the road`);
+    assert.ok(item.height >= -.12 && item.height < -.025, `${label} sits on the station pavement`);
     assert.ok(row.at > TOKYO_RAIL.from - 140 && row.at < TOKYO_RAIL.to + 140, `${row.species} is in the station area`);
-    assert.ok(Math.abs(row.lateral) >= 17.5, `${row.species}@${row.at} is behind the pedestrian railing`);
-    // A 1.3 x 1.0 m proxy up to 2 m: the largest of the listed species (a vending machine) with a hand of clearance.
-    const other = index.clash(placedSlabs(row, [[-.65, .6, -.5, .65, 2, .5]]));
-    assert.equal(other?.piece, undefined, `${row.species}@${row.at}/${row.lateral}`);
+    const boxes = TOKYO_YATAI_BOXES[item.node];
+    assert.ok(Math.abs(item.lateral) - boxes[0][5] >= 17.5, `${label} is behind the pedestrian railing`);
+    const slabs = placedSlabs(item, boxes);
+    assert.equal(index.clash(slabs)?.piece, undefined, label);
+    index.add(slabs, { piece: item.node });
   }
 });

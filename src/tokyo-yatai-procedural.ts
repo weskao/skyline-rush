@@ -30,7 +30,7 @@ const vending = (hex: string): Part[] => [
 const plant = (top: number): Part[] => [['#8a5a44', .2, 0, .2, .8, .3, .8], ['#3f6b45', 0, .3, 0, 1, top, 1]];
 const PARTS: Record<string, Part[]> = {
   yatai_ramen: stall('#b8332a'), yatai_ramen_far: stallFar('#b8332a'),
-  yatai_oden: stall('#6e2a2a'), yatai_oden_far: stallFar('#27427a'),
+  yatai_oden: stall('#26335c'), yatai_oden_far: stallFar('#27427a'),
   vending_machine: vending('#b7372f'), vending_machine_wide: vending('#2d5d93'),
   potted_plant: plant(1), potted_plant_tall: plant(1),
   menu_board: [['#6b452c', .05, 0, .3, .15, .5, .7], ['#6b452c', .85, 0, .3, .95, .5, .7], ['#e8dcc0', 0, .4, .35, 1, 1, .65]],

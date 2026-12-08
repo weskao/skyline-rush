@@ -93,7 +93,7 @@ def oden_stand(piece, *, width=1.9, depth=1.15, stools=3, height=2.1):
     piece.tier(height, (width + .18, depth + .18), .22, .03, ROOF, top_size=(width * .7, depth * .6))
     piece.box((0, -(depth + .18) / 2 - .01, height - .1), (width + .18, .04, .26), "2b4a6e")  # blue valance
     piece.mount("noren", (0, -depth / 2 - .02, height - .26), noren_curtain,
-                width=width - .3, drop=.6, leaves=3, color="6e2a2a")
+                width=width - .3, drop=.6, leaves=3)
     piece.mount("lantern", (-width / 2 - .1, -depth / 2 - .08, height - .1), paper_lantern,
                 radius=.2, height=.52, round_=True)
     potted_plant(piece, at=(width / 2 + .3, -depth / 2 - .1, 0), pot=.18, pot_height=.3, crown=.38)

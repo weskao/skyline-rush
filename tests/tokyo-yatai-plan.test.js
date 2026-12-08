@@ -15,10 +15,12 @@ import { trackFrame } from '../src/track-paths.ts';
 import { tokyoStreetInfraPlan, tokyoInfraSlabs } from '../src/tokyo-street-infra-plan.ts';
 import { tokyoVendorFallbackPlan } from '../src/tokyo-yatai-procedural.ts';
 import { tokyoStreamedSlabs } from '../src/tokyo-yatai-streamed.ts';
+import { TOKYO_STATION_DRESSING } from '../src/tokyo-rail-station.ts';
 
 const plan = tokyoYataiPlan();
 const side = item => Math.sign(item.lateral);
 const slabsOf = item => placedSlabs(item, TOKYO_YATAI_BOXES[item.node]);
+const stationDressing = item => TOKYO_STATION_DRESSING.some(row => row.at === item.at && row.lateral === item.lateral && row.species === item.node);
 
 test('the plan is deterministic and built once', () => {
   assert.equal(tokyoYataiPlan(), plan);
@@ -42,10 +44,12 @@ test('every species and both stalls are used, and a stall has a far node', () =>
   assert.ok(plan.filter(item => TOKYO_STALLS.includes(item.node)).length >= 50);
 });
 
-test('nothing stands in a tunnel, the crossing, the plaza, the worksite, the station, the rail line or either end', () => {
+test('only authored dressing enters reserved districts; nothing stands near either end', () => {
   const length = RACE_TRACKS.tokyo.length;
   for (const item of plan) {
-    if (!item.alley) for (const [from, to] of TOKYO_YATAI_SPANS) assert.ok(item.at < from || item.at > to, `${item.node} at ${item.at} inside ${from}-${to}`);
+    if (!item.alley && !stationDressing(item)) {
+      for (const [from, to] of TOKYO_YATAI_SPANS) assert.ok(item.at < from || item.at > to, `${item.node} at ${item.at} inside ${from}-${to}`);
+    }
     assert.ok(item.at > 120 && item.at < length - 150, `${item.node} at ${item.at} near an end`);
   }
   for (const { from, to } of TOKYO_SIDE_STREETS) assert.ok(plan.every(item => item.alley || Math.abs(item.at - (from + to) / 2) > 20));
@@ -124,7 +128,7 @@ test('an outdoor unit or a shop sign hangs on its house wall, a vending machine 
     assert.ok(item.host, `${item.node} at ${item.at} has no host`);
     assert.ok((item.height ?? 0) >= 2.6, `${item.node} at ${item.at} hangs at ${item.height}`);
   }
-  for (const item of plan.filter(item => item.node.startsWith('vending_machine') || item.node.startsWith('potted_plant'))) {
+  for (const item of plan.filter(item => !stationDressing(item) && (item.node.startsWith('vending_machine') || item.node.startsWith('potted_plant')))) {
     assert.ok(!item.host && (item.height ?? 0) === 0, `${item.node} at ${item.at}`);
   }
 });

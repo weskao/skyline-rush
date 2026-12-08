@@ -70,3 +70,19 @@ test('ramen and oden are different silhouettes, not a recolour', () => {
   const ramen = measure('yatai_ramen').box.getSize(new Box3().min.clone()), oden = measure('yatai_oden').box.getSize(ramen.clone());
   assert.ok(Math.abs(ramen.x - oden.x) > .5 && Math.abs(ramen.y - oden.y) > .2);
 });
+
+test('the oden curtain uses the indigo fabric of the close-up reference', () => {
+  const curtain = kit.getObjectByName('yatai_oden_noren');
+  assert.ok(curtain);
+  let blue = 0, red = 0;
+  curtain.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    const colour = mesh.geometry.attributes.color;
+    for (let i = 0; i < colour.count; i++) {
+      const [r, g, b] = [colour.getX(i), colour.getY(i), colour.getZ(i)];
+      if (b > 3 * Math.max(r, g)) blue++;
+      if (r > 3 * Math.max(g, b)) red++;
+    }
+  });
+  assert.ok(blue >= 12 && red === 0, `the oden curtain has ${blue} indigo and ${red} saturated red fabric corners`);
+});

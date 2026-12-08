@@ -13,6 +13,8 @@ import { seededRng } from './rng.ts';
 import { TOKYO_STALL_FAR } from './tokyo-yatai-manifest.ts';
 import { tokyoStreamedSlabs } from './tokyo-yatai-streamed.ts';
 import { tokyoShopAttachments, type TokyoShop } from './tokyo-shops-plan.ts';
+import { TOKYO_STATION_DRESSING } from './tokyo-rail-station.ts';
+import { tokyoHomeGround } from './tokyo-homes.ts';
 
 export interface YataiItem {
   node: string; at: number; lateral: number; yaw: number; height?: number;
@@ -65,8 +67,8 @@ function buildPlan(): YataiItem[] {
   for (const item of layout) if (TOKYO_FOOTPRINTS[item.piece]) index.add(placedSlabs(item, footprintBoxes(item.piece)), item);
   for (const slabs of tokyoStreamedSlabs(RACE_TRACKS.tokyo.length)) index.add(slabs, null);
 
-  function accept(item: YataiItem, reach: number): boolean {
-    if ((!item.alley && spanOf(item.at)) || item.at < START || item.at > RACE_TRACKS.tokyo.length - FINISH) return false;
+  function accept(item: YataiItem, reach: number, authored = false): boolean {
+    if ((!authored && spanOf(item.at)) || item.at < START || item.at > RACE_TRACKS.tokyo.length - FINISH) return false;
     const [x, z] = road.point(item.at, item.lateral);
     if (blocksTokyoShortcut(x, z, reach)) return false;
     const slabs = placedSlabs(item, TOKYO_YATAI_BOXES[item.node]!);
@@ -76,11 +78,18 @@ function buildPlan(): YataiItem[] {
     return true;
   }
 
+  // These fixtures occupy specific forecourt plots; general vendors still stay out of the station district.
+  for (const { species: node, ...plot } of TOKYO_STATION_DRESSING) {
+    const [, bottom, back] = TOKYO_YATAI_BOXES[node]![0]!;
+    const height = tokyoHomeGround(Math.abs(plot.lateral) - back) - bottom;
+    accept({ ...plot, node, height, scale: [1, 1, 1] }, 2, true);
+  }
+
   // The canopy shelters each stall at the near edge of its side street, short of the parked vehicles farther in.
   for (const [index, node] of (['yatai_ramen', 'yatai_oden'] as const).entries()) {
     const { to, side } = TOKYO_SIDE_STREETS[index]!;
     accept({ node, at: to - (index === 0 ? 2 : 4), lateral: side * 16.5, yaw: 0, height: -.12,
-      scale: [1, 1, 1], far: TOKYO_STALL_FAR[node]!, alley: true }, 3);
+      scale: [1, 1, 1], far: TOKYO_STALL_FAR[node]!, alley: true }, 3, true);
   }
 
   // Stalls along the pavement, alternating ramen and oden, with the small props that gather round them.

@@ -1,5 +1,5 @@
 // Tokyo station forecourt positions for the street species another kit owns (vending machine, menu board, potted plant:
-// built once, attached by whoever places that species). Road-frame data only: nothing here is drawn or loaded.
+// built once and placed by the shared vendor plan). Road-frame data only: nothing here is drawn or loaded.
 // The viaduct trim and the bicycle shelters themselves are kit pieces placed in tokyo-layout.ts.
 export interface StationDressing { species: 'vending_machine' | 'menu_board' | 'potted_plant'; at: number; lateral: number; yaw: number }
 
