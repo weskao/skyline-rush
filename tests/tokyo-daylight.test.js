@@ -122,13 +122,14 @@ test('leaving for another track never overwrites what that track just set', () =
   assert.equal(disc.visible, true);
 });
 
-test('the Tokyo pack carries the day sky at Medium and above, never Coast\'s sea, and Low stays one asset', () => {
+test('the Tokyo pack carries the day sky at Medium and above, without Coast’s sea', () => {
   const medium = trackAssetPack('tokyo', 'medium').assets;
   assert.ok(medium.some(asset => asset.url === `environments/${DAY.file}`));
   const sky = COAST_SKY_MANIFEST.skies.day.files.find(file => file.width === 4096);
   assert.ok(medium.some(asset => asset.url === sky.url), 'the 4K day sky');
   assert.ok(!medium.some(asset => asset.url === COAST_SEA_MANIFEST.url));
-  assert.equal(trackAssetPack('tokyo', 'low').assets.length, 1);
+  const low = trackAssetPack('tokyo', 'low').assets;
+  assert.ok(!low.some(asset => asset.url === sky.url || asset.url === `environments/${DAY.file}` || asset.url === COAST_SEA_MANIFEST.url));
   assert.ok(trackAssetPack('coast', 'medium').assets.some(asset => asset.url === COAST_SEA_MANIFEST.url));
 });
 

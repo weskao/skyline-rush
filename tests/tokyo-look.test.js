@@ -18,7 +18,10 @@ test('Tokyo rains by default and streams its Blender models and wet asphalt at M
   const medium = trackAssetPack('tokyo', 'medium').assets;
   assert.ok(medium.some(asset => asset.url === 'models/tokyo-afterdark/tokyo-afterdark.glb' && asset.sha256.length === 64));
   assert.equal(medium.filter(asset => asset.url.includes('/neon-asphalt/')).length, 3);
-  assert.equal(low.length, 1);
+  assert.deepEqual(low.map(asset => asset.url).sort(), [
+    'materials/tokyo-road-decals/markings.webp', 'materials/tokyo-road-signs/faces.webp', 'track-teasers/tokyo.jpg',
+  ]);
+  assert.ok(low.reduce((bytes, asset) => bytes + asset.bytes, 0) <= 110_000, 'Low downloads only the compact road art');
 });
 
 test('Tokyo presents an open-air crossing and frames its tower between 30% and 50% of the course', () => {
