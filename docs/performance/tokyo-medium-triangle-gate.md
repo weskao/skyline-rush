@@ -110,3 +110,17 @@ revision. The world scene regression confirms preview uses full geometry.
 - The original attribution probe measured geometry only. The desktop timing follow-up is in the linked comparison.
 - Physical iPhone 16 Pro GPU time and thermal behavior remain unverified.
 - The same probe on the 2026-12-03 commit: the per-source growth is read from the commit history, not measured.
+
+## Exact-commit CI
+
+Both runs used the 1440×900 Medium software-WebGL scenario at DPR 0.25. The game chose the camera
+and advanced traffic live, so the two CI snapshots include scene variance. The fixed-pose measurements
+above isolate the 4,138 triangles removed from the distant shortcut trim.
+
+| Runtime commit | Draw calls | Total triangles | Player and rival triangles | Scenery triangles |
+|---|---:|---:|---:|---:|
+| `6110b36a`, before the trim change | 485 | 168,335 | 21,512 | 146,823 |
+| `982ef0a5`, after the trim and vehicle updates | 485 | 161,061 | 21,512 | 139,549 |
+
+The final run passed the 140,000-triangle gate by 451 triangles. All 35 required captures passed the
+repository verifier. [Before](https://github.com/weskao/skyline-rush/actions/runs/48026103176/job/147397176675) · [After](https://github.com/weskao/skyline-rush/actions/runs/48038645953/job/147443574272)

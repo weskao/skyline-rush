@@ -61,8 +61,8 @@
 - [x] 對照既有 kit／程序式物件，重用 parametric builder、instancing／merging、共享材質與紋理 atlas；限制 LOD 三角形、draw calls、透明物件、即時燈光和記憶體，避免新增每幀配置與監聽器。
 - [x] 驗證公開的東京 GLB 共 10 個檔案：以 `scripts/assets/check-glb.mjs` 逐一解碼並檢查預算，站前包以 `assets-src/tokyo-station-street/check.mjs` 檢查。站前包為 3,168 triangles／48,532 B。參考圖、原始檔與遊戲物件對照見[街景資產清冊](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md)。
 - [x] Tokyo Medium 賽中依捷徑的世界座標串流遠景細節。超過 2.5 km 繪出路面，靠近後恢復完整飾件；預覽、攝影及其他畫質維持全細節。固定 Chrome WebGL 取樣由 163,862 → 159,676 個場景繪製三角形。World Tour 單元測試驗證距離、重返視角與四畫質。最終 1440×900、DPR .25 的 SwiftShader 取樣為 129,963 個場景三角形，門檻為 140,000；原生 Chrome 單次取樣為 146,851，兩者攝影機及車流隨遊戲推進。 [效能量測](docs/performance/tokyo-medium-triangle-gate.md#staggered-traffic-follow-up)
-- [ ] 遵循 3D asset pipeline、prop reuse、performance 與 playable course shared template 規則；依現行預算驗證 Low／Medium／High／Ultra、串流、GLB 載入失敗的 fallback；先修正既有 Tokyo Medium 三角形超標，不藉由降低既有畫質掩蓋問題。
-- [ ] 依 regression-first 流程做 RED → GREEN、聚焦測試、跨地圖回歸、`make verify`、實際 WebGL 前後對照（桌面／手機直向與橫向）及 exact-HEAD CI quality-gate；實機效能與熱耗驗收另行記錄。未實作或未驗證一律保持未完成。
+- [x] 最終實作提交 `982ef0a5` 通過 [GitHub CI quality-gate](https://github.com/weskao/skyline-rush/actions/runs/48038645953/job/147443574272)。通過型別、單元、建置、雲端存檔、16 組瀏覽器分片、2 組 World Tour 與 35/35 筆 WebGL 效能資料。東京 1440×900 Medium 送出 139,549 個場景三角形，低於 140,000 門檻。定向與實際畫面覆蓋桌面、手機直向與橫向模擬、行駛與停放、終點碰撞及鐵道橋面。[效能前後比較](docs/performance/tokyo-medium-triangle-gate.md#exact-commit-ci)
+- [ ] 本機完整 `make verify` 與實體 iPhone 16 Pro 效能和熱耗仍待確認。先前本機瀏覽器全跑有公告徽章及 Sky Spiral 重置兩項間歇失敗，公告徽章重跑 3/3，重置案例修正測試起點後重跑 15/15。SafariDriver 已辨識 iPhone 16 Pro，裝置回報 Web Inspector 未啟用。
 
 
 - [x] 「白天」場景改為晴朗陽光（2026-12-07）。根因：東京沒有 `day` 的天空設定，白天只套用共用的灰色薄霧，夜間主光 0.49、街燈、窗光與夜色柏油都還在。現在 Medium 以上使用 Coast 的晴天 HDRI（曝光 1.25），Low 與 HDRI 載入中或失敗時用程序式藍天和同一顆太陽；主光 2.6，街燈強度 0（燈數不變），窗光與招牌降為 12%，柏油在白天提亮 2.3 倍，離開白天時還原。`tests/tokyo-daylight.test.js` 在 b8b463be 為 RED，現為 8 項 GREEN；規則寫入 `.claude/rules/world-tour.md`。
