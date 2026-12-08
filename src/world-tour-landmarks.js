@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Authored low-poly landmark silhouettes. Geometry is created only when a track
 // changes; the five World Tour courses reuse these construction primitives.
@@ -41,6 +42,25 @@ const templeRoof = (() => {
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
   geometry.setIndex(triangles);geometry.computeVertexNormals();
   return geometry;
+})();
+
+// Reuse one thin sandstone arch for the ground-floor arcade and deep portico.
+const officeArch = (() => {
+  const outline = new THREE.Shape();
+  for (const [radius, back] of [[1,false],[.73,true]]) {
+    for (let i=0;i<=8;i++) {
+      const a = (back ? 8-i : i)*Math.PI/8;
+      const x = radius*Math.cos(a), y = radius*Math.sin(a);
+      if (i===0&&!back) outline.moveTo(x,y); else outline.lineTo(x,y);
+    }
+  }
+  outline.closePath();
+  const geometry = new THREE.ExtrudeGeometry(outline,{depth:1,bevelEnabled:false}).translate(0,0,-.5);
+  // Match the existing indexed limestone primitives so this trims into their batch.
+  geometry.clearGroups();
+  const indexed = mergeVertices(geometry);
+  geometry.dispose();
+  return indexed;
 })();
 
 const templeLantern = new THREE.LatheGeometry(
@@ -89,9 +109,26 @@ export function makeLandmark(kind, palette = {}) {
   if(kind==='office'){
     // Taipei Presidential Office: five-storey symmetrical red-brick wings,
     // continuous off-white horizontal bands, corner pavilions, 60 m tower.
-    block(0,15,0,114,30,21,'brick');
-    for(const x of [-54,54])block(x,18,0,18,36,24,'brick');
-    for(const y of [5,10,16,22,27,30])block(0,y,11.2,116,.9,1.3,'trim');
+    block(0,19,0,114,22,21,'brick');
+    for(const x of [-54,54])block(x,21.8,0,18,28.4,24,'brick');
+    for(const y of [10,16,22,27,30])block(0,y,11.2,116,.9,1.3,'trim');
+    for(const side of [-1,1]){
+      // Recessed lower façade, with a real covered span between the front
+      // piers and back wall. The two pavilion returns continue at right angles.
+      block(side*34,3.9,-2.6,54,7.8,12,'brick');
+      block(side*59.6,3.8,5.6,2.1,7.6,11.4,'stone');
+      block(side*32.4,.45,8.2,48.5,.9,14.2,'stone');
+      block(side*31.7,8.2,12.1,49,1.1,5.1,'trim');
+      for (const u of [15,25,35,45]){
+        const x=side*u;
+        add(officeArch,'trim',x,4.55,14,4.52,2.9,1.32).name='taipei-office-wing-arch';
+        for (const pi of [-1,1]){
+          block(x+pi*3.6,2.35,14,1.15,4.45,1.8,'stone');
+          block(x+pi*3.6,.89,14,1.62,.66,2.1,'trim');
+        }
+        block(x,2.96,3.47,3.0,4.15,.22,'dark');
+      }
+    }
     for(let x=-50;x<=50;x+=10){
       if(Math.abs(x)<11)continue;
       for(const y of [7,13,19,25]){
@@ -103,15 +140,21 @@ export function makeLandmark(kind, palette = {}) {
     for(const x of [-54,54])for(const y of [35,38]){
       block(x,y,0,21,.9,25,'trim');
     }
-    block(0,31,0,19,62,21,'brick'); // total 62 m centre tower
+    block(0,36,0,19,52,21,'brick'); // total 62 m centre tower
+    block(0,4.8,-4.1,18.9,9.6,12.5,'brick');
     for(const y of [34,43,52,59])block(0,y,11.4,21,.8,2,'trim');
     for(const y of [37,47,56])for(const x of [-5,0,5])block(x,y,11.8,2.5,4,.8,'trim');
     block(0,64,0,15,5,15,'trim');
     block(0,67,0,12,3,12,'roof');
-    // Arched entrance represented by layered voussoir pillars and door.
-    block(0,6,12,9,12,1,'stone');block(0,5,12.7,6,9,.2,'dark');
-    column(-7,7,12.5,1,12,'trim');column(7,7,12.5,1,12,'trim');
-    block(0,14,12,18,1.6,4,'trim');
+    // The central door sits behind carved voussoirs, deep porch walls and low stair treads.
+    block(0,5,2.33,6.2,8.4,.52,'dark');
+    add(officeArch,'trim',0,6.8,15.1,8.3,4.22,2.2);
+    for(const x of [-6.2,6.2]){
+      column(x,3.86,15.1,.96,6.35,'trim');
+      block(x,1.05,15.1,2.3,.7,2.3,'stone');
+    }
+    block(0,11.2,12.42,17.6,1.2,7.5,'trim');
+    for(let i=0;i<3;i++)block(0,.15+i*.17,17.85-i*.81,16-i*.75,.29+i*.28,.9,'stone');
     for(const x of [-43,-31,31,43])atlasPart('parapet',x,30.64,10.7,9,.42,1.15,'trim');
   }else if(kind==='gate'){
     // Taipei Cheng'en Gate: stone lower fortification, central arch,
