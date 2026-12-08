@@ -1,3 +1,4 @@
+import { updateAuroraIce } from './aurora-lakeshore-ice.ts';
 import { updateSkyline } from './skyline-scenery.ts'; import { onNeonRoof, neonRoofVisualAltitude } from './neon-roof.ts';
 import * as THREE from 'three';
 import { photoFov } from './photo-export.ts';
@@ -121,7 +122,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
   sunlight.position.set(-170, 100, -190);
   scene.add(sunlight);
   const coastLook = createCoastLook({ scene, renderer, lens, room: environment.texture, roomIntensity: 0.42, baseUrl: import.meta.env.BASE_URL, sun: sunlight, cars: carEnvironment });
-  const { sky, sun, sea, seaLines, mountains } = createClassicBackdrop(scene, box, put);
+  const { sky, sun, sea, seaLines, mountains, auroraIce } = createClassicBackdrop(scene, box, put);
   const city = new THREE.Group();
   scene.add(city);
   const buildingMat = material('#17344d', 0.5, 0.38);
@@ -543,6 +544,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
       }else tunnelLights.forEach(light=>light.visible=false);
       updateWorldTourLamps(roadsideLamps, trackId, distance, reducedMotion, trackLocalPosition, sunny);
       sea.material.uniforms.time.value = reducedMotion ? 0 : time;
+      updateAuroraIce(auroraIce, trackId, origin, distance, endlessActive);
       sky.material.uniforms.time.value = reducedMotion ? 0 : time;
       const touch = touchPreference.matches;
       const raining = isRaining(visualPreset, trackId);

@@ -1,3 +1,4 @@
+import { AURORA_ICE_COLOR, AURORA_ICE_UNIFORMS, makeAuroraIce } from './aurora-lakeshore-ice.ts';
 import { RAVINE_ALONG, RAVINE_CROSS } from './canyon-ravine.ts';
 import * as THREE from 'three';
 import { instances, material } from './car-model.js';
@@ -33,10 +34,12 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
   const sun = new THREE.Mesh(new THREE.SphereGeometry(65, 32, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.5, 1.35, 0.5), fog: false }));
   sun.position.set(-355, 88, -1600);
   scene.add(sun);
+  const auroraIce = makeAuroraIce();
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000), new THREE.ShaderMaterial({
-    uniforms: { time: { value: 0 }, ground: { value: new THREE.Color('#0a233b') }, fogColor: { value: new THREE.Color('#94758a') }, water: { value: 1 }, canyonRavine: { value: new THREE.Vector4() } },
+    uniforms: { ...auroraIce, time: { value: 0 }, ground: { value: new THREE.Color('#0a233b') }, fogColor: { value: new THREE.Color('#94758a') }, water: { value: 1 }, canyonRavine: { value: new THREE.Vector4() } },
     vertexShader: 'varying vec3 p; void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
     fragmentShader: `varying vec3 p; uniform float time,water; uniform vec3 ground,fogColor; uniform vec4 canyonRavine;
+      ${AURORA_ICE_UNIFORMS}
       void main(){
         vec2 heading = canyonRavine.zw;
         if (dot(heading,heading)>.5) {
@@ -50,6 +53,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
         float reflection=pow(max(0.,1.-abs(p.x+170.)*.003),8.)*smoothstep(.68,1.,wave);
         col+=vec3(.65,.22,.08)*reflection;
         col=mix(ground,col,water);
+        ${AURORA_ICE_COLOR}
         float fog=smoothstep(300.,1800.,distance(p,cameraPosition));col=mix(col,fogColor,fog);
         gl_FragColor=vec4(col,1.);
         #include <tonemapping_fragment>
@@ -70,5 +74,5 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
     put(mountains, i, (i - 15) * 130, height / 2 - 20, -1400 - Math.cos(i * 2) * 300, 150 + i % 3 * 70, height, 220, i);
   }
   mountains.instanceMatrix.needsUpdate = true;
-  return { sky, sun, sea, seaLines, mountains };
+  return { sky, sun, sea, seaLines, mountains, auroraIce };
 }
