@@ -42,3 +42,15 @@ blender -b -t 2 --python-exit-code 1 --python assets-src/track-atlas-dune-tempes
 
 The builder reads the runtime generation function, so the model positions,
 palette and topology can be regenerated without a second hand-maintained placement list.
+
+## Editable descent walls
+
+`dune-tempest-runtime-cut-barriers.blend` contains the exact concrete profiles
+and reflector geometry for both descent edges. It has one editable mesh per
+edge, with disconnected modules that can be selected and separated individually.
+The race batches those walls with the existing shoulder mesh; the export adds
+no runtime download and does not define colliders.
+
+```sh
+blender -b -t 2 --python-exit-code 1 --python assets-src/track-atlas-dune-tempest/build-runtime-cut-barriers.py
+```

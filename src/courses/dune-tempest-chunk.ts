@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { DUNE_TEMPEST_COURSE, DUNE_TEMPEST_GRAPH } from './dune-tempest.ts';
 import { DUNE_TAKEOFF_PAD_METRES } from './dune-tempest-runtime-adapter.ts';
 import { addDuneSandstoneFins } from './dune-sandstone-fins.ts';
+import { duneCutBarriers,isDuneCutBarrier } from './dune-cut-barriers.ts';
 import { dunePavementUV,isDuneWeatheredPavement } from './dune-weathered-road.ts';
 import { setAtlasRoadSurface } from '../track-atlas-surface.ts';
 import { buildDuneRoadChunk, positionDuneHazards,
@@ -56,7 +57,13 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
       road.material.roughness=.92;
       pavement.push(road.material);
     }
-    addMesh('Dune shoulder', ribbon.positions, ribbon.shoulderIndices, 0xb77b49);
+    if (isDuneCutBarrier(edgeId)) {
+      const {colors,barrierVertexBase}=duneCutBarriers(edgeId,from,to,length,edge.width,sample,ribbon.positions,ribbon.shoulderIndices);
+      const shoulder=addMesh('Dune shoulder',ribbon.positions,ribbon.shoulderIndices,0xffffff);
+      shoulder.geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+      shoulder.geometry.userData.barrierVertexBase=barrierVertexBase;
+      shoulder.material.vertexColors=true;
+    } else addMesh('Dune shoulder', ribbon.positions, ribbon.shoulderIndices, 0xb77b49);
   }
 
   addDuneSandstoneFins(group,edgeId,startS,endS,length,sample);
