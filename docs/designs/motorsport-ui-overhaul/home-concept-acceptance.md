@@ -88,3 +88,18 @@ Crimson GT on a horizontal fold, 289→408 and entirely within the top pane.
 Roadster on the vertical book fold, 141→164 and entirely within the right pane.
 Alternate Crimson GT and Canyon Skyway also rendered with the new policy.
 Matching these sizes does not certify a physical iOS/Android or folding device.
+
+### Handheld button finish
+
+Keep the existing Home action hierarchy across devices. Handheld Home uses a
+thin highlight and a darker lower edge on the shared steel controls. Start
+keeps its native target and bevel, with the amber glow and subtle checker
+inlay on the left of the face instead of a second outer frame. Short landscape
+uses a smaller glow and shallower shadow. The desktop, tall tablet, forced
+colors, Airflow, and non-Home controls keep their own paints; no artwork, button
+placement, input behavior, or visual baselines are replaced.
+
+The book-fold version control has a dedicated slot below the action rail,
+away from the hinge and Practice. Chromium reproduced the centered overlap
+and verified the corrected control is inside one pane and separate from
+Start and all three shortcuts. Folding was simulated, not physical hardware.

@@ -283,6 +283,14 @@ body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #leaderboard
 body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) .flight-telemetry .stat-label { font-size: 11px; }
 body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) .driving-message[data-peripheral] { font-size: 11px; }
 
+/* The viewport's center is the hinge on a book fold. Give the version entry
+   its own reachable slot below the right action rail, not over Practice. */
+body[data-phase="ready"][data-fold-axis="vertical"]:not(.airflow-active) #intro { --fold-rail-lift: 16px; }
+body[data-phase="ready"][data-fold-axis="vertical"]:not(.airflow-active) #app > .bottomline {
+  inset: auto calc(var(--fold-scene-right) + var(--fold-gap-right)) var(--fold-gap-bottom) auto;
+  translate: none;
+}
+
 body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active) #intro {
   /* Give the 44px version action an 8px gap below Start, outside the left shortcuts. */
   --fold-rail-lift: 16px;

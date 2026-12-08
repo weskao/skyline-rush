@@ -7252,3 +7252,9 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 
 - [x] Restore the live upper-right route map in wide Free and Time Attack. Chromium verified 1440 × 900 Free, 1920 × 1080 Time Attack, and the unchanged 1440 × 900 Classic Hybrid/Competitive dock. Keep the existing map, caption, and controls.
 - [x] Clear the speedometer of the passive slide-steering prompt on unfolded portrait tablets. Chromium 820 × 1180 verified clearance and native touch-origin feedback for both hands, plus the separate button-control layout. Steering geometry, other device layouts, and screenshot baselines are unchanged.
+
+### 2026-12-08 reference-directed polish round
+- [x] Carry the reference button materials into the handheld Home without changing navigation or hit areas: brighter amber Start, a small checker inlay, and coherent steel secondary controls. Check short landscape, narrow portrait, tablet/fold fallbacks, and desktop independence.
+- [ ] Refine the handheld race HUD's reading order and clear road area while keeping live rank, time, map, speed, energy and actual driving controls. Verify Auto/manual, countdown and flight.
+- [ ] Prioritize actual rank, time and medal on Results; keep the real receipt secondary and the compact action dock reachable. Verify genuine victory and non-first results.
+- [ ] Align Mode and Track gallery navigation and states, and make featured modes easier to read. Preserve all modes, staged focus, track download and selected-card proportions. Check desktop and mobile.

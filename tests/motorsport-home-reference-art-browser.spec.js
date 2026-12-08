@@ -57,6 +57,21 @@ for (const { name, viewport, locale, axis, panes } of namedViewports) {
       if (panes) expect(panes.some(pane => box.x >= pane.left - 1 && box.y >= pane.top - 1 &&
         box.x + box.width <= pane.left + pane.width + 1 && box.y + box.height <= pane.top + pane.height + 1)).toBe(true);
       expect(box.height).toBeGreaterThanOrEqual(44);
+      if (name === 'fold-book') {
+        const version = page.locator('#whats-new-open');
+        await expect(version).toBeInViewport();
+        const versionBox = await version.boundingBox();
+        expect(panes.some(pane => versionBox.x >= pane.left - 1 &&
+          versionBox.x + versionBox.width <= pane.left + pane.width + 1), 'the version entry does not straddle the hinge').toBe(true);
+        const clear = (a, b) => a.x + a.width <= b.x || b.x + b.width <= a.x ||
+          a.y + a.height <= b.y || b.y + b.height <= a.y;
+        const shortcuts = await page.locator('#intro :is(.garage-button, .history-button, .practice-button)').all();
+        for (const control of [start, ...shortcuts]) expect(clear(versionBox, await control.boundingBox())).toBe(true);
+      }
+      const checkerInlay = await start.evaluate(el =>
+        getComputedStyle(el, '::after').backgroundImage.includes('repeating-conic-gradient('));
+      expect(checkerInlay, 'the reference checker inlay is limited to handheld Home').toBe(
+        name.startsWith('phone-') || name.startsWith('fold-'));
       expect(await start.evaluate(el => {
         const box = el.getBoundingClientRect(), cs = getComputedStyle(el, '::before');
         return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)) &&
@@ -99,7 +114,7 @@ for (const { name, viewport, locale, axis, panes } of namedViewports) {
       }
       await start.focus();
       await expect(start).toBeFocused();
-      if (name === 'desktop') {
+      if (name === 'desktop' || name === 'phone-portrait') {
         await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
         await expect(start).toBeVisible();
         expect(await start.evaluate(el => getComputedStyle(el, '::before').clipPath)).toBe('none');
