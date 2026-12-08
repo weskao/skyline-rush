@@ -286,7 +286,7 @@ export function createWorldTourScene(scene){
         tokyo.attach(source);
         group.add(tokyo.root);
       },
-      detachKit: detachTokyo,
+      detachKit: detachTokyo, infra: motion.infra, // the street infrastructure's GLB (tokyo-street-infra.ts)
       show(on, sunny) {
         if (!tokyo) return;
         const previous = tokyo.active;
@@ -433,7 +433,7 @@ export function createWorldTourScene(scene){
     landmarks(){return tokyo?.active ? [tokyo.tower] : heroGroup.children;},
     hide(){group.visible=false;},
     dispose(){
-      branchRoad?.dispose();detachTokyo();clearHeroes();clearChunks();kit.dispose();tunnelKit.dispose();group.removeFromParent();
+      branchRoad?.dispose();detachTokyo();motion.dispose();clearHeroes();clearChunks();kit.dispose();tunnelKit.dispose();group.removeFromParent();
       geometry.dispose();roadMat.dispose();glowMat.dispose();architectureMat.dispose();windowMat.dispose();terrainMat.dispose();stripeMat.dispose();shoulderMat.dispose();
       pavingTile?.dispose();crosswalk.dispose();roadEdges.dispose();shoulders.dispose();laneMarks.dispose();skyline.dispose();windows.dispose();terrain.dispose();asteroids.dispose();
       water.geometry.dispose();water.material.dispose();starGeo.dispose();stars.material.dispose();portalGeo.dispose();portalMat.dispose();portalSecondary.dispose();glassMat.dispose();sideGlass.dispose();ceilingGlass.dispose();

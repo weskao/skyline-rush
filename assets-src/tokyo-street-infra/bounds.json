@@ -1,0 +1,277 @@
+{
+  "units": "metres",
+  "axes": "glTF Y-up, front +Z",
+  "pivot": "ground centre",
+  "sourceSha256": "24da35718ce72795fc0feefa1a772872c9f84aa061e995f21dffa51f87608e38",
+  "glbSha256": "e904b9cf712d2f6802943acbba086fe3e1eeaf9202fb24465268e67387efa65b",
+  "bytes": 67468,
+  "triangles": 3736,
+  "draws": 21,
+  "materials": [
+    "Street structure",
+    "Cyan signage",
+    "Amber fixtures",
+    "Signal red",
+    "Signal green",
+    "Signal amber"
+  ],
+  "budgets": {
+    "triangles": 6000,
+    "bytes": 120000,
+    "textureMaxPx": 0
+  },
+  "nodes": {
+    "signal_mast": {
+      "min": [
+        -5.01,
+        0,
+        -0.25
+      ],
+      "max": [
+        0.405,
+        7.06,
+        0.37
+      ],
+      "triangles": 616,
+      "draws": 1
+    },
+    "ped_signal": {
+      "min": [
+        -0.47,
+        0,
+        -0.17
+      ],
+      "max": [
+        0.17,
+        3.64,
+        0.17
+      ],
+      "triangles": 116,
+      "draws": 1
+    },
+    "curve_mirror": {
+      "min": [
+        -0.4575,
+        0,
+        -0.13
+      ],
+      "max": [
+        0.4575,
+        3.2709,
+        0.135
+      ],
+      "triangles": 232,
+      "draws": 1
+    },
+    "utility_pole": {
+      "min": [
+        -0.8001,
+        0,
+        -0.2378
+      ],
+      "max": [
+        0.8001,
+        11.05,
+        0.3001
+      ],
+      "triangles": 644,
+      "draws": 1
+    },
+    "bus_shelter": {
+      "min": [
+        -1,
+        0,
+        -1.9
+      ],
+      "max": [
+        0.8,
+        2.72,
+        1.9
+      ],
+      "triangles": 204,
+      "draws": 3
+    },
+    "bus_stop_sign": {
+      "min": [
+        -0.21,
+        0,
+        -0.1807
+      ],
+      "max": [
+        0.21,
+        2.3,
+        0.1807
+      ],
+      "triangles": 216,
+      "draws": 2
+    },
+    "utility_box": {
+      "min": [
+        -0.34,
+        0,
+        -0.55
+      ],
+      "max": [
+        0.34,
+        1.48,
+        0.55
+      ],
+      "triangles": 84,
+      "draws": 1
+    },
+    "guardrail_w": {
+      "min": [
+        -0.2,
+        0,
+        -2
+      ],
+      "max": [
+        0.07,
+        0.95,
+        2
+      ],
+      "triangles": 128,
+      "draws": 1
+    },
+    "tactile_pad": {
+      "min": [
+        -0.3,
+        0,
+        -0.6
+      ],
+      "max": [
+        0.3,
+        0.022,
+        0.6
+      ],
+      "triangles": 972,
+      "draws": 1
+    },
+    "kerb_return_ahead": {
+      "min": [
+        0,
+        0,
+        -0.27
+      ],
+      "max": [
+        5.8,
+        0.135,
+        0
+      ],
+      "triangles": 52,
+      "draws": 1
+    },
+    "kerb_return_behind": {
+      "min": [
+        0,
+        0,
+        0
+      ],
+      "max": [
+        5.8,
+        0.135,
+        0.27
+      ],
+      "triangles": 52,
+      "draws": 1
+    },
+    "signal_mast_red": {
+      "min": [
+        -4.875,
+        5.505,
+        0.198
+      ],
+      "max": [
+        -4.585,
+        5.795,
+        0.228
+      ],
+      "triangles": 44,
+      "draws": 1
+    },
+    "signal_mast_amber": {
+      "min": [
+        -4.445,
+        5.505,
+        0.198
+      ],
+      "max": [
+        -4.155,
+        5.795,
+        0.228
+      ],
+      "triangles": 44,
+      "draws": 1
+    },
+    "signal_mast_green": {
+      "min": [
+        -4.015,
+        5.505,
+        0.198
+      ],
+      "max": [
+        -3.725,
+        5.795,
+        0.228
+      ],
+      "triangles": 44,
+      "draws": 1
+    },
+    "signal_mast_stop": {
+      "min": [
+        -0.482,
+        2.7075,
+        -0.048
+      ],
+      "max": [
+        -0.47,
+        2.925,
+        0.048
+      ],
+      "triangles": 72,
+      "draws": 1
+    },
+    "signal_mast_walk": {
+      "min": [
+        -0.482,
+        2.3775,
+        -0.055
+      ],
+      "max": [
+        -0.47,
+        2.595,
+        0.055
+      ],
+      "triangles": 72,
+      "draws": 1
+    },
+    "ped_signal_stop": {
+      "min": [
+        -0.422,
+        2.7075,
+        -0.048
+      ],
+      "max": [
+        -0.41,
+        2.925,
+        0.048
+      ],
+      "triangles": 72,
+      "draws": 1
+    },
+    "ped_signal_walk": {
+      "min": [
+        -0.422,
+        2.3775,
+        -0.055
+      ],
+      "max": [
+        -0.41,
+        2.595,
+        0.055
+      ],
+      "triangles": 72,
+      "draws": 1
+    }
+  }
+}
