@@ -1,0 +1,71 @@
+// The visible track has more reach than the train's local service corridor.
+// This keeps the passage interval while the rail geometry leaves the flight camera.
+import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { TOKYO_RAIL, TOKYO_RAIL_LINE, TOKYO_RUN_ON, TOKYO_TRAIN, tokyoRunOnCentre } from './tokyo-layout.ts';
+import { trackFrame } from './track-paths.ts';
+
+/** Beyond world.js's 3000 m flight camera, including its follow offset and some margin. */
+export const TOKYO_RAIL_DRAW_REACH = 3300;
+const STEP = 4, GAUGE = 1.49, THICKNESS = .065;
+const SLAB_COLOR = new Color('#697586'), RAIL_COLOR = new Color('#9398a2');
+
+function sample(at: number) {
+  const { point, right, up } = trackFrame('tokyo', at, true);
+  const right3 = new Vector3(...right), up3 = new Vector3(...up);
+  const centre = new Vector3(point.x,point.y,point.z)
+    .addScaledVector(right3,tokyoRunOnCentre(at)).addScaledVector(up3,TOKYO_TRAIN.height);
+  return { centre, right: right3, up: up3 };
+}
+
+export function createTokyoRailContinuation() {
+  const positions: number[] = [], colors: number[] = [], indices: number[] = [];
+  const rails: [number,number,number,number,Color][] = [-3,3].flatMap(x=>
+    [-GAUGE/2,GAUGE/2].map((g): [number,number,number,number,Color] => [x+g,THICKNESS/2,0,THICKNESS,RAIL_COLOR]));
+  const slab: [number,number,number,number,Color] = [0,TOKYO_RUN_ON.halfWidth,-TOKYO_RUN_ON.depth,0,SLAB_COLOR];
+  function append(rows: ReturnType<typeof sample>[], profiles: typeof rails) {
+    for (const [offset,width,bottom,top,color] of profiles) {
+      const base=positions.length/3;
+      for (const row of rows) for (const [lateral,y] of [[-width,bottom],[width,bottom],[width,top],[-width,top]] as const) {
+        const point=row.centre.clone().addScaledVector(row.right,offset+lateral).addScaledVector(row.up,y);
+        positions.push(point.x,point.y,point.z); colors.push(color.r,color.g,color.b);
+      }
+      for(let i=0;i<rows.length-1;i++)for(let j=0;j<4;j++){
+        const a=base+i*4+j,b=base+i*4+(j+1)%4;
+        indices.push(a,a+4,b+4,a,b+4,b);
+      }
+    }
+  }
+  const samples = (from: number, to: number) => {
+    const slices=Math.ceil((to-from)/STEP);
+    return Array.from({length:slices+1},(_,i)=>sample(from+i*(to-from)/slices));
+  };
+  for (const [service, deck, sign] of [[TOKYO_RAIL_LINE.from,TOKYO_RAIL.from,-1],[TOKYO_RAIL_LINE.to,TOKYO_RAIL.to,1]] as const) {
+    const rows = samples(Math.min(service,deck),Math.max(service,deck));
+    const end = sign < 0 ? rows[0]! : rows.at(-1)!;
+    const neighbour = sign < 0 ? rows[1]! : rows.at(-2)!;
+    // Extend the actual service-line tangent, rather than sampling unrelated
+    // road bends kilometers beyond the rail district.
+    const tangent = end.centre.clone().sub(neighbour.centre);
+    tangent.y = 0;
+    const distant = { ...end, centre: end.centre.clone().addScaledVector(tangent.normalize(),TOKYO_RAIL_DRAW_REACH) };
+    if(sign < 0) rows.unshift(distant); else rows.push(distant);
+    append(rows, [slab, ...rails]);
+  }
+  const continuationCount=indices.length;
+  // The detailed viaduct already has rails on its main deck; the bare
+  // fallback slab does not. The extra group stays part of the same draw.
+  append(samples(TOKYO_RAIL.from,TOKYO_RAIL.to), rails);
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position',new Float32BufferAttribute(positions,3));
+  geometry.setAttribute('color',new Float32BufferAttribute(colors,3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals(); geometry.computeBoundingSphere();
+  const material = new MeshStandardMaterial({vertexColors:true,roughness:.84});
+  const mesh=new Mesh(geometry,material);
+  mesh.name='Tokyo longitudinal rail continuation';
+  return {
+    mesh,
+    showMainRails(show: boolean) { geometry.setDrawRange(0, show ? indices.length : continuationCount); },
+    dispose(){mesh.removeFromParent(); geometry.dispose(); material.dispose();},
+  };
+}

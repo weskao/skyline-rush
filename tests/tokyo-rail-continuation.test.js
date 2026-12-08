@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Box3, Group, Raycaster, Vector3 } from 'three';
+import { RACE_TRACKS } from '../src/race-tracks.ts';
+import { createWorldTourMotion } from '../src/world-tour-motion.js';
+import { createSceneryKit, isSolidProp, SCENERY_CHUNK_METRES } from '../src/world-tour-scenery.js';
+import { landmarkSafePlan } from '../src/world-tour-scene.js';
+import { TOKYO_LINE_SPEED, tokyoRailBridge, tokyoLineTrainCentre } from '../src/tokyo-rail-bridge.ts';
+import { tokyoStreamedProp } from '../src/tokyo-rail-line.js';
+import { TOKYO_RAIL, TOKYO_RAIL_LINE, TOKYO_TRAIN, tokyoRunOnCentre } from '../src/tokyo-layout.ts';
+import { TOKYO_TRAIN_SPEED, tokyoTrainState } from '../src/tokyo-train-motion.ts';
+import { trackFrame } from '../src/track-paths.ts';
+
+const crossing = () => Array.from({length: Math.ceil(RACE_TRACKS.tokyo.length / SCENERY_CHUNK_METRES)},
+  (_, chunk) => landmarkSafePlan('tokyo', chunk)).flat().filter(isSolidProp).find(item => tokyoRailBridge(item));
+
+test('Tokyo has a modest 72 → 79 km/h service and longer formations without losing encounters', () => {
+  const row = tokyoRailBridge(crossing());
+  assert.ok(TOKYO_LINE_SPEED > 20 && TOKYO_LINE_SPEED <= 23 && TOKYO_TRAIN_SPEED === TOKYO_LINE_SPEED);
+  assert.equal(TOKYO_TRAIN.cars, 4);
+  assert.ok(row.cars.length === (row.kind === 'train' ? 3 : 2));
+  const seen = [0,0], count = 600;
+  // Representative visits, not a train triggered by the player's arrival.
+  for (let i = 0; i < count; i++) {
+    const seed = 7, time = i * .5;
+    if (Math.abs(tokyoLineTrainCentre(row,seed,time)) <= 105 + row.half) seen[0]++;
+    const train = tokyoTrainState(seed,time);
+    if (train && Math.min(train.head,train.tail) <= TOKYO_RAIL.to+65 && Math.max(train.head,train.tail) >= TOKYO_RAIL.from-65) seen[1]++;
+  }
+  assert.ok(seen[0] / count > .47 && seen[1] / count > .4, seen.join(','));
+});
+
+test('transverse railway has drawn rail geometry beyond both edges of the 3 km camera on fallback', () => {
+  const item = crossing(), kit = createSceneryKit();
+  try {
+    const scene = tokyoStreamedProp(kit, undefined, 'tokyo', item, 'low', true);
+    scene.updateMatrixWorld(true);
+    const reach = new Box3().setFromObject(scene);
+    const home = item.side * item.offset;
+    assert.ok(reach.min.x + home < -3000, 'left rail ends within sight');
+    assert.ok(reach.max.x + home > 3000, 'right rail ends within sight');
+  } finally { kit.dispose(); }
+});
+
+test('parallel railway draws the reachable slab at physics height and physical continuation past both 3 km views', () => {
+  const kit = createSceneryKit(), parent = new Group();
+  const motion = createWorldTourMotion(kit,parent,new Group());
+  try {
+    motion.update('tokyo',TOKYO_RAIL.from,'low',0,true);
+    parent.updateMatrixWorld(true);
+    const track = parent.getObjectByName('Tokyo longitudinal rail continuation');
+    assert.ok(track?.isMesh, 'missing physical longitudinal rails');
+    const centre = station => {
+      const { point,right,up } = trackFrame('tokyo',station,true);
+      return new Vector3(point.x,point.y,point.z).addScaledVector(new Vector3(...right),tokyoRunOnCentre(station))
+        .addScaledVector(new Vector3(...up),TOKYO_TRAIN.height);
+    };
+    const vertices=track.geometry.getAttribute('position'), p=new Vector3();
+    for (const [station,side] of [[TOKYO_RAIL_LINE.from,-1],[TOKYO_RAIL_LINE.to,1]]) {
+      const end=centre(station), tangent=end.clone().sub(centre(station-side*4));
+      tangent.y=0;
+      const terminal=end.clone().addScaledVector(tangent.normalize(),3300);
+      assert.ok(Array.from({length:vertices.count},(_,i)=>i)
+        .some(i=>p.fromBufferAttribute(vertices,i).distanceTo(terminal)<7), 'missing terminal beyond flight view at '+station);
+    }
+    for (const station of [TOKYO_RAIL.from-55, TOKYO_RAIL.to+55]) {
+      const f = trackFrame('tokyo',station,true), lateral = tokyoRunOnCentre(station);
+      const x = new Vector3(f.point.x,f.point.y,f.point.z).addScaledVector(new Vector3(...f.right),lateral);
+      const up = new Vector3(...f.up);
+      const ray = new Raycaster(x.addScaledVector(up,10),up.negate(),0,10);
+      const hits = ray.intersectObject(track);
+      assert.ok(hits.length, 'reachable girder is only simulated at '+station);
+      assert.ok(Math.abs((10-hits[0].distance)-TOKYO_TRAIN.height) < .04, 'render and physics deck heights differ');
+    }
+    const fallbackIndices=track.geometry.drawRange.count;
+    motion.update('tokyo',TOKYO_RAIL.from,'high',0,true,false,true);
+    assert.ok(track.geometry.drawRange.count < fallbackIndices, 'detailed deck must not double-draw its existing central rails');
+    motion.update('taipei',0,'low',0,true);
+    assert.equal(track.visible,false,'other courses never draw Tokyo rails');
+  } finally { motion.dispose(); kit.dispose(); }
+});

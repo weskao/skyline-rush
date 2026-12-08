@@ -5,6 +5,7 @@ import { TOKYO_RAIL_LINE, TOKYO_TRAIN, TOKYO_TRAIN_HALF_WIDTH, tokyoRailLateral,
 import { tokyoTrainShift } from './tokyo-train-motion.ts';
 import { cube } from './world-tour-tunnels.js';
 import { runTokyoLineTrains } from './tokyo-rail-line.js';
+import { createTokyoRailContinuation } from './tokyo-rail-continuation.ts';
 import { createTokyoStreetInfra } from './tokyo-street-infra.ts';
 import { createTokyoBackgroundTraffic } from './tokyo-background-traffic.ts';
 import { createTokyoShopFallback } from './tokyo-shop-fallback.ts';
@@ -72,7 +73,7 @@ export function createWorldTourMotion(kit, parent, sceneryLayer, vehicles) {
     car.add(box); deckTrain.add(car);
     return { car, at: (part.from + part.to) / 2 };
   });
-  let deckShift = NaN;
+  let deckShift = NaN, rails;
   function runDeckTrain(distance, time, seed) {
     const shift = tokyoTrainShift(seed, time);
     // Only during a pass and while its chunks would stream: no draws for a train kilometres away or between passes.
@@ -87,13 +88,17 @@ export function createWorldTourMotion(kit, parent, sceneryLayer, vehicles) {
   }
   return {
     infra, traffic, shopFallback,
-    dispose() { infra.dispose(); signs.dispose(); safety.dispose(); shopFallback.dispose(); },
+    dispose() { rails?.dispose(); infra.dispose(); signs.dispose(); safety.dispose(); shopFallback.dispose(); },
     update(id, distance, quality, time, reducedMotion, endless = false, detailed = false, seed = 0, hasShopKit = false) {
       if (reducedMotion) glow.beacon = glow.spray = 1; else skylinePulse(time, glow);
       for (const g of glows) g.material.color.copy(g.base).multiplyScalar(glow[g.name]);
       layer.position.copy(sceneryLayer.position);
       if (id === 'tokyo' && !endless && !detailed) runDeckTrain(distance, time, seed); else deckTrain.visible = false;
-      if (id === 'tokyo' && !endless) runTokyoLineTrains(sceneryLayer, time, seed); // the bridged lines' trains, every tier
+      if (id === 'tokyo' && !endless) {
+        if (!rails) { rails = createTokyoRailContinuation(); layer.add(rails.mesh); }
+        rails.mesh.visible = true; rails.showMainRails(!detailed);
+        runTokyoLineTrains(sceneryLayer, time, seed);
+      } else if (rails) rails.mesh.visible = false;
       infra.update(id, distance, quality, endless, reducedMotion, time);
       signs.root.visible = id === 'tokyo' && !endless;
       if (signs.root.visible) signs.update(distance, quality);

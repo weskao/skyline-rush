@@ -6,6 +6,7 @@ import { BRIDGE_DEPTH, BRIDGE_RAIL, tokyoLineTrainCentre, tokyoRailBridge, tokyo
 import { tokyoRunOn, tokyoShortcutBlocksRail } from './tokyo-clearance.ts';
 import { PROP_REACH, propParts } from './world-tour-scenery.js';
 import { cube } from './world-tour-tunnels.js';
+import { TOKYO_RAIL_DRAW_REACH } from './tokyo-rail-continuation.ts';
 
 const SLAB = .5, LIGHT_EVERY = 4.5;
 const box = (kit, hex, x, y, z, w, h, d, glow = false) => {
@@ -78,6 +79,36 @@ function plainTrain(kit, row, item) {
   });
 }
 
+// Beyond the local built spans: a narrow continuous rail bed and two metal
+// heads, with no new supports under a shortcut and no collision changes.
+function extendCrossTrack(prop, kit, row, item, lo, hi) {
+  const size = item.size, home = item.side * item.offset, deck = row.height / size;
+  const [zc] = depthOf(item.kind);
+  for (const [from,to] of [[-TOKYO_RAIL_DRAW_REACH, lo], [hi, TOKYO_RAIL_DRAW_REACH]]) {
+    const x = ((from+to)/2-home)/size, span = (to-from)/size;
+    prop.add(box(kit, '#626c78', x, deck-.18, zc, span, .36, 3));
+  }
+  for (const rail of [-.745,.745])
+    prop.add(box(kit,'#9398a2',-home/size,deck+.027,zc+rail,2*TOKYO_RAIL_DRAW_REACH/size,.054,.067));
+}
+
+/** Reuse fitted GLB cars and match the physics formation after the parent fit/scale. */
+function fitLineFormation(train, step, row) {
+  const [template, ...others] = train.children.slice();
+  train.remove(template,...others);
+  const bounds = new THREE.Box3();
+  for (const centre of row.cars) {
+    const car=template.clone();
+    train.add(car);
+    car.updateWorldMatrix(true,true);
+    bounds.setFromObject(car);
+    car.scale.x *= row.carLength/(bounds.max.x-bounds.min.x);
+    car.updateWorldMatrix(true,true);
+    bounds.setFromObject(car);
+    car.position.x += (centre-(bounds.min.x+bounds.max.x)/2)*step;
+  }
+}
+
 /**
  * A streamed roadside prop as the scene draws it. A bridged rail line (authored Tokyo course, `bridged`) spans the
  * road and carries a moving train; everything else is the kit piece or the procedural prop as before.
@@ -109,16 +140,17 @@ export function tokyoStreamedProp(kit, tokyo, id, item, level, bridged) {
   }
   if (clearanceSpan) prop.add(...clearanceSpan);
   prop.add(...bridgeOver(kit, row, item, !!model && row.across));
+  const home = item.side * item.offset, back = 2 * home - row.near, kerb = -item.side * PROP_REACH;
+  const visibleLo = model ? row.lo : Math.min(back,kerb), visibleHi = model ? row.hi : Math.max(back,kerb);
+  extendCrossTrack(prop,kit,row,item,visibleLo,visibleHi);
   host.add(train);
   train.traverse(o => { o.userData.dynamic = true; });
   // One metre across the road, in the train's own frame (the kit fits its spans with a non-uniform scale).
   prop.updateMatrixWorld(true);
   const inverse = new THREE.Matrix4().copy(host.matrixWorld).invert();
   const step = new THREE.Vector3(1, 0, 0).applyMatrix4(inverse).sub(new THREE.Vector3().applyMatrix4(inverse));
-  // The drawn line's two ends: the whole run-on on the kit tiers, the own span and the bridge on the fallback.
-  const home = item.side * item.offset, back = 2 * home - row.near, kerb = -item.side * PROP_REACH;
-  train.userData.tokyoLine = { index: row.index, home, step: step.toArray(), at: 0,
-    lo: model ? row.lo : Math.min(back, kerb), hi: model ? row.hi : Math.max(back, kerb) };
+  if (model) fitLineFormation(train, step.x, row);
+  train.userData.tokyoLine = { index: row.index, home, step: step.toArray(), at: 0, lo: row.lo, hi: row.hi };
   train.visible = false;
   return prop;
 }
