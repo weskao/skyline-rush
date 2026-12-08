@@ -1,3 +1,4 @@
+import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts';
 import * as THREE from 'three';
 import { RACE_TRACKS } from './game.js';
 import { trackPoint, trackFrame } from './track-paths.ts';
@@ -103,8 +104,9 @@ export function createWorldTourScene(scene,vehicles){
   const stripeMat=new THREE.MeshBasicMaterial({color:'#d2cbb6',toneMapped:true});stripeMat.userData.noWetReflection=true;
   const shoulderMat=new THREE.MeshStandardMaterial({color:'#727c79',roughness:.97,metalness:0});
   const roadEdges=new THREE.InstancedMesh(cube,glowMat,ROWS*2);
-  let pavingTile=null;
+  let pavingTile=null, taipeiPavingTile=null;
   const shoulders=new THREE.InstancedMesh(cube,shoulderMat,ROWS*2);
+  shoulders.name='World Tour sidewalk';
   const laneMarks=new THREE.InstancedMesh(cube,stripeMat,ROWS*3);
   const skyline=new THREE.InstancedMesh(cube,architectureMat,94);
   const windows=new THREE.InstancedMesh(cube,windowMat,94*3);
@@ -258,10 +260,11 @@ export function createWorldTourScene(scene,vehicles){
     roadMat.roughness=ROAD_CHARACTER[id].roughness;roadMat.metalness=ROAD_CHARACTER[id].metalness;
     glowMat.color.set(ROAD_CHARACTER[id].edge);
     stripeMat.color.set(ROAD_CHARACTER[id].lane);
-    shoulderMat.map=id==='tokyo' ? (pavingTile ??= createTokyoPavingTile()) : null;
-    shoulderMat.roughnessMap=shoulderMat.map;
+    shoulderMat.map=id==='tokyo' ? (pavingTile ??= createTokyoPavingTile())
+      : id==='taipei' ? (taipeiPavingTile ??= createTaipeiSidewalkTile()) : null;
+    shoulderMat.roughnessMap=id==='tokyo' ? shoulderMat.map : null;
     shoulderMat.needsUpdate=true;
-    shoulderMat.color.set(ROAD_CHARACTER[id].shoulder);
+    shoulderMat.color.set(id==='taipei'?'#ffffff':ROAD_CHARACTER[id].shoulder);
     portalMat.color.set(id==='cosmic'?'#688b9a':id==='tokyo'?'#55c6d7':'#9b9587');
     portalSecondary.color.set(id==='cosmic'?'#8b819f':id==='tokyo'?'#dd83c5':'#aa9b83');
     glassMat.color.set(ROAD_CHARACTER[id].edge);
@@ -346,8 +349,8 @@ export function createWorldTourScene(scene,vehicles){
           const n=i*2+(side===1?1:0);
           if(roadEdges.visible)instance(roadEdges,n,id,s+STEP*.5,side*11.8,.24,
             [character==='mountain'?.25:.16,.14,STEP],origin,edgeFrame);
-          instance(shoulders,n,id,s+STEP*.5,side*13.5,-.22,
-            [character==='orbital'?2.5:3.2,.42,STEP],origin,edgeFrame);
+          instance(shoulders,n,id,s+STEP*.5,side*(id==='taipei'?15.3:13.5),-.22,
+            [id==='taipei'?6.8:character==='orbital'?2.5:3.2,.42,STEP],origin,edgeFrame);
         }
         if(laneMarks.visible)placeWorldTourLaneMarks(laneMarks,instance,id,character,i,s,origin,ROWS,STEP);
       }
@@ -425,6 +428,7 @@ export function createWorldTourScene(scene,vehicles){
     dispose(){
       branchRoad?.dispose();detachTokyo();motion.dispose();clearHeroes();clearChunks();kit.dispose();tunnelKit.dispose();group.removeFromParent();
       geometry.dispose();roadMat.dispose();glowMat.dispose();architectureMat.dispose();windowMat.dispose();terrainMat.dispose();stripeMat.dispose();shoulderMat.dispose();
+      taipeiPavingTile?.dispose();
       pavingTile?.dispose();paintAtlas?.dispose();crosswalk.dispose();tokyoPaint.dispose();roadEdges.dispose();shoulders.dispose();laneMarks.dispose();skyline.dispose();windows.dispose();terrain.dispose();asteroids.dispose();
       water.geometry.dispose();water.material.dispose();starGeo.dispose();stars.material.dispose();portalGeo.dispose();portalMat.dispose();portalSecondary.dispose();glassMat.dispose();sideGlass.dispose();ceilingGlass.dispose();
     },
