@@ -13,9 +13,9 @@ interface RoadMeshes {
   surfaceMarks: InstancedMesh;
 }
 
-export const CLASSIC_ROAD_STEP = 12;
+export const CLASSIC_ROAD_STEP = 12, CLASSIC_ROAD_HALF = 12;
 export const CLASSIC_CURB = Object.freeze({ lateral: 12.4, centreY: .38, width: .55, height: .76 });
-const STEP = CLASSIC_ROAD_STEP, ROAD_HALF = 12;
+const STEP = CLASSIC_ROAD_STEP, ROAD_HALF = CLASSIC_ROAD_HALF;
 
 /** Snap authored section boundaries once per build; roadside dressing shares the curb's exact rows. */
 export function classicRoadBoundaries(sections: readonly Section[]): ReadonlyMap<number,number> {

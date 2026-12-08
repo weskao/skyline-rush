@@ -30,6 +30,8 @@ for (const track of Object.keys(TRACK_DETAIL_STATIONS)) {
   }
   if (binary.length > 850_000 || doc.images?.length) throw Error(id + ' exceeds byte or texture budget');
   const command = `blender --background --factory-startup --python ${src}/build.py`;
+  const packed = (doc.extensionsRequired ?? []).includes('EXT_meshopt_compression');
+  const commands = packed ? [command, `node scripts/compress-track-atlas-glb.mjs --write ${track}`] : [command];
   specs[id] = {
     id, url, source: {
       master: `${src}/${id}.blend`, script: `${src}/build.py`,
@@ -37,10 +39,10 @@ for (const track of Object.keys(TRACK_DETAIL_STATIONS)) {
     },
     glb: { sha256: hash(binary), bytes: binary.length },
     license: { id: 'owned', creator: 'Skyline Rush project' },
-    provenance: { blender: '4.3.2', exporter: '4.3.47', gltfTransform: '4.5.1', commands: [command] },
+    provenance: { blender: '4.3.2', exporter: '4.3.47', gltfTransform: '4.5.1', commands },
     nodes: Array.from({ length: 4 }, (_, i) => 'station_' + i),
     materials: doc.materials.map(mat => mat.name), lods: [], fallback: 'procedural-scenery',
-    decoders: (doc.extensionsRequired ?? []).includes('EXT_meshopt_compression') ? ['meshopt'] : [],
+    decoders: packed ? ['meshopt'] : [],
     budgets: { triangles, bytes: 850_000, textureMaxPx: 0 },
   };
 }

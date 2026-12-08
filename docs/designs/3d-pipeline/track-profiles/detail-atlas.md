@@ -62,3 +62,9 @@
 ## 實機驗收
 
 用同一裝置、瀏覽器、畫質、FPS 上限與賽道路線，分別跑 `develop` 和本分支。用現有 [效能量測方式](../../../performance/README.md) 的 `?perf=deep&seed=12345` 保存 draw calls、三角形和 p95 幀間隔。須實際駕駛，包含彎道、跳台、落地、支線與重進賽道；軟體 WebGL 的靜止測點只用來定位畫面問題，不用來推斷手機散熱。
+
+## GLB 載入大小
+
+山岳、海岸天際、星際、暴雨都市和台北的五個 GLB 用既有 Meshopt 解碼器無損包裝，合計約 1.84 MB → 0.60 MB；即使另加 gzip，合計約 234 KB → 156 KB。只採用對兩種傳輸都更小的候選。打包前後核對材質、節點、頂點、法線、顏色、三角面和繞序；不量化，也不更動繪製批次、碰撞、原 Blender 檔或既有低畫質不下載的規則。
+
+從 Blender 重匯出後，在專案根目錄執行 `node scripts/compress-track-atlas-glb.mjs --write`，再跑 `node scripts/write-track-atlas-manifest.mjs` 更新離線資產的校驗資料。拿掉 `--write` 只會檢視大小，不寫檔。
