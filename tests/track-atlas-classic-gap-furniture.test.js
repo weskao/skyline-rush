@@ -32,3 +32,24 @@ test('generic supports and lights do not hang across the Canyon bridge opening',
     }
   } finally {pillars.dispose();poles.dispose();lamps.dispose();geo.dispose();material.dispose();}
 });
+
+test('a Coast lamp stays with its post when its absolute station moves to a different pool slot',()=>{
+  const geo=new BoxGeometry(),material=new MeshBasicMaterial();
+  const pillars=new InstancedMesh(geo,material,40),poles=new InstancedMesh(geo,material,48),lamps=new InstancedMesh(geo,material,24);
+  const m=new Matrix4(),p=new Vector3();
+  const put=(mesh,i,x,y,z,w,h,d)=>{mesh.setMatrixAt(i,m.makeScale(w,h,d).setPosition(x,y,z));};
+  const point=(s,x,y)=>[x,y,-s];
+  const sample=(origin,slot)=>{
+    updateClassicRoadFurniture(pillars,poles,lamps,'coast',[],origin,point,undefined,put);
+    return [lamps, poles].map((mesh,j)=>{
+      mesh.getMatrixAt(j?slot*2:slot,m);
+      return p.setFromMatrixPosition(m).toArray();
+    });
+  };
+  try{
+    // The 600 m lamp should stay on the left whether it owns slot 2 or slot 1.
+    const a=sample(540,2),b=sample(600,1);
+    assert.deepEqual(a,b);
+    assert.ok(b.every(([x,y,z])=>x<0 && y>0 && z===-600));
+  }finally{pillars.dispose();poles.dispose();lamps.dispose();geo.dispose();material.dispose();}
+});

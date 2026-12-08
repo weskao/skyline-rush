@@ -14,7 +14,9 @@ const spacing = Number(process.env.ATLAS_SWEEP_M ?? 0);
 const sweepOnly = process.env.ATLAS_SWEEP_ONLY === '1';
 const maskCar = process.env.ATLAS_MASK_CAR === '1';
 const checkGround = process.env.ATLAS_CHECK_GROUND === '1';
+const lane = Number(process.env.ATLAS_SWEEP_LANE_M ?? 0);
 if (!Number.isInteger(spacing) || spacing < 0 || (spacing > 0 && spacing < 25) || (sweepOnly && !spacing)) throw Error('Invalid atlas sweep spacing');
+if (!Number.isFinite(lane) || Math.abs(lane)>9 || (lane!==0 && (!spacing || driveDune))) throw Error('Invalid atlas lane offset');
 const quality = process.env.ATLAS_QUALITY ?? 'medium';
 const altitude = Number(process.env.ATLAS_ALTITUDE ?? 0);
 const view = process.env.ATLAS_VIEW ?? 'desktop';
@@ -38,7 +40,13 @@ try {
     page.on('console', message => { if (message.type() === 'error' && message.text().startsWith('THREE.')) errors.push(message.text()); });
     try {
       await page.goto(server.resolvedUrls.local[0] + 'tests/fixtures/track-atlas-run.html');
-      await page.waitForFunction(() => window.atlasReady);
+      // A fresh Vite optimization can reload the first page before its module is ready.
+      try { await page.waitForFunction(() => window.atlasReady,{},{timeout:45000}); }
+      catch (error) {
+        if (error.name!=='TimeoutError') throw error;
+        await page.reload();
+        await page.waitForFunction(() => window.atlasReady,{},{timeout:45000});
+      }
       const rows = [];
       for (let station = 0; !driveDune && !sweepOnly && station < 4; station++) {
         const result = await page.evaluate(args => window.atlasRun(...args), [id, station, quality, altitude]);
@@ -46,8 +54,8 @@ try {
         if (output && result.mounted) await page.screenshot({ path: join(output, id + '-' + station + '.png') });
       }
       const drive = driveDune ? await page.evaluate(q => window.atlasDriveDune(q), quality) : null;
-      const sweep = spacing && !driveDune ? await page.evaluate(args => window.atlasSweep(...args), [id, quality, altitude, spacing, maskCar, checkGround]) : null;
-      const report = { id, quality, altitude, view, maskCar, checkGround, rows, sweep, drive, errors };
+      const sweep = spacing && !driveDune ? await page.evaluate(args => window.atlasSweep(...args), [id, quality, altitude, spacing, maskCar, checkGround, lane]) : null;
+      const report = { id, quality, altitude, view, maskCar, checkGround, lane, rows, sweep, drive, errors };
       summary.push(report);
       if (output) await writeFile(join(output, id + '.json'), JSON.stringify(report, null, 2));
       console.log(id, JSON.stringify({ mounted: rows.filter(x=>x.mounted).length, framed:rows.filter(x=>x.inFrustum).length,

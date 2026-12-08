@@ -61,6 +61,8 @@
 
 - `ATLAS_CHECK_GROUND=1 ATLAS_SWEEP_M=350 ATLAS_SWEEP_ONLY=1 node scripts/verify-track-atlas-browser.mjs` 檢查地面鏡位：從每顆車輪的輪心上方 7.5–55 cm 探測可見道路和地形。峽谷天橋、台北古都與熔火天脊共 89 個地面鏡位、356 次探測，未見地面穿到輪心上方。此檢查只找明顯陷入地表的情況，不等於真實輪胎接觸或碰撞回歸。
 
+- 地面抽檢可另設 `ATLAS_SWEEP_LANE_M=-8` 或 `8`，在左、右車道分開檢查，而不是只看道路中心。結果記下實際橫向偏移；可用 `ATLAS_VIEW=landscape` 搭配橫向手機鏡頭。
+
 ## 實機驗收
 
 用同一裝置、瀏覽器、畫質、FPS 上限與賽道路線，分別跑 `develop` 和本分支。用現有 [效能量測方式](../../../performance/README.md) 的 `?perf=deep&seed=12345` 保存 draw calls、三角形和 p95 幀間隔。須實際駕駛，包含彎道、跳台、落地、支線與重進賽道；軟體 WebGL 的靜止測點只用來定位畫面問題，不用來推斷手機散熱。

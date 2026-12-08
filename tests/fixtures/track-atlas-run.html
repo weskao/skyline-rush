@@ -70,9 +70,9 @@ function prepareRace(id,quality) {
     race.phase='racing';
   }
 }
-function poseAt(s, altitude, branch) {
+function poseAt(s, altitude, branch, lane=0) {
   const t=race.course;
-  Object.assign(race.player,{distance:s,x:0,speed:25,altitude,miniBoost:0});
+  Object.assign(race.player,{distance:s,x:lane,speed:25,altitude,miniBoost:0});
   race.elapsed=s/45;
   if(t) {
     if (branch) {
@@ -110,7 +110,7 @@ function wheelIntrusions() {
   }
   return {wheels:wheels.length,surfaces:surfaces.length,hits};
 }
-window.atlasSweep=async(id, quality, altitude, spacing, maskCar, checkGround)=>{
+window.atlasSweep=async(id, quality, altitude, spacing, maskCar, checkGround, lane=0)=>{
   prepareRace(id,quality);
   const plans=atlasPlans(id);
   const first=plans[0][0].metres;
@@ -155,10 +155,10 @@ window.atlasSweep=async(id, quality, altitude, spacing, maskCar, checkGround)=>{
     }
   }
   const seenStations=new Set();
-  const checks={sampled:0,branches:branchSamples.length,inCamera:0,atlasFrames:0,centerBlocked:0,minCarPixels:null,maxLostCarPixels:0,wheelChecks:0,wheelIntrusions:0,callsMax:0,failures:[]};
+  const checks={lane,sampled:0,branches:branchSamples.length,inCamera:0,atlasFrames:0,centerBlocked:0,minCarPixels:null,maxLostCarPixels:0,wheelChecks:0,wheelIntrusions:0,callsMax:0,failures:[]};
   for(const {s,branch} of [...groundSamples,...branchSamples]){
     const location=branch?{s,edge:branch.edge,local:branch.local}:{s};
-    poseAt(s,altitude,branch);
+    poseAt(s,altitude,branch,lane);
     world.resetRaceCamera(); // The next frame snaps to its chase pose; no camera easing to settle.
     const frame=world.render(race,1/60,2,{throttle:true});
     checks.sampled++;
