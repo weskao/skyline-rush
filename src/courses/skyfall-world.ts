@@ -9,6 +9,7 @@ import {
 import { createRoadRunout } from '../road-runout.ts';
 import { addSkyfallCableBridge } from './skyfall-bridge-dressing.ts';
 import { constrainSkyfallIslandY } from './skyfall-island-clearance.ts';
+import { addSkyfallGapPlinths } from './skyfall-gap-plinths.ts';
 
 type Tier = 'low' | 'medium' | 'high';
 const framePoint = (f: SkyfallFrame, lateral = 0, height = 0) => new THREE.Vector3(
@@ -292,6 +293,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
       addFloatingIslands(chunk, quality, edgeId, start, end);
       addRealObstacles(chunk, edgeId, start, end);
       addLandingGuides(chunk, edgeId, start, end);
+      addSkyfallGapPlinths(chunk, edgeId, start, end);
       group.add(chunk);
       chunks.set(key, chunk);
     }

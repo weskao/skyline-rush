@@ -89,7 +89,7 @@
 | 海岸天際 | [迎風岬與背風灣](../../../../assets-src/track-atlas-coastal/coastal-headland-bay-race.blend) | 雙側地形及終點後緩衝 |
 | 星際軌道 | [軌道站外殼](../../../../assets-src/track-atlas-cosmic/cosmic-orbital-shell.blend)、[對接門](../../../../assets-src/track-atlas-cosmic/cosmic-docking-frames.blend) | 三段外牆、終點前後兩座門 |
 | 沙暴裂谷 | [砂岩鰭](../../../../assets-src/track-atlas-dune-tempest/dune-tempest-runtime-fins.blend)、[擋砂護牆](../../../../assets-src/track-atlas-dune-tempest/dune-tempest-runtime-cut-barriers.blend) | 已接地的分層岩件與兩段路肩護牆 |
-| 浮空群島 | [崖口與流水面](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-cascades.blend)、[斜拉橋](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-cable-bridge.blend) | 三處瀑布與約 5.7 km 的斜拉橋 |
+| 浮空群島 | [崖口與流水面](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-cascades.blend)、[斜拉橋](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-cable-bridge.blend)、[起降崖面](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-flight-cliffs.blend) | 三處瀑布、斜拉橋及六個起降崖面 |
 | 霓虹暴雨都市 | [變電站](../../../../assets-src/track-atlas-stormline-megacity/stormline-runtime-substations.blend) | 終段兩區；基本／高畫質細件分開 |
 | 雨林失落神殿 | [守護神殿](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-guardian-race.blend) | 階梯、柱廊及守護像，共 30 件 |
 | 熔火天脊 | [玄武岩岸](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-basalt.blend) | 起跑段兩側節理 |
