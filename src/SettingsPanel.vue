@@ -67,7 +67,7 @@ const AUDIO_CHANNELS = [{ kind: 'music', label: 'Music' }, { kind: 'sfx', label:
               </div>
             </template>
             <div v-else class="settings-language-choice dialog-interior-card">
-              <MotorsportArtIcon name="language" fallback="文" />
+              <MotorsportArtIcon name="language" fallback="◎" />
               <slot name="language" />
             </div>
           </section>

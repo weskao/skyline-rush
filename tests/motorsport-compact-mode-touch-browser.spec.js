@@ -38,7 +38,7 @@ for (const locale of ['en', 'zh-TW']) {
     await page.addInitScript(value => localStorage.setItem('skyline-rush-locale', value), locale);
     await gotoHome(page);
     const mode = page.locator('#lobby-modes-toggle');
-    const setup = page.locator('#lobby-mode-options');
+    const setup = page.locator('#lobby-mode-options .mode-gallery-layout');
     const back = page.locator('#mode-gallery-back');
     const custom = 'button[data-race-mode="custom"]';
     const eventLab = 'button[data-race-mode="eventlab"]';

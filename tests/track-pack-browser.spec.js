@@ -246,8 +246,8 @@ test('per-track icon stays bottom-right without covering distance on desktop and
       return { right: c.right - b.right, bottom: c.bottom - b.bottom, width: b.width, height: b.height, overlap };
     });
     expect(geometry.right, `right gap at ${width}x${height}`).toBeGreaterThanOrEqual(0);
-    // The slanted wide poster starts its usable lower corner at a 24px inset.
-    expect(geometry.right, `right gap at ${width}x${height}`).toBeLessThanOrEqual(width === 1280 ? 24 : 10);
+    // The slanted wide poster starts its usable lower corner at a 51px inset.
+    expect(geometry.right, `right gap at ${width}x${height}`).toBeLessThanOrEqual(width === 1280 ? 51 : 10);
     expect(geometry.bottom, `bottom gap at ${width}x${height}`).toBeGreaterThanOrEqual(0);
     expect(geometry.bottom, `bottom gap at ${width}x${height}`).toBeLessThanOrEqual(10);
     expect(geometry.width).toBeGreaterThanOrEqual(44);

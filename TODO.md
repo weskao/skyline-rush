@@ -7216,3 +7216,10 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 
 ### 完整回歸：首頁車輛隨視窗重排
 - [x] 桌面縮放時，自動鏡頭與首頁版面同一幀重排，避免車輛暫時移到左側簡報後面。1280、1366、1440、1920px Chromium 驗證可見車體不超出畫面，與左側簡報保留至少 24px；保留手動切換鏡頭、車庫與進入比賽。
+
+### 2026-12-08 CI regression follow-up (run 47960612256)
+
+- [x] Local unit suite: 4,312 passed, 4 existing skips, 0 failures; typecheck and build passed before the final browser-test adjustments.
+- [x] Correct the shared visible mode-toggle lookup; standalone landscape-notch, forced-colors and low-quality paint-preview browser checks passed locally.
+- [ ] Re-run all 16 browser shards on the new HEAD; verify the revised UI contracts, lazy paint preview, locale, pause and menu flows without skipping tests.
+- [ ] Resolve remaining original-run failures: Home hero/floor light and dock clearance; desktop Garage/track poster framing and native teaser density; track swipe/rotation; HUD overlap, toast and touch sprint; tutorial tilt/prompt; startup badge, results disclosure and Crimson GT selection. Reassess each against the approved design and require real-browser evidence.

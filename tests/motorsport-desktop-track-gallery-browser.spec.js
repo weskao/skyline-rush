@@ -50,7 +50,7 @@ test('desktop track gallery presents large art above a fixed bottom briefing', a
   expect(cta.height).toBeGreaterThanOrEqual(44);
   await expect(art).toHaveAttribute('src', /track-teasers\/coast\.jpg$/);
   await expect(chooser.locator('#track-choose-brief')).toHaveText(/Dusk coast/);
-  await expect(coast.locator('.track-preview')).toHaveCSS('clip-path', /^polygon/);
+  await expect(coast.locator('.track-preview')).toHaveCSS('clip-path', /^(polygon|shape)\(/);
   await expect(coast).toHaveCSS('clip-path', 'none');
   const posterRim = (card) => card.evaluate(button => getComputedStyle(button, '::before').backgroundImage);
   expect(await posterRim(coast)).toMatch(/255, 173, 64/);

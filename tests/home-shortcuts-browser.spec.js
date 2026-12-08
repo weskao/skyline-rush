@@ -101,7 +101,7 @@ test('the medal chip shows the tally and opens History at the medals', async ({ 
   await page.addInitScript(() => localStorage.setItem('skyline-rush-medals', JSON.stringify({ 'first-win': '2026-10-01T00:00:00.000Z' })));
   await page.goto('/');
   const chip = page.locator('#medal-chip');
-  await expect(chip).toHaveText('1/4');
+  await expect(chip.locator('#medal-count')).toHaveText('1/4');
   await expect(chip).toHaveAccessibleName('1 of 4 medals awarded.');
   await chip.click();
   await expect(page.locator('#history-screen')).toBeVisible();

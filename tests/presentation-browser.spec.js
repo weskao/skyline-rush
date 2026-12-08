@@ -27,7 +27,7 @@ for (const [name, viewport, hasTouch] of [
     await open(page);
     await expect(racePreviews(page)).toHaveCount(Object.keys(RACE_TRACKS).length);
     await openLobbyTracks(page);
-    await expect(page.locator('#track-chooser')).toHaveCSS('animation-name', 'chooser-in');
+    await expect(page.locator('#track-chooser')).toHaveCSS('animation-name', 'motorsport-menu-shell');
     const preview = racePreviews(page).first();
     await expect(preview).toHaveAttribute('data-visible', 'true');
     // The redesigned chooser uses a static teaser; only the finite dialog entry animates.

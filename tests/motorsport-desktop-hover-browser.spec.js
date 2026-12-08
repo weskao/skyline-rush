@@ -6,7 +6,7 @@ import { ciTimeout } from './helpers/ci.js';
 const paint = (button, pseudo) => button.evaluate((node, layer) => {
   const s = getComputedStyle(node, layer);
   return { border: s.borderColor, background: s.background, shadow: s.boxShadow, color: s.color,
-    transform: s.transform, clip: s.clipPath, outline: s.outlineStyle, transition: s.transitionDuration };
+    transform: s.transform, clip: s.clipPath, outline: s.outlineStyle, filter: s.filter, transition: s.transitionDuration };
 }, pseudo);
 
 async function checkHover(page, button, { pseudo = null, change = 'border' } = {}) {
@@ -55,7 +55,8 @@ test.describe('desktop mouse feedback', () => {
 
     await openGarage(page);
     const garage = page.locator('#garage-screen');
-    await checkHover(page, garage.locator('.garage-section-nav button[aria-pressed="false"]:visible').first());
+    // The showroom navigation uses its bevel pseudo-element, not a rectangular border.
+    await checkHover(page, garage.locator('.garage-section-nav button[aria-pressed="false"]:visible').first(), { pseudo: '::before', change: 'filter' });
     await garage.locator('#garage-studio-open').click();
     await checkHover(page, garage.locator('#garage-zoom-in'));
   });

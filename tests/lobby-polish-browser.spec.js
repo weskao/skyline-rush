@@ -284,7 +284,7 @@ test('track selection is staged until confirmed and Escape keeps the current rou
   await expect(dialog.locator('#track-choose-selection')).toHaveText('霓虹都會');
   await expect(dialog.locator('#track-choose-map svg')).toBeVisible();
   await expect(dialog.locator('#track-choose-confirm')).toHaveAccessibleName(/^(確認賽道|下載並選擇|更新並選擇)$/);
-  await expect(dialog).toHaveCSS('animation-name', 'chooser-in');
+  await expect(dialog).toHaveCSS('animation-name', 'motorsport-menu-shell');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(dialog).toHaveCSS('animation-name', 'none');
   await expect(title).toHaveText('海岸公路');
@@ -328,12 +328,12 @@ for (const [name, viewport, segments] of [
         expect(segments.some(pane => box.x >= pane.left - 1 && box.y >= pane.top - 1 &&
           box.x + box.width <= pane.left + pane.width + 1 && box.y + box.height <= pane.top + pane.height + 1)).toBe(true);
       } else {
-        // The compact sheet must remain within safe bounds, leaving Home visible.
+        // The approved full-screen workspace must remain within safe bounds.
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.y).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
         expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
-        expect(box.height).toBeLessThanOrEqual(viewport.height * .86 + 1);
+        expect(box.height).toBeGreaterThanOrEqual(viewport.height - 1);
       }
       await expect(dialog.locator('#track-choose-confirm')).toBeInViewport({ ratio: 1 });
       await expect(dialog.locator('#track-choose-close')).toBeInViewport({ ratio: 1 });

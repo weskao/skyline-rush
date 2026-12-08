@@ -186,7 +186,7 @@ test('tall portrait lobby uses a compact briefing and a separate icon navigation
   const modes = page.locator('#lobby-modes-toggle');
   await modes.click();
   const modeOptions = page.locator('#lobby-mode-options');
-  const current = modeOptions.locator('button[aria-pressed="true"]');
+  const current = modeOptions.locator('button[data-race-mode][aria-pressed="true"]');
   await expect(current).toBeInViewport({ ratio: .75 });
   expect((await current.boundingBox()).height).toBeGreaterThanOrEqual(44);
   expect((await modeOptions.boundingBox()).width).toBe(390);

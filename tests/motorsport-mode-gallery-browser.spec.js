@@ -136,7 +136,9 @@ for (const { width, height, locale } of [
     await classic.focus();
     await page.keyboard.press('ArrowRight');
     await expect(featuredEndless).toBeFocused();
-    await expect(featuredEndless).toHaveCSS('outline-style', 'solid');
+    // The approved focus ring is inside the angled face, independent of selection.
+    await expect.poll(() => featuredEndless.evaluate(el => getComputedStyle(el, '::after').boxShadow)).toContain('inset');
+    await expect(featuredEndless).toHaveCSS('outline-style', 'none');
     await expect(featuredEndless).toHaveAttribute('aria-pressed', 'false');
     expect(await inset(classic)).toBe('3px');
     expect(await inset(featuredEndless)).toBe('2px');

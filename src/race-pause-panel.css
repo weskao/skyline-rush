@@ -19,7 +19,7 @@ body[data-phase="paused"]:not([data-tutorial]) #race-overlay #again-button > spa
   body[data-phase="paused"]:not([data-tutorial], [data-fold-axis]) #race-overlay #pause-overlay-close:not([hidden]) {
     display: grid;
     position: absolute;
-    inset: -15px -25px auto auto;
+    inset: -15px 0 auto auto;
     z-index: 1;
   }
   body[data-phase="paused"]:not([data-tutorial], [data-fold-axis]) #race-overlay .overlay-route {
