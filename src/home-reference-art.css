@@ -191,11 +191,7 @@ body.airflow-active[data-phase="ready"] #intro #start-button > span { line-heigh
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active):has(#world[data-home-showroom="desktop"]) #intro.lobby-compact #daily-card {
     border-inline-start-color: #c7954d;
     border-block-start-color: #a67849;
-    background:
-      radial-gradient(ellipse at 100% 0%, #a263333f, transparent 72%),
-      linear-gradient(90deg, #1a1b2a 4%, #211e2c 38%, #24213077 72%, #141724a8),
-      url('/feature-assets/race-lobby/daily-grid@3x.webp') right 48px center / 144px 48px no-repeat,
-      #1e1925;
+    background: var(--motorsport-glass-background, #1e1925);
     box-shadow: inset 0 1px #ffdaa858, inset 0 -3px #110d15b0, 0 7px 16px #08071173;
   }
 }
@@ -204,7 +200,7 @@ body.airflow-active[data-phase="ready"] #intro #start-button > span { line-heigh
 @media (min-width: 360px) and (max-width: 418px) and (min-height: 800px) and (orientation: portrait) and (forced-colors: none) {
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active):has(#world[data-home-showroom="active"]) #intro.lobby-compact #lobby-modes-toggle[aria-expanded="false"] {
     position: relative; isolation: isolate;
-    background: linear-gradient(145deg, #182b3d, #101e31 65%, #101d2d);
+    background: var(--motorsport-glass-face, #101e31);
     border-block-start-color: #899bab;
     box-shadow: inset 0 1px 0 #edf5ff75, inset 0 -2px #030910be;
   }
@@ -540,6 +536,36 @@ body.airflow-active[data-phase="ready"] #intro #start-button > span { line-heigh
           repeating-conic-gradient(from 0deg, #fb881a7d 0% 25%, #711a123d 0% 50%) left center / 22px 20px,
           linear-gradient(138deg, #ff8f13, #c74303 62%, #ac3502);
       }
+    }
+  }
+}
+
+/* Home maps only the artwork and local fallbacks to the reusable face.
+   Blur never covers the shared dock, Start, or the Garage NEW overlay. */
+@media (forced-colors: none) {
+  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact {
+    & .motorsport-glass-surface {
+      --home-action-steel: var(--motorsport-glass-face);
+      --home-action-light: var(--motorsport-glass-light);
+      --home-action-rim: var(--motorsport-glass-rim);
+      --home-action-rim-deep: var(--motorsport-glass-heel);
+      -webkit-backdrop-filter: var(--motorsport-glass-filter);
+      backdrop-filter: var(--motorsport-glass-filter);
+    }
+    & .lobby-race-heading { background: var(--motorsport-glass-face); }
+    & #lobby-tracks-toggle > span {
+      background: linear-gradient(160deg, #2d4d67d4, #102438d9);
+      text-shadow: 0 1px 2px #020811;
+    }
+    & :is(#lobby-modes-toggle, #daily-card) {
+      --motorsport-glass-background: var(--motorsport-glass-veil), var(--home-action-illustration, none), var(--motorsport-glass-face);
+      background: var(--motorsport-glass-background);
+    }
+    & #lobby-modes-toggle {
+      --home-action-illustration: url('/feature-assets/race-lobby/mode-checkered@3x.webp') right 14px center / 144px 48px no-repeat;
+    }
+    & #daily-card {
+      --home-action-illustration: url('/feature-assets/race-lobby/daily-grid@3x.webp') right 48px center / 144px 48px no-repeat;
     }
   }
 }

@@ -112,6 +112,36 @@ for (const { name, viewport, locale, axis, panes } of namedViewports) {
         expect([rim, radius, face]).toEqual([family.skin[0].rim, family.skin[0].radius, family.skin[0].face]);
         if (inline) expect(inline).toBeGreaterThanOrEqual(44);
       }
+      const glass = await page.locator('#intro').evaluate(intro => {
+        const supported = CSS.supports('backdrop-filter', 'blur(5px)') || CSS.supports('-webkit-backdrop-filter', 'blur(5px)');
+        const faces = [...intro.querySelectorAll('.lobby-race-heading, #lobby-modes-toggle, #daily-card, .intro-actions :is(.garage-button, .history-button, .practice-button)')];
+        return {
+          supported,
+          faces: faces.filter(face => face.getClientRects().length).map(face => [face.id || face.className, getComputedStyle(face).backdropFilter]),
+          badge: intro.querySelector('#garage-button .garage-new-tag')?.textContent.trim(),
+          start: getComputedStyle(intro.querySelector('#start-button')).backdropFilter,
+        };
+      });
+      expect(glass.badge).toBe('NEW');
+      await expect(page.locator('#garage-button .garage-new-tag')).toBeVisible();
+      expect(glass.start).toBe('none');
+      if (glass.supported) {
+        expect(glass.faces.length).toBeGreaterThanOrEqual(5);
+        for (const [face, filter] of glass.faces) expect(filter, face).toContain('blur(5px)');
+        expect(family.skin[0].face).toMatch(/rgba?\([^)]*(?:0\.\d+)[^)]*\)/);
+      }
+      if (name === 'desktop' || name === 'phone-portrait') {
+        const media = await page.context().newCDPSession(page);
+        await media.send('Emulation.setEmulatedMedia', { features: [
+          { name: 'prefers-reduced-transparency', value: 'reduce' },
+          { name: 'prefers-reduced-motion', value: 'reduce' },
+        ] });
+        expect(await page.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce)').matches)).toBe(true);
+        const fallback = page.locator('#garage-button');
+        await expect(fallback).toHaveCSS('backdrop-filter', 'none');
+        await expect(fallback.locator('.garage-new-tag')).toBeVisible();
+        await media.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+      }
       await start.focus();
       await expect(start).toBeFocused();
       if (name === 'desktop' || name === 'phone-portrait') {

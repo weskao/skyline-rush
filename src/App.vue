@@ -56,6 +56,7 @@ import PhotoStudio from './PhotoStudio.vue';
 import RouteMapPreview from './RouteMapPreview.vue';
 import './motorsport-surfaces.css';
 import './home-concept.css';
+import './motorsport-glass.css';
 import './home-reference-art.css';
 import './motorsport-reference-finish.css';
 import './reference-speed-face.css';
@@ -159,7 +160,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
       </div>
       <div data-scroll-cue="overlay" class="lobby-setup">
       <a class="intro-wordmark" href="#intro" aria-label="Skyline Rush home" data-i18n-aria-label="nav.home"><svg viewBox="0 0 38 38" fill="none" aria-hidden="true"><path :d="LOGO_PATH" stroke="currentColor" stroke-width="3"/></svg><BrandWordmark surface="lobby" /></a>
-      <div class="lobby-race-heading">
+      <div class="lobby-race-heading motorsport-glass-surface">
         <img id="lobby-hero-art" alt="" decoding="async" />
         <button type="button" class="track-route-map route-preview-trigger" id="lobby-hero-map" aria-haspopup="dialog" aria-controls="route-map-preview" data-i18n-aria-label="route.zoom"></button>
         <div class="lobby-track-copy"><h1 id="intro-title"><span id="lobby-hero-track"><span id="lobby-track-name"></span></span></h1><p id="lobby-race-distance" class="lobby-race-distance"></p></div>
@@ -168,7 +169,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
       </div>
       <div class="race-mode-picker" id="race-mode-picker" role="group" aria-label="Game mode" data-i18n-aria-label="mode.heading">
         <div class="race-mode-heading">
-          <button class="lobby-picker-toggle" id="lobby-modes-toggle" type="button" aria-expanded="false" aria-controls="lobby-mode-options"><svg v-bind="ICON_ATTRS" v-html="icons.flag"></svg><span data-i18n="lobby.mode">Mode</span><strong id="lobby-mode-name"></strong></button>
+          <button class="lobby-picker-toggle motorsport-glass-surface" id="lobby-modes-toggle" type="button" aria-expanded="false" aria-controls="lobby-mode-options"><svg v-bind="ICON_ATTRS" v-html="icons.flag"></svg><span data-i18n="lobby.mode">Mode</span><strong id="lobby-mode-name"></strong></button>
           <small id="mode-description"></small>
         </div>
       </div>
@@ -246,7 +247,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
       <!-- Reserve space for the camera controls in compact layouts. -->
       <ShowcaseCameraDock />
       <Teleport to="#home-daily-dock" :disabled="!dailyInDock" defer>
-      <section class="daily-card" id="daily-card" aria-labelledby="daily-card-title">
+      <section class="daily-card motorsport-glass-surface" id="daily-card" aria-labelledby="daily-card-title">
         <span class="daily-card-icon" aria-hidden="true"><svg v-bind="ICON_ATTRS" v-html="icons.star"></svg></span>
         <div class="daily-card-copy">
           <h2 id="daily-card-title"><button type="button" id="daily-card-open" data-open-history="daily" data-i18n="daily.title" aria-describedby="daily-card-route">Daily challenge</button></h2>
@@ -269,9 +270,9 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
       </div>
       <div class="intro-actions">
         <p id="lobby-access-note" role="status" hidden></p>
-        <button type="button" class="text-button garage-button" id="garage-button"><img class="lobby-action-art" :src="`${BASE_URL}feature-assets/race-lobby/nav-garage@3x.webp`" width="24" height="24" alt="" draggable="false"><span data-i18n="nav.garage">Garage</span><span class="garage-new-tag" lang="en" aria-hidden="true">NEW</span></button>
-        <button type="button" class="text-button history-button" data-open-history><img class="lobby-action-art" :src="`${BASE_URL}feature-assets/race-lobby/nav-progress@3x.webp`" width="24" height="24" alt="" draggable="false"><span data-i18n="nav.progress">Progress</span></button>
-        <button type="button" class="text-button practice-button" id="practice-button"><img class="lobby-action-art" :src="`${BASE_URL}feature-assets/race-lobby/nav-practice@3x.webp`" width="24" height="24" alt="" draggable="false"><span data-i18n="nav.practice">Practice</span></button>
+        <button type="button" class="text-button garage-button motorsport-glass-surface" id="garage-button"><img class="lobby-action-art" :src="`${BASE_URL}feature-assets/race-lobby/nav-garage@3x.webp`" width="24" height="24" alt="" draggable="false"><span data-i18n="nav.garage">Garage</span><span class="garage-new-tag" lang="en" aria-hidden="true">NEW</span></button>
+        <button type="button" class="text-button history-button motorsport-glass-surface" data-open-history><img class="lobby-action-art" :src="`${BASE_URL}feature-assets/race-lobby/nav-progress@3x.webp`" width="24" height="24" alt="" draggable="false"><span data-i18n="nav.progress">Progress</span></button>
+        <button type="button" class="text-button practice-button motorsport-glass-surface" id="practice-button"><img class="lobby-action-art" :src="`${BASE_URL}feature-assets/race-lobby/nav-practice@3x.webp`" width="24" height="24" alt="" draggable="false"><span data-i18n="nav.practice">Practice</span></button>
         <div v-show="dailyInDock" id="home-daily-dock"></div>
         <div class="intro-primary"><button class="primary-button" id="start-button" aria-label="Start race" data-i18n-aria-label="start.race"><span data-i18n="start.race">Start race</span><svg v-bind="ICON_ATTRS"><path d="m4 4 7 8-7 8m8-16 7 8-7 8" stroke-width="2.8" /></svg></button></div>
         <span class="start-hint"><span data-i18n="start.hint">or press</span> <kbd>ENTER</kbd></span>

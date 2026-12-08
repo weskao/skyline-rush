@@ -169,7 +169,7 @@
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro #daily-card {
     position: fixed; top: calc(var(--home-header-height) + 205px); right: var(--home-edge-end);
     width: min(286px, 23vw); max-width: none; margin: 0;
-    background: var(--motorsport-panel); backdrop-filter: none;
+    background: var(--motorsport-panel); backdrop-filter: var(--motorsport-glass-filter, none);
   }
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro .daily-card-copy {
     grid-template-columns: minmax(0, 1fr);

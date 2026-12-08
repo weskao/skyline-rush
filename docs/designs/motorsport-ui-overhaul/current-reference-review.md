@@ -378,3 +378,14 @@ illustrated gear and tachometer numbers are not live gameplay values, so
 they were not added. Chromium passed all three layouts and five EMP
 checks, including forced colors, a narrower landscape and safe-area
 overrides. Captured speeds differ because these are live race views.
+
+### 2026-12-08 — Frosted Home controls
+
+The owner's Home reference uses a dark translucent face, a light steel edge,
+and inset depth. The Track, Mode and Daily tiles keep their existing artwork;
+the Garage, Progress, and Practice shortcuts use the same tint. Apply a
+static, local blur rather than blurring the enclosing layout or the rest of
+the interface. Start keeps its solid amber accent. The Garage **NEW** tag stays
+in its original top-right corner, above the face. Browsers without backdrop
+filter and environments requesting reduced transparency keep a stronger
+high-contrast face; forced colors keep the native focus and control states.
