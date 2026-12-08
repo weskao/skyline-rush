@@ -106,7 +106,11 @@ test('desktop race uses the original live gauge and outcome with a distinct resu
   await page.locator('#start-button').click();
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(60_000) });
   await expect(page.locator('#speed')).toHaveCount(1);
-  await expect(page.locator('.position-stat')).toHaveCSS('display', 'grid');
+  const [rank, clock] = await Promise.all([
+    page.locator('.position-stat > .race-place').boundingBox(), page.locator('#race-clock').boundingBox(),
+  ]);
+  expect(clock.y).toBeGreaterThanOrEqual(rank.y + rank.height - 1);
+  expect(clock.x).toBeLessThan(await page.evaluate(() => innerWidth * .15));
   const [dial, digits] = await Promise.all([page.locator('.speed-ticks').boundingBox(), page.locator('.speed-number').boundingBox()]);
   expect(dial).not.toBeNull();
   expect(digits).not.toBeNull();
@@ -117,9 +121,12 @@ test('desktop race uses the original live gauge and outcome with a distinct resu
   ]);
   expect(dial.width).toBeGreaterThanOrEqual(236);
   expect(dial.x).toBeGreaterThanOrEqual(screenWidth * .72);
-  expect(dial.y + dial.height).toBeLessThanOrEqual(energy.y);
+  // The approved desktop color cockpit stacks radar, charge, then speed
+  // along the right rail, rather than putting the radar left of the gauge.
+  expect(map.y + map.height + 5).toBeLessThanOrEqual(energy.y);
+  expect(energy.y + energy.height + 55).toBeLessThan(dial.y);
   expect(dial.x + dial.width).toBeLessThanOrEqual(energy.x + energy.width + 1);
-  expect(dial.x).toBeGreaterThanOrEqual(map.x + map.width + 12);
+  expect(map.x).toBeGreaterThan(screenWidth * .72);
   expect(map.y + map.height).toBeLessThanOrEqual(await page.evaluate(() => innerHeight));
   await page.evaluate(() => {
     const race = window.gameplay.race;

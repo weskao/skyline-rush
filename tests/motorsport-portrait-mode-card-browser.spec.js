@@ -9,18 +9,26 @@ test('the portrait Home mode card paints the racing motif without changing its c
   await waitForHome(page);
   await expect(page.locator('#world')).toHaveAttribute('data-home-showroom', 'active', { timeout: ciTimeout(12_000) });
   const mode = page.locator('#lobby-modes-toggle');
-  await expect(mode).toHaveCSS('background-image', /linear-gradient\(112deg/, { timeout: ciTimeout(3_000) });
-  await expect(mode).toHaveCSS('background-size', /144px 48px/);
-  await expect(mode).toHaveCSS('background-blend-mode', /screen/);
+  const motif = () => mode.evaluate(el => {
+    const paint = getComputedStyle(el, '::before');
+    return { art: paint.backgroundImage, size: paint.backgroundSize, mask: paint.maskImage, pointer: paint.pointerEvents };
+  });
+  await expect(mode).toHaveCSS('background-image', /linear-gradient\(145deg/, { timeout: ciTimeout(3_000) });
+  await expect.poll(motif).toEqual({
+    art: expect.stringContaining('mode-checkered@3x.webp'),
+    size: '144px 48px',
+    mask: expect.stringMatching(/linear-gradient.*linear-gradient/),
+    pointer: 'none',
+  });
   await expect(mode).toBeInViewport({ ratio: 1 });
   expect((await mode.boundingBox()).height).toBeGreaterThanOrEqual(70);
   await expect.poll(() => dressedAs(page), { timeout: ciTimeout(20_000) }).toBe(HERO_MODEL);
   await page.screenshot({ path: info.outputPath('portrait-live-mode-card.png'), scale: 'css' });
   await mode.tap();
   await expect(mode).toHaveAttribute('aria-expanded', 'true');
-  await expect(mode).not.toHaveCSS('background-image', /linear-gradient\(112deg/);
+  await expect.poll(async () => (await motif()).art).not.toContain('mode-checkered@3x.webp');
   await page.locator('#mode-gallery-back').tap();
   await expect(mode).toHaveAttribute('aria-expanded', 'false');
   await page.setViewportSize({ width: 844, height: 390 });
-  await expect(mode).not.toHaveCSS('background-image', /linear-gradient\(112deg/);
+  await expect.poll(async () => (await motif()).art).not.toContain('mode-checkered@3x.webp');
 });

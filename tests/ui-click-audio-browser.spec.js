@@ -1,4 +1,5 @@
 import { expect, gotoHome, test } from './helpers/test.js';
+import { openLobbyModes } from './helpers/home-lobby.js';
 
 for (const [name, viewport, touch, muted] of [
   ['desktop keyboard and pointer', { width:1440, height:900 }, false, false],
@@ -44,7 +45,7 @@ for (const [name, viewport, touch, muted] of [
       await activate(mode);
       await activate('#mode-gallery-back');
       await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-      await activate('#lobby-modes-toggle');
+      await openLobbyModes(page, touch ? 'tap' : 'click');
       await activate('#mode-gallery-done');
       await expect(toggle).toHaveAttribute('aria-expanded', 'false');
       await expect.poll(() => page.evaluate(() => window.menuNotes)).toEqual(muted ? [] : [620, 720, 765, 508, 620, 945]);

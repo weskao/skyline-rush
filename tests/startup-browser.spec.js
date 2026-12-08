@@ -119,7 +119,7 @@ test.describe('mobile startup dock', () => {
   });
 });
 
-// One spot and one look for the What's new chip on every device: shown while the game still loads, identical on Home.
+// One spot and one look for the What's new chip on every device; tabletop fold uses the dedicated right rail.
 const VERTICAL_FOLD = [{ left: 0, top: 0, width: 438, height: 700 }, { left: 462, top: 0, width: 438, height: 700 }];
 const HORIZONTAL_FOLD = [{ left: 0, top: 0, width: 900, height: 338 }, { left: 0, top: 362, width: 900, height: 338 }];
 // Preserve the established dock coordinates outside the short-landscape fix, including both hinge layouts.
@@ -164,8 +164,13 @@ for (const [width, height, dockLeft, dockBottom, dockWidth, segments, name] of [
     await assertDock(startup.locator('#startup-progress'));
     const atStartup = await loading.evaluate(look);
     const [x, y, w, h] = atStartup.box;
-    expect(Math.abs(x + w / 2 - width / 2), 'centered in the viewport').toBeLessThanOrEqual(1);
-    expect(Math.abs(height - 4 - (y + h)), 'at the bottom edge').toBeLessThanOrEqual(1);
+    if (segments === HORIZONTAL_FOLD) {
+      expect(x + w, 'tabletop chip stays in the dedicated right rail').toBe(width - 12);
+      expect(y + h, 'tabletop chip has the same safe inset as Home').toBe(height - 12);
+    } else {
+      expect(Math.abs(x + w / 2 - width / 2), 'centered in the viewport').toBeLessThanOrEqual(1);
+      expect(Math.abs(height - 4 - (y + h)), 'at the bottom edge').toBeLessThanOrEqual(1);
+    }
     await page.evaluate(() => window.releaseStartupFrames());
     await expect(enter(page)).toBeEnabled();
     await assertDock(enter(page));
@@ -174,6 +179,13 @@ for (const [width, height, dockLeft, dockBottom, dockWidth, segments, name] of [
     const home = page.locator('.bottomline #whats-new-open');
     await expect(home).toBeVisible();
     expect(await home.evaluate(look), 'Home chip matches the startup chip').toEqual(atStartup);
+    if (segments === HORIZONTAL_FOLD) {
+      const actions = await page.locator('.intro-actions').boundingBox();
+      const start = await page.locator('#start-button').boundingBox();
+      expect(actions.x + actions.width).toBeLessThanOrEqual(x);
+      expect(start.y + start.height).toBeLessThanOrEqual(y);
+      await home.click({ trial: true });
+    }
   });
 }
 

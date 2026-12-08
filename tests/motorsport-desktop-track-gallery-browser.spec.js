@@ -53,7 +53,7 @@ test('desktop track gallery presents large art above a fixed bottom briefing', a
   await expect(coast.locator('.track-preview')).toHaveCSS('clip-path', /^(polygon|shape)\(/);
   await expect(coast).toHaveCSS('clip-path', 'none');
   const posterRim = (card) => card.evaluate(button => getComputedStyle(button, '::before').backgroundImage);
-  expect(await posterRim(coast)).toMatch(/255, 173, 64/);
+  expect(await posterRim(coast)).toMatch(/255, 182, 107/);
 
   const hintButtons = coast.locator('..').locator('.route-card-preview, .track-pack-action:not([hidden])');
   expect(await hintButtons.count()).toBeGreaterThan(0);
@@ -76,8 +76,8 @@ test('desktop track gallery presents large art above a fixed bottom briefing', a
   await expect(coast).toHaveAttribute('aria-current', 'true');
   await expect(art).toHaveAttribute('src', /track-teasers\/neon\.jpg$/);
   await expect(chooser.locator('#track-choose-brief')).toHaveText(/Rainy night/);
-  expect(await posterRim(neon)).toMatch(/255, 173, 64/);
-  expect(await posterRim(coast)).not.toMatch(/255, 173, 64/);
+  expect(await posterRim(neon)).toMatch(/255, 182, 107/);
+  expect(await posterRim(coast)).not.toMatch(/255, 182, 107/);
   await page.keyboard.press('Escape');
   await expect(chooser).toBeHidden();
   await expect(opener).toBeFocused();

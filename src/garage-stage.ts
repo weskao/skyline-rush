@@ -166,7 +166,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
         lens[0]! *= scale; lens[5]! *= scale;
       }
       const compact = portraitComposition?.matches === true;
-      lens[8]! -= compact ? 0 : poster ? .37 : .30;
+      lens[8]! -= compact ? 0 : poster ? .38 : .30;
       if (poster) lens[9]! -= .07;
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     }

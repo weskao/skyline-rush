@@ -97,18 +97,18 @@ test.describe('portrait to landscape on the phone', () => {
           const panel = dialog.querySelector('.track-chooser-footer > div');
           const copy = panel.querySelector('.track-brief-copy');
           return {
-            posterVeil: getComputedStyle(poster, '::after').content,
+            posterVeil: getComputedStyle(poster, '::after').backgroundImage,
             artOpacity: getComputedStyle(poster).opacity,
             briefVeil: getComputedStyle(panel, '::before').content,
-            copyBacking: getComputedStyle(copy).backgroundColor,
+            copyBacking: getComputedStyle(copy, '::before').backgroundImage,
             copyWidth: copy.getBoundingClientRect().width,
             briefWidth: panel.getBoundingClientRect().width,
           };
         });
-        expect(layers.posterVeil).toBe('none');
+        expect(layers.posterVeil).toMatch(/linear-gradient\(to top,.*rgba\(0, 0, 0, 0\) 67%\)/);
         expect(layers.artOpacity).toBe('1');
         expect(layers.briefVeil).toBe('none');
-        expect(layers.copyBacking).toBe('rgba(7, 16, 28, 0.78)');
+        expect(layers.copyBacking).toMatch(/linear-gradient\(90deg,.*rgba\(0, 0, 0, 0\)\)/);
         expect(layers.copyWidth).toBeLessThan(layers.briefWidth);
         if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath(`track-chooser-${width}x${height}.png`), scale: 'css' });
       }

@@ -288,7 +288,8 @@ body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active) #intr
   --fold-rail-lift: 16px;
   right: calc(var(--fold-home-right) + var(--fold-gap-right) + var(--fold-rail-width) + 8px);
 }
-body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active) #app > .bottomline {
+body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active) #app > .bottomline,
+body[data-fold-axis="horizontal"] #startup-release-entry {
   inset: auto var(--fold-gap-right) var(--fold-gap-bottom) auto;
   translate: none;
 }
@@ -328,20 +329,22 @@ body[data-phase="ready"]:is([data-fold-axis="vertical"], [data-fold-axis="horizo
 
 /* Narrow book/tabletop phones still need three independent 44px actions. */
 @media (max-width: 450px) {
-  body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active) {
+  body[data-fold-axis="horizontal"] {
     --fold-narrow-home-rail: min(150px, max(100px, calc(var(--fold-home-width) - 200px)));
   }
   body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active) #intro {
     --fold-rail-width: var(--fold-narrow-home-rail);
   }
-  body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active) #app > .bottomline .build-version {
+  body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active) #app > .bottomline .build-version,
+  body[data-fold-axis="horizontal"] #startup-release-entry .build-version {
     max-inline-size: var(--fold-narrow-home-rail);
     gap: 3px;
     padding-inline: 5px;
     font-size: 10px;
   }
   body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active)
-    #app > .bottomline .build-version-caption {
+    #app > .bottomline .build-version-caption,
+  body[data-fold-axis="horizontal"] #startup-release-entry .build-version-caption {
     overflow: hidden;
     text-overflow: ellipsis;
   }

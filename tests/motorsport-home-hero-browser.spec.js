@@ -17,7 +17,7 @@ test('Coast opens with a larger live hero, keeps explicit angles, and leaves the
     const { camera, player, rivals } = window.gameScene;
     const { createCarBounds } = await import('/src/car-bounds.ts');
     const { projectedCarBounds } = createCarBounds(camera.clone(), camera, player, () => player.getObjectByName('Airflow showcase'));
-    const bounds = projectedCarBounds(camera.position, camera.getWorldDirection(camera.position.clone()).add(camera.position), true, undefined, camera.fov);
+    const bounds = projectedCarBounds(camera.position, camera.getWorldDirection(camera.position.clone()).add(camera.position), true, undefined, camera.fov, true);
     const x = (1 + bounds.minX) * innerWidth / 2, y = (1 - bounds.maxY) * innerHeight / 2;
     const w = (bounds.maxX - bounds.minX) * innerWidth / 2, h = (bounds.maxY - bounds.minY) * innerHeight / 2;
     const rail = document.querySelector('.lobby-setup').getBoundingClientRect();
