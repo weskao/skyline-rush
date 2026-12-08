@@ -2,6 +2,7 @@ import { SWIPE_EDGE_PX, swipeAxis, swipeDistance, swipeOffset, swipeStep, liveSw
 import { trackName, getLocale, t } from './i18n.ts';
 import { isUpcomingTrack, upcomingTrackName, type PreviewTrackId } from './upcoming-tracks.ts';
 import { trackLandscapeHomeScale } from './landscape-home-scale.ts';
+import { captureSwipeFrame, releaseSwipeSnapshot } from './track-swipe-snapshot.ts';
 
 interface SwipeStart {
   button: number;
@@ -67,7 +68,7 @@ export function acceptsTrackWheelTarget(target: Pick<Element, 'closest'>, deskto
 export function setupTrackSwipeUI({ getRace, getWorld, selectedRace, previewOnlyTrack, applyTrack, calmMotion, motionOptions, isTutorialActive, isEditingLayout, touchMatches, getSelectedTrackId }: SwipeOptions) {
   const $ = <T extends Element = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
   const home = $('#intro');
-  trackLandscapeHomeScale(home, $('.toolbar')); // the home strip's short-landscape panel + rail scale
+  const stopScale = trackLandscapeHomeScale(home, $('.toolbar')); // the home strip's short-landscape panel + rail scale
   // Home screen: swipe (touch) or drag (mouse) the 3D preview to change track, like a carousel page.
   const worldCanvas = $<HTMLCanvasElement>('#world');
   const swipeChip = $('#track-swipe');
@@ -133,16 +134,6 @@ export function setupTrackSwipeUI({ getRace, getWorld, selectedRace, previewOnly
     return page;
   }
 
-  function captureSwipeFrame(id: string): HTMLCanvasElement {
-    const canvas = document.createElement('canvas');
-    canvas.dataset.swipeTrack = id;
-    canvas.width = worldCanvas.width;
-    canvas.height = worldCanvas.height;
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('Swipe snapshot context unavailable');
-    context.drawImage(worldCanvas, 0, 0);
-    return canvas;
-  }
 
   function stopHandoff() {
     if (!handoff) return;
@@ -151,11 +142,18 @@ export function setupTrackSwipeUI({ getRace, getWorld, selectedRace, previewOnly
     handoff = null;
   }
 
+  function replaceSwipePages(...pages: HTMLElement[]): void {
+    for (const page of swipeScenes.children) if (page.tagName === 'CANVAS' && !pages.includes(page as HTMLElement) && page !== handoff?.page) {
+      releaseSwipeSnapshot(page);
+    }
+    swipeScenes.replaceChildren(...pages);
+  }
+
   function clearSwipeScenes() {
     stopHandoff();
     swipeSnapback = null;
     swipeScenes.getAnimations().forEach(animation => animation.cancel());
-    swipeScenes.replaceChildren();
+    replaceSwipePages();
     swipeScenes.style.transform = '';
     swipeSceneStep = 0;
     sceneRace = null; sceneTrack = null;
@@ -187,13 +185,13 @@ export function setupTrackSwipeUI({ getRace, getWorld, selectedRace, previewOnly
     if (world) try {
       const fromStageReady = world.setUpcomingTrack(fromStage);
       if (!current && (!fromStage || fromStageReady) && world.renderSnapshot(getRace(), time)) {
-        current = captureSwipeFrame(fromId);
+        current = captureSwipeFrame(worldCanvas, fromId);
       }
       const target = toStage ? getRace() : selectedRace(toId);
       const stageReady = world.setUpcomingTrack(toStage);
       if (toStage ? stageReady : target.trackId === toId) {
         neighborDrawn = world.renderSnapshot(target, time);
-        if (neighborDrawn) neighbor = captureSwipeFrame(toId);
+        if (neighborDrawn) neighbor = captureSwipeFrame(worldCanvas, toId);
       }
     } catch (error) {
       console.warn('Preview snapshot unavailable:', error);
@@ -203,7 +201,7 @@ export function setupTrackSwipeUI({ getRace, getWorld, selectedRace, previewOnly
     }
     current ??= handoff?.page ?? fallbackPage(fromId, -step);
     neighbor ??= fallbackPage(toId, step);
-    swipeScenes.replaceChildren(...(step > 0 ? [current, neighbor] : [neighbor, current]));
+    replaceSwipePages(...(step > 0 ? [current, neighbor] : [neighbor, current]));
     swipeSceneStep = step;
     // Keep pointer capture and hit testing on the single live canvas.
     worldCanvas.style.opacity = '0';
@@ -226,7 +224,7 @@ export function setupTrackSwipeUI({ getRace, getWorld, selectedRace, previewOnly
     swipeSceneStep = 0;
     swipeScenes.style.transform = '';
     next.page.dataset.edge = 'center';
-    swipeScenes.replaceChildren(next.page);
+    replaceSwipePages(next.page);
     presentHandoff(next);
   }
 
@@ -241,7 +239,7 @@ export function setupTrackSwipeUI({ getRace, getWorld, selectedRace, previewOnly
   function cancelSwipe() {
     swipe = null; swipeTarget = null;
     if (swipeChip.dataset.state === 'drag') swipeChip.dataset.state = '';
-    if (getRace().phase !== 'ready') { resetSwipe(); return; }
+    if (getRace().phase !== 'ready') { clearTimeout(swipeChipTimer); swipeChip.dataset.state = ''; resetSwipe(); return; }
     if (!swipeSceneStep) return;
     const restore = () => {
       swipeBusy = false;
@@ -358,7 +356,7 @@ export function setupTrackSwipeUI({ getRace, getWorld, selectedRace, previewOnly
   // distance; the rest of that gesture, momentum included, is spent so one swipe is one track. A pause of WHEEL_END_MS ends it,
   // timed on the events' own timeStamp: a stalled frame or late delivery must not turn the momentum tail into a second swipe.
   const WHEEL_END_MS = 160;
-  document.addEventListener('wheel', event => {
+  const onWheel = (event: WheelEvent) => {
     if (event.ctrlKey || !(event.target instanceof Element) ||
       !acceptsTrackWheelTarget(event.target, !touchMatches())) return;
     if (wheelSwipe && event.timeStamp - wheelSwipe.stamp >= WHEEL_END_MS) { clearTimeout(wheelSwipe.timer); wheelSwipe = null; }
@@ -378,7 +376,15 @@ export function setupTrackSwipeUI({ getRace, getWorld, selectedRace, previewOnly
     const step = swipeStep(gesture.dx, 0, innerWidth);
     const button = step && swipeNeighbour(step);
     if (button) { gesture.spent = true; void commitSwipe(button, step); } else dragSwipe(gesture.dx);
-  }, { passive: false });
+  };
+  let wheelActive = false;
+  function setActive(active: boolean) {
+    if (wheelActive === active) return;
+    wheelActive = active;
+    if (active) document.addEventListener('wheel', onWheel, { passive: false });
+    else { document.removeEventListener('wheel', onWheel); cancelSwipe(); }
+  }
+  setActive(getRace().phase === 'ready');
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) worldCanvas.addEventListener(type, event => {
     if (!swipe || event.pointerId !== swipe.id) return;
     const { axis, x, samples } = swipe;
@@ -388,5 +394,7 @@ export function setupTrackSwipeUI({ getRace, getWorld, selectedRace, previewOnly
     if (button) commitSwipe(button, step); else cancelSwipe();
   });
 
-  return { showSwipeHint, cancelSwipe };
+  return { showSwipeHint, cancelSwipe, setActive,
+    dispose() { setActive(false); clearTimeout(swipeChipTimer); resetSwipe(); observeSelection.disconnect(); stopScale(); },
+  };
 }

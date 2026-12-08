@@ -1,3 +1,4 @@
+import { closeModeGalleryAfterEditor, setupModeGallery } from './race-mode-gallery-ui.ts';
 import { focusLobbyTrack, refreshCopiedRouteMaps, renderLobbyTrackArt, setupLobbyPickers } from './race-lobby-ui.ts';
 import { setupTrackPackUI } from './track-pack-ui.ts';
 import type { StartupTrackReport } from './startup-track-pack.ts';
@@ -9,7 +10,8 @@ import { raceTrack } from './race-tracks.ts';
 import { t, trackName, getLocale } from './i18n.ts';
 import { RACE_TRACKS } from './game.js';
 import { RULE_PRESETS } from './race-config.ts';
-import { DEFAULT_RULES, lobbyDriverLabel, lobbyStartState, modeEligibility, modeRulesSummary, ruleConflicts } from './mode-setup.ts';
+import { DEFAULT_RULES, lobbyDriverLabel, lobbyStartState, modeEligibility, ruleConflicts } from './mode-setup.ts';
+import { showRaceRulesSummary } from './mode-rules-summary-ui.ts';
 import { itemRuleValue } from './item-ui.ts';
 import { createCup, nextCupGrid, type CupState } from './championship-cup.ts';
 import { loadRecentCustom } from './recent-custom.ts';
@@ -56,8 +58,8 @@ const RESETTABLE_MODES = new Set(['custom', 'free', 'time', 'gauntlet', 'checkpo
 export function setupRaceSelectUI(options: RaceSelectOptions) {
   const { ui, getRace, setRace, unlockedTracks } = options;
   const $ = <T extends Element = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
-  const trackButtons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('[data-track]')];
-  const upcomingButtons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('[data-upcoming-track]')];
+  const trackButtons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('button[data-track]')];
+  const upcomingButtons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('button[data-upcoming-track]')];
   const ruleInputs = (): HTMLInputElement[] => [...document.querySelectorAll<HTMLInputElement>('[data-race-rule]')];
   let selectedMode = 'classic';
   const loadMetrics = setupTrackLoadTelemetry(() => getRace().trackId);
@@ -66,6 +68,7 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
   const raceRules: Record<RuleKey, unknown> = { ...DEFAULT_RULES };
   const cupCount = (): number => Number($<HTMLSelectElement>('#cup-length').value);
   const eventLab = setupEventLabUI({ ...options, select: next => {
+    closeModeGalleryAfterEditor();
     selectedMode = 'eventlab'; upcomingSelection = null; options.clearDaily(); setRace(next); showTracks(); options.refreshPhase();
   } });
   const selectedRace = (trackId: string): Race => selectedMode === 'circuit' ? options.createRace(CIRCUIT_ID, { mode: 'circuit', laps: Number($<HTMLSelectElement>('#circuit-laps').value) }) : selectSprint(trackId === CIRCUIT_ID ? 'coast' : trackId);
@@ -144,13 +147,15 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     for (const button of document.querySelectorAll<HTMLElement>('[data-race-preset]'))
       button.setAttribute('aria-pressed', String(!getRace().config.activeItems && Object.entries(RULE_PRESETS[button.dataset.racePreset as keyof typeof RULE_PRESETS]).every(([key, value]) => getRace().config[key] === value)));
     $('#lobby-mode-name').textContent = t('mode.' + selectedMode);
-    $('#mode-description').textContent = t('mode.description.' + selectedMode);
+    const description = t('mode.description.' + selectedMode);
+    $('#mode-description').textContent = description;
+    $('#mode-gallery-description').textContent = description;
     renderSetupRow();
   }
   // 10A rules row: what this race will use, what it saves, and why a setting cannot apply here.
   function renderSetupRow(): void {
     const race = getRace(), daily = !!options.getDaily();
-    $('#mode-rules-summary').textContent = modeRulesSummary(race.config, t);
+    showRaceRulesSummary($('#mode-rules-summary'), race.config, t);
     $('#mode-eligibility').textContent = t('mode.eligibility.' + modeEligibility(selectedMode, { daily }));
     const conflicts = ruleConflicts(selectedMode, raceRules, { unlocked: unlockedTracks.size, cupCount: cupCount() });
     $('#mode-conflicts').textContent = conflicts.map(c => t(c.reason, c.params)).join(' · ');
@@ -287,9 +292,13 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     options.cueUi();
   }
   const packs = setupTrackPackUI(options.getGraphics);
-  setupLobbyPickers(applyTrack, () => upcomingSelection ?? getRace().trackId, packs.stage, packs.downloadSelected, packs.paintSelection);
+  setupModeGallery();
+  const lobby = setupLobbyPickers(applyTrack, () => upcomingSelection ?? getRace().trackId, packs.stage, packs.downloadSelected, packs.paintSelection);
   for (const button of document.querySelectorAll<HTMLElement>('button[data-race-mode]')) button.addEventListener('click', () => {
+    const race = getRace();
+    if (race.phase !== 'ready') return;
     if (button.dataset.raceMode === 'eventlab') { eventLab.open(); return; }
+    if (button.dataset.raceMode === selectedMode && race.mode === selectedMode && !options.getDaily()) return;
     selectedMode = button.dataset.raceMode!;
     if (selectedMode === 'circuit') upcomingSelection = null; // The circuit mode has its own fixed course.
     changeRaceSelection();
@@ -345,15 +354,9 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
   if (cleaned !== search) history.replaceState(history.state, '', `${location.pathname}${cleaned}${location.hash}`);
   upcomingSelection = stage2PreviewRequest(search)?.id ?? upcomingSelection;
 
-  // Card previews animate only while scrolled into view.
-  const previewObserver = new IntersectionObserver(entries => {
-    for (const entry of entries) (entry.target as HTMLElement).dataset.visible = String(entry.isIntersecting);
-  }, { root: $('.track-select') });
-  document.querySelectorAll('.track-preview').forEach(preview => previewObserver.observe(preview));
-
   return {
     recreate: eventLab.recreate,
-    disconnectPreviews: (): void => previewObserver.disconnect(),
+    disconnectPreviews: lobby.disconnectPreviews,
     selectedRace, previewOnlyTrack, canRace, requireUpdated: packs.requireUpdated,
     prepareStartupTrack: (report: StartupTrackReport) => packs.prepareStartupTrack(upcomingSelection ?? restoredTrack, report),
     selectedMode: (): string => selectedMode,

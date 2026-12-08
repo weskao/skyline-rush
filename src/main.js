@@ -31,7 +31,7 @@ import { updateRaceHalfwayView } from './race-halfway-view.ts';
 import { equippedCar, loadCarPaint, saveCarPaint } from './car-catalog.ts';
 import { createPerfOverlay } from './perf-overlay.ts';
 import { setupFpsUI } from './fps-ui.ts';
-import { createRenderDemand, setupRenderLifecycle } from './render-lifecycle.ts';
+import { createRenderDemand, setupRenderLifecycle, onFinalPageHide } from './render-lifecycle.ts';
 import { advanceCountdown, countdownSceneOffset, drainSteps, skipsCountdown, SIM_STEP } from './frame-pacing.ts';
 import { captureRaceMotion } from './vehicle-render-motion.js';
 import { createStuntRun, stuntHeatContinues, stuntHeatLimit } from './stunt-attack.ts';
@@ -51,10 +51,11 @@ import { settleRaceAndDemo, captureWave3RaceTelemetry } from './race-results.ts'
 import { deferWave3RaceStart, forgetWave3DemoAccount } from '#wave3-demo-race';
 import { resultView, setupResultScreen, setupOverlayActions, animateResultCounts } from './result-screen.ts';
 import { presentRaceAcquisitions } from './acquisition-race-reveal.ts';
-import { renderWave3DemoResults } from './wave3-demo-results-integration.ts';
+import { renderWave3DemoResults, clearWave3DemoResults } from './wave3-demo-results-integration.ts';
 import { createRaceHud } from './race-hud.ts';
 import { setupItemUI } from './item-ui.ts';
 import { setupRaceSelectUI } from './race-select-ui.ts';
+import { publishRacePhase } from './race-lobby-ui.ts';
 import { isUpcomingTrack } from './upcoming-tracks.ts';
 const isUpcomingBlocked = id => isUpcomingTrack(id) && !isUpcomingEnterable(id); // the build's access module decides
 import { timeString } from './time-format.ts';
@@ -103,12 +104,12 @@ let cup = null; // Three unlocked point-to-point heats, with rival points carrie
 let stunt = null; // Timed score run composed of explicit point-to-point heats, never fake laps.
 const presentation = createPresentation(updateRaceHalfwayView);
 let presentationState = presentation.update(race, 0);
-let resultCounts = [];
+let resultCounts = [], lastResult;
 try { ({ audio, volume } = readAudio(localStorage)); } catch { /* Audio defaults to on when storage is blocked. */ }
 const keymap = setupKeyMapUI({ clearControls: () => controls.clear(), say });
 // Its action callback only runs on input, so the handlers declared further down are ready by then.
 const controls = createControls(window, action => {
-  if (!startup.entered || document.querySelector('dialog[open]')) { controls.clear(); return; }
+  if (!startup.entered || document.querySelector('dialog[open], #lobby-mode-options:not([hidden])')) { controls.clear(); return; }
   ({ start, restart, pause, item: itemUI.activate, reset: resetVehicle, sound: toggleSound, camera: changeCamera, assist: autoAssist.toggle, airflow: vfx.toggleAirflow })[action]?.();
 }, { getSettings: () => touchUI.inputPrefs(), getKeyMap: () => keymap.getKeyMap(), onTilt: () => touchUI.onTilt() });
 const touchUI = setupTouchControlsUI({
@@ -201,7 +202,7 @@ const raceSelect = setupRaceSelectUI({
 });
 const { applyTrack, selectedRace, cupCount, focusLobbyTrack } = raceSelect;
 const cupRecovery = setupCupRecovery({ unlocked: () => [...unlockedTracks], cue: () => sound.cue('ui'),
-  canResume: () => !!world && race.phase === 'ready' && !contextLost && !document.querySelector('dialog[open]'),
+  canResume: () => !!world && race.phase === 'ready' && !contextLost && !document.querySelector('dialog[open], #lobby-mode-options:not([hidden])'),
   resume: async function resume(saved) {
     if (!await raceSelect.requireUpdated(saved.tracks[saved.results.length] ?? race.trackId) || deferWave3RaceStart(() => race.phase === 'ready' && resume(saved))) return;
     cup = saved; daily = null; sprintSeries = null; stunt = null;
@@ -270,7 +271,7 @@ function chooseTrack(/** @type {string | undefined} */ trackId = undefined) {
 }
 $('#choose-track').addEventListener('click', () => chooseTrack());
 
-const { showSwipeHint, cancelSwipe } = setupTrackSwipeUI({
+const { showSwipeHint, setActive: setSwipeActive, dispose: disposeSwipe } = setupTrackSwipeUI({
   getRace: () => race,
   getWorld: () => world,
   selectedRace, applyTrack, previewOnlyTrack: raceSelect.previewOnlyTrack,
@@ -289,7 +290,7 @@ async function start() {
   if (raceSelect.isUpcomingSelected() || isUpcomingBlocked(race.trackId)) return; // preview selection cannot START, including Daily/unlocked
   if (tutorial) return;
   if (raceSelect.selectedMode() === 'cup' && unlockedTracks.size < cupCount()) return;
-  if (!world || race.phase !== 'ready' || (!daily && !raceSelect.canRace(race.trackId)) || document.querySelector('dialog[open]')) return;
+  if (!world || race.phase !== 'ready' || (!daily && !raceSelect.canRace(race.trackId)) || document.querySelector('dialog[open], #lobby-mode-options:not([hidden])')) return;
   if (contextLost) { location.reload(); return; } // a fresh page is the only way back to a live renderer
   if (!await raceSelect.requireUpdated(race.trackId) || deferWave3RaceStart(start)) return; // refuse a stale installed track
   if (offerFirstStart()) return;
@@ -425,9 +426,9 @@ function phaseUI() {
   const ready = phase === 'ready';
   const overlay = phase === 'paused' || phase === 'finished';
   if (ready || overlay) clearButtonPresses();
-  document.body.dataset.phase = phase;
+  publishRacePhase(phase);
   if (!['racing', 'countdown'].includes(phase)) touchUI.resetPad();
-  if (!ready) cancelSwipe();
+  setSwipeActive(ready);
   ui.intro.hidden = !ready && !ui.intro.getAnimations().length;
   if (ready) { ui.intro.inert = false; ui.intro.getAnimations().forEach(animation => animation.cancel()); }
   ui['race-info'].hidden = ready;
@@ -465,17 +466,17 @@ function phaseUI() {
   }
   phaseText();
 }
-let lastResult;
 // Text only, so a language switch re-renders the current phase without replaying its side effects (records, medals).
 function phaseText() {
   const phase = race.phase;
   ui['race-status'].textContent = t(`phase.${phase}`);
-  ui['pause-button'].setAttribute('aria-label', t(phase === 'paused' ? 'resume.aria' : 'pause.aria'));
+  overlayActions.relabelPause(phase === 'paused' ? race.trackId : null);
   if (phase === 'paused') {
     ui['overlay-title'].textContent = t('overlay.pausedTitle');
     ui['overlay-copy'].textContent = t(tutorial ? 'tutorial.paused' : 'overlay.pausedCopy');
   }
-  if (phase !== 'finished' || lastResult?.race !== race) return;
+  if (phase !== 'finished') { if (lastResult) clearWave3DemoResults(); lastResult = undefined; if (resultCounts.length) resultCounts = []; return; }
+  if (lastResult?.race !== race) return;
   resultCounts = renderResult(resultView(race, lastResult));
 }
 
@@ -495,12 +496,12 @@ function updateUI(now, input) {
       overlayActions.focus();
       void presentRaceAcquisitions(race, lastResult.settled, sound.cue, calmMotion(), chooseTrack);
     }
-    animateResultCounts(resultCounts, presentationState.count);
+    if (resultCounts.length && animateResultCounts(resultCounts, presentationState.count)) resultCounts = [];
   }
   hud.update(now, input);
 }
 if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
-  startup.step(2); world = createWorld($('#world'), vfx.settings()); world.preloadTrackAssets(race.trackId); syncSkins();
+  startup.step(2); world = createWorld($('#world'), vfx.settings(), true); world.preloadTrackAssets(race.trackId); syncSkins();
   requestAnimationFrame(maybeShowReleaseNotes);
   if (raceSelect.isUpcomingSelected()) showTracks(); else showHomeStatus(); // restore the preview only after World exists
   previewPaint(equippedPaint);
@@ -647,12 +648,11 @@ const { closeGuide, offerFirstStart } = setupGuideUI({
   isTutorialActive: () => !!tutorial,
   clearControls: () => controls.clear(),
 });
-window.addEventListener('pagehide', event => {
-  // A cached page resumes the same animation, renderer and controls on back navigation.
-  if (event.persisted) return;
+onFinalPageHide(() => {
   cancelAnimationFrame(animationId);
   raceSelect.disconnectPreviews();
+  disposeSwipe();
   controls.destroy();
   sound.dispose();
   world?.dispose();
-}, { once: true });
+});

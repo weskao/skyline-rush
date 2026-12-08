@@ -38,15 +38,24 @@ const startRace = async page => {
   await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(15000) });
 };
 
-test('Home showcase wears the GLB without the Garage; AIRFLOW ON grounded, OFF hovering with the GLB lift fans', async ({ gameplayPage: page, gameplayURL }) => {
+test('Home keeps one GLB through grounded Hero, hovering explicit Drive and grounded Airflow', async ({ gameplayPage: page, gameplayURL }) => {
   const { requests, errors } = await prepare(page, gameplayURL);
   await modelReady(page);
   await expect.poll(() => instances(page)).toEqual({ home: expect.any(String) });
   expect(await glbRoots(page)).toBe(1); // settled: instances polled above
   expect(requests).toEqual(['/models/roadster2/roadster2.glb']);
 
-  await expect.poll(() => fans(page)).toEqual(expect.objectContaining({ glb: true, jets: true })); // AIRFLOW OFF (default): hovering
-  expect((await fans(page)).altitude).toBeGreaterThan(0.5); // settled: pose polled above
+  await expect(world(page)).toHaveAttribute('data-home-hero', 'true');
+  await expect.poll(() => fans(page)).toEqual({ glb: false, jets: false, altitude: 0 });
+  await attach(page, 'home-hero-grounded');
+
+  // Explicit Drive remains the Airflow-off hover preview. Hero is only the
+  // automatic pose, not a global change to the existing rotor/fan behavior.
+  await page.locator('#showcase-camera-next').click();
+  await page.locator('#showcase-camera-prev').click();
+  await expect(world(page)).toHaveAttribute('data-home-hero', 'false');
+  await expect.poll(() => fans(page)).toEqual(expect.objectContaining({ glb: true, jets: true }));
+  expect((await fans(page)).altitude).toBeGreaterThan(0.5);
   await attach(page, 'home-airflow-off-hover');
 
   await toggleAirflowPreview(page);

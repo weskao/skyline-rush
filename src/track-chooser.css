@@ -1,3 +1,5 @@
+@import './track-chooser-mobile.css';
+
 /* One card on Home, with the same map silhouette and teaser as the chooser. */
 .intro .lobby-race-heading {
   display: grid;
@@ -44,28 +46,44 @@
 #lobby-tracks-toggle > svg { width: 16px; height: 16px; flex: none; }
 #lobby-tracks-toggle:disabled { visibility: hidden; }
 .intro .lobby-race-heading:has(#lobby-tracks-toggle:hover) { border-color: #96e3ff; }
-.intro .lobby-race-heading:has(#lobby-tracks-toggle:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
 
-#track-chooser {
+/* Full-screen Atlas. Keep the native top layer and history entry for accessibility
+   and nested previews, not the visual shell of a centered popup. */
+#track-chooser.track-chooser {
   --track-accent: #ffae8d;
   --track-current: #8bdef1;
   --track-divider: #719cb447;
   box-sizing: border-box;
-  width: min(920px, calc(100vw - 36px));
-  max-height: min(600px, calc(100dvh - 42px));
+  position: fixed; inset: 0;
+  width: 100%; height: 100dvh;
+  max-width: none; max-height: none; margin: 0;
   grid-template-rows: auto minmax(0, 1fr) auto;
   padding: 0;
   overflow: hidden;
-  border: 1px solid #81cde380;
-  border-radius: 14px;
+  border: 0; border-radius: 0; box-shadow: none;
   color: #eef7ff;
-  background: linear-gradient(145deg, #142c40df, #08121ce8 70%);
-  box-shadow: 0 24px 70px #000a;
+  background: radial-gradient(ellipse at 72% 25%, #233f58, transparent 65%), linear-gradient(152deg, #152940, #080f1b 82%);
 }
-#track-chooser[open] { display: grid; animation: chooser-in 240ms cubic-bezier(.2, .75, .2, 1) both; }
-#track-chooser::backdrop { background: #030c158c; animation: chooser-backdrop-in 240ms ease-out both; }
-@keyframes chooser-in { from { opacity: 0; transform: translateY(18px) scale(.98); } }
-@keyframes chooser-backdrop-in { from { opacity: 0; } }
+#track-chooser[open] { display: grid; }
+#track-chooser::backdrop { background: #080f1b; }
+@media (forced-colors: active) {
+  #track-chooser.track-chooser, #track-chooser::backdrop { color: CanvasText; background: Canvas; }
+}
+
+/* As with the full-screen Garage, stop covered Home UI from compositing over
+   this screen on WebKit. Top-level sibling dialogs can still open above it. */
+#app:has(> #track-chooser[open]) > :not(dialog),
+#app:has(> #track-chooser[open]) > :not(dialog) * { visibility: hidden !important; }
+#app:has(> #track-chooser[open]) :is(.intro .garage-button, .intro .garage-new-tag, .intro .track-preview),
+#app:has(> #track-chooser[open]) .intro .primary-button::after,
+#app:has(> #track-chooser[open]) .bottomline .build-version.has-update::after,
+#app:has(> #track-chooser[open]) > .speed-streaks > i { animation: none; }
+
+body[data-fold-axis] #track-chooser.track-chooser {
+  inset: var(--fold-scene-top) var(--fold-scene-right) var(--fold-scene-bottom) var(--fold-scene-left);
+  width: var(--fold-scene-width); height: var(--fold-scene-height);
+  max-width: none; max-height: none; margin: 0;
+}
 
 .track-chooser-heading, .track-chooser-footer {
   display: flex;
@@ -75,20 +93,24 @@
   padding: 10px max(14px, var(--safe-right)) 10px max(14px, var(--safe-left));
 }
 .track-chooser-heading {
+  justify-content: flex-start; gap: 12px;
+  padding-block-start: max(10px, var(--safe-top));
   border-bottom: 1px solid var(--track-divider);
-  background: linear-gradient(105deg, #192f44ed, #101c2bd1);
+  background: linear-gradient(105deg, #213b53, #101c2b);
 }
 .track-chooser-heading h2 {
   margin: 0;
-  padding-inline-start: 10px;
-  border-inline-start: 3px solid var(--track-accent);
   font: 800 clamp(22px, 3vw, 34px)/1.1 'Barlow Condensed', system-ui, sans-serif;
+  overflow-wrap: anywhere;
 }
-#track-choose-close { flex: none; }
+#track-choose-close { order: -1; --panel-nav-shape: var(--panel-nav-back-shape); }
+#track-choose-close .panel-nav-button__close { display: none; }
+#track-choose-close .panel-nav-button__back { display: inline-grid; }
 
 .track-chooser .track-select {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 221px), 1fr));
+  grid-auto-rows: max-content;
   align-content: start;
   gap: 10px;
   min-height: 0;
@@ -121,16 +143,30 @@
   border-color: var(--track-accent);
   box-shadow: inset 0 0 0 1px var(--track-accent), 0 0 12px #ff9a6444;
 }
-.track-chooser .track-select .track-card-select[aria-pressed="true"]::after {
-  content: '';
-  position: absolute;
-  inset-block-start: 9px;
-  inset-inline-end: 9px;
-  width: 22px;
-  height: 22px;
-  border-radius: 5px;
-  background: var(--track-accent);
-  clip-path: polygon(16% 49%, 26% 40%, 43% 57%, 74% 25%, 84% 34%, 43% 77%);
+/* The text-free mark mirrors the pressing state; aria-pressed remains the
+   accessible announcement. The applied route keeps a separate cool rim. */
+.track-chooser .track-selection-mark { display: none; }
+.track-chooser .track-select .track-card-select[aria-pressed="true"] > .track-selection-mark {
+  /* Reach both edges: the amber shoulder is part of the selected rim, not a
+     floating badge over the photo. Reset the generic track label's alignment. */
+  display: grid; place-content: center; place-items: center; gap: 0;
+  position: absolute; z-index: 1; pointer-events: none;
+  inset-block-start: 0; inset-inline-end: 0;
+  inline-size: var(--track-mark-width, 32px); block-size: var(--track-mark-height, 24px);
+  border-start-end-radius: inherit;
+  clip-path: var(--track-mark-cut, polygon(0 0, 100% 0, 100% 100%, 7px 100%));
+  color: #2b180c;
+  background: linear-gradient(152deg, #fff0c6 0%, #ffd995 54%, #ffb466 100%);
+}
+.track-selection-mark svg {
+  display: block;
+  inline-size: var(--track-mark-glyph, 15px); block-size: var(--track-mark-glyph, 15px);
+}
+@media (forced-colors: active) {
+  .track-chooser .track-select .track-card-select[aria-pressed="true"] > .track-selection-mark {
+    forced-color-adjust: none;
+    background: Highlight; color: HighlightText;
+  }
 }
 .track-chooser .track-select .track-card-select:focus-visible {
   outline: 2px solid #fff;
@@ -152,11 +188,13 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(0deg, #050d17 3%, #081420d4 35%, #08142018 88%);
+  --track-art-shade: 9 22 33;
+  background: linear-gradient(0deg, rgb(var(--track-art-shade)) 3%, rgb(var(--track-art-shade) / .83) 35%, rgb(var(--track-art-shade) / .09) 88%);
 }
 .track-chooser .track-select .track-card-select[aria-pressed="true"] .track-preview { opacity: 1; }
 .track-chooser .track-select .track-card-select.is-locked .track-preview { filter: saturate(.5); }
-.track-chooser .track-preview > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.track-chooser .track-preview > picture { display: contents; }
+.track-chooser .track-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 .track-chooser :is(.track-select .track-route-map, #track-choose-map) {
   position: relative;
@@ -171,13 +209,14 @@
 }
 .track-chooser .track-select .track-route-map { grid-area: 1 / 1 / 3; }
 .track-chooser .track-select .track-card-select[aria-pressed="true"] .track-route-map { border-color: var(--track-accent); }
-.track-chooser .track-select button > :is(strong, span:last-child) {
+.track-chooser .track-select .track-card-select > strong,
+.track-chooser .track-select .track-card-select > span:last-child {
   grid-column: 2;
   margin: 0;
   overflow-wrap: anywhere;
   text-shadow: 0 2px 4px #000;
 }
-.track-chooser .track-select strong { color: #f4f8ff; font-size: 15px; line-height: 1.16; }
+.track-chooser .track-select strong { color: var(--atlas-title-ink, #f4f8ff); font-size: 15px; line-height: 1.16; }
 .track-chooser .track-select button > span:last-child {
   display: flex;
   flex-wrap: wrap;
@@ -204,6 +243,15 @@
 }
 /* Keep the KM row clear of the bottom-right download/update touch target. */
 .track-chooser .track-select .track-card-select > span:last-child { padding-inline-end: 44px; }
+/* Mid-width two-row cards place the title beside the top of the download
+   target. Reserve the same lane for both text rows while that action is visible. */
+@media (760px < width < 1200px) and (height > 500px) {
+  @container (width > 210px) {
+    .track-chooser .track-select .track-card-shell:has(> .track-pack-action:not([hidden])) .track-card-select > strong {
+      padding-inline-end: 44px;
+    }
+  }
+}
 
 .track-chooser-footer {
   border-top: 1px solid var(--track-divider);
@@ -217,11 +265,27 @@
   overflow-wrap: anywhere;
   line-height: 1.2;
 }
-#track-choose-map { flex: none; }
+#track-choose-map { flex: none; min-width: 44px; min-height: 44px; }
 #track-choose-map:empty { display: none; }
 #track-choose-selection { color: #f5f8ff; font-size: clamp(14px, 2.4vw, 20px); }
 .track-chooser-footer small { display: block; margin-top: 3px; color: #b2d6e6; font-size: 11px; }
 #track-choose-state { color: var(--track-state-color, #b2d6e6); font-weight: 800; }
+
+/* Put the real record beside the desktop briefing; compact devices keep their action room. */
+#track-choose-best { display: none; }
+@media (min-width: 1200px) and (min-height: 701px) {
+  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-footer > div:has(#track-choose-best:not([hidden])) {
+    grid-template-columns: clamp(96px, 10vw, 144px) 52px minmax(0, 1fr) max-content;
+  }
+  body:not([data-fold-axis]) #track-chooser[open] #track-choose-best:not([hidden]) {
+    display: grid; grid-column: 4; grid-template: auto auto / 26px auto;
+    align-items: center; column-gap: 7px; margin: 0; padding: 6px 8px;
+    border-inline-start: 1px solid var(--track-divider);
+  }
+  #track-choose-best > svg { grid-row: 1 / span 2; width: 23px; height: 23px; color: var(--track-accent); }
+  #track-choose-best > small { margin: 0; font-weight: 700; }
+  #track-choose-best > time { color: inherit; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+}
 #track-choose-confirm {
   display: inline-flex;
   align-items: center;
@@ -247,29 +311,15 @@
 }
 #track-choose-confirm[data-preview-only="true"]:hover:not(:disabled) { background: #dfccff; }
 
-.vfx-comfort #track-chooser[open],
-.vfx-comfort #track-chooser::backdrop { animation: none; }
 .vfx-comfort #track-chooser .track-select :is(button, .track-preview) { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  #track-chooser[open], #track-chooser::backdrop { animation: none; }
   #track-chooser .track-select :is(button, .track-preview) { transition: none; }
 }
 
 @media (max-width: 760px), (max-height: 500px) {
-  body:not([data-fold-axis]) #track-chooser {
-    inset: 0;
-    width: 100%;
-    height: 100dvh;
-    max-width: none;
-    max-height: none;
-    margin: 0;
-    border: 0;
-    border-radius: 0;
-  }
   .track-chooser-heading { padding-top: max(8px, var(--safe-top)); }
-  .track-chooser-footer { padding-bottom: max(8px, var(--safe-bottom)); }
   .track-chooser .track-select { grid-template-columns: repeat(auto-fill, minmax(min(100%, 138px), 1fr)); gap: 8px; }
-  .track-chooser .track-select .track-card-select { min-height: 88px; padding: 7px; }
+  .track-chooser .track-select .track-card-select { min-height: 88px; padding: 7px var(--ui-label-inline); }
   .track-chooser .track-select strong { font-size: 13px; }
 }
 body[data-fold-axis] #track-chooser .track-select {
@@ -351,30 +401,6 @@ body[data-fold-axis] #track-chooser .track-select {
 }
 @media (prefers-reduced-motion: reduce) { .track-chooser .track-pack-ring-fill { transition: none; } }
 
-/* Native modal: stale installed race assets cannot be skipped by keyboard, touch or restart. */
-#track-required-update {
-  width: min(340px, calc(100% - 24px)); max-height: min(62dvh, 340px);
-  padding: clamp(14px, 3vw, 20px); overflow: auto; color: #f4f8ff;
-  background: linear-gradient(155deg, #102941, #091522);
-  border: 1px solid #f7bd63; border-radius: 14px;
-  box-shadow: 0 20px 60px #000b, 0 0 22px #f4a25425;
-}
-#track-required-update::backdrop { background: rgb(2 8 17 / .56); backdrop-filter: blur(2px); }
-#track-required-update h2 { margin: 0 0 12px; color: #ffd086; font: 800 21px/1.3 system-ui, sans-serif; }
-#track-required-update p { margin: 0 0 12px; font: 500 13px/1.6 system-ui, sans-serif; }
-#track-update-progress { color: #9bdff2; font-variant-numeric: tabular-nums; }
-#track-required-update .track-update-actions { display: flex; gap: 10px; margin-top: 20px; }
-#track-required-update button {
-  flex: 1; min-height: 44px; padding: 10px; border: 1px solid #63829c;
-  border-radius: 8px; background: #1c3148; color: #e7f5fe; font: 700 13px system-ui, sans-serif;
-}
-#track-required-update #track-update-now {
-  background: linear-gradient(160deg, #ffca70, #de862b);
-  border-color: #ffda9c; color: #19120a;
-}
-#track-required-update button:disabled { opacity: .65; cursor: progress; }
-#track-required-update button:focus-visible { outline: 2px solid #f7fbff; outline-offset: 3px; }
-
 /* Shared transparent WebP atlas: download/hover/update/hover.
    Visible artwork is 40px; the transparent keyboard/touch target remains 44px.
    The :hover selector outranks `.track-select button:hover:not(:disabled)` (style.css), which painted #2a3b4d. */
@@ -415,27 +441,15 @@ body[data-fold-axis] #track-chooser .track-select {
 @media (prefers-reduced-motion: no-preference) {
   .track-chooser .track-pack-action::before { transition: filter 150ms ease-out; }
 }
-/* Portrait: a scrollable bottom sheet leaves the race/Home scene visible above it. */
+/* Compact gutters only; the Atlas occupies the whole viewport in both orientations. */
 @media (max-width: 760px) and (orientation: portrait) {
-  body:not([data-fold-axis]) #track-chooser {
-    inset: auto 0 0; margin: 0 auto;
-    width: min(100%, 540px); height: min(78dvh, 650px);
-    max-height: calc(100dvh - 32px);
-    border: 1px solid #81cde380; border-radius: 16px 16px 0 0;
-  }
-  .track-chooser-heading, .track-chooser-footer { gap: 7px; padding-inline: max(10px, var(--safe-left)); }
+  .track-chooser-heading, .track-chooser-footer { gap: 7px; padding-inline: max(10px, var(--safe-left)) max(10px, var(--safe-right)); }
   .track-chooser-heading h2 { font-size: 20px; }
-  .track-chooser .track-select { padding: 8px 10px 10px; }
+  .track-chooser .track-select { padding: 8px max(10px, var(--safe-right)) 10px max(10px, var(--safe-left)); }
 }
-/* Landscape phones: bounded centered chooser, not an edge-to-edge screen cover. */
 @media (max-height: 500px) and (orientation: landscape) {
-  body:not([data-fold-axis]) #track-chooser {
-    inset: 0; margin: auto;
-    width: min(820px, calc(100vw - 24px));
-    height: min(84dvh, 340px); max-height: calc(100dvh - 18px);
-    border: 1px solid #81cde380; border-radius: 12px;
-  }
-  .track-chooser-heading, .track-chooser-footer { padding-block: 6px; }
+  .track-chooser-heading { padding-block: max(6px, var(--safe-top)) 6px; }
+  .track-chooser-footer { padding-block: 6px max(6px, var(--safe-bottom)); }
   .track-chooser .track-select { padding-block: 6px; }
 }
 @media (max-width: 400px) {
@@ -496,8 +510,6 @@ body[data-fold-axis] #track-chooser .track-select {
 #route-map-preview::backdrop { background: #030c15b3; }
 #route-map-preview > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 #route-preview-title { min-width: 0; margin: 0; font-size: clamp(18px, 3vw, 27px); overflow-wrap: anywhere; }
-.route-preview-close { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #81cde380; background: #182d40; color: #eef7ff; font-size: 24px; cursor: pointer; }
-.route-preview-close:focus-visible { outline: 2px solid #b9efff; }
 #route-map-preview .route-preview-map { position: static; margin: 0; padding: 8px; width: 100%; height: 100%; min-height: 0; display: grid; place-items: center; border-radius: 8px; }
 #route-map-preview .route-preview-map svg { width: 100%; height: 100%; min-height: 0; }
 #route-map-preview .route-overview-line { vector-effect: none; }
@@ -530,6 +542,7 @@ body[data-fold-axis] #track-chooser .track-select {
 .track-chooser-footer {
   display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(154px, 184px);
   align-items: center; gap: 8px; padding-inline: max(10px, var(--safe-left)) max(10px, var(--safe-right));
+  padding-block-end: max(10px, var(--safe-bottom));
   background: linear-gradient(115deg, #193b51, #101e32 57%, #162536);
 }
 .track-chooser-footer > div { min-width: 0; }
@@ -537,7 +550,7 @@ body[data-fold-axis] #track-chooser .track-select {
 #track-choose-confirm {
   --cta-top: #ffd1a9; --cta-bottom: #ff9976; --cta-border: #ffc7ae;
   --cta-shadow: #ff957744; --cta-text: #102438;
-  min-width: 0; width: 100%; height: 48px; padding: 4px 8px;
+  min-width: 0; width: 100%; min-height: 48px; padding: var(--ui-label-block) var(--ui-label-inline);
   background: linear-gradient(120deg, var(--cta-top), var(--cta-bottom));
   border: 1px solid var(--cta-border); color: var(--cta-text);
   box-shadow: 0 4px 14px var(--cta-shadow); font-size: 13px; line-height: 1.15;
@@ -558,18 +571,24 @@ body[data-fold-axis] #track-chooser .track-select {
   --cta-top: #244d68; --cta-bottom: #18364d; --cta-border: #5689a2;
   --cta-shadow: transparent; --cta-text: #d8f5ff; cursor: default;
 }
-#track-choose-confirm > [data-confirm-icon="download"],
+#track-choose-confirm > :is([data-confirm-icon="download"], [data-confirm-icon="refresh"]),
 #track-choose-confirm:is([data-confirm-state="checking"], [data-confirm-state="downloading"], [data-confirm-state="verifying"]) > svg { display: none; }
 #track-choose-confirm:is([data-confirm-state="missing"], [data-confirm-state="update"], [data-confirm-state="error"]) > [data-confirm-icon="arrow"] { display: none; }
-#track-choose-confirm:is([data-confirm-state="missing"], [data-confirm-state="update"], [data-confirm-state="error"]) > [data-confirm-icon="download"] { display: block; }
+#track-choose-confirm[data-confirm-state="missing"] > [data-confirm-icon="download"],
+#track-choose-confirm:is([data-confirm-state="update"], [data-confirm-state="error"]) > [data-confirm-icon="refresh"] { display: block; }
+#track-choose-download-all[data-pack-state="error"] .track-pack-download-glyph { display: none; }
+#track-choose-download-all[data-pack-state="error"] .track-pack-update-glyph { display: block; }
+#track-choose-download-all[data-pack-state="error"] :is(.track-pack-ring-base, .track-pack-ring-fill) { display: none; }
 #track-choose-confirm:disabled { cursor: default; }
+#track-chooser[data-selection-downloading], #track-chooser[data-selection-downloading] #track-choose-confirm { cursor: wait; }
+#track-chooser[data-selection-downloading] :is(#track-choose-close, #track-gallery-prev, #track-gallery-next, #track-choose-map, #track-choose-download-all) { opacity: .6; }
 #track-choose-confirm:disabled:not([aria-busy]) { opacity: .65; }
 #track-choose-confirm:hover:not(:disabled) { background: linear-gradient(120deg, var(--cta-top), var(--cta-bottom)); filter: brightness(1.09); }
 #track-choose-confirm[data-preview-only="true"] { --cta-top: #e5d6ff; --cta-bottom: #b49af7; --cta-border: #d2bfff; --cta-shadow: #9d7afe44; }
-#track-choose-download-all { min-width: 0; min-height: 48px; height: 48px; }
+#track-choose-download-all { min-width: 0; min-height: 48px; padding: var(--ui-label-block) var(--ui-label-inline); }
 #track-choose-download-all[hidden] + #track-choose-confirm { grid-column: -2; }
 #track-choose-pack-version { overflow-wrap: anywhere; }
-@container track-chooser (max-width: 580px) {
+@container track-chooser (max-width: 640px) {
   .track-chooser-footer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
   .track-chooser-footer > div { grid-column: 1; }
   #track-choose-pack-summary { grid-column: 2; align-self: center; text-align: right; }
@@ -578,8 +597,8 @@ body[data-fold-axis] #track-chooser .track-select {
   #track-choose-download-all[hidden] + #track-choose-confirm { grid-column: 1 / -1; }
 }
 @media (max-height: 380px) and (orientation: landscape) {
-  .track-chooser-footer { padding-block: 4px; }
-  #track-choose-confirm, #track-choose-download-all { height: 44px; min-height: 44px; }
+  .track-chooser-footer { padding-block: 4px max(4px, var(--safe-bottom)); }
+  #track-choose-confirm, #track-choose-download-all { min-height: 44px; }
 }
 .vfx-comfort #track-choose-confirm { transition: none; }
 @media (prefers-reduced-motion: reduce) { #track-choose-confirm { transition: none; } }
@@ -587,13 +606,22 @@ body[data-fold-axis] #track-chooser .track-select {
 /* The pause action shares the existing preview and fits the existing overlay action grid. */
 body[data-phase="paused"] #pause-route-map {
   grid-column: 1 / -1; min-height: 44px; color: #c6f3ff; cursor: zoom-in;
-  white-space: normal; overflow-wrap: anywhere; padding-inline: 6px;
+  white-space: normal; overflow-wrap: anywhere;
 }
 @media (min-width: 700px) and (max-height: 500px) and (orientation: landscape) {
   body[data-phase="paused"]:not([data-tutorial]) .overlay-actions:has(#pause-route-map:not([hidden])) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   body[data-phase="paused"] #pause-route-map { grid-column: auto; }
+  /* In the compact three-card rail, a side-by-side retry icon can squeeze CJK
+     down to one character per line. Put the mark above its intact label. */
+  body[data-phase="paused"]:not([data-tutorial]) .overlay-actions:has(#pause-route-map:not([hidden]))
+    :is(#again-button, #pause-leave, #pause-route-map) {
+    gap: 3px; text-align: center; line-height: 1.2;
+  }
+  body[data-phase="paused"]:not([data-tutorial]) .overlay-actions:has(#pause-route-map:not([hidden])) #again-button {
+    flex-direction: column-reverse;
+  }
 }
 #pause-route-map[hidden] { display: none; }
 
@@ -604,3 +632,80 @@ body[data-phase="paused"] #pause-route-map {
     margin-inline-end: 6px;
   }
 }
+
+/* Applied and staged tracks remain distinct even when system colors replace the palette. */
+@media (forced-colors: active) {
+  .track-chooser .track-select .track-card-select[aria-current="true"] { border-style: dashed; }
+  .track-chooser .track-select .track-card-select[aria-pressed="true"] { border-color: Highlight; }
+
+}
+
+/* Use a dedicated text area above the two independent hit targets on compact cards. */
+.track-chooser .track-card-shell { display: grid; container-type: inline-size; }
+#track-chooser .track-select .track-card-select small { white-space: nowrap; flex: none; }
+@container (max-width: 210px) {
+  .track-chooser .track-select .track-card-select {
+    height: auto;
+    grid-template: auto auto minmax(44px, 1fr) / minmax(0, 1fr);
+    align-items: start;
+  }
+  .track-chooser .track-select .track-card-select > strong { grid-area: 1 / 1; }
+  .track-chooser .track-select .track-card-select[aria-pressed="true"] > strong { padding-inline-end: 25px; }
+  .track-chooser .track-select .track-card-select > span:last-child {
+    grid-area: 2 / 1; padding-inline-end: 0; white-space: nowrap;
+  }
+  .track-chooser .track-select .track-card-select > .track-route-map { grid-area: 3 / 1; align-self: end; }
+}
+
+/* Tall phone portrait mirrors the concept's photo-first cards and separate pinned briefing.
+   Compact and segmented layouts retain their space-efficient existing geometry. */
+@media (min-width: 360px) and (max-width: 540px) and (min-height: 700px) and (orientation: portrait) {
+  body:not([data-fold-axis]) #track-chooser .track-select .track-card-select {
+    grid-template: 36px auto auto minmax(44px, 1fr) / minmax(0, 1fr);
+    align-items: start;
+    min-height: 132px;
+  }
+  body:not([data-fold-axis]) #track-chooser .track-card-select > strong { grid-area: 2 / 1; padding-inline-end: 0; }
+  body:not([data-fold-axis]) #track-chooser .track-card-select > span:last-child { grid-area: 3 / 1; padding-inline-end: 0; }
+  body:not([data-fold-axis]) #track-chooser .track-card-select > .track-route-map { grid-area: 4 / 1; align-self: end; }
+  body:not([data-fold-axis]) #track-chooser .track-chooser-footer > div {
+    grid-column: 1 / -1;
+    position: relative;
+    isolation: isolate;
+    min-height: 58px;
+    padding: 5px 8px;
+    border: 1px solid var(--track-divider);
+    border-radius: 8px;
+    background: #14273a;
+  }
+  body:not([data-fold-axis]) #track-chooser #track-choose-map {
+    flex: none; width: 44px; height: 44px;
+  }
+  body:not([data-fold-axis]) #track-chooser #track-choose-map::before { content: none; }
+  body:not([data-fold-axis]) #track-chooser #track-choose-pack-summary {
+    grid-column: 1 / -1;
+  }
+  @media (forced-colors: none) {
+    body:not([data-fold-axis]) #track-chooser #track-choose-art[src] {
+      position: absolute; inset: 0; z-index: -2;
+      display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit;
+    }
+  }
+}
+
+/* A packaged atlas is decorative: native vector controls stay legible
+   when the browser forces its own palette. */
+@media (forced-colors: active) {
+  .track-chooser .track-select .track-pack-action:not([hidden]) {
+    border: 1px solid ButtonText; background: ButtonFace; color: ButtonText;
+  }
+  .track-chooser .track-pack-action::before { display: none; }
+  .track-chooser .track-pack-action:not([data-pack-state="downloading"]) > svg { display: block; }
+  .track-chooser :is(.track-pack-ring-base, .track-pack-ring-fill) { stroke: ButtonText; }
+  .track-chooser :is(.track-pack-action, #track-choose-download-all, #track-choose-confirm):focus-visible {
+    outline: 2px solid Highlight; outline-offset: 2px;
+  }
+}
+
+/* Only programmatic card focus pauses snapping; native browse and drag keep their own momentum. */
+body:not([data-fold-axis]) #track-chooser[open] .track-select[data-track-gliding] { scroll-snap-type: none; }

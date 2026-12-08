@@ -4,6 +4,8 @@ export interface GarageCamera {
   pitch: number;
   zoom: number;
   autoRotate: boolean;
+  /** Wide Garage landing composition; independent of the interactive Studio lens. */
+  showroom?: boolean;
   mode: 'ground' | 'flight';
   /** Roadster airbrake wing: true = opened to its braking angle, false = stowed. */
   wing: boolean;

@@ -25,10 +25,12 @@ export function createPickupFuelCue(reading: HTMLElement, moves: () => boolean) 
     setHiddenIfChanged(gain, !live);
     if (!live) { motion.cancel(); return null; }
     setTextIfChanged(gain, `+${Math.round(live.fuel)}`);
+    const moving = moves();
+    if (!moving) motion.cancel();
     if (live !== shown) {
       shown = live;
       motion.cancel();
-      if (moves()) motion.animate(POP, { duration: PICKUP_FUEL_CUE * 1000, easing: 'ease-out', fill: 'forwards' });
+      if (moving) motion.animate(POP, { duration: PICKUP_FUEL_CUE * 1000, easing: 'ease-out', fill: 'forwards' });
     }
     return live;
   }

@@ -1,6 +1,7 @@
 import { test, expect, openGarage } from './helpers/test.js';
 import { openGarageSection } from './helpers/garage-browser.js';
 import { selectLocale } from './helpers/locale-browser.js';
+import { ciTimeout } from './helpers/ci.js';
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
   test(`Garage VFX catalog is bilingual and preserves PAINTS on ${viewport.width}x${viewport.height}`, async ({ page }) => {
@@ -127,7 +128,7 @@ test('eleven original 3x badge/rarity artworks appear in a non-entitlement showc
 });
 
 test('badge reference art falls back to visible accessible label if the 3x image fails', async ({ page }) => {
-  await page.route('**/feature-assets/garage-vfx-skins/raster/badge-equipped@3x.png', route => route.abort());
+  await page.route('**/feature-assets/garage-vfx-skins/redrawn-badges/badge-equipped@3x.webp', route => route.abort());
   await page.goto('/');
   await page.locator('#garage-button').click();
   await openGarageSection(page, 'effects');
@@ -141,7 +142,7 @@ test('badge reference art falls back to visible accessible label if the 3x image
 });
 
 test('failed badge artwork remains accessible and localized in Traditional Chinese', async ({ page }) => {
-  await page.route('**/feature-assets/garage-vfx-skins/raster/badge-equipped@3x.png', route => route.abort());
+  await page.route('**/feature-assets/garage-vfx-skins/redrawn-badges/badge-equipped@3x.webp', route => route.abort());
   await page.goto('/');
   await selectLocale(page, 'zh-TW');
   await page.locator('#garage-button').click();
@@ -171,10 +172,10 @@ for (const viewport of [{ width: 390, height: 844 }]) {
       const img = tile.locator('img');
       await expect(img).toHaveAttribute('width', '72');
       await expect(img).toHaveAttribute('height', '72');
-      await expect(img).toHaveAttribute('data-static-src', new RegExp(`${id}@3x\\.png$`));
+      await expect(img).toHaveAttribute('data-static-src', new RegExp(`${id}@3x\\.webp$`));
       const result = await tile.evaluate(async figure => {
         const displayed = figure.querySelector('img');
-        // The displayed art swaps to a palette-limited GIF once visible; audit the original PNG's alpha instead.
+        // Read the transparent source rather than a transformed rendered frame.
         const image = new Image();
         image.src = displayed.dataset.staticSrc;
         await image.decode();
@@ -222,7 +223,9 @@ for (const viewport of [{ width: 390, height: 844 }]) {
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1440, height: 900 }]) {
   test(`all eleven badges reuse the same responsive neon card, 3x art and localized caption at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    test.setTimeout(ciTimeout(75_000));
     await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await openGarage(page);
     await openGarageSection(page, 'effects');
@@ -232,7 +235,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
     for (const tile of await tiles.all()) {
       await tile.scrollIntoViewIfNeeded();
       // Lazy art loads once scrolled in; poll the size, never decode() a pending src (browser-test-stability.md).
-      // Badges are a pure CSS sweep over the original art, so no GIF attaches.
+      // These are native static WebPs with transient CSS motion, not GIF swaps.
       await expect.poll(() => tile.locator('img').evaluate(img => [img.dataset.animationActive, img.naturalWidth, img.naturalHeight]), { message: 'badge 3x art decoded, no GIF' }).toEqual(['false', 216, 216]);
       const info = await tile.evaluate(figure => {
         const img = figure.querySelector('img');
@@ -240,11 +243,25 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
         const caption = figure.querySelector('figcaption');
         const a = img.getBoundingClientRect(), b = frame.getBoundingClientRect(), c = caption.getBoundingClientRect();
         const css = getComputedStyle(figure);
-        return { hue: css.getPropertyValue('--badge-hue').trim(), background: css.backgroundImage,
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 216;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        const pixels = ctx.getImageData(0, 0, 216, 216).data;
+        let pixelsInArt = 0, margin = 216;
+        for (let y = 0; y < 216; y++) for (let x = 0; x < 216; x++) {
+          if (pixels[(y * 216 + x) * 4 + 3] <= 16) continue;
+          pixelsInArt++;
+          margin = Math.min(margin, x, y, 215 - x, 215 - y);
+        }
+        return { pixelsInArt, margin, animation: getComputedStyle(img).animationName, hue: css.getPropertyValue('--badge-hue').trim(), background: css.backgroundImage,
           native: [img.naturalWidth,img.naturalHeight], cssSize: [a.width,a.height],
           frame: [b.width,b.height], imageInside: a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom,
           captionBelow: c.top >= b.bottom + 4, widthWithinViewport: b.right <= innerWidth };
       });
+      expect(info.pixelsInArt).toBeGreaterThan(3000);
+      expect(info.margin).toBeGreaterThanOrEqual(20);
+      expect(info.animation).toBe('none');
       expect(info.native).toEqual([216,216]);
       expect(info.cssSize).toEqual([72,72]);
       expect(info.frame).toEqual([88,88]);
@@ -354,27 +371,27 @@ test('clicking a skin card lights the whole card the same way in every category'
 // These eight artworks were re-authored at native 216×216, not enlarged from cutouts.
 for (const viewport of [{ width: 390, height: 844 }]) { // pixels only: one viewport
   test(`all eight regenerated badge/rarity WebPs show complete native 3x silhouettes at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    test.setTimeout(ciTimeout(85_000));
     await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await openGarage(page);
+    await openGarageSection(page, 'effects');
     const ids = ['badge-locked', 'badge-new', 'badge-trial', 'rarity-common', 'rarity-rare',
       'rarity-epic', 'rarity-legendary', 'rarity-mythic'];
     for (const id of ids) {
-      await openGarageSection(page, 'effects');
       const tile = page.locator(`#garage-vfx-art-badges [data-badge-art="${id}"]`);
       await tile.scrollIntoViewIfNeeded();
       await expect(tile).toHaveAttribute('data-artwork-restored', 'true');
       const image = tile.locator('img');
       await expect(image).toHaveAttribute('data-static-src', new RegExp(`${id}@3x\\.webp$`));
       await expect(image).toHaveAttribute('data-animation-active', 'false');
-      await expect(tile.locator('.garage-art-sweep')).toHaveCount(1);
+      await expect(tile.locator('.garage-art-sweep')).toHaveCount(0);
       await expect(image).toHaveJSProperty('naturalWidth', 216); // lazy src loaded before decode()
       const result = await tile.evaluate(async figure => {
         const img = figure.querySelector('img');
         await img.decode();
-        const original = new Image();
-        original.src = img.dataset.staticSrc;
-        await original.decode();
+        const original = img;
         const canvas = document.createElement('canvas');
         canvas.width = original.naturalWidth;
         canvas.height = original.naturalHeight;

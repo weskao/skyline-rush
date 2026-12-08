@@ -45,7 +45,8 @@ test('every gap the physics drops the car into is a break with end caps on the m
     for (const id of MAP_IDS) {
       for (const live of [false, true]) {
         const { element } = createRouteMap(id, { live });
-        const [cut, ...extraCut] = element.find('route-gap-cut');
+        const mask = element.children.find(n => n.tag === 'defs')?.children.find(n => n.tag === 'mask');
+        const [cut, ...extraCut] = (mask ?? element).find('route-gap-cut');
         const [dots] = element.find('route-gap-dots');
         const [caps] = element.find('route-gap-caps');
         if (!gapCount(id)) {
@@ -62,9 +63,27 @@ test('every gap the physics drops the car into is a break with end caps on the m
         const firstRacer = element.children.findIndex(n => 'data-racer' in n.attrs);
         if (live) assert.ok(index(caps) < firstRacer, `${id} drivers stay above the gap marks`);
         const lastRoad = Math.max(...element.children.map((n, i) => (n.attrs.class ?? '').includes('route-overview-line') ? i : -1));
-        assert.ok(index(cut) > lastRoad && index(cut) < index(dots) && index(dots) < index(caps), `${id} layer order`);
+        if (live) {
+          const [roads] = element.find('route-road-layer');
+          assert.equal(roads.attrs.mask, `url(#${mask.attrs.id})`, `${id} real mask, not background paint`);
+          assert.ok(roads.find('route-overview-line').length && roads.find('route-travelled').length);
+          assert.equal(mask.children[0].attrs.fill, 'white');
+          assert.match(cut.attrs.style, /stroke:black/);
+          assert.ok(index(roads) < index(dots) && index(dots) < index(caps), `${id} layer order`);
+        } else {
+          assert.ok(index(cut) > lastRoad && index(cut) < index(dots) && index(dots) < index(caps), `${id} layer order`);
+        }
       }
     }
+  });
+});
+
+test('concurrent live maps keep their own gap masks', async () => {
+  const { createRouteMap } = await import('../src/route-map.ts');
+  await withFakeDom(() => {
+    const build = id => createRouteMap(id, { live: true }).element.find('route-road-layer')[0].attrs.mask;
+    assert.notEqual(build('canyon'), build('canyon'));
+    assert.notEqual(build('canyon'), build('spiral'));
   });
 });
 

@@ -1,0 +1,60 @@
+import { writeFile } from 'node:fs/promises';
+import { test, expect, gotoHome, openGarage } from './helpers/test.js';
+
+for (const { width, height, showroomRatio } of [
+  { width: 390, height: 844, showroomRatio: .44 },
+  { width: 844, height: 390, showroomRatio: .69 },
+]) {
+  const portrait = height > width;
+  test.describe(`Motorsport Garage showroom ${width}x${height}`, () => {
+    test.use({ viewport: { width, height }, isMobile: true, hasTouch: true });
+
+    test('Studio leaves the vehicle dominant and its real catalog dock usable', async ({ page }, info) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await gotoHome(page);
+      await openGarage(page, 'tap');
+      await page.locator('#garage-studio-open').tap();
+      const garage = page.locator('#garage-screen');
+      const preview = garage.locator('#garage-preview');
+      const collection = garage.locator('.garage-collection');
+      await expect(garage).toHaveAttribute('data-page', 'studio');
+      await expect(preview).toHaveAttribute('data-car-in-frame', 'true');
+      await expect(garage.locator('canvas')).toHaveCount(1);
+
+      const showroom = await preview.boundingBox();
+      const catalog = await collection.boundingBox();
+      if (portrait) {
+        expect(showroom.height / height, 'showroom height share').toBeGreaterThanOrEqual(showroomRatio);
+        expect(catalog.y).toBeGreaterThanOrEqual(showroom.y + showroom.height);
+      } else {
+        expect(showroom.width / width, 'showroom width share').toBeGreaterThanOrEqual(showroomRatio);
+        expect(catalog.x).toBeGreaterThanOrEqual(showroom.x + showroom.width);
+      }
+
+      for (const car of ['roadster', 'crimson-gt']) {
+        await expect(collection.locator(`[data-car="${car}"]`)).toBeInViewport({ ratio: portrait ? .99 : .5 });
+      }
+      for (const button of ['#garage-auto-rotate', '#garage-zoom-in', '#garage-reset', '#garage-angle-next', '[data-garage-section="paints"]']) {
+        const control = garage.locator(button);
+        await expect(control).toBeInViewport({ ratio: .99 });
+        const hitBox = await control.boundingBox();
+        expect(hitBox.width, button).toBeGreaterThanOrEqual(44);
+        expect(hitBox.height, button).toBeGreaterThanOrEqual(44);
+      }
+
+      const evidence = await page.evaluate(() => ({ locale: document.documentElement.lang,
+        dpr: devicePixelRatio, quality: document.body.dataset.vfxQuality }));
+      const geometry = info.outputPath('showroom-geometry.json');
+      await writeFile(geometry, JSON.stringify({ viewport: { width, height }, showroom, catalog, ...evidence }, null, 2));
+      await info.attach('showroom-geometry', { path: geometry, contentType: 'application/json' });
+      await page.screenshot({ path: info.outputPath(`garage-motorsport-${width}x${height}.png`), scale: 'css' });
+      const angle = garage.locator('#garage-angle-name');
+      await garage.locator('#garage-angle-next').tap();
+      await expect(angle).toHaveAttribute('data-angle', 'front');
+      await garage.locator('[data-garage-section="paints"]').tap();
+      await expect(garage.locator('[data-garage-section="paints"]')).toHaveAttribute('aria-pressed', 'true');
+      await expect(garage.locator('[data-paint="pearl"]')).toBeVisible();
+      if (portrait) expect((await collection.boundingBox()).height).toBeGreaterThan(catalog.height);
+    });
+  });
+}

@@ -1,0 +1,61 @@
+/* Portrait tablets get the vehicle-led Home composition without stretching
+   the phone menu. Desktop, landscape, folded panes and Airflow keep their own layouts. */
+@media (min-width: 761px) and (max-width: 1100px) and (min-height: 850px) and (orientation: portrait) and (pointer: coarse) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact {
+    --tablet-home-edge: clamp(24px, 4vw, 48px);
+    --tablet-home-bottom: max(55px, calc(var(--safe-bottom) + 48px));
+    position: fixed; inset: auto max(var(--tablet-home-edge), var(--safe-right)) var(--tablet-home-bottom) max(var(--tablet-home-edge), var(--safe-left));
+    display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px;
+    width: auto; max-width: 620px; max-height: min(38dvh, 410px);
+    margin: 0 auto; padding: 0; overflow: visible; mask-image: none;
+    animation: none; transform: none;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .home-intro-topbar {
+    position: fixed; inset: max(66px, calc(var(--safe-top) + 66px)) max(var(--tablet-home-edge), var(--safe-right)) auto max(var(--tablet-home-edge), var(--safe-left));
+    width: auto; justify-content: space-between; gap: 8px; margin: 0;
+    pointer-events: none;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .home-intro-topbar :is(button, summary) { pointer-events: auto; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #home-mode-preview {
+    top: max(132px, calc(var(--safe-top) + 126px)); right: max(26px, var(--safe-right));
+    width: min(270px, 35vw);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-setup {
+    display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px;
+    min-height: 0; padding: 8px; overflow: auto; overscroll-behavior: contain;
+    border: 1px solid var(--motorsport-edge); border-radius: 12px; background: var(--motorsport-base, #0c1928);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact :is(
+    .intro-wordmark, .intro-controls, .flight-tip, .track-note, .start-hint, .showcase-camera-heading, .showcase-camera-dots
+  ) { display: none; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact :is(.lobby-race-heading, #race-mode-picker, #daily-card) {
+    width: 100%; max-width: none; margin: 0;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #race-mode-picker { backdrop-filter: none; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-heading:has([aria-expanded="false"]) + #lobby-mode-options,
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #mode-description { display: none; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-heading:has([aria-expanded="true"]) + #lobby-mode-options {
+    position: fixed; z-index: 4; inset: calc(var(--safe-top) + 148px) max(var(--tablet-home-edge), var(--safe-right)) auto max(var(--tablet-home-edge), var(--safe-left));
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+    width: auto; max-width: 620px; max-height: min(40dvh, 370px);
+    margin-inline: auto; padding: 12px; overflow: auto; overscroll-behavior: contain;
+    border: 1px solid var(--motorsport-edge); border-radius: 12px; background: var(--motorsport-base, #0c1928);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options > .mode-gallery-heading {
+    display: flex; align-items: center; gap: 8px; grid-column: 1 / -1;
+  }
+  #lobby-mode-options > .mode-gallery-heading h2 { margin: 0; font-size: 20px; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #showcase-camera-dock {
+    position: absolute; inset: 0 auto auto 0; translate: 0 calc(-100% - 12px);
+    width: max-content; max-width: 45%; margin: 0;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(170px, 1.66fr); gap: 8px;
+    width: 100%; max-width: none; margin: 0;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-access-note { grid-column: 1 / -1; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions > :is(button, .intro-primary),
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #start-button {
+    width: 100%; min-width: 0; min-height: 52px; margin: 0;
+  }
+}

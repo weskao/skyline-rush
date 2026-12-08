@@ -1,0 +1,162 @@
+{
+  "purpose": "Generated concept art only; not runtime assets or evidence",
+  "images": [
+    {
+      "name": "09-desktop-home",
+      "title": "Desktop / Home",
+      "stage": "09",
+      "description": "Vehicle-first hero, compact navigation, prominent start action.",
+      "width": 551,
+      "height": 316,
+      "source": "a_detailed_high_quality_game_ui_concept_collage.png",
+      "crop": [
+        2,
+        2,
+        553,
+        318
+      ],
+      "sha256": "c0823fa1d51804a196355a7b427258e925b54586c2ab4c3f65c2921ef72b601c"
+    },
+    {
+      "name": "13-desktop-tracks",
+      "title": "Desktop / Track selection",
+      "stage": "13",
+      "description": "Cinematic route cards, distinct selection and confirmation.",
+      "width": 555,
+      "height": 316,
+      "source": "a_detailed_high_quality_game_ui_concept_collage.png",
+      "crop": [
+        558,
+        2,
+        1113,
+        318
+      ],
+      "sha256": "f9c0385608cfc9a3486addd5d399a8c651fb89c35cd865ae8ea7dd972d844b7e"
+    },
+    {
+      "name": "12-desktop-garage",
+      "title": "Desktop / Garage",
+      "stage": "12",
+      "description": "Large 3D showroom, compact vehicle and customization controls.",
+      "width": 552,
+      "height": 316,
+      "source": "a_detailed_high_quality_game_ui_concept_collage.png",
+      "crop": [
+        1118,
+        2,
+        1670,
+        318
+      ],
+      "sha256": "c2864d6a47037f2f214424ae39df93fe2dbf45c5b5e3813e5925db1e22d7f88f"
+    },
+    {
+      "name": "10-desktop-race",
+      "title": "Desktop / Racing HUD",
+      "stage": "10",
+      "description": "Perimeter telemetry, strong speed dial and clear road.",
+      "width": 551,
+      "height": 298,
+      "source": "a_detailed_high_quality_game_ui_concept_collage.png",
+      "crop": [
+        2,
+        323,
+        553,
+        621
+      ],
+      "sha256": "86b4519e35277a86ddb5aca8c3c9d56e21ededdd4c82bceee6a650d20a1e0980"
+    },
+    {
+      "name": "14-desktop-results",
+      "title": "Desktop / Results",
+      "stage": "14",
+      "description": "Dominant outcome, result metrics and context actions.",
+      "width": 555,
+      "height": 298,
+      "source": "a_detailed_high_quality_game_ui_concept_collage.png",
+      "crop": [
+        558,
+        323,
+        1113,
+        621
+      ],
+      "sha256": "01234666c274409f071b9e79ddebb30a0ffb0dc07ce5107e1f95e3260548fd5a"
+    },
+    {
+      "name": "13-desktop-modes",
+      "title": "Desktop / Game modes",
+      "stage": "13",
+      "description": "Distinct mode cards with a prominent active selection.",
+      "width": 552,
+      "height": 298,
+      "source": "a_detailed_high_quality_game_ui_concept_collage.png",
+      "crop": [
+        1118,
+        323,
+        1670,
+        621
+      ],
+      "sha256": "26ff3f095da2e8f4bfc42ed26801d7c5d7f951f73b28eb73ae3ea035fa8f8f5c"
+    },
+    {
+      "name": "11-mobile-home-portrait",
+      "title": "Mobile / Portrait Home",
+      "stage": "09 / 11",
+      "description": "Dedicated vehicle hero, track and mode cards, bottom Start.",
+      "width": 412,
+      "height": 819,
+      "source": "a_polished_high_detail_game_ui_concept_art_compos.png",
+      "crop": [
+        28,
+        34,
+        440,
+        853
+      ],
+      "sha256": "6d88588d6a0acdf8ca298b21a292aedf929387f40dce9e973f54cf1d7c05a05b"
+    },
+    {
+      "name": "11-mobile-race-portrait",
+      "title": "Mobile / Portrait HUD",
+      "stage": "10 / 11",
+      "description": "Separate speed and ability cluster above reachable controls.",
+      "width": 403,
+      "height": 819,
+      "source": "a_polished_high_detail_game_ui_concept_art_compos.png",
+      "crop": [
+        467,
+        34,
+        870,
+        853
+      ],
+      "sha256": "fe60660dff0dd427bbc0037503beb9d0cdb17e8cf37234dd8374b76b06254fdb"
+    },
+    {
+      "name": "11-mobile-race-landscape",
+      "title": "Mobile / Landscape HUD",
+      "stage": "10 / 11",
+      "description": "Clear road, perimeter gauges and compact driving controls.",
+      "width": 853,
+      "height": 470,
+      "source": "a_polished_high_detail_game_ui_concept_art_compos.png",
+      "crop": [
+        897,
+        194,
+        1750,
+        664
+      ],
+      "sha256": "83bf1d8a01dbe278693a0ebc6a78826ed28b0b76504b01ff13f611806ee956a0"
+    }
+  ],
+  "files": {
+    "09-desktop-home.webp": "c0823fa1d51804a196355a7b427258e925b54586c2ab4c3f65c2921ef72b601c",
+    "10-desktop-race.webp": "86b4519e35277a86ddb5aca8c3c9d56e21ededdd4c82bceee6a650d20a1e0980",
+    "11-mobile-home-portrait.webp": "6d88588d6a0acdf8ca298b21a292aedf929387f40dce9e973f54cf1d7c05a05b",
+    "11-mobile-race-landscape.webp": "83bf1d8a01dbe278693a0ebc6a78826ed28b0b76504b01ff13f611806ee956a0",
+    "11-mobile-race-portrait.webp": "fe60660dff0dd427bbc0037503beb9d0cdb17e8cf37234dd8374b76b06254fdb",
+    "12-desktop-garage.webp": "c2864d6a47037f2f214424ae39df93fe2dbf45c5b5e3813e5925db1e22d7f88f",
+    "13-desktop-modes.webp": "26ff3f095da2e8f4bfc42ed26801d7c5d7f951f73b28eb73ae3ea035fa8f8f5c",
+    "13-desktop-tracks.webp": "f9c0385608cfc9a3486addd5d399a8c651fb89c35cd865ae8ea7dd972d844b7e",
+    "14-desktop-results.webp": "01234666c274409f071b9e79ddebb30a0ffb0dc07ce5107e1f95e3260548fd5a",
+    "desktop-design-board.webp": "4998de3d23d32a1ca2f634a6d532591dd7f8a860435b2c6e2fa2a1eedf644328",
+    "mobile-design-board.webp": "4bf0c80cb7b33f598264e258b603e1d7ed16b6440eca41792d75a964846141a5"
+  }
+}

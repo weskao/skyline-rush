@@ -6,6 +6,9 @@ import { selectDeviceQuality, initialDeviceVisuals } from '../src/device-quality
 
 test('typed VFX settings retain defaults, finite clamps and a single preset catalog', () => {
   const defaults = vfxSettings();
+  assert.equal(defaults.homeHero, true);
+  const manuallySelected = vfxSettings({ view: 'drive', homeHero: false });
+  assert.equal(vfxSettings(JSON.parse(JSON.stringify(manuallySelected))).homeHero, false);
   assert.equal(defaults.preset, 'cinematic');
   assert.equal(defaults.quality, 'high');
   assert.equal(defaults.airflowDensity, VFX_RANGES.airflowDensity[4]);
@@ -58,8 +61,8 @@ test('Ultra render resolution equals High; settings UI lists Ultra last with en 
   const { renderPixelRatioForQuality } = await import('../src/render-resolution.ts');
   const { readFileSync } = await import('node:fs');
   assert.equal(renderPixelRatioForQuality(vfxSettings({ quality: 'ultra' }).quality, 3, 1), renderPixelRatioForQuality('high', 3, 1));
-  const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8');
-  assert.match(app, /<option value="high"[^>]*>High<\/option><option value="ultra" data-i18n="vfx\.quality\.ultra">Ultra<\/option><\/select>/);
+  const display = readFileSync(new URL('../src/DisplaySettings.vue', import.meta.url), 'utf8');
+  assert.match(display, /<option value="high"[^>]*>High<\/option><option value="ultra" data-i18n="vfx\.quality\.ultra">Ultra<\/option><\/select>/);
   const copy = readFileSync(new URL('../src/locales/display-settings.ts', import.meta.url), 'utf8');
   assert.match(copy, /'vfx\.quality\.ultra': 'Ultra'/);
   assert.equal((copy.match(/'vfx\.quality\.ultra'/g) ?? []).length, 2);

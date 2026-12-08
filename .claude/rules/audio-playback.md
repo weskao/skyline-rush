@@ -16,8 +16,10 @@ paths:
   - "src/user-activation.ts"
   - "src/result-audio.ts"
   - "src/feedback-sounds.ts"
+  - "src/ui-click-audio.ts"
   - "src/mode-audio.ts"
   - "tests/audio*.test.js"
+  - "tests/ui-click-audio*"
   - "tests/music-*-browser.spec.js"
   - "tests/helpers/music-probe.js"
 ---
@@ -142,3 +144,11 @@ change would bring it back.
   song. `mode-failed` sits at 205–400 Hz, and `victory` at 392 Hz and up. Keep most energy of every
   result or failure cue and song above 200 Hz. Never move a failure cue into the bass to make it sound
   sadder.
+
+## Menu click feedback
+
+Use the existing delegated menu cue for ordinary buttons, toggles, tabs and links. Do not add a
+generic cue to each handler: a trusted pointer/touch/keyboard click plays the fallback only if the
+handler did not already play a cue. A button that plays its own cue after an asynchronous action
+can use `data-click-sfx="own"`. Preserve the SFX mute/volume, and keep hover, disabled controls,
+programmatic clicks and continuous driving input silent.

@@ -1,4 +1,4 @@
-import { test, expect } from './helpers/test.js';
+import { test, expect, settled } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { RACE_TRACKS } from '../src/game.js';
@@ -12,6 +12,18 @@ test.beforeEach(async ({ page }) => {
     localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low' }));
   });
 });
+
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
+  test('forced colors hide the Home content behind the track chooser at ' + viewport.width + 'x' + viewport.height, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.locator('#lobby-tracks-toggle').click();
+    const chooser = page.locator('#track-chooser');
+    await expect(chooser).toBeVisible();
+    await expect(chooser).toHaveCSS('background-color', /^rgb\(/);
+  });
+}
 
 test('race availability colors stay distinct from pending selection and the confirmation action', async ({ page }) => {
   await page.goto('/');
@@ -31,14 +43,14 @@ test('race availability colors stay distinct from pending selection and the conf
 
   const action = chooser.locator('#track-choose-confirm');
   await chooser.locator('[data-upcoming-track="dune-tempest"]').click();
-  await expect(action).toHaveText('在首頁預覽');
+  await expect(action).toHaveAccessibleName('在首頁預覽');
   await expect(action).toHaveAttribute('data-preview-only', 'true');
   await expect(chooser.locator('#track-choose-state')).toHaveCSS('color', 'rgb(199, 169, 255)');
   await chooser.locator('[data-track="canyon"]').click();
-  await expect(action).toHaveText('在首頁預覽');
+  await expect(action).toHaveAccessibleName('在首頁預覽');
   await expect(chooser.locator('#track-choose-state')).toHaveCSS('color', 'rgb(255, 179, 156)');
   await chooser.locator('[data-track="neon"]').click();
-  await expect(action).toHaveText(/^(確認賽道|下載並選擇|更新並選擇)$/);
+  await expect(action).toHaveAccessibleName(/^(確認賽道|下載並選擇|更新並選擇)$/);
   await expect(action).toHaveAttribute('data-preview-only', 'false');
   await expect(chooser.locator('[data-track="neon"] small')).toHaveCSS('color', 'rgb(131, 240, 178)');
   await action.click();
@@ -66,7 +78,11 @@ test('every playable, locked and upcoming card can select its own Home map witho
   }
 });
 
-for (const [name, width, height] of [['desktop',1440,900],['portrait',390,844],['landscape',844,390]]) {
+for (const [name, width, height, asset, artworkWidth, artworkHeight] of [
+  ['desktop', 1440, 900, 'tokyo@3x.webp', 1491, 1807],
+  ['portrait', 390, 844, 'tokyo.jpg', 1136, 410],
+  ['landscape', 844, 390, 'tokyo.jpg', 1136, 410],
+]) {
   test(`Tokyo neighborhood artwork and shortcut map appear in the ${name} chooser and home preview`, async ({page}, info) => {
     await page.setViewportSize({width,height});
     await page.goto('/');
@@ -76,7 +92,9 @@ for (const [name, width, height] of [['desktop',1440,900],['portrait',390,844],[
     await card.click();
     const picture = card.locator('.track-preview img');
     await expect(picture).toBeVisible();
-    await expect.poll(() => picture.evaluate(image => [image.naturalWidth,image.naturalHeight])).toEqual([1136,410]);
+    await expect.poll(() => picture.evaluate(image => [
+      image.currentSrc.split('/').pop(), image.naturalWidth, image.naturalHeight,
+    ])).toEqual([asset, artworkWidth, artworkHeight]);
     await expect(card.locator('.route-tokyo-shortcut')).toHaveCount(2);
     await page.screenshot({path:info.outputPath(`tokyo-chooser-${name}.png`)});
     await page.locator('#track-choose-map').click();
@@ -93,3 +111,84 @@ for (const [name, width, height] of [['desktop',1440,900],['portrait',390,844],[
     await page.screenshot({path:info.outputPath(`tokyo-home-${name}.png`)});
   });
 }
+
+test('track badges and actual text lines stay clear of independent map and download hit areas', async ({ page }, info) => {
+  test.setTimeout(ciTimeout(120_000));
+  await page.goto('/');
+  for (const locale of ['en', 'zh-TW']) {
+    await selectLocale(page, locale);
+    await page.locator('#lobby-tracks-toggle').click();
+    const chooser = page.locator('#track-chooser');
+    await settled(chooser);
+    for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1024, 768], [1280, 720]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => document.fonts.ready);
+      const issues = await chooser.locator('.track-card-shell').evaluateAll(shells => {
+        const overlap = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > .5 &&
+          Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > .5;
+        const textRects = node => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return [...range.getClientRects()].filter(rect => rect.width > 0);
+        };
+        return shells.flatMap(shell => {
+          const card = shell.querySelector('.track-card-select');
+          const title = card.querySelector('strong'), badge = card.querySelector('small'), meta = badge.parentElement;
+          const controls = [...shell.querySelectorAll('.route-card-preview, .track-pack-action:not([hidden])')]
+            .map(node => node.getBoundingClientRect());
+          const label = badge.getBoundingClientRect(), bounds = card.getBoundingClientRect();
+          const rects = [...textRects(title), ...textRects(meta)];
+          const badgeRects = textRects(badge);
+          const id = card.dataset.track ?? card.dataset.upcomingTrack;
+          const errors = [];
+          if (!badgeRects.length || Math.max(...badgeRects.map(r => r.top)) - Math.min(...badgeRects.map(r => r.top)) > 2)
+            errors.push(id + ': status wraps');
+          if (label.right > bounds.right + 1 || label.bottom > bounds.bottom + 1) errors.push(id + ': badge clipped');
+          if (rects.some(rect => rect.left < bounds.left - 1 || rect.right > bounds.right + 1 ||
+              rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1)) errors.push(id + ': text clipped');
+          if (rects.some(rect => controls.some(control => overlap(rect, control)))) errors.push(id + ': text intersects action');
+          if (controls.some(control => control.width < 44 || control.height < 44)) errors.push(id + ': small hit target');
+          return errors;
+        });
+      });
+      expect(issues, locale + ' ' + width + 'x' + height).toEqual([]);
+      await page.screenshot({ path: info.outputPath('track-download-labels-' + locale + '-' + width + 'x' + height + '.png'), animations: 'disabled', scale: 'css' });
+    }
+    await page.locator('#track-choose-close').click();
+    await expect(chooser).toBeHidden();
+  }
+});
+
+test('tall portrait puts real artwork above the card copy and in the pinned track brief', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.locator('#lobby-tracks-toggle').click();
+  const chooser = page.locator('#track-chooser');
+  await settled(chooser);
+  const coast = chooser.locator('[data-track="coast"]');
+  const art = chooser.locator('#track-choose-art');
+  const map = chooser.locator('#track-choose-map');
+  const confirm = chooser.locator('#track-choose-confirm');
+  const list = chooser.locator('.track-select');
+  const title = await coast.locator('strong').boundingBox();
+  const card = await coast.boundingBox();
+  expect(title.y - card.y).toBeGreaterThanOrEqual(42);
+  await expect(art).toBeVisible();
+  await expect(art).toHaveAttribute('src', /track-teasers\/coast\.jpg$/);
+  const [brief, mapBox, actionBefore, listBox] = await Promise.all(
+    [art, map, confirm, list].map(node => node.boundingBox()),
+  );
+  expect(brief.width).toBeGreaterThanOrEqual(340);
+  expect(mapBox.width).toBeGreaterThanOrEqual(44);
+  expect(mapBox.height).toBeGreaterThanOrEqual(44);
+  expect(actionBefore.height).toBeGreaterThanOrEqual(44);
+  expect(brief.y).toBeGreaterThanOrEqual(listBox.y + listBox.height - 1);
+  await chooser.locator('[data-track="neon"]').click();
+  await expect(art).toHaveAttribute('src', /track-teasers\/neon\.jpg$/);
+  await expect(coast).toHaveAttribute('aria-current', 'true');
+  await expect(chooser.locator('[data-track="neon"]')).toHaveAttribute('aria-pressed', 'true');
+  await list.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  expect(await confirm.boundingBox()).toEqual(actionBefore);
+  await page.screenshot({ path: info.outputPath('track-brief-390x844-zh-TW.png'), animations: 'disabled', scale: 'css' });
+});

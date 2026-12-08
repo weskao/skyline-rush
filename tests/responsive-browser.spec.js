@@ -60,7 +60,11 @@ for (const [width, height, hasTouch] of START_LAYOUT_SIZES) {
           bounds.y + bounds.height <= box.y || box.y + box.height <= bounds.y,
         `Intro overlaps ${selector}`).toBe(true);
       }
-      expect(await intro.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+      const dock = intro.locator('.intro-actions');
+      const separateDock = await dock.evaluate(el => getComputedStyle(el).display === 'grid' && getComputedStyle(el).position === 'fixed')
+        && width >= 1200 && height >= 701;
+      const scroller = separateDock ? intro.locator('.lobby-setup') : intro;
+      expect(await scroller.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
       // Landscape phones put Start in the right rail (bottom-right thumb zone): fully on screen, never over the panel.
       const railStart = height <= 500 && width > height;
       if (railStart) {
@@ -87,10 +91,11 @@ for (const [width, height, hasTouch] of START_LAYOUT_SIZES) {
             'rail Start is on screen, right of the panel').toBe(true);
           continue;
         }
-        expect(box.x).toBeGreaterThanOrEqual(bounds.x);
-        expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1);
-        expect(box.y).toBeGreaterThanOrEqual(bounds.y);
-        expect(box.y + box.height).toBeLessThanOrEqual(Math.min(bounds.y + bounds.height, height));
+        const owner = separateDock && selector !== '.flight-tip' ? await dock.boundingBox() : await scroller.boundingBox();
+        expect(box.x).toBeGreaterThanOrEqual(Math.max(0, owner.x));
+        expect(box.x + box.width).toBeLessThanOrEqual(Math.min(width, owner.x + owner.width + 1));
+        expect(box.y).toBeGreaterThanOrEqual(Math.max(0, owner.y));
+        expect(box.y + box.height).toBeLessThanOrEqual(Math.min(owner.y + owner.height, height));
       }
       const [start, history] = await Promise.all([
         intro.locator('#start-button').boundingBox(), intro.locator('.history-button').boundingBox(),
@@ -102,9 +107,11 @@ for (const [width, height, hasTouch] of START_LAYOUT_SIZES) {
       await page.getByRole('button', { name: 'Close history' }).click();
       await page.locator('#start-button').click();
       await expect(intro).toBeHidden();
-      await expect(page.locator('.telemetry')).toBeVisible();
+      // The short landscape wrapper has no box; test what actually renders on screen.
       // Big viewports render few frames on CI and each frame's step is clamped, so the countdown can outlast the default.
       await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(30000) });
+      await expect(page.locator('#live-speedometer')).toBeVisible();
+      await expect(page.locator('.flight-telemetry')).toBeVisible();
     });
   });
 }
@@ -291,39 +298,37 @@ test.describe('landscape track cards show the whole card', () => {
 
   test('route, name and KM row fit inside each card at 743x340 844x390 932x430, collapsed and expanded', async ({ page }) => {
     test.setTimeout(ciTimeout(60000));
-    await page.goto('/');
+    await gotoHome(page);
     const toggle = page.locator('#lobby-tracks-toggle');
     await expect(toggle).toBeVisible();
     for (const [width, height] of [[743, 340], [844, 390], [932, 430]]) {
       await resizeTo(page, width, height);
-      for (const expanded of ['false', 'true']) {
-        if (await toggle.getAttribute('aria-expanded') !== expanded) await toggle.click();
-        await expect(toggle).toHaveAttribute('aria-expanded', expanded);
-        if (expanded === 'false') {
-          await expect(page.locator('#lobby-track-options')).toBeHidden();
-          await expect(page.locator('#lobby-race-distance')).toBeVisible();
-          continue;
-        }
-        await settled(page.locator('[data-track="coast"] .route-overview'));
-        const { cards, footerTop } = await page.evaluate(() => {
-          const box = el => el.getBoundingClientRect();
-          const cards = [...document.querySelectorAll('.track-select .track-card-select')].slice(0, 2).map(button => {
-            const card = box(button), sky = box(button.querySelector('.track-preview'));
-            const route = box(button.querySelector('.track-route-map')), km = box(button.querySelector(':scope > span:last-child'));
-            return { bottom: card.bottom, skyHeight: sky.height, cardHeight: card.height, routeHeight: route.height, km: km.bottom, kmHeight: km.height };
-          });
-          return { cards, footerTop: box(document.querySelector('.track-chooser-footer')).top };
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.locator('#lobby-track-options')).toBeHidden();
+      await expect(page.locator('#lobby-race-distance')).toBeVisible();
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await settled(page.locator('[data-track="coast"] .route-overview'));
+      const { cards, footer } = await page.evaluate(() => {
+        const box = el => el.getBoundingClientRect();
+        const cards = [...document.querySelectorAll('.track-select .track-card-select')].slice(0, 2).map(button => {
+          const card = box(button), sky = box(button.querySelector('.track-preview'));
+          const route = box(button.querySelector('.track-route-map')), km = box(button.querySelector(':scope > span:last-child'));
+          return { right: card.right, bottom: card.bottom, skyHeight: sky.height, cardHeight: card.height, routeHeight: route.height, km: km.bottom, kmHeight: km.height };
         });
-        for (const [i, c] of cards.entries()) {
-          const at = `${width}x${height} expanded=${expanded} card ${i}`;
-          expect(c.skyHeight, `${at}: sky / teaser art shrunk to an unreadable strip`).toBeGreaterThanOrEqual(c.cardHeight - 4);
-          expect(c.routeHeight, `${at}: route box too short to read`).toBeGreaterThanOrEqual(36);
-          expect(c.kmHeight, `${at}: KM row collapsed`).toBeGreaterThan(8);
-          expect(c.km, `${at}: KM row cut off`).toBeLessThanOrEqual(c.bottom - 2);
-          expect(c.bottom, `${at}: confirmation bar covers the first card row`).toBeLessThanOrEqual(footerTop);
-        }
-        await page.locator('#track-choose-close').click();
+        return { cards, footer: box(document.querySelector('.track-chooser-footer')).toJSON() };
+      });
+      for (const [i, c] of cards.entries()) {
+        const at = `${width}x${height} open Atlas card ${i}`;
+        expect(c.skyHeight, `${at}: sky / teaser art shrunk to an unreadable strip`).toBeGreaterThanOrEqual(c.cardHeight - 4);
+        expect(c.routeHeight, `${at}: route box too short to read`).toBeGreaterThanOrEqual(36);
+        expect(c.kmHeight, `${at}: KM row collapsed`).toBeGreaterThan(8);
+        expect(c.km, `${at}: KM row cut off`).toBeLessThanOrEqual(c.bottom - 2);
+        expect(c.right <= footer.left + 1 || c.bottom <= footer.top + 1,
+          `${at}: confirmation dock covers the first card row`).toBe(true);
       }
+      await page.locator('#track-choose-close').click();
+      await expect(page.locator('#track-chooser')).toBeHidden();
     }
   });
 });
@@ -362,7 +367,13 @@ for (const { name, locale, hasTouch, sizes } of RACE_HUD_CLASSES) {
             await expect(page.locator('#countdown'), `${w}x${h} countdown`).toBeHidden();
             await expect(page.locator('.race-route-map'), `${w}x${h} live map`).toBeVisible();
           }
-          expectHudBlocksApart(await readHudBoxes(page), w, h);
+          const boxes = await readHudBoxes(page);
+          expectHudBlocksApart(boxes, w, h);
+          if ((locale === 'zh-TW' && w === 844 && h === 390) || (w === 658 && h === 320)) {
+            const hud = Object.fromEntries(boxes);
+            const rank = hud['.position-stat'];
+            expect(hud['.speedometer'].y - (rank.y + rank.height), 'rank keeps a visible gap above the dial').toBeGreaterThanOrEqual(4);
+          }
         });
       }
     });
@@ -540,7 +551,7 @@ for (const [width, height] of [[756, 265], [320, 568], [768, 840], [840, 768]]) 
 
     test('primary actions have 44px hit areas before scrolling in both locales', async ({ page }, testInfo) => {
       await page.addInitScript(() => localStorage.setItem('skyline-rush-music', 'off'));
-      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      await gotoHome(page);
       for (const locale of ['en', 'zh-TW']) {
         await page.locator('#locale-select').selectOption(locale, { force: true });
         await expect(page.locator('html')).toHaveAttribute('lang', locale);
@@ -548,8 +559,13 @@ for (const [width, height] of [[756, 265], [320, 568], [768, 840], [840, 768]]) 
         const targets = await page.evaluate(() => ['#start-button', '#garage-button', '#practice-button'].map(selector => {
           const target = document.querySelector(selector);
           const { x, y, width, height } = target.getBoundingClientRect();
-          const hits = [[2, 2], [width - 2, 2], [width / 2, height / 2], [2, height - 2], [width - 2, height - 2]]
-            .every(([dx, dy]) => target.contains(document.elementFromPoint(x + dx, y + dy)));
+          // Rounded Home action faces don't paint the 2px corner points.
+          // Sample just inside the curve and along all four edges to catch obstruction.
+          const corner = Math.max(2, Math.ceil((parseFloat(getComputedStyle(target).borderTopLeftRadius) || 0) * .4));
+          const hits = [
+            [corner, corner], [width - corner, corner], [corner, height - corner], [width - corner, height - corner],
+            [width / 2, 2], [width / 2, height - 2], [2, height / 2], [width - 2, height / 2], [width / 2, height / 2],
+          ].every(([dx, dy]) => target.contains(document.elementFromPoint(x + dx, y + dy)));
           return { selector, width, height, hits };
         }));
         for (const { selector, width, height, hits } of targets) {
@@ -597,5 +613,157 @@ test.describe('small phone readable race ranks', () => {
     await expect(page.locator('#leaderboard')).toBeHidden();
     await expect(page.locator('#position')).toBeInViewport({ ratio: 1 });
     await expect(page.locator('#timer')).toBeInViewport({ ratio: 1 });
+  });
+});
+
+for (const [name, width, height, hudMode, islandMap] of [
+  ['portrait', 390, 844, 'hybrid'], ['landscape', 844, 390, 'hybrid'],
+  ['portrait', 390, 844, 'competitive'], ['landscape', 844, 390, 'competitive'],
+  ['portrait island large map', 390, 844, 'hybrid', true],
+  ['portrait island large map narrow', 360, 800, 'hybrid', true],
+  ['portrait island hidden map', 390, 844, 'hybrid', false],
+]) {
+  test.describe(`motorsport phone cockpit ${name} ${hudMode}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    test('live instruments stay clear of countdown and controls', async ({ page, context }) => {
+      test.setTimeout(ciTimeout(90_000));
+      // Manual steering raises the dial while the notch and large map lower
+      // the countdown lane. Exercise the tightest combination at 360px.
+      const manual = width === 360;
+      await page.addInitScript(({ mode, map, manual }) => {
+        localStorage.setItem('skyline-rush-music', 'off');
+        localStorage.setItem('skyline-rush-hud-mode', mode);
+        if (manual) localStorage.setItem('skyline-rush-auto', 'off');
+        if (map !== undefined) {
+          localStorage.setItem('skyline-rush-locale', 'zh-TW');
+          localStorage.setItem('skyline-rush-minimap-size', 'large');
+          localStorage.setItem('skyline-rush-hud-widgets', JSON.stringify({ map }));
+        }
+      }, { mode: hudMode, map: islandMap, manual });
+      if (islandMap !== undefined) {
+        const cdp = await context.newCDPSession(page);
+        await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34, left: 0, right: 0 } });
+      }
+      await gotoHome(page);
+      if (manual) await expect(page.locator('#assist-button')).toHaveAttribute('aria-pressed', 'false');
+      if (islandMap !== undefined) {
+        await expect(page.locator('body')).toHaveAttribute('data-minimap-size', 'large');
+        await expect(page.locator('body')).toHaveAttribute('data-hud-map-visible', String(islandMap));
+      }
+      await page.evaluate(() => {
+        const countdown = document.querySelector('#countdown');
+        window.cockpitCountdown = { frames: 0, sawGo: false, intersections: [] };
+        const capture = () => {
+          if (countdown.checkVisibility({ visibilityProperty: true, opacityProperty: true })) {
+            window.cockpitCountdown.frames++;
+            window.cockpitCountdown.sawGo ||= countdown.dataset.step === 'GO';
+            const a = countdown.getBoundingClientRect();
+            for (const selector of ['.speedometer', '.flight-telemetry']) {
+              const instrument = document.querySelector(selector);
+              if (!instrument.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+              const b = instrument.getBoundingClientRect();
+              if (a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom) {
+                window.cockpitCountdown.intersections.push(`${countdown.dataset.step}: ${selector}`);
+              }
+            }
+          }
+          if (document.body.dataset.phase !== 'racing' || !countdown.hidden) requestAnimationFrame(capture);
+        };
+        requestAnimationFrame(capture);
+      });
+      await page.locator('#start-button').click();
+      await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
+      await expect(page.locator('#countdown')).toBeHidden();
+      await expect(page.locator('#fuel-meter')).toBeVisible();
+      await expect(page.locator('#nitro-meter')).toBeVisible();
+      await expect(page.locator('body')).toHaveAttribute('data-hud-mode', hudMode);
+      const hud = await page.evaluate(() => {
+        const bounds = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
+        const controls = [...document.querySelectorAll('#touch-controls button')].filter(el => el.checkVisibility({ visibilityProperty: true, opacityProperty: true })).map(el => {
+          const box = el.getBoundingClientRect();
+          return { ...box.toJSON(), action: el.dataset.control, hit: el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)) };
+        });
+        return { speed: bounds('.speedometer'), charge: bounds('.flight-telemetry'), map: bounds('#race-route-map'), controls, countdown: window.cockpitCountdown };
+      });
+      expect(hud.countdown.frames).toBeGreaterThan(0);
+      expect(hud.countdown.sawGo).toBe(true);
+      expect(hud.countdown.intersections).toEqual([]);
+      if (hudMode === 'hybrid') {
+        // The reference Classic layout puts the dial left and charge below the right map.
+        expect(hud.speed.left).toBeLessThan(width * .14);
+        expect(hud.speed.right).toBeLessThan(hud.charge.left);
+        if (islandMap === false) {
+          // The map toggle removes the SVG but deliberately keeps the course progress bar.
+          await expect(page.locator('#race-route-map > svg')).toBeHidden();
+          await expect(page.locator('#race-route-map > .progress-bar')).toBeVisible();
+        } else expect(hud.map.bottom).toBeLessThanOrEqual(hud.charge.top);
+        if (height > width) await expect(page.locator('#speed')).toHaveCSS('font-style', 'italic');
+      } else if (name === 'portrait') {
+        expect(hud.speed.bottom).toBeLessThanOrEqual(hud.charge.top);
+        expect(hud.speed.left).toBeLessThan(width * .14);
+        await expect(page.locator('.speedometer')).toHaveCSS('border-top-left-radius', '48%');
+        await expect(page.locator('#speed')).toHaveCSS('font-style', 'italic');
+      } else {
+        expect(hud.speed.left).toBeLessThan(width * .14);
+        expect(hud.speed.right).toBeLessThan(hud.charge.left);
+        expect(hud.map.left).toBeGreaterThan(width * .65);
+        expect(hud.speed.right).toBeLessThan(hud.map.left);
+      }
+      for (const button of hud.controls) {
+        expect(button.width, button.action).toBeGreaterThanOrEqual(44);
+        expect(button.height, button.action).toBeGreaterThanOrEqual(44);
+        expect(button.hit, button.action).toBe(true);
+        for (const instrument of [hud.speed, hud.charge]) {
+          expect(button.bottom <= instrument.top || button.top >= instrument.bottom ||
+            button.right <= instrument.left || button.left >= instrument.right, button.action).toBe(true);
+        }
+      }
+      const path = test.info().outputPath(`motorsport-cockpit-${name}-${hudMode}.png`);
+      await page.screenshot({ path });
+      await test.info().attach(`motorsport-cockpit-${name}-${hudMode}`, { path, contentType: 'image/png' });
+      if (name === 'landscape') {
+        await page.locator('#pause-button').click();
+        await expect(page.locator('#race-overlay')).toBeVisible();
+        // Pause retains the shared gauge art behind the overlay, but driving targets
+        // must not take hits away from the visible pause controls.
+        await expect(page.locator('body')).toHaveAttribute('data-phase', 'paused');
+        await expect(page.locator('#resume-button')).toBeInViewport();
+        await page.locator('#resume-button').click({ trial: true });
+      }
+    });
+  });
+}
+
+test.describe('motorsport readiness on a narrow touch grid', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'no-preference' });
+  test('AUTO NITRO shock stays a decoration, not a horizontal overflow', async ({ page }) => {
+    test.setTimeout(ciTimeout(90_000));
+    await page.addInitScript(() => localStorage.setItem('skyline-rush-music', 'off'));
+    await gotoHome(page);
+    await page.locator('#start-button').click();
+    await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
+    await expect(page.locator('#assist-button')).toHaveAttribute('aria-pressed', 'true');
+    const nitro = page.locator('[data-control="nitro"]');
+    await expect(nitro).toHaveAttribute('data-flame', 'on');
+    const geometry = await nitro.evaluate(button => {
+      const grid = button.closest('#touch-controls');
+      const effect = button.querySelector('.sprint-ready-effect');
+      // Sample the readiness ring near its full scale. Use the real pseudo and
+      // leave driving input, AUTO layout and the resting flame untouched.
+      const edge = { transform: 'scale(1.45)', opacity: .1 };
+      const ring = effect.animate([edge, edge], { duration: 560, pseudoElement: '::after' });
+      ring.pause();
+      ring.currentTime = 0;
+      try {
+        const bounds = button.getBoundingClientRect();
+        return { width: grid.clientWidth, scroll: grid.scrollWidth, opacity: Number(getComputedStyle(effect, '::after').opacity),
+          hit: button.contains(document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)) };
+      } finally {
+        ring.cancel();
+      }
+    });
+    expect(geometry.opacity).toBeGreaterThan(0);
+    expect(geometry.scroll).toBe(geometry.width);
+    expect(geometry.hit).toBe(true);
   });
 });

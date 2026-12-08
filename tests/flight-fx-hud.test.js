@@ -28,3 +28,25 @@ test('the invisible speed streaks stop animating after their fade-out and resume
   update(2, 0, '0.6');
   assert.equal(streaks.hasAttribute('data-idle'), false);
 });
+
+test('unchanged bank and opacity do not rewrite CSS while the idle fade still completes', () => {
+  const streaks = element(), director = element();
+  let bankWrites = 0, opacityWrites = 0;
+  const bank = director.style.setProperty, opacity = streaks.style.setProperty;
+  director.style.setProperty = (...args) => { bankWrites++; bank(...args); };
+  streaks.style.setProperty = (...args) => { opacityWrites++; opacity(...args); };
+  const update = createFlightFxHud(streaks, director);
+  for (let i = 0; i < 100; i++) update(i / 10, 0, '0');
+  assert.equal(bankWrites, 1);
+  assert.equal(opacityWrites, 1);
+  assert.equal(streaks.hasAttribute('data-idle'), true);
+  update(11, -2.5, '0.6');
+  assert.equal(streaks.hasAttribute('data-idle'), false);
+  assert.equal(director.vars.get('--flight-bank'), '-2.5deg');
+  assert.equal(streaks.vars.get('--streak-opacity'), '0.6');
+  update(12, -2.5, '0');
+  update(13, -2.5, '0');
+  assert.equal(streaks.hasAttribute('data-idle'), true);
+  assert.equal(bankWrites, 2);
+  assert.equal(opacityWrites, 3);
+});

@@ -1,12 +1,12 @@
 import type { CourseRuntime } from './course-race.ts';
 import { chooseBranchByLateral } from './course-race.ts';
-import { edgeOf, routeLength, sampleRoute } from './course-route-frame.ts';
+import { edgeOf, routeLength, sampleRoute, sampleRoutePoint } from './course-route-frame.ts';
 import type { CoursePoint3 } from './course-graph.ts';
 
 export function graphOrigin(rt: CourseRuntime): CoursePoint3 {
   const car = rt.cars.get('YOU');
   if (!car) throw new Error('CourseGraph runtime has no player');
-  return sampleRoute(rt.spec.graph, car.travel.currentEdgeId, car.travel.localS).point;
+  return sampleRoutePoint(rt.spec.graph, car.travel.currentEdgeId, car.travel.localS);
 }
 
 /** The car and streamed road share a physical frame. Different branches never share a fake 1D coordinate. */

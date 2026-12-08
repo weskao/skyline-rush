@@ -1,0 +1,13 @@
+/* Do not modify the shared legacy CSS contract just to restyle focus.
+   Component-specific colors still apply; button outlines always stay in the target. */
+:root {
+  /* Clear space inside bordered labels, independently of the hit target. */
+  --ui-label-inline: clamp(10px, 1.25vw, 18px);
+  --ui-label-block: 6px;
+  --button-focus-inset: -3px;
+  --button-face-focus: inset 0 2px 0 #d4f7ff, inset 0 -2px 0 #8fe8ff;
+}
+:is(button, [role="button"], input:is([type="button"], [type="submit"], [type="reset"]), a:is(.primary-button, .text-button)):focus-visible,
+.controls-choice:has(input:focus-visible) {
+  outline-offset: var(--button-focus-inset) !important;
+}

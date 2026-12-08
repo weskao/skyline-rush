@@ -4,7 +4,7 @@ import { trackPoint, trackFrame } from './track-paths.ts';
 import { raceTrack } from './race-tracks.ts';
 import { minimapGraph } from './course-minimap.ts';
 import { COURSE_RUNTIMES } from './course-runtimes.ts';
-import { sampleRoute, routeLength } from './course-route-frame.ts';
+import { sampleRoute, sampleRoutePoint, routeLength } from './course-route-frame.ts';
 import { groundAt } from './course-items.ts';
 import { SKY_SPIRAL } from './sky-track.ts';
 import type { CourseRuntime } from './course-race.ts';
@@ -68,7 +68,7 @@ function finiteGeometry(id:string):Geometry {
   if(graph) {
     for(const edge of graph.edges) {
       const length=routeLength(graph,edge.id);
-      const at=(d:number):Point=>{const p=sampleRoute(graph,edge.id,d).point;return {x:p[0],y:p[2]};};
+      const at=(d:number):Point=>{const p=sampleRoutePoint(graph,edge.id,d);return {x:p[0],y:p[2]};};
       const gaps=COURSE_RUNTIMES[id]?.spec.noRoad[edge.id]??[];
       if(edge.mode==='flight') {
         out.flight+=span(at,0,length);

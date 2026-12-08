@@ -54,6 +54,17 @@ export function setupControlPanels({
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)
       toggleSettings(false);
   });
+  for (const details of dialog.querySelectorAll<HTMLDetailsElement>('.settings-content :is(.vfx-tuning, #hud-3x-source-gallery)')) {
+    details.addEventListener('toggle', () => {
+      if (!dialog.open || !details.open || !details.getClientRects().length) return;
+      const first = details.querySelector('summary')?.nextElementSibling;
+      const pane = content.getBoundingClientRect();
+      if (!first || first.getBoundingClientRect().bottom <= pane.bottom - 6) return;
+      // Reveal the first controls in this pane only. Keep focus on the
+      // disclosure and leave the dialog header, actions and page untouched.
+      content.scrollTop += Math.max(0, details.getBoundingClientRect().top - pane.top - 6);
+    });
+  }
   for (const button of dialog.querySelectorAll<HTMLButtonElement>('[data-settings-section]')) {
     button.addEventListener('click', () => {
       clearRebinding();

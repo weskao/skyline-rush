@@ -4,6 +4,11 @@
 export function trackProgressBottom(progress: Pick<HTMLElement, 'getBoundingClientRect'>,
   root: { style: Pick<CSSStyleDeclaration, 'setProperty'> } = document.documentElement, name = '--race-progress-bottom'): void {
   if (typeof ResizeObserver === 'undefined') return; // the fixed CSS positions remain the fallback
-  new ResizeObserver(() => root.style.setProperty(name, `${Math.ceil(progress.getBoundingClientRect().bottom)}px`))
-    .observe(progress as Element);
+  let previous: number | undefined;
+  new ResizeObserver(() => {
+    const bottom = Math.ceil(progress.getBoundingClientRect().bottom);
+    if (bottom === previous) return;
+    previous = bottom;
+    root.style.setProperty(name, `${bottom}px`);
+  }).observe(progress as Element);
 }

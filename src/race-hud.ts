@@ -1,5 +1,6 @@
-import { setTextIfChanged as setHudText, setHiddenIfChanged as setHudHidden, setAttributeIfChanged as setHudAttr, createAnimationGate } from './hud-dom.ts';
+import { setTextIfChanged as setHudText, setHiddenIfChanged as setHudHidden, setAttributeIfChanged as setHudAttr, createAnimationGate, createAnimationBatch, setTransformIfChanged, createSpeedReadoutUpdater, createSpeedTickUpdater, createNitroSegmentUpdater } from './hud-dom.ts';
 import { createFlightFxHud } from './flight-fx-hud.ts';
+import { createCourseDistanceHud } from './race-course-progress.ts';
 import { trackProgressBottom } from './hud-progress-offset.ts';
 import { t, interpolate, getLocale, CATALOGS } from './i18n.ts';
 import { icon } from './icons.ts';
@@ -47,31 +48,34 @@ interface HudOptions extends ModePanelOptions {
   reducedMotion: MediaQueryList;
 }
 export interface HudMemory { previousFuel: number; previousNitro: number }
-
-const HUD_NODE_IDS = ['race-length', 'ghost-split', 'style-score', 'aero-flow', 'aero-floor', 'aero-jet'];
+const HUD_NODE_IDS = ['ghost-split', 'style-score', 'aero-flow', 'aero-floor', 'aero-jet'];
 
 export function createRaceHud(options: HudOptions) {
   const { ui, getRace, getControlPrefs, getVisual, motionOptions, touchPreference, reducedMotion } = options;
   const $ = <T extends Element = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
   const hudNodes = Object.fromEntries(HUD_NODE_IDS.map(id => [id, document.getElementById(id)!])) as Record<string, HTMLElement>;
   const modePanels = createModePanels(options);
+  const updateCourseDistance = createCourseDistanceHud(ui.distance!, $('#race-length'), $('#race-route-map'));
   trackProgressBottom($('.race-progress'));
   const countdownNumber = $('#countdown-number');
+  const countdownMotion = createAnimationGate(countdownNumber);
   const countdownLabel = $('#countdown-label');
   const raceClock = $('#race-clock');
   const raceClockStatus = $('#race-clock-state');
-  const speedTicks = [...document.querySelectorAll<HTMLElement>('.speed-ticks i')];
+  const updateSpeedTicks = createSpeedTickUpdater([...document.querySelectorAll<HTMLElement>('.speed-ticks i')]);
   let leaderboardRows: HTMLElement[] = [];
   let roster = '';
   const racerRows = new Map<string, HTMLElement>();
   const positionFieldSize = document.getElementById('position-field-size');
   const touchButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-control]')];
-  const speedNeedle = $('#speed-needle');
+  const updateSpeedReadout = createSpeedReadoutUpdater(ui.speed!, $<SVGElement>('#speed-needle'), MAX_SPEED + 30);
   const positionChange = $('#position-change');
+  const positionMotion = createAnimationBatch(), leaderboardMotion = createAnimationBatch();
   const boostStatus = document.createElement('span');
   boostStatus.id = 'boost-status';
   boostStatus.className = 'boost-status';
   $('.fuel-stat').append(boostStatus);
+  const boostMotion = createAnimationGate(boostStatus);
   const fuelCue = createPickupFuelCue(ui['fuel-value']!.parentElement!, () => !getVisual().comfortable && !reducedMotion.matches);
   const callouts = createCallouts();
   const haptic = createHaptics();
@@ -86,7 +90,7 @@ export function createRaceHud(options: HudOptions) {
   // Include the dynamically inserted NITRO status in the initial collision geometry.
   const feedbackPlacement = createRoadSafeFeedback(eventCallout, ui['driving-message']!, $<HTMLElement>('#impact-report'), $<HTMLElement>('.mode-indicator'));
   const updateImpact = createImpactHud(ui['impact-report']!, feedbackPlacement.refresh);
-  const nitroSegments = [...nitroHud.querySelectorAll<HTMLElement>('.nitro-segment')];
+  const nitroSegments = [...nitroHud.querySelectorAll<HTMLElement>('.nitro-segment')].map(createNitroSegmentUpdater);
   const nitroStatus = $('#nitro-status');
   const nitroMeter = $('#nitro-meter');
   const nitroButton = touchButtons.find(button => button.dataset.control === 'nitro');
@@ -102,46 +106,43 @@ export function createRaceHud(options: HudOptions) {
     setHudText(hudNodes['aero-jet']!, L[jetKey]!);
   }
   let leaderboardOrder = '';
-  let previousPosition: number | null = null, positionUntil = 0;
-  let previousFlight: boolean | undefined;
-  let previousFuel = 100, previousNitro = 0, nitroRefillUntil = 0;
+  let previousPosition: number | null = null, positionUntil = 0, positionRace: HudRace | undefined, positionRivals = -1;
+  let previousFlight: boolean | undefined; let previousFuel = 100, previousNitro = 0, nitroRefillUntil = 0;
   let previousBoost = false;
   let shownCallout: ReturnType<typeof callouts.update> = null;
   let lastDrivingMessage = '';
   let feedbackCar: unknown, lastImpact: unknown, lastDriftPayout: unknown, lastTrickPayout: unknown, lastPickup: unknown, lastNitroTime = 0;
 
   function updateSpeedAndPosition(now: number, race: HudRace, car: HudRace, calm: boolean): void {
-    setHudText(ui.speed!, String(Math.round(car.speed * 3.6)));
-    speedNeedle.style.transform = `rotate(${-70 + Math.min(1, car.speed / (MAX_SPEED + 30)) * 140}deg)`;
+    updateSpeedReadout(car.speed);
     const position = racePosition(race);
+    if (positionRace !== race || positionRivals !== race.rivals.length) { positionRace = race; positionRivals = race.rivals.length; previousPosition = null; positionUntil = 0; positionMotion.cancel(); }
+    setHudText(ui.position!, race.rivals.length ? String(position).padStart(2, '0') : '—');
     if (previousPosition !== position) {
-      ui.position!.textContent = race.rivals.length ? String(position).padStart(2, '0') : '—';
       if (race.rivals.length && previousPosition !== null && race.phase === 'racing') {
         const gained = position < previousPosition;
         positionChange.textContent = gained ? '↑' : '↓';
         positionChange.dataset.direction = ui.position!.dataset.direction = gained ? 'gained' : 'lost';
         positionChange.setAttribute('aria-label', L[gained ? 'hud.gained' : 'hud.lost']!);
         positionUntil = now + 1.2;
-        ui.position!.getAnimations().forEach(animation => animation.cancel());
-        positionChange.getAnimations().forEach(animation => animation.cancel());
+        positionMotion.cancel();
         if (!calm) {
-          ui.position!.animate([{ opacity: .4, transform: `rotateX(${gained ? '-' : ''}65deg)` }, { opacity: 1, transform: 'rotateX(0)' }], motionOptions('base'));
-          positionChange.animate([{ opacity: .35 }, { opacity: 1 }], motionOptions('slow'));
+          positionMotion.animate(ui.position!, [{ opacity: .4, transform: `rotateX(${gained ? '-' : ''}65deg)` }, { opacity: 1, transform: 'rotateX(0)' }], motionOptions('base'));
+          positionMotion.animate(positionChange, [{ opacity: .35 }, { opacity: 1 }], motionOptions('slow'));
         }
       }
       previousPosition = position;
     }
-    setHudHidden(positionChange, race.phase !== 'racing' || now >= positionUntil);
+    setHudHidden(positionChange, !race.rivals.length || race.phase !== 'racing' || now >= positionUntil);
     if (positionChange.hidden) delete ui.position!.dataset.direction;
-    if (calm || race.phase !== 'racing') for (const element of [ui.position!, positionChange]) element.getAnimations().forEach(animation => animation.cancel());
+    if (calm || race.phase !== 'racing') positionMotion.cancel();
   }
   function updateProgress(race: HudRace, car: HudRace): void {
     const clockState = raceClockState(race.phase);
     if (raceClock.dataset.state !== clockState) raceClock.dataset.state = clockState;
     setHudText(raceClockStatus, L[`race.clock.${clockState}`]!);
     setHudText(ui.timer!, raceClockTime(race.elapsed));
-    setHudText(ui.distance!, (car.distance / 1000).toFixed(2));
-    setHudText(hudNodes['race-length']!, race.endless ? '∞' : (race.length / 1000).toFixed(2));
+    updateCourseDistance(car.distance, race.length, !!race.endless);
     const timeGhost = race.mode === 'time' && getControlPrefs().ghost ? options.timeTrialGhost(race) : null;
     const split = hudNodes['ghost-split']!;
     setHudHidden(split, !timeGhost || race.phase !== 'racing');
@@ -151,7 +152,7 @@ export function createRaceHud(options: HudOptions) {
       setHudAttr(split, 'data-ahead', String(delta >= 0));
     }
     setHudText(ui['fuel-value']!, String(Math.round(car.fuel)));
-    ui['fuel-fill']!.style.transform = `scaleX(${car.fuel / 100})`;
+    setTransformIfChanged(ui['fuel-fill']!, `scaleX(${car.fuel / 100})`);
     setHudAttr(ui['fuel-meter']!, 'aria-valuenow', String(Math.round(car.fuel)));
     setHudAttr(ui['fuel-meter']!, 'aria-valuetext', `${car.fuel < 20 ? L['hud.lowCharge'] : ''}${Math.round(car.fuel)}%`);
     const pickup = fuelCue.update(race.phase === 'racing', race.elapsed, car.pickup);
@@ -160,8 +161,7 @@ export function createRaceHud(options: HudOptions) {
     setHudText(hudNodes['style-score']!, race.mode === 'gauntlet' ? t('mode.hazardHud', { n: race.hazards.filter((h: HudRace) => h.passed).length, total: race.hazards.length, score: Math.floor(car.score) }) : interpolate(L['hud.style']!, { n: Math.floor(car.score) }));
     setHudText(ui.altitude!, Math.max(0, car.altitude).toFixed(1));
   }
-  function updateNitro(now: number, race: HudRace, car: HudRace, state: ReturnType<typeof sprintReady.update>, tierCaption: string): void {
-    const visual = getVisual();
+  function updateNitro(now: number, race: HudRace, car: HudRace, state: ReturnType<typeof sprintReady.update>, tierCaption: string, calm: boolean): void {
     if (nitroMeter.dataset.nitroState !== state) nitroMeter.dataset.nitroState = state;
     if (nitroButton) {
       const label = t(state === 'ready' ? 'hud.nitroReady' : state === 'active' ? 'hud.nitroActive'
@@ -177,18 +177,13 @@ export function createRaceHud(options: HudOptions) {
     setHudAttr(nitroMeter, 'data-refilling', String(race.phase === 'racing' && now < nitroRefillUntil));
     setHudText(nitroStatus, state === 'ready' ? L['hud.nitroReady']! : state === 'disabled' ? L['hud.nitroUnavailable']!
       : state === 'active' ? tierCaption : interpolate(L['hud.nitroCount']!, { n: car.nitro.toFixed(2) }));
-    for (const [index, segment] of nitroSegments.entries()) {
+    for (const [index, updateSegment] of nitroSegments.entries()) {
       const fill = Math.min(1, Math.max(0, car.nitro - index));
-      (segment.firstElementChild as HTMLElement).style.transform = `scaleX(${fill})`;
-      segment.classList.toggle('is-full', fill === 1);
-      if (fill === 1 && previousNitro < index + 1 && race.phase === 'racing' && !visual.comfortable && !reducedMotion.matches) {
-        segment.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 450 });
-      }
+      updateSegment(fill, fill === 1 && previousNitro < index + 1, race.phase === 'racing' && !calm);
     }
     previousNitro = car.nitro;
   }
   function updateCallout(race: HudRace, impactAge: number, calm: boolean): void {
-    const visual = getVisual();
     const callout = callouts.update(race, impactAge <= 1.1);
     if (!callout || calm) calloutMotion.cancel();
     setHudHidden(eventCallout, !callout);
@@ -203,7 +198,7 @@ export function createRaceHud(options: HudOptions) {
       eventCallout.dataset.kind = callout.kind;
       eventCallout.setAttribute('aria-label', `${callout.title} · ${callout.detail}`);
       calloutMotion.cancel();
-      if (!visual.comfortable && !reducedMotion.matches) calloutMotion.animate([
+      if (!calm) calloutMotion.animate([
         { opacity: 0 }, { opacity: 1 },
       ], { duration: 120, easing: 'ease-out' });
     }
@@ -215,13 +210,15 @@ export function createRaceHud(options: HudOptions) {
     document.body.classList.toggle('low-charge', car.fuel < 20); document.body.classList.toggle('tokyo-charge-zone', tokyoCharge && race.phase === 'racing');
     document.body.classList.toggle('boosting', (car.boosting || nitroActive || (car.miniBoost > 0 && car.boostTunnelEvent)) && race.phase === 'racing');
     document.body.classList.toggle('boost-draining', car.boosting && race.phase === 'racing'); // BOOST alone, not NITRO or tunnel mini-boost: tints the charge bar
-    const tunnelBoost = car.miniBoost > 0 && car.boostTunnelEvent &&
+    const tunnelBoost = race.phase === 'racing' && car.miniBoost > 0 && car.boostTunnelEvent &&
       race.elapsed - car.boostTunnelEvent.time < 3.6;
     const boost = (car.boosting || nitroActive || tunnelBoost) && race.phase === 'racing';
-    setHudText(boostStatus, L[tunnelBoost ? 'hud.hyperdrive' : boost ? 'hud.thrustActive' : car.fuel === 0 ? 'hud.chargeEmpty' : car.fuel < 100 && !flying ? 'hud.recharging' : 'hud.boostReady']!);
-    setHudAttr(boostStatus, 'data-state', boost ? 'active' : car.fuel === 0 ? 'empty' : 'ready');
-    if (boost && !previousBoost && visual.enabled && !calm) {
-      boostStatus.animate([{ opacity: 0.4, transform: 'translateX(-5px)' }, { opacity: 1, transform: 'translateX(0)' }], { duration: 180 });
+    const charging = car.fuel < 100 && !flying;
+    setHudText(boostStatus, L[tunnelBoost ? 'hud.hyperdrive' : boost ? 'hud.thrustActive' : car.fuel === 0 ? 'hud.chargeEmpty' : charging ? 'hud.recharging' : 'hud.boostReady']!);
+    setHudAttr(boostStatus, 'data-state', boost ? 'active' : car.fuel === 0 ? 'empty' : charging ? 'charging' : 'ready');
+    if (calm || race.phase !== 'racing') boostMotion.cancel();
+    else if (boost && !previousBoost) {
+      boostMotion.animate([{ opacity: 0.4, transform: 'translateX(-5px)' }, { opacity: 1, transform: 'translateX(0)' }], { duration: 180 });
     }
     if (feedbackCar === car && race.phase === 'racing' && touchPreference.matches && visual.haptics && !calm) {
       const hit = car.impact && car.impact !== lastImpact;
@@ -260,10 +257,11 @@ export function createRaceHud(options: HudOptions) {
     const countdown = race.phase === 'countdown';
     const loading = countdown && options.waitingForScenery();
     setHudHidden(ui.countdown!, !(countdown || (race.phase === 'racing' && now < options.getGoUntil())));
+    if (loading || ui.countdown!.hidden || calm) countdownMotion.cancel();
     const step = loading ? 'loading' : countdown ? String(Math.ceil(race.countdown)) : 'GO';
     if (ui.countdown!.dataset.step !== step) {
       ui.countdown!.dataset.step = step;
-      if (!loading && !calm) countdownNumber.animate([{ opacity: 0.4, transform: `scale(${countdown ? 1.3 : 0.65})` }, { opacity: 1, transform: 'scale(1)' }], motionOptions(countdown ? 'base' : 'slow'));
+      if (!loading && !calm && !ui.countdown!.hidden) countdownMotion.animate([{ opacity: 0.4, transform: `scale(${countdown ? 1.3 : 0.65})` }, { opacity: 1, transform: 'scale(1)' }], motionOptions(countdown ? 'base' : 'slow'));
     }
     setHudText(countdownNumber, loading ? '' : countdown ? step : L['hud.go']!);
     setHudText(countdownLabel, L[loading ? 'hud.loadingScenery' : countdown ? options.isAutoThrottle() ? 'hud.autoReady' : 'hud.holdReady' : 'hud.goSkyline']!);
@@ -289,6 +287,7 @@ export function createRaceHud(options: HudOptions) {
     if (names.join(',') !== roster) {
       roster = names.join(',');
       if (positionFieldSize) setHudText(positionFieldSize, names.length === 1 ? '' : `/ ${String(names.length).padStart(2, '0')}`);
+      leaderboardMotion.cancel();
       ui.leaderboard!.innerHTML = names.map(() => '<div class="racer"><span></span><i></i><strong></strong><span></span></div>').join('');
       leaderboardRows = [...ui.leaderboard!.children] as HTMLElement[];
       racerRows.clear();
@@ -300,11 +299,11 @@ export function createRaceHud(options: HudOptions) {
     }
     const racers: { name: string; distance: number; player?: boolean }[] = orderRaceLeaderboard([{ name: 'YOU', distance: car.distance, player: true }, ...race.rivals], race.course?.standings);
     const order = racers.map(racer => racer.name).join(',');
-    if (calm || race.phase !== 'racing') leaderboardRows.forEach(row => row.getAnimations().forEach(animation => animation.cancel()));
+    if (calm || race.phase !== 'racing') leaderboardMotion.cancel();
     if (order !== leaderboardOrder) {
       // FLIP reads geometry only on a rank change, with all reads batched before writes.
       const before = !calm && race.phase === 'racing' && leaderboardOrder ? new Map(leaderboardRows.map(row => [row, row.getClientRects().length ? row.getBoundingClientRect().top : NaN])) : null;
-      leaderboardRows.forEach(row => row.getAnimations().forEach(animation => animation.cancel()));
+      leaderboardMotion.cancel();
       ui.leaderboard!.replaceChildren(...racers.map(racer => racerRows.get(racer.name)!));
       // Phones show only the car ahead, YOU and the car behind (CSS hides the rest); first or last place shifts the window.
       const you = racers.findIndex(racer => racer.player);
@@ -312,7 +311,7 @@ export function createRaceHud(options: HudOptions) {
       racers.forEach((racer, i) => racerRows.get(racer.name)!.toggleAttribute('data-near', i >= first && i < first + 3));
       // A row hidden before (NaN start) just appears: `if (delta)` skips it.
       const moves = before ? leaderboardRows.map(row => [row, before.get(row)! - row.getBoundingClientRect().top] as const) : [];
-      for (const [row, delta] of moves) if (delta) row.animate([{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }], motionOptions('base'));
+      for (const [row, delta] of moves) if (delta) leaderboardMotion.animate(row, [{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }], motionOptions('base'));
       leaderboardOrder = order;
     }
     racers.forEach((racer, i) => {
@@ -352,7 +351,7 @@ export function createRaceHud(options: HudOptions) {
     const tierCaption = sprintTierHud.update(race.phase === 'racing', nitroActive, car.boosting, car.nitroBurst, L);
     setHudText(ui['flight-state']!, race.modifier === 'no-flight' ? L['daily.flightDisabled.state']! : nitroActive && car.nitroBurst > 1 ? tierCaption! : car.thrusting && car.nitroTime > 0 ? L['hud.airDashNitro']! : airDash ? L['hud.airDash']! : nitroActive ? tierCaption! : car.trick && !car.trick.done ? L['hud.trick']! : car.inShortcut ? L['callout.shortcut']!
       : car.drift ? interpolate(L['callout.drift']!, { tier: L[driftTier(car.drift.time) ? `callout.drift.tier.${driftTier(car.drift.time)}` : 'hud.driftBuilding']! }) : car.miniBoost > 0 && !touchdown ? L['hud.miniBoost']! : state);
-    updateNitro(now, race, car, sprintReady.update(race.phase, car, nitroActive, !!input.boost, visual.enabled && !calm), tierCaption ?? '');
+    updateNitro(now, race, car, sprintReady.update(race.phase, car, nitroActive, !!input.boost, visual.enabled && !calm), tierCaption ?? '', calm);
     updateCallout(race, impactAge, calm);
     document.body.classList.toggle('nitro-active', nitroActive);
     // Inside a shortcut only BOOST drains (3/s); plain flight there is free.
@@ -361,7 +360,7 @@ export function createRaceHud(options: HudOptions) {
       : car.exhausted ? interpolate(L['hud.rechargeRoad']!, { action: tap ? L['hud.tapLand']! : release }) : car.speed < 18 ? interpolate(L['hud.reachLift']!, { hold }) : depleted ? L['hud.charging']! : interpolate(L[tap ? 'hud.lift' : 'hud.liftLand']!, { hold }));
     setHudText(ui['fuel-caption']!, race.modifier === 'no-flight' ? L['daily.flightDisabled.fuel']! : car.exhausted ? interpolate(L['hud.toRecharge']!, { action: tap ? L['hud.land']! : release }) : L[race.trackId === 'tokyo' && car.section === 'boost-tunnel' && car.altitude < .1 && car.speed >= 20 ? 'hud.tokyoChargeZone' : car.boosting ? 'hud.sharedCharge' : car.thrusting ? 'hud.thrustersOn' : flying ? !input.fly && car.fuel < 100 ? 'hud.glideRecharge' : 'hud.descendRoad' : 'hud.groundRecharge']!);
     setHudText(ui['climb-rate']!, `${car.verticalSpeed >= 0 ? '+' : ''}${car.verticalSpeed.toFixed(1)} M/S`);
-    ui['height-indicator']!.style.transform = `translateY(${-Math.max(0, car.altitude) / 12 * 110}px)`;
+    setTransformIfChanged(ui['height-indicator']!, `translateY(${-Math.max(0, car.altitude) / 12 * 110}px)`);
     updateBoostAndFeedback(now, race, car, nitroActive, flying, calm);
     updateImpact(car, race.elapsed, race.phase === 'racing');
     updateTouchButtons(race, input, tap);
@@ -377,7 +376,7 @@ export function createRaceHud(options: HudOptions) {
     updateCountdown(now, race, calm);
     updateStatus(race, car, input, impactAge);
     updateLeaderboard(race, car, calm);
-    speedTicks.forEach((tick, i) => tick.classList.toggle('active', i / 24 < car.speed / 102));
+    updateSpeedTicks(car.speed);
   }
 
   return {

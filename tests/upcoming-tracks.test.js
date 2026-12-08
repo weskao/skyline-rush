@@ -31,7 +31,9 @@ test('coming-soon never becomes playable through an unlock save or another game 
 test('home selection uses preview-only state; never constructs an unfinished race', () => {
   const raceSelect = readFileSync(new URL('../src/race-select-ui.ts', import.meta.url), 'utf8');
   const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8');
-  assert.match(app, /data-upcoming-track/);
+  const chooser = readFileSync(new URL('../src/TrackChooser.vue', import.meta.url), 'utf8');
+  assert.match(app, /<TrackChooser :locale="homeWalletLocale" \/>/);
+  assert.match(chooser, /data-upcoming-track/);
   assert.match(app, /upcoming-scene-image/);
   assert.match(raceSelect, /upcomingSelection/);
   assert.match(raceSelect, /homeTrackStatus/);
