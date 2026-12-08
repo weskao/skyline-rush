@@ -7251,3 +7251,4 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] Keep original mobile panoramas sharp by separating the action backing from tall portrait and touch-landscape photo overscan. The unchanged World Tour 3× guard passes and touch rotation through eight viewports retains controls, selection, and canonical JPEGs.
 
 - [x] Restore the live upper-right route map in wide Free and Time Attack. Chromium verified 1440 × 900 Free, 1920 × 1080 Time Attack, and the unchanged 1440 × 900 Classic Hybrid/Competitive dock. Keep the existing map, caption, and controls.
+- [x] Clear the speedometer of the passive slide-steering prompt on unfolded portrait tablets. Chromium 820 × 1180 verified clearance and native touch-origin feedback for both hands, plus the separate button-control layout. Steering geometry, other device layouts, and screenshot baselines are unchanged.

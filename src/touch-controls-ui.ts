@@ -123,6 +123,7 @@ export function setupTouchControlsUI({ controls, getRacePhase, isTutorialActive,
     const rect = pad.getBoundingClientRect();
     const { active, brake, origin, thumb } = readPad();
     if (showActive && brake) touch.dataset.padBrake = 'true'; else delete touch.dataset.padBrake;
+    pad.toggleAttribute('data-idle-hint', padHint && !(showActive && active));
     if (showActive && active) {
       const lock = inputPrefs.fullLock;
       placePad(padRing, origin.x - rect.left, origin.y - rect.top, '0.35');
