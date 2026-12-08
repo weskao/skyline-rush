@@ -1,4 +1,4 @@
-import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, type Material } from 'three';
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, Vector3, type Material } from 'three';
 import type { ClassicRoad } from './classic-road-routes.ts';
 import { profileRoad } from './track-profile-road.ts';
 import { TOKYO_BRANCH_LANE, TOKYO_SHORTCUTS, tokyoShortcutFrame } from './tokyo-shortcuts.ts';
@@ -138,6 +138,7 @@ export function tokyoShortcutMeshes() {
 // Pavement reuses the main road's cached wet material. All details share the second draw.
 export function createTokyoShortcutRoad(initialPavement: Material) {
   const group = new Group(), material = new MeshStandardMaterial({ vertexColors: true, roughness: .72, side: DoubleSide });
+  const position = new Vector3();
   for (const { id, vertices, colors, indices, baseCount } of tokyoShortcutMeshes()) {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
@@ -149,12 +150,24 @@ export function createTokyoShortcutRoad(initialPavement: Material) {
     geometry.addGroup(baseCount, indices.length - baseCount, 1);
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
+    geometry.computeBoundingBox();
     const mesh = new Mesh(geometry, [initialPavement, material]);
     mesh.name = 'Tokyo shortcut ' + id;
     group.add(mesh);
   }
   return {
     group,
+    update(visible: boolean, offset: Vector3, point: { x: number; y: number; z: number }, trimDistant: boolean) {
+      group.visible = visible;
+      if (!visible) return;
+      group.position.copy(offset);
+      position.copy(point);
+      for (const { geometry } of group.children as Mesh<BufferGeometry>[]) {
+        // Preserve the deck and omit trim beyond the streamed city and its haze.
+        const distant = trimDistant && geometry.boundingBox!.distanceToPoint(position) > 2500;
+        geometry.setDrawRange(0, distant ? geometry.groups[0]!.count : Infinity);
+      }
+    },
     pave(pavement: Material) {
       for (const mesh of group.children) (mesh as Mesh<BufferGeometry, Material[]>).material[0] = pavement;
     },

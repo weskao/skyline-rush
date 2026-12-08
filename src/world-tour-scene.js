@@ -300,7 +300,7 @@ export function createWorldTourScene(scene,vehicles){
         road.material = material ?? roadMat; branchRoad?.pave(road.material);
       },
     },
-    update(id,distance,quality='high',sections=[],time=0,reducedMotion=false,endless=false,seed=0){
+    update(id,distance,quality='high',sections=[],time=0,reducedMotion=false,endless=false,seed=0,liveRace=false){
       if (!Object.hasOwn(WORLD_THEMES, id)) { group.visible = false; return; }
       if(endlessActive!==endless){cachedOrigin=null;homeOrigin=null;clearChunks();}
       endlessActive=endless; configure(id);group.visible=true;
@@ -316,10 +316,7 @@ export function createWorldTourScene(scene,vehicles){
       sceneryLayer.position.set(-home.x,-home.y,-home.z);
       if (crosswalk.visible) crosswalk.position.copy(sceneryLayer.position);
       if (id === 'tokyo' && !branchRoad) { branchRoad = createTokyoShortcutRoad(road.material); group.add(branchRoad.group); }
-      if (branchRoad) {
-        branchRoad.group.visible = id === 'tokyo' && !endless;
-        branchRoad.group.position.copy(sceneryLayer.position);
-      }
+      branchRoad?.update(id === 'tokyo' && !endless, sceneryLayer.position, current, liveRace && quality === 'medium');
       streamScenery(id,distance,quality,sections);
       motion.update(id,distance,quality,time,reducedMotion,endless,!!tokyo?.active,seed,tokyo?.hasShopKit);
       if (tokyo?.active) { tokyo.root.position.copy(sceneryLayer.position); tokyo.stream(distance,quality,time,seed,reducedMotion); }
