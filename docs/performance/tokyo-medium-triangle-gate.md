@@ -72,6 +72,39 @@ one of them leaves about 78,800, still 11,400 over.
 4. **Narrow what the gate counts** (leave out pickups, rings and traffic, about 17,500). Changes the gate's meaning
    without changing the load; not done without the owner's approval.
 
+## Staggered traffic follow-up
+
+The first local Medium Phase 5 sample after staggering traffic (`2189ac0f`) submitted 165,213
+total triangles with 22,376 attributed to the race cars, leaving 142,837 scenery triangles and
+457 draw calls. This exceeded the existing 140,000 ceiling.
+
+A fixed-input LOCAL-CHROME probe at 34.5158 m (seed 12345, 1440×900, DPR .25, Medium, same camera)
+found 4,138 viaduct trim triangles submitted without passing a single WebGL depth sample.
+The Medium race now draws the pavement alone when the closest part of a shortcut's world bounds
+is farther than 2.5 km. It restores the full mesh in range, including during the approach, rejoin
+and on the viaduct. Preview, photo mode and the other graphics tiers keep the full geometry.
+Physics, route, materials and the verifier budget retain their existing values.
+
+The final probe's scene pass submitted 159,676 triangles versus 163,862 before the change.
+The distant trim accounts for 4,138 of the 4,186-triangle difference. This measures submitted
+geometry. FPS, GPU time and thermal behavior need separate measurements.
+The regression suite exercises the world-space distance rule when revisiting either view,
+including the four graphics tiers and the Medium preview.
+
+In the official Phase 5 scenario (1440×900 CSS, DPR .25, Medium, fixed 30 FPS preference)
+the final SwiftShader run passed the browser assertions and recorded 152,339 total triangles,
+22,376 race-car triangles and 464 draws. The verifier comparison is **129,963** scenery triangles
+against 140,000. An earlier run of the broader LOD prototype stalled at the brightness assertion
+and did not produce a record. A separate LOCAL-CHROME accelerated run of the same browser
+scenario also passed its assertions, but recorded 146,851 scenery triangles, 479 draws and
+33.3 ms median frame intervals. Its live camera, traffic and elapsed time were unpinned;
+it is distinct from the seeded attribution frame and the software-WebGL gate.
+
+For the Medium race, the LOCAL-CHROME deterministic visual probe reported desktop max channel
+delta 5 with no pixels above 8 (candidate repeat max 56), and mobile delta 56 across 192 pixels
+above 8 (also 56 across 192 in the candidate repeat). The home probe timed out on the final
+revision. The world scene regression confirms preview uses full geometry.
+
 ## Limits of the original study
 
 - The original attribution probe measured geometry only. The desktop timing follow-up is in the linked comparison.
