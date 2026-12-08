@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { STORMLINE_MEGACITY, type Point3 } from './stormline-megacity.ts';
+import { stormlineSubstationAnchors, stormlineSubstationParts, stormlineYardReplacesTower } from './stormline-substation.ts';
 import { stormlineRoadLength } from './stormline-course-graph.ts';
 
 /** The graph integrator supplies the SAME canonical road frame used for physics, AI and cameras. */
@@ -51,7 +52,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   group.name = `stormline:chunk:${edgeId}:${from}`;
   // Adjacent stream windows may collapse to one point; never allocate degenerate road GPU buffers.
   if (from === to) return {
-    group, update(_timeSeconds: number, _reducedMotion: boolean) {},
+    group, update(_timeSeconds: number, _reducedMotion: boolean) {}, setSubstationLow(_low: boolean) {},
     dispose() { group.removeFromParent(); },
   };
   const roadMat = new THREE.MeshStandardMaterial({ color: edge.surface === 'tunnel' ? 0x10172a : 0x171d35,
@@ -196,24 +197,43 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   // Re-slicing a stream window must not move towers or change their deterministic palette.
   const spacing = quality === 'low' ? 75 : 42;
   const firstTower = spacing / 2 + Math.max(0, Math.ceil((from - spacing / 2) / spacing)) * spacing;
-  const towerCount = Math.max(0, Math.ceil((to - firstTower) / spacing));
-  if (edge.layer !== 'tunnel' && towerCount > 0) {
-    const buildings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), glassMat, towerCount);
+  const cells = stormlineSubstationAnchors(edgeId, limit);
+  const yard = stormlineSubstationParts(edgeId, cells.filter(s => s >= from && s < to), edge.width, sample);
+  const parts = quality === 'low' ? yard.primary : [...yard.primary, ...yard.detail];
+  let yardBatch: THREE.InstancedMesh | undefined;
+  const towers: { s: number; index: number; side: number }[] = [];
+  for (let s = firstTower; edge.layer !== 'tunnel' && s < to; s += spacing) {
+    const index = Math.round((s - spacing / 2) / spacing) + edgeId.length * 19;
+    const side = index % 2 ? -1 : 1;
+    if (!stormlineYardReplacesTower(cells, s, side)) towers.push({s,index,side});
+  }
+  if (towers.length + parts.length > 0) {
+    const towerTint = glassMat.color.clone();
+    if (parts.length) glassMat.color.set(0xffffff); // one batch: tint normal towers back to their exact original colour
+    const buildings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), glassMat, towers.length + parts.length);
     buildings.name = `stormline:buildings:${edgeId}`;
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < towerCount; i++) {
-      const s = firstTower + i * spacing;
-      const index = Math.round((s - spacing / 2) / spacing) + edgeId.length * 19;
+    const dummy = new THREE.Object3D(), color = new THREE.Color();
+    for (const [i, {s,index,side}] of towers.entries()) {
       const p = sample(edgeId, s);
-      const side = index % 2 ? -1 : 1;
       const setback = edge.width / 2 + 38 + hash(index) * 28;
       const height = 36 + hash(index + 31) * 124;
       const pos = v3(p.point).addScaledVector(v3(p.right), setback * side);
       dummy.position.set(pos.x, height / 2, pos.z);
       dummy.scale.set(16 + hash(index + 2) * 20, height, 18 + hash(index + 5) * 18);
       dummy.updateMatrix(); buildings.setMatrixAt(i, dummy.matrix);
-      buildings.setColorAt(i, new THREE.Color(index % 5 === 0 ? 0x304477 : 0x172443));
+      color.setHex(index % 5 === 0 ? 0x304477 : 0x172443);
+      buildings.setColorAt(i, parts.length ? color.multiply(towerTint) : color);
     }
+    if (parts.length) {
+      buildings.userData.substationFirstInstance = towers.length;
+      yardBatch = buildings;
+    }
+    for (const [i, part] of parts.entries()) {
+      const index = i + towers.length;
+      buildings.setMatrixAt(index, part.matrix);
+      buildings.setColorAt(index, color.setHex(part.color));
+    }
+    if (yardBatch) buildings.computeBoundingSphere(); // cache full-tier bounds even if the first frame is Low
     buildings.instanceMatrix.needsUpdate = true; group.add(buildings);
   }
   // Neon billboard volumes reuse the same world frame and remain outside the sightline.
@@ -260,7 +280,9 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     mesh.position.copy(position); mesh.name = `stormline:hazard:${hazard.id}`; group.add(mesh);
   }
   let disposed = false;
-  return { group, update(timeSeconds: number, reducedMotion: boolean) {
+  return { group, setSubstationLow(low: boolean) {
+    if (yardBatch) yardBatch.count = towers.length + (low ? yard.primary.length : parts.length);
+  }, update(timeSeconds: number, reducedMotion: boolean) {
     billboardMat.emissiveIntensity = reducedMotion ? 0.72 : 0.72 + 0.14 * Math.sin(timeSeconds * 1.5);
   }, dispose() {
     if (disposed) return;

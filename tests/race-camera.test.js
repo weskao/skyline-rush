@@ -415,7 +415,7 @@ test('steep airborne chase look-ahead is bounded vertically without forcing a fl
   };
   assert.ok(cameraY() < -1, 'fixture must begin with the driver missing below the screen');
   rig.frameAirborneChasePitch(eye, look, car, 57);
-  assert.ok(cameraY() > -.66 && cameraY() < -.3, 'approach reads ahead with the airborne car in frame');
+  assert.ok(cameraY() > -.66 && cameraY() < -.19, 'approach reads ahead with the airborne car in frame');
   assert.deepEqual([look.x, look.z], [-2.4, -24], 'no lateral aim or look-ahead distance change');
   const normal = new Vector3(0, 4.7, -24), unchanged = normal.clone();
   rig.frameAirborneChasePitch(eye, normal, car, 57);
@@ -436,6 +436,18 @@ test('the same graph chase guard keeps the driver away from a narrow screen edge
   assert.ok(Math.abs(cameraX()) < .24);
   assert.deepEqual(view.position.toArray(), eye.toArray());
   const world = readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
-  assert.match(world, /race\.course && !first\) frameGraphChaseVisibility/);
+  assert.match(world, /race\.course && !first && !preview[^\n]+frameGraphChaseVisibility\(camera\.position/);
   assert.doesNotMatch(world, /canyon-air-crossing/, 'framing belongs to the shared rig, not a shortcut view');
+});
+
+test('graph chase smoothing cannot shorten the ordinary eye radius on a rapidly changing route', () => {
+  const car = new Vector3(.5, 1.9, 2), eye = new Vector3(.5, 1.96, 6.26);
+  const rigEye = new Vector3(.51, 5.1, 8.4);
+  const direction = eye.clone().sub(car).normalize();
+  rig.preserveGraphChaseRadius(eye, car, rigEye);
+  assert.ok(Math.abs(eye.distanceTo(car) - rigEye.distanceTo(car)) < 1e-8);
+  assert.ok(direction.distanceTo(eye.clone().sub(car).normalize()) < 1e-8, 'no snap to a new bearing');
+  const normal = new Vector3(.5, 6.9, 11), unchanged = normal.clone();
+  rig.preserveGraphChaseRadius(normal,car,rigEye);
+  assert.deepEqual(normal.toArray(), unchanged.toArray());
 });

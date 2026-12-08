@@ -38,6 +38,7 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
   const group = new THREE.Group(); group.name = 'Stormline Megacity race'; group.visible = false;
   const chunks: { group: THREE.Object3D; x: number; z: number; radius: number }[] = [];
   const disposers: (() => void)[] = [];
+  const yardLods: ((low: boolean) => void)[] = [];
   const flash = { value: 0 };
   const anchor = stormlineFrame(STORMLINE_TRACK.length - 265);
   const boltX = anchor.point.x - anchor.right[0] * 68;
@@ -55,6 +56,8 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
       const c = stormlineFrame(offset + Math.min(length, from + CHUNK / 2)).point;
       chunks.push({ group: chunk.group, x: c.x, z: c.z, radius: CHUNK / 2 + 60 });
       disposers.push(() => chunk.dispose());
+      if (chunk.group.children.some(object => object.userData.substationFirstInstance !== undefined))
+        yardLods.push(chunk.setSubstationLow);
       group.add(chunk.group);
     }
     offset += length;
@@ -101,7 +104,7 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
   for (const chunk of chunks) skipHiddenMatrixWork(chunk.group); // culled chunks + parked scene: no hidden matrix work
   scene.add(skipHiddenMatrixWork(group));
 
-  let disposed = false;
+  let disposed = false, lowYards = false;
   const setLightning = (amount: number) => {
     flash.value = amount;
     bolt.visible = amount > 0;
@@ -111,6 +114,11 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
     group,
     update(distance: number, time = 0, reducedMotion = false, quality: 'low' | 'medium' | 'high' = 'medium'): void {
       if (disposed) return;
+      const low = quality === 'low';
+      if (low !== lowYards) {
+        lowYards = low;
+        for (const apply of yardLods) apply(low);
+      }
       const { point: p, forward: f } = stormlineFrame(distance);
       group.visible = true;
       group.position.set(-p.x, -p.y, -p.z);

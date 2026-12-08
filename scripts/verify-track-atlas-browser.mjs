@@ -5,7 +5,9 @@ import { join } from 'node:path';
 import { TRACK_DETAIL_STATIONS } from '../src/track-detail-look.ts';
 
 const tracks = process.argv.slice(2);
-const pick = tracks.length ? tracks : Object.keys(TRACK_DETAIL_STATIONS);
+const driveDune = process.env.ATLAS_DUNE_DRIVE === '1';
+const pick = tracks.length ? tracks : driveDune ? ['dune-tempest'] : Object.keys(TRACK_DETAIL_STATIONS);
+if (driveDune && pick.some(id => id !== 'dune-tempest')) throw Error('The driven flight probe is only available for Dune');
 if (pick.some(id => !Object.hasOwn(TRACK_DETAIL_STATIONS,id))) throw Error('Unknown atlas track');
 const output = process.env.ATLAS_CAPTURE_DIR;
 const spacing = Number(process.env.ATLAS_SWEEP_M ?? 0);
@@ -37,20 +39,22 @@ try {
       await page.goto(server.resolvedUrls.local[0] + 'tests/fixtures/track-atlas-run.html');
       await page.waitForFunction(() => window.atlasReady);
       const rows = [];
-      for (let station = 0; !sweepOnly && station < 4; station++) {
+      for (let station = 0; !driveDune && !sweepOnly && station < 4; station++) {
         const result = await page.evaluate(args => window.atlasRun(...args), [id, station, quality, altitude]);
         rows.push({ station, ...result });
         if (output && result.mounted) await page.screenshot({ path: join(output, id + '-' + station + '.png') });
       }
-      const sweep = spacing ? await page.evaluate(args => window.atlasSweep(...args), [id, quality, altitude, spacing, maskCar]) : null;
-      const report = { id, quality, altitude, view, maskCar, rows, sweep, errors };
+      const drive = driveDune ? await page.evaluate(q => window.atlasDriveDune(q), quality) : null;
+      const sweep = spacing && !driveDune ? await page.evaluate(args => window.atlasSweep(...args), [id, quality, altitude, spacing, maskCar]) : null;
+      const report = { id, quality, altitude, view, maskCar, rows, sweep, drive, errors };
       summary.push(report);
       if (output) await writeFile(join(output, id + '.json'), JSON.stringify(report, null, 2));
       console.log(id, JSON.stringify({ mounted: rows.filter(x=>x.mounted).length, framed:rows.filter(x=>x.inFrustum).length,
-        draws:rows.map(row=>row.drawDelta), changes:rows.map(row=>row.changedPixels), occludesPlayer:rows.map(row=>row.playerCenterPixels), player:rows.every(row=>row.player), sweep, errors }));
+        draws:rows.map(row=>row.drawDelta), changes:rows.map(row=>row.changedPixels), occludesPlayer:rows.map(row=>row.playerCenterPixels), player:rows.every(row=>row.player), sweep, drive, errors }));
     } finally { await page.close(); }
   }
-  if (summary.some(r=>r.errors.length || (r.sweep && (!r.sweep.sampled || !r.sweep.atlasFrames || r.sweep.failures.length)) ||
+  if (summary.some(r=>r.errors.length || (r.drive && (!r.drive.crossed || !r.drive.exited || r.drive.frames<10 ||
+     r.drive.peakSpeed<85 || r.drive.checkpoint<3 || r.drive.rejections || r.drive.problems.length)) || (r.sweep && (!r.sweep.sampled || !r.sweep.atlasFrames || r.sweep.failures.length)) ||
     r.rows.some(x=>!x.mounted || !x.inFrustum || !x.player || !Number.isFinite(x.drawDelta) ||
       x.drawDelta<0 || x.drawDelta>2 || !x.changedPixels || x.playerCenterPixels!==0))) process.exitCode=1;
 } finally {

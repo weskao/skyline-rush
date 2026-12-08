@@ -3,10 +3,10 @@
 import { Vector2, Vector3 } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { createWorld } from '../../src/world.js';
-import { createRace } from '../../src/game.js';
+import { createRace, stepRace } from '../../src/game.js';
 import { atlasPlans } from '../../src/track-atlas-placement.ts';
 import { edgeOf, routeLength } from '../../src/course-route-frame.ts';
-import { placeCourseCar } from '../../src/course-race.ts';
+import { chooseBranchByLateral, placeCourseCar } from '../../src/course-race.ts';
 import { projectCourseItems } from '../../src/course-items.ts';
 
 let graph, camera, race, activeComposer, hideAtlas=false, hideAvatar=false;
@@ -204,6 +204,43 @@ window.atlasRun=async (id,station,quality='medium',altitude=0)=>{
     }
   }
   return best??{mounted:false,player:world.inspectShowcase()[0].visible};
+};
+window.atlasDriveDune=async(quality)=>{
+  prepareRace('dune-tempest',quality);
+  const car=race.course.cars.get('YOU'), route=race.course.spec.graph;
+  const edge='canyon-air-crossing', gapEnd=race.course.spec.noRoad[edge][0][1];
+  const q=new Vector3(), problems=[];
+  let frames=0, crossed=false, exited=false, peakSpeed=0;
+  for(let n=0;n<60*400&&race.phase==='racing'&&car.travel.nextCheckpoint<3;n++){
+    const active=car.travel.currentEdgeId, air=active===edge;
+    race.player.x=active==='canyon-approach' ? [-5,5].find(x=>chooseBranchByLateral(route,active,x,2.5)===edge) : 0;
+    const fly=air&&car.travel.localS<gapEnd&&race.player.verticalSpeed<Math.min(7,3*(2.5-race.player.altitude));
+    const input={throttle:true,boost:!(active==='canyon-approach'||air),fly};
+    stepRace(race,input,1/60);
+    crossed ||= air; exited ||= crossed&&car.travel.currentEdgeId!==edge;
+    if(!air||car.travel.localS<64||car.travel.localS>198||n%4!==0)continue;
+    if(!frames)world.resetRaceCamera();
+    if(!world.render(race,4/60,race.elapsed,input))throw Error('Dune flight did not present');
+    const avatar=graph.children.find(o=>o.userData.body&&o.userData.wheels);
+    const extent={minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity};
+    let missingDepth=false;
+    for(const part of [avatar.userData.body,...avatar.userData.wheels])part.traverse(mesh=>{
+      if(!mesh.isMesh||[].concat(mesh.material).every(m=>m.opacity<.75))return;
+      const p=mesh.geometry.getAttribute('position');
+      for(let j=0;j<p.count;j++){
+        q.fromBufferAttribute(p,j).applyMatrix4(mesh.matrixWorld).project(camera);
+        if(Math.abs(q.z)>1)missingDepth=true;
+        extent.minX=Math.min(extent.minX,q.x); extent.maxX=Math.max(extent.maxX,q.x);
+        extent.minY=Math.min(extent.minY,q.y); extent.maxY=Math.max(extent.maxY,q.y);
+      }
+    });
+    if(missingDepth||!Number.isFinite(extent.minX)||Math.max(...Object.values(extent).map(Math.abs))>1.001)
+      problems.push({local:car.travel.localS,speed:race.player.speed,extent,missingDepth});
+    peakSpeed=Math.max(peakSpeed,race.player.speed);
+    frames++;
+    if(frames%6===0)await new Promise(r=>setTimeout(r,10));
+  }
+  return {frames,crossed,exited,peakSpeed,problems,rejections:race.course.rejections,checkpoint:car.travel.nextCheckpoint};
 };
 window.atlasReady=true;
 </script>

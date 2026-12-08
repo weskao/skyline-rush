@@ -120,14 +120,22 @@ export function frameAirborneChasePitch(eye: Vector3, look: Vector3, car: Vector
   if (carDepth < .01) return;
   const pitch = Math.atan2(look.y - eye.y, run), carPitch = Math.atan2(car.y - eye.y, carDepth);
   const steepness = unit((Math.abs(pitch) - .18) / .20);
-  const room = (.32 - .10 * steepness) * verticalFov * Math.PI / 180;
+  const room = (.32 - .18 * steepness) * verticalFov * Math.PI / 180;
   const framed = Math.max(carPitch - room, Math.min(carPitch + room, pitch));
   if (framed !== pitch) look.y = eye.y + Math.tan(framed) * run;
 }
 
+/** Prevent low-pass interpolation across a sharp change of bearing from cutting through the rig's orbit. */
+export function preserveGraphChaseRadius(eye: Vector3, car: Vector3, desiredEye: Vector3): void {
+  const actual = eye.distanceToSquared(car), nominal = desiredEye.distanceToSquared(car);
+  if (nominal - actual <= .01) return;
+  if (actual < 1e-5) { eye.copy(desiredEye); return; }
+  eye.sub(car).multiplyScalar(Math.sqrt(nominal / actual)).add(car);
+}
+
 /** A shared safety bound for graph chase framing, irrespective of the active edge. It does not change camera mode, eye or FOV. */
 export function frameGraphChaseVisibility(eye: Vector3, look: Vector3, car: Vector3, aspect: number, verticalFov: number): void {
-  frameChaseSightline(eye, look, car, aspect, verticalFov, aspect < .8 ? .18 : .6);
+  frameChaseSightline(eye, look, car, aspect, verticalFov, aspect < .8 ? .12 : .6);
   frameAirborneChasePitch(eye, look, car, verticalFov);
 }
 
