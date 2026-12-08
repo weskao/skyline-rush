@@ -441,3 +441,19 @@ test('muting during the train contact consumes it instead of replaying it', () =
   assert.deepEqual(cues(events.update(race, false)), []);
   assert.deepEqual(cues(events.update(race, true)), []);
 });
+
+test('train contact is not lost when a slow frame crosses the reseat boundary', () => {
+  const race = racing(), events = createRaceAudioEvents();
+  const read = () => cues(events.update(race, true));
+  read();
+  assert.equal(requestRaceReset(race, { forward: 15, lateral: 12, lift: 6 }), true);
+  read();
+  const recovery = race.player.recovery;
+  recovery.elapsed = recovery.transferAt - .06;
+  assert.deepEqual(read(), []);
+  // One render may contain several simulation steps. Contact and return must retain their chronological order.
+  recovery.elapsed = recovery.transferAt + .02;
+  recovery.reseated = true;
+  assert.deepEqual(read(), ['train-crash-contact', 'recovery-return']);
+  assert.deepEqual(read(), []);
+});

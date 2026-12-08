@@ -34,6 +34,7 @@ exactly. Topics whose work often starts before a scoped file is open:
 | A shortcut, branch or hidden path; the race camera or its look-at point | `.claude/rules/shortcut-camera.md` (a shortcut keeps the view the player had on the road, on every map) |
 | A finish area, or any road that does not close into a loop | `.claude/rules/road-runout.md` (the drawn road runs on past the finish; it never ends in the air) |
 | Course music, or music while a map is only selected on the home screen | `.claude/rules/playable-course-shared-template.md` |
+| Special scenery or moving course objects (trains, passing traffic, water, wind, machinery, etc.) with audible presence | Use physically motivated 3D distance attenuation, directional stereo, motion-dependent pitch/cadence and distance-dependent timbre; use the shared SFX lifecycle and verify near/far, motion, mute and pause. → Read `.claude/rules/audio-playback.md` (Spatial audio for course objects). |
 | Audio unlock, gesture or iOS recovery, result/failure sounds, or adding any new music, sample or media source | `.claude/rules/audio-playback.md` (includes the traps from Eclipse Survivors' 2026-11-28 audio fixes) |
 | Animated Garage/HUD/Store/VFX art (GIF, sprite sheet) | `.claude/rules/animated-image-production.md`, `.claude/rules/raster-artwork.md` |
 | Garage/Store access in `make *unlocked` | `.claude/rules/unlock-separation.md` |
