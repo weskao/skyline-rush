@@ -71,7 +71,7 @@ test.describe('portrait to landscape on the phone', () => {
     await expect(back).toBeVisible();
     await expect.poll(() => back.evaluate(icon => [icon.naturalWidth, icon.naturalHeight])).toEqual([72, 72]);
 
-    for (const [width, height] of [[390, 844], [320, 568], [844, 390], [667, 375], [568, 320], [756, 265]]) {
+    for (const [width, height] of [[390, 844], [430, 932], [480, 960], [320, 568], [844, 390], [667, 375], [568, 320], [756, 265]]) {
       await page.setViewportSize({ width, height });
       await page.evaluate(() => document.fonts.ready);
       const rail = width > height && height >= 310;
@@ -91,7 +91,19 @@ test.describe('portrait to landscape on the phone', () => {
       }
       expect(await cardObstructions(chooser), `${width}×${height} labels and controls must not intersect`).toEqual([]);
       await expect.poll(() => missedTargets(chooser), { message: `${width}×${height} native controls` }).toEqual([]);
-      if (width === 390 || width === 844) {
+      for (const [id, selected] of [['coast', false], ['neon', true]]) {
+        const card = chooser.locator('[data-track="' + id + '"]');
+        await expect(card).toHaveAttribute('aria-pressed', String(selected));
+        const art = await card.locator('.track-preview img').evaluate(async img => {
+          await img.decode();
+          const { width: w, height: h } = img.getBoundingClientRect();
+          return { source: new URL(img.currentSrc).pathname.split('/').pop(),
+            density: Math.min(img.naturalWidth / w, img.naturalHeight / h) };
+        });
+        expect(art.source).toBe(id + '.jpg');
+        expect(art.density, `${width}×${height} ${id} painted native density`).toBeGreaterThanOrEqual(3);
+      }
+      if ([390, 430, 844].includes(width)) {
         const layers = await chooser.evaluate(dialog => {
           const poster = dialog.querySelector('[data-track="neon"] .track-preview');
           const panel = dialog.querySelector('.track-chooser-footer > div');

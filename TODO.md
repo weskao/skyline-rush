@@ -7248,4 +7248,4 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] Repaint Volcanic Crown at native 3× for the desktop Atlas; verify both desktop sizes and tab restoration and retain the mobile panorama.
 - [x] Repaint Stormline Megacity at native 3× for the desktop Atlas; verify both desktop sizes and tab restoration and retain the mobile panorama.
 - [x] All 16 desktop Atlas posters now have native 3× artwork at 1440 × 900 and 1920 × 1080, including expanded and first restored frames. Keep gallery geometry, mobile files and visual comparison thresholds unchanged.
-- [ ] Check native-pixel budget for the original compact panoramic art. All classic desktop 3× checks now clear; the unchanged Coast panorama paints at about 2.67× on 430 × 932. Continue without weakening the existing gate or substituting a desktop crop.
+- [x] Keep original mobile panoramas sharp by separating the action backing from tall portrait and touch-landscape photo overscan. The unchanged World Tour 3× guard passes and touch rotation through eight viewports retains controls, selection, and canonical JPEGs.

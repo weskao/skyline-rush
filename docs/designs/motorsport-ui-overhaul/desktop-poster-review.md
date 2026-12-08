@@ -97,11 +97,16 @@ states and on the first frame restoring the selected category. Review of the
 captured cards confirmed that the arches, canyon crossing and central city spire remain visible in the
 narrow and expanded crops. The selection badge and footer were not changed.
 
-The desktop batch covers all 16 posters. It is distinct from the unchanged
-compact photo budget: the classic desktop guard clears both desktop widths
-but the same guard then measures the original Coast JPEG at 2.67× on
-430 × 932. The compact density rule remains unchanged and needs separate
-review; the desktop artwork is never fetched to hide that condition.
+The desktop batch covers all 16 posters. For compact layouts the canonical
+panoramas remain unchanged. At 430 × 932 the existing full-height overscan
+painted the 410px Coast image at 153.6 CSS px (2.67×). The tall phone card and
+touch landscape rail now give the actions their own subtle backing and
+paint the photo above it at no more than 124 CSS px before overscan (135.8
+CSS px after it, or at least 3×). Card and control geometry did not shrink.
+The original World Tour density check now passes without changes to its
+threshold/source assertions, and the actual touch rotation test covers eight
+viewports, independent download and map controls, 44px pinned actions,
+forced colors and a return to Home. Desktop and fold layouts stay independent.
 
 The candidate visual job collects expanded and category-restored evidence
 for the exact revision in addition to the default gallery capture. No

@@ -146,3 +146,21 @@
     }
   }
 }
+
+/* Give the card actions their own soft backing without shortening the card.
+   With the existing 1.095 overscan, the 124px photo stays below the 136.67px
+   3× height budget of the shared 410px panorama. Fold covers and desktop
+   stay independent; preserve the wider view above the native actions. */
+@media (orientation: portrait) and (360px <= width <= 540px) and (min-height: 700px),
+       (orientation: landscape) and (max-width: 1000px) and (310px <= height <= 500px) and (pointer: coarse) {
+  @media (forced-colors: none) {
+    body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select .track-preview {
+      background: linear-gradient(180deg, #183143, #102232);
+    }
+    body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select .track-preview img {
+      block-size: min(100%, 124px);
+      transform-origin: center top;
+      mask-image: linear-gradient(black calc(100% - 9px), transparent);
+    }
+  }
+}
