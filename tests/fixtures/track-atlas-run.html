@@ -1,0 +1,78 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0}canvas{width:100vw;height:100vh;display:block}</style><canvas id="world" width="640" height="360"></canvas>
+<script type="module">
+import { Vector3 } from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { createWorld } from '../../src/world.js';
+import { createRace } from '../../src/game.js';
+import { atlasPlans } from '../../src/track-atlas-placement.ts';
+import { routeLength } from '../../src/course-route-frame.ts';
+import { placeCourseCar } from '../../src/course-race.ts';
+import { projectCourseItems } from '../../src/course-items.ts';
+
+let graph, camera, race, hideAtlas=false;
+const compose = EffectComposer.prototype.render;
+EffectComposer.prototype.render = function(...args) {
+  const pass=this.passes.find(p=>p.scene);
+  graph=pass?.scene;
+  camera=pass?.camera;
+  const root=hideAtlas && graph?.getObjectByName('Track atlas landmark detail');
+  const visible=root?.visible;
+  if(root)root.visible=false;
+  try { return compose.apply(this,args); }
+  finally { if(root)root.visible=visible; }
+};
+const world=createWorld(document.querySelector('canvas'));
+world.configureVFX({quality:'medium',enabled:true,bloom:0});
+window.atlasRun=async (id,station,quality='medium')=>{
+  world.configureVFX({quality,enabled:true,bloom:0});
+  if (!race || race.trackId!==id) {
+    race=createRace(id, { mode:'classic' });
+    race.phase='racing';
+  }
+  const candidates=atlasPlans(id)[station];
+  const offsets=[...new Set(candidates.map(o=>o.metres))];
+  let best=null;
+  for (const target of offsets) {
+    const s=Math.max(0,target-55);
+    const t=race.course;
+    Object.assign(race.player,{distance:s,x:0,speed:25,altitude:0,miniBoost:0});
+    race.elapsed=s/45;
+    if(t) {
+      let d=s;
+      const g=t.spec.graph;
+      for(const edge of g.groundRoute) {
+        const length=routeLength(g,edge);
+        if(d<=length||edge===g.groundRoute.at(-1)){
+          placeCourseCar(t,'YOU',edge,d,race.player);projectCourseItems(race);break;
+        }
+        d-=length;
+      }
+    }
+    world.resetRaceCamera();
+    for(let frame=0;frame<16;frame++) {
+      world.render(race,1/60,2+frame/60,{throttle:true,steer:0});
+      const root=graph?.getObjectByName('Track atlas landmark detail');
+      const node=root?.visible && root.children.find(o=>o.visible);
+      if(node?.name==='Atlas station '+station && camera){
+        const projected=node.getWorldPosition(new Vector3()).project(camera);
+        const actor=world.inspectShowcase()[0];
+        best={mounted:true,stage:node.name,target,position:node.position.toArray(),
+          projected:projected.toArray(), inFrustum:projected.z>-1&&projected.z<1&&Math.abs(projected.x)<1&&Math.abs(projected.y)<1,
+          player:actor.visible,playerScreenX:actor.x,playerScreenY:actor.y,...world.inspectRenderLoad()};
+        if(frame>5&&best.inFrustum){
+          hideAtlas=true;
+          try { world.render(race,1/60,2+frame/60,{throttle:true,steer:0}); }
+          finally { hideAtlas=false; }
+          const baseline=world.inspectRenderLoad();
+          world.render(race,1/60,2+frame/60,{throttle:true,steer:0});
+          const atlas=world.inspectRenderLoad();
+          return {...best,drawDelta:atlas.drawCalls-baseline.drawCalls,triangleDelta:atlas.triangles-baseline.triangles};
+        }
+      }
+      await new Promise(r=>setTimeout(r,10));
+    }
+  }
+  return best??{mounted:false,player:world.inspectShowcase()[0].visible};
+};
+window.atlasReady=true;
+</script>

@@ -1,0 +1,26 @@
+# Monsoon Ruins — moss and masonry kit
+
+Four Blender-authored roadside props, derived from the corresponding original scene
+boards and [four-panel atlas](../../docs/designs/3d-pipeline/track-profiles/monsoon-ruins/detail-atlas/sector-detail-board.webp).
+These are stylized dressing modules, not entire drivable environments or collision meshes.
+
+| Runtime node | Sector detail | GLB triangles |
+| --- | --- | ---: |
+| `station_0` | Mossy rainforest entry retaining wall, fern spears, carved panels and drainage grates. | 3,114 |
+| `station_1` | Layered temple steps and lintel, crenellated walls and carved rectangular key pattern. | 3,090 |
+| `station_2` | Basalt shelf treatment, discontinuous retaining blocks and drainage along the gorge. | 1,624 |
+| `station_3` | Fern and scree clumps behind a broken ridge retaining wall with distinct drain channels. | 2,304 |
+
+The single **774,900-byte** GLB contains four top-level meshes. Each has one
+opaque palette-colored material and one primitive with baked vertex colors.
+Mesh origin: center in X/Z and ground at Y=0; road-facing side is local +Z.
+Source Blender components are kept individually editable in four named collections.
+
+Rebuild from the repository root with Blender 4.3.2 or newer:
+
+```sh
+blender -b -t 2 --python-exit-code 1 --python assets-src/track-atlas-monsoon-ruins/build.py
+```
+
+The exporter writes the playable GLB and editable `.blend`. All geometry and
+palette colors are procedural and original; the concept art is not sampled as a texture.
