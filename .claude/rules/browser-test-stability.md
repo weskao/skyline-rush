@@ -26,6 +26,10 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
   `race.player.distance` just before the target, *then* assert. Never assume the car is still
   where it was a few awaits ago (bonus-gates: the car passed every pad before the locale
   switch, 2026-11-04).
+- **Pause before stepping to the Circuit finish seam.** A live race seeded 60 m before the finish
+  can finish between the HUD poll and the Escape key. In `tests/circuit-browser.spec.js`, pause
+  with Escape before stepping the fixture to the seam in one browser task. Then resume with Escape
+  and let the real finish update the result and History.
 - **Pause freezes the race clock.** Timed labels such as COLLECTED (1.2 s) stay up while paused.
   Judge whichever label the frozen state legitimately shows, not one fixed string.
 - **Pause does not freeze the camera.** The chase camera keeps easing to its rig (about 1.6 s at
@@ -376,6 +380,9 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
   2.8 m, then 3.1 m on CI's software WebGL and hit the 180 s timeout with each new course (develop runs 44925139371 and
   44946255115). Declare one test per track; do not raise the timeout. Guard: "a showcase camera spec loops over the
   tracks outside its tests".
+- Give each viewport its own test when it runs the full settings click sequence. Reusing one boot for desktop and
+  laptop exhausted the shared 270 s budget at the laptop's second HUD reset on both attempts (develop run 47639928573).
+  Keep the same real clicks and geometry assertions in each viewport.
 - Read the setting toast on the line after the action that raises it. The pill unmounts 1.8 s after it shows;
   `toggle-feedback-browser.spec.js` asserted the settled switch state first and, on a starved CI page, those checks
   outlived it (main run 44953782730, red on both attempts). Assert settled state after `expectToast`. Guard: "a spec

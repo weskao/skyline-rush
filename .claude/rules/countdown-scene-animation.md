@@ -28,5 +28,6 @@ animated element.
   `race.elapsed` stays 0 until GO. Everything driven by `race.elapsed` is frozen until then, Tokyo's deck train
   and bridged line trains (`tokyoTrainState`, `tokyoLineTrainCentre`) included. They need the time-source
   change above, with their tests, before the rule holds on Tokyo.
+  Apply the same time-source change and test on other maps when an animation uses race time.
 - `src/world.js` already advances its own `motionDt` in the countdown; audit the other scene animations
   (sky objects, per-map props) against this rule and list what is still gated.
