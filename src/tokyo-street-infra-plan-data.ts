@@ -253,4 +253,5 @@ export const TOKYO_STREET_INFRA_ROWS: readonly (readonly [TokyoInfraPiece, numbe
   ["guardrail_w", 8914, 16.6, 0],
   ["guardrail_w", 8938, -16.6, 3.141592653589793],
   ["guardrail_w", 8938, 16.6, 0],
+  ["corner_drain_guard", 621.8, -16.5, 3.141592653589793],
 ];

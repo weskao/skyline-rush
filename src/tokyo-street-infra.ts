@@ -8,7 +8,7 @@ import { BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, InstancedMe
 import type { LocalBox } from './tokyo-clash.ts';
 import { createTokyoPlacer } from './tokyo-placement.ts';
 import {
-  TOKYO_INFRA_BOXES, TOKYO_LENS_NODES, tokyoInfraCables, tokyoSignalPhase, tokyoStreetInfraPlan,
+  TOKYO_INFRA_BOXES, TOKYO_INFRA_HIGH_ONLY, TOKYO_LENS_NODES, tokyoInfraCables, tokyoSignalPhase, tokyoStreetInfraPlan,
   type TokyoInfraPiece, type TokyoSignalLens, type TokyoSignalPhase,
 } from './tokyo-street-infra-plan.ts';
 import { tokyoResidentialPoles } from './tokyo-residential-poles.ts';
@@ -53,6 +53,7 @@ export function createTokyoStreetInfra(material: (hex: string, glow?: boolean) =
   // Fallback: built now so its materials sit in the scene before the warm-up.
   const cube = new BoxGeometry(), grey = material(STRUCTURE);
   for (const [piece, boxes] of Object.entries(TOKYO_INFRA_BOXES) as [TokyoInfraPiece, LocalBox[]][]) {
+    if (TOKYO_INFRA_HIGH_ONLY.has(piece)) continue;
     for (const box of boxes) pool('fallback', instanced(cube, grey, piece), piece, boxMatrix(box));
   }
   for (const { piece, box, lens, hex } of Object.values(TOKYO_LENS_NODES)) pool('fallback', instanced(cube, material(hex, true), piece), piece, boxMatrix(box), lens);
@@ -73,11 +74,16 @@ export function createTokyoStreetInfra(material: (hex: string, glow?: boolean) =
     drawn = null;
   }
   /** Writes the instances of `mode` inside the window from index 0; the other mode's pools are hidden. */
-  function layout(mode: Mode, from: number, to: number): void {
-    for (const other of ['glb', 'fallback'] as const) for (const list of pools[other].values()) for (const { mesh } of list) { mesh.count = 0; mesh.visible = other === mode; }
+  function layout(mode: Mode, from: number, to: number, quality: VfxQuality): void {
+    for (const other of ['glb', 'fallback'] as const) for (const [piece, list] of pools[other]) for (const { mesh } of list) {
+      mesh.count = 0;
+      mesh.visible = other === mode && (quality === 'high' || !TOKYO_INFRA_HIGH_ONLY.has(piece));
+    }
     plan.forEach((item, i) => {
       if (item.at < from || item.at > to) return;
-      for (const { mesh, local } of pools[mode].get(item.piece) ?? []) mesh.setMatrixAt(mesh.count++, matrix.multiplyMatrices(placed[i]!, local));
+      for (const { mesh, local } of pools[mode].get(item.piece) ?? []) {
+        if (mesh.visible) mesh.setMatrixAt(mesh.count++, matrix.multiplyMatrices(placed[i]!, local));
+      }
     });
     for (const list of pools[mode].values()) for (const { mesh } of list) mesh.instanceMatrix.needsUpdate = true;
   }
@@ -112,7 +118,7 @@ export function createTokyoStreetInfra(material: (hex: string, glow?: boolean) =
       const changed = mode !== drawn || next !== sector || quality !== tier;
       if (changed) {
         const [from, to] = tokyoInfraWindow(distance, quality);
-        layout(mode, from, to);
+        layout(mode, from, to, quality);
         drawn = mode; sector = next; tier = quality;
       }
       const { vehicle, walk } = phase;

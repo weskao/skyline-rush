@@ -13,12 +13,13 @@ Knobs:
     bus_stop_sign(height)                    pole height
     utility_box(width, height)               cabinet size along the road and its height
     guardrail_w(length, posts)               segment length, posts per segment
+    corner_drain_guard(run, rail_length)     gutter length and flanged pedestrian rail length
     tactile_pad(rows, cols)                  30 cm tiles across and along the kerb
     kerb_return(alley, run)                  side the side street opens to (+1 ahead, -1 behind), kerb run length
 Variant nodes:
     signal_mast, signal_mast_red, signal_mast_amber, signal_mast_green, signal_mast_stop, signal_mast_walk,
     ped_signal, ped_signal_stop, ped_signal_walk, curve_mirror, utility_pole, bus_shelter, bus_stop_sign,
-    utility_box, guardrail_w, tactile_pad, kerb_return_ahead, kerb_return_behind
+    utility_box, guardrail_w, corner_drain_guard, tactile_pad, kerb_return_ahead, kerb_return_behind
 Used by:
     src/tokyo-street-infra-plan.ts, src/tokyo-street-infra-planner.ts (placement), src/tokyo-street-infra.ts (drawing)
 """
@@ -36,6 +37,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "tokyo-afterdark")]
 
 from kit_geometry import Piece, delivery_materials, srgb
+from street_furniture import sidewalk_guard
 
 STEEL = "8d9497"       # galvanised poles and housings
 DARK = "2a3034"        # signal housings, visors
@@ -226,6 +228,23 @@ def guardrail_w(piece, length=4.0, posts=2):
     piece.box((-.06, 0, .9), (.02, length - .2, .02), "c62828", 0)
 
 
+def corner_drain_guard(piece, run=5.2, rail_length=2.8):
+    """Bolted sidewalk rail and slotted gutter from closeup-street-corner.png, in one shared-material mesh."""
+    # The gutter and sidewalk are 0.125 m apart in the road profile. The gutter lip follows the crossfall.
+    sidewalk_guard(piece, length=rail_length, base=.125, bolts=True)
+    channels = (
+        ([(-.67, 0), (-.45, 0), (-.45, .011), (-.67, .027)], "181d21"),
+        ([(-.67, .025), (-.653, .024), (-.653, .033), (-.67, .034)], "69716f"),
+        ([(-.467, .012), (-.45, .010), (-.45, .019), (-.467, .021)], "69716f"),
+    )
+    for profile, color in channels:
+        piece.extrude(profile, -run / 2, run / 2, color)
+    slat = [(-.654, .024), (-.466, .010), (-.466, .019), (-.654, .033)]
+    for i in range(9):
+        y = -run / 2 + .30 + i * .09
+        piece.extrude(slat, y - .013, y + .013, "6e7578")
+
+
 def tactile_pad(piece, rows=2, cols=4):
     """Yellow warning tactile block (dots) laid on the pavement; rows across the kerb, cols along it."""
     tile = .3
@@ -279,6 +298,7 @@ BUILDERS = {
     "bus_stop_sign": bus_stop_sign,
     "utility_box": utility_box,
     "guardrail_w": guardrail_w,
+    "corner_drain_guard": corner_drain_guard,
     "tactile_pad": tactile_pad,
     "kerb_return_ahead": mirrored(kerb_return, alley=1),
     "kerb_return_behind": mirrored(kerb_return, alley=-1),

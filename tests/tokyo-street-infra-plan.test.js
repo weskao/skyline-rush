@@ -49,12 +49,15 @@ test('nothing stands on the drivable road: every part is outside the car reach, 
     for (const corner of corners(item)) {
       assert.ok(Math.abs(corner.lateral) >= REACH, `${label(item)} reaches ${corner.lateral.toFixed(2)}`);
       if (corner.y0 < 2) {
-        const kerb = item.piece.startsWith('kerb_return') ? 16.07 : 16.13;
-        assert.ok(Math.abs(corner.lateral) >= kerb && Math.abs(corner.lateral) <= 21.95, `${label(item)} grounded at ${corner.lateral.toFixed(2)}`);
+        const drain = item.piece === 'corner_drain_guard' && corner.y0 === 0;
+        const kerb = drain ? 15.7 : item.piece.startsWith('kerb_return') ? 16.07 : 16.13;
+        assert.ok(Math.abs(corner.lateral) >= kerb && Math.abs(corner.lateral) <= (drain ? 16.08 : 21.95),
+          `${label(item)} grounded at ${corner.lateral.toFixed(2)}`);
       }
     }
-    // Pavement pieces stand on the pavement top; kerb returns on the gutter floor, flush with the kerb top.
-    assert.equal(item.height, item.piece.startsWith('kerb_return') ? -.15 : -.025, label(item));
+    // This kit's gutter pivot is shared by the curb returns and the combined rail and drain piece.
+    const inGutter = item.piece.startsWith('kerb_return') || item.piece === 'corner_drain_guard';
+    assert.equal(item.height, inGutter ? -.15 : -.025, label(item));
   }
 });
 

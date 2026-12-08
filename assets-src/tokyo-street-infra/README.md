@@ -16,10 +16,11 @@ triangles and draws for each node are in `bounds.json`.
 | `bus_shelter`, `bus_stop_sign` | Shelter with bench and ad panel, and the stop pole |
 | `utility_box` | Roadside control cabinet |
 | `guardrail_w` | One 4 m W-beam bay |
+| `corner_drain_guard` | High detail at the first left alley. One 5.2 m gutter channel with an inset grate and a flanged 2.8 m sidewalk rail. |
 | `tactile_pad` | 2 × 4 warning tiles (dots), for crossings |
 | `kerb_return_ahead`, `kerb_return_behind` | Kerb nose where a side street meets the pavement, one per hand |
 
-The GLB is about 67 KB with `EXT_meshopt_compression`, 3,736 triangles, 21 material draws, and no
+The GLB is about 74 KB with `EXT_meshopt_compression`, 4,208 triangles, 22 material draws, and no
 textures, lights, cameras or animations.
 
 Reused instead of remodelled: street lamps, pedestrian guard fences (`sidewalk_guard`), bicycle racks

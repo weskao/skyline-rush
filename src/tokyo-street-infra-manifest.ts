@@ -10,10 +10,10 @@ export const TOKYO_INFRA_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/tokyo-street-infra/tokyo-street-infra.blend',
     script: 'assets-src/tokyo-street-infra/build.py',
-    masterSha256: '24da35718ce72795fc0feefa1a772872c9f84aa061e995f21dffa51f87608e38',
-    scriptSha256: '166fe56011d44400cd83a42a48832d4c556310ee1808488d33725c8dac593d44',
+    masterSha256: '24bd26a2fdecfc3192b7d19d48cefdc26f05814a717b646e9b205fe67c93795a',
+    scriptSha256: 'f60e7a94ba6d27f44102a58ce0bea798390f8f5af29d449fafaca2fcf31c8f1e',
   },
-  glb: { sha256: 'e904b9cf712d2f6802943acbba086fe3e1eeaf9202fb24465268e67387efa65b', bytes: 67_468 },
+  glb: { sha256: 'd1943cf7feb59d7351df4ee563a735e249957fe2142bc23b0b470a905a69fcf6', bytes: 73_676 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.2.3',

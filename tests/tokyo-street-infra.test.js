@@ -100,6 +100,25 @@ test('pieces are placed on the road frame, only inside the window, rewritten per
   }
 });
 
+test('the first left alley has one close-up drain and tubular railing draw only on High', () => {
+  const { infra } = layer();
+  const corner = plan.find(item => item.piece === 'corner_drain_guard');
+  assert.ok(corner, 'missing continuous drain and tubular rail at the first left alley');
+  assert.ok(corner.at > 618 && corner.at < 625 && corner.lateral < 0);
+  assert.equal(bounds.nodes[corner.piece].draws, 1);
+  const visible = () => infra.root.children.filter(mesh => mesh.userData.piece === corner.piece && mesh.visible && mesh.count);
+  infra.attach(fakeGlb());
+  for (const quality of ['medium', 'high', 'low', 'medium', 'high']) {
+    infra.update('tokyo', 622, quality, false, false);
+    assert.deepEqual(visible().map(mesh => mesh.count), quality === 'high' ? [1] : [], quality);
+  }
+  infra.update('tokyo', 2000, 'high', false, false);
+  assert.deepEqual(visible(), []);
+  infra.detach();
+  infra.update('tokyo', 622, 'high', false, false);
+  assert.deepEqual(visible(), []);
+});
+
 test('hidden off Tokyo and in Endless', () => {
   const { infra } = layer();
   infra.update('tokyo', 1500, 'high', true, false);

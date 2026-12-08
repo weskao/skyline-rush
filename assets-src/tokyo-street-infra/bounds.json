@@ -2,11 +2,11 @@
   "units": "metres",
   "axes": "glTF Y-up, front +Z",
   "pivot": "ground centre",
-  "sourceSha256": "24da35718ce72795fc0feefa1a772872c9f84aa061e995f21dffa51f87608e38",
-  "glbSha256": "e904b9cf712d2f6802943acbba086fe3e1eeaf9202fb24465268e67387efa65b",
-  "bytes": 67468,
-  "triangles": 3736,
-  "draws": 21,
+  "sourceSha256": "24bd26a2fdecfc3192b7d19d48cefdc26f05814a717b646e9b205fe67c93795a",
+  "glbSha256": "d1943cf7feb59d7351df4ee563a735e249957fe2142bc23b0b470a905a69fcf6",
+  "bytes": 73676,
+  "triangles": 4208,
+  "draws": 22,
   "materials": [
     "Street structure",
     "Cyan signage",
@@ -131,6 +131,20 @@
         2
       ],
       "triangles": 128,
+      "draws": 1
+    },
+    "corner_drain_guard": {
+      "min": [
+        -0.67,
+        0,
+        -2.6
+      ],
+      "max": [
+        0.1,
+        1.125,
+        2.6
+      ],
+      "triangles": 472,
       "draws": 1
     },
     "tactile_pad": {

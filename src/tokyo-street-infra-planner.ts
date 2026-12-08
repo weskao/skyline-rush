@@ -80,6 +80,8 @@ function candidates(): TokyoInfraItem[][][] {
     out.push(BUS_SHIFTS.map(dx => [item('bus_shelter', at + dx, side * 19), item('bus_stop_sign', at + dx - side * 3, side * 16.8)]));
   }
   for (const [from, to] of GUARD_RUNS) for (let at = from + 2; at + 2 <= to; at += 4) for (const side of [-1, 1]) add('guardrail_w', at, side * 16.6);
+  // First left alley. The drain ends before the curb return and the rail stands on the sidewalk.
+  add('corner_drain_guard', 621.8, -16.5);
   return out;
 }
 

@@ -7,7 +7,7 @@ import { checkGlb, glbJson, parseGlb, summarize } from '../../scripts/assets/che
 const lenses = ['signal_mast_red', 'signal_mast_amber', 'signal_mast_green', 'signal_mast_stop', 'signal_mast_walk',
   'ped_signal_stop', 'ped_signal_walk'];
 const names = ['signal_mast', 'ped_signal', 'curve_mirror', 'utility_pole', 'bus_shelter', 'bus_stop_sign',
-  'utility_box', 'guardrail_w', 'tactile_pad', 'kerb_return_ahead', 'kerb_return_behind', ...lenses];
+  'utility_box', 'guardrail_w', 'corner_drain_guard', 'tactile_pad', 'kerb_return_ahead', 'kerb_return_behind', ...lenses];
 const entry = { nodes: names, materials: ['Street structure', 'Cyan signage', 'Amber fixtures', 'Signal green',
   'Signal amber', 'Signal red'], budgets: { triangles: 6000, bytes: 120000, textureMaxPx: 0 } };
 const source = new URL('./tokyo-street-infra.blend', import.meta.url);

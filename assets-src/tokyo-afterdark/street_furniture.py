@@ -108,19 +108,25 @@ def crossing_signal(piece):
         panel(piece, x, -.177, 6.244, .224, .041, -1, "171e21")
 
 
-def sidewalk_guard(piece):
+def sidewalk_guard(piece, *, length=5.5, base=0, bolts=False):
     # Round posts on bolted base plates; round rails held off the posts by brackets on the road side (-X).
+    half = length / 2
     rail = [(.03 * cos(2 * pi * i / 6), .03 * sin(2 * pi * i / 6)) for i in range(6)]
-    for y in (-2.7, 2.7):
-        piece.box((0, y, .012), (.2, .2, .024), "5c6463")
-        piece.cylinder(0, y, .024, .045, .976, "7f8786", sides=8)
+    for y in (-half + .05, half - .05):
+        piece.box((0, y, base + .012), (.2, .2, .024), "5c6463")
+        piece.cylinder(0, y, base + .024, .045, .976, "7f8786", sides=8)
         for z in (.57, .94):
-            piece.box((-.04, y, z), (.06, .05, .05), "5c6463")
+            piece.box((-.04, y, base + z), (.06, .05, .05), "5c6463")
+        if bolts:
+            for dx in (-.065, .065):
+                for dy in (-.065, .065):
+                    piece.cylinder(dx, y + dy, base + .024, .017, .018, "b1b6b4", sides=6)
     for z, color in ((.57, "697675"), (.94, "a1aaa6")):
-        piece.extrude([(-.07 + a, z + b) for a, b in rail], -2.75, 2.75, color)
-    for y in (-2.48, 2.48):
-        panel(piece, y, -.101, .94, .19, .05, -1, "d7ac64", along_y=True)
-        panel(piece, y, -.039, .94, .19, .05, 1, "d7ac64", along_y=True)
+        piece.extrude([(-.07 + a, base + z + b) for a, b in rail], -half, half, color)
+    if not bolts:
+        for y in (-half + .27, half - .27):
+            panel(piece, y, -.101, base + .94, .19, .05, -1, "d7ac64", along_y=True)
+            panel(piece, y, -.039, base + .94, .19, .05, 1, "d7ac64", along_y=True)
 
 
 def rail_bed(piece):

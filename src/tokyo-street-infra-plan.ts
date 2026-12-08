@@ -8,7 +8,7 @@ import { createTokyoPlacer } from './tokyo-placement.ts';
 import { TOKYO_STREET_INFRA_ROWS } from './tokyo-street-infra-plan-data.ts';
 
 export type TokyoInfraPiece = 'signal_mast' | 'ped_signal' | 'curve_mirror' | 'utility_pole' | 'bus_shelter' |
-  'bus_stop_sign' | 'utility_box' | 'guardrail_w' | 'tactile_pad' | 'kerb_return_ahead' | 'kerb_return_behind';
+  'bus_stop_sign' | 'utility_box' | 'guardrail_w' | 'corner_drain_guard' | 'tactile_pad' | 'kerb_return_ahead' | 'kerb_return_behind';
 export type TokyoInfraItem = { piece: TokyoInfraPiece; at: number; lateral: number; yaw: number; height: number };
 
 /** Clash boxes per piece at yaw 0 on the right kerb (local -X to the road), from the GLB node bounds (bounds.json). */
@@ -21,6 +21,7 @@ export const TOKYO_INFRA_BOXES: Record<TokyoInfraPiece, readonly LocalBox[]> = {
   bus_stop_sign: [[-.21, 0, -.1807, .21, 2.3, .1807]],
   utility_box: [[-.34, 0, -.55, .34, 1.48, .55]],
   guardrail_w: [[-.2, 0, -2, .07, .95, 2]],
+  corner_drain_guard: [[-.67, 0, -2.6, -.45, .034, 2.6], [-.1, .125, -1.45, .1, 1.125, 1.45]], // drain bed and rail
   tactile_pad: [[-.3, 0, -.6, .3, .022, .6]],
   kerb_return_ahead: [[0, 0, -.27, 5.8, .135, 0]],
   kerb_return_behind: [[0, 0, 0, 5.8, .135, .27]],
@@ -28,6 +29,7 @@ export const TOKYO_INFRA_BOXES: Record<TokyoInfraPiece, readonly LocalBox[]> = {
 export const TOKYO_INFRA_PIECES = Object.keys(TOKYO_INFRA_BOXES) as TokyoInfraPiece[];
 /** Paving pieces: kept off the road, never clash-checked (they lie in the pavement and gutter). */
 export const TOKYO_INFRA_FLAT: ReadonlySet<TokyoInfraPiece> = new Set(['tactile_pad', 'kerb_return_ahead', 'kerb_return_behind']);
+export const TOKYO_INFRA_HIGH_ONLY: ReadonlySet<TokyoInfraPiece> = new Set(['corner_drain_guard']);
 export type TokyoSignalLens = 'green' | 'amber' | 'red' | 'stop' | 'walk';
 type LensNode = { piece: TokyoInfraPiece; box: LocalBox; lens: TokyoSignalLens; hex: string };
 /** The signals' lens nodes (separate GLB nodes, lit by tokyoSignalPhase): box (bounds.json) and lit colour, so the
@@ -42,7 +44,7 @@ export const TOKYO_LENS_NODES: Record<string, LensNode> = {
   ped_signal_walk: { piece: 'ped_signal', box: [-.422, 2.3775, -.055, -.41, 2.595, .055], lens: 'walk', hex: '#20e0a0' },
 };
 /** Pavement top and gutter floor (src/tokyo-streets.ts profile): pieces stand on the first, kerb returns on the second. */
-export const infraHeight = (piece: TokyoInfraPiece) => piece.startsWith('kerb_return') ? -.15 : -.025;
+export const infraHeight = (piece: TokyoInfraPiece) => piece.startsWith('kerb_return') || piece === 'corner_drain_guard' ? -.15 : -.025;
 
 let plan: TokyoInfraItem[] | undefined;
 /** The shipped placement plan. */
