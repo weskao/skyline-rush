@@ -11,5 +11,5 @@ The project serves `public/feature-assets/race-results/victory-driver@3x.webp`.
 The source stays intact; a temporary copy was converted with PolyTool
 `towebp -c -q 84` at revision `4fdd4d9e6a2bd2bea987a00b5acc0c91dfa78727`,
 using cwebp 1.6.0. Artwork is purely decorative and only loaded by the
-wide desktop victory layout. The ordinary finish, pause and compact surfaces
-do not use victory art. The real timing data and reward receipt stay in text.
+wide desktop victory layout or the compact winner headline. Ordinary finishes
+and pause do not use it. The real timing data and reward receipt stay in text.

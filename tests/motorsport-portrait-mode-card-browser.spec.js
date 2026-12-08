@@ -13,7 +13,13 @@ test('the portrait Home mode card paints the racing motif without changing its c
     const paint = getComputedStyle(el, '::before');
     return { art: paint.backgroundImage, size: paint.backgroundSize, mask: paint.maskImage, pointer: paint.pointerEvents };
   });
-  await expect(mode).toHaveCSS('background-image', /linear-gradient\(145deg/, { timeout: ciTimeout(3_000) });
+  // The racing motif is a decorative layer above the same frosted face as
+  // Garage, not a second opaque gradient fixed to a legacy angle.
+  const garage = page.locator('#garage-button');
+  const glass = await garage.evaluate(el => getComputedStyle(el).backgroundImage);
+  expect(glass).toMatch(/^linear-gradient\(.+rgba\(/);
+  await expect(mode).toHaveCSS('background-image', glass);
+  await expect(mode).toHaveCSS('backdrop-filter', /blur\(5px\)/);
   await expect.poll(motif).toEqual({
     art: expect.stringContaining('mode-checkered@3x.webp'),
     size: '144px 48px',

@@ -402,3 +402,17 @@ icons above the labels like the portrait reference. The native 72px asset
 draws at 24 CSS px in roomy layouts and 18–20 CSS px in compact layouts;
 touch targets, labels, the car photo and the Garage NEW badge retain their
 existing behavior.
+
+### Cross-device follow-up
+
+The approved responsive rule keeps the speed readout on the left and the map
+near the upper-right tools; safe areas, hinges and saved touch controls still
+take priority over the composition. Short-landscape Settings keeps the active
+translated category readable without moving Close or Done.
+
+On a true ranked Classic win the existing transparent raised-fist driver
+replaces the decorative desktop podium trophy, not the placement badge. Narrow
+viewports use the same art beside the victory headline to preserve the receipt,
+timing grid and action dock. Ordinary finishes and pause never request the art.
+The ordinary desktop finish gives placement and elapsed time more weight than
+the best record and reward receipt. No outcome, payout or button action changes.

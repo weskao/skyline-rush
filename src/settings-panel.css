@@ -337,7 +337,7 @@ body:is([data-phase="countdown"], [data-phase="racing"]) #settings-panel .settin
   html[lang="en"] #settings-panel .settings-sections {
     grid-template-columns: repeat(2, minmax(44px, 1fr)) minmax(44px, .8fr) minmax(max-content, 1.2fr);
   }
-  html[lang="en"] #settings-panel .settings-sections > button:last-child > span:last-child {
+  html[lang="en"] #settings-panel .settings-sections > button:last-child > .settings-tab-label {
     white-space: nowrap;
   }
 }
@@ -349,24 +349,44 @@ body:is([data-phase="countdown"], [data-phase="racing"]) #settings-panel .settin
   #settings-panel .settings-heading h2 { font-size: clamp(19px, 3cqi, 26px); }
   #settings-panel .settings-footer { padding-block-start: 4px; }
 }
-/* Pocket-size landscape still has room for a short 2×2 rail. Keeping the
-   navigation above the content here would cost another entire touch row. */
+/* The short landscape rail uses the dialog's available dimensions. Leave the
+   labels visible when there is room; on the shallowest panes, the selected
+   button trades its decorative icon for its label inside the same hit area. */
 @container settings-board ((height <= 410px) and (width > 495px)) or ((height < 250px) and (width >= 400px)) {
   #settings-panel .settings-layout {
     grid-template:
       "nav content" minmax(0,1fr)
       "nav footer" auto
-      / 48px minmax(0,1fr);
+      / clamp(126px, 17cqi, 148px) minmax(0,1fr);
     gap: 5px 8px;
   }
-  #settings-panel .settings-sections { grid-template-columns: 1fr; gap: 4px; }
+  #settings-panel .settings-sections { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   #settings-panel .settings-sections > button {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 6px;
     min-inline-size: 44px;
     min-block-size: 44px;
-    justify-content: center;
-    padding: 0;
+    padding: 4px 6px;
+    font-size: 12px;
+    text-align: start;
   }
-  #settings-panel .settings-sections > button > span:last-child {
+  #settings-panel .settings-sections > button > .settings-tab-label { min-inline-size: 0; }
+  #settings-panel .settings-done { inline-size: auto; }
+}
+@container settings-board (height < 250px) and (width >= 400px) {
+  #settings-panel .settings-layout { grid-template-columns: 144px minmax(0,1fr); }
+  #settings-panel .settings-sections { grid-template-columns: repeat(2, minmax(44px, 1fr)); }
+  #settings-panel .settings-sections > button {
+    justify-content: center;
+    gap: 0;
+    padding-inline: 2px;
+    font-size: 11px;
+    text-align: center;
+  }
+  #settings-panel .settings-sections > button[aria-pressed="true"] > [data-art-icon] { display: none; }
+  #settings-panel .settings-sections > button[aria-pressed="true"] > .settings-tab-label { overflow-wrap: normal; }
+  #settings-panel .settings-sections > button:not([aria-pressed="true"]) > .settings-tab-label {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -374,11 +394,6 @@ body:is([data-phase="countdown"], [data-phase="racing"]) #settings-panel .settin
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  #settings-panel .settings-done { inline-size: auto; }
-}
-@container settings-board (height < 250px) and (width >= 400px) {
-  #settings-panel .settings-layout { grid-template-columns: 92px minmax(0,1fr); }
-  #settings-panel .settings-sections { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
 @media (forced-colors: none) {
   #settings-panel .settings-sections > button[aria-pressed="true"] {

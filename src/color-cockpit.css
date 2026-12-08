@@ -1,8 +1,8 @@
 /* Desktop color board: rank and timing together, a right-side live
-   route/energy stack, and one lower-right speed dial. No instrument clones.
+   route/energy stack, and one lower-left speed dial. No instrument clones.
    Compact, coarse, folded, teaching and system-color layouts keep their docks. */
 @media (min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none) {
-  body[data-phase="racing"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing) {
+  body:is([data-phase="racing"], [data-phase="countdown"])[data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing) {
     --color-race-edge: max(40px, var(--safe-right));
     --color-race-map-top: max(98px, calc(var(--safe-top) + 88px));
     --color-race-map-width: calc(clamp(228px, 19vw, 320px) * var(--live-map-scale));
@@ -67,7 +67,6 @@
       background: none;
       & > img[data-wave3-hud-art] { inset: 0 auto auto 0; translate: none; width: 20px; height: 20px; }
     }
-    & .telemetry > .speedometer { grid-area: 2 / 3; }
     & .telemetry > .speedometer::before {
       border-radius: 19% 10% 7px 7px / 32% 17% 7px 7px;
       box-shadow: inset 0 0 0 1px #5b9bc3, inset 0 -3px 10px #31d2ed81, 0 5px 15px #03111c70;
@@ -264,16 +263,14 @@
   }
 }
 
-/* Match the map's cold glass and the live dial without adding an overlay.
-   The inlaid edge stays inside each existing instrument's rectangle. Keep
-   the measured fallback on covers, competitive HUDs and saved layouts. */
+/* Match the map's cold glass without painting a second outer frame around
+   the flight readouts. The shared radial backing and inner separator remain. */
 @media (pointer: coarse) and (360px <= width <= 480px) and (height >= 800px) and (orientation: portrait) and (forced-colors: none),
        (pointer: coarse) and (800px <= width <= 999px) and (385px <= height <= 500px) and (orientation: landscape) and (forced-colors: none) {
   body:is([data-phase="racing"], [data-phase="countdown"])[data-race-mode="classic"]:not([data-hud-mode="competitive"], [data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) {
     & .telemetry > .flight-telemetry {
-      border-radius: 9px;
-      background-color: #0a1b2bc2;
-      box-shadow: inset 0 0 0 1px #8fc8e65c, inset 0 1px #d8f5ff38;
+      background-color: transparent;
+      box-shadow: none;
       & .altitude-stat { border-inline-end-color: #89b4ce80; }
     }
     & #race-info .position-stat > #race-clock {

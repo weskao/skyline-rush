@@ -22,6 +22,7 @@ exactly. Topics whose work often starts before a scoped file is open:
 | Starting on… | → Read first |
 | --- | --- |
 | Home / HUD layout, any `(orientation: landscape)` or `max-height` media query | `.claude/rules/orientation-layout.md` (iOS paints portrait and landscape differently; check both) |
+| Cross-device HUD anchors, selection motion, settings rails and result hierarchy | `.claude/rules/cross-device-motorsport-ui.md` |
 | Creating or modifying any course, including its sky, weather, lighting or graphics-tier fallback | `.claude/rules/playable-course-shared-template.md` |
 | Track gaps, minimum jump speed, failed flight, or vehicle resets | `.claude/rules/playable-course-shared-template.md` (gap physics and shared recovery) |
 | Shortcut or hidden-path rewards on a course | `.claude/rules/ring-layout.md` |

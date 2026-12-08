@@ -155,3 +155,45 @@ for (const { width, height, touch, locale, fold } of views) {
     });
   });
 }
+
+for (const viewport of [{ width: 844, height: 390 }, { width: 480, height: 270 }]) {
+  test.describe(`${viewport.width}×${viewport.height} selected Settings label`, () => {
+    test.use({ viewport, hasTouch: true, isMobile: true, locale: 'en-US', reducedMotion: 'reduce' });
+
+    test('the active tab has padded text and leaves the input and modal actions reachable', async ({ page }) => {
+      await gotoHome(page);
+      await openSettingsSection(page, 'audio');
+      const dialog = page.locator('#settings-panel');
+      const close = dialog.locator('#settings-close');
+      const done = dialog.locator('.settings-done');
+      const actionRects = await Promise.all([close.boundingBox(), done.boundingBox()]);
+      for (const name of ['Driving controls', 'Display & HUD', 'Audio', 'Language']) {
+        const tab = dialog.getByRole('button', { name, exact: true }).and(dialog.locator('[data-settings-section]'));
+        await tab.press('Enter');
+        await expect(tab).toHaveAttribute('aria-pressed', 'true');
+        await expect(tab).toBeFocused();
+        await expect(dialog.getByRole('heading', { name, exact: true })).toBeInViewport();
+        const labelFit = await tab.locator('.settings-tab-label').evaluate(label => {
+          const tab = label.closest('button').getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          const text = range.getBoundingClientRect();
+          return getComputedStyle(label).clipPath === 'none' &&
+            tab.width >= 44 && tab.height >= 44 && text.width > 1 &&
+            (label.textContent.includes(' ') || range.getClientRects().length === 1) &&
+            text.left >= tab.left + 2 && text.right <= tab.right - 2 &&
+            text.top >= tab.top + 2 && text.bottom <= tab.bottom - 2;
+        });
+        expect(labelFit, `${name} is readable inside the active button`).toBe(true);
+        expect(await Promise.all([close.boundingBox(), done.boundingBox()])).toEqual(actionRects);
+      }
+      await openSettingsSection(page, 'audio');
+      const music = dialog.locator('[data-audio="music"]');
+      const previous = await music.getAttribute('aria-checked');
+      await music.click();
+      await expect(music).toHaveAttribute('aria-checked', previous === 'true' ? 'false' : 'true');
+      await done.click();
+      await expect(page.locator('#settings-button')).toBeFocused();
+    });
+  });
+}

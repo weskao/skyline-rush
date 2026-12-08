@@ -107,9 +107,11 @@ for (const [width, height, hasTouch] of START_LAYOUT_SIZES) {
       await page.getByRole('button', { name: 'Close history' }).click();
       await page.locator('#start-button').click();
       await expect(intro).toBeHidden();
-      await expect(page.locator('.telemetry')).toBeVisible();
+      // The short landscape wrapper has no box; test what actually renders on screen.
       // Big viewports render few frames on CI and each frame's step is clamped, so the countdown can outlast the default.
       await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(30000) });
+      await expect(page.locator('#live-speedometer')).toBeVisible();
+      await expect(page.locator('.flight-telemetry')).toBeVisible();
     });
   });
 }
@@ -698,15 +700,14 @@ for (const [name, width, height, hudMode, islandMap] of [
         if (height > width) await expect(page.locator('#speed')).toHaveCSS('font-style', 'italic');
       } else if (name === 'portrait') {
         expect(hud.speed.bottom).toBeLessThanOrEqual(hud.charge.top);
-        expect(Math.abs(hud.speed.x + hud.speed.width / 2 - width / 2)).toBeLessThan(8);
+        expect(hud.speed.left).toBeLessThan(width * .14);
         await expect(page.locator('.speedometer')).toHaveCSS('border-top-left-radius', '48%');
         await expect(page.locator('#speed')).toHaveCSS('font-style', 'italic');
       } else {
-        expect(hud.speed.bottom).toBeLessThanOrEqual(hud.charge.top);
-        expect(hud.speed.left).toBeGreaterThan(width * .67);
-        // Compact Competitive can dock the route map to the left of its right-hand dial.
-        expect(hud.map.bottom <= hud.speed.top || hud.map.right <= hud.speed.left ||
-          hud.speed.right <= hud.map.left, JSON.stringify({ map: hud.map, dial: hud.speed })).toBe(true);
+        expect(hud.speed.left).toBeLessThan(width * .14);
+        expect(hud.speed.right).toBeLessThan(hud.charge.left);
+        expect(hud.map.left).toBeGreaterThan(width * .65);
+        expect(hud.speed.right).toBeLessThan(hud.map.left);
       }
       for (const button of hud.controls) {
         expect(button.width, button.action).toBeGreaterThanOrEqual(44);

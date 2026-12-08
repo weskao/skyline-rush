@@ -202,9 +202,25 @@
   }
 }
 
-/* The podium art is decorative, not a receipt or a substitute for live numbers.
-   Load it only on a real standard victory with enough room for three columns. */
+/* Only the live winner gets the driver cutout. Keep a compact version next
+   to the headline where the split desktop podium would obstruct the dock. */
+@media (forced-colors: none) {
+  #race-overlay { --victory-driver-art: url('/feature-assets/race-results/victory-driver@3x.webp'); }
+  body[data-phase="finished"]:not([data-tutorial]) #race-overlay:not([hidden]) #overlay-title[data-outcome="victory"]::before {
+    content: '';
+    display: inline-block;
+    inline-size: clamp(24px, 5.5vmin, 35px);
+    block-size: clamp(31px, 7vmin, 45px);
+    margin-inline-end: .22em;
+    vertical-align: middle;
+    background: var(--victory-driver-art) center / contain no-repeat;
+    pointer-events: none;
+  }
+}
 @media (min-width: 1200px) and (min-height: 760px) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay:not([hidden]) #overlay-title[data-outcome="victory"]::before {
+    content: none;
+  }
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay:not([hidden]):has(#overlay-title[data-outcome="victory"]) {
     background:
       radial-gradient(ellipse at 14% 70%, #5b311d80, transparent 42%),
@@ -224,10 +240,8 @@
     align-self: center;
     pointer-events: none;
     background:
-      url('/feature-assets/garage-rewards-and-missions/raster/trophy-gold@3x.webp') center calc(50% - 28px) / 96px 96px no-repeat,
-      radial-gradient(ellipse at center, #f8b85325 0%, #99582d33 54%, transparent 71%) center calc(50% - 31px) / 240px 222px no-repeat,
-      radial-gradient(ellipse at 50% 48%, #1f1b2633 48%, #ffce81 62%, #d47732 64%, #e9a34b55 68%, transparent 72%) center calc(50% + 34px) / 174px 33px no-repeat,
-      radial-gradient(ellipse at 50% 36%, #ffe4a438 37%, #56210ed9 59%, #b5632aab 68%, transparent 72%) center calc(50% + 43px) / 181px 41px no-repeat;
+      var(--victory-driver-art) center / contain no-repeat,
+      radial-gradient(ellipse at 54% 58%, #f8b85331 0%, #99582d29 42%, transparent 69%);
   }
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] {
     font-size: clamp(36px, 3.65vw, 55px);
@@ -290,7 +304,7 @@
    stays in its own row. Keep the complete live drawing inside the ring. */
 @media (pointer: coarse) and (min-width: 800px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) and (forced-colors: none) {
   body:has(#race-route-map[data-reference-dock="right"]) { --reference-map-top: max(12px, var(--safe-top)); }
-  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], .layout-editing) #race-info #race-route-map[data-reference-dock="right"] {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], .layout-editing) #race-info #race-route-map[data-reference-dock="right"] {
     --landscape-radar: min(calc(var(--live-map-w) - 4px), calc(var(--live-map-h) - 17px));
     isolation: isolate;
     border-color: transparent;
@@ -756,19 +770,19 @@
 /* Tall touch portrait: align the live time above its radar. The real toolbar
    keeps the top strip, and the unchanged rank and mode keep the left corner. */
 @media (pointer: coarse) and (min-width: 360px) and (max-width: 480px) and (min-height: 800px) and (orientation: portrait) and (forced-colors: none) {
-  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) {
     --reference-portrait-map-top: 109px;
     /* Keep the native Settings toast below the same adaptive map, including
        the pill's 8px upward entrance. Race-halfway notices share this floor. */
     --setting-toast-top: max(246px, calc(var(--reference-portrait-map-top) + var(--live-map-h) + 18px));
   }
-  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info .race-progress {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info .race-progress {
     /* Mode rows keep their vertical anchor and use only the lane left of radar. */
     left: 0;
     width: calc(100% - var(--live-map-w) - 8px);
     transform: none;
   }
-  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info .position-stat > #race-clock {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info .position-stat > #race-clock {
     position: fixed;
     inset: calc(var(--safe-top) + 72px) max(12px, var(--safe-right)) auto auto;
     margin: 0;
@@ -781,7 +795,7 @@
     justify-content: end;
     background: linear-gradient(160deg, #263851, #09182a 72%);
   }
-  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info #race-route-map {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info #race-route-map {
     top: calc(var(--safe-top) + var(--reference-portrait-map-top));
   }
 }
@@ -852,7 +866,7 @@
 /* Keep the shared needle and tick angles; the desktop Classic badge is a
    housing behind the existing instrument, not another speed reading. */
 @media (min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none) {
-  body[data-phase="racing"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry > .speedometer {
+  body:is([data-phase="racing"], [data-phase="countdown"])[data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry > .speedometer {
     position: relative;
     isolation: isolate;
     background: none;
@@ -869,7 +883,7 @@
     }
     & .speed-caption { margin-block-start: 4px; text-shadow: 0 1px 4px #01070e, 0 1px 2px #01070e; }
   }
-  body[data-phase="racing"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry > .speedometer:not([data-debuff]) {
+  body:is([data-phase="racing"], [data-phase="countdown"])[data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry > .speedometer:not([data-debuff]) {
     &::before {
       inset: 0 6px 13px;
       border-color: #b0c7df9c;
@@ -966,33 +980,34 @@
   }
 }
 
-/* A taller touch landscape stacks the live radar and dial on the right.
-   Keep course progress and saved steering placements intact. */
+/* Taller touch landscapes keep the route and charge together on the right
+   and the shared dial on the left, clear of both the leaders and steering. */
 @media (pointer: coarse) and (min-width: 1000px) and (max-width: 1400px) and (min-height: 700px) and (orientation: landscape) and (forced-colors: none) {
-  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], .layout-editing):has(#race-route-map[data-reference-dock="right"]) .topbar .route-heading {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing):has(#race-route-map[data-reference-dock="right"]) .topbar .route-heading {
     position: fixed; inset: max(57px, calc(var(--safe-top) + 50px)) auto auto max(18px, var(--safe-left));
     max-width: min(205px, 22vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], .layout-editing) #race-info:has(#race-route-map[data-reference-dock="right"]) #landscape-race-progress {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) #race-info:has(#race-route-map[data-reference-dock="right"]) #landscape-race-progress {
     inset-inline-start: max(278px, calc(var(--safe-left) + 260px));
     inset-inline-end: max(280px, calc(var(--safe-right) + 260px));
   }
   /* A single live rail follows actual font and HUD dimensions. Fixed offsets
      for both siblings let a taller localized gauge spill into flight stats. */
-  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)):has(#race-route-map[data-reference-dock="right"]) .telemetry {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)):has(#race-route-map[data-reference-dock="right"]) .telemetry {
     inset: max(126px, calc(var(--reference-map-top) + var(--live-map-h) + 12px)) max(16px, var(--safe-right)) auto auto;
     margin: 0;
     display: grid; grid-template-columns: minmax(0, 1fr); justify-items: end; align-items: start; gap: 8px;
     width: min(195px, 21vw);
   }
-  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)):has(#race-route-map[data-reference-dock="right"]) .telemetry > .speedometer {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)):has(#race-route-map[data-reference-dock="right"]) .telemetry > .speedometer {
     --motorsport-gauge-radius: 74px;
-    grid-row: 1;
-    width: 174px; border-radius: 48% 48% 8px 8px;
+    position: fixed;
+    inset: auto auto calc(max(180px, calc(var(--safe-bottom) + 168px)) + 40px) max(20px, var(--safe-left));
+    width: 174px; margin: 0; border-radius: 48% 48% 8px 8px;
     background: radial-gradient(ellipse 66% 108% at 50% 108%, #1d3345eb 32%, #13233699 64%, transparent 95%);
   }
-  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)):has(#race-route-map[data-reference-dock="right"]) .telemetry > .flight-telemetry {
-    grid-row: 2;
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)):has(#race-route-map[data-reference-dock="right"]) .telemetry > .flight-telemetry {
+    grid-row: 1;
     transform: none; /* The rail already clears the slide pad; do not lift into the gauge again. */
     display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px;
     width: 100%;
@@ -1005,9 +1020,9 @@
 
 /* Keep the compact touch dial and ability stack out of the driving line. */
 @media (pointer: coarse) and (min-width: 800px) and (max-width: 999px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) and (forced-colors: none) {
-  body[data-phase="racing"]:has(#race-route-map[data-reference-dock="right"]):has(#touch-controls[data-steer-mode="buttons"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):has(#race-route-map[data-reference-dock="right"]):has(#touch-controls[data-steer-mode="buttons"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) {
     & .telemetry > .speedometer {
-      width: 140px; margin-inline-end: calc(var(--live-map-w) + 4px);
+      width: 140px; margin-inline-end: 0;
       & .speed-ticks > i { width: 4px; height: 8px; transform: rotate(var(--motorsport-tick-angle)) translateY(-57px); }
       & .speed-number > strong { font-size: 43px; }
     }

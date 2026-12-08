@@ -51,13 +51,13 @@ for (const viewport of [{ width: 1024, height: 768 }, { width: 1180, height: 820
       expect(routeHeading.x + routeHeading.width).toBeLessThanOrEqual(progressBox.x);
       const [mapBox, speedBox, clockBox] = await Promise.all([map, speedometer, page.locator('#race-clock')].map(x => x.boundingBox()));
       expect(mapBox.x).toBeGreaterThan(viewport.width * .65);
-      expect(mapBox.y + mapBox.height).toBeLessThanOrEqual(speedBox.y);
-      expect(speedBox.x).toBeGreaterThan(viewport.width * .6);
+      expect(speedBox.x).toBeLessThan(viewport.width * .15);
+      expect(speedBox.x + speedBox.width).toBeLessThan(viewport.width * .33);
       expect(clockBox.y + clockBox.height).toBeLessThanOrEqual(speedBox.y);
       await expect(speedometer).toHaveCSS('display', 'grid');
       const flightBox = await page.locator('.flight-telemetry').boundingBox();
-      expect(flightBox.x, 'live ability readout stays beside the right gauge').toBeGreaterThan(viewport.width * .6);
-      expect(flightBox.y).toBeGreaterThanOrEqual(speedBox.y + speedBox.height);
+      expect(flightBox.x, 'live ability readout stays on the map side').toBeGreaterThan(viewport.width * .6);
+      expect(flightBox.y).toBeGreaterThanOrEqual(mapBox.y + mapBox.height + 6);
       const spills = await page.locator('.flight-telemetry :is(.altitude-stat, .fuel-stat, .fuel-heading)').evaluateAll(nodes => nodes.some(node =>
         node.getBoundingClientRect().right > innerWidth - 2 || node.clientWidth + 1 < node.scrollWidth));
       expect(spills, 'all real ability readouts fit inside the tablet rail').toBe(false);
@@ -67,7 +67,7 @@ for (const viewport of [{ width: 1024, height: 768 }, { width: 1180, height: 820
         await speedometer.evaluate(node => { node.style.minBlockSize = '138px'; });
         try {
           const [expanded, abilities] = await Promise.all([speedometer.boundingBox(), page.locator('.flight-telemetry').boundingBox()]);
-          expect(abilities.y - expanded.y - expanded.height, 'instruments keep a gap when the gauge gets taller').toBeGreaterThanOrEqual(6);
+          expect(abilities.x - expanded.x - expanded.width, 'instruments keep a gap when the gauge gets taller').toBeGreaterThanOrEqual(6);
         } finally {
           await speedometer.evaluate(node => { node.style.minBlockSize = ''; });
         }

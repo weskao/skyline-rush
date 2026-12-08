@@ -36,7 +36,7 @@ const AUDIO_CHANNELS = [{ kind: 'music', label: 'Music' }, { kind: 'sfx', label:
             :id="id === 'driving' ? 'controls-button' : undefined" :aria-pressed="panelsView.section === id"
             :aria-controls="'settings-' + id">
             <MotorsportArtIcon :name="id" :size="24" :fallback="fallback" />
-            <span>{{ tr(label) }}</span>
+            <span class="settings-tab-label">{{ tr(label) }}</span>
           </button>
         </nav>
         <div class="settings-content" data-scroll-cue>

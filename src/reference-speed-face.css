@@ -4,6 +4,9 @@
   background: transparent !important;
   box-shadow: none !important;
 }
+body:is([data-phase="racing"], [data-phase="countdown"]):not(.layout-editing):has(#touch-controls .is-positioned) #live-speedometer {
+  translate: 0 var(--custom-speed-shift, 0px);
+}
 #live-speedometer::before {
   /* Legacy per-dock skins may still declare the pseudo-element; do not render
      a second shape behind the shared SVG housing. */
@@ -175,7 +178,7 @@
   /* Keep the established Classic slots; geometry scales the same face
      rather than switching between a desktop and phone skin. */
   @media (pointer: fine) and (min-width: 1400px) and (min-height: 880px) {
-    body[data-phase="racing"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry > #live-speedometer {
+    body:is([data-phase="racing"], [data-phase="countdown"])[data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry > #live-speedometer {
       width: clamp(246px, 17.65vw, 268px);
     }
   }

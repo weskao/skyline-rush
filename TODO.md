@@ -7263,3 +7263,10 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] Refine the handheld race HUD's reading order and clear road area while keeping live rank, time, map, speed, energy and actual driving controls. Verify Auto/manual, countdown and flight.
 - [x] Prioritize actual rank, time and medal on Results; keep the real receipt secondary and the compact action dock reachable. Verify genuine victory and non-first results.
 - [x] Align Mode and Track gallery navigation and states, and make featured modes easier to read. Preserve all modes, staged focus, track download and selected-card proportions. Check desktop and mobile.
+
+### 跨裝置一致性與第一名結算
+
+- [x] 統一 HUD 的左側時速表、右上小地圖與短版多餘外框。八種 Chromium 版型涵蓋倒數、行駛、飛行與雙向摺疊；自訂按鈕避讓另有單元測試，未宣稱實機驗收。
+- [x] 覆核首頁／選擇頁的共用樣式與正常／減少動態行為，保留原有配置和返回、下載流程。6 個本機瀏覽器回歸通過；沿用已驗證的快速連選、減少動態、旋轉及 13 個賽道焦點案例。
+- [x] 驗收橫向設定的作用中分類標籤，以及現有按鈕與鍵盤操作。844×390／480×270 Chromium 已檢查按鈕點擊、鍵盤與焦點。
+- [x] 驗收第一名的舉手人像、其他名次不載入、桌面名次與時間層級以及小螢幕重試。桌面 1440px、手機 390px／320px 直向與 844px 橫向共四個真實 Chromium 結算案例。

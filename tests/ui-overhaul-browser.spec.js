@@ -51,15 +51,31 @@ for (const [name, viewport, locale] of [
       expect(selectedFinish.cut).toMatch(/^polygon/);
       expect(selectedFinish.hit).toBe('none');
       await expect(classicMode).toHaveAttribute('aria-pressed', 'false');
+      const classicPaint = () => classicMode.evaluate(button => {
+        const rim = getComputedStyle(button, '::before');
+        const art = getComputedStyle(button, '::after');
+        const firstStop = rim.backgroundImage.match(/rgb\((\d+), (\d+), (\d+)\)/)?.slice(1).map(Number);
+        return { rim: rim.backgroundImage, art: art.backgroundImage, cut: art.clipPath,
+          hits: [rim.pointerEvents, art.pointerEvents], firstStop };
+      });
+      const classicNeutral = name === 'desktop' ? await classicPaint() : null;
       await classicMode.click();
       await expect(classicMode).toHaveAttribute('aria-pressed', 'true');
       if (name === 'desktop') {
-        await expect.poll(() => classicMode.evaluate(button => {
-          const rim = getComputedStyle(button, '::before');
-          const art = getComputedStyle(button, '::after');
-          return rim.backgroundImage.includes('255, 236, 173') && rim.pointerEvents === 'none' &&
-            art.backgroundImage.includes('featured-classic@3x.webp') && art.pointerEvents === 'none';
-        })).toBe(true);
+        // Selection warms the existing clipped rim while keeping the real
+        // poster and hit target, regardless of the exact design-token RGB.
+        const selected = await classicPaint();
+        expect(selected.rim).toMatch(/^linear-gradient/);
+        expect(selected.rim).not.toEqual(classicNeutral.rim);
+        expect(selected.firstStop).toHaveLength(3);
+        expect(selected.firstStop[0] - selected.firstStop[2]).toBeGreaterThan(35);
+        expect(classicNeutral.firstStop).toHaveLength(3);
+        expect(classicNeutral.firstStop[2]).toBeGreaterThan(classicNeutral.firstStop[0]);
+        expect(selected.art).toContain('featured-classic@3x.webp');
+        expect(selected.art).toEqual(classicNeutral.art);
+        expect(selected.cut).toMatch(/^polygon/);
+        expect(selected.cut).toBe(classicNeutral.cut);
+        expect(selected.hits).toEqual(['none', 'none']);
       } else expect(await classicMode.evaluate(el => getComputedStyle(el, '::after').backgroundImage)).toMatch(/linear-gradient/);
       await expect(freeMode).toHaveAttribute('aria-pressed', 'false');
       const neutralFinish = await freePaint();

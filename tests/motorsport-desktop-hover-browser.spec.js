@@ -66,7 +66,8 @@ test.describe('desktop mouse feedback', () => {
     await waitForHome(page);
     await openLobbyModes(page);
     await checkHover(page, page.locator('#mode-gallery-back'));
-    await checkHover(page, page.locator('#mode-gallery-done'));
+    // Warm Done/Apply brightens the clipped bevel without repainting the transparent border.
+    await checkHover(page, page.locator('#mode-gallery-done'), { change: 'filter' });
     const mode = page.locator('#lobby-mode-options button[data-race-mode="eventlab"]');
     await mode.click();
     const dialog = page.locator('#event-lab-dialog');

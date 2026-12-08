@@ -422,15 +422,15 @@
   body:is([data-phase="racing"], [data-phase="countdown"]):not([data-race-mode="circuit"], [data-tutorial], [data-fold-axis], .layout-editing) .position-stat > :is(.stat-label, .style-score) { grid-column: 1 / -1; }
   body:is([data-phase="racing"], [data-phase="countdown"]):not([data-race-mode="circuit"], [data-tutorial], [data-fold-axis], .layout-editing) .position-stat > .race-clock { margin: 0; align-self: center; }
 }
-/* On pointer-driven desktops, keep the existing mode message centered and put the
-   larger speed arc directly above charge at the road's right perimeter. */
+/* Desktop uses the same left/center/right cockpit order as touch: live speed,
+   mode message, charge. Reserve the arc in this row for the full start sequence. */
 @media (pointer: fine) and (min-width: 1200px) and (min-height: 701px) {
   body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry {
     display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     grid-template-rows: auto auto; gap: 8px 0;
   }
   body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry > .speedometer {
-    grid-area: 1 / 3; justify-self: end; width: 240px; --motorsport-gauge-radius: 103px;
+    grid-area: 2 / 1; justify-self: start; width: 240px; --motorsport-gauge-radius: 103px;
   }
   body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry > .mode-indicator {
     grid-area: 2 / 2; justify-self: center;
@@ -510,13 +510,14 @@
 }
 
 /* Perimeter cockpit: put the same live speed and shared charge instruments in
-   a central stack on tall phones, and a side stack on roomy short landscapes.
+   a left-aligned stack on tall phones, and opposing rails on roomy short landscapes.
    Very short, tutorial, segmented and custom-control layouts keep their slots. */
 @media (min-width: 360px) and (max-width: 600px) and (min-height: 800px) and (orientation: portrait) {
   body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .telemetry {
     flex-direction: column; align-items: center; gap: 6px;
   }
   body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .speedometer {
+    align-self: flex-start;
     --motorsport-gauge-radius: clamp(59px, 18vw, 74px);
     width: clamp(140px, 42vw, 176px);
   }
@@ -530,6 +531,16 @@
      above the taller cockpit and below the mode rows. */
   body:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) #countdown { top: 32%; font-size: 82px; }
   body:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) #countdown[data-step="loading"] { top: 43%; }
+}
+
+/* Competitive Classic's taller charge rail can gain a line as GO clears.
+   Keep the portrait gauge on an independent baseline above the control rail. */
+@media (pointer: coarse) and (360px <= width <= 480px) and (height >= 800px) and (orientation: portrait) {
+  body:is([data-phase="racing"], [data-phase="countdown"])[data-race-mode="classic"][data-hud-mode="competitive"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) #live-speedometer {
+    position: fixed;
+    inset: auto auto calc(316px + max(0px, calc(var(--safe-bottom) - 18px))) max(23px, var(--safe-left));
+    margin: 0;
+  }
 }
 
 /* Give moving hazards a clear center in the tall button-control layout. */
@@ -560,11 +571,13 @@
     margin-inline: 0;
     flex-direction: column; align-items: end; gap: 6px;
   }
-  /* This arc is racing-only: the original compact instrument remains behind Pause. */
+  /* Keep the countdown and live arc on the same left edge; the right rail owns charge. */
   body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .speedometer {
     display: grid; grid-template: auto auto / minmax(0, 1fr); align-items: end;
     flex: none; width: 116px; gap: 0;
-    margin-inline-end: calc(var(--live-map-w) + 2px);
+    position: fixed;
+    inset: auto auto calc(max(12px, var(--safe-bottom)) + 123px) max(20px, var(--safe-left));
+    margin: 0;
   }
   body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .speed-ticks {
     grid-area: 1 / 1; order: 0; position: relative; display: block;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickPeripheralSlot } from '../src/race-feedback-placement.ts';
+import { gaugeLaneOffset, pickPeripheralSlot } from '../src/race-feedback-placement.ts';
 
 const rect = (left, top, right, bottom) => ({ left, top, right, bottom });
 const intersects = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -80,4 +80,13 @@ test('a left navigation dock does not borrow the opposite half or lower touch la
   assert.ok(map.right < viewport.width / 2 && map.bottom <= 250);
   for (const block of [rank, leaders, brake, button]) assert.equal(intersects(map, block), false);
   assert.equal(pickPeripheralSlot(viewport, size, [rect(0, 0, 273, 250)], options), null);
+});
+
+test('the speedometer yields vertically to a personalized button, without crossing its pane', () => {
+  const gauge = rect(20, 210, 160, 292);
+  const leftPane = rect(0, 12, 410, 378);
+  const button = rect(32, 262, 80, 310);
+  assert.equal(gaugeLaneOffset(gauge, [button], [], leftPane), -36);
+  assert.equal(gaugeLaneOffset(gauge, [rect(360, 240, 404, 300)], [], leftPane), 0);
+  assert.equal(gaugeLaneOffset(gauge, [button], [rect(0, 20, 300, 198)], rect(0, 12, 410, 315)), 0);
 });

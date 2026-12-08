@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('landscape presents a wider live right-side dial without taking road or touch targets', async ({ gameplayPage: page, browserName }, info) => {
+test('landscape presents a wider live left-side dial without taking road or touch targets', async ({ gameplayPage: page, browserName }, info) => {
   test.setTimeout(ciTimeout(110_000));
   await waitForHome(page);
   await page.locator('#start-button').tap();
@@ -35,10 +35,10 @@ test('landscape presents a wider live right-side dial without taking road or tou
     await expect(dial.locator('#speed')).toHaveCSS('font-style', 'italic');
     const [d,c,m,t] = await Promise.all([dial.boundingBox(),charge.boundingBox(),map.boundingBox(),timer.boundingBox()]);
     expect(d.width).toBeGreaterThanOrEqual(132);
-    expect(d.x).toBeGreaterThan(width * .65);
-    expect(d.x + d.width).toBeLessThanOrEqual(width - inset - 4);
-    expect(t.x + t.width).toBeLessThan(d.x);
-    expect(d.y + d.height).toBeLessThanOrEqual(c.y);
+    expect(d.x).toBeGreaterThanOrEqual(inset);
+    expect(d.x + d.width).toBeLessThan(width * .34);
+    expect(t.y + t.height).toBeLessThanOrEqual(d.y);
+    expect(d.x + d.width).toBeLessThan(c.x);
     expect(m.x).toBeGreaterThan(width * .65);
     expect(d.x < m.x + m.width && d.x + d.width > m.x && d.y < m.y + m.height && d.y + d.height > m.y).toBe(false);
     const points = await page.locator('#touch-controls button[data-control]:visible').evaluateAll(nodes => nodes.map(el => {
@@ -50,6 +50,7 @@ test('landscape presents a wider live right-side dial without taking road or tou
       expect(Math.min(b.w,b.h)).toBeGreaterThanOrEqual(44);
       expect(b.hit).toBe(true);
       if (b.x >= width * .55) expect(b.y).toBeGreaterThanOrEqual(c.y + c.height);
+      if (b.x < d.x + d.width && b.x + b.w > d.x) expect(b.y).toBeGreaterThanOrEqual(d.y + d.height);
     }
   }
   if (process.env.MOTORSPORT_VISUAL) {

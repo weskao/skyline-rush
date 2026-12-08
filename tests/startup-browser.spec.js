@@ -119,7 +119,7 @@ test.describe('mobile startup dock', () => {
   });
 });
 
-// One spot and one look for the What's new chip on every device; tabletop fold uses the dedicated right rail.
+// One spot and one look for the What's new chip on every device; folds use a dedicated right rail.
 const VERTICAL_FOLD = [{ left: 0, top: 0, width: 438, height: 700 }, { left: 462, top: 0, width: 438, height: 700 }];
 const HORIZONTAL_FOLD = [{ left: 0, top: 0, width: 900, height: 338 }, { left: 0, top: 362, width: 900, height: 338 }];
 // Preserve the established dock coordinates outside the short-landscape fix, including both hinge layouts.
@@ -164,9 +164,11 @@ for (const [width, height, dockLeft, dockBottom, dockWidth, segments, name] of [
     await assertDock(startup.locator('#startup-progress'));
     const atStartup = await loading.evaluate(look);
     const [x, y, w, h] = atStartup.box;
-    if (segments === HORIZONTAL_FOLD) {
-      expect(x + w, 'tabletop chip stays in the dedicated right rail').toBe(width - 12);
-      expect(y + h, 'tabletop chip has the same safe inset as Home').toBe(height - 12);
+    if (segments) {
+      expect(x + w, 'folded chip stays in the dedicated right rail').toBe(width - 12);
+      expect(y + h, 'folded chip has the same safe inset as Home').toBe(height - 12);
+      expect(segments.some(pane => x >= pane.left && x + w <= pane.left + pane.width &&
+        y >= pane.top && y + h <= pane.top + pane.height), 'chip stays wholly clear of the hinge').toBe(true);
     } else {
       expect(Math.abs(x + w / 2 - width / 2), 'centered in the viewport').toBeLessThanOrEqual(1);
       expect(Math.abs(height - 4 - (y + h)), 'at the bottom edge').toBeLessThanOrEqual(1);
@@ -179,11 +181,13 @@ for (const [width, height, dockLeft, dockBottom, dockWidth, segments, name] of [
     const home = page.locator('.bottomline #whats-new-open');
     await expect(home).toBeVisible();
     expect(await home.evaluate(look), 'Home chip matches the startup chip').toEqual(atStartup);
-    if (segments === HORIZONTAL_FOLD) {
+    if (segments) {
       const actions = await page.locator('.intro-actions').boundingBox();
       const start = await page.locator('#start-button').boundingBox();
-      expect(actions.x + actions.width).toBeLessThanOrEqual(x);
-      expect(start.y + start.height).toBeLessThanOrEqual(y);
+      for (const control of [actions, start]) {
+        expect(control.x + control.width <= x || x + w <= control.x ||
+          control.y + control.height <= y || y + h <= control.y, 'the chip leaves the driving actions clear').toBe(true);
+      }
       await home.click({ trial: true });
     }
   });

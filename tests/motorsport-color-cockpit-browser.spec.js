@@ -16,7 +16,7 @@ for (const { width, height, locale, mapSize } of [
       }, { locale, mapSize });
     });
 
-    test('keeps live rank and clock left, map and energy right, with the dial at the bottom', async ({ gameplayPage: page }, info) => {
+    test('keeps live rank and clock left, map and energy right, with the dial at the lower left', async ({ gameplayPage: page }, info) => {
       test.setTimeout(ciTimeout(90_000));
       await waitForHome(page);
       await page.locator('#start-button').click();
@@ -41,7 +41,8 @@ for (const { width, height, locale, mapSize } of [
       expect(g.nitro.bottom).toBeLessThanOrEqual(g.energy.bottom + 1);
       expect(g.speed.top).toBeGreaterThan(height * .55);
       expect(g.speed.top - g.energy.bottom).toBeGreaterThan(55);
-      expect(g.speed.right).toBeCloseTo(g.radar.right, 0);
+      expect(g.speed.left).toBeCloseTo(g.rank.left, -1);
+      expect(g.speed.right).toBeLessThan(width * .33);
 
       await expect(page.locator('#race-route-map svg')).toHaveAttribute('data-minimap-scope', 'full');
       await expect(page.locator('#leaderboard .racer')).toHaveCount(8);

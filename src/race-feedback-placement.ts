@@ -44,6 +44,18 @@ export function pickPeripheralSlot(viewport: Size, size: Size, obstacles: Feedba
   return best && { left: best.left, top: best.top };
 }
 
+/** Leave the left dock fixed unless the player's own button covers it. A fitted
+ * adjustment is vertical only, cannot cross a fold, and is not a frame effect. */
+export function gaugeLaneOffset(gauge: FeedbackRect, controls: FeedbackRect[], obstacles: FeedbackRect[], lane: FeedbackRect): number {
+  if (!controls.some(control => overlap(gauge, control))) return 0;
+  for (let delta = 4; delta <= 152; delta += 4) for (const shift of [-delta, delta]) {
+    const candidate = { ...gauge, top: gauge.top + shift, bottom: gauge.bottom + shift };
+    if (candidate.top >= lane.top && candidate.bottom <= lane.bottom &&
+      ![...controls, ...obstacles].some(obstacle => overlap(candidate, obstacle))) return shift;
+  }
+  return 0; // Custom button coordinates remain authoritative when no gap exists.
+}
+
 const SELECTORS = '.brand, .toolbar, .airflow-hud, .race-progress, #landscape-race-progress, .mode-indicator, .position-stat, #race-clock, .speedometer, .flight-telemetry, #nitro-status, .leaderboard, .race-route-map, .impact-report, #touch-controls [data-control], .touch-pad, #tutorial-coach';
 const visible = (el: HTMLElement): boolean => !el.hidden && !!el.getClientRects().length &&
   !(el.id === 'airflow-hud' && el.getAttribute('aria-hidden') === 'true') &&
@@ -56,6 +68,7 @@ const rect = (box: DOMRect): FeedbackRect => ({ left: box.left, right: box.right
 export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, impact?: HTMLElement, mode?: HTMLElement) {
   const blocks = [...document.querySelectorAll<HTMLElement>(SELECTORS)];
   const routeMap = blocks.find(el => el.id === 'race-route-map');
+  const speed = blocks.find(el => el.id === 'live-speedometer');
   const clock = blocks.find(el => el.id === 'race-clock');
   const landscapeMap = matchMedia([
     '(pointer: coarse) and (min-width: 800px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) and (forced-colors: none)',
@@ -83,6 +96,7 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
     if (placing) return;
     if (!document.body.dataset.phase || document.body.dataset.phase === 'ready') {
       if (routeMap) delete routeMap.dataset.referenceDock;
+      speed?.style.removeProperty('--custom-speed-shift');
       return;
     }
     placing = true;
@@ -97,11 +111,38 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
         const area = visible(el) ? rect(el.getBoundingClientRect()) : null;
         if (area && controls.some(control => visible(control) && overlap(area, rect(control.getBoundingClientRect())))) el.style.visibility = 'hidden';
       }
-      const obstacles = blocks.filter(el => el !== impact && el !== mode && el !== routeMap && el !== clock && visible(el)).map(box);
       const fold = currentFoldableLayout();
       const scene = fold && foldScenePane(fold);
       const road = scene ? { left: scene.left + scene.width * .325, right: scene.left + scene.width * .675,
         top: scene.top + scene.height * .2, bottom: scene.top + scene.height * .72 } : undefined;
+      if (speed) {
+        const active = document.body.matches(':is([data-phase="racing"], [data-phase="countdown"]):not(.layout-editing)');
+        const custom = active && controls.some(el => el.classList.contains('is-positioned'));
+        let shift = 0;
+        if (custom && reserved(speed)) {
+          const current = parseFloat(speed.style.getPropertyValue('--custom-speed-shift')) || 0;
+          const adjusted = box(speed);
+          const gauge = { ...adjusted, top: adjusted.top - current, bottom: adjusted.bottom - current };
+          const pane = fold?.segments.find(segment => gauge.left >= segment.left && gauge.right <= segment.left + segment.width &&
+            (gauge.top + gauge.bottom) / 2 >= segment.top && (gauge.top + gauge.bottom) / 2 <= segment.top + segment.height);
+          const lane = { ...gauge,
+            top: Math.max((insets.top ?? 0) + 8, pane ? pane.top + 8 : 0),
+            bottom: Math.min(viewport.height - (insets.bottom ?? 0) - 8, pane ? pane.top + pane.height - 8 : viewport.height) };
+          // Reserve the other stable HUD instruments and all visible buttons, not
+          // the slide zone (it occupies the entire lower steering quadrant).
+          const buttons = controls.filter(el => el.matches('button') && visible(el)).map(box);
+          const stable = blocks.filter(el => el !== speed && el !== routeMap &&
+            (!el.matches('#touch-controls [data-control], .touch-pad, [data-peripheral]')) && reserved(el)).map(box);
+          if (routeMap && visible(routeMap)) stable.push(box(routeMap));
+          shift = gaugeLaneOffset(gauge, buttons, stable, lane);
+        }
+        const value = shift ? `${shift}px` : '';
+        if (speed.style.getPropertyValue('--custom-speed-shift') !== value) {
+          if (value) speed.style.setProperty('--custom-speed-shift', value);
+          else speed.style.removeProperty('--custom-speed-shift');
+        }
+      }
+      const obstacles = blocks.filter(el => el !== impact && el !== mode && el !== routeMap && el !== clock && visible(el)).map(box);
       const priority = fold && countdown && visible(countdown) ? [box(countdown)] : [];
       obstacles.push(...priority);
       // Roomy landscape retains the composing shelf and the gauge stack, but the
@@ -109,9 +150,10 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
       if (routeMap) {
         const body = document.body;
         const colorCockpit = safe.getPropertyValue('--color-landscape-cockpit').trim() === '1';
-        const useLandscapeDock = landscapeMap.matches && !colorCockpit && !fold && body.dataset.phase === 'racing' &&
+        const useLandscapeDock = landscapeMap.matches && !colorCockpit && !fold &&
+          (body.dataset.phase === 'countdown' || body.dataset.phase === 'racing') &&
           !body.matches('[data-tutorial], [data-hud-map-visible="false"], .layout-editing') &&
-          body.dataset.raceMode === 'classic' && visible(routeMap) && !(countdown && visible(countdown));
+          body.dataset.raceMode === 'classic' && visible(routeMap);
         if (useLandscapeDock) {
           if (routeMap.dataset.referenceDock !== 'right') routeMap.dataset.referenceDock = 'right';
         } else if (routeMap.dataset.referenceDock) delete routeMap.dataset.referenceDock;

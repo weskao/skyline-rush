@@ -89,7 +89,8 @@ jobs:
   foldable:
     name: Check compact layouts, foldables and cover
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Include cold install/build time in the budget for the serial browser suites.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
