@@ -1,3 +1,4 @@
+import { coastalHeadlandTints } from './coastal-windward-headland.ts';
 import { atlasCorridor, boulevardPalm, boulevardTree } from './world-tour-boulevard.js';
 import { blocksTokyoShortcut } from './tokyo-shortcuts.ts';
 import * as THREE from 'three';
@@ -379,6 +380,7 @@ export function createSceneryKit() {
       const geometry=new THREE.BufferGeometry();
       geometry.userData.baseTerrainVertices=vertices.length/3;
       if(trackId==='alpine')geometry.setAttribute('color',styleAlpineTerrain(vertices,index,start,end,side,low));
+      if(trackId==='coastal')geometry.setAttribute('color',coastalHeadlandTints(start,end,side,strips+1));
       geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
       geometry.setIndex(index);
       geometry.computeVertexNormals();
@@ -386,7 +388,7 @@ export function createSceneryKit() {
         ? (side===1?'#4c5b50':'#5c685c')
         : (side===1?'#72818a':'#82937e')));
       surface.name=trackId+' sculpted '+(side===1?'right':'left')+' terrain';
-      Object.assign(surface.material,{side:THREE.DoubleSide,vertexColors:trackId==='alpine'});
+      Object.assign(surface.material,{side:THREE.DoubleSide,vertexColors:trackId==='alpine'||trackId==='coastal'});
       surface.userData.ownGeometry=true;
       root.add(surface);
     }
