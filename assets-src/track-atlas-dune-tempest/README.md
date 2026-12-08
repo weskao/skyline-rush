@@ -24,3 +24,21 @@ blender -b -t 2 --python-exit-code 1 --python assets-src/track-atlas-dune-tempes
 
 The exporter writes the playable GLB and editable `.blend`. All geometry and
 palette colors are procedural and original; the concept art is not sampled as a texture.
+
+## Editable sandstone formations beside the descent
+
+`dune-tempest-runtime-fins.blend` has 19 individually editable wedge-rock meshes,
+in two collections named `rock-gate-descent` and `canyon-approach`. The geometry uses
+world metres, Blender Z-up, and one opaque material with baked `AtlasColor` values.
+It is the editable source snapshot of the exact native in-game meshes, not an
+extra runtime download or a collision mesh. The game merges the fins belonging
+to each streamed chunk; the Blender file separates them for editing.
+
+From the repository root, with the Node dependencies already installed:
+
+```sh
+blender -b -t 2 --python-exit-code 1 --python assets-src/track-atlas-dune-tempest/build-runtime-fins.py
+```
+
+The builder reads the runtime generation function, so the model positions,
+palette and topology can be regenerated without a second hand-maintained placement list.

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DUNE_TEMPEST_COURSE, DUNE_TEMPEST_GRAPH } from './dune-tempest.ts';
 import { DUNE_TAKEOFF_PAD_METRES } from './dune-tempest-runtime-adapter.ts';
+import { addDuneSandstoneFins } from './dune-sandstone-fins.ts';
 import { buildDuneRoadChunk, positionDuneHazards,
   duneSurfaceIntervals, duneWeatherBudget } from './dune-tempest-geometry.ts';
 
@@ -49,6 +50,7 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
     addMesh('Dune shoulder', ribbon.positions, ribbon.shoulderIndices, 0xb77b49);
   }
 
+  addDuneSandstoneFins(group,edgeId,startS,endS,length,sample);
   const placed = positionDuneHazards(DUNE_TEMPEST_COURSE.hazards, edgeId, length, sample);
   for (const hazard of placed) {
     if (hazard.atS < startS || (hazard.atS >= endS && endS !== length)) continue;
