@@ -1,6 +1,7 @@
 <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0}canvas{width:100vw;height:100vh;display:block}</style><canvas id="world" width="640" height="360"></canvas>
 <script type="module">
-import { Raycaster, Vector2, Vector3 } from 'three';
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3 } from 'three';
+import { measureAvatarCoverage } from './atlas-avatar-coverage.mjs';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { createWorld } from '../../src/world.js';
 import { createRace, stepRace } from '../../src/game.js';
@@ -110,7 +111,26 @@ function wheelIntrusions() {
   }
   return {wheels:wheels.length,surfaces:surfaces.length,hits};
 }
-window.atlasSweep=async(id, quality, altitude, spacing, maskCar, checkGround, lane=0)=>{
+window.atlasCoverageSelfCheck=(id,quality)=>{
+  prepareRace(id,quality);
+  poseAt(0,0);world.resetRaceCamera();
+  world.render(race,1/60,2,{throttle:true});
+  const renderer=activeComposer.renderer;
+  const stage=new Scene(), eye=new PerspectiveCamera(50,renderer.domElement.width/renderer.domElement.height,.1,30);
+  eye.position.z=7;
+  const marker=new Group(), material=new MeshBasicMaterial({color:0x444444,transparent:true});
+  const shape=new BoxGeometry(1.5,1,1), block=new BoxGeometry(4,4,.4);
+  const target=new Mesh(shape,material), panel=new Mesh(block,material);
+  panel.position.z=3;panel.visible=false;marker.add(target);stage.add(marker,panel);
+  const render={renderer,render:()=>renderer.render(stage,eye)};
+  try {
+    const unobstructed=measureAvatarCoverage(render,stage,marker);
+    panel.visible=true;
+    const obstructed=measureAvatarCoverage(render,stage,marker);
+    return {unobstructed,obstructed,restored:target.material===material&&panel.visible};
+  } finally { shape.dispose();block.dispose();material.dispose(); }
+};
+window.atlasSweep=async(id, quality, altitude, spacing, maskCar, checkGround, lane=0, fullCar=false)=>{
   prepareRace(id,quality);
   const plans=atlasPlans(id);
   const first=plans[0][0].metres;
@@ -156,6 +176,7 @@ window.atlasSweep=async(id, quality, altitude, spacing, maskCar, checkGround, la
   }
   const seenStations=new Set();
   const checks={lane,sampled:0,branches:branchSamples.length,inCamera:0,atlasFrames:0,centerBlocked:0,minCarPixels:null,maxLostCarPixels:0,wheelChecks:0,wheelIntrusions:0,callsMax:0,failures:[]};
+  if(fullCar)checks.carCoverage={measured:0,expected:0,visible:0,maxMissingPercent:0};
   for(const {s,branch} of [...groundSamples,...branchSamples]){
     const location=branch?{s,edge:branch.edge,local:branch.local}:{s};
     poseAt(s,altitude,branch,lane);
@@ -176,6 +197,16 @@ window.atlasSweep=async(id, quality, altitude, spacing, maskCar, checkGround, la
         checks.wheelIntrusions+=ground.hits.length;
         if(ground.hits.length)checks.failures.push({...location,reason:'terrain intersects above a wheel centre',hits:ground.hits});
       }
+    }
+    if(fullCar){
+      const avatar=graph?.children.find(node=>node.userData.body&&node.userData.wheels);
+      const coverage=measureAvatarCoverage(activeComposer,graph,avatar);
+      const tally=checks.carCoverage;
+      const ratio=coverage.expected ? coverage.missing/coverage.expected : 1;
+      tally.measured++;tally.expected+=coverage.expected;tally.visible+=coverage.visible;
+      tally.maxMissingPercent=Math.max(tally.maxMissingPercent,Math.round(ratio*1000)/10);
+      if(coverage.expected<30 || coverage.missing>Math.max(12,coverage.expected*.12))
+        checks.failures.push({...location,reason:'car silhouette hidden by scene depth',...coverage});
     }
     const stage=graph?.getObjectByName('Track atlas landmark detail');
     if(stage?.visible){
