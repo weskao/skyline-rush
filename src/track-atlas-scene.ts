@@ -18,10 +18,11 @@ interface Options {
 const localBackdrop = new Set(['canyon', 'aurora', 'taipei', 'cosmic']);
 const earthTrim: Readonly<Record<string,string>> = { canyon: '#934f39', aurora: '#536579' };
 const streetFooting: Readonly<Record<string,string>> = { taipei: '#42474b', cosmic: '#3b3d59' };
+const bankFooting: Readonly<Record<string,string>> = { 'skyfall-archipelago': '#606f6b', 'volcanic-crown': '#2b2429' };
 
 /** Raise the street-facing body out of the road silhouette. Fuse its submerged
  * foundation into one existing opaque primitive, preserving material and draw budgets. */
-function groundStreetMesh(node: import('three').Object3D, extent: Vector3, center: Vector3, floor: number, color: string, fit: number, coastWall: boolean): BufferGeometry | null {
+function groundRaisedMesh(node: import('three').Object3D, extent: Vector3, center: Vector3, floor: number, color: string, fit: number, coastWall: boolean, routeBank: boolean): BufferGeometry | null {
   let solid: Mesh | undefined;
   node.traverse(o => {
     const m = o as Mesh;
@@ -33,7 +34,7 @@ function groundStreetMesh(node: import('three').Object3D, extent: Vector3, cente
   const mesh = solid;
   const source = mesh.geometry.clone();
   const colorAttr = source.getAttribute('color');
-  const depth = (coastWall ? 26 : 6.15) / (.83 * fit);
+  const depth = (coastWall || routeBank ? 26 : 6.15) / (.83 * fit);
   // Blender atlas vertices are aligned to their parent station. Map stage-local
   // footing geometry into this primitive's local frame before merging.
   node.updateMatrixWorld(true);
@@ -122,11 +123,15 @@ export function createTrackAtlasScene(scene: Scene, { baseUrl, loadCache }: Opti
           const stage = new Group();
           stage.name = 'Atlas station ' + i;
           const fit = Math.min(1, 19 / Math.hypot(size.x,size.z));
-          const coastWall = id === 'coastal' && i === 2;
-          const supportColor = coastWall ? '#69717b' : streetFooting[id];
+          const coastWall = id === 'coastal' && i === 2, routeBank = Object.hasOwn(bankFooting,id);
+          const supportColor = coastWall ? '#69717b' : streetFooting[id] ?? bankFooting[id];
           if (supportColor) {
-            const safe = groundStreetMesh(mesh,size,midpoint,bounds.min.y,supportColor,fit,coastWall);
-            if (safe) { rebasedGeometry.push(safe); stage.userData.streetFoot = !coastWall; stage.userData.coastWall = coastWall; }
+            const safe = groundRaisedMesh(mesh,size,midpoint,bounds.min.y,supportColor,fit,coastWall,routeBank);
+            if (safe) {
+              rebasedGeometry.push(safe);
+              stage.userData.streetFoot = !coastWall && !routeBank;
+              stage.userData.coastWall = coastWall; stage.userData.routeBank = routeBank;
+            }
           }
           stage.add(mesh);
           mesh.position.x -= midpoint.x; mesh.position.y -= bounds.min.y; mesh.position.z -= midpoint.z;
@@ -217,6 +222,7 @@ export function createTrackAtlasScene(scene: Scene, { baseUrl, loadCache }: Opti
       const scale = stage.userData.fit * (quality === 'medium' ? .83 : 1), footing = stage.userData.footing as Mesh | undefined;
       let y = backdrop ? stage.userData.streetFoot ? -.4 : ground : ground - origin.y;
       if (stage.userData.coastWall) y = Math.max(y, anchor.y - origin.y - 1.25);
+      if (stage.userData.routeBank) y = Math.max(y, Math.min(y + 23, anchor.y - origin.y - .85));
       if (footing) {
         // The old Canyon/Aurora backdrop is a plane at -6 m. Seat the visible roadside
         // kit nearer the shoulder on a recessed rock plinth; don't float it above that plane.

@@ -70,6 +70,10 @@ test('real GLBs mount all 48 station modules on a bounded surface, switch and di
         assert.ok(stages[0].position.y> -1, 'visible body sits near the authored roadside level');
         assert.ok(new Box3().setFromObject(stages[0]).min.y<=-6, 'shell is grounded in the backdrop');
       }
+      if (id === 'volcanic-crown' || id === 'skyfall-archipelago') {
+        assert.ok(stages[0].position.y >= -.85,'the bank prop is readable from the roadway');
+        assert.ok(new Box3().setFromObject(stages[0]).min.y < -8,'bank support sinks into the ground');
+      }
       if (id === 'coastal' && n === 2) {
         assert.ok(stages[0].position.y >= -1.25, 'seawall coping follows the route verge rather than the bottom of the cliff');
         assert.ok(new Box3().setFromObject(stages[0]).min.y < -14, 'retaining wall extends down into the coastal rock profile');

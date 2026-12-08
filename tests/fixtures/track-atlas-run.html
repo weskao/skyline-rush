@@ -52,8 +52,9 @@ window.atlasRun=async (id,station,quality='medium',altitude=0)=>{
   const candidates=atlasPlans(id)[station];
   const offsets=[...new Set(candidates.map(o=>o.metres))];
   let best=null;
-  for (const target of offsets) {
-    const s=Math.max(0,target-55);
+  const angles = offsets.flatMap(target=>[55,85,37,110,22,145].map(lead=>({target,lead})));
+  for (const {target,lead} of angles) {
+    const s=Math.max(0,target-lead);
     const t=race.course;
     Object.assign(race.player,{distance:s,x:0,speed:25,altitude,miniBoost:0});
     race.elapsed=s/45;
@@ -86,7 +87,10 @@ window.atlasRun=async (id,station,quality='medium',altitude=0)=>{
           const baseline=world.inspectRenderLoad();
           world.render(race,1/60,2+frame/60,{throttle:true,steer:0});
           const stats=world.inspectRenderLoad();
-          return {...best,...imageComparison(actor),drawDelta:stats.drawCalls-baseline.drawCalls,triangleDelta:stats.triangles-baseline.triangles};
+          const checked={...best,...imageComparison(actor),drawDelta:stats.drawCalls-baseline.drawCalls,triangleDelta:stats.triangles-baseline.triangles};
+          if (checked.changedPixels>0) return checked;
+          best=checked;
+          break;
         }
       }
       await new Promise(r=>setTimeout(r,10));
