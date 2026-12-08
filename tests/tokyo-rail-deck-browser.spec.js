@@ -57,7 +57,7 @@ for (const [name, viewport, hasTouch] of VIEWPORTS) test.describe(`tokyo rail de
 
     // The train passes on race time (tokyo-train-motion.ts): jump the clock to the next pass running forward with its
     // tail on the deck at `tail`, and drive into it from behind: a barrier hit, never through the first car; then the
-    // train carries the car and the automatic reset puts it back on the road.
+    // impact animation plays and the automatic reset puts it back on the road.
     const crash = await page.evaluate(async ({ tail, lane, deck }) => {
       cancelAnimationFrame(window.deckPin);
       const { tokyoTrainState } = await import('/src/tokyo-train-motion.ts');
@@ -69,14 +69,27 @@ for (const [name, viewport, hasTouch] of VIEWPORTS) test.describe(`tokyo rail de
       const until = race.elapsed + 5, train = () => race.props.filter(p => p.kind === 'train' && p.bottom === deck);
       while (car.collisions === before && race.elapsed < until) { car.x = lane; await new Promise(requestAnimationFrame); }
       const hit = { hits: car.collisions - before, distance: car.distance, altitude: car.altitude, trainFrom: Math.min(...train().map(p => p.from)) };
-      let carried = false, reset = false;
-      while (!(reset && !car.recovery) && race.elapsed < until + 5) { carried ||= !!car.carry; reset ||= !!car.recovery; await new Promise(requestAnimationFrame); }
-      return { ...hit, carried, reset };
+      let animated = false, reset = false, visibleImpact = false, rotation = 0;
+      const mesh = window.gameScene.player, startRotation = mesh.quaternion.clone();
+      while (!(reset && !car.recovery) && race.elapsed < until + 5) {
+        const crashing = !!car.recovery?.impact && !car.recovery.reseated;
+        animated ||= crashing;
+        reset ||= !!car.recovery?.reseated;
+        if (crashing) {
+          const cue = document.querySelector('#race-recovery');
+          visibleImpact ||= cue?.dataset.stage === 'impact' && Number(cue.style.getPropertyValue('--recovery-fade')) < .1;
+          rotation = Math.max(rotation, mesh.quaternion.angleTo(startRotation));
+        }
+        await new Promise(requestAnimationFrame);
+      }
+      return { ...hit, animated, reset, visibleImpact, rotation };
     }, { tail: nose.from + 60, lane: TOKYO_TRAIN.lateral, deck: DECK });
     expect(crash.hits, JSON.stringify(crash)).toBe(1);
     expect(crash.distance, JSON.stringify(crash)).toBeLessThan(crash.trainFrom);
     expect(crash.altitude).toBeCloseTo(DECK, 2);
-    expect(crash.carried && crash.reset, `carried, then reset: ${JSON.stringify(crash)}`).toBe(true);
+    expect(crash.animated && crash.reset, `animated, then reset: ${JSON.stringify(crash)}`).toBe(true);
+    expect(crash.visibleImpact, 'the unmasked impact stage is drawn').toBe(true);
+    expect(crash.rotation, 'the rendered vehicle actually tumbles').toBeGreaterThan(.2);
 
     // On the road beneath, a climbing car meets the ceiling: the deck above is not reachable from inside.
     await hold(page, { distance: nose.from + 6, x: 3, speed: 0, altitude: 2, verticalSpeed: 9 });

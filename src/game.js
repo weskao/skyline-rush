@@ -227,7 +227,8 @@ function safeRoadDistance(race, distance) {
   return Math.max(0, distance);
 }
 
-export function requestRaceReset(race) {
+/** @param {import("./road-falls.ts").TrainImpact} [impact] */
+export function requestRaceReset(race, impact) {
   const car = race.player;
   if (race.phase !== 'racing' || car.recovery) return false;
   const span = car.span && race.sections.find(section => section.span && car.distance < section.to && car.distance >= section.from);
@@ -235,7 +236,7 @@ export function requestRaceReset(race) {
   const seat = race.course ? courseResetSeat(race.course) : { distance };
   delete car.tokyoShortcut;
   if (car.autoIdleTime) car.autoIdleTime = 0;
-  startRoadRecovery(car, seat, car.distance, race.elapsed, GAP_SLOWDOWN, 'reset');
+  startRoadRecovery(car, seat, car.distance, race.elapsed, GAP_SLOWDOWN, 'reset', false, impact);
   return true;
 }
 
@@ -413,6 +414,7 @@ export function stepRace(race, input, dt) {
   if (car.recovery) return finishRecoveryFrame(race, dt);
   const switched = previousBranch !== car.tokyoShortcut, onMainRoad = !previousBranch && !car.tokyoShortcut;
   resolvePlayerContacts(race, previousDistance, switched ? car.x : previousX, switched ? car.x : lateralPosition, roofHit || portalHit, section, nitro);
+  if (car.recovery) return finishRecoveryFrame(race, dt);
   if (onMainRoad) scoreNearMisses(race, car, previousDistance, drifting, dt);
   if (onMainRoad) takePickups(race, car, previousDistance, addNitro);
   let rowTaken = NaN; // a ring row pays once per car

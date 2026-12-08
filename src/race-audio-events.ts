@@ -124,7 +124,7 @@ export function createRaceAudioEvents() {
           if (!freshRace && newShortcut) sounds.push('shortcut-entry');
           if (!freshRace && recovery) {
             const started = recovery !== priorRecovery;
-            if (started) sounds.push(recovery.falling ? 'recovery-fall' : recovery.reason === 'reset' ? 'recovery-reset' : 'recovery-rescue');
+            if (started && !recovery.impact) sounds.push(recovery.falling ? 'recovery-fall' : recovery.reason === 'reset' ? 'recovery-reset' : 'recovery-rescue');
             if (reseated && (started || !priorReseated)) sounds.push('recovery-return');
           } else if (!freshRace && priorReseated) sounds.push('recovery-touchdown');
           else if (newGap) sounds.push('gap-warning');
