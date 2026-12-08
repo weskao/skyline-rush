@@ -16,18 +16,32 @@ HUB_X = 1.10 * WIDTH_SCALE         # true-metre hub offset from the centreline
 HUB_Y = GROUND + TYRE_R
 AXLE_Z = {"f": -2.36, "r": 2.86}   # front overhang 2.64 m, wheelbase 5.22 m
 ARCH_R = 0.56
+WINDSCREEN_LO = 1.29              # bottom of the windscreen cut, behind the lower black strip
+REAR_WINDOW = (1.11, 1.92, 2.66)  # glass half-width before width fitting, sill and head
 SILL, HEAD = 1.39, 2.70            # side window band
-BAND_LO, BAND_HI = 0.76, 1.22      # green livery band
+BAND_LO, BAND_HI, BAND_AFT_LO = 0.805, 1.235, 0.92  # aft of the left middle door and on the tail
 DOORS = ((-4.48, -3.12), (0.88, 2.10))   # left side: front entry, middle (exit, wheelchair) door
 NOZZLE = (0.45, 4.97)              # rear nozzles (y, z)
 
 # Interior envelope, true metres (POST phase). The body's cabin cut is x +-1.17 unscaled = +-1.12 true.
 CABIN_HALF_W = 1.17 * WIDTH_SCALE  # inner wall face
 CABIN_FLOOR = 0.44                 # low floor, nose to the middle door
+TUB_TOP = 1.07                    # level seat plinth above the wheel tubs
 CABIN_CEIL = 2.73                  # underside of the roof skin
 PLATFORM_Y, PLATFORM_Z = 0.84, 2.30   # raised rear platform: from z 2.30 to the rear wall, two 0.20 m steps 2.10-2.30
 DRIVER_X = 0.75                    # driver seat centre (right-hand drive)
 DRIVER_FLOOR, DRIVER_SEAT_Z = 0.60, -3.95   # driver platform top; driver seat origin z (wheel hub at z -4.58)
+
+# Floor-plan seat rows and poles share the same cabin centreline and aisle edges, in true metres.
+SEAT_WALL_GAP, DOUBLE_SEAT_W = 0.03, 0.78
+SEAT_ROW_X = CABIN_HALF_W - SEAT_WALL_GAP - DOUBLE_SEAT_W / 2
+POLE_X = {1: 0.22, -1: -0.43}
+STEP_Y = (CABIN_FLOOR + PLATFORM_Y) / 2
+POLE_POSITIONS = (
+    (1, -1.46, CABIN_FLOOR), (1, -0.36, CABIN_FLOOR), (1, 0.77, CABIN_FLOOR), (1, 2.13, STEP_Y),
+    (1, 2.65, PLATFORM_Y), (1, 3.63, PLATFORM_Y), (1, 4.15, PLATFORM_Y),
+    (-1, 2.24, STEP_Y), (-1, 4.15, PLATFORM_Y),
+)
 
 # name: (base colour rgb linear, metallic, roughness, extra). *_paint and *_light are driven by the runtime rig.
 # Runtime: every non-emissive material is one instanced lit draw, every emissive one an unlit lamp draw
@@ -36,7 +50,7 @@ MATERIALS = {
     "bus_paint": ((0.76, 0.73, 0.64), 0.10, 0.32, {"coat": 0.6, "coat_rough": 0.12}),    # cream shell, inner panels
     "bus_livery": ((0.012, 0.065, 0.032), 0.10, 0.32, {"coat": 0.6, "coat_rough": 0.12}),  # dark green band
     "bus_glass": ((0.25, 0.39, 0.46), 0.16, 0.12, {"alpha": 0.31}),  # tinted safety glass (LOD0)
-    "bus_glass_dark": ((0.035, 0.05, 0.06), 0.30, 0.10, {}),         # opaque window, LOD1 (FAR) only
+    "bus_glass_dark": ((0.09, 0.125, 0.145), 0.30, 0.10, {}),        # opaque window, LOD1 (FAR) only
     "bus_lens": ((0.02, 0.025, 0.03), 0.20, 0.05, {"alpha": 0.12}),   # lamp lenses, board cover: keeps the lit face hue
     "bus_cabin": ((0.52, 0.32, 0.10), 0.04, 0.42, {"emit": (1.0, 0.68, 0.30), "emit_strength": 0.44}),  # warm LEDs
     "bus_mirror": ((0.77, 0.84, 0.88), 0.94, 0.095, {}),           # mirror glass, chrome, lamp reflectors

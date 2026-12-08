@@ -111,18 +111,10 @@ def main():
         bm.to_mesh(ob.data)
         bm.free()
         ob.data.set_sharp_from_angle(angle=math.radians(40))   # flat panels stay flat under smooth shading
-        ob.select_set(True)
-    # One shared UV atlas across every shipping mesh, as the other cars have; a mesh with its own texture layout
-    # (the LED boards) sets the custom property keep_uv and is left out.
-    for ob in meshes:
-        ob.select_set(not ob.get("keep_uv"))
-    bpy.context.view_layer.objects.active = next(ob for ob in meshes if not ob.get("keep_uv"))
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.0, scale_to_bounds=False)
-    bpy.ops.uv.average_islands_scale()
-    bpy.ops.uv.pack_islands(rotate=True, margin=0.004)
-    bpy.ops.object.mode_set(mode="OBJECT")
+        # Only boards and upholstery sample UVs. Splitting untextured vertices at atlas seams costs GLB bytes.
+        if not ob.get("keep_uv"):
+            for uv in list(ob.data.uv_layers):
+                ob.data.uv_layers.remove(uv)
 
     bpy.context.view_layer.update()
     tris = {}
@@ -130,6 +122,9 @@ def main():
         ob.data.calc_loop_triangles()
         key = ob.users_collection[0].name
         tris[key] = tris.get(key, 0) + len(ob.data.loop_triangles)
+    for collection, limit in {"SHELL": 6200, "NEAR": 13500, "FAR": 300}.items():
+        if tris[collection] > limit:
+            raise ValueError(f"{collection}: {tris[collection]} triangles exceeds the {limit} limit in SPEC.md")
     bounds = measure(cols["SHELL"], body)
     with open(os.path.join(HERE, "bounds.json"), "w", encoding="utf-8") as out:
         json.dump(bounds, out, ensure_ascii=False, indent=2)

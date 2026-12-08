@@ -62,7 +62,7 @@ import { sectionSignKey } from './section-signs.ts';
 import { createWorldTourScene } from './world-tour-scene.js';
 import { RACE_TRACKS, TRICK_ROLL_TIME, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
 import { createRampPool, drawRamps } from './ramp-view.ts'; import { createHazardRenderer } from './hazard-render.ts';
-import { createWorldGarageModel } from './garage-model.ts';
+import { createKtx2Provider, createWorldGarageModel } from './garage-model.ts';
 import { createGhostPhase } from './grace-fade.ts'; import { createRivalFleet } from './rival-fleet.js';
 /** @typedef {import('./game-types.js').RaceSnapshot} RaceSnapshot */
 /** @typedef {import('./game-types.js').TrackConfig} TrackConfig */
@@ -203,7 +203,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
   const fleet = createRivalFleet(scene, carEnvironment), rivals = fleet.cars;
   const flightVehicles = [player, ...rivals];
   // ×2 covers the double-traffic daily modifier. Instanced (traffic-fleet.ts): `traffic` holds poses, not meshes.
-  const trafficFleet = createTrafficFleet(scene, Math.max(...Object.values(RACE_TRACKS).map(track => Math.round(36 * track.trafficDensity * 2)))), traffic = trafficFleet.cars;
+  const trafficFleet = createTrafficFleet(scene, Math.max(...Object.values(RACE_TRACKS).map(track => Math.round(36 * track.trafficDensity * 2))), { loadKtx2: createKtx2Provider(renderer, import.meta.env.BASE_URL) }), traffic = trafficFleet.cars;
   applyCarReflections(trafficFleet.group, carEnvironment, 'outdoor'); trafficFleet.dress(carEnvironment);
   // Best-run ghost: the player's shape in one translucent material.
   const ghostCar = makeCar(CAR_STYLES.roadster);

@@ -10,6 +10,8 @@ import { REFLECT_LAYER } from './wet-reflection.ts';
 import { TRAFFIC_VEHICLES, type TrafficVehicle } from './tokyo-traffic-vehicles.ts';
 
 const SLOTS = [['lit', 10], ['lamp', 6]] as const;
+const BUS_SLOTS = [['lit', 21], ['lamp', 8]] as const;
+const slotsFor = (id: string) => id === 'tokyo-bus' ? BUS_SLOTS : SLOTS;
 const FLIGHT = /^(lift_fan|thruster|nozzle_rear)/;
 // shortcut: no hysteresis, a bus crossing this radius swaps LOD at once; add a margin if the swap shows in captures.
 const NEAR_RANGE = 40; // m: within it a bus draws its cabin and see-through glass (LOD0), beyond it the opaque LOD1 glass
@@ -29,7 +31,7 @@ interface State {
   token: number;
   loading?: Promise<void>;
 }
-export interface TrafficVehiclePoolOptions { baseUrl?: string; fetch?: ModelCacheOptions['fetch'] }
+export interface TrafficVehiclePoolOptions { baseUrl?: string; fetch?: ModelCacheOptions['fetch']; loadKtx2?: ModelCacheOptions['loadKtx2'] }
 export interface BusMotion { roll: number; bounce: number; pitch: number; signal: 'left' | 'right' | null }
 
 const lit = (color: THREE.ColorRepresentation, metalness: number, roughness: number) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
@@ -112,6 +114,13 @@ function bake(scene: THREE.Object3D, bus: boolean, split?: Split): Look {
     if (mesh.isMesh && (mine || !split?.ownOnly)) {
       const shape = plainGeometry(mesh), textured = !!(mesh.material.map || mesh.material.emissiveMap);
       for (const name of Object.keys(shape.attributes)) if (name !== 'position' && name !== 'normal' && !(textured && name === 'uv')) shape.deleteAttribute(name);
+      const uv = shape.getAttribute('uv');
+      if (uv && !(uv.array instanceof Float32Array)) {
+        // Meshopt can quantize clamped UVs while leaving tiled UVs as floats in the same material group.
+        const floats = new THREE.BufferAttribute(new Float32Array(uv.count * 2), 2);
+        for (let i = 0; i < uv.count; i++) floats.setXY(i, uv.getX(i), uv.getY(i));
+        shape.setAttribute('uv', floats);
+      }
       const key = `${mesh.material.uuid}${mount}${lod}`;
       if (!groups.has(key)) groups.set(key, { source: mesh.material, shapes: [], mount, lod });
       groups.get(key)!.shapes.push(shape);
@@ -131,8 +140,8 @@ function bake(scene: THREE.Object3D, bus: boolean, split?: Split): Look {
 }
 
 /** A look the pool can wear (within its slots), or null after releasing it so the stand-in stays. */
-function fitted(look: Look): Look | null {
-  if (look.lit.length && SLOTS.every(([kind, max]) => look[kind].length <= max)) return look;
+function fitted(look: Look, id: string): Look | null {
+  if (look.lit.length && slotsFor(id).every(([kind, max]) => look[kind].length <= max)) return look;
   disposeLook(look);
   return null;
 }
@@ -147,7 +156,7 @@ function disposeLook(look: Look): void {
 export function createTrafficVehiclePool(parent: THREE.Object3D, capacity: number, options: TrafficVehiclePoolOptions = {}) {
   const idle = new THREE.MeshBasicMaterial(), empty = new THREE.BufferGeometry(), abort = new AbortController();
   const states = new Map<string, State>();
-  const names = Object.keys(TRAFFIC_VEHICLES).flatMap(id => SLOTS.flatMap(([kind, slots]) => Array.from({ length: slots }, (_, i) => [`${id}:${kind}${i}`, idle])));
+  const names = Object.keys(TRAFFIC_VEHICLES).flatMap(id => slotsFor(id).flatMap(([kind, slots]) => Array.from({ length: slots }, (_, i) => [`${id}:${kind}${i}`, idle])));
   const pool = createMarkerPool('TrafficVehicles', empty, Object.fromEntries(names), capacity);
   const moved = new THREE.Matrix4(), local = new THREE.Matrix4(), spinning = new THREE.Matrix4(), seen = new THREE.Vector3();
   let eye: THREE.Vector3 | undefined, envMap: THREE.Texture | undefined, low = false, cache: Promise<ModelCache> | undefined, revision = 0;
@@ -155,7 +164,7 @@ export function createTrafficVehiclePool(parent: THREE.Object3D, capacity: numbe
 
   function wear(state: State, look: Look): void {
     state.keys.length = 0;
-    for (const [kind, slots] of SLOTS) {
+    for (const [kind, slots] of slotsFor(state.vehicle.id)) {
       const parts = look[kind];
       for (let i = 0; i < slots; i++) {
         const key = `${state.vehicle.id}:${kind}${i}`, part = parts[i];
@@ -172,7 +181,7 @@ export function createTrafficVehiclePool(parent: THREE.Object3D, capacity: numbe
   async function load(vehicle: TrafficVehicle, wantLow: boolean): Promise<Look | null> {
     const baseUrl = options.baseUrl ?? import.meta.env?.BASE_URL ?? '/';
     cache ??= import('./asset-model-loader.ts').then(({ createModelCache }) => createModelCache({
-      baseUrl, ...(options.fetch && { fetch: options.fetch }), retainReleasedModels: () => true,
+      baseUrl, ...(options.fetch && { fetch: options.fetch }), ...(options.loadKtx2 && { loadKtx2: options.loadKtx2 }), retainReleasedModels: () => true,
     }));
     const models = await cache, bus = vehicle.id === 'tokyo-bus', signal = abort.signal;
     // Above Low the bus wears LOD0 near the camera and LOD1's own parts beyond it, sharing LOD0's shell.
@@ -181,13 +190,13 @@ export function createTrafficVehiclePool(parent: THREE.Object3D, capacity: numbe
     const [main, far] = results.map(result => result.status === 'fulfilled' && result.value.kind === 'model' ? result.value : undefined);
     try {
       if (!main) return null;
-      if (!far) return fitted(bake(main.instance(), bus));
+      if (!far) return fitted(bake(main.instance(), bus), vehicle.id);
       const near = main.instance(), distant = far.instance();
       const look = bake(near, bus, { other: namesOf(distant), lod: 'near', ownOnly: false });
       const extra = bake(distant, bus, { other: namesOf(near), lod: 'far', ownOnly: true });
       look.lit.push(...extra.lit);
       look.lamp.push(...extra.lamp);
-      return fitted(look);
+      return fitted(look, vehicle.id);
     } finally { main?.release(); far?.release(); }
   }
 

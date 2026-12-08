@@ -2,7 +2,7 @@
 
 POST phase, true metres. NEAR only. Profiles that run along the bus are x-y polygons swept along z (`zprism`).
 """
-from bus_dims import CABIN_CEIL, CABIN_FLOOR, CABIN_HALF_W, DOORS, PLATFORM_Y, SILL, WIDTH_SCALE
+from bus_dims import CABIN_CEIL, CABIN_FLOOR, CABIN_HALF_W, DOORS, PLATFORM_Y, REAR_WINDOW, SILL, WIDTH_SCALE
 from bus_geom import box, extrude, merge, part
 
 W = CABIN_HALF_W
@@ -12,7 +12,6 @@ COVE_Z = (-4.70, REAR - 0.012)
 DUCT_HALF, DUCT_Y = 0.27, 2.60
 # Body detail (owner B, body.py): window pillars per side and the rear window aperture, local copies for the seams.
 PILLARS = {-1: (-2.93, -1.84, -0.62, 0.67, 2.35, 3.56), 1: (-2.50, -1.23, 0.08, 1.40, 2.68, 3.90)}
-REAR_WIN = (1.05 * WIDTH_SCALE, 2.12, 2.59)
 # Light strips along the coves, from the cutaway: over the front door, three cabin bays, the middle door, the rear.
 LIGHTS = ((-4.05, -3.53), (-2.92, -2.37), (-1.84, -1.11), (-0.21, 0.60), (1.36, 1.68), (2.73, 3.55))
 VENTS = ((-3.30, -2.98), (-2.30, -1.98), (-1.00, -0.68), (0.70, 1.02), (2.20, 2.52), (3.70, 4.02))
@@ -72,7 +71,8 @@ def walls(c, mats):
         trim += [box(min(x_in, x_out), max(x_in, x_out), kick_top, sill, z - 0.006, z + 0.006)
                  for z in PILLARS[s] if any(z0 < z < z1 for z0, z1 in wall_runs(s))]
     # Rear wall: the back panel behind the bench, and the black surround of the rear window.
-    xw, y0, y1 = REAR_WIN
+    xw, y0, y1 = REAR_WINDOW
+    xw *= WIDTH_SCALE
     zr0, zr1 = REAR - 0.012, REAR - 0.002
     panels.append(box(-W + 0.01, W - 0.01, PLATFORM_Y, y0 - 0.06, zr0, zr1))
     f = 0.05

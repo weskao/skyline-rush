@@ -10,7 +10,7 @@ import math
 
 import cabin_fittings
 import cabin_shell
-from bus_dims import AXLE_Z, CABIN_FLOOR, CABIN_HALF_W, DOORS, FLOOR, HALF_W_TRUE, PLATFORM_Y, PLATFORM_Z
+from bus_dims import AXLE_Z, CABIN_FLOOR, CABIN_HALF_W, DOORS, FLOOR, HALF_W_TRUE, PLATFORM_Y, PLATFORM_Z, STEP_Y, TUB_TOP
 from bus_geom import box, cylinder, extrude, merge, part
 
 W = CABIN_HALF_W
@@ -18,7 +18,7 @@ FRONT, REAR = cabin_shell.FRONT, cabin_shell.REAR
 TOP = CABIN_FLOOR + 0.004                 # floor covering top, just proud of the body's cut face
 STEP_Z = PLATFORM_Z - 0.20                # the lower of the two 0.20 m steps up to the platform
 # Wheel tub side profile (dz from the axle, y): clears the 0.56 m arch and the tyre, flat-topped like the floor plan.
-TUB = ((-0.64, TOP), (-0.62, 0.78), (-0.52, 0.97), (-0.32, 1.07), (0.32, 1.07), (0.52, 0.97), (0.62, 0.78), (0.64, TOP))
+TUB = ((-0.64, TOP), (-0.62, 0.78), (-0.52, 0.97), (-0.32, TUB_TOP), (0.32, TUB_TOP), (0.52, 0.97), (0.62, 0.78), (0.64, TOP))
 TUB_X = 0.78
 WHEELCHAIR = (-0.16, 0.59, 0.87, 1.89)    # floor plate x0, x1, z0, z1 (floor plan, opposite the middle door)
 BOARD = (0.78, 1.30, 1.05, 1.85)          # padded backrest board y0, y1, z0, z1 on the right wall
@@ -58,13 +58,12 @@ def wheel_tubs(c, mats):
 
 
 def rear_platform(c, mats):
-    step_y = (CABIN_FLOOR + PLATFORM_Y) / 2
-    body = [box(-W, W, CABIN_FLOOR, PLATFORM_Y, PLATFORM_Z, REAR), box(-W, W, CABIN_FLOOR, step_y, STEP_Z, PLATFORM_Z)]
+    body = [box(-W, W, CABIN_FLOOR, PLATFORM_Y, PLATFORM_Z, REAR), box(-W, W, CABIN_FLOOR, STEP_Y, STEP_Z, PLATFORM_Z)]
     ob = part("rear_platform", c, *merge(*body), mats["bus_floor"])
-    nosings = [box(-W, W, y - 0.004, y + 0.003, z - 0.004, z + 0.05) for y, z in ((step_y, STEP_Z), (PLATFORM_Y, PLATFORM_Z))]
+    nosings = [box(-W, W, y - 0.004, y + 0.003, z - 0.004, z + 0.05) for y, z in ((STEP_Y, STEP_Z), (PLATFORM_Y, PLATFORM_Z))]
     part("rear_platform_nosings", c, *merge(*nosings), mats["bus_pole"], ob)
     risers = [box(-W, W, y0, y1 - 0.006, z - 0.006, z) for y0, y1, z in
-              ((TOP, step_y, STEP_Z), (step_y, PLATFORM_Y, PLATFORM_Z))]
+              ((TOP, STEP_Y, STEP_Z), (STEP_Y, PLATFORM_Y, PLATFORM_Z))]
     part("rear_platform_risers", c, *merge(*risers), mats["bus_rim"], ob)
 
 

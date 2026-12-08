@@ -90,3 +90,10 @@ NEAR (still under `_spin`, as SPEC.md describes).
 - Rim vent holes, middle-door header indicator, A/C top screws and seams: skipped for budget.
 - `bus_geom.swoosh` is now unused (dead code, left in place).
 - `driver_station` (NEAR, not these owners) has 80 open edges near the dashboard (Blender closed-shell check).
+
+## Combined master
+
+The final body cut and cabin lining use the larger rear aperture from the turnaround. The livery
+band dimensions and the 1.29 m windscreen cut now come from `bus_dims.py`. The inboard tyre profile
+drops one ring per wheel to keep the shared shell within 6,200 triangles. The outboard profile and
+calibrated collision dimensions are retained. The owner comparisons above precede those changes.

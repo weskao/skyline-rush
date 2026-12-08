@@ -16,21 +16,14 @@ Used by: cabin.py (wheelchair_area_rail also uses `handrail`).
 """
 import math
 
-from bus_dims import CABIN_CEIL, CABIN_FLOOR, CABIN_HALF_W, PLATFORM_Y, PLATFORM_Z, SILL
+from bus_dims import CABIN_CEIL, CABIN_HALF_W, PLATFORM_Z, POLE_POSITIONS, POLE_X, SILL
 from bus_geom import box, cylinder, merge, part
 
 W = CABIN_HALF_W
-STEP_Y = (CABIN_FLOOR + PLATFORM_Y) / 2     # the one intermediate tread of the two 0.20 m steps
-# Seat aisle edges on the floor plan (2+2 seating, aisle 0.65 m); the rail runs over the same line as the poles.
-POLE_X = {1: 0.22, -1: -0.43}
 POLE_R, RAIL_R, RAIL_Y = 0.017, 0.015, 2.30
 RING_Y, RING_R = 2.10, 0.055
 DUCT_HALF, DUCT_Y = 0.27, 2.60            # the centre A/C duct (cabin_shell.py) hangs over x +-0.27 down to 2.60
 RAIL_Z = (-3.0, 4.15)
-# Floor-to-ceiling poles (side, z, base y). +X between the doors from the floor plan; rear ones from the cutaway.
-POLES = [(1, -1.46, CABIN_FLOOR), (1, -0.36, CABIN_FLOOR), (1, 0.77, CABIN_FLOOR), (1, 2.13, STEP_Y),
-         (1, 2.65, PLATFORM_Y), (1, 3.63, PLATFORM_Y), (1, 4.15, PLATFORM_Y),
-         (-1, 2.24, STEP_Y), (-1, 4.15, PLATFORM_Y)]
 # Ring positions along the rail: the cutaway's 13 (9 between the doors, 4 over the platform), clear of the poles.
 RINGS = (-2.63, -2.19, -2.01, -1.88, -1.32, -1.02, -0.26, 0.20, 0.66, 2.49, 2.79, 3.10, 3.40)
 
@@ -86,7 +79,7 @@ def door_rail(z, top=1.78):
 
 def build(c, mats):
     poles, joints, straps = [], [], []
-    for side, z, base in POLES:
+    for side, z, base in POLE_POSITIONS:
         x = POLE_X[side]
         poles.append(handrail([(x, base, z), (x, CABIN_CEIL, z)], POLE_R))
         joints.append(fitting((x, RAIL_Y, z), (0, 0, 1)))
@@ -102,7 +95,7 @@ def build(c, mats):
     part("cabin_poles_fittings", c, *merge(*joints), mats["bus_rim"], pole_ob)
     part("cabin_straps", c, *merge(*straps), mats["bus_pole"])
 
-    buttons = [((POLE_X[1] - 0.004, 1.40, z), -1) for side, z, _ in POLES if side > 0]
+    buttons = [((POLE_X[1] - 0.004, 1.40, z), -1) for side, z, _ in POLE_POSITIONS if side > 0]
     # Wall buttons sit on the window pillar over the seat backs (cutaway): above the sill, higher over the platform.
     wall_y = {False: SILL + 0.09, True: 1.78}
     buttons += [((-W + 0.025, wall_y[z > PLATFORM_Z], z), 1) for z in (-1.84, -0.62, 3.56)]       # -X wall

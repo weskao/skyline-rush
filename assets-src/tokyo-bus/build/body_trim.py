@@ -68,8 +68,7 @@ def _arch_lip(side, z):
 
 
 def _ends(front_st, rear_st):
-    """Front surround (header, lower strip, corner wraps to each flank, windscreen divider) and the rear window frame,
-    its black backing round the contract aperture, the board backing."""
+    """Front surround, rear window frame and board backing."""
     front, rear = -HALF_L, HALF_L
     out = [box(-1.12, 1.12, 2.45, 2.84, front - 0.012, front + 0.004),
            strip_profile(-1.12, 1.12, [(front, 2.80), (front, 2.84), (-4.987, 2.894), (-4.965, 2.92)], 0.012),
@@ -82,8 +81,6 @@ def _ends(front_st, rear_st):
     out += [_rect(1, -4.48, -3.12, 2.52, TOP[1]), _rect(1, -4.48, -3.12, SILL_FRAME, 1.51), _rect(1, -3.995, -3.925, 1.51, 2.52)]
     out += [box(-1.14, 1.14, 2.66, 2.72, rear, rear + 0.018), box(-1.14, 1.14, 1.86, 1.92, rear, rear + 0.018)]
     out += [box(s * 1.11, s * 1.14, 1.86, 2.72, rear, rear + 0.018) for s in (-1, 1)]
-    out += [box(-1.11, 1.11, 1.92, 2.12, rear - 0.004, rear + 0.006), box(-1.11, 1.11, 2.59, 2.66, rear - 0.004, rear + 0.006)]
-    out += [box(s * 1.05, s * 1.11, 2.12, 2.59, rear - 0.004, rear + 0.006) for s in (-1, 1)]
     out.append(box(-0.62, 0.62, 2.50, 2.78, rear - 0.01, rear + 0.016))
     out.append(box(-0.54, -0.33, 0.38, 0.48, front - 0.032, front - 0.02))   # black slot in the front bumper
     return out

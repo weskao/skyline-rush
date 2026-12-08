@@ -8,7 +8,7 @@ from roadster_geom import node
 SEGMENTS = 16
 # Closed lathe profiles (x along the axle, + = outboard; radius). Tyre: bead, bulged sidewall, shoulder, tread crown at
 # exactly TYRE_R (build.py measures wheelRadius from it).
-TYRE = [(-0.13, 0.30), (-0.15, 0.39), (-0.12, 0.465), (0.0, TYRE_R), (0.12, 0.465), (0.15, 0.39), (0.13, 0.30)]
+TYRE = [(-0.13, 0.30), (-0.15, 0.39), (0.0, TYRE_R), (0.12, 0.465), (0.15, 0.39), (0.13, 0.30)]
 # Steel wheels as ref/left.png shows them: a shallow silver dish with ten nuts and a small black cap at the front, a
 # deeper dish round a large dark hub at the rear (twin-tyre look from outside).
 FRONT = {"dish": [(0.135, 0.305), (0.095, 0.21), (0.095, 0.10), (0.03, 0.10), (0.03, 0.305)],

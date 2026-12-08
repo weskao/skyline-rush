@@ -13,12 +13,11 @@ import math
 
 from mathutils import Vector
 
-from bus_dims import CABIN_FLOOR, CABIN_HALF_W, DOORS, DRIVER_FLOOR, DRIVER_X, FLOOR, HALF_L, HALF_W_TRUE
+from bus_dims import CABIN_FLOOR, CABIN_HALF_W, DOORS, DRIVER_FLOOR, DRIVER_X, FLOOR, HALF_L, HALF_W_TRUE, WINDSCREEN_LO
 from bus_geom import box, cylinder, extrude, merge, part
 
 WALL = CABIN_HALF_W            # inner wall face
 FRONT = -HALF_L + 0.05         # inner face of the front wall (body.py cabin cut)
-SCREEN_LO = 1.29               # windscreen lower edge (body.py aperture), the dash stays below it
 EDGE = 0.20                    # the driver platform's aisle edge and the gate line (floor plan)
 FARE_X = (-0.20, 0.18)         # fare box across x: on the cabin floor, between the guard and the gate line
 PART_Z = -3.48                 # partition behind the driver seat
@@ -29,9 +28,9 @@ RAIL_R, TUBE_R = 0.016, 0.014  # yellow grab rails, stainless partition tubes
 DOOR_Z0, DOOR_Z1 = DOORS[0]
 
 # Side profiles (z, y), extruded across x.
-DASH = [(FRONT, DRIVER_FLOOR), (FRONT, SCREEN_LO - 0.02), (-4.76, 1.19), (-4.71, 1.13), (-4.70, 0.95),
+DASH = [(FRONT, DRIVER_FLOOR), (FRONT, WINDSCREEN_LO - 0.02), (-4.76, 1.19), (-4.71, 1.13), (-4.70, 0.95),
         (-4.76, 0.84), (-4.80, DRIVER_FLOOR)]   # top rises to the windscreen: no wall shows between them
-WING = [(FRONT, CABIN_FLOOR), (FRONT, SCREEN_LO - 0.02), (-4.88, 1.20), (-4.56, 1.06), (-4.50, 1.00),
+WING = [(FRONT, CABIN_FLOOR), (FRONT, WINDSCREEN_LO - 0.02), (-4.88, 1.20), (-4.56, 1.06), (-4.50, 1.00),
         (-4.50, CABIN_FLOOR)]
 
 
