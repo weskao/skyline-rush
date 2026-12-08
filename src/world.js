@@ -160,7 +160,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
   shortcutDeck.name = 'shortcut-deck'; shortcutPylonMeshes.name = 'shortcut-pylons';
   const surfaceMarks = instances(box, new THREE.MeshBasicMaterial({ color: '#9ae6ff', transparent: true, opacity: .3, depthWrite: false }), segments, scene);
   const cliffs = instances(new THREE.ConeGeometry(1, 1, 5), material('#a15339'), 40, scene);
-  const { positions: weatherPositions, geometry: weatherGeometry, points: weather } = createWeatherPoints();
+  const { animate: animateWeather, geometry: weatherGeometry, points: weather } = createWeatherPoints();
   scene.add(weather);
   const { signs, signTextures, signPaints } = createSectionSignMaterials();
   const sectionSigns = Array.from({ length: Math.max(...Object.values(RACE_TRACKS).map(track => track.sections.length)) }, () => {
@@ -547,11 +547,10 @@ export function createWorld(canvas, visual = vfxSettings()) {
       const raining = isRaining(visualPreset, trackId);
       weather.visible = !reducedMotion && visual.enabled && (raining || visualPreset === 'snow' || blizzard > 0 || (visualPreset === 'track' && (trackId === 'aurora' || trackId === FROSTBITE_ID)));
       weather.material.size = raining ? .12 : .24;
-      weatherGeometry.setDrawRange(0, weatherDrops(visual.quality, touch));
-      if (weather.visible) {
-        for (let i = 0; i < 180; i++) weatherPositions[i * 3 + 1] = (i * 17 + time * (raining ? -18 : -3)) % 32;
-        weatherGeometry.attributes.position.needsUpdate = true;
-      }
+      const flakes = weatherDrops(visual.quality, touch);
+      weatherGeometry.setDrawRange(0, flakes);
+      const snowWind = !raining && !endlessActive ? trackId === 'aurora' ? 2.7 : trackId === FROSTBITE_ID ? 3.6 : 0 : 0;
+      if (weather.visible) animateWeather(time, flakes, raining, snowWind);
       if (trackId === CIRCUIT_ID) circuitScene.update(distance); else circuitScene.hide(); if (trackId === FROSTBITE_ID && !endlessActive) frostbiteScene.update(distance); else frostbiteScene.hide(); if (graphCentre) courseScene.update(race, visual.quality, time, reducedMotion); else courseScene.hide(); measuredScenes.update(endlessActive ? '' : trackId, distance, time, reducedMotion);
       if (trackId === 'spiral' || framedRoad(trackId, endlessActive)) {
         if (trackId === CIRCUIT_ID || trackId === FROSTBITE_ID || MEASURED_COURSE_IDS.has(trackId) || isCourseRuntime(trackId) || graphCentre) { skyScene.hide(); worldTourScene.hide(); }
