@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { DUNE_TEMPEST_COURSE, DUNE_TEMPEST_GRAPH } from './dune-tempest.ts';
 import { DUNE_TAKEOFF_PAD_METRES } from './dune-tempest-runtime-adapter.ts';
 import { addDuneSandstoneFins } from './dune-sandstone-fins.ts';
+import { dunePavementUV,isDuneWeatheredPavement } from './dune-weathered-road.ts';
+import { setAtlasRoadSurface } from '../track-atlas-surface.ts';
 import { buildDuneRoadChunk, positionDuneHazards,
   duneSurfaceIntervals, duneWeatherBudget } from './dune-tempest-geometry.ts';
 
@@ -38,15 +40,22 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
     mesh.name = name;
     mesh.receiveShadow = true;
     group.add(mesh);
+    return mesh;
   };
 
   // Never cover the canyon air crossing with a fake, continuously solid bridge.
   const parts = edge.mode === 'flight'
     ? duneSurfaceIntervals(startS, endS, length, DUNE_TAKEOFF_PAD_METRES, authoredEdge.landing!.clearLengthMeters)
     : [[startS, endS]];
+  const paved=isDuneWeatheredPavement(edgeId), pavement: THREE.MeshStandardMaterial[] = [];
   for (const [from, to] of parts) {
     const ribbon = buildDuneRoadChunk(sample, edgeId, from, to, edge.width, 1.5);
-    addMesh('Dune road', ribbon.positions, ribbon.roadIndices, 0xab7546);
+    const road=addMesh('Dune road', ribbon.positions, ribbon.roadIndices, paved ? 0x5b5146 : 0xab7546);
+    if (paved) {
+      road.geometry.setAttribute('uv',dunePavementUV(edgeId,from,to,ribbon.positions.length/12));
+      road.material.roughness=.92;
+      pavement.push(road.material);
+    }
     addMesh('Dune shoulder', ribbon.positions, ribbon.shoulderIndices, 0xb77b49);
   }
 
@@ -133,8 +142,13 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
       lastTime:NaN, uploaded:0, particleBudgets:zone.particleBudgets});
   }
 
+  let previousRoadQuality: Quality | undefined;
   const update = (time: number, quality: Quality, reducedMotion: boolean) => {
     if (disposed) return;
+    if (previousRoadQuality!==quality) {
+      for (const mat of pavement) setAtlasRoadSurface(mat,'dune-weathered-pavement',quality);
+      previousRoadQuality=quality;
+    }
     for (const storm of storms) {
       const budget = duneWeatherBudget(storm, quality, reducedMotion);
       storm.geometry.setDrawRange(0, budget);
