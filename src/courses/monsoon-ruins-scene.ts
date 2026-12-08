@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createScenicWaterfall, updateScenicFlow } from '../scenic-flame.ts';
+import { monsoonTempleClearing } from './monsoon-temple-clearing.ts';
 import { makeMonsoonPatinaBox } from './monsoon-ruin-patina.ts';
 import { dressMonsoonEntry } from './monsoon-entry-dressing.ts';
 import { dressMonsoonRidge } from './monsoon-ridge-dressing.ts';
@@ -34,8 +35,8 @@ const location = (distance: number, side: number, edgeId: MonsoonEdgeId = 'groun
   return new THREE.Vector3(...f.point).addScaledVector(vec(f.right), side);
 };
 const box = (group: THREE.Group, name: string, size: [number, number, number],
-  at: THREE.Vector3, material: THREE.Material, patina = false) => {
-  const mesh = new THREE.Mesh(patina ? makeMonsoonPatinaBox(size, at) : new THREE.BoxGeometry(...size), material);
+  at: THREE.Vector3, material: THREE.Material, patina: boolean | 'relief' | 'steps' = false) => {
+  const mesh = new THREE.Mesh(patina ? makeMonsoonPatinaBox(size, at, patina === 'steps' ? 'steps' : patina === 'relief') : new THREE.BoxGeometry(...size), material);
   mesh.name = name;
   mesh.position.copy(at);
   mesh.castShadow = true;
@@ -117,16 +118,17 @@ function makeForest(group: THREE.Group, from: number, to: number,
     const lateral = (i % 2 ? 1 : -1) * (27 + seed(key + 18) * 145);
     const base = location(s, lateral);
     base.y = monsoonTerrainHeight(s, lateral);
-    const height = 12 + seed(key * 11) * 22;
+    const clearing=monsoonTempleClearing(s,lateral), crownScale=1-clearing*.57;
+    const height = (12 + seed(key * 11) * 22)*(1-clearing*.88);
     dummy.position.copy(base);
     dummy.position.y += height / 2;
     dummy.scale.set(1.3 + seed(key) * .5, height, 1.3);
     dummy.rotation.set(0, seed(key * 3) * Math.PI * 2, 0);
     dummy.updateMatrix(); trunk.setMatrixAt(i, dummy.matrix);
-    dummy.position.y += height / 2 + 3.5;
-    dummy.scale.set(5.5 + seed(key + 3) * 3, 6 + seed(key + 5) * 3, 5.5);
+    dummy.position.y += height / 2 + 3.5*crownScale;
+    dummy.scale.set(5.5 + seed(key + 3) * 3, 6 + seed(key + 5) * 3, 5.5).multiplyScalar(crownScale);
     dummy.updateMatrix(); canopy.setMatrixAt(i, dummy.matrix);
-    dummy.position.y += 5;
+    dummy.position.y += 5*crownScale;
     dummy.scale.multiplyScalar(.72);
     dummy.updateMatrix(); crown.setMatrixAt(i, dummy.matrix);
   }
@@ -161,10 +163,10 @@ function makeLandmarks(group: THREE.Group, from: number, to: number,
     const patinaDark = Object.assign(dark.clone(), { vertexColors: true });
     for (let i = 0; i < 6; i++) {
       box(root, 'moss-covered stepped sanctuary',
-        [69 - 7 * i, 3.5, 58 - 5 * i], new THREE.Vector3(0, 3.5 + i * 3.5, 0), i % 2 ? patinaDark : patinaStone, true);
+        [69 - 7 * i, 3.5, 58 - 5 * i], new THREE.Vector3(0, 3.5 + i * 3.5, 0), i % 2 ? patinaDark : patinaStone, 'steps');
     }
     for (const x of [-23, -12, 12, 23]) {
-      box(root, 'carved temple pillar', [5, 22, 6], new THREE.Vector3(x, 33, 4), patinaStone, true);
+      box(root, 'carved temple pillar', [5, 22, 6], new THREE.Vector3(x, 33, 4), patinaStone, 'relief');
       box(root, 'guardian lintel', [7, 3, 7], new THREE.Vector3(x, 44, 4), dark);
     }
     const face = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), stone);
