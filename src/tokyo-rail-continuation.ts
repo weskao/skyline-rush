@@ -1,6 +1,6 @@
 // The visible track has more reach than the train's local service corridor.
 // This keeps the passage interval while the rail geometry leaves the flight camera.
-import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { Box3, BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, Sphere, Vector3 } from 'three';
 import { TOKYO_RAIL, TOKYO_RAIL_LINE, TOKYO_RUN_ON, TOKYO_TRAIN, tokyoRunOnCentre } from './tokyo-layout.ts';
 import { trackFrame } from './track-paths.ts';
 
@@ -21,11 +21,15 @@ function sample(at: number) {
 }
 
 export function createTokyoRailContinuation() {
-  const positions: number[] = [], colors: number[] = [], indices: number[] = [];
+  const positions: number[] = [], colors: number[] = [];
+  const sections: { name: string; indices: number[] }[] = [];
   const rails: [number,number,number,number,Color][] = [-3,3].flatMap(x=>
     [-GAUGE/2,GAUGE/2].map((g): [number,number,number,number,Color] => [x+g,THICKNESS/2,0,THICKNESS,RAIL_COLOR]));
   const slab: [number,number,number,number,Color] = [0,TOKYO_RUN_ON.halfWidth,-TOKYO_RUN_ON.depth,0,SLAB_COLOR];
-  function append(rows: ReturnType<typeof sample>[], profiles: typeof rails) {
+  function append(rows: ReturnType<typeof sample>[], profiles: typeof rails, name: string, tailAt = -1) {
+    const indices: number[] = [], tailIndices: number[] = [];
+    sections.push({ name, indices });
+    if (tailAt >= 0) sections.push({ name: 'Tokyo rail distant extension', indices: tailIndices });
     for (const [offset,width,bottom,top,color] of profiles) {
       const base=positions.length/3;
       for (const row of rows) for (const [lateral,y] of [[-width,bottom],[width,bottom],[width,top],[-width,top]] as const) {
@@ -34,7 +38,7 @@ export function createTokyoRailContinuation() {
       }
       for(let i=0;i<rows.length-1;i++)for(let j=0;j<4;j++){
         const a=base+i*4+j,b=base+i*4+(j+1)%4;
-        indices.push(a,a+4,b+4,a,b+4,b);
+        (i === tailAt ? tailIndices : indices).push(a,a+4,b+4,a,b+4,b);
       }
     }
   }
@@ -52,23 +56,46 @@ export function createTokyoRailContinuation() {
     tangent.y = 0;
     const distant = { ...end, centre: end.centre.clone().addScaledVector(tangent.normalize(),TOKYO_LONGITUDINAL_DRAW_REACH) };
     if(sign < 0) rows.unshift(distant); else rows.push(distant);
-    append(rows, [slab, ...rails]);
+    append(rows, [slab, ...rails], 'Tokyo rail service curve', sign < 0 ? 0 : rows.length - 2);
   }
-  const continuationCount=indices.length;
-  // The detailed viaduct already has rails on its main deck; the bare
-  // fallback slab does not. The extra group stays part of the same draw.
-  append(samples(TOKYO_RAIL.from,TOKYO_RAIL.to), rails);
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position',new Float32BufferAttribute(positions,3));
-  geometry.setAttribute('color',new Float32BufferAttribute(colors,3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals(); geometry.computeBoundingSphere();
-  const material = new MeshStandardMaterial({vertexColors:true,roughness:.84});
-  const mesh=new Mesh(geometry,material);
-  mesh.name='Tokyo longitudinal rail continuation';
+  // The detailed deck GLB has its own central rails.
+  append(samples(TOKYO_RAIL.from,TOKYO_RAIL.to), rails, 'Tokyo fallback centre rails');
+
+  const shared = new BufferGeometry();
+  const position = new Float32BufferAttribute(positions, 3);
+  shared.setAttribute('position', position);
+  shared.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  shared.setIndex(sections.flatMap(section => section.indices));
+  // Build normals through the shared junction vertices before splitting the draws.
+  shared.computeVertexNormals();
+  const root = new Group();
+  root.name = 'Tokyo longitudinal rail continuation';
+  const material = new MeshStandardMaterial({ vertexColors: true, roughness: .84 });
+  const point = new Vector3();
+  let start = 0;
+  const meshes = sections.map(({ name, indices }) => {
+    const geometry = new BufferGeometry();
+    for (const [attribute, buffer] of Object.entries(shared.attributes)) geometry.setAttribute(attribute, buffer);
+    geometry.setIndex(shared.index);
+    geometry.setDrawRange(start, indices.length);
+    start += indices.length;
+    const bounds = new Box3();
+    for (const vertex of indices) bounds.expandByPoint(point.fromBufferAttribute(position, vertex));
+    geometry.boundingBox = bounds;
+    geometry.boundingSphere = bounds.getBoundingSphere(new Sphere());
+    const mesh = new Mesh(geometry, material);
+    mesh.name = name;
+    root.add(mesh);
+    return mesh;
+  });
+  const centreRails = meshes.at(-1)!;
   return {
-    mesh,
-    showMainRails(show: boolean) { geometry.setDrawRange(0, show ? indices.length : continuationCount); },
-    dispose(){mesh.removeFromParent(); geometry.dispose(); material.dispose();},
+    root,
+    showMainRails(show: boolean) { centreRails.visible = show; },
+    dispose() {
+      root.removeFromParent();
+      for (const mesh of meshes) mesh.geometry.dispose();
+      material.dispose();
+    },
   };
 }

@@ -62,6 +62,7 @@
 - [x] P2：共享 atlas、幾何合批、里程／畫質裁切、串流及資源釋放。反光以共享材質模擬，同機 High／Medium 交替 A/B 已量測 draw calls、三角形、shader programs 和 CPU 提交。[畫面與數據](docs/designs/3d-pipeline/track-profiles/tokyo/road-infrastructure/implementation.md)
 - [x] 路口停止線前補上 670–692 m 內側白實線，保留上游虛線和行穿區淨空。新增幾何回歸在舊版 681 m 為 RED，修正後 Low／Medium／High 全綠，另以 High 的雨天 WebGL 擷取核對駕駛視角。
 - [x] Medium 路側細節 LOD。重用遠處低面數模型，接近時恢復 GLB。固定鏡位路側三角形 13,932 → 2,552，三次 1440 × 900 的本機 WebGL 場景取樣均低於 140,000；路口和兩條捷徑完成 Medium 夜間目視檢查。
+- [x] 鐵道近端曲線與遠端延伸各自做視錐裁切。幾何回歸先失敗再通過；固定起跑鏡位的鐵道三角形 6,080 → 40。另以 Medium WebGL 檢查大道、站前、鐵道下方及 B 捷徑。
 - [ ] 完整 `make verify`、遊戲流程回歸及分支目前提交的 GitHub CI `quality-gate`。
 - [ ] 實體手機直橫向操作、GPU frame time、顯存與長時間溫升。SafariDriver 回報已配對的 iPhone Web Inspector 尚未啟用。
 

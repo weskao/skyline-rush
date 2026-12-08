@@ -46,6 +46,24 @@ test('transverse railway has drawn rail geometry beyond both edges of the 3 km c
   } finally { kit.dispose(); }
 });
 
+test('long rail tails do not keep dense service curves in the camera culling bounds', () => {
+  const rail = createTokyoRailContinuation();
+  try {
+    const curves = rail.root.children.filter(mesh => mesh.name === 'Tokyo rail service curve');
+    const extensions = rail.root.children.filter(mesh => mesh.name === 'Tokyo rail distant extension');
+    assert.equal(curves.length, 2);
+    assert.equal(extensions.length, 2);
+    for (const curve of curves) {
+      assert.ok(curve.geometry.boundingSphere.radius < 300, 'dense curve bounds must exclude the tangent tail');
+      assert.equal(curve.geometry.drawRange.count, 9_000, 'nearby service curves retain their authored detail');
+    }
+    for (const extension of extensions) {
+      assert.ok(extension.geometry.boundingSphere.radius >= TOKYO_LONGITUDINAL_DRAW_REACH / 2, 'tail still reaches beyond the flight view');
+      assert.equal(extension.geometry.drawRange.count, 120);
+    }
+  } finally { rail.dispose(); }
+});
+
 test('parallel railway draws the reachable slab at physics height and physical continuation past both 3 km views', () => {
   const kit = createSceneryKit(), parent = new Group();
   const motion = createWorldTourMotion(kit,parent,new Group());
@@ -53,13 +71,13 @@ test('parallel railway draws the reachable slab at physics height and physical c
     motion.update('tokyo',TOKYO_RAIL.from,'low',0,true);
     parent.updateMatrixWorld(true);
     const track = parent.getObjectByName('Tokyo longitudinal rail continuation');
-    assert.ok(track?.isMesh, 'missing physical longitudinal rails');
+    assert.ok(track?.isGroup, 'missing physical longitudinal rails');
     const centre = station => {
       const { point,right,up } = trackFrame('tokyo',station,true);
       return new Vector3(point.x,point.y,point.z).addScaledVector(new Vector3(...right),tokyoRunOnCentre(station))
         .addScaledVector(new Vector3(...up),TOKYO_TRAIN.height);
     };
-    const vertices=track.geometry.getAttribute('position'), p=new Vector3();
+    const vertices=track.children[0].geometry.getAttribute('position'), p=new Vector3();
     for (const [station,side] of [[TOKYO_RAIL_LINE.from,-1],[TOKYO_RAIL_LINE.to,1]]) {
       const end=centre(station), tangent=end.clone().sub(centre(station-side*4));
       tangent.y=0;
@@ -72,13 +90,14 @@ test('parallel railway draws the reachable slab at physics height and physical c
       const x = new Vector3(f.point.x,f.point.y,f.point.z).addScaledVector(new Vector3(...f.right),lateral);
       const up = new Vector3(...f.up);
       const ray = new Raycaster(x.addScaledVector(up,10),up.negate(),0,10);
-      const hits = ray.intersectObject(track);
+      const hits = ray.intersectObject(track, true);
       assert.ok(hits.length, 'reachable girder is only simulated at '+station);
       assert.ok(Math.abs((10-hits[0].distance)-TOKYO_TRAIN.height) < .04, 'render and physics deck heights differ');
     }
-    const fallbackIndices=track.geometry.drawRange.count;
+    const fallbackRails = track.getObjectByName('Tokyo fallback centre rails');
+    assert.equal(fallbackRails?.visible, true);
     motion.update('tokyo',TOKYO_RAIL.from,'high',0,true,false,true);
-    assert.ok(track.geometry.drawRange.count < fallbackIndices, 'detailed deck must not double-draw its existing central rails');
+    assert.equal(fallbackRails.visible, false, 'detailed deck must not double-draw its existing central rails');
     motion.update('taipei',0,'low',0,true);
     assert.equal(track.visible,false,'other courses never draw Tokyo rails');
   } finally { motion.dispose(); kit.dispose(); }
@@ -98,9 +117,9 @@ test('longitudinal rail ends stay outside the flight frustum from the whole Toky
   const widest = baseFov + sprintFovOffset({fov:chain,punch:chain},{enabled:true,fov:VFX_RANGES.fov[2]});
   const side = Math.tan(widest * Math.PI / 360);
   const cameraReach = 3000 * Math.hypot(1, side, side * 32 / 9) + 45; // follow/run-on meter margin
-  const {mesh,dispose}=createTokyoRailContinuation();
+  const {root,dispose}=createTokyoRailContinuation();
   try {
-    const pos=mesh.geometry.getAttribute('position');
+    const pos=root.children[0].geometry.getAttribute('position');
     for (const [s,sign] of [[TOKYO_RAIL_LINE.from,-1],[TOKYO_RAIL_LINE.to,1]]) {
       const joint=base(s,true), tangent=joint.clone().sub(base(s-sign*4,true)).setY(0).normalize();
       const vertex=new Vector3(), terminal=new Vector3();

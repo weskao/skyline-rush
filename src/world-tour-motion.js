@@ -95,10 +95,10 @@ export function createWorldTourMotion(kit, parent, sceneryLayer, vehicles) {
       layer.position.copy(sceneryLayer.position);
       if (id === 'tokyo' && !endless && !detailed) runDeckTrain(distance, time, seed); else deckTrain.visible = false;
       if (id === 'tokyo' && !endless) {
-        if (!rails) { rails = createTokyoRailContinuation(); layer.add(rails.mesh); }
-        rails.mesh.visible = true; rails.showMainRails(!detailed);
+        if (!rails) { rails = createTokyoRailContinuation(); layer.add(rails.root); }
+        rails.root.visible = true; rails.showMainRails(!detailed);
         runTokyoLineTrains(sceneryLayer, time, seed);
-      } else if (rails) rails.mesh.visible = false;
+      } else if (rails) rails.root.visible = false;
       infra.update(id, distance, quality, endless, reducedMotion, time);
       signs.root.visible = id === 'tokyo' && !endless;
       if (signs.root.visible) signs.update(distance, quality);
