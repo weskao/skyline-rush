@@ -1,0 +1,10 @@
+# Implementation handoff — Skyline Rush / 東京夜行
+
+Repository: https://github.com/weskao/skyline-rush
+Branch: `feature/track-reference-paths` — never write to other branches, create PRs, force-push or merge.
+
+Read the root AGENTS.md, TODO.md, and `docs/designs/3d-pipeline/track-profiles/tokyo/street-details/model-details/README.md` plus every linked reference image. Also review the parent street-details folder, `street-life-manifest.md`, and the existing road-infrastructure reference folder. Inspect the actual current .blend files, Python builders, manifests, runtime planners, LOD/material/instancing code and tests before changing anything.
+
+Implement the new 2026-12-09 TODO section incrementally. Match the existing game's rainy Tokyo night art direction, as closely as is feasible without breaking performance or usability. Refine the existing ramen yatai, oden yatai, izakaya facade, paper lanterns, noren, visible interiors and adjacent pedestrian/road details; avoid replacing working road infrastructure wholesale. Use the concept sheets as visual references, not textures, geometric ground truth or regulatory diagrams. Preserve the existing asset IDs, bounds, placements, collider semantics, route, export conventions and compatibility. Use believable Japanese lettering and no real brands. Respect clear footpaths and tactile paving.
+
+Update the editable Blender source and reproducible builders, export through the existing GLB/Meshopt workflow, update measured manifests only as needed, and integrate the results in the actual game. Use TDD where applicable. Keep the existing budgets and low-end fallbacks; prefer material/geometry reuse, batching, LOD and culling over excess mesh detail or individual light sources. Compare before/after with identical cameras and quality settings, including player-driving view, close-ups and all route sections. Check collisions, signs, placement, material quality, draw calls, triangles, loading, memory and real-device thermal performance; don't claim device verification if not performed. Run relevant tests and check CI. Commit only to the named branch and mark each TODO complete only with evidence.
