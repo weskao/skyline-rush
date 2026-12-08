@@ -7,6 +7,7 @@ import { detailModels } from './world-tour-details.js';
 import { terrainHeight, TERRAIN_VISTAS } from './world-tour-terrain-profile.js';
 import { styleAlpineTerrain } from './alpine-granite-terrain.ts';
 import { fitAlpineHillside } from './alpine-hillside-structures.ts';
+import { createCosmicDockingRail } from './cosmic-docking-rail.ts';
 export { terrainHeight, TERRAIN_VISTAS, ROAD_CHARACTER } from './world-tour-terrain-profile.js';
 import { isTokyoLandmarkDistrict, isTokyoStationDistrict } from './tokyo-layout.ts';
 import { createTokyoStreets } from './tokyo-streets.ts';
@@ -348,6 +349,8 @@ export function createSceneryKit() {
   // Absolute distance noise keeps sculpted terrain continuous across chunks.
   /** @param {import('./tokyo-streets.ts').TokyoStreetQuality | null} [streets] */
   function terrain(trackId,chunk,low=false,endless=false,streets=null){
+    if(trackId==='cosmic')return createCosmicDockingRail(chunk*SCENERY_CHUNK_METRES,
+      endless?(chunk+1)*SCENERY_CHUNK_METRES:Math.min((chunk+1)*SCENERY_CHUNK_METRES,RACE_TRACKS.cosmic.length),low,material('#fafbff'));
     if(!['alpine','coastal','tokyo'].includes(trackId))return null;
     const length=RACE_TRACKS[trackId].length, root=new THREE.Group();
     root.name='terrain:'+trackId+':'+chunk;
@@ -377,6 +380,7 @@ export function createSceneryKit() {
         }
       }
       const geometry=new THREE.BufferGeometry();
+      geometry.userData.baseTerrainVertices=vertices.length/3;
       if(trackId==='alpine')geometry.setAttribute('color',styleAlpineTerrain(vertices,index,start,end,side,low));
       geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
       geometry.setIndex(index);

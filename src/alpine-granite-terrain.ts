@@ -28,6 +28,13 @@ const fillMountainColors = (start: number, end: number, side: number, rows: numb
   return colors;
 };
 
+type Point = number[];
+const litTriangle = (a: Point,b: Point,c: Point) => {
+  const [ux,uy,uz]=[b[0]!-a[0]!,b[1]!-a[1]!,b[2]!-a[2]!];
+  const [vx,vy,vz]=[c[0]!-a[0]!,c[1]!-a[1]!,c[2]!-a[2]!];
+  return (uy*vz-uz*vy)**2+(uz*vx-ux*vz)**2+(ux*vy-uy*vx)**2>.000001;
+};
+
 /** Lay quarried granite into the existing uphill mesh, not over the road. */
 export function styleAlpineTerrain(vertices: number[], triangles: number[],
   start: number, end: number, side: number, low: boolean) {
@@ -46,9 +53,16 @@ export function styleAlpineTerrain(vertices: number[], triangles: number[],
   };
   const quad = (a: number[], b: number[], c: number[], d: number[], shade: number, mortar = false) => {
     const i = vertices.length/3;
-    vertices.push(...a,...b,...c,...d);
-    triangles.push(i,i+1,i+2,i+1,i+3,i+2);
-    for (let v=0;v<4;v++) colors.push(shade*1.22,shade*(mortar ? .99 : 1.03),shade*1.16);
+    const first=litTriangle(a,b,c), second=litTriangle(b,d,c);
+    if(!first&&!second)return;
+    if(first&&second){
+      vertices.push(...a,...b,...c,...d);
+      triangles.push(i,i+1,i+2,i+1,i+3,i+2);
+    }else{
+      vertices.push(...(first?a:b),...(first?b:d),...c);
+      triangles.push(i,i+1,i+2);
+    }
+    for (let v=0;v<(first&&second?4:3);v++) colors.push(shade*1.22,shade*(mortar ? .99 : 1.03),shade*1.16);
   };
   for (const [lead,tail,wallSide] of WALLS) {
     if (side!==wallSide || end<=lead || start>=tail) continue;
