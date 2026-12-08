@@ -47,3 +47,14 @@ the existing genuine-victory outcome; ordinary results do not invent a prize.
 The dock and race settlement are unchanged. Real Chromium traces checked the
 narrow portrait and desktop/landscape completion and Retry flows, and a scoped
 Neon recovery case asserts the third-place badge and authoritative finish time.
+
+### Follow-up: stable phone cockpit
+
+The default Classic phone layout keeps rank and the live clock together,
+reserves the upper-right for the actual map and charge, and keeps the
+lower-left dial in the same lane from countdown through flight. The larger
+map has separate countdown clearance. Saved layouts, compact fallbacks,
+Competitive HUD settings, folds, and desktop retain their existing paths.
+Chromium verified 390 × 844 Large-map AUTO and 430 × 932 manual portrait,
+plus 844 × 390 AUTO and 812 × 393 manual landscape, using real flight and
+44px control separation. These are browser profiles, not physical devices.
