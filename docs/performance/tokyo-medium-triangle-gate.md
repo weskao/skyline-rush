@@ -1,20 +1,29 @@
 # Tokyo Afterdark: the Medium scenery triangle gate
 
-Status 2026-12-07: **open**. No change that keeps Medium's picture closes the gap. The owner chose option 1 on
-2026-12-07: once the street models of that day are integrated, set the budget from the measured figure. Until that
-measurement is recorded here the gate stays red and the limit is unchanged.
+The owner chose on 2026-12-07 to set the Tokyo limit from a measurement after the street models were integrated.
+The new ceiling is **140,000 scenery triangles** for the Tokyo 1440×900 Medium software WebGL record.
 
 ## The gate
 
-`scripts/verify-performance-evidence.mjs` fails a 1440×900 Medium record when `triangles − carTriangles` exceeds
-`WORLD_TOUR_SOFTWARE_BASELINE.tokyo.triangles × 1.65` = 40,833 × 1.65 = 67,374 (`src/performance-evidence.ts`).
-The record comes from `tests/phase5-world-tour-browser.spec.js` (cinematic preset, read about 1.7 s after GO).
+`scripts/verify-performance-evidence.mjs` checks `triangles − carTriangles`. The camera, traffic, sampled
+viewport, draw-call check, other tracks and all 35 required records still follow the same verification path.
+`tests/phase5-world-tour-browser.spec.js` samples the cinematic preset about 1.7 s after GO. The previous
+ceiling was 40,833 × 1.65 = 67,374.45.
 
 | Evidence | Class | Commit | Triangles | Cars | Scenery | Draws |
 | --- | --- | --- | --- | --- | --- | --- |
 | Task 8e record | SOFTWARE-WEBGL-CI | 2026-12-03 | — | — | 60,937 | 507 |
 | CI run 47808908616 | SOFTWARE-WEBGL-CI | `61913122` | 111,578 | 21,512 | 90,066 | 428 |
 | Probe below | LOCAL-CHROME | `42d175b4` | 108,151 (scene pass) | — | — | 426 |
+| Phase 5 | LOCAL-CHROME SwiftShader | `42d175b4` | 103,012 | 21,512 | 81,500 | 422 |
+| Phase 5 | LOCAL-CHROME SwiftShader | `1a78f6d9` | 156,593 | 21,704 | 134,889 | 466 |
+| Phase 5 | LOCAL-CHROME SwiftShader | `3e043c78` | 151,863 | 22,184 | 129,679 | 445 |
+| Phase 5 repeat | LOCAL-CHROME SwiftShader | `3e043c78` | 156,529 | 21,704 | 134,825 | 445 |
+| Phase 5 repeat | LOCAL-CHROME SwiftShader | `3e043c78` | 140,709 | 21,512 | 119,197 | 454 |
+
+The 5,111 triangles above the highest observation allow for streamed content and traffic variations between
+samples. The verifier regression rejects 140,001 scenery triangles while subtracting the drawn player and rival
+geometry. The complete comparison and draw attribution are in [Tokyo street models](tokyo-street-models.md).
 
 The growth between the two CI figures is the street work of 2026-12-04 to 2026-12-07: kerb and gutter, roadside
 blocks and facades, pavement light spill, the two shortcut roads, the bridged rail lines.
@@ -50,8 +59,7 @@ one of them leaves about 78,800, still 11,400 over.
 ## Options
 
 1. **Set the budget from the measured content.** The baseline is the pre-pool figure of an older, emptier street.
-   Needs the owner's approval (a limit goes up) and should use the figure measured after the 2026-12-07 street
-   models are integrated, since they add Medium triangles too.
+   The owner approved this option on 2026-12-07. The new limit uses the integrated street geometry measured above.
 2. **Stop submitting what is not on screen.** Hide each shortcut road while the car is outside its view range
    (−7,406 at the start line) and give pooled batches bounds that the frustum can reject (−2,292). Passes the gate
    only together with option 1 or 3. Not adopted alone: `performance.md` adopts a change for a measured time or
@@ -62,7 +70,8 @@ one of them leaves about 78,800, still 11,400 over.
 4. **Narrow what the gate counts** (leave out pickups, rings and traffic, about 17,500). Changes the gate's meaning
    without changing the load; not done without the owner's approval.
 
-## Not run
+## Limits of the original study
 
-- Timing of any kind, GPU frame time, a physical phone. No physical iPhone 16 Pro run was made.
+- The original attribution probe measured geometry only. The desktop timing follow-up is in the linked comparison.
+- Physical iPhone 16 Pro GPU time and thermal behavior remain unverified.
 - The same probe on the 2026-12-03 commit: the per-source growth is read from the commit history, not measured.
