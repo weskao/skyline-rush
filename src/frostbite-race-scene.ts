@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { FROSTBITE_CANYON_GRAPH as graph, FROSTBITE_SEED } from './courses/frostbite-canyon.ts';
 import { FROSTBITE_SPAN, FROSTBITE_TRACK, frostbiteFrame, frostbiteLeg } from './courses/frostbite-race.ts';
+import { addFrostbiteRoadIce } from './courses/frostbite-road-ice.ts';
+import type { VfxQuality } from './vfx-settings.ts';
 import { buildFrostbiteSentinelRidges } from './courses/frostbite-sentinel-ridges.ts';
 import { bakeFrostbiteWaterfall, buildFrostbiteWaterfall } from './courses/frostbite-waterfall.ts';
 import { routeLength } from './course-route-frame.ts';
@@ -208,6 +210,7 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     deck: new THREE.MeshStandardMaterial({ color: '#8fd8ff', emissive: '#1d6f9c', emissiveIntensity: .25, roughness: .48, transparent: true, opacity: .48, depthWrite: false }),
     hazard: new THREE.MeshStandardMaterial({ color: '#ff9a3c', emissive: '#ff6a10', emissiveIntensity: 1.4 }),
   };
+  const iceStrength = addFrostbiteRoadIce(materials.road);
   const chunks: { group: THREE.Group; x: number; z: number; radius: number }[] = [];
   for (let from = 0; from < LENGTH + RUNOFF; from += CHUNK) {
     const to = Math.min(LENGTH + RUNOFF, from + CHUNK), chunk = new THREE.Group(), road = empty(), paint = empty();
@@ -283,7 +286,8 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
 
   return {
     group,
-    update(distance: number): void {
+    update(distance: number,quality: VfxQuality = 'medium'): void {
+      iceStrength.value = quality === 'low' ? 0 : 1;
       const { point: p, forward: f } = frostbiteFrame(distance);
       group.visible = true;
       group.position.set(-p.x, -p.y, -p.z);
