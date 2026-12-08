@@ -671,7 +671,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
         renderTraffic(updateCar, traffic, race, distance, center, time, motionDt, motion?.previous?.traffic, alpha, reducedMotion);
       }
       if (weather.visible) centerWeatherOn(weather, player);
-      trafficFleet.sync(race.traffic, visual.quality, sideTraffic.draw, reducedMotion);
+      trafficFleet.sync(race.traffic, visual.quality, sideTraffic.draw, reducedMotion, camera.position);
       ghostPhase.update(car, !preview && race.phase !== 'finished', reducedMotion);
       ghostCar.visible = !preview && !!ghost;
       rearLight.update(race, motionDt, reducedMotion || !visual.enabled);

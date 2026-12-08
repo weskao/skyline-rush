@@ -27,8 +27,9 @@ function disk(missing = () => false) {
   return { fetch, calls, gate };
 }
 const fleetOf = (source = disk(), count = 1) => createTrafficVehiclePool(new THREE.Scene(), count, { baseUrl: BASE, fetch: source.fetch });
+const EYE = new THREE.Vector3(0, 3, 12); // a chase camera close enough that every drawn bus wears LOD0
 function draw(fleet, kinds, quality = 'high', motion) {
-  fleet.begin(quality);
+  fleet.begin(quality, EYE);
   kinds.forEach((kind, i) => fleet.add(kind, new THREE.Matrix4().makeTranslation(0, 0, -i * 20), motion));
   fleet.end();
 }
@@ -105,7 +106,8 @@ for (const [quality, file, flight] of [['low', 'tokyo-bus-low.glb', 496], ['medi
     for (const geometry of standIn) geometry.addEventListener('dispose', () => disposed.add(geometry));
     await fleet.settled();
     for (let frame = 0; frame < 3; frame++) draw(fleet, ['tokyo-bus'], quality);
-    assert.deepEqual(source.calls, [`models/tokyo-bus/${file}`], 'one fetch, whatever the frame count');
+    const files = quality === 'low' ? [file] : [file, 'tokyo-bus-low.glb']; // Medium and up also fetch LOD1 for far buses
+    assert.deepEqual(source.calls, files.map(name => `models/tokyo-bus/${name}`), 'one fetch per LOD, whatever the frame count');
     assert.equal(disposed.size, standIn.length, 'the stand-in geometry is released');
     const meshes = drawnOf(fleet, 'tokyo-bus'), box = boxOf(meshes);
     const { scene } = await (await import('../scripts/assets/check-glb.mjs')).parseGlb(readFileSync(new URL(`../public/models/tokyo-bus/${file}`, import.meta.url)));
@@ -132,25 +134,27 @@ for (const [quality, file, flight] of [['low', 'tokyo-bus-low.glb', 496], ['medi
   });
 
 test('a tier change swaps the LOD, and a load that arrives late never replaces a newer one', async () => {
-  const source = disk(), fleet = fleetOf(source), low = `${BASE}models/tokyo-bus/tokyo-bus-low.glb`;
-  source.gate[low] = null;
+  // LOD0 waits on both files above Low, so the late load held back here is LOD0's own file.
+  const source = disk(), fleet = fleetOf(source), high = `${BASE}models/tokyo-bus/tokyo-bus.glb`;
+  const sum = () => drawnOf(fleet, 'tokyo-bus').reduce((total, mesh) => total + triangles(mesh.geometry), 0);
+  const lod0 = (await lodTriangles('tokyo-bus.glb', new Set())).split.own, lod1 = (await lodTriangles('tokyo-bus-low.glb', new Set())).split.own;
+  source.gate[high] = null;
+  draw(fleet, ['tokyo-bus'], 'high');
   draw(fleet, ['tokyo-bus'], 'low');
-  draw(fleet, ['tokyo-bus'], 'high');
   await fleet.settled();
-  draw(fleet, ['tokyo-bus'], 'high');
-  const high = drawnOf(fleet, 'tokyo-bus').reduce((sum, mesh) => sum + triangles(mesh.geometry), 0);
-  assert.equal(high, 5228);
-  for (let turn = 0; turn < 20 && !source.gate[low]; turn++) await new Promise(setImmediate);
-  source.gate[low]();
+  draw(fleet, ['tokyo-bus'], 'low');
+  assert.equal(sum(), lod1);
+  for (let turn = 0; turn < 20 && !source.gate[high]; turn++) await new Promise(setImmediate);
+  source.gate[high]();
   await new Promise(resolve => setTimeout(resolve, 50));
+  draw(fleet, ['tokyo-bus'], 'low');
+  assert.equal(sum(), lod1, 'the stale LOD0 model is dropped');
+  delete source.gate[high];
   draw(fleet, ['tokyo-bus'], 'high');
-  assert.equal(drawnOf(fleet, 'tokyo-bus').reduce((sum, mesh) => sum + triangles(mesh.geometry), 0), high, 'the stale low model is dropped');
-  delete source.gate[low];
-  draw(fleet, ['tokyo-bus'], 'low');
   await fleet.settled();
-  draw(fleet, ['tokyo-bus'], 'low');
-  assert.equal(drawnOf(fleet, 'tokyo-bus').reduce((sum, mesh) => sum + triangles(mesh.geometry), 0), 3968);
-  assert.deepEqual(source.calls.map(url => url.split('/').pop()), ['tokyo-bus-low.glb', 'tokyo-bus.glb']);
+  draw(fleet, ['tokyo-bus'], 'high');
+  assert.equal(sum(), lod0, 'a near bus wears all of LOD0');
+  assert.deepEqual(source.calls.map(url => url.split('/').pop()), ['tokyo-bus.glb', 'tokyo-bus-low.glb']);
 });
 
 test('a GLB that fails to load keeps the stand-in and is not fetched again every frame', async () => {
@@ -160,7 +164,7 @@ test('a GLB that fails to load keeps the stand-in and is not fetched again every
   await fleet.settled();
   for (let frame = 0; frame < 5; frame++) draw(fleet, ['tokyo-bus', 'tokyo-taxi']);
   assert.deepEqual([...drawnOf(fleet, 'tokyo-bus'), ...drawnOf(fleet, 'tokyo-taxi')].map(mesh => mesh.geometry), before);
-  assert.deepEqual(source.calls, ['models/tokyo-bus/tokyo-bus.glb', 'models/tokyo-taxi/tokyo-taxi.glb'], 'the taxi loads from its contract path');
+  assert.deepEqual(source.calls, ['models/tokyo-bus/tokyo-bus.glb', 'models/tokyo-bus/tokyo-bus-low.glb', 'models/tokyo-taxi/tokyo-taxi.glb'], 'the taxi loads from its contract path');
 });
 
 test('disposal detaches and releases the fleet before a late GLB can dress it', async () => {
@@ -238,4 +242,57 @@ test('bus hits the authored axle pivots while suspension and a direction lamp an
   assert.ok(left && board.visible);
   draw(fleet, [bus], 'high', { roll: .35, bounce: .015, pitch: -.003, signal: 'right' });
   assert.ok(!left.visible && board.visible && drawnOf(fleet, bus).some(mesh => mesh !== board && mesh.material.name === 'bus_led'));
+});
+
+/** Triangles each bus instance draws, keyed by its z, and the meshes each one used. */
+function perBus(fleet) {
+  const tris = new Map(), matrix = new THREE.Matrix4();
+  for (const mesh of drawnOf(fleet, 'tokyo-bus')) for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, matrix);
+    const z = Math.round(matrix.elements[14]);
+    tris.set(z, (tris.get(z) ?? 0) + triangles(mesh.geometry));
+  }
+  return tris;
+}
+/** Triangles of the meshes in `scene` (none of the hidden flight parts), split by whether `other` has a node of that name. */
+async function lodTriangles(file, other) {
+  const { scene } = await (await import('../scripts/assets/check-glb.mjs')).parseGlb(readFileSync(new URL(`../public/models/tokyo-bus/${file}`, import.meta.url)));
+  const names = new Set(), split = { shared: 0, own: 0 };
+  scene.traverse(object => names.add(object.name));
+  const visit = (object, own) => {
+    if (/^(lift_fan|thruster|nozzle_rear)/.test(object.name)) return;
+    const mine = own || (other && !other.has(object.name));
+    if (object.isMesh) split[mine ? 'own' : 'shared'] += triangles(object.geometry);
+    for (const child of object.children) visit(child, mine);
+  };
+  if (other) visit(scene, false);
+  return { names, split };
+}
+
+test('Medium and up draw the cabin (LOD0) within reach of the camera and LOD1 beyond it; Low never loads LOD0', async () => {
+  const source = disk(), fleet = fleetOf(source, 2), eye = new THREE.Vector3(0, 3, 12);
+  const far = new THREE.Matrix4().makeTranslation(0, 0, -200);
+  const frame = quality => { fleet.begin(quality, eye); fleet.add('tokyo-bus', new THREE.Matrix4()); fleet.add('tokyo-bus', far); fleet.end(); };
+  frame('medium');
+  await fleet.settled();
+  frame('medium');
+  assert.deepEqual(source.calls.map(url => url.split('/').pop()).sort(), ['tokyo-bus-low.glb', 'tokyo-bus.glb']);
+  const lowNames = (await lodTriangles('tokyo-bus-low.glb')).names, highNames = (await lodTriangles('tokyo-bus.glb')).names;
+  const lod0 = (await lodTriangles('tokyo-bus.glb', lowNames)).split, lod1 = (await lodTriangles('tokyo-bus-low.glb', highNames)).split;
+  const drawn = perBus(fleet);
+  assert.equal(drawn.get(0), lod0.shared + lod0.own, 'the near bus draws all of LOD0: shell and cabin');
+  assert.equal(drawn.get(-200), lod0.shared + lod1.own, 'the far bus draws the LOD0 shell and the LOD1-only parts, never the cabin');
+  fleet.begin('medium');
+  fleet.add('tokyo-bus', new THREE.Matrix4());
+  fleet.end();
+  assert.equal(perBus(fleet).get(0), drawn.get(-200), 'without a camera every bus is far');
+
+  const lowSource = disk(), lowFleet = fleetOf(lowSource, 2);
+  lowFleet.begin('low', eye); lowFleet.add('tokyo-bus', new THREE.Matrix4()); lowFleet.end();
+  await lowFleet.settled();
+  lowFleet.begin('low', eye); lowFleet.add('tokyo-bus', new THREE.Matrix4()); lowFleet.add('tokyo-bus', far); lowFleet.end();
+  assert.deepEqual(lowSource.calls, ['models/tokyo-bus/tokyo-bus-low.glb'], 'Low fetches only LOD1');
+  const low = perBus(lowFleet);
+  assert.equal(low.get(0), low.get(-200), 'Low draws LOD1 at every distance');
+  fleet.dispose(); lowFleet.dispose();
 });
