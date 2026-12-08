@@ -1,3 +1,4 @@
+import { ATLAS_SCENERY_WARMUP } from './world-tour-boulevard.js';
 // The hidden sample of everything a World Tour track streams, so each shader variant compiles before racing starts
 // (.claude/rules/performance-review.md "Shaders compile at first draw"). A streamed material with a new program
 // variant adds its sample here.
@@ -21,7 +22,8 @@ export function buildShaderRack(id: string, kit: SceneryKit, tunnelKit: TunnelKi
   const sample = new Group();
   sample.name = 'shader rack ' + id;
   sample.visible = false;
-  const kinds: string[] = [...(SCENERY_KINDS as Record<string, string[]>)[id]!, ...(DETAIL_KINDS as Record<string, string[]>)[id]!];
+  const kinds: string[] = [...(SCENERY_KINDS as Record<string, string[]>)[id]!,
+    ...(DETAIL_KINDS as Record<string, string[]>)[id]!, ...((ATLAS_SCENERY_WARMUP as Record<string,string[]>)[id] ?? [])];
   for (const kind of kinds) for (let i = 0; i < 3; i++) sample.add(kit.build(id, kind));
   const earth = kit.terrain(id, 0);
   if (earth) sample.add(earth);

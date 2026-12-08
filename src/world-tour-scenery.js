@@ -1,3 +1,4 @@
+import { atlasCorridor, boulevardPalm, boulevardTree } from './world-tour-boulevard.js';
 import { blocksTokyoShortcut } from './tokyo-shortcuts.ts';
 import * as THREE from 'three';
 import { RACE_TRACKS, ROAD_LIMIT } from './game.js';
@@ -58,18 +59,10 @@ function settleTokyoProps(items, chunk, endless) {
   });
   return items.map(item => near.find(o => o.raw.distance === item.distance && o.raw.side === item.side).item);
 }
-// Reference-led roadside ribbons; swap existing slots, never add objects or materials.
-/** @type {Record<string, [number,number,number,string[]]>} */
-const ATLAS_CORRIDORS = {
-  taipei:[7200,9250,1,['banyan','banyan','bus-stop','traffic-light']], // open riverside promenade
-  alpine:[3060,4780,-1,['rail-track','rail-track','signal','maintenance-hut']], // separate rack railway
-  coastal:[4700,6450,1,['sea-wall','sea-wall','dune-grass']], // exposed seawall; remove huts on the sea side
-  cosmic:[8520,9900,1,['habitat','antenna','solar-panel','solar-panel','solar-panel','solar-panel']], // service infrastructure toward docking
-};
 function rawSceneryPlan(trackId, chunk, low, endless) {
   if (!SCENERY_KINDS[trackId]) throw Error('Unknown World Tour scenery: ' + trackId);
   const kinds = SCENERY_KINDS[trackId], length = RACE_TRACKS[trackId].length;
-  const [from,to,kerb,species] = ATLAS_CORRIDORS[trackId] ?? [0,0,0,[]];
+  const [from,to,kerb,species] = atlasCorridor(trackId);
   const items = [];
   for (const side of [-1, 1]) for (let i = 0; i < (low ? 2 : 4); i++) {
     const seed = chunk * 17 + i + (side === 1 ? 6 : 0);
@@ -99,6 +92,8 @@ function rawSceneryPlan(trackId, chunk, low, endless) {
       items.push(clearOfRoad({...original,kind:'snowbreak',offset:chunk%3===1?39:23},PROP_REACH+1));
       continue;
     }
+    const palm = boulevardTree(original,trackId,chunk,isSolidProp);
+    if(palm){items.push(clearOfRoad(palm,PROP_REACH+2));continue;}
     const blend = Math.min(1, (distance - from) / 90, (to - distance) / 90);
     const refined = side === kerb && i < 2 && hash(seed,62) < blend && !isSolidProp(original);
     const kind = refined ? species[Math.floor(hash(seed,74)*species.length)] : type;
@@ -156,11 +151,11 @@ const GEO = {
 };
 export function createSceneryKit() {
   const materials = new Map(), tempMatrix = new THREE.Matrix4();
-  function material(hex, glow = false) {
-    const key = hex + (glow ? '-edge' : '');
+  function material(hex, glow = false, vertexColors = false) {
+    const key = hex + (glow ? '-edge' : vertexColors ? '-vertex-colors' : '');
     if (!materials.has(key)) materials.set(key, glow
       ? new THREE.MeshBasicMaterial({color:hex,toneMapped:true})
-      : new THREE.MeshStandardMaterial({color:hex,roughness:.89,metalness:.035,flatShading:true}));
+      : new THREE.MeshStandardMaterial({color:hex,roughness:.89,metalness:.035,flatShading:true,vertexColors}));
     return materials.get(key);
   }
   const add=(g,geo,color,x,y,z,w,h,d,glow=false)=>{
@@ -272,6 +267,7 @@ export function createSceneryKit() {
     'stone-wall'(g){B(g,'#6e746e',0,5,0,18,10,4);for(let y=1;y<=9;y+=2)for(let x=-7;x<=7;x+=4)
       B(g,'#969b8e',x+(y%3),y,2.2,3.4,.28,.3);
     },
+    'boulevard-palm':g=>g.add(boulevardPalm(material('#ffffff',false,true))),
     palm(g){R(g,'#81705a',0,6,0,.7,12);for(let i=0;i<5;i++){
       const angle=i*2*Math.PI/5;
       const leaf= B(g,'#507b63',Math.cos(angle)*3,12,Math.sin(angle)*3,7,.35,1.9);
