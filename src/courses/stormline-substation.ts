@@ -4,6 +4,7 @@ import type { RoadSampler } from './stormline-scenery.ts';
 const CITY_FLOOR = -.25; // same vertical datum as the measured race scene's ground mesh
 const FIRST = 132, SPACING = 270, HALF_YARD = 46;
 const STEEL = 0x6b828f, EDGE = 0x9caab6, FOOT = 0x606878, DARK = 0x253846, AMBER = 0xb38949;
+const CABLE = 0x394653;
 type Point = readonly [x: number, y: number, z: number];
 type Part = { matrix: THREE.Matrix4; color: number };
 
@@ -31,6 +32,20 @@ export function stormlineSubstationParts(edgeId: string, cells: readonly number[
       const rotation = new THREE.Quaternion().setFromUnitVectors(up, span.clone().normalize());
       (optional ? detail : primary).push({ matrix: new THREE.Matrix4().compose(start.lerp(end, .5), rotation,
         new THREE.Vector3(gauge,span.length(),gauge)), color });
+    };
+
+    const sagSpan = (a: Point, b: Point, drop: number, count: number, width: number) => {
+      const atFraction = (t: number): Point => [
+        a[0] + (b[0] - a[0]) * t,
+        a[1] + (b[1] - a[1]) * t - 4 * drop * t * (1 - t),
+        a[2] + (b[2] - a[2]) * t,
+      ];
+      let start = a;
+      for (let i = 1; i <= count; i++) {
+        const end = atFraction(i / count);
+        beam(start, end, width, CABLE, true);
+        start = end;
+      }
     };
 
     // Road-facing perimeter has real openings, never a transparent card. Return fences taper into the yards.
@@ -79,6 +94,9 @@ export function stormlineSubstationParts(edgeId: string, cells: readonly number[
       beam([-8,y,-14.6],[-8,y,14.6],.5);
       beam([-8,y-3,-13.8],[-8,y,13.8],.27,STEEL,true);
     }
+    // Cable chords share the opaque yard batch and are omitted with other low-detail yard trim.
+    for (const x of [-10.4,-8.5,-6.6]) sagSpan([x,34.5,-14.62],[x,34.5,14.62],4.5,6,.16);
+    for (const offset of [-2.2,2.2]) sagSpan([-3,6.85,-14+offset],[-3,6.85,11+offset],1.65,8,.13);
   }
   return { primary, detail };
 }
