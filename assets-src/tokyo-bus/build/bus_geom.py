@@ -29,6 +29,11 @@ def hull(stations):
     return loft([[(x, y, z) for x, y in rounded(w, y0, y1, rt, rb)] for z, w, y0, y1, rt, rb in stations], close=True)
 
 
+def hull_n(stations, n):
+    """hull() with n segments per rounded corner (hull uses 4): body owner, to spend the SHELL budget on the wheels."""
+    return loft([[(x, y, z) for x, y in rounded(w, y0, y1, rt, rb, n)] for z, w, y0, y1, rt, rb in stations], close=True)
+
+
 def side_panel(side, outline, proud):
     """A thin panel on one flank from a (z, y) outline; `proud` is how far it stands off the shell."""
     x = side * (HALF_W - 0.004)
@@ -74,6 +79,53 @@ def destination(name, c, material, centre, height, facing_front):
     ob = bpy.data.objects.new(name, mesh)
     c.objects.link(ob)
     return ob
+
+
+def _offset(path, t):
+    """Offset an open (x, z) plan path by t along its normals, pointing away from the bus centre."""
+    out = []
+    for i, (x, z) in enumerate(path):
+        (xa, za), (xb, zb) = path[max(i - 1, 0)], path[min(i + 1, len(path) - 1)]
+        nx, nz = zb - za, -(xb - xa)
+        n = math.hypot(nx, nz)
+        nx, nz = nx / n, nz / n
+        if nx * x + nz * z < 0:
+            nx, nz = -nx, -nz
+        out.append((x + nx * t, z + nz * t))
+    return out
+
+
+def wrap(path, y0, y1, t):
+    """A skin panel t thick on the hull's plan outline `path` [(x, z)], from y0 to y1: livery and trim that turn a
+    rounded corner (front mask, rear band, bumpers). Use plan_corner() for the path."""
+    outer, inner = _offset(path, t), _offset(path, -0.004)
+    return extrude([(x, y0, z) for x, z in outer + inner[::-1]], (0, y1 - y0, 0))
+
+
+def plan_corner(stations, x_end, z_side, both=True):
+    """Plan path [(x, z)] round one end of the hull, from x_end on the end face back along the +X flank to z_side;
+    stations are hull() stations ordered from the end face inward. both=True adds the mirror image (left to right)."""
+    half = [(w, z) for z, w, *_ in stations]
+    half = [(x_end, half[0][1])] + half + [(half[-1][0], z_side)]
+    if not both:
+        return half
+    left = [(-x, z) for x, z in reversed(half)]
+    return (left[:-1] if x_end == 0 else left) + half
+
+
+def strip_profile(x0, x1, pts, t, centre=(0.0, 1.5)):
+    """A trim strip t thick following a side-profile polyline pts [(z, y)] of the hull (header over the roof round)."""
+    outer, inner = [], []
+    for i, (z, y) in enumerate(pts):
+        (za, ya), (zb, yb) = pts[max(i - 1, 0)], pts[min(i + 1, len(pts) - 1)]
+        nz, ny = yb - ya, -(zb - za)
+        n = math.hypot(nz, ny)
+        nz, ny = nz / n, ny / n
+        if nz * (z - centre[0]) + ny * (y - centre[1]) < 0:
+            nz, ny = -nz, -ny
+        outer.append((z + nz * t, y + ny * t))
+        inner.append((z - nz * 0.004, y - ny * 0.004))
+    return extrude([(x0, y, z) for z, y in outer + inner[::-1]], (x1 - x0, 0, 0))
 
 
 def swoosh(z_tip, z_end):
