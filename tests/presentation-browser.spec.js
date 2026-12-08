@@ -7,6 +7,10 @@ import { UPCOMING_TRACKS } from '../src/upcoming-tracks.ts';
 
 // Coming Soon thumbnails share the class but not the real track animation.
 const racePreviews = page => page.locator('[data-track] .track-preview');
+// The landscape shell only groups the two fixed-position instruments. Measure
+// the actual faces, not an empty layout box around the visible readouts.
+const raceInstruments = ['.telemetry > .speedometer', '.telemetry > .flight-telemetry',
+  '#fuel-meter', '#fuel-value', '#nitro-status', '#nitro-meter'];
 
 const open = async page => {
   await page.goto('/');
@@ -33,13 +37,12 @@ for (const [name, viewport, hasTouch] of [
     // The redesigned chooser uses a static teaser; only the finite dialog entry animates.
     await expect(preview).toHaveCSS('animation-name', 'none');
     await page.locator('#track-choose-close').click();
-    await page.evaluate(() => {
+    await page.evaluate(gaugeSelectors => {
       window.uiMotion = [];
       // Collect countdown visibility and geometry on the same numbered frame. On a
       // slow WebGL runner, the Playwright click can return after the countdown.
       const countdown = document.querySelector('#countdown');
       window.countdownHUD = null;
-      const gaugeSelectors = ['.telemetry', '#fuel-meter', '#fuel-value', '#nitro-status', '#nitro-meter', '#boost-status'];
       const observer = new MutationObserver(() => {
         if (document.body.dataset.phase !== 'countdown' || countdown.hidden || !/^\d+$/.test(countdown.dataset.step)) return;
         const visibleRect = element => {
@@ -69,7 +72,7 @@ for (const [name, viewport, hasTouch] of [
         window.uiMotion.push(this.id || this.className);
         return animate.apply(this, args);
       };
-    });
+    }, [...raceInstruments, '#boost-status']);
     await page.locator('#start-button').click();
     await expect.poll(() => page.evaluate(() => window.countdownHUD !== null)).toBe(true);
     const countdownHud = await page.evaluate(() => window.countdownHUD);
@@ -86,7 +89,7 @@ for (const [name, viewport, hasTouch] of [
     }
     // Countdown is already an in-race phase: gauges must not blink out on touch devices.
     // Short landscape intentionally omits the secondary BOOST caption even during racing.
-    const gauges = ['.telemetry', '#fuel-meter', '#fuel-value', '#nitro-status', '#nitro-meter'];
+    const gauges = [...raceInstruments];
     if (viewport.height > 500) gauges.push('#boost-status');
     for (const selector of gauges) {
       expect(countdownHud.visible[selector], `${name} countdown: ${selector} was visible`).toBe(true);

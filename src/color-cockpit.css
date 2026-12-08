@@ -80,15 +80,22 @@
    standings and edited layouts keep their own spacing; no touch target moves. */
 @media (pointer: coarse) and (width >= 360px) and (width <= 480px) and (height >= 800px) and (orientation: portrait) and (forced-colors: none) {
   body[data-phase="countdown"][data-race-mode="classic"]:not([data-hud-mode="competitive"], [data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) {
-    /* 3-2-1 grows during its entry pulse; keep that larger frame above the dial. */
+    /* The phase entrance rises 24px above its resting position. Give the
+       entire trip a gap below the charge panel, not just the settled numeral. */
+    --color-phone-countdown-clearance: calc(var(--color-phone-grid-clearance) + 32px);
     & #countdown:not([data-step="loading"]) {
-      top: max(36%, calc(var(--color-phone-map-top) + var(--color-phone-radar-space) + var(--color-phone-grid-clearance)));
+      top: max(36%, calc(var(--color-phone-map-top) + var(--color-phone-radar-space) + var(--color-phone-countdown-clearance)));
       font-size: clamp(48px, 6.5dvh, 64px);
       & > .start-lights { margin-bottom: 7px; }
       & > span { margin-top: 7px; }
     }
     & #countdown[data-step="loading"] {
-      top: max(39%, calc(var(--color-phone-map-top) + var(--color-phone-radar-space) + var(--color-phone-grid-clearance) + 4px));
+      /* Like the numeral, anchor the loader by its top edge. Keep the
+         compact panel clear of both the charge above and the dial below. */
+      top: max(39%, calc(var(--color-phone-map-top) + var(--color-phone-radar-space) + var(--color-phone-countdown-clearance)));
+      translate: -50% 0;
+      gap: 9px;
+      padding-block: 12px;
     }
   }
   body:is([data-phase="racing"], [data-phase="countdown"])[data-race-mode="classic"]:not([data-hud-mode="competitive"], [data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) {
