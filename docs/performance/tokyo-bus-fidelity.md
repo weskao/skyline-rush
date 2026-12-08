@@ -28,7 +28,15 @@ Ran `scripts/draw-attribution.mjs tokyo:racing --json` at 1440 × 900, DPR 1, se
 
 The `src/performance-evidence.ts` Tokyo scenery baseline remains 657 draws and 40,833 triangles. The existing Tokyo Medium scenery-only ceiling remains 140,000 triangles. The attribution table includes vehicle geometry and render passes.
 
-After merging the branch's road and rail work, the Tokyo Phase 5 browser case passed in local Chrome at Medium, 1440 × 900. It recorded 482 draws and 161,875 triangles, of which 21,896 were attributed to cars. The resulting 139,979 scenery triangles were 21 below the ceiling. This is a single local sample with narrow margin. Exact-commit CI uses its own software WebGL samples.
+After merging the branch's road and rail work, the Tokyo Phase 5 browser assertions passed at Medium, 1440 × 900. The startup sample varies with live traffic and streaming. The three local observations on the merged runtime span both sides of the 140,000 scenery triangle ceiling.
+
+| Local Chrome sample | DPR | Draws | Total triangles | Race-car triangles | Scenery triangles |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Focused Phase 5 | 1 | 482 | 161,875 | 21,896 | 139,979 |
+| Full browser suite | 1 | 488 | 177,107 | 21,896 | 155,211 |
+| Phase 5 forced SwiftShader | 0.25 | 473 | 165,817 | 21,512 | 144,305 |
+
+The SwiftShader sample exceeded the cap by 4,305 triangles. Exact-commit CI uses its own software WebGL samples. The feature branch later added a separate Medium roadside optimization in `81a026c5`. These samples predate that change, so the combined candidate still needs a budget check.
 
 ## Per-bus asset costs
 
