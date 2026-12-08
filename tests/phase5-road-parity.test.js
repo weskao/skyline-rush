@@ -76,3 +76,46 @@ test('Tokyo keeps road paint on the asphalt, clears the crossing and carries the
     visual.dispose();
   }
 });
+
+test('Tokyo stencil meshes stream on Low, reuse the atlas, and release departed chunks', () => {
+  const tour = createWorldTourScene(new THREE.Scene()), sections = RACE_TRACKS.tokyo.sections;
+  const paint = () => tour.sceneryLayer.getObjectsByProperty('name', 'Tokyo road markings')
+    .filter(mesh => mesh.parent.name.startsWith('world-tour-tokyo-chunk-'));
+  try {
+    tour.update('tokyo', 650, 'low', sections);
+    const [approach] = paint();
+    assert.ok(approach, 'the crossing approach has stencils in playable Low');
+    const atlas = approach.material;
+    let released = false;
+    approach.geometry.addEventListener('dispose', () => { released = true; });
+    tour.update('tokyo', 9130, 'low', sections);
+    assert.ok(released, 'evicting the crossing frees its buffer');
+    assert.equal(paint()[0]?.material, atlas, 'the terminal boulevard shares the same atlas');
+    tour.update('taipei', 650, 'low', RACE_TRACKS.taipei.sections);
+    assert.deepEqual(paint(), []);
+  } finally {
+    tour.dispose();
+  }
+});
+
+test('road signs track the streamed origin and disappear outside finite Tokyo', () => {
+  const scene = new THREE.Scene(), tour = createWorldTourScene(scene);
+  const origin = new THREE.Vector3();
+  try {
+    for (const distance of [650, 3060, 9145]) {
+      tour.update('tokyo', distance, 'medium', RACE_TRACKS.tokyo.sections);
+      const signs = scene.getObjectByName('Tokyo roadside traffic signs');
+      assert.ok(signs?.visible);
+      signs.getWorldPosition(origin);
+      const { point } = trackFrame('tokyo', distance, true);
+      assert.ok(origin.distanceTo(new THREE.Vector3(-point.x, -point.y, -point.z)) < .001);
+      assert.ok(signs.children.some(mesh => mesh.visible && mesh.geometry.drawRange.count > 0));
+    }
+    tour.update('tokyo', 650, 'medium', [], 0, false, true);
+    assert.equal(scene.getObjectByName('Tokyo roadside traffic signs').visible, false);
+    tour.update('taipei', 650, 'medium', RACE_TRACKS.taipei.sections);
+    assert.equal(scene.getObjectByName('Tokyo roadside traffic signs').visible, false);
+  } finally {
+    tour.dispose();
+  }
+});

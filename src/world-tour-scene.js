@@ -13,6 +13,7 @@ import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROA
 import { createTunnelKit } from './world-tour-tunnels.js'; import { createWorldTourMotion } from './world-tour-motion.js';
 import { batchStaticChunk, poolStaticChunks, releaseStaticPool, mergeStaticMeshes } from './world-tour-batching.ts';
 import { buildShaderRack } from './world-tour-shader-rack.ts'; import { tokyoRoadDecalMesh } from './tokyo-road-decals.ts';
+import { createTokyoRoadMarkingMaterial, tokyoRoadMarkingMesh } from './tokyo-road-markings.ts';
 import { createEndlessObstacleWindow } from './endless-world-tour-window.js'; import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { WORLD_THEMES } from './world-tour-themes.js'; import { tokyoDetailBlocker, tokyoKitBlocks } from './tokyo-clearance.ts'; import { tokyoStreamedProp } from './tokyo-rail-line.js';
 export { WORLD_THEMES };
@@ -138,7 +139,7 @@ export function createWorldTourScene(scene,vehicles){
 
   const heroGroup=new THREE.Group();group.add(heroGroup);
   const sceneryLayer=new THREE.Group();sceneryLayer.name='Distance-anchored continuous scenery';group.add(sceneryLayer);
-  let tokyo = null, branchRoad = null, marks = null;
+  let tokyo = null, branchRoad = null, marks = null, paintAtlas = null;
   function detachTokyo() {
     tokyo?.detach();
     tokyo?.root.removeFromParent();
@@ -183,7 +184,12 @@ export function createWorldTourScene(scene,vehicles){
         chunk.add(prop);
       }
       const earth=kit.terrain(id,index,level==='low',true,tokyo?.active ? level==='medium'?'medium':'high' : null);
-      if(earth)chunk.add(earth);const flat=marks&&tokyo?.active&&level!=='low'&&tokyoRoadDecalMesh(marks,index*SCENERY_CHUNK_METRES,(index+1)*SCENERY_CHUNK_METRES);if(flat)chunk.add(flat);
+      if(earth)chunk.add(earth);
+      const from = index * SCENERY_CHUNK_METRES, to = from + SCENERY_CHUNK_METRES;
+      const flat = marks && tokyo?.active && level !== 'low' && tokyoRoadDecalMesh(marks, from, to);
+      const paint = id === 'tokyo' && !endlessActive && paintAtlas && tokyoRoadMarkingMesh(paintAtlas, from, to, !!tokyo?.active);
+      if (flat) chunk.add(flat);
+      if (paint) chunk.add(paint);
       chunk.add(tunnelKit.buildChunk(id,index,sections,!!tokyo?.active));
       // One-time static batching keeps every model/material, greatly reducing
       // draw calls while the level streams through the camera.
@@ -250,7 +256,10 @@ export function createWorldTourScene(scene,vehicles){
   function configure(id){
     if(id===active)return;
     clearHeroes();clearChunks();sceneryTrack=null;active=id;
-    if(rack)releaseChunk(rack);rack=buildShaderRack(id,kit,tunnelKit,marks);sceneryLayer.add(rack); // every streamed shader variant, warmed before a chunk appears mid-race
+    if (id === 'tokyo') paintAtlas ??= createTokyoRoadMarkingMaterial();
+    if (rack) releaseChunk(rack);
+    rack = buildShaderRack(id, kit, tunnelKit, marks, paintAtlas);
+    sceneryLayer.add(rack);
     cachedOrigin=null;cachedQuality=null; // theme switch must invalidate world geometry
     const theme=WORLD_THEMES[id];
     roadMat.color.set(ROAD_CHARACTER[id].pavement);
@@ -424,7 +433,7 @@ export function createWorldTourScene(scene,vehicles){
     dispose(){
       branchRoad?.dispose();detachTokyo();motion.dispose();clearHeroes();clearChunks();kit.dispose();tunnelKit.dispose();group.removeFromParent();
       geometry.dispose();roadMat.dispose();glowMat.dispose();architectureMat.dispose();windowMat.dispose();terrainMat.dispose();stripeMat.dispose();shoulderMat.dispose();
-      pavingTile?.dispose();crosswalk.dispose();tokyoPaint.dispose();roadEdges.dispose();shoulders.dispose();laneMarks.dispose();skyline.dispose();windows.dispose();terrain.dispose();asteroids.dispose();
+      pavingTile?.dispose();paintAtlas?.dispose();crosswalk.dispose();tokyoPaint.dispose();roadEdges.dispose();shoulders.dispose();laneMarks.dispose();skyline.dispose();windows.dispose();terrain.dispose();asteroids.dispose();
       water.geometry.dispose();water.material.dispose();starGeo.dispose();stars.material.dispose();portalGeo.dispose();portalMat.dispose();portalSecondary.dispose();glassMat.dispose();sideGlass.dispose();ceilingGlass.dispose();
     },
   };

@@ -39,3 +39,21 @@ From the repo root; needs Blender and `toktx` (KTX-Software) on `PATH`:
 
 `-- <png-dir> --no-encode` writes PNGs and the master only. Deterministic (fixed seed) apart from Blender's own `.blend`
 bytes, so rerun fully and commit `atlas.json` with the files; `tests/tokyo-road-decals.test.js` fails until hashes match.
+
+## Traffic paint
+
+`markings.svg` is the editable, original stencil atlas for white paint, amber speed and curb marks, and blue bicycle
+guidance. Cells are 128 × 128 px in a 512 × 640 px grid with a 10 px inset. The right-turn arrow mirrors the left-turn
+cell. Shapes were drawn using the road marking order and the police bicycle guidance. [e-Gov road marking order](https://laws.e-gov.go.jp/law/335M50004002003/)
+[National Police Agency bicycle guidance](https://www.npa.go.jp/bureau/traffic/bicycle/portal/rule.html)
+
+Lossless `markings.webp` keeps the alpha mask sharp at 512 × 640 px. To regenerate it on macOS with `svg2pdf`, `sips`
+and `cwebp` installed, use an empty scratch directory named `work` at the repo root. The point dimensions keep the
+PDF rasterization at the atlas pixel dimensions.
+
+```sh
+sed 's/width="512" height="640"/width="512pt" height="640pt"/' assets-src/tokyo-road-decals/markings.svg > work/markings.svg
+svg2pdf -o work/markings.pdf work/markings.svg
+sips -s format png work/markings.pdf --out work/markings.png
+cwebp -lossless work/markings.png -o public/materials/tokyo-road-decals/markings.webp
+```

@@ -39,7 +39,7 @@ const FREE = only.filter(arg => arg.includes('=')).map(arg => {
 const BRANCH = only.filter(arg => /^[AB]\d+$/.test(arg)).map(arg => ({ name: arg, pin: { at: Number(arg.slice(1)), branch: arg[0] } }));
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const server = await createServer({ root, logLevel: 'error', server: { host: '127.0.0.1', port: 0 } });
+const server = await createServer({ root, logLevel: 'error', server: { host: '127.0.0.1', port: 0, watch: null } });
 let browser;
 try {
   await server.listen();
