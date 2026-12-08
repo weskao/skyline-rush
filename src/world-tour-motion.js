@@ -7,7 +7,7 @@ import { cube } from './world-tour-tunnels.js';
 import { runTokyoLineTrains } from './tokyo-rail-line.js';
 import { createTokyoStreetInfra } from './tokyo-street-infra.ts';
 import { createTokyoBackgroundTraffic } from './tokyo-background-traffic.ts';
-import { createTokyoKobanFallback } from './tokyo-koban-fallback.ts';
+import { createTokyoShopFallback } from './tokyo-shop-fallback.ts';
 
 const DECK_TRAIN_RANGE = 1500; // past the widest streamed scenery window (High: 3 chunks back, 10 ahead)
 
@@ -41,7 +41,7 @@ export function createWorldTourMotion(kit, parent, sceneryLayer, vehicles) {
   // Tokyo's signals, poles, shelters and kerb pieces: on this layer for its offset, every tier, its own GLB or boxes.
   const infra = createTokyoStreetInfra(kit.material); layer.add(infra.root);
   const traffic = createTokyoBackgroundTraffic(layer, vehicles);
-  const koban = createTokyoKobanFallback(layer);
+  const shopFallback = createTokyoShopFallback(layer);
   const pieces = new Map(), next = new THREE.Vector3(), pose = {}, glow = {};
   // The detail kit's shared beacon/spray glows: one colour write each per frame animates every copy.
   const glows = [['beacon', BEACON], ['spray', SPRAY]].map(([name, hex]) => {
@@ -82,9 +82,9 @@ export function createWorldTourMotion(kit, parent, sceneryLayer, vehicles) {
     }
   }
   return {
-    infra, traffic, koban,
-    dispose() { infra.dispose(); koban.dispose(); },
-    update(id, distance, quality, time, reducedMotion, endless = false, detailed = false, seed = 0, hasKoban = false) {
+    infra, traffic, shopFallback,
+    dispose() { infra.dispose(); shopFallback.dispose(); },
+    update(id, distance, quality, time, reducedMotion, endless = false, detailed = false, seed = 0, hasShopKit = false) {
       if (reducedMotion) glow.beacon = glow.spray = 1; else skylinePulse(time, glow);
       for (const g of glows) g.material.color.copy(g.base).multiplyScalar(glow[g.name]);
       layer.position.copy(sceneryLayer.position);
@@ -92,7 +92,7 @@ export function createWorldTourMotion(kit, parent, sceneryLayer, vehicles) {
       if (id === 'tokyo' && !endless) runTokyoLineTrains(sceneryLayer, time, seed); // the bridged lines' trains, every tier
       infra.update(id, distance, quality, endless, reducedMotion, time);
       traffic.update(id, distance, endless);
-      koban.update(id === 'tokyo' && !endless && (!detailed || !hasKoban), distance);
+      shopFallback.update(id === 'tokyo' && !endless && (!detailed || !hasShopKit), distance, time, reducedMotion);
       const kind = quality === 'low' || detailed ? null : MOTION_KINDS[id];
       for (const p of pieces.values()) p.root.visible = p.kind === kind;
       if (!kind) return;

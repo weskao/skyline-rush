@@ -116,7 +116,7 @@ function disposeLook(look: Look): void {
 }
 
 export function createTrafficVehiclePool(parent: THREE.Object3D, capacity: number, options: TrafficVehiclePoolOptions = {}) {
-  const idle = new THREE.Material(), empty = new THREE.BufferGeometry(), abort = new AbortController();
+  const idle = new THREE.MeshBasicMaterial(), empty = new THREE.BufferGeometry(), abort = new AbortController();
   const states = new Map<string, State>();
   const names = Object.keys(TRAFFIC_VEHICLES).flatMap(id => SLOTS.flatMap(([kind, slots]) => Array.from({ length: slots }, (_, i) => [`${id}:${kind}${i}`, idle])));
   const pool = createMarkerPool('TrafficVehicles', empty, Object.fromEntries(names), capacity);

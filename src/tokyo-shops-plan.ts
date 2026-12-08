@@ -59,6 +59,9 @@ export function tokyoShopPlan(layout: readonly TokyoPlacement[]): TokyoShop[] {
   });
 }
 
+export const tokyoFallbackShops = (shops: readonly TokyoShop[]): TokyoShop[] => shops.filter(shop =>
+  shop.lateral < 0 && (shop.at === 567 || shop.at === 583 || shop.at === TOKYO_KOBAN_AT));
+
 export function tokyoShopAttachments(shop: TokyoShop) {
   const yaw = shop.yaw ?? 0, sin = Math.sin(yaw), cos = Math.cos(yaw);
   const [sx, sy, sz] = shop.scale ?? [1, 1, 1];

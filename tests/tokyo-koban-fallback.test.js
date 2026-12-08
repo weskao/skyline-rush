@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { Box3, Group, Matrix4, Object3D } from 'three';
+import { Group, Matrix4, Object3D } from 'three';
 import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { tokyoLayout } from '../src/tokyo-clearance.ts';
 import { clashDepth, placedSlabs } from '../src/tokyo-clash.ts';
-import { createTokyoKobanFallback } from '../src/tokyo-koban-fallback.ts';
+import { createTokyoShopFallback } from '../src/tokyo-shop-fallback.ts';
 import { createTokyoPlacer } from '../src/tokyo-placement.ts';
 import { createTokyoScenery } from '../src/tokyo-scenery.ts';
 import { tokyoFallbackShops, tokyoShopPlan } from '../src/tokyo-shops-plan.ts';
@@ -25,53 +25,53 @@ test('the no-download street preserves an anchor for each signed storefront', ()
   ]);
 });
 
-test('the no-download Koban fits the authored plot with two draws and clear neighboring streets', () => {
-  const parent = new Group(), fallback = createTokyoKobanFallback(parent);
+test('the no-download shops share four bounded draws, respect motion and retire past their plots', () => {
+  const parent = new Group(), fallback = createTokyoShopFallback(parent);
   fallback.light(true);
   fallback.update(false, 610);
   assert.equal(parent.children.length, 0);
-  fallback.update(true, 610);
-  const [box] = parent.children;
-  assert.ok(box.visible);
-  const [body, lamp] = box.children;
-  assert.equal(box.children.length, 2);
-  assert.ok(box.children.every(mesh => mesh.isMesh && mesh.material.vertexColors && mesh.material.map === null));
-  assert.ok((body.geometry.index.count + lamp.geometry.index.count) / 3 <= 148);
-
-  const pose = new Object3D();
-  createTokyoPlacer()(pose, plot);
-  assert.ok(box.matrix.equals(pose.matrix));
-  const bounds = new Box3();
-  for (const mesh of box.children) {
-    mesh.geometry.computeBoundingBox();
-    bounds.union(mesh.geometry.boundingBox);
-  }
-  const slabs = placedSlabs(plot, [[...bounds.min.toArray(), ...bounds.max.toArray()]]);
-  assert.ok(bounds.min.x >= -2.56 && bounds.max.x <= 2.56 && bounds.max.y <= 3.04);
-  const chunk = Math.floor(plot.at / SCENERY_CHUNK_METRES);
-  for (const tier of ['low', 'medium', 'high']) for (const c of [chunk - 1, chunk, chunk + 1]) {
-    for (const prop of detailPlan('tokyo', c, tier, true))
-      assert.equal(clashDepth(slabs, tokyoPropSlabs(prop)), 0, `${tier} ${prop.kind} at ${prop.distance}`);
-  }
-  for (const item of planTokyoStreetInfra()) assert.equal(clashDepth(slabs, tokyoInfraSlabs(item)), 0, item.piece);
-  for (const item of tokyoVendorFallbackPlan()) assert.equal(clashDepth(slabs, placedSlabs(item, TOKYO_YATAI_BOXES[item.node])), 0, item.node);
-
-  const day = lamp.material.color.r;
+  fallback.update(true, 540, -3);
+  const [root] = parent.children;
+  const shops = tokyoFallbackShops(tokyoShopPlan(layout));
+  assert.ok(root.visible);
+  assert.equal(root.children.length, 4);
+  assert.ok(root.children.every(mesh => mesh.isMesh && mesh.material.vertexColors && mesh.material.map === null));
+  assert.ok(root.children.reduce((triangles, mesh) => triangles + mesh.geometry.index.count / 3, 0) <= 300);
+  const izakaya = root.getObjectByName('Izakaya fallback lanterns and noren');
+  const konbini = root.getObjectByName('Konbini fallback glazing');
+  const angle = izakaya.rotation.x, day = konbini.material.color.r;
+  fallback.update(true, 540, -2);
+  assert.notEqual(izakaya.rotation.x, angle);
+  assert.notEqual(konbini.material.color.r, day);
+  fallback.update(true, 540, 0, true);
+  const calm = izakaya.rotation.x, calmDay = konbini.material.color.r;
+  fallback.update(true, 540, 3, true);
+  assert.equal(izakaya.rotation.x, calm);
+  assert.equal(konbini.material.color.r, calmDay);
   fallback.light(false);
-  assert.ok(lamp.material.color.r > day);
+  assert.ok(konbini.material.color.r > calmDay);
+  for (const shop of shops) {
+    const box = shop === shops[2] ? [-2.55, 0, -1.94, 2.55, 3.04, 2.27] : [-2.91, 0, -2.21, 2.91, 3.59, 2.38];
+    const slabs = placedSlabs(shop, [box]), chunk = Math.floor(shop.at / SCENERY_CHUNK_METRES);
+    for (const tier of ['low', 'medium', 'high']) for (const c of [chunk - 1, chunk, chunk + 1]) {
+      for (const prop of detailPlan('tokyo', c, tier, true))
+        assert.equal(clashDepth(slabs, tokyoPropSlabs(prop)), 0, shop.piece + ' and ' + prop.kind);
+    }
+    for (const item of planTokyoStreetInfra()) assert.equal(clashDepth(slabs, tokyoInfraSlabs(item)), 0, item.piece);
+    for (const item of tokyoVendorFallbackPlan()) assert.equal(clashDepth(slabs, placedSlabs(item, TOKYO_YATAI_BOXES[item.node])), 0, item.node);
+  }
   fallback.update(true, 4780);
-  assert.equal(box.visible, false);
+  assert.equal(root.visible, false);
   fallback.update(false, 610);
-  assert.equal(box.visible, false);
+  assert.equal(root.visible, false);
   fallback.update(true, 610);
-  assert.deepEqual(parent.children, [box]);
-  assert.ok(box.visible);
+  assert.deepEqual(parent.children, [root]);
   const disposals = [];
-  for (const resource of [body.geometry, body.material, lamp.geometry, lamp.material])
+  for (const mesh of root.children) for (const resource of [mesh.geometry, mesh.material])
     resource.addEventListener('dispose', () => disposals.push(resource));
   fallback.dispose();
   fallback.dispose();
-  assert.equal(disposals.length, 4);
+  assert.equal(disposals.length, 8);
   assert.equal(parent.children.length, 0);
 });
 
@@ -80,7 +80,7 @@ test('when only the shop GLB is missing the detailed streets leave the Koban plo
   const layer = createTokyoScenery();
   layer.attach(scene);
   layer.show(true);
-  assert.equal(layer.hasKoban, false);
+  assert.equal(layer.hasShopKit, false);
   const place = createTokyoPlacer(), pose = new Object3D(), actual = new Matrix4();
   function drawsHouseAt(house, node) {
     place(pose, house);
@@ -93,7 +93,9 @@ test('when only the shop GLB is missing the detailed streets leave the Koban plo
     }
     return false;
   }
-  const neighbor = layout.find(item => item !== plot.replaces && item.piece === plot.replaces.piece && Math.abs(item.at - plot.at) < 75);
+  const fallbackPlots = tokyoFallbackShops(tokyoShopPlan(layout)).map(shop => shop.replaces);
+  const neighbor = layout.find(item => !fallbackPlots.includes(item) && !item.highOnly &&
+    item.piece === plot.replaces.piece && Math.abs(item.at - plot.at) < 160);
   for (const [tier, node] of [['high', 'house_hip'], ['medium', 'house_hip_medium']]) {
     layer.stream(610, tier);
     assert.equal(drawsHouseAt(plot.replaces, node), false);

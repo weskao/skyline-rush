@@ -204,7 +204,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
   const flightVehicles = [player, ...rivals];
   // ×2 covers the double-traffic daily modifier. Instanced (traffic-fleet.ts): `traffic` holds poses, not meshes.
   const trafficFleet = createTrafficFleet(scene, Math.max(...Object.values(RACE_TRACKS).map(track => Math.round(36 * track.trafficDensity * 2)))), traffic = trafficFleet.cars;
-  applyCarReflections(trafficFleet.group, carEnvironment, 'outdoor'); trafficFleet.dress(carEnvironment, renderer);
+  applyCarReflections(trafficFleet.group, carEnvironment, 'outdoor'); trafficFleet.dress(carEnvironment);
   // Best-run ghost: the player's shape in one translucent material.
   const ghostCar = makeCar(CAR_STYLES.roadster);
   const ghostMaterial = new THREE.MeshBasicMaterial({ color: '#8fd3ff', transparent: true, opacity: 0.3, depthWrite: false });

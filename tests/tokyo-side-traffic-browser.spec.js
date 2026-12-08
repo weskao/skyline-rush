@@ -5,8 +5,8 @@ import { frames, hold } from './helpers/tokyo-race.js';
 
 const SHOTS = process.env.TOKYO_TRAFFIC_SHOTS;
 
-test('Tokyo draws moving side-street GLBs outside the physical traffic fleet', async ({ page, gameplayURL }) => {
-  test.setTimeout(ciTimeout(90_000));
+test('Tokyo draws multiple moving and collidable buses and taxis plus fixed roadside copies', async ({ page, gameplayURL }) => {
+  test.setTimeout(ciTimeout(120_000));
   const errors = [], files = new Set();
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => {
@@ -17,7 +17,6 @@ test('Tokyo draws moving side-street GLBs outside the physical traffic fleet', a
     if (response.ok() && /\/models\/tokyo-(bus|taxi)\//.test(pathname)) files.add(pathname.split('/').pop());
   });
   await captureHooks(page);
-  if (process.env.TOKYO_TRAFFIC_DISABLE_HMR) await page.routeWebSocket(url => url.port === new URL(gameplayURL).port, () => {});
   await page.addInitScript(() => {
     localStorage.setItem('skyline-rush-unlocked', JSON.stringify(['tokyo']));
     localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'high', preset: 'cinematic', enabled: true }));
@@ -26,56 +25,93 @@ test('Tokyo draws moving side-street GLBs outside the physical traffic fleet', a
   });
   await page.goto(`${gameplayURL}?raced=tokyo&seed=12345`, { waitUntil: 'domcontentloaded' });
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
+  await page.waitForFunction(() => window.gameScene && window.gameplay?.race.trackId === 'tokyo');
+  await page.evaluate(() => {
+    const { composer, scene } = window.gameScene, render = composer.render.bind(composer);
+    const stage = scene.getObjectByName('TrafficVehicles');
+    const positions = name => {
+      const mesh = stage.children.find(part => part.visible && part.material.name === name);
+      if (!mesh) return [];
+      return Array.from({ length: mesh.count }, (_, i) => Array.from(mesh.instanceMatrix.array.slice(i * 16 + 12, i * 16 + 15)));
+    };
+    window.tokyoTraffic = { grid: [] };
+    composer.render = (...args) => {
+      const result = render(...args), race = window.gameplay.race, observed = window.tokyoTraffic;
+      const sample = {
+        phase: race.phase, elapsed: race.elapsed, countdown: race.countdown,
+        player: race.player.distance,
+        physical: race.traffic.filter(car => car.kind).map(car => [car.kind, car.x, car.distance, !!car.body]),
+        bus: positions('bus_cabin'), taxi: positions('taxi_sign'),
+      };
+      observed.last = sample;
+      if (race.phase === 'countdown') observed.grid.push(sample);
+      if (race.phase === 'racing') observed.go ??= sample;
+      return result;
+    };
+  });
+
   await page.locator('#start-button').click();
-  await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(45_000) });
-  expect(await page.evaluate(() => {
-    const { race } = window.gameplay;
-    return { track: race.trackId, physical: race.traffic.length > 0 && race.traffic.every(car => !car.kind && !car.body) };
-  })).toEqual({ track: 'tokyo', physical: true });
+  await page.keyboard.down('ArrowUp');
+  await expect.poll(() => page.evaluate(() => !!window.tokyoTraffic.go), { timeout: ciTimeout(40_000) }).toBe(true);
+  await page.keyboard.up('ArrowUp');
+  const { grid, go } = await page.evaluate(() => window.tokyoTraffic);
+  expect(grid.length).toBeGreaterThan(2);
+  expect(grid[0].countdown).toBe(3);
+  expect(go.elapsed).toBe(0);
+  expect(go.player).toBe(grid[0].player);
+  for (const frame of grid) {
+    expect(frame.physical).toEqual(go.physical);
+    expect(frame.player).toBe(go.player);
+    expect(frame.elapsed).toBe(0);
+  }
+  for (const kind of ['bus', 'taxi']) {
+    expect(go.physical.filter(([id, , , solid]) => id === `tokyo-${kind}` && solid).length).toBeGreaterThan(1);
+    expect(go[kind].length).toBeGreaterThan(0);
+  }
+  expect(grid[0].bus[0]).not.toEqual(grid.at(-1).bus[0]);
   expect([...files].sort()).toEqual(['tokyo-bus.glb', 'tokyo-taxi.glb']);
 
-  for (const [kind, material, distance, x] of [['bus', 'bus_cabin', 590, -7], ['taxi', 'taxi_sign', 764, 8]]) {
-    await page.evaluate(({ kind, material }) => {
-      const { scene } = window.gameScene, stage = scene.getObjectByName('TrafficVehicles');
-      for (const mesh of stage.children) mesh.onBeforeRender = () => {};
-      const mesh = stage.children.find(part => part.name.startsWith(`tokyo-${kind}:`) && part.material.name === material);
-      const observed = window.tokyoTrafficDraws = { count: 0 };
-      mesh.onBeforeRender = () => {
-        if (window.gameplay.race.phase !== 'racing' || !stage.visible || !mesh.visible) return;
-        observed.count++;
-        const position = Array.from(mesh.instanceMatrix.array.slice(12, 15));
-        observed.last = position;
-        observed.first ??= position;
-      };
-    }, { kind, material });
-    await hold(page, { distance, x, speed: 0, altitude: 0 });
-    await expect.poll(() => page.evaluate(() => {
-      const { count, first, last } = window.tokyoTrafficDraws;
-      return count > 2 && first.some((value, index) => Math.abs(value - last[index]) > .05);
-    }), { timeout: ciTimeout(12_000) }).toBe(true);
-    await frames(page, 18);
-    const observed = await page.evaluate(kind => {
-      const { renderer, scene } = window.gameScene;
-      const stage = scene.getObjectByName('TrafficVehicles');
-      const meshes = stage.children.filter(mesh => mesh.visible && mesh.name.startsWith(`tokyo-${kind}:`));
-      return {
-        gl: !renderer.getContext().isContextLost() && renderer.info.render.calls > 0,
-        batches: meshes.length,
-        count: Math.max(...meshes.map(mesh => mesh.count)),
-        triangles: meshes.reduce((total, { geometry }) => total + (geometry.index?.count ?? geometry.attributes.position.count) / 3, 0),
-        samples: window.tokyoTrafficDraws.count,
-      };
-    }, kind);
-    expect(observed.gl).toBe(true);
-    expect(observed.count).toBe(1);
-    expect(observed.batches).toBeLessThanOrEqual(kind === 'bus' ? 15 : 10);
-    expect(observed.samples).toBeGreaterThan(2);
-    if (SHOTS) {
-      await expect(page.locator('#countdown')).toBeHidden();
-      await page.screenshot({ path: `${SHOTS}/tokyo-side-street-${kind}.png` });
-      console.log(kind, JSON.stringify(observed));
-    }
+  for (const [kind, station, x] of [['bus', 590, -7], ['taxi', 764, 8]]) {
+    await page.evaluate(({ station, x }) => {
+      const { race } = window.gameplay;
+      race.rivals = [];
+      const local = ['tokyo-bus', 'tokyo-taxi'].flatMap(kind => race.traffic.filter(car => car.kind === kind).slice(0, 2));
+      race.traffic = local;
+      local.forEach((car, i) => Object.assign(car, {
+        distance: station + 25 + i * 18, x: [-5, 1, 4, -1][i], homeX: [-5, 1, 4, -1][i],
+        speed: 23, cruise: 23, altitude: 0,
+      }));
+    }, { station, x });
+    await hold(page, { distance: station, x, speed: 0, altitude: 0 });
+    await expect.poll(() => page.evaluate(kind => window.tokyoTraffic.last[kind].length, kind)).toBe(3);
+    await frames(page, 8);
+    const before = await page.evaluate(kind => window.tokyoTraffic.last[kind], kind);
+    await frames(page, 12);
+    const after = await page.evaluate(kind => window.tokyoTraffic.last[kind], kind);
+    expect(after.slice(0, 2)).not.toEqual(before.slice(0, 2));
+    expect(after[2]).toEqual(before[2]);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/tokyo-traffic-${kind}.png` });
   }
+
   await page.evaluate(() => cancelAnimationFrame(window.deckPin));
+  for (const kind of ['bus', 'taxi']) {
+    await page.evaluate(kind => {
+      const { race } = window.gameplay, target = race.traffic.find(car => car.kind === `tokyo-${kind}`);
+      race.traffic.forEach((car, i) => Object.assign(car, {
+        distance: car === target ? 575 : 900 + i * 30, x: 2.5, homeX: 2.5,
+        speed: 24, cruise: 24, altitude: 0, cooldown: 0,
+      }));
+      Object.assign(race.player, {
+        distance: target.distance - target.body.rear - 3.2, x: 2.5, speed: 40,
+        altitude: 0, verticalSpeed: 0, cooldown: 0, impact: undefined,
+      });
+      window.contactCount = race.player.collisions;
+    }, kind);
+    await page.keyboard.down('ArrowUp');
+    await expect.poll(() => page.evaluate(() => window.gameplay.race.player.collisions > window.contactCount)).toBe(true);
+    await page.keyboard.up('ArrowUp');
+    expect(await page.evaluate(() => window.gameplay.race.player.impact?.kind)).toBe('vehicle');
+  }
+  expect(await page.evaluate(() => !window.gameScene.renderer.getContext().isContextLost())).toBe(true);
   expect(errors).toEqual([]);
 });

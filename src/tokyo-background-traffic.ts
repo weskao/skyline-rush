@@ -42,7 +42,7 @@ export function createTokyoBackgroundTraffic(layer: Object3D, vehicles?: Vehicle
       distance = station;
     },
     draw(): void {
-      if (!visible || !vehicles) return;
+      if (!visible || !vehicles || !layer.parent?.visible) return;
       layer.updateWorldMatrix(true, false);
       for (const spot of spots) {
         if (distance <= spot.at - AHEAD || distance >= spot.at + BEHIND) continue;

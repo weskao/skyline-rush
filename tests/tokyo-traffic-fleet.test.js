@@ -1,4 +1,4 @@
-// The two side-street vehicles use a separate instanced stage and shipped GLBs.
+// Moving and parked Tokyo vehicles share the shipped GLBs and instanced pool.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -40,16 +40,31 @@ const geometryBox = geometry => {
 const boxOf = meshes => meshes.reduce((box, mesh) => box.union(geometryBox(mesh.geometry)), new THREE.Box3());
 const near = (actual, expected, tolerance, label) => assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: ${actual} vs ${expected}`);
 
-test('only a standard Tokyo race shows the background traffic stage', async () => {
-  const source = disk(), fleet = createTokyoBackgroundTraffic(new THREE.Scene(), { baseUrl: BASE, fetch: source.fetch });
-  await fleet.prefetch('coast', 'high');
-  fleet.update('coast', 630, 'high', 1, false, false);
-  assert.equal(fleet.group.visible, false);
-  fleet.update('tokyo', 630, 'high', 1, false, true);
-  assert.equal(fleet.group.visible, false);
-  fleet.update('tokyo', 0, 'high', 1, false, false);
-  assert.equal(fleet.group.visible, false);
+function parking(source = disk()) {
+  const scene = new THREE.Scene(), world = new THREE.Group(), layer = new THREE.Group();
+  scene.add(world); world.add(layer);
+  const fleet = createTrafficVehiclePool(scene, 2, { baseUrl: BASE, fetch: source.fetch });
+  const stage = createTokyoBackgroundTraffic(layer, fleet);
+  const render = (id, at, endless = false) => {
+    stage.update(id, at, endless); fleet.begin('high'); stage.draw(); fleet.end();
+  };
+  return { stage, render, fleet, world };
+}
+
+test('roadside copies never appear on another track, Endless, or after the World Tour scene is hidden', async () => {
+  const source = disk(), { stage, render, fleet, world } = parking(source);
+  await stage.prefetch('coast', 'high');
+  for (const [id, at, endless] of [['coast', 630, false], ['tokyo', 630, true], ['tokyo', 0, false]]) {
+    render(id, at, endless);
+    assert.ok(!fleet.group.children.some(mesh => mesh.visible));
+  }
   assert.deepEqual(source.calls, []);
+  await stage.prefetch('tokyo', 'high');
+  render('tokyo', 630);
+  assert.ok(fleet.group.children.some(mesh => mesh.visible));
+  world.visible = false;
+  fleet.begin('high'); stage.draw(); fleet.end();
+  assert.ok(!fleet.group.children.some(mesh => mesh.visible));
 });
 
 for (const vehicle of Object.values(TRAFFIC_VEHICLES)) test(`${vehicle.id}: the stand-in is built from the definition and stands on its tyres`, async () => {
@@ -173,54 +188,34 @@ const vehicleMatrix = (fleet, id, material) => {
   return matrix;
 };
 
-test('the prefetched decorative vehicles move on the first countdown frame and across GO', async () => {
-  const source = disk(), stage = createTokyoBackgroundTraffic(new THREE.Scene(), { baseUrl: BASE, fetch: source.fetch });
-  const parts = [['tokyo-bus', 'bus_paint'], ['tokyo-taxi', 'taxi_paint']];
-  const frame = time => {
-    stage.update('tokyo', 635, 'high', time, false, false);
-    return parts.map(([id, material]) => new THREE.Vector3().setFromMatrixPosition(vehicleMatrix(stage, id, material)));
-  };
-  await stage.prefetch('tokyo', 'high');
-  for (const start of [-3, -.016, 0]) {
-    const from = frame(start), to = frame(start + .016);
-    for (const [index, position] of from.entries()) {
-      assert.ok(position.distanceTo(to[index]) > .005, 'motion already advances');
-      assert.ok(position.distanceTo(to[index]) < .05, 'no warp during countdown or at GO');
-    }
-  }
-  assert.equal(source.calls.length, 2, 'both models were ready for their first visible pose');
-  frame(0);
-  stage.update('tokyo', 635, 'high', 0, true, false);
-  const calm = vehicleMatrix(stage, ...parts[0]).toArray();
-  const localUp = new THREE.Vector3().setFromMatrixColumn(new THREE.Matrix4().fromArray(calm), 1);
-  near(localUp.y, 1, 1e-6, 'reduced motion removes chassis pitch');
-  stage.update('tokyo', 635, 'high', 14, true, false);
-  assert.deepEqual(vehicleMatrix(stage, ...parts[0]).toArray(), calm);
-});
-
-test('every wheel and lamp stays inside the paved side-street envelope through the whole loop', async () => {
-  const stage = createTokyoBackgroundTraffic(new THREE.Scene(), { baseUrl: BASE, fetch: disk().fetch });
+test('the GLB tyres and lamps stay within the fixed paved bays', async () => {
+  const { stage, render, fleet, world } = parking();
   const matrix = new THREE.Matrix4(), point = new THREE.Vector3();
   await stage.prefetch('tokyo', 'high');
-  for (const [id, at, side] of [['tokyo-bus', 632, -1], ['tokyo-taxi', 788, 1]]) {
+  for (const [id, name, at, side] of [['tokyo-bus', 'bus_paint', 632, -1], ['tokyo-taxi', 'taxi_paint', 788, 1]]) {
     const { point: centre, right, forward } = trackFrame('tokyo', at, true);
     const cross = new THREE.Vector3().fromArray(right).multiplyScalar(side), ahead = new THREE.Vector3().fromArray(forward);
-    for (let time = -3; time <= 37; time += .2) {
-      stage.update('tokyo', at, 'high', time, false, false);
-      const meshes = drawnOf(stage, id);
-      assert.ok(meshes.length && meshes.length <= 15);
-      for (const mesh of meshes) {
-        mesh.getMatrixAt(0, matrix);
-        const { min, max } = geometryBox(mesh.geometry);
-        for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) {
-          point.set(x, y, z).applyMatrix4(matrix).sub(centre);
-          assert.ok(point.dot(cross) > 15 && point.dot(cross) < 48, `${id} lateral envelope at ${time}`);
-          assert.ok(Math.abs(point.dot(ahead)) < 7, `${id} stays inside the mouth at ${time}`);
-        }
+    render('tokyo', at);
+    const meshes = drawnOf(fleet, id), parked = vehicleMatrix(fleet, id, name);
+    assert.ok(meshes.length > 0 && meshes.length <= 15);
+    for (const mesh of meshes) {
+      assert.equal(mesh.count, 1);
+      mesh.getMatrixAt(0, matrix);
+      const { min, max } = geometryBox(mesh.geometry);
+      for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) {
+        point.set(x, y, z).applyMatrix4(matrix).sub(centre);
+        assert.ok(point.dot(cross) > 15 && point.dot(cross) < 48, id);
+        assert.ok(Math.abs(point.dot(ahead)) < 7, id);
       }
     }
+    render('tokyo', at + 15);
+    assert.deepEqual(vehicleMatrix(fleet, id, name).toArray(), parked.toArray());
+    world.position.x = 4;
+    render('tokyo', at + 15);
+    near(vehicleMatrix(fleet, id, name).elements[12], parked.elements[12] + 4, 1e-4, 'inherits parent offset');
+    world.position.x = 0;
   }
-  stage.dispose();
+  fleet.dispose();
 });
 
 test('bus hits the authored axle pivots while suspension and a direction lamp animate independently', async () => {

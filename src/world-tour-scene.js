@@ -288,7 +288,7 @@ export function createWorldTourScene(scene,vehicles){
       },
       detachKit: detachTokyo, infra: motion.infra, traffic: motion.traffic,
       show(on, sunny) {
-        motion.koban.light(sunny); if (!tokyo) return;
+        motion.shopFallback.light(sunny); if (!tokyo) return;
         const previous = tokyo.active;
         tokyo.show(on, sunny);
         if (previous !== tokyo.active) { clearChunks(); cachedOrigin = null; }
@@ -321,7 +321,7 @@ export function createWorldTourScene(scene,vehicles){
         branchRoad.group.position.copy(sceneryLayer.position);
       }
       streamScenery(id,distance,quality,sections);
-      motion.update(id,distance,quality,time,reducedMotion,endless,!!tokyo?.active,seed,tokyo?.hasKoban);
+      motion.update(id,distance,quality,time,reducedMotion,endless,!!tokyo?.active,seed,tokyo?.hasShopKit);
       if (tokyo?.active) { tokyo.root.position.copy(sceneryLayer.position); tokyo.stream(distance,quality,time,seed,reducedMotion); }
       const tunnel=sections.find(s=>s.type==='boost-tunnel' && Math.abs(distance-(s.from+s.to)/2)<(id==='tokyo'?1300:1500));
       const rebuild=cachedOrigin!==origin||cachedQuality!==quality||cachedTunnel!==tunnel?.from;

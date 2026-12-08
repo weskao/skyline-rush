@@ -96,4 +96,4 @@ The AI turnaround supplies proportions and details. The real-bus scale prior rec
 
 ## TARGET
 
-Three.js, Meshopt-compressed GLB. The traffic asset uses a project budget of 6,000 triangles and 120,000 bytes per export, with zero texture bytes. Medium through Ultra use the 5,056-triangle full model. Low uses the 3,890-triangle LOD. The normal race shows one decorative bus moving in Tokyo's left side street, outside the playable road and physical traffic. A 3.296 m bus 25 m away at a 60° vertical field of view spans about 100 px in a 900 px frame on level ground, as an illustrative projection.
+Three.js, Meshopt-compressed GLB. The traffic asset uses a project budget of 6,000 triangles and 120,000 bytes per export, with zero texture bytes. Medium through Ultra use the 5,056-triangle full model. Low uses the 3,890-triangle LOD. Tokyo's live traffic can include several collidable buses. A separate parked copy uses the paved left-side bay. A 3.296 m bus 25 m away at a 60° vertical field of view spans about 100 px in a 900 px frame on level ground, as an illustrative projection.
