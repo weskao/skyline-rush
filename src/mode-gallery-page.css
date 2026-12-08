@@ -7,7 +7,7 @@
   --gallery-gap: clamp(8px, 1.25vw, 20px);
   --gallery-cut: polygon(11px 0, 100% 0, 100% calc(100% - 11px), calc(100% - 11px) 100%, 0 100%, 0 11px);
   --gallery-rim: linear-gradient(145deg, #a8c9df, #56758e 44%, #2b455c 72%, #95adbd);
-  --gallery-rim-active: linear-gradient(145deg, #ffecad, #ffad52 44%, #ad542d 72%, #ffd08d);
+  --gallery-rim-active: linear-gradient(154deg, #ffedc2, #ffab58 27%, #eb7536 55%, #9d4926 80%, #ffe5a7);
   --gallery-steel: linear-gradient(146deg, #2c485f, #1b3046 62%, #101e2e);
   --gallery-steel-hover: linear-gradient(146deg, #3c6079, #244667 58%, #142d43);
   --gallery-feature: clamp(208px, 38vh, 382px);
@@ -134,9 +134,6 @@ body[data-mode-gallery-open]::after {
 #lobby-mode-options #mode-gallery-done {
   justify-self: end; white-space: nowrap;
   padding-inline: var(--ui-label-inline); font: 800 clamp(13px, 1.2vw, 15px)/1.15 system-ui, sans-serif;
-  border: 1px solid #ffc797; border-radius: 8px 3px 8px 3px;
-  background: linear-gradient(155deg, #ffc075, #f3915c 57%, #ca6c42);
-  color: #19110d; box-shadow: inset 0 1px #ffe3b6, 0 3px #6e3d2d;
 }
 #lobby-mode-options .mode-gallery-description {
   display: block; margin: 0; padding: 9px 12px;
@@ -164,7 +161,7 @@ body[data-mode-gallery-open]::after {
   min-height: 58px; min-width: 0; padding: 6px 12px;
   border: 1px solid transparent; border-radius: 0;
   background: transparent; box-shadow: none;
-  color: #f2f8ff; font-size: clamp(14px, 1.4vw, 19px);
+  color: #f2f8ff; font-size: clamp(15px, 1.55vw, 20px);
   line-height: 1.2; font-weight: 750; text-align: start; overflow-wrap: anywhere;
 }
 #mode-gallery-catalog > button[data-race-mode]::before,
@@ -193,7 +190,7 @@ body[data-mode-gallery-open]::after {
   text-shadow: 0 2px 4px #020912;
 }
 #mode-gallery-catalog > button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]) {
-  --gallery-face: linear-gradient(180deg, #0a16295c, transparent 36%, #08162230 59%, #09121fe8 88%);
+  --gallery-face: linear-gradient(180deg, #071322b8 0%, #08122060 27%, transparent 42%, #08162230 59%, #09121fe8 88%);
   --gallery-photo: var(--mode-poster, linear-gradient(145deg, #21394d, #122135));
   --gallery-photo-y: 48%;
 }
@@ -209,8 +206,8 @@ body[data-mode-gallery-open]::after {
   body:not([data-fold-axis]) #mode-gallery-catalog > button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]) {
     grid-template-rows: 40px auto;
     align-content: start; align-items: start; row-gap: 5px;
-    padding: clamp(17px, 2.25vh, 24px) clamp(16px, 2.3vw, 38px) 12px;
-    font-size: clamp(18px, 2.1vw, 34px);
+    padding: clamp(17px, 2.25vh, 24px) clamp(16px, 1.8vw, 32px) 12px;
+    font-size: clamp(20px, 2.35vw, 36px);
     line-height: 1.1;
     & > span:last-child { max-inline-size: 100%; text-wrap: balance; }
   }
@@ -221,7 +218,17 @@ body[data-mode-gallery-open]::after {
   #mode-gallery-catalog > button[data-race-mode="elimination"] { --mode-poster: url('/feature-assets/race-lobby/featured-elimination@3x.webp'); }
 }
 @media (forced-colors: none) {
-  #lobby-mode-options .mode-glyph[data-decoded] img { visibility: visible; }
+  /* The 120px masters still paint at 40px. Put the contrast under the
+     silhouette, not in a second button or a larger interpolated image. */
+  #mode-gallery-catalog > button .mode-glyph {
+    background: radial-gradient(ellipse, #0a1425df 18%, #0a142588 48%, transparent 73%);
+  }
+  #mode-gallery-catalog > button[aria-pressed="true"] .mode-glyph {
+    background: radial-gradient(ellipse, #80512e8c, #201629b6 54%, transparent 74%);
+  }
+  #lobby-mode-options .mode-glyph[data-decoded] img {
+    visibility: visible; filter: brightness(1.16) contrast(1.09) drop-shadow(0 1px 2px #02070e);
+  }
   #lobby-mode-options .mode-glyph[data-decoded] svg { visibility: hidden; }
 }
 @media (max-width: 1049px), (pointer: coarse) {
@@ -231,7 +238,7 @@ body[data-mode-gallery-open]::after {
     --mode-poster: linear-gradient(140deg, #152b3d, var(--mode-tint));
     --gallery-cut: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
     align-content: center; padding: 5px clamp(5px, 1.5vw, 12px);
-    font-size: clamp(13px, 2.6vw, 24px);
+    font-size: clamp(14px, 2.6vw, 24px);
   }
   #mode-gallery-catalog > button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]):not([aria-pressed="true"]) { --gallery-rim: linear-gradient(145deg, var(--mode-edge), #527888 64%, #90a6bb); }
 
@@ -259,12 +266,12 @@ body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #lobby-mode-
 @media (orientation: portrait) and (pointer: coarse), (max-width: 1050px) and (orientation: portrait) {
   #mode-gallery-catalog > button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]) {
     display: grid; grid-template-columns: 40px minmax(0, 1fr); min-height: 60px; justify-items: start;
-    align-content: center; text-align: start; padding: 6px 12px; font-size: 16px;
+    align-content: center; text-align: start; padding: 6px 12px; font-size: 18px;
   }
 }
 body[data-fold-axis] #mode-gallery-catalog > button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]) {
   grid-template-columns: 40px minmax(0, 1fr); min-height: 57px; justify-items: start;
-  align-content: center; text-align: start; padding: 5px 12px; font-size: 15px;
+  align-content: center; text-align: start; padding: 5px 12px; font-size: 16px;
 }
 @media (hover: hover) and (pointer: fine) {
   #mode-gallery-catalog > button[data-race-mode]:not(:disabled, [aria-pressed="true"]):hover {
@@ -272,7 +279,6 @@ body[data-fold-axis] #mode-gallery-catalog > button:is([data-race-mode="classic"
     --gallery-steel: var(--gallery-steel-hover);
   }
   #mode-gallery-catalog > button[data-race-mode]:not(:disabled):hover::after { filter: brightness(1.18); }
-  #lobby-mode-options #mode-gallery-done:hover { border-color: #fff0d3; filter: brightness(1.12); }
 }
 /* A short dash across the enamel and a concurrent warm rim pass feel like
    a race selection, without moving the card or drawing an exterior frame. */

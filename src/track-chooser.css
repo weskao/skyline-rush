@@ -103,9 +103,7 @@ body[data-fold-axis] #track-chooser.track-chooser {
   font: 800 clamp(22px, 3vw, 34px)/1.1 'Barlow Condensed', system-ui, sans-serif;
   overflow-wrap: anywhere;
 }
-#track-choose-close { order: -1; --panel-nav-shape: var(--panel-nav-back-shape); }
-#track-choose-close .panel-nav-button__close { display: none; }
-#track-choose-close .panel-nav-button__back { display: inline-grid; }
+#track-choose-close { order: -1; }
 
 .track-chooser .track-select {
   display: grid;

@@ -10,7 +10,7 @@ import PanelNavButton from './PanelNavButton.vue';
       <span class="mode-gallery-kicker" aria-hidden="true" data-i18n="mode.heading">GAME MODE</span>
       <h2 id="mode-gallery-title" data-i18n="mode.galleryTitle">Choose a game mode</h2>
     </div>
-    <button id="mode-gallery-done" type="button"><MotorsportArtIcon class="mode-done-art" name="done" fallback="✓" /><span data-i18n="mode.galleryDone">Done</span></button>
+    <button id="mode-gallery-done" class="race-gallery-primary" type="button"><MotorsportArtIcon class="mode-done-art" name="done" fallback="✓" /><span data-i18n="mode.galleryDone">Done</span></button>
   </header>
 </template>
 

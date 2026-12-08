@@ -40,3 +40,4 @@ watch(modeGalleryVisible, visible => {
 </template>
 
 <style src="./mode-gallery-page.css"></style>
+<style src="./race-gallery-finish.css"></style>
