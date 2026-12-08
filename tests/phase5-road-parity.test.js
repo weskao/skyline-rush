@@ -43,3 +43,36 @@ test('Phase 5 World Tour ribbon and physics centreline agree for five tracks and
     }
   }finally{visual.dispose();}
 });
+
+test('Tokyo keeps road paint on the asphalt, clears the crossing and carries the edge lines past the finish', () => {
+  const scene = new THREE.Scene(), visual = createWorldTourScene(scene);
+  const root = scene.getObjectByName('World Tour authored scenery');
+  const crossing = root.getObjectByName('Tokyo scramble crossing');
+  const ray = new THREE.Raycaster();
+  const down = new THREE.Vector3(0, -1, 0);
+  try {
+    for (const quality of ['low', 'medium', 'high']) {
+      for (const [distance, at, lateral, painted] of [
+        [648, 704, 0, false],
+        [3480, 3514, -11.55, true],
+        [9960, 10050, 11.55, true],
+      ]) {
+        visual.update('tokyo', distance, quality, RACE_TRACKS.tokyo.sections, 0, true);
+        scene.updateMatrixWorld(true);
+        ray.set(new THREE.Vector3(...trackLocalPosition('tokyo', at, lateral, 1, distance, at > 10000)), down);
+        const paint = root.children.filter(mesh => mesh.visible && mesh !== crossing &&
+          (mesh.material === crossing.material || mesh.name === 'Tokyo lane and edge paint'));
+        const surface = ray.intersectObject(visual.road, false)[0];
+        assert.ok(surface, `${at}m: the painted point lands on the course mesh`);
+        const hit = ray.intersectObjects(paint, false)[0];
+        if (painted) {
+          assert.ok(hit && Math.abs(hit.point.y - surface.point.y) < .04, `${quality} at ${at}m: edge paint lies flush with asphalt`);
+        } else {
+          assert.ok(!hit, `${quality} at ${at}m: lane paint stays out of the scramble`);
+        }
+      }
+    }
+  } finally {
+    visual.dispose();
+  }
+});
