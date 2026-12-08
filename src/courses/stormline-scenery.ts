@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { STORMLINE_MEGACITY, type Point3 } from './stormline-megacity.ts';
 import { stormlineSubstationAnchors, stormlineSubstationParts, stormlineYardReplacesTower } from './stormline-substation.ts';
 import { stormlineRoadLength } from './stormline-course-graph.ts';
+import { addStormlineFacade } from './stormline-facade.ts';
 
 /** The graph integrator supplies the SAME canonical road frame used for physics, AI and cameras. */
 export interface CourseRoadFrame {
@@ -41,7 +42,8 @@ function addWetReflections(material: THREE.MeshStandardMaterial, stormFlash?: { 
 
 /** One streamable segment; add its group to the EXISTING world.js scene and dispose on eviction. */
 export function createStormlineChunk(edgeId: string, startS: number, endS: number,
-  sample: RoadSampler, quality: Quality, stormFlash?: { value: number }) {
+  sample: RoadSampler, quality: Quality, stormFlash?: { value: number },
+  facadeEnabled = { value: 1 }) {
   const edge = STORMLINE_MEGACITY.edges.find(item => item.id === edgeId);
   if (!edge) throw new Error(`Unknown Stormline edge ${edgeId}`);
   // Chunk boundaries use the SAME smooth arc-length metres as the canonical road sampler.
@@ -224,6 +226,11 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     if (parts.length) glassMat.color.set(0xffffff); // one batch: tint normal towers back to their exact original colour
     const buildings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), glassMat, towers.length + parts.length);
     buildings.name = `stormline:buildings:${edgeId}`;
+    const facade = quality !== 'low' && towers.length > 0 ? new Float32Array(buildings.count * 3) : undefined;
+    if (facade) {
+      buildings.geometry.setAttribute('atlasStormFacade', new THREE.InstancedBufferAttribute(facade, 3));
+      addStormlineFacade(glassMat, facadeEnabled);
+    }
     const dummy = new THREE.Object3D(), color = new THREE.Color();
     for (const [i, {s,index,side}] of towers.entries()) {
       const p = sample(edgeId, s);
@@ -232,6 +239,11 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
       const pos = v3(p.point).addScaledVector(v3(p.right), setback * side);
       dummy.position.set(pos.x, height / 2, pos.z);
       dummy.scale.set(16 + hash(index + 2) * 20, height, 18 + hash(index + 5) * 18);
+      if (facade) {
+        facade[i*3] = Math.max(4, Math.round(dummy.scale.x / 3.6));
+        facade[i*3+1] = Math.max(8, Math.round(height / 4.3));
+        facade[i*3+2] = .01 + hash(index + 17) * .98;
+      }
       dummy.updateMatrix(); buildings.setMatrixAt(i, dummy.matrix);
       color.setHex(index % 5 === 0 ? 0x304477 : 0x172443);
       buildings.setColorAt(i, parts.length ? color.multiply(towerTint) : color);

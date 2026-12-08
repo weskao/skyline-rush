@@ -39,7 +39,7 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
   const chunks: { group: THREE.Object3D; x: number; z: number; radius: number }[] = [];
   const disposers: (() => void)[] = [];
   const yardLods: ((low: boolean) => void)[] = [];
-  const flash = { value: 0 };
+  const flash = { value: 0 }, facadeEnabled = { value: 1 };
   const anchor = stormlineFrame(STORMLINE_TRACK.length - 265);
   const boltX = anchor.point.x - anchor.right[0] * 68;
   const boltZ = anchor.point.z - anchor.right[2] * 68;
@@ -50,7 +50,7 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
     const length = edgeLength(edgeId);
     for (let from = 0; from < length; from += CHUNK) {
       const chunk = createStormlineChunk(edgeId, from, Math.min(length, from + CHUNK), sampleStormlineRoad, 'medium',
-        edgeId === 'final-interchange' || edgeId === 'skyline-finish' ? flash : undefined);
+        edgeId === 'final-interchange' || edgeId === 'skyline-finish' ? flash : undefined, facadeEnabled);
       // Authored hazards are not colliders in the shared 1D engine: hide them so no car drives through a barrier.
       chunk.group.traverse(object => { if (object.name.startsWith('stormline:hazard:')) object.visible = false; });
       const c = stormlineFrame(offset + Math.min(length, from + CHUNK / 2)).point;
@@ -117,6 +117,7 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
       const low = quality === 'low';
       if (low !== lowYards) {
         lowYards = low;
+        facadeEnabled.value = low ? 0 : 1;
         for (const apply of yardLods) apply(low);
       }
       const { point: p, forward: f } = stormlineFrame(distance);
