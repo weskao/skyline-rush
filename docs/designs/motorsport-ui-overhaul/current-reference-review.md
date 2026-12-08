@@ -389,3 +389,16 @@ the interface. Start keeps its solid amber accent. The Garage **NEW** tag stays
 in its original top-right corner, above the face. Browsers without backdrop
 filter and environments requesting reduced transparency keep a stronger
 high-contrast face; forced colors keep the native focus and control states.
+
+The Start bevel, amber face and left-hand checkerboard inlay now use the
+same paint in every layout. Breakpoints continue to size its label, touch
+target and surrounding space without swapping the background. Fine pointers
+get a clearly lit inset rim on the same Home control family; touch keeps
+pressed-state feedback and keyboard focus remains distinct. The actual
+track art, mode, daily state and Garage **NEW** treatment are unchanged.
+
+The Garage, Progress and Practice shortcuts stack their 3× illustrated
+icons above the labels like the portrait reference. The native 72px asset
+draws at 24 CSS px in roomy layouts and 18–20 CSS px in compact layouts;
+touch targets, labels, the car photo and the Garage NEW badge retain their
+existing behavior.

@@ -70,8 +70,7 @@ for (const { name, viewport, locale, axis, panes } of namedViewports) {
       }
       const checkerInlay = await start.evaluate(el =>
         getComputedStyle(el, '::after').backgroundImage.includes('repeating-conic-gradient('));
-      expect(checkerInlay, 'the reference checker inlay is limited to handheld Home').toBe(
-        name.startsWith('phone-') || name.startsWith('fold-'));
+      expect(checkerInlay, 'every viewport uses the same Start checker inlay').toBe(true);
       expect(await start.evaluate(el => {
         const box = el.getBoundingClientRect(), cs = getComputedStyle(el, '::before');
         return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)) &&
@@ -108,6 +107,18 @@ for (const { name, viewport, locale, axis, panes } of namedViewports) {
       });
       expect(family.hasSharedPaint).toBe(true);
       expect(family.skin).toHaveLength(3);
+      for (const action of await page.locator('#intro .intro-actions :is(.garage-button, .history-button, .practice-button)').all()) {
+        const glyph = action.locator('.lobby-action-art');
+        const label = action.locator('[data-i18n]');
+        await expect.poll(() => glyph.evaluate(el => el.naturalWidth)).toBe(72);
+        const [buttonBox, glyphBox, labelBox] = await Promise.all([action.boundingBox(), glyph.boundingBox(), label.boundingBox()]);
+        expect(buttonBox.height).toBeGreaterThanOrEqual(44);
+        expect(glyphBox.height).toBeGreaterThanOrEqual(16);
+        expect(glyphBox.height).toBeLessThanOrEqual(24);
+        expect(glyphBox.y + glyphBox.height, 'icon is above the label').toBeLessThanOrEqual(labelBox.y + 1);
+        expect(Math.abs(glyphBox.x + glyphBox.width / 2 - (buttonBox.x + buttonBox.width / 2))).toBeLessThanOrEqual(2);
+        expect(labelBox.y + labelBox.height).toBeLessThanOrEqual(buttonBox.y + buttonBox.height - 2);
+      }
       for (const { rim, radius, face, inline } of family.skin) {
         expect([rim, radius, face]).toEqual([family.skin[0].rim, family.skin[0].radius, family.skin[0].face]);
         if (inline) expect(inline).toBeGreaterThanOrEqual(44);
@@ -141,6 +152,31 @@ for (const { name, viewport, locale, axis, panes } of namedViewports) {
         await expect(fallback).toHaveCSS('backdrop-filter', 'none');
         await expect(fallback.locator('.garage-new-tag')).toBeVisible();
         await media.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+      }
+      if (name === 'desktop') {
+        const actionFaces = [
+          ['#lobby-tracks-toggle', '.lobby-race-heading'],
+          ['#lobby-modes-toggle', '#lobby-modes-toggle'],
+          ['#garage-button', '#garage-button'],
+          ['#intro .history-button', '#intro .history-button'],
+          ['#practice-button', '#practice-button'],
+          ['#daily-card-open', '#daily-card'],
+        ];
+        for (const [action, face] of actionFaces) {
+          const button = page.locator(action);
+          const skin = page.locator(face);
+          const before = await button.boundingBox();
+          const resting = await skin.evaluate(el => getComputedStyle(el).boxShadow);
+          await button.hover();
+          await expect.poll(() => skin.evaluate(el => getComputedStyle(el).boxShadow), { message: action }).not.toBe(resting);
+          expect(await button.boundingBox(), action + ' keeps its hit area').toEqual(before);
+          await page.mouse.move(viewport.width / 2, viewport.height / 2);
+        }
+        const startBox = await start.boundingBox();
+        await start.hover();
+        await expect.poll(() => start.evaluate(el => getComputedStyle(el, '::after').filter)).toContain('brightness');
+        expect(await start.boundingBox()).toEqual(startBox);
+        await page.mouse.move(viewport.width / 2, viewport.height / 2);
       }
       await start.focus();
       await expect(start).toBeFocused();

@@ -9,7 +9,7 @@
     border: 0; border-radius: 0; background: transparent; box-shadow: none;
     color: #fff8ec;
     font-size: clamp(23px, 5.2vw, 31px); font-weight: 850;
-    filter: drop-shadow(0 1px 4px #f87c2970);
+    filter: drop-shadow(0 1px 2px #ffe3a460) drop-shadow(0 3px 5px #e5520074);
     text-shadow: 0 2px 2px #541804;
   }
   body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled)::before,
@@ -20,14 +20,18 @@
   body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled)::before {
     inset: 0;
     clip-path: var(--start-outline);
-    background: linear-gradient(180deg, #fff1b8 0%, #ffb03a 21%, #ff7a16 54%, #8c2608 88%, #ec5a06 96%, #ffb951);
+    background: linear-gradient(180deg, #fff4cf 0%, #ffda76 15%, #ffaa28 48%, #993004 81%, #ff6d0c 93%, #ffc065);
   }
   body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled)::after {
     inset: 2px 3px 5px;
     clip-path: var(--start-face);
+    /* One Start face across viewports. Match the checkered inlay on the left
+       without placing the motif under the label or outside the button. */
     background:
-      linear-gradient(180deg, #fff1bd9c, #ff861115 18%, transparent 63%, #651605aa 100%),
-      linear-gradient(112deg, #ff6d05 0%, #b33b06 22%, #963005 50%, #bd4007 72%, #ec6404 91%, #f99117);
+      linear-gradient(180deg, #fff0b870 0%, #ffc05b09 22%, transparent 56%, #7719009e 100%),
+      linear-gradient(90deg, transparent 4%, #c04500a8 13%, #b73c00 25%, #b33800 71%, #e96a05 100%),
+      repeating-conic-gradient(from 0deg, #fb881a7d 0% 25%, #711a123d 0% 50%) left center / 22px 20px,
+      linear-gradient(138deg, #ff8f13, #c74303 62%, #ac3502);
   }
   body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) > span {
     /* Do not clip glyph overhang on the native button label; the actual
@@ -480,64 +484,6 @@ body.airflow-active[data-phase="ready"] #intro #start-button > span { line-heigh
       color: currentColor;
     }
   }
-  @media (hover: hover) and (pointer: fine) {
-    body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact {
-      & .intro-actions :is(.garage-button, .history-button, .practice-button):hover:not(:disabled),
-      & #lobby-modes-toggle:hover:not(:disabled) { border-color: #a9cbdf; }
-      & #daily-card .daily-card-start:hover:not(:disabled) { border-color: #ffd6ac; }
-    }
-  }
-}
-
-/* Handheld showroom buttons: carve the light into the real face of each
-   control. Keep the rectangular hit areas, photographs and existing focus. */
-@media (max-width: 760px), (max-width: 1000px) and (max-height: 550px) and (pointer: coarse) {
-  @media (forced-colors: none) {
-    body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact {
-      --home-action-rim: #8195a6;
-      --home-action-rim-deep: #30475b;
-      --home-action-radius: 9px;
-      --home-action-steel: linear-gradient(162deg, #35495b 0%, #263849 13%, #142332 45%, #101c2a 78%, #213143 100%);
-      --home-action-light: inset 0 1px #ebf7ff63, inset 0 -3px #050b13b8, 0 2px 4px #0207109c;
-      --home-start-halo: drop-shadow(0 1px 2px #ffe3a460) drop-shadow(0 3px 5px #e5520074);
-      --home-start-shine: 22%;
-      @media (orientation: landscape) and (max-height: 550px) {
-        --home-action-light: inset 0 1px #ebf7ff63, inset 0 -2px #050b13b8, 0 1px 3px #0207109c;
-        --home-start-halo: drop-shadow(0 1px 2px #ffe3a450) drop-shadow(0 2px 3px #e5520066);
-        --home-start-shine: 16%;
-      }
-
-      & .lobby-race-heading { border-block-start-color: #a3b7c5; }
-      & #lobby-tracks-toggle > span {
-        background: linear-gradient(162deg, #294356ee, #102032f5 52%, #142637f2);
-        box-shadow: inset 0 1px #c8e9ff4d, inset 0 -2px #030b158a;
-      }
-      & #lobby-modes-toggle[aria-expanded="false"] {
-        border-block-start-color: #9aafbd;
-        box-shadow: var(--home-action-light);
-      }
-      & :is(#daily-card-open, #lobby-tracks-toggle):active:not(:disabled) { color: #d3f0ff; }
-      & :is(#lobby-modes-toggle, #daily-card-start, .intro-actions :is(.garage-button, .history-button, .practice-button)):active:not(:disabled, [aria-disabled="true"]) {
-        box-shadow: inset 0 2px 5px #020911db, inset 0 -1px #cceaff48;
-      }
-
-      & #start-button:not(:disabled, :active) {
-        filter: var(--home-start-halo);
-      }
-      & #start-button:not(:disabled)::before {
-        background: linear-gradient(180deg, #fff4cf 0%, #ffda76 15%, #ffaa28 48%, #993004 81%, #ff6d0c 93%, #ffc065);
-      }
-      & #start-button:not(:disabled)::after {
-        /* A small checkered inlay reads like the reference, without putting
-           texture under the text or introducing an outer decorative frame. */
-        background:
-          linear-gradient(180deg, #fff0b870 0%, #ffc05b09 var(--home-start-shine), transparent 56%, #7719009e 100%),
-          linear-gradient(90deg, transparent 4%, #c04500a8 13%, #b73c00 25%, #b33800 71%, #e96a05 100%),
-          repeating-conic-gradient(from 0deg, #fb881a7d 0% 25%, #711a123d 0% 50%) left center / 22px 20px,
-          linear-gradient(138deg, #ff8f13, #c74303 62%, #ac3502);
-      }
-    }
-  }
 }
 
 /* Home maps only the artwork and local fallbacks to the reusable face.
@@ -567,5 +513,67 @@ body.airflow-active[data-phase="ready"] #intro #start-button > span { line-heigh
     & #daily-card {
       --home-action-illustration: url('/feature-assets/race-lobby/daily-grid@3x.webp') right 48px center / 144px 48px no-repeat;
     }
+  }
+}
+
+/* Reuse the same inset lift and press across Home actions; color is a variant,
+   not a second material. Focus rings and native hit boxes stay untouched. */
+@media (forced-colors: none) {
+  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact {
+    --home-action-hover-edge: #c6e3f2;
+    --home-action-hover-shine: #a6dcf36b;
+    --home-action-pressed-shadow: inset 0 2px 5px #020911db, inset 0 -1px #cceaff48;
+    & #daily-card-start {
+      --home-action-hover-edge: #ffd6ac;
+      --home-action-hover-shine: #ffcd9c6b;
+    }
+    & :is(button.motorsport-glass-surface, #daily-card-start):active:not(:disabled, [aria-disabled="true"], :focus-visible),
+    & .lobby-race-heading:has(#lobby-tracks-toggle:active:not(:disabled, [aria-disabled="true"], :focus-visible)),
+    & #daily-card:has(#daily-card-open:active:not(:disabled, [aria-disabled="true"], :focus-visible)) {
+      box-shadow: var(--home-action-pressed-shadow);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      & :is(button.motorsport-glass-surface, #daily-card-start):hover:not(:active, :disabled, [aria-disabled="true"], :focus-visible),
+      & .lobby-race-heading:has(#lobby-tracks-toggle:hover:not(:active, :disabled, [aria-disabled="true"], :focus-visible)),
+      & #daily-card:has(#daily-card-open:hover:not(:active, :disabled, [aria-disabled="true"], :focus-visible)) {
+        border-block-start-color: var(--home-action-hover-edge);
+        box-shadow: inset 0 1px var(--home-action-hover-edge),
+          inset 0 13px 17px -12px var(--home-action-hover-shine),
+          var(--home-action-light);
+      }
+    }
+  }
+}
+
+/* The three Home shortcuts keep the icon over the label like the mobile
+   board, even when the dock is horizontal. Scale the art, not the hit area. */
+body[data-fold-axis="horizontal"] {
+  --home-shortcut-pane-icon: 18px;
+  --home-shortcut-pane-gap: 2px;
+}
+body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact .intro-actions > :is(.garage-button, .history-button, .practice-button) {
+  --home-shortcut-icon: var(--home-shortcut-pane-icon, 24px);
+  --home-shortcut-gap: var(--home-shortcut-pane-gap, 4px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--home-shortcut-gap);
+  @media (max-width: 359px) {
+    --home-shortcut-icon: 20px;
+    --home-shortcut-gap: 3px;
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    --home-shortcut-icon: 18px;
+    --home-shortcut-gap: 2px;
+  }
+  & > .lobby-action-art {
+    width: var(--home-shortcut-icon);
+    height: var(--home-shortcut-icon);
+    pointer-events: none;
+  }
+  & > [data-i18n] {
+    text-align: center;
+    line-height: 1.13;
   }
 }
