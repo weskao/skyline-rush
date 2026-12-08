@@ -1,3 +1,8 @@
+# Project 3D agent tools (2026-12-08)
+
+- [x] Pin Three-Live 1.5.1 for project MCP in Codex and Claude Code. The MCP handshake listed 10 tools and validated a synthetic box. Codex loaded the server configuration and Claude Code reported it connected.
+- [x] Pin img2threejs skill v2.0.1 from its GitHub release. Both agents discovered the same project skill and the Python workflow exposed its built-in profiles.
+
 # 東京夜行 — Tokyo Afterdark 3D course
 
 ## 東京夜行 · 列車撞擊物理演出與安全重置（2026-12-08）
