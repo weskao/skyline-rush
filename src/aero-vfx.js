@@ -130,7 +130,7 @@ export function createAeroVFX(scene, vehicle, ground) { // ground: the car's con
   const previousRotation = new THREE.Quaternion(), sampleRotation = new THREE.Quaternion();
   const shockColor = new THREE.Color('#bdeeff'), nitroShockColor = new THREE.Color('#ffd166'); // --nitro (style.css)
   let hadPosition = false, wasBoosting = false, wasNitro = false, time = 0, reveal = 0, strength = 0, rollStrength = 0, wakeStrength = 0, shockAge = 1, cursor = 0, ghostCursor = 0, emission = 0, ghostDistance = 0, lastImpact = null;
-  const plumeFrame = { time: 0, power: 0, nitroMix: 0, reach: 0, brightness: 1, diamonds: 0, extreme: 0, tail: 0, quality: 1, enabled: false, calm: false, voidPulse: false, racing: false, grounded: true, showroom: false, tier: 'idle', chain: 0 }; // reused: no object per frame
+  const plumeFrame = { time: 0, power: 0, nitroMix: 0, reach: 0, brightness: 1, diamonds: 0, extreme: 0, tail: 0, quality: 1, enabled: false, calm: false, racing: false, grounded: true, showroom: false, tier: 'idle', chain: 0 }; // reused: no object per frame
   let quality = 1, settings, delta, launchSkinActive = false, launchPattern = 0, voidPulse = false, lastPhase = 'ready', demoPulseClock = 2.2;
   function emitAt(t) {
     sample.lerpVectors(previous, current, t);
@@ -172,7 +172,7 @@ export function createAeroVFX(scene, vehicle, ground) { // ground: the car's con
       if (launchPattern !== patterns['launch-flare']) demoPulseClock = 2.2;
       launchPattern = patterns['launch-flare'];
       launchSkinActive = launchPattern > 0;
-      voidPulse = patterns.thruster === 3; // its beams replace the nozzle flames
+      voidPulse = patterns.thruster === 3; // its rays draw over the nozzle jets
       voidBeams.setSelected(voidPulse);
       flow.material.uniforms.skinTint.value.fromArray(palette.airflow);
       pressure.material.uniforms.skinTint.value.fromArray(palette.airflow);
@@ -281,15 +281,16 @@ export function createAeroVFX(scene, vehicle, ground) { // ground: the car's con
       pressure.visible = flow.visible && vehicle.position.y < 0.6;
       pressure.material.uniforms.power.value = reveal * fu.suction.value * (settings.aeroMode === 'downforce' ? 1 : 0.35);
       pressure.material.uniforms.time.value = time;
-      voidBeams.update(time, strength, quality, enabled && !calm);
       const showroom = studioDemo && preview, grounded = car.altitude <= 0;
       nitroTrail.update(time, showroom ? 0.85 : strength * nitroMix, quality, enabled && !calm,
         showroom ? Infinity : car.speed, grounded, chainMotion); // Studio previews the trail without NITRO, fully stretched
       ribbon.material.uniforms.time.value = time;
       const look = plumeLook(settings.quality), jet = plumeFrame;
-      glow.update(enabled && !voidPulse ? thrusterGlow(settings.quality, active, car.altitude > 0, strength) : 0);
+      glow.update(enabled ? thrusterGlow(settings.quality, active, car.altitude > 0, strength) : 0);
       const pulse = studioDemo && enabled && !calm ? showroomPulse(demoPulseClock) : -1; // showrooms loop the plume with the ignition
-      jet.time = time; jet.nitroMix = showroom && flow.material.uniforms.trailAccent.value.w > 0 ? 1 : nitroMix; jet.tail = look.tail; jet.enabled = enabled; jet.voidPulse = voidPulse;
+      voidBeams.update(time, strength, quality, enabled && !calm,
+        pulse < 0 ? car.speed : THREE.MathUtils.lerp(SHOWROOM.idle, 1, pulse) * SHOWROOM.speed); // showrooms build the rays up with the ignition loop
+      jet.time = time; jet.nitroMix = showroom && flow.material.uniforms.trailAccent.value.w > 0 ? 1 : nitroMix; jet.tail = look.tail; jet.enabled = enabled;
       jet.power = pulse < 0 ? strength : THREE.MathUtils.lerp(SHOWROOM.idlePower, 1, pulse);
       jet.reach = settings.exhaustLength * look.stretch * (pulse < 0 ? (strength + (calm ? 0 : chainMotion)) * (0.65 + car.speed / 200)
         : THREE.MathUtils.lerp(SHOWROOM.idle, 1, pulse) * (0.65 + SHOWROOM.speed / 200));

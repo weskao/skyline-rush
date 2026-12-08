@@ -15,7 +15,7 @@ import { NITRO_CHAIN_LIFT, vfxSettings } from '../src/vfx-settings.ts';
 // sample the shared flame texture, a thruster skin and a sprint tier are one row of data each, and the texture's
 // scroll stays under the flash limits of .claude/rules/nitro-trail-vfx.md at the fastest tier and chain.
 const frame = (over = {}) => ({ time: 2, power: 1, nitroMix: 0, reach: 5, brightness: 1, diamonds: 0.5, extreme: 0, tail: 0,
-  quality: 1, enabled: true, calm: false, voidPulse: false, racing: true, grounded: true, ...over });
+  quality: 1, enabled: true, calm: false, racing: true, grounded: true, ...over });
 const build = () => { const parent = new Group(), plume = createSprintPlume(parent, REAR_PORTS); return { plume, jets: plume.jets, u: plume.jets[0].material.uniforms }; };
 const source = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const fragment = build().jets[0].material.fragmentShader;

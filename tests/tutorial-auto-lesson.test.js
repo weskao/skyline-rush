@@ -27,7 +27,8 @@ test('tutorial throttle follows the race rule for AUTO and never steers', () => 
     const input = { steer: .3, brake, throttle: false };
     assert.equal(prepareTutorialInput(input, auto), input);
     assert.equal(input.throttle, auto && !brake);
-    assert.deepEqual(Object.keys(input).sort(), ['brake', 'steer', 'throttle'], 'no steering aid is added');
+    const keys = auto && !brake ? ['autoThrottle', 'brake', 'steer', 'throttle'] : ['brake', 'steer', 'throttle'];
+    assert.deepEqual(Object.keys(input).sort(), keys, 'no steering aid is added');
     assert.equal(input.steer, .3);
   }
   assert.equal(prepareTutorialInput({ throttle: true }, false).throttle, true, 'AUTO off keeps the held accelerator');
@@ -156,7 +157,9 @@ test('main.js drives the tutorial from AUTO and leaves the race rule alone', () 
   assert.doesNotMatch(main, /\['assist-button'\]\.disabled/);
   assert.match(main, /prepareTutorialInput\(input, autoAssist\.isOn\(\)\)/);
   assert.match(main, /createInteractiveTutorial\(autoAssist\.isOn\)/);
-  assert.match(main, /if \(autoAssist\.isOn\(\) && !input\.brake\) input\.throttle = true;/);
+  // One AUTO rule for race and tutorial: an unconditional call, never a second inline copy.
+  assert.match(main, /\n\s*prepareTutorialInput\(input, autoAssist\.isOn\(\)\);/);
+  assert.doesNotMatch(main, /input\.throttle = true/);
   assert.doesNotMatch(main, /laneAssist/, 'AUTO is a throttle only: no lane assist input');
 });
 

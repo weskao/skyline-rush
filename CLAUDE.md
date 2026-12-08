@@ -39,6 +39,7 @@ exactly. Topics whose work often starts before a scoped file is open:
 | Tutorial lessons, cues or transitions | `docs/tutorial-driving.md` |
 | Anything the player newly acquires or unlocks (car, track, paint, equipment, clothing, medal, currency, reward, store or mission claim) | `.claude/rules/acquisition-reveal.md` (one shared reveal via `presentAcquisition`) |
 | Any confirm, alert, prompt, dropdown, search box or picker; turning an important setting off | `.claude/rules/no-native-ui.md` (in-game `confirmDialog()`, never the browser's native UI) |
+| Anything animated in view that a player could see before GO: trains, sky objects, scenery loops, a map's moving props; any `race.phase === 'racing'` or `race.elapsed` gate on a drawn animation | `.claude/rules/countdown-scene-animation.md` (the scene plays from the first frame of the 3-2-1 countdown; only physics, input, clock and scoring wait for GO) |
 | Performance, thermal diagnostics, frame pacing, new tracks/models/VFX/Garage, HUD writes, audio params, screens/dialogs, the render loop; cutting draw calls (merging, pooling or instancing meshes/materials, changing `renderOrder`) | `.claude/rules/performance.md`, `.claude/rules/performance-review.md` (checklist; draw-order traps), `docs/performance/README.md`; any render change passes `scripts/final-report/visual-fidelity.mjs` (max delta ≤ 1) |
 | Pushing, reading CI, merging, releasing | `.claude/rules/ci-gates.md`, `.claude/rules/branch-release.md` |
 
@@ -115,9 +116,10 @@ the single source, so describe a new target there, not here. Not covered by `mak
 
 All four road energy pickup tiers share `pickup-markers.js`, `pickup-art.js` and
 `pickup-visibility.js`. Keep model scale and projection-aware halo independent of Low/Medium/High/Ultra,
-DPR and dynamic render scale; use logical CSS viewport height and camera projection. Preserve the
-near-collection size, ground clearance, reduced-motion behavior, existing instanced pools and
-LOD. Projected size must increase, never shrink, as camera depth decreases at fixed projection;
+DPR and dynamic render scale; use logical CSS viewport height and camera projection. Keep the
+base procedural bounds within 2.5 m horizontally on either axis and 3 m vertically, and bound
+far-model amplification to preserve the road view. Keep ground clearance, reduced-motion behavior,
+instanced pools and LOD. Projected size must increase as camera depth decreases at fixed projection;
 fit distant geometry bounds to the active close geometry on creation/model swap. Never change
 simulation collision, reward, respawn or pickup placement to improve readability.
 See `docs/designs/road-pickups/README.md` and the pickup visibility/presentation tests.

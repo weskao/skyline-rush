@@ -5,3 +5,7 @@ args = ["dlx", "firebase-tools@15.34.1", "mcp", "--only", "auth,firestore"]
 [mcp_servers.blender]
 command = "uvx"
 args = ["mcp-for-blender@2.2.7"]
+
+[mcp_servers.three-live]
+command = "node"
+args = ["node_modules/three-live/dist/three-live-cli.js", "mcp"]

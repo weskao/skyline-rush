@@ -83,7 +83,7 @@ test('a NITRO trail skin replaces the standard gold on the airflow, the nozzles 
   assert.deepEqual(ring.material.color.toArray(), [accent.x, accent.y, accent.z], 'NITRO ring takes the trail colour');
 });
 
-test('Void Pulse replaces the standard nozzle flames with its beams; other thrusters keep the flames', () => {
+test('Void Pulse draws its beams over the nozzle flames; other thrusters keep the flames without them', () => {
   const { car, aero, race, origin, settings } = rig();
   const jets = car.getObjectByName('Rear ports').children.filter(child => child.name.startsWith('Cold gas nozzle'));
   const beams = car.getObjectByName('Void pulse beams');
@@ -91,7 +91,7 @@ test('Void Pulse replaces the standard nozzle flames with its beams; other thrus
   aero.setSkins({ thruster: 'thruster-void' });
   aero.update(race, 0.12, origin, settings, false);
   assert.equal(beams.visible, true);
-  assert.ok(jets.every(jet => !jet.visible), 'no standard flame under the void beams');
+  assert.ok(jets.every(jet => jet.visible), 'each nozzle keeps its own flame under the void beams');
   aero.setSkins({ thruster: 'thruster-plasma' });
   aero.update(race, 0.12, origin, settings, false);
   assert.equal(beams.visible, false);

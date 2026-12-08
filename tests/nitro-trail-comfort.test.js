@@ -16,14 +16,15 @@ const materials = { streaks: trail.streaks.material, halo: trail.halo.material, 
 
 // Hz seen by one screen pixel for every `time*N`: inside sin/cos/flow it is N/2π, anything else (fract/floor/step) repeats N times a second.
 function flickers(source) {
-  return [...source.matchAll(/time\*(\d*\.?\d+)/g)].map(match => {
+  return [...source.matchAll(/(?:time|filamentTime)\*(\d*\.?\d+)/g)].map(match => {
     let depth = 0, open = -1;
     for (let i = match.index - 1; i >= 0 && open < 0; i--) {
       if (source[i] === ')') depth++;
       else if (source[i] === '(') { if (depth === 0) open = i; else depth--; }
     }
+    const rate = match[0].startsWith('filamentTime') ? 1.2 : 1;
     const fn = open < 0 ? '' : source.slice(0, open).match(/(\w+)$/)?.[1];
-    const n = Number(match[1]);
+    const n = Number(match[1]) * rate;
     return { term: match[0], fn, hz: ['sin', 'cos', 'flow'].includes(fn) ? n / (2 * Math.PI) : n };
   });
 }

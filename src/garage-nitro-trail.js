@@ -38,17 +38,17 @@ const FLOW = 'float flow(float x){return 1.+.18*sin(x);}'; // the only term allo
 // neutral 1 x 1 fallback (.5) `lick` is 1, `hair` is 0 and `torn` only narrows the jet: smooth, never broken.
 // `white` is the white-hot nozzle core, the one light added after the .66 normalisation: steady (no time, ignition or
 // texture), it ends 0.3 m behind the nozzle and wherever a swell draws the jet wider than 0.16 m.
-const STREAK_FRAGMENT = `varying vec2 vUv;varying float vFacing;varying float vWide;varying float vAxis;uniform float time,power,style,ignite,trailLength;uniform vec3 color;uniform sampler2D flame;${HASH}${FLOW}
+const STREAK_FRAGMENT = `varying vec2 vUv;varying float vFacing;varying float vWide;varying float vAxis;uniform float time,filamentTime,power,style,ignite,trailLength;uniform vec3 color;uniform sampler2D flame;${HASH}${FLOW}
   void main(){float u=clamp(vUv.y,0.,1.);float a=clamp(vUv.x,0.,1.);float f=clamp(vFacing,0.,1.);
     float m=u*trailLength;float rim=clamp(f/max(vAxis,.08),0.,1.); // metres behind the nozzle; 1 on the jet's centre line, 0 at its silhouette
     float tongue=texture2D(flame,vec2(a,m*.5-time*1.)).r;
     vec2 fine=texture2D(flame,vec2(a*2.+tongue*.1,m*.12-time*.27)).gb; // x: G turbulence, y: B filaments
-    float rush=flow(u*40.+a*25.13-time*60.); // four thin streaks race back at ~10 Hz
+    float rush=flow(u*40.+a*25.13-filamentTime*60.); // four thin streaks race back at ~10 Hz
     float lick=smoothstep(.25,.75,tongue)*2.;
     float hair=smoothstep(.52,.85,fine.y)*rim*rim*rush;
     float torn=smoothstep(0.,.3,rim*.8+(tongue-.5)*1.6+(fine.x-.5)*.5-clamp(m*.3,0.,.5)-u*.4);
     float edge=pow(max(0.,f),1.2); // bright down the jet's axis, soft at its rim
-    float core=pow(max(0.,f),3.)*rush;
+    float core=pow(max(0.,rim),4.)*(.42+.58*f)*rush;
     float nozzle=exp(-u*9.)*(1.+ignite*1.5);
     float tail=pow(max(0.,1.-u),1.65)*torn; // the jet burns away from its rim, dark tongues first
     float glint=pow(max(0.,hash(floor(vec2(a*14.,u*32.)))),24.)*edge*.12;
@@ -63,7 +63,7 @@ const STREAK_FRAGMENT = `varying vec2 vUv;varying float vFacing;varying float vW
     if(style>3.5){float twin=pow(max(0.,sin(a*12.566-u*9.+time*4.2)),6.);
       body=edge*.13+core*.28+twin*.85*edge;
       tint=mix(color,vec3(.72,.23,.61),.26+.48*filament);} // two violet ribbons
-    body=(body+rim*.75)*lick+hair*.6;
+    body=(body+pow(max(0.,rim),2.)*.47)*lick+hair*.45;
     float white=(1.-smoothstep(.05,.3,u*trailLength))*(1.-smoothstep(.11,.16,vWide))*smoothstep(0.,.2,f);
     vec3 light=tint*(.19+body*.41+nozzle*.19+glint);
     light*=.66/max(.66,max(light.r,max(light.g,light.b)));
@@ -71,10 +71,10 @@ const STREAK_FRAGMENT = `varying vec2 vUv;varying float vFacing;varying float vW
     gl_FragColor=vec4(min(light,vec3(1.2)),clamp((body*tail+nozzle*.42*edge+glint+white)*power,0.,.76));}`;
 const HALO_FRAGMENT = `varying vec2 vUv;varying float vFacing;uniform float time,power,style,ignite;uniform vec3 color;${HASH}
   void main(){float u=clamp(vUv.y,0.,1.);float a=clamp(vUv.x,0.,1.);float f=clamp(vFacing,0.,1.);
-    float flare=.4+ignite*1.6; // a faint sheath while cruising, a bright bloom only for the ignition swell
+    float flare=.36+ignite*.84; // a faint sheath while cruising, a bright bloom only for the ignition swell
     float soft=sqrt(f)*(1.-.7*f)*smoothstep(0.,.12,u)*pow(max(0.,1.-u),2.4); // peaks off the core and stays near the nozzle
-    vec2 c=vec2(a*6.,u*5.-time*1.2);float d=length(fract(c)-.5); // embers drift back: 1.5 cells a second at one pixel
-    float ember=step(.75,hash(floor(c)))*(1.-smoothstep(.08,.35,d))*max(0.,1.-u)*sqrt(f);
+    vec2 c=vec2(a*8.,u*5.-time*1.2);float d=length((fract(c)-.5)*vec2(1.4,.78)); // embers drift back: 1.5 cells a second at one pixel
+    float ember=step(.84,hash(floor(c)))*(1.-smoothstep(.035,.24,d))*max(0.,1.-u)*sqrt(f);
     vec3 tint=style>3.5?mix(color,vec3(.72,.23,.61),.5):color;
     vec3 col=tint*soft*1.6*flare+mix(tint,vec3(1.),.4)*ember*2.5;
     gl_FragColor=vec4(min(col*.5,vec3(1.2)),clamp((soft*.5*flare+ember)*power,0.,1.));}`;
@@ -91,7 +91,7 @@ function plumeTube() { // open round tube, unit radius, mouth at z=0 and tail at
 }
 
 export function createNitroTrail(car, rearPorts, vehicle, ground, flame = nitroFlame) {
-  const uniforms = { time: { value: 0 }, power: { value: 0 }, style: { value: 0 }, trailLength: { value: 8 }, ignite: { value: 0 }, nozzleRadius: { value: rearPorts[0].size },
+  const uniforms = { time: { value: 0 }, filamentTime: { value: 0 }, power: { value: 0 }, style: { value: 0 }, trailLength: { value: 8 }, ignite: { value: 0 }, nozzleRadius: { value: rearPorts[0].size },
     color: { value: new THREE.Vector3(1, 1, 1) }, flame: flame.uniform }; // the sampler exists from creation: warm-up compiles it
   const additive = { uniforms, transparent: true, depthWrite: false, side: THREE.FrontSide, blending: THREE.AdditiveBlending };
   const tube = plumeTube();
@@ -129,7 +129,11 @@ export function createNitroTrail(car, rearPorts, vehicle, ground, flame = nitroF
       if (pool.visible) placeRoadGlow(pool, poolZ);
       const dt = Math.max(0, time - previousTime);
       previousTime = time;
-      if (streaks.visible) uniforms.time.value += dt * (1 + chain * .5);
+      if (streaks.visible) {
+        uniforms.time.value += dt;
+        // At most ~11.46 Hz at x3, confined to the fine streak; broad waves and textures stay <= 3 Hz.
+        uniforms.filamentTime.value += dt * (1 + Math.min(.4, Math.max(0, chain)) * .5);
+      }
       const level = THREE.MathUtils.clamp(power, 0, 1);
       if (level > 0.01 && lastPower <= 0.01) igniteAt = time; // one swell per NITRO start, never a repeating pulse
       lastPower = level;
