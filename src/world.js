@@ -1,3 +1,4 @@
+import { createAuroraEscarpment } from './aurora-escarpment.ts';
 import { updateAuroraIce } from './aurora-lakeshore-ice.ts';
 import { updateSkyline } from './skyline-scenery.ts'; import { onNeonRoof, neonRoofVisualAltitude } from './neon-roof.ts';
 import * as THREE from 'three';
@@ -161,6 +162,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
   checkpointGates.name = 'checkpoint-gates'; checkpointGates.count = 0;
   shortcutDeck.name = 'shortcut-deck'; shortcutPylonMeshes.name = 'shortcut-pylons';
   const surfaceMarks = instances(box, new THREE.MeshBasicMaterial({ color: '#9ae6ff', transparent: true, opacity: .3, depthWrite: false }), segments, scene);
+  const auroraEscarpment = createAuroraEscarpment(scene);
   const cliffs = instances(new THREE.ConeGeometry(1, 1, 5), material('#a15339'), 40, scene);
   const { animate: animateWeather, geometry: weatherGeometry, points: weather } = createWeatherPoints();
   scene.add(weather);
@@ -596,6 +598,9 @@ export function createWorld(canvas, visual = vfxSettings()) {
           group.rotation.set(0, curvedClassic ? -roadHeading(section.from - 65) : 0, 0);
         }
       });
+      const bespokeAuroraCliffs = trackId==='aurora' && curvedClassic && !endlessActive;
+      if (bespokeAuroraCliffs) auroraEscarpment.update(classicRoute,distance,touch?'low':visual.quality); else auroraEscarpment.hide();
+      cliffs.visible = trackId === 'canyon' || (trackId === 'aurora' && !bespokeAuroraCliffs);
       if (cliffs.visible) {
         const count = touch || visual.quality === 'low' ? 20 : 40;
         cliffs.count = count;
@@ -877,7 +882,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
     dispose() {
       sizing.dispose(); coastLook.dispose(); garageModel?.dispose(); upcomingStage.dispose(); garageStage?.dispose(); stopLocaleSigns(); // the GLB leaves the cars before their materials are disposed
       canvas.removeEventListener('webglcontextrestored', restoreWarmup);
-      atlasScene.dispose(); coastAssets.dispose(); circuitScene.dispose(); frostbiteScene.dispose(); courseScene.dispose(); measuredScenes.dispose(); skyScene.dispose(); worldTourScene.dispose(); coastScenery.dispose(); classicScenery.dispose();
+      atlasScene.dispose(); coastAssets.dispose(); circuitScene.dispose(); frostbiteScene.dispose(); courseScene.dispose(); measuredScenes.dispose(); skyScene.dispose(); worldTourScene.dispose(); coastScenery.dispose(); classicScenery.dispose(); auroraEscarpment.dispose();
       effects.dispose(); fleet.dispose(); trafficFleet.dispose();
       scene.traverse(object => {
         if (object.geometry) object.geometry.dispose();
