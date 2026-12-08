@@ -92,7 +92,8 @@ export function tokyoVendorFallbackPlan(): YataiItem[] {
   for (let chunk = 0; chunk * SCENERY_CHUNK_METRES <= RACE_TRACKS.tokyo.length; chunk++) {
     for (const prop of [...streamedPlan(chunk), ...detailSetPlan('tokyo', chunk, 'low', null, true)]) street.add(tokyoPropSlabs(prop), null);
   }
-  return plan = tokyoYataiPlan().filter(item => !item.host && street.clash(placedSlabs(item, TOKYO_YATAI_BOXES[item.node]!)) === undefined);
+  return plan = tokyoYataiPlan().filter(item => !item.host && Object.hasOwn(PARTS, item.node)
+    && street.clash(placedSlabs(item, TOKYO_YATAI_BOXES[item.node]!)) === undefined);
 }
 
 /** Built once, outside a race, the first time it is needed; then only shown, moved and streamed. */

@@ -56,30 +56,31 @@ export const tokyoInfraSlabs = (item: TokyoInfraItem): Slab[] => placedSlabs(ite
 const PINS = [-.7, -.25, .25, .7], PIN_TOP = 10.7, WIRE_SAMPLES = 7, MAX_SPAN = 45;
 /** Line-segment point pairs of the wires between consecutive poles on one kerb (at most 45 m apart), sagging as the
  *  district's house-pole cables do (src/tokyo-utility-cables.ts). */
-export function tokyoInfraCables(items: readonly TokyoInfraItem[] = tokyoStreetInfraPlan()): number[][][] {
+export function tokyoInfraCables(items: readonly TokyoInfraItem[] = tokyoStreetInfraPlan(), lane: readonly TokyoInfraItem[] = []): number[][][] {
   const runs: number[][][] = [];
   const crossarm = (item: TokyoInfraItem, x: number) => {
     place(dummy, item);
     return pin.set(x, PIN_TOP, 0).applyMatrix4(dummy.matrix).clone();
   };
+  const addSpan = (from: TokyoInfraItem, to: TokyoInfraItem, spacing: number) => {
+    if (spacing > MAX_SPAN) return;
+    for (const x of PINS) {
+      const a = crossarm(from, x), b = crossarm(to, x), points: number[][] = [];
+      for (let step = 0; step < WIRE_SAMPLES - 1; step++) {
+        for (const t of [step / (WIRE_SAMPLES - 1), (step + 1) / (WIRE_SAMPLES - 1)]) {
+          const p = a.clone().lerp(b, t);
+          p.y -= .026 * spacing * 4 * t * (1 - t);
+          points.push(p.toArray());
+        }
+      }
+      runs.push(points);
+    }
+  };
   for (const side of [-1, 1]) {
     const poles = items.filter(item => item.piece === 'utility_pole' && Math.sign(item.lateral) === side).sort((a, b) => a.at - b.at);
-    for (let i = 1; i < poles.length; i++) {
-      const from = poles[i - 1]!, to = poles[i]!, spacing = to.at - from.at;
-      if (spacing > MAX_SPAN) continue;
-      for (const x of PINS) {
-        const a = crossarm(from, x), b = crossarm(to, x), points: number[][] = [];
-        for (let step = 0; step < WIRE_SAMPLES - 1; step++) {
-          for (const t of [step / (WIRE_SAMPLES - 1), (step + 1) / (WIRE_SAMPLES - 1)]) {
-            const p = a.clone().lerp(b, t);
-            p.y -= .026 * spacing * 4 * t * (1 - t);
-            points.push(p.toArray());
-          }
-        }
-        runs.push(points);
-      }
-    }
+    for (let i = 1; i < poles.length; i++) addSpan(poles[i - 1]!, poles[i]!, poles[i]!.at - poles[i - 1]!.at);
   }
+  if (lane.length === 2) addSpan(lane[0]!, lane[1]!, Math.abs(lane[0]!.lateral - lane[1]!.lateral));
   return runs;
 }
 

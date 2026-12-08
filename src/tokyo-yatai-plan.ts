@@ -14,7 +14,9 @@ import { TOKYO_STALL_FAR } from './tokyo-yatai-manifest.ts';
 import { tokyoStreamedSlabs } from './tokyo-yatai-streamed.ts';
 import { tokyoShopAttachments, type TokyoShop } from './tokyo-shops-plan.ts';
 import { TOKYO_STATION_DRESSING } from './tokyo-rail-station.ts';
-import { tokyoHomeGround } from './tokyo-homes.ts';
+import { homeCorner, homeSlabs, tokyoHomeGround, tokyoHomesPlan } from './tokyo-homes.ts';
+import { tokyoInfraSlabs, tokyoStreetInfraPlan } from './tokyo-street-infra-plan.ts';
+import { tokyoResidentialPoles } from './tokyo-residential-poles.ts';
 
 export interface YataiItem {
   node: string; at: number; lateral: number; yaw: number; height?: number;
@@ -22,14 +24,23 @@ export interface YataiItem {
   shop?: TokyoShop; alley?: true;
 }
 
+const SHOP_DRESSING = [
+  ['shop_ramen', 555, -1, 'noren'], ['shop_shutter', 579, 1, 'potted_plant'],
+  ['shop_soba', 4686, 1, 'menu_board'], ['arcade_canopy', 550, 1, 'lantern'],
+] as const;
+const RESIDENTIAL_DRESSING = [[1461, 1], [1903, -1], [2277, 1]] as const;
+
 /** Reuse the vendors' mounted fixtures in the authored storefront sockets. */
 export function tokyoStreetLifePlan(shops: readonly TokyoShop[]): YataiItem[] {
   const plan = [...tokyoYataiPlan()];
   for (const shop of shops) {
-    if (shop.piece !== 'shop_izakaya' && shop.piece !== 'shop_konbini') continue;
+    const selected = SHOP_DRESSING.find(([piece, at, side]) => piece === shop.piece && at === shop.at && side === Math.sign(shop.lateral));
+    if (!selected && shop.piece !== 'shop_izakaya' && shop.piece !== 'shop_konbini') continue;
     for (const point of tokyoShopAttachments(shop)) {
+      if (selected && point.species !== selected[3]) continue;
       const node = point.species === 'lantern' ? 'paper_lantern' : point.species === 'noren' ? 'noren_curtain_short' : point.species;
-      plan.push({ ...point, node, scale: [1, 1, 1], shop });
+      const item: YataiItem = { ...point, node, scale: [1, 1, 1], shop };
+      plan.push(selected && (node === 'menu_board' || node === 'potted_plant') ? groundedVendor(item) : item);
     }
   }
   return plan.sort((a, b) => a.at - b.at);
@@ -51,6 +62,13 @@ export const TOKYO_YATAI_BOXES: Record<string, LocalBox[]> = {
   paper_lantern: [box(.2, -.67, -.2, 0, .2)], paper_lantern_round: [box(.32, -.55, -.32, 0, .32)],
   noren_curtain: [box(.95, -.8, -.02, .02, .02)], noren_curtain_short: [box(.55, -.55, -.02, .02, .02)],
 };
+
+function groundedVendor(item: YataiItem): YataiItem {
+  const [x0, bottom, z0, x1, , z1] = TOKYO_YATAI_BOXES[item.node]![0]!;
+  const ground = Math.min(...([[x0, z0], [x1, z0], [x0, z1], [x1, z1]] as const)
+    .map(([x, z]) => tokyoHomeGround(homeCorner(item, x, z)[1])));
+  return { ...item, height: ground - bottom };
+}
 
 const WALL = 3.43; // a street house's plain front wall in its own frame (every kit house is a 6.85 m block about its origin)
 const HOUSES = new Set(['house_gable', 'house_hip', 'noren_shop']);
@@ -80,9 +98,7 @@ function buildPlan(): YataiItem[] {
 
   // These fixtures occupy specific forecourt plots; general vendors still stay out of the station district.
   for (const { species: node, ...plot } of TOKYO_STATION_DRESSING) {
-    const [, bottom, back] = TOKYO_YATAI_BOXES[node]![0]!;
-    const height = tokyoHomeGround(Math.abs(plot.lateral) - back) - bottom;
-    accept({ ...plot, node, height, scale: [1, 1, 1] }, 2, true);
+    accept(groundedVendor({ ...plot, node, scale: [1, 1, 1] }), 2, true);
   }
 
   // The canopy shelters each stall at the near edge of its side street, short of the parked vehicles farther in.
@@ -125,6 +141,19 @@ function buildPlan(): YataiItem[] {
       hang(n % 2 ? 'noren_curtain' : 'noren_curtain_short', 0, 2.3, .12);
       hang(n % 2 ? 'paper_lantern' : 'paper_lantern_round', -2, 3.1, .45);
       hang(n % 2 ? 'paper_lantern' : 'paper_lantern_round', 2, 3.1, .45);
+    }
+  }
+
+  const homes = tokyoHomesPlan();
+  for (const item of homes.items) index.add(homeSlabs(item), item);
+  for (const item of [...tokyoStreetInfraPlan(), ...tokyoResidentialPoles()]) index.add(tokyoInfraSlabs(item), item);
+  for (const [at, side] of RESIDENTIAL_DRESSING) {
+    const sockets = homes.fixtures.filter(point => point.owner === 'D' && Math.abs(point.at - at) < 12
+      && Math.sign(point.lateral) === side && Math.abs(point.lateral) >= 22)
+      .sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral));
+    for (const node of ['ac_unit', 'potted_plant']) {
+      sockets.some(point => point.species === node && accept(groundedVendor({ node, at: point.at, lateral: point.lateral,
+        yaw: point.yaw, scale: [1, 1, 1] }), 2));
     }
   }
   return items.sort((a, b) => a.at - b.at);

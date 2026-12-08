@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { TOKYO_INFRA_BOXES, TOKYO_LENS_NODES, tokyoSignalPhase, tokyoStreetInfraPlan } from '../src/tokyo-street-infra-plan.ts';
+import { TOKYO_INFRA_BOXES, TOKYO_LENS_NODES, tokyoInfraCables, tokyoSignalPhase, tokyoStreetInfraPlan } from '../src/tokyo-street-infra-plan.ts';
 import { TOKYO_INFRA_WINDOW, createTokyoStreetInfra, tokyoInfraWindow } from '../src/tokyo-street-infra.ts';
+import { tokyoResidentialPoles } from '../src/tokyo-residential-poles.ts';
 
 const bounds = JSON.parse(readFileSync(new URL('../assets-src/tokyo-street-infra/bounds.json', import.meta.url)));
 const plan = tokyoStreetInfraPlan();
@@ -29,7 +30,10 @@ function layer() {
 }
 const pools = (infra, mode) => infra.root.children.filter(mesh => mesh.isInstancedMesh && mesh.userData.mode === mode);
 const drawn = (infra, mode) => pools(infra, mode).filter(mesh => mesh.visible && infra.root.visible).reduce((sum, mesh) => sum + mesh.count, 0);
-const inWindow = (distance, quality) => { const [from, to] = tokyoInfraWindow(distance, quality); return plan.filter(item => item.at >= from && item.at <= to); };
+const inWindow = (distance, quality, items = [...plan, ...tokyoResidentialPoles()]) => {
+  const [from, to] = tokyoInfraWindow(distance, quality);
+  return items.filter(item => item.at >= from && item.at <= to);
+};
 
 test('the fallback lens boxes are where the shipped GLB has its lenses', () => {
   for (const [node, { box }] of Object.entries(TOKYO_LENS_NODES)) {
@@ -142,6 +146,19 @@ test('overhead wires hang between the poles on every tier, drawn as one line set
   assert.equal(wires.length, 1);
   assert.ok(wires[0].geometry.attributes.position.count > 1000);
   assert.equal(wires[0].material.color.getHexString(), '202630');
+});
+
+test('the residential lane adds two poles and four wire spans in the existing pools', () => {
+  const { infra } = layer(), source = fakeGlb();
+  infra.attach(source);
+  const wires = infra.root.children.find(child => child.isLineSegments);
+  assert.equal(wires.geometry.attributes.position.count - tokyoInfraCables(plan).flat().length, 4 * 12);
+  for (const quality of ['low', 'medium', 'high']) {
+    infra.update('tokyo', 1903, quality, false, false);
+    const polePools = pools(infra, quality === 'low' ? 'fallback' : 'glb').filter(mesh => mesh.userData.piece === 'utility_pole');
+    const streetPoles = inWindow(1903, quality, plan).filter(item => item.piece === 'utility_pole').length;
+    for (const mesh of polePools) assert.equal(mesh.count, streetPoles + 2, quality);
+  }
 });
 
 test('dispose leaves the parent and frees what the layer owns, never the GLB', () => {

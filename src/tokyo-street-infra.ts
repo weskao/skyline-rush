@@ -11,6 +11,7 @@ import {
   TOKYO_INFRA_BOXES, TOKYO_LENS_NODES, tokyoInfraCables, tokyoSignalPhase, tokyoStreetInfraPlan,
   type TokyoInfraPiece, type TokyoSignalLens, type TokyoSignalPhase,
 } from './tokyo-street-infra-plan.ts';
+import { tokyoResidentialPoles } from './tokyo-residential-poles.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
 /** Metres drawn behind and ahead of the car per tier; matrices are rewritten once per `sector`. */
@@ -29,7 +30,8 @@ export function createTokyoStreetInfra(material: (hex: string, glow?: boolean) =
   const root = new Group();
   root.name = 'Tokyo street infrastructure';
   root.visible = false;
-  const plan = tokyoStreetInfraPlan(), place = createTokyoPlacer(), at = new Object3D(), matrix = new Matrix4();
+  const street = tokyoStreetInfraPlan(), lane = tokyoResidentialPoles(), plan = [...street, ...lane];
+  const place = createTokyoPlacer(), at = new Object3D(), matrix = new Matrix4();
   const placed = plan.map(item => { place(at, item); return at.matrix.clone(); });
   const capacity = new Map<TokyoInfraPiece, number>();
   for (const item of plan) capacity.set(item.piece, (capacity.get(item.piece) ?? 0) + 1);
@@ -58,7 +60,7 @@ export function createTokyoStreetInfra(material: (hex: string, glow?: boolean) =
   // Overhead wires between the poles: static, one draw on every tier.
   const wires = new LineSegments(new BufferGeometry(), new LineBasicMaterial({ color: WIRE }));
   wires.name = 'Tokyo infrastructure wires';
-  wires.geometry.setAttribute('position', new Float32BufferAttribute(tokyoInfraCables(plan).flat(2), 3));
+  wires.geometry.setAttribute('position', new Float32BufferAttribute(tokyoInfraCables(street, lane).flat(2), 3));
   wires.geometry.computeBoundingSphere();
   root.add(wires);
 

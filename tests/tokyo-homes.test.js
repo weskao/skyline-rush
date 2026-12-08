@@ -16,6 +16,12 @@ import { blocksTokyoShortcut } from '../src/tokyo-shortcuts.ts';
 import { profileRoad } from '../src/track-profile-road.ts';
 import { landmarkSafePlan } from '../src/world-tour-scene.js';
 import { detailSetPlan, SCENERY_CHUNK_METRES, tokyoPropSlabs, tokyoSpanSlabs } from '../src/world-tour-scenery.js';
+import { TOKYO_YATAI_BOXES, tokyoYataiPlan } from '../src/tokyo-yatai-plan.ts';
+import { tokyoVendorFallbackPlan } from '../src/tokyo-yatai-procedural.ts';
+import { tokyoResidentialPoles } from '../src/tokyo-residential-poles.ts';
+import { TOKYO_INFRA_BOXES, tokyoInfraCables, tokyoInfraSlabs, tokyoStreetInfraPlan } from '../src/tokyo-street-infra-plan.ts';
+import { tokyoStreamedSlabs } from '../src/tokyo-yatai-streamed.ts';
+import { RACE_TRACKS } from '../src/race-tracks.ts';
 
 const plan = tokyoHomesPlan();
 const road = profileRoad('tokyo');
@@ -152,4 +158,48 @@ test('tokyo-homes: D and C species are listed as data, never on a lane', () => {
 
 test('tokyo-homes: the plan is deterministic and computed once', () => {
   assert.equal(tokyoHomesPlan(), plan);
+});
+
+test('three residential lanes have a grounded outdoor unit and plant clear of the lane and houses', () => {
+  const lanes = [[1461, 1], [1903, -1], [2277, 1]];
+  const vendors = tokyoYataiPlan(), fallback = tokyoVendorFallbackPlan();
+  const index = createClashIndex();
+  for (const item of plan.items) index.add(homeSlabs(item), item.piece);
+  for (const pole of tokyoResidentialPoles()) index.add(tokyoInfraSlabs(pole), pole.piece);
+  for (const [at, side] of lanes) {
+    for (const node of ['ac_unit', 'potted_plant']) {
+      const matches = vendors.filter(item => item.node === node && Math.abs(item.at - at) < 12
+        && Math.sign(item.lateral) === side && Math.abs(item.lateral) >= 22);
+      assert.equal(matches.length, 1, `${node} at residential lane ${at}/${side}`);
+      const [item] = matches;
+      assert.ok(plan.fixtures.some(point => point.species === node && point.at === item.at && point.lateral === item.lateral));
+      const [x0, y0, z0, x1, , z1] = TOKYO_YATAI_BOXES[node][0];
+      const ground = Math.min(...[[x0, z0], [x1, z0], [x0, z1], [x1, z1]]
+        .map(([x, z]) => tokyoHomeGround(homeCorner(item, x, z)[1])));
+      assert.ok(Math.abs(item.height + y0 - ground) < 1e-9);
+      const slabs = placedSlabs(item, TOKYO_YATAI_BOXES[node]);
+      assert.equal(index.clash(slabs), undefined, `${node} at ${at} leaves the lane open`);
+      index.add(slabs, node);
+      assert.equal(fallback.includes(item), node === 'potted_plant');
+    }
+  }
+});
+
+test('residential poles sit beside the open lane and their wires stay above nearby roofs', () => {
+  const poles = tokyoResidentialPoles(), index = createClashIndex();
+  for (const item of plan.items) index.add(homeSlabs(item), item.piece);
+  for (const item of tokyoLayout()) index.add(placedSlabs(item, footprintBoxes(item.piece)), item.piece);
+  for (const item of tokyoStreetInfraPlan()) index.add(tokyoInfraSlabs(item), item.piece);
+  for (const slabs of tokyoStreamedSlabs(RACE_TRACKS.tokyo.length)) index.add(slabs, 'street props');
+  for (const pole of poles) {
+    assert.ok(plan.fixtures.some(point => point.species === pole.piece && point.at === pole.at && point.lateral === pole.lateral));
+    assert.equal(index.clash(tokyoInfraSlabs(pole)), undefined);
+    assert.ok(!blocksTokyoShortcut(...road.point(pole.at, pole.lateral), 2));
+    assert.equal(pole.height, tokyoHomeGround(Math.abs(pole.lateral) + TOKYO_INFRA_BOXES.utility_pole[0][5]));
+  }
+  const runs = tokyoInfraCables([], poles);
+  assert.equal(runs.length, 4);
+  const roof = Math.max(...plan.items.filter(item => item.lateral < 0 && Math.abs(item.at - 1905) < 13)
+    .flatMap(homeSlabs).map(slab => slab.y1));
+  for (const run of runs) assert.ok(run.every(([, y]) => y > roof + .5));
 });

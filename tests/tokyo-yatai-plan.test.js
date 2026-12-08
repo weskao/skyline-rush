@@ -16,11 +16,13 @@ import { tokyoStreetInfraPlan, tokyoInfraSlabs } from '../src/tokyo-street-infra
 import { tokyoVendorFallbackPlan } from '../src/tokyo-yatai-procedural.ts';
 import { tokyoStreamedSlabs } from '../src/tokyo-yatai-streamed.ts';
 import { TOKYO_STATION_DRESSING } from '../src/tokyo-rail-station.ts';
+import { tokyoHomesPlan } from '../src/tokyo-homes.ts';
 
 const plan = tokyoYataiPlan();
 const side = item => Math.sign(item.lateral);
 const slabsOf = item => placedSlabs(item, TOKYO_YATAI_BOXES[item.node]);
 const stationDressing = item => TOKYO_STATION_DRESSING.some(row => row.at === item.at && row.lateral === item.lateral && row.species === item.node);
+const residentialDressing = item => tokyoHomesPlan().fixtures.some(row => row.at === item.at && row.lateral === item.lateral && row.species === item.node);
 
 test('the plan is deterministic and built once', () => {
   assert.equal(tokyoYataiPlan(), plan);
@@ -124,11 +126,12 @@ test('neighbours of one species differ: a row cycles variants, yaw and scale', (
 });
 
 test('an outdoor unit or a shop sign hangs on its house wall, a vending machine or plant stands on the ground', () => {
-  for (const item of plan.filter(item => item.node === 'ac_unit' || item.node.startsWith('shop_sign'))) {
+  for (const item of plan.filter(item => item.node === 'ac_unit' && !residentialDressing(item) || item.node.startsWith('shop_sign'))) {
     assert.ok(item.host, `${item.node} at ${item.at} has no host`);
     assert.ok((item.height ?? 0) >= 2.6, `${item.node} at ${item.at} hangs at ${item.height}`);
   }
-  for (const item of plan.filter(item => !stationDressing(item) && (item.node.startsWith('vending_machine') || item.node.startsWith('potted_plant')))) {
+  for (const item of plan.filter(item => !stationDressing(item) && !residentialDressing(item)
+    && (item.node.startsWith('vending_machine') || item.node.startsWith('potted_plant')))) {
     assert.ok(!item.host && (item.height ?? 0) === 0, `${item.node} at ${item.at}`);
   }
 });

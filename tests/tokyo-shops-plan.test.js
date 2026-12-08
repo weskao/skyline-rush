@@ -4,6 +4,12 @@ import { Object3D, Vector3 } from 'three';
 import { tokyoLayout } from '../src/tokyo-clearance.ts';
 import { clearsTokyoShortcuts, TOKYO_SIDE_STREETS } from '../src/tokyo-layout.ts';
 import { createTokyoPlacer } from '../src/tokyo-placement.ts';
+import { TOKYO_YATAI_BOXES, tokyoStreetLifePlan } from '../src/tokyo-yatai-plan.ts';
+import { homeCorner, tokyoHomeGround } from '../src/tokyo-homes.ts';
+import { createClashIndex, footprintBoxes, placedSlabs } from '../src/tokyo-clash.ts';
+import { tokyoInfraSlabs, tokyoStreetInfraPlan } from '../src/tokyo-street-infra-plan.ts';
+import { tokyoStreamedSlabs } from '../src/tokyo-yatai-streamed.ts';
+import { RACE_TRACKS } from '../src/race-tracks.ts';
 import {
   TOKYO_SHOP_ATTACHMENTS, TOKYO_SHOP_FRONT_REACH, TOKYO_SHOP_PIECES, TOKYO_SHOP_STREETS, tokyoShopAttachments, tokyoShopPlan,
 } from '../src/tokyo-shops-plan.ts';
@@ -87,4 +93,36 @@ test('attachment points for the shared small species follow the placed shop', ()
   assert.ok(count > 100);
   // Road-frame placement of a point a few metres off the plot centre: within a hand's width on the tightest curve.
   assert.ok(worst < .15, `worst ${worst.toFixed(3)} m`);
+});
+
+test('the shopping block dresses the ramen, soba, shutter and arcade with clear, visible fittings', () => {
+  const expected = [
+    ['shop_ramen', 555, -1, 'noren', 'noren_curtain_short', 1],
+    ['shop_shutter', 579, 1, 'potted_plant', 'potted_plant', 1],
+    ['shop_soba', 4686, 1, 'menu_board', 'menu_board', 1],
+    ['arcade_canopy', 550, 1, 'lantern', 'paper_lantern', 2],
+  ];
+  const plan = tokyoStreetLifePlan(shops);
+  const index = createClashIndex();
+  for (const placement of layout) index.add(placedSlabs(placement, footprintBoxes(placement.piece)), placement);
+  for (const item of tokyoStreetInfraPlan()) index.add(tokyoInfraSlabs(item), item);
+  for (const slabs of tokyoStreamedSlabs(RACE_TRACKS.tokyo.length)) index.add(slabs, 'street props');
+  for (const [piece, at, side, species, node, count] of expected) {
+    const shop = shops.find(item => item.piece === piece && item.at === at && Math.sign(item.lateral) === side);
+    assert.ok(shop && !shop.highOnly, `${piece} is present on Medium and High`);
+    const fittings = plan.filter(item => item.shop === shop && item.node === node);
+    assert.equal(fittings.length, count, `${piece} streams its ${species}`);
+    const sockets = tokyoShopAttachments(shop).filter(point => point.species === species);
+    for (const item of fittings) {
+      const socket = sockets.find(point => point.at === item.at && point.lateral === item.lateral);
+      assert.ok(socket, `${piece} follows its authored socket`);
+      const [x0, y0, z0, x1, , z1] = TOKYO_YATAI_BOXES[node][0];
+      const offsets = [[x0, z0], [x1, z0], [x0, z1], [x1, z1]].map(([x, z]) => Math.abs(homeCorner(item, x, z)[1]));
+      assert.ok(Math.min(...offsets) > 17.68, `${piece} keeps the edge of the pavement clear`);
+      assert.equal(item.height, y0 > 0 ? tokyoHomeGround(Math.max(...offsets)) - y0 : socket.height);
+      const slabs = placedSlabs(item, TOKYO_YATAI_BOXES[node]);
+      assert.equal(index.clash(slabs, owner => owner === shop.replaces), undefined, piece);
+      index.add(slabs, item);
+    }
+  }
 });
