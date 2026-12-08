@@ -49,6 +49,7 @@ import { chooseShowcaseFraming, visibleShowcaseMeshes, isOpaqueShowcaseMesh } fr
 import { createContactShadow } from './contact-shadow.ts';
 import { isRaining, racePreset } from './board-effects.ts';
 import { createClassicTrackScenery } from './classic-track-scenery.ts';
+import { updateClassicRoadFurniture } from './classic-gap-furniture.ts';
 import { TRACK_PALETTES, applyTrackSurfaceStyle } from './track-palettes.ts';
 import { createSkyScene } from './sky-scene.js';
 import { skyPosition as finiteSkyPosition, skyFrame as finiteSkyFrame } from './sky-track.ts';
@@ -607,20 +608,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
         tower.position.fromArray(classicPosition(d, 0, 0, distance));
         tower.rotation.y = -roadHeading(d);
       });
-      for (let i = 0; i < 40; i++) {
-        const d = Math.floor(distance / 36) * 36 + (i - 2) * 36;
-        put(pillars, i, ...classicPosition(d, 0, -3.4, distance), 16, 6.5, 2, curvedClassic ? -roadHeading(d) : 0);
-      }
-      pillars.instanceMatrix.needsUpdate = true;
-      for (let i = 0; i < 24; i++) {
-        const d = Math.floor(distance / 60) * 60 + (i - 1) * 60;
-        const side = d / 60 % 2 ? 1 : -1;
-        const yaw = curvedClassic ? -roadHeading(d) : 0;
-        put(poles, i * 2, ...classicPosition(d, side * 12.7, 6.5, distance), .14, 13, .14, yaw);
-        put(poles, i * 2 + 1, ...classicPosition(d, side * 10.9, 12.9, distance), 3.7, .14, .18, yaw);
-        put(lamps, i, ...classicPosition(d, side * 9.4, 12.8, distance), .85, .06, .4, yaw);
-      }
-      poles.instanceMatrix.needsUpdate = lamps.instanceMatrix.needsUpdate = true;
+      updateClassicRoadFurniture(pillars, poles, lamps, trackId, race.sections, distance, classicPosition, curvedClassic ? roadHeading : undefined, put);
       if (city.visible) updateSkyline(city, buildings, windows, buildingData, put, distance, center, race.endless ? race.seed : undefined, authoredClassic);
 
       const at = (d, x, y) => trackId === 'spiral' ? skyPosition(d, x, y, distance) // one road frame for every authored object

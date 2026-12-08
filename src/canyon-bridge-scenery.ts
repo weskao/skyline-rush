@@ -1,0 +1,106 @@
+import * as THREE from 'three';
+import { CANYON_GAP } from './track-profile-road.ts';
+import type { ClassicRoad } from './classic-road-routes.ts';
+
+const FACE=11.94;
+export const CANYON_BRIDGE_SPAN_METRES = 96;
+const CONCRETE=['#9f8168','#ae8d72','#997a65','#b39378'];
+const DEEP='#806750', CAP='#bc9b7d', STEEL='#6b4332';
+const UP=new THREE.Vector3(0,1,0);
+
+function buildBridge(route: ClassicRoad, elevation:(s:number)=>number) {
+  const xyz: number[] = [], colors: number[] = [], tris: number[] = [];
+  const tint=new THREE.Color(), pose=new THREE.Object3D(), point=new THREE.Vector3();
+  const unitBox=new THREE.BoxGeometry(1,1,1);
+  const pos=unitBox.getAttribute('position'),ix=unitBox.index!;
+  const emit=(p: THREE.Vector3)=>{xyz.push(p.x,p.y,p.z);colors.push(tint.r,tint.g,tint.b);};
+  const at=(station:number,lane:number,dy:number)=>{
+    const [x,z]=route.point(station,lane);
+    return new THREE.Vector3(x,elevation(station)+dy,z);
+  };
+  const panel=(s0:number,s1:number,lane:number,top:number,bottom:number,color:string)=>{
+    const i=xyz.length/3;
+    tint.set(color);
+    for(const p of [at(s0,lane,top),at(s1,lane,top),at(s0,lane,bottom),at(s1,lane,bottom)])emit(p);
+    if(lane>0)tris.push(i,i+2,i+1,i+1,i+2,i+3);
+    else tris.push(i,i+1,i+2,i+1,i+3,i+2);
+  };
+  const box=(s:number,lane:number,dy:number,width:number,height:number,depth:number,color:string)=>{
+    pose.position.copy(at(s,lane,dy));
+    pose.quaternion.setFromAxisAngle(UP,-route.heading(s));
+    pose.scale.set(width,height,depth);
+    pose.updateMatrix();
+    tint.set(color);
+    const start=xyz.length/3;
+    for(let j=0;j<pos.count;j++)emit(point.fromBufferAttribute(pos,j).applyMatrix4(pose.matrix));
+    for(let j=0;j<ix.count;j++)tris.push(start+ix.getX(j));
+  };
+  for(const [end,direction] of [[CANYON_GAP.from,-1],[CANYON_GAP.to,1]] as const){
+    const limit=end+direction*CANYON_BRIDGE_SPAN_METRES;
+    const [first,last]=direction<0?[limit,end]:[end,limit];
+    for(let s=first;s<last;s+=12){
+      const to=Math.min(last,s+12);
+      const color=CONCRETE[Math.floor(s/12)%CONCRETE.length]!;
+      for(const side of [-FACE,FACE]){
+        panel(s,to,side,-.18,-2.25,color);
+        panel(s,to,side-.035*Math.sign(side),-2.27,-2.73,DEEP);
+      }
+    }
+    for(const [offset,height] of [[25,76],[70,89]] as const){
+      const s=end+direction*offset;
+      box(s,0,-3.25,20.4,2.2,7.7,CAP);
+      box(s,0,-4.8-height/2,8.8,height,6.3,DEEP);
+      box(s,0,-height-7,11.1,5.1,8.1,CONCRETE[0]!);
+    }
+    // Ragged masonry and exposed rods stop on the broken end, never
+    // creating a fake surface in the actual flight volume.
+    for(let i=0;i<9;i++){
+      const lane=(i-4)*2.6;
+      const s=end+direction*(1.3+(i*7%4)*.24);
+      const near=-1.26-(i%3)*.22;
+      box(s,lane,near,2.55,1.65-(i%3)*.13,2.08,CONCRETE[i%4]!);
+      if(i%2===1)box(s+direction*.18,lane+.55,near-1.04,.085,.097,2.61,STEEL);
+    }
+  }
+  unitBox.dispose();
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geometry.setIndex(tris);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** Purely visual fascia; only the existing road owns contact and jump logic. */
+export function createCanyonBridgeScenery(scene: THREE.Scene) {
+  let mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
+  let cached: ClassicRoad | undefined;
+  const hide=()=>{if(mesh)mesh.visible=false;};
+  return {
+    update(route: ClassicRoad,distance:number,origin:THREE.Vector3){
+      if(!route.elevation || distance<CANYON_GAP.from-1050 || distance>CANYON_GAP.to+710){hide();return;}
+      if(!mesh){
+        mesh=new THREE.Mesh(buildBridge(route,route.elevation.bind(route)),new THREE.MeshStandardMaterial({
+          vertexColors:true,roughness:.95,flatShading:true,
+        }));
+        mesh.name='Canyon broken bridge structure';
+        scene.add(mesh);
+      }else if(route!==cached){
+        mesh.geometry.dispose();
+        mesh.geometry=buildBridge(route,route.elevation.bind(route));
+      }
+      cached=route;
+      mesh.position.copy(origin);
+      mesh.visible=true;
+    },
+    hide,
+    dispose(){
+      if(!mesh)return;
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+      mesh=undefined;
+      cached=undefined;
+    },
+  };
+}
