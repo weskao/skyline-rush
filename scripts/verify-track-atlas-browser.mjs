@@ -53,7 +53,8 @@ try {
         await page.reload();
         await page.waitForFunction(() => window.atlasReady,{},{timeout:45000});
       }
-      if (fullCar && !summary.length) {
+      // Each page has its own render context and must prime the target race.
+      if (fullCar) {
         const { unobstructed, obstructed, restored } = await page.evaluate(
           args => window.atlasCoverageSelfCheck(...args), [id, quality]);
         if (!restored || unobstructed.expected < 100 || unobstructed.visible < unobstructed.expected * .98 ||

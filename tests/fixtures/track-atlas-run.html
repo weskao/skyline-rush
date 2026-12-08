@@ -134,14 +134,20 @@ window.atlasSweep=async(id, quality, altitude, spacing, maskCar, checkGround, la
   prepareRace(id,quality);
   const plans=atlasPlans(id);
   const first=plans[0][0].metres;
-  poseAt(first,altitude);
-  // Racing deliberately does not block on scenery downloads; give the test's
-  // initial pose time to load the same asynchronous kit players would pass.
-  for(let n=0;n<24;n++){
+  poseAt(Math.max(0,first-65),altitude);
+  world.resetRaceCamera();
+  // Wait on actual render readiness rather than a fixed frame budget.
+  const warmStart=performance.now();
+  let warmLoaded=false,maxMounted=0;
+  do{
     world.render(race,1/60,2,{throttle:true});
-    if (graph?.getObjectByName('Track atlas landmark detail')?.children.length===4) break;
-    await new Promise(r=>setTimeout(r,18));
-  }
+    const root=graph?.getObjectByName('Track atlas landmark detail');
+    maxMounted=Math.max(maxMounted,root?.children.length??0);
+    warmLoaded=!!root?.visible&&root.children.length===4;
+    if(warmLoaded)break;
+    await new Promise(r=>setTimeout(r,35));
+  }while(performance.now()-warmStart<6500);
+  const warmup={loaded:warmLoaded,stations:maxMounted,ms:Math.round(performance.now()-warmStart)};
   const samples=new Set([0,Math.max(0,race.length-10)]);
   for (const anchors of plans) {
     const station=anchors[0]?.metres;
@@ -175,7 +181,7 @@ window.atlasSweep=async(id, quality, altitude, spacing, maskCar, checkGround, la
     }
   }
   const seenStations=new Set();
-  const checks={lane,sampled:0,branches:branchSamples.length,inCamera:0,atlasFrames:0,centerBlocked:0,minCarPixels:null,maxLostCarPixels:0,wheelChecks:0,wheelIntrusions:0,callsMax:0,failures:[]};
+  const checks={lane,warmup,sampled:0,branches:branchSamples.length,inCamera:0,atlasFrames:0,centerBlocked:0,minCarPixels:null,maxLostCarPixels:0,wheelChecks:0,wheelIntrusions:0,callsMax:0,failures:[]};
   if(fullCar)checks.carCoverage={measured:0,expected:0,visible:0,maxMissingPercent:0};
   for(const {s,branch} of [...groundSamples,...branchSamples]){
     const location=branch?{s,edge:branch.edge,local:branch.local}:{s};
@@ -224,6 +230,7 @@ window.atlasSweep=async(id, quality, altitude, spacing, maskCar, checkGround, la
     }
     if(checks.sampled%8===0)await new Promise(r=>setTimeout(r,16));
   }
+  if(!checks.atlasFrames)checks.failures.push({s:first,reason:'no atlas landmark frames were rendered',warmup});
   return {...checks,seenStations:[...seenStations].sort()};
 };
 window.atlasRun=async (id,station,quality='medium',altitude=0)=>{
