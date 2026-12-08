@@ -7,6 +7,7 @@
 
 - [x] Preserve the Tokyo shortcut map and localized legend inside the Motorsport route dialog, keep Tokyo recovery and route-relative camera behavior, and retain both chooser test sets.
 - [x] Module-size RED before moving menu cue tracking to startup. The merged `src/audio.js` had 401 lines. The focused module-size, race audio, menu audio, train audio, and minimap suite passed 128/128 after the move.
+- [x] Tokyo chooser Chrome checks passed on desktop, mobile portrait, and mobile landscape after aligning the image assertion with the desktop poster and mobile banner. The cases also verified both shortcut paths, the localized map legend, and the Home preview.
 - [ ] Full `make verify`, real-game visual review, and GitHub `quality-gate` for the resulting `develop` commit.
 
 # 東京夜行 — Tokyo Afterdark 3D course
