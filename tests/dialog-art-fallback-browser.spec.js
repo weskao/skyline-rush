@@ -44,8 +44,9 @@ test('short-landscape Settings and Progress have distinct fallback glyphs when r
   await gotoHome(page);
   await page.locator('#settings-button').tap();
   const settings = page.locator('.settings-sections');
-  // This is the icon-only landscape rail; a named but empty button is not sufficient.
-  await expect(settings.locator('button > span:last-child').first()).toHaveCSS('clip-path', 'inset(50%)');
+  const drivingLabel = settings.getByRole('button', { name: 'Driving controls', exact: true }).locator('.settings-tab-label');
+  await expect(drivingLabel).toBeVisible();
+  await expect(drivingLabel).toHaveCSS('clip-path', 'none');
   await expectFallbacks(settings, 'button', settingsNames, false);
   const language = settings.getByRole('button', { name: 'Language', exact: true });
   const tabGlyph = language.locator('.motorsport-art-fallback');

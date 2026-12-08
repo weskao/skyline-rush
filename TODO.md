@@ -9,6 +9,7 @@
 - [x] Module-size RED before moving menu cue tracking to startup. The merged `src/audio.js` had 401 lines. The focused module-size, race audio, menu audio, train audio, and minimap suite passed 128/128 after the move.
 - [x] Tokyo chooser Chrome checks passed on desktop, mobile portrait, and mobile landscape after aligning the image assertion with the desktop poster and mobile banner. The cases also verified both shortcut paths, the localized map legend, and the Home preview.
 - [x] Reproduced the stale phone HUD shadow assertion from [browser shard 5](https://github.com/weskao/skyline-rush/actions/runs/48149036185/job/147771556177). The corrected spec checks the radial backing, inner divider, and absence of an outer shadow. All six Chrome phone cases passed through countdown, racing, and flight. Reviewed real-game captures in portrait and landscape.
+- [x] Reproduced the stale Settings label assertion from [browser shard 3](https://github.com/weskao/skyline-rush/actions/runs/48149036185/job/147771556153). The 743 × 340 test now checks a visible label alongside the original distinct fallback glyphs. Seven Chrome checks passed for failed raster requests, forced colors, Done reachability, and landscape Settings and Progress.
 - [ ] Full `make verify`, real-game visual review, and GitHub `quality-gate` for the resulting `develop` commit.
 
 # 東京夜行 — Tokyo Afterdark 3D course

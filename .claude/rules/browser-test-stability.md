@@ -162,6 +162,9 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
   (`git grep` the selector or asset name in `tests/*browser.spec.js`); do not rely on develop's CI to finish.
 - Classic phone flight telemetry uses a radial backing and an inner divider without an outer shadow.
   Guard all three in `tests/motorsport-phone-hud-hierarchy-browser.spec.js` through countdown, racing and flight.
+- At 743 × 340, the Settings rail shows labels and fallback glyphs together. Only containers at least
+  400 px wide and under 250 px tall clip inactive labels. Guard the visible labels and glyphs in
+  `tests/dialog-art-fallback-browser.spec.js`.
 
 
 - **A relay-only Home spec that blocks service workers uses the shared test fixture.** In CI
