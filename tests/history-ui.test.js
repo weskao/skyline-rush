@@ -27,6 +27,7 @@ test('Circuit history shows its saved ruleset Ghost without awarding Career meda
     createHistoryView({ getData: () => ({ sessionHistory: [], sessionModeHistory: [run], sessionBests: {}, sessionDaily: [], sessionMedals: {}, world: null }),
       timeString: seconds => String(seconds) }).showHistory();
     assert.equal(historyView.modeRuns.length, 1);
+    assert.equal(historyView.previewTrack, 'harbor-circuit');
     assert.equal(historyView.modeRuns[0].ghost, true, 'a valid Circuit Ghost must be discoverable in History');
     assert.ok(Object.values(historyView.medalAwards).every(value => value === null));
   } finally {

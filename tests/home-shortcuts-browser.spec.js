@@ -1,10 +1,10 @@
 import { openSettingsSection } from './helpers/settings-browser.js';
 import { toggleSettingsSection } from './helpers/settings-browser.js';
-import { test, expect } from './helpers/test.js';
+import { test, expect, waitForHome } from './helpers/test.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { resizeTo } from './helpers/viewport.js';
-import { openLobbyModes } from './helpers/home-lobby.js';
+import { closeLobbyModes, openLobbyModes } from './helpers/home-lobby.js';
 // CI speed: the three touch sizes share one booted page per check and are resized in place (each size is also freshly booted in one
 // check), the two promoted-Garage widths share a page per locale and the four NEW-tag sizes share one page. Desktop mouse tests boot alone.
 
@@ -14,20 +14,20 @@ const inViewport = async (page, locator) => {
   return box && box.x >= 0 && box.y >= 0 && box.x + box.width <= width + 1 && box.y + box.height <= height + 1;
 };
 
-test('Garage replaces Practice beside Start, advertises NEW and still opens the showroom', async ({ page }) => {
+test('Garage leads the Home shortcuts, advertises NEW and still opens the showroom', async ({ page }) => {
   await page.goto('/');
-  const primary = page.locator('.intro-primary');
-  // Home renders after the dynamic main.js import, so a one-shot read after goto can find no buttons yet.
-  await expect.poll(() => primary.locator('button').evaluateAll(buttons => buttons.map(button => button.id))).toEqual(['start-button', 'garage-button']);
-  expect(await page.locator('.intro-actions > button').evaluateAll(buttons => buttons.map(button => button.id || 'history'))).toEqual(['history', 'practice-button']);
+  await waitForHome(page);
+  // Home renders after the dynamic main.js import; wait for all four real controls in visual/tab order.
+  await expect.poll(() => page.locator('.intro-actions button').evaluateAll(buttons => buttons.map(button => button.id || 'history')))
+    .toEqual(['garage-button', 'history', 'practice-button', 'start-button']);
   const garage = page.locator('#garage-button');
   await expect(garage.locator('.garage-new-tag')).toHaveText('NEW');
-  await expect(garage).toHaveCSS('animation-name', 'garage-highlight');
+  await expect(garage).toHaveCSS('animation-name', 'none');
   await garage.click();
   await expect(page.locator('#garage-screen')).toBeVisible();
 });
 
-test('Garage promotion remains distinct but stops animating with reduced motion and comfort mode', async ({ page }) => {
+test('Garage promotion remains distinct and static in all motion modes', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const garage = page.locator('#garage-button');
@@ -35,7 +35,9 @@ test('Garage promotion remains distinct but stops animating with reduced motion 
   await expect(garage.locator('.garage-new-tag')).toHaveCSS('animation-name', 'none');
   await expect(garage.locator('.garage-new-tag')).toBeVisible();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await expect(garage).toHaveCSS('animation-name', 'garage-highlight');
+  await expect(garage).toHaveCSS('animation-name', 'none');
+  await expect(garage.locator('.garage-new-tag')).toHaveCSS('animation-name', 'none');
+  await expect(garage).toHaveCSS('background-image', /gradient/);
   await page.locator('body').evaluate(body => body.classList.add('vfx-comfort'));
   await expect(garage).toHaveCSS('animation-name', 'none');
   await expect(garage.locator('.garage-new-tag')).toHaveCSS('animation-name', 'none');
@@ -99,7 +101,7 @@ test('the medal chip shows the tally and opens History at the medals', async ({ 
   await page.addInitScript(() => localStorage.setItem('skyline-rush-medals', JSON.stringify({ 'first-win': '2026-10-01T00:00:00.000Z' })));
   await page.goto('/');
   const chip = page.locator('#medal-chip');
-  await expect(chip).toHaveText('1/4');
+  await expect(chip.locator('#medal-count')).toHaveText('1/4');
   await expect(chip).toHaveAccessibleName('1 of 4 medals awarded.');
   await chip.click();
   await expect(page.locator('#history-screen')).toBeVisible();
@@ -136,23 +138,32 @@ async function expectHomeEntriesReachable(page, width, height) {
     const [garage, history] = [await page.locator('#garage-button').boundingBox(), await page.locator('.history-button').boundingBox()];
     for (const box of [garage, history]) expect(Math.abs((startBox.y + startBox.height / 2) - (box.y + box.height / 2))).toBeLessThan(2);
   }
-  expect(await page.locator('#intro').evaluate(el => el.scrollWidth <= el.clientWidth), `${width}x${height} intro scrolls sideways`).toBe(true);
+  const scroller = page.locator(width >= 1200 && height >= 701 ? '#intro .lobby-setup' : '#intro');
+  expect(await scroller.evaluate(el => el.scrollWidth <= el.clientWidth), `${width}x${height} intro scrolls sideways`).toBe(true);
 }
 
 // Compact rows may draw smaller than 44px but must still answer a 44px-tall tap (drawn box or hit area).
 async function expectCompactTouchTargets(page, width, height) {
-  await openLobbyModes(page);
-  await page.locator('button[data-race-mode="custom"]').evaluate(el => el.click());
-  await page.locator('#race-mode-rules > summary').scrollIntoViewIfNeeded();
-  const groups = ['#settings-button',
-    '#showcase-camera-prev, #showcase-camera-next', 'button[data-race-mode]', '#race-mode-rules > summary'];
-  for (const selector of groups) for (const control of await page.locator(selector).all()) {
-    await control.scrollIntoViewIfNeeded();
-    expect(await control.evaluate(el => {
-      const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-      return [y - 21.5, y + 21.5].every(py => el.contains(document.elementFromPoint(x, py)));
-    }), `${width}x${height} ${selector} ${await control.textContent()}`).toBe(true);
-  }
+  const checkTargets = async selector => {
+    const controls = page.locator(selector);
+    expect(await controls.count(), selector).toBeGreaterThan(0);
+    for (const control of await controls.all()) {
+      await control.scrollIntoViewIfNeeded();
+      expect(await control.evaluate(el => {
+        const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        return [y - 21.5, y + 21.5].every(py => el.contains(document.elementFromPoint(x, py)));
+      }), `${width}x${height} ${selector} ${await control.textContent()}`).toBe(true);
+    }
+  };
+  await openLobbyModes(page, 'tap');
+  await page.locator('#lobby-mode-options button[data-race-mode="custom"]').tap();
+  await checkTargets('#lobby-mode-options button[data-race-mode]');
+  await closeLobbyModes(page, 'tap');
+  // The full-screen gallery intentionally covers Home. Test each control in
+  // its own layer, not through the overlay that prevents accidental taps.
+  await checkTargets('#settings-button');
+  await checkTargets('#showcase-camera-prev, #showcase-camera-next');
+  await checkTargets('#race-mode-rules > summary');
   await page.locator('#settings-button').click();
   expect((await page.locator('#mute-all').boundingBox()).height, `${width}x${height} #mute-all`).toBeGreaterThanOrEqual(44);
   // Close the audio panel again so the next size starts from the same page.

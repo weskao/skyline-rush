@@ -16,7 +16,7 @@ body[data-phase="racing"]:not([data-tutorial], .layout-editing) #vehicle-reset-b
   gap: 2px;
 }
 #vehicle-reset-button svg { width: 18px; height: 18px; }
-#vehicle-reset-button > span { font-size: 12px; font-weight: 700; line-height: 1; }
+#vehicle-reset-button > span:not(.motorsport-art-icon) { font-size: 12px; font-weight: 700; line-height: 1; }
 @media (any-pointer: coarse) { #vehicle-reset-button .key-badge { display: none; } }
 
 #race-recovery {

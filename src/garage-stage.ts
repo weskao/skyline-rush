@@ -1,3 +1,4 @@
+import { PORTRAIT_GARAGE_SHOWROOM } from './garage-showroom-layout.ts';
 import * as THREE from 'three';
 import { CAR_STYLES, makeCar, poseWing } from './car-model.js';
 import { createAeroVFX } from './aero-vfx.js';
@@ -109,8 +110,21 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   rimLight.position.set(6, 7, 6);
   scene.add(ambient, key, rimLight);
   const look = carCenter.clone();
+  const portraitComposition = globalThis.matchMedia?.(PORTRAIT_GARAGE_SHOWROOM);
+  const posterComposition = globalThis.matchMedia?.('(min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none)');
 
+  let wasShowroom = false;
   function update(camera: THREE.PerspectiveCamera, state: GarageCamera, time: number, reducedMotion: boolean) {
+    const showroom = state.showroom === true;
+    if (showroom !== wasShowroom) {
+      wasShowroom = showroom;
+      // The landing preview uses dark metal; keep the existing bright paint
+      // booth materials when the player enters interactive Studio.
+      platform.material.color.set(showroom ? '#10212f' : '#172a36');
+      platform.material.roughness = showroom ? .52 : .36;
+      floor.material.color.set(showroom ? '#0b1320' : '#101923');
+      floor.material.roughness = showroom ? .72 : .55;
+    }
     const dt = Number.isFinite(lastTime) ? Math.max(0, Math.min(0.05, time - lastTime)) : 1 / 60;
     lastTime = time;
     wingTilt = reducedMotion ? +state.wing : Math.max(0, Math.min(1, wingTilt + (state.wing ? dt : -dt) / .5));
@@ -142,6 +156,20 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
       look.z + Math.cos(yaw) * Math.cos(state.pitch) * distance);
     camera.lookAt(look);
     camera.updateProjectionMatrix();
+    if (state.showroom) {
+      // Keep the optical shift local to this draw: the road/Studio use their
+      // normal frusta. A little more horizontal room is left for real car data.
+      const lens = camera.projectionMatrix.elements;
+      const poster = !flying && posterComposition?.matches === true;
+      if (!flying) {
+        const scale = poster ? 1.18 : 1.10;
+        lens[0]! *= scale; lens[5]! *= scale;
+      }
+      const compact = portraitComposition?.matches === true;
+      lens[8]! -= compact ? 0 : poster ? .38 : .30;
+      if (poster) lens[9]! -= .07;
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    }
     camera.updateMatrixWorld(true);
     // The preview repeats real ignition/trail behaviour with a small, bounded motion.
     // Move only the emission sample briefly; keep the rendered car perfectly centred.
@@ -161,7 +189,16 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
 
   function inspectBounds(camera: THREE.PerspectiveCamera) {
     const bounds = new THREE.Box3().makeEmpty();
-    for (const part of car.children) if (part !== aero.group) bounds.expandByObject(part);
+    const scratch = new THREE.Box3();
+    car.updateWorldMatrix(true, true);
+    for (const part of car.children) if (part !== aero.group) part.traverseVisible(object => {
+      // The live GLB hides the procedural body by camera layer. Measuring its
+      // invisible fallback would report the same framing for different cars.
+      if (!(object instanceof THREE.Mesh) || !object.layers.test(camera.layers)) return;
+      if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
+      if (object.geometry.boundingBox) bounds.union(scratch.copy(object.geometry.boundingBox).applyMatrix4(object.matrixWorld));
+    });
+    if (bounds.isEmpty()) return { minX: 0, maxX: 0, minY: 0, maxY: 0, inFrame: false };
     const point = new THREE.Vector3();
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     for (const x of [bounds.min.x, bounds.max.x])

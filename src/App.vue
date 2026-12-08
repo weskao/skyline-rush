@@ -6,13 +6,12 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import { getLocale, onLocaleChange, t } from './i18n.ts';
 import { wave3DemoExperience } from '#wave3-demo-race';
 import Wave3CurrencyStrip from './Wave3CurrencyStrip.vue';
-import { RACE_TRACKS } from './game.js';
-import { UPCOMING_TRACKS } from './upcoming-tracks.ts';
-import { VFX_RANGES, vfxLabelKey } from './vfx-settings.ts';
+import TrackChooser from './TrackChooser.vue';
 import './progress-bars.css';
 import './race-loading.css';
 import './touch-sprint-buttons.css';
-import { MODE_ART } from './lobby-art.ts';
+import ModeGallery from './ModeGallery.vue';
+import { modeGalleryVisible } from './race-mode-gallery-ui.ts';
 import './race-lobby.css';
 import './dropdown-appearance.css';
 import './foldable-viewport.css';
@@ -22,6 +21,9 @@ import RaceRecovery from './RaceRecovery.vue';
 import './road-recovery.css';
 import { icons, ICON_ATTRS } from './icons.ts';
 import CloseButton from './CloseButton.vue';
+import ToolbarArtwork from './ToolbarArtwork.vue';
+import BrandWordmark from './BrandWordmark.vue';
+import MotorsportArtIcon from './MotorsportArtIcon.vue';
 import GaragePanel from './GaragePanel.vue';
 import GuidePanel from './GuidePanel.vue';
 import ReleaseNotesPanel from './ReleaseNotesPanel.vue';
@@ -32,7 +34,7 @@ import ReleaseOpenButton from './ReleaseOpenButton.vue';
 import { setupInputModality } from './input-modality.ts';
 import TutorialCoach from './TutorialCoach.vue';
 import SettingsPanel from './SettingsPanel.vue';
-import HudSettings from './HudSettings.vue';
+import DisplaySettings from './DisplaySettings.vue';
 import ControlsPanel from './ControlsPanel.vue';
 import CircuitSettings from './CircuitSettings.vue';
 import HistoryPanel from './HistoryPanel.vue';
@@ -49,16 +51,40 @@ import RaceSpeedometer from './RaceSpeedometer.vue';
 import ItemRules from './ItemRules.vue';
 import RaceInfo from './RaceInfo.vue';
 import HomeModePreview from './HomeModePreview.vue';
+import ShowcaseCameraDock from './ShowcaseCameraDock.vue';
 import PhotoStudio from './PhotoStudio.vue';
+import RouteMapPreview from './RouteMapPreview.vue';
+import './motorsport-surfaces.css';
+import './home-concept.css';
+import './motorsport-glass.css';
+import './home-reference-art.css';
+import './motorsport-reference-finish.css';
+import './reference-speed-face.css';
+import './color-cockpit.css';
+import './tablet-home.css';
+import './desktop-victory-emblem.css';
+import './dialog-surface.css';
+import './desktop-button-hover.css';
+import './button-focus.css';
+import './motorsport-control-feedback.css';
+import './scroll-cues.css';
+import './race-setup-atmosphere.css';
+import './menu-motion.css';
+import { installScrollCues } from './scroll-cues.ts';
+import { useHomeDailyDock } from './home-daily-dock.ts';
 
 setupInputModality();
 const homeWalletLocale = ref(getLocale());
+const dailyInDock = useHomeDailyDock();
 let stopWalletLocale: (() => void) | undefined;
+let stopScrollCues: (() => void) | undefined;
 onMounted(() => {
+  document.querySelector('.vfx-settings')?.setAttribute('data-scroll-cue', '');
+  stopScrollCues = installScrollCues(document.getElementById('app')!);
   homeWalletLocale.value = getLocale();
   stopWalletLocale = onLocaleChange(next => { homeWalletLocale.value = next; });
 });
-onUnmounted(() => stopWalletLocale?.());
+onUnmounted(() => { stopWalletLocale?.(); stopScrollCues?.(); });
 
 const BASE_URL = import.meta.env.BASE_URL;
 const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar brand and the start-screen wordmark
@@ -68,6 +94,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
 </script>
 
 <template>
+  <RouteMapPreview />
   <AcquisitionReveal />
   <ReleaseNotesPanel />
   <GuidePanel />
@@ -86,47 +113,28 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
   <header class="topbar">
     <a class="brand" href="#intro" aria-label="Skyline Rush home" data-i18n-aria-label="nav.home">
       <svg viewBox="0 0 38 38" fill="none" aria-hidden="true"><path :d="LOGO_PATH" stroke="currentColor" stroke-width="3"/></svg>
-      <span lang="en">SKYLINE<span class="brand-rush">RUSH</span></span>
+      <BrandWordmark />
     </a>
     <div class="route-heading"><span class="live-dot"></span> COASTAL EXPRESSWAY <span class="route-divider">/</span> <span>DUSK RUN</span></div>
     <nav class="toolbar" aria-label="Game controls" data-i18n-aria-label="nav.toolbar">
-      <button type="button" class="icon-button home-airflow-toggle" id="home-airflow-toggle" aria-pressed="false" aria-keyshortcuts="V" title="Toggle airflow · V" data-i18n-title="aero.toggleTitle"><svg v-bind="ICON_ATTRS" v-html="icons.airflow"></svg><span data-i18n="aero.airflow">AIRFLOW</span><kbd class="key-badge" aria-hidden="true">V</kbd></button>
+      <button type="button" class="icon-button home-airflow-toggle" id="home-airflow-toggle" aria-pressed="false" aria-keyshortcuts="V" title="Toggle airflow · V" data-i18n-title="aero.toggleTitle"><ToolbarArtwork name="airflow" /><span data-i18n="aero.airflow">AIRFLOW</span><kbd class="key-badge" aria-hidden="true">V</kbd></button>
       <SettingsPanel>
-        <template #driving><ControlsPanel /></template>
-        <template #assist><button class="icon-button assist-button" id="assist-button" aria-label="Auto accelerate" data-i18n-aria-label="assist.aria" aria-pressed="false" title="Auto accelerator · F2" aria-keyshortcuts="F2"><svg v-bind="ICON_ATTRS" v-html="icons.assist"></svg><span data-i18n="assist.label">AUTO</span><kbd class="key-badge" aria-hidden="true">F2</kbd></button></template>
-        <template #display>
-          <button id="airflow-toggle" aria-pressed="false" aria-keyshortcuts="V" title="Toggle airflow · V" data-i18n-title="aero.toggleTitle"><svg v-bind="ICON_ATTRS" v-html="icons.airflow"></svg><span data-i18n="aero.airflow">AIRFLOW</span><kbd aria-hidden="true">V</kbd></button>
-          <div id="vfx-panel">
-            <div class="vfx-settings">
-              <div class="vfx-heading"><span data-i18n="vfx.eyebrow">AEROSPACE / VISUAL LAB</span><strong data-i18n="vfx.headline">Shape the rush.</strong><small data-i18n="vfx.subline">Visual simulation · driving physics unchanged</small></div>
-              <label><span data-i18n="vfx.enabled">Visual effects</span> <input type="checkbox" data-vfx="enabled"></label>
-              <label><span data-i18n="vfx.preset">Visual style</span> <select data-vfx="preset"><option value="realistic" data-i18n="vfx.preset.realistic">Realistic</option><option value="cinematic" data-i18n="vfx.preset.cinematic">Cinematic</option><option value="extreme" data-i18n="vfx.preset.extreme">Extreme · sci-fi</option></select></label>
-              <label><span data-i18n="vfx.fps">Target FPS</span> <select id="target-fps" aria-label="Target FPS" data-i18n-aria-label="vfx.fps"><option value="auto" data-i18n="vfx.fps.auto">Auto</option><option value="30">30 FPS</option><option value="60">60 FPS</option><option value="90">90 FPS</option><option value="120">120 FPS</option></select></label>
-               <small data-i18n="vfx.fps.note">Auto holds a steady 60 FPS and drops to 30 only after sustained missed frames. 90/120 FPS are manual and need browser and display support; Quality stays independent.</small>
-               <label><span data-i18n="vfx.adaptiveResolution">Adaptive resolution</span> <input type="checkbox" id="adaptive-resolution"></label>
-               <small data-i18n="vfx.adaptiveResolution.note">Off by default. When on, sustained frame drops lower render resolution slightly before FPS; your Quality choice is never changed.</small>
-               <label><span data-i18n="vfx.quality">Quality</span> <select data-vfx="quality"><option value="low" data-i18n="vfx.quality.low">Low</option><option value="medium" data-i18n="vfx.quality.medium">Medium</option><option value="high" data-i18n="vfx.quality.high">High</option><option value="ultra" data-i18n="vfx.quality.ultra">Ultra</option></select></label>
-              <label><span data-i18n="vfx.aeroMode">Aerodynamics</span> <select data-vfx="aeroMode"><option value="drag" data-i18n="vfx.aeroMode.drag">Low drag</option><option value="downforce" data-i18n="vfx.aeroMode.downforce">High downforce</option></select></label>
-              <label><span data-i18n="vfx.view">Showcase camera</span> <select data-vfx="view"><option value="drive" data-i18n="vfx.view.drive">Driving camera</option><option value="front" data-i18n="vfx.view.front">Front</option><option value="rear" data-i18n="vfx.view.rear">Rear</option><option value="left" data-i18n="vfx.view.left">Left</option><option value="right" data-i18n="vfx.view.right">Right</option><option value="orbit" data-i18n="vfx.view.orbit">Orbit</option></select></label>
-              <label><span data-i18n="vfx.comfortable">Comfort mode</span> <input type="checkbox" data-vfx="comfortable"></label>
-              <small class="vfx-note" data-i18n="vfx.comfortNote">Comfort removes flashes, shake, afterimages and blur. System reduced-motion preferences are always respected.</small>
-              <label><span data-i18n="vfx.haptics">Haptic feedback</span> <input type="checkbox" data-vfx="haptics"></label>
-              <details class="vfx-tuning"><summary data-i18n="vfx.tuning">Fine tuning</summary><label v-for="([label, min, max, step], key) in VFX_RANGES" class="vfx-range"><span :data-i18n="vfxLabelKey(key)">{{ label }}</span><output :for="`vfx-${key}`"></output><input :id="`vfx-${key}`" :aria-label="String(label)" :data-i18n-aria-label="vfxLabelKey(key)" :data-vfx="key" type="range" :min="min" :max="max" :step="step"></label></details>
-              <HudSettings />
-              <button id="vfx-reset" data-i18n="vfx.reset">Reset visual settings</button>
-            </div>
-          </div>
+        <template #driving>
+          <ControlsPanel>
+            <template #assist><button class="icon-button assist-button" id="assist-button" aria-label="Auto accelerate" data-i18n-aria-label="assist.aria" aria-pressed="false" title="Auto accelerator · F2" aria-keyshortcuts="F2"><MotorsportArtIcon name="wheel" fallback="◴" /><span data-i18n="assist.label">AUTO</span><kbd class="key-badge" aria-hidden="true">F2</kbd></button></template>
+          </ControlsPanel>
         </template>
+        <template #display><DisplaySettings /></template>
         <template #language>
-          <select id="locale-select" aria-label="Language" data-i18n-aria-label="locale.switch"><option value="en" lang="en">English</option><option value="zh-TW" lang="zh-TW">繁體中文</option></select>
+          <select id="locale-select" aria-label="Language" data-i18n-aria-label="locale.switch" aria-describedby="settings-help-language"><option value="en" lang="en">English</option><option value="zh-TW" lang="zh-TW">繁體中文</option></select>
         </template>
       </SettingsPanel>
-      <button class="icon-button" id="camera-button" aria-label="Change camera" data-i18n-aria-label="camera.aria" aria-pressed="false" title="Camera · C" data-i18n-title="camera.title" aria-keyshortcuts="C"><svg v-bind="ICON_ATTRS" v-html="icons.camera"></svg><kbd class="key-badge" aria-hidden="true">C</kbd></button>
-      <button class="icon-button" id="restart-button" aria-label="Restart race" data-i18n-aria-label="restart.aria" title="Restart · Backspace" data-i18n-title="restart.title" aria-keyshortcuts="Backspace" hidden><svg v-bind="ICON_ATTRS" v-html="icons.restart"></svg><kbd class="key-badge" aria-hidden="true">⌫</kbd></button>
+      <button class="icon-button" id="camera-button" aria-label="Change camera" data-i18n-aria-label="camera.aria" aria-pressed="false" title="Camera · C" data-i18n-title="camera.title" aria-keyshortcuts="C"><MotorsportArtIcon name="camera" :size="22" fallback="▣" /><kbd class="key-badge" aria-hidden="true">C</kbd></button>
+      <button class="icon-button" id="restart-button" aria-label="Restart race" data-i18n-aria-label="restart.aria" title="Restart · Backspace" data-i18n-title="restart.title" aria-keyshortcuts="Backspace" hidden><MotorsportArtIcon name="retry" :size="24" fallback="↻" /><kbd class="key-badge" aria-hidden="true">⌫</kbd></button>
       <button type="button" class="icon-button" id="vehicle-reset-button" aria-label="Reset vehicle" data-i18n-aria-label="controls.vehicleReset" data-i18n-title="controls.vehicleResetTitle" title="Reset vehicle · R" aria-keyshortcuts="R">
-        <svg v-bind="ICON_ATTRS" v-html="icons.vehicleReset"></svg><span aria-hidden="true" data-i18n="controls.vehicleResetShort">Reset</span><kbd class="key-badge" aria-hidden="true">R</kbd>
+        <MotorsportArtIcon name="reset" :size="18" fallback="↶" /><span aria-hidden="true" data-i18n="controls.vehicleResetShort">Reset</span><kbd class="key-badge" aria-hidden="true">R</kbd>
       </button>
-      <button class="icon-button" id="pause-button" aria-label="Pause race" data-i18n-aria-label="pause.aria" title="Pause · Esc" data-i18n-title="pause.title" aria-keyshortcuts="Escape" disabled><svg v-bind="ICON_ATTRS" v-html="icons.pause"></svg><kbd class="key-badge" aria-hidden="true">Esc</kbd></button>
+      <button class="icon-button" id="pause-button" aria-label="Pause race" data-i18n-aria-label="pause.aria" title="Pause · Esc" data-i18n-title="pause.title" aria-keyshortcuts="Escape" disabled><MotorsportArtIcon data-toolbar-glyph="pause" name="pause" :size="22" fallback="Ⅱ" /><MotorsportArtIcon data-toolbar-glyph="resume" name="play" fallback="▶" /><kbd class="key-badge" aria-hidden="true">Esc</kbd></button>
     </nav>
   </header>
   <!-- Home preview swipe (main.js): the track being swiped to, the track just chosen, or the one-time gesture hint. -->
@@ -139,20 +147,20 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
   </section>
 
   <main>
-    <details class="performance-notice" id="performance-notice" hidden>
+    <details data-scroll-cue class="performance-notice" id="performance-notice" hidden>
       <summary><span id="performance-notice-title"></span></summary>
       <p id="performance-notice-text"></p>
       <button type="button" id="performance-notice-dismiss">Got it</button>
     </details>
-    <section class="intro lobby-compact" id="intro" aria-label="Race setup" data-i18n-aria-label="lobby.title">
+    <section data-scroll-cue="overlay" class="intro lobby-compact" id="intro" aria-label="Race setup" data-i18n-aria-label="lobby.title">
       <div class="home-intro-topbar">
-        <div class="route-label"><span class="route-line"></span> <span id="track-length">5 KM SPRINT</span> <span>·</span> <span class="route-drivers"></span><button class="medal-chip cloud-chip" id="cloud-open" data-open-history="cloud" data-i18n="cloud.title">Cloud save</button><button class="medal-chip" id="medal-chip" data-open-history="medals" :aria-label="homeStatusView.medalLabel" :class="{ 'has-medals': homeStatusView.hasMedals }"><svg v-bind="ICON_ATTRS" v-html="icons.star"></svg><span id="medal-count">{{ homeStatusView.medalCount }}</span></button></div>
+        <div class="route-label"><span class="route-line"></span> <span id="track-length">5 KM SPRINT</span> <span>·</span> <span class="route-drivers"></span><button class="medal-chip cloud-chip" id="cloud-open" data-open-history="cloud" data-i18n="cloud.title">Cloud save</button><button class="medal-chip" id="medal-chip" data-open-history="medals" :aria-label="homeStatusView.medalLabel" :class="{ 'has-medals': homeStatusView.hasMedals }"><MotorsportArtIcon name="medal" :size="13" fallback="★" /><span id="medal-count">{{ homeStatusView.medalCount }}</span></button></div>
         <Wave3CurrencyStrip v-if="wave3DemoExperience" compact
           class="home-resource-strip" :experience="wave3DemoExperience" :locale="homeWalletLocale" />
       </div>
-      <div class="lobby-setup">
-      <a class="intro-wordmark" href="#intro" aria-label="Skyline Rush home" data-i18n-aria-label="nav.home"><svg viewBox="0 0 38 38" fill="none" aria-hidden="true"><path :d="LOGO_PATH" stroke="currentColor" stroke-width="3"/></svg><span lang="en">SKYLINE <b>RUSH</b></span></a>
-      <div class="lobby-race-heading">
+      <div data-scroll-cue="overlay" class="lobby-setup">
+      <a class="intro-wordmark" href="#intro" aria-label="Skyline Rush home" data-i18n-aria-label="nav.home"><svg viewBox="0 0 38 38" fill="none" aria-hidden="true"><path :d="LOGO_PATH" stroke="currentColor" stroke-width="3"/></svg><BrandWordmark surface="lobby" /></a>
+      <div class="lobby-race-heading motorsport-glass-surface">
         <img id="lobby-hero-art" alt="" decoding="async" />
         <button type="button" class="track-route-map route-preview-trigger" id="lobby-hero-map" aria-haspopup="dialog" aria-controls="route-map-preview" data-i18n-aria-label="route.zoom"></button>
         <div class="lobby-track-copy"><h1 id="intro-title"><span id="lobby-hero-track"><span id="lobby-track-name"></span></span></h1><p id="lobby-race-distance" class="lobby-race-distance"></p></div>
@@ -161,35 +169,22 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
       </div>
       <div class="race-mode-picker" id="race-mode-picker" role="group" aria-label="Game mode" data-i18n-aria-label="mode.heading">
         <div class="race-mode-heading">
-          <button class="lobby-picker-toggle" id="lobby-modes-toggle" type="button" aria-expanded="false" aria-controls="lobby-mode-options"><svg v-bind="ICON_ATTRS" v-html="icons.flag"></svg><span data-i18n="lobby.mode">Mode</span><strong id="lobby-mode-name"></strong></button>
+          <button class="lobby-picker-toggle motorsport-glass-surface" id="lobby-modes-toggle" type="button" aria-expanded="false" aria-controls="lobby-mode-options"><svg v-bind="ICON_ATTRS" v-html="icons.flag"></svg><span data-i18n="lobby.mode">Mode</span><strong id="lobby-mode-name"></strong></button>
           <small id="mode-description"></small>
-        </div>
-        <div class="race-mode-tabs" id="lobby-mode-options">
-          <button type="button" data-race-mode="classic" aria-pressed="true"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.classic"></svg><span data-i18n="mode.classic">Classic Race</span></button>
-          <button type="button" data-race-mode="custom" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.custom"></svg><span data-i18n="mode.custom">Custom Race</span></button>
-          <button type="button" data-race-mode="free" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.free"></svg><span data-i18n="mode.free">Free Drive</span></button>
-          <button type="button" data-race-mode="time" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.time"></svg><span data-i18n="mode.time">Time Attack</span></button>
-          <button type="button" data-race-mode="gauntlet" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.gauntlet"></svg><span data-i18n="mode.gauntlet">Obstacle Run</span></button>
-          <button type="button" data-race-mode="checkpoint" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.checkpoint"></svg><span data-i18n="mode.checkpoint">Checkpoint Rush</span></button>
-          <button type="button" data-race-mode="cup" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.cup"></svg><span data-i18n="mode.cup">Championship Cup</span></button>
-          <button type="button" data-race-mode="stunt" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.stunt"></svg><span data-i18n="mode.stunt">Stunt Attack</span></button>
-          <button type="button" data-race-mode="endless" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.endless"></svg><span data-i18n="mode.endless">Endless Highway</span></button>
-          <button type="button" data-race-mode="circuit" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.circuit"></svg><span data-i18n="mode.circuit">Circuit Race</span></button>
-          <button type="button" data-race-mode="elimination" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.elimination"></svg><span data-i18n="mode.elimination">Elimination</span></button>
-          <button type="button" data-race-mode="eventlab" aria-pressed="false"><svg v-bind="ICON_ATTRS" v-html="MODE_ART.eventlab"></svg><span data-i18n="mode.eventlab">Event Lab</span></button>
         </div>
       </div>
       <p id="track-note" class="track-note"></p>
+      <Teleport to="#mode-gallery-rules-target" :disabled="!modeGalleryVisible" defer>
       <section class="race-mode-picker race-rules-row" id="race-rules-row" aria-labelledby="race-rules-step">
         <div class="race-rules-head"><span id="race-rules-step" data-i18n="mode.step.rules">3 · Rules</span><p class="race-rules-text"><small id="mode-rules-summary" role="status"></small><small id="mode-eligibility"></small></p><button type="button" class="text-button" id="rules-restore" data-i18n="mode.restoreDefaults">Restore defaults</button></div>
         <small id="mode-conflicts" class="mode-conflicts" role="status"></small>
-        <details class="race-mode-rules" id="recent-custom" hidden>
+        <details data-scroll-cue class="race-mode-rules" id="recent-custom" hidden>
           <summary data-i18n="mode.recent">RECENT CUSTOM SETUPS</summary>
           <div id="recent-custom-runs" class="recent-custom-runs"></div>
         </details>
         <label id="bonus-gates-rule" class="bonus-gates-rule" hidden><input type="checkbox" data-race-rule="bonusGates"> <span data-i18n="mode.bonusGates">Bonus gates · temporary boosts and double style score</span></label>
         <CircuitSettings />
-        <details class="race-mode-rules" id="stunt-rules" hidden>
+        <details data-scroll-cue class="race-mode-rules" id="stunt-rules" hidden>
           <summary data-i18n="mode.stuntRules">Stunt Attack duration</summary>
           <label><span data-i18n="mode.stuntDuration">Active driving time</span>
             <select id="stunt-duration" aria-label="Stunt duration" data-i18n-aria-label="mode.stuntDuration">
@@ -197,7 +192,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
             </select>
           </label>
         </details>
-        <details class="race-mode-rules" id="cup-rules" hidden>
+        <details data-scroll-cue class="race-mode-rules" id="cup-rules" hidden>
           <summary data-i18n="mode.cupSettings">Championship format</summary>
           <CupRecovery />
           <label><span data-i18n="mode.cupLength">Number of unique tracks</span>
@@ -206,11 +201,11 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
             </select>
           </label>
         </details>
-        <details class="race-mode-rules" id="time-trial-rules" hidden>
+        <details data-scroll-cue class="race-mode-rules" id="time-trial-rules" hidden>
           <summary data-i18n="mode.cleanRules">Clean Time Trial</summary>
           <label><input type="checkbox" id="clean-trial"> <span data-i18n="mode.cleanDescription">No collisions allowed for a valid record</span></label>
         </details>
-        <details class="race-mode-rules" id="gauntlet-rules" hidden>
+        <details data-scroll-cue class="race-mode-rules" id="gauntlet-rules" hidden>
           <summary data-i18n="mode.gauntletDifficulty">Obstacle intensity</summary>
           <label><span data-i18n="mode.hazardTier">Obstacle speed and spacing</span>
             <select id="hazard-tier" aria-label="Obstacle intensity" data-i18n-aria-label="mode.gauntletDifficulty">
@@ -225,9 +220,9 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
             </select>
           </label>
         </details>
-        <details class="race-mode-rules" id="race-mode-rules" hidden>
+        <details data-scroll-cue class="race-mode-rules" id="race-mode-rules" hidden>
           <summary data-i18n="mode.rules">Customize race rules</summary>
-          <div class="race-presets" role="group" aria-label="Rule presets" data-i18n-aria-label="mode.presets">
+          <div class="race-presets" role="group" aria-label="Rule presets" data-i18n-aria-label="mode.presets"><strong class="rule-preset-title" data-i18n="mode.presets">Quick presets</strong>
             <button type="button" data-race-preset="standard" aria-pressed="true" data-i18n="mode.preset.standard">Standard</button>
             <button type="button" data-race-preset="traffic" aria-pressed="false" data-i18n="mode.preset.traffic">Traffic Rush</button>
             <button type="button" data-race-preset="noitems" aria-pressed="false" data-i18n="mode.preset.noitems">No Items</button>
@@ -248,25 +243,20 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
           <RacePresentation />
         </details>
       </section>
+      </Teleport>
       <!-- Reserve space for the camera controls in compact layouts. -->
-      <nav class="showcase-camera-dock" id="showcase-camera-dock" aria-label="Showcase camera" data-i18n-aria-label="vfx.view">
-        <span class="showcase-camera-heading" data-i18n="showcase.heading">CAMERA VIEW</span>
-        <div class="showcase-camera-actions">
-          <button type="button" id="showcase-camera-prev" aria-label="Previous camera view" data-i18n-aria-label="showcase.previous"><svg class="showcase-camera-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15.5 5 8.5 12l7 7" /><path class="showcase-chevron-glint" d="M14 7 9 12" /></svg></button>
-          <span id="showcase-camera-name" role="status" aria-live="polite"></span>
-          <button type="button" id="showcase-camera-next" aria-label="Next camera view" data-i18n-aria-label="showcase.next"><svg class="showcase-camera-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.5 5 15.5 12l-7 7" /><path class="showcase-chevron-glint" d="M10 7 15 12" /></svg></button>
-        </div>
-        <span class="showcase-camera-dots" id="showcase-camera-dots" aria-hidden="true"></span>
-      </nav>
-      <section class="daily-card" id="daily-card" aria-labelledby="daily-card-title">
+      <ShowcaseCameraDock />
+      <Teleport to="#home-daily-dock" :disabled="!dailyInDock" defer>
+      <section class="daily-card motorsport-glass-surface" id="daily-card" aria-labelledby="daily-card-title">
         <span class="daily-card-icon" aria-hidden="true"><svg v-bind="ICON_ATTRS" v-html="icons.star"></svg></span>
         <div class="daily-card-copy">
-          <h2 id="daily-card-title"><button type="button" id="daily-card-open" data-open-history="daily" data-i18n="daily.title">Daily challenge</button></h2>
-          <strong id="daily-card-route">{{ homeStatusView.dailyRoute }}</strong>
+          <h2 id="daily-card-title"><button type="button" id="daily-card-open" data-open-history="daily" data-i18n="daily.title" aria-describedby="daily-card-route">Daily challenge</button></h2>
+          <strong id="daily-card-route"><span class="daily-card-route-name">{{ homeStatusView.dailyRoute }}</span><span v-if="homeStatusView.dailyModifier" class="daily-card-modifier"> · {{ homeStatusView.dailyModifier }}</span></strong>
           <small id="daily-card-best">{{ homeStatusView.dailyBest }}</small>
         </div>
         <button class="daily-card-start" id="daily-card-start" :disabled="homeStatusView.dailyStartDisabled" aria-describedby="daily-card-route"><span data-i18n="daily.play">Play</span><svg v-bind="ICON_ATTRS" v-html="icons.arrow"></svg></button>
       </section>
+      </Teleport>
       <!-- data-keys: the actions whose bound keys showKeyMap() (main.js) draws, so remaps and the arrow / J K L alternates stay listed. -->
       <div class="intro-controls">
         <div><span class="keys" data-keys="throttle left brake right"></span><span data-i18n="hint.drive">Drive</span></div>
@@ -280,10 +270,11 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
       </div>
       <div class="intro-actions">
         <p id="lobby-access-note" role="status" hidden></p>
-        <div class="intro-primary"><button class="primary-button" id="start-button" aria-label="Start race" data-i18n-aria-label="start.race"><span data-i18n="start.race">Start race</span><svg v-bind="ICON_ATTRS" v-html="icons.arrow"></svg></button>
-        <button type="button" class="text-button garage-button" id="garage-button"><img class="lobby-action-art" :src="`${BASE_URL}feature-assets/race-lobby/nav-garage@3x.webp`" width="24" height="24" alt="" draggable="false"><span data-i18n="nav.garage">Garage</span><span class="garage-new-tag" lang="en" aria-hidden="true">NEW</span></button></div>
-        <button type="button" class="text-button history-button" data-open-history><img class="lobby-action-art" :src="`${BASE_URL}feature-assets/race-lobby/nav-progress@3x.webp`" width="24" height="24" alt="" draggable="false"><span data-i18n="nav.progress">Progress</span></button>
-        <button type="button" class="text-button practice-button" id="practice-button"><img class="lobby-action-art" :src="`${BASE_URL}feature-assets/race-lobby/nav-practice@3x.webp`" width="24" height="24" alt="" draggable="false"><span data-i18n="nav.practice">Practice</span></button>
+        <button type="button" class="text-button garage-button motorsport-glass-surface" id="garage-button"><img class="lobby-action-art" :src="`${BASE_URL}feature-assets/race-lobby/nav-garage@3x.webp`" width="24" height="24" alt="" draggable="false"><span data-i18n="nav.garage">Garage</span><span class="garage-new-tag" lang="en" aria-hidden="true">NEW</span></button>
+        <button type="button" class="text-button history-button motorsport-glass-surface" data-open-history><img class="lobby-action-art" :src="`${BASE_URL}feature-assets/race-lobby/nav-progress@3x.webp`" width="24" height="24" alt="" draggable="false"><span data-i18n="nav.progress">Progress</span></button>
+        <button type="button" class="text-button practice-button motorsport-glass-surface" id="practice-button"><img class="lobby-action-art" :src="`${BASE_URL}feature-assets/race-lobby/nav-practice@3x.webp`" width="24" height="24" alt="" draggable="false"><span data-i18n="nav.practice">Practice</span></button>
+        <div v-show="dailyInDock" id="home-daily-dock"></div>
+        <div class="intro-primary"><button class="primary-button" id="start-button" aria-label="Start race" data-i18n-aria-label="start.race"><span data-i18n="start.race">Start race</span><svg v-bind="ICON_ATTRS"><path d="m4 4 7 8-7 8m8-16 7 8-7 8" stroke-width="2.8" /></svg></button></div>
         <span class="start-hint"><span data-i18n="start.hint">or press</span> <kbd>ENTER</kbd></span>
       </div>
     </section>
@@ -297,7 +288,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
     <div class="driving-message" id="driving-message" role="status"></div>
     <div class="impact-report" id="impact-report" role="status" hidden>
       <span class="impact-icon" id="impact-brake-icon"><svg v-bind="ICON_ATTRS" v-html="icons.brake"></svg></span>
-      <span class="impact-icon" id="impact-protection-icon" hidden><svg v-bind="ICON_ATTRS" v-html="icons.shield"></svg></span>
+      <span class="impact-icon" id="impact-protection-icon" hidden><MotorsportArtIcon name="shield" fallback="◇" /></span>
       <div><strong id="impact-title"></strong><span id="impact-detail"><b id="impact-loss">0</b> <span data-i18n="impact.lost">KM/H LOST</span></span></div>
     </div>
 
@@ -305,17 +296,8 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
     <RaceOverlay />
     <div id="error-message" class="error-message" role="alert" hidden></div>
   </main>
-  <dialog id="track-chooser" class="track-chooser" aria-labelledby="track-chooser-title">
-    <header class="track-chooser-heading"><h2 id="track-chooser-title" data-i18n="track.choose">Choose track</h2><CloseButton id="track-choose-close" :label="homeWalletLocale === 'zh-TW' ? '關閉賽道選擇' : 'Close track selection'" /></header>
-      <div class="track-select" id="lobby-track-options" role="group" aria-label="Choose track" data-i18n-aria-label="track.choose">
-        <div v-for="(track, id) in RACE_TRACKS" :key="id" class="track-card-shell"><button type="button" class="track-card-select" :data-track="id" :aria-pressed="id === 'coast'">
-          <i class="track-preview upcoming-thumb" :class="`preview-${id}`" aria-hidden="true"><img :src="`${BASE_URL}track-teasers/${id}.jpg`" alt="" loading="lazy" /></i>
-          <span class="track-route-map" aria-hidden="true"></span><strong>{{ track.name }}</strong><span>{{ track.length / 1000 }} KM <small></small></span>
-        </button><button type="button" class="track-pack-action" :data-pack-for="id" aria-label="Download track assets" hidden><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle class="track-pack-ring-base" cx="20" cy="20" r="15.9155"/><circle class="track-pack-ring-fill" cx="20" cy="20" r="15.9155"/><g class="track-pack-download-glyph" transform="translate(8 8)"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></g><path class="track-pack-update-glyph" d="M28 15a9 9 0 1 0 1 10M28 9v7h-7"/><path class="track-pack-ready-glyph" d="m12 20 5 5 11-12"/></svg></button></div>
-        <div v-for="(track, id) in UPCOMING_TRACKS" :key="id" class="track-card-shell"><button type="button" class="track-card-select upcoming-track-card" :data-upcoming-track="id" aria-pressed="false"><i class="track-preview upcoming-thumb" aria-hidden="true"><img :src="`${BASE_URL}${track.image}`" alt="" loading="lazy" /></i><span class="track-route-map" aria-hidden="true"></span><strong>{{ track.names.en }}</strong><span>{{ track.length / 1000 }} KM <small></small></span></button><button type="button" class="track-pack-action" :data-pack-for="id" aria-label="Download track assets" hidden><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle class="track-pack-ring-base" cx="20" cy="20" r="15.9155"/><circle class="track-pack-ring-fill" cx="20" cy="20" r="15.9155"/><g class="track-pack-download-glyph" transform="translate(8 8)"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></g><path class="track-pack-update-glyph" d="M28 15a9 9 0 1 0 1 10M28 9v7h-7"/><path class="track-pack-ready-glyph" d="m12 20 5 5 11-12"/></svg></button></div>
-      </div>
-    <footer class="track-chooser-footer"><div aria-live="polite"><button type="button" id="track-choose-map" class="track-route-map route-preview-trigger" aria-haspopup="dialog" aria-controls="route-map-preview" data-i18n-aria-label="route.zoom"></button><div><strong id="track-choose-selection"></strong><small id="track-choose-state"></small><small id="track-choose-pack-version"></small></div></div><span id="track-choose-pack-summary" role="status" aria-live="polite"></span><button type="button" id="track-choose-download-all" hidden><svg class="track-bulk-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle class="track-pack-ring-base" cx="20" cy="20" r="15.9155"/><circle class="track-pack-ring-fill" cx="20" cy="20" r="15.9155"/><g class="track-pack-download-glyph" transform="translate(8 8)" v-html="icons.download"></g><path class="track-pack-update-glyph" d="M28 15a9 9 0 1 0 1 10M28 9v7h-7"/><path class="track-pack-ready-glyph" d="m12 20 5 5 11-12"/></svg><span class="track-download-label">Download all</span></button><button type="button" id="track-choose-confirm"><span>Confirm track</span><svg data-confirm-icon="arrow" v-bind="ICON_ATTRS" v-html="icons.arrow"></svg><svg data-confirm-icon="download" v-bind="ICON_ATTRS" v-html="icons.download"></svg></button></footer>
-  </dialog>
+  <ModeGallery />
+  <TrackChooser :locale="homeWalletLocale" />
   <PhotoStudio />
   <div id="race-wipe" class="race-wipe" aria-hidden="true" hidden></div>
 
@@ -364,22 +346,15 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
     <div class="touch-steer"><button data-control="left" aria-label="Steer left" data-i18n-aria-label="touch.left"><svg v-bind="ICON_ATTRS" v-html="icons.left"></svg></button><button data-control="right" aria-label="Steer right" data-i18n-aria-label="touch.right"><svg v-bind="ICON_ATTRS" v-html="icons.right"></svg></button></div>
     <div class="touch-actions">
       <button class="touch-nitro" data-control="nitro" aria-label="Activate nitro" data-i18n-aria-label="touch.nitro">
-        <svg viewBox="0 0 28 28" aria-hidden="true" fill="none">
-          <path d="M16.7 2.5 5.8 15.4h7.3l-2 10.1L22.4 12h-7.2z" style="fill: var(--nitro-text); stroke: var(--nitro)" stroke-width="1.15" stroke-linejoin="round" />
-          <path d="M6 7.5H3.8M4.8 10.5H1.7M24 18h2.2m-3.6 3h2.6" style="stroke: var(--nitro)" stroke-width="1.4" stroke-linecap="round" />
-        </svg>
+        <MotorsportArtIcon name="nitro" :size="22" fallback="ϟ" />
         <span lang="en">NITRO</span>
         <span class="sprint-ready-effect" aria-hidden="true"></span>
         <span class="sprint-ready-effect sprint-ready-flank" data-side="start" aria-hidden="true"></span>
         <span class="sprint-ready-effect sprint-ready-flank" data-side="end" aria-hidden="true"></span>
       </button>
-      <button class="touch-fly" data-control="fly" aria-label="Hold to fly" data-i18n-aria-label="hint.fly"><svg v-bind="ICON_ATTRS" v-html="icons.fly"></svg><svg class="touch-fly-lock" v-bind="ICON_ATTRS" v-html="icons.lock"></svg><span lang="en">FLY</span></button>
+      <button class="touch-fly" data-control="fly" aria-label="Hold to fly" data-i18n-aria-label="hint.fly"><MotorsportArtIcon name="fly" :size="22" fallback="↑" /><svg class="touch-fly-lock" v-bind="ICON_ATTRS" v-html="icons.lock"></svg><span lang="en">FLY</span></button>
       <button class="touch-boost" data-control="boost" aria-label="Hold to boost" data-i18n-aria-label="touch.boost">
-        <svg viewBox="0 0 28 28" aria-hidden="true" fill="none">
-          <path d="M11 7h4.7l6.2 7-6.2 7H11l6.2-7z" style="fill: var(--boost-text)" />
-          <path d="M18.5 7H23l4 7-4 7h-4.5l5.2-7z" style="fill: var(--boost)" />
-          <path d="M4.5 10h5M1 14h10m-6.5 4h5" style="stroke: var(--boost)" stroke-width="1.5" stroke-linecap="round" />
-        </svg>
+        <MotorsportArtIcon name="boost" :size="22" fallback="»" />
         <span lang="en">BOOST</span>
         <span class="sprint-ready-effect" aria-hidden="true"></span>
       </button>

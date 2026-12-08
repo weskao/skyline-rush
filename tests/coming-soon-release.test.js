@@ -64,7 +64,9 @@ test('an approved playable preview with a real runtime is playable in dev-unlock
 });
 
 test('Coming Soon cards share the track chooser and retain route maps and distance', () => {
-  const shell = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8');
+  const shell = readFileSync(new URL('../src/TrackChooser.vue', import.meta.url), 'utf8');
+  assert.match(app, /<TrackChooser :locale="homeWalletLocale" \/>/);
   const select = readFileSync(new URL('../src/race-select-ui.ts', import.meta.url), 'utf8');
   const chooser = readFileSync(new URL('../src/race-lobby-ui.ts', import.meta.url), 'utf8');
   assert.match(shell, /<div v-for="\(track, id\) in UPCOMING_TRACKS"[^>]*class="track-card-shell"><button type="button" class="track-card-select upcoming-track-card"/);
@@ -74,8 +76,16 @@ test('Coming Soon cards share the track chooser and retain route maps and distan
   assert.match(select, /for \(const button of upcomingButtons\(\)\) \{\s*mountRouteMap\(button\.dataset\.upcomingTrack!\)/);
   assert.match(shell, /<strong>\{\{ track.names.en \}\}<\/strong><span>\{\{ track.length \/ 1000 \}\} KM <small><\/small><\/span>/);
   assert.doesNotMatch(shell, /class="coming-soon-card"/);
-  assert.match(chooser, /querySelectorAll<HTMLButtonElement>\('\[data-track\], \[data-upcoming-track\]'\)/);
-  assert.match(chooser, /confirm\.addEventListener\('click', async \(\) => \{[\s\S]*?const id = trackId\(pending\)[\s\S]*?if \(confirm\.dataset\.previewOnly !== 'true'\) \{[\s\S]*?downloadSelected\(id\)[\s\S]*?if \(!ready \|\| document\.querySelector\('#route-map-preview\[open\]'\)\) return;[\s\S]*?applyTrack\(id\)/);
+  assert.match(shell, /class="track-card-select" :data-track="id"/);
+  assert.match(chooser, /querySelectorAll<HTMLButtonElement>\('\.track-card-select'\)/);
+  const confirmHandler = chooser.split("confirm.addEventListener('click', async () => {")[1]?.split('return { disconnectPreviews:')[0];
+  assert.ok(confirmHandler);
+  assert.match(confirmHandler, /const id = trackId\(pending\)[\s\S]*?if \(confirm\.dataset\.previewOnly !== 'true'\) \{[\s\S]*?downloadSelected\(id\)[\s\S]*?lockSelection\(true\)[\s\S]*?const ready = await download[\s\S]*?if \(!ready\) \{[\s\S]*?lockSelection\(false\)[\s\S]*?return;[\s\S]*?trackToApply = id;\s*leaveChooser\(\)/);
+  assert.match(chooser, /const leaveChooser = \(\) => \{[\s\S]*?\(isLocked\(\) && trackToApply === null\)[\s\S]*?navigation\.close\(\)[\s\S]*?navigation\.leave\(/,
+    'both exit paths retain the active download lock');
+  assert.doesNotMatch(confirmHandler, /applyTrack\(/, 'Home cannot load until the modal closes');
+  assert.match(chooser, /const navigation = dialogNavigation\(dialog, undefined, \(\) => \{[\s\S]*?const track = trackToApply;[\s\S]*?if \(track !== null\) applyTrack\(track\)/);
+  assert.match(chooser, /'#track-choose-close,[^']*#track-choose-map[^']*'[\s\S]*?for \(const control of lockedControls\) control\.inert = locked/, 'a held transfer makes the nested route control inert');
   assert.match(select, /const previewOnlyTrack = .*isUpcomingTrack\(id\) && !options\.isUpcomingEnterable\(id\) \? id : null;/);
   assert.match(select, /upcomingSelection = previewOnlyTrack\(id\);/);
   assert.match(select, /isUpcomingTrack\(id\) \? options\.isUpcomingEnterable\(id\) : unlockedTracks\.has\(id\)/, 'preview race is forbidden regardless of saved unlock');

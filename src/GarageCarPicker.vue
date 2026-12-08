@@ -20,7 +20,7 @@ const artworkBase = import.meta.env.BASE_URL;
       <button v-for="(_, id) in CARS" :key="id" type="button" :data-car="id" :data-car-access="access(id)" :data-car-preview="garageCars.previewCar === id"
         :aria-label="text('car.' + id)" :aria-describedby="id === 'crimson-gt' && access(id) !== 'owned' ? 'gt-access-detail' : undefined" :aria-pressed="id === garageStudioView.car">
         <span class="garage-car-art" aria-hidden="true">
-          <GarageArtworkImage :src="artworkBase + carArtwork(id)" :size="144" :height="66" alt="" loading="eager" />
+          <GarageArtworkImage :src="artworkBase + carArtwork(id)" :size="144" :height="66" alt="" />
         </span>
         <span class="garage-car-name">{{ text('car.' + id) }}</span>
         <span class="garage-car-badge" aria-hidden="true"><CollectibleIcon :name="id === garageStudioView.car ? 'check' : access(id) === 'locked' ? 'locked' : 'car'" />{{ id === garageStudioView.car ? text('car.inUse') : access(id) === 'locked' ? text('car.preview') : text('car.select') }}</span>

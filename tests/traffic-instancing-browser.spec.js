@@ -9,6 +9,8 @@ import { pausedRace, place } from './helpers/traffic-browser.js';
 const TRAFFIC_CALLS = 21, MIRROR_CALLS = 6, POOL = 108; // 108: Neon with the double-traffic daily modifier
 
 test('Neon traffic costs a fixed number of draw calls at any car count', async ({ gameplayPage: page, gameplayURL }) => {
+  // Like the wet-road case below, High on SwiftShader needs time to settle the real chase camera.
+  test.setTimeout(ciTimeout(120000));
   await pausedRace(page, gameplayURL, 'neon');
   const none = await place(page, 0, POOL);
   const calls = [];

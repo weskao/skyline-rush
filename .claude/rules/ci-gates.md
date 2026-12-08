@@ -28,3 +28,5 @@ paths:
 - A commit on `main` is not a deploy; publication rules are in `.github/workflows/ci.yml`.
 - CI runs and optional screenshot artifacts are evidence for review, not substitutes for real
   vehicle/road contact or manual interaction testing on devices.
+
+- The branch-scoped Motorsport lifecycle evidence workflow runs the opt-in 20-visit real-game soak separately from normal CI, with its own concurrency group and exact-SHA artifact. It never publishes and does not replace the full quality gate or physical-device measurements.

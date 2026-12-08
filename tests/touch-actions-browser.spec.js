@@ -1,4 +1,5 @@
 import { toggleSettingsSection } from './helpers/settings-browser.js';
+import { armTiltReading } from './helpers/tilt-browser.js';
 import { test, expect } from './helpers/test.js';
 
 const open = async page => {
@@ -27,20 +28,6 @@ test.describe('single-thumb actions', () => {
     await expect(page.locator('[data-control="boost"]')).toHaveAttribute('aria-pressed', 'false');
   });
 });
-
-// The browser's real 2.5s no-reading fallback must not race the Playwright transport.
-// Record the actual waiting state and feed a simulated reading from the page itself.
-const armTiltReading = (page, gamma) => page.evaluate(gamma => {
-  const status = document.querySelector('#tilt-status');
-  window.tiltWaitingObserved = false;
-  const observer = new MutationObserver(() => {
-    if (!status.textContent.includes('Waiting for tilt readings')) return;
-    observer.disconnect();
-    window.tiltWaitingObserved = true;
-    if (gamma !== null) window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { gamma, beta: 20 }));
-  });
-  observer.observe(status, { childList: true, characterData: true, subtree: true });
-}, gamma);
 
 test.describe('tilt', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });

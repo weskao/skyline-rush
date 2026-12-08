@@ -1,6 +1,6 @@
 import { GT_EARNED_STARS } from './helpers/gt-progress.js';
 import { clickLobbyOption } from './helpers/home-lobby.js';
-import { openGarageSection } from './helpers/garage-browser.js';
+import { openGarageSection, useGarageRoadView } from './helpers/garage-browser.js';
 import { test, captureHooks, glbRoots, programs, modelInstances as instances, dressedAs as dressed, watchRequests, widenModelDeadline } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { expect } from '@playwright/test';
@@ -75,6 +75,7 @@ test('Garage and Preview Studio keep equipped and previewed paint while switchin
   test.setTimeout(ciTimeout(90000));
   const { requests, errors } = await prepare(page, gameplayURL, { quality: 'low', storage: OWNED_GT });
   await page.locator('#garage-button').click();
+  await useGarageRoadView(page);
   await expect(carButton(page, 'roadster')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#garage-screen [data-paint]')).toHaveCount(7);
   await expect.poll(() => dressed(page)).toBe('roadster2');
@@ -110,6 +111,7 @@ test('Garage and Preview Studio keep equipped and previewed paint while switchin
   await expect.poll(() => paintHex(page)).toEqual({ model: 'crimson-gt', glb: PAINTS.aurora.paint.slice(1), proc: PAINTS.aurora.paint.slice(1) });
 
   await page.locator('#garage-button').click();
+  await useGarageRoadView(page);
   await expect(carButton(page, 'crimson-gt')).toHaveAttribute('aria-pressed', 'true');
   await carButton(page, 'roadster').focus(); // keyboard: the picker is native buttons
   await page.keyboard.press('Enter');
@@ -153,6 +155,7 @@ test('every shared paint previews on the GT', async ({ gameplayPage: page, gamep
   test.setTimeout(ciTimeout(90000));
   await prepare(page, gameplayURL, { quality: 'low', storage: GT });
   await page.locator('#garage-button').click();
+  await useGarageRoadView(page);
   await modelReady(page);
   await openGarageSection(page, 'paints');
   for (const [id, paint] of Object.entries(PAINTS)) {
@@ -181,6 +184,7 @@ test('legacy graphics URL keeps the equipped Crimson GT and follows the Garage c
   await expect.poll(dressedAs).toBe('crimson-gt');
   expect(requests).toEqual(['/models/crimson-gt/crimson-gt-low.glb']); // settled: the dressed model was polled above
   await page.locator('#garage-button').click();
+  await useGarageRoadView(page);
   await carButton(page, 'roadster').click();
   await expect.poll(dressedAs).toBe('roadster2');
   await carButton(page, 'crimson-gt').click();
@@ -329,8 +333,10 @@ const wingRig = page => page.evaluate(() => {
 });
 
 test('the GT wing rests stowed, tilts and raises with the procedural wing, and the lift fans follow the jets', async ({ gameplayPage: page, gameplayURL }) => {
+  test.setTimeout(ciTimeout(75_000)); // Three genuine WebGL screenshots on software runners.
   const { errors } = await prepare(page, gameplayURL, { storage: GT });
   await page.locator('#garage-button').click();
+  await useGarageRoadView(page);
   await modelReady(page);
   const follows = rig => JSON.stringify(rig.wing[0]) === JSON.stringify(rig.wing[1]) && JSON.stringify(rig.blade[0]) === JSON.stringify(rig.blade[1]);
   // The wing eases down as the Garage opens: wait for the rest height, not only for the GLB to follow.
@@ -452,7 +458,7 @@ for (const [name, viewport] of [['phone portrait', { width: 390, height: 844 }],
   test.describe(name, () => {
     test.use({ viewport, isMobile: true, hasTouch: true, locale: 'zh-TW' });
     test('the car picker is reachable by touch, in Traditional Chinese, and equips the GT', async ({ gameplayPage: page, gameplayURL }) => {
-      const { errors } = await prepare(page, gameplayURL, { storage: OWNED_GT });
+      const { requests, errors } = await prepare(page, gameplayURL, { storage: OWNED_GT });
       await openGarage(page, 'tap');
       const gt = carButton(page, 'crimson-gt');
       await gt.scrollIntoViewIfNeeded();
@@ -463,10 +469,31 @@ for (const [name, viewport] of [['phone portrait', { width: 390, height: 844 }],
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+      // The default portrait showroom can render a different host from the road player.
+      // Read the active composition, and wait for the new GLB rather than generic model readiness.
+      const displayedCars = () => page.evaluate(() => {
+        const { scene } = window.gameScene.composer.passes[0];
+        const cars = [];
+        scene.traverseVisible(car => {
+          if (!car.userData.garageModel) return;
+          const body = car.getObjectByName('body');
+          cars.push({
+            model: car.userData.garageModel,
+            glb: body?.material.color.getHexString() ?? null,
+            proc: car.parent?.userData.body?.material.color.getHexString() ?? null,
+          });
+        });
+        return cars;
+      });
+      await expect.poll(displayedCars, { timeout: ciTimeout(20000) }).toEqual([
+        { model: 'roadster2', glb: 'e6e9e7', proc: 'e6e9e7' },
+      ]);
       await gt.tap();
       await expect(gt).toHaveAttribute('aria-pressed', 'true');
-      await modelReady(page);
-      await expect.poll(() => paintHex(page)).toEqual({ model: 'crimson-gt', glb: 'e6e9e7', proc: 'e6e9e7' });
+      await expect.poll(displayedCars, { timeout: ciTimeout(20000) }).toEqual([
+        { model: 'crimson-gt', glb: 'e6e9e7', proc: 'e6e9e7' },
+      ]);
+      expect(requests).toContain('/models/crimson-gt/crimson-gt.glb');
       await expect(page.locator('[data-paint="crimson"]')).toContainText('深紅');
       await attach(page, `gt-garage-${name.replace(' ', '-')}`);
       expect(errors).toEqual([]);
@@ -507,7 +534,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
             }
           }
           return { left, right, height, imageLeft: image.left, imageRight: image.right,
-            imageWidth: image.width, imageBottom: image.bottom, nameTop: name.top, clipped,
+            imageWidth: image.width, imageBottom: image.bottom, nameTop: name.top, nameLeft: name.left, clipped,
             artFill: (maxX - minX + 1) / canvas.width };
         });
         expect(bounds.clipped).toBe(0);
@@ -519,7 +546,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
         expect(bounds.imageRight).toBeLessThanOrEqual(bounds.right - 8);
         expect(bounds.imageWidth).toBeGreaterThan(0);
         expect(bounds.imageWidth).toBeLessThanOrEqual(144);
-        expect(bounds.nameTop).toBeGreaterThanOrEqual(bounds.imageBottom);
+        const besideArt = viewport.height >= 760 && (viewport.width >= 1200 || viewport.width >= 360 && viewport.width <= 650);
+        if (besideArt) expect(bounds.nameLeft).toBeGreaterThanOrEqual(bounds.imageRight);
+        else expect(bounds.nameTop).toBeGreaterThanOrEqual(bounds.imageBottom);
       }
       await attach(page, `car-picker-${viewport.width}x${viewport.height}`);
     });

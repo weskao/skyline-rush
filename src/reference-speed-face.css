@@ -1,0 +1,190 @@
+/* The existing .speedometer still owns its dock, width and caption; this one
+   inner face scales within that slot at every viewport, race mode and phase. */
+#live-speedometer {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body:is([data-phase="racing"], [data-phase="countdown"]):not(.layout-editing):has(#touch-controls .is-positioned) #live-speedometer {
+  translate: 0 var(--custom-speed-shift, 0px);
+}
+#live-speedometer::before {
+  /* Legacy per-dock skins may still declare the pseudo-element; do not render
+     a second shape behind the shared SVG housing. */
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+#live-speedometer #speedometer-face {
+  inline-size: 100%;
+  min-inline-size: 0;
+  aspect-ratio: 200 / 110;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-area: 1 / 1;
+  container-type: inline-size;
+}
+#live-speedometer #speedometer-face .speed-ticks {
+  position: relative;
+  grid-area: 1 / 1;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  padding: 0;
+}
+#live-speedometer #speedometer-face .speed-dial {
+  block-size: 100%;
+  fill: none;
+  stroke: none;
+}
+#live-speedometer #speedometer-face .speed-housing {
+  fill: url(#speed-housing-paint);
+  stroke: #193443;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+#live-speedometer #speedometer-face .speed-reference-rim {
+  stroke: url(#speed-reference-gradient);
+  stroke-width: 1.85;
+  opacity: 1;
+}
+#live-speedometer #speedometer-face .speed-reference-inner {
+  stroke: #254552;
+  stroke-width: 1.25;
+  opacity: .85;
+}
+#live-speedometer #speedometer-face .speed-index-marks {
+  stroke: #b0dce3;
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  opacity: .7;
+}
+#live-speedometer #speedometer-face .speed-hot-point { fill: url(#speed-hot-point); opacity: 0; }
+#live-speedometer:not([data-debuff]) #speedometer-face .speed-ticks:has(> i:nth-of-type(18).active) .speed-hot-point {
+  opacity: .83;
+}
+#live-speedometer #speedometer-face #speed-needle {
+  stroke: var(--speed-color, var(--tier-core, #effeff));
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  transform-origin: 100px 94px;
+  transform: rotate(-96deg);
+}
+#live-speedometer #speedometer-face .speed-ticks > i {
+  --segment-edge: #67f5ff;
+  --segment-core: #16d8ea;
+  --segment-base: #0499b4;
+  --segment-idle: #285565;
+  position: absolute;
+  left: 50%;
+  top: 85.454545%;
+  inline-size: 5.25cqw;
+  block-size: 5.75cqw;
+  translate: -50% -50%;
+  transform: rotate(var(--motorsport-tick-angle)) translateY(-42cqw);
+  clip-path: polygon(0 0, 100% 0, 92% 100%, 8% 100%);
+  opacity: .43;
+  background: var(--segment-idle);
+  box-shadow: none;
+}
+#live-speedometer #speedometer-face .speed-ticks > i:nth-of-type(n + 16) {
+  --segment-edge: #e2ffff;
+  --segment-core: #69ecf5;
+  --segment-base: #31b7bc;
+}
+#live-speedometer #speedometer-face .speed-ticks > i:nth-of-type(18) {
+  --segment-edge: #fff;
+  --segment-core: #ffffdf;
+  --segment-base: #ffdf77;
+  --segment-idle: #82705a;
+}
+#live-speedometer #speedometer-face .speed-ticks > i:nth-of-type(n + 19) {
+  --segment-edge: #ffde95;
+  --segment-core: #ffac32;
+  --segment-base: #f37719;
+  --segment-idle: #ed9d45;
+  opacity: .55;
+}
+#live-speedometer #speedometer-face .speed-ticks > i:nth-of-type(n + 22) {
+  --segment-edge: #ffc374;
+  --segment-core: #ff8727;
+  --segment-base: #ee4d21;
+  --segment-idle: #ea823d;
+}
+#live-speedometer #speedometer-face .speed-ticks > i.active {
+  opacity: 1;
+  background: linear-gradient(
+    color-mix(in srgb, var(--segment-edge) 65%, var(--tier-core, var(--segment-edge))),
+    color-mix(in srgb, var(--segment-core) 60%, var(--tier-rim, var(--segment-core))) 58%,
+    var(--segment-base)
+  );
+}
+#live-speedometer[data-debuff] #speedometer-face .speed-ticks > i.active {
+  background: linear-gradient(#e4faff, var(--speed-color) 62%, var(--segment-base));
+}
+#live-speedometer #speedometer-face .speed-number {
+  display: flex;
+  position: relative;
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: center;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(1px, .85cqw, 2px);
+  z-index: 1;
+  padding: 0 0 clamp(2px, 2.05cqw, 6px);
+}
+#live-speedometer #speedometer-face .speed-number > strong {
+  color: var(--speed-color, var(--tier-core, #f5f9ff));
+  font: italic 850 clamp(23px, 27cqw, 75px)/.92 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -.04em;
+  text-align: center;
+  text-shadow: 0 1px 3px #030a12, 0 0 4px #06131e;
+}
+#live-speedometer #speedometer-face .speed-number > span {
+  color: var(--speed-color, #deedf4);
+  font: italic 760 clamp(8px, 5.45cqw, 14px)/1 system-ui, sans-serif;
+  letter-spacing: .035em;
+}
+@media (forced-colors: active) {
+  #live-speedometer #speedometer-face .speed-housing { fill: Canvas; stroke: CanvasText; }
+  #live-speedometer #speedometer-face .speed-reference-rim,
+  #live-speedometer #speedometer-face .speed-reference-inner,
+  #live-speedometer:not([data-debuff]) #speedometer-face .speed-ticks:has(> i:nth-of-type(18).active) .speed-hot-point { opacity: 0; }
+  #live-speedometer #speedometer-face .speed-index-marks { stroke: GrayText; }
+  #live-speedometer #speedometer-face #speed-needle { stroke: Highlight; }
+  #live-speedometer #speedometer-face .speed-ticks > i {
+    forced-color-adjust: none;
+    inline-size: 2.8cqw;
+    clip-path: none;
+    background: GrayText;
+  }
+  #live-speedometer #speedometer-face .speed-ticks > i.active,
+  #live-speedometer[data-debuff] #speedometer-face .speed-ticks > i.active { background: Highlight; }
+}
+
+@media (forced-colors: none) {
+  :root {
+    --speed-hud-glass: radial-gradient(ellipse 64% 108% at 50% 106%, #13263ce8 31%, #091625a8 68%, transparent 98%);
+    --charge-hud-glass: radial-gradient(ellipse 51% 52% at 52% 50%, #152c42f4 35%, #0b1b2ded 69%, #0b1b2d90 87%, transparent);
+  }
+  /* Existing charge and fuel stay separate from the speedometer. */
+  body:is([data-phase="racing"], [data-phase="countdown"]):not(.layout-editing) .telemetry > .flight-telemetry {
+    background: var(--charge-hud-glass);
+    text-shadow: 0 1px 2px #040c17, 0 0 4px #040c17;
+  }
+  /* Keep the established Classic slots; geometry scales the same face
+     rather than switching between a desktop and phone skin. */
+  @media (pointer: fine) and (min-width: 1400px) and (min-height: 880px) {
+    body:is([data-phase="racing"], [data-phase="countdown"])[data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry > #live-speedometer {
+      width: clamp(246px, 17.65vw, 268px);
+    }
+  }
+  @media (pointer: coarse) and (min-width: 360px) and (max-width: 480px) and (min-height: 800px) and (orientation: portrait) {
+    body:is([data-phase="racing"], [data-phase="countdown"])[data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) .telemetry > #live-speedometer {
+      width: clamp(154px, 45vw, 184px);
+    }
+  }
+}

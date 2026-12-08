@@ -1,0 +1,94 @@
+import { ciTimeout } from './helpers/ci.js';
+import { test } from './helpers/gameplay-browser.js';
+import { expect, settled, waitForHome, waitForWorldFrame } from './helpers/test.js';
+
+test.use({ viewport: { width: 1440, height: 900 }, locale: 'en-US', hasTouch: false, reducedMotion: 'reduce' });
+test.beforeEach(async ({ page }) => {
+  await page.context().route(url => /^https?:$/.test(url.protocol) && !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname), route => route.abort());
+  await page.addInitScript(() => localStorage.setItem('skyline-rush-music', 'off'));
+});
+
+test('the widescreen victory board fills the stage without covering real awards or actions', async ({ gameplayPage: page }, info) => {
+  test.setTimeout(ciTimeout(100_000));
+  await waitForHome(page);
+  await waitForWorldFrame(page);
+  const body = page.locator('body');
+  const overlay = page.locator('#race-overlay');
+  const title = overlay.locator('#overlay-title');
+  const content = overlay.locator('.overlay-content');
+  const finish = async (opener, won) => {
+    await page.locator(opener).click();
+    await expect(body).toHaveAttribute('data-phase', /countdown|racing/);
+    await page.evaluate(() => { window.gameplay.race.countdown = .01; });
+    await expect(body).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(45_000) });
+    await page.evaluate(victory => {
+      const race = window.gameplay.race;
+      race.elapsed = 80;
+      Object.assign(race.player, { distance: race.length - 10, speed: 60 });
+      if (!victory) for (const rival of race.rivals) rival.finishTime = 1;
+    }, won);
+    await expect(body).toHaveAttribute('data-phase', 'finished');
+    await expect(title).toHaveAttribute('data-outcome', won ? 'victory' : 'complete');
+    await settled(content);
+  };
+  await finish('#start-button', true);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expect(overlay).toHaveAttribute('data-action-rail', '');
+  const actions = overlay.locator('.overlay-buttons');
+  const next = actions.locator('#next-button');
+  const [frame, rail, n, summary] = await Promise.all([content.boundingBox(), actions.boundingBox(),
+    next.boundingBox(), overlay.locator('.overlay-summary').boundingBox()]);
+  if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath('widescreen-podium.png'), scale: 'css' });
+  expect(frame.width).toBeGreaterThanOrEqual(1480);
+  expect(rail.width).toBeGreaterThanOrEqual(1480);
+  expect(n.y).toBeGreaterThan(summary.y + summary.height + 8);
+  expect(n.height).toBeGreaterThanOrEqual(44);
+  expect(await next.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  })).toBe(true);
+  const shell = () => overlay.evaluate(el => getComputedStyle(el).backgroundImage);
+  const wideShell = await shell();
+  expect(wideShell).toContain('repeating-linear-gradient');
+  const photo = await content.evaluate(el => {
+    const s = getComputedStyle(el, '::before');
+    return { w: parseFloat(s.width), h: parseFloat(s.height), ptr: s.pointerEvents };
+  });
+  expect(photo.w).toBeLessThanOrEqual(340);
+  expect(photo.h).toBeLessThanOrEqual(440);
+  expect(photo.ptr).toBe('none');
+  await next.focus();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect.poll(async () => (await content.boundingBox()).width).toBeLessThan(1480);
+  const compactShell = await shell();
+  expect(compactShell).toContain('repeating-linear-gradient');
+  expect(compactShell).not.toBe(wideShell);
+  await expect(next).toBeFocused();
+  // The standard desktop board gives rank the emphasis without upscaling
+  // the trophy artwork or moving the native progression action.
+  const compact = await content.evaluate(el => {
+    const art = getComputedStyle(el, '::before');
+    return { caption: parseFloat(getComputedStyle(el.querySelector('#overlay-title')).fontSize),
+      art: art.backgroundImage, height: parseFloat(art.height), width: parseFloat(art.width) };
+  });
+  expect(compact.caption).toBeLessThanOrEqual(40);
+  expect(compact.art).toContain('/trophy-gold@3x.webp');
+  expect(compact.height).toBe(440);
+  expect(compact.width).toBeLessThanOrEqual(340);
+  await expect(next).toBeInViewport({ ratio: 1 });
+  await page.emulateMedia({ forcedColors: 'active' });
+  await expect(overlay).not.toHaveAttribute('data-action-rail', '');
+  await expect(next).toBeFocused();
+  await page.emulateMedia({ forcedColors: 'none' });
+  await expect(overlay).toHaveAttribute('data-action-rail', '');
+  await expect(next).toBeFocused();
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await finish('#again-button', false);
+  await expect(overlay).not.toHaveAttribute('data-action-rail', '');
+  expect(await shell()).not.toContain('repeating-linear-gradient');
+  await expect(overlay.locator('#result-stats > div').first().locator('strong')).toHaveText(/^8\s*\/\s*8$/);
+  // The earlier victory unlocked Neon. The repeat loss keeps that existing
+  // progression action, but must not borrow the victory-only presentation.
+  await expect(next).toHaveAttribute('data-next', 'neon');
+  await expect(next).toBeVisible();
+});

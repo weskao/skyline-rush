@@ -411,7 +411,7 @@ export function stepRace(race, input, dt) {
   }
 
   stepRaceWorld(race, dt);
-  if (car.recovery) return finishRecoveryFrame(race, dt);
+  if (car.recovery) return finishRecoveryFrame(race, dt, previousDistance);
   const switched = previousBranch !== car.tokyoShortcut, onMainRoad = !previousBranch && !car.tokyoShortcut;
   resolvePlayerContacts(race, previousDistance, switched ? car.x : previousX, switched ? car.x : lateralPosition, roofHit || portalHit, section, nitro);
   if (car.recovery) return finishRecoveryFrame(race, dt);

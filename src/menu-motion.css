@@ -1,0 +1,35 @@
+/* Animate existing content groups, not the viewport, live canvas or safe-area docks. */
+@keyframes motorsport-menu-in {
+  from { opacity: .72; translate: var(--menu-travel, 18px) 0; }
+  to { opacity: 1; translate: none; }
+}
+@keyframes motorsport-overlay-in {
+  from { opacity: .76; translate: 0 9px; }
+  to { opacity: 1; translate: none; }
+}
+@keyframes motorsport-menu-shell {
+  from { opacity: .85; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  body:not(.vfx-comfort) :is(#lobby-mode-options:not([hidden]), #track-chooser[open]) {
+    animation: motorsport-menu-shell var(--dur-fast) var(--ease-out);
+  }
+  body:not(.vfx-comfort) :is(
+    #lobby-mode-options:not([hidden]) > :is(.mode-gallery-heading, .mode-gallery-layout),
+    #track-chooser[open] > :is(.track-chooser-heading, .track-select, .track-chooser-footer),
+    #garage-screen[open] > .garage-heading, #garage-screen[open] .garage-preview-controls,
+    #photo-screen[open] .photo-tools
+  ) { animation: motorsport-menu-in var(--dur-base) var(--ease-out); }
+
+  body:not(.vfx-comfort) #race-overlay:not([hidden]) > .overlay-content > :is(.overlay-summary, #result-reader:not([hidden]), .overlay-actions) {
+    animation: motorsport-overlay-in var(--dur-base) var(--ease-out);
+  }
+  @media (pointer: coarse), (max-width: 760px) {
+    :is(#lobby-mode-options, #track-chooser, #garage-screen, #photo-screen) { --menu-travel: 10px; }
+  }
+}
+
+:is(#lobby-mode-options, #track-chooser)[data-menu-leaving],
+:is(#lobby-mode-options, #track-chooser)[data-menu-leaving] * { pointer-events: none; }

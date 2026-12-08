@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
+import { gotoHome } from './helpers/test.js';
 import { recentReleases } from '../src/release-notes.ts';
 
 // A dialog that fades out closes on an async history pop (src/dialog-navigation.ts). Its exit animation must hold the
@@ -60,6 +61,20 @@ for (const [device, width, height, touch] of DEVICES) test.describe(device, () =
     await press(thumb);
     await expect(viewer, 'and it opens again').toBeVisible();
     await settled(viewer);
+  });
+
+  test('the track gallery and backdrop stay faded until native close', async ({ page }) => {
+    await gotoHome(page);
+    const gallery = page.locator('#track-chooser'), opener = page.locator('#lobby-tracks-toggle');
+    await press(opener);
+    await settled(gallery);
+    await watchExit(page, '#track-chooser', true);
+    await press(page.locator('#track-choose-close'));
+    await expect(gallery).toBeHidden();
+    expect(await exit(page)).toEqual({ atClose: 0, flashes: 0 });
+    await expect(opener).toBeFocused();
+    await press(opener);
+    await settled(gallery);
   });
 
   test('the History dialog stays faded out until it closes', async ({ page, gameplayURL }) => {
