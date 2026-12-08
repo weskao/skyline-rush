@@ -58,7 +58,7 @@ test('Tokyo sprint mounts both shortcut roads before the entrances at every grap
   }
 });
 
-test('Tokyo streams shortcut details by world proximity and restores them along the viaduct', () => {
+test('Tokyo streams shortcut details by world proximity and restores them on approach, deck and rejoin', () => {
   const scene = new THREE.Scene(), tour = createWorldTourScene(scene);
   const sections = RACE_TRACKS.tokyo.sections;
   try {
@@ -66,18 +66,25 @@ test('Tokyo streams shortcut details by world proximity and restores them along 
     const shortcutA = scene.getObjectByName('Tokyo shortcut A');
     const shortcutB = scene.getObjectByName('Tokyo shortcut B');
     const drawsTrim = mesh => mesh.geometry.drawRange.count > mesh.geometry.groups[0].count;
-    assert.ok(drawsTrim(shortcutA), 'retain the nearer branch details');
+    assert.ok(!drawsTrim(shortcutA), 'skip distant backstreet trim and preserve its pavement');
     assert.ok(!drawsTrim(shortcutB), 'skip distant viaduct trim and preserve its pavement');
+    assert.equal(shortcutA.geometry.drawRange.count, shortcutA.geometry.groups[0].count);
     assert.equal(shortcutB.geometry.drawRange.count, shortcutB.geometry.groups[0].count);
     for (const quality of ['low', 'medium', 'high', 'ultra']) {
+      for (const distance of [1870, 2300, 2890]) {
+        tour.update('tokyo', distance, quality, sections, 0, false, false, 0, true);
+        assert.ok(drawsTrim(shortcutA), `backstreet detail at ${distance} m on ${quality}`);
+      }
       for (const distance of [7160, 7600, 8130]) {
         tour.update('tokyo', distance, quality, sections, 0, false, false, 0, true);
         assert.ok(drawsTrim(shortcutB), `viaduct detail at ${distance} m on ${quality}`);
       }
       tour.update('tokyo', 34.5, quality, sections, 0, false, false, 0, true);
+      assert.equal(drawsTrim(shortcutA), quality !== 'medium', `starting view on ${quality}`);
       assert.equal(drawsTrim(shortcutB), quality !== 'medium', `starting view on ${quality}`);
     }
     tour.update('tokyo', 34.5, 'medium', sections);
+    assert.ok(drawsTrim(shortcutA), 'the preview keeps the full backstreet');
     assert.ok(drawsTrim(shortcutB), 'the preview keeps the full mesh');
   } finally {
     tour.dispose();

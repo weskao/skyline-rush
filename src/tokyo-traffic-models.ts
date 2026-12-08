@@ -11,6 +11,8 @@ import { TRAFFIC_VEHICLES, type TrafficVehicle } from './tokyo-traffic-vehicles.
 
 const SLOTS = [['lit', 10], ['lamp', 6]] as const;
 const FLIGHT = /^(lift_fan|thruster|nozzle_rear)/;
+const TAXI = 'tokyo-taxi', LOW_TAXI = 'tokyo-taxi-low';
+const MEDIUM_TAXI_DETAIL_METRES = 120;
 type Mount = 'front' | 'rear' | 'left' | 'right';
 interface Part { shape: THREE.BufferGeometry; material: THREE.Material; mount?: Mount }
 interface Look {
@@ -19,6 +21,7 @@ interface Look {
   hubs?: Readonly<Record<'front' | 'rear', THREE.Vector3>>;
 }
 interface State {
+  slot: string;
   vehicle: TrafficVehicle;
   look: Look;
   keys: { key: string; mount?: Mount }[];
@@ -123,10 +126,11 @@ function disposeLook(look: Look): void {
 export function createTrafficVehiclePool(parent: THREE.Object3D, capacity: number, options: TrafficVehiclePoolOptions = {}) {
   const idle = new THREE.MeshBasicMaterial(), empty = new THREE.BufferGeometry(), abort = new AbortController();
   const states = new Map<string, State>();
-  const names = Object.keys(TRAFFIC_VEHICLES).flatMap(id => SLOTS.flatMap(([kind, slots]) => Array.from({ length: slots }, (_, i) => [`${id}:${kind}${i}`, idle])));
+  const slots = [...Object.keys(TRAFFIC_VEHICLES), LOW_TAXI];
+  const names = slots.flatMap(id => SLOTS.flatMap(([kind, count]) => Array.from({ length: count }, (_, i) => [`${id}:${kind}${i}`, idle])));
   const pool = createMarkerPool('TrafficVehicles', empty, Object.fromEntries(names), capacity);
   const moved = new THREE.Matrix4(), local = new THREE.Matrix4(), spinning = new THREE.Matrix4();
-  let envMap: THREE.Texture | undefined, low = false, cache: Promise<ModelCache> | undefined, revision = 0;
+  let envMap: THREE.Texture | undefined, tier: string | undefined, cache: Promise<ModelCache> | undefined, revision = 0;
   for (const mesh of pool.group.children) if (mesh.name.includes(':lamp')) mesh.layers.enable(REFLECT_LAYER);
 
   function wear(state: State, look: Look): void {
@@ -134,7 +138,7 @@ export function createTrafficVehiclePool(parent: THREE.Object3D, capacity: numbe
     for (const [kind, slots] of SLOTS) {
       const parts = look[kind];
       for (let i = 0; i < slots; i++) {
-        const key = `${state.vehicle.id}:${kind}${i}`, part = parts[i];
+        const key = `${state.slot}:${kind}${i}`, part = parts[i];
         pool.swap(key, part?.shape ?? empty, part?.material ?? idle);
         if (part) state.keys.push({ key, mount: part.mount });
       }
@@ -177,24 +181,32 @@ export function createTrafficVehiclePool(parent: THREE.Object3D, capacity: numbe
     return moved.multiplyMatrices(matrix, local.makeRotationX(motion.pitch).setPosition(0, motion.bounce, 0));
   }
 
-  for (const vehicle of Object.values(TRAFFIC_VEHICLES)) {
-    const state: State = { vehicle, look: { lit: [], lamp: [] }, keys: [], token: 0 };
+  for (const slot of slots) {
+    const vehicle = TRAFFIC_VEHICLES[slot === LOW_TAXI ? TAXI : slot]!;
+    const state: State = { slot, vehicle, look: { lit: [], lamp: [] }, keys: [], token: 0 };
     wear(state, standIn(vehicle));
-    states.set(vehicle.id, state);
+    states.set(slot, state);
   }
   parent.add(pool.group);
   return {
     group: pool.group as THREE.Group,
     get revision(): number { return revision; },
     preload(quality: string): Promise<void> {
-      for (const state of states.values()) request(state, quality === 'low');
+      for (const state of states.values()) {
+        if (state.slot === LOW_TAXI && quality !== 'medium') continue;
+        request(state, state.slot === LOW_TAXI || quality === 'low');
+      }
       return Promise.all([...states.values()].map(state => state.loading)).then(() => {});
     },
-    begin(quality?: string): void { low = quality === 'low'; pool.begin(); },
+    begin(quality?: string): void { tier = quality; pool.begin(); },
     add(kind: string, matrix: THREE.Matrix4, motion?: BusMotion): boolean {
-      const state = states.get(kind);
+      const p = matrix.elements;
+      const distant = kind === TAXI && tier === 'medium'
+        && p[12]! ** 2 + p[13]! ** 2 + p[14]! ** 2 > MEDIUM_TAXI_DETAIL_METRES ** 2;
+      const slot = distant ? LOW_TAXI : kind;
+      const state = states.get(slot);
       if (!state) return false;
-      request(state, low);
+      request(state, slot === LOW_TAXI || tier === 'low');
       let drawn = false;
       for (const { key, mount } of state.keys) {
         if (motion && (mount === 'right' || mount === 'left') && mount !== motion.signal) continue;

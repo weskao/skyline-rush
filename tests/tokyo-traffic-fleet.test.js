@@ -67,6 +67,24 @@ test('roadside copies never appear on another track, Endless, or after the World
   assert.ok(!fleet.group.children.some(mesh => mesh.visible));
 });
 
+test('the roadside fleet preloads the additional Medium taxi model after switching from High', async () => {
+  const source = disk(), { stage, fleet } = parking(source);
+  try {
+    await stage.prefetch('tokyo', 'high');
+    const pending = stage.prefetch('tokyo', 'medium');
+    assert.equal(stage.pending('tokyo', 'medium'), true);
+    assert.equal(stage.pending('tokyo', 'high'), false);
+    assert.equal(stage.prefetch('tokyo', 'medium'), pending);
+    await pending;
+    assert.equal(stage.pending('tokyo', 'medium'), false);
+    assert.deepEqual(source.calls.sort(), [
+      'models/tokyo-bus/tokyo-bus.glb',
+      'models/tokyo-taxi/tokyo-taxi-low.glb',
+      'models/tokyo-taxi/tokyo-taxi.glb',
+    ]);
+  } finally { fleet.dispose(); }
+});
+
 for (const vehicle of Object.values(TRAFFIC_VEHICLES)) test(`${vehicle.id}: the stand-in is built from the definition and stands on its tyres`, async () => {
   const fleet = fleetOf(disk(() => true));
   draw(fleet, [vehicle.id]);
@@ -94,6 +112,49 @@ test('each vehicle kind draws at its supplied pose in a bounded pool', () => {
   assert.ok(drawnOf(fleet, 'tokyo-taxi').every(mesh => mesh.count === 1));
   draw(fleet, []);
   assert.ok(fleet.group.children.every(mesh => !mesh.visible && mesh.instanceMatrix.count === 2));
+});
+
+test('Medium renders distant Tokyo taxis with the shipped low LOD while keeping a close taxi detailed', async () => {
+  const source = disk(), fleet = fleetOf(source, 2);
+  const close = new THREE.Matrix4().makeTranslation(1, 2, -20);
+  const far = new THREE.Matrix4().makeTranslation(1, 2, -165);
+  const render = quality => {
+    fleet.begin(quality);
+    fleet.add('tokyo-taxi', close);
+    fleet.add('tokyo-taxi', far);
+    fleet.end();
+  };
+  const at = (pose) => {
+    let total = 0;
+    const instance = new THREE.Matrix4();
+    for (const mesh of fleet.group.children) if (mesh.visible) {
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, instance);
+        if (instance.equals(pose)) total += triangles(mesh.geometry);
+      }
+    }
+    return total;
+  };
+  try {
+    render('high');
+    await fleet.settled();
+    render('high');
+    const detailed = at(close);
+    assert.ok(detailed > 0);
+    assert.equal(at(far), detailed);
+    render('medium');
+    await fleet.settled();
+    render('medium');
+    assert.equal(at(close), detailed);
+    const budget = at(far);
+    assert.ok(budget > detailed * .5 && budget < detailed * .75, 'only distant taxis reduce their triangle count');
+    render('low');
+    await fleet.settled();
+    render('low');
+    assert.equal(at(close), budget);
+    assert.equal(at(far), budget);
+    assert.deepEqual(source.calls.sort(), ['models/tokyo-taxi/tokyo-taxi-low.glb', 'models/tokyo-taxi/tokyo-taxi.glb']);
+  } finally { fleet.dispose(); }
 });
 
 for (const [quality, file, flight] of [['low', 'tokyo-bus-low.glb', 496], ['medium', 'tokyo-bus.glb', 496], ['high', 'tokyo-bus.glb', 496], ['ultra', 'tokyo-bus.glb', 496]])
