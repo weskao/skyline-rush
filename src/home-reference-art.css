@@ -161,7 +161,8 @@ body.airflow-active[data-phase="ready"] #intro #start-button > span { line-heigh
    segmented screens and fallback artwork keep their original compact layout. */
 @media (min-width: 360px) and (max-width: 418px) and (min-height: 800px) and (orientation: portrait) and (forced-colors: none) {
   body[data-phase="ready"]:not([data-fold-axis], .airflow-active):has(#world[data-home-showroom="active"]) #intro.lobby-compact {
-    &:not(:has(#lobby-modes-toggle[aria-expanded="true"])) {
+    /* Expanded rules scroll inside the compact dock instead of growing into the car. */
+    &:not(:has(#lobby-modes-toggle[aria-expanded="true"], #race-mode-rules[open])) {
       max-height: min(430px, calc(59dvh - var(--lobby-bottom)));
       & .lobby-race-heading { min-height: 82px; }
     }

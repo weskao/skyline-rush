@@ -367,10 +367,10 @@ for (const { name, locale, hasTouch, sizes } of RACE_HUD_CLASSES) {
           }
           const boxes = await readHudBoxes(page);
           expectHudBlocksApart(boxes, w, h);
-          if (locale === 'zh-TW' && w === 844 && h === 390) {
+          if ((locale === 'zh-TW' && w === 844 && h === 390) || (w === 658 && h === 320)) {
             const hud = Object.fromEntries(boxes);
             const rank = hud['.position-stat'];
-            expect(hud['.speedometer'].y - (rank.y + rank.height), 'Traditional Chinese rank keeps a visible gap above the dial').toBeGreaterThanOrEqual(4);
+            expect(hud['.speedometer'].y - (rank.y + rank.height), 'rank keeps a visible gap above the dial').toBeGreaterThanOrEqual(4);
           }
         });
       }

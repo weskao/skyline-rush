@@ -12,9 +12,10 @@ import ToolbarArtwork from './ToolbarArtwork.vue';
 import HudSourceArtwork from './HudSourceArtwork.vue';
 import { panelsView } from './control-panels-view-state.ts';
 import { audioView } from './audio-view-state.ts';
+const languageFallback = '◎';
 const sections = [
   ['driving', 'settings.driving', '↔'], ['display', 'settings.display', '▣'],
-  ['audio', 'audio.head', '♫'], ['language', 'settings.language', '文'],
+  ['audio', 'audio.head', '♫'], ['language', 'settings.language', languageFallback],
 ] as const;
 const AUDIO_CHANNELS = [{ kind: 'music', label: 'Music' }, { kind: 'sfx', label: 'Sound effects' }] as const;
 </script>
@@ -67,7 +68,7 @@ const AUDIO_CHANNELS = [{ kind: 'music', label: 'Music' }, { kind: 'sfx', label:
               </div>
             </template>
             <div v-else class="settings-language-choice dialog-interior-card">
-              <MotorsportArtIcon name="language" fallback="◎" />
+              <MotorsportArtIcon name="language" :fallback="languageFallback" />
               <slot name="language" />
             </div>
           </section>

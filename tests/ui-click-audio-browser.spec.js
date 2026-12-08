@@ -1,5 +1,4 @@
 import { expect, gotoHome, test } from './helpers/test.js';
-import { clickLobbyOption } from './helpers/home-lobby.js';
 
 for (const [name, viewport, touch, muted] of [
   ['desktop keyboard and pointer', { width:1440, height:900 }, false, false],
@@ -40,9 +39,9 @@ for (const [name, viewport, touch, muted] of [
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 
       const mode = 'button[data-race-mode="custom"]';
-      await clickLobbyOption(page, mode, touch ? 'tap' : 'click');
+      await activate(mode);
       await expect(page.locator(mode)).toHaveAttribute('aria-pressed', 'true');
-      await clickLobbyOption(page, mode, touch ? 'tap' : 'click');
+      await activate(mode);
       await activate('#mode-gallery-back');
       await expect(toggle).toHaveAttribute('aria-expanded', 'false');
       await activate('#lobby-modes-toggle');

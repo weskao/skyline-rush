@@ -84,19 +84,60 @@ export function createHomeFraming(canvas: HTMLCanvasElement, camera: Perspective
   /** Keep the new lens and automatic pose in sync on the first resized frame.
    * A snapshot must neither consume a pending cut nor reset Home's history. */
   function prepare(automatic: boolean, snapshot: boolean): boolean {
-    active = automatic && !snapshot;
+    if (snapshot) return false;
+    active = automatic;
     resizeCut = active && fittedWidth > 0 &&
       (fittedWidth !== innerWidth || fittedHeight !== innerHeight);
-    if (!snapshot) {
-      fittedWidth = active ? innerWidth : 0;
-      fittedHeight = active ? innerHeight : 0;
-    }
+    fittedWidth = active ? innerWidth : 0;
+    fittedHeight = active ? innerHeight : 0;
     return resizeCut;
+  }
+  function measureCrop(
+    fov: number, eye: Vector3, look: Vector3, fold: FoldableRect | undefined,
+    measure: Measure, width: number, height: number,
+  ): Crop {
+    const b = measure(eye, look, true, undefined, fov, true);
+    const car = { left: (1 + b.minX) * width / 2, right: (1 + b.maxX) * width / 2,
+      top: (1 - b.maxY) * height / 2, bottom: (1 - b.minY) * height / 2 };
+    const body = getComputedStyle(document.body);
+    const edge = (side: string) => parseFloat(body.getPropertyValue('--safe-' + side)) || 0;
+    const pane = fold ? {
+      left: Math.max(fold.left, edge('left')), top: Math.max(fold.top, edge('top')),
+      right: Math.min(fold.left + fold.width, width - edge('right')),
+      bottom: Math.min(fold.top + fold.height, height - edge('bottom')),
+    } : { left: edge('left'), top: edge('top'), right: width - edge('right'), bottom: height - edge('bottom') };
+    const wide = !fold && width >= 1200;
+    const footprints = panels.flatMap(panel => {
+      if (getComputedStyle(panel).visibility !== 'visible') return [];
+      const rect = panel.getBoundingClientRect();
+      if (!rect.width || !rect.height) return [];
+      // The desktop briefing and Start deck need room for the car's
+      // silhouette, idle motion, and outer light to breathe.
+      return [{
+        left: rect.left, bottom: rect.bottom,
+        right: rect.right + (wide && panel.matches('.lobby-setup') ? 18 : 0),
+        top: rect.top - (wide && panel.matches('.intro-actions') ? 15 : 0),
+      }];
+    });
+    // Big screens can use more of the room. Phones and narrow hinges preserve ample foreground controls.
+    const cap = fold ? 2.2 : width >= 1200 ? 1.7 : width >= 750 && height > width ? 2.05 : 1.95;
+    return fitHomeCar(car, pane, footprints, width, height, cap);
   }
   function project(
     fov: number, smoothing: number, photoFov: number | undefined, eye: Vector3, look: Vector3, stage: string,
-    model: string | undefined, fold: FoldableRect | undefined, measure: Measure,
+    model: string | undefined, fold: FoldableRect | undefined, measure: Measure, snapshotFit?: boolean,
   ): void {
+    // A zero-dt swipe preview still needs the target lens, not the departing track's FOV.
+    // Fit that frame against the current controls without consuming the live crop history.
+    if (snapshotFit !== undefined) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+      if (snapshotFit) {
+        const fitted = measureCrop(fov, eye, look, fold, measure, innerWidth, innerHeight);
+        if (fitted !== identity) applyHomeCarCrop(camera, fitted);
+      }
+      return;
+    }
     camera.fov = photoFov ?? (resizeCut ? fov : camera.fov + (fov - camera.fov) * smoothing);
     camera.updateProjectionMatrix();
     if (!active) { lastFrame = false; return; }
@@ -107,32 +148,7 @@ export function createHomeFraming(canvas: HTMLCanvasElement, camera: Perspective
       dirty = false;
       lastWidth = width; lastHeight = height; lastFov = fov;
       lastStage = stage; lastModel = model; lastFold = fold;
-      const b = measure(eye, look, true, undefined, fov, true);
-      const car = { left: (1 + b.minX) * width / 2, right: (1 + b.maxX) * width / 2,
-        top: (1 - b.maxY) * height / 2, bottom: (1 - b.minY) * height / 2 };
-      const body = getComputedStyle(document.body);
-      const edge = (side: string) => parseFloat(body.getPropertyValue('--safe-' + side)) || 0;
-      const pane = fold ? {
-        left: Math.max(fold.left, edge('left')), top: Math.max(fold.top, edge('top')),
-        right: Math.min(fold.left + fold.width, width - edge('right')),
-        bottom: Math.min(fold.top + fold.height, height - edge('bottom')),
-      } : { left: edge('left'), top: edge('top'), right: width - edge('right'), bottom: height - edge('bottom') };
-      const wide = !fold && width >= 1200;
-      const footprints = panels.flatMap(panel => {
-        if (getComputedStyle(panel).visibility !== 'visible') return [];
-        const rect = panel.getBoundingClientRect();
-        if (!rect.width || !rect.height) return [];
-        // The desktop briefing and Start deck need room for the car's
-        // silhouette, idle motion, and outer light to breathe.
-        return [{
-          left: rect.left, bottom: rect.bottom,
-          right: rect.right + (wide && panel.matches('.lobby-setup') ? 18 : 0),
-          top: rect.top - (wide && panel.matches('.intro-actions') ? 15 : 0),
-        }];
-      });
-      // Big screens can use more of the room. Phones and narrow hinges preserve ample foreground controls.
-      const cap = fold ? 2.2 : width >= 1200 ? 1.7 : width >= 750 && height > width ? 2.05 : 1.95;
-      crop = fitHomeCar(car, pane, footprints, width, height, cap);
+      crop = measureCrop(fov, eye, look, fold, measure, width, height);
     }
     if (crop !== identity) applyHomeCarCrop(camera, crop);
   }

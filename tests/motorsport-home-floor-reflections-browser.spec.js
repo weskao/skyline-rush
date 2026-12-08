@@ -25,9 +25,12 @@ test('the desktop showroom projects warm window light onto the metal floor', asy
     });
     return { r, g, b };
   };
-  const lit = sample(.874, .72);
-  const shade = sample(.922, .72);
-  const innerEdge = sample(.84, .72);
+  // The showroom's larger car can occlude the old y=.72 samples. Check
+  // the exposed floor just below its front bumper, where the same ridge
+  // crosses x≈.883. Do not measure silver paint as warm reflected light.
+  const lit = sample(.882, .769);
+  const shade = sample(.938, .769);
+  const innerEdge = sample(.869, .769);
   const foreground = sample(.905, .83);
   expect(lit.r - shade.r, 'a distinct warm streak rather than a uniform blue-grey floor').toBeGreaterThan(19);
   expect(lit.r - lit.b, 'warm reflected glass contrasts with blue steel').toBeGreaterThan(10);

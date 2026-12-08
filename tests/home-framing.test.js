@@ -89,16 +89,18 @@ test('automatic Home takes one viewport cut, snapshots preserve it, and other ca
   }
   const camera = new PerspectiveCamera(58, 1.6, .1, 100);
   const framing = createHomeFraming({}, camera);
-  const paint = (target, photoFov) => framing.project(target, .25, photoFov, new Vector3(), new Vector3(),
-    'coast', undefined, undefined, () => ({ minX: -.5, maxX: .5, minY: -.4, maxY: .4 }));
+  const paint = (target, photoFov, snapshotFit) => framing.project(target, .25, photoFov, new Vector3(), new Vector3(),
+    'coast', undefined, undefined, () => ({ minX: -.5, maxX: .5, minY: -.4, maxY: .4 }), snapshotFit);
 
   assert.equal(framing.prepare(true, false), false);
   paint(50);
   assert.equal(camera.fov, 56);
   globalThis.innerWidth = 1280;
   assert.equal(framing.prepare(true, true), false);
-  paint(50);
-  assert.equal(camera.fov, 54.5);
+  camera.clearViewOffset();
+  paint(49, undefined, true);
+  assert.equal(camera.fov, 49);
+  assert.ok(camera.view.width < camera.view.fullWidth, 'snapshot fits the target car against the same live controls');
   assert.equal(framing.prepare(true, false), true);
   paint(42);
   assert.equal(camera.fov, 42);

@@ -241,3 +241,11 @@
     }
   }
 }
+
+/* A shallow touch viewport loses the gap between the stacked rank and speed.
+   Use the free space below the dial without moving the right-side flight controls. */
+@media (pointer: coarse) and (orientation: landscape) and (600px <= width <= 760px) and (320px <= height < 332px) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing):has(#touch-controls:not([data-steer-mode="buttons"])) .telemetry > .speedometer {
+    translate: 0 calc(332px - 100dvh);
+  }
+}

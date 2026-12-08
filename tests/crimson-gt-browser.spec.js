@@ -458,7 +458,7 @@ for (const [name, viewport] of [['phone portrait', { width: 390, height: 844 }],
   test.describe(name, () => {
     test.use({ viewport, isMobile: true, hasTouch: true, locale: 'zh-TW' });
     test('the car picker is reachable by touch, in Traditional Chinese, and equips the GT', async ({ gameplayPage: page, gameplayURL }) => {
-      const { errors } = await prepare(page, gameplayURL, { storage: OWNED_GT });
+      const { requests, errors } = await prepare(page, gameplayURL, { storage: OWNED_GT });
       await openGarage(page, 'tap');
       const gt = carButton(page, 'crimson-gt');
       await gt.scrollIntoViewIfNeeded();
@@ -469,10 +469,31 @@ for (const [name, viewport] of [['phone portrait', { width: 390, height: 844 }],
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+      // The default portrait showroom can render a different host from the road player.
+      // Read the active composition, and wait for the new GLB rather than generic model readiness.
+      const displayedCars = () => page.evaluate(() => {
+        const { scene } = window.gameScene.composer.passes[0];
+        const cars = [];
+        scene.traverseVisible(car => {
+          if (!car.userData.garageModel) return;
+          const body = car.getObjectByName('body');
+          cars.push({
+            model: car.userData.garageModel,
+            glb: body?.material.color.getHexString() ?? null,
+            proc: car.parent?.userData.body?.material.color.getHexString() ?? null,
+          });
+        });
+        return cars;
+      });
+      await expect.poll(displayedCars, { timeout: ciTimeout(20000) }).toEqual([
+        { model: 'roadster2', glb: 'e6e9e7', proc: 'e6e9e7' },
+      ]);
       await gt.tap();
       await expect(gt).toHaveAttribute('aria-pressed', 'true');
-      await modelReady(page);
-      await expect.poll(() => paintHex(page)).toEqual({ model: 'crimson-gt', glb: 'e6e9e7', proc: 'e6e9e7' });
+      await expect.poll(displayedCars, { timeout: ciTimeout(20000) }).toEqual([
+        { model: 'crimson-gt', glb: 'e6e9e7', proc: 'e6e9e7' },
+      ]);
+      expect(requests).toContain('/models/crimson-gt/crimson-gt.glb');
       await expect(page.locator('[data-paint="crimson"]')).toContainText('深紅');
       await attach(page, `gt-garage-${name.replace(' ', '-')}`);
       expect(errors).toEqual([]);

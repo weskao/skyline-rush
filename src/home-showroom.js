@@ -67,12 +67,12 @@ export function createHomeShowroom(scene, camera, player, lamps, canvas) {
 
   return {
     clear,
-    begin(eligible) {
+    begin(eligible, snapshot = false) {
       const key = portrait.matches ? 'active' : desktop.matches ? 'desktop' : null;
-      if (!eligible || !key || navigator.connection?.saveData) { clear(); return false; }
+      if (!eligible || !key || navigator.connection?.saveData) { if (!snapshot) clear(); return false; }
       if (!requested.has(key)) load(key);
       const plate = plates.get(key);
-      if (!plate) { clear(); return false; }
+      if (!plate) { if (!snapshot) clear(); return false; }
       for (const item of plates.values()) item.visible = item === plate;
       const current = canvas.dataset.garageModelInstances;
       if (current !== known || !canvas.hasAttribute('data-home-showroom')) {
@@ -85,7 +85,7 @@ export function createHomeShowroom(scene, camera, player, lamps, canvas) {
         viewCss.value.set(innerWidth, innerHeight);
         windowCss.value.set(Math.min(innerWidth * .455, 724), Math.min(innerHeight * .31, 241));
       }
-      if (canvas.dataset.homeShowroom !== key) canvas.dataset.homeShowroom = key;
+      if (!snapshot && canvas.dataset.homeShowroom !== key) canvas.dataset.homeShowroom = key;
       mask = camera.layers.mask;
       camera.layers.set(HOME_SHOWROOM_LAYER);
       return true;

@@ -28,3 +28,26 @@ and failure of an individual poster. The tested art boxes support
 at least 3 source pixels per CSS pixel at 1440 and at least 2.8 at
 1920. The selected preview and Home still load the canonical JPEG.
 Both standard and trial Vite builds passed the locked-bundle audit.
+
+## Atlas expansion audit (2026-12-08)
+
+The earlier density figures apply to the original resting slots for the six
+upcoming tracks. A real Chromium audit on `17b9b4c` checked the decoded
+WebPs in every resting and expanded slot, with the selected Frostbite slot
+also rechecked after switching categories. Density is the lower of native
+width divided by box width and native height divided by box height, accounting
+for the actual cover scale.
+
+| Viewport | Existing tracks, resting | Upcoming tracks, resting | All tracks, expanded |
+| --- | --- | --- | --- |
+| 1440 × 900 | 2.904–2.998× | 3.061× | 2.544–2.683× |
+| 1920 × 1080 | 2.719–2.807× | 2.866× | 2.118–2.234× |
+
+Frostbite's restored slot was identical to its explicitly selected slot at
+both widths. The expanded crop still needs higher native art; this audit
+does not change the picture source, reference, controls or quality gates.
+A separately composed wide desktop derivative should keep the landmarks
+listed above. At 1920 × 1080 the selected box was 458.39 × 559 CSS pixels,
+so a matching crop needs at least 1376 × 1677 native pixels for 3× before
+any additional cover crop. Leave the phone, folded, Home and footer
+panoramas unchanged.
