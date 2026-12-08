@@ -4,7 +4,7 @@
 
 - [x] 驗證倒數與起跑第一幀的列車、背景車流、計時及起跑位置。Chrome WebGL 的 `tokyo-countdown-browser.spec.js` 與 `tokyo-side-traffic-browser.spec.js` 通過；`tokyo-rail-deck.test.js` 保護橋面高度與列車碰撞。
 - [x] 驗證 10 個公開 GLB、路邊停放及車道交通的淨距、模型退回與實際 WebGL。以相同視窗、畫質和測試流程比較街景效能，結果見[效能報告](docs/performance/tokyo-street-models.md)。
-- [ ] 驗收整合分支頂端提交的完整 GitHub CI。[首次整合 CI](https://github.com/weskao/skyline-rush/actions/runs/48005450753) 的車流規格在軟體 WebGL 只畫出一幀倒數時失敗。已重現 RED，改用倒數首幀和起跑首幀驗證巴士、計程車及列車位移，同時核對實體車流位置與賽時計時。修正後三項相關 WebGL 規格通過，巴士和計程車規格另以 3.4 秒影格停頓重測通過。
+- [ ] 驗收整合分支頂端提交的完整 GitHub CI。[首次整合 CI](https://github.com/weskao/skyline-rush/actions/runs/48005450753) 的車流及列車規格在軟體 WebGL 只畫出一幀倒數時失敗，另 14 個瀏覽器分片、兩個 World Tour 分片及單元、雲端存檔通過。已重現 RED，改用倒數首幀和起跑首幀驗證位移，同時核對實體車流位置與賽時計時。修正後三項相關 WebGL 規格通過，車流與列車各以 3.4 秒影格停頓重測通過。
 - [ ] 驗收實體 iPhone 16 Pro 的直向、橫向、GPU 幀時間與長時間熱耗。Xcode 已透過網路辨識實機，SafariDriver 回報裝置尚未啟用網頁檢閱器。
 - [x] 修正終點後仍可碰撞、卻未繪出的交通。新瀏覽器測試在 `1a78f6d9` 為 RED，採用既有延伸段座標後為 GREEN。從 9,991 m 接近及越過 10 km 終點時，巴士、計程車及一般車流都能繪出並沿用共用碰撞。
 
@@ -29,6 +29,7 @@
 - [x] [屋台攤販特寫](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-yatai.png)：木框、雨棚、深藍暖簾、紅燈籠、櫃檯、凳子、收納櫃與鍋具；遠距離以簡化模型／材質表現。
 - [x] [街角排水與護欄特寫](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-street-corner.png)：621.8 m 左側巷口新增 5.2 m 連續排水槽及帶底座螺栓的圓管護欄。保留現有導盲磚、電箱和凸面鏡，已核對巷口淨距、接地與 High 雨天雙向 WebGL。Medium 與 Low 取樣的街道設施 draw calls 維持 17 與 14，High 增加 1 個 draw call 和 472 個三角形。護欄沿用直管端部，凸面鏡沿用原材質。[來源、GLB、測試及前後圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md#first-alley-curb)。
 - [x] 對照並啟用四組既有店面掛件接點、三處住宅巷的室外機與植栽、1.903 km 私巷的電線桿和四條架空線。三組缺漏在舊版為 RED，補件後 180 項場景聚焦測試通過。來源、模型及[改版前後畫面](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md#in-game-review)已登錄。
+- [x] 延伸店面變化至兩個街區。804 m 商店街掛圓燈籠，835 m 鐵捲門旁放高盆栽，5,066 m 蕎麥麵店擺短暖簾及菜單板。共用既有 Blender kit 和 GLB，三處均通過行車淨距及 Medium／High 實際 WebGL。以 32 m 步距量測街景串流，該層的峰值 draw calls 與三角形維持既有數值。
 - [x] 補上兩側站前十處販賣機、菜單板及盆栽，並以 Blender 重匯出深藍暖簾的關東煮屋台。站前道具沿用共享模型，維持橋面與列車配置。定向測試與[站前雨天、屋台夜間對照](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/street-life-integration/station-oden-details.webp)通過。
 
 ### 東京專屬交通車（Traffic Vehicles）
@@ -39,6 +40,7 @@
 - [x] 將兩款模型導出優化 GLB，加入 Tokyo 專屬 traffic vehicle 選擇配置，只在 `tokyo` 地圖生成。共用交通行為、碰撞與渲染池；其他地圖保持各自車型，不改玩家車庫。`tokyo-traffic-vehicles.test.js` 通過；公開 GLB 解碼及預算檢查通過，巴士一般／Low 為 94,036／86,448 B，計程車為 159,136／135,440 B。
 - [x] 驗證交通車尺寸、輪胎接地、生成淨距、碰撞（含終點延伸段）、車流行駛和回收。共用交通與東京車型 164 項 Node 測試通過，實際賽中 WebGL 驗證桌面 High、模擬手機直向 High 與橫向 Low 的載入及退回；輪胎最低點射線對照實際道路與停車區網格。Neon 賽中未載入兩款東京車型。
 - [x] 東京有限賽道的巴士與計程車皆有路邊停放版本，也在車道行駛且可碰撞。`src/tokyo-background-traffic.ts` 放置站牌旁巴士及巷口計程車，`src/tokyo-traffic-vehicles.ts` 透過共用交通模擬產生行駛車。Chrome WebGL `tokyo-side-traffic-browser.spec.js` 驗證起跑後各有多輛物理交通車、各一輛路邊停放車、行駛位置更新與碰撞。兩款車的參考、Blender 原始檔與一般／Low GLB 路徑見[街景資產清冊](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md)。
+- [x] 將巴士和計程車沿全程錯開。每 20 輛車仍有 3 輛巴士、5 輛計程車及 12 輛一般車，再由種子錯開相鄰位置。Normal、60 m/s、前方 320 m 的 20 種子對照中，每公里都遇到兩款車，最長巴士空檔 2,172 → 696 m、計程車 1,176 → 480 m。45 m/s 的最長空檔也縮短，仍有兩個種子在第 5 km 未遇到巴士。Light 保留稀疏車流。`tests/tokyo-traffic-vehicles.test.js` 使用共用交通模擬重現舊分布並驗證修正。
 
 ### 整合與驗收
 

@@ -46,6 +46,11 @@ poles reuse the [street furniture pack](../../../../../assets-src/tokyo-street-i
 [shops](../../../../../tests/tokyo-shops-plan.test.js), [homes](../../../../../tests/tokyo-homes.test.js),
 [infrastructure](../../../../../tests/tokyo-street-infra.test.js) and [yatai](../../../../../tests/tokyo-yatai-plan.test.js).
 
+The second storefront pass reuses round lanterns on the 804 m arcade, a taller planter by the 835 m shutter and
+the short noren and menu board at the 5.066 km soba shop. The [same-camera comparisons](scene-review/street-life-integration/staggered-storefronts.webp)
+show before on the left, after on the right. The arcade and shutter use Medium; the soba shop uses High.
+[Runtime sockets](../../../../../src/tokyo-yatai-plan.ts) and [clearance checks](../../../../../tests/tokyo-shops-plan.test.js) cover all three sites.
+
 ### First alley curb
 
 The left curb at 621.8 m has a 5.2 m slotted drain and a 2.8 m tubular guardrail with exposed base bolts. The

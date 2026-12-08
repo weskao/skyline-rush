@@ -20,6 +20,8 @@ ceiling was 40,833 × 1.65 = 67,374.45.
 | Phase 5 | LOCAL-CHROME SwiftShader | `3e043c78` | 151,863 | 22,184 | 129,679 | 445 |
 | Phase 5 repeat | LOCAL-CHROME SwiftShader | `3e043c78` | 156,529 | 21,704 | 134,825 | 445 |
 | Phase 5 repeat | LOCAL-CHROME SwiftShader | `3e043c78` | 140,709 | 21,512 | 119,197 | 454 |
+| [CI run 48005450753](https://github.com/weskao/skyline-rush/actions/runs/48005450753/job/147270513159) | SOFTWARE-WEBGL-CI | `60100534` | 149,977 | 21,512 | 128,465 | 486 |
+| Curb integration | LOCAL-CHROME SwiftShader | `99cc29ca` | 153,807 | 21,512 | 132,295 | 453 |
 
 The 5,111 triangles above the highest observation allow for streamed content and traffic variations between
 samples. The verifier regression rejects 140,001 scenery triangles while subtracting the drawn player and rival
