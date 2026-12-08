@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { raceTrack } from './race-tracks.ts';
+import { CLASSIC_CURB, CLASSIC_ROAD_STEP, classicRoadBoundaries } from './classic-road-render.ts';
+import { CANYON_GAP, CANYON_LENGTH } from './track-profile-road.ts';
 import type { ClassicRoad } from './classic-road-routes.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
@@ -8,6 +11,10 @@ export const CLASSIC_SCENIC_TRACKS = ['neon', 'canyon', 'aurora'] as const;
 type Theme = typeof CLASSIC_SCENIC_TRACKS[number];
 const DENSITY: Record<VfxQuality, number> = { low: 8, medium: 16, high: 24 };
 const TOTAL = DENSITY.high, STEP = 60, UP = new THREE.Vector3(0, 1, 0);
+const LOCAL_RIGHT = new THREE.Vector3(1, 0, 0);
+// Use the same curb dimensions and section boundary snaps as the drivable render.
+const CURB_POST_SEAT = CLASSIC_CURB.height / 2 - .02;
+const CANYON_CURB_ROWS = classicRoadBoundaries(raceTrack('canyon')?.sections ?? []);
 type Mesh = THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
 interface Kit {
   group: THREE.Group;
@@ -70,16 +77,32 @@ function spruceGeometry(snow: boolean): THREE.BufferGeometry {
   return mesh;
 }
 
+function coloredBox(width: number, height: number, depth: number, x: number, y: number, z: number,
+  hex: string): THREE.BufferGeometry {
+  const geometry = new THREE.BoxGeometry(width, height, depth).translate(x, y, z);
+  const { r, g, b } = new THREE.Color(hex), colors = [];
+  for (let i = 0; i < geometry.getAttribute('position').count; i++) colors.push(r, g, b);
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  return geometry;
+}
+
+function canyonShoulderGeometry(): THREE.BufferGeometry {
+  // Two narrow beams imply folded steel; a compact amber cap identifies the upstream end.
+  const parts = [
+    coloredBox(.16, .21, 6.4, 0, .92, 0, '#a2957e'),
+    coloredBox(.11, .12, 6.39, 0, .754, 0, '#72675b'),
+    coloredBox(.19, .85, .20, 0, .425, -2.4, '#5c5146'),
+    coloredBox(.19, .85, .20, 0, .425, 2.4, '#5c5146'),
+    coloredBox(.29, .30, .16, 0, .9, 3.23, '#e6ac49'),
+  ];
+  const mesh = mergeGeometries(parts);
+  for (const part of parts) part.dispose();
+  mesh.name = 'Canyon reflective guardrail ends';
+  return mesh;
+}
+
 function auroraDetailGeometry(): THREE.BufferGeometry {
-  const box = (width: number, height: number, depth: number, x: number, y: number, z: number,
-    hex: string): THREE.BufferGeometry => {
-    const geometry = new THREE.BoxGeometry(width, height, depth).translate(x, y, z);
-    const { r, g, b } = new THREE.Color(hex), colors = [];
-    for (let i = 0; i < geometry.getAttribute('position').count; i++) colors.push(r, g, b);
-    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    return geometry;
-  };
-  const parts = [box(1, 1, .76, 0, 0, 0, '#555e67')];
+  const parts = [coloredBox(1, 1, .76, 0, 0, 0, '#555e67')];
   const surface = parts[0].getAttribute('color');
   const vertices = parts[0].getAttribute('position');
   const snowColor = new THREE.Color('#bbc8d5');
@@ -89,8 +112,8 @@ function auroraDetailGeometry(): THREE.BufferGeometry {
   // Two diagonally opposed posts keep the amber reflectors readable from either route direction.
   for (const side of [-1, 1]) {
     const x = side * .69, z = side * .39;
-    parts.push(box(.05, .37, .032, x, -.315, z, '#323943'));
-    parts.push(box(.069, .085, .043, x, -.18, z, '#edac52'));
+    parts.push(coloredBox(.05, .37, .032, x, -.315, z, '#323943'));
+    parts.push(coloredBox(.069, .085, .043, x, -.18, z, '#edac52'));
   }
   const mesh = mergeGeometries(parts);
   for (const part of parts) part.dispose();
@@ -102,6 +125,7 @@ export function createClassicTrackScenery(scene: THREE.Scene) {
   const groups = {} as Record<Theme, THREE.Group>;
   const position = new THREE.Vector3(), rotation = new THREE.Quaternion();
   const size = new THREE.Vector3(), matrix = new THREE.Matrix4();
+  const tilt = new THREE.Quaternion(), curbUp = new THREE.Vector3();
   const compose = (mesh: Mesh, index: number, x: number, y: number, z: number,
     sx: number, sy: number, sz: number): void => {
     position.set(x, y, z); size.set(sx, sy, sz);
@@ -120,7 +144,8 @@ export function createClassicTrackScenery(scene: THREE.Scene) {
       : id === 'canyon' ? bodyGeometry.clone().translate(0, 0, .36) : new THREE.BoxGeometry(1, 1, 1);
     const accentGeometry = id === 'aurora' ? spruceGeometry(true)
       : id === 'canyon' ? bodyGeometry.clone().translate(0, 0, -.37) : new THREE.BoxGeometry(1, 1, 1);
-    const detailGeometry = id === 'aurora' ? auroraDetailGeometry() : new THREE.BoxGeometry(1, 1, 1);
+    const detailGeometry = id === 'aurora' ? auroraDetailGeometry()
+      : id === 'canyon' ? canyonShoulderGeometry() : new THREE.BoxGeometry(1, 1, 1);
     const color = THEMES[id];
     const material = (hex: string, geometry: THREE.BufferGeometry) => new THREE.MeshStandardMaterial({
       color: geometry.hasAttribute('color') ? '#ffffff' : hex,
@@ -139,8 +164,9 @@ export function createClassicTrackScenery(scene: THREE.Scene) {
     const meshes = [new THREE.InstancedMesh(bodyGeometry, material(color.body, bodyGeometry), TOTAL),
       new THREE.InstancedMesh(trimGeometry, material(color.trim, trimGeometry), TOTAL),
       new THREE.InstancedMesh(accentGeometry, accent, TOTAL),
-      // Fourth layer: human-scale roadside life (billboards, parked service vans, spectator stands).
+      // Fourth layer: human-scale roadside props (billboards, guardrail ends, spectator stands).
       new THREE.InstancedMesh(detailGeometry, material(color.detail, detailGeometry), TOTAL)] as [Mesh, Mesh, Mesh, Mesh];
+    // Retain classic object names (including Canyon's former van batch) for diagnostics.
     meshes[3].name = `${id} ${color.name}`;
     for (const mesh of meshes) {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -161,8 +187,32 @@ export function createClassicTrackScenery(scene: THREE.Scene) {
     // Same sector, opposite kerb from the skyline body, still 30 m+ clear of the road.
     const [near, dz] = route.point(distance, -side * (38 + index % 4 * 3));
     if (id === 'neon') placeMesh(detail, index, near, 12, dz, .8, 7, 14);
-    else if (id === 'canyon') placeMesh(detail, index, near, 1.3, dz, 2.6, 2.6, 6);
-    else placeMesh(detail, index, near, 2, dz, 6, 4, 16);
+    else if (id === 'canyon') {
+      const start = CANYON_CURB_ROWS.get(distance) ?? distance;
+      const end = CANYON_CURB_ROWS.get(distance + CLASSIC_ROAD_STEP) ?? distance + CLASSIC_ROAD_STEP;
+      if (!route.elevation || start < 0 || end > CANYON_LENGTH
+        || (start < CANYON_GAP.to && end > CANYON_GAP.from)) {
+        // Inactive slots retain positive scale for valid instance normals.
+        placeMesh(detail, index, near, -1000, dz, 1, 1, 1);
+      } else {
+        const sector = Math.floor(distance / STEP);
+        const curvature = Math.sin(route.heading(end) - route.heading(start));
+        const outside = Math.abs(curvature) > .002 ? -Math.sign(curvature) : (sector % 2 ? 1 : -1);
+        const [ax, az] = route.point(start, outside * CLASSIC_CURB.lateral);
+        const [bx, bz] = route.point(end, outside * CLASSIC_CURB.lateral);
+        const dx = bx - ax, dz = bz - az;
+        const y0 = route.elevation(start), y1 = route.elevation(end);
+        const savedYaw = -route.heading(distance);
+        rotation.setFromAxisAngle(UP, -Math.atan2(dx, -dz))
+          .multiply(tilt.setFromAxisAngle(LOCAL_RIGHT, Math.atan2(y1 - y0, Math.hypot(dx, dz))));
+        // The post bases overlap the .76 m high concrete cap by 2 cm and follow its own normal.
+        curbUp.copy(UP).applyQuaternion(rotation).multiplyScalar(CURB_POST_SEAT);
+        const hairpin = distance >= 5200 && distance < 7550;
+        compose(detail, index, (ax + bx) / 2 + curbUp.x, (y0 + y1) / 2 + CLASSIC_CURB.centreY + curbUp.y,
+          (az + bz) / 2 + curbUp.z, 1, 1, hairpin ? 1 : .76);
+        rotation.setFromAxisAngle(UP, savedYaw);
+      }
+    } else placeMesh(detail, index, near, 2, dz, 6, 4, 16);
     if (id === 'neon') {
       const height = 28 + index % 7 * 7;
       const width = 14 + index % 3 * 3;

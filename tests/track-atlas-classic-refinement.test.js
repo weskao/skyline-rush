@@ -67,7 +67,8 @@ test('full Canyon and Aurora alignments keep pooled mesh bounds outside the raci
     for (const mesh of meshes) mesh.geometry.computeBoundingBox();
     for (let distance = 0; distance <= profileLength(id); distance += 240) {
       scenery.update(id, profile, distance, 'high');
-      for (const mesh of meshes) {
+      for (const [layer, mesh] of meshes.entries()) {
+        if (id === 'canyon' && layer === 3) continue; // Authored curb ends have their own whole-route contact test.
         const { min, max } = mesh.geometry.boundingBox;
         for (let i = 0; i < mesh.count; i++) {
           mesh.getMatrixAt(i, transform);
