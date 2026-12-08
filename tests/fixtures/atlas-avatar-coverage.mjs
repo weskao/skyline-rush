@@ -59,3 +59,13 @@ export function measureAvatarCoverage(composer, scene, avatar) {
     scene.background = originalBackground;
   }
 }
+
+/** Optionally separate the static scenery gate from a traffic car legitimately passing the camera. */
+export function withoutRaceTraffic(scene, measure) {
+  const traffic = scene?.getObjectByName('Traffic');
+  if (!traffic) return measure();
+  const visible = traffic.visible;
+  traffic.visible = false;
+  try { return measure(); }
+  finally { traffic.visible = visible; }
+}

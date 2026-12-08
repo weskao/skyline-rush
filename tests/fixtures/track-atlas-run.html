@@ -1,7 +1,7 @@
 <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0}canvas{width:100vw;height:100vh;display:block}</style><canvas id="world" width="640" height="360"></canvas>
 <script type="module">
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3 } from 'three';
-import { measureAvatarCoverage } from './atlas-avatar-coverage.mjs';
+import { measureAvatarCoverage, withoutRaceTraffic } from './atlas-avatar-coverage.mjs';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { createWorld } from '../../src/world.js';
 import { createRace, stepRace } from '../../src/game.js';
@@ -130,7 +130,7 @@ window.atlasCoverageSelfCheck=(id,quality)=>{
     return {unobstructed,obstructed,restored:target.material===material&&panel.visible};
   } finally { shape.dispose();block.dispose();material.dispose(); }
 };
-window.atlasSweep=async(id, quality, altitude, spacing, maskCar, checkGround, lane=0, fullCar=false)=>{
+window.atlasSweep=async(id, quality, altitude, spacing, maskCar, checkGround, lane=0, fullCar=false, sceneryOnly=false)=>{
   prepareRace(id,quality);
   const plans=atlasPlans(id);
   const first=plans[0][0].metres;
@@ -206,7 +206,8 @@ window.atlasSweep=async(id, quality, altitude, spacing, maskCar, checkGround, la
     }
     if(fullCar){
       const avatar=graph?.children.find(node=>node.userData.body&&node.userData.wheels);
-      const coverage=measureAvatarCoverage(activeComposer,graph,avatar);
+      const fullMask=()=>measureAvatarCoverage(activeComposer,graph,avatar);
+      const coverage=sceneryOnly?withoutRaceTraffic(graph,fullMask):fullMask();
       const tally=checks.carCoverage;
       const ratio=coverage.expected ? coverage.missing/coverage.expected : 1;
       tally.measured++;tally.expected+=coverage.expected;tally.visible+=coverage.visible;
