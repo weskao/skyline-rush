@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createCosmicDockingGates } from './cosmic-docking-gates.ts';
 import { trackFrame } from './track-paths.ts';
 
 const FROM=8520, TAIL=11640, OFFSET=13.6;
@@ -65,5 +66,7 @@ export function createCosmicDockingRail(start: number, end: number, low: boolean
   const root=new THREE.Group();
   root.name='Cosmic docking runout';
   root.add(rail);
+  const gate=createCosmicDockingGates(from,to,material);
+  if(gate)root.add(gate);
   return root;
 }
