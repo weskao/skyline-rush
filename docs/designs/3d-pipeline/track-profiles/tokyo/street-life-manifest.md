@@ -51,6 +51,19 @@ the short noren and menu board at the 5.066 km soba shop. The [same-camera compa
 show before on the left, after on the right. The arcade and shutter use Medium; the soba shop uses High.
 [Runtime sockets](../../../../../src/tokyo-yatai-plan.ts) and [clearance checks](../../../../../tests/tokyo-shops-plan.test.js) cover all three sites.
 
+### Traffic vehicle dimensions
+
+The bus body width follows the [Isuzu Erga low-floor bus](https://www.isuzu.co.jp/museum/tms/2007/pdf/tms2007.pdf#page=8).
+The taxi body width follows the [Toyota Crown Comfort](https://www.toyota.co.jp/jpn/company/history/75years/vehicle_lineage/car/id60005626/).
+Widths exclude mirrors. The model proportions used in the game are measured from both exported LODs.
+
+| Model | Body width (before → after) | Overall length | Height | Wheelbase |
+| --- | ---: | ---: | ---: | ---: |
+| Bus | 2.600 → 2.490 m | 10.370 m | 3.296 m including rooftop equipment | 5.220 m |
+| Taxi | 1.830 → 1.695 m | 4.747 m | 1.491 m roof, 1.645 m with roof sign | 2.770 m |
+
+[Matched WebGL comparison](scene-review/street-life-integration/vehicle-body-width.jpg) shows the front views before and after, with wet-road views of the final models. The [model and collision checks](../../../../../tests/tokyo-traffic-vehicles.test.js) use the same body width for both LODs and the fallback. Chrome on desktop and emulated portrait and landscape views checked moving traffic, parked bays, tyre contact, and collisions at the finish.
+
 ### First alley curb
 
 The left curb at 621.8 m has a 5.2 m slotted drain and a 2.8 m tubular guardrail with exposed base bolts. The
