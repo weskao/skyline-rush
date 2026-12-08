@@ -51,3 +51,9 @@ listed above. At 1920 × 1080 the selected box was 458.39 × 559 CSS pixels,
 so a matching crop needs at least 1376 × 1677 native pixels for 3× before
 any additional cover crop. Leave the phone, folded, Home and footer
 panoramas unchanged.
+
+### Exact-revision visual evidence
+
+An artwork-only change under `public/feature-assets/track-posters/` triggers the Motorsport visual workflow. Check its commit SHA against the submitted artwork. The ordinary gallery frame in the 144-screen matrix is not an expanded-poster or tab-restoration check.
+
+For any replacement, retain the all-track density check and additionally capture Coast and a replacement with a key landmark at 1440 × 900 and 1920 × 1080: unselected, fully expanded, and the first visible frame after returning to the selected category. Keep the landmark and card edges visible and retain the settled selection without replay. Recheck that phones and simulated folds do not fetch the desktop posters and that a failed WebP still falls back to the canonical panorama. Do not reset unrelated baselines.

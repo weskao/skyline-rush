@@ -244,6 +244,10 @@
 }
 @media (min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait) {
   body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry { gap: 2px; }
+  /* Keep the icon and complete NITRO count on one line in the paused flex rail. */
+  body[data-phase="paused"]:not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry .fuel-stat {
+    min-inline-size: 128px;
+  }
   body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speedometer {
     --motorsport-gauge-radius: clamp(44px, 14vw, 56px);
     width: clamp(102px, calc(100vw - 270px), 130px); flex: 0 0 auto;

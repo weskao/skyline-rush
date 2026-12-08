@@ -14,6 +14,8 @@ on:
       - 'tests/settings-interior-browser.spec.js'
       - 'tests/track-confirm-download-browser.spec.js'
       - 'tests/track-gallery-focus-browser.spec.js'
+      - 'tests/motorsport-upcoming-desktop-posters-browser.spec.js'
+      - 'public/feature-assets/track-posters/**'
       - 'tests/helpers/motorsport-visual-matrix.mjs'
       - 'scripts/motorsport-visual-*'
       - 'src/**'

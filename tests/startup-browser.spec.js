@@ -189,6 +189,54 @@ for (const [width, height, dockLeft, dockBottom, dockWidth, segments, name] of [
   });
 }
 
+for (const [locale, caption, enterLabel] of [
+  ['en', "What's new", 'Enter game'], ['zh-TW', '查看更新', '進入遊戲'],
+]) {
+  test.describe(`390px tabletop release chip in ${locale}`, () => {
+    test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, whatsNewSeen: false });
+    test('keeps its full accessible label and clears the Home actions', async ({ page }) => {
+      await page.addInitScript(locale => {
+        localStorage.setItem('skyline-rush-locale', locale);
+        Object.defineProperty(window, 'viewport', { configurable: true, value: { segments: [
+          { left: 0, top: 0, width: 390, height: 410 }, { left: 0, top: 434, width: 390, height: 410 },
+        ] } });
+      }, locale);
+      await page.goto('/');
+      await expect(page.locator('body')).toHaveAttribute('data-fold-axis', 'horizontal');
+      const loading = page.locator('#startup #whats-new-open');
+      const version = await loading.locator('.build-version-number').innerText();
+      const box = async (chip) => {
+        await expect(chip).toBeVisible();
+        await expect(chip).toHaveAccessibleName(`${caption} · ${version}`);
+        await expect(chip.locator('.build-version-caption')).toHaveText(caption);
+        const width = Number.parseFloat(await chip.evaluate(el => getComputedStyle(el).maxInlineSize));
+        expect(width).toBe(150);
+        return chip.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          return { x: Math.round(r.x), y: Math.round(r.y), right: Math.round(r.right), bottom: Math.round(r.bottom) };
+        });
+      };
+      const startupBox = await box(loading);
+      expect(startupBox.right).toBe(378);
+      expect(startupBox.bottom).toBe(832);
+      await page.getByRole('button', { name: enterLabel, exact: true }).click();
+      await expect(page.locator('#startup')).toBeHidden();
+      const home = page.locator('.bottomline #whats-new-open');
+      expect(await box(home)).toEqual(startupBox);
+      const actions = await page.locator('.intro-actions').boundingBox();
+      expect(actions.x + actions.width).toBeLessThanOrEqual(startupBox.x);
+      // The unread release automatically opens on first entry. Close it before
+      // testing the same chip as a manual, touch-operated Home entry point.
+      const dialog = page.locator('#whats-new-screen');
+      await expect(dialog).toBeVisible();
+      await dialog.locator('#release-close').tap();
+      await expect(dialog).toBeHidden();
+      await home.tap();
+      await expect(dialog).toBeVisible();
+    });
+  });
+}
+
 test('saved Chinese appears before the startup module can load', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('skyline-rush-locale', 'zh-TW'));
   await page.route('**/assets/*.js', route => route.abort());
