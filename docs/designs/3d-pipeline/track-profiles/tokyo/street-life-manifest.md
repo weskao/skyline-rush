@@ -12,7 +12,7 @@ These models use original Skyline Rush geometry. The asset briefs document the c
 | TOK-IZAKAYA-01 | Frontage 8.28 × 6.71 × 6.39 m, 453/100 triangles before shared accessories. | Setback storefront plots; near lantern and noren mounts use the vendor kit. [Frontage reference](street-details/storefront-kit.png) · [Master notes](../../../../../assets-src/tokyo-shops/asset-brief.md) |
 | TOK-KOBAN-01 | Police box 5.10 × 3.03 × 4.20 m, 178/148 triangles; same-plot procedural fallback costs 96 triangles in two batches. | Left intersection plot at 655 m. [Master notes](../../../../../assets-src/tokyo-shops/asset-brief.md) |
 | TOK-RAIL-01 | Commuter car 3.85 × 3.56 × 23.47 m, 538/494 triangles. | Existing elevated, station and deck sections. [Rail scene review](scene-review/rail.webp) · [Master notes](../../../../../assets-src/tokyo-afterdark/asset-brief.md) |
-| TOK-STREET-01 | 7 m signal mast, 3.6 m pedestrian signal, 11 m utility pole. Infrastructure pack 3,736 triangles and 67,468 B; crosswalk paint and collision geometry use the existing road systems. | Signal posts, crossing and kerb furniture outside the playable envelope. [Furniture reference](street-details/street-furniture-kit.png) · [Master notes](../../../../../assets-src/tokyo-street-infra/asset-brief.md) |
+| TOK-STREET-01 | 7 m signal mast, 3.6 m pedestrian signal, 11 m utility pole. Infrastructure pack 4,208 triangles and 73,676 B; crosswalk paint and collision geometry use the existing road systems. | Signal posts, crossing and kerb furniture outside the playable envelope. [Furniture reference](street-details/street-furniture-kit.png) · [Master notes](../../../../../assets-src/tokyo-street-infra/asset-brief.md) |
 | TOK-CONBINI-01 | Frontage 8.28 × 6.71 × 6.46 m, 428/144 triangles, including original 24h lettering and two refrigerator silhouettes. | Existing far sidewalk storefront plots. [Frontage reference](street-details/storefront-kit.png) · [Master notes](../../../../../assets-src/tokyo-shops/asset-brief.md) |
 
 The 83,788 B shop pack contains 3,600 triangles across both stored LODs. The 89,044 B yatai pack contains 3,578 triangles across all pieces and both stall LODs. The 338,896 B Tokyo Afterdark pack contains 18,920 triangles across all its pieces. Pack totals include geometry for alternate pieces and LODs. Per-frame scene totals also include the road, other streamed scenery, vehicles and render passes.
@@ -45,3 +45,13 @@ vendor props reuse the [yatai Blender master and generator](../../../../../asset
 poles reuse the [street furniture pack](../../../../../assets-src/tokyo-street-infra/). The placement checks are in
 [shops](../../../../../tests/tokyo-shops-plan.test.js), [homes](../../../../../tests/tokyo-homes.test.js),
 [infrastructure](../../../../../tests/tokyo-street-infra.test.js) and [yatai](../../../../../tests/tokyo-yatai-plan.test.js).
+
+### First alley curb
+
+The left curb at 621.8 m has a 5.2 m slotted drain and a 2.8 m tubular guardrail with exposed base bolts. The
+drain sits outside the 11.05 m road envelope, and the rail leaves the side lane open. High adds one draw and
+472 triangles. The matched samples used the same 17 infrastructure draws on Medium and 14 on Low.
+
+[Corner reference](street-details/closeup-street-corner.png) · [Blender generator](../../../../../assets-src/tokyo-street-infra/build.py) · [Shipped GLB](../../../../../public/models/tokyo-street-infra/tokyo-street-infra.glb) · [Runtime placement](../../../../../src/tokyo-street-infra-plan.ts) · [Placement and tier regression](../../../../../tests/tokyo-street-infra.test.js)
+
+Chrome WebGL, High, rain, 1440×900. The upper image is the earlier curb. [Approach](scene-review/street-life-integration/alley-curb-approach.webp) · [Reverse](scene-review/street-life-integration/alley-curb-reverse.webp)

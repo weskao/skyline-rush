@@ -1,7 +1,7 @@
 """Render the kit lineup on a kerb for comparison with the street-furniture reference board.
 
 blender -b assets-src/tokyo-street-infra/tokyo-street-infra.blend -P assets-src/tokyo-street-infra/preview.py -- [out_dir]
-Writes lineup.png (three-quarter, lit), front.png (driver side) and side.png (along the kerb) in clay.
+Writes the kit lineup, signal, clay views and a lit curb detail.
 """
 
 from math import radians
@@ -93,3 +93,12 @@ if __name__ == "__main__":
     render(out / "signal.png", (-3, -9, 4.5), (-2, 0, 4.4), 35, clay=False)
     render(out / "front.png", (13, -32, 3), (13, 0, 3.5), 40, clay=True)
     render(out / "side.png", (-14, 1.5, 3.5), (13, 1.5, 3.5), 45, clay=True)
+    for obj in bpy.data.objects:
+        if obj.parent is None and obj.type == "EMPTY":
+            show(obj, False)
+    corner = bpy.data.objects["corner_drain_guard"]
+    corner.rotation_euler.z = radians(90)
+    corner.location = (13, 0, -.125)
+    bpy.data.objects["Road"].location.z = -.145  # Align the road surface with the channel bottom.
+    show(corner, True)
+    render(out / "corner.png", (16.5, -5.5, 2.8), (13, 0, .4), 36, clay=False)
