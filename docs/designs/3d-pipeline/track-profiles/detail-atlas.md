@@ -81,6 +81,7 @@
 
 | 賽道 | 可編輯原檔 | 範圍 |
 | --- | --- | --- |
+| 峽谷天橋 | [斷橋與谷地](../../../../assets-src/track-atlas-canyon/canyon-runtime-bridge-ravine.blend) | 橋墩、斷梁、谷壁和谷底 |
 | 極光山道 | [雪崖](../../../../assets-src/track-atlas-aurora/aurora-escarpment.blend) | 一套可重用坡面 |
 | 台北古都 | [總統府騎樓](../../../../assets-src/track-atlas-taipei/taipei-runtime-office.blend) | 主立面、柱廊和入口 |
 | 海岸天際 | [迎風岬與背風灣](../../../../assets-src/track-atlas-coastal/coastal-headland-bay-race.blend) | 雙側地形及終點後緩衝 |
