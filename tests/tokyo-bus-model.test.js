@@ -70,6 +70,9 @@ for (const [lod, url] of Object.entries(LODS)) {
   });
 
   test(`${lod}: two axles ${bounds.wheelbase} m apart, each tyre ${bounds.wheelRadius} m in radius on its hub`, () => {
+    const left = scene.getObjectByName('wheel_fl_axle').getWorldPosition(new Vector3());
+    const right = scene.getObjectByName('wheel_fr_axle').getWorldPosition(new Vector3());
+    near(right.x - left.x, bounds.track, 'axle track');
     for (const [name, z] of [['wheel_fl', bounds.frontAxleZ], ['wheel_fr', bounds.frontAxleZ], ['wheel_rl', bounds.rearAxleZ], ['wheel_rr', bounds.rearAxleZ]]) {
       const tyre = new Box3().setFromObject(scene.getObjectByName(`${name}_axle`));
       near((tyre.min.z + tyre.max.z) / 2, z, `${name} axle z`);

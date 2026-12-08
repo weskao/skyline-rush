@@ -17,7 +17,7 @@ const repo = new URL('../../', import.meta.url);
 const BOUNDS = new URL('bounds.json', here);
 const entry = MODEL_MANIFEST['tokyo-taxi'];
 const WHEELS = { wheel_fl: [-1.05, 0.46, -1.35], wheel_fr: [1.05, 0.46, -1.35], wheel_rl: [-1.05, 0.46, 1.42], wheel_rr: [1.05, 0.46, 1.42] };
-const HUB = [0.8, 0.33]; // taxi track and hub height (build/taxi_body.py HUB_X, HUB_Y); the tyre hangs on `<wheel>_axle`
+const HUB = [0.741, 0.33]; // Crown Comfort track and authored hub height; the tyre hangs on `<wheel>_axle`
 const NOZZLE_OFFSET = [0, -0.34, 0.11]; // nozzle minus contract rear port: under the rear bumper (build/taxi_parts.py)
 const WING = [0, 1.08, 2.25];
 

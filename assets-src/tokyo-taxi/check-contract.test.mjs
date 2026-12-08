@@ -35,7 +35,7 @@ test('rejects a disconnected wheel spin pivot even at the correct world position
     const spin = json.nodes.findIndex(n => n.name === 'wheel_fl_spin');
     const axle = json.nodes.find(n => n.name === 'wheel_fl_axle');
     axle.children = axle.children.filter(i => i !== spin);
-    json.nodes[spin].translation = [-0.8, 0.33, -1.35];
+    json.nodes[spin].translation = [-0.741, 0.33, -1.35];
     json.scenes[json.scene].nodes.push(spin);
   });
   assert.equal(result.status, 1, result.stdout);

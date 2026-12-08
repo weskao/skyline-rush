@@ -7,14 +7,15 @@ import math
 
 import bpy
 
-from roadster_geom import cylinder, extrude, loft, merge, node, part
+from roadster_geom import cylinder, extrude, loft, merge, node, part, scale_body_width
 from roadster_parts import (HINGE, LIFT_PORTS, RAM_BASE_Y, RAM_BASE_Z, REAR_PORT_X, WHEEL_Y, WHEELS, WING_POS,
                             ram_rest_pose)
 from gt_parts import lathe, revolve, tube
-from taxi_body import (ARCH_R, ARCH_Z, HUB_X, HUB_Y, TYRE_HW, TYRE_R, WELL_X, Z_BODY0, Z_BODY1, Z_NOSE, Z_TAIL,
+from taxi_body import (ARCH_R, ARCH_Z, HALF_W, HUB_X, HUB_Y, TYRE_HW, TYRE_R, WELL_X, Z_BODY0, Z_BODY1, Z_NOSE, Z_TAIL,
                        body_verts, bottom_y, glass_verts, greenhouse_verts, half_w, side_point, top_y, window_outline)
 
 SEG = 28
+WIDTH_SCALE = 1.695 / (2 * HALF_W)   # Toyota Crown Comfort body width, excluding mirrors
 NOZZLE_Y, NOZZLE_Z = .30, 2.50       # under the rear bumper (rear.png exhaust height); contract ports y .64, z 2.39
 WING_STOW = (0, -.22, -.10)          # blade hinge line at (0, .86, 1.95): inside the trunk lid until FLY raises it
 CHORD = .34
@@ -172,12 +173,13 @@ def build_car(c, mats):
     part("tail_light", c, *light, M["taxi_light"])
     part("signal", c, *merge(amber_a, amber_b), M["taxi_amber"])
     part("roof_sign", c, *sign, M["taxi_sign"])
+    scale_body_width(c, WIDTH_SCALE)
 
     for name, (x, z) in WHEELS.items():
         side = -1 if x < 0 else 1
         pivot = node(name, c, pos=(x, WHEEL_Y, z))
-        # Static offset onto the taxi's own hub (front.png track 1.56 m, left.png hub 0.33 m up).
-        axle = node(name + "_axle", c, pos=(side * HUB_X - x, HUB_Y - WHEEL_Y, 0), parent=pivot)
+        # Move the hub with the body while leaving tyre width and the rig pivot intact.
+        axle = node(name + "_axle", c, pos=(side * HUB_X * WIDTH_SCALE - x, HUB_Y - WHEEL_Y, 0), parent=pivot)
         tire, rim, cap, vents = wheel_parts(side)
         part(name + "_tire", c, *tire, M["taxi_tire"], axle)
         part(name + "_rim", c, *rim, M["taxi_rim"], axle)
