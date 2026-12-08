@@ -83,19 +83,21 @@
     /* The phase entrance rises 24px above its resting position. Give the
        entire trip a gap below the charge panel, not just the settled numeral. */
     --color-phone-countdown-clearance: calc(var(--color-phone-grid-clearance) + 32px);
+    /* Tall safe areas push the map and charge lower, while the raised dial
+       leaves less room below. Compress the stack only when that lane is tight. */
+    --color-phone-numeral-compact: clamp(0px, calc(var(--safe-top) - 28px), 24px);
+    @media (width <= 380px) { --color-phone-numeral-compact: 24px; }
     & #countdown:not([data-step="loading"]) {
-      top: max(36%, calc(var(--color-phone-map-top) + var(--color-phone-radar-space) + var(--color-phone-countdown-clearance)));
-      font-size: clamp(48px, 6.5dvh, 64px);
-      & > .start-lights { margin-bottom: 7px; }
-      & > span { margin-top: 7px; }
-      /* A raised manual-steering dial leaves a shorter central lane on
-         narrow notched phones. Keep all three lights and the readable hint. */
-      @media (width <= 380px) {
-        top: max(35%, calc(var(--color-phone-map-top) + var(--color-phone-radar-space) + var(--color-phone-countdown-clearance) - 8px));
-        font-size: 40px;
-        & > .start-lights { margin-bottom: 4px; }
-        & > .start-lights > i { width: 10px; height: 10px; }
-        & > span { margin-top: 4px; line-height: 1.1; }
+      top: calc(max(36%, var(--color-phone-map-top) + var(--color-phone-radar-space) + var(--color-phone-countdown-clearance)) - min(8px, var(--color-phone-numeral-compact)));
+      font-size: max(40px, calc(clamp(48px, 6.5dvh, 64px) - var(--color-phone-numeral-compact)));
+      & > .start-lights { margin-bottom: max(4px, calc(7px - var(--color-phone-numeral-compact))); }
+      & > .start-lights > i {
+        width: max(10px, calc(14px - var(--color-phone-numeral-compact)));
+        height: max(10px, calc(14px - var(--color-phone-numeral-compact)));
+      }
+      & > span {
+        margin-top: max(4px, calc(7px - var(--color-phone-numeral-compact)));
+        line-height: max(11px, calc(15px - var(--color-phone-numeral-compact)));
       }
     }
     & #countdown[data-step="loading"] {

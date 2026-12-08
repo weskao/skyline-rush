@@ -5,15 +5,21 @@ import { ciTimeout } from './helpers/ci.js';
 const phones = [
   { name: 'portrait slide AUTO', width: 390, height: 844, steer: 'slide', hand: 'left', auto: true, locale: 'en', mapSize: 'large' },
   { name: 'portrait buttons manual', width: 430, height: 932, steer: 'buttons', hand: 'right', auto: false, locale: 'zh-TW' },
+  { name: 'notched portrait AUTO large map', width: 390, height: 844, steer: 'slide', hand: 'left', auto: true, locale: 'zh-TW', mapSize: 'large', notch: true },
+  { name: 'narrow notched portrait manual large map', width: 360, height: 800, steer: 'slide', hand: 'left', auto: false, locale: 'zh-TW', mapSize: 'large', notch: true },
   { name: 'landscape slide AUTO', width: 844, height: 390, steer: 'slide', hand: 'left', auto: true, locale: 'zh-TW' },
   { name: 'landscape buttons manual', width: 812, height: 393, steer: 'buttons', hand: 'left', auto: false, locale: 'en' },
 ];
 
 for (const phone of phones) {
-  const { name, width, height, steer, hand, auto, locale, mapSize } = phone;
+  const { name, width, height, steer, hand, auto, locale, mapSize, notch } = phone;
   test.describe(name, () => {
-    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: 'reduce', gameplaySearch: '?seed=12345' });
-    test.beforeEach(async ({ page }) => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: notch ? 'no-preference' : 'reduce', gameplaySearch: '?seed=12345' });
+    test.beforeEach(async ({ page, context }) => {
+      if (notch) {
+        const session = await context.newCDPSession(page);
+        await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34, left: 0, right: 0 } });
+      }
       // Warm the real world, but keep the first numeral stable across slow WebGL frames.
       await page.route(url => url.pathname === '/src/frame-pacing.ts', async route => {
         const response = await route.fetch();

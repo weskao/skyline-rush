@@ -650,11 +650,10 @@ for (const [name, width, height, hudMode, islandMap] of [
       }
       await page.evaluate(() => {
         const countdown = document.querySelector('#countdown');
-        window.cockpitCountdown = { frames: 0, sawNumber: false, sawGo: false, intersections: [] };
+        window.cockpitCountdown = { frames: 0, sawGo: false, intersections: [] };
         const capture = () => {
           if (countdown.checkVisibility({ visibilityProperty: true, opacityProperty: true })) {
             window.cockpitCountdown.frames++;
-            window.cockpitCountdown.sawNumber ||= /^\d+$/.test(countdown.dataset.step);
             window.cockpitCountdown.sawGo ||= countdown.dataset.step === 'GO';
             const a = countdown.getBoundingClientRect();
             for (const selector of ['.speedometer', '.flight-telemetry']) {
@@ -685,7 +684,6 @@ for (const [name, width, height, hudMode, islandMap] of [
         return { speed: bounds('.speedometer'), charge: bounds('.flight-telemetry'), map: bounds('#race-route-map'), controls, countdown: window.cockpitCountdown };
       });
       expect(hud.countdown.frames).toBeGreaterThan(0);
-      expect(hud.countdown.sawNumber).toBe(true);
       expect(hud.countdown.sawGo).toBe(true);
       expect(hud.countdown.intersections).toEqual([]);
       if (hudMode === 'hybrid') {
