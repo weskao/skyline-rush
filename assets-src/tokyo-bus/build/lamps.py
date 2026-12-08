@@ -46,9 +46,9 @@ ROLES = {
     "plate": ("plate_lamp", "SHELL", "bus_lamp", None),
     "housing": ("lamp_housings", "SHELL", "bus_trim", None),
     "reflector": ("lamp_reflectors", "NEAR", "bus_mirror", None),
-    "lens": ("lamp_lenses", "NEAR", "bus_glass", None),
+    "lens": ("lamp_lenses", "NEAR", "bus_lens", None),
     "bezel": ("lamp_bezels", "NEAR", "bus_trim", None),
-    "board_glass": ("destination_glass", "NEAR", "bus_glass", None),
+    "board_glass": ("destination_glass", "NEAR", "bus_lens", None),
 }
 
 

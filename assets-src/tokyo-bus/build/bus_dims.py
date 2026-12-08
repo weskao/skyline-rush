@@ -35,8 +35,9 @@ DRIVER_FLOOR, DRIVER_SEAT_Z = 0.60, -3.95   # driver platform top; driver seat o
 MATERIALS = {
     "bus_paint": ((0.76, 0.73, 0.64), 0.10, 0.32, {"coat": 0.6, "coat_rough": 0.12}),    # cream shell, inner panels
     "bus_livery": ((0.012, 0.065, 0.032), 0.10, 0.32, {"coat": 0.6, "coat_rough": 0.12}),  # dark green band
-    "bus_glass": ((0.25, 0.39, 0.46), 0.16, 0.12, {"alpha": 0.31}),  # tinted safety glass, lamp lenses (LOD0)
+    "bus_glass": ((0.25, 0.39, 0.46), 0.16, 0.12, {"alpha": 0.31}),  # tinted safety glass (LOD0)
     "bus_glass_dark": ((0.035, 0.05, 0.06), 0.30, 0.10, {}),         # opaque window, LOD1 (FAR) only
+    "bus_lens": ((0.02, 0.025, 0.03), 0.20, 0.05, {"alpha": 0.12}),   # lamp lenses, board cover: keeps the lit face hue
     "bus_cabin": ((0.52, 0.32, 0.10), 0.04, 0.42, {"emit": (1.0, 0.68, 0.30), "emit_strength": 0.44}),  # warm LEDs
     "bus_mirror": ((0.77, 0.84, 0.88), 0.94, 0.095, {}),           # mirror glass, chrome, lamp reflectors
     "bus_trim": ((0.015, 0.016, 0.018), 0.20, 0.50, {}),           # black plastic, rubber seals, dash

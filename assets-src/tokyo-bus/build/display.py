@@ -9,7 +9,7 @@ LOD0's first mip. Both images are packed into the .blend and drive the Emission 
 board(): Knobs: surface (centre point on the body skin), width and height of the LED face in metres, facing
 ('-z' front, '+z' rear, '-x' left flank), RECESS (depths along the outward normal).
   Variant nodes: destination_<name> (NEAR, bus_display), destination_<name>_far (FAR, bus_display_low),
-  destination_<name>_frame (SHELL, bus_trim); the cover glass is returned for the caller to merge (NEAR, bus_glass).
+  destination_<name>_frame (SHELL, bus_trim); the cover glass is returned for the caller to merge (NEAR, bus_lens).
   Used by: lamps.post (front above the windscreen, rear at the top of the rear face, left flank over the front door).
 Every face maps the grid's full width and crops rows evenly, so the dots stay round on any face aspect.
 """

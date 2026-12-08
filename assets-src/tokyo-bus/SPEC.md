@@ -73,7 +73,8 @@ groups. Reuse a material before asking for one.
 | --- | --- |
 | `bus_paint` | Cream body, inner wall panels, ceiling (with `bus_trim` seams) |
 | `bus_livery` | Dark-green band and swoosh |
-| `bus_glass` | See-through glazing, lamp outer lenses (LOD0) |
+| `bus_glass` | See-through glazing (LOD0) |
+| `bus_lens` | Near-clear dark cover over lit faces: lamp outer lenses, board cover glass (LOD0); keeps the lit hue (integration, 2026-12-08) |
 | `bus_glass_dark` | Opaque windows, FAR only |
 | `bus_mirror` | Mirror glass, chrome, lamp reflectors and projector bowls |
 | `bus_trim` | Black plastic, rubber, window frames, dash, seat back shells, lamp bezels and housings |
