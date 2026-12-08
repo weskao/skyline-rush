@@ -6,6 +6,7 @@ import { CANYON_GAP, CANYON_LENGTH, profileLength } from './track-profile-road.t
 import type { ClassicRoad } from './classic-road-routes.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 import { createCanyonBridgeScenery } from './canyon-bridge-scenery.ts';
+import type { CanyonBackdrop } from './canyon-ravine.ts';
 
 // Thematic roadside meshes positioned outside the driveable corridor.
 export const CLASSIC_SCENIC_TRACKS = ['neon', 'canyon', 'aurora'] as const;
@@ -157,9 +158,9 @@ function auroraDetailGeometry(): THREE.BufferGeometry {
   return mesh;
 }
 
-export function createClassicTrackScenery(scene: THREE.Scene) {
+export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonBackdrop) {
   const kits = {} as Record<Theme, Kit>;
-  const canyonBridge = createCanyonBridgeScenery(scene);
+  const canyonBridge = createCanyonBridgeScenery(scene,backdrop);
   const groups = {} as Record<Theme, THREE.Group>;
   const position = new THREE.Vector3(), rotation = new THREE.Quaternion();
   const size = new THREE.Vector3(), matrix = new THREE.Matrix4();

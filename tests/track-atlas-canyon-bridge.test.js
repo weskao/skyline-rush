@@ -14,13 +14,14 @@ test('Canyon bridge ends expose supported deck and never fill the flight gap',()
     assert.ok(kit.material.depthWrite && !kit.material.transparent);
     const geom=kit.geometry, pos=geom.getAttribute('position');
     assert.equal(geom.getAttribute('color').count,pos.count);
-    assert.ok(pos.count>=144 && pos.count<=1200,'bounded one-draw bridge mesh');
+    const bridgeCount=geom.userData.bridgeStructuralVertices;
+    assert.ok(bridgeCount>=144 && bridgeCount<=1200 && pos.count<=1500,'bounded one-draw bridge and valley mesh');
     let departure=0,arrival=0;
     const samples=Array.from({length:490},(_,i)=>{
       const s=3450+i*1.25, [x,z]=route.point(s), yaw=route.heading(s);
       return {s,x,z, fx:Math.sin(yaw),fz:-Math.cos(yaw),rx:Math.cos(yaw),rz:Math.sin(yaw)};
     });
-    for(let i=0;i<pos.count;i++){
+    for(let i=0;i<bridgeCount;i++){
       let best=Infinity,station=0,lane=0;
       for(const p of samples){
         const dx=pos.getX(i)-p.x,dz=pos.getZ(i)-p.z;
@@ -45,4 +46,31 @@ test('Canyon bridge ends expose supported deck and never fill the flight gap',()
     scenery.dispose();
     assert.equal(scene.getObjectByName('Canyon broken bridge structure'),undefined);
   }
+});
+
+test('the Canyon ravine reveals a real floor below the bridge and restores the common backdrop', async()=>{
+  const {createClassicBackdrop}=await import('../src/classic-backdrop.ts');
+  const scene=new THREE.Scene(), route=classicRoadRoute('canyon');
+  const box=new THREE.BoxGeometry();
+  const {sea}=createClassicBackdrop(scene,box,()=>{});
+  const scenery=createClassicTrackScenery(scene,sea);
+  try{
+    scenery.update('canyon',route,3560,'medium');
+    const cut=sea.material.uniforms.canyonRavine?.value;
+    assert.ok(cut?.isVector4 && cut.z*cut.z+cut.w*cut.w>.98);
+    assert.match(sea.material.fragmentShader,/discard/);
+    const mesh=scene.getObjectByName('Canyon broken bridge structure');
+    const pos=mesh.geometry.getAttribute('position'), count=mesh.geometry.userData.bridgeStructuralVertices;
+    assert.ok(count<pos.count && count>140,'the ravine must share the same opaque mesh, after the bridge vertices');
+    let deepest=Infinity;
+    for(let n=count;n<pos.count;n++)deepest=Math.min(deepest,pos.getY(n));
+    assert.ok(deepest<route.elevation(3752)-75,'visible valley floor must lie below the concrete supports');
+    const worldGround=sea.position.y+route.elevation(3560);
+    scenery.update('canyon',route,3880,'low');
+    assert.ok(Math.abs(sea.position.y+route.elevation(3880)-worldGround)<1e-5);
+    scenery.update('aurora',classicRoadRoute('aurora'),3555,'medium');
+    assert.equal(cut.z,0);
+    assert.equal(cut.w,0);
+    assert.equal(sea.position.y,-6);
+  }finally{scenery.dispose();box.dispose();}
 });

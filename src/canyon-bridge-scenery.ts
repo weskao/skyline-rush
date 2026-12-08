@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CANYON_GAP } from './track-profile-road.ts';
 import type { ClassicRoad } from './classic-road-routes.ts';
+import { appendCanyonRavine, canyonRavineFrame, CANYON_RAVINE_CENTER, hideCanyonRavine, showCanyonRavine, type CanyonBackdrop } from './canyon-ravine.ts';
 
 const FACE=11.94;
 export const CANYON_BRIDGE_SPAN_METRES = 96;
@@ -8,7 +9,7 @@ const CONCRETE=['#9f8168','#ae8d72','#997a65','#b39378'];
 const DEEP='#806750', CAP='#bc9b7d', STEEL='#6b4332';
 const UP=new THREE.Vector3(0,1,0);
 
-function buildBridge(route: ClassicRoad, elevation:(s:number)=>number) {
+function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: ReturnType<typeof canyonRavineFrame>) {
   const xyz: number[] = [], colors: number[] = [], tris: number[] = [];
   const tint=new THREE.Color(), pose=new THREE.Object3D(), point=new THREE.Vector3();
   const unitBox=new THREE.BoxGeometry(1,1,1);
@@ -63,7 +64,10 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number) {
     }
   }
   unitBox.dispose();
+  const bridgeStructuralVertices=xyz.length/3;
+  appendCanyonRavine(ravine,xyz,colors,tris);
   const geometry=new THREE.BufferGeometry();
+  geometry.userData.bridgeStructuralVertices=bridgeStructuralVertices;
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   geometry.setIndex(tris);
@@ -72,30 +76,38 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number) {
 }
 
 /** Purely visual fascia; only the existing road owns contact and jump logic. */
-export function createCanyonBridgeScenery(scene: THREE.Scene) {
+export function createCanyonBridgeScenery(scene: THREE.Scene, backdrop?: CanyonBackdrop) {
   let mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
   let cached: ClassicRoad | undefined;
-  const hide=()=>{if(mesh)mesh.visible=false;};
+  let ravine: ReturnType<typeof canyonRavineFrame> | undefined;
+  const hide=()=>{
+    if(!mesh?.visible)return;
+    mesh.visible=false;
+    if(backdrop)hideCanyonRavine(backdrop);
+  };
   return {
     update(route: ClassicRoad,distance:number,origin:THREE.Vector3){
       if(!route.elevation || distance<CANYON_GAP.from-1050 || distance>CANYON_GAP.to+710){hide();return;}
+      if(!ravine||route!==cached)ravine=canyonRavineFrame(route,route.elevation(CANYON_RAVINE_CENTER));
       if(!mesh){
-        mesh=new THREE.Mesh(buildBridge(route,route.elevation.bind(route)),new THREE.MeshStandardMaterial({
+        mesh=new THREE.Mesh(buildBridge(route,route.elevation.bind(route),ravine),new THREE.MeshStandardMaterial({
           vertexColors:true,roughness:.95,flatShading:true,
         }));
         mesh.name='Canyon broken bridge structure';
         scene.add(mesh);
       }else if(route!==cached){
         mesh.geometry.dispose();
-        mesh.geometry=buildBridge(route,route.elevation.bind(route));
+        mesh.geometry=buildBridge(route,route.elevation.bind(route),ravine);
       }
       cached=route;
       mesh.position.copy(origin);
       mesh.visible=true;
+      if(backdrop)showCanyonRavine(backdrop,ravine,origin);
     },
     hide,
     dispose(){
       if(!mesh)return;
+      hide();
       mesh.removeFromParent();
       mesh.geometry.dispose();
       mesh.material.dispose();

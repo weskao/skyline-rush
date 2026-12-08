@@ -1,3 +1,4 @@
+import { RAVINE_ALONG, RAVINE_CROSS } from './canyon-ravine.ts';
 import * as THREE from 'three';
 import { instances, material } from './car-model.js';
 
@@ -33,10 +34,18 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
   sun.position.set(-355, 88, -1600);
   scene.add(sun);
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000), new THREE.ShaderMaterial({
-    uniforms: { time: { value: 0 }, ground: { value: new THREE.Color('#0a233b') }, fogColor: { value: new THREE.Color('#94758a') }, water: { value: 1 } },
+    uniforms: { time: { value: 0 }, ground: { value: new THREE.Color('#0a233b') }, fogColor: { value: new THREE.Color('#94758a') }, water: { value: 1 }, canyonRavine: { value: new THREE.Vector4() } },
     vertexShader: 'varying vec3 p; void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
-    fragmentShader: `varying vec3 p; uniform float time,water; uniform vec3 ground,fogColor;
-      void main(){float wave=sin(p.x*.065+time*.7+sin(p.z*.018))*sin(p.z*.21-time)*.5+.5;
+    fragmentShader: `varying vec3 p; uniform float time,water; uniform vec3 ground,fogColor; uniform vec4 canyonRavine;
+      void main(){
+        vec2 heading = canyonRavine.zw;
+        if (dot(heading,heading)>.5) {
+          vec2 at=p.xz-canyonRavine.xy;
+          vec2 opening=vec2(dot(at,heading.yx)/${RAVINE_CROSS.toFixed(1)},
+            dot(at,vec2(heading.x,-heading.y))/${RAVINE_ALONG.toFixed(1)});
+          if(dot(opening,opening)<1.)discard;
+        }
+        float wave=sin(p.x*.065+time*.7+sin(p.z*.018))*sin(p.z*.21-time)*.5+.5;
         vec3 col=mix(vec3(.018,.055,.11),vec3(.055,.14,.21),wave*.5);
         float reflection=pow(max(0.,1.-abs(p.x+170.)*.003),8.)*smoothstep(.68,1.,wave);
         col+=vec3(.65,.22,.08)*reflection;
