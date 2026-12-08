@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createScenicWaterfall, updateScenicFlow } from '../scenic-flame.ts';
 import { makeMonsoonPatinaBox } from './monsoon-ruin-patina.ts';
+import { dressMonsoonEntry } from './monsoon-entry-dressing.ts';
 import {
   MONSOON_RUINS_COURSE, MONSOON_RUNOUT, sampleMonsoonRoute, monsoonWetContact,
   monsoonTerrainOffset, monsoonTerrainHeight,
@@ -86,6 +87,7 @@ function terrainMesh(from: number, to: number, side: -1 | 1,
     }
   }
   const geometry = new THREE.BufferGeometry();
+  dressMonsoonEntry(from, to, side, positions, colors, indices);
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices);

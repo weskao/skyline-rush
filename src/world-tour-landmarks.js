@@ -132,7 +132,7 @@ export function makeLandmark(kind, palette = {}) {
     block(0,10,-5,38,20,11,'brick');
     for(const x of [-16.9,16.9])block(x,10,3.5,4.2,20,10,'brick');
     block(0,1.05,1,41,2.1,29,'dark');
-    for(let i=0;i<3;i++)block(0,.22+i*.31,17.7-i*.95,15,.43+i*.62,1.15,'dark');
+    for(let i=0;i<3;i++)block(0,.22+i*.31,16.89-i*.95,15,.43+i*.62,1.15,'dark');
     for(const x of [-15,-5,5,15])column(x,10.2,12.2,1.1,16.2,'red');
     block(0,6.4,.63,8,9,.18,'dark');
     for(const x of [-9,9])block(x,9,.66,2.8,5.7,.3,'gold');

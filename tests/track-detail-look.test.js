@@ -45,16 +45,18 @@ test('sector art bounces into the existing hemisphere light without light object
   assert.deepEqual(light.color.toArray(), new Color('#90bcff').toArray());
 });
 
-test('new World Tour landmark detail stays in the original footprint and draw budget', async () => {
+test('new World Tour landmark detail stays in its authored footprint and draw budget', async () => {
   const { Box3 } = await import('three');
   const { makeLandmark } = await import('../src/world-tour-landmarks.js');
   const { mergeStaticMeshes } = await import('../src/world-tour-batching.ts');
-  for (const [kind, limit, expectedFaces, bounds] of [
+  for (const [kind, limit, expectedFaces, bounds, minimum] of [
     ['office', 5, 'parapet', [64.5, 68.5, 14]],
     ['gate', 6, 'masonry', [24.53, 48.81, 13.24]],
     ['temple', 5, 'eaves', [25.5, 41.5, 17.47]],
     ['tunnel', 3, 'portal', [32, 35.71, 16.64]],
-    ['lighthouse', 5, 'balcony', [10, 72, 10]],
+    // The cape lighthouse's keeper wing intentionally extends to +X. Its actual road setback
+    // and unchanged five draws are independently checked by track-atlas-coastal-lighthouse.
+    ['lighthouse', 5, 'balcony', [43.501, 72, 15.74], [-12.501, -12.81]],
     ['cosmic-gate', 4, 'rib', [30.78, 53.78, 9]],
   ]) {
     const landmark = makeLandmark(kind);
@@ -62,7 +64,8 @@ test('new World Tour landmark detail stays in the original footprint and draw bu
     mergeStaticMeshes(landmark);
     const box = new Box3().setFromObject(landmark);
     assert.ok(box.max.toArray().every((v, i) => v <= bounds[i] + .001), kind);
-    assert.ok(box.min.x >= -bounds[0] && box.min.z >= -bounds[2] - .001, kind);
+    const [minX,minZ]=minimum??[-bounds[0],-bounds[2]-.001];
+    assert.ok(box.min.x >= minX && box.min.z >= minZ, kind);
     assert.ok(landmark.children.filter(x => x.isMesh).length <= limit, kind);
     for (const mesh of landmark.children) {
       if (mesh.userData.ownGeometry) mesh.geometry.dispose();

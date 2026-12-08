@@ -4,6 +4,7 @@ import { Box3, Raycaster, Scene, Vector3 } from 'three';
 import { makeLandmark } from '../src/world-tour-landmarks.js';
 import { createWorldTourScene, roadObstacles, WORLD_THEMES } from '../src/world-tour-scene.js';
 import { ROAD_LIMIT, RACE_TRACKS } from '../src/game.js';
+import { trackPoint } from '../src/track-paths.ts';
 
 test('Coastal lighthouse uses an attached keeper wing, wraparound balcony and real approach steps',()=>{
   const beacon=makeLandmark('lighthouse');
@@ -32,6 +33,13 @@ test('the quality-independent coastal landmark stays beyond the race and has no 
       tour.update('coastal',entry.at,tier,RACE_TRACKS.coastal.sections,0,true);
       const lighthouse=tour.landmarks().find(x=>x.userData.entry===entry);
       assert.ok(lighthouse.visible);
+      scene.updateMatrixWorld(true);
+      const mounted=new Box3().setFromObject(lighthouse), origin=trackPoint('coastal',entry.at);
+      for(let s=0;s<=RACE_TRACKS.coastal.length;s+=10){
+        const p=trackPoint('coastal',s), x=p.x-origin.x, z=p.z-origin.z;
+        const dx=Math.max(mounted.min.x-x,0,x-mounted.max.x), dz=Math.max(mounted.min.z-z,0,z-mounted.max.z);
+        assert.ok(Math.hypot(dx,dz)>ROAD_LIMIT+15,'enlarged lighthouse remains clear of the full course at '+s);
+      }
       let count=0,triangles=0;
       lighthouse.traverse(o=>{
         if(!o.isMesh)return;
