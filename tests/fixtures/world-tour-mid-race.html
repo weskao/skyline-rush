@@ -183,7 +183,7 @@
     // viewpoint coverage may explicitly choose fewer frames once warmed up.
     settlePose(frames, i => world.render(race,1/60,2+i/60,{}));
     return {id,actors:world.inspectShowcase().filter(actor=>actor.visible),landmarks:world.inspectLandmarks(),
-      tokyoLandmarks:canvas.dataset.tokyoLandmarks,tokyoRoad:canvas.dataset.tokyoRoad};
+      tokyoLandmarks:canvas.dataset.tokyoLandmarks,tokyoRoad:canvas.dataset.tokyoRoad,tokyoYatai:canvas.dataset.tokyoYatai,tokyoVendors:canvas.dataset.tokyoVendors};
   };
     window.worldTourReady = true;
 </script>

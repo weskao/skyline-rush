@@ -14,6 +14,7 @@ import { createTokyoDeckDetail } from './tokyo-deck-detail.ts';
 import { tokyoTrainShift, tokyoTrainState, type TokyoTrainState } from './tokyo-train-motion.ts';
 import { createTokyoShops, isTokyoShops } from './tokyo-shops.ts';
 import { tokyoLampGain } from './world-tour-lighting.ts';
+import { createTokyoYatai } from './tokyo-yatai.ts';
 
 const WINDOW = 65;
 const CONCRETE_PIECES = ['rail_span', 'rail_span_portal']; // the deck cars drive on and its portal
@@ -45,6 +46,8 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
   const merged = new Matrix4(), dummy = new Object3D();
   const place = createTokyoPlacer();
   const shops = createTokyoShops(drafts, place);
+  const props = createTokyoYatai(); // street vendors and local props: their own GLB, drawn with the kit
+  root.add(props.root);
   const staticPoses = new Map<TokyoPlacement, Matrix4>();
   const pools = new Map<string, Pool>();
   const roadsideModels = new Map<string, Group>();
@@ -146,6 +149,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
 
   function detach(): void {
     shops.detach();
+    props.detach();
     for (const pool of pools.values()) for (const mesh of pool.instances) { mesh.removeFromParent(); mesh.dispose(); }
     for (const lamp of lamps.values()) lamp.dispose();
     if (cables) {
@@ -161,7 +165,8 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
     root.visible = enabled = loaded = false; cell = -1;
   }
 
-  function attach(source: Object3D): void {
+  function attach(source: Object3D, part?: 'props'): void {
+    if (part === 'props') return props.attach(source);
     if (isTokyoShops(source)) {
       shops.attach(source);
       cell = -1;
@@ -241,6 +246,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
   }
 
   function stream(distance: number, quality: string, time = 0, seed = 0): void {
+    props.stream(distance, quality);
     if (cables) cables.visible = quality !== 'medium' && tokyoUtilityDistrict(distance);
     const towerDistance = Math.abs(distance - TOKYO_TOWER.at);
     tower.visible = towerDistance < 1700;
@@ -301,6 +307,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
       if (on !== enabled) cell = -1;
       root.visible = enabled = on && loaded;
       shops.light(sunny);
+      props.show(enabled, sunny);
       if (sunny === daylit) return;
       daylit = sunny;
       for (const [source, lamp] of lamps as Map<MeshStandardMaterial, MeshBasicMaterial>)

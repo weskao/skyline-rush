@@ -60,7 +60,7 @@ test.describe('Tokyo detailed landmarks', () => {
     await page.waitForFunction(() => window.worldTourReady);
     const preview = await page.evaluate(() => window.worldTourPreviewProbe('tokyo', { quality: 'high' }, 24));
     expect(preview.landmarks.some(landmark => landmark.kind === 'tower' && landmark.visible)).toBe(true);
-    expect(preview).toMatchObject({ tokyoLandmarks: 'attached', tokyoRoad: 'high' });
+    expect(preview).toMatchObject({ tokyoLandmarks: 'attached', tokyoRoad: 'high', tokyoYatai: 'attached' });
     // Warm real materials at the suite viewport before taking the desktop captures.
     await page.setViewportSize({ width: 1440, height: 900 });
     const figures = [];
@@ -97,7 +97,7 @@ for (const [label, viewport] of Object.entries({ portrait: { width: 390, height:
       await page.goto('/tests/fixtures/world-tour-mid-race.html');
       await page.waitForFunction(() => window.worldTourReady);
       const preview = await page.evaluate(() => window.worldTourPreviewProbe('tokyo', { quality: 'medium' }, 24));
-      expect(preview).toMatchObject({ tokyoLandmarks: 'attached', tokyoRoad: 'medium' });
+      expect(preview).toMatchObject({ tokyoLandmarks: 'attached', tokyoRoad: 'medium', tokyoYatai: 'attached' });
       for (const [sector, distance] of [['crossing', 664], ['tower', TOKYO_TOWER.preview + 70], ['rail', 4936]]) {
         await page.evaluate(at => window.worldTourSettleAt('tokyo', at), distance);
         await page.screenshot({ path: info.outputPath(`tokyo-${label}-${sector}.png`) });
@@ -121,13 +121,29 @@ test('Tokyo opens its procedural course when the detailed kit is unavailable', a
   expect(errors).toEqual([]);
 });
 
+test('Tokyo keeps its scene when the yatai props kit is unavailable', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('**/models/tokyo-yatai/tokyo-yatai.glb', route => route.fulfill({ status: 404 }));
+  await page.goto('/tests/fixtures/world-tour-mid-race.html');
+  await page.waitForFunction(() => window.worldTourReady);
+  const result = await page.evaluate(() => window.worldTourPreviewProbe('tokyo', { quality: 'medium' }, 12));
+  expect(result.tokyoLandmarks).toBe('attached');
+  expect(result.tokyoYatai).toMatch(/^fallback:/);
+  expect(result.tokyoVendors).toBe('procedural');
+  expect(errors).toEqual([]);
+});
+
 for (const quality of ['low', 'ultra']) {
   test(`Tokyo railway renders on ${quality} quality`, async ({ page }, info) => {
     await page.goto('/tests/fixtures/world-tour-mid-race.html');
     await page.waitForFunction(() => window.worldTourReady);
     const preview = await page.evaluate(quality => window.worldTourPreviewProbe('tokyo', { quality }, 24), quality);
-    if (quality === 'ultra') expect(preview.tokyoLandmarks).toBe('attached');
-    else expect(preview.tokyoLandmarks).not.toBe('attached');
+    if (quality === 'ultra') expect(preview).toMatchObject({ tokyoLandmarks: 'attached', tokyoYatai: 'attached' });
+    else {
+      expect(preview.tokyoLandmarks).not.toBe('attached');
+      expect(preview.tokyoVendors).toBe('procedural');
+    }
     const frame = await page.evaluate(() => window.worldTourSettleAt('tokyo', 4936));
     expect(frame.triangles).toBeGreaterThan(0);
     await page.screenshot({ path: info.outputPath(`tokyo-${quality}-rail.png`) });
