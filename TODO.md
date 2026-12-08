@@ -23,7 +23,8 @@
 - [x] 共用參數化建構函式製作一般座、博愛座、輪椅區折疊座、後排平台座和駕駛座。LOD0 測試涵蓋配置與座椅數，LOD1 省略座椅。Blender 並排圖與 WebGL 近拍可見深綠織紋，座位幾何與 draw calls 已列入效能報告。
 - [x] 精細化前後燈、方向燈、透明外罩和前／側／後「渋谷駅」LED 方向幕。日夜 WebGL 近照可辨識三面文字，駅的馬部點陣較粗；Blender 保存參考及前後對照。測試涵蓋兩套 KTX2 貼圖、燈光批次及透明材質。方向幕的貼圖位元組與圖元／draw calls 已列入效能報告。
 - [x] 本機合併後，模組大小及 92 項聚焦 Node 測試、正式建置、18 項東京車流／列車／倒數／shader 瀏覽器案例與 Tokyo Medium 1440 × 900 的 Phase 5 案例通過。街景三角形取樣為 139,979，使用既有 140,000 上限。
-- [ ] 完成視覺相容性門檻。相對 `797c58ed` 的 20 場景比較，東京峰值為 234、Coast 首頁有 5 像素超過 1；候選版重複取樣最大差為 0。依原門檻 ≤1，本項未通過。
+- [ ] 完成 `make verify`。本機合併後的型別檢查、單元測試（4,529 通過、4 跳過）及正式建置通過；完整瀏覽器套件尚待結果。
+- [ ] 完成視覺相容性門檻。相對 `797c58ed` 的 20 場景比較，巴士整合版東京峰值為 234，合併道路及鐵道後為 229。兩輪候選版重複取樣最大差均為 0。Coast 首頁 5 像素超過 1，基準版本身重測亦重現。依原門檻 ≤1，本項未通過。
 
 ## Tokyo street-life integration audit
 
@@ -79,7 +80,7 @@
 
 - [x] 保存更新後的六視角建模參考：[TOK-BUS-01 日式低地板巴士（渋谷駅）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png)、[TOK-TAXI-01 黑色日式計程車（不透明車窗）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/taxi-turnaround.png)；[車型建模說明](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/README.md)。
 - [x] 初版 TOK-BUS-01 建模及車流整合，含綠白車身、橘色方向幕「渋谷駅」、左側乘客門、兩軸輪組、車頂空調和頭尾燈。最新車窗與內裝 LOD 以本檔的 TOK-BUS-01 精細化項目為準。
-- [x] 巴士外觀回歸：舊模型在透光、鏡片與執行期混合檢查出現 10 個預期失敗。新版檢查車窗射線、後視鏡朝向、Low／Full LOD 與現有 6,000 三角形、120,000 位元組上限。
+- [x] 初版巴士外觀回歸曾在透光、鏡片與執行期混合檢查出現 10 個預期失敗。最新測試涵蓋車窗射線、後視鏡和各 LOD 的材質與預算；Low 保留 6,000 三角形、120,000 位元組上限。
 - [x] 初版巴士在 Blender 開啟，並用 Chrome WebGL 擷取桌面 High、手機直向 High 與橫向 Low。當時一般／Low GLB 為 5,808／4,546 個三角形、119,756／113,496 B；最新量測見 TOK-BUS-01 效能報告。
 - [ ] 巴士外觀尚待實體手機直橫向及整合提交完整 CI 驗收。
 - [x] 建模 TOK-TAXI-01：黑色箱型四門車身、葉子板後視鏡、暖白車頂燈牌、鍍鉻飾條、方形燈組及不透明深色反光玻璃。核對 `assets-src/tokyo-taxi/build.py`、`tokyo-traffic-fleet.test.js` 與[車頭](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/tokyo-taxi/desktop-front.webp)、[車尾](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/tokyo-taxi/desktop-rear.webp)畫面；[模型說明](assets-src/tokyo-taxi/asset-brief.md)記錄與概念輪廓的尺寸差。

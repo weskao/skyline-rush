@@ -133,5 +133,3 @@ def swoosh(z_tip, z_end):
     rise = [(0.0, 0.0), (0.25, 0.30), (0.50, 0.59), (0.75, 0.80), (1.05, 0.96), (1.40, 1.0)]
     top = [(z_tip + dz, BAND_LO + (BAND_HI - BAND_LO) * t) for dz, t in rise]
     return top + [(z_end, BAND_HI), (z_end, BAND_LO)]
-
-

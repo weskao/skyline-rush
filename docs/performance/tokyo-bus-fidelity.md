@@ -34,7 +34,7 @@ After merging the branch's road and rail work, the Tokyo Phase 5 browser case pa
 
 **ASSET MEASUREMENT.** The high GLB contains 18,738 triangles in 309,884 bytes. The low GLB contains 4,592 triangles in 94,912 bytes. Runtime draw batches contain 18,242 triangles across 27 near draws, 5,788 triangles for the shared high shell with far windows and signs, and 4,096 triangles for Low. Other instances share the batches. Invisible lamps can reduce the active draw count.
 
-The 14 passenger seat assemblies provide 30 places and use 3,858 triangles across five near material groups. The seating adds one upholstery draw when visible. The cabin already uses the other four groups. The far LOD omits seats and their map.
+The 14 seat assemblies provide 29 passenger places plus the driver seat and use 3,858 triangles across five near material groups. The seating adds one upholstery draw when visible. The cabin already uses the other four groups. The far LOD omits seats and their map.
 
 Three 12-triangle sign faces share a single emissive batch per active LOD and render pass. The sign art is baked into two atlases. Geometry and emissive textures are shared across buses.
 

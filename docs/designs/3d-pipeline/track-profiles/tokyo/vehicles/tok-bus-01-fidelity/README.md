@@ -54,3 +54,5 @@ Near glazing retains the 0.31 alpha that was already present in `9a68e6ad`. Olde
 | [Desktop Tokyo photo](visual-diffs/d-photo-tokyo.webp) | 55 | 1,224 | 544 |
 
 The comparison images show original, candidate and the difference amplified 8×. The visual gate failed and exact-commit CI remains pending. See the [performance comparison](../../../../../../performance/tokyo-bus-fidelity.md) for the matched runs, per-bus triangle counts and texture measurements.
+
+The merged candidate `b6cfee62` also ran all 20 scenes against `797c58ed`. The merged [desktop Tokyo race](visual-diffs/merged-d-race-tokyo-high.webp) peaked at 229 (58,892 pixels over 8). The other Tokyo maxima were 206 for mobile home, 223 for mobile race, 186 for mobile photo, and 187 for desktop photo. All candidate repeats again peaked at 0 with zero captured errors. The Coast desktop home sample again had five pixels over 1. Comparing `797c58ed` to itself reproduced the Coast measurements exactly, with max delta 6, 21 changed pixels, five over 1 and none over 8.
