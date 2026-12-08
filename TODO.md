@@ -1,3 +1,8 @@
+# Project 3D agent tools (2026-12-08)
+
+- [x] Pin Three-Live 1.5.1 for project MCP in Codex and Claude Code. The MCP handshake listed 10 tools and validated a synthetic box. Codex loaded the server configuration and Claude Code reported it connected.
+- [x] Pin img2threejs skill v2.0.1 from its GitHub release. Both agents discovered the same project skill and the Python workflow exposed its built-in profiles.
+
 # Propulsion light trails — feature/propulsion-light-trails (2026-12-05)
 
 - [x] Define separately readable thruster and NITRO looks; preserve existing controls, gameplay and VFX budgets. See [design and verification commands](docs/designs/propulsion-light-trails/DESIGN.md).
