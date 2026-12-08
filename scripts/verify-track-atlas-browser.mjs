@@ -10,6 +10,7 @@ if (pick.some(id => !Object.hasOwn(TRACK_DETAIL_STATIONS,id))) throw Error('Unkn
 const output = process.env.ATLAS_CAPTURE_DIR;
 const spacing = Number(process.env.ATLAS_SWEEP_M ?? 0);
 const sweepOnly = process.env.ATLAS_SWEEP_ONLY === '1';
+const maskCar = process.env.ATLAS_MASK_CAR === '1';
 if (!Number.isInteger(spacing) || spacing < 0 || (spacing > 0 && spacing < 25) || (sweepOnly && !spacing)) throw Error('Invalid atlas sweep spacing');
 const quality = process.env.ATLAS_QUALITY ?? 'medium';
 const altitude = Number(process.env.ATLAS_ALTITUDE ?? 0);
@@ -21,7 +22,7 @@ if (!['desktop','portrait','landscape'].includes(view) || !['medium','high'].inc
 if (output) await mkdir(output, { recursive: true });
 const software = process.env.ATLAS_SOFTWARE_WEBGL === '1';
 const launch = process.env.ATLAS_CHROMIUM ? { executablePath: process.env.ATLAS_CHROMIUM } : { channel: 'chrome' };
-const server = await createServer({ server: { host: '127.0.0.1', port: 0, watch: null } });
+const server = await createServer({ server: { host: '127.0.0.1', port: 0, watch: null, hmr: false } });
 let browser;
 try {
   await server.listen();
@@ -41,8 +42,8 @@ try {
         rows.push({ station, ...result });
         if (output && result.mounted) await page.screenshot({ path: join(output, id + '-' + station + '.png') });
       }
-      const sweep = spacing ? await page.evaluate(args => window.atlasSweep(...args), [id, quality, altitude, spacing]) : null;
-      const report = { id, quality, altitude, view, rows, sweep, errors };
+      const sweep = spacing ? await page.evaluate(args => window.atlasSweep(...args), [id, quality, altitude, spacing, maskCar]) : null;
+      const report = { id, quality, altitude, view, maskCar, rows, sweep, errors };
       summary.push(report);
       if (output) await writeFile(join(output, id + '.json'), JSON.stringify(report, null, 2));
       console.log(id, JSON.stringify({ mounted: rows.filter(x=>x.mounted).length, framed:rows.filter(x=>x.inFrustum).length,

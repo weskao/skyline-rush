@@ -15,14 +15,16 @@ const v3 = (point: Point3) => new THREE.Vector3(...point);
 
 // Damp asphalt returns streaks from lit rails and façades at shallow view angles.
 // Keep the approximation on the existing opaque road, not a mirror/coplanar overlay.
-function addWetReflections(material: THREE.MeshStandardMaterial): void {
-  material.customProgramCacheKey = () => 'stormline-wet-rail-sheen-v1';
+function addWetReflections(material: THREE.MeshStandardMaterial, stormFlash?: { value: number }): void {
+  material.customProgramCacheKey = () => stormFlash ? 'stormline-wet-rail-sheen-flash-v1' : 'stormline-wet-rail-sheen-v1';
   material.onBeforeCompile = shader => {
+    if (stormFlash) shader.uniforms.atlasStormFlash = stormFlash;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 atlasWetReflectedV;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\natlasWetReflectedV = uv;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 atlasWetReflectedV;')
+      .replace('#include <common>', '#include <common>\nvarying vec2 atlasWetReflectedV;'
+        + (stormFlash ? '\nuniform float atlasStormFlash;' : ''))
       .replace('#include <emissivemap_fragment>', `
         #include <emissivemap_fragment>
         float atlasEdge = smoothstep(0.26, 0.5, abs(atlasWetReflectedV.x - 0.5));
@@ -31,13 +33,14 @@ function addWetReflections(material: THREE.MeshStandardMaterial): void {
           + 0.18 * cos(atlasWetReflectedV.y * 0.65 + atlasWetReflectedV.x * 5.0);
         vec3 atlasLamp = mix(vec3(0.24, 0.055, 0.24), vec3(0.035, 0.24, 0.29), atlasWetReflectedV.x);
         totalEmissiveRadiance += atlasLamp * atlasEdge * atlasGrazing * atlasGrazing * atlasStreak;
+        ${stormFlash ? 'totalEmissiveRadiance += vec3(0.024, 0.036, 0.065) * atlasStormFlash * atlasGrazing * atlasGrazing;' : ''}
       `);
   };
 }
 
 /** One streamable segment; add its group to the EXISTING world.js scene and dispose on eviction. */
 export function createStormlineChunk(edgeId: string, startS: number, endS: number,
-  sample: RoadSampler, quality: Quality) {
+  sample: RoadSampler, quality: Quality, stormFlash?: { value: number }) {
   const edge = STORMLINE_MEGACITY.edges.find(item => item.id === edgeId);
   if (!edge) throw new Error(`Unknown Stormline edge ${edgeId}`);
   // Chunk boundaries use the SAME smooth arc-length metres as the canonical road sampler.
@@ -54,7 +57,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   const roadMat = new THREE.MeshStandardMaterial({ color: edge.surface === 'tunnel' ? 0x10172a : 0x171d35,
     metalness: 0.28, roughness: 0.55, side: THREE.DoubleSide });
   const wetDetail = quality !== 'low' && edge.mode === 'drive';
-  if (wetDetail) addWetReflections(roadMat);
+  if (wetDetail) addWetReflections(roadMat, stormFlash);
   const railMat = new THREE.MeshBasicMaterial({ color: 0x39d6ed });
   const ledMat = new THREE.MeshBasicMaterial({ color: 0xb45beb, transparent: true, opacity: 0.65 });
   const structureMat = new THREE.MeshStandardMaterial({ color: 0x1b2541, metalness: 0.42, roughness: 0.57 });

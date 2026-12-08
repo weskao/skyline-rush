@@ -9,7 +9,7 @@ import { edgeOf, routeLength } from '../../src/course-route-frame.ts';
 import { placeCourseCar } from '../../src/course-race.ts';
 import { projectCourseItems } from '../../src/course-items.ts';
 
-let graph, camera, race, activeComposer, hideAtlas=false;
+let graph, camera, race, activeComposer, hideAtlas=false, hideAvatar=false;
 const compose = EffectComposer.prototype.render;
 EffectComposer.prototype.render = function(...args) {
   activeComposer=this;
@@ -18,30 +18,50 @@ EffectComposer.prototype.render = function(...args) {
   camera=pass?.camera;
   const root=hideAtlas && graph?.getObjectByName('Track atlas landmark detail');
   const visible=root?.visible;
+  const avatar=hideAvatar && graph?.children.find(node=>node.userData.body && node.userData.wheels);
+  const playerVisible=avatar?.visible;
   if(root)root.visible=false;
+  if(avatar)avatar.visible=false;
   try { return compose.apply(this,args); }
-  finally { if(root)root.visible=visible; }
+  finally { if(root)root.visible=visible; if(avatar)avatar.visible=playerVisible; }
 };
 const world=createWorld(document.querySelector('canvas'));
 world.configureVFX({quality:'medium',enabled:true,bloom:0});
-function imageComparison(actor) {
- const renderer=activeComposer.renderer, gl=renderer.getContext();
- const {x:w,y:h}=renderer.getDrawingBufferSize(new Vector2());
- const whole = w*h*4, before=new Uint8Array(whole), after=new Uint8Array(whole);
- hideAtlas=true;
- try {activeComposer.render(0); gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,before);}
- finally { hideAtlas=false; }
- activeComposer.render(0); gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,after);
- let changedPixels=0, playerCenterPixels=0;
- const sx=(actor.x*.5+.5)*w,sy=(actor.y*.5+.5)*h;
- for (let at=0;at<whole;at+=4) {
-  const difference=Math.max(Math.abs(before[at]-after[at]),Math.abs(before[at+1]-after[at+1]),Math.abs(before[at+2]-after[at+2]));
-  if (difference<5) continue;
-  changedPixels++;
-  const x=(at/4)%w,y=Math.floor(at/(4*w));
-  if(Math.abs(x-sx)<w*.018&&Math.abs(y-sy)<h*.025)playerCenterPixels++;
- }
- return {changedPixels,playerCenterPixels};
+function imageComparison(actor, maskCar = false) {
+  const renderer=activeComposer.renderer, gl=renderer.getContext();
+  const {x:w,y:h}=renderer.getDrawingBufferSize(new Vector2());
+  const whole = w*h*4;
+  function capture(atlas, car) {
+    const pixels=new Uint8Array(whole);
+    hideAtlas=!atlas; hideAvatar=!car;
+    try {
+      activeComposer.render(0);
+      gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+    } finally { hideAtlas=hideAvatar=false; }
+    return pixels;
+  }
+  const withoutCar=maskCar?capture(false,false):null;
+  const atlasWithoutCar=maskCar?capture(true,false):null;
+  const before=capture(false,true), after=capture(true,true);
+  const delta=(a,b,i)=>Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]));
+  let changedPixels=0, playerCenterPixels=0, carPixels=0, lostCarPixels=0;
+  const sx=(actor.x*.5+.5)*w,sy=(actor.y*.5+.5)*h;
+  for (let at=0;at<whole;at+=4) {
+    const difference=delta(before,after,at);
+    if (difference>=5) {
+      changedPixels++;
+      const x=(at/4)%w,y=Math.floor(at/(4*w));
+      if(Math.abs(x-sx)<w*.018&&Math.abs(y-sy)<h*.025)playerCenterPixels++;
+    }
+    if(maskCar) {
+      const baseline=delta(before,withoutCar,at);
+      if(baseline>=18){
+        carPixels++;
+        if(difference>=10 && delta(after,atlasWithoutCar,at)<baseline*.3)lostCarPixels++;
+      }
+    }
+  }
+  return {changedPixels,playerCenterPixels,...(maskCar?{carPixels,lostCarPixels}:{})};
 }
 function prepareRace(id,quality) {
   world.configureVFX({quality,enabled:true,bloom:0});
@@ -71,7 +91,7 @@ function poseAt(s, altitude, branch) {
     }
   }
 }
-window.atlasSweep=async(id, quality, altitude, spacing)=>{
+window.atlasSweep=async(id, quality, altitude, spacing, maskCar)=>{
   prepareRace(id,quality);
   const plans=atlasPlans(id);
   const first=plans[0][0].metres;
@@ -116,7 +136,7 @@ window.atlasSweep=async(id, quality, altitude, spacing)=>{
     }
   }
   const seenStations=new Set();
-  const checks={sampled:0,branches:branchSamples.length,inCamera:0,atlasFrames:0,centerBlocked:0,callsMax:0,failures:[]};
+  const checks={sampled:0,branches:branchSamples.length,inCamera:0,atlasFrames:0,centerBlocked:0,minCarPixels:null,maxLostCarPixels:0,callsMax:0,failures:[]};
   for(const {s,branch} of [...groundSamples,...branchSamples]){
     const location=branch?{s,edge:branch.edge,local:branch.local}:{s};
     poseAt(s,altitude,branch);
@@ -124,6 +144,8 @@ window.atlasSweep=async(id, quality, altitude, spacing)=>{
     let frame;
     for(let i=0;i<3;i++)frame=world.render(race,1/60,2,{throttle:true});
     checks.sampled++;
+    // Count the presented frame only; auxiliary A/B passes are QA work, not gameplay calls.
+    checks.callsMax=Math.max(checks.callsMax,world.inspectRenderLoad().drawCalls);
     const player=world.inspectShowcase()[0];
     if(player.visible&&Number.isFinite(player.x)&&Number.isFinite(player.y)&&Math.abs(player.x)<1&&Math.abs(player.y)<1&&Math.abs(player.z)<1)checks.inCamera++;
     else checks.failures.push({...location,reason:'invalid or off-screen car projection'});
@@ -132,10 +154,15 @@ window.atlasSweep=async(id, quality, altitude, spacing)=>{
       checks.atlasFrames++;
       const kit=stage.children.find(node=>node.visible);
       if(kit)seenStations.add(kit.name);
-      const diffusion=imageComparison(player);
+      const diffusion=imageComparison(player,maskCar);
+      if(maskCar){
+        checks.minCarPixels=Math.min(checks.minCarPixels??Infinity,diffusion.carPixels);
+        checks.maxLostCarPixels=Math.max(checks.maxLostCarPixels,diffusion.lostCarPixels);
+        if(diffusion.carPixels<15 || diffusion.lostCarPixels>Math.max(5,diffusion.carPixels*.03))
+          checks.failures.push({...location,reason:'car silhouette not visible or lost behind atlas scenery',...diffusion});
+      }
       if(diffusion.playerCenterPixels>0){checks.centerBlocked++;checks.failures.push({...location,reason:'atlas stage changed player-center pixels',pixels:diffusion.playerCenterPixels});}
     }
-    checks.callsMax=Math.max(checks.callsMax,world.inspectRenderLoad().drawCalls);
     if(checks.sampled%8===0)await new Promise(r=>setTimeout(r,16));
   }
   return {...checks,seenStations:[...seenStations].sort()};

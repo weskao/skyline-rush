@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createScenicWaterfall, updateScenicFlow } from '../scenic-flame.ts';
+import { makeMonsoonPatinaBox } from './monsoon-ruin-patina.ts';
 import {
   MONSOON_RUINS_COURSE, MONSOON_RUNOUT, sampleMonsoonRoute, monsoonWetContact,
   monsoonTerrainOffset, monsoonTerrainHeight,
@@ -29,8 +30,8 @@ const location = (distance: number, side: number, edgeId: MonsoonEdgeId = 'groun
   return new THREE.Vector3(...f.point).addScaledVector(vec(f.right), side);
 };
 const box = (group: THREE.Group, name: string, size: [number, number, number],
-  at: THREE.Vector3, material: THREE.Material) => {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+  at: THREE.Vector3, material: THREE.Material, patina = false) => {
+  const mesh = new THREE.Mesh(patina ? makeMonsoonPatinaBox(size, at) : new THREE.BoxGeometry(...size), material);
   mesh.name = name;
   mesh.position.copy(at);
   mesh.castShadow = true;
@@ -131,6 +132,8 @@ function makeLandmarks(group: THREE.Group, from: number, to: number,
   stone: THREE.Material, dark: THREE.Material, water: THREE.Material,
   flow: THREE.Group, mist: THREE.Group) {
   const inRange = (s: number) => s >= from && s < to;
+  // Only patina boxes carry vertex colors; leave nearby road and ruins on the base materials.
+  const patinaStone = inRange(5300) || inRange(6740) ? Object.assign(stone.clone(), { vertexColors: true }) : stone;
   let cascade: THREE.ShaderMaterial | undefined;
   if (inRange(5300)) {
     const root = new THREE.Group();
@@ -138,12 +141,13 @@ function makeLandmarks(group: THREE.Group, from: number, to: number,
     root.position.copy(location(5300, -135));
     root.position.y = monsoonTerrainHeight(5300, -135);
     group.add(root);
+    const patinaDark = Object.assign(dark.clone(), { vertexColors: true });
     for (let i = 0; i < 6; i++) {
       box(root, 'moss-covered stepped sanctuary',
-        [69 - 7 * i, 3.5, 58 - 5 * i], new THREE.Vector3(0, 3.5 + i * 3.5, 0), i % 2 ? dark : stone);
+        [69 - 7 * i, 3.5, 58 - 5 * i], new THREE.Vector3(0, 3.5 + i * 3.5, 0), i % 2 ? patinaDark : patinaStone, true);
     }
     for (const x of [-23, -12, 12, 23]) {
-      box(root, 'carved temple pillar', [5, 22, 6], new THREE.Vector3(x, 33, 4), stone);
+      box(root, 'carved temple pillar', [5, 22, 6], new THREE.Vector3(x, 33, 4), patinaStone, true);
       box(root, 'guardian lintel', [7, 3, 7], new THREE.Vector3(x, 44, 4), dark);
     }
     const face = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), stone);
@@ -178,7 +182,7 @@ function makeLandmarks(group: THREE.Group, from: number, to: number,
     for (let i = 0; i < 3; i++) {
       const x = (i - 1) * 21, height = 24 + i * 10;
       box(root, 'waterfall basalt ledge', [24, 7, 15],
-        new THREE.Vector3(x, height + 4, -7), stone);
+        new THREE.Vector3(x, height + 4, -7), patinaStone, true);
       const fall = new THREE.Mesh(new THREE.PlaneGeometry(16, height), cascade);
       fall.name = 'animated-waterfall-cascade';
       fall.position.copy(root.position).add(new THREE.Vector3(x, height / 2, 2));
