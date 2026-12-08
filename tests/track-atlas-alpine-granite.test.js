@@ -62,3 +62,34 @@ test('staggered granite rows have identical seam vertices across streamed chunk 
     }
   } finally {kit.dispose();}
 });
+
+test('Alpine snow follows the upper slope, sharing color at chunk and quality boundaries',()=>{
+  const kit=createSceneryKit();
+  const colorAt=(geom,row,ring)=>{
+    const color=geom.getAttribute('color'), index=row*4+ring;
+    return [color.getX(index),color.getY(index),color.getZ(index)];
+  };
+  try{
+    let snowy=0, exposed=0;
+    for(const chunk of [4,5,6,29,30,31,50,51,52,70,71,72]){
+      const high=kit.terrain('alpine',chunk,false),low=kit.terrain('alpine',chunk,true);
+      const next=kit.terrain('alpine',chunk+1,false);
+      for(let i=0;i<2;i++){
+        const a=high.children[i].geometry,b=low.children[i].geometry,c=next.children[i].geometry;
+        for(let ring=0;ring<4;ring++){
+          assert.deepEqual(colorAt(a,10,ring),colorAt(c,0,ring));
+          assert.deepEqual(colorAt(a,5,ring),colorAt(b,3,ring));
+        }
+        for(let row=0;row<=10;row++){
+          assert.ok(Math.max(...colorAt(a,row,0))<1.8,'keep the first ring quiet next to the road');
+          const upper=colorAt(a,row,3),middle=colorAt(a,row,2);
+          if(upper[2]>3.1)snowy++;
+          if(middle[2]<2.0)exposed++;
+          assert.ok(upper[2]>upper[0],'mountain snow must stay cool under the course lighting');
+        }
+        a.dispose();b.dispose();c.dispose();
+      }
+    }
+    assert.ok(snowy>25 && exposed>30,'the upper slopes need both bright snow and exposed rock');
+  } finally {kit.dispose();}
+});

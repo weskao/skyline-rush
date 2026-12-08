@@ -9,11 +9,29 @@ const WALLS = [
 const FACE = 17.6;
 const END_TAPER = 15;
 
+// Snow collects high and in the folds; the shoulder stays visually separate.
+const RINGS = [0,.14,.38,.65];
+const fillMountainColors = (start: number, end: number, side: number, rows: number) => {
+  const colors: number[] = [];
+  for (let row=0;row<rows;row++) {
+    const s=start+(end-start)*row/(rows-1);
+    for (let ring=0;ring<RINGS.length;ring++) {
+      const broad=Math.sin(s*.019+side*2.2-ring*.64);
+      const narrow=Math.sin(s*.043+ring*2.08);
+      const falloff=RINGS[ring] ?? 0;
+      const snow=THREE.MathUtils.smoothstep(falloff+.20*broad+.14*narrow,.28,.87);
+      const shading=.99+.12*broad+.085*narrow;
+      colors.push(shading*(1.18+snow*3.8),shading*(1.12+snow*3.15),
+        shading*(1.32+snow*4.45));
+    }
+  }
+  return colors;
+};
+
 /** Lay quarried granite into the existing uphill mesh, not over the road. */
-export function alpineGraniteGeometry(vertices: number[], triangles: number[],
+export function styleAlpineTerrain(vertices: number[], triangles: number[],
   start: number, end: number, side: number, low: boolean) {
-  // White vertex values retain the existing meadow and rock material exactly.
-  const colors = Array<number>(vertices.length).fill(1);
+  const colors = fillMountainColors(start,end,side,vertices.length/12);
   const grid = low ? 4 : 3;
   const courses = low ? 2 : 3;
   const frames = new Map<number, ReturnType<typeof trackFrame>>();

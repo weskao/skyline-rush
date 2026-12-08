@@ -5,7 +5,7 @@ import { clashDepth, TOKYO_CLASH_TOLERANCE } from './tokyo-clash.ts';
 import { trackPoint, trackFrame } from './track-paths.ts';
 import { detailModels } from './world-tour-details.js';
 import { terrainHeight, TERRAIN_VISTAS } from './world-tour-terrain-profile.js';
-import { alpineGraniteGeometry } from './alpine-granite-terrain.ts';
+import { styleAlpineTerrain } from './alpine-granite-terrain.ts';
 import { fitAlpineHillside } from './alpine-hillside-structures.ts';
 export { terrainHeight, TERRAIN_VISTAS, ROAD_CHARACTER } from './world-tour-terrain-profile.js';
 import { isTokyoLandmarkDistrict, isTokyoStationDistrict } from './tokyo-layout.ts';
@@ -377,7 +377,7 @@ export function createSceneryKit() {
         }
       }
       const geometry=new THREE.BufferGeometry();
-      if(trackId==='alpine')geometry.setAttribute('color',alpineGraniteGeometry(vertices,index,start,end,side,low));
+      if(trackId==='alpine')geometry.setAttribute('color',styleAlpineTerrain(vertices,index,start,end,side,low));
       geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
       geometry.setIndex(index);
       geometry.computeVertexNormals();
