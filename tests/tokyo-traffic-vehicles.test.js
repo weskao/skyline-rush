@@ -5,7 +5,7 @@ import { RACE_TRACKS, stepRace } from '../src/game.js';
 import { bumpCars } from '../src/car-collisions.js';
 import { createRace } from '../src/race-factory.ts';
 import { stepRaceWorld } from '../src/race-rivals.js';
-import { TRAFFIC_MIX, TRAFFIC_VEHICLES, assignTrafficVehicles, trafficVehicleAt } from '../src/tokyo-traffic-vehicles.ts';
+import { TRAFFIC_MIX, TRAFFIC_VEHICLES, assignTrafficVehicles, tokyoTrafficPreRoll, trafficVehicleAt } from '../src/tokyo-traffic-vehicles.ts';
 import { vehicleContactSize } from '../src/vehicle-contact-size.js';
 
 const POOL = 36; // instances per vehicle in the traffic render pool (world.js sizes the fleet for 108 cars, three styles)
@@ -98,6 +98,21 @@ test('spawn spacing follows the vehicle length: no two cars in one lane start in
       assert.ok(sorted[j].distance - sorted[i].distance >= a.front + b.rear + TRAFFIC_VEHICLES['tokyo-bus'].length, 'a bus length of clear road between them');
     }
   }
+});
+
+test('countdown traffic appears in motion, closing on the exact GO pose without advancing physics', () => {
+  const race = tokyo(), physical = race.traffic.map(car => ({ ...car }));
+  for (const car of race.traffic) {
+    const first = tokyoTrafficPreRoll(car, car, -3, {});
+    const beforeGo = tokyoTrafficPreRoll(car, car, -.01, {});
+    const go = tokyoTrafficPreRoll(car, car, 0, {});
+    assert.equal(first.x, car.x);
+    assert.ok(first.distance > 80, 'clear of the starting grid');
+    assert.ok(first.distance < beforeGo.distance && beforeGo.distance < go.distance);
+    assert.ok(Math.abs(go.distance - beforeGo.distance - car.speed * .01) < 1e-10);
+    assert.equal(go.distance, car.distance);
+  }
+  assert.deepEqual(race.traffic, physical);
 });
 
 // One vehicle alone on an empty Tokyo road, `from` metres before the finish line.

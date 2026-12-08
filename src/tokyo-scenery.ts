@@ -15,6 +15,7 @@ import { tokyoTrainShift, tokyoTrainState, type TokyoTrainState } from './tokyo-
 import { createTokyoShops, isTokyoShops } from './tokyo-shops.ts';
 import { tokyoLampGain } from './world-tour-lighting.ts';
 import { createTokyoYatai } from './tokyo-yatai.ts';
+import { tokyoStreetLifePlan } from './tokyo-yatai-plan.ts';
 
 const WINDOW = 65;
 const CONCRETE_PIECES = ['rail_span', 'rail_span_portal']; // the deck cars drive on and its portal
@@ -46,7 +47,9 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
   const merged = new Matrix4(), dummy = new Object3D();
   const place = createTokyoPlacer();
   const shops = createTokyoShops(drafts, place);
-  const props = createTokyoYatai(); // street vendors and local props: their own GLB, drawn with the kit
+  const kobanPlot = shops.plan.find(shop => shop.piece === 'shop_koban')?.replaces;
+  const props = createTokyoYatai(() => tokyoStreetLifePlan(shops.plan), undefined, (item, quality) =>
+    !!item.shop && shops.replaces(item.shop.replaces) && (quality !== 'medium' || !item.shop.highOnly));
   root.add(props.root);
   const staticPoses = new Map<TokyoPlacement, Matrix4>();
   const pools = new Map<string, Pool>();
@@ -170,6 +173,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
     if (isTokyoShops(source)) {
       shops.attach(source);
       cell = -1;
+      props.invalidate();
       return;
     }
     source.updateMatrixWorld(true);
@@ -245,8 +249,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
     }
   }
 
-  function stream(distance: number, quality: string, time = 0, seed = 0): void {
-    props.stream(distance, quality);
+  function stream(distance: number, quality: string, time = 0, seed = 0, reducedMotion = false): void {
     if (cables) cables.visible = quality !== 'medium' && tokyoUtilityDistrict(distance);
     const towerDistance = Math.abs(distance - TOKYO_TOWER.at);
     tower.visible = towerDistance < 1700;
@@ -264,7 +267,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
       for (const pool of pools.values()) pool.count = 0;
       for (const item of drafts) {
         if (item.at < origin - BACK || item.at > origin + ahead) continue;
-        if (shops.replaces(item)) continue;
+        if (item === kobanPlot || shops.replaces(item)) continue;
         if (item.highOnly && quality === 'medium') continue;
         const medium = quality === 'medium' ? TOKYO_MEDIUM_PIECES[item.piece] : undefined;
         let matrix = staticPoses.get(item);
@@ -278,6 +281,8 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
       for (const pool of pools.values()) upload(pool);
       runTrain(shift);
     } else if (!Object.is(shift, trainShift)) runTrain(shift); // NaN (line empty) is written once, then left
+    shops.ambience(time, reducedMotion);
+    props.stream(distance, quality, time, reducedMotion);
   }
 
   /** The deck train on its solid parts (tokyoTrainParts at race time): rewritten only when it moved or the window changed. */
@@ -302,6 +307,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
   return {
     root, tower, attach, detach, roadside, stream, surface,
     get active() { return enabled; },
+    get hasKoban() { return shops.attached; },
     /** `sunny`: the lamps keep a fifth of their night glow in daylight (a colour write, on the change only). */
     show(on: boolean, sunny = false) {
       if (on !== enabled) cell = -1;

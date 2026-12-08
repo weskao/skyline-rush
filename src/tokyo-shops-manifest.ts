@@ -1,6 +1,6 @@
 import type { ModelManifestEntry } from './model-manifest.ts';
 export const TOKYO_SHOP_PIECES = [
-  'shop_ramen', 'shop_konbini', 'shop_izakaya', 'arcade_canopy', 'shop_shutter', 'shop_soba',
+  'shop_ramen', 'shop_konbini', 'shop_izakaya', 'arcade_canopy', 'shop_shutter', 'shop_soba', 'shop_koban',
 ] as const;
 
 export const TOKYO_SHOPS_MODEL_ID = 'tokyo-shops';
@@ -10,10 +10,10 @@ export const TOKYO_SHOPS_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/tokyo-shops/tokyo-shops.blend',
     script: 'assets-src/tokyo-shops/build.py',
-    masterSha256: '454cef8bafb6ce546598148e01ee586dcaa4be6a6adc26b388123c8f5f0df0e2',
-    scriptSha256: 'ff948f9a70998b8d658308f6a2d02f77b0ba89c6e1211f57e507353763d818e1',
+    masterSha256: 'fae22ddd6c8f0cb391fa731b2f0b309d1ad72b2239994233c65dea710d0f276e',
+    scriptSha256: '2d318f1247e335a482506c1138a261d5fdafe8f9fdfcc55b0eb2b53e9366dc14',
   },
-  glb: { sha256: 'f7ebe90ebb99c0050471dd481ad31ccb50cb47a065a4558cc565bfe909f474b1', bytes: 84536 },
+  glb: { sha256: '01b7f749b1a15c17c613fc62ba03843f5b81de26b792e90b6d2516050817b951', bytes: 83_788 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.2.3',

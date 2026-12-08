@@ -1,7 +1,7 @@
 // Draws Tokyo's street infrastructure (tokyo-street-infra.glb) where tokyo-street-infra-plan.ts puts it. One
 // InstancedMesh per GLB mesh (or per fallback box on Low and after a failed load); matrices are rewritten only when the
 // car enters another sector. Signal lenses are their own pools, shown only in the crossing's legal state, on a
-// render-frame clock that runs from the first countdown frame (countdown-scene-animation.md). Hosts pass the scenery
+// shared scene clock that runs from the first countdown frame (countdown-scene-animation.md). Hosts pass the scenery
 // layer's offset by moving `root`. The model cache owns the GLB geometry and materials; the caller's `material`
 // factory owns the fallback materials.
 import { BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, Object3D, type Material, type Mesh } from 'three';
@@ -20,12 +20,12 @@ export function tokyoInfraWindow(distance: number, quality: VfxQuality): [number
   const start = Math.floor(distance / TOKYO_INFRA_WINDOW.sector) * TOKYO_INFRA_WINDOW.sector;
   return [start - TOKYO_INFRA_WINDOW.behind, start + TOKYO_INFRA_WINDOW.sector + TOKYO_INFRA_WINDOW.ahead[quality]];
 }
-const STRUCTURE = '#59606a', WIRE = '#202630', MAX_STEP = .1;
+const STRUCTURE = '#59606a', WIRE = '#202630';
 
 type Mode = 'glb' | 'fallback';
 interface Pool { mesh: InstancedMesh; local: Matrix4; lens?: TokyoSignalLens }
 
-export function createTokyoStreetInfra(material: (hex: string, glow?: boolean) => Material, now = () => performance.now() / 1000) {
+export function createTokyoStreetInfra(material: (hex: string, glow?: boolean) => Material) {
   const root = new Group();
   root.name = 'Tokyo street infrastructure';
   root.visible = false;
@@ -62,7 +62,7 @@ export function createTokyoStreetInfra(material: (hex: string, glow?: boolean) =
   wires.geometry.computeBoundingSphere();
   root.add(wires);
 
-  let drawn: string | null = null, clock = 0, last = now(), disposed = false;
+  let drawn: Mode | null = null, sector = NaN, tier: VfxQuality | undefined, disposed = false;
   const phase: TokyoSignalPhase = { vehicle: 'red', walk: 'stop' };
 
   function freeGlb(): void {
@@ -82,8 +82,6 @@ export function createTokyoStreetInfra(material: (hex: string, glow?: boolean) =
 
   return {
     root,
-    /** Seconds on the lamps' own clock (tests). */
-    clock: (): number => clock,
     /** Draws a parsed kit GLB on Medium and above; throws, leaving no pools behind, when a node is missing. */
     attach(source: Object3D): void {
       freeGlb();
@@ -104,16 +102,20 @@ export function createTokyoStreetInfra(material: (hex: string, glow?: boolean) =
     },
     detach: freeGlb,
     /** Per frame, after the host has moved `root` with the scenery layer. */
-    update(id: string, distance: number, quality: VfxQuality, endless: boolean, reducedMotion: boolean): void {
-      const time = now();
-      clock += Math.min(MAX_STEP, Math.max(0, time - last)); // shortcut: a paused host that keeps calling update keeps the lamps cycling
-      last = time;
+    update(id: string, distance: number, quality: VfxQuality, endless: boolean, reducedMotion: boolean, time = 0): void {
       root.visible = id === 'tokyo' && !endless && Number.isFinite(distance);
       if (!root.visible) return;
-      const mode: Mode = pools.glb.size && quality !== 'low' ? 'glb' : 'fallback', [from, to] = tokyoInfraWindow(distance, quality);
-      const key = `${mode}:${from}:${to}`;
-      if (key !== drawn) { layout(mode, from, to); drawn = key; }
-      tokyoSignalPhase(clock, reducedMotion, phase);
+      const mode: Mode = pools.glb.size && quality !== 'low' ? 'glb' : 'fallback';
+      const next = Math.floor(distance / TOKYO_INFRA_WINDOW.sector);
+      const changed = mode !== drawn || next !== sector || quality !== tier;
+      if (changed) {
+        const [from, to] = tokyoInfraWindow(distance, quality);
+        layout(mode, from, to);
+        drawn = mode; sector = next; tier = quality;
+      }
+      const { vehicle, walk } = phase;
+      tokyoSignalPhase(time, reducedMotion, phase);
+      if (!changed && vehicle === phase.vehicle && walk === phase.walk) return;
       for (const list of pools[mode].values()) for (const { mesh, lens } of list) if (lens) mesh.visible = lens === phase.vehicle || lens === phase.walk;
     },
     /** Frees the layer's pools, box and wires, never the GLB's geometry or the caller's materials. */

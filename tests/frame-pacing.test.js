@@ -1,6 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFramePacer, parseFpsPreference, parseAdaptiveResolution, drainSteps, FPS_STORAGE_KEY, ADAPTIVE_RESOLUTION_KEY, AUTO_SAMPLE_WINDOW_MS } from '../src/frame-pacing.ts';
+import { countdownSceneOffset } from '../src/frame-pacing.ts';
+
+test('countdown scene time survives a pause and reaches the race clock at GO', () => {
+  const grid = { phase: 'countdown', mode: 'race', countdown: 3 };
+  assert.equal(countdownSceneOffset(grid, null), -3);
+  grid.countdown = 1.25;
+  assert.equal(countdownSceneOffset(grid, null), -1.25);
+  assert.equal(countdownSceneOffset({ ...grid, phase: 'paused' }, 'countdown'), -1.25);
+  assert.equal(countdownSceneOffset({ ...grid, phase: 'racing' }, 'countdown'), 0);
+  assert.equal(countdownSceneOffset({ ...grid, mode: 'free' }, null), 0);
+  assert.equal(countdownSceneOffset({ ...grid, mode: 'free', standingStart: true }, null), -1.25);
+});
 
 // Load is what the player sees: missed vsyncs (frame delivery) and, when a timer exists, GPU time.
 // `cpuMs` replays the old CPU submission feed, which must never count as load.

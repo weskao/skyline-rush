@@ -22,10 +22,10 @@ function fakeGlb() {
 }
 const materials = [];
 const material = (hex, glow) => { const made = new THREE.MeshStandardMaterial({ color: hex }); made.userData.glow = !!glow; materials.push(made); return made; };
-function layer(clock = { t: 0 }) {
-  const parent = new THREE.Group(), infra = createTokyoStreetInfra(material, () => clock.t);
+function layer() {
+  const parent = new THREE.Group(), infra = createTokyoStreetInfra(material);
   parent.add(infra.root);
-  return { parent, infra, clock };
+  return { parent, infra };
 }
 const pools = (infra, mode) => infra.root.children.filter(mesh => mesh.isInstancedMesh && mesh.userData.mode === mode);
 const drawn = (infra, mode) => pools(infra, mode).filter(mesh => mesh.visible && infra.root.visible).reduce((sum, mesh) => sum + mesh.count, 0);
@@ -108,31 +108,31 @@ test('hidden off Tokyo and in Endless', () => {
 
 test('only legal lamps are lit, on both tiers, and the lamps run on a clock that plays through the countdown', () => {
   for (const glb of [false, true]) {
-    const { infra, clock } = layer({ t: 100 });
+    const { infra } = layer();
     if (glb) infra.attach(fakeGlb());
     const mode = glb ? 'glb' : 'fallback', phase = {};
-    let last = infra.clock();
-    for (let frame = 0; frame < 46 * 30; frame++) {
-      clock.t += 1 / 30;
-      infra.update('tokyo', 700, glb ? 'high' : 'low', false, false);
-      // A render-frame clock: no race state gates it, so it moves from the first countdown frame and never jumps at GO.
-      assert.ok(infra.clock() > last && infra.clock() - last <= .1 + 1e-9);
-      last = infra.clock();
-      tokyoSignalPhase(infra.clock(), false, phase);
+    for (let frame = -90; frame < 46 * 30; frame++) {
+      const time = frame / 30;
+      infra.update('tokyo', 700, glb ? 'high' : 'low', false, false, time);
+      tokyoSignalPhase(time, false, phase);
       const lit = new Set(pools(infra, mode).filter(mesh => mesh.userData.lens && mesh.visible && mesh.count).map(mesh => mesh.userData.lens));
       const expected = new Set([phase.vehicle, ...phase.walk === 'dark' ? [] : [phase.walk]]);
-      assert.deepEqual(lit, expected, `${mode} at ${infra.clock().toFixed(2)} s`);
+      assert.deepEqual(lit, expected, `${mode} at ${time.toFixed(2)} s`);
     }
   }
 });
 
-test('a long stall advances the clock by at most a tenth of a second', () => {
-  const { infra, clock } = layer({ t: 5 });
-  infra.update('tokyo', 700, 'low', false, false);
-  const before = infra.clock();
-  clock.t += 30;
-  infra.update('tokyo', 700, 'low', false, false);
-  assert.ok(infra.clock() - before <= .1 + 1e-9);
+test('signal lenses follow countdown, paused redraws and GO on the scene clock', () => {
+  const { infra } = layer();
+  const lit = () => [...new Set(pools(infra, 'fallback').filter(mesh => mesh.userData.lens && mesh.visible && mesh.count).map(mesh => mesh.userData.lens))].sort();
+  infra.update('tokyo', 700, 'low', false, false, -3);
+  assert.deepEqual(lit(), ['red', 'walk']);
+  infra.update('tokyo', 700, 'low', false, false, -3);
+  assert.deepEqual(lit(), ['red', 'walk']);
+  infra.update('tokyo', 700, 'low', false, false, -.01);
+  assert.deepEqual(lit(), ['red', 'stop']);
+  infra.update('tokyo', 700, 'low', false, false, 0);
+  assert.deepEqual(lit(), ['green', 'stop']);
 });
 
 test('overhead wires hang between the poles on every tier, drawn as one line set', () => {

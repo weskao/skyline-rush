@@ -13,6 +13,26 @@ from species import menu_board, noren_curtain, paper_lantern, potted_plant
 
 WOOD, DARK, ROOF, RED, STEEL = "7a5636", "3c2d20", "2f3440", "a8352a", "8b9296"
 
+# Original katakana strokes for ラーメン on the front fascia, in reading order.
+RAMEN_STROKES = (
+    ((.06, .85, .72, .85), (.0, .58, .84, .58), (.84, .58, .38, .06)),
+    ((.1, .54, .86, .54),),
+    ((.15, .7, .8, .25), (.78, .89, .63, .49), (.63, .49, .19, .08)),
+    ((.08, .82, .37, .64), (.13, .12, .65, .39), (.65, .39, .89, .76)),
+)
+
+
+def _ramen_sign(piece, y, z):
+    for index, letter in enumerate(RAMEN_STROKES):
+        for a, b, c, d in letter:
+            x = (index - 1.8) * .19
+            piece.beam((x + a * .16, y, z + b * .16), (x + c * .16, y, z + d * .16), .016, "fff0d4", 2, caps=False)
+
+
+def _ramen_lanterns(piece, width):
+    for sx in (-1, 1):
+        paper_lantern(piece, at=(sx * (width / 2 + .12), 0, 0), radius=.18, height=.5)
+
 
 def _stool(piece, x, y, *, height=.46):
     piece.cylinder(x, y, height - .05, .17, .05, "5b3f28", sides=8)
@@ -37,7 +57,7 @@ def _canopy(piece, width, depth, height, *, drop=.3, rise=.35):
 def ramen_stall(piece, *, width=2.7, depth=1.5, stools=4, height=2.3):
     _frame(piece, width, depth, height)
     # counter: slab on a boxed base, the cook's side behind it
-    piece.box((0, -depth / 2 + .32, .52), (width - .1, .62, .08), WOOD)
+    piece.box((0, -depth / 2 + .32, .52), (width - .1, .62, .08), STEEL)
     piece.box((0, -depth / 2 + .32, .24), (width - .3, .5, .46), DARK)
     piece.box((0, -depth / 2 + .02, .85), (width - .1, .06, .72), "5b3f28")  # front board
     for i in range(stools):
@@ -51,9 +71,10 @@ def ramen_stall(piece, *, width=2.7, depth=1.5, stools=4, height=2.3):
     piece.box((width / 2 - .4, depth / 2 - .3, .8), (.55, .45, 1.6), "5a3d2a")
     piece.box((-width / 2 + .38, depth / 2 - .3, .2), (.5, .4, .4), "9c8466")
     _canopy(piece, width, depth, height)
-    noren_curtain(piece, at=(0, -depth / 2 - .02, height - .28), width=width - .35, drop=.78, leaves=4)
-    for sx in (-1, 1):
-        paper_lantern(piece, at=(sx * (width / 2 + .12), -depth / 2 - .12, height - .1), radius=.18, height=.5)
+    _ramen_sign(piece, -(depth + .22) / 2 - .036, height - .2)
+    piece.mount("noren", (0, -depth / 2 - .02, height - .28), noren_curtain,
+                width=width - .35, drop=.78, leaves=4, color=RED)
+    piece.mount("lantern", (0, -depth / 2 - .12, height - .1), _ramen_lanterns, width=width)
     menu_board(piece, at=(width / 2 + .45, -depth / 2 - .35, 0), width=.45, height=.85)
     potted_plant(piece, at=(-width / 2 - .4, -depth / 2 - .1, 0), pot=.2, pot_height=.32, crown=.42)
 
@@ -71,8 +92,10 @@ def oden_stand(piece, *, width=1.9, depth=1.15, stools=3, height=2.1):
     piece.box((width / 2 - .3, depth / 2 - .22, .55), (.42, .36, 1.1), "5a3d2a")
     piece.tier(height, (width + .18, depth + .18), .22, .03, ROOF, top_size=(width * .7, depth * .6))
     piece.box((0, -(depth + .18) / 2 - .01, height - .1), (width + .18, .04, .26), "2b4a6e")  # blue valance
-    noren_curtain(piece, at=(0, -depth / 2 - .02, height - .26), width=width - .3, drop=.6, leaves=3, color="6e2a2a")
-    paper_lantern(piece, at=(-width / 2 - .1, -depth / 2 - .08, height - .1), radius=.2, height=.52, round_=True)
+    piece.mount("noren", (0, -depth / 2 - .02, height - .26), noren_curtain,
+                width=width - .3, drop=.6, leaves=3, color="6e2a2a")
+    piece.mount("lantern", (-width / 2 - .1, -depth / 2 - .08, height - .1), paper_lantern,
+                radius=.2, height=.52, round_=True)
     potted_plant(piece, at=(width / 2 + .3, -depth / 2 - .1, 0), pot=.18, pot_height=.3, crown=.38)
 
 

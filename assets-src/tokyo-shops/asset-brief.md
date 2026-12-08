@@ -1,6 +1,6 @@
 # AR_TokyoShops
 
-- ASSET — AR_TokyoShops, six Tokyo Afterdark commercial street modules.
+- ASSET — AR_TokyoShops, six Tokyo Afterdark commercial street modules and one neighbourhood Koban.
 - CATEGORY — Architecture, modular two-storey frontage kit and open arcade canopy.
 - VIEWS — `ref/storefront-kit.png` presents four front elevations (estimated 0° / 0° / long lens, about 93% of each panel vertically) and four three-quarter views (about 32° / 8° / 45 mm). The feet rest near the bottom of each panel. `ref/shopping-street.png` and `ref/neighborhood-street-life.png` are perspective night concepts (about 20–30° / 0–5° / 30 mm), with the kerb near mid-frame. They guide roof shape, framing and relative brightness.
 - SCALE — metres, ground-centred, Blender Z up and front −Y. Use a 2.1 m door and fit the measured legacy plot. The inferred shell is 7.6 m wide, 5.34 m deep, 6.65 m tall, with 1.16 m maximum canopy projection from the front wall.
@@ -11,3 +11,7 @@
 - ARTICULATION — static. The ground pivot, replacement pose and shared-prop attachment data are the assembly interface.
 - INFERRED — rear elevations, depth, roof pitch, alley canopy dimensions and off-axis details follow the measured plot and Japanese low-rise storefront references. The views have no calibrated matte or measured lens. Glass silhouettes are facade surfaces. Lanterns, noren, vending machines, AC units, plants and menu boards are listed as attachment points for the companion kit.
 - TARGET — Three.js Tokyo race from a road-level chase camera, approximately 60–150 px at nearby viewing distances. Meshopt GLB, 520 triangles per High/Ultra piece, 148 per Medium piece, two materials and zero textures. Low uses the procedural fallback.
+
+The original Koban replaces the existing left-side plot at 655 m, just past the first side-street opening. Its single-storey shell is 5.1 × 4.2 × 3.03 m including the roof, with a 交番 sign and a lit entrance. The konbini's original 24h sign and two refrigerator silhouettes use the same baked glazing and shared shop materials. Koban costs 178 triangles in High/Ultra and 148 in Medium. Konbini costs 428 and 144 respectively. Both pieces use two primitives per LOD.
+
+Low and missing-kit races use a compact procedural Koban on the same plot. It has a 交番 sign made of mesh strokes and an illuminated entrance in two geometry batches totaling 96 triangles. It requires no model or texture downloads.

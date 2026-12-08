@@ -47,6 +47,7 @@ MATERIALS = {
     "bus_paint": ((0.76, 0.73, 0.64), 0.10, 0.32, {"coat": 0.6, "coat_rough": 0.12}),    # cream white shell
     "bus_livery": ((0.012, 0.065, 0.032), 0.10, 0.32, {"coat": 0.6, "coat_rough": 0.12}),  # dark green band
     "bus_glass": ((0.012, 0.014, 0.016), 0.04, 0.08, {"coat": 0.96, "coat_rough": 0.06}),  # opaque: no interior
+    "bus_cabin": ((0.10, 0.055, 0.022), 0.04, 0.22, {"emit": (0.48, 0.27, 0.10), "emit_strength": 0.72}),
     "bus_trim": ((0.015, 0.016, 0.018), 0.20, 0.50, {}),
     "bus_tire": ((0.03, 0.03, 0.035), 0.0, 0.82, {}),
     "bus_rim": ((0.62, 0.63, 0.64), 0.80, 0.34, {}),
@@ -154,7 +155,8 @@ def build_bus(c, mats):
 
     # Opaque glass: windscreen, both window bands, rear window, the door leaves.
     glass = [box(-1.16, 1.16, 1.29, 2.53, front - 0.012, front + 0.01), box(-1.05, 1.05, 2.12, 2.80, rear - 0.01, rear + 0.012)]
-    glass += [side_panel(s, [(front + 0.4, SILL), (rear - 0.25, SILL), (rear - 0.25, HEAD), (front + 0.4, HEAD)], 0.008) for s in (-1, 1)]
+    # Bake the cabin light and seat silhouettes into the opaque flank panels for distant viewing.
+    cabin = [side_panel(s, [(front + 0.4, SILL), (rear - 0.25, SILL), (rear - 0.25, HEAD), (front + 0.4, HEAD)], 0.008) for s in (-1, 1)]
     trim = [box(-0.86, 0.86, 2.56, 2.90, front - 0.014, front + 0.01),        # front destination box
             box(-0.62, 0.62, 2.50, 2.78, rear - 0.01, rear + 0.016),          # rear destination box
             box(-0.30, 0.30, 0.47, 0.60, front - 0.012, front + 0.01),        # number plate recess
@@ -165,11 +167,14 @@ def build_bus(c, mats):
         glass += [side_panel(-1, [(a, 0.42), (b, 0.42), (b, 2.40), (a, 2.40)], 0.020) for a, b in ((z0 + 0.07, mid - 0.03), (mid + 0.03, z1 - 0.07))]
     for side, pillars in ((-1, (-2.9, -1.75, -0.45, 0.72, 2.26, 3.45)), (1, (-3.75, -2.5, -1.2, 0.1, 1.4, 2.7, 3.9))):
         trim += [side_panel(side, [(z - 0.045, SILL), (z + 0.045, SILL), (z + 0.045, HEAD), (z - 0.045, HEAD)], 0.012) for z in pillars]
+        trim += [side_panel(side, [(z - 0.32, SILL), (z + 0.32, SILL), (z + 0.26, 1.66), (z + 0.08, 1.80), (z - 0.17, 1.80)], 0.010)
+                 for z in (-2.25, -0.95, 0.1, 2.85, 4.15)]
     for s in (-1, 1):      # lamp pockets, mirror arms and heads
         trim.append(box(s * 0.64, s * 1.14, 0.57, 0.81, front - 0.006, front + 0.01))
         trim.append(cylinder((s * 1.24, 2.56, front + 0.04), (s * 1.50, 2.50, front - 0.30), 0.022, 0.022, 6, cap=False))
         trim.append(box(s * 1.42, s * 1.58, 1.98, 2.50, front - 0.34, front - 0.26))
     part("glass", c, *merge(*glass), G)
+    part("cabin_windows", c, *merge(*cabin), mats["bus_cabin"])
     part("trim", c, *merge(*trim), T)
 
     # Roof air-conditioning unit, 2.85 m to 6.13 m behind the nose, with its two intake grille banks.
@@ -182,7 +187,9 @@ def build_bus(c, mats):
     lamps = [cylinder((s * x, y, front - 0.014), (s * x, y, front), r, r, 16) for s in (-1, 1) for x, y, r in ((0.78, 0.69, 0.085), (1.00, 0.69, 0.085), (0.92, 0.42, 0.05))]
     part("headlamp", c, *merge(*lamps), mats["bus_lamp"])
     part("tail_light", c, *merge(*[box(s * 1.08, s * 1.22, 0.78, 1.34, rear - 0.01, rear + 0.016) for s in (-1, 1)]), mats["bus_light"])
-    part("turn_signals", c, *merge(*[box(s * 1.08, s * 1.22, 1.36, 1.62, rear - 0.01, rear + 0.016) for s in (-1, 1)]), mats["bus_led"])
+    signals = node("turn_signals", c)
+    for s, side in ((-1, "l"), (1, "r")):
+        part("turn_signal_" + side, c, *box(s * 1.08, s * 1.22, 1.36, 1.62, rear - 0.01, rear + 0.016), mats["bus_led"], signals)
     destination("destination_front", c, mats["bus_led"], (0, 2.73, front - 0.018), 0.30, True)
     destination("destination_rear", c, mats["bus_led"], (0, 2.64, rear + 0.020), 0.20, False)
 

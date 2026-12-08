@@ -27,6 +27,7 @@ PIECES = {
     "arcade_canopy": ("3e6759", "ffe8b4", "商店街"),
     "shop_shutter": ("487075", "ffce88", ""),
     "shop_soba": ("314965", "ffca82", "そば"),
+    "shop_koban": ("314965", "d8e4ef", "交番"),
 }
 
 
@@ -91,9 +92,17 @@ def streetfront(piece, kind, accent, tint, medium):
             face(piece, 1.02, z, 4.81, .032, "515d62", y=front - .015)
     else:
         window(piece, .95 if not konbini else 0, 1.39, 4.2 if not konbini else 6.4, 1.94, tint, 3 if medium else 10 if not konbini else 6, y=FRONT - .012)
-        if not medium:
+        if konbini:
+            # Two cool refrigerator silhouettes against the warm baked glazing.
+            for x in (-2.05, 2.05):
+                face(piece, x, 1.24, 1.16, 1.5, "3c5869", y=FRONT - .049)
+                face(piece, x, 1.34, .98, 1.11, "a5bfc7", y=FRONT - .051, light=GLOW)
+                if not medium:
+                    for z in (.98, 1.25, 1.52):
+                        face(piece, x, z, .98, .06, "637e87", y=FRONT - .053)
+        elif not medium:
             for i in range(3):
-                face(piece, 0 if konbini else .9, .85 + i * .38, 3.85 if not konbini else 5.9, .09, "8e5d3d", y=front)
+                face(piece, .9, .85 + i * .38, 3.85, .09, "8e5d3d", y=front)
     if not konbini:
         face(piece, -2.48, 1.25, 1.42, 2.13, WOOD, y=front)
         face(piece, -2.48, 1.64, 1.11, 1.14, "595955" if shutter else "a77348", y=front - .02, light=0 if shutter else GLOW)
@@ -134,8 +143,30 @@ def canopy(piece, accent, tint, font, text, medium):
         piece.beam((x, 2.36, 2.55), (x, 1.77, 3.51), .1, "839691")
 
 
+def police_box(piece, *, medium, font, accent, tint, text):
+    piece.box((0, 0, .08), (4.8, 3.8, .16), STONE)
+    piece.box((0, 0, 1.49), (4.6, 3.5, 2.66), "d3c9b9")
+    piece.box((0, -.16, 2.9), (5.1, 4.2, .26), accent)
+    piece.box((0, -1.81, 2.44), (4.52, .21, .50), accent)
+    glyph(piece, font, text, -.85, -1.924, 2.44, .91, .33)
+    face(piece, 1.18, 1.26, 1.31, 2.12, accent, y=-1.755)
+    face(piece, 1.18, 1.32, 1.08, 1.79, tint, y=-1.76, light=GLOW)
+    face(piece, -.85, 1.5, 2.35, 1.03, accent, y=-1.755)
+    face(piece, -.85, 1.5, 2.22, .89, "849aa2", y=-1.76, light=GLOW)
+    face(piece, 1.18, 2.44, .24, .16, "ffbd79", y=-1.924, light=GLOW)
+    if not medium:
+        face(piece, 1.62, 1.22, .06, .22, accent, y=-1.766)
+        face(piece, -.85, 1.5, .08, .89, accent, y=-1.766)
+        piece.box((-.83, -1.79, .96), (2.46, .16, .09), STONE)
+        piece.box((1.18, -1.93, .10), (1.55, .43, .2), STONE)
+        face(piece, -1.94, .60, .35, .43, "eee7d2", y=-1.76)
+
+
 def shop(piece, kind, *, medium, font):
     accent, tint, text = PIECES[kind]
+    if kind == "shop_koban":
+        police_box(piece, medium=medium, font=font, accent=accent, tint=tint, text=text)
+        return
     if kind == "arcade_canopy":
         canopy(piece, accent, tint, font, text, medium)
         return
@@ -146,6 +177,7 @@ def shop(piece, kind, *, medium, font):
     window(piece, 0, 4.59, 4.84, 1.43, "bb8553" if not shutter else "7d715e", 3 if medium else 15)
     streetfront(piece, kind, accent, tint, medium)
     if kind == "shop_konbini":
+        glyph(piece, font, "24h", 2.9, -3.63, 2.64, .92, .28)
         return
     piece.box((0, -3.43, 2.58), (3.84, .14, .54), accent)
     if text and not medium:
@@ -174,13 +206,13 @@ def build():
             scene.collection.objects.link(pivot)
             mesh = piece.save(scene.collection)
             mesh.parent = pivot
-            # Planar metre UVs on each hard surface, independent of the vertex paint.
-            uv = mesh.data.uv_layers.new(name="Metres")
+            # Normalize the planar coordinates within the kit envelope for meshopt quantization.
+            uv = mesh.data.uv_layers.new(name="Planar")
             for polygon in mesh.data.polygons:
                 axis = max(range(3), key=lambda i: abs(polygon.normal[i]))
                 for i in polygon.loop_indices:
                     point = mesh.data.vertices[mesh.data.loops[i].vertex_index].co
-                    uv.data[i].uv = (point[(axis + 1) % 3], point[(axis + 2) % 3])
+                    uv.data[i].uv = tuple((point[(axis + offset) % 3] + 4.5) / 12 for offset in (1, 2))
             mesh.data.calc_loop_triangles()
             count = len(mesh.data.loop_triangles)
             assert 0 < count <= (148 if medium else 520), (name, count)
@@ -228,13 +260,13 @@ def review():
         for i, kind in enumerate(PIECES):
             for lod in (False, True):
                 pivot = scene.objects[kind + ("_lod1" if lod else "")]
-                pivot.location.x = (i - 2.5) * 9.35
+                pivot.location.x = (i - (len(PIECES) - 1) / 2) * 9.35
                 for child in pivot.children:
                     child.hide_render = lod != medium
         for view, position, scale in (
-            ("front", (0, -75, 7), 58),
-            ("three-quarter", (30, -75, 28), 58),
-            ("rear", (-30, 75, 25), 58),
+            ("front", (0, -75, 7), 67),
+            ("three-quarter", (30, -75, 28), 67),
+            ("rear", (-30, 75, 25), 67),
         ):
             if medium and view == "rear":
                 continue

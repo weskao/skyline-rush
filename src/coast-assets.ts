@@ -285,7 +285,7 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
         || surfaces.some(part => part.pending(look, tier)) || decals.pending(look, tier);
     },
     /** Per frame; true when new materials joined the scene and the caller must run its shader warmup. */
-    update(trackId: string, quality: VfxQuality, racing: boolean, preset = 'track', ultra = false, route?: ClassicRoad, distance = 0, seed?: number): boolean {
+    update(trackId: string, quality: VfxQuality, racing: boolean, preset = 'track', ultra = false, route?: ClassicRoad, distance = 0, seed?: number, time = NaN, reducedMotion = false): boolean {
       const look = detailedTrackLook(trackId, quality);
       const joined = scan.update(look, racing), sailing = boats?.update(look, racing) ?? false;
       const built = cityKit?.update(look, racing) ?? false, marked = landmarks?.update(look, racing) ?? false;
@@ -312,7 +312,7 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
       const propsJoined = yataiKit?.update(look, racing) ?? false;
       tour?.detailedLook.show(kitStreet, sunny);
       const boxed = trackId === 'tokyo' && !(kitStreet && yataiKit?.attached) && !tourKit?.pending(look) && !yataiKit?.pending(look);
-      const stalled = vendors?.update(boxed, distance, seed !== undefined, quality, racing, sunny) ?? false;
+      const stalled = vendors?.update(boxed, distance, seed !== undefined, quality, racing, sunny, time, reducedMotion) ?? false;
       const housed = homesKit?.update(look, racing) ?? false; // endless (seed set) has no authored lanes
       homes?.update(trackId === 'tokyo' && seed === undefined, quality, distance, sunny, !!homesKit?.attached && homesKit.wanted(look));
       const tourPaved = tourRoad.update(look, quality, racing, preset, ultra);

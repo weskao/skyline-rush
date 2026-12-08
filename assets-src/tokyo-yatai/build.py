@@ -37,6 +37,19 @@ except ImportError:
     pass
 
 
+class VendorPiece(Piece):
+    """Keep moving pieces on their original mounting axes in the GLB."""
+
+    def __init__(self, name, palette):
+        super().__init__(name, palette, cull=True)
+        self.mounts = []
+
+    def mount(self, name, at, draw, **options):
+        piece = Piece(f"{self.name}_{name}", self.palette, cull=True)
+        draw(piece, **options)
+        self.mounts.append((piece, at))
+
+
 def build(blend=HERE / "tokyo-yatai.blend"):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -46,9 +59,13 @@ def build(blend=HERE / "tokyo-yatai.blend"):
     output = bpy.data.collections.new("EXPORT")
     scene.collection.children.link(output)
     for name, make in BUILDERS.items():
-        piece = Piece(name, palette, cull=True)
+        piece = VendorPiece(name, palette)
         make(piece)
         obj = piece.save(output)
+        for part, at in piece.mounts:
+            child = part.save(output)
+            child.parent = obj
+            child.location = at
         obj.data.calc_loop_triangles()
         floor = -2 if name in MOUNTED else -.05
         assert obj.data.loop_triangles and all(v.co.z >= floor for v in obj.data.vertices), name

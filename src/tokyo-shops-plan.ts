@@ -5,6 +5,8 @@ export { TOKYO_SHOP_PIECES };
 
 export const TOKYO_SHOP_STREETS = [[540, 880], [4620, 5300]] as const;
 export const TOKYO_SHOP_FRONT_REACH = 3.8;
+export const TOKYO_KOBAN_AT = 655;
+const SHOP_CYCLE = TOKYO_SHOP_PIECES.filter(piece => piece !== 'shop_koban');
 
 type ShopPiece = typeof TOKYO_SHOP_PIECES[number];
 type Species = 'lantern' | 'noren' | 'menu_board' | 'potted_plant' | 'ac_unit' | 'vending_machine';
@@ -39,6 +41,9 @@ export const TOKYO_SHOP_ATTACHMENTS: Record<ShopPiece, readonly Attachment[]> = 
     { species: 'menu_board', x: 1.45, y: 0, z: 3.03, yaw: .15 },
     { species: 'potted_plant', x: 3.08, y: 0, z: 3.03 },
   ],
+  shop_koban: [
+    { species: 'potted_plant', x: -2.14, y: 0, z: 2.24 },
+  ],
 };
 
 export function tokyoShopPlan(layout: readonly TokyoPlacement[]): TokyoShop[] {
@@ -48,7 +53,7 @@ export function tokyoShopPlan(layout: readonly TokyoPlacement[]): TokyoShop[] {
   return [-1, 1].flatMap((side, offset) => {
     return rows.filter(item => Math.sign(item.lateral) === side).map((replaces, index) => {
       const { piece: _, ...plot } = replaces;
-      const piece = TOKYO_SHOP_PIECES[(index + offset * 3) % TOKYO_SHOP_PIECES.length]!;
+      const piece = side < 0 && replaces.at === TOKYO_KOBAN_AT ? 'shop_koban' : SHOP_CYCLE[(index + offset * 3) % SHOP_CYCLE.length]!;
       return { ...plot, piece, replaces };
     });
   });

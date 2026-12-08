@@ -22,12 +22,12 @@ animated element.
 - **Guard for each new animated element:** a test that steps the scene (or the pure time function)
   through the countdown and asserts the element has moved, plus the hand-off frame at GO.
 
-## Known gaps when this rule was written (read from the code, not yet measured in the browser)
+## Tokyo regression coverage
 
-- `src/main.js` drains no simulation steps while counting down (`drainSteps(…, countingDown ? 0 : dt)`), so
-  `race.elapsed` stays 0 until GO. Everything driven by `race.elapsed` is frozen until then, Tokyo's deck train
-  and bridged line trains (`tokyoTrainState`, `tokyoLineTrainCentre`) included. They need the time-source
-  change above, with their tests, before the rule holds on Tokyo.
-  Apply the same time-source change and test on other maps when an animation uses race time.
-- `src/world.js` already advances its own `motionDt` in the countdown; audit the other scene animations
-  (sky objects, per-map props) against this rule and list what is still gated.
+- `src/main.js` keeps the simulation stationary through the countdown and passes its remaining time as a
+  negative scene offset. The Tokyo deck train, bridged trains, street signals and ambient motion sample
+  that scene time. At GO the scene and simulation share the same race time and the rail collision stays
+  aligned with the visible train.
+- `tests/tokyo-countdown-browser.spec.js` measures the first submitted grid frame, motion through the count,
+  the stationary player and race clock, and continuity at GO. `tests/frame-pacing.test.js` covers pause and
+  resume and Free Drive's skipped countdown.

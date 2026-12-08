@@ -32,7 +32,7 @@ import { equippedCar, loadCarPaint, saveCarPaint } from './car-catalog.ts';
 import { createPerfOverlay } from './perf-overlay.ts';
 import { setupFpsUI } from './fps-ui.ts';
 import { createRenderDemand, setupRenderLifecycle } from './render-lifecycle.ts';
-import { advanceCountdown, drainSteps, skipsCountdown, SIM_STEP } from './frame-pacing.ts';
+import { advanceCountdown, countdownSceneOffset, drainSteps, skipsCountdown, SIM_STEP } from './frame-pacing.ts';
 import { captureRaceMotion } from './vehicle-render-motion.js';
 import { createStuntRun, stuntHeatContinues, stuntHeatLimit } from './stunt-attack.ts';
 import { trackPressedButtons } from './pressed-buttons.ts';
@@ -546,7 +546,7 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
       const renderStarted = performance.now();
       renderMotion.alpha = Math.max(0, Math.min(1, accumulator / SIM_STEP));
       try {
-        drawn = world.render(race, fps.takeElapsed(), race.phase === 'ready' ? now / 1000 : 0, input, presentationState, ghost && ghostAt(ghost, race.elapsed), renderMotion);
+        drawn = world.render(race, fps.takeElapsed(), race.phase === 'ready' ? now / 1000 : countdownSceneOffset(race, pausedPhase), input, presentationState, ghost && ghostAt(ghost, race.elapsed), renderMotion);
       } catch (error) {
         if (!startup.waitingForFrame) throw error;
         startup.fail('renderer'); cancelAnimationFrame(animationId);

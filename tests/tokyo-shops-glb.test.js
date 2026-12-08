@@ -2,12 +2,29 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { Vector3 } from 'three';
+import { Box3, Vector3 } from 'three';
 import { glbJson, parseGlb } from '../scripts/assets/check-glb.mjs';
 import { TOKYO_CLASH_TOLERANCE } from '../src/tokyo-clash.ts';
 import { TOKYO_SHOP_FRONT_REACH, TOKYO_SHOP_PIECES } from '../src/tokyo-shops-plan.ts';
 
 const url = new URL('../public/models/tokyo-shops/tokyo-shops.glb', import.meta.url);
+
+test('Koban has compact geometry and an emissive entrance at both shop LODs', async () => {
+  const { scene } = await parseGlb(readFileSync(url));
+  for (const name of ['shop_koban', 'shop_koban_lod1']) {
+    const root = scene.getObjectByName(name);
+    assert.ok(root, name);
+    const bounds = new Box3().setFromObject(root).getSize(new Vector3());
+    assert.ok(bounds.x < 6 && bounds.y < 4 && bounds.z < 5, `${name}: ${bounds.toArray()}`);
+    let litEntrance = false;
+    root.traverse(mesh => {
+      if (!mesh.isMesh || mesh.material.name !== 'Shop glow') return;
+      const light = new Box3().setFromObject(mesh);
+      litEntrance = light.min.y < 1.5 && light.max.y > 2.2;
+    });
+    assert.ok(litEntrance, name);
+  }
+});
 
 test('Tokyo shops GLB preserves all pivots, material roles, LOD budgets and the replaced house envelopes', async () => {
   const bytes = readFileSync(url);

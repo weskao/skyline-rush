@@ -51,3 +51,25 @@ test('a partial shop GLB keeps the houses, then the valid kit swaps LODs and rel
   assert.equal(shops.root.children.length, 0);
   assert.deepEqual(disposed.sort(), ['glow', 'instance']);
 });
+
+test('konbini lights vary gently through GO on both LODs, while other shops stay steady', async () => {
+  const { scene } = await parseGlb(readFileSync(new URL('../public/' + filename, import.meta.url)));
+  const shops = createTokyoShops(tokyoLayout(), createTokyoPlacer());
+  shops.attach(scene);
+  shops.stream(500, 900, 'high');
+  const glow = name => shops.root.children.find(mesh => mesh.name === name && mesh.material.name === 'Shop glow').material;
+  const konbini = glow('shop_konbini'), medium = glow('shop_konbini_lod1'), ramen = glow('shop_ramen');
+  const base = konbini.color.r, steady = ramen.color.r;
+  shops.ambience(-2, false);
+  assert.notEqual(konbini.color.r, base);
+  assert.ok(Math.abs(konbini.color.r / base - 1) < .05);
+  assert.equal(konbini.color.r, medium.color.r);
+  shops.ambience(-.0001, false);
+  const last = konbini.color.r;
+  shops.ambience(0, false);
+  assert.ok(Math.abs(konbini.color.r - last) < .001);
+  assert.equal(ramen.color.r, steady);
+  shops.ambience(1, true);
+  assert.equal(konbini.color.r, base);
+  shops.detach();
+});

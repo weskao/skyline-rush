@@ -134,3 +134,57 @@ test('the Tokyo layer carries the props: drawn with the kit, hidden without it, 
   assert.equal(drawn(layer), 0);
   assert.equal(layer.root.children.some(child => child.isInstancedMesh), false);
 });
+
+for (const node of TOKYO_STALLS) test(`${node}: only hanging parts and steam move through GO`, async () => {
+  const planItem = stalls.find(item => item.node === node);
+  const layer = createTokyoYatai(() => [planItem]);
+  layer.attach(await load());
+  layer.show(true);
+  layer.stream(planItem.at, 'high', -1);
+  const fixtures = instanced(layer).filter(mesh => mesh.visible && mesh.name.startsWith(node));
+  const lantern = fixtures.find(mesh => mesh.name.includes(':lantern'));
+  const cloth = fixtures.find(mesh => mesh.name.includes(':noren'));
+  const body = fixtures.find(mesh => mesh.name === node);
+  const steam = instanced(layer).find(mesh => mesh.name === 'Tokyo yatai steam');
+  assert.ok(lantern && cloth && body && steam?.visible);
+  const matrices = () => [lantern, cloth, body, steam].map(mesh => {
+    const matrix = new Matrix4();
+    mesh.getMatrixAt(0, matrix);
+    return [...matrix.elements];
+  });
+  const before = matrices();
+  layer.stream(planItem.at, 'high', -.5);
+  const during = matrices();
+  for (const index of [0, 1, 3]) assert.notDeepEqual(during[index], before[index]);
+  assert.deepEqual(during[2], before[2]);
+  layer.stream(planItem.at, 'high', -.0001);
+  const last = matrices();
+  layer.stream(planItem.at, 'high', 0);
+  for (const [index, matrix] of matrices().entries())
+    assert.ok(Math.max(...matrix.map((value, j) => Math.abs(value - last[index][j]))) < .001);
+  layer.stream(planItem.at, 'high', 1, true);
+  assert.equal(steam.visible, false);
+  const calm = matrices();
+  layer.stream(planItem.at, 'high', 2, true);
+  assert.deepEqual(matrices(), calm);
+  layer.detach();
+});
+
+test('vending light changes gently on the scene clock without pulsing the lanterns', async () => {
+  const machine = plan.find(item => item.node === 'vending_machine');
+  const layer = await ready();
+  const range = () => instanced(layer).filter(mesh => mesh.material instanceof MeshBasicMaterial);
+  layer.stream(machine.at, 'high', -1);
+  const vending = range().find(mesh => mesh.name === 'vending_machine');
+  const lantern = range().find(mesh => mesh.name === 'paper_lantern');
+  const initial = vending.material.color.r, steady = lantern.material.color.r;
+  layer.stream(machine.at, 'high', 0);
+  assert.notEqual(vending.material.color.r, initial);
+  assert.ok(Math.abs(vending.material.color.r / initial - 1) < .05);
+  assert.equal(lantern.material.color.r, steady);
+  layer.stream(machine.at, 'high', 1, true);
+  const calm = vending.material.color.r;
+  layer.stream(machine.at, 'high', 2, true);
+  assert.equal(vending.material.color.r, calm);
+  layer.detach();
+});

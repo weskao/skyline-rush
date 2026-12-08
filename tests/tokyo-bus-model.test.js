@@ -97,6 +97,16 @@ for (const [lod, url] of Object.entries(LODS)) {
     assert.equal(bounds.destination, '渋谷駅');
   });
 
+  test(`${lod}: warm passenger windows and independent direction indicators`, () => {
+    const cabin = scene.getObjectByName('cabin_windows');
+    assert.ok(cabin?.material.emissive.r > cabin?.material.emissive.g && cabin?.material.emissive.g > cabin?.material.emissive.b);
+    assert.ok(cabin.material.emissive.r * cabin.material.emissiveIntensity < 0.5);
+    const left = scene.getObjectByName('turn_signal_l'), right = scene.getObjectByName('turn_signal_r');
+    assert.ok(left?.isMesh && right?.isMesh);
+    assert.ok(new Box3().setFromObject(left).max.x < 0);
+    assert.ok(new Box3().setFromObject(right).min.x > 0);
+  });
+
   test(`${lod}: untextured, single-sided, opaque materials (no new shader program in an instanced pool)`, () => {
     assert.equal(json.textures, undefined);
     assert.equal(json.images, undefined);

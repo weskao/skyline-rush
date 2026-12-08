@@ -41,6 +41,17 @@ test('the row cycles every shop type and neighbours on one side never match', ()
   assert.notEqual(first(-1), first(1));
 });
 
+test('one Koban anchors the first side-street corner on Medium and High', () => {
+  const policeBoxes = shops.filter(shop => shop.piece === 'shop_koban');
+  assert.equal(policeBoxes.length, 1);
+  const [koban] = policeBoxes;
+  const [mouth] = TOKYO_SIDE_STREETS;
+  const halfWidth = 4.3 * (koban.scale?.[0] ?? 1);
+  assert.equal(Math.sign(koban.lateral), mouth.side);
+  assert.ok(koban.at - halfWidth > mouth.to && koban.at - mouth.to <= 20);
+  assert.equal(koban.highOnly, undefined);
+});
+
 test('shops leave the road, the pavement edge, the shortcuts and the side-street mouths clear', () => {
   for (const shop of shops) {
     assert.ok(clearsTokyoShortcuts({ ...shop, piece: shop.replaces.piece }), `shortcut at ${shop.at}`);

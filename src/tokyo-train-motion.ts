@@ -28,7 +28,7 @@ function pass(seed: number, k: number) {
 
 /** The train at race time `time`: head (leading end), tail and signed speed, or null while the line is empty. */
 export function tokyoTrainState(seed: number, time: number, out?: TokyoTrainState): TokyoTrainState | null {
-  if (!Number.isFinite(time) || time < 0) return null;
+  if (!Number.isFinite(time)) return null;
   pass(seed, Math.floor(time / SLOT));
   const run = time - memoStart;
   if (run < 0 || run >= TOKYO_TRAIN_PASS) return null;

@@ -51,3 +51,11 @@ export function assignTrafficVehicles(race: TrafficRace): void {
     if (kind) { car.kind = kind.id; car.body = kind.body; }
   });
 }
+
+/** Project the frozen Tokyo traffic poses back on their lanes. The extrapolation reaches the exact grid pose at GO. */
+export function tokyoTrafficPreRoll<T extends { distance: number }>(
+  car: { speed: number }, pose: T, time: number, out: Partial<T>,
+): T {
+  if (time >= 0) return pose;
+  return Object.assign(out, pose, { distance: pose.distance + car.speed * Math.max(-3, time) });
+}

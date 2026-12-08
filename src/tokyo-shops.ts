@@ -24,12 +24,13 @@ export function createTokyoShops(layout: readonly TokyoPlacement[], place: Retur
   const pools = new Map<TokyoShop['piece'], readonly [Pool, Pool]>();
   const poses = new Map<TokyoShop, Matrix4>();
   const lamps = new Map<MeshStandardMaterial, MeshBasicMaterial>();
+  const konbini = new Map<MeshStandardMaterial, MeshBasicMaterial>();
   const dummy = new Object3D(), merged = new Matrix4();
   let daylit = false;
   let quality = '';
 
-  function updateGlow(source: MeshStandardMaterial, lamp: MeshBasicMaterial) {
-    lamp.color.copy(source.emissive).multiplyScalar(source.emissiveIntensity * tokyoLampGain(source.name, daylit));
+  function updateGlow(source: MeshStandardMaterial, lamp: MeshBasicMaterial, gain = 1) {
+    lamp.color.copy(source.emissive).multiplyScalar(source.emissiveIntensity * tokyoLampGain(source.name, daylit) * gain);
   }
 
   function attach(source: Object3D): void {
@@ -53,11 +54,12 @@ export function createTokyoShops(layout: readonly TokyoPlacement[], place: Retur
     const makePool = (name: string, sources: ShopMesh[], capacity: number): Pool => ({
       matrices: sources.map(mesh => mesh.matrixWorld.clone()),
       meshes: sources.map(mesh => {
-        let material = lamps.get(mesh.material);
+        const materials = name.startsWith('shop_konbini') ? konbini : lamps;
+        let material = materials.get(mesh.material);
         if (!material && mesh.material.name === 'Shop glow') {
           material = new MeshBasicMaterial({ name: mesh.material.name, vertexColors: true });
           updateGlow(mesh.material, material);
-          lamps.set(mesh.material, material);
+          materials.set(mesh.material, material);
         }
         const instance = new InstancedMesh(mesh.geometry, material ?? mesh.material, capacity);
         instance.name = name;
@@ -82,7 +84,9 @@ export function createTokyoShops(layout: readonly TokyoPlacement[], place: Retur
     for (const mesh of root.children as InstancedMesh[]) mesh.dispose();
     root.clear();
     for (const material of lamps.values()) material.dispose();
+    for (const material of konbini.values()) material.dispose();
     lamps.clear();
+    konbini.clear();
     pools.clear();
     poses.clear();
   }
@@ -111,12 +115,18 @@ export function createTokyoShops(layout: readonly TokyoPlacement[], place: Retur
   }
 
   return {
-    root, attach, detach, stream,
+    root, plan, attach, detach, stream,
+    get attached() { return pools.size > 0; },
     replaces: (item: TokyoPlacement) => pools.size > 0 && quality !== 'low' && plots.has(item),
+    ambience(time: number, reducedMotion: boolean): void {
+      const gain = reducedMotion ? 1 : 1 + Math.sin(time * 2.1) * .016 + Math.sin(time * 5.2) * .004;
+      for (const [source, lamp] of konbini) updateGlow(source, lamp, gain);
+    },
     light(sunny: boolean): void {
       if (daylit === sunny) return;
       daylit = sunny;
       for (const [source, lamp] of lamps) updateGlow(source, lamp);
+      for (const [source, lamp] of konbini) updateGlow(source, lamp);
     },
   };
 }

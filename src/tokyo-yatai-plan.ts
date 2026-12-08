@@ -8,14 +8,29 @@ import { blocksTokyoShortcut } from './tokyo-shortcuts.ts';
 import { tokyoLayout } from './tokyo-clearance.ts';
 import { TOKYO_FOOTPRINTS } from './tokyo-footprints.ts';
 import { createClashIndex, footprintBoxes, placedSlabs, type LocalBox } from './tokyo-clash.ts';
-import type { TokyoPlacement } from './tokyo-layout.ts';
+import { TOKYO_SIDE_STREETS, type TokyoPlacement } from './tokyo-layout.ts';
 import { seededRng } from './rng.ts';
 import { TOKYO_STALL_FAR } from './tokyo-yatai-manifest.ts';
 import { tokyoStreamedSlabs } from './tokyo-yatai-streamed.ts';
+import { tokyoShopAttachments, type TokyoShop } from './tokyo-shops-plan.ts';
 
 export interface YataiItem {
   node: string; at: number; lateral: number; yaw: number; height?: number;
   scale: readonly [number, number, number]; far?: string; host?: TokyoPlacement;
+  shop?: TokyoShop; alley?: true;
+}
+
+/** Reuse the vendors' mounted fixtures in the authored storefront sockets. */
+export function tokyoStreetLifePlan(shops: readonly TokyoShop[]): YataiItem[] {
+  const plan = [...tokyoYataiPlan()];
+  for (const shop of shops) {
+    if (shop.piece !== 'shop_izakaya' && shop.piece !== 'shop_konbini') continue;
+    for (const point of tokyoShopAttachments(shop)) {
+      const node = point.species === 'lantern' ? 'paper_lantern' : point.species === 'noren' ? 'noren_curtain_short' : point.species;
+      plan.push({ ...point, node, scale: [1, 1, 1], shop });
+    }
+  }
+  return plan.sort((a, b) => a.at - b.at);
 }
 
 /** Road distances (m) with no vendor props: the crossing and tunnel, the worksite and plaza, the rail line, station and boost tunnels. */
@@ -51,14 +66,21 @@ function buildPlan(): YataiItem[] {
   for (const slabs of tokyoStreamedSlabs(RACE_TRACKS.tokyo.length)) index.add(slabs, null);
 
   function accept(item: YataiItem, reach: number): boolean {
-    if (spanOf(item.at) || item.at < START || item.at > RACE_TRACKS.tokyo.length - FINISH) return false;
+    if ((!item.alley && spanOf(item.at)) || item.at < START || item.at > RACE_TRACKS.tokyo.length - FINISH) return false;
     const [x, z] = road.point(item.at, item.lateral);
     if (blocksTokyoShortcut(x, z, reach)) return false;
     const slabs = placedSlabs(item, TOKYO_YATAI_BOXES[item.node]!);
-    if (index.clash(slabs, owner => owner !== null && owner === item.host)) return false;
+    if (index.clash(slabs, owner => owner !== null && owner === item.host) !== undefined) return false;
     index.add(slabs, item);
     items.push(item);
     return true;
+  }
+
+  // The canopy shelters each stall at the near edge of its side street, short of the parked vehicles farther in.
+  for (const [index, node] of (['yatai_ramen', 'yatai_oden'] as const).entries()) {
+    const { to, side } = TOKYO_SIDE_STREETS[index]!;
+    accept({ node, at: to - (index === 0 ? 2 : 4), lateral: side * 16.5, yaw: 0, height: -.12,
+      scale: [1, 1, 1], far: TOKYO_STALL_FAR[node]!, alley: true }, 3);
   }
 
   // Stalls along the pavement, alternating ramen and oden, with the small props that gather round them.

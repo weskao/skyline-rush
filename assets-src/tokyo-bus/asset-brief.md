@@ -34,7 +34,7 @@ One unit is one metre. The GLBs use +Y up, −Z forward and a ground-centre pivo
 | Front axle Z, rear axle Z | −2.36 / +2.86 |
 | Tyre bottom Y | 0.02 |
 
-The mirrors project 0.34 m ahead of the nose. Collision uses the 5.0 m hull front.
+The mirrors project 0.34 m ahead of the nose. Placement clearance accounts for mirrors and bumpers beyond the 5.0 m hull front.
 
 ## PROPORTIONS
 
@@ -62,14 +62,14 @@ The following reference-derived targets use the calibrated left and front elevat
 | 1 | Rigid, separate `body` shell with cut wheel arches. |
 | 2 | Separate, rigid `livery`, `glass`, and `trim` meshes follow the shell. Front and centre left door leaves are merged into glass, with frames, window pillars, grille, and mirrors in trim. The doors and mirrors are fixed. |
 | 3 | Rigid `roof_unit` and `roof_grilles` attach above the shell. |
-| 4 | Separate fixed `headlamp`, `tail_light`, `turn_signals`, `destination_front`, and `destination_rear` meshes attach to the front or rear face. |
+| 4 | Fixed `headlamp`, `tail_light`, `destination_front`, and `destination_rear` meshes attach to the front or rear face. The `turn_signals` group contains independently controlled left and right meshes. |
 | 5 | Four separate tyres sit at the axle offsets. Rim and nut meshes attach to the wheel spin pivots. |
 | 6 | Empty wing contract nodes and separate fixed thruster, fan, and rear-nozzle meshes complete the rig hierarchy. |
 
 ## SILHOUETTE
 
 - Long, low-floor slab with softened roof corners and two prominent wheel arches.
-- Wide opaque window band with two tall passenger doors on the left.
+- Warm window band with seat-back silhouettes and two tall passenger doors on the left.
 - Raised roof A/C pod and forward stalk mirrors.
 - Green flank sweep and orange destination panels at both ends.
 
@@ -79,6 +79,7 @@ The following reference-derived targets use the calibrated left and front elevat
 | --- | --- |
 | `bus_paint`, `bus_livery` | Cream-white shell and dark green stripes, roughness 0.32, clear-coated in the GLBs. |
 | `bus_glass` | Opaque near-black glass, roughness 0.08, clear-coated in the GLBs. |
+| `bus_cabin` | Opaque warm emissive side-window panels behind silhouette trim. |
 | `bus_trim`, `bus_tire`, `bus_rim` | Black trim, dark rubber, and metallic grey rims, roughness 0.50, 0.82, and 0.34 respectively. |
 | `bus_led`, `bus_lamp`, `bus_light` | Amber display and indicators, warm-white headlamps, and red tail lamps. Glyph outlines come from Blender's bundled Noto Sans CJK Regular (SIL OFL) and ship as geometry. |
 | `bus_fan`, `bus_nozzle` | Flight hardware, blue-grey and dark metallic grey, roughness 0.45 and 0.26. |
@@ -87,12 +88,12 @@ The source uses clean, untextured surfaces. The instanced traffic bake uses plai
 
 ## ARTICULATION
 
-The playable-car binding contract in `src/garage-model-rig.ts` is preserved. `body`, `wheel_fl`, `wheel_fr`, `wheel_rl`, and `wheel_rr` use the existing rig names. Each wheel has an `_axle` offset and a named `_spin` pivot. `wing`, `wing_blade`, `wing_tip_l`, `wing_tip_r`, and `wing_rams` are empty contract nodes. `lift_fans`, `lift_fan_01`–`04`, `thruster_01`–`04`, and `nozzle_rear_01`–`04` carry future playable-car hardware, which the traffic bake omits. Lamp and material names retain the rig suffixes, including `headlamp`, `tail_light`, `bus_paint`, and `bus_light`. Traffic uses a rigid baked pose without animation.
+The playable-car binding contract in `src/garage-model-rig.ts` is preserved. `body`, `wheel_fl`, `wheel_fr`, `wheel_rl`, and `wheel_rr` use the existing rig names. Each wheel has an `_axle` offset and a named `_spin` pivot. `wing`, `wing_blade`, `wing_tip_l`, `wing_tip_r`, and `wing_rams` are empty contract nodes. `lift_fans`, `lift_fan_01`–`04`, `thruster_01`–`04`, and `nozzle_rear_01`–`04` carry future playable-car hardware, which the traffic bake omits. Lamp and material names retain the rig suffixes, including `headlamp`, `tail_light`, `bus_paint`, and `bus_light`. Tokyo's decorative stage spins the mounted wheels, gently pitches and lifts the shell, and signals independently of the steady route display.
 
 ## INFERRED
 
-The AI turnaround supplies proportions and details. The real-bus scale prior reconciles the views, and the resulting dimensions describe this asset. Lens estimates, tyre and arch clearances, corner radii, and mirror standoff are modelling choices. The flight hardware follows the game's car rig. The source images show interiors through glass. The delivered model uses opaque windows and omits the interior.
+The AI turnaround supplies proportions and details. The real-bus scale prior reconciles the views, and the resulting dimensions describe this asset. Lens estimates, tyre and arch clearances, corner radii, and mirror standoff are modelling choices. The flight hardware follows the game's car rig. The source images show interiors through glass. The opaque window band renders the cabin glow and interior silhouettes in the existing forward render pass.
 
 ## TARGET
 
-Three.js, Meshopt-compressed GLB. The traffic asset uses a project budget of 6,000 triangles and 120,000 bytes per export, with zero texture bytes. Medium through Ultra use the 4,896-triangle full model. Low uses the 3,730-triangle LOD. The race uses the shared chase camera. A 3.296 m bus 25 m away at a 60° vertical field of view spans about 100 px in a 900 px frame on level ground, as an illustrative projection.
+Three.js, Meshopt-compressed GLB. The traffic asset uses a project budget of 6,000 triangles and 120,000 bytes per export, with zero texture bytes. Medium through Ultra use the 5,056-triangle full model. Low uses the 3,890-triangle LOD. The normal race shows one decorative bus moving in Tokyo's left side street, outside the playable road and physical traffic. A 3.296 m bus 25 m away at a 60° vertical field of view spans about 100 px in a 900 px frame on level ground, as an illustrative projection.

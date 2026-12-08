@@ -83,8 +83,9 @@ function schedule(seed: number) {
 /** Lateral (m from the road centre) of the line's train centre at race time `time`; NaN while the line is empty. */
 export function tokyoLineTrainCentre(row: TokyoRailBridge, seed: number, time: number): number {
   schedule(seed);
-  const i = row.index * 4, run = (time + plan[i]!) % plan[i + 1]!;
-  if (!(run >= 0) || run >= plan[i + 2]!) return Number.NaN;
+  const i = row.index * 4, slot = plan[i + 1]!, remainder = (time + plan[i]!) % slot;
+  const run = remainder < 0 ? remainder + slot : remainder;
+  if (!Number.isFinite(run) || run >= plan[i + 2]!) return Number.NaN;
   return plan[i + 3]! > 0 ? row.lo - row.half + TOKYO_LINE_SPEED * run : row.hi + row.half - TOKYO_LINE_SPEED * run;
 }
 /** Signed lateral speed of the line's train (m/s). */

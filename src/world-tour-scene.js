@@ -94,7 +94,7 @@ export function roadObstacles(id){
 }
 
 export const endlessRoadObstacles=createEndlessObstacleWindow(WORLD_THEMES,landmarkSafePlan,solidParts,SCENERY_CHUNK_METRES);
-export function createWorldTourScene(scene){
+export function createWorldTourScene(scene,vehicles){
   const group=new THREE.Group();group.name='World Tour authored scenery';group.visible=false;scene.add(skipHiddenMatrixWork(group));
   const roadEnvironment = scene.environment;
   const geometry=roadRibbon(ROWS);
@@ -142,7 +142,7 @@ export function createWorldTourScene(scene){
     tokyo?.root.removeFromParent();
     tokyo = null;
   }
-  const kit=createSceneryKit(),tunnelKit=createTunnelKit(kit),chunks=new Map(),motion=createWorldTourMotion(kit,group,sceneryLayer);
+  const kit=createSceneryKit(),tunnelKit=createTunnelKit(kit),chunks=new Map(),motion=createWorldTourMotion(kit,group,sceneryLayer,vehicles);
   let sceneryTrack=null,sceneryDetail=null,rack=null,pooled=null,detailBlocks=null; // detailBlocks: one per chunk set, it keeps the neighbourhood plans
   function releaseChunk(node){
     node.traverse(object=>{
@@ -286,9 +286,9 @@ export function createWorldTourScene(scene){
         tokyo.attach(source, part);
         group.add(tokyo.root);
       },
-      detachKit: detachTokyo, infra: motion.infra, // the street infrastructure's GLB (tokyo-street-infra.ts)
+      detachKit: detachTokyo, infra: motion.infra, traffic: motion.traffic,
       show(on, sunny) {
-        if (!tokyo) return;
+        motion.koban.light(sunny); if (!tokyo) return;
         const previous = tokyo.active;
         tokyo.show(on, sunny);
         if (previous !== tokyo.active) { clearChunks(); cachedOrigin = null; }
@@ -321,8 +321,8 @@ export function createWorldTourScene(scene){
         branchRoad.group.position.copy(sceneryLayer.position);
       }
       streamScenery(id,distance,quality,sections);
-      motion.update(id,distance,quality,time,reducedMotion,endless,!!tokyo?.active,seed);
-      if (tokyo?.active) { tokyo.root.position.copy(sceneryLayer.position); tokyo.stream(distance,quality,time,seed); }
+      motion.update(id,distance,quality,time,reducedMotion,endless,!!tokyo?.active,seed,tokyo?.hasKoban);
+      if (tokyo?.active) { tokyo.root.position.copy(sceneryLayer.position); tokyo.stream(distance,quality,time,seed,reducedMotion); }
       const tunnel=sections.find(s=>s.type==='boost-tunnel' && Math.abs(distance-(s.from+s.to)/2)<(id==='tokyo'?1300:1500));
       const rebuild=cachedOrigin!==origin||cachedQuality!==quality||cachedTunnel!==tunnel?.from;
       if(rebuild){

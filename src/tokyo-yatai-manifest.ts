@@ -16,10 +16,10 @@ export const TOKYO_YATAI_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/tokyo-yatai/tokyo-yatai.blend',
     script: 'assets-src/tokyo-yatai/build.py',
-    masterSha256: 'e6d00a25676e3a819587a92925669568c92c383f1a75d5cf6829a213aa6a555d',
-    scriptSha256: 'faa26d5f3e06093fbc39d61283557e206c93bc6d9f9c079955473f6b43996254',
+    masterSha256: 'f37868f55c7decea84c415df8ca49bac363666432a7241fd77153861e2d37ca3',
+    scriptSha256: '26293c8e8d0e61b2c8a98ebcee93f3003f614a383893236c2aa4e9b46ebb59cf',
   },
-  glb: { sha256: '57facb4fe0aee7c3bde7699c958cafdde9a3d77b64ee91f8f9acd58f10c318d0', bytes: 82_192 },
+  glb: { sha256: '6a5f1546027fb9736284e0dcee4ab32926f97a2621696ee5b3cd06cc0c066d6b', bytes: 89_040 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.2.3',

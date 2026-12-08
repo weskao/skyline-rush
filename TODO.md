@@ -1,5 +1,11 @@
 # 東京夜行 — Tokyo Afterdark 3D course
 
+## Tokyo street-life integration audit
+
+- [ ] Verify countdown scenery motion through GO with an unchanged race clock, grid and rail collision envelope.
+- [ ] Verify all ten asset IDs, background traffic clearance, fallback handling, WebGL appearance and performance.
+- [ ] Review exact-commit full CI and physical-device acceptance after the local handoff.
+
 ## 東京夜行 · 街景、細部物件與專屬交通車建模待辦（2026-12-07）
 
 本節以新增的近照／造型圖為實作依據，先對照現有 Blender kit、程序式物件與各畫質配置，重用既有模型；只補足差異，避免重複建模。所有圖均為概念參考，非實測工程圖；不得據此改動已確認的道路路線、碰撞淨距或捷徑。參考圖完成不等同於模型、遊戲整合或驗收完成。

@@ -1,4 +1,6 @@
 // Render-only positions between fixed 60 Hz physics steps; simulation and collisions stay authoritative.
+import { tokyoTrafficPreRoll } from './tokyo-traffic-vehicles.ts';
+
 const FIELDS = ['distance', 'x', 'altitude', 'speed', 'steering', 'verticalSpeed'];
 
 function capture(car, out = {}) {
@@ -39,6 +41,18 @@ export function smoothDriftYaw(yaw, drift, dt) {
 export function poseFor(mesh, car, previous, alpha) {
   if (!previous || alpha >= 1 || previous.tokyoShortcut !== car.tokyoShortcut || (car.recovery?.reseated && !previous.reseated)) return car;
   return interpolateMotion(car, previous, alpha, mesh.userData.renderMotion ??= {});
+}
+
+export function renderTraffic(updateCar, meshes, race, distance, center, time, dt, previous, alpha, reducedMotion) {
+  const preRoll = race.trackId === 'tokyo' && !race.endless && !reducedMotion && time < 0;
+  for (let i = 0; i < meshes.length; i++) {
+    const mesh = meshes[i], car = race.traffic[i];
+    mesh.visible = !!car;
+    if (!car) continue;
+    const base = poseFor(mesh, car, previous?.[i], alpha);
+    const pose = preRoll ? tokyoTrafficPreRoll(car, base, time, mesh.userData.trafficPreRoll ??= {}) : base;
+    updateCar(mesh, car, distance, center, time, dt, false, undefined, pose);
+  }
 }
 
 // NITRO/BOOST ignition squat (presentation only): the nose lifts SQUAT_PITCH radians (about 2 degrees) at a full squat share.
