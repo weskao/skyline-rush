@@ -16,6 +16,7 @@ for (const [width, height, touch, locale] of [[1440,900,false,'en'], [390,844,tr
       await page.addInitScript(locale => {
         localStorage.setItem('skyline-rush-locale', locale);
         localStorage.setItem('skyline-rush-music', 'off');
+        localStorage.setItem('skyline-rush-auto', 'off');
       }, locale);
       await gotoHome(page);
       await toggleSettingsSection(page, 'driving');
