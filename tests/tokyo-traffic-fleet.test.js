@@ -147,12 +147,20 @@ test('Medium renders distant Tokyo taxis with the shipped low LOD while keeping 
     render('medium');
     assert.equal(at(close), detailed);
     const budget = at(far);
-    assert.ok(budget > detailed * .5 && budget < detailed * .75, 'only distant taxis reduce their triangle count');
+    const distantMeshes = drawnOf(fleet, 'tokyo-taxi-low');
+    assert.ok(budget > 0 && budget <= 5600, `the opening traffic budget needs at most 5600 triangles per distant taxi, got ${budget}`);
+    assert.ok(distantMeshes.some(mesh => mesh.material.name === 'taxi_rim'), 'hubcaps keep a bright wheel centre');
+    assert.ok(distantMeshes.some(mesh => mesh.material.name === 'taxi_sign' && isLightSource(mesh)), 'the roof sign is still lit');
+    const distantWheels = boxOf(distantMeshes.filter(mesh => mesh.material.name === 'taxi_tire'));
     render('low');
     await fleet.settled();
     render('low');
-    assert.equal(at(close), budget);
-    assert.equal(at(far), budget);
+    assert.ok(at(close) > budget, 'Low keeps the regular low asset for close traffic');
+    assert.equal(at(far), at(close));
+    const lowWheels = boxOf(drawnOf(fleet, 'tokyo-taxi').filter(mesh => mesh.material.name === 'taxi_tire'));
+    for (const end of ['min', 'max']) for (const axis of ['x', 'y', 'z']) {
+      near(distantWheels[end][axis], lowWheels[end][axis], .001, 'distant tyres keep the original wheel stance');
+    }
     assert.deepEqual(source.calls.sort(), ['models/tokyo-taxi/tokyo-taxi-low.glb', 'models/tokyo-taxi/tokyo-taxi.glb']);
   } finally { fleet.dispose(); }
 });

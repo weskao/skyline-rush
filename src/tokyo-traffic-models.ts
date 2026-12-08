@@ -78,16 +78,28 @@ function busMount(name: string, inherited?: Mount): Mount | undefined {
   return inherited;
 }
 
+function distantTire(shape: THREE.BufferGeometry): THREE.BufferGeometry {
+  shape.computeBoundingBox();
+  const size = shape.boundingBox!.getSize(new THREE.Vector3());
+  const centre = shape.boundingBox!.getCenter(new THREE.Vector3());
+  shape.dispose();
+  return new THREE.CylinderGeometry(.5, .5, 1, 12).rotateZ(Math.PI / 2)
+    .scale(size.x, size.y, size.z).translate(centre.x, centre.y, centre.z);
+}
+
 /** Merge by material within each of the bus's independently animated mounts. */
-function bake(scene: THREE.Object3D, bus: boolean): Look | null {
+function bake(scene: THREE.Object3D, bus: boolean, distant: boolean): Look | null {
   type Group = { source: THREE.MeshStandardMaterial; shapes: THREE.BufferGeometry[]; mount?: Mount };
   const groups = new Map<string, Group>(), look: Look = { lit: [], lamp: [] };
   const visit = (object: THREE.Object3D, inherited?: Mount): void => {
     if (FLIGHT.test(object.name)) return;
+    const wheel = distant && object.name.startsWith('wheel_');
+    if (wheel && /_(rim|vents)$/.test(object.name)) return;
     const mount = bus ? busMount(object.name, inherited) : undefined;
     const mesh = object as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
     if (mesh.isMesh) {
-      const shape = plainGeometry(mesh);
+      const original = plainGeometry(mesh);
+      const shape = wheel && object.name.endsWith('_tire') ? distantTire(original) : original;
       for (const name of Object.keys(shape.attributes)) if (name !== 'position' && name !== 'normal') shape.deleteAttribute(name);
       const key = mesh.material.uuid + mount;
       if (!groups.has(key)) groups.set(key, { source: mesh.material, shapes: [], mount });
@@ -149,21 +161,21 @@ export function createTrafficVehiclePool(parent: THREE.Object3D, capacity: numbe
     revision++;
   }
 
-  async function load(vehicle: TrafficVehicle, wantLow: boolean): Promise<Look | null> {
+  async function load({ vehicle, slot }: State, wantLow: boolean): Promise<Look | null> {
     const baseUrl = options.baseUrl ?? import.meta.env?.BASE_URL ?? '/';
     cache ??= import('./asset-model-loader.ts').then(({ createModelCache }) => createModelCache({
       baseUrl, ...(options.fetch && { fetch: options.fetch }), retainReleasedModels: () => true,
     }));
     const result = await (await cache).load(vehicle.id, { signal: abort.signal, quality: wantLow ? 'low' : 'high' });
     if (result.kind !== 'model') return null;
-    try { return bake(result.instance(), vehicle.id === 'tokyo-bus'); } finally { result.release(); }
+    try { return bake(result.instance(), vehicle.id === 'tokyo-bus', slot === LOW_TAXI); } finally { result.release(); }
   }
 
   function request(state: State, wantLow: boolean): void {
     if (state.low === wantLow || abort.signal.aborted) return;
     const token = ++state.token;
     state.low = wantLow;
-    state.loading = load(state.vehicle, wantLow).then(look => {
+    state.loading = load(state, wantLow).then(look => {
       if (!look) return;
       if (token === state.token && !abort.signal.aborted) wear(state, look);
       else disposeLook(look);
