@@ -27,7 +27,11 @@ if (!['desktop','portrait','landscape'].includes(view) || !['medium','high'].inc
 if (output) await mkdir(output, { recursive: true });
 const software = process.env.ATLAS_SOFTWARE_WEBGL === '1';
 const launch = process.env.ATLAS_CHROMIUM ? { executablePath: process.env.ATLAS_CHROMIUM } : { channel: 'chrome' };
-const server = await createServer({ server: { host: '127.0.0.1', port: 0, watch: null, hmr: false } });
+// Prebundle only the fixture we navigate to; scanning unrelated test HTML can
+// trigger dependency reload loops on a clean authenticated verification checkout.
+const fixture = 'tests/fixtures/track-atlas-run.html';
+const server = await createServer({ optimizeDeps: { entries: [fixture] },
+  server: { host: '127.0.0.1', port: 0, watch: null, hmr: false } });
 let browser;
 try {
   await server.listen();
@@ -39,7 +43,7 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error' && message.text().startsWith('THREE.')) errors.push(message.text()); });
     try {
-      await page.goto(server.resolvedUrls.local[0] + 'tests/fixtures/track-atlas-run.html');
+      await page.goto(server.resolvedUrls.local[0] + fixture);
       // A fresh Vite optimization can reload the first page before its module is ready.
       try { await page.waitForFunction(() => window.atlasReady,{},{timeout:45000}); }
       catch (error) {

@@ -3,6 +3,7 @@ import { createScenicWaterfall, updateScenicFlow } from '../scenic-flame.ts';
 import { makeMonsoonPatinaBox } from './monsoon-ruin-patina.ts';
 import { dressMonsoonEntry } from './monsoon-entry-dressing.ts';
 import { dressMonsoonRidge } from './monsoon-ridge-dressing.ts';
+import { makeMonsoonRain } from './monsoon-scene-rain.ts';
 import {
   MONSOON_RUINS_COURSE, MONSOON_RUNOUT, sampleMonsoonRoute, monsoonWetContact,
   monsoonTerrainOffset, monsoonTerrainHeight,
@@ -99,9 +100,10 @@ function terrainMesh(from: number, to: number, side: -1 | 1,
   mesh.receiveShadow = true;
   return mesh;
 }
+const jungleDensity=(metres:number,tier:Quality)=>Math.max(1,Math.round((tier==='low'?35:tier==='medium'?90:150)*metres/250));
 function makeForest(group: THREE.Group, from: number, to: number,
   tier: Quality, wood: THREE.Material, dark: THREE.Material, light: THREE.Material) {
-  const count = Math.max(1, Math.round((tier === 'low' ? 35 : tier === 'medium' ? 90 : 150) * (to - from) / 250));
+  const span=to-from, count=jungleDensity(span,tier);
   const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.75, 1.25, 1, 6), wood, count);
   const canopy = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), dark, count);
   const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), light, count);
@@ -125,12 +127,20 @@ function makeForest(group: THREE.Group, from: number, to: number,
     dummy.scale.multiplyScalar(.72);
     dummy.updateMatrix(); crown.setMatrixAt(i, dummy.matrix);
   }
-  for (const m of [trunk, canopy, crown]) {
+  const batches = [trunk, canopy, crown];
+  for (const m of batches) {
     m.name = 'monsoon-mixed-rainforest-canopy';
     m.instanceMatrix.needsUpdate = true;
     m.receiveShadow = true;
     group.add(m);
   }
+  let last=count;
+  return (active:Quality)=>{
+    const next=Math.min(count,jungleDensity(span,active));
+    if(next===last)return;
+    last=next;
+    for(const m of batches)m.count=next;
+  };
 }
 function makeLandmarks(group: THREE.Group, from: number, to: number,
   stone: THREE.Material, dark: THREE.Material, water: THREE.Material,
@@ -242,37 +252,6 @@ function makeVisibleObstacles(group: THREE.Group, from: number, to: number,
     }
   }
 }
-function makeRain(group: THREE.Group, from: number, to: number, tier: Quality) {
-  const max = Math.max(1, Math.round((tier === 'low' ? 120 : tier === 'medium' ? 210 : 320) * (to - from) / 250));
-  const data = new Float32Array(max * 6);
-  // Preserve the rain's world-space spawn points across frames; only falling Y animates.
-  const origins = Array.from({ length: max }, (_, i) => {
-    const s = from + (to - from) * seed(i * 7 + from);
-    return location(s, (seed(i * 11 + to) - .5) * 90);
-  });
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(data, 3));
-  const mesh = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({
-    color: '#b6d7dc', transparent: true, opacity: .21, depthWrite: false,
-  }));
-  mesh.name = 'monsoon-animated-rain';
-  mesh.frustumCulled = false;
-  group.add(mesh);
-  return (t: number, reducedMotion: boolean) => {
-    mesh.visible = !reducedMotion;
-    if (reducedMotion) return;
-    for (let i = 0; i < max; i++) {
-      const pos = origins[i];
-      const y = (seed(i + from) * 28 - t * 14) % 28;
-      const h = 7 + (y + 28) % 28;
-      const index = i * 6;
-      data[index] = pos.x; data[index + 1] = pos.y + h; data[index + 2] = pos.z;
-      data[index + 3] = pos.x - .4; data[index + 4] = pos.y + h - 2;
-      data[index + 5] = pos.z - .25;
-    }
-    geometry.attributes.position.needsUpdate = true;
-  };
-}
 // The host may stream neighboring chunks, but owns the renderer, camera, cars, race, and lifetime.
 export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
   const { from, to, edgeId = 'ground', quality = 'medium' } = options;
@@ -322,9 +301,10 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
         new THREE.Vector3(bridge[0], baseY + height / 2, bridge[2]), stone);
     }
   }
+  let setForestQuality: ((tier:Quality)=>void) | undefined;
   if (edgeId === 'ground') {
     root.add(terrainMesh(from, to, -1, terrain), terrainMesh(from, to, 1, terrain));
-    makeForest(root, from, to, quality, bark, foliage, crown);
+    setForestQuality=makeForest(root, from, to, quality, bark, foliage, crown);
   }
   const flow = new THREE.Group(), mist = new THREE.Group(), leaves = new THREE.Group();
   const fernAt: THREE.Vector3[] = [], sway = new THREE.Object3D();
@@ -357,16 +337,20 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
     }
   }
   makeVisibleObstacles(root, from, to, edgeId, stone, bark);
-  const animateRain = makeRain(root, from, to, quality);
+  const animateRain = makeMonsoonRain(root, from, to, quality, seed, location);
   mist.name = 'monsoon-mist-sheets';
   const mistX = mist.children.map(c => c.position.x);
   let disposed = false;
-  function update(timeSeconds: number, reducedMotion = false) {
+  let lastFernTime=Number.NaN, lastFernReduced=false;
+  function update(timeSeconds: number, reducedMotion = false, activeQuality:Quality = quality) {
     if (disposed) return;
     const t = Number.isFinite(timeSeconds) ? timeSeconds : 0;
-    animateRain(t, reducedMotion);
+    animateRain(t, reducedMotion, activeQuality);
+    setForestQuality?.(activeQuality);
     const ferns = leaves.children[0] as THREE.InstancedMesh | undefined;
-    if (ferns) {
+    const fernTime=reducedMotion?0:t;
+    if (ferns && (fernTime!==lastFernTime || reducedMotion!==lastFernReduced)) {
+      lastFernTime=fernTime; lastFernReduced=reducedMotion;
       fernAt.forEach((at, i) => {
         sway.position.copy(at); sway.rotation.z = reducedMotion ? 0 : .12 * Math.sin(t * .7 + i);
         sway.updateMatrix(); ferns.setMatrixAt(i, sway.matrix);
@@ -386,6 +370,7 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
     const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>(owned);
     root.traverse(node => {
       if (node instanceof THREE.Mesh || node instanceof THREE.LineSegments) {
+        if (node instanceof THREE.InstancedMesh) node.dispose();
         geometries.add(node.geometry);
         const mats = Array.isArray(node.material) ? node.material : [node.material];
         mats.forEach(mat => materials.add(mat));
