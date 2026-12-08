@@ -165,6 +165,8 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
 - At 743 × 340, the Settings rail shows labels and fallback glyphs together. Only containers at least
   400 px wide and under 250 px tall clip inactive labels. Guard the visible labels and glyphs in
   `tests/dialog-art-fallback-browser.spec.js`.
+- Give the tall portrait Home mode label enough line height for both Latin and CJK text inside its
+  ellipsis box. `tests/i18n-browser.spec.js` checks clipping before and after changing languages.
 
 
 - **A relay-only Home spec that blocks service workers uses the shared test fixture.** In CI
