@@ -57,3 +57,52 @@ panoramas unchanged.
 An artwork-only change under `public/feature-assets/track-posters/` triggers the Motorsport visual workflow. Check its commit SHA against the submitted artwork. The ordinary gallery frame in the 144-screen matrix is not an expanded-poster or tab-restoration check.
 
 For any replacement, retain the all-track density check and additionally capture Coast and a replacement with a key landmark at 1440 × 900 and 1920 × 1080: unselected, fully expanded, and the first visible frame after returning to the selected category. Keep the landmark and card edges visible and retain the settled selection without replay. Recheck that phones and simulated folds do not fetch the desktop posters and that a failed WebP still falls back to the canonical panorama. Do not reset unrelated baselines.
+
+### Registered native desktop redraws
+
+The wider derivatives in this batch use two separately rendered native detail
+tiles per approved poster, with a shared vertical overlap registered to its
+original road and landmarks. The final rasters only crop, align and blend
+the overlapping renders; they do not scale up either the old poster or either
+tile. This keeps space at the sides for the expanded crop without cropping away
+the landmarks when the card is narrow.
+
+| Desktop asset | Native output | Landmark parity |
+| --- | --- | --- |
+| `coast@3x.webp` | 1488 × 1768 | Sea arch, sunset, palms, and the yellow-lined right turn |
+| `neon@3x.webp` | 1441 × 1812 | Cyan viaduct, central spire, pink towers and rain reflections |
+| `canyon@3x.webp` | 1481 × 1812 | Red sandstone, sunset, concrete bridge and the river below |
+| `aurora@3x.webp` | 1481 × 1813 | Green aurora, full moon, snowy peak and turquoise beacons |
+| `spiral@3x.webp` | 1488 × 1809 | Cylindrical tower, cloud sea and the blue-lit suspended bend |
+| `taipei@3x.webp` | 1480 × 1809 | Red-brick tower, three-arched gateway, road and tree canopy |
+| `tokyo@3x.webp` | 1491 × 1807 | Orange lattice tower, wood houses, cherry blossoms and wet crosswalk |
+| `alpine@3x.webp` | 1488 × 1813 | Stone rail viaduct, snow peaks, forest and a warm tunnel |
+| `coastal@3x.webp` | 1484 × 1805 | Red-topped lighthouse, sea bridge, slate sky and sea spray |
+| `cosmic@3x.webp` | 1482 × 1776 | Blue ringed planet, purple gate, asteroids and glossy road |
+| `dune-tempest-desktop.webp` | 1480 × 1821 | Receding stone rings, wind-driven sand and sunset ruins |
+| `monsoon-ruins-desktop.webp` | 1473 × 1808 | Mossy arch, terraced waterfalls and reflected tropical rain |
+| `skyfall-archipelago-desktop.webp` | 1488 × 1804 | Connected floating islands, cyan loop, waterfalls and cloud sea |
+| `volcanic-crown-desktop.webp` | 1489 × 1808 | Uncut summit and ash column, lava banks and blue road reflections |
+| `stormline-megacity-desktop.webp` | 1464 × 1824 | Holographic billboard, chevrons, magenta expressway and wet reflections |
+| `frostbite-canyon-desktop.webp` | 1475 × 1785 | Aurora, glacial arch, waterfalls and the reflected ice road |
+
+The joined masters were encoded with `Polytool towebp --current-only
+--quality 86` at `4fdd4d9e6a2bd2bea987a00b5acc0c91dfa78727` using cwebp 1.6.0.
+The mobile and folded JPEGs, chooser geometry, Home and briefing art are
+unchanged. The embedded preview shows the actual desktop WebPs. These files do not imply that the rest of the Atlas meets the expanded 3× target.
+
+Chromium confirmed at least 3× source pixels per painted CSS pixel for the
+rebuilt files at 1440 × 900 and 1920 × 1080, in resting and explicitly selected
+states and on the first frame restoring the selected category. Review of the
+captured cards confirmed that the arches, canyon crossing and central city spire remain visible in the
+narrow and expanded crops. The selection badge and footer were not changed.
+
+The desktop batch covers all 16 posters. It is distinct from the unchanged
+compact photo budget: the classic desktop guard clears both desktop widths
+but the same guard then measures the original Coast JPEG at 2.67× on
+430 × 932. The compact density rule remains unchanged and needs separate
+review; the desktop artwork is never fetched to hide that condition.
+
+The candidate visual job collects expanded and category-restored evidence
+for the exact revision in addition to the default gallery capture. No
+redesign or preservation reference was reset.

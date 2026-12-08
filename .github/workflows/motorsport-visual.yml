@@ -116,6 +116,8 @@ jobs:
             --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-visual/compact-clearance"
           pnpm exec playwright test tests/motorsport-mode-readability-browser.spec.js tests/track-confirm-download-browser.spec.js tests/track-gallery-focus-browser.spec.js \
             --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-visual/home-interactions"
+          pnpm exec playwright test tests/motorsport-upcoming-desktop-posters-browser.spec.js --grep 'redrawn desktop posters' \
+            --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-visual/atlas-poster-states"
           pnpm exec playwright test tests/settings-responsive-browser.spec.js --grep 'toolbar artwork' \
             --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-visual/toolbar-icons"
           pnpm exec playwright test tests/settings-interior-browser.spec.js \

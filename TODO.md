@@ -7232,3 +7232,20 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] Verify desktop showroom floor lighting below the larger car’s bumper. The same five warm/cool contrast and falloff thresholds pass on exposed Chromium pixels; the shader and screenshot baselines are unchanged.
 - [x] Audit the rendered desktop hero silhouette against the briefing, Daily, camera and Start instead of including the hidden fallback mesh. The same clearance guards, manual angles, and clean race lens pass in Chromium.
 - [x] Keep the complete NITRO count inside the paused 390 × 844 HUD. The 128px fuel column preserves the icon and unwrapped label; the focused live probe and full English phone flow pass without clipping or changing race HUD spacing.
+- [x] Repaint the desktop Coast and Frostbite Canyon posters from overlapping native-detail renders and export through Polytool. Chromium confirmed native 3× in both resting and selected 1440 × 900 / 1920 × 1080 cards, including the first settled frame after the selected category returns. Embed actual assets in the visual overview; keep the canonical mobile panoramas unchanged.
+- [x] Repaint Neon Downtown with the native tile workflow, preserving the central spire, cyan viaduct and wet bend. Verify 3× at resting, expanded and first restored states across both desktop sizes, and embed the actual WebP.
+- [x] Repaint Canyon Skyway with the same native tile and WebP workflow. Keep the red canyon’s bridge and river visible after selection; check 3× on both desktop breakpoints, plus unchanged portrait and landscape panoramas.
+- [x] Repaint Aurora Pass in native detail with the existing aurora and mountain-road composition. Desktop resting, selected and restored 3× checks and unchanged mobile imagery pass.
+- [x] Repaint Sky Spiral and verify its tower, cloud sea and suspended curve stay legible at native 3× in both desktop sizes and three selection states. Touch continues to use its original panorama.
+- [x] Repaint Taipei Heritage at native 3×, retaining the tower, green-roofed gate, and trees. Verify the two desktop sizes through category restoration and untouched phone panoramas.
+- [x] Repaint Tokyo Afterdark in native detail and confirm 3× for resting, selected and first restored frames. Keep the tower, blossom, tramway and wet crossing and the same phone panoramas.
+- [x] Repaint Alpine Rail Pass at native desktop 3×, maintaining the stone viaduct and lit tunnel. Confirm both resting and expanded views, tab restoration and the original phone panoramas.
+- [x] Repaint Coastal Horizon at native desktop 3×, maintaining the lighthouse, bridge and rain-wet road. Confirm both desktop states plus category restoration and unchanged touch imagery.
+- [x] Repaint Cosmic Orbit at native desktop 3×, preserving the blue planet, purple gate, and road silhouette in narrow, expanded and restored states.
+- [x] Repaint Dune Tempest at native 3× for the desktop Atlas; verify both desktop sizes and tab restoration and retain the mobile panorama.
+- [x] Repaint Monsoon Ruins at native 3× for the desktop Atlas; verify both desktop sizes and tab restoration and retain the mobile panorama.
+- [x] Repaint Skyfall Archipelago at native 3× for the desktop Atlas; verify both desktop sizes and tab restoration and retain the mobile panorama.
+- [x] Repaint Volcanic Crown at native 3× for the desktop Atlas; verify both desktop sizes and tab restoration and retain the mobile panorama.
+- [x] Repaint Stormline Megacity at native 3× for the desktop Atlas; verify both desktop sizes and tab restoration and retain the mobile panorama.
+- [x] All 16 desktop Atlas posters now have native 3× artwork at 1440 × 900 and 1920 × 1080, including expanded and first restored frames. Keep gallery geometry, mobile files and visual comparison thresholds unchanged.
+- [ ] Check native-pixel budget for the original compact panoramic art. All classic desktop 3× checks now clear; the unchanged Coast panorama paints at about 2.67× on 430 × 932. Continue without weakening the existing gate or substituting a desktop crop.

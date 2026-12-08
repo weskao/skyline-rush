@@ -42,6 +42,12 @@ paths:
   selection hit areas, locks, copy, or actions to fit a poster. Validate currentSrc, native
   dimensions, landscape fallback, and a visible focal point in screenshots at desktop
   1440 × 900 / 1920 × 1080 and touch 390 × 844 / 844 × 390.
+- Derive native 3× density from the painted photo at its largest expanded
+  size; also check the default pose and the first restored category frame,
+  without replaying selection motion. If one native render is too small,
+  use independent registered native tiles with a reviewed overlap. Do not
+  interpolate the old asset or shrink the approved layout just to pass density.
+  Export with Polytool and keep the fallback panorama unchanged.
 
 - On touch layouts, keep the selected route and the download/confirm action visible while
   the list scrolls. Test the longest progress/error text on a 568 × 320 landscape viewport
