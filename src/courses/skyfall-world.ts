@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { createScenicWaterfall, updateScenicFlow } from '../scenic-flame.ts';
+import { updateScenicFlow } from '../scenic-flame.ts';
+import { addSkyfallCascades } from './skyfall-cascades.ts';
 import {
   SKYFALL_COURSE, SKYFALL_GROUND_PATH, SKYFALL_OBSTACLES,
   getSkyfallEdgeLength, hasSkyfallRoadContact, sampleSkyfallRoad,
@@ -89,7 +90,7 @@ function addFloatingIslands(group: THREE.Group, quality: Tier,
 }
 
 function addLandmarks(group: THREE.Group): THREE.ShaderMaterial {
-  const cascade = createScenicWaterfall('#91ddff');
+  const cascade = addSkyfallCascades(group);
   const stone=new THREE.MeshStandardMaterial({color:0x9aadaf,roughness:1,flatShading:true});
   const glow=new THREE.MeshBasicMaterial({color:0xa7ecff,transparent:true,opacity:.48,depthWrite:false});
   for(const [id,ratio,radius] of [
@@ -103,13 +104,6 @@ function addLandmarks(group: THREE.Group): THREE.ShaderMaterial {
     const rim=new THREE.Mesh(new THREE.TorusGeometry(radius+.7,1.1,4,44),glow);
     rim.position.z=7;ring.add(rim);
     group.add(ring);
-  }
-  for(const [id,ratio] of [['approach',.8],['b-ground',.8],['descent',.64]] as const) {
-    const f=sampleSkyfallRoad(id,getSkyfallEdgeLength(id)*ratio);
-    const waterfall=new THREE.Mesh(new THREE.PlaneGeometry(31,205),cascade);
-    waterfall.name='Skyfall hanging waterfall';
-    waterfall.position.copy(framePoint(f,125,-95));
-    group.add(waterfall);
   }
   const beamMat=new THREE.MeshBasicMaterial({color:0xe3f6ff,transparent:true,opacity:.10,
     depthWrite:false,side:THREE.DoubleSide});
@@ -232,6 +226,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
     if (!chunk) return;
     chunk.traverse(obj => {
       if (!(obj instanceof THREE.Mesh)) return;
+      if (obj instanceof THREE.InstancedMesh) obj.dispose();
       obj.geometry.dispose();
       for (const material of Array.isArray(obj.material) ? obj.material : [obj.material]) {
         if (material !== ground && material !== air) material.dispose();
@@ -321,6 +316,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
       const materials = new Set<THREE.Material>();
       group.traverse(obj => {
         if (obj instanceof THREE.Mesh) {
+          if (obj instanceof THREE.InstancedMesh) obj.dispose();
           geometries.add(obj.geometry);
           for (const material of Array.isArray(obj.material) ? obj.material : [obj.material]) {
             materials.add(material);
