@@ -78,7 +78,7 @@ test('the audio graph follows it: the loop gain tracks the function and goes qui
   const param = () => ({ value: 0, setValueAtTime(v) { this.value = v; }, setTargetAtTime(v) { this.value = v; },
     linearRampToValueAtTime(v) { this.value = v; }, exponentialRampToValueAtTime(v) { this.value = v; }, cancelScheduledValues() {} });
   const node = kind => {
-    const n = { kind, frequency: param(), gain: param(), Q: param(), threshold: param(), ratio: param(),
+    const n = { kind, frequency: param(), gain: param(), Q: param(), threshold: param(), ratio: param(), pan: param(), playbackRate: param(),
       connect(d) { this.destination = d; return d; }, disconnect() {}, start() {}, stop() {} };
     nodes.push(n); return n;
   };
@@ -88,7 +88,7 @@ test('the audio graph follows it: the loop gain tracks the function and goes qui
     currentTime = 0; sampleRate = 100; state = 'running'; destination = {};
     createOscillator() { return node('oscillator'); } createGain() { return node('gain'); }
     createBiquadFilter() { return node('filter'); } createDynamicsCompressor() { return node('compressor'); }
-    createBufferSource() { return node('buffer'); }
+    createBufferSource() { return node('buffer'); } createStereoPanner() { return node('panner'); }
     createBuffer(c, length) { const ch = new Float32Array(length); return { getChannelData: () => ch }; }
     resume() { return Promise.resolve(); } suspend() { return Promise.resolve(); } close() { return Promise.resolve(); }
   };
@@ -103,11 +103,38 @@ test('the audio graph follows it: the loop gain tracks the function and goes qui
   const train = nodes.find(n => n.kind === 'filter' && n.frequency.value === 320)?.destination;
   assert.ok(train, 'one looping rumble voice is built in open()');
   assert.equal(train.gain.value, 0);
+  const rail = nodes.find(n => n.kind === 'filter' && n.frequency.value === 500);
+  const railSource = nodes.find(n => n.kind === 'buffer' && n.destination === rail);
+  const panner = nodes.find(n => n.kind === 'panner');
+  assert.ok(railSource?.loop && panner, 'wheel/rail voice and stereo bus');
   const levels = [];
   for (const gap of [200, 100, 40, 5]) { race.elapsed = meet - gap / speed; ctx.currentTime += 0.1; sound.update(race); levels.push(train.gain.value); }
   assert.ok(levels[0] > 0 && levels.every((v, i) => i === 0 || v > levels[i - 1]), `rising ${levels}`);
+  assert.ok(rail.destination.gain.value > 0 && rail.frequency.value > 500);
+  assert.ok(railSource.playbackRate.value > 0);
+  race.player.x -= 15; ctx.currentTime += .1; sound.update(race);
+  assert.ok(panner.pan.value > 0);
+  race.player.x += 30; ctx.currentTime += .1; sound.update(race);
+  assert.ok(panner.pan.value < 0);
   race.phase = 'paused'; ctx.currentTime += 0.1; sound.update(race);
   assert.equal(train.gain.value, 0);
+  assert.equal(rail.destination.gain.value, 0);
   race.phase = 'racing'; race.elapsed = start - 1; ctx.currentTime += 0.1; sound.update(race);
   assert.equal(train.gain.value, 0, 'empty line');
+});
+
+test('train pass spatial mix follows relative motion, position and distance', async () => {
+  const { tokyoTrainAudioState } = await import('../src/tokyo-train-audio.ts');
+  const before = tokyoTrainAudioState(raceAt(meet - 60 / speed), {});
+  const after = tokyoTrainAudioState(raceAt(meet + (length + 60) / speed), {});
+  assert.ok(before.rate > 1 && after.rate < 1, 'Doppler rises on approach and falls on departure');
+  assert.equal(before.gain, after.gain);
+  const mid = meet + length / 2 / speed;
+  const near = tokyoTrainAudioState(raceAt(mid, { x: tokyoRailLateral(CAR) - 10 }), {});
+  const other = tokyoTrainAudioState(raceAt(mid, { x: tokyoRailLateral(CAR) + 10 }), {});
+  const far = tokyoTrainAudioState(raceAt(mid, { x: tokyoRailLateral(CAR) - 180 }), {});
+  assert.ok(near.pan > 0 && other.pan < 0);
+  assert.ok(near.cutoff > far.cutoff && near.gain > far.gain);
+  assert.ok(near.speed > 0);
+  assert.equal(tokyoTrainAudioState(raceAt(mid, {}, { phase: 'paused' }), {}).gain, 0);
 });

@@ -63,10 +63,16 @@ separate causes, each now removed in `src/audio.js` / `src/audio-ui.ts`:
   `Runtime.evaluate` with `userGesture: false` and tap with `page.mouse` until the tap under test.
 - The VITE_DIAG snapshot carries `sound.diagnostics()` (context state, hidden flag, `document.hidden`,
   musicOn, currentTime); keep it inside `if (import.meta.env.VITE_DIAG)`.
-- **The Tokyo deck train is one looping noise voice** (320 Hz band, `trainGain`, written through `writeEngineParams`
-  like the other loops). Its level is `tokyoTrainLoudness(race)` (`src/tokyo-train-audio.ts`): the true 3D distance
-  from the car to the train's body, 0 beyond 260 m, squared ramp to 1 at 8 m (about 2, 8 and 17 dB down at 40, 100 and 200 m), 0 off Tokyo, in Endless and unless
-  `racing`. Keep its band above 200 Hz (phone speakers). Guard: `tests/tokyo-train-audio.test.js`.
+- **Tokyo train audio is a persistent two-layer spatial mix** (320 Hz body rumble, axle-pair wheel/rail noise)
+  written through `writeEngineParams`. `tokyoTrainAudioState` uses the nearest body point of the deck or crossing
+  train, with true 3D distance, squared attenuation (full at 8 m; silent at 260 m), side-dependent stereo pan,
+  distance-dependent rail bandwidth and relative radial Doppler. Axle cadence follows train speed. Both layers
+  are silent off Tokyo, in Endless and unless racing; the mono fallback retains distance and motion.
+  No new nodes per frame; one buffer per layer per context. Guard: `tests/tokyo-train-audio.test.js`.
+- Train recovery uses a strength-scaled dedicated impact, physical contact at the ballistic phase's end,
+  then the shared recovery return and tyre touchdown. Manual R plays a short actuator-confirmation layer
+  only when accepted. All follow race transitions, respect SFX mute and pause, and never replay consumed cues.
+  Guards: `tests/race-audio-events.test.js`, `tests/audio.test.js`.
 - Preserve: per-course race songs, the shared intro on home selection, suspend on page hidden, iOS
   silent-switch playback (`navigator.audioSession.type = 'playback'`), the 1 s iOS rebuild guard.
 

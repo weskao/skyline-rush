@@ -3,7 +3,7 @@
 // is memoryless), so a write is skipped when the target moved less than `epsilon` from the last value written, and
 // at most one write per `interval` of audio time for ramps. A move to or from exactly 0, or a jump of 10 % or more,
 // is never delayed (engine stop, mute, a drift tier). One-shot cues never pass through here; they stay immediate.
-import { tokyoTrainLoudness } from './tokyo-train-audio.ts';
+import { createTrainAudioState, tokyoTrainAudioState } from './tokyo-train-audio.ts';
 
 export interface TargetParam { setTargetAtTime(target: number, time: number, timeConstant: number): void }
 interface Written { value: number; time: number }
@@ -32,10 +32,13 @@ export function createParamMixer(interval = MIX_INTERVAL) {
   };
 }
 
+const trainMix = createTrainAudioState();
+
 export interface EngineNodes {
   oscillator: { frequency: TargetParam }; filter: { frequency: TargetParam };
   gain: { gain: TargetParam }; thrustGain: { gain: TargetParam }; windGain: { gain: TargetParam };
-  skidGain: { gain: TargetParam }; trainGain: { gain: TargetParam }; music: { gain: TargetParam };
+  skidGain: { gain: TargetParam }; train: { rumble: { gain: TargetParam }; rail: { gain: TargetParam }; filter: { frequency: TargetParam };
+    source: { playbackRate?: TargetParam }; pan?: { pan: TargetParam } }; music: { gain: TargetParam };
 }
 export interface EngineCar { speed: number; altitude: number; thrusting?: boolean; braking?: boolean; drift?: { time: number } | null }
 // Per-param epsilon (own unit): far below a perceptible change, so a skipped write never audibly differs.
@@ -45,7 +48,7 @@ const TRAIN_LEVEL = 0.12;
 
 /** The continuous engine/music targets for this frame (the former unconditional block of sound.update()). */
 export function writeEngineParams(mixer: ReturnType<typeof createParamMixer>, n: EngineNodes, car: EngineCar,
-  active: boolean, boosting: boolean, musicTarget: number, skidTier: number, now: number, race: Parameters<typeof tokyoTrainLoudness>[0]): void {
+  active: boolean, boosting: boolean, musicTarget: number, skidTier: number, now: number, race: Parameters<typeof tokyoTrainAudioState>[0]): void {
   mixer.set(n.oscillator.frequency, 35 + car.speed * 1.5 + (boosting ? 45 : 0), 0.12, now, EPS.pitch);
   mixer.set(n.filter.frequency, boosting ? 850 : 180 + car.speed * 3, 0.15, now, EPS.cutoff);
   mixer.set(n.gain.gain, active ? 0.014 + car.speed * 0.00016 : 0, 0.06, now, EPS.engine);
@@ -53,6 +56,13 @@ export function writeEngineParams(mixer: ReturnType<typeof createParamMixer>, n:
   mixer.set(n.windGain.gain, active ? (car.speed / 102) ** 2 * 0.07 : 0, 0.1, now, EPS.wind);
   const skid = car.drift ? 0.035 + skidTier * 0.012 : car.braking ? 0.035 : 0;
   mixer.set(n.skidGain.gain, active && car.altitude < 0.2 && car.speed > 15 ? skid : 0, 0.06, now, EPS.skid);
-  mixer.set(n.trainGain.gain, tokyoTrainLoudness(race) * TRAIN_LEVEL, 0.1, now, EPS.train);
+  const train = tokyoTrainAudioState(race, trainMix);
+  mixer.set(n.train.rumble.gain, train.gain * TRAIN_LEVEL, .1, now, EPS.train);
+  mixer.set(n.train.rail.gain, train.gain * (.025 + Math.min(1, train.speed / 45) * .045), .1, now, EPS.train);
+  if (train.gain) {
+    mixer.set(n.train.filter.frequency, train.cutoff * train.rate, .13, now, 8);
+    if (n.train.source.playbackRate) mixer.set(n.train.source.playbackRate, train.rate * Math.max(.7, Math.min(1.6, train.speed / 20)), .1, now, .005);
+    if (n.train.pan) mixer.set(n.train.pan.pan, train.pan, .1, now, .01);
+  }
   mixer.set(n.music.gain, musicTarget, 0.1, now, EPS.music);
 }

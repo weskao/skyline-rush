@@ -30,7 +30,7 @@ export interface AudioRace extends ModeAudioRace {
     spec: { graph: { groundRoute: readonly string[] } };
   };
 }
-export interface AudioImpulse { intensity: number; landing: boolean; barrier: boolean }
+export interface AudioImpulse { intensity: number; landing: boolean; barrier: boolean; train?: true }
 export interface RaceAudioFrame {
   /** Stop ringing cues before playing this frame's sounds (new race or entering pause). */
   silence: boolean;
@@ -43,7 +43,7 @@ export interface RaceAudioFrame {
 export function createRaceAudioEvents() {
   const modeAudioState = createModeAudioState(), rivalCues = createRivalCues();
   const warnings = new Set<number>(), shortcuts = new Set<string | number>();
-  let priorRecovery: RoadRecovery | undefined, priorReseated = false;
+  let priorRecovery: RoadRecovery | undefined, priorReseated = false, priorRecoveryElapsed = 0;
   let lastDrift: unknown, lastTunnel: unknown, lastEdge: string | undefined;
   let lastNitro = 0, lastPerfect = 0, draftPaid = false, wasShortcut = false;
   let previousRace: AudioRace | undefined, previousPhase: string | null = null, previousCount: number | null = null;
@@ -107,7 +107,8 @@ export function createRaceAudioEvents() {
             else if (!item && lastItemHit && previousPhase === 'racing') sounds.push(lastItemHit === 'emp' ? 'emp-clear' : 'freeze-thaw');
           }
           if (car.impact && car.impact !== lastImpact && race.elapsed - car.impact.time < 0.2)
-            sounds.push({ intensity: car.impact.intensity, landing: false, barrier: car.impact.kind === 'barrier' });
+            sounds.push({ intensity: car.impact.intensity, landing: false, barrier: car.impact.kind === 'barrier',
+              ...(recovery?.impact && !reseated && recovery !== priorRecovery ? { train: true as const } : {}) });
           if (car.landing && car.landing !== lastLanding && race.elapsed - car.landing.time < 0.2) {
             sounds.push({ intensity: Math.min(1, car.landing.speed / 14), landing: true, barrier: false });
             if (car.landing.chain) sounds.push('chain-land');
@@ -125,6 +126,10 @@ export function createRaceAudioEvents() {
           if (!freshRace && recovery) {
             const started = recovery !== priorRecovery;
             if (started && !recovery.impact) sounds.push(recovery.falling ? 'recovery-fall' : recovery.reason === 'reset' ? 'recovery-reset' : 'recovery-rescue');
+            if (recovery.impact && !reseated) {
+              const contact = Math.min(recovery.transferAt - .04, 2 * recovery.impact.lift / 9.81);
+              if (recovery.elapsed >= contact && (started || priorRecoveryElapsed < contact)) sounds.push('train-crash-contact');
+            }
             if (reseated && (started || !priorReseated)) sounds.push('recovery-return');
           } else if (!freshRace && priorReseated) sounds.push('recovery-touchdown');
           else if (newGap) sounds.push('gap-warning');
@@ -145,7 +150,7 @@ export function createRaceAudioEvents() {
         }
       }
       if (perfect && finalRing >= 0) sounds[finalRing] = 'perfect-line';
-      priorRecovery = recovery; priorReseated = reseated;
+      priorRecovery = recovery; priorReseated = reseated; priorRecoveryElapsed = recovery?.elapsed ?? 0;
       lastDrift = car.driftPayout; lastTunnel = car.boostTunnelEvent;
       lastNitro = car.nitroTime; lastPerfect = car.perfectLines ?? 0;
       draftPaid = car.slipstream?.paid === true;

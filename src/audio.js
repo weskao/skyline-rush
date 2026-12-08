@@ -1,7 +1,7 @@
 import { acquisitionAudioBuffer } from './acquisition-audio.ts';
-import { createLoopingNoiseGain, createNoiseBuffer } from './audio-noise.ts';
+import { createLoopingNoiseGain, createNoiseBuffer, createTrainNoise } from './audio-noise.ts';
 import { audioSessionInterrupted, createAudioContextHealth } from './audio-context-health.ts';
-import { FEEDBACK_SOUNDS, FEEDBACK_TEXTURES, STINGERS } from './feedback-sounds.ts';
+import { FEEDBACK_SOUNDS, FEEDBACK_TEXTURES, STINGERS, playTrainCrash } from './feedback-sounds.ts';
 import { musicForMode } from './mode-audio.ts'; import { driftTier } from './drive-rules.ts';
 import { createRaceAudioEvents } from './race-audio-events.ts';
 import { createParamMixer, writeEngineParams } from './audio-engine-mix.ts';
@@ -9,7 +9,7 @@ import { TRACKS, LOOP_STEPS, sprintFactor, pitch } from './music-tracks.ts';
 
 /** @param {(race: any) => number | null} gapWarning */
 export function createSound(gapWarning = () => null) {
-  let context, oscillator, gain, filter, master, noiseBuffer, thrustGain, windGain, skidGain, trainGain;
+  let context, oscillator, gain, filter, master, noiseBuffer, thrustGain, windGain, skidGain, train;
   let music, warm, hats, snares, song = null, step = 0, nextStep = 0;
   let opening = false;
   let enabled = false, musicOn = false, hidden = false, current = null;
@@ -306,11 +306,11 @@ export function createSound(gapWarning = () => null) {
       thrustGain = createLoopingNoiseGain(context, noiseBuffer, master, 950, 'bandpass');
       windGain = createLoopingNoiseGain(context, noiseBuffer, master, 400, 'lowpass');
       skidGain = createLoopingNoiseGain(context, noiseBuffer, master, 2300, 'bandpass');
-      trainGain = createLoopingNoiseGain(context, noiseBuffer, master, 320, 'bandpass'); // the Tokyo deck train's rumble
+      train = createTrainNoise(context, noiseBuffer, master);
       warm = filtered('lowpass', 1800);
       hats = filtered('highpass', 7000);
       snares = filtered('bandpass', 1800);
-      engine = { oscillator, filter, gain, thrustGain, windGain, skidGain, trainGain, music };
+      engine = { oscillator, filter, gain, thrustGain, windGain, skidGain, train, music };
     }
     setHidden(pageHidden(), tap);
   }
@@ -378,6 +378,7 @@ export function createSound(gapWarning = () => null) {
       if (silence) silenceCues();
       for (const sound of sounds) {
         if (typeof sound === 'string') cue(sound);
+        else if (sound.train) playTrainCrash(sound.intensity, voices.size, context.currentTime, filteredBurst, tone);
         else impulse(sound.intensity, sound.landing, sound.barrier);
       }
       if (context) {
