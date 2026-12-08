@@ -137,6 +137,12 @@ function rawSceneryPlan(trackId, chunk, low, endless) {
     const blend = Math.min(1, (distance - from) / 90, (to - distance) / 90);
     const refined = side === kerb && i < 2 && hash(seed,62) < blend && !isSolidProp(original);
     const kind = refined ? species[Math.floor(hash(seed,74)*species.length)] : type;
+    // Replace alternate docking solar stations with recessed utility ports.
+    // Keep the same cheap static box/material batches and leave the other side open.
+    if(trackId==='cosmic' && refined && kind==='solar-panel' && i===0 && chunk%2===1){
+      items.push(clearOfRoad({...original,kind:'service-socket',offset:32},PROP_REACH+1));
+      continue;
+    }
     items.push(refined ? clearOfRoad({...original,kind,offset:kind==='sea-wall'?17.5:original.offset}, PROP_REACH+1) : original);
   }
   return items;
@@ -344,6 +350,13 @@ export function createSceneryKit() {
     },
     debris(g){for(let i=0;i<4;i++){const m=B(g,'#565f7c',i*4-6,3+i*1.4,(i%2)*5,4+i%3,1.2,5);
       m.rotation.z=i*.2;}S(g,'#8993b3',0,8,0,2);
+    },
+    'service-socket'(g){
+      const alloy='#50668a', contacts='#99a7b4';
+      B(g,alloy,2.4,3.8,0,3.2,7.6,11);
+      for(const z of [-4.8,4.8])B(g,alloy,-.35,3.8,z,6,7.6,1.55);
+      for(const y of [.43,7.13])B(g,alloy,-.35,y,0,6,.86,8.15);
+      for(const z of [-2.4,0,2.4])B(g,contacts,.58,4.15,z,.43,.38,1.35);
     },
     'solar-panel'(g){R(g,'#64728a',0,6,0,.4,12);
       for(const x of [-6,6])B(g,'#50668a',x,12,0,11,.5,8);

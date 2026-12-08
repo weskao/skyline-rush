@@ -6,6 +6,7 @@ import {
   type SkyfallFrame,
 } from './skyfall-archipelago.ts';
 import { createRoadRunout } from '../road-runout.ts';
+import { addSkyfallCableBridge } from './skyfall-bridge-dressing.ts';
 
 type Tier = 'low' | 'medium' | 'high';
 const framePoint = (f: SkyfallFrame, lateral = 0, height = 0) => new THREE.Vector3(
@@ -291,6 +292,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
         edge.mode === 'air' ? air : ground);
       road.name = `Skyfall ${edgeId} banked playable road`;
       chunk.add(road);
+      addSkyfallCableBridge(chunk, edgeId, start, end);
       addFloatingIslands(chunk, quality, edgeId, start, end);
       addRealObstacles(chunk, edgeId, start, end);
       addLandingGuides(chunk, edgeId, start, end);
