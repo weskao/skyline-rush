@@ -346,7 +346,6 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   const smoothLook = new THREE.Vector3(0, 2, -25), rumble = new THREE.Vector3(), jolt = new THREE.Vector3(); // rumble: the world offset (rumble + jolt) added after lookAt last frame
   let cameraMode = 0, cameraSwing = 0;
   const recoveryView = createRoadRecoveryView(canvas);
-  let fittedHomeWidth = 0, fittedHomeHeight = 0;
   let initialized = false, lastRace = null, trackId, carBank = 0, spanLift = new THREE.Vector3(), nextLift = new THREE.Vector3(); const courseOriginPoint = [0, 0, 0];
   const graphPoint = (s, x, y, origin, item, out) => lastRace.course && item ? courseItemPoint(lastRace.course, item, x, y, courseOriginPoint, out) : trackLocalPosition(trackId, s, x, y, origin, out), graphFrame = (s, item) => courseItemFrame(lastRace.course, item);
   const classicEffects = { worldPoint: classicPosition, worldFrame: effectFrame }, framedEffects = { worldPoint: graphPoint }; // effects options, refreshed in place each frame
@@ -796,18 +795,8 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         frameShowcaseCar(distance, homeFov, heroPose ? 'hero' : visual.view); // Fit the silhouette in the same lens that renders it.
       }
       const smoothing = !initialized && !preview ? 1 : 1 - Math.exp(-dt * 7); camera.position.sub(rumble); if (trackId === FROSTBITE_ID && !endlessActive) { nextLift.fromArray(frostbiteSpanLift(distance, !!car.span)); camera.position.add(nextLift).sub(spanLift); smoothLook.add(nextLift).sub(spanLift); spanLift.copy(nextLift); } // a span car moves fast in road-local space: no lerp lag
-      const fitHome = homeStage && useDesktopHomeCamera && !snapshot &&
-        !HERO_PREVIEWS[trackId] && visual.homeHero && visual.view === 'drive';
-      const sizeChanged = fitHome && fittedHomeWidth > 0 &&
-        (fittedHomeWidth !== innerWidth || fittedHomeHeight !== innerHeight);
-      if (!snapshot) {
-        fittedHomeWidth = fitHome ? innerWidth : 0;
-        fittedHomeHeight = fitHome ? innerHeight : 0;
-      }
-      // A resized Home gets a new lens and a new UI layout in one frame.
-      // Blending from the old camera under that lens briefly moved the car
-      // behind the briefing. Explicit camera changes and races keep their motion.
-      const snap = !initialized || sizeChanged || recoveryView.cut || (photoView && race.phase === 'paused');
+      const resizeCut = homeFraming.prepare(homeStage && useDesktopHomeCamera && !HERO_PREVIEWS[trackId] && visual.homeHero && visual.view === 'drive', snapshot);
+      const snap = !initialized || resizeCut || recoveryView.cut || (photoView && race.phase === 'paused');
       camera.position.lerp(desiredCamera, snap ? 1 : smoothing); smoothLook.lerp(lookTarget, snap ? 1 : smoothing);
       initialized = true;
       camera.lookAt(smoothLook);
@@ -820,8 +809,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const floor = rumbleFloor(camera.position.distanceTo(player.position), camera.fov, canvas.height); // one rendered row at the car
       camera.position.add(rigRumble(view, visualCar.speed, sprintFrame.fov, shakeSetting, time, rumble, floor, dt).add(rigJolt(view, impact, landing, shakeSetting, time, jolt)).applyQuaternion(camera.quaternion)); // translations: the view never turns
       const targetFov = preview ? homeFov : chaseFov - (reducedMotion ? 0 : impact * 4);
-      camera.fov = photoView && race.phase === 'paused' ? photoView.fov : sizeChanged ? targetFov : camera.fov + (targetFov - camera.fov) * smoothing;
-      camera.updateProjectionMatrix(); homeFraming.update(fitHome, desiredCamera, lookTarget, targetFov, trackId, canvas.dataset.garageModelInstances, foldable && foldScenePane(foldable) || undefined, projectedCarBounds);
+      homeFraming.project(targetFov, smoothing, race.phase === 'paused' ? photoView?.fov : undefined, desiredCamera, lookTarget, trackId, canvas.dataset.garageModelInstances, foldable && foldScenePane(foldable) || undefined, projectedCarBounds);
       lens.uniforms.boost.value = reducedMotion || !visual.enabled ? 0 : sprintFrame.blur * visual.motionBlur;
       lens.uniforms.impact.value = reducedMotion ? 0 : impact;
       projectedNozzle.copy(feedback.nozzle).project(camera);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PerspectiveCamera, Vector3 } from 'three';
-import { applyHomeCarCrop, fitHomeCar } from '../src/home-framing.ts';
+import { applyHomeCarCrop, createHomeFraming, fitHomeCar } from '../src/home-framing.ts';
 import { updateFoldableProjection } from '../src/foldable-viewport.ts';
 
 const rect = (left, top, right, bottom) => ({ left, top, right, bottom });
@@ -66,4 +66,49 @@ test('an optical crop never carries forward into the next canonical race or fold
   assert.equal(camera.view.offsetY, .2);
   updateFoldableProjection(camera, null, false);
   assert.equal(camera.view.enabled, false);
+});
+
+test('automatic Home takes one viewport cut, snapshots preserve it, and other cameras still ease', t => {
+  const browser = {
+    document: { querySelector: () => null, body: {} },
+    ResizeObserver: class {
+      observe() {}
+      disconnect() {}
+    },
+    getComputedStyle: () => ({ getPropertyValue: () => '' }),
+    innerWidth: 1440,
+    innerHeight: 900,
+  };
+  for (const [name, value] of Object.entries(browser)) {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { value, writable: true, configurable: true });
+    t.after(() => {
+      if (previous) Object.defineProperty(globalThis, name, previous);
+      else delete globalThis[name];
+    });
+  }
+  const camera = new PerspectiveCamera(58, 1.6, .1, 100);
+  const framing = createHomeFraming({}, camera);
+  const paint = (target, photoFov) => framing.project(target, .25, photoFov, new Vector3(), new Vector3(),
+    'coast', undefined, undefined, () => ({ minX: -.5, maxX: .5, minY: -.4, maxY: .4 }));
+
+  assert.equal(framing.prepare(true, false), false);
+  paint(50);
+  assert.equal(camera.fov, 56);
+  globalThis.innerWidth = 1280;
+  assert.equal(framing.prepare(true, true), false);
+  paint(50);
+  assert.equal(camera.fov, 54.5);
+  assert.equal(framing.prepare(true, false), true);
+  paint(42);
+  assert.equal(camera.fov, 42);
+  assert.equal(framing.prepare(true, false), false);
+  assert.equal(framing.prepare(false, false), false);
+  globalThis.innerHeight = 720;
+  assert.equal(framing.prepare(false, false), false);
+  paint(58);
+  assert.equal(camera.fov, 46);
+  paint(58, 37);
+  assert.equal(camera.fov, 37);
+  assert.equal(framing.prepare(true, false), false);
 });

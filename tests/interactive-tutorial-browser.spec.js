@@ -288,7 +288,7 @@ test('practice restores a paused race and uses the current custom throttle key',
   await step(page, 'left');
   await page.locator('#tutorial-exit').click();
   await expect(page.locator('#race-status')).toHaveText('PAUSED');
-  await expect(page.locator('#resume-button span')).toHaveText('Continue racing'); // regular races keep their copy
+  await expect(page.locator('#resume-button > span[data-i18n]')).toHaveText('Continue racing'); // regular races keep their copy
   await expect(page.locator('#resume-button')).toHaveAttribute('aria-label', 'Resume race');
   await expect(page.locator('#distance')).toHaveText(distance);
 });
@@ -338,11 +338,11 @@ test('switching language updates the active and paused lesson immediately', asyn
   await selectLocale(page,'zh-TW');
   await expect(page.locator('#tutorial-title')).toContainText('油門');
   await expect(page.locator('#overlay-copy')).toHaveText('練習已暫停，暫停時的操作不會計入。按下方按鈕繼續練習。');
-  await expect(page.locator('#resume-button span')).toHaveText('繼續練習');
+  await expect(page.locator('#resume-button > span[data-i18n]')).toHaveText('繼續練習');
   await expect(page.locator('#resume-button')).toHaveAttribute('aria-label', '繼續練習');
   await selectLocale(page,'en');
   await expect(page.locator('#overlay-copy')).toContainText('Practice is paused');
-  await expect(page.locator('#resume-button span')).toHaveText('Continue practicing');
+  await expect(page.locator('#resume-button > span[data-i18n]')).toHaveText('Continue practicing');
   await expect(page.locator('#resume-button')).toHaveAttribute('aria-label', 'Resume practice');
 });
 
@@ -377,20 +377,20 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
       await settled(page.locator('#race-overlay')); // measure the resume button after the pause card's entry transform
       // The translated resume label must never resize the original action or clip its text.
       const resume = page.locator('#resume-button');
-      await expect(resume.locator('span')).toHaveText('Continue practicing');
+      await expect(resume.locator(':scope > span[data-i18n]')).toHaveText('Continue practicing');
       const enBox = await resume.boundingBox();
       if (viewport.width === 852) { // iPhone 16 landscape screenshot: keep the original 196 × 44 button
         expect(enBox.width).toBeCloseTo(196, 0);
         expect(enBox.height).toBeCloseTo(44, 0);
       }
       await selectLocale(page, 'zh-TW'); // the drift lesson in zh-TW is the tallest coach card
-      await expect(resume.locator('span')).toHaveText('繼續練習');
+      await expect(resume.locator(':scope > span[data-i18n]')).toHaveText('繼續練習');
       const zhBox = await resume.boundingBox();
       expect(Math.abs(enBox.width - zhBox.width)).toBeLessThanOrEqual(1);
       expect(Math.abs(enBox.height - zhBox.height)).toBeLessThanOrEqual(1);
       await expect.poll(() => resume.evaluate(button => {
-        const text = button.querySelector('span');
-        const icon = button.querySelector('svg');
+        const text = button.querySelector(':scope > span[data-i18n]');
+        const icon = button.querySelector(':scope > [data-art-icon]');
         const outer = button.getBoundingClientRect();
         const iconRect = icon.getBoundingClientRect();
         return text.scrollWidth <= text.clientWidth + 1 && button.scrollWidth <= button.clientWidth + 1

@@ -45,14 +45,19 @@ for (const { width, height, touch, locale } of [
           .filter(el => el.getClientRects().length && getComputedStyle(el).visibility === 'visible')
           .filter(el => overlap(r, el.getBoundingClientRect()))
           .map(el => el.id || el.dataset.control || el.className);
+        const background = getComputedStyle(rail).backgroundImage;
         return {
-          faced: getComputedStyle(rail).backgroundImage.includes('linear-gradient'),
+          // The shared rail now fades out at its edges instead of painting
+          // the former rectangular plate over the racing view.
+          faced: background.startsWith('radial-gradient(') && background.endsWith('rgba(0, 0, 0, 0))'),
           withinViewport: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+          background,
+          rect: r.toJSON(),
           height: r.height,
           collisions,
         };
       });
-      expect(geometry.faced && geometry.withinViewport).toBe(true);
+      expect(geometry, JSON.stringify(geometry)).toMatchObject({ faced: true, withinViewport: true });
       expect(geometry.height).toBeLessThanOrEqual(105);
       expect(geometry.collisions).toEqual([]);
 

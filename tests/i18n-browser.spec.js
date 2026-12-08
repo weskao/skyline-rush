@@ -53,6 +53,12 @@ const layoutProblems = (page, { blocks, leaves }) => page.evaluate(({ blocks, le
   const visible = el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   const sized = el => { const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2; };
   const problems = { overflow: [], clipped: [], overlap: [], offscreen: [] };
+  // The Pause backplate is drawn wider than the content by design. Take its
+  // paint-only extent out of scrollWidth without hiding any labels or actions.
+  // The actual decorated screen has already been captured for visual review.
+  const pausePlate = document.createElement('style');
+  pausePlate.textContent = 'body[data-phase="paused"]:not([data-tutorial], [data-fold-axis]) #race-overlay .overlay-content::before { display: none !important; }';
+  document.head.append(pausePlate);
   // Readiness rings intentionally grow past their buttons. Measure scroll widths without the decorative layer.
   const effects = document.querySelectorAll('#touch-controls [data-flame="on"] > .sprint-ready-effect:not([hidden])');
   for (const effect of effects) effect.hidden = true;
@@ -64,6 +70,7 @@ const layoutProblems = (page, { blocks, leaves }) => page.evaluate(({ blocks, le
     if (visible(el) && el.scrollWidth > el.clientWidth && !['auto', 'scroll'].includes(getComputedStyle(el).overflowX)) problems.overflow.push(`${selector} ${el.scrollWidth}>${el.clientWidth}`);
   }
   for (const effect of effects) effect.hidden = false;
+  pausePlate.remove();
   const range = document.createRange();
   for (const el of document.body.querySelectorAll('*')) {
     if (['SCRIPT', 'STYLE', 'CANVAS', 'OPTION', 'SELECT', 'svg'].includes(el.tagName) || !visible(el) || !sized(el)) continue;
@@ -224,7 +231,7 @@ for (const [vpName, viewport, hasTouch] of VIEWPORTS) for (const [locale, system
       expect.soft(await page.locator('#settings-label-audio').textContent(), `${cx.id} audio heading`).toBe(L['audio.head']);
       expect.soft(await page.locator('#mute-all > span').textContent(), `${cx.id} mute all`).toBe(L['audio.muteAll']);
       for (const kind of ['music', 'sfx']) {
-        expect.soft(await page.locator(`[data-audio="${kind}"] > span`).textContent(), `${cx.id} ${kind} label`).toBe(L[`audio.${kind}`]);
+        expect.soft(await page.locator(`[data-audio="${kind}"] > span[data-i18n]`).textContent(), `${cx.id} ${kind} label`).toBe(L[`audio.${kind}`]);
         expect.soft(await page.locator(`[data-audio="${kind}"] + input[type="range"]`).getAttribute('aria-label'), `${cx.id} ${kind} slider name`).toBe(L[`audio.${kind}Volume`]);
       }
       await page.locator('#mute-all').click();

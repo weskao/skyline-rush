@@ -207,8 +207,9 @@ test('download controls preserve mobile sightlines and accessible touch area', a
       return { dialog: { top: dialog.top, bottom: dialog.bottom, height: dialog.height },
         action: { width: action.width, height: action.height }, footerBottom: footer.bottom };
     });
-    expect(measured.dialog.height, `chooser obstruction at ${width}x${height}`).toBeLessThanOrEqual(height * .86 + 1);
-    expect(measured.dialog.top, `game background hidden at ${width}x${height}`).toBeGreaterThanOrEqual(0);
+    expect(measured.dialog.height, `Atlas height at ${width}x${height}`).toBeCloseTo(height, 0);
+    expect(measured.dialog.top, `Atlas top at ${width}x${height}`).toBeCloseTo(0, 0);
+    expect(measured.dialog.bottom, `Atlas bottom at ${width}x${height}`).toBeCloseTo(height, 0);
     expect(measured.footerBottom, `footer clipped at ${width}x${height}`).toBeLessThanOrEqual(height + 1);
     const cta = page.locator('#track-choose-confirm');
     await expect(cta).toBeInViewport({ ratio: 1 });

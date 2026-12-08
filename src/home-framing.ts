@@ -73,16 +73,32 @@ type Measure = (eye: Vector3, look: Vector3, measure: boolean, host: undefined, 
 export function createHomeFraming(canvas: HTMLCanvasElement, camera: PerspectiveCamera) {
   const panels = PANELS.map(selector => document.querySelector<HTMLElement>(selector)).filter(node => node !== null);
   let dirty = true, lastFrame = false;
+  let active = false, resizeCut = false;
+  let fittedWidth = 0, fittedHeight = 0;
   let lastWidth = 0, lastHeight = 0, lastFov = 0;
   let lastStage = '', lastModel: string | undefined, lastFold: FoldableRect | undefined;
   let crop: Crop = identity;
   const observer = new ResizeObserver(() => { dirty = true; });
   observer.observe(canvas);
   for (const panel of panels) observer.observe(panel);
-  function update(
-    active: boolean, eye: Vector3, look: Vector3, fov: number, stage: string,
+  /** Keep the new lens and automatic pose in sync on the first resized frame.
+   * A snapshot must neither consume a pending cut nor reset Home's history. */
+  function prepare(automatic: boolean, snapshot: boolean): boolean {
+    active = automatic && !snapshot;
+    resizeCut = active && fittedWidth > 0 &&
+      (fittedWidth !== innerWidth || fittedHeight !== innerHeight);
+    if (!snapshot) {
+      fittedWidth = active ? innerWidth : 0;
+      fittedHeight = active ? innerHeight : 0;
+    }
+    return resizeCut;
+  }
+  function project(
+    fov: number, smoothing: number, photoFov: number | undefined, eye: Vector3, look: Vector3, stage: string,
     model: string | undefined, fold: FoldableRect | undefined, measure: Measure,
   ): void {
+    camera.fov = photoFov ?? (resizeCut ? fov : camera.fov + (fov - camera.fov) * smoothing);
+    camera.updateProjectionMatrix();
     if (!active) { lastFrame = false; return; }
     const width = innerWidth, height = innerHeight;
     if (!lastFrame || dirty || width !== lastWidth || height !== lastHeight || fov !== lastFov
@@ -120,5 +136,5 @@ export function createHomeFraming(canvas: HTMLCanvasElement, camera: Perspective
     }
     if (crop !== identity) applyHomeCarCrop(camera, crop);
   }
-  return { update, dispose: () => observer.disconnect() };
+  return { prepare, project, dispose: () => observer.disconnect() };
 }
