@@ -58,13 +58,19 @@ test('the schedule is a function of the layout seed and race time only (a)', () 
       if (state) {
         assert.equal(Math.abs(state.speed), TOKYO_TRAIN_SPEED, 'a steady speed');
         assert.ok(Math.abs(state.head - state.tail) - (tokyoTrainParts().at(-1).to - tokyoTrainParts()[0].from) < 1e-9);
-        if (!previous) { list.push({ start: t, dir: Math.sign(state.speed), head: state.head }); if (list.length > 1) { const gap = t - end; assert.ok(gap >= 15 - 2 * DT && gap <= 45 + 2 * DT, `gap ${gap.toFixed(2)} s`); } }
+        if (!previous) {
+          if (list.length) {
+            const gap = t - end;
+            assert.ok(gap >= 3 - 2 * DT && gap <= 9 + 2 * DT, `gap ${gap.toFixed(2)} s`);
+          }
+          list.push({ start: t, dir: Math.sign(state.speed), head: state.head });
+        }
         else if (Math.sign(previous.speed) === Math.sign(state.speed)) assert.ok(Math.abs(state.head - previous.head - state.speed * DT) < 1e-6, 'no jump within a pass');
         end = t;
       }
       previous = state;
     }
-    assert.ok(list.length >= 8, `${list.length} passes in 1000 s`);
+    assert.ok(list.length >= 15, `${list.length} passes in 1000 s`);
     for (const pass of list) assert.ok(pass.dir > 0 ? pass.head <= TOKYO_RAIL_LINE.from + 1 : pass.head >= TOKYO_RAIL_LINE.to - 1, 'each pass enters at a line end');
     assert.ok(new Set(list.map(p => p.dir)).size === 2, 'both directions occur');
     passes.set(seed, list.map(p => `${p.start.toFixed(3)}:${p.dir}`).join());

@@ -3,7 +3,7 @@
 // the train that runs the line on race time. Rules: .claude/rules/world-tour.md, drivable-structures.md.
 import { RACE_TRACKS } from './race-tracks.ts';
 import { seededRng } from './rng.ts';
-import { tokyoTrainParts } from './tokyo-layout.ts';
+import { tokyoTrainParts, TOKYO_TRAIN_GAP_MIN, TOKYO_TRAIN_GAP_RANGE } from './tokyo-layout.ts';
 import { tokyoRunOn } from './tokyo-clearance.ts';
 import type { Roof } from './neon-roof.ts';
 // Called at runtime only (world-tour-scene.js reaches this module through its own imports).
@@ -63,9 +63,9 @@ export function tokyoRailBridges(): readonly TokyoRailBridge[] {
 export const tokyoRailBridge = (item: { distance: number; kind: string }): TokyoRailBridge | undefined =>
   item.kind === 'train' || item.kind === 'rail-viaduct' ? tokyoRailBridges().find(row => row.at === item.distance) : undefined;
 
-// The schedule: each line has its own gap (15–45 s of empty line; owner, 2026-12-07: a little more often than the first
-// 20–60 s) and direction from the layout seed; a pass runs the whole drawn line. Phases step by the golden ratio along
-// the road from a seeded offset, so neighbouring lines never start together. Four numbers per line, rebuilt only when
+// Each line has its own 3–9 s gap and direction from the layout seed; a pass runs the whole drawn line.
+// Phases step by the golden ratio along the road from a seeded offset, so neighbouring lines never start together.
+// Four numbers per line, rebuilt only when
 // the seed changes (one race, one seed).
 const GOLDEN = .6180339887498949;
 let seedOf = Number.NaN, plan = new Float64Array(0);
@@ -75,7 +75,9 @@ function schedule(seed: number) {
   if (plan.length !== lines.length * 4) plan = new Float64Array(lines.length * 4);
   const offset = seededRng(seed, 'tokyo-line-phase')();
   for (const row of lines) {
-    const rng = seededRng(seed, `tokyo-line:${row.at}`), pass = (row.hi - row.lo + 2 * row.half) / TOKYO_LINE_SPEED, slot = pass + 15 + 30 * rng();
+    const rng = seededRng(seed, `tokyo-line:${row.at}`);
+    const pass = (row.hi - row.lo + 2 * row.half) / TOKYO_LINE_SPEED;
+    const slot = pass + TOKYO_TRAIN_GAP_MIN + TOKYO_TRAIN_GAP_RANGE * rng();
     plan.set([slot * ((row.index * GOLDEN + offset) % 1), slot, pass, rng() < .5 ? 1 : -1], row.index * 4);
   }
   seedOf = seed;

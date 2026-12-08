@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tokyoRailBridges, tokyoLineTrainCentre } from '../src/tokyo-rail-bridge.ts';
 
-// Tokyo's trains run a little more often (owner, 2026-12-07; first 20–60 s): every bridged line is empty for 15–45 s
+// Every bridged line is empty for 3–9 s
 // between passes, and neighbouring lines do not run in step. The deck train's gap is in tokyo-train-pass.test.js.
 // Position is a pure function of (layoutSeed, race.elapsed), so replays and ghosts see the same trains.
 const SEEDS = [1, 7, 42, 99, 2026], DT = .25, HORIZON = 1800;
@@ -17,13 +17,13 @@ function gapsOf(isOn) {
   return gaps;
 }
 
-test('every bridged line leaves 15–45 s of empty line between passes', () => {
+test('every bridged line leaves 3–9 s of empty line between passes', () => {
   assert.ok(lines.length > 10);
   for (const seed of SEEDS) for (const row of lines) {
     const gaps = gapsOf(t => !Number.isNaN(tokyoLineTrainCentre(row, seed, t)));
-    if (!gaps.length) continue;
-    assert.ok(Math.min(...gaps) >= 15 - DT, `seed ${seed} line ${row.at}: shortest ${Math.min(...gaps)}`);
-    assert.ok(Math.max(...gaps) <= 45 + DT, `seed ${seed} line ${row.at}: longest ${Math.max(...gaps)}`);
+    assert.ok(gaps.length > 2, `seed ${seed} line ${row.at}: ${gaps.length} completed gaps`);
+    assert.ok(Math.min(...gaps) >= 3 - DT, `seed ${seed} line ${row.at}: shortest ${Math.min(...gaps)}`);
+    assert.ok(Math.max(...gaps) <= 9 + DT, `seed ${seed} line ${row.at}: longest ${Math.max(...gaps)}`);
   }
 });
 

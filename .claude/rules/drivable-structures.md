@@ -50,7 +50,7 @@ roof, a bridge, a gantry wide enough to land on.
 - **Something that moves on the top runs on race time, never on the car's arrival.** Owner, 2026-12-06: Tokyo's
   deck train passes through. Each pass runs the whole line `TOKYO_RAIL_LINE` (the 420 m deck plus 300 m past both
   ends, where `tokyoRailLateral`/`tokyoRailSlope` curve it left, `src/tokyo-layout.ts`) at `TOKYO_TRAIN_SPEED`
-  (20 m/s); then the line is empty for 15–45 s. Direction and gap come from the layout seed (`race.layoutSeed`):
+  (20 m/s); then the line is empty for 3–9 s. Direction and gap come from the layout seed (`race.layoutSeed`):
   `tokyoTrainState(seed, time)` / `tokyoTrainShift(seed, time)` (NaN between passes, `src/tokyo-train-motion.ts`),
   same seed and time, same place, whatever any car does. The race owns a copy of its props (`movingTokyoTrain`,
   wired in `src/race-factory.ts`) and `stepRaceWorld` moves the parts before anyone meets them, keeping
