@@ -139,7 +139,7 @@ test('a tier change swaps the LOD, and a load that arrives late never replaces a
   await fleet.settled();
   draw(fleet, ['tokyo-bus'], 'high');
   const high = drawnOf(fleet, 'tokyo-bus').reduce((sum, mesh) => sum + triangles(mesh.geometry), 0);
-  assert.equal(high, 5228);
+  assert.equal(high, 5312);
   for (let turn = 0; turn < 20 && !source.gate[low]; turn++) await new Promise(setImmediate);
   source.gate[low]();
   await new Promise(resolve => setTimeout(resolve, 50));
@@ -149,7 +149,7 @@ test('a tier change swaps the LOD, and a load that arrives late never replaces a
   draw(fleet, ['tokyo-bus'], 'low');
   await fleet.settled();
   draw(fleet, ['tokyo-bus'], 'low');
-  assert.equal(drawnOf(fleet, 'tokyo-bus').reduce((sum, mesh) => sum + triangles(mesh.geometry), 0), 3968);
+  assert.equal(drawnOf(fleet, 'tokyo-bus').reduce((sum, mesh) => sum + triangles(mesh.geometry), 0), 4050);
   assert.deepEqual(source.calls.map(url => url.split('/').pop()), ['tokyo-bus-low.glb', 'tokyo-bus.glb']);
 });
 

@@ -20,7 +20,7 @@ The images under `docs/designs/3d-pipeline/track-profiles/tokyo/` are concept re
 | Same, front-left | 38° / 8° | 50 mm | 84% / 91% |
 | `neighborhood-city-bus.png`, wet bus stop | 37° / 4° | 35 mm | 45% / 72% |
 
-The turnaround crops are in `ref/`. The street image informs livery and lighting.
+The turnaround crops are in `ref/`. The street image informs livery and lighting. The [interior cutaways](../../docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/README.md) guide the aisle, rear steps, and fare reader beside the front door.
 
 ## SCALE
 
@@ -97,4 +97,4 @@ The AI turnaround supplies proportions and details. The real-bus scale prior rec
 
 ## TARGET
 
-Three.js, Meshopt-compressed GLB. The traffic asset uses a project budget of 6,000 triangles and 120,000 bytes per export, with zero texture bytes. Medium through Ultra use the 5,724-triangle full model (118,452 bytes). Low uses the 4,464-triangle LOD (110,508 bytes). Tokyo's live traffic can include several collidable buses. A separate parked copy uses the paved left-side bay. A 3.296 m bus 25 m away at a 60° vertical field of view spans about 100 px in a 900 px frame on level ground, as an illustrative projection.
+Three.js, Meshopt-compressed GLB. The traffic asset uses a project budget of 6,000 triangles and 120,000 bytes per export, with zero texture bytes. Medium through Ultra use the 5,808-triangle full model (119,756 bytes). Low uses the 4,546-triangle LOD (113,496 bytes). Tokyo's live traffic can include several collidable buses. A separate parked copy uses the paved left-side bay. A 3.296 m bus 25 m away at a 60° vertical field of view spans about 100 px in a 900 px frame on level ground, as an illustrative projection.

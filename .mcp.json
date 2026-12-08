@@ -25,6 +25,11 @@
         "--dir",
         "."
       ]
+    },
+    "three-live": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["node_modules/three-live/dist/three-live-cli.js", "mcp"]
     }
   }
 }
