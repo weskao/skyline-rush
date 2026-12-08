@@ -5,6 +5,7 @@ import { clashDepth, TOKYO_CLASH_TOLERANCE } from './tokyo-clash.ts';
 import { trackPoint, trackFrame } from './track-paths.ts';
 import { detailModels } from './world-tour-details.js';
 import { terrainHeight, TERRAIN_VISTAS } from './world-tour-terrain-profile.js';
+import { alpineGraniteGeometry } from './alpine-granite-terrain.ts';
 export { terrainHeight, TERRAIN_VISTAS, ROAD_CHARACTER } from './world-tour-terrain-profile.js';
 import { isTokyoLandmarkDistrict, isTokyoStationDistrict } from './tokyo-layout.ts';
 import { createTokyoStreets } from './tokyo-streets.ts';
@@ -349,8 +350,7 @@ export function createSceneryKit() {
     props[kind](g);g.scale.setScalar(size);
     return g;
   }
-  // Continuous sculpted rock / coast ribbons with *absolute* distance-based
-  // noise. Adjacent 120m sections share the same endpoint and do not pop.
+  // Absolute distance noise keeps sculpted terrain continuous across chunks.
   /** @param {import('./tokyo-streets.ts').TokyoStreetQuality | null} [streets] */
   function terrain(trackId,chunk,low=false,endless=false,streets=null){
     if(!['alpine','coastal','tokyo'].includes(trackId))return null;
@@ -382,6 +382,7 @@ export function createSceneryKit() {
         }
       }
       const geometry=new THREE.BufferGeometry();
+      if(trackId==='alpine')geometry.setAttribute('color',alpineGraniteGeometry(vertices,index,start,end,side,low));
       geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
       geometry.setIndex(index);
       geometry.computeVertexNormals();
@@ -389,7 +390,7 @@ export function createSceneryKit() {
         ? (side===1?'#4c5b50':'#5c685c')
         : (side===1?'#72818a':'#82937e')));
       surface.name=trackId+' sculpted '+(side===1?'right':'left')+' terrain';
-      surface.material.side=THREE.DoubleSide;
+      Object.assign(surface.material,{side:THREE.DoubleSide,vertexColors:trackId==='alpine'});
       surface.userData.ownGeometry=true;
       root.add(surface);
     }

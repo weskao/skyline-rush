@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { createSceneryKit } from '../src/world-tour-scenery.js';
+import { trackFrame } from '../src/track-paths.ts';
+
+test('Alpine granite is part of the existing terrain draw and stays outside the visible lane', () => {
+  const kit = createSceneryKit();
+  try {
+    for (const [chunk, side] of [[9,-1],[16,-1],[20,1]]) for (const low of [true,false]) {
+      const terrain = kit.terrain('alpine',chunk,low);
+      assert.equal(terrain.children.length,2,'no extra draw for the wall');
+      const mesh=terrain.children[side===-1?0:1], geometry=mesh.geometry;
+      const attr=geometry.getAttribute('position'), colors=geometry.getAttribute('color');
+      const stockVertices=(low?7:11)*4;
+      assert.ok(attr.count>stockVertices,'selected bend has no exposed granite geometry');
+      assert.equal(colors.count,attr.count);
+      assert.equal(mesh.material.vertexColors,true);
+      assert.ok(new Set(Array.from(colors.array.slice(stockVertices*3))).size>=8,'granite lost its tonal variation');
+      assert.ok(geometry.index.count/3 <= (low?410:740),'roadsides exceeded bounded terrain triangles');
+      const lateral=new THREE.Vector3(), delta=new THREE.Vector3(), p=new THREE.Vector3();
+      for (let i=stockVertices;i<attr.count;i++){
+        p.fromBufferAttribute(attr,i);
+        let closest=null;
+        for (let s=chunk*120-4;s<=(chunk+1)*120+4;s+=2){
+          const frame=trackFrame('alpine',s,true);
+          delta.set(p.x-frame.point.x,p.y-frame.point.y,p.z-frame.point.z);
+          const along=Math.abs(delta.dot(lateral.fromArray(frame.forward)));
+          if(!closest || along<closest.along)closest={along,offset:delta.dot(lateral.fromArray(frame.right))};
+        }
+        assert.ok(closest.offset*side>=16.2,`stone near traffic: ${closest.offset} m`);
+      }
+      const opposite=terrain.children[side===-1?1:0];
+      assert.equal(opposite.geometry.getAttribute('position').count,stockVertices,'do not close the opposite-side view');
+      for(const {geometry} of terrain.children) geometry.dispose();
+    }
+  } finally { kit.dispose(); }
+});
+
+test('staggered granite rows have identical seam vertices across streamed chunk boundaries',()=>{
+  const kit=createSceneryKit();
+  const seam=1200;
+  const frame=trackFrame('alpine',seam,true);
+  const origin=new THREE.Vector3(frame.point.x,frame.point.y,frame.point.z);
+  const along=new THREE.Vector3(...frame.forward);
+  const at=new THREE.Vector3();
+  try {
+    for(const low of [true,false]){
+      const rows=[9,10].map(chunk=>{
+        const terrain=kit.terrain('alpine',chunk,low);
+        const attr=terrain.children[0].geometry.getAttribute('position');
+        const seams=new Set();
+        for(let i=(low?7:11)*4;i<attr.count;i++){
+          at.fromBufferAttribute(attr,i).sub(origin);
+          if(Math.abs(at.dot(along))<.004)seams.add(at.toArray().map(v=>v.toFixed(4)).join(','));
+        }
+        for(const mesh of terrain.children)mesh.geometry.dispose();
+        return [...seams].sort();
+      });
+      assert.ok(rows[0].length>=5,'the middle stone course should continue through the chunk join');
+      assert.deepEqual(rows[0],rows[1]);
+    }
+  } finally {kit.dispose();}
+});
