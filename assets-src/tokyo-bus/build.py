@@ -47,8 +47,9 @@ NOZZLE = (0.45, 4.97)              # rear nozzles (y, z): under the rear bumper,
 MATERIALS = {
     "bus_paint": ((0.76, 0.73, 0.64), 0.10, 0.32, {"coat": 0.6, "coat_rough": 0.12}),    # cream white shell
     "bus_livery": ((0.012, 0.065, 0.032), 0.10, 0.32, {"coat": 0.6, "coat_rough": 0.12}),  # dark green band
-    "bus_glass": ((0.012, 0.014, 0.016), 0.04, 0.08, {"coat": 0.96, "coat_rough": 0.06}),  # opaque: no interior
-    "bus_cabin": ((0.10, 0.055, 0.022), 0.04, 0.22, {"emit": (0.48, 0.27, 0.10), "emit_strength": 0.72}),
+    "bus_glass": ((0.25, 0.39, 0.46), 0.16, 0.12, {"alpha": 0.31}),  # lightly tinted safety glass
+    "bus_cabin": ((0.52, 0.32, 0.10), 0.04, 0.42, {"emit": (1.0, 0.68, 0.30), "emit_strength": 0.44}),
+    "bus_mirror": ((0.77, 0.84, 0.88), 0.94, 0.095, {}),
     "bus_trim": ((0.015, 0.016, 0.018), 0.20, 0.50, {}),
     "bus_tire": ((0.03, 0.03, 0.035), 0.0, 0.82, {}),
     "bus_rim": ((0.62, 0.63, 0.64), 0.80, 0.34, {}),
@@ -64,7 +65,7 @@ def box(x0, x1, y0, y1, z0, z1):
     return extrude([(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0)], (0, 0, z1 - z0))
 
 
-def rounded(half_w, y0, y1, r_top, r_bottom, n=6):
+def rounded(half_w, y0, y1, r_top, r_bottom, n=4):
     """Cross-section ring in the x-y plane: a rectangle with rounded roof corners and tucked-under sills."""
     ring = []
     for cx, cy, r, a0 in ((half_w - r_top, y1 - r_top, r_top, 0), (-(half_w - r_top), y1 - r_top, r_top, 90),
@@ -134,16 +135,57 @@ def swoosh(z_tip, z_end):
     return top + [(z_end, BAND_HI), (z_end, BAND_LO)]
 
 
+def build_cabin(c, mats):
+    """Right-hand-drive low-floor layout, with an aisle between the seat banks."""
+    seats, rails, lights = [], [], []
+    for z in (-2.55, -1.45, -0.35, 2.55, 3.65):
+        for x in (-0.84, 0.84):
+            seats += [box(x - 0.25, x + 0.25, 1.07, 1.21, z - 0.33, z + 0.08),
+                      box(x - 0.23, x + 0.23, 1.19, 1.78, z, z + 0.13)]
+    for x in (-0.69, 0.69):
+        for z in (-2.9, -0.5, 2.35, 4.05):
+            rails.append(box(x - 0.016, x + 0.016, 0.47, 2.62, z - 0.016, z + 0.016))
+            lights.append(box(x - 0.10, x + 0.10, 2.65, 2.68, z - 0.32, z + 0.32))
+        rails.append(box(x - 0.018, x + 0.018, 2.35, 2.39, -3.1, 4.35))
+        for z in (-2.65, -1.55, -0.4, 2.7, 3.55):
+            rails.append(box(x - 0.012, x + 0.012, 2.22, 2.36, z - 0.012, z + 0.012))
+            rails.append(cylinder((x, 2.19, z - 0.038), (x, 2.19, z + 0.038), 0.014, 0.014, 4))
+    for z0, z1 in DOORS:
+        rails.append(box(-1.25, -1.05, 0.435, 0.469, z0 + 0.08, z1 - 0.08))
+        rails += [box(-0.99, -0.95, 0.47, 1.66, z - 0.022, z + 0.022) for z in (z0 + 0.13, z1 - 0.13)]
+
+    tubs = [box(side * 0.83, side * 1.175, 0.44, 1.07, z - 0.55, z + 0.55)
+            for side in (-1, 1) for z in AXLE_Z.values()]
+    part("cabin_wheel_tubs", c, *merge(*tubs), mats["bus_trim"])
+    driver = [box(0.41, 1.10, 1.13, 1.52, -4.86, -4.52), box(0.45, 0.97, 1.08, 1.22, -4.16, -3.69),
+              box(0.45, 0.97, 1.21, 1.98, -3.79, -3.64)]
+    hub = (0.72, 1.60, -4.58)
+    for i in range(10):
+        a, b = (2 * math.pi * j / 10 for j in (i, i + 1))
+        ends = [(hub[0] + 0.18 * math.cos(angle), hub[1] + 0.13 * math.sin(angle),
+                 hub[2] + 0.12 * math.sin(angle)) for angle in (a, b)]
+        driver.append(cylinder(*ends, 0.018, 0.018, 4, cap=False))
+    part("driver_station", c, *merge(*driver), mats["bus_trim"])
+    part("cabin_seats", c, *merge(*seats), mats["bus_livery"])
+    part("cabin_rails", c, *merge(*rails), mats["bus_cabin"])
+    part("cabin_windows", c, *merge(*lights), mats["bus_cabin"])
+
+
 def build_bus(c, mats):
     P, L, G, T = mats["bus_paint"], mats["bus_livery"], mats["bus_glass"], mats["bus_trim"]
     front, rear = -HALF_L, HALF_L
-    arches = [cylinder((s * 0.85, HUB_Y, z), (s * 1.5, HUB_Y, z), ARCH_R, ARCH_R, 48) for z in AXLE_Z.values() for s in (-1, 1)]
+    arches = [cylinder((s * 0.85, HUB_Y, z), (s * 1.5, HUB_Y, z), ARCH_R, ARCH_R, 32) for z in AXLE_Z.values() for s in (-1, 1)]
 
     body = part("body", c, *hull([
         (front, HALF_W - 0.07, FLOOR + 0.05, ROOF - 0.07, 0.20, 0.08), (front + 0.07, HALF_W, FLOOR, ROOF, 0.22, 0.08),
         (rear - 0.06, HALF_W, FLOOR, ROOF, 0.22, 0.08), (rear, HALF_W - 0.06, FLOOR + 0.04, ROOF - 0.06, 0.20, 0.08),
     ]), P)
     cut(body, c, arches, P)
+    cut(body, c, [box(-1.17, 1.17, 0.44, 2.73, front + 0.05, rear - 0.05)], P)
+    cut(body, c, [box(-1.4, 1.4, SILL, HEAD, front + 0.35, rear - 0.25)], P)
+    cut(body, c, [box(-1.15, 1.15, 1.29, 2.53, front - 0.05, front + 0.12),
+                  box(-1.05, 1.05, 2.12, 2.59, rear - 0.12, rear + 0.05)], P)
+    cut(body, c, [box(-1.4, -1.12, 0.42, 2.46, z0, z1) for z0, z1 in DOORS], P)
 
     # Green livery: the front band wraps the corners, each flank carries the swoosh from behind the front wheel aft.
     livery = [box(-HALF_W + 0.07, HALF_W - 0.07, 0.78, 1.29, front - 0.008, front + 0.01),
@@ -154,29 +196,44 @@ def build_bus(c, mats):
     band = part("livery", c, *merge(*livery), L)
     cut(band, c, arches + [box(-HALF_W - 0.1, -HALF_W + 0.1, 0.2, 2.6, DOORS[1][0] - 0.03, DOORS[1][1] + 0.03)], L)
 
-    # Opaque glass: windscreen, both window bands, rear window, the door leaves.
-    glass = [box(-1.16, 1.16, 1.29, 2.53, front - 0.012, front + 0.01), box(-1.05, 1.05, 2.12, 2.80, rear - 0.01, rear + 0.012)]
-    # Bake the cabin light and seat silhouettes into the opaque flank panels for distant viewing.
-    cabin = [side_panel(s, [(front + 0.4, SILL), (rear - 0.25, SILL), (rear - 0.25, HEAD), (front + 0.4, HEAD)], 0.008) for s in (-1, 1)]
-    trim = [box(-0.86, 0.86, 2.56, 2.90, front - 0.014, front + 0.01),        # front destination box
-            box(-0.62, 0.62, 2.50, 2.78, rear - 0.01, rear + 0.016),          # rear destination box
-            box(-0.30, 0.30, 0.47, 0.60, front - 0.012, front + 0.01),        # number plate recess
-            side_panel(-1, [(4.25, 0.50), (4.70, 0.50), (4.70, 1.15), (4.25, 1.15)], 0.012)]  # engine grille
-    for z0, z1 in DOORS:   # a black frame to the floor, two glass leaves
-        mid = (z0 + z1) / 2
-        trim.append(side_panel(-1, [(z0, FLOOR - 0.02), (z1, FLOOR - 0.02), (z1, 2.50), (z0, 2.50)], 0.014))
-        glass += [side_panel(-1, [(a, 0.42), (b, 0.42), (b, 2.40), (a, 2.40)], 0.020) for a, b in ((z0 + 0.07, mid - 0.03), (mid + 0.03, z1 - 0.07))]
-    for side, pillars in ((-1, (-2.9, -1.75, -0.45, 0.72, 2.26, 3.45)), (1, (-3.75, -2.5, -1.2, 0.1, 1.4, 2.7, 3.9))):
-        trim += [side_panel(side, [(z - 0.045, SILL), (z + 0.045, SILL), (z + 0.045, HEAD), (z - 0.045, HEAD)], 0.012) for z in pillars]
-        trim += [side_panel(side, [(z - 0.32, SILL), (z + 0.32, SILL), (z + 0.26, 1.66), (z + 0.08, 1.80), (z - 0.17, 1.80)], 0.010)
-                 for z in (-2.25, -0.95, 0.1, 2.85, 4.15)]
-    for s in (-1, 1):      # lamp pockets, mirror arms and heads
-        trim.append(box(s * 0.64, s * 1.14, 0.57, 0.81, front - 0.006, front + 0.01))
-        trim.append(cylinder((s * 1.24, 2.56, front + 0.04), (s * 1.50, 2.50, front - 0.30), 0.022, 0.022, 6, cap=False))
-        trim.append(box(s * 1.42, s * 1.58, 1.98, 2.50, front - 0.34, front - 0.26))
+    # Frame the apertures and place thin glass just outside them.
+    glass = [box(-1.16, 1.16, 1.28, 2.54, front - 0.014, front - 0.009),
+             box(-1.06, 1.06, 2.11, 2.60, rear + 0.009, rear + 0.014)]
+    trim = [box(-0.86, 0.86, 2.56, 2.90, front - 0.014, front + 0.01),
+            box(-0.62, 0.62, 2.50, 2.78, rear - 0.01, rear + 0.016),
+            box(-0.30, 0.30, 0.47, 0.60, front - 0.012, front + 0.01)]
+    mirrors = []
+    for side in (-1, 1):
+        def strip(z0, z1, y0, y1, proud=0.016):
+            return side_panel(side, [(z0, y0), (z1, y0), (z1, y1), (z0, y1)], proud)
+
+        bays = [(front + 0.33, rear - 0.23)]
+        if side < 0:
+            bays = [(front + 0.33, DOORS[0][0]), (DOORS[0][1], DOORS[1][0]), (DOORS[1][1], rear - 0.23)]
+            for z0, z1 in DOORS:
+                mid = (z0 + z1) / 2
+                glass.append(strip(z0, z1, 0.42, HEAD, 0.007))
+                trim += [strip(z - 0.026, z + 0.026, 0.40, HEAD + 0.02) for z in (z0, mid, z1)]
+                trim += [strip(z0, z1, y, y + 0.052) for y in (0.39, 2.40, HEAD - 0.03)]
+        for z0, z1 in bays:
+            glass.append(strip(z0, z1, SILL - 0.01, HEAD + 0.01, 0.007))
+            trim += [strip(z0, z1, y - 0.033, y + 0.033) for y in (SILL, 2.36, HEAD)]
+            trim += [strip(z - 0.026, z + 0.026, SILL, HEAD) for z in (z0, z1)]
+        pillars = (-2.93, -1.84, -0.62, 0.67, 2.35, 3.56) if side < 0 else (-3.72, -2.50, -1.23, 0.08, 1.40, 2.68, 3.90)
+        trim += [strip(z - 0.038, z + 0.038, SILL, HEAD) for z in pillars]
+        grille = 4.12 if side < 0 else 4.32
+        trim += [strip(grille, 4.75, 0.51 + i * 0.080, 0.54 + i * 0.080, 0.013) for i in range(8)]
+        trim.append(box(side * 0.64, side * 1.14, 0.57, 0.81, front - 0.006, front + 0.01))
+        trim.append(cylinder((side * 1.21, 2.63, front + 0.04), (side * 1.50, 2.52, front - 0.30), 0.024, 0.024, 6))
+        trim.append(box(side * 1.39, side * 1.61, 1.97, 2.52, front - 0.34, front - 0.26))
+        mirrors.append(box(side * 1.414, side * 1.586, 2.004, 2.486, front - 0.261, front - 0.251))
+        trim.append(cylinder((side * 0.97, 1.32, front - 0.023), (side * 0.30, 1.86, front - 0.023), 0.018, 0.012, 4))
+    trim += [box(-1.18, 1.18, y - 0.025, y + 0.025, front - 0.020, front - 0.005) for y in (1.28, 2.54)]
+    trim += [box(x - 0.025, x + 0.025, 1.28, 2.54, front - 0.020, front - 0.005) for x in (-1.16, 1.16)]
     part("glass", c, *merge(*glass), G)
-    part("cabin_windows", c, *merge(*cabin), mats["bus_cabin"])
+    part("mirror_lenses", c, *merge(*mirrors), mats["bus_mirror"])
     part("trim", c, *merge(*trim), T)
+    build_cabin(c, mats)
 
     # Roof air-conditioning unit, 2.85 m to 6.13 m behind the nose, with its two intake grille banks.
     part("roof_unit", c, *hull([(-2.15, 0.70, ROOF - 0.05, AC_TOP - 0.06, 0.10, 0.02), (-2.0, 0.82, ROOF - 0.05, AC_TOP, 0.12, 0.02),
@@ -185,7 +242,7 @@ def build_bus(c, mats):
                                      for x0 in (-0.60, 0.18) for z0 in (-1.75, -0.45)]), T)
 
     # Lamps: twin round headlamps and fog lamps (white), tail stacks (red, rig-driven), turn signals share the LED amber.
-    lamps = [cylinder((s * x, y, front - 0.014), (s * x, y, front), r, r, 16) for s in (-1, 1) for x, y, r in ((0.78, 0.69, 0.085), (1.00, 0.69, 0.085), (0.92, 0.42, 0.05))]
+    lamps = [cylinder((s * x, y, front - 0.014), (s * x, y, front), r, r, 12) for s in (-1, 1) for x, y, r in ((0.78, 0.69, 0.085), (1.00, 0.69, 0.085), (0.92, 0.42, 0.05))]
     part("headlamp", c, *merge(*lamps), mats["bus_lamp"])
     part("tail_light", c, *merge(*[box(s * 1.08, s * 1.22, 0.78, 1.34, rear - 0.01, rear + 0.016) for s in (-1, 1)]), mats["bus_light"])
     signals = node("turn_signals", c)
@@ -200,13 +257,13 @@ def build_bus(c, mats):
         side = -1 if x < 0 else 1
         pivot = node(name, c, pos=(x, WHEEL_Y, z))
         axle = node(name + "_axle", c, pos=(side * HUB_X - x, HUB_Y - WHEEL_Y, AXLE_Z[name[6]] - z), parent=pivot)
-        part(name + "_tire", c, *cylinder((-TYRE_W / 2, 0, 0), (TYRE_W / 2, 0, 0), TYRE_R, TYRE_R, 32), mats["bus_tire"], axle)
+        part(name + "_tire", c, *cylinder((-TYRE_W / 2, 0, 0), (TYRE_W / 2, 0, 0), TYRE_R, TYRE_R, 24), mats["bus_tire"], axle)
         spin = node(name + "_spin", c, parent=axle)
         out = side * TYRE_W / 2
         part(name + "_rim", c, *merge(cylinder((out - side * 0.05, 0, 0), (out + side * 0.004, 0, 0), 0.29, 0.27, 24),
                                       cylinder((out, 0, 0), (out + side * 0.03, 0, 0), 0.11, 0.09, 12)), mats["bus_rim"], spin)
-        part(name + "_nuts", c, *merge(*[cylinder((out, 0.17 * math.cos(a), 0.17 * math.sin(a)), (out + side * 0.016, 0.17 * math.cos(a), 0.17 * math.sin(a)), 0.022, 0.022, 6)
-                                         for a in [math.pi * 2 * i / 8 for i in range(8)]]), T, spin)
+        part(name + "_nuts", c, *merge(*[cylinder((out, 0.17 * math.cos(a), 0.17 * math.sin(a)), (out + side * 0.016, 0.17 * math.cos(a), 0.17 * math.sin(a)), 0.022, 0.022, 4)
+                                         for a in [math.pi * 2 * i / 6 for i in range(6)]]), mats["bus_rim"], spin)
 
     # Contract rig nodes the bus has no part for yet: the rig binds them by name, so they exist and carry no mesh.
     wing = node("wing", c, pos=WING_POS)

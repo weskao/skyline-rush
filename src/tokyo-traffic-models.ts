@@ -1,5 +1,5 @@
 // Tokyo's decorative vehicles share prewarmed instanced lit and lamp slots. A late GLB or a quality
-// change swaps geometry and materials within the same shader classes and retains the procedural fallback on failure.
+// change swaps geometry and materials within the same material classes and retains the procedural fallback on failure.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { ModelCache, ModelCacheOptions } from './asset-model-loader.ts';
@@ -97,6 +97,11 @@ function bake(scene: THREE.Object3D, bus: boolean): Look | null {
     const shape = join(shapes), glow = source.emissive.getHex() !== 0;
     const material = glow ? lamp(source.emissive.clone().multiplyScalar(source.emissiveIntensity)) : lit(source.color, source.metalness, source.roughness);
     material.name = source.name;
+    if (source.transparent) {
+      material.transparent = true;
+      material.opacity = source.opacity;
+      material.depthWrite = source.depthWrite;
+    }
     look[glow ? 'lamp' : 'lit'].push({ shape, material, mount });
   }
   if (bus) look.hubs = {

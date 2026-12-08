@@ -116,14 +116,19 @@ for (const [quality, file, flight] of [['low', 'tokyo-bus-low.glb', 496], ['medi
     near(box.min.y, bounds.tyreBottom, 0.01, 'tyres on the road'); near(box.max.y, bounds.height, 0.02, 'height');
     assert.ok(-box.min.z >= bounds.front - 0.02 && -box.min.z < bounds.front + 0.5 && box.max.z >= bounds.rear - 0.02 && box.max.z < bounds.rear + 0.5, 'nose toward -Z, at the hull');
     const lamps = meshes.filter(isLightSource), lit = meshes.filter(mesh => !isLightSource(mesh));
+    const glass = lit.find(mesh => mesh.material.name === 'bus_glass')?.material;
+    assert.ok(glass?.transparent && glass.opacity < 0.5 && !glass.depthWrite, 'instancing preserves the pane blend');
+    const mirror = lit.find(mesh => mesh.material.name === 'bus_mirror')?.material;
+    assert.ok(mirror?.envMap === envMap && mirror.metalness > 0.8, 'the mirror uses the dressed environment');
+
     assert.equal(lamps.length, 6, 'headlamps, tail lights, destination board, cabin and two separate indicators');
     assert.ok(lamps.every(mesh => mesh.name.includes(':lamp')) && lit.every(mesh => mesh.name.includes(':lit')), 'a slot keeps its material class, so the wet-road tags stay right');
     for (const { material } of lit) {
       assert.equal(material.type, 'MeshStandardMaterial', 'the program the fleet warmed: no clear coat');
-      assert.deepEqual([material.side, material.transparent, material.map, material.vertexColors], [THREE.FrontSide, false, null, false]);
+      assert.deepEqual([material.side, material.transparent, material.map, material.vertexColors], [THREE.FrontSide, material === glass, null, false]);
       assert.deepEqual([material.envMap, material.envMapIntensity], [envMap, CAR_REFLECTION.intensity]);
     }
-    near(Math.min(...lit.map(mesh => mesh.material.roughness)), outdoorCarRoughness(0.08), 1e-6, 'the glass is softened for outdoors once');
+    near(Math.min(...lit.map(mesh => mesh.material.roughness)), outdoorCarRoughness(0.095), 1e-6, 'the mirror is softened for outdoors once');
   });
 
 test('a tier change swaps the LOD, and a load that arrives late never replaces a newer one', async () => {
@@ -134,7 +139,7 @@ test('a tier change swaps the LOD, and a load that arrives late never replaces a
   await fleet.settled();
   draw(fleet, ['tokyo-bus'], 'high');
   const high = drawnOf(fleet, 'tokyo-bus').reduce((sum, mesh) => sum + triangles(mesh.geometry), 0);
-  assert.equal(high, 4560);
+  assert.equal(high, 5228);
   for (let turn = 0; turn < 20 && !source.gate[low]; turn++) await new Promise(setImmediate);
   source.gate[low]();
   await new Promise(resolve => setTimeout(resolve, 50));
@@ -144,7 +149,7 @@ test('a tier change swaps the LOD, and a load that arrives late never replaces a
   draw(fleet, ['tokyo-bus'], 'low');
   await fleet.settled();
   draw(fleet, ['tokyo-bus'], 'low');
-  assert.equal(drawnOf(fleet, 'tokyo-bus').reduce((sum, mesh) => sum + triangles(mesh.geometry), 0), 3394);
+  assert.equal(drawnOf(fleet, 'tokyo-bus').reduce((sum, mesh) => sum + triangles(mesh.geometry), 0), 3968);
   assert.deepEqual(source.calls.map(url => url.split('/').pop()), ['tokyo-bus-low.glb', 'tokyo-bus.glb']);
 });
 

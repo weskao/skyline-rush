@@ -60,7 +60,7 @@ The following reference-derived targets use the calibrated left and front elevat
 | Build order | Parts and attachment |
 | --- | --- |
 | 1 | Rigid, separate `body` shell with cut wheel arches. |
-| 2 | Separate, rigid `livery`, `glass`, and `trim` meshes follow the shell. Front and centre left door leaves are merged into glass, with frames, window pillars, grille, and mirrors in trim. The doors and mirrors are fixed. |
+| 2 | Separate, rigid `livery`, `glass`, and `trim` meshes follow the shell. Left door glazing, window frames, wipers, grilles and mirror housings follow the turnaround. A separate polished lens faces rearward on each fixed mirror. |
 | 3 | Rigid `roof_unit` and `roof_grilles` attach above the shell. |
 | 4 | Fixed `headlamp`, `tail_light`, `destination_front`, and `destination_rear` meshes attach to the front or rear face. The `turn_signals` group contains independently controlled left and right meshes. |
 | 5 | Four separate tyres sit at the axle offsets. Rim and nut meshes attach to the wheel spin pivots. |
@@ -69,7 +69,7 @@ The following reference-derived targets use the calibrated left and front elevat
 ## SILHOUETTE
 
 - Long, low-floor slab with softened roof corners and two prominent wheel arches.
-- Warm window band with seat-back silhouettes and two tall passenger doors on the left.
+- Lightly tinted glazing shows green bench seats, yellow grab rails, warm ceiling lights and the right-hand driver station. Two tall passenger doors sit on the left.
 - Raised roof A/C pod and forward stalk mirrors.
 - Green flank sweep and orange destination panels at both ends.
 
@@ -78,8 +78,9 @@ The following reference-derived targets use the calibrated left and front elevat
 | Material | Role and finish |
 | --- | --- |
 | `bus_paint`, `bus_livery` | Cream-white shell and dark green stripes, roughness 0.32, clear-coated in the GLBs. |
-| `bus_glass` | Opaque near-black glass, roughness 0.08, clear-coated in the GLBs. |
-| `bus_cabin` | Opaque warm emissive side-window panels behind silhouette trim. |
+| `bus_glass` | Light blue-grey glazing, alpha 0.31 and roughness 0.12 in the GLBs. The traffic blend preserves depth testing and leaves depth writes to opaque parts. |
+| `bus_cabin` | Warm ceiling strips and yellow grab rails, grouped into the existing emissive draw. |
+| `bus_mirror` | Silver rear-facing mirror lenses, metallic 0.94 and roughness 0.095 before the shared outdoor response. |
 | `bus_trim`, `bus_tire`, `bus_rim` | Black trim, dark rubber, and metallic grey rims, roughness 0.50, 0.82, and 0.34 respectively. |
 | `bus_led`, `bus_lamp`, `bus_light` | Amber display and indicators, warm-white headlamps, and red tail lamps. Glyph outlines come from Blender's bundled Noto Sans CJK Regular (SIL OFL) and ship as geometry. |
 | `bus_fan`, `bus_nozzle` | Flight hardware, blue-grey and dark metallic grey, roughness 0.45 and 0.26. |
@@ -92,8 +93,8 @@ The playable-car binding contract in `src/garage-model-rig.ts` is preserved. `bo
 
 ## INFERRED
 
-The AI turnaround supplies proportions and details. The real-bus scale prior reconciles the views, and the resulting dimensions describe this asset. Lens estimates, tyre and arch clearances, corner radii, and mirror standoff are modelling choices. The flight hardware follows the game's car rig. The source images show interiors through glass. The opaque window band renders the cabin glow and interior silhouettes in the existing forward render pass.
+The AI turnaround supplies proportions and details. The real-bus scale prior reconciles the views, and the resulting dimensions describe this asset. Lens estimates, tyre and arch clearances, corner radii, and mirror standoff are modelling choices. The flight hardware follows the game's car rig. The source images show interiors through glass. The window openings are cut into the shell. The cabin uses simplified seat and rail geometry read through the glass. Mirror lenses sample the shared outdoor environment map.
 
 ## TARGET
 
-Three.js, Meshopt-compressed GLB. The traffic asset uses a project budget of 6,000 triangles and 120,000 bytes per export, with zero texture bytes. Medium through Ultra use the 5,056-triangle full model. Low uses the 3,890-triangle LOD. Tokyo's live traffic can include several collidable buses. A separate parked copy uses the paved left-side bay. A 3.296 m bus 25 m away at a 60° vertical field of view spans about 100 px in a 900 px frame on level ground, as an illustrative projection.
+Three.js, Meshopt-compressed GLB. The traffic asset uses a project budget of 6,000 triangles and 120,000 bytes per export, with zero texture bytes. Medium through Ultra use the 5,724-triangle full model (118,452 bytes). Low uses the 4,464-triangle LOD (110,508 bytes). Tokyo's live traffic can include several collidable buses. A separate parked copy uses the paved left-side bay. A 3.296 m bus 25 m away at a 60° vertical field of view spans about 100 px in a 900 px frame on level ground, as an illustrative projection.
