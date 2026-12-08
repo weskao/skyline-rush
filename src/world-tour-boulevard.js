@@ -1,8 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-export const ATLAS_SCENERY_WARMUP = { taipei: ['boulevard-palm'] };
-
 // Reference-led roadside ribbons; swap existing slots, never add objects or materials.
 /** @type {Record<string, [number,number,number,string[]]>} */
 const ATLAS_CORRIDORS = {

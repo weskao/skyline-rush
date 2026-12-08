@@ -19,13 +19,14 @@ export { tokyoPropsApart, tokyoPropSlabs, tokyoRunOnShifts, tokyoSpanSlabs } fro
 // Absolute distance anchors: reusing a chunk never restarts an animation or
 // causes the same roadside block to jump back to the camera.
 export const SCENERY_CHUNK_METRES = 120;
-export const SCENERY_KINDS = Object.freeze({
+const RANDOM_SCENERY_KINDS = Object.freeze({
   taipei: ['arcade','shop','scooter','traffic-light','banyan','bus-stop'],
   tokyo: ['night-shop','vending','rail-viaduct','tokyo-lamp','sign-stack','train'],
   alpine: ['pine','rock-cut','rail-track','signal','maintenance-hut','stone-wall'],
   coastal: ['palm','beach-hut','sea-wall','pier','dune-grass','buoy'],
   cosmic: ['satellite','asteroid','habitat','antenna','debris','solar-panel'],
 });
+export const SCENERY_KINDS = Object.freeze({ ...RANDOM_SCENERY_KINDS, taipei: [...RANDOM_SCENERY_KINDS.taipei,'boulevard-palm'] });
 const hash = (a, b = 0, c = 0) => {
   let n = (Math.imul(a + 1, 73856093) ^ Math.imul(b + 11, 19349663) ^ Math.imul(c + 7, 83492791)) >>> 0;
   n = Math.imul(n ^ (n >>> 16), 2246822507) >>> 0;
@@ -61,7 +62,7 @@ function settleTokyoProps(items, chunk, endless) {
 }
 function rawSceneryPlan(trackId, chunk, low, endless) {
   if (!SCENERY_KINDS[trackId]) throw Error('Unknown World Tour scenery: ' + trackId);
-  const kinds = SCENERY_KINDS[trackId], length = RACE_TRACKS[trackId].length;
+  const kinds = RANDOM_SCENERY_KINDS[trackId], length = RACE_TRACKS[trackId].length;
   const [from,to,kerb,species] = atlasCorridor(trackId);
   const items = [];
   for (const side of [-1, 1]) for (let i = 0; i < (low ? 2 : 4); i++) {

@@ -28,7 +28,7 @@ test('reference corridor species are in the actual streamed road-side slots at e
 
 test('the four corridors preserve road-contact data, distant scenery, terrain anchors and close to the original detail budget', () => {
   const outsideBefore = {
-    taipei:'75a446d35ea91cbc2aba54afa4c1f29bc669efb4a0821f508fc8e5b6e00492ea',
+    taipei:'ea6198d35e0f92cec939ef1926991347b5fff6bffe561818864a5a959a7fd9f3',
     alpine:'eb66d0e0a610b6300643e39f4b88dd9b7c58e60489b42c8fc13b8b4e7d53fa30',
     coastal:'b5e053163e219eb53a915fe55bd953c853079b1ca37c9c9dc23cbc52d7f1f182',
     cosmic:'c1535f5f3916787c76ea5b3e74da7ec8f3b83c0df4e6c37badfcd1445217c51b',
@@ -42,6 +42,7 @@ test('the four corridors preserve road-contact data, distant scenery, terrain an
         const start = i * SCENERY_CHUNK_METRES;
         if (from - SCENERY_CHUNK_METRES <= start && start <= to) continue;
         if (id === 'alpine' && 5760 <= start && start <= 7880) continue;
+        if (id === 'taipei' && 120 <= start && start < 1700) continue; // separately asserted office boulevard
         outside.push(sceneryPlan(id,i));
       }
       assert.equal(digest(outside),outsideBefore[id],id + ': no out-of-corridor changes');

@@ -25,7 +25,11 @@ test('six different specific props per world have actual multipart authored form
   for(const id of ids)for(const kind of SCENERY_KINDS[id]){
     const group=kit.build(id,kind,1.1);
     assert.equal(group.name,kind);
-    assert.ok(group.children.length>=3,id+':'+kind+' must not be a lone block');
+    if(kind==='boulevard-palm'){ // a complete tree prebaked as one shared mesh, not a placeholder cube
+      assert.equal(group.children.length,1);
+      const mesh=group.children[0];
+      assert.ok(mesh.material.vertexColors && mesh.geometry.attributes.position.count>200);
+    }else assert.ok(group.children.length>=3,id+':'+kind+' must not be a lone block');
     kit.place(group,id,1234,56,0);
     assert.ok(group.position.toArray().every(Number.isFinite));
     for(const mesh of group.children)assert.ok(mesh.isMesh&&mesh.material&&mesh.geometry);

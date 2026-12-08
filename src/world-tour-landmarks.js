@@ -117,14 +117,14 @@ export function makeLandmark(kind, palette = {}) {
       // piers and back wall. The two pavilion returns continue at right angles.
       block(side*34,3.9,-2.6,54,7.8,12,'brick');
       block(side*59.6,3.8,5.6,2.1,7.6,11.4,'stone');
-      block(side*32.4,.45,8.2,48.5,.9,14.2,'stone');
-      block(side*31.7,8.2,12.1,49,1.1,5.1,'trim');
+      block(side*32.4,.45,6.9,48.5,.9,12,'stone');
+      block(side*31.7,8.2,11.35,49,1.1,5.1,'trim');
       for (const u of [15,25,35,45]){
         const x=side*u;
-        add(officeArch,'trim',x,4.55,14,4.52,2.9,1.32).name='taipei-office-wing-arch';
+        add(officeArch,'trim',x,4.55,12.5,4.52,2.9,1.32).name='taipei-office-wing-arch';
         for (const pi of [-1,1]){
-          block(x+pi*3.6,2.35,14,1.15,4.45,1.8,'stone');
-          block(x+pi*3.6,.89,14,1.62,.66,2.1,'trim');
+          block(x+pi*3.6,2.35,12.7,1.15,4.45,1.8,'stone');
+          block(x+pi*3.6,.89,12.8,1.62,.66,2.1,'trim');
         }
         block(x,2.96,3.47,3.0,4.15,.22,'dark');
       }
@@ -148,13 +148,13 @@ export function makeLandmark(kind, palette = {}) {
     block(0,67,0,12,3,12,'roof');
     // The central door sits behind carved voussoirs, deep porch walls and low stair treads.
     block(0,5,2.33,6.2,8.4,.52,'dark');
-    add(officeArch,'trim',0,6.8,15.1,8.3,4.22,2.2);
+    add(officeArch,'trim',0,6.8,12.8,8.3,4.22,2.2);
     for(const x of [-6.2,6.2]){
-      column(x,3.86,15.1,.96,6.35,'trim');
-      block(x,1.05,15.1,2.3,.7,2.3,'stone');
+      column(x,3.86,12.8,.96,6.35,'trim');
+      block(x,1.05,12.8,2.3,.7,2.3,'stone');
     }
-    block(0,11.2,12.42,17.6,1.2,7.5,'trim');
-    for(let i=0;i<3;i++)block(0,.15+i*.17,17.85-i*.81,16-i*.75,.29+i*.28,.9,'stone');
+    block(0,11.2,10.1,17.6,1.2,7.5,'trim');
+    for(let i=0;i<3;i++)block(0,.15+i*.17,13.5-i*.81,16-i*.75,.29+i*.28,.9,'stone');
     for(const x of [-43,-31,31,43])atlasPart('parapet',x,30.64,10.7,9,.42,1.15,'trim');
   }else if(kind==='gate'){
     // Taipei Cheng'en Gate: stone lower fortification, central arch,
