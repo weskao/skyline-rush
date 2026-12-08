@@ -27,18 +27,20 @@ export const TRAFFIC_VEHICLES: Readonly<Record<string, TrafficVehicle>> = Object
   'tokyo-taxi': vehicle('tokyo-taxi', 4.747, 1.83, 1.645, 2.77, 0.31, '#16181c', '#f2c230', 2.196, 2.551),
 });
 
-/** Per map: out of every `cycle` traffic cars, `share` are that vehicle. A share, never a count: denser traffic has more. */
-export interface TrafficMix { readonly cycle: number; readonly stride: number; readonly shares: readonly (readonly [string, number])[] }
+/** Slots repeat in spawn order, so increasing traffic density keeps the mix. */
+export interface TrafficMix { readonly cycle: number; readonly slots: readonly (readonly [string, readonly number[]])[] }
 export const TRAFFIC_MIX: Readonly<Record<string, TrafficMix>> = Object.freeze({
-  tokyo: { cycle: 20, stride: 7, shares: [['tokyo-bus', 3], ['tokyo-taxi', 5]] }, // stride: coprime with the cycle, so the kinds interleave
+  tokyo: { cycle: 20, slots: [['tokyo-bus', [0, 4, 10]], ['tokyo-taxi', [1, 2, 6, 8, 14]]] },
 });
 
 /** The vehicle of traffic car `index` on a map, or null for the shared traffic styles. Pure in (map, seed, index). */
 export function trafficVehicleAt(trackId: string, seed: number, index: number): TrafficVehicle | null {
   const mix = Object.hasOwn(TRAFFIC_MIX, trackId) ? TRAFFIC_MIX[trackId] : null;
   if (!mix) return null;
-  let slot = (index * mix.stride + (seed >>> 0) % mix.cycle) % mix.cycle;
-  for (const [id, share] of mix.shares) { if (slot < share) return TRAFFIC_VEHICLES[id]; slot -= share; }
+  const slot = index % mix.cycle, pair = Math.floor(slot / 2);
+  // Seed adjacent swaps so both kinds stay in the opening pair and keep their spread down the road.
+  const seededSlot = slot ^ ((seed >>> pair) & 1);
+  for (const [id, slots] of mix.slots) if (slots.includes(seededSlot)) return TRAFFIC_VEHICLES[id];
   return null;
 }
 
