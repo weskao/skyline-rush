@@ -13,7 +13,7 @@ service cloud.firestore {
       'coast@5', 'neon@5', 'canyon@5', 'aurora@4', 'spiral@5',
       'coast@6', 'neon@6', 'canyon@6', 'aurora@5', 'spiral@6', 'neon@7', 'canyon@7',
       'aurora@3', 'taipei@3', 'tokyo@3', 'alpine@3', 'coastal@3', 'cosmic@3',
-      'aurora@6', 'spiral@7', 'taipei@4', 'tokyo@4', 'tokyo@5', 'alpine@4', 'coastal@4', 'cosmic@4',
+      'aurora@6', 'spiral@7', 'taipei@4', 'tokyo@4', 'tokyo@5', 'tokyo@6', 'tokyo@7', 'alpine@4', 'coastal@4', 'cosmic@4',
       'frostbite-canyon@t1l1', 'dune-tempest@t1l1', 'dune-tempest@t2l1', 'skyfall-archipelago@t1l1',
       'stormline-megacity@t1l1', 'volcanic-crown@t1l1', 'monsoon-ruins@t1l1']); // CourseGraph sprints: `<track>@t<topology>l<layout>`
   }
@@ -97,7 +97,9 @@ service cloud.firestore {
       && math.abs(times[57] - 302400) < 302400
       && math.abs(times[58] - 302400) < 302400
       && math.abs(times[59] - 302400) < 302400
-      && math.abs(times[60] - 302400) < 302400;
+      && math.abs(times[60] - 302400) < 302400
+      && math.abs(times[61] - 302400) < 302400
+      && math.abs(times[62] - 302400) < 302400;
   }
 
   function validMedals(medals) {
@@ -157,23 +159,27 @@ service cloud.firestore {
 
     match /saves/{uid} {
       allow get, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['version', 'unlocked', 'stars', 'bests', 'medals', 'history', 'modeHistory', 'daily', 'car', 'gtTrialStartedAt'])
-        && request.resource.data.keys().hasAll(['version', 'unlocked', 'stars', 'bests', 'medals', 'history', 'modeHistory', 'daily'])
-        && request.resource.data.version == 2
+      function validSave(data) {
+        let trial = data.get('gtTrialStartedAt', 1);
+        return data.keys().hasOnly(['version', 'unlocked', 'stars', 'bests', 'medals', 'history', 'modeHistory', 'daily', 'car', 'gtTrialStartedAt'])
+        && data.keys().hasAll(['version', 'unlocked', 'stars', 'bests', 'medals', 'history', 'modeHistory', 'daily'])
+        && data.version == 2
         // Optional equipped car (CARS in src/car-catalog.ts); a save without it is the Roadster.
-        && request.resource.data.get('car', 'roadster') in ['roadster', 'crimson-gt']
-        && request.resource.data.get('gtTrialStartedAt', 1) is int
-        && request.resource.data.get('gtTrialStartedAt', 1) > 0
-        && request.resource.data.get('gtTrialStartedAt', 1) <= 9007199254740991
+        && data.get('car', 'roadster') in ['roadster', 'crimson-gt']
+        && trial is int
+        && trial > 0
+        && trial <= 9007199254740991
         // .hasAll()/.hasOnly() below require a list and reject other types.
-        && request.resource.data.unlocked.size() <= 10
-        && request.resource.data.unlocked.hasAll(['coast'])
-        && request.resource.data.unlocked.hasOnly(trackIds())
-        && validScoreMaps(request.resource.data)
-        && request.resource.data.history is list && request.resource.data.history.size() <= 50
-        && request.resource.data.modeHistory is list && request.resource.data.modeHistory.size() <= 50
-        && request.resource.data.daily is list && request.resource.data.daily.size() <= 50;
+        && data.unlocked.size() <= 10
+        && data.unlocked.hasAll(['coast'])
+        && data.unlocked.hasOnly(trackIds())
+        && validScoreMaps(data)
+        && data.history is list && data.history.size() <= 50
+        && data.modeHistory is list && data.modeHistory.size() <= 50
+        && data.daily is list && data.daily.size() <= 50;
+      }
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && validSave(request.resource.data);
     }
   }
 }

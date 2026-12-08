@@ -2,13 +2,16 @@
 // (coast-boats.ts), the KTX2 asphalt road, the HDRI sky dome (coast-sky.ts) and the water that mirrors it (coast-sea.ts).
 // Low and tracks without a look entry never fetch track assets. New materials join the scene only outside 'racing': the world's
 // warmupShaders pass must build their programs before GO (performance-review.md). Weather is a uniform, never a swap.
-import type { BufferGeometry, Camera, Material, Matrix4, Mesh, Object3D, Scene, Texture, Vector3 } from 'three';
+import type { BufferGeometry, Camera, Color, Material, Matrix4, Mesh, Object3D, Scene, Texture, Vector3 } from 'three';
 import type { ShoreSink } from './coast-scenery-glb.ts';
 import { createCoastSea } from './coast-sea.ts';
 import { createCoastSky, waitForSceneTexture } from './coast-sky.ts';
-import type { ModelCache, ModelHandle } from './asset-model-loader.ts';
+import type { ModelCache } from './asset-model-loader.ts';
+import { createLateModelLoader } from './coast-late-model.ts';
 import { TIERS, type MaterialFile, type MaterialTier } from './material-manifest.ts';
 import { modelUrl } from './model-manifest.ts';
+import { TOKYO_YATAI_ID } from './tokyo-yatai-manifest.ts';
+import { createTokyoVendorFallback } from './tokyo-yatai-procedural.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 import { createKtx2Provider } from './garage-model.ts';
 import { coastRoadFiles, coastRoadTier, coastWetness, createCoastRoadMaterial, type CoastRoad, type ReflectionUniforms } from './coast-road-material.ts';
@@ -18,6 +21,13 @@ import { detailedTrackLook, trackLook, type TrackLook } from './track-look.ts';
 import type { ClassicRoad } from './classic-road-routes.ts';
 import { createNeonScenery, type NeonScenery } from './neon-scenery.ts';
 import { createSpiralLook, type SpiralLook, type SpiralParts } from './spiral-look.ts';
+import { TOKYO_MODEL_ID } from './model-manifest-tokyo.ts';
+import { createTokyoHomesLayer } from './tokyo-homes-layer.ts';
+import { TOKYO_HOMES_ID } from './tokyo-homes-manifest.ts';
+import { TOKYO_SHOPS_MODEL_ID } from './tokyo-shops-manifest.ts';
+import { TOKYO_INFRA_MODEL_ID } from './tokyo-street-infra-manifest.ts';
+import { loadTokyoRoadDecals, type TokyoRoadDecals } from './tokyo-road-decals.ts';
+import { createDayTint, createTokyoDaylight, tokyoSunny, type DaylightTargets } from './world-tour-lighting.ts';
 
 interface Clock { value: number }
 interface Scenery {
@@ -27,7 +37,20 @@ interface Scenery {
 type BeforeRender = (renderer: never, scene: Scene, camera: Camera) => void;
 interface Road {
   mesh: { material: Material | Material[]; matrixWorld?: Matrix4; onBeforeRender?: BeforeRender };
-  load(file: MaterialFile): Promise<Texture>; anisotropy?: number;
+  load(file: Pick<MaterialFile, 'url'>): Promise<Texture>; anisotropy?: number;
+}
+interface TourLook {
+  /** `part: 'props'` joins the street vendors' own GLB (tokyo-yatai.ts) to the layer; it leaves with the kit. */
+  attachKit(source: Object3D, part?: 'props'): void;
+  detachKit(): void;
+  show(on: boolean, sunny?: boolean): void;
+  pave(material: Material | null): void;
+  /** The set whose maps the tunnel lining and rail deck wear; drawn nowhere itself. */
+  line(material: Material | null): void;
+  /** The decal atlas material the streamed Tokyo chunks lay on the road (tokyo-road-decals.ts). */
+  marks(material: Material | null): void;
+  /** Tokyo's street infrastructure layer (tokyo-street-infra.ts): draws its boxes until this GLB joins. */
+  infra?: { attach(source: Object3D): void; detach(): void };
 }
 /** The lights-only wet mirror (wet-reflection.ts), injectable for tests. */
 interface Reflection {
@@ -41,6 +64,8 @@ interface Deps {
   /** Seconds, as the sea shader counts them (0 under reduced motion): with it the boats GLB loads and sails. */
   boatClock?: Clock;
   road?: Road; reflection?: Reflection; sky?: Sky; sea?: Sea;
+  /** Tokyo's clear day: the sky, ground plane and sun disc race-visuals.ts leaves as night (world-tour-lighting.ts). */
+  daylight?: Pick<ReturnType<typeof createTokyoDaylight>, 'update'>;
   /** The procedural far cones (classic-backdrop.ts): off on Coast while the scan coast, which has its own far
    *  headlands (coast-scenery-glb.ts), is drawn. */
   mountains?: { material: { visible: boolean } };
@@ -55,15 +80,19 @@ interface Deps {
   neon?: Pick<NeonScenery, 'attachKit' | 'detachKit' | 'pave' | 'update' | 'hide' | 'dispose'>; replaced?: Object3D[];
   /** Task 8c: the Sky Spiral course's own sky, haze and road ribbon (spiral-look.ts). */
   spiral?: Pick<SpiralLook, 'attachKit' | 'detachKit' | 'pave' | 'update' | 'dispose'>;
-  /** QA state (the canvas dataset): coastScenery, coastBoats, neonCity, neonLandmarks, spiralLandmarks = loading |
+  tour?: { road: Road['mesh']; detailedLook: TourLook; sceneryLayer?: Object3D };
+  /** The box street vendors drawn when Tokyo's props kit is not (tokyo-yatai-procedural.ts). */
+  vendors?: Pick<ReturnType<typeof createTokyoVendorFallback>, 'update' | 'dispose'>;
+  /** QA state (the canvas dataset): coastScenery, coastBoats, neonCity, neonLandmarks, spiralLandmarks, tokyoYatai = loading |
    *  waiting-for-race-end | attached | fallback:<reason> | off;
    *  coastRoad, neonGround, spiralRoad = medium | high | ultra (material tier) while the set is on that surface,
    *  else procedural | fallback. */
   dataset?: Record<string, string | undefined>;
 }
 
-export function createCoastAssets({ scenery, cache, boatClock, road, reflection, sky, sea, mountains, poles, city, towers, neon, replaced, spiral, dataset = {} }: Deps) {
+export function createCoastAssets({ scenery, cache, boatClock, road, reflection, sky, sea, daylight, mountains, poles, city, towers, neon, replaced, spiral, tour, vendors, dataset = {} }: Deps) {
   const controller = new AbortController();
+  const tintRoad = createDayTint(2.3); // Tokyo's asphalt is coloured for neon at night
   const procedural = road?.mesh.material;
   const roads = new Map<string, CoastRoad | 'loading' | 'failed'>(); // by road set and tier
   let roadKey = ''; // the set and tier the road wants now
@@ -75,64 +104,32 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
     if (material) material.visible = on;
   }));
   const onBeforeRender = road?.mesh.onBeforeRender;
+  const beforeTourRender = tour?.road.onBeforeRender;
   if (road && reflection) road.mesh.onBeforeRender = (renderer, scene, camera) => {
     if (retag) { reflection.tag(scene); retag = false; }
     reflection.render(renderer, scene, camera, road.mesh.matrixWorld?.elements[13] ?? 0);
   };
+  if (tour && reflection) tour.road.onBeforeRender = (renderer, scene, camera) => {
+    if (!tourRoad.laid) return;
+    if (retag) { reflection.tag(scene); retag = false; }
+    reflection.render(renderer, scene, camera, 0); // World Tour uses a road-relative origin at the car.
+  };
 
-  /** One GLB a track's look entry names under `slot`: fetched once on Medium+, in the scene only from outside a race on. */
-  function lateModel(id: string, slot: 'scenery' | 'boats' | 'landmarks', status: string, attach: (source: Object3D) => void, detach: () => void) {
-    let requested = false, failed = false, handle: ModelHandle | null = null;
-    const fallback = (reason: string): void => { failed = true; dataset[status] = `fallback:${reason}`; };
-    const part = {
-      attached: false,
-      wanted: (look: TrackLook | undefined): boolean => look?.[slot] === id,
-      pending: (look: TrackLook | undefined): boolean => part.wanted(look) && !part.attached && !failed,
-      /** True when the model just joined the scene: its programs need the warmup. */
-      update(look: TrackLook | undefined, racing: boolean): boolean {
-        if (!part.wanted(look)) return false;
-        if (!requested) {
-          requested = true;
-          dataset[status] = 'loading';
-          cache.load(id, { signal: controller.signal }).then(result => {
-            if (controller.signal.aborted) {
-              if (result.kind === 'model') result.release();
-              return;
-            }
-            if (result.kind === 'model') { handle = result; return; }
-            fallback(result.reason);
-            console.warn(`[coast-assets] ${id} → ${result.fallback} (${result.reason})`);
-          }, () => { if (!controller.signal.aborted) fallback('load'); });
-        }
-        if (!handle || part.attached) return false;
-        if (racing) { dataset[status] = 'waiting-for-race-end'; return false; }
-        try { attach(handle.instance()); }
-        catch (error) {
-          detach(); handle.release(); handle = null;
-          fallback('attach');
-          console.warn(`[coast-assets] ${id} → procedural (${error})`);
-          return false;
-        }
-        part.attached = true;
-        dataset[status] = 'attached';
-        return true;
-      },
-      /** Leaves the scene before the cache frees the GLB resources. */
-      dispose(): void {
-        if (part.attached) detach();
-        handle?.release();
-        handle = null;
-        dataset[status] = 'off';
-      },
-    };
-    return part;
-  }
+  const lateModel = createLateModelLoader(cache, controller.signal, dataset);
   const scan = lateModel('coast-scenery', 'scenery', 'coastScenery', source => scenery.attachModel(source, sea?.shore), () => scenery.detachModel());
   const boats = boatClock && lateModel('coast-boats', 'boats', 'coastBoats', source => scenery.attachBoats(source, boatClock), () => scenery.detachBoats());
   const cityKit = neon && lateModel('neon-city', 'scenery', 'neonCity', source => neon.attachKit('city', source), () => neon.detachKit('city'));
   const landmarks = neon && lateModel('neon-landmarks', 'landmarks', 'neonLandmarks', source => neon.attachKit('landmarks', source), () => neon.detachKit('landmarks'));
   const spiralKit = spiral && lateModel('spiral-landmarks', 'landmarks', 'spiralLandmarks', source => spiral.attachKit(source), () => spiral.detachKit());
-  const requiredScenery = [scan, boats, cityKit, landmarks, spiralKit];
+  const tourKit = tour && lateModel(TOKYO_MODEL_ID, 'landmarks', 'tokyoLandmarks', tour.detailedLook.attachKit, tour.detailedLook.detachKit);
+  // Tokyo's residential lanes: the kit on Medium+, the tested fallback on Low and after a failed load.
+  const homes = tour?.sceneryLayer && createTokyoHomesLayer(tour.sceneryLayer);
+  const homesKit = homes && lateModel(TOKYO_HOMES_ID, 'homes', 'tokyoHomes', source => homes.attach(source), () => homes.detach());
+  // The parent kit's detach owns both sets of instances and runs before the shop handle releases.
+  const shops = tour && lateModel(TOKYO_SHOPS_MODEL_ID, 'shops', 'tokyoShops', tour.detailedLook.attachKit, () => {});
+  const infra = tour?.detailedLook.infra, infraKit = infra && lateModel(TOKYO_INFRA_MODEL_ID, 'infra', 'tokyoInfra', infra.attach, infra.detach);
+  const yataiKit = tour && lateModel(TOKYO_YATAI_ID, 'props', 'tokyoYatai', source => tour.detailedLook.attachKit(source, 'props'), () => undefined); // detached with the Tokyo layer
+  const requiredScenery = [scan, boats, cityKit, landmarks, spiralKit, tourKit, homesKit, shops, infraKit, yataiKit];
 
   function loadRoad(id: string, tier: MaterialTier, key: string, { load, anisotropy }: Road): void {
     roads.set(key, 'loading');
@@ -185,14 +182,15 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
       const set = want ? look!.road : 'none';
       if (dataset.coastRoadSet !== set) dataset.coastRoadSet = set;
     }
-    updateMirror(!!want && road.mesh.material === want.material, quality, preset, racing, look?.wetness);
+    const tourWet = !!look?.tour && !!tourRoad.laid;
+    updateMirror(!!want && road.mesh.material === want.material || tourWet, quality, preset, racing, look?.wetness, tourWet ? .6 : 1);
     return swap && !!want;
   }
 
   /** A second surface in a look's own set, through the road's shader (wetness, puddles, mirror): the Neon land (task
    *  5b) and the Sky Spiral ribbon (task 8c). Like the road it is laid only outside a race; `update` is true when
    *  the set just joined the scene and needs the warmup. A set of its own per slot: a surface may edit its material. */
-  function surface(slot: 'ground' | 'helix', status: string, pave?: (material: Material | null) => void) {
+  function surface(slot: 'ground' | 'helix' | 'tour' | 'lining', status: string, pave?: (material: Material | null) => void) {
     const part = {
       key: '', laid: null as CoastRoad | null, // the set and tier wanted now; the set on the surface
       pending(look: TrackLook | undefined, tier: MaterialTier | null): boolean {
@@ -217,11 +215,44 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
   }
   const ground = surface('ground', 'neonGround', neon && (material => neon.pave(material)));
   const helix = surface('helix', 'spiralRoad', spiral && (material => spiral.pave(material)));
-  const surfaces = [ground, helix];
+  const tourRoad = surface('tour', 'tokyoRoad', tour?.detailedLook.pave);
+  const tourLining = surface('lining', 'tokyoLining', tour?.detailedLook.line);
+  const surfaces = [ground, helix, tourRoad, tourLining];
+
+  /** Tokyo's road-furniture decals: two maps and no packed map, so not a road set. Laid only outside a race, like a surface;
+   *  `update` is true when the set just joined the scene and needs the warmup. A failed load draws no decals. */
+  const decals = (() => {
+    let set: TokyoRoadDecals | 'loading' | 'failed' | undefined, laid: TokyoRoadDecals | null = null;
+    const wanted = (look: TrackLook | undefined, tier: MaterialTier | null) => !!tour && !!road && !!tier && !!look?.decals;
+    return {
+      pending: (look: TrackLook | undefined, tier: MaterialTier | null): boolean => wanted(look, tier) && set !== 'failed' && (typeof set !== 'object' || set !== laid),
+      update(look: TrackLook | undefined, tier: MaterialTier | null, racing: boolean): boolean {
+        if (!tour || !road) return false;
+        const id = wanted(look, tier) ? look!.decals! : null;
+        if (id && !set) {
+          set = 'loading';
+          void loadTokyoRoadDecals(id, road.load, road.anisotropy).then(made => {
+            if (controller.signal.aborted) made?.dispose(); else set = made ?? 'failed';
+          }, () => { set = 'failed'; });
+        }
+        const want = id && typeof set === 'object' ? set : null;
+        if (want !== laid && racing) return false;
+        if (want === laid) { if (!id && typeof set === 'object') { set.dispose(); set = undefined; } return false; }
+        const old = laid;
+        tour.detailedLook.marks((laid = want)?.material ?? null);
+        old?.dispose();
+        if (!id && typeof set === 'object') set = undefined;
+        const state = want ? 'on' : set === 'failed' ? 'fallback' : 'procedural';
+        if (dataset.tokyoDecals !== state) dataset.tokyoDecals = state;
+        return !!want;
+      },
+      dispose(): void { if (laid) tour?.detailedLook.marks(null); laid?.dispose(); if (typeof set === 'object' && set !== laid) set.dispose(); laid = null; set = undefined; },
+    };
+  })();
 
   /** Mirror only while the KTX2 asphalt that samples it is on the road; never while a swap waits for the race end. */
-  function updateMirror(onRoad: boolean, quality: VfxQuality, preset: string, racing: boolean, wetness?: TrackLook['wetness']): void {
-    const strength = onRoad ? wetReflectionStrength(quality, preset, wetness) : 0;
+  function updateMirror(onRoad: boolean, quality: VfxQuality, preset: string, racing: boolean, wetness?: TrackLook['wetness'], gain = 1): void {
+    const strength = onRoad ? wetReflectionStrength(quality, preset, wetness) * gain : 0;
     reflection?.setStrength(strength);
     if (strength > 0 && (!mirrored || (racing && !wasRacing))) retag = true;
     mirrored = strength > 0; wasRacing = racing;
@@ -236,24 +267,25 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
       for (const model of requiredScenery) model?.update(look, true); // true prevents attaching to the previous track
       const tier = coastRoadTier(quality, ultra);
       if (!tier) return;
-      for (const slot of ['road', 'ground', 'helix'] as const) {
+      for (const slot of ['road', 'ground', 'helix', 'tour', 'lining'] as const) {
         const id = look[slot];
         if (!id) continue;
-        if (slot === 'ground' && !neon || slot === 'helix' && !spiral) continue;
+        if (slot === 'ground' && !neon || slot === 'helix' && !spiral || (slot === 'tour' || slot === 'lining') && !tour) continue;
         const key = `${id}:${tier}${slot === 'road' ? '' : ':' + slot}`;
         roadSet(id, tier, key);
       }
+      decals.update(look, tier, true); // true: start the fetch, lay nothing
     },
     sceneryPending(trackId: string, quality: VfxQuality, ultra = false): boolean {
       const look = detailedTrackLook(trackId, quality);
       if (!look) return false;
       const tier = coastRoadTier(quality, ultra);
-      return !!sky?.pending || !!sea?.pending || requiredScenery.some(model => model?.pending(look))
+      return !!sky?.pending || !!sea?.pending || requiredScenery.some(model => (model !== shops || tourKit?.attached) && model?.pending(look))
         || roadPending(look.road, tier, `${look.road}:${tier}`, road?.mesh.material)
-        || surfaces.some(part => part.pending(look, tier));
+        || surfaces.some(part => part.pending(look, tier)) || decals.pending(look, tier);
     },
     /** Per frame; true when new materials joined the scene and the caller must run its shader warmup. */
-    update(trackId: string, quality: VfxQuality, racing: boolean, preset = 'track', ultra = false, route?: ClassicRoad, distance = 0, seed?: number): boolean {
+    update(trackId: string, quality: VfxQuality, racing: boolean, preset = 'track', ultra = false, route?: ClassicRoad, distance = 0, seed?: number, time = NaN, reducedMotion = false): boolean {
       const look = detailedTrackLook(trackId, quality);
       const joined = scan.update(look, racing), sailing = boats?.update(look, racing) ?? false;
       const built = cityKit?.update(look, racing) ?? false, marked = landmarks?.update(look, racing) ?? false;
@@ -268,20 +300,37 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
       if (kitted) neon?.update(route, distance, quality, seed); else neon?.hide();
       sky?.update(trackId, preset, quality, ultra); // its program exists from creation: nothing to warm up
       sea?.update(trackId, preset, quality); // after the sky: the water shows only under the dome it mirrors
+      const sunny = tokyoSunny(trackId, preset);
+      daylight?.update(sunny, trackId === 'tokyo'); // after the sky: the sun disc shows only with its dome
       const raised = spiralKit?.update(look, racing) ?? false;
       // After the sky: the dome moves under the course only once it shows.
       spiral?.update(trackId, preset, quality, !!spiralKit?.attached && spiralKit.wanted(look), ultra);
       const laid = ground.update(look, quality, racing, preset, ultra), decked = helix.update(look, quality, racing, preset, ultra);
-      return updateRoad(look, quality, racing, preset, ultra) || laid || decked || raised || joined || sailing || built || marked;
+      const tourJoined = tourKit?.update(look, racing) ?? false, infraJoined = infraKit?.update(look, racing) ?? false;
+      const shopsJoined = tourKit?.attached && shops?.update(look, racing);
+      const kitStreet = !!tourKit?.attached && tourKit.wanted(look);
+      const propsJoined = yataiKit?.update(look, racing) ?? false;
+      tour?.detailedLook.show(kitStreet, sunny);
+      const boxed = trackId === 'tokyo' && !(kitStreet && yataiKit?.attached) && !tourKit?.pending(look) && !yataiKit?.pending(look);
+      const stalled = vendors?.update(boxed, distance, seed !== undefined, quality, racing, sunny, time, reducedMotion) ?? false;
+      const housed = homesKit?.update(look, racing) ?? false; // endless (seed set) has no authored lanes
+      homes?.update(trackId === 'tokyo' && seed === undefined, quality, distance, sunny, !!homesKit?.attached && homesKit.wanted(look));
+      const tourPaved = tourRoad.update(look, quality, racing, preset, ultra);
+      const tourLined = tourLining.update(look, quality, racing, preset, ultra);
+      if (tour) tintRoad(tour.road.material as unknown as { color: Color }, sunny); // after the set joins: every tier's road
+      const marksLaid = decals.update(look, look ? coastRoadTier(quality, ultra) : null, racing);
+      return updateRoad(look, quality, racing, preset, ultra) || laid || decked || raised || joined || sailing || built || marked || tourJoined || !!shopsJoined || infraJoined || propsJoined || stalled || tourPaved || tourLined || marksLaid || housed;
     },
     dispose(): void {
       controller.abort();
-      boats?.dispose(); scan.dispose(); landmarks?.dispose(); cityKit?.dispose(); neon?.dispose(); spiralKit?.dispose();
+      boats?.dispose(); scan.dispose(); landmarks?.dispose(); cityKit?.dispose(); neon?.dispose(); spiralKit?.dispose(); tourKit?.dispose(); shops?.dispose(); yataiKit?.dispose(); infraKit?.dispose(); homesKit?.dispose(); homes?.dispose();
       if (mountains) mountains.material.visible = true;
       if (poles) poles.material.visible = true;
       if (bare) { city && (city.visible = true); show(towers, true); }
       if (dressed) show(replaced, true);
       if (road) { road.mesh.material = procedural!; road.mesh.onBeforeRender = onBeforeRender; }
+      decals.dispose(); vendors?.dispose();
+      if (tour) { tour.detailedLook.pave(null); tour.detailedLook.line(null); tour.road.onBeforeRender = beforeTourRender; }
       reflection?.dispose(); sea?.dispose(); spiral?.dispose(); sky?.dispose();
       for (const entry of roads.values()) if (typeof entry === 'object') entry.dispose();
       roads.clear();
@@ -294,7 +343,7 @@ interface WorldRenderer { capabilities: { getMaxAnisotropy(): number; maxTexture
 
 /** World wiring: the track model cache is loaded on demand and shares the renderer's KTX2 transcoder. */
 export function createWorldCoastAssets(renderer: WorldRenderer,
-  targets: { scene: Object3D & Pick<Scene, 'background' | 'fog'>; spiral: SpiralParts; scenery: Scenery & { group: { position: Vector3 } }; road: Road['mesh'] } & Pick<Parameters<typeof createCoastSky>[0], 'sky' | 'sun'> & Pick<Parameters<typeof createCoastSea>[0], 'sea' | 'seaLines'> & Pick<Deps, 'mountains' | 'poles' | 'city' | 'towers' | 'replaced'>,
+  targets: { scene: Object3D & Pick<Scene, 'background' | 'fog'>; spiral: SpiralParts; scenery: Scenery & { group: { position: Vector3 } }; road: Road['mesh'] } & Pick<Parameters<typeof createCoastSky>[0], 'sky' | 'sun'> & Pick<Parameters<typeof createCoastSea>[0], 'sea' | 'seaLines'> & Pick<Deps, 'mountains' | 'poles' | 'city' | 'towers' | 'replaced' | 'tour'>,
   dataset: Deps['dataset'], baseUrl = import.meta.env.BASE_URL) {
   const loadKtx2 = createKtx2Provider(renderer, baseUrl);
   let models: Promise<ModelCache> | undefined;
@@ -311,5 +360,6 @@ export function createWorldCoastAssets(renderer: WorldRenderer,
   };
   const sky = createCoastSky({ sky: targets.sky, sun: targets.sun, load: loadTexture, maxTextureSize: renderer.capabilities.maxTextureSize, dataset });
   const sea = createCoastSea({ sea: targets.sea, seaLines: targets.seaLines, dome: sky.dome, origin: targets.scenery.group.position, load: loadTexture, dataset });
-  return createCoastAssets({ scenery: targets.scenery, boatClock: targets.sea.material.uniforms.time!, road, sky, sea, mountains: targets.mountains, poles: targets.poles, city: targets.city, towers: targets.towers, neon: createNeonScenery(targets.scene), replaced: targets.replaced, spiral: createSpiralLook({ parts: targets.spiral, dome: sky.dome, home: targets.sky, scene: targets.scene, clock: targets.sea.material.uniforms.time! }), dataset, reflection: createWetReflection(), cache: withGreenery({ load: loadModel }) });
+  const daylight = createTokyoDaylight({ sky: (targets.sky.material as unknown as { uniforms: DaylightTargets['sky'] }).uniforms, ground: targets.sea.material.uniforms as unknown as DaylightTargets['ground'], disc: targets.sun, dome: sky.dome });
+  return createCoastAssets({ scenery: targets.scenery, boatClock: targets.sea.material.uniforms.time!, road, sky, sea, daylight, mountains: targets.mountains, poles: targets.poles, city: targets.city, towers: targets.towers, neon: createNeonScenery(targets.scene), replaced: targets.replaced, spiral: createSpiralLook({ parts: targets.spiral, dome: sky.dome, home: targets.sky, scene: targets.scene, clock: targets.sea.material.uniforms.time! }), tour: targets.tour, vendors: createTokyoVendorFallback(targets.scene, dataset), dataset, reflection: createWetReflection(), cache: withGreenery({ load: loadModel }) });
 }

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSound } from '../src/audio.js';
+import { startRoadRecovery } from '../src/road-falls.ts';
 import { createRace, requestRaceReset, stepRace } from '../src/game.js';
 
 const midiHz = note => 440 * 2 ** ((note - 69) / 12);
@@ -186,7 +187,7 @@ test('vehicle reset creates a confirmation, return air sweep and tyre touchdown 
     };
   };
   assert.equal(requestRaceReset(race), true);
-  assert.deepEqual(read(), { tones: [540, 1120], bursts: 0 });
+  assert.deepEqual(read(), { tones: [410, 760], bursts: 1 });
   assert.deepEqual(read(), { tones: [], bursts: 0 });
   const stages = [];
   while (race.player.recovery) {
@@ -195,8 +196,8 @@ test('vehicle reset creates a confirmation, return air sweep and tyre touchdown 
     if (added.tones.length || added.bursts) stages.push(added);
   }
   assert.deepEqual(stages, [
-    { tones: [345, 1010], bursts: 1 },
-    { tones: [54, 167], bursts: 1 },
+    { tones: [330, 840], bursts: 1 },
+    { tones: [52, 150], bursts: 1 },
   ]);
   assert.deepEqual(read(), { tones: [], bursts: 0 });
 });
@@ -920,4 +921,50 @@ test('stopping the reveal fades its stereo score and leaves unrelated feedback a
   sound.cue('acquisition-stop');
   assert.ok(camera.stopped > 0 && camera.stopped < .08);
   assert.ok(equip.every(node => Number.isFinite(node.stopped)));
+});
+
+test('Tokyo plays the four phrases in order and returns to the opening after 32 bars', t => {
+  const { nodes, sound } = installAudio(t);
+  let clock;
+  globalThis.AudioContext = class extends globalThis.AudioContext {
+    constructor() { super(); clock = this; }
+  };
+  const race = createRace('tokyo');
+  race.phase = 'racing';
+  race.player.speed = 40;
+  sound.setMusic(true);
+  sound.update(race);
+  for (let frame = 1; frame <= 1170; frame++) {
+    clock.currentTime = frame * .05;
+    sound.update(race);
+  }
+  for (const [bar, midi, type] of [[0, 75, 'square'], [8, 85, 'square'], [16, 89, 'triangle'],
+    [24, 84, 'square'], [32, 75, 'square']]) {
+    const at = .03 + bar * 16 * 15 / 132;
+    assert.ok(nodes.some(node => node.kind === 'oscillator' && node.type === type &&
+      node.stopped !== undefined && Math.abs(node.started - at) < .001 &&
+      Math.abs(node.frequency.value - midiHz(midi)) < .05 &&
+      node.destination?.destination?.type === 'lowpass'), `Tokyo phrase at bar ${bar}`);
+  }
+});
+
+test('train impact plays layered metal/body/scrape, then physical contact and the shared reset', t => {
+  const { sound, race, nodes } = audioScene(t);
+  let index = nodes.length;
+  const read = () => {
+    sound.update(race);
+    const added = nodes.slice(index); index = nodes.length;
+    return added.filter(node => node.kind === 'buffer' && !node.loop).length;
+  };
+  startRoadRecovery(race.player, { distance: 20 }, 30, race.elapsed, .3, 'reset', false, { forward: 15, lateral: 12, lift: 4 });
+  race.player.impact = { time: race.elapsed, intensity: .8, kind: 'barrier' };
+  assert.equal(read(), 3, 'three noise layers, not a generic barrier impulse');
+  assert.equal(read(), 0);
+  race.player.recovery.elapsed = .85;
+  assert.equal(read(), 1, 'secondary contact');
+  assert.equal(read(), 0);
+  race.player.recovery.reseated = true;
+  assert.equal(read(), 1, 'return');
+  race.player.recovery = undefined;
+  assert.equal(read(), 1, 'touchdown');
 });

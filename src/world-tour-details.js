@@ -1,4 +1,20 @@
 import { RACE_TRACKS } from './game.js';
+import { trackFrame } from './track-paths.ts';
+
+export function placeWorldTourLaneMarks(mesh, instance, id, character, row, station, origin, rows, step) {
+  const offsets = character === 'urban' ? [-6, 0, 6]
+    : character === 'expressway' ? [-5.4, 0, 5.4]
+    : character === 'orbital' ? [-10.6, 10.6] : [-10.5, 0, 10.5];
+  const frame = trackFrame(id, station + 2, true);
+  mesh.count = rows * offsets.length;
+  for (let line = 0; line < offsets.length; line++) {
+    const lateral = offsets[line];
+    const edge = Math.abs(lateral) > 9;
+    const width = edge ? .19 : character === 'mountain' ? .16 : .12;
+    const length = edge ? step : character === 'urban' ? 3.8 : 5;
+    instance(mesh, row * offsets.length + line, id, station + 2, lateral, .07, [width, .035, length], origin, frame);
+  }
+}
 
 // Decorative, non-colliding detail sets that sit behind each World Tour street (11C).
 // Kept apart from SCENERY_KINDS so sceneryPlan, solid props and saved races never change.
@@ -38,7 +54,7 @@ export function detailSetPlan(trackId, chunk, quality = 'high', blocks = null, e
   return items.map(item => blocks(item) ? [
     ...(item.kind === 'ship' ? [] : [{ ...item, side: -item.side }]),
     { ...item, offset: item.offset + 60 }, { ...item, offset: item.offset + 120 },
-  ].find(c => !blocks(c)) : item).filter(Boolean);
+  ].find(c => !blocks(c)) : item).filter(item => item !== undefined);
 }
 
 // Glow factors for the animated details: aviation beacons blink on a 1.6 s beat, spray surges with the swell.

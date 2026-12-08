@@ -81,15 +81,18 @@ export function trackLocalPosition(trackId: string, distance: number, lateral = 
 }
 
 // Fit the real lateral and longitudinal route extents to the small HUD map.
-const mapFit = (points: readonly OverviewPoint[], mode: 'flat' | 'world-tour'): OverviewPoint[] => {
+export const overviewFit = (points: readonly {x:number; y:number}[], mode: 'flat' | 'world-tour') => {
   const xs=points.map(p=>p.x), ys=points.map(p=>p.y);
   const minX=Math.min(...xs), maxX=Math.max(...xs), minY=Math.min(...ys), maxY=Math.max(...ys);
   const midX=(minX+maxX)/2, spanX=Math.max(maxX-minX,1), spanY=Math.max(maxY-minY,1);
-  return points.map(p=>({
-    distance:p.distance,
+  return (p: {x:number; y:number}) => ({
     x:.5 + (p.x-midX)/spanX*(mode==='flat'?.72:.84),
     y:.08 + (p.y-minY)/spanY*.84,
-  }));
+  });
+};
+const mapFit = (points: OverviewPoint[], mode: 'flat' | 'world-tour') => {
+  const project = overviewFit(points, mode);
+  return points.map(p => ({ distance:p.distance, ...project(p) }));
 };
 
 export function trackOverview(trackId: string, count = 128): OverviewPoint[] {
@@ -117,18 +120,23 @@ export function trackOverview(trackId: string, count = 128): OverviewPoint[] {
 }
 
 const MAX_LOOK_TURN = 22 * Math.PI / 180;
-const turnBetween = (trackId: string, from: number, to: number, extended: boolean): number => {
-  const f = trackFrame(trackId, from, extended).forward, g = trackFrame(trackId, to, extended).forward;
-  return Math.acos(clamp(f[0] * g[0] + f[1] * g[1] + f[2] * g[2], -1, 1));
-};
-/** Chase-camera look-ahead in metres: `reach`, shortened where the road turns more than 22° before it (hairpins). */
-export function lookAheadDistance(trackId: string, distance: number, reach: number, extended = false): number {
-  if (turnBetween(trackId, distance, distance + reach, extended) <= MAX_LOOK_TURN) return reach;
+/** `reach`, shortened where the road ahead (`forwardAt(metres)` from the car) turns more than 22° before it. */
+export function limitLookReach(forwardAt: (metres: number) => readonly number[], reach: number): number {
+  const f = forwardAt(0);
+  const within = (metres: number): boolean => {
+    const g = forwardAt(metres);
+    return Math.acos(clamp(f[0] * g[0] + f[1] * g[1] + f[2] * g[2], -1, 1)) <= MAX_LOOK_TURN;
+  };
+  if (within(reach)) return reach;
   let low = 0, high = reach;
   for (let i = 0; i < 10; i++) {
     const mid = (low + high) / 2;
-    if (turnBetween(trackId, distance, distance + mid, extended) <= MAX_LOOK_TURN) low = mid;
+    if (within(mid)) low = mid;
     else high = mid;
   }
   return low;
+}
+/** Chase-camera look-ahead in metres: `reach`, shortened where the road turns more than 22° before it (hairpins). */
+export function lookAheadDistance(trackId: string, distance: number, reach: number, extended = false): number {
+  return limitLookReach(metres => trackFrame(trackId, distance + metres, extended).forward, reach);
 }

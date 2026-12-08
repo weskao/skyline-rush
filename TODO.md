@@ -3,6 +3,215 @@
 - [x] Pin Three-Live 1.5.1 for project MCP in Codex and Claude Code. The MCP handshake listed 10 tools and validated a synthetic box. Codex loaded the server configuration and Claude Code reported it connected.
 - [x] Pin img2threejs skill v2.0.1 from its GitHub release. Both agents discovered the same project skill and the Python workflow exposed its built-in profiles.
 
+# 東京夜行 — Tokyo Afterdark 3D course
+
+## 東京夜行 · 地鐵空間聲音、撞擊與 R 重置（2026-12-09）
+
+- [x] 地鐵縱向及橫向列車：保留 8–260 m 真實三維距離衰減，加入車身滾動低鳴、成對輪軸的輪軌節奏、按速度變化的播放速率、接近／離開的相對徑向 Doppler 音高、遠距高頻減弱及左右聲像；手機單聲道保留距離與速度效果。
+- [x] 撞擊採原創 Web Audio 合成：按撞擊強度混合車架低鳴、板金壓潰及滑擦，拋起後觸地階段另有次級撞擊，再播放安全復位回返與輪胎落地。
+- [x] 手動 R（所有賽道）改用短促機械確認聲與氣流、回返音及落地低鳴；只在重置成功與物理階段轉換時各播放一次，不因長按、靜音或暫停重複播放。
+- [x] 不下載或複製其他遊戲音效；參考 GT7／Forza／NFS 的物理與分層音訊設計、輪軌噪聲與 UI 動作回饋原則。程式：`src/tokyo-train-audio.ts`、`src/audio-noise.ts`、`src/audio-engine-mix.ts`、`src/audio.js`、`src/race-audio-events.ts`、`src/feedback-sounds.ts`。
+- [x] RED → GREEN：事件、混音、Web Audio 節點與原有重置回歸測試；TypeScript／Vue／JS 型別檢查通過。
+- [ ] 實際瀏覽器／裝置聽感、音量平衡及 exact-HEAD CI 待驗收（尤其 iPhone 揚聲器與耳機）。
+
+
+## 東京夜行 · 列車撞擊物理演出與安全重置（2026-12-08）
+
+- [x] 行進中的縱向列車及橫向地鐵撞擊玩家時，先透過共用碰撞計數、音效與撞擊力，進入約 1.2 秒失控演出：依相對速度與方向計算慣性滑移、重力拋起、車體翻滾、偏航與俯仰，沿用天際螺旋的救援鏡頭及淡出；再由 R 共用安全座位重生、落地。手動 R、墜崖、AI 拖行、護盾／幽靈免疫均維持原有行為；不計入額外墜落、里程或道具得分。
+- [x] RED → GREEN：`tests/train-impact-recovery.test.js` 原版缺少撞擊階段；新增 30／60／120 Hz、相對速度、重力與減速、Three.js 車體姿態與減少動態模式。與 `tokyo-train-pass.test.js`、`tokyo-rail-bridge.test.js`、既有重置與安全座位測試驗證；焦點測試 140 項通過、七項原有賽道 CPU 回放重測通過。
+- [ ] 以 `tests/tokyo-rail-deck-browser.spec.js` 驗收實際 WebGL 的列車撞擊階段、車體旋轉及安全重生；桌面與手機直橫向、實體 iPhone 16 Pro、視覺／效能基準及 exact-HEAD CI 待驗證。
+
+## 東京夜行 · TOK-BUS-01 巴士內部結構及剖面建模（2026-12-08）
+
+以[原始巴士六視角](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png)為外觀基準；[內裝圖像索引](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/README.md)。內裝與車身外觀由同一個巴士主檔維護，沿用既有車軸、碰撞和交通設定。
+
+- [x] 生成並保存四張內部結構建模參考 PNG：[縱向全車剖面](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/longitudinal-cutaway.png)、[俯視座位配置](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/overhead-floor-plan.png)、[駕駛區與前門特寫](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/driver-and-front-entry.png)、[中門／橫剖／後艙](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/doors-rear-cross-sections.png)。
+- [x] 依縱剖與俯視圖建立深灰走道、前後輪拱、頂棚、兩段後排踏階與高地板。一般與 Low GLB 皆以射線檢查階梯高度及票機位置。
+- [x] 補入右駕方向盤、儀表台、駕駛椅與前門票機，沿用左側前門和中門。
+- [ ] 後續可補無障礙區標示、隔板與獨立 IC 感應器。
+- [ ] 後續可補吊環、停車鈴及車廂空調出風口。
+- [x] 以共享材質呈現深綠椅面、黃色扶手、深灰地板及暖色頂燈。兩種 LOD 使用半透明藍灰窗與環境反射後視鏡。
+- [ ] P2：輸出及驗證內裝資產，保留東京專屬車型、既有碰撞外殼、車流與道路淨距；以 `tokyo-bus-model.test.js` 等相關測試保護外觀與 LOD，核對 Blender 多角度、實際 WebGL（日／夜、各畫質）、三角形、draw calls、顯存及手機效能，完成 exact-HEAD CI 驗收後才勾選。
+
+## Tokyo street-life integration audit
+
+- [x] 驗證倒數與起跑第一幀的列車、背景車流、計時及起跑位置。Chrome WebGL 的 `tokyo-countdown-browser.spec.js` 與 `tokyo-side-traffic-browser.spec.js` 通過；`tokyo-rail-deck.test.js` 保護橋面高度與列車碰撞。
+- [x] 驗證 10 個公開 GLB、路邊停放及車道交通的淨距、模型退回與實際 WebGL。以相同視窗、畫質和測試流程比較街景效能，結果見[效能報告](docs/performance/tokyo-street-models.md)。
+- [ ] 驗收整合分支頂端提交的完整 GitHub CI。[首次整合 CI](https://github.com/weskao/skyline-rush/actions/runs/48005450753) 的車流及列車規格在軟體 WebGL 只畫出一幀倒數時失敗，另 14 個瀏覽器分片、兩個 World Tour 分片及單元、雲端存檔通過。已重現 RED，改用倒數首幀和起跑首幀驗證位移，同時核對實體車流位置與賽時計時。修正後三項相關 WebGL 規格通過，車流與列車各以 3.4 秒影格停頓重測通過。
+- [ ] 驗收實體 iPhone 16 Pro 的直向、橫向、GPU 幀時間與長時間熱耗。Xcode 已透過網路辨識實機，SafariDriver 回報裝置尚未啟用網頁檢閱器。
+- [x] 修正終點後仍可碰撞、卻未繪出的交通。新瀏覽器測試在 `1a78f6d9` 為 RED，採用既有延伸段座標後為 GREEN。從 9,991 m 接近及越過 10 km 終點時，巴士、計程車及一般車流都能繪出並沿用共用碰撞。
+
+### 提高列車出現頻率
+
+- [x] 將主線和跨路支線每班列車通過後的空檔由 15–45 秒縮短為 3–9 秒，保留依賽道種子與賽時計算的時刻、支線相位錯開及列車全程行駛。舊排程超出新空檔上限。新版回歸涵蓋多個種子、兩個方向及碰撞後的推行與重置，並修正掃掠碰撞當幀跨出車頭接觸範圍而提早結束推行的問題。
+
+## 東京夜行 · 日本道路標線、交通標誌與實體安全設施（2026-12-08）
+
+[完整圖像索引及 10 km 主線／A、B 捷徑配置](docs/designs/3d-pipeline/track-profiles/tokyo/road-infrastructure/README.md)。依既有雨夜街景及建模圖風格補充；所有圖僅為美術概念參考，實作以前述規格、既有 road frame、車道／碰撞及實際路段為準。
+
+- [x] 生成並保存道路標線、補充文字／禁制標線、交通標誌、道路反光與安全設施、分區駕駛視角共五張建模參考圖（不代表遊戲已套用）。
+- [x] 按 0–10 km 主線、1.95–2.83 km 捷徑 A、7.21–8.08 km 捷徑 B、兩段 Hyperdrive 與終點延伸補齊逐段配置；保留既有幾何、車流及碰撞。
+- [x] P0：整合白實／虛線、單條黃實線、邊線、停止線、既有斑馬線、預告菱形、箭頭、路面日文、速限、自行車、巴士、路緣禁制及導流標線。驗證路面貼合、方向、充電路與捷徑淨空。
+- [x] P0：整合 25 面日式交通牌，核對牌面、日文、朝向、支巷合理位置及高架鐵路淨空。
+- [x] P1：重用 Blender／GLB 路側套件，補上道路鋲、反光導標、警示板、分隔柱、緩衝桶、交通錐、短柱和工區警示燈。幾何回歸涵蓋既有設施、捷徑、車道與鐵道下方的淨空。
+- [x] P1：逐段精修主線、兩組充電路、終點延伸及 A／B 捷徑。實際 WebGL 固定視角覆蓋 28 組前後比較，核對 Low／Medium／High／Ultra、日／夜／雨與手機直橫向模擬。
+- [x] P2：共享 atlas、幾何合批、里程／畫質裁切、串流及資源釋放。反光以共享材質模擬，同機 High／Medium 交替 A/B 已量測 draw calls、三角形、shader programs 和 CPU 提交。[畫面與數據](docs/designs/3d-pipeline/track-profiles/tokyo/road-infrastructure/implementation.md)
+- [x] 路口停止線前補上 670–692 m 內側白實線，保留上游虛線和行穿區淨空。新增幾何回歸在舊版 681 m 為 RED，修正後 Low／Medium／High 全綠，另以 High 的雨天 WebGL 擷取核對駕駛視角。
+- [x] Medium 路側細節 LOD。重用遠處低面數模型，接近時恢復 GLB。固定鏡位路側三角形 13,932 → 2,552，三次 1440 × 900 的本機 WebGL 場景取樣均低於 140,000；路口和兩條捷徑完成 Medium 夜間目視檢查。
+- [ ] 完整 `make verify`、遊戲流程回歸及分支目前提交的 GitHub CI `quality-gate`。
+- [ ] 實體手機直橫向操作、GPU frame time、顯存與長時間溫升。SafariDriver 回報已配對的 iPhone Web Inspector 尚未啟用。
+
+## 東京夜行 · 屋台、居酒屋、燈籠及路緣細節精修（2026-12-09）
+
+追加工作包：[街景細部精修圖板及建模規格](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/model-details/README.md)。以既有雨夜街景、TOK-YATAI-01/02、TOK-IZAKAYA-01 及現有已實作的日本道路設施為基礎，非新增一套平行資產系統。圖板是美術概念參考，尺寸標記及剖切不作為工程測量；日本標線以既有 road-infrastructure 規格為準。
+
+- [x] 產生寫實風格圖板，涵蓋屋台、居酒屋、暖簾、燈籠、街角與道路／人行道，包括多視角、剖面及材質近照；建立檔案索引與建模說明。
+- [ ] 以現有 `assets-src/tokyo-yatai/tokyo-yatai.blend` 及 builder 精修 TOK-YATAI-01 拉麵屋台與 TOK-YATAI-02 關東煮屋台：木框/布棚、車輪/輪軸/支腳、檯面、暖簾與掛桿、燈籠、鍋具、展示罩、木凳；依玩家可見性選擇 mesh、共享材質或法線細節。保留 manifest bounds、LOD、掛點與相容性。
+- [ ] 以 `assets-src/tokyo-shops/tokyo-shops.blend` 及 builder 精修 TOK-IZAKAYA-01 居酒屋：瓦屋檐、木格門窗、牆材、門簾、燈籠、可見室內吧台/瓶架與暖光；檢查正側背面、剖面構造、模型接地及 UV/材質。
+- [ ] 統一共用紙燈/木格/壁燈/暖簾資產與尺寸變體；燈籠字樣校對（ラーメン、おでん、居酒屋），禁止真實商標和圖板錯字。使用共享 emissive/材質及 LOD，不配置大量個別點光源。
+- [ ] 檢查道路標線及既有實體設施與街景交界：導盲磚連續、路緣／排水溝、護欄終端/錨座、道路反光、商店退縮地；只精修不足，不重做已完成道路系統、不引入錯誤標線或阻塞。
+- [ ] 逐段檢查全 10 km 賽道，在既有可用退縮地、商店區/車站周邊合理分配屋台與居酒屋；住宅區低密度、高架/橋隧等不強制擺放。先比對現有 637 m 左側、791 m 右側及其他 manifest 位置；禁止占用車道、導盲磚及人行通道；碰撞和路線不變。
+- [ ] 重新執行現有 Blender/GLB 匯出、meshopt、資產清冊、尺寸/三角面驗證與現有 shader/LOD/culling 管線；近景可呈現細部、遠景保輪廓，沿用共用 instance、材質與 GPU/cache/釋放流程；不放寬既有 asset 與 runtime 預算。
+- [ ] 採 TDD（適用的配置/匯出/掛點、路段淨空、碰撞、LOD fallback 檢查），以原始參考及新增圖板渲染前後對照（日/雨夜、近照、玩家攝影機、中低高畫質）；確認無穿模、浮空、z-fighting、過曝及非必要 draw calls。保留全路段回歸測試、CI、GPU/實機效能與熱量驗收證據，未驗收不得勾選完成。
+
+## 東京夜行 · 街景、細部物件與專屬交通車建模待辦（2026-12-07）
+
+本節以新增的近照／造型圖為實作依據，先對照現有 Blender kit、程序式物件與各畫質配置，重用既有模型；只補足差異，避免重複建模。所有圖均為概念參考，非實測工程圖；不得據此改動已確認的道路路線、碰撞淨距或捷徑。參考圖完成不等同於模型、遊戲整合或驗收完成。
+
+### 場景（Scene）
+
+- [x] 保存原有雨夜街景：[巴士站](docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-city-bus.png)、[屋台攤販](docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-yatai-stalls.png)、[日式商店街](docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-street-life.png)。
+- [x] 保存新增街景、近照及物件圖，共 8 張 PNG；[完整圖像索引](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/README.md)。
+- [x] 商店街：依[商店街近景](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street.png)調整拉麵店、蕎麥麵店、居酒屋、閉店鐵捲門、商店街雨棚與巷口的連續性，留出合法行車淨距。
+- [x] 住宅巷口：依[住宅巷弄](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/residential-alley.png)補足日式瓦屋頂、格柵玄關、圍牆、排水、綠植及架空電線；依道路實際地形放置，不把支巷封死。
+- [x] 鐵路高架下與站前：依[車站橋下近景](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/station-underpass.png)精修站梯雨棚、橋墩鋼梁、店面、單車架與販賣機；保留既有列車運動、橋面高度及可行駛碰撞。
+- [x] 街景材質與光照：沿用東京濕柏油、反射與冷暖光照配置。對照雨夜近照及 Chrome WebGL，核對 0.70 km 商店街和 4.87 km 站區的預設、白天、黃昏、夜間、雨天與霧天。Low／Medium／High／Ultra 各畫質另有開賽畫面。[場景截圖與效能記錄](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md#in-game-review)。
+
+### 可重用物件（Modular Props）
+
+- [x] [四款店面正面＋斜視圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/storefront-kit.png)：拉麵店、便利商店、鐵捲門店面、居酒屋；以參數化門面、共享材質、低成本窗光／不透明貼圖表現內部，避免逐店製作室內幾何。
+- [x] [街道設施建模圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/street-furniture-kit.png)：日式橫式號誌、行人號誌、護欄、街燈、凸面鏡、巴士站牌與候車亭、電線桿防撞條、單車架、花台；號誌各時刻只顯示合法燈色，不照搬概念圖的同時亮燈。
+- [x] [路面與民生物件建模圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/curb-utility-detail.png)：導盲磚、路緣、排水格柵、人孔蓋、電線桿底座與電箱、販賣機、冷氣室外機及屋台。
+- [x] [屋台攤販特寫](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-yatai.png)：木框、雨棚、深藍暖簾、紅燈籠、櫃檯、凳子、收納櫃與鍋具；遠距離以簡化模型／材質表現。
+- [x] [街角排水與護欄特寫](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-street-corner.png)：621.8 m 左側巷口新增 5.2 m 連續排水槽及帶底座螺栓的圓管護欄。保留現有導盲磚、電箱和凸面鏡，已核對巷口淨距、接地與 High 雨天雙向 WebGL。Medium 與 Low 取樣的街道設施 draw calls 維持 17 與 14，High 增加 1 個 draw call 和 472 個三角形。護欄沿用直管端部，凸面鏡沿用原材質。[來源、GLB、測試及前後圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md#first-alley-curb)。
+- [x] 對照並啟用四組既有店面掛件接點、三處住宅巷的室外機與植栽、1.903 km 私巷的電線桿和四條架空線。三組缺漏在舊版為 RED，補件後 180 項場景聚焦測試通過。來源、模型及[改版前後畫面](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md#in-game-review)已登錄。
+- [x] 延伸店面變化至兩個街區。804 m 商店街掛圓燈籠，835 m 鐵捲門旁放高盆栽，5,066 m 蕎麥麵店擺短暖簾及菜單板。共用既有 Blender kit 和 GLB，三處均通過行車淨距及 Medium／High 實際 WebGL。以 32 m 步距量測街景串流，該層的峰值 draw calls 與三角形維持既有數值。
+- [x] 補上兩側站前十處販賣機、菜單板及盆栽，並以 Blender 重匯出深藍暖簾的關東煮屋台。站前道具沿用共享模型，維持橋面與列車配置。定向測試與[站前雨天、屋台夜間對照](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/street-life-integration/station-oden-details.webp)通過。
+
+### 東京專屬交通車（Traffic Vehicles）
+
+- [x] 保存更新後的六視角建模參考：[TOK-BUS-01 日式低地板巴士（渋谷駅）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png)、[TOK-TAXI-01 黑色日式計程車（不透明車窗）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/taxi-turnaround.png)；[車型建模說明](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/README.md)。
+- [x] 建模 TOK-BUS-01：綠白車身、橘色方向幕「渋谷駅」、左側乘客門、兩軸輪組、車頂空調、頭尾燈；兩種 LOD 皆有淡色半透明車窗、右駕駛座、座椅、扶手、暖色頂燈及環境反射後視鏡。核對 `assets-src/tokyo-bus/build.py` 與 `tokyo-bus-model.test.js`。
+- [x] 巴士外觀回歸：舊模型在透光、鏡片與執行期混合檢查出現 10 個預期失敗。新版檢查車窗射線、後視鏡朝向、Low／Full LOD 與現有 6,000 三角形、120,000 位元組上限。
+- [x] 在 Blender 開啟更新後的巴士場景。Chrome WebGL 擷取桌面 High、模擬手機直向 High 與橫向 Low 的賽中畫面，確認兩種 LOD 的半透明材質與環境貼圖。新版一般／Low GLB 為 5,808／4,546 個三角形、119,756／113,496 B。
+- [ ] 巴士外觀尚待實體手機直橫向及整合提交完整 CI 驗收。
+- [x] 建模 TOK-TAXI-01：黑色箱型四門車身、葉子板後視鏡、暖白車頂燈牌、鍍鉻飾條、方形燈組及不透明深色反光玻璃。核對 `assets-src/tokyo-taxi/build.py`、`tokyo-traffic-fleet.test.js` 與[車頭](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/tokyo-taxi/desktop-front.webp)、[車尾](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/tokyo-taxi/desktop-rear.webp)畫面；[模型說明](assets-src/tokyo-taxi/asset-brief.md)記錄與概念輪廓的尺寸差。
+- [x] 將兩款模型導出優化 GLB，加入 Tokyo 專屬 traffic vehicle 選擇配置，只在 `tokyo` 地圖生成。共用交通行為、碰撞與渲染池；其他地圖保持各自車型，不改玩家車庫。`tokyo-traffic-vehicles.test.js` 通過；公開 GLB 解碼及預算檢查通過，計程車一般／Low 為 158,348／133,076 B。
+- [x] 依 Isuzu Erga 與 Toyota Crown Comfort 原廠規格校正車身寬，巴士 2.600 → 2.490 m、計程車 1.830 → 1.695 m。同步更新兩種 GLB、輪距、碰撞盒與備援渲染。兩款車的輪胎底部維持距模型基準 0.02 m。原寬度在規格測試為 RED，修正後聚焦測試通過。Chrome WebGL 四項驗證涵蓋桌面 High、直向 High 備援、橫向 Low 載入與備援，以及停車區、終點碰撞與 Neon 對照。[原廠規格、模型與前後截圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md#traffic-vehicle-dimensions)
+- [x] 驗證交通車尺寸、輪胎接地、生成淨距、碰撞（含終點延伸段）、車流行駛和回收。共用交通與東京車型 164 項 Node 測試通過，實際賽中 WebGL 驗證桌面 High、模擬手機直向 High 與橫向 Low 的載入及退回；輪胎最低點射線對照實際道路與停車區網格。Neon 賽中未載入兩款東京車型。
+- [x] 東京有限賽道的巴士與計程車皆有路邊停放版本，也在車道行駛且可碰撞。`src/tokyo-background-traffic.ts` 放置站牌旁巴士及巷口計程車，`src/tokyo-traffic-vehicles.ts` 透過共用交通模擬產生行駛車。Chrome WebGL `tokyo-side-traffic-browser.spec.js` 驗證起跑後各有多輛物理交通車、各一輛路邊停放車、行駛位置更新與碰撞。兩款車的參考、Blender 原始檔與一般／Low GLB 路徑見[街景資產清冊](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md)。
+- [x] 將巴士和計程車沿全程錯開。每 20 輛車仍有 3 輛巴士、5 輛計程車及 12 輛一般車，再由種子錯開相鄰位置。Normal、60 m/s、前方 320 m 的 20 種子對照中，每公里都遇到兩款車，最長巴士空檔 2,172 → 696 m、計程車 1,176 → 480 m。45 m/s 的最長空檔也縮短，仍有兩個種子在第 5 km 未遇到巴士。Light 保留稀疏車流。`tests/tokyo-traffic-vehicles.test.js` 使用共用交通模擬重現舊分布並驗證修正。
+
+### 整合與驗收
+
+- [x] 對照既有 kit／程序式物件，重用 parametric builder、instancing／merging、共享材質與紋理 atlas；限制 LOD 三角形、draw calls、透明物件、即時燈光和記憶體，避免新增每幀配置與監聽器。
+- [x] 驗證公開的東京 GLB 共 10 個檔案：以 `scripts/assets/check-glb.mjs` 逐一解碼並檢查預算，站前包以 `assets-src/tokyo-station-street/check.mjs` 檢查。站前包為 3,168 triangles／48,532 B。參考圖、原始檔與遊戲物件對照見[街景資產清冊](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md)。
+- [x] Tokyo Medium 賽中依捷徑的世界座標串流遠景細節。超過 2.5 km 繪出路面，靠近後恢復完整飾件；預覽、攝影及其他畫質維持全細節。固定 Chrome WebGL 取樣由 163,862 → 159,676 個場景繪製三角形。World Tour 單元測試驗證距離、重返視角與四畫質。最終 1440×900、DPR .25 的 SwiftShader 取樣為 129,963 個場景三角形，門檻為 140,000；原生 Chrome 單次取樣為 146,851，兩者攝影機及車流隨遊戲推進。 [效能量測](docs/performance/tokyo-medium-triangle-gate.md#staggered-traffic-follow-up)
+- [x] 最終實作提交 `982ef0a5` 通過 [GitHub CI quality-gate](https://github.com/weskao/skyline-rush/actions/runs/48038645953/job/147443574272)。通過型別、單元、建置、雲端存檔、16 組瀏覽器分片、2 組 World Tour 與 35/35 筆 WebGL 效能資料。東京 1440×900 Medium 送出 139,549 個場景三角形，低於 140,000 門檻。定向與實際畫面覆蓋桌面、手機直向與橫向模擬、行駛與停放、終點碰撞及鐵道橋面。[效能前後比較](docs/performance/tokyo-medium-triangle-gate.md#exact-commit-ci)
+- [ ] 本機完整 `make verify` 與實體 iPhone 16 Pro 效能和熱耗仍待確認。先前本機瀏覽器全跑有公告徽章及 Sky Spiral 重置兩項間歇失敗，公告徽章重跑 3/3，重置案例修正測試起點後重跑 15/15。SafariDriver 已辨識 iPhone 16 Pro，裝置回報 Web Inspector 未啟用。
+
+
+- [x] 「白天」場景改為晴朗陽光（2026-12-07）。根因：東京沒有 `day` 的天空設定，白天只套用共用的灰色薄霧，夜間主光 0.49、街燈、窗光與夜色柏油都還在。現在 Medium 以上使用 Coast 的晴天 HDRI（曝光 1.25），Low 與 HDRI 載入中或失敗時用程序式藍天和同一顆太陽；主光 2.6，街燈強度 0（燈數不變），窗光與招牌降為 12%，柏油在白天提亮 2.3 倍，離開白天時還原。`tests/tokyo-daylight.test.js` 在 b8b463be 為 RED，現為 8 項 GREEN；規則寫入 `.claude/rules/world-tour.md`。
+- [x] 白天的實際 WebGL 畫面（LOCAL-CHROME）：桌面 1440×900 的 High／Medium／Ultra／Low、手機直向 390×844、橫向 844×390，首頁預覽與 700 m、3,580 m 賽中，皆為藍天、暖色日照、受光面與背光面分明。引擎沒有陰影貼圖，所以沒有投射陰影。截圖在 `.artifacts/tokyo-day/shots/`（未提交）。
+- [x] 其他場景像素不變（LOCAL-CHROME，基準 b8b463be）：`scripts/final-report/visual-fidelity.mjs` 20 個場景中 19 個最大差 0；`m-race-neon-ultra` 為 4，與候選版自己重複渲染的差 4 相同。以同一方法逐場景比對東京 track／dusk／night／rain／fog，以及 Coast、Sky Spiral、Taipei 的 track／day：High 與 Low 共 32 項全部最大差 0。東京 Medium 的地平線帶（8,042 像素）有既存的載入時序差異，乾淨的 b8b463be 自己重複渲染也會出現；兩輪比對中 5 個場景都至少一次最大差 0。
+- 比對陷阱：基準 checkout 的 `node_modules` 若是指向候選 checkout 的 symlink，兩個 Vite 伺服器共用同一個 `node_modules/.vite` 並互相覆寫預打包檔，前 9 個場景出現最大差 118 到 226 的假差異。連結式 `node_modules` 還有第二個陷阱：在基準 checkout 執行 pnpm 指令會把候選 checkout 的 10 個 `.bin` shim 改寫成基準路徑，基準移除後 `pnpm exec` 全部 `MODULE_NOT_FOUND`。兩者都已寫入 `scripts/final-report/visual-fidelity.mjs` 的用法說明：每個 checkout 各自 `pnpm install`。
+- [x] 完整 CI 回歸（手動觸發 run 47808908616，分支頂端 `61913122`，含白天場景三個 commit，SOFTWARE-WEBGL-CI）：browser-tests 16 個分片、world-tour-mid-race 2 個分片、unit-tests、cloud-save 全部通過。`2d48464a` 自己的 push run 47805707987 被另一個工作階段的 push 取消（已通過 unit-tests 與 cloud-save）。
+- [x] 查明舊版 Tokyo Medium 幾何預算超標並依 2026-12-07 的決定重設。整合前同條件為 81,500 場景三角形，整合後最高觀測為 134,889，三次重測範圍 119,197–134,825。保留原有取樣、draw-call 限制、其他賽道與證據覆蓋，東京單一門檻設為 140,000。140,001 仍觸發失敗，詳見[三角形關卡與量測](docs/performance/tokyo-medium-triangle-gate.md)。
+- [ ] 本機 `make verify` 未完整跑完：typecheck、單元測試（4,319 通過）、build 通過；瀏覽器套件跑到 1,709 項中的第 605 項時因上述 shim 問題與主機負載（load average 50 到 296）中止，當時 7 項失敗。修復 shim 後重跑這五份規格 62 項通過、1 項略過（LOCAL-CHROME）。
+- [x] 全地圖光環方向稽核（`tests/world-tour-mid-race-browser.spec.js` 17 項）自 `4115b433` 加入起一直是 RED（`checked` 0，CI run 47691951411 同樣失敗）：fixture 把光環群組掛在 `THREE.WebGLRenderer.prototype.render`，但 r186 的 `render` 是建構子裡指定的實例屬性，該掛鉤從不執行。改由已有的 `EffectComposer.prototype.render` 掛鉤從 RenderPass 的場景讀取。修正後整份規格 32 項通過（LOCAL-CHROME），未改動的基準 checkout 套同一修正 17 項通過。同一掛鉤裡的「Invalid scene graph」診斷仍未執行，未動。
+- [ ] 白天場景上線前：實體手機實測（直向與橫向）。
+
+- [x] 光圈角度根因：3D 賽道的 `framedEffects.worldFrame` 只傳給 Circuit／Spiral，東京等賽道退回 X 軸斜率。對原始 HEAD 的接線斷言為 RED；同一斷言對候選修正為 GREEN（GitHub 原始碼檢查，非完整 Node 測試）。改為共用道路 frame；不動光圈配置、碰撞、獎勵或刻意旋轉的特效。更新 `CLAUDE.md` 與 `ring-layout.md`。
+- [x] 跨地圖防回歸測試擴充：依 `RACE_TRACKS`、`COURSE_TRACKS` 與 `CIRCUIT_ID` 自動列出全部賽道，檢查各 seed 的所有有限賽道光圈、所有 graph edge（含支線）、Frostbite span、Harbor Circuit 3 laps、Endless／Elimination 跨越終點後的串流光圈；新增東京鐵塔及髮夾彎桌面／直向／橫向擷取。此項只代表測試已撰寫，不代表已執行。
+- [ ] 光圈回歸驗收：`node --test tests/ring-road-frame.test.js`、`pnpm test`、型別檢查、正式建置、模組大小、`make verify`、東京全程多 seed WebGL 法線測試、桌面／手機直向與橫向實際畫面、效能比對與精確 HEAD GitHub quality-gate。此環境無法 clone 或執行 pnpm，尚未觀察完整測試 RED/GREEN；不能以接線斷言代替實際 WebGL 驗收。
+
+- [x] 首頁「東京夜行」從 3,530 m 的彎道取景，望向前方 490 m 的東京鐵塔。直向地標投影測試先重現塔尖被模式預覽遮住，再通過修正。Chrome 實際操作選賽道及開賽，桌面 1440×900、手機直向 390×844、橫向 844×390 均可辨識鐵塔與道路。截圖在 `artifacts/tokyo-home-showcase/after-*.png`。
+- [x] `node --test tests/module-size.test.js` 隨聚焦單元測試通過。`make verify` 的型別檢查、單元測試（4,264 通過、4 跳過）及正式建置通過。地標構圖、環繞、AIRFLOW 及賽中接近地標共 11 項瀏覽器回歸通過，正式建置的選賽道及開賽鏡頭另有 9 項通過。直向 WebGL 取景的每幀 draw calls 增加 11（Medium 248 → 259，High 292 → 303），紋理與幾何物件計數相同，未量測 GPU 幀時間。
+- 賽中畫面補充比對於 85.76 m 的列車窗與遠景燈光有像素差異，跳過首頁暖場的對照也能重現差異。Chrome 實際開賽與追尾鏡頭回歸通過。比對記錄在 `artifacts/tokyo-home-showcase/visual-fidelity-matched-routes.txt`。
+- [ ] 上線前完成完整瀏覽器套件、實體手機實測及功能提交的 GitHub `quality-gate`。本機 `make verify` 的完整瀏覽器階段於 30 項通過後中止。
+- [x] 整合東京後續版本後，原先失敗的東京路面反射與粗糙度、台北場景區塊回收測試皆通過。連同東京模型、捷徑、路線及模組大小，共 66 項定向測試通過。
+- [x] 將日式街區的 8 個參考圖檔與說明移入 `docs/designs/3d-pipeline/track-profiles/tokyo/`。確認圖檔位元組一致，並驗證 266 個本機 Markdown 連結。
+- [x] 整合 A／B 捷徑及兩條東京分支的街景。匯回標線測試先在 A 失敗，補上 A／B 入口與出口的一致導引後通過。保留 A 巷弄住宅與電線，補上人行道和排水帶，B 增添高架護牆反光標線。
+- [x] 重建含雙捷徑的 Blender 灰盒、夜景與 Meshopt 模型。GLB 通過既有 315 KB／23,000 triangles 上限（292,780 B／17,654 triangles），包括中畫質起點預算在內共 59 項聚焦測試通過。
+- [x] 整合後型別檢查、正式建置及完整單元測試通過（4,154 項通過、4 項跳過）。Chrome 的 7 項東京賽道案例覆蓋雙捷徑取景、地標與模型退回。3 項選圖案例驗證桌面及手機直向、橫向的實際小地圖。
+- [x] 整理東京原始參考圖與鐵道剖面，保留已更新的鐵道、站前道具與遊戲模型。文件合併後 42 項聚焦單元測試通過。
+- [x] 將本機開發服務的工作樹切回含雙捷徑的整合版，驗證 A／B 道路在各畫質的東京 10 公里賽事皆會載入。文件改用遊戲路線取樣繪製 A／B 琥珀虛線，並更新六張 Blender 場景圖。
+- [x] 依實際遊戲路線與 GLB 更新五張東京技術圖，涵蓋全線高程、A／B、施工與鐵塔、下穿淨高及路口標線。完成離線預覽、SVG 與 162 個文件連結檢查，43 項定向測試通過。
+- [x] 鐵道高架可飛上去行駛：`ROOFS` 新增東京列（僅限正式賽道），橋面高度取自 `TOKYO_TRAIN.height`，列車拆成 6 個實體件進 `race.props`。`tests/tokyo-rail-deck.test.js` 於 30／60／120 Hz 先失敗後通過（橋下淨高、立面碰撞、落地行駛、FLY 至 12 m、僅橋面撞列車、開口端落回路面、Endless 無橋面、退回畫質同樣繪出）。規則：`.claude/rules/drivable-structures.md`。
+- [x] 捷徑維持既有視角：注視點改由 `roadLookAhead` 沿車輛實際行駛的分支取樣。舊算式在分支末段偏離 7.45 m（RED），修正後 3 種視窗 × 追尾／第一人稱皆小於 1.5 m（靜止車輛）。錄影發現第二個問題：攝影機在主幹道座標內平滑，85 m/s 行駛分支時落後車輛 2.97–3.86 m、車輛偏到半螢幕寬的 0.96–2.6 倍（RED，LOCAL-CHROME 軟體 WebGL）；`roadLift` 每幀帶動攝影機後為 0.32–0.34 m、0.04–0.17（3 種視窗）。規則：`.claude/rules/shortcut-camera.md`，單元守門 `tests/shortcut-camera.test.js`。
+- [x] Blender 立體化（緣石與排水溝、圍欄、牆面、鐵道橋面與鋼軌、列車頭尾燈、橋口門框、岔路前立體箭頭）。GLB 306,008 B／315,000 B 上限。`tests/tokyo-rail-deck-browser.spec.js` 於 Chrome WebGL 7 項通過：High 模型橋面與物理高度相差 0.07 m（改版前 0.20 m），桌面與手機直向、橫向皆同；退回畫質小於 0.05 m。整合後單元測試 4,209 項通過、4 項跳過，模組大小、型別檢查及正式建置通過。
+- [x] 東京立體化第二輪（材質與街道網格，不動 kit GLB）：Hyperdrive 隧道襯砌與鐵道橋面改用 `tokyo-concrete` PBR 組（`src/tokyo-concrete.ts`，Low 與載入失敗維持原色）；起點至 3,120 m 的空曠路側補上低層街屋（`src/tokyo-roadside.ts`，65 棟，併入街道網格，每區塊僅多 1 個亮窗 draw）。`pnpm test` 4,243 項通過、0 失敗；`shader-warmup`、`tokyo-rail-deck`、`track-look-quality` 瀏覽器 18 項與 `world-tour-mid-race` 12 項通過（LOCAL-CHROME）。前後對照：`docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/relief-pass/r2-before-*`／`r2-after-*`（12 站）。路側測試未先觀察到 RED（模組先於測試寫成）。
+- [x] 路面貼花（人孔蓋、排水格柵，`src/tokyo-road-decals.ts`）近距離實拍可辨識（`relief-pass/r3-before-decal-110.png`，LOCAL-CHROME High，鏡頭距 8 m），維持啟用、未調整。
+- [x] 第二、三輪效能證據：`scripts/tokyo-relief-perf.mjs` 三方交錯（每側 3 次、每站 120 幀，High 與 Medium，300／3,800／4,950／5,600 m），結果與判讀在 `docs/performance/tokyo-relief.md`（LOCAL-CHROME，Apple M4 ANGLE Metal；僅 CPU 提交時間，未量 GPU 時間）。pre `74db22bd`／r2 `35b8b84d`／now `c78b41c8`。第二輪 +35 至 +41 draw calls（3,800 m +7）、+5 programs；第三輪至多 +4 draw calls、+3 programs；`submitMs` 各側各次量測範圍重疊（最大為 4,950 m High 中位數 2.60 → 3.30 ms，3 次量測無法判定），無站點接近 16.7 ms，未合併 draw。
+- [x] 東京鐵道第三輪：橋面列車原本畫在實體碰撞件 58–220 m 之外（`tests/tokyo-kit.test.js` RED 於 108.8 m），改為依 `tokyoTrainParts()` 停放並移除每幀滑動與上傳；橋面新增軌枕、扣件、伸縮縫與列車燈光（`src/tokyo-deck-detail.ts`，2 個 draw，`tests/tokyo-deck-detail.test.js`）；路側 `train`／`rail-viaduct` 線路向遠離道路側延伸兩跨。`pnpm test` 4,247 項通過、0 失敗；`shader-warmup`、`tokyo-rail-deck`、`track-look-quality` 瀏覽器 18 項與 `world-tour-mid-race` 12 項通過（LOCAL-CHROME）。前後對照：`relief-pass/r3-before-*`／`r3-after-*`。
+- [x] 參考圖差異複查（`docs/designs/3d-pipeline/track-profiles/tokyo/reference-gap-review.md`，7 項差異）：人行道暖光（`src/tokyo-light-spill.ts`）、路側街屋三種立面（`src/tokyo-roadside-facade.ts`）、鐵塔廣場鋪面與階梯花台（`src/tokyo-plaza.ts`，僅 High，3 個區塊各 +1 draw）併入街道網格，未動 kit GLB、材質與著色器。`pnpm test` 4,262 項通過、0 失敗、4 項跳過；`shader-warmup`、`tokyo-rail-deck`、`track-look-quality` 18 項與 World Tour mid-race 12 項於 Chrome 通過。成本僅以三角形數計，未量 GPU 時間。
+- [ ] 參考圖差異仍開放：B 捷徑護牆燈下與站前無暖光；2,800–3,120 m 左側空地（需移動 kit 物件或放寬淨距測試，待業主決定）；行道樹密度（kit 三角形上限）；導盲磚、排水格柵與架空電線；Medium 鐵塔廣場。
+- [x] 全線呈現效能（不降畫質）：東京每個新串流區塊原本重算相鄰三個區塊的道具與細節配置，改為每組區塊共用一個 `tokyoDetailBlocker`（`aebd7b70`，快取上限 32 區塊，`clearChunks()` 失效）。守門 `tests/world-tour-details.test.js` 舊碼 5,172 次配置讀取（RED）→ 2,669 次；`tests/tokyo-clearance.test.js` 84 區塊配置逐項相同。LOCAL-CHROME（Apple M4 ANGLE Metal，1280x720 DPR 1），整合後 `2474cc41` 對 `b5614ebd` 交錯各 3 次，各次不重疊者：CPU 提交最大值 High 23.6 → 16.1 ms、Medium 19.0 → 12.7 ms；超過 16.7 ms 幀數 High 3 → 0、Medium 1 → 0；Medium p99 6.80 → 6.20 ms、超過 8 ms 幀數 24 → 11。High p99（9.00 → 7.20）與超過 8 ms 幀數（118 → 44）、p50／p95 各次重疊，不主張改善；GPU 時間無變化。`visual-fidelity.mjs` 20 場景 max delta 0。完整數據、UI 探針與否決項目：`docs/performance/tokyo-presentation.md`。
+- [x] 否決：GLB 車體混合雙面材質改單次繪製（每幀少約 48 個 draw），視覺關卡 max delta 最高 50（`d-photo-tokyo`），任一材質子集仍為 16–43，已自分支移除；規則記於 `.claude/rules/performance-review.md`。
+- [ ] 東京呈現效能未執行：實體手機、溫度與耗電、Low／Ultra 量測、`scripts/verify-performance-evidence.mjs`（本機無 CI 產物，由 CI 執行）。
+- [ ] 340 m 路側高架靠道路一端仍止於路緣，從駕駛視角與改版前相同（延伸段只在空中可見，且穿入後排建築體積）。跨越道路需新增可行駛結構與碰撞，待業主決定：跨路、改為平行道路，或移除該段。
+- [ ] 列車模型本體未精修：kit GLB 306,008／315,000 B 與三角形上限無餘量，需業主決定是否調整預算。鋼軌扣件以橋面貼圖呈現，非幾何。
+- [ ] 本次未執行：效能證據瀏覽器關卡（High 3800 m 三角形 +3%，Medium 4870／5000 m 三角形 +3%、draw calls +2）、完整 `pnpm run test:browser`、CI 時序壓力重複、實體手機。
+- [ ] 執行整合提交的完整瀏覽器回歸、GitHub CI、實體手機觸控及 GPU 驗收。
+
+
+- [x] 精修東京建築、鐵塔、施工、鐵路、車站與街道物件，補上共用 Blender 街燈及回程六處街坊。Three.js 解碼整包 287,328 bytes、17,214 tris；Medium 起點送繪 8,904 個場景實例三角形。東京與模組測試 28/28、型別及正式建置通過。Chrome WebGL 於 664、2050、3900、4936、7290、9960 m 量得整幀 draw calls 為 Medium 241–429、High 274–528。未重新擷取畫面或測量實機 GPU。
+- [x] Review the Coast, Neon Downtown and Sky Spiral production plans, the Tokyo course brief, the shared Blender pipeline, and the 3× asset catalogue at its pinned commit.
+- [x] Draw and review scene references for the aerial route, scramble crossing, construction S/U bends, rail underpass and lattice tower. Four ImageGen originals and prompts are in `docs/designs/3d-pipeline/track-profiles/tokyo/`.
+- [x] Measure and pin the 10 km layout. `tests/tokyo-route.test.js` failed all three acceptance tests first and passed with the S and 180° U turns, straight rail and finish approaches, and isolated record keys. The focused route, parity, run-out, record and module-size suites passed 31/31.
+- [x] Build the route greybox in Blender 5.2.3 from the live road frame. Saved the editable master and inspected five clay views. Adjusted overhead bounds and the tower camera setback after the first render.
+- [x] Model and render the crossing, tower, railway and construction kit in Blender. Inspect wet-road contrast, the tower silhouette and the uncluttered crossing. Saved editable kit and assembled night-scene masters.
+- [x] Build the station stair canopy, lantern kiosk and wayfinding pylon in an isolated Codex worktree (`555e087d`). Integrate all three at both rail approaches. Measured GLB bounds verify lane and shoulder clearance. Older signs and vending machines sit farther back in this district.
+- [x] Move Tokyo Tower to the left plaza at 4.02 km (40.2%). Both position tests failed at the original 97.6% station. All 23 focused unit tests and 16 Chromium cases passed with the new placement, including the fallback, both mobile orientations and the home preview. Reviewed the updated Blender tower view and drove the production High course through the 10 km finish.
+- [x] Validate the 303,240-byte Meshopt GLB and the download manifest. Medium uses lighter Blender street facades and construction barriers. High retains detailed geometry and adds the wet-light reflection pass. Low and missing-model loads use the procedural course.
+- [x] Complete 10 km and restart after dismissing the earned reward in Chrome touch emulation at 390×844 and 844×390. Both runs saved a personal best under `tokyo@6`. The High fixed-pose capture failed in the first CI run and timed out under local SwiftShader. It passed on SwiftShader after drawing the settled frames and using the main CI suite's raster scale.
+- [x] Name the Tokyo High test group so the World Tour shard planner can address it. Both shard jobs failed at test discovery while its group was unnamed. The actual CI planner now selects all 75 tests across the two shards and matches the High capture in shard 2.
+- [ ] Final whole-worktree `make verify`. The initial art pass passed 4,126 unit tests and type checks, then reported broad Chrome failures while the worktree was changing. Seven affected browser cases passed in isolation on the fixed revision. The Firestore emulator passed 5/5. The station pass passed 65 focused Node tests, including module size and cross-track road parity. After the Medium mesh change, all four Tokyo production WebGL cases passed. At 1440×900, scenery triangles dropped from 138,211 to 60,937 against the CI ceiling of 67,374.
+- [ ] Exact-commit CI and physical phone verification. The production menu entered the race with desktop keyboard and emulated portrait/landscape touch. iPhone 17 Simulator Safari loaded the detailed preview on Medium. On-device GPU frame times still need a physical phone.
+
+## 東京夜行 · 日式街區改版
+
+- [x] 記錄日式住宅、街道、施工區、鐵塔廣場、站前和賽道節奏的改版方案。[改版規劃與實作待辦](docs/designs/3d-pipeline/phases/task-8e-tokyo-neighborhood-revision.md)
+- [x] 保存四張新版參考原圖、現行小地圖、選擇賽道封面原圖和 1136 × 410 JPEG 候選。[圖像與來源](docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-references.md)
+- [x] 保留原版兩段地面充電路並設計 A／B 兩條捷徑。小地圖用青藍實線標充電、琥珀虛線標捷徑。
+- [x] 更新遊戲共用主線、道路與盃賽紀錄版本，從遊戲座標重建 Blender 灰盒和夜景。住宅、高架方位角與版本測試先失敗，改版後 32 項路線、模型、紀錄及模組檢查通過。
+- [x] Blender 住宅與暖簾店面共用既有材質和實例池。模型通過 Meshopt 預算（313,968 bytes、22,612 triangles、59 個 GLB primitives），柏油沿用現有雨地材質與快取。
+- [x] 新增 A／B 可駛捷徑、分流碰撞、幽靈回放及全圖和附近小地圖。實跑在同一場通過兩條捷徑、兩段地面充電並以 1:53.50 完賽，保存 `tokyo@7`。
+- [x] 選擇賽道與主選單共用新版封面。桌面、手機直向及橫向的 Chrome 選單與小地圖檢查通過。
+- [x] Firestore 模擬器五項皆通過，包含新版與所有舊版成績共存的滿額存檔。
+- [x] Chrome 直向觸控以附近小地圖完成 10 公里，結束後關閉獎勵並重新開賽。只重錄東京的 CPU 與 30／60／120 Hz 回放基準。
+- [x] Chrome 橫向觸控以中畫質跑完 10 公里並重新開賽。直向與橫向完賽用時分別為 2:01.11 和 2:08.69，均無遊戲腳本錯誤。
+- [x] 依實跑截圖定位舊程序販賣機、列車和高架。沿用既有碰撞範圍，改用重新製作的 Blender 外觀，並抽掉無碰撞的重複鐵道裝飾。
+- [x] 完成藍調天空、日式店面、暖窗、路緣、觸覺鋪面和植栽。中畫質保留主要輪廓，高畫質增加屋頂、車身、鐵道及電線細節。Meshopt 模型由 313,968 B／22,612 triangles 降至 304,464 B／19,848 triangles。中畫質起點仍符合 9,000 造景三角形上限。
+- [x] 精修版本比對日式參考圖與 14 處固定鏡頭，並檢視桌面高畫質實跑。實跑通過 A／B 捷徑及兩段地面充電，以 1:54.84 完賽。66 項定向單元測試、型別檢查和正式版建置通過。正式版選圖與完賽控制 8 項通過、1 項選擇性跳過，另有 4 項 World Tour 畫質、觸控和下載退回測試通過。
+- [x] 比對參考圖後補上住宅木窗格、暖簾邊與路口、站前行人欄杆。以同一組 14 個駕駛視角重拍。中畫質的 draw calls 與三角形數維持一致，高畫質每個畫面增加 0–1 個 draw call，程式數維持 104。GLB 為 308,196 bytes、20,064 triangles。欄杆測試先因缺少模型失敗，接入模型後驗證斑馬線、站前開口及畫質限制。
+- [x] 上一輪精修以 Ultra 進入遊戲並跑完 10 公里，通過 A／B 捷徑及兩段充電。iPhone 17 模擬器 Safari 以中畫質通過兩段充電、1:59.38 完賽並能重新開賽。
+- [x] 修正路旁列車沿用舊碰撞盒時，車身被拉成約一棟住宅高度的問題。把舊障礙範圍做成鐵道路堤，上方放兩節同材質、正常比例的車廂。中、高畫質的車廂均低於四公尺，測試驗證車輪所在底面與路堤相接，原碰撞外框一致。
+- [x] 最新遊戲內容以高畫質及極致畫質穿越 A／B 捷徑與兩段充電，分別以 2:05.24、1:52.48 完賽。iPhone 17 模擬器 Safari 的本機試玩版以中畫質跑完 10 公里並重新開賽。4,147 項本機單元測試通過，4 項跳過，正式版建置與五項東京 World Tour 瀏覽器個案通過。
+- [x] 本機全套回歸曾發現無盡模式停格與太空軌道低重力測試有取樣時序問題。保留原門檻，分別量測恢復的首個影格與首個固定模擬步。在 CI 時限下各重複八次，四個 worker、零重試，16 項皆通過。
+- [x] 車流效能測試在暫停時主動要求重繪，等 WebGL 確實提交新畫面後，才檢查 Neon 與 Coast 的既有 draw call 上限。兩個案例單 worker 通過，同樣以四個 worker、零重試各跑八次，16 項皆通過。
+- [x] 以新版街景參考精修路口、捷徑 A、工區和站前。臨街建物密度、巷口接平、圍籬與自行車架測試先失敗，接上共用配置及新版模型後通過。49 項聚焦回歸含兩條捷徑、跨賽道道路與模組限制，型別檢查與正式版建置均通過。GLB 為 308,888 bytes、18,536 triangles，七處 Blender 離線畫面已更新到[場景圖集](docs/designs/3d-pipeline/track-profiles/tokyo/concept-references.md)。
+- [x] 依兩張新細節圖精修工區與捷徑 B。S/U 回頭彎內側改為帶洩水溝的斜路緣、兩層擋土台階、坡面與平台；新共用模組 `src/tokyo-worksite.ts` 讓圍籬、工地辦公室、照明桅桿、三角錐和廠房都站在同一地形上。工地測試先因模組不存在失敗，後驗證平台絕對高程、斷面連續及每件道具貼地與廠房間距。
+- [x] 捷徑 B 改為與共用框架一致的橋面：低處是擋土牆，離街面 2.8 m 以上改為橋面板、兩根一組的橋墩與帽梁；兩側加上壓頂、雙層鋼管護欄與立柱、排水格柵和護欄燈。新測試先因缺少 `TOKYO_VIADUCT` 失敗，後驗證護欄高度、外牆落地及 16 個以上的墩腳落在下方街道。
+- [x] 路口兩側在高畫質補上 29 棟兩層街屋與暖簾店，形成連續街牆並保留兩個降低的巷口。測試要求巷口以外相鄰間距不超過 18 m、巷口至少 24 m；未補街屋時最大間距 71 m。高樓辦公室從住宅、鐵塔、工區與車站旁退到 114 m 外：新測試先在舊配置找到 4302 m／左側 63 m 的高樓。
+- [x] Blender 主檔、灰盒與夜景場景已重建。GLB 為 314,480 bytes、18,806 triangles、75 個 primitives；中畫質起點仍在 9,000 造景三角形上限內。11 個離線鏡頭中，回頭彎鏡頭能同時看到鐵塔頂、塔基和吊車；另一個近距離鏡頭拍到青綠色列車。10 張圖已更新到[場景圖集](docs/designs/3d-pipeline/track-profiles/tokyo/concept-references.md)，PNG 原檔保留在本機 `.artifacts`。全套 4,167 項 Node 單元測試中 4,163 項通過、4 項跳過；加入街牆測試後，78 項聚焦回歸含模組限制與跨賽道路徑、型別檢查和正式版建置均通過。本輪依指示未跑瀏覽器測試，也未量測效能。
+- [x] 修正所有畫質與 fallback 的景物穿模。`src/tokyo-footprints.ts` 記錄從實際 GLB 量得的分層平面範圍，`scripts/assets/tokyo-footprints.mjs` 可重新量測，測試確認表格與 GLB 一致。`src/tokyo-clearance.ts` 讓 kit 物件沿道路讓位，找不到空位才移除；固定結構與路旁實體道具不移動。測試涵蓋高、中畫質 kit 互不相交，低、中、高畫質的串流道具在 fallback 與 GLB 兩條路徑都不互穿，交接列出的 676 m、10,246 m 與 10,594 m 三組辦公樓分開，以及 S／U 工區坡面上每件物件的四角都貼地。Blender 匯出時 `work_site_props` 的斜板有反向重複面，改為封閉的旋轉方塊後重建主檔與 GLB（314,596 bytes）。
+- [x] 第二輪街景密度依參考圖補齊留白最大的路段：鐵道下穿兩側、捷徑 B 主線兩側與高架兩側、工區後街、鐵塔廣場後的外側路緣，以及每三家暖簾店一組的自行車架。新共用模組 `src/tokyo-street-density.ts` 只重用既有 kit 物件，沒有新增網格或實例池，因此 draw calls 不變；架空線延伸到捷徑 B。配置數由 1,050 增為 1,313。LOCAL-NODE 串流視窗的 kit 實例三角形：中畫質 0 m 8,202 不變、5,000 m 26,420 → 29,472、7,600 m 5,342 → 13,814；高畫質 0 m 42,270 → 44,798、5,000 m 56,014 → 69,864、7,600 m 26,424 → 60,292。低畫質程序化街景不變。高畫質增量沒有自動預算關卡，也未在實機量測。
+- [x] 捷徑 B 高架兩側的住宅沿用支線 2.9% 縱坡，原先只對齊中心點，一端最多懸空 0.09 m（7,286 m）。新斷言先失敗，改為取房屋兩端地面的較低者後通過。密度測試 5 項、穿模測試、模組大小及 CPU 回放基準均通過；全套 Node 單元測試 4,183 項中 4,179 項通過、4 項跳過，型別檢查與正式版建置通過。Blender 夜景已重建，10 張[場景圖集](docs/designs/3d-pipeline/track-profiles/tokyo/concept-references.md)更新。依指示未跑瀏覽器測試。
+- [x] 鐵塔與住宅依參考圖精修後（1edb52fd、0012fc35），GLB 為 304,784 bytes、18,014 triangles、75 個 primitives，分層佔地表不變。LOCAL-NODE 串流視窗的 kit 實例三角形：中畫質 0 m 8,226（仍在 9,000 上限內）、5,000 m 29,728、7,600 m 14,310；高畫質 0 m 46,558、5,000 m 73,058、7,600 m 66,890。Blender 夜景以新模型重建，10 張[場景圖集](docs/designs/3d-pipeline/track-profiles/tokyo/concept-references.md)更新。依指示未跑瀏覽器測試，也未在實機量測。
+- [x] `tests/tokyo-kit.test.js` 新增高畫質串流 kit 三角形預算：0／5,000／7,600 m 上限 46,558／73,058／66,890。在三處各暫時多放一間高畫質暖簾店時，三處都超出 278 而失敗，移除後通過；中畫質起點測試共用同一個計數函式。
+- [ ] 完整 `make verify`、精修提交的 GitHub `quality-gate` 及實體手機驗收。驗收後標註並送出這次實跑的重點照片。
+
 # Propulsion light trails — feature/propulsion-light-trails (2026-12-05)
 
 - [x] Define separately readable thruster and NITRO looks; preserve existing controls, gameplay and VFX budgets. See [design and verification commands](docs/designs/propulsion-light-trails/DESIGN.md).
@@ -7056,3 +7265,28 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] Browser regression (LOCAL-CHROME, garage trial build of the working tree on 2ddb4091): `classic-corners`, `interactive-tutorial`, `tutorial-auto`, `touch-actions`, `race-recovery`, `endless-highway`, `circuit`, `race-map-corner` 75 of 76 pass; the one failure (Sky Spiral high, R recovery distance) ran beside a second Playwright job and `race-recovery` alone then passed 15 of 15 (`--repeat-each=3`).
 - [x] Real input (LOCAL-CHROME, Coast 2,750 m, 88 m/s, real key and CDP touch events): key taps of 0.1/0.15/0.2 s with AUTO off and on, and touch-button taps at 390x844 and 844x390, all stop moving sideways within 0.15 s of release (0.0 m over the next 0.9-1.3 s); released through the 2,990-3,300 m bend from x -5, 0 and 5, x stays exactly unchanged with AUTO off and on.
 - [ ] Sixth report: physical phone feel check (buttons, tilt and slide pad, portrait and landscape).
+
+- [ ] Tokyo railway reference pass — compare the ribbed soffit and paired amber luminaires against the driver-eye rail reference. The original GLB failed the longitudinal girder test at −8 m. Verify clearance, quality tiers and the in-game rail view.
+  - [x] Rebuilt the Blender kit and assembled night scene. Optimized GLB passed at 22,432 triangles and 306,104 bytes. Tokyo and module-size checks passed (13/13), including loaded-mesh clearance and the new girder regression.
+  - [x] Six Chromium cases passed across Low, Medium touch portrait/landscape, High, Ultra and missing-GLB fallback. At 4.936 km Medium retains the bridge structure; High and Ultra also show its warm reflections. Screenshots and logs: `.artifacts/tokyo-afterdark/rail-refinement/`.
+
+- [ ] Tokyo building facade pass — compare retail corners and office glazing with crossing.png. Exported podium first-floor cornice measured 12.01 m before the change; check wraparound canopy on Medium and High.
+  - [x] Final kit 19,668 triangles, 285,836 bytes, 55 primitive draws. Manifest, Tokyo kit and module-size tests passed 30/30. Six Chromium scenarios passed; crossing captures cover High desktop and Medium touch in both orientations. Blender crossing render and before/after WebGL comparison refreshed.
+  - [ ] Full gate remains open. The preceding make verify failed three world-tour-visual-polish assertions (Tokyo road reflectivity, Tokyo Low roughness and Taipei roadside chunk count), also reproduced independently during this pass. Physical-device timing and exact-commit CI remain open.
+
+## Tokyo rail lines bridge the road (owner, 2026-12-07)
+
+- [x] Every streamed solid `train` / `rail-viaduct` outside a tunnel spans the road kerb to kerb (`src/tokyo-rail-bridge.ts`, `src/tokyo-rail-line.js`): 41 lines, 38 bridged, 3 inside the 850–1350 m tunnel unchanged, 0 removed; 34 decks under 12 m are drivable (`race.roofs`), 4 viaducts are drawn only. Each line's train crosses on race time (20 m/s, 20–60 s gaps) and is heard by true distance (`src/tokyo-train-audio.ts`).
+- [x] RED on 04d28330: `tests/tokyo-rail-bridge.test.js` (no bridge module, no deck, no moving line train). GREEN: 8/8; `pnpm test` 4302 tests, 4298 pass, 0 fail, 4 skipped; typecheck, `pnpm run build`, `tests/module-size.test.js` pass.
+- [x] Real WebGL (LOCAL-CHROME): `tests/tokyo-rail-bridge-browser.spec.js` 4/4 (desktop High and Low, phone portrait and landscape High): bridge and crossing train from the approach, car landed on the deck at its drawn height.
+- [x] Visual fidelity (LOCAL-CHROME, 04d28330 vs working tree, like-for-like worktrees): 17 non-Tokyo-race scenes max delta 0; `m-race-tokyo-high` 233, `d-race-tokyo-high` 230, `m-photo-tokyo` 54, `d-photo-tokyo` 220 (the new bridges in view, intended). Step cost (LOCAL-NODE, ABAB x3, median µs per 60 Hz step): before 229/187/231, after 178/186/207 (no measurable change).
+- [ ] Not done: a per-chunk build-time bench for the bridge meshes; physical-device check; CI-timing stress of the new browser spec. Pre-existing on 04d28330, not from this change: `world-tour-mid-race-browser.spec.js` *tokyo: all collection ring planes…* fails there too.
+
+## Tokyo Tower detail and night floodlight (owner, 2026-12-07)
+
+- [x] Detailed tower rebuilt (`assets-src/tokyo-afterdark/tower.py`): four-chord box-truss legs, two braced bays per face, spandrels over the arch portals, deck roof plant, mast platforms, lamp fixtures at the plinth and band joints. Floodlight baked per corner into `COLOR_0` of the "Tower wash" faces (lamp banks at 0/40/93/131/160/199/232 m, fading upward) and drawn unlit with `vertexColors` (`src/tokyo-scenery.ts` `light`): no light, texture or draw added.
+- [x] RED on 8c3ab5fb: `tests/tokyo-kit.test.js` *the tower draws its baked floodlight* ("the wash ignores its baked light"); `tests/tokyo-tower-house.test.js` floodlight cases (old GLB's wash colours are flat white). GREEN: both files 42/42; `pnpm test` 4315 tests, 4311 pass, 0 fail, 4 skipped; typecheck, `pnpm run build`, `tests/module-size.test.js` pass.
+- [x] Kit cost (LOCAL-NODE, optimized GLB, 8c3ab5fb vs working tree): triangles 17,430 → 18,730 (budget 23,000); bytes 306,008 → 332,348, byte budget raised 315,000 → 345,000 for it; `tower` 1,994 → 3,294 triangles (test ceiling 2,756 → 3,400), `tower_far` 1,042 → 1,042; primitives per tower LOD 4 → 4, kit draws 79.
+- [x] Real WebGL (LOCAL-CHROME, High): `tests/tokyo-tower-browser.spec.js` 3/3 (desktop, phone portrait, phone landscape): Home preview, far model at 3.30 km, detailed model at 3.64 and 3.85 km; frames inspected, no bloom white-out. `world-tour-mid-race-browser.spec.js -g tokyo` 10 of 11 (program count constant through the tunnel); `shader-warmup-browser.spec.js -g high` 2/2.
+- [x] Visual fidelity (LOCAL-CHROME, 8c3ab5fb vs working tree, separate installs): 19 of 20 scenes max delta 0; `m-home-tokyo` 196 over 2.43% of pixels, the tower and its road reflection only (intended).
+- [ ] Not done: frame-time A/B and physical-device check; Low-tier fallback tower (`src/world-tour-landmarks.js`), the track teaser JPEG and the Blender review render are unchanged; CI-timing stress of the new browser spec. Pre-existing on 8c3ab5fb, not from this change: `world-tour-mid-race-browser.spec.js` *all collection ring planes…* fails on all 10 tracks there too.

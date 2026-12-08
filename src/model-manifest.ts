@@ -1,6 +1,12 @@
 // Phase 2 model manifest. Contract: docs/designs/3d-pipeline/phase2-model-contracts.md §1.
+import { TOKYO_SHOPS_MODEL } from './tokyo-shops-manifest.ts';
 import { NEON_MODELS } from './model-manifest-neon.ts';
 import { SPIRAL_MODELS } from './model-manifest-spiral.ts';
+import { TOKYO_MODEL, TOKYO_TAXI_MODEL } from './model-manifest-tokyo.ts';
+import { TOKYO_BUS_MODEL } from './model-manifest-tokyo-traffic.ts';
+import { TOKYO_HOMES_MODEL } from './tokyo-homes-manifest.ts';
+import { TOKYO_INFRA_MODEL } from './tokyo-street-infra-manifest.ts';
+import { TOKYO_YATAI_MODEL } from './tokyo-yatai-manifest.ts';
 
 export const FALLBACK_KEYS = ['procedural-car', 'procedural-scenery', 'procedural-pickup'] as const;
 export type FallbackKey = (typeof FALLBACK_KEYS)[number];
@@ -56,6 +62,13 @@ function pickupModel(tier: string, triangles: number, sha = { master: UNRECORDED
 
 // Hashes/bytes come from `node scripts/assets/check-glb.mjs <id>` and shasum of the committed sources.
 export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
+  [TOKYO_MODEL.id]: TOKYO_MODEL,
+  [TOKYO_TAXI_MODEL.id]: TOKYO_TAXI_MODEL,
+  [TOKYO_BUS_MODEL.id]: TOKYO_BUS_MODEL,
+  [TOKYO_HOMES_MODEL.id]: TOKYO_HOMES_MODEL,
+  [TOKYO_SHOPS_MODEL.id]: TOKYO_SHOPS_MODEL,
+  [TOKYO_INFRA_MODEL.id]: TOKYO_INFRA_MODEL,
+  [TOKYO_YATAI_MODEL.id]: TOKYO_YATAI_MODEL,
   'pipeline-probe': {
     id: 'pipeline-probe',
     url: 'models/pipeline-probe/pipeline-probe.glb',

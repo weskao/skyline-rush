@@ -1,5 +1,6 @@
 import { test, expect } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
+import { selectLocale } from './helpers/locale-browser.js';
 import { RACE_TRACKS } from '../src/game.js';
 import { UPCOMING_TRACKS } from '../src/upcoming-tracks.ts';
 
@@ -64,3 +65,31 @@ test('every playable, locked and upcoming card can select its own Home map witho
     await page.locator('#lobby-tracks-toggle').click();
   }
 });
+
+for (const [name, width, height] of [['desktop',1440,900],['portrait',390,844],['landscape',844,390]]) {
+  test(`Tokyo neighborhood artwork and shortcut map appear in the ${name} chooser and home preview`, async ({page}, info) => {
+    await page.setViewportSize({width,height});
+    await page.goto('/');
+    if (name === 'landscape') await selectLocale(page, 'en');
+    await page.locator('#lobby-tracks-toggle').click();
+    const card = page.locator('#track-chooser [data-track="tokyo"]');
+    await card.click();
+    const picture = card.locator('.track-preview img');
+    await expect(picture).toBeVisible();
+    await expect.poll(() => picture.evaluate(image => [image.naturalWidth,image.naturalHeight])).toEqual([1136,410]);
+    await expect(card.locator('.route-tokyo-shortcut')).toHaveCount(2);
+    await page.screenshot({path:info.outputPath(`tokyo-chooser-${name}.png`)});
+    await page.locator('#track-choose-map').click();
+    const enlarged = page.locator('#route-map-preview');
+    await expect(enlarged.locator('.route-preview-key')).toBeVisible();
+    await expect(enlarged.locator('.route-preview-key li')).toHaveText(name === 'landscape'
+      ? ['Shortcuts A / B', 'Charging lanes', 'Tokyo Tower']
+      : ['A／B 捷徑', '地面充電路段', '東京鐵塔']);
+    await page.screenshot({path:info.outputPath(`tokyo-full-map-${name}.png`), animations:'disabled'});
+    await enlarged.locator('.route-preview-close').click();
+    await page.locator('#track-choose-confirm').click();
+    await expect(page.locator('#lobby-hero-art')).toHaveAttribute('src',/track-teasers\/tokyo\.jpg$/);
+    await expect(page.locator('#lobby-hero-map .route-tokyo-tower')).toBeVisible();
+    await page.screenshot({path:info.outputPath(`tokyo-home-${name}.png`)});
+  });
+}

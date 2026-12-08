@@ -63,6 +63,16 @@ separate causes, each now removed in `src/audio.js` / `src/audio-ui.ts`:
   `Runtime.evaluate` with `userGesture: false` and tap with `page.mouse` until the tap under test.
 - The VITE_DIAG snapshot carries `sound.diagnostics()` (context state, hidden flag, `document.hidden`,
   musicOn, currentTime); keep it inside `if (import.meta.env.VITE_DIAG)`.
+- **Tokyo train audio is a persistent two-layer spatial mix** (320 Hz body rumble, axle-pair wheel/rail noise)
+  written through `writeEngineParams`. `tokyoTrainAudioState` uses the nearest body point of the deck or crossing
+  train, with true 3D distance, squared attenuation (full at 8 m; silent at 260 m), side-dependent stereo pan,
+  distance-dependent rail bandwidth and relative radial Doppler. Axle cadence follows train speed. Both layers
+  are silent off Tokyo, in Endless and unless racing; the mono fallback retains distance and motion.
+  No new nodes per frame; one buffer per layer per context. Guard: `tests/tokyo-train-audio.test.js`.
+- Train recovery uses a strength-scaled dedicated impact, physical contact at the ballistic phase's end,
+  then the shared recovery return and tyre touchdown. Manual R plays a short actuator-confirmation layer
+  only when accepted. All follow race transitions, respect SFX mute and pause, and never replay consumed cues.
+  Guards: `tests/race-audio-events.test.js`, `tests/audio.test.js`.
 - Preserve: per-course race songs, the shared intro on home selection, suspend on page hidden, iOS
   silent-switch playback (`navigator.audioSession.type = 'playback'`), the 1 s iOS rebuild guard.
 

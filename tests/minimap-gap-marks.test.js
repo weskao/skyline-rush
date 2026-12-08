@@ -185,3 +185,37 @@ test('nearby trail shares road samples, advances, and never fills the actual gap
     assert.ok(streamTrail.getAttribute('d').startsWith('M'));
   });
 });
+
+test('Tokyo finite maps show both shortcut roads, both charge zones and the tower', async () => {
+  const { createRouteMap } = await import('../src/route-map.ts');
+  await withFakeDom(() => {
+    for (const live of [false, true]) {
+      const map = createRouteMap('tokyo', { live }).element;
+      const group = map.find('route-tokyo-features')[0];
+      assert.deepEqual(group.find('route-tokyo-shortcut').map(n => n.attrs['data-branch']), ['A', 'B']);
+      assert.equal(group.find('route-tokyo-charge').length, 2);
+      assert.equal(group.find('route-tokyo-tower').length, 1);
+      if (live) {
+        const nearby = map.find('route-nearby')[0].find('route-navigation-world')[0];
+        assert.equal(nearby.find('route-tokyo-features')[0].find('route-tokyo-shortcut').length, 2);
+      }
+    }
+    assert.equal(createRouteMap('tokyo', { live: true, streaming: true }).element.find('route-tokyo-features').length, 0);
+  });
+});
+
+test('Tokyo records the chosen trail across a rejoin and clears it for a new race', async () => {
+  const { tokyoBranchHistory, tokyoMapGeometry, branchMarker } = await import('../src/tokyo-route-map.ts');
+  const history = tokyoBranchHistory();
+  const at = 2400;
+  const shortcut = branchMarker('A',at), main = routeMarker('tokyo',at);
+  assert.ok(Math.hypot(shortcut.x-main.x,shortcut.y-main.y)>1);
+  assert.equal(history(at,'A')('main-A'),0);
+  const after = history(3200);
+  assert.equal(after('A'),3200);
+  assert.equal(after('main-A'),0);
+  history(0);
+  assert.equal(history(at)('main-A'),at);
+  assert.equal(history(at)('A'),0);
+  for (const scope of [true,false]) assert.equal(tokyoMapGeometry(scope),tokyoMapGeometry(scope));
+});
