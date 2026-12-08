@@ -8,6 +8,7 @@ import { trackPoint, trackFrame } from './track-paths.ts';
 import { detailModels } from './world-tour-details.js';
 import { terrainHeight, TERRAIN_VISTAS } from './world-tour-terrain-profile.js';
 import { styleAlpineTerrain } from './alpine-granite-terrain.ts';
+import { fitCoastalFoundations } from './coastal-foundations.ts';
 import { fitAlpineHillside } from './alpine-hillside-structures.ts';
 import { createCosmicDockingRail } from './cosmic-docking-rail.ts';
 export { terrainHeight, TERRAIN_VISTAS, ROAD_CHARACTER } from './world-tour-terrain-profile.js';
@@ -336,6 +337,7 @@ export function createSceneryKit() {
       p.z+f.right[2]*lateral+f.up[2]*rise);
     group.quaternion.setFromRotationMatrix(basis);
     if(trackId==='alpine')fitAlpineHillside(group,distance,lateral,rise);
+    else if(trackId==='coastal')fitCoastalFoundations(group,distance,lateral,rise);
     return group;
   }
   function build(trackId,kind,size=1) {
