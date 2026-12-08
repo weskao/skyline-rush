@@ -46,6 +46,7 @@
 - [x] P1：重用 Blender／GLB 路側套件，補上道路鋲、反光導標、警示板、分隔柱、緩衝桶、交通錐、短柱和工區警示燈。幾何回歸涵蓋既有設施、捷徑、車道與鐵道下方的淨空。
 - [x] P1：逐段精修主線、兩組充電路、終點延伸及 A／B 捷徑。實際 WebGL 固定視角覆蓋 28 組前後比較，核對 Low／Medium／High／Ultra、日／夜／雨與手機直橫向模擬。
 - [x] P2：共享 atlas、幾何合批、里程／畫質裁切、串流及資源釋放。反光以共享材質模擬，同機 High／Medium 交替 A/B 已量測 draw calls、三角形、shader programs 和 CPU 提交。[畫面與數據](docs/designs/3d-pipeline/track-profiles/tokyo/road-infrastructure/implementation.md)
+- [x] 路口停止線前補上 670–692 m 內側白實線，保留上游虛線和行穿區淨空。新增幾何回歸在舊版 681 m 為 RED，修正後 Low／Medium／High 全綠，另以 High 的雨天 WebGL 擷取核對駕駛視角。
 - [ ] 完整 `make verify`、遊戲流程回歸及分支目前提交的 GitHub CI `quality-gate`。
 - [ ] 實體手機直橫向操作、GPU frame time、顯存與長時間溫升。SafariDriver 回報已配對的 iPhone Web Inspector 尚未啟用。
 

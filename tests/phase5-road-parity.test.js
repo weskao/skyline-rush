@@ -53,6 +53,10 @@ test('Tokyo keeps road paint on the asphalt, clears the crossing and carries the
   try {
     for (const quality of ['low', 'medium', 'high']) {
       for (const [distance, at, lateral, painted] of [
+        [648, 666, 0, false],
+        [648, 681, 0, true],
+        [648, 691, 0, true],
+        [648, 693, 0, false],
         [648, 704, 0, false],
         [3480, 3514, -11.55, true],
         [9960, 10050, 11.55, true],
@@ -66,9 +70,9 @@ test('Tokyo keeps road paint on the asphalt, clears the crossing and carries the
         assert.ok(surface, `${at}m: the painted point lands on the course mesh`);
         const hit = ray.intersectObjects(paint, false)[0];
         if (painted) {
-          assert.ok(hit && Math.abs(hit.point.y - surface.point.y) < .04, `${quality} at ${at}m: edge paint lies flush with asphalt`);
+          assert.ok(hit && Math.abs(hit.point.y - surface.point.y) < .04, `${quality} at ${at}m: paint lies flush with asphalt`);
         } else {
-          assert.ok(!hit, `${quality} at ${at}m: lane paint stays out of the scramble`);
+          assert.ok(!hit, `${quality} at ${at}m: the dash gap and crossing remain clear`);
         }
       }
     }

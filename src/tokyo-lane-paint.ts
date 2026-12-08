@@ -5,6 +5,8 @@ const ROAD_HALF_WIDTH = 12;
 const WHITE = [1, 1, 1];
 const YELLOW = [1, .49, .062];
 const LINES = [-11.55, -5.4, 0, 5.4, 11.55];
+const CROSSING_APPROACH = TOKYO_CROSSING - 42;
+const CROSSING_ENTRY = TOKYO_CROSSING - 20;
 
 /** Sample the triangles the player sees so the paint sits flush even where the road bends or crests. */
 export function createTokyoLanePaint(road: BufferGeometry, rows: number, step: number) {
@@ -44,17 +46,18 @@ export function createTokyoLanePaint(road: BufferGeometry, rows: number, step: n
         const station = start + row * step;
         for (const lateral of LINES) {
           const edge = Math.abs(lateral) > 11;
-          const solid = !edge && station >= 3240 && station < 4410 && lateral === -5.4;
+          const restriction = station >= 3240 && station < 4410 && lateral === -5.4;
+          const approach = !edge && station < CROSSING_ENTRY && station + step > CROSSING_APPROACH;
           const offset = (step - station % step) % step;
-          const from = edge || solid ? station : station + offset + .1;
-          const to = edge || solid ? station + step : station + offset + 4;
-          const crossing = from < TOKYO_CROSSING + 20 && to > TOKYO_CROSSING - 20;
+          const from = approach ? Math.max(station, CROSSING_APPROACH) : edge || restriction ? station : station + offset + .1;
+          const to = approach ? Math.min(station + step, CROSSING_ENTRY) : edge || restriction ? station + step : station + offset + 4;
+          const crossing = from < TOKYO_CROSSING + 20 && to > CROSSING_ENTRY;
           if (crossing && !edge) continue;
           const width = edge ? .1 : .075;
           for (const side of [-1, 1]) {
             const x = lateral + side * width, offset = (side + 1) / 2;
-            write(row, quad * 4 + offset, x, (from - station) / step, solid ? YELLOW : WHITE);
-            write(row, quad * 4 + offset + 2, x, (to - station) / step, solid ? YELLOW : WHITE);
+            write(row, quad * 4 + offset, x, (from - station) / step, restriction ? YELLOW : WHITE);
+            write(row, quad * 4 + offset + 2, x, (to - station) / step, restriction ? YELLOW : WHITE);
           }
           quad++;
         }
