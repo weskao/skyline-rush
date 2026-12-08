@@ -1,6 +1,6 @@
 <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0}canvas{width:100vw;height:100vh;display:block}</style><canvas id="world" width="640" height="360"></canvas>
 <script type="module">
-import { Vector2, Vector3 } from 'three';
+import { Raycaster, Vector2, Vector3 } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { createWorld } from '../../src/world.js';
 import { createRace, stepRace } from '../../src/game.js';
@@ -91,7 +91,26 @@ function poseAt(s, altitude, branch) {
     }
   }
 }
-window.atlasSweep=async(id, quality, altitude, spacing, maskCar)=>{
+const roadLabels=/^(classic-road|race-road|physical-road|basalt-road-foundation|canyon-terrain|city-floor|Dune road|Dune sand terrain|monsoon-course|monsoon-jungle-river-valley-terrain|Skyfall .*(playable road|island terraces)|stormline:road:|(?:right|left)-terrain|(?:alpine|coastal) sculpted .* terrain)/;
+function wheelIntrusions() {
+  const player=graph?.children.find(node=>node.userData.body&&node.userData.wheels);
+  const authored=graph?.getObjectByName('World Tour authored scenery');
+  const tourRoad=authored?.visible&&authored.children.find(node=>node.isMesh&&!node.isInstancedMesh);
+  const surfaces=[];
+  graph?.traverseVisible(node=>{if(node.isMesh&&(node===tourRoad||roadLabels.test(node.name)))surfaces.push(node);});
+  const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0),0,.475);
+  const hits=[];
+  const wheels=player?.userData.wheels??[];
+  for(const [wheel,mesh] of wheels.entries()){
+    // Inspect the wheel's upper half. Road contact at its bottom is expected;
+    // a road/terrain face crossing above its hub is not.
+    mesh.getWorldPosition(ray.ray.origin).y+=.55;
+    const hit=ray.intersectObjects(surfaces,false)[0];
+    if(hit)hits.push({wheel,surface:hit.object.name||'World Tour asphalt',distance:hit.distance});
+  }
+  return {wheels:wheels.length,surfaces:surfaces.length,hits};
+}
+window.atlasSweep=async(id, quality, altitude, spacing, maskCar, checkGround)=>{
   prepareRace(id,quality);
   const plans=atlasPlans(id);
   const first=plans[0][0].metres;
@@ -136,7 +155,7 @@ window.atlasSweep=async(id, quality, altitude, spacing, maskCar)=>{
     }
   }
   const seenStations=new Set();
-  const checks={sampled:0,branches:branchSamples.length,inCamera:0,atlasFrames:0,centerBlocked:0,minCarPixels:null,maxLostCarPixels:0,callsMax:0,failures:[]};
+  const checks={sampled:0,branches:branchSamples.length,inCamera:0,atlasFrames:0,centerBlocked:0,minCarPixels:null,maxLostCarPixels:0,wheelChecks:0,wheelIntrusions:0,callsMax:0,failures:[]};
   for(const {s,branch} of [...groundSamples,...branchSamples]){
     const location=branch?{s,edge:branch.edge,local:branch.local}:{s};
     poseAt(s,altitude,branch);
@@ -149,6 +168,15 @@ window.atlasSweep=async(id, quality, altitude, spacing, maskCar)=>{
     const player=world.inspectShowcase()[0];
     if(player.visible&&Number.isFinite(player.x)&&Number.isFinite(player.y)&&Math.abs(player.x)<1&&Math.abs(player.y)<1&&Math.abs(player.z)<1)checks.inCamera++;
     else checks.failures.push({...location,reason:'invalid or off-screen car projection'});
+    if(checkGround){
+      const ground=wheelIntrusions();
+      if(!ground.wheels||!ground.surfaces)checks.failures.push({...location,reason:'no car wheels or ground meshes to check'});
+      else {
+        checks.wheelChecks+=ground.wheels;
+        checks.wheelIntrusions+=ground.hits.length;
+        if(ground.hits.length)checks.failures.push({...location,reason:'terrain intersects above a wheel centre',hits:ground.hits});
+      }
+    }
     const stage=graph?.getObjectByName('Track atlas landmark detail');
     if(stage?.visible){
       checks.atlasFrames++;

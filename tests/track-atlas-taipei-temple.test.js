@@ -20,6 +20,8 @@ test('Taipei temple has swept double eaves and an actual entry recess', () => {
   assert.ok(fromStreet(0,5)-fromStreet(5,5)>5,'central recessed portal');
   const roofHeight = x=>new Raycaster(new Vector3(x,30,15),new Vector3(0,-1,0)).intersectObject(eaves[0])[0].point.y;
   assert.ok(roofHeight(24)>roofHeight(0)+1,'eave corners rise above the street-side midline');
+  const below = new Raycaster(new Vector3(0,16,15),new Vector3(0,1,0)).intersectObject(eaves[0])[0];
+  assert.ok(below && below.point.y<roofHeight(0),'the low chase camera sees a solid soffit');
 });
 
 test('the temple is mounted toward the street, clear of road, and merges to the original material budget', () => {
@@ -37,7 +39,7 @@ test('the temple is mounted toward the street, clear of road, and merges to the 
       assert.ok(!m.material.transparent && m.material.depthWrite);
       triangles+=(m.geometry.index?.count ?? m.geometry.attributes.position.count)/3;
     });
-    assert.ok(triangles<=1400);
+    assert.ok(triangles<=1550);
     const frame=trackFrame('taipei',entry.at);
     const right=new Vector3().fromArray(frame.right);
     const frontage = temple.localToWorld(new Vector3(0,0,1)).sub(temple.localToWorld(new Vector3()));

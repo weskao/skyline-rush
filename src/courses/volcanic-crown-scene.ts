@@ -5,14 +5,14 @@ import {
   volcanicWorldPosition, VOLCANIC_CROWN_COURSE_GRAPH, type RouteFrame,
 } from './volcanic-crown.ts';
 import { VOLCANIC_OBSTACLES, volcanicObstaclePose } from './volcanic-crown-obstacles.ts';
-import { dressVolcanicGallery, hasVolcanicGallery } from './volcanic-vent-gallery.ts';
+import { createVolcanicGallerySteam, dressVolcanicGallery, hasVolcanicGallery } from './volcanic-vent-gallery.ts';
 
 // A map-specific streaming chunk. No renderer/camera/animation loop is created here.
 export const VOLCANIC_CHUNK_METERS = 240;
 type Quality = 'low' | 'medium' | 'high';
 type Chunk = {
   group: THREE.Group;
-  update(timeSeconds:number, reducedMotion?:boolean): void;
+  update(timeSeconds:number, reducedMotion?:boolean, gallerySteamEnabled?:boolean): void;
   dispose(): void;
 };
 const LAVA_VERTEX = `
@@ -138,6 +138,7 @@ export function createVolcanicCrownChunk(
     throw new RangeError('Invalid Volcanic Crown chunk index');
   const from=chunkIndex*VOLCANIC_CHUNK_METERS;
   const to=Math.min(volcanicEdgeLength(edgeId),from+VOLCANIC_CHUNK_METERS);
+  const gallery = hasVolcanicGallery(edgeId, from, to);
   // A few extra cross-sections keep the driving surface flush with the route
   // through crests, hairpins and joins at every graphics tier.
   const rows=Math.ceil((to-from)/4);
@@ -164,7 +165,6 @@ export function createVolcanicCrownChunk(
     road.name='physical-road';group.add(road);
     const bed=new THREE.Mesh(ribbon(edgeId,from,to,edge.width/2+9,rows,0,1.7),rock);
     bed.name='basalt-road-foundation';group.add(bed);
-    const gallery = hasVolcanicGallery(edgeId, from, to);
     const shoulderMaterial = gallery ? new THREE.MeshStandardMaterial({
       vertexColors: true, roughness: .94, side: THREE.DoubleSide, flatShading: true,
     }) : rock;
@@ -195,7 +195,9 @@ export function createVolcanicCrownChunk(
     new THREE.PointsMaterial({color:'#998a81',size:quality==='high'?12:8,
       transparent:true,opacity:.23,depthWrite:false})):null;
   if(ash){ash.name='volcanic-ash';group.add(ash);}
-  const shimmer=quality==='low'?null:new THREE.Mesh(
+  const steam = gallery && quality !== 'low' ? createVolcanicGallerySteam(edgeId, from, edge.width / 2) : null;
+  if (steam) group.add(steam);
+  const shimmer=quality==='low'||gallery?null:new THREE.Mesh(
     new THREE.PlaneGeometry(14,8),new THREE.MeshBasicMaterial({
       color:'#ee7c38',transparent:true,opacity:.08,depthWrite:false,side:THREE.DoubleSide,
       forceSinglePass:true, // a plane never shows both faces at one pixel: the back-then-front passes would repeat each other
@@ -254,7 +256,7 @@ export function createVolcanicCrownChunk(
     sparks.geometry.boundingSphere!.radius+=25; // conservatively cull the entire rise and outward drift
   }
   const warnings=group.children.filter(c=>c.name.endsWith('-warning'));
-  function update(timeSeconds:number,reduce=reducedMotion):void {
+  function update(timeSeconds:number,reduce=reducedMotion,gallerySteamEnabled=true):void {
     if(disposed)return;
     const time=Number.isFinite(timeSeconds)?timeSeconds:0;
     lavaMat.uniforms.uTime.value=reduce?0:time;
@@ -274,6 +276,10 @@ export function createVolcanicCrownChunk(
     }
     if(ash){ash.visible=!reduce;ash.position.y=reduce?0:Math.sin(time*.2)*1.3;}
     if(shimmer){shimmer.visible=!reduce;shimmer.scale.y=reduce?1:1+Math.sin(time*.7)*.09;}
+    if (steam) {
+      steam.visible = !reduce && gallerySteamEnabled;
+      steam.material.uniforms.flowTime.value = steam.visible ? time : 0;
+    }
     if(lavaLight)lavaLight.intensity=lavaGlow+(reduce?0:Math.sin(time*.9)*.14);
     if(flame)updateScenicFlow(flame,time,reduce);
     for(const {item,mesh} of obstacleMeshes){

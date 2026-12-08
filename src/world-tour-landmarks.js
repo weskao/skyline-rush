@@ -24,17 +24,17 @@ const templeRoof = (() => {
     const a=j*x.length+i,b=a+1,c=a+x.length,d=c+1;
     triangles.push(a,c,b,b,c,d);
   }
-  // Narrow tile fascia hides the single surface edge from the low chase camera.
+  // Close the underside so the low chase camera sees the eaves as solid
+  // tiles. The lower surface follows the same curvature as the cap.
+  const start=vertices.length/3, topFace=triangles.length;
+  for(let i=0;i<start*3;i+=3)vertices.push(vertices[i],vertices[i+1]-.15,vertices[i+2]);
+  for(let i=0;i<topFace;i+=3)triangles.push(start+triangles[i+2],start+triangles[i+1],start+triangles[i]);
   const ring=[...x.map((_,i)=>i),...z.slice(1).map((_,j)=>(j+2)*x.length-1),
     ...x.slice(1).map((_,i)=>z.length*x.length-2-i),
     ...z.slice(2).map((_,j)=>(z.length-j-2)*x.length)];
-  const start=vertices.length/3;
-  for (const index of ring) {
-    const at=index*3; vertices.push(vertices[at],vertices[at+1]-.15,vertices[at+2]);
-  }
   ring.forEach((a,i)=>{
-    const j=(i+1)%ring.length,b=ring[j];
-    triangles.push(a,b,start+i,b,start+j,start+i);
+    const b=ring[(i+1)%ring.length];
+    triangles.push(a,b,start+a,b,start+b,start+a);
   });
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));

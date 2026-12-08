@@ -8,7 +8,7 @@ export const WORLD_THEMES = {
     buildings:'#ad6e59',accent:'#f3c47b',prop:'city',landmarks:[
       {kind:'office',at:1600,side:-1,offset:128,scale:1.7,yaw:-1.1,plaza:750,radius:55},
       {kind:'gate',at:2070,side:1,offset:71,scale:1.12},
-      {kind:'temple',at:5150,side:-1,offset:75,scale:1.25},
+      {kind:'temple',at:5150,side:-1,offset:75,scale:1.25,plaza:240,radius:20,shelterOnly:true},
     ],
   },
   tokyo: {

@@ -5,6 +5,15 @@ const FROM = 960, TO = 1680, BAY = 30;
 const ground = new THREE.Color('#1b1b20'), basalt = new THREE.Color('#242027'), weathered = new THREE.Color('#362b2b');
 const iron = new THREE.Color('#524849'), socket = new THREE.Color('#72605a');
 
+const OUTLET_OFFSET = 10.6, OUTLET_TOP = 12.2;
+const outlets = (from: number) => [from + 45, from + 165];
+
+function galleryPoint(edgeId: string, s: number, lateral: number, height: number) {
+  const { point, right, up } = sampleVolcanicRoute(edgeId, s);
+  return new THREE.Vector3(...point).addScaledVector(new THREE.Vector3(...right), lateral)
+    .addScaledVector(new THREE.Vector3(...up), height);
+}
+
 export function hasVolcanicGallery(edgeId: string, from: number, to: number): boolean {
   return edgeId === 'ground-2' && from >= FROM && to <= TO;
 }
@@ -30,11 +39,8 @@ export function dressVolcanicGallery(
       colors.push(color.r, color.g, color.b);
     }
   }
-  const at = (s: number, shoulderOffset: number, height: number) => {
-    const { point, right, up } = sampleVolcanicRoute(edgeId, s);
-    return new THREE.Vector3(...point).addScaledVector(new THREE.Vector3(...right), side * (half + shoulderOffset))
-      .addScaledVector(new THREE.Vector3(...up), height);
-  };
+  const at = (s: number, offset: number, height: number) =>
+    galleryPoint(edgeId, s, side * (half + offset), height);
   const fit = (mesh: THREE.BufferGeometry, a: THREE.Vector3, b: THREE.Vector3,
     width: number, depth: number, color: THREE.Color) => {
     part.position.addVectors(a, b).multiplyScalar(.5);
@@ -59,9 +65,70 @@ export function dressVolcanicGallery(
     }
   }
 
+  if (side < 0) for (const s of outlets(from)) {
+    fit(flange, at(s, 5, 8), at(s, OUTLET_OFFSET, 9), 1.03, 1.03, iron);
+    fit(flange, at(s, OUTLET_OFFSET, 8.73), at(s, OUTLET_OFFSET, OUTLET_TOP), 1.23, 1.23, socket);
+  }
+
   [box, duct, flange, shoulder].forEach(g => g.dispose());
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
   return geometry;
+}
+
+/** Replace the gallery chunk's heat card with two vent-anchored quads in a single pass. */
+export function createVolcanicGallerySteam(edgeId: string, from: number, half: number) {
+  const xyz: number[] = [], uv: number[] = [], index: number[] = [];
+  for (const s of outlets(from)) {
+    const { right, forward } = sampleVolcanicRoute(edgeId, s);
+    const axis = new THREE.Vector3(...right).multiplyScalar(.86)
+      .addScaledVector(new THREE.Vector3(...forward), .5).normalize();
+    const foot = galleryPoint(edgeId, s, -half - OUTLET_OFFSET, OUTLET_TOP);
+    const crest = galleryPoint(edgeId, s + 3, -half - OUTLET_OFFSET - 4, OUTLET_TOP + 15);
+    const base = xyz.length / 3;
+    for (const [center, width] of [[foot, .66], [crest, 4.2]] as const) {
+      xyz.push(...center.clone().addScaledVector(axis, -width).toArray(),
+        ...center.clone().addScaledVector(axis, width).toArray());
+    }
+    uv.push(0, 0, 1, 0, 0, 1, 1, 1);
+    index.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(xyz, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geometry.setIndex(index);
+  const material = new THREE.ShaderMaterial({
+    uniforms: { flowTime: { value: 0 } },
+    transparent: true, depthTest: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
+    vertexShader: `
+      varying vec2 steamUv;
+      varying float phase;
+      void main() {
+        steamUv = uv;
+        phase = position.x * .031;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform float flowTime;
+      varying vec2 steamUv;
+      varying float phase;
+      void main() {
+        vec2 p = steamUv;
+        float rise = p.y * 14.0 - flowTime * 2.15 + phase;
+        float twist = sin(rise * .71 + sin(rise * .63) * .8) * p.y * .22;
+        float crosswind = p.x - .5 + twist;
+        float core = 1.0 - smoothstep(.11, .49, abs(crosswind));
+        float billow = .48 + .28 * sin(rise + 7.0 * crosswind)
+          + .16 * sin(rise * 1.63 - 10.0 * crosswind);
+        float diffuse = 1.0 - smoothstep(.25, 1.0, p.y);
+        gl_FragColor = vec4(mix(vec3(.48, .34, .30), vec3(.79, .71, .67), diffuse),
+          core * diffuse * billow * .48);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = 'volcanic-gallery-steam';
+  return mesh;
 }
