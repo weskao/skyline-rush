@@ -1,4 +1,5 @@
 import { Float32BufferAttribute, MathUtils } from 'three';
+import { coastalBayColor } from './coastal-sheltered-bay.ts';
 
 const FIRST = 2900, LAST = 4700;
 const ramp = (station:number) => MathUtils.smoothstep(Math.min(station-FIRST,LAST-station),0,155);
@@ -25,7 +26,7 @@ export function coastalHeadlandTints(start:number,end:number,side:number,rows:nu
       const j=(row*4+ring)*3;
       for(let c=0;c<3;c++){
         const shade = paint[c] * streak + fogSalt * (.18 + (ring===0?.12:0));
-        colors[j+c]=MathUtils.lerp(1,shade,amount*shoulder);
+        colors[j+c]=MathUtils.lerp(1,shade,amount*shoulder)*coastalBayColor(s,side,ring,c);
       }
     }
   }
