@@ -93,19 +93,25 @@ function settleTokyoProps(items, chunk, endless) {
   });
   return items.map(item => near.find(o => o.raw.distance === item.distance && o.raw.side === item.side).item);
 }
+// Reference-led roadside ribbons; swap existing slots, never add objects or materials.
+/** @type {Record<string, [number,number,number,string[]]>} */
+const ATLAS_CORRIDORS = {
+  taipei:[7200,9250,1,['banyan','banyan','bus-stop','traffic-light']], // open riverside promenade
+  alpine:[3060,4780,-1,['rail-track','rail-track','signal','maintenance-hut']], // separate rack railway
+  coastal:[4700,6450,1,['sea-wall','sea-wall','dune-grass']], // exposed seawall; remove huts on the sea side
+  cosmic:[8520,9900,1,['habitat','antenna','solar-panel','solar-panel','solar-panel','solar-panel']], // service infrastructure toward docking
+};
 function rawSceneryPlan(trackId, chunk, low, endless) {
   if (!SCENERY_KINDS[trackId]) throw Error('Unknown World Tour scenery: ' + trackId);
   const kinds = SCENERY_KINDS[trackId], length = RACE_TRACKS[trackId].length;
+  const [from,to,kerb,species] = ATLAS_CORRIDORS[trackId] ?? [0,0,0,[]];
   const items = [];
-  // Specific distance and side are stable across rerenders and detail levels.
   for (const side of [-1, 1]) for (let i = 0; i < (low ? 2 : 4); i++) {
     const seed = chunk * 17 + i + (side === 1 ? 6 : 0);
     const distance = chunk * SCENERY_CHUNK_METRES + 13 + i * 27 + hash(seed, 14) * 13;
     if (distance < 0 || (!endless && distance > length)) continue;
     const type = kinds[Math.floor(hash(seed, trackId.length) * kinds.length)];
-    // Keep human-scale street furniture directly behind the sidewalks.
-    // Larger facades sit one plot farther away, not hundreds of metres
-    // out like the previous city box skyline.
+    // Keep human-scale furniture behind the sidewalks; larger facades sit farther away.
     const furniture=new Set(['scooter','traffic-light','bus-stop','banyan',
       'vending','tokyo-lamp','sign-stack','signal','dune-grass','buoy']);
     const compact = furniture.has(type);
@@ -117,9 +123,13 @@ function rawSceneryPlan(trackId, chunk, low, endless) {
     const landmarkTrain = trackId === 'tokyo' && type === 'train' && isTokyoLandmarkDistrict(distance);
     const stationSetback = trackId === 'tokyo' && isTokyoStationDistrict(distance) &&
       ['rail-viaduct', 'sign-stack', 'vending'].includes(type) ? 20 : 0;
-    items.push(clearOfRoad({ distance, side, kind:type, slot:i,
+    const original = clearOfRoad({ distance, side, kind:type, slot:i,
       offset:offsetBase + Math.round(hash(seed,91)*offsetSpan) + stationSetback,
-      size: .82 + hash(seed,44)*.46 }, landmarkTrain ? 17 : ROAD_CLEARANCE));
+      size: .82 + hash(seed,44)*.46 }, landmarkTrain ? 17 : ROAD_CLEARANCE);
+    const blend = Math.min(1, (distance - from) / 90, (to - distance) / 90);
+    const refined = side === kerb && i < 2 && hash(seed,62) < blend && !isSolidProp(original);
+    const kind = refined ? species[Math.floor(hash(seed,74)*species.length)] : type;
+    items.push(refined ? clearOfRoad({...original,kind,offset:kind==='sea-wall'?17.5:original.offset}, PROP_REACH+1) : original);
   }
   return items;
 }
@@ -283,9 +293,9 @@ export function createSceneryKit() {
       for(const x of [-4,4])B(g,'#5e827e',x,4,7,3.5,4,.25);
       for(let i=-2;i<=2;i++)B(g,i%2?'#a15f55':'#ead5ac',i*3,8.5,8.5,3,.4,4);
     },
-    'sea-wall'(g){B(g,'#9d9885',0,2,0,25,4,4);
-      for(let x=-9;x<=9;x+=6)B(g,'#c4c0ad',x,4.5,0,3,1.6,4.2);
-      B(g,'#7f8d89',0,4.9,0,25,.5,1.3);
+    'sea-wall'(g){B(g,'#9d9885',0,2,0,4,4,25);
+      for(let z=-9;z<=9;z+=6)B(g,'#c4c0ad',0,4.5,z,4.2,1.6,3);
+      B(g,'#7f8d89',0,4.9,0,1.3,.5,25);
     },
     pier(g){for(const x of [-8,0,8])for(const z of [-8,8])R(g,'#877860',x,4,z,.6,8);
       B(g,'#a49779',0,8,0,23,1.2,23);

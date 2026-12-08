@@ -8,6 +8,13 @@ const tracks = process.argv.slice(2);
 const pick = tracks.length ? tracks : Object.keys(TRACK_DETAIL_STATIONS);
 if (pick.some(id => !Object.hasOwn(TRACK_DETAIL_STATIONS,id))) throw Error('Unknown atlas track');
 const output = process.env.ATLAS_CAPTURE_DIR;
+const quality = process.env.ATLAS_QUALITY ?? 'medium';
+const altitude = Number(process.env.ATLAS_ALTITUDE ?? 0);
+const view = process.env.ATLAS_VIEW ?? 'desktop';
+const viewport = view === 'portrait' ? { width:390,height:844 }
+  : view === 'landscape' ? { width:844,height:390 } : { width:640,height:360 };
+if (!['desktop','portrait','landscape'].includes(view) || !['medium','high'].includes(quality) ||
+  !Number.isFinite(altitude) || altitude < 0 || altitude > 12) throw Error('Invalid atlas browser scenario');
 if (output) await mkdir(output, { recursive: true });
 const software = process.env.ATLAS_SOFTWARE_WEBGL === '1';
 const launch = process.env.ATLAS_CHROMIUM ? { executablePath: process.env.ATLAS_CHROMIUM } : { channel: 'chrome' };
@@ -18,7 +25,7 @@ try {
   browser = await chromium.launch({ ...launch, args: ['--enable-unsafe-swiftshader', ...(software ? ['--use-angle=swiftshader'] : [])] });
   const summary = [];
   for (const id of pick) {
-    const page = await browser.newPage({ viewport: { width:640,height:360 }, deviceScaleFactor: software ? .75 : 1 });
+    const page = await browser.newPage({ viewport, hasTouch:view !== 'desktop', isMobile:view !== 'desktop', deviceScaleFactor: software ? .75 : 1 });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error' && message.text().startsWith('THREE.')) errors.push(message.text()); });
@@ -27,15 +34,15 @@ try {
       await page.waitForFunction(() => window.atlasReady);
       const rows = [];
       for (let station = 0; station < 4; station++) {
-        const result = await page.evaluate(([track, index]) => window.atlasRun(track, index), [id, station]);
+        const result = await page.evaluate(args => window.atlasRun(...args), [id, station, quality, altitude]);
         rows.push({ station, ...result });
         if (output && result.mounted) await page.screenshot({ path: join(output, id + '-' + station + '.png') });
       }
-      const report = { id, rows, errors };
+      const report = { id, quality, altitude, view, rows, errors };
       summary.push(report);
       if (output) await writeFile(join(output, id + '.json'), JSON.stringify(report, null, 2));
       console.log(id, JSON.stringify({ mounted: rows.filter(x=>x.mounted).length, framed:rows.filter(x=>x.inFrustum).length,
-        draws:rows.map(row=>row.drawDelta), player:rows.every(row=>row.player), errors }));
+        draws:rows.map(row=>row.drawDelta), changes:rows.map(row=>row.changedPixels), occludesPlayer:rows.map(row=>row.playerCenterPixels), player:rows.every(row=>row.player), errors }));
     } finally { await page.close(); }
   }
   if (summary.some(r=>r.errors.length || r.rows.some(x=>!x.mounted || !x.inFrustum || !x.player || x.drawDelta<0 || x.drawDelta>2))) process.exitCode=1;

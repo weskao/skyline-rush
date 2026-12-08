@@ -173,6 +173,8 @@ function makeLandmarks(group: THREE.Group, from: number, to: number,
     root.position.copy(location(6740, 115));
     root.position.y = monsoonTerrainHeight(6740, 115);
     group.add(root);
+    const mistMaterial = new THREE.MeshBasicMaterial({ color: palette.falls, transparent: true,
+      opacity: .16, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
     for (let i = 0; i < 3; i++) {
       const x = (i - 1) * 21, height = 24 + i * 10;
       box(root, 'waterfall basalt ledge', [24, 7, 15],
@@ -183,9 +185,7 @@ function makeLandmarks(group: THREE.Group, from: number, to: number,
       flow.add(fall);
       box(root, 'misty-waterfall-plunge-basin', [22, .25, 14],
         new THREE.Vector3(x, .1, 5), water);
-      const fog = new THREE.Mesh(new THREE.PlaneGeometry(26, 7),
-        new THREE.MeshBasicMaterial({ color: palette.falls, transparent: true,
-          opacity: .16, depthWrite: false, side: THREE.DoubleSide }));
+      const fog = new THREE.Mesh(new THREE.PlaneGeometry(26, 7), mistMaterial);
       fog.position.copy(root.position).add(new THREE.Vector3(x, 5, 6));
       mist.add(fog);
     }
@@ -350,6 +350,7 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
   }
   makeVisibleObstacles(root, from, to, edgeId, stone, bark);
   const animateRain = makeRain(root, from, to, quality);
+  mist.name = 'monsoon-mist-sheets';
   const mistX = mist.children.map(c => c.position.x);
   let disposed = false;
   function update(timeSeconds: number, reducedMotion = false) {
@@ -365,7 +366,11 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
       ferns.instanceMatrix.needsUpdate = true;
     }
     if (cascade) updateScenicFlow(cascade, t, reducedMotion);
-    mist.children.forEach((fog, i) => { fog.position.x = mistX[i] + (reducedMotion ? 0 : Math.sin(t * .25 + i) * 2); });
+    mist.children.forEach((fog, i) => {
+      const swell = reducedMotion ? 0 : Math.sin(t * .68 + i * 1.23);
+      fog.position.x = mistX[i] + swell * 2;
+      fog.scale.set(1 + swell * .14, 1 + swell * .09, 1);
+    });
   }
   function dispose() {
     if (disposed) return;

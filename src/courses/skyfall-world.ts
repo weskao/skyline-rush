@@ -54,8 +54,18 @@ function addFloatingIslands(group: THREE.Group, quality: Tier,
     index++;
   }
   if (!samples.length) return;
-  const rock = new THREE.InstancedMesh(new THREE.ConeGeometry(1,1.7,11,3),
-    new THREE.MeshStandardMaterial({color:0x73818d,roughness:.96,flatShading:true}),samples.length);
+  const strata = new THREE.ConeGeometry(1,1.7,11,3);
+  const positions = strata.getAttribute('position');
+  const bandColors = [0x929387,0x747c77,0x88887b,0x596777].map(hex => new THREE.Color(hex));
+  const swatches = new Float32Array(positions.count * 3);
+  // This cone is flipped by its instances: original bottom rim is turf-side.
+  for (let i = 0; i < positions.count; i++) {
+    const band = Math.round((positions.getY(i) + .85) * 3 / 1.7);
+    bandColors[band].toArray(swatches, i * 3);
+  }
+  strata.setAttribute('color', new THREE.BufferAttribute(swatches,3));
+  const rock = new THREE.InstancedMesh(strata,
+    new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,flatShading:true}),samples.length);
   const grass = new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1.04,.065,13),
     new THREE.MeshStandardMaterial({color:0x70a797,roughness:.98,flatShading:true}),samples.length);
   const m=new THREE.Object3D();

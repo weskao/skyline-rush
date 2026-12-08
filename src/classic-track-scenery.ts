@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { ClassicRoad } from './classic-road-routes.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
@@ -22,6 +23,80 @@ const THEMES: Record<Theme, { body: string; trim: string; accent: string; detail
   aurora: { body: '#42665e', trim: '#bbcbd0', accent: '#e1f0f1', detail: '#59616b', name: 'spectator stands' },
 };
 
+// Layer boundaries share footprints, but not normals or color; narrow oxide seams
+// read on the road-facing facets without floating plates or extra material passes.
+function sandstoneGeometry(): THREE.BufferGeometry {
+  const profile = [[0, 1], [.23, .85], [.27, .87], [.56, .71], [.61, .74], [1, .45]];
+  const strata = ['#995434', '#653525', '#ad6746', '#7b402b', '#c07b52'];
+  const ring = [[-.53,-.28], [-.31,-.5], [.49,-.32], [.45,.47], [-.49,.39]];
+  const vertices: number[] = [], colors: number[] = [], indices: number[] = [];
+  const point = (level: number, i: number): number[] => {
+    const [height, width] = profile[level];
+    const [x, z] = ring[i % ring.length];
+    return [x * width + height * .066, height - .5, z * width + height * .03];
+  };
+  const add = (color: string, ...points: number[][]): number => {
+    const first = vertices.length / 3;
+    const { r, g, b } = new THREE.Color(color);
+    for (const p of points) { vertices.push(...p); colors.push(r, g, b); }
+    return first;
+  };
+  for (let level = 0; level < strata.length; level++) for (let i = 0; i < ring.length; i++) {
+    const n = add(strata[level], point(level, i), point(level + 1, i),
+      point(level + 1, i + 1), point(level, i + 1));
+    indices.push(n, n + 1, n + 2, n, n + 2, n + 3);
+  }
+  const top = add('#d08f62', ...ring.map((_, i) => point(profile.length - 1, i)));
+  for (let i = 1; i < ring.length - 1; i++) indices.push(top, top + i + 1, top + i);
+  const result = new THREE.BufferGeometry();
+  result.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  result.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  result.setIndex(indices);
+  result.computeVertexNormals();
+  return result;
+}
+
+function spruceGeometry(snow: boolean): THREE.BufferGeometry {
+  const tiers = [[-.42, .29, .97], [-.16, .33, .79], [.11, .39, .56]];
+  const parts = tiers.map(([base, height, radius]) => {
+    const fraction = snow ? .6 : 1;
+    const tier = new THREE.ConeGeometry(radius * fraction * (snow ? 1.03 : 1), height * fraction, 7);
+    if (snow) tier.translate(0, .006, 0);
+    tier.translate(0, base + height * (1 - fraction / 2), 0);
+    return tier;
+  });
+  const mesh = mergeGeometries(parts);
+  for (const part of parts) part.dispose();
+  return mesh;
+}
+
+function auroraDetailGeometry(): THREE.BufferGeometry {
+  const box = (width: number, height: number, depth: number, x: number, y: number, z: number,
+    hex: string): THREE.BufferGeometry => {
+    const geometry = new THREE.BoxGeometry(width, height, depth).translate(x, y, z);
+    const { r, g, b } = new THREE.Color(hex), colors = [];
+    for (let i = 0; i < geometry.getAttribute('position').count; i++) colors.push(r, g, b);
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    return geometry;
+  };
+  const parts = [box(1, 1, .76, 0, 0, 0, '#555e67')];
+  const surface = parts[0].getAttribute('color');
+  const vertices = parts[0].getAttribute('position');
+  const snowColor = new THREE.Color('#bbc8d5');
+  for (let i = 0; i < vertices.count; i++) if (vertices.getY(i) > 0) {
+    surface.setXYZ(i, snowColor.r, snowColor.g, snowColor.b);
+  }
+  // Two diagonally opposed posts keep the amber reflectors readable from either route direction.
+  for (const side of [-1, 1]) {
+    const x = side * .69, z = side * .39;
+    parts.push(box(.05, .37, .032, x, -.315, z, '#323943'));
+    parts.push(box(.069, .085, .043, x, -.18, z, '#edac52'));
+  }
+  const mesh = mergeGeometries(parts);
+  for (const part of parts) part.dispose();
+  return mesh;
+}
+
 export function createClassicTrackScenery(scene: THREE.Scene) {
   const kits = {} as Record<Theme, Kit>;
   const groups = {} as Record<Theme, THREE.Group>;
@@ -40,27 +115,32 @@ export function createClassicTrackScenery(scene: THREE.Scene) {
     scene.add(group);
     groups[id] = group;
     const bodyGeometry = id === 'neon' ? new THREE.BoxGeometry(1, 1, 1)
-      : id === 'canyon' ? new THREE.DodecahedronGeometry(1, 0) : new THREE.ConeGeometry(1, 1, 7);
+      : id === 'canyon' ? sandstoneGeometry() : spruceGeometry(false);
     const trimGeometry = id === 'aurora' ? new THREE.CylinderGeometry(.18, .23, 1, 5)
-      : new THREE.BoxGeometry(1, 1, 1);
-    const accentGeometry = id === 'aurora' ? new THREE.ConeGeometry(1, 1, 7)
-      : new THREE.BoxGeometry(1, 1, 1);
+      : id === 'canyon' ? bodyGeometry.clone().translate(0, 0, .36) : new THREE.BoxGeometry(1, 1, 1);
+    const accentGeometry = id === 'aurora' ? spruceGeometry(true)
+      : id === 'canyon' ? bodyGeometry.clone().translate(0, 0, -.37) : new THREE.BoxGeometry(1, 1, 1);
+    const detailGeometry = id === 'aurora' ? auroraDetailGeometry() : new THREE.BoxGeometry(1, 1, 1);
     const color = THEMES[id];
-    const material = (hex: string) => new THREE.MeshStandardMaterial({
-      color: hex, roughness: id === 'neon' ? .78 : .94, metalness: id === 'neon' ? .06 : 0,
+    const material = (hex: string, geometry: THREE.BufferGeometry) => new THREE.MeshStandardMaterial({
+      color: geometry.hasAttribute('color') ? '#ffffff' : hex,
+      vertexColors: geometry.hasAttribute('color'), roughness: id === 'neon' ? .78 : .94, metalness: id === 'neon' ? .06 : 0,
     });
     // Third instanced layer provides recognizable skyline signs, rock strata or snow tips
     // without per-prop draw calls, transparent surfaces or particles.
-    const accent = material(color.accent);
+    if (id !== 'neon') for (const geometry of [bodyGeometry, trimGeometry, accentGeometry, detailGeometry]) {
+      geometry.clearGroups(); // All four are single-material, also on the unmerged primitive layers.
+    }
+    const accent = material(color.accent, accentGeometry);
     if (id === 'neon') {
       accent.emissive.set('#4eb3dc');
       accent.emissiveIntensity = .4;
     }
-    const meshes = [new THREE.InstancedMesh(bodyGeometry, material(color.body), TOTAL),
-      new THREE.InstancedMesh(trimGeometry, material(color.trim), TOTAL),
+    const meshes = [new THREE.InstancedMesh(bodyGeometry, material(color.body, bodyGeometry), TOTAL),
+      new THREE.InstancedMesh(trimGeometry, material(color.trim, trimGeometry), TOTAL),
       new THREE.InstancedMesh(accentGeometry, accent, TOTAL),
       // Fourth layer: human-scale roadside life (billboards, parked service vans, spectator stands).
-      new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), material(color.detail), TOTAL)] as [Mesh, Mesh, Mesh, Mesh];
+      new THREE.InstancedMesh(detailGeometry, material(color.detail, detailGeometry), TOTAL)] as [Mesh, Mesh, Mesh, Mesh];
     meshes[3].name = `${id} ${color.name}`;
     for (const mesh of meshes) {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -93,14 +173,18 @@ export function createClassicTrackScenery(scene: THREE.Scene) {
       placeMesh(accent, index, fx, height * .63, fz, .35, height * .48, 5);
     } else if (id === 'canyon') {
       const height = 21 + index % 5 * 6;
-      placeMesh(body, index, x, height * .44, z, 14 + index % 3 * 4, height, 19);
-      placeMesh(trim, index, x, height * .86, z, 18 + index % 3 * 3, 2.3, 21);
-      placeMesh(accent, index, x - side * 1.2, height * .68, z, 14 + index % 3 * 3, 1.7, 17);
+      const width = 26 + index % 3 * 6;
+      placeMesh(body, index, x, height / 2 - 1, z, width, height, 35);
+      const [fx, fz] = route.point(distance, lane - side * 5);
+      placeMesh(trim, index, fx, height * .18 - 1, fz, width * .72, height * .36, 26);
+      const [rx, rz] = route.point(distance, lane + side * 8);
+      placeMesh(accent, index, rx, height * .34 - 1, rz, width * .75, height * .68, 29);
     } else {
       const height = 18 + index % 5 * 3.2;
-      placeMesh(body, index, x, height / 2 + 2, z, height * .31, height, height * .31);
+      const canopyCenter = height * .46 + 2, crownRadius = height * .21;
+      placeMesh(body, index, x, canopyCenter, z, crownRadius, height, crownRadius);
       placeMesh(trim, index, x, 2.4, z, 2.1, 7, 2.1);
-      placeMesh(accent, index, x, 2 + height * .84, z, height * .20, height * .30, height * .20);
+      placeMesh(accent, index, x, canopyCenter, z, crownRadius, height, crownRadius);
     }
   };
   return {

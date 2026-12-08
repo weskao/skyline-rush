@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
-import { Mesh, MeshBasicMaterial, PlaneGeometry, Scene } from 'three';
+import { Box3, Mesh, MeshBasicMaterial, PlaneGeometry, Scene } from 'three';
 import { createModelCache } from '../src/asset-model-loader.ts';
 import { TRACK_ATLAS_MODELS } from '../src/model-manifest-track-atlas.ts';
 import { atlasPlans } from '../src/track-atlas-placement.ts';
@@ -63,10 +63,24 @@ test('real GLBs mount all 48 station modules on a bounded surface, switch and di
       assert.equal(stages.length,1,entry.id);
       assert.equal(stages[0].name,'Atlas station '+n);
       assert.ok(stages[0].position.toArray().every(Number.isFinite));
+      if (id === 'taipei' || id === 'cosmic') {
+        let meshes=0;
+        stages[0].traverse(o=>{if(o.isMesh)meshes++;});
+        assert.ok(meshes<=2, 'the foundation is fused into an existing draw');
+        assert.ok(stages[0].position.y> -1, 'visible body sits near the authored roadside level');
+        assert.ok(new Box3().setFromObject(stages[0]).min.y<=-6, 'shell is grounded in the backdrop');
+      }
+      if (id === 'coastal' && n === 2) {
+        assert.ok(stages[0].position.y >= -1.25, 'seawall coping follows the route verge rather than the bottom of the cliff');
+        assert.ok(new Box3().setFromObject(stages[0]).min.y < -14, 'retaining wall extends down into the coastal rock profile');
+      }
       if (id === 'canyon' || id === 'aurora') {
         const side = n % 2 ? -1 : 1, original = side * 38;
         assert.ok(Math.abs(layer.classicBackdropOffset(a.metres,original)) > Math.abs(original));
         assert.equal(layer.classicBackdropOffset(a.metres,-original),-original);
+        const footing = stages[0].getObjectByName('Rock footing to backdrop ground');
+        assert.ok(footing);
+        assert.ok(Math.abs(stages[0].position.y + (footing.position.y - footing.scale.y / 2) * stages[0].scale.y + 6.06) < .001);
       }
     }
     if (underlayNames[id]) {

@@ -1,4 +1,5 @@
-import { Box3, Group, Raycaster, Vector3, type Intersection, type Mesh, type Scene } from 'three';
+import { Box3, BoxGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, Raycaster, Vector3, type BufferGeometry, type Intersection, type Scene } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ModelCache, ModelHandle } from './asset-model-loader.ts';
 import { MODEL_MANIFEST } from './model-manifest.ts';
 import { atlasPlans, type AtlasAnchor } from './track-atlas-placement.ts';
@@ -7,7 +8,7 @@ import type { VfxQuality } from './vfx-settings.ts';
 
 type Point = { x: number; y: number; z: number };
 interface Request { id: string; controller: AbortController }
-interface Installed { id: string; model: ModelHandle; stations: Group[] }
+interface Installed { id: string; model: ModelHandle; stations: Group[]; rebasedGeometry: BufferGeometry[] }
 interface Placed { station: number; anchor: AtlasAnchor; ground: number; backdrop: boolean }
 interface Options {
   baseUrl: string;
@@ -15,6 +16,46 @@ interface Options {
 }
 
 const localBackdrop = new Set(['canyon', 'aurora', 'taipei', 'cosmic']);
+const earthTrim: Readonly<Record<string,string>> = { canyon: '#934f39', aurora: '#536579' };
+const streetFooting: Readonly<Record<string,string>> = { taipei: '#42474b', cosmic: '#3b3d59' };
+
+/** Raise the street-facing body out of the road silhouette. Fuse its submerged
+ * foundation into one existing opaque primitive, preserving material and draw budgets. */
+function groundStreetMesh(node: import('three').Object3D, extent: Vector3, center: Vector3, floor: number, color: string, fit: number, coastWall: boolean): BufferGeometry | null {
+  let solid: Mesh | undefined;
+  node.traverse(o => {
+    const m = o as Mesh;
+    if (solid || !m.isMesh || Array.isArray(m.material) || !(m.material instanceof MeshStandardMaterial)
+      || m.material.emissive.getHex() !== 0 || !m.geometry.attributes.color) return;
+    solid = m;
+  });
+  if (!solid) return null;
+  const mesh = solid;
+  const source = mesh.geometry.clone();
+  const colorAttr = source.getAttribute('color');
+  const depth = (coastWall ? 26 : 6.15) / (.83 * fit);
+  // Blender atlas vertices are aligned to their parent station. Map stage-local
+  // footing geometry into this primitive's local frame before merging.
+  node.updateMatrixWorld(true);
+  const foot = coastWall ? new BoxGeometry(1,depth,.7) : new CylinderGeometry(.45,.51,depth,8);
+  foot.scale(extent.x*.96, 1, extent.z*.96);
+  foot.translate(center.x, floor + .025 - depth/2, center.z);
+  foot.applyMatrix4(mesh.matrixWorld.clone().invert());
+  const paint = new Color(color);
+  const colors = (attr: { count: number; itemSize: number }, get: (row: number, channel: number) => number) => {
+    const values = new Float32Array(attr.count * attr.itemSize);
+    for (let i=0;i<attr.count;i++) for (let c=0;c<attr.itemSize;c++) values[i*attr.itemSize+c]=get(i,c);
+    return new Float32BufferAttribute(values,attr.itemSize);
+  };
+  source.setAttribute('color', colors(colorAttr,(i,c)=>colorAttr.getComponent(i,c)));
+  foot.deleteAttribute('uv');
+  foot.setAttribute('color', colors({ count:foot.getAttribute('position').count,itemSize:colorAttr.itemSize },
+    (_i,c)=>c===0?paint.r:c===1?paint.g:c===2?paint.b:1));
+  const result = mergeGeometries([source,foot]);
+  source.dispose(); foot.dispose();
+  if (result) mesh.geometry=result;
+  return result;
+}
 const terrainNames: Readonly<Record<string, RegExp>> = {
   'dune-tempest': /^Dune sand terrain$/,
   'monsoon-ruins': /^monsoon-jungle-river-valley-terrain$/,
@@ -33,11 +74,13 @@ export function createTrackAtlasScene(scene: Scene, { baseUrl, loadCache }: Opti
   const surface: Mesh[] = [], hits: Intersection[] = [];
   const bounds = new Box3(), size = new Vector3(), midpoint = new Vector3();
   let cache: Promise<ModelCache> | undefined, pending: Request | undefined, installed: Installed | undefined;
+  let plinth: { geometry: CylinderGeometry; material: MeshStandardMaterial } | undefined;
   let placed: Placed | undefined, attempt = '', unavailable = '', disposed = false, viewerMetres = 0;
 
   function release(): void {
     pending?.controller.abort(); pending = undefined;
     root.clear();
+    installed?.rebasedGeometry.forEach(g => g.dispose());
     installed?.model.release(); installed = undefined;
     placed = undefined; attempt = ''; root.visible = false;
   }
@@ -57,34 +100,52 @@ export function createTrackAtlasScene(scene: Scene, { baseUrl, loadCache }: Opti
         pending = undefined;
         if (model.kind !== 'model') { unavailable = id; return; }
         const source = model.instance();
-        const stations = [];
+        const stations = [], rebasedGeometry: BufferGeometry[] = [];
+        const reject = (): void => { rebasedGeometry.forEach(g=>g.dispose()); model.release(); unavailable = id; };
         for (let i = 0; i < 4; i++) {
           const mesh = source.getObjectByName('station_' + i);
-          if (!mesh) { model.release(); unavailable = id; return; }
+          if (!mesh) { reject(); return; }
           let primitives = 0, transparent = false;
           mesh.traverse(o => {
             const primitive = o as Mesh;
             if (!primitive.isMesh) return;
             for (const m of [primitive.material].flat()) { primitives++; transparent ||= m.transparent; }
           });
-          if (!primitives || primitives > 2 || transparent) { model.release(); unavailable = id; return; }
+          if (!primitives || primitives > 2 || transparent) { reject(); return; }
           bounds.setFromObject(mesh);
           bounds.getSize(size);
           bounds.getCenter(midpoint);
           if (!(size.x > 0 && size.y > 0 && size.z > 0) || !Number.isFinite(midpoint.y)) {
-            model.release(); unavailable = id; return;
+            reject(); return;
           }
           // Leave the cached geometry immutable. Each group carries its own scale and centered pivot.
           const stage = new Group();
           stage.name = 'Atlas station ' + i;
+          const fit = Math.min(1, 19 / Math.hypot(size.x,size.z));
+          const coastWall = id === 'coastal' && i === 2;
+          const supportColor = coastWall ? '#69717b' : streetFooting[id];
+          if (supportColor) {
+            const safe = groundStreetMesh(mesh,size,midpoint,bounds.min.y,supportColor,fit,coastWall);
+            if (safe) { rebasedGeometry.push(safe); stage.userData.streetFoot = !coastWall; stage.userData.coastWall = coastWall; }
+          }
           stage.add(mesh);
           mesh.position.x -= midpoint.x; mesh.position.y -= bounds.min.y; mesh.position.z -= midpoint.z;
-          stage.userData.fit = Math.min(1, 19 / Math.hypot(size.x, size.z));
+          stage.userData.fit = fit;
+          const color = earthTrim[id];
+          if (color) {
+            plinth ??= { geometry: new CylinderGeometry(.46, .52, 1, 8), material: new MeshStandardMaterial({ roughness: 1, flatShading: true }) };
+            plinth.material.color.set(color);
+            const footing = new Mesh(plinth.geometry, plinth.material);
+            footing.name = 'Rock footing to backdrop ground';
+            footing.scale.set(size.x,1,size.z);
+            stage.add(footing);
+            stage.userData.footing = footing;
+          }
           stage.visible = false;
           stations.push(stage);
         }
         for (const stage of stations) root.add(stage);
-        installed = { id, model, stations };
+        installed = { id, model, stations, rebasedGeometry };
       })
       .catch(() => {
         if (pending !== request || disposed) return;
@@ -153,9 +214,20 @@ export function createTrackAtlasScene(scene: Scene, { baseUrl, loadCache }: Opti
       const { station, anchor, ground, backdrop } = placed;
       for (let i = 0; i < installed.stations.length; i++) installed.stations[i].visible = i === station;
       const stage = installed.stations[station];
-      stage.position.set(anchor.x - origin.x, backdrop ? ground : ground - origin.y, anchor.z - origin.z);
+      const scale = stage.userData.fit * (quality === 'medium' ? .83 : 1), footing = stage.userData.footing as Mesh | undefined;
+      let y = backdrop ? stage.userData.streetFoot ? -.4 : ground : ground - origin.y;
+      if (stage.userData.coastWall) y = Math.max(y, anchor.y - origin.y - 1.25);
+      if (footing) {
+        // The old Canyon/Aurora backdrop is a plane at -6 m. Seat the visible roadside
+        // kit nearer the shoulder on a recessed rock plinth; don't float it above that plane.
+        y = Math.max(ground + 1, Math.min(3, anchor.y - origin.y - .5));
+        const height = (y - ground) / scale;
+        footing.scale.y = height;
+        footing.position.y = -height / 2;
+      }
+      stage.position.set(anchor.x - origin.x, y, anchor.z - origin.z);
       stage.rotation.y = anchor.yaw;
-      stage.scale.setScalar(stage.userData.fit * (quality === 'medium' ? .83 : 1));
+      stage.scale.setScalar(scale);
     },
     /** The existing distant cone shifts behind the new rock/snow detail; no extra object or draw. */
     classicBackdropOffset(metres: number, lateral: number): number {
@@ -169,6 +241,7 @@ export function createTrackAtlasScene(scene: Scene, { baseUrl, loadCache }: Opti
       if (disposed) return;
       disposed = true; release();
       root.removeFromParent();
+      plinth?.geometry.dispose(); plinth?.material.dispose();
       void cache?.then(c => c.dispose()).catch(() => {});
     },
   };

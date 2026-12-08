@@ -180,12 +180,26 @@ function terrainTiles(): Map<string, number> {
   return new Map([...tiles].map(([k, v]) => [k, v.y]));
 }
 
+// Bake compacted blue ice and powder tones into the existing ribbon vertices.
+// World-space sampling makes the colour on a shared chunk boundary identical.
+function tintFrozenRoad(road: THREE.BufferGeometry): THREE.BufferGeometry {
+  const position = road.getAttribute('position'), colors = new Float32Array(position.count * 3);
+  const compacted = new THREE.Color('#435c7d'), frosted = new THREE.Color('#789eae'), sample = new THREE.Color();
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), z = position.getZ(i);
+    const ripple = .24 + .20 * Math.sin(x * .024 - z * .021) + .12 * Math.cos(x * .052 + z * .031);
+    sample.copy(compacted).lerp(frosted, Math.max(0, ripple)).toArray(colors, i * 3);
+  }
+  road.setAttribute('color', new THREE.BufferAttribute(colors,3));
+  return road;
+}
+
 export function createFrostbiteRaceScene(scene: THREE.Scene) {
   const group = new THREE.Group(); group.name = 'Frostbite Canyon race'; group.visible = false;
   const height = createCorridorHeight();
   const materials = {
     terrain: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: .04, flatShading: true }),
-    road: new THREE.MeshStandardMaterial({ color: '#4d6b91', roughness: .74, metalness: .07 }),
+    road: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .53, metalness: .035 }),
     paint: new THREE.MeshBasicMaterial({ color: '#cfefff' }),
     pylon: new THREE.MeshStandardMaterial({ color: '#d8f6ff', emissive: '#3fd8ff', emissiveIntensity: .8 }),
     // Frosted ice: translucent so a car on the lower road under the corridor stays visible to the chase camera.
@@ -199,7 +213,7 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     strip(road, from, to, ROAD_STEP, [-ROAD_HALF, ROAD_HALF], (_x, _z, y) => y);
     for (const edge of [-10.75, 10.45]) strip(paint, from, to, ROAD_STEP, [edge, edge + .3], (_x, _z, y) => y + .03);
     for (let s = from; s + 4 <= to; s += 12) for (const lane of [-5, 0, 5]) strip(paint, s, s + 4, 4, [lane - .12, lane + .12], (_x, _z, y) => y + .03);
-    const meshes = [new THREE.Mesh(geometry(road), materials.road), new THREE.Mesh(geometry(paint), materials.paint)];
+    const meshes = [new THREE.Mesh(tintFrozenRoad(geometry(road)), materials.road), new THREE.Mesh(geometry(paint), materials.paint)];
     meshes[0].name = 'race-road'; meshes[1].name = 'road-paint';
     chunk.add(...meshes);
     const c = frameAt((from + to) / 2).point;

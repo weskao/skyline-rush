@@ -228,20 +228,43 @@ export function createVolcanicCrownChunk(
       group.add(warning);
     }
   }
-  const sparks=quality==='low'?null:new THREE.Points(
-    new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(
-      Array.from({length:quality==='high'?36:14},(_,i)=>{
-        const f=sampleVolcanicRoute(edgeId,from+(to-from)*(i%13)/13);
-        return [f.point[0]+f.right[0]*(edge.width/2+20),f.point[1]+1+(i%8),f.point[2]+f.right[2]*(edge.width/2+20)];
-      }).flat(),3)),
-    new THREE.PointsMaterial({color:'#ff9040',size:2.5,transparent:true,opacity:.65,depthWrite:false}));
-  if(sparks){sparks.name='volcanic-embers';group.add(sparks);}
+  const sparkCount=edge.mode==='flight'||quality==='low'?0:quality==='high'?36:14;
+  const sparkBases=new Float32Array(sparkCount*3),sparkRight=new Float32Array(sparkCount*2);
+  for(let i=0;i<sparkCount;i++){
+    const f=sampleVolcanicRoute(edgeId,from+(to-from)*(i+.5)/sparkCount);
+    const source=to3(f.point).addScaledVector(to3(f.right),edge.width/2+47+(i%3-1)*2)
+      .addScaledVector(to3(f.up),-17.8); // shares the -18 m lava ribbon below the shoulder
+    source.toArray(sparkBases,i*3);
+    sparkRight[i*2]=f.right[0];sparkRight[i*2+1]=f.right[2];
+  }
+  const sparkPos=new THREE.BufferAttribute(sparkBases.slice(),3).setUsage(THREE.DynamicDrawUsage);
+  const sparks=sparkCount?new THREE.Points(new THREE.BufferGeometry().setAttribute('position',sparkPos),
+    new THREE.PointsMaterial({color:'#ff9040',size:2.5,transparent:true,opacity:.65,depthWrite:false})):null;
+  let sparkTick=-1;
+  if(sparks){
+    sparks.name='volcanic-embers';group.add(sparks);
+    sparks.geometry.computeBoundingSphere();
+    sparks.geometry.boundingSphere!.radius+=25; // conservatively cull the entire rise and outward drift
+  }
   const warnings=group.children.filter(c=>c.name.endsWith('-warning'));
   function update(timeSeconds:number,reduce=reducedMotion):void {
     if(disposed)return;
     const time=Number.isFinite(timeSeconds)?timeSeconds:0;
     lavaMat.uniforms.uTime.value=reduce?0:time;
-    if(sparks)sparks.visible=!reduce;
+    if(sparks){
+      sparks.visible=!reduce;
+      const tick=Math.floor(Math.max(0,time)*30);
+      if(!reduce&&tick!==sparkTick){
+        sparkTick=tick;
+        for(let i=0;i<sparkCount;i++){
+          const age=(tick/30/(2.8+(i%5)*.29)+i*.61803398875)%1;
+          const climb=1-Math.pow(1-age,2),wind=6*age+Math.sin((i+1)*2+age*12)*age*1.5;
+          sparkPos.setXYZ(i,sparkBases[i*3]+sparkRight[i*2]*wind,
+            sparkBases[i*3+1]+climb*(10+i%8),sparkBases[i*3+2]+sparkRight[i*2+1]*wind);
+        }
+        sparkPos.needsUpdate=true;
+      }
+    }
     if(ash){ash.visible=!reduce;ash.position.y=reduce?0:Math.sin(time*.2)*1.3;}
     if(shimmer){shimmer.visible=!reduce;shimmer.scale.y=reduce?1:1+Math.sin(time*.7)*.09;}
     if(lavaLight)lavaLight.intensity=lavaGlow+(reduce?0:Math.sin(time*.9)*.14);

@@ -13,6 +13,28 @@ type Quality = 'low' | 'medium' | 'high';
 const hash = (n: number) => { const x = Math.sin(n * 127.1 + 11.3) * 43758.5453; return x - Math.floor(x); };
 const v3 = (point: Point3) => new THREE.Vector3(...point);
 
+// Damp asphalt returns streaks from lit rails and façades at shallow view angles.
+// Keep the approximation on the existing opaque road, not a mirror/coplanar overlay.
+function addWetReflections(material: THREE.MeshStandardMaterial): void {
+  material.customProgramCacheKey = () => 'stormline-wet-rail-sheen-v1';
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 atlasWetReflectedV;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\natlasWetReflectedV = uv;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 atlasWetReflectedV;')
+      .replace('#include <emissivemap_fragment>', `
+        #include <emissivemap_fragment>
+        float atlasEdge = smoothstep(0.26, 0.5, abs(atlasWetReflectedV.x - 0.5));
+        float atlasGrazing = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+        float atlasStreak = 0.48 + 0.34 * sin(atlasWetReflectedV.y * 0.23)
+          + 0.18 * cos(atlasWetReflectedV.y * 0.65 + atlasWetReflectedV.x * 5.0);
+        vec3 atlasLamp = mix(vec3(0.24, 0.055, 0.24), vec3(0.035, 0.24, 0.29), atlasWetReflectedV.x);
+        totalEmissiveRadiance += atlasLamp * atlasEdge * atlasGrazing * atlasGrazing * atlasStreak;
+      `);
+  };
+}
+
 /** One streamable segment; add its group to the EXISTING world.js scene and dispose on eviction. */
 export function createStormlineChunk(edgeId: string, startS: number, endS: number,
   sample: RoadSampler, quality: Quality) {
@@ -31,6 +53,8 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   };
   const roadMat = new THREE.MeshStandardMaterial({ color: edge.surface === 'tunnel' ? 0x10172a : 0x171d35,
     metalness: 0.28, roughness: 0.55, side: THREE.DoubleSide });
+  const wetDetail = quality !== 'low' && edge.mode === 'drive';
+  if (wetDetail) addWetReflections(roadMat);
   const railMat = new THREE.MeshBasicMaterial({ color: 0x39d6ed });
   const ledMat = new THREE.MeshBasicMaterial({ color: 0xb45beb, transparent: true, opacity: 0.65 });
   const structureMat = new THREE.MeshStandardMaterial({ color: 0x1b2541, metalness: 0.42, roughness: 0.57 });
@@ -41,7 +65,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   const steps = Math.max(2, Math.ceil((to - from) / step));
   const frame = (i: number) => sample(edgeId, from + (to - from) * i / steps);
   if (edge.mode === 'drive') {
-    const positions: number[] = [], indices: number[] = [];
+    const positions: number[] = [], indices: number[] = [], wetUV: number[] = [];
     const railLines = [[], []] as number[][];
     const glowLines = [[], []] as number[][];
     for (let i = 0; i <= steps; i++) {
@@ -51,6 +75,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
         const offset = sign * edge.width / 2;
         const p = v3(point).addScaledVector(v3(right), offset);
         positions.push(p.x, p.y, p.z);
+        if (wetDetail) wetUV.push(side, point[0] * .683 - point[2] * .731); // phase stays fixed across chunk and edge joins
         const rail = p.clone().addScaledVector(v3(up), 0.62);
         railLines[side].push(rail.x, rail.y, rail.z);
         const glow = p.clone().addScaledVector(v3(up), 0.07);
@@ -60,6 +85,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    if (wetDetail) geometry.setAttribute('uv', new THREE.Float32BufferAttribute(wetUV, 2));
     geometry.setIndex(indices); geometry.computeVertexNormals();
     const road = new THREE.Mesh(geometry, roadMat); road.name = `stormline:road:${edgeId}`;
     road.receiveShadow = true; group.add(road);
