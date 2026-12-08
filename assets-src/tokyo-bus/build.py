@@ -154,11 +154,16 @@ def build_cabin(c, mats):
         rails.append(box(-1.25, -1.05, 0.435, 0.469, z0 + 0.08, z1 - 0.08))
         rails += [box(-0.99, -0.95, 0.47, 1.66, z - 0.022, z + 0.022) for z in (z0 + 0.13, z1 - 0.13)]
 
-    tubs = [box(side * 0.83, side * 1.175, 0.44, 1.07, z - 0.55, z + 0.55)
-            for side in (-1, 1) for z in AXLE_Z.values()]
-    part("cabin_wheel_tubs", c, *merge(*tubs), mats["bus_trim"])
+    floor = [box(-1.16, 1.16, 0.43, 0.46, -4.92, 2.18),
+             box(-1.16, 1.16, 0.44, 0.66, 2.18, 2.48),
+             box(-1.16, 1.16, 0.44, 0.86, 2.48, 4.92)]
+    floor += [box(side * 0.83, side * 1.175, 0.44, 1.07, z - 0.55, z + 0.55)
+              for side in (-1, 1) for z in AXLE_Z.values()]
+    rails += [box(-0.58, 0.58, y, y + 0.012, z, z + 0.036) for y, z in ((0.66, 2.18), (0.86, 2.48))]
+    part("cabin_floor", c, *merge(*floor), mats["bus_trim"])
     driver = [box(0.41, 1.10, 1.13, 1.52, -4.86, -4.52), box(0.45, 0.97, 1.08, 1.22, -4.16, -3.69),
-              box(0.45, 0.97, 1.21, 1.98, -3.79, -3.64)]
+              box(0.45, 0.97, 1.21, 1.98, -3.79, -3.64),
+              box(0.14, 0.39, 0.46, 1.20, -4.40, -4.06), box(0.17, 0.36, 1.20, 1.28, -4.36, -4.14)]
     hub = (0.72, 1.60, -4.58)
     for i in range(10):
         a, b = (2 * math.pi * j / 10 for j in (i, i + 1))

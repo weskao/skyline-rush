@@ -141,6 +141,17 @@ for (const [lod, url] of Object.entries(LODS)) {
     }
   });
 
+  test(`${lod}: a low aisle leads to the raised rear platform, with a fare reader beside the driver`, () => {
+    const floor = scene.getObjectByName('cabin_floor');
+    assert.ok(floor?.isMesh && floor.material.name === 'bus_trim', 'dark floor');
+    for (const [z, y] of [[0, 0.46], [2.30, 0.66], [3.8, 0.86]]) {
+      const down = new Raycaster(new Vector3(0, 1.5, z), new Vector3(0, -1, 0));
+      near(down.intersectObject(floor)[0]?.point.y, y, `floor height at ${z} m`);
+    }
+    const fare = new Raycaster(new Vector3(0.27, 1.6, -4.21), new Vector3(0, -1, 0));
+    assert.ok(fare.intersectObject(scene.getObjectByName('driver_station')).length, 'fare reader faces the front entry');
+  });
+
   test(`${lod}: untextured, single-sided materials with blending confined to the glass`, () => {
     assert.equal(json.textures, undefined);
     assert.equal(json.images, undefined);

@@ -15,10 +15,10 @@ export const TOKYO_BUS_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/tokyo-bus/tokyo-bus.blend',
     script: 'assets-src/tokyo-bus/build.py',
-    masterSha256: 'cc51b9b20ac9a5fa310c6da25f6ecab8cb8d306056a9af60f50276f8fa77925f',
-    scriptSha256: '850602281b7a8e75c7027f4ca9d72ab5141cc5646ca9e5b229705e046376e4b7',
+    masterSha256: '60f2358a22eefb898e4f774da5798e29b3634fa8c9bd340537707a642ad4d055',
+    scriptSha256: '74a6357d56e1ffb776f15ed4dd57066e977dc31a512a3f89f04bc36c32854c0e',
   },
-  glb: { sha256: '9c6a8d689ded07dea46007cc6f2848db75c62878333f586d96f0f837c653fe34', bytes: 118_452 },
+  glb: { sha256: '9bd53c47393b19f16353b2e6313e430cf2a60a5b8afa94bf799866eba68496a8', bytes: 119_756 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.2.3',
@@ -33,7 +33,7 @@ export const TOKYO_BUS_MODEL: ModelManifestEntry = {
       'node scripts/assets/check-glb.mjs tokyo-bus --lod low --promote',
     ],
   },
-  nodes: [...RIG_NODES, 'livery', 'glass', 'mirror_lenses', 'cabin_seats', 'cabin_wheel_tubs', 'cabin_rails', 'driver_station', 'cabin_windows', 'trim', 'roof_unit', 'headlamp', 'tail_light', 'turn_signals', 'turn_signal_l', 'turn_signal_r', 'destination_front', 'destination_rear'],
+  nodes: [...RIG_NODES, 'livery', 'glass', 'mirror_lenses', 'cabin_seats', 'cabin_floor', 'cabin_rails', 'driver_station', 'cabin_windows', 'trim', 'roof_unit', 'headlamp', 'tail_light', 'turn_signals', 'turn_signal_l', 'turn_signal_r', 'destination_front', 'destination_rear'],
   materials: ['bus_paint', 'bus_livery', 'bus_glass', 'bus_mirror', 'bus_cabin', 'bus_trim', 'bus_tire', 'bus_rim', 'bus_light', 'bus_lamp', 'bus_led', 'bus_nozzle', 'bus_fan'],
   lods: [{ quality: 'low', url: 'models/tokyo-bus/tokyo-bus-low.glb' }],
   fallback: 'procedural-car',
