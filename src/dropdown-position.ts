@@ -40,11 +40,21 @@ export function placeDropdown(button: HTMLButtonElement, list: HTMLElement): voi
   list.style.setProperty('--select-width', `${Math.min(350, width)}px`);
   list.style.setProperty('--select-min-width', `${Math.min(width, Math.max(152, anchor.width))}px`);
   list.style.maxHeight = `${height}px`;
-  list.classList.remove('is-two-column');
+  list.classList.remove('is-option-grid');
   const twoColumns = list.scrollHeight > list.clientHeight && width >= (insideSettings ? 280 : TWO_COLUMN_WIDTH);
-  list.classList.toggle('is-two-column', twoColumns);
   if (twoColumns) {
-    list.style.setProperty('--select-rows', String(Math.ceil(list.childElementCount / 2)));
+    const setColumns = (columns: number): void => {
+      list.style.setProperty('--select-columns', String(columns));
+      list.style.setProperty('--select-rows', String(Math.ceil(list.childElementCount / columns)));
+    };
+    setColumns(2);
+    list.classList.add('is-option-grid');
+    // Wide, very shallow Settings panes can show a short list in two rows
+    // instead of hiding its final row. Narrow panes keep native list scrolling.
+    if (insideSettings && width >= 350 && height >= 98 && list.childElementCount <= 6 &&
+        list.scrollHeight > list.clientHeight) {
+      setColumns(3);
+    }
   }
 
   const popup = list.getBoundingClientRect();

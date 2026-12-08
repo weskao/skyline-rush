@@ -1,4 +1,4 @@
-import { expect, gotoHome, test } from './helpers/test.js';
+import { expect, gotoHome, settled, test } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 import { openLobbyModes } from './helpers/home-lobby.js';
 
@@ -22,6 +22,8 @@ test('the active mode gets one clipped ignition and sweep without moving the car
   }));
   const endless = card('endless');
   const rect = button => button.evaluate(el => el.getBoundingClientRect().toJSON());
+  // Measure the selected-state effect after its parent gallery has slid in.
+  await settled(endless);
   const before = await rect(endless);
   await endless.click();
   await expect(endless).toHaveAttribute('aria-pressed', 'true');

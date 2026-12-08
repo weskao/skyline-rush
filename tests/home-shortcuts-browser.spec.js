@@ -4,7 +4,7 @@ import { test, expect, waitForHome } from './helpers/test.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { resizeTo } from './helpers/viewport.js';
-import { openLobbyModes } from './helpers/home-lobby.js';
+import { closeLobbyModes, openLobbyModes } from './helpers/home-lobby.js';
 // CI speed: the three touch sizes share one booted page per check and are resized in place (each size is also freshly booted in one
 // check), the two promoted-Garage widths share a page per locale and the four NEW-tag sizes share one page. Desktop mouse tests boot alone.
 
@@ -144,18 +144,26 @@ async function expectHomeEntriesReachable(page, width, height) {
 
 // Compact rows may draw smaller than 44px but must still answer a 44px-tall tap (drawn box or hit area).
 async function expectCompactTouchTargets(page, width, height) {
-  await openLobbyModes(page);
-  await page.locator('button[data-race-mode="custom"]').evaluate(el => el.click());
-  await page.locator('#race-mode-rules > summary').scrollIntoViewIfNeeded();
-  const groups = ['#settings-button',
-    '#showcase-camera-prev, #showcase-camera-next', 'button[data-race-mode]', '#race-mode-rules > summary'];
-  for (const selector of groups) for (const control of await page.locator(selector).all()) {
-    await control.scrollIntoViewIfNeeded();
-    expect(await control.evaluate(el => {
-      const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-      return [y - 21.5, y + 21.5].every(py => el.contains(document.elementFromPoint(x, py)));
-    }), `${width}x${height} ${selector} ${await control.textContent()}`).toBe(true);
-  }
+  const checkTargets = async selector => {
+    const controls = page.locator(selector);
+    expect(await controls.count(), selector).toBeGreaterThan(0);
+    for (const control of await controls.all()) {
+      await control.scrollIntoViewIfNeeded();
+      expect(await control.evaluate(el => {
+        const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        return [y - 21.5, y + 21.5].every(py => el.contains(document.elementFromPoint(x, py)));
+      }), `${width}x${height} ${selector} ${await control.textContent()}`).toBe(true);
+    }
+  };
+  await openLobbyModes(page, 'tap');
+  await page.locator('#lobby-mode-options button[data-race-mode="custom"]').tap();
+  await checkTargets('#lobby-mode-options button[data-race-mode]');
+  await closeLobbyModes(page, 'tap');
+  // The full-screen gallery intentionally covers Home. Test each control in
+  // its own layer, not through the overlay that prevents accidental taps.
+  await checkTargets('#settings-button');
+  await checkTargets('#showcase-camera-prev, #showcase-camera-next');
+  await checkTargets('#race-mode-rules > summary');
   await page.locator('#settings-button').click();
   expect((await page.locator('#mute-all').boundingBox()).height, `${width}x${height} #mute-all`).toBeGreaterThanOrEqual(44);
   // Close the audio panel again so the next size starts from the same page.

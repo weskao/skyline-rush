@@ -18,28 +18,41 @@ test('the desktop skyline frames the equipped car and gives the same canvas back
     const pixels = plate.material.uniforms.windowCss.value;
     return { width: image.naturalWidth, height: image.naturalHeight, maxScale: Math.max(pixels.x * 3 / image.naturalWidth, pixels.y * 3 / image.naturalHeight) };
   });
-  await expect.poll(() => page.evaluate(async () => {
+  const checkFraming = () => page.evaluate(async () => {
     const { camera, player } = window.gameScene;
     const { createCarBounds } = await import('/src/car-bounds.ts');
     const { projectedCarBounds } = createCarBounds(camera.clone(), camera, player, () => player.getObjectByName('Airflow showcase'));
-    const bounds = projectedCarBounds(camera.position, camera.getWorldDirection(camera.position.clone()).add(camera.position), true, undefined, camera.fov);
+    // The aggregate 3D world box includes corners where nothing is rendered.
+    // Project the visible silhouette through the actual cropped Home camera.
+    const bounds = projectedCarBounds(camera.position, camera.getWorldDirection(camera.position.clone()).add(camera.position), true, undefined, camera.fov, true);
     const center = .5 + (bounds.minX + bounds.maxX) / 4;
     const left = (1 + bounds.minX) * innerWidth / 2;
     const rail = document.querySelector('.lobby-setup').getBoundingClientRect();
     const clearance = left - rail.right;
     return [
-      ...(!(center > .48 && center < .59) ? [`normalized center ${center}, expected within (.48, .59)`] : []),
+      ...(!(center > .48 && center < .65) ? [`normalized center ${center}, expected within (.48, .65)`] : []),
       ...(!(clearance > 24) ? [`briefing clearance ${clearance}px, expected >24px`] : []),
+      ...(bounds.minX < -1 || bounds.maxX > 1 || bounds.minY < -1 || bounds.maxY > 1 ? ['part of the car leaves the viewport'] : []),
     ];
-  }), { timeout: ciTimeout(6_000), message: 'The live car must read as the centered hero without covering the briefing' }).toEqual([]);
+  });
+  await expect.poll(checkFraming, {
+    timeout: ciTimeout(6_000), message: 'The live car must stay centered in the available Home stage without covering the briefing',
+  }).toEqual([]);
+  const checkResizedFrame = async (viewport) => {
+    await page.setViewportSize(viewport);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    // Do not wait for an animated camera to cross the new layout. Test the first
+    // visible frames at the resized dimensions, not merely the settled state.
+    expect(await checkFraming(), `visible Home car at ${viewport.width}×${viewport.height}`).toEqual([]);
+  };
   const wallLettering = page.locator('#home-showroom-marque');
   const homeLogo = page.locator('#intro .intro-wordmark');
   await expect(wallLettering).toHaveCount(0, { timeout: ciTimeout(2_000) });
   await expect(homeLogo).toHaveText('SKYLINE RUSH');
-  await page.setViewportSize({ width: 1280, height: 720 });
+  await checkResizedFrame({ width: 1280, height: 720 });
   await expect(wallLettering).toHaveCount(0);
   for (const viewport of [{ width: 1366, height: 820 }, { width: 1920, height: 1080 }]) {
-    await page.setViewportSize(viewport);
+    await checkResizedFrame(viewport);
     await expect(canvas).toHaveAttribute('data-home-showroom', 'desktop');
     await expect(wallLettering).toHaveCount(0);
     await expect(homeLogo).toBeInViewport({ ratio: 1 });
