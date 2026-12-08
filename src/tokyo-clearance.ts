@@ -1,8 +1,9 @@
 // Tokyo kit pieces and streamed props share one street: no piece cuts into another on any tier or the fallback.
 // The race's solid props never move; kit pieces give way along the road, then drop when no spot is clear.
 import { RACE_TRACKS } from './race-tracks.ts';
-import { clashDepth, createClashIndex, footprintBoxes, placedSlabs, TOKYO_CLASH_TOLERANCE, type Slab } from './tokyo-clash.ts';
+import { clashDepth, createClashIndex, footprintBoxes, placedSlabs, TOKYO_CLASH_TOLERANCE, type LocalBox, type Slab } from './tokyo-clash.ts';
 import { clearsTokyoShortcuts, clearsTokyoSideStreet, groundTokyoItem, TOKYO_CROSSING, tokyoPlacements, type TokyoPlacement } from './tokyo-layout.ts';
+import { TOKYO_SHORTCUTS } from './tokyo-shortcuts.ts';
 // Called at runtime only (world-tour-scene.js imports this module through tokyo-scenery.ts).
 import { landmarkSafePlan } from './world-tour-scene.js';
 import { detailSetPlan, isSolidProp, SCENERY_CHUNK_METRES, tokyoPropSlabs, tokyoRunOnShifts, tokyoSpanSlabs } from './world-tour-scenery.js';
@@ -77,6 +78,25 @@ function kitIndex() {
   }
   return layoutIndex;
 }
+
+let shortcutClearance: ReturnType<typeof createClashIndex<boolean>> | undefined;
+function shortcutIndex() {
+  if (shortcutClearance) return shortcutClearance;
+  shortcutClearance = createClashIndex<boolean>();
+  const corridor: LocalBox = [-5.5, -.45, -4, 5.5, 3.2, 4];
+  for (const { id: branch, from, to } of TOKYO_SHORTCUTS) {
+    for (let at = from; at <= to; at += 6) {
+      shortcutClearance.add(placedSlabs({ at, branch, lateral: 0 }, [corridor]), true);
+    }
+  }
+  return shortcutClearance;
+}
+
+/** Clearance in one rail line's local frame. A grade-separated deck can still pass above it. */
+export function tokyoShortcutBlocksRail(item: Streamed, boxes: readonly LocalBox[]): boolean {
+  const { distance: at, side, offset, size } = item;
+  return !!shortcutIndex().clash(placedSlabs({ at, lateral: side * offset, scale: [size, size, size] }, boxes));
+}
 /**
  * The run-on spans (`tokyoRunOnShifts`) a solid rail line draws. Movable kit pieces, street blocks and decorative props give
  * way to them; on each side the line stops before the first span that would cut into what never moves (a fixed kit
@@ -85,12 +105,12 @@ function kitIndex() {
 export function tokyoRunOn(item: Streamed): number[] {
   const { away, across } = tokyoRunOnShifts(item);
   if (!away.length) return [];
-  const chunk = Math.floor(item.distance / SCENERY_CHUNK_METRES), fixed = kitIndex();
+  const chunk = Math.floor(item.distance / SCENERY_CHUNK_METRES), fixed = kitIndex(), shortcuts = shortcutIndex();
   const solids = [chunk - 1, chunk, chunk + 1].flatMap(c => c < 0 ? [] : streamedPlan(c))
     .filter(other => other.distance !== item.distance && isSolidProp(other)).map(tokyoPropSlabs);
   const clear = (dx: number) => {
     const slabs = tokyoSpanSlabs(item, dx);
-    return fixed.clash(slabs, owner => rank(owner) > 0) === undefined
+    return !shortcuts.clash(slabs) && fixed.clash(slabs, owner => rank(owner) > 0) === undefined
       && solids.every(other => clashDepth(slabs, other) <= TOKYO_CLASH_TOLERANCE);
   };
   const upTo = (run: number[]) => { const stop = run.findIndex(dx => !clear(dx)); return stop < 0 ? run : run.slice(0, stop); };

@@ -3,7 +3,7 @@
 // and the fallback (.claude/rules/prop-reuse.md); the train's meshes are `dynamic`, so a chunk never bakes them.
 import * as THREE from 'three';
 import { BRIDGE_DEPTH, BRIDGE_RAIL, tokyoLineTrainCentre, tokyoRailBridge, tokyoRailBridges } from './tokyo-rail-bridge.ts';
-import { tokyoRunOn } from './tokyo-clearance.ts';
+import { tokyoRunOn, tokyoShortcutBlocksRail } from './tokyo-clearance.ts';
 import { PROP_REACH, propParts } from './world-tour-scenery.js';
 import { cube } from './world-tour-tunnels.js';
 
@@ -29,8 +29,27 @@ function bridgeOver(kit, row, item, across) {
   const lights = Math.max(1, Math.round(long * size / LIGHT_EVERY));
   for (let i = 0; i < lights; i++) out.push(box(kit, '#ffd9a0', Math.min(x0, x1) + (i + .5) * long / lights, deck - BRIDGE_DEPTH + .07, zc, .5, .12, 1.4, true));
   // No line past the far kerb (a building stands there): the bridge lands on its own abutment.
-  if (!across) out.push(box(kit, '#747a81', x1 - side * .75, deck / 2, zc, 1.5, deck, depth));
+  const pier = x1 - side * .75;
+  if (!across && !tokyoShortcutBlocksRail(item, [[pier - .75, 0, zc - depth / 2, pier + .75, deck, zc + depth / 2]]))
+    out.push(box(kit, '#747a81', pier, deck / 2, zc, 1.5, deck, depth));
   return out;
+}
+
+/** A raised ground line keeps its deck but opens the shortcut underneath its approach bed. */
+function shortcutSpan(kit, row, item) {
+  if (item.kind !== 'train') return null;
+  const deck = row.height / item.size, [zc, depth] = depthOf(item.kind);
+  const half = 19, soffit = deck - BRIDGE_DEPTH;
+  const blocked = (lo, hi) => tokyoShortcutBlocksRail(item, [[lo, 0, zc - depth / 2, hi, soffit, zc + depth / 2]]);
+  if (!blocked(-half, half)) return null;
+  const parts = [box(kit, '#626c78', 0, deck - BRIDGE_DEPTH / 2, zc, half * 2, BRIDGE_DEPTH, depth)];
+  let from = -half;
+  for (let x = -half; x <= half; x++) {
+    if (x < half && !blocked(x, x + 1)) continue;
+    if (x > from) parts.push(box(kit, '#747a81', (from + x) / 2, soffit / 2, zc, x - from, soffit, depth));
+    from = x + 1;
+  }
+  return parts;
 }
 
 /** The fallback's own span (no kit GLB): a ground line's bed, a viaduct's piers and deck. */
@@ -60,19 +79,24 @@ export function tokyoStreamedProp(kit, tokyo, id, item, level, bridged) {
   const model = tokyo?.roadside(item.kind, item.size, level, propParts(item.kind), runOn);
   if (!row) return model ?? kit.build(id, item.kind, item.size);
   const train = new THREE.Group(); train.name = 'Tokyo line train';
+  const clearanceSpan = shortcutSpan(kit, row, item);
   let prop = model, host;
   if (model) {
     // Every span's parked cars leave; the own span's become the one train that runs the whole line.
     model.children.forEach((span, index) => {
       const inner = span.children[0], cars = row.kind === 'train' ? inner.children.slice(1) : inner.children.slice(-1);
       inner.remove(...cars);
-      if (index === 0) { host = inner; train.add(...cars); }
+      if (index === 0) {
+        host = inner; train.add(...cars);
+        if (clearanceSpan) inner.remove(inner.children[0]);
+      }
     });
   } else {
     prop = new THREE.Group(); prop.scale.setScalar(item.size); host = prop;
-    prop.add(...plainSpan(kit, id, row, item)); // no run-on: its boxes would cut through props only the kit tiers skip
+    if (!clearanceSpan) prop.add(...plainSpan(kit, id, row, item)); // no run-on: its boxes would cut through props only the kit tiers skip
     train.add(...plainTrain(kit, row, item));
   }
+  if (clearanceSpan) prop.add(...clearanceSpan);
   prop.add(...bridgeOver(kit, row, item, !!model && row.across));
   host.add(train);
   train.traverse(o => { o.userData.dynamic = true; });
