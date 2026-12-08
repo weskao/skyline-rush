@@ -60,13 +60,15 @@ roof, a bridge, a gantry wide enough to land on.
   never bakes the train) draw each car at its line station, lateral and yaw and nothing between passes; the deck
   light (`deck.move(shift, dir)`) is hidden between passes and its pools collapse at the deck end as the train runs
   off. All rewrite only when the shift changes.
-- **A train hit is the shared knock, then a carry, then the reset.** The player, rivals and traffic meet a moving
-  part through the same `knock` (intensity from the speed difference), then `carryOn` (`src/prop-carry.ts`) holds
-  the car against the face: `stepCarries` (end of `stepRaceWorld`) keeps its offset to the part and its lateral.
-  The carry ends when contact is lost (a car carried off the open deck end falls like any car), when the pass ends,
-  on recovery, or after `PROP_HIT_RESET` (1.2 s): the player then gets `requestRaceReset` (as R, seat from
-  `safe-respawn.md`), a rival or traffic car is put on the open side (`clearOf`). A shield blocks the knock and the
-  carry. No AI-only path.
+- **A moving train hit is the shared knock, then a player crash animation, then the R reset.** The player
+  enters the existing road recovery immediately after an unshielded contact with a moving `train` or `line-train`.
+  `trainImpactImpulse` uses relative longitudinal and lateral speed; the 1.2 s pre-reseat phase uses gravity,
+  damped momentum and roll/yaw/pitch; displacement is visual only, so no progress, pickup or control is credited.
+  `requestRaceReset` and `clearSeat` retain the same R seat, fade and touchdown. Reduced motion omits the camera
+  swing and body tumble. Rivals and traffic still use `carryOn` and `stepCarries`, leaving on contact loss or
+  after `PROP_HIT_RESET`; shields and ghost effects keep their existing behavior. A stationary prop is not a
+  moving train crash. Guard: `tests/train-impact-recovery.test.js`, RED on the missing 1.2 s/pitch/roll/impulse
+  stage; `tests/tokyo-train-pass.test.js` and `tests/tokyo-rail-bridge.test.js` cover both train directions.
 - **Relief on the top is flat.** Sleepers, joints and light pools are quads between the deck top and the drive
   surface (`src/tokyo-deck-detail.ts`, two draws, attached with the kit so the warm-up compiles them), never
   geometry a car could meet. Guard: `tests/tokyo-deck-detail.test.js`.
@@ -77,12 +79,12 @@ roof, a bridge, a gantry wide enough to land on.
 - Guard: `tests/tokyo-rail-deck.test.js` (30/60/120 Hz: ceiling from inside, fascia hit, landing and
   driving at the deck height, FLY to 12 m, train crash on the deck only, the open end, no deck in
   Endless, the fallback deck and the passing train on every tier). A new structure adds its row and its case
-  there, RED first. The pass: `tests/tokyo-train-pass.test.js` (the line, the seeded schedule, knock and carry,
-  the reset, carried off the end, no reset into danger, traffic), `tests/tokyo-train-motion.test.js` (race time
+  there, RED first. The pass: `tests/tokyo-train-pass.test.js` (the line, the seeded schedule, knock and impact animation,
+  the reset near the deck end, no reset into danger, traffic), `tests/tokyo-train-motion.test.js` (race time
   only, sorted copy, pause and restart), `tests/tokyo-deck-detail.test.js` (light both ways, off the deck,
   hidden between passes), `tests/tokyo-kit.test.js` (drawn on its parts on and off the deck).
   Confirm on real WebGL frames: on the deck, at the train, under the deck, on the fallback tier
-  (`tests/tokyo-rail-deck-browser.spec.js` crashes into a forward pass, then waits for the carry and the reset).
+  (`tests/tokyo-rail-deck-browser.spec.js` crashes into a forward pass, then waits for the impact animation and the reset).
 - **A structure that comes from streamed data is a `race.roofs` row.** Tokyo's bridged rail lines
   (`tokyoBridgeRoofs()`, `src/tokyo-rail-bridge.ts`, set in `src/race-factory.ts`) use the same roof physics as
   `ROOFS`: `roofAt` falls back to the race's sorted rows. A row's `under` is the drawn underside less the car's
@@ -91,8 +93,7 @@ roof, a bridge, a gantry wide enough to land on.
   get a row.
 - **A train crossing the road is a `drift` prop.** Each drivable line has one `line-train` part with fixed stations
   whose `left`/`right` follow race time (`moveTokyoLineTrains`, called from `movingTokyoTrain`'s `move`); `drift` is
-  its signed lateral speed. `carryOn` holds a knocked car against the leading face (within the .85 m body half
-  width, or the carry ends on the next step and the train hits again), and the carry ends with the shared reset as
-  soon as the car is pushed past the kerb. A car is drawn whenever any of it is on the drawn line, so the part is
-  never solid unseen. Guard: `tests/tokyo-rail-bridge.test.js` (landing, face, underside, carry and reset at
+  its signed lateral speed. The player impact uses that signed speed; for rivals and traffic `carryOn` holds the
+  knocked car against the leading face (within the .85 m body half width), until the carry ends. A car is drawn whenever any of it is on the drawn line, so the part is
+  never solid unseen. Guard: `tests/tokyo-rail-bridge.test.js` (landing, face, underside, impact and reset at
   30/60/120 Hz).

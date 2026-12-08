@@ -3,8 +3,8 @@ import { aiRetention, clearOf, hitProp, knock, knockX, propTouches } from './car
 import { carGap, syncCourseContact } from './course-race-step.ts';
 import { FINISH_IMPACT_RETENTION, isParkedRival, pushFinishedRival } from './finished-rival.js';
 import { recoveryRetention } from './bonus-gates.ts';
-import { ROAD_LIMIT, SCRAPE_RATIO, shortcutPylons } from './game.js';
-import { SHORTCUT_TOLERANCE } from './road-falls.ts';
+import { ROAD_LIMIT, SCRAPE_RATIO, shortcutPylons, requestRaceReset } from './game.js';
+import { SHORTCUT_TOLERANCE, trainImpactImpulse } from './road-falls.ts';
 import { bodiesShareHeight, vehicleContactSize } from './vehicle-contact-size.js';
 import { carryOn } from './prop-carry.ts';
 
@@ -219,8 +219,13 @@ export function resolvePlayerContacts(race, previousDistance, previousX, lateral
     const prop = !car.tokyoShortcut && !car.carry && hitProp(race.props, car, previousDistance, exit?.props.length ? part => exit.props.some(old => samePart(old, part)) : undefined);
     if (prop) {
       const shielded = car.effects.shield > 0; // a shield spends itself on the hit: no knock, so nothing carries the car
-      if (!contact(race, 'barrier', (prop.left + prop.right) / 2, clamp(Math.abs(car.speed - (prop.speed ?? 0)) / 100, 0.25, 1), retention) ||
-        shielded || !carryOn(car, prop)) car.x = clearOf(prop, car.x);
+      const centre = (prop.left + prop.right) / 2, speed = car.speed;
+      const hit = contact(race, 'barrier', centre, clamp((prop.drift ? Math.hypot(speed - (prop.speed ?? 0), prop.drift) : Math.abs(speed - (prop.speed ?? 0))) / 100, 0.25, 1), retention);
+      if (hit && !shielded && (prop.kind === 'train' || prop.kind === 'line-train') && (prop.speed || prop.drift)) {
+        const impulse = trainImpactImpulse(speed, prop.speed ?? 0, prop.drift ?? 0, car.impact.side);
+        if (requestRaceReset(race, impulse)) return;
+      }
+      if (!hit || shielded || !carryOn(car, prop)) car.x = clearOf(prop, car.x);
     }
   } else {
     following.delete(car);

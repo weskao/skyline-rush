@@ -149,7 +149,7 @@ function appRace(seed = 7) {
   return race;
 }
 
-test('(f) a car on the run-on deck meets the passing train through the shared knock and carry, player and traffic alike', () => {
+test('(f) a car on the run-on deck meets the passing train through the shared knock, then player crash or traffic carry', () => {
   const seed = 7, station = TOKYO_RAIL.to + 30, lateral = TOKYO_TRAIN.lateral + tokyoRunOnCentre(station);
   // Player on the run-on deck in the train's path.
   let race = appRace(seed);
@@ -157,7 +157,7 @@ test('(f) a car on the run-on deck meets the passing train through the shared kn
   Object.assign(race.player, { distance: station, x: lateral, altitude: DECK, verticalSpeed: 0, speed: 2, cooldown: 0, collisions: 0 });
   for (let i = 0; i < 30 && !race.player.impact; i++) stepRace(race, {}, DT);
   assert.equal(race.player.impact?.kind, 'barrier', 'the player is hit on the run-on deck');
-  assert.ok(race.player.carry, 'and carried');
+  assert.ok(race.player.recovery?.impact, 'and starts the crash animation');
   assert.equal(race.player.altitude, DECK, 'still on the run-on deck');
   // Traffic placed on the run-on deck: the same knock and carry.
   race = appRace(seed);

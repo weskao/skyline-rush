@@ -1,4 +1,4 @@
-// A moving solid prop (Tokyo's deck train) that hits a car carries it. Shared by the player, rivals and traffic: the
+// A moving solid prop (Tokyo's deck train) that hits a car carries it. Shared by rivals and traffic (and non-train moving props for the player): the
 // hit itself is the ordinary `knock` (player-contacts.js `contact`, car-collisions.js `aiImpacts`); this module only
 // holds the car against the prop's face at the prop's speed while they touch, then ends the carry.
 import { clearOf, propTouches } from './car-collisions.js';

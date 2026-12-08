@@ -175,22 +175,21 @@ test('line trains run on race time only: same seed and time, same place, at TOKY
   assert.equal(car.collisions, 0, 'a car on the road passes under the train');
 });
 
-test('a train crossing its bridge knocks a car on the deck, carries it across and the reset seats it clear on the road', () => {
+test('a crossing train launches the crash in its direction before a safe reset', () => {
   for (const hz of RATES) {
     const bridge = drivable[2], race = fresh(), car = race.player, t = passAt(bridge, 0, bridge.carLength * 1.5);
     race.elapsed = t;
     const dir = Math.sign(tokyoLineTrainCentre(bridge, SEED, t + .1) - tokyoLineTrainCentre(bridge, SEED, t));
     Object.assign(car, { distance: bridge.at, x: 0, altitude: bridge.height, verticalSpeed: 0, speed: 0 });
     let steps = 0;
-    while (!car.carry && steps++ < 3 * hz) stepRace(race, {}, 1 / hz);
-    assert.ok(car.carry, `carried at ${hz} Hz`);
+    while (!car.recovery && steps++ < 3 * hz) stepRace(race, {}, 1 / hz);
+    assert.ok(car.recovery?.impact, `impact at ${hz} Hz`);
     assert.equal(car.collisions, 1);
     assert.equal(car.impact?.kind, 'barrier');
-    stepRace(race, {}, 1 / hz); // the carry first sets the car against the train's leading face
-    const x0 = car.x;
-    stepRace(race, {}, 1 / hz); stepRace(race, {}, 1 / hz);
-    if (car.carry) assert.ok((car.x - x0) * dir > 0, 'moves across with the train');
-    for (let i = 0; i < (PROP_HIT_RESET + 3) * hz && (car.carry || car.recovery || car.altitude > 0); i++) stepRace(race, {}, 1 / hz);
+    assert.equal(Math.sign(car.recovery.impact.lateral), dir);
+    for (let i = 0; i < hz / 2; i++) stepRace(race, { throttle: true, fly: true }, 1 / hz);
+    assert.equal(car.recovery.reseated, false);
+    for (let i = 0; i < (PROP_HIT_RESET + 3) * hz && car.recovery; i++) stepRace(race, {}, 1 / hz);
     assert.equal(car.altitude, 0, 'reset to the road');
     assert.ok(Math.abs(car.x) <= ROAD_LIMIT);
     assert.equal(car.collisions, 1, 'the reset lands clear: no second hit');

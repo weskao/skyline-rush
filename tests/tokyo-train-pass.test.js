@@ -8,7 +8,7 @@ import { TOKYO_TRAIN_SPEED, tokyoTrainShift, tokyoTrainState } from '../src/toky
 import { PROP_HIT_RESET } from '../src/prop-carry.ts';
 
 // Tokyo's deck train passes through on a seeded race-time schedule (owner, 2026-12-06): it runs the whole line past
-// both deck ends, hits what stands in its path through the shared knock, carries it, and the player is reset as by R.
+// both deck ends, hits what stands in its path through the shared knock, and the player animates then resets as by R.
 // Rules: .claude/rules/drivable-structures.md, .claude/rules/safe-respawn.md.
 const DECK = TOKYO_TRAIN.height, ROAD_EDGE = 11.05, HALF_WIDTH = 1.925, DT = 1 / 60;
 const isTrain = prop => prop.kind === 'train' && prop.bottom === DECK;
@@ -110,63 +110,58 @@ function parked(dir, station = 5090, seed = 7) {
   return race;
 }
 
-test('a car stopped on the deck in the train\'s path is hit through knock and carried at the train\'s speed (b)', () => {
-  for (const dir of [1, -1]) {
-    const race = parked(dir), car = race.player, x = car.x;
-    for (let i = 0; i < 30 && !car.impact; i++) stepRace(race, {}, DT);
-    assert.equal(car.impact?.kind, 'barrier', `hit by a ${dir > 0 ? 'forward' : 'backward'} train`);
-    assert.equal(car.collisions, 1);
-    assert.ok(car.impact.speedLost > 0 && car.speed < 4, 'speed lost through knock');
-    assert.notEqual(car.x, x, 'shoved sideways through knock');
-    assert.ok(car.impact.intensity >= .25, 'strong enough for the impact shake');
-    const from = car.distance;
-    for (let i = 0; i < 30; i++) stepRace(race, {}, DT);
-    assert.ok(Math.abs(car.distance - from - dir * TOKYO_TRAIN_SPEED * 30 * DT) < 1, `carried ${(car.distance - from).toFixed(1)} m with the train`);
-    assert.equal(car.altitude, DECK, 'still on the deck while carried');
-    assert.equal(car.collisions, 1, 'one hit, not one per frame');
-  }
-});
-
-test('the automatic reset follows the hit after PROP_HIT_RESET and behaves as R (c)', () => {
-  assert.ok(PROP_HIT_RESET >= 1 && PROP_HIT_RESET <= 1.5);
+test('a moving train knocks the player into a visible crash, then uses the R reset (both directions)', () => {
   for (const dir of [1, -1]) {
     const race = parked(dir), car = race.player;
     for (let i = 0; i < 30 && !car.impact; i++) stepRace(race, {}, DT);
-    let before = null;
-    while (!car.recovery && race.elapsed < car.impact.time + 3) { before = { distance: car.distance, speed: car.speed }; stepRace(race, {}, DT); }
-    assert.ok(car.recovery, 'reset automatically');
-    const after = race.elapsed - car.impact.time;
-    assert.ok(after >= PROP_HIT_RESET - DT && after <= PROP_HIT_RESET + 2 * DT, `reset ${after.toFixed(3)} s after the hit`);
-    assert.equal(car.recovery.reason, 'reset', 'the R reset');
-    assert.ok(car.recovery.seat.distance <= before.distance - 28 + dir * TOKYO_TRAIN_SPEED * DT + 1e-6, 'seated like R, 28 m back');
-    assert.equal(requestRaceReset(race), false, 'one reset at a time, like R');
+    assert.equal(car.impact?.kind, 'barrier');
+    assert.equal(car.collisions, 1);
+    assert.ok(car.recovery?.impact, 'the train starts an impact recovery, not a rigid carry');
+    assert.equal(car.recovery.reason, 'reset');
+    assert.equal(Math.sign(car.recovery.impact.forward), dir);
+    assert.equal(car.recovery.reseated, false);
+    const from = car.distance, at = race.elapsed, falls = car.falls;
+    for (let i = 0; i < 30; i++) stepRace(race, { throttle: true, fly: true, steer: 1 }, DT);
+    assert.equal(car.distance, from, 'no scored travel or control during the crash');
+    assert.equal(car.recovery.reseated, false);
+    assert.equal(requestRaceReset(race), false, 'R cannot interrupt the crash');
+    while (!car.recovery.reseated) stepRace(race, {}, DT);
+    assert.ok(race.elapsed - at >= 1, 'the animation precedes the covered reseat');
+    assert.ok(car.distance <= from - 28, 'uses the same backtrack as R');
     while (car.recovery) stepRace(race, {}, DT);
-    assert.equal(car.altitude, 0, 'landed on the road');
+    assert.equal(car.altitude, 0);
     assert.equal(car.x, 0);
-    assert.ok(!race.props.some(prop => propTouches(prop, car, car.distance)), 'seated clear of every prop');
-    const at = car.distance;
-    stepRace(race, {}, DT);
-    assert.ok(Math.abs(car.distance - at) < 2, 'no longer carried');
+    assert.equal(car.collisions, 1);
+    assert.equal(car.falls, falls);
+    assert.ok(!race.props.some(prop => propTouches(prop, car, car.distance)), 'safe seat');
   }
 });
 
-// The deck end is no longer open: the run-on viaduct carries the deck on (tests/tokyo-run-on.test.js).
-test('a car carried past the deck end rides onto the run-on deck without a drop, then is reset as on the deck (c)', () => {
+test('a high-speed head-on impact sends the player backward and a shield or ghost prevents the crash', () => {
+  const race = parked(-1), car = race.player;
+  car.speed = 60;
+  for (let i = 0; i < 30 && !car.recovery; i++) stepRace(race, {}, DT);
+  assert.ok(car.recovery?.impact);
+  assert.ok(car.recovery.impact.forward < -15, 'head-on relative velocity reverses the car');
+  assert.equal(car.collisions, 1);
+  for (const effect of ['shield', 'ghost']) {
+    const protectedRace = parked(-1), player = protectedRace.player;
+    player.effects[effect] = 5;
+    for (let i = 0; i < 30; i++) stepRace(protectedRace, {}, DT);
+    assert.equal(player.recovery, undefined, effect);
+    assert.equal(player.collisions, 0, effect);
+    if (effect === 'shield') assert.ok(player.shieldBlock, 'shield consumed');
+  }
+});
+
+test('a train impact near the run-on deck joint also recovers to the road', () => {
   const race = parked(1, TOKYO_RAIL.to - 8), car = race.player;
   for (let i = 0; i < 30 && !car.impact; i++) stepRace(race, {}, DT);
-  assert.ok(car.impact);
-  let farthest = car.distance;
-  while (race.elapsed < car.impact.time + 3) {
-    stepRace(race, {}, DT);
-    if (car.recovery) break;
-    assert.equal(car.altitude, DECK, `on the deck at ${car.distance.toFixed(1)} m`);
-    farthest = Math.max(farthest, car.distance);
-  }
-  assert.ok(farthest > TOKYO_RAIL.to, 'carried across the joint onto the run-on deck');
-  assert.equal(car.falls, 0, 'no fall at the joint');
-  assert.equal(car.recovery?.reason, 'reset', 'the R reset, as on the deck');
+  assert.ok(car.recovery?.impact);
   while (car.recovery) stepRace(race, {}, DT);
-  assert.equal(car.altitude, 0, 'back on the road');
+  assert.equal(car.altitude, 0);
+  assert.equal(car.falls, 0);
+  assert.equal(car.collisions, 1);
 });
 
 test('no Tokyo reset lands in danger, across deck positions and race times (d)', () => {

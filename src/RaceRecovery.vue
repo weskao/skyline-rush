@@ -4,5 +4,6 @@
     <span data-i18n="hud.recoveryFall">Off the track</span>
     <span data-i18n="hud.recoveryReturn">Returning to the road</span>
     <span data-i18n="hud.recoveryAssist">Rescue assist · safe road ahead</span>
+    <span data-i18n="hud.recoveryImpact">Train impact</span>
   </div>
 </template>

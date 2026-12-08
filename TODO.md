@@ -1,5 +1,11 @@
 # 東京夜行 — Tokyo Afterdark 3D course
 
+## 東京夜行 · 列車撞擊物理演出與安全重置（2026-12-08）
+
+- [x] 行進中的縱向列車及橫向地鐵撞擊玩家時，先透過共用碰撞計數、音效與撞擊力，進入約 1.2 秒失控演出：依相對速度與方向計算慣性滑移、重力拋起、車體翻滾、偏航與俯仰，沿用天際螺旋的救援鏡頭及淡出；再由 R 共用安全座位重生、落地。手動 R、墜崖、AI 拖行、護盾／幽靈免疫均維持原有行為；不計入額外墜落、里程或道具得分。
+- [x] RED → GREEN：`tests/train-impact-recovery.test.js` 原版缺少撞擊階段；新增 30／60／120 Hz、相對速度、重力與減速、Three.js 車體姿態與減少動態模式。與 `tokyo-train-pass.test.js`、`tokyo-rail-bridge.test.js`、既有重置與安全座位測試驗證；焦點測試 140 項通過、七項原有賽道 CPU 回放重測通過。
+- [ ] 以 `tests/tokyo-rail-deck-browser.spec.js` 驗收實際 WebGL 的列車撞擊階段、車體旋轉及安全重生；桌面與手機直橫向、實體 iPhone 16 Pro、視覺／效能基準及 exact-HEAD CI 待驗證。
+
 ## 東京夜行 · TOK-BUS-01 巴士內部結構及剖面建模（2026-12-08）
 
 以[原始巴士六視角](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png)為外觀基準；[內裝圖像索引](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/README.md)。內裝與引擎外觀以同一個巴士主檔維護，沿用既有車軸、碰撞和交通設定。

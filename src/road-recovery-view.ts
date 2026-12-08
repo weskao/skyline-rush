@@ -16,7 +16,7 @@ export function createRoadRecoveryView(canvas: HTMLCanvasElement) {
       if (overlay && (active || !overlay.hidden)) {
         overlay.hidden = !active;
         if (active) {
-          const stage = active.assisted && active.reseated ? 'assist' : roadFallInProgress(active) ? 'fall' : 'return';
+          const stage = active.assisted && active.reseated ? 'assist' : roadFallInProgress(active) ? (active.impact ? 'impact' : 'fall') : 'return';
           if (overlay.dataset.stage !== stage) overlay.dataset.stage = stage;
           overlay.style.setProperty('--recovery-fade', String(this.cut ? 1 : roadRecoveryFade(active)));
         }
@@ -30,9 +30,14 @@ export function poseRoadRecovery(mesh: Object3D, recovery: RoadRecovery, altitud
   if (graphAltitude !== undefined) mesh.position.y += altitude - graphAltitude;
   if (!roadFallInProgress(recovery) || calm) return;
   const fall = roadFallPose(recovery);
+  mesh.translateX(fall.lateral);
   mesh.translateZ(-fall.forward);
+  // A crash tumbles around the approximate centre of mass, not the tyre contact plane.
+  if (recovery.impact) mesh.translateY(.8);
+  mesh.rotateY(fall.yaw);
   mesh.rotateX(-fall.pitch);
   mesh.rotateZ(fall.roll);
+  if (recovery.impact) mesh.translateY(-.8);
 }
 
 export function frameRoadRecovery(eye: Vector3, look: Vector3, car: Object3D, recovery: RoadRecovery | undefined, altitude: number, calm: boolean): void {
