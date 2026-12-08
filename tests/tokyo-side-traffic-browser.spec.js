@@ -59,10 +59,11 @@ test('Tokyo draws multiple moving and collidable buses and taxis plus fixed road
   await expect.poll(() => page.evaluate(() => !!window.tokyoTraffic.go), { timeout: ciTimeout(40_000) }).toBe(true);
   await page.keyboard.up('ArrowUp');
   const { grid, go } = await page.evaluate(() => window.tokyoTraffic);
-  expect(grid.length).toBeGreaterThan(2);
-  expect(grid[0].countdown).toBe(3);
+  // A slow WebGL frame can consume the remaining wall-clock countdown. Compare the two phase boundaries.
+  const first = grid[0];
+  expect(first?.countdown).toBe(3);
   expect(go.elapsed).toBe(0);
-  expect(go.player).toBe(grid[0].player);
+  expect(go.player).toBe(first.player);
   for (const frame of grid) {
     expect(frame.physical).toEqual(go.physical);
     expect(frame.player).toBe(go.player);
@@ -71,8 +72,9 @@ test('Tokyo draws multiple moving and collidable buses and taxis plus fixed road
   for (const kind of ['bus', 'taxi']) {
     expect(go.physical.filter(([id, , , solid]) => id === `tokyo-${kind}` && solid).length).toBeGreaterThan(1);
     expect(go[kind].length).toBeGreaterThan(0);
+    expect(first[kind].length).toBeGreaterThan(0);
+    expect(first[kind][0]).not.toEqual(go[kind][0]);
   }
-  expect(grid[0].bus[0]).not.toEqual(grid.at(-1).bus[0]);
   expect([...files].sort()).toEqual(['tokyo-bus.glb', 'tokyo-taxi.glb']);
 
   for (const [kind, station, x] of [['bus', 590, -7], ['taxi', 764, 8]]) {

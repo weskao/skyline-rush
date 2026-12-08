@@ -4,8 +4,8 @@
 
 - [x] 驗證倒數與起跑第一幀的列車、背景車流、計時及起跑位置。Chrome WebGL 的 `tokyo-countdown-browser.spec.js` 與 `tokyo-side-traffic-browser.spec.js` 通過；`tokyo-rail-deck.test.js` 保護橋面高度與列車碰撞。
 - [x] 驗證 10 個公開 GLB、路邊停放及車道交通的淨距、模型退回與實際 WebGL。以相同視窗、畫質和測試流程比較街景效能，結果見[效能報告](docs/performance/tokyo-street-models.md)。
-- [ ] 驗收整合分支頂端提交的完整 GitHub CI。
-- [ ] 驗收實體 iPhone 16 Pro 的直向、橫向、GPU 幀時間與長時間熱耗。Xcode 偵測到 USB 手機，但目前無法開啟裝置。
+- [ ] 驗收整合分支頂端提交的完整 GitHub CI。[首次整合 CI](https://github.com/weskao/skyline-rush/actions/runs/48005450753) 的車流規格在軟體 WebGL 只畫出一幀倒數時失敗。已重現 RED，改用倒數首幀和起跑首幀驗證巴士、計程車及列車位移，同時核對實體車流位置與賽時計時。修正後三項相關 WebGL 規格通過，巴士和計程車規格另以 3.4 秒影格停頓重測通過。
+- [ ] 驗收實體 iPhone 16 Pro 的直向、橫向、GPU 幀時間與長時間熱耗。Xcode 已透過網路辨識實機，SafariDriver 回報裝置尚未啟用網頁檢閱器。
 - [x] 修正終點後仍可碰撞、卻未繪出的交通。新瀏覽器測試在 `1a78f6d9` 為 RED，採用既有延伸段座標後為 GREEN。從 9,991 m 接近及越過 10 km 終點時，巴士、計程車及一般車流都能繪出並沿用共用碰撞。
 
 ## 東京夜行 · 街景、細部物件與專屬交通車建模待辦（2026-12-07）
@@ -19,7 +19,7 @@
 - [x] 商店街：依[商店街近景](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street.png)調整拉麵店、蕎麥麵店、居酒屋、閉店鐵捲門、商店街雨棚與巷口的連續性，留出合法行車淨距。
 - [x] 住宅巷口：依[住宅巷弄](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/residential-alley.png)補足日式瓦屋頂、格柵玄關、圍牆、排水、綠植及架空電線；依道路實際地形放置，不把支巷封死。
 - [x] 鐵路高架下與站前：依[車站橋下近景](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/station-underpass.png)精修站梯雨棚、橋墩鋼梁、店面、單車架與販賣機；保留既有列車運動、橋面高度及可行駛碰撞。
-- [ ] 街景材質與光照：依新增雨夜近照校正濕柏油、細微反射、冷暖對比、門窗與燈具；保留既有晴天、夜晚、雨天和各畫質行為。
+- [x] 街景材質與光照：沿用東京濕柏油、反射與冷暖光照配置。對照雨夜近照及 Chrome WebGL，核對 0.70 km 商店街和 4.87 km 站區的預設、白天、黃昏、夜間、雨天與霧天。Low／Medium／High／Ultra 各畫質另有開賽畫面。[場景截圖與效能記錄](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md#in-game-review)。
 
 ### 可重用物件（Modular Props）
 
@@ -27,7 +27,7 @@
 - [x] [街道設施建模圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/street-furniture-kit.png)：日式橫式號誌、行人號誌、護欄、街燈、凸面鏡、巴士站牌與候車亭、電線桿防撞條、單車架、花台；號誌各時刻只顯示合法燈色，不照搬概念圖的同時亮燈。
 - [x] [路面與民生物件建模圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/curb-utility-detail.png)：導盲磚、路緣、排水格柵、人孔蓋、電線桿底座與電箱、販賣機、冷氣室外機及屋台。
 - [x] [屋台攤販特寫](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-yatai.png)：木框、雨棚、深藍暖簾、紅燈籠、櫃檯、凳子、收納櫃與鍋具；遠距離以簡化模型／材質表現。
-- [ ] [街角排水與護欄特寫](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-street-corner.png)：沿道路局部 frame 拼接彎曲路緣、導盲磚、排水槽、護欄固定點、電箱與凸面鏡；不得侵入可行駛道路。現有配置與淨距測試通過，極近距離街角固定件仍待逐項核對。
+- [ ] [街角排水與護欄特寫](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-street-corner.png)：沿道路局部 frame 拼接彎曲路緣、導盲磚、排水槽、護欄固定點、電箱與凸面鏡；不得侵入可行駛道路。已在 High 雨天近景核對接地與淨距，現行共用模型採分段格柵與波形護欄。參考圖的連續排水槽和護欄螺栓細節仍待補齊。
 - [x] 對照並啟用四組既有店面掛件接點、三處住宅巷的室外機與植栽、1.903 km 私巷的電線桿和四條架空線。三組缺漏在舊版為 RED，補件後 180 項場景聚焦測試通過。來源、模型及[改版前後畫面](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md#in-game-review)已登錄。
 - [x] 補上兩側站前十處販賣機、菜單板及盆栽，並以 Blender 重匯出深藍暖簾的關東煮屋台。站前道具沿用共享模型，維持橋面與列車配置。定向測試與[站前雨天、屋台夜間對照](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/street-life-integration/station-oden-details.webp)通過。
 
