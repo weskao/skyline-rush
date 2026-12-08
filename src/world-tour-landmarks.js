@@ -37,6 +37,7 @@ export function makeLandmark(kind, palette = {}) {
     return segment;
   };
   const block=(x,y,z,w,h,d,material='stone')=>add(box,material,x,y,z,w,h,d);
+  const atlasPart=(name, ...args)=>{const mesh=block(...args);mesh.name='atlas-'+name;return mesh;};
   const spire=(x,y,z,r,h,material='roof')=>add(cone,material,x,y,z,r,h,r);
   const orb=(x,y,z,r,material='gold')=>add(sphere,material,x,y,z,r,r,r);
   const column=(x,y,z,r,h,material='stone')=>add(cylinder,material,x,y,z,r,h,r);
@@ -75,6 +76,7 @@ export function makeLandmark(kind, palette = {}) {
     block(0,6,12,9,12,1,'stone');block(0,5,12.7,6,9,.2,'dark');
     column(-7,7,12.5,1,12,'trim');column(7,7,12.5,1,12,'trim');
     block(0,14,12,18,1.6,4,'trim');
+    for(const x of [-43,-31,31,43])atlasPart('parapet',x,30.64,10.7,9,.42,1.15,'trim');
   }else if(kind==='gate'){
     // Taipei Cheng'en Gate: stone lower fortification, central arch,
     // red timber upper guardhouse and multi-tier green tiled roof.
@@ -87,6 +89,7 @@ export function makeLandmark(kind, palette = {}) {
     roof(35,48,24);
     roof(42,35,18);
     orb(0,47,0,1.8);
+    for(const x of [-15,15])for(const y of [3,6,9,12,15])atlasPart('masonry',x,y,7.54,14,.13,.12,'stone');
   }else if(kind==='temple'){
     // A Taiwan temple silhouette: layered glazed eaves, dragon-ridge
     // accents, red entrance posts, painted brackets and lanterns.
@@ -97,6 +100,7 @@ export function makeLandmark(kind, palette = {}) {
     roof(31,32,20);
     for(const x of [-18,18]){orb(x,18,15,2.5,'red');column(x,15,15,.1,3,'gold');}
     for(const x of [-12,12])spire(x,38,0,3,7,'gold');
+    for(const x of [-18,-12,-6,6,12,18])atlasPart('eaves',x,21.45,15.2,1.4,1.1,.75,'gold');
   }else if(kind==='tower'){
     // Tokyo Tower: distinctly tapered orange/white four-legged
     // open lattice with two observation decks and a long antenna.
@@ -143,6 +147,7 @@ export function makeLandmark(kind, palette = {}) {
       orb(Math.cos(a)*22,12+Math.sin(a)*19,12,4.7,'dark');
     }
     block(0,32,12,33,2,2,'gold');
+    for(const x of [-28,-24,24,28])for(const y of [10,17,24])atlasPart('portal',x,y,10.13,3.1,.24,.38,'dark');
   }else if(kind==='mountain'){
     for(const [x,z,r,h] of [[0,0,55,124],[-70,-22,40,102],[65,24,48,118]]){
       spire(x,h/2,z,r,h,'stone');
@@ -157,6 +162,7 @@ export function makeLandmark(kind, palette = {}) {
     column(0,61,0,5,8,'windows');
     spire(0,68,0,10,8,'red');
     orb(0,62,0,3,'gold');
+    for(const x of [-6,6])for(const z of [-5,0,5])atlasPart('balcony',x,58.6,z,.28,1.6,.28,'dark');
   }else if(kind==='bridge'){
     // Two pylons, catenary-inspired cable segments and side stays.
     for(const x of [-34,34])block(x,39,0,5,78,8,'stone');
@@ -190,6 +196,7 @@ export function makeLandmark(kind, palette = {}) {
     for(const x of [-17,17])block(x,14,0,5,28,6,'dark');
     for(const x of [-12,12])for(const y of [8,36])orb(x,y,1,2.2,'gold');
     spire(0,48,0,9,11,'purple');
+    for(const x of [-17,17])for(const y of [6,12,18,24])atlasPart('rib',x,y,3.18,3.9,.42,.54,'dark');
   }
   // Non-copyrighted authored model primitives; no scraped photographs.
   root.userData.landmarkKind=kind;

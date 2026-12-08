@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createScenicWaterfall, updateScenicFlow } from '../scenic-flame.ts';
 import {
   MONSOON_RUINS_COURSE, MONSOON_RUNOUT, sampleMonsoonRoute, monsoonWetContact,
   monsoonTerrainOffset, monsoonTerrainHeight,
@@ -130,6 +131,7 @@ function makeLandmarks(group: THREE.Group, from: number, to: number,
   stone: THREE.Material, dark: THREE.Material, water: THREE.Material,
   flow: THREE.Group, mist: THREE.Group) {
   const inRange = (s: number) => s >= from && s < to;
+  let cascade: THREE.ShaderMaterial | undefined;
   if (inRange(5300)) {
     const root = new THREE.Group();
     root.name = 'monsoon-colossal-guardian-temple';
@@ -165,6 +167,7 @@ function makeLandmarks(group: THREE.Group, from: number, to: number,
     }
   }
   if (inRange(6740)) {
+    cascade = createScenicWaterfall('#69aebd');
     const root = new THREE.Group();
     root.name = 'monsoon-river-gorge-triple-waterfall';
     root.position.copy(location(6740, 115));
@@ -174,7 +177,7 @@ function makeLandmarks(group: THREE.Group, from: number, to: number,
       const x = (i - 1) * 21, height = 24 + i * 10;
       box(root, 'waterfall basalt ledge', [24, 7, 15],
         new THREE.Vector3(x, height + 4, -7), stone);
-      const fall = new THREE.Mesh(new THREE.PlaneGeometry(16, height), water);
+      const fall = new THREE.Mesh(new THREE.PlaneGeometry(16, height), cascade);
       fall.name = 'animated-waterfall-cascade';
       fall.position.copy(root.position).add(new THREE.Vector3(x, height / 2, 2));
       flow.add(fall);
@@ -207,6 +210,7 @@ function makeLandmarks(group: THREE.Group, from: number, to: number,
     box(bridge, 'elevated-bridge-deck', [95, 3, 15],
       new THREE.Vector3(0, -1.5, 0), stone);
   }
+  return cascade;
 }
 function makeVisibleObstacles(group: THREE.Group, from: number, to: number,
   edgeId: MonsoonEdgeId, stone: THREE.Material, bark: THREE.Material) {
@@ -317,8 +321,9 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
   const flow = new THREE.Group(), mist = new THREE.Group(), leaves = new THREE.Group();
   const fernAt: THREE.Vector3[] = [], sway = new THREE.Object3D();
   root.add(flow, mist, leaves);
+  let cascade: THREE.ShaderMaterial | undefined;
   if (edgeId === 'ground') {
-    makeLandmarks(root, from, to, stone, shadow, water, flow, mist);
+    cascade = makeLandmarks(root, from, to, stone, shadow, water, flow, mist);
     // One instanced draw for the chunk's 12 ferns (was 12 meshes + 12 cone geometries).
     // Cone bounds are centred on its origin, so the z-sway never escapes the culling sphere.
     if (quality !== 'low') {
@@ -345,7 +350,6 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
   }
   makeVisibleObstacles(root, from, to, edgeId, stone, bark);
   const animateRain = makeRain(root, from, to, quality);
-  const fallY = flow.children.map(c => c.position.y);
   const mistX = mist.children.map(c => c.position.x);
   let disposed = false;
   function update(timeSeconds: number, reducedMotion = false) {
@@ -360,7 +364,7 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
       });
       ferns.instanceMatrix.needsUpdate = true;
     }
-    flow.children.forEach((fall, i) => { fall.position.y = fallY[i] + (reducedMotion ? 0 : Math.sin(t * 1.8 + i) * .5); });
+    if (cascade) updateScenicFlow(cascade, t, reducedMotion);
     mist.children.forEach((fog, i) => { fog.position.x = mistX[i] + (reducedMotion ? 0 : Math.sin(t * .25 + i) * 2); });
   }
   function dispose() {

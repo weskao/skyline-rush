@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createScenicWaterfall, updateScenicFlow } from '../scenic-flame.ts';
 import {
   SKYFALL_COURSE, SKYFALL_GROUND_PATH, SKYFALL_OBSTACLES,
   getSkyfallEdgeLength, hasSkyfallRoadContact, sampleSkyfallRoad,
@@ -75,8 +76,8 @@ function addFloatingIslands(group: THREE.Group, quality: Tier,
   group.add(rock,grass);
 }
 
-function addLandmarks(group: THREE.Group): THREE.Mesh[] {
-  const waterfalls: THREE.Mesh[] = [];
+function addLandmarks(group: THREE.Group): THREE.ShaderMaterial {
+  const cascade = createScenicWaterfall('#91ddff');
   const stone=new THREE.MeshStandardMaterial({color:0x9aadaf,roughness:1,flatShading:true});
   const glow=new THREE.MeshBasicMaterial({color:0xa7ecff,transparent:true,opacity:.48,depthWrite:false});
   for(const [id,ratio,radius] of [
@@ -93,12 +94,9 @@ function addLandmarks(group: THREE.Group): THREE.Mesh[] {
   }
   for(const [id,ratio] of [['approach',.8],['b-ground',.8],['descent',.64]] as const) {
     const f=sampleSkyfallRoad(id,getSkyfallEdgeLength(id)*ratio);
-    const waterfall=new THREE.Mesh(new THREE.PlaneGeometry(31,205),
-      new THREE.MeshBasicMaterial({color:0x91ddff,transparent:true,opacity:.52,side:THREE.DoubleSide,depthWrite:false}));
+    const waterfall=new THREE.Mesh(new THREE.PlaneGeometry(31,205),cascade);
     waterfall.name='Skyfall hanging waterfall';
     waterfall.position.copy(framePoint(f,125,-95));
-    waterfall.userData.baseY = waterfall.position.y;
-    waterfalls.push(waterfall);
     group.add(waterfall);
   }
   const beamMat=new THREE.MeshBasicMaterial({color:0xe3f6ff,transparent:true,opacity:.10,
@@ -125,7 +123,7 @@ function addLandmarks(group: THREE.Group): THREE.Mesh[] {
     marker.add(ring);
     group.add(marker);
   }
-  return waterfalls;
+  return cascade;
 }
 
 /** Chunk-owned guide strips start on solid landing pavement, never above flight gaps. */
@@ -213,7 +211,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
     color: 0x86c4cf, roughness: .87, side: THREE.DoubleSide,
   });
   const chunks = new Map<string, THREE.Group>();
-  const waterfalls = addLandmarks(group);
+  const cascade = addLandmarks(group);
   const clouds = addCloudOcean(group, quality);
   let disposed = false;
 
@@ -298,13 +296,8 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
     update(seconds: number, reducedMotion = false) {
       if (disposed) return;
       const time = Number.isFinite(seconds) ? seconds : 0;
-      const amplitude = reducedMotion || quality === 'low' ? 0
-        : quality === 'medium' ? 3 : 5;
       clouds.position.x = reducedMotion ? 0 : Math.sin(time * .035) * 18;
-      waterfalls.forEach((waterfall, i) => {
-        waterfall.position.y = Number(waterfall.userData.baseY)
-          + Math.sin(time * .7 + i) * amplitude;
-      });
+      updateScenicFlow(cascade,time,reducedMotion || quality === 'low');
     },
     dispose() {
       if (disposed) return;

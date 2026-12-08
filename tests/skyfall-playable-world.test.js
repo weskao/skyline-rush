@@ -81,12 +81,10 @@ test('Skyfall waterfalls animate deterministically and freeze under Reduced Moti
   assert.ok(waterfall);
   const baseY = waterfall.position.y;
   env.update(20, false);
-  assert.notEqual(waterfall.position.y, baseY);
-  const movedY = waterfall.position.y;
-  env.update(20, false);
-  assert.equal(waterfall.position.y, movedY);
+  assert.equal(waterfall.position.y, baseY, 'the fall remains fixed to the cliff');
+  assert.equal(waterfall.material.uniforms.flowTime.value, 20);
   env.update(20, true);
-  assert.equal(waterfall.position.y, baseY);
+  assert.equal(waterfall.material.uniforms.flowTime.value, 0);
   env.dispose();
 });
 
