@@ -167,6 +167,9 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
   `tests/dialog-art-fallback-browser.spec.js`.
 - Give the tall portrait Home mode label enough line height for both Latin and CJK text inside its
   ellipsis box. `tests/i18n-browser.spec.js` checks clipping before and after changing languages.
+- Check the desktop dial's left edge against rank and time. The map and flight telemetry share the
+  right edge. On notched portrait phones, verify the progress readout both below rank and above
+  the road clearance limit at 360 × 800 in both locales.
 
 
 - **A relay-only Home spec that blocks service workers uses the shared test fixture.** In CI

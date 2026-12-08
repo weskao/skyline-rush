@@ -120,12 +120,11 @@ test('desktop race uses the original live gauge and outcome with a distinct resu
     page.locator('.flight-telemetry').boundingBox(), page.locator('#race-route-map').boundingBox(), page.evaluate(() => innerWidth),
   ]);
   expect(dial.width).toBeGreaterThanOrEqual(236);
-  expect(dial.x).toBeGreaterThanOrEqual(screenWidth * .72);
-  // The approved desktop color cockpit stacks radar, charge, then speed
-  // along the right rail, rather than putting the radar left of the gauge.
+  expect(dial.x).toBeCloseTo(rank.x, -1);
+  expect(dial.x + dial.width).toBeLessThan(screenWidth * .33);
   expect(map.y + map.height + 5).toBeLessThanOrEqual(energy.y);
   expect(energy.y + energy.height + 55).toBeLessThan(dial.y);
-  expect(dial.x + dial.width).toBeLessThanOrEqual(energy.x + energy.width + 1);
+  expect(energy.x + energy.width).toBeCloseTo(map.x + map.width, 0);
   expect(map.x).toBeGreaterThan(screenWidth * .72);
   expect(map.y + map.height).toBeLessThanOrEqual(await page.evaluate(() => innerHeight));
   await page.evaluate(() => {

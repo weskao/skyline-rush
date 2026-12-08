@@ -19,9 +19,9 @@ test('wide Classic gives the real desktop speed dial a round face without replac
   const box = await dial.boundingBox();
   const map = await page.locator('#race-route-map').boundingBox();
   const clock = await page.locator('#race-clock').boundingBox();
-  // The current color cockpit shares the right rail: map, then flight telemetry, then speed.
   const energy = await page.locator('.flight-telemetry').boundingBox();
-  expect(box.x + box.width).toBeCloseTo(map.x + map.width, 0);
+  expect(box.x).toBeCloseTo(clock.x, -1);
+  expect(energy.x + energy.width).toBeCloseTo(map.x + map.width, 0);
   expect(energy.y).toBeGreaterThanOrEqual(map.y + map.height + 5);
   expect(box.y).toBeGreaterThan(energy.y + energy.height + 55);
   expect(box.y).toBeGreaterThan(clock.y + clock.height + 40);
