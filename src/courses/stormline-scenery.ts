@@ -93,9 +93,21 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     geometry.setIndex(indices); geometry.computeVertexNormals();
     const road = new THREE.Mesh(geometry, roadMat); road.name = `stormline:road:${edgeId}`;
     road.receiveShadow = true; group.add(road);
-    for (const points of [...railLines.map(a => [a, railMat] as const), ...glowLines.map(a => [a, ledMat] as const)]) {
-      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(points[0], 3));
-      group.add(new THREE.Line(geo, points[1]));
+    // Pair the kerbs by material. Indexed segments preserve each side's
+    // contour; a single line strip would draw an extra beam across the road.
+    for (const [lines, material, label] of [[railLines,railMat,'rails'],[glowLines,ledMat,'glow']] as const) {
+      const coordinates: number[] = [], chords: number[] = [];
+      for (const line of lines) {
+        const first = coordinates.length / 3;
+        coordinates.push(...line);
+        for (let i=0; i<line.length/3-1; i++) chords.push(first+i,first+i+1);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(coordinates,3));
+      geo.setIndex(chords);
+      const batch = new THREE.LineSegments(geo, material);
+      batch.name = `stormline:kerb-${label}:${edgeId}`;
+      group.add(batch);
     }
     // Fixed-distance dashed lane guide remains readable in rain across arbitrary stream splits.
     // Use the same canonical road frame; these non-solid meshes never enter collision physics.
