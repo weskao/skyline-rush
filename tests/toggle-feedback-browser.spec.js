@@ -183,7 +183,7 @@ for (const [name, width, height, touch] of [['desktop', 1440, 900, false], ['pho
         return [id, { x, y, width, height }];
       }))];
       const apart = (a, b) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
-      const hit = boxes.filter(([, box]) => box.width && !apart(pill, box));
+      const hit = boxes.filter(([, box]) => box.width > 0 && box.height > 0 && !apart(pill, box));
       expect(hit.map(([id]) => id), `${width}x${height} toast ${JSON.stringify(pill)} over ${JSON.stringify(hit)}`).toEqual([]);
       expect(pill.y).toBeGreaterThanOrEqual(0);
       expect(pill.x + pill.width).toBeLessThanOrEqual(width);

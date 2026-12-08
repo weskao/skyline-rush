@@ -39,11 +39,20 @@ const clipped = () => {
   const box = { left: Math.min(c.left, panel.left), right: Math.max(c.right, panel.right), bottom: Math.max(c.bottom, panel.bottom) };
   if (card.dataset.open !== undefined) {
     const actions = document.querySelector('#race-overlay .overlay-actions');
-    if (panel.top < 0 || panel.bottom > innerHeight) misses.push('details off screen');
+    // In the portrait reader, the details scroll under a clipping boundary;
+    // its raw rectangle can extend beyond the reader, but only the painted
+    // intersection can cover an action.
+    const reader = card.closest('#result-reader');
+    const readerRect = reader && getComputedStyle(reader).overflowY === 'auto' ? reader.getBoundingClientRect() : null;
+    const painted = readerRect ? {
+      top: Math.max(panel.top, readerRect.top), bottom: Math.min(panel.bottom, readerRect.bottom),
+      left: Math.max(panel.left, readerRect.left), right: Math.min(panel.right, readerRect.right),
+    } : panel;
+    if (painted.top < 0 || painted.bottom > innerHeight) misses.push('details off screen');
     for (const control of actions.querySelectorAll('.overlay-buttons button:not([hidden])')) {
       const r = control.getBoundingClientRect();
-      if (r.width && r.height && panel.right > r.left + 1 && panel.left < r.right - 1 &&
-        panel.bottom > r.top + 1 && panel.top < r.bottom - 1) misses.push('details cover actions');
+      if (r.width && r.height && painted.right > r.left + 1 && painted.left < r.right - 1 &&
+        painted.bottom > r.top + 1 && painted.top < r.bottom - 1) misses.push('details cover actions');
     }
   }
   for (const node of card.querySelectorAll('h3, p, h4, span, strong, progress')) {
@@ -163,15 +172,26 @@ for (const viewport of [
           const amount = await coins.locator('.wave3-demo-results__points').textContent();
           await expect(coins.locator('.wave3-demo-results__balance-value')).toHaveText(amount.match(/\d+/)[0]);
         }
+      } else if (viewport.width === 390) {
+        // The tall portrait receipt has an inline disclosure, unlike the
+        // short-landscape floating details panel. Verify both actual states.
+        await expect(toggle).toBeVisible();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(reward.locator('.wave3-demo-results__missions')).toBeHidden();
+        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(reward.locator('.wave3-demo-results__missions')).toBeVisible();
       } else await expect(toggle).toBeHidden();
       await expect.poll(() => page.evaluate(clipped), { timeout: ciTimeout(3000) }).toEqual([]);
       // Laptops and tablets in landscape: the card ran past the overlay's bottom edge with no
       // way to scroll to it, which hid the coin row and mission progress.
       await expect.poll(() => page.evaluate(() => {
         const overlay = document.querySelector('#race-overlay');
-        overlay.scrollTop = overlay.scrollHeight;
+        const reader = document.querySelector('#result-reader');
+        const scroll = reader && getComputedStyle(reader).overflowY === 'auto' ? reader : overlay;
+        scroll.scrollTop = scroll.scrollHeight;
         const card = document.querySelector('.wave3-demo-results--earned').getBoundingClientRect();
-        return Math.max(0, Math.round(card.bottom - overlay.getBoundingClientRect().bottom));
+        return Math.max(0, Math.round(card.bottom - scroll.getBoundingClientRect().bottom));
       }), { timeout: ciTimeout(3000) }).toBe(0);
       if (SHOTS) {
         await page.waitForTimeout(1500);

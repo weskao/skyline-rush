@@ -198,7 +198,15 @@ test.describe('touch sprint artwork', () => {
       for (const action of ['nitro', 'boost', 'fly', 'throttle']) {
         const button = touch.locator(`[data-control="${action}"]`);
         const sprint = action === 'nitro' || action === 'boost';
-        await expect(button.locator('svg').first()).toHaveAttribute('viewBox', sprint ? '0 0 28 28' : '0 0 24 24');
+        if (action === 'throttle') {
+          await expect(button.locator('svg').first()).toHaveAttribute('viewBox', '0 0 24 24');
+        } else {
+          const art = button.locator(`[data-art-icon="${action}"] img`);
+          await expect(art).toHaveAttribute('data-loaded', 'true');
+          await expect(art).toBeVisible();
+          await expect(art).toHaveJSProperty('naturalWidth', 66);
+          await expect(art).toHaveJSProperty('naturalHeight', 66);
+        }
         await expect(button).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
         const bezel = await button.evaluate(element => {
           const style = getComputedStyle(element, '::before');

@@ -718,7 +718,11 @@ for (const [name, width, height, hudMode, islandMap] of [
       if (name === 'landscape') {
         await page.locator('#pause-button').click();
         await expect(page.locator('#race-overlay')).toBeVisible();
-        await expect(page.locator('.speed-ticks')).not.toHaveCSS('display', 'block');
+        // Pause retains the shared gauge art behind the overlay, but driving targets
+        // must not take hits away from the visible pause controls.
+        await expect(page.locator('body')).toHaveAttribute('data-phase', 'paused');
+        await expect(page.locator('#resume-button')).toBeInViewport();
+        await page.locator('#resume-button').click({ trial: true });
       }
     });
   });

@@ -1,4 +1,5 @@
 import { toggleSettingsSection } from './helpers/settings-browser.js';
+import { armTiltReading } from './helpers/tilt-browser.js';
 import { test, expect, settled } from './helpers/test.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { ciTimeout } from './helpers/ci.js';
@@ -451,10 +452,14 @@ test.describe('first visit without storage', () => {
 test.describe('granted tilt and rotation', () => {
   test.use({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   test('orientation input advances steering and survives a viewport rotation', async ({page}) => {
+    await page.addInitScript(() => { DeviceOrientationEvent.requestPermission = async () => 'granted'; });
     await page.goto('/');
     await toggleSettingsSection(page, 'driving');
+    await armTiltReading(page, 0);
     await page.locator('[data-controls="mode"][value="tilt"]').check();
+    await expect(page.locator('#tilt-status')).toContainText('ready');
     await expect(page.locator('#touch-controls')).toHaveAttribute('data-steer-mode','tilt');
+    await expect.poll(() => page.evaluate(() => window.tiltWaitingObserved)).toBe(true);
     const tilt = value => page.evaluate(value => {
       clearInterval(window.tutorialTestSensor);
       const send=()=>{
