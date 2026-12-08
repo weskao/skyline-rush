@@ -36,16 +36,24 @@ function bridgeOver(kit, row, item, across) {
 }
 
 /** A raised ground line keeps its deck but opens the shortcut underneath its approach bed. */
-function shortcutSpan(kit, row, item) {
-  if (item.kind !== 'train') return null;
+function shortcutSpan(kit, row, item, shift) {
   const deck = row.height / item.size, [zc, depth] = depthOf(item.kind);
-  const half = 19, soffit = deck - BRIDGE_DEPTH;
+  const half = item.kind === 'train' ? 19 : 13, soffit = deck - BRIDGE_DEPTH;
   const blocked = (lo, hi) => tokyoShortcutBlocksRail(item, [[lo, 0, zc - depth / 2, hi, soffit, zc + depth / 2]]);
-  if (!blocked(-half, half)) return null;
-  const parts = [box(kit, '#626c78', 0, deck - BRIDGE_DEPTH / 2, zc, half * 2, BRIDGE_DEPTH, depth)];
-  let from = -half;
-  for (let x = -half; x <= half; x++) {
-    if (x < half && !blocked(x, x + 1)) continue;
+  if (!blocked(shift - half, shift + half)) return null;
+  const parts = [box(kit, '#626c78', shift, deck - BRIDGE_DEPTH / 2, zc, half * 2, BRIDGE_DEPTH, depth)];
+  if (item.kind === 'rail-viaduct') {
+    for (const pier of kit.build('tokyo', item.kind, 1).children.slice(0, 3)) {
+      pier.position.x += shift;
+      const x = pier.position.x;
+      if (!blocked(x - 1, x + 1)) parts.push(pier);
+    }
+    return parts;
+  }
+  let from = shift - half;
+  for (let i = -half; i <= half; i++) {
+    const x = shift + i;
+    if (i < half && !blocked(x, x + 1)) continue;
     if (x > from) parts.push(box(kit, '#747a81', (from + x) / 2, soffit / 2, zc, x - from, soffit, depth));
     from = x + 1;
   }
@@ -79,17 +87,20 @@ export function tokyoStreamedProp(kit, tokyo, id, item, level, bridged) {
   const model = tokyo?.roadside(item.kind, item.size, level, propParts(item.kind), runOn);
   if (!row) return model ?? kit.build(id, item.kind, item.size);
   const train = new THREE.Group(); train.name = 'Tokyo line train';
-  const clearanceSpan = shortcutSpan(kit, row, item);
+  const clearanceSpan = shortcutSpan(kit, row, item, 0);
   let prop = model, host;
   if (model) {
     // Every span's parked cars leave; the own span's become the one train that runs the whole line.
-    model.children.forEach((span, index) => {
+    model.children.slice().forEach((span, index) => {
       const inner = span.children[0], cars = row.kind === 'train' ? inner.children.slice(1) : inner.children.slice(-1);
       inner.remove(...cars);
       if (index === 0) {
         host = inner; train.add(...cars);
-        if (clearanceSpan) inner.remove(inner.children[0]);
+        if (clearanceSpan) inner.remove(...inner.children);
+        return;
       }
+      const runOnSpan = shortcutSpan(kit, row, item, runOn[index - 1]);
+      if (runOnSpan) { span.removeFromParent(); prop.add(...runOnSpan); }
     });
   } else {
     prop = new THREE.Group(); prop.scale.setScalar(item.size); host = prop;

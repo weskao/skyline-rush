@@ -105,12 +105,12 @@ export function tokyoShortcutBlocksRail(item: Streamed, boxes: readonly LocalBox
 export function tokyoRunOn(item: Streamed): number[] {
   const { away, across } = tokyoRunOnShifts(item);
   if (!away.length) return [];
-  const chunk = Math.floor(item.distance / SCENERY_CHUNK_METRES), fixed = kitIndex(), shortcuts = shortcutIndex();
+  const chunk = Math.floor(item.distance / SCENERY_CHUNK_METRES), fixed = kitIndex();
   const solids = [chunk - 1, chunk, chunk + 1].flatMap(c => c < 0 ? [] : streamedPlan(c))
     .filter(other => other.distance !== item.distance && isSolidProp(other)).map(tokyoPropSlabs);
   const clear = (dx: number) => {
     const slabs = tokyoSpanSlabs(item, dx);
-    return !shortcuts.clash(slabs) && fixed.clash(slabs, owner => rank(owner) > 0) === undefined
+    return fixed.clash(slabs, owner => rank(owner) > 0) === undefined
       && solids.every(other => clashDepth(slabs, other) <= TOKYO_CLASH_TOLERANCE);
   };
   const upTo = (run: number[]) => { const stop = run.findIndex(dx => !clear(dx)); return stop < 0 ? run : run.slice(0, stop); };
