@@ -3,7 +3,7 @@ import { routeLength, sampleRoute } from '../course-route-frame.ts';
 import { PLAYABLE_COURSE_GRAPH as graph, DUNE_TEMPEST_RUNTIME_METADATA as metadata } from './dune-tempest-runtime-adapter.ts';
 
 const TILE = 192, CELL = 8, REACH = 145, VISIBLE_RANGE = 1200;
-type RoadSample = { x: number; y: number; z: number; halfWidth: number; floor?: number; leeBank: number; basin: number };
+type RoadSample = { x: number; y: number; z: number; halfWidth: number; floor?: number; leeBank: number; basin: number; descent: number };
 
 function terrainSamples() {
   const roads = new Map<string, RoadSample[]>();
@@ -32,7 +32,9 @@ function terrainSamples() {
       const leeBank = THREE.MathUtils.smoothstep(metre, 4999, 5200)
         * (1 - THREE.MathUtils.smoothstep(metre, 9660, 9861));
       const basin = THREE.MathUtils.smoothstep(metre, 9861, 10350);
-      list.push({ x, y, z, halfWidth: edge.width / 2, floor, leeBank, basin });
+      const descent = THREE.MathUtils.smoothstep(metre, 3186, 3330)
+        * (1 - THREE.MathUtils.smoothstep(metre, 4820, 4999));
+      list.push({ x, y, z, halfWidth: edge.width / 2, floor, leeBank, basin, descent });
       roads.set(key, list);
       for (let tx = Math.floor((x - REACH) / TILE); tx <= Math.floor((x + REACH) / TILE); tx++) {
         for (let tz = Math.floor((z - REACH) / TILE); tz <= Math.floor((z + REACH) / TILE); tz++) {
@@ -44,9 +46,9 @@ function terrainSamples() {
   return { roads, tiles };
 }
 
-function duneHeight(x: number, z: number, samples: readonly RoadSample[], profile:{ mesa:number }): number {
+function duneHeight(x: number, z: number, samples: readonly RoadSample[], profile:{ mesa:number; sandstone:number }): number {
   let edge = Infinity, ceiling = Infinity, roadY = 8;
-  let chasmDistance = Infinity, chasmFloor = 8, leeBank = 0, basin = 0;
+  let chasmDistance = Infinity, chasmFloor = 8, leeBank = 0, basin = 0, descent = 0;
   for (const point of samples) {
     const distance = Math.hypot(x - point.x, z - point.z);
     if (point.floor !== undefined) {
@@ -62,6 +64,9 @@ function duneHeight(x: number, z: number, samples: readonly RoadSample[], profil
     }
     if (point.basin > 0 && outside < 145) {
       basin = Math.max(basin, point.basin * (1 - THREE.MathUtils.smoothstep(outside, 126, 145)));
+    }
+    if (point.descent > 0 && outside < 142) {
+      descent = Math.max(descent, point.descent * (1 - THREE.MathUtils.smoothstep(outside, 118, 142)));
     }
     if (outside < edge) {
       edge = outside;
@@ -85,7 +90,20 @@ function duneHeight(x: number, z: number, samples: readonly RoadSample[], profil
   // beyond the existing terrain window, including neighbouring race lines.
   const mesa = basin > 0 ? basin * basinRelief(x,z,edge) : 0;
   profile.mesa = mesa * (1 - cut);
-  return Math.min(ceiling, THREE.MathUtils.lerp(sand + ridge + mesa, chasmFloor, cut));
+
+  // Gravel at the toe grades into fractured sandstone shelves. Keeping all
+  // added height behind the existing shoulder also protects nearby race lines.
+  const verge = descent * THREE.MathUtils.smoothstep(edge, 31, 52);
+  let shelf = 0;
+  profile.sandstone = 0;
+  if (verge > 0) {
+    const breakline = Math.sin((x+.54*z)*.027) + .52*Math.sin((x-.93*z)*.041);
+    const step = THREE.MathUtils.smoothstep(breakline,-.34,.55);
+    const face = THREE.MathUtils.smoothstep(edge,54,83);
+    shelf = verge*(4+face*(6+38*step));
+    profile.sandstone = verge*(.24+face*(.40+.36*step))*(1-cut);
+  }
+  return Math.min(ceiling, THREE.MathUtils.lerp(sand + ridge + mesa + shelf, chasmFloor, cut));
 }
 
 function basinRelief(x: number,z: number,outside: number) {
@@ -102,6 +120,13 @@ function basinRockTone(y: number,x: number,z: number,mesa:number) {
   const phase = y*.126 + x*.00021 + z*.00024;
   const seam = 1 - THREE.MathUtils.smoothstep(Math.abs(phase-Math.round(phase)),.035,.19);
   return [1 - cover*(.44-.16*seam), 1 - cover*(.58-.30*seam), 1 + cover*(.04+.63*seam)];
+}
+
+function cutSandstoneTone(y:number,x:number,z:number,cover:number) {
+  const phase = y*.18 + x*.0041 - z*.0025;
+  const layer = .5+.5*Math.sin(phase*2.2);
+  const gravel = .5+.5*Math.sin(x*.329+z*.23)*Math.cos(x*.301-z*.27);
+  return [1-cover*(.12+.15*layer),1-cover*(.42+.19*layer),1-cover*(.36+.32*gravel)];
 }
 
 function leeRelief(x: number, z: number): number {
@@ -126,7 +151,7 @@ export function createDuneTerrain() {
   // Both rock and sand use the same GPU material. Untinted tiles all share
   // one white palette buffer rather than allocating a duplicate per tile.
   const untinted = new THREE.Float32BufferAttribute(new Float32Array((segments+1)**2*3).fill(1),3);
-  const profile = { mesa: 0 };
+  const profile = { mesa: 0, sandstone: 0 };
   for (const key of tiles) {
     const [tx, tz] = key.split(',').map(Number);
     const nearby: RoadSample[] = [];
@@ -142,9 +167,10 @@ export function createDuneTerrain() {
       const tx=x+position.getX(i), tz=z+position.getZ(i);
       const y=duneHeight(tx,tz,nearby,profile);
       position.setY(i,y);
-      if (profile.mesa>4) {
+      if (profile.mesa>4 || profile.sandstone>.01) {
         colors ??= new Float32Array(position.count * 3).fill(1);
-        colors.set(basinRockTone(y,tx,tz,profile.mesa),i*3);
+        colors.set(profile.mesa>4 ? basinRockTone(y,tx,tz,profile.mesa)
+          : cutSandstoneTone(y,tx,tz,profile.sandstone),i*3);
       }
     }
     geometry.setAttribute('color',colors ? new THREE.BufferAttribute(colors,3) : untinted);
