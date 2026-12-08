@@ -14,3 +14,7 @@
 | [closeup-street-corner.png](closeup-street-corner.png) | 街角材質、排水、護欄與交通設施安裝細部 |
 
 原有 [街區圖像索引](../neighborhood-references.md) 與 [專屬車型](../vehicles/README.md) 保留並供交叉參考。實作待辦及驗收狀態以專案根目錄 [TODO.md](../../../../../../TODO.md) 為準。
+
+## 道路標線、交通標誌及實體安全設施
+
+另見[日本道路設施補充圖與全 10 km 路段配置](../road-infrastructure/README.md)，沿用本組美術風格；包含路面標線、交通牌、反光設施及駕駛視角。
