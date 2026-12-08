@@ -104,3 +104,43 @@ test('real GLBs mount all 48 station modules on a bounded surface, switch and di
   assert.ok(!scene.children.includes(layer.root));
   geometry.dispose(); material.dispose();
 });
+
+test('grounded geometry is built only for visited stations and released on leaving the atlas', async () => {
+  const scene = new Scene();
+  let fetches = 0;
+  const cache = createModelCache({baseUrl:'/',retainReleasedModels:()=>true,fetch:async u=>{
+    fetches++;
+    return new Response(await readFile('public'+u));
+  }});
+  const layer = createTrackAtlasScene(scene,{baseUrl:'/',loadCache:async()=>cache});
+  const id='taipei', plans=atlasPlans(id);
+  const update=n=>{
+    const a=plans[n][0];
+    layer.update(id,a.metres,'high',{x:a.x,y:a.y,z:a.z},true);
+  };
+  update(0);
+  for(let i=0;i<200 && !layer.root.visible;i++) { await tick();update(0); }
+  assert.ok(layer.root.visible);
+  assert.equal(layer.root.children.length,4);
+  assert.equal(layer.root.children[3].children.length,0, 'distant kit has no prepared scene geometry');
+  const drawMesh=stage=>{
+    let solid;
+    stage.traverse(o=>{if(o.isMesh&&!solid)solid=o;});
+    return solid;
+  };
+  const first=drawMesh(layer.root.children[0]).geometry;
+  let disposals=0;
+  first.addEventListener('dispose',()=>disposals++);
+  update(3);
+  assert.ok(drawMesh(layer.root.children[3]));
+  update(0);
+  assert.equal(drawMesh(layer.root.children[0]).geometry,first,'same visit reuses merged geometry');
+  layer.update(id,0,'low',{x:0,y:0,z:0},true);
+  assert.equal(disposals,1);
+  update(0);
+  for(let i=0;i<200 && !layer.root.visible;i++) { await tick();update(0); }
+  assert.ok(layer.root.visible);
+  assert.equal(fetches,1,'re-entry uses the parsed GLB cache');
+  assert.equal(layer.root.children[3].children.length,0);
+  layer.dispose();
+});

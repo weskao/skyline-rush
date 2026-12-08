@@ -8,6 +8,9 @@ const tracks = process.argv.slice(2);
 const pick = tracks.length ? tracks : Object.keys(TRACK_DETAIL_STATIONS);
 if (pick.some(id => !Object.hasOwn(TRACK_DETAIL_STATIONS,id))) throw Error('Unknown atlas track');
 const output = process.env.ATLAS_CAPTURE_DIR;
+const spacing = Number(process.env.ATLAS_SWEEP_M ?? 0);
+const sweepOnly = process.env.ATLAS_SWEEP_ONLY === '1';
+if (!Number.isInteger(spacing) || spacing < 0 || (spacing > 0 && spacing < 25) || (sweepOnly && !spacing)) throw Error('Invalid atlas sweep spacing');
 const quality = process.env.ATLAS_QUALITY ?? 'medium';
 const altitude = Number(process.env.ATLAS_ALTITUDE ?? 0);
 const view = process.env.ATLAS_VIEW ?? 'desktop';
@@ -18,7 +21,7 @@ if (!['desktop','portrait','landscape'].includes(view) || !['medium','high'].inc
 if (output) await mkdir(output, { recursive: true });
 const software = process.env.ATLAS_SOFTWARE_WEBGL === '1';
 const launch = process.env.ATLAS_CHROMIUM ? { executablePath: process.env.ATLAS_CHROMIUM } : { channel: 'chrome' };
-const server = await createServer({ server: { host: '127.0.0.1', port: 0 } });
+const server = await createServer({ server: { host: '127.0.0.1', port: 0, watch: null } });
 let browser;
 try {
   await server.listen();
@@ -33,19 +36,22 @@ try {
       await page.goto(server.resolvedUrls.local[0] + 'tests/fixtures/track-atlas-run.html');
       await page.waitForFunction(() => window.atlasReady);
       const rows = [];
-      for (let station = 0; station < 4; station++) {
+      for (let station = 0; !sweepOnly && station < 4; station++) {
         const result = await page.evaluate(args => window.atlasRun(...args), [id, station, quality, altitude]);
         rows.push({ station, ...result });
         if (output && result.mounted) await page.screenshot({ path: join(output, id + '-' + station + '.png') });
       }
-      const report = { id, quality, altitude, view, rows, errors };
+      const sweep = spacing ? await page.evaluate(args => window.atlasSweep(...args), [id, quality, altitude, spacing]) : null;
+      const report = { id, quality, altitude, view, rows, sweep, errors };
       summary.push(report);
       if (output) await writeFile(join(output, id + '.json'), JSON.stringify(report, null, 2));
       console.log(id, JSON.stringify({ mounted: rows.filter(x=>x.mounted).length, framed:rows.filter(x=>x.inFrustum).length,
-        draws:rows.map(row=>row.drawDelta), changes:rows.map(row=>row.changedPixels), occludesPlayer:rows.map(row=>row.playerCenterPixels), player:rows.every(row=>row.player), errors }));
+        draws:rows.map(row=>row.drawDelta), changes:rows.map(row=>row.changedPixels), occludesPlayer:rows.map(row=>row.playerCenterPixels), player:rows.every(row=>row.player), sweep, errors }));
     } finally { await page.close(); }
   }
-  if (summary.some(r=>r.errors.length || r.rows.some(x=>!x.mounted || !x.inFrustum || !x.player || x.drawDelta<0 || x.drawDelta>2))) process.exitCode=1;
+  if (summary.some(r=>r.errors.length || (r.sweep && (!r.sweep.sampled || !r.sweep.atlasFrames || r.sweep.failures.length)) ||
+    r.rows.some(x=>!x.mounted || !x.inFrustum || !x.player || !Number.isFinite(x.drawDelta) ||
+      x.drawDelta<0 || x.drawDelta>2 || !x.changedPixels || x.playerCenterPixels!==0))) process.exitCode=1;
 } finally {
   await browser?.close();
   await server.close();

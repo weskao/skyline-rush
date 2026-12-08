@@ -5,7 +5,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { createWorld } from '../../src/world.js';
 import { createRace } from '../../src/game.js';
 import { atlasPlans } from '../../src/track-atlas-placement.ts';
-import { routeLength } from '../../src/course-route-frame.ts';
+import { edgeOf, routeLength } from '../../src/course-route-frame.ts';
 import { placeCourseCar } from '../../src/course-race.ts';
 import { projectCourseItems } from '../../src/course-items.ts';
 
@@ -43,32 +43,112 @@ function imageComparison(actor) {
  }
  return {changedPixels,playerCenterPixels};
 }
-window.atlasRun=async (id,station,quality='medium',altitude=0)=>{
+function prepareRace(id,quality) {
   world.configureVFX({quality,enabled:true,bloom:0});
   if (!race || race.trackId!==id) {
     race=createRace(id, { mode:'classic' });
     race.phase='racing';
   }
+}
+function poseAt(s, altitude, branch) {
+  const t=race.course;
+  Object.assign(race.player,{distance:s,x:0,speed:25,altitude,miniBoost:0});
+  race.elapsed=s/45;
+  if(t) {
+    if (branch) {
+      placeCourseCar(t,'YOU',branch.edge,branch.local,race.player);
+      projectCourseItems(race);
+      return;
+    }
+    let d=s;
+    const g=t.spec.graph;
+    for(const edge of g.groundRoute) {
+      const length=routeLength(g,edge);
+      if(d<=length||edge===g.groundRoute.at(-1)){
+        placeCourseCar(t,'YOU',edge,d,race.player);projectCourseItems(race);break;
+      }
+      d-=length;
+    }
+  }
+}
+window.atlasSweep=async(id, quality, altitude, spacing)=>{
+  prepareRace(id,quality);
+  const plans=atlasPlans(id);
+  const first=plans[0][0].metres;
+  poseAt(first,altitude);
+  // Racing deliberately does not block on scenery downloads; give the test's
+  // initial pose time to load the same asynchronous kit players would pass.
+  for(let n=0;n<24;n++){
+    world.render(race,1/60,2,{throttle:true});
+    if (graph?.getObjectByName('Track atlas landmark detail')?.children.length===4) break;
+    await new Promise(r=>setTimeout(r,18));
+  }
+  const samples=new Set([0,Math.max(0,race.length-10)]);
+  for (const anchors of plans) {
+    const station=anchors[0]?.metres;
+    if (station!==undefined) samples.add(Math.max(0,station-70));
+  }
+  for(let s=0;s<race.length;s+=spacing)samples.add(s);
+  for(const section of race.sections) for(const s of [section.from-1,section.to+1]) {
+    if(s>=0&&s<race.length)samples.add(s);
+  }
+  const groundSamples=[...samples].sort((a,b)=>a-b)
+    .filter(s=>altitude || !race.sections.some(x=>x.type==='gap'&&s>=x.from&&s<=x.to))
+    .map(s=>({s,branch:null}));
+  const branchSamples=[];
+  const g=race.course?.spec.graph;
+  if(g && altitude>0){
+    const starts=new Map();
+    let metres=0;
+    for(const id of g.groundRoute){
+      const {from}=edgeOf(g,id);
+      starts.set(from,metres);
+      metres+=routeLength(g,id);
+    }
+    for(const edge of g.edges.filter(edge=>edge.mode==='flight')){
+      const start=starts.get(edge.from);
+      if(start===undefined)continue;
+      const length=routeLength(g,edge.id);
+      for(const fraction of [.12,.5,.88]){
+        const local=length*fraction;
+        branchSamples.push({s:start+local,branch:{edge:edge.id,local}});
+      }
+    }
+  }
+  const seenStations=new Set();
+  const checks={sampled:0,branches:branchSamples.length,inCamera:0,atlasFrames:0,centerBlocked:0,callsMax:0,failures:[]};
+  for(const {s,branch} of [...groundSamples,...branchSamples]){
+    const location=branch?{s,edge:branch.edge,local:branch.local}:{s};
+    poseAt(s,altitude,branch);
+    world.resetRaceCamera();
+    let frame;
+    for(let i=0;i<3;i++)frame=world.render(race,1/60,2,{throttle:true});
+    checks.sampled++;
+    const player=world.inspectShowcase()[0];
+    if(player.visible&&Number.isFinite(player.x)&&Number.isFinite(player.y)&&Math.abs(player.x)<1&&Math.abs(player.y)<1&&Math.abs(player.z)<1)checks.inCamera++;
+    else checks.failures.push({...location,reason:'invalid or off-screen car projection'});
+    const stage=graph?.getObjectByName('Track atlas landmark detail');
+    if(stage?.visible&&frame!==false){
+      checks.atlasFrames++;
+      const kit=stage.children.find(node=>node.visible);
+      if(kit)seenStations.add(kit.name);
+      const diffusion=imageComparison(player);
+      if(diffusion.playerCenterPixels>0){checks.centerBlocked++;checks.failures.push({...location,reason:'atlas stage changed player-center pixels',pixels:diffusion.playerCenterPixels});}
+    }
+    checks.callsMax=Math.max(checks.callsMax,world.inspectRenderLoad().drawCalls);
+    if(checks.sampled%8===0)await new Promise(r=>setTimeout(r,16));
+  }
+  return {...checks,seenStations:[...seenStations].sort()};
+};
+window.atlasRun=async (id,station,quality='medium',altitude=0)=>{
+  prepareRace(id,quality);
   const candidates=atlasPlans(id)[station];
   const offsets=[...new Set(candidates.map(o=>o.metres))];
   let best=null;
   const angles = offsets.flatMap(target=>[55,85,37,110,22,145].map(lead=>({target,lead})));
   for (const {target,lead} of angles) {
     const s=Math.max(0,target-lead);
-    const t=race.course;
-    Object.assign(race.player,{distance:s,x:0,speed:25,altitude,miniBoost:0});
-    race.elapsed=s/45;
-    if(t) {
-      let d=s;
-      const g=t.spec.graph;
-      for(const edge of g.groundRoute) {
-        const length=routeLength(g,edge);
-        if(d<=length||edge===g.groundRoute.at(-1)){
-          placeCourseCar(t,'YOU',edge,d,race.player);projectCourseItems(race);break;
-        }
-        d-=length;
-      }
-    }
+    poseAt(s,altitude);
     world.resetRaceCamera();
     for(let frame=0;frame<16;frame++) {
       world.render(race,1/60,2+frame/60,{throttle:true,steer:0});
