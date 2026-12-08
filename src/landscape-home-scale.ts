@@ -13,12 +13,24 @@ type Box = Pick<HTMLElement, 'getBoundingClientRect'>;
 
 // The panel's on-screen box doesn't depend on the scale (its insets are divided by it), so measuring it can't loop.
 export function trackLandscapeHomeScale(intro: Box, tools: Box,
-  root: { style: Pick<CSSStyleDeclaration, 'setProperty'> } = document.documentElement): void {
-  if (typeof ResizeObserver === 'undefined') return; // full size remains the fallback
-  new ResizeObserver(() => {
+  root: { style: Pick<CSSStyleDeclaration, 'setProperty'> } = document.documentElement): () => void {
+  if (typeof ResizeObserver === 'undefined') return () => {}; // full size remains the fallback
+  let previous: number | undefined;
+  let active = true;
+  const observer = new ResizeObserver(() => {
+    if (!active) return;
     const panel = intro.getBoundingClientRect();
     if (!panel.height) return;
     const railRoom = panel.bottom - tools.getBoundingClientRect().bottom - 6;
-    root.style.setProperty('--home-scale', String(landscapeHomeScale({ panelHeight: panel.height, railRoom })));
-  }).observe(intro as Element);
+    const next = landscapeHomeScale({ panelHeight: panel.height, railRoom });
+    if (next === previous) return;
+    previous = next;
+    root.style.setProperty('--home-scale', String(next));
+  });
+  observer.observe(intro as Element);
+  return () => {
+    if (!active) return;
+    active = false;
+    observer.disconnect();
+  };
 }

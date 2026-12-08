@@ -5,6 +5,10 @@ paths:
   - "src/home-arrival.ts"
   - "src/track-chooser.css"
   - "src/wave3-demo-results.css"
+  - "src/result-clearance.css"
+  - "src/result-screen.ts"
+  - "src/RaceOverlay.vue"
+  - "tests/motorsport-result-clearance-browser.spec.js"
   - "src/ReleaseNotesPanel.vue"
   - "src/App.vue"
   - "tests/responsive-browser.spec.js"
@@ -155,3 +159,26 @@ same phone looked fine, so neither proves anything about landscape (fix: `65b73d
 - **Startup track readiness:** restore the last Home course (default first Coast; keep a saved preview's asset version distinct from its unlock state), prepare its current graphics-tier pack through the existing cache/worker before first 3D render and entry, and publish readiness to the same chooser state. A valid pack must never be downloaded again merely to confirm the current selection. Network/verification failure keeps the real startup gate closed with localized Retry; lack of persistent cache capability is a distinct online-only fallback. Never mask the startup gate in production to satisfy test timing.
 
 - **Startup progress never rewinds:** keep one static-gradient segmented rail; no repeating fill sweep, duplicate/older stage animation or auto-reload while the startup gate is active. A new stage starts at its actually rendered fraction, never a smaller milestone; only the successful first frame reaches 100%. Preserve the one-time build refresh on an entered idle Home resume.
+
+- Narrow track cards reserve a separate text area above their independent map and download 44px hit
+  targets. Use card-width container queries, not device width, for compact cards in landscape/fold
+  panes. Keep state badges whole; measure actual text rectangles against both actions, not the
+  horizontal padding alone. Guards: `tests/track-pack-browser.spec.js`,
+  `tests/track-chooser-states-browser.spec.js`.
+
+- **Tall portrait Home disclosure stays usable above the action dock.** The action order is Garage,
+  Progress, Practice, then the full-width Start. Keep keyboard order the same as visual order. While
+  the mode list is expanded, allow its independent scroll region to expose the first mode cards;
+  CSS visibility alone does not mean a card intersects the viewport. Guard this in
+  `tests/motorsport-structural-layout-browser.spec.js`.
+- **The stock mobile cockpit is separate from custom touch coordinates.** Keep the portrait gauge
+  above charge and the roomy landscape gauge at the right perimeter. Very short, tutorial,
+  segmented and custom-layout modes retain their previous clearance; Pause keeps the compact
+  instrument. Validate actual countdown/GO clearance and pointer hits in `tests/responsive-browser.spec.js`.
+
+- **Finished course diagram and portrait action dock own separate space.** The completed-course
+  minimap fits the toolbar's reserved side lane, not beneath the results sheet. In portrait,
+  the real summary, reward and cloud controls scroll in a readable pane above the action
+  dock; no sticky action paints across receipt rows. Restore the original nodes and focus
+  on rotation/split changes. Driving and pause keep their own HUD geometry. Test the actual
+  Google, Retry and reward targets as well as rectangles through the results scroller.

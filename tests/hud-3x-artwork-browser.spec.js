@@ -103,7 +103,7 @@ test('existing NITRO HUD artwork renders over the real meter without changing BO
   await expect(icon).toHaveJSProperty('naturalWidth', 216);
   await expect(page.locator('#nitro-meter')).toHaveAttribute('aria-valuemax', '3');
   // The settings preview also uses .touch-boost; verify the playable control separately.
-  await expect(page.locator('#touch-controls button.touch-boost > svg')).toHaveCount(1);
+  await expect(page.locator('#touch-controls button.touch-boost > [data-art-icon="boost"] img')).toHaveCount(1);
   await expect(page.locator('#controls-panel .controls-preview-keys .touch-boost > svg')).toHaveCount(1);
   await expect(page.locator('#touch-controls button.touch-boost')).toHaveAttribute('data-control', 'boost');
 });
@@ -198,7 +198,15 @@ test.describe('touch sprint artwork', () => {
       for (const action of ['nitro', 'boost', 'fly', 'throttle']) {
         const button = touch.locator(`[data-control="${action}"]`);
         const sprint = action === 'nitro' || action === 'boost';
-        await expect(button.locator('svg').first()).toHaveAttribute('viewBox', sprint ? '0 0 28 28' : '0 0 24 24');
+        if (action === 'throttle') {
+          await expect(button.locator('svg').first()).toHaveAttribute('viewBox', '0 0 24 24');
+        } else {
+          const art = button.locator(`[data-art-icon="${action}"] img`);
+          await expect(art).toHaveAttribute('data-loaded', 'true');
+          await expect(art).toBeVisible();
+          await expect(art).toHaveJSProperty('naturalWidth', 66);
+          await expect(art).toHaveJSProperty('naturalHeight', 66);
+        }
         await expect(button).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
         const bezel = await button.evaluate(element => {
           const style = getComputedStyle(element, '::before');

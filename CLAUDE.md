@@ -26,6 +26,7 @@ exactly. Topics whose work often starts before a scoped file is open:
 | --- | --- |
 | Home / HUD layout, any `(orientation: landscape)` or `max-height` media query | `.claude/rules/orientation-layout.md` (iOS paints portrait and landscape differently; check both) |
 | Home track previews | Frame a signature playable section in the default view, such as the Tokyo Tower approach for Tokyo Afterdark. Verify that the landmark and road are recognizable through the actual Home UI on desktop and in both phone orientations. → Read `.claude/rules/track-showcase.md`. |
+| Cross-device HUD anchors, selection motion, settings rails and result hierarchy | `.claude/rules/cross-device-motorsport-ui.md` |
 | Creating or modifying any course, including its sky, weather, lighting or graphics-tier fallback | `.claude/rules/playable-course-shared-template.md` |
 | Track gaps, minimum jump speed, failed flight, or vehicle resets | `.claude/rules/playable-course-shared-template.md` (gap physics and shared recovery) |
 | A vehicle reset, respawn or recovery seat | `.claude/rules/safe-respawn.md` (every reset lands clear of props, hazards and moving props) |
@@ -38,6 +39,8 @@ exactly. Topics whose work often starts before a scoped file is open:
 | Animated Garage/HUD/Store/VFX art (GIF, sprite sheet) | `.claude/rules/animated-image-production.md`, `.claude/rules/raster-artwork.md` |
 | Garage/Store access in `make *unlocked` | `.claude/rules/unlock-separation.md` |
 | Track teaser JPEGs under `public/track-teasers/` | `.claude/rules/track-teaser-artwork.md` |
+| Button design, hover/press, focus and button borders | `.claude/rules/button-focus-and-surfaces.md` |
+| Mode picker icons or layout; desktop Track Chooser poster derivatives | `.claude/rules/race-gallery-artwork.md` |
 | Dressing a map with trees, rocks, lamps or other props; building, changing or moving any procedurally built 3D model, existing or new | `.claude/rules/prop-reuse.md` (one parametric builder per species, vary per instance first, prove defaults with `scripts/assets/glb_ab.py`) |
 | Blender, GLB/PBR, 3D asset, new car model, rendering quality, a Three.js upgrade | `docs/designs/3d-pipeline/phases/README.md` (phase index; new car = `task-7-concept-hero-car.md`), then `.claude/rules/3d-asset-pipeline.md` |
 | Choosing a camera angle, lens, shot timing or light direction for a car or prop (reveal, showroom, title shot); checking a new GLB's silhouette and scale; a turntable or draft MP4 | `.claude/rules/crucible-mcp.md` (study it in Crucible MCP, ship the numbers as data) |
@@ -130,6 +133,40 @@ instanced pools and LOD. Projected size must increase as camera depth decreases 
 fit distant geometry bounds to the active close geometry on creation/model swap. Never change
 simulation collision, reward, respawn or pickup placement to improve readability.
 See `docs/designs/road-pickups/README.md` and the pickup visibility/presentation tests.
+
+## Scroll continuation
+
+Use the shared `data-scroll-cue` on interactive scrollports, not a permanent
+mask or dark panel. The cue follows the actual remaining overflow in each
+direction and clears when all items fit or that edge reaches its end. Keep a
+narrow fade, leave the visible part of the next item recognizable, retain native
+wheel/touch/keyboard/scrollbar behavior, and never cover keyboard focus. Use
+`data-scroll-cue="overlay"` for Home's scrollers that contain fixed controls:
+the cosmetic sibling does not create a clipping context or take input. In
+forced colors keep the native scrollbar. Test horizontal and vertical lists,
+content/filter changes, both ends, phone rotation, tablet and folded panes.
+For non-wrapping galleries with previous/next arrows, fade the unavailable
+arrow out at its real content edge and back in when that direction is reachable.
+Reserve its slot so neither arrow nor the layout jumps. While unavailable, remove
+it from pointer and Tab navigation; if it holds focus, move focus to a reachable
+control without changing selection or scrolling the page. Reduced motion,
+Comfort, VFX Off and forced colors use an immediate change. Leave wrapping
+camera, input, and other non-scroll steppers alone.
+See [.claude/rules/scroll-continuation.md](.claude/rules/scroll-continuation.md).
+
+## Race setup hierarchy
+
+Keep full-screen race setup pages in the same visual family: full-width header,
+44 px leading navigation target within safe insets, same text hierarchy and steel
+surface, with completion in the trailing position or the respective action dock.
+Give real descriptions and rules a padded, readable area; don't stretch a brief
+into a mostly empty rail. Position featured artwork titles and icons inside
+their painted card, and preserve each real action, selection and keyboard order.
+Use a single amber selection treatment. An explicit pick can replay a brief edge
+pulse, not a scanning shimmer; focus movement alone does not select a card. A
+resize reveal and programmatic centering share one interruptible scroll motion.
+Focus navigation reveals only what is offscreen; native wheel and touch take over. Use [race gallery artwork rules](.claude/rules/race-gallery-artwork.md)
+and verify long text, touch, forced colors, reduced motion and hinged panes.
 
 ## Branches
 

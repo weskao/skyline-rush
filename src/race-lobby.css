@@ -52,7 +52,7 @@ body[data-phase="ready"] :is(.scene-shade, .topbar),
   scrollbar-width: thin;
   mask-image: none;
 }
-.intro .race-mode-tabs button { flex: 0 0 auto; min-height: 44px; padding-inline: 8px; }
+.intro .race-mode-tabs button:not(.panel-nav-button) { flex: 0 0 auto; min-height: 44px; padding-inline: 8px; }
 .intro .race-mode-heading:has([aria-expanded="true"]) + .race-mode-tabs { flex-wrap: wrap; }
 #lobby-access-note {
   flex-basis: 100%;
@@ -253,8 +253,14 @@ details.performance-notice {
 }
 .lobby-compact .lobby-race-heading .lobby-race-distance { margin: 0; }
 .lobby-race-distance { margin: 0 0 8px; color: #d7edf8; font: 700 13px/1.25 system-ui, sans-serif; }
-.intro .race-mode-tabs button > svg { width: 18px; height: 18px; flex: none; }
-.intro .race-mode-tabs button { display: inline-flex; align-items: center; gap: 5px; }
+.intro .race-mode-tabs button:not(.panel-nav-button) > svg { width: 18px; height: 18px; flex: none; }
+.intro .race-mode-tabs button:not(.panel-nav-button) { display: inline-flex; align-items: center; gap: 5px; }
+/* The selected mode reads as a motorsport instrument, not a second Start CTA. */
+.intro .race-mode-tabs button[aria-pressed="true"] {
+  color: #fff3e8; background: linear-gradient(110deg, #533223, #142b40 72%);
+  border-color: #ffb491; box-shadow: inset 3px 0 #ffb491;
+}
+.intro .race-mode-tabs button[aria-pressed="true"] > svg { color: #ffb491; }
 @media (max-width: 1000px), (max-height: 500px) {
   .lobby-compact .race-mode-heading:has(#lobby-modes-toggle[aria-expanded="false"]) + .race-mode-tabs { display: none; }
   .lobby-compact #mode-description { display: none; }
@@ -401,7 +407,6 @@ body[data-fold-axis] #intro.lobby-compact .lobby-race-heading #intro-title { dis
     margin: 0;
     padding: 5px 2px 0;
     gap: 4px;
-    background: linear-gradient(180deg, #0a182bf2, #091321);
   }
   body:not([data-fold-axis], .airflow-active) .intro .intro-primary { display: contents; }
   .intro .intro-actions #start-button { width: 100%; min-width: 0; max-width: none; height: 46px; }
@@ -535,4 +540,177 @@ body[data-phase="ready"] .toolbar :is(#camera-button, #pause-button) { display: 
   /* Preserve the wallet gap; compact the card itself in track-chooser.css. */
   body:not([data-fold-axis], .airflow-active) #intro.lobby-compact .home-intro-topbar { margin-bottom: 6px; }
   body:not([data-fold-axis], .airflow-active) #intro #race-mode-picker { padding-block: 0; }
+}
+
+/* Secondary Home actions are solid instruments, not a competing primary CTA. */
+body[data-phase="ready"] .intro :is(.history-button, .practice-button) {
+  background: linear-gradient(160deg, #1b3044, #102132);
+  border-color: #53738a; color: #edf7fb; backdrop-filter: none;
+}
+@media (hover: hover) {
+  body[data-phase="ready"] .intro :is(.history-button, .practice-button):hover:not(:disabled) {
+    background: linear-gradient(160deg, #25435a, #162b40); border-color: #96e3ff; color: #fff;
+  }
+}
+/* The full-screen Garage owns the view; visibility alone doesn't cancel CSS animations. */
+#app:has(> #garage-screen[open]) :is(.intro .garage-button, .intro .garage-new-tag, .intro .track-preview),
+#app:has(> #garage-screen[open]) .intro .primary-button::after,
+#app:has(> #garage-screen[open]) .bottomline .build-version.has-update::after,
+#app:has(> #garage-screen[open]) > .speed-streaks > i { animation: none; }
+
+/* Preserve selected-mode feedback when the OS removes gradients and shadows. */
+@media (forced-colors: active) {
+  .intro .race-mode-tabs button[aria-pressed="true"] { border-color: Highlight; color: Highlight; }
+}
+
+/* Tall portrait: a track/mode card pair above the existing shortcut and Start rows.
+   Keep its height budget, real selection state, and the same focus order as the action dock. */
+@media (min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait) {
+  /* Keep the open picker out of the scrolling Home briefing, and out of the
+     way of the native Mode opener and the persistent action dock below it. */
+  body:not([data-fold-axis], .airflow-active) .lobby-compact #race-mode-picker {
+    padding: 0;
+    backdrop-filter: none;
+  }
+  body:not([data-fold-axis], .airflow-active) .lobby-compact .race-mode-heading {
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0;
+  }
+  body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-modes-toggle {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    column-gap: 10px;
+    row-gap: 0;
+    padding-block: 4px;
+    text-align: start;
+  }
+  body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-modes-toggle > svg {
+    grid-row: 1 / span 2;
+    width: 22px;
+    height: 22px;
+  }
+  body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-modes-toggle > span {
+    font-size: 10px;
+    line-height: 1.1;
+  }
+  body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-modes-toggle > strong {
+    grid-column: 2;
+    font-size: 15px;
+    line-height: 1.15;
+  }
+  body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-modes-toggle::after {
+    grid-area: 1 / 3 / span 2;
+  }
+  body:not([data-fold-axis], .airflow-active) .lobby-compact .race-mode-heading:has([aria-expanded="true"]) + #lobby-mode-options {
+    position: fixed;
+    z-index: 4;
+    inset: max(124px, calc(var(--safe-top) + 112px)) max(12px, var(--safe-right)) auto max(12px, var(--safe-left));
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 6px;
+    max-height: min(43dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 420px), var(--portrait-mode-gallery-max, 43dvh));
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 10px;
+    border: 1px solid var(--motorsport-edge);
+    border-radius: 8px;
+    background: var(--motorsport-base, #0c1928);
+  }
+  body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-mode-options button:not(.panel-nav-button) {
+    min-width: 0;
+    justify-content: flex-start;
+    white-space: normal;
+    line-height: 1.15;
+    text-align: start;
+  }
+  body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-mode-options svg { flex: none; }
+  @media (forced-colors: none) {
+    body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-modes-toggle {
+      background: linear-gradient(120deg, #142c43 25%, #233a50 66%, #4e3027);
+      border-inline-start: 3px solid var(--motorsport-telemetry);
+    }
+  }
+}
+
+/* The shortest portrait dock needs room for Track, Mode and both camera
+   arrows above its pinned actions. Keep the account row clear of the brief. */
+@media (max-width: 359px) and (max-height: 699px) and (orientation: portrait) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact {
+    max-height: min(276px, calc(100dvh - var(--lobby-bottom) - 125px));
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #home-mode-preview {
+    top: calc(157px + var(--safe-top));
+    width: min(190px, 60vw);
+    padding-block: 6px;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #home-mode-preview .home-mode-preview__stage { display: none; }
+  /* The duplicated rule text is still in the lobby's Rules section. */
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #home-mode-preview-rules {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    margin: -1px; padding: 0; clip-path: inset(50%); white-space: nowrap;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active):has(#lobby-modes-toggle[aria-expanded="true"]) #home-mode-preview {
+    visibility: hidden;
+  }
+}
+
+/* Short and medium portraits share one scroll region. A heading-only gallery
+   anchored below the Home briefing can place every card behind the action dock. */
+@media (max-width: 359px) and (max-height: 699px) and (orientation: portrait),
+       (width >= 360px) and (width <= 430px) and (height >= 600px) and (height <= 735px) and (orientation: portrait) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact:has(#lobby-modes-toggle[aria-expanded="true"]) {
+    max-height: calc(100dvh - var(--lobby-bottom) - max(112px, calc(var(--safe-top) + 104px)));
+    & .lobby-setup {
+      overflow-anchor: none;
+      background: var(--motorsport-base, #0c1928);
+      border: 1px solid var(--motorsport-edge);
+      border-radius: 8px;
+    }
+    & .lobby-setup > :not(#race-mode-picker), & .race-mode-heading { display: none; }
+    & #lobby-mode-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-content: start;
+      gap: 6px;
+      padding: 5px;
+      overflow: visible;
+    }
+    & #lobby-mode-options > .mode-gallery-heading {
+      position: sticky;
+      top: -4px;
+      z-index: 1;
+      background: var(--motorsport-base, #0c1928);
+    }
+  }
+}
+
+/* On short touch landscapes, open the mode list in the left setup column
+   instead of appending it beneath Track and behind the fixed shortcut row. */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact:has(#lobby-modes-toggle[aria-expanded="true"]) {
+    overflow-anchor: none;
+    scroll-padding-bottom: 52px;
+    & .lobby-setup > :not(#race-mode-picker, #showcase-camera-dock, #daily-card),
+    & .race-mode-heading { display: none; }
+    @media (max-width: 640px) {
+      & .home-intro-topbar { display: none; }
+    }
+    & #race-mode-picker { min-width: 0; overflow: visible; padding-block: 0; }
+    & #lobby-mode-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(115px, 100%), 1fr));
+      gap: 5px;
+      overflow: visible;
+      mask-image: none;
+    }
+    & #lobby-mode-options > .mode-gallery-heading {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--motorsport-base, #0c1928);
+    }
+  }
 }

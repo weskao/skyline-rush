@@ -46,6 +46,36 @@ export const SHOWCASE_BACKS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 20,
 export const previewDistance = (id: string): number => HERO_PREVIEWS[id]?.distance ?? 340;
 export const isCuratedPreview = (id: string): boolean => !!HERO_PREVIEWS[id];
 
+// Crucible views of both selectable cars and the live Coast frustum: a 42° lens
+// with a 6%-of-frame optical shift keeps the whole hero and all three rivals at
+// wide desktop aspect. A centered 38° cut both distant rivals out of the shot.
+export const DESKTOP_HOME_CAMERA = '(min-width: 1200px) and (min-height: 701px) and (min-aspect-ratio: 31/20) and (pointer: fine)';
+// A front three-quarter introduction has its own aim. The old chase, explicit angles,
+// non-Coast tracks and Garage keep their existing rigs.
+export const COAST_HERO_DESKTOP_QUERY = '(min-width: 1360px) and (min-height: 800px) and (min-aspect-ratio: 31/20) and (pointer: fine)';
+export const COAST_HERO_CLOSE_QUERY = '(min-width: 1420px) and (min-height: 880px) and (min-aspect-ratio: 31/20) and (pointer: fine)';
+export const COAST_HERO_PORTRAIT_QUERY = '(min-width: 360px) and (max-width: 480px) and (min-height: 800px) and (orientation: portrait)';
+export const COAST_HERO_POSES = Object.freeze({
+  desktop: Object.freeze({ cameraSide: 7.4, cameraBack: -9.3, cameraHeight: 2.9, lookSide: 1.3, lookAhead: -1, lookHeight: 3.05 }),
+  close: Object.freeze({ cameraSide: 7.4, cameraBack: -5.6, cameraHeight: 2.4, lookSide: 1.5, lookAhead: -1.5, lookHeight: 2.62 }),
+  portrait: Object.freeze({ cameraSide: 5.9, cameraBack: -6.0, cameraHeight: 2.05, lookSide: .15, lookAhead: .1, lookHeight: 2.65 }),
+}) satisfies Readonly<Record<string, CameraPose>>;
+const COAST_HERO_FOV = 42;
+const COAST_HOME_FILM_SCALE = Math.tan(COAST_HERO_FOV * Math.PI / 360);
+export function prepareHomeShowcaseLens(
+  camera: { aspect: number; filmOffset: number; getFilmWidth(): number },
+  desktopCoast: boolean,
+  widescreenHero = false,
+): number {
+  // The static hero gets an extra 10% of frame width toward center, but
+  // the wider road-first Drive view retains its established optical offset.
+  const horizontalShift = widescreenHero ? .32 : .12;
+  // Three.js expresses the optical shift in film millimeters, not frame widths.
+  const shift = desktopCoast ? horizontalShift * COAST_HOME_FILM_SCALE * camera.getFilmWidth() * camera.aspect : 0;
+  if (camera.filmOffset !== shift) camera.filmOffset = shift;
+  return desktopCoast ? COAST_HERO_FOV : 50;
+}
+
 /** Garage home pose buttons: ground / flight display pose and the opened airbrake wing. */
 export interface GaragePose { mode: 'ground' | 'flight'; wing: boolean }
 

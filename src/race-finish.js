@@ -7,6 +7,18 @@ import { stepRivalAttacks } from './item-attacks.ts';
 import { raceCompletion } from './race-objectives.ts';
 import { courseFinished, PLAYER_ID } from './course-race-step.ts';
 
+function routeFinishTime(race, previousDistance, dt) {
+  const elapsed = race.elapsed;
+  if (race.course) {
+    const fraction = race.course.cars.get(PLAYER_ID).finishFraction;
+    return Number.isFinite(fraction) && fraction >= 0 && fraction <= 1 ? elapsed - dt + dt * fraction : elapsed;
+  }
+  const remaining = race.length - previousDistance, travelled = race.player.distance - previousDistance;
+  // Recovery can observe a crossed line without a new sweep. Divide only with
+  // a real crossing interval; NaN would otherwise put the player ahead of everyone.
+  return travelled > 0 && remaining >= 0 && remaining <= travelled ? elapsed - dt + dt * remaining / travelled : elapsed;
+}
+
 // End of stepRace: player completion and the result object. H5: a graph course completes at its FINISH gate
 // crossing, timed by that sweep's node-plane fraction (spec §6); every other track keeps the 1D rule.
 export function finishRace(race, previousDistance, dt) {
@@ -14,8 +26,7 @@ export function finishRace(race, previousDistance, dt) {
   const completion = raceCompletion(race, courseFinished(race, car));
   if (completion.done) {
     const finishTime = race.circuit?.player.finishTime ?? (completion.reason === 'timer' ? race.stuntLimit : completion.reason === 'expired' ? race.elapsed :
-      race.course ? race.elapsed - dt + dt * race.course.cars.get(PLAYER_ID).finishFraction :
-        race.elapsed - dt + dt * (race.length - previousDistance) / (car.distance - previousDistance));
+      routeFinishTime(race, previousDistance, dt));
     const position = 1 + race.rivals.filter(rival => rival.finishTime !== null && rival.finishTime < finishTime).length;
     car.distance = Math.min(car.distance, race.length); // An expired timer must not teleport the car to the finish.
     race.elapsed = finishTime;
@@ -34,11 +45,11 @@ export function finishRace(race, previousDistance, dt) {
   }
 }
 
-export function finishRecoveryFrame(race, dt) {
+export function finishRecoveryFrame(race, dt, previousDistance = race.player.distance) {
   const car = race.player;
   if (race.checkpoint) stepCheckpointRush(race.checkpoint, car.distance, car, dt);
   if (race.styleAttack) scoreStuntAttack(race.styleAttack, car, 0, dt, race.elapsed);
-  finishRaceFrame(race, car.distance, dt, true);
+  finishRaceFrame(race, previousDistance, dt, true);
 }
 
 export function finishRaceFrame(race, previousDistance, dt, recovering = false) {

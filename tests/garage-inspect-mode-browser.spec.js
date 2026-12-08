@@ -10,7 +10,7 @@ test('Garage keeps one title and names the full-screen view as an inspect mode i
     await openGarage(page);
     const screen = page.locator('#garage-screen');
     await expect(page.locator('#garage-title')).toHaveText(title);
-    await expect(page.locator('#garage-studio-open')).toHaveText(open);
+    await expect(page.locator('#garage-studio-open')).toHaveAccessibleName(open);
     await page.locator('#garage-studio-open').click();
     await expect(screen).toHaveAttribute('data-page', 'studio');
     await expect(page.locator('#garage-title')).toHaveText(title);

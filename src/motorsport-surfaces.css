@@ -1,0 +1,623 @@
+/* Shared cockpit and showroom finish: opaque, restrained panels; no new layers or animations. */
+:root {
+  --motorsport-surface: linear-gradient(155deg, #182c40, #0c1928);
+  --motorsport-control: linear-gradient(155deg, #20384b, #122335);
+  --motorsport-warm-selection: linear-gradient(110deg, #483126, #182b3d 76%);
+  --motorsport-cool-selection: linear-gradient(155deg, #244a58, #152c40);
+  --motorsport-edge: #58768b;
+  --motorsport-ink: #edf6fc;
+  --motorsport-muted: #c3d5e3;
+}
+@media (forced-colors: none) {
+  .intro .lobby-picker-toggle,
+  #garage-screen .garage-section-nav button,
+  #garage-screen .garage-layout[data-demo-store] .garage-section-nav button {
+    background: var(--motorsport-control); border-color: var(--motorsport-edge); color: var(--motorsport-ink);
+  }
+  .intro .lobby-race-heading { background: var(--motorsport-surface); border-color: var(--motorsport-edge); }
+  .intro .race-mode-tabs button[aria-pressed="true"] { background: var(--motorsport-warm-selection); }
+  .track-chooser-heading, .track-chooser-footer,
+  #garage-screen .garage-collection { background: var(--motorsport-surface); }
+  .track-chooser .track-select .track-preview::after {
+    background: linear-gradient(180deg, #07111ded 0%, #07111dc4 31%, #07111d38 60%, #07111ded 100%);
+  }
+  #garage-screen .garage-section-nav button[aria-pressed="true"],
+  #garage-screen .garage-layout[data-demo-store] .garage-section-nav button[aria-pressed="true"] {
+    background: var(--motorsport-cool-selection); color: #e3faff; border-color: #85dfed;
+    box-shadow: inset 0 -3px #85dfed;
+  }
+  #garage-screen .garage-collection :is(.paint-options button, .garage-vfx-category .garage-skin-card) {
+    --garage-card-surface: radial-gradient(ellipse at 50% 19%, hsl(var(--card-hue, 195) 60% 36% / .15), transparent 74%), var(--motorsport-surface);
+    --garage-card-border: hsl(var(--card-hue, 195) 32% 44% / .85);
+    border-radius: 8px;
+  }
+  body[data-phase="finished"]:not([data-tutorial]) .race-overlay .result-stats {
+    background: var(--motorsport-surface); border-radius: 8px;
+    box-shadow: inset 0 1px #58768b, inset 0 -1px #344b60;
+  }
+  body[data-phase="finished"]:not([data-tutorial]) .result-stats span { color: var(--motorsport-muted); }
+}
+
+/* Stage 08–14 visual target: real controls and the existing renderer, never concept-image overlays. */
+:root {
+  --motorsport-base: #08121c;
+  --motorsport-panel: #142431;
+  --motorsport-action: #ff8248;
+  --motorsport-telemetry: #6de6f4;
+  --motorsport-warning: #ffce72;
+  --motorsport-focus: #a9f0ff;
+  --motorsport-disabled-ink: #a9bfce;
+  --motorsport-space: 4px;
+  --motorsport-label-size: 12px;
+  --motorsport-title-size: clamp(26px, 3vw, 44px);
+}
+
+/* Desktop Home uses the same controls as compact Home. Masthead and full-width
+   deck frame the live stage; only the left briefing has its own scroll area. */
+@media (min-width: 1200px) and (min-height: 701px) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) {
+    --home-edge-start: max(clamp(24px, 3.2vw, 64px), var(--safe-left));
+    --home-edge-end: max(clamp(24px, 3.2vw, 64px), var(--safe-right));
+    --home-header-height: calc(76px + var(--safe-top));
+    --home-header-brand-slot: 292px;
+    --home-deck-bottom: calc(max(4px, var(--safe-bottom)) + 90px);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #app::before {
+    content: "";
+    position: fixed; inset: 0 0 auto; height: var(--home-header-height);
+    z-index: 1; pointer-events: none;
+    background: #0a1623; border-block-end: 1px solid var(--motorsport-edge);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) .topbar {
+    height: var(--home-header-height);
+    padding: calc(12px + var(--safe-top)) var(--home-edge-end) 12px var(--home-edge-start);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .home-intro-topbar {
+    position: fixed;
+    inset: calc(16px + var(--safe-top)) auto auto calc(var(--home-edge-start) + var(--home-header-brand-slot));
+    width: min(580px, calc(100vw - var(--home-edge-start) - var(--home-edge-end) - 542px));
+    min-height: 44px; margin: 0; gap: 4px 10px;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro .home-intro-topbar .route-label {
+    flex: 0 1 auto; margin: 0;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro .home-intro-topbar .route-label > span { display: none; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact {
+    display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr);
+    bottom: calc(var(--home-deck-bottom) + 106px);
+    max-width: clamp(354px, 28vw, 438px); max-height: none;
+    overflow: visible; mask-image: none; padding: 0; animation: none;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-setup {
+    display: flex; flex-direction: column; align-items: stretch; gap: 8px;
+    min-height: 0; overflow: auto; overscroll-behavior: contain;
+    padding: 4px 8px 12px 4px; scrollbar-width: thin;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-setup > * { flex-shrink: 0; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-wordmark {
+    position: fixed; inset: calc(16px + var(--safe-top)) auto auto var(--home-edge-start);
+    /* The wider fallback wordmark must stay in its own lane even without WebGL. */
+    max-inline-size: calc(var(--home-header-brand-slot) - 12px);
+    font-size: clamp(36px, 3.25vw, 44px); margin: 0;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-race-heading { width: 100%; min-height: 104px; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-race-heading #intro-title {
+    font-size: clamp(26px, 2.12vw, 36px);
+    line-height: 1.22;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: visible;
+  }
+  html[lang="zh-TW"] body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-race-heading #intro-title {
+    font-size: clamp(21px, 1.72vw, 30px);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #race-mode-picker { max-width: none; margin: 0; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; overflow: visible; mask-image: none;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:not(.panel-nav-button) {
+    min-width: 0; min-height: 64px; display: grid; grid-template-rows: 24px auto; align-content: center;
+    justify-content: stretch; justify-items: center; gap: 5px; padding: 7px 5px;
+    white-space: normal; text-wrap: balance; text-align: center; line-height: 1.15; font-size: var(--motorsport-label-size);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:not(.panel-nav-button) > svg { width: 24px; height: 24px; }
+  /* The first three real modes are the lead cards; keeping their DOM order also keeps keyboard order. */
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]) {
+    min-height: 112px; grid-template-rows: 38px auto; align-content: end; gap: 10px; padding: 10px 5px 12px;
+    font-size: clamp(13px, 1.1vw, 16px);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]) > svg {
+    width: 36px; height: 36px;
+  }
+  @media (forced-colors: none) {
+    body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]) {
+      --mode-art-color: #38aac5;
+      background:
+        linear-gradient(to top, #0a1423 21%, #101a2ba6 48%, transparent 75%),
+        repeating-linear-gradient(152deg, transparent 0 16px, #c4eafa21 16px 17px, transparent 17px 30px),
+        radial-gradient(ellipse at 22% 16%, color-mix(in srgb, var(--mode-art-color), #12253b 55%), #12253b 75%);
+    }
+    body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button[data-race-mode="classic"] { --mode-art-color: #82cbe1; }
+    body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button[data-mode-plate="time"] { --mode-art-color: #686ffe; }
+    body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button[data-race-mode="elimination"] { --mode-art-color: #d45063; }
+    body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"])[aria-pressed="true"] { --mode-art-color: var(--motorsport-action); }
+    body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button[aria-pressed="true"] {
+      box-shadow: inset 0 -3px var(--motorsport-action), inset 0 0 0 1px #ff82486b;
+    }
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions {
+    position: fixed; inset: auto var(--home-edge-end) var(--home-deck-bottom) var(--home-edge-start);
+    width: auto; max-width: none; margin: 0;
+    display: grid; grid-template-columns: repeat(3, minmax(106px, 154px)) minmax(0, 1fr) clamp(230px, 24vw, 380px);
+    /* Keep the former border space without painting a shared action backplate. */
+    align-items: center; gap: 8px; padding: 9px;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-primary { display: contents; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact:has(#lobby-access-note:not([hidden])) { bottom: calc(max(4px, var(--safe-bottom)) + 252px); }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions #lobby-access-note { grid-column: 1 / -1; margin: 0; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions #start-button { grid-column: 5; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions #start-button { width: 100%; max-width: none; min-width: 0; height: 58px; margin: 0; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions :is(.garage-button, .history-button, .practice-button) {
+    min-width: 0; min-height: 58px; padding: 6px; margin: 0; justify-content: center; letter-spacing: 0;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro #showcase-camera-dock {
+    right: var(--home-edge-end); bottom: calc(var(--home-deck-bottom) + 92px); backdrop-filter: none;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #home-mode-preview {
+    top: calc(var(--home-header-height) + 30px); right: var(--home-edge-end);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro #daily-card {
+    position: fixed; top: calc(var(--home-header-height) + 205px); right: var(--home-edge-end);
+    width: min(286px, 23vw); max-width: none; margin: 0;
+    background: var(--motorsport-panel); backdrop-filter: var(--motorsport-glass-filter, none);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro .daily-card-copy {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+
+/* A roomy pointer desktop has two distinct views. Keep the collapsed Home car stage clear;
+   opening Mode lifts the same keyboard-ordered controls into a fixed gallery, not a second DOM. */
+@media (min-width: 1200px) and (min-height: 760px) and (pointer: fine) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #race-mode-picker {
+    backdrop-filter: none; /* A backdrop filter would contain and clip the fixed gallery. */
+    background: var(--motorsport-panel);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-heading:has([aria-expanded="false"]) + .race-mode-tabs {
+    display: none;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-heading:has([aria-expanded="true"]) + .race-mode-tabs {
+    position: fixed; z-index: 4;
+    inset: calc(var(--home-header-height) + 28px) var(--home-edge-end) auto max(calc(var(--home-edge-start) + 355px), 31vw);
+    max-height: calc(100dvh - var(--home-header-height) - var(--home-deck-bottom) - 116px);
+    overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+    align-content: start; gap: 10px; padding: clamp(12px, 1.6vw, 25px);
+    background: var(--motorsport-base);
+    border: 1px solid #527189; border-radius: 12px;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]) {
+    min-height: clamp(196px, 25vh, 276px);
+    grid-template-rows: auto auto; align-content: center; gap: 16px; padding: 16px 8px;
+    font-size: clamp(21px, 2vw, 30px);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-tabs button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]) > svg {
+    width: 52px; height: 52px;
+  }
+}
+
+.track-chooser .track-select .track-preview {
+  max-width: 378px; max-height: 136px; margin-inline: auto; animation: none;
+}
+
+
+
+
+/* The original 24 live ticks form a cockpit arc at spacious viewports. No new DOM, draw loop or telemetry source. */
+.speedometer #speed-needle { transform-origin: 100px 100px; }
+@media (min-width: 1200px) and (min-height: 701px),
+       (min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait),
+       (min-width: 761px) and (max-width: 1100px) and (min-height: 850px) and (orientation: portrait) and (pointer: coarse),
+       (pointer: coarse) and (min-width: 1000px) and (max-width: 1400px) and (min-height: 700px) and (orientation: landscape) and (forced-colors: none) {
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speedometer {
+    --motorsport-gauge-radius: 86px;
+    display: grid; grid-template: auto auto / minmax(0, 1fr); align-items: end;
+    width: 200px; flex: 0 0 200px; gap: 0;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-ticks {
+    grid-area: 1 / 1; order: 0; position: relative; display: block;
+    width: 100%; aspect-ratio: 200 / 110; padding: 0; margin: 0;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-dial { height: 100%; }
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-ticks > i {
+    position: absolute; left: 50%; top: 90.909%; width: 5px; height: 11px; translate: -50% -50%;
+    transform: rotate(var(--motorsport-tick-angle)) translateY(calc(-1 * var(--motorsport-gauge-radius)));
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-number {
+    grid-area: 1 / 1; position: relative; z-index: 1; align-self: end; justify-self: center;
+    padding-bottom: 8px; gap: 4px;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-number > strong { font-size: 60px; }
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-caption {
+    grid-area: 2 / 1; justify-self: center; max-width: 100%; text-align: center;
+  }
+}
+@media (min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait) {
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry { gap: 2px; }
+  /* Keep the icon and complete NITRO count on one line in the paused flex rail. */
+  body[data-phase="paused"]:not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry .fuel-stat {
+    min-inline-size: 128px;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speedometer {
+    --motorsport-gauge-radius: clamp(44px, 14vw, 56px);
+    width: clamp(102px, calc(100vw - 270px), 130px); flex: 0 0 auto;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-number { padding-bottom: 5px; }
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-number > strong { font-size: 40px; }
+  body:is([data-phase="racing"], [data-phase="countdown"], [data-phase="paused"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-ticks > i { width: 3px; height: 7px; }
+}
+
+/* The portrait tablet has room for a larger working gauge while the pedals keep their own native dock. */
+@media (min-width: 761px) and (max-width: 1100px) and (min-height: 850px) and (orientation: portrait) and (pointer: coarse) {
+  /* Keep the passive slide cue below the instruments; active feedback follows the driver's thumb. */
+  body:not([data-fold-axis], [data-tutorial], .layout-editing) .touch-pad[data-idle-hint] :is(.pad-ring, .pad-knob) {
+    top: max(0px, calc(50% - max(128px, env(safe-area-inset-bottom, 0px) + 52px)));
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .speedometer {
+    --tablet-dial-width: clamp(156px, 23vw, 200px);
+    --motorsport-gauge-radius: calc(var(--tablet-dial-width) * .43);
+    width: var(--tablet-dial-width); flex-basis: var(--tablet-dial-width);
+  }
+  @media (forced-colors: none) {
+    body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .speedometer:not([data-debuff]) {
+      border-radius: 47% 47% 8px 8px;
+      background: radial-gradient(ellipse 64% 105% at 50% 108%, #101d2de8 36%, #0c203366 70%, transparent 96%);
+    }
+  }
+}
+
+/* Desktop outcome and metrics become separate instruments; compact results keep the proven phone layout. */
+@media (min-width: 1200px) and (min-height: 701px) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) .overlay-summary > h2 { font-size: clamp(64px, 7vw, 100px); line-height: .95; }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #result-stats {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr)); gap: 0;
+  }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #result-stats:not([hidden]) { display: grid; }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #result-stats > div { padding: 12px 8px; border-inline-end: 1px solid var(--motorsport-edge); }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #result-stats > div:last-child { border-inline-end: 0; }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) .overlay-buttons { display: grid; gap: 8px; }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) .overlay-buttons :is(.primary-button, .text-button) { width: 100%; min-width: 0; min-height: 44px; margin: 0; }
+}
+
+/* Shared, opaque controls and strong selection; no blur, animation, raster allocation or event handlers. */
+@media (forced-colors: none) {
+  #intro.lobby-compact #start-button:not(:disabled),
+  #race-overlay .overlay-buttons [data-primary-action]:not(:disabled) {
+    background: linear-gradient(110deg, #ffb486, var(--motorsport-action)); color: var(--motorsport-base);
+  }
+  #intro.lobby-compact #start-button:disabled { color: var(--motorsport-disabled-ink); }
+  #intro.lobby-compact .race-mode-tabs button[aria-pressed="true"] { border-color: var(--motorsport-action); }
+  #intro.lobby-compact :is(button, a):focus-visible, #race-overlay .overlay-buttons button:focus-visible { outline-color: var(--motorsport-focus); }
+  #intro.lobby-compact #lobby-access-note { color: var(--motorsport-warning); }
+  #garage-screen .garage-section-nav button[aria-pressed="true"] { border-color: var(--motorsport-telemetry); }
+}
+
+/* Wide desktop: art leads a browsable gallery; the one real selection/pack brief
+   and action dock stay visible while the list scrolls. Compact/fold layouts stay independent. */
+:is(#track-choose-art, .track-gallery-browse) { display: none; }
+@media (min-width: 1200px) and (min-height: 701px) {
+  body:not([data-fold-axis]) #track-chooser[open] {
+    --track-shelf-limit: 564px;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-heading { grid-area: 1 / 1; padding-inline: max(20px, var(--safe-left)) max(20px, var(--safe-right)); }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select {
+    grid-area: 2 / 1; margin-inline: max(52px, var(--safe-left)) max(52px, var(--safe-right));
+    align-self: center; box-sizing: border-box;
+    height: min(100%, var(--track-shelf-limit));
+    grid-template: minmax(0, 1fr) / none;
+    grid-auto-flow: column; grid-auto-columns: max-content;
+    --track-poster-width: clamp(240px, 19.2vw, 280px);
+    align-content: stretch; gap: 14px; padding: 14px 8px;
+    /* A changing-width live shelf has one scroll owner; prevent browser re-snaps and anchoring jumps. */
+    overflow: auto hidden; overflow-anchor: none;
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-gallery-browse {
+    grid-area: 2 / 1; align-self: center; z-index: 1;
+    display: flex; justify-content: space-between; padding-inline: max(6px, var(--safe-left)) max(6px, var(--safe-right));
+    pointer-events: none;
+  }
+  #track-chooser .track-gallery-browse button {
+    display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+    border: 1px solid currentColor; border-radius: 8px; color: var(--motorsport-ink);
+    background: var(--motorsport-control); pointer-events: auto;
+  }
+  /* Fade out the unavailable arrow in its existing slot; never reflow the shelf. */
+  #track-chooser .track-gallery-browse button[aria-disabled="true"] {
+    opacity: 0; visibility: hidden; pointer-events: none;
+  }
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    body:not(.vfx-comfort, [data-vfx-enabled="false"]) #track-chooser .track-gallery-browse button {
+      transition: opacity 180ms ease-out, visibility 0s;
+    }
+    body:not(.vfx-comfort, [data-vfx-enabled="false"]) #track-chooser .track-gallery-browse button[aria-disabled="true"] {
+      transition-delay: 0s, 180ms;
+    }
+  }
+  #track-chooser .track-gallery-browse svg { width: 24px; height: 24px; stroke-width: 2; }
+  body:not([data-fold-axis]) #track-chooser[open] .track-card-shell { min-height: 0; inline-size: var(--track-poster-width); }
+  body:not([data-fold-axis]) #track-chooser[open] .track-card-select {
+    min-height: 0; border-radius: 12px;
+    grid-template: minmax(0, 1fr) auto auto 44px / minmax(0, 1fr);
+    align-items: start; gap: 5px; padding: 12px;
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-card-select > strong {
+    grid-area: 2 / 1; font-size: clamp(19px, 1.65vw, 24px);
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-card-select > span:last-child {
+    grid-area: 3 / 1; padding-inline-end: 0; font-size: 12px;
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-card-select > .track-route-map {
+    grid-area: 4 / 1; align-self: end;
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-card-select .track-preview {
+    inset: 0; height: auto; max-width: none; max-height: none;
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-footer {
+    grid-area: 3 / 1;
+    grid-template-columns: minmax(0, 1fr) minmax(108px, auto) minmax(136px, 176px) minmax(176px, 220px);
+    align-items: center; gap: 14px;
+    padding: 10px max(20px, var(--safe-right)) max(10px, var(--safe-bottom)) max(20px, var(--safe-left));
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-footer > div {
+    display: grid; grid-template-columns: clamp(96px, 10vw, 144px) 52px minmax(0, 1fr); gap: 10px;
+  }
+  #track-chooser[open] #track-choose-art[src] {
+    display: block; width: 100%; height: 64px; object-fit: cover; border-radius: 7px;
+  }
+  #track-chooser[open] #track-choose-map { grid-column: 2; width: 52px; height: 52px; }
+  #track-chooser[open] .track-chooser-footer > div > div { grid-column: 3; }
+  #track-chooser[open] #track-choose-selection { font-size: clamp(18px, 1.55vw, 24px); line-height: 1.1; }
+  #track-chooser[open] :is(#track-choose-download-all, #track-choose-confirm) { width: 100%; }
+  @media (forced-colors: none) {
+    body:not([data-fold-axis]) #track-chooser[open] .track-select { scrollbar-color: #739bb7 #112335; }
+    body:not([data-fold-axis]) #track-chooser[open] .track-preview::after {
+      background: linear-gradient(0deg, rgb(var(--track-art-shade)) 5%, rgb(var(--track-art-shade) / .91) 24%, rgb(var(--track-art-shade) / .4) 49%, transparent 75%);
+    }
+    body:not([data-fold-axis]) #track-chooser[open] .track-card-select[aria-pressed="true"] {
+      border-color: #ffb27a; box-shadow: inset 0 0 0 2px #ffe3ad78, 0 0 14px #ff8c4888;
+    }
+  }
+}
+
+/* Vehicle-first showroom with a bounded catalog and a separate action dock. Do not change the demo store or fold layout. */
+@media (min-width: 1200px) and (min-height: 701px) {
+  body:not([data-fold-axis]) #garage-screen[data-page] .garage-layout:not([data-demo-catalog], [data-demo-store]) {
+    grid-template-columns: minmax(0, 1fr) clamp(284px, 24vw, 360px); gap: 12px;
+  }
+  body:not([data-fold-axis]) #garage-screen[data-page] .garage-layout:not([data-demo-catalog], [data-demo-store]) .garage-visual {
+    display: grid; grid-template-rows: minmax(0, 1fr); grid-auto-rows: auto; gap: 8px;
+  }
+  body:not([data-fold-axis]) #garage-screen[data-page] .garage-paint-actions {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+  }
+  #garage-screen .garage-paint-actions #garage-status { grid-column: 1 / -1; }
+}
+
+/* Keep NEW and the next-race action visible, but stop their decorative perpetual paint work. */
+#intro.lobby-compact :is(.garage-button, .garage-new-tag),
+#race-overlay .next-button, #race-overlay .next-button::after { animation: none; }
+
+/* Distinguish real outcomes without inventing rewards or replaying a result animation. */
+@media (forced-colors: none) {
+  body[data-phase="finished"]:not([data-tutorial]) #overlay-title[data-outcome="victory"] { color: var(--motorsport-warning); }
+  body[data-phase="finished"]:not([data-tutorial]) #overlay-title[data-outcome="failed"] { color: #ffaaa3; }
+  body[data-phase="finished"]:not([data-tutorial]) #overlay-title[data-outcome="complete"] { color: var(--motorsport-ink); }
+}
+/* Desktop rank and clock are one compact instrument; the map/mode anchors stay unchanged. */
+@media (min-width: 1200px) and (min-height: 701px) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-race-mode="circuit"], [data-tutorial], [data-fold-axis], .layout-editing) .position-stat {
+    display: grid; grid-template-columns: auto auto; column-gap: 12px; align-items: end;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-race-mode="circuit"], [data-tutorial], [data-fold-axis], .layout-editing) .position-stat > :is(.stat-label, .style-score) { grid-column: 1 / -1; }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-race-mode="circuit"], [data-tutorial], [data-fold-axis], .layout-editing) .position-stat > .race-clock { margin: 0; align-self: center; }
+}
+/* Desktop uses the same left/center/right cockpit order as touch: live speed,
+   mode message, charge. Reserve the arc in this row for the full start sequence. */
+@media (pointer: fine) and (min-width: 1200px) and (min-height: 701px) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: auto auto; gap: 8px 0;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry > .speedometer {
+    grid-area: 2 / 1; justify-self: start; width: 240px; --motorsport-gauge-radius: 103px;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry > .mode-indicator {
+    grid-area: 2 / 2; justify-self: center;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry > .flight-telemetry {
+    grid-area: 2 / 3; justify-self: end;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-number > strong { font-size: 72px; }
+}
+/* One gauge instance. Preserve debuff and sprint state colours. */
+@media (forced-colors: none) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], .layout-editing) .speedometer {
+    border-radius: 12px 12px 5px 5px;
+    background: linear-gradient(180deg, #08121cbd, #08121c38);
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], .layout-editing) .speed-dial { stroke-width: 2; }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], .layout-editing) .speed-ticks > i { border-radius: 1px; }
+}
+
+/* One motion scale, already shared by the application's native dialog and phase transitions.
+   Static accents replace repeating, paint-heavy decorations; race warning cues stay untouched. */
+#intro.lobby-compact .primary-button::after,
+.build-version.has-update::after { animation: none; }
+@media (forced-colors: none) {
+  #track-chooser .track-card-select[aria-current="true"]:not([aria-pressed="true"]) { border-style: dashed; }
+  #garage-screen .garage-collection .paint-options button[data-state="locked"] { border-style: dashed; }
+}
+@media (min-width: 1200px) and (min-height: 701px) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) .overlay-buttons .result-links:has(> [data-primary-action]) { display: contents; }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) .overlay-buttons [data-primary-action] { order: -1; }
+}
+/* Tall phones have enough height for the illustrated icon-first secondary navigation.
+   The existing safe-area dock, track/mode controls and fold overrides retain their ownership. */
+@media (min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions :is(.garage-button, .history-button, .practice-button) {
+    display: flex; flex-direction: column; gap: 3px; min-height: 52px;
+    padding: 4px 3px; letter-spacing: 0; font-size: 11px; line-height: 1.1;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .intro-actions #start-button { height: 52px; }
+}
+
+/* Use existing static state labels, meter geometry and real shared thruster charge.
+   BOOST and FLY draw from the same charge pool; never invent a second fuel value. */
+@media (forced-colors: none) {
+  .telemetry .fuel-track { border-radius: 3px; outline: 1px solid var(--motorsport-edge); }
+  .telemetry .nitro-segment { border-radius: 2px; }
+  .telemetry .altitude-stat { border-inline-end: 1px solid var(--motorsport-edge); padding-inline-end: 6px; }
+  :is(#intro, #race-overlay, #garage-screen, #track-chooser) :is(button, a):focus-visible {
+    outline-color: var(--motorsport-focus);
+  }
+  #intro.lobby-compact .intro-actions :is(.history-button, .practice-button),
+  #garage-screen :is(.garage-camera-controls, .garage-mode-controls) button {
+    background: var(--motorsport-control); border-color: var(--motorsport-edge); color: var(--motorsport-ink);
+  }
+  #garage-screen :is(.garage-camera-controls, .garage-mode-controls) button:is([aria-pressed="true"], [aria-checked="true"]) {
+    background: var(--motorsport-cool-selection); border-color: var(--motorsport-telemetry);
+  }
+  #garage-screen .paint-options button[data-state="equipped"] { border-inline-start: 3px solid var(--motorsport-telemetry); }
+  #garage-screen .paint-options button:has(.garage-preview-badge) { border-block-start: 2px solid var(--motorsport-warning); }
+}
+@media (min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait) {
+  /* The fixed 76px account row owns its 44px targets. Do not layer the passive briefing under it. */
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active):has(#intro .home-resource-strip) #home-mode-preview {
+    top: calc(132px + var(--safe-top));
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-setup { gap: 8px; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-race-heading { min-height: 68px; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-modes-toggle { min-height: 48px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speedometer {
+    font-variant-numeric: tabular-nums;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) .speed-caption {
+    letter-spacing: .04em;
+  }
+}
+
+/* Perimeter cockpit: put the same live speed and shared charge instruments in
+   a left-aligned stack on tall phones, and opposing rails on roomy short landscapes.
+   Very short, tutorial, segmented and custom-control layouts keep their slots. */
+@media (min-width: 360px) and (max-width: 600px) and (min-height: 800px) and (orientation: portrait) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .telemetry {
+    flex-direction: column; align-items: center; gap: 6px;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .speedometer {
+    align-self: flex-start;
+    --motorsport-gauge-radius: clamp(59px, 18vw, 74px);
+    width: clamp(140px, 42vw, 176px);
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .speed-number > strong {
+    font-size: 48px;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .flight-telemetry {
+    transform: none;
+  }
+  /* Loading and the 3-2-1/GO sequence reserve the same mid-screen road slot,
+     above the taller cockpit and below the mode rows. */
+  body:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) #countdown { top: 32%; font-size: 82px; }
+  body:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) #countdown[data-step="loading"] { top: 43%; }
+}
+
+/* Competitive Classic's taller charge rail can gain a line as GO clears.
+   Keep the portrait gauge on an independent baseline above the control rail. */
+@media (pointer: coarse) and (360px <= width <= 480px) and (height >= 800px) and (orientation: portrait) {
+  body:is([data-phase="racing"], [data-phase="countdown"])[data-race-mode="classic"][data-hud-mode="competitive"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) #live-speedometer {
+    position: fixed;
+    inset: auto auto calc(316px + max(0px, calc(var(--safe-bottom) - 18px))) max(23px, var(--safe-left));
+    margin: 0;
+  }
+}
+
+/* Give moving hazards a clear center in the tall button-control layout. */
+@media (pointer: coarse) and (min-width: 360px) and (max-width: 480px) and (min-height: 800px) and (orientation: portrait) {
+  body[data-race-mode="gauntlet"]:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)):has(#touch-controls[data-steer-mode="buttons"]) .telemetry {
+    flex-direction: row; align-items: end; gap: 8px;
+    inset-inline: max(12px, var(--safe-left)) max(12px, var(--safe-right));
+    & > .speedometer {
+      width: clamp(112px, 33vw, 144px); min-width: 0;
+      --motorsport-gauge-radius: clamp(47px, 14vw, 62px);
+    }
+    & .speed-number > strong { font-size: clamp(37px, 10.25vw, 46px); }
+    & > .flight-telemetry {
+      display: grid; grid-template-columns: 43px minmax(0, 1fr); gap: 5px;
+      width: min(52%, 205px); box-sizing: border-box; margin: 0; transform: none;
+    }
+    & .fuel-stat { width: auto; min-inline-size: 0; }
+    & .fuel-heading { gap: 3px; }
+    & .fuel-heading > .stat-label { overflow-wrap: anywhere; letter-spacing: .025em; }
+    & .fuel-caption { letter-spacing: .025em; }
+  }
+}
+
+@media (pointer: coarse) and (min-width: 800px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .telemetry {
+    inset-inline: max(20px, var(--safe-left)) max(20px, var(--safe-right));
+    bottom: calc(max(18px, var(--safe-bottom)) + 138px);
+    margin-inline: 0;
+    flex-direction: column; align-items: end; gap: 6px;
+  }
+  /* Keep the countdown and live arc on the same left edge; the right rail owns charge. */
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .speedometer {
+    display: grid; grid-template: auto auto / minmax(0, 1fr); align-items: end;
+    flex: none; width: 116px; gap: 0;
+    position: fixed;
+    inset: auto auto calc(max(12px, var(--safe-bottom)) + 123px) max(20px, var(--safe-left));
+    margin: 0;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .speed-ticks {
+    grid-area: 1 / 1; order: 0; position: relative; display: block;
+    width: 100%; aspect-ratio: 200 / 110; padding: 0; margin: 0;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .speed-dial { height: 100%; }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .speed-ticks > i {
+    position: absolute; left: 50%; top: 90.909%; width: 3px; height: 7px; translate: -50% -50%;
+    transform: rotate(var(--motorsport-tick-angle)) translateY(-48px);
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .speed-number {
+    grid-area: 1 / 1; position: relative; z-index: 1; align-self: end; justify-self: center; padding-bottom: 2px; gap: 4px;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .speed-number > strong { font-size: 40px; }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .flight-telemetry { transform: none; gap: 8px; }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .fuel-stat { width: 140px; }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .fuel-caption { display: none; }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) :is(.fuel-track, .boost-status, .nitro-hud, .nitro-meter) { margin-block: 3px 0; }
+}
+
+@media (forced-colors: none) {
+  @media (min-width: 360px) and (max-width: 600px) and (min-height: 800px) and (orientation: portrait),
+         (pointer: coarse) and (min-width: 800px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) {
+    body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .flight-telemetry {
+      border: 1px solid transparent;
+      padding: 4px 8px;
+    }
+  }
+}
+
+/* Tall desktop reference: individual shortcut plates and a detached Start
+   frame the car. The empty span is showroom space, not a full-width panel. */
+@media (min-width: 1420px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active, :has(#lobby-access-note:not([hidden]))) {
+    --home-deck-bottom: max(52px, calc(var(--safe-bottom) + 40px));
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active, :has(#lobby-access-note:not([hidden]))) #intro.lobby-compact .intro-actions {
+    pointer-events: none;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active, :has(#lobby-access-note:not([hidden]))) #intro.lobby-compact .intro-actions :is(button, a) {
+    pointer-events: auto;
+  }
+}

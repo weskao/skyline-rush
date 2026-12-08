@@ -107,13 +107,22 @@ test('buttons darken on press without shrinking, so a click at the border lands 
   await open(page);
   const button = page.locator('#start-button');
   const box = await button.boundingBox();
+  const idleFilter = await button.evaluate(async node => {
+    // Read the settled idle shadow, not an interpolated Home arrival value.
+    await new Promise(requestAnimationFrame);
+    void getComputedStyle(node).filter;
+    await Promise.all(node.getAnimations()
+      .filter(animation => animation instanceof CSSTransition && animation.transitionProperty === 'filter')
+      .map(animation => animation.finished.catch(() => {})));
+    return getComputedStyle(node).filter;
+  });
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await expect(button).toHaveCSS('filter', 'brightness(0.82)');
+  await expect(button).toHaveCSS('filter', /(?:^| )brightness\(0\.82\)(?: |$)/);
   expect(await button.boundingBox()).toEqual(box);
   await page.mouse.move(1, 1);
   await page.mouse.up();
-  await expect(button).toHaveCSS('filter', 'none');
+  await expect(button).toHaveCSS('filter', idleFilter);
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
   // A shrinking press moved the edge out from under the pointer and sent this click to the container.
   await page.mouse.move(box.x + 2, box.y + box.height / 2);

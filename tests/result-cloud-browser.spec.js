@@ -204,19 +204,27 @@ test.describe('mobile results navigation dock', () => {
     await expect(reveal).toBeHidden();
     await expect(page.locator('.wave3-demo-results--earned')).toBeVisible();
     const overlay = page.locator('#race-overlay');
+    const reader = overlay.locator('#result-reader');
     const primary = overlay.locator('button[data-primary-action]');
     const history = overlay.locator('[data-open-history]');
     const actions = overlay.locator('button[data-primary-action], [data-open-history], #choose-track');
     // Read every hit target in one browser tick, including on a software renderer.
     await expect.poll(() => hitTargets(actions)).toEqual([true, true, true]);
-    await expect(overlay).toHaveJSProperty('scrollTop', 0);
+    await expect(reader).toHaveJSProperty('scrollTop', 0);
     await shot(page, 'mobile-results', 'portrait-402x874');
 
-    await page.mouse.move(190, 440);
+    // A long portrait screen may fit the whole receipt. Shrink to a real
+    // short-phone viewport to exercise actual scroll without padding the contents.
+    await page.setViewportSize({ width: 402, height: 700 });
+    await expect.poll(() => reader.evaluate(node => node.scrollHeight - node.clientHeight)).toBeGreaterThan(0);
+    await expect.poll(() => hitTargets(actions)).toEqual([true, true, true]);
+    // Only the receipt moves; the fullscreen result shell and action dock stay put.
+    await reader.hover();
     await page.mouse.wheel(0, 500);
-    await expect.poll(() => overlay.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
+    await expect.poll(() => reader.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
+    await expect(overlay).toHaveJSProperty('scrollTop', 0);
     await expect.poll(() => hitTargets(actions.or(login(page)))).toEqual([true, true, true, true]);
-    await shot(page, 'mobile-results-scrolled', 'portrait-402x874');
+    await shot(page, 'mobile-results-scrolled', 'portrait-402x700');
     await history.tap();
     await expect(page.locator('#history-tab-races')).toBeFocused();
     await page.keyboard.press('Escape');
@@ -224,7 +232,7 @@ test.describe('mobile results navigation dock', () => {
     await primary.tap();
     await expect(page.locator('body')).toHaveAttribute('data-phase', /countdown|racing/);
     await crossFinishLine(page);
-    await expect(overlay).toHaveJSProperty('scrollTop', 0);
+    await expect(reader).toHaveJSProperty('scrollTop', 0);
   });
 });
 

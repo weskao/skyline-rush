@@ -1,8 +1,30 @@
-import { test, expect, openGarage } from './helpers/test.js';
+import { test, expect, gotoHome, openGarage } from './helpers/test.js';
 import { openGarageSection } from './helpers/garage-browser.js';
 import { PAINTS } from '../src/appearance.ts';
 
 const paintCount = Object.keys(PAINTS).length;
+
+test('Home defers paint downloads and only animated art observes visibility', async ({ page }) => {
+  const paints = [];
+  page.on('request', request => {
+    if (request.url().includes('/paint-cards/')) paints.push(request.url());
+  });
+  await page.addInitScript(() => {
+    window.staticArtObserved = 0;
+    const observe = IntersectionObserver.prototype.observe;
+    IntersectionObserver.prototype.observe = function (target) {
+      if (target.matches('.artwork-img:not([data-animated-src])')) window.staticArtObserved++;
+      return observe.call(this, target);
+    };
+  });
+  await gotoHome(page);
+  expect({ paints: paints.length, observers: await page.evaluate(() => window.staticArtObserved) })
+    .toEqual({ paints: 0, observers: 0 });
+  await openGarage(page);
+  await openGarageSection(page, 'paints');
+  await expect.poll(() => page.locator('.garage-paint-image').first().evaluate(img => img.naturalWidth)).toBe(960);
+  expect(paints.length).toBeGreaterThan(0);
+});
 
 // pnpm run test:browser builds trial by default. For a locked dist, set the mode explicitly.
 const trial = [undefined, 'trial'].includes(process.env.GARAGE_VFX_RELEASE_MODE);

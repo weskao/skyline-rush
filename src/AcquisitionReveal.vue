@@ -172,7 +172,7 @@ function continueGame(): void {
 
 <template>
   <Teleport to="body">
-    <dialog id="acquisition-reveal" ref="dialog" class="acquisition-reveal" :aria-label="copy.title"
+    <dialog id="acquisition-reveal" ref="dialog" class="acquisition-reveal" data-scroll-cue :aria-label="copy.title"
       aria-describedby="acquisition-name" @cancel.prevent="continueGame">
       <template v-if="item && active">
         <section :key="active.id + ':' + selected" class="acquisition-hero" :data-kind="item.kind"
@@ -191,14 +191,14 @@ function continueGame(): void {
             </div>
             <div class="acquisition-scan"></div>
           </div>
-          <div class="acquisition-copy">
+          <div class="acquisition-copy" data-scroll-cue>
             <p class="acquisition-status"><i></i>{{ copy[item.status] }}<span>{{ copy[item.kind] }}</span></p>
             <h2 id="acquisition-name" aria-live="polite"><b v-if="quantity">{{ quantity + ' ' }}</b>{{ item.name[locale] }}</h2>
             <p v-if="item.description" class="acquisition-detail">{{ item.description[locale] }}</p>
             <p v-if="item.scope === 'demo'" class="acquisition-scope">{{ copy.demo }}</p>
           </div>
         </section>
-        <footer class="acquisition-footer">
+        <footer class="acquisition-footer" data-scroll-cue>
           <div v-if="active.items.length > 1" class="acquisition-rewards" role="group" :aria-label="copy.rewards">
             <button v-for="(reward, index) in active.items" :key="reward.kind + ':' + reward.id" type="button"
               :aria-pressed="index === selected" :aria-label="reward.name[locale]"

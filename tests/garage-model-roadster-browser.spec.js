@@ -1,5 +1,5 @@
 import { captureHooks, test } from './helpers/gameplay-browser.js';
-import { openGarageSection } from './helpers/garage-browser.js';
+import { openGarageSection, useGarageRoadView } from './helpers/garage-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { expect } from '@playwright/test';
 import { chooseGarageAngle } from './helpers/garage-angle.js';
@@ -45,6 +45,7 @@ const attach = async (page, name) => {
 test('Garage Home shows the Roadster GLB; wheels, wing, flight and paint follow the procedural car', async ({ page, gameplayURL }) => {
   const { requests, errors } = await prepare(page, gameplayURL);
   await page.locator('#garage-button').click();
+  await useGarageRoadView(page);
   await expect(world(page)).toHaveAttribute('data-garage-model', 'model', { timeout: ciTimeout(20000) });
   expect(requests).toHaveLength(1); // settled: model state polled above
   await expect.poll(() => pair(page, 'wheel_fl', 'wheel')).toEqual(expect.objectContaining({ glb: expect.any(Array) }));

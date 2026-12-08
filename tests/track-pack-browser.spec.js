@@ -114,9 +114,21 @@ test('update and retry states use the refresh glyph, not the download glyph', as
   await page.locator('#lobby-tracks-toggle').click();
   const action = page.locator('#lobby-track-options [data-pack-for="neon"]');
   await expect(action).toBeVisible({ timeout: ciTimeout(12000) });
-  await action.evaluate(node => { node.dataset.packState = 'update'; });
-  await expect.poll(() => action.locator('.track-pack-update-glyph').evaluate(node => getComputedStyle(node).display)).toBe('block');
-  await expect.poll(() => action.locator('.track-pack-download-glyph').evaluate(node => getComputedStyle(node).display)).toBe('none');
+  // This card renders the WebP sprite, not the legacy SVG (except its
+  // progress ring). Sample each state in one tick so an async repaint cannot
+  // reset the fixture between setting a state and observing its artwork.
+  const frames = await action.evaluate(node => {
+    const original = node.dataset.packState;
+    try {
+      return ['missing', 'update', 'error'].map(state => {
+        node.dataset.packState = state;
+        const rendered = getComputedStyle(node, '::before');
+        return { visible: rendered.display !== 'none', image: rendered.backgroundImage, pos: rendered.backgroundPosition };
+      });
+    } finally { node.dataset.packState = original; }
+  });
+  expect(frames.map(frame => [frame.visible, frame.pos])).toEqual([[true, '0% 0%'], [true, '0% 100%'], [true, '0% 100%']]);
+  for (const frame of frames) expect(await usesTrackPackAtlas(page, frame.image)).toBe(true);
 });
 
 test('old downloaded map opens mandatory update dialog and cannot enter until updated', async ({ page }) => {
@@ -125,6 +137,7 @@ test('old downloaded map opens mandatory update dialog and cannot enter until up
   await page.locator('#startup-enter').click();
   await waitForHome(page);
   await page.evaluate(async () => {
+    await caches.delete('skyline-rush:track-assets:v1');
     const base = new URL(document.baseURI);
     const key = new URL('.skyline-packs/coast/low/track', base);
     await (await caches.open('skyline-rush:track-pack-receipts:v1')).put(key.href, new Response(JSON.stringify({ version: '0.9.0', signature: 'old-release' })));
@@ -132,11 +145,23 @@ test('old downloaded map opens mandatory update dialog and cannot enter until up
   await page.locator('#start-button').click();
   const gate = page.locator('#track-required-update');
   await expect(gate).toBeVisible({ timeout: ciTimeout(10000) });
+  await expect(gate).toHaveAttribute('data-update-state', 'ready');
+  await expect.poll(() => gate.locator('.track-update-warning').evaluate(image => image.naturalWidth)).toBe(96);
   await expect(page.locator('#intro')).toBeVisible();
   await page.locator('#track-update-cancel').click();
   await expect(gate).toBeHidden();
   await page.locator('#start-button').click();
   await expect(gate).toBeVisible();
+  await page.context().setOffline(true);
+  try {
+    await page.locator('#track-update-now').click();
+    await expect(gate).toHaveAttribute('data-update-state', 'error');
+    await expect(gate.locator('[role="status"]')).toHaveText(/Update failed/);
+    await expect(page.locator('#track-update-now')).toHaveAccessibleName('Retry download');
+    await expect(page.locator('#intro')).toBeVisible();
+  } finally {
+    await page.context().setOffline(false);
+  }
   await page.locator('#track-update-now').click();
   await expect(gate).toBeHidden({ timeout: ciTimeout(15000) });
   await expect(page.locator('#intro')).toBeHidden({ timeout: ciTimeout(20000) });
@@ -182,8 +207,9 @@ test('download controls preserve mobile sightlines and accessible touch area', a
       return { dialog: { top: dialog.top, bottom: dialog.bottom, height: dialog.height },
         action: { width: action.width, height: action.height }, footerBottom: footer.bottom };
     });
-    expect(measured.dialog.height, `chooser obstruction at ${width}x${height}`).toBeLessThanOrEqual(height * .86 + 1);
-    expect(measured.dialog.top, `game background hidden at ${width}x${height}`).toBeGreaterThanOrEqual(0);
+    expect(measured.dialog.height, `Atlas height at ${width}x${height}`).toBeCloseTo(height, 0);
+    expect(measured.dialog.top, `Atlas top at ${width}x${height}`).toBeCloseTo(0, 0);
+    expect(measured.dialog.bottom, `Atlas bottom at ${width}x${height}`).toBeCloseTo(height, 0);
     expect(measured.footerBottom, `footer clipped at ${width}x${height}`).toBeLessThanOrEqual(height + 1);
     const cta = page.locator('#track-choose-confirm');
     await expect(cta).toBeInViewport({ ratio: 1 });
@@ -213,18 +239,20 @@ test('per-track icon stays bottom-right without covering distance on desktop and
       const button = card.parentElement.querySelector('.track-pack-action');
       const distance = card.querySelector(':scope > span:last-child');
       const c = card.getBoundingClientRect(), b = button.getBoundingClientRect();
-      const d = distance.getBoundingClientRect();
-      return { right: c.right - b.right, bottom: c.bottom - b.bottom, width: b.width, height: b.height,
-        availableDistanceRight: d.right - parseFloat(getComputedStyle(distance).paddingRight), actionLeft: b.left };
+      const range = document.createRange();
+      range.selectNodeContents(distance);
+      const overlap = [...range.getClientRects()].some(d => Math.min(d.right, b.right) - Math.max(d.left, b.left) > .5 &&
+        Math.min(d.bottom, b.bottom) - Math.max(d.top, b.top) > .5);
+      return { right: c.right - b.right, bottom: c.bottom - b.bottom, width: b.width, height: b.height, overlap };
     });
     expect(geometry.right, `right gap at ${width}x${height}`).toBeGreaterThanOrEqual(0);
-    expect(geometry.right, `right gap at ${width}x${height}`).toBeLessThanOrEqual(10);
+    // The slanted wide poster starts its usable lower corner at a 51px inset.
+    expect(geometry.right, `right gap at ${width}x${height}`).toBeLessThanOrEqual(width === 1280 ? 51 : 10);
     expect(geometry.bottom, `bottom gap at ${width}x${height}`).toBeGreaterThanOrEqual(0);
     expect(geometry.bottom, `bottom gap at ${width}x${height}`).toBeLessThanOrEqual(10);
     expect(geometry.width).toBeGreaterThanOrEqual(44);
     expect(geometry.height).toBeGreaterThanOrEqual(44);
-    expect(geometry.availableDistanceRight, `distance overlaps icon at ${width}x${height}`)
-      .toBeLessThanOrEqual(geometry.actionLeft + 1);
+    expect(geometry.overlap, `distance/status overlaps icon at ${width}x${height}`).toBe(false);
   }
 });
 
@@ -340,4 +368,29 @@ test('each track pack keeps WebP artwork and overlays only the outer progress ri
       expect(icon.targetHeight).toBeGreaterThanOrEqual(44);
     }
   }
+});
+
+test('native close of mandatory update releases its gate and allows a fresh retry', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript(() => localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', comfortable: true })));
+  await page.goto('/');
+  await page.locator('#startup-enter').click();
+  await waitForHome(page);
+  await page.evaluate(async () => {
+    const key = new URL('.skyline-packs/coast/low/track', document.baseURI);
+    await (await caches.open('skyline-rush:track-pack-receipts:v1')).put(key.href, new Response(JSON.stringify({ version: '0.9.0', signature: 'old-release' })));
+  });
+  const start = page.locator('#start-button'), gate = page.locator('#track-required-update');
+  await start.click();
+  await expect(gate).toBeVisible({ timeout: ciTimeout(10000) });
+  await expect(gate.locator('#track-update-cancel')).toBeInViewport({ ratio: .98 });
+  await expect(gate.locator('#track-update-now')).toBeInViewport({ ratio: .98 });
+  await gate.evaluate(dialog => dialog.close());
+  await expect(gate).toBeHidden();
+  await expect.poll(() => gate.evaluate(dialog => [dialog.onclose, dialog.oncancel, dialog.querySelector('#track-update-now').onclick, dialog.querySelector('#track-update-cancel').onclick].every(handler => handler === null))).toBe(true);
+  await expect(page.locator('#intro')).toBeVisible();
+  await start.click();
+  await expect(gate).toBeVisible({ timeout: ciTimeout(10000) });
+  await page.locator('#track-update-cancel').click();
+  await expect(gate).toBeHidden();
 });

@@ -375,7 +375,7 @@ async function confirmRedemption(): Promise<void> {
     </div>
 
     <p class="demo-disclaimer">{{ demoPersistenceLabel(snapshot.persistence, locale) }} · {{ tr('Resettable', '可重設') }}</p>
-    <div v-if="!embedded" class="demo-concept-art" :aria-label="tr('Existing Store source illustrations', '現有商店素材圖示')">
+    <div v-if="!embedded" class="demo-concept-art" data-scroll-cue :aria-label="tr('Existing Store source illustrations', '現有商店素材圖示')">
       <div v-for="icon in WAVE3_DEMO_STORE_ART" :key="icon" class="demo-concept-icon"
         :title="tr('Store concept art only', '僅供商店素材展示')">
         <GarageArtworkImage :src="storeArt(icon)"

@@ -13,7 +13,7 @@ for (const id of ['taipei', 'spiral']) {
     await page.evaluate(track => localStorage.setItem('skyline-rush-unlocked', JSON.stringify(['coast', track])), id);
     await page.reload();
     if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
-    await page.locator('button[data-race-mode="endless"]').click();
+    await clickLobbyOption(page, 'button[data-race-mode="endless"]');
     await clickLobbyOption(page, `[data-track="${id}"]`);
     await page.locator('#start-button').click();
     await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(15000) });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { courseRouteOverview, createCourseRouteProjection } from '../src/course-route-map.ts';
+import { courseRouteOverview, createCourseRouteProjection, getCourseMinimapProjection } from '../src/course-route-map.ts';
 import { routeLength } from '../src/course-route-frame.ts';
 
 const graph = {
@@ -54,4 +54,28 @@ test('live graph markers follow physically measured branches and polyline endpoi
   const flight = map.marker('jump', routeLength(graph, 'jump') / 2);
   assert.ok(Math.hypot(ground.x-flight.x, ground.y-flight.y) > 0.01, 'parallel routes differ');
   assert.throws(() => map.marker('missing', 0), RangeError);
+});
+
+test('minimap projection reuses readonly graph geometry, not mutable marker results', () => {
+  const projection = getCourseMinimapProjection(graph);
+  for (let i = 0; i < 20; i++) assert.strictEqual(getCourseMinimapProjection(graph), projection);
+  assert.deepEqual(projection.lines, createCourseRouteProjection(graph, 64).lines);
+  const replacement = { ...graph, version: graph.version + 1 };
+  assert.notStrictEqual(getCourseMinimapProjection(replacement), projection);
+  const marker = projection.marker('safe', 10);
+  const expected = { ...marker };
+  marker.x = -100;
+  assert.deepEqual(projection.marker('safe', 10), expected);
+});
+
+test('map construction and live markers only sample the centreline', () => {
+  const edges = graph.edges.map(edge => ({
+    ...edge,
+    get width() { assert.fail('a minimap point built a complete vehicle frame'); },
+  }));
+  const map = createCourseRouteProjection({ ...graph, edges }, 17);
+  for (const line of map.lines) {
+    assert.deepEqual(map.marker(line.edgeId, 0), line.points[0]);
+    assert.deepEqual(map.marker(line.edgeId, Infinity), line.points[0]);
+  }
 });

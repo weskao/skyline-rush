@@ -3,7 +3,7 @@ import { hasRoadProfile, profileRoad } from './track-profile-road.ts';
 import { raceTrack } from './race-tracks.ts';
 import { minimapGraph } from './course-minimap.ts';
 import { COURSE_RUNTIMES } from './course-runtimes.ts';
-import { createCourseRouteProjection } from './course-route-map.ts';
+import { getCourseMinimapProjection } from './course-route-map.ts';
 import { routeLength } from './course-route-frame.ts';
 import { groundAt } from './course-items.ts';
 import type { CourseRuntime } from './course-race.ts';
@@ -26,7 +26,8 @@ const lineCache = new Map<string, string>();
 const overpassCache = new Map<string, string>();
 const racers = RACE_DRIVER_IDS;
 const TRAIL_STEPS = 200;
-const LIVE_VIEWBOX = '-6 -6 112 112';
+const LIVE_BOUNDS = { x: -6, y: -6, width: 112, height: 112 };
+const LIVE_VIEWBOX = Object.values(LIVE_BOUNDS).join(' ');
 const NAVIGATION_VIEWBOX = '0 0 112 112';
 interface GradeCue extends RoutePoint { distance: number; direction: 'up' | 'down' }
 const gradeCache = new Map<string, GradeCue[]>();
@@ -120,7 +121,7 @@ const GAP_STEPS = 8, GAP_CAP = 3.5; // samples per span; cap half-length in map 
 export function routeGapPaths(trackId: string): GapPaths | null {
   if (gapCache.has(trackId)) return gapCache.get(trackId)!;
   const graph = minimapGraph(trackId), noRoad = COURSE_RUNTIMES[trackId]?.spec.noRoad;
-  const projection = graph && noRoad ? createCourseRouteProjection(graph, 64) : null;
+  const projection = graph && noRoad ? getCourseMinimapProjection(graph) : null;
   const spans = projection ? Object.entries(noRoad!).flatMap(([edgeId, gaps]) => gaps.map(([from, to]) => ({ from, to,
     at: (s: number) => { const p = projection.marker(edgeId, s); return { x: p.x * 100, y: p.y * 100 }; } })))
     : graph ? [] : (raceTrack(trackId)?.sections ?? []).filter(s => s.type === 'gap')
@@ -139,6 +140,7 @@ export function routeGapPaths(trackId: string): GapPaths | null {
   gapCache.set(trackId, paths);
   return paths;
 }
+let nextGapMaskId = 0;
 const GAP_STYLE = 'fill:none;vector-effect:non-scaling-stroke;pointer-events:none;';
 const routeLabel = (trackId: string, locale: string = getLocale()): string => {
   const label = t('route.aria', { name: trackName(trackId, locale) }, locale);
@@ -152,18 +154,34 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
   const element = svg('svg', { viewBox: live ? LIVE_VIEWBOX : '0 0 100 100', class: `route-overview theme-${trackId}`, role: 'img' }); // aria-label: relabel() below
   const initialScope = live ? readMinimapScope() : 'full';
   if (streamRoad) element.setAttribute('data-streaming', 'true');
+  // Endless/Elimination clear every section, so a streaming map has no gap to mark.
+  const gaps = streamRoad ? null : routeGapPaths(trackId);
+  const maskId = live && gaps ? `live-route-gap-${++nextGapMaskId}` : null;
+  const roadLayer = maskId ? svg('g', { class: 'route-road-layer', mask: `url(#${maskId})` }) : element;
+  if (maskId && gaps) {
+    // Cut only the road and driven trail. Painting a solid patch over the live
+    // map would cover its translucent gradient, especially on small displays.
+    // Forced colors must not recolor the black/white mask primitives.
+    const mask = svg('mask', { ...LIVE_BOUNDS, id: maskId, maskUnits: 'userSpaceOnUse',
+      'mask-type': 'luminance', style: 'forced-color-adjust:none' });
+    mask.append(svg('rect', { ...LIVE_BOUNDS, fill: 'white' }),
+      svg('path', { d: gaps.cut, class: 'route-gap-cut', 'aria-hidden': 'true',
+        style: `${GAP_STYLE}stroke:black;stroke-width:5px;stroke-linecap:butt` }));
+    const defs = svg('defs');
+    defs.append(mask);
+    element.append(defs, roadLayer);
+  }
   const graph = minimapGraph(trackId);
-  const graphMap = graph ? createCourseRouteProjection(graph, 64) : null;
-  if (graphMap) for (const line of graphMap.lines) {
-    element.append(svg('polyline', {
-      points: line.points.map(p => pointText({ x: p.x * 100, y: p.y * 100 })).join(' '),
+  const graphMap = graph ? getCourseMinimapProjection(graph) : null;
+  if (graphMap) for (const line of graphMap.svgLines) {
+    roadLayer.append(svg('polyline', {
+      points: line.points,
       class: line.ground ? 'route-overview-line' : 'route-overview-line route-flight-line',
       'data-edge': line.edgeId, fill: 'none', 'aria-hidden': 'true',
       ...(line.ground ? {} : { 'stroke-dasharray': '3 2' }),
     }));
   }
-  const line = svg('polyline', { points: streamRoad || graphMap ? '' : routePolyline(trackId), class: 'route-overview-line', fill: 'none' });
-  if (!graphMap) element.append(line);
+  if (!graphMap) roadLayer.append(svg('polyline', { points: streamRoad ? '' : routePolyline(trackId), class: 'route-overview-line', fill: 'none' }));
   // Road already driven, in the accent colour, rebuilt only when the player crosses one of TRAIL_STEPS samples.
   const total = raceTrack(trackId)!.length;
   const tokyo = trackId === 'tokyo' && !streamRoad;
@@ -176,13 +194,11 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
     const p = at && graphMap ? graphMap.marker(at.edgeId, at.localS) : routeMarker(trackId, d);
     return pointText(at ? { x: p.x * 100, y: p.y * 100 } : p);
   };
-  if (trail) element.append(trail);
+  if (trail) roadLayer.append(trail);
+  if (gaps && !maskId) element.append(svg('path', { d: gaps.cut, class: 'route-gap-cut', 'aria-hidden': 'true',
+    style: `${GAP_STYLE}stroke:var(--map-bg,#051025);stroke-width:5px;stroke-linecap:butt` }));
   if (tokyo) element.append(tokyoMapFeatures(false, svg));
-  // Endless/Elimination clear every section, so a streaming map has no gap to mark.
-  const gaps = streamRoad ? null : routeGapPaths(trackId);
   if (gaps) element.append(
-    svg('path', { d: gaps.cut, class: 'route-gap-cut', 'aria-hidden': 'true',
-      style: `${GAP_STYLE}stroke:var(--map-bg,#051025);stroke-width:5px;stroke-linecap:butt` }),
     svg('path', { d: gaps.cut, class: 'route-gap-dots', 'aria-hidden': 'true',
       style: `${GAP_STYLE}stroke:#ff7b54;stroke-width:1.4px;stroke-dasharray:1.4 1.6;stroke-linecap:butt` }),
     svg('path', { d: gaps.caps, class: 'route-gap-caps', 'aria-hidden': 'true',

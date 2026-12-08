@@ -12,7 +12,7 @@ test('Vue owns Cloud Save controls, status announcements and last-sync presentat
   assert.equal(cloudView.statusState, 'synced');
   assert.equal(cloudView.logoutHidden, false);
   assert.equal(cloudView.syncDisabled, false);
-  const component = readFileSync(new URL('../src/HistoryPanel.vue', import.meta.url), 'utf8');
+  const component = readFileSync(new URL('../src/CloudSavePanel.vue', import.meta.url), 'utf8');
   for (const binding of [
     ':hidden="cloudView.loginHidden"', ':disabled="cloudView.loginDisabled"',
     ':hidden="cloudView.logoutHidden"', ':hidden="cloudView.logoutNoteHidden"',

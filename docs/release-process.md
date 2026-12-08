@@ -32,3 +32,7 @@ A red or missing run means fix the root cause, commit, push, wait for green and 
 never tag around the gate. The tag's CI run re-checks unit tests, confirms through `release-verified`
 that the code already passed the full suite on `main`, and deploys, so a release is live within minutes
 and a CI timing flake cannot leave a tag unpublished.
+
+## Motorsport UI/UX release rechecks
+
+Development may proceed with owner-approved provisional checks. Before tagging, `scripts/release-gate.sh` runs `node scripts/check-motorsport-release.mjs`: both the dedicated TODO and the release recheck register must contain completed checklists, with no open boxes or provisional tags. This check is additional to, not a replacement for, the existing CI, notes review and release approval. Resolve an unavailable original reference explicitly with the owner; attach actual evidence to every recheck before marking it complete. Ordinary development CI is not blocked by a pending manual recheck.

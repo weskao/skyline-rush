@@ -1,0 +1,121 @@
+/* The clock's larger slot keeps its existing alignment; the 72px art stays 24 CSS px. */
+@media (min-width: 761px) and (min-height: 501px) {
+  .race-clock .race-clock-icon { box-sizing: border-box; padding: 5px; }
+}
+
+/* One visual treatment for the live race instruments, not another HUD layer.
+   Road/flight placement, controls, meter values and warning colours keep their existing owners. */
+@media (forced-colors: none) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], .layout-editing) {
+    --cockpit-ink: #e5f3fb;
+    --cockpit-muted: #c4d9e8;
+    --cockpit-shadow: 0 1px 3px #020a15, 0 0 6px #020a15a6;
+  }
+
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], .layout-editing) #race-info {
+    & .position-stat > .stat-label {
+      color: var(--cockpit-ink);
+      font-weight: 650;
+      text-shadow: var(--cockpit-shadow);
+    }
+    & .race-place > #position {
+      -webkit-text-stroke: .025em #071628;
+      paint-order: stroke fill;
+      text-shadow: var(--cockpit-shadow);
+    }
+    & #position-field-size {
+      color: var(--cockpit-muted);
+      text-shadow: var(--cockpit-shadow);
+    }
+    & #style-score:not([hidden]) {
+      /* Inline plate follows the live label without stretching the rank grid's track. */
+      position: relative;
+      isolation: isolate;
+      inline-size: fit-content;
+      color: #ffe1a6;
+      font-weight: 650;
+      text-shadow: 0 1px #040b13;
+    }
+    & #style-score:not([hidden])::before {
+      content: '';
+      position: absolute;
+      inset: -1px -5px -1px -3px;
+      z-index: -1;
+      border-inline-start: 1px solid #f4ba67;
+      border-radius: 3px 1px 3px 1px;
+      background: linear-gradient(100deg, #112035f7 76%, #11203572);
+      pointer-events: none;
+    }
+    & .race-clock {
+      border-block-start-color: #7da4bf92;
+    }
+    & #timer { font-weight: 750; }
+    & #leaderboard .racer.is-player {
+      color: #ffccb0;
+      background: linear-gradient(90deg, #a9542738, #a9542700);
+      text-shadow: var(--cockpit-shadow);
+    }
+  }
+
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], .layout-editing) .telemetry {
+    & > .mode-indicator[data-peripheral] {
+      background: linear-gradient(158deg, #1d3750f5, #0c1a2cf5 76%);
+      box-shadow: inset 0 1px #daeaf51f;
+      text-shadow: var(--cockpit-shadow);
+    }
+    & #flight-budget { font-weight: 700; }
+    & :is(.altitude-stat > .stat-label, .fuel-heading > .stat-label) {
+      color: var(--cockpit-ink);
+      font-weight: 650;
+    }
+    & :is(.altitude-stat, .fuel-heading) small { color: var(--cockpit-muted); }
+    & .fuel-caption { color: var(--cockpit-muted); }
+    & .fuel-track { outline-color: #92b7d278; }
+    & #nitro-status {
+      display: block;
+      font-weight: 700;
+    }
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]).low-charge:not([data-tutorial], .layout-editing) .telemetry .fuel-caption { color: #ffd09e; }
+  body:is([data-phase="racing"], [data-phase="countdown"]).airborne:not([data-tutorial], .layout-editing) .telemetry > .mode-indicator[data-peripheral] {
+    background: linear-gradient(155deg, #21485af5, #0c2032f5 78%);
+  }
+
+  /* The existing left/right anchors remain in charge. Paint within their rectangles
+     so a short window doesn't gain padding over the minimap or the thumb controls. */
+  @media (pointer: fine) and (min-width: 1200px) and (min-height: 701px),
+         (pointer: coarse) and (orientation: portrait) and (min-width: 360px) and (max-width: 600px) and (min-height: 650px) and (max-height: 799px),
+         (pointer: coarse) and (orientation: landscape) and (min-width: 650px) and (min-height: 370px) and (max-height: 500px) {
+    body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) .telemetry:has(#fuel-meter) {
+      & > .flight-telemetry {
+        align-items: stretch;
+        gap: 9px;
+        padding: 4px 7px;
+        border: 1px solid transparent; /* Preserve the measured dock size. */
+      }
+      & .altitude-stat { align-self: stretch; padding-inline-end: 7px; }
+      & .altitude-stat > strong { margin-block-start: 5px; font-size: 26px; }
+      & .altitude-stat small { margin-inline-start: 2px; }
+      & .fuel-heading { gap: 5px; line-height: 1; }
+      & .fuel-heading b { font-size: 23px; }
+      & .fuel-track { margin-block: 4px; }
+      & :is(.fuel-caption, .boost-status) { letter-spacing: .025em; line-height: 1.2; }
+      & .boost-status { margin-block-start: 3px; }
+      & .nitro-hud { margin-block-start: 4px; line-height: 1.1; }
+      & .nitro-meter { margin-block-start: 3px; }
+    }
+  }
+
+  @media (pointer: coarse) and (orientation: portrait) and (min-width: 360px) and (max-width: 600px) and (min-height: 650px) and (max-height: 799px),
+         (pointer: coarse) and (orientation: landscape) and (min-width: 650px) and (min-height: 370px) and (max-height: 500px) {
+    body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) .telemetry:has(#fuel-meter) {
+      & > .flight-telemetry { gap: 5px; padding: 3px 5px; }
+      & .altitude-stat { padding-inline-end: 4px; }
+      & .fuel-stat { min-inline-size: 0; }
+      & .altitude-stat > strong { font-size: 22px; }
+      & .fuel-heading b { font-size: 20px; }
+      & .nitro-hud { padding-inline-start: 17px; }
+      & .nitro-hud > img[data-wave3-hud-art] { top: -1px; width: 14px; height: 14px; }
+    }
+  }
+}

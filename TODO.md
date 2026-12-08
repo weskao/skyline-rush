@@ -242,7 +242,14 @@
 
 > Owner request: 根據此分享對話修改 UI、改善 UI/UX，列為高優先權處理。
 > Source of truth: [ChatGPT shared UI/UX reference](https://chatgpt.com/share/6b0ef622-7b64-83ee-aac6-cecf21b14abd).
-> Status: planned, not implemented. The shared page could not be retrieved when this task was recorded; its exact screen-by-screen requirements must be recovered before implementation. The acceptance checklist below is provisional and must not be treated as an approved redesign specification.
+> Implementation branch: `feature/ui-ux-motorsport-overhaul`. Detailed wave checklist, baseline, evidence and reference provenance: [dedicated TODO](docs/designs/motorsport-ui-overhaul/TODO.md).
+> Status (2026-12-02): implementation progressed on the dedicated branch; owner approved provisional development checks for implemented features awaiting manual acceptance. Dedicated checklist: 49/53 (92.5%) development, including 24 provisional; 25/53 evidence-based checks. Target 100%. The exact shared reference is still unavailable; human reference and visual review are explicitly deferred, and full CI, TDD evidence audit and measured performance/resource gates remain open on the new revision. Exact code 2afa4af passed full CI (4,215 unit passes, 16/16 browser shards, 2/2 World Tour) and 20/20 lifecycle visits; raw A/B and heap review identified remaining workload matching and measurement limits, now recorded in the dedicated TODO. Upcoming now contains two unit-verified fix drafts; the pre-release checker blocks release while any provisional/open dedicated entry remains. [Mandatory release recheck register](docs/designs/motorsport-ui-overhaul/release-recheck.md). Root release/integration items below remain unchecked; do not confuse development status with release approval.
+
+> Expanded scope (owner request, 2026-12-02): **Stage 08–16 structural visual redesign (P0/P1)**, distinct from the earlier incremental polish. New stages 35/36 (34 provisional), legacy 49/53, combined 84/89 (94.4%) development/deferred acceptance; 24 provisional legacy checks retain their original status; 34 expanded checks are provisional (implemented or deferred acceptance). [Visual storyboard](docs/designs/motorsport-ui-overhaul/visual-overhaul-preview.html) · [Design specification and file/test ownership](docs/designs/motorsport-ui-overhaul/visual-overhaul-plan.md) · [Detailed Stage 08–16 TODO](docs/designs/motorsport-ui-overhaul/TODO.md#stage-0816--structural-visual-redesign-p0p1-owner-requested-2026-12-02). Runtime layout and evidence harness implemented; exact-head automated verification and release gates remain open. Provisional checks are not acceptance. Before implementation, review the storyboard; structural visual changes and matched actual-game screenshots, not color-only changes, are required for acceptance.
+
+> Generated visual target gallery (Stage 08–16): [high-fidelity screen concepts](docs/designs/motorsport-ui-overhaul/visual-overhaul-preview.html) replace the schematic preview; preserve the original wireframe and use the concepts as the visual target for side-by-side Stage 16 acceptance. 100% is an aspiration, not a certified similarity score. All implementation and release gates remain open.
+
+> Stage 00–17 verification checkpoint (2026-12-03): the reported `eebb834` passed the earlier visual and lifecycle workflows but failed full browser CI and the Stage 17 performance comparison. The dedicated checklist records fixes, the expanded screenshot matrix and [macOS reproduction](docs/designs/motorsport-ui-overhaul/visual-evidence-reproduction.md). Exact-candidate visual and performance evidence and all release gates remain open.
 
 - [ ] **P1 — UI/UX reference audit:** Open the shared conversation, recover the complete requested changes and any visual examples, compare them with the latest `develop`, and record the affected screens/components, explicit requirements and acceptance criteria. Identify already-implemented items rather than duplicating work.
 - [ ] **P1 — Design and implementation:** Apply the verified reference to the existing Skyline Rush UI, retaining its racing-game visual identity, shared controls, existing functionality and navigation. Improve visual hierarchy, typography, spacing, alignment, contrast, feedback and interactions where required by the reference. Reuse existing components; avoid unnecessary dependencies or broad rewrites.
@@ -7290,3 +7297,210 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] Real WebGL (LOCAL-CHROME, High): `tests/tokyo-tower-browser.spec.js` 3/3 (desktop, phone portrait, phone landscape): Home preview, far model at 3.30 km, detailed model at 3.64 and 3.85 km; frames inspected, no bloom white-out. `world-tour-mid-race-browser.spec.js -g tokyo` 10 of 11 (program count constant through the tunnel); `shader-warmup-browser.spec.js -g high` 2/2.
 - [x] Visual fidelity (LOCAL-CHROME, 8c3ab5fb vs working tree, separate installs): 19 of 20 scenes max delta 0; `m-home-tokyo` 196 over 2.43% of pixels, the tower and its road reflection only (intended).
 - [ ] Not done: frame-time A/B and physical-device check; Low-tier fallback tower (`src/world-tour-landmarks.js`), the track teaser JPEG and the Blender review render are unchanged; CI-timing stress of the new browser spec. Pre-existing on 8c3ab5fb, not from this change: `world-tour-mid-race-browser.spec.js` *all collection ring planes…* fails on all 10 tracks there too.
+
+## 2026-12-05：賽車介面一致性與功能回歸
+
+本區依目前使用者回饋新增，與前版已勾選工作分開。對照 [互動樣式預覽](docs/designs/motorsport-ui-overhaul/visual-overhaul-preview.html#interaction-followup)。
+
+- [x] 恢復賽道單張／全部下載、更新和重試；無離線支援時顯示原因且保留線上遊玩，驗證實際安裝和下載後選擇。已通過正式版瀏覽器定向與回歸測試。
+- [x] 統一賽道、篩選和玩法按鈕質感；懸停不變更選擇，鍵盤焦點和觸控皆可用。已驗證桌面及手機，沿用既有圖示／素材。
+- [x] 修正首頁切換不同車款時重疊；快速切換只顯示一輛選定車，已在桌面及手機瀏覽器驗證車庫換車與實際進入競賽。
+- [x] 放大桌面首頁左欄的資訊和操作；只在桌面增加有限度的動態。正式建置驗證桌面三種尺寸、直向手機與旋轉；平板／摺疊維持既有版面，未實機驗證。
+- [x] 移除大廳中央 SKYLINE RUSH 字樣；已驗證雙語、左上標誌、展間及回退行為。
+- [x] 讓雲端儲存清楚呈現未登入、同步中、已同步、錯誤及可用操作；保留原有備份、帳號、隱私和同步行為。分支 0abef53 的 Firebase Auth／Firestore 模擬器：17 項瀏覽器案例與 5 項規則測試通過，未使用正式帳號。
+- [x] 統一全站對話框的材質、標題、關閉和按鈕樣式；窄／短畫面保持可捲動、可關閉及鍵盤焦點。桌面、手機直向和短橫向的代表對話框已透過瀏覽器操作。
+- [x] 統一首頁、車庫和攝影棚的相機／角度切換外觀，保持真實相機切換和觸控區。四項桌面、手機、鍵盤及強制色彩測試通過。
+- [x] 改善暫停與結算的資訊、動作和立體按鈕；保留續玩、重試、獎勵和下一場的條件。桌面、手機直向與 743×340 橫向的暫停至結算流程及四項領獎定向測試通過。
+- [x] 統一右上角設定、暫停、相機及相關圖示與面板的外觀，向量仍清楚時保留；如需新圖，採 3× 透明 WebP，不讓裝飾遮住功能。保留鋼色底盤與向量圖示，暫停後即顯示繼續圖示及提示；桌面鍵盤、強制色彩與短橫向觸控已驗證。
+- [x] 更新互動樣式預覽並完成版面與功能回歸：正常／錯誤路徑、桌面、手機直橫向、平板與摺疊視窗模擬，以及強制色彩和減少動態。程式提交 `72a0310` 的正式與試用建置及其素材稽核均通過，本機 Node 測試 4,255 通過、4 跳過、0 失敗；[同提交的 GitHub 標準 CI](https://github.com/weskao/skyline-rush/actions/runs/47413362871) 通過。這是分支實作驗收；不等同於像素一致、實機驗收或發布核准。
+
+### 追加介面回饋：時速表、模式與桌面賽道圖
+
+- [x] 再對照桌面、手機直向與橫向的時速表參考圖，調整雙層錶圈、刻度與斜體速度單位；保留真實速度及指針，三種版位與 EMP 共八項瀏覽器測試通過（f2d2b58）。
+- [x] 生成並套用 12 款透明 3× WebP 模式圖示，改善模式入口、返回／完成及自訂規則；桌面與手機直橫向皆已檢查圖示實際解碼、透明邊界及操作（764dd05）。
+- [x] 把共用規則寫入 CLAUDE.md 與 .claude/rules/race-gallery-artwork.md；統一透明圖示、原始全景圖及多裝置回退的驗證原則。
+- [x] 依原圖重構最後六張賽道的桌面預覽。1440×900、1920×1080 桌面、手機直橫向、摺疊與載入失敗回退共四項 Chromium 測試通過；原始全景圖與介面不變。直式 WebP 維持原生 971×1619，未放大。
+
+### 首頁底部按鈕區去除共用底板
+
+- [x] 移除車庫、進度、練習與開始比賽外圍的共用色塊和框線，保留按鈕樣式與命中區。實測桌面、平板、手機直橫向、兩種摺疊與強制色彩；橫向摺疊另修復版本資訊擋住練習按鈕。
+- [ ] 確認修正提交的 GitHub CI。
+
+### 頂欄圖示與遊戲模式視窗
+
+- [x] 氣流與設定使用 Polytool 編碼的 3× 透明 WebP。五項 Chromium 測試覆蓋實際開關、設定焦點、WebP 載入失敗與強制色彩回退。
+- [x] 改善遊戲模式的桌面、手機、平板和摺疊排版與文字對比。固定不透明標題列，八個 Chromium 尺寸的定向矩陣通過。
+- [x] 移除模式按鈕左上／右下切角外露的矩形底色，保留完整點擊區及焦點；桌面已實際點開賽道工坊，關閉選單後相機控制恢復。
+- [x] 「下載並選擇」等待期間顯示下載進度並鎖住賽道視窗；成功才關閉載入，失敗停留並恢復重試焦點。正式版 Chromium 桌面／手機、離線重用與單張／全部下載四項通過。
+- [x] 桌面賽道卡片在選取或鍵盤移動焦點後顯示於中央，首尾停在可達邊界；保留行動版手勢和確認前的首頁賽道。Chromium 驗證桌面橫列、窄桌面直捲與觸控。
+- [x] 修復結算畫面的小地圖截斷和直向操作列遮擋；獎勵與雲端資訊有獨立捲動區，保留重跑／選賽道等操作。391×776 與 778×390 已用實際勝利結算驗證。
+- [x] 補齊桌面缺少回饋的按鈕 hover，保留已清楚的效果；實測滑鼠、鍵盤焦點、停用、強制色彩與觸控。
+
+### 追加視覺改版：彩色點陣圖示與各畫面細化
+
+- [x] 產出兩組 GPT Image 彩色圖示，裁切成 32 款透明 3× WebP，記錄來源、實際尺寸與主稿，供各畫面使用。見 [點陣圖示與構圖](docs/designs/motorsport-ui-overhaul/motorsport-raster-controls.html)。
+- [x] 車庫各分頁、目錄內部與操作順序：82f4e89 試玩版 Chromium 驗證六個分頁，以及桌面、窄手機、平板、手機橫向與兩種摺疊模擬的分類切換、命中與實際資料。
+- [x] 設定／進度的分類、快捷鍵、歷史、挑戰、獎章與雲端備份入口：Chromium 驗證桌面、320×568、743×340、820×1180 及模擬雙面板摺疊。一律保留真實資料、固定標題與可捲動內容。
+- [ ] 設定／進度：追蹤此提交的雲端儲存 CI 與逐畫面外觀比較。
+- [x] 賽道與模式：手機直橫向、桌面、平板與摺疊模擬、下載鎖定／重試、鍵盤與滑鼠焦點，[Chromium 15/15](https://github.com/weskao/skyline-rush/actions/runs/47560014943/job/145798886052)（82c3c8e）。
+- [ ] 比賽 HUD／結算詳情：驗證可讀性、資訊與控制距離、折疊狀態、純色回退與實際遊戲資訊。
+- [ ] 核對後續新增的基準圖與相關 Markdown，在同視窗和真實執行時逐畫面比較；不以圖示或功能測試完成代替整體相似度驗收。
+
+### 彩色設計原稿補充驗收
+
+- [x] 保存並核對 17 張參考畫板、101 款透明 WebP，已從 [改版預覽](docs/designs/motorsport-ui-overhaul/visual-overhaul-preview.html#color-followup) 索引。
+- [x] 車庫寬桌面分類移到展示車上方；保留窄螢幕、平板及摺疊的位置與單一導覽。
+- [x] 一般經典賽的桌面、直向及橫向 HUD 已依各自畫板調整；Chromium 核對英／繁中、實際地圖和能量、滑動及按鈕轉向。
+- [x] 桌面賽道篩選顯示實際目錄數量、區分青色檢視與橘色賽道選取；保留鍵盤置中、原本海報及下載流程。
+- [x] 手機直向結算把真實獎牌置於成績前，結算詳情可收合；保留收據狀態、操作列及 320px 讀取區的鍵盤捲動。
+- [x] 以新版畫板與實際瀏覽器畫面建立可追溯比對；[分項證據](docs/designs/motorsport-ui-overhaul/color-followup-implementation.md) 仍區分已驗證與待比對部分。
+- [x] 進度／雲端儲存依新版對話框畫板改版，保留真實同步狀態、備份動作和紀錄來源；桌面及手機用 Auth／Firestore 本機模擬器驗證正常、離線與恢復。
+- [x] 一般及危險確認改用各自的透明 3× 提示圖示，驗證取消、Esc、點擊背景及雲端刪除取消。
+- [x] 每日挑戰顯示真實路線和排行榜；賽道詳情使用實際縮圖、距離及當前路段，保留原選取和賽程。實際 Chromium 共 14 項，含桌面、平板、手機直／橫向與摺疊。
+- [ ] 依畫板逐一對照車庫、設定／進度、結算、賽道／模式與各尺寸比賽 HUD；分開記錄實作、瀏覽器驗證和外觀差距，不以匯入畫板當成驗收。
+- [x] 核對 101 款候選圖的雜湊、透明度和實際控制用途，分開記錄正式衍生圖、不同用途與延後試用，不直接覆蓋。見[圖示稽核](docs/designs/motorsport-ui-overhaul/icon-runtime-audit.md)。
+- [x] 設定加上參考圖的固定青色「完成」動作，保留即時設定與關閉焦點；設定／進度圖示在圖檔失敗和強制色彩均有備用符號。
+
+### 選單操作回饋與畫面圖層（2026-12-05）
+
+- [x] 對調計時挑戰與無盡公路的卡片位置、名稱、圖示與實際模式；保持兩個位置的原本底板和主打海報。
+- [x] 「開始比賽」加入一次輕微亮度提示；不移動按鈕並遵守減少動態。
+- [x] 賽道卡片點選平順置中，手動捲動可接手；維持鍵盤、觸控、選取確認及兩端界線。
+- [x] 盤點選單按鈕，補上即時合成的點擊、選取、確認與返回音效；保留專用音效、音量和靜音。
+- [x] 補上雲端、進度、每日挑戰、確認、車庫及攝影等控制的內側操作回饋；驗證桌面懸停和手機直／橫向觸控。
+- [x] 移除「開始比賽」外側的矩形焦點框，保留按鈕面內提示；全站按鈕沿用內縮焦點規則，包含系統強制色彩。
+- [x] 共用返回／關閉按鈕；桌面、手機直向／橫向驗證材質一致且返回焦點正常。
+- [x] 統一待命、BOOST、NITRO 和同時啟動時的速度錶外形；桌面、手機橫向及摺疊模擬完成實際比賽檢查。
+- [x] 補跑手機直向與平板，兩者的四種充能狀態均通過 Chromium 實際比賽驗證。
+- [x] 將模式和賽道改成 App 內全螢幕工作區，保留原模式卡片、下載、詳細路線與返回；Chromium 已驗證桌面、手機直／橫向、平板和摺疊的主要導覽。
+- [x] 移除手機直／橫向賽道卡片和「賽道簡報」的整片深色遮罩，以文字背板保留資訊可讀性；Chromium 驗證手機旋轉、焦點、下載入口、強制色彩。
+- [x] 結算使用全螢幕版面，設定保留在上層；Chromium 實測桌面開關設定與焦點、320px 直向和 778px 橫向收據及重試。
+- [x] 檢查圖層用途：車庫／攝影維持獨立工作區；暫停、設定及進度保留上下文，刪除、下載錯誤和必須更新繼續由確認層處理。
+- [x] Chromium 平板與書本／桌面式摺疊：結束實際比賽後顯示獎勵、從結算頁開啟設定、Esc 恢復焦點且可重跑。
+- [ ] 全畫面比對、最終 CI 與實機驗證仍待確認；不以版型模擬當成實機驗收。
+
+
+### 續覽提示與手機賽道照片（2026-12-05）
+
+- [x] 取用 develop 首頁的邊緣漸隱做法，統一為依實際溢出顯示的共用規則，寫入 CLAUDE.md；賽道、模式、首頁、車庫、設定／進度、更新紀錄與其他可捲動控制共用。
+- [x] 手機賽道圖使用桌面同色系的短版漸層；只在下方資訊區加深，簡報的底色局限在文字周圍。
+- [x] 賽道待確認卡片採更清楚的琥珀內緣與勾記，區分青色的已套用路線、下載狀態及鍵盤焦點。
+- [x] 寬桌面賽道照片與金屬框共用較斜的四角圓弧平行四邊形。保持文字水平、控制原命中區，焦點沿內緣，下載控制移入斜邊安全範圍。
+- [x] 模式頁頂欄、返回圖示和安全間距對齊賽道頁；上移簡報與三張主卡的圖示／文字，保留規則內容及原本海報。
+- [x] 模式選取增加一次性琥珀／青色內緣光，正常待命不播放；減少動態、舒適與強制色彩均保留靜態回饋。
+- [x] 首頁預設鏡頭依車身和可用區域放大，保留車身完整、開始按鈕、地標構圖與手動鏡頭。實際 WebGL 驗證手機直橫向、桌面、平板、桌面式與書本式摺疊及兩款車；沒有宣稱實機驗收。
+- [x] 為手機模式與賽道共用一張原生 3× WebP 背景，使用 Polytool，保留照片與文字對比、可點按區及強制色彩回退。
+- [x] 首頁短橫向不再截斷每日賽道名稱；保留詳情、語音可讀的修飾條件與 44px 遊玩。英／繁中手機直橫向及摺疊模擬通過，並實際進入東京夜行雙倍車流。
+- [x] 禁用背景圖或改用強制色彩時，模式說明、賽道狀態、返回、確認及可展開規則仍能操作。手機 320px、短橫向與模擬摺疊從真實入口驗證。
+- [x] 依直向結算畫板讓實際獎牌往上約 39 px，將新紀錄和結果標題併列，釋放收據及登入的空間。390×844 實際勝利、詳情收合、登入按鈕命中及重試已驗證。
+- [x] 對 101 枚候選圖做最終取捨；只在觸控編排和雲端同步／重試採用新 3× 彩色圖示。七項瀏覽器測試驗證標籤、點按空間、強制色彩、圖檔失敗和刪除取消。
+- [x] 橫向暫停的重跑圖示置於文字上方，避免繁中逐字換行；Chromium 844×390 繁中與 740×360 英文驗證 44px 點按、開關路線圖及返回比賽。
+- [x] 賽道卡片、確認／下載、暫停與離開操作保留文字內距；共用留白規則收錄於 button-focus-and-surfaces.md，長標籤可換行且不縮小原有點按區。
+- [x] 桌面賽道簡報預留兩行高度；從海岸切到冰霜峽谷時保持頁尾及鍵盤位置不動，長文字可換行、不裁切。
+- [x] 暫停時隱藏觸控 NITRO／FLY／BOOST 的殘留圖示；恢復比賽後圖示重新顯示，且保留 iOS 觸控按鈕盒與放開事件。
+- [x] 補驗設定／進度的各分頁、手機直橫向、平板與書本式摺疊；修正摺疊設定的語言選單貼到捲動邊緣。
+- [x] 以公開試用版驗證車庫實際圖檔解碼、卡片文字內距及導航；繁中／英文與六種版型合計 12 個測試通過。
+- [x] 全量擷取後逐類複核 81 組版位差異，找出結算底圖上的時速與充能殘影；結算隱藏已結束的駕駛 HUD，保留賽道圖，重跑立即恢復。
+- [x] 手機結算的名次、時間與最佳成績卡片增加 4px 內距；繁中直橫向的標籤不再貼上緣，保留獎勵、路線圖與重試操作。
+- [x] 手機直向結算的「下一站」使用按鈕可用寬度和文字內距；英文 Neon Downtown 不再不必要地換行，點按仍進入正確賽道。
+- [x] 桌面車庫上方分類不再畫額外的矩形焦點框；焦點移入斜切按鈕上緣，橘色選取提示不變。Chromium 1440×900 重現舊版外框並驗證滑鼠、Tab／空白鍵選取與強制色彩焦點。
+- [x] 選擇賽道：候選卡的原本邊緣原地微亮一次，不掃光；右上勾記改為切角徽章。Chromium 含 1920／390／320、下載重試、焦點、減少動態及強制色彩。
+- [x] 選擇遊戲模式：桌面三張主卡的圖示和標題上移到共同標題區；英／繁中實測對齊，英文字可換行但不移動圖示。保留原海報、手機／摺疊布局及選取返回焦點。
+- [x] 賽中小地圖還原右上角；短橫向移除速度及充能區多餘外框，直向障礙挑戰改成下方並排。教學共用儀表材質，320px 提示避開計時及讀數。Chromium 驗證桌面、手機直橫向與平板、里程、暫停開圖及高對比回退。
+- [x] 充能與高度區在所有版型共用無外框漸隱，保留讀值、BOOST／NITRO 狀態、內分隔、按鈕與小地圖位置。以桌面、手機直橫向、平板和摺疊模擬複核。
+- [x] 統一賽道／模式進場推移與返回淡出，車庫、攝影側欄、暫停及結算沿用短動態；保留鍵盤焦點、原生返回、下載鎖定與無動畫回退。參考與示意見 [選單轉場](docs/designs/motorsport-ui-overhaul/menu-motion.md)。
+- [x] 依兩張參考圖繪製 Skyline Rush 原創流線字標，橫排與疊排套用於啟動與左上品牌，保留文字回退與無障礙名稱；大廳中央不復加標題。[字標預覽](docs/designs/motorsport-ui-overhaul/brand-wordmark-preview.html)。
+- [ ] 完成其他畫面與不同 HUD 編排的全矩陣收尾；不以代表視窗取代。
+- [x] 修正高直向手機遊戲模式頁的「完成」換行；返回、標題和完成都留在同一列，並保持遊戲原本的選取與焦點。
+- [x] [收尾比對紀錄](docs/designs/motorsport-ui-overhaul/closeout-review.md) 獨立列出搭配實際畫面、仍需檢查的參考稿差距，及預期不同的遊戲資料。
+- [ ] 完整視覺 A/B、實機及這次改動的 GitHub CI 另行驗收。
+
+### 遊戲內設定：極短橫向視窗
+
+- [x] 480 × 270 的設定視窗把分類改為 2 × 2 側邊區，避免壓縮中央可捲動內容。保留 44px 點按區、固定關閉／完成及返回設定按鈕的焦點；原有直向、一般橫向、桌面、平板與摺疊窗格規則不變。
+
+### 遊戲內設定：選項編排與展開方式
+
+- [x] 駕駛操控先呈現輔助與轉向；畫面依特效、效能、鏡頭及舒適分組；音訊把音量與通道狀態並排，保留中英文和既有設定值。
+- [x] 下拉及進階微調只在設定內容區內展開／捲動；保留關閉、完成、鍵盤及觸控操作，並納入跨裝置驗證。
+- [x] 320 × 568 英文設定分類保留完整的「Language」，不縮小字級；四個分類仍至少 44 × 44 px，並以較寬字形的測試確認不會拆字。
+
+### 賽道分類切換
+- [x] 切回包含候選賽道的分類時，立即回復已展開的卡片、選中標記與可達範圍內的置中，不重播動畫；分類外仍保留原本的簡報與下載操作。已驗證滑鼠與鍵盤，未按確認不改首頁賽道。
+
+### 遊戲內設定：自動加速按鈕
+- [x] 調整「自動加速」按鈕的上下留白，讓方向盤、文字與桌面 F2 提示留在同一按鈕內；保留至少 48px 高的點按區及既有切換功能。
+
+### 結算名次與終點恢復
+- [x] 終點沒有有效位移時，不用零位移去推算完賽時間，避免已完賽的對手被漏算而誤顯示第一。保留同一幀內有效穿線的時間排序；Neon 實際遊戲畫面驗證 3 / 8 與銅牌。
+
+### 完整回歸：320px 遊戲設定
+- [x] 英文「Language」分頁在窄版設定依字寬分配空間；保留觸控區與文字留白，並用較寬字距驗證文字不換行、不溢出。
+
+### 完整回歸：駕駛控制與賽道清晰度
+- [x] 將觸控配置編輯放到駕駛輔助下方，讓直向手機不用先滑過轉向選項，直橫向配置仍分開儲存。
+- [x] 1024px 中型賽道列表為長標題保留下載按鈕的空間；不裁切名稱、不縮小下載按鈕。
+
+### 完整回歸：窄版時速表
+- [x] 320px 直向時速表的數字深色描邊至少 0.8px。實際比賽驗證個位、十位及百位速度的單位位置不變；寬版維持原描邊比例。
+
+### 完整回歸：比賽小地圖
+- [x] 全賽道小地圖的斷崖直接切斷路線及已行駛軌跡，不用不透明色塊覆蓋漸層。保留橘色跳躍標記、附近導覽及獨立預覽。桌面與手機橫向實際比賽、窄版與強制色彩遮罩繪製已驗證。
+
+### 完整回歸：短橫向結果明細
+- [x] 開關獎勵明細時維持相同的邊框和文字尺寸，避免抽屜跳位；保留雙向轉場、減少動態與原本的獎勵資料。
+
+### 完整回歸：短橫向鏡頭選單
+- [x] 高度較低但夠寬的設定區，將六個鏡頭選項排成兩列，避免後視和環繞被裁切。保留 44px 點按區、固定操作列及鍵盤選擇；756 × 265 Chromium 驗證每個選項可命中，且設定內容的捲動位置不變。
+
+### 完整回歸：首頁車輛隨視窗重排
+- [x] 桌面縮放時，自動鏡頭與首頁版面同一幀重排，避免車輛暫時移到左側簡報後面。1280、1366、1440、1920px Chromium 驗證可見車體不超出畫面，與左側簡報保留至少 24px；保留手動切換鏡頭、車庫與進入比賽。
+
+### 2026-12-08 CI regression follow-up (run 47960612256)
+
+- [x] Local unit suite: 4,312 passed, 4 existing skips, 0 failures; typecheck and build passed before the final browser-test adjustments.
+- [x] Correct the shared visible mode-toggle lookup; standalone landscape-notch, forced-colors and low-quality paint-preview browser checks passed locally.
+- [ ] Re-run all 16 browser shards on the new HEAD; verify the revised UI contracts, lazy paint preview, locale, pause and menu flows without skipping tests.
+- [ ] Resolve remaining original-run failures: Home hero/floor light and dock clearance; desktop Garage/track poster framing and native teaser density; track swipe/rotation; HUD overlap, toast and touch sprint; tutorial tilt/prompt; startup badge, results disclosure and Crimson GT selection. Reassess each against the approved design and require real-browser evidence.
+- [x] Targeted Chromium verification: DOM parity, landscape competitive Pause, desktop toast clearance, sprint icons/flames, granted tilt and actual steering after viewport rotation. Full remote CI still outstanding.
+- [x] Correct the racing HUD at 658 × 320: tested the eight-size Chromium touch regression with AIRFLOW on and verified at least a 4 px gap between the rank and speed dial without moving the right controls.
+- [x] Supply native-size expanded desktop Atlas artwork for every affected slot; [measurements and original landmarks](docs/designs/motorsport-ui-overhaul/desktop-poster-review.md#atlas-expansion-audit-2026-12-08) cover all 16 cards at both desktop sizes. Keep the current density assertions and preserve mobile panoramas.
+- [x] Verify the actual Garage render host on 390 × 844 and 844 × 390 Chromium: one pearl-painted Roadster, then one pearl-painted Crimson GT after the touch selection and GLB request.
+- [x] Match the target preview during Home swipes: Coast showroom stays visible on the outgoing page, and Neon uses its own lens and car framing on the incoming frame. The existing Chromium pixel identity, opacity, and edge-to-edge motion checks pass without baseline changes.
+- [x] Keep the expanded Custom weather/rules scroller in the lower half of the portrait Home, so the live car, Start, and Garage stay clear (390 × 844 Chromium). Default Home framing is unchanged.
+- [x] Verify desktop showroom floor lighting below the larger car’s bumper. The same five warm/cool contrast and falloff thresholds pass on exposed Chromium pixels; the shader and screenshot baselines are unchanged.
+- [x] Audit the rendered desktop hero silhouette against the briefing, Daily, camera and Start instead of including the hidden fallback mesh. The same clearance guards, manual angles, and clean race lens pass in Chromium.
+- [x] Keep the complete NITRO count inside the paused 390 × 844 HUD. The 128px fuel column preserves the icon and unwrapped label; the focused live probe and full English phone flow pass without clipping or changing race HUD spacing.
+- [x] Repaint the desktop Coast and Frostbite Canyon posters from overlapping native-detail renders and export through Polytool. Chromium confirmed native 3× in both resting and selected 1440 × 900 / 1920 × 1080 cards, including the first settled frame after the selected category returns. Embed actual assets in the visual overview; keep the canonical mobile panoramas unchanged.
+- [x] Repaint Neon Downtown with the native tile workflow, preserving the central spire, cyan viaduct and wet bend. Verify 3× at resting, expanded and first restored states across both desktop sizes, and embed the actual WebP.
+- [x] Repaint Canyon Skyway with the same native tile and WebP workflow. Keep the red canyon’s bridge and river visible after selection; check 3× on both desktop breakpoints, plus unchanged portrait and landscape panoramas.
+- [x] Repaint Aurora Pass in native detail with the existing aurora and mountain-road composition. Desktop resting, selected and restored 3× checks and unchanged mobile imagery pass.
+- [x] Repaint Sky Spiral and verify its tower, cloud sea and suspended curve stay legible at native 3× in both desktop sizes and three selection states. Touch continues to use its original panorama.
+- [x] Repaint Taipei Heritage at native 3×, retaining the tower, green-roofed gate, and trees. Verify the two desktop sizes through category restoration and untouched phone panoramas.
+- [x] Repaint Tokyo Afterdark in native detail and confirm 3× for resting, selected and first restored frames. Keep the tower, blossom, tramway and wet crossing and the same phone panoramas.
+- [x] Repaint Alpine Rail Pass at native desktop 3×, maintaining the stone viaduct and lit tunnel. Confirm both resting and expanded views, tab restoration and the original phone panoramas.
+- [x] Repaint Coastal Horizon at native desktop 3×, maintaining the lighthouse, bridge and rain-wet road. Confirm both desktop states plus category restoration and unchanged touch imagery.
+- [x] Repaint Cosmic Orbit at native desktop 3×, preserving the blue planet, purple gate, and road silhouette in narrow, expanded and restored states.
+- [x] Repaint Dune Tempest at native 3× for the desktop Atlas; verify both desktop sizes and tab restoration and retain the mobile panorama.
+- [x] Repaint Monsoon Ruins at native 3× for the desktop Atlas; verify both desktop sizes and tab restoration and retain the mobile panorama.
+- [x] Repaint Skyfall Archipelago at native 3× for the desktop Atlas; verify both desktop sizes and tab restoration and retain the mobile panorama.
+- [x] Repaint Volcanic Crown at native 3× for the desktop Atlas; verify both desktop sizes and tab restoration and retain the mobile panorama.
+- [x] Repaint Stormline Megacity at native 3× for the desktop Atlas; verify both desktop sizes and tab restoration and retain the mobile panorama.
+- [x] All 16 desktop Atlas posters now have native 3× artwork at 1440 × 900 and 1920 × 1080, including expanded and first restored frames. Keep gallery geometry, mobile files and visual comparison thresholds unchanged.
+- [x] Keep original mobile panoramas sharp by separating the action backing from tall portrait and touch-landscape photo overscan. The unchanged World Tour 3× guard passes and touch rotation through eight viewports retains controls, selection, and canonical JPEGs.
+
+- [x] Restore the live upper-right route map in wide Free and Time Attack. Chromium verified 1440 × 900 Free, 1920 × 1080 Time Attack, and the unchanged 1440 × 900 Classic Hybrid/Competitive dock. Keep the existing map, caption, and controls.
+- [x] Clear the speedometer of the passive slide-steering prompt on unfolded portrait tablets. Chromium 820 × 1180 verified clearance and native touch-origin feedback for both hands, plus the separate button-control layout. Steering geometry, other device layouts, and screenshot baselines are unchanged.
+
+### 2026-12-08 reference-directed polish round
+- [x] Carry the reference button materials into the handheld Home without changing navigation or hit areas: brighter amber Start, a small checker inlay, and coherent steel secondary controls. Check short landscape, narrow portrait, tablet/fold fallbacks, and desktop independence.
+- [x] Refine the handheld race HUD's reading order and clear road area while keeping live rank, time, map, speed, energy and actual driving controls. Verify Auto/manual, countdown and flight.
+- [x] Prioritize actual rank, time and medal on Results; keep the real receipt secondary and the compact action dock reachable. Verify genuine victory and non-first results.
+- [x] Align Mode and Track gallery navigation and states, and make featured modes easier to read. Preserve all modes, staged focus, track download and selected-card proportions. Check desktop and mobile.
+
+### 跨裝置一致性與第一名結算
+
+- [x] 統一 HUD 的左側時速表、右上小地圖與短版多餘外框。八種 Chromium 版型涵蓋倒數、行駛、飛行與雙向摺疊；自訂按鈕避讓另有單元測試，未宣稱實機驗收。
+- [x] 覆核首頁／選擇頁的共用樣式與正常／減少動態行為，保留原有配置和返回、下載流程。6 個本機瀏覽器回歸通過；沿用已驗證的快速連選、減少動態、旋轉及 13 個賽道焦點案例。
+- [x] 驗收橫向設定的作用中分類標籤，以及現有按鈕與鍵盤操作。844×390／480×270 Chromium 已檢查按鈕點擊、鍵盤與焦點。
+- [x] 驗收第一名的舉手人像、其他名次不載入、桌面名次與時間層級以及小螢幕重試。桌面 1440px、手機 390px／320px 直向與 844px 橫向共四個真實 Chromium 結算案例。
