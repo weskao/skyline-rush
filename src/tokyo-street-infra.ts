@@ -1,5 +1,5 @@
 // Draws Tokyo's street infrastructure (tokyo-street-infra.glb) where tokyo-street-infra-plan.ts puts it. One
-// InstancedMesh per GLB mesh (or per fallback box on Low and after a failed load); matrices are rewritten only when the
+// InstancedMesh per GLB mesh or proxy box; matrices are rewritten only when the
 // car enters another sector. Signal lenses are their own pools, shown only in the crossing's legal state, on a
 // shared scene clock that runs from the first countdown frame (countdown-scene-animation.md). Hosts pass the scenery
 // layer's offset by moving `root`. The model cache owns the GLB geometry and materials; the caller's `material`
@@ -23,6 +23,8 @@ export function tokyoInfraWindow(distance: number, quality: VfxQuality): [number
   return [start - TOKYO_INFRA_WINDOW.behind, start + TOKYO_INFRA_WINDOW.sector + TOKYO_INFRA_WINDOW.ahead[quality]];
 }
 const STRUCTURE = '#59606a', WIRE = '#202630';
+const MEDIUM_DETAIL_DISTANCE = 420;
+const MEDIUM_PROXY_PIECES = new Set<TokyoInfraPiece>(['guardrail_w', 'tactile_pad', 'utility_pole', 'curve_mirror']);
 
 type Mode = 'glb' | 'fallback';
 interface Pool { mesh: InstancedMesh; local: Matrix4; lens?: TokyoSignalLens }
@@ -74,21 +76,29 @@ export function createTokyoStreetInfra(material: (hex: string, glow?: boolean) =
     pools.glb.clear();
     drawn = null;
   }
-  /** Writes the instances of `mode` inside the window from index 0; the other mode's pools are hidden. */
+  /** Writes nearby detail and the distant Medium proxies into their existing pools. */
   function layout(mode: Mode, from: number, to: number, quality: VfxQuality): void {
+    const mediumGlb = mode === 'glb' && quality === 'medium';
+    const proxyAfter = to - TOKYO_INFRA_WINDOW.ahead.medium + MEDIUM_DETAIL_DISTANCE;
     for (const other of ['glb', 'fallback'] as const) for (const [piece, list] of pools[other]) for (const { mesh } of list) {
+      const proxy = mediumGlb && other === 'fallback' && MEDIUM_PROXY_PIECES.has(piece);
       mesh.count = 0;
-      mesh.visible = other === mode && (quality === 'high' || !TOKYO_INFRA_HIGH_ONLY.has(piece));
+      mesh.visible = (other === mode || proxy) && (quality === 'high' || !TOKYO_INFRA_HIGH_ONLY.has(piece));
     }
     plan.forEach((item, i) => {
       if (item.at < from || item.at > to) return;
-      // The existing fallback box is a clearance envelope, too large to stand at the alley's edge.
-      if (mode === 'fallback' && 'branch' in item && item.piece === 'curve_mirror') return;
-      for (const { mesh, local } of pools[mode].get(item.piece) ?? []) {
+      // The fallback mirror box is too wide to stand at the alley's edge.
+      const shortcutMirror = 'branch' in item && item.piece === 'curve_mirror';
+      if (mode === 'fallback' && shortcutMirror) return;
+      const proxy = mediumGlb && item.at > proxyAfter && !shortcutMirror && MEDIUM_PROXY_PIECES.has(item.piece);
+      const pieceMode = proxy ? 'fallback' : mode;
+      for (const { mesh, local } of pools[pieceMode].get(item.piece) ?? []) {
         if (mesh.visible) mesh.setMatrixAt(mesh.count++, matrix.multiplyMatrices(placed[i]!, local));
       }
     });
-    for (const list of pools[mode].values()) for (const { mesh } of list) mesh.instanceMatrix.needsUpdate = true;
+    for (const other of ['glb', 'fallback'] as const) for (const list of pools[other].values()) {
+      for (const { mesh } of list) if (mesh.count) mesh.instanceMatrix.needsUpdate = true;
+    }
   }
 
   return {

@@ -56,12 +56,13 @@ test('Low draws the fallback boxes for every piece in the window, before any GLB
   assert.ok(pools(infra, 'fallback').some(mesh => mesh.userData.lens) && pools(infra, 'fallback').every(mesh => mesh.material));
 });
 
-test('Medium and High draw the attached GLB instead, and fall back on Low, detach or a failed attach', () => {
+test('Medium and High draw the attached kit, and fall back on Low, detach or a failed attach', () => {
   const { infra } = layer();
   infra.attach(fakeGlb());
   for (const quality of ['medium', 'high']) {
     infra.update('tokyo', 1500, quality, false, false);
-    assert.equal(drawn(infra, 'fallback'), 0, quality);
+    const proxies = quality === 'medium' ? ['tactile_pad', 'guardrail_w', 'utility_pole', 'curve_mirror'] : [];
+    assert.ok(pools(infra, 'fallback').every(mesh => !mesh.count || proxies.includes(mesh.userData.piece)), quality);
     const shelters = inWindow(1500, quality).filter(item => item.piece === 'bus_shelter').length;
     const shelterPools = pools(infra, 'glb').filter(mesh => mesh.userData.piece === 'bus_shelter');
     assert.equal(shelterPools.length, 2, 'one pool per mesh of a multi-mesh node');
@@ -98,6 +99,32 @@ test('pieces are placed on the road frame, only inside the window, rewritten per
     p.setFromMatrixPosition(matrix);
     assert.ok([p.x, p.y, p.z].every(Number.isFinite) && p.length() > 0);
   }
+});
+
+test('Medium draws distant roadside detail as proxies and restores the GLB on approach', () => {
+  const { infra } = layer();
+  infra.attach(fakeGlb());
+  const count = (mode, piece) => pools(infra, mode)
+    .filter(mesh => mesh.userData.piece === piece).reduce((sum, mesh) => sum + mesh.count, 0);
+  infra.update('tokyo', 0, 'medium', false, false);
+  for (const piece of ['tactile_pad', 'guardrail_w', 'utility_pole', 'curve_mirror']) {
+    const distant = inWindow(0, 'medium').filter(item => item.piece === piece).length;
+    assert.ok(distant > 0, piece);
+    assert.equal(count('glb', piece), 0, piece);
+    assert.equal(count('fallback', piece), distant * TOKYO_INFRA_BOXES[piece].length, piece);
+  }
+  infra.update('tokyo', 600, 'medium', false, false);
+  const crossing = inWindow(600, 'medium').filter(item => item.piece === 'tactile_pad').length;
+  assert.ok(crossing > 0);
+  assert.equal(count('glb', 'tactile_pad'), crossing);
+  assert.equal(count('fallback', 'tactile_pad'), 0);
+  infra.update('tokyo', 1200, 'medium', false, false);
+  assert.equal(count('glb', 'curve_mirror'), 1, 'the wide proxy must not replace a shortcut mirror');
+  assert.equal(count('fallback', 'curve_mirror'), 0);
+  infra.update('tokyo', 0, 'high', false, false);
+  assert.equal(count('glb', 'tactile_pad'), crossing);
+  assert.equal(count('fallback', 'tactile_pad'), 0);
+  infra.dispose();
 });
 
 test('the first left alley has one close-up drain and tubular railing draw only on High', () => {
@@ -174,9 +201,11 @@ test('the residential lane adds two poles and four wire spans in the existing po
   assert.equal(wires.geometry.attributes.position.count - tokyoInfraCables(plan).flat().length, 4 * 12);
   for (const quality of ['low', 'medium', 'high']) {
     infra.update('tokyo', 1903, quality, false, false);
-    const polePools = pools(infra, quality === 'low' ? 'fallback' : 'glb').filter(mesh => mesh.userData.piece === 'utility_pole');
     const streetPoles = inWindow(1903, quality, plan).filter(item => item.piece === 'utility_pole').length;
-    for (const mesh of polePools) assert.equal(mesh.count, streetPoles + 2, quality);
+    const [detailed] = pools(infra, 'glb').filter(mesh => mesh.userData.piece === 'utility_pole');
+    const [shafts, crossarms] = pools(infra, 'fallback').filter(mesh => mesh.userData.piece === 'utility_pole');
+    assert.equal(shafts.count, crossarms.count, quality);
+    assert.equal(detailed.count + shafts.count, streetPoles + 2, quality);
   }
 });
 

@@ -41,6 +41,8 @@ node scripts/capture-tokyo-relief.mjs review 655 3180 3800 5000 5600 8500 A2300 
 RUNS=3 FRAMES=30 node scripts/tokyo-relief-perf.mjs baseline=/path/to/5ed6cb04 candidate=.
 ```
 
+Medium 對距目前串流區段前緣 420 m 以外的護欄、導盲磚、電桿及主線凸面鏡使用既有低面數模型。接近後切回完整 GLB，A 捷徑的凸面鏡保留完整模型。固定 34.52 m 的 Chrome WebGL 取樣中，路側套件提交的三角形由 13,932 降至 2,552，場景總提交由 159,700 降至 148,112，draw calls 為 479 → 478。桌面 1440 × 900、DPR 0.25 的三次競賽啟動，在舊版量到 152,213、150,739、136,179 個場景三角形，優化後為 137,105、124,235、136,349，均低於 140,000。競賽啟動的取樣會隨場景狀態變動，GPU 時間仍需實機取樣。
+
 ## 驗證限制
 
 裝置清單可見 iPhone 16 Pro，SafariDriver 回報 Web Inspector 未啟用。實機直橫向、觸控、GPU frame time、顯存與長時間溫升仍待驗收。程式化標牌與裝置以遊戲截圖及幾何測試驗收，既有 Blender 模型重用於路側細節。
