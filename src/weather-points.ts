@@ -16,13 +16,46 @@ export function createWeatherPoints() {
   const position = new BufferAttribute(positions, 3).setUsage(DynamicDrawUsage);
   geometry.setAttribute('position', position);
   const points = new Points(geometry, new PointsMaterial({ color: '#b8d8ef', size: .18, transparent: true, opacity: .65, depthWrite: false }));
-  let lastTime = NaN, lastCount = -1, lastRain = false, lastWind = 0;
-  function animate(time: number, count: number, raining: boolean, wind: number): void {
-    if (time === lastTime && count === lastCount && lastRain === raining && wind === lastWind) return;
-    const restore = !wind && !!lastWind;
+  // In Stormline the same points become tapered, depth-tested wind streaks instead of bright square dots.
+  const rain = { value: 0 };
+  points.material.customProgramCacheKey = () => 'weather-points-stormline-v1';
+  points.material.onBeforeCompile = shader => {
+    shader.uniforms.atlasStormRain = rain;
+    const uniform = '#include <common>\nuniform float atlasStormRain;';
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', uniform)
+      .replace('#include <logdepthbuf_vertex>', `
+        if (atlasStormRain > 0.5) gl_PointSize = min(gl_PointSize * 8.8, 28.0);
+        #include <logdepthbuf_vertex>
+      `);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', uniform)
+      .replace('#include <map_particle_fragment>', `
+        #include <map_particle_fragment>
+        if (atlasStormRain > 0.5) {
+          vec2 drop = gl_PointCoord - vec2(0.5);
+          float across = abs(drop.x - drop.y * 0.34);
+          float narrow = 1.0 - smoothstep(0.035, 0.11, across);
+          float taper = smoothstep(-0.48, 0.06, drop.y) * (1.0 - smoothstep(0.24, 0.48, drop.y));
+          diffuseColor.a *= 0.53 * narrow * taper;
+        }
+      `);
+  };
+  let lastTime = NaN, lastCount = -1, lastRain = false, lastWind = 0, lastStorm = false;
+  function animate(time: number, count: number, raining: boolean, wind: number, streaks = false): void {
+    const storm = raining && streaks;
+    if (time === lastTime && count === lastCount && lastRain === raining && wind === lastWind && storm === lastStorm) return;
+    const restore = !wind && !storm && (!!lastWind || lastStorm);
     if (restore) for (let i=0; i<COUNT; i++) positions[i*3] = homeX[i];
     lastTime = time; lastCount = count; lastRain = raining; lastWind = wind;
-    if (wind) {
+    lastStorm = storm;
+    rain.value = storm ? 1 : 0;
+    if (storm) {
+      const gust = Math.sin(time * 1.3) * .58;
+      for (let i = 0; i < count; i++) {
+        const at = i * 3;
+        positions[at] = wrap(homeX[i] + time * (4.0 + (i % 7) * .21) + gust + 45, 90) - 45;
+        positions[at+1] = wrap(i * 17 - time * (11.8 + (i % 7) * .53), 32) - 30;
+      }
+    } else if (wind) {
       const drift = wind * time + Math.sin(time * .72) * 1.25;
       for (let i=0; i<count; i++) {
         const at = i*3;
