@@ -87,3 +87,51 @@ test('Canyon rail posts seat on drawn curb chords without entering car reach or 
   assert.ok(!visited.has(3720) && !visited.has(3780));
   box.dispose(); road.geometry.dispose(); material.dispose(); scenery.dispose();
 });
+
+test('Canyon grate stripes share the opaque rail batch and are visible just above the curb cap', () => {
+  const scenery = createClassicTrackScenery(new THREE.Scene());
+  const route = classicRoadRoute('canyon');
+  const [,,, ends] = scenery.groups.canyon.children;
+  const { grateTriangleStart } = ends.geometry.userData;
+  assert.ok(Number.isInteger(grateTriangleStart), 'grate is a subset of the existing instanced geometry');
+  assert.ok(ends.geometry.getAttribute('position').count <= 120);
+  assert.equal(ends.geometry.groups.length, 0);
+
+  const matrix = new THREE.Matrix4();
+  const mesh = new THREE.Mesh(ends.geometry, ends.material);
+  const ray = new THREE.Raycaster();
+  const from = new THREE.Vector3(), target = new THREE.Vector3(), direction = new THREE.Vector3();
+  const positions = ends.geometry.getAttribute('position'), colors = ends.geometry.getAttribute('color');
+  const frameSide = new THREE.Vector3(), centerline = new THREE.Vector3(), curbOrigin = new THREE.Vector3();
+  const seenColors = new Set();
+  // Observe from the track edge, not a vertical inspection camera through the steel beams.
+  for (const sector of [5220, 6060, 6780, 7500]) {
+    scenery.update('canyon', route, sector, 'medium');
+    scenery.update('canyon', route, sector, 'low');
+    ends.getMatrixAt(2, matrix); // A low-tier rebuild puts the current road sector in slot two.
+    mesh.matrixWorld.copy(matrix);
+    curbOrigin.setFromMatrixPosition(matrix);
+    const [x, z] = route.point(sector + 6);
+    centerline.set(x, curbOrigin.y, z);
+    frameSide.set(1, 0, 0).transformDirection(matrix);
+    const roadwaySide = Math.sign(centerline.sub(curbOrigin).dot(frameSide));
+    for (const z of [-.3, -.15, 0, .15, .3]) {
+      target.set(roadwaySide * .15, .023, z).applyMatrix4(matrix);
+      from.set(roadwaySide * 1.5, .7, z).applyMatrix4(matrix);
+      direction.subVectors(target, from).normalize();
+      assert.ok(route.offset(from.x, from.z, 32) < ROAD_LIMIT + CAR_HALF_WIDTH + .1,
+        'probe starts within car reach');
+      ray.set(from, direction);
+      ray.far = from.distanceTo(target) + .03;
+      const hit = ray.intersectObject(mesh)[0];
+      assert.ok(hit && hit.faceIndex >= grateTriangleStart, `curb grate visible from car edge at ${sector}m`);
+      seenColors.add(colors.getX(hit.face.a));
+      for (const vertex of [hit.face.a, hit.face.b, hit.face.c]) {
+        assert.ok(Math.abs(positions.getX(vertex)) < .275, 'grate width stays on concrete');
+        assert.ok(Math.abs(.36 + positions.getY(vertex) - .38) < .005, 'grate sits within 5mm of curb top');
+      }
+    }
+  }
+  assert.ok(seenColors.size >= 2, 'visible cast-iron bars alternate with dark slots');
+  scenery.dispose();
+});

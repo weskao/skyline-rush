@@ -59,6 +59,8 @@
 
 - 核對沙暴裂谷的短程實跑，可用 `ATLAS_DUNE_DRIVE=1 ATLAS_VIEW=portrait node scripts/verify-track-atlas-browser.mjs`；另將畫面切為 `landscape` 可重播同一飛行支線。腳本走實際比賽步進，用實際相機投影車體與車輪，並檢查能否出彎接回檢查點。此檢查只有起飛窗口，不是全路段實跑。
 
+- `ATLAS_CHECK_GROUND=1 ATLAS_SWEEP_M=350 ATLAS_SWEEP_ONLY=1 node scripts/verify-track-atlas-browser.mjs` 檢查地面鏡位：從每顆車輪的輪心上方 7.5–55 cm 探測可見道路和地形。峽谷天橋、台北古都與熔火天脊共 89 個地面鏡位、356 次探測，未見地面穿到輪心上方。此檢查只找明顯陷入地表的情況，不等於真實輪胎接觸或碰撞回歸。
+
 ## 實機驗收
 
 用同一裝置、瀏覽器、畫質、FPS 上限與賽道路線，分別跑 `develop` 和本分支。用現有 [效能量測方式](../../../performance/README.md) 的 `?perf=deep&seed=12345` 保存 draw calls、三角形和 p95 幀間隔。須實際駕駛，包含彎道、跳台、落地、支線與重進賽道；軟體 WebGL 的靜止測點只用來定位畫面問題，不用來推斷手機散熱。

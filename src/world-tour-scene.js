@@ -16,6 +16,7 @@ import { buildShaderRack } from './world-tour-shader-rack.ts'; import { tokyoRoa
 import { createTokyoRoadMarkingMaterial, tokyoRoadMarkingMesh } from './tokyo-road-markings.ts';
 import { createEndlessObstacleWindow } from './endless-world-tour-window.js'; import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { WORLD_THEMES } from './world-tour-themes.js'; import { tokyoDetailBlocker, tokyoKitBlocks } from './tokyo-clearance.ts'; import { tokyoStreamedProp } from './tokyo-rail-line.js';
+import { blocksLandmark as blocksFrontage, relocateTempleShelter } from './world-tour-landmark-frontage.js';
 export { WORLD_THEMES };
 const ROWS=138, STEP=12, HALF=12;
 const cube=new THREE.BoxGeometry(1,1,1);
@@ -27,30 +28,16 @@ function seeded(i){const n=Math.sin(i*127.1+78.233)*43758.5453;return n-Math.flo
 let endlessActive=false;
 const clamped=(id,s)=>Math.max(0,endlessActive?s:Math.min(RACE_TRACKS[id].length,s));
 const drawnFrame=(id,s)=>trackFrame(id,Math.max(0,s),true); // drawing only: road runs on past the finish (rules/road-runout.md)
-// An authored plaza keeps the approach sightline to a hero landmark open: a
-// roadside item drops out only if, seen from some road point of the approach,
-// it sits nearer than the landmark and inside its angular width (ground plane).
-// Everything else on both kerbs stays, so the street does not go empty.
-export function blocksLandmark(id,l,item){
-  if(!l.plaza||item.distance<l.at-l.plaza||item.distance>l.at+60)return false;
-  const at=(s,lateral)=>{const f=trackFrame(id,s,endlessActive);return [f.point.x+f.right[0]*lateral,f.point.z+f.right[2]*lateral];};
-  const [lx,lz]=at(l.at,l.side*(l.offset||80)),[ix,iz]=at(item.distance,item.side*item.offset);
-  const radius=(l.radius||30)*(l.scale||1);
-  for(let s=l.at-l.plaza;s<item.distance;s+=30){
-    const p=trackPoint(id,s,endlessActive),ax=lx-p.x,az=lz-p.z,bx=ix-p.x,bz=iz-p.z;
-    const toLandmark=Math.hypot(ax,az),toItem=Math.hypot(bx,bz);
-    if(toItem>=toLandmark)continue;
-    const angle=Math.abs(Math.atan2(ax*bz-az*bx,ax*bx+az*bz));
-    if(angle<Math.atan(radius/toLandmark)+Math.atan(14/toItem))return true;
-  }
-  return false;
-}
+export const blocksLandmark=(id,l,item)=>blocksFrontage(id,l,item,endlessActive);
 // Props that would block a landmark move instead of vanishing, so the approach
 // keeps its original density: one plot farther out, the other kerb, or further
 // out still. Only a prop with no clear slot stays put, shrunk to street scale.
 // shortcut: clear slots are checked against unblocked neighbours and this
 // chunk's moved props, not props moved in adjacent chunks.
 const landmarkBlocker=id=>item=>WORLD_THEMES[id].landmarks.some(l=>blocksLandmark(id,l,item));
+// Only full-size shelters interrupt the temple approach; the surrounding
+// stalls and street furniture belong in the foreground.
+const taipeiTempleFrontage=WORLD_THEMES.taipei.landmarks.find(l=>l.kind==='temple');
 export function landmarkSafePlan(id,chunk,low=false,endless=false){
   const blocks=landmarkBlocker(id);
   const items=sceneryPlan(id,chunk,low,endless);
@@ -60,6 +47,11 @@ export function landmarkSafePlan(id,chunk,low=false,endless=false){
     Math.abs(p.offset-c.offset)>=14)&&(id!=='tokyo'||tokyoPropsApart(p,c)));
   return items.map(item=>{
     if(!blocks(item))return item;
+    if(id==='taipei'&&taipeiTempleFrontage&&blocksLandmark(id,taipeiTempleFrontage,item)){
+      const moved=relocateTempleShelter(item,placed,blocks);
+      if(moved!==item){placed.push(moved);return moved;}
+      // If that sidewalk has no room, keep the generic frontage fallback.
+    }
     const across={...item,side:-item.side},out=o=>({...item,offset:item.offset+o});
     const moved=[out(24),across,out(40),{...across,distance:item.distance+13},out(60)].map(clearOfRoad).find(clear);
     if(moved)placed.push(moved);

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { raceTrack } from './race-tracks.ts';
 import { CLASSIC_CURB, CLASSIC_ROAD_STEP, classicRoadBoundaries } from './classic-road-render.ts';
-import { CANYON_GAP, CANYON_LENGTH } from './track-profile-road.ts';
+import { CANYON_GAP, CANYON_LENGTH, profileLength } from './track-profile-road.ts';
 import type { ClassicRoad } from './classic-road-routes.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
@@ -15,6 +15,9 @@ const LOCAL_RIGHT = new THREE.Vector3(1, 0, 0);
 // Use the same curb dimensions and section boundary snaps as the drivable render.
 const CURB_POST_SEAT = CLASSIC_CURB.height / 2 - .02;
 const CANYON_CURB_ROWS = classicRoadBoundaries(raceTrack('canyon')?.sections ?? []);
+const AURORA_SECTIONS = raceTrack('aurora')?.sections ?? [];
+const AURORA_CURB_ROWS = classicRoadBoundaries(AURORA_SECTIONS);
+const AURORA_LENGTH = profileLength('aurora'), LAKESHORE_END = 1990;
 type Mesh = THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
 interface Kit {
   group: THREE.Group;
@@ -77,13 +80,16 @@ function spruceGeometry(snow: boolean): THREE.BufferGeometry {
   return mesh;
 }
 
-function coloredBox(width: number, height: number, depth: number, x: number, y: number, z: number,
-  hex: string): THREE.BufferGeometry {
-  const geometry = new THREE.BoxGeometry(width, height, depth).translate(x, y, z);
+function tintGeometry(geometry: THREE.BufferGeometry, hex: string): THREE.BufferGeometry {
   const { r, g, b } = new THREE.Color(hex), colors = [];
   for (let i = 0; i < geometry.getAttribute('position').count; i++) colors.push(r, g, b);
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   return geometry;
+}
+
+function coloredBox(width: number, height: number, depth: number, x: number, y: number, z: number,
+  hex: string): THREE.BufferGeometry {
+  return tintGeometry(new THREE.BoxGeometry(width, height, depth).translate(x, y, z), hex);
 }
 
 function canyonShoulderGeometry(): THREE.BufferGeometry {
@@ -93,30 +99,60 @@ function canyonShoulderGeometry(): THREE.BufferGeometry {
     coloredBox(.11, .12, 6.39, 0, .754, 0, '#72675b'),
     coloredBox(.19, .85, .20, 0, .425, -2.4, '#5c5146'),
     coloredBox(.19, .85, .20, 0, .425, 2.4, '#5c5146'),
-    coloredBox(.29, .30, .16, 0, .9, 3.23, '#e6ac49'),
+    tintGeometry(new THREE.PlaneGeometry(.29, .30).translate(0, .9, 3.203), '#e6ac49'),
   ];
+  const grateTriangleStart = parts.reduce((tris, part) => tris + part.index!.count / 3, 0);
+  // Alternate non-overlapping dark slots and cast-iron bars on the calibrated curb cap.
+  // This is a visual insert only, 3 mm proud of the cap, not a hole in the road or kerb.
+  const bands = [-.38, -.22, -.08, .08, .22, .38];
+  for (let i = 0; i < bands.length - 1; i++) {
+    const a = bands[i]!, b = bands[i + 1]!;
+    const band = new THREE.PlaneGeometry(.44, b - a).rotateX(-Math.PI / 2)
+      .translate(0, CLASSIC_CURB.height / 2 - CURB_POST_SEAT + .003, (a + b) / 2);
+    parts.push(tintGeometry(band, i % 2 ? '#777165' : '#252422'));
+  }
   const mesh = mergeGeometries(parts);
   for (const part of parts) part.dispose();
-  mesh.name = 'Canyon reflective guardrail ends';
+  mesh.userData.grateTriangleStart = grateTriangleStart;
+  mesh.name = 'Canyon reflective guardrail ends with slotted curb grate';
   return mesh;
 }
 
 function auroraDetailGeometry(): THREE.BufferGeometry {
-  const parts = [coloredBox(1, 1, .76, 0, 0, 0, '#555e67')];
-  const surface = parts[0].getAttribute('color');
-  const vertices = parts[0].getAttribute('position');
-  const snowColor = new THREE.Color('#bbc8d5');
-  for (let i = 0; i < vertices.count; i++) if (vertices.getY(i) > 0) {
-    surface.setXYZ(i, snowColor.r, snowColor.g, snowColor.b);
-  }
-  // Two diagonally opposed posts keep the amber reflectors readable from either route direction.
+  // The shallow exposed blue toe yields to brighter ploughed snow across the crest.
+  // A closed curb underneath hides the exterior seams; no sheet crosses the asphalt.
+  const crown = [[-3.8, 0, .41], [-2.7, .19, .88], [-1.25, .29, 1],
+    [.5, .23, .93], [2.1, .32, .98], [3.8, 0, .4]];
+  const section = [[-.24, 0], [-.16, .39], [.025, 1], [.15, .61], [.24, 0]];
+  const shades = ['#667e92', '#96afc4', '#d4e4ef', '#b6ccdc', '#667e92'].map(hex => new THREE.Color(hex));
+  const positions: number[] = [], colors: number[] = [], indices: number[] = [], uvs: number[] = [];
+  crown.forEach(([z, rise, width], row) => section.forEach(([x, height], column) => {
+    positions.push(x * width, rise * height, z);
+    const { r, g, b } = shades[column]!;
+    colors.push(r, g, b);
+    uvs.push(column / (section.length - 1), row / (crown.length - 1));
+    if (row > 0 && column > 0) {
+      const a = (row - 1) * section.length + column - 1, b = a + section.length;
+      indices.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }));
+  const snowbank = new THREE.BufferGeometry();
+  snowbank.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  snowbank.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  snowbank.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  snowbank.setIndex(indices);
+  snowbank.computeVertexNormals();
+
+  const parts = [snowbank];
   for (const side of [-1, 1]) {
-    const x = side * .69, z = side * .39;
-    parts.push(coloredBox(.05, .37, .032, x, -.315, z, '#323943'));
-    parts.push(coloredBox(.069, .085, .043, x, -.18, z, '#edac52'));
+    const x = side * .085, z = side * 1.9;
+    const post = new THREE.CylinderGeometry(.034, .044, .54, 4, 1, true).translate(x, .27, z);
+    parts.push(tintGeometry(post, '#323943'));
+    parts.push(coloredBox(.11, .11, .11, x, .555, z, '#edac52'));
   }
   const mesh = mergeGeometries(parts);
   for (const part of parts) part.dispose();
+  mesh.name = 'Aurora curb snowbank and ice toe';
   return mesh;
 }
 
@@ -164,9 +200,9 @@ export function createClassicTrackScenery(scene: THREE.Scene) {
     const meshes = [new THREE.InstancedMesh(bodyGeometry, material(color.body, bodyGeometry), TOTAL),
       new THREE.InstancedMesh(trimGeometry, material(color.trim, trimGeometry), TOTAL),
       new THREE.InstancedMesh(accentGeometry, accent, TOTAL),
-      // Fourth layer: human-scale roadside props (billboards, guardrail ends, spectator stands).
+      // Fourth layer: human-scale roadside props (billboards, guardrail ends, marked snowbanks).
       new THREE.InstancedMesh(detailGeometry, material(color.detail, detailGeometry), TOTAL)] as [Mesh, Mesh, Mesh, Mesh];
-    // Retain classic object names (including Canyon's former van batch) for diagnostics.
+    // Retain classic object names (including the former van and stand batches) for diagnostics.
     meshes[3].name = `${id} ${color.name}`;
     for (const mesh of meshes) {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -212,7 +248,26 @@ export function createClassicTrackScenery(scene: THREE.Scene) {
           (az + bz) / 2 + curbUp.z, 1, 1, hairpin ? 1 : .76);
         rotation.setFromAxisAngle(UP, savedYaw);
       }
-    } else placeMesh(detail, index, near, 2, dz, 6, 4, 16);
+    } else {
+      const start = AURORA_CURB_ROWS.get(distance) ?? distance;
+      const end = AURORA_CURB_ROWS.get(distance + CLASSIC_ROAD_STEP) ?? distance + CLASSIC_ROAD_STEP;
+      if (!route.elevation || start < 0 || end > AURORA_LENGTH
+        || AURORA_SECTIONS.some(section => section.type === 'tunnel' && start < section.to && end > section.from)) {
+        placeMesh(detail, index, near, -1000, dz, 1, 1, 1);
+      } else {
+        const lake = distance < LAKESHORE_END;
+        const outside = lake ? 1 : (Math.floor(distance / STEP) % 2 ? 1 : -1);
+        const [ax, az] = route.point(start, outside * CLASSIC_CURB.lateral);
+        const [bx, bz] = route.point(end, outside * CLASSIC_CURB.lateral);
+        const dx = bx - ax, dz = bz - az, y0 = route.elevation(start), y1 = route.elevation(end);
+        rotation.setFromAxisAngle(UP, -Math.atan2(dx, -dz))
+          .multiply(tilt.setFromAxisAngle(LOCAL_RIGHT, Math.atan2(y1 - y0, Math.hypot(dx, dz))));
+        curbUp.copy(UP).applyQuaternion(rotation).multiplyScalar(CURB_POST_SEAT);
+        compose(detail, index, (ax + bx) / 2 + curbUp.x, (y0 + y1) / 2 + CLASSIC_CURB.centreY + curbUp.y,
+          (az + bz) / 2 + curbUp.z, 1, lake ? 1 : .82, lake ? 1 : .76);
+        rotation.setFromAxisAngle(UP, -route.heading(distance));
+      }
+    }
     if (id === 'neon') {
       const height = 28 + index % 7 * 7;
       const width = 14 + index % 3 * 3;
