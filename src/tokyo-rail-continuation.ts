@@ -4,8 +4,11 @@ import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMateri
 import { TOKYO_RAIL, TOKYO_RAIL_LINE, TOKYO_RUN_ON, TOKYO_TRAIN, tokyoRunOnCentre } from './tokyo-layout.ts';
 import { trackFrame } from './track-paths.ts';
 
-/** Beyond world.js's 3000 m flight camera, including its follow offset and some margin. */
+/** Transverse reach from the crossing, including the 3000 m camera's follow margin. */
 export const TOKYO_RAIL_DRAW_REACH = 3300;
+/** Longitudinal ends must clear the diagonal frustum from every part of the
+ * winding Tokyo route, not merely be 3 km from the end of the service line. */
+export const TOKYO_LONGITUDINAL_DRAW_REACH = 11_200;
 const STEP = 4, GAUGE = 1.49, THICKNESS = .065;
 const SLAB_COLOR = new Color('#697586'), RAIL_COLOR = new Color('#9398a2');
 
@@ -47,7 +50,7 @@ export function createTokyoRailContinuation() {
     // road bends kilometers beyond the rail district.
     const tangent = end.centre.clone().sub(neighbour.centre);
     tangent.y = 0;
-    const distant = { ...end, centre: end.centre.clone().addScaledVector(tangent.normalize(),TOKYO_RAIL_DRAW_REACH) };
+    const distant = { ...end, centre: end.centre.clone().addScaledVector(tangent.normalize(),TOKYO_LONGITUDINAL_DRAW_REACH) };
     if(sign < 0) rows.unshift(distant); else rows.push(distant);
     append(rows, [slab, ...rails]);
   }

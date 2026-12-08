@@ -10,6 +10,7 @@ import { tokyoStreamedProp } from '../src/tokyo-rail-line.js';
 import { TOKYO_RAIL, TOKYO_RAIL_LINE, TOKYO_TRAIN, tokyoRunOnCentre } from '../src/tokyo-layout.ts';
 import { TOKYO_TRAIN_SPEED, tokyoTrainState } from '../src/tokyo-train-motion.ts';
 import { trackFrame } from '../src/track-paths.ts';
+import { createTokyoRailContinuation, TOKYO_LONGITUDINAL_DRAW_REACH } from '../src/tokyo-rail-continuation.ts';
 
 const crossing = () => Array.from({length: Math.ceil(RACE_TRACKS.tokyo.length / SCENERY_CHUNK_METRES)},
   (_, chunk) => landmarkSafePlan('tokyo', chunk)).flat().filter(isSolidProp).find(item => tokyoRailBridge(item));
@@ -59,7 +60,7 @@ test('parallel railway draws the reachable slab at physics height and physical c
     for (const [station,side] of [[TOKYO_RAIL_LINE.from,-1],[TOKYO_RAIL_LINE.to,1]]) {
       const end=centre(station), tangent=end.clone().sub(centre(station-side*4));
       tangent.y=0;
-      const terminal=end.clone().addScaledVector(tangent.normalize(),3300);
+      const terminal=end.clone().addScaledVector(tangent.normalize(),TOKYO_LONGITUDINAL_DRAW_REACH);
       assert.ok(Array.from({length:vertices.count},(_,i)=>i)
         .some(i=>p.fromBufferAttribute(vertices,i).distanceTo(terminal)<7), 'missing terminal beyond flight view at '+station);
     }
@@ -78,4 +79,33 @@ test('parallel railway draws the reachable slab at physics height and physical c
     motion.update('taipei',0,'low',0,true);
     assert.equal(track.visible,false,'other courses never draw Tokyo rails');
   } finally { motion.dispose(); kit.dispose(); }
+});
+
+test('longitudinal rail ends stay outside the flight frustum from the whole Tokyo main route', () => {
+  const base = (station, overRail = false) => {
+    const {point,right,up}=trackFrame('tokyo',station,true);
+    const p=new Vector3(point.x,point.y,point.z);
+    return overRail ? p.addScaledVector(new Vector3(...right),tokyoRunOnCentre(station))
+      .addScaledVector(new Vector3(...up),TOKYO_TRAIN.height) : p;
+  };
+  // Bound every viewing direction, including the corners of a 32:9 camera at an 80° vertical FOV.
+  const side = Math.tan(80 * Math.PI / 360);
+  const cameraReach = 3000 * Math.hypot(1, side, side * 32 / 9) + 45; // follow/run-on meter margin
+  const {mesh,dispose}=createTokyoRailContinuation();
+  try {
+    const pos=mesh.geometry.getAttribute('position');
+    for (const [s,sign] of [[TOKYO_RAIL_LINE.from,-1],[TOKYO_RAIL_LINE.to,1]]) {
+      const joint=base(s,true), tangent=joint.clone().sub(base(s-sign*4,true)).setY(0).normalize();
+      const vertex=new Vector3(), terminal=new Vector3();
+      let furthest=0;
+      for(let i=0;i<pos.count;i++){
+        const projection=vertex.fromBufferAttribute(pos,i).sub(joint).dot(tangent);
+        if(projection>furthest){furthest=projection;terminal.copy(vertex).add(joint);}
+      }
+      for(let at=0;at<=RACE_TRACKS.tokyo.length;at+=20) {
+        const p=base(at);
+        assert.ok(Math.hypot(terminal.x-p.x,terminal.z-p.z)>cameraReach,'rail endpoint may enter the panorama at '+at+' m');
+      }
+    }
+  } finally { dispose(); }
 });
