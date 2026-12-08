@@ -858,12 +858,6 @@ body.layout-editing #touch-controls { display: grid; }
   body:not([data-phase="ready"]) .telemetry { bottom: 180px; }
   body:not([data-phase="ready"]):has(#touch-controls[data-steer-mode="buttons"]) .telemetry { bottom: 220px; }
 }
-/* Keep the passive slide cue below the tablet instruments; active feedback stays under the driver's thumb. */
-@media (min-width: 761px) and (max-width: 1100px) and (min-height: 850px) and (orientation: portrait) and (pointer: coarse) {
-  body:not([data-fold-axis], [data-tutorial], .layout-editing) .touch-pad[data-idle-hint] :is(.pad-ring, .pad-knob) {
-    top: max(0px, calc(50% - max(128px, env(safe-area-inset-bottom, 0px) + 52px)));
-  }
-}
 /* Buttons mode: BRAKE is rarely needed (AUTO drives; drift is its main use), so it sits ABOVE [<][>], off the row the thumb
    rests on, slimmer and quieter, behind a 14px gap: reaching it is deliberate, a resting thumb never grazes it. An arrow touch slid up into it
    drifts (brake + steer, src/input.js). */
