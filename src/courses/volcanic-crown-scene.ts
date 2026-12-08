@@ -5,11 +5,20 @@ import {
   volcanicWorldPosition, VOLCANIC_CROWN_COURSE_GRAPH, type RouteFrame,
 } from './volcanic-crown.ts';
 import { VOLCANIC_OBSTACLES, volcanicObstaclePose } from './volcanic-crown-obstacles.ts';
+import { addVolcanicRoadSurface } from './volcanic-road-surface.ts';
 import { dressVolcanicBasaltRim, hasVolcanicBasaltRim } from './volcanic-basalt-rim.ts';
 import { createVolcanicGallerySteam, dressVolcanicGallery, hasVolcanicGallery } from './volcanic-vent-gallery.ts';
 
 // A map-specific streaming chunk. No renderer/camera/animation loop is created here.
 export const VOLCANIC_CHUNK_METERS = 240;
+const roadUvOffset = new Map<string, number>();
+{
+  let start = 0;
+  for (const edge of VOLCANIC_CROWN_COURSE_GRAPH.groundRoute) {
+    roadUvOffset.set(edge, start);
+    start += volcanicEdgeLength(edge);
+  }
+}
 type Quality = 'low' | 'medium' | 'high';
 type Chunk = {
   group: THREE.Group;
@@ -34,7 +43,7 @@ void main(){
 const material=(color:string)=>new THREE.MeshStandardMaterial({color,roughness:.94,side:THREE.DoubleSide,flatShading:true});
 const to3=(p:readonly number[])=>new THREE.Vector3(p[0],p[1],p[2]);
 function ribbon(edgeId:string, from:number, to:number, halfWidth:number,
-  rows:number, center=0, drop=0, widthAt?:(s:number)=>number):THREE.BufferGeometry {
+  rows:number, center=0, drop=0, widthAt?:(s:number)=>number, uvOffset=0):THREE.BufferGeometry {
   const vertices:number[]=[],uvs:number[]=[],indices:number[]=[];
   for(let i=0;i<=rows;i++){
     const s=from+(to-from)*i/rows;
@@ -43,7 +52,7 @@ function ribbon(edgeId:string, from:number, to:number, halfWidth:number,
       const lat=center+sign*(widthAt?.(s)??halfWidth);
       vertices.push(...f.point.map((v,k)=>v+f.right[k]*lat-f.up[k]*drop));
       // Absolute distance makes flowing magma continuous across streamed chunks.
-      uvs.push(sign<0?0:1,s/VOLCANIC_CHUNK_METERS);
+      uvs.push(sign<0?0:1,(uvOffset+s)/VOLCANIC_CHUNK_METERS);
     }
     if(i<rows){const v=i*2;indices.push(v,v+1,v+2,v+1,v+3,v+2);}
   }
@@ -162,7 +171,8 @@ export function createVolcanicCrownChunk(
       const fraction=neighbor?Math.max(0,1-gap/reach):0;
       return edge.width/2+((neighbor?.width??edge.width)-edge.width)*fraction/4;
     };
-    const road=new THREE.Mesh(ribbon(edgeId,from,to,edge.width/2,rows,0,0,widthAt),roadMat);
+    addVolcanicRoadSurface(roadMat);
+    const road=new THREE.Mesh(ribbon(edgeId,from,to,edge.width/2,rows,0,0,widthAt,roadUvOffset.get(edgeId)??0),roadMat);
     road.name='physical-road';group.add(road);
     const bed=new THREE.Mesh(ribbon(edgeId,from,to,edge.width/2+9,rows,0,1.7),rock);
     bed.name='basalt-road-foundation';group.add(bed);
