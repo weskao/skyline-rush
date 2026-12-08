@@ -1,11 +1,10 @@
 // Tokyo city bus (TOK-BUS-01, assets-src/tokyo-bus/build.py): the shipped GLBs carry the playable-car contract
 // (roadster2's rig nodes, forward -Z, wheels on the ground) so the bus can become a player vehicle later, measure
-// what assets-src/tokyo-bus/bounds.json says, and use only untextured single-sided opaque materials, so an instanced
-// traffic pool can draw them with the shader programs the traffic fleet already warmed.
+// what assets-src/tokyo-bus/bounds.json says, and use untextured single-sided materials for the instanced traffic pool.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Box3, Vector3 } from 'three';
+import { Box3, Raycaster, Vector3 } from 'three';
 import { MODEL_MANIFEST } from '../src/model-manifest.ts';
 import { glbJson, parseGlb } from '../scripts/assets/check-glb.mjs';
 
@@ -110,12 +109,44 @@ for (const [lod, url] of Object.entries(LODS)) {
     assert.ok(new Box3().setFromObject(right).min.x > 0);
   });
 
-  test(`${lod}: untextured, single-sided, opaque materials (no new shader program in an instanced pool)`, () => {
+  test(`${lod}: the windscreen, side windows and doors look into a modeled cabin`, () => {
+    const glass = scene.getObjectByName('glass');
+    assert.ok(glass.material.transparent && glass.material.opacity > 0.15 && glass.material.opacity < 0.5);
+    assert.ok(glass.material.color.b > glass.material.color.r && glass.material.color.r > 0.1);
+    for (const name of ['cabin_seats', 'cabin_rails', 'driver_station', 'cabin_windows']) {
+      const part = scene.getObjectByName(name);
+      assert.ok(part?.isMesh, name);
+      const box = new Box3().setFromObject(part);
+      assert.ok(box.min.x > -bounds.width / 2 && box.max.x < bounds.width / 2, `${name} sits inside the glass`);
+    }
+    assert.ok(new Box3().setFromObject(scene.getObjectByName('driver_station')).min.x > 0, 'right-hand drive');
+    for (const [point, direction] of [
+      [[0, 2, -6], [0, 0, 1]], [[0.75, 2.35, 6], [0, 0, -1]],
+      [[-2, 2, -2.2], [1, 0, 0]], [[-2, 0.95, -3.98], [1, 0, 0]],
+    ]) {
+      const ray = new Raycaster(new Vector3(...point), new Vector3(...direction), 0, 1.4);
+      assert.ok(ray.intersectObject(glass).length, `glass covers ${point}`);
+      assert.equal(ray.intersectObject(scene.getObjectByName('body')).length, 0, `body opens at ${point}`);
+    }
+  });
+
+  test(`${lod}: the rear-facing mirror lenses have a polished finish`, () => {
+    const mirrors = scene.getObjectByName('mirror_lenses');
+    assert.ok(mirrors?.isMesh);
+    assert.ok(mirrors.material.metalness > 0.8 && mirrors.material.roughness < 0.15);
+    for (const x of [-1.43, 1.43]) {
+      const ray = new Raycaster(new Vector3(x, 2.22, -4.9), new Vector3(0, 0, -1));
+      const [hit] = ray.intersectObject(mirrors);
+      assert.ok(hit?.normal.z > 0.8, 'rear-facing reflective surface on each stalk');
+    }
+  });
+
+  test(`${lod}: untextured, single-sided materials with blending confined to the glass`, () => {
     assert.equal(json.textures, undefined);
     assert.equal(json.images, undefined);
     for (const material of json.materials) {
       assert.ok(!material.doubleSided, `${material.name} is single-sided`);
-      assert.ok((material.alphaMode ?? 'OPAQUE') === 'OPAQUE', `${material.name} is opaque: windows show no interior`);
+      assert.equal(material.alphaMode ?? 'OPAQUE', material.name === 'bus_glass' ? 'BLEND' : 'OPAQUE', material.name);
     }
     for (const mesh of json.meshes) for (const primitive of mesh.primitives)
       assert.equal(primitive.attributes.COLOR_0, undefined, 'no vertex colours');
