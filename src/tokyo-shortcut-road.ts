@@ -155,7 +155,7 @@ export function tokyoShortcutMeshes() {
 export function createTokyoShortcutRoad(initialPavement: Material) {
   const group = new Group(), material = new MeshStandardMaterial({ vertexColors: true, roughness: .72, side: DoubleSide });
   const position = new Vector3();
-  for (const { id, vertices, colors, indices, baseCount } of tokyoShortcutMeshes()) {
+  const shortcuts = tokyoShortcutMeshes().map(({ id, vertices, colors, indices, baseCount }) => {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
     geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
@@ -170,7 +170,8 @@ export function createTokyoShortcutRoad(initialPavement: Material) {
     const mesh = new Mesh(geometry, [initialPavement, material]);
     mesh.name = 'Tokyo shortcut ' + id;
     group.add(mesh);
-  }
+    return { geometry, detailReach: id === 'A' ? 1_000 : 2_500 };
+  });
   return {
     group,
     update(visible: boolean, offset: Vector3, point: { x: number; y: number; z: number }, trimDistant: boolean) {
@@ -178,9 +179,9 @@ export function createTokyoShortcutRoad(initialPavement: Material) {
       if (!visible) return;
       group.position.copy(offset);
       position.copy(point);
-      for (const { geometry } of group.children as Mesh<BufferGeometry>[]) {
-        // Preserve the deck and omit trim beyond the streamed city and its haze.
-        const distant = trimDistant && geometry.boundingBox!.distanceToPoint(position) > 2500;
+      for (const { geometry, detailReach } of shortcuts) {
+        // Street-level trim disappears into city haze sooner than the open viaduct.
+        const distant = trimDistant && geometry.boundingBox!.distanceToPoint(position) > detailReach;
         geometry.setDrawRange(0, distant ? geometry.groups[0]!.count : Infinity);
       }
     },

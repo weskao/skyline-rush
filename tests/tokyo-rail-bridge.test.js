@@ -46,8 +46,8 @@ const emptyAt = (bridge, from = 0) => { for (let t = from; ; t += .25) if (Numbe
 
 test('every solid Tokyo rail line outside a tunnel is a bridge: most lines kept, counts stated', () => {
   const open = lines.filter(item => !inTunnel(item));
-  assert.equal(lines.length, 41, 'solid rail lines planned');
-  assert.equal(open.length, 38, 'lines in the open (3 stand inside the 850–1350 m tunnel and stay as they were)');
+  assert.equal(lines.length, 38, 'solid rail lines planned');
+  assert.equal(open.length, 38, 'all in the open: lines in the 850–1350 m tunnel stand behind its walls (tunnel-interior.md)');
   assert.deepEqual(bridges.map(b => b.at), open.map(item => item.distance).sort((a, b) => a - b));
   for (const item of open) assert.equal(tokyoRailBridge(item)?.at, item.distance);
   for (const item of lines.filter(inTunnel)) assert.equal(tokyoRailBridge(item), undefined);
@@ -110,6 +110,8 @@ test('the bridge is drawn kerb to kerb at the deck height on every tier, clear o
   try {
     for (const quality of ['low', 'medium', 'high']) for (const bridge of bridges) {
       const at = `${name(bridge)} (${quality})`, { boxes } = drawn(layer, bridge, quality);
+      assert.ok(boxes.some(b => b.left < -3000 && b.right > 3000 && b.deep < .2),
+        `${at}: rail heads must continue across both flight-view boundaries`);
       // Deck level: what a car would stand on, sampled every half metre across the road and its shoulders.
       for (let x = -PROP_REACH; x <= PROP_REACH; x += .5) {
         const deck = boxes.filter(b => b.left <= x + 1e-6 && b.right >= x - 1e-6 && b.top > bridge.height - .5 * bridge.size && b.bottom < bridge.height);
@@ -224,7 +226,8 @@ test('a crossing train launches the crash in its direction before a safe reset',
 });
 
 test('a line train is heard by its true distance: silent far away, rising as it nears the car, level under the deck', () => {
-  const bridge = drivable[2], race = fresh(), t = passAt(bridge, 0);
+  // Choose an isolated approach: the mixer must use the nearest body, which may be another bridge.
+  const bridge = drivable.find((b,i) => i > 0 && b.at - drivable[i-1].at > 500), race = fresh(), t = passAt(bridge, 0);
   const heard = (distance, x, time, altitude = 0) => {
     Object.assign(race.player, { distance, x, altitude }); race.elapsed = time;
     return tokyoTrainLoudness(race);

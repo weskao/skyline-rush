@@ -34,7 +34,11 @@
 - [x] 手動 R（所有賽道）改用短促機械確認聲與氣流、回返音及落地低鳴；只在重置成功與物理階段轉換時各播放一次，不因長按、靜音或暫停重複播放。
 - [x] 不下載或複製其他遊戲音效；參考 GT7／Forza／NFS 的物理與分層音訊設計、輪軌噪聲與 UI 動作回饋原則。程式：`src/tokyo-train-audio.ts`、`src/audio-noise.ts`、`src/audio-engine-mix.ts`、`src/audio.js`、`src/race-audio-events.ts`、`src/feedback-sounds.ts`。
 - [x] RED → GREEN：事件、混音、Web Audio 節點與原有重置回歸測試；TypeScript／Vue／JS 型別檢查通過。
-- [ ] 實際瀏覽器／裝置聽感、音量平衡及 exact-HEAD CI 待驗收（尤其 iPhone 揚聲器與耳機）。
+- [x] 音效提交 `739e412` 的 [CI #5099](https://github.com/weskao/skyline-rush/actions/runs/48123483353) 通過完整單元測試、型別、建置、雲端存檔及 quality-gate；該次為 focused CI，未跑瀏覽器分片。
+- [x] 補上跨路列車左右方向／Doppler、撞擊強度與音訊聲部上限，以及低 FPS 跨過觸地／重置分界的單元測試；RED 確認只播放回返音，GREEN 確認次級觸地先於回返，各一次；焦點回歸 143/143 通過。
+- [x] `CLAUDE.md` 指向 `.claude/rules/audio-playback.md` 新增全賽道特殊場景物件空間音效規則（3D 距離、方向、速度、音色、分層、生命週期及驗收）。
+- [ ] 新增 `tests/tokyo-spatial-audio-browser.spec.js` 原生 Web Audio 離線雙聲道 PCM 驗證，待完整 CI；本機 Chromium 執行檔缺失且下載受限。
+- [ ] 實際耳機／手機揚聲器聽感、音量平衡及最新完整 CI 待驗收（尤其 iPhone 16 Pro）。
 
 
 ## 東京夜行 · 列車撞擊物理演出與安全重置（2026-12-08）
@@ -80,6 +84,9 @@
 - [x] P2：共享 atlas、幾何合批、里程／畫質裁切、串流及資源釋放。反光以共享材質模擬，同機 High／Medium 交替 A/B 已量測 draw calls、三角形、shader programs 和 CPU 提交。[畫面與數據](docs/designs/3d-pipeline/track-profiles/tokyo/road-infrastructure/implementation.md)
 - [x] 路口停止線前補上 670–692 m 內側白實線，保留上游虛線和行穿區淨空。新增幾何回歸在舊版 681 m 為 RED，修正後 Low／Medium／High 全綠，另以 High 的雨天 WebGL 擷取核對駕駛視角。
 - [x] Medium 路側細節 LOD。重用遠處低面數模型，接近時恢復 GLB。固定鏡位路側三角形 13,932 → 2,552，三次 1440 × 900 的本機 WebGL 場景取樣均低於 140,000；路口和兩條捷徑完成 Medium 夜間目視檢查。
+- [x] 鐵道近端曲線與遠端延伸各自做視錐裁切。幾何回歸先失敗再通過；固定起跑鏡位的鐵道三角形 6,080 → 40。另以 Medium WebGL 檢查大道、站前、鐵道下方及 B 捷徑。
+- [x] Medium 遠距計程車和 A 捷徑細節 LOD。回歸涵蓋計程車近／遠模型及 A 捷徑進入與匯回時的完整細節。固定起跑鏡位較鐵道裁切前少送出約 13.4% 的場景三角形，draw calls 維持 484。
+- [x] Medium 遠距計程車精簡車輪。回歸由每車 8,276 個三角形超出 5,600 上限轉綠，並核對原輪胎外框、車頂燈及 Low／High 的車輛選擇。固定 WebGL 鏡位下每車降至 5,484，三輛車少送繪 8,376 個三角形，draw calls 維持 485。
 - [ ] 完整 `make verify`、遊戲流程回歸及分支目前提交的 GitHub CI `quality-gate`。
 - [ ] 實體手機直橫向操作、GPU frame time、顯存與長時間溫升。SafariDriver 回報已配對的 iPhone Web Inspector 尚未啟用。
 

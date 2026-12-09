@@ -1,4 +1,4 @@
-import { TOKYO_RAIL_LINE, TOKYO_TRAIN, TOKYO_TRAIN_GAP_MIN, TOKYO_TRAIN_GAP_RANGE, TOKYO_TRAIN_HALF, TOKYO_TRAIN_HALF_WIDTH, tokyoRailLateral, tokyoTrainHalfFrom, tokyoTrainParts } from './tokyo-layout.ts';
+import { TOKYO_RAIL_LINE, TOKYO_SERVICE_SPEED, TOKYO_TRAIN, TOKYO_TRAIN_GAP_MIN, TOKYO_TRAIN_GAP_RANGE, TOKYO_TRAIN_HALF, TOKYO_TRAIN_HALF_WIDTH, tokyoRailLateral, tokyoTrainHalfFrom, tokyoTrainParts } from './tokyo-layout.ts';
 import { seededRng } from './rng.ts';
 import { moveTokyoLineTrains } from './tokyo-rail-bridge.ts';
 
@@ -7,8 +7,8 @@ import { moveTokyoLineTrains } from './tokyo-rail-bridge.ts';
 // seed; where the train is depends on (seed, race.elapsed) only, never on any car.
 const PARTS = tokyoTrainParts();
 const LENGTH = PARTS.at(-1)!.to - PARTS[0]!.from;
-/** m/s of every pass (72 km/h). */
-export const TOKYO_TRAIN_SPEED = 20;
+/** m/s of every pass (79.2 km/h). */
+export const TOKYO_TRAIN_SPEED = TOKYO_SERVICE_SPEED;
 /** Seconds one pass occupies the line: head in at one end until tail out at the other. */
 export const TOKYO_TRAIN_PASS = (TOKYO_RAIL_LINE.to - TOKYO_RAIL_LINE.from + LENGTH) / TOKYO_TRAIN_SPEED;
 // The base gap is the minimum plus one jitter range, so adjacent seeded start offsets leave 3–9 s.
