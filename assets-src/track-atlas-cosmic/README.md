@@ -30,3 +30,16 @@ and collision; no new browser download is needed.
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-cosmic/build-cosmic-layout.py
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-cosmic/verify-cosmic-layout.py
 ```
+
+## Open-deck service spines
+
+The 33 open-deck support assemblies share a single editable mesh in the
+native race layout. They leave the flight windows open and sit outside
+the road. In the game neighbouring blocks use the existing static pool.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-cosmic/build-runtime-open-deck.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-cosmic/build-cosmic-layout.py
+blender -b assets-src/track-atlas-cosmic/cosmic-route-layout.blend \
+  -t 2 --python-exit-code 1 -P assets-src/track-atlas-cosmic/verify-runtime-open-deck.py
+```

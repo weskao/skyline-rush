@@ -345,7 +345,7 @@ export function createSceneryKit() {
   /** @param {import('./tokyo-streets.ts').TokyoStreetQuality | null} [streets] */
   function terrain(trackId,chunk,low=false,endless=false,streets=null,packed=false,finiteDetails=!endless){
     if(trackId==='cosmic')return createCosmicDockingRail(chunk*SCENERY_CHUNK_METRES,
-      endless?(chunk+1)*SCENERY_CHUNK_METRES:Math.min((chunk+1)*SCENERY_CHUNK_METRES,RACE_TRACKS.cosmic.length),low,material('#fafbff'));
+      endless?(chunk+1)*SCENERY_CHUNK_METRES:Math.min((chunk+1)*SCENERY_CHUNK_METRES,RACE_TRACKS.cosmic.length),low,material('#fafbff'),finiteDetails);
     if(!['alpine','coastal','tokyo'].includes(trackId))return null;
     const length=RACE_TRACKS[trackId].length, root=new THREE.Group();
     root.name='terrain:'+trackId+':'+chunk;

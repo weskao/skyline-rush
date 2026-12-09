@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createCosmicOpenDeck } from './cosmic-open-deck.ts';
 import { createCosmicStationShell } from './cosmic-station-shell.ts';
 import { createCosmicDockingGates } from './cosmic-docking-gates.ts';
 import { trackFrame } from './track-paths.ts';
@@ -30,9 +31,10 @@ function railGeometry() {
 }
 
 export function createCosmicDockingRail(start: number, end: number, low: boolean,
-  material: THREE.MeshStandardMaterial) {
+  material: THREE.MeshStandardMaterial, finiteDetails=true) {
   const from=Math.max(start,FROM), to=Math.min(end,TAIL);
-  const shell=to<=from?createCosmicStationShell(start,end,low,material):null;
+  const shell=to<=from?(createCosmicStationShell(start,end,low,material) ??
+    (low||!finiteDetails?null:createCosmicOpenDeck(start,end,material))):null;
   if(to<=from&&!shell)return null;
   material.vertexColors=true;
   material.emissive.set('#7d64ad');

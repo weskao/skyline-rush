@@ -15,5 +15,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("02 · Flight gate", "cosmic-runtime-flight-gate.blend"),
         ("03 · Curved hyperdrive shell", "cosmic-runtime-hyperdrive.blend"),
         ("04 · Docking frames", "cosmic-docking-frames.blend"),
+        ("05 · Open-deck utility supports", "cosmic-runtime-open-deck.blend"),
     ],
 })
