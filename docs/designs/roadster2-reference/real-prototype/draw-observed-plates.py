@@ -5,7 +5,6 @@ No photo bytes, inferred CAD, downloaded assets, or third-party libraries.
 Observed front/rear camera views are intentionally not forced to orthographic.
 """
 from html import escape
-from math import cos, sin, radians
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -32,15 +31,15 @@ def ellipse(cx,cy,rx,ry,fill,stroke=INK,w=2):
 def wheel(cx,cy,rx,ry,tilt):
     o=[f'<g transform="translate({cx} {cy}) rotate({tilt}) scale({rx} {ry})">']
     o.append(ellipse(0,0,1,1,"#232c33","#111b22",.027))
-    o.append(ellipse(0,0,.82,.84,RIM,"#788691",.018))
-    o.append(ellipse(0,0,.71,.72,"#2c3741","#637481",.018))
-    for i in range(5):
-        a=72*i+17
-        o.append(f'<g transform="rotate({a})">'+path("M -.082 -.075 L -.19 -.56 L -.094 -.79 L .093 -.8 L .067 -.53 L .137 -.094 Z",RIM,"#27333c",.023)+'</g>')
+    o.append(ellipse(0,0,.83,.85,"#141d24","#485660",.018))
+    o.append(ellipse(0,0,.77,.79,RIM,"#788691",.018))
+    for i in range(6):
+        a=60*i+17
+        o.append(f'<g transform="rotate({a})">'+path("M -.072 -.068 L -.147 -.412 L -.078 -.787 L .122 -.79 L .134 -.577 L .102 -.225 L .079 -.081 Z","#19242e","#3d4b55",.022)
+                 +path("M -.071 -.124 L -.111 -.405 L -.069 -.745 L -.029 -.737 L -.045 -.403 Z","#5e6c78","#1d2934",.006)
+                 +path("M .082 -.21 L .112 -.563 L .062 -.441 L .024 -.207 Z","#344653","#19272f",.007)+'</g>')
     o.append(ellipse(0,0,.144,.145,"#333f46","#c0cbd5",.022))
-    for i in range(5):
-        a=radians(72*i+20)
-        o.append(ellipse(.095*cos(a),.095*sin(a),.019,.023,"#c7d1db","none"))
+    o.append(ellipse(0,0,.080,.086,"#283640","#677580",.012))
     return "".join(o)+"</g>"
 def locator(x,y,label):
     return ellipse(x,y,10,10,SEA,"#fff",2.3)+text(x-4,y+4,label,12,700,"#fff")
@@ -100,7 +99,7 @@ a+=group(848,196,1.1,rear+locator(616,229,"C")+locator(682,318,"D"))
 a+=text(78,760,"A  Flush lamp panels and a separate thin daytime blade",16,700)
 a+=text(78,794,"B  Small camera blade tucked under the shoulder crease",16,700)
 a+=text(899,760,"C  Wing stowed: broad tail with one thin red strip",16,700)
-a+=text(899,794,"D  Recessed openings; no protruding exhaust tips",16,700)
+a+=text(899,794,"D  Four short metal-lipped cups set inside the surround",16,700)
 a+=text(78,846,"Photo camera views, not orthographic or OEM dimensions. Wheel centers may be used as registration landmarks.",16,400,SEA)
 plate("01-road-state-reference.svg","TIANHANG R2 / PHOTOGRAPHED ROAD STATE","October 2026 white Thrust prototype · original contour redraw from two physical views",a,880)
 
@@ -142,3 +141,33 @@ b+=text(644,620,"C  Camera repeater below the continuous fold",15,700)+text(644,
 b+=text(1222,620,"D  Raised wing is an alternate configuration",15,700)+text(1222,652,"Use the road-state board for the stowed wing",15)
 b+=text(66,760,"Drawings explain visible surfaces only. Hidden components, section curvature and dimensions are not asserted.",17,400,SEA)
 plate("02-exterior-detail-reference.svg","TIANHANG R2 / SURFACE AND ACTIVE-PART STUDIES","Visible details from photographs of the white prototype · main body configuration remains closed",b,805)
+
+# Schematic construction views distilled from the physical wheel and carbon
+# valance closeups. The illustration is normalized, not a dimensioned portrait.
+wheel_card = wheel(430,476,210,212,0)
+wheel_card += locator(428,476,"A")+locator(484,313,"B")+locator(579,538,"C")+locator(575,624,"D")
+valance = "".join([
+ path("M 0 35 L 763 35 L 761 157 Q 745 201 708 238 L 676 424 L 74 424 L 49 253 Q 13 215 2 164 Z",PAINT),
+ path("M 9 63 Q 390 48 754 63 L 759 123 Q 387 107 4 121 Z",TRIM),
+ path("M 12 84 Q 391 70 749 83",stroke="#e43f4d",w=7),
+ path("M 45 157 L 710 157 L 677 227 L 86 229 Z","#55616b"),
+ path("M 316 149 L 452 149 L 449 220 L 319 220 Z","#f2f4f6","#7b8994",2),
+ path("M 69 214 Q 75 192 111 191 L 664 191 Q 695 193 706 216 L 672 395 L 92 395 Z","#37434d"),
+ path("M 98 227 Q 101 215 128 212 L 652 212 Q 680 214 681 229 L 657 394 L 109 394 Z","#111b23","#52626f",3),
+ *[path(f"M {cx-28} 273 L {cx-25} 256 L {cx+28} 256 L {cx+29} 273 L {cx+22} 293 L {cx-23} 293 Z","#34434c",INK,1.2) for cx in [197,319,441,563]],
+ *[ellipse(cx,270,27,25,"#ad9b80","#d6c6af",2.0)+ellipse(cx-1,270,19,18,"#383737","#786c57",1.2) for cx in [197,319,441,563]],
+ path("M 110 314 Q 388 306 663 314 L 658 328 Q 386 320 110 329 Z","#46535f","#283640",1.3),
+ path("M 121 335 L 649 332 L 639 395 L 130 400 Z","#212d36"),
+ *[path(f"M {cx-9} 329 L {cx+7} 329 L {cx+14} 393 L {cx-5} 397 Z","#465563","#202c33",1.6) for cx in [221,319,441,540]],
+ locator(399,84,"E"),locator(452,179,"F"),locator(582,263,"G"),locator(485,359,"H")
+])
+c=path("M36 143 H1764 V899 H36 Z","#fff","#dbe2e7",1.7)+path("M878 143 V899",stroke="#dbe2e7",w=1.5)
+c+=text(69,194,"01 / SIX PRIMARY SPOKES",24,700)+text(917,194,"02 / REAR VALANCE AND DIFFUSER",24,700)
+c+=text(69,230,"Face-on topology aid · not a wheel-size specification",17,400,SEA)+text(917,230,"Illustrative layer separation · stowed road configuration",17,400,SEA)
+c+=wheel_card+group(927,255,1.02,valance)
+c+=text(73,731,"A  Small dark hub; no oversized center cap",17,700)+text(73,767,"B  Six black sculpted spokes with chamfered faces",17,700)
+c+=text(73,803,"C  Silver-gray fields between spokes, not chrome spokes",17,700)+text(73,839,"D  Dark rim edge and separate low-profile rubber",17,700)
+c+=text(918,731,"E  Single thin red strip inside a black full-width panel",17,700)+text(918,767,"F  White fascia and separate plate recess",17,700)
+c+=text(918,803,"G  Carbon pocket with four short lipped openings",17,700)+text(918,839,"H  Deeper, separate lower duct and diffuser fins",17,700)
+c+=text(71,939,"Visible exterior surfaces only. Tire sizes, wheel offset and unseen duct geometry are not inferred.",17,400,SEA)
+plate("03-rear-wheel-detail.svg","TIANHANG R2 / REAR FASCIA AND WHEEL CLOSE-UP","Corrected against MotorTrend’s prototype photography and the Edmunds event rear view",c,973)
