@@ -87,7 +87,7 @@
 | 台北古都 | [總統府騎樓](../../../../assets-src/track-atlas-taipei/taipei-runtime-office.blend)、[承恩門](../../../../assets-src/track-atlas-taipei/taipei-runtime-gate.blend)、[廟口](../../../../assets-src/track-atlas-taipei/taipei-runtime-temple.blend)、[河堤與水面](../../../../assets-src/track-atlas-taipei/taipei-runtime-riverbank.blend) | 總統府、承恩門、廟口、105 片連續河堤 |
 | 山岳鐵道 | [花崗岩擋牆](../../../../assets-src/track-atlas-alpine/alpine-runtime-granite.blend) | 五段牆、22 個串流分塊 |
 | 海岸天際 | [迎風岬與背風灣](../../../../assets-src/track-atlas-coastal/coastal-headland-bay-race.blend) | 雙側地形及終點後緩衝 |
-| 星際軌道 | [軌道站外殼](../../../../assets-src/track-atlas-cosmic/cosmic-orbital-shell.blend)、[對接門](../../../../assets-src/track-atlas-cosmic/cosmic-docking-frames.blend) | 三段外牆、終點前後兩座門 |
+| 星際軌道 | [軌道站外殼](../../../../assets-src/track-atlas-cosmic/cosmic-orbital-shell.blend)、[對接門](../../../../assets-src/track-atlas-cosmic/cosmic-docking-frames.blend)、[超光速通道](../../../../assets-src/track-atlas-cosmic/cosmic-runtime-hyperdrive.blend) | 軌道站外牆、終點對接門及曲線超光速通道 |
 | 沙暴裂谷 | [砂岩鰭](../../../../assets-src/track-atlas-dune-tempest/dune-tempest-runtime-fins.blend)、[擋砂護牆](../../../../assets-src/track-atlas-dune-tempest/dune-tempest-runtime-cut-barriers.blend) | 已接地的分層岩件與兩段路肩護牆 |
 | 浮空群島 | [崖口與流水面](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-cascades.blend)、[斜拉橋](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-cable-bridge.blend)、[起降崖面](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-flight-cliffs.blend) | 三處瀑布、斜拉橋及六個起降崖面 |
 | 霓虹暴雨都市 | [變電站](../../../../assets-src/track-atlas-stormline-megacity/stormline-runtime-substations.blend) | 終段兩區；基本／高畫質細件分開 |

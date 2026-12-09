@@ -384,21 +384,20 @@ export function createWorldTourScene(scene,vehicles){
       // matching visible markers along the main driving lane.
       boostGroup.visible=!!tunnel;
       arrowGroup.visible=boostGroup.visible && (id==='tokyo'||id==='cosmic');
-      sideGlass.visible=ceilingGlass.visible=id==='tokyo'||id==='cosmic';
+      sideGlass.visible=ceilingGlass.visible=id==='tokyo';
       if(tunnel){
         if(rebuild){
           const spacing=(tunnel.to-tunnel.from)/(portals.length-1);
           sideGlass.count=low?16:32;ceilingGlass.count=low?8:16;
           for(let i=0;i<portals.length;i++){
-            const s=tunnel.from+i*spacing;
+            const s=tunnel.from+i*spacing; pose(portals[i],id,s,0,0,origin); if(!sideGlass.visible)continue;
             const mid=Math.min(tunnel.to,s+spacing*.45);
             for(const side of [-1,1]){
               instance(sideGlass,i*2+(side===1?1:0),id,mid,side*12.65,6.8,[.35,12.5,spacing],origin);
             }
             instance(ceilingGlass,i,id,mid,0,16.15,[24,.25,spacing],origin);
-            pose(portals[i],id,s,0,0,origin);
           }
-          sideGlass.instanceMatrix.needsUpdate=ceilingGlass.instanceMatrix.needsUpdate=true;
+          if(sideGlass.visible)sideGlass.instanceMatrix.needsUpdate=ceilingGlass.instanceMatrix.needsUpdate=true;
           for(let i=0;i<boostArrows.length;i++){
             const s=tunnel.from+12+i*(tunnel.to-tunnel.from-24)/boostArrows.length;
             pose(boostArrows[i],id,s,0,0,origin);

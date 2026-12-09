@@ -32,7 +32,8 @@ export function buildShaderRack(id: string, kit: SceneryKit, tunnelKit: TunnelKi
   if (marks) sample.add(marks);
   const stencils = id === 'tokyo' && paint && tokyoRoadMarkingMesh(paint, 600, 840);
   if (stencils) sample.add(stencils);
-  sample.add(tunnelKit.buildChunk(id, 0, ['tunnel', 'tunnel', 'tunnel', 'boost-tunnel'].map(type => ({ type, from: 0, to: SCENERY_CHUNK_METRES }))));
+  const tunnelStyles = id === 'cosmic' ? ['boost-tunnel'] : ['tunnel', 'tunnel', 'tunnel', 'boost-tunnel'];
+  sample.add(tunnelKit.buildChunk(id, 0, tunnelStyles.map(type => ({ type, from: 0, to: SCENERY_CHUNK_METRES }))));
   batchStaticChunk(sample);
   // Plain variants, as in a chunk with under three copies.
   for (const kind of kinds) sample.add(kit.build(id, kind));
