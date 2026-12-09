@@ -371,7 +371,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
     const graphView = lastRace?.course && isCourseRuntime(trackId) ? graphCarVisual(lastRace.course, isPlayer ? 'YOU' : car.id, courseOriginPoint) : null;
     const relative = graphView ? graphView.separation : physicalGap(trackId, distance, pose.distance), rooftop = isPlayer && onNeonRoof(lastRace, car);
     const pastLine = !endlessActive && pose.distance > lastRace.length;
-    const onRunout = pastLine && (car.finishTime != null || (trackId === 'tokyo' && lastRace.traffic.includes(car)));
+    const onRunout = pastLine && (car.finishTime != null || (isPlayer && lastRace.phase === 'finished') || (trackId === 'tokyo' && lastRace.traffic.includes(car)));
     const offRoad = car.finishTime == null && (graphView?.finished || (pastLine && !onRunout && trackId !== CIRCUIT_ID && (trackId === 'spiral' || framedRoad(trackId))));
     mesh.visible = isPlayer || (!offRoad && relative < 900 && (graphView != null || relative > -55));
     if (!mesh.visible) return; mesh.userData.roadDistance = pose.distance; mesh.userData.span = !!car.span; mesh.userData.altitude = rooftop ? 0 : (pose.altitude || 0) - (car.span ? FROSTBITE_SPAN.altitude - SHORTCUT_TOLERANCE : 0); // the pose the shadow sits under (a span car's on the deck)
@@ -654,13 +654,11 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
             distance:distance+(curated?80:65)+i*32},distance,center,time,dt);
         });
       } else {
-        updateCar(player, car, distance, center, time, motionDt, true, input, visualCar);
+        const finishTravel = race.phase === 'finished' ? presentation.finishDistance || 0 : 0;
+        const finishPose = finishTravel && !race.course ? Object.assign(player.userData.finishPose ??= {}, visualCar, { distance: visualCar.distance + finishTravel }) : visualCar;
+        updateCar(player, car, distance, center, time, motionDt, true, input, finishPose);
+        if (finishTravel && race.course) player.position.addScaledVector(nextLift.fromArray(race.course.cars.get('YOU').pose.forward), finishTravel);
         if (recovery) poseRoadRecovery(player, recovery, visualCar.altitude, race.course?.cars.get('YOU').travel.altitude, reducedMotion);
-        if (race.phase === 'finished') {
-          const finishTravel = presentation.finishDistance || 0;
-          if (curvedClassic) player.position.fromArray(classicPosition(visualCar.distance + finishTravel, visualCar.x, visualCar.altitude, distance));
-          else player.position.z -= finishTravel;
-        }
         rivals.forEach((mesh, i) => {
           mesh.visible = i < race.rivals.length;
           if (mesh.visible) updateCar(mesh, race.rivals[i], distance, center, time, motionDt, false, {}, poseFor(mesh, race.rivals[i], motion?.previous?.rivals?.[i], alpha));

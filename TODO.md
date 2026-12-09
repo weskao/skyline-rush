@@ -1,5 +1,11 @@
 # Project 3D agent tools (2026-12-08)
 
+## 終點後的車身淨距（2026-12-10）
+
+- [x] 測試先重現結算滑行穿過交通車、對手車、場景固體及關卡障礙。修正後 109 項碰撞、終點、呈現和模組大小測試通過，涵蓋直線、環道、分支路線及 30／60／120 Hz。
+- [x] Chrome 實際 WebGL 終點場景在桌機、手機直向和橫向均曾通過交通車淨距檢查。已檢視桌機終點前後畫面。型別檢查與正式建置通過。
+- [ ] 在隔離的提交上重跑驗證並確認 GitHub `quality-gate`。共用工作樹的 `make verify` 遇到同時編輯中的東京模型雜湊與車廂網格測試失敗。
+
 - [x] Pin Three-Live 1.5.1 for project MCP in Codex and Claude Code. The MCP handshake listed 10 tools and validated a synthetic box. Codex loaded the server configuration and Claude Code reported it connected.
 - [x] Pin img2threejs skill v2.0.1 from its GitHub release. Both agents discovered the same project skill and the Python workflow exposed its built-in profiles.
 
