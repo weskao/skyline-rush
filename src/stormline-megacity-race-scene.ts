@@ -5,6 +5,7 @@ import { stormlineRuntimeLength as edgeLength, PLAYABLE_COURSE_GRAPH as graph } 
 import { sampleStormlineRoad } from './courses/stormline-course-graph.ts';
 import { createStormlineDistantLightning, stormlineLightningEnvelope } from './courses/stormline-lightning.ts';
 import { createStormlineFloodway } from './courses/stormline-floodway.ts';
+import { addStormlineShortcutSoffit } from './courses/stormline-shortcut-soffit.ts';
 import { createStormlineChunk } from './courses/stormline-scenery.ts';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
 import { DECK_DEPTH } from './road-falls.ts';
@@ -18,19 +19,23 @@ const CHUNK = 300, VIEW_RADIUS = 1500, BEHIND = 300;
 
 /** Deck top = corridor floor (altitude - tolerance), the slab the simulation treats as solid (`stepDeck`). */
 function deckGeometry(from: number, to: number, x: number, top: number): THREE.BufferGeometry {
-  const positions: number[] = [], indices: number[] = [], rows = Math.max(1, Math.ceil((to - from) / 6));
+  const positions: number[] = [], indices: number[] = [], uv: number[] = [], rows = Math.max(1, Math.ceil((to - from) / 6));
   const corners = [[-1, 0], [1, 0], [1, -DECK_DEPTH], [-1, -DECK_DEPTH]] as const;
   corners.forEach(([side, drop], k) => {
     const [nextSide, nextDrop] = corners[(k + 1) % corners.length], first = positions.length / 3;
     for (let i = 0; i <= rows; i++) {
-      const f = stormlineFrame(Math.min(to, from + i * 6));
-      for (const [o, lift] of [[x + side * SHORTCUT_HALF_WIDTH, top + drop], [x + nextSide * SHORTCUT_HALF_WIDTH, top + nextDrop]])
+      const station = Math.min(to, from + i * 6), f = stormlineFrame(station);
+      const ends = [[x + side * SHORTCUT_HALF_WIDTH, top + drop], [x + nextSide * SHORTCUT_HALF_WIDTH, top + nextDrop]] as const;
+      for (const [j, [o, lift]] of ends.entries()) {
         positions.push(f.point.x + f.right[0] * o + f.up[0] * lift, f.point.y + f.right[1] * o + f.up[1] * lift, f.point.z + f.right[2] * o + f.up[2] * lift);
+        uv.push(station, k === 0 ? 4 : k === 2 ? j * 2 - 1 : 2 + j);
+      }
     }
     for (let i = 0; i < rows; i++) { const p = first + i * 2; indices.push(p, p + 1, p + 2, p + 1, p + 3, p + 2); }
   });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(indices); g.computeVertexNormals(); g.computeBoundingSphere();
   return g;
 }
@@ -80,6 +85,8 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
     pylon: new THREE.MeshStandardMaterial({ color: '#f4d8ff', emissive: '#d13ae1', emissiveIntensity: .9 }),
     ground: new THREE.MeshStandardMaterial({ color: '#080f24', roughness: .35, metalness: .3 }),
   };
+  const soffitEnabled = { value: 1 };
+  addStormlineShortcutSoffit(materials.deck, soffitEnabled);
   // Shortcut corridors exactly where the simulation tests them: decks on drive forks, pylons on every fork.
   const shortcuts = STORMLINE_TRACK.sections.filter(s => s.type === 'shortcut');
   for (const s of shortcuts.filter(s => s.deck)) {
@@ -120,6 +127,7 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
     update(distance: number, time = 0, reducedMotion = false, quality: 'low' | 'medium' | 'high' = 'medium'): void {
       if (disposed) return;
       const low = quality === 'low';
+      soffitEnabled.value = low ? 0 : 1;
       if (low !== lowYards) {
         lowYards = low;
         facadeEnabled.value = low ? 0 : 1;
