@@ -16,3 +16,14 @@ Blender generates the editable master beside this README and the runtime GLB und
 | `station_3` | Snow-saddle rocks, snow layers, rails and reflectors | 660 | 13.60 × 3.59 × 6.24 |
 
 Each node is one opaque vertex-colored primitive. The four nodes share one untextured PBR material. `build.py` imports the common polygon compiler beside the Canyon Skyway assets.
+
+## Lake-facing curb rim
+
+`aurora-runtime-lake-rim.blend` archives the 34 ice/snowbank modules
+installed from the start to km 1.990. Each is an editable linked instance
+of the same 80-triangle mesh at the race angle and world position. This
+is the existing runtime geometry, not a new bundled GLB or renderer load.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-aurora/build-runtime-lake-rim.py
+```

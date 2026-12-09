@@ -16,3 +16,63 @@ Blender generates the editable master beside this README and the runtime GLB und
 | `station_3` | Stratified mesa columns and talus | 1,980 | 14.70 × 9.48 × 6.63 |
 
 Each node is one opaque vertex-colored primitive. The four nodes share one untextured PBR material. `mesh_tools.py` is also used by the Aurora Pass kit.
+
+## Hairpin guardrail and curb grates
+
+`canyon-runtime-hairpin-shoulder.blend` archives the 39 installed hairpin
+modules as linked instances of the exact 68-triangle race geometry. The
+recessed grate is above the concrete; it is not a hole in the drivable road.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runtime-hairpin-shoulder.py
+```
+
+## Final mesa strata
+
+`canyon-runtime-mesa-sweep.blend` preserves all 132 rock instances across
+44 stations, including the finish buffer. Each of the three strata meshes
+is linked and editable in Blender. The game still uses the same instanced
+scenery rather than downloading this file.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runtime-mesa-sweep.py
+```
+
+## Escarpment replacement
+`canyon-runtime-escarpment.blend` contains 272 linked world placements of the
+80-triangle sandstone mesh used in the finite route. The renderer streams
+one visible batch, keeping the same six sampled draw counts as the old cones;
+high quality adds 2,800 triangles. No new runtime download or collider is needed.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runtime-escarpment.py
+```
+
+## Entry road cut
+`canyon-runtime-entry-cut.blend` records the 171 linked rock placements at 57
+stations. The inland slope is closer to the road and its toes are buried;
+the far side stays low. The three gameplay batches and triangle counts
+are unchanged.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runtime-entry-cut.py
+```
+
+## Hairpin runoff outlets
+`canyon-runtime-runoff.blend` records 20 linked downhill channels just beyond
+the outside curb. They share a 46-triangle profile, a single draw during
+Medium/High-quality approaches, and no additional collision. Low omits them.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runtime-runoff.py
+```
+
+## Outer finish shelf
+`canyon-runtime-finish-shelf.blend` exports the 1,780-triangle sandstone
+surface below the right curb to 10.220 km. The stream adds one opaque batch
+only near the finish approach and keeps all vertices more than 13 m from
+the racing centreline.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runtime-finish-shelf.py
+```

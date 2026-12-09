@@ -61,7 +61,7 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
       if (tunnelRoofs.visible) {
         const tunnel = section?.type === 'tunnel';
         strip(tunnelRoofs, i, route, origin, d, next, 0, tunnel ? 4.25 : -1000, 24, .5, 1);
-        for (const side of [-1, 1]) strip(tunnelWalls, i * 2 + (side + 1) / 2, route, origin, d, next,
+        if(tunnelWalls.visible)for (const side of [-1, 1]) strip(tunnelWalls, i * 2 + (side + 1) / 2, route, origin, d, next,
           side * 12.6, tunnel ? 2 : -1000, 1, 4, 1);
       }
       const deck = section?.type === 'shortcut' && (i % 2 === 0 || !sparse);

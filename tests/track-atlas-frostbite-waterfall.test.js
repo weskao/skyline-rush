@@ -13,10 +13,11 @@ test('frozen waterfall is layered into opaque terrain tiles outside every ground
   assert.ok(ice.length >= 1 && ice.length <= 4);
   const ground = createCorridorHeight();
   const points = Array.from({length: Math.floor(FROSTBITE_TRACK.length / 5) + 1}, (_, i) => frostbiteFrame(i * 5).point);
-  let triangles = 0, footing = 0, high = 0;
+  let triangles = 0, footing = 0, high = 0, supports = 0;
   const colors = new Set();
   for (const mesh of ice) {
     const g = mesh.geometry, first = g.userData.waterfallFirstVertex;
+    supports += g.userData.waterfallSupportCount ?? 0;
     const pos = g.getAttribute('position'), color = g.getAttribute('color');
     assert.equal(mesh.parent.children.length, 1);
     assert.ok(mesh.material.vertexColors && !mesh.material.transparent && mesh.material.depthWrite);
@@ -35,6 +36,7 @@ test('frozen waterfall is layered into opaque terrain tiles outside every ground
       colors.add(`${color.getX(i)}/${color.getY(i)}/${color.getZ(i)}`);
     }
   }
+  assert.equal(supports,6,'two editable stone headwalls per frozen curtain');
   assert.ok(triangles >= 500 && triangles <= 1900);
   assert.ok(footing >= 30 && high >= 60);
   assert.ok(colors.size >= 6);

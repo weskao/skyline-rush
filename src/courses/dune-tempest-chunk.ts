@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { DUNE_TEMPEST_COURSE, DUNE_TEMPEST_GRAPH } from './dune-tempest.ts';
 import { DUNE_TAKEOFF_PAD_METRES } from './dune-tempest-runtime-adapter.ts';
+import { addDuneSandstoneFins } from './dune-sandstone-fins.ts';
+import { duneCutBarriers,isDuneCutBarrier } from './dune-cut-barriers.ts';
+import { dunePavementUV,isDuneWeatheredPavement } from './dune-weathered-road.ts';
+import { setAtlasRoadSurface } from '../track-atlas-surface.ts';
 import { buildDuneRoadChunk, positionDuneHazards,
   duneSurfaceIntervals, duneWeatherBudget } from './dune-tempest-geometry.ts';
 
@@ -9,6 +13,29 @@ type Point = readonly [number, number, number];
 type Frame = { readonly point: Point; readonly right: Point; readonly up: Point;
   readonly forward: Point; readonly width: number };
 type Sampler = (edgeId: string, localS: number) => Frame;
+
+// Shape storm billboards in their existing point draw. Use view depth to keep
+// large close particles out of the chase camera; no texture or extra uploads.
+function styleDuneDust(material: THREE.PointsMaterial) {
+  const depth = 'varying float duneDustDepth;';
+  material.customProgramCacheKey = () => 'dune-wind-dust-v1';
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\n' + depth)
+      .replace('#include <project_vertex>', '#include <project_vertex>\nduneDustDepth = -mvPosition.z;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\n' + depth)
+      .replace('#include <map_particle_fragment>', `
+        #include <map_particle_fragment>
+        vec2 p = (gl_PointCoord - 0.5) * 2.0;
+        vec2 stretched = vec2(p.x + 0.13 * p.y, 1.34 * p.y);
+        float disk = 1.0 - smoothstep(0.21, 0.98, length(stretched));
+        float nearbyClearance = smoothstep(6.0, 23.0, duneDustDepth);
+        diffuseColor.a *= disk * nearbyClearance;
+      `);
+  };
+}
+
 
 /** Streamed native Three.js map-owned scenery. Caller owns chunk lifetime and passes the
  * shared CourseGraph frame sampler. No second renderer, physics, race or AI engine.
@@ -37,18 +64,32 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
     mesh.name = name;
     mesh.receiveShadow = true;
     group.add(mesh);
+    return mesh;
   };
 
   // Never cover the canyon air crossing with a fake, continuously solid bridge.
   const parts = edge.mode === 'flight'
     ? duneSurfaceIntervals(startS, endS, length, DUNE_TAKEOFF_PAD_METRES, authoredEdge.landing!.clearLengthMeters)
     : [[startS, endS]];
+  const paved=isDuneWeatheredPavement(edgeId), pavement: THREE.MeshStandardMaterial[] = [];
   for (const [from, to] of parts) {
     const ribbon = buildDuneRoadChunk(sample, edgeId, from, to, edge.width, 1.5);
-    addMesh('Dune road', ribbon.positions, ribbon.roadIndices, 0xab7546);
-    addMesh('Dune shoulder', ribbon.positions, ribbon.shoulderIndices, 0xb77b49);
+    const road=addMesh('Dune road', ribbon.positions, ribbon.roadIndices, paved ? 0x5b5146 : 0xab7546);
+    if (paved) {
+      road.geometry.setAttribute('uv',dunePavementUV(edgeId,from,to,ribbon.positions.length/12));
+      road.material.roughness=.92;
+      pavement.push(road.material);
+    }
+    if (isDuneCutBarrier(edgeId)) {
+      const {colors,barrierVertexBase}=duneCutBarriers(edgeId,from,to,length,edge.width,sample,ribbon.positions,ribbon.shoulderIndices);
+      const shoulder=addMesh('Dune shoulder',ribbon.positions,ribbon.shoulderIndices,0xffffff);
+      shoulder.geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+      shoulder.geometry.userData.barrierVertexBase=barrierVertexBase;
+      shoulder.material.vertexColors=true;
+    } else addMesh('Dune shoulder', ribbon.positions, ribbon.shoulderIndices, 0xb77b49);
   }
 
+  addDuneSandstoneFins(group,edgeId,startS,endS,length,sample);
   const placed = positionDuneHazards(DUNE_TEMPEST_COURSE.hazards, edgeId, length, sample);
   for (const hazard of placed) {
     if (hazard.atS < startS || (hazard.atS >= endS && endS !== length)) continue;
@@ -125,14 +166,20 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
       color: 0xe5bd83, size: 1.35, transparent: true, opacity: .24,
       depthWrite: false, sizeAttenuation: true,
     }));
+    styleDuneDust(dust.material);
     dust.name = 'Dune sandstorm ' + zone.id;
     group.add(dust);
     storms.push({geometry, centres, seeds, rightX:frame.right[0], rightZ:frame.right[2],
       lastTime:NaN, uploaded:0, particleBudgets:zone.particleBudgets});
   }
 
+  let previousRoadQuality: Quality | undefined;
   const update = (time: number, quality: Quality, reducedMotion: boolean) => {
     if (disposed) return;
+    if (previousRoadQuality!==quality) {
+      for (const mat of pavement) setAtlasRoadSurface(mat,'dune-weathered-pavement',quality);
+      previousRoadQuality=quality;
+    }
     for (const storm of storms) {
       const budget = duneWeatherBudget(storm, quality, reducedMotion);
       storm.geometry.setDrawRange(0, budget);

@@ -56,10 +56,17 @@
 - 極光與冰原沿用同一雪花網格；加入側風吹移和不同落速，觸控、低畫質只更新可見的 60 個粒子。海岸天際以共享材質及合批描繪向岸推進的碎浪，低畫質省略、減少動態時定格。雨林的濕石和苔痕烘在原不透明造型，不增加 draw calls。
 - 霓虹暴雨都市的遠雷只在高畫質的終段視線出現，減少動態或關閉特效時不顯示；未加場景燈。局部軟體 WebGL 同鏡位 45 次繪製，閃電峰值 46 次，效果關閉時回到原本 45 次。
 - 加上 `ATLAS_MASK_CAR=1` 可用同一鏡位同時比對隱藏地標和隱藏玩家的渲染，分辨地標遮掉車身還是只改變背景。峽谷天橋的 19 個桌面抽樣中，12 個有地標的鏡位未檢出車身像素因地標消失；此數字只涵蓋這次抽檢。
+- 加上 `ATLAS_FULL_CAR=1` 會逐個鏡位比對獨立車身輪廓和完整場景的深度測試，涵蓋地形與場景物件，不限四個地標。腳本會先用實際 WebGL 驗證全遮／不遮兩種狀況。這個探針只檢查已入鏡的車身，不代表所有鏡頭或透明特效均已驗收，也不會進入正式遊戲。
+- 全車直式掃描每張圖使用自己的 WebGL 頁面，先以起跑姿勢初始化，再等候第一個地標實際出現；沒有地標畫面仍判作未通過。台北古都、山岳鐵道、海岸天際及星際軌道的 +9 m 直式重測共 64 個鏡位，四圖地標皆載入，車身遮擋未超過門檻。
 
+- 若要獨立檢查固定場景在車道上是否擋住車身，將 `ATLAS_SCENERY_ONLY=1` 與 `ATLAS_FULL_CAR=1` 一起啟用。只在遮擋量測時隱藏一般道路車流；正常畫面、輪胎探測及碰撞仍照原流程。
 - 核對沙暴裂谷的短程實跑，可用 `ATLAS_DUNE_DRIVE=1 ATLAS_VIEW=portrait node scripts/verify-track-atlas-browser.mjs`；另將畫面切為 `landscape` 可重播同一飛行支線。腳本走實際比賽步進，用實際相機投影車體與車輪，並檢查能否出彎接回檢查點。此檢查只有起飛窗口，不是全路段實跑。
 
 - `ATLAS_CHECK_GROUND=1 ATLAS_SWEEP_M=350 ATLAS_SWEEP_ONLY=1 node scripts/verify-track-atlas-browser.mjs` 檢查地面鏡位：從每顆車輪的輪心上方 7.5–55 cm 探測可見道路和地形。峽谷天橋、台北古都與熔火天脊共 89 個地面鏡位、356 次探測，未見地面穿到輪心上方。此檢查只找明顯陷入地表的情況，不等於真實輪胎接觸或碰撞回歸。
+
+- 地面抽檢可另設 `ATLAS_SWEEP_LANE_M=-8` 或 `8`，在左、右車道分開檢查，而不是只看道路中心。結果記下實際橫向偏移；可用 `ATLAS_VIEW=landscape` 搭配橫向手機鏡頭。
+
+- 峽谷天橋的全程實跑：`ATLAS_CANYON_FULL_DRIVE=1 ATLAS_VIEW=landscape ATLAS_QUALITY=high node scripts/verify-track-atlas-browser.mjs canyon`；直式支線另加 `ATLAS_CANYON_ROUTE=shortcut ATLAS_VIEW=portrait`。從起跑至 10 km 的原始物理不跳里程，檢查主線和 500 m 空中支線的車輪、車身深度及四個地標。抓圖比較暫停光暈、鏡頭濾鏡與有意的幽靈透明效果，只查實體深度；不改正常遊戲呈現，也不代表美術或實機驗收。
 
 ## 實機驗收
 
@@ -70,3 +77,22 @@
 山岳、海岸天際、星際、暴雨都市和台北的五個 GLB 用既有 Meshopt 解碼器無損包裝，合計約 1.84 MB → 0.60 MB；即使另加 gzip，合計約 234 KB → 156 KB。只採用對兩種傳輸都更小的候選。打包前後核對材質、節點、頂點、法線、顏色、三角面和繞序；不量化，也不更動繪製批次、碰撞、原 Blender 檔或既有低畫質不下載的規則。
 
 從 Blender 重匯出後，在專案根目錄執行 `node scripts/compress-track-atlas-glb.mjs --write`，再跑 `node scripts/write-track-atlas-manifest.mjs` 更新離線資產的校驗資料。拿掉 `--write` 只會檢視大小，不寫檔。
+
+## 從遊戲幾何回存的 Blender 原檔
+
+以下原檔是可編輯的賽道施工資料，和上方「四站地標 GLB」用途不同。它們擷取指定範圍的實際幾何、頂點色與擺位，不新增遊戲下載，也不代表整張地圖已完成 Blender 建模。重建單件時請依該資料夾的說明；其他模型的缺項仍以各圖 TODO 為準。
+
+| 賽道 | 可編輯原檔 | 範圍 |
+| --- | --- | --- |
+| 峽谷天橋 | [斷橋與谷地](../../../../assets-src/track-atlas-canyon/canyon-runtime-bridge-ravine.blend)、[髮夾彎護欄端頭](../../../../assets-src/track-atlas-canyon/canyon-runtime-hairpin-shoulder.blend)、[終點岩台](../../../../assets-src/track-atlas-canyon/canyon-runtime-mesa-sweep.blend)、[層狀遠景砂岩](../../../../assets-src/track-atlas-canyon/canyon-runtime-escarpment.blend)、[起點岩切與坡腳](../../../../assets-src/track-atlas-canyon/canyon-runtime-entry-cut.blend)、[髮夾彎排水槽](../../../../assets-src/track-atlas-canyon/canyon-runtime-runoff.blend)、[終點右側崖壁](../../../../assets-src/track-atlas-canyon/canyon-runtime-finish-shelf.blend) | 橋墩、斷梁、谷壁和谷底 |
+| 極光山道 | [雪崖](../../../../assets-src/track-atlas-aurora/aurora-escarpment.blend)、[防雪廊](../../../../assets-src/track-atlas-aurora/aurora-runtime-gallery.blend)、[湖側冰雪路緣](../../../../assets-src/track-atlas-aurora/aurora-runtime-lake-rim.blend) | 共用雪崖、16 跨防雪廊與 34 件接地的冰雪路緣 |
+| 台北古都 | [總統府騎樓](../../../../assets-src/track-atlas-taipei/taipei-runtime-office.blend)、[承恩門](../../../../assets-src/track-atlas-taipei/taipei-runtime-gate.blend)、[廟口](../../../../assets-src/track-atlas-taipei/taipei-runtime-temple.blend)、[河堤與水面](../../../../assets-src/track-atlas-taipei/taipei-runtime-riverbank.blend)、[燈籠攤架](../../../../assets-src/track-atlas-taipei/taipei-runtime-market-stalls.blend) | 總統府、承恩門、廟口、河堤與燈籠攤架 |
+| 山岳鐵道 | [花崗岩擋牆](../../../../assets-src/track-atlas-alpine/alpine-runtime-granite.blend)、[坡面雪柵](../../../../assets-src/track-atlas-alpine/alpine-runtime-snowbreaks.blend)、[齒軌道床](../../../../assets-src/track-atlas-alpine/alpine-runtime-rack-bed.blend)、[側置防雪廊](../../../../assets-src/track-atlas-alpine/alpine-runtime-rack-gallery.blend)、[雙端洞口](../../../../assets-src/track-atlas-alpine/alpine-runtime-rack-portals.blend) | 花崗岩牆、坡面雪柵、連續齒軌、12 跨防雪廊與兩端的石造洞口 |
+| 海岸天際 | [迎風岬與背風灣](../../../../assets-src/track-atlas-coastal/coastal-headland-bay-race.blend)、[海堤伸縮縫與排水孔](../../../../assets-src/track-atlas-coastal/coastal-runtime-seawall.blend) | 雙側地形及終點後緩衝 |
+| 星際軌道 | [軌道站外殼](../../../../assets-src/track-atlas-cosmic/cosmic-orbital-shell.blend)、[對接門](../../../../assets-src/track-atlas-cosmic/cosmic-docking-frames.blend)、[超光速通道](../../../../assets-src/track-atlas-cosmic/cosmic-runtime-hyperdrive.blend)、[飛行段雙面閘](../../../../assets-src/track-atlas-cosmic/cosmic-runtime-flight-gate.blend) | 軌道站外牆、對接門、曲線通道及雙面飛行閘 |
+| 沙暴裂谷 | [砂岩鰭](../../../../assets-src/track-atlas-dune-tempest/dune-tempest-runtime-fins.blend)、[擋砂護牆](../../../../assets-src/track-atlas-dune-tempest/dune-tempest-runtime-cut-barriers.blend)、[迎風砂岩台階](../../../../assets-src/track-atlas-dune-tempest/dune-tempest-runtime-dust-front.blend) | 已接地的分層岩件、兩段路肩護牆與迎風側的三十塊地形 |
+| 浮空群島 | [崖口與流水面](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-cascades.blend)、[斜拉橋](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-cable-bridge.blend)、[起降崖面](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-flight-cliffs.blend) | 三處瀑布、斜拉橋及六個起降崖面 |
+| 霓虹暴雨都市 | [變電站](../../../../assets-src/track-atlas-stormline-megacity/stormline-runtime-substations.blend)、[洪道斜岸與水線](../../../../assets-src/track-atlas-stormline-megacity/stormline-runtime-floodway.blend) | 終段兩區；基本／高畫質細件分開 |
+| 雨林失落神殿 | [守護神殿](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-guardian-race.blend)、[玄武岩瀑布峽谷](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-waterfall-gorge.blend) | 階梯、柱廊及守護像，共 30 件 |
+| 熔火天脊 | [玄武岩岸](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-basalt.blend)、[蒸氣廊](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-gallery.blend)、[熔流槽岩岸](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-lava-banks.blend)、[下坡擋牆](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-descent-kerbs.blend) | 起跑段節理、蒸氣廊、熔流槽岩岸、下坡外彎擋牆 |
+| 極地冰原峽谷 | [冰塔](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-sentinel-ridges.blend)、[冰瀑與背岩](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-waterfall.blend) | 前段三群共 18 座冰晶 |

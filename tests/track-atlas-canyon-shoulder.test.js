@@ -88,7 +88,7 @@ test('Canyon rail posts seat on drawn curb chords without entering car reach or 
   box.dispose(); road.geometry.dispose(); material.dispose(); scenery.dispose();
 });
 
-test('Canyon grate stripes share the opaque rail batch and are visible just above the curb cap', () => {
+test('Canyon grate slots form a recessed profile while sharing the opaque rail batch', () => {
   const scenery = createClassicTrackScenery(new THREE.Scene());
   const route = classicRoadRoute('canyon');
   const [,,, ends] = scenery.groups.canyon.children;
@@ -103,13 +103,15 @@ test('Canyon grate stripes share the opaque rail batch and are visible just abov
   const from = new THREE.Vector3(), target = new THREE.Vector3(), direction = new THREE.Vector3();
   const positions = ends.geometry.getAttribute('position'), colors = ends.geometry.getAttribute('color');
   const frameSide = new THREE.Vector3(), centerline = new THREE.Vector3(), curbOrigin = new THREE.Vector3();
-  const seenColors = new Set();
+  const seenColors = new Set(), surfaces = new Set();
+  const local = new THREE.Vector3(), inverse = new THREE.Matrix4();
   // Observe from the track edge, not a vertical inspection camera through the steel beams.
   for (const sector of [5220, 6060, 6780, 7500]) {
     scenery.update('canyon', route, sector, 'medium');
     scenery.update('canyon', route, sector, 'low');
     ends.getMatrixAt(2, matrix); // A low-tier rebuild puts the current road sector in slot two.
     mesh.matrixWorld.copy(matrix);
+    inverse.copy(matrix).invert();
     curbOrigin.setFromMatrixPosition(matrix);
     const [x, z] = route.point(sector + 6);
     centerline.set(x, curbOrigin.y, z);
@@ -126,12 +128,14 @@ test('Canyon grate stripes share the opaque rail batch and are visible just abov
       const hit = ray.intersectObject(mesh)[0];
       assert.ok(hit && hit.faceIndex >= grateTriangleStart, `curb grate visible from car edge at ${sector}m`);
       seenColors.add(colors.getX(hit.face.a));
+      surfaces.add(Math.round(local.copy(hit.point).applyMatrix4(inverse).y*1000));
       for (const vertex of [hit.face.a, hit.face.b, hit.face.c]) {
         assert.ok(Math.abs(positions.getX(vertex)) < .275, 'grate width stays on concrete');
-        assert.ok(Math.abs(.36 + positions.getY(vertex) - .38) < .005, 'grate sits within 5mm of curb top');
+        assert.ok(positions.getY(vertex)>=.022 && positions.getY(vertex)<=.056,'both slot floor and cap stay just above concrete');
       }
     }
   }
   assert.ok(seenColors.size >= 2, 'visible cast-iron bars alternate with dark slots');
+  assert.ok(surfaces.has(23) && surfaces.has(54),'the slot bed is physically lower than each iron bar');
   scenery.dispose();
 });
