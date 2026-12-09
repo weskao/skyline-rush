@@ -7490,7 +7490,7 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] Local unit suite: 4,312 passed, 4 existing skips, 0 failures; typecheck and build passed before the final browser-test adjustments.
 - [x] Correct the shared visible mode-toggle lookup; standalone landscape-notch, forced-colors and low-quality paint-preview browser checks passed locally.
 - [ ] Re-run all 16 browser shards on the new HEAD; verify the revised UI contracts, lazy paint preview, locale, pause and menu flows without skipping tests.
-- [ ] Resolve remaining original-run failures: Home hero/floor light and dock clearance; desktop Garage/track poster framing and native teaser density; track swipe/rotation; HUD overlap, toast and touch sprint; tutorial tilt/prompt; startup badge, results disclosure and Crimson GT selection. Reassess each against the approved design and require real-browser evidence.
+- [x] Rechecked all 56 original failures against later passing browser cases, including Home, Garage, previews, swipe/rotation, HUD, tutorial and Results. See the [case-by-case crosswalk](docs/designs/motorsport-ui-overhaul/ci-47960612256-crosswalk.tsv). This closes the historical failure list, not full regression or visual acceptance on the new HEAD.
 - [x] Targeted Chromium verification: DOM parity, landscape competitive Pause, desktop toast clearance, sprint icons/flames, granted tilt and actual steering after viewport rotation. Full remote CI still outstanding.
 - [x] Correct the racing HUD at 658 × 320: tested the eight-size Chromium touch regression with AIRFLOW on and verified at least a 4 px gap between the rank and speed dial without moving the right controls.
 - [x] Supply native-size expanded desktop Atlas artwork for every affected slot; [measurements and original landmarks](docs/designs/motorsport-ui-overhaul/desktop-poster-review.md#atlas-expansion-audit-2026-12-08) cover all 16 cards at both desktop sizes. Keep the current density assertions and preserve mobile panoramas.
@@ -7529,7 +7529,7 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 
 ### 跨裝置一致性與第一名結算
 
-- [x] 統一 HUD 的左側時速表、右上小地圖與短版多餘外框。八種 Chromium 版型涵蓋倒數、行駛、飛行與雙向摺疊；自訂按鈕避讓另有單元測試，未宣稱實機驗收。
+- [x] 統一 HUD 的左側時速表、右上小地圖與短版多餘外框。八種 Chromium 版型涵蓋倒數、行駛、飛行與雙向摺疊；自訂按鈕以直向與橫向 Chromium 驗證拖放、重載、進賽道、暫停再調整；保留玩家座標，同側避讓。未宣稱實機驗收。
 - [x] 覆核首頁／選擇頁的共用樣式與正常／減少動態行為，保留原有配置和返回、下載流程。6 個本機瀏覽器回歸通過；沿用已驗證的快速連選、減少動態、旋轉及 13 個賽道焦點案例。
 - [x] 驗收橫向設定的作用中分類標籤，以及現有按鈕與鍵盤操作。844×390／480×270 Chromium 已檢查按鈕點擊、鍵盤與焦點。
 - [x] 驗收第一名的舉手人像、其他名次不載入、桌面名次與時間層級以及小螢幕重試。桌面 1440px、手機 390px／320px 直向與 844px 橫向共四個真實 Chromium 結算案例。
