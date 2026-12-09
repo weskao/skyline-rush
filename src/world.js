@@ -1,5 +1,5 @@
 import { createTaipeiDusk } from './taipei-boulevard-dusk.ts';
-import { createAuroraEscarpment, updateClassicCliffs } from './aurora-escarpment.ts';
+import { createClassicCliffs } from './classic-cliffs.ts';
 import { updateAuroraIce } from './aurora-lakeshore-ice.ts';
 import { updateSkyline } from './skyline-scenery.ts'; import { onNeonRoof, neonRoofVisualAltitude } from './neon-roof.ts';
 import * as THREE from 'three';
@@ -164,7 +164,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
   checkpointGates.name = 'checkpoint-gates'; checkpointGates.count = 0;
   shortcutDeck.name = 'shortcut-deck'; shortcutPylonMeshes.name = 'shortcut-pylons';
   const surfaceMarks = instances(box, new THREE.MeshBasicMaterial({ color: '#9ae6ff', transparent: true, opacity: .3, depthWrite: false }), segments, scene);
-  const auroraEscarpment = createAuroraEscarpment(scene);
+  const classicCliffs = createClassicCliffs(scene);
   const cliffs = instances(new THREE.ConeGeometry(1, 1, 5), material('#a15339'), 40, scene);
   const { animate: animateWeather, geometry: weatherGeometry, points: weather } = createWeatherPoints();
   scene.add(weather);
@@ -574,7 +574,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
         for (const m of [laneLines, curbs, edgeLines, railLights, pillars, poles, lamps, shortcutDeck, tunnelRoofs, tunnelWalls]) m.visible = true; if(trackId==='aurora'&&curvedClassic&&!endlessActive)tunnelWalls.visible=false;
         towers.forEach(t => { t.visible = true; });
       }
-      if (setAtlasRoadSurface(roadMaterial, road.visible && !endlessActive ? trackId : '', visual.quality)) warmupPending = true; if (road.visible) classicRoadRender.update(trackId, classicRoute, distance, race.sections, touch || visual.quality === 'low', curvedClassic); atlasScene.update(trackId,distance,visual.quality,origin,!endlessActive&&!garageHomePreview);
+      if (setAtlasRoadSurface(roadMaterial, road.visible && !endlessActive ? trackId : '', visual.quality, visualPreset==='track' ? reducedMotion ? 0 : time : -1)) warmupPending = true; if (road.visible) classicRoadRender.update(trackId, classicRoute, distance, race.sections, touch || visual.quality === 'low', curvedClassic); atlasScene.update(trackId,distance,visual.quality,origin,!endlessActive&&!garageHomePreview);
       const pylons = race.sections.filter(section => section.type === 'shortcut').flatMap(shortcutPylons);
       for (let i = 0; i < shortcutPylonMeshes.count; i++) {
         const pylon = pylons[i], relative = pylon?.distance - distance;
@@ -601,7 +601,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
           group.rotation.set(0, curvedClassic ? -roadHeading(section.from - 65) : 0, 0);
         }
       });
-      updateClassicCliffs(cliffs,auroraEscarpment,trackId,classicRoute,distance,touch?'low':visual.quality,
+      classicCliffs.update(cliffs,trackId,classicRoute,distance,touch?'low':visual.quality,
         curvedClassic&&!endlessActive,classicPosition,atlasScene.classicBackdropOffset);
       towers.forEach((tower, i) => {
         const d = Math.floor(distance / 1100) * 1100 + (i + 1) * 1100 - 500;
@@ -875,7 +875,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
     dispose() {
       sizing.dispose(); coastLook.dispose(); garageModel?.dispose(); upcomingStage.dispose(); garageStage?.dispose(); stopLocaleSigns(); // the GLB leaves the cars before their materials are disposed
       canvas.removeEventListener('webglcontextrestored', restoreWarmup);
-      atlasScene.dispose(); coastAssets.dispose(); circuitScene.dispose(); frostbiteScene.dispose(); courseScene.dispose(); measuredScenes.dispose(); skyScene.dispose(); worldTourScene.dispose(); coastScenery.dispose(); classicScenery.dispose(); auroraEscarpment.dispose();
+      atlasScene.dispose(); coastAssets.dispose(); circuitScene.dispose(); frostbiteScene.dispose(); courseScene.dispose(); measuredScenes.dispose(); skyScene.dispose(); worldTourScene.dispose(); coastScenery.dispose(); classicScenery.dispose(); classicCliffs.dispose();
       effects.dispose(); fleet.dispose(); trafficFleet.dispose();
       scene.traverse(object => {
         if (object.geometry) object.geometry.dispose();

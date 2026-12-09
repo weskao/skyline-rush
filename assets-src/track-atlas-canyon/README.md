@@ -37,3 +37,32 @@ scenery rather than downloading this file.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runtime-mesa-sweep.py
 ```
+
+## Escarpment replacement
+`canyon-runtime-escarpment.blend` contains 272 linked world placements of the
+80-triangle sandstone mesh used in the finite route. The renderer streams
+one visible batch, keeping the same six sampled draw counts as the old cones;
+high quality adds 2,800 triangles. No new runtime download or collider is needed.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runtime-escarpment.py
+```
+
+## Entry road cut
+`canyon-runtime-entry-cut.blend` records the 171 linked rock placements at 57
+stations. The inland slope is closer to the road and its toes are buried;
+the far side stays low. The three gameplay batches and triangle counts
+are unchanged.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runtime-entry-cut.py
+```
+
+## Hairpin runoff outlets
+`canyon-runtime-runoff.blend` records 20 linked downhill channels just beyond
+the outside curb. They share a 46-triangle profile, a single draw during
+Medium/High-quality approaches, and no additional collision. Low omits them.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runtime-runoff.py
+```

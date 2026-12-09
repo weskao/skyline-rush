@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { createStormlineRaceScene } from '../src/stormline-megacity-race-scene.ts';
+import { stormlineFrame } from '../src/courses/stormline-megacity-race.ts';
+import { sampleStormlineRoad, stormlineRoadLength } from '../src/courses/stormline-course-graph.ts';
+
+test('Stormline flood-street has a single opaque bank-and-water batch beyond the driving corridor',()=>{
+  const scene=new THREE.Scene(), race=createStormlineRaceScene(scene);
+  try{
+    race.update(2540,17,false,'high');
+    const mesh=race.group.getObjectByName('Stormline floodway · banks and water');
+    assert.ok(mesh?.isMesh&&mesh.visible);
+    const g=mesh.geometry,p=g.getAttribute('position'), flow=g.getAttribute('stormlineFloodFlow'), colors=g.getAttribute('color');
+    assert.ok(mesh.material.depthWrite&&!mesh.material.transparent);
+    assert.equal(g.groups.length,0);
+    assert.equal(flow.count,p.count);
+    assert.equal(colors.count,p.count);
+    assert.ok(g.index.count/3<2600,'one streamable low-poly batch');
+    const length=stormlineRoadLength('flood-street');
+    const around=Array.from({length:Math.floor(length/8)+1},(_,i)=>({s:i*8,...sampleStormlineRoad('flood-street',i*8)}));
+    let floors=0, caps=0;
+    for(let i=0;i<p.count;i++){
+      const v=[p.getX(i),p.getY(i),p.getZ(i)];
+      const a=around.reduce((near,f)=>Math.hypot(f.point[0]-v[0],f.point[2]-v[2])<Math.hypot(near.point[0]-v[0],near.point[2]-v[2])?f:near);
+      const lane=(v[0]-a.point[0])*a.right[0]+(v[2]-a.point[2])*a.right[2];
+      assert.ok(lane<-15,'bank and water remain outside the driving edge');
+      if(flow.getX(i)>.8&&v[1]<.08&&v[1]>-.25)floors++;
+      if(flow.getX(i)===0&&v[1]>2)caps++;
+    }
+    assert.ok(floors>100&&caps>100,'lowered water and rising bank are real surfaces');
+    const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <color_fragment>'};
+    mesh.material.onBeforeCompile(shader,undefined);
+    const clock=shader.uniforms.atlasFloodClock;
+    assert.equal(clock?.value,17);
+    race.update(2540,29,true,'high');
+    assert.equal(clock.value,0);
+    assert.equal(mesh.geometry,g);
+    race.update(10400,32,false,'high');
+    assert.equal(mesh.visible,false);
+    assert.ok(stormlineFrame(2540).point.z<0);
+  }finally{race.dispose();}
+  assert.equal(scene.children.length,0);
+});

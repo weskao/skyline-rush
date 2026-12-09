@@ -12,6 +12,7 @@ const SHELVES = [
   [.88, -41, '#835039'], [.74, -58, '#92634a'], [.59, -80, '#6c4538'],
   [.4, -89, '#825940'],
 ] as const;
+const IRON = new Color('#ac6039'), SILT = new Color('#969178'), WET = new Color('#544b44');
 type Cut = { x:number; z:number; sin:number; cos:number; ground:number };
 export type CanyonBackdrop = Mesh<BufferGeometry,ShaderMaterial>;
 
@@ -34,9 +35,17 @@ export function hideCanyonRavine(backdrop:CanyonBackdrop) {
 export function appendCanyonRavine(cut:Cut, xyz:number[],colors:number[],tris:number[]) {
   const first=xyz.length/3, steps=36;
   const shading=new Color();
-  const position=(cross:number,y:number,along:number,base:string,shade:number)=>{
+  const position=(cross:number,y:number,along:number,base:string,shade:number,angle=0,row=0)=>{
     xyz.push(cut.x+cross*cut.cos+along*cut.sin,cut.ground+y,cut.z+cross*cut.sin-along*cut.cos);
-    shading.set(base).multiplyScalar(shade);
+    shading.set(base);
+    if(row){
+      const streak=.5+.5*Math.sin(angle*6 + .53*Math.sin(angle*11) + row*.38);
+      const sediment=.5+.5*Math.cos(angle*8 - row*.43);
+      const seep=Math.max(0,Math.sin(angle*11+.13*row)-.52)*.42;
+      shading.lerp(IRON,streak*.31)
+        .lerp(SILT,sediment*sediment*(row>3?.42:.28)).lerp(WET,seep);
+    }
+    shading.multiplyScalar(shade);
     colors.push(shading.r,shading.g,shading.b);
   };
   for(let row=0;row<SHELVES.length;row++){
@@ -48,7 +57,7 @@ export function appendCanyonRavine(cut:Cut, xyz:number[],colors:number[],tris:nu
       const cross=Math.cos(a)*RAVINE_CROSS*(radius+crumb);
       const along=Math.sin(a)*RAVINE_ALONG*(radius+crumb);
       const tilt=row===0?0:ridge*(row%2===0?2.0:3.5);
-      position(cross,depth+tilt,along,rock,1+.11*ridge);
+      position(cross,depth+tilt,along,rock,1+.11*ridge,a,row);
       if(row+1===SHELVES.length)continue;
       const l=first+row*steps+i, r=first+row*steps+(i+1)%steps;
       tris.push(l,r,l+steps,r,r+steps,l+steps);

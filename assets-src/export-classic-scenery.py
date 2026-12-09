@@ -11,42 +11,60 @@ presets = {
     "canyon": ("canyon",5220,7550,[3],"Hairpin guardrails","Canyon rail end","Hairpin curb","canyon-runtime-hairpin-shoulder.blend",.94),
     "canyon-mesa": ("canyon",7560,10160,[0,1,2],"Final mesa sweep","Canyon mesa strata","Mesa",
                     "canyon-runtime-mesa-sweep.blend",.94),
+    "canyon-runoff": ("canyon",5226,7510,[0],"Hairpin runoff","Canyon stone outlet","Outlet",
+                      "canyon-runtime-runoff.blend",.97),
+    "canyon-entry": ("canyon",0,3400,[0,1,2],"Inland ledge and outboard talus","Canyon entry strata","Talus",
+                     "canyon-runtime-entry-cut.blend",.94),
+    "canyon-cliffs": ("canyon",0,10150,[0],"Layered sandstone escarpment","Canyon weathered sandstone","Cliff",
+                      "canyon-runtime-escarpment.blend",.97),
 }
 route_id, start, end, layers, group_name, model, label, filename, roughness = presets[track_id]
 source = """
-import { Matrix4, Scene } from 'three';
+import { Matrix4, Scene, Vector3 } from 'three';
 import { classicRoadRoute } from './src/classic-road-routes.ts';
 import { createClassicTrackScenery } from './src/classic-track-scenery.ts';
-const [id,start,end,layerList]=process.argv.slice(1);
-const route=classicRoadRoute(id);
-const scenery=createClassicTrackScenery(new Scene());
-const temp=new Matrix4(), group=scenery.groups[id];
+import { createCanyonEscarpment } from './src/canyon-escarpment.ts';
+import { createCanyonRunoff, CANYON_RUNOFF_STEP } from './src/canyon-runoff.ts';
+const [id,start,end,layerList,preset]=process.argv.slice(1);
+const route=classicRoadRoute(id), scene=new Scene(), isCliff=preset==='canyon-cliffs', isRunoff=preset==='canyon-runoff';
+const scenery=isCliff ? createCanyonEscarpment(scene) : isRunoff ? createCanyonRunoff(scene) : createClassicTrackScenery(scene);
+if(isCliff) scenery.update(route,0,'high');
+if(isRunoff) scenery.update(route,+start,new Vector3());
+const temp=new Matrix4(), children=isCliff||isRunoff ? scene.children : scenery.groups[id].children;
 const pieces=JSON.parse(layerList).map(index=>{
-  const mesh=group.children[index], g=mesh.geometry, tint=mesh.material.color.toArray();
+  const mesh=children[index], g=mesh.geometry, tint=mesh.material.color.toArray();
   return {index,positions:[...g.attributes.position.array],triangles:[...g.index.array],
     colors:[...g.attributes.color.array].map((x,i)=>x*tint[i%3]),transforms:[]};
 });
-for(let distance=+start;distance<+end;distance+=60){
-  // A tier change rebuilds the ring at the requested station, so index 2
-  // is stable even when the previous camera position was adjacent.
-  scenery.update(id,route,distance,'medium');
-  scenery.update(id,route,distance,'low');
-  for(const item of pieces){
-    group.children[item.index].getMatrixAt(2,temp);
+for(let distance=+start;distance<+end;distance+=isCliff ? 75 : isRunoff ? CANYON_RUNOFF_STEP : 60){
+  let slots=[2];
+  if(isCliff){
+    scenery.update(route,distance,'high');
+    const slot=2*Math.min(2,Math.floor(distance/75));
+    slots=[slot,slot+1]; // The rendered batch holds each bay's left and right.
+  }else if(isRunoff){
+    slots=[(distance-+start)/CANYON_RUNOFF_STEP];
+  }else{
+    // Rebuild the classic ring at this station so index 2 is stable.
+    scenery.update(id,route,distance,'medium');
+    scenery.update(id,route,distance,'low');
+  }
+  for(const item of pieces) for(const [side,slot] of slots.entries()){
+    children[item.index].getMatrixAt(slot,temp);
     if(temp.elements[13]<-800 || temp.elements.some(x=>!Number.isFinite(x)))throw Error('invalid station '+distance);
-    item.transforms.push({distance,matrix:[...temp.elements]});
+    item.transforms.push({distance,side:isCliff ? (side ? ' · east' : ' · west') : '',matrix:[...temp.elements]});
   }
 }
 scenery.dispose();
 console.log(JSON.stringify(pieces));
 """
-data = json.loads(run(["node", "--input-type=module", "-e", source, route_id, str(start), str(end),json.dumps(layers)], cwd=here.parent,
+data = json.loads(run(["node", "--input-type=module", "-e", source, route_id, str(start), str(end),json.dumps(layers),track_id], cwd=here.parent,
                       text=True, capture_output=True, check=True).stdout)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.unit_settings.system = "METRIC"
-scene["runtime_source"] = "src/classic-track-scenery.ts"
+scene["runtime_source"] = "src/canyon-escarpment.ts" if track_id == "canyon-cliffs" else "src/canyon-runoff.ts" if track_id == "canyon-runoff" else "src/classic-track-scenery.ts"
 collection = bpy.data.collections.new(group_name)
 scene.collection.children.link(collection)
 A = Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
@@ -72,7 +90,7 @@ for piece in data:
         vert.color = (*rgb,1)
     mesh.materials.append(material)
     for row in piece["transforms"]:
-        obj = bpy.data.objects.new(f"{label} · {row['distance']:04d} m · layer {piece['index']}", mesh)
+        obj = bpy.data.objects.new(f"{label} · {row['distance']:04d} m · layer {piece['index']}{row['side']}", mesh)
         collection.objects.link(obj)
         values = row["matrix"]
         obj.matrix_world = A @ Matrix([values[i::4] for i in range(4)]) @ A.inverted()

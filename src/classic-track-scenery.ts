@@ -6,7 +6,8 @@ import { CANYON_GAP, CANYON_LENGTH, profileLength } from './track-profile-road.t
 import type { ClassicRoad } from './classic-road-routes.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 import { createCanyonBridgeScenery } from './canyon-bridge-scenery.ts';
-import { canyonMesaAt } from './canyon-mesa-scenery.ts';
+import { createCanyonRunoff } from './canyon-runoff.ts';
+import { canyonEntryAt, canyonMesaAt } from './canyon-mesa-scenery.ts';
 import type { CanyonBackdrop } from './canyon-ravine.ts';
 
 // Thematic roadside meshes positioned outside the driveable corridor.
@@ -175,7 +176,7 @@ function auroraDetailGeometry(): THREE.BufferGeometry {
 
 export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonBackdrop) {
   const kits = {} as Record<Theme, Kit>;
-  const canyonBridge = createCanyonBridgeScenery(scene,backdrop);
+  const canyonBridge = createCanyonBridgeScenery(scene,backdrop), runoff = createCanyonRunoff(scene);
   const groups = {} as Record<Theme, THREE.Group>;
   const position = new THREE.Vector3(), rotation = new THREE.Quaternion();
   const size = new THREE.Vector3(), matrix = new THREE.Matrix4();
@@ -295,16 +296,16 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       const [fx, fz] = route.lap ? route.point(distance, lane - side * (width / 2 + .3)) : [x - side * (width / 2 + .3), z];
       placeMesh(accent, index, fx, height * .63, fz, .35, height * .48, 5);
     } else if (id === 'canyon') {
-      const mesa = canyonMesaAt(distance);
-      const rockLane = mesa?.offset ?? lane, rockSide = Math.sign(rockLane);
-      const [bx,bz] = mesa ? route.point(distance,rockLane) : [x,z];
-      const height = mesa?.height ?? (21 + index % 5 * 6);
-      const width = mesa?.width ?? (26 + index % 3 * 6), depth = mesa?.depth ?? 35;
-      placeMesh(body, index, bx, height / 2 - 1, bz, width, height, depth);
+      const dressing = route.elevation ? canyonMesaAt(distance) ?? canyonEntryAt(distance) : undefined;
+      const rockLane = dressing?.offset ?? lane, rockSide = Math.sign(rockLane);
+      const [bx,bz] = dressing ? route.point(distance,rockLane) : [x,z];
+      const height = dressing?.height ?? (21 + index % 5 * 6), floor = dressing?.base ?? -1;
+      const width = dressing?.width ?? (26 + index % 3 * 6), depth = dressing?.depth ?? 35;
+      placeMesh(body, index, bx, height / 2 + floor, bz, width, height, depth);
       const [fx, fz] = route.point(distance, rockLane - rockSide * 5);
-      placeMesh(trim, index, fx, height * .18 - 1, fz, width * .72, height * .36, depth * (26/35));
+      placeMesh(trim, index, fx, height * .18 + floor, fz, width * .72, height * .36, depth * (26/35));
       const [rx, rz] = route.point(distance, rockLane + rockSide * 8);
-      placeMesh(accent, index, rx, height * .34 - 1, rz, width * .75, height * .68, depth * (29/35));
+      placeMesh(accent, index, rx, height * .34 + floor, rz, width * .75, height * .68, depth * (29/35));
     } else {
       const height = 18 + index % 5 * 3.2;
       const canopyCenter = height * .46 + 2, crownRadius = height * .21;
@@ -317,7 +318,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
     groups,
     update(trackId: string, route: ClassicRoad, distance: number, quality: VfxQuality): void {
       for (const id of CLASSIC_SCENIC_TRACKS) groups[id].visible = id === trackId;
-      if (trackId !== 'canyon' || !Number.isFinite(distance)) canyonBridge.hide();
+      if (trackId !== 'canyon' || !Number.isFinite(distance)) { canyonBridge.hide(); runoff.hide(); }
       if (!CLASSIC_SCENIC_TRACKS.some(id => id === trackId) || !Number.isFinite(distance)) return;
       const id = trackId as Theme, kit = kits[id];
       const first = (Math.floor(distance / STEP) - 2) * STEP;
@@ -341,14 +342,17 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       kit.previousQuality = quality;
       const [x,z] = route.point(distance);
       kit.group.position.set(-x, -(route.elevation?.(distance) ?? 0), -z);
-      if (id === 'canyon') canyonBridge.update(route, distance, kit.group.position);
+      if (id === 'canyon') {
+        canyonBridge.update(route,distance,kit.group.position);
+        if(quality==='low')runoff.hide();else runoff.update(route,distance,kit.group.position);
+      }
     },
     hide(): void {
       for (const id of CLASSIC_SCENIC_TRACKS) groups[id].visible = false;
-      canyonBridge.hide();
+      canyonBridge.hide(); runoff.hide();
     },
     dispose(): void {
-      canyonBridge.dispose();
+      canyonBridge.dispose(); runoff.dispose();
       for (const id of CLASSIC_SCENIC_TRACKS) {
         const kit = kits[id];
         scene.remove(kit.group);

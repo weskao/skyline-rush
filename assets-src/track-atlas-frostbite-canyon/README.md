@@ -17,3 +17,13 @@ root exports separately available at the origin, centered X/Z, ground at Y=0,
 frontage facing GLB +Z. All use one opaque PBR vertex-colour material. Offset
 these visual-only objects from the live road and leave collisions unchanged.
 `-- /absolute/review-folder` adds Blender-only renders, not game acceptance.
+
+## Frozen waterfalls
+`frostbite-runtime-waterfall.blend` contains only the waterfall detail as it
+is merged into the two existing terrain tiles. Three frozen curtains meet
+six buried slate supports. No collider, driving surface, material or draw is
+added by the backing.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/build-runtime-waterfall.py
+```

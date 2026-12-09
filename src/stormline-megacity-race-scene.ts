@@ -4,6 +4,7 @@ import { STORMLINE_TRACK, stormlineFrame } from './courses/stormline-megacity-ra
 import { stormlineRuntimeLength as edgeLength, PLAYABLE_COURSE_GRAPH as graph } from './courses/stormline-megacity-runtime-adapter.ts';
 import { sampleStormlineRoad } from './courses/stormline-course-graph.ts';
 import { createStormlineDistantLightning, stormlineLightningEnvelope } from './courses/stormline-lightning.ts';
+import { createStormlineFloodway } from './courses/stormline-floodway.ts';
 import { createStormlineChunk } from './courses/stormline-scenery.ts';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
 import { DECK_DEPTH } from './road-falls.ts';
@@ -45,8 +46,12 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
   const boltZ = anchor.point.z - anchor.right[2] * 68;
   const bolt = skipHiddenMatrixWork(createStormlineDistantLightning(boltX, boltZ, anchor.right[0], anchor.right[2]));
   group.add(bolt);
+  const floodway=createStormlineFloodway();
+  group.add(floodway.mesh);
+  let floodFrom=Infinity;
   let offset = 0; // ground-route distance where this edge begins
   for (const edgeId of graph.groundRoute) {
+    if(edgeId==='flood-street')floodFrom=offset;
     const length = edgeLength(edgeId);
     for (let from = 0; from < length; from += CHUNK) {
       const chunk = createStormlineChunk(edgeId, from, Math.min(length, from + CHUNK), sampleStormlineRoad, 'medium',
@@ -123,6 +128,7 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
       const { point: p, forward: f } = stormlineFrame(distance);
       group.visible = true;
       group.position.set(-p.x, -p.y, -p.z);
+      floodway.update(distance-floodFrom,time,reducedMotion,quality);
       const towardBolt = (boltX - p.x) * f[0] + (boltZ - p.z) * f[2];
       // Only the distant finale approach: never directly overhead, in a tunnel or behind the driver.
       setLightning(quality === 'high' && !reducedMotion && distance >= STORMLINE_TRACK.length - 1400

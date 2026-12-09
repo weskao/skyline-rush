@@ -74,3 +74,51 @@ test('the Canyon ravine reveals a real floor below the bridge and restores the c
     assert.equal(sea.position.y,-6);
   }finally{scenery.dispose();box.dispose();}
 });
+
+test('Canyon bridge fascia has angled, recessed joints without an added draw',()=>{
+  const scene=new THREE.Scene(), scenery=createClassicTrackScenery(scene), route=classicRoadRoute('canyon');
+  try {
+    scenery.update('canyon',route,3700,'high');
+    const mesh=scene.getObjectByName('Canyon broken bridge structure');
+    const geo=mesh.geometry,p=geo.getAttribute('position'),c=geo.getAttribute('color');
+    const spans=geo.userData.fasciaJointSpans;
+    assert.equal(spans?.length,8,'two masonry recesses on each end and side');
+    assert.equal(geo.groups.length,0);
+    assert.ok(!mesh.material.transparent&&mesh.material.depthWrite);
+    const offsets=[-1,1];
+    for (const {from,to,station,side} of spans){
+      const mid=route.point(station);
+      const cross=route.point(station,side);
+      const radial=[];
+      for(let i=from;i<to;i++)radial.push((p.getX(i)-mid[0])*(cross[0]-mid[0])+(p.getZ(i)-mid[1])*(cross[1]-mid[1]));
+      assert.ok(radial.length>=4&&Math.min(...radial)<11.89&&Math.max(...radial)>11.9,'the dark seam is inset from its two faces');
+      assert.ok(c.getX(from+2)<c.getX(from), 'the inner edge has aged concrete color');
+      assert.ok(offsets.includes(side));
+    }
+  }finally{scenery.dispose();}
+});
+
+test('Canyon ravine colors have localized iron seams and stained chutes without geometry overlays',()=>{
+  const scene=new THREE.Scene(), scenery=createClassicTrackScenery(scene), route=classicRoadRoute('canyon');
+  try{
+    scenery.update('canyon',route,3750,'high');
+    const mesh=scene.getObjectByName('Canyon broken bridge structure');
+    const g=mesh.geometry,p=g.getAttribute('position'), colors=g.getAttribute('color');
+    const base=g.userData.bridgeStructuralVertices;
+    const cross=36, rows=7;
+    assert.equal(p.count-base,cross*rows+1);
+    assert.equal(colors.count,p.count);
+    let variation=0;
+    for(let r=1;r<rows-1;r++){
+      const hue=[];
+      for(let i=0;i<cross;i++){
+        const n=base+r*cross+i;
+        hue.push(colors.getY(n)/colors.getX(n));
+      }
+      variation+=Math.max(...hue)-Math.min(...hue)>.07 ? 1 : 0;
+    }
+    assert.ok(variation>=3,'at least three rock bands vary in mineral color, not just brightness');
+    assert.equal(g.groups.length,0);
+    assert.equal(mesh.material.transparent,false);
+  }finally{scenery.dispose();}
+});

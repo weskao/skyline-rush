@@ -6,11 +6,12 @@ import { appendCanyonRavine, canyonRavineFrame, CANYON_RAVINE_CENTER, hideCanyon
 const FACE=11.94;
 export const CANYON_BRIDGE_SPAN_METRES = 96;
 const CONCRETE=['#9f8168','#ae8d72','#997a65','#b39378'];
-const DEEP='#806750', CAP='#bc9b7d', STEEL='#6b4332';
+const DEEP='#806750', CAP='#bc9b7d', STEEL='#6b4332', WEATHERED_JOINT='#5e493e';
 const UP=new THREE.Vector3(0,1,0);
 
 function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: ReturnType<typeof canyonRavineFrame>) {
   const xyz: number[] = [], colors: number[] = [], tris: number[] = [];
+  const fasciaJointSpans: {from:number,to:number,station:number,side:number}[] = [];
   const tint=new THREE.Color(), pose=new THREE.Object3D(), point=new THREE.Vector3();
   const unitBox=new THREE.BoxGeometry(1,1,1);
   const pos=unitBox.getAttribute('position'),ix=unitBox.index!;
@@ -19,12 +20,34 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
     const [x,z]=route.point(station,lane);
     return new THREE.Vector3(x,elevation(station)+dy,z);
   };
+  const quad=(a:number,b:number,c:number,d:number,lane:number)=>{
+    if(lane>0)tris.push(a,c,b,b,c,d);
+    else tris.push(a,b,c,b,d,c);
+  };
   const panel=(s0:number,s1:number,lane:number,top:number,bottom:number,color:string)=>{
     const i=xyz.length/3;
     tint.set(color);
     for(const p of [at(s0,lane,top),at(s1,lane,top),at(s0,lane,bottom),at(s1,lane,bottom)])emit(p);
-    if(lane>0)tris.push(i,i+2,i+1,i+1,i+2,i+3);
-    else tris.push(i,i+1,i+2,i+1,i+3,i+2);
+    quad(i,i+1,i+2,i+3,lane);
+  };
+  const weatheredPanel=(s0:number,s1:number,lane:number,color:string)=>{
+    const mid=(s0+s1)/2, side=Math.sign(lane), lean=.61*side;
+    const columns=[
+      [s0,s0,lane,0], [mid-.22,mid-.22+lean,lane,0],
+      [mid-.09,mid-.09+lean,lane-side*.115,1],
+      [mid+.08,mid+.08+lean,lane-side*.115,1],
+      [mid+.19,mid+.19+lean,lane,0], [s1,s1,lane,0],
+    ];
+    const first=xyz.length/3;
+    for(const [top,bottom,across,dark] of columns){
+      tint.set(dark ? WEATHERED_JOINT : color);
+      emit(at(top,across,-.18));emit(at(bottom,across,-2.25));
+    }
+    for(let j=0;j<columns.length-1;j++){
+      const i=first+2*j;
+      quad(i,i+2,i+1,i+3,lane);
+    }
+    fasciaJointSpans.push({from:first+2,to:first+10,station:mid,side});
   };
   const box=(s:number,lane:number,dy:number,width:number,height:number,depth:number,color:string)=>{
     pose.position.copy(at(s,lane,dy));
@@ -43,8 +66,22 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
       const to=Math.min(last,s+12);
       const color=CONCRETE[Math.floor(s/12)%CONCRETE.length]!;
       for(const side of [-FACE,FACE]){
-        panel(s,to,side,-.18,-2.25,color);
-        panel(s,to,side-.035*Math.sign(side),-2.27,-2.73,DEEP);
+        if(Math.round((s-first)/12)%4===1)weatheredPanel(s,to,side,color);
+        else panel(s,to,side,-.18,-2.25,color);
+      }
+    }
+    // The continuous bottom trim shares its columns across all eight panels.
+    // Reuse the freed vertex budget for the weathered inset in the upper face.
+    for(const side of [-FACE,FACE]){
+      const lane=side-.035*Math.sign(side);
+      tint.set(DEEP);
+      for(let s=first;;s=Math.min(last,s+12)){
+        emit(at(s,lane,-2.27));emit(at(s,lane,-2.73));
+        if(s>first){
+          const i=xyz.length/3-4;
+          quad(i,i+2,i+1,i+3,lane);
+        }
+        if(s===last)break;
       }
     }
     for(const [offset,height] of [[25,76],[70,89]] as const){
@@ -68,6 +105,7 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
   appendCanyonRavine(ravine,xyz,colors,tris);
   const geometry=new THREE.BufferGeometry();
   geometry.userData.bridgeStructuralVertices=bridgeStructuralVertices;
+  geometry.userData.fasciaJointSpans=fasciaJointSpans;
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   geometry.setIndex(tris);

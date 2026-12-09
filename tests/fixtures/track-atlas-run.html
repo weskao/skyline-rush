@@ -92,7 +92,7 @@ function poseAt(s, altitude, branch, lane=0) {
     }
   }
 }
-const roadLabels=/^(classic-road|race-road|physical-road|basalt-road-foundation|canyon-terrain|city-floor|Dune road|Dune sand terrain|monsoon-course|monsoon-jungle-river-valley-terrain|Skyfall .*(playable road|island terraces)|stormline:road:|(?:right|left)-terrain|(?:alpine|coastal) sculpted .* terrain)/;
+const roadLabels=/^(classic-road|race-road|physical-road|basalt-road-foundation|canyon-terrain|Canyon (?:broken bridge structure|layered sandstone escarpment|hairpin runoff outlets)|city-floor|Dune road|Dune sand terrain|monsoon-course|monsoon-jungle-river-valley-terrain|Skyfall .*(playable road|island terraces)|stormline:road:|(?:right|left)-terrain|(?:alpine|coastal) sculpted .* terrain)/;
 function wheelIntrusions() {
   const player=graph?.children.find(node=>node.userData.body&&node.userData.wheels);
   const authored=graph?.getObjectByName('World Tour authored scenery');

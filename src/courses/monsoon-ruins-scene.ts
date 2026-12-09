@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createScenicWaterfall, updateScenicFlow } from '../scenic-flame.ts';
 import { monsoonTempleClearing } from './monsoon-temple-clearing.ts';
 import { makeMonsoonPatinaBox } from './monsoon-ruin-patina.ts';
+import { dressMonsoonGorge, monsoonCascadeAt, monsoonFallsAnchor, MONSOON_FALLS_STATION } from './monsoon-gorge.ts';
 import { dressMonsoonEntry } from './monsoon-entry-dressing.ts';
 import { dressMonsoonRidge } from './monsoon-ridge-dressing.ts';
 import { makeMonsoonRain } from './monsoon-scene-rain.ts';
@@ -95,6 +96,7 @@ function terrainMesh(from: number, to: number, side: -1 | 1,
   const geometry = new THREE.BufferGeometry();
   dressMonsoonEntry(from, to, side, positions, colors, indices);
   dressMonsoonRidge(from, to, side, positions, colors, indices);
+  dressMonsoonGorge(from, to, side, positions, colors, indices);
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices);
@@ -152,7 +154,7 @@ function makeLandmarks(group: THREE.Group, from: number, to: number,
   flow: THREE.Group, mist: THREE.Group) {
   const inRange = (s: number) => s >= from && s < to;
   // Only patina boxes carry vertex colors; leave nearby road and ruins on the base materials.
-  const patinaStone = inRange(5300) || inRange(6740) ? Object.assign(stone.clone(), { vertexColors: true }) : stone;
+  const patinaStone = inRange(5300) || inRange(MONSOON_FALLS_STATION) ? Object.assign(stone.clone(), { vertexColors: true }) : stone;
   let cascade: THREE.ShaderMaterial | undefined;
   if (inRange(5300)) {
     const root = new THREE.Group();
@@ -189,22 +191,21 @@ function makeLandmarks(group: THREE.Group, from: number, to: number,
       root.add(crown);
     }
   }
-  if (inRange(6740)) {
+  if (inRange(MONSOON_FALLS_STATION)) {
     cascade = createScenicWaterfall('#69aebd');
     const root = new THREE.Group();
     root.name = 'monsoon-river-gorge-triple-waterfall';
-    root.position.copy(location(6740, 115));
-    root.position.y = monsoonTerrainHeight(6740, 115);
+    root.position.set(...monsoonFallsAnchor());
     group.add(root);
     const mistMaterial = new THREE.MeshBasicMaterial({ color: palette.falls, transparent: true,
       opacity: .16, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
     for (let i = 0; i < 3; i++) {
-      const x = (i - 1) * 21, height = 24 + i * 10;
+      const {x,height,ledgeY,ledgeZ,fallZ} = monsoonCascadeAt(i);
       box(root, 'waterfall basalt ledge', [24, 7, 15],
-        new THREE.Vector3(x, height + 4, -7), patinaStone, true);
+        new THREE.Vector3(x, ledgeY, ledgeZ), patinaStone, true);
       const fall = new THREE.Mesh(new THREE.PlaneGeometry(16, height), cascade);
       fall.name = 'animated-waterfall-cascade';
-      fall.position.copy(root.position).add(new THREE.Vector3(x, height / 2, 2));
+      fall.position.copy(root.position).add(new THREE.Vector3(x, height / 2, fallZ));
       flow.add(fall);
       box(root, 'misty-waterfall-plunge-basin', [22, .25, 14],
         new THREE.Vector3(x, .1, 5), water);

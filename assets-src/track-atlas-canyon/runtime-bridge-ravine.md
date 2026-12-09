@@ -13,3 +13,7 @@ blender -b --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runtime-b
 ```
 
 This companion export does not add runtime asset downloads.
+
+The fascia includes eight recessed joints. The lower fascia is column-indexed so both editable world meshes remain within the runtime vertex budget.
+
+The ravine's mineral and runoff stains are baked into the same vertices; there are no new terrain overlays.

@@ -32,3 +32,22 @@ test('excluded atlas maps retain exactly their original shader and shader key',(
  assert.equal(mat.onBeforeCompile,onBeforeCompile);
  assert.equal(mat.customProgramCacheKey,key);
 });
+
+test('Canyon shoulder dust can drift or freeze in the existing opaque asphalt program',()=>{
+ const mat=new MeshStandardMaterial(), original=mat.onBeforeCompile;
+ assert.equal(setAtlasRoadSurface(mat,'canyon','high',2),true);
+ const s=shader();mat.onBeforeCompile(s,undefined);
+ const version=mat.version,uniform=s.uniforms.atlasRoadDustClock;
+ assert.equal(uniform?.value,2);
+ assert.match(s.fragmentShader,/atlasEdge[^;]*\*atlasRoadStyle.y\*atlasDust/);
+ assert.equal(setAtlasRoadSurface(mat,'canyon','high',3),false);
+ assert.equal(uniform.value,3);
+ assert.equal(mat.version,version);
+ setAtlasRoadSurface(mat,'canyon','medium',0);
+ assert.equal(uniform.value,0,'reduced motion holds the dust pattern at a stable reference phase');
+ setAtlasRoadSurface(mat,'aurora','high',4);
+ assert.equal(uniform.value,-1,'other road surface profiles do not animate this layer');
+ assert.equal(setAtlasRoadSurface(mat,'canyon','low',5),true);
+ assert.equal(mat.onBeforeCompile,original);
+ assert.equal(mat.transparent,false);
+});
