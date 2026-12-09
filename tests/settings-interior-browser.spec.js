@@ -31,7 +31,7 @@ for (const { width, height, touch, locale, fold } of views) {
         expect(part.x).toBeGreaterThanOrEqual(frame.x - 1);
         expect(part.x + part.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
         expect(part.y).toBeGreaterThanOrEqual(frame.y - 1);
-        expect(part.y + part.height).toBeLessThanOrEqual(frame.y + frame.height + 1);
+        expect(part.y + part.height, `${control} ${JSON.stringify({ part, frame })}`).toBeLessThanOrEqual(frame.y + frame.height + 1);
       };
       await openSettingsSection(page, 'audio');
       // Keep the single English category word intact on the narrow four-tab rail.

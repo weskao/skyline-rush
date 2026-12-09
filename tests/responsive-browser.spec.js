@@ -159,7 +159,9 @@ for (const width of [320, 390]) {
       for (const locale of ['en', 'zh-TW']) {
         await page.locator('#locale-select').selectOption(locale, { force: true });
         await expect(title).toBeVisible();
-        expect(await title.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+        const label = await title.evaluate(el => ({ text: el.textContent, width: el.clientWidth, height: el.clientHeight,
+          scrollWidth: el.scrollWidth, scrollHeight: el.scrollHeight, lineHeight: getComputedStyle(el).lineHeight }));
+        expect(label.scrollWidth <= label.width && label.scrollHeight <= label.height, `${locale} ${JSON.stringify(label)}`).toBe(true);
         expect((await page.locator('#daily-card-start').boundingBox()).height).toBeGreaterThanOrEqual(44);
         await page.screenshot({ path: test.info().outputPath(`daily-title-${width}-${locale}.png`), animations: 'disabled' });
       }
@@ -373,6 +375,7 @@ for (const { name, locale, hasTouch, sizes } of RACE_HUD_CLASSES) {
             const hud = Object.fromEntries(boxes);
             const rank = hud['.position-stat'];
             expect(hud['.speedometer'].y - (rank.y + rank.height), 'rank keeps a visible gap above the dial').toBeGreaterThanOrEqual(4);
+            if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: test.info().outputPath(`rank-dial-${w}x${h}.png`) });
           }
         });
       }

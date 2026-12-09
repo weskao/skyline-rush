@@ -376,6 +376,7 @@ body:is([data-phase="countdown"], [data-phase="racing"]) #settings-panel .settin
 }
 @container settings-board (height < 250px) and (width >= 400px) {
   #settings-panel .settings-layout { grid-template-columns: 144px minmax(0,1fr); }
+  #settings-panel .settings-content .audio-channel { grid-template-columns: minmax(0, 1fr) minmax(72px, .85fr); }
   #settings-panel .settings-sections { grid-template-columns: repeat(2, minmax(44px, 1fr)); }
   #settings-panel .settings-sections > button {
     justify-content: center;
