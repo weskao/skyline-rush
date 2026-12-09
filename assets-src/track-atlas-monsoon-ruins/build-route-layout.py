@@ -7,6 +7,11 @@ def wire_guide(obj):
     obj.hide_render = True
 
 
+def hide_source_template(obj):
+    if obj.get("forest_role") == "template":
+        obj.hide_set(True)
+
+
 run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), init_globals={
     "track_id": "monsoon-ruins",
     "title": "Monsoon Ruins",
@@ -15,6 +20,7 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
     "closeup_side": 0,
     "road_preview": wire_guide,
     "deck_preview": wire_guide,
+    "asset_preview": hide_source_template,
     "archives": [
         ("01 · Guardian terrace", "monsoon-guardian-race.blend"),
         ("02 · Roadside drains", "monsoon-runtime-rain-drains.blend"),
@@ -24,5 +30,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("06 · Entrance ruins and lintels", "monsoon-runtime-entry-ruins.blend"),
         ("07 · Roadside valley banks", "monsoon-runtime-valley.blend"),
         ("08 · Exact road and solid decks", "monsoon-runtime-pavement.blend"),
+        ("09 · Shared rainforest placement controls", "monsoon-runtime-forest.blend"),
     ],
 })

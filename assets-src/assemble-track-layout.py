@@ -240,6 +240,8 @@ for label, filename in archives:
             obj.parent = anchor
         obj["atlas_kind"] = "source_mesh"
         obj["source_file"] = path.name
+        if "asset_preview" in globals():
+            asset_preview(obj)
 
 if data["placements"]:
     group = collection("03 · Escarpment placements")

@@ -60,7 +60,7 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/bui
 ## Editable route layout
 
 `monsoon-ruins-route-layout.blend` collects the 12.562 km measured race alignment,
-three shortcut guides or deck footprints and 515 placements using 276 editable
+three shortcut guides or deck footprints and 521 scene objects using 282 editable
 mesh datablocks. It is a portable authoring file, not a browser download.
 Animated trees, real-time effects and physics still belong to the game.
 
@@ -103,4 +103,17 @@ runtime wet film are not baked into the Blender material.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-pavement.py
 blender -b assets-src/track-atlas-monsoon-ruins/monsoon-ruins-route-layout.blend -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/verify-runtime-pavement.py
+```
+
+### Whole-route forest placement controls
+
+Three point meshes preserve 5,017 stored trunk, canopy and crown positions
+each. Geometry Nodes connect them to three shared native templates; edit points
+or the scale/rotation attributes without splitting the trees into individual
+objects. Runtime tint is saved on each point for further authoring; the static
+preview uses the base template tint. Runtime quality/culling is not baked.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-forest.py
+blender -b assets-src/track-atlas-monsoon-ruins/monsoon-ruins-route-layout.blend -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/verify-runtime-forest.py
 ```
