@@ -6,6 +6,7 @@ import { monsoonCascadeAt, monsoonFallsAnchor, monsoonFallsYaw, monsoonGorgeClea
 import { acquireMonsoonCanopy } from './monsoon-canopy-shape.ts';
 import { monsoonTerrainMesh, setMonsoonDrainQuality } from './monsoon-terrain-mesh.ts';
 import { makeMonsoonRain } from './monsoon-scene-rain.ts';
+import { acquireMonsoonRidgeFern } from './monsoon-ridge-fern.ts';
 import { setMonsoonRoadFilm } from './monsoon-wet-road.ts';
 import {
   MONSOON_RUINS_COURSE, MONSOON_RUNOUT, sampleMonsoonRoute, monsoonWetContact,
@@ -286,19 +287,28 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
   }
   const flow = new THREE.Group(), mist = new THREE.Group(), leaves = new THREE.Group();
   const fernAt: THREE.Vector3[] = [], sway = new THREE.Object3D();
+  const ridgeFerns = (from + to) / 2 >= 9246;
   root.add(flow, mist, leaves);
-  let cascade: THREE.ShaderMaterial | undefined;
+  let cascade: THREE.ShaderMaterial | undefined, releaseRidgeFern: (() => void) | undefined;
   if (edgeId === 'ground') {
     cascade = makeLandmarks(root, from, to, stone, shadow, water, flow, mist);
     // One instanced draw for the chunk's 12 ferns (was 12 meshes + 12 cone geometries).
-    // Cone bounds are centred on its origin, so the z-sway never escapes the culling sphere.
     if (quality !== 'low') {
-      const ferns = new THREE.InstancedMesh(new THREE.ConeGeometry(1.3, 4.5, 5), crown, 12);
+      const shared = ridgeFerns ? acquireMonsoonRidgeFern() : undefined;
+      releaseRidgeFern = shared?.release;
+      const geometry = shared?.geometry ?? new THREE.ConeGeometry(1.3, 4.5, 5);
+      const ferns = new THREE.InstancedMesh(geometry, crown, 12);
+      ferns.userData.sharedMonsoonFern = Boolean(shared);
+      const fernTint = new THREE.Color();
       ferns.name = 'monsoon-wind-swaying-fern';
       for (let i = 0; i < 12; i++) {
         const s = from + (to - from) * seed(i * 8 + from);
-        const at = location(s, (i % 2 ? 1 : -1) * 23);
-        at.y += 2;
+        const side = (i % 2 ? 1 : -1) * (ridgeFerns ? 20 + 6 * seed(s + i * 19) : 23);
+        const at = location(s, side);
+        if (ridgeFerns) {
+          at.y = monsoonTerrainHeight(s, side) - .025;
+          ferns.setColorAt(i, fernTint.setRGB(.85 + .30 * seed(s+12), .94 + .22 * seed(s+22), .70 + .31 * seed(s+32)));
+        } else at.y += 2;
         fernAt.push(at);
       }
       leaves.add(ferns);
@@ -356,12 +366,13 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
       if (node instanceof THREE.Mesh || node instanceof THREE.LineSegments) {
         if (node instanceof THREE.InstancedMesh) node.dispose();
         if (node.userData.sharedMonsoonCanopy) return;
-        geometries.add(node.geometry);
+        if (!node.userData.sharedMonsoonFern) geometries.add(node.geometry);
         const mats = Array.isArray(node.material) ? node.material : [node.material];
         mats.forEach(mat => materials.add(mat));
       }
     });
     forest?.release();
+    releaseRidgeFern?.();
     geometries.forEach(geometry => geometry.dispose());
     materials.forEach(material => material.dispose());
     root.removeFromParent();
