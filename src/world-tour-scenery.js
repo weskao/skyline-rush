@@ -1,7 +1,7 @@
 import { buildPooledCoastalSeaWall } from './coastal-seawall.ts';
 import { coastalHeadlandTints } from './coastal-windward-headland.ts';
-import { atlasCorridor, boulevardPalm, boulevardTree } from './world-tour-boulevard.js'; import { isTaipeiMarketSlot,taipeiMarketStall } from './taipei-market-stall.ts';
-import { blocksTokyoShortcut } from './tokyo-shortcuts.ts';
+import { atlasCorridor, boulevardPalm, boulevardTree } from './world-tour-boulevard.js';
+import { isTaipeiMarketSlot, taipeiMarketStall } from './taipei-market-stall.ts';
 import * as THREE from 'three';
 import { RACE_TRACKS, ROAD_LIMIT } from './game.js';
 import { clashDepth, TOKYO_CLASH_TOLERANCE } from './tokyo-clash.ts';
@@ -17,7 +17,7 @@ import { isTokyoLandmarkDistrict, isTokyoStationDistrict } from './tokyo-layout.
 import { createTokyoStreets } from './tokyo-streets.ts';
 export { DETAIL_KINDS, detailSetPlan } from './world-tour-details.js';
 import { tokyoPropSlabs } from './tokyo-prop-slabs.js';
-export { tokyoPropsApart, tokyoPropSlabs, tokyoRunOnShifts, tokyoSpanSlabs } from './tokyo-prop-slabs.js';
+export { blocksTokyoBranch, tokyoPropsApart, tokyoPropSlabs, tokyoRunOnShifts, tokyoSpanSlabs } from './tokyo-prop-slabs.js';
 
 // Absolute distance anchors: reusing a chunk never restarts an animation or
 // causes the same roadside block to jump back to the camera.
@@ -85,9 +85,10 @@ function rawSceneryPlan(trackId, chunk, low, endless) {
     const landmarkTrain = trackId === 'tokyo' && type === 'train' && isTokyoLandmarkDistrict(distance);
     const stationSetback = trackId === 'tokyo' && isTokyoStationDistrict(distance) &&
       ['rail-viaduct', 'sign-stack', 'vending'].includes(type) ? 20 : 0;
+    const clearance = landmarkTrain ? 17 : inTokyoTunnel(trackId, type, distance) ? TOKYO_TUNNEL_SHELL : ROAD_CLEARANCE;
     const original = clearOfRoad({ distance, side, kind:type, slot:i,
       offset:offsetBase + Math.round(hash(seed,91)*offsetSpan) + stationSetback,
-      size: .82 + hash(seed,44)*.46 }, landmarkTrain ? 17 : ROAD_CLEARANCE);
+      size: .82 + hash(seed,44)*.46 }, clearance);
     const snowbreak = trackId==='alpine' && alpineChuteScenery(original,chunk,SCENERY_CHUNK_METRES,isSolidProp);
     if(snowbreak){items.push(clearOfRoad(snowbreak,PROP_REACH+1));continue;}
     const palm = boulevardTree(original,trackId,chunk,isSolidProp), market = isTaipeiMarketSlot(trackId,original,isSolidProp);
@@ -125,13 +126,11 @@ export function propParts(kind) {
 export const PROP_REACH = ROAD_LIMIT + .85;
 export const isSolidProp = item => propParts(item.kind).some(b =>
   item.side * item.offset + b.max.x * item.size > -PROP_REACH && item.side * item.offset + b.min.x * item.size < PROP_REACH);
-/** Placement-only clearance for streamed props. The race's solid objects stay on the main road. */
-export function blocksTokyoBranch(item) {
-  const frame = trackFrame('tokyo', item.distance, true), lateral = item.side * item.offset;
-  const radius = Math.max(2, ...propParts(item.kind).map(b =>
-    Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.z, b.max.z)))) * item.size;
-  return blocksTokyoShortcut(frame.point.x + frame.right[0] * lateral, frame.point.z + frame.right[2] * lateral, radius);
-}
+// Tokyo's plain tunnel wall stands 14.8 m out and is 1.8 m thick (world-tour-tunnels.js). A rail line there came out of
+// the wall (owner, 2026-12-09), so it stands behind the wall's outer face instead (tunnel-interior.md).
+export const TOKYO_TUNNEL_SHELL = 15.7;
+const inTokyoTunnel = (trackId, kind, distance) => trackId === 'tokyo' && (kind === 'train' || kind === 'rail-viaduct') &&
+  RACE_TRACKS.tokyo.sections.some(s => s.type === 'tunnel' && distance > s.from - 8 && distance < s.to + 8);
 // Wide props (a 38 m Tokyo train) may reach into the road as obstacles, but never
 // nearer the centre line than this, so at least two lanes always stay open.
 export const ROAD_CLEARANCE = 4.5;

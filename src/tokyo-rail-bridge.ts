@@ -3,7 +3,7 @@
 // the train that runs the line on race time. Rules: .claude/rules/world-tour.md, drivable-structures.md.
 import { RACE_TRACKS } from './race-tracks.ts';
 import { seededRng } from './rng.ts';
-import { tokyoTrainParts, TOKYO_TRAIN_GAP_MIN, TOKYO_TRAIN_GAP_RANGE } from './tokyo-layout.ts';
+import { tokyoTrainParts, TOKYO_SERVICE_SPEED, TOKYO_TRAIN_GAP_MIN, TOKYO_TRAIN_GAP_RANGE } from './tokyo-layout.ts';
 import { tokyoRunOn } from './tokyo-clearance.ts';
 import type { Roof } from './neon-roof.ts';
 // Called at runtime only (world-tour-scene.js reaches this module through its own imports).
@@ -14,14 +14,14 @@ type Streamed = { distance: number; side: number; offset: number; kind: string; 
 // Size-1 measures of the two line models, the same on the kit and the fallback (tokyo-rail-line.js draws both from
 // here): deck top, half width of the prop's own span, half length of its train, the train's body.
 const SHAPES = {
-  train: { deck: 8.55, half: 19, train: 18.43, cars: [-9.355, 9.355], car: 18.15, tall: 3.45, back: -2.05, front: 1.7 },
-  'rail-viaduct': { deck: 17, half: 13, train: 12, cars: [0], car: 24, tall: 5, back: -2, front: 2 },
+  train: { deck: 8.55, half: 19, train: 27.785, cars: [-18.71, 0, 18.71], car: 18.15, tall: 3.45, back: -2.05, front: 1.7 },
+  'rail-viaduct': { deck: 17, half: 13, train: 24.3, cars: [-12.3, 12.3], car: 24, tall: 5, back: -2, front: 2 },
 } as const;
 /** Size-1 slab and girder depth under the deck top, and the parapet over it (a wall on the approach face). */
 export const BRIDGE_DEPTH = 1.4, BRIDGE_RAIL = .6;
 const MAX_FLIGHT = 12, CAR_HEIGHT = 1.2; // game.js; not imported (game.js reaches this module through neon-roof.ts)
-/** m/s of every line train (72 km/h, as the deck train). */
-export const TOKYO_LINE_SPEED = 20;
+/** m/s of every line train (79.2 km/h, as the deck train). */
+export const TOKYO_LINE_SPEED = TOKYO_SERVICE_SPEED;
 
 export type TokyoRailBridge = {
   index: number; at: number; side: number; kind: 'train' | 'rail-viaduct'; size: number; offset: number;

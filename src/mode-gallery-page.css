@@ -205,10 +205,10 @@ body[data-mode-gallery-open]::after {
 @media (min-width: 1050px) and (pointer: fine) {
   body:not([data-fold-axis]) #mode-gallery-catalog > button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]) {
     grid-template-rows: 40px auto;
-    align-content: start; align-items: start; row-gap: 2px;
-    padding: clamp(17px, 2.25vh, 24px) clamp(16px, 1.8vw, 32px) 12px;
-    font-size: clamp(20px, 2.35vw, 36px);
-    line-height: 1.1;
+    align-content: start; align-items: start; row-gap: 6px;
+    padding: clamp(17px, 2.25vh, 21px) clamp(16px, 1.8vw, 32px) 12px;
+    font-size: clamp(20px, 2.35vw, 33px);
+    line-height: 1.14;
     & > span:last-child { max-inline-size: 100%; text-wrap: balance; }
   }
 }

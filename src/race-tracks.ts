@@ -89,7 +89,8 @@ export const RACE_TRACKS: Record<string, TrackConfig> = {
     itemDensity: profileLength('tokyo') / 6800, ringDensity: .96,
     shapeOdds: PROFILE_RING_SHAPES,
     sections: [
-      { from: 850, to: 1350, type: 'tunnel' }, { from: 2450, to: 2950, type: 'shortcut', x: 7.5, altitude: 6 },
+      // ceiling: the bore's drawn clearance, under its 14.55 m crown duct (owner, 2026-12-09; tunnel-interior.md).
+      { from: 850, to: 1350, type: 'tunnel', ceiling: 14.5 }, { from: 2450, to: 2950, type: 'shortcut', x: 7.5, altitude: 6 },
       { from: 4880, to: 5300, type: 'tunnel' }, { from: 5450, to: 6090, type: 'boost-tunnel' },
       { from: 8220, to: 8900, type: 'boost-tunnel' },
     ],
