@@ -8,14 +8,16 @@ const tracks = process.argv.slice(2);
 const driveDune = process.env.ATLAS_DUNE_DRIVE === '1';
 const fullCanyon = process.env.ATLAS_CANYON_FULL_DRIVE === '1';
 const fullAurora = process.env.ATLAS_AURORA_FULL_DRIVE === '1';
-const fullClassic=fullCanyon||fullAurora;
-const classicRoute = (fullAurora?process.env.ATLAS_AURORA_ROUTE:process.env.ATLAS_CANYON_ROUTE) ?? 'road';
+const tourTrack = process.env.ATLAS_TOUR_DRIVE;
+if (tourTrack && !['taipei','alpine','coastal','cosmic'].includes(tourTrack)) throw Error('Unsupported World Tour replay track');
+const fullClassic=fullCanyon||fullAurora||Boolean(tourTrack);
+const classicRoute = (tourTrack?process.env.ATLAS_TOUR_ROUTE:fullAurora?process.env.ATLAS_AURORA_ROUTE:process.env.ATLAS_CANYON_ROUTE) ?? 'road';
 if (!['road','shortcut'].includes(classicRoute) || (classicRoute==='shortcut'&&!fullClassic)) throw Error('Classic shortcut requires the full replay');
 const driveCanyon = fullCanyon || process.env.ATLAS_CANYON_DRIVE === '1';
-const driveClassic=driveCanyon||fullAurora;
+const driveClassic=driveCanyon||fullAurora||Boolean(tourTrack);
 const driveOnly = driveDune || driveClassic;
-const pick = tracks.length ? tracks : driveDune ? ['dune-tempest'] : driveCanyon ? ['canyon'] : fullAurora ? ['aurora'] : Object.keys(TRACK_DETAIL_STATIONS);
-if ((fullAurora&&(driveDune||driveCanyon||pick.some(id=>id!=='aurora'))) || (driveDune && driveCanyon) || (driveDune && pick.some(id => id !== 'dune-tempest')) ||
+const pick = tracks.length ? tracks : driveDune ? ['dune-tempest'] : driveCanyon ? ['canyon'] : fullAurora ? ['aurora'] : tourTrack ? [tourTrack] : Object.keys(TRACK_DETAIL_STATIONS);
+if ((tourTrack&&(driveDune||driveCanyon||fullAurora||pick.some(id=>id!==tourTrack))) || (fullAurora&&(driveDune||driveCanyon||pick.some(id=>id!=='aurora'))) || (driveDune && driveCanyon) || (driveDune && pick.some(id => id !== 'dune-tempest')) ||
     (driveCanyon && pick.some(id => id !== 'canyon'))) throw Error('Choose one driven flight probe on its own route');
 if (pick.some(id => !Object.hasOwn(TRACK_DETAIL_STATIONS,id))) throw Error('Unknown atlas track');
 const output = process.env.ATLAS_CAPTURE_DIR;
@@ -88,7 +90,7 @@ try {
         draws:rows.map(row=>row.drawDelta), changes:rows.map(row=>row.changedPixels), occludesPlayer:rows.map(row=>row.playerCenterPixels), player:rows.every(row=>row.player), sceneryOnly, sweep, drive, errors }));
     } finally { await page.close(); }
   }
-  if (summary.some(r=>r.errors.length || (r.drive && ((!fullAurora&&(!r.drive.crossed || !r.drive.exited)) || r.drive.frames<10 ||
+  if (summary.some(r=>r.errors.length || (r.drive && (((driveCanyon||driveDune)&&(!r.drive.crossed || !r.drive.exited)) || r.drive.frames<10 ||
      (driveDune && (r.drive.peakSpeed<85 || r.drive.checkpoint<3 || r.drive.rejections)) ||
      (driveClassic && (r.drive.falls || (driveCanyon&&r.drive.minGapAltitude<2.5) ||
        (fullClassic && (!r.drive.finished || r.drive.stations.length!==4 || r.drive.wheelChecks<300 || (classicRoute==='shortcut'&&r.drive.shortcutMetres<480))))) || r.drive.problems.length)) || (r.sweep && (!r.sweep.sampled || !r.sweep.atlasFrames || r.sweep.failures.length)) ||

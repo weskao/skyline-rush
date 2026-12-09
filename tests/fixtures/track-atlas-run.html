@@ -328,7 +328,7 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road')=>{
   const gap=race.sections.find(s=>s.type==='gap'),car=race.player;
   const shortcut=route==='shortcut'?race.sections.find(s=>s.type==='shortcut'):undefined;
   race.traffic.length=0;race.rivals.length=0;
-  const weatherBore=full&&id==='aurora'?race.sections.find(s=>s.type==='tunnel'):undefined;
+  const bores=full?race.sections.filter(s=>s.type==='tunnel'||s.type==='boost-tunnel'):[];
   if(!full&&gap)Object.assign(car,{distance:gap.from-220,speed:69,x:0});
   world.resetRaceCamera();
   let frames=0, crossed=false, exited=false, peakSpeed=0, minGapAltitude=Infinity, maxMissing=0;
@@ -352,7 +352,7 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road')=>{
     // independently sampled runout cover the end of the playable road.
     if(race.phase!=='racing')break;
     const nearShortcut=shortcut&&car.distance>=shortcut.from-40&&car.distance<=shortcut.to+65;
-    const nearBore=weatherBore&&car.distance>=weatherBore.from-35&&car.distance<=weatherBore.to+35;
+    const nearBore=bores.some(bore=>car.distance>=bore.from-35&&car.distance<=bore.to+35);
     if(i%5!==0||(full&&!nearGap&&car.distance-lastSample<(nearShortcut||nearBore?20:80)))continue;
     // Browser QA renders the true stepped state at sampled poses, not every
     // physics tick; snap the chase rig only between widely spaced captures.

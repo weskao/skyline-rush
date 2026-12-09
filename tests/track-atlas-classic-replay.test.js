@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createRace, stepRace } from '../src/game.js';
 import { atlasClassicSoloInput } from './fixtures/atlas-classic-solo.mjs';
 
@@ -54,4 +55,13 @@ test('Aurora solo diagnostic crosses the snow gallery and elevated shortcut with
   assert.equal(race.phase,'finished');
   assert.equal(car.falls,0);assert.equal(car.collisions,0);
   assert.ok(reachedTunnel&&metres>480);
+});
+
+
+test('World Tour replay only accepts a covered track and refuses conflicting replay modes',()=>{
+  const probe=(patch)=>spawnSync(process.execPath,['scripts/verify-track-atlas-browser.mjs'],{
+    env:{...process.env,ATLAS_SWEEP_M:'-1',...patch},encoding:'utf8',timeout:5000,
+  });
+  assert.match(probe({ATLAS_TOUR_DRIVE:'tokyo'}).stderr,/Unsupported World Tour replay track/);
+  assert.match(probe({ATLAS_TOUR_DRIVE:'taipei',ATLAS_AURORA_FULL_DRIVE:'1'}).stderr,/Choose one driven flight probe/);
 });

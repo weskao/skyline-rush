@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createSceneryKit } from '../src/world-tour-scenery.js';
 import { trackFrame } from '../src/track-paths.ts';
+import { terrainHeight } from '../src/world-tour-terrain-profile.js';
 
 test('Alpine granite is part of the existing terrain draw and stays outside the visible lane', () => {
   const kit = createSceneryKit();
@@ -92,4 +93,24 @@ test('Alpine snow follows the upper slope, sharing color at chunk and quality bo
     }
     assert.ok(snowy>25 && exposed>30,'the upper slopes need both bright snow and exposed rock');
   } finally {kit.dispose();}
+});
+
+
+test('the retaining-wall drain has a recessed bed and two above-ground lips in its original terrain draw',()=>{
+  const kit=createSceneryKit();
+  const s=1200,side=-1,f=trackFrame('alpine',s,true),origin=new THREE.Vector3(f.point.x,f.point.y,f.point.z);
+  const up=new THREE.Vector3(...f.up), right=new THREE.Vector3(...f.right), v=new THREE.Vector3();
+  const channel=[[16.36,.02],[16.51,.40],[16.68,.15],[17.21,.15],[17.40,.40],[17.57,.02]];
+  try{
+    for(const chunk of [9,10]) for(const low of [true,false]){
+      const root=kit.terrain('alpine',chunk,low), g=root.children[0].geometry,p=g.getAttribute('position');
+      assert.equal(root.children.length,2);
+      for(const [lane,rise] of channel){
+        const expected=origin.clone().addScaledVector(right,side*lane).addScaledVector(up,terrainHeight('alpine',s,side,lane)-.06+rise);
+        assert.ok(Array.from({length:p.count},(_,i)=>i).some(i=>v.fromBufferAttribute(p,i).distanceToSquared(expected)<.00001),'drain geometry continuous across stream boundaries');
+      }
+      assert.ok(g.index.count/3 <= (low?410:740));
+      for(const m of root.children)m.geometry.dispose();
+    }
+  }finally{kit.dispose();}
 });

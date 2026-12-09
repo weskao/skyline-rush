@@ -11,3 +11,5 @@ With the repository dependencies, Node 22.18+, and Blender 4.3+:
 ```sh
 blender -b --python-exit-code 1 -P assets-src/track-atlas-alpine/build-runtime-granite.py
 ```
+
+The bank mesh now includes the inset drain at the foot of each wall. The narrow groove and both stone lips are on the same editable mesh, with matching stream-edge vertices and no additional runtime draw batch.

@@ -11,6 +11,9 @@ const WALLS = [
 ] as const;
 const FACE = 17.6;
 const END_TAPER = 15;
+// Off-road coping and a recessed, shaded bed; rises are above the original slope.
+const DRAIN = [[16.36,.02,1.31],[16.51,.40,.92],[16.68,.15,.54],
+  [17.21,.15,.84],[17.40,.40,1.24],[17.57,.02,1.19]] as const;
 
 // Snow collects high and in the folds; the shoulder stays visually separate.
 const RINGS = [0,.14,.38,.65];
@@ -70,6 +73,18 @@ export function styleAlpineTerrain(vertices: number[], triangles: number[],
   for (const [lead,tail,wallSide] of WALLS) {
     if (side!==wallSide || end<=lead || start>=tail) continue;
     const from=Math.max(start,lead), to=Math.min(end,tail);
+    // Follow the same world-distance rows at each streamed seam. The inlet
+    // and outlet taper into the hillside, not into the playable shoulder.
+    const drainStep = low ? 24 : 12;
+    for(let s=from;s<to;){
+      const t=Math.min(to,(Math.floor(s/drainStep)+1)*drainStep);
+      for(let i=1;i<DRAIN.length;i++){
+        const [x,up,shade]=DRAIN[i-1]!, [nextX,nextUp]=DRAIN[i]!;
+        quad(row(s,lead,tail,up,x),row(t,lead,tail,up,x),
+          row(s,lead,tail,nextUp,nextX),row(t,lead,tail,nextUp,nextX),shade,i===3);
+      }
+      s=t;
+    }
     const visit = (offset: number, render: (a: number,b: number,block: number) => void) => {
       const first=Math.floor((from-offset)/grid);
       for(let block=first;block*grid+offset<to;block++){
