@@ -103,10 +103,12 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
     ground: new THREE.MeshStandardMaterial({ color: '#080f24', roughness: .35, metalness: .3 }),
   };
   const soffitEnabled = { value: 1 };
-  addStormlineShortcutSoffit(materials.deck, soffitEnabled);
   // Shortcut corridors exactly where the simulation tests them: decks on drive forks, pylons on every fork.
   const shortcuts = STORMLINE_TRACK.sections.filter(s => s.type === 'shortcut');
-  for (const [i, s] of shortcuts.filter(s => s.deck).entries()) {
+  const decks = shortcuts.filter(s => s.deck);
+  const firstDeck = decks[0];
+  if(firstDeck)addStormlineShortcutSoffit(materials.deck, soffitEnabled, [firstDeck.from, firstDeck.to]);
+  for (const [i, s] of decks.entries()) {
     const deck = new THREE.Mesh(deckGeometry(s.from, s.to, s.x ?? 0, (s.altitude ?? 0) - SHORTCUT_TOLERANCE, i === 0), materials.deck);
     deck.name = 'shortcut-deck';
     const c = stormlineFrame((s.from + s.to) / 2).point;

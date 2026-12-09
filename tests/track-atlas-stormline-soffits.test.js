@@ -52,6 +52,11 @@ test('playable shortcut slab undersides use absolute coordinates without changin
     decks[0].material.onBeforeCompile(shader);
     assert.match(shader.fragmentShader,/stormlineSoffitGuide/);
     assert.match(shader.fragmentShader,/stormlineEndFaceBand/);
+    assert.match(shader.fragmentShader,/stormlineCrossmember/);
+    assert.match(shader.fragmentShader,/abs\(vStormlineSoffit\.y\) <= 1\./, 'ribs are underside-only');
+    assert.deepEqual(shader.uniforms.atlasStormlineFirstSoffitSpan.value,[sections[0].from,sections[0].to]);
+    assert.match(shader.fragmentShader,/stormlineDeckLuminance/);
+
     race.update(2600,1,true,'high');
     assert.equal(shader.uniforms.atlasStormlineSoffit.value,1);
     race.update(2600,5,false,'low');

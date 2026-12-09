@@ -1,17 +1,35 @@
 import type { MeshStandardMaterial } from 'three';
 
 /** Reuse the opaque shortcut slab; its top surface keeps the original material. */
-export function addStormlineShortcutSoffit(material: MeshStandardMaterial, enabled: { value: number }): void {
-  material.customProgramCacheKey = () => 'stormline-shortcut-soffit-v2';
+export function addStormlineShortcutSoffit(material: MeshStandardMaterial, enabled: { value: number }, firstSpan: [number, number]): void {
+  material.customProgramCacheKey = () => 'stormline-shortcut-soffit-v3';
   material.onBeforeCompile = shader => {
     shader.uniforms.atlasStormlineSoffit = enabled;
+    shader.uniforms.atlasStormlineFirstSoffitSpan = { value: firstSpan };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vStormlineSoffit;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStormlineSoffit = uv;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vStormlineSoffit; uniform float atlasStormlineSoffit;')
+      .replace('#include <common>', '#include <common>\nvarying vec2 vStormlineSoffit; uniform float atlasStormlineSoffit; uniform vec2 atlasStormlineFirstSoffitSpan;')
       .replace('#include <color_fragment>', `
         #include <color_fragment>
+        // The front floodway underside is dark concrete with broad transverse
+        // crossmembers in the reference. Use the already-authored metric UVs;
+        // do not change the traversable top, physical headroom or second deck.
+        bool stormlineFirstUnderside = atlasStormlineSoffit > .5
+          && abs(vStormlineSoffit.y) <= 1.
+          && vStormlineSoffit.x >= atlasStormlineFirstSoffitSpan.x
+          && vStormlineSoffit.x <= atlasStormlineFirstSoffitSpan.y;
+        float stormlineCrossmember = 0.;
+        if (stormlineFirstUnderside) {
+          float module = (vStormlineSoffit.x-atlasStormlineFirstSoffitSpan.x)/8.5;
+          float edge = abs(fract(module + .5)-.5);
+          float aa = clamp(fwidth(module),.003,.07);
+          stormlineCrossmember = (1.-smoothstep(.071,.106+aa,edge))*(1.-smoothstep(.13,.29,fwidth(module)));
+          float bevel = smoothstep(.088,.129+aa,edge)*(1.-smoothstep(.157,.205+aa,edge));
+          diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.063,.070,.080),.78)
+            *(1.-.53*stormlineCrossmember+.11*bevel);
+        }
         if (atlasStormlineSoffit > .5 && vStormlineSoffit.y < 3.2) {
           float panel = vStormlineSoffit.x / 8.5;
           float jointDistance = abs(fract(panel + .5) - .5);
@@ -26,6 +44,11 @@ export function addStormlineShortcutSoffit(material: MeshStandardMaterial, enabl
       `)
       .replace('#include <emissivemap_fragment>', `
         #include <emissivemap_fragment>
+        if (stormlineFirstUnderside) {
+          // Desaturate the broad cyan deck glow without touching the warm fixtures below.
+          float stormlineDeckLuminance = dot(totalEmissiveRadiance,vec3(.213,.715,.072));
+          totalEmissiveRadiance = vec3(.64,.70,.81)*stormlineDeckLuminance*(.46-.30*stormlineCrossmember);
+        }
         if (atlasStormlineSoffit > .5 && abs(vStormlineSoffit.y) <= 1.) {
           float fixture = abs(fract(vStormlineSoffit.x / 18. + .5) - .5);
           float rail = abs(abs(vStormlineSoffit.y) - .57);
