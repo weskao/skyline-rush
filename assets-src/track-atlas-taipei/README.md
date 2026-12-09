@@ -23,7 +23,7 @@ blender -b -t 2 --python assets-src/track-atlas-taipei/build.py -- taipei /tmp/a
 and arcade, Cheng’en Gate, the temple, the market stalls and the riverfront
 quay. The three landmarks have separate parents at their race stations, so
 the complete positioned assembly can be adjusted without losing editability.
-There are 569 authored scene placements using 132 meshes. This native review
+There are 575 authored scene placements using 132 meshes. This native review
 file has no external links and is not loaded by the game.
 
 ```sh

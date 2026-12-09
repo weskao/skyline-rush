@@ -8,11 +8,11 @@ test('the Taipei market adds low, linked lantern stalls to existing non-solid ro
   const kit=createSceneryKit();
   try{
     const frames=Array.from({length:13},(_,n)=>44+n);
-    const slots=frames.flatMap(index=>sceneryPlan('taipei',index).filter(x=>x.kind==='market-stall'));
+    const slots=frames.flatMap(index=>sceneryPlan('taipei',index).filter(x=>x.kind==='market-stall'&&x.distance>=5330));
     assert.ok(slots.length>=8&&slots.length<=20);
     assert.ok(slots.some(x=>x.side<0) && slots.some(x=>x.side>0));
     assert.ok(slots.every(x=>x.distance>=5330&&x.distance<6580&&x.slot<=1&&!isSolidProp(x)));
-    assert.equal(frames.flatMap(index=>detailPlan('taipei',index,'low')).filter(x=>x.kind==='market-stall').length,slots.length);
+    assert.equal(frames.flatMap(index=>detailPlan('taipei',index,'low')).filter(x=>x.kind==='market-stall'&&x.distance>=5330).length,slots.length);
     assert.equal(roadObstacles('taipei').length,41);
     const a=kit.build('taipei','market-stall'), b=kit.build('taipei','market-stall');
     assert.ok(a.children.length===1&&b.children.length===1);
@@ -45,4 +45,12 @@ test('Taipei shares weathered canopy and warm paper lantern tones on its origina
     assert.ok(color.getY(194)>color.getY(200)*1.1, 'subtle ribs use existing lathe vertices');
     assert.equal(color.getY(194),color.getY(242), 'lantern wrap closes without color discontinuity');
   }finally{kit.dispose();}
+});
+
+test('lantern stalls already appear in the temple approach and stay in the original furniture slots',()=>{
+ const windows=Array.from({length:5},(_,i)=>40+i);
+ const candidates=windows.flatMap(i=>detailPlan('taipei',i,'high')).filter(i=>i.kind==='market-stall'&&i.distance<5330);
+ assert.ok(candidates.length>=3&&candidates.length<=8,'temple approach has several warm lantern stands before the existing late market');
+ assert.ok(candidates.every(i=>i.distance>=4900 && i.slot<=1 && !isSolidProp(i)));
+ assert.equal(roadObstacles('taipei').length,41);
 });

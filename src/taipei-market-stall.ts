@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 type ExistingSlot = {kind:string;distance:number;slot:number};
 export function isTaipeiMarketSlot<T extends ExistingSlot>(id:string,item:T,solid:(item:T)=>boolean) {
-  return id==='taipei' && item.distance>=5330 && item.distance<6580 && item.slot<=1
+  return id==='taipei' && item.distance>=4900 && item.distance<6580 && item.slot<=1
     && (item.kind==='shop'||item.kind==='arcade') && !solid(item);
 }
 
