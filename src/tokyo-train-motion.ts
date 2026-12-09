@@ -7,7 +7,7 @@ import { moveTokyoLineTrains } from './tokyo-rail-bridge.ts';
 // seed; where the train is depends on (seed, race.elapsed) only, never on any car.
 const PARTS = tokyoTrainParts();
 const LENGTH = PARTS.at(-1)!.to - PARTS[0]!.from;
-/** m/s of every pass (79.2 km/h). */
+/** m/s of every pass (90 km/h). */
 export const TOKYO_TRAIN_SPEED = TOKYO_SERVICE_SPEED;
 /** Seconds one pass occupies the line: head in at one end until tail out at the other. */
 export const TOKYO_TRAIN_PASS = (TOKYO_RAIL_LINE.to - TOKYO_RAIL_LINE.from + LENGTH) / TOKYO_TRAIN_SPEED;

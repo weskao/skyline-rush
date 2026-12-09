@@ -12,6 +12,13 @@
 
 # 東京夜行 — Tokyo Afterdark 3D course
 
+
+## 東京夜行 · 列車速度與六節編組（2026-12-09）
+
+- [x] 所有動態縱向與橫向列車共用 25 m/s（90 km/h）及六節編組；縱向車身總長 143.47 m。沿用真實距離音訊、Doppler、速度連動輪軌音效、撞擊與 R 安全重置，保留種子時間表及 3–9 s 空窗。
+- [x] RED → GREEN：`tests/tokyo-train-pass.test.js`、`tests/tokyo-rail-bridge.test.js`、`tests/tokyo-rail-continuation.test.js` 覆蓋實際位移、編組長度、逐節模型／碰撞一致性、各畫質及遭遇頻率；沿用車廂 GLB shared geometry/material，一次擬合後複用。
+- [ ] 最新完整 CI、實際 WebGL 畫面與 iPhone 16 Pro 的聽感及效能驗收。
+
 ## 東京夜行 · 地鐵空間聲音、撞擊與 R 重置（2026-12-09）
 
 - [x] 地鐵縱向及橫向列車：保留 8–260 m 真實三維距離衰減，加入車身滾動低鳴、成對輪軸的輪軌節奏、按速度變化的播放速率、接近／離開的相對徑向 Doppler 音高、遠距高頻減弱及左右聲像；手機單聲道保留距離與速度效果。
