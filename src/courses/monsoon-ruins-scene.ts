@@ -8,6 +8,7 @@ import { monsoonTerrainMesh, setMonsoonDrainQuality } from './monsoon-terrain-me
 import { makeMonsoonRain } from './monsoon-scene-rain.ts';
 import { acquireMonsoonRidgeFern } from './monsoon-ridge-fern.ts';
 import { setMonsoonRoadFilm } from './monsoon-wet-road.ts';
+import { setupMonsoonGroundPatina } from './monsoon-terrain-patina.ts';
 import {
   MONSOON_RUINS_COURSE, MONSOON_RUNOUT, sampleMonsoonRoute, monsoonWetContact,
   monsoonTerrainHeight,
@@ -291,6 +292,7 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
         new THREE.Vector3(bridge[0], baseY + height / 2, bridge[2]), stone);
     }
   }
+  const togglePatina=edgeId==='ground' ? setupMonsoonGroundPatina(terrain) : undefined;
   const banks: THREE.Mesh[] = [];
   let forest: ReturnType<typeof makeForest> | undefined;
   if (edgeId === 'ground') {
@@ -351,6 +353,7 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
       wetRoad=useFilm;
       setMonsoonDrainQuality(banks, useFilm);
       setMonsoonRoadFilm(mud,wetRoad);
+      togglePatina?.(wetRoad);
     }
     animateRain(t, reducedMotion, activeQuality);
     forest?.update(activeQuality,distantCanopy);
