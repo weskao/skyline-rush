@@ -106,7 +106,7 @@ export function createTunnelKit(sceneryKit) {
     }
     return g;
   }
-  function buildChunk(id,chunk,sections,detailedTokyo=false) {
+  function buildChunk(id,chunk,sections,detailedTokyo=false,low=false) {
     const root=new THREE.Group();root.name='authored tunnels '+id+' '+chunk;
     const start=chunk*SCENERY_CHUNK_METRES,end=start+SCENERY_CHUNK_METRES;
     const filtered=sections.filter(s=>s.type==='tunnel'||s.type==='boost-tunnel');
@@ -117,7 +117,7 @@ export function createTunnelKit(sceneryKit) {
       if(to<=from)continue;
       if(id==='cosmic'){
         cosmicShellMaterial??=createCosmicHyperdriveMaterial();
-        root.add(createCosmicHyperdriveShell(from,to,section.from,section.to,cosmicShellMaterial));
+        root.add(createCosmicHyperdriveShell(from,to,section.from,section.to,cosmicShellMaterial,!low));
         continue;
       }
       const phase=filtered.indexOf(section);

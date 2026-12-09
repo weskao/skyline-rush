@@ -12,3 +12,11 @@ blender -b --python-exit-code 1 -P assets-src/track-atlas-cosmic/build-runtime-h
 ```
 
 The two outer conduits continue 18 m onto each open deck, supported by low feet outside the roadway. These parts are in the existing end chunks and share the original opaque material.
+
+
+The original curved shell also carries `AtlasPanelUV` for continuous staggered
+metal seams. Gaps between streamed meshes share the same station coordinates.
+The native Blender material previews the seams using this layer; the game adds
+screen-space anti-aliasing and dim rivet marks on Medium and High. Low retains the
+original plain panels, and the rail conduits, gantry slabs, lights, and road
+clearance are unchanged.

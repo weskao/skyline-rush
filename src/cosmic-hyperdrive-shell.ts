@@ -16,9 +16,30 @@ export function createCosmicHyperdriveMaterial():THREE.MeshStandardMaterial {
   const material=new THREE.MeshStandardMaterial({
     vertexColors:true,roughness:.64,metalness:.17,side:THREE.DoubleSide,
   });
-  material.customProgramCacheKey=()=> 'cosmic-hyperdrive-opaque-v2';
+  material.customProgramCacheKey=()=> 'cosmic-hyperdrive-opaque-v3';
   material.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+    shader.vertexShader=shader.vertexShader
+      .replace('#include <common>','#include <common>\nvarying vec2 vCosmicPanel;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvCosmicPanel = uv;');
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <common>','#include <common>\nvarying vec2 vCosmicPanel;')
+      .replace('#include <color_fragment>',`
+        #include <color_fragment>
+        if(vCosmicPanel.x>.5){
+          vec2 field=vCosmicPanel/vec2(7.5,3.1);
+          vec2 aa=clamp(fwidth(field),vec2(.003),vec2(.45));
+          float row=floor(field.y);
+          field.x+=.5*mod(row,2.);
+          vec2 at=abs(fract(field+.5)-.5);
+          vec2 seam=1.-smoothstep(vec2(.009,.014),vec2(.019,.025)+aa,at);
+          float fade=1.-smoothstep(.06,.25,max(aa.x,aa.y));
+          float cosmicPanelJoint=max(seam.x,seam.y)*fade;
+          float bolt=(1.-smoothstep(.019,.026+max(aa.x,aa.y),length(vec2(at.x-.054,at.y-.10))))*fade;
+          float shade=fract(.127*floor(field.x)+.271*row);
+          diffuseColor.rgb*=1.+fade*(shade-.5)*.13-.58*cosmicPanelJoint-.39*bolt;
+        }
+      `)
+      .replace('#include <emissivemap_fragment>',`
       #include <emissivemap_fragment>
       #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
       float cosmicLamp = smoothstep(0.53,0.76,vColor.r) * smoothstep(0.63,0.9,vColor.b);
@@ -33,15 +54,16 @@ export function createCosmicHyperdriveMaterial():THREE.MeshStandardMaterial {
 
 /** One opaque section batch: a true swept shell at the streaming boundaries, plus repeatable ribs. */
 export function createCosmicHyperdriveShell(from:number,to:number,sectionFrom:number,sectionTo:number,
-  material:THREE.MeshStandardMaterial):THREE.Mesh {
-  const xyz:number[]=[], rgb:number[]=[], indices:number[]=[], primaryRibs:number[][]=[];
+  material:THREE.MeshStandardMaterial,panelDetails=true):THREE.Mesh {
+  const xyz:number[]=[], rgb:number[]=[], indices:number[]=[], uv:number[]=[], primaryRibs:number[][]=[];
   type Frame=ReturnType<typeof trackFrame>;
-  const point=(f:Frame,x:number,y:number,z:number,color:THREE.Color)=>{
+  const point=(f:Frame,x:number,y:number,z:number,color:THREE.Color,u=0,v=0)=>{
     const at=xyz.length/3;
     xyz.push(f.point.x+f.right[0]*x+f.up[0]*y-f.forward[0]*z,
       f.point.y+f.right[1]*x+f.up[1]*y-f.forward[1]*z,
       f.point.z+f.right[2]*x+f.up[2]*y-f.forward[2]*z);
     rgb.push(color.r,color.g,color.b);
+    uv.push(u,v);
     return at;
   };
   const addQuad=(a:number,b:number,c:number,d:number)=>indices.push(a,b,c,a,c,d);
@@ -60,8 +82,11 @@ export function createCosmicHyperdriveShell(from:number,to:number,sectionFrom:nu
       // channel ramps into narrow phosphor strips without another mesh.
       const pInk=col===9?GUIDE:col===1?WALL_SWATCH[col]:paint;
       const qInk=col===1?GUIDE:col===9?WALL_SWATCH[col]:paint;
-      addQuad(point(a,p[0],p[1],0,pInk),point(a,q[0],q[1],0,qInk),
-        point(b,q[0],q[1],0,qInk),point(b,p[0],p[1],0,pInk));
+      const pane=panelDetails&&(col===3||col===5||col===7);
+      const u0=pane?rows[row-1]!-sectionFrom+1:0,u1=pane?rows[row]!-sectionFrom+1:0;
+      const v0=pane?(col===5?p[0]+22:p[1]):0,v1=pane?(col===5?q[0]+22:q[1]):0;
+      addQuad(point(a,p[0],p[1],0,pInk,u0,v0),point(a,q[0],q[1],0,qInk,u0,v1),
+        point(b,q[0],q[1],0,qInk,u1,v1),point(b,p[0],p[1],0,pInk,u1,v0));
     }
     for(const side of [-1,1]){
       addQuad(point(a,side*16.31,8.1,0,CABLE),point(a,side*15.96,8.43,0,CABLE),
@@ -121,6 +146,7 @@ export function createCosmicHyperdriveShell(from:number,to:number,sectionFrom:nu
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   geometry.setIndex(indices);
   geometry.userData.primaryRibs=primaryRibs;
   geometry.computeVertexNormals();

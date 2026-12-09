@@ -22,6 +22,14 @@ mid = road.matrix_world @ ((a.co + b.co) / 2)
 assert abs((anchor.location - mid).dot((b.co-a.co).normalized()) + 96) < .25
 shell = [obj for obj in parts if obj.get("source_file") == "cosmic-orbital-shell.blend"]
 assert len(shell) == 125 and len({obj.data for obj in shell}) == 1
+hyperdrive = [obj for obj in parts if obj.get("source_file") == "cosmic-runtime-hyperdrive.blend"]
+assert len(hyperdrive) == 4
+for obj in hyperdrive:
+    uv = obj.data.uv_layers["AtlasPanelUV"]
+    assert any(loop.uv.x > 1 for loop in uv.data)
+    assert any(loop.uv.x == 0 and loop.uv.y == 0 for loop in uv.data)
+    assert any(node.type == "UVMAP" and node.uv_map == "AtlasPanelUV"
+               for node in obj.data.materials[0].node_tree.nodes)
 runs = sorted(obj.name.split(" · ")[1] for obj in parts if obj.name.startswith("Hyperdrive · "))
 assert runs == ["5060–5160 m", "5160–5280 m", "5280–5400 m", "5400–5500 m"]
 assert not bpy.data.libraries
