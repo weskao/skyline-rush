@@ -17,7 +17,9 @@ TARGET     glTF with meshopt within a 4,500 triangle and 90,000 byte budget (4,5
 ## Red paper lanterns
 
 The ramen, oden, izakaya, and generic hanging lanterns share saturated red paper and red emission.
-The detailed shells use deeper red on the shoulders, dark collars and dark lettering where present.
+The detailed shells use deeper red on the shoulders and dark collars. The izakaya lantern uses the
+traditional vertical 「居酒屋」 inscription, with broad near-black strokes across the street-facing
+paper. See [the Japanese lantern maker's example](https://www.spgoods-oroshi.com/communication/article/?p=1725).
 Procedural vendor lanterns match the detailed models' red paper and glow.
 
 ## Inferred (not shown by the references)

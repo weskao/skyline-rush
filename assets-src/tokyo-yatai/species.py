@@ -54,7 +54,8 @@ def paper_lantern(piece, *, at=(0, 0, 0), radius=.2, height=.52, band="1c1a19", 
 def _ribbed_paper(piece, x, y, low, radius, height, inscription, band):
     # The shared octagonal shell includes the collars, the outer paper and the shoulder ribs.
     edge = .03 / height
-    rings = ((-edge, .62), (0, .62), (.27, 1.02), (.75, 1.02), (1, .62), (1 + edge, .62))
+    lower, upper = (.12, .88) if inscription else (.27, .75)
+    rings = ((-edge, .62), (0, .62), (lower, 1.02), (upper, 1.02), (1, .62), (1 + edge, .62))
     for i, ((z0, r0), (z1, r1)) in enumerate(zip(rings, rings[1:])):
         points = [(x + radius * r * cos(i * pi / 4), y + radius * r * sin(i * pi / 4), low + z * height)
                   for z, r in ((z0, r0), (z1, r1)) for i in range(8)]
@@ -76,10 +77,10 @@ def _ribbed_paper(piece, x, y, low, radius, height, inscription, band):
         return y - radius
 
     # Keep the ink across the broad middle band so it reads from the street.
-    step = height * .50 / len(inscription) if inscription else 0
+    step = height * .76 / len(inscription) if inscription else 0
     for i, letter in enumerate(inscription):
         glyph(piece, letter, x, low + height * .5 + ((len(inscription) - 1) / 2 - i) * step,
-              radius * .93, step, surface, "2c201b", crease=x)
+              radius * 1.26, step, surface, "16100d", crease=x, bold=1.13)
 
 
 def noren_curtain(piece, *, at=(0, 0, 0), width=1.8, drop=.8, leaves=4, color="26335c", trim="d8ceb4", crest=True,

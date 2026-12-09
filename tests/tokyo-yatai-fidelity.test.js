@@ -78,6 +78,23 @@ test('all detailed and fallback lanterns have red paper and emit red light', () 
   }
 });
 
+test('the izakaya lantern presents three bold characters across its street-facing paper', () => {
+  const lantern = scene.getObjectByName('paper_lantern_izakaya');
+  for (const center of [-.245, -.375, -.505]) {
+    const strokes = [];
+    for (let row = -5; row <= 5; row++) {
+      for (let column = -11; column <= 11; column++) {
+        const x = column * .01, y = center + row * .01;
+        const hit = firstHit(lantern, [x, y, 1], [0, 0, -1]);
+        const colors = hit?.object.geometry.getAttribute('color');
+        if (colors && colors.getX(hit.face.a) < .022) strokes.push(x);
+      }
+    }
+    assert.ok(strokes.length >= 27 && Math.max(...strokes) - Math.min(...strokes) >= .13,
+      `letter at ${center} m needs a wide, heavy ink silhouette, measured ${strokes.length} hits`);
+  }
+});
+
 test('the two stalls retain their placement envelopes and original hanging pivots', () => {
   const json = glbJson(buffer);
   for (const [kind, bounds, mounts] of [

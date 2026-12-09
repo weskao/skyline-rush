@@ -22,8 +22,8 @@ GLYPHS = {
            ((.55, .85), (.55, .47), (.45, .37)), ((.69, .85), (.69, .43), (.82, .43)),
            ((.43, .29), (.82, .29))),
     "屋": (((.26, .87), (.84, .87), (.84, .69), (.26, .69)), ((.26, .87), (.24, .44), (.12, .12)),
-           ((.33, .54), (.84, .54)), ((.53, .54), (.39, .36), (.77, .39)), ((.67, .49), (.81, .34)),
-           ((.35, .25), (.81, .25)), ((.57, .37), (.57, .10)), ((.28, .10), (.88, .10))),
+           ((.33, .54), (.84, .54)), ((.53, .54), (.39, .37), (.77, .39)), ((.72, .46), (.81, .37)),
+           ((.35, .24), (.81, .24)), ((.57, .35), (.57, .09)), ((.30, .09), (.88, .09))),
 }
 
 
@@ -38,7 +38,7 @@ def _clip(points, x, side):
     return result
 
 
-def glyph(piece, letter, x, z, width, height, surface, color, *, crease=None):
+def glyph(piece, letter, x, z, width, height, surface, color, *, crease=None, bold=1):
     """Draw connected tapered brush ribbons, mapping X/Z into the printable surface."""
     for stroke in GLYPHS[letter]:
         points = [(x + (u - .5) * width, z + (v - .5) * height) for u, v in stroke]
@@ -47,7 +47,7 @@ def glyph(piece, letter, x, z, width, height, surface, color, *, crease=None):
             x0, z0 = points[max(0, i - 1)]
             x1, z1 = points[min(i + 1, len(points) - 1)]
             dx, dz = x1 - x0, z1 - z0
-            weight = min(width, height) * (.053 if i < len(points) - 1 else .035) / hypot(dx, dz)
+            weight = min(width, height) * (.053 if i < len(points) - 1 else .035) * bold / hypot(dx, dz)
             for side in (1, -1):
                 vx, vz = px - side * dz * weight, pz + side * dx * weight
                 strip.append((vx, vz))
