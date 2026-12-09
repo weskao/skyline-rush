@@ -102,6 +102,15 @@
 
 本機 SwiftShader 高畫質抽驗 12 張圖、每圖四站：48 站的地標都入鏡，每站地標本身增加 1–2 次繪製；地標遮罩未改變車身中心，未報 WebGL 錯誤。這是路段起點附近的代表性鏡位，不是每一處都和原圖使用完全一樣的鏡頭，也不能證明美術完成。另以各圖 TODO 的精修座標重拍重要地標。可透過 `ATLAS_QUALITY=high ATLAS_CAPTURE_DIR=<dir> node scripts/verify-track-atlas-browser.mjs` 重建抽樣圖及各站 JSON。
 
+可用下列指令把原圖、細部圖板與同里程的遊戲截圖做成三欄對照。需安裝 Python Pillow；預設產生 12 張圖，可在指令末尾指定賽道 ID。填入**實際截圖所用的提交**，不可用工作區後來的 HEAD 代替。
+
+```sh
+python3 scripts/build-track-atlas-comparison.py \
+  --capture .atlas-captures --output .atlas-comparison --commit "$(git rev-parse --short HEAD)"
+```
+
+若任一站未掛載地標、缺檔或 WebGL 報錯，指令會回報，不把缺少證據當作通過。畫面依相同里程區段排列，並非同一支鏡頭或實機畫質證據。
+
 ### 指定里程的固定鏡位
 
 ```sh
