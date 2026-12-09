@@ -6,6 +6,7 @@ import { sampleStormlineRoad } from './courses/stormline-course-graph.ts';
 import { createStormlineDistantLightning, stormlineLightningEnvelope } from './courses/stormline-lightning.ts';
 import { createStormlineFloodway } from './courses/stormline-floodway.ts';
 import { addStormlineShortcutSoffit } from './courses/stormline-shortcut-soffit.ts';
+import { addStormlineRunoutRails } from './courses/stormline-runout-rails.ts';
 import { createStormlineChunk } from './courses/stormline-scenery.ts';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
 import { DECK_DEPTH } from './road-falls.ts';
@@ -94,6 +95,9 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
   const runout = createRoadRunout({ ...end, point: [end.point.x, end.point.y, end.point.z] },
     { width: last.width, length: VIEW_RADIUS, road: { color: 0x171d35, metalness: .28, roughness: .55 },
       rail: 0x39d6ed, mark: 0xb45beb, bed: 0x1b2541 });
+  const rail = runout.group.getObjectByName('road-runout-rail');
+  if (rail instanceof THREE.Mesh && rail.material instanceof THREE.MeshBasicMaterial)
+    addStormlineRunoutRails(rail.material, VIEW_RADIUS, facadeEnabled);
   chunks.push({ group: runout.group, x: runout.centre.x, z: runout.centre.z, radius: VIEW_RADIUS / 2 });
   disposers.push(() => runout.dispose());
   group.add(runout.group);
