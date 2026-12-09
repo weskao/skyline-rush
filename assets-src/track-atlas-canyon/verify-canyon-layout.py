@@ -80,6 +80,12 @@ for face in data.polygons:
     points = [(0, 0, 0, 0, 0, across[i].value, along[i].value) for i in face.vertices]
     assert not crosses(points)
 assert ground.data.materials[0].name == "Canyon · sandstone ground preview"
+chevrons = [obj for obj in scene.objects if obj.get("atlas_kind") == "chevron_preview"]
+assert len(chevrons) == 9
+assert len({obj.data for obj in chevrons}) == 2
+assert sorted(obj["race_station_m"] for obj in chevrons) == [5208,5244,5280,5975,6015,6055,6810,6850,6890]
+assert {obj["turn"] for obj in chevrons} == {-1,1}
+assert all(len(obj.data.polygons) == 40 and "Tint" in obj.data.color_attributes for obj in chevrons)
 assert not bpy.data.libraries, "Native review scene must be portable without external blend paths"
 assert all(obj.matrix_world.translation.length < 15000 for obj in parts)
 assert {"Layout overview", "Bridge gap inspection"} <= {obj.name for obj in scene.objects if obj.type == "CAMERA"}

@@ -80,12 +80,18 @@ def paint_canyon_asphalt(road):
     links.new(mixed.outputs[0], shader.inputs["Base Color"])
 
 
+def add_canyon_preview(scene):
+    files = Path(__file__).resolve().parent
+    run_path(str(files / "canyon_ground_preview.py"))["canyon_ground_preview"](scene)
+    run_path(str(files / "canyon_chevron_preview.py"))["canyon_chevron_preview"](scene)
+
+
 run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), init_globals={
     "track_id": "canyon",
     "title": "Canyon Skyway",
     "closeup_title": "Bridge gap inspection",
     "road_preview": paint_canyon_asphalt,
-    "layout_preview": run_path(str(Path(__file__).with_name("canyon_ground_preview.py")))["canyon_ground_preview"],
+    "layout_preview": add_canyon_preview,
     "archives": [
         ("01 · Entry road cut", "canyon-runtime-entry-cut.blend"),
         ("02 · Broken bridge and ravine", "canyon-runtime-bridge-ravine.blend"),
