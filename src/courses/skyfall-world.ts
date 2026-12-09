@@ -7,7 +7,7 @@ import {
   type SkyfallFrame,
 } from './skyfall-archipelago.ts';
 import { createRoadRunout } from '../road-runout.ts';
-import { addSkyfallCableBridge } from './skyfall-bridge-dressing.ts';
+import { addSkyfallCableBridge, createSkyfallBridgeMaterial } from './skyfall-bridge-dressing.ts';
 import { constrainSkyfallIslandY } from './skyfall-island-clearance.ts';
 import { addSkyfallGapPlinths } from './skyfall-gap-plinths.ts';
 import { applySkyfallRoadFinish } from './skyfall-road-finish.ts';
@@ -240,8 +240,9 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
     applySkyfallRoadFinish(air,true);
   }
   const islands = createSkyfallIslandAssets();
+  const bridge = createSkyfallBridgeMaterial();
   const sharedGeometry = new Set<THREE.BufferGeometry>([islands.strata,islands.turf]);
-  const sharedMaterials = new Set<THREE.Material>([ground,air,islands.stone,islands.grass]);
+  const sharedMaterials = new Set<THREE.Material>([ground,air,islands.stone,islands.grass,bridge]);
   const chunks = new Map<string, THREE.Group>();
   const cascade = addLandmarks(group);
   const clouds = addCloudOcean(group, quality);
@@ -314,7 +315,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
         edge.mode === 'air' ? air : ground);
       road.name = `Skyfall ${edgeId} banked playable road`;
       chunk.add(road);
-      addSkyfallCableBridge(chunk, edgeId, start, end);
+      addSkyfallCableBridge(chunk, edgeId, start, end, bridge);
       addFloatingIslands(chunk, quality, edgeId, start, end, islands);
       addRealObstacles(chunk, edgeId, start, end);
       addLandingGuides(chunk, edgeId, start, end);

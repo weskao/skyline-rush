@@ -1,13 +1,22 @@
 import * as THREE from 'three';
 import { sampleSkyfallRoad } from './skyfall-archipelago.ts';
 
-const EDGE = 'midway-one', FROM = 510, TO = 820, SIDE = 16.45;
+const EDGE = 'midway-one', SIDE = 16.45;
+const LENGTH = 310;
+const SPAN_STARTS = [510, 875] as const;
 
-// One reference-led straight crossing around km 5.7. The kit is mounted to the
-// existing road frame but remains scenery only, with no deck or physics mesh.
+export const createSkyfallBridgeMaterial = () => new THREE.MeshStandardMaterial({
+  vertexColors: true, roughness: .72, metalness: .25,
+});
+
+// Both straight crossings fit into individual streamed chunks. The same
+// scenery kit follows the existing road frame, with no deck or physics mesh.
 export function addSkyfallCableBridge(group: THREE.Group, edgeId: string,
-  start: number, end: number): void {
-  if (edgeId !== EDGE || FROM < start || TO > end) return;
+  start: number, end: number, material: THREE.MeshStandardMaterial): void {
+  if (edgeId !== EDGE) return;
+  const from = SPAN_STARTS.find(s => start <= s && s+LENGTH <= end);
+  if (from === undefined) return;
+  const to = from+LENGTH;
   const at = (s: number, lateral: number, height: number) => {
     const { point, right, up } = sampleSkyfallRoad(edgeId, s);
     return new THREE.Vector3(point.x, point.y, point.z)
@@ -37,10 +46,11 @@ export function addSkyfallCableBridge(group: THREE.Group, edgeId: string,
 
   for (const side of [-SIDE, SIDE]) {
     // Follow curvature in short joined lengths; these girders sit below the deck.
-    for (let s = FROM; s < TO; s += 20) {
-      add(at(s - .06, side, -1.35), at(Math.min(s + 20, TO) + .06, side, -1.35), 1.05, 1.48, steel);
+    for (let s = from; s < to; s += 20) {
+      add(at(s - .06, side, -1.35), at(Math.min(s + 20, to) + .06, side, -1.35), 1.05, 1.48, steel);
     }
-    for (const p of [595, 735]) {
+    for (const station of [85, 225]) {
+      const p = from+station;
       add(at(p, side, -2.15), at(p, side, 25), 2.12, 2.06, pylon);
       add(at(p, side, -2.25), at(p, side, -.34), 2.5, 2.4, steel);
       for (const offset of [-64, -36, 36, 64]) {
@@ -51,7 +61,8 @@ export function addSkyfallCableBridge(group: THREE.Group, edgeId: string,
     }
   }
   // Cross-bracing ties the edge girders back into the existing underside.
-  for (const s of [531, 563, 595, 631, 665, 699, 735, 771, 799]) {
+  for (const station of [21, 53, 85, 121, 155, 189, 225, 261, 289]) {
+    const s = from+station;
     add(at(s, -SIDE, -1.49), at(s, SIDE, -1.49), 1.44, 1.07, steel);
   }
   box.dispose();
@@ -60,9 +71,7 @@ export function addSkyfallCableBridge(group: THREE.Group, edgeId: string,
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(triangles);
   geometry.computeVertexNormals();
-  const kit = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: .72, metalness: .25,
-  }));
+  const kit = new THREE.Mesh(geometry, material);
   kit.name = 'Skyfall cable-stayed deck structure';
   group.add(kit);
 }

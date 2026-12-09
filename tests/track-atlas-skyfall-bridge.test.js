@@ -20,46 +20,58 @@ test('Skyfall cable pylons and anchors mount on a batched deck frame and clear e
     world.group.traverse(mesh => {
       if (mesh.name === 'Skyfall cable-stayed deck structure') meshes.push(mesh);
     });
-    assert.equal(meshes.length, 1, 'one connected bridge kit and one opaque draw at low quality');
-    const [structure] = meshes;
-    assert.equal(structure.material.transparent, false);
-    assert.equal(structure.geometry.index?.count / 3, 972);
-    assert.ok(structure.geometry.getAttribute('position').count <= 1_944, 'reuse the shared corners of each beam face');
-    const ray = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
-    const height = (edge, s, lateral, rayHeight) => {
-      const deck = at(edge, s, lateral);
-      ray.ray.origin.copy(deck);
-      ray.ray.origin.y += rayHeight;
-      const hit = ray.intersectObject(structure, false)[0];
-      return hit ? hit.point.y - deck.y : -Infinity;
-    };
-    for (const s of [595, 735]) for (const side of [-1, 1]) {
-      assert.ok(height('midway-one', s, side * 16.45, 32) > 22, 'each pylon rises above its seat');
-      assert.ok(height('midway-one', s + 36, side * 16.45, 5) > .3, 'cable socket is mounted just above deck');
-      const underside = height('midway-one', s, side * 14, 1);
-      assert.ok(underside > -2 && underside < -.3, 'crossbeam ties the girder back beneath the deck');
-    }
-    const bounds = new THREE.Box3().setFromObject(structure).expandByScalar(4);
-    let checkedDeckLanes = 0, flightClearance = Infinity;
-    for (const edge of SKYFALL_COURSE.edges) {
-      for (let s = 3; s < getSkyfallEdgeLength(edge.id); s += 3) {
-        for (const lane of [-.49, -.25, 0, .25, .49]) {
-          const lateral = sampleSkyfallRoad(edge.id, s).width * lane;
-          const point = at(edge.id, s, lateral);
-          if (edge.mode === 'air') flightClearance = Math.min(flightClearance, bounds.distanceToPoint(point));
-          if (!bounds.containsPoint(point)) continue;
-          checkedDeckLanes++;
-          assert.ok(height(edge.id, s, lateral, 3) < -.12,
-            `${edge.id} at ${s}m, lane ${lane}`);
+    assert.equal(meshes.length, 2, 'two straight crossings use one opaque mesh per owning chunk');
+    const [original, second] = meshes.sort((a,b) => a.parent.name.localeCompare(b.parent.name));
+    assert.equal(original.parent.name, 'Skyfall streamed chunk midway-one:1');
+    assert.equal(second.parent.name, 'Skyfall streamed chunk midway-one:2');
+    assert.equal(new Set(meshes.map(mesh => mesh.parent)).size, meshes.length);
+    assert.equal(original.material, second.material, "adjacent crossings share one world-owned material");
+    let materialDisposals = 0;
+    original.material.addEventListener("dispose", () => materialDisposals++);
+    for (const bridge of meshes) {
+      const structure = bridge;
+      assert.equal(structure.material.transparent, false);
+      assert.equal(structure.geometry.index?.count / 3, 972);
+      assert.ok(structure.geometry.getAttribute('position').count <= 1_944, 'reuse the shared corners of each beam face');
+      const ray = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
+      const height = (edge, s, lateral, rayHeight) => {
+        const deck = at(edge, s, lateral);
+        ray.ray.origin.copy(deck);
+        ray.ray.origin.y += rayHeight;
+        const hit = ray.intersectObject(structure, false)[0];
+        return hit ? hit.point.y - deck.y : -Infinity;
+      };
+      for (const s of (bridge === original ? [595, 735] : [960, 1100])) for (const side of [-1, 1]) {
+        assert.ok(height('midway-one', s, side * 16.45, 32) > 22, 'each pylon rises above its seat');
+        assert.ok(height('midway-one', s + 36, side * 16.45, 5) > .3, 'cable socket is mounted just above deck');
+        const underside = height('midway-one', s, side * 14, 1);
+        assert.ok(underside > -2 && underside < -.3, 'crossbeam ties the girder back beneath the deck');
+      }
+      const bounds = new THREE.Box3().setFromObject(structure).expandByScalar(4);
+      let checkedDeckLanes = 0, flightClearance = Infinity;
+      for (const edge of SKYFALL_COURSE.edges) {
+        for (let s = 3; s < getSkyfallEdgeLength(edge.id); s += 3) {
+          for (const lane of [-.49, -.25, 0, .25, .49]) {
+            const lateral = sampleSkyfallRoad(edge.id, s).width * lane;
+            const point = at(edge.id, s, lateral);
+            if (edge.mode === 'air') flightClearance = Math.min(flightClearance, bounds.distanceToPoint(point));
+            if (!bounds.containsPoint(point)) continue;
+            checkedDeckLanes++;
+            assert.ok(height(edge.id, s, lateral, 3) < -.12,
+              `${edge.id} at ${s}m, lane ${lane}`);
+          }
         }
       }
+      assert.ok(checkedDeckLanes > 400, `clearance sampled only ${checkedDeckLanes} deck lanes`);
+      assert.ok(flightClearance > 100, `flight passes ${flightClearance}m too close to the bridge`);
     }
-    assert.ok(checkedDeckLanes > 400, `clearance sampled only ${checkedDeckLanes} deck lanes`);
-    assert.ok(flightClearance > 100, `flight passes ${flightClearance}m too close to the bridge`);
-    let released = false;
-    structure.geometry.addEventListener('dispose', () => { released = true; });
+    const released = [];
+    for (const bridge of meshes) bridge.geometry.addEventListener('dispose', () => released.push(bridge));
     world.setFocus([{ edgeId: 'c-air', localS: 400 }]);
-    assert.equal(released, true, 'bridge GPU geometry unloads with its road chunk');
+    assert.deepEqual(new Set(released), new Set(meshes), 'both bridge GPU geometries unload with their road chunks');
+    assert.equal(materialDisposals, 0, 'the shared paint survives chunk unload');
+    world.dispose();
+    assert.equal(materialDisposals, 1, 'one world teardown releases the shared paint once');
   } finally {
     world.dispose();
   }
