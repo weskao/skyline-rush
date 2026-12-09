@@ -4,8 +4,8 @@ import { ALPINE_RACK_FROM, ALPINE_RACK_TO } from './alpine-rack-bed.ts';
 
 // These structural core boxes are authored at ground level. Visual placement
 // may deepen their foundations; the measured collision shapes stay unchanged.
-const FOUNDATION: Readonly<Record<string, number>> = {
-  'stone-wall':0, 'maintenance-hut':0, 'rock-cut':3, pine:0,
+const FOUNDATION: Readonly<Record<string, readonly number[]>> = {
+  'stone-wall':[0], 'maintenance-hut':[0], 'rock-cut':[3], pine:[0], signal:[0,3],
 };
 const slopeHeight = (station: number, side: number, offset: number) =>
   terrainHeight('alpine',station,side,offset) ?? 0;
@@ -18,19 +18,25 @@ export function fitAlpineHillside(group: Group, station: number, lateral: number
     group.rotateX(Math.atan(grade));
     return;
   }
-  const index = FOUNDATION[group.name];
-  const base = index === undefined ? undefined : group.children[index];
-  if (!base || offset<16 || scale<=0) return;
-  let ground = rise + .65;
-  for (const x of [-.5,.5]) for (const z of [-.5,0,.5]) {
-    const cross = Math.abs(lateral+(base.position.x+x*base.scale.x)*scale);
-    const along = station-(base.position.z+z*base.scale.z)*scale;
-    ground = Math.min(ground,slopeHeight(along,side,cross));
+  const anchors=FOUNDATION[group.name];
+  if (!anchors || offset<16 || scale<=0) return;
+  for(const index of anchors){
+    const base=group.children[index];
+    if(!base)continue;
+    let ground = rise + .65;
+    for (const x of [-.5,.5]) for (const z of [-.5,0,.5]) {
+      const cross = Math.abs(lateral+(base.position.x+x*base.scale.x)*scale);
+      const along = station-(base.position.z+z*base.scale.z)*scale;
+      ground = Math.min(ground,slopeHeight(along,side,cross));
+      // Thin masts can sit between two rendered LOD rows; their footing
+      // reaches the lower neighbouring section instead of hovering.
+      if(group.name==='signal')ground=Math.min(ground,slopeHeight(along-10,side,cross),slopeHeight(along+10,side,cross));
+    }
+    const floor = Math.min(0,(ground-rise-.65)/scale);
+    const top = base.position.y+base.scale.y/2;
+    base.position.y = (floor+top)/2;
+    base.scale.y = top-floor;
   }
-  const floor = Math.min(0,(ground-rise-.65)/scale);
-  const top = base.position.y+base.scale.y/2;
-  base.position.y = (floor+top)/2;
-  base.scale.y = top-floor;
 }
 
 type Slot = {distance: number; side: number; slot: number; offset: number; kind: string};
