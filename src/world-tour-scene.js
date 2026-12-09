@@ -1,4 +1,4 @@
-import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts';
+import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRiverbank } from './taipei-riverbank.ts';
 import * as THREE from 'three';
 import { RACE_TRACKS } from './game.js';
 import { trackPoint, trackFrame } from './track-paths.ts';
@@ -132,7 +132,7 @@ export function createWorldTourScene(scene,vehicles){
   stars.frustumCulled=false;group.add(stars);
 
   const heroGroup=new THREE.Group();group.add(heroGroup);
-  const sceneryLayer=new THREE.Group();sceneryLayer.name='Distance-anchored continuous scenery';group.add(sceneryLayer);
+  const sceneryLayer=new THREE.Group();sceneryLayer.name='Distance-anchored continuous scenery';group.add(sceneryLayer);const taipeiRiverbank=createTaipeiRiverbank(sceneryLayer);
   let tokyo = null, branchRoad = null, marks = null, paintAtlas = null;
   function detachTokyo() {
     tokyo?.detach();
@@ -324,7 +324,7 @@ export function createWorldTourScene(scene,vehicles){
       if (crosswalk.visible) crosswalk.position.copy(sceneryLayer.position);
       if (id === 'tokyo' && !branchRoad) { branchRoad = createTokyoShortcutRoad(road.material); group.add(branchRoad.group); }
       branchRoad?.update(id === 'tokyo' && !endless, sceneryLayer.position, current, liveRace && quality === 'medium');
-      streamScenery(id,distance,quality,sections);
+      streamScenery(id,distance,quality,sections); taipeiRiverbank.update(id,distance,quality,time,reducedMotion,endless);
       motion.update(id,distance,quality,time,reducedMotion,endless,!!tokyo?.active,seed,tokyo?.hasShopKit);
       if (tokyo?.active) { tokyo.root.position.copy(sceneryLayer.position); tokyo.stream(distance,quality,time,seed,reducedMotion); }
       const tunnel=sections.find(s=>s.type==='boost-tunnel' && Math.abs(distance-(s.from+s.to)/2)<(id==='tokyo'?1300:1500));
@@ -430,7 +430,7 @@ export function createWorldTourScene(scene,vehicles){
       geometry.dispose();roadMat.dispose();glowMat.dispose();architectureMat.dispose();windowMat.dispose();terrainMat.dispose();stripeMat.dispose();shoulderMat.dispose();
       taipeiPavingTile?.dispose();
       pavingTile?.dispose();paintAtlas?.dispose();crosswalk.dispose();tokyoPaint.dispose();roadEdges.dispose();shoulders.dispose();laneMarks.dispose();skyline.dispose();windows.dispose();terrain.dispose();asteroids.dispose();
-      water.geometry.dispose();water.material.dispose();starGeo.dispose();stars.material.dispose();portalGeo.dispose();portalMat.dispose();portalSecondary.dispose();glassMat.dispose();sideGlass.dispose();ceilingGlass.dispose();
+      taipeiRiverbank.dispose();water.geometry.dispose();water.material.dispose();starGeo.dispose();stars.material.dispose();portalGeo.dispose();portalMat.dispose();portalSecondary.dispose();glassMat.dispose();sideGlass.dispose();ceilingGlass.dispose();
     },
   };
 }
