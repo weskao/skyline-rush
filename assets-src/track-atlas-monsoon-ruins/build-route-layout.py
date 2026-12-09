@@ -14,5 +14,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("03 · Waterfall gorge", "monsoon-runtime-waterfall-gorge.blend"),
         ("04 · Ridge undergrowth", "monsoon-runtime-ridge-ferns.blend"),
         ("05 · Skybridge outcrops", "monsoon-runtime-skybridge-outcrops.blend"),
+        ("06 · Entrance ruins and lintels", "monsoon-runtime-entry-ruins.blend"),
     ],
 })
