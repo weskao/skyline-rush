@@ -47,9 +47,10 @@ test('the wet road returns restrained lamp reflections using absolute-distance r
   assert.equal(rl.geometry.getAttribute('uv'),undefined);
   assert.equal(ra.material.customProgramCacheKey(), rb.material.customProgramCacheKey());
   assert.notEqual(ra.material.customProgramCacheKey(),rl.material.customProgramCacheKey());
-  const shader={vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <emissivemap_fragment>'};
+  const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>'};
   ra.material.onBeforeCompile(shader);
   assert.match(shader.fragmentShader,/atlasWetReflectedV/);
+  assert.equal(shader.uniforms.atlasStreetDrainEnabled?.value,1);
   assert.match(shader.fragmentShader,/dot\(normal, normalize\(vViewPosition\)\)/);
   assert.equal(ra.geometry.index.count,rl.geometry.index.count);
   for (const c of [a,b,low]) c.dispose();

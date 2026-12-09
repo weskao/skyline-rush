@@ -24,7 +24,7 @@ branch, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_corrido
 assert (branch["from_m"], branch["to_m"]) == (3100, 3600)
 assert abs((branch.data.vertices[1].co - branch.data.vertices[0].co).length - 6) < .001
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 239 and len({obj.data for obj in parts}) == 53
+assert len(parts) == 254 and len({obj.data for obj in parts}) == 68
 parapets = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-descent-parapets.blend"]
 assert len(parapets) == 10 and all("AtlasColor" in obj.data.color_attributes for obj in parapets)
 rail = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-rack-bed.blend"]
@@ -36,5 +36,14 @@ for obj in rail:
         point.z = 0
         _, _, distance = index.find(point)
         assert distance > 13.0, (obj.name, distance)
+cables = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-rack-catenary.blend"]
+assert len(cables) == 15 and all("AtlasColor" in obj.data.color_attributes for obj in cables)
+assert sum(len(obj.data.polygons) for obj in cables) == 1896
+for obj in cables:
+    for i in range(0, len(obj.data.vertices), 8):
+        vertex = obj.data.vertices[i]
+        point = obj.matrix_world @ vertex.co
+        point.z = 0
+        assert index.find(point)[2] > 16, (obj.name, tuple(point))
 assert not bpy.data.libraries
-print("239 Alpine scenery placements, 53 meshes, off-road rack rail and native flight guide verified")
+print("254 Alpine scenery placements, 68 meshes, off-road rack rail, catenary and native flight guide verified")

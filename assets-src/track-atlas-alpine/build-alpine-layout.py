@@ -15,5 +15,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("04 · Rack rail portals", "alpine-runtime-rack-portals.blend"),
         ("05 · Mountain snow fences", "alpine-runtime-snowbreaks.blend"),
         ("06 · Descent stone parapets", "alpine-runtime-descent-parapets.blend"),
+        ("07 · Rack rail overhead line", "alpine-runtime-rack-catenary.blend"),
     ],
 })
