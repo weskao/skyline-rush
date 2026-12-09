@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { updateScenicFlow } from '../scenic-flame.ts';
+import type { VfxQuality as Tier } from '../vfx-settings.ts';
+import { addSkyfallCloudOcean } from './skyfall-cloud-ocean.ts';
 import { addSkyfallCascades } from './skyfall-cascades.ts';
 import {
   SKYFALL_COURSE, SKYFALL_GROUND_PATH, SKYFALL_OBSTACLES,
@@ -12,7 +14,7 @@ import { constrainSkyfallIslandY } from './skyfall-island-clearance.ts';
 import { addSkyfallGapPlinths } from './skyfall-gap-plinths.ts';
 import { applySkyfallRoadFinish } from './skyfall-road-finish.ts';
 
-type Tier = 'low' | 'medium' | 'high';
+
 const framePoint = (f: SkyfallFrame, lateral = 0, height = 0) => new THREE.Vector3(
   f.point.x + f.right[0] * lateral + f.up[0] * height,
   f.point.y + f.right[1] * lateral + f.up[1] * height,
@@ -229,38 +231,6 @@ function addRealObstacles(group: THREE.Group, edgeId: string,
   }
 }
 
-function addCloudOcean(group: THREE.Group, quality: Tier): THREE.InstancedMesh {
-  const count=quality==='low'?28:quality==='medium'?64:96;
-  const geometry = new THREE.SphereGeometry(1,8,6);
-  const layered = quality !== 'low';
-  if (layered) {
-    // Baked crown and base gradients share the existing instanced puffs and blend.
-    const positions = geometry.getAttribute('position');
-    const colors = new Float32Array(positions.count * 4);
-    for (let i=0;i<positions.count;i++) {
-      const light = THREE.MathUtils.smoothstep(positions.getY(i),-.65,.88);
-      const scallop = .97 + .03*Math.sin(positions.getX(i)*7 + positions.getZ(i)*4);
-      colors.set([.51+.47*light,.67+.33*light,.86+.14*light,(.46+.51*light)*scallop],i*4);
-    }
-    geometry.setAttribute('color',new THREE.BufferAttribute(colors,4));
-  }
-  const cloud = new THREE.InstancedMesh(geometry,new THREE.MeshBasicMaterial({
-    color:0xf5fbff, transparent:true, opacity:layered?.28:.18, depthWrite:false, vertexColors:layered,
-  }),count);
-  cloud.name='Skyfall playable cloud ocean';
-  const dummy=new THREE.Object3D();
-  for(let i=0;i<count;i++){
-    const f=sampleSkyfallRoad(SKYFALL_GROUND_PATH[i%SKYFALL_GROUND_PATH.length],
-      getSkyfallEdgeLength(SKYFALL_GROUND_PATH[i%SKYFALL_GROUND_PATH.length]) * ((i*47%101)/101));
-    dummy.position.copy(framePoint(f, 500*Math.sin(i*21.5),-130-(i%6)*18));
-    dummy.scale.set(125+(i%5)*31,29+(i%4)*10,100+(i%8)*17);
-    dummy.updateMatrix();cloud.setMatrixAt(i,dummy.matrix);
-  }
-  cloud.instanceMatrix.needsUpdate=true;
-  group.add(cloud);
-  return cloud;
-}
-
 /** Scene-only assembly. Never creates a renderer, starts a loop, or owns race physics. */
 const CHUNK_METERS = 420, RUNOUT = 'finish:runout';
 type Focus = { edgeId: string; localS: number };
@@ -286,7 +256,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
   const sharedMaterials = new Set<THREE.Material>([ground,air,islands.stone,islands.grass,bridge]);
   const chunks = new Map<string, THREE.Group>();
   const cascade = addLandmarks(group);
-  const clouds = addCloudOcean(group, quality);
+  const clouds = addSkyfallCloudOcean(group, quality, framePoint);
   let disposed = false;
 
   function unload(key: string): void {
