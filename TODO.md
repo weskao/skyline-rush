@@ -31,6 +31,16 @@
 
 # 東京夜行 — Tokyo Afterdark 3D course
 
+
+## 東京夜行 · 商店街多樣化（2026-12-09）
+
+參考圖集中於 [商店街多樣化圖板與建模規格](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street-variation/README.md)，沿用既有半寫實 3D 雨夜風格。
+
+- [x] 產出並保存四張新增參考圖：現代站前商街、昭和風老街、鐵道高架下商街、六種店面模組正面／斜視；登錄生成提示詞。
+- [ ] 依現有 Blender 店面 kit 與商鋪規劃（540–880 m、4620–5300 m），補足藥局、麵包店、喫茶、青果、古書店等可重用店型與立面變體，避免同樣屋頂、開店狀態、光色及固定循環重複；保留交番、既有屋台與居酒屋。
+- [ ] 依實際高架結構與側街淨距配置商店，不侵入道路或導盲磚；以現有遊戲畫面核對商店街節奏、可視距離、夜間招牌及材質。
+- [ ] TDD 回歸配置、GLB/LOD、淨距、碰撞與低畫質 fallback；實際 WebGL 及手機驗收，維持現有材質、三角面、draw calls、快取與釋放預算。圖板完成不等同於模型或運行期已修改。
+
 ## 東京夜行 · 受撞車輛不穿模（2026-12-09）
 
 - [x] 玩家被地鐵撞飛的演出改為積分滑移並逐步推出列車、他車及場景物件；AI/交通車被列車推動時貼在撞擊面外側，放開時不落入下一節車廂。RED：玩家 956/992 甲板撞擊、5,845/6,189 橫越線撞擊畫在列車內；被推交通車 1,568/1,568 及 1,779/1,779 重疊，最深 1.7 m。GREEN：`tests/impact-clearance.test.js` 4/4（30/60/120 Hz）、相關碰撞與重播 94/94、`pnpm test` 4926/4930（4 skipped、0 fail）、typecheck、module-size、production build 通過。共通規則 `.claude/rules/impact-clearance.md`，CLAUDE.md 已指向。
