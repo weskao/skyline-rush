@@ -36,6 +36,7 @@ const fullCar = process.env.ATLAS_FULL_CAR === '1';
 const sceneryOnly = process.env.ATLAS_SCENERY_ONLY === '1';
 const budget = process.env.ATLAS_RENDER_BUDGET === '1';
 const reentry = process.env.ATLAS_RENDER_REENTRY === '1';
+const stationSolo = process.env.ATLAS_STATION_SOLO === '1';
 const fixedMetres = parseAtlasFixedMetres(process.env.ATLAS_FIXED_M);
 const motion = process.env.ATLAS_MOTION ?? 'no-preference';
 if (!['reduce','no-preference'].includes(motion)) throw Error('ATLAS_MOTION must be reduce or no-preference');
@@ -50,6 +51,9 @@ if (!['chase','cockpit'].includes(fixedCamera)) throw Error('ATLAS_FIXED_CAMERA 
 if (fixedCamera==='cockpit' && !fixedMetres.length) throw Error('The cockpit camera requires fixed visual poses');
 if (fixedMetres.length && (driveOnly || spacing || sweepOnly || fullCar || checkGround || maskCar || budget || reentry)) {
   throw Error('Fixed visual poses cannot be combined with a replay, sweep, or budget');
+}
+if (stationSolo && (driveOnly || spacing || fixedMetres.length || budget || reentry)) {
+  throw Error('Station solo is only for the four reference station captures');
 }
 if (fixedMetres.length && tracks.length!==1) throw Error('Choose one track for fixed visual poses');
 if (reentry && budget) throw Error('Choose static budgets or re-entry budgets, not both');
@@ -151,7 +155,7 @@ try {
       }
       const rows = [];
       for (let station = 0; !driveOnly && !sweepOnly && station < 4; station++) {
-        const result = await page.evaluate(args => window.atlasRun(...args), [id, station, quality, altitude]);
+        const result = await page.evaluate(args => window.atlasRun(...args), [id, station, quality, altitude, stationSolo]);
         rows.push({ station, ...result });
         if (output && result.mounted) await page.screenshot({ path: join(output, id + '-' + station + '.png') });
       }
@@ -165,7 +169,7 @@ try {
         };
       }
       const sweep = spacing && !driveOnly ? await page.evaluate(args => window.atlasSweep(...args), [id, quality, altitude, spacing, maskCar, checkGround, lane, fullCar, sceneryOnly]) : null;
-      const report = { id, quality, altitude, view, motion, maskCar, checkGround, lane, fullCar, sceneryOnly, rows, sweep, drive, errors };
+      const report = { id, quality, altitude, view, motion, stationSolo, maskCar, checkGround, lane, fullCar, sceneryOnly, rows, sweep, drive, errors };
       summary.push(report);
       if (output) await writeFile(join(output, id + '.json'), JSON.stringify(report, null, 2));
       console.log(id, JSON.stringify({ mounted: rows.filter(x=>x.mounted).length, framed:rows.filter(x=>x.inFrustum).length,

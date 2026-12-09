@@ -54,7 +54,8 @@ def build(track, source, commit, destination):
     header=font("DejaVuSans-Bold.ttf",14)
     small=font("DejaVuSans.ttf",13)
     draw.text((GAP,14),NAMES[track],font=title,fill="#eff4f7")
-    draw.text((GAP,58),f"Skyline Rush  |  {commit}  |  {report['quality']}  |  {report['view']}",
+    mode = 'solo' if report.get('stationSolo') else 'race scenery'
+    draw.text((GAP,58),f"Skyline Rush  |  {commit}  |  {report['quality']}  |  {report['view']}  |  {mode}",
               font=small,fill="#a7b8c9")
     for i, label in enumerate(COLUMNS):
         draw.text((GAP+i*(WIDTH+GAP),91),label,font=header,fill="#f3f4f8")

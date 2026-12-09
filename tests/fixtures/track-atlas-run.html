@@ -236,8 +236,9 @@ window.atlasSweep=async(id, quality, altitude, spacing, maskCar, checkGround, la
   if(!checks.atlasFrames)checks.failures.push({s:first,reason:'no atlas landmark frames were rendered',warmup});
   return {...checks,seenStations:[...seenStations].sort()};
 };
-window.atlasRun=async (id,station,quality='medium',altitude=0)=>{
+window.atlasRun=async (id,station,quality='medium',altitude=0,solo=false)=>{
   prepareRace(id,quality);
+  if(solo){race.traffic.length=0;race.rivals.length=0;}
   const candidates=atlasPlans(id)[station];
   const offsets=[...new Set(candidates.map(o=>o.metres))];
   let best=null;
@@ -253,7 +254,7 @@ window.atlasRun=async (id,station,quality='medium',altitude=0)=>{
       if(node?.name==='Atlas station '+station && camera){
         const projected=node.getWorldPosition(new Vector3()).project(camera);
         const actor=world.inspectShowcase()[0];
-        best={mounted:true,stage:node.name,target,position:node.position.toArray(),
+        best={mounted:true,stage:node.name,target,sampleMetres:s,position:node.position.toArray(),
           projected:projected.toArray(), inFrustum:projected.z>-1&&projected.z<1&&Math.abs(projected.x)<1&&Math.abs(projected.y)<1,
           player:actor.visible,playerScreenX:actor.x,playerScreenY:actor.y,...world.inspectRenderLoad()};
         if(frame>5&&best.inFrustum){

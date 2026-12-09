@@ -111,7 +111,7 @@ python3 scripts/build-track-atlas-comparison.py \
   --capture .atlas-captures --output .atlas-comparison --commit "$(git rev-parse --short HEAD)"
 ```
 
-若任一站未掛載地標、缺檔或 WebGL 報錯，指令會回報，不把缺少證據當作通過。畫面依相同里程區段排列，並非同一支鏡頭或實機畫質證據。
+若任一站未掛載地標、缺檔或 WebGL 報錯，指令會回報，不把缺少證據當作通過。畫面依相同里程區段排列，並非同一支鏡頭或實機畫質證據。加上 `ATLAS_STATION_SOLO=1` 可拍只有玩家車、沒有對手與交通的四站對照，適用於看路面和景物。圖板分開標記地標起點與實際鏡位里程；單車照片不能代替含交通的連續比賽。
 
 ### 指定里程的固定鏡位
 
