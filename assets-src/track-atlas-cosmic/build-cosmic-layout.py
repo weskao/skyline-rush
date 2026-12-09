@@ -16,5 +16,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("03 · Curved hyperdrive shell", "cosmic-runtime-hyperdrive.blend"),
         ("04 · Docking frames", "cosmic-docking-frames.blend"),
         ("05 · Open-deck utility supports", "cosmic-runtime-open-deck.blend"),
+        ("06 · Continuous docking runway rails", "cosmic-runtime-docking-rails.blend"),
     ],
 })

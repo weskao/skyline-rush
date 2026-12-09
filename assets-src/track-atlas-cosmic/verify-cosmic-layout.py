@@ -11,7 +11,7 @@ branch, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_corrido
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 assert (branch["from_m"], branch["to_m"]) == (3000, 3500)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 208 and len({obj.data for obj in parts}) == 14
+assert len(parts) == 728 and len({obj.data for obj in parts}) == 15
 gate = [obj for obj in parts if obj.get("source_file") == "cosmic-runtime-flight-gate.blend"]
 anchor, = {obj.parent for obj in gate}
 assert len(gate) == 44 and anchor["race_station_m"] == 4100 and abs(anchor.scale.x - 1.5) < .0001
@@ -35,5 +35,8 @@ assert runs == ["5060–5160 m", "5160–5280 m", "5280–5400 m", "5400–5500 
 supports = [obj for obj in parts if obj.get("source_file") == "cosmic-runtime-open-deck.blend"]
 assert len(supports) == 33 and len({obj.data for obj in supports}) == 1
 assert all(not 7250 <= obj["race_station_m"] < 7700 for obj in supports)
+rails = [o for o in parts if o.get("source_file") == "cosmic-runtime-docking-rails.blend"]
+assert len(rails) == 520 and len({o.data for o in rails}) == 1
+assert {o["runtime_chunk_m"] for o in rails} == set(range(8520,11640,120))
 assert not bpy.data.libraries
-print("208 Cosmic scenery placements, 14 editable meshes, with 33 exact open-deck supports")
+print(f"{len(parts)} Cosmic scenery placements, {len({o.data for o in parts})} editable meshes; 520 docking panels")

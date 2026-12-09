@@ -21,7 +21,7 @@ blender -b -t 2 --python assets-src/track-atlas-cosmic/build.py -- /tmp/atlas-co
 
 `cosmic-route-layout.blend` combines the 10 km track alignment, orbital
 panels, placed approach gate, curved hyperdrive tunnel sections and docking
-frames. Its 175 scene placements use 13 fully editable meshes without
+frames. Its 728 scene placements use 15 fully editable meshes without
 external Blender links. The 500 m flight corridor is a non-solid review
 guide. The runtime continues to own lighting, the animated effects, terrain
 and collision; no new browser download is needed.
@@ -42,4 +42,16 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-cosmic/build-runt
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-cosmic/build-cosmic-layout.py
 blender -b assets-src/track-atlas-cosmic/cosmic-route-layout.blend \
   -t 2 --python-exit-code 1 -P assets-src/track-atlas-cosmic/verify-runtime-open-deck.py
+```
+
+### Continuous docking runway rails
+
+The native assembly includes 520 exact panels from 8.520 to 11.640 km on
+both sides, using a single editable geometry and original vertex colors.
+These authoring transforms do not add any game downloads, draws or
+colliders; track lighting and effects remain in the game.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-cosmic/build-runtime-docking-rails.py
+python3 assets-src/verify-track-atlas-layouts.py --runtime cosmic
 ```
