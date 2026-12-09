@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createAuroraEscarpment } from '../src/aurora-escarpment.ts';
+import { createClassicTrackScenery } from '../src/classic-track-scenery.ts';
 import { updateClassicCliffs } from '../src/classic-cliffs.ts';
 import { canyonCliffAt, createCanyonEscarpment } from '../src/canyon-escarpment.ts';
 import { classicRoadRoute } from '../src/classic-road-routes.ts';
@@ -70,4 +71,48 @@ test('layered sandstone stays in one cached batch outside the flight path and th
     assert.equal(mesh.visible, false);
   } finally { cliffs.dispose(); }
   assert.equal(scene.children.length, 0);
+});
+
+test('Canyon sandstone has stable quality-controlled strata without a second draw',()=>{
+  const scene=new THREE.Scene(),route=classicRoadRoute('canyon'),cliffs=createCanyonEscarpment(scene);
+  try{
+    cliffs.update(route,980,'high');
+    const mesh=scene.children[0],geometry=mesh.geometry,material=mesh.material;
+    const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <color_fragment>'};
+    material.onBeforeCompile(shader,undefined);
+    const strength=shader.uniforms.atlasSandstoneDetail;
+    assert.equal(strength?.value,1);
+    assert.match(shader.vertexShader,/instanceMatrix\s*\*\s*vec4/);
+    assert.match(shader.fragmentShader,/fwidth/);
+    const cache=material.customProgramCacheKey();
+    cliffs.update(route,995,'low');
+    assert.equal(strength.value,0);
+    cliffs.update(route,1012,'medium');
+    assert.equal(strength.value,.65);
+    assert.equal(material.customProgramCacheKey(),cache);
+    assert.strictEqual(mesh.geometry,geometry);
+    assert.equal(scene.children.length,1);
+  }finally{cliffs.dispose();}
+});
+
+test('near Canyon rock layers share one strength and leave rails and other styles unchanged',()=>{
+  const scene=new THREE.Scene(),scenery=createClassicTrackScenery(scene),route=classicRoadRoute('canyon');
+  const probe=material=>{
+    const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <color_fragment>'};
+    material.onBeforeCompile(shader,undefined);
+    return shader.uniforms.atlasSandstoneDetail;
+  };
+  try{
+    scenery.update('canyon',route,980,'high');
+    const [body,trim,accent,rail]=scenery.groups.canyon.children;
+    const strength=probe(body.material);
+    assert.equal(strength.value,1);
+    assert.strictEqual(probe(trim.material),strength);
+    assert.strictEqual(probe(accent.material),strength);
+    assert.equal(probe(rail.material),undefined);
+    assert.equal(probe(scenery.groups.aurora.children[0].material),undefined);
+    assert.equal(probe(scenery.groups.neon.children[0].material),undefined);
+    scenery.update('canyon',route,980,'low');
+    assert.equal(strength.value,0);
+  }finally{scenery.dispose();}
 });

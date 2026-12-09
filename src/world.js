@@ -47,6 +47,7 @@ import { FROSTBITE_ID, FROSTBITE_SPAN, frostbiteObjectSpan } from './courses/fro
 import { CIRCUIT_ID, physicalGap } from './circuit-track.ts';
 import { instances, material, block, CAR_STYLES, makeCar, stepWing } from './car-model.js';
 import { createTrafficFleet } from './traffic-fleet.ts';
+import { updateFallbackShortcutPylons } from './shortcut-pylon-render.ts';
 import { createCoastScenery, COAST_LIGHTING } from './coast-visuals.ts';
 import { createWorldCoastAssets } from './coast-assets.ts';
 import { nearestLandmark } from './landmark-bounds.ts';
@@ -67,7 +68,7 @@ import { HERO_PREVIEWS,SHOWCASE_BACKS,previewDistance,previewPlayer,previewRival
 import { createHomeShowcaseCamera } from './home-showcase-camera.ts'; import { createHomeFraming } from './home-framing.ts';
 import { sectionSignKey } from './section-signs.ts';
 import { createWorldTourScene } from './world-tour-scene.js';
-import { RACE_TRACKS, TRICK_ROLL_TIME, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
+import { RACE_TRACKS, TRICK_ROLL_TIME, SHORTCUT_TOLERANCE } from './game.js';
 import { createRampPool, drawRamps } from './ramp-view.ts'; import { createHazardRenderer } from './hazard-render.ts';
 import { createWorldGarageModel } from './garage-model.ts';
 import { createGhostPhase } from './grace-fade.ts'; import { createRivalFleet } from './rival-fleet.js';
@@ -582,13 +583,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         towers.forEach(t => { t.visible = true; });
       }
       if (setAtlasRoadSurface(roadMaterial, road.visible && !endlessActive ? trackId : '', visual.quality, visualPreset==='track' ? reducedMotion ? 0 : time : -1)) warmupPending = true; if (road.visible) classicRoadRender.update(trackId, classicRoute, distance, race.sections, touch || visual.quality === 'low', curvedClassic); atlasScene.update(trackId,distance,visual.quality,origin,!endlessActive&&!garageHomePreview,!!graphCentre);
-      const pylons = race.sections.filter(section => section.type === 'shortcut').flatMap(shortcutPylons);
-      for (let i = 0; i < shortcutPylonMeshes.count; i++) {
-        const pylon = pylons[i], relative = pylon?.distance - distance;
-        const shown = relative > -20 && relative < 900; // NaN without a pylon
-        put(shortcutPylonMeshes, i, ...(shown ? (trackId === 'spiral' ? skyPosition : classicPosition)(pylon.distance, pylon.x, pylon.altitude, distance) : [0, -1000, 0]), .4, SHORTCUT_TOLERANCE * 2, .4);
-      }
-      shortcutPylonMeshes.instanceMatrix.needsUpdate = true;
+      updateFallbackShortcutPylons(shortcutPylonMeshes, trackId, endlessActive, race.sections, distance, trackId === 'spiral' ? skyPosition : classicPosition);
       sectionSigns.forEach(({ group, panel }, i) => {
         const section = race.sections[i];
         const relative = section ? section.from - 65 - distance : 0;

@@ -3,6 +3,7 @@ import { createScenicWaterfall, updateScenicFlow } from '../scenic-flame.ts';
 import { monsoonTempleClearing } from './monsoon-temple-clearing.ts';
 import { makeMonsoonPatinaBox } from './monsoon-ruin-patina.ts';
 import { monsoonCascadeAt, monsoonFallsAnchor, MONSOON_FALLS_STATION } from './monsoon-gorge.ts';
+import { shapeMonsoonCanopy } from './monsoon-canopy-shape.ts';
 import { monsoonTerrainMesh, setMonsoonDrainQuality } from './monsoon-terrain-mesh.ts';
 import { makeMonsoonRain } from './monsoon-scene-rain.ts';
 import { setMonsoonRoadFilm } from './monsoon-wet-road.ts';
@@ -73,10 +74,12 @@ const jungleDensity=(metres:number,tier:Quality)=>Math.max(1,Math.round((tier===
 function makeForest(group: THREE.Group, from: number, to: number,
   tier: Quality, wood: THREE.Material, dark: THREE.Material, light: THREE.Material) {
   const span=to-from, count=jungleDensity(span,tier);
-  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.75, 1.25, 1, 6), wood, count);
-  const canopy = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), dark, count);
-  const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), light, count);
-  const dummy = new THREE.Object3D();
+  const make = (geometry: THREE.BufferGeometry, material: THREE.Material, part: 'trunk' | 'canopy' | 'crown') =>
+    new THREE.InstancedMesh(shapeMonsoonCanopy(geometry, part), Object.assign(material.clone(), { vertexColors: true }), count);
+  const trunk = make(new THREE.CylinderGeometry(.75, 1.25, 1, 6), wood, 'trunk');
+  const canopy = make(new THREE.IcosahedronGeometry(1, 1), dark, 'canopy');
+  const crown = make(new THREE.IcosahedronGeometry(1, 0), light, 'crown');
+  const dummy = new THREE.Object3D(), shade = new THREE.Color();
   for (let i = 0; i < count; i++) {
     const key = i + Math.floor(from / 17) * 241;
     const s = from + (to - from) * seed(key * 7);
@@ -93,14 +96,19 @@ function makeForest(group: THREE.Group, from: number, to: number,
     dummy.position.y += height / 2 + 3.5*crownScale;
     dummy.scale.set(5.5 + seed(key + 3) * 3, 6 + seed(key + 5) * 3, 5.5).multiplyScalar(crownScale);
     dummy.updateMatrix(); canopy.setMatrixAt(i, dummy.matrix);
+    const tone = seed(key * 23 + 119);
+    shade.setRGB(.79 + .21 * tone, .88 + .12 * tone, .74 + .22 * tone);
+    canopy.setColorAt(i, shade);
     dummy.position.y += 5*crownScale;
     dummy.scale.multiplyScalar(.72);
     dummy.updateMatrix(); crown.setMatrixAt(i, dummy.matrix);
+    crown.setColorAt(i, shade);
   }
   const batches = [trunk, canopy, crown];
   for (const m of batches) {
     m.name = 'monsoon-mixed-rainforest-canopy';
     m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
     m.receiveShadow = true;
     group.add(m);
   }

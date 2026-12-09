@@ -22,7 +22,9 @@ they do not change the raced road, flood surface, bridge clearance or collision.
 `stormline-runtime-floodway.blend` exports the same one opaque mesh used on
 the 1.996–3.223 km street. Concrete and water share the draw; the water
 vertices are marked with `WaterMask` and carry `FlowUV`. Both ends join a concrete culvert mouth with a recessed throat, in the same mesh. Ripples only run in
-the game shader; this Blender file is a stationary, editable runtime source.
+the game shader; this Blender file is a stationary, editable runtime source. Nine cast-iron catch basins sit on the dry coping.
+Each has a named vertex group and shares the opaque bank draw. Low omits the
+grate faces; High adds 126 triangles with no change to draw, texture or geometry counts.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/build-runtime-floodway.py

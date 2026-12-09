@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applyCanyonRockPatina, canyonRockDetail } from './canyon-rock-patina.ts';
 import type { ClassicRoad } from './classic-road-routes.ts';
 import { putInstance } from './geometry.ts';
 import { CANYON_GAP } from './track-profile-road.ts';
@@ -53,14 +54,17 @@ export function canyonCliffAt(bay: number, side: -1 | 1) {
 /** One visible batch replaces the finite route's old ConeGeometry. */
 export function createCanyonEscarpment(scene: THREE.Scene) {
   let mesh: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
+  const sandstone = { value: 0 };
   let previous: ClassicRoad | undefined, previousBay = -1, previousCount = -1;
   return {
     update(route: ClassicRoad, distance: number, quality: VfxQuality): void {
       const elevation = route.elevation;
       if (!elevation) return;
+      sandstone.value = canyonRockDetail(quality);
       if (!mesh) {
-        mesh = new THREE.InstancedMesh(createCanyonCliffGeometry(),
-          new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,flatShading:true}), CAPACITY);
+        const material = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,flatShading:true});
+        applyCanyonRockPatina(material, sandstone);
+        mesh = new THREE.InstancedMesh(createCanyonCliffGeometry(), material, CAPACITY);
         mesh.name = 'Canyon layered sandstone escarpment';
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         mesh.frustumCulled = false;

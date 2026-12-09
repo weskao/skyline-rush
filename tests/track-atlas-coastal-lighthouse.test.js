@@ -5,6 +5,7 @@ import { makeLandmark } from '../src/world-tour-landmarks.js';
 import { createWorldTourScene, roadObstacles, WORLD_THEMES } from '../src/world-tour-scene.js';
 import { ROAD_LIMIT, RACE_TRACKS } from '../src/game.js';
 import { trackPoint } from '../src/track-paths.ts';
+import { terrainHeight } from '../src/world-tour-terrain-profile.js';
 
 test('Coastal lighthouse uses an attached keeper wing, wraparound balcony and real approach steps',()=>{
   const beacon=makeLandmark('lighthouse');
@@ -52,4 +53,17 @@ test('the quality-independent coastal landmark stays beyond the race and has no 
     }
     assert.deepEqual(roadObstacles('coastal'),[]);
   } finally { tour.dispose(); }
+});
+
+test('lighthouse approach opens the upper inshore bluff without lowering the driving shoulder',()=>{
+  const left=terrainHeight('coastal',1540,-1,92);
+  assert.ok(left>7&&left<14,'reduce the upper bluff that masks the existing beacon');
+  const adjacent=terrainHeight('coastal',1240,-1,92);
+  assert.ok(adjacent>14,'unaffected cliffs keep their authored height');
+  assert.ok(Math.abs(terrainHeight('coastal',1540,-1,15)+1)<.21);
+  assert.ok(terrainHeight('coastal',1540,1,92)<-17);
+  for(const end of [1340,1700]){
+    const a=terrainHeight('coastal',end-.01,-1,92),b=terrainHeight('coastal',end+.01,-1,92);
+    assert.ok(Math.abs(a-b)<.02,'the opening blends continuously at each streaming boundary');
+  }
 });

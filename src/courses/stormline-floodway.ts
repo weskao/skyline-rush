@@ -71,6 +71,33 @@ export function createStormlineFloodway() {
     indices.push(back,back+2,back+1,back+1,back+2,back+3);
     mouths.push({from,to:xyz.length/3,depth:throatDepth});
   }
+  const plainBankCount=indices.length;
+  // Cast-iron catch basins follow the dry coping's crossfall and share its draw.
+  const catchBasins: { s:number;from:number;to:number }[]=[];
+  const grateQuad=(s:number,a:number,b:number,left:number,right:number,lift:number,color:number)=>{
+    const first=xyz.length/3;
+    tint.setHex(color);
+    for(const at of [s+a,s+b]){
+      const {point,right:lane}=sampleStormlineRoad(EDGE,at);
+      for(const lateral of [left,right]){
+        const crossfall=1.14-(lateral-.26)*(.1/1.08);
+        xyz.push(point[0]-lane[0]*(nearest+lateral),crossfall+lift,point[2]-lane[2]*(nearest+lateral));
+        rgb.push(tint.r,tint.g,tint.b);
+        flow.push(0,at,0);
+      }
+    }
+    indices.push(first,first+2,first+1,first+1,first+2,first+3);
+  };
+  for(let s=87;s<length-78;s+=131){
+    const from=xyz.length/3;
+    grateQuad(s,-.69,.69,.40,1.03,.015,0x202832);
+    for(let bar=0;bar<6;bar++){
+      const at=-.57+bar*.213;
+      grateQuad(s,at,at+.068,.43,1,.044,bar%2?0x58616a:0x657078);
+    }
+    catchBasins.push({s,from,to:xyz.length/3});
+  }
+  const fullBankCount=indices.length;
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
@@ -78,6 +105,7 @@ export function createStormlineFloodway() {
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   geometry.userData.floodMouths=mouths;
+  geometry.userData.catchBasins=catchBasins;
 
   const material=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.83,metalness:.12});
   const clock={value:0}, motion={value:1};
@@ -106,6 +134,8 @@ export function createStormlineFloodway() {
   return {mesh,length,update(offset:number,time:number,reduced:boolean,quality:'low'|'medium'|'high'){
     mesh.visible=offset>-490&&offset<length+350;
     if(!mesh.visible)return;
+    const drawCount=quality==='low'?plainBankCount:fullBankCount;
+    if(geometry.drawRange.count!==drawCount)geometry.setDrawRange(0,drawCount);
     clock.value=reduced||!Number.isFinite(time)?0:time;
     motion.value=quality==='low'?0:quality==='medium'?.6:1;
   },dispose(){mesh.removeFromParent();geometry.dispose();material.dispose();}};

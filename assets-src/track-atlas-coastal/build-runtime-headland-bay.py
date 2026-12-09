@@ -8,7 +8,7 @@ here=Path(__file__).resolve().parent
 source="""
 import {createSceneryKit} from './src/world-tour-scenery.js';
 const kit=createSceneryKit(), out=[];
-for(const [sector,start,end] of [['Headland',24,39],['Sheltered bay and runout',55,87]]){
+for(const [sector,start,end] of [['Lighthouse approach',11,14],['Headland',24,39],['Sheltered bay and runout',55,87]]){
   for(let chunk=start;chunk<=end;chunk++){
     const root=kit.terrain('coastal',chunk,false,true);
     for (const [side,bank] of root.children.entries()){

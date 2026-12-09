@@ -59,3 +59,32 @@ test('the two Stormline waterline ends have an opaque throat under a raised conc
     }
   }finally{race.dispose();}
 });
+
+
+test('Stormline catch basins reuse the opaque batch and Low omits only the grate faces',()=>{
+  const scene=new THREE.Scene(), race=createStormlineRaceScene(scene);
+  try{
+    race.update(2440,31,false,'high');
+    const mesh=race.group.getObjectByName('Stormline floodway · banks and water');
+    const g=mesh.geometry, p=g.attributes.position, f=g.attributes.stormlineFloodFlow;
+    const basins=g.userData.catchBasins;
+    assert.equal(basins.length,9);
+    for(const {s,from,to} of basins){
+      const {point,right}=sampleStormlineRoad('flood-street',s);
+      assert.equal(to-from,28);
+      for(let i=from;i<to;i++){
+        const offset=-(p.getX(i)-point[0])*right[0]-(p.getZ(i)-point[2])*right[2];
+        assert.ok(offset>=17.3 && offset<=19);
+        assert.ok(p.getY(i)>1.05 && p.getY(i)<1.2);
+        assert.equal(f.getX(i),0);
+      }
+    }
+    assert.equal(g.groups.length,0);
+    assert.ok(g.index.count/3<2600);
+    race.update(2440,31,false,'low');
+    assert.strictEqual(mesh.geometry,g);
+    assert.equal(g.drawRange.count,g.index.count-126*3);
+    race.update(2440,31,false,'high');
+    assert.equal(g.drawRange.count,g.index.count);
+  }finally{race.dispose();}
+});

@@ -132,7 +132,7 @@ export function createWorldTourScene(scene,vehicles){
   stars.frustumCulled=false;group.add(stars);
 
   const heroGroup=new THREE.Group();group.add(heroGroup);
-  const sceneryLayer=new THREE.Group();sceneryLayer.name='Distance-anchored continuous scenery';group.add(sceneryLayer);const taipeiRiverbank=createTaipeiRiverbank(sceneryLayer);
+  const sceneryLayer=new THREE.Group();sceneryLayer.name='Distance-anchored continuous scenery';group.add(sceneryLayer);const taipeiRiverbank=createTaipeiRiverbank(sceneryLayer,group);
   let tokyo = null, branchRoad = null, marks = null, paintAtlas = null;
   function detachTokyo() {
     tokyo?.detach();

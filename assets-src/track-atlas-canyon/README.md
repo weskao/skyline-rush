@@ -51,8 +51,9 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runt
 ## Entry road cut
 `canyon-runtime-entry-cut.blend` records the 171 linked rock placements at 57
 stations. The inland slope is closer to the road and its toes are buried;
-the far side stays low. The three gameplay batches and triangle counts
-are unchanged.
+the far side stays low. In two inland cut windows (0.480–1.380 km and
+1.740–2.700 km) adjacent templates are stretched longitudinally to read as
+one weathered rock cut. Three gameplay batches and triangle counts are unchanged.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runtime-entry-cut.py

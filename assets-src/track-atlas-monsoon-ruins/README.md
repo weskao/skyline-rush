@@ -45,3 +45,14 @@ indices without reconstructing the visible terrain. No collider is added.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-drains.py
 ```
+
+## Runtime forest silhouette
+`monsoon-runtime-canopy.blend` stores the three editable unit templates, with
+runtime colors and normals. World transforms and individual tones are applied
+by the existing forest instancing. This adds neither a mesh batch nor a
+triangle to the forest, and lowering quality still adjusts instance count
+without rebuilding or uploading tree data.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-canopy.py
+```

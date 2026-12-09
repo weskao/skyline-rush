@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Scene,ShaderLib,Vector3} from 'three';
+import {Group,Scene,ShaderLib,Vector3} from 'three';
 import {createWorldTourScene} from '../src/world-tour-scene.js';
-import {createTaipeiRiverGeometry,TAIPEI_RIVER_NAME,TAIPEI_RIVER_WATER_Y} from '../src/taipei-riverbank.ts';
+import {createTaipeiRiverbank,createTaipeiRiverGeometry,TAIPEI_RIVER_NAME,TAIPEI_RIVER_WATER_Y} from '../src/taipei-riverbank.ts';
 import {trackFrame} from '../src/track-paths.ts';
 import {RACE_TRACKS} from '../src/game.js';
 
@@ -48,4 +48,29 @@ test('Taipei river streams by draw range and freezes ripples without rebuilding 
     tour.update('taipei',8450,'high',sections,9,false,true);
     assert.equal(mesh.visible,false);
   } finally {tour.dispose();}
+});
+
+test('Taipei warms only the quay shader before start, then reuses its material on the streamed river',()=>{
+  const parent=new Group(), shaderParent=new Group(), river=createTaipeiRiverbank(parent,shaderParent);
+  try {
+    river.update('taipei',0,'low',0,false,false);
+    const warm=shaderParent.children[0];
+    assert.equal(parent.children.length,0,"warmup must stay out of the streamed chunk budget");
+    assert.ok(warm?.isMesh,'a hidden warmup sample must exist before the quay arrives');
+    assert.equal(warm.visible,false);
+    assert.ok(warm.geometry.attributes.position.count<=4);
+    assert.ok(warm.geometry.hasAttribute('riverCode'));
+    assert.equal(warm.material.customProgramCacheKey(),'taipei-quay-ripple-v1');
+    let disposed=0;
+    warm.geometry.addEventListener('dispose',()=>disposed++);
+    river.update('taipei',9400,'low',1,false,false);
+    const real=parent.children[0];
+    assert.equal(parent.children.length,1);
+    assert.notStrictEqual(real,warm);
+    assert.strictEqual(real.material,warm.material);
+    assert.equal(shaderParent.children.length,0);
+    assert.equal(disposed,1);
+    assert.equal(real.visible,true);
+  }finally{river.dispose();}
+  assert.equal(parent.children.length,0);
 });

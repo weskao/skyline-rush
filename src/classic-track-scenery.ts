@@ -1,3 +1,4 @@
+import { applyCanyonRockPatina, canyonRockDetail } from './canyon-rock-patina.ts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { raceTrack } from './race-tracks.ts';
@@ -188,6 +189,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
     matrix.compose(position, rotation, size);
     mesh.setMatrixAt(index, matrix);
   };
+  const sandstone = { value: 0 };
   for (const id of CLASSIC_SCENIC_TRACKS) {
     const group = new THREE.Group();
     group.name = `Phase 4 ${id} roadside details`;
@@ -222,6 +224,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       new THREE.InstancedMesh(accentGeometry, accent, TOTAL),
       // Fourth layer: human-scale roadside props (billboards, guardrail ends, marked snowbanks).
       new THREE.InstancedMesh(detailGeometry, material(color.detail, detailGeometry), TOTAL)] as [Mesh, Mesh, Mesh, Mesh];
+    if (id === 'canyon') for (const rock of meshes.slice(0,3)) applyCanyonRockPatina(rock.material, sandstone);
     // Retain classic object names (including the former van and stand batches) for diagnostics.
     meshes[3].name = `${id} ${color.name}`;
     for (const mesh of meshes) {
@@ -344,6 +347,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       const [x,z] = route.point(distance);
       kit.group.position.set(-x, -(route.elevation?.(distance) ?? 0), -z);
       if (id === 'canyon') {
+        sandstone.value = canyonRockDetail(quality);
         canyonBridge.update(route,distance,kit.group.position);
         finishShelf.update(route,distance,kit.group.position);
         if(quality==='low')runoff.hide();else runoff.update(route,distance,kit.group.position);

@@ -14,3 +14,7 @@ blender -b --python-exit-code 1 -P assets-src/track-atlas-coastal/build-runtime-
 
 The file is terrain only. It does not replace the four station GLBs, the
 asphalt and guardrail meshes, physics, or the visual review checklist.
+
+### Lighthouse approach
+
+The rebuilt archive also contains eight editable banks around the lighthouse approach. The dry inland bluff eases down only across 1.340–1.700 km; its road shoulder and seaward bank retain their original height. The geometry is the same streamed mesh that the game uses.
