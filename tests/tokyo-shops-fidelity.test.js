@@ -15,6 +15,16 @@ function sightline(root, from, to) {
   return new Raycaster(origin, direction).intersectObject(root, true)[0]?.point;
 }
 
+test('the ramen storefront has a street-facing split noren above a recessed entrance', () => {
+  for (const name of ['shop_ramen', 'shop_ramen_lod1']) {
+    const storefront = scene.getObjectByName(name);
+    const cloth = sightline(storefront, [-.35, 2.10, 6], [-.35, 2.10, 0]);
+    assert.ok(cloth && cloth.z > 2.85, `${name} missing the projecting noren`);
+    const entry = sightline(storefront, [-.48, 1.42, 6], [-.48, 1.42, 0]);
+    assert.ok(entry && entry.z < 1.9, `${name} entrance stops at ${entry?.toArray()}`);
+  }
+});
+
 test('TOK-IZAKAYA-01 has a recessed room visible through the entry and lattice', () => {
   for (const name of ['shop_izakaya', 'shop_izakaya_lod1']) {
     const storefront = scene.getObjectByName(name);
@@ -77,7 +87,7 @@ test('izakaya keeps its grounded envelope, two draw batches and attribute budget
 
 const baseline = process.env.TOKYO_SHOPS_BASELINE;
 if (baseline) {
-  test('all six sibling models match their baseline geometry at both LODs', async () => {
+  test('the other five storefronts match their baseline geometry at both LODs', async () => {
     const { scene: original } = await parseGlb(readFileSync(baseline));
     original.updateMatrixWorld(true);
     const pieces = root => {
@@ -97,7 +107,7 @@ if (baseline) {
       return result;
     };
     for (const shop of original.children) {
-      if (shop.name.startsWith('shop_izakaya')) continue;
+      if (/^shop_(izakaya|ramen)/.test(shop.name)) continue;
       assert.deepEqual(pieces(scene.getObjectByName(shop.name)), pieces(shop), shop.name);
     }
   });

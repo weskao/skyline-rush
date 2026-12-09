@@ -15,8 +15,7 @@ RED = "a8352a"
 
 def _ramen_lanterns(piece, width):
     for side in (-1, 1):
-        paper_lantern(piece, at=(side * (width / 2 + .12), 0, 0), radius=.18, height=.5,
-                      paper="ffe0af")
+        paper_lantern(piece, at=(side * (width / 2 + .12), 0, 0), radius=.18, height=.5, glyphs=False)
 
 
 def _stools(piece, width, depth, count, height):
@@ -137,7 +136,7 @@ def oden_stand(piece, *, width=1.9, depth=1.15, stools=3, height=2.1):
     piece.mount("noren", (0, -depth / 2 - .02, height - .26), noren_curtain,
                 width=width - .3, drop=.6, leaves=3)
     piece.mount("lantern", (-width / 2 - .1, -depth / 2 - .08, height - .1), paper_lantern,
-                radius=.2, height=.52, round_=True, paper="f4a259", inscription="おでん")
+                radius=.2, height=.52, round_=True, inscription="おでん")
     potted_plant(piece, at=(width / 2 + .3, -depth / 2 - .1, 0), pot=.18, pot_height=.3, crown=.38, compact=True)
 
 

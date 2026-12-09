@@ -15,7 +15,6 @@ export type TokyoShop = Omit<TokyoPlacement, 'piece' | 'branch'> & { piece: Shop
 
 export const TOKYO_SHOP_ATTACHMENTS: Record<ShopPiece, readonly Attachment[]> = {
   shop_ramen: [
-    { species: 'noren', x: -2.3, y: 2.25, z: 2.93 },
     { species: 'lantern', x: -3.1, y: 2.45, z: 3.02 },
     { species: 'menu_board', x: 1.45, y: .02, z: 3.03, yaw: -.15 },
   ],

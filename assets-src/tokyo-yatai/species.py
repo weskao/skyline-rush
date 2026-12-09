@@ -10,7 +10,7 @@ Frame (kit convention, metres, Blender Z up): the front faces -Y (glTF +Z), widt
                  the wall is behind the unit, at +Y)
 
 Knobs / variant nodes (build.py names them):
-  paper_lantern(radius, height, band, lit, paper, inscription) paper_lantern, paper_lantern_round
+  paper_lantern(radius, height, band, inscription) paper_lantern, paper_lantern_round
   noren_curtain(width, drop, leaves, color, inscription) noren_curtain, noren_curtain_short
   vending_machine(units, width, height, ...)    vending_machine, vending_machine_wide
   ac_unit(width, height, pipe)                  ac_unit
@@ -27,7 +27,7 @@ from mathutils import Euler
 from kit_pieces import panel
 from lettering import glyph
 
-AMBER, VERMILION, CYAN = 2, 3, 1  # kit palette indices (kit_geometry.PALETTE order)
+AMBER, CYAN = 2, 1  # kit palette indices (kit_geometry.PALETTE order)
 PAPER = 6
 
 
@@ -35,8 +35,8 @@ def _two_sided(piece, corners, color, light=0):
     piece.add(corners + corners, [(0, 1, 2, 3), (7, 6, 5, 4)], color, light)
 
 
-def paper_lantern(piece, *, at=(0, 0, 0), radius=.2, height=.52, band="1c1a19", lit=VERMILION, glyphs=True, round_=False,
-                  paper=None, inscription=""):
+def paper_lantern(piece, *, at=(0, 0, 0), radius=.2, height=.52, band="1c1a19", glyphs=True, round_=False,
+                  inscription=""):
     """Chochin hung from its hook: ribbed paper barrel between two black caps. `round_` is the squat spherical one."""
     x, y, z = at
     top = z - .09
@@ -44,14 +44,14 @@ def paper_lantern(piece, *, at=(0, 0, 0), radius=.2, height=.52, band="1c1a19", 
     body = height * (.8 if round_ else 1)
     r = radius * (1.3 if round_ else 1)
     low = top - .03 - body
-    _ribbed_paper(piece, x, y, low, r, body, paper or "e0452b", PAPER if paper else lit, inscription, band)
-    if glyphs and not paper and not inscription:
+    _ribbed_paper(piece, x, y, low, r, body, inscription, band)
+    if glyphs and not inscription:
         for i, w in enumerate((.09, .12, .08)):
-            panel(piece, x, y - r - .004, low + body * (.68 - i * .2), w * r / .2, body * .13, -1, "f3e6c9", AMBER)
+            panel(piece, x, y - r - .004, low + body * (.68 - i * .2), w * r / .2, body * .13, -1, "2c201b")
     return low
 
 
-def _ribbed_paper(piece, x, y, low, radius, height, paper, light, inscription, band):
+def _ribbed_paper(piece, x, y, low, radius, height, inscription, band):
     # The shared octagonal shell includes the collars, the outer paper and the shoulder ribs.
     edge = .03 / height
     rings = ((-edge, .62), (0, .62), (.27, 1.02), (.75, 1.02), (1, .62), (1 + edge, .62))
@@ -64,7 +64,8 @@ def _ribbed_paper(piece, x, y, low, radius, height, paper, light, inscription, b
             faces.append(tuple(reversed(range(8))))
         if i == len(rings) - 2:
             faces.append(tuple(range(8, 16)))
-        piece.add(points, faces, band if collar else paper, 0 if collar else light)
+        paper = "f24533" if i == 2 else "d52e2b"
+        piece.add(points, faces, band if collar else paper, 0 if collar else PAPER)
 
     def surface(px, pz):
         t = (pz - low) / height

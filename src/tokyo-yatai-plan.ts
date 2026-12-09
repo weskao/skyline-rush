@@ -25,7 +25,7 @@ export interface YataiItem {
 }
 
 const SHOP_DRESSING = [
-  ['shop_ramen', 555, -1, 'noren'], ['shop_shutter', 579, 1, 'potted_plant'],
+  ['shop_shutter', 579, 1, 'potted_plant'],
   ['shop_soba', 4686, 1, 'menu_board'], ['arcade_canopy', 550, 1, 'lantern'],
   ['arcade_canopy', 804, -1, 'lantern', 'paper_lantern_round'],
   ['shop_shutter', 835, -1, 'potted_plant', 'potted_plant_tall'],
@@ -107,12 +107,13 @@ function buildPlan(): YataiItem[] {
     accept(groundedVendor({ ...plot, node, scale: [1, 1, 1] }), 2, true);
   }
 
-  // The canopy shelters each stall at the near edge of its side street, short of the parked vehicles farther in.
-  for (const [index, node] of (['yatai_ramen', 'yatai_oden'] as const).entries()) {
-    const { to, side } = TOKYO_SIDE_STREETS[index]!;
-    accept({ node, at: to - (index === 0 ? 2 : 4), lateral: side * 16.5, yaw: 0, height: -.12,
-      scale: [1, 1, 1], far: TOKYO_STALL_FAR[node]!, alley: true }, 3, true);
-  }
+  // The ramen counter faces the main street from the pavement beyond the first alley's kerb return.
+  const [ramenCorner, odenCorner] = TOKYO_SIDE_STREETS;
+  accept(groundedVendor({ node: 'yatai_ramen', at: ramenCorner.to + 8, lateral: ramenCorner.side * 20.8,
+    yaw: -ramenCorner.side * Math.PI / 2, scale: [1, 1, 1], far: TOKYO_STALL_FAR.yatai_ramen, alley: true }), 3, true);
+  // The second stall stays under the alley canopy, short of the parked vehicle.
+  accept({ node: 'yatai_oden', at: odenCorner.to - 4, lateral: odenCorner.side * 16.5, yaw: 0, height: -.12,
+    scale: [1, 1, 1], far: TOKYO_STALL_FAR.yatai_oden, alley: true }, 3, true);
 
   // Stalls along the pavement, alternating ramen and oden, with the small props that gather round them.
   let count = 0;

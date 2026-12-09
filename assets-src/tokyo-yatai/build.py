@@ -11,14 +11,14 @@ KIT = HERE.parent / "tokyo-afterdark"
 for folder in (HERE, KIT):
     sys.path.insert(0, str(folder))
 
-from kit_geometry import Piece, delivery_materials
+from kit_geometry import Piece, delivery_materials, srgb
 import species as sp
 
 BUILDERS = {
     "paper_lantern": sp.paper_lantern,
     "paper_lantern_round": lambda p: sp.paper_lantern(p, round_=True, radius=.24, height=.5),
     "paper_lantern_izakaya": lambda p: sp.paper_lantern(
-        p, radius=.194, height=.51, paper="f78b53", inscription="居酒屋"),
+        p, radius=.194, height=.51, inscription="居酒屋"),
     "noren_curtain": sp.noren_curtain,
     "noren_curtain_short": lambda p: sp.noren_curtain(p, width=1.0, drop=.55, leaves=2, color="6e2a2a"),
     "noren_curtain_izakaya": lambda p: sp.noren_curtain(
@@ -79,7 +79,7 @@ def build(blend=HERE / "tokyo-yatai.blend"):
     paper.use_backface_culling = True
     shader = surface_shader(paper)
     shader.inputs["Roughness"].default_value = .76
-    shader.inputs["Emission Color"].default_value = (1, 1, 1, 1)
+    shader.inputs["Emission Color"].default_value = (*srgb("ff765f"), 1)
     shader.inputs["Emission Strength"].default_value = 1.85
     palette.append(paper)
     output = bpy.data.collections.new("EXPORT")

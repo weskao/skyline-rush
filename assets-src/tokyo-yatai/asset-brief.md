@@ -9,10 +9,16 @@ SCALE      street scale, 1 unit = 1 m: stall 3.9 x 2.5 m footprint and 2.3 to 2.
            1.83 m, lantern 0.4 m, noren 1.9 m wide. Measured on the shipped GLB by `tests/tokyo-yatai-glb.test.js`.
 SILHOUETTE ramen: wide counter, deep red canopy with a hanging lantern row and a chimney; oden: shallower counter, flat
            awning, steam pot. Vending machines read by the lit front; lanterns by the swung round shapes.
-MATERIALS  four shared kit materials, no new texture or shader program: Street structure (painted timber and metal),
-           Amber fixtures (lamp glass), Cyan signage, Vermilion light (lantern paper).
-TARGET     glTF, meshopt, 4,500 triangles and 90,000 bytes budget (82,192 bytes, 3,514 triangles, 30 draws).
+MATERIALS  Street structure (painted timber and metal), Amber fixtures (lamp glass), Cyan signage,
+           Display glazing (oden cabinet) and Lantern paper.
+TARGET     glTF with meshopt within a 4,500 triangle and 90,000 byte budget (4,500 triangles, 77,172 bytes).
            Pipeline: `build.py` -> `tokyo-yatai.blend` -> `export-glb` -> `optimize-glb` -> `check-glb --promote`.
+
+## Red paper lanterns
+
+The ramen, oden, izakaya, and generic hanging lanterns share saturated red paper and red emission.
+The detailed shells use deeper red on the shoulders, dark collars and dark lettering where present.
+Procedural vendor lanterns match the detailed models' red paper and glow.
 
 ## Inferred (not shown by the references)
 
@@ -24,10 +30,10 @@ TARGET     glTF, meshopt, 4,500 triangles and 90,000 bytes budget (82,192 bytes,
 ## "Texture-based detail" is vertex colour
 
 The brief asked for texture-based detail on shared materials. The kit ships `textureMaxPx: 0`: detail is baked into corner
-colours (COLOR_0) on the four shared materials, as the other Tokyo kit pieces do, so no texture is fetched and no program is
+colours (COLOR_0) on shared materials, as the other Tokyo kit pieces do, so no texture is fetched and no program is
 added. Lamp materials are drawn unlit at runtime with `vertexColors` on so the baked shade survives.
 
-## Not covered
+## Low quality and collision
 
-Low tier loads no kit GLB (3d-asset-pipeline item 13), so Low shows no stalls. Props are non-solid dressing on the pavement
+Low uses procedural stalls without loading the vendor kit GLB. Props are non-solid dressing on the pavement
 (15.1 to 16.1 m from the centre line, outside the car's 11.05 m reach), like the streamed `vending` prop.

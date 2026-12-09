@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { Box3, Raycaster, Vector3 } from 'three';
 import { glbJson, parseGlb } from '../scripts/assets/check-glb.mjs';
 import { TOKYO_YATAI_MODEL } from '../src/tokyo-yatai-manifest.ts';
+import { tokyoVendorKit } from '../src/tokyo-yatai-procedural.ts';
 
 const shipped = new URL(`../public/${TOKYO_YATAI_MODEL.url}`, import.meta.url);
 const buffer = readFileSync(process.env.TOKYO_YATAI_FIDELITY_GLB || shipped);
@@ -59,12 +60,22 @@ test('the ramen cook can reach the burner deck behind the serving counter', () =
   assert.ok(deck && Math.abs(deck.point.y - .647) < .01, `burner deck is covered at ${deck?.point.y}`);
 });
 
-test('refined paper lanterns carry their colors through the shared glow material', () => {
-  const paper = name => scene.getObjectByName(name).getObjectsByProperty('isMesh', true)
-    .find(mesh => mesh.material.name === 'Lantern paper').geometry.attributes.color;
-  const ramen = paper('yatai_ramen_lantern'), izakaya = paper('paper_lantern_izakaya');
-  assert.ok(ramen.getY(0) > izakaya.getY(0));
-  assert.ok(izakaya.getX(0) > izakaya.getY(0));
+test('all detailed and fallback lanterns have red paper and emit red light', () => {
+  const stalls = ['yatai_ramen_lantern', 'yatai_oden_lantern'];
+  const detailed = [...stalls, 'paper_lantern_izakaya', 'paper_lantern', 'paper_lantern_round'];
+  for (const [kit, names] of [[scene, detailed], [tokyoVendorKit(), stalls]]) {
+    for (const name of names) {
+      const paper = kit.getObjectByName(name)?.getObjectsByProperty('isMesh', true)
+        .find(mesh => mesh.material.name === 'Lantern paper');
+      assert.ok(paper, `${name} is missing its paper surface`);
+      const colors = paper.geometry.getAttribute('color');
+      for (let i = 0; i < colors.count; i++) {
+        assert.ok(colors.getX(i) > 12 * Math.max(colors.getY(i), colors.getZ(i)), `${name} paper must be red`);
+      }
+      const { r, g, b } = paper.material.emissive;
+      assert.ok(r > 4 * Math.max(g, b) && paper.material.emissiveIntensity > 0, `${name} must emit red light`);
+    }
+  }
 });
 
 test('the two stalls retain their placement envelopes and original hanging pivots', () => {

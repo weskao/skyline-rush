@@ -128,12 +128,14 @@ def timber_front(piece, medium):
     face(.48, 1.34, .14, 2.22, EDGE)
     face(0, .266, 5.7, .062, EDGE)
     face(0, 4.56, 5.28, 1.62, FRAME)
-    face(0, 4.56, 5.02, 1.38, "bc8555", depth=-2.69, light=GLOW)
+    for x, tone in ((-1.674, "a16f48"), (0, "c18b55"), (1.674, "ab7950")):
+        face(x, 4.56, 5.02 / 3, 1.38, tone, depth=-2.69, light=GLOW)
     slats = 4 if medium else 10
     for i in range(slats):
         x = (i + .5) * 5.02 / slats - 2.51
         face(x, 4.56, .07, 1.4, TIMBER, depth=-2.71)
-    face(0, 4.01, 5.18, .08, EDGE, depth=-2.72)
+    for z in (4.01, 4.54, 5.19):
+        face(0, z, 5.18, .08, EDGE, depth=-2.72)
     if medium:
         for x in (1.04, 1.82, 2.60, 3.40):
             face(x, 1.58, .103, 1.58, EDGE, depth=-2.69)
