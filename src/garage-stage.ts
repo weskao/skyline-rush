@@ -11,7 +11,7 @@ import { garageFramedDistance } from './garage-camera.ts';
 import type { PaintPreset } from './appearance.ts';
 import { createGaragePaintSweep } from './garage-paint-shader.ts';
 import { applyCarReflections } from './car-reflections.ts';
-import { createGtDoorPreview, createRoadsterDoorPreview, stepDoorTravel } from './roadster-doors.ts';
+import { createGtDoorPreview, createRoadsterDoorPreview, createDoorTravelClock } from './roadster-doors.ts';
 import { previewTierInputs } from './garage-preview-tier.ts';
 
 /** Garage/Studio sun (bright) and moon (dim) lighting: a pre-tone-mapping gain on the whole preview. */
@@ -77,6 +77,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   const doorPreview = createRoadsterDoorPreview(), gtDoorPreview = createGtDoorPreview();
   let lastDoorModel:THREE.Object3D=car, previousGt=false;
   const fallbackDoors = [car.userData.body, car.getObjectByName('glass_canopy'), car.getObjectByName('Roadster painted canopy frame')] as THREE.Mesh[];
+  const doorMotion=createDoorTravelClock();
   let doorTravel=0, effectsVisible=true, displayedEffects=true;
   const platform = new THREE.Mesh(
     new THREE.CylinderGeometry(5.65, 5.65, 0.18, 64),
@@ -150,10 +151,10 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     const isGt=dressed?.userData.garageModel==='crimson-gt';
     if(model!==lastDoorModel) {
       (previousGt?gtDoorPreview:doorPreview).update(lastDoorModel,[],0);
-      doorTravel=0;lastDoorModel=model;previousGt=isGt;
+      doorMotion.reset();doorTravel=0;lastDoorModel=model;previousGt=isGt;
     }
     const supported=state.doorCar==='crimson-gt' ? isGt : (!dressed || dressed.userData.garageModel==='roadster2');
-    doorTravel=stepDoorTravel(doorTravel,supported&&!showroom&&!flying&&state.doorsOpen===true,dt,reducedMotion||flying||!supported||showroom);
+    doorTravel=doorMotion.update(supported&&!showroom&&!flying&&state.doorsOpen===true,time,reducedMotion||flying||!supported||showroom);
     const names=isGt?['body','glass_canopy','side_intake_l','side_intake_r']:['body','glass_canopy','rocker_l','rocker_r','Roadster painted canopy frame'];
     const doorMeshes=doorTravel===0 ? [] : dressed ? names.map(n=>dressed.getObjectByName(n))
       .filter((m):m is THREE.Mesh=>m instanceof THREE.Mesh) : fallbackDoors.filter(Boolean);

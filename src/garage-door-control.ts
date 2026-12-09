@@ -1,6 +1,6 @@
 /** Keep a Home landing preview mounted long enough to see the door close. */
 export function createGarageDoorControl(onRelease:()=>void,
-  later:(fn:()=>void)=>unknown = fn=>setTimeout(fn,800),
+  later:(fn:()=>void)=>unknown = fn=>setTimeout(fn,1050),
   cancel:(job:unknown)=>void = job=>clearTimeout(job as ReturnType<typeof setTimeout>),
 ){
   let car:string|undefined,allowed=false,open=false,homeStage=false,release:unknown;

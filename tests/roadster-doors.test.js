@@ -99,3 +99,18 @@ for(const suffix of ['','-low'])test(`authored ${suffix?'Low':'High'} keeps the 
   assert.equal(detail.visible,true);
  }finally{preview.dispose();}
 });
+
+test('door preview advances in elapsed seconds at low frame rates without jumping on mount',async()=>{
+ const {createDoorTravelClock}=await import('../src/roadster-doors.ts');
+ const motion=createDoorTravelClock();
+ assert.equal(motion.update(true,42,false),0,'the first displayed frame after a slow model warmup starts closed');
+ assert.ok(motion.update(true,42.25,false)>.25);
+ assert.ok(motion.update(true,42.65,false)>.7,'elapsed time is not limited to the 50 ms orbit frame step');
+ assert.equal(motion.update(true,42.95,false),1);
+ assert.equal(motion.update(false,43.08,false),1,'reverse from the displayed position');
+ assert.ok(motion.update(false,43.4,false)<.6);
+ assert.equal(motion.update(false,43.8,false),0);
+ assert.equal(motion.update(true,44,true),1,'reduce motion still moves instantly');
+ motion.reset();
+ assert.equal(motion.update(true,52,false),0);
+});

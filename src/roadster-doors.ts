@@ -68,6 +68,20 @@ export function stepDoorTravel(current:number, open:boolean, dt:number, reduce:b
   return reduce ? +open : T.MathUtils.clamp(current+(open?1:-1)*Math.max(0,dt)/(open?.85:.68),0,1);
 }
 
+/** Use presentation seconds, not the frame cap of the surrounding camera orbit. */
+export function createDoorTravelClock() {
+  let time: number | undefined, requested: boolean | undefined, travel=0;
+  return {
+    update(open:boolean, now:number, reduce:boolean) {
+      const dt=time!==undefined&&requested===open?now-time:0;
+      time=now; requested=open;
+      travel=stepDoorTravel(travel,open,dt,reduce);
+      return travel;
+    },
+    reset(){time=undefined;requested=undefined;travel=0;},
+  };
+}
+
 /** A short outward release, then an up-and-forward motion around the A-pillar / windshield edge. */
 function doorPose(side:number, amount:number, fit:DoorFit) {
   const release=ease(amount,0,.34),lift=ease(amount,.12,1);
