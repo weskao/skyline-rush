@@ -4,20 +4,20 @@
 
 不含東京夜行、海岸公路、霓虹都會、天際螺旋。圖板只存在文件，不進遊戲資產包。
 
-| 賽道 | 遊戲主線 | 建模清單 |
-| --- | ---: | --- |
-| 峽谷天橋 | 10.000 km | [逐段清單](canyon/TODO.md) |
-| 極光山道 | 10.000 km | [逐段清單](aurora/TODO.md) |
-| 台北古都 | 10.000 km | [逐段清單](taipei/TODO.md) |
-| 山岳鐵道 | 10.000 km | [逐段清單](alpine/TODO.md) |
-| 海岸天際 | 10.000 km | [逐段清單](coastal/TODO.md) |
-| 星際軌道 | 10.000 km | [逐段清單](cosmic/TODO.md) |
-| 沙暴裂谷 | 13.949 km | [逐段清單](dune-tempest/TODO.md) |
-| 雨林失落神殿 | 12.562 km | [逐段清單](monsoon-ruins/TODO.md) |
-| 浮空群島 | 16.462 km | [逐段清單](skyfall-archipelago/TODO.md) |
-| 熔火天脊 | 15.963 km | [逐段清單](volcanic-crown/TODO.md) |
-| 霓虹暴雨都市 | 14.458 km | [逐段清單](stormline-megacity/TODO.md) |
-| 極地冰原峽谷 | 13.799 km | [逐段清單](frostbite-canyon/TODO.md) |
+| 賽道 | 遊戲主線 | 建模清單 | Blender 全線校對檔 |
+| --- | ---: | --- | --- |
+| 峽谷天橋 | 10.000 km | [逐段清單](canyon/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-canyon/canyon-route-layout.blend) |
+| 極光山道 | 10.000 km | [逐段清單](aurora/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-aurora/aurora-route-layout.blend) |
+| 台北古都 | 10.000 km | [逐段清單](taipei/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-taipei/taipei-route-layout.blend) |
+| 山岳鐵道 | 10.000 km | [逐段清單](alpine/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-alpine/alpine-route-layout.blend) |
+| 海岸天際 | 10.000 km | [逐段清單](coastal/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-coastal/coastal-route-layout.blend) |
+| 星際軌道 | 10.000 km | [逐段清單](cosmic/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-cosmic/cosmic-route-layout.blend) |
+| 沙暴裂谷 | 13.949 km | [逐段清單](dune-tempest/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-dune-tempest/dune-tempest-route-layout.blend) |
+| 雨林失落神殿 | 12.562 km | [逐段清單](monsoon-ruins/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-ruins-route-layout.blend) |
+| 浮空群島 | 16.462 km | [逐段清單](skyfall-archipelago/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-archipelago-route-layout.blend) |
+| 熔火天脊 | 15.963 km | [逐段清單](volcanic-crown/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-route-layout.blend) |
+| 霓虹暴雨都市 | 14.458 km | [逐段清單](stormline-megacity/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-stormline-megacity/stormline-megacity-route-layout.blend) |
+| 極地冰原峽谷 | 13.799 km | [逐段清單](frostbite-canyon/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-canyon-route-layout.blend) |
 
 ## Blender 全線校對檔
 
