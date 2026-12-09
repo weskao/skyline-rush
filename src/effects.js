@@ -18,7 +18,7 @@ import { createParticlePool } from './effects-particle-pool.js';
 import { blue, bonusStyles, gas, gold, mist, orange, pickupColors, purple, ringColors } from './effects-palette.ts';
 
 // These finite routes have a verified near-camera pickup absorption occlusion.
-const CHASE_CLEAR_PICKUPS = new Set(['canyon','aurora','alpine','cosmic']);
+const CHASE_CLEAR_PICKUPS = new Set(['canyon','aurora','alpine','cosmic','coastal']);
 
 const COUNT = 480, flatShadow = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
 export const RING_POOL_CAPACITY = 48; // densest 900 m view of one colour: 18 with trains and rows (tests/ring-rows.test.js)
