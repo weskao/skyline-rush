@@ -24,15 +24,17 @@ STATIONS = [
     (.15, .880, .945, .955, .990, .970, 1.16, .79, 1.14, .32, 1.05, .22),
     (.80, .900, .910, .960, .975, .990, 1.17, .81, 1.15, .33, 1.06, .22),
     (1.30, .930, .760, 1.00, .860, 1.17, 1.19, .85, 1.17, .34, 1.07, .22),
-    (1.80, .950, .660, .990, .900, 1.10, 1.16, .87, 1.14, .36, 1.04, .26),
-    (2.20, .950, .620, .985, .930, 1.04, 1.09, .89, 1.07, .38, .98, .28),
-    (2.37, .950, .610, .980, .940, 1.00, 1.04, .90, 1.03, .40, .95, .30),
+    (1.80, .985, .660, 1.000, .900, 1.10, 1.16, .87, 1.14, .36, 1.04, .26),
+    (2.20, 1.020, .620, 1.025, .930, 1.045, 1.09, .89, 1.07, .38, .98, .28),
+    (2.37, 1.020, .610, 1.025, .940, 1.035, 1.04, .90, 1.03, .40, .95, .30),
 ]
 # Glass roof line (z, roof half-width, roof y) from the windshield foot to the end of the rear glass between the
 # sails. The windshield foot is the narrow straight edge of photo 11; the peak 1.305 (the it6 contract height) sits
 # over the doors' rear, as in photo 14, and the roof then falls straight to the tail along the sail ridges.
+# Photo 01: behind the glass the deck is flat and level with the sail ends (y 1.02), so the stowed wing blade
+# lies on it as the full-width ducktail; the glass runs out to the deck at z 2.20.
 ROOF = [(-.95, .55, .895), (-.55, .60, 1.10), (.15, .62, 1.27), (.80, .62, 1.305), (1.30, .58, 1.15),
-        (1.80, .52, 1.04), (2.20, .50, .995)]
+        (1.80, .52, 1.04), (2.20, .50, 1.022)]
 STATION_SUB = 4
 BULGE = .012          # mid-side bulge: the flanks are not flat sheet (photos 14, 15)
 SEAT = .006           # canopy base sunk below the hood-edge line, so no gap shows at the seam
@@ -89,11 +91,13 @@ def skin(z0, z1, top, side):
         if not z0 <= r[0] <= z1:
             continue
         by, ly, y1 = r[11], r[9], top(r[0])
-        ys = [by + .004] + ([ly] if by + .004 < ly < y1 else []) + [y1]
-        while len(ys) < 3:
-            ys.insert(1, (ys[0] + ys[-1]) / 2)
-        outer = [(side * (side_x(r, y) + SKIN), y, r[0]) for y in ys[:3]]
-        inner = [(side * (side_x(r, y) - .02), y, r[0]) for y in reversed(ys[:3])]
+        mid = (r[7] + ly) / 2   # the flank bulge (_half): a skin reaching past it must bend there, or paint pokes through
+        ys = [by + .004] + [y for y in (ly, mid) if by + .004 < y < y1] + [y1]
+        while len(ys) < 4:      # same point count on every ring: split the widest gap
+            k = max(range(len(ys) - 1), key=lambda i: ys[i + 1] - ys[i])
+            ys.insert(k + 1, (ys[k] + ys[k + 1]) / 2)
+        outer = [(side * (side_x(r, y) + SKIN), y, r[0]) for y in ys]
+        inner = [(side * (side_x(r, y) - .02), y, r[0]) for y in reversed(ys)]
         rings.append(outer + inner)
     return loft(rings, close=True)
 
@@ -101,7 +105,7 @@ def skin(z0, z1, top, side):
 def lower_skins(side):
     """Photo 14/03/05: black sill rising toward the rear arch, black rear corner pod, black front corner."""
     sill = skin(-.86, .93, lambda z: .34 + (z + .86) / 1.79 * .12, side)
-    rear = skin(1.91, 2.37, lambda z: .58 + (z - 1.91) / .46 * .06, side)
+    rear = skin(1.91, 2.37, lambda z: .70 + (z - 1.91) / .46 * .16, side)   # photo 02: pod edge rises to the tail
     front = skin(-2.48, -1.84, lambda z: .36, side)
     return merge(sill, rear, front)
 

@@ -103,20 +103,105 @@ def front_parts():
     return merge(lamps, blade), merge(pockets, fascia), splitter
 
 
+ZR = 2.37                            # the body's tail face
+WING_REST_DROP = .05                 # blade meshes sit this far under the wing pivot: stowed, it lies on the deck (y 1.02)
+RECESS = (.875, .14, .715, 2.22)     # lower rear cell box cut into the tail: half-width, y bottom, y top, back wall z
+
+
+def _xy_prism(poly, z0, z1):
+    return extrude([(x, y, z0) for x, y in poly], (0, 0, z1 - z0))
+
+
+def _mirror(poly):
+    """Right-half outline (x >= 0, listed top to bottom) closed across the centreline."""
+    return [(-x, y) for x, y in reversed(poly)] + list(poly)
+
+
+def _yz_bar(profile, x0, x1):
+    """A bar across the car whose side profile is [(y, z), ...]."""
+    return loft([[(x, y, z) for y, z in profile] for x in (x0, x1)], close=True)
+
+
+def plate_text(text, centre, height, depth):
+    """Embossed plate lettering (photos 01, 06: RDSTR), Blender's built-in font, triangulated."""
+    import bmesh
+    cu = bpy.data.curves.new("plate_text", "FONT")
+    cu.body, cu.size, cu.extrude, cu.resolution_u = text, height, depth / 2, 2
+    cu.align_x, cu.align_y = "CENTER", "CENTER"
+    ob = bpy.data.objects.new("plate_text", cu)
+    bpy.context.scene.collection.objects.link(ob)
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    cx, cy, cz = centre
+    # Viewed from behind (looking toward -z) the reader's right is +x: font x maps straight to car x, condensed
+    # to the photo's tall letters.
+    verts = [(cx + v.co.x * .72, cy + v.co.y, cz + depth / 2 + v.co.z) for v in bm.verts]
+    faces = [tuple(v.index for v in f.verts) for f in bm.faces]
+    bm.free()
+    bpy.data.objects.remove(ob)
+    bpy.data.curves.remove(cu)
+    bpy.data.meshes.remove(me)
+    return verts, faces
+
+
+def cut_tail_recess(body, c, material):
+    """The lower rear is a deep open cell box (photos 01, 06, 13), not a wall: cut it out of the body."""
+    hx, y0, y1, zb = RECESS
+    cutter = part("recess_cutter", c, *_xy_prism([(-hx, y0 - .2), (hx, y0 - .2), (hx, y1), (-hx, y1)], zb, ZR + .3), material)
+    mod = body.modifiers.new("recess", "BOOLEAN")
+    mod.operation, mod.solver, mod.object = "DIFFERENCE", "EXACT", cutter
+    with bpy.context.temp_override(object=body, active_object=body):
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+    mesh = cutter.data
+    bpy.data.objects.remove(cutter)
+    bpy.data.meshes.remove(mesh)
+
+
 def rear_parts():
-    """Photos 01/02/06: a ducktail lip over a black slot carrying one thin full-width red bar, a white sculpted
-    plate panel, then a full-width black lower box (nozzles in its top) over vertical diffuser strakes."""
-    zr = 2.37
-    lip = extrude([(-1.0, .975, zr - .08), (1.0, .975, zr - .08), (1.0, .975, zr + .06), (-1.0, .975, zr + .06)], (0, .02, 0))
-    light = extrude([(-.97, .918, zr + .004), (.97, .918, zr + .004), (.97, .934, zr + .004), (-.97, .934, zr + .004)], (0, 0, .012))
-    slot = extrude([(-1.01, .885, zr), (1.01, .885, zr), (1.01, .975, zr), (-1.01, .975, zr)], (0, 0, .008))
-    plate = [(-.64, .76), (-.56, .725), (.56, .725), (.64, .76), (.58, .855), (-.58, .855)]
-    panel = extrude([(x, y, zr) for x, y in plate], (0, 0, .008))
-    box = extrude([(-1.02, .14, zr - .06), (1.02, .14, zr - .06), (1.02, .715, zr - .06), (-1.02, .715, zr - .06)], (0, 0, .07))
-    deck = extrude([(-.95, .12, 2.12), (.95, .12, 2.12), (.95, .14, 2.44), (-.95, .14, 2.44)], (0, .02, 0))
-    fins = [extrude([(x - .012, .14, 2.22), (x + .012, .14, 2.22), (x + .012, .14, 2.44), (x - .012, .14, 2.44)], (0, .15, 0))
-            for x in (-.82, -.42, 0, .42, .82)]
-    return merge(lip, panel), light, slot, merge(box, deck, *fins)
+    """Photos 01/02/04/06/13, top to bottom on the tail face:
+    stowed wing blade = full-width ducktail (built with the wing) | recessed black light band, one thin red bar |
+    white bar | white lens-shaped plate pod with the RDSTR plate | carbon shelf | carbon port bar carrying the four
+    bronze nozzles | four deep fan cells between carbon webs, over the diffuser floor | carbon corner pods whose top
+    edge climbs diagonally to the white bar, a red marker on each side."""
+    hx, y0, y1, zb = RECESS
+    band = _xy_prism([(-.95, 1.022), (.95, 1.022), (.90, .905), (-.90, .905)], ZR - .002, ZR + .004)
+    light = merge(_xy_prism([(-.88, .978), (.88, .978), (.88, .966), (-.88, .966)], ZR + .004, ZR + .008),
+                  *[extrude([(s * side_x(row_at(z), y) + s * .009, y, z) for y, z in ((.80, 2.20), (.826, 2.33), (.836, 2.33), (.81, 2.20))],
+                            (s * .003, 0, 0)) for s in (-1, 1)])
+    bar = _yz_bar([(.905, ZR - .01), (.905, ZR + .036), (.888, ZR + .044), (.862, ZR + .03), (.862, ZR - .01)], -.97, .97)
+    # Lens pod: a stadium x +-.66, y .735-.850 with half-ellipse ends, standing .025 proud.
+    yc, ry = .7925, .0575
+    ends = [(.60 + .06 * math.cos(a), yc + ry * math.sin(a)) for a in [math.pi / 2 - math.pi * k / 8 for k in range(9)]]
+    pod = _xy_prism(_mirror(ends), ZR - .005, ZR + .025)
+    plate = _xy_prism([(-.15, .858), (.15, .858), (.15, .726), (-.15, .726)], ZR + .02, ZR + .03)
+    letters = plate_text("RDSTR", (0, .792, ZR + .03), .095, .003)
+    shelf = _xy_prism([(-.985, .727), (.985, .727), (.985, .712), (-.985, .712)], ZR - .06, ZR + .06)
+    port_bar = _xy_prism([(-hx, y1), (hx, y1), (hx, .58), (-hx, .58)], zb, ZR + .03)
+    webs = [_yz_bar([(.58, zb), (.58, ZR + .03), (.30, ZR + .07), (.14, ZR + .07), (.14, zb)], x - .015, x + .015)
+            for x in (-hx + .015, -.43, 0, .43, hx - .015)]
+    floor = extrude([(-.95, .12, 2.0), (.95, .12, 2.0), (.95, .14, ZR + .07), (-.95, .14, ZR + .07)], (0, .02, 0))
+    back = _xy_prism([(-hx, y1), (hx, y1), (hx, y0), (-hx, y0)], zb - .01, zb + .004)
+    cap = [(.86, .725), (.97, .862), (1.04, .86), (1.05, .65), (1.03, .40), (.95, .30), (.86, .30)]
+    caps = merge(*[_xy_prism([(s * x, y) for x, y in (cap if s > 0 else cap[::-1])], ZR - .002, ZR + .004) for s in (-1, 1)])
+    # Ducted fans deep in each cell (photo 01): shroud ring, five blades, hub.
+    shrouds, blades = [], []
+    for x in (-.645, -.215, .215, .645):
+        c0 = (x, .36, zb + .004)
+        shrouds.append(cylinder(c0, (x, .36, zb + .07), .175, .175, 24, cap=False))
+        blades.append(cylinder(c0, (x, .36, zb + .06), .05, .05, 12))
+        for k in range(5):
+            a = 2 * math.pi * k / 5
+            u, v = math.cos(a), math.sin(a)
+            blades.append(extrude([(x + u * .05 - v * .03, .36 + v * .05 + u * .03, zb + .02),
+                                   (x + u * .17 - v * .045, .36 + v * .17 + u * .045, zb + .02),
+                                   (x + u * .17 + v * .02, .36 + v * .17 - u * .02, zb + .045),
+                                   (x + u * .05 + v * .02, .36 + v * .05 - u * .02, zb + .045)], (0, 0, .006)))
+    paint = merge(bar, pod, plate, letters)
+    carbon = merge(shelf, port_bar, *webs, floor, caps, *shrouds)
+    trim = merge(band, back, *blades)   # near-black fans: the photos' cells read dark
+    return paint, light, trim, carbon
 
 
 def build_car(c, mats):
@@ -126,6 +211,7 @@ def build_car(c, mats):
 
     body = part("body", c, *body_verts(), P)
     cut_arches(body, c, P)
+    cut_tail_recess(body, c, P)
     body.data.set_sharp_from_angle(angle=CREASE)
     made.append(body)
     glass, roof = canopy_verts()
@@ -149,16 +235,18 @@ def build_car(c, mats):
     # Active wing: wing > wing_blade > (aerofoil, wing_tip_r, wing_tip_l); wing > wing_rams, swan necks.
     wing = node("wing", c, pos=WING_POS)
     blade = node("wing_blade", c, pos=(0, 0, -HINGE), parent=wing)
-    main = [(-.80, 0, 0.0), (.80, 0, 0.0), (.80, 0, .42), (-.80, 0, .42)]
+    # Photo 01: stowed, the blade and its tips are the deck's full-width ducktail, .05 m past the tail face.
+    d = -WING_REST_DROP
+    main = [(-.80, d, 0.0), (.80, d, 0.0), (.80, d, .37), (-.80, d, .37)]
     part("wing_aerofoil", c, *extrude(main, (0, .04, 0)), P, blade)
-    tip = [(0, 0, .22), (.30, 0, .20), (.30, 0, -.06), (0, 0, -.20)]
+    tip = [(0, d, .17), (.20, d, .17), (.20, d, -.12), (0, d, -.20)]
     tip_geo = extrude(tip, (0, .04, 0))
     part("wing_tip_r_mesh", c, *tip_geo, P, node("wing_tip_r", c, pos=(.80, 0, HINGE), parent=blade))
     # Mirrored tip: node scale x = -1, exactly like the procedural tip (the rig copies this scale).
     part("wing_tip_l_mesh", c, *tip_geo, P, node("wing_tip_l", c, pos=(-.80, 0, HINGE), parent=blade, scale=(-1, 1, 1)))
     swan = []
     for side in (-1, 1):
-        pts = [(side * x, y, z) for x, y, z in [(.42, 0, -.18), (.42, -.06, -.12), (.42, -.16, -.14), (.42, -.30, -.18)]]
+        pts = [(side * x, y - WING_REST_DROP, z) for x, y, z in [(.42, 0, -.18), (.42, -.06, -.12), (.42, -.16, -.14), (.42, -.25, -.18)]]
         for a, b in zip(pts, pts[1:]):
             swan.append(cylinder(a, b, .022, .022, 6, cap=False))
     part("wing_swan_necks", c, *merge(*swan), G["roadster_carbon"], wing)
@@ -173,13 +261,13 @@ def build_car(c, mats):
         made.append(part("rocker_" + ("l" if side < 0 else "r"), c, *lower_skins(side), G["roadster_carbon"]))
     lamps, pockets, splitter = front_parts()
     made.append(part("splitter", c, *splitter, G["roadster_carbon"]))
-    tail_paint, light, band, diffuser = rear_parts()
+    tail_paint, light, tail_trim, diffuser = rear_parts()
     made.append(part("tail_panels", c, *tail_paint, P))
     made.append(part("diffuser", c, *diffuser, G["roadster_carbon"]))
     made.append(part("headlamp", c, *lamps, G["roadster_lamp"]))
     made.append(part("tail_light", c, *light, G["roadster_light"]))
-    made.append(part("lamp_pockets", c, *merge(pockets, band), G["roadster_trim"]))
-    made.append(part("wing_bay", c, *extrude([(-.61, .955, 2.20), (.61, .955, 2.20), (.61, .955, 2.37), (-.61, .955, 2.37)], (0, .04, 0)), G["roadster_trim"]))
+    made.append(part("lamp_pockets", c, *merge(pockets, tail_trim), G["roadster_trim"]))
+    made.append(part("wing_bay", c, *extrude([(-.61, 1.021, 2.05), (.61, 1.021, 2.05), (.61, 1.021, 2.36), (-.61, 1.021, 2.36)], (0, .006, 0)), G["roadster_trim"]))
 
     # Lift thrusters: frustum, top radius .18 / bottom .22, height .2, centred at y .3 (effects.js LIFT_PORTS).
     for i, (x, z) in enumerate(LIFT_PORTS, 1):

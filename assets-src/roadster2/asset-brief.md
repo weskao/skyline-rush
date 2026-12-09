@@ -81,6 +81,7 @@ Target (working values): IoU >= 0.90, band widths within 5 %. **Not met; see the
 | it5 | roof peak +5 mm (back inside the -3 % height bound), splitter closed up to the nose, canopy base sunk below the body surface (closed a see-through gap) | 0.792 | 0.867 | 0.854 | 0.818 |
 | it6 art pass | body/canopy resampled (Catmull-Rom clamped to each span, no overshoot: stations and bounds unchanged), finned diffuser and lamp pockets, rocker -> low sill strip at x 1.17 | **0.791** | **0.860** | **0.925** | **0.828** |
 | it7 reference rebuild (2026-12-10) | new faceted body (`build/roadster_body.py`): hood raised to sit just under the fender crests (the old .28 m dish is gone), trapezoid hood, wedge profile, roof peak 1.305 over the door rear, sail ridges with recessed rear glass; boolean wheel arches with black liners; six-spoke wheels; triangular lamps + full-width light blade + carbon band; ducktail lip, thin red bar, white plate panel, full-width black lower box with ring nozzles; satin pearl paint, smoked glass, black lower skins | not re-scored | | | |
+| it8 rear rebuild (2026-12-10) | photos 01/02/04/06/13: deck behind the glass raised level with the sail ends (y 1.02), the stowed wing blade (meshes .05 under the pivot, tips to x 1.00) lies on it as the full-width ducktail; recessed black light band with one red bar; white bar; lens-shaped plate pod with an embossed RDSTR plate; carbon shelf; deep lower cell box cut from the body (boolean, x .875, y .14-.715, back wall z 2.22) with a carbon port bar holding the four nozzles, five webs and four dark ducted fans; carbon corner caps and side pods whose top climbs from y .70 at the arch to .86 at the tail, a red marker on each | not re-scored | | | |
 
 Stopped after it3 + one fix-up pass: front, rear and rear quarter stopped improving at it2 (|delta| < 0.005),
 side moved +0.02 at it3, and what remains in the side view is contract-forced (below).
@@ -113,7 +114,8 @@ Final band widths (render minus reference, top to bottom, percent of reference w
 
 - it7 resolved: six-spoke wheels; boolean-cut arches (radius .49) with black well liners; light blade and plate
   panel as geometry. Body creases sit at 30 deg and over, flank folds at 25 deg and under (sharp split 27 deg).
-- Omitted by choice: maker branding and the plate lettering.
+- it8 resolved: plate lettering (RDSTR, embossed in paint), the rear cell box and fans, the flush stowed wing.
+- Omitted by choice: maker branding.
 - it6 resolved: door cuts, sill line and hood seams are baked into the normal map from boolean grooves on the
   body HIGH copy (`bake.py` GROOVES); lamp pockets are trim frames behind the lights; the diffuser is a deck plate
   over seven fins; the rocker is a low sill strip at x 1.17 (no longer coplanar). Still open: light blade and
@@ -152,7 +154,7 @@ them. Both write datablocks only (`bpy.data.libraries.write`, uncompressed), so 
 no UI state and no home directory. Texture paths are relative (`//textures/...`). The baked PNGs
 rebuild byte-identically; the `.blend` does not, because Blender writes memory addresses into it.
 
-Validation (it7 master): 7,858 triangles high, 5,316 low; GLB 1,450,860 bytes; check-glb PASS both LODs;
+Validation (it8 master): 9,266 triangles high, 6,292 low; GLB 1,461,140 bytes; check-glb PASS both LODs;
 earlier it6 notes: every mesh UV'd. A raw export through `scripts/assets/export_glb.py` holds only the 64
 shipping nodes (43 meshes), the nine `roadster_*` materials, and the two atlas images, used only
 in the normalTexture and occlusionTexture slots. It contains no cameras, lights or bake helpers.
