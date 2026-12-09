@@ -66,3 +66,13 @@ Medium/High-quality approaches, and no additional collision. Low omits them.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runtime-runoff.py
 ```
+
+## Outer finish shelf
+`canyon-runtime-finish-shelf.blend` exports the 1,780-triangle sandstone
+surface below the right curb to 10.220 km. The stream adds one opaque batch
+only near the finish approach and keeps all vertices more than 13 m from
+the racing centreline.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runtime-finish-shelf.py
+```

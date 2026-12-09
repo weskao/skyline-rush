@@ -4,7 +4,7 @@ import type { RoadSampler } from './stormline-scenery.ts';
 const CITY_FLOOR = -.25; // same vertical datum as the measured race scene's ground mesh
 const FIRST = 132, SPACING = 270, HALF_YARD = 46;
 const STEEL = 0x6b828f, EDGE = 0x9caab6, FOOT = 0x606878, DARK = 0x253846, AMBER = 0xb38949;
-const CABLE = 0x394653;
+const CABLE = 0x394653, PORCELAIN = 0xb6c6c0, BRONZE = 0xbea66f;
 type Point = readonly [x: number, y: number, z: number];
 type Part = { matrix: THREE.Matrix4; color: number };
 
@@ -67,13 +67,15 @@ export function stormlineSubstationParts(edgeId: string, cells: readonly number[
       box([-2,.22,z],[5.7,.44,9.6],FOOT);
       box([-2,2.65,z],[4.8,4.45,7.8],DARK);
       for (let k = -3; k <= 3; k++) box([.6,2.45,z+k*.9],[.52,3.48,.29],STEEL,k % 2 === 0);
-      box([.75,4.2,z],[.3,.35,1.65],AMBER);
+      box([.75,4.2,z],[.30,.44,1.65],AMBER);
+      for(const end of [-.92,.92]) box([.74,4.2,z+end],[.35,.54,.18],STEEL,true);
       for (const column of [-2.2,2.2]) {
         box([-3,5.8,z+column],[.29,2.4,.29],EDGE);
         for (let i = 0; i < 5; i++) {
           const width = .98-i*.11;
-          box([-3,5.1+i*.32,z+column],[width,.16,width],DARK,i >= 3);
+          box([-3,5.1+i*.32,z+column],[width,.16,width],i%2===0?PORCELAIN:EDGE,i >= 3);
         }
+        box([-3,6.98,z+column],[.48,.22,.48],BRONZE,true);
       }
     }
 

@@ -42,3 +42,20 @@ test('Stormline flood-street has a single opaque bank-and-water batch beyond the
   }finally{race.dispose();}
   assert.equal(scene.children.length,0);
 });
+
+test('the two Stormline waterline ends have an opaque throat under a raised concrete header',()=>{
+  const scene=new THREE.Scene(),race=createStormlineRaceScene(scene);
+  try{
+    race.update(2450,2,false,'medium');
+    const g=race.group.getObjectByName('Stormline floodway · banks and water').geometry;
+    const p=g.getAttribute('position'),flow=g.getAttribute('stormlineFloodFlow');
+    const ranges=g.userData.floodMouths;
+    assert.equal(ranges?.length,2);
+    for(const {from,to,depth} of ranges){
+      const heights=Array.from({length:to-from},(_,i)=>p.getY(from+i));
+      assert.ok(Math.min(...heights)<.02&&Math.max(...heights)>2.7);
+      assert.ok(depth>1.1,'the open gate has a recessed inner throat');
+      for(let i=from;i<to;i++)assert.equal(flow.getX(i),0,'the concrete return is never animated as water');
+    }
+  }finally{race.dispose();}
+});

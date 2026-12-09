@@ -92,7 +92,7 @@ function poseAt(s, altitude, branch, lane=0) {
     }
   }
 }
-const roadLabels=/^(classic-road|race-road|physical-road|basalt-road-foundation|canyon-terrain|Canyon (?:broken bridge structure|layered sandstone escarpment|hairpin runoff outlets)|city-floor|Dune road|Dune sand terrain|monsoon-course|monsoon-jungle-river-valley-terrain|Skyfall .*(playable road|island terraces)|stormline:road:|(?:right|left)-terrain|(?:alpine|coastal) sculpted .* terrain)/;
+const roadLabels=/^(classic-road|race-road|physical-road|basalt-road-foundation|canyon-terrain|Canyon (?:broken bridge structure|layered sandstone escarpment|hairpin runoff outlets|finish · outer shelf)|city-floor|Dune road|Dune sand terrain|monsoon-course|monsoon-jungle-river-valley-terrain|Skyfall .*(playable road|island terraces)|stormline:road:|(?:right|left)-terrain|(?:alpine|coastal) sculpted .* terrain)/;
 function wheelIntrusions() {
   const player=graph?.children.find(node=>node.userData.body&&node.userData.wheels);
   const authored=graph?.getObjectByName('World Tour authored scenery');
@@ -308,6 +308,39 @@ window.atlasDriveDune=async(quality)=>{
     if(frames%6===0)await new Promise(r=>setTimeout(r,10));
   }
   return {frames,crossed,exited,peakSpeed,problems,rejections:race.course.rejections,checkpoint:car.travel.nextCheckpoint};
+};
+// Follow real Canyon physics from a known approach, rather than teleporting
+// the car through the gap. The solo replay isolates scene depth from traffic.
+window.atlasDriveCanyon=async quality=>{
+  prepareRace('canyon',quality);
+  const gap=race.sections.find(s=>s.type==='gap'),car=race.player;
+  race.traffic.length=0;race.rivals.length=0;
+  Object.assign(car,{distance:gap.from-220,speed:69,x:0});
+  world.resetRaceCamera();
+  let frames=0, crossed=false, exited=false, peakSpeed=0, minGapAltitude=Infinity, maxMissing=0;
+  const problems=[];
+  for(let i=0;i<700&&car.distance<gap.to+145&&!car.recovery;i++){
+    const fly=car.distance>=gap.from-70&&car.distance<gap.to+12;
+    const input={throttle:true,fly};
+    stepRace(race,input,1/60);
+    const inGap=car.distance>=gap.from&&car.distance<gap.to;
+    crossed ||= inGap;exited ||= crossed&&car.distance>=gap.to;
+    if(inGap)minGapAltitude=Math.min(minGapAltitude,car.altitude);
+    peakSpeed=Math.max(peakSpeed,car.speed);
+    if(i%5!==0)continue;
+    if(!world.render(race,5/60,race.elapsed,input)){problems.push({distance:car.distance,reason:'no gameplay frame'});continue;}
+    if(car.distance<gap.from-85||car.distance>gap.to+105)continue;
+    const avatar=graph?.children.find(o=>o.userData.body&&o.userData.wheels);
+    const coverage=withoutRaceTraffic(graph,()=>measureAvatarCoverage(activeComposer,graph,avatar));
+    const fraction=coverage.expected?coverage.missing/coverage.expected:1;
+    const projection=world.inspectShowcase()[0];
+    if(!projection.visible||Math.abs(projection.x)>=1||Math.abs(projection.y)>=1||Math.abs(projection.z)>=1||fraction>.12)
+      problems.push({distance:car.distance,coverage,projection:[projection.x,projection.y,projection.z]});
+    maxMissing=Math.max(maxMissing,Math.round(fraction*1000)/10);
+    frames++;
+    if(frames%8===0)await new Promise(r=>setTimeout(r,16));
+  }
+  return {frames,crossed,exited,peakSpeed,minGapAltitude,maxMissingPercent:maxMissing,falls:car.falls,problems};
 };
 window.atlasReady=true;
 </script>

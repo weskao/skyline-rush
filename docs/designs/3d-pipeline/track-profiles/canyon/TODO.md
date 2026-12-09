@@ -43,8 +43,9 @@
 - [x] 3｜5.200–7.550 km：二十段石砌排水槽從髮夾彎護欄外側下坡，保留凹槽和出水口剖面。中高畫質共一個實例批次、低畫質不繪製；不改車道及碰撞。[Blender 原檔](../../../../../assets-src/track-atlas-canyon/canyon-runtime-runoff.blend) 保留二十個位置及共用的 46 三角面網格。
 - [x] 4｜7.550–10.000 km：左側延伸層狀高岩台，右側用較低斷層留下谷地視野，延伸至衝線後約 160 m。沿用原砂岩模型和實例批次，大小與位置由固定路段決定，中途切換畫質不會移動岩件。
 - [x] 4｜終點岩層已存成 [Blender 原檔](../../../../../assets-src/track-atlas-canyon/canyon-runtime-mesa-sweep.blend)：44 個位置、132 件實例，共用三組可編輯網格。
-- [ ] 4｜7.550–10.000 km：核對遠景岩柱和谷底層次，補現有模型以外的台地外緣。
+- [x] 4｜7.550–10.220 km：右側護欄下新增連續下切岩壁，延伸到衝線外。所有頂點距賽道中心線大於 13 m；一個不透明批次，碰撞不變。[Blender 原檔](../../../../../assets-src/track-atlas-canyon/canyon-runtime-finish-shelf.blend) 照原地形頂點及顏色匯出。
 - [ ] 製作需另建的 .blend 主檔，確定道路淨距、接地樞軸、LOD、材質共用及匯出 GLB/Meshopt；共用幾何依需要做配色、比例與尺寸變體，不複製資產。
 - [x] 中高畫質的乾燥路肩加入向前漂移的細砂紋，沿用不透明道路材質。無粒子或新的透明層；低畫質關閉，減少動態時保留固定相位。
+- [x] Canyon 斷橋用原本競賽物理連續重播，非移動車子的測試鏡位。直式高畫質取 48 幀，過缺口最低離地 4.37 m、無墜落，車身深度遮擋最高 4.5%，無 WebGL 錯誤。用 `ATLAS_CANYON_DRIVE=1 ATLAS_VIEW=portrait ATLAS_QUALITY=high node scripts/verify-track-atlas-browser.mjs canyon` 重現。
 - [ ] 用相同駕駛鏡位比對原圖、延伸圖與遊戲畫面。逐里程確認車底接觸、坡頂接縫、車身遮擋、構造碰撞、支線入口與終點後緩衝。
 - [ ] 量測桌面／手機低中高畫質畫面、draw calls、三角形、GPU 記憶體與幀時間；場景反覆進出後檢查快取命中、釋放與 WebGL 記憶體，再驗證 exact-HEAD CI。

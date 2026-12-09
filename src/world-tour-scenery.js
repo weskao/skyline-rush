@@ -1,3 +1,4 @@
+import { buildPooledCoastalSeaWall } from './coastal-seawall.ts';
 import { coastalHeadlandTints } from './coastal-windward-headland.ts';
 import { atlasCorridor, boulevardPalm, boulevardTree } from './world-tour-boulevard.js'; import { isTaipeiMarketSlot,taipeiMarketStall } from './taipei-market-stall.ts';
 import { blocksTokyoShortcut } from './tokyo-shortcuts.ts';
@@ -162,6 +163,8 @@ export function createSceneryKit() {
     mesh.position.set(x,y,z);mesh.scale.set(w,h,d);g.add(mesh);return mesh;
   };
   const B=(g,c,x,y,z,w,h,d)=>add(g,'box',c,x,y,z,w,h,d);
+  /** @type {THREE.Group | undefined} */
+  let coastalSeaWall;
   const R=(g,c,x,y,z,r,h)=>add(g,'rod',c,x,y,z,r,h,r);
   const S=(g,c,x,y,z,r)=>add(g,'orb',c,x,y,z,r,r,r);
   const P=(g,c,x,y,z,r,h)=>add(g,'roof',c,x,y,z,r,h,r);
@@ -276,9 +279,9 @@ export function createSceneryKit() {
       for(const x of [-4,4])B(g,'#5e827e',x,4,7,3.5,4,.25);
       for(let i=-2;i<=2;i++)B(g,i%2?'#a15f55':'#ead5ac',i*3,8.5,8.5,3,.4,4);
     },
-    'sea-wall'(g){B(g,'#9d9885',0,2,0,4,4,25);
-      for(let z=-9;z<=9;z+=6)B(g,'#c4c0ad',0,4.5,z,4.2,1.6,3);
-      B(g,'#7f8d89',0,4.9,0,1.3,.5,25);
+    'sea-wall'(g){
+      if(!coastalSeaWall){coastalSeaWall=new THREE.Group();buildPooledCoastalSeaWall(coastalSeaWall,B);}
+      for(const part of coastalSeaWall.children)g.add(part.clone());
     },
     pier(g){for(const x of [-8,0,8])for(const z of [-8,8])R(g,'#877860',x,4,z,.6,8);
       B(g,'#a49779',0,8,0,23,1.2,23);

@@ -21,7 +21,7 @@ they do not change the raced road, flood surface, bridge clearance or collision.
 ## Flood-street
 `stormline-runtime-floodway.blend` exports the same one opaque mesh used on
 the 1.996–3.223 km street. Concrete and water share the draw; the water
-vertices are marked with `WaterMask` and carry `FlowUV`. Ripples only run in
+vertices are marked with `WaterMask` and carry `FlowUV`. Both ends join a concrete culvert mouth with a recessed throat, in the same mesh. Ripples only run in
 the game shader; this Blender file is a stationary, editable runtime source.
 
 ```sh

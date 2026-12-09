@@ -7,6 +7,7 @@ import type { ClassicRoad } from './classic-road-routes.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 import { createCanyonBridgeScenery } from './canyon-bridge-scenery.ts';
 import { createCanyonRunoff } from './canyon-runoff.ts';
+import { createCanyonFinishShelf } from './canyon-finish-shelf.ts';
 import { canyonEntryAt, canyonMesaAt } from './canyon-mesa-scenery.ts';
 import type { CanyonBackdrop } from './canyon-ravine.ts';
 
@@ -176,7 +177,7 @@ function auroraDetailGeometry(): THREE.BufferGeometry {
 
 export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonBackdrop) {
   const kits = {} as Record<Theme, Kit>;
-  const canyonBridge = createCanyonBridgeScenery(scene,backdrop), runoff = createCanyonRunoff(scene);
+  const canyonBridge = createCanyonBridgeScenery(scene,backdrop), runoff = createCanyonRunoff(scene), finishShelf = createCanyonFinishShelf(scene);
   const groups = {} as Record<Theme, THREE.Group>;
   const position = new THREE.Vector3(), rotation = new THREE.Quaternion();
   const size = new THREE.Vector3(), matrix = new THREE.Matrix4();
@@ -318,7 +319,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
     groups,
     update(trackId: string, route: ClassicRoad, distance: number, quality: VfxQuality): void {
       for (const id of CLASSIC_SCENIC_TRACKS) groups[id].visible = id === trackId;
-      if (trackId !== 'canyon' || !Number.isFinite(distance)) { canyonBridge.hide(); runoff.hide(); }
+      if (trackId !== 'canyon' || !Number.isFinite(distance)) { canyonBridge.hide(); runoff.hide(); finishShelf.hide(); }
       if (!CLASSIC_SCENIC_TRACKS.some(id => id === trackId) || !Number.isFinite(distance)) return;
       const id = trackId as Theme, kit = kits[id];
       const first = (Math.floor(distance / STEP) - 2) * STEP;
@@ -344,15 +345,16 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       kit.group.position.set(-x, -(route.elevation?.(distance) ?? 0), -z);
       if (id === 'canyon') {
         canyonBridge.update(route,distance,kit.group.position);
+        finishShelf.update(route,distance,kit.group.position);
         if(quality==='low')runoff.hide();else runoff.update(route,distance,kit.group.position);
       }
     },
     hide(): void {
       for (const id of CLASSIC_SCENIC_TRACKS) groups[id].visible = false;
-      canyonBridge.hide(); runoff.hide();
+      canyonBridge.hide(); runoff.hide(); finishShelf.hide();
     },
     dispose(): void {
-      canyonBridge.dispose(); runoff.dispose();
+      canyonBridge.dispose(); runoff.dispose(); finishShelf.dispose();
       for (const id of CLASSIC_SCENIC_TRACKS) {
         const kit = kits[id];
         scene.remove(kit.group);

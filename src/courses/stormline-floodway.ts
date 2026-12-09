@@ -38,12 +38,46 @@ export function createStormlineFloodway() {
       }
     }
   }
+  const mouths: { from:number;to:number;depth:number }[]=[];
+  for(const s of [0,length]){
+    const {point,right}=sampleStormlineRoad(EDGE,s);
+    const adjacent=sampleStormlineRoad(EDGE,s===0?1:length-1).point;
+    const x=point[0]-adjacent[0],z=point[2]-adjacent[2],norm=Math.hypot(x,z);
+    const left=nearest+2.25*.26, end=nearest+29*.26, throatDepth=1.9;
+    const output=(lateral:number,y:number,depth:number,color:number,water=0)=>{
+      const i=xyz.length/3;
+      xyz.push(point[0]-right[0]*lateral+x/norm*depth,y,point[2]-right[2]*lateral+z/norm*depth);
+      tint.setHex(color);rgb.push(tint.r,tint.g,tint.b);
+      flow.push(water,s,Math.max(0,Math.min(1,(lateral-left)/(end-left))));
+      return i;
+    };
+    const wet=xyz.length/3;
+    for(const depth of [0,throatDepth])for(const lateral of [left,end])output(lateral,-.17,depth,0x234356,1);
+    indices.push(wet,wet+2,wet+1,wet+1,wet+2,wet+3);
+    const from=xyz.length/3;
+    const block=(a:number,b:number,lo:number,hi:number,depth:number,color:number)=>{
+      const i=xyz.length/3;
+      for(const d of [0,depth])for(const h of [lo,hi])for(const l of [a,b])output(l,h,d,color);
+      for(const [a,b,c,d] of [[0,1,2,3],[4,6,5,7],[0,4,1,5],[2,3,6,7],[0,2,4,6],[1,5,3,7]])
+        indices.push(i+a,i+b,i+c,i+b,i+d,i+c);
+    };
+    // An actual open culvert: two jambs and a lintel in front of a dark rear
+    // wall. The moving water continues into the recessed mouth, not a flat cap.
+    block(left-.39,left+.06,-.18,2.54,throatDepth,0x526273);
+    block(end-.06,end+.51,-.18,2.54,throatDepth,0x526273);
+    block(left-.39,end+.51,2.07,2.83,throatDepth,0x657688);
+    const back=xyz.length/3;
+    for(const h of [-.18,2.07])for(const l of [left,end])output(l,h,throatDepth,0x172e45);
+    indices.push(back,back+2,back+1,back+1,back+2,back+3);
+    mouths.push({from,to:xyz.length/3,depth:throatDepth});
+  }
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
   geometry.setAttribute('stormlineFloodFlow',new THREE.Float32BufferAttribute(flow,3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
+  geometry.userData.floodMouths=mouths;
 
   const material=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.83,metalness:.12});
   const clock={value:0}, motion={value:1};

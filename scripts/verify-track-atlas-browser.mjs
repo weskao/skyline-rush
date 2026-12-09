@@ -6,8 +6,11 @@ import { TRACK_DETAIL_STATIONS } from '../src/track-detail-look.ts';
 
 const tracks = process.argv.slice(2);
 const driveDune = process.env.ATLAS_DUNE_DRIVE === '1';
-const pick = tracks.length ? tracks : driveDune ? ['dune-tempest'] : Object.keys(TRACK_DETAIL_STATIONS);
-if (driveDune && pick.some(id => id !== 'dune-tempest')) throw Error('The driven flight probe is only available for Dune');
+const driveCanyon = process.env.ATLAS_CANYON_DRIVE === '1';
+const driveOnly = driveDune || driveCanyon;
+const pick = tracks.length ? tracks : driveDune ? ['dune-tempest'] : driveCanyon ? ['canyon'] : Object.keys(TRACK_DETAIL_STATIONS);
+if ((driveDune && driveCanyon) || (driveDune && pick.some(id => id !== 'dune-tempest')) ||
+    (driveCanyon && pick.some(id => id !== 'canyon'))) throw Error('Choose one driven flight probe on its own route');
 if (pick.some(id => !Object.hasOwn(TRACK_DETAIL_STATIONS,id))) throw Error('Unknown atlas track');
 const output = process.env.ATLAS_CAPTURE_DIR;
 const spacing = Number(process.env.ATLAS_SWEEP_M ?? 0);
@@ -19,15 +22,15 @@ const sceneryOnly = process.env.ATLAS_SCENERY_ONLY === '1';
 const lane = Number(process.env.ATLAS_SWEEP_LANE_M ?? 0);
 if (!Number.isInteger(spacing) || spacing < 0 || (spacing > 0 && spacing < 25) || (sweepOnly && !spacing)) throw Error('Invalid atlas sweep spacing');
 if (sceneryOnly && !fullCar) throw Error('Scenery-only filtering needs the full-car depth probe');
-if (fullCar && (!spacing || driveDune)) throw Error('Full-car depth probe requires a sweep');
-if (!Number.isFinite(lane) || Math.abs(lane)>9 || (lane!==0 && (!spacing || driveDune))) throw Error('Invalid atlas lane offset');
+if (fullCar && (!spacing || driveOnly)) throw Error('Full-car depth probe requires a sweep');
+if (!Number.isFinite(lane) || Math.abs(lane)>9 || (lane!==0 && (!spacing || driveOnly))) throw Error('Invalid atlas lane offset');
 const quality = process.env.ATLAS_QUALITY ?? 'medium';
 const altitude = Number(process.env.ATLAS_ALTITUDE ?? 0);
 const view = process.env.ATLAS_VIEW ?? 'desktop';
 const viewport = view === 'portrait' ? { width:390,height:844 }
   : view === 'landscape' ? { width:844,height:390 } : { width:640,height:360 };
 if (!['desktop','portrait','landscape'].includes(view) || !['medium','high'].includes(quality) ||
-  !Number.isFinite(altitude) || altitude < 0 || altitude > 12 || (checkGround && (!spacing || altitude !== 0 || driveDune))) throw Error('Invalid atlas browser scenario');
+  !Number.isFinite(altitude) || altitude < 0 || altitude > 12 || (checkGround && (!spacing || altitude !== 0 || driveOnly))) throw Error('Invalid atlas browser scenario');
 if (output) await mkdir(output, { recursive: true });
 const software = process.env.ATLAS_SOFTWARE_WEBGL === '1';
 const launch = process.env.ATLAS_CHROMIUM ? { executablePath: process.env.ATLAS_CHROMIUM } : { channel: 'chrome' };
@@ -64,13 +67,14 @@ try {
           throw Error('Full-car depth probe self-check failed: ' + JSON.stringify({ unobstructed, obstructed, restored }));
       }
       const rows = [];
-      for (let station = 0; !driveDune && !sweepOnly && station < 4; station++) {
+      for (let station = 0; !driveOnly && !sweepOnly && station < 4; station++) {
         const result = await page.evaluate(args => window.atlasRun(...args), [id, station, quality, altitude]);
         rows.push({ station, ...result });
         if (output && result.mounted) await page.screenshot({ path: join(output, id + '-' + station + '.png') });
       }
-      const drive = driveDune ? await page.evaluate(q => window.atlasDriveDune(q), quality) : null;
-      const sweep = spacing && !driveDune ? await page.evaluate(args => window.atlasSweep(...args), [id, quality, altitude, spacing, maskCar, checkGround, lane, fullCar, sceneryOnly]) : null;
+      const drive = driveDune ? await page.evaluate(q => window.atlasDriveDune(q), quality)
+        : driveCanyon ? await page.evaluate(q => window.atlasDriveCanyon(q), quality) : null;
+      const sweep = spacing && !driveOnly ? await page.evaluate(args => window.atlasSweep(...args), [id, quality, altitude, spacing, maskCar, checkGround, lane, fullCar, sceneryOnly]) : null;
       const report = { id, quality, altitude, view, maskCar, checkGround, lane, fullCar, sceneryOnly, rows, sweep, drive, errors };
       summary.push(report);
       if (output) await writeFile(join(output, id + '.json'), JSON.stringify(report, null, 2));
@@ -79,7 +83,8 @@ try {
     } finally { await page.close(); }
   }
   if (summary.some(r=>r.errors.length || (r.drive && (!r.drive.crossed || !r.drive.exited || r.drive.frames<10 ||
-     r.drive.peakSpeed<85 || r.drive.checkpoint<3 || r.drive.rejections || r.drive.problems.length)) || (r.sweep && (!r.sweep.sampled || !r.sweep.atlasFrames || r.sweep.failures.length)) ||
+     (driveDune && (r.drive.peakSpeed<85 || r.drive.checkpoint<3 || r.drive.rejections)) ||
+     (driveCanyon && (r.drive.falls || r.drive.minGapAltitude<2.5)) || r.drive.problems.length)) || (r.sweep && (!r.sweep.sampled || !r.sweep.atlasFrames || r.sweep.failures.length)) ||
     r.rows.some(x=>!x.mounted || !x.inFrustum || !x.player || !Number.isFinite(x.drawDelta) ||
       x.drawDelta<0 || x.drawDelta>2 || !x.changedPixels || x.playerCenterPixels!==0))) process.exitCode=1;
 } finally {
