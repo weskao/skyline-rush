@@ -5,8 +5,8 @@ import { warmupShaders } from '../src/shader-warmup.ts';
 import { stormlineLightningEnvelope } from '../src/courses/stormline-lightning.ts';
 import { MEASURED_COURSE_IDS, createMeasuredCourseScenes } from '../src/measured-course-scenes.ts';
 
-test('Stormline, Volcanic and Monsoon race scenes mount lazily, one at a time, and dispose', () => {
-  assert.deepEqual([...MEASURED_COURSE_IDS].sort(), ['monsoon-ruins', 'stormline-megacity', 'volcanic-crown']);
+test('Measured course race scenes mount lazily, one at a time, and dispose', () => {
+  assert.deepEqual([...MEASURED_COURSE_IDS].sort(), ['frostbite-canyon', 'monsoon-ruins', 'stormline-megacity', 'volcanic-crown']);
   const scene = new THREE.Scene();
   const scenes = createMeasuredCourseScenes(scene);
   scenes.update('coast', 0, 0, false);
@@ -71,4 +71,41 @@ test('parking a measured course releases GPU buffers once but keeps editable CPU
   } finally {
     measured.dispose();
   }
+});
+
+test('Frostbite terrain is built only on a Frostbite visit and is not warmed when parked', () => {
+  const scene=new THREE.Scene(), measured=createMeasuredCourseScenes(scene);
+  const name='Frostbite Canyon race';
+  try{
+    measured.update('canyon',0,0,false,'high');
+    assert.equal(scene.getObjectByName(name),undefined);
+    measured.update('frostbite-canyon',6410,7,false,'high');
+    const root=scene.getObjectByName(name);
+    assert.ok(root?.visible);
+    const terrain=root.getObjectByName('canyon-terrain'),base=terrain.geometry.attributes.position.array;
+    const pylons=root.getObjectByName('shortcut-pylons'),matrices=pylons.instanceMatrix;
+    const fog=root.getObjectByName('chasm-mist').children[0].material;
+    const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',
+      fragmentShader:'#include <common>\n#include <color_fragment>'};
+    fog.onBeforeCompile(shader,{});
+    assert.equal(shader.uniforms.atlasFrostMistTime.value,7);
+    let geometry=0, instances=0;
+    terrain.geometry.addEventListener('dispose',()=>geometry++);
+    pylons.addEventListener('dispose',()=>instances++);
+    measured.update('frostbite-canyon',6460,11,true,'high');
+    assert.equal(shader.uniforms.atlasFrostMistFlow.value,0);
+    assert.deepEqual([geometry,instances],[0,0]);
+    measured.update('canyon',0,0,false,'high');
+    measured.update('canyon',1,0,false,'high');
+    assert.equal(root.parent,null);
+    warmupShaders({setRenderTarget(){},render(frame){
+      assert.equal(frame.getObjectByName(name),undefined);
+    }},scene,new THREE.PerspectiveCamera(),null);
+    assert.deepEqual([geometry,instances],[1,1]);
+    measured.update('frostbite-canyon',6410,8,false,'medium');
+    assert.equal(scene.getObjectByName(name),root);
+    assert.equal(terrain.geometry.attributes.position.array,base);
+    assert.equal(pylons.instanceMatrix,matrices);
+    assert.equal(shader.uniforms.atlasFrostMistTime.value,8);
+  }finally{measured.dispose();}
 });

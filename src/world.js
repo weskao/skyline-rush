@@ -41,7 +41,7 @@ import { currentFoldableLayout, foldScenePane, updateFoldableProjection } from '
 import { createUpcomingShowcase } from './upcoming-showcase.ts';
 import { UPCOMING_ENVIRONMENTS } from './upcoming-scenes/index.ts';
 import { createCircuitScene } from './circuit-scene.ts';
-import { createFrostbiteRaceScene } from './frostbite-race-scene.ts'; import { fitText } from './sign-text.ts'; import { MEASURED_COURSE_IDS, createMeasuredCourseScenes } from './measured-course-scenes.ts';
+import { fitText } from './sign-text.ts'; import { MEASURED_COURSE_IDS, createMeasuredCourseScenes } from './measured-course-scenes.ts';
 import { createCourseRaceScene } from './course-race-scene.ts'; import { graphOrigin, graphCarVisual, graphLookAhead, graphFinishVisual } from './course-render-pose.ts'; import { courseItemFrame, courseItemPoint } from './course-items.ts'; import { isCourseRuntime } from './course-runtimes.ts';
 import { FROSTBITE_ID, FROSTBITE_SPAN, frostbiteObjectSpan } from './courses/frostbite-race.ts';
 import { CIRCUIT_ID, physicalGap } from './circuit-track.ts';
@@ -76,7 +76,7 @@ import { createGhostPhase } from './grace-fade.ts'; import { createRivalFleet } 
 /** @typedef {import('./game-types.js').TrackConfig} TrackConfig */
 const box = new THREE.BoxGeometry(1, 1, 1);
 const TOUR_IDS = new Set(['taipei', 'tokyo', 'alpine', 'coastal', 'cosmic']);
-const framedRoad = (id, endless = false) => TOUR_IDS.has(id) || id === CIRCUIT_ID || (!endless && (id === FROSTBITE_ID || MEASURED_COURSE_IDS.has(id) || isCourseRuntime(id)));
+const framedRoad = (id, endless = false) => TOUR_IDS.has(id) || id === CIRCUIT_ID || (!endless && (MEASURED_COURSE_IDS.has(id) || isCourseRuntime(id)));
 export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera = false) {
   // Scoped continuation: finite career/Ghost path API still clamps at the finish.
   let endlessActive=false, curvedClassic = false, classicRoute = legacyClassicRoad;
@@ -341,7 +341,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
     desiredCamera.add(offset(clearancePlan));
   }
   const effectFrame = (s, item) => trackFrame(trackId, s, trackId === FROSTBITE_ID && !!item && frostbiteObjectSpan(s, item.x, item.altitude));
-  const circuitScene = createCircuitScene(scene), frostbiteScene = createFrostbiteRaceScene(scene), courseScene = createCourseRaceScene(scene), measuredScenes = createMeasuredCourseScenes(scene);
+  const circuitScene = createCircuitScene(scene), courseScene = createCourseRaceScene(scene), measuredScenes = createMeasuredCourseScenes(scene);
   const effects = createEffects(scene, (s) => trackId === CIRCUIT_ID ? 0 : framedRoad(trackId, endlessActive) ? trackPoint(trackId,s).x : trackId === 'spiral' ? skyPosition(s)[0] : roadCenter(s), { camera, renderer, pickupEnvironment: carEnvironment, player, roadShadow: shadow });
   const aero = createAeroVFX(scene, player, shadow);
   const garageModel = createWorldGarageModel(canvas, renderer, camera), homeModelHost = { name: 'home', car: player, keep: aero.group, scene, fitAirflow: aero.fitAirflow };
@@ -561,11 +561,11 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       weatherGeometry.setDrawRange(0, flakes);
       const snowWind = !raining && !endlessActive ? trackId === 'aurora' ? 2.7 : trackId === FROSTBITE_ID ? 3.6 : 0 : 0;
       if (weather.visible) animateWeather(time, flakes, raining, snowWind, trackId === 'stormline-megacity' && visual.quality !== 'low');
-      if (trackId === CIRCUIT_ID) circuitScene.update(distance); else circuitScene.hide(); if (trackId === FROSTBITE_ID && !endlessActive) frostbiteScene.update(distance,visual.enabled?visual.quality:'low',time,reducedMotion); else frostbiteScene.hide(); if (graphCentre) courseScene.update(race, visual.quality, time, reducedMotion); else courseScene.hide(); measuredScenes.update(endlessActive ? '' : trackId, distance, time, reducedMotion, visual.enabled ? visual.quality : 'low');
+      if (trackId === CIRCUIT_ID) circuitScene.update(distance); else circuitScene.hide(); if (graphCentre) courseScene.update(race, visual.quality, time, reducedMotion); else courseScene.hide(); measuredScenes.update(endlessActive ? '' : trackId, distance, time, reducedMotion, visual.enabled ? visual.quality : 'low');
       // The Canyon reference has a daylight rock-cut road, not city-height lamp poles.
       const showClassicLamps = !(trackId === 'canyon' && curvedClassic && !endlessActive && visualPreset === 'track');
       if (trackId === 'spiral' || framedRoad(trackId, endlessActive)) {
-        if (trackId === CIRCUIT_ID || trackId === FROSTBITE_ID || MEASURED_COURSE_IDS.has(trackId) || isCourseRuntime(trackId) || graphCentre) { skyScene.hide(); worldTourScene.hide(); }
+        if (trackId === CIRCUIT_ID || MEASURED_COURSE_IDS.has(trackId) || isCourseRuntime(trackId) || graphCentre) { skyScene.hide(); worldTourScene.hide(); }
         else if (trackId === 'spiral') { skyScene.update(distance, visual.quality, !!race.endless); worldTourScene.hide(); }
         else { skyScene.hide(); worldTourScene.update(trackId,distance,visual.quality,race.sections,time,reducedMotion,!!race.endless,race.layoutSeed,race.phase === 'racing'); }
         road.visible = false;
@@ -840,7 +840,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
     dispose() {
       homeFraming.dispose(); homeShowroom.dispose(); sizing.dispose(); coastLook.dispose(); garageModel?.dispose(); upcomingStage.dispose(); garageStage?.dispose(); stopLocaleSigns(); // the GLB leaves the cars before their materials are disposed
       canvas.removeEventListener('webglcontextrestored', restoreWarmup);
-      atlasScene.dispose(); coastAssets.dispose(); circuitScene.dispose(); frostbiteScene.dispose(); courseScene.dispose(); measuredScenes.dispose(); skyScene.dispose(); worldTourScene.dispose(); coastScenery.dispose(); classicScenery.dispose(); classicCliffs.dispose();
+      atlasScene.dispose(); coastAssets.dispose(); circuitScene.dispose(); courseScene.dispose(); measuredScenes.dispose(); skyScene.dispose(); worldTourScene.dispose(); coastScenery.dispose(); classicScenery.dispose(); classicCliffs.dispose();
       effects.dispose(); fleet.dispose(); trafficFleet.dispose();
       scene.traverse(object => {
         if (object.geometry) object.geometry.dispose();
