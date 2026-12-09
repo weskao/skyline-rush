@@ -1,0 +1,96 @@
+"""Extract the exact live Stormline entry signal and drain instance batch to editable Blender objects."""
+import json
+from pathlib import Path
+from subprocess import run
+import bpy
+from mathutils import Matrix
+
+HERE = Path(__file__).resolve().parent
+ARCHIVE = "stormline-runtime-entry-streetside.blend"
+SOURCE = """
+import { Color, Matrix4, Scene } from 'three';
+import { createStormlineRaceScene } from './src/stormline-megacity-race-scene.ts';
+const race = createStormlineRaceScene(new Scene()), poses = [], matrix = new Matrix4(), tint = new Color();
+let prototype;
+try {
+  race.group.traverse(obj => {
+    const { entryStreetsideStations: stations, entryStreetsideFirstInstance: start } = obj.userData;
+    if (!stations?.length) return;
+    const g = obj.geometry, count = (obj.count - start) / stations.length;
+    if (!Number.isInteger(count)) throw Error('Incomplete Stormline streetside instance batch');
+    prototype ??= { pos: [...g.attributes.position.array], index: [...g.index.array] };
+    for (let i = start; i < obj.count; i++) {
+      obj.getMatrixAt(i, matrix);
+      obj.getColorAt(i, tint);
+      poses.push({ edge: obj.name.slice('stormline:buildings:'.length),
+        station: stations[Math.floor((i - start) / count)], part: (i - start) % count,
+        matrix: matrix.toArray(), rgb: tint.multiply(obj.material.color).toArray() });
+    }
+  });
+  console.log(JSON.stringify({ prototype, poses }));
+} finally { race.dispose(); }
+"""
+BASIS = Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
+INVERSE = BASIS.inverted()
+PARTS = ("Concrete foot", "Signal mast", "Signal casing", "Amber lens", "Collector foundation",
+         "Grate frame", "Grate slot A", "Grate slot B", "Grate slot C")
+
+
+def extract():
+    return json.loads(run(["node", "--input-type=module", "-e", SOURCE], cwd=HERE.parents[1],
+                          text=True, capture_output=True, check=True).stdout)
+
+
+def matrix_for(values):
+    return BASIS @ Matrix([values[i::4] for i in range(4)]) @ INVERSE
+
+
+def build():
+    data = extract()
+    assert len(data["poses"]) == 54, "Missing runtime streetside batch"
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.name = "Stormline · editable streetside signals and collectors"
+    scene.unit_settings.system = "METRIC"
+    scene["runtime_source"] = "src/courses/stormline-entry-streetside.ts"
+    p,f = (data["prototype"][k] for k in ("pos", "index"))
+    mesh = bpy.data.meshes.new("Streetside assembly · shared runtime box")
+    mesh.from_pydata(list(zip(p[::3],[-z for z in p[2::3]],p[1::3])), [], list(zip(f[::3],f[1::3],f[2::3])))
+    assert not mesh.validate()
+    mesh.update()
+    mat = bpy.data.materials.new("Streetside metal · live object colours")
+    mat.use_nodes = True
+    nodes = mat.node_tree.nodes
+    bsdf = nodes.get("Principled BSDF")
+    mat.node_tree.links.new(nodes.new("ShaderNodeObjectInfo").outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = .26
+    bsdf.inputs["Metallic"].default_value = .58
+    mesh.materials.append(mat)
+
+    sites = {}
+    for row in data["poses"]:
+        edge, station, part = row["edge"], row["station"], row["part"]
+        key = edge, station
+        label = f"{edge} · {station:04d} m"
+        if key not in sites:
+            sites[key] = bpy.data.collections.new(f"Entry · {label}")
+            scene.collection.children.link(sites[key])
+        obj = bpy.data.objects.new(f"{PARTS[part]} · {label}", mesh)
+        sites[key].objects.link(obj)
+        obj["race_edge_id"], obj["edge_station_m"], obj["entry_streetside_piece"] = edge, station, part
+        obj.matrix_world = matrix_for(row["matrix"])
+        obj.color = (*row["rgb"], 1)
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            if area.type == "VIEW_3D":
+                viewport = area.spaces.active
+                viewport.shading.color_type = "OBJECT"
+                viewport.region_3d.view_location = sites["night-start",84].objects[1].location
+                viewport.region_3d.view_distance = 12
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=str(HERE / ARCHIVE), compress=True)
+    print(f"Exported {len(data['poses'])} exact streetside objects across {len(sites)} sites.")
+
+
+if __name__ == "__main__":
+    build()
