@@ -25,7 +25,9 @@
 - [x] [Browser shard 13](https://github.com/weskao/skyline-rush/actions/runs/48204140586/job/147963872170) and local Chrome both measured only 2 px between the dial and idle slide cue at 844 × 390. Shifted the resting ring and knob down by 3 px while preserving the input surface and active feedback. All 11 focused Chrome checks passed, including 844 × 390, 932 × 430, Traditional Chinese rank spacing, and portrait/tablet layouts. Reviewed live 844 × 390 and 932 × 430 captures.
 - [x] On the combined Tokyo and Motorsport checkout, Chromium passed the exact landscape slide case from [browser shard 13](https://github.com/weskao/skyline-rush/actions/runs/48204140586/job/147963872170), the button-steering counterpart, and both saved-control drag cases.
 - [x] The Tokyo and local atlas merge kept tunnel-shell clearance and atlas scenery substitutions. The module-size guard caught a 405-line scenery module. Moving Tokyo shortcut clearance into the existing prop geometry module restored the limit. All 13 focused checks passed across the tunnel, atlas refinements, and World Tour scenery.
-- [ ] Full `make verify`, real-game visual review, and GitHub `quality-gate` for the resulting `develop` commit.
+- [x] The full unit suite caught a stale Tokyo scenery fingerprint in the atlas guard. Compared all 84 Tokyo chunk plans against the integrated reference branch before merging the atlas and found them identical. Updated the fingerprint while retaining the full comparison.
+- [x] The merged game passed 37 targeted Chromium cases and six World Tour WebGL checks. Reviewed the landscape controls, widescreen podium, and Tokyo road and rail captures.
+- [ ] Full `make verify` and GitHub `quality-gate` for the resulting `develop` commit.
 
 # 東京夜行 — Tokyo Afterdark 3D course
 
