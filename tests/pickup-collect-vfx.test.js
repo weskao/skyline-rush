@@ -725,7 +725,7 @@ test('verified finite tracks shrink the collected model below a sixth of its usu
     assert.equal(sample('alpine').scale.x,canyon.scale.x,'Alpine uses the same sightline protection');
     assert.equal(sample('cosmic').scale.x,canyon.scale.x,'Cosmic uses the same sightline protection');
     assert.equal(sample('coastal').scale.x,canyon.scale.x,'Coastal Horizon uses the same sightline protection without changing Coast');
-    for(const id of ['monsoon-ruins','frostbite-canyon'])assert.equal(sample(id).scale.x,canyon.scale.x,id+' keeps pickups below the rear chase sightline');
+    for(const id of ['monsoon-ruins','frostbite-canyon','dune-tempest','skyfall-archipelago'])assert.equal(sample(id).scale.x,canyon.scale.x,id+' keeps pickups below the rear chase sightline');
     assert.equal(endless.scale.x,coast.scale.x,'legacy Canyon Endless behavior unchanged');
   }finally{delete globalThis.devicePixelRatio;}
 });

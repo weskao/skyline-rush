@@ -3,6 +3,7 @@ import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { FROSTBITE_CANYON_GRAPH as graph, FROSTBITE_SEED } from './courses/frostbite-canyon.ts';
 import { FROSTBITE_SPAN, FROSTBITE_TRACK, frostbiteFrame, frostbiteLeg } from './courses/frostbite-race.ts';
 import { frostbiteBasinDrift } from './courses/frostbite-basin-drift.ts';
+import { bakeFrostbiteBasinIce, buildFrostbiteBasinIce } from './courses/frostbite-basin-ice.ts';
 import { addFrostbiteRoadIce } from './courses/frostbite-road-ice.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 import { buildFrostbiteSentinelRidges } from './courses/frostbite-sentinel-ridges.ts';
@@ -227,6 +228,7 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     group.add(chunk);
   }
   const waterfall = buildFrostbiteWaterfall(TILE, height);
+  const basinIce = buildFrostbiteBasinIce(TILE,(x,z,y)=>height(x,z,y)+frostbiteBasinDrift(x,z));
   for (const [tile, fallbackY] of terrainTiles()) {
     const [tx, tz] = tile.split(',').map(Number), x0 = tx * TILE, z0 = tz * TILE, n = TILE / CELL;
     const plane = new THREE.PlaneGeometry(TILE, TILE, n, n).rotateX(-Math.PI / 2).translate(x0 + TILE / 2, 0, z0 + TILE / 2);
@@ -236,13 +238,14 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
       position.setY(i,height(x,z,fallbackY)+frostbiteBasinDrift(x,z));
     }
     plane.computeVertexNormals(); paintGlacier(plane);
-    const detail = waterfall.get(tile);
-    const terrain = detail ? bakeFrostbiteWaterfall(plane, detail) : plane;
+    const detail = waterfall.get(tile), ice = basinIce.get(tile);
+    const base = detail ? bakeFrostbiteWaterfall(plane, detail) : plane;
+    const terrain = ice ? bakeFrostbiteBasinIce(base,ice) : base;
     terrain.computeBoundingSphere();
     const mesh = new THREE.Mesh(terrain, materials.terrain), chunk = new THREE.Group();
     mesh.name = 'canyon-terrain'; chunk.name = `frostbite-tile-${tile}`; chunk.add(mesh);
     const x = x0 + TILE / 2, z = z0 + TILE / 2, bounds = terrain.boundingSphere!;
-    const radius = detail ? bounds.radius + Math.hypot(bounds.center.x - x, bounds.center.z - z) : TILE * Math.SQRT1_2;
+    const radius = detail || ice ? bounds.radius + Math.hypot(bounds.center.x - x, bounds.center.z - z) : TILE * Math.SQRT1_2;
     chunks.push({ group: chunk, x, z, radius });
     group.add(chunk);
   }

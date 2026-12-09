@@ -144,3 +144,28 @@ test('grounded geometry is built only for visited stations and released on leavi
   assert.equal(layer.root.children[3].children.length,0);
   layer.dispose();
 });
+
+test('shorter graph branches stream roadside landmarks by world proximity, not travelled metres', async () => {
+  const id='skyfall-archipelago', plans=atlasPlans(id);
+  const scene=new Scene();
+  const cache=createModelCache({baseUrl:'/',retainReleasedModels:()=>true,fetch:async u=>
+    new Response(await readFile('public'+u))});
+  const layer=createTrackAtlasScene(scene,{baseUrl:'/',loadCache:async()=>cache});
+  const geometry=new PlaneGeometry(1000,1000).rotateX(-Math.PI/2), material=new MeshBasicMaterial();
+  const base=new Mesh(geometry,material);
+  base.name=underlayNames[id];
+  base.position.y=-3;
+  scene.add(base);
+  try {
+    const landing=plans[3][0], origin={x:landing.x,y:landing.y,z:landing.z}, travelled=landing.metres-4500;
+    const update=()=>layer.update(id,travelled,'high',origin,true,true);
+    update();
+    for(let i=0;i<120&&!layer.root.visible;i++){await tick();update();}
+    assert.ok(layer.root.visible,'rejoined road scenery must stream after a flight skips kilometres');
+    assert.equal(layer.root.children.find(o=>o.visible).name,'Atlas station 3');
+    layer.update(id,landing.metres,'high',{x:landing.x,y:landing.y+400,z:landing.z},true,true);
+    assert.equal(layer.root.visible,false,'travelled mileage cannot show a remote station on a lower island');
+  } finally {
+    layer.dispose(); geometry.dispose(); material.dispose();
+  }
+});

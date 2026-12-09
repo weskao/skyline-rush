@@ -76,6 +76,8 @@
 
 - 雨林失落神殿與極地冰原峽谷以橫式主線、直式三段捷徑跑到各自終點。四次回放共 2,304 次輪心探測零穿入，四站皆載入。全程畫面抽驗與參考美術／實機驗收分開。
 
+- 沙暴裂谷、浮空群島已從起點跑完主線及飛行路線，合計 2,484 次輪心探測零穿入。每次四站地標皆載入；只有軟體 WebGL 驗收通過，未代替美術比對或手機測試。
+
 ## 實機驗收
 
 用同一裝置、瀏覽器、畫質、FPS 上限與賽道路線，分別跑 `develop` 和本分支。用現有 [效能量測方式](../../../performance/README.md) 的 `?perf=deep&seed=12345` 保存 draw calls、三角形和 p95 幀間隔。須實際駕駛，包含彎道、跳台、落地、支線與重進賽道；軟體 WebGL 的靜止測點只用來定位畫面問題，不用來推斷手機散熱。
@@ -101,6 +103,6 @@
 | 沙暴裂谷 | [砂岩鰭](../../../../assets-src/track-atlas-dune-tempest/dune-tempest-runtime-fins.blend)、[擋砂護牆](../../../../assets-src/track-atlas-dune-tempest/dune-tempest-runtime-cut-barriers.blend)、[迎風砂岩台階](../../../../assets-src/track-atlas-dune-tempest/dune-tempest-runtime-dust-front.blend) | 已接地的分層岩件、兩段路肩護牆與迎風側的三十塊地形 |
 | 浮空群島 | [崖口與流水面](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-cascades.blend)、[斜拉橋](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-cable-bridge.blend)、[起降崖面](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-flight-cliffs.blend) | 三處瀑布、斜拉橋及六個起降崖面 |
 | 霓虹暴雨都市 | [變電站](../../../../assets-src/track-atlas-stormline-megacity/stormline-runtime-substations.blend)、[洪道斜岸與水線](../../../../assets-src/track-atlas-stormline-megacity/stormline-runtime-floodway.blend) | 終段兩區；基本／高畫質細件分開 |
-| 雨林失落神殿 | [守護神殿](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-guardian-race.blend)、[玄武岩瀑布峽谷](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-waterfall-gorge.blend) | 階梯、柱廊及守護像，共 30 件 |
+| 雨林失落神殿 | [守護神殿](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-guardian-race.blend)、[玄武岩瀑布峽谷](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-waterfall-gorge.blend)、[濕石側溝](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-rain-drains.blend) | 階梯、柱廊及守護像，共 30 件、18 段濕石側溝 |
 | 熔火天脊 | [玄武岩岸](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-basalt.blend)、[蒸氣廊](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-gallery.blend)、[熔流槽岩岸](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-lava-banks.blend)、[下坡擋牆](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-descent-kerbs.blend) | 起跑段節理、蒸氣廊、熔流槽岩岸、下坡外彎擋牆 |
-| 極地冰原峽谷 | [冰塔](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-sentinel-ridges.blend)、[冰瀑與背岩](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-waterfall.blend) | 前段三群共 18 座冰晶 |
+| 極地冰原峽谷 | [冰塔](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-sentinel-ridges.blend)、[冰瀑與背岩](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-waterfall.blend)、[盆地冰稜](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-basin-ice.blend) | 前段三群共 18 座冰晶、冰瀑與終點盆地冰稜 |

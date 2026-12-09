@@ -35,3 +35,13 @@ game frames had unchanged draws and +258 triangles in the existing terrain.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-waterfall-gorge.py
 ```
+
+## Roadside rain drains
+`monsoon-runtime-rain-drains.blend` captures 18 editable cross-section pieces
+(2,650 triangles) from six runtime windows. The ground material and index
+buffer are shared with the existing shoulder; live Low excludes the drain
+indices without reconstructing the visible terrain. No collider is added.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-drains.py
+```
