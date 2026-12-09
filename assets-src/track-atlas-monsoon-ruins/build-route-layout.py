@@ -31,5 +31,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("07 · Roadside valley banks", "monsoon-runtime-valley.blend"),
         ("08 · Exact road and solid decks", "monsoon-runtime-pavement.blend"),
         ("09 · Shared rainforest placement controls", "monsoon-runtime-forest.blend"),
+        ("10 · Carved roadside entry portals", "monsoon-runtime-entry-portals.blend"),
     ],
 })

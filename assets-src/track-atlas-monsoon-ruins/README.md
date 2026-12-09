@@ -60,7 +60,7 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/bui
 ## Editable route layout
 
 `monsoon-ruins-route-layout.blend` collects the 12.562 km measured race alignment,
-three shortcut guides or deck footprints and 521 scene objects using 282 editable
+three shortcut guides or deck footprints and 525 scene objects using 286 editable
 mesh datablocks. It is a portable authoring file, not a browser download.
 Animated trees, real-time effects and physics still belong to the game.
 
@@ -116,4 +116,16 @@ preview uses the base template tint. Runtime quality/culling is not baked.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-forest.py
 blender -b assets-src/track-atlas-monsoon-ruins/monsoon-ruins-route-layout.blend -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/verify-runtime-forest.py
+```
+
+### Carved entry portals
+
+`monsoon-runtime-entry-portals.blend` contains the four roadside ruins
+at 144, 538, 806 and 1,310 m. The blocks, recessed lintels, vertex colors
+and buried footings are the actual geometry from the existing bank draw.
+The race applies its damp-ground shader separately.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-entry-portals.py
+blender -b assets-src/track-atlas-monsoon-ruins/monsoon-ruins-route-layout.blend -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/verify-runtime-entry-portals.py
 ```

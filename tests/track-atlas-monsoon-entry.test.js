@@ -61,9 +61,10 @@ test('the entire dressed entry keeps both lane edges unobstructed across real 24
       const banks = terrain(chunk);
       const extra = banks.reduce((sum, bank) => sum + bank.geometry.index.count / 3 - 18 * 16, 0);
       const here = ruinStations.filter(s => s >= from && s < to);
-      const expected = here.length * 100 + here.filter(s => ornamentStations.includes(s)).length * 40;
+      const portals = [144, 538, 806, 1310].filter(s => s >= from && s < to).length;
+      const expected = here.length * 100 + here.filter(s => ornamentStations.includes(s)).length * 40 + portals * 148;
       assert.equal(extra, expected, `chunk ${from} has the intended solid walls and recessed entries`);
-      assert.ok(extra <= 340);
+      assert.ok(extra <= 488);
       addedTriangles += extra;
       for (let s = from + .5; s < to; s += 4) {
         const f = sampleMonsoonRoute('ground', s);
@@ -78,6 +79,6 @@ test('the entire dressed entry keeps both lane edges unobstructed across real 24
       chunk.dispose();
     }
   }
-  assert.equal(addedTriangles, 2900);
+  assert.equal(addedTriangles, 3492);
   assert.equal(samples, 3300);
 });
