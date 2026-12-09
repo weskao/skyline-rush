@@ -60,7 +60,7 @@ test('Taipei warms only the quay shader before start, then reuses its material o
     assert.equal(warm.visible,false);
     assert.ok(warm.geometry.attributes.position.count<=4);
     assert.ok(warm.geometry.hasAttribute('riverCode'));
-    assert.equal(warm.material.customProgramCacheKey(),'taipei-quay-ripple-v1');
+    assert.equal(warm.material.customProgramCacheKey(),'taipei-quay-ripple-v2');
     let disposed=0;
     warm.geometry.addEventListener('dispose',()=>disposed++);
     river.update('taipei',9400,'low',1,false,false);
@@ -73,4 +73,39 @@ test('Taipei warms only the quay shader before start, then reuses its material o
     assert.equal(real.visible,true);
   }finally{river.dispose();}
   assert.equal(parent.children.length,0);
+});
+
+test('Taipei opposite-bank embankment meets the water and sits behind an opaque skyline',()=>{
+ const {geometry,ranges}=createTaipeiRiverGeometry();
+ try{
+  const xyz=geometry.attributes.position, code=geometry.attributes.riverCode;
+  let bank=0, sky=0;
+  const shore=new Set(), water=new Set();
+  const race=[];
+  for(let s=0;s<=10220;s+=12){
+   const {point}=trackFrame('taipei',s,true);race.push([point.x,point.z]);
+  }
+  for(const path of RACE_TRACKS.taipei.sections.filter(section=>section.type==='shortcut')){
+   for(let s=path.from;s<=path.to;s+=12){
+    const {point,right}=trackFrame('taipei',s,true);
+    race.push([point.x+right[0]*path.x,point.z+right[2]*path.x]);
+   }
+  }
+  const key=i=>`${code.getX(i)}:${code.getY(i)}`;
+  for(let i=0;i<xyz.count;i++){
+   const kind=code.getZ(i);
+   if(kind===1&&code.getY(i)>=114&&Math.abs(xyz.getY(i)-TAIPEI_RIVER_WATER_Y)<.0001)water.add(key(i));
+   if(kind===2){bank++;if(Math.abs(xyz.getY(i)-TAIPEI_RIVER_WATER_Y)<.0001)shore.add(key(i));}
+   if(kind===3){sky++;assert.ok(code.getY(i)>=150);assert.ok(xyz.getY(i)>-2);}
+   if(kind>=2){
+    const x=xyz.getX(i),z=xyz.getZ(i);
+    for(const [px,pz] of race)assert.ok((x-px)**2+(z-pz)**2>100**2);
+   }
+  }
+  assert.ok(bank>400 && sky>200);
+  assert.ok(shore.size>100);
+  for(const coordinate of shore)assert.ok(water.has(coordinate),'bank contact does not leave a water-edge gap');
+  assert.equal(geometry.index.count,ranges.at(-1));
+  assert.ok(geometry.index.count<12000);
+ }finally{geometry.dispose();}
 });

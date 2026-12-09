@@ -8,13 +8,18 @@ const STONE=new THREE.Color('#6d7277'), WALL=new THREE.Color('#777b78'), CAP=new
 const WALK=new THREE.Color('#7a827d'), FOOT=new THREE.Color('#4f6060');
 const SHALLOW=new THREE.Color('#3c6370'), DEEP=new THREE.Color('#244151');
 const BRASS=new THREE.Color('#e3a34e'), CASING=new THREE.Color('#414643');
+const FAR_FOOT=new THREE.Color('#34474c'), FAR_CAP=new THREE.Color('#657271');
+const FAR_FRONT=new THREE.Color('#414954'), FAR_SIDE=new THREE.Color('#343e4b'), FAR_ROOF=new THREE.Color('#58616a');
 type Color = THREE.Color;
 
 export function createTaipeiRiverGeometry() {
   const xyz:number[]=[], colors:number[]=[], riverCode:number[]=[], index:number[]=[], ranges=[0];
+  const frames=new Map<number,ReturnType<typeof trackFrame>>();
   type Point = readonly [s:number, offset:number, height:number, color:Color, variant:number, level?:boolean];
   const addVertex = ([s,offset,y,color,kind,level]:Point) => {
-    const f=trackFrame('taipei',s,true), at=xyz.length/3;
+    let f=frames.get(s);
+    if(!f){f=trackFrame('taipei',s,true);frames.set(s,f);}
+    const at=xyz.length/3;
     xyz.push(f.point.x+f.right[0]*offset,level?y:f.point.y+f.right[1]*offset+y,f.point.z+f.right[2]*offset);
     colors.push(color.r,color.g,color.b);
     riverCode.push(s,offset,kind);
@@ -24,6 +29,9 @@ export function createTaipeiRiverGeometry() {
     const o=addVertex(a), p=addVertex(b), q=addVertex(c), r=addVertex(d);
     index.push(o,p,q,o,q,r);
   };
+  const far = (s:number) => 114+146*THREE.MathUtils.smoothstep(Math.min(s-FROM,TO-s),0,260);
+  const remote = (s:number,extra:number,y:number,tint:Color,variant:number):Point =>
+    [s,far(s)+extra,y,tint,variant,true];
   for(let from=FROM;from<TO;from+=SPAN){
     const to=Math.min(TO,from+SPAN);
     quad([from,18.64,-.045,WALK,0],[to,18.64,-.045,WALK,0],[to,74.45,-.17,WALK,0],[from,74.45,-.17,WALK,0]);
@@ -41,10 +49,30 @@ export function createTaipeiRiverGeometry() {
         [mid+w,x,top,color,kind],[mid-w,x,top,color,kind]);
     }
 
-    const far = (s:number) => 114+146*THREE.MathUtils.smoothstep(Math.min(s-FROM,TO-s),0,260);
     for(const [inner,outer,c1,c2] of [[SHORE_WATER,82,SHALLOW,SHALLOW],[82,0,SHALLOW,DEEP]] as const){
       quad([from,inner,TAIPEI_RIVER_WATER_Y,c1,1,true],[to,inner,TAIPEI_RIVER_WATER_Y,c1,1,true],
         [to,outer||far(to),TAIPEI_RIVER_WATER_Y,c2,1,true],[from,outer||far(from),TAIPEI_RIVER_WATER_Y,c2,1,true]);
+    }
+    // Tie the far wall to the exact outer water edge; it is part of this
+    // indexed range, not a transparent skyline billboard or another mesh.
+    quad(remote(from,0,TAIPEI_RIVER_WATER_Y,FAR_FOOT,2),remote(to,0,TAIPEI_RIVER_WATER_Y,FAR_FOOT,2),
+      remote(to,4,1.15,FAR_CAP,2),remote(from,4,1.15,FAR_CAP,2));
+    quad(remote(from,4,1.15,FAR_CAP,2),remote(to,4,1.15,FAR_CAP,2),
+      remote(to,43,1.15,FAR_FOOT,2),remote(from,43,1.15,FAR_FOOT,2));
+    const cell=Math.round((from-FROM)/SPAN);
+    if((cell%5===1||cell%5===2)&&from>FROM+270&&to<TO-270) {
+      const scale=Math.sin(cell*1.92)*.5+.5;
+      const begin=from+1+(cell%4),end=begin+14+scale*5;
+      const height=8+scale*scale*44;
+      const front=20+(cell%6)*1.55, back=front+10+scale*4;
+      quad(remote(begin,front,1.1,FAR_FRONT,3),remote(end,front,1.1,FAR_FRONT,3),
+        remote(end,front,height,FAR_SIDE,3),remote(begin,front,height,FAR_SIDE,3));
+      quad(remote(begin,front,height,FAR_ROOF,4),remote(end,front,height,FAR_ROOF,4),
+        remote(end,back,height,FAR_ROOF,4),remote(begin,back,height,FAR_ROOF,4));
+      for(const s of [begin,end]){
+        quad(remote(s,front,1.1,FAR_SIDE,3),remote(s,back,1.1,FAR_SIDE,3),
+          remote(s,back,height,FAR_SIDE,3),remote(s,front,height,FAR_SIDE,3));
+      }
     }
     ranges.push(index.length);
   }
@@ -66,18 +94,18 @@ export function createTaipeiRiverbank(parent:THREE.Group,shaderParent:THREE.Grou
   let warmup:THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>|undefined;
   function makeMaterial() {
     const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.84,metalness:.06,side:THREE.DoubleSide});
-    material.customProgramCacheKey=()=> 'taipei-quay-ripple-v1';
+    material.customProgramCacheKey=()=> 'taipei-quay-ripple-v2';
     material.onBeforeCompile=shader=>{
       shader.uniforms.taipeiRiverTime=clock;
       shader.uniforms.taipeiRiverShimmer=shimmer;
       shader.vertexShader=shader.vertexShader
-        .replace('#include <common>','#include <common>\nattribute vec3 riverCode;\nvarying vec3 taipeiRiverV;')
-        .replace('#include <begin_vertex>','#include <begin_vertex>\ntaipeiRiverV = riverCode;');
+        .replace('#include <common>','#include <common>\nattribute vec3 riverCode;\nvarying vec3 taipeiRiverV;\nvarying float taipeiShoreHeight;')
+        .replace('#include <begin_vertex>','#include <begin_vertex>\ntaipeiRiverV = riverCode; taipeiShoreHeight = position.y;');
       shader.fragmentShader=shader.fragmentShader
-        .replace('#include <common>','#include <common>\nvarying vec3 taipeiRiverV;\nuniform float taipeiRiverTime;\nuniform float taipeiRiverShimmer;')
+        .replace('#include <common>','#include <common>\nvarying vec3 taipeiRiverV;\nvarying float taipeiShoreHeight;\nuniform float taipeiRiverTime;\nuniform float taipeiRiverShimmer;')
         .replace('#include <emissivemap_fragment>', `
           #include <emissivemap_fragment>
-          if (taipeiRiverV.z > 0.5) {
+          if (taipeiRiverV.z > 0.5 && taipeiRiverV.z < 1.5) {
             float wave = sin(taipeiRiverV.y * 0.38 + taipeiRiverTime * 0.63
               + sin(taipeiRiverV.x * 0.032 - taipeiRiverTime * 0.21) * 2.1);
             float broken = 0.50 + 0.50 * sin(taipeiRiverV.x * 0.20 + taipeiRiverV.y * 0.14);
@@ -87,6 +115,14 @@ export function createTaipeiRiverbank(parent:THREE.Group,shaderParent:THREE.Grou
             float lantern = 1.0 - smoothstep(0.9,5.4,abs(mod(taipeiRiverV.x - ${FROM.toFixed(1)},${SPAN.toFixed(1)})-${(SPAN/2).toFixed(1)}));
             float shore = exp(-max(0.0,taipeiRiverV.y-${SHORE_WATER.toFixed(1)})*0.075);
             totalEmissiveRadiance += vec3(0.24,0.092,0.025) * lantern * shore * flash * taipeiRiverShimmer;
+          } else if (taipeiRiverV.z > 2.5 && taipeiRiverV.z < 3.5) {
+            vec2 bays = vec2(taipeiRiverV.x * .32 + taipeiRiverV.y * .23, taipeiShoreHeight * .29);
+            vec2 cells = floor(bays);
+            vec2 widthAA = clamp(fwidth(bays), vec2(.015), vec2(.35));
+            vec2 windows = 1. - smoothstep(vec2(.18,.15),vec2(.18,.15)+widthAA,abs(fract(bays)-.5));
+            float occupants = step(.63,fract(sin(dot(cells,vec2(18.7,91.3)))*839.17));
+            float readable = 1. - smoothstep(.20,.35,max(widthAA.x,widthAA.y));
+            totalEmissiveRadiance += vec3(.31,.22,.125) * windows.x * windows.y * occupants * readable;
           } else if (taipeiRiverV.z < -0.5) {
             totalEmissiveRadiance += vec3(0.46,0.21,0.055);
           }

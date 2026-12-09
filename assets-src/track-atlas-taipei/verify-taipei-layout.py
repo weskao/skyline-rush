@@ -21,6 +21,31 @@ for label, station, scale, side in [("office", 1600, 1.7, -128), ("gate", 2070, 
     assert abs((anchor.location - midpoint).dot((b.co-a.co).normalized()) - side) < 1
 quay = sorted(obj.name for obj in parts if obj.get("source_file") == "taipei-runtime-riverbank.blend")
 assert len(quay) == 105 and quay[0].endswith("7040 m") and quay[-1].endswith("9536 m")
+far_bank = 0
+skyline = 0
+for obj in parts:
+    if obj.get("source_file") != "taipei-runtime-riverbank.blend":
+        continue
+    terrain = obj.data
+    marks = terrain.attributes["RiverCode"].data
+    water, shore = set(), set()
+    for vertex, mark in zip(terrain.vertices, marks, strict=True):
+        station, offset, kind = mark.vector
+        point = obj.matrix_world @ vertex.co
+        key = station, offset
+        if kind == 1:
+            assert abs(point.z + 3.25) < .001
+            if offset >= 114:
+                water.add(key)
+        if kind == 2:
+            far_bank += 1
+            if abs(point.z + 3.25) < .001:
+                shore.add(key)
+        if kind == 3:
+            skyline += 1
+            assert offset > 150 and point.z > -2
+    assert shore and shore <= water
+assert far_bank > 400 and skyline > 200
 stalls = [obj for obj in parts if obj.get("source_file") == "taipei-runtime-market-stalls.blend"]
 assert len(stalls) == 15 and len({obj.data for obj in stalls}) == 1
 studs = [obj for obj in parts if obj.get("source_file") == "taipei-runtime-approach-studs.blend"]
