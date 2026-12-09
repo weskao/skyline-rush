@@ -92,5 +92,5 @@
 | 浮空群島 | [崖口與流水面](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-cascades.blend)、[斜拉橋](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-cable-bridge.blend)、[起降崖面](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-flight-cliffs.blend) | 三處瀑布、斜拉橋及六個起降崖面 |
 | 霓虹暴雨都市 | [變電站](../../../../assets-src/track-atlas-stormline-megacity/stormline-runtime-substations.blend) | 終段兩區；基本／高畫質細件分開 |
 | 雨林失落神殿 | [守護神殿](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-guardian-race.blend) | 階梯、柱廊及守護像，共 30 件 |
-| 熔火天脊 | [玄武岩岸](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-basalt.blend)、[蒸氣廊](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-gallery.blend) | 起跑段兩側節理、三個連續蒸氣廊分塊 |
+| 熔火天脊 | [玄武岩岸](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-basalt.blend)、[蒸氣廊](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-gallery.blend)、[熔流槽岩岸](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-lava-banks.blend) | 起跑段節理、蒸氣廊、22 個連續熔流槽岩岸分塊 |
 | 極地冰原峽谷 | [冰塔](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-sentinel-ridges.blend) | 前段三群共 18 座冰晶 |

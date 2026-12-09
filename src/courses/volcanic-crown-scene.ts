@@ -7,6 +7,7 @@ import {
 import { VOLCANIC_OBSTACLES, volcanicObstaclePose } from './volcanic-crown-obstacles.ts';
 import { addVolcanicRoadSurface } from './volcanic-road-surface.ts';
 import { dressVolcanicBasaltRim, hasVolcanicBasaltRim } from './volcanic-basalt-rim.ts';
+import { dressVolcanicLavaBanks, hasVolcanicLavaBanks } from './volcanic-lava-banks.ts';
 import { createVolcanicGallerySteam, dressVolcanicGallery, hasVolcanicGallery } from './volcanic-vent-gallery.ts';
 
 // A map-specific streaming chunk. No renderer/camera/animation loop is created here.
@@ -177,14 +178,17 @@ export function createVolcanicCrownChunk(
     const bed=new THREE.Mesh(ribbon(edgeId,from,to,edge.width/2+9,rows,0,1.7),rock);
     bed.name='basalt-road-foundation';group.add(bed);
     const basalt = hasVolcanicBasaltRim(edgeId);
-    const shoulderMaterial = gallery || basalt ? new THREE.MeshStandardMaterial({
+    const lavaBanks = hasVolcanicLavaBanks(edgeId);
+    const shoulderMaterial = gallery || basalt || lavaBanks ? new THREE.MeshStandardMaterial({
       vertexColors: true, roughness: .94, side: THREE.DoubleSide, flatShading: true,
     }) : rock;
     for(const side of [-1,1]){
       const slope = shoulder(edgeId, from, to, rows, side, edge.width);
       const terrain = new THREE.Mesh(gallery
         ? dressVolcanicGallery(slope, edgeId, from, to, side, edge.width / 2)
-        : basalt ? dressVolcanicBasaltRim(slope, edgeId, from, to, side, edge.width / 2) : slope, shoulderMaterial);
+        : basalt ? dressVolcanicBasaltRim(slope, edgeId, from, to, side, edge.width / 2)
+        : lavaBanks && side > 0 ? dressVolcanicLavaBanks(slope, edgeId, from, to, edge.width / 2) : slope,
+          lavaBanks && side < 0 ? rock : shoulderMaterial);
       terrain.name=side===1?'right-terrain':'left-terrain';group.add(terrain);
     }
     const lava=new THREE.Mesh(ribbon(edgeId,from,to,11,rows,edge.width/2+47,18),lavaMat);
