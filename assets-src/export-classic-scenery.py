@@ -7,6 +7,8 @@ from mathutils import Matrix
 
 here = Path(__file__).resolve().parent
 presets = {
+    "aurora-runout": ("aurora",10020,10220,[3],"Finish runoff markers","Aurora snow toe",
+                      "Runout marker","aurora-runtime-runout-markers.blend",.90),
     "aurora": ("aurora",0,1990,[3],"Lake-facing rim","Aurora snow toe","Lake rim","aurora-runtime-lake-rim.blend",.90),
     "canyon": ("canyon",5220,7550,[3],"Hairpin guardrails","Canyon rail end","Hairpin curb","canyon-runtime-hairpin-shoulder.blend",.94),
     "canyon-mesa": ("canyon",7560,10160,[0,1,2],"Final mesa sweep","Canyon mesa strata","Mesa",

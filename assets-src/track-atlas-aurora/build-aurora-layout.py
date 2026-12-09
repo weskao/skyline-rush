@@ -11,5 +11,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("02 · Avalanche shelter", "aurora-runtime-gallery.blend"),
         ("03 · Frozen lake review", "aurora-lake-review.blend"),
         ("04 · Hillside fir bands", "aurora-runtime-fir-bands.blend"),
+        ("05 · Runout markers", "aurora-runtime-runout-markers.blend"),
     ],
 })

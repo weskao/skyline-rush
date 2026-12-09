@@ -24,7 +24,7 @@ const CURB_POST_SEAT = CLASSIC_CURB.height / 2 - .02;
 const CANYON_CURB_ROWS = classicRoadBoundaries(raceTrack('canyon')?.sections ?? []);
 const AURORA_SECTIONS = raceTrack('aurora')?.sections ?? [];
 const AURORA_CURB_ROWS = classicRoadBoundaries(AURORA_SECTIONS);
-const AURORA_LENGTH = profileLength('aurora'), LAKESHORE_END = 1990;
+const AURORA_CURB_END = profileLength('aurora') + 220, LAKESHORE_END = 1990;
 type Mesh = THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
 interface Kit {
   group: THREE.Group;
@@ -275,7 +275,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
     } else {
       const start = AURORA_CURB_ROWS.get(distance) ?? distance;
       const end = AURORA_CURB_ROWS.get(distance + CLASSIC_ROAD_STEP) ?? distance + CLASSIC_ROAD_STEP;
-      if (!route.elevation || start < 0 || end > AURORA_LENGTH
+      if (!route.elevation || start < 0 || end > AURORA_CURB_END
         || AURORA_SECTIONS.some(section => section.type === 'tunnel' && start < section.to && end > section.from)) {
         placeMesh(detail, index, near, -1000, dz, 1, 1, 1);
       } else {
