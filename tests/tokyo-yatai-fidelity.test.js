@@ -60,6 +60,28 @@ test('the ramen cook can reach the burner deck behind the serving counter', () =
   assert.ok(deck && Math.abs(deck.point.y - .647) < .01, `burner deck is covered at ${deck?.point.y}`);
 });
 
+test('the painted strokes of メ do not share a plane where they cross', () => {
+  const noren = scene.getObjectByName('yatai_ramen_noren');
+  const ray = new Raycaster(new Vector3(.31, 1.629, 1), new Vector3(0, 0, -1));
+  const strokes = ray.intersectObject(noren).filter(hit =>
+    hit.object.geometry.getAttribute('color').getY(hit.face.a) > .65);
+  assert.equal(strokes.length, 2, 'both pale brush strokes should cover the junction');
+  const relief = strokes[0].point.z - strokes[1].point.z;
+  assert.ok(relief >= .001 && relief < .004, `crossing relief must be shallow and visible after quantization, measured ${relief} m`);
+});
+
+test('the yatai roof coverings have separate upper and lower surfaces', () => {
+  for (const [kind, below, expectedThickness] of [['ramen', 2.37, .025], ['oden', 2.03, .037]]) {
+    const stall = scene.getObjectByName(`yatai_${kind}`);
+    const above = firstHit(stall, [.14, 3, .38], [0, -1, 0]);
+    const inside = firstHit(stall, [.14, below, .38], [0, 1, 0]);
+    assert.ok(above && inside, `${kind} should have roof surfaces visible from above and below`);
+    const thickness = above.point.y - inside.point.y;
+    assert.ok(Math.abs(thickness - expectedThickness) < .002,
+      `${kind} roof thickness is ${thickness} m, expected ${expectedThickness} m`);
+  }
+});
+
 test('all detailed and fallback lanterns have red paper and emit red light', () => {
   const stalls = ['yatai_ramen_lantern', 'yatai_oden_lantern'];
   const detailed = [...stalls, 'paper_lantern_izakaya', 'paper_lantern', 'paper_lantern_round'];

@@ -80,7 +80,8 @@ def roof(piece, half_width, half_depth, eave, rise, *, canvas):
         profile = [section[0], (0, ridge_height), section[2]]
         for (y0, z0), (y1, z1) in zip(profile, profile[1:]):
             points = [(start, y0, z0), (end, y0, z0), (end, y1, z1), (start, y1, z1)]
-            piece.add(points + points, [(0, 1, 2, 3), (7, 6, 5, 4)], shade)
+            underside = [(x, y, z - thickness) for x, y, z in points]
+            piece.add(points + underside, [(0, 1, 2, 3), (7, 6, 5, 4)], shade)
     for x in (-half_width + .08, half_width - .08):
         for side in (-1, 1):
             piece.beam((x, side * (half_depth - .02), eave - thickness - .027),

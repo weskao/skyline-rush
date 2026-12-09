@@ -40,14 +40,17 @@ def _clip(points, x, side):
 
 def glyph(piece, letter, x, z, width, height, surface, color, *, crease=None, bold=1):
     """Draw connected tapered brush ribbons, mapping X/Z into the printable surface."""
-    for stroke in GLYPHS[letter]:
+    scale = min(width, height)
+    for index, stroke in enumerate(GLYPHS[letter]):
+        # Separate crossing brush ribbons at glTF position precision.
+        relief = index * scale * .005
         points = [(x + (u - .5) * width, z + (v - .5) * height) for u, v in stroke]
         strip = []
         for i, (px, pz) in enumerate(points):
             x0, z0 = points[max(0, i - 1)]
             x1, z1 = points[min(i + 1, len(points) - 1)]
             dx, dz = x1 - x0, z1 - z0
-            weight = min(width, height) * (.053 if i < len(points) - 1 else .035) * bold / hypot(dx, dz)
+            weight = scale * (.053 if i < len(points) - 1 else .035) * bold / hypot(dx, dz)
             for side in (1, -1):
                 vx, vz = px - side * dz * weight, pz + side * dx * weight
                 strip.append((vx, vz))
@@ -55,4 +58,4 @@ def glyph(piece, letter, x, z, width, height, surface, color, *, crease=None, bo
             quad = [strip[j] for j in (i, i + 1, i + 3, i + 2)]
             crosses = crease is not None and min(px for px, _ in quad) < crease < max(px for px, _ in quad)
             for face in (_clip(quad, crease, -1), _clip(quad, crease, 1)) if crosses else (quad,):
-                piece.add([(px, surface(px, pz), pz) for px, pz in face], [tuple(range(len(face)))], color)
+                piece.add([(px, surface(px, pz) - relief, pz) for px, pz in face], [tuple(range(len(face)))], color)
