@@ -145,7 +145,8 @@ if IS_GT:
 else:
     def polys(mesh):
         return [[mesh['verts'][index] for index in face] for face in mesh['faces']]
-    object_for(frame_name,polys(overlay['frame']),bpy.data.objects['body'].data.materials[0])
+    if not bpy.data.objects.get(frame_name):
+        object_for(frame_name,polys(overlay['frame']),bpy.data.objects['body'].data.materials[0])
     lines=[object_for('Roadster traced upper and lower door shut lines',polys(overlay['lines']),dark)]
 for line in lines:
     for frame,hide in [(1,False),(6,True),(72,True),(74,False)]:

@@ -1,7 +1,10 @@
 """Roadster 2 parts in three.js car space. Pivots, wing travel and ports are copied from the procedural car
 (src/roadster-fidelity.js, src/roadster-rear-nozzles.js, src/effects.js) so the runtime rig and the Garage
 framing see the same nodes. The body shape itself is roadster_body.py (it7, from the reference photos)."""
+import json
 import math
+from pathlib import Path
+import subprocess
 
 import bpy
 
@@ -82,6 +85,25 @@ def front_parts():
     prof = [(-2.58, .16), (-2.30, .16), (-2.30, .29), (-2.47, .30), (-2.58, .19)]
     splitter = loft([[(x, y, z) for z, y in prof] for x in (-.98, .98)], close=True)
     return nose_drl(), merge(fascia, nose_slit_lips()), splitter
+
+
+def add_photo_roof_frame(collection):
+    """Fit the game rail to the editable canopy's glass, after UV packing."""
+    glass = bpy.data.objects["glass_canopy"].data
+    glass.calc_loop_triangles()
+    canopy = {
+        "verts": [(v.co.x, v.co.z, -v.co.y) for v in glass.vertices],
+        "faces": [list(t.vertices) for t in glass.loop_triangles],
+    }
+    exporter = Path(__file__).resolve().parents[1] / "export-door-overlay.mjs"
+    output = subprocess.run(
+        ["node", str(exporter), "--canopy-frame"],
+        input=json.dumps(canopy), text=True, stdout=subprocess.PIPE, check=True,
+    )
+    frame = json.loads(output.stdout)
+    paint = bpy.data.objects["body"].data.materials[0]
+    part("Roadster painted canopy frame", collection, frame["verts"], frame["faces"], paint)
+    bpy.data.objects.remove(bpy.data.objects["glass_surround"], do_unlink=True)
 
 
 def add_photo_fender_trim(collection, mats):
