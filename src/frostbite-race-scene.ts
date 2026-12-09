@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { FROSTBITE_CANYON_GRAPH as graph, FROSTBITE_SEED } from './courses/frostbite-canyon.ts';
 import { FROSTBITE_SPAN, FROSTBITE_TRACK, frostbiteFrame, frostbiteLeg } from './courses/frostbite-race.ts';
+import { bakeFrostbiteWaterfall, buildFrostbiteWaterfall } from './courses/frostbite-waterfall.ts';
 import { routeLength } from './course-route-frame.ts';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
 import { DECK_DEPTH } from './road-falls.ts';
@@ -180,12 +181,26 @@ function terrainTiles(): Map<string, number> {
   return new Map([...tiles].map(([k, v]) => [k, v.y]));
 }
 
+// Bake compacted blue ice and powder tones into the existing ribbon vertices.
+// World-space sampling makes the colour on a shared chunk boundary identical.
+function tintFrozenRoad(road: THREE.BufferGeometry): THREE.BufferGeometry {
+  const position = road.getAttribute('position'), colors = new Float32Array(position.count * 3);
+  const compacted = new THREE.Color('#435c7d'), frosted = new THREE.Color('#789eae'), sample = new THREE.Color();
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), z = position.getZ(i);
+    const ripple = .24 + .20 * Math.sin(x * .024 - z * .021) + .12 * Math.cos(x * .052 + z * .031);
+    sample.copy(compacted).lerp(frosted, Math.max(0, ripple)).toArray(colors, i * 3);
+  }
+  road.setAttribute('color', new THREE.BufferAttribute(colors,3));
+  return road;
+}
+
 export function createFrostbiteRaceScene(scene: THREE.Scene) {
   const group = new THREE.Group(); group.name = 'Frostbite Canyon race'; group.visible = false;
   const height = createCorridorHeight();
   const materials = {
     terrain: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: .04, flatShading: true }),
-    road: new THREE.MeshStandardMaterial({ color: '#4d6b91', roughness: .74, metalness: .07 }),
+    road: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .53, metalness: .035 }),
     paint: new THREE.MeshBasicMaterial({ color: '#cfefff' }),
     pylon: new THREE.MeshStandardMaterial({ color: '#d8f6ff', emissive: '#3fd8ff', emissiveIntensity: .8 }),
     // Frosted ice: translucent so a car on the lower road under the corridor stays visible to the chase camera.
@@ -199,22 +214,28 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     strip(road, from, to, ROAD_STEP, [-ROAD_HALF, ROAD_HALF], (_x, _z, y) => y);
     for (const edge of [-10.75, 10.45]) strip(paint, from, to, ROAD_STEP, [edge, edge + .3], (_x, _z, y) => y + .03);
     for (let s = from; s + 4 <= to; s += 12) for (const lane of [-5, 0, 5]) strip(paint, s, s + 4, 4, [lane - .12, lane + .12], (_x, _z, y) => y + .03);
-    const meshes = [new THREE.Mesh(geometry(road), materials.road), new THREE.Mesh(geometry(paint), materials.paint)];
+    const meshes = [new THREE.Mesh(tintFrozenRoad(geometry(road)), materials.road), new THREE.Mesh(geometry(paint), materials.paint)];
     meshes[0].name = 'race-road'; meshes[1].name = 'road-paint';
     chunk.add(...meshes);
     const c = frameAt((from + to) / 2).point;
     chunks.push({ group: chunk, x: c.x, z: c.z, radius: CHUNK / 2 });
     group.add(chunk);
   }
+  const waterfall = buildFrostbiteWaterfall(TILE, height);
   for (const [tile, fallbackY] of terrainTiles()) {
     const [tx, tz] = tile.split(',').map(Number), x0 = tx * TILE, z0 = tz * TILE, n = TILE / CELL;
     const plane = new THREE.PlaneGeometry(TILE, TILE, n, n).rotateX(-Math.PI / 2).translate(x0 + TILE / 2, 0, z0 + TILE / 2);
     const position = plane.getAttribute('position');
     for (let i = 0; i < position.count; i++) position.setY(i, height(position.getX(i), position.getZ(i), fallbackY));
-    plane.computeVertexNormals(); plane.computeBoundingSphere(); paintGlacier(plane);
-    const mesh = new THREE.Mesh(plane, materials.terrain), chunk = new THREE.Group();
+    plane.computeVertexNormals(); paintGlacier(plane);
+    const detail = waterfall.get(tile);
+    const terrain = detail ? bakeFrostbiteWaterfall(plane, detail) : plane;
+    terrain.computeBoundingSphere();
+    const mesh = new THREE.Mesh(terrain, materials.terrain), chunk = new THREE.Group();
     mesh.name = 'canyon-terrain'; chunk.name = `frostbite-tile-${tile}`; chunk.add(mesh);
-    chunks.push({ group: chunk, x: x0 + TILE / 2, z: z0 + TILE / 2, radius: TILE * Math.SQRT1_2 });
+    const x = x0 + TILE / 2, z = z0 + TILE / 2, bounds = terrain.boundingSphere!;
+    const radius = detail ? bounds.radius + Math.hypot(bounds.center.x - x, bounds.center.z - z) : TILE * Math.SQRT1_2;
+    chunks.push({ group: chunk, x, z, radius });
     group.add(chunk);
   }
 

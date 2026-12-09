@@ -1,14 +1,15 @@
-import { blocksTokyoShortcut } from './tokyo-shortcuts.ts';
 import * as THREE from 'three';
 import { RACE_TRACKS, ROAD_LIMIT } from './game.js';
 import { clashDepth, TOKYO_CLASH_TOLERANCE } from './tokyo-clash.ts';
 import { trackPoint, trackFrame } from './track-paths.ts';
 import { detailModels } from './world-tour-details.js';
+import { terrainHeight, TERRAIN_VISTAS } from './world-tour-terrain-profile.js';
+export { terrainHeight, TERRAIN_VISTAS, ROAD_CHARACTER } from './world-tour-terrain-profile.js';
 import { isTokyoLandmarkDistrict, isTokyoStationDistrict } from './tokyo-layout.ts';
 import { createTokyoStreets } from './tokyo-streets.ts';
 export { DETAIL_KINDS, detailSetPlan } from './world-tour-details.js';
 import { tokyoPropSlabs } from './tokyo-prop-slabs.js';
-export { tokyoPropsApart, tokyoPropSlabs, tokyoRunOnShifts, tokyoSpanSlabs } from './tokyo-prop-slabs.js';
+export { blocksTokyoBranch, tokyoPropsApart, tokyoPropSlabs, tokyoRunOnShifts, tokyoSpanSlabs } from './tokyo-prop-slabs.js';
 
 // Absolute distance anchors: reusing a chunk never restarts an animation or
 // causes the same roadside block to jump back to the camera.
@@ -19,46 +20,6 @@ export const SCENERY_KINDS = Object.freeze({
   alpine: ['pine','rock-cut','rail-track','signal','maintenance-hut','stone-wall'],
   coastal: ['palm','beach-hut','sea-wall','pier','dune-grass','buoy'],
   cosmic: ['satellite','asteroid','habitat','antenna','debris','solar-panel'],
-});
-// Valley openings: the hillside on one side sinks to a meadow so the hero
-// peak (WORLD_THEMES alpine mountain, 6060 m left) is not hidden behind the
-// valley wall. 0..1 with 90 m ramps; continuous in distance, so no seams.
-export const TERRAIN_VISTAS = Object.freeze({ alpine: [{ from: 5350, to: 6260, side: -1 }] });
-function vistaOpening(trackId,distance,side) {
-  let open=0;
-  for(const v of TERRAIN_VISTAS[trackId]||[])if(v.side===side)
-    open=Math.max(open,Math.min(1,(distance-v.from)/90,(v.to-distance)/90));
-  return Math.max(0,open);
-}
-// Natural terrain altitude under each prop. The placement function shares
-// the exact same deterministic profile as the cliff mesh, so forest plants
-// grow ON the hillside instead of being hidden underneath it.
-export function terrainHeight(trackId,distance,side,lateral) {
-  if(!['alpine','coastal'].includes(trackId))return 0;
-  const noise=Math.sin(distance*.023+side*1.71)*.55+
-    Math.cos(distance*.049+side*.8)*.24+
-    Math.sin(distance*.011+3.1)*.21;
-  const xs=trackId==='alpine'?[16,23,39,72]:[15,25,48,92];
-  const open=vistaOpening(trackId,distance,side), valley=[-1,-3,-10,-26];
-  const ys=trackId==='alpine'
-    ?[-1,4+noise*2.2,22+noise*7,65+noise*16].map((h,i)=>h+(valley[i]-h)*open)
-    :(side===1?[-3,-7,-18,-22]:[-1,2,8,18])
-      .map((h,i)=>h+noise*[.2,.8,2.8,4.5][i]);
-  for(let i=0;i<xs.length-1;i++){
-    if(lateral<=xs[i+1]){
-      const t=Math.max(0,Math.min(1,(lateral-xs[i])/(xs[i+1]-xs[i])));
-      return ys[i]*(1-t)+ys[i+1]*t;
-    }
-  }
-  return ys.at(-1);
-}
-
-export const ROAD_CHARACTER = Object.freeze({
-  taipei: { markings:'urban', shoulder:'#777e7a', lane:'#c6c3b3', edge:'#969c95', pavement:'#373e41', roughness:0.93, metalness:0.02 },
-  tokyo: { markings:'expressway', shoulder:'#49566c', lane:'#a5abb6', edge:'#727e96', pavement:'#202b3b', roughness:0.86, metalness:0.045 },
-  alpine: { markings:'mountain', shoulder:'#5e655a', lane:'#bdb99d', edge:'#e1d8a9', pavement:'#414640', roughness:0.97, metalness:0.01 },
-  coastal: { markings:'coastal', shoulder:'#a3977a', lane:'#bdb0a0', edge:'#bdd1c8', pavement:'#454b49', roughness:0.9, metalness:0.018 },
-  cosmic: { markings:'orbital', shoulder:'#35415f', lane:'#5b738d', edge:'#68889b', pavement:'#22293c', roughness:0.88, metalness:0.055 },
 });
 const hash = (a, b = 0, c = 0) => {
   let n = (Math.imul(a + 1, 73856093) ^ Math.imul(b + 11, 19349663) ^ Math.imul(c + 7, 83492791)) >>> 0;
@@ -93,19 +54,25 @@ function settleTokyoProps(items, chunk, endless) {
   });
   return items.map(item => near.find(o => o.raw.distance === item.distance && o.raw.side === item.side).item);
 }
+// Reference-led roadside ribbons; swap existing slots, never add objects or materials.
+/** @type {Record<string, [number,number,number,string[]]>} */
+const ATLAS_CORRIDORS = {
+  taipei:[7200,9250,1,['banyan','banyan','bus-stop','traffic-light']], // open riverside promenade
+  alpine:[3060,4780,-1,['rail-track','rail-track','signal','maintenance-hut']], // separate rack railway
+  coastal:[4700,6450,1,['sea-wall','sea-wall','dune-grass']], // exposed seawall; remove huts on the sea side
+  cosmic:[8520,9900,1,['habitat','antenna','solar-panel','solar-panel','solar-panel','solar-panel']], // service infrastructure toward docking
+};
 function rawSceneryPlan(trackId, chunk, low, endless) {
   if (!SCENERY_KINDS[trackId]) throw Error('Unknown World Tour scenery: ' + trackId);
   const kinds = SCENERY_KINDS[trackId], length = RACE_TRACKS[trackId].length;
+  const [from,to,kerb,species] = ATLAS_CORRIDORS[trackId] ?? [0,0,0,[]];
   const items = [];
-  // Specific distance and side are stable across rerenders and detail levels.
   for (const side of [-1, 1]) for (let i = 0; i < (low ? 2 : 4); i++) {
     const seed = chunk * 17 + i + (side === 1 ? 6 : 0);
     const distance = chunk * SCENERY_CHUNK_METRES + 13 + i * 27 + hash(seed, 14) * 13;
     if (distance < 0 || (!endless && distance > length)) continue;
     const type = kinds[Math.floor(hash(seed, trackId.length) * kinds.length)];
-    // Keep human-scale street furniture directly behind the sidewalks.
-    // Larger facades sit one plot farther away, not hundreds of metres
-    // out like the previous city box skyline.
+    // Keep human-scale furniture behind the sidewalks; larger facades sit farther away.
     const furniture=new Set(['scooter','traffic-light','bus-stop','banyan',
       'vending','tokyo-lamp','sign-stack','signal','dune-grass','buoy']);
     const compact = furniture.has(type);
@@ -117,9 +84,28 @@ function rawSceneryPlan(trackId, chunk, low, endless) {
     const landmarkTrain = trackId === 'tokyo' && type === 'train' && isTokyoLandmarkDistrict(distance);
     const stationSetback = trackId === 'tokyo' && isTokyoStationDistrict(distance) &&
       ['rail-viaduct', 'sign-stack', 'vending'].includes(type) ? 20 : 0;
-    items.push(clearOfRoad({ distance, side, kind:type, slot:i,
+    const clearance = landmarkTrain ? 17 : inTokyoTunnel(trackId, type, distance) ? TOKYO_TUNNEL_SHELL : ROAD_CLEARANCE;
+    const original = clearOfRoad({ distance, side, kind:type, slot:i,
       offset:offsetBase + Math.round(hash(seed,91)*offsetSpan) + stationSetback,
-      size: .82 + hash(seed,44)*.46 }, landmarkTrain ? 17 : inTokyoTunnel(trackId, type, distance) ? TOKYO_TUNNEL_SHELL : ROAD_CLEARANCE));
+      size: .82 + hash(seed,44)*.46 }, clearance);
+    // The chute follows the uphill slope without closing off the left-side peak.
+    // Replace one existing slot per chunk; alternate between terrain rings so
+    // the fence follows the lower scree and then steps back uphill.
+    if(trackId==='alpine' && distance>=5800 && distance<=7880 && i===0 &&
+        side===(chunk*SCENERY_CHUNK_METRES<TERRAIN_VISTAS.alpine[0].to?1:-1) && !isSolidProp(original)){
+      items.push(clearOfRoad({...original,kind:'snowbreak',offset:chunk%3===1?39:23},PROP_REACH+1));
+      continue;
+    }
+    const blend = Math.min(1, (distance - from) / 90, (to - distance) / 90);
+    const refined = side === kerb && i < 2 && hash(seed,62) < blend && !isSolidProp(original);
+    const kind = refined ? species[Math.floor(hash(seed,74)*species.length)] : type;
+    // Replace alternate docking solar stations with recessed utility ports.
+    // Keep the same cheap static box/material batches and leave the other side open.
+    if(trackId==='cosmic' && refined && kind==='solar-panel' && i===0 && chunk%2===1){
+      items.push(clearOfRoad({...original,kind:'service-socket',offset:32},PROP_REACH+1));
+      continue;
+    }
+    items.push(refined ? clearOfRoad({...original,kind,offset:kind==='sea-wall'?17.5:original.offset}, PROP_REACH+1) : original);
   }
   return items;
 }
@@ -146,13 +132,6 @@ export const isSolidProp = item => propParts(item.kind).some(b =>
 export const TOKYO_TUNNEL_SHELL = 15.7;
 const inTokyoTunnel = (trackId, kind, distance) => trackId === 'tokyo' && (kind === 'train' || kind === 'rail-viaduct') &&
   RACE_TRACKS.tokyo.sections.some(s => s.type === 'tunnel' && distance > s.from - 8 && distance < s.to + 8);
-/** Placement-only clearance for streamed props. The race's solid objects stay on the main road. */
-export function blocksTokyoBranch(item) {
-  const frame = trackFrame('tokyo', item.distance, true), lateral = item.side * item.offset;
-  const radius = Math.max(2, ...propParts(item.kind).map(b =>
-    Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.z, b.max.z)))) * item.size;
-  return blocksTokyoShortcut(frame.point.x + frame.right[0] * lateral, frame.point.z + frame.right[2] * lateral, radius);
-}
 // Wide props (a 38 m Tokyo train) may reach into the road as obstacles, but never
 // nearer the centre line than this, so at least two lanes always stay open.
 export const ROAD_CLEARANCE = 4.5;
@@ -276,6 +255,15 @@ export function createSceneryKit() {
       B(g,'#515955',0,3,5.3,3.4,5,.5);B(g,'#7a8c83',-3.8,5,5.3,2,2,.5);
       R(g,'#7e7869',7,5,0,.35,10);
     },
+    snowbreak(g){
+      const timber='#62574b';
+      for(const z of [-8,0,8]){
+        B(g,timber,0,.95,z,.23,4.5,.27);
+        const brace=B(g,timber,.18,.65,z,.18,2.9,.22);
+        brace.rotation.z=-.63;
+      }
+      for(let y=.72;y<3;y+=.47)B(g,timber,0,y,0,.17,.23,16.5);
+    },
     'stone-wall'(g){B(g,'#6e746e',0,5,0,18,10,4);for(let y=1;y<=9;y+=2)for(let x=-7;x<=7;x+=4)
       B(g,'#969b8e',x+(y%3),y,2.2,3.4,.28,.3);
     },
@@ -288,9 +276,9 @@ export function createSceneryKit() {
       for(const x of [-4,4])B(g,'#5e827e',x,4,7,3.5,4,.25);
       for(let i=-2;i<=2;i++)B(g,i%2?'#a15f55':'#ead5ac',i*3,8.5,8.5,3,.4,4);
     },
-    'sea-wall'(g){B(g,'#9d9885',0,2,0,25,4,4);
-      for(let x=-9;x<=9;x+=6)B(g,'#c4c0ad',x,4.5,0,3,1.6,4.2);
-      B(g,'#7f8d89',0,4.9,0,25,.5,1.3);
+    'sea-wall'(g){B(g,'#9d9885',0,2,0,4,4,25);
+      for(let z=-9;z<=9;z+=6)B(g,'#c4c0ad',0,4.5,z,4.2,1.6,3);
+      B(g,'#7f8d89',0,4.9,0,1.3,.5,25);
     },
     pier(g){for(const x of [-8,0,8])for(const z of [-8,8])R(g,'#877860',x,4,z,.6,8);
       B(g,'#a49779',0,8,0,23,1.2,23);
@@ -323,6 +311,13 @@ export function createSceneryKit() {
     debris(g){for(let i=0;i<4;i++){const m=B(g,'#565f7c',i*4-6,3+i*1.4,(i%2)*5,4+i%3,1.2,5);
       m.rotation.z=i*.2;}S(g,'#8993b3',0,8,0,2);
     },
+    'service-socket'(g){
+      const alloy='#50668a', contacts='#99a7b4';
+      B(g,alloy,2.4,3.8,0,3.2,7.6,11);
+      for(const z of [-4.8,4.8])B(g,alloy,-.35,3.8,z,6,7.6,1.55);
+      for(const y of [.43,7.13])B(g,alloy,-.35,y,0,6,.86,8.15);
+      for(const z of [-2.4,0,2.4])B(g,contacts,.58,4.15,z,.43,.38,1.35);
+    },
     'solar-panel'(g){R(g,'#64728a',0,6,0,.4,12);
       for(const x of [-6,6])B(g,'#50668a',x,12,0,11,.5,8);
       B(g,'#99a7b4',0,10,0,4,4,4);
@@ -337,6 +332,13 @@ export function createSceneryKit() {
       p.y+f.right[1]*lateral+f.up[1]*rise,
       p.z+f.right[2]*lateral+f.up[2]*rise);
     group.quaternion.setFromRotationMatrix(basis);
+    if(trackId==='alpine'&&group.name==='snowbreak'){
+      const reach=8*group.scale.x, side=Math.sign(lateral), offset=Math.abs(lateral);
+      const grade=(terrainHeight(trackId,distance+reach,side,offset)
+        -terrainHeight(trackId,distance-reach,side,offset))/(2*reach);
+      // Model +Z is backwards in the road frame; tilt the posts with the grade.
+      group.rotateX(Math.atan(grade));
+    }
     return group;
   }
   function build(trackId,kind,size=1) {

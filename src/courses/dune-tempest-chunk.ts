@@ -100,42 +100,59 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
   }
 
   // One deterministic dust field per authored weather zone, owned by its midpoint chunk.
-  const storms: { geometry: THREE.BufferGeometry; initial: Float32Array;
-    budget: (typeof DUNE_TEMPEST_COURSE.weatherZones)[number]['particleBudgets'] }[] = [];
+  const dustRadius = 88, dustSpan = dustRadius * 2;
+  const storms: { geometry: THREE.BufferGeometry; centres: Float32Array; seeds: Float32Array;
+    rightX: number; rightZ: number; lastTime: number; uploaded: number;
+    particleBudgets: (typeof DUNE_TEMPEST_COURSE.weatherZones)[number]['particleBudgets'] }[] = [];
   for (const zone of DUNE_TEMPEST_COURSE.weatherZones.filter(x => x.edgeId === edgeId)) {
     const centre = length * (zone.startFraction + zone.endFraction) / 2;
     if (centre < startS || (centre >= endS && endS !== length)) continue;
-    const frame = sample(edgeId, centre), initial = new Float32Array(zone.particleBudgets.high * 3);
+    const frame = sample(edgeId, centre), count = zone.particleBudgets.high;
+    const centres = new Float32Array(count * 3), seeds = new Float32Array(count);
     for (let i = 0; i < zone.particleBudgets.high; i++) {
       const t = i / zone.particleBudgets.high, r = 22 + (i * 37 % 70);
-      initial[i*3] = frame.point[0] + frame.right[0] * Math.sin(i * 2.4) * r + frame.forward[0] * (t * 120 - 60);
-      initial[i*3+1] = frame.point[1] + 1.5 + (i * 13 % 24);
-      initial[i*3+2] = frame.point[2] + frame.right[2] * Math.sin(i * 2.4) * r + frame.forward[2] * (t * 120 - 60);
+      seeds[i] = Math.sin(i * 2.4) * r + dustRadius;
+      centres[i*3] = frame.point[0] + frame.forward[0] * (t * 120 - 60);
+      centres[i*3+1] = frame.point[1] + 1.5 + (i * 13 % 24);
+      centres[i*3+2] = frame.point[2] + frame.forward[2] * (t * 120 - 60);
     }
     const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(initial.slice(), 3));
+    geometry.setAttribute('position', new THREE.BufferAttribute(centres.slice(), 3).setUsage(THREE.DynamicDrawUsage));
+    geometry.computeBoundingSphere();
+    // Cull once against the whole advection envelope, not a stale initial pose.
+    geometry.boundingSphere!.radius += dustRadius + 1;
     const dust = new THREE.Points(geometry, new THREE.PointsMaterial({
       color: 0xe5bd83, size: 1.35, transparent: true, opacity: .24,
       depthWrite: false, sizeAttenuation: true,
     }));
     dust.name = 'Dune sandstorm ' + zone.id;
     group.add(dust);
-    storms.push({geometry, initial, budget:zone.particleBudgets});
+    storms.push({geometry, centres, seeds, rightX:frame.right[0], rightZ:frame.right[2],
+      lastTime:NaN, uploaded:0, particleBudgets:zone.particleBudgets});
   }
 
   const update = (time: number, quality: Quality, reducedMotion: boolean) => {
     if (disposed) return;
     for (const storm of storms) {
-      const budget = duneWeatherBudget({particleBudgets:storm.budget}, quality, reducedMotion);
+      const budget = duneWeatherBudget(storm, quality, reducedMotion);
       storm.geometry.setDrawRange(0, budget);
-      if (!budget || !Number.isFinite(time)) continue;
+      if (!budget || !Number.isFinite(time) || (storm.lastTime === time && storm.uploaded >= budget)) continue;
       const a = storm.geometry.getAttribute('position') as THREE.BufferAttribute;
       const array = a.array as Float32Array;
+      // Crosswind moves in the sampled route frame. Respawn at the outer edges,
+      // beyond the driveable corridor, never directly across the driver's view.
       for (let i = 0; i < budget; i++) {
-        array[i*3] = storm.initial[i*3] + 2.5 * Math.sin(time * .22 + i * .37);
-        array[i*3+1] = storm.initial[i*3+1] + .35 * Math.sin(time*.3+i*.22);
-        array[i*3+2] = storm.initial[i*3+2] + 2 * Math.cos(time*.17+i*.29);
+        const speed = 7.2 + (i % 9) * .45;
+        const drift = storm.seeds[i] + (time % (dustSpan / speed)) * speed;
+        const lateral = ((drift % dustSpan + dustSpan) % dustSpan) - dustRadius;
+        array[i*3] = storm.centres[i*3] + storm.rightX * lateral;
+        array[i*3+1] = storm.centres[i*3+1] + .55 * Math.sin(time*.53+i*.22);
+        array[i*3+2] = storm.centres[i*3+2] + storm.rightZ * lateral;
       }
+      storm.lastTime = time;
+      storm.uploaded = budget;
+      a.clearUpdateRanges();
+      a.addUpdateRange(0, budget * 3);
       a.needsUpdate = true;
     }
   };

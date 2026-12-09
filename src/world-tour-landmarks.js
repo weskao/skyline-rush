@@ -8,7 +8,43 @@ const box = new THREE.BoxGeometry(1, 1, 1);
 const cylinder = new THREE.CylinderGeometry(1, 1, 1, 12);
 const sphere = new THREE.SphereGeometry(1, 18, 12);
 const cone = new THREE.ConeGeometry(1, 1, 12);
+const lighthouseTower = new THREE.CylinderGeometry(5,8,54,18);
 const torus = new THREE.TorusGeometry(1, .1, 8, 48);
+
+// Shared swept tile shell for both Taipei temple tiers. The corner lift
+// grows toward the corners and the steep ridge flattens into the eaves.
+const templeRoof = (() => {
+  const x = [-1,-.87,-.68,-.38,0,.38,.68,.87,1];
+  const z = [-1,-.76,-.43,0,.43,.76,1], rise = [0,.07,.42,1,.42,.07,0];
+  const vertices = [], triangles = [];
+  for (let j=0;j<z.length;j++) for (const u of x) {
+    const tip = Math.max(0,(Math.abs(u)-.68)/.32);
+    vertices.push(u,rise[j]+tip*tip*(.32+.2*Math.abs(z[j])),z[j]);
+  }
+  for(let j=0;j<z.length-1;j++)for(let i=0;i<x.length-1;i++){
+    const a=j*x.length+i,b=a+1,c=a+x.length,d=c+1;
+    triangles.push(a,c,b,b,c,d);
+  }
+  // Close the underside so the low chase camera sees the eaves as solid
+  // tiles. The lower surface follows the same curvature as the cap.
+  const start=vertices.length/3, topFace=triangles.length;
+  for(let i=0;i<start*3;i+=3)vertices.push(vertices[i],vertices[i+1]-.15,vertices[i+2]);
+  for(let i=0;i<topFace;i+=3)triangles.push(start+triangles[i+2],start+triangles[i+1],start+triangles[i]);
+  const ring=[...x.map((_,i)=>i),...z.slice(1).map((_,j)=>(j+2)*x.length-1),
+    ...x.slice(1).map((_,i)=>z.length*x.length-2-i),
+    ...z.slice(2).map((_,j)=>(z.length-j-2)*x.length)];
+  ring.forEach((a,i)=>{
+    const b=ring[(i+1)%ring.length];
+    triangles.push(a,b,start+a,b,start+b,start+a);
+  });
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geometry.setIndex(triangles);geometry.computeVertexNormals();
+  return geometry;
+})();
+
+const templeLantern = new THREE.LatheGeometry(
+  [[0,-1],[.61,-.92],[1,-.33],[1,.33],[.61,.92],[0,1]].map(p=>new THREE.Vector2(...p)), 8);
 
 export function makeLandmark(kind, palette = {}) {
   const root = new THREE.Group();
@@ -37,6 +73,7 @@ export function makeLandmark(kind, palette = {}) {
     return segment;
   };
   const block=(x,y,z,w,h,d,material='stone')=>add(box,material,x,y,z,w,h,d);
+  const atlasPart=(name, ...args)=>{const mesh=block(...args);mesh.name='atlas-'+name;return mesh;};
   const spire=(x,y,z,r,h,material='roof')=>add(cone,material,x,y,z,r,h,r);
   const orb=(x,y,z,r,material='gold')=>add(sphere,material,x,y,z,r,r,r);
   const column=(x,y,z,r,h,material='stone')=>add(cylinder,material,x,y,z,r,h,r);
@@ -75,6 +112,7 @@ export function makeLandmark(kind, palette = {}) {
     block(0,6,12,9,12,1,'stone');block(0,5,12.7,6,9,.2,'dark');
     column(-7,7,12.5,1,12,'trim');column(7,7,12.5,1,12,'trim');
     block(0,14,12,18,1.6,4,'trim');
+    for(const x of [-43,-31,31,43])atlasPart('parapet',x,30.64,10.7,9,.42,1.15,'trim');
   }else if(kind==='gate'){
     // Taipei Cheng'en Gate: stone lower fortification, central arch,
     // red timber upper guardhouse and multi-tier green tiled roof.
@@ -87,16 +125,32 @@ export function makeLandmark(kind, palette = {}) {
     roof(35,48,24);
     roof(42,35,18);
     orb(0,47,0,1.8);
+    for(const x of [-15,15])for(const y of [3,6,9,12,15])atlasPart('masonry',x,y,7.54,14,.13,.12,'stone');
   }else if(kind==='temple'){
-    // A Taiwan temple silhouette: layered glazed eaves, dragon-ridge
-    // accents, red entrance posts, painted brackets and lanterns.
-    block(0,10,0,38,20,21,'brick');
-    for(const x of [-15,-5,5,15])column(x,8,12.2,1.6,16,'red');
-    block(0,8,11.8,8,15,2,'dark');
-    roof(22,50,32);
-    roof(31,32,20);
-    for(const x of [-18,18]){orb(x,18,15,2.5,'red');column(x,15,15,.1,3,'gold');}
-    for(const x of [-12,12])spire(x,38,0,3,7,'gold');
+    // Set the sanctuary back behind a real shadow porch instead of pasting
+    // a door onto a solid cube. +Z points to the street after landmark pose.
+    block(0,10,-5,38,20,11,'brick');
+    for(const x of [-16.9,16.9])block(x,10,3.5,4.2,20,10,'brick');
+    block(0,1.05,1,41,2.1,29,'dark');
+    for(let i=0;i<3;i++)block(0,.22+i*.31,16.89-i*.95,15,.43+i*.62,1.15,'dark');
+    for(const x of [-15,-5,5,15])column(x,10.2,12.2,1.1,16.2,'red');
+    block(0,6.4,.63,8,9,.18,'dark');
+    for(const x of [-9,9])block(x,9,.66,2.8,5.7,.3,'gold');
+    block(0,19,11,36,2.2,4,'brick');
+    block(0,16.2,8,7.8,1.6,1.3,'dark');
+    block(0,16.35,8.69,5.4,.38,.2,'gold');
+    block(0,24.6,0,29,6.6,16,'brick');
+    for (const [y,w,h,d] of [[20.4,25,7.2,16],[27.9,16,6,10.5]]) {
+      add(templeRoof,'roof',0,y,0,w,h,d).name='taipei-swept-eave';
+      block(0,y+h+.11,0,w*1.55,.48,.8,'gold');
+      for(const side of [-1,1])
+        beam([side*w*.69,y+h,0],[side*w*.96,y+h+.78,0],.32,'gold');
+    }
+    for(const x of [-18,-12,-6,6,12,18])atlasPart('eaves',x,20.3,13.7,1.4,.9,.76,'gold');
+    for(const x of [-15,-7.5,7.5,15]){
+      add(templeLantern,'red',x,15.1,14.3,1.3,1.1,1.3);
+      block(x,13.7,14.3,.22,.72,.22,'gold');
+    }
   }else if(kind==='tower'){
     // Tokyo Tower: distinctly tapered orange/white four-legged
     // open lattice with two observation decks and a long antenna.
@@ -143,20 +197,52 @@ export function makeLandmark(kind, palette = {}) {
       orb(Math.cos(a)*22,12+Math.sin(a)*19,12,4.7,'dark');
     }
     block(0,32,12,33,2,2,'gold');
+    for(const x of [-28,-24,24,28])for(const y of [10,17,24])atlasPart('portal',x,y,10.13,3.1,.24,.38,'dark');
   }else if(kind==='mountain'){
     for(const [x,z,r,h] of [[0,0,55,124],[-70,-22,40,102],[65,24,48,118]]){
       spire(x,h/2,z,r,h,'stone');
       spire(x,h-12,z,r*.3,25,'white');
     }
   }else if(kind==='lighthouse'){
-    // Coastal beacon: tapered white tower, red bands, balcony and lantern.
-    const tapered=new THREE.CylinderGeometry(5,8,54,18);
-    add(tapered,'white',0,27,0);
-    for(const y of [13,27,40])column(0,y,0,7.1,5,'red');
-    column(0,57,0,10,2,'dark');
-    column(0,61,0,5,8,'windows');
-    spire(0,68,0,10,8,'red');
-    orb(0,62,0,3,'gold');
+    // White masonry tower and linked keeper quarters, as in the cape reference.
+    // Build inside the landmark's five existing opaque material groups.
+    add(lighthouseTower,'white',0,29,0);
+    block(15.5,.65,0,56,3,25.6,'dark');
+    block(0,2.25,0,17,.6,17,'white');
+    for(const [z,h] of [[13.2,1.65],[14.2,1.1],[15.2,.55]])
+      block(0,h*.5,z,4.4,h,1.07,'dark');
+    block(0,4.6,7.8,2.7,4.9,.6,'dark');
+    for(const [y,z] of [[12,7.55],[25,6.75],[41,5.92]])
+      block(0,y,z,.9,2.1,.54,'dark');
+    atlasPart('keeper-house',23,7.45,-1.3,25,10.6,15.7,'white');
+    block(9,4.3,-1.4,9,5.2,10,'white');
+    block(9,7.1,-1.4,9.2,.5,10.2,'dark');
+    for(const side of [-1,1]){
+      const roofPanel=block(23,14.6,-1.3+side*4.4,26,.55,10.2,'dark');
+      roofPanel.rotation.x=side*.47;
+    }
+    for(const x of [13.8,27.6,32.5])block(x,8.5,6.6,2,3.2,.25,'dark');
+    block(20.5,5.4,6.62,3.1,5.7,.29,'dark');
+    for(const x of [17,30])block(x,16,-2.4,1.4,4,1.4,'dark');
+    column(0,56.4,0,9.2,1.25,'dark');
+    column(0,57.2,0,5.45,.55,'red');
+    for(let i=0;i<12;i++){
+      const angle=i*Math.PI/6, x=Math.cos(angle)*8.5,z=Math.sin(angle)*8.5;
+      atlasPart('balcony',x,57.85,z,.19,1.85,.19,'dark');
+      const mid=angle+Math.PI/12, rail=block(Math.cos(mid)*8.21,58.72,Math.sin(mid)*8.21,4.42,.24,.24,'dark');
+      rail.rotation.y=Math.PI/2-mid;
+    }
+    mats.windows.color.set('#f6d09c'); mats.windows.emissive.set('#f1ad61');
+    for(let i=0;i<8;i++){
+      const angle=i*Math.PI/4;
+      const pane=block(Math.cos(angle)*4.15,61.18,Math.sin(angle)*4.15,3.44,5.65,.22,'windows');
+      pane.rotation.y=Math.PI/2-angle;
+      const corner=angle+Math.PI/8;
+      block(Math.cos(corner)*4.52,61.2,Math.sin(corner)*4.52,.27,5.92,.27,'dark');
+    }
+    column(0,64.22,0,5.25,.58,'gold');
+    spire(0,66.95,0,6.1,5.1,'red');
+    column(0,69.68,0,.22,1.6,'dark');
   }else if(kind==='bridge'){
     // Two pylons, catenary-inspired cable segments and side stays.
     for(const x of [-34,34])block(x,39,0,5,78,8,'stone');
@@ -190,6 +276,7 @@ export function makeLandmark(kind, palette = {}) {
     for(const x of [-17,17])block(x,14,0,5,28,6,'dark');
     for(const x of [-12,12])for(const y of [8,36])orb(x,y,1,2.2,'gold');
     spire(0,48,0,9,11,'purple');
+    for(const x of [-17,17])for(const y of [6,12,18,24])atlasPart('rib',x,y,3.18,3.9,.42,.54,'dark');
   }
   // Non-copyrighted authored model primitives; no scraped photographs.
   root.userData.landmarkKind=kind;

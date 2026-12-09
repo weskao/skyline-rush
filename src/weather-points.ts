@@ -1,15 +1,42 @@
-import { BufferAttribute, BufferGeometry, Points, PointsMaterial, Vector3, type Object3D } from 'three';
+import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Points, PointsMaterial, Vector3, type Object3D } from 'three';
 
 const ABOVE_CAR = new Vector3(0, 25, 15);
+const COUNT = 180;
+const wrap = (v: number, limit: number): number => v - limit * Math.floor(v / limit);
 
 /** The shared rain/snow particle set: 180 deterministic points, drawn range and position driven per frame by world.js. */
 export function createWeatherPoints() {
-  const positions = new Float32Array(180 * 3);
-  for (let i = 0; i < 180; i++) positions.set([Math.sin(i * 29) * 45, i * 17 % 32, -(i * 13 % 180)], i * 3);
+  const positions = new Float32Array(COUNT * 3);
+  const homeX = new Float32Array(COUNT);
+  for (let i = 0; i < COUNT; i++) {
+    homeX[i] = Math.sin(i * 29) * 45;
+    positions.set([homeX[i], i * 17 % 32, -(i * 13 % 180)], i * 3);
+  }
   const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(positions, 3));
+  const position = new BufferAttribute(positions, 3).setUsage(DynamicDrawUsage);
+  geometry.setAttribute('position', position);
   const points = new Points(geometry, new PointsMaterial({ color: '#b8d8ef', size: .18, transparent: true, opacity: .65, depthWrite: false }));
-  return { positions, geometry, points };
+  let lastTime = NaN, lastCount = -1, lastRain = false, lastWind = 0;
+  function animate(time: number, count: number, raining: boolean, wind: number): void {
+    if (time === lastTime && count === lastCount && lastRain === raining && wind === lastWind) return;
+    const restore = !wind && !!lastWind;
+    if (restore) for (let i=0; i<COUNT; i++) positions[i*3] = homeX[i];
+    lastTime = time; lastCount = count; lastRain = raining; lastWind = wind;
+    if (wind) {
+      const drift = wind * time + Math.sin(time * .72) * 1.25;
+      for (let i=0; i<count; i++) {
+        const at = i*3;
+        positions[at] = wrap(homeX[i] + drift * (.73 + (i % 9) * .055) + 45, 90) - 45;
+        positions[at+1] = wrap(i * 17 - time * (2.1 + (i % 7) * .23), 32) - 30;
+      }
+    } else {
+      for (let i=0; i<count; i++) positions[i*3+1] = (i * 17 + time * (raining ? -18 : -3)) % 32;
+    }
+    position.clearUpdateRanges();
+    position.addUpdateRange(0, (restore ? COUNT : count) * 3);
+    position.needsUpdate = true;
+  }
+  return { positions, geometry, points, animate };
 }
 
 /** Centres the weather on the car as drawn this frame (banked/turning roads move it off its lane x and world z=0). */

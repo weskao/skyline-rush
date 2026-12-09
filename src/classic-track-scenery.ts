@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { raceTrack } from './race-tracks.ts';
+import { CLASSIC_CURB, CLASSIC_ROAD_STEP, classicRoadBoundaries } from './classic-road-render.ts';
+import { CANYON_GAP, CANYON_LENGTH, profileLength } from './track-profile-road.ts';
 import type { ClassicRoad } from './classic-road-routes.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
@@ -7,6 +11,13 @@ export const CLASSIC_SCENIC_TRACKS = ['neon', 'canyon', 'aurora'] as const;
 type Theme = typeof CLASSIC_SCENIC_TRACKS[number];
 const DENSITY: Record<VfxQuality, number> = { low: 8, medium: 16, high: 24 };
 const TOTAL = DENSITY.high, STEP = 60, UP = new THREE.Vector3(0, 1, 0);
+const LOCAL_RIGHT = new THREE.Vector3(1, 0, 0);
+// Use the same curb dimensions and section boundary snaps as the drivable render.
+const CURB_POST_SEAT = CLASSIC_CURB.height / 2 - .02;
+const CANYON_CURB_ROWS = classicRoadBoundaries(raceTrack('canyon')?.sections ?? []);
+const AURORA_SECTIONS = raceTrack('aurora')?.sections ?? [];
+const AURORA_CURB_ROWS = classicRoadBoundaries(AURORA_SECTIONS);
+const AURORA_LENGTH = profileLength('aurora'), LAKESHORE_END = 1990;
 type Mesh = THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
 interface Kit {
   group: THREE.Group;
@@ -22,11 +33,135 @@ const THEMES: Record<Theme, { body: string; trim: string; accent: string; detail
   aurora: { body: '#42665e', trim: '#bbcbd0', accent: '#e1f0f1', detail: '#59616b', name: 'spectator stands' },
 };
 
+// Layer boundaries share footprints, but not normals or color; narrow oxide seams
+// read on the road-facing facets without floating plates or extra material passes.
+function sandstoneGeometry(): THREE.BufferGeometry {
+  const profile = [[0, 1], [.23, .85], [.27, .87], [.56, .71], [.61, .74], [1, .45]];
+  const strata = ['#995434', '#653525', '#ad6746', '#7b402b', '#c07b52'];
+  const ring = [[-.53,-.28], [-.31,-.5], [.49,-.32], [.45,.47], [-.49,.39]];
+  const vertices: number[] = [], colors: number[] = [], indices: number[] = [];
+  const point = (level: number, i: number): number[] => {
+    const [height, width] = profile[level];
+    const [x, z] = ring[i % ring.length];
+    return [x * width + height * .066, height - .5, z * width + height * .03];
+  };
+  const add = (color: string, ...points: number[][]): number => {
+    const first = vertices.length / 3;
+    const { r, g, b } = new THREE.Color(color);
+    for (const p of points) { vertices.push(...p); colors.push(r, g, b); }
+    return first;
+  };
+  for (let level = 0; level < strata.length; level++) for (let i = 0; i < ring.length; i++) {
+    const n = add(strata[level], point(level, i), point(level + 1, i),
+      point(level + 1, i + 1), point(level, i + 1));
+    indices.push(n, n + 1, n + 2, n, n + 2, n + 3);
+  }
+  const top = add('#d08f62', ...ring.map((_, i) => point(profile.length - 1, i)));
+  for (let i = 1; i < ring.length - 1; i++) indices.push(top, top + i + 1, top + i);
+  const result = new THREE.BufferGeometry();
+  result.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  result.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  result.setIndex(indices);
+  result.computeVertexNormals();
+  return result;
+}
+
+function spruceGeometry(snow: boolean): THREE.BufferGeometry {
+  const tiers = [[-.42, .29, .97], [-.16, .33, .79], [.11, .39, .56]];
+  const parts = tiers.map(([base, height, radius]) => {
+    const fraction = snow ? .6 : 1;
+    const tier = new THREE.ConeGeometry(radius * fraction * (snow ? 1.03 : 1), height * fraction, 7);
+    if (snow) tier.translate(0, .006, 0);
+    tier.translate(0, base + height * (1 - fraction / 2), 0);
+    return tier;
+  });
+  const mesh = mergeGeometries(parts);
+  for (const part of parts) part.dispose();
+  return mesh;
+}
+
+function tintGeometry(geometry: THREE.BufferGeometry, hex: string): THREE.BufferGeometry {
+  const { r, g, b } = new THREE.Color(hex), colors = [];
+  for (let i = 0; i < geometry.getAttribute('position').count; i++) colors.push(r, g, b);
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  return geometry;
+}
+
+function coloredBox(width: number, height: number, depth: number, x: number, y: number, z: number,
+  hex: string): THREE.BufferGeometry {
+  return tintGeometry(new THREE.BoxGeometry(width, height, depth).translate(x, y, z), hex);
+}
+
+function canyonShoulderGeometry(): THREE.BufferGeometry {
+  // Two narrow beams imply folded steel; a compact amber cap identifies the upstream end.
+  const parts = [
+    coloredBox(.16, .21, 6.4, 0, .92, 0, '#a2957e'),
+    coloredBox(.11, .12, 6.39, 0, .754, 0, '#72675b'),
+    coloredBox(.19, .85, .20, 0, .425, -2.4, '#5c5146'),
+    coloredBox(.19, .85, .20, 0, .425, 2.4, '#5c5146'),
+    tintGeometry(new THREE.PlaneGeometry(.29, .30).translate(0, .9, 3.203), '#e6ac49'),
+  ];
+  const grateTriangleStart = parts.reduce((tris, part) => tris + part.index!.count / 3, 0);
+  // Alternate non-overlapping dark slots and cast-iron bars on the calibrated curb cap.
+  // This is a visual insert only, 3 mm proud of the cap, not a hole in the road or kerb.
+  const bands = [-.38, -.22, -.08, .08, .22, .38];
+  for (let i = 0; i < bands.length - 1; i++) {
+    const a = bands[i]!, b = bands[i + 1]!;
+    const band = new THREE.PlaneGeometry(.44, b - a).rotateX(-Math.PI / 2)
+      .translate(0, CLASSIC_CURB.height / 2 - CURB_POST_SEAT + .003, (a + b) / 2);
+    parts.push(tintGeometry(band, i % 2 ? '#777165' : '#252422'));
+  }
+  const mesh = mergeGeometries(parts);
+  for (const part of parts) part.dispose();
+  mesh.userData.grateTriangleStart = grateTriangleStart;
+  mesh.name = 'Canyon reflective guardrail ends with slotted curb grate';
+  return mesh;
+}
+
+function auroraDetailGeometry(): THREE.BufferGeometry {
+  // The shallow exposed blue toe yields to brighter ploughed snow across the crest.
+  // A closed curb underneath hides the exterior seams; no sheet crosses the asphalt.
+  const crown = [[-3.8, 0, .41], [-2.7, .19, .88], [-1.25, .29, 1],
+    [.5, .23, .93], [2.1, .32, .98], [3.8, 0, .4]];
+  const section = [[-.24, 0], [-.16, .39], [.025, 1], [.15, .61], [.24, 0]];
+  const shades = ['#667e92', '#96afc4', '#d4e4ef', '#b6ccdc', '#667e92'].map(hex => new THREE.Color(hex));
+  const positions: number[] = [], colors: number[] = [], indices: number[] = [], uvs: number[] = [];
+  crown.forEach(([z, rise, width], row) => section.forEach(([x, height], column) => {
+    positions.push(x * width, rise * height, z);
+    const { r, g, b } = shades[column]!;
+    colors.push(r, g, b);
+    uvs.push(column / (section.length - 1), row / (crown.length - 1));
+    if (row > 0 && column > 0) {
+      const a = (row - 1) * section.length + column - 1, b = a + section.length;
+      indices.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }));
+  const snowbank = new THREE.BufferGeometry();
+  snowbank.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  snowbank.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  snowbank.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  snowbank.setIndex(indices);
+  snowbank.computeVertexNormals();
+
+  const parts = [snowbank];
+  for (const side of [-1, 1]) {
+    const x = side * .085, z = side * 1.9;
+    const post = new THREE.CylinderGeometry(.034, .044, .54, 4, 1, true).translate(x, .27, z);
+    parts.push(tintGeometry(post, '#323943'));
+    parts.push(coloredBox(.11, .11, .11, x, .555, z, '#edac52'));
+  }
+  const mesh = mergeGeometries(parts);
+  for (const part of parts) part.dispose();
+  mesh.name = 'Aurora curb snowbank and ice toe';
+  return mesh;
+}
+
 export function createClassicTrackScenery(scene: THREE.Scene) {
   const kits = {} as Record<Theme, Kit>;
   const groups = {} as Record<Theme, THREE.Group>;
   const position = new THREE.Vector3(), rotation = new THREE.Quaternion();
   const size = new THREE.Vector3(), matrix = new THREE.Matrix4();
+  const tilt = new THREE.Quaternion(), curbUp = new THREE.Vector3();
   const compose = (mesh: Mesh, index: number, x: number, y: number, z: number,
     sx: number, sy: number, sz: number): void => {
     position.set(x, y, z); size.set(sx, sy, sz);
@@ -40,27 +175,34 @@ export function createClassicTrackScenery(scene: THREE.Scene) {
     scene.add(group);
     groups[id] = group;
     const bodyGeometry = id === 'neon' ? new THREE.BoxGeometry(1, 1, 1)
-      : id === 'canyon' ? new THREE.DodecahedronGeometry(1, 0) : new THREE.ConeGeometry(1, 1, 7);
+      : id === 'canyon' ? sandstoneGeometry() : spruceGeometry(false);
     const trimGeometry = id === 'aurora' ? new THREE.CylinderGeometry(.18, .23, 1, 5)
-      : new THREE.BoxGeometry(1, 1, 1);
-    const accentGeometry = id === 'aurora' ? new THREE.ConeGeometry(1, 1, 7)
-      : new THREE.BoxGeometry(1, 1, 1);
+      : id === 'canyon' ? bodyGeometry.clone().translate(0, 0, .36) : new THREE.BoxGeometry(1, 1, 1);
+    const accentGeometry = id === 'aurora' ? spruceGeometry(true)
+      : id === 'canyon' ? bodyGeometry.clone().translate(0, 0, -.37) : new THREE.BoxGeometry(1, 1, 1);
+    const detailGeometry = id === 'aurora' ? auroraDetailGeometry()
+      : id === 'canyon' ? canyonShoulderGeometry() : new THREE.BoxGeometry(1, 1, 1);
     const color = THEMES[id];
-    const material = (hex: string) => new THREE.MeshStandardMaterial({
-      color: hex, roughness: id === 'neon' ? .78 : .94, metalness: id === 'neon' ? .06 : 0,
+    const material = (hex: string, geometry: THREE.BufferGeometry) => new THREE.MeshStandardMaterial({
+      color: geometry.hasAttribute('color') ? '#ffffff' : hex,
+      vertexColors: geometry.hasAttribute('color'), roughness: id === 'neon' ? .78 : .94, metalness: id === 'neon' ? .06 : 0,
     });
     // Third instanced layer provides recognizable skyline signs, rock strata or snow tips
     // without per-prop draw calls, transparent surfaces or particles.
-    const accent = material(color.accent);
+    if (id !== 'neon') for (const geometry of [bodyGeometry, trimGeometry, accentGeometry, detailGeometry]) {
+      geometry.clearGroups(); // All four are single-material, also on the unmerged primitive layers.
+    }
+    const accent = material(color.accent, accentGeometry);
     if (id === 'neon') {
       accent.emissive.set('#4eb3dc');
       accent.emissiveIntensity = .4;
     }
-    const meshes = [new THREE.InstancedMesh(bodyGeometry, material(color.body), TOTAL),
-      new THREE.InstancedMesh(trimGeometry, material(color.trim), TOTAL),
+    const meshes = [new THREE.InstancedMesh(bodyGeometry, material(color.body, bodyGeometry), TOTAL),
+      new THREE.InstancedMesh(trimGeometry, material(color.trim, trimGeometry), TOTAL),
       new THREE.InstancedMesh(accentGeometry, accent, TOTAL),
-      // Fourth layer: human-scale roadside life (billboards, parked service vans, spectator stands).
-      new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), material(color.detail), TOTAL)] as [Mesh, Mesh, Mesh, Mesh];
+      // Fourth layer: human-scale roadside props (billboards, guardrail ends, marked snowbanks).
+      new THREE.InstancedMesh(detailGeometry, material(color.detail, detailGeometry), TOTAL)] as [Mesh, Mesh, Mesh, Mesh];
+    // Retain classic object names (including the former van and stand batches) for diagnostics.
     meshes[3].name = `${id} ${color.name}`;
     for (const mesh of meshes) {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -81,8 +223,51 @@ export function createClassicTrackScenery(scene: THREE.Scene) {
     // Same sector, opposite kerb from the skyline body, still 30 m+ clear of the road.
     const [near, dz] = route.point(distance, -side * (38 + index % 4 * 3));
     if (id === 'neon') placeMesh(detail, index, near, 12, dz, .8, 7, 14);
-    else if (id === 'canyon') placeMesh(detail, index, near, 1.3, dz, 2.6, 2.6, 6);
-    else placeMesh(detail, index, near, 2, dz, 6, 4, 16);
+    else if (id === 'canyon') {
+      const start = CANYON_CURB_ROWS.get(distance) ?? distance;
+      const end = CANYON_CURB_ROWS.get(distance + CLASSIC_ROAD_STEP) ?? distance + CLASSIC_ROAD_STEP;
+      if (!route.elevation || start < 0 || end > CANYON_LENGTH
+        || (start < CANYON_GAP.to && end > CANYON_GAP.from)) {
+        // Inactive slots retain positive scale for valid instance normals.
+        placeMesh(detail, index, near, -1000, dz, 1, 1, 1);
+      } else {
+        const sector = Math.floor(distance / STEP);
+        const curvature = Math.sin(route.heading(end) - route.heading(start));
+        const outside = Math.abs(curvature) > .002 ? -Math.sign(curvature) : (sector % 2 ? 1 : -1);
+        const [ax, az] = route.point(start, outside * CLASSIC_CURB.lateral);
+        const [bx, bz] = route.point(end, outside * CLASSIC_CURB.lateral);
+        const dx = bx - ax, dz = bz - az;
+        const y0 = route.elevation(start), y1 = route.elevation(end);
+        const savedYaw = -route.heading(distance);
+        rotation.setFromAxisAngle(UP, -Math.atan2(dx, -dz))
+          .multiply(tilt.setFromAxisAngle(LOCAL_RIGHT, Math.atan2(y1 - y0, Math.hypot(dx, dz))));
+        // The post bases overlap the .76 m high concrete cap by 2 cm and follow its own normal.
+        curbUp.copy(UP).applyQuaternion(rotation).multiplyScalar(CURB_POST_SEAT);
+        const hairpin = distance >= 5200 && distance < 7550;
+        compose(detail, index, (ax + bx) / 2 + curbUp.x, (y0 + y1) / 2 + CLASSIC_CURB.centreY + curbUp.y,
+          (az + bz) / 2 + curbUp.z, 1, 1, hairpin ? 1 : .76);
+        rotation.setFromAxisAngle(UP, savedYaw);
+      }
+    } else {
+      const start = AURORA_CURB_ROWS.get(distance) ?? distance;
+      const end = AURORA_CURB_ROWS.get(distance + CLASSIC_ROAD_STEP) ?? distance + CLASSIC_ROAD_STEP;
+      if (!route.elevation || start < 0 || end > AURORA_LENGTH
+        || AURORA_SECTIONS.some(section => section.type === 'tunnel' && start < section.to && end > section.from)) {
+        placeMesh(detail, index, near, -1000, dz, 1, 1, 1);
+      } else {
+        const lake = distance < LAKESHORE_END;
+        const outside = lake ? 1 : (Math.floor(distance / STEP) % 2 ? 1 : -1);
+        const [ax, az] = route.point(start, outside * CLASSIC_CURB.lateral);
+        const [bx, bz] = route.point(end, outside * CLASSIC_CURB.lateral);
+        const dx = bx - ax, dz = bz - az, y0 = route.elevation(start), y1 = route.elevation(end);
+        rotation.setFromAxisAngle(UP, -Math.atan2(dx, -dz))
+          .multiply(tilt.setFromAxisAngle(LOCAL_RIGHT, Math.atan2(y1 - y0, Math.hypot(dx, dz))));
+        curbUp.copy(UP).applyQuaternion(rotation).multiplyScalar(CURB_POST_SEAT);
+        compose(detail, index, (ax + bx) / 2 + curbUp.x, (y0 + y1) / 2 + CLASSIC_CURB.centreY + curbUp.y,
+          (az + bz) / 2 + curbUp.z, 1, lake ? 1 : .82, lake ? 1 : .76);
+        rotation.setFromAxisAngle(UP, -route.heading(distance));
+      }
+    }
     if (id === 'neon') {
       const height = 28 + index % 7 * 7;
       const width = 14 + index % 3 * 3;
@@ -93,14 +278,18 @@ export function createClassicTrackScenery(scene: THREE.Scene) {
       placeMesh(accent, index, fx, height * .63, fz, .35, height * .48, 5);
     } else if (id === 'canyon') {
       const height = 21 + index % 5 * 6;
-      placeMesh(body, index, x, height * .44, z, 14 + index % 3 * 4, height, 19);
-      placeMesh(trim, index, x, height * .86, z, 18 + index % 3 * 3, 2.3, 21);
-      placeMesh(accent, index, x - side * 1.2, height * .68, z, 14 + index % 3 * 3, 1.7, 17);
+      const width = 26 + index % 3 * 6;
+      placeMesh(body, index, x, height / 2 - 1, z, width, height, 35);
+      const [fx, fz] = route.point(distance, lane - side * 5);
+      placeMesh(trim, index, fx, height * .18 - 1, fz, width * .72, height * .36, 26);
+      const [rx, rz] = route.point(distance, lane + side * 8);
+      placeMesh(accent, index, rx, height * .34 - 1, rz, width * .75, height * .68, 29);
     } else {
       const height = 18 + index % 5 * 3.2;
-      placeMesh(body, index, x, height / 2 + 2, z, height * .31, height, height * .31);
+      const canopyCenter = height * .46 + 2, crownRadius = height * .21;
+      placeMesh(body, index, x, canopyCenter, z, crownRadius, height, crownRadius);
       placeMesh(trim, index, x, 2.4, z, 2.1, 7, 2.1);
-      placeMesh(accent, index, x, 2 + height * .84, z, height * .20, height * .30, height * .20);
+      placeMesh(accent, index, x, canopyCenter, z, crownRadius, height, crownRadius);
     }
   };
   return {
