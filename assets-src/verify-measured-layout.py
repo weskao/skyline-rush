@@ -7,7 +7,7 @@ import bpy
 here = Path(__file__).resolve().parent
 track = sys.argv[sys.argv.index("--") + 1]
 length, parts, meshes, windows = {
-    "monsoon-ruins": (12562, 58, 58, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
+    "monsoon-ruins": (12562, 304, 65, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
     "volcanic-crown": (15963, 83, 83, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
     "stormline-megacity": (14458, 1027, 2, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
     "frostbite-canyon": (13799, 20, 20, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
@@ -26,7 +26,17 @@ branches = [obj for obj in scene.objects if obj.get("atlas_kind", "").startswith
 assert sorted((obj["from_m"], obj["to_m"], obj["atlas_kind"]) for obj in branches) == windows
 assert all(abs((obj.data.vertices[1].co - obj.data.vertices[0].co).length - 6) < .002 for obj in branches)
 assets = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(assets) == parts and len({obj.data for obj in assets}) == meshes
+actual = (len(assets), len({obj.data for obj in assets}))
+assert actual == (parts, meshes), f"{track}: portable placements/meshes {actual}, expected {(parts, meshes)}"
+if track == "monsoon-ruins":
+    drains = [obj for obj in assets if obj.get("source_file") == "monsoon-runtime-rain-drains.blend"]
+    ferns = [obj for obj in assets if obj.get("source_file") == "monsoon-runtime-ridge-ferns.blend"]
+    assert len(drains) == 24 and len({obj.data for obj in drains}) == 24
+    assert all("AtlasColor" in obj.data.color_attributes for obj in drains)
+    assert len(ferns) == 240 and len({obj.data for obj in ferns}) == 1
+    assert len(ferns[0].data.polygons) == 10
+    assert {obj["chunk_start_m"] for obj in ferns} == set(range(9360, 14000, 240))
+
 assert len([obj for obj in scene.objects if obj.get("atlas_kind") == "station"]) == 4
 assert not bpy.data.libraries
 print(f"{track}: {length} m, all 3 shortcuts, {parts} placements/{meshes} reusable meshes")
