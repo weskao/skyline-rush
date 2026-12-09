@@ -14,7 +14,7 @@ export function auroraForestBand(distance: number, finite = true) {
   const phase = sector % 11;
   const height = [14,15.8,22,26,23,17.5,16,20,28,24,18][phase]!;
   return {
-    lane: (sector % 2 ? 1 : -1) * (49 + sector * 17 % 31),
+    lane: (sector % 2 ? 1 : -1) * (finite ? [27,33,25,39,30,26,36,28,24,32,34][phase]! : 49 + sector * 17 % 31),
     height,
     radius: height * (.195 + .015 * (sector % 3)),
     trunkHeight: Math.max(4.4, height * .26),

@@ -3,6 +3,7 @@ import test from 'node:test';
 import { Matrix4, Scene, Vector3 } from 'three';
 import { createClassicTrackScenery } from '../src/classic-track-scenery.ts';
 import { classicRoadRoute } from '../src/classic-road-routes.ts';
+import { auroraForestBand } from '../src/aurora-forest-bands.ts';
 
 test('Aurora firs retain their authored world station and shape after ring recycling and quality changes',()=>{
   const route=classicRoadRoute('aurora'), a=createClassicTrackScenery(new Scene()), b=createClassicTrackScenery(new Scene());
@@ -67,4 +68,16 @@ test('the finite Aurora lakeshore places snow firs inland without adding any ins
     kit.update('aurora',route,121,'high',true);
     assert.ok(read(0,1).lane<=-24,'restoring finite mode must invalidate the window');
   }finally{kit.dispose();}
+});
+
+test('the finite fir-lined bends show a varied forest edge without entering the snow rim',()=>{
+  const rows=Array.from({length:33},(_,i)=>2040+i*60);
+  const bands=rows.map(s=>auroraForestBand(s));
+  assert.ok(bands.every(v=>Math.abs(v.lane)<=39),'firs need to appear beside the race corridor rather than on distant peaks');
+  assert.ok(bands.every(v=>Math.abs(v.lane)-v.radius>=17),'crowns preserve at least 5m beyond the driveable half-width');
+  for(const sign of [-1,1]){
+    const near=bands.filter(v=>Math.sign(v.lane)===sign&&Math.abs(v.lane)<29);
+    assert.ok(near.length>=4,'both S-bend banks have visible nearer stands');
+  }
+  assert.ok(rows.map(s=>auroraForestBand(s,false)).every(v=>Math.abs(v.lane)>=49),'unlimited scenery keeps its own open pattern');
 });
