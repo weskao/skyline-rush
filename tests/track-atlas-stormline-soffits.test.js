@@ -16,7 +16,8 @@ test('playable shortcut slab undersides use absolute coordinates without changin
     for(const [i,deck] of decks.entries()){
       const s=sections[i], p=deck.geometry.attributes.position, uv=deck.geometry.attributes.uv;
       assert.ok(uv,'the actual playable deck, not the unused alternate shell, needs soffit coordinates');
-      const n=p.count/4, frame=stormlineFrame(s.from);
+      const n=(p.count-(i===0 ? 8 : 0))/4, frame=stormlineFrame(s.from);
+      assert.ok(Number.isInteger(n));
       const offset=(side,drop)=>new Vector3(frame.point.x,frame.point.y,frame.point.z)
         .addScaledVector(new Vector3(...frame.right),s.x+side*SHORTCUT_HALF_WIDTH)
         .addScaledVector(new Vector3(...frame.up),s.altitude-SHORTCUT_TOLERANCE+drop);
@@ -27,12 +28,30 @@ test('playable shortcut slab undersides use absolute coordinates without changin
       assert.ok(new Vector3().fromBufferAttribute(p,0).distanceTo(offset(-1,0))<.001);
       assert.ok(new Vector3().fromBufferAttribute(p,2*n).distanceTo(offset(1,-DECK_DEPTH))<.001);
       assert.ok(Math.abs(uv.getX(n-1)-s.to)<.04,'coordinates reach the actual shortcut end');
+      if(i===0){
+        const tail=Array.from(deck.geometry.index.array.slice(-12));
+        const caps=Array.from({length:8},(_,j)=>new Vector3().fromBufferAttribute(p,4*n+j));
+        assert.deepEqual(tail,[0,2,1,0,3,2,4,5,6,4,6,7].map(j=>j+4*n));
+        for(const [k,station] of [s.from,s.to].entries()){
+          const f=stormlineFrame(station);
+          const back=new Vector3(...f.right).cross(new Vector3(...f.up));
+          const tri=tail.slice(6*k,6*k+3).map(j=>caps[j-4*n]);
+          const normal=tri[1].clone().sub(tri[0]).cross(tri[2].clone().sub(tri[0])).normalize();
+          assert.ok(normal.dot(back)*(k===0 ? 1 : -1)>.999,'end face points outward');
+          for(let j=0;j<4;j++){
+            const v=4*n+4*k+j;
+            assert.ok(Math.abs(uv.getX(v)-station)<.001);
+            assert.ok(uv.getY(v)>4.5,'end face gets its own UV range, never the collidable deck top');
+          }
+        }
+      }
       assert.equal(deck.material, decks[0].material);
       assert.ok(deck.material.depthWrite&&!deck.material.transparent);
     }
     const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>'};
     decks[0].material.onBeforeCompile(shader);
     assert.match(shader.fragmentShader,/stormlineSoffitGuide/);
+    assert.match(shader.fragmentShader,/stormlineEndFaceBand/);
     race.update(2600,1,true,'high');
     assert.equal(shader.uniforms.atlasStormlineSoffit.value,1);
     race.update(2600,5,false,'low');

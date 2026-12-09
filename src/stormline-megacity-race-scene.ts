@@ -18,7 +18,7 @@ import { createRoadRunout } from './road-runout.ts';
 const CHUNK = 300, VIEW_RADIUS = 1500, BEHIND = 300;
 
 /** Deck top = corridor floor (altitude - tolerance), the slab the simulation treats as solid (`stepDeck`). */
-function deckGeometry(from: number, to: number, x: number, top: number): THREE.BufferGeometry {
+function deckGeometry(from: number, to: number, x: number, top: number, closedEnds: boolean): THREE.BufferGeometry {
   const positions: number[] = [], indices: number[] = [], uv: number[] = [], rows = Math.max(1, Math.ceil((to - from) / 6));
   const corners = [[-1, 0], [1, 0], [1, -DECK_DEPTH], [-1, -DECK_DEPTH]] as const;
   corners.forEach(([side, drop], k) => {
@@ -33,6 +33,22 @@ function deckGeometry(from: number, to: number, x: number, top: number): THREE.B
     }
     for (let i = 0; i < rows; i++) { const p = first + i * 2; indices.push(p, p + 1, p + 2, p + 1, p + 3, p + 2); }
   });
+  if (closedEnds) {
+    // Close the shell at its current endpoints, with separate end-face normals/UVs.
+    // Deck top coordinates and the race corridor are deliberately untouched.
+    for (const [end, station] of [from, to].entries()) {
+      const first = positions.length / 3, f = stormlineFrame(station);
+      for (const [side, drop] of corners) {
+        const offset = x + side * SHORTCUT_HALF_WIDTH, lift = top + drop;
+        positions.push(f.point.x + f.right[0] * offset + f.up[0] * lift,
+          f.point.y + f.right[1] * offset + f.up[1] * lift,
+          f.point.z + f.right[2] * offset + f.up[2] * lift);
+        uv.push(station, drop === 0 ? 6 : 5);
+      }
+      const faces = end === 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3];
+      for (const vertex of faces) indices.push(first + vertex);
+    }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -90,8 +106,8 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
   addStormlineShortcutSoffit(materials.deck, soffitEnabled);
   // Shortcut corridors exactly where the simulation tests them: decks on drive forks, pylons on every fork.
   const shortcuts = STORMLINE_TRACK.sections.filter(s => s.type === 'shortcut');
-  for (const s of shortcuts.filter(s => s.deck)) {
-    const deck = new THREE.Mesh(deckGeometry(s.from, s.to, s.x ?? 0, (s.altitude ?? 0) - SHORTCUT_TOLERANCE), materials.deck);
+  for (const [i, s] of shortcuts.filter(s => s.deck).entries()) {
+    const deck = new THREE.Mesh(deckGeometry(s.from, s.to, s.x ?? 0, (s.altitude ?? 0) - SHORTCUT_TOLERANCE, i === 0), materials.deck);
     deck.name = 'shortcut-deck';
     const c = stormlineFrame((s.from + s.to) / 2).point;
     chunks.push({ group: deck, x: c.x, z: c.z, radius: (s.to - s.from) / 2 + 20 });
