@@ -28,8 +28,8 @@ also supplies a shared mesh utility for the Stormline and Frostbite kits.
 ## Editable route layout
 
 `volcanic-crown-route-layout.blend` collects the 15.963 km measured race alignment,
-three shortcut guides or deck footprints, and 538 placed
-objects using 413 editable mesh datablocks. It is a portable authoring
+three shortcut guides or deck footprints, and 584 placed
+objects using 416 editable mesh datablocks. It is a portable authoring
 file, not a browser download. The base geometry is editable here; dynamic lava,
 live lighting, effects and physics remain in the game.
 
@@ -77,4 +77,16 @@ preview only; ash, flowing magma and moving light are game effects.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/build-runtime-valley.py
 blender -b assets-src/track-atlas-volcanic-crown/volcanic-crown-route-layout.blend -t 2 --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/verify-runtime-valley.py
+```
+
+### Basalt arch and shortcut warning placement
+
+`volcanic-crown-runtime-markers.blend` stores the real arch in three pieces
+(two feet share their shape) and 43 original warning pylons using one shared
+mesh. The warning distances are editable metadata. In-game culling after
+passing a pylon remains a visual effect, not part of the static Blender file.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/build-runtime-markers.py
+python3 assets-src/verify-track-atlas-layouts.py --runtime volcanic-crown
 ```
