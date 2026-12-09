@@ -26,5 +26,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("07 · Base race terrain", "frostbite-runtime-terrain.blend"),
         ("10 · Exact race road and ice paint", "frostbite-runtime-road.blend"),
         ("11 · Exact ice shortcut bridges", "frostbite-runtime-shortcuts.blend"),
+        ("12 · Exact arch, crystals and delineators", "frostbite-runtime-landmarks.blend"),
     ],
 })

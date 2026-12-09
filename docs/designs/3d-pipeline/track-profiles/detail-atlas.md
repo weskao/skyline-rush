@@ -25,6 +25,16 @@
 
 這些檔案供逐段對照原圖與修模型，不代表完整重建了所有場景，也不替代遊戲實跑或實機效能驗收。
 
+
+近期的可編輯校對檔加上了下列實際遊戲幾何。這些是模型檔的涵蓋範圍，不代表該圖的原圖一致度、動態特效或實機效能已驗收。
+
+- **極地冰原峽谷**：[地形](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-terrain.blend)、[冰面與漆線](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-road.blend)、[三座捷徑冰橋](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-shortcuts.blend)與[拱門、冰晶、主線反光柱](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-landmarks.blend)。主線與終點後 1.5 km 使用原遊戲網格；底層雪谷、冰瀑、冰棚、橋架與路緣保持可分開編輯。
+- **霓虹暴雨都市**：[塔樓](../../../../assets-src/track-atlas-stormline-megacity/stormline-runtime-skyline.blend)與[兩座實心甲板和警示柱](../../../../assets-src/track-atlas-stormline-megacity/stormline-runtime-shortcuts.blend)。第三條捷徑仍只有飛行導線。
+- **熔火天脊**：[火山口與熔岩湖](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-crater.blend)。原檔保留岩壁頂點色和湖面的實際位置，熔岩動畫由遊戲執行。
+- **山岳鐵道**：[齒軌列車](../../../../assets-src/track-atlas-alpine/alpine-runtime-rack-train.blend)。有限賽道列車沿實際齒軌運行；切換賽道或低畫質時釋放列車幾何緩衝，返回可重用。
+- **浮空群島及沙暴裂谷**：草皮與砂岩以原頂點色呈現，重開校對檔驗證三條與一條飛行空缺未鋪面。
+
+
 ## 第一輪遊戲實作
 
 - 改用里程分段的既有半球補光；切換到明確指定的天候、Endless 或非支援地圖會恢復原本外觀。概念圖不進執行時或下載包。
