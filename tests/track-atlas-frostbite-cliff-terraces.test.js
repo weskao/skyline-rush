@@ -45,3 +45,26 @@ test('Frostbite cliffs are joined into the existing opaque terrain batches',()=>
     }
   }finally{race.dispose();}
 });
+
+test('snow caps run along glacial ledges instead of pinching into disconnected tips',()=>{
+  const terrain=createCorridorHeight(), tiles=buildFrostbiteCliffTerraces(480,terrain);
+  const diameter=(p,start)=>{
+    let length=0;
+    for(let i=start;i<start+5;i++)for(let j=start;j<i;j++)
+      length=Math.max(length,Math.hypot(p.getX(i)-p.getX(j),p.getZ(i)-p.getZ(j)));
+    return length;
+  };
+  try{
+    let caps=0;
+    for(const mesh of tiles.values()){
+      const p=mesh.attributes.position;
+      assert.equal(p.count%15,0);
+      for(let i=0;i<p.count;i+=15){
+        const crown=diameter(p,i+10), foot=diameter(p,i);
+        assert.ok(crown/foot>.86&&crown/foot<1.02,'preserve a long shelf top without exceeding its planted footprint');
+        caps++;
+      }
+    }
+    assert.ok(caps>25);
+  }finally{for(const g of tiles.values())g.dispose();}
+});

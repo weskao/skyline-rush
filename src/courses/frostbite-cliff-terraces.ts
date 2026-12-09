@@ -32,7 +32,8 @@ export function buildFrostbiteCliffTerraces(tile:number,ground:Ground):Map<strin
         for(let k=0;k<5;k++){
           const a=(k+(site%3)*.103+row*.05)*Math.PI*2/5;
           const widthAt=Math.cos(a)*width*scale+row*side*1.18;
-          const alongAt=Math.sin(a)*length*scale+row*.43;
+          // Ice caps reach along the slope nearly as far as the buried foot.
+          const alongAt=Math.sin(a)*length*(row===2?.96:scale)+row*.43;
           const px=x+right[0]*widthAt+forward[0]*alongAt,pz=z+right[2]*widthAt+forward[2]*alongAt;
           const bed=ground(px,pz,base),y= row===0 ? bed-1.75 : Math.max(bed+.32,base+level*height)+Math.sin(k*1.17+i)*.65;
           bucket.position.push(px,y,pz);
