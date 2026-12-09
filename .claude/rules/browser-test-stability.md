@@ -38,6 +38,7 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
   Vite cache); a rival's wheel rim crossed the frustum edge between the baseline and the reading.
   Wait for the camera to come to rest first: `pausedRace()` in `tests/helpers/traffic-browser.js`
   asserts it.
+- After changing a settled paused scene through the test fixture, request a render and wait for the renderer's frame counter to advance. Browser animation callbacks can still run while WebGL reuses the previous frame.
 
 - **A timed HUD element is measured in one browser task.** Callouts expire after ~1.2 s of race time, so rects and
   opacities read through separate Playwright calls can mix a live element with a stale one. Trap (2026-11-26, CI
