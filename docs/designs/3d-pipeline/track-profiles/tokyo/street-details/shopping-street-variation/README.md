@@ -19,3 +19,9 @@
 - 用配置、資產清冊、GLB 幾何／LOD、道路淨距回歸測試及相同里程實際 WebGL 截圖完成驗證，再標記遊戲實作完成；保留手機效能驗收。
 
 本批只完成參考圖，尚未修改商店模型、遊戲物件配置或執行時渲染。生成來源為本次 ChatGPT ImageGen；詳細提示詞見 [prompts.md](prompts.md)。
+
+## 六款獨立店面細部圖與實作交接
+
+- [六款獨立細部圖索引](shopfront-details/README.md)：正面、側背面、細部構造與可重用配件。
+- [生成提示詞](shopfront-details/prompts.md)。
+- [Blender 建模、東京街景密度與 TDD 實作交接 Prompt](implementation-prompt.md)：依段落密度、地塊、淨距及 LOD 規劃。
