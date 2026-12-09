@@ -1,3 +1,4 @@
+import { AURORA_CURTAIN_GLSL, auroraCurtainDetail } from './aurora-sky-curtains.ts';
 import { AURORA_ICE_COLOR, AURORA_ICE_UNIFORMS, makeAuroraIce } from './aurora-lakeshore-ice.ts';
 import { RAVINE_ALONG, RAVINE_CROSS } from './canyon-ravine.ts';
 import { COSMIC_PLANET_GLSL } from './courses/cosmic-sky.ts';
@@ -19,13 +20,14 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
   const taipeiDusk = { value: 0 };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(2500, 24, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { taipeiDusk, cloudStructure: { value: 0 }, duneClear: { value: 0 }, top: { value: new THREE.Color('#101e43') }, horizon: { value: new THREE.Color('#d98785') }, warmth: { value: 1 }, aurora: { value: 0 }, cloudOpacity: { value: 1 }, cloudSun: { value: 1 }, cloudTint: { value: new THREE.Color('#4d3d60') }, time: { value: 0 } },
+    uniforms: { taipeiDusk, auroraCurtains: { value: 0 }, cloudStructure: { value: 0 }, duneClear: { value: 0 }, top: { value: new THREE.Color('#101e43') }, horizon: { value: new THREE.Color('#d98785') }, warmth: { value: 1 }, aurora: { value: 0 }, cloudOpacity: { value: 1 }, cloudSun: { value: 1 }, cloudTint: { value: new THREE.Color('#4d3d60') }, time: { value: 0 } },
     vertexShader: 'varying vec3 vPosition; void main(){ vPosition=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: `varying vec3 vPosition; uniform vec3 top; uniform vec3 horizon,cloudTint; uniform float warmth,aurora,time,cloudOpacity,cloudSun,taipeiDusk,cloudStructure,duneClear;
+    fragmentShader: `varying vec3 vPosition; uniform vec3 top; uniform vec3 horizon,cloudTint; uniform float warmth,aurora,time,cloudOpacity,cloudSun,taipeiDusk,cloudStructure,duneClear,auroraCurtains;
       float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
         return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
       ${COSMIC_PLANET_GLSL}
+      ${AURORA_CURTAIN_GLSL}
       void main(){vec3 dir=normalize(vPosition);float h=dir.y;
         vec3 skyHorizon=horizon, skyTop=top, clouds=cloudTint;
         float warm=warmth;
@@ -62,6 +64,10 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           clouds=mix(clouds,vec3(.65,.67,.68),duneClear);
           warm=mix(warm,.075,duneClear);
         }
+        if (auroraCurtains>.0 && aurora>0.) {
+          skyHorizon=mix(skyHorizon,vec3(.052,.095,.155),.73);
+          clouds=mix(clouds,vec3(.036,.061,.113),.68);
+        }
         vec3 col=mix(skyHorizon,skyTop,smoothstep(-.03,.65,h));
         float light=pow(max(0.,dot(dir,normalize(vec3(-.22,.055,-1.)))),12.);
         col+=vec3(.65,.21,.07)*light*warm;
@@ -93,8 +99,11 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
         }
         if (cosmicPlanet) col = cosmicPlanetSky(dir,col);
         if (!polarDaylight && aurora > 0.0) {
-          float ribbon=pow(max(0.,sin(dir.x*9.+sin(dir.z*6.+time*.08)*2.+h*16.)),12.);
-          col+=vec3(.04,.8,.35)*ribbon*band*aurora;
+          if (auroraCurtains>.0)col+=atlasAuroraCurtain(dir,time,auroraCurtains)*aurora;
+          else {
+            float ribbon=pow(max(0.,sin(dir.x*9.+sin(dir.z*6.+time*.08)*2.+h*16.)),12.);
+            col+=vec3(.04,.8,.35)*ribbon*band*aurora;
+          }
         }
         gl_FragColor=vec4(col,1.);
         #include <tonemapping_fragment>
@@ -161,6 +170,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
     const skyStyle=atlasCloudStructure(id,preset,endless,quality);
     sky.material.uniforms.time.value=time;
     sky.material.uniforms.cloudStructure.value=skyStyle;
+    sky.material.uniforms.auroraCurtains.value=auroraCurtainDetail(id,preset,endless,quality);
     sky.material.uniforms.duneClear.value=duneDaylightMix(id,preset,endless,quality,distance);
     sun.visible=id==='coast'||(id==='canyon'&&skyStyle!==2);
   }
