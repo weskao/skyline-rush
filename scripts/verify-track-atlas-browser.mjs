@@ -1,4 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
+import { summariseAtlasDriveBudget } from './atlas-drive-budget.mjs';
 import { join } from 'node:path';
 import { parseAtlasFixedMetres } from './atlas-fixed-poses.mjs';
 import { atlasReentryVisits, finishAtlasReentry } from './atlas-reentry-report.mjs';
@@ -20,6 +21,8 @@ if(classicRoute==='shortcut'&&['dune-tempest','skyfall-archipelago'].includes(me
 const driveCanyon = fullCanyon || process.env.ATLAS_CANYON_DRIVE === '1';
 const driveClassic=driveCanyon||fullAurora||Boolean(tourTrack||measuredTrack);
 const driveOnly = driveDune || driveClassic;
+const driveBudget = process.env.ATLAS_DRIVE_BUDGET === '1';
+if (driveBudget && !fullClassic) throw Error('Drive budget requires a full replay');
 const pick = tracks.length ? tracks : driveDune ? ['dune-tempest'] : driveCanyon ? ['canyon'] : fullAurora ? ['aurora'] : tourTrack ? [tourTrack] : measuredTrack ? [measuredTrack] : Object.keys(TRACK_DETAIL_STATIONS);
 if ((measuredTrack&&(driveDune||driveCanyon||fullAurora||tourTrack||pick.some(id=>id!==measuredTrack))) || (tourTrack&&(driveDune||driveCanyon||fullAurora||pick.some(id=>id!==tourTrack))) || (fullAurora&&(driveDune||driveCanyon||pick.some(id=>id!=='aurora'))) || (driveDune && driveCanyon) || (driveDune && pick.some(id => id !== 'dune-tempest')) ||
     (driveCanyon && pick.some(id => id !== 'canyon'))) throw Error('Choose one driven flight probe on its own route');
@@ -145,13 +148,20 @@ try {
         if (output && result.mounted) await page.screenshot({ path: join(output, id + '-' + station + '.png') });
       }
       const drive = driveDune ? await page.evaluate(q => window.atlasDriveDune(q), quality)
-        : driveClassic ? await page.evaluate(([id, q, full, route]) => window.atlasDriveClassic(id, q, full, route), [id, quality, fullClassic, classicRoute]) : null;
+        : driveClassic ? await page.evaluate(([id, q, full, route, counters]) => window.atlasDriveClassic(id, q, full, route, counters), [id, quality, fullClassic, classicRoute, driveBudget]) : null;
+      if (driveBudget) {
+        if(drive.renderSamples.length!==drive.frames) throw Error('A replay sample has no render counters');
+        drive.renderBudget={
+          source:software?'swiftshader-replay-render-counters':'browser-replay-render-counters',
+          ...summariseAtlasDriveBudget(drive.renderSamples),
+        };
+      }
       const sweep = spacing && !driveOnly ? await page.evaluate(args => window.atlasSweep(...args), [id, quality, altitude, spacing, maskCar, checkGround, lane, fullCar, sceneryOnly]) : null;
       const report = { id, quality, altitude, view, maskCar, checkGround, lane, fullCar, sceneryOnly, rows, sweep, drive, errors };
       summary.push(report);
       if (output) await writeFile(join(output, id + '.json'), JSON.stringify(report, null, 2));
       console.log(id, JSON.stringify({ mounted: rows.filter(x=>x.mounted).length, framed:rows.filter(x=>x.inFrustum).length,
-        draws:rows.map(row=>row.drawDelta), changes:rows.map(row=>row.changedPixels), occludesPlayer:rows.map(row=>row.playerCenterPixels), player:rows.every(row=>row.player), sceneryOnly, sweep, drive, errors }));
+        draws:rows.map(row=>row.drawDelta), changes:rows.map(row=>row.changedPixels), occludesPlayer:rows.map(row=>row.playerCenterPixels), player:rows.every(row=>row.player), sceneryOnly, sweep, drive:driveBudget?{...drive,renderSamples:undefined}:drive, errors }));
     } finally { await page.close(); }
   }
   if (budget && output) await writeFile(join(output,'render-budgets.json'),JSON.stringify(budgetReport,null,2));

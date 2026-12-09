@@ -353,7 +353,7 @@ window.atlasDriveDune=async(quality)=>{
 };
 // Follow real Canyon physics from a known approach, rather than teleporting
 // the car through the gap. The solo replay isolates scene depth from traffic.
-window.atlasDriveClassic=async (id,quality,full=false,route='road')=>{
+window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=false)=>{
   prepareRace(id,quality);
   if(full){
     // Prime the shared landmark loader, then restart the actual physics at the grid.
@@ -379,7 +379,7 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road')=>{
   if(!full&&gap)Object.assign(car,{distance:gap.from-220,speed:69,x:0});
   world.resetRaceCamera();
   let frames=0, crossed=false, exited=false, peakSpeed=0, minGapAltitude=Infinity, maxMissing=0, maxMissingAt=null;
-  const problems=[],stations=new Set();
+  const problems=[],stations=new Set(),renderSamples=[];
   let wheelChecks=0,lastSample=-Infinity,collisions=0,ghostFrames=0,shortcutMetres=0;
   const maxSteps=full?Math.ceil(60*(race.length/44+40)):700;
   for(let i=0;i<maxSteps&&race.phase==='racing'&&(full||car.distance<gap.to+145)&&!car.recovery;i++){
@@ -436,6 +436,9 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road')=>{
           problems.push({distance:car.distance,reason:'wheel ground probe failed',hits:ground.hits});
       }
     }else if(!nearGap)continue;
+    if(driveBudget){
+      renderSamples.push({metres:Math.round(car.distance*100)/100,...world.inspectRenderLoad()});
+    }
     const avatar=graph?.children.find(o=>o.userData.body&&o.userData.wheels);
     const coverage=withoutRaceTraffic(graph,()=>full
       ? measureOpaqueAvatarCoverage(activeComposer,graph,avatar)
@@ -450,6 +453,7 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road')=>{
     if(frames%8===0)await new Promise(r=>setTimeout(r,16));
   }
   return {frames,crossed,exited,peakSpeed,minGapAltitude:gap?minGapAltitude:null,maxMissingPercent:maxMissing,maxMissingAt,falls:car.falls,problems,
+    ...(driveBudget?{renderSamples}:{}),
     ...(full?{finished:race.phase==='finished'&&(graphCar?graphCar.travel.finished:car.distance===race.length),distance:car.distance,stations:[...stations].sort(),wheelChecks,collisions,ghostFrames,shortcutMetres:Math.round(shortcutMetres),shortcutChecks:markedShortcut,flightGaps:[...flightChecks.values()],rejections:race.course?.rejections??0}:{})};
 };
 window.atlasReady=true;
