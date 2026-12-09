@@ -40,7 +40,12 @@ test('stone arch geometry is 3D and sandstorm particle budgets respect motion pr
   const parent = new THREE.Group();
   const visual = createDuneTempestVisualChunk(parent,'stone-ring-corridor',450,600,length,sample,'medium');
   const arch = visual.group.getObjectByName('Dune landmark monumental-stone-ring');
-  assert.ok(arch instanceof THREE.Group && arch.children.length >= 3);
+  assert.ok(arch instanceof THREE.Group && arch.children.length === 1);
+  const stone = arch.children[0];
+  assert.ok(stone instanceof THREE.Mesh);
+  stone.geometry.computeBoundingBox();
+  const span = stone.geometry.boundingBox.getSize(new THREE.Vector3());
+  assert.ok(span.x > 75 && span.y > 40 && span.z > 10);
   const dust = visual.group.getObjectByName('Dune sandstorm wall-on-horizon');
   assert.ok(dust instanceof THREE.Points);
   visual.update(3,'low',false);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DUNE_TEMPEST_COURSE, DUNE_TEMPEST_GRAPH } from './dune-tempest.ts';
 import { DUNE_TAKEOFF_PAD_METRES } from './dune-tempest-runtime-adapter.ts';
 import { addDuneSandstoneFins } from './dune-sandstone-fins.ts';
@@ -145,14 +146,15 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
     arch.position.addScaledVector(new THREE.Vector3(...frame.up), 5);
     arch.rotation.y = Math.atan2(-frame.forward[0], -frame.forward[2]);
     const stone = new THREE.MeshStandardMaterial({color:0x966047, roughness:1, flatShading:true});
-    const torus = new THREE.Mesh(new THREE.TorusGeometry(radius, 5, 8, 32, Math.PI), stone);
-    torus.name = 'Natural stone arch';
-    arch.add(torus);
-    for (const side of [-1, 1]) {
-      const support = new THREE.Mesh(new THREE.CylinderGeometry(4.3, 6.8, 11, 7), stone);
-      support.position.set(side * radius, -1.5, 0);
-      arch.add(support);
-    }
+    const shapes = [
+      new THREE.TorusGeometry(radius, 5, 8, 32, Math.PI),
+      ...[-1, 1].map(side => new THREE.CylinderGeometry(4.3, 6.8, 11, 7).translate(side * radius, -1.5, 0)),
+    ];
+    const joined = mergeGeometries(shapes)!;
+    shapes.forEach(part => part.dispose());
+    const stoneSpan = new THREE.Mesh(joined, stone);
+    stoneSpan.name = 'Natural stone arch';
+    arch.add(stoneSpan);
     group.add(arch);
   }
 

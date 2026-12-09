@@ -127,3 +127,14 @@ shader is not baked into the assembly.
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-runtime-pavement.py
 python3 assets-src/verify-track-atlas-layouts.py --runtime dune-tempest
 ```
+
+### Four actual course landmarks
+
+`dune-tempest-runtime-arches.blend` retains each ring or arch and its stone
+legs as one editable mesh in its exact world pose, using one shared stone
+material. It does not replace any cave, route geometry or collision shape.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-runtime-arches.py
+python3 assets-src/verify-track-atlas-layouts.py --runtime dune-tempest
+```
