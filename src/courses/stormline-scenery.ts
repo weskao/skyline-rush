@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { STORMLINE_MEGACITY, type Point3 } from './stormline-megacity.ts';
 import { stormlineCanopyParts } from './stormline-canopies.ts';
+import { stormlineEntryStreetside } from './stormline-entry-streetside.ts';
 import { stormlineSubstationAnchors, stormlineSubstationParts, stormlineYardReplacesTower } from './stormline-substation.ts';
 import { stormlineRoadLength } from './stormline-course-graph.ts';
 import { addStormlineFacade } from './stormline-facade.ts';
@@ -217,7 +218,8 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   const cells = stormlineSubstationAnchors(edgeId, limit);
   const yard = stormlineSubstationParts(edgeId, cells.filter(s => s >= from && s < to), edge.width, sample);
   const canopies = quality==='low' ? null : stormlineCanopyParts(edgeId,from,to,edge.width,sample);
-  const parts = quality === 'low' ? yard.primary : [...yard.primary, ...yard.detail, ...(canopies?.parts??[])];
+  const streetside = quality === 'low' ? null : stormlineEntryStreetside(edgeId,from,to,edge.width,sample);
+  const parts = quality === 'low' ? yard.primary : [...yard.primary, ...yard.detail, ...(canopies?.parts ?? []), ...(streetside?.parts ?? [])];
   let yardBatch: THREE.InstancedMesh | undefined;
   const towers: { s: number; index: number; side: number }[] = [];
   for (let s = firstTower; edge.layer !== 'tunnel' && s < to; s += spacing) {
@@ -256,6 +258,10 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     if(canopies?.parts.length){
       buildings.userData.canopyFirstInstance=towers.length+yard.primary.length+yard.detail.length;
       buildings.userData.canopyStations=canopies.stations;
+    }
+    if (streetside?.parts.length) {
+      buildings.userData.entryStreetsideFirstInstance = buildings.count - streetside.parts.length;
+      buildings.userData.entryStreetsideStations = streetside.stations;
     }
     if(parts.length)yardBatch=buildings;
     for (const [i, part] of parts.entries()) {
