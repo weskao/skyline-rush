@@ -33,8 +33,8 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacit
 ## Editable route layout
 
 `stormline-megacity-route-layout.blend` collects the 14.458 km measured race alignment,
-three shortcut guides or deck footprints, and 1,027 placed scenery
-objects using 2 editable mesh datablocks. It is a portable authoring
+three shortcut guides or deck footprints, and 1,717 placed scenery
+objects using 118 editable mesh datablocks. It is a portable authoring
 file, not a browser download. Full procedural terrain, real-time effects and
 physics still belong to the game.
 
@@ -68,4 +68,18 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacit
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/build-route-layout.py
 blender -b assets-src/track-atlas-stormline-megacity/stormline-megacity-route-layout.blend \
   -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/verify-runtime-canopies.py
+```
+
+### Exact complete mainline and finish runway
+
+The static `stormline-runtime-pavement.blend` includes every actual race
+road (53 pieces), 53 lane-marking meshes, the city ground and the 1,500 m
+finish runway. Existing wet-road coordinates are kept; rainfall and
+reflections are not baked. The runway’s center dashes share one mesh.
+All three shortcut paths remain in the portable route, including the
+two independently editable exact solid decks.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/build-runtime-pavement.py
+python3 assets-src/verify-track-atlas-layouts.py --runtime stormline-megacity
 ```
