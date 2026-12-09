@@ -61,10 +61,9 @@ export function createTaipeiRiverGeometry() {
 export function createTaipeiRiverbank(parent:THREE.Group) {
   const clock={value:0}, shimmer={value:1};
   let mesh:THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>|undefined;
+  let material:THREE.MeshStandardMaterial|undefined;
   let ranges:number[] = [];
-  function make() {
-    const {geometry,ranges:bounds}=createTaipeiRiverGeometry();
-    ranges=bounds;
+  function makeMaterial() {
     const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.84,metalness:.06,side:THREE.DoubleSide});
     material.customProgramCacheKey=()=> 'taipei-quay-ripple-v1';
     material.onBeforeCompile=shader=>{
@@ -92,12 +91,30 @@ export function createTaipeiRiverbank(parent:THREE.Group) {
           }
         `);
     };
-    const object=new THREE.Mesh(geometry,material);
+    return material;
+  }
+  function make() {
+    const {geometry,ranges:bounds}=createTaipeiRiverGeometry();
+    ranges=bounds;
+    const object=new THREE.Mesh(geometry,material??=makeMaterial());
     object.name=TAIPEI_RIVER_NAME;
     parent.add(object);
     return object;
   }
   return {
+    // The actual river buffers stay lazy. One triangle with the same attributes
+    // and exact material gives Taipei's hidden shader rack the real variant.
+    shaderSample():THREE.Mesh {
+      const geometry=new THREE.BufferGeometry();
+      geometry.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,1,0,0,0,1,0],3));
+      geometry.setAttribute('color',new THREE.Float32BufferAttribute([1,1,1,1,1,1,1,1,1],3));
+      geometry.setAttribute('riverCode',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1],3));
+      geometry.computeVertexNormals();
+      const sample=new THREE.Mesh(geometry,material??=makeMaterial());
+      sample.name='Taipei river shader sample';
+      sample.userData.ownGeometry=true;
+      return sample;
+    },
     update(track:string,s:number,quality:string,time:number,reducedMotion:boolean,endless:boolean):void {
       const visible=track==='taipei'&&!endless&&s>FROM-1100&&s<TO+560;
       if(!visible){if(mesh)mesh.visible=false;return;}
@@ -112,11 +129,10 @@ export function createTaipeiRiverbank(parent:THREE.Group) {
       shimmer.value=low?.42:1;
     },
     dispose():void {
-      if(!mesh)return;
-      mesh.removeFromParent();
-      mesh.geometry.dispose();
-      mesh.material.dispose();
-      mesh=undefined;
+      mesh?.removeFromParent();
+      mesh?.geometry.dispose();
+      material?.dispose();
+      mesh=material=undefined;
     },
   };
 }

@@ -253,6 +253,7 @@ export function createWorldTourScene(scene,vehicles){
     if (id === 'tokyo') paintAtlas ??= createTokyoRoadMarkingMaterial();
     if (rack) releaseChunk(rack);
     rack = buildShaderRack(id, kit, tunnelKit, marks, paintAtlas);
+    if (id === 'taipei') rack.add(taipeiRiverbank.shaderSample());
     sceneryLayer.add(rack);
     cachedOrigin=null;cachedQuality=null; // theme switch must invalidate world geometry
     const theme=WORLD_THEMES[id];

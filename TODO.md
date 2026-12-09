@@ -3,6 +3,12 @@
 - [x] Pin Three-Live 1.5.1 for project MCP in Codex and Claude Code. The MCP handshake listed 10 tools and validated a synthetic box. Codex loaded the server configuration and Claude Code reported it connected.
 - [x] Pin img2threejs skill v2.0.1 from its GitHub release. Both agents discovered the same project skill and the Python workflow exposed its built-in profiles.
 
+## World Tour 回歸修復（2026-12-10）
+
+- [x] Taipei 在 9,400 m 冷編譯河面反光 shader；以既有 shader 預熱流程加入同材質抽樣，不提前建立完整河岸網格。真實 Chromium 隧道測試通過。
+- [x] Coastal 燈塔被左岸地形遮擋；在既有地形取樣器增加連續漸變的低平台，保留道路與既有測試門檻。真實 Chromium 1,260 m 取樣由 0.60 改善到 0.80，焦點單元測試通過。
+- [ ] 確認新提交完整 CI（含 World Tour 與所有瀏覽器分片），再合併 develop。
+
 ## Home 賽道切換共用載入模板（2026-12-10）
 
 - [x] Choose track、滑動與賽制換圖共用同一個載入畫面；採用各賽道名稱、距離與封面，無封面則保留中性背景。快速／同圖切換不閃；慢切換等對應首幀，逾時不報成功。
