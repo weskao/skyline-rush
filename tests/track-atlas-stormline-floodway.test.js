@@ -88,3 +88,36 @@ test('Stormline catch basins reuse the opaque batch and Low omits only the grate
     assert.equal(g.drawRange.count,g.index.count);
   }finally{race.dispose();}
 });
+
+test('the outside flood-control slope has continuous dry-to-wet concrete coordinates in its original mesh',()=>{
+  const scene=new THREE.Scene(), race=createStormlineRaceScene(scene);
+  try {
+    race.update(2480,9,true,'high');
+    const mesh=race.group.getObjectByName('Stormline floodway · banks and water');
+    const g=mesh.geometry, p=g.attributes.position, f=g.attributes.stormlineFloodFlow;
+    const rows=[];
+    for(let i=0;i<f.count;i++){
+      if(f.getX(i)!==-1)continue;
+      const s=f.getY(i), {point,right}=sampleStormlineRoad('flood-street',s);
+      const side=-(p.getX(i)-point[0])*right[0]-(p.getZ(i)-point[2])*right[2];
+      assert.ok(side>24,'do not put a finish layer on the road or its inner barrier');
+      rows.push([s,f.getZ(i),p.getY(i)]);
+    }
+    assert.ok(rows.length>220,'the outside concrete slab must have independent wet-slope UVs');
+    for(let i=0;i<rows.length;i+=2){
+      const [low,high]=[rows[i],rows[i+1]];
+      assert.deepEqual([low[0],low[1],high[1]],[high[0],0,1]);
+      assert.ok(low[2]<0 && high[2]>1.59);
+      assert.ok(i===0||low[0]>rows[i-2][0]);
+    }
+    const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <color_fragment>'};
+    mesh.material.onBeforeCompile(shader);
+    assert.match(shader.fragmentShader,/vStormlineFloodFlow\.x\s*<\s*-\.5/);
+    assert.match(shader.fragmentShader,/stormlineConcreteJoint/);
+    assert.equal(shader.uniforms.atlasFloodClock.value,0,'no motion is needed to read static concrete joints');
+    assert.equal(g.groups.length,0);
+    race.update(2480,22,false,'low');
+    assert.equal(shader.uniforms.atlasFloodMotion.value,0,'low retains the existing bank appearance');
+    assert.strictEqual(mesh.geometry,g);
+  }finally{race.dispose();}
+});

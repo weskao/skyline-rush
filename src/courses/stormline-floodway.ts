@@ -8,7 +8,7 @@ const PROFILE=[
   [2.25,-.17,0x366176],[29,-.17,0x1b4056],[37,2.92,0x4a6178],
   [40,4.27,0x738593],[44,4.19,0x526b7d],[48,.04,0x364758],
 ] as const;
-const WATER_STRIP=3;
+const WATER_STRIP=3, CONCRETE_SLOPE=4;
 
 export function createStormlineFloodway() {
   const width=STORMLINE_MEGACITY.edges.find(e=>e.id===EDGE)!.width;
@@ -30,7 +30,7 @@ export function createStormlineFloodway() {
         tint.setHex(section===WATER_STRIP?(i===0?0x365568:0x234356):color)
           .multiplyScalar(section===1&&row%4===0?1.12:(row%7===0?.78:1));
         rgb.push(tint.r,tint.g,tint.b);
-        flow.push(section===WATER_STRIP?1:0,s,i);
+        flow.push(section===WATER_STRIP?1:section===CONCRETE_SLOPE?-1:0,s,i);
       }
       if(row){
         const i=first+2*(row-1);
@@ -109,7 +109,7 @@ export function createStormlineFloodway() {
 
   const material=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.83,metalness:.12});
   const clock={value:0}, motion={value:1};
-  material.customProgramCacheKey=()=> 'stormline-floodway-v1';
+  material.customProgramCacheKey=()=> 'stormline-floodway-v2';
   material.onBeforeCompile=shader=>{
     shader.uniforms.atlasFloodClock=clock;shader.uniforms.atlasFloodMotion=motion;
     shader.vertexShader=shader.vertexShader
@@ -125,6 +125,16 @@ export function createStormlineFloodway() {
           float chop=sin(stream.x*1.3+stream.y*11.+atlasFloodClock*1.13);
           float foam=smoothstep(.81,.99,.78*crest+.22*chop);
           diffuseColor.rgb+=vec3(.13,.21,.25)*foam*atlasFloodMotion;
+        } else if (vStormlineFloodFlow.x < -.5 && atlasFloodMotion>0.) {
+          vec2 slope=vStormlineFloodFlow.yz;
+          float seamUV=slope.x/8.6+slope.y*.12;
+          float toJoint=abs(fract(seamUV+.5)-.5);
+          float edgeAA=clamp(fwidth(seamUV),.002,.05);
+          float stormlineConcreteJoint=1.-smoothstep(.009,.009+edgeAA,toJoint);
+          float tide=1.-smoothstep(.05,.60,slope.y);
+          float stain=.50+.31*sin(slope.x*.23)+.19*sin(slope.x*.97+slope.y*2.);
+          float wetTrough=tide*(.21+.24*stain);
+          diffuseColor.rgb*=1.+atlasFloodMotion*(.19*(1.-tide)-.57*stormlineConcreteJoint-wetTrough);
         }
       `);
   };

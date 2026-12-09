@@ -31,7 +31,10 @@ for vertex,rgb in zip(colors.data,zip(c[::3],c[1::3],c[2::3])):
 flow=d['flow']
 mask=mesh.attributes.new('WaterMask','FLOAT','POINT')
 for i,v in enumerate(mask.data):
-    v.value=flow[i*3]
+    v.value=max(0,flow[i*3])
+slope=mesh.attributes.new('ConcreteSlopeMask','FLOAT','POINT')
+for i,v in enumerate(slope.data):
+    v.value=max(0,-flow[i*3])
 uv=mesh.uv_layers.new(name='FlowUV')
 for loop in mesh.loops:
     i=loop.vertex_index*3
