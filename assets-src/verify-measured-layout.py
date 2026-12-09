@@ -7,7 +7,7 @@ import bpy
 here = Path(__file__).resolve().parent
 track = sys.argv[sys.argv.index("--") + 1]
 length, parts, meshes, windows = {
-    "monsoon-ruins": (12562, 454, 215, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
+    "monsoon-ruins": (12562, 515, 276, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
     "volcanic-crown": (15963, 107, 107, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
     "stormline-megacity": (14458, 1481, 7, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
     "frostbite-canyon": (13799, 1903, 197, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
@@ -29,6 +29,15 @@ assets = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"
 actual = (len(assets), len({obj.data for obj in assets}))
 assert actual == (parts, meshes), f"{track}: portable placements/meshes {actual}, expected {(parts, meshes)}"
 if track == "monsoon-ruins":
+    pavement = [obj for obj in assets if obj.get("source_file") == "monsoon-runtime-pavement.blend"]
+    mainline = [obj for obj in pavement if obj.get("runtime_kind") == "road"]
+    decks = [obj for obj in pavement if obj.get("runtime_kind") == "solid_deck"]
+    assert len(mainline) == 59 and len(decks) == 2
+    assert len({obj.data.materials[0] for obj in pavement}) == 2
+    assert {obj["runtime_from_m"] for obj in mainline} == set(range(0, 14000, 240))
+    assert all("RaceWetFilmUV" in obj.data.uv_layers for obj in mainline)
+    assert sorted((obj["runtime_from_m"],obj["runtime_to_m"]) for obj in decks) == [(2643,3889),(9276,10422)]
+    assert road.hide_render and all(obj.hide_render for obj in branches)
     banks = [obj for obj in assets if obj.get("source_file") == "monsoon-runtime-valley.blend"]
     assert len(banks) == 118 and len({obj.data for obj in banks}) == 118
     assert sum(len(obj.data.polygons) for obj in banks) == 33624

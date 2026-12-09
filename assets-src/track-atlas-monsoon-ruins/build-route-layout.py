@@ -2,12 +2,19 @@
 from pathlib import Path
 from runpy import run_path
 
+def wire_guide(obj):
+    obj.display_type = "WIRE"
+    obj.hide_render = True
+
+
 run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), init_globals={
     "track_id": "monsoon-ruins",
     "title": "Monsoon Ruins",
     "closeup_title": "Waterfall road inspection",
     "closeup_station": 6740,
     "closeup_side": 0,
+    "road_preview": wire_guide,
+    "deck_preview": wire_guide,
     "archives": [
         ("01 · Guardian terrace", "monsoon-guardian-race.blend"),
         ("02 · Roadside drains", "monsoon-runtime-rain-drains.blend"),
@@ -16,5 +23,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("05 · Skybridge outcrops", "monsoon-runtime-skybridge-outcrops.blend"),
         ("06 · Entrance ruins and lintels", "monsoon-runtime-entry-ruins.blend"),
         ("07 · Roadside valley banks", "monsoon-runtime-valley.blend"),
+        ("08 · Exact road and solid decks", "monsoon-runtime-pavement.blend"),
     ],
 })

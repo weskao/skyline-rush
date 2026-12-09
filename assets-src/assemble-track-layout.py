@@ -316,7 +316,9 @@ for item in data["decks"]:
         "air_deck": ("Shortcut deck footprint", (.36, .28, .13)),
         "air_span": ("Rift span footprint", (.33, .60, .72)),
     }[kind]
-    make_ribbon(f"{label} · {item['from']}–{item['to']} m", item, kind, color)
+    obj = make_ribbon(f"{label} · {item['from']}–{item['to']} m", item, kind, color)
+    if "deck_preview" in globals():
+        deck_preview(obj)
 for station, point in data["stations"]:
     mark = bpy.data.objects.new(f"Reference station · {station:05d} m", None)
     mark.location = point

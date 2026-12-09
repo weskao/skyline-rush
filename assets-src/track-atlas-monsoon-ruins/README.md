@@ -60,7 +60,7 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/bui
 ## Editable route layout
 
 `monsoon-ruins-route-layout.blend` collects the 12.562 km measured race alignment,
-three shortcut guides or deck footprints and 454 placements using 215 editable
+three shortcut guides or deck footprints and 515 placements using 276 editable
 mesh datablocks. It is a portable authoring file, not a browser download.
 Animated trees, real-time effects and physics still belong to the game.
 
@@ -89,4 +89,18 @@ drains, ferns and entrance pieces stay in their own collections.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-valley.py
 blender -b assets-src/track-atlas-monsoon-ruins/monsoon-ruins-route-layout.blend -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/verify-runtime-valley.py
+```
+
+### Continuous mud road and shortcut decks
+
+`monsoon-runtime-pavement.blend` exports 59 exact mud ribbons with their
+world transforms and the wet-film UV coordinate (metres along the route),
+including the actual game runout. Two visible solid decks are separate
+editable meshes. Kilometer and flight corridors stay as wire guides;
+the remaining corridor is not presented as a solid shortcut. Rain and
+runtime wet film are not baked into the Blender material.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-pavement.py
+blender -b assets-src/track-atlas-monsoon-ruins/monsoon-ruins-route-layout.blend -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/verify-runtime-pavement.py
 ```
