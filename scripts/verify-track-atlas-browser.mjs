@@ -31,6 +31,8 @@ const maskCar = process.env.ATLAS_MASK_CAR === '1';
 const checkGround = process.env.ATLAS_CHECK_GROUND === '1';
 const fullCar = process.env.ATLAS_FULL_CAR === '1';
 const sceneryOnly = process.env.ATLAS_SCENERY_ONLY === '1';
+const budget = process.env.ATLAS_RENDER_BUDGET === '1';
+if (budget && (driveOnly || spacing || sweepOnly || fullCar || checkGround || maskCar)) throw Error('Render-budget snapshots cannot be combined with a sweep or replay');
 const lane = Number(process.env.ATLAS_SWEEP_LANE_M ?? 0);
 if (!Number.isInteger(spacing) || spacing < 0 || (spacing > 0 && spacing < 25) || (sweepOnly && !spacing)) throw Error('Invalid atlas sweep spacing');
 if (sceneryOnly && !fullCar) throw Error('Scenery-only filtering needs the full-car depth probe');
@@ -46,7 +48,7 @@ if (!['desktop','portrait','landscape'].includes(view) || !['medium','high'].inc
 if (output) await mkdir(output, { recursive: true });
 const software = process.env.ATLAS_SOFTWARE_WEBGL === '1';
 // Keep camera CSS dimensions unchanged; a smaller software depth buffer makes long reconnaissance runs tractable.
-const softwarePixelRatio=measuredTrack ? .55 : .75;
+const softwarePixelRatio=measuredTrack || budget ? .55 : .75;
 const launch = process.env.ATLAS_CHROMIUM ? { executablePath: process.env.ATLAS_CHROMIUM } : { channel: 'chrome' };
 // Prebundle only the fixture we navigate to; scanning unrelated test HTML can
 // trigger dependency reload loops on a clean authenticated verification checkout.
@@ -58,6 +60,8 @@ try {
   await server.listen();
   browser = await chromium.launch({ ...launch, args: ['--enable-unsafe-swiftshader', ...(software ? ['--use-angle=swiftshader'] : [])] });
   const summary = [];
+  const budgetReport = {source: software ? 'swiftshader-static-render-counters' : 'browser-static-render-counters',
+    viewport, deviceScaleFactor: software ? softwarePixelRatio : 1, rows: []};
   for (const id of pick) {
     const page = await browser.newPage({ viewport, hasTouch:view !== 'desktop', isMobile:view !== 'desktop', deviceScaleFactor: software ? softwarePixelRatio : 1 });
     const errors = [];
@@ -71,6 +75,17 @@ try {
         if (error.name!=='TimeoutError') throw error;
         await page.reload();
         await page.waitForFunction(() => window.atlasReady,{},{timeout:45000});
+      }
+      if (budget) {
+        for (const preset of ['low','medium','high']) {
+          const row = await page.evaluate(([id,q]) => window.atlasRenderBudget(id,q), [id,preset]);
+          budgetReport.rows.push(row);
+          console.log(JSON.stringify(row));
+          if (row.glError || !Number.isFinite(row.load.drawCalls) || row.load.drawCalls <= 0 ||
+              (preset==='low' ? row.mounted : !row.mounted || !row.inFrustum)) process.exitCode=1;
+        }
+        if (errors.length) { console.error(id,errors); process.exitCode=1; }
+        continue;
       }
       // Each page has its own render context and must prime the target race.
       if (fullCar || fullClassic) {
@@ -96,6 +111,7 @@ try {
         draws:rows.map(row=>row.drawDelta), changes:rows.map(row=>row.changedPixels), occludesPlayer:rows.map(row=>row.playerCenterPixels), player:rows.every(row=>row.player), sceneryOnly, sweep, drive, errors }));
     } finally { await page.close(); }
   }
+  if (budget && output) await writeFile(join(output,'render-budgets.json'),JSON.stringify(budgetReport,null,2));
   if (summary.some(r=>r.errors.length || (r.drive && (((driveCanyon||driveDune)&&(!r.drive.crossed || !r.drive.exited)) || r.drive.frames<10 ||
      (driveDune && (r.drive.peakSpeed<85 || r.drive.checkpoint<3 || r.drive.rejections)) ||
      (driveClassic && (r.drive.falls || (driveCanyon&&r.drive.minGapAltitude<2.5) ||

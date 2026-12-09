@@ -274,6 +274,28 @@ window.atlasRun=async (id,station,quality='medium',altitude=0)=>{
   }
   return best??{mounted:false,player:world.inspectShowcase()[0].visible};
 };
+window.atlasRenderBudget=async(id,quality)=>{
+  prepareRace(id,quality);
+  race.traffic.length=0;
+  race.rivals.length=0;
+  let mounted=false,inFrustum=false;
+  if(quality==='low'){
+    poseAt(Math.max(0,atlasPlans(id)[0][0].metres-54),0);
+    world.resetRaceCamera();
+    for(let frame=0;frame<8;frame++)world.render(race,1/60,2+frame/60,{throttle:true,steer:0});
+    const root=graph?.getObjectByName('Track atlas landmark detail');
+    mounted=Boolean(root?.visible&&root.children.some(node=>node.visible));
+  }else{
+    const result=await window.atlasRun(id,0,quality,0);
+    mounted=result.mounted===true;
+    inFrustum=result.inFrustum===true;
+  }
+  const renderer=activeComposer.renderer;
+  renderer.info.reset();
+  activeComposer.render(0);
+  return {id,quality,station:0,metres:race.player.distance,mounted,inFrustum,
+    load:world.inspectRenderLoad(),glError:renderer.getContext().getError()};
+};
 window.atlasDriveDune=async(quality)=>{
   prepareRace('dune-tempest',quality);
   const car=race.course.cars.get('YOU'), route=race.course.spec.graph;

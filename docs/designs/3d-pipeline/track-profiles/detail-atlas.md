@@ -90,6 +90,17 @@
 
 本機 SwiftShader 高畫質抽驗 12 張圖、每圖四站：48 站的地標都入鏡，每站地標本身增加 1–2 次繪製；地標遮罩未改變車身中心，未報 WebGL 錯誤。這是路段起點附近的代表性鏡位，不是每一處都和原圖使用完全一樣的鏡頭，也不能證明美術完成。另以各圖 TODO 的精修座標重拍重要地標。可透過 `ATLAS_QUALITY=high ATLAS_CAPTURE_DIR=<dir> node scripts/verify-track-atlas-browser.mjs` 重建抽樣圖及各站 JSON。
 
+## 軟體 WebGL 繪圖成本抽樣
+
+```sh
+ATLAS_RENDER_BUDGET=1 ATLAS_SOFTWARE_WEBGL=1 ATLAS_VIEW=landscape \
+  ATLAS_CAPTURE_DIR=.atlas-budget node scripts/verify-track-atlas-browser.mjs
+```
+
+預設抽樣 12 條路線；在指令後加上 `canyon coastal` 可只跑指定賽道。每條路線取第 1 站附近的低、中、高畫質各一個靜態畫面。中、高畫質會先確認地標已載入並進入鏡頭；低畫質確認未載入地標。各畫質的報告保留實際車輛里程，鏡位不一定完全相同。
+
+輸出的 `render-budgets.json` 記錄 CSS 視窗尺寸、DPR、draw calls、三角形、貼圖及幾何數量，以及 WebGL 錯誤。這是單幀場景成本的抽樣，不是全路段峰值、GPU 記憶體、FPS 或實機溫度；不能替代下方實機驗收。此模式不能與定距掃描或駕駛回放合用。
+
 ## 實機驗收
 
 用同一裝置、瀏覽器、畫質、FPS 上限與賽道路線，分別跑 `develop` 和本分支。用現有 [效能量測方式](../../../performance/README.md) 的 `?perf=deep&seed=12345` 保存 draw calls、三角形和 p95 幀間隔。須實際駕駛，包含彎道、跳台、落地、支線與重進賽道；軟體 WebGL 的靜止測點只用來定位畫面問題，不用來推斷手機散熱。
