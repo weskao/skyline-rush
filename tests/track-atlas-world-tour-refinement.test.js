@@ -28,8 +28,8 @@ test('reference corridor species are in the actual streamed road-side slots at e
 
 test('the four corridors preserve road-contact data, distant scenery, terrain anchors and close to the original detail budget', () => {
   const outsideBefore = {
-    // Includes 15 approved shop/arcade → lantern stall swaps; all other slots stayed identical.
-    taipei:'49357a99e3b9173042c72b35e5f5bd41dbb276d86c499414dcedd81a5588816a',
+    // Includes 21 approved shop/arcade → lantern stall swaps; all other slots stayed identical.
+    taipei:'4023f862e2703f8471dcc562221dd54c9b74d5b1896b568e1b01da8da70d9ddc',
     // Same stable slope slots except the approved removal of rack segments up to km 4.920.
     alpine:'6fed7061fba41ac68f97adddd41b919cf7d9ede5f50fed4c163b1cf8b0413fc2',
     coastal:'b5e053163e219eb53a915fe55bd953c853079b1ca37c9c9dc23cbc52d7f1f182',
