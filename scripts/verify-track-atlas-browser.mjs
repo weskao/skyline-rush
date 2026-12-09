@@ -37,6 +37,14 @@ const sceneryOnly = process.env.ATLAS_SCENERY_ONLY === '1';
 const budget = process.env.ATLAS_RENDER_BUDGET === '1';
 const reentry = process.env.ATLAS_RENDER_REENTRY === '1';
 const fixedMetres = parseAtlasFixedMetres(process.env.ATLAS_FIXED_M);
+const motion = process.env.ATLAS_MOTION ?? 'no-preference';
+if (!['reduce','no-preference'].includes(motion)) throw Error('ATLAS_MOTION must be reduce or no-preference');
+const clock = process.env.ATLAS_FIXED_TIME_OFFSET_S;
+if (clock !== undefined && (!/^\d+(?:\.\d+)?$/.test(clock) || Number(clock)>180)) {
+  throw Error('ATLAS_FIXED_TIME_OFFSET_S requires seconds from 0 to 180');
+}
+const timeOffset = Number(clock ?? 0);
+if (clock !== undefined && !fixedMetres.length) throw Error('An animation time offset requires fixed visual poses');
 const fixedCamera = process.env.ATLAS_FIXED_CAMERA ?? 'chase';
 if (!['chase','cockpit'].includes(fixedCamera)) throw Error('ATLAS_FIXED_CAMERA must be chase or cockpit');
 if (fixedCamera==='cockpit' && !fixedMetres.length) throw Error('The cockpit camera requires fixed visual poses');
@@ -77,9 +85,9 @@ try {
   browser = await chromium.launch({ ...launch, args: ['--enable-unsafe-swiftshader', ...(software ? ['--use-angle=swiftshader'] : [])] });
   const summary = [];
   const budgetReport = {source: software ? 'swiftshader-static-render-counters' : 'browser-static-render-counters',
-    viewport, deviceScaleFactor: software ? softwarePixelRatio : 1, rows: []};
+    viewport, motion, deviceScaleFactor: software ? softwarePixelRatio : 1, rows: []};
   for (const id of reentry ? pick.slice(0,1) : pick) {
-    const page = await browser.newPage({ viewport, hasTouch:view !== 'desktop', isMobile:view !== 'desktop', deviceScaleFactor: software ? softwarePixelRatio : 1 });
+    const page = await browser.newPage({ viewport, reducedMotion:motion, hasTouch:view !== 'desktop', isMobile:view !== 'desktop', deviceScaleFactor: software ? softwarePixelRatio : 1 });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error' && message.text().startsWith('THREE.')) errors.push(message.text()); });
@@ -95,14 +103,14 @@ try {
       if (fixedMetres.length) {
         const poses=[];
         for (const metres of fixedMetres) {
-          const shot=await page.evaluate(args=>window.atlasFixedPose(...args),[id,metres,quality,lane,altitude,fixedCamera]);
+          const shot=await page.evaluate(args=>window.atlasFixedPose(...args),[id,metres,quality,lane,altitude,fixedCamera,timeOffset]);
           poses.push(shot);
           if (output) await page.screenshot({path:join(output,id+'-'+metres+'.png')});
           if (shot.glError || (fixedCamera==='chase' && !shot.depth?.expected) || shot.wheels.wheels!==4 || shot.wheels.hits.length) process.exitCode=1;
           console.log(JSON.stringify(shot));
         }
         if (output) await writeFile(join(output,'fixed-poses.json'),JSON.stringify({
-          id,viewport,quality,lane,altitude,camera:fixedCamera,deviceScaleFactor:software ? softwarePixelRatio : 1,poses,errors,
+          id,viewport,quality,lane,altitude,camera:fixedCamera,motion,timeOffset,deviceScaleFactor:software ? softwarePixelRatio : 1,poses,errors,
         },null,2));
         if (errors.length) { console.error(errors);process.exitCode=1; }
         continue;
@@ -157,7 +165,7 @@ try {
         };
       }
       const sweep = spacing && !driveOnly ? await page.evaluate(args => window.atlasSweep(...args), [id, quality, altitude, spacing, maskCar, checkGround, lane, fullCar, sceneryOnly]) : null;
-      const report = { id, quality, altitude, view, maskCar, checkGround, lane, fullCar, sceneryOnly, rows, sweep, drive, errors };
+      const report = { id, quality, altitude, view, motion, maskCar, checkGround, lane, fullCar, sceneryOnly, rows, sweep, drive, errors };
       summary.push(report);
       if (output) await writeFile(join(output, id + '.json'), JSON.stringify(report, null, 2));
       console.log(id, JSON.stringify({ mounted: rows.filter(x=>x.mounted).length, framed:rows.filter(x=>x.inFrustum).length,

@@ -1,7 +1,7 @@
 <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0}canvas{width:100vw;height:100vh;display:block}</style><canvas id="world" width="640" height="360"></canvas>
 <script type="module">
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3 } from 'three';
-import { measureAvatarCoverage, measureOpaqueAvatarCoverage, withoutRaceTraffic } from './atlas-avatar-coverage.mjs';
+import { measureAvatarCoverage, measureOpaqueAvatarCoverage, measurePresentedAvatarCoverage, withoutRaceTraffic } from './atlas-avatar-coverage.mjs';
 import { atlasClassicSoloInput } from './atlas-classic-solo.mjs';
 import { createAtlasGraphPilot } from './atlas-graph-solo.mjs';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -275,12 +275,12 @@ window.atlasRun=async (id,station,quality='medium',altitude=0)=>{
   return best??{mounted:false,player:world.inspectShowcase()[0].visible};
 };
 // Drive-free camera comparisons. Physics acceptance still uses the replay.
-window.atlasFixedPose=async(id,metres,quality,lane,altitude,view='chase')=>{
+window.atlasFixedPose=async(id,metres,quality,lane,altitude,view='chase',timeOffset=0)=>{
   prepareRace(id,quality); race.traffic.length=0; race.rivals.length=0;
   poseAt(metres,altitude,undefined,lane); world.resetRaceCamera();
   if (view==='cockpit') world.cycleCamera();
   for (let frame=0;frame<24;frame++) {
-    world.render(race,1/60,race.elapsed+frame/60,{throttle:true,steer:0});
+    world.render(race,1/60,race.elapsed+timeOffset+frame/60,{throttle:true,steer:0});
     if (frame%4===0) await new Promise(resolve=>setTimeout(resolve,28));
   }
   const avatar=graph?.children.find(node=>node.userData.body && node.userData.wheels);
@@ -289,7 +289,7 @@ window.atlasFixedPose=async(id,metres,quality,lane,altitude,view='chase')=>{
   renderer.info.reset();activeComposer.render(0);
   const load=world.inspectRenderLoad();
   return {metres,quality,lane,altitude,camera:view,load,wheels:wheelIntrusions(),
-    depth:view==='cockpit'?null:measureOpaqueAvatarCoverage(activeComposer,graph,avatar),
+    depth:view==='cockpit'?null:measurePresentedAvatarCoverage(activeComposer,graph,avatar),
     glError:renderer.getContext().getError()};
 };
 window.atlasRenderBudget=async(id,quality)=>{

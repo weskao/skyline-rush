@@ -135,6 +135,8 @@ ATLAS_RENDER_BUDGET=1 ATLAS_SOFTWARE_WEBGL=1 ATLAS_VIEW=landscape \
 
 輸出的 `render-budgets.json` 記錄 CSS 視窗尺寸、DPR、draw calls、三角形、貼圖及幾何數量，以及 WebGL 錯誤。這是單幀場景成本的抽樣，不是全路段峰值、GPU 記憶體、FPS 或實機溫度；不能替代下方實機驗收。此模式不能與定距掃描或駕駛回放合用。
 
+以相同固定鏡位比較環境動畫時，分別設定 `ATLAS_MOTION=no-preference` 與 `ATLAS_MOTION=reduce`，同模式再各取 `ATLAS_FIXED_TIME_OFFSET_S=0` 和 `12`。每組用不同的 `ATLAS_CAPTURE_DIR`。時間偏移只改渲染時鐘，不推進車輛或重新擺位。PNG 保存遊戲正常畫面，車身深度遮罩只寫入 JSON，不覆蓋畫面；固定鏡位仍不代表實跑或實機結果。
+
 ### 全線回放的繪製峰值
 
 在完整回放指令加入 `ATLAS_DRIVE_BUDGET=1`，會在車身遮罩測試前記錄同一個遊戲畫面的繪製、三角面、貼圖與幾何數，輸出 p50、p95、峰值及峰值里程。設 `ATLAS_CAPTURE_DIR` 可保留逐點數據。離散影格的分位數不是硬體幀時間，兩個版本須用相同路線、畫質與視窗重跑。

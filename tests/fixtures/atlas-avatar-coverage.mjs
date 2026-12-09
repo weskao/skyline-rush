@@ -97,3 +97,10 @@ export function measureOpaqueAvatarCoverage(composer, scene, avatar) {
     for(const [i,u] of post.entries())u.value=prior[i];
   }
 }
+
+/** Re-present a review screenshot after the mask replaces the framebuffer contents. */
+export function measurePresentedAvatarCoverage(composer, scene, avatar) {
+  const depth=measureOpaqueAvatarCoverage(composer,scene,avatar);
+  composer.render(0);
+  return depth;
+}

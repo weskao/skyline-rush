@@ -32,3 +32,22 @@ test('fixed poses accept only the real chase or cockpit camera and reject other 
   assert.ifError(notFixed.error);
   assert.match(notFixed.stderr,/The cockpit camera requires fixed visual poses/);
 });
+
+test('motion review requires a known browser preference and a fixed-pose clock',()=>{
+  const probe=extras=>spawnSync(process.execPath,['scripts/verify-track-atlas-browser.mjs','aurora'],{
+    encoding:'utf8',timeout:10000,env:{...process.env,...extras},
+  });
+  const cases=[
+    [{ATLAS_MOTION:'slow'},/ATLAS_MOTION must be reduce or no-preference/],
+    [{ATLAS_FIXED_TIME_OFFSET_S:'12'},/An animation time offset requires fixed visual poses/],
+    ...['','-1','1e2','181','12s'].map(value=>[
+      {ATLAS_FIXED_M:'5400',ATLAS_FIXED_TIME_OFFSET_S:value},/ATLAS_FIXED_TIME_OFFSET_S requires seconds/,
+    ]),
+  ];
+  for(const [options,expected] of cases){
+    const result=probe(options);
+    assert.ifError(result.error);
+    assert.notEqual(result.status,0);
+    assert.match(result.stderr,expected);
+  }
+});
