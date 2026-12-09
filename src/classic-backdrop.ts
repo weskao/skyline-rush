@@ -1,5 +1,6 @@
 import { AURORA_ICE_COLOR, AURORA_ICE_UNIFORMS, makeAuroraIce } from './aurora-lakeshore-ice.ts';
 import { RAVINE_ALONG, RAVINE_CROSS } from './canyon-ravine.ts';
+import { duneDaylightMix } from './courses/dune-atmosphere.ts';
 import * as THREE from 'three';
 import { instances, material } from './car-model.js';
 
@@ -16,9 +17,9 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
   const taipeiDusk = { value: 0 };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(2500, 24, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { taipeiDusk, cloudStructure: { value: 0 }, top: { value: new THREE.Color('#101e43') }, horizon: { value: new THREE.Color('#d98785') }, warmth: { value: 1 }, aurora: { value: 0 }, cloudOpacity: { value: 1 }, cloudSun: { value: 1 }, cloudTint: { value: new THREE.Color('#4d3d60') }, time: { value: 0 } },
+    uniforms: { taipeiDusk, cloudStructure: { value: 0 }, duneClear: { value: 0 }, top: { value: new THREE.Color('#101e43') }, horizon: { value: new THREE.Color('#d98785') }, warmth: { value: 1 }, aurora: { value: 0 }, cloudOpacity: { value: 1 }, cloudSun: { value: 1 }, cloudTint: { value: new THREE.Color('#4d3d60') }, time: { value: 0 } },
     vertexShader: 'varying vec3 vPosition; void main(){ vPosition=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: `varying vec3 vPosition; uniform vec3 top; uniform vec3 horizon,cloudTint; uniform float warmth,aurora,time,cloudOpacity,cloudSun,taipeiDusk,cloudStructure;
+    fragmentShader: `varying vec3 vPosition; uniform vec3 top; uniform vec3 horizon,cloudTint; uniform float warmth,aurora,time,cloudOpacity,cloudSun,taipeiDusk,cloudStructure,duneClear;
       float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
         return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
@@ -40,6 +41,12 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           skyTop=mix(skyTop,vec3(.11,.28,.52),.72);
           skyHorizon=mix(skyHorizon,vec3(.63,.73,.78),.56);
         }
+        if (duneClear > .001) {
+          skyTop=mix(skyTop,vec3(.14,.32,.61),duneClear);
+          skyHorizon=mix(skyHorizon,vec3(.46,.54,.64),duneClear*.91);
+          clouds=mix(clouds,vec3(.65,.67,.68),duneClear);
+          warm=mix(warm,.075,duneClear);
+        }
         vec3 col=mix(skyHorizon,skyTop,smoothstep(-.03,.65,h));
         float light=pow(max(0.,dot(dir,normalize(vec3(-.22,.055,-1.)))),12.);
         col+=vec3(.65,.21,.07)*light*warm;
@@ -56,7 +63,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           vec3 litCloud=mix(vec3(.39,.51,.60),vec3(.92,.90,.84),smoothstep(.44,.75,cloud+light*.14));
           col=mix(col,litCloud,cumulus*.88*cloudOpacity);
         } else {
-          col=mix(col,clouds+vec3(.32,.12,.02)*light*cloudSun,smoothstep(.45,.75,cloud)*band*.6*cloudOpacity);
+          col=mix(col,clouds+vec3(.32,.12,.02)*light*cloudSun*(1.-.82*duneClear),smoothstep(.45,.75,cloud)*band*.6*cloudOpacity);
         }
         float ribbon=pow(max(0.,sin(dir.x*9.+sin(dir.z*6.+time*.08)*2.+h*16.)),12.);
         col+=vec3(.04,.8,.35)*ribbon*band*aurora;
@@ -121,10 +128,11 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
     u.cloudSun.value=id==='tokyo'?.12:1;
     sky.visible=id!=='spiral'; // Sky Spiral draws its own dome.
   }
-  function updateSky(id: string, preset: string, endless: boolean, quality: string, time: number) {
+  function updateSky(id: string, preset: string, endless: boolean, quality: string, time: number, distance=0) {
     const skyStyle=atlasCloudStructure(id,preset,endless,quality);
     sky.material.uniforms.time.value=time;
     sky.material.uniforms.cloudStructure.value=skyStyle;
+    sky.material.uniforms.duneClear.value=duneDaylightMix(id,preset,endless,quality,distance);
     sun.visible=id==='coast'||(id==='canyon'&&skyStyle!==2);
   }
   return { sky, sun, sea, seaLines, mountains, auroraIce, taipeiDusk, setSkyPalette, updateSky };
