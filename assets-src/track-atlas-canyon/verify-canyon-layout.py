@@ -25,7 +25,14 @@ assert abs((deck.data.vertices[1].co - deck.data.vertices[0].co).length - 6) < .
 assert sorted(obj["race_station_m"] for obj in scene.objects if obj.get("atlas_kind") == "station") == [0, 3400, 5200, 7550]
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
 assert len(parts) == 637 and len({obj.data for obj in parts}) == 12
-assert len([part for part in parts if part.vertex_groups and len(part.vertex_groups) == 4]) == 1
+bridge, = (part for part in parts if "Deck fascia · runoff patina" in part.vertex_groups)
+piers = [group for group in bridge.vertex_groups if group.name.startswith("Concrete pier · ")]
+assert len(piers) == 4 and len(bridge.vertex_groups) == 5
+def size(group):
+    return sum(any(row.group == group.index and row.weight > .99 for row in vertex.groups)
+               for vertex in bridge.data.vertices)
+assert all(size(group) == 24 for group in piers)
+assert size(bridge.vertex_groups["Deck fascia · runoff patina"]) == 96
 assert not bpy.data.libraries, "Native review scene must be portable without external blend paths"
 assert all(obj.matrix_world.translation.length < 15000 for obj in parts)
 assert {"Layout overview", "Bridge gap inspection"} <= {obj.name for obj in scene.objects if obj.type == "CAMERA"}

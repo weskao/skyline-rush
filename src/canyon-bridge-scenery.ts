@@ -9,11 +9,13 @@ const CONCRETE=['#9f8168','#ae8d72','#997a65','#b39378'];
 const DEEP='#806750', CAP='#bc9b7d', STEEL='#6b4332', WEATHERED_JOINT='#5e493e';
 const UP=new THREE.Vector3(0,1,0);
 const PIER_DAMP=new THREE.Color('#4c4541'), PIER_MINERAL=new THREE.Color('#a06c47');
+const FASCIA_DAMP=new THREE.Color('#6e4939'), FASCIA_ABRASION=new THREE.Color('#ceb294');
 
 function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: ReturnType<typeof canyonRavineFrame>) {
   const xyz: number[] = [], colors: number[] = [], tris: number[] = [];
   const fasciaJointSpans: {from:number,to:number,station:number,side:number}[] = [];
   const pierBodySpans: {from:number;to:number;station:number}[] = [];
+  const fasciaPatinaSpans: {from:number;to:number}[] = [];
   const tint=new THREE.Color(), pose=new THREE.Object3D(), point=new THREE.Vector3();
   const unitBox=new THREE.BoxGeometry(1,1,1);
   const pos=unitBox.getAttribute('position'),ix=unitBox.index!;
@@ -28,9 +30,16 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
   };
   const panel=(s0:number,s1:number,lane:number,top:number,bottom:number,color:string)=>{
     const i=xyz.length/3;
-    tint.set(color);
-    for(const p of [at(s0,lane,top),at(s1,lane,top),at(s0,lane,bottom),at(s1,lane,bottom)])emit(p);
+    // The broad face holds wet streaks on its lower edge and brighter,
+    // abraded concrete at the lip, using its four original vertices.
+    for(const y of [top,bottom]) for(const s of [s0,s1]) {
+      const streak=.5+.5*Math.sin(s*.38+lane*.47);
+      tint.set(color).lerp(y===top?FASCIA_ABRASION:FASCIA_DAMP,
+        y===top?.10+.14*streak:.32+.36*streak);
+      emit(at(s,lane,y));
+    }
     quad(i,i+1,i+2,i+3,lane);
+    fasciaPatinaSpans.push({from:i,to:i+4});
   };
   const weatheredPanel=(s0:number,s1:number,lane:number,color:string)=>{
     const mid=(s0+s1)/2, side=Math.sign(lane), lean=.61*side;
@@ -124,6 +133,7 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
   geometry.userData.bridgeStructuralVertices=bridgeStructuralVertices;
   geometry.userData.fasciaJointSpans=fasciaJointSpans;
   geometry.userData.pierBodySpans=pierBodySpans;
+  geometry.userData.fasciaPatinaSpans=fasciaPatinaSpans;
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   geometry.setIndex(tris);

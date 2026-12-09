@@ -178,3 +178,26 @@ test('Canyon broken bridge reinforcement sags toward the gap below both deck sur
     assert.equal(touched.size,2);
   }finally{scenery.dispose();}
 });
+
+test('Canyon bridge broad side faces retain concrete wear variation without adding fascia geometry',()=>{
+  const scene=new THREE.Scene(),scenery=createClassicTrackScenery(scene),route=classicRoadRoute('canyon');
+  try{
+    scenery.update('canyon',route,CANYON_GAP.from+5,'high');
+    const mesh=scene.getObjectByName('Canyon broken bridge structure'),g=mesh.geometry;
+    const colors=g.attributes.color,p=g.attributes.position,spans=g.userData.fasciaPatinaSpans;
+    assert.equal(spans?.length,24,'retain the original plain-panel runs');
+    let varied=0;
+    for(const {from,to} of spans){
+      assert.equal(to-from,4,'each rectangular face remains two triangles');
+      const [a,b,c,d]=[0,1,2,3].map(x=>colors.getX(from+x));
+      const top=(a+b)*.5,bottom=(c+d)*.5;
+      assert.ok(bottom<top*.87,'drainage stains deepen below the exposed slab lip');
+      if(Math.abs(c-d)>.01)varied++;
+      assert.ok(Math.min(p.getY(from),p.getY(from+1))>
+        Math.min(p.getY(from+2),p.getY(from+3)));
+    }
+    assert.ok(varied>=15,'wet deposits vary side to side rather than form a single repeated stripe');
+    assert.equal(g.groups.length,0);
+    assert.equal(mesh.material.transparent,false);
+  }finally{scenery.dispose();}
+});
