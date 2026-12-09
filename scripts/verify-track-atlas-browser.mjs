@@ -2,6 +2,7 @@ import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { atlasReentryVisits, finishAtlasReentry } from './atlas-reentry-report.mjs';
 import { TRACK_DETAIL_STATIONS } from '../src/track-detail-look.ts';
 
 const tracks = process.argv.slice(2);
@@ -32,7 +33,10 @@ const checkGround = process.env.ATLAS_CHECK_GROUND === '1';
 const fullCar = process.env.ATLAS_FULL_CAR === '1';
 const sceneryOnly = process.env.ATLAS_SCENERY_ONLY === '1';
 const budget = process.env.ATLAS_RENDER_BUDGET === '1';
-if (budget && (driveOnly || spacing || sweepOnly || fullCar || checkGround || maskCar)) throw Error('Render-budget snapshots cannot be combined with a sweep or replay');
+const reentry = process.env.ATLAS_RENDER_REENTRY === '1';
+if (reentry && budget) throw Error('Choose static budgets or re-entry budgets, not both');
+const visits = reentry ? atlasReentryVisits(pick) : [];
+if ((budget || reentry) && (driveOnly || spacing || sweepOnly || fullCar || checkGround || maskCar)) throw Error('Render-budget snapshots cannot be combined with a sweep or replay');
 const lane = Number(process.env.ATLAS_SWEEP_LANE_M ?? 0);
 if (!Number.isInteger(spacing) || spacing < 0 || (spacing > 0 && spacing < 25) || (sweepOnly && !spacing)) throw Error('Invalid atlas sweep spacing');
 if (sceneryOnly && !fullCar) throw Error('Scenery-only filtering needs the full-car depth probe');
@@ -48,12 +52,12 @@ if (!['desktop','portrait','landscape'].includes(view) || !['medium','high'].inc
 if (output) await mkdir(output, { recursive: true });
 const software = process.env.ATLAS_SOFTWARE_WEBGL === '1';
 // Keep camera CSS dimensions unchanged; a smaller software depth buffer makes long reconnaissance runs tractable.
-const softwarePixelRatio=measuredTrack || budget ? .55 : .75;
+const softwarePixelRatio=measuredTrack || budget || reentry ? .55 : .75;
 const launch = process.env.ATLAS_CHROMIUM ? { executablePath: process.env.ATLAS_CHROMIUM } : { channel: 'chrome' };
 // Prebundle only the fixture we navigate to; scanning unrelated test HTML can
 // trigger dependency reload loops on a clean authenticated verification checkout.
 const fixture = 'tests/fixtures/track-atlas-run.html';
-const server = await createServer({ optimizeDeps: { entries: [fixture] },
+const server = await createServer({ cacheDir:process.env.ATLAS_VITE_CACHE, optimizeDeps: { entries: [fixture] },
   server: { host: '127.0.0.1', port: 0, watch: null, hmr: false } });
 let browser;
 try {
@@ -62,7 +66,7 @@ try {
   const summary = [];
   const budgetReport = {source: software ? 'swiftshader-static-render-counters' : 'browser-static-render-counters',
     viewport, deviceScaleFactor: software ? softwarePixelRatio : 1, rows: []};
-  for (const id of pick) {
+  for (const id of reentry ? pick.slice(0,1) : pick) {
     const page = await browser.newPage({ viewport, hasTouch:view !== 'desktop', isMobile:view !== 'desktop', deviceScaleFactor: software ? softwarePixelRatio : 1 });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -75,6 +79,21 @@ try {
         if (error.name!=='TimeoutError') throw error;
         await page.reload();
         await page.waitForFunction(() => window.atlasReady,{},{timeout:45000});
+      }
+      if (reentry) {
+        for (const visit of visits) {
+          const row=await page.evaluate(([id,q])=>window.atlasRenderBudget(id,q),[visit.id,quality]);
+          const data={round:visit.round,...row};
+          budgetReport.rows.push(data);
+          console.log(JSON.stringify(data));
+          if (row.glError || !row.mounted || !row.inFrustum || !(row.load.drawCalls>0)) process.exitCode=1;
+        }
+        const warmDelta=finishAtlasReentry(budgetReport.rows);
+        if (output) await writeFile(join(output,'render-reentry.json'),JSON.stringify({
+          ...budgetReport, source:software?'swiftshader-reentry-counters':'browser-reentry-counters',warmDelta,errors,
+        },null,2));
+        if (errors.length) { console.error(errors); process.exitCode=1; }
+        continue;
       }
       if (budget) {
         for (const preset of ['low','medium','high']) {

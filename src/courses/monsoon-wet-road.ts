@@ -3,7 +3,7 @@ import type { MeshStandardMaterial } from 'three';
 type Hooks = Pick<MeshStandardMaterial, 'onBeforeCompile' | 'customProgramCacheKey'>;
 const originals = new WeakMap<MeshStandardMaterial,Hooks>();
 
-/** Opaque wet surface, with view-dependent rain sheen rather than a road overlay. */
+/** Opaque wet surface, with rain sheen and shoulder paint in the same material. */
 export function setMonsoonRoadFilm(material:MeshStandardMaterial, active:boolean) {
   const before=originals.get(material);
   if(!active){
@@ -18,7 +18,7 @@ export function setMonsoonRoadFilm(material:MeshStandardMaterial, active:boolean
   const original={onBeforeCompile:material.onBeforeCompile,customProgramCacheKey:material.customProgramCacheKey};
   originals.set(material,original);
   const key=material.customProgramCacheKey();
-  material.customProgramCacheKey=()=>key+'|monsoon-wet-road-v1';
+  material.customProgramCacheKey=()=>key+'|monsoon-wet-road-v2';
   material.onBeforeCompile=function(shader,renderer){
     original.onBeforeCompile.call(this,shader,renderer);
     shader.vertexShader='varying vec2 vMonsoonRoadUV;\n'+shader.vertexShader
@@ -31,6 +31,13 @@ export function setMonsoonRoadFilm(material:MeshStandardMaterial, active:boolean
           + .16 * sin(vMonsoonRoadUV.y*.167 - vMonsoonRoadUV.x*29.);
         float monsoonWetFilm = smoothstep(.26,.76,monsoonSpread+.12*monsoonEdge);
         diffuseColor.rgb *= 1.0 - .24 * monsoonWetFilm;
+        // 18 cm of faded paint, offset 70 cm from each 27 m road edge.
+        float monsoonRoadEdge = min(vMonsoonRoadUV.x, 1.0-vMonsoonRoadUV.x);
+        float monsoonEdgeAA = max(fwidth(monsoonRoadEdge),.00035);
+        float monsoonEdgePaint = clamp((.0034+.5*monsoonEdgeAA-abs(monsoonRoadEdge-.026))/
+          monsoonEdgeAA,0.0,1.0)*min(1.0,.0068/monsoonEdgeAA);
+        float monsoonPaintWear = .51 + .14*sin(vMonsoonRoadUV.y*.61) + .09*sin(vMonsoonRoadUV.y*1.47);
+        diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.48,.52,.47),monsoonEdgePaint*monsoonPaintWear);
       `)
       .replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>

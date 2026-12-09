@@ -9,7 +9,7 @@ type Put = (mesh: THREE.InstancedMesh, index: number, x: number, y: number, z: n
 /** The detailed tracks reuse the original sky draw, not a separate cloud deck. */
 export const atlasCloudStructure = (id: string, preset: string, endless: boolean, quality: string) =>
   preset === 'track' && !endless && quality !== 'low'
-    ? id === 'skyfall-archipelago' ? 1 : id === 'canyon' ? 2 : 0
+    ? id === 'skyfall-archipelago' ? 1 : id === 'canyon' ? 2 : id === 'frostbite-canyon' ? 3 : 0
     : 0;
 
 /** The shared classic-track backdrop: sky dome, sun disc, sea plane, sea lines and far mountains, added in this draw order. */
@@ -32,8 +32,13 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           clouds=mix(clouds,vec3(.31,.17,.25),taipeiDusk);
           warm=mix(warm,.53,taipeiDusk);
         }
-        bool canyonDaylight=cloudStructure>1.5;
-        if (canyonDaylight) {
+        bool polarDaylight=cloudStructure>2.5;
+        bool canyonDaylight=cloudStructure>1.5&&!polarDaylight;
+        if (polarDaylight) {
+          skyTop=vec3(.30,.47,.63);
+          skyHorizon=vec3(.59,.69,.77);
+          warm=0.0;
+        } else if (canyonDaylight) {
           skyTop=vec3(.155,.328,.61);
           skyHorizon=vec3(.40,.53,.72);
           warm=.025;
@@ -51,11 +56,16 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
         float light=pow(max(0.,dot(dir,normalize(vec3(-.22,.055,-1.)))),12.);
         col+=vec3(.65,.21,.07)*light*warm;
         vec2 p=dir.xz/(max(.08,abs(h)))*2.;
-        if (canyonDaylight) p*=vec2(.38,.63);
+        if (polarDaylight) p*=vec2(.27,.42);
+        else if (canyonDaylight) p*=vec2(.38,.63);
         else if (cloudStructure > .5) p*=vec2(.23,.39);
         float cloud=noise(p*1.8)*.6+noise(p*4.5)*.25+noise(p*9.)*.15;
         float band=smoothstep(.05,.13,h)*(1.-smoothstep(.3,.62,h));
-        if (canyonDaylight) {
+        if (polarDaylight) {
+          float overcast=smoothstep(.36,.68,cloud)*(1.-smoothstep(.66,.91,h));
+          vec3 iceCloud=mix(vec3(.47,.58,.68),vec3(.83,.86,.88),smoothstep(.38,.70,cloud));
+          col=mix(col,iceCloud,overcast*.76*cloudOpacity);
+        } else if (canyonDaylight) {
           float wisps=smoothstep(.57,.72,cloud)*smoothstep(.018,.15,h)*(1.-smoothstep(.47,.78,h));
           col=mix(col,vec3(.79,.81,.84),wisps*.42*cloudOpacity);
         } else if (cloudStructure > .5) {
@@ -65,8 +75,10 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
         } else {
           col=mix(col,clouds+vec3(.32,.12,.02)*light*cloudSun*(1.-.82*duneClear),smoothstep(.45,.75,cloud)*band*.6*cloudOpacity);
         }
-        float ribbon=pow(max(0.,sin(dir.x*9.+sin(dir.z*6.+time*.08)*2.+h*16.)),12.);
-        col+=vec3(.04,.8,.35)*ribbon*band*aurora;
+        if (!polarDaylight && aurora > 0.0) {
+          float ribbon=pow(max(0.,sin(dir.x*9.+sin(dir.z*6.+time*.08)*2.+h*16.)),12.);
+          col+=vec3(.04,.8,.35)*ribbon*band*aurora;
+        }
         gl_FragColor=vec4(col,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

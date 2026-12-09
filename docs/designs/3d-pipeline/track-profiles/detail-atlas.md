@@ -101,6 +101,18 @@ ATLAS_RENDER_BUDGET=1 ATLAS_SOFTWARE_WEBGL=1 ATLAS_VIEW=landscape \
 
 輸出的 `render-budgets.json` 記錄 CSS 視窗尺寸、DPR、draw calls、三角形、貼圖及幾何數量，以及 WebGL 錯誤。這是單幀場景成本的抽樣，不是全路段峰值、GPU 記憶體、FPS 或實機溫度；不能替代下方實機驗收。此模式不能與定距掃描或駕駛回放合用。
 
+### 重進賽道與資源釋放
+
+```sh
+ATLAS_RENDER_REENTRY=1 ATLAS_SOFTWARE_WEBGL=1 ATLAS_VIEW=landscape ATLAS_QUALITY=high \
+  ATLAS_CAPTURE_DIR=.atlas-reentry node scripts/verify-track-atlas-browser.mjs \
+  monsoon-ruins volcanic-crown stormline-megacity taipei
+```
+
+同一個瀏覽器頁面依指定順序進入賽道三輪，不重新建立 WebGL Context。第一輪暖快取；`render-reentry.json` 保留三輪的數量，並列出後兩輪相同里程的幾何與貼圖差值。里程不同或地標未載入時，對應差值為 `null`，不能當成快取洩漏或效能回歸。這是資源**數量**，不是 GPU 記憶體位元組、幀率或手機溫度。
+
+雨林、熔火及暴雨這三座場景離開時，保留 CPU 端地形與材質，將場景群組移出預熱樹並釋放 GPU 幾何／實例緩衝，避免切換時重新預熱剛卸載的舊賽道。同一賽道重跑或切畫質不清空。兩輪相同的軟體鏡位中，切回台北的幾何資源由 1,710 降至 475，維持 345 次繪製及相同圖像與車身深度；沒有實機溫度或記憶體位元組結論。
+
 ## 實機驗收
 
 用同一裝置、瀏覽器、畫質、FPS 上限與賽道路線，分別跑 `develop` 和本分支。用現有 [效能量測方式](../../../performance/README.md) 的 `?perf=deep&seed=12345` 保存 draw calls、三角形和 p95 幀間隔。須實際駕駛，包含彎道、跳台、落地、支線與重進賽道；軟體 WebGL 的靜止測點只用來定位畫面問題，不用來推斷手機散熱。
