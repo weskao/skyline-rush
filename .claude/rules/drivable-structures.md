@@ -11,6 +11,7 @@ paths:
   - "tests/tokyo-rail-deck.test.js"
   - "src/tokyo-rail-bridge.ts"
   - "src/tokyo-rail-line.js"
+  - "src/tokyo-rail-continuation.ts"
   - "src/prop-carry.ts"
   - "tests/tokyo-rail-bridge.test.js"
   - "tests/neon-underpass-physics.test.js"
@@ -50,7 +51,7 @@ roof, a bridge, a gantry wide enough to land on.
 - **Something that moves on the top runs on race time, never on the car's arrival.** Owner, 2026-12-06: Tokyo's
   deck train passes through. Each pass runs the whole line `TOKYO_RAIL_LINE` (the 420 m deck plus 300 m past both
   ends, where `tokyoRailLateral`/`tokyoRailSlope` curve it left, `src/tokyo-layout.ts`) at `TOKYO_TRAIN_SPEED`
-  (20 m/s); then the line is empty for 3–9 s. Direction and gap come from the layout seed (`race.layoutSeed`):
+  (22 m/s); then the line is empty for 3–9 s. Direction and gap come from the layout seed (`race.layoutSeed`):
   `tokyoTrainState(seed, time)` / `tokyoTrainShift(seed, time)` (NaN between passes, `src/tokyo-train-motion.ts`),
   same seed and time, same place, whatever any car does. The race owns a copy of its props (`movingTokyoTrain`,
   wired in `src/race-factory.ts`) and `stepRaceWorld` moves the parts before anyone meets them, keeping
@@ -74,8 +75,12 @@ roof, a bridge, a gantry wide enough to land on.
   geometry a car could meet. Guard: `tests/tokyo-deck-detail.test.js`.
 - **Authored course only unless streamed.** Endless and Elimination stream other sections over those
   metres; a row is `finiteOnly` until the stream places the structure itself.
-- Not covered yet: rivals and traffic stay on the road (their AI never flies onto the deck), so only traffic and
-  rivals placed on it meet the train; the drawn line past the deck ends has no viaduct of its own under it.
+- **Keep physical rails visible independently of the local train schedule.** The parallel viaduct draws its
+  reachable run-on band at the physics height, then continues beyond both sides of the 3,000 m flight camera.
+  Each transverse line continues physically left and right beyond that same range. Distant decorative rails do
+  not turn into collision surfaces or lengthen the local train cycle. See `tests/tokyo-rail-continuation.test.js`.
+- Rivals and traffic stay on the road (their AI never flies onto the deck), so only traffic and rivals placed
+  on it meet the train.
 - Guard: `tests/tokyo-rail-deck.test.js` (30/60/120 Hz: ceiling from inside, fascia hit, landing and
   driving at the deck height, FLY to 12 m, train crash on the deck only, the open end, no deck in
   Endless, the fallback deck and the passing train on every tier). A new structure adds its row and its case

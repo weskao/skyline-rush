@@ -1,3 +1,4 @@
+import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
 import { RACE_TRACKS } from './game.js';
 import { trackFrame } from './track-paths.ts';
 
@@ -48,22 +49,81 @@ export function detailSetPlan(trackId, chunk, quality = 'high', blocks = null, e
     const pool = kinds.filter(kind => !WATER.has(kind) || side === 1);
     const kind = pool[Math.floor(hash(seed, trackId.length) * pool.length)];
     items.push({ distance, side, kind, size: .9 + hash(seed, 7) * .3,
-      offset: (kind === 'ship' ? 110 : kind === 'sea-spray' ? 84 : 48) + Math.round(hash(seed, 11) * 14) });
+      offset: (kind === 'ship' ? 110 : kind === 'sea-spray' ? 51 : 48) + Math.round(hash(seed, 11) * 14) });
   }
   if (!blocks) return items;
   return items.map(item => blocks(item) ? [
-    ...(item.kind === 'ship' ? [] : [{ ...item, side: -item.side }]),
+    ...(WATER.has(item.kind) ? [] : [{ ...item, side: -item.side }]),
     { ...item, offset: item.offset + 60 }, { ...item, offset: item.offset + 120 },
   ].find(c => !blocks(c)) : item).filter(item => item !== undefined);
 }
 
-// Glow factors for the animated details: aviation beacons blink on a 1.6 s beat, spray surges with the swell.
+// The original shared colour channel now carries wave phase; aviation beacons still use brightness.
 export const BEACON = '#c9533f', SPRAY = '#d9e6e8';
 export function skylinePulse(time, out = {}) {
   const t = Number.isFinite(time) ? time : 0;
   out.beacon = ((t % 1.6) + 1.6) % 1.6 < .4 ? 1 : .25;
-  out.spray = .6 + .4 * Math.sin(t * 1.3);
+  out.spray = .2 + .8 * (t / 4.8 - Math.floor(t / 4.8));
   return out;
+}
+
+// Three irregular breaker bands in one immutable geometry, with UVs carrying
+// an along-shore coordinate and a band index. Cuts comprise 168 triangles total.
+let sprayGeometry;
+function breakerGeometry() {
+  const w=4, l=7, positions=[], uv=[], indices=[];
+  for (let layer=0; layer<3; layer++) {
+    const start=positions.length/3;
+    for (let i=0; i<=w; i++) for (let j=0; j<=l; j++) {
+      const u=i/w, v=j/l, breakLine=Math.sin(v*9+layer)*1.15+Math.sin(v*17)*.26;
+      const crest=Math.pow(Math.sin(u*Math.PI),2.7)*Math.sin(v*Math.PI)*(.8+u*.28);
+      positions.push(6.4-layer*3.5-u*5.5+breakLine, .12+crest*(1.6+layer*.54), (v-.5)*(26-layer*3)+layer*1.15);
+      uv.push(u+layer*2,v);
+      if(i<w&&j<l) {
+        const a=start+i*(l+1)+j, b=a+l+1;
+        indices.push(a,b,a+1,a+1,b,b+1);
+      }
+    }
+  }
+  const geometry=new BufferGeometry();
+  geometry.setAttribute('position',new Float32BufferAttribute(positions,3));
+  geometry.setAttribute('uv',new Float32BufferAttribute(uv,2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+const sprayRed = new Color(SPRAY).r.toFixed(8);
+// Reuse MeshBasicMaterial so fog, tone mapping, depth and the established
+// instancing path still apply. Reduced motion sets phase to its wrap point (0).
+function coastalSprayMaterial(material) {
+  if (material.userData.atlasCoastalSpray) return;
+  material.userData.atlasCoastalSpray = true;
+  material.customProgramCacheKey = () => 'atlas-coastal-spray-v1';
+  const phase = `fract((diffuse.r / ${sprayRed} - .2) * 1.25 + .0001)`;
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = `uniform vec3 diffuse; varying vec2 vAtlasSpray;
+`+shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+        vAtlasSpray = uv;
+        float atlasSprayTravel = ${phase} * 6.283185;
+        transformed.y *= .72 + .28 * sin(atlasSprayTravel - uv.x * 2.18 + uv.y * 4.2);`);
+    shader.fragmentShader = `varying vec2 vAtlasSpray;
+`+shader.fragmentShader.replace(
+      'vec4 diffuseColor = vec4( diffuse, opacity );',
+      `float layer = floor(vAtlasSpray.x * .5);
+       vec2 p = vec2(vAtlasSpray.x - layer * 2., vAtlasSpray.y);
+       float cycle = ${phase};
+       float warp = sin(p.y * 15. + layer * 2.1) * .10;
+       float front = fract(p.x - cycle + warp + layer * .26);
+       float atlasSprayFoam = 1. - smoothstep(.035, .24, abs(front - .46));
+       float breakup = fract(dot(floor(p * vec2(32.,78.)),vec2(.7548777,.5698403)));
+       float edge = smoothstep(0.,.18,p.x) * (1.-smoothstep(.75,1.,p.x))
+         * smoothstep(0.,.12,p.y) * (1.-smoothstep(.86,1.,p.y));
+       if (edge * (atlasSprayFoam * .79 + .11) < breakup * .78) discard;
+       vec4 diffuseColor = vec4(mix(vec3(.13,.27,.30),vec3(.81,.89,.88),
+         smoothstep(.30,.95,atlasSprayFoam) * (.82 + .18*breakup)),opacity);`);
+  };
 }
 
 // Models built from the scenery kit's primitives: x across the road, y up, z along it.
@@ -88,6 +148,10 @@ export function detailModels({ B, R, G }) {
     'beacon-mast'(g){for(const z of [-1.2,1.2])R(g,DARK,0,13,z,.22,26);for(const y of [6,14,22])B(g,DARK,0,y,0,.3,.3,2.6);
       G(g,BEACON,0,26.6,0,1.1,1.1,1.1);G(g,BEACON,0,15,0,.8,.8,.8);
     },
-    'sea-spray'(g){G(g,SPRAY,0,1,0,8,2,26);G(g,SPRAY,-1.5,4,-6,3.5,6,6);G(g,SPRAY,1.2,3.2,7,3,4.4,5);G(g,SPRAY,.4,5.5,0,2.4,4,3);},
+    'sea-spray'(g){
+      const mesh=G(g,SPRAY,0,0,0,1,1,1);
+      mesh.geometry=sprayGeometry ??= breakerGeometry();
+      coastalSprayMaterial(mesh.material);
+    },
   };
 }

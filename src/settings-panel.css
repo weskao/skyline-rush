@@ -195,8 +195,12 @@ body:is([data-phase="countdown"], [data-phase="racing"]) #settings-panel .settin
 #settings-panel .audio-channel b { white-space: nowrap; font-size: 11px; letter-spacing: .03em; }
 #settings-panel .audio-channel [aria-checked="false"] > [data-art-icon] { opacity: .45; }
 #settings-panel .audio-channel input[type="range"] { min-height: 44px; width: 100%; min-width: 0; margin: 0; }
-@container (width < 264px) {
+/* Keep the switch and slider on one row in the 260px audio lane of a
+   short landscape dialog. Only stack where the two hit areas need the width. */
+@container (width < 252px) {
   #settings-panel .settings-content .audio-channel { grid-template-columns: minmax(0, 1fr); }
+}
+@container (width < 264px) {
   #settings-panel .settings-section-head .mute-all { max-width: 96px; }
 }
 #settings-panel .settings-language-choice {
@@ -376,6 +380,7 @@ body:is([data-phase="countdown"], [data-phase="racing"]) #settings-panel .settin
 }
 @container settings-board (height < 250px) and (width >= 400px) {
   #settings-panel .settings-layout { grid-template-columns: 144px minmax(0,1fr); }
+  #settings-panel .settings-content .audio-channel { grid-template-columns: minmax(0, 1fr) minmax(72px, .85fr); }
   #settings-panel .settings-sections { grid-template-columns: repeat(2, minmax(44px, 1fr)); }
   #settings-panel .settings-sections > button {
     justify-content: center;

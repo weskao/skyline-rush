@@ -126,7 +126,7 @@ export function createRaceAudioEvents() {
           if (!freshRace && recovery) {
             const started = recovery !== priorRecovery;
             if (started && !recovery.impact) sounds.push(recovery.falling ? 'recovery-fall' : recovery.reason === 'reset' ? 'recovery-reset' : 'recovery-rescue');
-            if (recovery.impact && !reseated) {
+            if (recovery.impact) {
               const contact = Math.min(recovery.transferAt - .04, 2 * recovery.impact.lift / 9.81);
               if (recovery.elapsed >= contact && (started || priorRecoveryElapsed < contact)) sounds.push('train-crash-contact');
             }

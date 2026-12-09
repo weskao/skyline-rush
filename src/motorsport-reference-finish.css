@@ -931,7 +931,7 @@
     position: relative;
     & > #landscape-race-progress {
       position: absolute; display: grid;
-      inset: calc(100% + 8px) auto auto 0; width: min(144px, 37vw);
+      inset: calc(100% + 5px) auto auto 0; width: min(144px, 37vw);
     }
   }
 }

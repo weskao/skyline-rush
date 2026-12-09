@@ -138,3 +138,29 @@ test('train pass spatial mix follows relative motion, position and distance', as
   assert.ok(near.speed > 0);
   assert.equal(tokyoTrainAudioState(raceAt(mid, {}, { phase: 'paused' }), {}).gain, 0);
 });
+
+test('cross-road trains use lateral velocity and mirror approach and departure panning', async () => {
+  const { tokyoRailBridges, tokyoLineTrainCentre, tokyoLineTrainDrift } = await import('../src/tokyo-rail-bridge.ts');
+  const { createTrainAudioState, tokyoTrainAudioState } = await import('../src/tokyo-train-audio.ts');
+  const rows = tokyoRailBridges();
+  const row = rows.find((r, i) => r.at > 1400 && r.at < 4000 &&
+    rows[i - 1].at < r.at - 30 && rows[i + 1].at > r.at + 30);
+  assert.ok(row, 'a rail crossing isolated from the main deck and its neighbours');
+  let time = 0, centre;
+  while (time < 60) {
+    centre = tokyoLineTrainCentre(row, SEED, time);
+    if (Number.isFinite(centre) && centre - row.half > row.lo && centre + row.half < row.hi) break;
+    time += .1;
+  }
+  assert.ok(time < 60, 'find a scheduled passing train fully on the line');
+  const direction = Math.sign(tokyoLineTrainDrift(row, SEED));
+  const mix = side => tokyoTrainAudioState(raceAt(time, {
+    distance: row.at, x: centre + side * (row.half + 10), altitude: row.height + row.tall / 2, speed: 0,
+  }), createTrainAudioState());
+  const approach = mix(direction), departure = mix(-direction);
+  assert.ok(approach.gain > .9);
+  assert.ok(Math.abs(approach.gain - departure.gain) < 1e-9);
+  assert.equal(Math.sign(approach.pan), -direction);
+  assert.equal(Math.sign(departure.pan), direction);
+  assert.ok(approach.rate > 1 && departure.rate < 1);
+});

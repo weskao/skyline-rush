@@ -72,8 +72,7 @@ test('the widescreen victory board fills the stage without covering real awards 
   expect(compactShell).not.toBe(wideShell);
   await expect(next).toBeFocused();
   await expect.poll(railPaint).toEqual(clearRail);
-  // The standard desktop board gives rank the emphasis without upscaling
-  // the raised-fist artwork or moving the native progression action.
+  // The standard desktop board keeps the winner's artwork inside the stage.
   const compact = await content.evaluate(el => {
     const art = getComputedStyle(el, '::before');
     return { caption: parseFloat(getComputedStyle(el.querySelector('#overlay-title')).fontSize),
@@ -94,6 +93,8 @@ test('the widescreen victory board fills the stage without covering real awards 
   await finish('#again-button', false);
   await expect(overlay).not.toHaveAttribute('data-action-rail', '');
   expect(await shell()).not.toContain('repeating-linear-gradient');
+  await expect.poll(() => content.evaluate(el => getComputedStyle(el, '::before').backgroundImage))
+    .not.toContain('victory-driver@3x.webp');
   await expect(overlay.locator('#result-stats > div').first().locator('strong')).toHaveText(/^8\s*\/\s*8$/);
   // The earlier victory unlocked Neon. The repeat loss keeps that existing
   // progression action, but must not borrow the victory-only presentation.

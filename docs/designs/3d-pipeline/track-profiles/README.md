@@ -1,5 +1,7 @@
 # Skyline Rush｜第 1～16 張賽道圖集
 
+[其餘 12 張賽道的細部與里程延伸圖集](detail-atlas.md)
+
 [第 3～16 張空拍總覽](track-artwork-overview.webp)
 
 各賽道的參考圖收在本圖集對應的地圖子目錄，例如 `coast/`、`neon-downtown/` 和 `spiral/`。

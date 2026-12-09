@@ -59,9 +59,8 @@ const keysOnCue = (page, cue, edges) => page.evaluate(({ cue, edges }) => new Pr
 }), { cue, edges });
 // The brake lesson's held key can slow the car, so wait for auto-throttle to reach a drift that outlasts 1 s.
 const driftReady = page => page.waitForFunction(kmh => Number(document.querySelector('#speed')?.textContent) >= kmh, DRIFT_ENTRY_KMH, { polling: 'raf' });
-// The coach progress bar reaches the next whole step once the drift lasts 1 s (the first payout tier).
+// The coach progress bar reaches the next whole step at the first payout tier.
 const DRIFT_CHARGED = { selector: '#tutorial-progress', prop: 'value', min: 5 };
-const driftCharged = page => page.waitForFunction(min => Number(document.querySelector('#tutorial-progress')?.value) >= min, DRIFT_CHARGED.min, { polling: 'raf' });
 const keyboardDrift = async page => {
   await driftReady(page);
   // Sent together: steering alone drifts the car toward the rail, braking alone sheds the entry speed.
@@ -556,17 +555,29 @@ for (const [width,height,mode,flyMode,custom] of [[390,844,'slide','hold'],[320,
       await gesture(effectiveMode==='slide'?page.locator('.touch-pad'):button('left'),'right',effectiveMode==='slide'?-55:0);
       await gesture(effectiveMode==='slide'?page.locator('.touch-pad'):button('right'),'brake',effectiveMode==='slide'?55:0);
       await gesture(effectiveMode==='slide'?page.locator('.touch-pad'):button('brake'),'drift',0,effectiveMode==='slide'?66:0);
-      await driftReady(page);
-      if (effectiveMode === 'slide') {
-        // One thumb: slide down (brake) and sideways (steer) on the pad.
-        const b = await page.locator('.touch-pad').boundingBox();
-        const p = { id: 1, x: b.x + b.width / 2, y: b.y + b.height * .25 };
-        await touch('touchStart', [p]);
-        await touch('touchMove', [{ ...p, y: p.y + 66 }]);
-        await touch('touchMove', [{ ...p, x: p.x - 55, y: p.y + 66 }]);
-      } else await touch('touchStart', [await point(button('left'), 1), await point(button('brake'), 2)]);
-      await driftCharged(page);
-      await touch('touchEnd', []);
+      // A short drift ends the hold until the finger lifts. If the coach asks for a retry,
+      // build speed again and steer away from the rail reached on the previous attempt.
+      for (let attempt = 0; attempt < 3; attempt++) {
+        await driftReady(page);
+        const direction = attempt % 2 === 0 ? -1 : 1;
+        if (effectiveMode === 'slide') {
+          const b = await page.locator('.touch-pad').boundingBox();
+          const p = { id: 1, x: b.x + b.width / 2, y: b.y + b.height * .25 };
+          // One move engages steering and brake together before the car sheds entry speed.
+          await touch('touchStart', [p]);
+          await touch('touchMove', [{ ...p, x: p.x + direction * 55, y: p.y + 66 }]);
+        } else {
+          await touch('touchStart', [await point(button(direction < 0 ? 'left' : 'right'), 1), await point(button('brake'), 2)]);
+        }
+        const result = await page.waitForFunction(min => {
+          if (Number(document.querySelector('#tutorial-progress')?.value) >= min) return 'charged';
+          const cue = document.querySelector('#tutorial-cue')?.dataset.cue;
+          return cue?.startsWith('tutorial.cue.driftReset') || cue?.startsWith('tutorial.cue.driftSpeed') ? 'retry' : false;
+        }, DRIFT_CHARGED.min, { polling: 'raf', timeout: ciTimeout(10000) })
+          .finally(() => touch('touchEnd', []));
+        if (await result.jsonValue() === 'charged') break;
+        if (attempt === 2) throw new Error('DRIFT did not reach the first payout tier in three attempts');
+      }
       await step(page,'fly');
       await gesture(button('fly'),'land');
       if(flyMode==='toggle') await tapTouch(button('fly'));

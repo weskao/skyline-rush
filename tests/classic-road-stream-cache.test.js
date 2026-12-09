@@ -114,3 +114,13 @@ test('the procedural Neon underpass retains original roof and wall dimensions at
     }
   }
 });
+
+test('an authored open-side gallery keeps the physical roof marker without uploading hidden side proxies',()=>{
+  const {meshes,renderer}=makeRoad(), route=classicRoadRoute('aurora');
+  meshes.tunnelWalls.visible=false;
+  const before=meshes.tunnelWalls.instanceMatrix.array.slice(),version=meshes.tunnelWalls.instanceMatrix.version;
+  renderer.update('aurora',route,4200,RACE_TRACKS.aurora.sections,false,true);
+  assert.deepEqual(meshes.tunnelWalls.instanceMatrix.array,before);
+  assert.equal(meshes.tunnelWalls.instanceMatrix.version,version);
+  assert.ok(meshes.tunnelRoofs.instanceMatrix.version>0);
+});

@@ -434,7 +434,7 @@ body.airflow-active[data-phase="ready"] #intro #start-button > span { line-heigh
     padding-block-start: 4px; white-space: nowrap;
   }
   #daily-card #daily-card-open::after { content: none; }
-  #daily-card #daily-card-route { font-size: 13px; line-height: 1.12; overflow: visible; white-space: normal; text-overflow: clip; }
+  #daily-card #daily-card-route { font-size: 13px; line-height: 1.4; overflow: visible; white-space: normal; text-overflow: clip; }
   /* The trigger's aria-describedby still includes the modifier. The Daily
      details panel presents the same unabridged information for everyone. */
   #daily-card .daily-card-modifier {

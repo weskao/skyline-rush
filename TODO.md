@@ -8,7 +8,26 @@
 - [x] Preserve the Tokyo shortcut map and localized legend inside the Motorsport route dialog, keep Tokyo recovery and route-relative camera behavior, and retain both chooser test sets.
 - [x] Module-size RED before moving menu cue tracking to startup. The merged `src/audio.js` had 401 lines. The focused module-size, race audio, menu audio, train audio, and minimap suite passed 128/128 after the move.
 - [x] Tokyo chooser Chrome checks passed on desktop, mobile portrait, and mobile landscape after aligning the image assertion with the desktop poster and mobile banner. The cases also verified both shortcut paths, the localized map legend, and the Home preview.
-- [ ] Full `make verify`, real-game visual review, and GitHub `quality-gate` for the resulting `develop` commit.
+- [x] Reproduced the stale phone HUD shadow assertion from [browser shard 5](https://github.com/weskao/skyline-rush/actions/runs/48149036185/job/147771556177). The corrected spec checks the radial backing, inner divider, and absence of an outer shadow. All six Chrome phone cases passed through countdown, racing, and flight. Reviewed real-game captures in portrait and landscape.
+- [x] Reproduced the stale Settings label assertion from [browser shard 3](https://github.com/weskao/skyline-rush/actions/runs/48149036185/job/147771556153). The 743 × 340 test now checks a visible label alongside the original distinct fallback glyphs. Seven Chrome checks passed for failed raster requests, forced colors, Done reachability, and landscape Settings and Progress.
+- [x] The local `make verify` run exposed vertical clipping of the tall portrait Home mode name in English and Traditional Chinese. Increased the label line height to fit local font metrics in its existing card. The original locale-flow checks and related Home layout checks passed in the 14-case Chrome rerun, including the Alpine phone race interrupted during the first run. Reviewed both portrait language captures.
+- [x] The next browser sweep exposed two stale right-side dial assertions, a stale widescreen trophy assertion, and a 1.5 px road clearance failure at 360 × 800 with a 59 px safe area. The specs now verify the left dial, aligned map and charge, and the first-place driver. Moved the real progress shelf 3 px closer to rank and kept the original clearance and locale assertions. All 29 focused Chrome checks passed. Reviewed the desktop dial, portrait race HUD, and widescreen victory captures.
+- [x] The release picture viewer spec read the fallback desktop URL before the lazy portrait image loaded. Waited for the selected thumbnail to load before checking that the enlarged viewer opens the same URL. The affected Chrome case passed nine repeated checks across three viewports, and all 13 media viewer checks passed.
+- [x] Reproduced the missing Coast rival NITRO cue in the browser test after its paused scene settled. The fixture now requests a render after staging the three rivals and waits for the rendered frame before reading their cues. Six repeated High and Low checks passed, along with six viewport captures. The benchmark keeps the staged scene drawing and measured 180 frames in each window at both tiers.
+- [x] The Coast rain test's whole-frame draw count changed with unrelated scene work. Traced 27 real traffic submissions in the failing frame and updated the spec to check 21 main-view and six mirror-view traffic draws separately at both car counts, with zero for an empty road.
+- [x] The 1440 × 900 Race Mode gallery label bounds overlapped the icon by 3 px after the web font loaded. Increased the desktop featured-title line height and kept the icon and card positions. The original desktop and phone gallery checks passed twice each on the rebuilt production bundle. Reviewed the desktop capture and multiline title.
+- [x] Both phone viewports reproduced failures when the Garage specs read lazy drift artwork before it loaded. The specs now bring the actual card art into view and wait for its 288 px width before checking the artwork or trial flow. All seven Chrome checks passed on the trial build across desktop and both phone orientations.
+- [x] Compact Daily route captions clipped at 568 × 320 in English and Traditional Chinese. Increased the compact caption line height. Chrome passed the six Home layouts in both languages and the two short landscape briefing flows on the locked production build. Reviewed the real Home briefing capture.
+- [x] The HUD gallery alpha test reproduced a decode error when a lazy tile was still loading. It now waits for the image load before decoding and sampling the original pixels. All five Chrome cases passed, including the 18-tile checks in portrait, landscape, and desktop.
+- [x] One full local run held the tablet slide pad after the tutorial asked for a drift retry. The Chrome fixture now applies brake and steer in one gesture, releases on the game's cue and tries the opposite direction if needed. It still requires an engine-awarded boost. All six touch-practice cases and 80 focused Node checks passed.
+- [x] On the locked production bundle, the English 1920 × 1080 Endless Highway title dropped below the poster's title band. Capped desktop text at 33 px and used an explicit grid gap between the icon and title. All 14 poster, gallery and short landscape checks passed, including the 1440 × 900 clearance regression. Reviewed the widescreen capture.
+- [x] The 390 px portrait Daily caption clipped on a long-title day. Increased the tall portrait label line height. At 658 × 320 and 844 × 390, adjusted the existing touch speed dial offsets so rank clears it by at least 4 px. At 480 × 270, kept the music volume and toggle side by side so the full slider clears Settings Done. All 19 focused Chrome checks passed on the locked production build. Reviewed Home, Audio and both live race captures.
+- [x] [Browser shard 13](https://github.com/weskao/skyline-rush/actions/runs/48204140586/job/147963872170) and local Chrome both measured only 2 px between the dial and idle slide cue at 844 × 390. Shifted the resting ring and knob down by 3 px while preserving the input surface and active feedback. All 11 focused Chrome checks passed, including 844 × 390, 932 × 430, Traditional Chinese rank spacing, and portrait/tablet layouts. Reviewed live 844 × 390 and 932 × 430 captures.
+- [x] On the combined Tokyo and Motorsport checkout, Chromium passed the exact landscape slide case from [browser shard 13](https://github.com/weskao/skyline-rush/actions/runs/48204140586/job/147963872170), the button-steering counterpart, and both saved-control drag cases.
+- [x] The Tokyo and local atlas merge kept tunnel-shell clearance and atlas scenery substitutions. The module-size guard caught a 405-line scenery module. Moving Tokyo shortcut clearance into the existing prop geometry module restored the limit. All 13 focused checks passed across the tunnel, atlas refinements, and World Tour scenery.
+- [x] The full unit suite caught a stale Tokyo scenery fingerprint in the atlas guard. Compared all 84 Tokyo chunk plans against the integrated reference branch before merging the atlas and found them identical. Updated the fingerprint while retaining the full comparison.
+- [x] The merged game passed 37 targeted Chromium cases and six World Tour WebGL checks. Reviewed the landscape controls, widescreen podium, and Tokyo road and rail captures.
+- [ ] Full `make verify` and GitHub `quality-gate` for the resulting `develop` commit.
 
 # 東京夜行 — Tokyo Afterdark 3D course
 
@@ -19,7 +38,11 @@
 - [x] 手動 R（所有賽道）改用短促機械確認聲與氣流、回返音及落地低鳴；只在重置成功與物理階段轉換時各播放一次，不因長按、靜音或暫停重複播放。
 - [x] 不下載或複製其他遊戲音效；參考 GT7／Forza／NFS 的物理與分層音訊設計、輪軌噪聲與 UI 動作回饋原則。程式：`src/tokyo-train-audio.ts`、`src/audio-noise.ts`、`src/audio-engine-mix.ts`、`src/audio.js`、`src/race-audio-events.ts`、`src/feedback-sounds.ts`。
 - [x] RED → GREEN：事件、混音、Web Audio 節點與原有重置回歸測試；TypeScript／Vue／JS 型別檢查通過。
-- [ ] 實際瀏覽器／裝置聽感、音量平衡及 exact-HEAD CI 待驗收（尤其 iPhone 揚聲器與耳機）。
+- [x] 音效提交 `739e412` 的 [CI #5099](https://github.com/weskao/skyline-rush/actions/runs/48123483353) 通過完整單元測試、型別、建置、雲端存檔及 quality-gate；該次為 focused CI，未跑瀏覽器分片。
+- [x] 補上跨路列車左右方向／Doppler、撞擊強度與音訊聲部上限，以及低 FPS 跨過觸地／重置分界的單元測試；RED 確認只播放回返音，GREEN 確認次級觸地先於回返，各一次；焦點回歸 143/143 通過。
+- [x] `CLAUDE.md` 指向 `.claude/rules/audio-playback.md` 新增全賽道特殊場景物件空間音效規則（3D 距離、方向、速度、音色、分層、生命週期及驗收）。
+- [ ] 新增 `tests/tokyo-spatial-audio-browser.spec.js` 原生 Web Audio 離線雙聲道 PCM 驗證，待完整 CI；本機 Chromium 執行檔缺失且下載受限。
+- [ ] 實際耳機／手機揚聲器聽感、音量平衡及最新完整 CI 待驗收（尤其 iPhone 16 Pro）。
 
 
 ## 東京夜行 · 列車撞擊物理演出與安全重置（2026-12-08）
@@ -65,6 +88,9 @@
 - [x] P2：共享 atlas、幾何合批、里程／畫質裁切、串流及資源釋放。反光以共享材質模擬，同機 High／Medium 交替 A/B 已量測 draw calls、三角形、shader programs 和 CPU 提交。[畫面與數據](docs/designs/3d-pipeline/track-profiles/tokyo/road-infrastructure/implementation.md)
 - [x] 路口停止線前補上 670–692 m 內側白實線，保留上游虛線和行穿區淨空。新增幾何回歸在舊版 681 m 為 RED，修正後 Low／Medium／High 全綠，另以 High 的雨天 WebGL 擷取核對駕駛視角。
 - [x] Medium 路側細節 LOD。重用遠處低面數模型，接近時恢復 GLB。固定鏡位路側三角形 13,932 → 2,552，三次 1440 × 900 的本機 WebGL 場景取樣均低於 140,000；路口和兩條捷徑完成 Medium 夜間目視檢查。
+- [x] 鐵道近端曲線與遠端延伸各自做視錐裁切。幾何回歸先失敗再通過；固定起跑鏡位的鐵道三角形 6,080 → 40。另以 Medium WebGL 檢查大道、站前、鐵道下方及 B 捷徑。
+- [x] Medium 遠距計程車和 A 捷徑細節 LOD。回歸涵蓋計程車近／遠模型及 A 捷徑進入與匯回時的完整細節。固定起跑鏡位較鐵道裁切前少送出約 13.4% 的場景三角形，draw calls 維持 484。
+- [x] Medium 遠距計程車精簡車輪。回歸由每車 8,276 個三角形超出 5,600 上限轉綠，並核對原輪胎外框、車頂燈及 Low／High 的車輛選擇。固定 WebGL 鏡位下每車降至 5,484，三輛車少送繪 8,376 個三角形，draw calls 維持 485。
 - [ ] 完整 `make verify`、遊戲流程回歸及分支目前提交的 GitHub CI `quality-gate`。
 - [ ] 實體手機直橫向操作、GPU frame time、顯存與長時間溫升。SafariDriver 回報已配對的 iPhone Web Inspector 尚未啟用。
 
@@ -7511,3 +7537,7 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] 覆核首頁／選擇頁的共用樣式與正常／減少動態行為，保留原有配置和返回、下載流程。6 個本機瀏覽器回歸通過；沿用已驗證的快速連選、減少動態、旋轉及 13 個賽道焦點案例。
 - [x] 驗收橫向設定的作用中分類標籤，以及現有按鈕與鍵盤操作。844×390／480×270 Chromium 已檢查按鈕點擊、鍵盤與焦點。
 - [x] 驗收第一名的舉手人像、其他名次不載入、桌面名次與時間層級以及小螢幕重試。桌面 1440px、手機 390px／320px 直向與 844px 橫向共四個真實 Chromium 結算案例。
+
+### 手機 HUD 與橫向設定回歸
+- [x] 手機 HUD：六種 Chromium 直／橫向情境通過。倒數、行駛與飛行保留讀數、徑向底色及內部分隔，不加回已移除的外框；原有位置與觸控間距檢查保留。
+- [x] 480×270 橫向設定：音樂開關與音量滑桿同列、完整可見，各自保留 44px 命中區，關閉與完成按鈕不位移。繁中與英文 Chromium 驗證通過。

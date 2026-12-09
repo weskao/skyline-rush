@@ -1,6 +1,13 @@
 ---
 paths:
   - "src/audio.js"
+  - "src/audio-noise.ts"
+  - "src/audio-engine-mix.ts"
+  - "src/race-audio-events.ts"
+  - "src/tokyo-train-audio.ts"
+  - "tests/tokyo-train-audio.test.js"
+  - "tests/race-audio-events.test.js"
+  - "tests/tokyo-spatial-audio-browser.spec.js"
   - "src/audio-context-health.ts"
   - "src/audio-page-lifecycle.ts"
   - "src/audio-ui.ts"
@@ -70,13 +77,50 @@ separate causes, each now removed in `src/audio.js` / `src/audio-ui.ts`:
   train, with true 3D distance, squared attenuation (full at 8 m; silent at 260 m), side-dependent stereo pan,
   distance-dependent rail bandwidth and relative radial Doppler. Axle cadence follows train speed. Both layers
   are silent off Tokyo, in Endless and unless racing; the mono fallback retains distance and motion.
-  No new nodes per frame; one buffer per layer per context. Guard: `tests/tokyo-train-audio.test.js`.
+  No new nodes per frame; one buffer per layer per context. Guards: `tests/tokyo-train-audio.test.js`, `tests/tokyo-spatial-audio-browser.spec.js`.
 - Train recovery uses a strength-scaled dedicated impact, physical contact at the ballistic phase's end,
   then the shared recovery return and tyre touchdown. Manual R plays a short actuator-confirmation layer
   only when accepted. All follow race transitions, respect SFX mute and pause, and never replay consumed cues.
   Guards: `tests/race-audio-events.test.js`, `tests/audio.test.js`.
 - Preserve: per-course race songs, the shared intro on home selection, suspend on page hidden, iOS
   silent-switch playback (`navigator.audioSession.type = 'playback'`), the 1 s iOS rebuild guard.
+
+## Spatial audio for course objects
+
+Apply to every map's signature scene emitter when it has an audible physical presence (e.g. Tokyo trains,
+moving machinery, waterfalls, wind or passing traffic). Use the existing audio engine and SFX bus, not a
+separate AudioContext or autonomous soundtrack per prop.
+
+- **Source / listener geometry:** derive emitter position, orientation, speed and extent from the same
+  simulation/route frame and animated state as the drawn/collidable object. Use the player's real 3D
+  position (including elevation, lateral offset, curves and branches); use the nearest point on a large
+  object's body rather than its pivot. Do not use screen offsets, camera zoom, or distance along the
+  track alone as acoustic distance. Long or crossing objects should remain audible while their body is nearby.
+- **Attenuation:** define a justified near/full-level radius and audible cutoff for each source family.
+  Use a smooth, monotonic, perceptually useful distance falloff (e.g. squared gain ramp); a far or inactive
+  emitter must be silent. Do not copy Tokyo's 8–260 m tuning onto every object. Soften distant high-frequency
+  content and use tunnel/occlusion filtering only when the actual geometry supports it. Avoid abrupt changes
+  when the closest emitter switches; prefer a bounded, smoothed mix and stable priority.
+- **Motion and direction:** moving emitters use relative radial velocity (source minus listener) for
+  Doppler pitch, with physical speed of sound and bounded playback rate. Change wheel cadence, mechanical
+  rhythm and intensity using actual motion; stationary emitters must not have invented movement. Stereo
+  pan follows the source relative to the player's route/listener frame; retain level and timbre in mono.
+- **Sound design:** crossfade appropriate layers (body resonance, mechanical/rolling texture, wind,
+  surface or material contact). Use distinctive transient cues for real impacts, not a universal beep;
+  scale by impact strength and trigger exactly once per gameplay event/phase, including when one render
+  spans multiple physics steps. Keep cues coherent with visuals and non-fatiguing; leave music and other
+  SFX intelligible. Prefer original synthesis or licensed recorded material, without copying game audio.
+- **Resource and lifecycle discipline:** cull distant sources before expensive work; reuse bounded
+  voices, buffers and routing, smooth/throttle AudioParam writes, and never allocate nodes or buffers
+  per frame. Stop/disconnect finished one-shots; respect shared SFX volume, mute, pause, visibility,
+  audio unlock and iOS interruption handling. Never replay stale events after resuming; do not add listeners
+  or independent timers for every scenery object. Preserve performance and mono compatibility.
+- **Verification:** deterministic tests must cover near/far/cutoff, elevation and sides, approaching
+  vs departing including listener motion, source activation, silence off-map/muted/paused, frame-rate
+  variation, one-shot order and voice budget. Verify the native Web Audio graph (e.g. offline stereo PCM
+  channel levels) and real game integration on desktop and phone orientations; assess balance and
+  perceived realism on speakers/headphones separately. Record actual results and missing hardware
+  acceptance in TODO.md; unit tests alone cannot certify subjective sound quality.
 
 ## Traps another game hit (Eclipse Survivors, 2026-11-28)
 

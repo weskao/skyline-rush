@@ -598,7 +598,7 @@ body[data-phase="ready"] .intro :is(.history-button, .practice-button) {
   body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-modes-toggle > strong {
     grid-column: 2;
     font-size: 15px;
-    line-height: 1.15;
+    line-height: 1.4;
   }
   body:not([data-fold-axis], .airflow-active) .lobby-compact #lobby-modes-toggle::after {
     grid-area: 1 / 3 / span 2;

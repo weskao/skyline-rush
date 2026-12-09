@@ -13,6 +13,7 @@ const PARKED = [
   { id: 'tokyo-taxi', at: (taxiStreet.from + taxiStreet.to) / 2, lateral: 23, yaw: Math.PI / 2, motion: undefined },
 ] as const;
 const AHEAD = 420, BEHIND = 100;
+const modelQuality = (quality: string) => quality === 'ultra' ? 'high' : quality;
 
 export function createTokyoBackgroundTraffic(layer: Object3D, vehicles?: Vehicles) {
   const place = createTokyoPlacer(), node = new Object3D(), world = new Matrix4();
@@ -21,14 +22,14 @@ export function createTokyoBackgroundTraffic(layer: Object3D, vehicles?: Vehicle
     return { ...item, matrix: node.matrix.clone() };
   });
   let visible = false, distance = 0, loading = false;
-  let prefetchedLow: boolean | undefined, preload: Promise<void> | undefined;
+  let prefetchedQuality: string | undefined, preload: Promise<void> | undefined;
 
   return {
     prefetch(id: string, quality: string): Promise<void> | undefined {
       if (id !== 'tokyo' || !vehicles) return;
-      const low = quality === 'low';
-      if (low !== prefetchedLow) {
-        prefetchedLow = low;
+      const tier = modelQuality(quality);
+      if (tier !== prefetchedQuality) {
+        prefetchedQuality = tier;
         loading = true;
         const request = vehicles.preload(quality);
         preload = request;
@@ -36,7 +37,7 @@ export function createTokyoBackgroundTraffic(layer: Object3D, vehicles?: Vehicle
       }
       return preload;
     },
-    pending: (id: string, quality: string) => id === 'tokyo' && prefetchedLow === (quality === 'low') && loading,
+    pending: (id: string, quality: string) => id === 'tokyo' && prefetchedQuality === modelQuality(quality) && loading,
     update(id: string, station: number, endless: boolean): void {
       visible = id === 'tokyo' && !endless;
       distance = station;

@@ -13,8 +13,19 @@ interface RoadMeshes {
   surfaceMarks: InstancedMesh;
 }
 
-const STEP = 12;
-const ROAD_HALF = 12;
+export const CLASSIC_ROAD_STEP = 12, CLASSIC_ROAD_HALF = 12;
+export const CLASSIC_CURB = Object.freeze({ lateral: 12.4, centreY: .38, width: .55, height: .76 });
+const STEP = CLASSIC_ROAD_STEP, ROAD_HALF = CLASSIC_ROAD_HALF;
+
+/** Snap authored section boundaries once per build; roadside dressing shares the curb's exact rows. */
+export function classicRoadBoundaries(sections: readonly Section[]): ReadonlyMap<number,number> {
+  const snapped = new Map<number,number>();
+  for (const { from, to } of sections) {
+    snapped.set(Math.round(from / STEP) * STEP, from);
+    snapped.set(Math.round(to / STEP) * STEP, to);
+  }
+  return snapped;
+}
 
 export function createClassicRoadRender(meshes: RoadMeshes, segments: number, put: Put, shortcutTolerance: number) {
   const { road, laneLines, curbs, edgeLines, railLights, tunnelRoofs, tunnelWalls, shortcutDeck, surfaceMarks } = meshes;
@@ -35,10 +46,7 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
     const origin: RoadOrigin = [...route.point(tile), route.elevation?.(tile) ?? 0];
     const index = geometry.index!;
     const start = tile - 5 * STEP;
-    const boundaries = new Map<number, number>();
-    for (const section of sections) for (const distance of [section.from, section.to]) {
-      boundaries.set(Math.round(distance / STEP) * STEP, distance);
-    }
+    const boundaries = classicRoadBoundaries(sections);
     const row = (i: number) => boundaries.get(start + i * STEP) ?? start + i * STEP;
     for (let i = 0; i <= segments; i++) {
       const d = row(i), next = row(i + 1);
@@ -53,7 +61,7 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
       if (tunnelRoofs.visible) {
         const tunnel = section?.type === 'tunnel';
         strip(tunnelRoofs, i, route, origin, d, next, 0, tunnel ? 4.25 : -1000, 24, .5, 1);
-        for (const side of [-1, 1]) strip(tunnelWalls, i * 2 + (side + 1) / 2, route, origin, d, next,
+        if(tunnelWalls.visible)for (const side of [-1, 1]) strip(tunnelWalls, i * 2 + (side + 1) / 2, route, origin, d, next,
           side * 12.6, tunnel ? 2 : -1000, 1, 4, 1);
       }
       const deck = section?.type === 'shortcut' && (i % 2 === 0 || !sparse);
@@ -68,7 +76,7 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
         (lane - 1) * 5, gap ? -1000 : .018, .11, .02, 0);
       for (const side of [-1, 1]) {
         const at = i * 2 + (side + 1) / 2;
-        strip(curbs, at, route, origin, d, next, side * 12.4, gap ? -1000 : .38, .55, .76);
+        strip(curbs, at, route, origin, d, next, side * CLASSIC_CURB.lateral, gap ? -1000 : CLASSIC_CURB.centreY, CLASSIC_CURB.width, CLASSIC_CURB.height);
         strip(edgeLines, at, route, origin, d, next, side * 11.5, gap ? -1000 : .023, .12, .02);
         strip(railLights, at, route, origin, d, next, side * 12.1, gap ? -1000 : .68, .045, .04);
       }

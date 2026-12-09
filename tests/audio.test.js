@@ -968,3 +968,24 @@ test('train impact plays layered metal/body/scrape, then physical contact and th
   race.player.recovery = undefined;
   assert.equal(read(), 1, 'touchdown');
 });
+
+test('train crash layers scale with impact strength and honor the shared voice budget', async () => {
+  const { playTrainCrash } = await import('../src/feedback-sounds.ts');
+  const capture = (strength, voices = 0) => {
+    const layers = [];
+    playTrainCrash(strength, voices, 7, (...args) => layers.push(args), (...args) => layers.push(args));
+    return layers;
+  };
+  const light = capture(.4), heavy = capture(.8);
+  assert.equal(light.length, 4);
+  assert.equal(heavy.length, 4);
+  // Burst volume is argument 4; tone volume is argument 5.
+  for (let i = 0; i < light.length; i++) {
+    const volume = i === 3 ? 4 : 3;
+    assert.ok(light[i][volume] > 0);
+    assert.equal(heavy[i][volume], light[i][volume] * 2);
+  }
+  assert.equal(heavy[2][4], 7.065, 'scrape follows the first impact');
+  assert.deepEqual(capture(1, 21), [], 'never partially schedule a crash when over budget');
+  assert.deepEqual(capture(2), capture(1), 'clamped to prevent overload');
+});

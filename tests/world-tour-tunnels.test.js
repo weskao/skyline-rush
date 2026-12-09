@@ -32,7 +32,13 @@ test('tunnel segments keep one 24 m absolute rhythm across streamed chunk bounda
     const actual=[];
     for(let chunk=first;chunk<last;chunk++){
      const group=tunnels.buildChunk(id,chunk,RACE_TRACKS[id].sections);
-     for(const child of group.children.filter(c=>c.name.startsWith('tunnel:'+id+':'))){
+     for(const child of group.children){
+      if(child.name==='Cosmic curved hyperdrive shell'){
+        actual.push(...child.geometry.userData.primaryRibs);
+        child.geometry.dispose();
+        continue;
+      }
+      if(!child.name.startsWith('tunnel:'+id+':'))continue;
       // The kit places every shell at a centreline point from its source section.
       // A section's 24m rhythm must not reset at each 120m streaming boundary.
       actual.push(child.position.toArray());
