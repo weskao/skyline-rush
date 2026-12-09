@@ -123,6 +123,16 @@ ATLAS_FIXED_M=90,3400 ATLAS_QUALITY=high ATLAS_VIEW=landscape \
 
 固定模式只取一張賽道的指定主線里程。可在兩個提交用相同畫質、視窗、`ATLAS_SWEEP_LANE_M` 和 `ATLAS_ALTITUDE` 重拍；輸出 PNG 和 `fixed-poses.json`，其中有四輪探測、車身深度及單幀繪製資料。它不操作車輛跑完整賽道，也不能代替飛行捷徑或實機驗收。加上 `ATLAS_FIXED_CAMERA=cockpit` 可用遊戲的第一人稱鏡頭重拍；在駕駛位看不到完整車身，所以 JSON 將車身深度記為 `null`，仍會執行輪心與 WebGL 檢查。
 
+### 隨連續實跑拍起跳、飛越與落地
+
+```sh
+ATLAS_CANYON_FULL_DRIVE=1 ATLAS_CANYON_ROUTE=road ATLAS_QUALITY=high ATLAS_VIEW=landscape \
+  ATLAS_DRIVE_PHOTO_M=3430,3700,3780,3860 ATLAS_CAPTURE_DIR=.atlas-canyon-flight \
+  node scripts/verify-track-atlas-browser.mjs canyon
+```
+
+指定的是玩家里程門檻。腳本從起跑連續步進，首次跨過門檻即保存實際畫面，記錄輸出檔名、實際里程和離地高度；圖形賽道另記邊段及局部里程。沒有跳轉車輛，也不會把輪心遮罩當彩色截圖。它只適用全線回放；量測效能時不要開啟這些額外拍照影格。
+
 ## 軟體 WebGL 繪圖成本抽樣
 
 [12 條賽道、三種畫質的抽樣基準](detail-atlas-render-baseline.md)記錄場景的繪製及三角面。這是標明提交的軟體測點，不代表實機效能。

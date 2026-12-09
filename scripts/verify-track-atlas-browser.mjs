@@ -28,6 +28,8 @@ if ((measuredTrack&&(driveDune||driveCanyon||fullAurora||tourTrack||pick.some(id
     (driveCanyon && pick.some(id => id !== 'canyon'))) throw Error('Choose one driven flight probe on its own route');
 if (pick.some(id => !Object.hasOwn(TRACK_DETAIL_STATIONS,id))) throw Error('Unknown atlas track');
 const output = process.env.ATLAS_CAPTURE_DIR;
+const replayPhotos = parseAtlasFixedMetres(process.env.ATLAS_DRIVE_PHOTO_M,'ATLAS_DRIVE_PHOTO_M').sort((a,b)=>a-b);
+if (replayPhotos.length && (!fullClassic || !output)) throw Error('Replay photos require a full drive and ATLAS_CAPTURE_DIR');
 const spacing = Number(process.env.ATLAS_SWEEP_M ?? 0);
 const sweepOnly = process.env.ATLAS_SWEEP_ONLY === '1';
 const maskCar = process.env.ATLAS_MASK_CAR === '1';
@@ -160,7 +162,17 @@ try {
         if (output && result.mounted) await page.screenshot({ path: join(output, id + '-' + station + '.png') });
       }
       const drive = driveDune ? await page.evaluate(q => window.atlasDriveDune(q), quality)
-        : driveClassic ? await page.evaluate(([id, q, full, route, counters]) => window.atlasDriveClassic(id, q, full, route, counters), [id, quality, fullClassic, classicRoute, driveBudget]) : null;
+        : driveClassic ? await page.evaluate(args => window.atlasDriveClassic(...args), [id, quality, fullClassic, classicRoute, driveBudget, replayPhotos]) : null;
+      if (replayPhotos.length) {
+        if (drive.photos.length !== replayPhotos.length) throw Error('The replay did not reach every requested photo metre');
+        for (const photo of drive.photos) {
+          const [prefix, bytes] = photo.image.split(',');
+          if (prefix !== 'data:image/png;base64' || !bytes) throw Error('No presented PNG at '+photo.target+' m');
+          photo.file = id+'-drive-'+photo.target+'.png';
+          await writeFile(join(output,photo.file),Buffer.from(bytes,'base64'));
+          delete photo.image;
+        }
+      }
       if (driveBudget) {
         if(drive.renderSamples.length!==drive.frames) throw Error('A replay sample has no render counters');
         drive.renderBudget={

@@ -354,7 +354,7 @@ window.atlasDriveDune=async(quality)=>{
 };
 // Follow real Canyon physics from a known approach, rather than teleporting
 // the car through the gap. The solo replay isolates scene depth from traffic.
-window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=false)=>{
+window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=false,photoMetres=[])=>{
   prepareRace(id,quality);
   if(full){
     // Prime the shared landmark loader, then restart the actual physics at the grid.
@@ -380,7 +380,7 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=f
   if(!full&&gap)Object.assign(car,{distance:gap.from-220,speed:69,x:0});
   world.resetRaceCamera();
   let frames=0, crossed=false, exited=false, peakSpeed=0, minGapAltitude=Infinity, maxMissing=0, maxMissingAt=null;
-  const problems=[],stations=new Set(),renderSamples=[];
+  const problems=[],stations=new Set(),renderSamples=[],photos=[];
   let wheelChecks=0,lastSample=-Infinity,collisions=0,ghostFrames=0,shortcutMetres=0;
   const maxSteps=full?Math.ceil(60*(race.length/44+40)):700;
   for(let i=0;i<maxSteps&&race.phase==='racing'&&(full||car.distance<gap.to+145)&&!car.recovery;i++){
@@ -412,7 +412,9 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=f
     if(race.phase!=='racing')break;
     const nearShortcut=shortcuts.some(s=>car.distance>=s.from-40&&car.distance<=s.to+65);
     const nearBore=bores.some(bore=>car.distance>=bore.from-35&&car.distance<=bore.to+35);
-    if(i%5!==0||(full&&!nearGap&&car.distance-lastSample<(nearShortcut||nearBore?20:80)))continue;
+    const probeDue=i%5===0 && (!full || nearGap || car.distance-lastSample>=(nearShortcut||nearBore?20:80));
+    const photoDue=car.distance>=photoMetres[photos.length];
+    if(!probeDue&&!photoDue)continue;
     // Browser QA renders the true stepped state at sampled poses, not every
     // physics tick; snap the chase rig only between widely spaced captures.
     if(full&&!nearGap)world.resetRaceCamera();
@@ -421,10 +423,20 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=f
     const ghost=car.effects.ghost;
     let presented;
     try{
-      if(full&&ghost>0){car.effects.ghost=0;ghostFrames++;}
-      presented=world.render(race,5/60,race.elapsed,input);
+      if(full&&ghost>0){car.effects.ghost=0;if(probeDue)ghostFrames++;}
+      presented=world.render(race,probeDue?5/60:1/60,race.elapsed,input);
     }finally{car.effects.ghost=ghost;}
     if(!presented){problems.push({distance:car.distance,reason:'no gameplay frame'});continue;}
+    if(photoDue){
+      // Save the present color framebuffer before depth-mask passes replace it.
+      const image=activeComposer.renderer.domElement.toDataURL('image/png');
+      const branch=race.course?.cars.get('YOU')?.travel;
+      while(car.distance>=photoMetres[photos.length]){
+        photos.push({target:photoMetres[photos.length],metres:car.distance,altitude:car.altitude,
+          ...(branch?{edge:branch.currentEdgeId,edgeMetres:branch.localS}:{}),image});
+      }
+    }
+    if(!probeDue)continue;
     if(full){
       const stage=graph?.getObjectByName('Track atlas landmark detail');
       const kit=stage?.visible&&stage.children.find(node=>node.visible);
@@ -455,6 +467,7 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=f
   }
   return {frames,crossed,exited,peakSpeed,minGapAltitude:gap?minGapAltitude:null,maxMissingPercent:maxMissing,maxMissingAt,falls:car.falls,problems,
     ...(driveBudget?{renderSamples}:{}),
+    ...(photoMetres.length?{photos}:{}),
     ...(full?{finished:race.phase==='finished'&&(graphCar?graphCar.travel.finished:car.distance===race.length),distance:car.distance,stations:[...stations].sort(),wheelChecks,collisions,ghostFrames,shortcutMetres:Math.round(shortcutMetres),shortcutChecks:markedShortcut,flightGaps:[...flightChecks.values()],rejections:race.course?.rejections??0}:{})};
 };
 window.atlasReady=true;
