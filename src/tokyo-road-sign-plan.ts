@@ -53,6 +53,8 @@ export const TOKYO_ROAD_SIGNS: readonly TokyoRoadSign[] = ([
   main('curveLeft', 3480),
   main('curveRight', 3910),
   main('station', 4590, -18.65),
+  // Confirm the station ahead after the rail-deck portal, before the 5344 m stairs.
+  main('station', 5315, -18.65),
   main('curveRight', 6515),
   { ...main('curveLeft', 7680, -5.445), branch: 'B', height: 1 },
   main('merge', TOKYO_SHORTCUTS[1].to - 210, -16.65),
