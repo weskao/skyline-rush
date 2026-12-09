@@ -9,7 +9,7 @@ track = sys.argv[sys.argv.index("--") + 1]
 length, parts, meshes, windows = {
     "monsoon-ruins": (12562, 309, 70, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
     "volcanic-crown": (15963, 107, 107, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
-    "stormline-megacity": (14458, 1027, 2, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
+    "stormline-megacity": (14458, 1393, 6, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
     "frostbite-canyon": (13799, 139, 122, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
 }[track]
 bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))
@@ -40,6 +40,13 @@ if track == "monsoon-ruins":
     assert all("AtlasColor" in obj.data.color_attributes for obj in outcrops)
     assert {obj["chunk_start_m"] for obj in ferns} == set(range(9360, 14000, 240))
 
+if track == "stormline-megacity":
+    exact = [obj for obj in assets if obj.get("source_file") == "stormline-runtime-shortcuts.blend"]
+    decks = [obj for obj in exact if obj["runtime_kind"] == "solid_deck"]
+    pylons = [obj for obj in exact if obj["runtime_kind"] == "warning_pylon"]
+    assert len(decks) == 2 and len(pylons) == 25 and len({obj.data for obj in pylons}) == 1
+    assert sorted((obj["runtime_from"], obj["runtime_to"]) for obj in decks) == [(2026, 3193), (6418, 7068)]
+    assert all(obj.hide_render for obj in branches if obj["atlas_kind"] == "air_deck")
 if track == "volcanic-crown":
     caldera = {obj["runtime_name"]: obj for obj in assets if obj.get("source_file") == "volcanic-crown-runtime-crater.blend"}
     wall, magma = (caldera[name] for name in ("volcano-crater", "crater-lava"))

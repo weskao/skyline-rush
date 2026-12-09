@@ -42,3 +42,17 @@ physics still belong to the game.
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/build-route-layout.py
 blender -b -t 2 --python-exit-code 1 -P assets-src/verify-measured-layout.py -- stormline-megacity
 ```
+
+## Exact shortcut structures
+
+The route layout includes the two actual solid side-and-soffit slabs and
+25 warning pylons using one linked mesh. Runtime UVs are kept; Blender uses
+static versions of the game materials. Review footprints remain selectable
+as wireframes, with the third corridor remaining non-solid.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/build-runtime-shortcuts.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/build-route-layout.py
+blender -b assets-src/track-atlas-stormline-megacity/stormline-megacity-route-layout.blend \
+  -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/verify-runtime-shortcuts.py
+```
