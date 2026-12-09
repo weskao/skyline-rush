@@ -1,3 +1,4 @@
+import { auroraForestBand } from './aurora-forest-bands.ts';
 import { applyCanyonRockPatina, canyonRockDetail } from './canyon-rock-patina.ts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -311,11 +312,14 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       const [rx, rz] = route.point(distance, rockLane + rockSide * 8);
       placeMesh(accent, index, rx, height * .34 + floor, rz, width * .75, height * .68, depth * (29/35));
     } else {
-      const height = 18 + index % 5 * 3.2;
-      const canopyCenter = height * .46 + 2, crownRadius = height * .21;
-      placeMesh(body, index, x, canopyCenter, z, crownRadius, height, crownRadius);
-      placeMesh(trim, index, x, 2.4, z, 2.1, 7, 2.1);
-      placeMesh(accent, index, x, canopyCenter, z, crownRadius, height, crownRadius);
+      const forest=auroraForestBand(distance);
+      const [tx,tz]=forest ? route.point(distance,forest.lane) : [x,z];
+      const height=forest?.height ?? 18 + index % 5 * 3.2;
+      const canopyCenter=height * .46 + 2, crownRadius=forest?.radius ?? height * .21;
+      const trunkHeight=forest?.trunkHeight ?? 7, trunkWidth=forest?.trunkWidth ?? 2.1;
+      placeMesh(body,index,tx,canopyCenter,tz,crownRadius,height,crownRadius);
+      placeMesh(trim,index,tx,trunkHeight/2-1.1,tz,trunkWidth,trunkHeight,trunkWidth);
+      placeMesh(accent,index,tx,canopyCenter,tz,crownRadius,height,crownRadius);
     }
   };
   return {

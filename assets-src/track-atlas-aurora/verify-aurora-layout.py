@@ -17,7 +17,11 @@ deck, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_deck")
 assert (deck["from_m"], deck["to_m"]) == (9020, 9520)
 assert abs((deck.data.vertices[1].co - deck.data.vertices[0].co).length - 6) < .001
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 221 and len({obj.data for obj in parts}) == 22
+assert len(parts) == 320 and len({obj.data for obj in parts}) == 25
+forest = [obj for obj in parts if obj.get("source_file") == "aurora-runtime-fir-bands.blend"]
+assert len(forest) == 99 and len({obj.data for obj in forest}) == 3
+assert {obj["forest_station_m"] for obj in forest} == set(range(2040,4000,60))
+
 lake = [obj for obj in parts if obj.get("source_file") == "aurora-lake-review.blend"]
 assert len(lake) == 3 and all("AtlasColor" in obj.data.color_attributes for obj in lake)
 centre = kdtree.KDTree(len(road.data.vertices) // 2)
@@ -47,4 +51,4 @@ for shelf in shelves:
     outward = b.co - a.co
     assert (shelf.location - mid).dot(outward.normalized()) < -37.5
 assert not bpy.data.libraries
-print("221 Aurora scenery placements, 22 editable meshes, lake sightline and air deck verified")
+print("320 Aurora scenery placements, 25 editable meshes, lake sightline and air deck verified")
