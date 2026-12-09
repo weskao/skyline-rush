@@ -59,4 +59,6 @@ export const TOKYO_ROAD_SIGNS: readonly TokyoRoadSign[] = ([
   main('curveLeft', 8114, -16.25),
   main('speed50', 9155),
   main('noParking', 9267),
+  main('noParking', 9640),
+  main('noParking', 10090),
 ] satisfies TokyoRoadSign[]).sort((a, b) => a.at - b.at);
