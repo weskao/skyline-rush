@@ -28,7 +28,7 @@
 這些檔案供逐段對照原圖與修模型，不代表完整重建了所有場景，也不替代遊戲實跑或實機效能驗收。
 
 
-在專案根目錄執行 `python3 assets-src/verify-track-atlas-layouts.py` 可依序重開並核對 12 張圖的原生 Blender 檔。可加賽道 ID（如 `frostbite-canyon coastal`）只驗指定路線，或用 `--blender <路徑>` 指定 Blender。此步檢查檔案、幾何、擺位與路線，不是 WebGL 或實機測試。
+在專案根目錄執行 `python3 assets-src/verify-track-atlas-layouts.py` 可依序重開並核對 12 張圖的原生 Blender 檔。可加賽道 ID（如 `frostbite-canyon coastal`）只驗指定路線，或用 `--blender <路徑>` 指定 Blender。此步檢查檔案、幾何、擺位與路線，不是 WebGL 或實機測試。若已安裝專案依賴和 Node，可執行 `python3 assets-src/verify-track-atlas-layouts.py --runtime monsoon-ruins volcanic-crown`，追加逐頂點、面、UV 或實例的來源比對。此模式會列出尚未有獨立比對腳本的賽道，不把它們算進來源比對。
 
 近期的可編輯校對檔加上了下列實際遊戲幾何。這些是模型檔的涵蓋範圍，不代表該圖的原圖一致度、動態特效或實機效能已驗收。
 
@@ -141,6 +141,7 @@ ATLAS_RENDER_BUDGET=1 ATLAS_SOFTWARE_WEBGL=1 ATLAS_VIEW=landscape \
 
 以冰原主線的軟體回放為例，171 個實車鏡位的繪製 p50 為 149、p95 為 181，峰值 192 次出現在 5.680 km。這有助於定位型態較重的路段，不是手機效能或過熱結論。
 雨林失落神殿主線基準（`79259a4`，高畫質、橫式、SwiftShader）：155 個影格，繪製 p50／p95／峰值 229／281／309（峰值 2.105 km）；三角面 145,087／212,263／222,113（峰值 6.623 km）。620 次輪心探測無穿入、跌落、碰撞或 WebGL 錯誤。這組數值取在雨線裁切前，不代表後續提交或手機。
+同路線在雨線裁切、陰雨日光、地表著色和入口門楣整合後（`cf188e4` 的雨林遊戲程式），繪製 p50／p95／峰值為 222／278／307，三角面三個分位數與峰值同上；車身遮擋上限維持 1.5%。直式三段捷徑亦跑完 12.562 km，兩種鏡頭共 1,048 次輪心探測零穿入，無碰撞、墜落或 WebGL 錯誤。
 
 ### 重進賽道與資源釋放
 
@@ -179,6 +180,6 @@ ATLAS_RENDER_REENTRY=1 ATLAS_SOFTWARE_WEBGL=1 ATLAS_VIEW=landscape ATLAS_QUALITY
 | 沙暴裂谷 | [砂岩鰭](../../../../assets-src/track-atlas-dune-tempest/dune-tempest-runtime-fins.blend)、[擋砂護牆](../../../../assets-src/track-atlas-dune-tempest/dune-tempest-runtime-cut-barriers.blend)、[迎風砂岩台階](../../../../assets-src/track-atlas-dune-tempest/dune-tempest-runtime-dust-front.blend) | 已接地的分層岩件、兩段路肩護牆與迎風側的三十塊地形 |
 | 浮空群島 | [崖口與流水面](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-cascades.blend)、[斜拉橋](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-cable-bridge.blend)、[起降崖面](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-flight-cliffs.blend) | 三處瀑布、斜拉橋及六個起降崖面 |
 | 霓虹暴雨都市 | [變電站](../../../../assets-src/track-atlas-stormline-megacity/stormline-runtime-substations.blend)、[洪道斜岸與水線](../../../../assets-src/track-atlas-stormline-megacity/stormline-runtime-floodway.blend) | 終段兩區、洪道與九組乾側格柵；基本／高畫質細件分開 |
-| 雨林失落神殿 | [守護神殿](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-guardian-race.blend)、[玄武岩瀑布峽谷](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-waterfall-gorge.blend)、[濕石側溝](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-rain-drains.blend)、[雨林樹型](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-canopy.blend) | 階梯、柱廊及守護像、瀑布、18 段濕石側溝與三個樹型 |
-| 熔火天脊 | [玄武岩岸](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-basalt.blend)、[蒸氣廊](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-gallery.blend)、[熔流槽岩岸](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-lava-banks.blend)、[下坡擋牆](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-descent-kerbs.blend) | 起跑段節理、蒸氣廊、熔流槽岩岸、下坡外彎擋牆 |
+| 雨林失落神殿 | [守護神殿](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-guardian-race.blend)、[玄武岩瀑布峽谷](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-waterfall-gorge.blend)、[濕石側溝](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-rain-drains.blend)、[原路面](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-pavement.blend)、[全線雨林](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-forest.blend) | 階梯、柱廊、瀑布、側溝、59 段泥路、兩座甲板與 5,017 株雙側雨林 |
+| 熔火天脊 | [玄武岩岸](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-basalt.blend)、[蒸氣廊](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-gallery.blend)、[熔流槽岩岸](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-lava-banks.blend)、[下坡擋牆](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-descent-kerbs.blend)、[全線路基與緩衝](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-pavement.blend)、[坡面與熔流帶](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-valley.blend) | 起跑節理、蒸氣廊、擋牆、原路基、1.5 km 終點緩衝和 71 道熔流帶 |
 | 極地冰原峽谷 | [冰塔](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-sentinel-ridges.blend)、[冰瀑與背岩](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-waterfall.blend)、[盆地冰稜](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-basin-ice.blend) | 前段三群共 18 座冰晶、冰瀑與終點盆地冰稜 |
