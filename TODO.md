@@ -3,6 +3,12 @@
 - [x] Pin Three-Live 1.5.1 for project MCP in Codex and Claude Code. The MCP handshake listed 10 tools and validated a synthetic box. Codex loaded the server configuration and Claude Code reported it connected.
 - [x] Pin img2threejs skill v2.0.1 from its GitHub release. Both agents discovered the same project skill and the Python workflow exposed its built-in profiles.
 
+## 選擇賽道：開啟即顯示已選卡片（2026-12-10）
+
+- [x] 在面板顯示前套用已選卡片的最終構圖：桌面直接加寬，觸控保留卡片寬度並顯示較完整的封面；開啟不重播擴張、捲動滑行或選中描邊。面板內手動改選保留原效果。
+- [x] `track-gallery-focus-browser.spec.js`：以已套用的 Neon Downtown 驗證 1440 × 900、390 × 844、844 × 390 的首個動畫幀，三組修正前失敗、修正後通過，另確認桌面關閉重開。正式版建置與模組大小門檻通過。
+- [ ] 完整 `make verify`、exact-HEAD 完整 CI 與實體手機驗收未執行。
+
 ## 2026-12-09 Motorsport and Tokyo integration
 
 - [x] Preserve the Tokyo shortcut map and localized legend inside the Motorsport route dialog, keep Tokyo recovery and route-relative camera behavior, and retain both chooser test sets.
