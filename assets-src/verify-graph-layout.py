@@ -8,7 +8,7 @@ track = sys.argv[sys.argv.index("--")+1]
 here = Path(__file__).resolve().parent
 length, roads, alternates, objects, meshes, gaps = {
     "dune-tempest": (13949, 12, 2, 96, 96, {"canyon-air-crossing": (60, 994.9073)}),
-    "skyfall-archipelago": (16462, 8, 0, 462, 375, {"a-air": (276.0432, 793.6242),
+    "skyfall-archipelago": (16462, 8, 0, 558, 376, {"a-air": (276.0432, 793.6242),
               "b-air": (156.2394, 555.5177), "c-air": (296.9673, 915.6493)}),
 }[track]
 bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))
@@ -36,6 +36,9 @@ if track == "dune-tempest":
                and len(obj.data.polygons) == 1152 and obj.data.color_attributes.get("AtlasColor")
                for obj in basin)
 if track == "skyfall-archipelago":
+    clouds = [obj for obj in placements if obj.get("source_file") == "skyfall-runtime-cloud-ocean.blend"]
+    assert len(clouds) == 96 and len({obj.data for obj in clouds}) == 1
+    assert clouds[0].data.color_attributes.get("AtlasCloudRGBA")
     bridges = [obj for obj in placements if obj.get("source_file") == "skyfall-runtime-cable-bridge.blend"]
     assert len(bridges) == 362 and len({obj.data for obj in bridges}) == 362
     for span in ("01", "02"):
@@ -55,6 +58,9 @@ if track == "skyfall-archipelago":
     caps = [obj for obj in islands if obj.name.startswith("Approach turf cap · ")]
     assert len(caps) == 8 and len({obj.data for obj in caps}) == 1
     assert crags[0].data is not caps[0].data
+    tint = caps[0].data.color_attributes["AtlasColor"]
+    assert len(tint.data) == len(caps[0].data.vertices)
+    assert len({tuple(c.color[:3]) for c in tint.data}) >= 3
     checkpoints = [obj for obj in placements if obj.get("source_file") == "skyfall-runtime-checkpoints.blend"]
     assert len(checkpoints) == 4 and len({obj.data for obj in checkpoints}) == 1
     assert len({obj.material_slots[0].material for obj in checkpoints}) == 2
