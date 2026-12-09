@@ -106,19 +106,19 @@ test('photo-matched Roadster has six primary spokes on four shared, animatable r
   assert.equal(spokeTips.length,12,'six faceted blades, with two rim tips per blade');
 });
 
-test('photo-matched marker and four lower duct rotors are distinct from the static rear exhaust mounts', () => {
+test('photo-matched marker and four lower jet outlets are distinct from the static rear exhaust mounts', () => {
   const detail=rawTrim();
   assert.equal(named(detail,'Roadster front-fender camera housing').length,2);
   assert.equal(named(detail,'Roadster front-fender marker insert').length,2);
   detail.updateMatrixWorld(true);
-  const ducts=named(detail,'Roadster lower duct rotor bank');
-  assert.equal(ducts.length,1,'one batch for all four fins/hubs');
+  const ducts=named(detail,'Roadster recessed lower jet outlets');
+  assert.equal(ducts.length,1,'one batch for all four hollow mouths');
   const ray=new THREE.Raycaster();
   for(const port of REAR_PORTS){
     ray.set(new THREE.Vector3(port.position[0],.418,4),new THREE.Vector3(0,0,-1));
-    assert.ok(ray.intersectObject(ducts[0]).length,'visible rotor hub beneath each nozzle');
+    assert.equal(ray.intersectObject(ducts[0]).length,0,'open throat beneath each upper nozzle');
     ray.set(new THREE.Vector3(...port.position),new THREE.Vector3(0,0,-1));
-    assert.equal(ray.intersectObject(ducts[0]).length,0,'no overlapping lower rotor at the jet anchor');
+    assert.equal(ray.intersectObject(ducts[0]).length,0,'no overlapping lower mouth at the upper jet anchor');
   }
 });
 

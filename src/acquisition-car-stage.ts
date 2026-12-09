@@ -3,14 +3,16 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createModelCache, type ModelHandle } from './asset-model-loader.ts';
 import { CARS, type CarId } from './car-catalog.ts';
 import { createKtx2Provider } from './garage-model.ts';
+import { addPlayerCarTrim, playerCarAssetQuality } from './player-car-appearance.ts';
 import { CAR_REVEAL_MS, carRevealShot, type CarRevealShot } from './acquisition-car-camera.ts';
 
 type DrawState = 'playing' | 'still' | 'static';
 
 export async function playCarReveal(
-  canvas: HTMLCanvasElement, id: CarId, high: boolean, signal: AbortSignal,
+  canvas: HTMLCanvasElement, id: CarId, graphics: string, signal: AbortSignal,
   publish: (state: DrawState, shot: CarRevealShot | '') => void,
 ): Promise<void> {
+  const high = graphics === 'high' || graphics === 'ultra';
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: high, powerPreference: 'low-power' });
   renderer.setClearColor(0, 0);
   renderer.setPixelRatio(Math.min(devicePixelRatio, high ? 1.5 : 1));
@@ -28,7 +30,6 @@ export async function playCarReveal(
   let floor: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial> | undefined;
   let shade: THREE.Texture | undefined;
   let studio: (() => void) | undefined;
-  let paint: THREE.MeshStandardMaterial | undefined;
   let resize: ResizeObserver | undefined;
   let frame = 0;
   let alive = true;
@@ -47,7 +48,6 @@ export async function playCarReveal(
     floor?.material.dispose();
     shade?.dispose();
     studio?.();
-    paint?.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
   }
@@ -55,7 +55,7 @@ export async function playCarReveal(
   canvas.addEventListener('webglcontextlost', lost);
   signal.addEventListener('abort', dispose, { once: true });
   try {
-    const reply = await cache.load(CARS[id].model, { signal, quality: high ? 'high' : 'low' });
+    const reply = await cache.load(CARS[id].model, { signal, quality: playerCarAssetQuality(graphics) });
     if (reply.kind === 'model') model = reply;
     if (!alive) { model?.release(); return; }
     if (!model) { lost(); return; }
@@ -66,14 +66,7 @@ export async function playCarReveal(
     const half = bounds.getSize(new THREE.Vector3()).multiplyScalar(.5);
     car.position.sub(center);
     scene.add(car);
-    // The study uses a satin clear coat to keep the body lines intact under the cold strips.
-    car.traverse(node => {
-      if (node instanceof THREE.Mesh && node.material instanceof THREE.MeshStandardMaterial && node.material.name === 'gt_paint') {
-        paint ??= node.material.clone();
-        paint.roughness = .50;
-        node.material = paint;
-      }
-    });
+    addPlayerCarTrim(car, CARS[id].model);
     studio = buildStudio(scene, half);
 
     const room = new RoomEnvironment();

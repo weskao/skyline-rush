@@ -1,15 +1,9 @@
 import * as T from 'three';
-import fit from '../assets-src/roadster2/door-fit.json' with { type: 'json' };
+import { doorAperture, roadsterFit, gtFit, type DoorFit, type DoorPlane } from './roadster-door-aperture.ts';
 
 // Model-space apertures traced from the displayed prototype; not factory hinge dimensions.
 type Vertex = { root: T.Vector3; attr: number[][] };
-type Plane = (v: T.Vector3) => number;
-const aperture = (s: number): Plane[] => [
-  p => s * p.x - fit.innerX, p => p.y - fit.sillY,
-  p => p.z - fit.frontZ - fit.frontSlope * (p.y - fit.sillY),
-  p => fit.rearZ - p.z - fit.rearSlope * (p.y - fit.sillY),
-];
-function slice(poly: Vertex[], plane: Plane): [Vertex[], Vertex[]] {
+function slice(poly: Vertex[], plane: DoorPlane): [Vertex[], Vertex[]] {
   const front: Vertex[] = [], back: Vertex[] = [];
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i]!, b = poly[(i + 1) % poly.length]!;
@@ -24,7 +18,7 @@ function slice(poly: Vertex[], plane: Plane): [Vertex[], Vertex[]] {
   return [front, back];
 }
 /** Split actual body/canopy triangles; keep the source UVs, normals and material coordinates. */
-export function partitionRoadsterDoor(source: T.BufferGeometry, localToCar: T.Matrix4) {
+function partitionDoor(source: T.BufferGeometry, localToCar: T.Matrix4, fit:DoorFit, canopy=false) {
   const names = Object.keys(source.attributes);
   const attributes = names.map(name => source.getAttribute(name));
   const pos = source.getAttribute('position');
@@ -37,8 +31,8 @@ export function partitionRoadsterDoor(source: T.BufferGeometry, localToCar: T.Ma
   const tri = (p: Vertex[], out: Vertex[]) => {
     for (let n=1;n+1<p.length;n++)out.push(p[0]!,p[n]!,p[n+1]!);
   };
-  const left=aperture(-1),right=aperture(1);
-  const partition = (p: Vertex[], side: 'left' | 'right', planes: Plane[]) => {
+  const left=doorAperture(-1,fit,canopy),right=doorAperture(1,fit,canopy);
+  const partition = (p: Vertex[], side: 'left' | 'right', planes: DoorPlane[]) => {
     let inside = p;
     const exterior: Vertex[][] = [];
     for(const plane of planes) {
@@ -66,24 +60,34 @@ export function partitionRoadsterDoor(source: T.BufferGeometry, localToCar: T.Ma
   return { shell:geometry(pieces.shell),left:geometry(pieces.left),right:geometry(pieces.right) };
 }
 
+export const partitionRoadsterDoor = (source:T.BufferGeometry,matrix:T.Matrix4,canopy=false)=>partitionDoor(source,matrix,roadsterFit,canopy);
+export const partitionGtDoor = (source:T.BufferGeometry,matrix:T.Matrix4)=>partitionDoor(source,matrix,gtFit);
+
 const ease = (x:number,a:number,b:number)=>T.MathUtils.smoothstep(x,a,b);
 export function stepDoorTravel(current:number, open:boolean, dt:number, reduce:boolean):number {
   return reduce ? +open : T.MathUtils.clamp(current+(open?1:-1)*Math.max(0,dt)/(open?.85:.68),0,1);
 }
 
 /** A short outward release, then an up-and-forward motion around the A-pillar / windshield edge. */
-export function roadsterDoorPose(side:number, amount:number) {
+function doorPose(side:number, amount:number, fit:DoorFit) {
   const release=ease(amount,0,.34),lift=ease(amount,.12,1);
   const [x,y,z]=fit.pivot as [number,number,number], [dx,dy]=fit.release as [number,number];
   const [pitch,yaw,roll]=fit.euler as [number,number,number];
   return {position:new T.Vector3(side*(x+dx*release),y+dy*release,z),
-    quaternion:new T.Quaternion().setFromEuler(new T.Euler(pitch*lift,side*yaw*release,side*roll*lift,'YXZ'))};
+    quaternion:new T.Quaternion().setFromEuler(new T.Euler(pitch*lift,side*yaw*(fit===gtFit?lift:release),side*roll*lift,'YXZ'))};
 }
 
 /** Per-preview ownership. Racing never creates a controller or touches these geometries. */
-export function createRoadsterDoorPreview() {
+export const roadsterDoorPose=(side:number,amount:number)=>doorPose(side,amount,roadsterFit);
+export const gtDoorPose=(side:number,amount:number)=>doorPose(side,amount,gtFit);
+export const createRoadsterDoorPreview=()=>createDoorPreview(roadsterFit);
+export const createGtDoorPreview=()=>createDoorPreview(gtFit);
+
+function createDoorPreview(fit:DoorFit) {
+  const isGt=fit===gtFit, label=isGt?"Vantaire GT":"Roadster";
+  const detailName=isGt?'Crimson GT side details':'Roadster side details';
   const interior = new T.Group();
-  interior.name = 'Roadster exposed door openings';
+  interior.name = label+' exposed door openings';
   const sides = [new T.Group(),new T.Group()];
   const finish = new T.MeshStandardMaterial({color:'#222e3b',roughness:.76});
   const floor = new T.MeshStandardMaterial({color:'#080f16',roughness:.92});
@@ -95,22 +99,23 @@ export function createRoadsterDoorPreview() {
     object.position.set(...position);interior.add(object);return object;
   };
   for(const sign of [-1,1]){
-    panel('Roadster door sill',[.28,.095,1.76],[sign*.935,.366,.018],seam);
+    panel(label+' door sill',[.25,.08,isGt?1.34:1.76],[sign*.95,isGt?.37:.366,.018],seam);
+    if(isGt)continue;
     panel('Roadster seat cushion',[.46,.13,.51],[sign*.43,.49,.24],finish);
     panel('Roadster seat back',[.435,.48,.13],[sign*.43,.72,.48],finish).rotation.x=.19;
     panel('Roadster headrest',[.23,.20,.14],[sign*.43,.99,.53],finish).rotation.x=.15;
   }
   panel('Roadster cabin floor',[1.66,.09,1.8],[0,.35,.06],floor);
-  panel('Roadster centre tunnel',[.20,.26,1.38],[0,.48,.03],seam);
+  if(!isGt)panel('Roadster centre tunnel',[.20,.26,1.38],[0,.48,.03],seam);
   panel('Roadster inner bulkhead',[1.66,.53,.10],[0,.62,.83],floor);
-  panel('Roadster cockpit dash',[1.54,.16,.28],[0,.83,-.62],finish);
+  if(!isGt)panel('Roadster cockpit dash',[1.54,.16,.28],[0,.83,-.62],finish);
   const parts: Array<{source: T.Mesh; original: T.BufferGeometry; split:ReturnType<typeof partitionRoadsterDoor>}>=[];
   let target:T.Object3D|undefined;
   let mounted=false;
   function detach() {
     for(const {source,original} of parts)source.geometry=original;
     for(const p of [...sides,interior])p.removeFromParent();
-    const lines=target?.getObjectByName('Roadster side details');if(lines)lines.visible=true;
+    const lines=target?.getObjectByName(detailName);if(lines)lines.visible=true;
     mounted=false;
   }
   function clear() {
@@ -124,20 +129,20 @@ export function createRoadsterDoorPreview() {
     for(const source of sources) {
       if(source.parent!==model||Array.isArray(source.material))continue;
       source.updateMatrix();
-      const original=source.geometry,split=partitionRoadsterDoor(original,source.matrix);
+      const original=source.geometry,split=partitionDoor(original,source.matrix,fit,source.name==='glass_canopy'||source.name==='Roadster painted canopy frame');
       parts.push({source,original,split});
       sides.forEach((p,i)=>{
         const sign=i===0?-1:1;
         const pane=new T.Mesh(i===0?split.left:split.right,source.material);
-        pane.name=i===0?'Roadster moving left door panel':'Roadster moving right door panel';
+        pane.name=label+(i===0?' moving left door panel':' moving right door panel');
         pane.matrixAutoUpdate=false;
-        const hinge=roadsterDoorPose(sign,0).position;
+        const hinge=doorPose(sign,0,fit).position;
         pane.matrix.copy(source.matrix).premultiply(new T.Matrix4().makeTranslation(-hinge.x,-hinge.y,-hinge.z));
         p.add(pane);
       });
     }
-    sides[0]!.name='Roadster left dihedral door';
-    sides[1]!.name='Roadster right dihedral door';
+    sides[0]!.name=isGt?'Vantaire GT left door hinge':'Roadster left dihedral door';
+    sides[1]!.name=isGt?'Vantaire GT right door hinge':'Roadster right dihedral door';
   }
   return {
     update(model:T.Object3D,sources:T.Mesh[], amount:number) {
@@ -146,12 +151,12 @@ export function createRoadsterDoorPreview() {
       if(!target)initialize(model,sources);
       if(!mounted) {
         model.add(interior,...sides);
-        const lines=model.getObjectByName('Roadster side details');if(lines)lines.visible=false;
+        const lines=model.getObjectByName(detailName);if(lines)lines.visible=false;
         for(const {source,split} of parts)source.geometry=split.shell;
         mounted=true;
       }
       sides.forEach((p,i)=>{
-        const pose=roadsterDoorPose(i===0?-1:1,amount);
+        const pose=doorPose(i===0?-1:1,amount,fit);
         p.position.copy(pose.position);p.quaternion.copy(pose.quaternion);
       });
     },

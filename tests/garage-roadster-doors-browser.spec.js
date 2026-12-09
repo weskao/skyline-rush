@@ -15,7 +15,13 @@ test('Roadster Studio shows two real openings, then restores a closed vehicle be
   await expect(page.locator('#world')).toHaveAttribute('data-garage-model','model',{timeout:ciTimeout(20000)});
   await page.locator('#garage-button').click();
   const doors=page.locator('#garage-doors');
-  await expect(doors).not.toBeVisible();
+  await expect(doors).toBeVisible();
+  await doors.click();
+  await expect(doors).toHaveAttribute('aria-checked','true');
+  const inHome=()=>page.evaluate(()=>!!window.gameScene.composer.passes[0].scene.getObjectByName('Roadster right dihedral door'));
+  await expect.poll(inHome).toBe(true);
+  await doors.click();
+  await expect(doors).toHaveAttribute('aria-checked','false');
   await page.locator('#garage-studio-open').click();
   await expect(doors).toHaveAttribute('aria-checked','false');
   await doors.click();
@@ -29,4 +35,33 @@ test('Roadster Studio shows two real openings, then restores a closed vehicle be
   await expect(doors).toBeDisabled();
   await expect(doors).toHaveAttribute('aria-checked','false');
   await expect.poll(show).toBe(false);
+});
+
+test('The GT switches the door icon and swings its front-hinged doors out without climbing', async ({page,gameplayURL})=>{
+  test.setTimeout(ciTimeout(90000));
+  await captureHooks(page);
+  await widenModelDeadline(page);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.addInitScript(()=>{
+    for (const [key,value] of [['guide-seen','1'],['tutorial-completed','1'],['music','off'],['sound','off'],['whats-new-seen-v1','999.0.0']])
+      localStorage.setItem('skyline-rush-'+key,value);
+  });
+  await page.goto(gameplayURL);
+  await page.locator('#garage-button').click();
+  await page.locator('#garage-studio-open').click();
+  const door=page.getByRole('switch',{name:'Doors'});
+  await expect(door).toHaveAttribute('data-door-style','roadster');
+  await page.locator('#garage-screen [data-car="crimson-gt"]').click();
+  await expect(door).toHaveAttribute('data-door-style','crimson-gt');
+  await expect(door).toHaveText(/Open doors/);
+  await door.click();
+  await expect(door).toHaveText(/Close doors/);
+  await expect.poll(()=>page.evaluate(()=>{
+    const stage=window.gameScene.composer.passes[0].scene;
+    const hinge=stage.getObjectByName('Vantaire GT right door hinge');
+    return !!hinge && Math.abs(hinge.rotation.y)>.8 && Math.abs(hinge.rotation.x)<.05;
+  }),{timeout:ciTimeout(22000)}).toBe(true);
+  await page.locator('#garage-screen [data-car="roadster"]').click();
+  await expect(door).toHaveAttribute('aria-checked','false');
+  await expect(door).toHaveAttribute('data-door-style','roadster');
 });

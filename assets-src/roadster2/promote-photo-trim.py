@@ -6,6 +6,7 @@ and baked KTX2 payloads are preserved; replace only the relevant named meshes.
 """
 import copy
 import json
+import os
 from pathlib import Path
 import struct
 import sys
@@ -104,7 +105,7 @@ if __name__ == "__main__":
     bpy.context.scene.collection.children.link(collection)
     mats = make_materials()
     add_photo_fender_trim(collection, mats)
-    directory = HERE.parent.parent / "public" / "models" / "roadster2"
+    directory = Path(os.environ["ROADSTER_GLB_DIR"]) if "ROADSTER_GLB_DIR" in os.environ else HERE.parent.parent / "public" / "models" / "roadster2"
     with TemporaryDirectory() as tmp:
         overlay = Path(tmp) / "fender.glb"
         bpy.ops.export_scene.gltf(filepath=str(overlay), export_format="GLB")
@@ -137,11 +138,13 @@ if __name__ == "__main__":
         for obj in list(collection.objects):
             bpy.data.objects.remove(obj, do_unlink=True)
         add_photo_light_nodes(collection, mats)
-        part("lamp_pockets", collection, *merge(front_parts()[1], rear_parts()[2]), mats["roadster_trim"])
+        _, _, rear_shadow, diffuser = rear_parts()
+        part("lamp_pockets", collection, *merge(front_parts()[1], rear_shadow), mats["roadster_trim"])
+        part("diffuser", collection, *diffuser, mats["roadster_carbon"])
         overlay = Path(tmp) / "lamps.glb"
         bpy.ops.export_scene.gltf(filepath=str(overlay), export_format="GLB")
         lamps, extra = read_glb(overlay)
         for node in lamps["nodes"]:
-            node.setdefault("extras", {})["photoLighting"] = True
+            node.setdefault("extras", {}).update(photoLighting=True, recessedLowerOutlets=True)
         for name in ("roadster2.glb", "roadster2-low.glb"):
-            append_trim(directory / name, lamps, extra, replace_family="lights", already="photoLighting")
+            append_trim(directory / name, lamps, extra, replace_family="lower-outlets", already="recessedLowerOutlets")

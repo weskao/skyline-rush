@@ -1,3 +1,4 @@
+import { createRoadsterRoofFrame } from './roadster-roof-frame.ts';
 import { createRoadsterSideDetails } from './roadster-side-details.ts';
 import * as THREE from 'three';
 import roadsterFinish from '../assets-src/roadster2/body-finish.json' with { type: 'json' };
@@ -166,7 +167,7 @@ function mergeStaticParts(group, style, moving, paint) {
   });
 }
 
-export function makeCar(style, color = style.color) {
+export function makeCar(style, color = style.color, separateDoorFrame = false) {
   const group = new THREE.Group();
   const detailed = !!style.detailed;
   const isRoadster = style === CAR_STYLES.roadster;
@@ -189,7 +190,9 @@ export function makeCar(style, color = style.color) {
   const white = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 2.1, 2.6) });
   if (!style.motorsport) block(group, black, 0, 0.48, 0, 2.08, 0.26, style.chassisLength ?? 4.38);
   const body = new THREE.Mesh(style.body, paint);
-  group.add(body, new THREE.Mesh(style.cabin, glass));
+  const glazing=new THREE.Mesh(style.cabin,glass);
+  if(isRoadster)glazing.name="glass_canopy";
+  group.add(body,glazing);
   const wing = style.trim(group, { paint, black, light, white });
   if (!style.motorsport) for (const side of [-1, 1]) {
     block(group, black, side * 1.09, 0.55, 0.04, 0.04, 0.13, 2.32);
@@ -225,8 +228,11 @@ export function makeCar(style, color = style.color) {
   }
   jets.visible = false;
   group.add(jets);
+  const frame=isRoadster?createRoadsterRoofFrame(glazing,paint):undefined;
+  if(frame&&!separateDoorFrame)group.add(frame);
   mergeStaticParts(group, style, [body, wing], paint);
-  if (style === CAR_STYLES.roadster) group.add(createRoadsterSideDetails(body));
+  if(frame&&separateDoorFrame)group.add(frame);
+  if(isRoadster)group.add(createRoadsterSideDetails(body,true,glazing));
   Object.assign(group.userData, { wheels, jets, body, wing, brakeLight: light, lightColor: light.color.clone() });
   return group;
 }

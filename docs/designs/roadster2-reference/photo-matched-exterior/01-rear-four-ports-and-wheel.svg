@@ -9,7 +9,8 @@
  <path id="facet" d="M-3-14 -9-48 -17-90 -19-107 -12-109 -3-78 5-44 12-16Z"/>
  <radialGradient id="dish"><stop stop-color="#56646d"/><stop offset=".48" stop-color="#7f8e97"/><stop offset=".88" stop-color="#afbec5"/><stop offset="1" stop-color="#dae3e8"/></radialGradient>
  <g id="port"><circle r="8.5" fill="#0a0d0f" stroke="#ae9c7e" stroke-width="1.5"/><circle r="5.6" fill="#080a0b" stroke="#353a3e"/></g>
- <g id="duct"><path d="M-27 0h54v28q0 12-11 12h-32q-11 0-11-12Z" fill="#101519" stroke="#454d51" stroke-width="2"/><circle cy="17" r="14" fill="#11181c" stroke="#222d33"/><path d="M0 8q15 10 5 17Q4 26 0 22q-8-5-4-11Z" fill="#303a3e"/><circle cy="17" r="4" fill="#171c1f"/></g>
+ <radialGradient id="outlet"><stop offset=".47" stop-color="#070b0d"/><stop offset=".73" stop-color="#151e24"/><stop offset=".95" stop-color="#445157"/><stop offset="1" stop-color="#242d32"/></radialGradient>
+ <g id="duct"><path d="M-27 0h54v28q0 12-11 12h-32q-11 0-11-12Z" fill="#101519" stroke="#454d51" stroke-width="2"/><ellipse cy="18" rx="14.5" ry="13.5" fill="url(#outlet)" stroke="#283138" stroke-width="1.6"/><path d="M-11 14q10-10 21-2" fill="none" stroke="#5a656b" opacity=".66" stroke-width="1.2"/></g>
 </defs>
 <rect width="1110" height="655" fill="#f2f6f8"/>
 <path fill="#15313d" d="M0 0h1110v90H0Z"/>
@@ -50,8 +51,8 @@
  <path fill="none" d="M75 494h91l53-138"/><path fill="none" d="M556 501h-46l-82-182"/><path fill="none" d="M733 503h45l61-80"/>
 </g>
 <g font-family="DejaVu Sans,sans-serif" fill="#284955" font-size="14">
- <text x="54" y="524">4 dark lower ducts</text><text x="470" y="524">4 fixed metal lips</text><text x="699" y="532">6 primary blades; dished silver face and recessed cap</text>
+ <text x="54" y="524">4 recessed lower openings</text><text x="470" y="524">4 fixed metal lips</text><text x="699" y="532">6 primary blades; dished silver face and recessed cap</text>
  <text x="35" y="602" font-weight="700">PHOTO TRACE · GAME VERSION OMITS THE PLATE</text>
- <text x="35" y="626">Visible shapes traced from public prototype photos. No inferred dimensions, hidden hardware or official CAD.</text>
+ <text x="35" y="626">Photo-based exterior shapes. Recessed lower mouths shown as modeled for the game; internal function unverified.</text>
 </g>
 </svg>

@@ -54,3 +54,48 @@ test('Garage preview owns both moving panels, and closing restores the original 
     assert.equal(car.getObjectByName('Roadster exposed door openings'),undefined);
   } finally {preview.dispose();}
 });
+
+test('the upper shutline marks the exact door cut: two side glass leaves and a fixed centre spine', async()=>{
+ const {makeRoadsterUpperShutLine}=await import('../src/roadster-upper-shutline.ts');
+ const car=makeCar(CAR_STYLES.roadster), glass=car.children.find(m=>m.geometry===CAR_STYLES.roadster.cabin);
+ const {shell,left,right}=partitionRoadsterDoor(glass.geometry,new Three.Matrix4(),true);
+ const line=makeRoadsterUpperShutLine(glass);
+ assert.ok(line?.getAttribute('position').count>15);
+ const hits=(geometry,x,y,z)=>new Three.Raycaster(point(x,y,z),point(0,-1,0)).intersectObject(new Three.Mesh(geometry,new Three.MeshBasicMaterial({side:Three.DoubleSide})));
+ assert.ok(hits(shell,0,3,0).length,'the centre canopy does not lift');
+ assert.ok(hits(right,.65,3,0).length&&hits(left,-.65,3,0).length,'the roof-side glazing moves with both leaves');
+ const attr=line.getAttribute('position');
+ for(let i=0;i<attr.count;i++){
+  const x=Math.abs(attr.getX(i)), y=attr.getY(i)-.0038, z=attr.getZ(i);
+  assert.ok(Math.min(Math.abs(x-.44),Math.abs(z+.86-.53*(y-.36)),Math.abs(.94-z-.15*(y-.36)))<.007,'closed accent must trace the released panel boundary');
+ }
+});
+
+for(const suffix of ['','-low'])test(`authored ${suffix?'Low':'High'} keeps the fixed roof and reconnects its door border`,async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const {parseGlb}=await import('../scripts/assets/check-glb.mjs');
+ const {createRoadsterDoorPreview}=await import('../src/roadster-doors.ts');
+ const {createRoadsterRoofFrame}=await import('../src/roadster-roof-frame.ts');
+ const {createRoadsterSideDetails}=await import('../src/roadster-side-details.ts');
+ const glb=await readFile(new URL(`../public/models/roadster2/roadster2${suffix}.glb`,import.meta.url));
+ const {scene}=await parseGlb(glb);
+ const glass=scene.getObjectByName('glass_canopy'), body=scene.getObjectByName('body');
+ const root=glass.parent;
+ assert.equal(body.parent,root);
+ const frame=createRoadsterRoofFrame(glass,body.material);
+ const detail=createRoadsterSideDetails(body,false,glass);
+ root.add(frame,detail);
+ const preview=createRoadsterDoorPreview(),orig=[body,glass,frame].map(m=>m.geometry);
+ try{
+  preview.update(root,[body,glass,frame],1);
+  const open=root.getObjectByName('Roadster right dihedral door');
+  assert.equal(open.children.length,3);
+  assert.ok(open.children.every(m=>m.geometry.attributes.position.count>9));
+  assert.ok(frame.geometry.attributes.position.count>25,'the front A-pillar and fixed frame stay on the car');
+  assert.ok(glass.geometry.attributes.position.count>25,'central glass does not disappear');
+  assert.equal(detail.visible,false);
+  preview.update(root,[],0);
+  assert.deepEqual([body,glass,frame].map(m=>m.geometry),orig);
+  assert.equal(detail.visible,true);
+ }finally{preview.dispose();}
+});

@@ -11,7 +11,7 @@ import { garageFramedDistance } from './garage-camera.ts';
 import type { PaintPreset } from './appearance.ts';
 import { createGaragePaintSweep } from './garage-paint-shader.ts';
 import { applyCarReflections } from './car-reflections.ts';
-import { createRoadsterDoorPreview, stepDoorTravel } from './roadster-doors.ts';
+import { createGtDoorPreview, createRoadsterDoorPreview, stepDoorTravel } from './roadster-doors.ts';
 import { previewTierInputs } from './garage-preview-tier.ts';
 
 /** Garage/Studio sun (bright) and moon (dim) lighting: a pre-tone-mapping gain on the whole preview. */
@@ -27,7 +27,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   scene.environment = environment;
   scene.environmentIntensity = 0.5; // stage only; the car reflects its own softened map (car-reflections.ts)
 
-  const car = makeCar(CAR_STYLES.roadster);
+  const car = makeCar(CAR_STYLES.roadster, undefined, true);
   // Dedicated Garage finish; never change shared racing/traffic materials.
   const oldPaint = car.userData.body.material as THREE.MeshStandardMaterial;
   const finish = new THREE.MeshPhysicalMaterial({
@@ -74,8 +74,9 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   let renderedYaw: number | undefined;
   // Airbrake travel 0..1 eased toward the Studio toggle; the same open/close times as racing.
   let wingTilt = 0;
-  const doorPreview = createRoadsterDoorPreview();
-  const fallbackDoors = [car.userData.body, car.children.find(o => o instanceof THREE.Mesh && o.geometry===CAR_STYLES.roadster.cabin)] as THREE.Mesh[];
+  const doorPreview = createRoadsterDoorPreview(), gtDoorPreview = createGtDoorPreview();
+  let lastDoorModel:THREE.Object3D=car, previousGt=false;
+  const fallbackDoors = [car.userData.body, car.getObjectByName('glass_canopy'), car.getObjectByName('Roadster painted canopy frame')] as THREE.Mesh[];
   let doorTravel=0, effectsVisible=true, displayedEffects=true;
   const platform = new THREE.Mesh(
     new THREE.CylinderGeometry(5.65, 5.65, 0.18, 64),
@@ -145,11 +146,18 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     car.rotation.z = flying && !reducedMotion ? Math.sin(time * .9) * .035 : 0;
     poseCar(flying, wingTilt);
     const dressed = car.children.find(o => o.userData.garageModel);
-    const r2 = !dressed || dressed.userData.garageModel==='roadster2';
-    doorTravel = stepDoorTravel(doorTravel, r2 && !showroom && !flying && state.doorsOpen===true, dt, reducedMotion || flying || !r2 || showroom);
-    const doorMeshes = doorTravel===0 ? [] : dressed ? ['body','glass_canopy','rocker_l','rocker_r'].map(n=>dressed.getObjectByName(n))
+    const model=dressed??car;
+    const isGt=dressed?.userData.garageModel==='crimson-gt';
+    if(model!==lastDoorModel) {
+      (previousGt?gtDoorPreview:doorPreview).update(lastDoorModel,[],0);
+      doorTravel=0;lastDoorModel=model;previousGt=isGt;
+    }
+    const supported=state.doorCar==='crimson-gt' ? isGt : (!dressed || dressed.userData.garageModel==='roadster2');
+    doorTravel=stepDoorTravel(doorTravel,supported&&!showroom&&!flying&&state.doorsOpen===true,dt,reducedMotion||flying||!supported||showroom);
+    const names=isGt?['body','glass_canopy','side_intake_l','side_intake_r']:['body','glass_canopy','rocker_l','rocker_r','Roadster painted canopy frame'];
+    const doorMeshes=doorTravel===0 ? [] : dressed ? names.map(n=>dressed.getObjectByName(n))
       .filter((m):m is THREE.Mesh=>m instanceof THREE.Mesh) : fallbackDoors.filter(Boolean);
-    doorPreview.update(dressed ?? car,doorMeshes,doorTravel);
+    (isGt?gtDoorPreview:doorPreview).update(model,doorMeshes,doorTravel);
     const nextEffects=effectsVisible && doorTravel===0;
     if(nextEffects!==displayedEffects){aero.setVisible(nextEffects);displayedEffects=nextEffects;}
     previewDriver.altitude = flying ? 2 : 0;
@@ -157,8 +165,8 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     previewDriver.boosting = sprint.boost;
     previewDriver.nitroTime = sprint.nitro ? 1 : 0;
     look.copy(flying ? flightCenter : carCenter);
-    look.y += hover + .35*doorTravel;
-    const opened = doorTravel>0 ? { x:carHalf.x+.78*doorTravel, y:carHalf.y+.63*doorTravel,z:carHalf.z } : carHalf;
+    look.y += hover + (isGt?.05:.35)*doorTravel;
+    const opened = doorTravel>0 ? { x:carHalf.x+(isGt?1.28:.78)*doorTravel, y:carHalf.y+(isGt?.06:.63)*doorTravel,z:carHalf.z } : carHalf;
     const distance = garageFramedDistance(camera.aspect, state.zoom, flying ? flightHalf : opened, yaw, state.pitch);
     // Zoomed-out views (up to ~44 m, top view) keep the car and trail clear of the fog.
     fog.near = Math.max(24, distance + 8);
@@ -233,7 +241,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   }
 
   function dispose() {
-    doorPreview.dispose();
+    doorPreview.dispose();gtDoorPreview.dispose();
     // Aero geometry is per-stage, unlike globally shared car-model geometry.
     const released = new Set<THREE.BufferGeometry>();
     const releaseVfx = (geometry: THREE.BufferGeometry) => {

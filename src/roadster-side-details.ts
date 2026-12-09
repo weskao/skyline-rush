@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { makeRoadsterUpperShutLine } from './roadster-upper-shutline.ts';
 import fit from '../assets-src/roadster2/door-fit.json' with { type: 'json' };
 
 type SidePoint = readonly [y: number, z: number];
@@ -10,8 +11,8 @@ interface Edge {
 }
 const frontZ = (y: number) => fit.frontZ + fit.frontSlope * (y - fit.sillY);
 const rearZ = (y: number) => fit.rearZ - fit.rearSlope * (y - fit.sillY);
-const frontY = [.413,.49,.60,.71,.81,.856];
-const rearY = [.420,.50,.61,.72,.81,.878];
+const frontY = [.36,.46,.60,.71,.81,.894];
+const rearY = [.36,.46,.61,.72,.81,.908];
 
 // Narrow shut lines sit around the aperture, not across the painted door panel.
 // Raised-door studio photos show the front cut and the dark relief along the sill;
@@ -19,12 +20,11 @@ const rearY = [.420,.50,.61,.72,.81,.878];
 const edges: readonly Edge[] = [
   { points: frontY.map(y=>[y,frontZ(y)]), width: .007, first:'#30363c', second:'#626b72' },
   { points: rearY.map(y=>[y,rearZ(y)]), width: .006, first:'#4a5259', second:'#282e33' },
-  { points: [[.413,frontZ(.413)], [.412,-.60], [.414,-.22], [.415,.19], [.417,.57], [.42,rearZ(.42)]], width:.006, first:'#373d42', second:'#262c30' },
-  { points: [[.856,frontZ(.856)], [.858,-.34], [.858,-.12], [.864,.16], [.872,.47], [.878,rearZ(.878)]], width:.004, first:'#434b52', second:'#727b82' },
+  { points: [-.86,-.60,-.22,.19,.57,.94].map(z=>[fit.sillY,z]), width:.006, first:'#373d42', second:'#262c30' },
   { points: [[.380,-.82], [.381,-.64], [.384,-.37], [.391,-.07], [.398,.28], [.409,.68], [.414,.88]], width:.014, first:'#10171c', second:'#38434b' },
 ];
 const material = new THREE.MeshStandardMaterial({
-  name: 'Roadster seated shut-line material', vertexColors:true, metalness:.16, roughness:.60,
+  name: 'Roadster seated shut-line material', side:THREE.DoubleSide, vertexColors:true, metalness:.16, roughness:.60,
 });
 const probeMaterial = new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
 const seat = .0011;
@@ -33,14 +33,15 @@ const cache = new WeakMap<THREE.BufferGeometry, Map<string,THREE.BufferGeometry>
 /** Build paired surface-seated detail ribbons in the body's parent coordinates.
  *  Attach directly next to body, not to body itself (authored body meshes may be dequantized by local TRS).
  */
-export function createRoadsterSideDetails(body:THREE.Mesh): THREE.Group {
+export function createRoadsterSideDetails(body:THREE.Mesh, compact=false, glass?:THREE.Mesh): THREE.Group {
   if(body.matrixAutoUpdate)body.updateMatrix();
 
   const group = new THREE.Group();
   group.name = 'Roadster side details';
   const transforms=cache.get(body.geometry) ?? new Map<string,THREE.BufferGeometry>();
   cache.set(body.geometry,transforms);
-  const key=body.matrix.elements.join(',');
+  const eye=glass?.geometry.uuid??'';
+  const key=body.matrix.elements.join(',')+String(compact)+eye;
   const existing=transforms.get(key);
   if(existing){const mesh=new THREE.Mesh(existing,material);mesh.name='Roadster paired door shut lines and rocker relief';group.add(mesh);return group;}
   const section = new THREE.Mesh(body.geometry,probeMaterial);
@@ -82,13 +83,13 @@ export function createRoadsterSideDetails(body:THREE.Mesh): THREE.Group {
           const u=a[axis],v=b[axis];
           const x=u.x+(v.x-u.x)*t,y=u.y+(v.y-u.y)*t,z=u.z+(v.z-u.z)*t;
           const hit=project(y,z);
-          return !hit||Math.abs(hit.x-x)>.00085;
+          return !hit||Math.abs(hit.x-x)> (compact ? .003 : .00085);
         };
         const centreBends=(u:THREE.Vector3,v:THREE.Vector3,w:THREE.Vector3)=>{
           const hit=project((u.y+v.y+w.y)/3,(u.z+v.z+w.z)/3);
           return !hit||Math.abs(hit.x-(u.x+v.x+w.x)/3)>.0035;
         };
-        if(depth<7 && ([.25,.5,.75].some(t=>bends(0,t)||bends(1,t))
+        if(depth<(compact?3:4) && ([.25,.5,.75].some(t=>bends(0,t)||bends(1,t))
           ||centreBends(a[0],b[0],b[1])||centreBends(a[0],b[1],a[1]))){
           bridge(a,middle,depth+1);bridge(middle,b,depth+1);
         }else emit(b);
@@ -107,6 +108,15 @@ export function createRoadsterSideDetails(body:THREE.Mesh): THREE.Group {
         else emit(next);
         last=next;
       }
+    }
+  }
+  const upper=glass&&makeRoadsterUpperShutLine(glass);
+  if(upper){
+    const uv=upper.attributes.position, colors=upper.attributes.color;
+    for(let i=0;i<uv.count;i++){
+      indices.push(vertices.length/3);
+      vertices.push(uv.getX(i),uv.getY(i),uv.getZ(i));
+      shades.push(colors.getX(i),colors.getY(i),colors.getZ(i));
     }
   }
   if(!indices.length)return group;

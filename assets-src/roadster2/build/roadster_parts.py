@@ -143,7 +143,7 @@ def rear_parts():
     """Photos 01/02/04/06/13, top to bottom on the tail face:
     stowed wing blade = full-width ducktail (built with the wing) | recessed black light band, one thin red bar |
     white bar | clean white scoop with no plate | carbon shelf | carbon port bar carrying the four
-    bronze nozzles | four deep fan cells between carbon webs, over the diffuser floor | carbon corner pods whose top
+    bronze nozzles | four deep jet outlet cells between carbon webs, over the diffuser floor | carbon corner pods whose top
     edge climbs diagonally to the white bar, a red marker on each side."""
     hx, y0, y1, zb = RECESS
     band = _xy_prism([(-.95, 1.022), (.95, 1.022), (.90, .905), (-.90, .905)], ZR - .002, ZR + .004)
@@ -156,22 +156,19 @@ def rear_parts():
     back = _xy_prism([(-hx, y1), (hx, y1), (hx, y0), (-hx, y0)], zb - .01, zb + .004)
     cap = [(.86, .725), (.97, .862), (1.04, .86), (1.05, .65), (1.03, .40), (.95, .30), (.86, .30)]
     caps = merge(*[_xy_prism([(s * x, y) for x, y in (cap if s > 0 else cap[::-1])], ZR - .002, ZR + .004) for s in (-1, 1)])
-    # Ducted fans deep in each cell (photo 01): shroud ring, five blades, hub.
-    shrouds, blades = [], []
+    # Hollow cosmetic outlet in each lower cell; the separate back wall darkens the throat.
+    # This is not the upper animated rear port row or the underbody lift rig.
+    lower_outlets = []
     for x in (-.645, -.215, .215, .645):
-        c0 = (x, .36, zb + .004)
-        shrouds.append(cylinder(c0, (x, .36, zb + .07), .175, .175, 24, cap=False))
-        blades.append(cylinder(c0, (x, .36, zb + .06), .05, .05, 12))
-        for k in range(5):
-            a = 2 * math.pi * k / 5
-            u, v = math.cos(a), math.sin(a)
-            blades.append(extrude([(x + u * .05 - v * .03, .36 + v * .05 + u * .03, zb + .02),
-                                   (x + u * .17 - v * .045, .36 + v * .17 + u * .045, zb + .02),
-                                   (x + u * .17 + v * .02, .36 + v * .17 - u * .02, zb + .045),
-                                   (x + u * .05 + v * .02, .36 + v * .05 - u * .02, zb + .045)], (0, 0, .006)))
+        n = 10
+        rings = [(x + rx * math.cos(2 * math.pi * k / n), .36 + ry * math.sin(2 * math.pi * k / n), z)
+                 for rx, ry, z in ((.135, .101, zb + .105), (.086, .064, zb + .022))
+                 for k in range(n)]
+        faces = [(k, (k + 1) % n, (k + 1) % n + n, k + n) for k in range(n)]
+        lower_outlets.append((rings, faces))
     paint = plate_free_tail_panels()
-    carbon = merge(shelf, port_bar, *webs, floor, caps, *shrouds)
-    trim = merge(band, back, *blades)   # near-black fans: the photos' cells read dark
+    carbon = merge(shelf, port_bar, *webs, floor, caps, *lower_outlets)
+    trim = merge(band, back)
     return paint, light, trim, carbon
 
 

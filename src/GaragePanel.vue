@@ -19,6 +19,7 @@ import { wave3DemoExperience } from '#wave3-demo-race';
 import Wave3DemoEntry from '#wave3-demo-ui';
 import GarageArtworkImage from './GarageArtworkImage.vue';
 import GarageLightingToggle from './GarageLightingToggle.vue';
+import GarageDoorToggle from './GarageDoorToggle.vue';
 import GarageEffectsToggle from './GarageEffectsToggle.vue';
 import GarageSkinCatalog from '#garage-skin-ui';
 import { GARAGE_RELEASE_MODE } from '#garage-release-config';
@@ -172,11 +173,9 @@ const isPreviewingPaint = (id: string): boolean =>
             <button type="button" id="garage-wing" role="switch" :aria-checked="garageStudioView.wing">
               <CollectibleIcon name="wing" />{{ copy.wing }}<span class="garage-switch-track" aria-hidden="true"></span>
             </button>
-            <button v-show="garageStudioView.page === 'studio' && shownCar === 'roadster'" id="garage-doors"
-              type="button" role="switch" :aria-checked="garageStudioView.doorsOpen" :disabled="garageStudioView.mode === 'flight'"
-              :title="locale === 'zh-TW' ? '地面展示時開關蝶翼門' : 'Toggle the dihedral doors in ground preview'">
-              {{ locale === 'zh-TW' ? '車門' : 'Doors' }}<span class="garage-switch-track" aria-hidden="true"></span>
-            </button>
+            <GarageDoorToggle
+              :locale="locale" :open="garageStudioView.doorsOpen" :disabled="garageStudioView.mode === 'flight'"
+              :variant="shownCar === 'crimson-gt' ? 'crimson-gt' : 'roadster'" />
             <GarageLightingToggle :locale="locale" />
           </div>
         </div>

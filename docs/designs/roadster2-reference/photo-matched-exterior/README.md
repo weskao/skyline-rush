@@ -4,7 +4,7 @@
 
 | 細節 | 底圖 | 可讀結論 |
 | --- | --- | --- |
-| [車尾、輪圈放大 PNG](01-rear-four-ports-and-wheel.png) · [SVG](01-rear-four-ports-and-wheel.svg) | [Tesla 發布的停車車尾照片](https://cdn.evxl.co/wp-content/uploads/2026/10/tesla-roadster-rear-fans-diffuser-lakebed.webp) · [前輪近拍](https://cdn.evxl.co/wp-content/uploads/2026/10/tesla-roadster-front-wheel-pirelli-trofeo-rs.webp) | 上排是四個金屬唇噴口；下排是四格暗色風道；六支石墨主輻條覆在後退的銀灰面前。 |
+| [車尾、輪圈放大 PNG](01-rear-four-ports-and-wheel.png) · [SVG](01-rear-four-ports-and-wheel.svg) | [Tesla 發布的停車車尾照片](https://cdn.evxl.co/wp-content/uploads/2026/10/tesla-roadster-rear-fans-diffuser-lakebed.webp) · [前輪近拍](https://cdn.evxl.co/wp-content/uploads/2026/10/tesla-roadster-front-wheel-pirelli-trofeo-rs.webp) | 上排是四個金屬唇噴口；下排有四格暗色凹口；六支石墨主輻條覆在後退的銀灰面前。 |
 | [車頭、座艙與側線 PNG](02-nose-side-and-canopy.png) · [SVG](02-nose-side-and-canopy.svg) | [前側棚拍](https://cdn.evxl.co/wp-content/uploads/2026/10/tesla-roadster-front-three-quarter-studio.webp) · [展車側視](https://cdn.evxl.co/wp-content/uploads/2026/10/tesla-roadster-side-profile-door-up-studio.webp) | 低楔車鼻、窄燈帶、深色座艙、獨立黑側裙、前輪拱後的小黑攝影飾件。右圖是開門展示，不當成閉門正側視。 |
 
 照片為 Tesla 原始發表影像的鏡像；未複製進專案。可再比對 [Tesla 官方 Roadster](https://www.tesla.com/roadster) 與 [Hagerty 訪問 Tesla 車輛工程主管的影片](https://www.youtube.com/watch?v=22rvpUecLts&t=1232s)。
@@ -12,7 +12,7 @@
 ## 已實作
 
 - 一般與低畫質 GLB 都接上 Blender 製作的雙側葉子板攝影飾件及不發光的暗紅嵌件。合併時保留原車殼、既有 Meshopt 資料、KTX2、變形樞紐和原先六輻輪圈；每車增加八個三角面、兩個靜態子網格。
-- 程序模型現在也用六輻、較小的深色輪心及暗銀底盤。下排補上四個獨立的暗色風道葉片／輪心剪影，四格只共用一份幾何及一種材質，不接噴射特效。
+- 程序模型現在也用六輻、較小的深色輪心及暗銀底盤。下排是四個連成單一繪製批次的凹入噴口，內部無葉片及輪轂，不改噴射特效。
 - 一般、低畫質與備援車模使用同一份六輻輪圈剖面。銀合金輪面從輪緣向輪心下沉；輻條掃角、石墨側面、窄高光脊及凹入中心蓋都有深度。四輪各保留原有轉軸，沒有額外輪圈繪製批次。
 - 道路態前方是嵌入深色細縫的白色日行燈，角落頭燈不再常駐點亮。車尾用細紅全寬燈條，保留剎車亮度；不推測未證實的燈罩機構。車牌與字樣完全不在顯示模型內，保留後方平順鈑面。
 - 以珠光高光、較深的暖煙燻玻璃和深緞面側裙，讓低楔車頭、座艙與後肩曲線更清楚。沿用原車殼與碰撞尺幅，不為了表現手繪視角而拉伸車體。
@@ -23,7 +23,7 @@
 - 停駐、滑行及高速但未觸發增壓時，噴嘴外殼不開孔、不伸出。未找到原型的外部閘門或伸縮證據。
 - 遊戲 Boost／NITRO 時尾翼平順抬起，連續觸發之間短暫保持，再回到收合。向後噴流只走上排四個既有位置；模型外殼不跟著移動。
 - 飛行時尾翼另沿短支架上抬，升力效果由原有車底節點播放；落地回到原姿勢。車底效果是遊戲演出，不宣稱是車底硬體的實拍復原。
-- 這輪沒有改車體碰撞、行駛物理、尾翼控制參數、噴嘴座標或車庫操作。
+- 這輪沒有改車體碰撞、行駛物理、尾翼控制參數或噴嘴座標。
 
 ## 重建
 
@@ -42,6 +42,11 @@ promotion 只替換相應的外觀網格，其餘烘焙材質、角色樞紐和�
 
 參考 [Tesla 的原型發表影片](https://www.youtube.com/watch?v=qt5p-_tE8d0) 及 [Tesla 側視展示照片](https://cdn.evxl.co/wp-content/uploads/2026/10/tesla-roadster-side-profile-door-up-studio.webp)。保留從前葉子板經過側鏡／攝影飾件到後肩的低腰線；左右門縫以模型表面的實際射線取樣，不用漂浮貼紙或整條發光線。兩種可用車模都共用同一組左右切線及深淺分層，維持原輪拱、側裙和車身外廓。
 
-在 **車庫 → 檢視 → 車門** 切換左右門。展示模型由既有車殼、深色玻璃與側裙切出獨立門片，先微向外離開門框，再沿前 A 柱與擋風玻璃上緣附近斜向抬起；開門會真的露出門檻和座艙。關閉後回到未切割的外殼、左右帶陰影的門線接回原位。飛行、離開檢視和換車會關門；競賽不建立開門模型，也不改碰撞。減少動態模式直接切換開合，不播放過渡。
+在 **車庫首頁 → 開車門**，或 **車庫 → 檢視 → 車門** 切換左右門。天航 R2 的車色 A 柱與流線頂框包住深色玻璃；門由外殼與外側頂窗構成，關閉時頂窗輪廓以與開啟相同的切緣描出，保留固定擋風玻璃、中央頂脊與後方玻璃。門先微向外、再往上抬，露出門檻與座艙。離開車庫、切換車款或飛行時關門，減少動態模式直接切換。比賽不建立開門模型或改動碰撞。
 
 [可編輯的 Blender 蝶翼門校對檔](../../../../assets-src/roadster2/roadster2-door-review.blend)附開合關鍵影格。原照片未公開精確鉸鏈剖面、門縫尺寸或門內結構；共用擬合值在 `assets-src/roadster2/door-fit.json`，是視覺重建，不是原廠 CAD 或精確實裝尺寸。
+
+
+### 車尾下層四孔
+
+高、低畫質資產與程序備援都以四個凹入式噴嘴口呈現下層通道，移除原本露出的中央輪轂及扇葉。上方四個環形口與遊戲原有升力特效是獨立項目，未改動物理。[Tesla 的原型展示說明](https://www.youtube.com/watch?v=cvKIR-c1SsU)同時提到車底吸力與冷氣體推進；畫面未提供足以確認下層四孔功能的工程細節。遊戲依照片外形與美術需求呈現，並非實車內部構造圖。

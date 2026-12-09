@@ -12,7 +12,7 @@ const bankDark = new THREE.MeshStandardMaterial({ color: '#080b0e', metalness: .
 const edgeCarbon = new THREE.MeshStandardMaterial({ color: '#363b3b', metalness: .38, roughness: .36 });
 // Matte, so the diffuser tunnels and splitter read as dark carbon instead of mirroring the sky.
 const matteCarbon = new THREE.MeshStandardMaterial({ color: '#06080a', metalness: 0, roughness: .92 });
-const rotorSatin = new THREE.MeshStandardMaterial({ color: '#22292d', metalness: .12, roughness: .69 });
+const outletSatin = new THREE.MeshStandardMaterial({ color: '#343940', metalness: .32, roughness: .56 });
 const fenderRed = new THREE.MeshStandardMaterial({ color: '#743239', roughness: .5 });
 
 // `edge` is |x| / span, shared by every sheet of one fascia so stacked layers stay parallel.
@@ -137,25 +137,24 @@ function perforatedRear(width, low, high, radius, frontZ, curvature, tunnels) {
 }
 const lowerValance = perforatedRear(1.04,.30,.735,.076,2.455,.045,true);
 const portBank = perforatedRear(.80,.565,.722,.076,2.478,.03);
-// The lower row is a darker, static visual rotor silhouette, not another exhaust row.
-// One buffer and one material for the four deep insets. No VFX or animation anchors.
-const lowerRotors = (() => {
-  const v=[], indices=[], cy=.418, z=2.403;
-  for(const {position:[cx]} of REAR_PORTS){
-    const at=(r,a)=>[cx+r*Math.cos(a),cy+r*Math.sin(a),z];
-    const hub=v.length/3;
-    v.push(cx,cy,z);
-    for(let i=0;i<10;i++){
-      v.push(...at(.026,i*Math.PI/5));
-      indices.push(hub,hub+i+1,hub+((i+1)%10)+1);
+// Four hollow game exhaust mouths sit inside the diffuser cavities, separate from the
+// upper animated ports. The dark tunnel back is visible through each tapered throat.
+const lowerOutlets = (() => {
+  const vertices = [], indices = [], segments = 10;
+  for (const { position: [cx] } of REAR_PORTS) {
+    const base = vertices.length / 3;
+    for (const [rx, ry, depth] of [[.104,.079,2.425], [.067,.050,2.394]]) {
+      for (let i = 0; i < segments; i++) {
+        const a = i * 2 * Math.PI / segments;
+        vertices.push(cx + rx * Math.cos(a), .418 + ry * Math.sin(a), depth);
+      }
     }
-    for(let i=0;i<5;i++){
-      const a=i*Math.PI*2/5, start=v.length/3;
-      v.push(...at(.020,a-.35),...at(.090,a-.48),...at(.091,a-.05),...at(.024,a+.31));
-      indices.push(start,start+1,start+2,start,start+2,start+3);
+    for (let i = 0; i < segments; i++) {
+      const a = base+i, b = base+(i+1)%segments, c = a+segments, d = b+segments;
+      indices.push(a,b,c,b,d,c);
     }
   }
-  return indexed(v,indices);
+  return indexed(vertices, indices);
 })();
 // Five shared swept fences frame four tunnels, one under each port.
 const rearVaneGeometry = (() => {
@@ -266,7 +265,7 @@ export function addReferenceRear(group, materials, trace) {
   });
 
   add(group,tunnelBack,matteCarbon,'Roadster diffuser tunnel back').position.set(0,.44,2.385);
-  add(group,lowerRotors,rotorSatin,'Roadster lower duct rotor bank');
+  add(group,lowerOutlets,outletSatin,'Roadster recessed lower jet outlets');
   const roof = add(group,tunnelRoof,matteCarbon,'Roadster deep rear diffuser');
   roof.position.set(0,.345,2.185);
   roof.rotation.x = -.227;
