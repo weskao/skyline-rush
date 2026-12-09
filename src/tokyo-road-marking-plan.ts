@@ -1,4 +1,5 @@
 import { TOKYO_CROSSING, TOKYO_SIDE_STREETS } from './tokyo-layout.ts';
+import { TOKYO_SHORTCUT_ARROWS } from './tokyo-shortcut-arrows.ts';
 import { TOKYO_BRANCH_LANE, TOKYO_SHORTCUTS } from './tokyo-shortcuts.ts';
 import { tokyoStreetInfraPlan } from './tokyo-street-infra-plan.ts';
 
@@ -65,11 +66,7 @@ const SHORTCUT_MARKS = [
   row('hatch', elevated.from + 81, -13.5, 2.4, 12, 'shoulder'),
   row('hatch', elevated.to - 190, -13.5, 2.4, 12, 'shoulder'),
   row('straight', elevated.to + 23, TOKYO_BRANCH_LANE, 1.5, 5.4),
-  ...TOKYO_SHORTCUTS.flatMap(branch => [
-    { ...row('straight', branch.to - 117, 0, 1.5, 5.4, 'shortcut'), branch },
-    // The right-turning tip belongs on the open taper, where the decks are close enough to merge.
-    { ...row('merge', branch.to - (branch.id === 'A' ? 56 : 42), 0, 1.65, 5.5, 'shortcut'), branch },
-  ]),
+  ...TOKYO_SHORTCUT_ARROWS,
 ];
 
 const MAIN_MARKS = [...CROSSING_MARKS, ...SPEED_MARKS, ...CYCLE_MARKS, ...BAY_MARKS,

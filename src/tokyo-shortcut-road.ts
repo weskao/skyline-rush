@@ -1,5 +1,6 @@
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, Vector3, type Material } from 'three';
 import type { ClassicRoad } from './classic-road-routes.ts';
+import { TOKYO_SHORTCUT_ARROWS } from './tokyo-shortcut-arrows.ts';
 import { profileRoad } from './track-profile-road.ts';
 import { TOKYO_BRANCH_LANE, TOKYO_SHORTCUTS, tokyoShortcutFrame } from './tokyo-shortcuts.ts';
 
@@ -149,10 +150,12 @@ export function tokyoShortcutMeshes() {
       }
     }
 
-    const sample = (i: number) => tokyoShortcutFrame(branch, branch.from + (branch.to - branch.from) * i / 144);
+    const station = (i: number) => branch.from + (branch.to - branch.from) * i / 144;
+    const sample = (i: number) => tokyoShortcutFrame(branch, station(i));
     const frames = Array.from({ length: 145 }, (_, i) => sample(i));
     const at = (i: number) => frames[i] ?? sample(i);
     const open = frames.map(({ point }) => main.offset!(point.x, point.z, 31) > 20);
+    const arrows = TOKYO_SHORTCUT_ARROWS.filter(mark => mark.branch === branch);
     const near = { station: branch.from };
     for (let i = 1; i <= 144; i++) {
       const previous = frames[i - 1]!, next = frames[i]!;
@@ -173,7 +176,9 @@ export function tokyoShortcutMeshes() {
         ribbon(previous, next, 8.5 * side, 15 * side, .028, verge, -.12);
       }
       if (separated && branch.id === 'B') viaductSegment(mesh, at, i, groundBelow(main, next, near));
-      if (i % 4 < 2) ribbon(previous, next, -.085, .085, .064, concrete);
+      if (i % 4 < 2 && !arrows.some(({ at, length }) => station(i - 1) < at + length / 2 && station(i) > at - length / 2)) {
+        ribbon(previous, next, -.085, .085, .064, concrete);
+      }
     }
     const { vertices, colors, base, trim } = mesh;
     return { id: branch.id, vertices, colors, indices: [...base, ...trim], baseCount: base.length };

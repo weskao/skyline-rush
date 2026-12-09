@@ -91,6 +91,17 @@ for (const shortcut of TOKYO_SHORTCUTS) {
     t.after(() => { geometry.dispose(); material.dispose(); });
     const position = geometry.getAttribute('position');
     assert.ok(new Vector3().fromBufferAttribute(position, 0).distanceTo(point) < 4, 'stencil is drawn on this ramp');
+
+    const { vertices, colors } = tokyoShortcutMeshes().find(mesh => mesh.id === shortcut.id);
+    for (const mark of [straight, arrow]) {
+      const frame = tokyoShortcutFrame(shortcut, mark.at);
+      for (let i = 0; i < vertices.length; i += 12) {
+        if (colors[i] !== .19 || Math.hypot(vertices[i] - vertices[i + 3], vertices[i + 2] - vertices[i + 5]) > .18) continue;
+        const project = j => (vertices[j] - frame.point.x) * frame.forward[0] +
+          (vertices[j + 2] - frame.point.z) * frame.forward[2];
+        assert.ok(project(i + 6) <= -mark.length / 2 || project(i) >= mark.length / 2, 'centre dash stays clear of the arrow');
+      }
+    }
   });
 }
 
