@@ -90,6 +90,15 @@
 
 本機 SwiftShader 高畫質抽驗 12 張圖、每圖四站：48 站的地標都入鏡，每站地標本身增加 1–2 次繪製；地標遮罩未改變車身中心，未報 WebGL 錯誤。這是路段起點附近的代表性鏡位，不是每一處都和原圖使用完全一樣的鏡頭，也不能證明美術完成。另以各圖 TODO 的精修座標重拍重要地標。可透過 `ATLAS_QUALITY=high ATLAS_CAPTURE_DIR=<dir> node scripts/verify-track-atlas-browser.mjs` 重建抽樣圖及各站 JSON。
 
+### 指定里程的固定鏡位
+
+```sh
+ATLAS_FIXED_M=90,3400 ATLAS_QUALITY=high ATLAS_VIEW=landscape \
+  ATLAS_CAPTURE_DIR=.atlas-cosmic node scripts/verify-track-atlas-browser.mjs cosmic
+```
+
+固定模式只取一張賽道的指定主線里程。可在兩個提交用相同畫質、視窗、`ATLAS_SWEEP_LANE_M` 和 `ATLAS_ALTITUDE` 重拍；輸出 PNG 和 `fixed-poses.json`，其中有四輪探測、車身深度及單幀繪製資料。它不操作車輛跑完整賽道，也不能代替飛行捷徑或實機驗收。
+
 ## 軟體 WebGL 繪圖成本抽樣
 
 ```sh

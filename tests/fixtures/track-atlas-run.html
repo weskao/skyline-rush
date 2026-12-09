@@ -274,6 +274,22 @@ window.atlasRun=async (id,station,quality='medium',altitude=0)=>{
   }
   return best??{mounted:false,player:world.inspectShowcase()[0].visible};
 };
+// Drive-free camera comparisons. Physics acceptance still uses the replay.
+window.atlasFixedPose=async(id,metres,quality,lane,altitude)=>{
+  prepareRace(id,quality); race.traffic.length=0; race.rivals.length=0;
+  poseAt(metres,altitude,undefined,lane); world.resetRaceCamera();
+  for (let frame=0;frame<24;frame++) {
+    world.render(race,1/60,race.elapsed+frame/60,{throttle:true,steer:0});
+    if (frame%4===0) await new Promise(resolve=>setTimeout(resolve,28));
+  }
+  const avatar=graph?.children.find(node=>node.userData.body && node.userData.wheels);
+  if (!activeComposer || !avatar) throw Error('No player render at the requested atlas pose');
+  const renderer=activeComposer.renderer;
+  renderer.info.reset();activeComposer.render(0);
+  const load=world.inspectRenderLoad();
+  return {metres,quality,lane,altitude,load,wheels:wheelIntrusions(),
+    depth:measureOpaqueAvatarCoverage(activeComposer,graph,avatar),glError:renderer.getContext().getError()};
+};
 window.atlasRenderBudget=async(id,quality)=>{
   prepareRace(id,quality);
   race.traffic.length=0;

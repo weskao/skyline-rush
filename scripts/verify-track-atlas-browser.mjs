@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { parseAtlasFixedMetres } from './atlas-fixed-poses.mjs';
 import { atlasReentryVisits, finishAtlasReentry } from './atlas-reentry-report.mjs';
 import { TRACK_DETAIL_STATIONS } from '../src/track-detail-look.ts';
 
@@ -32,6 +33,11 @@ const fullCar = process.env.ATLAS_FULL_CAR === '1';
 const sceneryOnly = process.env.ATLAS_SCENERY_ONLY === '1';
 const budget = process.env.ATLAS_RENDER_BUDGET === '1';
 const reentry = process.env.ATLAS_RENDER_REENTRY === '1';
+const fixedMetres = parseAtlasFixedMetres(process.env.ATLAS_FIXED_M);
+if (fixedMetres.length && (driveOnly || spacing || sweepOnly || fullCar || checkGround || maskCar || budget || reentry)) {
+  throw Error('Fixed visual poses cannot be combined with a replay, sweep, or budget');
+}
+if (fixedMetres.length && tracks.length!==1) throw Error('Choose one track for fixed visual poses');
 if (reentry && budget) throw Error('Choose static budgets or re-entry budgets, not both');
 const visits = reentry ? atlasReentryVisits(pick) : [];
 if ((budget || reentry) && (driveOnly || spacing || sweepOnly || fullCar || checkGround || maskCar)) throw Error('Render-budget snapshots cannot be combined with a sweep or replay');
@@ -39,13 +45,13 @@ const lane = Number(process.env.ATLAS_SWEEP_LANE_M ?? 0);
 if (!Number.isInteger(spacing) || spacing < 0 || (spacing > 0 && spacing < 25) || (sweepOnly && !spacing)) throw Error('Invalid atlas sweep spacing');
 if (sceneryOnly && !fullCar) throw Error('Scenery-only filtering needs the full-car depth probe');
 if (fullCar && (!spacing || driveOnly)) throw Error('Full-car depth probe requires a sweep');
-if (!Number.isFinite(lane) || Math.abs(lane)>9 || (lane!==0 && (!spacing || driveOnly))) throw Error('Invalid atlas lane offset');
+if (!Number.isFinite(lane) || Math.abs(lane)>9 || (lane!==0 && ((!spacing && !fixedMetres.length) || driveOnly))) throw Error('Invalid atlas lane offset');
 const quality = process.env.ATLAS_QUALITY ?? 'medium';
 const altitude = Number(process.env.ATLAS_ALTITUDE ?? 0);
 const view = process.env.ATLAS_VIEW ?? 'desktop';
 const viewport = view === 'portrait' ? { width:390,height:844 }
   : view === 'landscape' ? { width:844,height:390 } : { width:640,height:360 };
-if (!['desktop','portrait','landscape'].includes(view) || !['medium','high'].includes(quality) ||
+if (!['desktop','portrait','landscape'].includes(view) || !['medium','high',...(fixedMetres.length?['low']:[])].includes(quality) ||
   !Number.isFinite(altitude) || altitude < 0 || altitude > 12 || (checkGround && (!spacing || altitude !== 0 || driveOnly))) throw Error('Invalid atlas browser scenario');
 if (output) await mkdir(output, { recursive: true });
 // Invalid scenarios must fail without resolving either browser dependency.
@@ -79,6 +85,21 @@ try {
         if (error.name!=='TimeoutError') throw error;
         await page.reload();
         await page.waitForFunction(() => window.atlasReady,{},{timeout:45000});
+      }
+      if (fixedMetres.length) {
+        const poses=[];
+        for (const metres of fixedMetres) {
+          const shot=await page.evaluate(args=>window.atlasFixedPose(...args),[id,metres,quality,lane,altitude]);
+          poses.push(shot);
+          if (output) await page.screenshot({path:join(output,id+'-'+metres+'.png')});
+          if (shot.glError || !shot.depth.expected || shot.wheels.hits.length) process.exitCode=1;
+          console.log(JSON.stringify(shot));
+        }
+        if (output) await writeFile(join(output,'fixed-poses.json'),JSON.stringify({
+          id,viewport,quality,lane,altitude,deviceScaleFactor:software ? softwarePixelRatio : 1,poses,errors,
+        },null,2));
+        if (errors.length) { console.error(errors);process.exitCode=1; }
+        continue;
       }
       if (reentry) {
         for (const visit of visits) {
