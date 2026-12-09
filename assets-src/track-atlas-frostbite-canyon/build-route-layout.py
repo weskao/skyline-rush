@@ -13,5 +13,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("02 · Frozen waterfall", "frostbite-runtime-waterfall.blend"),
         ("03 · Finish basin ice", "frostbite-runtime-basin-ice.blend"),
         ("04 · Ice cliff terraces", "frostbite-runtime-cliff-terraces.blend"),
+        ("05 · Finish buffer markers", "frostbite-runtime-runout-markers.blend"),
     ],
 })

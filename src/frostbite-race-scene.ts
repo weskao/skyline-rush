@@ -282,7 +282,18 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
   const arch = iceArch(graph, ground, 'glacier-gate', 150, 42);
   const crystals = crystalField(graph, ground, seed, graph.groundRoute.map((edgeId, i) =>
     ({ edgeId, from: 30, to: routeLength(graph, edgeId) - 30, side: i % 2 ? 1 : -1 })));
-  const reflectors = edgeReflectors(graph, graph.groundRoute.map(id => ({ id, from: 0, to: routeLength(graph, id) })), ROAD_HALF, 24);
+  const runoutReflectors: THREE.Vector3[]=[];
+  for(let extra=24;extra<=216;extra+=24){
+    const f=frameAt(LENGTH+extra);
+    for(const side of [-1,1]){
+      const p=new THREE.Vector3(f.point.x,f.point.y,f.point.z);
+      p.addScaledVector(new THREE.Vector3(...f.right),side*(ROAD_HALF+1.2));
+      p.addScaledVector(new THREE.Vector3(...f.up),.45);
+      runoutReflectors.push(p);
+    }
+  }
+  const reflectors = edgeReflectors(graph,graph.groundRoute.map(id=>({id,from:0,to:routeLength(graph,id)})),
+    ROAD_HALF,24,runoutReflectors);
   group.add(arch, crystals, reflectors);
   // Rift chasm mist under the span, beside the lower road (sheet inner edge 17 m out, ROAD_HALF is 12).
   const { from, to } = FROSTBITE_SPAN, mist = chasmMist(Array.from({ length: 6 }, (_, i) => {

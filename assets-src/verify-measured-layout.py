@@ -10,7 +10,7 @@ length, parts, meshes, windows = {
     "monsoon-ruins": (12562, 304, 65, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
     "volcanic-crown": (15963, 83, 83, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
     "stormline-megacity": (14458, 1027, 2, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
-    "frostbite-canyon": (13799, 20, 20, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
+    "frostbite-canyon": (13799, 38, 21, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
 }[track]
 bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))
 scene = bpy.context.scene
@@ -37,6 +37,10 @@ if track == "monsoon-ruins":
     assert len(ferns[0].data.polygons) == 10
     assert {obj["chunk_start_m"] for obj in ferns} == set(range(9360, 14000, 240))
 
+if track == "frostbite-canyon":
+    markers = [obj for obj in assets if obj.get("source_file") == "frostbite-runtime-runout-markers.blend"]
+    assert len(markers) == 18 and len({obj.data for obj in markers}) == 1
+    assert {obj["runout_offset_m"] for obj in markers} == set(range(24, 217, 24))
 assert len([obj for obj in scene.objects if obj.get("atlas_kind") == "station"]) == 4
 assert not bpy.data.libraries
 print(f"{track}: {length} m, all 3 shortcuts, {parts} placements/{meshes} reusable meshes")

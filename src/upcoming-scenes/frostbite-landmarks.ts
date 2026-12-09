@@ -161,12 +161,13 @@ export function bridgeStructure(graph: CourseGraph, height: Height, edgeId: stri
 
 /** Low cyan delineators along road edges: night readability without lane paint. */
 /** `halfWidth` overrides the graph width where a race draws its own (narrower) drivable road. */
-export function edgeReflectors(graph: CourseGraph, slices: readonly { id: string; from: number; to: number }[], halfWidth?: number, spacing = 16): THREE.InstancedMesh {
+export function edgeReflectors(graph: CourseGraph, slices: readonly { id: string; from: number; to: number }[], halfWidth?: number, spacing = 16, runout: readonly THREE.Vector3[] = []): THREE.InstancedMesh {
   const spots: THREE.Vector3[] = [];
   for (const slice of slices) {
     const half = halfWidth ?? graph.edges.find(e => e.id === slice.id)!.width / 2;
     for (let s = slice.from; s < slice.to; s += spacing) for (const side of [-1, 1]) spots.push(routeOffset(graph, slice.id, s, side * (half + 1.2), .45));
   }
+  spots.push(...runout);
   const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(.25, .9, .25),
     new THREE.MeshStandardMaterial({ color: '#d8f6ff', emissive: '#3fd8ff', emissiveIntensity: 1.1 }), spots.length);
   spots.forEach((p, i) => { dummy.position.copy(p); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); });
