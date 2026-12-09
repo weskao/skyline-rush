@@ -216,6 +216,10 @@
     &:has(#touch-controls[data-steer-mode="slide"][data-hand="left"]) .telemetry > .speedometer {
       inset-block-end: max(calc(var(--safe-bottom) + 92px), calc(22.5vh + 46px));
     }
+    /* Give the dial more room above the resting cue. Active feedback still follows the thumb. */
+    & #touch-controls[data-steer-mode="slide"][data-hand="left"] .touch-pad[data-idle-hint] :is(.pad-ring, .pad-knob) {
+      translate: 0 3px;
+    }
     &:has(#touch-controls[data-hand="right"]) .telemetry > .speedometer {
       inset-block-end: calc(max(var(--thumb-lift), var(--safe-bottom)) + 132px);
       width: 120px;
