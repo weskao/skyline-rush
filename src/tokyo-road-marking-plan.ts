@@ -58,9 +58,15 @@ const BAY_MARKS = busBays.flatMap(({ at }, i) => [
 
 const elevated = TOKYO_SHORTCUTS[1];
 const SHORTCUT_MARKS = [
-  // B has already moved off the main road at this point; only the shoulder receives the gore paint.
-  row('hatch', elevated.from + 80, -13.68, 1.98, 12, 'shoulder'),
-  row('merge', elevated.to - 232, 0, 1.34, 5.2, 'shortcut'),
+  row('straight', elevated.from - 57, -2.15, 1.5, 5.4),
+  row('straight', elevated.from + 38, -4.1, 1.5, 5.4),
+  // The paved shoulder is exposed here. The gap between the two decks has no shared surface.
+  row('hatch', elevated.from + 81, -13.5, 2.4, 12, 'shoulder'),
+  row('hatch', elevated.to - 190, -13.5, 2.4, 12, 'shoulder'),
+  // Beyond the parapet, counter the stencil's rightward tip to follow the deck into the merge.
+  row('merge', elevated.to - 117, 0, 1.34, 5.2, 'shortcut', .18),
+  row('merge', elevated.to - 61, 0, 1.34, 5.2, 'shortcut', .18),
+  row('straight', elevated.to + 23, -7, 1.5, 5.4),
 ];
 
 const MAIN_MARKS = [...CROSSING_MARKS, ...SPEED_MARKS, ...CYCLE_MARKS, ...BAY_MARKS,
