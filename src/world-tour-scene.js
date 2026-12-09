@@ -2,6 +2,7 @@ import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { c
 import * as THREE from 'three';
 import { RACE_TRACKS } from './game.js';
 import { trackPoint, trackFrame } from './track-paths.ts';
+import { COASTAL_SEA_LEVEL } from './coastal-waterline.ts';
 import { ROAD_UV_METRES, roadRibbon } from './geometry.ts';
 import { createTokyoScenery } from './tokyo-scenery.ts';
 import { createTokyoShortcutRoad } from './tokyo-shortcut-road.ts';
@@ -174,7 +175,7 @@ export function createWorldTourScene(scene,vehicles){
         if (id === 'tokyo' && !endlessActive && !solid && blocksTokyoBranch(item)) continue;
         const prop = tokyoStreamedProp(kit, tokyo?.active ? tokyo : undefined, id, item, level, !endlessActive);
         kit.place(prop,id,item.distance,item.side*item.offset,
-          terrainHeight(id,item.distance,item.side,item.offset));
+          terrainHeight(id,item.distance,item.side,item.offset),!endlessActive);
         chunk.add(prop);
       }
       const earth=kit.terrain(id,index,level==='low',true,tokyo?.active ? level==='medium'?'medium':'high' : null,true,!endlessActive);
@@ -369,7 +370,7 @@ export function createWorldTourScene(scene,vehicles){
         hero.rotateY(-entry.side*Math.PI*.5+(entry.yaw||0));
         hero.scale.setScalar(entry.scale||1);
       }
-      if(water.visible)water.position.set(0,-33-home.y,-450); // Fixed sea level in world coordinates.
+      if(water.visible)water.position.set(0,COASTAL_SEA_LEVEL-home.y,-450); // Fixed sea level in world coordinates.
       }
       // Visibility updates are cheap and still run for every frame.
       for(const hero of heroGroup.children){

@@ -13,6 +13,7 @@ import { terrainHeight } from './world-tour-terrain-profile.js';
 import { setAlpineSlopeMask, styleAlpineGraniteBatch } from './alpine-granite-relief.ts';
 import { styleAlpineTerrain } from './alpine-granite-terrain.ts';
 import { fitCoastalFoundations } from './coastal-foundations.ts';
+import { COASTAL_OUTER_BANK, placeCoastalSpray } from './coastal-waterline.ts';
 import { alpineChuteScenery, alpineRackScenery, fitAlpineHillside } from './alpine-hillside-structures.ts';
 import { createCosmicDockingRail } from './cosmic-docking-rail.ts';
 export { terrainHeight, TERRAIN_VISTAS, ROAD_CHARACTER } from './world-tour-terrain-profile.js';
@@ -323,8 +324,9 @@ export function createSceneryKit() {
     },
   };
   const basis=new THREE.Matrix4(),right=new THREE.Vector3(),up=new THREE.Vector3(),forward=new THREE.Vector3();
-  function place(group, trackId, distance, lateral, rise = 0) {
+  function place(group, trackId, distance, lateral, rise = 0, finiteDetails = true) {
     const f=trackFrame(trackId,distance,true),p=trackPoint(trackId,distance,true);
+    if(finiteDetails&&trackId==='coastal'&&group.name==='sea-spray')return placeCoastalSpray(group,p,f.right,lateral);
     right.fromArray(f.right);up.fromArray(f.up);forward.fromArray(f.forward).negate();
     basis.makeBasis(right,up,forward);
     group.position.set(p.x+f.right[0]*lateral+f.up[0]*rise,
@@ -361,7 +363,7 @@ export function createSceneryKit() {
         const p=trackPoint(trackId,distance,true),frame=trackFrame(trackId,distance,true);
         // Use terrainHeight for props and ground; never derive them independently.
         for(let i=0;i<rings;i++){
-          const lateral=trackId==='alpine'?[16,23,39,72][i]:trackId==='tokyo'?[15,26,55,123][i]:[15,25,48,92][i];
+          const lateral=trackId==='alpine'?[16,23,39,72][i]:trackId==='tokyo'?[15,26,55,123][i]:[15,25,48,COASTAL_OUTER_BANK][i];
           const altitude=terrainHeight(trackId,distance,side,lateral)-(trackId==='tokyo'?.12:0);
           vertices.push(
             p.x+frame.right[0]*lateral*side+frame.up[0]*altitude,

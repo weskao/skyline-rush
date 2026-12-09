@@ -1,5 +1,6 @@
 import { coastalBayRise } from './coastal-sheltered-bay.ts';
 import { coastalHeadlandRise } from './coastal-windward-headland.ts';
+import { COASTAL_OUTER_BANK } from './coastal-waterline.ts';
 
 // Valley openings: the hillside on one side sinks to a meadow so the hero
 // peak (WORLD_THEMES alpine mountain, 6060 m left) is not hidden behind the
@@ -23,7 +24,7 @@ export function terrainHeight(trackId,distance,side,lateral) {
   const noise=Math.sin(distance*.023+side*1.71)*.55+
     Math.cos(distance*.049+side*.8)*.24+
     Math.sin(distance*.011+3.1)*.21;
-  const xs=trackId==='alpine'?[16,23,39,72]:[15,25,48,92];
+  const xs=trackId==='alpine'?[16,23,39,72]:[15,25,48,COASTAL_OUTER_BANK];
   const open=vistaOpening(trackId,distance,side), valley=[-1,-3,-10,-26];
   const ys=trackId==='alpine'
     ?[-1,4+noise*2.2,22+noise*7,65+noise*16].map((h,i)=>h+(valley[i]-h)*open)
