@@ -54,3 +54,16 @@ no runtime download and does not define colliders.
 ```sh
 blender -b -t 2 --python-exit-code 1 --python assets-src/track-atlas-dune-tempest/build-runtime-cut-barriers.py
 ```
+
+## Windward opening cut
+
+`dune-tempest-runtime-dust-front.blend` preserves the 30 existing terrain tiles
+touched by the left shelf with their race coordinates and vertex colors. The
+original runtime terrain owns all 34,560 triangles. There are no new tiles,
+polygons, materials, downloads or road collisions. Raised silhouettes can
+bring an existing tile into view: four of six sample views drew the same
+number of tiles and two drew one additional existing tile.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-runtime-dust-front.py
+```

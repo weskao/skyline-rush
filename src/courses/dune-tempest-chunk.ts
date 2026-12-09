@@ -14,6 +14,29 @@ type Frame = { readonly point: Point; readonly right: Point; readonly up: Point;
   readonly forward: Point; readonly width: number };
 type Sampler = (edgeId: string, localS: number) => Frame;
 
+// Shape storm billboards in their existing point draw. Use view depth to keep
+// large close particles out of the chase camera; no texture or extra uploads.
+function styleDuneDust(material: THREE.PointsMaterial) {
+  const depth = 'varying float duneDustDepth;';
+  material.customProgramCacheKey = () => 'dune-wind-dust-v1';
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\n' + depth)
+      .replace('#include <project_vertex>', '#include <project_vertex>\nduneDustDepth = -mvPosition.z;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\n' + depth)
+      .replace('#include <map_particle_fragment>', `
+        #include <map_particle_fragment>
+        vec2 p = (gl_PointCoord - 0.5) * 2.0;
+        vec2 stretched = vec2(p.x + 0.13 * p.y, 1.34 * p.y);
+        float disk = 1.0 - smoothstep(0.21, 0.98, length(stretched));
+        float nearbyClearance = smoothstep(6.0, 23.0, duneDustDepth);
+        diffuseColor.a *= disk * nearbyClearance;
+      `);
+  };
+}
+
+
 /** Streamed native Three.js map-owned scenery. Caller owns chunk lifetime and passes the
  * shared CourseGraph frame sampler. No second renderer, physics, race or AI engine.
  */
@@ -143,6 +166,7 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
       color: 0xe5bd83, size: 1.35, transparent: true, opacity: .24,
       depthWrite: false, sizeAttenuation: true,
     }));
+    styleDuneDust(dust.material);
     dust.name = 'Dune sandstorm ' + zone.id;
     group.add(dust);
     storms.push({geometry, centres, seeds, rightX:frame.right[0], rightZ:frame.right[2],

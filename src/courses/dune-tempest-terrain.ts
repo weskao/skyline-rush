@@ -3,7 +3,7 @@ import { routeLength, sampleRoute } from '../course-route-frame.ts';
 import { PLAYABLE_COURSE_GRAPH as graph, DUNE_TEMPEST_RUNTIME_METADATA as metadata } from './dune-tempest-runtime-adapter.ts';
 
 const TILE = 192, CELL = 8, REACH = 145, VISIBLE_RANGE = 1200;
-type RoadSample = { x: number; y: number; z: number; halfWidth: number; floor?: number; leeBank: number; basin: number; descent: number };
+type RoadSample = { x: number; y: number; z: number; halfWidth: number; floor?: number; leeBank: number; basin: number; descent: number; front?: readonly [weight:number,rightX:number,rightZ:number] };
 
 function terrainSamples() {
   const roads = new Map<string, RoadSample[]>();
@@ -23,7 +23,7 @@ function terrainSamples() {
     const count = Math.ceil(length / CELL);
     const groundStart = groundStarts.get(edge.id);
     for (let i = 0; i <= count; i++) {
-      const s = length * i / count, { point: [x, y, z] } = sampleRoute(graph, edge.id, s);
+      const s = length * i / count, { point: [x, y, z], right } = sampleRoute(graph, edge.id, s);
       const air = flight && !flight.solidRoadIntervals.some(([from, to]) => s >= from && s <= to);
       const floor = air ? Math.min(baseY - 25 - 42 * Math.sin(Math.PI * s / length) ** 2, y - 40) : undefined;
       const key = `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`;
@@ -34,7 +34,10 @@ function terrainSamples() {
       const basin = THREE.MathUtils.smoothstep(metre, 9861, 10350);
       const descent = THREE.MathUtils.smoothstep(metre, 3186, 3330)
         * (1 - THREE.MathUtils.smoothstep(metre, 4820, 4999));
-      list.push({ x, y, z, halfWidth: edge.width / 2, floor, leeBank, basin, descent });
+      const reveal=groundStart===undefined?0:THREE.MathUtils.smoothstep(metre,230,410)
+        * (1-THREE.MathUtils.smoothstep(metre,2810,3100));
+      list.push({ x, y, z, halfWidth: edge.width / 2, floor, leeBank, basin, descent,
+        front:reveal>0?[reveal,right[0],right[2]]:undefined });
       roads.set(key, list);
       for (let tx = Math.floor((x - REACH) / TILE); tx <= Math.floor((x + REACH) / TILE); tx++) {
         for (let tz = Math.floor((z - REACH) / TILE); tz <= Math.floor((z + REACH) / TILE); tz++) {
@@ -46,9 +49,9 @@ function terrainSamples() {
   return { roads, tiles };
 }
 
-function duneHeight(x: number, z: number, samples: readonly RoadSample[], profile:{ mesa:number; sandstone:number }): number {
+function duneHeight(x: number, z: number, samples: readonly RoadSample[], profile:{ mesa:number; sandstone:number; front:number }): number {
   let edge = Infinity, ceiling = Infinity, roadY = 8;
-  let chasmDistance = Infinity, chasmFloor = 8, leeBank = 0, basin = 0, descent = 0;
+  let chasmDistance = Infinity, chasmFloor = 8, leeBank = 0, basin = 0, descent = 0, front = 0;
   for (const point of samples) {
     const distance = Math.hypot(x - point.x, z - point.z);
     if (point.floor !== undefined) {
@@ -67,6 +70,11 @@ function duneHeight(x: number, z: number, samples: readonly RoadSample[], profil
     }
     if (point.descent > 0 && outside < 142) {
       descent = Math.max(descent, point.descent * (1 - THREE.MathUtils.smoothstep(outside, 118, 142)));
+    }
+    if (point.front && outside < 145 && outside > 18) {
+      const across=(x-point.x)*point.front[1]+(z-point.z)*point.front[2];
+      if(across < -26)front=Math.max(front,point.front[0]
+        * THREE.MathUtils.smoothstep(-across,26,64)*(1-THREE.MathUtils.smoothstep(outside,120,145)));
     }
     if (outside < edge) {
       edge = outside;
@@ -103,7 +111,19 @@ function duneHeight(x: number, z: number, samples: readonly RoadSample[], profil
     shelf = verge*(4+face*(6+38*step));
     profile.sandstone = verge*(.24+face*(.40+.36*step))*(1-cut);
   }
-  return Math.min(ceiling, THREE.MathUtils.lerp(sand + ridge + mesa + shelf, chasmFloor, cut));
+  // Wind opens gaps through a high left shelf while the opposite side stays open.
+  // Use one world function for both sides of every streaming tile join.
+  const shield = front * THREE.MathUtils.smoothstep(edge,34,62);
+  let cliff=0;
+  profile.front=0;
+  if(shield>0){
+    const escarpment=Math.sin((x+.55*z)*.024)+.58*Math.cos((z-.37*x)*.028)+.22*Math.sin((x-z)*.084);
+    const plinth=THREE.MathUtils.smoothstep(escarpment,-.58,-.08);
+    const upper=THREE.MathUtils.smoothstep(escarpment,-.11,.46);
+    cliff=shield*(3+12*plinth+37*upper);
+    profile.front=shield*(.18+.27*plinth+.55*upper)*(1-cut);
+  }
+  return Math.min(ceiling, THREE.MathUtils.lerp(sand + ridge + mesa + shelf + cliff, chasmFloor, cut));
 }
 
 function basinRelief(x: number,z: number,outside: number) {
@@ -129,6 +149,12 @@ function cutSandstoneTone(y:number,x:number,z:number,cover:number) {
   return [1-cover*(.12+.15*layer),1-cover*(.42+.19*layer),1-cover*(.36+.32*gravel)];
 }
 
+function dustFrontTone(y:number,x:number,z:number,cover:number) {
+  const layer = .5+.5*Math.sin(y*.32+x*.0065-z*.0028);
+  const silt = .5+.5*Math.sin(x*.32+z*.17)*Math.cos(z*.22-x*.19);
+  return [1-cover*(.17+.14*layer), 1-cover*(.43+.28*layer), 1-cover*(.37+.34*layer-.12*silt)];
+}
+
 function leeRelief(x: number, z: number): number {
   const slip = (phase: number) => {
     const sweep = phase - Math.floor(phase);
@@ -151,7 +177,7 @@ export function createDuneTerrain() {
   // Both rock and sand use the same GPU material. Untinted tiles all share
   // one white palette buffer rather than allocating a duplicate per tile.
   const untinted = new THREE.Float32BufferAttribute(new Float32Array((segments+1)**2*3).fill(1),3);
-  const profile = { mesa: 0, sandstone: 0 };
+  const profile = { mesa: 0, sandstone: 0, front: 0 };
   for (const key of tiles) {
     const [tx, tz] = key.split(',').map(Number);
     const nearby: RoadSample[] = [];
@@ -162,21 +188,24 @@ export function createDuneTerrain() {
     const geometry = new THREE.PlaneGeometry(TILE, TILE, segments, segments).rotateX(-Math.PI / 2);
     const x = (tx + .5) * TILE, z = (tz + .5) * TILE;
     const position = geometry.getAttribute('position');
-    let colors: Float32Array | undefined;
+    let colors: Float32Array | undefined, dustFrontCut=false;
     for (let i = 0; i < position.count; i++) {
       const tx=x+position.getX(i), tz=z+position.getZ(i);
       const y=duneHeight(tx,tz,nearby,profile);
       position.setY(i,y);
-      if (profile.mesa>4 || profile.sandstone>.01) {
+      if (profile.front>.01)dustFrontCut=true;
+      if (profile.mesa>4 || profile.sandstone>.01 || profile.front>.01) {
         colors ??= new Float32Array(position.count * 3).fill(1);
         colors.set(profile.mesa>4 ? basinRockTone(y,tx,tz,profile.mesa)
-          : cutSandstoneTone(y,tx,tz,profile.sandstone),i*3);
+          : profile.sandstone>.01 ? cutSandstoneTone(y,tx,tz,profile.sandstone)
+            : dustFrontTone(y,tx,tz,profile.front),i*3);
       }
     }
     geometry.setAttribute('color',colors ? new THREE.BufferAttribute(colors,3) : untinted);
     geometry.computeVertexNormals();
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = 'Dune sand terrain';
+    if(dustFrontCut)mesh.userData.dustFrontCut=true;
     mesh.position.set(x, 0, z);
     mesh.receiveShadow = true;
     group.add(mesh);

@@ -4,7 +4,7 @@ import { terrainHeight } from './world-tour-terrain-profile.js';
 // These structural core boxes are authored at ground level. Visual placement
 // may deepen their foundations; the measured collision shapes stay unchanged.
 const FOUNDATION: Readonly<Record<string, number>> = {
-  'stone-wall':0, 'maintenance-hut':0, 'rock-cut':3,
+  'stone-wall':0, 'maintenance-hut':0, 'rock-cut':3, pine:0,
 };
 const slopeHeight = (station: number, side: number, offset: number) =>
   terrainHeight('alpine',station,side,offset) ?? 0;

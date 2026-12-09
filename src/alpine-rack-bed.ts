@@ -8,7 +8,7 @@ const SLEEPER=[1.32,.80,.62], STEEL=[2.70,2.80,3.15], WEB=[1.41,1.65,2.02];
 const TOOTH=[1.91,2.07,2.45];
 type Point = readonly [number,number,number];
 
-function at(s:number,lateral:number,height:number,f=trackFrame('alpine',s,true)):Point {
+export function alpineRackPoint(s:number,lateral:number,height:number,f=trackFrame('alpine',s,true)):Point {
   return [
     f.point.x - f.right[0]*lateral + f.up[0]*height,
     f.point.y - f.right[1]*lateral + f.up[1]*height,
@@ -16,12 +16,12 @@ function at(s:number,lateral:number,height:number,f=trackFrame('alpine',s,true))
   ];
 }
 const land=(s:number,offset:number)=>terrainHeight('alpine',s,-1,offset)??0;
-const height=(s:number)=>land(s,BED_R)+.20;
+export const alpineRackHeight=(s:number)=>land(s,BED_R)+.20;
 export function alpineRackSection(s:number) {
-  const level=height(s);
+  const level=alpineRackHeight(s);
   return [
-    at(s,BED_L,land(s,BED_L)-.18), at(s,BED_L,level-.10),
-    at(s,BED_R,level-.10), at(s,22.65,level+.32), at(s,25.5,level+.32),
+    alpineRackPoint(s,BED_L,land(s,BED_L)-.18), alpineRackPoint(s,BED_L,level-.10),
+    alpineRackPoint(s,BED_R,level-.10), alpineRackPoint(s,22.65,level+.32), alpineRackPoint(s,25.5,level+.32),
   ];
 }
 
@@ -34,7 +34,7 @@ export function appendAlpineRackBed(vertices:number[],triangles:number[],colors:
   const position=(s:number,x:number,y:number)=>{
     let f=frames.get(s);
     if(!f){f=trackFrame('alpine',s,true);frames.set(s,f);}
-    return at(s,x,y,f);
+    return alpineRackPoint(s,x,y,f);
   };
   const quad=(a:Point,b:Point,c:Point,d:Point,c3:number[])=>{
     const ix=vertices.length/3;
@@ -46,7 +46,7 @@ export function appendAlpineRackBed(vertices:number[],triangles:number[],colors:
   for(let s=(Math.floor(from/PITCH)+1)*PITCH;s<to;s+=PITCH)rows.push(s);
   rows.push(to);
   for(let row=1;row<rows.length;row++){
-    const a=rows[row-1],b=rows[row],y=height(a),z=height(b);
+    const a=rows[row-1],b=rows[row],y=alpineRackHeight(a),z=alpineRackHeight(b);
     quad(position(a,BED_L,land(a,BED_L)-.18),
       position(b,BED_L,land(b,BED_L)-.18),
       position(a,BED_L,y-.10),position(b,BED_L,z-.10),ROCK);
@@ -65,11 +65,11 @@ export function appendAlpineRackBed(vertices:number[],triangles:number[],colors:
     }
   };
   ties(low?8:4,2,s=>{
-    const a=s-.39,b=s+.39,y=height(a)+.09,z=height(b)+.09;
+    const a=s-.39,b=s+.39,y=alpineRackHeight(a)+.09,z=alpineRackHeight(b)+.09;
     quad(position(a,21.6,y),position(b,21.6,z),position(a,26.75,y),position(b,26.75,z),SLEEPER);
   });
   if(!low)ties(2,1,s=>{
-    const a=s-.25,b=s+.25,y=height(a)+.35,z=height(b)+.35;
+    const a=s-.25,b=s+.25,y=alpineRackHeight(a)+.35,z=alpineRackHeight(b)+.35;
     quad(position(a,23.90,y),position(b,23.90,z),position(a,24.25,y),position(b,24.25,z),TOOTH);
   });
 }

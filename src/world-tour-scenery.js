@@ -8,6 +8,7 @@ import { trackPoint, trackFrame } from './track-paths.ts';
 import { detailModels } from './world-tour-details.js';
 import { terrainHeight, TERRAIN_VISTAS } from './world-tour-terrain-profile.js';
 import { styleAlpineTerrain } from './alpine-granite-terrain.ts';
+import { ALPINE_RACK_FROM, ALPINE_RACK_TO } from './alpine-rack-bed.ts';
 import { fitCoastalFoundations } from './coastal-foundations.ts';
 import { fitAlpineHillside } from './alpine-hillside-structures.ts';
 import { createCosmicDockingRail } from './cosmic-docking-rail.ts';
@@ -100,6 +101,14 @@ function rawSceneryPlan(trackId, chunk, low, endless) {
     const blend = Math.min(1, (distance - from) / 90, (to - distance) / 90);
     const refined = side === kerb && i < 2 && hash(seed,62) < blend && !isSolidProp(original);
     const kind = refined ? species[Math.floor(hash(seed,74)*species.length)] : type;
+    // The actual rack line is on a continuous bench. Do not scatter the generic
+    // 38 m kit rails as disconnected stubs above it or on the opposite slope.
+    if(trackId==='alpine'&&kind==='rail-track'&&distance>=ALPINE_RACK_FROM&&distance<ALPINE_RACK_TO&&!isSolidProp(original)){
+      const uphill=side<0, building=uphill&&i%2===0;
+      items.push(clearOfRoad({...original,kind:uphill?(building?'maintenance-hut':'signal'):'pine',
+        offset:uphill?Math.max(original.offset,building?42:34):original.offset},PROP_REACH+1));
+      continue;
+    }
     // Replace alternate docking solar stations with recessed utility ports.
     // Keep the same cheap static box/material batches and leave the other side open.
     if(trackId==='cosmic' && refined && kind==='solar-panel' && i===0 && chunk%2===1){

@@ -39,11 +39,13 @@ test('Dune leeward mesas rise outside the finish road using existing continuous 
       }
     }
     assert.ok(mesa>30 && below>30,'late terrain needs both mesa silhouettes and open wind breaks');
-    const early=surfaces.find(({mesh})=>mesh.position.z> -1130);
-    const colors=early.mesh.geometry.getAttribute('color');
-    assert.ok(colors.array.every(x=>x===1),'early terrain stays neutral');
-    const another=surfaces.find(({mesh})=>mesh!==early.mesh && mesh.position.z> -1130);
-    assert.equal(another.mesh.geometry.getAttribute('color'),colors,'all uncolored tiles share one palette buffer');
+    // The reference adds cliffs beside the start, but the sand behind the
+    // start line must stay neutral and share the original uncolored buffer.
+    const unchanged=surfaces.filter(({mesh})=>Math.abs(mesh.position.x)===96&&mesh.position.z===96);
+    assert.equal(unchanged.length,2);
+    const colors=unchanged[0].mesh.geometry.getAttribute('color');
+    assert.ok(colors.array.every(x=>x===1),'the tiles behind the start stay neutral');
+    assert.equal(unchanged[1].mesh.geometry.getAttribute('color'),colors,'all uncolored tiles share one palette buffer');
   }finally{t.dispose();}
 });
 

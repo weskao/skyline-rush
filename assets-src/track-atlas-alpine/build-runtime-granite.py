@@ -1,4 +1,4 @@
-"""Export the granite walls or rack-rail bed from Alpine Rail Pass race meshes."""
+"""Export the granite walls, rack-rail bed, gallery or portals from Alpine Rail Pass race meshes."""
 import json
 import sys
 from pathlib import Path
@@ -6,30 +6,42 @@ from subprocess import run
 import bpy
 
 here=Path(__file__).resolve().parent
-rack="--rack-bed" in sys.argv
+mode=next((name for flag,name in [("--rack-portals","portals"),("--rack-gallery","gallery"),("--rack-bed","rack")]
+           if flag in sys.argv),"granite")
 source="""
 import {createSceneryKit,SCENERY_CHUNK_METRES as step} from './src/world-tour-scenery.js';
 import {ALPINE_RACK_FROM,ALPINE_RACK_TO} from './src/alpine-rack-bed.ts';
-const kit=createSceneryKit(), out=[], rack=process.argv[1]==='rack';
-const from=rack?Math.floor(ALPINE_RACK_FROM/step):1,to=rack?Math.ceil(ALPINE_RACK_TO/step):26;
+import {ALPINE_GALLERY,appendAlpineRackGallery} from './src/alpine-rack-gallery.ts';
+import {ALPINE_RACK_PORTALS,appendAlpineRackPortals} from './src/alpine-rack-portals.ts';
+const kit=createSceneryKit(), out=[], mode=process.argv[1];
+const windows={rack:[ALPINE_RACK_FROM,ALPINE_RACK_TO],gallery:ALPINE_GALLERY,
+  portals:[ALPINE_RACK_PORTALS[0].back,ALPINE_RACK_PORTALS[1].back],granite:[120,3120]};
+const [first,last]=windows[mode];
+const from=Math.floor(first/step),to=Math.ceil(last/step);
+const names={rack:'Rack rail bed',gallery:'Rack rail snow canopy',portals:'Rack rail portal',granite:'Granite retaining walls'};
 for(let chunk=from;chunk<to;chunk++){
   const root=kit.terrain('alpine',chunk,false,true);
   for(const [side,bank] of root.children.entries()){
     const g=bank.geometry, m=bank.material.color.toArray();
-    const cut=g.userData.baseTerrainVertices;
-    if(g.attributes.position.count>cut){
+    const gallery=[], portals=[], total=g.attributes.position.count;
+    if(mode!=='granite'){
+      appendAlpineRackGallery(gallery,[],[],chunk*step,(chunk+1)*step,side?1:-1,false);
+      appendAlpineRackPortals(portals,[],[],chunk*step,(chunk+1)*step,side?1:-1,false);
+    }
+    const portalStart=total-portals.length/3, galleryStart=portalStart-gallery.length/3;
+    const cut=mode==='portals'?portalStart:mode==='gallery'?galleryStart:g.userData.baseTerrainVertices;
+    const limit=mode==='portals'?total:mode==='gallery'?portalStart:galleryStart;
+    if(limit>cut){
       const triangles=[];
       for(let i=0;i<g.index.count;i+=3){
         const face=[g.index.getX(i),g.index.getX(i+1),g.index.getX(i+2)];
-        if(Math.min(...face)<cut){
-          if(Math.max(...face)>=cut)throw Error('Wall face crosses the terrain cut');
-          continue;
-        }
+        if(Math.max(...face)<cut||Math.min(...face)>=limit)continue;
+        if(Math.min(...face)<cut||Math.max(...face)>=limit)throw Error('Runtime face crosses the scenery cut');
         triangles.push(...face.map(v=>v-cut));
       }
-      out.push({sector:rack?'Rack rail bed':'Granite retaining walls',chunk,side,
-        positions:[...g.attributes.position.array.slice(cut*3)],
-        colors:[...g.attributes.color.array.slice(cut*3)].map((component,i)=>component*m[i%3]),triangles});
+      out.push({sector:names[mode],chunk,side,
+        positions:[...g.attributes.position.array.slice(cut*3,limit*3)],
+        colors:[...g.attributes.color.array.slice(cut*3,limit*3)].map((component,i)=>component*m[i%3]),triangles});
     }
     g.dispose();
   }
@@ -37,7 +49,7 @@ for(let chunk=from;chunk<to;chunk++){
 kit.dispose();
 console.log(JSON.stringify(out));
 """
-banks=json.loads(run(['node','--input-type=module','-e',source,'rack' if rack else 'granite'],cwd=here.parent.parent,
+banks=json.loads(run(['node','--input-type=module','-e',source,mode],cwd=here.parent.parent,
                      text=True,capture_output=True,check=True).stdout)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
@@ -79,8 +91,10 @@ for bank in banks:
     triangles+=len(faces)
 
 scene.unit_settings.system='METRIC'
-scene['runtime_source']='src/alpine-rack-bed.ts' if rack else 'src/world-tour-scenery.js'
+scene['runtime_source']={'rack':'src/alpine-rack-bed.ts','gallery':'src/alpine-rack-gallery.ts',
+                         'portals':'src/alpine-rack-portals.ts','granite':'src/alpine-granite-terrain.ts'}[mode]
 bpy.context.preferences.filepaths.save_version=0
-file='alpine-runtime-rack-bed.blend' if rack else 'alpine-runtime-granite.blend'
+file={'rack':'alpine-runtime-rack-bed.blend','gallery':'alpine-runtime-rack-gallery.blend',
+      'portals':'alpine-runtime-rack-portals.blend','granite':'alpine-runtime-granite.blend'}[mode]
 bpy.ops.wm.save_as_mainfile(filepath=str(here/file),compress=True)
 print(f'{len(banks)} terrain sections, {vertices} runtime vertices and {triangles} triangles')
