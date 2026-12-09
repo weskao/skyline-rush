@@ -69,7 +69,8 @@ for (const shortcut of TOKYO_SHORTCUTS) {
     const markings = tokyoRoadMarkingPlan(shortcut.to - 180, shortcut.to);
     const straight = markings.find(mark => mark.area === 'shortcut' && mark.cell === 'straight');
     const arrows = markings.filter(mark => mark.cell === 'merge');
-    assert.equal(arrows.length, 1, 'only the open taper directs traffic into the next lane');
+    assert.equal(arrows.length, 2, 'both branch lanes rejoin rightward at the open taper');
+    assert.deepEqual(arrows.map(mark => mark.at), [arrows[0].at, arrows[0].at]);
     const [arrow] = arrows;
     assert.ok(straight && arrow.at - straight.at >= 30, 'drivers stay in lane until the taper');
     assert.equal(arrow.area, 'shortcut');

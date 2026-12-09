@@ -8,6 +8,7 @@ const LINES = [-11.55, -5.4, 0, 5.4, 11.55] as const;
 export const TOKYO_LANE_CENTRES = {
   outerLeft: (LINES[0] + LINES[1]) / 2,
   innerLeft: (LINES[1] + LINES[2]) / 2,
+  innerRight: (LINES[2] + LINES[3]) / 2,
   outerRight: (LINES[3] + LINES[4]) / 2,
 };
 const CROSSING_APPROACH = TOKYO_CROSSING - 42;

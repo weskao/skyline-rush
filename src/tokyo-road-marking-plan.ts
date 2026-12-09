@@ -24,11 +24,15 @@ function row(cell: Cell, at: number, lateral: number, width: number, length: num
   return { cell, at, lateral, width, length, yaw, area };
 }
 
+const throughLanes = [TOKYO_LANE_CENTRES.innerLeft, TOKYO_LANE_CENTRES.innerRight, TOKYO_LANE_CENTRES.outerRight];
+const allLanes = [TOKYO_LANE_CENTRES.outerLeft, ...throughLanes];
+const straightRow = (at: number, lanes: number[], width = 1.5, length = 5.4) =>
+  lanes.map(lateral => row('straight', at, lateral, width, length));
+
 const CROSSING_MARKS = [
   row('diamond', TOKYO_CROSSING - 63, -2.7, 1.30, 3.2),
   row('diamond', TOKYO_CROSSING - 46, -2.7, 1.30, 3.2),
-  row('straight', TOKYO_CROSSING - 28, TOKYO_LANE_CENTRES.outerRight, 1.2, 4.4),
-  row('straight', TOKYO_CROSSING - 28, TOKYO_LANE_CENTRES.outerLeft, 1.2, 4.4),
+  ...straightRow(TOKYO_CROSSING - 28, allLanes, 1.2, 4.4),
   row('solid', TOKYO_CROSSING - 19.6, 0, 21.1, .36),
 ];
 
@@ -61,12 +65,15 @@ const BAY_MARKS = busBays.flatMap(({ at }, i) => [
 
 const elevated = TOKYO_SHORTCUTS[1];
 const SHORTCUT_MARKS = [
-  row('straight', elevated.from - 57, TOKYO_LANE_CENTRES.innerLeft, 1.5, 5.4),
-  row('straight', elevated.from + 38, TOKYO_LANE_CENTRES.innerLeft, 1.5, 5.4),
+  ...TOKYO_SHORTCUTS.flatMap(branch => [
+    // The leftmost lane can take the branch; only unambiguous through lanes are marked before the split.
+    ...straightRow(branch.from - 57, throughLanes),
+    ...straightRow(branch.from + 38, throughLanes),
+    ...straightRow(branch.to + 23, allLanes),
+  ]),
   // The paved shoulder is exposed here. The gap between the two decks has no shared surface.
   row('hatch', elevated.from + 81, -13.5, 2.4, 12, 'shoulder'),
   row('hatch', elevated.to - 190, -13.5, 2.4, 12, 'shoulder'),
-  row('straight', elevated.to + 23, TOKYO_LANE_CENTRES.outerLeft, 1.5, 5.4),
   ...TOKYO_SHORTCUT_ARROWS,
 ];
 

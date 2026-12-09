@@ -136,6 +136,13 @@ the single source, so describe a new target there, not here. Not covered by `mak
   belong in the merging lane before a genuine, traversable merge/taper, point toward
   the receiving lane, and have appropriate advance signs where needed. Never use a
   false merge arrow on a continuous lane or a disconnected/elevated deck.
+- Where parallel lanes share the same permitted movement, paint matching arrows
+  at the same road station in each applicable lane (including both lanes of a
+  one-way branch). Mark only unambiguous through lanes at a fork; a lane that
+  may diverge must not be labelled straight-only. Do not mirror forward arrows
+  onto opposing traffic or repeat arrows on ordinary stretches without a
+  junction, lane choice, or merge. Use the country's actual marking conventions
+  and keep road geometry and gameplay unchanged.
 - Preserve the normal lane-divider cadence; never erase a divider merely to hide
   an incorrectly centred arrow, or hard-code a screen-space offset. Share lane
   boundaries between the paint and marking planner; do not change collision,

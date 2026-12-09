@@ -55,22 +55,34 @@ test('decorative guidance stays in its proper district and out of Hyperdrive, ap
 
 test('every direction arrow is centred in its own painted traffic lane across the entire Tokyo route', () => {
   const arrows = plan().filter(mark => ['straight', 'merge', 'turnLeft', 'turnRight'].includes(mark.cell));
-  assert.equal(arrows.length, 11);
+  assert.equal(arrows.length, 34);
   const main = arrows.filter(mark => mark.area === 'road');
   const centres = [-8.475, -2.7, 2.7, 8.475]; // Midpoints between the rendered lane and edge lines.
-  assert.equal(main.length, 5);
+  assert.equal(main.length, 24);
   for (const mark of main) {
     assert.ok(centres.some(centre => Math.abs(mark.lateral - centre) < 1e-6),
       `${mark.cell} at ${mark.at} is not centred in a main-road lane: ${mark.lateral}`);
   }
+  const lanesAt = at => main.filter(mark => mark.at === at && mark.cell === 'straight' && mark.yaw === 0).map(mark => Number(mark.lateral.toFixed(3))).sort((a,b) => a-b);
+  assert.deepEqual(lanesAt(TOKYO_CROSSING - 28), centres, 'all four one-way lanes at the crossing');
   for (const branch of TOKYO_SHORTCUTS) {
+    for (const at of [branch.from - 57, branch.from + 38]) {
+      assert.deepEqual(lanesAt(at), centres.slice(1), 'through lanes only; leftmost lane may take the shortcut');
+    }
+    assert.deepEqual(lanesAt(branch.to + 23), centres, 'all lanes resume straight after the rejoin');
     const ramp = arrows.filter(mark => mark.branch === branch);
-    assert.equal(ramp.length, 2);
+    assert.equal(ramp.length, 4);
+    for (const cell of ['straight', 'merge']) {
+      const pair = ramp.filter(mark => mark.cell === cell);
+      assert.deepEqual(pair.map(mark => mark.lateral).sort((a,b) => a-b), [-2.045, 2.045]);
+      assert.equal(pair[0].at, pair[1].at);
+      assert.equal(pair[0].yaw, pair[1].yaw);
+    }
     for (const mark of ramp) {
-      // Left lane spans centre stripe (0) to the white edge line (-4.09).
-      assert.ok(Math.abs(mark.lateral + 2.045) < 1e-6, `${branch.id} ${mark.cell} must be in the left lane`);
-      assert.ok(mark.lateral + mark.width / 2 < -.085, 'full stencil clears the centre stripe');
-      assert.ok(mark.lateral - mark.width / 2 > -4.01, 'full stencil clears the edge stripe');
+      // Both lanes are bounded by the centre stripe and their respective white edge.
+      assert.ok(Math.abs(Math.abs(mark.lateral) - 2.045) < 1e-6);
+      assert.ok(Math.abs(mark.lateral) - mark.width / 2 > .085, 'full stencil clears the centre stripe');
+      assert.ok(Math.abs(mark.lateral) + mark.width / 2 < 4.01, 'full stencil clears the edge stripe');
     }
   }
   for (const mark of arrows.filter(mark => mark.area === 'side-street')) {
