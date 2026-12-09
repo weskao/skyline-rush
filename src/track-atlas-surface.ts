@@ -1,9 +1,9 @@
 import { Color, Vector4, type MeshStandardMaterial } from 'three';
 import type { VfxQuality } from './vfx-settings.ts';
 
-type Profile = readonly [tint: string, grain: number, edge: number, seam: number, damp: number, paint?: number];
+type Profile = readonly [tint: string, grain: number, edge: number, seam: number, damp: number, paint?: number, tireWear?: number];
 const profiles: Readonly<Record<string, Profile>> = {
-  canyon: ['#ad815a', .15, .23, 0, .01],
+  canyon: ['#ad815a', .15, .23, 0, .01, 0, .32],
   aurora: ['#bddef2', .10, .21, 0, .075],
   taipei: ['#68727a', .14, .07, 0, .025],
   alpine: ['#aebfc7', .12, .22, 0, .03],
@@ -17,6 +17,7 @@ type HookState = {
   pigment: { value: Color };
   style: { value: Vector4 };
   paint: { value: number };
+  wear: { value: number };
   dust: { value: number };
   id: string;
 };
@@ -27,6 +28,7 @@ varying vec2 vAtlasRoadUV;
 uniform vec3 atlasGroundTint;
 uniform vec4 atlasRoadStyle;
 uniform float atlasRoadPaintStrength;
+uniform float atlasRoadTireWear;
 uniform float atlasRoadDustClock;
 float atlasGrain(vec2 cell) {
   return fract(52.9829189 * fract(dot(cell, vec2(.06711056,.00583715))));
@@ -46,6 +48,17 @@ float atlasSeam = max(1.-smoothstep(.008,.015,min(atlasUV.y,1.-atlasUV.y)),
   1.-smoothstep(.008,.016,abs(atlasUV.x-.5)));
 diffuseColor.rgb *= 1. + atlasRoadStyle.x*(atlasFine*.78+atlasCoarse*.45) - atlasRoadStyle.z*atlasSeam;
 diffuseColor.rgb = mix(diffuseColor.rgb,atlasGroundTint,atlasShoulder);
+if (atlasRoadTireWear > 0.) {
+  // A whole number of phases at the 64-repeat rebase keeps the worn tire paths fixed.
+  float atlasWearPhase = vAtlasRoadUV.y * .125;
+  float turn = sin(6.283185*atlasWearPhase);
+  float lateral = abs(atlasUV.x-.5 + .010*turn);
+  float wheelTrack = abs(abs(lateral-.104)-.033);
+  float aa = clamp(fwidth(vAtlasRoadUV.x),.003,.042);
+  float rubber = (1.-smoothstep(.008,.020+aa,wheelTrack))*(1.-smoothstep(.018,.042,aa));
+  float wearDensity = .58 + .19*turn + .13*sin(6.283185*atlasWearPhase*4.+1.7) + .11*atlasCoarse;
+  diffuseColor.rgb *= 1.-atlasRoadTireWear*rubber*wearDensity;
+}
 if (atlasRoadDustClock>=0. && atlasEdge>.005) {
   // Sand ripples slide along the edge in the existing opaque material.
   // Integer periods keep the wrap smooth as the road is rebased.
@@ -85,27 +98,29 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
     live.delete(material);
     return true;
   }
-  const [color, grain, edge, seam, damp, paint = 0] = profile;
+  const [color, grain, edge, seam, damp, paint = 0, tireWear = 0] = profile;
   if (state) {
     state.id = trackId;
     state.pigment.value.set(color);
     state.style.value.set(grain,edge,seam,damp);
     state.paint.value = paint;
+    state.wear.value = tireWear;
     return false; // same GPU program, new map uniforms
   }
   state = {
     id:trackId, original:material.onBeforeCompile, key:material.customProgramCacheKey,
-    pigment:{value:new Color(color)},style:{value:new Vector4(grain,edge,seam,damp)},paint:{value:paint},dust:{value:dust},
+    pigment:{value:new Color(color)},style:{value:new Vector4(grain,edge,seam,damp)},paint:{value:paint},wear:{value:tireWear},dust:{value:dust},
   };
   live.set(material,state);
   const hook = state;
   const key = hook.key.call(material);
-  material.customProgramCacheKey = () => key + '|atlas-asphalt-v3';
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v4';
   material.onBeforeCompile = function(shader,renderer) {
     hook.original.call(this,shader,renderer);
     shader.uniforms.atlasGroundTint = hook.pigment;
     shader.uniforms.atlasRoadStyle = hook.style;
     shader.uniforms.atlasRoadPaintStrength = hook.paint;
+    shader.uniforms.atlasRoadTireWear = hook.wear;
     shader.uniforms.atlasRoadDustClock = hook.dust;
     shader.vertexShader = 'varying vec2 vAtlasRoadUV;\n' + shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvAtlasRoadUV = uv;');
     shader.fragmentShader = roadNoise + shader.fragmentShader.replace('#include <color_fragment>',roadColor)

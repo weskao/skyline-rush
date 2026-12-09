@@ -51,3 +51,26 @@ test('Canyon shoulder dust can drift or freeze in the existing opaque asphalt pr
  assert.equal(mat.onBeforeCompile,original);
  assert.equal(mat.transparent,false);
 });
+
+test('Canyon rubber wear follows finite ribbon UVs without another material or shader variant',()=>{
+ const mat=new MeshStandardMaterial(), original=mat.onBeforeCompile;
+ setAtlasRoadSurface(mat,'canyon','high',0);
+ const s=shader();mat.onBeforeCompile(s,undefined);
+ const wear=s.uniforms.atlasRoadTireWear, version=mat.version, key=mat.customProgramCacheKey();
+ assert.ok(wear.value>=.20 && wear.value<=.40);
+ assert.match(s.fragmentShader,/atlasWearPhase\s*=\s*vAtlasRoadUV.y\s*\*\s*\.125/);
+ assert.match(s.fragmentShader,/fwidth\(vAtlasRoadUV.x\)/);
+ for(const id of ['aurora','alpine','cosmic','dune-weathered-pavement']){
+  assert.equal(setAtlasRoadSurface(mat,id,'high'),false);
+  assert.equal(wear.value,0);
+  assert.equal(mat.customProgramCacheKey(),key);
+  assert.equal(mat.version,version);
+ }
+ setAtlasRoadSurface(mat,'canyon','medium',-1);
+ assert.ok(wear.value>0,'the wear is static, separate from the dust clock');
+ assert.equal(setAtlasRoadSurface(mat,'canyon','low'),true);
+ assert.equal(mat.onBeforeCompile,original);
+ assert.equal(mat.map,null);
+ assert.equal(mat.transparent,false);
+ mat.dispose();
+});
