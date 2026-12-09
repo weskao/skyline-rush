@@ -88,13 +88,16 @@
 追加工作包：[街景細部精修圖板及建模規格](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/model-details/README.md)。以既有雨夜街景、TOK-YATAI-01/02、TOK-IZAKAYA-01 及現有已實作的日本道路設施為基礎，非新增一套平行資產系統。圖板是美術概念參考，尺寸標記及剖切不作為工程測量；日本標線以既有 road-infrastructure 規格為準。
 
 - [x] 產生寫實風格圖板，涵蓋屋台、居酒屋、暖簾、燈籠、街角與道路／人行道，包括多視角、剖面及材質近照；建立檔案索引與建模說明。
-- [ ] 以現有 `assets-src/tokyo-yatai/tokyo-yatai.blend` 及 builder 精修 TOK-YATAI-01 拉麵屋台與 TOK-YATAI-02 關東煮屋台：木框/布棚、車輪/輪軸/支腳、檯面、暖簾與掛桿、燈籠、鍋具、展示罩、木凳；依玩家可見性選擇 mesh、共享材質或法線細節。保留 manifest bounds、LOD、掛點與相容性。
-- [ ] 以 `assets-src/tokyo-shops/tokyo-shops.blend` 及 builder 精修 TOK-IZAKAYA-01 居酒屋：瓦屋檐、木格門窗、牆材、門簾、燈籠、可見室內吧台/瓶架與暖光；檢查正側背面、剖面構造、模型接地及 UV/材質。
+- [x] 以現有 `assets-src/tokyo-yatai/tokyo-yatai.blend` 及 builder 精修 TOK-YATAI-01 拉麵屋台與 TOK-YATAI-02 關東煮屋台：木框/布棚、車輪/輪軸/支腳、檯面、暖簾與掛桿、燈籠、鍋具、展示罩、木凳；依玩家可見性選擇 mesh、共享材質或法線細節。保留 manifest bounds、LOD、掛點與相容性。
+- [x] 以 `assets-src/tokyo-shops/tokyo-shops.blend` 及 builder 精修 TOK-IZAKAYA-01 居酒屋：瓦屋檐、木格門窗、牆材、門簾、燈籠、可見室內吧台/瓶架與暖光；檢查正側背面、剖面構造、模型接地及 UV/材質。
 - [ ] 統一共用紙燈/木格/壁燈/暖簾資產與尺寸變體；燈籠字樣校對（ラーメン、おでん、居酒屋），禁止真實商標和圖板錯字。使用共享 emissive/材質及 LOD，不配置大量個別點光源。
 - [ ] 檢查道路標線及既有實體設施與街景交界：導盲磚連續、路緣／排水溝、護欄終端/錨座、道路反光、商店退縮地；只精修不足，不重做已完成道路系統、不引入錯誤標線或阻塞。
 - [ ] 逐段檢查全 10 km 賽道，在既有可用退縮地、商店區/車站周邊合理分配屋台與居酒屋；住宅區低密度、高架/橋隧等不強制擺放。先比對現有 637 m 左側、791 m 右側及其他 manifest 位置；禁止占用車道、導盲磚及人行通道；碰撞和路線不變。
-- [ ] 重新執行現有 Blender/GLB 匯出、meshopt、資產清冊、尺寸/三角面驗證與現有 shader/LOD/culling 管線；近景可呈現細部、遠景保輪廓，沿用共用 instance、材質與 GPU/cache/釋放流程；不放寬既有 asset 與 runtime 預算。
+- [x] 重新執行現有 Blender/GLB 匯出、meshopt、資產清冊、尺寸/三角面驗證與現有 shader/LOD/culling 管線；近景可呈現細部、遠景保輪廓，沿用共用 instance、材質與 GPU/cache/釋放流程；不放寬既有 asset 與 runtime 預算。
 - [ ] 採 TDD（適用的配置/匯出/掛點、路段淨空、碰撞、LOD fallback 檢查），以原始參考及新增圖板渲染前後對照（日/雨夜、近照、玩家攝影機、中低高畫質）；確認無穿模、浮空、z-fighting、過曝及非必要 draw calls。保留全路段回歸測試、CI、GPU/實機效能與熱量驗收證據，未驗收不得勾選完成。
+
+本批匯出數據、測試範圍、前後對照及剩餘驗收請見[實作與驗證紀錄](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/model-details/review/README.md)。
+
 
 ## 東京夜行 · 街景、細部物件與專屬交通車建模待辦（2026-12-07）
 

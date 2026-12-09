@@ -6,7 +6,9 @@ import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { TOKYO_YATAI_MODEL, TOKYO_STALLS, TOKYO_STALL_FAR } from '../src/tokyo-yatai-manifest.ts';
 import { tokyoYataiPlan } from '../src/tokyo-yatai-plan.ts';
 import { createTokyoYatai } from '../src/tokyo-yatai.ts';
+import { createTokyoYataiSteam } from '../src/tokyo-yatai-steam.ts';
 import { tokyoLampGain } from '../src/world-tour-lighting.ts';
+import { REFLECT_LAYER } from '../src/wet-reflection.ts';
 
 const load = async () => (await parseGlb(readFileSync(new URL(`../public/${TOKYO_YATAI_MODEL.url}`, import.meta.url)))).scene;
 const plan = tokyoYataiPlan();
@@ -94,6 +96,28 @@ test('lamps read their baked corner colours and dim in daylight; plain materials
   layer.detach();
 });
 
+test('oden glazing keeps its GLB alpha while the lantern uses the shared glow and reflection path', async () => {
+  const source = await load();
+  const stall = stalls.find(item => item.node === 'yatai_oden');
+  const layer = createTokyoYatai(() => [stall]);
+  layer.attach(source);
+  layer.show(true);
+  layer.stream(stall.at, 'high', 1);
+  const meshes = instanced(layer).filter(mesh => mesh.visible);
+  const glass = meshes.find(mesh => mesh.name === 'yatai_oden' && mesh.material.name === 'Display glazing');
+  assert.ok(glass, 'the display glazing must draw as a separate primitive');
+  const sourceMesh = source.getObjectsByProperty('isMesh', true).find(mesh => mesh.geometry === glass.geometry);
+  assert.equal(glass.material, sourceMesh.material);
+  assert.ok(glass.material.transparent && glass.material.opacity > 0 && glass.material.opacity < 1);
+  assert.equal(glass.material.depthWrite, false);
+  assert.equal(glass.layers.isEnabled(REFLECT_LAYER), false);
+  const lamp = meshes.find(mesh => mesh.name === 'yatai_oden:lantern' && mesh.material instanceof MeshBasicMaterial);
+  assert.ok(lamp?.material.vertexColors);
+  assert.equal(lamp.layers.isEnabled(REFLECT_LAYER), true);
+  assert.equal(lamp.material.transparent, false);
+  layer.detach();
+});
+
 test('hidden and unattached layers draw nothing; detach is idempotent and empties the root', async () => {
   const empty = createTokyoYatai();
   empty.show(true);
@@ -114,6 +138,18 @@ test('a kit missing a node throws at attach so the loader falls back', async () 
   const layer = createTokyoYatai();
   assert.throws(() => layer.attach(new Group()), /Missing Tokyo yatai model/);
   assert.equal(layer.root.children.length, 0);
+});
+
+test('the two-sided cooking wisps use one transparent pass', () => {
+  const steam = createTokyoYataiSteam(2);
+  steam.add(new Matrix4(), 637, 'yatai_ramen');
+  steam.add(new Matrix4(), 791, 'yatai_oden');
+  steam.update(1);
+  assert.equal(steam.mesh.count, 2);
+  assert.ok(steam.mesh.material.transparent);
+  assert.equal(steam.mesh.material.depthWrite, false);
+  assert.equal(steam.mesh.material.forceSinglePass, true);
+  steam.dispose();
 });
 
 test('the Tokyo layer carries the props: drawn with the kit, hidden without it, gone on detach', async () => {

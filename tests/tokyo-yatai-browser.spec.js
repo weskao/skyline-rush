@@ -57,5 +57,30 @@ test('Tokyo side alleys render the hanging fixtures and steam during a real race
     }
   }
   await page.evaluate(() => cancelAnimationFrame(window.deckPin));
+  await expect(page.locator('#world')).toHaveAttribute('data-tokyo-shops', 'attached');
+  const teardown = await page.evaluate(() => {
+    const { scene } = window.gameScene;
+    const vendors = scene.getObjectByName('Tokyo Afterdark street vendors and props');
+    const shops = scene.getObjectByName('Tokyo shop streets');
+    const steam = vendors.getObjectByName('Tokyo yatai steam');
+    const stall = vendors.getObjectByName('yatai_ramen');
+    const shop = shops.getObjectByName('shop_izakaya');
+    const disposed = [];
+    for (const [name, resource] of [
+      ['stall instance', stall], ['stall geometry', stall.geometry],
+      ['shop instance', shop], ['shop geometry', shop.geometry],
+      ['steam instance', steam], ['steam geometry', steam.geometry], ['steam material', steam.material],
+    ]) resource.addEventListener('dispose', () => disposed.push(name));
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+    const retained = disposed.length === 0 && vendors.children.length > 0 && shops.children.length > 0;
+    window.dispatchEvent(new PageTransitionEvent('pagehide'));
+    return { retained, disposed, remaining: vendors.children.length + shops.children.length };
+  });
+  expect(teardown.retained).toBe(true);
+  expect(teardown.remaining).toBe(0);
+  expect(teardown.disposed.sort()).toEqual([
+    'shop geometry', 'shop instance', 'stall geometry', 'stall instance',
+    'steam geometry', 'steam instance', 'steam material',
+  ]);
   expect(errors).toEqual([]);
 });
