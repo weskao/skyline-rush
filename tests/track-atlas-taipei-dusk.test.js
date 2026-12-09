@@ -65,3 +65,16 @@ test('Taipei gate uses its own soft twilight window without altering another lig
   apply('taipei','track',2070,true);
   assert.equal(weight.value,0);
 });
+
+test('the temple market uses a smooth dusk window with no new preset side effects',()=>{
+  const weight={value:0},light=new Color('#c3c9c5'), neutral=light.clone();
+  const apply=createTaipeiDusk(weight,light);
+  apply('taipei','track',4410,false); assert.equal(weight.value,0);
+  apply('taipei','track',4660,false); assert.ok(weight.value>.08&&weight.value<.62);
+  apply('taipei','track',5085,false); assert.ok(weight.value>.62&&weight.value<.9);
+  assert.ok(light.r>neutral.r && light.b<neutral.b);
+  apply('taipei','track',5850,false); assert.ok(weight.value>=0&&weight.value<.08);
+  apply('taipei','track',5900,false); assert.equal(weight.value,0);
+  apply('taipei','night',5085,false); assert.ok(neutral.equals(light));
+  apply('taipei','track',5085,true); assert.ok(neutral.equals(light));
+});

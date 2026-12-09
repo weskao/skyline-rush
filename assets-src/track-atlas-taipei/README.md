@@ -23,7 +23,7 @@ blender -b -t 2 --python assets-src/track-atlas-taipei/build.py -- taipei /tmp/a
 and arcade, Cheng’en Gate, the temple, the market stalls and the riverfront
 quay. The three landmarks have separate parents at their race stations, so
 the complete positioned assembly can be adjusted without losing editability.
-There are 394 authored scene placements using 130 meshes. This native review
+There are 569 authored scene placements using 132 meshes. This native review
 file has no external links and is not loaded by the game.
 
 ```sh
@@ -39,4 +39,15 @@ decorative and add no asset download or collision geometry.
 
 ```sh
 blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-approach-studs.py
+```
+
+### Palace boulevard palm placements
+
+Thirteen actual opening-boulevard palms use one linked 204-triangle mesh.
+The foliage can be edited without changing placement transforms. The game
+continues to own the timed dusk lighting and pooled scenery draw.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-boulevard-palms.py
+python3 assets-src/verify-track-atlas-layouts.py --runtime taipei
 ```
