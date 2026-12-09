@@ -14,14 +14,29 @@ type Frame = { readonly point: Point; readonly right: Point; readonly up: Point;
   readonly forward: Point; readonly width: number };
 type Sampler = (edgeId: string, localS: number) => Frame;
 
-// Shape storm billboards in their existing point draw. Use view depth to keep
-// large close particles out of the chase camera; no texture or extra uploads.
-function styleDuneDust(material: THREE.PointsMaterial) {
+const DUST_RADIUS=88, DUST_SPAN=DUST_RADIUS*2;
+const CROSSWIND_PERIOD=DUST_SPAN/.45, RISE_PERIOD=2*Math.PI/.53;
+
+// Advance static storm anchors in the existing point draw, with only a bounded clock upload.
+function styleDuneDust(material: THREE.PointsMaterial,right: THREE.Vector2) {
+  const phase=new THREE.Vector2();
   const depth = 'varying float duneDustDepth;';
-  material.customProgramCacheKey = () => 'dune-wind-dust-v1';
+  material.customProgramCacheKey = () => 'dune-wind-dust-v2';
   material.onBeforeCompile = shader => {
+    shader.uniforms.duneWindPhase={value:phase};
+    shader.uniforms.duneWindRight={value:right};
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\n' + depth)
+      .replace('#include <common>', '#include <common>\n' + depth + `
+        attribute vec2 duneWindAnchor;
+        uniform vec2 duneWindPhase, duneWindRight;
+      `)
+      .replace('#include <begin_vertex>', `
+        #include <begin_vertex>
+        float drift = duneWindAnchor.x + duneWindPhase.x * (7.2 + mod(duneWindAnchor.y, 9.0) * .45);
+        float lateral = mod(drift, ${DUST_SPAN.toFixed(1)}) - ${DUST_RADIUS.toFixed(1)};
+        transformed.xz += duneWindRight * lateral;
+        transformed.y += .55 * sin(duneWindPhase.y * .53 + duneWindAnchor.y * .22);
+      `)
       .replace('#include <project_vertex>', '#include <project_vertex>\nduneDustDepth = -mvPosition.z;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n' + depth)
@@ -34,6 +49,7 @@ function styleDuneDust(material: THREE.PointsMaterial) {
         diffuseColor.a *= disk * nearbyClearance;
       `);
   };
+  return phase;
 }
 
 
@@ -141,36 +157,35 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
   }
 
   // One deterministic dust field per authored weather zone, owned by its midpoint chunk.
-  const dustRadius = 88, dustSpan = dustRadius * 2;
-  const storms: { geometry: THREE.BufferGeometry; centres: Float32Array; seeds: Float32Array;
-    rightX: number; rightZ: number; lastTime: number; uploaded: number;
+  const storms: { geometry: THREE.BufferGeometry; phase: THREE.Vector2;
     particleBudgets: (typeof DUNE_TEMPEST_COURSE.weatherZones)[number]['particleBudgets'] }[] = [];
   for (const zone of DUNE_TEMPEST_COURSE.weatherZones.filter(x => x.edgeId === edgeId)) {
     const centre = length * (zone.startFraction + zone.endFraction) / 2;
     if (centre < startS || (centre >= endS && endS !== length)) continue;
     const frame = sample(edgeId, centre), count = zone.particleBudgets.high;
-    const centres = new Float32Array(count * 3), seeds = new Float32Array(count);
+    const centres = new Float32Array(count * 3), anchors = new Float32Array(count * 2);
     for (let i = 0; i < zone.particleBudgets.high; i++) {
       const t = i / zone.particleBudgets.high, r = 22 + (i * 37 % 70);
-      seeds[i] = Math.sin(i * 2.4) * r + dustRadius;
+      anchors[i*2] = Math.sin(i * 2.4) * r + DUST_RADIUS;
+      anchors[i*2+1] = i;
       centres[i*3] = frame.point[0] + frame.forward[0] * (t * 120 - 60);
       centres[i*3+1] = frame.point[1] + 1.5 + (i * 13 % 24);
       centres[i*3+2] = frame.point[2] + frame.forward[2] * (t * 120 - 60);
     }
     const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(centres.slice(), 3).setUsage(THREE.DynamicDrawUsage));
+    geometry.setAttribute('position', new THREE.BufferAttribute(centres, 3));
+    geometry.setAttribute('duneWindAnchor',new THREE.BufferAttribute(anchors,2));
     geometry.computeBoundingSphere();
     // Cull once against the whole advection envelope, not a stale initial pose.
-    geometry.boundingSphere!.radius += dustRadius + 1;
+    geometry.boundingSphere!.radius += DUST_RADIUS + 1;
     const dust = new THREE.Points(geometry, new THREE.PointsMaterial({
       color: 0xe5bd83, size: 1.35, transparent: true, opacity: .24,
       depthWrite: false, sizeAttenuation: true,
     }));
-    styleDuneDust(dust.material);
+    const phase=styleDuneDust(dust.material,new THREE.Vector2(frame.right[0],frame.right[2]));
     dust.name = 'Dune sandstorm ' + zone.id;
     group.add(dust);
-    storms.push({geometry, centres, seeds, rightX:frame.right[0], rightZ:frame.right[2],
-      lastTime:NaN, uploaded:0, particleBudgets:zone.particleBudgets});
+    storms.push({geometry,phase,particleBudgets:zone.particleBudgets});
   }
 
   let previousRoadQuality: Quality | undefined;
@@ -183,24 +198,7 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
     for (const storm of storms) {
       const budget = duneWeatherBudget(storm, quality, reducedMotion);
       storm.geometry.setDrawRange(0, budget);
-      if (!budget || !Number.isFinite(time) || (storm.lastTime === time && storm.uploaded >= budget)) continue;
-      const a = storm.geometry.getAttribute('position') as THREE.BufferAttribute;
-      const array = a.array as Float32Array;
-      // Crosswind moves in the sampled route frame. Respawn at the outer edges,
-      // beyond the driveable corridor, never directly across the driver's view.
-      for (let i = 0; i < budget; i++) {
-        const speed = 7.2 + (i % 9) * .45;
-        const drift = storm.seeds[i] + (time % (dustSpan / speed)) * speed;
-        const lateral = ((drift % dustSpan + dustSpan) % dustSpan) - dustRadius;
-        array[i*3] = storm.centres[i*3] + storm.rightX * lateral;
-        array[i*3+1] = storm.centres[i*3+1] + .55 * Math.sin(time*.53+i*.22);
-        array[i*3+2] = storm.centres[i*3+2] + storm.rightZ * lateral;
-      }
-      storm.lastTime = time;
-      storm.uploaded = budget;
-      a.clearUpdateRanges();
-      a.addUpdateRange(0, budget * 3);
-      a.needsUpdate = true;
+      if (budget && Number.isFinite(time)) storm.phase.set(time % CROSSWIND_PERIOD, time % RISE_PERIOD);
     }
   };
   const dispose = () => {
