@@ -1,4 +1,6 @@
 import { Color, type HemisphereLight } from 'three';
+import { COAST_LIGHTING } from './coast-visuals.ts';
+import { configureBloom, upcomingRaceBloom, UPCOMING_BLOOM_THRESHOLD } from './upcoming-lighting.ts';
 
 type Station = readonly [metres: number, bouncedLight: string];
 
@@ -38,4 +40,21 @@ export function createTrackDetailLook(light: HemisphereLight): (id: string, metr
     const fraction = Math.min(1, Math.max(0, (position - next.metres + 130) / 260));
     light.color.copy(mixed.copy(previous.color).lerp(next.color, fraction * fraction * (3 - 2 * fraction)));
   };
+}
+
+const CLASSIC_RACE_BLOOM = { canyon: { strength: .14, threshold: 1.85 }, aurora: { strength: .12, threshold: 1.72 } } as const;
+
+/** Keep finite Canyon/Aurora glare local without changing weather or showroom looks. */
+export function atlasClassicRaceBloom(id: string, preset: string, endless: boolean, inRun: boolean) {
+  if (preset !== 'track' || endless || !inRun || (id !== 'canyon' && id !== 'aurora')) return undefined;
+  return CLASSIC_RACE_BLOOM[id];
+}
+
+export function configureRaceLookBloom(pass: Parameters<typeof configureBloom>[0], quality: string, id: string,
+  preset: string, endless: boolean, inRun: boolean, boostGlow: number, upcoming: boolean, tour: boolean,
+  coastLook: { bloomStrength(fallback: number): number; bloomThreshold(fallback: number): number }): void {
+  const atlas = atlasClassicRaceBloom(id, preset, endless, inRun);
+  const strength = upcoming ? upcomingRaceBloom(boostGlow) : atlas ? atlas.strength + Math.min(.065, Math.max(0, boostGlow) * .32)
+    : tour ? .085 : coastLook.bloomStrength(id === 'coast' ? COAST_LIGHTING.bloom : .42) + boostGlow;
+  configureBloom(pass, quality, strength, upcoming ? UPCOMING_BLOOM_THRESHOLD : atlas?.threshold ?? coastLook.bloomThreshold(1.1));
 }
