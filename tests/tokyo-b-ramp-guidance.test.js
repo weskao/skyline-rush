@@ -93,14 +93,18 @@ for (const shortcut of TOKYO_SHORTCUTS) {
     assert.ok(new Vector3().fromBufferAttribute(position, 0).distanceTo(point) < 4, 'stencil is drawn on this ramp');
 
     const { vertices, colors } = tokyoShortcutMeshes().find(mesh => mesh.id === shortcut.id);
-    for (const mark of [straight, arrow]) {
-      const frame = tokyoShortcutFrame(shortcut, mark.at);
-      for (let i = 0; i < vertices.length; i += 12) {
-        if (colors[i] !== .19 || Math.hypot(vertices[i] - vertices[i + 3], vertices[i + 2] - vertices[i + 5]) > .18) continue;
-        const project = j => (vertices[j] - frame.point.x) * frame.forward[0] +
-          (vertices[j + 2] - frame.point.z) * frame.forward[2];
-        assert.ok(project(i + 6) <= -mark.length / 2 || project(i) >= mark.length / 2, 'centre dash stays clear of the arrow');
-      }
+    // Preserve the normal centre-dash cadence, including segments beside the
+    // arrows. A stencil in the left lane must not erase the centre line.
+    const station = i => shortcut.from + (shortcut.to - shortcut.from) * i / 144;
+    for (let i = 1; i <= 144; i++) {
+      if (i % 4 >= 2) continue;
+      const frame = tokyoShortcutFrame(shortcut, station(i - 1));
+      const x = frame.point.x - frame.right[0] * .085;
+      const z = frame.point.z - frame.right[2] * .085;
+      assert.ok(vertices.some((value, j) => j % 12 === 0 && colors[j] === .19 &&
+        Math.hypot(value - x, vertices[j + 2] - z) < .001 &&
+        Math.abs(vertices[j + 1] - frame.point.y - .064) < .001),
+      `centre dash ${i} must remain painted on ${shortcut.id}`);
     }
   });
 }

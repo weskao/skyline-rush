@@ -1,8 +1,7 @@
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, Vector3, type Material } from 'three';
 import type { ClassicRoad } from './classic-road-routes.ts';
-import { TOKYO_SHORTCUT_ARROWS } from './tokyo-shortcut-arrows.ts';
 import { profileRoad } from './track-profile-road.ts';
-import { TOKYO_BRANCH_LANE, TOKYO_SHORTCUTS, tokyoShortcutFrame } from './tokyo-shortcuts.ts';
+import { TOKYO_BRANCH_LANE, TOKYO_SHORTCUTS, TOKYO_SHORTCUT_EDGE_LINE, tokyoShortcutFrame } from './tokyo-shortcuts.ts';
 
 type Color = readonly [number, number, number];
 const asphalt = [.04, .052, .071] as const;
@@ -155,7 +154,6 @@ export function tokyoShortcutMeshes() {
     const frames = Array.from({ length: 145 }, (_, i) => sample(i));
     const at = (i: number) => frames[i] ?? sample(i);
     const open = frames.map(({ point }) => main.offset!(point.x, point.z, 31) > 20);
-    const arrows = TOKYO_SHORTCUT_ARROWS.filter(mark => mark.branch === branch);
     const near = { station: branch.from };
     for (let i = 1; i <= 144; i++) {
       const previous = frames[i - 1]!, next = frames[i]!;
@@ -164,7 +162,7 @@ export function tokyoShortcutMeshes() {
       for (const side of [-1, 1]) {
         ribbon(previous, next, 4.32 * side, 4.47 * side, .07, amber);
         ribbon(previous, next, 4.47 * side, 5.18 * side, .071, concrete);
-        if (separated) ribbon(previous, next, 4.01 * side, 4.17 * side, .068, whiteEdge);
+        if (separated) ribbon(previous, next, (TOKYO_SHORTCUT_EDGE_LINE - .08) * side, (TOKYO_SHORTCUT_EDGE_LINE + .08) * side, .068, whiteEdge);
         // Hatched trim only on B's main-facing shoulder, between the amber edge and the rail.
         if (branch.id === 'B' && side > 0 && separated && i % 2 === 0 && (!open[i - 7] || !open[i + 7])) {
           mesh.quad(whiteEdge, [[at(i - .84), 4.52 * side, .085], [at(i - .51), 5.02 * side, .085],
@@ -176,7 +174,7 @@ export function tokyoShortcutMeshes() {
         ribbon(previous, next, 8.5 * side, 15 * side, .028, verge, -.12);
       }
       if (separated && branch.id === 'B') viaductSegment(mesh, at, i, groundBelow(main, next, near));
-      if (i % 4 < 2 && !arrows.some(({ at, length }) => station(i - 1) < at + length / 2 && station(i) > at - length / 2)) {
+      if (i % 4 < 2) {
         ribbon(previous, next, -.085, .085, .064, concrete);
       }
     }

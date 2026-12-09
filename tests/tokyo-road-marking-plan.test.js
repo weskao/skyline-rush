@@ -53,6 +53,35 @@ test('decorative guidance stays in its proper district and out of Hyperdrive, ap
   assert.ok(!plan(0, 10_400, true, false).some(mark => mark.cell === 'hatch' || mark.cell === 'merge'));
 });
 
+test('every direction arrow is centred in its own painted traffic lane across the entire Tokyo route', () => {
+  const arrows = plan().filter(mark => ['straight', 'merge', 'turnLeft', 'turnRight'].includes(mark.cell));
+  assert.equal(arrows.length, 11);
+  const main = arrows.filter(mark => mark.area === 'road');
+  const centres = [-8.475, -2.7, 2.7, 8.475]; // Midpoints between the rendered lane and edge lines.
+  assert.equal(main.length, 5);
+  for (const mark of main) {
+    assert.ok(centres.some(centre => Math.abs(mark.lateral - centre) < 1e-6),
+      `${mark.cell} at ${mark.at} is not centred in a main-road lane: ${mark.lateral}`);
+  }
+  for (const branch of TOKYO_SHORTCUTS) {
+    const ramp = arrows.filter(mark => mark.branch === branch);
+    assert.equal(ramp.length, 2);
+    for (const mark of ramp) {
+      // Left lane spans centre stripe (0) to the white edge line (-4.09).
+      assert.ok(Math.abs(mark.lateral + 2.045) < 1e-6, `${branch.id} ${mark.cell} must be in the left lane`);
+      assert.ok(mark.lateral + mark.width / 2 < -.085, 'full stencil clears the centre stripe');
+      assert.ok(mark.lateral - mark.width / 2 > -4.01, 'full stencil clears the edge stripe');
+    }
+  }
+  for (const mark of arrows.filter(mark => mark.area === 'side-street')) {
+    const street = TOKYO_SIDE_STREETS.find(street => street.from <= mark.at && mark.at <= street.to);
+    const centre = (street.from + street.to) / 2;
+    assert.ok((mark.at - centre) * street.side < 0, 'approaching traffic stays on its left');
+    assert.ok(Math.abs(mark.at - centre) > mark.width / 2, 'side-street arrow clears the centre');
+    assert.ok(mark.at - mark.width / 2 > street.from && mark.at + mark.width / 2 < street.to);
+  }
+});
+
 test('all marks stream once, including across arbitrary chunk boundaries', () => {
   const paint = plan();
   assert.ok(paint.length > 0);

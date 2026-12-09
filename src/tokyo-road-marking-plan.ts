@@ -1,6 +1,7 @@
 import { TOKYO_CROSSING, TOKYO_SIDE_STREETS } from './tokyo-layout.ts';
 import { TOKYO_SHORTCUT_ARROWS } from './tokyo-shortcut-arrows.ts';
-import { TOKYO_BRANCH_LANE, TOKYO_SHORTCUTS } from './tokyo-shortcuts.ts';
+import { TOKYO_SHORTCUTS } from './tokyo-shortcuts.ts';
+import { TOKYO_LANE_CENTRES } from './tokyo-lane-paint.ts';
 import { tokyoStreetInfraPlan } from './tokyo-street-infra-plan.ts';
 
 // Row-major order in assets-src/tokyo-road-decals/markings.svg.
@@ -26,8 +27,8 @@ function row(cell: Cell, at: number, lateral: number, width: number, length: num
 const CROSSING_MARKS = [
   row('diamond', TOKYO_CROSSING - 63, -2.7, 1.30, 3.2),
   row('diamond', TOKYO_CROSSING - 46, -2.7, 1.30, 3.2),
-  row('straight', TOKYO_CROSSING - 28, 8.1, 1.2, 4.4),
-  row('straight', TOKYO_CROSSING - 28, -8.1, 1.2, 4.4),
+  row('straight', TOKYO_CROSSING - 28, TOKYO_LANE_CENTRES.outerRight, 1.2, 4.4),
+  row('straight', TOKYO_CROSSING - 28, TOKYO_LANE_CENTRES.outerLeft, 1.2, 4.4),
   row('solid', TOKYO_CROSSING - 19.6, 0, 21.1, .36),
 ];
 
@@ -60,12 +61,12 @@ const BAY_MARKS = busBays.flatMap(({ at }, i) => [
 
 const elevated = TOKYO_SHORTCUTS[1];
 const SHORTCUT_MARKS = [
-  row('straight', elevated.from - 57, -2.15, 1.5, 5.4),
-  row('straight', elevated.from + 38, -4.1, 1.5, 5.4),
+  row('straight', elevated.from - 57, TOKYO_LANE_CENTRES.innerLeft, 1.5, 5.4),
+  row('straight', elevated.from + 38, TOKYO_LANE_CENTRES.innerLeft, 1.5, 5.4),
   // The paved shoulder is exposed here. The gap between the two decks has no shared surface.
   row('hatch', elevated.from + 81, -13.5, 2.4, 12, 'shoulder'),
   row('hatch', elevated.to - 190, -13.5, 2.4, 12, 'shoulder'),
-  row('straight', elevated.to + 23, TOKYO_BRANCH_LANE, 1.5, 5.4),
+  row('straight', elevated.to + 23, TOKYO_LANE_CENTRES.outerLeft, 1.5, 5.4),
   ...TOKYO_SHORTCUT_ARROWS,
 ];
 

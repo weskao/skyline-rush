@@ -124,6 +124,27 @@ the single source, so describe a new target there, not here. Not covered by `mak
 - `pnpm run test:browser`: Playwright suite alone (does its own trial build first).
 - `pnpm run test:layout`: home-screen layout browser tests (no make target).
 
+## Road direction arrows and lane markings (all maps)
+
+- Position each direction stencil in the centre of its **actual traffic lane**,
+  derived from the same local road/deck frame and painted lane boundaries as the road.
+  The route/shortcut centre is not necessarily a lane centre; it may be a divider.
+  Follow the local road tangent, curvature and grade, and check the entire stencil
+  footprint, including its tip and rotated extents, against lane lines and pavement edges.
+- Use real-world country-specific marking conventions and the actual traffic side.
+  Straight/turn arrows must correspond to the lane's allowed movement; merge arrows
+  belong in the merging lane before a genuine, traversable merge/taper, point toward
+  the receiving lane, and have appropriate advance signs where needed. Never use a
+  false merge arrow on a continuous lane or a disconnected/elevated deck.
+- Preserve the normal lane-divider cadence; never erase a divider merely to hide
+  an incorrectly centred arrow, or hard-code a screen-space offset. Share lane
+  boundaries between the paint and marking planner; do not change collision,
+  road geometry, or vehicle routing to fix paint.
+- Regression-test all direction marks across the full route (main road, side streets,
+  branches, merges and all quality tiers), including complete footprint clearance,
+  correct lane/direction and intact centre dashes. Verify real driving-camera and
+  overhead views on curved and straight approaches.
+
 ## Road pickup visibility
 
 All four road energy pickup tiers share `pickup-markers.js`, `pickup-art.js` and
