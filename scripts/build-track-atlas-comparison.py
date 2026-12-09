@@ -46,6 +46,13 @@ def read_material(track, profiles, capture):
     return refs,board,shots,report,{row["station"]:row for row in rows}
 
 
+def station_caption(index, stem, station):
+    target=station.get("target")
+    distance=f"{target / 1000:.3f} km target" if isinstance(target,(int,float)) else "reference window"
+    camera=station.get("sampleMetres")
+    measured=f" | Camera {camera / 1000:.3f} km" if isinstance(camera,(int,float)) else ""
+    return f"{index+1} • {stem[3:].replace('-', ' ')} • {distance}{measured}"
+
 def build(track, source, commit, destination):
     refs,board_file,shots,report,stations=source
     canvas=Image.new("RGB",(WIDTH*3+GAP*4,1115),"#121921")
@@ -65,10 +72,7 @@ def build(track, source, commit, destination):
     bounds=[(0,0,w//2,h//2),(w//2,0,w,h//2),(0,h//2,w//2,h),(w//2,h//2,w,h)]
     for row in range(4):
         top=123+row*238
-        kilometre=stations[row].get("target")
-        distance=f"{kilometre / 1000:.3f} km target" if isinstance(kilometre,(int,float)) else "reference window"
-        label=f"{row+1} • {refs[row].stem[3:].replace('-', ' ')} • {distance}"
-        draw.text((GAP,top),label,font=small,fill="#cfdeea")
+        draw.text((GAP,top),station_caption(row, refs[row].stem, stations[row]),font=small,fill="#cfdeea")
         with Image.open(refs[row]) as original, Image.open(shots[row]) as shot:
             images=[original.convert("RGB"),board.crop(bounds[row]),shot.convert("RGB")]
         for i, panel in enumerate(images):
