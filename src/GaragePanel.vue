@@ -172,6 +172,11 @@ const isPreviewingPaint = (id: string): boolean =>
             <button type="button" id="garage-wing" role="switch" :aria-checked="garageStudioView.wing">
               <CollectibleIcon name="wing" />{{ copy.wing }}<span class="garage-switch-track" aria-hidden="true"></span>
             </button>
+            <button v-show="garageStudioView.page === 'studio' && shownCar === 'roadster'" id="garage-doors"
+              type="button" role="switch" :aria-checked="garageStudioView.doorsOpen" :disabled="garageStudioView.mode === 'flight'"
+              :title="locale === 'zh-TW' ? '地面展示時開關蝶翼門' : 'Toggle the dihedral doors in ground preview'">
+              {{ locale === 'zh-TW' ? '車門' : 'Doors' }}<span class="garage-switch-track" aria-hidden="true"></span>
+            </button>
             <GarageLightingToggle :locale="locale" />
           </div>
         </div>

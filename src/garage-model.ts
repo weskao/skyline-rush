@@ -1,3 +1,4 @@
+import { createRoadsterSideDetails } from './roadster-side-details.ts';
 // Player car GLBs dress the equipped car across the showroom and races. The pipeline probe is Garage-only.
 import type { Camera, Material, Mesh, MeshStandardMaterial, Object3D, Scene, Texture, WebGLRenderer } from 'three';
 import type { ModelCache, ModelHandle } from './asset-model-loader.ts';
@@ -86,6 +87,8 @@ export function createGarageModel({ id, cache, compile, dataset }: GarageModelDe
     pending.set(host, from);
     const instance = from.instance();
     instance.userData.garageModel = id;
+    const body = id==='roadster2' ? instance.getObjectByName('body') as Mesh | undefined : undefined;
+    if (body?.isMesh && body.parent) body.parent.add(createRoadsterSideDetails(body));
     if (dressesRaceCar(id)) fitToRoadsterSize(instance); // before the airflow fit and the rig, which measure the shown size
     const carMap = carMapOf(host.car); // without it the GLB mirrors the full scene HDRI: washed white in Coast rain
     const outdoor = host.name === 'home'; // the same car drives the Home showcase and every race

@@ -11,6 +11,7 @@ import { garageFramedDistance } from './garage-camera.ts';
 import type { PaintPreset } from './appearance.ts';
 import { createGaragePaintSweep } from './garage-paint-shader.ts';
 import { applyCarReflections } from './car-reflections.ts';
+import { createRoadsterDoorPreview, stepDoorTravel } from './roadster-doors.ts';
 import { previewTierInputs } from './garage-preview-tier.ts';
 
 /** Garage/Studio sun (bright) and moon (dim) lighting: a pre-tone-mapping gain on the whole preview. */
@@ -73,6 +74,9 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   let renderedYaw: number | undefined;
   // Airbrake travel 0..1 eased toward the Studio toggle; the same open/close times as racing.
   let wingTilt = 0;
+  const doorPreview = createRoadsterDoorPreview();
+  const fallbackDoors = [car.userData.body, car.children.find(o => o instanceof THREE.Mesh && o.geometry===CAR_STYLES.roadster.cabin)] as THREE.Mesh[];
+  let doorTravel=0, effectsVisible=true, displayedEffects=true;
   const platform = new THREE.Mesh(
     new THREE.CylinderGeometry(5.65, 5.65, 0.18, 64),
     new THREE.MeshStandardMaterial({ color: '#172a36', metalness: 0.7, roughness: 0.36 }),
@@ -140,13 +144,22 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     car.position.y = 0.06 + hover;
     car.rotation.z = flying && !reducedMotion ? Math.sin(time * .9) * .035 : 0;
     poseCar(flying, wingTilt);
+    const dressed = car.children.find(o => o.userData.garageModel);
+    const r2 = !dressed || dressed.userData.garageModel==='roadster2';
+    doorTravel = stepDoorTravel(doorTravel, r2 && !showroom && !flying && state.doorsOpen===true, dt, reducedMotion || flying || !r2 || showroom);
+    const doorMeshes = doorTravel===0 ? [] : dressed ? ['body','glass_canopy','rocker_l','rocker_r'].map(n=>dressed.getObjectByName(n))
+      .filter((m):m is THREE.Mesh=>m instanceof THREE.Mesh) : fallbackDoors.filter(Boolean);
+    doorPreview.update(dressed ?? car,doorMeshes,doorTravel);
+    const nextEffects=effectsVisible && doorTravel===0;
+    if(nextEffects!==displayedEffects){aero.setVisible(nextEffects);displayedEffects=nextEffects;}
     previewDriver.altitude = flying ? 2 : 0;
     const sprint = previewTierInputs();
     previewDriver.boosting = sprint.boost;
     previewDriver.nitroTime = sprint.nitro ? 1 : 0;
     look.copy(flying ? flightCenter : carCenter);
-    look.y += hover;
-    const distance = garageFramedDistance(camera.aspect, state.zoom, flying ? flightHalf : carHalf, yaw, state.pitch);
+    look.y += hover + .35*doorTravel;
+    const opened = doorTravel>0 ? { x:carHalf.x+.78*doorTravel, y:carHalf.y+.63*doorTravel,z:carHalf.z } : carHalf;
+    const distance = garageFramedDistance(camera.aspect, state.zoom, flying ? flightHalf : opened, yaw, state.pitch);
     // Zoomed-out views (up to ~44 m, top view) keep the car and trail clear of the fog.
     fog.near = Math.max(24, distance + 8);
     fog.far = fog.near + 30;
@@ -220,6 +233,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   }
 
   function dispose() {
+    doorPreview.dispose();
     // Aero geometry is per-stage, unlike globally shared car-model geometry.
     const released = new Set<THREE.BufferGeometry>();
     const releaseVfx = (geometry: THREE.BufferGeometry) => {
@@ -256,7 +270,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     getCameraYaw: () => renderedYaw,
     modelHost: { name: 'studio' as const, car, keep: aero.group as THREE.Object3D, scene, fitAirflow: aero.fitAirflow }, // ?model=probe (garage-model.ts)
     inspectCosmetics: aero.inspectCosmetics,
-    setEffectsVisible: aero.setVisible,
+    setEffectsVisible(visible:boolean) { effectsVisible=visible; displayedEffects=visible && doorTravel===0; aero.setVisible(displayedEffects); },
     setSkins(ids: Partial<Record<SkinCategory, SkinId>>) { aero.setSkins(ids); },
     configureVFX(settings: VfxSettings) { previewSettings = { ...settings, airflow: settings.enabled }; },
   };

@@ -37,3 +37,11 @@ node --test tests/roadster-fidelity.test.js tests/aero-vfx.test.js
 ```
 
 promotion 只替換相應的外觀網格，其餘烘焙材質、角色樞紐和既有貼圖不變；同一批外觀已套用時會跳過。前輪飾件是天航 R2 的造型零件，不是其他車型必須共用的骨架節點；兩種 GLB 透過車款專屬測試檢查它們。
+
+## 左右車側、門縫及蝶翼門
+
+參考 [Tesla 的原型發表影片](https://www.youtube.com/watch?v=qt5p-_tE8d0) 及 [Tesla 側視展示照片](https://cdn.evxl.co/wp-content/uploads/2026/10/tesla-roadster-side-profile-door-up-studio.webp)。保留從前葉子板經過側鏡／攝影飾件到後肩的低腰線；左右門縫以模型表面的實際射線取樣，不用漂浮貼紙或整條發光線。兩種可用車模都共用同一組左右切線及深淺分層，維持原輪拱、側裙和車身外廓。
+
+在 **車庫 → 檢視 → 車門** 切換左右門。展示模型由既有車殼、深色玻璃與側裙切出獨立門片，先微向外離開門框，再沿前 A 柱與擋風玻璃上緣附近斜向抬起；開門會真的露出門檻和座艙。關閉後回到未切割的外殼、左右帶陰影的門線接回原位。飛行、離開檢視和換車會關門；競賽不建立開門模型，也不改碰撞。減少動態模式直接切換開合，不播放過渡。
+
+[可編輯的 Blender 蝶翼門校對檔](../../../../assets-src/roadster2/roadster2-door-review.blend)附開合關鍵影格。原照片未公開精確鉸鏈剖面、門縫尺寸或門內結構；共用擬合值在 `assets-src/roadster2/door-fit.json`，是視覺重建，不是原廠 CAD 或精確實裝尺寸。

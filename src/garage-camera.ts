@@ -9,6 +9,8 @@ export interface GarageCamera {
   mode: 'ground' | 'flight';
   /** Roadster airbrake wing: true = opened to its braking angle, false = stowed. */
   wing: boolean;
+  /** Static, grounded Roadster inspection only. */
+  doorsOpen?: boolean;
 }
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));

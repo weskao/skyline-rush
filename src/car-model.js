@@ -1,3 +1,4 @@
+import { createRoadsterSideDetails } from './roadster-side-details.ts';
 import * as THREE from 'three';
 import roadsterFinish from '../assets-src/roadster2/body-finish.json' with { type: 'json' };
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -225,6 +226,7 @@ export function makeCar(style, color = style.color) {
   jets.visible = false;
   group.add(jets);
   mergeStaticParts(group, style, [body, wing], paint);
+  if (style === CAR_STYLES.roadster) group.add(createRoadsterSideDetails(body));
   Object.assign(group.userData, { wheels, jets, body, wing, brakeLight: light, lightColor: light.color.clone() });
   return group;
 }
