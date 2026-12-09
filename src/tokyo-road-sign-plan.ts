@@ -48,6 +48,7 @@ export const TOKYO_ROAD_SIGNS: readonly TokyoRoadSign[] = ([
   main('curveRight', 1811),
   { ...main('slow', 2203, -5.9), branch: 'A', height: .09 },
   { ...main('curveLeft', 2628, -5.9), branch: 'A', height: .09 },
+  main('merge', TOKYO_SHORTCUTS[0].to - 165, -16.65),
   main('slow', 3062),
   main('works', 3110),
   main('curveLeft', 3480),
