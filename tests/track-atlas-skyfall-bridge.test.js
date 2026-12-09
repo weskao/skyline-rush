@@ -31,8 +31,8 @@ test('Skyfall cable pylons and anchors mount on a batched deck frame and clear e
     for (const bridge of meshes) {
       const structure = bridge;
       assert.equal(structure.material.transparent, false);
-      assert.equal(structure.geometry.index?.count / 3, 972);
-      assert.ok(structure.geometry.getAttribute('position').count <= 1_944, 'reuse the shared corners of each beam face');
+      assert.equal(structure.geometry.index?.count / 3, 2_172);
+      assert.ok(structure.geometry.getAttribute('position').count <= 4_344, 'reuse the shared corners of each beam face');
       const ray = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
       const height = (edge, s, lateral, rayHeight) => {
         const deck = at(edge, s, lateral);
@@ -46,6 +46,20 @@ test('Skyfall cable pylons and anchors mount on a batched deck frame and clear e
         assert.ok(height('midway-one', s + 36, side * 16.45, 5) > .3, 'cable socket is mounted just above deck');
         const underside = height('midway-one', s, side * 14, 1);
         assert.ok(underside > -2 && underside < -.3, 'crossbeam ties the girder back beneath the deck');
+      }
+      const from = bridge === original ? 510 : 875;
+      const colors = structure.geometry.attributes.color;
+      const cyan = new THREE.Color(0x62d4e0);
+      let badges = 0;
+      for (let i = 0; i < colors.count; i+=24)
+        if (Math.abs(colors.getX(i)-cyan.r)+Math.abs(colors.getY(i)-cyan.g)+Math.abs(colors.getZ(i)-cyan.b)<1e-6) badges++;
+      assert.equal(badges, 18, 'nine cyan insertion plates on each side of the bridge');
+      for (const side of [-1, 1]) {
+        for (const s of [from+9, from+70, from+147, from+227, from+300]) {
+          const top = height('midway-one', s, side*15.48, 3);
+          assert.ok(top > 1 && top < 1.6, 'outer handrail follows deck elevation');
+          assert.ok(height('midway-one', s, side*14.7, 3) < -0.12, 'new rail does not enter the driveable deck');
+        }
       }
       const bounds = new THREE.Box3().setFromObject(structure).expandByScalar(4);
       let checkedDeckLanes = 0, flightClearance = Infinity;

@@ -33,7 +33,8 @@ pieces = json.loads(run(["node", "--input-type=module", "-e", code], cwd=here.pa
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 names = {"687d88": "Deck steel", "354a54": "Stay cables",
-         "a1aca9": "Pylons", "c6b181": "Anchor sockets"}
+         "a1aca9": "Pylons", "c6b181": "Anchor sockets",
+         "9aa9ab": "Guard rails", "52656d": "Reflector channels", "62d4e0": "Cyan inserts"}
 spans = {}
 for number in range(1, 3):
     parent = bpy.data.collections.new(f"Crossing {number:02d}")
@@ -73,8 +74,8 @@ for piece in pieces:
     obj.data.materials.append(material)
     collection.objects.link(obj)
 
-assert len(scene.objects) == len(pieces) == 162
-assert all(len(parent.all_objects) == 81 for parent in spans.values())
+assert len(scene.objects) == len(pieces) == 362
+assert all(len(parent.all_objects) == 181 for parent in spans.values())
 scene["runtime_source"] = "src/courses/skyfall-bridge-dressing.ts"
 scene.unit_settings.system = "METRIC"
 bpy.context.preferences.filepaths.save_version = 0

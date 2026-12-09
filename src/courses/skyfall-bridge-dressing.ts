@@ -44,6 +44,24 @@ export function addSkyfallCableBridge(group: THREE.Group, edgeId: string,
     for (let i = 0; i < indices.count; i++) triangles.push(start + indices.getX(i));
   };
 
+  // Reflective bridge fittings are baked into the existing opaque mesh.
+  // Vertical bounds and lateral offset apply to every station in both spans.
+  const rail = new THREE.Color(0x9aa9ab), channel = new THREE.Color(0x52656d);
+  const plate = new THREE.Color(0x62d4e0);
+  for (const sign of [-1, 1]) {
+    const lateral = sign*15.48;
+    for (let s=from; s<to; s+=20) {
+      const a=Math.max(from,s-.06), b=Math.min(s+20+.06,to);
+      add(at(a,lateral,1.23),at(b,lateral,1.23),.25,.26,rail);
+      add(at(a,lateral,.56),at(b,lateral,.56),.25,.27,channel);
+    }
+    for (let s=from+19; s<to-16; s+=34) {
+      add(at(s,lateral,-.42),at(s,lateral,1.19),.24,.25,rail);
+      const facing=lateral-sign*.15;
+      add(at(s+1.5,facing,.56),at(s+4.8,facing,.56),.10,.16,plate);
+    }
+  }
+
   for (const side of [-SIDE, SIDE]) {
     // Follow curvature in short joined lengths; these girders sit below the deck.
     for (let s = from; s < to; s += 20) {
