@@ -110,8 +110,21 @@ function makeForest(group: THREE.Group, from: number, to: number,
     m.receiveShadow = true;
     group.add(m);
   }
-  let last=count;
-  return {update(active:Quality) {
+  let last=count, far=false;
+  const detailedCanopy=canopy.geometry;
+  return {update(active:Quality,distant=false) {
+    if(!canopy.boundingSphere){
+      const shown=canopy.count;
+      canopy.count=count;
+      canopy.computeBoundingSphere();
+      canopy.count=shown;
+    }
+    const nextFar=distant&&active!=='low';
+    if(nextFar!==far){
+      far=nextFar;
+      // Keep the same instance buffers, material and conservative near bounds.
+      canopy.geometry=far?kit.distantCanopy:detailedCanopy;
+    }
     const next=Math.min(count,jungleDensity(span,active));
     if(next===last)return;
     last=next;
@@ -330,7 +343,7 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
   const mistX = mist.children.map(c => c.position.x);
   let disposed = false;
   let lastFernTime=Number.NaN, lastFernReduced=false, wetRoad=false;
-  function update(timeSeconds: number, reducedMotion = false, activeQuality:Quality = quality) {
+  function update(timeSeconds: number, reducedMotion = false, activeQuality:Quality = quality, distantCanopy=false) {
     if (disposed) return;
     const t = Number.isFinite(timeSeconds) ? timeSeconds : 0;
     const useFilm=edgeId==='ground'&&activeQuality!=='low';
@@ -340,7 +353,7 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
       setMonsoonRoadFilm(mud,wetRoad);
     }
     animateRain(t, reducedMotion, activeQuality);
-    forest?.update(activeQuality);
+    forest?.update(activeQuality,distantCanopy);
     const ferns = leaves.children[0] as THREE.InstancedMesh | undefined;
     const fernTime=reducedMotion?0:t;
     if (ferns && (fernTime!==lastFernTime || reducedMotion!==lastFernReduced)) {

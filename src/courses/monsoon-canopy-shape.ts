@@ -25,7 +25,8 @@ export function shapeMonsoonCanopy(geometry: BufferGeometry, part: 'trunk' | 'ca
 }
 
 type CanopyAsset = Readonly<{ geometry: BufferGeometry; material: Material }>;
-let cached: {assets: readonly CanopyAsset[]; users: number} | undefined;
+type CanopyCache = { assets:readonly CanopyAsset[]; users:number; distant?:BufferGeometry };
+let cached: CanopyCache | undefined;
 
 /** Monsoon has one fixed forest palette; chunks own only their instance transforms and colors. */
 export function acquireMonsoonCanopy(wood: Material, dark: Material, light: Material) {
@@ -40,11 +41,16 @@ export function acquireMonsoonCanopy(wood: Material, dark: Material, light: Mate
   ]};
   shared.users++;
   let released = false;
-  return { assets: shared.assets, release() {
+  return { assets: shared.assets,
+    get distantCanopy() {
+      return shared.distant ??= shapeMonsoonCanopy(new IcosahedronGeometry(1, 0), 'canopy');
+    },
+    release() {
     if (released) return;
     released = true;
     if (--shared.users > 0) return;
     cached = undefined;
+    shared.distant?.dispose();
     for (const {geometry,material} of shared.assets) { geometry.dispose(); material.dispose(); }
   }};
 }
