@@ -1,5 +1,5 @@
 import { coastalHeadlandTints } from './coastal-windward-headland.ts';
-import { atlasCorridor, boulevardPalm, boulevardTree } from './world-tour-boulevard.js';
+import { atlasCorridor, boulevardPalm, boulevardTree } from './world-tour-boulevard.js'; import { isTaipeiMarketSlot,taipeiMarketStall } from './taipei-market-stall.ts';
 import { blocksTokyoShortcut } from './tokyo-shortcuts.ts';
 import * as THREE from 'three';
 import { RACE_TRACKS, ROAD_LIMIT } from './game.js';
@@ -28,7 +28,7 @@ const RANDOM_SCENERY_KINDS = Object.freeze({
   coastal: ['palm','beach-hut','sea-wall','pier','dune-grass','buoy'],
   cosmic: ['satellite','asteroid','habitat','antenna','debris','solar-panel'],
 });
-export const SCENERY_KINDS = Object.freeze({ ...RANDOM_SCENERY_KINDS, taipei: [...RANDOM_SCENERY_KINDS.taipei,'boulevard-palm'] });
+export const SCENERY_KINDS = Object.freeze({ ...RANDOM_SCENERY_KINDS, taipei: [...RANDOM_SCENERY_KINDS.taipei,'boulevard-palm','market-stall'] });
 const hash = (a, b = 0, c = 0) => {
   let n = (Math.imul(a + 1, 73856093) ^ Math.imul(b + 11, 19349663) ^ Math.imul(c + 7, 83492791)) >>> 0;
   n = Math.imul(n ^ (n >>> 16), 2246822507) >>> 0;
@@ -95,8 +95,8 @@ function rawSceneryPlan(trackId, chunk, low, endless) {
       items.push(clearOfRoad({...original,kind:'snowbreak',offset:chunk%3===1?39:23},PROP_REACH+1));
       continue;
     }
-    const palm = boulevardTree(original,trackId,chunk,isSolidProp);
-    if(palm){items.push(clearOfRoad(palm,PROP_REACH+2));continue;}
+    const palm = boulevardTree(original,trackId,chunk,isSolidProp), market = isTaipeiMarketSlot(trackId,original,isSolidProp);
+    if(palm||market){items.push(clearOfRoad(palm??{...original,kind:'market-stall'},PROP_REACH+2));continue;}
     const blend = Math.min(1, (distance - from) / 90, (to - distance) / 90);
     const refined = side === kerb && i < 2 && hash(seed,62) < blend && !isSolidProp(original);
     const kind = refined ? species[Math.floor(hash(seed,74)*species.length)] : type;
@@ -270,7 +270,7 @@ export function createSceneryKit() {
     'stone-wall'(g){B(g,'#6e746e',0,5,0,18,10,4);for(let y=1;y<=9;y+=2)for(let x=-7;x<=7;x+=4)
       B(g,'#969b8e',x+(y%3),y,2.2,3.4,.28,.3);
     },
-    'boulevard-palm':g=>g.add(boulevardPalm(material('#ffffff',false,true))),
+    'boulevard-palm':g=>g.add(boulevardPalm(material('#ffffff',false,true))), 'market-stall':g=>g.add(taipeiMarketStall(material('#fff4e8',false,true))),
     palm(g){R(g,'#81705a',0,6,0,.7,12);for(let i=0;i<5;i++){
       const angle=i*2*Math.PI/5;
       const leaf= B(g,'#507b63',Math.cos(angle)*3,12,Math.sin(angle)*3,7,.35,1.9);
