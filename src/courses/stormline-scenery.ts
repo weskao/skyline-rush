@@ -14,27 +14,40 @@ export type RoadSampler = (edgeId: string, localS: number) => CourseRoadFrame;
 type Quality = 'low' | 'medium' | 'high';
 const hash = (n: number) => { const x = Math.sin(n * 127.1 + 11.3) * 43758.5453; return x - Math.floor(x); };
 const v3 = (point: Point3) => new THREE.Vector3(...point);
+const curveStripeSpans: Partial<Record<string, [number, number]>> = {
+  'hairpin-west': [50, 2150],
+  'north-arterial': [24, 935],
+};
+type CurveHatching = { width: number; enabled: { value: number }; span: [number, number] };
 
 // Damp asphalt returns streaks from lit rails and façades at shallow view angles.
 // Keep the approximation on the existing opaque road, not a mirror/coplanar overlay.
 function addWetReflections(material: THREE.MeshStandardMaterial, stormFlash: { value: number } | undefined,
-  streetDrain?: { width: number; enabled: { value: number } }): void {
+  streetDrain?: { width: number; enabled: { value: number } }, curve?: CurveHatching): void {
   material.customProgramCacheKey = () => 'stormline-wet-rail-sheen-v2'
-    + (stormFlash ? '-flash' : '') + (streetDrain ? '-drains' : '');
+    + (stormFlash ? '-flash' : '') + (streetDrain ? '-drains' : '') + (curve ? '-curve' : '');
   material.onBeforeCompile = shader => {
     if (stormFlash) shader.uniforms.atlasStormFlash = stormFlash;
     if (streetDrain) {
       shader.uniforms.atlasStreetDrainEnabled = streetDrain.enabled;
       shader.uniforms.atlasStreetDrainRoadWidth = { value: streetDrain.width };
     }
+    if (curve) {
+      shader.uniforms.atlasStormCurveEnabled = curve.enabled;
+      shader.uniforms.atlasStormCurveWidth = { value: curve.width };
+      shader.uniforms.atlasStormCurveSpan = { value: curve.span };
+    }
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 atlasWetReflectedV;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\natlasWetReflectedV = uv;');
+      .replace('#include <common>', '#include <common>\nvarying vec2 atlasWetReflectedV;'
+        + (curve ? '\nattribute float atlasStormCurveStation; varying float vStormCurveStation;' : ''))
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\natlasWetReflectedV = uv;'
+        + (curve ? '\nvStormCurveStation = atlasStormCurveStation;' : ''));
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec2 atlasWetReflectedV;'
         + (stormFlash ? '\nuniform float atlasStormFlash;' : '')
-        + (streetDrain ? '\nuniform float atlasStreetDrainEnabled, atlasStreetDrainRoadWidth;' : ''))
-      .replace('#include <color_fragment>', streetDrain ? `#include <color_fragment>
+        + (streetDrain ? '\nuniform float atlasStreetDrainEnabled, atlasStreetDrainRoadWidth;' : '')
+        + (curve ? '\nvarying float vStormCurveStation; uniform float atlasStormCurveEnabled, atlasStormCurveWidth; uniform vec2 atlasStormCurveSpan;' : ''))
+      .replace('#include <color_fragment>', '#include <color_fragment>' + (streetDrain ? `
         float atlasStreetDrain = 0.;
         if (atlasStreetDrainEnabled > .5) {
           float across = min(atlasWetReflectedV.x, 1.-atlasWetReflectedV.x) * atlasStreetDrainRoadWidth;
@@ -51,7 +64,22 @@ function addWetReflections(material: THREE.MeshStandardMaterial, stormFlash: { v
           diffuseColor.rgb = mix(diffuseColor.rgb,mix(vec3(.084,.108,.125),vec3(.013,.020,.026),
             inside * slots),atlasStreetDrain*.88);
         }
-      ` : '#include <color_fragment>')
+      ` : '') + (curve ? `
+        float atlasStormCurvePaint = 0.;
+        if (atlasStormCurveEnabled > .5) {
+          float across = min(atlasWetReflectedV.x, 1.-atlasWetReflectedV.x) * atlasStormCurveWidth;
+          float atlasStormCurvePhase = (vStormCurveStation + 1.65 * across) / 7.5;
+          float phaseAA = clamp(fwidth(atlasStormCurvePhase), .01, .30);
+          float edgeAA = clamp(fwidth(across), .012, .28);
+          float atlasStormCurveStripe = (1.-smoothstep(.21,.21+phaseAA,abs(fract(atlasStormCurvePhase)-.5)))
+            * (1.-smoothstep(.14,.30,phaseAA));
+          float shoulder = smoothstep(.25,.36+edgeAA,across)*(1.-smoothstep(1.36,1.49+edgeAA,across));
+          float span = smoothstep(atlasStormCurveSpan.x,atlasStormCurveSpan.x+32.,vStormCurveStation)
+            * (1.-smoothstep(atlasStormCurveSpan.y-32.,atlasStormCurveSpan.y,vStormCurveStation));
+          atlasStormCurvePaint = shoulder * span * atlasStormCurveStripe;
+          diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.49,.283,.054),atlasStormCurvePaint*.86);
+        }
+      ` : ''))
       .replace('#include <emissivemap_fragment>', `
         #include <emissivemap_fragment>
         float atlasEdge = smoothstep(0.26, 0.5, abs(atlasWetReflectedV.x - 0.5));
@@ -59,7 +87,7 @@ function addWetReflections(material: THREE.MeshStandardMaterial, stormFlash: { v
         float atlasStreak = 0.48 + 0.34 * sin(atlasWetReflectedV.y * 0.23)
           + 0.18 * cos(atlasWetReflectedV.y * 0.65 + atlasWetReflectedV.x * 5.0);
         vec3 atlasLamp = mix(vec3(0.24, 0.055, 0.24), vec3(0.035, 0.24, 0.29), atlasWetReflectedV.x);
-        totalEmissiveRadiance += atlasLamp * atlasEdge * atlasGrazing * atlasGrazing * atlasStreak${streetDrain ? ' * (1. - .79 * atlasStreetDrain)' : ''};
+        totalEmissiveRadiance += atlasLamp * atlasEdge * atlasGrazing * atlasGrazing * atlasStreak${streetDrain ? ' * (1. - .79 * atlasStreetDrain)' : ''}${curve ? ' * (1. - .40 * atlasStormCurvePaint)' : ''};
         ${stormFlash ? 'totalEmissiveRadiance += vec3(0.024, 0.036, 0.065) * atlasStormFlash * atlasGrazing * atlasGrazing;' : ''}
       `);
   };
@@ -104,7 +132,9 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   const wetDetail = quality !== 'low' && edge.mode === 'drive';
   const streetDrain = edgeId === 'night-start' || edgeId === 's-boulevard'
     ? { width: edge.width, enabled: facadeEnabled } : undefined;
-  if (wetDetail) addWetReflections(roadMat, stormFlash, streetDrain);
+  const span = curveStripeSpans[edgeId];
+  const curve = wetDetail && span ? { width: edge.width, enabled: facadeEnabled, span } : undefined;
+  if (wetDetail) addWetReflections(roadMat, stormFlash, streetDrain, curve);
   const railMat = new THREE.MeshBasicMaterial({ color: 0x39d6ed });
   const ledMat = new THREE.MeshBasicMaterial({ color: 0xb45beb, transparent: true, opacity: 0.65 });
   const structureMat = new THREE.MeshStandardMaterial({ color: 0x1b2541, metalness: 0.42, roughness: 0.57 });
@@ -116,10 +146,12 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   const frame = (i: number) => sample(edgeId, from + (to - from) * i / steps);
   if (edge.mode === 'drive') {
     const positions: number[] = [], indices: number[] = [], wetUV: number[] = [];
+    const curveStations = curve ? new Float32Array((steps + 1) * 2) : undefined;
     const railLines = [[], []] as number[][];
     const glowLines = [[], []] as number[][];
     for (let i = 0; i <= steps; i++) {
       const { point, right, up } = frame(i);
+      if (curveStations) curveStations[i*2] = curveStations[i*2+1] = from + (to-from)*i/steps;
       for (let side = 0; side < 2; side++) {
         const sign = side === 0 ? 1 : -1;
         const offset = sign * edge.width / 2;
@@ -136,6 +168,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     if (wetDetail) geometry.setAttribute('uv', new THREE.Float32BufferAttribute(wetUV, 2));
+    if (curveStations) geometry.setAttribute('atlasStormCurveStation', new THREE.BufferAttribute(curveStations, 1));
     geometry.setIndex(indices); geometry.computeVertexNormals();
     const road = new THREE.Mesh(geometry, roadMat); road.name = `stormline:road:${edgeId}`;
     road.receiveShadow = true; group.add(road);
