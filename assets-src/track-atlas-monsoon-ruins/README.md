@@ -69,3 +69,13 @@ physics still belong to the game.
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-route-layout.py
 blender -b -t 2 --python-exit-code 1 -P assets-src/verify-measured-layout.py -- monsoon-ruins
 ```
+
+### Skybridge basalt shelves
+
+`monsoon-runtime-skybridge-outcrops.blend` preserves the five rock meshes
+baked into the outdoor side of the runtime terrain. The world placements and
+vertex colors come from the game; the archive adds no runtime asset download.
+
+```sh
+blender -b --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-skybridge-outcrops.py
+```

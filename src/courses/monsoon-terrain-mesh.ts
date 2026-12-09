@@ -3,6 +3,7 @@ import { dressMonsoonGorge } from './monsoon-gorge.ts';
 import { dressMonsoonEntry } from './monsoon-entry-dressing.ts';
 import { dressMonsoonRidge } from './monsoon-ridge-dressing.ts';
 import { appendMonsoonVergeDrain } from './monsoon-verge-drain.ts';
+import { appendMonsoonSkybridgeOutcrops } from './monsoon-skybridge-outcrops.ts';
 import { monsoonTerrainOffset, sampleMonsoonRoute } from './monsoon-ruins.ts';
 
 export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
@@ -31,6 +32,8 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
   dressMonsoonEntry(from, to, side, positions, colors, indices);
   dressMonsoonRidge(from, to, side, positions, colors, indices);
   dressMonsoonGorge(from, to, side, positions, colors, indices);
+  const skybridgeOutcrops=appendMonsoonSkybridgeOutcrops(from,to,side,positions,colors,indices);
+  if(skybridgeOutcrops)geometry.userData.skybridgeOutcrops=skybridgeOutcrops;
   if (drainage) {
     const first = indices.length;
     appendMonsoonVergeDrain(from, to, side, positions, colors, indices);
