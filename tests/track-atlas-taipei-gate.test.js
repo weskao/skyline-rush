@@ -51,3 +51,17 @@ test('city gate approach moves only two non-solid shelters, preserving original 
   }
   assert.deepEqual(changed.sort((a,b)=>a-b),[1943,1964]);
 });
+
+test('Taipei city gate has staggered mortar on the front and both side walls without filling the portal',()=>{
+  const gate=makeLandmark('gate');
+  const stone=gate.children.find(x=>x.name==='atlas-masonry');
+  assert.ok(stone?.isMesh);
+  const p=stone.geometry.getAttribute('position');
+  assert.ok(stone.geometry.index.count<=1500);
+  assert.equal(stone.geometry.getAttribute('uv').count,p.count);
+  const normals=stone.geometry.getAttribute('normal');
+  const contains=(fn)=>Array.from({length:p.count},(_,i)=>i).some(i=>fn(p.getX(i),p.getY(i),p.getZ(i),normals.getX(i),normals.getZ(i)));
+  assert.ok(contains((x,y,z,nx,nz)=>Math.abs(x)<22&&y>1&&z>7.5&&nz>.9));
+  for(const side of [-1,1])assert.ok(contains((x,y,z,nx)=>x*side>23&&y>1&&nx*side>.9));
+  assert.equal(contains((x,y,z)=>Math.abs(x)<6),false,'mortar does not close the arch');
+});

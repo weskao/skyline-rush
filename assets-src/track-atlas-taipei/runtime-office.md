@@ -28,3 +28,5 @@ the game batches parts by material. They do not add downloads or collisions.
 blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-office.py -- gate
 blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-office.py -- temple
 ```
+
+The gate contains one editable staggered mortar mesh on the two front stone panels and both lower side walls; it replaces the former individual decoration boxes and shares the existing shadow material.

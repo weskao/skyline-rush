@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { taipeiGateMortar } from './taipei-gate-mortar.ts';
 
 // Authored low-poly landmark silhouettes. Geometry is created only when a track
 // changes; the five World Tour courses reuse these construction primitives.
@@ -160,6 +161,7 @@ export function makeLandmark(kind, palette = {}) {
     // Cheng'en Gate: the street-side arch is open into a deep chamber.
     // Its inward steps and swept roof reuse the Taipei masonry and tile kits.
     mats.stone.color.set('#948a7f');
+    mats.dark.color.set('#52483e');
     mats.roof.color.set('#985039');
     for(const x of [-15,15])block(x,9,0,16,18,15,'stone');
     for(const x of [-22,22])block(x,17,0,3,8,19,'stone');
@@ -170,10 +172,7 @@ export function makeLandmark(kind, palette = {}) {
       block(0,.16+i*.18,12.45-i*1.4,18-i*.85,.32+i*.36,1.55,'stone').name='taipei-gate-step';
     }
     block(0,21.1,7.55,38,1.1,2.1,'stone');
-    for(const x of [-15,15])for(const y of [3,6,9,12,15]){
-      atlasPart('masonry',x,y,7.54,14,.09,.12,'dark');
-      atlasPart('masonry',x+2*Math.sin(y),y+1.46,7.6,.09,2.78,.12,'dark');
-    }
+    add(taipeiGateMortar,'dark',0,0,0).name='atlas-masonry';
 
     block(0,27.7,-1.17,37,13.2,13.6,'brick');
     for(const x of [-16.2,-7,7,16.2])block(x,27.6,6,4.5,12.8,3.9,'brick');

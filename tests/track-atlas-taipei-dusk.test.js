@@ -46,3 +46,22 @@ test('the riverside warms independently, retains dusk through the finish and res
   apply('taipei','track',8100,true);
   assert.equal(weight.value,0);
 });
+
+test('Taipei gate uses its own soft twilight window without altering another lighting preset',()=>{
+  const weight={value:0},light=new Color('#c3c9c5');
+  const apply=createTaipeiDusk(weight,light);
+  apply('taipei','track',1840,false);
+  assert.equal(weight.value,0);
+  apply('taipei','track',1930,false);
+  assert.ok(weight.value>0&&weight.value<.6);
+  apply('taipei','track',2070,false);
+  assert.ok(weight.value>.55&&weight.value<.8);
+  apply('taipei','track',2560,false);
+  assert.ok(weight.value>0&&weight.value<.6);
+  apply('taipei','track',2780,false);
+  assert.equal(weight.value,0);
+  apply('taipei','night',2070,false);
+  assert.equal(weight.value,0);
+  apply('taipei','track',2070,true);
+  assert.equal(weight.value,0);
+});
