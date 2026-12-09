@@ -113,3 +113,17 @@ Fine sand shader effects and live dust remain in the game.
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-runtime-dust-front.py -- remaining
 python3 assets-src/verify-track-atlas-layouts.py --runtime dune-tempest
 ```
+
+### Full native road and flight-pad shapes
+
+`dune-tempest-runtime-pavement.blend` brings in the actual 400 m gameplay
+ribbons, shoulders, only the two solid landing/takeoff pads and the 680 m
+finish runway. Fifty-six road marks share one mesh, and both runway rails
+share another. Route covers keep the flight gap physically open. Sand and
+weathered pavement carry their current base colors and UVs; the running
+shader is not baked into the assembly.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-runtime-pavement.py
+python3 assets-src/verify-track-atlas-layouts.py --runtime dune-tempest
+```

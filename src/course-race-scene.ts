@@ -11,7 +11,8 @@ import { createRoadRunout } from './road-runout.ts';
 type Quality = 'low' | 'medium' | 'high';
 type Chunk = ReturnType<typeof createDuneTempestVisualChunk>;
 type RaceView = { trackId: string; elapsed?: number; course?: CourseRuntime };
-const CHUNK_METRES = 400, BEHIND_METRES = 120, AHEAD_METRES = 680, HYSTERESIS_METRES = 40;
+export const DUNE_CHUNK_METRES = 400, DUNE_FINISH_RUNOUT_METRES = 680;
+const CHUNK_METRES = DUNE_CHUNK_METRES, BEHIND_METRES = 120, AHEAD_METRES = DUNE_FINISH_RUNOUT_METRES, HYSTERESIS_METRES = 40;
 
 /** Streams graph-owned geometry into the existing world renderer. No second scene/camera/physics. */
 export function createCourseRaceScene(scene: THREE.Scene) {
