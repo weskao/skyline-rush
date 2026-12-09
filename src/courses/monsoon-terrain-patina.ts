@@ -6,7 +6,7 @@ export function setupMonsoonGroundPatina(material: MeshStandardMaterial, ridgeMo
   const active = { value: 0 };
   const original = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
-  material.customProgramCacheKey = () => key + '|monsoon-ground-v1' + (ridgeMortar ? '|ridge-mortar' : '');
+  material.customProgramCacheKey = () => key + '|monsoon-ground-v1' + (ridgeMortar ? '|ridge-mortar-verge' : '');
   material.onBeforeCompile = function (shader, renderer) {
     original.call(this, shader, renderer);
     shader.uniforms.monsoonGroundMix = active;
@@ -45,6 +45,20 @@ export function setupMonsoonGroundPatina(material: MeshStandardMaterial, ridgeMo
               vec3 rock=mix(vec3(.112,.132,.119),vec3(.105,.152,.072),moss);
               rock*=.81+.23*wet+.17*fine;
               diffuseColor.rgb=mix(diffuseColor.rgb,rock,.77)*(1.-.62*monsoonRidgeMortarLine);
+            } else if(vMonsoonRidgeMortar.y>.02) {
+              // Existing ground behind the last wall: moss and scattered dead leaves,
+              // not new fern instances, a road decal, or the wall's masonry itself.
+              float verge=vMonsoonRidgeMortar.y;
+              float monsoonExitVergeBand=smoothstep(.36,.51,verge)*(1.-smoothstep(.767,.80,verge));
+              float matPattern=sin(q.x*.82+.74*sin(q.y*.35))*sin(q.y*.95+.55*sin(q.x*.48));
+              float green=smoothstep(-.54,.75,matPattern+.28*monsoonPatch);
+              float litterSeed=sin(q.x*5.2+sin(q.y*6.1))*sin(q.y*4.7+sin(q.x*3.1));
+              float monsoonExitLeafLitter=smoothstep(.52,.92,litterSeed)
+                *(1.-smoothstep(.31,1.8,max(monsoonAA.x,monsoonAA.y)));
+              vec3 soil=mix(vec3(.070,.061,.034),vec3(.080,.117,.046),green);
+              soil=mix(soil,vec3(.166,.097,.033),monsoonExitLeafLitter*.78);
+              float patchCoverage=smoothstep(-.56,.58,matPattern+.31*monsoonPatch);
+              diffuseColor.rgb=mix(diffuseColor.rgb,soil*(.87+.19*wet),monsoonExitVergeBand*patchCoverage*.84);
             }
           ` : ''}
         }`);

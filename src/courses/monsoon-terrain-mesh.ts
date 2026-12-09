@@ -11,6 +11,7 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
   material: THREE.Material, palette: { mud: string; jungle: string }, drainage: boolean): THREE.Mesh {
   const rows = Math.ceil((to - from) / 15), columns = 9;
   const positions: number[] = [], indices: number[] = [], colors: number[] = [];
+  const mortar = hasMonsoonRidgeMortar(from,to) ? [] as number[] : undefined;
   const earthy = new THREE.Color(palette.mud);
   const foliage = new THREE.Color(palette.jungle);
   for (let row = 0; row <= rows; row++) {
@@ -23,6 +24,10 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
       const mix = Math.max(0, Math.min(1, .22 + col / columns * .64 + .13 * Math.sin(s / 66 + col)));
       const color = earthy.clone().lerp(foliage, mix);
       colors.push(color.r, color.g, color.b);
+      // Unused Y on non-wall vertices encodes the shoulder coordinate in the
+      // last wall's actual left-bank span. No new attribute or surface.
+      if (mortar && col===0 && side===-1 && s>=12112 && s<=12480)
+        mortar[(positions.length/3-1)*2+1]=65535;
       if (row < rows && col < columns) {
         const j = row * (columns + 1) + col;
         indices.push(j, j + columns + 1, j + 1, j + 1, j + columns + 1, j + columns + 2);
@@ -33,7 +38,6 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
   dressMonsoonEntry(from, to, side, positions, colors, indices);
   const portals=appendMonsoonEntryPortals(from,to,side,positions,colors,indices);
   if(portals.length)geometry.userData.monsoonPortalSurfaces=portals;
-  const mortar = hasMonsoonRidgeMortar(from,to) ? [] as number[] : undefined;
   dressMonsoonRidge(from, to, side, positions, colors, indices, mortar);
   dressMonsoonGorge(from, to, side, positions, colors, indices);
   const skybridgeOutcrops=appendMonsoonSkybridgeOutcrops(from,to,side,positions,colors,indices);

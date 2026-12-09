@@ -114,3 +114,29 @@ test('final Monsoon ridge masonry finish is tagged only on the existing stone bl
     assert.equal(shader.uniforms.monsoonGroundMix.value,0);
   }finally{[chunk,a,b,early].forEach(c=>c.dispose());}
 });
+
+
+test('Monsoon exit verge grows a shader-only moss/litter footprint behind the final left wall',()=>{
+  const chunk=createMonsoonRuinsChunk({from:12300,to:12400,quality:'high'});
+  const other=createMonsoonRuinsChunk({from:11900,to:12000,quality:'high'});
+  try{
+    const [near,far]=banks(chunk),g=near.geometry;
+    const metadata=g.getAttribute('monsoonRidgeMortar');
+    for(let index=0;index<base(12300,12400);index++){
+      assert.equal(metadata.getX(index),0,'soil retains the non-mortar tag');
+      assert.equal(metadata.getY(index),index%10===0?1:0,'only the first soil row coordinate seeds the wall-side band');
+    }
+    assert.ok(far.geometry.attributes.monsoonRidgeMortar.array.every(v=>v===0));
+    const old=banks(other)[0].geometry.attributes.monsoonRidgeMortar;
+    for(let i=0;i<base(11900,12000);i++)assert.equal(old.getY(i),0);
+    const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',
+      fragmentShader:'#include <common>\n#include <color_fragment>'};
+    near.material.onBeforeCompile(shader);
+    assert.match(shader.fragmentShader,/monsoonExitLeafLitter/);
+    assert.match(shader.fragmentShader,/monsoonExitVergeBand/);
+    chunk.update(0,true,'high');
+    assert.equal(shader.uniforms.monsoonGroundMix.value,1);
+    chunk.update(0,true,'low');
+    assert.equal(shader.uniforms.monsoonGroundMix.value,0);
+  } finally {chunk.dispose();other.dispose();}
+});
