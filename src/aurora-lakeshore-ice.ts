@@ -25,7 +25,7 @@ export function updateAuroraIce(uniforms: ReturnType<typeof makeAuroraIce>, trac
 }
 
 export const AURORA_ICE_UNIFORMS = `
-  uniform float auroraIceActive, auroraIceDetail;
+  uniform float auroraIceActive, auroraIceDetail, auroraCurtains;
   uniform vec2 auroraIceOrigin;
   uniform vec2 auroraIceEdge[${SHORE_ROWS}];
 `;
@@ -54,7 +54,14 @@ export const AURORA_ICE_COLOR = `
       float ripple = .5 + .5 * sin(iceAt.x * .020 + sin(iceAt.y * .010) * 2.4 - time * .10);
       float reflected = pow(max(0., 1. - abs(normalize(cameraPosition - p).y)), 4.);
       vec3 ice = mix(vec3(.025,.065,.097), vec3(.30,.48,.58), collar);
-      ice += vec3(.027,.20,.145) * reflected * ripple * ripple * (.52 - .38 * collar);
+      if (auroraCurtains > 0.) {
+        vec3 reflectedSky=reflect(normalize(p - cameraPosition),vec3(0.,1.,0.));
+        vec3 frozenRipple=vec3(.018*sin(iceAt.y*.035),.014*(ripple-.5),.013*cos(iceAt.x*.028));
+        vec3 reflectedAurora=atlasAuroraCurtain(normalize(reflectedSky+frozenRipple),time,auroraCurtains);
+        ice+=reflectedAurora*reflected*(.77-.43*collar)*(.59+.41*ripple);
+      } else {
+        ice += vec3(.027,.20,.145) * reflected * ripple * ripple * (.52 - .38 * collar);
+      }
       if (auroraIceDetail > .5) {
         // The shorter cross-joints stop against longer faults instead of
         // printing a uniform grid. AA fades the plates before pixel shimmer.
