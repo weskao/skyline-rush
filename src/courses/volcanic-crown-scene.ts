@@ -179,14 +179,13 @@ export function createVolcanicCrownChunk(
     road.name='physical-road';group.add(road);
     const bed=new THREE.Mesh(ribbon(edgeId,from,to,edge.width/2+9,rows,0,1.7),rock);
     bed.name='basalt-road-foundation';group.add(bed);
-    const basalt = hasVolcanicBasaltRim(edgeId);
     const lavaBanks = hasVolcanicLavaBanks(edgeId);
     const descentKerbs = hasVolcanicDescentKerbs(edgeId);
     let coloredShoulder: THREE.MeshStandardMaterial | undefined;
     for(const side of [-1,1]){
       const slope = shoulder(edgeId, from, to, rows, side, edge.width);
       const dressed = gallery ? dressVolcanicGallery(slope, edgeId, from, to, side, edge.width / 2)
-        : basalt ? dressVolcanicBasaltRim(slope, edgeId, from, to, side, edge.width / 2)
+        : hasVolcanicBasaltRim(edgeId,side) ? dressVolcanicBasaltRim(slope, edgeId, from, to, side, edge.width / 2)
         : lavaBanks && side > 0 ? dressVolcanicLavaBanks(slope, edgeId, from, to, edge.width / 2)
         : descentKerbs ? dressVolcanicDescentKerbs(slope, edgeId, from, to, side, edge.width / 2) : slope;
       const shoulderMaterial = dressed.hasAttribute('color') ? (coloredShoulder ??= new THREE.MeshStandardMaterial({

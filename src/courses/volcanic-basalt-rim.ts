@@ -5,8 +5,9 @@ const STEP = 10, JOINTS = 6;
 const slopeColor = new THREE.Color('#1b1b20');
 const lithology = ['#242127', '#30272b', '#4b312e', '#24232b', '#302c33'].map(hex => new THREE.Color(hex));
 
-export function hasVolcanicBasaltRim(edge: string): boolean {
-  return edge === 'ground-0' || edge === 'ground-1';
+const lavaSideRidge = (edge: string) => edge === 'ground-4' || edge === 'ground-5' || edge === 'ground-6';
+export function hasVolcanicBasaltRim(edge: string, side = 0): boolean {
+  return edge === 'ground-0' || edge === 'ground-1' || (side < 0 && lavaSideRidge(edge));
 }
 
 /** Compact indexed basalt prisms sit in the original slope batch. Feet follow
@@ -18,30 +19,32 @@ export function dressVolcanicBasaltRim(
   const indices = Array.from(slope.index!.array);
   const colors: number[] = [];
   for (let i = 0; i < positions.length; i += 3) colors.push(slopeColor.r, slopeColor.g, slopeColor.b);
-  for (let row = 0; row < 2; row++) {
+  const ridge = lavaSideRidge(edge), step = ridge ? 32 : STEP;
+  for (let row = 0; row < (ridge ? 1 : 2); row++) {
     // Stations are edge-relative, not relative to streaming chunks. The phase
     // alternates on the far bank to make formations less repetitive.
-    const phase = 2.5 + row * 5 + (side > 0 ? 1 : 0);
-    for (let ordinal = Math.ceil((from - phase) / STEP); ordinal * STEP + phase < to; ordinal++) {
-      const s = ordinal * STEP + phase;
+    const phase = ridge ? 13 : 2.5 + row * 5 + (side > 0 ? 1 : 0);
+    for (let ordinal = Math.ceil((from - phase) / step); ordinal * step + phase < to; ordinal++) {
+      const s = ordinal * step + phase;
       const group = Math.floor((s + row * 8) / 37);
       if ((group + row * 3 + (side > 0 ? 2 : 0)) % 7 >= 5) continue;
       const seed = ordinal * 31 + row * 17 + (side > 0 ? 43 : 0);
-      const lateral = 13 + row * 10 + (seed % 11) * .42;
+      const lateral = (ridge ? 24 : 13) + row * 10 + (seed % 11) * (ridge ? .58 : .42);
       const foot = -1 - (lateral - 2) * 18 / 48 - 3.5;
-      const height = 8 + row * 3 + (seed % 13) * 1.05 + (group % 3 === 1 ? 3 : 0);
-      const radius = 3.1 + (seed % 9) * .21;
+      const height = (ridge ? 16 : 8) + row * 3 + (seed % 13) * (ridge ? 1.45 : 1.05) + (group % 3 === 1 ? 3 : 0);
+      const radius = (ridge ? 4.9 : 3.1) + (seed % 9) * (ridge ? .39 : .21);
       const f = sampleVolcanicRoute(edge, s);
       const start = positions.length / 3;
       const angle = (seed % 31) * .13;
       const color = lithology[seed % lithology.length];
       for (let ring = 0; ring < 3; ring++) for (let j = 0; j < JOINTS; j++) {
         const theta = angle + j * Math.PI / 3;
-        const r = radius * (ring === 0 ? 1.08 : ring === 1 ? 1 : .76);
-        const across = side * (half + lateral + Math.cos(theta) * r + ring * .37);
-        const along = Math.sin(theta) * r;
-        const up = foot + (ring === 0 ? 0 : height * (ring === 1 ? .79 : 1) +
-          Math.sin(j * 2.4 + seed) * .55);
+        const r = radius * (ring === 0 ? 1.08 : ring === 1 ? (ridge ? .83 : 1) : (ridge ? .48 : .76));
+        const lean = ridge ? (2.5 + (seed % 9) * .39) * ring / 2 : ring * .37;
+        const across = side * (half + lateral + Math.cos(theta) * r + lean);
+        const along = Math.sin(theta) * r + (ridge ? ((seed % 9) - 4) * ring * .48 : 0);
+        const up = foot + (ring === 0 ? 0 : height * (ring === 1 ? (ridge ? .65 : .79) : 1) +
+          Math.sin(j * 2.4 + seed) * (ridge ? 1.3 : .55));
         positions.push(...f.point.map((v,k) => v + f.forward[k]*along + f.right[k]*across + f.up[k]*up));
         const shade = (ring === 0 ? .67 : ring === 1 ? .94 : 1.19) + Math.sin(theta * 2 + seed) * .09;
         colors.push(color.r * shade, color.g * shade, color.b * shade);

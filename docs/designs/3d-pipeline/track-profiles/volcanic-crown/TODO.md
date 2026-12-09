@@ -39,10 +39,11 @@
 
 - [x] 四個里程窗口各有一件可編輯 Blender 場景模組，已匯出 GLB 並接上 Three.js 串流。模型來源、尺寸、材質和重建方式見[模組說明](../../../../../assets-src/track-atlas-volcanic-crown/README.md)。這是代表性地標與近景組件，不等於所有道路、地形和周邊結構已重建。
 - [x] 1｜0.000–2.909 km：兩側玄武岩節理、錯落岩冠與埋入斜坡的岩腳，沿里程分群。沿用原本兩個不透明地形批次及原碰撞。26 個可編輯 Blender 岩岸分塊與遊戲使用同一份頂點、三角面及色彩；見[重建方式](../../../../../assets-src/track-atlas-volcanic-crown/runtime-basalt.md)。
-- [x] [可獨立開啟的 Blender 全線校對檔](../../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-route-layout.blend)含 15.963 km 主線、三條捷徑與玄武岩岸、蒸氣廊、熔流槽與下降彎路緣。83 個擺位使用 83 組可編輯網格，不改遊戲或碰撞。熔流和火星延續遊戲內動畫。
+- [x] [可獨立開啟的 Blender 全線校對檔](../../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-route-layout.blend)含 15.963 km 主線、三條捷徑與玄武岩岸、蒸氣廊、熔流槽與下降彎路緣。105 個擺位使用 105 組可編輯網格，不改遊戲或碰撞。熔流和火星延續遊戲內動畫。
 - [ ] 2｜2.909–6.285 km：蒸氣廊直肋與分割管道。代表性區段已有岩肋、排氣管與支座；代表段已有左側短石簷；其餘路段的頂部岩殼、延伸蒸氣出口和低鏡位逐段驗收仍待完成。
 - [x] 3｜6.285–11.321 km：右側熔流槽補上低矮內岸、黑色岩殼與受熱的外岸；沿用原路肩批次，保留熔流、火星與碰撞。可從 [Blender 原檔](../../../../../assets-src/track-atlas-volcanic-crown/runtime-lava-banks.md) 編輯 22 個分塊。
-- [ ] 3｜6.285–11.321 km：精修岩岸遠景、熔流溢流及多視角連續驗收。
+- [x] 3｜6.285–11.321 km：左側稀疏玄武岩脊線沿原坡面接地，保留右側熔流。沿用原不透明地形批次；七個跨低、中、高畫質與飛行鏡位的繪製、貼圖、幾何組數及車身深度一致，受影響鏡位增加 1,176–1,680 三角面，28 次輪心探測無穿入。22 個岩脊分塊可從 [Blender 原檔](../../../../../assets-src/track-atlas-volcanic-crown/runtime-basalt.md) 獨立編輯。
+- [ ] 3｜6.285–11.321 km：精修熔流溢流及多視角連續驗收。
 - [x] 4｜11.321–15.963 km：三段下坡的實際外彎補上低矮擋牆和琥珀色反光板；直線沿用原路肩，不加新繪製或碰撞。附 [可編輯 Blender 原檔](../../../../../assets-src/track-atlas-volcanic-crown/runtime-lava-banks.md#descent-kerbs)。
 - [ ] 4｜11.321–15.963 km：精修鍋狀火口壁及終點回看的遠景輪廓。
 - [ ] 製作需另建的 .blend 主檔，確定道路淨距、接地樞軸、LOD、材質共用及匯出 GLB/Meshopt；共用幾何依需要做配色、比例與尺寸變體，不複製資產。

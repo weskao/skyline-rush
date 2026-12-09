@@ -54,3 +54,55 @@ test('the first two volcanic sectors reuse the opaque shoulder batches for groun
   try { assert.equal(later.group.getObjectByName('left-terrain').material.vertexColors, false); }
   finally { later.dispose(); }
 });
+
+test('middle volcanic ridge grows a sparse left silhouette without replacing its molten right bank',()=>{
+ for(const edge of ['ground-4','ground-5','ground-6']){
+  const slice=createVolcanicCrownChunk(edge,1,'high');
+  try{
+   const left=slice.group.getObjectByName('left-terrain'), right=slice.group.getObjectByName('right-terrain');
+   const lava=slice.group.getObjectByName('lava-river');
+   const p=left.geometry.attributes.position;
+   assert.ok(left.material.vertexColors&&right.material.vertexColors);
+   assert.ok(lava?.isMesh && !left.material.transparent);
+   assert.equal(slice.group.children.filter(n=>n.name==='left-terrain').length,1);
+   // Original 61 × 2 road shoulder vertices stay in place; added jointed rock is sparse.
+   assert.ok(p.count>165&&p.count<470);
+   assert.equal(p.count,left.geometry.attributes.color.count);
+   const ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,-1,0),0,15);
+   for(let s=245;s<475;s+=8){
+    const f=sampleVolcanicRoute(edge,s), right=new THREE.Vector3(...f.right),up=new THREE.Vector3(...f.up);
+    ray.ray.direction.copy(up).negate();
+    for(const x of [-12,-7.5,0,7.5]){
+     ray.ray.origin.fromArray(f.point).addScaledVector(right,x).addScaledVector(up,12);
+     assert.equal(ray.intersectObject(left,false).length,0);
+    }
+   }
+  } finally {slice.dispose();}
+ }
+});
+
+test('middle basalt crowns lean away from the road and taper into fractured crests', () => {
+  const edge = 'ground-5';
+  const slice = createVolcanicCrownChunk(edge, 1, 'high');
+  try {
+    const p = slice.group.getObjectByName('left-terrain').geometry.attributes.position;
+    const baseCount = 61 * 2;
+    const average = (offset) => {
+      const center = new THREE.Vector3();
+      for (let j = 0; j < 6; j++) center.add(new THREE.Vector3().fromBufferAttribute(p, offset + j));
+      return center.multiplyScalar(1 / 6);
+    };
+    const f = sampleVolcanicRoute(edge, 360);
+    const right = new THREE.Vector3(...f.right);
+    const lean = [];
+    for (let i = baseCount; i < p.count; i += 18) {
+      const foot = average(i), crown = average(i + 12);
+      lean.push(-crown.clone().sub(foot).dot(right));
+      const radius = (offset, center) => Math.max(...Array.from({length: 6}, (_, j) =>
+        new THREE.Vector3().fromBufferAttribute(p, offset + j).distanceTo(center)));
+      assert.ok(radius(i + 12, crown) < radius(i, foot) * .68, 'crest must converge');
+    }
+    assert.ok(lean.length >= 3 && lean.every(value => value > 1.7), 'ridge must incline out from traffic');
+    assert.ok(Math.max(...lean) - Math.min(...lean) >= 1.0, 'not a row of identical fence posts');
+  } finally { slice.dispose(); }
+});
