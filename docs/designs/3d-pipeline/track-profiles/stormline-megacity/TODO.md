@@ -37,8 +37,9 @@
 ## Blender 建模與遊戲串接
 
 - [x] 四個里程窗口各有一件可編輯 Blender 場景模組，已匯出 GLB 並接上 Three.js 串流。模型來源、尺寸、材質和重建方式見[模組說明](../../../../../assets-src/track-atlas-stormline-megacity/README.md)。這是代表性地標與近景組件，不等於所有道路、地形和周邊結構已重建。
-- [x] [可獨立開啟的 Blender 全線校對檔](../../../../../assets-src/track-atlas-stormline-megacity/stormline-megacity-route-layout.blend)含 14.458 km 主線、三條捷徑與洪道與變電站。1,027 個擺位使用 2 組可編輯網格，不改遊戲或碰撞。降雨、積水和閃電延續遊戲內動畫。
+- [x] [可獨立開啟的 Blender 全線校對檔](../../../../../assets-src/track-atlas-stormline-megacity/stormline-megacity-route-layout.blend)含 14.458 km 主線、三條捷徑與洪道與變電站。原有 1,027 個洪道與變電站擺位保留，另加 339 棟塔樓共用一組網格；不改遊戲或碰撞。降雨、積水和閃電延續遊戲內動畫。
 - [x] 1｜入口與前段大道：以原不透明路面呈現濕鑄鐵排水格柵，紋樣跨分塊接續並在遠處淡出。中高畫質可見，低畫質與路段外匹配畫面一致；不加網格、貼圖、繪製或碰撞。五個中高畫質匹配鏡位車身深度不變，七個測點共 28 次輪心探測無穿入。
+- [x] 12 個賽道路段的 [可編輯塔樓](../../../../../assets-src/track-atlas-stormline-megacity/runtime-skyline.md)按遊戲內位置、尺寸及顏色匯出，保留每棟窗柱數、層數與種子。Blender 以原窗格 UV 做靜態預覽；實時窗光仍由遊戲著色器處理。塔樓已加入全線校對檔，不增加遊戲下載或繪製。
 - [ ] 1｜0.000–1.996 km：共用街邊集水設施與號誌光殼。依代表性街區細件擴充車道外格柵、排水口及號誌外殼。
 - [x] 2｜1.996–3.223 km：車道外側加入低位洪道水面、帶琥珀色壓頂的近岸護牆和高混凝土斜岸。水波並入同一不透明網格；兩端以有深度的混凝土箱涵收口，避免水面突然斷掉。中高畫質才啟用動態，減少動態時固定相位。[可編輯 Blender 原檔](../../../../../assets-src/track-atlas-stormline-megacity/stormline-runtime-floodway.blend) 保留流水 UV 和頂點遮罩。
 - [x] 2｜1.996–3.223 km：沿洪道近岸斜面補九組鑄鐵集水格柵。126 個三角面併入不透明岸面，無新批次；低畫質沿用原岸面，原 Blender 檔以獨立頂點組保留每組格柵。

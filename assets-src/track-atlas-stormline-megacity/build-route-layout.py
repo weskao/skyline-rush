@@ -11,5 +11,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
     "archives": [
         ("01 · Floodway", "stormline-runtime-floodway.blend"),
         ("02 · Substations", "stormline-runtime-substations.blend"),
+        ("03 · Editable city tower shells", "stormline-runtime-skyline.blend"),
     ],
 })
