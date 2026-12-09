@@ -1,13 +1,14 @@
 import type { MeshStandardMaterial } from 'three';
 
-type CurveHatching = { width: number; enabled: { value: number }; span: [number, number] };
+type CurveHatching = { width: number; enabled: { value: number }; span: [number, number]; floodExitGrates?: [number, number] };
 
 // Damp asphalt returns streaks from lit rails and façades at shallow view angles.
 // Keep the approximation on the existing opaque road, not a mirror/coplanar overlay.
 export function addWetReflections(material: MeshStandardMaterial, stormFlash: { value: number } | undefined,
   streetDrain?: { width: number; enabled: { value: number } }, curve?: CurveHatching): void {
+  const exitGrates = curve?.floodExitGrates;
   material.customProgramCacheKey = () => 'stormline-wet-rail-sheen-v3'
-    + (stormFlash ? '-flash' : '') + (streetDrain ? '-drains' : '') + (curve ? '-curve' : '');
+    + (stormFlash ? '-flash' : '') + (streetDrain ? '-drains' : '') + (curve ? '-curve' : '') + (exitGrates ? '-flood-exit-grates' : '');
   material.onBeforeCompile = shader => {
     if (stormFlash) shader.uniforms.atlasStormFlash = stormFlash;
     if (streetDrain) {
@@ -19,6 +20,7 @@ export function addWetReflections(material: MeshStandardMaterial, stormFlash: { 
       shader.uniforms.atlasStormCurveWidth = { value: curve.width };
       shader.uniforms.atlasStormCurveSpan = { value: curve.span };
     }
+    if (exitGrates) shader.uniforms.atlasFloodExitGrateSpan = { value: exitGrates };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 atlasWetReflectedV;'
         + (curve ? '\nattribute float atlasStormCurveStation; varying float vStormCurveStation;' : ''))
@@ -28,7 +30,8 @@ export function addWetReflections(material: MeshStandardMaterial, stormFlash: { 
       .replace('#include <common>', '#include <common>\nvarying vec2 atlasWetReflectedV;'
         + (stormFlash ? '\nuniform float atlasStormFlash;' : '')
         + (streetDrain ? '\nuniform float atlasStreetDrainEnabled, atlasStreetDrainRoadWidth;' : '')
-        + (curve ? '\nvarying float vStormCurveStation; uniform float atlasStormCurveEnabled, atlasStormCurveWidth; uniform vec2 atlasStormCurveSpan;' : ''))
+        + (curve ? '\nvarying float vStormCurveStation; uniform float atlasStormCurveEnabled, atlasStormCurveWidth; uniform vec2 atlasStormCurveSpan;' : '')
+        + (exitGrates ? '\nuniform vec2 atlasFloodExitGrateSpan;' : ''))
       .replace('#include <color_fragment>', '#include <color_fragment>' + (streetDrain ? `
         float atlasStreetDrain = 0.;
         if (atlasStreetDrainEnabled > .5) {
@@ -61,6 +64,26 @@ export function addWetReflections(material: MeshStandardMaterial, stormFlash: { 
           atlasStormCurvePaint = shoulder * span * atlasStormCurveStripe;
           diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.49,.283,.054),atlasStormCurvePaint*.86);
         }
+      ` : '') + (exitGrates ? `
+        float atlasFloodExitGrate = 0.;
+        if (atlasStormCurveEnabled > .5) {
+          float edgeMetres = min(atlasWetReflectedV.x, 1.-atlasWetReflectedV.x) * atlasStormCurveWidth;
+          float station = vStormCurveStation;
+          float gutterAA = clamp(fwidth(edgeMetres), .012, .32);
+          float stationFootprint = fwidth(station);
+          float alongAA = clamp(stationFootprint, .012, .48);
+          float local = abs(mod(station + 36., 72.) - 36.);
+          float outer = smoothstep(.10,.17+gutterAA,edgeMetres)*(1.-smoothstep(1.38,1.47+gutterAA,edgeMetres));
+          float frame = (1.-smoothstep(2.63,2.71+alongAA,local)) * outer;
+          float inset = smoothstep(.27,.33+gutterAA,edgeMetres)*(1.-smoothstep(1.17,1.24+gutterAA,edgeMetres));
+          float inside = (1.-smoothstep(2.42,2.49+alongAA,local))*inset;
+          float rib = 1.-smoothstep(.04,.084+alongAA,abs(mod(station+.18,.36)-.18));
+          rib = mix(.37,rib,1.-smoothstep(.09,.32,alongAA));
+          float span = step(atlasFloodExitGrateSpan.x,station)*(1.-step(atlasFloodExitGrateSpan.y,station));
+          atlasFloodExitGrate = frame * span * (1.-smoothstep(.50,1.35,stationFootprint));
+          vec3 grate = mix(vec3(.091,.117,.128),mix(vec3(.013,.018,.024),vec3(.081,.105,.123),rib),inside);
+          diffuseColor.rgb = mix(diffuseColor.rgb,grate,atlasFloodExitGrate*.94);
+        }
       ` : ''))
       .replace('#include <emissivemap_fragment>', `
         #include <emissivemap_fragment>
@@ -71,7 +94,7 @@ export function addWetReflections(material: MeshStandardMaterial, stormFlash: { 
         vec3 atlasRailAmber = vec3(0.245, 0.112, 0.028);
         vec3 atlasRailCyan = vec3(0.026, 0.18, 0.23);
         vec3 atlasLamp = mix(atlasRailAmber, atlasRailCyan, atlasWetReflectedV.x);
-        totalEmissiveRadiance += atlasLamp * atlasEdge * atlasGrazing * atlasGrazing * atlasStreak${streetDrain ? ' * (1. - .79 * atlasStreetDrain)' : ''}${curve ? ' * (1. - .40 * atlasStormCurvePaint)' : ''};
+        totalEmissiveRadiance += atlasLamp * atlasEdge * atlasGrazing * atlasGrazing * atlasStreak${streetDrain ? ' * (1. - .79 * atlasStreetDrain)' : ''}${curve ? ' * (1. - .40 * atlasStormCurvePaint)' : ''}${exitGrates ? ' * (1. - .72 * atlasFloodExitGrate)' : ''};
         ${stormFlash ? 'totalEmissiveRadiance += vec3(0.024, 0.036, 0.065) * atlasStormFlash * atlasGrazing * atlasGrazing;' : ''}
       `);
   };

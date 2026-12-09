@@ -21,6 +21,8 @@ const curveStripeSpans: Partial<Record<string, [number, number]>> = {
   'hairpin-west': [50, 2150],
   'north-arterial': [24, 935],
 };
+// Absolute metres on hairpin-west, limited to the first road catchment downstream.
+const floodExitGrates: [number, number] = [96, 600];
 /** One streamable segment; add its group to the EXISTING world.js scene and dispose on eviction. */
 type CityGeometry = {
   users: number; billboard: THREE.BoxGeometry; pier: THREE.CylinderGeometry; guide: THREE.BoxGeometry;
@@ -61,7 +63,9 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   const streetDrain = edgeId === 'night-start' || edgeId === 's-boulevard'
     ? { width: edge.width, enabled: facadeEnabled } : undefined;
   const span = curveStripeSpans[edgeId];
-  const curve = wetDetail && span ? { width: edge.width, enabled: facadeEnabled, span } : undefined;
+  const curve = wetDetail && span ? { width: edge.width, enabled: facadeEnabled, span,
+    floodExitGrates: edgeId === 'hairpin-west' && to > floodExitGrates[0] && from < floodExitGrates[1]
+      ? floodExitGrates : undefined } : undefined;
   if (wetDetail) addWetReflections(roadMat, stormFlash, streetDrain, curve);
   const railMat = new THREE.MeshBasicMaterial({ color: 0x39d6ed });
   const ledMat = new THREE.MeshBasicMaterial({ color: 0xb45beb, transparent: true, opacity: 0.65 });
