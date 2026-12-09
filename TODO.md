@@ -19,6 +19,8 @@
 - [x] Both phone viewports reproduced failures when the Garage specs read lazy drift artwork before it loaded. The specs now bring the actual card art into view and wait for its 288 px width before checking the artwork or trial flow. All seven Chrome checks passed on the trial build across desktop and both phone orientations.
 - [x] Compact Daily route captions clipped at 568 × 320 in English and Traditional Chinese. Increased the compact caption line height. Chrome passed the six Home layouts in both languages and the two short landscape briefing flows on the locked production build. Reviewed the real Home briefing capture.
 - [x] The HUD gallery alpha test reproduced a decode error when a lazy tile was still loading. It now waits for the image load before decoding and sampling the original pixels. All five Chrome cases passed, including the 18-tile checks in portrait, landscape, and desktop.
+- [x] One full local run held the tablet slide pad after the tutorial asked for a drift retry. The Chrome fixture now applies brake and steer in one gesture, releases on the game's cue and tries the opposite direction if needed. It still requires an engine-awarded boost. All six touch-practice cases and 80 focused Node checks passed.
+- [x] On the locked production bundle, the English 1920 × 1080 Endless Highway title dropped below the poster's title band. Capped desktop text at 33 px and used an explicit grid gap between the icon and title. All 14 poster, gallery and short landscape checks passed, including the 1440 × 900 clearance regression. Reviewed the widescreen capture.
 - [ ] Full `make verify`, real-game visual review, and GitHub `quality-gate` for the resulting `develop` commit.
 
 # 東京夜行 — Tokyo Afterdark 3D course
