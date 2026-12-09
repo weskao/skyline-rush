@@ -24,7 +24,24 @@ branch, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_corrido
 assert (branch["from_m"], branch["to_m"]) == (3100, 3600)
 assert abs((branch.data.vertices[1].co - branch.data.vertices[0].co).length - 6) < .001
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 254 and len({obj.data for obj in parts}) == 68
+slopes = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-slope-banks.blend"]
+previous = [obj for obj in parts if obj not in slopes]
+assert len(previous) == 254 and len({obj.data for obj in previous}) == 68
+assert len(slopes) == 176 and len({obj.data for obj in slopes}) == 176
+for side in ("L","R"):
+    side_banks = sorted((obj for obj in slopes if obj.name.startswith(f"Slope {side} · ")),
+                        key=lambda obj: obj["race_station_m"])
+    assert [obj["race_station_m"] for obj in side_banks] == list(range(0,10560,120))
+    for a, b in zip(side_banks, side_banks[1:]):
+        assert len(a.data.polygons) == len(b.data.polygons) == 60
+        a_mask = a.data.attributes["AtlasAlpineSlope"].data
+        b_mask = b.data.attributes["AtlasAlpineSlope"].data
+        assert {round(a_mask[i].value,2) for i in range(4)} == {0.,.32,.94,1.}
+        for i in range(4):
+            p = a.matrix_world @ a.data.vertices[-4+i].co
+            q = b.matrix_world @ b.data.vertices[i].co
+            assert (p-q).length < .004
+            assert abs(a_mask[len(a_mask)-4+i].value-b_mask[i].value) < 1e-6
 parapets = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-descent-parapets.blend"]
 assert len(parapets) == 10 and all("AtlasColor" in obj.data.color_attributes for obj in parapets)
 rail = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-rack-bed.blend"]
@@ -46,4 +63,4 @@ for obj in cables:
         point.z = 0
         assert index.find(point)[2] > 16, (obj.name, tuple(point))
 assert not bpy.data.libraries
-print("254 Alpine scenery placements, 68 meshes, off-road rack rail, catenary and native flight guide verified")
+print("430 Alpine scenery placements including 176 continuous slope banks; original rack rail and flight guide verified")
