@@ -5,7 +5,7 @@
   box-shadow: none !important;
 }
 body:is([data-phase="racing"], [data-phase="countdown"]):not(.layout-editing):has(#touch-controls .is-positioned) #live-speedometer {
-  translate: 0 var(--custom-speed-shift, 0px);
+  translate: var(--custom-speed-shift-x, 0px) var(--custom-speed-shift-y, 0px);
 }
 #live-speedometer::before {
   /* Legacy per-dock skins may still declare the pseudo-element; do not render

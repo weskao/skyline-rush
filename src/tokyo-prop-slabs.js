@@ -2,6 +2,16 @@
 // or the GLB roadside piece draws, a solid rail line's run-on spans included. Called at runtime only (import cycle).
 import { clashDepth, footprintBoxes, partBoxes, placedSlabs, TOKYO_CLASH_TOLERANCE } from './tokyo-clash.ts';
 import { isSolidProp, PROP_REACH, propParts } from './world-tour-scenery.js';
+import { blocksTokyoShortcut } from './tokyo-shortcuts.ts';
+import { trackFrame } from './track-paths.ts';
+
+/** Placement-only clearance for streamed props. The race's solid objects stay on the main road. */
+export function blocksTokyoBranch(item) {
+  const frame = trackFrame('tokyo', item.distance, true), lateral = item.side * item.offset;
+  const radius = Math.max(2, ...propParts(item.kind).map(b =>
+    Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.z, b.max.z)))) * item.size;
+  return blocksTokyoShortcut(frame.point.x + frame.right[0] * lateral, frame.point.z + frame.right[2] * lateral, radius);
+}
 
 // Medium and High draw these Tokyo kit pieces in place of the procedural prop, so both shapes count.
 const TOKYO_ROADSIDE = { vending: 'street_vending', 'tokyo-lamp': 'street_lamp' };

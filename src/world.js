@@ -1,5 +1,8 @@
 import { inspectLandmarks } from './world-landmark-inspection.js';
 import { createHomeShowroom } from './home-showroom.js';
+import { createTaipeiDusk } from './taipei-boulevard-dusk.ts';
+import { createClassicCliffs } from './classic-cliffs.ts';
+import { updateAuroraIce } from './aurora-lakeshore-ice.ts';
 import { updateSkyline } from './skyline-scenery.ts'; import { onNeonRoof, neonRoofVisualAltitude } from './neon-roof.ts';
 import * as THREE from 'three';
 import { photoFov } from './photo-export.ts';
@@ -9,7 +12,7 @@ import { createWeatherPoints, centerWeatherOn } from './weather-points.ts';
 import { createSectionSignMaterials } from './section-sign-materials.ts';
 import { createCoastLook } from './coast-look.ts';
 import { tokyoSunny, tourLight, updateWorldTourLamps } from './world-tour-lighting.ts';
-import { applyTrackLighting, configureBloom, upcomingRaceLighting, upcomingRaceBloom, UPCOMING_BLOOM_THRESHOLD, UPCOMING_HOME_BLOOM } from './upcoming-lighting.ts';
+import { applyTrackLighting, configureBloom, upcomingRaceLighting, upcomingRaceBloom, UPCOMING_BLOOM_THRESHOLD, UPCOMING_HOME_BLOOM } from './upcoming-lighting.ts'; import { createTrackDetailLook } from './track-detail-look.ts'; import { createTrackAtlasScene } from './track-atlas-scene.ts';
 import { createClassicBackdrop } from './classic-backdrop.ts';
 import { createBridgeTowers } from './bridge-towers.ts';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -18,11 +21,11 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { createLensPass } from './lens-pass.ts';
 import { roadRibbon, putInstance as put } from './geometry.ts';
 import { classicRoadRoute, legacyClassicRoad } from './classic-road-routes.ts';
-import { createClassicRoadRender } from './classic-road-render.ts';
+import { createClassicRoadRender } from './classic-road-render.ts'; import { setAtlasRoadSurface } from './track-atlas-surface.ts';
 import { createEffects } from './effects.js';
 import { createAeroVFX } from './aero-vfx.js';
 import { vfxSettings, createSprintVfx, sprintBloomBoost, sprintFovOffset } from './vfx-settings.ts';
-import { raceCameraView, rigBack, rigLook, rigHeight, rigFov, rigShake, rigKick, rigRumble, rigJolt, rumbleFloor, stepCameraSwing, frameChaseSightline } from './race-camera.ts';
+import { raceCameraView, rigBack, rigLook, rigHeight, rigFov, rigShake, rigKick, rigRumble, rigJolt, rumbleFloor, stepCameraSwing, frameChaseSightline, frameGraphChaseVisibility, preserveGraphChaseRadius } from './race-camera.ts';
 import { observeRenderSize, renderPixelRatioForQuality, renderSamples } from './render-resolution.ts';
 import { warmupShaders } from './shader-warmup.ts';
 import { createRenderer } from './webgl-renderer.ts';
@@ -51,6 +54,7 @@ import { chooseShowcaseFraming, visibleShowcaseMeshes, isOpaqueShowcaseMesh } fr
 import { createContactShadow } from './contact-shadow.ts';
 import { isRaining, racePreset } from './board-effects.ts';
 import { createClassicTrackScenery } from './classic-track-scenery.ts';
+import { updateClassicRoadFurniture } from './classic-gap-furniture.ts';
 import { TRACK_PALETTES, applyTrackSurfaceStyle } from './track-palettes.ts';
 import { createSkyScene } from './sky-scene.js';
 import { skyPosition as finiteSkyPosition, skyFrame as finiteSkyFrame } from './sky-track.ts';
@@ -114,7 +118,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   scene.environmentIntensity = 0.42; let garageStage = null, garagePaint = null, garagePreviewSkins = {};
   const carEnvironment = createCarEnvironment(renderer);
   const upcomingStage = createUpcomingShowcase(UPCOMING_ENVIRONMENTS, environment.texture, carEnvironment, host => garageModel?.release(host)); // runs after createWorld returns, so garageModel is initialised
-  const ambient = new THREE.HemisphereLight('#90bcff', '#15273f', 1.7);
+  const ambient = new THREE.HemisphereLight('#90bcff', '#15273f', 1.7), detailLook = createTrackDetailLook(ambient);
   scene.add(ambient);
   const sunlight = new THREE.DirectionalLight('#ffb88a', 2.3);
   const tunnelLights = [-1,1].map(()=>new THREE.PointLight('#b5a27b',0,35,2));
@@ -124,7 +128,8 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   sunlight.position.set(-170, 100, -190);
   scene.add(sunlight);
   const coastLook = createCoastLook({ scene, renderer, lens, room: environment.texture, roomIntensity: 0.42, baseUrl: import.meta.env.BASE_URL, sun: sunlight, cars: carEnvironment });
-  const { sky, sun, sea, seaLines, mountains } = createClassicBackdrop(scene, box, put);
+  const { sky, sun, sea, seaLines, mountains, auroraIce, taipeiDusk } = createClassicBackdrop(scene, box, put);
+  const updateTaipeiDusk = createTaipeiDusk(taipeiDusk,sunlight.color);
   const city = new THREE.Group();
   scene.add(city);
   const buildingMat = material('#17344d', 0.5, 0.38);
@@ -163,8 +168,9 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   checkpointGates.name = 'checkpoint-gates'; checkpointGates.count = 0;
   shortcutDeck.name = 'shortcut-deck'; shortcutPylonMeshes.name = 'shortcut-pylons';
   const surfaceMarks = instances(box, new THREE.MeshBasicMaterial({ color: '#9ae6ff', transparent: true, opacity: .3, depthWrite: false }), segments, scene);
+  const classicCliffs = createClassicCliffs(scene);
   const cliffs = instances(new THREE.ConeGeometry(1, 1, 5), material('#a15339'), 40, scene);
-  const { positions: weatherPositions, geometry: weatherGeometry, points: weather } = createWeatherPoints();
+  const { animate: animateWeather, geometry: weatherGeometry, points: weather } = createWeatherPoints();
   scene.add(weather);
   const { signs, signTextures, signPaints } = createSectionSignMaterials();
   const sectionSigns = Array.from({ length: Math.max(...Object.values(RACE_TRACKS).map(track => track.sections.length)) }, () => {
@@ -217,8 +223,8 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   scene.add(ghostCar);
   const { shadow, update: updateContactShadow, dispose: disposeContactShadow } = createContactShadow(scene);
   const skyScene = createSkyScene(scene);
-  const worldTourScene = createWorldTourScene(scene, trafficFleet.vehicles);
-  const coastScenery = createCoastScenery(scene), classicScenery = createClassicTrackScenery(scene);
+  const worldTourScene = createWorldTourScene(scene, trafficFleet.vehicles), atlasScene = createTrackAtlasScene(scene,{baseUrl:import.meta.env.BASE_URL});
+  const coastScenery = createCoastScenery(scene), classicScenery = createClassicTrackScenery(scene, sea);
   const coastAssets = createWorldCoastAssets(renderer, { scene, scenery: coastScenery, road, sky, sun, sea, seaLines, mountains, city, towers, poles, replaced: [classicScenery.groups.neon, poles, lamps, pillars, tunnelRoofs, tunnelWalls], spiral: skyScene.parts, tour: worldTourScene }, canvas.dataset);
   // Inspect car occlusion only when the showroom angle changes.
   const showcaseOccluders = scene.getObjectByName('World Tour authored scenery');
@@ -516,7 +522,8 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       coastLook.update(trackId, visualPreset, visual.quality);
       raceVisuals.apply(visualPreset); const blizzard = preview ? 0 : blizzardLevel(trackId, visualCar.distance, !!race.config.themes); raceVisuals.blizzard(blizzard);
       const distance = preview ? previewDistance(trackId) : visualCar.distance;
-      const time = race.elapsed + idleTime;
+      updateTaipeiDusk(trackId,visualPreset,distance,endlessActive);
+      const time = race.elapsed + idleTime; detailLook(trackId, distance, visualPreset === 'track' && !endlessActive && !garageHomePreview);
       const sideTraffic = worldTourScene.detailedLook.traffic;
       if (!endlessActive) void sideTraffic.prefetch(trackId, visual.quality);
       if (coastAssets.update(trackId, visual.quality, race.phase === 'racing', visualPreset, visual.ultra, curvedClassic ? classicRoute : undefined, distance, race.endless ? race.seed : undefined, time, reducedMotion)) warmupPending = true; if (trackId === 'neon' && !preview && !car.recovery) { const y = neonRoofVisualAltitude(visualCar.distance, visualCar.altitude, tunnelRoofs.material.visible); if (y !== visualCar.altitude) visualCar = Object.assign(player.userData.roofPose ??= {}, visualCar, { altitude: y }); } // new materials compile before GO; only player pose adapts to original roof; the kits hide the fallback roof by material
@@ -549,17 +556,17 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       }else tunnelLights.forEach(light=>light.visible=false);
       updateWorldTourLamps(roadsideLamps, trackId, distance, reducedMotion, trackLocalPosition, sunny);
       sea.material.uniforms.time.value = reducedMotion ? 0 : time;
+      updateAuroraIce(auroraIce, trackId, origin, distance, endlessActive, visual.quality);
       sky.material.uniforms.time.value = reducedMotion ? 0 : time;
       const touch = touchPreference.matches;
       const raining = isRaining(visualPreset, trackId);
       weather.visible = !reducedMotion && visual.enabled && (raining || visualPreset === 'snow' || blizzard > 0 || (visualPreset === 'track' && (trackId === 'aurora' || trackId === FROSTBITE_ID)));
       weather.material.size = raining ? .12 : .24;
-      weatherGeometry.setDrawRange(0, weatherDrops(visual.quality, touch));
-      if (weather.visible) {
-        for (let i = 0; i < 180; i++) weatherPositions[i * 3 + 1] = (i * 17 + time * (raining ? -18 : -3)) % 32;
-        weatherGeometry.attributes.position.needsUpdate = true;
-      }
-      if (trackId === CIRCUIT_ID) circuitScene.update(distance); else circuitScene.hide(); if (trackId === FROSTBITE_ID && !endlessActive) frostbiteScene.update(distance); else frostbiteScene.hide(); if (graphCentre) courseScene.update(race, visual.quality, time, reducedMotion); else courseScene.hide(); measuredScenes.update(endlessActive ? '' : trackId, distance, time, reducedMotion);
+      const flakes = weatherDrops(visual.quality, touch);
+      weatherGeometry.setDrawRange(0, flakes);
+      const snowWind = !raining && !endlessActive ? trackId === 'aurora' ? 2.7 : trackId === FROSTBITE_ID ? 3.6 : 0 : 0;
+      if (weather.visible) animateWeather(time, flakes, raining, snowWind, trackId === 'stormline-megacity' && visual.quality !== 'low');
+      if (trackId === CIRCUIT_ID) circuitScene.update(distance); else circuitScene.hide(); if (trackId === FROSTBITE_ID && !endlessActive) frostbiteScene.update(distance,visual.enabled?visual.quality:'low'); else frostbiteScene.hide(); if (graphCentre) courseScene.update(race, visual.quality, time, reducedMotion); else courseScene.hide(); measuredScenes.update(endlessActive ? '' : trackId, distance, time, reducedMotion, visual.enabled ? visual.quality : 'low');
       if (trackId === 'spiral' || framedRoad(trackId, endlessActive)) {
         if (trackId === CIRCUIT_ID || trackId === FROSTBITE_ID || MEASURED_COURSE_IDS.has(trackId) || isCourseRuntime(trackId) || graphCentre) { skyScene.hide(); worldTourScene.hide(); }
         else if (trackId === 'spiral') { skyScene.update(distance, visual.quality, !!race.endless); worldTourScene.hide(); }
@@ -571,10 +578,10 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       } else {
         skyScene.hide(); worldTourScene.hide();
         road.visible = true;
-        for (const m of [laneLines, curbs, edgeLines, railLights, pillars, poles, lamps, shortcutDeck, tunnelRoofs, tunnelWalls]) m.visible = true;
+        for (const m of [laneLines, curbs, edgeLines, railLights, pillars, poles, lamps, shortcutDeck, tunnelRoofs, tunnelWalls]) m.visible = true; if(trackId==='aurora'&&curvedClassic&&!endlessActive)tunnelWalls.visible=false;
         towers.forEach(t => { t.visible = true; });
       }
-      if (road.visible) classicRoadRender.update(trackId, classicRoute, distance, race.sections, touch || visual.quality === 'low', curvedClassic);
+      if (setAtlasRoadSurface(roadMaterial, road.visible && !endlessActive ? trackId : '', visual.quality, visualPreset==='track' ? reducedMotion ? 0 : time : -1)) warmupPending = true; if (road.visible) classicRoadRender.update(trackId, classicRoute, distance, race.sections, touch || visual.quality === 'low', curvedClassic); atlasScene.update(trackId,distance,visual.quality,origin,!endlessActive&&!garageHomePreview);
       const pylons = race.sections.filter(section => section.type === 'shortcut').flatMap(shortcutPylons);
       for (let i = 0; i < shortcutPylonMeshes.count; i++) {
         const pylon = pylons[i], relative = pylon?.distance - distance;
@@ -601,34 +608,14 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
           group.rotation.set(0, curvedClassic ? -roadHeading(section.from - 65) : 0, 0);
         }
       });
-      if (cliffs.visible) {
-        const count = touch || visual.quality === 'low' ? 20 : 40;
-        cliffs.count = count;
-        for (let i = 0; i < count; i++) {
-          const d = Math.floor(distance / 75) * 75 + Math.floor(i / 2) * 75;
-          put(cliffs, i, ...classicPosition(d, (i % 2 ? 1 : -1) * (38 + i % 4 * 10), 15, distance), 28, 50 + i % 5 * 10, 40, i);
-        }
-        cliffs.instanceMatrix.needsUpdate = true;
-      }
+      classicCliffs.update(cliffs,trackId,classicRoute,distance,touch?'low':visual.quality,
+        curvedClassic&&!endlessActive,classicPosition,atlasScene.classicBackdropOffset);
       towers.forEach((tower, i) => {
         const d = Math.floor(distance / 1100) * 1100 + (i + 1) * 1100 - 500;
         tower.position.fromArray(classicPosition(d, 0, 0, distance));
         tower.rotation.y = -roadHeading(d);
       });
-      for (let i = 0; i < 40; i++) {
-        const d = Math.floor(distance / 36) * 36 + (i - 2) * 36;
-        put(pillars, i, ...classicPosition(d, 0, -3.4, distance), 16, 6.5, 2, curvedClassic ? -roadHeading(d) : 0);
-      }
-      pillars.instanceMatrix.needsUpdate = true;
-      for (let i = 0; i < 24; i++) {
-        const d = Math.floor(distance / 60) * 60 + (i - 1) * 60;
-        const side = d / 60 % 2 ? 1 : -1;
-        const yaw = curvedClassic ? -roadHeading(d) : 0;
-        put(poles, i * 2, ...classicPosition(d, side * 12.7, 6.5, distance), .14, 13, .14, yaw);
-        put(poles, i * 2 + 1, ...classicPosition(d, side * 10.9, 12.9, distance), 3.7, .14, .18, yaw);
-        put(lamps, i, ...classicPosition(d, side * 9.4, 12.8, distance), .85, .06, .4, yaw);
-      }
-      poles.instanceMatrix.needsUpdate = lamps.instanceMatrix.needsUpdate = true;
+      updateClassicRoadFurniture(pillars, poles, lamps, trackId, race.sections, distance, classicPosition, curvedClassic ? roadHeading : undefined, put);
       if (city.visible) updateSkyline(city, buildings, windows, buildingData, put, distance, center, race.endless ? race.seed : undefined, authoredClassic);
 
       const at = (d, x, y) => trackId === 'spiral' ? skyPosition(d, x, y, distance) // one road frame for every authored object
@@ -799,7 +786,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const snap = !initialized || resizeCut || recoveryView.cut || (photoView && race.phase === 'paused');
       camera.position.lerp(desiredCamera, snap ? 1 : smoothing); smoothLook.lerp(lookTarget, snap ? 1 : smoothing);
       initialized = true;
-      camera.lookAt(smoothLook);
+      if (race.course && !first && !preview && !photoView && race.phase !== 'finished') { preserveGraphChaseRadius(camera.position, player.position, desiredCamera); frameGraphChaseVisibility(camera.position, lookTarget.copy(smoothLook), player.position, camera.aspect, view.fov); camera.lookAt(lookTarget); } else camera.lookAt(smoothLook);
       carBank = THREE.MathUtils.damp(carBank, !reducedMotion && first && visualCar.altitude > 1 ? -(input.steer || 0) * 0.025 : 0, 5, dt); // flight banks first person only: the chase horizon stays level
       camera.rotation.z += carBank;
       // Applied after lookAt, so the shake never feeds the smoothed camera position.
@@ -858,7 +845,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
     dispose() {
       homeFraming.dispose(); homeShowroom.dispose(); sizing.dispose(); coastLook.dispose(); garageModel?.dispose(); upcomingStage.dispose(); garageStage?.dispose(); stopLocaleSigns(); // the GLB leaves the cars before their materials are disposed
       canvas.removeEventListener('webglcontextrestored', restoreWarmup);
-      coastAssets.dispose(); circuitScene.dispose(); frostbiteScene.dispose(); courseScene.dispose(); measuredScenes.dispose(); skyScene.dispose(); worldTourScene.dispose(); coastScenery.dispose(); classicScenery.dispose();
+      atlasScene.dispose(); coastAssets.dispose(); circuitScene.dispose(); frostbiteScene.dispose(); courseScene.dispose(); measuredScenes.dispose(); skyScene.dispose(); worldTourScene.dispose(); coastScenery.dispose(); classicScenery.dispose(); classicCliffs.dispose();
       effects.dispose(); fleet.dispose(); trafficFleet.dispose();
       scene.traverse(object => {
         if (object.geometry) object.geometry.dispose();

@@ -72,6 +72,7 @@ for (const [locale, routeName, modifier, title] of [
             const titleRects = [...cap.getClientRects()];
             return {
               routeFits: textRects.length > 0 && textRects.every(r => inside(r, rBox) && inside(r, rect(card)) && r.right <= pBox.left + 1),
+              route: rBox, text: textRects, card: rect(card), play: pBox,
               captionLines: new Set(titleRects.map(r => r.top.toFixed(1))).size,
               detailsWidth: oBox.width, detailsHeight: oBox.height, playWidth: pBox.width, playHeight: pBox.height,
               headingHits: hit(open, oBox.x + oBox.width / 2, oBox.y + Math.min(8, oBox.height / 2)),
@@ -83,7 +84,7 @@ for (const [locale, routeName, modifier, title] of [
               }),
             };
           }, routeName);
-          expect(info.routeFits, JSON.stringify(info)).toBe(true);
+          expect(info.routeFits, `${width}×${height} ${JSON.stringify(info)}`).toBe(true);
           expect(info.headingHits && info.playHits && info.startHits, JSON.stringify(info)).toBe(true);
           if (scrolledPortrait) {
             for (const selector of ['#showcase-camera-prev', '#showcase-camera-next']) {

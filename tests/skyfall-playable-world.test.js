@@ -81,12 +81,10 @@ test('Skyfall waterfalls animate deterministically and freeze under Reduced Moti
   assert.ok(waterfall);
   const baseY = waterfall.position.y;
   env.update(20, false);
-  assert.notEqual(waterfall.position.y, baseY);
-  const movedY = waterfall.position.y;
-  env.update(20, false);
-  assert.equal(waterfall.position.y, movedY);
+  assert.equal(waterfall.position.y, baseY, 'the fall remains fixed to the cliff');
+  assert.equal(waterfall.material.uniforms.flowTime.value, 20);
   env.update(20, true);
-  assert.equal(waterfall.position.y, baseY);
+  assert.equal(waterfall.material.uniforms.flowTime.value, 0);
   env.dispose();
 });
 
@@ -161,6 +159,32 @@ test('Skyfall marks all four ordered checkpoints as non-contact elevated world l
       assert.ok(Math.abs(marker.position.z - node.position.z) < 1e-4);
       assert.ok(marker.position.y >= node.position.y + 20, 'ring must clear moving cars');
       assert.ok(marker.getObjectByName(`Skyfall checkpoint ring ${nodeId}`)?.isMesh);
+    }
+    env.dispose();
+  }
+});
+
+test('island terraces and rock rims clear both lanes at the a-merge overlap in all tiers', () => {
+  const ray = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0,-1,0), 0, 15);
+  for (const quality of ['low','medium','high']) {
+    const env = createSkyfallWorld(new THREE.Scene(), quality);
+    for (const localS of [45,70,95,120,150]) {
+      env.setFocus([{edgeId:'midway-one',localS}]);
+      env.group.updateMatrixWorld(true);
+      const landscape = [];
+      env.group.traverse(mesh => {
+        if (mesh.isInstancedMesh && /^Skyfall playable (island terraces|hanging island meshes)$/.test(mesh.name)) landscape.push(mesh);
+      });
+      assert.ok(landscape.length > 0);
+      const frame = sampleSkyfallRoad('midway-one',localS);
+      for (const lateral of [-.48,-.28,0,.28,.48]) {
+        const x = frame.point.x + frame.right[0] * lateral * frame.width;
+        const y = frame.point.y + frame.right[1] * lateral * frame.width;
+        const z = frame.point.z + frame.right[2] * lateral * frame.width;
+        ray.ray.origin.set(x,y+8,z);
+        assert.equal(ray.intersectObjects(landscape,false).length,0,
+          `${quality} terrace/rim encroaches on midway-one ${localS}m (lateral ${lateral})`);
+      }
     }
     env.dispose();
   }

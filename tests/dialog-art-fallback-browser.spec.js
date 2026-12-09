@@ -44,13 +44,21 @@ test('short-landscape Settings and Progress have distinct fallback glyphs when r
   await gotoHome(page);
   await page.locator('#settings-button').tap();
   const settings = page.locator('.settings-sections');
-  // This is the icon-only landscape rail; a named but empty button is not sufficient.
-  await expect(settings.locator('button > span:last-child').first()).toHaveCSS('clip-path', 'inset(50%)');
+  await settings.getByRole('button', { name: 'Driving controls', exact: true }).tap();
+  const selected = settings.locator('button[aria-pressed="true"]');
+  const selectedLabel = selected.locator('.settings-tab-label');
+  await expect(selectedLabel).toHaveText('Driving controls');
+  await expect(selectedLabel).toBeVisible();
+  await expect(selectedLabel).toHaveCSS('clip-path', 'none');
+  await expect(selectedLabel).toBeInViewport({ ratio: 1 });
   await expectFallbacks(settings, 'button', settingsNames, false);
   const language = settings.getByRole('button', { name: 'Language', exact: true });
   const tabGlyph = language.locator('.motorsport-art-fallback');
   await expect(tabGlyph).toHaveText('◎');
   await language.tap();
+  await expect(selectedLabel).toHaveText('Language');
+  await expect(selectedLabel).toHaveCSS('clip-path', 'none');
+  await expect(selectedLabel).toBeInViewport({ ratio: 1 });
   await expect(page.locator('#settings-language .motorsport-art-fallback')).toHaveText('◎');
   await settings.getByRole('button', { name: 'Audio', exact: true }).tap();
   await expect(page.locator('#settings-audio')).toBeVisible();

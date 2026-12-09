@@ -44,16 +44,37 @@ export function pickPeripheralSlot(viewport: Size, size: Size, obstacles: Feedba
   return best && { left: best.left, top: best.top };
 }
 
-/** Leave the left dock fixed unless the player's own button covers it. A fitted
- * adjustment is vertical only, cannot cross a fold, and is not a frame effect. */
-export function gaugeLaneOffset(gauge: FeedbackRect, controls: FeedbackRect[], obstacles: FeedbackRect[], lane: FeedbackRect): number {
-  if (!controls.some(control => overlap(gauge, control))) return 0;
-  for (let delta = 4; delta <= 152; delta += 4) for (const shift of [-delta, delta]) {
-    const candidate = { ...gauge, top: gauge.top + shift, bottom: gauge.bottom + shift };
-    if (candidate.top >= lane.top && candidate.bottom <= lane.bottom &&
-      ![...controls, ...obstacles].some(obstacle => overlap(candidate, obstacle))) return shift;
+/** Move only the gauge, never a saved button. Prefer vertical clearance; when
+ * the rail is packed vertically, try the closest column within the same pane. */
+export function gaugeLaneOffset(gauge: FeedbackRect, controls: FeedbackRect[], obstacles: FeedbackRect[], lane: FeedbackRect): { x: number; y: number } {
+  const idle = { x: 0, y: 0 };
+  if (!controls.some(control => overlap(gauge, control))) return idle;
+  const occupied = [...controls, ...obstacles];
+  const fits = (x: number, y: number) => {
+    const candidate = { left: gauge.left + x, right: gauge.right + x, top: gauge.top + y, bottom: gauge.bottom + y };
+    return candidate.left >= lane.left && candidate.right <= lane.right &&
+      candidate.top >= lane.top && candidate.bottom <= lane.bottom &&
+      !occupied.some(obstacle => overlap(candidate, obstacle));
+  };
+  const vertical = (x: number): { x: number; y: number } | null => {
+    if (gauge.left + x < lane.left || gauge.right + x > lane.right) return null;
+    if (fits(x, 0)) return { x, y: 0 };
+    for (let delta = 4; delta <= 152; delta += 4) for (const y of [-delta, delta]) {
+      if (fits(x, y)) return { x, y };
+    }
+    return null;
+  };
+  const aligned = vertical(0);
+  if (aligned) return aligned;
+  let best = null as { x: number; y: number } | null;
+  let bestCost = Infinity;
+  for (let delta = 4; delta <= 112 && delta <= bestCost; delta += 4) for (const x of [delta, -delta]) {
+    const candidate = vertical(x);
+    if (!candidate) continue;
+    const cost = delta + Math.abs(candidate.y);
+    if (cost < bestCost) { best = candidate; bestCost = cost; }
   }
-  return 0; // Custom button coordinates remain authoritative when no gap exists.
+  return best ?? idle; // Keep the player's geometry when the complete same-side lane is occupied.
 }
 
 const SELECTORS = '.brand, .toolbar, .airflow-hud, .race-progress, #landscape-race-progress, .mode-indicator, .position-stat, #race-clock, .speedometer, .flight-telemetry, #nitro-status, .leaderboard, .race-route-map, .impact-report, #touch-controls [data-control], .touch-pad, #tutorial-coach';
@@ -96,7 +117,8 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
     if (placing) return;
     if (!document.body.dataset.phase || document.body.dataset.phase === 'ready') {
       if (routeMap) delete routeMap.dataset.referenceDock;
-      speed?.style.removeProperty('--custom-speed-shift');
+      speed?.style.removeProperty('--custom-speed-shift-x');
+      speed?.style.removeProperty('--custom-speed-shift-y');
       return;
     }
     placing = true;
@@ -118,14 +140,19 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
       if (speed) {
         const active = document.body.matches(':is([data-phase="racing"], [data-phase="countdown"]):not(.layout-editing)');
         const custom = active && controls.some(el => el.classList.contains('is-positioned'));
-        let shift = 0;
+        let shift = { x: 0, y: 0 };
         if (custom && reserved(speed)) {
-          const current = parseFloat(speed.style.getPropertyValue('--custom-speed-shift')) || 0;
+          const x = parseFloat(speed.style.getPropertyValue('--custom-speed-shift-x')) || 0;
+          const y = parseFloat(speed.style.getPropertyValue('--custom-speed-shift-y')) || 0;
           const adjusted = box(speed);
-          const gauge = { ...adjusted, top: adjusted.top - current, bottom: adjusted.bottom - current };
+          const gauge = { left: adjusted.left - x, right: adjusted.right - x, top: adjusted.top - y, bottom: adjusted.bottom - y };
           const pane = fold?.segments.find(segment => gauge.left >= segment.left && gauge.right <= segment.left + segment.width &&
             (gauge.top + gauge.bottom) / 2 >= segment.top && (gauge.top + gauge.bottom) / 2 <= segment.top + segment.height);
-          const lane = { ...gauge,
+          const leftSide = (gauge.left + gauge.right) / 2 <= viewport.width / 2;
+          const lane = {
+            left: Math.max((insets.left ?? 0) + 8, pane ? pane.left + 8 : 0, leftSide ? 0 : viewport.width / 2 + 8),
+            right: Math.min(viewport.width - (insets.right ?? 0) - 8, pane ? pane.left + pane.width - 8 : viewport.width,
+              leftSide ? viewport.width / 2 - 8 : viewport.width),
             top: Math.max((insets.top ?? 0) + 8, pane ? pane.top + 8 : 0),
             bottom: Math.min(viewport.height - (insets.bottom ?? 0) - 8, pane ? pane.top + pane.height - 8 : viewport.height) };
           // Reserve the other stable HUD instruments and all visible buttons, not
@@ -136,10 +163,11 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
           if (routeMap && visible(routeMap)) stable.push(box(routeMap));
           shift = gaugeLaneOffset(gauge, buttons, stable, lane);
         }
-        const value = shift ? `${shift}px` : '';
-        if (speed.style.getPropertyValue('--custom-speed-shift') !== value) {
-          if (value) speed.style.setProperty('--custom-speed-shift', value);
-          else speed.style.removeProperty('--custom-speed-shift');
+        for (const axis of ['x', 'y'] as const) {
+          const property = `--custom-speed-shift-${axis}`, value = shift[axis] ? `${shift[axis]}px` : '';
+          if (speed.style.getPropertyValue(property) === value) continue;
+          if (value) speed.style.setProperty(property, value);
+          else speed.style.removeProperty(property);
         }
       }
       const obstacles = blocks.filter(el => el !== impact && el !== mode && el !== routeMap && el !== clock && visible(el)).map(box);

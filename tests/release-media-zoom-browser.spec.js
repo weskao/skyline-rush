@@ -72,8 +72,11 @@ for (const [device, width, height, touch] of DEVICES) test.describe(device, () =
   test('a highlight picture opens whole and on screen, and every way out closes only the enlarged view', async ({ page, gameplayURL }) => {
     const errors = await openNotes(page, gameplayURL);
     const thumb = page.locator('#release-items .release-zoom:not(.release-play)').first(); // clip cards sort first and play instead
+    const thumbnail = thumb.locator('img');
     await thumb.scrollIntoViewIfNeeded();
-    const thumbBox = await thumb.boundingBox(), thumbSrc = await thumb.locator('img').evaluate(img => img.currentSrc || img.src); // the viewer opens the srcset pick
+    await expect.poll(() => thumbnail.evaluate(img => Boolean(img.currentSrc) && img.complete && img.naturalWidth > 0)).toBe(true);
+    const thumbBox = await thumb.boundingBox();
+    const thumbSrc = await thumbnail.evaluate(img => img.currentSrc);
     const viewer = page.locator('#release-media-viewer'), shown = viewer.locator(':scope > img');
     await watchFades(page);
     await press(thumb, touch);

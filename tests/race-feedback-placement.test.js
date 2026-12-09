@@ -86,7 +86,16 @@ test('the speedometer yields vertically to a personalized button, without crossi
   const gauge = rect(20, 210, 160, 292);
   const leftPane = rect(0, 12, 410, 378);
   const button = rect(32, 262, 80, 310);
-  assert.equal(gaugeLaneOffset(gauge, [button], [], leftPane), -36);
-  assert.equal(gaugeLaneOffset(gauge, [rect(360, 240, 404, 300)], [], leftPane), 0);
-  assert.equal(gaugeLaneOffset(gauge, [button], [rect(0, 20, 300, 198)], rect(0, 12, 410, 315)), 0);
+  assert.deepEqual(gaugeLaneOffset(gauge, [button], [], leftPane), { x: 0, y: -36 });
+  assert.deepEqual(gaugeLaneOffset(gauge, [rect(360, 240, 404, 300)], [], leftPane), { x: 0, y: 0 });
+  assert.deepEqual(gaugeLaneOffset(gauge, [button], [rect(0, 12, 410, 260)], rect(0, 12, 410, 315)), { x: 0, y: 0 });
+});
+
+
+test('a packed vertical rail moves the speedometer into the next column without crossing its pane', () => {
+  const gauge = rect(40, 155, 140, 210);
+  const buttons = [rect(61, 153, 119, 212), rect(61, 224, 119, 282), rect(131, 224, 189, 282), rect(24, 315, 138, 372)];
+  const obstacles = [rect(40, 82, 116, 172), rect(150, 82, 260, 130), rect(12, 16, 50, 54)];
+  assert.deepEqual(gaugeLaneOffset(gauge, buttons, obstacles, rect(8, 8, 414, 382)), { x: 84, y: 0 });
+  assert.deepEqual(gaugeLaneOffset(gauge, buttons, [...obstacles, rect(8, 8, 185, 152)], rect(8, 8, 185, 382)), { x: 0, y: 0 });
 });
