@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { TOKYO_MARKING_CELLS, tokyoRoadMarkingPlan } from '../src/tokyo-road-marking-plan.ts';
 import { createTokyoRoadMarkingMaterial, tokyoRoadMarkingMesh } from '../src/tokyo-road-markings.ts';
 import { TOKYO_ROAD_ATLASES } from '../src/tokyo-road-atlases.ts';
 import { TOKYO_CROSSING, TOKYO_SIDE_STREETS } from '../src/tokyo-layout.ts';
 import { TOKYO_SHORTCUTS } from '../src/tokyo-shortcuts.ts';
+import { tokyoShortcutMeshes } from '../src/tokyo-shortcut-road.ts';
+import { trackFrame } from '../src/track-paths.ts';
 
 function plan(start = 0, end = 10_400, sideStreetsPaved = true, shortcutsActive = true) {
   return tokyoRoadMarkingPlan(start, end, sideStreetsPaved, shortcutsActive);
@@ -55,10 +58,10 @@ test('decorative guidance stays in its proper district and out of Hyperdrive, ap
 
 test('every direction arrow is centred in its own painted traffic lane across the entire Tokyo route', () => {
   const arrows = plan().filter(mark => ['straight', 'merge', 'turnLeft', 'turnRight'].includes(mark.cell));
-  assert.equal(arrows.length, 34);
+  assert.equal(arrows.length, 36);
   const main = arrows.filter(mark => mark.area === 'road');
   const centres = [-8.475, -2.7, 2.7, 8.475]; // Midpoints between the rendered lane and edge lines.
-  assert.equal(main.length, 24);
+  assert.equal(main.length, 26);
   for (const mark of main) {
     assert.ok(centres.some(centre => Math.abs(mark.lateral - centre) < 1e-6),
       `${mark.cell} at ${mark.at} is not centred in a main-road lane: ${mark.lateral}`);
@@ -66,9 +69,10 @@ test('every direction arrow is centred in its own painted traffic lane across th
   const lanesAt = at => main.filter(mark => mark.at === at && mark.cell === 'straight' && mark.yaw === 0).map(mark => Number(mark.lateral.toFixed(3))).sort((a,b) => a-b);
   assert.deepEqual(lanesAt(TOKYO_CROSSING - 28), centres, 'all four one-way lanes at the crossing');
   for (const branch of TOKYO_SHORTCUTS) {
-    for (const at of [branch.from - 57, branch.from + 38]) {
-      assert.deepEqual(lanesAt(at), centres.slice(1), 'through lanes only; leftmost lane may take the shortcut');
-    }
+    assert.deepEqual(lanesAt(branch.from - 57), centres.slice(1), 'through lanes only before the fork; leftmost lane may take the shortcut');
+    const after = main.filter(mark => mark.at > branch.from && mark.at < branch.from + 180);
+    assert.equal(new Set(after.map(mark => mark.at)).size, 1, 'one confirmation row after the fork');
+    assert.deepEqual(lanesAt(after[0].at), centres, 'all four lanes continue after the fork');
     assert.deepEqual(lanesAt(branch.to + 23), centres, 'all lanes resume straight after the rejoin');
     const ramp = arrows.filter(mark => mark.branch === branch);
     assert.equal(ramp.length, 4);
@@ -91,6 +95,36 @@ test('every direction arrow is centred in its own painted traffic lane across th
     assert.ok((mark.at - centre) * street.side < 0, 'approaching traffic stays on its left');
     assert.ok(Math.abs(mark.at - centre) > mark.width / 2, 'side-street arrow clears the centre');
     assert.ok(mark.at - mark.width / 2 > street.from && mark.at + mark.width / 2 < street.to);
+  }
+});
+
+test('the full post-fork arrow row is on unobstructed main-road pavement, not under the shortcut deck', t => {
+  const material = new MeshBasicMaterial({ side: DoubleSide });
+  const ramps = tokyoShortcutMeshes().map(({ vertices, indices }) => {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+    geometry.setIndex(indices);
+    return new Mesh(geometry, material);
+  });
+  t.after(() => { material.dispose(); ramps.forEach(ramp => ramp.geometry.dispose()); });
+  for (const branch of TOKYO_SHORTCUTS) {
+    const row = plan(branch.from, branch.from + 180).filter(mark => mark.area === 'road' && mark.cell === 'straight');
+    assert.equal(row.length, 4, `${branch.id}: all four lanes resume after the fork`);
+    for (const mark of row) {
+      // Test the centre, both sides and both ends against the actual rendered branch mesh,
+      // not the branch centreline or planner alone.
+      for (const along of [-mark.length / 2, 0, mark.length / 2]) {
+        const frame = trackFrame('tokyo', mark.at + along, true);
+        const up = new Vector3(...frame.up);
+        for (const across of [-mark.width / 2, 0, mark.width / 2]) {
+          const origin = new Vector3(frame.point.x, frame.point.y, frame.point.z)
+            .addScaledVector(new Vector3(...frame.right), mark.lateral + across)
+            .addScaledVector(up, 20);
+          const ray = new Raycaster(origin, up.clone().negate(), 0, 19.98);
+          assert.equal(ray.intersectObjects(ramps).length, 0, `${branch.id}: shortcut mesh covers main-road arrow at ${mark.at}/${mark.lateral}`);
+        }
+      }
+    }
   }
 });
 

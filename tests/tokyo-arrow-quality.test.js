@@ -18,7 +18,7 @@ test('Tokyo direction rows stream on the actual deck at every selectable quality
   tour.detailedLook.attachKit(kit.scene);
   const arrows = tokyoRoadMarkingPlan(0, 10_400).filter(mark =>
     ['straight', 'merge', 'turnLeft', 'turnRight'].includes(mark.cell));
-  assert.equal(arrows.length, 34);
+  assert.equal(arrows.length, 36);
   const ray = new Raycaster(undefined, undefined, 0, 2);
   for (const tier of ['low', 'medium', 'high', 'ultra']) {
     const { quality } = vfxSettings({ quality: tier });
@@ -45,6 +45,6 @@ test('Tokyo direction rows stream on the actual deck at every selectable quality
         if (hit) count++;
       }
     }
-    assert.equal(count, quality === 'low' ? 32 : 34);
+    assert.equal(count, quality === 'low' ? 34 : 36);
   }
 });

@@ -141,8 +141,10 @@ the single source, so describe a new target there, not here. Not covered by `mak
   one-way branch). Mark only unambiguous through lanes at a fork; a lane that
   may diverge must not be labelled straight-only. Do not mirror forward arrows
   onto opposing traffic or repeat arrows on ordinary stretches without a
-  junction, lane choice, or merge. Use the country's actual marking conventions
-  and keep road geometry and gameplay unchanged.
+  junction, lane choice, or merge. After a fork, restore the full through-lane
+  row only once the branch deck no longer covers any stencil footprint; test
+  the actual rendered road/deck geometry, not just route stations or lane centres.
+  Use the country's actual marking conventions and keep road geometry and gameplay unchanged.
 - Preserve the normal lane-divider cadence; never erase a divider merely to hide
   an incorrectly centred arrow, or hard-code a screen-space offset. Share lane
   boundaries between the paint and marking planner; do not change collision,

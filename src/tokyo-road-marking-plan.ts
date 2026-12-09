@@ -68,7 +68,8 @@ const SHORTCUT_MARKS = [
   ...TOKYO_SHORTCUTS.flatMap(branch => [
     // The leftmost lane can take the branch; only unambiguous through lanes are marked before the split.
     ...straightRow(branch.from - 57, throughLanes),
-    ...straightRow(branch.from + 38, throughLanes),
+    // Confirm the four through lanes only after the shortcut deck clears the main-road stencil footprint.
+    ...straightRow(branch.from + 120, allLanes),
     ...straightRow(branch.to + 23, allLanes),
   ]),
   // The paved shoulder is exposed here. The gap between the two decks has no shared surface.
