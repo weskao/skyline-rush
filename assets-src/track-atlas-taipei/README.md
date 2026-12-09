@@ -30,3 +30,13 @@ file has no external links and is not loaded by the game.
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-taipei/build-taipei-layout.py
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-taipei/verify-taipei-layout.py
 ```
+
+### Approach road studs
+
+`taipei-runtime-approach-studs.blend` contains 162 linked placements of the
+runtime lane-mark box, using the actual World Tour road frames. They are
+decorative and add no asset download or collision geometry.
+
+```sh
+blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-approach-studs.py
+```

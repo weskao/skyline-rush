@@ -8,7 +8,7 @@ import { createTokyoShortcutRoad } from './tokyo-shortcut-road.ts';
 import { isTokyoLandmarkDistrict } from './tokyo-layout.ts'; import { tokyoSolids } from './tokyo-rail-bridge.ts';
 import { createTokyoCrosswalk, createTokyoPavingTile } from './tokyo-street.ts';
 import { createTokyoLanePaint } from './tokyo-lane-paint.ts';
-import { placeWorldTourLaneMarks } from './world-tour-details.js'; import { setAtlasRoadSurface } from './track-atlas-surface.ts';
+import { appendTaipeiApproachStuds, placeWorldTourLaneMarks, TAIPEI_APPROACH_STUD_SLOTS } from './world-tour-details.js'; import { setAtlasRoadSurface } from './track-atlas-surface.ts';
 import { makeLandmark } from './world-tour-landmarks.js';
 import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, propParts, clearOfRoad, DETAIL_KINDS, detailSetPlan, PROP_REACH, tokyoPropsApart } from './world-tour-scenery.js';
 import { createTunnelKit } from './world-tour-tunnels.js'; import { createWorldTourMotion } from './world-tour-motion.js';
@@ -107,7 +107,7 @@ export function createWorldTourScene(scene,vehicles){
   let pavingTile=null, taipeiPavingTile=null;
   const shoulders=new THREE.InstancedMesh(cube,shoulderMat,ROWS*2);
   shoulders.name='World Tour sidewalk';
-  const laneMarks=new THREE.InstancedMesh(cube,stripeMat,ROWS*3);
+  const laneMarks=new THREE.InstancedMesh(cube,stripeMat,ROWS*3+TAIPEI_APPROACH_STUD_SLOTS);
   const skyline=new THREE.InstancedMesh(cube,architectureMat,94);
   const windows=new THREE.InstancedMesh(cube,windowMat,94*3);
   const terrain=new THREE.InstancedMesh(cone,terrainMat,92);
@@ -354,6 +354,7 @@ export function createWorldTourScene(scene,vehicles){
         }
         if(laneMarks.visible)placeWorldTourLaneMarks(laneMarks,instance,id,character,i,s,origin,ROWS,STEP);
       }
+      appendTaipeiApproachStuds(laneMarks,instance,id,start,start+ROWS*STEP,origin,quality,endless);
       if(tokyoPaint.mesh.visible)tokyoPaint.update(start);
       geometry.attributes.position.needsUpdate=geometry.attributes.normal.needsUpdate=geometry.index.needsUpdate=true;
       geometry.attributes.uv.needsUpdate=true;

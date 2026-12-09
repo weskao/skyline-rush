@@ -17,6 +17,29 @@ export function placeWorldTourLaneMarks(mesh, instance, id, character, row, stat
   }
 }
 
+const TAIPEI_STUD_FROM=96, TAIPEI_STUD_TO=1700, TAIPEI_STUD_STEP=20;
+export const TAIPEI_APPROACH_STUD_SLOTS=2*Math.ceil((TAIPEI_STUD_TO-TAIPEI_STUD_FROM)/TAIPEI_STUD_STEP);
+const taipeiStudFrames=new Map();
+
+/** Small non-colliding markers inside the original lane-mark instance draw. */
+export function appendTaipeiApproachStuds(mesh,instance,id,from,to,origin,quality,endless) {
+  if(id!=='taipei'||quality==='low'||endless)return;
+  const first=TAIPEI_STUD_FROM+Math.max(0,Math.ceil((from-TAIPEI_STUD_FROM)/TAIPEI_STUD_STEP))*TAIPEI_STUD_STEP;
+  const end=Math.min(to,TAIPEI_STUD_TO);
+  let index=mesh.count;
+  for(let station=first;station<end;station+=TAIPEI_STUD_STEP) {
+    let frame=taipeiStudFrames.get(station);
+    if(!frame){
+      frame=trackFrame(id,station,true);
+      taipeiStudFrames.set(station,frame);
+    }
+    for(const side of [-1,1]) {
+      instance(mesh,index++,id,station,side*10.64,.047,[.31,.02,.58],origin,frame);
+    }
+  }
+  mesh.count=index;
+}
+
 // Decorative, non-colliding detail sets that sit behind each World Tour street (11C).
 // Kept apart from SCENERY_KINDS so sceneryPlan, solid props and saved races never change.
 export const DETAIL_KINDS = Object.freeze({
