@@ -24,6 +24,15 @@ banks = [obj for obj in parts if obj.get("source_file") == "coastal-route-banks.
 assert len(banks) == 176
 bank_stations = Counter(int(obj.name.split(" · ")[1].split()[0]) for obj in banks)
 assert bank_stations == Counter({station: 2 for station in range(0, 10560, 120)})
+# The finite near-seawall vertex palette must remain continuous at streamed boundaries.
+by_station_side = {(int(obj.name.split(" · ")[1].split()[0]), obj.name.split(" · ")[-1]): obj for obj in banks}
+for side in ("inland", "seaward"):
+    for station in range(4440, 6600, 120):
+        a = by_station_side[station, side].data.color_attributes["AtlasColor"].data
+        b = by_station_side[station + 120, side].data.color_attributes["AtlasColor"].data
+        for ring in range(4):
+            assert max(abs(x - y) for x, y in zip(a[len(a) - 4 + ring].color, b[ring].color)) < 1e-6
+
 walkable_banks=[obj for obj in banks if obj.data.uv_layers.get("AtlasCoastalPath")]
 assert len(walkable_banks)==30
 for obj in walkable_banks:

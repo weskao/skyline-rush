@@ -1,5 +1,3 @@
-import { chromium } from '@playwright/test';
-import { createServer } from 'vite';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { atlasReentryVisits, finishAtlasReentry } from './atlas-reentry-report.mjs';
@@ -50,6 +48,8 @@ const viewport = view === 'portrait' ? { width:390,height:844 }
 if (!['desktop','portrait','landscape'].includes(view) || !['medium','high'].includes(quality) ||
   !Number.isFinite(altitude) || altitude < 0 || altitude > 12 || (checkGround && (!spacing || altitude !== 0 || driveOnly))) throw Error('Invalid atlas browser scenario');
 if (output) await mkdir(output, { recursive: true });
+// Invalid scenarios must fail without resolving either browser dependency.
+const [{ chromium }, { createServer }] = await Promise.all([import('@playwright/test'), import('vite')]);
 const software = process.env.ATLAS_SOFTWARE_WEBGL === '1';
 // Keep camera CSS dimensions unchanged; a smaller software depth buffer makes long reconnaissance runs tractable.
 const softwarePixelRatio=measuredTrack || budget || reentry ? .55 : .75;

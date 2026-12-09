@@ -77,3 +77,21 @@ test('measured mainline replay rejects unvalidated track IDs before starting the
   });
   assert.match(flight.stderr,/Measured graph routes need a branch-specific replay/);
 });
+
+test('the Atlas CLI reports invalid replay options before loading browser dependencies',()=>{
+  const blockBrowser = `import {registerHooks} from 'node:module';
+    registerHooks({resolve(name,ctx,next){
+      if (name === 'vite' || name === '@playwright/test') throw Error('browser dependency loaded before input validation');
+      return next(name,ctx);
+    }});`;
+  const result = spawnSync(process.execPath,[
+    '--import', 'data:text/javascript,'+encodeURIComponent(blockBrowser),
+    'scripts/verify-track-atlas-browser.mjs',
+  ],{
+    env:{...process.env,ATLAS_TOUR_DRIVE:'taipei',ATLAS_AURORA_FULL_DRIVE:'1'},
+    encoding:'utf8', timeout:10000,
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status,1);
+  assert.match(result.stderr,/Choose one driven flight probe/);
+});

@@ -37,3 +37,33 @@ test('Coastal headland strata read in the same opaque draw and fade into untouch
     assert.doesNotMatch(shader.fragmentShader,/texture\(|\bdiscard\s*;/);
   } finally { chunks.forEach(group=>group.children.forEach(mesh=>mesh.geometry.dispose()));kit.dispose(); }
 });
+
+test('finite Coastal seawall slopes reuse the vertex palette and leave pavement, Bay and Low untouched',()=>{
+  const kit=createSceneryKit(), roots=[];
+  const get=(chunk,low=false,finite=true)=>{
+    const group=kit.terrain('coastal',chunk,low,true,null,true,finite);roots.push(group);
+    return group.children[0];
+  };
+  try{
+    const wall=get(45),next=get(46),old=get(45,false,false),low=get(45,true,true),
+      lowOld=get(45,true,false),bay=get(57),bayOld=get(57,false,false);
+    assert.equal(wall.material,old.material);
+    assert.equal(wall.material.map,null);
+    const a=wall.geometry.attributes.color,b=next.geometry.attributes.color,original=old.geometry.attributes.color;
+    assert.equal(a.array.byteLength,original.array.byteLength);
+    assert.ok(a.array.some((v,i)=>v<original.array[i]-.045),'wet bands stay visible after the base material tint is baked');
+    assert.deepEqual(low.geometry.attributes.color.array,lowOld.geometry.attributes.color.array);
+    assert.deepEqual(bay.geometry.attributes.color.array,bayOld.geometry.attributes.color.array);
+    assert.deepEqual(wall.geometry.attributes.position.array,old.geometry.attributes.position.array);
+    assert.deepEqual(wall.geometry.index.array,old.geometry.index.array);
+    for(let i=0;i<a.count;i+=4){
+      assert.equal(a.getX(i),original.getX(i));
+      assert.equal(a.getY(i),original.getY(i));
+      assert.equal(a.getZ(i),original.getZ(i));
+    }
+    for(let side=0;side<2;side++)for(let ring=0;ring<4;ring++){
+      const x=(side+1)*a.count/2-4+ring,y=side*b.count/2+ring;
+      assert.deepEqual([a.getX(x),a.getY(x),a.getZ(x)],[b.getX(y),b.getY(y),b.getZ(y)]);
+    }
+  }finally{roots.forEach(g=>g.children.forEach(mesh=>mesh.geometry.dispose()));kit.dispose();}
+});

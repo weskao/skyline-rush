@@ -12,11 +12,13 @@ parser.add_argument("--full-route",action="store_true")
 parser.add_argument("--output",type=Path,default=here/"coastal-headland-bay-race.blend")
 args=parser.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else [])
 source="""
+import {coastalHeadlandTints} from './src/coastal-windward-headland.ts';
 import {createSceneryKit,SCENERY_CHUNK_METRES as CHUNK} from './src/world-tour-scenery.js';
 import {COASTAL_PATH_FROM as FROM,COASTAL_PATH_TO as TO,coastalBayPathSites} from './src/coastal-bay-path.ts';
 const kit=createSceneryKit(), out=[];
-const windows=[['Lighthouse approach',11,14],['Headland',24,39],['Sheltered bay and runout',55,87]];
-if(process.argv[1]==='true')windows.push(['Start embankments',0,10],['Outer headland',15,23],['Seawall approaches',40,54]);
+const windows=[['Lighthouse approach',11,14],['Headland',24,39],
+  ['Seawall approaches',40,54],['Sheltered bay and runout',55,87]];
+if(process.argv[1]==='true')windows.push(['Start embankments',0,10],['Outer headland',15,23]);
 for(const [sector,start,end] of windows){
   for(let chunk=start;chunk<=end;chunk++){
     const root=kit.terrain('coastal',chunk,false,true);
@@ -24,8 +26,11 @@ for(const [sector,start,end] of windows){
       const g=bank.geometry, m=bank.material.color.toArray();
       const start=chunk*CHUNK,end=start+CHUNK,rows=g.attributes.position.count/4;
       const path=side===1&&end>FROM&&start<TO ? [...coastalBayPathSites(start,end,rows,[1])] : null;
+      // Use the finite course palette without packing the two standalone
+      // banks. The anchors still come from their own editable archive.
+      const tints=coastalHeadlandTints(start,end,side===0?-1:1,rows,true);
       out.push({sector,chunk,side,path,positions:[...g.attributes.position.array],
-        colors:[...g.attributes.color.array].map((component,i)=>component*m[i%3]),
+        colors:[...tints.array].map((component,i)=>component*m[i%3]),
         triangles:[...g.index.array]});
       g.dispose();
     }

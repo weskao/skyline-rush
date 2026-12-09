@@ -6,7 +6,7 @@ import { coastalHeadlandTints } from './coastal-windward-headland.ts';
 /** Add embedded hardware before the two banks are combined into one draw. */
 export function prepareCoastalTerrainBank(vertices:number[],indices:number[],
   start:number,end:number,side:number,rows:number,finiteDetails:boolean):Float32BufferAttribute{
-  const tints=coastalHeadlandTints(start,end,side,rows);
+  const tints=coastalHeadlandTints(start,end,side,rows,finiteDetails);
   if(!finiteDetails||side!==1)return tints;
   const {colors}=appendCoastalHeadlandAnchors(start,end,vertices,indices);
   if(!colors.length)return tints;

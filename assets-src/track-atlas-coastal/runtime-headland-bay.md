@@ -2,9 +2,9 @@
 
 `coastal-headland-bay-race.blend` is an editable authoring snapshot of the
 terrain actually drawn by the race. It includes both banks of the windward
-headland and sheltered bay, continuing into the finish runoff. The two
-collections contain the original 120 m segments, world placement and baked
-vertex color; their geometry and materials are not a new game download.
+headland, seawall approach and sheltered bay, continuing into the finish
+runoff. Its collections contain the original 120 m segments, world placement
+and baked vertex color; this is not a new game download.
 
 With the repository dependencies, Node 22.18+, and Blender 4.3+:
 
@@ -27,3 +27,10 @@ coordinate pairs as the game. They use the named `AtlasCoastalPath` UV layer.
 The native material previews the same narrow curve and faded endpoints without
 moving vertices. Screen-space anti-aliasing of the path edge is runtime-only.
 The portable route layout includes the same layer and needs no external links.
+
+### Seawall weathering
+
+Both standalone banks and the portable route bake the finite race palette
+from 4.550 to 6.560 km. The wet mineral bands sit on the original slope
+vertices, fade through the stream boundaries and do not change the shoulder
+contour, mesh topology or standalone seawall material.
