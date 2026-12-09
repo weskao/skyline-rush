@@ -7,7 +7,7 @@ import bpy
 track = sys.argv[sys.argv.index("--")+1]
 here = Path(__file__).resolve().parent
 length, roads, alternates, objects, meshes, gaps = {
-    "dune-tempest": (13949, 12, 2, 96, 96, {"canyon-air-crossing": (60, 994.9073)}),
+    "dune-tempest": (13949, 12, 2, 123, 123, {"canyon-air-crossing": (60, 994.9073)}),
     "skyfall-archipelago": (16462, 8, 0, 558, 376, {"a-air": (276.0432, 793.6242),
               "b-air": (156.2394, 555.5177), "c-air": (296.9673, 915.6493)}),
 }[track]
@@ -30,6 +30,9 @@ assert all(abs((obj.data.vertices[1].co-obj.data.vertices[0].co).length-
 placements = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
 assert len(placements) == objects and len({obj.data for obj in placements}) == meshes
 if track == "dune-tempest":
+    fins = [obj for obj in placements if obj.get("source_file") == "dune-tempest-runtime-fins.blend"]
+    assert len(fins) == 19
+    assert all(len(o.data.vertices) == 40 and o.data.color_attributes.get("AtlasColor") for o in fins)
     basin = [obj for obj in placements if obj.get("source_file") == "dune-tempest-runtime-basin-outcrops.blend"]
     assert len(basin) == 45 and len({tuple(obj.matrix_world.translation) for obj in basin}) == 45
     assert all(obj.name.startswith("Basin outcrop · ") and len(obj.data.vertices) == 625

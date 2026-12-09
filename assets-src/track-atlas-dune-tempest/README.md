@@ -90,3 +90,13 @@ asset download is needed. Rebuild with:
 ```sh
 blender -b --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-runtime-dust-front.py -- basin
 ```
+
+The 19 streamed sandstone fin meshes now retain distinct wind-polished and
+sheltered mineral hues in `AtlasColor`. Positions and faces are unchanged.
+Reopen the portable composition and verify the exact race placements,
+triangle sequence and vertex palette:
+
+```sh
+blender -b assets-src/track-atlas-dune-tempest/dune-tempest-route-layout.blend \
+  -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/verify-runtime-fins.py
+```

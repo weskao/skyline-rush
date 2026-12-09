@@ -22,6 +22,8 @@ const BANDS = [
   [.34,.82,'#bd865d'],[.53,.65,'#a06749'],[.57,.68,'#885034'],
   [.77,.48,'#bc7f57'],[1,.12,'#d2986a'],
 ] as const;
+const LEE_PATINA = new THREE.Color('#8b5240');
+const EXPOSED_GRAIN = new THREE.Color('#d8a277');
 
 /** Fin bases sink below the existing sand. All geometry is born in the owning
  * streamed chunk and batched together, with no texture, light, or update hook. */
@@ -46,7 +48,14 @@ export function addDuneSandstoneFins(group:THREE.Group,id:string,start:number,en
         const y=-7+t*(height+7)+Math.sin(i*1.7+fraction*4)*t*1.7;
         position.push(f.point[0]+f.right[0]*offsetX+f.forward[0]*offsetZ,f.point[1]+y,
           f.point[2]+f.right[2]*offsetX+f.forward[2]*offsetZ);
-        tone.set(tint).multiplyScalar(.9+.21*(.5+.5*Math.sin(i*2+fraction*7)));
+        // The crosswind advances along the frame's right axis. Fine sand
+        // polishes the upstream ribs; protected faces retain iron-rich patina.
+        const wind = (u*cos-v*sin)*.65+.5;
+        const deposit = THREE.MathUtils.smoothstep(wind,.28,.84)*Math.sin(Math.PI*t);
+        const flecks = .78+.22*Math.sin(station*.053+i*1.7+t*7);
+        tone.set(tint).lerp(LEE_PATINA,deposit*flecks*.65)
+          .lerp(EXPOSED_GRAIN,(1-THREE.MathUtils.smoothstep(wind,.20,.62))*.21*Math.sin(Math.PI*t))
+          .multiplyScalar(.9+.21*(.5+.5*Math.sin(i*2+fraction*7)));
         colors.push(tone.r,tone.g,tone.b);
       }
     }
