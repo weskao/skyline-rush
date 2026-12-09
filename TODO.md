@@ -3,6 +3,12 @@
 - [x] Pin Three-Live 1.5.1 for project MCP in Codex and Claude Code. The MCP handshake listed 10 tools and validated a synthetic box. Codex loaded the server configuration and Claude Code reported it connected.
 - [x] Pin img2threejs skill v2.0.1 from its GitHub release. Both agents discovered the same project skill and the Python workflow exposed its built-in profiles.
 
+## Home 賽道切換共用載入模板（2026-12-10）
+
+- [x] Choose track、滑動與賽制換圖共用同一個載入畫面；採用各賽道名稱、距離與封面，無封面則保留中性背景。快速／同圖切換不閃；慢切換等對應首幀，逾時不報成功。
+- [x] 賽道圖檔與資料表、延遲／即時／逾時測試通過。Chromium 桌面與模擬手機直橫向均通過 Neon 與港灣環道切換；實際冷載入的桌面滑動也通過。
+- [ ] 新提交完整 CI 與實體裝置尚未驗證。前一輪 develop 有 World Tour 失敗，待新版本完整回歸後再合併。
+
 ## START RACE：短橫向與窄按鈕文字適配（2026-12-10）
 
 - [x] 901 × 440 與 956 × 440 重現英文標籤換成兩行並超出按鈕。短橫向造型跟隨操作欄既有高度斷點；英文依按鈕實際可用寬度縮放，保留箭頭、外框、觸控命中區與中英文原字串。
