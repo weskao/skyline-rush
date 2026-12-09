@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { updateScenicFlow } from '../scenic-flame.ts';
 import type { VfxQuality as Tier } from '../vfx-settings.ts';
 import { addSkyfallCloudOcean } from './skyfall-cloud-ocean.ts';
+import { tintSkyfallTurf } from './skyfall-island-turf.ts';
 import { addSkyfallCascades } from './skyfall-cascades.ts';
 import {
   SKYFALL_COURSE, SKYFALL_GROUND_PATH, SKYFALL_OBSTACLES,
@@ -48,7 +49,7 @@ function makeRoad(edgeId: string, start: number, end: number, paint: boolean): T
   return geometry;
 }
 
-function createSkyfallIslandAssets() {
+function createSkyfallIslandAssets(quality: Tier) {
   const strata = new THREE.ConeGeometry(1,1.7,11,3);
   const positions = strata.getAttribute('position');
   const bandColors = [0x929387,0x747c77,0x88887b,0x596777].map(hex => new THREE.Color(hex));
@@ -68,8 +69,10 @@ function createSkyfallIslandAssets() {
   strata.computeVertexNormals();
   strata.setAttribute('color', new THREE.BufferAttribute(swatches,3));
   const turf = new THREE.CylinderGeometry(1,1.04,.065,13);
+  const layered = quality !== 'low';
+  if(layered)tintSkyfallTurf(turf);
   const stone = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,flatShading:true});
-  const grass = new THREE.MeshStandardMaterial({color:0x70a797,roughness:.98,flatShading:true});
+  const grass = new THREE.MeshStandardMaterial({color:layered?0xffffff:0x70a797,vertexColors:layered,roughness:.98,flatShading:true});
   return { strata, turf, stone, grass };
 }
 
@@ -250,7 +253,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
     applySkyfallRoadFinish(ground,false);
     applySkyfallRoadFinish(air,true);
   }
-  const islands = createSkyfallIslandAssets();
+  const islands = createSkyfallIslandAssets(quality);
   const bridge = createSkyfallBridgeMaterial();
   const sharedGeometry = new Set<THREE.BufferGeometry>([islands.strata,islands.turf]);
   const sharedMaterials = new Set<THREE.Material>([ground,air,islands.stone,islands.grass,bridge]);

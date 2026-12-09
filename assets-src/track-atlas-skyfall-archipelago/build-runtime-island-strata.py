@@ -62,7 +62,7 @@ for name, values in data["meshes"].items():
     material = bpy.data.materials.new(name)
     material.use_nodes = True
     shader = material.node_tree.nodes.get("Principled BSDF")
-    shader.inputs["Roughness"].default_value = .96 if values["colors"] else .98
+    shader.inputs["Roughness"].default_value = .96 if name == "Island strata" else .98
     shader.inputs["Base Color"].default_value = (*values["tint"],1)
     if values["colors"]:
         colors = values["colors"]
