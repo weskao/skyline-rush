@@ -144,3 +144,37 @@ test('Canyon pier bodies carry runoff stains in their original concrete vertices
     assert.equal(material.transparent,false);
   }finally{scenery.dispose();}
 });
+
+test('Canyon broken bridge reinforcement sags toward the gap below both deck surfaces',()=>{
+  const scene=new THREE.Scene(),scenery=createClassicTrackScenery(scene),route=classicRoadRoute('canyon');
+  try{
+    scenery.update('canyon',route,CANYON_GAP.from-75,'high');
+    const geometry=scene.getObjectByName('Canyon broken bridge structure').geometry;
+    const p=geometry.getAttribute('position'), colors=geometry.getAttribute('color');
+    const iron=new THREE.Color('#6b4332');
+    const rods=[];
+    for(let i=0;i<geometry.userData.bridgeStructuralVertices;i++){
+      if(Math.abs(colors.getX(i)-iron.r)+Math.abs(colors.getY(i)-iron.g)+Math.abs(colors.getZ(i)-iron.b)<1e-6){
+        if(!rods.length||rods.at(-1).at(-1)!==i-1)rods.push([]);
+        rods.at(-1).push(i);
+      }
+    }
+    assert.ok(rods.length>=4,'both torn decks keep visible exposed reinforcement');
+    const ends=[{s:CANYON_GAP.from,sign:1},{s:CANYON_GAP.to,sign:-1}].map(e=>({...e,point:route.point(e.s)}));
+    const touched=new Set();
+    for(const rod of rods){
+      const i=rod[0],end=ends.toSorted((a,b)=>Math.hypot(a.point[0]-p.getX(i),a.point[1]-p.getZ(i))-
+        Math.hypot(b.point[0]-p.getX(i),b.point[1]-p.getZ(i)))[0];
+      touched.add(end.s);
+      const heading=route.heading(end.s);
+      const ranked=rod.map(v=>({
+        toward:end.sign*((p.getX(v)-end.point[0])*Math.sin(heading)-(p.getZ(v)-end.point[1])*Math.cos(heading)),
+        y:p.getY(v),
+      })).sort((a,b)=>a.toward-b.toward);
+      const anchor=ranked[0], tip=ranked.at(-1);
+      assert.ok(anchor.y-tip.y>.32,'gap-facing steel tip must visibly drop below its anchored end');
+      assert.ok(ranked.every(v=>v.y<route.elevation(end.s)-.6),'neither rod end may project into the road surface');
+    }
+    assert.equal(touched.size,2);
+  }finally{scenery.dispose();}
+});

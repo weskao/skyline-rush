@@ -51,7 +51,7 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
     }
     fasciaJointSpans.push({from:first+2,to:first+10,station:mid,side});
   };
-  const box=(s:number,lane:number,dy:number,width:number,height:number,depth:number,color:string,pier=false)=>{
+  const box=(s:number,lane:number,dy:number,width:number,height:number,depth:number,color:string,pier=false,breakToward=0)=>{
     pose.position.copy(at(s,lane,dy));
     pose.quaternion.setFromAxisAngle(UP,-route.heading(s));
     pose.scale.set(width,height,depth);
@@ -67,7 +67,11 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
         const damp=(1-h)*(.57+.16*Math.sin(s*.13+point.x*2.8+point.z*4.1));
         tint.set(color).lerp(PIER_MINERAL,iron).lerp(PIER_DAMP,damp);
       }
-      emit(point.applyMatrix4(pose.matrix));
+      // Tilt the existing rod's loose end down without changing its flight-envelope footprint.
+      const tip = breakToward ? .5 + breakToward*point.z : 0;
+      point.applyMatrix4(pose.matrix);
+      point.y -= tip * (.48 + .07 * Math.abs(lane)% .2);
+      emit(point);
     }
     if(pier)pierBodySpans.push({from:start,to:xyz.length/3,station:s});
     for(let j=0;j<ix.count;j++)tris.push(start+ix.getX(j));
@@ -110,7 +114,7 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
       const s=end+direction*(1.3+(i*7%4)*.24);
       const near=-1.26-(i%3)*.22;
       box(s,lane,near,2.55,1.65-(i%3)*.13,2.08,CONCRETE[i%4]!);
-      if(i%2===1)box(s+direction*.18,lane+.55,near-1.04,.085,.097,2.61,STEEL);
+      if(i%2===1)box(s+direction*.18,lane+.55,near-1.04,.085,.097,2.61,STEEL,false,direction);
     }
   }
   unitBox.dispose();
