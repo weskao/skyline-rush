@@ -61,7 +61,7 @@ if track == "frostbite-canyon":
     assert len(landmarks) == 1317 and len({obj.data for obj in landmarks}) == 5
     for kind, count in (("Mainline reflector", 1160), ("Cyan crystal field", 154)):
         linked = [obj for obj in landmarks if obj["runtime_landmark"] == kind]
-        assert len(parts) == count and len({obj.data for obj in parts}) == 1
+        assert len(linked) == count and len({obj.data for obj in linked}) == 1
     bridges = [obj for obj in assets if obj.get("source_file") == "frostbite-runtime-shortcuts.blend"]
     assert len(bridges) == 395 and len({o.data for o in bridges}) == 18
     assert {o["runtime_key"] for o in bridges if o["runtime_key"].endswith("|shortcut-ice-decks")} == {

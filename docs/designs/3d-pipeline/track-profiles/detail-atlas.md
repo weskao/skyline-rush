@@ -26,6 +26,8 @@
 這些檔案供逐段對照原圖與修模型，不代表完整重建了所有場景，也不替代遊戲實跑或實機效能驗收。
 
 
+在專案根目錄執行 `python3 assets-src/verify-track-atlas-layouts.py` 可依序重開並核對 12 張圖的原生 Blender 檔。可加賽道 ID（如 `frostbite-canyon coastal`）只驗指定路線，或用 `--blender <路徑>` 指定 Blender。此步檢查檔案、幾何、擺位與路線，不是 WebGL 或實機測試。
+
 近期的可編輯校對檔加上了下列實際遊戲幾何。這些是模型檔的涵蓋範圍，不代表該圖的原圖一致度、動態特效或實機效能已驗收。
 
 - **極地冰原峽谷**：[地形](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-terrain.blend)、[冰面與漆線](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-road.blend)、[三座捷徑冰橋](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-shortcuts.blend)與[拱門、冰晶、主線反光柱](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-landmarks.blend)。主線與終點後 1.5 km 使用原遊戲網格；底層雪谷、冰瀑、冰棚、橋架與路緣保持可分開編輯。
