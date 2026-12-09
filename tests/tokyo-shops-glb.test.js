@@ -37,7 +37,7 @@ test('Tokyo shops GLB preserves all pivots, material roles, LOD budgets and the 
   const { scene } = await parseGlb(bytes);
   scene.updateMatrixWorld(true);
   const names = TOKYO_SHOP_PIECES.flatMap(piece => [piece, piece + '_lod1']);
-  assert.deepEqual(scene.children.map(node => node.name).sort(), names.sort());
+  assert.deepEqual(scene.children.map(node => node.name).sort(), [...model.nodes].sort());
   const point = new Vector3();
   const materials = new Set();
   const stats = {};

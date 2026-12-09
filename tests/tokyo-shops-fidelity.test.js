@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Box3, Raycaster, Vector3 } from 'three';
 import { glbJson, parseGlb } from '../scripts/assets/check-glb.mjs';
+import { TOKYO_SHOP_PIECES, TOKYO_SHOPS_MODEL } from '../src/tokyo-shops-manifest.ts';
 
 const path = process.env.TOKYO_SHOPS_GLB ?? new URL('../public/models/tokyo-shops/tokyo-shops.glb', import.meta.url);
 const bytes = readFileSync(path);
@@ -52,12 +53,13 @@ test('izakaya awning has broad rolls and valleys along its tile courses', () => 
 
 test('izakaya keeps its grounded envelope, two draw batches and attribute budgets', () => {
   const json = glbJson(bytes);
-  assert.ok(bytes.length <= 90_000, `${bytes.length} bytes`);
+  assert.ok(bytes.length <= TOKYO_SHOPS_MODEL.budgets.bytes, `${bytes.length} bytes`);
   assert.equal(json.images?.length ?? 0, 0);
   assert.ok(json.extensionsRequired.includes('EXT_meshopt_compression'));
-  assert.equal(scene.children.length, 14);
+  const legacyNodes = scene.children.filter(root => TOKYO_SHOP_PIECES.includes(root.name.replace(/_lod1$/, '')));
+  assert.equal(legacyNodes.length, 14);
   let kitTriangles = 0;
-  for (const root of scene.children) {
+  for (const root of legacyNodes) {
     let triangles = 0;
     const materials = [];
     root.traverse(mesh => {
@@ -87,7 +89,7 @@ test('izakaya keeps its grounded envelope, two draw batches and attribute budget
 
 const baseline = process.env.TOKYO_SHOPS_BASELINE;
 if (baseline) {
-  test('the other five storefronts match their baseline geometry at both LODs', async () => {
+  test('all seven legacy shop pieces match their baseline geometry at both LODs', async () => {
     const { scene: original } = await parseGlb(readFileSync(baseline));
     original.updateMatrixWorld(true);
     const pieces = root => {
@@ -107,7 +109,6 @@ if (baseline) {
       return result;
     };
     for (const shop of original.children) {
-      if (/^shop_(izakaya|ramen)/.test(shop.name)) continue;
       assert.deepEqual(pieces(scene.getObjectByName(shop.name)), pieces(shop), shop.name);
     }
   });

@@ -1,5 +1,7 @@
 # 東京夜行 — Three.js 商店街過渡版本
 
+本文記錄 `9f8d58f2` 的歷史基準。現行資產、遊戲畫面與驗證請見 [Blender 店面](README.md#blender-店面與遊戲驗證)。
+
 以 [六款獨立參考圖](shopfront-details/README.md) 為基準，先在既有遊戲 Three.js 店面串流實作可直接遊玩的過渡版本。這不是 Blender master 或匯出的新 GLB，也不代表概念圖已達像素級還原。
 
 ## 實作與交接

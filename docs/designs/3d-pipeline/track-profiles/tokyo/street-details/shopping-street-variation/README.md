@@ -18,7 +18,7 @@
 - 中／高／Ultra 依現有 LOD、共享材質及批次載入；Low 維持程序式 fallback。避免大量個別點光源、新貼圖下載、重複 meshes 和持續額外更新。先檢查現有 manifest 的預算，新增細節以共享幾何、材質、頂點色及 emissive 為主。
 - 用配置、資產清冊、GLB 幾何／LOD、道路淨距回歸測試及相同里程實際 WebGL 截圖完成驗證，再標記遊戲實作完成；保留手機效能驗收。
 
-本批只完成參考圖，尚未修改商店模型、遊戲物件配置或執行時渲染。生成來源為本次 ChatGPT ImageGen；詳細提示詞見 [prompts.md](prompts.md)。
+參考圖由 ChatGPT ImageGen 產出；詳細提示詞見 [prompts.md](prompts.md)。
 
 ## 六款獨立店面細部圖與實作交接
 
@@ -26,8 +26,40 @@
 - [生成提示詞](shopfront-details/prompts.md)。
 - [Blender 建模、東京街景密度與 TDD 實作交接 Prompt](implementation-prompt.md)：依段落密度、地塊、淨距及 LOD 規劃。
 
-## Three.js 遊戲過渡實作
+## Three.js 遊戲過渡實作（`9f8d58f2`）
 
 - [實作、密度與效能測量](threejs-implementation.md)
 - [六種過渡模型離線幾何檢視](threejs-shopfront-review.webp)（非 WebGL 實拍）。
-- 下一步為 Blender 精修及 GLB 整合，請先讀取更新後的 [implementation-prompt.md](implementation-prompt.md)。
+## Blender 店面與遊戲驗證
+
+六種店面由同一份 Blender master 匯出。圖中依序為便利商店、藥局、喫茶、青果、古書店、麵包店。店面朝向及淨距以實際地塊驗證，日文字形已烘焙成幾何。[資產規格與重建命令](../../../../../../../assets-src/tokyo-shops/asset-brief.md#blender-shopping-street-variants)
+
+[![六款正式 GLB 的正面斜視](blender-glb-models.webp)](blender-glb-models.webp)
+
+| 店面 | 依細部圖補足的構造 | High / Medium 三角面 |
+| --- | --- | ---: |
+| コンビニ | 藍白燈箱、連續上層窗帶及百葉、退縮冷藏架、門框與門前回收箱 | 1,345 / 633 |
+| 薬局 | 灰藍磚縫延伸至側牆、十字燈箱、布棚支架、櫥窗與陳列架 | 1,814 / 768 |
+| 珈琲 | 窗洞拱磚、瓦面與簷溝、木門和窗框、後退木櫃檯與座凳 | 2,064 / 866 |
+| 八百屋 | 木格與瓦頂、綠色垂邊布棚、木箱與前後深度不同的青果陳列 | 2,573 / 939 |
+| 古本 | 門側捲門及金屬肋、鏽色棚、攀藤、室內層架與路側書架 | 1,980 / 588 |
+| パン | 紅色招牌與雨棚、麵包展示、陽台與屋頂欄杆、兩段落地外梯及接門平台 | 2,471 / 975 |
+
+Chrome WebGL 配對畫面左列為 `9f8d58f2`，右列為 Blender 版本。由上至下為 610 m 追車與喫茶近景、4,780 m 追車與麵包店近景。交通與撿拾物在定點對照時暫停，近景使用同一遊戲場景的檢視攝影機。Desktop High 另通過兩處行進畫面；Chrome 手機直向 Medium 和橫向 Ultra 測試覆蓋兩區，並驗證 Daylight、Low、商店 GLB 缺檔及地標 GLB 缺檔。
+
+[![正式遊戲的兩區追車與店面近景對照](blender-gameplay-comparison.webp)](blender-gameplay-comparison.webp)
+
+在 540–880 m 保有 24 個可用地塊，其中 7 個為變體。左右各 12 個，最大同側間隔為 80／61 m，每百公尺共 7.1 個。在 4,620–5,300 m 保有 38 個，其中 16 個為變體。左右各 19 個，最大同側間隔為 132／102 m，每百公尺共 5.6 個。兩區同側相鄰店型的重複數為零。High／Ultra 保留 23 個原定朝向與座標，Medium 保留 14 個。兩個 LOD 的實際幾何均檢查與車道、人行道、側街及鐵道設施的淨距。
+
+下表是上述 Chrome 鏡位的可串流店面成本，包含店面層內實例，未計其它場景、視錐剔除與反射 pass。壓縮 GLB 從 85,388 B 增至 287,388 B，含七個原件與六個新店型的兩套 LOD，共 20,763 個儲存三角面及零貼圖。以 mesh cache 共用幾何，店面每個 LOD 有兩種共用材質。
+
+| 鏡位 | 畫質 | 批次，舊 → 新 | 實例三角面，舊 → 新 |
+| --- | --- | ---: | ---: |
+| 535 m | Medium | 16 → 16 | 2,758 → 3,280 |
+| 610 m | High／Ultra | 22 → 22 | 18,904 → 22,550 |
+| 4,780 m | Medium | 20 → 20 | 9,478 → 10,382 |
+| 4,780 m | High／Ultra | 24 → 24 | 37,959 → 41,851 |
+
+從相同場景的 Chrome `requestAnimationFrame` 取樣 18 幀，Desktop High 在 610 m 的 p50/p95 前後均為 16.7/16.8 ms。在 4,780 m，p50 前後為 16.7 ms，p95 為 33.3/33.4 ms。這些短樣本只有整體幀間隔。GPU 計時、長時間幀穩定、手機實機與熱效能仍待驗收。
+
+重現遊戲畫面時先執行 `pnpm run build`，再設定 `TOKYO_SHOP_SHOTS` 指向已建立的目錄並執行 `pnpm exec playwright test tests/tokyo-shops-browser.spec.js`。模型與地塊回歸見 `tests/tokyo-shop-variants.test.js`、`tests/tokyo-shops-fidelity.test.js`。

@@ -12,6 +12,7 @@ from kit_geometry import Piece, delivery_materials
 from kit_pieces import panel
 from izakaya import frontage_roof, izakaya, lower_shell
 from ramen import ramen_front
+from shopfronts import MODELS, build_detail
 
 
 WALL = "afa097"
@@ -207,25 +208,34 @@ def build():
         bpy.data.materials.remove(material)
     font_file = Path(bpy.utils.resource_path("LOCAL")) / "datafiles" / "fonts" / "Noto Sans CJK Regular.woff2"
     font = bpy.data.fonts.load(str(font_file))
-    for kind in PIECES:
+    for kind in (*PIECES, *("shop_detail_" + name for name in MODELS)):
         for medium in (False, True):
             name = kind + ("_lod1" if medium else "")
             piece = Piece(name + "_mesh", (structure, glow))
-            shop(piece, kind, medium=medium, font=font)
+            if kind in PIECES:
+                shop(piece, kind, medium=medium, font=font)
+                limit = 148 if medium else 520
+            else:
+                def letter(text, x, y, z, width, height, color, light):
+                    glyph(piece, font, text, x, y, z, width, height, color=color, light=light)
+
+                build_detail(piece, kind.removeprefix("shop_detail_"), medium, letter)
+                limit = 1000 if medium else 2600
             pivot = bpy.data.objects.new(name, None)
             scene.collection.objects.link(pivot)
             mesh = piece.save(scene.collection)
             mesh.parent = pivot
-            # Normalize the planar coordinates within the kit envelope for meshopt quantization.
-            uv = mesh.data.uv_layers.new(name="Planar")
-            for polygon in mesh.data.polygons:
-                axis = max(range(3), key=lambda i: abs(polygon.normal[i]))
-                for i in polygon.loop_indices:
-                    point = mesh.data.vertices[mesh.data.loops[i].vertex_index].co
-                    uv.data[i].uv = tuple((point[(axis + offset) % 3] + 4.5) / 12 for offset in (1, 2))
+            if kind in PIECES:
+                # Normalize the planar coordinates within the kit envelope for meshopt quantization.
+                uv = mesh.data.uv_layers.new(name="Planar")
+                for polygon in mesh.data.polygons:
+                    axis = max(range(3), key=lambda i: abs(polygon.normal[i]))
+                    for i in polygon.loop_indices:
+                        point = mesh.data.vertices[mesh.data.loops[i].vertex_index].co
+                        uv.data[i].uv = tuple((point[(axis + offset) % 3] + 4.5) / 12 for offset in (1, 2))
             mesh.data.calc_loop_triangles()
             count = len(mesh.data.loop_triangles)
-            assert 0 < count <= (148 if medium else 520), (name, count)
+            assert 0 < count <= limit, (name, count)
             assert min(v.co.z for v in mesh.data.vertices) == 0, name
             validate_parts(piece)
             print(name, count, flush=True)
@@ -268,6 +278,10 @@ def review():
     scene.render.resolution_y = 720
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
+    for kind in MODELS:
+        for suffix in ("", "_lod1"):
+            for child in scene.objects["shop_detail_" + kind + suffix].children:
+                child.hide_render = True
     for medium in (False, True):
         for i, kind in enumerate(PIECES):
             for lod in (False, True):
