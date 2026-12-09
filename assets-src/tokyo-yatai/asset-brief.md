@@ -7,11 +7,12 @@ VIEWS      `docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup
            `.../neighborhood-yatai-stalls.png` (stalls along the pavement, perspective). Concepts: silhouette and detail only.
 SCALE      street scale, 1 unit = 1 m: stall 3.9 x 2.5 m footprint and 2.3 to 2.65 m tall under its canopy, vending machine
            1.83 m, lantern 0.4 m, noren 1.9 m wide. Measured on the shipped GLB by `tests/tokyo-yatai-glb.test.js`.
-SILHOUETTE ramen: wide counter, deep red canopy with a hanging lantern row and a chimney; oden: shallower counter, flat
-           awning, steam pot. Vending machines read by the lit front; lanterns by the swung round shapes.
-MATERIALS  Street structure (painted timber and metal), Amber fixtures (lamp glass), Cyan signage,
-           Display glazing (oden cabinet) and Lantern paper.
-TARGET     glTF with meshopt within a 4,500 triangle and 90,000 byte budget (4,500 triangles, 77,172 bytes).
+SILHOUETTE ramen: cream gabled canvas, four red ラーメン panels, two red lanterns, open steel worktop,
+           side plank walls, spoked running gear and four square stools. Oden: smaller timber roof and glazed warmer.
+           Vending machines read by the lit front; lanterns by the swung round shapes.
+MATERIALS  Street structure, Brushed stainless steel (ramen), Amber fixtures, Cyan signage, Display glazing (oden)
+           and Lantern paper. The warm wash on the ramen backsplash is vertex colour, with one shared emissive strip.
+TARGET     Meshopt glTF within 4,500 triangles and 90,000 bytes (4,494 triangles, 79,508 bytes, no texture fetches).
            Pipeline: `build.py` -> `tokyo-yatai.blend` -> `export-glb` -> `optimize-glb` -> `check-glb --promote`.
 
 ## Red paper lanterns
@@ -24,7 +25,7 @@ Procedural vendor lanterns match the detailed models' red paper and glow.
 
 ## Inferred (not shown by the references)
 
-- The back of every stall and vending machine; the references show fronts and one three-quarter view.
+- The ramen lower cabinet opens from the cook side so the street face keeps its steel apron. The back of the vending machines is inferred from the side views.
 - Which side of the road a stall faces: the plan turns stalls toward the road from either pavement.
 - The wall plane of a street house (3.43 m from its origin) and the 2.6 m porch line, read from the kit footprints,
   not from a reference. Wall props hang on the resolved layout's houses, so a moved house carries them.

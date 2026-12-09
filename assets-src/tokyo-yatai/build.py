@@ -12,6 +12,7 @@ for folder in (HERE, KIT):
     sys.path.insert(0, str(folder))
 
 from kit_geometry import Piece, delivery_materials, srgb
+from ramen_counter import BRUSHED_STEEL
 import species as sp
 
 BUILDERS = {
@@ -46,10 +47,10 @@ class VendorPiece(Piece):
         super().__init__(name, palette, cull=True)
         self.mounts = []
 
-    def mount(self, name, at, draw, **options):
+    def mount(self, name, at, draw, *, fixed_pivot=False, **options):
         piece = Piece(f"{self.name}_{name}", self.palette, cull=True)
         draw(piece, **options)
-        self.mounts.append((piece, at))
+        self.mounts.append((piece, at, fixed_pivot))
 
 
 def surface_shader(material):
@@ -82,6 +83,14 @@ def build(blend=HERE / "tokyo-yatai.blend"):
     shader.inputs["Emission Color"].default_value = (*srgb("ff765f"), 1)
     shader.inputs["Emission Strength"].default_value = 1.85
     palette.append(paper)
+    steel = bpy.data.materials.new("Brushed stainless steel")
+    steel.use_nodes = True
+    steel.use_backface_culling = True
+    shader = surface_shader(steel)
+    shader.inputs["Roughness"].default_value = .35
+    shader.inputs["Metallic"].default_value = .46
+    assert len(palette) == BRUSHED_STEEL
+    palette.append(steel)
     output = bpy.data.collections.new("EXPORT")
     scene.collection.children.link(output)
     for name, make in BUILDERS.items():
@@ -90,10 +99,20 @@ def build(blend=HERE / "tokyo-yatai.blend"):
         obj = piece.save(output)
         obj.data.calc_loop_triangles()
         triangles = len(obj.data.loop_triangles)
-        for part, at in piece.mounts:
+        for part, at, fixed_pivot in piece.mounts:
             child = part.save(output)
-            child.parent = obj
-            child.location = at
+            if fixed_pivot:
+                # Meshopt re-centres quantized meshes. The empty keeps the animated hinge at the rail.
+                hinge = bpy.data.objects.new(child.name + "_hinge", None)
+                output.objects.link(hinge)
+                child.name += "_fabric"
+                hinge.name = part.name
+                hinge.parent = obj
+                hinge.location = at
+                child.parent = hinge
+            else:
+                child.parent = obj
+                child.location = at
             child.data.calc_loop_triangles()
             triangles += len(child.data.loop_triangles)
         floor = -2 if name in MOUNTED else -.05

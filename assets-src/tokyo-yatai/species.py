@@ -24,6 +24,7 @@ from math import cos, pi, sin
 
 from mathutils import Euler
 
+from kit_geometry import srgb
 from kit_pieces import panel
 from lettering import glyph
 
@@ -108,6 +109,40 @@ def noren_curtain(piece, *, at=(0, 0, 0), width=1.8, drop=.8, leaves=4, color="2
         piece.box((cx, y, z - .03), (.03, .03, .05), "3a2c20")  # loop tab
     if crest and not inscription:
         panel(piece, x - leaf / 2 * (leaves % 2 == 0), y - .003, z - drop * .5, leaf * .5, drop * .28, -1, trim)
+
+
+def ramen_noren(piece, *, width):
+    """Four red fabric leaves, wrapped over a bamboo rail, with cream brush lettering."""
+    half, drop = width / 2, .51
+    rod = [(.025 * cos(i * pi / 3), .025 * sin(i * pi / 3)) for i in range(6)]
+    piece.extrude(rod, -half - .073, half + .073, "b38550", axis="x")
+    leaf = width / 4
+    fold = leaf * .47
+    for i, letter in enumerate("ラーメン"):
+        center = -half + leaf * (i + .5)
+        hem = drop - (.008, .003, .012, .006)[i]
+
+        def surface(x, _z):
+            return .021 * abs(x - center) / fold - .004
+
+        for start, end, shade in ((center - fold, center, "95221c"), (center, center + fold, "8c201b")):
+            front = [(start, surface(start, 0), -hem),
+                     (end, surface(end, 0), -hem + (.008 if i % 2 else 0)),
+                     (end, surface(end, 0), -.041),
+                     (start, surface(start, 0), -.041)]
+            back = [(x, y + .008, z) for x, y, z in front]
+            piece.add(front + back, [(0, 1, 2, 3), (7, 6, 5, 4)], shade)
+            # The lower edge catches a little less light than the join under the rod.
+            tones = (shade, "a22b22", "ad2f25", shade)
+            piece.surfaces[-2] = (0, tuple((*srgb(tone), 1) for tone in tones))
+        # The folded tab goes over the rail and meets the front of the cloth.
+        tab = [(-.006, -.052), (-.034, .008), (-.019, .027), (.024, .024), (.008, -.052)]
+        for (y0, z0), (y1, z1) in zip(tab, tab[1:]):
+            piece.add([(center - .026, y0, z0), (center + .026, y0, z0),
+                       (center + .026, y1, z1), (center - .026, y1, z1)],
+                      [(0, 1, 2, 3)], "81271f")
+        glyph(piece, letter, center, -.27, leaf * .79, .46,
+              lambda x, z: surface(x, z) - .003, "ffe7b6", crease=center, bold=2.18)
 
 
 def vending_machine(piece, *, at=(0, 0, 0), units=1, width=.78, depth=.72, height=1.83, body="bcbcb0", accent="d16d54", bottles=("e6b26e", "81ac9b", "e5cbae")):

@@ -17,10 +17,10 @@ export const TOKYO_YATAI_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/tokyo-yatai/tokyo-yatai.blend',
     script: 'assets-src/tokyo-yatai/build.py',
-    masterSha256: '32eb7c80705f08e5b21771575e4c17ee970732a958ab85372ec435b06215da07',
-    scriptSha256: '0709a270c7377fd8034aa7a645cebe1784dae81f5bc65b8f51b4a2441db90ac8',
+    masterSha256: '2fdeaf2c2294e278a0287747902d4ec89305724b2ce986bc86f1c8321630ab0c',
+    scriptSha256: 'bf8c284be1e324041a66511ceed43a21f052d4d073ea90937d46c6dcc17dc092',
   },
-  glb: { sha256: '8b9ec24a120b9924499fe6d4274058d31dd7e0646befa48ef09fe77c937870f0', bytes: 77_164 },
+  glb: { sha256: '3b2661b2f3401873a3e5acf880504e201d6dcd65db5a159b885bbcf51e1044f1', bytes: 79_508 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.2.3',
@@ -34,7 +34,7 @@ export const TOKYO_YATAI_MODEL: ModelManifestEntry = {
     ],
   },
   nodes: [...TOKYO_SPECIES, ...TOKYO_STALLS, ...Object.values(TOKYO_STALL_FAR)],
-  materials: ['Street structure', 'Amber fixtures', 'Cyan signage', 'Display glazing', 'Lantern paper'],
+  materials: ['Street structure', 'Amber fixtures', 'Cyan signage', 'Display glazing', 'Lantern paper', 'Brushed stainless steel'],
   lods: [],
   fallback: 'procedural-scenery',
   decoders: ['meshopt'],

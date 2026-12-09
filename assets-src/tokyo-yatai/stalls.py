@@ -1,12 +1,13 @@
-"""Near cart models, on their original pavement pivots and animated fixture mounts.
+"""Near and far cart models on their original pavement pivots and fixture mounts.
 
-Blender metres, front -Y. The same chassis and roof builders serve both carts.
-The far nodes retain the original silhouettes and triangle count.
+Blender metres, front -Y.
 """
 
 from cart import DARK, EDGE, IRON, STEEL, WOOD, chassis, frame, roof, two_sided_strap
 from kit_pieces import panel
-from species import menu_board, noren_curtain, paper_lantern, potted_plant
+from ramen_counter import draw_ramen_counter
+from ramen_frame import draw_ramen_frame, draw_ramen_stools
+from species import noren_curtain, paper_lantern, potted_plant, ramen_noren
 
 # The shared delivery palette has five entries (including the tower material).
 GLAZING = 5
@@ -28,65 +29,27 @@ def _stools(piece, width, depth, count, height):
                             (x + sx * .082, y + sy * .082, height - .045), .043, WOOD)
 
 
-def _cabinet(piece, width, depth, bottom, top, *, y=0, metal_front=False):
+def _cabinet(piece, width, depth, bottom, top):
     """Framed lower boxes with panel doors, a rear sill and dark revealed join lines."""
-    piece.box((0, y, (bottom + top) / 2), (width, depth, top - bottom), DARK)
+    piece.box((0, 0, (bottom + top) / 2), (width, depth, top - bottom), DARK)
     for sx in (-1, 1):
-        panel(piece, sx * width * .25, y - depth / 2 - .01, (bottom + top) / 2,
-              width / 2 - .022, top - bottom - .055, -1, STEEL if metal_front else EDGE)
-        panel(piece, sx * width * .25, y + depth / 2 + .01, (bottom + top) / 2,
+        panel(piece, sx * width * .25, -depth / 2 - .01, (bottom + top) / 2,
+              width / 2 - .022, top - bottom - .055, -1, EDGE)
+        panel(piece, sx * width * .25, depth / 2 + .01, (bottom + top) / 2,
               width / 2 - .022, top - bottom - .055, 1, WOOD)
-        panel(piece, sx * .096, y + depth / 2 + .014, top - .08, .075, .022, 1, IRON)
-
-
-def _pot(piece, x, y, base, radius, height):
-    top = base + height
-    piece.cylinder(x, y, base, radius * .93, height, STEEL, top=radius, sides=6)
-    piece.cylinder(x, y, top, radius * 1.02, .019, "777d7e", top=radius * .78, sides=6)
-    piece.box((x, y, top + .034), (.064, .026, .028), IRON)
-    for sx in (-1, 1):
-        piece.box((x + sx * radius, y, top - .043), (.066, .077, .024), IRON)
-
-
-def _ramen_counter(piece, width, depth):
-    # The serving lip sits higher than the recessed burner deck. Emitter at (-.5, .25, .87).
-    piece.box((0, -.47, .76), (width + .12, .65, .061), STEEL)
-    piece.box((-.22, .15, .54), (width - .50, .6, .06), "81898a")
-    piece.box((-.24, .25, .608), (1.16, .43, .077), IRON)
-    for x, r, h in ((-.5, .187, .211), (.05, .139, .15)):
-        _pot(piece, x, .25, .64, r, h)
-
-    # Rear backsplash, its shelf with stacked bowls, and water on the cook's right.
-    piece.box((0, depth / 2 - .058, 1.27), (width - .16, .077, .9), WOOD)
-    panel(piece, -.38, depth / 2 - .101, 1.13, 1.58, .57, -1, "7e8381")
-    for z in (1.24, 1.52):
-        piece.box((.65, .53, z), (1.14, .29, .045), EDGE)
-    for x, tone in ((.28, "b7543e"), (.63, "dcc29d"), (.93, "e6d4b7")):
-        piece.cylinder(x, .51, 1.545, .052, .08, tone, top=.10, sides=6)
-    piece.box((.96, .38, .77), (.26, .23, .32), "c3c3aa")
-    piece.box((.96, .38, .948), (.08, .08, .036), "57728b")
-
-    for x in (-.90, -.80, -.70):
-        panel(piece, x, .48, 1.30, .015, .22, -1, "a9aba0")
-        panel(piece, x, .478, 1.16, .064, .066, -1, STEEL)
+        panel(piece, sx * .096, depth / 2 + .014, top - .08, .075, .022, 1, IRON)
 
 
 def ramen_stall(piece, *, width=2.7, depth=1.5, stools=4, height=2.3):
     bed = .53
-    chassis(piece, width / 2 - .045, depth / 2 - .115, axle_x=-.35, radius=.355, axle_end=.66, deck=bed)
-    frame(piece, width, depth, height, bed)
-    roof(piece, (width + .22) / 2, (depth + .22) / 2, height, .35, canvas=True)
-    _cabinet(piece, width - .18, depth - 1.06, bed, .74, y=-.27, metal_front=True)
-    _ramen_counter(piece, width, depth)
-    _stools(piece, width, depth, stools, .46)
+    draw_ramen_frame(piece, width, depth, height, bed)
+    draw_ramen_counter(piece, width, depth, bed)
+    draw_ramen_stools(piece, width, depth, stools)
     for side in (-1, 1):
         piece.beam((side * (width / 2 - .06), -.66, height - .10),
                    (side * (width / 2 + .12), -.87, height - .10), .044, IRON, caps=False)
-    piece.mount("noren", (0, -depth / 2 - .02, height - .28), noren_curtain,
-                width=width - .35, drop=.78, leaves=4, color=RED, trim="9a2c25", inscription="ラーメン")
+    piece.mount("noren", (0, -depth / 2 - .02, height - .28), ramen_noren, width=width - .80, fixed_pivot=True)
     piece.mount("lantern", (0, -depth / 2 - .12, height - .1), _ramen_lanterns, width=width)
-    menu_board(piece, at=(width / 2 + .45, -depth / 2 - .35, 0), width=.45, height=.85)
-    potted_plant(piece, at=(-width / 2 - .4, -depth / 2 - .1, 0), pot=.2, pot_height=.32, crown=.42, compact=True)
 
 
 def _oden_display(piece, width):
@@ -140,20 +103,36 @@ def oden_stand(piece, *, width=1.9, depth=1.15, stools=3, height=2.1):
     potted_plant(piece, at=(width / 2 + .3, -depth / 2 - .1, 0), pot=.18, pot_height=.3, crown=.38, compact=True)
 
 
-def _far(piece, width, depth, height, *, roof, valance, wall):
+def _far(piece, width, depth, height, *, roof, valance, wall, pitched=False):
     """Simplified far node: footprint block, counter slab, canopy slab and a lit valance. No stools, pots or lanterns."""
     piece.box((0, 0, .26), (width - .2, depth - .2, .52), wall)
     piece.box((0, -depth / 2 + .3, .55), (width, .6, .08), "7a5636")
-    piece.box((0, depth / 2 - .05, height / 2), (width - .1, .08, height), "3c2d20")  # back panel closes the view through
+    if pitched:
+        # The far ramen cart only needs the inward and outward faces of its rear panel.
+        for sy in (-1, 1):
+            panel(piece, 0, depth / 2 - .05 + .04 * sy, height / 2, width - .1, height, sy, "3c2d20")
+    else:
+        piece.box((0, depth / 2 - .05, height / 2), (width - .1, .08, height), "3c2d20")
     for sx in (-1, 1):
-        piece.box((sx * (width / 2 - .05), -depth / 2 + .05, height / 2), (.1, .1, height), "7a5636")
-    piece.tier(height - .1, (width + .2, depth + .2), .32, .03, roof, top_size=(width * .55, depth * .5))
-    piece.box((0, -(depth + .2) / 2 - .01, height - .2), (width + .2, .04, .3), valance, 2)
+        piece.box((sx * (width / 2 - .05), -depth / 2 + .05, height / 2), (.1, .1, height), "7a5636",
+                  caps=not pitched)
+    if pitched:
+        x, y = (width + .22) / 2, (depth + .22) / 2
+        piece.extrude([(-y, height), (0, height + .35), (y, height), (y, height - .035),
+                       (0, height + .315), (-y, height - .035)], -x, x, roof, axis="x")
+    else:
+        piece.tier(height - .1, (width + .2, depth + .2), .32, .03, roof, top_size=(width * .55, depth * .5))
+    if pitched:
+        # At distance the valance looks the same from either face of the fabric.
+        for sy in (-1, 1):
+            panel(piece, 0, -(depth + .2) / 2 - .009 + .009 * sy, height - .2, width + .2, .3, sy, valance, 2)
+    else:
+        piece.box((0, -(depth + .2) / 2 - .01, height - .2), (width + .2, .04, .3), valance, 2)
 
 
 BUILDERS = {
     "yatai_ramen": ramen_stall,
     "yatai_oden": oden_stand,
-    "yatai_ramen_far": lambda p: _far(p, 2.7, 1.5, 2.3, roof="2f3440", valance=RED, wall="3c2d20"),
+    "yatai_ramen_far": lambda p: _far(p, 2.7, 1.5, 2.3, roof="cfb48b", valance=RED, wall="3c2d20", pitched=True),
     "yatai_oden_far": lambda p: _far(p, 1.9, 1.15, 2.1, roof="2f3440", valance="2b4a6e", wall="3c2d20"),
 }

@@ -2,7 +2,7 @@ import { BufferGeometry, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, I
 
 // Local GLB metres. Ramen stock pot and the uncovered end of the oden tray.
 const EMITTERS = {
-  yatai_ramen: [-.5, .87, -.25],
+  yatai_ramen: [-.5, 1.03, -.25],
   yatai_oden: [-.3, .69, .275],
 } as const;
 type Stall = keyof typeof EMITTERS;

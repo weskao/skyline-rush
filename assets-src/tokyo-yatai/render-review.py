@@ -1,4 +1,4 @@
-"""Render the two carts in seven fixed viewpoints. Run in background Blender.
+"""Render the two carts in fixed viewpoints. Run in background Blender.
 
 blender -b --factory-startup --python-exit-code 1 --python assets-src/tokyo-yatai/render-review.py -- <master.blend> <out>
 """
@@ -13,9 +13,10 @@ from mathutils import Vector
 VIEWS = {
     "front": ((0, -7, 0), 1.25, 4.55),
     "rear": ((0, 7, 0), 1.25, 4.55),
+    "rear-three-quarter": ((-4.4, 6.7, 2.55), 1.25, 4.75),
     "left": ((-7, 0, 0), 1.25, 4.55),
     "right": ((7, 0, 0), 1.25, 4.55),
-    "three-quarter": ((-5, -7, 3.55), 1.15, 4.75),
+    "three-quarter": ((-5, -7, 3.55), 1.27, 4.9),
     "interior": ((-2.8, -5.5, .78), 1.02, 2.70),
     "underbody": ((-3.6, -4.9, -3.4), .39, 3.50),
 }
@@ -71,8 +72,9 @@ def render(master, output):
     scene.camera, data.type = camera, "ORTHO"
     for kind, scale in (("ramen", 1), ("oden", .84)):
         node = bpy.data.objects[f"yatai_{kind}"]
+        visible = {node, *node.children_recursive}
         for part in kit:
-            part.hide_render = part != node and part.parent != node
+            part.hide_render = part not in visible
         for view, (offset, height, width) in VIEWS.items():
             target = Vector((0, -.11, height if kind == "ramen" else height * .87))
             aim(camera, target + Vector(offset), target)
