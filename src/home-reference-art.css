@@ -4,8 +4,9 @@
   body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) {
     --start-outline: polygon(24px 0, calc(100% - 6px) 0, 100% 6px, calc(100% - 16px) calc(100% - 4px), calc(100% - 24px) 100%, 6px 100%, 0 calc(100% - 7px), 17px 5px);
     --start-face: polygon(21px 0, calc(100% - 5px) 0, 100% 4px, calc(100% - 15px) calc(100% - 3px), calc(100% - 23px) 100%, 5px 100%, 0 calc(100% - 5px), 15px 4px);
-    isolation: isolate; overflow: visible;
-    justify-content: center; padding-inline: 21px; gap: 15px;
+    --start-gap: 15px; --start-arrow: 28px;
+    isolation: isolate; overflow: visible; container-type: inline-size;
+    justify-content: center; padding-inline: 21px; gap: var(--start-gap);
     border: 0; border-radius: 0; background: transparent; box-shadow: none;
     color: #fff8ec;
     font-size: clamp(23px, 5.2vw, 31px); font-weight: 850;
@@ -34,17 +35,20 @@
       linear-gradient(138deg, #ff8f13, #c74303 62%, #ac3502);
   }
   body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) > span {
-    /* Do not clip glyph overhang on the native button label; the actual
-       localized label still uses the bounded two-line space. */
-    display: block; overflow: visible; -webkit-line-clamp: unset; line-clamp: none;
+    /* Keep the whole translated label on one line inside the action plate,
+       including the italic glyph overhang. */
+    display: block; white-space: nowrap; overflow: visible; -webkit-line-clamp: unset; line-clamp: none;
     letter-spacing: .08em; line-height: 1.15; padding-block: 3px; position: relative;
   }
   html[lang="en"] body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) > span {
     font-family: system-ui, 'Arial Black', sans-serif; font-weight: 900; font-style: italic;
     letter-spacing: .035em; padding-inline: 3px 5px;
+    /* Fit the longer label to the button's content box, not the viewport.
+       Reserve the arrow, flex gap and room for the italic glyph overhang. */
+    font-size: clamp(12px, calc((100cqi - var(--start-gap) - var(--start-arrow) - 12px) / 7.35), 1em);
   }
   body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) > svg {
-    width: 28px; height: 28px; padding: 0;
+    width: var(--start-arrow); height: var(--start-arrow); padding: 0;
     border-radius: 0; background: none; color: inherit;
   }
   body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:active:not(:disabled) {
@@ -111,20 +115,21 @@
   }
   @media (max-width: 359px) and (orientation: portrait) {
     body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) {
-      font-size: 18px; gap: 8px; padding-inline: 15px;
+      font-size: 18px; --start-gap: 8px; padding-inline: 15px;
     }
     body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) > span { padding-block: 2px; }
   }
   @media (min-width: 761px) and (max-width: 1000px) and (min-height: 551px) and (pointer: coarse) {
     body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) {
-      font-size: 23px; gap: 10px; padding-inline: 15px;
+      font-size: 23px; --start-gap: 10px; padding-inline: 15px;
     }
   }
-  @media (max-width: 900px) and (max-height: 550px) {
+  /* The short landscape rail stays 210px wide even past 900px (e.g. 956×440).
+     Match its height/orientation breakpoint instead of switching back to desktop type. */
+  @media (max-width: 900px) and (max-height: 550px), (max-height: 500px) and (orientation: landscape) {
     body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) {
-      font-size: 19px; gap: 8px; padding-inline: 16px;
+      font-size: 19px; --start-gap: 8px; --start-arrow: 22px; padding-inline: 16px;
     }
-    body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) > svg { width: 22px; height: 22px; }
   }
 }
 

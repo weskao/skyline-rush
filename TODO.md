@@ -3,6 +3,12 @@
 - [x] Pin Three-Live 1.5.1 for project MCP in Codex and Claude Code. The MCP handshake listed 10 tools and validated a synthetic box. Codex loaded the server configuration and Claude Code reported it connected.
 - [x] Pin img2threejs skill v2.0.1 from its GitHub release. Both agents discovered the same project skill and the Python workflow exposed its built-in profiles.
 
+## START RACE：短橫向與窄按鈕文字適配（2026-12-10）
+
+- [x] 901 × 440 與 956 × 440 重現英文標籤換成兩行並超出按鈕。短橫向造型跟隨操作欄既有高度斷點；英文依按鈕實際可用寬度縮放，保留箭頭、外框、觸控命中區與中英文原字串。
+- [x] 新增中英文桌面、手機直橫向、平板、雙鉸鏈方向與強制色彩瀏覽器回歸；正式版建置及 54 項 focused Node 測試通過。
+- [ ] 實體 iOS／Android、完整本機 `make verify` 與 exact-HEAD 完整 CI 尚未確認。
+
 ## 啟動標語與字標置中（2026-12-10）
 
 - [x] 繁中與英文標語共用字標中線，不移動桌面左上角品牌區或進入按鈕。1440 × 900 的兩語系先重現偏移；修正後 7 項 Chromium 啟動測試通過，包含手機直／橫向。正式版建置及模組大小門檻通過；未測實體手機。
