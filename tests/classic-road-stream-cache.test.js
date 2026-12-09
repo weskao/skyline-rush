@@ -152,3 +152,23 @@ test('finite Canyon uses a weathered yellow centre stripe without more lane draw
   assert.equal(laneLines.geometry, geometry);
   assert.equal(laneLines.material, material);
 });
+
+test('Aurora only parks the old ice overlay when its opaque atlas treatment is active',()=>{
+ const {meshes,renderer,geometry}=makeRoad(), route=classicRoadRoute('aurora'), sections=RACE_TRACKS.aurora.sections;
+ const surface=meshes.surfaceMarks, matrix=new Matrix4(), distance=1464;
+ const stamp=(ice)=>renderer.update('aurora',route,distance,sections,false,true,true,ice);
+ const live=()=>Array.from({length:SEGMENTS},(_,i)=>{
+  surface.getMatrixAt(i,matrix);
+  return matrix.elements[13]>-300 ? Math.hypot(matrix.elements[0],matrix.elements[2]) : 0;
+ });
+ stamp(false);
+ const prior=live(),pos=Array.from(geometry.attributes.position.array),indices=Array.from(geometry.index.array);
+ assert.ok(prior.some(x=>x>22));
+ assert.ok(prior.some(x=>x>1&&x<1.3));
+ stamp(true);
+ assert.deepEqual(live(),prior.map(x=>x>22?0:x));
+ assert.deepEqual(Array.from(geometry.attributes.position.array),pos);
+ assert.deepEqual(Array.from(geometry.index.array),indices);
+ stamp(false);
+ assert.deepEqual(live(),prior);
+});

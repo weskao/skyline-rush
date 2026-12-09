@@ -1,5 +1,7 @@
-import { Color, Vector4, type MeshStandardMaterial } from 'three';
+import { Color, Vector2, Vector4, type MeshStandardMaterial } from 'three';
 import type { VfxQuality } from './vfx-settings.ts';
+import { ROAD_UV_METRES, ROAD_UV_PERIOD } from './geometry.ts';
+import { RACE_TRACKS } from './race-tracks.ts';
 
 type Profile = readonly [tint: string, grain: number, edge: number, seam: number, damp: number, paint?: number, tireWear?: number];
 const profiles: Readonly<Record<string, Profile>> = {
@@ -18,10 +20,14 @@ type HookState = {
   style: { value: Vector4 };
   paint: { value: number };
   wear: { value: number };
+  ice: { value: Vector2 };
   dust: { value: number };
   id: string;
 };
 const live = new WeakMap<MeshStandardMaterial, HookState>();
+const [firstIce, secondIce] = RACE_TRACKS.aurora.sections.filter(section => section.type === 'ice');
+const auroraIceRanges = new Vector4(firstIce?.from ?? 0, firstIce?.to ?? 0,
+  secondIce?.from ?? 0, secondIce?.to ?? 0);
 
 const roadNoise = `
 varying vec2 vAtlasRoadUV;
@@ -30,6 +36,8 @@ uniform vec4 atlasRoadStyle;
 uniform float atlasRoadPaintStrength;
 uniform float atlasRoadTireWear;
 uniform float atlasRoadDustClock;
+uniform vec2 atlasRoadIceOrigin;
+uniform vec4 atlasRoadIceRanges;
 float atlasGrain(vec2 cell) {
   return fract(52.9829189 * fract(dot(cell, vec2(.06711056,.00583715))));
 }
@@ -48,6 +56,19 @@ float atlasSeam = max(1.-smoothstep(.008,.015,min(atlasUV.y,1.-atlasUV.y)),
   1.-smoothstep(.008,.016,abs(atlasUV.x-.5)));
 diffuseColor.rgb *= 1. + atlasRoadStyle.x*(atlasFine*.78+atlasCoarse*.45) - atlasRoadStyle.z*atlasSeam;
 diffuseColor.rgb = mix(diffuseColor.rgb,atlasGroundTint,atlasShoulder);
+float atlasBlackIce = 0.;
+if (atlasRoadIceOrigin.y > .5) {
+  float station = vAtlasRoadUV.y * ${ROAD_UV_METRES.toFixed(1)} + atlasRoadIceOrigin.x;
+  vec2 starts = atlasRoadIceRanges.xz;
+  vec2 ends = atlasRoadIceRanges.yw;
+  vec2 glazeSpan = smoothstep(starts,starts+1.5,vec2(station))
+    * (1.-smoothstep(ends-1.5,ends,vec2(station)));
+  atlasBlackIce = max(glazeSpan.x,glazeSpan.y);
+  float glazeGrain = sin(station*.043 + atlasUV.x*13.)*.12 + atlasCoarse*.1;
+  float frostRim = smoothstep(.74,.99,abs(atlasUV.x*2.-1.)+glazeGrain);
+  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.022,.039,.059),atlasBlackIce*(.48+glazeGrain));
+  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.43,.62,.71),atlasBlackIce*frostRim*.36);
+}
 if (atlasRoadTireWear > 0.) {
   // A whole number of phases at the 64-repeat rebase keeps the worn tire paths fixed.
   float atlasWearPhase = vAtlasRoadUV.y * .125;
@@ -84,11 +105,14 @@ if (atlasRoadPaintStrength > 0.0) {
 `;
 
 /** Existing PBR material and draw, with no new textures, GLB files or objects. */
-export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: string, quality: VfxQuality, dustTime = -1): boolean {
+export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: string, quality: VfxQuality,
+  dustTime = -1, iceStation = NaN): boolean {
   const profile = quality !== 'low' && Object.hasOwn(profiles,trackId) ? profiles[trackId] : undefined;
   let state = live.get(material);
   const dust = trackId==='canyon' && Number.isFinite(dustTime) ? dustTime : -1;
-  if(state)state.dust.value=dust;
+  const ice = trackId==='aurora' && Number.isFinite(iceStation);
+  const origin = ice ? Math.floor(iceStation / ROAD_UV_PERIOD) * ROAD_UV_PERIOD : 0;
+  if(state){state.dust.value=dust;state.ice.value.set(origin,ice ? 1 : 0);}
   if (state?.id === trackId && profile) return false;
   if (!profile) {
     if (!state) return false;
@@ -110,11 +134,12 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
   state = {
     id:trackId, original:material.onBeforeCompile, key:material.customProgramCacheKey,
     pigment:{value:new Color(color)},style:{value:new Vector4(grain,edge,seam,damp)},paint:{value:paint},wear:{value:tireWear},dust:{value:dust},
+    ice:{value:new Vector2(origin,ice ? 1 : 0)},
   };
   live.set(material,state);
   const hook = state;
   const key = hook.key.call(material);
-  material.customProgramCacheKey = () => key + '|atlas-asphalt-v4';
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v5';
   material.onBeforeCompile = function(shader,renderer) {
     hook.original.call(this,shader,renderer);
     shader.uniforms.atlasGroundTint = hook.pigment;
@@ -122,9 +147,14 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
     shader.uniforms.atlasRoadPaintStrength = hook.paint;
     shader.uniforms.atlasRoadTireWear = hook.wear;
     shader.uniforms.atlasRoadDustClock = hook.dust;
+    shader.uniforms.atlasRoadIceOrigin = hook.ice;
+    shader.uniforms.atlasRoadIceRanges = { value: auroraIceRanges };
     shader.vertexShader = 'varying vec2 vAtlasRoadUV;\n' + shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvAtlasRoadUV = uv;');
     shader.fragmentShader = roadNoise + shader.fragmentShader.replace('#include <color_fragment>',roadColor)
-      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor-atlasRoadStyle.w*atlasEdge,0.0,1.0);');
+      .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+        roughnessFactor=clamp(roughnessFactor-atlasRoadStyle.w*atlasEdge,0.0,1.0);
+        roughnessFactor = mix(roughnessFactor,.28,atlasBlackIce*.85);
+      `);
   };
   material.needsUpdate = true;
   return true;

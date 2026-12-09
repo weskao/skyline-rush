@@ -32,6 +32,7 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
   const { road, laneLines, curbs, edgeLines, railLights, tunnelRoofs, tunnelWalls, shortcutDeck, surfaceMarks } = meshes;
   const batch = Object.values(meshes), geometry = road.geometry, baseIndices = geometry.index!.array.slice();
   let activeRoute: ClassicRoad | undefined, activeTrack: string, activeSections: readonly Section[], activeTile: number, activeSparse: boolean;
+  let activeIce = false;
   // Allocate the shared paint attribute up front; changing maps updates colors, not the shader variant.
   laneLines.setColorAt(0, WHITE_PAINT);
   let canyonPaint = false;
@@ -52,7 +53,7 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
       width, height, Math.hypot(dx, dy, dz) + overlap, -Math.atan2(dx, -dz), Math.atan2(dy, Math.hypot(dx, dz)));
   }
 
-  function rebuild(route: ClassicRoad, tile: number, sections: readonly Section[], sparse: boolean, curved: boolean) {
+  function rebuild(route: ClassicRoad, tile: number, sections: readonly Section[], sparse: boolean, curved: boolean, opaqueIce: boolean) {
     const origin: RoadOrigin = [...route.point(tile), route.elevation?.(tile) ?? 0];
     const index = geometry.index!;
     const start = tile - 5 * STEP;
@@ -78,7 +79,7 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
       strip(shortcutDeck, i, route, origin, d, next, deck ? section.x ?? 0 : 0,
         deck ? (section.altitude ?? 0) - shortcutTolerance : -1000, 6, .12);
       if (surfaceMarks.visible) {
-        const uphill = section?.type === 'uphill', marked = uphill || section?.type === 'ice';
+        const uphill = section?.type === 'uphill', marked = uphill || !opaqueIce && section?.type === 'ice';
         strip(surfaceMarks, i, route, origin, d, uphill ? d + 3 : next, 0,
           marked ? .035 : -1000, uphill ? 1.2 : 23, .025);
       }
@@ -98,12 +99,13 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
   }
 
   return {
-    update(track: string, route: ClassicRoad, distance: number, sections: readonly Section[], sparse: boolean, curved: boolean, atlasPaint = true) {
+    update(track: string, route: ClassicRoad, distance: number, sections: readonly Section[], sparse: boolean, curved: boolean, atlasPaint = true, opaqueIce = false) {
       setLanePaint(atlasPaint && track === 'canyon');
       const tile = Math.floor(distance / STEP) * STEP;
-      if (tile !== activeTile || track !== activeTrack || route !== activeRoute || sections !== activeSections || sparse !== activeSparse) {
-        rebuild(route, tile, sections, sparse, curved);
+      if (tile !== activeTile || track !== activeTrack || route !== activeRoute || sections !== activeSections || sparse !== activeSparse || opaqueIce !== activeIce) {
+        rebuild(route, tile, sections, sparse, curved, opaqueIce);
         activeTile = tile; activeTrack = track; activeRoute = route; activeSections = sections; activeSparse = sparse;
+        activeIce = opaqueIce;
       }
       const [x, z] = route.point(distance), [originX, originZ] = route.point(tile);
       const y = (route.elevation?.(tile) ?? 0) - (route.elevation?.(distance) ?? 0);

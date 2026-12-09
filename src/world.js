@@ -579,7 +579,10 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         poles.visible = lamps.visible = showClassicLamps;
         towers.forEach(t => { t.visible = true; });
       }
-      if (setAtlasRoadSurface(roadMaterial, road.visible && !endlessActive ? trackId : '', visual.quality, visualPreset==='track' ? reducedMotion ? 0 : time : -1)) warmupPending = true; if (road.visible) classicRoadRender.update(trackId, classicRoute, distance, race.sections, touch || visual.quality === 'low', curvedClassic, !endlessActive); atlasScene.update(trackId,distance,visual.quality,origin,!endlessActive&&!garageHomePreview,!!graphCentre);
+      const opaqueIce = trackId==='aurora' && curvedClassic && !endlessActive && visual.quality!=='low' && visualPreset==='track';
+      if (setAtlasRoadSurface(roadMaterial, road.visible && !endlessActive ? trackId : '', visual.quality, visualPreset==='track' ? reducedMotion ? 0 : time : -1, opaqueIce ? distance : NaN)) warmupPending = true;
+      if (road.visible) classicRoadRender.update(trackId, classicRoute, distance, race.sections, touch || visual.quality === 'low', curvedClassic, !endlessActive, opaqueIce);
+      atlasScene.update(trackId,distance,visual.quality,origin,!endlessActive&&!garageHomePreview,!!graphCentre);
       updateFallbackShortcutPylons(shortcutPylonMeshes, trackId, endlessActive, race.sections, distance, trackId === 'spiral' ? skyPosition : classicPosition);
       sectionSigns.forEach(({ group, panel }, i) => {
         const section = race.sections[i];

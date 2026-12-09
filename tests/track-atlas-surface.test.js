@@ -74,3 +74,27 @@ test('Canyon rubber wear follows finite ribbon UVs without another material or s
  assert.equal(mat.transparent,false);
  mat.dispose();
 });
+
+test('Aurora black ice follows both actual ice sectors across UV rebases in the opaque road pass',()=>{
+ const mat=new MeshStandardMaterial();
+ setAtlasRoadSurface(mat,'aurora','high',-1,1524);
+ const s=shader();mat.onBeforeCompile(s,undefined);
+ const base=s.uniforms.atlasRoadIceOrigin.value;
+ assert.deepEqual(base.toArray(),[0,1]);
+ const ranges=s.uniforms.atlasRoadIceRanges.value.toArray();
+ assert.deepEqual(ranges,[900,1680,7760,8550]);
+ const version=mat.version;
+ assert.equal(setAtlasRoadSurface(mat,'aurora','high',-1,1548),false);
+ assert.deepEqual(base.toArray(),[1536,1]);
+ assert.equal(mat.version,version);
+ assert.match(s.fragmentShader,/vAtlasRoadUV.y\s*\*\s*24\.0*\s*\+\s*atlasRoadIceOrigin.x/);
+ assert.match(s.fragmentShader,/roughnessFactor\s*=\s*mix\([^;]*atlasBlackIce/);
+ assert.match(s.fragmentShader,/diffuseColor.rgb[^;]*atlasBlackIce/);
+ setAtlasRoadSurface(mat,'aurora','high');
+ assert.equal(base.y,0);
+ setAtlasRoadSurface(mat,'canyon','high',2,1548);
+ assert.equal(base.y,0);
+ assert.equal(mat.transparent,false);
+ assert.equal(mat.map,null);
+ mat.dispose();
+});
