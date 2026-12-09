@@ -72,6 +72,10 @@
 
 - World Tour 的完整視覺回放使用 `ATLAS_TOUR_DRIVE=cosmic ATLAS_VIEW=landscape ATLAS_QUALITY=high node scripts/verify-track-atlas-browser.mjs cosmic`；直式支線加 `ATLAS_TOUR_ROUTE=shortcut ATLAS_VIEW=portrait`。同一指令支援 `taipei`、`alpine` 和 `coastal`，不支援排除的地圖。回放由原物理連續行駛，車身深度抽樣和地面探針不等於手機效能。
 
+- 量測賽道主線的完整回放使用 `ATLAS_MEASURED_DRIVE=monsoon-ruins ATLAS_VIEW=landscape ATLAS_QUALITY=high node scripts/verify-track-atlas-browser.mjs monsoon-ruins`。有原版高架捷徑的地圖加 `ATLAS_MEASURED_ROUTE=shortcut ATLAS_VIEW=portrait`，逐一核對每段捷徑跨越距離。沙暴裂谷與浮空群島的飛行邊使用 `ATLAS_MEASURED_ROUTE=flight`；以正常的轉向與飛行控制選線，核對各空缺中的車身高度及終點事件，不把較短的飛行里程誤判為未完賽。
+
+- 雨林失落神殿與極地冰原峽谷以橫式主線、直式三段捷徑跑到各自終點。四次回放共 2,304 次輪心探測零穿入，四站皆載入。全程畫面抽驗與參考美術／實機驗收分開。
+
 ## 實機驗收
 
 用同一裝置、瀏覽器、畫質、FPS 上限與賽道路線，分別跑 `develop` 和本分支。用現有 [效能量測方式](../../../performance/README.md) 的 `?perf=deep&seed=12345` 保存 draw calls、三角形和 p95 幀間隔。須實際駕駛，包含彎道、跳台、落地、支線與重進賽道；軟體 WebGL 的靜止測點只用來定位畫面問題，不用來推斷手機散熱。

@@ -10,14 +10,18 @@ const fullCanyon = process.env.ATLAS_CANYON_FULL_DRIVE === '1';
 const fullAurora = process.env.ATLAS_AURORA_FULL_DRIVE === '1';
 const tourTrack = process.env.ATLAS_TOUR_DRIVE;
 if (tourTrack && !['taipei','alpine','coastal','cosmic'].includes(tourTrack)) throw Error('Unsupported World Tour replay track');
-const fullClassic=fullCanyon||fullAurora||Boolean(tourTrack);
-const classicRoute = (tourTrack?process.env.ATLAS_TOUR_ROUTE:fullAurora?process.env.ATLAS_AURORA_ROUTE:process.env.ATLAS_CANYON_ROUTE) ?? 'road';
-if (!['road','shortcut'].includes(classicRoute) || (classicRoute==='shortcut'&&!fullClassic)) throw Error('Classic shortcut requires the full replay');
+const measuredTrack=process.env.ATLAS_MEASURED_DRIVE;
+if(measuredTrack&&!['dune-tempest','monsoon-ruins','skyfall-archipelago','volcanic-crown','stormline-megacity','frostbite-canyon'].includes(measuredTrack))throw Error('Unsupported measured mainline replay track');
+const fullClassic=fullCanyon||fullAurora||Boolean(tourTrack||measuredTrack);
+const classicRoute = (measuredTrack?process.env.ATLAS_MEASURED_ROUTE:tourTrack?process.env.ATLAS_TOUR_ROUTE:fullAurora?process.env.ATLAS_AURORA_ROUTE:process.env.ATLAS_CANYON_ROUTE) ?? 'road';
+if (!['road','shortcut','flight'].includes(classicRoute) || (classicRoute==='shortcut'&&!fullClassic)) throw Error('Classic shortcut requires the full replay');
+if(classicRoute==='flight'&&!['dune-tempest','skyfall-archipelago'].includes(measuredTrack))throw Error('Choose a supported measured graph for the flight replay');
+if(classicRoute==='shortcut'&&['dune-tempest','skyfall-archipelago'].includes(measuredTrack))throw Error('Measured graph routes need a branch-specific replay');
 const driveCanyon = fullCanyon || process.env.ATLAS_CANYON_DRIVE === '1';
-const driveClassic=driveCanyon||fullAurora||Boolean(tourTrack);
+const driveClassic=driveCanyon||fullAurora||Boolean(tourTrack||measuredTrack);
 const driveOnly = driveDune || driveClassic;
-const pick = tracks.length ? tracks : driveDune ? ['dune-tempest'] : driveCanyon ? ['canyon'] : fullAurora ? ['aurora'] : tourTrack ? [tourTrack] : Object.keys(TRACK_DETAIL_STATIONS);
-if ((tourTrack&&(driveDune||driveCanyon||fullAurora||pick.some(id=>id!==tourTrack))) || (fullAurora&&(driveDune||driveCanyon||pick.some(id=>id!=='aurora'))) || (driveDune && driveCanyon) || (driveDune && pick.some(id => id !== 'dune-tempest')) ||
+const pick = tracks.length ? tracks : driveDune ? ['dune-tempest'] : driveCanyon ? ['canyon'] : fullAurora ? ['aurora'] : tourTrack ? [tourTrack] : measuredTrack ? [measuredTrack] : Object.keys(TRACK_DETAIL_STATIONS);
+if ((measuredTrack&&(driveDune||driveCanyon||fullAurora||tourTrack||pick.some(id=>id!==measuredTrack))) || (tourTrack&&(driveDune||driveCanyon||fullAurora||pick.some(id=>id!==tourTrack))) || (fullAurora&&(driveDune||driveCanyon||pick.some(id=>id!=='aurora'))) || (driveDune && driveCanyon) || (driveDune && pick.some(id => id !== 'dune-tempest')) ||
     (driveCanyon && pick.some(id => id !== 'canyon'))) throw Error('Choose one driven flight probe on its own route');
 if (pick.some(id => !Object.hasOwn(TRACK_DETAIL_STATIONS,id))) throw Error('Unknown atlas track');
 const output = process.env.ATLAS_CAPTURE_DIR;
@@ -41,6 +45,8 @@ if (!['desktop','portrait','landscape'].includes(view) || !['medium','high'].inc
   !Number.isFinite(altitude) || altitude < 0 || altitude > 12 || (checkGround && (!spacing || altitude !== 0 || driveOnly))) throw Error('Invalid atlas browser scenario');
 if (output) await mkdir(output, { recursive: true });
 const software = process.env.ATLAS_SOFTWARE_WEBGL === '1';
+// Keep camera CSS dimensions unchanged; a smaller software depth buffer makes long reconnaissance runs tractable.
+const softwarePixelRatio=measuredTrack ? .55 : .75;
 const launch = process.env.ATLAS_CHROMIUM ? { executablePath: process.env.ATLAS_CHROMIUM } : { channel: 'chrome' };
 // Prebundle only the fixture we navigate to; scanning unrelated test HTML can
 // trigger dependency reload loops on a clean authenticated verification checkout.
@@ -53,7 +59,7 @@ try {
   browser = await chromium.launch({ ...launch, args: ['--enable-unsafe-swiftshader', ...(software ? ['--use-angle=swiftshader'] : [])] });
   const summary = [];
   for (const id of pick) {
-    const page = await browser.newPage({ viewport, hasTouch:view !== 'desktop', isMobile:view !== 'desktop', deviceScaleFactor: software ? .75 : 1 });
+    const page = await browser.newPage({ viewport, hasTouch:view !== 'desktop', isMobile:view !== 'desktop', deviceScaleFactor: software ? softwarePixelRatio : 1 });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error' && message.text().startsWith('THREE.')) errors.push(message.text()); });
@@ -93,7 +99,7 @@ try {
   if (summary.some(r=>r.errors.length || (r.drive && (((driveCanyon||driveDune)&&(!r.drive.crossed || !r.drive.exited)) || r.drive.frames<10 ||
      (driveDune && (r.drive.peakSpeed<85 || r.drive.checkpoint<3 || r.drive.rejections)) ||
      (driveClassic && (r.drive.falls || (driveCanyon&&r.drive.minGapAltitude<2.5) ||
-       (fullClassic && (!r.drive.finished || r.drive.stations.length!==4 || r.drive.wheelChecks<300 || (classicRoute==='shortcut'&&r.drive.shortcutMetres<480))))) || r.drive.problems.length)) || (r.sweep && (!r.sweep.sampled || !r.sweep.atlasFrames || r.sweep.failures.length)) ||
+       (fullClassic && (!r.drive.finished || r.drive.stations.length!==4 || r.drive.wheelChecks<300 || (classicRoute==='shortcut'&&(!r.drive.shortcutChecks.length||r.drive.shortcutChecks.some(x=>x.covered<x.length*.95))) || (classicRoute==='flight'&&(r.drive.rejections||!r.drive.flightGaps.length||r.drive.flightGaps.some(g=>g.minAltitude<3||!g.steps))))))) || r.drive.problems.length)) || (r.sweep && (!r.sweep.sampled || !r.sweep.atlasFrames || r.sweep.failures.length)) ||
     r.rows.some(x=>!x.mounted || !x.inFrustum || !x.player || !Number.isFinite(x.drawDelta) ||
       x.drawDelta<0 || x.drawDelta>2 || !x.changedPixels || x.playerCenterPixels!==0))) process.exitCode=1;
 } finally {
