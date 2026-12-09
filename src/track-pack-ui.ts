@@ -70,9 +70,11 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     if (control.dataset.packState !== state) control.dataset.packState = state;
     const percent = String(Math.round(100 * fraction));
     if (control.dataset.packProgress !== percent) control.dataset.packProgress = percent;
-    const hidden = state === 'checking' || state === 'unavailable' || state === 'ready';
+    // Only a verified-current pack hides its icon. While checking, or online-only, a dimmed standby icon stays so the row never reads as empty.
+    const hidden = state === 'ready';
     setHiddenIfChanged(control, hidden);
-    const disabled = !!batch || hidden || state === 'downloading';
+    const standby = state === 'checking' || state === 'unavailable';
+    const disabled = !!batch || hidden || standby || state === 'downloading';
     if (control.disabled !== disabled) control.disabled = disabled;
     ring(control, fraction);
     const stateLabel = trackPackStateLabel(state, chinese());
