@@ -1,5 +1,5 @@
 import { TOKYO_CROSSING, TOKYO_SIDE_STREETS } from './tokyo-layout.ts';
-import { TOKYO_SHORTCUTS } from './tokyo-shortcuts.ts';
+import { TOKYO_BRANCH_LANE, TOKYO_SHORTCUTS } from './tokyo-shortcuts.ts';
 import { tokyoStreetInfraPlan } from './tokyo-street-infra-plan.ts';
 
 // Row-major order in assets-src/tokyo-road-decals/markings.svg.
@@ -15,6 +15,7 @@ type Cell = typeof TOKYO_MARKING_CELLS[number] | 'turnRight';
 type Area = 'road' | 'side-street' | 'shoulder' | 'shortcut';
 interface Mark {
   cell: Cell; at: number; lateral: number; width: number; length: number; yaw: number; area: Area;
+  branch?: typeof TOKYO_SHORTCUTS[number];
 }
 
 function row(cell: Cell, at: number, lateral: number, width: number, length: number, area: Area = 'road', yaw = 0): Mark {
@@ -63,10 +64,12 @@ const SHORTCUT_MARKS = [
   // The paved shoulder is exposed here. The gap between the two decks has no shared surface.
   row('hatch', elevated.from + 81, -13.5, 2.4, 12, 'shoulder'),
   row('hatch', elevated.to - 190, -13.5, 2.4, 12, 'shoulder'),
-  // Beyond the parapet, counter the stencil's rightward tip to follow the deck into the merge.
-  row('merge', elevated.to - 117, 0, 1.34, 5.2, 'shortcut', .18),
-  row('merge', elevated.to - 61, 0, 1.34, 5.2, 'shortcut', .18),
-  row('straight', elevated.to + 23, -7, 1.5, 5.4),
+  row('straight', elevated.to + 23, TOKYO_BRANCH_LANE, 1.5, 5.4),
+  ...TOKYO_SHORTCUTS.flatMap(branch => [
+    { ...row('straight', branch.to - 117, 0, 1.5, 5.4, 'shortcut'), branch },
+    // The right-turning tip belongs on the open taper, where the decks are close enough to merge.
+    { ...row('merge', branch.to - (branch.id === 'A' ? 56 : 42), 0, 1.65, 5.5, 'shortcut'), branch },
+  ]),
 ];
 
 const MAIN_MARKS = [...CROSSING_MARKS, ...SPEED_MARKS, ...CYCLE_MARKS, ...BAY_MARKS,

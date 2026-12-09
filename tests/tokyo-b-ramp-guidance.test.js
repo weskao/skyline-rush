@@ -4,6 +4,7 @@ import { Box3, Vector3 } from 'three';
 import { createClashIndex, footprintBoxes, placedSlabs } from '../src/tokyo-clash.ts';
 import { tokyoLayout } from '../src/tokyo-clearance.ts';
 import { tokyoRoadMarkingPlan } from '../src/tokyo-road-marking-plan.ts';
+import { createTokyoRoadMarkingMaterial, tokyoRoadMarkingMesh } from '../src/tokyo-road-markings.ts';
 import { planTokyoRoadSafety } from '../src/tokyo-road-safety-plan.ts';
 import { TOKYO_ROAD_SIGNS } from '../src/tokyo-road-sign-plan.ts';
 import { tokyoShortcutMeshes } from '../src/tokyo-shortcut-road.ts';
@@ -63,25 +64,35 @@ test('B channelization sits on the paved shoulder between the roads at each end'
   }
 });
 
-test('B rejoin keeps its preview and directs branch traffic along the converging deck', () => {
-  assert.ok(TOKYO_ROAD_SIGNS.some(sign => sign.face === 'merge' && sign.at === 7870 && !sign.branch));
-  const arrows = tokyoRoadMarkingPlan(7800, branch.to).filter(mark => mark.cell === 'merge');
-  assert.ok(arrows.length >= 2, 'repeated cues lead branch traffic into the rejoin');
-  for (const arrow of arrows) {
+for (const shortcut of TOKYO_SHORTCUTS) {
+  test(`${shortcut.id} gives through guidance before the ramp narrows and warns main-road traffic`, t => {
+    const markings = tokyoRoadMarkingPlan(shortcut.to - 180, shortcut.to);
+    const straight = markings.find(mark => mark.area === 'shortcut' && mark.cell === 'straight');
+    const arrows = markings.filter(mark => mark.cell === 'merge');
+    assert.equal(arrows.length, 1, 'only the open taper directs traffic into the next lane');
+    const [arrow] = arrows;
+    assert.ok(straight && arrow.at - straight.at >= 30, 'drivers stay in lane until the taper');
     assert.equal(arrow.area, 'shortcut');
-    assert.ok(arrow.at > 7940 && arrow.at < branch.to - 25, 'cue follows the parapet and precedes the blend');
+    assert.ok(arrow.at <= shortcut.to - 25);
+    const { point, right } = tokyoShortcutFrame(shortcut, arrow.at);
+    assert.ok(road.offset(point.x, point.z, 31) < 14, 'the ramp has reached the main pavement edge');
+    assert.ok(road.offset(point.x + right[0] * 4, point.z + right[2] * 4, 31) <
+      road.offset(point.x, point.z, 31), 'the ramp joins from the left');
     assert.ok(Math.abs(arrow.lateral) + (Math.abs(Math.cos(arrow.yaw) * arrow.width) +
       Math.abs(Math.sin(arrow.yaw) * arrow.length)) / 2 < TOKYO_BRANCH_LIMIT);
-    // The atlas tip is (98,14); the base midpoint is (83.5,46.5) in image coordinates.
-    const tipAngle = Math.atan2(14.5 * arrow.width, 32.5 * arrow.length);
-    const current = tokyoShortcutFrame(branch, arrow.at);
-    const ahead = tokyoShortcutFrame(branch, arrow.at + 25);
-    const dx = ahead.point.x - current.point.x, dz = ahead.point.z - current.point.z;
-    const turn = Math.atan2(dx * current.right[0] + dz * current.right[2],
-      dx * current.forward[0] + dz * current.forward[2]);
-    assert.ok(Math.abs(tipAngle - arrow.yaw - turn) < .10, 'arrowhead tracks the approaching lane, clear of the rail');
-  }
-});
+    // The atlas tip is (98,14); its head-base midpoint is (83.5,46.5).
+    const tipAngle = Math.atan2(14.5 * arrow.width, 32.5 * arrow.length) - arrow.yaw;
+    assert.ok(tipAngle > .09 && tipAngle < .30, 'the arrow points forward and right toward the main road');
+    assert.ok(TOKYO_ROAD_SIGNS.some(sign => sign.face === 'merge' && !sign.branch &&
+      sign.lateral < -15 && sign.at > shortcut.to - 250 && sign.at < straight.at));
+
+    const material = createTokyoRoadMarkingMaterial();
+    const { geometry } = tokyoRoadMarkingMesh(material, arrow.at, arrow.at + 1);
+    t.after(() => { geometry.dispose(); material.dispose(); });
+    const position = geometry.getAttribute('position');
+    assert.ok(new Vector3().fromBufferAttribute(position, 0).distanceTo(point) < 4, 'stencil is drawn on this ramp');
+  });
+}
 
 test('B roadside markers reinforce the paved taper and stay out of the deck', () => {
   const safety = planTokyoRoadSafety();
