@@ -50,16 +50,21 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/
 ```
 
 `frostbite-canyon-route-layout.blend` collects the 13.799 km measured race alignment,
-three shortcut guides or deck footprints, and 139 editable placements (122 mesh
-datablocks), including 87 base terrain tiles with the race vertex colours. The
+three shortcut guides or deck footprints, and 191 editable placements (174 mesh
+datablocks), including 87 base terrain tiles with the race vertex colours.
+The 26 road and 26 paint tiles preserve the original meshes through the 1.5 km
+finish runout; the measured ribbon stays selectable as a wireframe. The
 waterfall, basin ice, cliff terraces and shoulder anchors remain independent
 editable layers. This is a portable authoring file, not a browser download;
 real-time effects and physics still belong to the game.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/build-runtime-terrain.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/build-runtime-road.py
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/build-route-layout.py
 blender -b assets-src/track-atlas-frostbite-canyon/frostbite-canyon-route-layout.blend \
   -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/verify-runtime-terrain.py
+blender -b assets-src/track-atlas-frostbite-canyon/frostbite-canyon-route-layout.blend \
+  -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/verify-runtime-road.py
 blender -b -t 2 --python-exit-code 1 -P assets-src/verify-measured-layout.py -- frostbite-canyon
 ```
