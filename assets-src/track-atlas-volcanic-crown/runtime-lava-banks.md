@@ -10,3 +10,14 @@ downloaded at runtime.
 ```sh
 blender -b --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/build-runtime-lava-banks.py
 ```
+
+## Descent kerbs
+
+`volcanic-crown-runtime-descent-kerbs.blend` contains the low rock kerbs
+and amber reflector panels for the outer curves of the final three ground
+edges. The kerbs are grouped into editable stream-chunk meshes and do
+not change the driveable surface.
+
+```sh
+blender -b --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/build-runtime-lava-banks.py -- --descent-kerbs
+```

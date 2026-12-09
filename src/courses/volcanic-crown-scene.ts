@@ -8,6 +8,7 @@ import { VOLCANIC_OBSTACLES, volcanicObstaclePose } from './volcanic-crown-obsta
 import { addVolcanicRoadSurface } from './volcanic-road-surface.ts';
 import { dressVolcanicBasaltRim, hasVolcanicBasaltRim } from './volcanic-basalt-rim.ts';
 import { styleVolcanicHeat,styleVolcanicParticle } from './volcanic-atmosphere-look.ts';
+import { dressVolcanicDescentKerbs, hasVolcanicDescentKerbs } from './volcanic-descent-kerbs.ts';
 import { dressVolcanicLavaBanks, hasVolcanicLavaBanks } from './volcanic-lava-banks.ts';
 import { createVolcanicGallerySteam, dressVolcanicGallery, hasVolcanicGallery } from './volcanic-vent-gallery.ts';
 
@@ -180,16 +181,18 @@ export function createVolcanicCrownChunk(
     bed.name='basalt-road-foundation';group.add(bed);
     const basalt = hasVolcanicBasaltRim(edgeId);
     const lavaBanks = hasVolcanicLavaBanks(edgeId);
-    const shoulderMaterial = gallery || basalt || lavaBanks ? new THREE.MeshStandardMaterial({
-      vertexColors: true, roughness: .94, side: THREE.DoubleSide, flatShading: true,
-    }) : rock;
+    const descentKerbs = hasVolcanicDescentKerbs(edgeId);
+    let coloredShoulder: THREE.MeshStandardMaterial | undefined;
     for(const side of [-1,1]){
       const slope = shoulder(edgeId, from, to, rows, side, edge.width);
-      const terrain = new THREE.Mesh(gallery
-        ? dressVolcanicGallery(slope, edgeId, from, to, side, edge.width / 2)
+      const dressed = gallery ? dressVolcanicGallery(slope, edgeId, from, to, side, edge.width / 2)
         : basalt ? dressVolcanicBasaltRim(slope, edgeId, from, to, side, edge.width / 2)
-        : lavaBanks && side > 0 ? dressVolcanicLavaBanks(slope, edgeId, from, to, edge.width / 2) : slope,
-          lavaBanks && side < 0 ? rock : shoulderMaterial);
+        : lavaBanks && side > 0 ? dressVolcanicLavaBanks(slope, edgeId, from, to, edge.width / 2)
+        : descentKerbs ? dressVolcanicDescentKerbs(slope, edgeId, from, to, side, edge.width / 2) : slope;
+      const shoulderMaterial = dressed.hasAttribute('color') ? (coloredShoulder ??= new THREE.MeshStandardMaterial({
+        vertexColors: true, roughness: .94, side: THREE.DoubleSide, flatShading: true,
+      })) : rock;
+      const terrain = new THREE.Mesh(dressed, shoulderMaterial);
       terrain.name=side===1?'right-terrain':'left-terrain';group.add(terrain);
     }
     const lava=new THREE.Mesh(ribbon(edgeId,from,to,11,rows,edge.width/2+47,18),lavaMat);
