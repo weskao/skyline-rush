@@ -320,6 +320,17 @@ body { --version-bottom: max(4px, env(safe-area-inset-bottom, 0px)); }
   .startup-brand::before, .startup #startup-title { margin-inline: auto; }
   .startup #startup-title { font-size: clamp(48px, 10vw, 100px); }
 }
+/* Size the desktop art independently of the fit-content heading. A percentage
+   inside min() makes the intrinsic 239px image drive the heading's width. */
+@media (min-width: 1024px) and (min-height: 500px) and (orientation: landscape) {
+  body:not([data-fold-axis]) .startup-wordmark-art { width: clamp(310px, 27vw, 480px); max-width: 100%; }
+}
+@media (orientation: portrait) {
+  body:not([data-fold-axis]) .startup-brand { justify-self: center; text-align: center; }
+  body:not([data-fold-axis]) .startup-brand::before,
+  body:not([data-fold-axis]) .startup #startup-title,
+  body:not([data-fold-axis]) .startup-wordmark-art { margin-inline: auto; }
+}
 @media (max-aspect-ratio: 3/5) {
   .startup { --camera-travel: -1vw; --camera-scale: 1.052; }
   .startup-road { top: 68%; }

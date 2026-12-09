@@ -7,6 +7,7 @@ import { getLocale, onLocaleChange, t } from './i18n.ts';
 import { wave3DemoExperience } from '#wave3-demo-race';
 import Wave3CurrencyStrip from './Wave3CurrencyStrip.vue';
 import TrackChooser from './TrackChooser.vue';
+import TrackLoadingScreen from './TrackLoadingScreen.vue';
 import './progress-bars.css';
 import './race-loading.css';
 import './touch-sprint-buttons.css';
@@ -300,6 +301,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
   <TrackChooser :locale="homeWalletLocale" />
   <PhotoStudio />
   <div id="race-wipe" class="race-wipe" aria-hidden="true" hidden></div>
+  <TrackLoadingScreen />
 
   <HistoryPanel />
 

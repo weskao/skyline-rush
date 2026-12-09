@@ -28,17 +28,22 @@ const surfaces = {
 };
 
 async function capture(page, info, surface, records) {
-  const metadata = await page.evaluate(selectors => {
+  const metadata = await page.evaluate(({ selectors, isCountdown }) => {
     const { camera, player, renderer } = window.gameScene;
     const { race } = window.gameplay;
-    const boxes = Object.fromEntries(selectors.map(selector => {
+    const bounds = (selector, checkVisibility = false) => {
       const el = document.querySelector(selector);
-      if (!el || !el.getClientRects().length) return [selector, null];
+      if (!el || !el.getClientRects().length ||
+          (checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))) return null;
       const r = el.getBoundingClientRect();
-      if (!r.width || !r.height) return [selector, null];
-      return [selector, { x: r.x / innerWidth, y: r.y / innerHeight, width: r.width / innerWidth, height: r.height / innerHeight }];
-    }));
-    return { boxes, viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
+      if (!r.width || !r.height) return null;
+      return { x: r.x / innerWidth, y: r.y / innerHeight, width: r.width / innerWidth, height: r.height / innerHeight };
+    };
+    const boxes = Object.fromEntries(selectors.map(selector => [selector, bounds(selector)]));
+    const countdownInstruments = isCountdown && innerWidth === 844 && innerHeight === 390
+      ? Object.fromEntries(['.speedometer', '.fuel-stat', '#race-route-map'].map(selector => [selector, bounds(selector, true)]))
+      : undefined;
+    return { boxes, countdownInstruments, viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
       locale: document.documentElement.lang, quality: document.body.dataset.vfxQuality,
       phase: document.body.dataset.phase, track: race.trackId, mode: race.mode,
       carModel: player.children.find(part => part.userData.garageModel)?.userData.garageModel ?? null,
@@ -46,7 +51,7 @@ async function capture(page, info, surface, records) {
       simulation: { elapsed: race.elapsed, distance: race.player.distance, speed: race.player.speed,
         altitude: race.player.altitude, countdown: race.countdown, position: race.result?.position ?? null },
       render: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } };
-  }, surfaces[surface]);
+  }, { selectors: surfaces[surface], isCountdown: surface === 'countdown' });
   const { width, height } = metadata.viewport;
   const revision = process.env.GITHUB_SHA?.slice(0, 12) ?? 'local';
   const screenshot = `${surface}-${width}x${height}-${metadata.locale}-${revision}.png`;
