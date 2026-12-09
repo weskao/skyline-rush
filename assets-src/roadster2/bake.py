@@ -19,10 +19,9 @@ MARGIN = 4
 # Panel lines on the body HIGH copy: three.js-space boxes (x0, x1, y0, y1, z0, z1), 8 mm wide, cut into the
 # surface so the normal map shows the door cuts, sill line and hood seams the LOW mesh does not model.
 GROOVES = [
-    *[(s * 1.0, s * 1.3, .30, .74, z - .004, z + .004) for s in (-1, 1) for z in (-.72, .44)],   # door front/rear cuts
-    *[(s * 1.0, s * 1.3, .345, .353, -.80, .86) for s in (-1, 1)],                            # sill line
-    (-.80, .80, .55, .95, -1.554, -1.546),                                                     # hood rear seam
-    *[(x - .004, x + .004, .55, .95, -2.35, -1.55) for x in (-.52, .52)],                      # hood side seams
+    # it7: the faceted body carries its creases in the LOW mesh; only the flat hood gets a shut line
+    # (photo 11). No door or sill boxes across the flank (pipeline rule 26).
+    (-.50, .50, .55, .95, -1.704, -1.696),                                                     # hood rear seam
 ]
 
 

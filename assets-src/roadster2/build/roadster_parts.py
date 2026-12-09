@@ -1,28 +1,13 @@
-"""Roadster 2 parts in three.js car space. Numbers are copied from the procedural car
-(src/roadster-fidelity.js, src/roadster-rear-nozzles.js, src/effects.js) so the runtime
-rig and the Garage framing see the same pivots, wing travel and bounds."""
+"""Roadster 2 parts in three.js car space. Pivots, wing travel and ports are copied from the procedural car
+(src/roadster-fidelity.js, src/roadster-rear-nozzles.js, src/effects.js) so the runtime rig and the Garage
+framing see the same nodes. The body shape itself is roadster_body.py (it7, from the reference photos)."""
 import math
 
-from roadster_geom import cylinder, extrude, loft, merge, node, part, smooth_rings
+import bpy
 
-# Body stations: [z, half-width, bottom, deck, shoulder, crest]  (roadster-fidelity.js BODY_STATIONS)
-# Forms gate (gate/refs.json, photo 14): bottoms beside and between the arches are lowered so the
-# body covers more tyre sidewall (tyre radius .44 is contract, so the arch/sill moves, not the tyre).
-BODY_STATIONS = [
-    [-2.48, .92, .40, .60, .61], [-2.31, 1.03, .37, .62, .73], [-1.91, 1.13, .30, .66, .93],
-    [-1.41, 1.19, .81, .74, 1.03], [-.72, 1.16, .22, .76, 1.04], [.44, 1.15, .22, .77, 1.04],
-    [1.27, 1.19, .83, .78, 1.08], [1.79, 1.18, .30, .96, 1.02], [2.21, 1.1, .30, .99, .99],
-    [2.37, 1.04, .32, .98, .97],
-]
-# Canopy stations: [z, base half-width, base y, roof half-width, roof y]
-# Forms gate (photo 14): one short roof peak at 1.305 (procedural 1.335, inside the -3 % height bound)
-# with a more raked windshield and rear glass; the rear shoulders above drop toward the tail line.
-# Base y sits just under the body surface at that half-width, so no gap shows the sealed deck below.
-CANOPY_STATIONS = [
-    [-1.32, .68, .745, .62, .75], [-.55, 1.00, 1.00, .62, 1.20], [.15, 1.00, 1.00, .66, 1.305],
-    [.75, .99, 1.01, .66, 1.22], [1.30, .98, 1.00, .68, 1.12], [1.84, .83, .97, .72, 1.045],
-    [2.02, .70, .97, .62, 1.015],
-]
+from roadster_body import body_verts, canopy_verts, lower_skins, row_at, side_x
+from roadster_geom import cylinder, extrude, loft, merge, node, part
+
 # Lift ports (x, z) and rear ports (x) exactly as src/effects.js defines them.
 LIFT_PORTS = [(-0.79, -1.3), (-0.79, 1.45), (0.79, -1.3), (0.79, 1.45)]
 REAR_PORT_X = [-0.62, -0.22, 0.22, 0.62]  # REAR_PORTS in src/aero-vfx.js, y 0.64, z 2.39
@@ -34,53 +19,35 @@ TILT = math.radians(35)
 RAISE, RAISE_TILT = 0.16, math.radians(12)
 RAM_BASE_Y, RAM_BASE_Z = -0.08, 0.05
 RAM_TOP_Y, RAM_TOP_Z = -0.012, 0.26
+ARCH_R = .49                         # tyre .44 plus a 5 cm lip gap (photo 14)
+WELL_X = .80                         # wheel-well inner wall, inside the tyre inner face (.915)
+CREASE = math.radians(27)            # body dihedrals leave 25-30 deg empty: every crease is over the 30 deg bake bevel, every flank fold under 25
 
 
-def body_verts():
-    rings = []
-    for z, w, bottom, deck, shoulder, crest in [(s[0], s[1], s[2], s[3], s[4], s[5] if len(s) > 5 else .88) for s in BODY_STATIONS]:
-        floor = min(bottom, .39)
-        rise = min(.12, (shoulder - bottom) * .26)
-        drop = min(.16, (shoulder - bottom) * .26)
-        rings.append([
-            (-.83 * w, floor, z), (-w, bottom + rise, z), (-w, shoulder - drop, z), (-crest * w, shoulder, z),
-            (-.57 * w, deck, z), (.57 * w, deck, z), (crest * w, shoulder, z), (w, shoulder - drop, z),
-            (w, bottom + rise, z), (.83 * w, floor, z),
-        ])
-    # Art pass: smooth (no-overshoot) resample through the same stations, so the faceted 10x10 loft reads as a
-    # rounded body while every station, bound and anchor stays where the contract puts it.
-    return loft(smooth_rings(rings, 4, 4, ring_closed=True), close=True)
-
-
-def canopy_verts():
-    rings = [[(-b, by, z), (-r, ry, z), (r, ry, z), (b, by, z)] for z, b, by, r, ry in CANOPY_STATIONS]
-    return loft(smooth_rings(rings, 3, 4, ring_closed=False), close=False)
-
-
-def surround_tubes():
-    """Dark A-pillar / roof edge traced along the canopy roof line (radius .017)."""
+def surround_tubes(roof):
+    """Dark roof-edge frame traced along the glass roof line (photos 05, 11: thin black edge to the glass)."""
     parts = []
     for side in (-1, 1):
-        pts = [(side * r, ry + .004, z) for z, _b, _by, r, ry in CANOPY_STATIONS]
+        pts = [(side * rw, ry + .004, z) for rw, ry, z in roof]
         for a, b in zip(pts, pts[1:]):
-            parts.append(cylinder(a, b, .017, .017, 6, cap=False))
+            parts.append(cylinder(a, b, .014, .014, 6, cap=False))
     return merge(*parts)
 
 
 def wheel_rest_spin_parts(side):
-    """Aero inset, five swept blades and hub for one side (roadster-fidelity addRoadsterWheelDetail)."""
+    """Photos 03/15: a pale aero disc behind six black swept spokes, dark centre cap."""
     inset = cylinder((side * .151 - .0085, 0, 0), (side * .151 + .0085, 0, 0), .327, .327, 40)
-    hub = cylinder((side * .18 - .0135, 0, 0), (side * .18 + .0135, 0, 0), .075, .075, 24)
-    blades = []
-    for i in range(5):
-        a = math.pi * 2 * i / 5 + .15
+    hub = cylinder((side * .18 - .0135, 0, 0), (side * .18 + .0135, 0, 0), .06, .06, 24)
+    spokes = []
+    for i in range(6):
+        a = math.pi * 2 * i / 6 + .10
 
         def point(radius, offset):
             ang = a + offset
             return (side * .172 - .006, radius * math.cos(ang), radius * math.sin(ang))
-        corners = [point(.07, -.42), point(.19, -.20), point(.318, .06), point(.07, .30)]
-        blades.append(extrude(corners, (side * .012, 0, 0)))
-    return inset, hub, merge(*blades)
+        corners = [point(.055, -.38), point(.20, -.16), point(.325, -.02), point(.325, .22), point(.20, .14), point(.055, .38)]
+        spokes.append(extrude(corners, (side * .014, 0, 0)))
+    return inset, hub, merge(*spokes)
 
 
 def ram_rest_pose():
@@ -90,26 +57,93 @@ def ram_rest_pose():
     return math.atan2(dz, dy), math.hypot(dy, dz)
 
 
+def cut_arches(body, c, material):
+    """Boolean the four wheel arches out of the lofted body (pipeline rule 25: loft first, then cut)."""
+    cutters = merge(*[cylinder((s * WELL_X, WHEEL_Y, z), (s * 1.5, WHEEL_Y, z), ARCH_R, ARCH_R, 64)
+                      for _n, (x, z) in WHEELS.items() for s in ((-1,) if x < 0 else (1,))])
+    cutter = part("arch_cutter", c, *cutters, material)
+    mod = body.modifiers.new("arches", "BOOLEAN")
+    mod.operation, mod.solver, mod.object = "DIFFERENCE", "EXACT", cutter
+    with bpy.context.temp_override(object=body, active_object=body):
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+    mesh = cutter.data
+    bpy.data.objects.remove(cutter)
+    bpy.data.meshes.remove(mesh)
+
+
+def wheel_wells():
+    """Dark liners just inside each arch wall (upper three quarters), so the cut never shows paint inside."""
+    parts = []
+    for _n, (x, z) in WHEELS.items():
+        s = -1 if x < 0 else 1
+        rings = []
+        for k in range(25):
+            a = math.radians(-60 + 300 * k / 24)   # from behind-low, over the top, to ahead-low
+            dy, dz = math.sin(a), -math.cos(a)
+            y, zz = WHEEL_Y + dy * ARCH_R, z + dz * ARCH_R
+            out = min(1.17, side_x(row_at(zz), y) - .012)   # stays inside the fender, which slopes in over the arch
+            rings.append([(s * px, WHEEL_Y + dy * r, z + dz * r) for px, r in
+                          ((WELL_X + .01, ARCH_R - .012), (out, ARCH_R - .012), (out, ARCH_R - .004), (WELL_X + .01, ARCH_R - .004))])
+        parts.append(loft(rings, close=True))
+    return merge(*parts)
+
+
+def front_parts():
+    """Photo 05: light blade under the hood lip, carbon fascia band, triangular lamps in dark pockets, splitter."""
+    zf = -2.48
+    tri = [(.57, .600), (.79, .600), (.66, .505)]
+    lamps = merge(*[extrude([(s * x, y, zf - .004) for x, y in (tri if s > 0 else tri[::-1])], (0, 0, -.012)) for s in (-1, 1)])
+    blade = extrude([(-.70, .500, zf - .004), (.70, .500, zf - .004), (.70, .528, zf - .004), (-.70, .528, zf - .004)], (0, 0, -.016))
+    big = [(.54, .615), (.82, .615), (.665, .485)]
+    pockets = merge(*[extrude([(s * x, y, zf + .002) for x, y in (big if s > 0 else big[::-1])], (0, 0, -.006)) for s in (-1, 1)])
+    fascia = extrude([(-.70, .30, zf + .002), (.70, .30, zf + .002), (.70, .495, zf + .002), (-.70, .495, zf + .002)], (0, 0, -.012))
+    # Side profile (z, y): blade lip at the front bound -2.58, rising into the nose bottom.
+    prof = [(-2.58, .16), (-2.30, .16), (-2.30, .29), (-2.47, .30), (-2.58, .19)]
+    splitter = loft([[(x, y, z) for z, y in prof] for x in (-.98, .98)], close=True)
+    return merge(lamps, blade), merge(pockets, fascia), splitter
+
+
+def rear_parts():
+    """Photos 01/02/06: a ducktail lip over a black slot carrying one thin full-width red bar, a white sculpted
+    plate panel, then a full-width black lower box (nozzles in its top) over vertical diffuser strakes."""
+    zr = 2.37
+    lip = extrude([(-1.0, .975, zr - .08), (1.0, .975, zr - .08), (1.0, .975, zr + .06), (-1.0, .975, zr + .06)], (0, .02, 0))
+    light = extrude([(-.97, .918, zr + .004), (.97, .918, zr + .004), (.97, .934, zr + .004), (-.97, .934, zr + .004)], (0, 0, .012))
+    slot = extrude([(-1.01, .885, zr), (1.01, .885, zr), (1.01, .975, zr), (-1.01, .975, zr)], (0, 0, .008))
+    plate = [(-.64, .76), (-.56, .725), (.56, .725), (.64, .76), (.58, .855), (-.58, .855)]
+    panel = extrude([(x, y, zr) for x, y in plate], (0, 0, .008))
+    box = extrude([(-1.02, .14, zr - .06), (1.02, .14, zr - .06), (1.02, .715, zr - .06), (-1.02, .715, zr - .06)], (0, 0, .07))
+    deck = extrude([(-.95, .12, 2.12), (.95, .12, 2.12), (.95, .14, 2.44), (-.95, .14, 2.44)], (0, .02, 0))
+    fins = [extrude([(x - .012, .14, 2.22), (x + .012, .14, 2.22), (x + .012, .14, 2.44), (x - .012, .14, 2.44)], (0, .15, 0))
+            for x in (-.82, -.42, 0, .42, .82)]
+    return merge(lip, panel), light, slot, merge(box, deck, *fins)
+
+
 def build_car(c, mats):
     """c: the collection that holds every shipping object. Returns the list of created objects."""
     P, G = mats["roadster_paint"], mats
     made = []
 
-    made.append(part("body", c, *body_verts(), P))
-    made.append(part("glass_canopy", c, *canopy_verts(), G["roadster_glass"]))
-    made.append(part("glass_surround", c, *surround_tubes(), G["roadster_trim"]))
+    body = part("body", c, *body_verts(), P)
+    cut_arches(body, c, P)
+    body.data.set_sharp_from_angle(angle=CREASE)
+    made.append(body)
+    glass, roof = canopy_verts()
+    made.append(part("glass_canopy", c, *glass, G["roadster_glass"]))
+    made.append(part("glass_surround", c, *surround_tubes(roof), G["roadster_trim"]))
+    made.append(part("wheel_wells", c, *wheel_wells(), G["roadster_trim"]))
 
-    # Wheels: static tyre and rim barrel on the pivot, the aero spin node carries inset, blades and hub.
+    # Wheels: static tyre and rim barrel on the pivot, the aero spin node carries inset, spokes and hub.
     for name, (x, z) in WHEELS.items():
         side = -1 if x < 0 else 1
         pivot = node(name, c, pos=(x, WHEEL_Y, z))
         part(name + "_tire", c, *cylinder((-.135, 0, 0), (.135, 0, 0), .44, .44, 40), G["roadster_tire"], pivot)
         part(name + "_barrel", c, *cylinder((-.1425, 0, 0), (.1425, 0, 0), .32, .32, 32), G["roadster_rim"], pivot)
         spin = node(name + "_spin", c, parent=pivot)
-        inset, hub, blades = wheel_rest_spin_parts(side)
+        inset, hub, spokes = wheel_rest_spin_parts(side)
         part(name + "_inset", c, *inset, G["roadster_rim"], spin)
-        part(name + "_blades", c, *blades, G["roadster_carbon"], spin)
-        part(name + "_hub", c, *hub, G["roadster_nozzle"], spin)
+        part(name + "_blades", c, *spokes, G["roadster_carbon"], spin)
+        part(name + "_hub", c, *hub, G["roadster_trim"], spin)
         made.append(pivot)
 
     # Active wing: wing > wing_blade > (aerofoil, wing_tip_r, wing_tip_l); wing > wing_rams, swan necks.
@@ -134,30 +168,18 @@ def build_car(c, mats):
     part("wing_rams_mesh", c, *rods, G["roadster_carbon"], rams)
     made.append(wing)
 
-    # Static trim (procedural positions; see roadster-fidelity addRoadsterTrim / rocker).
-    # Art pass: the smoothed body side curves in below the shoulder, so the old .20-.58 block poked through as a
-    # patch; it is now a low sill strip just proud of the body side (1.17, inside the 1.19 arch half-width).
+    # Black lower skins (sill, front and rear corners) laid on the body's own stations (pipeline rule 26).
     for side in (-1, 1):
-        d = (-.10 * side, 0, 0)
-        rocker = [(side * 1.17, .20, -.86), (side * 1.17, .20, .91), (side * 1.17, .34, .89), (side * 1.17, .34, -.84)]
-        made.append(part("rocker_" + ("l" if side < 0 else "r"), c, *extrude(rocker, d), G["roadster_carbon"]))
-    # Splitter keeps its z (front bound), sits higher (nose line of photo 14) and closes up to the nose bottom (.40).
-    made.append(part("splitter", c, *extrude([(-.95, .28, -2.58), (.95, .28, -2.58), (.95, .28, -2.40), (-.95, .28, -2.40)], (0, .12, 0)), G["roadster_trim"]))
-    # Diffuser closes the rear face down to .12 (photos 13/06 show no gap under the rear bumper). Art pass: a
-    # deck plate over five vertical fins (photo 06 shows a finned diffuser), same outer box as before.
-    made.append(part("diffuser", c, *merge(
-        extrude([(-.9, .26, 2.05), (.9, .26, 2.05), (.9, .26, 2.46), (-.9, .26, 2.46)], (0, .12, 0)),
-        *[extrude([(x - .012, .12, 2.12), (x + .012, .12, 2.12), (x + .012, .12, 2.46), (x - .012, .12, 2.46)], (0, .14, 0))
-          for x in (-.88, -.6, -.3, 0, .3, .6, .88)],
-    ), G["roadster_trim"]))
-    made.append(part("headlamp", c, *extrude([(-.8, .46, -2.47), (.8, .46, -2.47), (.8, .50, -2.47), (-.8, .50, -2.47)], (0, 0, -.02)), G["roadster_lamp"]))
-    made.append(part("tail_light", c, *extrude([(-.95, .70, 2.37), (.95, .70, 2.37), (.95, .76, 2.37), (-.95, .76, 2.37)], (0, 0, .02)), G["roadster_light"]))
-    # Art pass: dark lamp pockets, a trim frame just behind each light's face so the light sits in a recess.
-    made.append(part("lamp_pockets", c, *merge(
-        extrude([(-.85, .43, -2.465), (.85, .43, -2.465), (.85, .53, -2.465), (-.85, .53, -2.465)], (0, 0, -.018)),
-        extrude([(-1.0, .67, 2.37), (1.0, .67, 2.37), (1.0, .79, 2.37), (-1.0, .79, 2.37)], (0, 0, .016)),
-    ), G["roadster_trim"]))
-    made.append(part("wing_bay", c, *extrude([(-.6, 1.012, 2.06), (.6, 1.012, 2.06), (.6, 1.012, 2.42), (-.6, 1.012, 2.42)], (0, .002, 0)), G["roadster_trim"]))
+        made.append(part("rocker_" + ("l" if side < 0 else "r"), c, *lower_skins(side), G["roadster_carbon"]))
+    lamps, pockets, splitter = front_parts()
+    made.append(part("splitter", c, *splitter, G["roadster_carbon"]))
+    tail_paint, light, band, diffuser = rear_parts()
+    made.append(part("tail_panels", c, *tail_paint, P))
+    made.append(part("diffuser", c, *diffuser, G["roadster_carbon"]))
+    made.append(part("headlamp", c, *lamps, G["roadster_lamp"]))
+    made.append(part("tail_light", c, *light, G["roadster_light"]))
+    made.append(part("lamp_pockets", c, *merge(pockets, band), G["roadster_trim"]))
+    made.append(part("wing_bay", c, *extrude([(-.61, .955, 2.20), (.61, .955, 2.20), (.61, .955, 2.37), (-.61, .955, 2.37)], (0, .04, 0)), G["roadster_trim"]))
 
     # Lift thrusters: frustum, top radius .18 / bottom .22, height .2, centred at y .3 (effects.js LIFT_PORTS).
     for i, (x, z) in enumerate(LIFT_PORTS, 1):
@@ -175,6 +197,9 @@ def build_car(c, mats):
     # Rear nozzles at the REAR_PORTS: satin bronze lip tube (roadster-rear-nozzles.js, radii simplified).
     for i, x in enumerate(REAR_PORT_X, 1):
         pivot = node("nozzle_rear_%02d" % i, c, pos=(x, .64, 2.39))
-        made.append(part("nozzle_rear_%02d_tube" % i, c, *cylinder((0, 0, -.03), (0, 0, .07), .06, .057, 16), G["roadster_nozzle"], pivot))
+        tube = part("nozzle_rear_%02d_tube" % i, c, *cylinder((0, 0, -.03), (0, 0, .07), .06, .057, 16), G["roadster_nozzle"], pivot)
+        tube.data.set_sharp_from_angle(angle=math.radians(60))   # a ring with a flat lip, not a smoothed dome
+        made.append(tube)
+        made.append(part("nozzle_rear_%02d_core" % i, c, *cylinder((0, 0, .066), (0, 0, .074), .043, .043, 16), G["roadster_trim"], pivot))
         made.append(pivot)
     return made

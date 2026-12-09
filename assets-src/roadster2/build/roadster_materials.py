@@ -4,15 +4,15 @@ import bpy
 
 # name: (base colour rgb, metallic, roughness, extra)
 _SPEC = {
-    "roadster_paint": ((0.90, 0.91, 0.906), 0.13, 0.19, {"coat": 0.88, "coat_rough": 0.10}),
-    "roadster_glass": ((0.17, 0.13, 0.09), 0.04, 0.075, {"coat": 0.96, "coat_rough": 0.065, "cull": False}),
-    "roadster_trim": ((0.04, 0.07, 0.09), 0.35, 0.30, {}),
-    "roadster_carbon": ((0.13, 0.17, 0.19), 0.20, 0.37, {}),
+    "roadster_paint": ((0.86, 0.87, 0.865), 0.10, 0.34, {"coat": 0.45, "coat_rough": 0.22}),  # it7: satin pearl white (photos 03, 06, 15)
+    "roadster_glass": ((0.018, 0.020, 0.024), 0.0, 0.06, {"coat": 0.9, "coat_rough": 0.05, "cull": False}),  # smoked near-black
+    "roadster_trim": ((0.012, 0.013, 0.015), 0.20, 0.35, {}),
+    "roadster_carbon": ((0.030, 0.032, 0.036), 0.15, 0.42, {}),  # satin black lower skins
     "roadster_tire": ((0.06, 0.06, 0.07), 0.0, 0.80, {}),
-    "roadster_rim": ((0.84, 0.86, 0.86), 0.70, 0.28, {}),
-    "roadster_light": ((0.0, 0.0, 0.0), 0.0, 0.5, {"emit": (1.0, 0.02, 0.05), "emit_strength": 2.2}),
+    "roadster_rim": ((0.80, 0.81, 0.82), 0.55, 0.30, {}),
+    "roadster_light": ((0.0, 0.0, 0.0), 0.0, 0.5, {"emit": (1.0, 0.03, 0.04), "emit_strength": 3.0}),
     "roadster_lamp": ((0.0, 0.0, 0.0), 0.0, 0.5, {"emit": (0.8, 0.9, 1.0), "emit_strength": 3.0}),
-    "roadster_nozzle": ((0.35, 0.29, 0.23), 0.80, 0.35, {}),
+    "roadster_nozzle": ((0.48, 0.34, 0.20), 0.90, 0.30, {}),  # bronze rings (photo 01)
     "roadster_fan": ((0.165, 0.219, 0.254), 0.65, 0.45, {}),  # car-model.js fanMaterial #71818a (linear), metal .65, rough .45
 }
 
