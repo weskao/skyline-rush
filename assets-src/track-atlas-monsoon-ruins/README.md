@@ -60,7 +60,7 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/bui
 ## Editable route layout
 
 `monsoon-ruins-route-layout.blend` collects the 12.562 km measured race alignment,
-three shortcut guides or deck footprints and 525 scene objects using 286 editable
+three shortcut guides or deck footprints and 541 scene objects using 297 editable
 mesh datablocks. It is a portable authoring file, not a browser download.
 Animated trees, real-time effects and physics still belong to the game.
 
@@ -128,4 +128,16 @@ The race applies its damp-ground shader separately.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-entry-portals.py
 blender -b assets-src/track-atlas-monsoon-ruins/monsoon-ruins-route-layout.blend -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/verify-runtime-entry-portals.py
+```
+
+### River and puddle surfaces
+
+`monsoon-runtime-water.blend` adds the ten original river ribbons and six
+puddles in their exact world positions. The six puddles share one editable
+mesh and all water pieces share one material. This is a still preview;
+screen-space reflection, rain animation and sorting are not simulated.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-water.py
+python3 assets-src/verify-track-atlas-layouts.py --runtime monsoon-ruins
 ```

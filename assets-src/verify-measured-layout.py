@@ -7,7 +7,7 @@ import bpy
 here = Path(__file__).resolve().parent
 track = sys.argv[sys.argv.index("--") + 1]
 length, parts, meshes, windows = {
-    "monsoon-ruins": (12562, 525, 286, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
+    "monsoon-ruins": (12562, 541, 297, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
     "volcanic-crown": (15963, 538, 413, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
     "stormline-megacity": (14458, 1481, 7, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
     "frostbite-canyon": (13799, 1903, 197, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
@@ -29,6 +29,10 @@ assets = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"
 actual = (len(assets), len({obj.data for obj in assets}))
 assert actual == (parts, meshes), f"{track}: portable placements/meshes {actual}, expected {(parts, meshes)}"
 if track == "monsoon-ruins":
+    water = [o for o in assets if o.get("source_file") == "monsoon-runtime-water.blend"]
+    assert len(water) == 16 and len({o.data for o in water}) == 11
+    assert sum(o["runtime_water_kind"] == "monsoon-running-river" for o in water) == 10
+    assert len({o.data.materials[0] for o in water}) == 1
     portals = [obj for obj in assets if obj.get("source_file") == "monsoon-runtime-entry-portals.blend"]
     assert sorted(o["runtime_station_m"] for o in portals) == [144, 538, 806, 1310]
     assert all(len(o.data.polygons) == 148 for o in portals)
