@@ -64,14 +64,15 @@ export function createCosmicHyperdriveShell(from:number,to:number,sectionFrom:nu
   }
 
   const coords=BOX.attributes.position, topology=BOX.index!;
+  function box(f:Frame,x:number,y:number,z:number,w:number,h:number,d:number,ink:THREE.Color){
+    const start=xyz.length/3;
+    for(let i=0;i<coords.count;i++)point(f,x+coords.getX(i)*w,y+coords.getY(i)*h,z+coords.getZ(i)*d,ink);
+    for(let i=0;i<topology.count;i++)indices.push(start+topology.getX(i));
+  }
   function rib(s:number) {
     const f=trackFrame('cosmic',s,true);
     if(s!==sectionFrom&&s!==sectionTo)primaryRibs.push([f.point.x,f.point.y,f.point.z]);
-    const add=(x:number,y:number,z:number,w:number,h:number,d:number,ink:THREE.Color)=>{
-      const start=xyz.length/3;
-      for(let i=0;i<coords.count;i++)point(f,x+coords.getX(i)*w,y+coords.getY(i)*h,z+coords.getZ(i)*d,ink);
-      for(let i=0;i<topology.count;i++)indices.push(start+topology.getX(i));
-    };
+    const add=(x:number,y:number,z:number,w:number,h:number,d:number,ink:THREE.Color)=>box(f,x,y,z,w,h,d,ink);
     for(const side of [-1,1]){
       add(side*16.2,12.4,0,1.2,19.2,1.22,STEEL);
       add(side*14.22,2.37,0,.48,1.1,2.3,LAMP_LID);
@@ -83,8 +84,32 @@ export function createCosmicHyperdriveShell(from:number,to:number,sectionFrom:nu
   }
   const first=sectionFrom+12;
   for(let s=first+Math.max(0,Math.ceil((from-first)/24))*24;s<to;s+=24)rib(s);
-  if(from===sectionFrom)rib(sectionFrom);
-  if(to===sectionTo)rib(sectionTo);
+  // Carry both side conduits into the open approach and exit decks.
+  // Only the original end chunks own these sets; nothing crosses the lane.
+  function portalTransition(station:number,sign:number){
+    const at=(metres:number)=>{
+      const blend=THREE.MathUtils.smoothstep(metres,0,18);
+      return { f:trackFrame('cosmic',station+sign*metres,true), x:THREE.MathUtils.lerp(15.96,18.8,blend),
+        y:THREE.MathUtils.lerp(8.43,1.85,blend) };
+    };
+    for(const side of [-1,1]){
+      let previous=at(0);
+      for(const distance of [6,12,18]){
+        const next=at(distance);
+        addQuad(point(previous.f,side*previous.x,previous.y,0,CABLE),
+          point(previous.f,side*(previous.x+.43),previous.y-.32,0,CABLE),
+          point(next.f,side*(next.x+.43),next.y-.32,0,CABLE),point(next.f,side*next.x,next.y,0,CABLE));
+        addQuad(point(previous.f,side*previous.x,previous.y,0,STEEL),
+          point(previous.f,side*previous.x,previous.y-.35,0,STEEL),
+          point(next.f,side*next.x,next.y-.35,0,STEEL),point(next.f,side*next.x,next.y,0,STEEL));
+        box(next.f,side*(next.x+.23),(next.y-.65)*.5,0,.68,next.y+.18,1.1,STEEL);
+        box(next.f,side*(next.x+.23),-.12,0,1.25,.45,1.65,STEEL);
+        previous=next;
+      }
+    }
+  }
+  if(from===sectionFrom){rib(sectionFrom);portalTransition(sectionFrom,-1);}
+  if(to===sectionTo){rib(sectionTo);portalTransition(sectionTo,1);}
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));

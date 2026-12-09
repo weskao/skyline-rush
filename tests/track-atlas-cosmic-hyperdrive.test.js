@@ -57,3 +57,26 @@ test('the authored Cosmic channel does not keep a redundant translucent ceiling 
     assert.ok(proxy.every(panel=>panel.visible));
   }finally {tour.dispose();}
 });
+
+test('Cosmic conduit ends step down toward the open deck outside both mouths',()=>{
+  const kit=createSceneryKit(),tunnels=createTunnelKit(kit);
+  try {
+    for(const [chunk,s] of [[42,5042],[45,5518]]){
+      const root=tunnels.buildChunk('cosmic',chunk,RACE_TRACKS.cosmic.sections);
+      assert.equal(root.children.length,1);
+      const mesh=root.children[0],p=mesh.geometry.getAttribute('position'),frame=trackFrame('cosmic',s,true);
+      const center=new Vector3(frame.point.x,frame.point.y,frame.point.z);
+      const right=new Vector3(...frame.right),up=new Vector3(...frame.up),v=new Vector3();
+      for(const side of [-1,1]){
+        const end=center.clone().addScaledVector(right,side*18.8).addScaledVector(up,1.85);
+        assert.ok(Array.from({length:p.count},(_,i)=>i).some(i=>v.fromBufferAttribute(p,i).distanceToSquared(end)<.00001),'each conduit ends on the outer open deck');
+      }
+      const ray=new Raycaster(center,up,.01,15.4);
+      for(const lane of [-11.5,0,11.5]){
+        ray.ray.origin.set(frame.point.x,frame.point.y,frame.point.z).addScaledVector(right,lane);
+        assert.deepEqual(ray.intersectObject(mesh),[]);
+      }
+      assert.ok(mesh.geometry.index.count<6500);
+    }
+  }finally{tunnels.dispose();kit.dispose();}
+});

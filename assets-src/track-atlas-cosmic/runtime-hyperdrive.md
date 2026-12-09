@@ -10,3 +10,5 @@ or used as a collider during a race.
 ```sh
 blender -b --python-exit-code 1 -P assets-src/track-atlas-cosmic/build-runtime-hyperdrive.py
 ```
+
+The two outer conduits continue 18 m onto each open deck, supported by low feet outside the roadway. These parts are in the existing end chunks and share the original opaque material.

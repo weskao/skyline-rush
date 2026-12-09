@@ -701,7 +701,7 @@ test('a can never emits road debris at cruising or sprint speed, even alongside 
   } finally { delete globalThis.devicePixelRatio; }
 });
 
-test('finite Canyon and Aurora shrink the collected model below a sixth of its usual size through the chase sightline',()=>{
+test('verified finite tracks shrink the collected model below a sixth of its usual size through the chase sightline',()=>{
   globalThis.devicePixelRatio=1;
   try{
     const sample=(track,endless=false)=>{
@@ -722,6 +722,8 @@ test('finite Canyon and Aurora shrink the collected model below a sixth of its u
     assert.ok(canyon.scale.x>0&&canyon.scale.x<=coast.scale.x / 6);
     assert.deepEqual(canyon.position.toArray(),coast.position.toArray(),'absorbing path unchanged');
     assert.equal(aurora.scale.x,canyon.scale.x,'Aurora uses the same sightline protection');
+    assert.equal(sample('alpine').scale.x,canyon.scale.x,'Alpine uses the same sightline protection');
+    assert.equal(sample('cosmic').scale.x,canyon.scale.x,'Cosmic uses the same sightline protection');
     assert.equal(endless.scale.x,coast.scale.x,'legacy Canyon Endless behavior unchanged');
   }finally{delete globalThis.devicePixelRatio;}
 });
