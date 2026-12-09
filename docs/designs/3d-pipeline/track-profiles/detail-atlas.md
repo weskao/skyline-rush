@@ -85,7 +85,7 @@
 | 峽谷天橋 | [斷橋與谷地](../../../../assets-src/track-atlas-canyon/canyon-runtime-bridge-ravine.blend) | 橋墩、斷梁、谷壁和谷底 |
 | 極光山道 | [雪崖](../../../../assets-src/track-atlas-aurora/aurora-escarpment.blend)、[防雪廊](../../../../assets-src/track-atlas-aurora/aurora-runtime-gallery.blend) | 共用雪崖坡面及 16 跨側邊防雪廊 |
 | 台北古都 | [總統府騎樓](../../../../assets-src/track-atlas-taipei/taipei-runtime-office.blend)、[承恩門](../../../../assets-src/track-atlas-taipei/taipei-runtime-gate.blend)、[廟口](../../../../assets-src/track-atlas-taipei/taipei-runtime-temple.blend)、[河堤與水面](../../../../assets-src/track-atlas-taipei/taipei-runtime-riverbank.blend)、[燈籠攤架](../../../../assets-src/track-atlas-taipei/taipei-runtime-market-stalls.blend) | 總統府、承恩門、廟口、河堤與燈籠攤架 |
-| 山岳鐵道 | [花崗岩擋牆](../../../../assets-src/track-atlas-alpine/alpine-runtime-granite.blend) | 五段牆、22 個串流分塊 |
+| 山岳鐵道 | [花崗岩擋牆](../../../../assets-src/track-atlas-alpine/alpine-runtime-granite.blend)、[坡面雪柵](../../../../assets-src/track-atlas-alpine/alpine-runtime-snowbreaks.blend) | 五段花崗岩牆、兩側共 17 段雪柵 |
 | 海岸天際 | [迎風岬與背風灣](../../../../assets-src/track-atlas-coastal/coastal-headland-bay-race.blend) | 雙側地形及終點後緩衝 |
 | 星際軌道 | [軌道站外殼](../../../../assets-src/track-atlas-cosmic/cosmic-orbital-shell.blend)、[對接門](../../../../assets-src/track-atlas-cosmic/cosmic-docking-frames.blend)、[超光速通道](../../../../assets-src/track-atlas-cosmic/cosmic-runtime-hyperdrive.blend)、[飛行段雙面閘](../../../../assets-src/track-atlas-cosmic/cosmic-runtime-flight-gate.blend) | 軌道站外牆、對接門、曲線通道及雙面飛行閘 |
 | 沙暴裂谷 | [砂岩鰭](../../../../assets-src/track-atlas-dune-tempest/dune-tempest-runtime-fins.blend)、[擋砂護牆](../../../../assets-src/track-atlas-dune-tempest/dune-tempest-runtime-cut-barriers.blend) | 已接地的分層岩件與兩段路肩護牆 |

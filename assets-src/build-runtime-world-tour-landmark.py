@@ -14,27 +14,45 @@ outputs = {
     "gate": ("Cheng'en Gate", "taipei", "taipei-runtime-gate.blend"),
     "temple": ("Market temple", "taipei", "taipei-runtime-temple.blend"),
     "cosmic-gate": ("Cosmic flight gate", "cosmic", "cosmic-runtime-flight-gate.blend"),
+    "alpine-snowbreaks": ("Alpine snowbreak", "alpine", "alpine-runtime-snowbreaks.blend"),
 }
 label, track, file = outputs[kind]
 code = """
 import { makeLandmark } from './src/world-tour-landmarks.js';
-const root = makeLandmark(process.argv[1]), meshes = {}, parts = [], blocks = new Map();
-root.updateMatrixWorld(true);
-for (const child of root.children) {
-  const { geometry:g, material:m } = child;
-  const key = g.uuid+m.uuid;
-  if (!blocks.has(key)) {
-    const id = blocks.size;
-    blocks.set(key,id);
-    meshes[id] = {
-      points: [...g.attributes.position.array],
-      triangles: g.index ? [...g.index.array] : Array.from({length:g.attributes.position.count},(_,i)=>i),
-      color: m.color.toArray(), roughness:m.roughness, metalness:m.metalness,
-      emission:m.emissive.toArray(), strength:m.emissiveIntensity,
-    };
+import {detailPlan} from './src/world-tour-scene.js';
+import {createSceneryKit,terrainHeight} from './src/world-tour-scenery.js';
+const kind=process.argv[1], meshes={}, parts=[], blocks=new Map(), roots=[];
+const kit=kind==='alpine-snowbreaks'?createSceneryKit():null;
+if(kit){
+  for(let chunk=0;chunk<84;chunk++){
+    for(const item of detailPlan('alpine',chunk,'high')){
+      if(item.kind!=='snowbreak')continue;
+      const root=kit.build('alpine',item.kind,item.size);
+      kit.place(root,'alpine',item.distance,item.side*item.offset,
+        terrainHeight('alpine',item.distance,item.side,item.offset));
+      roots.push({root, zone:item.side===1?'Right slope':'Left slope', prefix:item.distance.toFixed(1)+' m'});
+    }
   }
-  parts.push({group:blocks.get(key),name:child.name, matrix:child.matrix.toArray()});
+}else roots.push({root:makeLandmark(kind),zone:null,prefix:''});
+for(const {root,zone,prefix} of roots){
+  root.updateMatrixWorld(true);
+  for(const child of root.children){
+    const { geometry:g, material:m } = child;
+    const key = g.uuid+m.uuid;
+    if(!blocks.has(key)){
+      const id = blocks.size;
+      blocks.set(key,id);
+      meshes[id] = {
+        points: [...g.attributes.position.array],
+        triangles: g.index ? [...g.index.array] : Array.from({length:g.attributes.position.count},(_,i)=>i),
+        color:m.color.toArray(),roughness:m.roughness,metalness:m.metalness,
+        emission:m.emissive.toArray(),strength:m.emissiveIntensity,
+      };
+    }
+    parts.push({group:blocks.get(key),name:child.name||prefix,zone,matrix:child.matrixWorld.toArray()});
+  }
 }
+kit?.dispose();
 console.log(JSON.stringify({meshes,parts}));
 """
 data = json.loads(run(['node','--input-type=module','-e',code,kind],cwd=here.parent,
@@ -66,13 +84,19 @@ for key,spec in data['meshes'].items():
     mesh.materials.append(mat)
     linked[key] = mesh
 scene = bpy.context.scene
+zones = {}
 for i,part in enumerate(data['parts']):
     array = part['matrix']
     transform = Matrix(tuple(tuple(array[c*4+r] for c in range(4)) for r in range(4)))
     obj = bpy.data.objects.new(f"{part['name'] or label + ' trim'} · {i+1:03}",linked[str(part['group'])])
-    scene.collection.objects.link(obj)
+    zone=part["zone"]
+    if zone and zone not in zones:
+        zones[zone]=bpy.data.collections.new(zone)
+        scene.collection.children.link(zones[zone])
+    (zones[zone] if zone else scene.collection).objects.link(obj)
     obj.matrix_world = basis @ transform @ unbasis
-scene['runtime_source'] = 'src/world-tour-landmarks.js'
+scene['runtime_source'] = ('src/alpine-hillside-structures.ts' if kind == 'alpine-snowbreaks'
+                           else 'src/world-tour-landmarks.js')
 scene['runtime_landmark'] = kind
 scene.unit_settings.system = 'METRIC'
 bpy.context.preferences.filepaths.save_version = 0
