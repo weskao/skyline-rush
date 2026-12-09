@@ -17,7 +17,7 @@ import { buildShaderRack } from './world-tour-shader-rack.ts'; import { tokyoRoa
 import { createTokyoRoadMarkingMaterial, tokyoRoadMarkingMesh } from './tokyo-road-markings.ts';
 import { createEndlessObstacleWindow } from './endless-world-tour-window.js'; import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { WORLD_THEMES } from './world-tour-themes.js'; import { tokyoDetailBlocker, tokyoKitBlocks } from './tokyo-clearance.ts'; import { tokyoStreamedProp } from './tokyo-rail-line.js';
-import { blocksLandmark as blocksFrontage, relocateTempleShelter } from './world-tour-landmark-frontage.js';
+import { blocksLandmark as blocksFrontage, relocateTaipeiShelter } from './world-tour-landmark-frontage.js';
 export { WORLD_THEMES };
 const ROWS=138, STEP=12, HALF=12;
 const cube=new THREE.BoxGeometry(1,1,1);
@@ -36,9 +36,9 @@ export const blocksLandmark=(id,l,item)=>blocksFrontage(id,l,item,endlessActive)
 // shortcut: clear slots are checked against unblocked neighbours and this
 // chunk's moved props, not props moved in adjacent chunks.
 const landmarkBlocker=id=>item=>WORLD_THEMES[id].landmarks.some(l=>blocksLandmark(id,l,item));
-// Only full-size shelters interrupt the temple approach; the surrounding
+// Only full-size shelters interrupt these Taipei approaches; the surrounding
 // stalls and street furniture belong in the foreground.
-const taipeiTempleFrontage=WORLD_THEMES.taipei.landmarks.find(l=>l.kind==='temple');
+const taipeiShelterFrontage=WORLD_THEMES.taipei.landmarks.filter(l=>l.shelterOnly);
 export function landmarkSafePlan(id,chunk,low=false,endless=false){
   const blocks=landmarkBlocker(id);
   const items=sceneryPlan(id,chunk,low,endless);
@@ -48,8 +48,8 @@ export function landmarkSafePlan(id,chunk,low=false,endless=false){
     Math.abs(p.offset-c.offset)>=14)&&(id!=='tokyo'||tokyoPropsApart(p,c)));
   return items.map(item=>{
     if(!blocks(item))return item;
-    if(id==='taipei'&&taipeiTempleFrontage&&blocksLandmark(id,taipeiTempleFrontage,item)){
-      const moved=relocateTempleShelter(item,placed,blocks);
+    if(id==='taipei'&&taipeiShelterFrontage.some(l=>blocksLandmark(id,l,item))){
+      const moved=relocateTaipeiShelter(item,placed,blocks);
       if(moved!==item){placed.push(moved);return moved;}
       // If that sidewalk has no room, keep the generic frontage fallback.
     }

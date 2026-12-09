@@ -14,3 +14,17 @@ blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-o
 ```
 
 This file contains the office, not the larger streetscape, palms, or asphalt.
+
+## City gate and temple
+
+`taipei-runtime-gate.blend` and `taipei-runtime-temple.blend` use the same
+exporter and local landmark origin conventions. The gate has a recessed
+stone arch, low stair apron and linked swept roof meshes. The temple
+has an open porch, linked double eaves and lanterns. The meshes and
+material colors come from the current Three.js landmark sources, before
+the game batches parts by material. They do not add downloads or collisions.
+
+```sh
+blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-office.py -- gate
+blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-office.py -- temple
+```

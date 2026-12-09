@@ -157,18 +157,41 @@ export function makeLandmark(kind, palette = {}) {
     for(let i=0;i<3;i++)block(0,.15+i*.17,13.5-i*.81,16-i*.75,.29+i*.28,.9,'stone');
     for(const x of [-43,-31,31,43])atlasPart('parapet',x,30.64,10.7,9,.42,1.15,'trim');
   }else if(kind==='gate'){
-    // Taipei Cheng'en Gate: stone lower fortification, central arch,
-    // red timber upper guardhouse and multi-tier green tiled roof.
+    // Cheng'en Gate: the street-side arch is open into a deep chamber.
+    // Its inward steps and swept roof reuse the Taipei masonry and tile kits.
+    mats.stone.color.set('#948a7f');
+    mats.roof.color.set('#985039');
     for(const x of [-15,15])block(x,9,0,16,18,15,'stone');
-    block(0,17,0,46,5,18,'stone');
-    block(0,8,1.8,11,15,17,'dark');
     for(const x of [-22,22])block(x,17,0,3,8,19,'stone');
-    for(const x of [-12,0,12])column(x,25,0,1.1,11,'red');
-    block(0,29,0,35,8,14,'brick');
-    roof(35,48,24);
-    roof(42,35,18);
-    orb(0,47,0,1.8);
-    for(const x of [-15,15])for(const y of [3,6,9,12,15])atlasPart('masonry',x,y,7.54,14,.13,.12,'stone');
+    block(0,19.3,0,46,4,18,'stone');
+    block(0,8,-7.1,14.2,16,1.6,'dark');
+    add(officeArch,'stone',0,7.7,.1,10.15,10.15,14.45).name='taipei-gate-portal';
+    for(let i=0;i<3;i++){
+      block(0,.16+i*.18,13.8-i*1.4,18-i*.85,.32+i*.36,1.55,'stone').name='taipei-gate-step';
+    }
+    block(0,21.1,7.55,38,1.1,2.1,'stone');
+    for(const x of [-15,15])for(const y of [3,6,9,12,15]){
+      atlasPart('masonry',x,y,7.54,14,.09,.12,'dark');
+      atlasPart('masonry',x+2*Math.sin(y),y+1.46,7.6,.09,2.78,.12,'dark');
+    }
+
+    block(0,27.7,-1.17,37,13.2,13.6,'brick');
+    for(const x of [-16.2,-7,7,16.2])block(x,27.6,6,4.5,12.8,3.9,'brick');
+    block(0,22.9,6,37,3.1,3.9,'brick');
+    block(0,32.3,6,37,3.1,3.9,'brick');
+    for(const x of [-11.2,11.2]){
+      block(x,27.4,6.62,3.3,4.1,.52,'dark');
+      block(x,25.25,7.22,4.0,.44,.78,'red');
+    }
+    const round=column(0,28.12,7.36,1.61,.54,'dark');
+    round.rotation.x=Math.PI/2;
+
+    for(const [y,wide,rise,deep] of [[33.85,24,6.45,12.8],[40,16.8,4.5,9.5]]){
+      add(templeRoof,'roof',0,y,0,wide,rise,deep).name='taipei-gate-roof';
+      block(0,y+rise+.12,0,wide*1.57,.50,.77,'gold');
+      for(const side of [-1,1])beam([side*wide*.65,y+rise,0],[side*wide*.92,y+rise+.84,0],.42,'gold');
+    }
+    for(const x of [-18,-12,-6,0,6,12,18])block(x,34.04,11.8,1.22,.66,.76,'gold');
   }else if(kind==='temple'){
     // Set the sanctuary back behind a real shadow porch instead of pasting
     // a door onto a solid cube. +Z points to the street after landmark pose.
