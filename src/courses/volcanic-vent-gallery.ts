@@ -57,10 +57,16 @@ export function dressVolcanicGallery(
       Math.round(rib / BAY) % 2 ? weathered : basalt);
     fit(box, at(s, 7, 12), at(s + BAY + .06, 7, 12), 4, 4, weathered);
     if (side < 0) {
-      // Seams have collars at the supported centre of the bay; there is no extra steam pass.
-      fit(duct, at(s - .04, 5, 8), at(s + BAY / 2, 5, 8), 1.24, 1.24, iron);
-      fit(duct, at(rib, 5, 8), at(s + BAY + .04, 5, 8), 1.24, 1.24, iron);
-      fit(flange, at(rib - .32, 5, 8), at(rib + .32, 5, 8), 1.60, 1.60, socket);
+      // An open, broken basalt eave sits on the original exterior rock ribs.
+      // It stops beyond the road edge rather than roofing the player's flight column.
+      fit(box, at(rib, 10.8, 12.3), at(rib, 1.6, 14.35), 1.65, 2.25, basalt);
+      const step = Math.round(rib / BAY) % 3;
+      fit(box, at(rib - 8 - step, 2.35, 14.38), at(rib + 8 + step, 2.35, 14.42),
+        2.08, 1.16, step === 1 ? basalt : weathered);
+      // A single tube runs through each bay. The sleeve stays open at both
+      // ends around the tube; no hidden end disks or duplicate barrel segments.
+      fit(duct, at(s - .04, 5, 8), at(s + BAY + .04, 5, 8), 1.24, 1.24, iron);
+      fit(duct, at(rib - .32, 5, 8), at(rib + .32, 5, 8), 1.60, 1.60, socket);
       fit(box, at(rib, 7, 6.7), at(rib, 5, 7.7), 1.3, .67, iron);
     }
   }

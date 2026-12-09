@@ -7,8 +7,8 @@ import bpy
 track = sys.argv[sys.argv.index("--")+1]
 here = Path(__file__).resolve().parent
 length, roads, alternates, objects, meshes, gaps = {
-    "dune-tempest": (13949, 12, 2, 51, 51, {"canyon-air-crossing": (60, 994.9073)}),
-    "skyfall-archipelago": (16462, 8, 0, 446, 375, {"a-air": (276.0432, 793.6242),
+    "dune-tempest": (13949, 12, 2, 96, 96, {"canyon-air-crossing": (60, 994.9073)}),
+    "skyfall-archipelago": (16462, 8, 0, 462, 375, {"a-air": (276.0432, 793.6242),
               "b-air": (156.2394, 555.5177), "c-air": (296.9673, 915.6493)}),
 }[track]
 bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))
@@ -29,6 +29,12 @@ assert all(abs((obj.data.vertices[1].co-obj.data.vertices[0].co).length-
                obj.data.attributes["RaceWidthM"].data[0].value) < .002 for obj in solids)
 placements = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
 assert len(placements) == objects and len({obj.data for obj in placements}) == meshes
+if track == "dune-tempest":
+    basin = [obj for obj in placements if obj.get("source_file") == "dune-tempest-runtime-basin-outcrops.blend"]
+    assert len(basin) == 45 and len({tuple(obj.matrix_world.translation) for obj in basin}) == 45
+    assert all(obj.name.startswith("Basin outcrop · ") and len(obj.data.vertices) == 625
+               and len(obj.data.polygons) == 1152 and obj.data.color_attributes.get("AtlasColor")
+               for obj in basin)
 if track == "skyfall-archipelago":
     bridges = [obj for obj in placements if obj.get("source_file") == "skyfall-runtime-cable-bridge.blend"]
     assert len(bridges) == 362 and len({obj.data for obj in bridges}) == 362
@@ -41,9 +47,14 @@ if track == "skyfall-archipelago":
             assert sum(obj.name.startswith(f"{span} · {part} ") for obj in members) == count
     islands = [obj for obj in placements if obj.get("source_file") == "skyfall-runtime-island-strata.blend"]
     shared = {obj.data for obj in islands}
-    assert len(islands) == 68 and len(shared) == 2
-    assert all(sum(obj.data == geo for obj in islands) == 34 for geo in shared)
-    assert len({tuple(obj.matrix_world.translation) for obj in islands}) == 68
+    assert len(islands) == 84 and len(shared) == 2
+    assert sorted(sum(obj.data == geo for obj in islands) for geo in shared) == [42, 42]
+    assert len({tuple(obj.matrix_world.translation) for obj in islands}) == 84
+    crags = [obj for obj in islands if obj.name.startswith("Approach crag · ")]
+    assert len(crags) == 8 and len({obj.data for obj in crags}) == 1
+    caps = [obj for obj in islands if obj.name.startswith("Approach turf cap · ")]
+    assert len(caps) == 8 and len({obj.data for obj in caps}) == 1
+    assert crags[0].data is not caps[0].data
     checkpoints = [obj for obj in placements if obj.get("source_file") == "skyfall-runtime-checkpoints.blend"]
     assert len(checkpoints) == 4 and len({obj.data for obj in checkpoints}) == 1
     assert len({obj.material_slots[0].material for obj in checkpoints}) == 2

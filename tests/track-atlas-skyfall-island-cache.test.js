@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createSkyfallWorld } from '../src/courses/skyfall-world.ts';
+import { SKYFALL_COURSE, getSkyfallEdgeLength, sampleSkyfallRoad } from '../src/courses/skyfall-archipelago.ts';
 
 function islands(world,meshName) {
   return world.group.children.flatMap(chunk=>chunk.children).filter(node=>node.name===meshName);
@@ -58,4 +59,61 @@ test('Skyfall cliff strata taper irregularly without widening the rock or pullin
     for(const n of rock.getAttribute('normal').array)assert.ok(Number.isFinite(n));
     assert.equal(verts.count,new THREE.ConeGeometry(1,1.7,11,3).getAttribute('position').count);
   } finally { world.dispose(); }
+});
+
+test('Skyfall approach crags reuse the existing island batches and stay beside every playable path',()=>{
+  const expectedLocations=new Map();
+  const paths=SKYFALL_COURSE.edges.flatMap(edge=>{
+    const length=getSkyfallEdgeLength(edge.id);
+    return Array.from({length:Math.floor(length/8)+1},(_,i)=>{
+      const frame=sampleSkyfallRoad(edge.id,i*8);
+      return {point:new THREE.Vector3(frame.point.x,frame.point.y,frame.point.z),width:frame.width};
+    });
+  });
+  for(const quality of ['high','medium','low']){
+    const world=createSkyfallWorld(new THREE.Scene(),quality);
+    try{
+      world.setFocus([{edgeId:'approach',localS:740},{edgeId:'approach',localS:1440}]);
+      world.group.updateMatrixWorld(true);
+      const terraces=islands(world,'Skyfall playable island terraces');
+      const ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,-1,0),0,120);
+      const center=new THREE.Vector3();
+      const seen=[];
+      for(const chunk of world.group.children.filter(n=>n.name.startsWith('Skyfall streamed chunk approach:'))){
+        const rock=chunk.children.filter(n=>n.name==='Skyfall playable hanging island meshes');
+        const turf=chunk.children.filter(n=>n.name==='Skyfall playable island terraces');
+        assert.equal(rock.length,turf.length);
+        assert.ok(rock.length<=1,'do not add another draw for separate crags');
+        if(!rock.length)continue;
+        const [mesh]=rock, rockShape=mesh.geometry;
+        rockShape.computeBoundingBox();
+        const tx=new THREE.Matrix4();
+        const base=mesh.userData.baseIslandCount;
+        assert.equal(turf[0].count,mesh.count,'every mesa has a matching turf cap');
+        assert.equal(turf[0].userData.baseIslandCount,base);
+        for(let i=base;i<mesh.count;i++){
+          mesh.getMatrixAt(i,tx);
+          const box=rockShape.boundingBox.clone().applyMatrix4(tx);
+          assert.match(chunk.name,/approach:[13]$/);
+          for(const {point,width} of paths){
+            const lateral=Math.hypot(Math.max(box.min.x-point.x,0,point.x-box.max.x),Math.max(box.min.z-point.z,0,point.z-box.max.z));
+            assert.ok(lateral>width/2+5,'crag clears the nearest lane including alternative paths');
+          }
+          assert.ok(box.max.y-box.min.y>45 && box.max.y-box.min.y<80);
+          center.setFromMatrixPosition(tx);
+          ray.ray.origin.set(center.x,box.max.y+3,center.z);
+          const contact=ray.intersectObjects(terraces,false).find(hit=>hit.instanceId<hit.object.userData.baseIslandCount)?.point.y;
+          assert.ok(contact>box.min.y+1&&contact<box.max.y-1,'crag base is actually buried in its floating island');
+          const cap=new THREE.Matrix4();
+          turf[0].getMatrixAt(i,cap);
+          assert.ok(Math.abs(cap.elements[13]-box.max.y)<.05,'turf cap lines up with the flat top');
+
+          seen.push(tx.toArray());
+        }
+      }
+      assert.equal(seen.length,quality==='low'?0:8,'two four-piece cliff groups with no extra Low draw');
+      expectedLocations.set(quality,seen);
+    }finally{world.dispose();}
+  }
+  assert.deepEqual(expectedLocations.get('high'),expectedLocations.get('medium'),'absolute cliff placements do not shift by quality');
 });

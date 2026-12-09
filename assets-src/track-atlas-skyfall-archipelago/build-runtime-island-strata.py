@@ -27,7 +27,8 @@ function capture(edgeId,localS) {
     });
     for(let i=0;i<mesh.count;i++){
       mesh.getMatrixAt(i,transform);
-      placements.set(chunk.name+' / '+name+' / '+i,{name,transform:transform.toArray()});
+      const isCrag=i>=(mesh.userData.baseIslandCount??mesh.count);
+      placements.set(chunk.name+' / '+name+' / '+i,{name,isCrag,transform:transform.toArray()});
     }
   }
 }
@@ -45,6 +46,8 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 collection = bpy.data.collections.new("Skyfall hanging islands")
 scene.collection.children.link(collection)
+crags = bpy.data.collections.new("Approach crags (linked to island strata)")
+collection.children.link(crags)
 basis = Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
 inverse = basis.inverted()
 assert set(data["meshes"]) == {"Island strata","Island turf"}
@@ -73,12 +76,15 @@ for name, values in data["meshes"].items():
     native[name] = geometry
 
 for name, item in data["placements"]:
-    obj = bpy.data.objects.new(name.replace("Skyfall streamed chunk ",""),native[item["name"]])
-    collection.objects.link(obj)
+    stage = name.replace("Skyfall streamed chunk ","")
+    prefix = "Approach crag" if item["name"] == "Island strata" else "Approach turf cap"
+    label = f"{prefix} · {stage}" if item["isCrag"] else stage
+    obj = bpy.data.objects.new(label,native[item["name"]])
+    (crags if item["isCrag"] else collection).objects.link(obj)
     values = item["transform"]
     matrix = Matrix(tuple(tuple(values[col*4+row] for col in range(4)) for row in range(4)))
     obj.matrix_world = basis @ matrix @ inverse
-assert len(scene.objects)>50 and len(bpy.data.meshes)==2
+assert len(scene.objects)==84 and len(crags.objects)==16 and len(bpy.data.meshes)==2
 scene.unit_settings.system = "METRIC"
 scene["runtime_source"] = "src/courses/skyfall-world.ts"
 scene["runtime_instances"] = len(scene.objects)

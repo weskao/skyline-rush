@@ -80,3 +80,13 @@ replace runtime terrain, effects, rendering or gameplay collision.
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-route-layout.py
 blender -b -t 2 --python-exit-code 1 -P assets-src/verify-graph-layout.py -- dune-tempest
 ```
+
+### Sheltered basin outcrops
+
+`dune-tempest-runtime-basin-outcrops.blend` contains 45 affected game tiles
+with exact height, topology and vertex colors. No additional runtime mesh or
+asset download is needed. Rebuild with:
+
+```sh
+blender -b --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-runtime-dust-front.py -- basin
+```

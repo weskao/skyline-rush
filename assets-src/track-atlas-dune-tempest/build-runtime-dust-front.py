@@ -1,21 +1,27 @@
-"""Export the affected Dune opening terrain tiles with their race colors."""
+"""Export selected Dune terrain tiles with their exact race colors."""
 import json
+import sys
 from pathlib import Path
 from subprocess import run
 import bpy
 
 here = Path(__file__).resolve().parent
+scope = sys.argv[sys.argv.index("--")+1] if "--" in sys.argv else "opening"
+tag, title, mesh_prefix, filename = {
+    "opening": ("dustFrontCut", "Windward sandstone", "Dust front", "dune-tempest-runtime-dust-front.blend"),
+    "basin": ("basinOutcrop", "Sheltered basin outcrops", "Basin outcrop", "dune-tempest-runtime-basin-outcrops.blend"),
+}[scope]
 script = """
 import { createDuneTerrain } from './src/courses/dune-tempest-terrain.ts';
 const terrain=createDuneTerrain();
-const tiles=terrain.group.children.filter(m=>m.userData.dustFrontCut).map(mesh=>{
+const tiles=terrain.group.children.filter(m=>m.userData[__SCOPE__]).map(mesh=>{
   const g=mesh.geometry, v=g.attributes.position, tint=mesh.material.color.toArray();
   return {x:mesh.position.x,z:mesh.position.z,
     positions:[...v.array],triangles:[...g.index.array],
     colors:[...g.attributes.color.array].map((c,i)=>c*tint[i%3])};
 });
 console.log(JSON.stringify(tiles));terrain.dispose();
-"""
+""".replace("__SCOPE__", json.dumps(tag))
 tiles = json.loads(run(["node", "--input-type=module", "-e", script], cwd=here.parent.parent,
                        capture_output=True, check=True, text=True).stdout)
 
@@ -23,9 +29,9 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.unit_settings.system = "METRIC"
 scene["runtime_source"] = "src/courses/dune-tempest-terrain.ts"
-group = bpy.data.collections.new("Windward sandstone · race tiles")
+group = bpy.data.collections.new(f"{title} · race tiles")
 scene.collection.children.link(group)
-material = bpy.data.materials.new("Dune opening · exact vertex colors")
+material = bpy.data.materials.new("Dune opening · exact vertex colors" if scope == "opening" else f"{title} · exact vertex colors")
 material.use_nodes = True
 tree = material.node_tree
 shader = tree.nodes.get("Principled BSDF")
@@ -35,7 +41,7 @@ node.layer_name = "AtlasColor"
 tree.links.new(node.outputs["Color"], shader.inputs["Base Color"])
 
 for tile in tiles:
-    name = f"Dust front · {tile['x']:+05d} {tile['z']:+05d}"
+    name = f"{mesh_prefix} · {tile['x']:+05d} {tile['z']:+05d}"
     p, i, c = (tile[k] for k in ("positions", "triangles", "colors"))
     points = [(x, -z, y) for (x, y, z) in zip(p[0::3], p[1::3], p[2::3])]
     faces = list(zip(i[0::3], i[1::3], i[2::3]))
@@ -53,5 +59,5 @@ for tile in tiles:
     obj.data.materials.append(material)
 
 bpy.context.preferences.filepaths.save_version = 0
-bpy.ops.wm.save_as_mainfile(filepath=str(here / "dune-tempest-runtime-dust-front.blend"), compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(here / filename), compress=True)
 print(len(tiles), "existing terrain tiles;", sum(len(tile["triangles"]) // 3 for tile in tiles), "triangles")

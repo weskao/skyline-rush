@@ -49,7 +49,7 @@ function terrainSamples() {
   return { roads, tiles };
 }
 
-type TerrainProfile = { mesa: number; sandstone: number; front: number; drift: number; slip: number; crust: number };
+type TerrainProfile = { mesa: number; sandstone: number; front: number; drift: number; slip: number; crust: number; outcrop: number };
 
 function duneHeight(x: number, z: number, samples: readonly RoadSample[], profile: TerrainProfile): number {
   let edge = Infinity, ceiling = Infinity, roadY = 8;
@@ -106,6 +106,13 @@ function duneHeight(x: number, z: number, samples: readonly RoadSample[], profil
   profile.crust = basin * THREE.MathUtils.smoothstep(edge,13,21)
     * (1-THREE.MathUtils.smoothstep(edge,38,48)) * (1-cut);
 
+  const outcropBand = basin * THREE.MathUtils.smoothstep(edge,25,33)
+    * (1-THREE.MathUtils.smoothstep(edge,43,52));
+  // Small fractured shelves rise behind the natural gravel shoulder. The
+  // same absolute field drives every chunk edge and leaves all route cuts open.
+  const outcrop = outcropBand > 0 ? outcropBand*basinOutcropRelief(x,z) : 0;
+  profile.outcrop = outcrop*(1-cut);
+
   // Gravel at the toe grades into fractured sandstone shelves. Keeping all
   // added height behind the existing shoulder also protects nearby race lines.
   const verge = descent * THREE.MathUtils.smoothstep(edge, 31, 52);
@@ -130,7 +137,7 @@ function duneHeight(x: number, z: number, samples: readonly RoadSample[], profil
     cliff=shield*(3+12*plinth+37*upper);
     profile.front=shield*(.18+.27*plinth+.55*upper)*(1-cut);
   }
-  return Math.min(ceiling, THREE.MathUtils.lerp(sand + ridge + mesa + shelf + cliff, chasmFloor, cut));
+  return Math.min(ceiling, THREE.MathUtils.lerp(sand + ridge + mesa + shelf + cliff + outcrop, chasmFloor, cut));
 }
 
 function basinRelief(x: number,z: number,outside: number) {
@@ -147,6 +154,19 @@ function basinRockTone(y: number,x: number,z: number,mesa:number) {
   const phase = y*.126 + x*.00021 + z*.00024;
   const seam = 1 - THREE.MathUtils.smoothstep(Math.abs(phase-Math.round(phase)),.035,.19);
   return [1 - cover*(.44-.16*seam), 1 - cover*(.58-.30*seam), 1 + cover*(.04+.63*seam)];
+}
+
+function basinOutcropRelief(x:number,z:number){
+  const seam=Math.sin(x*.128+z*.071)+.54*Math.cos(x*.068-z*.152)+.26*Math.sin((x+z)*.093);
+  const foot=THREE.MathUtils.smoothstep(seam,.28,.77);
+  const cap=THREE.MathUtils.smoothstep(seam,.72,1.01);
+  return 1.4*foot+3.1*cap;
+}
+
+function basinOutcropTone(height:number,x:number,z:number){
+  const cover=THREE.MathUtils.smoothstep(height,.16,4.2);
+  const seam=.5+.5*Math.cos(x*.091-z*.045);
+  return [1-cover*(.32+.08*seam),1-cover*(.46+.08*seam),1-cover*(.61+.08*seam)];
 }
 
 function basinCrustTone(x:number,z:number,verge:number){
@@ -203,7 +223,7 @@ export function createDuneTerrain() {
   // Both rock and sand use the same GPU material. Untinted tiles all share
   // one white palette buffer rather than allocating a duplicate per tile.
   const untinted = new THREE.Float32BufferAttribute(new Float32Array((segments+1)**2*3).fill(1),3);
-  const profile: TerrainProfile = { mesa: 0, sandstone: 0, front: 0, drift: 0, slip: 0, crust: 0 };
+  const profile: TerrainProfile = { mesa: 0, sandstone: 0, front: 0, drift: 0, slip: 0, crust: 0, outcrop: 0 };
   for (const key of tiles) {
     const [tx, tz] = key.split(',').map(Number);
     const nearby: RoadSample[] = [];
@@ -214,19 +234,21 @@ export function createDuneTerrain() {
     const geometry = new THREE.PlaneGeometry(TILE, TILE, segments, segments).rotateX(-Math.PI / 2);
     const x = (tx + .5) * TILE, z = (tz + .5) * TILE;
     const position = geometry.getAttribute('position');
-    let colors: Float32Array | undefined, dustFrontCut=false;
+    let colors: Float32Array | undefined, dustFrontCut=false, basinOutcrop=false;
     for (let i = 0; i < position.count; i++) {
       const tx=x+position.getX(i), tz=z+position.getZ(i);
       const y=duneHeight(tx,tz,nearby,profile);
       position.setY(i,y);
       if (profile.front>.01)dustFrontCut=true;
-      if (profile.mesa>4 || profile.sandstone>.01 || profile.front>.01 || profile.drift>0 || profile.crust>.01) {
+      if (profile.outcrop>.15)basinOutcrop=true;
+      if (profile.mesa>4 || profile.sandstone>.01 || profile.front>.01 || profile.drift>0 || profile.crust>.01 || profile.outcrop>.15) {
         colors ??= new Float32Array(position.count * 3).fill(1);
         colors.set(profile.mesa>4 ? basinRockTone(y,tx,tz,profile.mesa)
           : profile.sandstone>.01 ? cutSandstoneTone(y,tx,tz,profile.sandstone)
             : profile.front>.01 ? dustFrontTone(y,tx,tz,profile.front)
-              : profile.crust>.01 ? basinCrustTone(tx,tz,profile.crust)
-                : leeSandTone(profile.drift * profile.slip),i*3);
+              : profile.outcrop>.15 ? basinOutcropTone(profile.outcrop,tx,tz)
+                : profile.crust>.01 ? basinCrustTone(tx,tz,profile.crust)
+                  : leeSandTone(profile.drift * profile.slip),i*3);
       }
     }
     geometry.setAttribute('color',colors ? new THREE.BufferAttribute(colors,3) : untinted);
@@ -234,6 +256,7 @@ export function createDuneTerrain() {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = 'Dune sand terrain';
     if(dustFrontCut)mesh.userData.dustFrontCut=true;
+    if(basinOutcrop)mesh.userData.basinOutcrop=true;
     mesh.position.set(x, 0, z);
     mesh.receiveShadow = true;
     group.add(mesh);
