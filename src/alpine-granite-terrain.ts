@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { trackFrame } from './track-paths.ts';
 import { appendAlpineRackBed } from './alpine-rack-bed.ts';
+import { appendAlpineDescentParapets } from './alpine-descent-parapet.ts';
 import { appendAlpineRackGallery } from './alpine-rack-gallery.ts';
 import { appendAlpineRackPortals } from './alpine-rack-portals.ts';
 import { terrainHeight } from './world-tour-terrain-profile.js';
@@ -120,6 +121,7 @@ export function styleAlpineTerrain(vertices: number[], triangles: number[],
       });
     }
   }
+  appendAlpineDescentParapets(vertices,triangles,colors,start,end,side,low);
   appendAlpineRackBed(vertices,triangles,colors,start,end,side,low);
   appendAlpineRackGallery(vertices,triangles,colors,start,end,side,low);
   appendAlpineRackPortals(vertices,triangles,colors,start,end,side,low);

@@ -13,3 +13,12 @@ blender -b --python-exit-code 1 -P assets-src/track-atlas-alpine/build-runtime-g
 ```
 
 The bank mesh now includes the inset drain at the foot of each wall. The narrow groove and both stone lips are on the same editable mesh, with matching stream-edge vertices and no additional runtime draw batch.
+
+## Descent parapets
+
+The valley-side stone parapets export from the playable terrain batch as ten editable sections. The right shoulder and road are unchanged. The surrounding vista is procedural and is not baked into the portable layout.
+
+```sh
+blender -b --python-exit-code 1 -P assets-src/track-atlas-alpine/build-runtime-granite.py -- --descent-parapets
+blender -b --python-exit-code 1 -P assets-src/track-atlas-alpine/build-alpine-layout.py
+```

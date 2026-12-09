@@ -5,7 +5,7 @@ import { coastalHeadlandRise } from './coastal-windward-headland.ts';
 // peak (WORLD_THEMES alpine mountain, 6060 m left) is not hidden behind the
 // valley wall. 0..1 with 90 m ramps; continuous in distance, so no seams.
 export const TERRAIN_VISTAS = Object.freeze({
-  alpine: [{ from: 5350, to: 6260, side: -1 }],
+  alpine: [{ from: 5350, to: 6260, side: -1 }, { from: 8430, to: 10200, side: 1 }],
   coastal: [{ from: 1340, to: 1700, side: -1 }],
 });
 const COASTAL_LIGHTHOUSE_CUT = [0,0,3.7,8.5];

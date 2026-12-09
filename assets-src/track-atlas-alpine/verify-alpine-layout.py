@@ -24,7 +24,9 @@ branch, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_corrido
 assert (branch["from_m"], branch["to_m"]) == (3100, 3600)
 assert abs((branch.data.vertices[1].co - branch.data.vertices[0].co).length - 6) < .001
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 229 and len({obj.data for obj in parts}) == 43
+assert len(parts) == 239 and len({obj.data for obj in parts}) == 53
+parapets = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-descent-parapets.blend"]
+assert len(parapets) == 10 and all("AtlasColor" in obj.data.color_attributes for obj in parapets)
 rail = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-rack-bed.blend"]
 assert len(rail) == 15
 for obj in rail:
@@ -35,4 +37,4 @@ for obj in rail:
         _, _, distance = index.find(point)
         assert distance > 13.0, (obj.name, distance)
 assert not bpy.data.libraries
-print("229 Alpine scenery placements, 43 meshes, off-road rack rail and native flight guide verified")
+print("239 Alpine scenery placements, 53 meshes, off-road rack rail and native flight guide verified")
