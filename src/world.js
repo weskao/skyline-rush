@@ -13,7 +13,7 @@ import { createSectionSignMaterials } from './section-sign-materials.ts';
 import { createCoastLook } from './coast-look.ts';
 import { tokyoSunny, tourLight, updateWorldTourLamps } from './world-tour-lighting.ts';
 import { applyTrackLighting, configureBloom, upcomingRaceLighting, upcomingRaceBloom, UPCOMING_BLOOM_THRESHOLD, UPCOMING_HOME_BLOOM } from './upcoming-lighting.ts'; import { createTrackDetailLook } from './track-detail-look.ts'; import { createTrackAtlasScene } from './track-atlas-scene.ts';
-import { atlasCloudStructure, createClassicBackdrop } from './classic-backdrop.ts';
+import { createClassicBackdrop } from './classic-backdrop.ts';
 import { createBridgeTowers } from './bridge-towers.ts';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -129,7 +129,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   sunlight.position.set(-170, 100, -190);
   scene.add(sunlight);
   const coastLook = createCoastLook({ scene, renderer, lens, room: environment.texture, roomIntensity: 0.42, baseUrl: import.meta.env.BASE_URL, sun: sunlight, cars: carEnvironment });
-  const { sky, sun, sea, seaLines, mountains, auroraIce, taipeiDusk } = createClassicBackdrop(scene, box, put);
+  const { sky, sun, sea, seaLines, mountains, auroraIce, taipeiDusk, setSkyPalette, updateSky } = createClassicBackdrop(scene, box, put);
   const updateTaipeiDusk = createTaipeiDusk(taipeiDusk,sunlight.color);
   const city = new THREE.Group();
   scene.add(city);
@@ -496,13 +496,8 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         const palette = TRACK_PALETTES[trackId];
         hazardMeshes.setTrack(trackId);
         scene.background.set(palette.fog); scene.fog.color.set(palette.fog);
-        sky.material.uniforms.top.value.set(palette.top); sky.material.uniforms.horizon.value.set(palette.horizon);
-        sky.material.uniforms.warmth.value = palette.warmth; sky.material.uniforms.aurora.value = trackId === 'aurora' || trackId === FROSTBITE_ID ? 1 : 0;
-        sky.material.uniforms.cloudOpacity.value = trackId==='cosmic'?0:trackId==='tokyo'?.96:trackId==='alpine'?.45:trackId==='coastal'?.32:trackId==='taipei'?.36:1;
-        sky.material.uniforms.cloudTint.value.set(trackId==='alpine'?'#647575':trackId==='coastal'?'#82989a':trackId==='taipei'?'#77898b':trackId==='tokyo'?'#192b4a':'#4d3d60');
-        sky.material.uniforms.cloudSun.value = trackId === 'tokyo' ? .12 : 1;
+        setSkyPalette(trackId, palette, trackId === 'aurora' || trackId === FROSTBITE_ID);
         applyTrackLighting(trackId, lighting, TOUR_IDS.has(trackId), palette.sun, sunlight, ambient, renderer);
-        sky.visible = trackId !== 'spiral'; // Sky Spiral draws its own dome.
         sea.material.uniforms.ground.value.set(palette.ground); sea.material.uniforms.fogColor.value.set(palette.fog);
         sea.material.uniforms.water.value = trackId === 'coast' || trackId === 'neon' ? 1 : 0;
         seaLines.visible = trackId === 'coast'; mountains.material.color.set(palette.rock);
@@ -557,10 +552,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       updateWorldTourLamps(roadsideLamps, trackId, distance, reducedMotion, trackLocalPosition, sunny);
       sea.material.uniforms.time.value = reducedMotion ? 0 : time;
       updateAuroraIce(auroraIce, trackId, origin, distance, endlessActive, visual.quality);
-      const skyStyle = atlasCloudStructure(trackId,visualPreset,endlessActive,visual.quality);
-      sky.material.uniforms.time.value = reducedMotion ? 0 : time;
-      sky.material.uniforms.cloudStructure.value = skyStyle;
-      sun.visible = trackId === 'coast' || (trackId === 'canyon' && skyStyle !== 2);
+      updateSky(trackId,visualPreset,endlessActive,visual.quality,reducedMotion ? 0 : time);
       const touch = touchPreference.matches;
       const raining = isRaining(visualPreset, trackId);
       weather.visible = !reducedMotion && visual.enabled && (raining || visualPreset === 'snow' || blizzard > 0 || (visualPreset === 'track' && (trackId === 'aurora' || trackId === FROSTBITE_ID)));
@@ -570,6 +562,8 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const snowWind = !raining && !endlessActive ? trackId === 'aurora' ? 2.7 : trackId === FROSTBITE_ID ? 3.6 : 0 : 0;
       if (weather.visible) animateWeather(time, flakes, raining, snowWind, trackId === 'stormline-megacity' && visual.quality !== 'low');
       if (trackId === CIRCUIT_ID) circuitScene.update(distance); else circuitScene.hide(); if (trackId === FROSTBITE_ID && !endlessActive) frostbiteScene.update(distance,visual.enabled?visual.quality:'low'); else frostbiteScene.hide(); if (graphCentre) courseScene.update(race, visual.quality, time, reducedMotion); else courseScene.hide(); measuredScenes.update(endlessActive ? '' : trackId, distance, time, reducedMotion, visual.enabled ? visual.quality : 'low');
+      // The Canyon reference has a daylight rock-cut road, not city-height lamp poles.
+      const showClassicLamps = !(trackId === 'canyon' && curvedClassic && !endlessActive && visualPreset === 'track');
       if (trackId === 'spiral' || framedRoad(trackId, endlessActive)) {
         if (trackId === CIRCUIT_ID || trackId === FROSTBITE_ID || MEASURED_COURSE_IDS.has(trackId) || isCourseRuntime(trackId) || graphCentre) { skyScene.hide(); worldTourScene.hide(); }
         else if (trackId === 'spiral') { skyScene.update(distance, visual.quality, !!race.endless); worldTourScene.hide(); }
@@ -581,7 +575,8 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       } else {
         skyScene.hide(); worldTourScene.hide();
         road.visible = true;
-        for (const m of [laneLines, curbs, edgeLines, railLights, pillars, poles, lamps, shortcutDeck, tunnelRoofs, tunnelWalls]) m.visible = true; if(trackId==='aurora'&&curvedClassic&&!endlessActive)tunnelWalls.visible=false;
+        for (const m of [laneLines, curbs, edgeLines, railLights, pillars, shortcutDeck, tunnelRoofs, tunnelWalls]) m.visible = true; if(trackId==='aurora'&&curvedClassic&&!endlessActive)tunnelWalls.visible=false;
+        poles.visible = lamps.visible = showClassicLamps;
         towers.forEach(t => { t.visible = true; });
       }
       if (setAtlasRoadSurface(roadMaterial, road.visible && !endlessActive ? trackId : '', visual.quality, visualPreset==='track' ? reducedMotion ? 0 : time : -1)) warmupPending = true; if (road.visible) classicRoadRender.update(trackId, classicRoute, distance, race.sections, touch || visual.quality === 'low', curvedClassic, !endlessActive); atlasScene.update(trackId,distance,visual.quality,origin,!endlessActive&&!garageHomePreview,!!graphCentre);
@@ -612,7 +607,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         tower.position.fromArray(classicPosition(d, 0, 0, distance));
         tower.rotation.y = -roadHeading(d);
       });
-      updateClassicRoadFurniture(pillars, poles, lamps, trackId, race.sections, distance, classicPosition, curvedClassic ? roadHeading : undefined, put);
+      updateClassicRoadFurniture(pillars, poles, lamps, trackId, race.sections, distance, classicPosition, curvedClassic ? roadHeading : undefined, put, showClassicLamps);
       if (city.visible) updateSkyline(city, buildings, windows, buildingData, put, distance, center, race.endless ? race.seed : undefined, authoredClassic);
 
       const at = (d, x, y) => trackId === 'spiral' ? skyPosition(d, x, y, distance) // one road frame for every authored object

@@ -14,7 +14,7 @@ const overlapsGap=(sections: readonly GapRange[],s:number,reach:number)=>{
 };
 
 export function updateClassicRoadFurniture(pillars:InstancedMesh,poles:InstancedMesh,lamps:InstancedMesh,
-  id:string,sections:readonly GapRange[],distance:number,point:Point,heading:((s:number)=>number)|undefined,put:Put){
+  id:string,sections:readonly GapRange[],distance:number,point:Point,heading:((s:number)=>number)|undefined,put:Put,showLamps=true){
   for(let i=0;i<40;i++){
     const d=Math.floor(distance/36)*36+(i-2)*36;
     const replaced=id==='canyon' && d+1>CANYON_GAP.from-CANYON_BRIDGE_SPAN_METRES && d-1<CANYON_GAP.to+CANYON_BRIDGE_SPAN_METRES;
@@ -22,6 +22,7 @@ export function updateClassicRoadFurniture(pillars:InstancedMesh,poles:Instanced
     put(pillars,i,...(hidden?CULLED:point(d,0,-3.4,distance)),16,6.5,2,-(heading?.(d)??0));
   }
   pillars.instanceMatrix.needsUpdate=true;
+  if(!showLamps)return;
   for(let i=0;i<24;i++){
     const d=Math.floor(distance/60)*60+(i-1)*60;
     const side=d/60%2?1:-1, yaw=-(heading?.(d)??0);

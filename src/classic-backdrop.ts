@@ -109,5 +109,23 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
     put(mountains, i, (i - 15) * 130, height / 2 - 20, -1400 - Math.cos(i * 2) * 300, 150 + i % 3 * 70, height, 220, i);
   }
   mountains.instanceMatrix.needsUpdate = true;
-  return { sky, sun, sea, seaLines, mountains, auroraIce, taipeiDusk };
+
+  function setSkyPalette(id: string, palette: { top: string; horizon: string; warmth: number }, aurora: boolean) {
+    const u=sky.material.uniforms;
+    u.top.value.set(palette.top);
+    u.horizon.value.set(palette.horizon);
+    u.warmth.value=palette.warmth;
+    u.aurora.value=aurora ? 1 : 0;
+    u.cloudOpacity.value=id==='cosmic'?0:id==='tokyo'?.96:id==='alpine'?.45:id==='coastal'?.32:id==='taipei'?.36:1;
+    u.cloudTint.value.set(id==='alpine'?'#647575':id==='coastal'?'#82989a':id==='taipei'?'#77898b':id==='tokyo'?'#192b4a':'#4d3d60');
+    u.cloudSun.value=id==='tokyo'?.12:1;
+    sky.visible=id!=='spiral'; // Sky Spiral draws its own dome.
+  }
+  function updateSky(id: string, preset: string, endless: boolean, quality: string, time: number) {
+    const skyStyle=atlasCloudStructure(id,preset,endless,quality);
+    sky.material.uniforms.time.value=time;
+    sky.material.uniforms.cloudStructure.value=skyStyle;
+    sun.visible=id==='coast'||(id==='canyon'&&skyStyle!==2);
+  }
+  return { sky, sun, sea, seaLines, mountains, auroraIce, taipeiDusk, setSkyPalette, updateSky };
 }

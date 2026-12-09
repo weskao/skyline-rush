@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import { readFileSync } from 'node:fs';
 import { atlasCloudStructure, createClassicBackdrop } from '../src/classic-backdrop.ts';
 
 test('the finite Canyon uses the reference sky on Medium and High without adding a backdrop',()=>{
@@ -19,8 +18,16 @@ test('the finite Canyon uses the reference sky on Medium and High without adding
     assert.equal(backdrop.sky.material.depthWrite,false);
     assert.equal(backdrop.sky.material.uniforms.cloudStructure.value,0);
     assert.match(backdrop.sky.material.fragmentShader,/canyonDaylight/);
-    const world=readFileSync(new URL('../src/world.js',import.meta.url),'utf8');
-    assert.match(world,/sun\.visible = trackId === 'coast' \|\| \(trackId === 'canyon' && skyStyle !== 2\)/);
+    for(const [id,preset,endless,quality,visible] of [
+      ['canyon','track',false,'high',false],['canyon','track',false,'low',true],
+      ['canyon','night',false,'high',true],['canyon','track',true,'high',true],
+      ['coast','track',false,'high',true],['aurora','track',false,'high',false],
+    ]) {
+      backdrop.updateSky(id,preset,endless,quality,3);
+      assert.equal(backdrop.sun.visible,visible);
+      assert.equal(backdrop.sky.material.uniforms.cloudStructure.value,atlasCloudStructure(id,preset,endless,quality));
+      assert.equal(backdrop.sky.material.uniforms.time.value,3);
+    }
   } finally {
     for(const o of stage.children){if(o.geometry!==box)o.geometry.dispose();o.material.dispose();}
     box.dispose();
