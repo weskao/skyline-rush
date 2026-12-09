@@ -1,5 +1,6 @@
 """Run with Blender after rebuilding the position-accurate design scene."""
 from pathlib import Path
+from runpy import run_path
 
 import bpy
 
@@ -62,6 +63,23 @@ for file,faces,floor,top in (
         base=footprint([v.co for v in rock.vertices if v.co.z<floor])
         plateau=footprint([v.co for v in rock.vertices if v.co.z>top])
         assert all(.58<w/b<.82 for w,b in zip(plateau,base))
+ground, = (obj for obj in scene.objects if obj.get("atlas_kind") == "fallback_terrain_preview")
+assert ground["visual_only"] and ground["from_m"] == -60 and ground["to_m"] == 10220
+data = ground.data
+assert len(data.vertices) > 3000 and len(data.polygons) > 2500
+assert all(face.normal.z > .25 for face in data.polygons)
+stations = data.attributes["RaceStationM"].data
+cross = data.attributes["CanyonLateralM"].data
+assert min(a.value for a in stations) == -60 and max(a.value for a in stations) == 10220
+assert max(a.value for a in cross) == 152
+# No preview face may cover the exact projected ellipse of the missing crossing.
+across = data.attributes["CanyonRavineAcross"].data
+along = data.attributes["CanyonRavineAlong"].data
+crosses = run_path(str(here / "canyon_ground_preview.py"))["crosses_ravine"]
+for face in data.polygons:
+    points = [(0, 0, 0, 0, 0, across[i].value, along[i].value) for i in face.vertices]
+    assert not crosses(points)
+assert ground.data.materials[0].name == "Canyon · sandstone ground preview"
 assert not bpy.data.libraries, "Native review scene must be portable without external blend paths"
 assert all(obj.matrix_world.translation.length < 15000 for obj in parts)
 assert {"Layout overview", "Bridge gap inspection"} <= {obj.name for obj in scene.objects if obj.type == "CAMERA"}

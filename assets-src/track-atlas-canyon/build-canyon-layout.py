@@ -85,6 +85,7 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
     "title": "Canyon Skyway",
     "closeup_title": "Bridge gap inspection",
     "road_preview": paint_canyon_asphalt,
+    "layout_preview": run_path(str(Path(__file__).with_name("canyon_ground_preview.py")))["canyon_ground_preview"],
     "archives": [
         ("01 · Entry road cut", "canyon-runtime-entry-cut.blend"),
         ("02 · Broken bridge and ravine", "canyon-runtime-bridge-ravine.blend"),

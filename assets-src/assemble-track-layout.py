@@ -324,6 +324,9 @@ for station, point in data["stations"]:
     mark["atlas_kind"], mark["race_station_m"] = "station", station
     geometry.objects.link(mark)
 
+if "layout_preview" in globals():
+    layout_preview(scene)
+
 cameras = collection("08 · Review cameras")
 
 
