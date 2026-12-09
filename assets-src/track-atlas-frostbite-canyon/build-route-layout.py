@@ -2,9 +2,9 @@
 from pathlib import Path
 from runpy import run_path
 
-def show_exact_road(scene):
+def show_exact_surfaces(scene):
     for obj in scene.objects:
-        if obj.get("atlas_kind") == "road":
+        if obj.get("atlas_kind") in {"road", "air_deck", "air_span"}:
             obj.hide_render = True
             obj.display_type = "WIRE"
 
@@ -15,7 +15,7 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
     "closeup_title": "Ice waterfall inspection",
     "closeup_station": 3630,
     "closeup_side": 0,
-    "layout_preview": show_exact_road,
+    "layout_preview": show_exact_surfaces,
     "archives": [
         ("01 · Sentinel ridges", "frostbite-sentinel-ridges.blend"),
         ("02 · Frozen waterfall", "frostbite-runtime-waterfall.blend"),
@@ -25,5 +25,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("06 · Hairpin shoulder anchor feet", "frostbite-runtime-shoulder-anchors.blend"),
         ("07 · Base race terrain", "frostbite-runtime-terrain.blend"),
         ("10 · Exact race road and ice paint", "frostbite-runtime-road.blend"),
+        ("11 · Exact ice shortcut bridges", "frostbite-runtime-shortcuts.blend"),
     ],
 })

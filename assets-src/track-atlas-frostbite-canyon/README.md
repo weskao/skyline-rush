@@ -50,10 +50,12 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/
 ```
 
 `frostbite-canyon-route-layout.blend` collects the 13.799 km measured race alignment,
-three shortcut guides or deck footprints, and 191 editable placements (174 mesh
+three exact shortcut structures, and 586 editable placements (192 mesh
 datablocks), including 87 base terrain tiles with the race vertex colours.
 The 26 road and 26 paint tiles preserve the original meshes through the 1.5 km
-finish runout; the measured ribbon stays selectable as a wireframe. The
+finish runout; the measured ribbon and shortcut outlines stay selectable as
+wireframes. The three ice bridges include 395 placements for slabs, rails,
+piers, beams, icicles, cables and warning pylons using 18 mesh datablocks. The
 waterfall, basin ice, cliff terraces and shoulder anchors remain independent
 editable layers. This is a portable authoring file, not a browser download;
 real-time effects and physics still belong to the game.
@@ -61,10 +63,13 @@ real-time effects and physics still belong to the game.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/build-runtime-terrain.py
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/build-runtime-road.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/build-runtime-shortcuts.py
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/build-route-layout.py
 blender -b assets-src/track-atlas-frostbite-canyon/frostbite-canyon-route-layout.blend \
   -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/verify-runtime-terrain.py
 blender -b assets-src/track-atlas-frostbite-canyon/frostbite-canyon-route-layout.blend \
   -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/verify-runtime-road.py
+blender -b assets-src/track-atlas-frostbite-canyon/frostbite-canyon-route-layout.blend \
+  -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/verify-runtime-shortcuts.py
 blender -b -t 2 --python-exit-code 1 -P assets-src/verify-measured-layout.py -- frostbite-canyon
 ```

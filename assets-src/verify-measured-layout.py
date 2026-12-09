@@ -10,7 +10,7 @@ length, parts, meshes, windows = {
     "monsoon-ruins": (12562, 336, 97, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
     "volcanic-crown": (15963, 107, 107, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
     "stormline-megacity": (14458, 1393, 6, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
-    "frostbite-canyon": (13799, 191, 174, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
+    "frostbite-canyon": (13799, 586, 192, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
 }[track]
 bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))
 scene = bpy.context.scene
@@ -57,6 +57,12 @@ if track == "volcanic-crown":
     assert len(wall.data.color_attributes["AtlasColor"].data) == len(wall.data.vertices)
     assert magma.get("static_preview_of")
 if track == "frostbite-canyon":
+    bridges = [obj for obj in assets if obj.get("source_file") == "frostbite-runtime-shortcuts.blend"]
+    assert len(bridges) == 395 and len({o.data for o in bridges}) == 18
+    assert {o["runtime_key"] for o in bridges if o["runtime_key"].endswith("|shortcut-ice-decks")} == {
+        "3234|shortcut-ice-decks", "6235|shortcut-ice-decks", "8752|shortcut-ice-decks"
+    }
+    assert all(obj.hide_render and obj.display_type == "WIRE" for obj in branches)
     pavement = [obj for obj in assets if obj.get("source_file") == "frostbite-runtime-road.blend"]
     assert len(pavement) == 52 and road.hide_render and road.display_type == "WIRE"
     for kind in ("race-road", "road-paint"):
