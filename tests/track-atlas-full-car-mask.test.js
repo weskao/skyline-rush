@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Group, Scene } from 'three';
-import { countAvatarCoverage, withoutRaceTraffic } from './fixtures/atlas-avatar-coverage.mjs';
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Scene } from 'three';
+import { countAvatarCoverage, measureOpaqueAvatarCoverage, withoutRaceTraffic } from './fixtures/atlas-avatar-coverage.mjs';
 
 test('full-car probe compares an isolated silhouette to depth-tested two-color passes', () => {
   const pixels = (...rgba) => Uint8Array.from(rgba.flatMap(rgb => [...rgb, 255]));
@@ -26,4 +26,34 @@ test('optional scenery-only probe hides road traffic only while capturing the ma
   traffic.visible=false;
   withoutRaceTraffic(scene,measure);
   assert.equal(traffic.visible,false);
+});
+
+
+test('opaque scene probe excludes non-depth VFX, not solid scene blockers, and restores state on failure',()=>{
+  const scene=new Scene();
+  const geo=new BoxGeometry(), body=new Mesh(geo,new MeshBasicMaterial());
+  const wall=new Mesh(geo,new MeshBasicMaterial());
+  const jet=new Mesh(geo,new MeshBasicMaterial({transparent:true,depthWrite:false}));
+  scene.add(body,wall,jet);
+  const error=new Error('render failed');
+  let rendered=0;
+  const lens={uniforms:{pressure:{value:1},boost:{value:.5},impact:{value:.2}}};
+  const bloom={enabled:true,renderTargetsHorizontal:[]};
+  const composer={
+    passes:[lens,bloom],
+    renderer:{getDrawingBufferSize:v=>v.set(1,1),getContext:()=>({readPixels:(...args)=>args.at(-1).fill(255)})},
+    render(){
+      assert.equal(bloom.enabled,false);
+      assert.ok(Object.values(lens.uniforms).every(u=>u.value===0));
+      assert.equal(jet.visible,false,'particle does not participate in the depth mask');
+      assert.equal(wall.visible,rendered>0,'wall remains in color comparisons, not isolated silhouette');
+      if(++rendered===2)throw error;
+    },
+  };
+  assert.throws(()=>measureOpaqueAvatarCoverage(composer,scene,body),error);
+  assert.equal(wall.visible,true);assert.equal(jet.visible,true);
+  assert.equal(bloom.enabled,true);
+  assert.deepEqual(Object.values(lens.uniforms).map(u=>u.value),[1,.5,.2]);
+  for(const o of [body,wall,jet])o.material.dispose();
+  geo.dispose();
 });

@@ -1,7 +1,8 @@
 <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0}canvas{width:100vw;height:100vh;display:block}</style><canvas id="world" width="640" height="360"></canvas>
 <script type="module">
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3 } from 'three';
-import { measureAvatarCoverage, withoutRaceTraffic } from './atlas-avatar-coverage.mjs';
+import { measureAvatarCoverage, measureOpaqueAvatarCoverage, withoutRaceTraffic } from './atlas-avatar-coverage.mjs';
+import { canyonSoloReplayInput } from './atlas-canyon-solo.mjs';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { createWorld } from '../../src/world.js';
 import { createRace, stepRace } from '../../src/game.js';
@@ -311,27 +312,74 @@ window.atlasDriveDune=async(quality)=>{
 };
 // Follow real Canyon physics from a known approach, rather than teleporting
 // the car through the gap. The solo replay isolates scene depth from traffic.
-window.atlasDriveCanyon=async quality=>{
+window.atlasDriveCanyon=async (quality,full=false,route='road')=>{
   prepareRace('canyon',quality);
+  if(full){
+    // Prime the shared landmark loader, then restart the actual physics at the grid.
+    poseAt(atlasPlans('canyon')[0][0].metres-65,0);
+    for(let i=0;i<65;i++){
+      world.render(race,1/60,2,{throttle:true});
+      const ready=graph?.getObjectByName('Track atlas landmark detail');
+      if(ready?.visible&&ready.children.length===4)break;
+      await new Promise(r=>setTimeout(r,25));
+    }
+    race=undefined;prepareRace('canyon',quality);
+  }
   const gap=race.sections.find(s=>s.type==='gap'),car=race.player;
+  const shortcut=route==='shortcut'?race.sections.find(s=>s.type==='shortcut'):undefined;
   race.traffic.length=0;race.rivals.length=0;
-  Object.assign(car,{distance:gap.from-220,speed:69,x:0});
+  if(!full)Object.assign(car,{distance:gap.from-220,speed:69,x:0});
   world.resetRaceCamera();
   let frames=0, crossed=false, exited=false, peakSpeed=0, minGapAltitude=Infinity, maxMissing=0;
-  const problems=[];
-  for(let i=0;i<700&&car.distance<gap.to+145&&!car.recovery;i++){
-    const fly=car.distance>=gap.from-70&&car.distance<gap.to+12;
-    const input={throttle:true,fly};
+  const problems=[],stations=new Set();
+  let wheelChecks=0,lastSample=-Infinity,collisions=0,ghostFrames=0,shortcutMetres=0;
+  for(let i=0;i<(full?60*200:700)&&race.phase==='racing'&&(full||car.distance<gap.to+145)&&!car.recovery;i++){
+    const input=canyonSoloReplayInput(car,gap,full,shortcut);
+    const before=car.distance;
     stepRace(race,input,1/60);
+    if(car.inShortcut)shortcutMetres+=car.distance-before;
     const inGap=car.distance>=gap.from&&car.distance<gap.to;
     crossed ||= inGap;exited ||= crossed&&car.distance>=gap.to;
     if(inGap)minGapAltitude=Math.min(minGapAltitude,car.altitude);
     peakSpeed=Math.max(peakSpeed,car.speed);
-    if(i%5!==0)continue;
-    if(!world.render(race,5/60,race.elapsed,input)){problems.push({distance:car.distance,reason:'no gameplay frame'});continue;}
-    if(car.distance<gap.from-85||car.distance>gap.to+105)continue;
+    if(full&&car.collisions!==collisions){
+      problems.push({distance:car.distance,reason:'scene collision during solo replay'});
+      collisions=car.collisions;
+    }
+    const nearGap=car.distance>=gap.from-85&&car.distance<=gap.to+105;
+    // The finish podium is a different scene; the last racing frame and
+    // independently sampled runout cover the end of the playable road.
+    if(race.phase!=='racing')break;
+    const nearShortcut=shortcut&&car.distance>=shortcut.from-40&&car.distance<=shortcut.to+65;
+    if(i%5!==0||(full&&!nearGap&&car.distance-lastSample<(nearShortcut?20:80)))continue;
+    // Browser QA renders the true stepped state at sampled poses, not every
+    // physics tick; snap the chase rig only between widely spaced captures.
+    if(full&&!nearGap)world.resetRaceCamera();
+    // Ghost Phase deliberately makes the car transparent. Suppress only
+    // that presentation during static-scene coverage; keep its real physics.
+    const ghost=car.effects.ghost;
+    let presented;
+    try{
+      if(full&&ghost>0){car.effects.ghost=0;ghostFrames++;}
+      presented=world.render(race,5/60,race.elapsed,input);
+    }finally{car.effects.ghost=ghost;}
+    if(!presented){problems.push({distance:car.distance,reason:'no gameplay frame'});continue;}
+    if(full){
+      const stage=graph?.getObjectByName('Track atlas landmark detail');
+      const kit=stage?.visible&&stage.children.find(node=>node.visible);
+      if(kit)stations.add(kit.name);
+      lastSample=car.distance;
+      if(car.altitude===0){
+        const ground=wheelIntrusions();
+        wheelChecks+=ground.wheels;
+        if(!ground.wheels||!ground.surfaces||ground.hits.length)
+          problems.push({distance:car.distance,reason:'wheel ground probe failed',hits:ground.hits});
+      }
+    }else if(!nearGap)continue;
     const avatar=graph?.children.find(o=>o.userData.body&&o.userData.wheels);
-    const coverage=withoutRaceTraffic(graph,()=>measureAvatarCoverage(activeComposer,graph,avatar));
+    const coverage=withoutRaceTraffic(graph,()=>full
+      ? measureOpaqueAvatarCoverage(activeComposer,graph,avatar)
+      : measureAvatarCoverage(activeComposer,graph,avatar));
     const fraction=coverage.expected?coverage.missing/coverage.expected:1;
     const projection=world.inspectShowcase()[0];
     if(!projection.visible||Math.abs(projection.x)>=1||Math.abs(projection.y)>=1||Math.abs(projection.z)>=1||fraction>.12)
@@ -340,7 +388,8 @@ window.atlasDriveCanyon=async quality=>{
     frames++;
     if(frames%8===0)await new Promise(r=>setTimeout(r,16));
   }
-  return {frames,crossed,exited,peakSpeed,minGapAltitude,maxMissingPercent:maxMissing,falls:car.falls,problems};
+  return {frames,crossed,exited,peakSpeed,minGapAltitude,maxMissingPercent:maxMissing,falls:car.falls,problems,
+    ...(full?{finished:race.phase==='finished'&&car.distance===race.length,distance:car.distance,stations:[...stations].sort(),wheelChecks,collisions,ghostFrames,shortcutMetres:Math.round(shortcutMetres)}:{})};
 };
 window.atlasReady=true;
 </script>

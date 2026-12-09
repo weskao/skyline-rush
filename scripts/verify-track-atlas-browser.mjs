@@ -6,7 +6,10 @@ import { TRACK_DETAIL_STATIONS } from '../src/track-detail-look.ts';
 
 const tracks = process.argv.slice(2);
 const driveDune = process.env.ATLAS_DUNE_DRIVE === '1';
-const driveCanyon = process.env.ATLAS_CANYON_DRIVE === '1';
+const fullCanyon = process.env.ATLAS_CANYON_FULL_DRIVE === '1';
+const canyonRoute = process.env.ATLAS_CANYON_ROUTE ?? 'road';
+if (!['road','shortcut'].includes(canyonRoute) || (canyonRoute==='shortcut'&&!fullCanyon)) throw Error('Canyon shortcut requires the full replay');
+const driveCanyon = fullCanyon || process.env.ATLAS_CANYON_DRIVE === '1';
 const driveOnly = driveDune || driveCanyon;
 const pick = tracks.length ? tracks : driveDune ? ['dune-tempest'] : driveCanyon ? ['canyon'] : Object.keys(TRACK_DETAIL_STATIONS);
 if ((driveDune && driveCanyon) || (driveDune && pick.some(id => id !== 'dune-tempest')) ||
@@ -59,7 +62,7 @@ try {
         await page.waitForFunction(() => window.atlasReady,{},{timeout:45000});
       }
       // Each page has its own render context and must prime the target race.
-      if (fullCar) {
+      if (fullCar || fullCanyon) {
         const { unobstructed, obstructed, restored } = await page.evaluate(
           args => window.atlasCoverageSelfCheck(...args), [id, quality]);
         if (!restored || unobstructed.expected < 100 || unobstructed.visible < unobstructed.expected * .98 ||
@@ -73,7 +76,7 @@ try {
         if (output && result.mounted) await page.screenshot({ path: join(output, id + '-' + station + '.png') });
       }
       const drive = driveDune ? await page.evaluate(q => window.atlasDriveDune(q), quality)
-        : driveCanyon ? await page.evaluate(q => window.atlasDriveCanyon(q), quality) : null;
+        : driveCanyon ? await page.evaluate(([q, full, route]) => window.atlasDriveCanyon(q, full, route), [quality, fullCanyon, canyonRoute]) : null;
       const sweep = spacing && !driveOnly ? await page.evaluate(args => window.atlasSweep(...args), [id, quality, altitude, spacing, maskCar, checkGround, lane, fullCar, sceneryOnly]) : null;
       const report = { id, quality, altitude, view, maskCar, checkGround, lane, fullCar, sceneryOnly, rows, sweep, drive, errors };
       summary.push(report);
@@ -84,7 +87,8 @@ try {
   }
   if (summary.some(r=>r.errors.length || (r.drive && (!r.drive.crossed || !r.drive.exited || r.drive.frames<10 ||
      (driveDune && (r.drive.peakSpeed<85 || r.drive.checkpoint<3 || r.drive.rejections)) ||
-     (driveCanyon && (r.drive.falls || r.drive.minGapAltitude<2.5)) || r.drive.problems.length)) || (r.sweep && (!r.sweep.sampled || !r.sweep.atlasFrames || r.sweep.failures.length)) ||
+     (driveCanyon && (r.drive.falls || r.drive.minGapAltitude<2.5 ||
+       (fullCanyon && (!r.drive.finished || r.drive.stations.length!==4 || r.drive.wheelChecks<300 || (canyonRoute==='shortcut'&&r.drive.shortcutMetres<480))))) || r.drive.problems.length)) || (r.sweep && (!r.sweep.sampled || !r.sweep.atlasFrames || r.sweep.failures.length)) ||
     r.rows.some(x=>!x.mounted || !x.inFrustum || !x.player || !Number.isFinite(x.drawDelta) ||
       x.drawDelta<0 || x.drawDelta>2 || !x.changedPixels || x.playerCenterPixels!==0))) process.exitCode=1;
 } finally {

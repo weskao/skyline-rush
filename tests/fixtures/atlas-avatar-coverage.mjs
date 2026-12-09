@@ -69,3 +69,31 @@ export function withoutRaceTraffic(scene, measure) {
   try { return measure(); }
   finally { traffic.visible = visible; }
 }
+
+/**
+ * Preserve the game's presentation pipeline for reliable framebuffer readback,
+ * but exclude transient lens, bloom and non-depth VFX from the depth mask.
+ */
+export function measureOpaqueAvatarCoverage(composer, scene, avatar) {
+  const lens = composer.passes.find(p=>p.uniforms?.pressure && p.uniforms?.boost && p.uniforms?.impact);
+  const bloom = composer.passes.find(p=>Array.isArray(p.renderTargetsHorizontal));
+  const post = [lens?.uniforms.boost, lens?.uniforms.impact, lens?.uniforms.pressure].filter(Boolean);
+  const prior = post.map(u=>u.value), bloomWasEnabled = bloom?.enabled;
+  const hidden = [];
+  scene.traverseVisible(node => {
+    if ((node.isMesh || node.isLine || node.isPoints || node.isSprite) &&
+        [node.material].flat().every(m => !m || !m.visible || !m.depthWrite || m.opacity < .9)){
+      hidden.push(node);
+    }
+  });
+  try {
+    for(const u of post)u.value=0;
+    if(bloom)bloom.enabled=false;
+    for(const node of hidden)node.visible=false;
+    return measureAvatarCoverage(composer,scene,avatar);
+  } finally {
+    for(const node of hidden)node.visible=true;
+    if(bloom)bloom.enabled=bloomWasEnabled;
+    for(const [i,u] of post.entries())u.value=prior[i];
+  }
+}

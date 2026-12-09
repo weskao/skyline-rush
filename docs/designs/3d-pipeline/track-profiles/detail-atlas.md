@@ -66,6 +66,8 @@
 
 - 地面抽檢可另設 `ATLAS_SWEEP_LANE_M=-8` 或 `8`，在左、右車道分開檢查，而不是只看道路中心。結果記下實際橫向偏移；可用 `ATLAS_VIEW=landscape` 搭配橫向手機鏡頭。
 
+- 峽谷天橋的全程實跑：`ATLAS_CANYON_FULL_DRIVE=1 ATLAS_VIEW=landscape ATLAS_QUALITY=high node scripts/verify-track-atlas-browser.mjs canyon`；直式支線另加 `ATLAS_CANYON_ROUTE=shortcut ATLAS_VIEW=portrait`。從起跑至 10 km 的原始物理不跳里程，檢查主線和 500 m 空中支線的車輪、車身深度及四個地標。抓圖比較暫停光暈、鏡頭濾鏡與有意的幽靈透明效果，只查實體深度；不改正常遊戲呈現，也不代表美術或實機驗收。
+
 ## 實機驗收
 
 用同一裝置、瀏覽器、畫質、FPS 上限與賽道路線，分別跑 `develop` 和本分支。用現有 [效能量測方式](../../../performance/README.md) 的 `?perf=deep&seed=12345` 保存 draw calls、三角形和 p95 幀間隔。須實際駕駛，包含彎道、跳台、落地、支線與重進賽道；軟體 WebGL 的靜止測點只用來定位畫面問題，不用來推斷手機散熱。
