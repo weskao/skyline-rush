@@ -26,3 +26,23 @@ test('Taipei warms only the default office approach and smoothly restores the un
   assert.equal(weight.value,0);
   assert.ok(sunlight.color.equals(new Color('#b5c2c1')));
 });
+
+test('the riverside warms independently, retains dusk through the finish and respects preset overrides',()=>{
+  const weight={value:0},light=new Color('#c3c9c5'), original=light.clone();
+  const apply=createTaipeiDusk(weight,light);
+  apply('taipei','track',5900,false);
+  assert.equal(weight.value,0);
+  apply('taipei','track',7210,false);
+  assert.ok(weight.value>.3&&weight.value<.75);
+  assert.ok(light.r>original.r && light.b<original.b);
+  apply('taipei','track',8100,false);
+  const full=weight.value;
+  assert.ok(full>.82 && full<.95);
+  apply('taipei','track',10_010,false);
+  assert.ok(weight.value>.62&&weight.value<full);
+  apply('taipei','night',8100,false);
+  assert.ok(light.equals(original));
+  assert.equal(weight.value,0);
+  apply('taipei','track',8100,true);
+  assert.equal(weight.value,0);
+});

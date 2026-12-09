@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { trackFrame } from './track-paths.ts';
 
-const FROM=7040, TO=9560, SPAN=24;
+const FROM=7040, TO=9560, SPAN=24, SHORE_WATER=76.7;
 export const TAIPEI_RIVER_NAME='Taipei continuous quay and level river';
 export const TAIPEI_RIVER_WATER_Y=-3.25;
 const STONE=new THREE.Color('#6d7277'), WALL=new THREE.Color('#777b78'), CAP=new THREE.Color('#92918a');
@@ -42,7 +42,7 @@ export function createTaipeiRiverGeometry() {
     }
 
     const far = (s:number) => 114+146*THREE.MathUtils.smoothstep(Math.min(s-FROM,TO-s),0,260);
-    for(const [inner,outer,c1,c2] of [[76.7,82,SHALLOW,SHALLOW],[82,0,SHALLOW,DEEP]] as const){
+    for(const [inner,outer,c1,c2] of [[SHORE_WATER,82,SHALLOW,SHALLOW],[82,0,SHALLOW,DEEP]] as const){
       quad([from,inner,TAIPEI_RIVER_WATER_Y,c1,1,true],[to,inner,TAIPEI_RIVER_WATER_Y,c1,1,true],
         [to,outer||far(to),TAIPEI_RIVER_WATER_Y,c2,1,true],[from,outer||far(from),TAIPEI_RIVER_WATER_Y,c2,1,true]);
     }
@@ -84,6 +84,9 @@ export function createTaipeiRiverbank(parent:THREE.Group) {
             float flash = smoothstep(0.39,0.91,wave) * broken;
             float local = exp(-abs(taipeiRiverV.y-91.0)*0.027);
             totalEmissiveRadiance += vec3(0.12,0.18,0.22)*flash*(0.26+0.74*local)*taipeiRiverShimmer;
+            float lantern = 1.0 - smoothstep(0.9,5.4,abs(mod(taipeiRiverV.x - ${FROM.toFixed(1)},${SPAN.toFixed(1)})-${(SPAN/2).toFixed(1)}));
+            float shore = exp(-max(0.0,taipeiRiverV.y-${SHORE_WATER.toFixed(1)})*0.075);
+            totalEmissiveRadiance += vec3(0.24,0.092,0.025) * lantern * shore * flash * taipeiRiverShimmer;
           } else if (taipeiRiverV.z < -0.5) {
             totalEmissiveRadiance += vec3(0.46,0.21,0.055);
           }
