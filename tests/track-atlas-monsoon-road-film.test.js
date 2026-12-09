@@ -37,3 +37,15 @@ test('monsoon rain film shares the ground mesh, phase and live low-quality fallb
     assert.equal(back.fragmentShader,on.fragmentShader,'reduced movement leaves the fixed lighting appearance');
   }finally{a.dispose();b.dispose();}
 });
+
+test('wet road keeps the broad damp film but reserves its sharp sheen for broken runoff bands',()=>{
+  const chunk=createMonsoonRuinsChunk({from:6200,to:6370,quality:'high'});
+  try{
+    const mat=get(chunk).material, shader=makeShader();
+    mat.onBeforeCompile(shader);
+    assert.match(shader.fragmentShader,/float monsoonRunnels = smoothstep\([^;]*monsoonSpread/);
+    assert.match(shader.fragmentShader,/roughnessFactor = mix\([^;]*monsoonWetFilm[^;]*monsoonRunnels/);
+    assert.match(shader.fragmentShader,/totalEmissiveRadiance \+= [^;]*monsoonWetFilm[^;]*monsoonRunnels/);
+    assert.doesNotMatch(shader.fragmentShader,/uniform\s+sampler2D|\bdiscard\b/);
+  }finally{chunk.dispose();}
+});

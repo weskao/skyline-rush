@@ -18,7 +18,7 @@ export function setMonsoonRoadFilm(material:MeshStandardMaterial, active:boolean
   const original={onBeforeCompile:material.onBeforeCompile,customProgramCacheKey:material.customProgramCacheKey};
   originals.set(material,original);
   const key=material.customProgramCacheKey();
-  material.customProgramCacheKey=()=>key+'|monsoon-wet-road-v2';
+  material.customProgramCacheKey=()=>key+'|monsoon-wet-road-v3';
   material.onBeforeCompile=function(shader,renderer){
     original.onBeforeCompile.call(this,shader,renderer);
     shader.vertexShader='varying vec2 vMonsoonRoadUV;\n'+shader.vertexShader
@@ -30,7 +30,9 @@ export function setMonsoonRoadFilm(material:MeshStandardMaterial, active:boolean
         float monsoonSpread = .50 + .25 * sin(vMonsoonRoadUV.y*.094 + vMonsoonRoadUV.x*17.)
           + .16 * sin(vMonsoonRoadUV.y*.167 - vMonsoonRoadUV.x*29.);
         float monsoonWetFilm = smoothstep(.26,.76,monsoonSpread+.12*monsoonEdge);
-        diffuseColor.rgb *= 1.0 - .24 * monsoonWetFilm;
+        // Keep the absorptive wet ground under narrower, irregular runoff bands.
+        float monsoonRunnels = smoothstep(.51,.79,monsoonSpread+.18*monsoonEdge);
+        diffuseColor.rgb *= 1.0 - .18 * monsoonWetFilm - .09 * monsoonRunnels;
         // 18 cm of faded paint, offset 70 cm from each 27 m road edge.
         float monsoonRoadEdge = min(vMonsoonRoadUV.x, 1.0-vMonsoonRoadUV.x);
         float monsoonEdgeAA = max(fwidth(monsoonRoadEdge),.00035);
@@ -41,12 +43,12 @@ export function setMonsoonRoadFilm(material:MeshStandardMaterial, active:boolean
       `)
       .replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
-        roughnessFactor = mix(roughnessFactor,.19,monsoonWetFilm*.82);
+        roughnessFactor = mix(roughnessFactor,.23,monsoonWetFilm*.58 + monsoonRunnels*.24);
       `)
       .replace('#include <emissivemap_fragment>',`
         #include <emissivemap_fragment>
         float monsoonGrazing = 1.0 - clamp(dot(normal, normalize(vViewPosition)),0.0,1.0);
-        totalEmissiveRadiance += vec3(.042,.075,.081) * monsoonWetFilm * monsoonGrazing * monsoonGrazing;
+        totalEmissiveRadiance += vec3(.038,.067,.072) * monsoonWetFilm * (.58 + .42 * monsoonRunnels) * monsoonGrazing * monsoonGrazing;
       `);
   };
   material.needsUpdate=true;
