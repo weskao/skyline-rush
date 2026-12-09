@@ -3,10 +3,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { frostbiteFrame } from './frostbite-race.ts';
 
 type Ground = (x: number, z: number, fallbackY: number) => number;
-type Batch = { positions: number[]; colors: number[]; indices: number[] };
+type Batch = { positions: number[]; colors: number[]; indices: number[]; supports: number };
 type CourseLocalRing = readonly [offset: number, along: number, width: number, depth: number, height: number];
 const facets = ['#83d5f3','#bcecf9','#4b9dcb','#66b4dd','#397ba7'].map(hex => new THREE.Color(hex));
 const cap = new THREE.Color('#e7f4fc');
+const stone = ['#53636f','#768591','#435463','#607584','#374959'].map(hex => new THREE.Color(hex));
 
 /** Baked once: irregular spill curtains, hanging ice spears and grounded talus in the existing terrain batches. */
 export function buildFrostbiteWaterfall(tileMetres: number, ground: Ground) {
@@ -15,11 +16,11 @@ export function buildFrostbiteWaterfall(tileMetres: number, ground: Ground) {
     const anchor = frostbiteFrame(centre);
     const ax = anchor.point.x - anchor.right[0] * 60, az = anchor.point.z - anchor.right[2] * 60;
     const key = Math.floor(ax / tileMetres) + ',' + Math.floor(az / tileMetres);
-    const batch = tiles.get(key) ?? { positions: [], colors: [], indices: [] };
+    const batch = tiles.get(key) ?? { positions: [], colors: [], indices: [], supports: 0 };
     tiles.set(key, batch);
 
     // Each ring is a five-sided asymmetric cut. A negative ring height embeds the footing into terrain.
-    function icemass(metres: number, rings: readonly CourseLocalRing[], style: number): void {
+    function icemass(metres: number, rings: readonly CourseLocalRing[], style: number, palette = facets): void {
       const { point: p, right, forward } = frostbiteFrame(metres);
       const base = batch.positions.length / 3, sides = 5;
       const bed = ground(p.x - right[0] * rings[0][0], p.z - right[2] * rings[0][0], p.y);
@@ -32,7 +33,7 @@ export function buildFrostbiteWaterfall(tileMetres: number, ground: Ground) {
           const z = p.z + right[2] * lateral + forward[2] * length;
           const y = lift < 0 ? ground(x,z,p.y) + lift : bed + lift;
           batch.positions.push(x,y,z);
-          color.copy(facets[(side + style) % facets.length]);
+          color.copy(palette[(side+style)%palette.length]!);
           color.lerp(cap, lift < 0 || row === rings.length - 1 ? .42 : .07);
           color.toArray(batch.colors, batch.colors.length);
         }
@@ -45,6 +46,16 @@ export function buildFrostbiteWaterfall(tileMetres: number, ground: Ground) {
       for (let i = 1; i < sides - 1; i++) batch.indices.push(top,top+i,top+i+1);
     }
 
+    // Two grounded, dark headwalls anchor the top of each blue curtain. Bury
+    // their heels and lean the stepped snowy cap behind the existing ice.
+    for(const i of [1,4]){
+      const s=centre-48+i*13, h=37+18*Math.sin(i*.47+.55)+cluster*5;
+      icemass(s,[
+        [66,0,17,13,-6], [69,1,16,13,h*.33],
+        [72,0,15,12,h*.76], [76,-1,17,13,h+5.6],
+      ],cluster+i,stone);
+      batch.supports++;
+    }
     for (let i = 0; i < 8; i++) {
       const metres = centre - 48 + i * 13, stagger = Math.sin(i * 6.4 + cluster * 3);
       const h = 37 + 18 * Math.sin(i * .47 + .55) + cluster * 5;
@@ -72,6 +83,7 @@ export function buildFrostbiteWaterfall(tileMetres: number, ground: Ground) {
     geo.setAttribute('color', new THREE.Float32BufferAttribute(batch.colors, 3));
     geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(batch.positions.length / 3 * 2), 2));
     geo.setIndex(batch.indices);
+    geo.userData.waterfallSupportCount=batch.supports;
     geo.computeVertexNormals();
     return [key, geo] as const;
   }));
@@ -80,6 +92,7 @@ export function buildFrostbiteWaterfall(tileMetres: number, ground: Ground) {
 export function bakeFrostbiteWaterfall(terrain: THREE.BufferGeometry, detail: THREE.BufferGeometry): THREE.BufferGeometry {
   const combined = mergeGeometries([terrain, detail])!;
   combined.userData.waterfallFirstVertex = terrain.getAttribute('position').count;
+  combined.userData.waterfallSupportCount = detail.userData.waterfallSupportCount;
   terrain.dispose(); detail.dispose();
   return combined;
 }

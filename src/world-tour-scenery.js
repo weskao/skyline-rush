@@ -1,10 +1,17 @@
+import { buildPooledCoastalSeaWall } from './coastal-seawall.ts';
+import { coastalHeadlandTints } from './coastal-windward-headland.ts';
+import { atlasCorridor, boulevardPalm, boulevardTree } from './world-tour-boulevard.js'; import { isTaipeiMarketSlot,taipeiMarketStall } from './taipei-market-stall.ts';
 import { blocksTokyoShortcut } from './tokyo-shortcuts.ts';
 import * as THREE from 'three';
 import { RACE_TRACKS, ROAD_LIMIT } from './game.js';
 import { clashDepth, TOKYO_CLASH_TOLERANCE } from './tokyo-clash.ts';
 import { trackPoint, trackFrame } from './track-paths.ts';
 import { detailModels } from './world-tour-details.js';
-import { terrainHeight, TERRAIN_VISTAS } from './world-tour-terrain-profile.js';
+import { terrainHeight } from './world-tour-terrain-profile.js';
+import { styleAlpineTerrain } from './alpine-granite-terrain.ts';
+import { fitCoastalFoundations } from './coastal-foundations.ts';
+import { alpineChuteScenery, alpineRackScenery, fitAlpineHillside } from './alpine-hillside-structures.ts';
+import { createCosmicDockingRail } from './cosmic-docking-rail.ts';
 export { terrainHeight, TERRAIN_VISTAS, ROAD_CHARACTER } from './world-tour-terrain-profile.js';
 import { isTokyoLandmarkDistrict, isTokyoStationDistrict } from './tokyo-layout.ts';
 import { createTokyoStreets } from './tokyo-streets.ts';
@@ -15,13 +22,14 @@ export { tokyoPropsApart, tokyoPropSlabs, tokyoRunOnShifts, tokyoSpanSlabs } fro
 // Absolute distance anchors: reusing a chunk never restarts an animation or
 // causes the same roadside block to jump back to the camera.
 export const SCENERY_CHUNK_METRES = 120;
-export const SCENERY_KINDS = Object.freeze({
+const RANDOM_SCENERY_KINDS = Object.freeze({
   taipei: ['arcade','shop','scooter','traffic-light','banyan','bus-stop'],
   tokyo: ['night-shop','vending','rail-viaduct','tokyo-lamp','sign-stack','train'],
   alpine: ['pine','rock-cut','rail-track','signal','maintenance-hut','stone-wall'],
   coastal: ['palm','beach-hut','sea-wall','pier','dune-grass','buoy'],
   cosmic: ['satellite','asteroid','habitat','antenna','debris','solar-panel'],
 });
+export const SCENERY_KINDS = Object.freeze({ ...RANDOM_SCENERY_KINDS, taipei: [...RANDOM_SCENERY_KINDS.taipei,'boulevard-palm','market-stall'] });
 const hash = (a, b = 0, c = 0) => {
   let n = (Math.imul(a + 1, 73856093) ^ Math.imul(b + 11, 19349663) ^ Math.imul(c + 7, 83492791)) >>> 0;
   n = Math.imul(n ^ (n >>> 16), 2246822507) >>> 0;
@@ -55,18 +63,10 @@ function settleTokyoProps(items, chunk, endless) {
   });
   return items.map(item => near.find(o => o.raw.distance === item.distance && o.raw.side === item.side).item);
 }
-// Reference-led roadside ribbons; swap existing slots, never add objects or materials.
-/** @type {Record<string, [number,number,number,string[]]>} */
-const ATLAS_CORRIDORS = {
-  taipei:[7200,9250,1,['banyan','banyan','bus-stop','traffic-light']], // open riverside promenade
-  alpine:[3060,4780,-1,['rail-track','rail-track','signal','maintenance-hut']], // separate rack railway
-  coastal:[4700,6450,1,['sea-wall','sea-wall','dune-grass']], // exposed seawall; remove huts on the sea side
-  cosmic:[8520,9900,1,['habitat','antenna','solar-panel','solar-panel','solar-panel','solar-panel']], // service infrastructure toward docking
-};
 function rawSceneryPlan(trackId, chunk, low, endless) {
   if (!SCENERY_KINDS[trackId]) throw Error('Unknown World Tour scenery: ' + trackId);
-  const kinds = SCENERY_KINDS[trackId], length = RACE_TRACKS[trackId].length;
-  const [from,to,kerb,species] = ATLAS_CORRIDORS[trackId] ?? [0,0,0,[]];
+  const kinds = RANDOM_SCENERY_KINDS[trackId], length = RACE_TRACKS[trackId].length;
+  const [from,to,kerb,species] = atlasCorridor(trackId);
   const items = [];
   for (const side of [-1, 1]) for (let i = 0; i < (low ? 2 : 4); i++) {
     const seed = chunk * 17 + i + (side === 1 ? 6 : 0);
@@ -88,17 +88,15 @@ function rawSceneryPlan(trackId, chunk, low, endless) {
     const original = clearOfRoad({ distance, side, kind:type, slot:i,
       offset:offsetBase + Math.round(hash(seed,91)*offsetSpan) + stationSetback,
       size: .82 + hash(seed,44)*.46 }, landmarkTrain ? 17 : ROAD_CLEARANCE);
-    // The chute follows the uphill slope without closing off the left-side peak.
-    // Replace one existing slot per chunk; alternate between terrain rings so
-    // the fence follows the lower scree and then steps back uphill.
-    if(trackId==='alpine' && distance>=5800 && distance<=7880 && i===0 &&
-        side===(chunk*SCENERY_CHUNK_METRES<TERRAIN_VISTAS.alpine[0].to?1:-1) && !isSolidProp(original)){
-      items.push(clearOfRoad({...original,kind:'snowbreak',offset:chunk%3===1?39:23},PROP_REACH+1));
-      continue;
-    }
+    const snowbreak = trackId==='alpine' && alpineChuteScenery(original,chunk,SCENERY_CHUNK_METRES,isSolidProp);
+    if(snowbreak){items.push(clearOfRoad(snowbreak,PROP_REACH+1));continue;}
+    const palm = boulevardTree(original,trackId,chunk,isSolidProp), market = isTaipeiMarketSlot(trackId,original,isSolidProp);
+    if(palm||market){items.push(clearOfRoad(palm??{...original,kind:'market-stall'},PROP_REACH+2));continue;}
     const blend = Math.min(1, (distance - from) / 90, (to - distance) / 90);
     const refined = side === kerb && i < 2 && hash(seed,62) < blend && !isSolidProp(original);
     const kind = refined ? species[Math.floor(hash(seed,74)*species.length)] : type;
+    const rackProp = trackId==='alpine' && alpineRackScenery(original,kind,isSolidProp);
+    if(rackProp){items.push(clearOfRoad(rackProp,PROP_REACH+1));continue;}
     // Replace alternate docking solar stations with recessed utility ports.
     // Keep the same cheap static box/material batches and leave the other side open.
     if(trackId==='cosmic' && refined && kind==='solar-panel' && i===0 && chunk%2===1){
@@ -153,11 +151,11 @@ const GEO = {
 };
 export function createSceneryKit() {
   const materials = new Map(), tempMatrix = new THREE.Matrix4();
-  function material(hex, glow = false) {
-    const key = hex + (glow ? '-edge' : '');
+  function material(hex, glow = false, vertexColors = false) {
+    const key = hex + (glow ? '-edge' : vertexColors ? '-vertex-colors' : '');
     if (!materials.has(key)) materials.set(key, glow
       ? new THREE.MeshBasicMaterial({color:hex,toneMapped:true})
-      : new THREE.MeshStandardMaterial({color:hex,roughness:.89,metalness:.035,flatShading:true}));
+      : new THREE.MeshStandardMaterial({color:hex,roughness:.89,metalness:.035,flatShading:true,vertexColors}));
     return materials.get(key);
   }
   const add=(g,geo,color,x,y,z,w,h,d,glow=false)=>{
@@ -165,6 +163,8 @@ export function createSceneryKit() {
     mesh.position.set(x,y,z);mesh.scale.set(w,h,d);g.add(mesh);return mesh;
   };
   const B=(g,c,x,y,z,w,h,d)=>add(g,'box',c,x,y,z,w,h,d);
+  /** @type {THREE.Group | undefined} */
+  let coastalSeaWall;
   const R=(g,c,x,y,z,r,h)=>add(g,'rod',c,x,y,z,r,h,r);
   const S=(g,c,x,y,z,r)=>add(g,'orb',c,x,y,z,r,r,r);
   const P=(g,c,x,y,z,r,h)=>add(g,'roof',c,x,y,z,r,h,r);
@@ -269,6 +269,7 @@ export function createSceneryKit() {
     'stone-wall'(g){B(g,'#6e746e',0,5,0,18,10,4);for(let y=1;y<=9;y+=2)for(let x=-7;x<=7;x+=4)
       B(g,'#969b8e',x+(y%3),y,2.2,3.4,.28,.3);
     },
+    'boulevard-palm':g=>g.add(boulevardPalm(material('#ffffff',false,true))), 'market-stall':g=>g.add(taipeiMarketStall(material('#fff4e8',false,true))),
     palm(g){R(g,'#81705a',0,6,0,.7,12);for(let i=0;i<5;i++){
       const angle=i*2*Math.PI/5;
       const leaf= B(g,'#507b63',Math.cos(angle)*3,12,Math.sin(angle)*3,7,.35,1.9);
@@ -278,9 +279,9 @@ export function createSceneryKit() {
       for(const x of [-4,4])B(g,'#5e827e',x,4,7,3.5,4,.25);
       for(let i=-2;i<=2;i++)B(g,i%2?'#a15f55':'#ead5ac',i*3,8.5,8.5,3,.4,4);
     },
-    'sea-wall'(g){B(g,'#9d9885',0,2,0,4,4,25);
-      for(let z=-9;z<=9;z+=6)B(g,'#c4c0ad',0,4.5,z,4.2,1.6,3);
-      B(g,'#7f8d89',0,4.9,0,1.3,.5,25);
+    'sea-wall'(g){
+      if(!coastalSeaWall){coastalSeaWall=new THREE.Group();buildPooledCoastalSeaWall(coastalSeaWall,B);}
+      for(const part of coastalSeaWall.children)g.add(part.clone());
     },
     pier(g){for(const x of [-8,0,8])for(const z of [-8,8])R(g,'#877860',x,4,z,.6,8);
       B(g,'#a49779',0,8,0,23,1.2,23);
@@ -334,13 +335,8 @@ export function createSceneryKit() {
       p.y+f.right[1]*lateral+f.up[1]*rise,
       p.z+f.right[2]*lateral+f.up[2]*rise);
     group.quaternion.setFromRotationMatrix(basis);
-    if(trackId==='alpine'&&group.name==='snowbreak'){
-      const reach=8*group.scale.x, side=Math.sign(lateral), offset=Math.abs(lateral);
-      const grade=(terrainHeight(trackId,distance+reach,side,offset)
-        -terrainHeight(trackId,distance-reach,side,offset))/(2*reach);
-      // Model +Z is backwards in the road frame; tilt the posts with the grade.
-      group.rotateX(Math.atan(grade));
-    }
+    if(trackId==='alpine')fitAlpineHillside(group,distance,lateral,rise);
+    else if(trackId==='coastal')fitCoastalFoundations(group,distance,lateral,rise);
     return group;
   }
   function build(trackId,kind,size=1) {
@@ -349,10 +345,11 @@ export function createSceneryKit() {
     props[kind](g);g.scale.setScalar(size);
     return g;
   }
-  // Continuous sculpted rock / coast ribbons with *absolute* distance-based
-  // noise. Adjacent 120m sections share the same endpoint and do not pop.
+  // Absolute distance noise keeps sculpted terrain continuous across chunks.
   /** @param {import('./tokyo-streets.ts').TokyoStreetQuality | null} [streets] */
   function terrain(trackId,chunk,low=false,endless=false,streets=null){
+    if(trackId==='cosmic')return createCosmicDockingRail(chunk*SCENERY_CHUNK_METRES,
+      endless?(chunk+1)*SCENERY_CHUNK_METRES:Math.min((chunk+1)*SCENERY_CHUNK_METRES,RACE_TRACKS.cosmic.length),low,material('#fafbff'));
     if(!['alpine','coastal','tokyo'].includes(trackId))return null;
     const length=RACE_TRACKS[trackId].length, root=new THREE.Group();
     root.name='terrain:'+trackId+':'+chunk;
@@ -382,6 +379,9 @@ export function createSceneryKit() {
         }
       }
       const geometry=new THREE.BufferGeometry();
+      geometry.userData.baseTerrainVertices=vertices.length/3;
+      if(trackId==='alpine')geometry.setAttribute('color',styleAlpineTerrain(vertices,index,start,end,side,low));
+      if(trackId==='coastal')geometry.setAttribute('color',coastalHeadlandTints(start,end,side,strips+1));
       geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
       geometry.setIndex(index);
       geometry.computeVertexNormals();
@@ -389,7 +389,7 @@ export function createSceneryKit() {
         ? (side===1?'#4c5b50':'#5c685c')
         : (side===1?'#72818a':'#82937e')));
       surface.name=trackId+' sculpted '+(side===1?'right':'left')+' terrain';
-      surface.material.side=THREE.DoubleSide;
+      Object.assign(surface.material,{side:THREE.DoubleSide,vertexColors:trackId==='alpine'||trackId==='coastal'});
       surface.userData.ownGeometry=true;
       root.add(surface);
     }

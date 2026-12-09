@@ -17,6 +17,9 @@ import { createNitroSparks } from './nitro-sparks.ts';
 import { createParticlePool } from './effects-particle-pool.js';
 import { blue, bonusStyles, gas, gold, mist, orange, pickupColors, purple, ringColors } from './effects-palette.ts';
 
+// These finite routes have a verified near-camera pickup absorption occlusion.
+const CHASE_CLEAR_PICKUPS = new Set(['canyon','aurora','alpine','cosmic','coastal']);
+
 const COUNT = 480, flatShadow = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
 export const RING_POOL_CAPACITY = 48; // densest 900 m view of one colour: 18 with trains and rows (tests/ring-rows.test.js)
 
@@ -138,7 +141,7 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
       const enabled = options.enabled !== false;
       const active = enabled && !preview && race.phase === 'racing' && dt > 0;
       const lowQuality = options.quality === 'low';
-      const pickupFrame = { distance, center, roadCenter, worldPoint: options.worldPoint, worldFrame: options.worldFrame, enabled, reducedMotion, car, pose: vehicles?.[0], roadNormal: roadNormal.set(0, 0, 1).applyQuaternion(roadShadow?.quaternion ?? flatShadow) };
+      const pickupFrame = { distance, center, roadCenter, worldPoint: options.worldPoint, worldFrame: options.worldFrame, enabled, reducedMotion, clearChaseView: !race.endless && CHASE_CLEAR_PICKUPS.has(race.trackId), car, pose: vehicles?.[0], roadNormal: roadNormal.set(0, 0, 1).applyQuaternion(roadShadow?.quaternion ?? flatShadow) };
       points.visible = enabled;
       if (skids) skids.mesh.visible = enabled;
       let beam = 0;

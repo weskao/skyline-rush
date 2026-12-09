@@ -290,7 +290,10 @@ export function createPickupCollectVfx(scene, player, camera) {
       const q = age / span, pull = q * q * (2.3 - 1.3 * q);
       marker.position.lerp(target, pull);
       marker.position.y += Math.sin(Math.PI * pull) * .22;
-      marker.scale.multiplyScalar(Math.max(.04, 1 - pull * .98));
+      // The visual-only model crosses these chase cameras as it follows
+      // the car. Shrink it sooner without changing the approach cue or path.
+      const size = frame.clearChaseView ? (1 - q) ** 4 : 1 - pull * .98;
+      marker.scale.multiplyScalar(Math.max(.04, size));
       marker.rotation.y += q * q * (tier === 'overcharge' ? 6.2 : 4.5);
       marker.updateMatrix();
       pool.add(tier, marker.matrix);

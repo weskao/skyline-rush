@@ -16,3 +16,13 @@ Rebuild from the repository root with Blender 4.3.2. The final argument is an op
 ```sh
 blender -b -t 2 --python assets-src/track-atlas-coastal/build.py -- /tmp/atlas-coastal.png
 ```
+
+## Seawall cap joints and outlets
+`coastal-runtime-seawall.blend` includes 24 deployed sea-side wall units in
+the 4.700–6.650 km sector. The cap joints and recessed openings are native
+geometry. The 528 editable blocks use one linked unit mesh; the existing
+material palette and landscaped footings remain in the race.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-coastal/build-runtime-seawall.py
+```

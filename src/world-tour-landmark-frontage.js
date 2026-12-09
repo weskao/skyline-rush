@@ -25,7 +25,7 @@ export function blocksLandmark(id,l,item,endlessActive=false){
 
 // Keep a Taipei shelter alongside a sidewalk, and test actual world bounds:
 // the generic metre thresholds can miss the ends of an angled shop frontage.
-export function relocateTempleShelter(item, placed, blocks) {
+export function relocateTaipeiShelter(item, placed, blocks) {
   const kit=createSceneryKit();
   try {
     const worldBox=i=>new Box3().setFromObject(kit.place(kit.build('taipei',i.kind,i.size),

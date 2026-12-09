@@ -35,7 +35,21 @@ const waterfall = `
   float alpha = fade * (.26 + .21 * threads + .18 * foam + .15 * foot) * smoothstep(0., .035, h);
 `;
 
-function makeFlow(tint: string, water: boolean): ShaderMaterial {
+const cascadeWater = `
+  float u = vFlow.x, h = vFlow.y;
+  // Streamlets travel down the face independently instead of making a
+  // repeating horizontal grid when viewed from the racing camera.
+  float phase = h * 23. + flowTime * 3.9;
+  float strand = .5 + .5 * sin(u * 37. + .7 * sin(u * 83. + h * 3.2) + .33 * sin(phase * .52));
+  float foam = .5 + .5 * sin(phase + 4. * sin(u * 11. + h * 2.1) + 1.6 * sin(u * 27.));
+  float density = smoothstep(0., .16, u) * smoothstep(0., .16, 1. - u);
+  float mist = 1. - smoothstep(.035, .24, h);
+  float shine = .28 + .34 * strand + .19 * foam + .16 * mist;
+  vec3 color = mix(tint, vec3(.97, .99, 1.), shine);
+  float alpha = density * (.18 + .20 * strand + .09 * foam + .17 * mist) * smoothstep(0., .10, h);
+`;
+
+function makeFlow(tint: string, water: boolean, fragment = water ? waterfall : flame): ShaderMaterial {
   return new ShaderMaterial({
     uniforms: UniformsUtils.merge([UniformsLib.fog, { flowTime: { value: 0 }, tint: { value: new Color(tint) } }]),
     fog: true, transparent: true, depthTest: true, depthWrite: false,
@@ -47,7 +61,7 @@ function makeFlow(tint: string, water: boolean): ShaderMaterial {
       varying vec2 vFlow;
       #include <fog_pars_fragment>
       void main() {
-        ${water ? waterfall : flame}
+        ${fragment}
         gl_FragColor = vec4(color, alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -58,7 +72,8 @@ function makeFlow(tint: string, water: boolean): ShaderMaterial {
 }
 
 export const createScenicFlame = (): ShaderMaterial => makeFlow('#ff6825', false);
-export const createScenicWaterfall = (tint: string): ShaderMaterial => makeFlow(tint, true);
+export const createScenicWaterfall = (tint: string, mode: 'sheet' | 'cascade' = 'sheet'): ShaderMaterial =>
+  makeFlow(tint, true, mode === 'cascade' ? cascadeWater : waterfall);
 export function updateScenicFlow(material: ShaderMaterial, seconds: number, reducedMotion: boolean): void {
   material.uniforms.flowTime.value = reducedMotion || !Number.isFinite(seconds) ? 0 : seconds;
 }

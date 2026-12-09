@@ -700,3 +700,31 @@ test('a can never emits road debris at cruising or sprint speed, even alongside 
     }
   } finally { delete globalThis.devicePixelRatio; }
 });
+
+test('verified finite tracks shrink the collected model below a sixth of its usual size through the chase sightline',()=>{
+  globalThis.devicePixelRatio=1;
+  try{
+    const sample=(track,endless=false)=>{
+      const scene=new THREE.Scene(), pose=new THREE.Object3D();
+      scene.add(pose);
+      const effects=createEffects(scene,()=>0), race=createRace(track);
+      race.phase='racing';race.endless=endless;race.rings=[];race.player.distance=20;
+      race.pickups=[{tier:'can',distance:16,x:0,altitude:0}];
+      const tick=dt=>effects.update(race,dt,0,false,false,[pose]);
+      tick(.01);
+      Object.assign(race.pickups[0],{taken:true,downUntil:3});
+      tick(.083);
+      const [model]=drawnMarkers(scene.getObjectByName('Nitro pickups'));
+      effects.dispose();
+      return model;
+    };
+    const coast=sample('coast'), canyon=sample('canyon'), aurora=sample('aurora'), endless=sample('canyon',true);
+    assert.ok(canyon.scale.x>0&&canyon.scale.x<=coast.scale.x / 6);
+    assert.deepEqual(canyon.position.toArray(),coast.position.toArray(),'absorbing path unchanged');
+    assert.equal(aurora.scale.x,canyon.scale.x,'Aurora uses the same sightline protection');
+    assert.equal(sample('alpine').scale.x,canyon.scale.x,'Alpine uses the same sightline protection');
+    assert.equal(sample('cosmic').scale.x,canyon.scale.x,'Cosmic uses the same sightline protection');
+    assert.equal(sample('coastal').scale.x,canyon.scale.x,'Coastal Horizon uses the same sightline protection without changing Coast');
+    assert.equal(endless.scale.x,coast.scale.x,'legacy Canyon Endless behavior unchanged');
+  }finally{delete globalThis.devicePixelRatio;}
+});

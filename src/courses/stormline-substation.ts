@@ -4,6 +4,7 @@ import type { RoadSampler } from './stormline-scenery.ts';
 const CITY_FLOOR = -.25; // same vertical datum as the measured race scene's ground mesh
 const FIRST = 132, SPACING = 270, HALF_YARD = 46;
 const STEEL = 0x6b828f, EDGE = 0x9caab6, FOOT = 0x606878, DARK = 0x253846, AMBER = 0xb38949;
+const CABLE = 0x394653, PORCELAIN = 0xb6c6c0, BRONZE = 0xbea66f;
 type Point = readonly [x: number, y: number, z: number];
 type Part = { matrix: THREE.Matrix4; color: number };
 
@@ -33,6 +34,20 @@ export function stormlineSubstationParts(edgeId: string, cells: readonly number[
         new THREE.Vector3(gauge,span.length(),gauge)), color });
     };
 
+    const sagSpan = (a: Point, b: Point, drop: number, count: number, width: number) => {
+      const atFraction = (t: number): Point => [
+        a[0] + (b[0] - a[0]) * t,
+        a[1] + (b[1] - a[1]) * t - 4 * drop * t * (1 - t),
+        a[2] + (b[2] - a[2]) * t,
+      ];
+      let start = a;
+      for (let i = 1; i <= count; i++) {
+        const end = atFraction(i / count);
+        beam(start, end, width, CABLE, true);
+        start = end;
+      }
+    };
+
     // Road-facing perimeter has real openings, never a transparent card. Return fences taper into the yards.
     for (const z of [-24,-16,-8,0,8,16,24]) {
       box([5,.17,z],[.62,.35,.73],FOOT);
@@ -52,13 +67,15 @@ export function stormlineSubstationParts(edgeId: string, cells: readonly number[
       box([-2,.22,z],[5.7,.44,9.6],FOOT);
       box([-2,2.65,z],[4.8,4.45,7.8],DARK);
       for (let k = -3; k <= 3; k++) box([.6,2.45,z+k*.9],[.52,3.48,.29],STEEL,k % 2 === 0);
-      box([.75,4.2,z],[.3,.35,1.65],AMBER);
+      box([.75,4.2,z],[.30,.44,1.65],AMBER);
+      for(const end of [-.92,.92]) box([.74,4.2,z+end],[.35,.54,.18],STEEL,true);
       for (const column of [-2.2,2.2]) {
         box([-3,5.8,z+column],[.29,2.4,.29],EDGE);
         for (let i = 0; i < 5; i++) {
           const width = .98-i*.11;
-          box([-3,5.1+i*.32,z+column],[width,.16,width],DARK,i >= 3);
+          box([-3,5.1+i*.32,z+column],[width,.16,width],i%2===0?PORCELAIN:EDGE,i >= 3);
         }
+        box([-3,6.98,z+column],[.48,.22,.48],BRONZE,true);
       }
     }
 
@@ -79,6 +96,9 @@ export function stormlineSubstationParts(edgeId: string, cells: readonly number[
       beam([-8,y,-14.6],[-8,y,14.6],.5);
       beam([-8,y-3,-13.8],[-8,y,13.8],.27,STEEL,true);
     }
+    // Cable chords share the opaque yard batch and are omitted with other low-detail yard trim.
+    for (const x of [-10.4,-8.5,-6.6]) sagSpan([x,34.5,-14.62],[x,34.5,14.62],4.5,6,.16);
+    for (const offset of [-2.2,2.2]) sagSpan([-3,6.85,-14+offset],[-3,6.85,11+offset],1.65,8,.13);
   }
   return { primary, detail };
 }

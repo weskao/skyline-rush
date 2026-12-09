@@ -24,3 +24,14 @@ blender -b -t 2 --python-exit-code 1 --python assets-src/track-atlas-monsoon-rui
 
 The exporter writes the playable GLB and editable `.blend`. All geometry and
 palette colors are procedural and original; the concept art is not sampled as a texture.
+
+## Runtime waterfall gorge
+`monsoon-runtime-waterfall-gorge.blend` mirrors the opaque basalt backing,
+three ledge lips, three basins, and three water sheets at 6.740 km. The sheets
+retain their UVs and use static preview water in Blender; the game retains its
+existing time-based cascade shader and reduced-motion handling. Four matched
+game frames had unchanged draws and +258 triangles in the existing terrain.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-waterfall-gorge.py
+```
