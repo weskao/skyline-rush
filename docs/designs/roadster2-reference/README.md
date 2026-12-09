@@ -22,3 +22,7 @@ OEM CAD, not shipped in the bundle, not for runtime use. Spec:
 | `13-rear-flight-thrusters` | Thruster fire / flight rear views |
 | `10-flight-underside-lowres` | Flight attitude (low resolution) |
 | `12-suspension-weight-control` | Marketing screenshot, not a dimensional input |
+
+## 建模圖板
+
+[車身四視圖、3/4 視圖、軸距對齊圖與 8 道外殼剖面](modeling-plates/README.md)
