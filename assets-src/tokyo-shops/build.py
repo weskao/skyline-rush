@@ -211,7 +211,7 @@ def build():
     for kind in (*PIECES, *("shop_detail_" + name for name in MODELS)):
         for medium in (False, True):
             name = kind + ("_lod1" if medium else "")
-            piece = Piece(name + "_mesh", (structure, glow))
+            piece = Piece(name + "_mesh", (structure, glow), cull=kind not in PIECES)
             if kind in PIECES:
                 shop(piece, kind, medium=medium, font=font)
                 limit = 148 if medium else 520

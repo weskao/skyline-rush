@@ -108,8 +108,37 @@ if (baseline) {
       });
       return result;
     };
-    for (const shop of original.children) {
+    for (const shop of original.children.filter(root => TOKYO_SHOP_PIECES.includes(root.name.replace(/_lod1$/, '')))) {
       assert.deepEqual(pieces(scene.getObjectByName(shop.name)), pieces(shop), shop.name);
     }
   });
 }
+
+test('street furniture distinguishes the convenience store, pharmacy and coffeehouse in both LODs', () => {
+  for (const suffix of ['', '_lod1']) {
+    for (const [kind, x, y, near] of [
+      ['konbini', 2.69, .73, 3.0],
+      ['pharmacy', -2.52, 1.64, 2.83],
+      ['kissaten', .40, .70, 2.70],
+    ]) {
+      const storefront = scene.getObjectByName('shop_detail_' + kind + suffix);
+      const hit = sightline(storefront, [x, y, 6], [x, y, 0]);
+      assert.ok(hit && hit.z > near, `${storefront.name}: facade feature at ${hit?.toArray()}`);
+      const entry = sightline(storefront, [.71, 1.67, 6], [.71, 1.67, 0]);
+      assert.ok(entry && entry.z < 2.38, `${storefront.name}: blocked view into the shop`);
+    }
+  }
+});
+
+test('traditional shop LODs retain the fruit stand, exterior book rack and upper stair canopy', () => {
+  for (const suffix of ['', '_lod1']) {
+    for (const [kind, x, y] of [['greengrocer', 1.10, .76], ['bookshop', 1.95, .63]]) {
+      const storefront = scene.getObjectByName('shop_detail_' + kind + suffix);
+      const hit = sightline(storefront, [x, y, 6], [x, y, 0]);
+      assert.ok(hit && hit.z > 2.96, `${storefront.name}: street display at ${hit?.toArray()}`);
+    }
+    const bakery = scene.getObjectByName('shop_detail_bakery' + suffix);
+    const canopy = sightline(bakery, [6, 8.06, 2.39], [0, 8.06, 2.39]);
+    assert.ok(canopy && canopy.x > 3.80, `${bakery.name}: upper stair cover at ${canopy?.toArray()}`);
+  }
+});

@@ -47,6 +47,7 @@
 - [x] Three.js 過渡模型：六種獨立可辨識店型，兩區共 23/62 原有 High/Ultra 地塊；Medium 兩區 3+11 款實例，Low/缺 GLB fallback 保留。沿用兩個合併材質批次及既有串流，不增遊戲紋理或逐窗動態光。RED → GREEN、現有模型與道路淨距回歸，見 [實作及測量](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street-variation/threejs-implementation.md)。
 - [x] 在同一 Blender master 完成六款店面及 Medium 簡化模型。正式 GLB 接入既有商店串流，保留 Low／缺檔替代路徑。兩區仍是 23 個變體與 62 個合法 High／Ultra 地塊，未擴大道路或高架結構。
 - [x] 解碼正式 GLB 驗證兩個 LOD 的原地塊姿態、道路／人行道／高架淨距、共用幾何、兩材質批次與釋放。Chrome 實測兩區追車、行進與店面近景，以及桌面 High、手機直橫向模擬、Daylight 和 Low／缺檔情境。[截圖和成本對照](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street-variation/README.md#blender-店面與遊戲驗證)。
+- [x] 依六張原始細部圖精修門窗、招牌、遮棚、店內外陳列、植栽與樓梯平台，重建 Blender 與正式雙 LOD GLB（289,004 B、20,486 三角面）。使用舊 GLB 重現構造驗證失敗，最終版焦點回歸 32/32、正式建置通過。Chrome 商店街套件 8/8 及六店標註圖取自門把最後修整之前的版本。
 - [ ] 以實體手機跑完整賽道，取得長時間幀穩定、GPU 計時與熱效能。另保留該提交的完整 CI 結果與美術驗收。
 
 ## 東京夜行 · 受撞車輛不穿模（2026-12-09）

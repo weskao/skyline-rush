@@ -1,7 +1,8 @@
 """Six metre-scale Tokyo storefronts. Blender front −Y becomes glTF front +Z."""
 
 from math import cos, pi, sin
-from random import Random
+
+from shopfront_traditional import bakery_display, bakery_landings, bookshop_front, produce, traditional_awning
 
 
 FRAME = "272a2c"
@@ -43,7 +44,12 @@ def cabinet(piece, x, y, width, height, medium, *, cooler=False, books=False):
         if medium:
             face(piece, x, y - .21, z, width, .075, frame)
         else:
-            piece.box((x, y, z), (width, .42, .07), frame)
+            # The cabinet sides and back already enclose the ends of this shelf.
+            l, r = x - width / 2, x + width / 2
+            f, b = y - .21, y + .21
+            vertices = [(u, v, z + h) for h in (-.035, .035)
+                        for u, v in ((l, f), (r, f), (r, b), (l, b))]
+            piece.add(vertices, [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4)], frame)
         cell = width / columns
         for col in range(columns):
             h = .17 + .035 * ((col + 2 * row) % 4)
@@ -57,7 +63,7 @@ def cabinet(piece, x, y, width, height, medium, *, cooler=False, books=False):
             piece.box((x + edge * (width - .07) / 2, y, .17 + height / 2), (.07, .42, height), frame)
 
 
-def opening(piece, x, y, low, width, high, medium, *, tint=None, timber=False, door=False):
+def opening(piece, x, y, low, width, high, medium, *, tint=None, timber=False, door=False, furnished=False):
     frame = WOOD if timber else FRAME
     height = high - low
     if medium:
@@ -71,7 +77,11 @@ def opening(piece, x, y, low, width, high, medium, *, tint=None, timber=False, d
         for z in (low, high):
             piece.box((x, y, z), (width, .22, .09), frame)
     if tint:
-        face(piece, x, y + .24, (low + high) / 2, width, height, tint, 1)
+        if furnished:
+            for col, shade in enumerate((tint, "bd905f", "826952", "aa7e55")):
+                face(piece, x + (col - 1.5) * width / 4, y + .24, (low + high) / 2, width / 4, height, shade, 1)
+        else:
+            face(piece, x, y + .24, (low + high) / 2, width, height, tint, 1)
         piece.box((x, y - .055, low - .03), (width + .24, .34, .095), frame)
         for col in (-1, 0, 1):
             face(piece, x + col * width / 4, y - .116, (low + high) / 2, .045, height, frame)
@@ -80,9 +90,22 @@ def opening(piece, x, y, low, width, high, medium, *, tint=None, timber=False, d
             for row in range(8 if not timber else 2):
                 face(piece, x + width * .21, y + .1, high - (row + 1) * height * .09,
                      width * .49, .032, "624c3e")
-            face(piece, x - width * .28, y + .15, low + height * .22, width * .19, height * .34, "865e40")
+            if furnished:
+                for edge in (-1, 1):
+                    curtain_x = x + edge * width * .45
+                    curtain = [(curtain_x + edge * width * u, y + v, low + z * height)
+                               for u, v, z in ((-.06, .13, 0), (.05, .13, 0), (.05, .14, 1), (-.035, .14, 1))]
+                    piece.add(curtain, [(0, 1, 2, 3) if edge == 1 else (3, 2, 1, 0)], "927761")
+                for offset in (-.31, .31):
+                    planter = x + width * offset
+                    face(piece, planter, y + .098, low + .10, .19, .14, "765343")
+                    leaves = [(planter - .17, y + .10, low + .34), (planter, y + .10, low + .15),
+                              (planter + .17, y + .10, low + .31), (planter + .03, y + .10, low + .40)]
+                    piece.add(leaves, [(0, 1, 2, 3)], "75805a")
+            else:
+                face(piece, x - width * .28, y + .15, low + height * .22, width * .19, height * .34, "865e40")
     if door:
-        piece.box((x, y, low + height * .29), (.052, .29, .25), "a28459")
+        piece.box((x + width / 2 - .028, y - .123, low + height * .42), (.052, .104, .25), "a28459")
         if timber:
             piece.box((x, y, low + .31), (width, .17, .59), frame)
             face(piece, x, y - .09, low + .31, width * .72, .37, "684631")
@@ -124,7 +147,7 @@ def arched_windows(piece, width, bottom, wall, medium):
     for x in (-width * .23, width * .23):
         radius, spring = .84, bottom + 1.12
         segments = 6 if medium else 10
-        opening(piece, x, FACADE - .05, bottom, 2 * radius, spring, medium, tint=WARM, timber=True)
+        opening(piece, x, FACADE - .05, bottom, 2 * radius, spring, medium, tint=WARM, timber=True, furnished=True)
         angles = [i * pi / segments for i in range(segments + 1)]
         for i, (a, b) in enumerate(zip(angles, angles[1:])):
             outer_z = spring + radius + .22
@@ -147,18 +170,24 @@ def arched_windows(piece, width, bottom, wall, medium):
 def roof(piece, width, h, pitched, medium):
     left, right = -width / 2 - .16, width / 2 + .16
     if pitched:
-        section = [(-2.58, h), (2.70, h), (2.70, h + .08), (.06, h + .78), (-2.58, h + .08)]
+        section = [(-2.58, h - .04), (2.70, h - .04), (2.70, h + .05), (.06, h + .75), (-2.58, h + .05)]
         piece.extrude(section, left, right, ROOF, axis="x")
         piece.box((0, .06, h + .81), (right - left, .19, .145), "384b60")
-        if not medium:
-            for side in (-1, 1):
-                for row in range(4):
-                    dy = (row + .5) * .64
-                    y, z = .06 + side * dy, h + .81 - dy * .266
-                    piece.box((0, y, z), (right - left, .142, .078), "40536b")
-                for i in range(int(width / .27)):
-                    x = left + .25 + i * .27
-                    piece.beam((x, .06, h + .81), (x, .06 + side * 2.57, h + .124), .105, ROOF, caps=False)
+        if medium:
+            return
+        # Fold the roof skin itself into the raised ribs, with no hidden beam undersides.
+        columns = round(width / .34)
+        rib = (right - left) / columns
+        for edge in (-2.58, 2.70):
+            for i in range(columns):
+                x = left + i * rib
+                v = [(x + u * rib, y, z + crest) for y, z in ((edge, h + .102), (.06, h + .802))
+                     for u, crest in ((0, 0), (.29, .063), (1, 0))]
+                v += [(x, edge, h + .04), (x + rib, edge, h + .04)]
+                polygons = [(0, 1, 4, 3), (1, 2, 5, 4), (6, 7, 2, 1, 0)]
+                if edge > 0:
+                    polygons = [polygon[::-1] for polygon in polygons]
+                piece.add(v, polygons, ("36495e", "405369", "3c4b60")[i % 3])
     else:
         piece.box((0, .12, h), (width + .13, 5.15, .17), ROOF)
         for y in (-2.39, 2.59):
@@ -171,12 +200,38 @@ def roof(piece, width, h, pitched, medium):
                 face(piece, -width * .24, .506, h + .15 + i * .051, .89, .025, FRAME)
 
 
-def utilities(piece, width, h, wall, kind, medium):
+def side_panel(piece, side, x, y, z, width, height, color, light=0):
+    vertices = [(x, y - width / 2, z - height / 2), (x, y + width / 2, z - height / 2),
+                (x, y + width / 2, z + height / 2), (x, y - width / 2, z + height / 2)]
+    piece.add(vertices, [(0, 1, 2, 3) if side == 1 else (3, 2, 1, 0)], color, light)
+
+
+def side_wall(piece, side, width, h, wall, recessed, medium):
+    x = side * (width / 2 - .11)
+    if not recessed:
+        piece.box((x, .10, (h + .17) / 2), (.22, 4.92, h - .17), wall)
+        return
+    low, high = 3.87, 4.57
+    for y0, y1, z0, z1 in ((-2.36, 2.56, .17, low), (-2.36, 2.56, high, h),
+                           (-2.36, -.12, low, high), (.97, 2.56, low, high)):
+        if medium:
+            side_panel(piece, side, x + side * .11, (y0 + y1) / 2, (z0 + z1) / 2, y1 - y0, z1 - z0, wall)
+        else:
+            piece.box((x, (y0 + y1) / 2, (z0 + z1) / 2), (.22, y1 - y0, z1 - z0), wall)
+    side_panel(piece, side, x, .425, 4.22, 1.09, .70, FRAME)
+    side_panel(piece, side, x + side * .039, .425, 4.22, .91, .55, "bb936a", 1)
+    piece.box((x + side * .076, .425, 4.22), (.076, .052, .62), FRAME, caps=False)
+    piece.box((x + side * .082, .425, low + .023), (.21, 1.19, .084), METAL)
+
+
+def utilities(piece, width, h, wall, kind, medium, recessed):
     x = width / 2 - .15
     piece.cylinder(x, FACADE - .14, .18, .070, h - .06, METAL, sides=6)
-    piece.box((-x, 2.48, 1.12), (1.07, .16, 1.92), FRAME)
-    piece.box((-x + .36, 2.62, 2.22), (.30, .17, .14), WARM, 1)
-    piece.box((x - .44, 2.55, 1.05), (.67, .14, .66), METAL)
+    rear = 2.58
+    piece.box((-x + .42, rear + .029, 1.12), (.98, .075, 1.92), FRAME)
+    piece.box((-x + .73, rear + .086, 1.07), (.080, .053, .095), "927b65")
+    piece.box((-x + .42, rear + .061, 2.22), (.30, .17, .14), WARM, 1)
+    piece.box((x - .44, rear + .03, 1.05), (.67, .14, .66), METAL)
     if medium:
         return
     piece.beam((x, FACADE - .14, h - .1), (x, FACADE + .1, h + .06), .12, METAL)
@@ -198,28 +253,15 @@ def utilities(piece, width, h, wall, kind, medium):
             for a, b in ((-2.36, -.12), (.97, 2.52)) if 3.87 < z < 4.57 else ((-2.36, 2.52),):
                 piece.add([(sx, a, z), (sx, b, z), (sx, b, z + .015), (sx, a, z + .015)],
                           [(0, 1, 2, 3) if side == 1 else (3, 2, 1, 0)], seam)
-        piece.add([(sx, -.11, 3.87), (sx, .96, 3.87), (sx, .96, 4.57), (sx, -.11, 4.57)],
-                  [(0, 1, 2, 3) if side == 1 else (3, 2, 1, 0)], wall)
-        xa = sx + side * .009
-        piece.add([(xa, -.04, 3.94), (xa, .89, 3.94), (xa, .89, 4.5), (xa, -.04, 4.5)],
-                  [(0, 1, 2, 3) if side == 1 else (3, 2, 1, 0)], "916a45", 1)
+        if not recessed:
+            side_panel(piece, side, sx + side * .012, .425, 4.22, .93, .56, "916a45", 1)
 
 
-def awning(piece, width, color, kind, medium):
+def pharmacy_awning(piece, width, color):
     profile = [(-3.28, 2.62), (-2.36, 3.09), (-2.36, 3.17), (-3.28, 2.72)]
     piece.extrude(profile, -width / 2, width / 2, color, axis="x")
     for x in (-width / 2 + .11, width / 2 - .11):
         piece.beam((x, -3.25, 2.61), (x, FACADE, 2.47), .065, METAL)
-    n = 6 if medium else 16 if kind == "bookshop" else 10
-    for i in range(n):
-        x = -width / 2 + (i + .5) * width / n
-        if kind == "greengrocer":
-            v = [(x + width / n * j, -3.288, z) for j, z in
-                 [(-.5, 2.7), (-.5, 2.58), (-.29, 2.53), (0, 2.51), (.29, 2.53), (.5, 2.58), (.5, 2.7)]]
-            piece.add(v, [tuple(range(7))], color)
-        elif not medium:
-            rib = [(-3.276, 2.718), (-2.358, 3.168), (-2.358, 3.193), (-3.276, 2.743)]
-            piece.extrude(rib, x - .019, x + .019, "60717b" if kind == "bookshop" and i % 3 == 1 else color, axis="x", caps=False)
 
 
 def guard(piece, x, y, z, width, medium):
@@ -248,51 +290,62 @@ def stair(piece, edge, medium):
         piece.extrude(steps + [(y1, end - .19), (y0, z0 - .13)], inner, outer, METAL, axis="x")
         landing = y1 + (.30 if y1 > 0 else -.28)
         piece.box(((edge + outer) / 2, landing, end - .055), (outer - edge, .62, .11), METAL)
-        piece.beam((outer, y0, z0 + .68), (outer, y1, end + .68), .058, METAL)
+        start, finish = (outer, y0, z0 + .68), (outer, y1, end + .68)
+        if medium:
+            piece.strap(start, finish, .072, (1, 0, 0), METAL)
+        else:
+            piece.beam(start, finish, .058, METAL)
         posts = 3 if medium else 5
         for i in range(posts):
             t = i / (posts - 1)
             y, z = y0 + t * (y1 - y0), z0 + t * 2.85
-            piece.box((outer, y, z + .34), (.043, .043, .70), METAL, caps=False)
+            if medium:
+                piece.strap((outer, y, z), (outer, y, z + .69), .061, (1, 0, 0), METAL)
+            else:
+                piece.box((outer, y, z + .34), (.043, .043, .70), METAL, caps=False)
         far_end = landing + (.28 if y1 > 0 else -.28)
         piece.box(((edge + outer) / 2, far_end, end + .66), (outer - edge, .06, .065), METAL)
         if not medium:
             piece.box(((edge + outer) / 2, far_end, end + .34), (.043, .043, .68), METAL, caps=False)
-        piece.box((outer, landing, end / 2), (.093, .093, end), METAL)
-        piece.box((edge - .022, landing, end + .93), (.09, .51, 1.82), FRAME)
-        face(piece, edge + .055, landing - .13, end + 1.93, .19, .17, WARM, 1)
-
-
-def produce(piece, x, width, medium):
-    for side in (-1, 1):
-        piece.box((x + side * (width / 2 - .05), -2.63, .42), (.10, .71, .52), WOOD)
-    for z in (.28, .52):
-        piece.box((x, -2.97, z), (width, .074, .13), "866045")
-    piece.box((x, -2.66, .53), (width, .63, .13), "664e3c")
-    rng = Random(41 if x < 0 else 59)
-    for _ in range(5 if medium else 16):
-        u, v = rng.uniform(-.43, .43), rng.uniform(-.22, .23)
-        r = rng.uniform(.06, .105)
-        color = ("aa4c2b", "8b9a41", "d69b3a", "b6aa62")[min(3, int((u + .43) * 4.5))]
-        piece.cylinder(x + width * u, -2.66 + v, .60, r, r * 1.3, color, top=.66 * r, sides=4)
+        if medium:
+            side_panel(piece, 1, outer, landing, end / 2, .11, end, METAL)
+            side_panel(piece, 1, edge + .022, landing, end + .93, .51, 1.82, FRAME)
+        else:
+            piece.box((outer, landing, end / 2), (.093, .093, end), METAL)
+            piece.box((edge - .022, landing, end + .93), (.09, .51, 1.82), FRAME)
+        side_panel(piece, 1, edge + .041, landing, end + 1.83, .18, .11, WARM, 1)
 
 
 def frontage(piece, kind, width, color, medium):
     timber = kind in {"kissaten", "greengrocer", "bookshop", "bakery"}
     front, trim = FACADE - .08, WOOD if timber else FRAME
     inset = width * .38
+    modern = kind in {"konbini", "pharmacy"}
     for x in (-inset, inset):
         opening(piece, x, front, .18, width * .22, 2.48, medium, timber=timber)
         if timber and kind != "greengrocer":
             face(piece, x, front - .054, .42, width * .22, .46, WOOD)
+        if modern:
+            face(piece, x, front + .033, .29, width * .204, .15, "53616a")
+            face(piece, x, front + .033, 1.41, width * .204, .046, "798c9a")
     opening(piece, 0, front + (.18 if kind == "kissaten" else 0), .18, width * .49, 2.48,
-            medium, timber=timber, door=kind != "greengrocer")
+            medium, timber=timber, door=timber and kind != "greengrocer")
     piece.box((0, front, 2.14), (width - .47, .16, .071), trim)
     for x in (-width * .29, 0, width * .29):
         piece.box((x, -1.74, 2.565), (.70, .38, .043), "fff0cb" if not timber else WARM, 1)
         if not medium:
             piece.box((x, -.83, 2.565), (.60, .25, .043), WARM, 1)
     face(piece, 0, -.12, 1.39, width - .39, 2.42, "a6754a" if timber else "c09b76", 1)
+    if modern:
+        # The glass is represented by its frame, kickplates and reflected edge.
+        # An open aperture keeps the store aisle visible without another blend pass.
+        for x in (-.21, .21):
+            piece.box((x, front + .05, 1.25), (.055, .085, 2.10), FRAME, caps=False)
+            piece.box((x, front - .027, 1.14), (.040, .075, .42), "91a0a7")
+        piece.box((0, -1.13, .186), (width - .95, 2.39, .052), "b58e64")
+        if not medium:
+            for x in (-width * .20, width * .20):
+                face(piece, x, -1.12, 2.28, .68, .051, "cbb298", 1)
     if kind == "greengrocer":
         for x in (-width * .27, width * .27):
             produce(piece, x, width * .32, medium)
@@ -304,44 +357,65 @@ def frontage(piece, kind, width, color, medium):
         for x in (-1.8, -1.12, -.45):
             piece.cylinder(x, -1.65, .17, .058, .49, METAL, sides=5)
             piece.cylinder(x, -1.65, .66, .19, .071, "9d6441", sides=6)
+        if not medium:
+            # Coffee gear sits on the counter and is visible through the left opening.
+            piece.box((-1.53, -1.17, 1.20), (.66, .34, .32), "6a6360")
+            face(piece, -1.53, -1.347, 1.26, .56, .10, "ab9a86")
+            for x in (-1.63, -1.41, -.74):
+                piece.cylinder(x, -1.36, 1.05, .055, .089, "d8bc90", sides=5)
     elif kind == "bakery":
-        piece.box((.80, -1.88, .51), (2.28, .58, .66), WOOD)
-        for row in range(3):
-            z = .82 + row * .39
-            piece.box((.80, -1.89, z), (2.28, .59, .064), "9f6745")
-            for i in range(3 if medium else 6):
-                x = -.14 + i * (.91 if medium else .34)
-                color = ("cf8237", "e4a65b", "b86c31")[i % 3]
-                if medium:
-                    face(piece, x, -1.98, z + .08, .23, .09, color, 1)
-                else:
-                    piece.cylinder(x, -1.98, z + .031, .115, .12, color, top=.075, sides=5, light=1)
-        cabinet(piece, -.96, -.56, 1.40, 1.76, medium)
+        bakery_display(piece, medium)
+        if not medium:
+            cabinet(piece, -.96, -.56, 1.40, 1.76, medium)
     else:
         books = kind == "bookshop"
         cabinet(piece, 0, -.43, width * .73, 2.09, medium, books=books)
         cabinet(piece, width * .32, -1.4, width * .24, 1.95, medium, cooler=kind == "konbini", books=books)
         if books:
-            cabinet(piece, width * .33, -2.68, width * .22, 1.03, medium, books=True)
-            x = -width * .258
-            piece.box((x, front - .1, 1.31), (width * .394, .10, 2.27), "475059")
-            for i in range(8 if medium else 21):
-                z = .24 + i * (.275 if medium else .105)
-                face(piece, x, front - .155, z, width * .381, .027, "2e3741")
-            if not medium:
-                rng = Random(73)
-                for i in range(30):
-                    z = 2.15 + i * .099
-                    x = -width / 2 + .22 + rng.uniform(-.11, .13)
-                    y = FACADE - .019 - i % 3 * .003
-                    leaf = [(x - .08, y, z), (x, y, z - .045), (x + .08, y, z + .09), (x, y, z + .061)]
-                    piece.add(leaf, [(0, 1, 2, 3)], rng.choice(("475741", "586342", "5b653c")))
+            bookshop_front(piece, width, front, medium)
         elif kind == "konbini":
             for x in (-width * .44, -width * .364):
                 piece.box((x, -2.66, .59), (.35, .42, .86), "7e8993")
                 face(piece, x, -2.878, .84, .23, .10, color)
         else:
             cabinet(piece, width * .40, -2.59, width * .14, 1.26, medium)
+
+
+def modern_and_cafe_details(piece, kind, width, medium, letter):
+    if kind == "konbini":
+        # Two inverted-U guards follow the kerb in the reference, inside the plot.
+        for x in (-2.48, 2.48):
+            edge = [(-.28, .16), (-.28, .78), (-.21, .91), (.21, .91), (.28, .78), (.28, .16),
+                    (.20, .16), (.20, .76), (.16, .83), (-.16, .83), (-.20, .76), (-.20, .16)]
+            piece.extrude([(x + a, z) for a, z in edge], -3.08, -3.16, "707c87")
+        for x in (-width * .44, -width * .364):
+            face(piece, x, -2.881, .851, .136, .041, "252f38")
+    elif kind == "pharmacy":
+        piece.box((-2.52, -2.74, 1.64), (.57, .25, .66), "526069")
+        face(piece, -2.52, -2.872, 1.64, .50, .58, "25548a")
+        letter("薬", -2.52, -2.883, 1.64, .35, .36, "f4e8c5", 1)
+        for x, r in ((-2.96, .15), (-2.18, .12)):
+            piece.cylinder(x, -2.70, .17, r * .82, .24, "9d866d", top=r, sides=5)
+            piece.cylinder(x, -2.70, .38, r * 1.09, .28, "596649", top=r * .53, sides=5)
+        if not medium:
+            piece.box((-1.55, -1.03, .59), (.68, .43, .77), "bcaf99")
+            face(piece, -1.55, -1.255, .71, .55, .22, "7088a1")
+    elif kind == "kissaten":
+        # Solid leaning chalkboard, its open base leaves its foot on the plinth.
+        profile = [(.015, .17), (.11, .17), (.03, 1.00), (-.065, 1.00)]
+        piece.extrude([(y - 2.81, z) for y, z in profile], .13, .67, "79553c", axis="x")
+        def board_y(z):
+            return -2.817 - .08 * (z - .17) / .83
+
+        piece.add([(.18, board_y(.51), .51), (.62, board_y(.51), .51),
+                   (.62, board_y(.93), .93), (.18, board_y(.93), .93)],
+                  [(0, 1, 2, 3)], "2e3432")
+        for row in range(2 if medium else 4):
+            z = .66 + row * .043
+            face(piece, .40, board_y(z) - .004, z, .25 + .04 * (row % 2), .014, "caba97")
+        for x in (-2.72, 2.72):
+            piece.cylinder(x, -2.67, .168, .17, .24, "867563", top=.21, sides=5)
+            piece.cylinder(x, -2.67, .39, .24, .27, "556143", top=.15, sides=5)
 
 
 def facade_panel(piece, left, right, start, end, wall, kind, medium):
@@ -372,8 +446,8 @@ def upper_facade(piece, kind, width, h, wall, medium):
             arched_windows(piece, width, bottom, wall, medium)
         else:
             tint = "d3a06d" if kind in {"konbini", "pharmacy"} else WARM
-            opening(piece, center, FACADE - .13, z, width * .69, z + 1.31,
-                    medium, tint=tint, timber=kind == "greengrocer")
+            opening(piece, center, FACADE - .13, z, width * .69, z + 1.31, medium, tint=tint,
+                    timber=kind == "greengrocer", furnished=kind in {"konbini", "pharmacy"})
         if kind in {"greengrocer", "bakery"}:
             piece.box((0, -2.64, z - .09), (width * .74, .54, .16), wall)
             guard(piece, 0, -2.88, z, width * .74, medium)
@@ -383,10 +457,13 @@ def upper_facade(piece, kind, width, h, wall, medium):
 def build_detail(piece, kind, medium, letter):
     width, h, wall, color, text = MODELS[kind]
     pitched = kind in {"kissaten", "greengrocer", "bookshop"}
+    recessed = kind in {"konbini", "pharmacy", "kissaten"}
     stair_reach = 1.27 if kind == "bakery" else 0
-    piece.box((stair_reach / 2, -.02, .084), (width + .32 + stair_reach, 5.67, .168), FLOOR)
+    plinth_extension = .32 if kind == "konbini" else 0
+    piece.box((stair_reach / 2, -.02 - plinth_extension / 2, .084),
+              (width + .32 + stair_reach, 5.67 + plinth_extension, .168), FLOOR)
     for side in (-1, 1):
-        piece.box((side * (width / 2 - .11), .10, (h + .17) / 2), (.22, 4.92, h - .17), wall)
+        side_wall(piece, side, width, h, wall, recessed, medium)
         piece.box((side * (width / 2 - .215), FACADE + .10, 1.43), (.43, .2, 2.54), wall)
     piece.box((0, 2.49, (h + .17) / 2), (width - .43, .18, h - .17), wall)
     piece.box((0, .10, 2.69), (width - .43, 4.92, .19), "8f8070")
@@ -396,29 +473,32 @@ def build_detail(piece, kind, medium, letter):
         piece.box((0, -2.58, h - .025), (width + .30, .10, .10), METAL)
     if kind in {"bakery", "pharmacy"}:
         guard(piece, 0, -2.25, h + .21, width - .2, medium)
-    utilities(piece, width, h, wall, kind, medium)
+    utilities(piece, width, h, wall, kind, medium, recessed)
     frontage(piece, kind, width, color, medium)
-    modern = kind in {"konbini", "pharmacy"}
-    sign_width = width * (.93 if modern else .74)
-    sign_y, sign_z = (-2.53, 3.00) if kind in {"konbini", "kissaten"} else (-2.63, 3.27)
-    if kind in {"bakery", "greengrocer"}:
-        sign_y, sign_z = -3.30, 2.70
-        sign_width *= .82
-    if kind not in {"konbini", "kissaten"}:
-        awning(piece, width + .15, color, kind, medium)
-    board = "edf0eb" if modern else color
-    piece.box((0, sign_y, sign_z), (sign_width + .10, .15, .60), METAL)
-    face(piece, 0, sign_y - .08, sign_z, sign_width, .53, board, int(modern))
-    ink = color if modern else "e4c499"
-    letter(text, .23 if kind == "pharmacy" else 0, sign_y - .086, sign_z, sign_width * .67, .39, ink, int(not modern))
-    if kind == "konbini":
-        for z in (sign_z - .208, sign_z + .208):
-            face(piece, 0, sign_y - .085, z, sign_width, .078, color)
-    if kind == "pharmacy":
-        for w, h2 in ((.33, .11), (.11, .33)):
-            face(piece, -sign_width * .37, sign_y - .085 - w / 1000, sign_z, w, h2, color)
+    modern_and_cafe_details(piece, kind, width, medium, letter)
+    sign_z = 3.27 if kind == "pharmacy" else 3.00
+    if kind in {"greengrocer", "bookshop", "bakery"}:
+        traditional_awning(piece, kind, width + .15, color, medium, letter)
+    else:
+        modern = kind in {"konbini", "pharmacy"}
+        sign_width = width * (.93 if modern else .74)
+        sign_y = -2.63 if kind == "pharmacy" else -2.53
+        if kind == "pharmacy":
+            pharmacy_awning(piece, width + .15, color)
+        board = "bbc8d6" if modern else color
+        piece.box((0, sign_y, sign_z), (sign_width + .10, .15, .60), METAL)
+        face(piece, 0, sign_y - .08, sign_z, sign_width, .53, board, int(modern))
+        ink = color if modern else "e4c499"
+        letter(text, .36 if kind == "pharmacy" else 0, sign_y - .096, sign_z, sign_width * .67, .43, ink, int(not modern))
+        if kind == "konbini":
+            for z in (sign_z - .208, sign_z + .208):
+                face(piece, 0, sign_y - .085, z, sign_width, .078, color)
+        if kind == "pharmacy":
+            for w, h2 in ((.33, .11), (.11, .33)):
+                face(piece, -sign_width * .37, sign_y - .085 - w / 1000, sign_z, w, h2, color)
     if kind == "bakery":
         stair(piece, width / 2, medium)
+        bakery_landings(piece, width / 2, h, medium)
     if kind in {"pharmacy", "kissaten", "greengrocer", "bakery"}:
         for x in ((0,) if medium and kind == "bakery" else (-width * .27, width * .27)):
             y, z = (-2.81, 2.59) if kind in {"greengrocer", "bakery"} else (-2.58, sign_z + .41)

@@ -13,10 +13,10 @@ export const TOKYO_SHOPS_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/tokyo-shops/tokyo-shops.blend',
     script: 'assets-src/tokyo-shops/build.py',
-    masterSha256: '0bac0ee1fe96fde91ddaa119228cf82306be0b64f4795dd25655553731722196',
-    scriptSha256: 'c94a092cb5bf5ef5eaee50eb27c55dd3bc7c7ac5ebc6b9eeaebb08477759d0b9',
+    masterSha256: '335f918c3aeca70eb34592537c09ea9b44de3e302a46a0df7fa9b08219184934',
+    scriptSha256: 'e416e192f0a17c80d6d0b139b0be3272e8cd79b704c6a1f4ab007c7528058652',
   },
-  glb: { sha256: '1787b1cf8f5965c4c55cc35e2861472a18a26b2623345d43a66e10033838d82f', bytes: 287_388 },
+  glb: { sha256: '6d47707e920fcabe0521c19b4faa5911dc8d9555e004185bce6bdc6d9cb52a76', bytes: 289_004 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.2.3',

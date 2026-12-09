@@ -79,8 +79,8 @@ async function captureStorefront(page, kind, path) {
     const side = center.setFromMatrixColumn(matrix, 0).normalize();
     const position = camera.position.clone(), rotation = camera.quaternion.clone();
     try {
-      camera.position.copy(target).addScaledVector(front, 13).addScaledVector(side, 5);
-      camera.position.y += 1.25;
+      camera.position.copy(target).addScaledVector(front, 9.5).addScaledVector(side, kind === 'bakery' ? 4.5 : -2.6);
+      camera.position.y += .2;
       camera.lookAt(target);
       camera.updateMatrixWorld(true);
       composer.render(0);
@@ -175,6 +175,8 @@ for (const [label, quality, viewport, hasTouch, distances] of scenarios) test.de
     for (const distance of distances) {
       const frameMs = await holdAt(page, distance);
       const stats = await shopStats(page);
+      const kinds = distance < 1000 ? ['konbini', 'kissaten', 'greengrocer'] :
+        ['konbini', 'pharmacy', 'kissaten', 'greengrocer', 'bookshop', 'bakery'];
       expect(stats.webgl).toBe(true);
       expect(stats.kitVisible).toBe(quality !== 'low' && !failedLandmarks);
       if (failed || failedLandmarks || quality === 'low') {
@@ -187,8 +189,6 @@ for (const [label, quality, viewport, hasTouch, distances] of scenarios) test.de
         expect(stats.names.length).toBeGreaterThan(3);
         expect(stats.names.every(name => name.endsWith('_lod1') === (quality === 'medium'))).toBe(true);
         expect(stats.shops.materials).toBe(2);
-        const kinds = distance < 1000 ? ['konbini', 'kissaten', 'greengrocer'] :
-          ['konbini', 'pharmacy', 'kissaten', 'greengrocer', 'bookshop', 'bakery'];
         for (const kind of kinds)
           expect(stats.names).toContain('shop_detail_' + kind + (quality === 'medium' ? '_lod1' : ''));
         if (distance < 655) expect(stats.names).toContain(quality === 'medium' ? 'shop_koban_lod1' : 'shop_koban');
@@ -197,8 +197,10 @@ for (const [label, quality, viewport, hasTouch, distances] of scenarios) test.de
         await expect(page.locator('#countdown')).toBeHidden();
         await page.screenshot({ path: `${SHOTS}/${label}-${distance}.jpeg`, quality: 86 });
         if (['high-desktop', 'ultra-landscape'].includes(label) && (distance === 610 || distance === 4780)) {
-          const kind = distance === 610 ? 'kissaten' : 'bakery';
-          await captureStorefront(page, kind, `${SHOTS}/${label}-${distance}-${kind}.jpeg`);
+          const closeups = label === 'high-desktop' ? kinds : [distance === 610 ? 'kissaten' : 'bakery'];
+          for (const kind of closeups) {
+            await captureStorefront(page, kind, `${SHOTS}/${label}-${distance}-${kind}.jpeg`);
+          }
         }
         console.log(label, distance, JSON.stringify({ shops: stats.shops, houses: stats.houses, fallback: stats.fallback, frameMs }));
       }
