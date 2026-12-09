@@ -167,7 +167,7 @@ export function makeLandmark(kind, palette = {}) {
     block(0,8,-7.1,14.2,16,1.6,'dark');
     add(officeArch,'stone',0,7.7,.1,10.15,10.15,14.45).name='taipei-gate-portal';
     for(let i=0;i<3;i++){
-      block(0,.16+i*.18,13.8-i*1.4,18-i*.85,.32+i*.36,1.55,'stone').name='taipei-gate-step';
+      block(0,.16+i*.18,12.45-i*1.4,18-i*.85,.32+i*.36,1.55,'stone').name='taipei-gate-step';
     }
     block(0,21.1,7.55,38,1.1,2.1,'stone');
     for(const x of [-15,15])for(const y of [3,6,9,12,15]){
@@ -337,12 +337,33 @@ export function makeLandmark(kind, palette = {}) {
     orb(-74,61,-55,3,'purple');
     orb(42,21,76,5,'windows');
   }else if(kind==='cosmic-gate'){
-    const gate=add(torus,'neon',0,23,0,23,23,23);
-    gate.rotation.z=.25;
-    for(const x of [-17,17])block(x,14,0,5,28,6,'dark');
-    for(const x of [-12,12])for(const y of [8,36])orb(x,y,1,2.2,'gold');
-    spire(0,48,0,9,11,'purple');
-    for(const x of [-17,17])for(const y of [6,12,18,24])atlasPart('rib',x,y,3.18,3.9,.42,.54,'dark');
+    // Matching arrival/departure guide faces bolt to an opaque central frame.
+    // The entire assembly remains on the outboard service gantry, not the racing line.
+    add(torus,'dark',0,26.2,0,25,25,24).name='cosmic-flight-guide-backing';
+    for(const z of [-3.45,3.45]){
+      add(torus,'neon',0,26.2,z,23.65,23.65,3.1).name='cosmic-flight-guide-ring';
+      for(const side of [-1,1]){
+        const brace=beam([side*26,1.4,z*1.88],[side*18.1,31,z],2.1,'dark');
+        brace.name='cosmic-flight-gate-back-brace';
+        block(side*17.4,18.4,z*1.05,2.9,5.3,.65,'purple');
+      }
+    }
+    for(const x of [-24,24]){
+      block(x,1.7,0,12,4.9,17.6,'dark');
+      block(x,3.62,0,10,.7,17,'purple');
+    }
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4, x=Math.cos(a)*24.8, y=26.2+Math.sin(a)*24.8;
+      const socket=atlasPart('rib',x,y,0,4.5,2.0,8,'dark');
+      socket.rotation.z=a;
+      for(const z of [-4.12,4.12]){
+        const panel=block(x,y,z,2.6,.72,.26,i%2?'purple':'gold');
+        panel.rotation.z=a;
+      }
+    }
+    for(const x of [-26,26])for(const z of [-7.6,7.6])
+      block(x,3.55,z,1.9,.28,1.18,'gold');
+    spire(0,50.1,0,5.0,7.2,'purple');
   }
   // Non-copyrighted authored model primitives; no scraped photographs.
   root.userData.landmarkKind=kind;
