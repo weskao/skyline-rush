@@ -568,3 +568,26 @@ test('startup wordmark is prominent on desktop and centered in portrait', async 
     expect(tagline.y + tagline.height).toBeLessThan(dock.y);
   }
 });
+
+for (const [locale, label] of [['en', 'Beyond the road'], ['zh-TW', '駛出公路，飛向天際']]) {
+  test(`startup tagline in ${locale} centers its visible text under the wordmark`, async ({ page }) => {
+    await page.addInitScript(value => localStorage.setItem('skyline-rush-locale', value), locale);
+    await page.goto('/');
+    const tagline = page.locator('#startup-tagline');
+    await expect(tagline).toHaveText(label);
+    await expect(page.locator('.startup-wordmark-art')).toBeVisible();
+    for (const [width, height] of [[1440, 900], [390, 844], [320, 480], [844, 390]]) {
+      await page.setViewportSize({ width, height });
+      const alignment = await tagline.evaluate(node => {
+        const art = document.querySelector('.startup-wordmark-art').getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const text = range.getBoundingClientRect();
+        return { delta: text.left + text.width / 2 - art.left - art.width / 2, gap: text.top - art.bottom, lines: range.getClientRects().length };
+      });
+      expect(Math.abs(alignment.delta), `text center at ${width}×${height}`).toBeLessThanOrEqual(2);
+      expect(alignment.gap).toBeGreaterThan(0);
+      expect(alignment.lines).toBe(1);
+    }
+  });
+}

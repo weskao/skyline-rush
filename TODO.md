@@ -3,6 +3,10 @@
 - [x] Pin Three-Live 1.5.1 for project MCP in Codex and Claude Code. The MCP handshake listed 10 tools and validated a synthetic box. Codex loaded the server configuration and Claude Code reported it connected.
 - [x] Pin img2threejs skill v2.0.1 from its GitHub release. Both agents discovered the same project skill and the Python workflow exposed its built-in profiles.
 
+## 啟動標語與字標置中（2026-12-10）
+
+- [x] 繁中與英文標語共用字標中線，不移動桌面左上角品牌區或進入按鈕。1440 × 900 的兩語系先重現偏移；修正後 7 項 Chromium 啟動測試通過，包含手機直／橫向。正式版建置及模組大小門檻通過；未測實體手機。
+
 ## 選擇賽道：開啟即顯示已選卡片（2026-12-10）
 
 - [x] 在面板顯示前套用已選卡片的最終構圖：桌面直接加寬，觸控保留卡片寬度並顯示較完整的封面；開啟不重播擴張、捲動滑行或選中描邊。面板內手動改選保留原效果。
