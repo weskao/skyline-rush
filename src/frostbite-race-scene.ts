@@ -4,6 +4,7 @@ import { FROSTBITE_CANYON_GRAPH as graph, FROSTBITE_SEED } from './courses/frost
 import { FROSTBITE_SPAN, FROSTBITE_TRACK, frostbiteFrame, frostbiteLeg } from './courses/frostbite-race.ts';
 import { frostbiteBasinDrift } from './courses/frostbite-basin-drift.ts';
 import { bakeFrostbiteBasinIce, buildFrostbiteBasinIce } from './courses/frostbite-basin-ice.ts';
+import { bakeFrostbiteShoulderAnchors, buildFrostbiteShoulderAnchors } from './courses/frostbite-shoulder-anchors.ts';
 import { addFrostbiteRoadIce } from './courses/frostbite-road-ice.ts';
 import { bakeFrostbiteCliffTerraces,buildFrostbiteCliffTerraces } from './courses/frostbite-cliff-terraces.ts';
 import type { VfxQuality } from './vfx-settings.ts';
@@ -228,6 +229,19 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     chunks.push({ group: chunk, x: c.x, z: c.z, radius: CHUNK / 2 });
     group.add(chunk);
   }
+  const runoutReflectors: THREE.Vector3[]=[];
+  for(let extra=24;extra<=216;extra+=24){
+    const f=frameAt(LENGTH+extra);
+    for(const side of [-1,1]){
+      const p=new THREE.Vector3(f.point.x,f.point.y,f.point.z);
+      p.addScaledVector(new THREE.Vector3(...f.right),side*(ROAD_HALF+1.2));
+      p.addScaledVector(new THREE.Vector3(...f.up),.45);
+      runoutReflectors.push(p);
+    }
+  }
+  const reflectors = edgeReflectors(graph,graph.groundRoute.map(id=>({id,from:0,to:routeLength(graph,id)})),
+    ROAD_HALF,24,runoutReflectors);
+  const shoulderAnchors=buildFrostbiteShoulderAnchors(TILE,reflectors,ROAD_HALF+1.2,height);
   const waterfall = buildFrostbiteWaterfall(TILE, height);
   const basinIce = buildFrostbiteBasinIce(TILE,(x,z,y)=>height(x,z,y)+frostbiteBasinDrift(x,z));
   const cliffTerraces = buildFrostbiteCliffTerraces(TILE,(x,z,y)=>height(x,z,y)+frostbiteBasinDrift(x,z));
@@ -244,7 +258,9 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     const base = detail ? bakeFrostbiteWaterfall(plane, detail) : plane;
     const banks = ice ? bakeFrostbiteBasinIce(base,ice) : base;
     const cliffs = cliffTerraces.get(tile);
-    const terrain = cliffs ? bakeFrostbiteCliffTerraces(banks,cliffs) : banks;
+    const terraces = cliffs ? bakeFrostbiteCliffTerraces(banks,cliffs) : banks;
+    const anchors = shoulderAnchors.get(tile);
+    const terrain = anchors ? bakeFrostbiteShoulderAnchors(terraces,anchors) : terraces;
     terrain.computeBoundingSphere();
     const mesh = new THREE.Mesh(terrain, materials.terrain), chunk = new THREE.Group();
     mesh.name = 'canyon-terrain'; chunk.name = `frostbite-tile-${tile}`; chunk.add(mesh);
@@ -282,18 +298,6 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
   const arch = iceArch(graph, ground, 'glacier-gate', 150, 42);
   const crystals = crystalField(graph, ground, seed, graph.groundRoute.map((edgeId, i) =>
     ({ edgeId, from: 30, to: routeLength(graph, edgeId) - 30, side: i % 2 ? 1 : -1 })));
-  const runoutReflectors: THREE.Vector3[]=[];
-  for(let extra=24;extra<=216;extra+=24){
-    const f=frameAt(LENGTH+extra);
-    for(const side of [-1,1]){
-      const p=new THREE.Vector3(f.point.x,f.point.y,f.point.z);
-      p.addScaledVector(new THREE.Vector3(...f.right),side*(ROAD_HALF+1.2));
-      p.addScaledVector(new THREE.Vector3(...f.up),.45);
-      runoutReflectors.push(p);
-    }
-  }
-  const reflectors = edgeReflectors(graph,graph.groundRoute.map(id=>({id,from:0,to:routeLength(graph,id)})),
-    ROAD_HALF,24,runoutReflectors);
   group.add(arch, crystals, reflectors);
   // Rift chasm mist under the span, beside the lower road (sheet inner edge 17 m out, ROAD_HALF is 12).
   const { from, to } = FROSTBITE_SPAN, mist = chasmMist(Array.from({ length: 6 }, (_, i) => {

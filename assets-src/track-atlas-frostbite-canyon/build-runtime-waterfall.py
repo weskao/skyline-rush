@@ -14,7 +14,7 @@ sceneRoot.updateMatrixWorld(true);
 sceneRoot.traverse(mesh=>{
   const g=mesh.geometry, first=g?.userData.waterfallFirstVertex;
   if(first===undefined)return;
-  const last=Math.min(g.attributes.position.count,...[g.userData.basinIceFirstVertex,g.userData.cliffTerraceStart].filter(value=>Number.isInteger(value)&&value>first));
+  const last=Math.min(g.attributes.position.count,...[g.userData.basinIceFirstVertex,g.userData.cliffTerraceStart,g.userData.shoulderAnchorStart].filter(value=>Number.isInteger(value)&&value>first));
   const points=[...g.attributes.position.array].slice(first*3,last*3);
   const colors=[...g.attributes.color.array].slice(first*3,last*3);
   const faces=[];

@@ -40,6 +40,15 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/
 
 ## Editable route layout
 
+The hairpin shoulder anchors are separate editable meshes exported from the actual
+opaque race terrain tiles. Their pivots match 14 existing cyan reflector positions.
+The dark cast feet are buried in snow; the housing overlaps only the existing
+reflector base, outside the asphalt. They add no separate terrain draw.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/build-runtime-shoulder-anchors.py
+```
+
 `frostbite-canyon-route-layout.blend` collects the 13.799 km measured race alignment,
 three shortcut guides or deck footprints, and 11 placed scenery
 objects using 11 editable mesh datablocks. It is a portable authoring

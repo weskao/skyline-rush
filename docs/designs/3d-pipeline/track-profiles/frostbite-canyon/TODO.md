@@ -41,9 +41,10 @@
 - [x] 四個里程窗口各有一件可編輯 Blender 場景模組，已匯出 GLB 並接上 Three.js 串流。模型來源、尺寸、材質和重建方式見[模組說明](../../../../../assets-src/track-atlas-frostbite-canyon/README.md)。這是代表性地標與近景組件，不等於所有道路、地形和周邊結構已重建。
 - [x] 1｜0.000–3.204 km：前段三組共 18 座外側多稜冰塔，塔腳嵌入實際雪地。每組為單一不透明批次，遠處剔除，不改道路或碰撞；附[可編輯 Blender 原檔](../../../../../assets-src/track-atlas-frostbite-canyon/sentinel-ridges.md)。
 - [x] 2｜3.204–4.075 km：三組冰幕各補兩座埋入雪坡的深色石質支撐，讓冰瀑的上沿接在有積雪的岩壁上。沿用原地形批次，[Blender 原檔](../../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-waterfall.blend) 保留全部冰幕、冰柱、碎冰與岩架。
-- [x] [可獨立開啟的 Blender 全線校對檔](../../../../../assets-src/track-atlas-frostbite-canyon/frostbite-canyon-route-layout.blend)含 13.799 km 主線、三條捷徑與冰塔、冰瀑岩架、冰壁階地、終點冰盆與收尾反光標。38 個擺位使用 21 組可編輯網格，不改遊戲或碰撞。裂谷冰橋以原本的高架框線定位。
+- [x] [可獨立開啟的 Blender 全線校對檔](../../../../../assets-src/track-atlas-frostbite-canyon/frostbite-canyon-route-layout.blend)含 13.799 km 主線、三條捷徑與冰塔、冰瀑岩架、冰壁階地、終點冰盆與收尾反光標。52 個擺位使用 35 組可編輯網格，不改遊戲或碰撞。裂谷冰橋以原本的高架框線定位。
 - [ ] 2｜3.204–4.075 km：上游排水與冰裂紋的近景實機驗收。
 - [x] 3｜4.075–9.837 km：把雪蓋沿原冰棚長邊拉開，讓髮夾彎外側呈連續階梯。雪蓋未超出原落地冰棚的最長跨度，保留既有路外安全距離和地形批次；四個追車實測鏡位的繪製、三角面、車身深度均不變。已更新 9 塊可編輯冰棚與全線 Blender 檔。
+- [x] 3｜4.390–9.630 km：七組髮夾彎各補兩個反光柱底座，寬底板埋入實際雪地，深色柱腳接住既有燈柱。沿用原地形批次；七個匹配中／高畫質鏡位每幀增 40–160 個三角面，繪製、貼圖、幾何與車身深度遮擋不變，28 次輪心探測零穿入。[可編輯 Blender 原檔](../../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-shoulder-anchors.blend) 有 14 個獨立底座。
 - [ ] 3｜4.075–9.837 km：冰壁錨件、髮夾彎路肩及遠景裂谷。把冰壁固定件與髮夾彎外側地形做連續，下方裂谷保留深度。
 - [x] 4｜終點後 +24–216 m：沿真實收尾直線加九對藍色反光標，路緣雙側各保留原安全間距。沿用原不透明實例批次，新增 216 個三角面，不改碰撞、貼圖或繪製次數；[Blender 原檔](../../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-runout-markers.blend)保留 18 個連結擺位。
 - [ ] 4｜9.837–13.799 km：冰脊與終點後緩衝地面。在衝線、回看與實機方向檢查終點後緩衝地形末端。
