@@ -78,3 +78,14 @@ blender -b assets-src/track-atlas-frostbite-canyon/frostbite-canyon-route-layout
   -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/verify-runtime-landmarks.py
 blender -b -t 2 --python-exit-code 1 -P assets-src/verify-measured-layout.py -- frostbite-canyon
 ```
+
+
+For the portable file's model-to-runtime agreement, run:
+
+```sh
+python3 assets-src/verify-track-atlas-layouts.py --runtime frostbite-canyon
+```
+
+The four comparisons verify actual race-road meshes and paint, all three
+ice shortcut shapes, the runtime terrain grid and the placed landmarks.
+The game still owns streamed graphics behavior, animated mist and physics.
