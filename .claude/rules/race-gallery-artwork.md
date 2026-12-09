@@ -5,12 +5,14 @@ paths:
   - "src/race-lobby.css"
   - "src/RaceModeGlyph.vue"
   - "src/ModeGalleryHeading.vue"
+  - "src/mode-gallery-page.css"
   - "src/mode-gallery-workbench.css"
   - "src/motorsport-reference-finish.css"
   - "public/feature-assets/race-lobby/mode-icons/**"
   - "public/feature-assets/track-posters/**"
   - "tests/*mode*browser.spec.js"
   - "tests/*track*browser.spec.js"
+  - "tests/gallery-surface-clarity-browser.spec.js"
 ---
 
 # Race setup artwork and interactions
@@ -18,6 +20,7 @@ paths:
 - Keep one real choice per mode, with a visible text label and independent selected and
   keyboard-focused states. Art is decorative; an image failure or forced colors must leave
   the label, a text or high-contrast fallback, and action available. Use 44px or larger touch targets.
+- Give featured mode titles enough line height for the loaded font. Check the text range against the icon and tile on desktop, including when a title wraps.
 - Keep the chooser's Back and Done in a solid, distinctly outlined header
   that remains usable while its choices scroll. Apply chamfered edges to the
   decorative bevel and face only, and keep the underlying native button paint

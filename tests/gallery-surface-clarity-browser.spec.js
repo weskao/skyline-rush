@@ -31,6 +31,7 @@ for (const profile of [
       const modeDone = gallery.locator('#mode-gallery-done');
       const classic = gallery.locator('button[data-race-mode="classic"]');
       await expect(classic.locator('.mode-glyph')).toHaveAttribute('data-decoded', '');
+      await page.evaluate(() => document.fonts.ready);
       const heading = await classic.evaluate(tile => {
         const glyph = tile.querySelector('.mode-glyph'), title = tile.lastElementChild;
         const image = glyph.querySelector('img').getBoundingClientRect();
@@ -46,7 +47,8 @@ for (const profile of [
       expect(heading.iconGround).toContain('radial-gradient');
       expect(heading.textSize).toBeGreaterThanOrEqual(profile.width === 1440 ? 33 : profile.width === 390 ? 18 : 14);
       expect([heading.imageWidth, heading.imageHeight]).toEqual([40, 40]);
-      expect(heading.within && heading.separate).toBe(true);
+      expect(heading.within, 'the label fits inside the mode tile').toBe(true);
+      expect(heading.separate, 'the label and the icon have separate space').toBe(true);
       expect(heading.animation).toBe('none');
       await expect(modeDone).toBeInViewport({ ratio: 1 });
       await expect(modeDone).toHaveCSS('min-height', '44px');
