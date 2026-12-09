@@ -41,3 +41,16 @@ game still generates terrain, lighting, weather and LOD at runtime.
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-aurora/build-aurora-layout.py
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-aurora/verify-aurora-layout.py
 ```
+
+## Exact mid-route snowbanks
+
+The lake-facing rim and finish markers stay in their own archives. The
+middle route adds 127 selected placements from the runtime curb snow
+batch, with open portals and a single shared editable model.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-aurora/build-runtime-snowbanks.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-aurora/build-aurora-layout.py
+blender -b assets-src/track-atlas-aurora/aurora-route-layout.blend \
+  -t 2 --python-exit-code 1 -P assets-src/track-atlas-aurora/verify-runtime-snowbanks.py
+```

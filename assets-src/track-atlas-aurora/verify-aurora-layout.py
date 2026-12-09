@@ -17,9 +17,13 @@ deck, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_deck")
 assert (deck["from_m"], deck["to_m"]) == (9020, 9520)
 assert abs((deck.data.vertices[1].co - deck.data.vertices[0].co).length - 6) < .001
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 324 and len({obj.data for obj in parts}) == 26
+assert len(parts) == 451 and len({obj.data for obj in parts}) == 27
 runout = [obj for obj in parts if obj.get("source_file") == "aurora-runtime-runout-markers.blend"]
 assert len(runout) == 4 and len({obj.data for obj in runout}) == 1
+banks = [obj for obj in parts if obj.get("source_file") == "aurora-runtime-snowbanks.blend"]
+assert len(banks) == 127 and len({obj.data for obj in banks}) == 1
+stations = {obj["race_station_m"] for obj in banks}
+assert len(stations) == len(banks) and stations <= set(range(2040, 10020, 60))
 assert {obj["race_station_m"] for obj in runout} == {10020,10080,10140,10200}
 
 forest = [obj for obj in parts if obj.get("source_file") == "aurora-runtime-fir-bands.blend"]
@@ -64,4 +68,4 @@ for shelf in high:
     mid = road.matrix_world @ ((a.co + b.co) / 2)
     assert abs((shelf.location - mid).dot((b.co-a.co).normalized())) > 65
 assert not bpy.data.libraries
-print("324 Aurora scenery placements, 26 editable meshes, lake sightline and air deck verified")
+print("451 Aurora scenery placements, 27 editable meshes, lake sightline and air deck verified")

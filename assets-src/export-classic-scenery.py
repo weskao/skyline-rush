@@ -10,6 +10,8 @@ presets = {
     "aurora-runout": ("aurora",10020,10220,[3],"Finish runoff markers","Aurora snow toe",
                       "Runout marker","aurora-runtime-runout-markers.blend",.90),
     "aurora": ("aurora",0,1990,[3],"Lake-facing rim","Aurora snow toe","Lake rim","aurora-runtime-lake-rim.blend",.90),
+    "aurora-snowbanks": ("aurora",2040,10020,[3],"Middle route roadside snow","Aurora snow toe",
+                         "Snowbank","aurora-runtime-snowbanks.blend",.90),
     "canyon": ("canyon",0,10000,[3],"Canyon curb furniture","Canyon rail end","Curb","canyon-runtime-hairpin-shoulder.blend",.94),
     "canyon-mesa": ("canyon",7560,10160,[0,1,2],"Final mesa sweep","Canyon mesa strata","Mesa",
                     "canyon-runtime-mesa-sweep.blend",.94),
@@ -62,6 +64,8 @@ for(let distance=+start;distance<+end;distance+=isCliff ? 75 : isRunoff ? CANYON
   }
   for(const item of pieces) for(const [side,slot] of slots.entries()){
     children[item.index].getMatrixAt(slot,temp);
+    // Buried sentinel means the actual race deliberately leaves a tunnel mouth clear.
+    if(preset==='aurora-snowbanks' && temp.elements[13]<-800)continue;
     if(temp.elements[13]<-800 || temp.elements.some(x=>!Number.isFinite(x)))throw Error('invalid station '+distance);
     item.transforms.push({distance,side:isCliff ? (side ? ' · east' : ' · west') : '',matrix:[...temp.elements]});
   }
