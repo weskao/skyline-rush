@@ -7,7 +7,7 @@ import bpy
 here = Path(__file__).resolve().parent
 track = sys.argv[sys.argv.index("--") + 1]
 length, parts, meshes, windows = {
-    "monsoon-ruins": (12562, 336, 97, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
+    "monsoon-ruins": (12562, 454, 215, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
     "volcanic-crown": (15963, 107, 107, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
     "stormline-megacity": (14458, 1481, 7, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
     "frostbite-canyon": (13799, 1903, 197, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
@@ -29,6 +29,10 @@ assets = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"
 actual = (len(assets), len({obj.data for obj in assets}))
 assert actual == (parts, meshes), f"{track}: portable placements/meshes {actual}, expected {(parts, meshes)}"
 if track == "monsoon-ruins":
+    banks = [obj for obj in assets if obj.get("source_file") == "monsoon-runtime-valley.blend"]
+    assert len(banks) == 118 and len({obj.data for obj in banks}) == 118
+    assert sum(len(obj.data.polygons) for obj in banks) == 33624
+    assert len({obj.data.materials[0] for obj in banks}) == 1
     ruins = [obj for obj in assets if obj.get("source_file") == "monsoon-runtime-entry-ruins.blend"]
     assert len(ruins) == 27 and len({o.data for o in ruins}) == 27
     assert {o["race_station_m"] for o in ruins if o.get("engraved")} == {368, 736, 1104, 1564, 2208}

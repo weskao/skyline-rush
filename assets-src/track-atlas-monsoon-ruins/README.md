@@ -60,10 +60,9 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/bui
 ## Editable route layout
 
 `monsoon-ruins-route-layout.blend` collects the 12.562 km measured race alignment,
-three shortcut guides or deck footprints, and 58 placed scenery
-objects using 58 editable mesh datablocks. It is a portable authoring
-file, not a browser download. Full procedural terrain, real-time effects and
-physics still belong to the game.
+three shortcut guides or deck footprints and 454 placements using 215 editable
+mesh datablocks. It is a portable authoring file, not a browser download.
+Animated trees, real-time effects and physics still belong to the game.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-route-layout.py
@@ -78,4 +77,16 @@ vertex colors come from the game; the archive adds no runtime asset download.
 
 ```sh
 blender -b --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-skybridge-outcrops.py
+```
+
+### Whole-route valley banks
+
+`monsoon-runtime-valley.blend` contains 118 independently editable banks
+(33,624 faces) with shared material and game vertex colors. Continuous
+mileage groups include the finish runout. The separate rock shelves, rain
+drains, ferns and entrance pieces stay in their own collections.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-valley.py
+blender -b assets-src/track-atlas-monsoon-ruins/monsoon-ruins-route-layout.blend -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/verify-runtime-valley.py
 ```
