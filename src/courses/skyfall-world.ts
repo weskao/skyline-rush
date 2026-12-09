@@ -231,8 +231,22 @@ function addRealObstacles(group: THREE.Group, edgeId: string,
 
 function addCloudOcean(group: THREE.Group, quality: Tier): THREE.InstancedMesh {
   const count=quality==='low'?28:quality==='medium'?64:96;
-  const cloud=new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,6),
-    new THREE.MeshBasicMaterial({color:0xf5fbff,transparent:true,opacity:.18,depthWrite:false}),count);
+  const geometry = new THREE.SphereGeometry(1,8,6);
+  const layered = quality !== 'low';
+  if (layered) {
+    // Baked crown and base gradients share the existing instanced puffs and blend.
+    const positions = geometry.getAttribute('position');
+    const colors = new Float32Array(positions.count * 4);
+    for (let i=0;i<positions.count;i++) {
+      const light = THREE.MathUtils.smoothstep(positions.getY(i),-.65,.88);
+      const scallop = .97 + .03*Math.sin(positions.getX(i)*7 + positions.getZ(i)*4);
+      colors.set([.51+.47*light,.67+.33*light,.86+.14*light,(.46+.51*light)*scallop],i*4);
+    }
+    geometry.setAttribute('color',new THREE.BufferAttribute(colors,4));
+  }
+  const cloud = new THREE.InstancedMesh(geometry,new THREE.MeshBasicMaterial({
+    color:0xf5fbff, transparent:true, opacity:layered?.28:.18, depthWrite:false, vertexColors:layered,
+  }),count);
   cloud.name='Skyfall playable cloud ocean';
   const dummy=new THREE.Object3D();
   for(let i=0;i<count;i++){

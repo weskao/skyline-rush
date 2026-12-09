@@ -14,5 +14,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("03 · Flight cliff approaches", "skyfall-runtime-flight-cliffs.blend"),
         ("04 · Hanging island strata and turf", "skyfall-runtime-island-strata.blend"),
         ("05 · Raised checkpoint rings", "skyfall-runtime-checkpoints.blend"),
+        ("06 · Layered cloud ocean", "skyfall-runtime-cloud-ocean.blend"),
     ],
 })
