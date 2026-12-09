@@ -22,3 +22,6 @@ The four concrete pier bodies keep their original faces and have separate editab
 
 The 96 painted slab-edge vertices are selectable as the deck fascia patina
 vertex group; the four original concrete-pier groups are still separate.
+
+The layered ravine ribs preserve the upper two rings and the same 468 indexed
+ravine triangles; their bumpy profile is copied from the game mesh.

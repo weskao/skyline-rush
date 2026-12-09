@@ -201,3 +201,27 @@ test('Canyon bridge broad side faces retain concrete wear variation without addi
     assert.equal(mesh.material.transparent,false);
   }finally{scenery.dispose();}
 });
+
+test('Canyon ravine has shadowed asymmetric rock ribs while its clipped lip keeps the same envelope',async()=>{
+  const { canyonRavineFrame, CANYON_RAVINE_CENTER, RAVINE_CROSS, RAVINE_ALONG }=await import('../src/canyon-ravine.ts');
+  const scene=new THREE.Scene(),scenery=createClassicTrackScenery(scene),route=classicRoadRoute('canyon');
+  try{
+    scenery.update('canyon',route,CANYON_RAVINE_CENTER,'high');
+    const geometry=scene.getObjectByName('Canyon broken bridge structure').geometry;
+    const cut=canyonRavineFrame(route,route.elevation(CANYON_RAVINE_CENTER));
+    const p=geometry.attributes.position, base=geometry.userData.bridgeStructuralVertices;
+    assert.equal(p.count-base,36*7+1);
+    const ring=row=>Array.from({length:36},(_,i)=>{
+      const idx=base+row*36+i,x=p.getX(idx)-cut.x,z=p.getZ(idx)-cut.z;
+      return Math.hypot((x*cut.cos+z*cut.sin)/RAVINE_CROSS,(x*cut.sin-z*cut.cos)/RAVINE_ALONG);
+    });
+    assert.ok(ring(0).every(radius=>Math.abs(radius-1.1)<.001),'do not alter the rim that meets the backdrop clip');
+    for(const row of [2,3,4]){
+      const radii=ring(row);
+      assert.ok(Math.max(...radii)-Math.min(...radii)>.135,'the cut contains visibly alternating buttresses and deep facets');
+      assert.ok(Math.max(...radii)<1.08);
+    }
+    for(let i=base+36;i<p.count;i++)assert.ok(p.getY(i)<cut.ground+4);
+    assert.equal(geometry.groups.length,0);
+  } finally { scenery.dispose(); }
+});
