@@ -6,6 +6,7 @@ import { CANYON_GAP, CANYON_LENGTH, profileLength } from './track-profile-road.t
 import type { ClassicRoad } from './classic-road-routes.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 import { createCanyonBridgeScenery } from './canyon-bridge-scenery.ts';
+import { canyonMesaAt } from './canyon-mesa-scenery.ts';
 import type { CanyonBackdrop } from './canyon-ravine.ts';
 
 // Thematic roadside meshes positioned outside the driveable corridor.
@@ -104,15 +105,29 @@ function canyonShoulderGeometry(): THREE.BufferGeometry {
     tintGeometry(new THREE.PlaneGeometry(.29, .30).translate(0, .9, 3.203), '#e6ac49'),
   ];
   const grateTriangleStart = parts.reduce((tris, part) => tris + part.index!.count / 3, 0);
-  // Alternate non-overlapping dark slots and cast-iron bars on the calibrated curb cap.
-  // This is a visual insert only, 3 mm proud of the cap, not a hole in the road or kerb.
+  // Keep a continuous tray 3 mm above the concrete, with true lowered
+  // channels between the iron bars. The shared profile uses the same 20
+  // vertices as the old flat stripes and never cuts the driving surface.
+  const foot = CLASSIC_CURB.height / 2 - CURB_POST_SEAT + .003;
   const bands = [-.38, -.22, -.08, .08, .22, .38];
+  const iron = [new THREE.Color('#252422'), new THREE.Color('#777165')];
+  const vertices: number[] = [], colors: number[] = [], uv: number[] = [], indices: number[] = [];
   for (let i = 0; i < bands.length - 1; i++) {
-    const a = bands[i]!, b = bands[i + 1]!;
-    const band = new THREE.PlaneGeometry(.44, b - a).rotateX(-Math.PI / 2)
-      .translate(0, CLASSIC_CURB.height / 2 - CURB_POST_SEAT + .003, (a + b) / 2);
-    parts.push(tintGeometry(band, i % 2 ? '#777165' : '#252422'));
+    const tier = i % 2, color = iron[tier]!;
+    for (const z of [bands[i]!,bands[i+1]!]) for (const side of [-1,1]) {
+      vertices.push(side*.22,foot+tier*.031,z);
+      colors.push(color.r,color.g,color.b);
+      uv.push((side+1)/2,(z+.38)/.76);
+    }
   }
+  for (let i=0; i+3<vertices.length/3; i+=2) indices.push(i,i+2,i+1,i+1,i+2,i+3);
+  const grate = new THREE.BufferGeometry();
+  grate.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  grate.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  grate.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  grate.setIndex(indices);
+  grate.computeVertexNormals();
+  parts.push(grate);
   const mesh = mergeGeometries(parts);
   for (const part of parts) part.dispose();
   mesh.userData.grateTriangleStart = grateTriangleStart;
@@ -280,13 +295,16 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       const [fx, fz] = route.lap ? route.point(distance, lane - side * (width / 2 + .3)) : [x - side * (width / 2 + .3), z];
       placeMesh(accent, index, fx, height * .63, fz, .35, height * .48, 5);
     } else if (id === 'canyon') {
-      const height = 21 + index % 5 * 6;
-      const width = 26 + index % 3 * 6;
-      placeMesh(body, index, x, height / 2 - 1, z, width, height, 35);
-      const [fx, fz] = route.point(distance, lane - side * 5);
-      placeMesh(trim, index, fx, height * .18 - 1, fz, width * .72, height * .36, 26);
-      const [rx, rz] = route.point(distance, lane + side * 8);
-      placeMesh(accent, index, rx, height * .34 - 1, rz, width * .75, height * .68, 29);
+      const mesa = canyonMesaAt(distance);
+      const rockLane = mesa?.offset ?? lane, rockSide = Math.sign(rockLane);
+      const [bx,bz] = mesa ? route.point(distance,rockLane) : [x,z];
+      const height = mesa?.height ?? (21 + index % 5 * 6);
+      const width = mesa?.width ?? (26 + index % 3 * 6), depth = mesa?.depth ?? 35;
+      placeMesh(body, index, bx, height / 2 - 1, bz, width, height, depth);
+      const [fx, fz] = route.point(distance, rockLane - rockSide * 5);
+      placeMesh(trim, index, fx, height * .18 - 1, fz, width * .72, height * .36, depth * (26/35));
+      const [rx, rz] = route.point(distance, rockLane + rockSide * 8);
+      placeMesh(accent, index, rx, height * .34 - 1, rz, width * .75, height * .68, depth * (29/35));
     } else {
       const height = 18 + index % 5 * 3.2;
       const canopyCenter = height * .46 + 2, crownRadius = height * .21;

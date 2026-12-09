@@ -82,7 +82,7 @@
 
 | 賽道 | 可編輯原檔 | 範圍 |
 | --- | --- | --- |
-| 峽谷天橋 | [斷橋與谷地](../../../../assets-src/track-atlas-canyon/canyon-runtime-bridge-ravine.blend) | 橋墩、斷梁、谷壁和谷底 |
+| 峽谷天橋 | [斷橋與谷地](../../../../assets-src/track-atlas-canyon/canyon-runtime-bridge-ravine.blend)、[髮夾彎護欄端頭](../../../../assets-src/track-atlas-canyon/canyon-runtime-hairpin-shoulder.blend)、[終點岩台](../../../../assets-src/track-atlas-canyon/canyon-runtime-mesa-sweep.blend) | 橋墩、斷梁、谷壁和谷底 |
 | 極光山道 | [雪崖](../../../../assets-src/track-atlas-aurora/aurora-escarpment.blend)、[防雪廊](../../../../assets-src/track-atlas-aurora/aurora-runtime-gallery.blend)、[湖側冰雪路緣](../../../../assets-src/track-atlas-aurora/aurora-runtime-lake-rim.blend) | 共用雪崖、16 跨防雪廊與 34 件接地的冰雪路緣 |
 | 台北古都 | [總統府騎樓](../../../../assets-src/track-atlas-taipei/taipei-runtime-office.blend)、[承恩門](../../../../assets-src/track-atlas-taipei/taipei-runtime-gate.blend)、[廟口](../../../../assets-src/track-atlas-taipei/taipei-runtime-temple.blend)、[河堤與水面](../../../../assets-src/track-atlas-taipei/taipei-runtime-riverbank.blend)、[燈籠攤架](../../../../assets-src/track-atlas-taipei/taipei-runtime-market-stalls.blend) | 總統府、承恩門、廟口、河堤與燈籠攤架 |
 | 山岳鐵道 | [花崗岩擋牆](../../../../assets-src/track-atlas-alpine/alpine-runtime-granite.blend)、[坡面雪柵](../../../../assets-src/track-atlas-alpine/alpine-runtime-snowbreaks.blend)、[齒軌道床](../../../../assets-src/track-atlas-alpine/alpine-runtime-rack-bed.blend)、[側置防雪廊](../../../../assets-src/track-atlas-alpine/alpine-runtime-rack-gallery.blend)、[雙端洞口](../../../../assets-src/track-atlas-alpine/alpine-runtime-rack-portals.blend) | 花崗岩牆、坡面雪柵、連續齒軌、12 跨防雪廊與兩端的石造洞口 |

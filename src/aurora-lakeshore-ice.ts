@@ -1,5 +1,6 @@
 import { Vector2 } from 'three';
 import { classicRoadRoute } from './classic-road-routes.ts';
+import type { VfxQuality } from './vfx-settings.ts';
 
 const LAKE_END = 1990;
 const SHORE_ROWS = 9;
@@ -11,18 +12,20 @@ export function makeAuroraIce() {
     const side = 27 + 4 * Math.sin(i * 1.71) + 2 * Math.sin(i * 2.17);
     return new Vector2(...route.point(i * LAKE_END / (SHORE_ROWS - 1), side));
   });
-  return { auroraIceActive: { value: 0 }, auroraIceOrigin: { value: new Vector2() }, auroraIceEdge: { value: edge } };
+  return { auroraIceActive: { value: 0 }, auroraIceDetail: { value: 0 },
+    auroraIceOrigin: { value: new Vector2() }, auroraIceEdge: { value: edge } };
 }
 
 export function updateAuroraIce(uniforms: ReturnType<typeof makeAuroraIce>, track: string,
-  origin: { x: number; z: number } | null, distance: number, endless: boolean): void {
+  origin: { x: number; z: number } | null, distance: number, endless: boolean, quality: VfxQuality = 'medium'): void {
   const active = !!origin && track === 'aurora' && !endless && distance < LAKE_END + 420;
   uniforms.auroraIceActive.value = active ? 1 : 0;
+  uniforms.auroraIceDetail.value = active && quality !== 'low' ? 1 : 0;
   if (active) uniforms.auroraIceOrigin.value.set(origin.x, origin.z);
 }
 
 export const AURORA_ICE_UNIFORMS = `
-  uniform float auroraIceActive;
+  uniform float auroraIceActive, auroraIceDetail;
   uniform vec2 auroraIceOrigin;
   uniform vec2 auroraIceEdge[${SHORE_ROWS}];
 `;
@@ -46,20 +49,31 @@ export const AURORA_ICE_COLOR = `
       * smoothstep(iceFar - 65., iceFar + 55., iceAt.y);
     vec2 iceFootprint = fwidth(iceAt) * vec2(.11,.09);
     if (lakeMask > .001) {
-      vec2 frostGrid = iceAt * vec2(.103,.076);
-      frostGrid.x += sin(frostGrid.y * .64) * .24;
-      frostGrid.y += sin(frostGrid.x * .91 + 1.1) * .26;
-      float veinA = abs(fract(frostGrid.x + .31 * frostGrid.y) - .5);
-      float veinB = abs(fract(frostGrid.y - .43 * frostGrid.x) - .5);
-      float pixel = max(iceFootprint.x, iceFootprint.y);
-      float fissure = (1. - smoothstep(.015, .048 + pixel, min(veinA, veinB)))
-        * (1. - smoothstep(.12, .52, pixel));
-      float breaking = smoothstep(.62, .94, sin(frostGrid.y * .57) * cos(frostGrid.x * .92));
+      float frost = smoothstep(.15,.54,sin(iceAt.y*.038 + .8*sin(iceAt.x*.095)));
+      float collar = (1. - smoothstep(7.,29.,acrossIce + 5.*sin(iceAt.y*.021))) * (.24 + .45*frost);
+      float ripple = .5 + .5 * sin(iceAt.x * .020 + sin(iceAt.y * .010) * 2.4 - time * .10);
       float reflected = pow(max(0., 1. - abs(normalize(cameraPosition - p).y)), 4.);
-      float ribbon = .5 + .5 * sin(iceAt.x * .024 + sin(iceAt.y * .012) * 1.9 - time * .11);
-      vec3 ice = mix(vec3(.022,.066,.096), vec3(.095,.21,.26), breaking);
-      ice += vec3(.021,.17,.125) * reflected * ribbon * ribbon * .55;
-      ice = mix(ice, vec3(.43,.65,.75), fissure * .34);
+      vec3 ice = mix(vec3(.025,.065,.097), vec3(.30,.48,.58), collar);
+      ice += vec3(.027,.20,.145) * reflected * ripple * ripple * (.52 - .38 * collar);
+      if (auroraIceDetail > .5) {
+        // The shorter cross-joints stop against longer faults instead of
+        // printing a uniform grid. AA fades the plates before pixel shimmer.
+        vec2 plate = iceAt * vec2(.066,.048);
+        plate.x += sin(plate.y*.69)*.29 + sin(plate.y*1.71)*.11;
+        plate.y += sin(plate.x*.83 + 1.7)*.30;
+        vec2 stress = fract(vec2(plate.x + .43*plate.y, plate.y - .38*plate.x));
+        float along = abs(stress.x-.5);
+        float cross = abs(stress.y-.5);
+        float pixel = max(iceFootprint.x,iceFootprint.y);
+        float seam = 1.-smoothstep(.018,.059 + pixel,along);
+        float branch = (1.-smoothstep(.013,.043 + pixel,cross))
+          * (1.-smoothstep(.18,.46,stress.x))
+          * smoothstep(.40,.61,sin(floor(plate.y)*2.16 + .8*plate.x));
+        float fracture = max(seam,branch*.73) * (1.-smoothstep(.11,.42,pixel));
+        float powder = smoothstep(.31,.58,sin(plate.x*1.37)*cos(plate.y*1.29)) * (.13 + .17*collar);
+        ice = mix(ice,vec3(.31,.48,.58),powder);
+        ice = mix(ice,vec3(.47,.67,.76),fracture*(.26 + .2*collar));
+      }
       col = mix(col, ice, lakeMask);
     }
   }

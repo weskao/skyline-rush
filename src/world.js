@@ -549,7 +549,7 @@ export function createWorld(canvas, visual = vfxSettings()) {
       }else tunnelLights.forEach(light=>light.visible=false);
       updateWorldTourLamps(roadsideLamps, trackId, distance, reducedMotion, trackLocalPosition, sunny);
       sea.material.uniforms.time.value = reducedMotion ? 0 : time;
-      updateAuroraIce(auroraIce, trackId, origin, distance, endlessActive);
+      updateAuroraIce(auroraIce, trackId, origin, distance, endlessActive, visual.quality);
       sky.material.uniforms.time.value = reducedMotion ? 0 : time;
       const touch = touchPreference.matches;
       const raining = isRaining(visualPreset, trackId);

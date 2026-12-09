@@ -34,3 +34,22 @@ test('Aurora lake pattern stays world-anchored through road rebasing and outside
     assert.equal(state.auroraIceActive.value,0);
   }
 });
+
+test('Aurora Low keeps the lake boundary but skips fine ice plates; raising quality reuses the same uniforms',()=>{
+  const state=makeAuroraIce();
+  const route=classicRoadRoute('aurora');
+  const [x,z]=route.point(1100), origin={x,z};
+  const outline=state.auroraIceEdge.value;
+  const detail=state.auroraIceDetail;
+  assert.ok(detail);
+  updateAuroraIce(state,'aurora',origin,1100,false,'low');
+  assert.equal(state.auroraIceActive.value,1);
+  assert.equal(detail.value,0);
+  updateAuroraIce(state,'aurora',origin,1100,false,'high');
+  assert.equal(detail.value,1);
+  assert.equal(state.auroraIceDetail,detail);
+  assert.equal(state.auroraIceEdge.value,outline);
+  updateAuroraIce(state,'aurora',origin,1100,true,'high');
+  assert.equal(state.auroraIceActive.value,0);
+  assert.equal(detail.value,0);
+});
