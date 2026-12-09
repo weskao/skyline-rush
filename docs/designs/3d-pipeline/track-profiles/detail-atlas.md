@@ -124,6 +124,8 @@ ATLAS_FIXED_M=90,3400 ATLAS_QUALITY=high ATLAS_VIEW=landscape \
 
 ## 軟體 WebGL 繪圖成本抽樣
 
+[12 條賽道、三種畫質的抽樣基準](detail-atlas-render-baseline.md)記錄場景的繪製及三角面。這是標明提交的軟體測點，不代表實機效能。
+
 ```sh
 ATLAS_RENDER_BUDGET=1 ATLAS_SOFTWARE_WEBGL=1 ATLAS_VIEW=landscape \
   ATLAS_CAPTURE_DIR=.atlas-budget node scripts/verify-track-atlas-browser.mjs
