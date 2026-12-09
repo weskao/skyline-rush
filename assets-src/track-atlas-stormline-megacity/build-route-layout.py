@@ -23,5 +23,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("02 · Substations", "stormline-runtime-substations.blend"),
         ("03 · Editable city tower shells", "stormline-runtime-skyline.blend"),
         ("04 · Exact shortcut decks and warnings", "stormline-runtime-shortcuts.blend"),
+        ("05 · Midcity rain shelters", "stormline-runtime-canopies.blend"),
     ],
 })

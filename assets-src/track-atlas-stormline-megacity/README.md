@@ -56,3 +56,16 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacit
 blender -b assets-src/track-atlas-stormline-megacity/stormline-megacity-route-layout.blend \
   -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/verify-runtime-shortcuts.py
 ```
+
+## Midcity rain shelters
+
+The grounded shelter columns, roofs, gutters and amber markers share the
+same existing opaque city instance draw. The native archive contains
+all 88 parts on one linked box mesh with exact linear tint and transforms.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/build-runtime-canopies.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/build-route-layout.py
+blender -b assets-src/track-atlas-stormline-megacity/stormline-megacity-route-layout.blend \
+  -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/verify-runtime-canopies.py
+```

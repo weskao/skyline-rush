@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { STORMLINE_MEGACITY, type Point3 } from './stormline-megacity.ts';
+import { stormlineCanopyParts } from './stormline-canopies.ts';
 import { stormlineSubstationAnchors, stormlineSubstationParts, stormlineYardReplacesTower } from './stormline-substation.ts';
 import { stormlineRoadLength } from './stormline-course-graph.ts';
 import { addStormlineFacade } from './stormline-facade.ts';
@@ -215,7 +216,8 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   const firstTower = spacing / 2 + Math.max(0, Math.ceil((from - spacing / 2) / spacing)) * spacing;
   const cells = stormlineSubstationAnchors(edgeId, limit);
   const yard = stormlineSubstationParts(edgeId, cells.filter(s => s >= from && s < to), edge.width, sample);
-  const parts = quality === 'low' ? yard.primary : [...yard.primary, ...yard.detail];
+  const canopies = quality==='low' ? null : stormlineCanopyParts(edgeId,from,to,edge.width,sample);
+  const parts = quality === 'low' ? yard.primary : [...yard.primary, ...yard.detail, ...(canopies?.parts??[])];
   let yardBatch: THREE.InstancedMesh | undefined;
   const towers: { s: number; index: number; side: number }[] = [];
   for (let s = firstTower; edge.layer !== 'tunnel' && s < to; s += spacing) {
@@ -250,10 +252,12 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
       color.setHex(index % 5 === 0 ? 0x304477 : 0x172443);
       buildings.setColorAt(i, parts.length ? color.multiply(towerTint) : color);
     }
-    if (parts.length) {
-      buildings.userData.substationFirstInstance = towers.length;
-      yardBatch = buildings;
+    if(yard.primary.length)buildings.userData.substationFirstInstance=towers.length;
+    if(canopies?.parts.length){
+      buildings.userData.canopyFirstInstance=towers.length+yard.primary.length+yard.detail.length;
+      buildings.userData.canopyStations=canopies.stations;
     }
+    if(parts.length)yardBatch=buildings;
     for (const [i, part] of parts.entries()) {
       const index = i + towers.length;
       buildings.setMatrixAt(index, part.matrix);

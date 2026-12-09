@@ -9,7 +9,7 @@ track = sys.argv[sys.argv.index("--") + 1]
 length, parts, meshes, windows = {
     "monsoon-ruins": (12562, 336, 97, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
     "volcanic-crown": (15963, 107, 107, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
-    "stormline-megacity": (14458, 1393, 6, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
+    "stormline-megacity": (14458, 1481, 7, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
     "frostbite-canyon": (13799, 1903, 197, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
 }[track]
 bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))
@@ -44,6 +44,9 @@ if track == "monsoon-ruins":
     assert {obj["chunk_start_m"] for obj in ferns} == set(range(9360, 14000, 240))
 
 if track == "stormline-megacity":
+    shelters = [obj for obj in assets if obj.get("source_file") == "stormline-runtime-canopies.blend"]
+    assert len(shelters) == 88 and len({o.data for o in shelters}) == 1
+    assert len({(o["race_edge_id"], o["edge_station_m"]) for o in shelters}) == 8
     exact = [obj for obj in assets if obj.get("source_file") == "stormline-runtime-shortcuts.blend"]
     decks = [obj for obj in exact if obj["runtime_kind"] == "solid_deck"]
     pylons = [obj for obj in exact if obj["runtime_kind"] == "warning_pylon"]
