@@ -40,6 +40,36 @@ export function appendTaipeiApproachStuds(mesh,instance,id,from,to,origin,qualit
   mesh.count=index;
 }
 
+const cosmicGuideFrames=new Map();
+const COSMIC_LAUNCH_DASH=[-132,-108,-84,-60,-36];
+const COSMIC_RETURN_DASH=[24,48,72,96,120];
+// Details only occur on one track at a time, so reserve the larger of the two sets.
+export const WORLD_TOUR_DETAIL_MARK_SLOTS=Math.max(TAIPEI_APPROACH_STUD_SLOTS,
+  2*(COSMIC_LAUNCH_DASH.length+COSMIC_RETURN_DASH.length));
+
+/** Ground cues for the actual flight lane. They borrow spare runway-mark
+ * slots instead of adding another draw, item, trigger or obstacle. */
+export function appendWorldTourDetailMarks(mesh,instance,id,from,to,origin,quality,endless){
+  appendTaipeiApproachStuds(mesh,instance,id,from,to,origin,quality,endless);
+  if(id!=='cosmic'||quality==='low'||endless)return;
+  const option=RACE_TRACKS.cosmic.sections.find(section=>section.type==='shortcut');
+  if(!option||option.x===undefined)return;
+  const flightLane=option.x;
+  let at=mesh.count;
+  const dash=(station,lane,length)=>{
+    if(station<from||station>=to)return;
+    let frame=cosmicGuideFrames.get(station);
+    if(!frame){
+      frame=trackFrame(id,station,true);
+      cosmicGuideFrames.set(station,frame);
+    }
+    for(const side of [-1,1])instance(mesh,at++,id,station,lane+side*.58,.062,[.22,.026,length],origin,frame);
+  };
+  for(const n of COSMIC_LAUNCH_DASH)dash(option.from+n,flightLane,7.5);
+  COSMIC_RETURN_DASH.forEach((n,i)=>dash(option.to+n,flightLane*(1-i*.12),5.7));
+  mesh.count=at;
+}
+
 // Decorative, non-colliding detail sets that sit behind each World Tour street (11C).
 // Kept apart from SCENERY_KINDS so sceneryPlan, solid props and saved races never change.
 export const DETAIL_KINDS = Object.freeze({
