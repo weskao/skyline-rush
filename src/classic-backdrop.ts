@@ -8,11 +8,11 @@ import { instances, material } from './car-model.js';
 type Put = (mesh: THREE.InstancedMesh, index: number, x: number, y: number, z: number, sx: number, sy: number, sz: number, angle?: number) => void;
 
 /** The detailed tracks reuse the original sky draw, not a separate cloud deck. */
+const ATLAS_CLOUD_STYLE = new Map<string, number>([
+  ['skyfall-archipelago',1],['canyon',2],['frostbite-canyon',3],['cosmic',4],['stormline-megacity',5],
+]);
 export const atlasCloudStructure = (id: string, preset: string, endless: boolean, quality: string) =>
-  preset === 'track' && !endless && quality !== 'low'
-    ? id === 'skyfall-archipelago' ? 1 : id === 'canyon' ? 2
-      : id === 'frostbite-canyon' ? 3 : id === 'cosmic' ? 4 : 0
-    : 0;
+  preset === 'track' && !endless && quality !== 'low' ? ATLAS_CLOUD_STYLE.get(id) ?? 0 : 0;
 
 /** The shared classic-track backdrop: sky dome, sun disc, sea plane, sea lines and far mountains, added in this draw order. */
 export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeometry, put: Put) {
@@ -35,11 +35,16 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           clouds=mix(clouds,vec3(.31,.17,.25),taipeiDusk);
           warm=mix(warm,.53,taipeiDusk);
         }
-        bool cosmicPlanet=cloudStructure>3.5;
-        bool polarDaylight=cloudStructure>2.5&&!cosmicPlanet;
+        bool stormOvercast=cloudStructure>4.5;
+        bool cosmicPlanet=cloudStructure>3.5&&cloudStructure<4.5;
+        bool polarDaylight=cloudStructure>2.5&&cloudStructure<3.5;
         bool canyonDaylight=cloudStructure>1.5&&cloudStructure<2.5;
         bool skyfallCloud=cloudStructure>.5&&cloudStructure<1.5;
-        if (polarDaylight) {
+        if (stormOvercast) {
+          skyTop=vec3(.031,.045,.067);
+          skyHorizon=vec3(.093,.124,.160);
+          warm=0.0;
+        } else if (polarDaylight) {
           skyTop=vec3(.30,.47,.63);
           skyHorizon=vec3(.59,.69,.77);
           warm=0.0;
@@ -61,12 +66,18 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
         float light=pow(max(0.,dot(dir,normalize(vec3(-.22,.055,-1.)))),12.);
         col+=vec3(.65,.21,.07)*light*warm;
         vec2 p=dir.xz/(max(.08,abs(h)))*2.;
-        if (polarDaylight) p*=vec2(.27,.42);
+        if (stormOvercast) p*=vec2(.32,.67);
+        else if (polarDaylight) p*=vec2(.27,.42);
         else if (canyonDaylight) p*=vec2(.38,.63);
         else if (skyfallCloud) p*=vec2(.23,.39);
         float cloud=noise(p*1.8)*.6+noise(p*4.5)*.25+noise(p*9.)*.15;
         float band=smoothstep(.05,.13,h)*(1.-smoothstep(.3,.62,h));
-        if (polarDaylight) {
+        if (stormOvercast) {
+          float stormCloudLedge=smoothstep(.26,.66,cloud)*smoothstep(-.025,.11,h);
+          float leading=smoothstep(.44,.71,cloud - .085*h);
+          vec3 stormLayer=mix(vec3(.034,.051,.076),vec3(.135,.156,.184),leading);
+          col=mix(col,stormLayer,stormCloudLedge*.83*cloudOpacity);
+        } else if (polarDaylight) {
           float overcast=smoothstep(.36,.68,cloud)*(1.-smoothstep(.66,.91,h));
           vec3 iceCloud=mix(vec3(.47,.58,.68),vec3(.83,.86,.88),smoothstep(.38,.70,cloud));
           col=mix(col,iceCloud,overcast*.76*cloudOpacity);

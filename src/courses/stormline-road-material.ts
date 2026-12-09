@@ -6,7 +6,7 @@ type CurveHatching = { width: number; enabled: { value: number }; span: [number,
 // Keep the approximation on the existing opaque road, not a mirror/coplanar overlay.
 export function addWetReflections(material: MeshStandardMaterial, stormFlash: { value: number } | undefined,
   streetDrain?: { width: number; enabled: { value: number } }, curve?: CurveHatching): void {
-  material.customProgramCacheKey = () => 'stormline-wet-rail-sheen-v2'
+  material.customProgramCacheKey = () => 'stormline-wet-rail-sheen-v3'
     + (stormFlash ? '-flash' : '') + (streetDrain ? '-drains' : '') + (curve ? '-curve' : '');
   material.onBeforeCompile = shader => {
     if (stormFlash) shader.uniforms.atlasStormFlash = stormFlash;
@@ -64,11 +64,13 @@ export function addWetReflections(material: MeshStandardMaterial, stormFlash: { 
       ` : ''))
       .replace('#include <emissivemap_fragment>', `
         #include <emissivemap_fragment>
-        float atlasEdge = smoothstep(0.26, 0.5, abs(atlasWetReflectedV.x - 0.5));
+        float atlasEdge = smoothstep(0.32, 0.5, abs(atlasWetReflectedV.x - 0.5));
         float atlasGrazing = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
         float atlasStreak = 0.48 + 0.34 * sin(atlasWetReflectedV.y * 0.23)
           + 0.18 * cos(atlasWetReflectedV.y * 0.65 + atlasWetReflectedV.x * 5.0);
-        vec3 atlasLamp = mix(vec3(0.24, 0.055, 0.24), vec3(0.035, 0.24, 0.29), atlasWetReflectedV.x);
+        vec3 atlasRailAmber = vec3(0.245, 0.112, 0.028);
+        vec3 atlasRailCyan = vec3(0.026, 0.18, 0.23);
+        vec3 atlasLamp = mix(atlasRailAmber, atlasRailCyan, atlasWetReflectedV.x);
         totalEmissiveRadiance += atlasLamp * atlasEdge * atlasGrazing * atlasGrazing * atlasStreak${streetDrain ? ' * (1. - .79 * atlasStreetDrain)' : ''}${curve ? ' * (1. - .40 * atlasStormCurvePaint)' : ''};
         ${stormFlash ? 'totalEmissiveRadiance += vec3(0.024, 0.036, 0.065) * atlasStormFlash * atlasGrazing * atlasGrazing;' : ''}
       `);
