@@ -13,6 +13,9 @@
 
 - 一般與低畫質 GLB 都接上 Blender 製作的雙側葉子板攝影飾件及不發光的暗紅嵌件。合併時保留原車殼、既有 Meshopt 資料、KTX2、變形樞紐和原先六輻輪圈；每車增加八個三角面、兩個靜態子網格。
 - 程序模型現在也用六輻、較小的深色輪心及暗銀底盤。下排補上四個獨立的暗色風道葉片／輪心剪影，四格只共用一份幾何及一種材質，不接噴射特效。
+- 一般、低畫質與備援車模使用同一份六輻輪圈剖面。銀合金輪面從輪緣向輪心下沉；輻條掃角、石墨側面、窄高光脊及凹入中心蓋都有深度。四輪各保留原有轉軸，沒有額外輪圈繪製批次。
+- 道路態前方是嵌入深色細縫的白色日行燈，角落頭燈不再常駐點亮。車尾用細紅全寬燈條，保留剎車亮度；不推測未證實的燈罩機構。車牌與字樣完全不在顯示模型內，保留後方平順鈑面。
+- 以珠光高光、較深的暖煙燻玻璃和深緞面側裙，讓低楔車頭、座艙與後肩曲線更清楚。沿用原車殼與碰撞尺幅，不為了表現手繪視角而拉伸車體。
 - Blender 原始腳本已更新。現有 5.2 baked master 保留；可直接開啟 [4.3 可編輯整車校對檔](../../../../assets-src/roadster2/roadster2-photo-review.blend)。它是可編輯幾何版本，不是替換出貨貼圖的烘焙檔。
 
 ## 動畫與操作
@@ -29,7 +32,8 @@ ROADSTER_BLEND_OUT="$PWD/assets-src/roadster2/roadster2-photo-review.blend" \
   blender --background --factory-startup --python assets-src/roadster2/build.py
 blender --background --factory-startup --python-exit-code 7 \
   --python assets-src/roadster2/promote-photo-trim.py
+python assets-src/roadster2/finish-photo-body.py public/models/roadster2/roadster2{,-low}.glb
 node --test tests/roadster-fidelity.test.js tests/aero-vfx.test.js
 ```
 
-promotion 只加兩個未烘焙飾件，不覆蓋烘焙 UV；同一 GLB 已含飾件時會跳過。
+promotion 只替換相應的外觀網格，其餘烘焙材質、角色樞紐和既有貼圖不變；同一批外觀已套用時會跳過。前輪飾件是天航 R2 的造型零件，不是其他車型必須共用的骨架節點；兩種 GLB 透過車款專屬測試檢查它們。

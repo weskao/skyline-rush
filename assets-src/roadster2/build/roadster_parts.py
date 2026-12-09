@@ -7,6 +7,8 @@ import bpy
 
 from roadster_body import body_verts, canopy_verts, lower_skins, row_at, side_x
 from roadster_geom import cylinder, extrude, loft, merge, node, part
+from roadster_photo_wheel import photo_static_wheel, photo_wheel_finishes
+from roadster_photo_lighting import nose_drl, nose_slit_lips, rear_light_bar, tune_photo_lamp_materials
 
 # Lift ports (x, z) and rear ports (x) exactly as src/effects.js defines them.
 LIFT_PORTS = [(-0.79, -1.3), (-0.79, 1.45), (0.79, -1.3), (0.79, 1.45)]
@@ -32,22 +34,6 @@ def surround_tubes(roof):
         for a, b in zip(pts, pts[1:]):
             parts.append(cylinder(a, b, .014, .014, 6, cap=False))
     return merge(*parts)
-
-
-def wheel_rest_spin_parts(side):
-    """Photos 03/15: a pale aero disc behind six black swept spokes, dark centre cap."""
-    inset = cylinder((side * .151 - .0085, 0, 0), (side * .151 + .0085, 0, 0), .327, .327, 40)
-    hub = cylinder((side * .18 - .0135, 0, 0), (side * .18 + .0135, 0, 0), .06, .06, 24)
-    spokes = []
-    for i in range(6):
-        a = math.pi * 2 * i / 6 + .10
-
-        def point(radius, offset):
-            ang = a + offset
-            return (side * .172 - .006, radius * math.cos(ang), radius * math.sin(ang))
-        corners = [point(.055, -.38), point(.20, -.16), point(.325, -.02), point(.325, .22), point(.20, .14), point(.055, .38)]
-        spokes.append(extrude(corners, (side * .014, 0, 0)))
-    return inset, hub, merge(*spokes)
 
 
 def ram_rest_pose():
@@ -91,16 +77,11 @@ def wheel_wells():
 def front_parts():
     """Photo 05: light blade under the hood lip, carbon fascia band, triangular lamps in dark pockets, splitter."""
     zf = -2.48
-    tri = [(.57, .600), (.79, .600), (.66, .505)]
-    lamps = merge(*[extrude([(s * x, y, zf - .004) for x, y in (tri if s > 0 else tri[::-1])], (0, 0, -.012)) for s in (-1, 1)])
-    blade = extrude([(-.70, .500, zf - .004), (.70, .500, zf - .004), (.70, .528, zf - .004), (-.70, .528, zf - .004)], (0, 0, -.016))
-    big = [(.54, .615), (.82, .615), (.665, .485)]
-    pockets = merge(*[extrude([(s * x, y, zf + .002) for x, y in (big if s > 0 else big[::-1])], (0, 0, -.006)) for s in (-1, 1)])
     fascia = extrude([(-.70, .30, zf + .002), (.70, .30, zf + .002), (.70, .495, zf + .002), (-.70, .495, zf + .002)], (0, 0, -.012))
     # Side profile (z, y): blade lip at the front bound -2.58, rising into the nose bottom.
     prof = [(-2.58, .16), (-2.30, .16), (-2.30, .29), (-2.47, .30), (-2.58, .19)]
     splitter = loft([[(x, y, z) for z, y in prof] for x in (-.98, .98)], close=True)
-    return merge(lamps, blade), merge(pockets, fascia), splitter
+    return nose_drl(), merge(fascia, nose_slit_lips()), splitter
 
 
 def add_photo_fender_trim(collection, mats):
@@ -135,30 +116,6 @@ def _yz_bar(profile, x0, x1):
     return loft([[(x, y, z) for y, z in profile] for x in (x0, x1)], close=True)
 
 
-def plate_text(text, centre, height, depth):
-    """Embossed plate lettering (photos 01, 06: RDSTR), Blender's built-in font, triangulated."""
-    import bmesh
-    cu = bpy.data.curves.new("plate_text", "FONT")
-    cu.body, cu.size, cu.extrude, cu.resolution_u = text, height, depth / 2, 2
-    cu.align_x, cu.align_y = "CENTER", "CENTER"
-    ob = bpy.data.objects.new("plate_text", cu)
-    bpy.context.scene.collection.objects.link(ob)
-    me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    bmesh.ops.triangulate(bm, faces=bm.faces)
-    cx, cy, cz = centre
-    # Viewed from behind (looking toward -z) the reader's right is +x: font x maps straight to car x, condensed
-    # to the photo's tall letters.
-    verts = [(cx + v.co.x * .72, cy + v.co.y, cz + depth / 2 + v.co.z) for v in bm.verts]
-    faces = [tuple(v.index for v in f.verts) for f in bm.faces]
-    bm.free()
-    bpy.data.objects.remove(ob)
-    bpy.data.curves.remove(cu)
-    bpy.data.meshes.remove(me)
-    return verts, faces
-
-
 def cut_tail_recess(body, c, material):
     """The lower rear is a deep open cell box (photos 01, 06, 13), not a wall: cut it out of the body."""
     hx, y0, y1, zb = RECESS
@@ -172,24 +129,25 @@ def cut_tail_recess(body, c, material):
     bpy.data.meshes.remove(mesh)
 
 
-def rear_parts():
-    """Photos 01/02/04/06/13, top to bottom on the tail face:
-    stowed wing blade = full-width ducktail (built with the wing) | recessed black light band, one thin red bar |
-    white bar | white lens-shaped plate pod with the RDSTR plate | carbon shelf | carbon port bar carrying the four
-    bronze nozzles | four deep fan cells between carbon webs, over the diffuser floor | carbon corner pods whose top
-    edge climbs diagonally to the white bar, a red marker on each side."""
-    hx, y0, y1, zb = RECESS
-    band = _xy_prism([(-.95, 1.022), (.95, 1.022), (.90, .905), (-.90, .905)], ZR - .002, ZR + .004)
-    light = merge(_xy_prism([(-.88, .978), (.88, .978), (.88, .966), (-.88, .966)], ZR + .004, ZR + .008),
-                  *[extrude([(s * side_x(row_at(z), y) + s * .009, y, z) for y, z in ((.80, 2.20), (.826, 2.33), (.836, 2.33), (.81, 2.20))],
-                            (s * .003, 0, 0)) for s in (-1, 1)])
+def plate_free_tail_panels():
+    """Full shelf and painted scoop, with no separate plate geometry."""
     bar = _yz_bar([(.905, ZR - .01), (.905, ZR + .036), (.888, ZR + .044), (.862, ZR + .03), (.862, ZR - .01)], -.97, .97)
     # Lens pod: a stadium x +-.66, y .735-.850 with half-ellipse ends, standing .025 proud.
     yc, ry = .7925, .0575
     ends = [(.60 + .06 * math.cos(a), yc + ry * math.sin(a)) for a in [math.pi / 2 - math.pi * k / 8 for k in range(9)]]
     pod = _xy_prism(_mirror(ends), ZR - .005, ZR + .025)
-    plate = _xy_prism([(-.15, .858), (.15, .858), (.15, .726), (-.15, .726)], ZR + .02, ZR + .03)
-    letters = plate_text("RDSTR", (0, .792, ZR + .03), .095, .003)
+    return merge(bar, pod)
+
+
+def rear_parts():
+    """Photos 01/02/04/06/13, top to bottom on the tail face:
+    stowed wing blade = full-width ducktail (built with the wing) | recessed black light band, one thin red bar |
+    white bar | clean white scoop with no plate | carbon shelf | carbon port bar carrying the four
+    bronze nozzles | four deep fan cells between carbon webs, over the diffuser floor | carbon corner pods whose top
+    edge climbs diagonally to the white bar, a red marker on each side."""
+    hx, y0, y1, zb = RECESS
+    band = _xy_prism([(-.95, 1.022), (.95, 1.022), (.90, .905), (-.90, .905)], ZR - .002, ZR + .004)
+    light = rear_light_bar()
     shelf = _xy_prism([(-.985, .727), (.985, .727), (.985, .712), (-.985, .712)], ZR - .06, ZR + .06)
     port_bar = _xy_prism([(-hx, y1), (hx, y1), (hx, .58), (-hx, .58)], zb, ZR + .03)
     webs = [_yz_bar([(.58, zb), (.58, ZR + .03), (.30, ZR + .07), (.14, ZR + .07), (.14, zb)], x - .015, x + .015)
@@ -211,7 +169,7 @@ def rear_parts():
                                    (x + u * .17 - v * .045, .36 + v * .17 + u * .045, zb + .02),
                                    (x + u * .17 + v * .02, .36 + v * .17 - u * .02, zb + .045),
                                    (x + u * .05 + v * .02, .36 + v * .05 - u * .02, zb + .045)], (0, 0, .006)))
-    paint = merge(bar, pod, plate, letters)
+    paint = plate_free_tail_panels()
     carbon = merge(shelf, port_bar, *webs, floor, caps, *shrouds)
     trim = merge(band, back, *blades)   # near-black fans: the photos' cells read dark
     return paint, light, trim, carbon
@@ -219,6 +177,7 @@ def rear_parts():
 
 def build_car(c, mats):
     """c: the collection that holds every shipping object. Returns the list of created objects."""
+    tune_photo_lamp_materials(mats)
     P, G = mats["roadster_paint"], mats
     made = []
 
@@ -233,16 +192,13 @@ def build_car(c, mats):
     made.append(part("wheel_wells", c, *wheel_wells(), G["roadster_trim"]))
 
     # Wheels: static tyre and rim barrel on the pivot, the aero spin node carries inset, spokes and hub.
+    finish_meshes = {}
     for name, (x, z) in WHEELS.items():
         side = -1 if x < 0 else 1
         pivot = node(name, c, pos=(x, WHEEL_Y, z))
-        part(name + "_tire", c, *cylinder((-.135, 0, 0), (.135, 0, 0), .44, .44, 40), G["roadster_tire"], pivot)
-        part(name + "_barrel", c, *cylinder((-.1425, 0, 0), (.1425, 0, 0), .32, .32, 32), G["roadster_rim"], pivot)
+        photo_static_wheel(c, name, G, finish_meshes, parent=pivot)
         spin = node(name + "_spin", c, parent=pivot)
-        inset, hub, spokes = wheel_rest_spin_parts(side)
-        part(name + "_inset", c, *inset, G["roadster_rim"], spin)
-        part(name + "_blades", c, *spokes, G["roadster_carbon"], spin)
-        part(name + "_hub", c, *hub, G["roadster_trim"], spin)
+        photo_wheel_finishes(c, name, side, finish_meshes, parent=spin)
         made.append(pivot)
 
     # Active wing: wing > wing_blade > (aerofoil, wing_tip_r, wing_tip_l); wing > wing_rams, swan necks.

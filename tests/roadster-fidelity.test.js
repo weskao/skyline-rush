@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { CAR_STYLES, makeCar, poseWing, stepWing } from '../src/car-model.js';
 import { REAR_PORTS } from '../src/aero-vfx.js';
 import { addRoadsterTrim } from '../src/roadster-fidelity.js';
+import { parseGlb } from '../scripts/assets/check-glb.mjs';
 
 const rawTrim = () => {
   const group = new THREE.Group();
@@ -243,23 +244,37 @@ test('looking straight into each rear port shows a dark bore, never the white bo
   }
 });
 
-test('rear reads top to bottom as wing lip, light slot, white shelf, white scoop with plate, then black port bar', () => {
+test('rear has an uninterrupted painted scoop between the white shelf and black port bar', () => {
   const detail = rawTrim();
   const [shelf] = named(detail, 'Roadster rear shelf');
   const [scoop] = named(detail, 'Roadster curved rear fascia');
-  const [plate] = named(detail, 'Roadster blank rear plate');
+  assert.equal(named(detail, 'Roadster blank rear plate').length,0,'the game car has no rear plate');
   const [bank] = named(detail, 'Roadster machined four-port surround');
-  assert.ok(shelf && scoop && plate && bank);
-  const [sh, sc, pl, bk] = [shelf, scoop, plate, bank].map(box);
+  assert.ok(shelf && scoop && bank);
+  const [sh, sc, bk] = [shelf, scoop, bank].map(box);
   const slot = box(detail.userData.rearLight.group.getObjectByName('Rear LED black panel'));
   assert.ok(slot.min.y >= sh.max.y - .005 && sh.min.y >= sc.max.y - .005, 'shelf sits directly under the slot, scoop under the shelf');
-  assert.ok(pl.max.y <= sh.min.y + .005 && pl.min.y >= bk.max.y - .01, 'plate hangs in the scoop above the port bar');
+  assert.ok(sc.min.y >= bk.max.y - .015,'painted surface stays over the port bar');
   assert.ok(sh.max.z > sc.max.z, 'the shelf protrudes past the recessed scoop');
   assert.ok(Math.max(...REAR_PORTS.map(p => p.position[1])) < sc.min.y, 'ports sit below the white scoop, in black');
   assert.equal(named(detail, 'Roadster tail blade').length, 2, 'white fins close both slot ends');
   const markers = named(detail, 'Roadster rear corner marker');
   assert.equal(markers.length, 2, 'red markers on top of both carbon corner pods');
   assert.ok(markers.every(m => m.material.color.r > m.material.color.g * 4));
+});
+
+test('both authored LODs render the clean tail mesh without moving the rear ports', () => {
+  for(const file of ['roadster2.glb','roadster2-low.glb']){
+    const bytes=readFileSync(new URL('../public/models/roadster2/'+file,import.meta.url));
+    const json=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
+    const tail=json.nodes.find(n=>n.name==='tail_panels');
+    const [primitive]=json.meshes[tail.mesh].primitives;
+    assert.ok(json.accessors[primitive.indices].count<=300,file+' has only bumper surfaces');
+    assert.equal(json.materials[primitive.material].name,'roadster_tail_clean_paint',file);
+    const roots=json.scenes[json.scene??0].nodes.map(i=>json.nodes[i].name);
+    assert.equal(roots.filter(n=>n==='tail_panels').length,1,file);
+    assert.ok(roots.includes('nozzle_rear_04'),file);
+  }
 });
 
 // Leading and trailing edge of the aerofoil's top surface, in car space.
@@ -379,7 +394,7 @@ test('painted trim shares the car body paint so Garage colours reach every paint
   const paint = car.userData.body.material;
   const painted = car.children.filter(c => c.isMesh && (c.userData.mergedPartNames ?? []).includes('Roadster curved rear fascia'));
   assert.equal(painted.length, 1);
-  assert.equal(painted[0].material, paint, 'rear fascia, shelf, plate and lip follow previewAppearance');
+  assert.equal(painted[0].material, paint, 'rear fascia, shelf and lip follow previewAppearance');
   assert.ok(named(car.userData.wing, 'Roadster wing tip').every(t => t.material === paint));
 });
 
@@ -454,12 +469,16 @@ test('real wheel close-up: the pale aero disc sits behind dark squared blades', 
   const [wheel] = roadster().userData.wheels;
   const [inset] = named(wheel, 'Roadster aero inset');
   const [spokes] = named(wheel, 'Roadster aero spoke assembly');
-  const luminance = ({ r, g, b }) => .2126 * r + .7152 * g + .0722 * b;
-  assert.ok(luminance(inset.material.color) > .55, 'the disc face reads white/silver');
-  assert.ok(luminance(spokes.material.color) < .15, 'the blades read dark graphite');
+  const luminance = (mesh,i) => {
+    const colors=mesh.geometry.getAttribute('color');
+    return .2126*colors.getX(i)+.7152*colors.getY(i)+.0722*colors.getZ(i);
+  };
+  assert.ok(luminance(inset,3*20)>.55, 'the machined lip reads silver');
+  assert.ok(luminance(inset,0)<.1, 'the centre well stays shaded');
+  assert.ok(luminance(spokes,0)<.05 && luminance(spokes,8)>luminance(spokes,0), 'dark planes and alloy facets carry separate tones');
   const points = spokes.geometry.getAttribute('position');
   let tips = 0;
-  for (let n = 0; n < points.count; n++) if (Math.hypot(points.getY(n), points.getZ(n)) > .3) tips++;
+  for (let n = 0; n < points.count; n++) if (Math.hypot(points.getY(n), points.getZ(n)) > .32) tips++;
   assert.equal(tips, 12, 'six blades end in paired rim corners');
 });
 
@@ -499,5 +518,60 @@ test('each bronze port sits in a dark recessed socket wider than its rim', () =>
     const radius = geometry => new THREE.Box3().setFromBufferAttribute(geometry.getAttribute('position')).max.x;
     assert.ok(radius(socket.geometry) > radius(lip.geometry) + .012);
     assert.ok(socket.material.color.r < .1 && socket.position.z < lip.position.z);
+  }
+});
+
+test('Roadster rim seats the centre cap below a real concave face and six raised swept blades',()=>{
+  const [wheel]=roadster().userData.wheels;
+  const rim=wheel.getObjectByName('Roadster aero inset');
+  const spokes=wheel.getObjectByName('Roadster aero spoke assembly');
+  const hub=wheel.getObjectByName('Roadster recessed wheel cap');
+  assert.ok(hub,'recessed centre cap must be a separate depth surface');
+  rim.geometry.computeBoundingBox();spokes.geometry.computeBoundingBox();hub.geometry.computeBoundingBox();
+  const face=rim.geometry.boundingBox,blade=spokes.geometry.boundingBox;
+  assert.ok(face.max.x-face.min.x >= .04,'dished aero face, not a flat circle');
+  assert.ok(blade.max.x-blade.min.x >= .045,'spoke height tapers down into the hub');
+  assert.ok(face.max.x-hub.geometry.boundingBox.max.x >= .032,'cap is recessed below the outer lip');
+  assert.ok(spokes.geometry.getAttribute('color'),'coloured side facets are real geometry');
+  assert.ok(rim.geometry.getAttribute('color'),'rim lip and inner face have separate colour values');
+});
+
+test('High and Low authored Roadster models both use the dished finish in every original spin node',()=>{
+  for(const file of ['roadster2.glb','roadster2-low.glb']){
+    const bytes=readFileSync(new URL('../public/models/roadster2/'+file,import.meta.url));
+    const json=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
+    for(const tag of ['fl','fr','rl','rr']){
+      const spin=json.nodes.find(n=>n.name==='wheel_'+tag+'_spin');
+      const parts=spin.children.map(i=>json.nodes[i]);
+      for(const suffix of ['inset','blades','hub']){
+        const node=parts.find(n=>n.name==='wheel_'+tag+'_'+suffix);
+        const p=json.meshes[node.mesh].primitives[0];
+        assert.ok(p.attributes.COLOR_0!==undefined,file+' '+tag+' '+suffix+' has machined colour layers');
+      }
+    }
+  }
+});
+
+test('the tire and wheel barrel have a real open centre so the recessed cap is visible',()=>{
+  const car=roadster();
+  car.updateMatrixWorld(true);
+  const wheel=car.userData.wheels[0], p=wheel.getWorldPosition(new THREE.Vector3());
+  const ray=new THREE.Raycaster(new THREE.Vector3(p.x-2,p.y+.013,p.z+.009),new THREE.Vector3(1,0,0));
+  const [first]=ray.intersectObject(wheel,true);
+  assert.equal(first?.object.name,'Roadster recessed wheel cap','a flat tyre or barrel cap must not mask the hub');
+});
+
+test('both authored wheel assemblies expose their sunken cap to an actual side-view ray',async()=>{
+  for(const file of ['roadster2.glb','roadster2-low.glb']){
+    const bytes=readFileSync(new URL('../public/models/roadster2/'+file,import.meta.url));
+    const {scene}=await parseGlb(bytes);
+    scene.updateMatrixWorld(true);
+    for(const tag of ['fl','fr','rl','rr']){
+      const wheel=scene.getObjectByName('wheel_'+tag);
+      const sign=tag.endsWith('l')?-1:1;
+      const p=wheel.getWorldPosition(new THREE.Vector3());
+      const ray=new THREE.Raycaster(new THREE.Vector3(p.x+sign*2,p.y+.013,p.z+.009),new THREE.Vector3(-sign,0,0));
+      assert.equal(ray.intersectObject(wheel,true)[0]?.object.name,'wheel_'+tag+'_hub',file);
+    }
   }
 });

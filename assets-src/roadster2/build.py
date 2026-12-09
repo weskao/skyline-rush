@@ -9,6 +9,7 @@ Only the LOW collection is created: every object in the file ships. Helpers: bui
 """
 import json
 import os
+import runpy
 import sys
 
 import bpy
@@ -27,12 +28,12 @@ scene.unit_settings.scale_length = 1.0
 low = bpy.data.collections.new("LOW")
 scene.collection.children.link(low)
 
-mats = make_materials()
+mats = runpy.run_path(os.path.join(HERE, "finish-photo-body.py"))["apply_finish_to_blender"](make_materials())
 build_car(low, mats)
 
 # One shared UV atlas across every shipping mesh (bake.py bakes normal + AO into it): equal texel
 # density per island, packed together into 0..1.
-meshes = [ob for ob in low.all_objects if ob.type == "MESH"]
+meshes = [ob for ob in low.all_objects if ob.type == "MESH" and not (ob.name.startswith("wheel_") and ob.name.endswith(("_inset", "_blades", "_hub")))]
 for ob in meshes:
     ob.select_set(True)
 bpy.context.view_layer.objects.active = meshes[0]

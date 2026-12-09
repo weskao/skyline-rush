@@ -40,7 +40,8 @@ def bake(here, name, grooves, bevelled=None, ao_hidden=(), finish=None):
     scene.cycles.samples = 64
     scene.render.bake.target = "IMAGE_TEXTURES"
     lows = [ob for ob in bpy.data.collections["LOW"].all_objects
-            if ob.type == "MESH" and not ob.name.startswith("front_fender_")]
+            if ob.type == "MESH" and not ob.name.startswith("front_fender_")
+            and not (ob.name.startswith("wheel_") and ob.name.endswith(("_inset", "_blades", "_hub")))]
     mats = sorted({m for ob in lows for m in ob.data.materials if m}, key=lambda m: m.name)
 
     def atlas(name, fill):
