@@ -5,6 +5,7 @@ import { FROSTBITE_SPAN, FROSTBITE_TRACK, frostbiteFrame, frostbiteLeg } from '.
 import { frostbiteBasinDrift } from './courses/frostbite-basin-drift.ts';
 import { bakeFrostbiteBasinIce, buildFrostbiteBasinIce } from './courses/frostbite-basin-ice.ts';
 import { bakeFrostbiteShoulderAnchors, buildFrostbiteShoulderAnchors } from './courses/frostbite-shoulder-anchors.ts';
+import { createFrostbiteReflectorWindow } from './courses/frostbite-reflector-window.ts';
 import { animateFrostbiteMist } from './courses/frostbite-mist-flow.ts';
 import { addFrostbiteRoadIce } from './courses/frostbite-road-ice.ts';
 import { bakeFrostbiteCliffTerraces,buildFrostbiteCliffTerraces } from './courses/frostbite-cliff-terraces.ts';
@@ -242,6 +243,7 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
   }
   const reflectors = edgeReflectors(graph,graph.groundRoute.map(id=>({id,from:0,to:routeLength(graph,id)})),
     ROAD_HALF,24,runoutReflectors);
+  const updateReflectors=createFrostbiteReflectorWindow(reflectors);
   const shoulderAnchors=buildFrostbiteShoulderAnchors(TILE,reflectors,ROAD_HALF+1.2,height);
   const waterfall = buildFrostbiteWaterfall(TILE, height);
   const basinIce = buildFrostbiteBasinIce(TILE,(x,z,y)=>height(x,z,y)+frostbiteBasinDrift(x,z));
@@ -321,6 +323,7 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
       const { point: p, forward: f } = frostbiteFrame(distance);
       group.visible = true;
       group.position.set(-p.x, -p.y, -p.z);
+      updateReflectors(p.x,p.z);
       // Chase camera only: drop pieces fogged out or wholly behind the car (cheap: ~70 checks per frame).
       for (const c of chunks) {
         const dx = c.x - p.x, dz = c.z - p.z;
