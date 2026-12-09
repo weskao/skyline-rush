@@ -88,7 +88,7 @@ export function createWorldTourMotion(kit, parent, sceneryLayer, vehicles) {
     }
   }
   return {
-    infra, traffic, shopFallback,
+    infra, traffic, shopFallback, parkAlpineTrain() { alpineTrain?.park(); },
     dispose() { alpineTrain?.dispose(); rails?.dispose(); infra.dispose(); signs.dispose(); safety.dispose(); shopFallback.dispose(); },
     update(id, distance, quality, time, reducedMotion, endless = false, detailed = false, seed = 0, hasShopKit = false) {
       if (reducedMotion) glow.beacon = glow.spray = 1; else skylinePulse(time, glow);
@@ -110,7 +110,7 @@ export function createWorldTourMotion(kit, parent, sceneryLayer, vehicles) {
       if (alpineRack && quality !== 'low') {
         alpineTrain ??= createAlpineRackTrain(layer);
         alpineTrain.update(distance,time,reducedMotion);
-      } else if (alpineTrain) alpineTrain.root.visible = false;
+      } else alpineTrain?.park();
       const kind = quality === 'low' || detailed || alpineRack ? null : MOTION_KINDS[id];
       for (const p of pieces.values()) p.root.visible = p.kind === kind;
       if (!kind) return;

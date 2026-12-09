@@ -58,11 +58,12 @@ export function createAlpineRackTrain(parent: THREE.Group) {
   root.add(cars);
   const matrix = new THREE.Matrix4(), x = new THREE.Vector3(), y = new THREE.Vector3(),
     z = new THREE.Vector3(), ahead = new THREE.Vector3(), position = new THREE.Vector3();
-  let lastHead=NaN, disposed=false;
+  let lastHead=NaN, disposed=false, parked=false;
   return {
     root,
     update(distance:number,time:number,reducedMotion:boolean):void{
       if(disposed)return;
+      if(parked){parent.add(root);parked=false;}
       const head=alpineTrainHead(time,reducedMotion);
       const near=Number.isFinite(distance) && Math.abs(head-distance)<930;
       if(!near || head===lastHead){root.visible=near && cars.count>0;return;}
@@ -82,12 +83,22 @@ export function createAlpineRackTrain(parent: THREE.Group) {
       root.visible=active>0;
       lastHead=head;
     },
+    park():void{
+      if(disposed||parked)return;
+      parked=true;
+      root.visible=false;
+      root.removeFromParent(); // hidden descendants would still be visited by shader warmup
+      cars.dispose();
+      geometry.dispose();
+    },
     dispose():void{
       if(disposed)return;
       disposed=true;
-      root.removeFromParent();
-      cars.dispose();
-      geometry.dispose();
+      if(!parked){
+        root.removeFromParent();
+        cars.dispose();
+        geometry.dispose();
+      }
       material.dispose();
     },
   };

@@ -57,3 +57,24 @@ test('three shared Alpine cars sit over the real rack rail and do not cross a po
   } finally {train.dispose();}
   assert.equal(layer.children.length,0);
 });
+
+test('parking Alpine for another course frees only GPU buffers and keeps the original car batch on re-entry',()=>{
+  const layer=new THREE.Group(), train=createAlpineRackTrain(layer);
+  const cars=train.root.children[0];
+  const original=cars.geometry.attributes.position.array;
+  let geometryDisposals=0, instanceDisposals=0;
+  cars.geometry.addEventListener('dispose',()=>geometryDisposals++);
+  cars.addEventListener('dispose',()=>instanceDisposals++);
+  try {
+    train.update(3700,20,false);
+    train.park();
+    train.park();
+    assert.equal(train.root.parent,null,'parked rails must be outside the shader warmup tree');
+    assert.deepEqual([geometryDisposals,instanceDisposals],[1,1]);
+    train.update(3700,20,false);
+    assert.equal(train.root.parent,layer);
+    assert.equal(train.root.children[0],cars);
+    assert.equal(cars.geometry.attributes.position.array,original);
+    assert.equal(train.root.visible,true);
+  } finally {train.dispose();}
+});

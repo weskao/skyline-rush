@@ -424,7 +424,7 @@ export function createWorldTourScene(scene,vehicles){
       }
     },
     landmarks(){return tokyo?.active ? [tokyo.tower] : heroGroup.children;},
-    hide(){group.visible=false;},
+    hide(){group.visible=false;motion.parkAlpineTrain();},
     dispose(){
       branchRoad?.dispose();detachTokyo();motion.dispose();clearHeroes();clearChunks();kit.dispose();tunnelKit.dispose();group.removeFromParent();
       geometry.dispose();roadMat.dispose();glowMat.dispose();architectureMat.dispose();windowMat.dispose();terrainMat.dispose();stripeMat.dispose();shoulderMat.dispose();
