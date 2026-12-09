@@ -11,8 +11,8 @@ import { TOKYO_ROAD_ATLASES } from './tokyo-road-atlases.ts';
 import type { TrackAssetPack, TrackPackAsset } from './track-pack-store.ts';
 
 export const TRACK_PACK_VERSIONS: Readonly<Record<string, string>> = Object.freeze({
-  coast: '1.0.0', neon: '1.0.0', canyon: '1.0.0', aurora: '1.0.0', spiral: '1.0.0',
-  taipei: '1.0.0', tokyo: '2.4.0', alpine: '1.0.0', coastal: '1.0.0', cosmic: '1.0.0',
+  coast: '1.0.0', neon: '1.0.0', canyon: '1.1.0', aurora: '1.1.0', spiral: '1.0.0',
+  taipei: '1.1.0', tokyo: '2.4.0', alpine: '1.1.0', coastal: '1.1.0', cosmic: '1.1.0',
   'dune-tempest': '1.0.0', 'monsoon-ruins': '1.0.0', 'skyfall-archipelago': '1.0.0',
   'volcanic-crown': '1.0.0', 'stormline-megacity': '1.0.0', 'frostbite-canyon': '1.0.0',
 });
@@ -33,6 +33,8 @@ export function trackAssetPack(trackId: string, quality: 'low' | 'medium' | 'hig
   if (upcoming) add(upcoming.route);
   if (trackId === 'tokyo') for (const { url, sha256, bytes } of Object.values(TOKYO_ROAD_ATLASES)) add(url, sha256, bytes);
   if (quality !== 'low') {
+    const kit = MODEL_MANIFEST['track-atlas-' + trackId];
+    if (kit && !upcoming) add(kit.url, kit.glb.sha256, kit.glb.bytes);
     const look = trackLook(trackId);
     if (look) {
       for (const slot of ['scenery', 'boats', 'landmarks', 'homes', 'shops', 'props'] as const) {

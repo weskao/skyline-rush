@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SCENERY_CHUNK_METRES } from './world-tour-scenery.js';
 import { TOKYO_RAIL, TOKYO_TRAIN } from './tokyo-layout.ts'; import { TUNNEL_CEILING } from './game.js';
 import { createTokyoConcrete } from './tokyo-concrete.ts';
+import { createCosmicHyperdriveMaterial,createCosmicHyperdriveShell } from './cosmic-hyperdrive-shell.ts';
 
 export const TUNNEL_CHARACTER=Object.freeze({
   taipei: {type:'civic-arcade',lit:'#a99c81',walls:'#716e66',spacing:54},
@@ -34,7 +35,7 @@ export function createTunnelKit(sceneryKit) {
     return shellMaterials.get(color);
   }
   // Tokyo's concrete set while it is loaded (Medium and above); null keeps the flat kit colours.
-  let lining=null;
+  let lining=null, cosmicShellMaterial=null;
   const add=(root,color,x,y,z,w,h,d,lined=false)=>{
     const m=new THREE.Mesh(cube,lined&&lining?lining.material(color):sceneryKit.material(color));
     m.position.set(x,y,z);m.scale.set(w,h,d);root.add(m);return m;
@@ -102,13 +103,6 @@ export function createTunnelKit(sceneryKit) {
         if(index%3===0)add(g,'#9a9e92',side*14,9,0,.4,1.3,6);
       }
       if(index%2===0)add(g,'#8e9691',0,14,0,32,1.1,2.4);
-    }else if(id==='cosmic'){
-      for(const side of [-1,1]){
-        add(g,'#48546a',side*14.3,8,0,2.4,16,2);
-        add(g,'#5a7181',side*13.5,1,0,.5,1.4,24);
-        if(index%3===0)add(g,'#8593a0',side*14.1,13,0,.3,1.6,4);
-      }
-      if(index%2===0)add(g,'#536277',0,17,0,30,1.1,2.5);
     }
     return g;
   }
@@ -121,6 +115,11 @@ export function createTunnelKit(sceneryKit) {
       if(detailedTokyo&&rail)continue;
       const from=Math.max(start,section.from),to=Math.min(end,section.to);
       if(to<=from)continue;
+      if(id==='cosmic'){
+        cosmicShellMaterial??=createCosmicHyperdriveMaterial();
+        root.add(createCosmicHyperdriveShell(from,to,section.from,section.to,cosmicShellMaterial));
+        continue;
+      }
       const phase=filtered.indexOf(section);
       const variant=id==='alpine'?['stone','concrete','rock'][phase%3]:id==='tokyo'&&section.type==='boost-tunnel'?'charged':id;
       // Use the section's absolute 24 m rhythm. Re-starting at each
@@ -163,6 +162,6 @@ export function createTunnelKit(sceneryKit) {
     line(maps){lining?.dispose();lining=maps?createTokyoConcrete(maps):null;},
     /** One un-batched mesh per program variant buildChunk can leave plain. */
     plainSamples:id=>id==='tokyo'&&lining?[new THREE.Mesh(cube,lining.material('#444b5f'))]:[],
-    dispose(){lining?.dispose();lining=null;for(const m of shellMaterials.values())m.dispose();shellMaterials.clear();},
+    dispose(){cosmicShellMaterial?.dispose();cosmicShellMaterial=null;lining?.dispose();lining=null;for(const m of shellMaterials.values())m.dispose();shellMaterials.clear();},
   };
 }

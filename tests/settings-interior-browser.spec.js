@@ -31,7 +31,7 @@ for (const { width, height, touch, locale, fold } of views) {
         expect(part.x).toBeGreaterThanOrEqual(frame.x - 1);
         expect(part.x + part.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
         expect(part.y).toBeGreaterThanOrEqual(frame.y - 1);
-        expect(part.y + part.height).toBeLessThanOrEqual(frame.y + frame.height + 1);
+        expect(part.y + part.height, `${control} ${JSON.stringify({ part, frame })}`).toBeLessThanOrEqual(frame.y + frame.height + 1);
       };
       await openSettingsSection(page, 'audio');
       // Keep the single English category word intact on the narrow four-tab rail.
@@ -189,6 +189,9 @@ for (const viewport of [{ width: 844, height: 390 }, { width: 480, height: 270 }
       }
       await openSettingsSection(page, 'audio');
       const music = dialog.locator('[data-audio="music"]');
+      const volume = music.locator('+ input[type=range]');
+      await expect(music).toBeInViewport({ ratio: 1 });
+      await expect(volume).toBeInViewport({ ratio: 1 });
       const previous = await music.getAttribute('aria-checked');
       await music.click();
       await expect(music).toHaveAttribute('aria-checked', previous === 'true' ? 'false' : 'true');

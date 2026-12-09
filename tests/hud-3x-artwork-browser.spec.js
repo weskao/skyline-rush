@@ -59,6 +59,10 @@ test('HUD art remains uncropped at alpha-pixel level and is visually reviewable 
       for (const card of root.querySelectorAll('.garage-badge-card')) {
         card.scrollIntoView({ block: 'nearest' });
         const img = card.querySelector('img');
+        if (!img.complete) await new Promise(resolve => {
+          img.addEventListener('load', resolve, { once: true });
+          img.addEventListener('error', resolve, { once: true });
+        });
         await img.decode();
         const canvas = document.createElement('canvas');
         canvas.width = img.naturalWidth;

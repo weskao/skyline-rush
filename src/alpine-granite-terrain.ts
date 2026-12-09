@@ -1,0 +1,106 @@
+import * as THREE from 'three';
+import { trackFrame } from './track-paths.ts';
+import { appendAlpineRackBed } from './alpine-rack-bed.ts';
+import { appendAlpineRackGallery } from './alpine-rack-gallery.ts';
+import { appendAlpineRackPortals } from './alpine-rack-portals.ts';
+import { terrainHeight } from './world-tour-terrain-profile.js';
+
+const WALLS = [
+  [190, 620, -1], [865, 1440, -1], [1640, 2030, -1],
+  [2185, 2695, 1], [2870, 3050, -1],
+] as const;
+const FACE = 17.6;
+const END_TAPER = 15;
+
+// Snow collects high and in the folds; the shoulder stays visually separate.
+const RINGS = [0,.14,.38,.65];
+const fillMountainColors = (start: number, end: number, side: number, rows: number) => {
+  const colors: number[] = [];
+  for (let row=0;row<rows;row++) {
+    const s=start+(end-start)*row/(rows-1);
+    for (let ring=0;ring<RINGS.length;ring++) {
+      const broad=Math.sin(s*.019+side*2.2-ring*.64);
+      const narrow=Math.sin(s*.043+ring*2.08);
+      const falloff=RINGS[ring] ?? 0;
+      const snow=THREE.MathUtils.smoothstep(falloff+.20*broad+.14*narrow,.28,.87);
+      const shading=.99+.12*broad+.085*narrow;
+      colors.push(shading*(1.18+snow*3.8),shading*(1.12+snow*3.15),
+        shading*(1.32+snow*4.45));
+    }
+  }
+  return colors;
+};
+
+type Point = number[];
+const litTriangle = (a: Point,b: Point,c: Point) => {
+  const [ux,uy,uz]=[b[0]!-a[0]!,b[1]!-a[1]!,b[2]!-a[2]!];
+  const [vx,vy,vz]=[c[0]!-a[0]!,c[1]!-a[1]!,c[2]!-a[2]!];
+  return (uy*vz-uz*vy)**2+(uz*vx-ux*vz)**2+(ux*vy-uy*vx)**2>.000001;
+};
+
+/** Lay quarried granite into the existing uphill mesh, not over the road. */
+export function styleAlpineTerrain(vertices: number[], triangles: number[],
+  start: number, end: number, side: number, low: boolean) {
+  const colors = fillMountainColors(start,end,side,vertices.length/12);
+  const grid = low ? 4 : 3;
+  const courses = low ? 2 : 3;
+  const frames = new Map<number, ReturnType<typeof trackFrame>>();
+  const row = (s: number, lead: number, tail: number, rise: number, lateral: number) => {
+    let f = frames.get(s);
+    if (!f) { f = trackFrame('alpine', s, true); frames.set(s, f); }
+    const t = THREE.MathUtils.smoothstep(Math.min(s-lead,tail-s),0,END_TAPER);
+    const up = (terrainHeight('alpine', s, side, lateral) ?? 0) - .06 + t*rise;
+    return [f.point.x+f.right[0]*side*lateral+f.up[0]*up,
+      f.point.y+f.right[1]*side*lateral+f.up[1]*up,
+      f.point.z+f.right[2]*side*lateral+f.up[2]*up];
+  };
+  const quad = (a: number[], b: number[], c: number[], d: number[], shade: number, mortar = false) => {
+    const i = vertices.length/3;
+    const first=litTriangle(a,b,c), second=litTriangle(b,d,c);
+    if(!first&&!second)return;
+    if(first&&second){
+      vertices.push(...a,...b,...c,...d);
+      triangles.push(i,i+1,i+2,i+1,i+3,i+2);
+    }else{
+      vertices.push(...(first?a:b),...(first?b:d),...c);
+      triangles.push(i,i+1,i+2);
+    }
+    for (let v=0;v<(first&&second?4:3);v++) colors.push(shade*1.22,shade*(mortar ? .99 : 1.03),shade*1.16);
+  };
+  for (const [lead,tail,wallSide] of WALLS) {
+    if (side!==wallSide || end<=lead || start>=tail) continue;
+    const from=Math.max(start,lead), to=Math.min(end,tail);
+    const visit = (offset: number, render: (a: number,b: number,block: number) => void) => {
+      const first=Math.floor((from-offset)/grid);
+      for(let block=first;block*grid+offset<to;block++){
+        const a=Math.max(from,block*grid+offset), b=Math.min(to,(block+1)*grid+offset);
+        if(b-a>.025)render(a,b,block);
+      }
+    };
+    visit(0,(a,b)=>{
+      const face=FACE+.095, cap=23;
+      const rimA=row(a,lead,tail,3.10,face),rimB=row(b,lead,tail,3.10,face);
+      quad(row(a,lead,tail,0,face),row(b,lead,tail,0,face),rimA,rimB,.83,true);
+      quad(rimA,rimB,row(a,lead,tail,-.02,cap),row(b,lead,tail,-.02,cap),1.19);
+    });
+    for(let layer=0;layer<courses;layer++){
+      const offset=layer%2*grid/2, height=3.05/courses;
+      visit(offset,(a,b,block)=>{
+        // A recessed seam exists on either side of each stone; artificial
+        // chunk cuts never add a seam in the middle of a staggered block.
+        const left=a+.055*Number(Math.abs(a-(block*grid+offset))<1e-4);
+        const right=b-.055*Number(Math.abs(b-((block+1)*grid+offset))<1e-4);
+        if(right-left<.02)return;
+        const floor=layer*height+.055, ceiling=(layer+1)*height-.045;
+        const shade=1.04+((block*17+layer*11)%13)*.022;
+        const rock=FACE+(block%4)*.012;
+        quad(row(left,lead,tail,floor,rock),row(right,lead,tail,floor,rock),
+          row(left,lead,tail,ceiling,rock+.018),row(right,lead,tail,ceiling,rock+.018),shade);
+      });
+    }
+  }
+  appendAlpineRackBed(vertices,triangles,colors,start,end,side,low);
+  appendAlpineRackGallery(vertices,triangles,colors,start,end,side,low);
+  appendAlpineRackPortals(vertices,triangles,colors,start,end,side,low);
+  return new THREE.Float32BufferAttribute(colors,3);
+}

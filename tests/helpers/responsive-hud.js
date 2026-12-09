@@ -63,7 +63,7 @@ const apart = (a, b) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.
 export function expectHudBlocksApart(boxes, width, height) {
   const tag = `${width}x${height}`;
   const overlaps = boxes.flatMap(([name, box], i) => boxes.slice(i + 1).filter(([, other]) => !apart(box, other)).map(([other]) => `${name} × ${other}`));
-  expect(overlaps, `${tag} HUD blocks overlap`).toEqual([]);
+  expect(overlaps, `${tag} HUD blocks overlap ${JSON.stringify(Object.fromEntries(boxes))}`).toEqual([]);
   for (const [name, box] of boxes) {
     expect(box.y + box.height, `${tag} ${name} below the screen`).toBeLessThanOrEqual(height);
     expect(box.x, `${tag} ${name} off the left edge`).toBeGreaterThanOrEqual(0);

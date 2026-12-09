@@ -116,7 +116,8 @@ test('waterfall visuals occupy the actual river location and animate without new
   assert.ok(water.position.distanceTo(expected) < 40, 'animated falls must not be at origin');
   const before = water.position.y;
   chunk.update(10, false);
-  assert.notEqual(water.position.y, before, 'time-driven waterfall');
+  assert.equal(water.position.y, before, 'waterfall geometry stays attached to the rock');
+  assert.equal(water.material.uniforms.flowTime.value, 10, 'time-driven waterfall texture');
   chunk.dispose();
 });
 
@@ -231,4 +232,19 @@ test('rain/fern animation respects reduced motion and all scene-owned resources 
   chunk.dispose();
   assert.equal(disposed, 1);
   assert.equal(scene.children.length, 0);
+});
+
+test('the three jungle falls stay anchored and share a shader-driven cascade', () => {
+  const { chunk } = mount(6660, 6850);
+  const falls = [];
+  chunk.group.traverse(item => { if (item.name === 'animated-waterfall-cascade') falls.push(item); });
+  assert.equal(falls.length, 3);
+  const y = falls.map(f => f.position.y), { material } = falls[0];
+  assert.ok(falls.every(f => f.material === material));
+  chunk.update(4.1);
+  assert.deepEqual(falls.map(f => f.position.y), y);
+  assert.equal(material.uniforms.flowTime.value, 4.1);
+  chunk.update(9.2, true);
+  assert.equal(material.uniforms.flowTime.value, 0);
+  chunk.dispose();
 });

@@ -7,6 +7,7 @@ import { TOKYO_BUS_MODEL } from './model-manifest-tokyo-traffic.ts';
 import { TOKYO_HOMES_MODEL } from './tokyo-homes-manifest.ts';
 import { TOKYO_INFRA_MODEL } from './tokyo-street-infra-manifest.ts';
 import { TOKYO_YATAI_MODEL } from './tokyo-yatai-manifest.ts';
+import { TRACK_ATLAS_MODELS } from './model-manifest-track-atlas.ts';
 
 export const FALLBACK_KEYS = ['procedural-car', 'procedural-scenery', 'procedural-pickup'] as const;
 export type FallbackKey = (typeof FALLBACK_KEYS)[number];
@@ -300,6 +301,7 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
   }),
   ...NEON_MODELS, // Task 5b city kit and landmarks
   ...SPIRAL_MODELS, // Task 8c landmark kit
+  ...TRACK_ATLAS_MODELS,
 };
 
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;

@@ -1,3 +1,4 @@
+import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRiverbank } from './taipei-riverbank.ts';
 import * as THREE from 'three';
 import { RACE_TRACKS } from './game.js';
 import { trackPoint, trackFrame } from './track-paths.ts';
@@ -7,7 +8,7 @@ import { createTokyoShortcutRoad } from './tokyo-shortcut-road.ts';
 import { isTokyoLandmarkDistrict } from './tokyo-layout.ts'; import { tokyoSolids } from './tokyo-rail-bridge.ts';
 import { createTokyoCrosswalk, createTokyoPavingTile } from './tokyo-street.ts';
 import { createTokyoLanePaint } from './tokyo-lane-paint.ts';
-import { placeWorldTourLaneMarks } from './world-tour-details.js';
+import { placeWorldTourLaneMarks } from './world-tour-details.js'; import { setAtlasRoadSurface } from './track-atlas-surface.ts';
 import { makeLandmark } from './world-tour-landmarks.js';
 import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, propParts, clearOfRoad, DETAIL_KINDS, detailSetPlan, PROP_REACH, tokyoPropsApart } from './world-tour-scenery.js';
 import { createTunnelKit } from './world-tour-tunnels.js'; import { createWorldTourMotion } from './world-tour-motion.js';
@@ -16,6 +17,7 @@ import { buildShaderRack } from './world-tour-shader-rack.ts'; import { tokyoRoa
 import { createTokyoRoadMarkingMaterial, tokyoRoadMarkingMesh } from './tokyo-road-markings.ts';
 import { createEndlessObstacleWindow } from './endless-world-tour-window.js'; import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { WORLD_THEMES } from './world-tour-themes.js'; import { tokyoDetailBlocker, tokyoKitBlocks } from './tokyo-clearance.ts'; import { tokyoStreamedProp } from './tokyo-rail-line.js';
+import { blocksLandmark as blocksFrontage, relocateTaipeiShelter } from './world-tour-landmark-frontage.js';
 export { WORLD_THEMES };
 const ROWS=138, STEP=12, HALF=12;
 const cube=new THREE.BoxGeometry(1,1,1);
@@ -27,30 +29,16 @@ function seeded(i){const n=Math.sin(i*127.1+78.233)*43758.5453;return n-Math.flo
 let endlessActive=false;
 const clamped=(id,s)=>Math.max(0,endlessActive?s:Math.min(RACE_TRACKS[id].length,s));
 const drawnFrame=(id,s)=>trackFrame(id,Math.max(0,s),true); // drawing only: road runs on past the finish (rules/road-runout.md)
-// An authored plaza keeps the approach sightline to a hero landmark open: a
-// roadside item drops out only if, seen from some road point of the approach,
-// it sits nearer than the landmark and inside its angular width (ground plane).
-// Everything else on both kerbs stays, so the street does not go empty.
-export function blocksLandmark(id,l,item){
-  if(!l.plaza||item.distance<l.at-l.plaza||item.distance>l.at+60)return false;
-  const at=(s,lateral)=>{const f=trackFrame(id,s,endlessActive);return [f.point.x+f.right[0]*lateral,f.point.z+f.right[2]*lateral];};
-  const [lx,lz]=at(l.at,l.side*(l.offset||80)),[ix,iz]=at(item.distance,item.side*item.offset);
-  const radius=(l.radius||30)*(l.scale||1);
-  for(let s=l.at-l.plaza;s<item.distance;s+=30){
-    const p=trackPoint(id,s,endlessActive),ax=lx-p.x,az=lz-p.z,bx=ix-p.x,bz=iz-p.z;
-    const toLandmark=Math.hypot(ax,az),toItem=Math.hypot(bx,bz);
-    if(toItem>=toLandmark)continue;
-    const angle=Math.abs(Math.atan2(ax*bz-az*bx,ax*bx+az*bz));
-    if(angle<Math.atan(radius/toLandmark)+Math.atan(14/toItem))return true;
-  }
-  return false;
-}
+export const blocksLandmark=(id,l,item)=>blocksFrontage(id,l,item,endlessActive);
 // Props that would block a landmark move instead of vanishing, so the approach
 // keeps its original density: one plot farther out, the other kerb, or further
 // out still. Only a prop with no clear slot stays put, shrunk to street scale.
 // shortcut: clear slots are checked against unblocked neighbours and this
 // chunk's moved props, not props moved in adjacent chunks.
 const landmarkBlocker=id=>item=>WORLD_THEMES[id].landmarks.some(l=>blocksLandmark(id,l,item));
+// Only full-size shelters interrupt these Taipei approaches; the surrounding
+// stalls and street furniture belong in the foreground.
+const taipeiShelterFrontage=WORLD_THEMES.taipei.landmarks.filter(l=>l.shelterOnly);
 export function landmarkSafePlan(id,chunk,low=false,endless=false){
   const blocks=landmarkBlocker(id);
   const items=sceneryPlan(id,chunk,low,endless);
@@ -60,6 +48,11 @@ export function landmarkSafePlan(id,chunk,low=false,endless=false){
     Math.abs(p.offset-c.offset)>=14)&&(id!=='tokyo'||tokyoPropsApart(p,c)));
   return items.map(item=>{
     if(!blocks(item))return item;
+    if(id==='taipei'&&taipeiShelterFrontage.some(l=>blocksLandmark(id,l,item))){
+      const moved=relocateTaipeiShelter(item,placed,blocks);
+      if(moved!==item){placed.push(moved);return moved;}
+      // If that sidewalk has no room, keep the generic frontage fallback.
+    }
     const across={...item,side:-item.side},out=o=>({...item,offset:item.offset+o});
     const moved=[out(24),across,out(40),{...across,distance:item.distance+13},out(60)].map(clearOfRoad).find(clear);
     if(moved)placed.push(moved);
@@ -111,8 +104,9 @@ export function createWorldTourScene(scene,vehicles){
   const stripeMat=new THREE.MeshBasicMaterial({color:'#d2cbb6',toneMapped:true});stripeMat.userData.noWetReflection=true;
   const shoulderMat=new THREE.MeshStandardMaterial({color:'#727c79',roughness:.97,metalness:0});
   const roadEdges=new THREE.InstancedMesh(cube,glowMat,ROWS*2);
-  let pavingTile=null;
+  let pavingTile=null, taipeiPavingTile=null;
   const shoulders=new THREE.InstancedMesh(cube,shoulderMat,ROWS*2);
+  shoulders.name='World Tour sidewalk';
   const laneMarks=new THREE.InstancedMesh(cube,stripeMat,ROWS*3);
   const skyline=new THREE.InstancedMesh(cube,architectureMat,94);
   const windows=new THREE.InstancedMesh(cube,windowMat,94*3);
@@ -138,7 +132,7 @@ export function createWorldTourScene(scene,vehicles){
   stars.frustumCulled=false;group.add(stars);
 
   const heroGroup=new THREE.Group();group.add(heroGroup);
-  const sceneryLayer=new THREE.Group();sceneryLayer.name='Distance-anchored continuous scenery';group.add(sceneryLayer);
+  const sceneryLayer=new THREE.Group();sceneryLayer.name='Distance-anchored continuous scenery';group.add(sceneryLayer);const taipeiRiverbank=createTaipeiRiverbank(sceneryLayer);
   let tokyo = null, branchRoad = null, marks = null, paintAtlas = null;
   function detachTokyo() {
     tokyo?.detach();
@@ -266,10 +260,11 @@ export function createWorldTourScene(scene,vehicles){
     roadMat.roughness=ROAD_CHARACTER[id].roughness;roadMat.metalness=ROAD_CHARACTER[id].metalness;
     glowMat.color.set(ROAD_CHARACTER[id].edge);
     stripeMat.color.set(ROAD_CHARACTER[id].lane);
-    shoulderMat.map=id==='tokyo' ? (pavingTile ??= createTokyoPavingTile()) : null;
-    shoulderMat.roughnessMap=shoulderMat.map;
+    shoulderMat.map=id==='tokyo' ? (pavingTile ??= createTokyoPavingTile())
+      : id==='taipei' ? (taipeiPavingTile ??= createTaipeiSidewalkTile()) : null;
+    shoulderMat.roughnessMap=id==='tokyo' ? shoulderMat.map : null;
     shoulderMat.needsUpdate=true;
-    shoulderMat.color.set(ROAD_CHARACTER[id].shoulder);
+    shoulderMat.color.set(id==='taipei'?'#ffffff':ROAD_CHARACTER[id].shoulder);
     portalMat.color.set(id==='cosmic'?'#688b9a':id==='tokyo'?'#55c6d7':'#9b9587');
     portalSecondary.color.set(id==='cosmic'?'#8b819f':id==='tokyo'?'#dd83c5':'#aa9b83');
     glassMat.color.set(ROAD_CHARACTER[id].edge);
@@ -315,7 +310,7 @@ export function createWorldTourScene(scene,vehicles){
     update(id,distance,quality='high',sections=[],time=0,reducedMotion=false,endless=false,seed=0,liveRace=false){
       if (!Object.hasOwn(WORLD_THEMES, id)) { group.visible = false; return; }
       if(endlessActive!==endless){cachedOrigin=null;homeOrigin=null;clearChunks();}
-      endlessActive=endless; configure(id);group.visible=true;
+      endlessActive=endless; configure(id); setAtlasRoadSurface(roadMat,endless?'':id,quality);group.visible=true;
       const theme=WORLD_THEMES[id],low=quality==='low',landscape=theme.prop;
       // The world is authored in camera-relative coordinates. Moving the
       // *entire group* by the centreline delta is exact; regenerating every
@@ -329,7 +324,7 @@ export function createWorldTourScene(scene,vehicles){
       if (crosswalk.visible) crosswalk.position.copy(sceneryLayer.position);
       if (id === 'tokyo' && !branchRoad) { branchRoad = createTokyoShortcutRoad(road.material); group.add(branchRoad.group); }
       branchRoad?.update(id === 'tokyo' && !endless, sceneryLayer.position, current, liveRace && quality === 'medium');
-      streamScenery(id,distance,quality,sections);
+      streamScenery(id,distance,quality,sections); taipeiRiverbank.update(id,distance,quality,time,reducedMotion,endless);
       motion.update(id,distance,quality,time,reducedMotion,endless,!!tokyo?.active,seed,tokyo?.hasShopKit);
       if (tokyo?.active) { tokyo.root.position.copy(sceneryLayer.position); tokyo.stream(distance,quality,time,seed,reducedMotion); }
       const tunnel=sections.find(s=>s.type==='boost-tunnel' && Math.abs(distance-(s.from+s.to)/2)<(id==='tokyo'?1300:1500));
@@ -354,8 +349,8 @@ export function createWorldTourScene(scene,vehicles){
           const n=i*2+(side===1?1:0);
           if(roadEdges.visible)instance(roadEdges,n,id,s+STEP*.5,side*11.8,.24,
             [character==='mountain'?.25:.16,.14,STEP],origin,edgeFrame);
-          instance(shoulders,n,id,s+STEP*.5,side*13.5,-.22,
-            [character==='orbital'?2.5:3.2,.42,STEP],origin,edgeFrame);
+          instance(shoulders,n,id,s+STEP*.5,side*(id==='taipei'?15.3:13.5),-.22,
+            [id==='taipei'?6.8:character==='orbital'?2.5:3.2,.42,STEP],origin,edgeFrame);
         }
         if(laneMarks.visible)placeWorldTourLaneMarks(laneMarks,instance,id,character,i,s,origin,ROWS,STEP);
       }
@@ -389,21 +384,20 @@ export function createWorldTourScene(scene,vehicles){
       // matching visible markers along the main driving lane.
       boostGroup.visible=!!tunnel;
       arrowGroup.visible=boostGroup.visible && (id==='tokyo'||id==='cosmic');
-      sideGlass.visible=ceilingGlass.visible=id==='tokyo'||id==='cosmic';
+      sideGlass.visible=ceilingGlass.visible=id==='tokyo';
       if(tunnel){
         if(rebuild){
           const spacing=(tunnel.to-tunnel.from)/(portals.length-1);
           sideGlass.count=low?16:32;ceilingGlass.count=low?8:16;
           for(let i=0;i<portals.length;i++){
-            const s=tunnel.from+i*spacing;
+            const s=tunnel.from+i*spacing; pose(portals[i],id,s,0,0,origin); if(!sideGlass.visible)continue;
             const mid=Math.min(tunnel.to,s+spacing*.45);
             for(const side of [-1,1]){
               instance(sideGlass,i*2+(side===1?1:0),id,mid,side*12.65,6.8,[.35,12.5,spacing],origin);
             }
             instance(ceilingGlass,i,id,mid,0,16.15,[24,.25,spacing],origin);
-            pose(portals[i],id,s,0,0,origin);
           }
-          sideGlass.instanceMatrix.needsUpdate=ceilingGlass.instanceMatrix.needsUpdate=true;
+          if(sideGlass.visible)sideGlass.instanceMatrix.needsUpdate=ceilingGlass.instanceMatrix.needsUpdate=true;
           for(let i=0;i<boostArrows.length;i++){
             const s=tunnel.from+12+i*(tunnel.to-tunnel.from-24)/boostArrows.length;
             pose(boostArrows[i],id,s,0,0,origin);
@@ -433,8 +427,9 @@ export function createWorldTourScene(scene,vehicles){
     dispose(){
       branchRoad?.dispose();detachTokyo();motion.dispose();clearHeroes();clearChunks();kit.dispose();tunnelKit.dispose();group.removeFromParent();
       geometry.dispose();roadMat.dispose();glowMat.dispose();architectureMat.dispose();windowMat.dispose();terrainMat.dispose();stripeMat.dispose();shoulderMat.dispose();
+      taipeiPavingTile?.dispose();
       pavingTile?.dispose();paintAtlas?.dispose();crosswalk.dispose();tokyoPaint.dispose();roadEdges.dispose();shoulders.dispose();laneMarks.dispose();skyline.dispose();windows.dispose();terrain.dispose();asteroids.dispose();
-      water.geometry.dispose();water.material.dispose();starGeo.dispose();stars.material.dispose();portalGeo.dispose();portalMat.dispose();portalSecondary.dispose();glassMat.dispose();sideGlass.dispose();ceilingGlass.dispose();
+      taipeiRiverbank.dispose();water.geometry.dispose();water.material.dispose();starGeo.dispose();stars.material.dispose();portalGeo.dispose();portalMat.dispose();portalSecondary.dispose();glassMat.dispose();sideGlass.dispose();ceilingGlass.dispose();
     },
   };
 }
