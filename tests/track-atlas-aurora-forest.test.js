@@ -34,3 +34,37 @@ test('Aurora firs retain their authored world station and shape after ring recyc
     for(const row of exact)assert.deepEqual(row[0],row[2],'snow crown follows the same transform');
   }finally{a.dispose();b.dispose();}
 });
+
+test('the finite Aurora lakeshore places snow firs inland without adding any instance batches',()=>{
+  const route=classicRoadRoute('aurora'), kit=createClassicTrackScenery(new Scene());
+  const m=new Matrix4(), p=new Vector3(), extents=[];
+  const read=(first, i)=>{
+    const s=first+i*60,[x,z]=route.point(s),[rightX,rightZ]=route.point(s,1);
+    const layers=kit.groups.aurora.children;
+    assert.equal(layers.length,4);
+    layers[0].getMatrixAt(i,m);
+    p.setFromMatrixPosition(m);
+    const lane=(p.x-x)*(rightX-x)+(p.z-z)*(rightZ-z);
+    const h=new Vector3().setFromMatrixScale(m).y;
+    layers[2].getMatrixAt(i,m);
+    assert.deepEqual(p.toArray(),new Vector3().setFromMatrixPosition(m).toArray());
+    return {lane,h};
+  };
+  try{
+    for(const first of [0,1440]){
+      kit.update('aurora',route,first+121,'high',true);
+      assert.equal(kit.groups.aurora.children[0].count,24);
+      for(let i=0;i<24&&first+i*60<1990;i++){
+        const {lane,h}=read(first,i);
+        assert.ok(lane<=-24&&lane>=-58,`lake-side obstruction at ${first+i*60}m: ${lane}`);
+        extents.push(h);
+      }
+    }
+    assert.ok(Math.max(...extents)-Math.min(...extents)>8);
+    kit.update('aurora',route,121,'high',true);
+    kit.update('aurora',route,121,'high',false);
+    assert.ok(read(0,1).lane>0,'the endless generic arrangement must not inherit the finite shore');
+    kit.update('aurora',route,121,'high',true);
+    assert.ok(read(0,1).lane<=-24,'restoring finite mode must invalidate the window');
+  }finally{kit.dispose();}
+});

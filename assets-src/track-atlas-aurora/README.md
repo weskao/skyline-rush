@@ -31,8 +31,8 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-aurora/build-runt
 ## Editable route layout
 
 `aurora-route-layout.blend` combines the measured 10 km race alignment, 500 m
-air-deck footprint, the avalanche gallery, lake-side rim and 167 placements of
-the reusable escarpment. The 218 scenery objects share 19 editable meshes and
+air-deck footprint, the avalanche gallery, native firs, lake-side rim and 167 placements of
+the reusable escarpment. The 553 scenery objects share 27 editable meshes and
 have no external Blender links. The four atlas stations and two review cameras
 support layout and shelter inspection. This file does not ship to browsers; the
 game still generates terrain, lighting, weather and LOD at runtime.
@@ -53,4 +53,18 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-aurora/build-runt
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-aurora/build-aurora-layout.py
 blender -b assets-src/track-atlas-aurora/aurora-route-layout.blend \
   -t 2 --python-exit-code 1 -P assets-src/track-atlas-aurora/verify-runtime-snowbanks.py
+```
+
+
+## Native firs from the shore to the snow shed
+
+The first 34 stations use the inland bank and leave the lake visible on the
+right. The archived 67 positions retain 201 linked needle, trunk and snow
+parts with three editable meshes. The verifier matches every matrix and
+triangle against the game's buffers; the source does not ship in the GLB.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-aurora/build-runtime-fir-bands.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-aurora/build-aurora-layout.py
+python assets-src/verify-track-atlas-layouts.py --runtime aurora
 ```

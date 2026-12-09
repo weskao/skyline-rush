@@ -34,6 +34,7 @@ interface Kit {
   route?: ClassicRoad;
   previousQuality: VfxQuality | null;
   previousFirst: number | null;
+  previousFinite?: boolean;
 }
 const THEMES: Record<Theme, { body: string; trim: string; accent: string; detail: string; name: string }> = {
   neon: { body: '#33475b', trim: '#6aa6c6', accent: '#80e9ff', detail: '#c98a5e', name: 'billboards' },
@@ -241,7 +242,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
     }
     kits[id] = { group, meshes, slots: Array(TOTAL).fill(NaN), previousQuality: null, previousFirst: null };
   }
-  const place = (id: Theme, route: ClassicRoad, index: number, distance: number): void => {
+  const place = (id: Theme, route: ClassicRoad, index: number, distance: number, finite: boolean): void => {
     const side = index % 2 ? 1 : -1, lane = side * (49 + (index * 11 % 33));
     const [x,z] = route.point(distance, lane);
     const [body, trim, accent, detail] = kits[id].meshes;
@@ -318,7 +319,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       const [rx, rz] = route.point(distance, rockLane + rockSide * 8);
       placeMesh(accent, index, rx, height * .34 + floor, rz, width * .75, height * .68, depth * (29/35));
     } else {
-      const forest=auroraForestBand(distance);
+      const forest=auroraForestBand(distance, finite && Boolean(route.elevation));
       const [tx,tz]=forest ? route.point(distance,forest.lane) : [x,z];
       const height=forest?.height ?? 18 + index % 5 * 3.2;
       const canopyCenter=height * .46 + 2, crownRadius=forest?.radius ?? height * .21;
@@ -341,15 +342,17 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       // The ring capacity must match the VISIBLE tier. Cycling all 24 slots
       // while drawing only 8 leaves low-tier players staring at empty gaps.
       const rebuild = route !== kit.route || kit.previousQuality !== quality
+        || (id === 'aurora' && kit.previousFinite !== finite)
         || (kit.previousFirst !== null && first < kit.previousFirst);
       let moved = rebuild;
       for (let i = 0; i < active; i++) {
         let d = rebuild ? first + i * STEP : kit.slots[i];
         if (d < first) d += Math.ceil((first - d) / (active * STEP)) * active * STEP;
-        if (rebuild || d !== kit.slots[i]) { kit.slots[i] = d; place(id, route, i, d); moved = true; }
+        if (rebuild || d !== kit.slots[i]) { kit.slots[i] = d; place(id, route, i, d, finite); moved = true; }
       }
       kit.route = route;
       kit.previousFirst = first;
+      kit.previousFinite = finite;
       for (const mesh of kit.meshes) {
         mesh.count = active;
         if (moved) mesh.instanceMatrix.needsUpdate = true;

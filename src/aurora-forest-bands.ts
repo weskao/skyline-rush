@@ -1,5 +1,14 @@
 /** Hillside fir shapes follow absolute 60 m stations, not draw-buffer slots. */
-export function auroraForestBand(distance: number) {
+export function auroraForestBand(distance: number, finite = true) {
+  if (finite && distance >= 0 && distance < 1990) {
+    const bay = Math.round(distance / 60);
+    // The lake is on the right. Put clustered firs between the left
+    // verge and the inland escarpment, with gaps at the taller banks.
+    const height = [16,22,20,17,25,21,15,13,23,19,27][bay % 11]!;
+    const lane = [33,27,28,41,31,26,52,54,29,25,35][bay % 11]!;
+    return {lane:-lane,height,radius:height*.21,trunkHeight:Math.max(4.4,height*.26),
+      trunkWidth:.95+height*.047};
+  }
   if (distance < 1990 || distance >= 4000) return undefined;
   const sector = Math.round(distance / 60);
   const phase = sector % 11;
