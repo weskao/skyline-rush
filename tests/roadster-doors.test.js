@@ -47,7 +47,13 @@ test('Garage preview owns both moving panels, and closing restores the original 
     assert.equal(car.getObjectByName('Roadster left dihedral door')?.parent,car);
     assert.equal(car.getObjectByName('Roadster right dihedral door')?.parent,car);
     assert.equal(sideDetail.visible,false,'closed seam is not drawn across an open doorway');
-    assert.ok(car.getObjectByName('Roadster seat cushion'));
+    const seats = car.getObjectByName('Roadster exposed door openings').children
+      .filter(part => /seat|headrest/.test(part.name));
+    assert.equal(seats.length, 6);
+    for (const seat of seats) {
+      const {min, max} = new Three.Box3().setFromObject(seat);
+      assert.ok(min.x > -.58 && max.x < .58, `${seat.name} must stay inside the lower door cut`);
+    }
     preview.update(car,[body],0);
     assert.equal(body.geometry,original);
     assert.equal(sideDetail.visible,true);

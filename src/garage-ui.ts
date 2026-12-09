@@ -355,8 +355,10 @@ export function setupGarageUI({
   ));
   $('#garage-wing').addEventListener('click', () => setCamera(toggleGarageWing(camera), garageStudioView.angle));
   $('#garage-doors').addEventListener('click',()=>{
-    if (!doorControl.toggle(garageStudioView.page==='home'))return;
-    setCamera(doorControl.open ? { ...camera, yaw:2.04, pitch:.28,autoRotate:false, zoom:.82 } : camera, doorControl.open ? '' : garageStudioView.angle);
+    const home = garageStudioView.page === 'home';
+    if (!doorControl.toggle(home)) return;
+    if (home && doorControl.open) setCamera({ ...camera, yaw:2.04, pitch:.28, autoRotate:false, zoom:.82 });
+    else setCamera(camera, garageStudioView.angle);
     cue?.('ui');
   });
   $('#garage-lighting').addEventListener('click', () => {

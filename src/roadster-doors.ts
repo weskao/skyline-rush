@@ -115,9 +115,10 @@ function createDoorPreview(fit:DoorFit) {
   for(const sign of [-1,1]){
     panel(label+' door sill',[.25,.08,isGt?1.34:1.76],[sign*.95,isGt?.37:.366,.018],seam);
     if(isGt)continue;
-    panel('Roadster seat cushion',[.46,.13,.51],[sign*.43,.49,.24],finish);
-    panel('Roadster seat back',[.435,.48,.13],[sign*.43,.72,.48],finish).rotation.x=.19;
-    panel('Roadster headrest',[.23,.20,.14],[sign*.43,.99,.53],finish).rotation.x=.15;
+    const seatX=sign*roadsterFit.seatCenterX;
+    panel('Roadster seat cushion',[.46,.13,.51],[seatX,.49,.24],finish);
+    panel('Roadster seat back',[.435,.48,.13],[seatX,.72,.48],finish).rotation.x=.19;
+    panel('Roadster headrest',[.23,.20,.14],[seatX,.99,.53],finish).rotation.x=.15;
   }
   panel('Roadster cabin floor',[1.66,.09,1.8],[0,.35,.06],floor);
   if(!isGt)panel('Roadster centre tunnel',[.20,.26,1.38],[0,.48,.03],seam);

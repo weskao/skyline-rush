@@ -131,9 +131,10 @@ def cabin_block(label, size, pos, material):
 for side in [-1,1]:
     cabin_block('Door opening sill',(.25,.08,1.34 if IS_GT else 1.76),(side*.95,.37 if IS_GT else .366,.018),trim)
     if IS_GT:continue
-    cabin_block('Door review seat cushion',(.46,.13,.51),(side*.43,.49,.24),seats)
-    cabin_block('Door review seat back',(.435,.48,.13),(side*.43,.72,.48),seats).rotation_euler.x=.19
-    cabin_block('Door review headrest',(.23,.2,.14),(side*.43,.99,.53),seats)
+    seat_x=side*FIT['seatCenterX']
+    cabin_block('Door review seat cushion',(.46,.13,.51),(seat_x,.49,.24),seats)
+    cabin_block('Door review seat back',(.435,.48,.13),(seat_x,.72,.48),seats).rotation_euler.x=.19
+    cabin_block('Door review headrest',(.23,.2,.14),(seat_x,.99,.53),seats)
 cabin_block('Door review floor',(1.66,.09,1.8),(0,.35,.06),dark)
 if not IS_GT:cabin_block('Door review inner bulkhead',(1.66,.53,.10),(0,.62,.83),dark)
 if not IS_GT:cabin_block('Door review dashboard',(1.54,.16,.28),(0,.83,-.62),seats)

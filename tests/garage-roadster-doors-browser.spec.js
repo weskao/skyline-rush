@@ -1,6 +1,7 @@
 import { test, captureHooks, widenModelDeadline } from './helpers/gameplay-browser.js';
 import { expect } from '@playwright/test';
 import { ciTimeout } from './helpers/ci.js';
+import { chooseGarageAngle } from './helpers/garage-angle.js';
 
 test('Roadster Studio shows two real openings, then restores a closed vehicle before flight', async ({page,gameplayURL})=>{
   test.setTimeout(ciTimeout(90000));
@@ -23,9 +24,11 @@ test('Roadster Studio shows two real openings, then restores a closed vehicle be
   await doors.click();
   await expect(doors).toHaveAttribute('aria-checked','false');
   await page.locator('#garage-studio-open').click();
+  await chooseGarageAngle(page, 'side');
   await expect(doors).toHaveAttribute('aria-checked','false');
   await doors.click();
   await expect(doors).toHaveAttribute('aria-checked','true');
+  await expect(page.locator('#garage-angle-name')).toHaveAttribute('data-angle', 'side');
   const show=()=>page.evaluate(()=>{
     const stage=window.gameScene.composer.passes[0].scene;
     return ['Roadster left dihedral door','Roadster right dihedral door','Roadster exposed door openings'].every(n=>!!stage.getObjectByName(n));
@@ -57,9 +60,11 @@ test('Both cars use shared door icons; GT swings its front-hinged doors out with
   const sharedOpen=await image.getAttribute('src');
   expect(sharedOpen).not.toBe(sharedClosed);
   await page.locator('#garage-screen [data-car="crimson-gt"]').click();
+  await chooseGarageAngle(page, 'top');
   await expect(image).toHaveAttribute('src',sharedClosed);
   await expect(door).toHaveText(/Open doors/);
   await door.click();
+  await expect(page.locator('#garage-angle-name')).toHaveAttribute('data-angle', 'top');
   await expect(door).toHaveText(/Close doors/);
   await expect(image).toHaveAttribute('src',sharedOpen);
   await expect.poll(()=>page.evaluate(()=>{

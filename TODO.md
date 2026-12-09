@@ -1,3 +1,10 @@
+## Tianhang R2 and Vantaire GT door verification (2026-12-10)
+
+- [x] Keep Side and Top selected while the doors move in Inspect. The two Chrome door tests failed when opening reset the preset to Free view, then passed with the camera fix.
+- [x] Clear the R2 lower door cut in the game and editable review. The seat envelope test failed before moving both assemblies inward and passed after. Blender found no door-to-cabin intersections at frames 1, 18, 39 and 76 after the edit. The GT liner contacts the closed leaves at frames 1 and 76 and clears both leaves at 18 and 39.
+- [x] Validate both R2 GLBs and run the 74 targeted tests. In Chrome, verify 44 CSS px door controls at 390 px, the High door and VFX poses, and one Low GLB request per car with matching model and paint in Home, Garage, Inspect and the first Coast countdown or Free Drive frame.
+- [ ] Complete full browser and World Tour checks and confirm exact-commit hosted CI. Physical phone testing and visual sign-off on the reference match remain open.
+
 # Project 3D agent tools (2026-12-08)
 
 - [x] Pin Three-Live 1.5.1 for project MCP in Codex and Claude Code. The MCP handshake listed 10 tools and validated a synthetic box. Codex loaded the server configuration and Claude Code reported it connected.
