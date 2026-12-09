@@ -20,6 +20,7 @@ with TemporaryDirectory(prefix='coastal-layout-') as work:
         "archives": [
             ("01 · Continuous coastal terrain", str(terrain)),
             ("02 · Segmented sea wall", "coastal-runtime-seawall.blend"),
+            ("03 · Offshore tidal bluff", "coastal-runtime-tidal-bluff.blend"),
             ("04 · Headland rail anchors", "coastal-runtime-headland-anchors.blend"),
             ("05 · Low dune scrub", "coastal-runtime-bay-scrub.blend"),
         ],

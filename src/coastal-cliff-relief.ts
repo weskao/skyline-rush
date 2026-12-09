@@ -1,5 +1,6 @@
 import { Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, type Material } from 'three';
 import { appendCoastalBayScrub } from './coastal-bay-scrub.ts';
+import { appendCoastalTidalBluff } from './coastal-tidal-bluff.ts';
 import { appendCoastalHeadlandAnchors } from './coastal-headland-anchors.ts';
 import { COASTAL_PATH_FROM, COASTAL_PATH_TO, dressCoastalBayPath } from './coastal-bay-path.ts';
 import { coastalHeadlandTints } from './coastal-windward-headland.ts';
@@ -10,6 +11,7 @@ export function prepareCoastalTerrainBank(vertices:number[],indices:number[],
   const tints=coastalHeadlandTints(start,end,side,rows,finiteDetails);
   if(!finiteDetails||side!==1)return tints;
   const {colors}=appendCoastalHeadlandAnchors(start,end,vertices,indices);
+  colors.push(...appendCoastalTidalBluff(vertices,indices,tints.array,start,end,rows));
   if(!colors.length)return tints;
   const merged=new Float32Array(tints.array.length+colors.length);
   merged.set(tints.array);

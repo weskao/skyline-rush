@@ -50,19 +50,29 @@ test('finite Coastal seawall slopes reuse the vertex palette and leave pavement,
     assert.equal(wall.material,old.material);
     assert.equal(wall.material.map,null);
     const a=wall.geometry.attributes.color,b=next.geometry.attributes.color,original=old.geometry.attributes.color;
-    assert.equal(a.array.byteLength,original.array.byteLength);
-    assert.ok(a.array.some((v,i)=>v<original.array[i]-.045),'wet bands stay visible after the base material tint is baked');
+    const baseCount=original.count;
+    // The existing two banks each have four rings; the tidal skirt adds three
+    // more rings per along-road sample after (not instead of) the original banks.
+    const cliffCount=baseCount/8*3;
+    assert.equal(a.count,baseCount+cliffCount);
+    assert.equal(b.count,baseCount+cliffCount);
+    assert.ok(a.array.subarray(0,original.array.length).some((v,i)=>v<original.array[i]-.045),
+      'the original wet bands stay visible after the base material tint is baked');
     assert.deepEqual(low.geometry.attributes.color.array,lowOld.geometry.attributes.color.array);
     assert.deepEqual(bay.geometry.attributes.color.array,bayOld.geometry.attributes.color.array);
-    assert.deepEqual(wall.geometry.attributes.position.array,old.geometry.attributes.position.array);
-    assert.deepEqual(wall.geometry.index.array,old.geometry.index.array);
-    for(let i=0;i<a.count;i+=4){
+    const originalPositions=old.geometry.attributes.position.array,originalIndices=old.geometry.index.array;
+    assert.deepEqual(wall.geometry.attributes.position.array.subarray(0,originalPositions.length),originalPositions,
+      'original road-facing and upper shoreline positions are byte-identical');
+    assert.deepEqual(wall.geometry.index.array.subarray(0,originalIndices.length),originalIndices);
+    const cliffIndices=wall.geometry.index.array.subarray(originalIndices.length);
+    assert.ok(cliffIndices.length>0 && cliffIndices.every(i=>i>=baseCount),'new triangles address only the tidal skirt');
+    for(let i=0;i<baseCount;i+=4){
       assert.equal(a.getX(i),original.getX(i));
       assert.equal(a.getY(i),original.getY(i));
       assert.equal(a.getZ(i),original.getZ(i));
     }
     for(let side=0;side<2;side++)for(let ring=0;ring<4;ring++){
-      const x=(side+1)*a.count/2-4+ring,y=side*b.count/2+ring;
+      const x=(side+1)*baseCount/2-4+ring,y=side*baseCount/2+ring;
       assert.deepEqual([a.getX(x),a.getY(x),a.getZ(x)],[b.getX(y),b.getY(y),b.getZ(y)]);
     }
   }finally{roots.forEach(g=>g.children.forEach(mesh=>mesh.geometry.dispose()));kit.dispose();}

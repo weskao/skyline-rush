@@ -13,7 +13,7 @@ assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0,
 branch, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_corridor")
 assert (branch["from_m"], branch["to_m"]) == (4250, 4750)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 737 and len({obj.data for obj in parts}) == 210
+assert len(parts) == 751 and len({obj.data for obj in parts}) == 224
 seawall = [obj for obj in parts if obj.get("source_file") == "coastal-runtime-seawall.blend"]
 counts = Counter(obj["race_station_m"] for obj in seawall)
 assert len(counts) == 24 and set(counts.values()) == {22} and len({obj.data for obj in seawall}) == 1
@@ -63,5 +63,16 @@ assert {obj.name.split(" · ")[1] for obj in anchors} == {f"{s:05d} m" for s in 
 scrub = [obj for obj in parts if obj.get("source_file") == "coastal-runtime-bay-scrub.blend"]
 assert len(scrub) == 23 and sum(len(obj["scrub_stations_m"]) for obj in scrub) == 54
 assert all(len(obj.data.polygons) == len(obj["scrub_stations_m"]) * 21 for obj in scrub)
+tidal = [obj for obj in parts if obj.get("source_file") == "coastal-runtime-tidal-bluff.blend"]
+assert len(tidal) == 14
+assert sum(len(obj.data.polygons) for obj in tidal) == 560
+tidal.sort(key=lambda obj:obj["offshore_bluff_station_m"])
+# The first and last pieces taper back to the existing upper cliff; interiors reach below the sea.
+assert all(min((obj.matrix_world @ v.co).z for v in obj.data.vertices)<-33 for obj in tidal[1:-1])
+for a,b in zip(tidal,tidal[1:]):
+    for offset in range(3):
+        end=a.matrix_world @ a.data.vertices[len(a.data.vertices)-3+offset].co
+        start=b.matrix_world @ b.data.vertices[offset].co
+        assert (end-start).length<1e-3
 assert not bpy.data.libraries
-print("737 Coastal scenery objects, 210 editable meshes, 24 linked sea walls, 54 inland dune clusters")
+print("751 Coastal scenery objects, 224 editable meshes, 24 linked sea walls, 54 inland dune clusters")
