@@ -25,7 +25,11 @@ assert (branch["from_m"], branch["to_m"]) == (3100, 3600)
 assert abs((branch.data.vertices[1].co - branch.data.vertices[0].co).length - 6) < .001
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
 slopes = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-slope-banks.blend"]
-previous = [obj for obj in parts if obj not in slopes]
+train = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-rack-train.blend"]
+assert len(train) == 3 and len({car.data for car in train}) == 1
+assert {car["race_station_m"] for car in train} == {3908,3924,3940}
+assert all("AtlasColor" in car.data.color_attributes for car in train)
+previous = [obj for obj in parts if obj not in slopes and obj not in train]
 assert len(previous) == 254 and len({obj.data for obj in previous}) == 68
 assert len(slopes) == 176 and len({obj.data for obj in slopes}) == 176
 for side in ("L","R"):
@@ -63,4 +67,4 @@ for obj in cables:
         point.z = 0
         assert index.find(point)[2] > 16, (obj.name, tuple(point))
 assert not bpy.data.libraries
-print("430 Alpine scenery placements including 176 continuous slope banks; original rack rail and flight guide verified")
+print("433 Alpine scenery placements: 176 slope banks, 3 rail cars, and unchanged rack rail and flight guide")

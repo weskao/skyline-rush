@@ -11,6 +11,7 @@ import { createTokyoBackgroundTraffic } from './tokyo-background-traffic.ts';
 import { createTokyoShopFallback } from './tokyo-shop-fallback.ts';
 import { createTokyoRoadSigns } from './tokyo-road-signs.ts';
 import { createTokyoRoadSafety } from './tokyo-road-safety.ts';
+import { createAlpineRackTrain } from './alpine-rack-train.ts';
 
 const DECK_TRAIN_RANGE = 1500; // past the widest streamed scenery window (High: 3 chunks back, 10 ahead)
 
@@ -73,7 +74,7 @@ export function createWorldTourMotion(kit, parent, sceneryLayer, vehicles) {
     car.add(box); deckTrain.add(car);
     return { car, at: (part.from + part.to) / 2 };
   });
-  let deckShift = NaN, rails;
+  let deckShift = NaN, rails, alpineTrain;
   function runDeckTrain(distance, time, seed) {
     const shift = tokyoTrainShift(seed, time);
     // Only during a pass and while its chunks would stream: no draws for a train kilometres away or between passes.
@@ -88,7 +89,7 @@ export function createWorldTourMotion(kit, parent, sceneryLayer, vehicles) {
   }
   return {
     infra, traffic, shopFallback,
-    dispose() { rails?.dispose(); infra.dispose(); signs.dispose(); safety.dispose(); shopFallback.dispose(); },
+    dispose() { alpineTrain?.dispose(); rails?.dispose(); infra.dispose(); signs.dispose(); safety.dispose(); shopFallback.dispose(); },
     update(id, distance, quality, time, reducedMotion, endless = false, detailed = false, seed = 0, hasShopKit = false) {
       if (reducedMotion) glow.beacon = glow.spray = 1; else skylinePulse(time, glow);
       for (const g of glows) g.material.color.copy(g.base).multiplyScalar(glow[g.name]);
@@ -105,7 +106,12 @@ export function createWorldTourMotion(kit, parent, sceneryLayer, vehicles) {
       safety.update(id, distance, quality, endless);
       traffic.update(id, distance, endless);
       shopFallback.update(id === 'tokyo' && !endless && (!detailed || !hasShopKit), distance, time, reducedMotion);
-      const kind = quality === 'low' || detailed ? null : MOTION_KINDS[id];
+      const alpineRack = id === 'alpine' && !endless;
+      if (alpineRack && quality !== 'low') {
+        alpineTrain ??= createAlpineRackTrain(layer);
+        alpineTrain.update(distance,time,reducedMotion);
+      } else if (alpineTrain) alpineTrain.root.visible = false;
+      const kind = quality === 'low' || detailed || alpineRack ? null : MOTION_KINDS[id];
       for (const p of pieces.values()) p.root.visible = p.kind === kind;
       if (!kind) return;
       motionPose(id, distance, reducedMotion ? 0 : time, pose, endless); const p = piece(kind);
