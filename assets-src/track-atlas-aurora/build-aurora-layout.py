@@ -9,5 +9,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
     "archives": [
         ("01 · Lake-facing road rim", "aurora-runtime-lake-rim.blend"),
         ("02 · Avalanche shelter", "aurora-runtime-gallery.blend"),
+        ("03 · Frozen lake review", "aurora-lake-review.blend"),
     ],
 })

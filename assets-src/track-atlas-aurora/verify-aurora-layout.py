@@ -1,5 +1,6 @@
 """Verify portable geometry, lake shoreline and flight footprint in Blender."""
 from pathlib import Path
+from mathutils import kdtree
 
 import bpy
 
@@ -16,7 +17,22 @@ deck, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_deck")
 assert (deck["from_m"], deck["to_m"]) == (9020, 9520)
 assert abs((deck.data.vertices[1].co - deck.data.vertices[0].co).length - 6) < .001
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 218 and len({obj.data for obj in parts}) == 19
+assert len(parts) == 221 and len({obj.data for obj in parts}) == 22
+lake = [obj for obj in parts if obj.get("source_file") == "aurora-lake-review.blend"]
+assert len(lake) == 3 and all("AtlasColor" in obj.data.color_attributes for obj in lake)
+centre = kdtree.KDTree(len(road.data.vertices) // 2)
+for i in range(0, len(road.data.vertices), 2):
+    a, b = road.data.vertices[i:i+2]
+    point = road.matrix_world @ ((a.co+b.co)/2)
+    point.z = 0
+    centre.insert(point, i)
+centre.balance()
+for piece in lake:
+    for vertex in piece.data.vertices:
+        point = piece.matrix_world @ vertex.co
+        point.z = 0
+        assert centre.find(point)[2] > 12.5
+
 shelves = [obj for obj in parts if obj.get("source_file") == "aurora-escarpment.blend"]
 assert len(shelves) == 167 and len({obj.data for obj in shelves}) == 1
 assert sorted(obj["race_station_m"] for obj in shelves) == list(range(0, 10001, 60))
@@ -31,4 +47,4 @@ for shelf in shelves:
     outward = b.co - a.co
     assert (shelf.location - mid).dot(outward.normalized()) < -37.5
 assert not bpy.data.libraries
-print("218 Aurora scenery placements, 19 editable meshes, lake sightline and air deck verified")
+print("221 Aurora scenery placements, 22 editable meshes, lake sightline and air deck verified")
