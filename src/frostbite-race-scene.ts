@@ -5,6 +5,7 @@ import { FROSTBITE_SPAN, FROSTBITE_TRACK, frostbiteFrame, frostbiteLeg } from '.
 import { frostbiteBasinDrift } from './courses/frostbite-basin-drift.ts';
 import { bakeFrostbiteBasinIce, buildFrostbiteBasinIce } from './courses/frostbite-basin-ice.ts';
 import { bakeFrostbiteShoulderAnchors, buildFrostbiteShoulderAnchors } from './courses/frostbite-shoulder-anchors.ts';
+import { animateFrostbiteMist } from './courses/frostbite-mist-flow.ts';
 import { addFrostbiteRoadIce } from './courses/frostbite-road-ice.ts';
 import { bakeFrostbiteCliffTerraces,buildFrostbiteCliffTerraces } from './courses/frostbite-cliff-terraces.ts';
 import type { VfxQuality } from './vfx-settings.ts';
@@ -305,6 +306,7 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     return { point: [f.point.x, f.point.y, f.point.z], right: f.right, lift: 4 + (i % 2) * 2 };
   }), 40);
   const mid = frostbiteFrame((from + to) / 2).point;
+  const updateMist = animateFrostbiteMist((mist.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>).material);
   chunks.push({ group: mist, x: mid.x, z: mid.z, radius: (to - from) / 2 + 60 });
   group.add(mist);
   for (const chunk of chunks) skipHiddenMatrixWork(chunk.group); // culled chunks + parked scene: no hidden matrix work
@@ -313,7 +315,7 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
 
   return {
     group,
-    update(distance: number,quality: VfxQuality = 'medium'): void {
+    update(distance: number,quality: VfxQuality = 'medium',time = 0,reducedMotion = false): void {
       if (disposed) return;
       iceStrength.value = quality === 'low' ? 0 : 1;
       const { point: p, forward: f } = frostbiteFrame(distance);
@@ -324,6 +326,7 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
         const dx = c.x - p.x, dz = c.z - p.z;
         c.group.visible = Math.hypot(dx, dz) < VIEW_RADIUS + c.radius && dx * f[0] + dz * f[2] > -BEHIND - c.radius;
       }
+      updateMist(time,mist.visible && quality!=='low' && !reducedMotion);
     },
     hide(): void { group.visible = false; },
     dispose(): void {
