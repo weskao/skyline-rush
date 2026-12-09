@@ -4,6 +4,8 @@
 
 不含東京夜行、海岸公路、霓虹都會、天際螺旋。圖板只存在文件，不進遊戲資產包。
 
+[60 項驗收清單](detail-atlas-acceptance.md)分開計算參考圖、Three.js、Blender、全路段軟體回放與實機驗收。
+
 | 賽道 | 遊戲主線 | 建模清單 | Blender 全線校對檔 |
 | --- | ---: | --- | --- |
 | 峽谷天橋 | 10.000 km | [逐段清單](canyon/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-canyon/canyon-route-layout.blend) |
