@@ -1,6 +1,7 @@
 import { closeModeGalleryAfterEditor, setupModeGallery } from './race-mode-gallery-ui.ts';
 import { focusLobbyTrack, refreshCopiedRouteMaps, renderLobbyTrackArt, setupLobbyPickers } from './race-lobby-ui.ts';
 import { setupTrackPackUI } from './track-pack-ui.ts';
+import { withTrackLoading } from './track-loading-ui.ts';
 import type { StartupTrackReport } from './startup-track-pack.ts';
 import { setupTrackLoadTelemetry } from './track-load-telemetry.ts';
 import { CIRCUIT_ID } from './circuit-track.ts';
@@ -293,7 +294,7 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
   }
   const packs = setupTrackPackUI(options.getGraphics);
   setupModeGallery();
-  const lobby = setupLobbyPickers(applyTrack, () => upcomingSelection ?? getRace().trackId, packs.stage, packs.downloadSelected, packs.paintSelection);
+  const lobby = setupLobbyPickers(withTrackLoading(applyTrack, () => upcomingSelection ?? getRace().trackId), () => upcomingSelection ?? getRace().trackId, packs.stage, packs.downloadSelected, packs.paintSelection);
   for (const button of document.querySelectorAll<HTMLElement>('button[data-race-mode]')) button.addEventListener('click', () => {
     const race = getRace();
     if (race.phase !== 'ready') return;
