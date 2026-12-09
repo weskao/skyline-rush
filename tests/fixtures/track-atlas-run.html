@@ -2,7 +2,7 @@
 <script type="module">
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3 } from 'three';
 import { measureAvatarCoverage, measureOpaqueAvatarCoverage, withoutRaceTraffic } from './atlas-avatar-coverage.mjs';
-import { canyonSoloReplayInput } from './atlas-canyon-solo.mjs';
+import { atlasClassicSoloInput } from './atlas-classic-solo.mjs';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { createWorld } from '../../src/world.js';
 import { createRace, stepRace } from '../../src/game.js';
@@ -93,7 +93,7 @@ function poseAt(s, altitude, branch, lane=0) {
     }
   }
 }
-const roadLabels=/^(classic-road|race-road|physical-road|basalt-road-foundation|canyon-terrain|Canyon (?:broken bridge structure|layered sandstone escarpment|hairpin runoff outlets|finish · outer shelf)|city-floor|Dune road|Dune sand terrain|monsoon-course|monsoon-jungle-river-valley-terrain|Skyfall .*(playable road|island terraces)|stormline:road:|(?:right|left)-terrain|(?:alpine|coastal) sculpted .* terrain)/;
+const roadLabels=/^(classic-road|race-road|physical-road|basalt-road-foundation|canyon-terrain|Canyon (?:broken bridge structure|layered sandstone escarpment|hairpin runoff outlets|finish · outer shelf)|Aurora (?:curb snowbank|snow-layered escarpment|side avalanche gallery)|city-floor|Dune road|Dune sand terrain|monsoon-course|monsoon-jungle-river-valley-terrain|Skyfall .*(playable road|island terraces)|stormline:road:|(?:right|left)-terrain|(?:alpine|coastal) sculpted .* terrain)/;
 function wheelIntrusions() {
   const player=graph?.children.find(node=>node.userData.body&&node.userData.wheels);
   const authored=graph?.getObjectByName('World Tour authored scenery');
@@ -312,33 +312,34 @@ window.atlasDriveDune=async(quality)=>{
 };
 // Follow real Canyon physics from a known approach, rather than teleporting
 // the car through the gap. The solo replay isolates scene depth from traffic.
-window.atlasDriveCanyon=async (quality,full=false,route='road')=>{
-  prepareRace('canyon',quality);
+window.atlasDriveClassic=async (id,quality,full=false,route='road')=>{
+  prepareRace(id,quality);
   if(full){
     // Prime the shared landmark loader, then restart the actual physics at the grid.
-    poseAt(atlasPlans('canyon')[0][0].metres-65,0);
+    poseAt(Math.max(0,atlasPlans(id)[0][0].metres-65),0);
     for(let i=0;i<65;i++){
       world.render(race,1/60,2,{throttle:true});
       const ready=graph?.getObjectByName('Track atlas landmark detail');
       if(ready?.visible&&ready.children.length===4)break;
       await new Promise(r=>setTimeout(r,25));
     }
-    race=undefined;prepareRace('canyon',quality);
+    race=undefined;prepareRace(id,quality);
   }
   const gap=race.sections.find(s=>s.type==='gap'),car=race.player;
   const shortcut=route==='shortcut'?race.sections.find(s=>s.type==='shortcut'):undefined;
   race.traffic.length=0;race.rivals.length=0;
-  if(!full)Object.assign(car,{distance:gap.from-220,speed:69,x:0});
+  const weatherBore=full&&id==='aurora'?race.sections.find(s=>s.type==='tunnel'):undefined;
+  if(!full&&gap)Object.assign(car,{distance:gap.from-220,speed:69,x:0});
   world.resetRaceCamera();
   let frames=0, crossed=false, exited=false, peakSpeed=0, minGapAltitude=Infinity, maxMissing=0;
   const problems=[],stations=new Set();
   let wheelChecks=0,lastSample=-Infinity,collisions=0,ghostFrames=0,shortcutMetres=0;
   for(let i=0;i<(full?60*200:700)&&race.phase==='racing'&&(full||car.distance<gap.to+145)&&!car.recovery;i++){
-    const input=canyonSoloReplayInput(car,gap,full,shortcut);
+    const input=atlasClassicSoloInput(car,gap,full,shortcut);
     const before=car.distance;
     stepRace(race,input,1/60);
     if(car.inShortcut)shortcutMetres+=car.distance-before;
-    const inGap=car.distance>=gap.from&&car.distance<gap.to;
+    const inGap=!!gap&&car.distance>=gap.from&&car.distance<gap.to;
     crossed ||= inGap;exited ||= crossed&&car.distance>=gap.to;
     if(inGap)minGapAltitude=Math.min(minGapAltitude,car.altitude);
     peakSpeed=Math.max(peakSpeed,car.speed);
@@ -346,12 +347,13 @@ window.atlasDriveCanyon=async (quality,full=false,route='road')=>{
       problems.push({distance:car.distance,reason:'scene collision during solo replay'});
       collisions=car.collisions;
     }
-    const nearGap=car.distance>=gap.from-85&&car.distance<=gap.to+105;
+    const nearGap=gap&&car.distance>=gap.from-85&&car.distance<=gap.to+105;
     // The finish podium is a different scene; the last racing frame and
     // independently sampled runout cover the end of the playable road.
     if(race.phase!=='racing')break;
     const nearShortcut=shortcut&&car.distance>=shortcut.from-40&&car.distance<=shortcut.to+65;
-    if(i%5!==0||(full&&!nearGap&&car.distance-lastSample<(nearShortcut?20:80)))continue;
+    const nearBore=weatherBore&&car.distance>=weatherBore.from-35&&car.distance<=weatherBore.to+35;
+    if(i%5!==0||(full&&!nearGap&&car.distance-lastSample<(nearShortcut||nearBore?20:80)))continue;
     // Browser QA renders the true stepped state at sampled poses, not every
     // physics tick; snap the chase rig only between widely spaced captures.
     if(full&&!nearGap)world.resetRaceCamera();
@@ -388,7 +390,7 @@ window.atlasDriveCanyon=async (quality,full=false,route='road')=>{
     frames++;
     if(frames%8===0)await new Promise(r=>setTimeout(r,16));
   }
-  return {frames,crossed,exited,peakSpeed,minGapAltitude,maxMissingPercent:maxMissing,falls:car.falls,problems,
+  return {frames,crossed,exited,peakSpeed,minGapAltitude:gap?minGapAltitude:null,maxMissingPercent:maxMissing,falls:car.falls,problems,
     ...(full?{finished:race.phase==='finished'&&car.distance===race.length,distance:car.distance,stations:[...stations].sort(),wheelChecks,collisions,ghostFrames,shortcutMetres:Math.round(shortcutMetres)}:{})};
 };
 window.atlasReady=true;

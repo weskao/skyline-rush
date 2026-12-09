@@ -51,9 +51,33 @@ export function createAuroraGalleryGeometry(route:ClassicRoad):THREE.BufferGeome
     strip(mid-3.14,mid+3.14,[21.41,12.105],[21.89,12.105],AMBER);
     bayEnds.push(index.length);
   }
-  for(const s of [FROM,TO]){
+  for(const [s,sign] of [[FROM,-1],[TO,1]] as const){
     quad(point(s,15.25,11.8,CONCRETE),point(s,15.25,13.25,CONCRETE),
       point(s,36.25,15.7,CONCRETE),point(s,35,13.3,CONCRETE));
+    // Carry the outside roof snow into the hillside at both mouths.
+    // The inner toe never crosses the parapet or reaches a driving lane.
+    const ridge=[[36.25,15.7,32,-.45],[43.8,21.6,42,.45],
+      [51.9,24.3,52.8,1.2],[64.5,21.2,65,-.24]] as const;
+    const n=ridge.length;
+    const transition=(i:number,j:number):Cross=>{
+      const q=i/4, blend=q*q*(3-2*q);
+      const [nearX,nearY,farX,farY]=ridge[j];
+      return [THREE.MathUtils.lerp(nearX,farX,blend),THREE.MathUtils.lerp(nearY,farY,blend)];
+    };
+    for(let i=0;i<=4;i++){
+      for(let j=0;j<n;j++){
+        const [x,y]=transition(i,j);
+        const tint=paint.copy(j===0?FOOT:SNOW).multiplyScalar(.9+.1*Math.cos(i*.8+j*.67));
+        const v=point(s+sign*16.5*i,x,y,tint);
+        if(i&&j)quad(v-n-1,v-1,v,v-n);
+      }
+    }
+    for(let i=1;i<=4;i++)for(const j of [0,n-1]){
+      const [x,y]=transition(i-1,j),[nextX,nextY]=transition(i,j);
+      const sa=s+sign*16.5*(i-1),sb=s+sign*16.5*i;
+      // Solid, buried shoulders avoid floating snow sheets at oblique camera angles.
+      quad(point(sa,x,y,FOOT),point(sb,nextX,nextY,FOOT),point(sb,nextX,-1.15,DARK),point(sa,x,-1.15,DARK));
+    }
   }
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));

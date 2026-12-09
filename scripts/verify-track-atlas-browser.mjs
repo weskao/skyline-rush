@@ -7,12 +7,15 @@ import { TRACK_DETAIL_STATIONS } from '../src/track-detail-look.ts';
 const tracks = process.argv.slice(2);
 const driveDune = process.env.ATLAS_DUNE_DRIVE === '1';
 const fullCanyon = process.env.ATLAS_CANYON_FULL_DRIVE === '1';
-const canyonRoute = process.env.ATLAS_CANYON_ROUTE ?? 'road';
-if (!['road','shortcut'].includes(canyonRoute) || (canyonRoute==='shortcut'&&!fullCanyon)) throw Error('Canyon shortcut requires the full replay');
+const fullAurora = process.env.ATLAS_AURORA_FULL_DRIVE === '1';
+const fullClassic=fullCanyon||fullAurora;
+const classicRoute = (fullAurora?process.env.ATLAS_AURORA_ROUTE:process.env.ATLAS_CANYON_ROUTE) ?? 'road';
+if (!['road','shortcut'].includes(classicRoute) || (classicRoute==='shortcut'&&!fullClassic)) throw Error('Classic shortcut requires the full replay');
 const driveCanyon = fullCanyon || process.env.ATLAS_CANYON_DRIVE === '1';
-const driveOnly = driveDune || driveCanyon;
-const pick = tracks.length ? tracks : driveDune ? ['dune-tempest'] : driveCanyon ? ['canyon'] : Object.keys(TRACK_DETAIL_STATIONS);
-if ((driveDune && driveCanyon) || (driveDune && pick.some(id => id !== 'dune-tempest')) ||
+const driveClassic=driveCanyon||fullAurora;
+const driveOnly = driveDune || driveClassic;
+const pick = tracks.length ? tracks : driveDune ? ['dune-tempest'] : driveCanyon ? ['canyon'] : fullAurora ? ['aurora'] : Object.keys(TRACK_DETAIL_STATIONS);
+if ((fullAurora&&(driveDune||driveCanyon||pick.some(id=>id!=='aurora'))) || (driveDune && driveCanyon) || (driveDune && pick.some(id => id !== 'dune-tempest')) ||
     (driveCanyon && pick.some(id => id !== 'canyon'))) throw Error('Choose one driven flight probe on its own route');
 if (pick.some(id => !Object.hasOwn(TRACK_DETAIL_STATIONS,id))) throw Error('Unknown atlas track');
 const output = process.env.ATLAS_CAPTURE_DIR;
@@ -62,7 +65,7 @@ try {
         await page.waitForFunction(() => window.atlasReady,{},{timeout:45000});
       }
       // Each page has its own render context and must prime the target race.
-      if (fullCar || fullCanyon) {
+      if (fullCar || fullClassic) {
         const { unobstructed, obstructed, restored } = await page.evaluate(
           args => window.atlasCoverageSelfCheck(...args), [id, quality]);
         if (!restored || unobstructed.expected < 100 || unobstructed.visible < unobstructed.expected * .98 ||
@@ -76,7 +79,7 @@ try {
         if (output && result.mounted) await page.screenshot({ path: join(output, id + '-' + station + '.png') });
       }
       const drive = driveDune ? await page.evaluate(q => window.atlasDriveDune(q), quality)
-        : driveCanyon ? await page.evaluate(([q, full, route]) => window.atlasDriveCanyon(q, full, route), [quality, fullCanyon, canyonRoute]) : null;
+        : driveClassic ? await page.evaluate(([id, q, full, route]) => window.atlasDriveClassic(id, q, full, route), [id, quality, fullClassic, classicRoute]) : null;
       const sweep = spacing && !driveOnly ? await page.evaluate(args => window.atlasSweep(...args), [id, quality, altitude, spacing, maskCar, checkGround, lane, fullCar, sceneryOnly]) : null;
       const report = { id, quality, altitude, view, maskCar, checkGround, lane, fullCar, sceneryOnly, rows, sweep, drive, errors };
       summary.push(report);
@@ -85,10 +88,10 @@ try {
         draws:rows.map(row=>row.drawDelta), changes:rows.map(row=>row.changedPixels), occludesPlayer:rows.map(row=>row.playerCenterPixels), player:rows.every(row=>row.player), sceneryOnly, sweep, drive, errors }));
     } finally { await page.close(); }
   }
-  if (summary.some(r=>r.errors.length || (r.drive && (!r.drive.crossed || !r.drive.exited || r.drive.frames<10 ||
+  if (summary.some(r=>r.errors.length || (r.drive && ((!fullAurora&&(!r.drive.crossed || !r.drive.exited)) || r.drive.frames<10 ||
      (driveDune && (r.drive.peakSpeed<85 || r.drive.checkpoint<3 || r.drive.rejections)) ||
-     (driveCanyon && (r.drive.falls || r.drive.minGapAltitude<2.5 ||
-       (fullCanyon && (!r.drive.finished || r.drive.stations.length!==4 || r.drive.wheelChecks<300 || (canyonRoute==='shortcut'&&r.drive.shortcutMetres<480))))) || r.drive.problems.length)) || (r.sweep && (!r.sweep.sampled || !r.sweep.atlasFrames || r.sweep.failures.length)) ||
+     (driveClassic && (r.drive.falls || (driveCanyon&&r.drive.minGapAltitude<2.5) ||
+       (fullClassic && (!r.drive.finished || r.drive.stations.length!==4 || r.drive.wheelChecks<300 || (classicRoute==='shortcut'&&r.drive.shortcutMetres<480))))) || r.drive.problems.length)) || (r.sweep && (!r.sweep.sampled || !r.sweep.atlasFrames || r.sweep.failures.length)) ||
     r.rows.some(x=>!x.mounted || !x.inFrustum || !x.player || !Number.isFinite(x.drawDelta) ||
       x.drawDelta<0 || x.drawDelta>2 || !x.changedPixels || x.playerCenterPixels!==0))) process.exitCode=1;
 } finally {

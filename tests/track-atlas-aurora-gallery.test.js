@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Raycaster,Scene,Vector3} from 'three';
 import {classicRoadRoute} from '../src/classic-road-routes.ts';
 import {createAuroraEscarpment} from '../src/aurora-escarpment.ts';
-import {AURORA_GALLERY_NAME} from '../src/aurora-gallery.ts';
+import {AURORA_GALLERY_NAME,createAuroraGalleryGeometry} from '../src/aurora-gallery.ts';
 
 test('Aurora side avalanche gallery follows the grade without putting columns or an overhang in a driving lane',()=>{
   const scene=new Scene(), route=classicRoadRoute('aurora'), scenery=createAuroraEscarpment(scene);
@@ -36,4 +36,23 @@ test('Aurora side avalanche gallery follows the grade without putting columns or
     scenery.hide();
     assert.equal(gallery.visible,false);
   }finally{scenery.dispose();}
+});
+
+
+test('Aurora gallery snowbank joins both portals and tapers into terrain outside the lane',()=>{
+  const route=classicRoadRoute('aurora'),geometry=createAuroraGalleryGeometry(route);
+  const attributes=geometry.getAttribute('position');
+  const find=(s,lane,drop)=>{
+    const [x,z]=route.point(s,lane);const y=route.elevation(s)+drop;
+    return Array.from({length:attributes.count},(_,i)=>i)
+      .some(i=>Math.hypot(x-attributes.getX(i),y-attributes.getY(i),z-attributes.getZ(i))<.004);
+  };
+  try{
+    for(const [portal,far] of [[4060,3994],[4440,4506]]){
+      assert.ok(find(portal,36.25,15.7)&&find(portal,43.8,21.6)&&find(portal,51.9,24.3),'existing roof joins snow bank');
+      assert.ok(find(far,32,-.45)&&find(far,52.8,1.2),'the open snow bank reaches the graded terrain');
+      assert.ok(find(far,32,-1.15)&&find(far,65,-1.15),'both snow-bank faces bury into the terrain');
+    }
+    assert.ok(geometry.index.count<4500);
+  }finally{geometry.dispose();}
 });
