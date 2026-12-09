@@ -1,0 +1,482 @@
+# Check main, develop, feature, fix and hotfix branches (except disabled MODE-00) / PR; deploy only on main dispatch or release tags.
+# Browser and World Tour suites run only on main and develop (or an explicit full regression); other branches get unit + cloud-save.
+# Docs/media-only pushes and PRs skip every suite on any branch (see the changes job).
+name: CI
+
+on:
+  push:
+    # Feature/fix/refactor pushes get the focused gate; the retired MODE-00 branch
+    # remains excluded per its explicit CI-stop request.
+    branches:
+      - main
+      - develop
+      - 'feature/**'
+      - 'refactor/**'
+      - 'fix/**'
+      - 'hotfix/**'
+      - '!feature/mode00-objective-contract'
+    tags: ['v*']
+  pull_request:
+  # Workflow dispatch remains available; an explicit [full-regression] push also enables the full gate.
+  workflow_dispatch:
+    inputs:
+      full_regression:
+        description: 'Run browser and World Tour suites for final refactor verification'
+        type: boolean
+        default: true
+
+# A newer run of the same event on the same ref makes the older one moot. Keying on the event keeps a push from
+# cancelling a manual deploy; tags are unique refs, so releases are never cancelled.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# `/release` pushes `docs: release X` to main and its tag together. The tag run covers that commit (unit tests,
+# release-verified, deploy), so every job skips the main-push run of the same commit; the browser suites also skip
+# tag runs, because release-verified proves the code already passed them on main.
+jobs:
+  # A push or PR whose tree differs from the previous one only in Markdown, text, images or video outside src/, public/,
+  # tests/, scripts/ and .github/ (rules: scripts/ci-changes.mjs) skips every suite. The skip vouches for the new tree
+  # through the old one, so it needs a successful run of this workflow on that parent commit and branch: a first push,
+  # a cancelled or failed parent, an empty retrigger commit, [full-regression], a tag or a manual run gets the suites.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    env:
+      DIFFABLE: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/') && !contains(github.event.head_commit.message, '[full-regression]')) }}
+    outputs:
+      code: ${{ steps.diff.outputs.code || 'true' }}
+    steps:
+      # Trees only: a blobless, single-file sparse checkout keeps this job to seconds despite the repo's media.
+      - uses: actions/checkout@v4
+        if: env.DIFFABLE == 'true'
+        with:
+          filter: blob:none
+          sparse-checkout: scripts/ci-changes.mjs
+          sparse-checkout-cone-mode: false
+      - id: diff
+        if: env.DIFFABLE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          BRANCH: ${{ github.event_name == 'pull_request' && github.base_ref || github.ref_name }}
+        run: |
+          code=true
+          # Any failure below (new branch, unreachable force-pushed parent, API error) keeps code=true.
+          if [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] \
+            && git fetch --quiet --depth=1 --filter=blob:none origin "$BEFORE" \
+            && [ "$(git diff --no-renames --name-only "$BEFORE" HEAD | node scripts/ci-changes.mjs)" = false ]; then
+            passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch "$BRANCH" --event push --commit "$BEFORE" --status success --limit 1 --json databaseId --jq length || true)
+            if [ "$passed" = 1 ]; then
+              code=false
+              echo "::notice::Docs/media-only change on top of $BEFORE, which passed CI on $BRANCH; suites skipped."
+            else
+              echo "::notice::Docs/media-only change, but $BEFORE has no successful CI run on $BRANCH; running the suites."
+            fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+  unit-tests:
+    needs: changes
+    if: "${{ needs.changes.outputs.code == 'true' && !(github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'docs: release ')) }}"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Strict TS + real Vue SFC template semantic check + documented JS islands.
+      - run: pnpm run typecheck
+      - run: pnpm test
+      # Always prove the public (default) artifact excludes unreleased Garage modules and assets.
+      - run: pnpm run build
+      # No pickup-3d Playwright smoke here: both specs are *browser.spec.js, so the browser shards run them (and upload
+      # their screenshots) on main/develop; rerunning them in this job added 4.4 minutes for no new evidence.
+
+  # CPU-only WebGL makes the serial suite take about 12 runner-hours. Playwright's own --shard cuts equal contiguous
+  # slices, so 16 of them ran 14 to 48 min; scripts/ci-shards.mjs packs tests by the durations in
+  # tests/ci-durations.json instead (16 shards ≈ 46 min each; the longest single test is 6 min).
+  # 16 + 2 world-tour + unit + cloud = GitHub Free's 20 concurrent jobs; a 21st job would queue. World Tour is
+  # 51 runner-minutes in all, so its shards went from 5 to 2 and the 3 freed jobs shorten the browser shards.
+  # Refresh durations after big suite changes: node scripts/ci-shards.mjs refresh <main run id>.
+  browser-tests:
+    needs: changes
+    if: "${{ needs.changes.outputs.code == 'true' && !startsWith(github.ref, 'refs/tags/') && !(github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'docs: release ')) && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || (github.event_name == 'workflow_dispatch' && inputs.full_regression == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-regression]'))) }}"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Wave 2 video recording needs Playwright's FFmpeg binary, not the system binary.
+      - run: pnpm exec playwright install ffmpeg
+      - run: node scripts/ci-shards.mjs plan playwright.config.js ${{ matrix.shard }} ${{ strategy.job-total }} > "$RUNNER_TEMP/shard-tests.txt"
+      # Playwright uses the runner's preinstalled Google Chrome (channel: 'chrome').
+      - run: pnpm run test:browser --test-list "$RUNNER_TEMP/shard-tests.txt"
+      - name: Upload structured WebGL performance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-performance-${{ matrix.shard }}
+          path: test-results/**/render-performance-*.json
+          if-no-files-found: ignore
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-failures-${{ matrix.shard }}
+          path: test-results
+      - name: Upload Wave 2 actual WebGL sprint VFX frames and animation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: high-speed-vfx-evidence-${{ matrix.shard }}
+          path: |
+            test-results/**/high-speed-vfx-*.png
+            test-results/**/high-speed-vfx-*.webm
+            test-results/**/high-speed-vfx-*.json
+          if-no-files-found: ignore
+      - name: Upload actual race-mode game screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: race-mode-screenshots-${{ matrix.shard }}
+          path: test-results/race-mode-*.png
+          if-no-files-found: ignore
+      - name: Upload real post-finish interaction evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: finish-interaction-screenshots-${{ matrix.shard }}
+          path: test-results/**/tokyo-finish-controls.png
+          if-no-files-found: ignore
+
+      - name: Upload actual Garage Store catalog and 3x artwork screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: garage-store-review-${{ matrix.shard }}
+          path: |
+            test-results/**/store-catalog-*.png
+            test-results/**/store-icons-safe-3x-*.png
+            test-results/**/wave3-garage-store-readiness-*.png
+          if-no-files-found: ignore
+      - name: Upload actual World Tour screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: world-tour-screenshots-${{ matrix.shard }}
+          path: test-results/**/world-tour-*.png
+          if-no-files-found: ignore
+      # Foldable screen evidence: real DOM + active WebGL, not concept-image replacements.
+      - name: Upload foldable and fallback gameplay screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: foldable-layout-screenshots-${{ matrix.shard }}
+          path: |
+            test-results/**/foldable-*.png
+            test-results/**/fallback-*.png
+          if-no-files-found: ignore
+      - name: Upload real Garage VFX Home and Studio WebGL screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: garage-vfx-preview-${{ matrix.shard }}
+          path: |
+            test-results/**/garage-void-home-*.png
+            test-results/**/garage-launch-flare-*.png
+            test-results/**/garage-dense-*.png
+            test-results/**/garage-inspection-*.png
+          if-no-files-found: ignore
+      - name: Upload real 3D pickup preview and race screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pickup-3d-visual-evidence-${{ matrix.shard }}
+          path: |
+            test-results/**/real-3d-pickups-*.png
+            test-results/**/pickup-collect-*.png
+          if-no-files-found: ignore
+      - name: Upload actual per-track download UI screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: track-download-ui-${{ matrix.shard }}
+          path: test-results/**/track-download-*.png
+          if-no-files-found: ignore
+      # No layout rerun here: the layout script's specs are part of this suite already (playwright.config.js matches
+      # every *browser.spec.js), so rerunning them added 30 minutes to one shard. The pre-push hook keeps it locally.
+
+  cloud-save:
+    needs: changes
+    if: "${{ needs.changes.outputs.code == 'true' && !startsWith(github.ref, 'refs/tags/') && !(github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'docs: release ')) }}"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: pnpm install --frozen-lockfile
+      - env:
+          FIREBASE_CLI_DISABLE_TELEMETRY: '1'
+        run: pnpm run test:cloud
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloud-save-failures
+          path: test-results
+
+
+  # Catch WebGL crashes that short preview tests miss when the player reaches
+  # the middle of all five long World Tour routes. Test-only Vite fixture:
+  # it is not included in the distributable production build.
+  world-tour-mid-race:
+    needs: changes
+    if: "${{ needs.changes.outputs.code == 'true' && !startsWith(github.ref, 'refs/tags/') && !(github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'docs: release ')) && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || (github.event_name == 'workflow_dispatch' && inputs.full_regression == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-regression]'))) }}"
+    runs-on: ubuntu-latest
+    # CPU-only WebGL renders the 134 per-map camera tests in about 51 runner-minutes. Contiguous slices ran 4 to
+    # 36 min because the slow camera views sit together; duration-packed, 2 shards run ≈ 26 min each, well inside
+    # the browser shards' wall time (see browser-tests for the 20-job budget).
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/ci-shards.mjs plan playwright.world-tour.config.js ${{ matrix.shard }} ${{ strategy.job-total }} > "$RUNNER_TEMP/shard-tests.txt"
+      - run: pnpm exec playwright test --config=playwright.world-tour.config.js --test-list "$RUNNER_TEMP/shard-tests.txt"
+      - name: Upload real mid-race WebGL screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: world-tour-mid-race-screenshots-${{ matrix.shard }}
+          path: test-results/**/world-tour-*-mid-race.png
+          if-no-files-found: ignore
+
+  # Server-side twin of .githooks/main-merge-guard: a push to main fails when one of its merge commits merges
+  # anything but develop or hotfix/*. A red run blocks the release, since release-verified needs a green main run.
+  # shortcut: a newer main push cancels this run (concurrency) and only checks its own range, so two quick pushes
+  # can slip one through; disable cancel-in-progress on main if that ever matters.
+  main-merge-source:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: scripts/check-main-merges.sh "${{ github.event.before }}" "${{ github.sha }}"
+
+  # A single required status for every branch push: full on main/develop, focused elsewhere.
+  # A branch ruleset can require this job; no direct-push protection is implied
+  # by the workflow file alone. !cancelled(), not always(): a run superseded by a newer push (cancel-in-progress)
+  # reports this gate as cancelled, not failed; a cancelled check never satisfies a required status.
+  quality-gate:
+    needs: [changes, unit-tests, browser-tests, cloud-save, world-tour-mid-race]
+    if: "${{ !cancelled() && !startsWith(github.ref, 'refs/tags/') && !(github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'docs: release ')) }}"
+    runs-on: ubuntu-latest
+    steps:
+      # Auto-verify complete evidence and produce per-track performance Markdown.
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Surface failed/cancelled suites before relying on browser evidence.
+      - name: Require every verification suite to pass
+        env:
+          UNIT: ${{ needs.unit-tests.result }}
+          BROWSER: ${{ needs.browser-tests.result }}
+          CLOUD: ${{ needs.cloud-save.result }}
+          WORLD_TOUR: ${{ needs.world-tour-mid-race.result }}
+          # Empty when the changes job itself failed: the suites are then skipped and the full check below fails.
+          CODE: ${{ needs.changes.outputs.code }}
+          FOCUSED: ${{ !(github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || (github.event_name == 'workflow_dispatch' && inputs.full_regression == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-regression]'))) }}
+        run: |
+          printf 'unit=%s browser=%s cloud=%s world-tour=%s\\n' "$UNIT" "$BROWSER" "$CLOUD" "$WORLD_TOUR"
+          if [ "$CODE" = 'false' ]; then
+            for result in "$UNIT" "$BROWSER" "$CLOUD" "$WORLD_TOUR"; do
+              if [ "$result" != skipped ]; then
+                echo "::error::A docs/media-only change must skip every suite."
+                exit 1
+              fi
+            done
+            echo "::notice::Docs/media-only change on a tree that already passed CI; suites skipped."
+            exit 0
+          fi
+          if [ "$FOCUSED" = 'true' ]; then
+            for result in "$UNIT" "$CLOUD"; do
+              if [ "$result" != success ]; then
+                echo "::error::Focused branch CI requires typecheck/unit and cloud-save."
+                exit 1
+              fi
+            done
+            for result in "$BROWSER" "$WORLD_TOUR"; do
+              if [ "$result" != skipped ]; then
+                echo "::error::Browser and World Tour must be skipped in focused branch CI."
+                exit 1
+              fi
+            done
+            echo "::notice::Focused verification only; full regression remains mandatory before final acceptance."
+            exit 0
+          fi
+          for result in "$UNIT" "$BROWSER" "$CLOUD" "$WORLD_TOUR"; do
+            if [ "$result" != success ]; then
+              echo "::error::All four required CI suites must succeed on this commit."
+              exit 1
+            fi
+          done
+      - uses: actions/download-artifact@v4
+        if: "${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || (github.event_name == 'workflow_dispatch' && inputs.full_regression == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-regression]'))) && needs.changes.outputs.code == 'true' }}"
+        with:
+          pattern: render-performance-*
+          path: ${{ runner.temp }}/render-performance
+          merge-multiple: true
+      - name: Verify software-WebGL evidence coverage and rendering budgets
+        if: "${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || (github.event_name == 'workflow_dispatch' && inputs.full_regression == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-regression]'))) && needs.changes.outputs.code == 'true' }}"
+        run: node scripts/verify-performance-evidence.mjs "${{ runner.temp }}/render-performance"
+
+  # A release tag sits on `docs: release X`, a notes/version commit above code that already passed the full suite on
+  # main. Re-running two runner-hours of CPU WebGL there only adds a chance that a timing flake leaves the tag
+  # unpublished; instead confirm that main run and go straight to deploy. scripts/release-gate.sh enforces the same
+  # rule before a tag is ever created.
+  release-verified:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 20
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The commit to vouch for: the tagged one, or the nearest ancestor below its `docs: release` commits.
+          code=$(git log -1 --format=%H --invert-grep --grep='^docs: release ' HEAD)
+          extra=$(git diff --name-only "$code" HEAD | grep -vxE 'CHANGELOG\.md|package\.json|pnpm-lock\.yaml' || true)
+          if [ -n "$extra" ]; then echo "::error::release commits above $code change more than the release files: $extra"; exit 1; fi
+          run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --commit "$code" --status success --limit 1 --json url --jq '.[0].url')
+          if [ -z "$run" ]; then echo "::error::$code has no successful CI run on main; push it to main, let CI pass, then tag"; exit 1; fi
+          echo "$code passed CI on main: $run"
+
+  deploy:
+    # Public Garage VFX FREE TRIAL was approved; stage the reviewed trial artifact for the next release.
+    # This only applies to explicitly gated main dispatch / v* tag deployment, not feature pushes.
+    # The default pnpm run build remains fail-closed (coming-soon) in unit-tests.
+    # From 0.33.0 the Wave 3 preview store syncs signed-in wallets to Firestore; the public 1.0.0 keeps
+    # both settings and only zeroes the data (docs/cloud-save.md#reset-at-the-public-100).
+    env:
+      GARAGE_VFX_RELEASE_MODE: trial
+      VITE_WAVE3_FIRESTORE_PREVIEW: '1'
+    # A tag run skips browser and cloud suites; a manual run skips release-verified.
+    if: ${{ !cancelled() && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || startsWith(github.ref, 'refs/tags/v')) && needs.unit-tests.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.browser-tests.result) && contains(fromJSON('["success", "skipped"]'), needs.cloud-save.result) && contains(fromJSON('["success", "skipped"]'), needs.world-tour-mid-race.result) && contains(fromJSON('["success", "skipped"]'), needs.quality-gate.result) && contains(fromJSON('["success", "skipped"]'), needs.release-verified.result) }}
+    needs: [unit-tests, browser-tests, cloud-save, world-tour-mid-race, quality-gate, release-verified]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Call vite directly: a --base flag passed to pnpm run build would reach the bundle assertion, not vite.
+      - run: pnpm exec vite build --base=/skyline-rush/ && node scripts/assert-production-locked.mjs
+      - name: Check asset paths match the Pages base
+        run: |
+          for p in $(grep -oE '(src|href)="/[^"]*"' dist/index.html | cut -d'"' -f2); do
+            case "$p" in
+              /skyline-rush/*) f="dist/${p#/skyline-rush/}"; test -f "${f%%\?*}" || { echo "missing in dist: $p"; exit 1; } ;;
+              *) echo "not under /skyline-rush/: $p"; exit 1 ;;
+            esac
+          done
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - uses: actions/deploy-pages@v4
+        id: deployment
+      - name: Verify public website
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        # The title alone passes on a blank page; also require the new entry script to be served.
+        run: |
+          js=$(grep -oE 'src="[^"]*\.js"' dist/index.html | cut -d'"' -f2)
+          origin=$(echo "$PAGE_URL" | grep -oE '^https?://[^/]+')
+          for i in 1 2 3 4 5 6; do
+            html=$(curl --fail --silent --show-error "$PAGE_URL") && grep -q 'Skyline Rush' <<<"$html" && grep -qF "$js" <<<"$html" && break
+            [ "$i" = 6 ] && { echo "page missing $js"; exit 1; }; sleep 10
+          done
+          curl --fail --silent --show-error --retry 6 --retry-delay 10 --retry-all-errors -o /dev/null "$origin$js"
+
+  # Failure-only pager: a notification on every push is one nobody reads. Credentials live in repo secrets
+  # (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID). Pull requests are excluded because fork PRs get no secrets.
+  notify-telegram:
+    needs: [changes, unit-tests, browser-tests, cloud-save, world-tour-mid-race, main-merge-source, release-verified, deploy]
+    if: ${{ failure() && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Notify Telegram
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          # Unset secrets (a fork, or a clone never configured) skip quietly instead of adding a second red X.
+          if [ -z "$TOKEN" ] || [ -z "$CHAT_ID" ]; then
+            echo "::notice::TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID not set — skipping notification"
+            exit 0
+          fi
+          # parse_mode=HTML: a branch containing < & > would otherwise make Telegram reject the message.
+          esc() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+          ci_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          message="🚨 <b>CI failed</b>
+
+          <b>Repository:</b> <code>$(esc "$GITHUB_REPOSITORY")</code>
+          <b>Branch:</b> <code>$(esc "$GITHUB_REF_NAME")</code>
+          <b>Event:</b> <code>$(esc "$GITHUB_EVENT_NAME")</code>
+          <b>Commit:</b> <code>$(esc "${GITHUB_SHA::7}")</code>
+
+          <a href=\"$ci_url\">Open failed CI run</a>"
+          curl --fail --silent --show-error --max-time 30 \
+            --data-urlencode "chat_id=$CHAT_ID" \
+            --data-urlencode "parse_mode=HTML" \
+            --data-urlencode "disable_web_page_preview=true" \
+            --data-urlencode "text=$message" \
+            "https://api.telegram.org/bot$TOKEN/sendMessage"

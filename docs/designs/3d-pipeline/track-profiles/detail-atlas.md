@@ -1,0 +1,198 @@
+# 街景細部與里程延伸圖集
+
+這 12 組圖板沿用各地圖原始四張場景的配色、材料和地標。每張有四個新鏡位與施工細節局部圖。四格由左上、右上、左下、右下依序閱讀；公里數是既有路線的參考窗口，不是 AI 圖上的工程測量。
+
+不含東京夜行、海岸公路、霓虹都會、天際螺旋。圖板只存在文件，不進遊戲資產包。
+
+[60 項驗收清單](detail-atlas-acceptance.md)分開計算參考圖、Three.js、Blender、全路段軟體回放與實機驗收。
+
+| 賽道 | 遊戲主線 | 建模清單 | Blender 全線校對檔 |
+| --- | ---: | --- | --- |
+| 峽谷天橋 | 10.000 km | [逐段清單](canyon/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-canyon/canyon-route-layout.blend) |
+| 極光山道 | 10.000 km | [逐段清單](aurora/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-aurora/aurora-route-layout.blend) |
+| 台北古都 | 10.000 km | [逐段清單](taipei/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-taipei/taipei-route-layout.blend) |
+| 山岳鐵道 | 10.000 km | [逐段清單](alpine/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-alpine/alpine-route-layout.blend) |
+| 海岸天際 | 10.000 km | [逐段清單](coastal/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-coastal/coastal-route-layout.blend) |
+| 星際軌道 | 10.000 km | [逐段清單](cosmic/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-cosmic/cosmic-route-layout.blend) |
+| 沙暴裂谷 | 13.949 km | [逐段清單](dune-tempest/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-dune-tempest/dune-tempest-route-layout.blend) |
+| 雨林失落神殿 | 12.562 km | [逐段清單](monsoon-ruins/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-ruins-route-layout.blend) |
+| 浮空群島 | 16.462 km | [逐段清單](skyfall-archipelago/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-archipelago-route-layout.blend) |
+| 熔火天脊 | 15.963 km | [逐段清單](volcanic-crown/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-route-layout.blend) |
+| 霓虹暴雨都市 | 14.458 km | [逐段清單](stormline-megacity/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-stormline-megacity/stormline-megacity-route-layout.blend) |
+| 極地冰原峽谷 | 13.799 km | [逐段清單](frostbite-canyon/TODO.md) | [開啟 .blend](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-canyon-route-layout.blend) |
+
+## Blender 全線校對檔
+
+12 張賽道各有一份可獨立開啟的全線 `.blend` 校對檔。主線與支線取自遊戲路線；已建好的路側模型保留世界位置，可於各圖 TODO 開啟原檔及查詢重建方式。沙暴裂谷與浮空群島的飛行缺口沒有補面，只用編輯器可見的路徑線標示。材質、程序地形、光影、碰撞與特效仍由遊戲執行，不以校對檔取代，也不增加瀏覽器下載。
+
+這些檔案供逐段對照原圖與修模型，不代表完整重建了所有場景，也不替代遊戲實跑或實機效能驗收。
+
+
+在專案根目錄執行 `python3 assets-src/verify-track-atlas-layouts.py` 可依序重開並核對 12 張圖的原生 Blender 檔。可加賽道 ID（如 `frostbite-canyon coastal`）只驗指定路線，或用 `--blender <路徑>` 指定 Blender。此步檢查檔案、幾何、擺位與路線，不是 WebGL 或實機測試。若已安裝專案依賴和 Node，可執行 `python3 assets-src/verify-track-atlas-layouts.py --runtime monsoon-ruins volcanic-crown`，追加逐頂點、面、UV 或實例的來源比對。此模式會列出尚未有獨立比對腳本的賽道，不把它們算進來源比對。
+
+近期的可編輯校對檔加上了下列實際遊戲幾何。這些是模型檔的涵蓋範圍，不代表該圖的原圖一致度、動態特效或實機效能已驗收。
+
+- **極地冰原峽谷**：[地形](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-terrain.blend)、[冰面與漆線](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-road.blend)、[三座捷徑冰橋](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-shortcuts.blend)與[拱門、冰晶、主線反光柱](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-landmarks.blend)。主線與終點後 1.5 km 使用原遊戲網格；底層雪谷、冰瀑、冰棚、橋架與路緣保持可分開編輯。
+- **霓虹暴雨都市**：[塔樓](../../../../assets-src/track-atlas-stormline-megacity/stormline-runtime-skyline.blend)與[兩座實心甲板和警示柱](../../../../assets-src/track-atlas-stormline-megacity/stormline-runtime-shortcuts.blend)。第三條捷徑仍只有飛行導線。
+- **熔火天脊**：[火山口與熔岩湖](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-crater.blend)。原檔保留岩壁頂點色和湖面的實際位置，熔岩動畫由遊戲執行。
+- **山岳鐵道**：[齒軌列車](../../../../assets-src/track-atlas-alpine/alpine-runtime-rack-train.blend)。有限賽道列車沿實際齒軌運行；切換賽道或低畫質時釋放列車幾何緩衝，返回可重用。
+- **浮空群島及沙暴裂谷**：草皮與砂岩以原頂點色呈現，重開校對檔驗證三條與一條飛行空缺未鋪面。
+
+
+## 第一輪遊戲實作
+
+- 改用里程分段的既有半球補光；切換到明確指定的天候、Endless 或非支援地圖會恢復原本外觀。概念圖不進執行時或下載包。
+- 台北、山岳、海岸天際、星際的既有地標使用相同基礎幾何及材質；細節仍由原本的靜態合批流程處理，不放大地標包圍盒。無道路、車輛、碰撞或鏡頭規則變動。
+- 雨林及浮空群島的瀑布維持岩壁固定接點，靠共享著色器往下流動。熔火天脊則以同一火焰著色器供展示和賽道使用。水、火均保留深度測試，不寫入深度；減少動態時停在可辨識的靜態狀態。
+- 軟體 WebGL 小場景使用同一鏡位對照舊材質和新材質：兩者都是 3 次 draw、38 個三角形；前方測試車身像素不變，遠景水火確實動起來，減少動態時回到相同定格。此結果不是全地圖效能量測。
+- 六個地標的合批後 draw 上限沒有提高。完整逐里程畫面比對、實體手機溫升與剩餘 Blender 模型各列在該圖的 TODO，沒有當作已完成。
+
+## 第二輪：Blender 地標與道路細件
+
+12 張地圖均交付四站、共 48 個可編輯的 Blender 模組，按圖板分段串接到 Three.js。可在各圖 TODO 找到 .blend、重建腳本與素材清冊；其餘建築、地形、道路及特效精修依然未勾完。
+
+- 原型與 GLB 不載入外部貼圖。中、高畫質共用同一組幾何和材質，鏡頭附近一次只啟用一站，最多兩個材質繪製批次。低畫質、載入錯誤或無合適地面時沿用原程序場景。
+- 路線鄰近測試會納入附近地面支路與空中支線。模組限制在路外安全餘量內；不修改車輛、路面、飛行及撞擊物理。可用地表會對齊既有地形，低畫質不要求下載模型。
+- 驗證：`node scripts/write-track-atlas-manifest.mjs --check`、`node --test tests/track-atlas*.test.js`。以本機 Chrome 執行 `node scripts/verify-track-atlas-browser.mjs` 可核對四站是否入鏡、車輛畫面狀態與同鏡位 draw calls；設 `ATLAS_CAPTURE_DIR` 可保存畫面。固定鏡位證據不能代替全路段動態遮擋／穿模驗收與實機散熱測試。
+
+## 第三輪：逐圖修正程序景和動畫
+
+各圖 TODO 記有本輪的細化項目：砂岩岩層、覆雪杉木、World Tour 分段地物、橫風沙塵、瀑霧、浮島地層、岩漿火星、濕地反光與冰面。沿用既有物件批次或原路面材質，未新增渲染路徑，也沒有調整碰撞或賽道拓撲。
+
+## 第四輪：近景道路表面與路外地標
+
+峽谷、極光、台北、山岳、海岸天際和星際共用一支中高畫質路面程式，透過參數呈現各自的砂塵、霜白、沾濕路肩或面板拼縫。沿用原本路面、材質與繪製次數，沒有增加貼圖下載。低畫質、Endless 模式及排除的四張圖保留原渲染設定。軟體 WebGL 材質對照中，六個樣式都確實改變畫面，繪製均維持 1 → 1；切回東京時像素與原材質一致。
+
+浮空群島和熔火天脊的路外細件若落在較低的地形，會往道路視線抬高，並以原 GLB 材質合併底座接回地表。保留最多兩個材質批次，不改路面碰撞、捷徑或飛行路線。固定相機抽驗仍不取代實機及全段逐幀驗收。
+
+## 第五輪：逐里程驗證與幾何重用
+
+- GLB 解析結果最多保留兩個閒置地圖。賽道上的模型只在首次接近該站時建立補強基座；同一趟返回該站會重用原幾何，離開地圖或切到低畫質則釋放場景副本。外觀、碰撞及繪製上限不變。
+- `ATLAS_SWEEP_M=250 ATLAS_SWEEP_ONLY=1 node scripts/verify-track-atlas-browser.mjs` 沿主線每 250 公尺取一個遊戲鏡位，也額外抽取地標前、路段邊緣與終點前。將 `ATLAS_VIEW` 設為 `portrait` 或 `landscape` 可測手機比例；加上 `ATLAS_ALTITUDE=9` 可測飛行視野以及有路線圖的飛行岔路。結果記下玩家在鏡頭中的位置、地標畫面差異和 draw calls。
+- 這是用實際遊戲渲染器的定點抽樣，不代表連續駕駛、碰撞、每個鏡頭模式、參考圖相似度或實體手機效能驗收。報告若沒有載入任何地標，不會視為遮擋檢查通過。
+
+## 第六輪：風雪、浪花、遠雷與濕石
+
+- 極光與冰原沿用同一雪花網格；加入側風吹移和不同落速，觸控、低畫質只更新可見的 60 個粒子。海岸天際以共享材質及合批描繪向岸推進的碎浪，低畫質省略、減少動態時定格。雨林的濕石和苔痕烘在原不透明造型，不增加 draw calls。
+- 霓虹暴雨都市的遠雷只在高畫質的終段視線出現，減少動態或關閉特效時不顯示；未加場景燈。局部軟體 WebGL 同鏡位 45 次繪製，閃電峰值 46 次，效果關閉時回到原本 45 次。
+- 加上 `ATLAS_MASK_CAR=1` 可用同一鏡位同時比對隱藏地標和隱藏玩家的渲染，分辨地標遮掉車身還是只改變背景。峽谷天橋的 19 個桌面抽樣中，12 個有地標的鏡位未檢出車身像素因地標消失；此數字只涵蓋這次抽檢。
+- 加上 `ATLAS_FULL_CAR=1` 會逐個鏡位比對獨立車身輪廓和完整場景的深度測試，涵蓋地形與場景物件，不限四個地標。腳本會先用實際 WebGL 驗證全遮／不遮兩種狀況。這個探針只檢查已入鏡的車身，不代表所有鏡頭或透明特效均已驗收，也不會進入正式遊戲。
+- 全車直式掃描每張圖使用自己的 WebGL 頁面，先以起跑姿勢初始化，再等候第一個地標實際出現；沒有地標畫面仍判作未通過。台北古都、山岳鐵道、海岸天際及星際軌道的 +9 m 直式重測共 64 個鏡位，四圖地標皆載入，車身遮擋未超過門檻。
+
+- 若要獨立檢查固定場景在車道上是否擋住車身，將 `ATLAS_SCENERY_ONLY=1` 與 `ATLAS_FULL_CAR=1` 一起啟用。只在遮擋量測時隱藏一般道路車流；正常畫面、輪胎探測及碰撞仍照原流程。
+- 核對沙暴裂谷的短程實跑，可用 `ATLAS_DUNE_DRIVE=1 ATLAS_VIEW=portrait node scripts/verify-track-atlas-browser.mjs`；另將畫面切為 `landscape` 可重播同一飛行支線。腳本走實際比賽步進，用實際相機投影車體與車輪，並檢查能否出彎接回檢查點。此檢查只有起飛窗口，不是全路段實跑。
+
+- `ATLAS_CHECK_GROUND=1 ATLAS_SWEEP_M=350 ATLAS_SWEEP_ONLY=1 node scripts/verify-track-atlas-browser.mjs` 檢查地面鏡位：從每顆車輪的輪心上方 7.5–55 cm 探測可見道路和地形。峽谷天橋、台北古都與熔火天脊共 89 個地面鏡位、356 次探測，未見地面穿到輪心上方。此檢查只找明顯陷入地表的情況，不等於真實輪胎接觸或碰撞回歸。
+
+- 地面抽檢可另設 `ATLAS_SWEEP_LANE_M=-8` 或 `8`，在左、右車道分開檢查，而不是只看道路中心。結果記下實際橫向偏移；可用 `ATLAS_VIEW=landscape` 搭配橫向手機鏡頭。
+
+- 峽谷天橋的全程實跑：`ATLAS_CANYON_FULL_DRIVE=1 ATLAS_VIEW=landscape ATLAS_QUALITY=high node scripts/verify-track-atlas-browser.mjs canyon`；直式支線另加 `ATLAS_CANYON_ROUTE=shortcut ATLAS_VIEW=portrait`。從起跑至 10 km 的原始物理不跳里程，檢查主線和 500 m 空中支線的車輪、車身深度及四個地標。抓圖比較暫停光暈、鏡頭濾鏡與有意的幽靈透明效果，只查實體深度；不改正常遊戲呈現，也不代表美術或實機驗收。
+
+- 極光山道同樣可用 `ATLAS_AURORA_FULL_DRIVE=1 ATLAS_VIEW=landscape ATLAS_QUALITY=high node scripts/verify-track-atlas-browser.mjs aurora`重播；直式支線加 `ATLAS_AURORA_ROUTE=shortcut ATLAS_VIEW=portrait`。額外在防雪廊兩端及飛行支線加密取樣。
+
+- World Tour 的完整視覺回放使用 `ATLAS_TOUR_DRIVE=cosmic ATLAS_VIEW=landscape ATLAS_QUALITY=high node scripts/verify-track-atlas-browser.mjs cosmic`；直式支線加 `ATLAS_TOUR_ROUTE=shortcut ATLAS_VIEW=portrait`。同一指令支援 `taipei`、`alpine` 和 `coastal`，不支援排除的地圖。回放由原物理連續行駛，車身深度抽樣和地面探針不等於手機效能。
+
+- 量測賽道主線的完整回放使用 `ATLAS_MEASURED_DRIVE=monsoon-ruins ATLAS_VIEW=landscape ATLAS_QUALITY=high node scripts/verify-track-atlas-browser.mjs monsoon-ruins`。有原版高架捷徑的地圖加 `ATLAS_MEASURED_ROUTE=shortcut ATLAS_VIEW=portrait`，逐一核對每段捷徑跨越距離。沙暴裂谷與浮空群島的飛行邊使用 `ATLAS_MEASURED_ROUTE=flight`；以正常的轉向與飛行控制選線，核對各空缺中的車身高度及終點事件，不把較短的飛行里程誤判為未完賽。
+
+- 雨林失落神殿與極地冰原峽谷以橫式主線、直式三段捷徑跑到各自終點。四次回放共 2,304 次輪心探測零穿入，四站皆載入。全程畫面抽驗與參考美術／實機驗收分開。
+
+- 沙暴裂谷、浮空群島已從起點跑完主線及飛行路線，合計 2,484 次輪心探測零穿入。每次四站地標皆載入；只有軟體 WebGL 驗收通過，未代替美術比對或手機測試。
+
+- 熔火天脊與霓虹暴雨都市以橫式主線與直式三段捷徑各跑到終點，共 2,580 次輪心探測零穿入。兩圖合計四次回放未見墜落、碰撞或 WebGL 錯誤，分別保留各四站地標。至此 12 張圖均已有全程軟體視覺回放；實機、原圖比對及完整 Blender 重建仍是不同驗收項目。
+
+## 代表鏡位對照
+[十二條原圖比對的差異與下一組鏡位](detail-atlas-visual-review.md)以 48 個實際鏡位標記各賽道優先項，分開記錄原圖構圖與硬體驗收。
+
+本機 SwiftShader 高畫質抽驗 12 張圖、每圖四站：48 站的地標都入鏡，每站地標本身增加 1–2 次繪製；地標遮罩未改變車身中心，未報 WebGL 錯誤。這是路段起點附近的代表性鏡位，不是每一處都和原圖使用完全一樣的鏡頭，也不能證明美術完成。另以各圖 TODO 的精修座標重拍重要地標。可透過 `ATLAS_QUALITY=high ATLAS_CAPTURE_DIR=<dir> node scripts/verify-track-atlas-browser.mjs` 重建抽樣圖及各站 JSON。
+
+可用下列指令把原圖、細部圖板與同里程的遊戲截圖做成三欄對照。需安裝 Python Pillow；預設產生 12 張圖，可在指令末尾指定賽道 ID。填入**實際截圖所用的提交**，不可用工作區後來的 HEAD 代替。
+
+```sh
+python3 scripts/build-track-atlas-comparison.py \
+  --capture .atlas-captures --output .atlas-comparison --commit "$(git rev-parse --short HEAD)"
+```
+
+若任一站未掛載地標、缺檔或 WebGL 報錯，指令會回報，不把缺少證據當作通過。畫面依相同里程區段排列，並非同一支鏡頭或實機畫質證據。加上 `ATLAS_STATION_SOLO=1` 可拍只有玩家車、沒有對手與交通的四站對照，適用於看路面和景物。圖板分開標記地標起點與實際鏡位里程；單車照片不能代替含交通的連續比賽。
+
+### 指定里程的固定鏡位
+
+```sh
+ATLAS_FIXED_M=90,3400 ATLAS_QUALITY=high ATLAS_VIEW=landscape \
+  ATLAS_CAPTURE_DIR=.atlas-cosmic node scripts/verify-track-atlas-browser.mjs cosmic
+```
+
+固定模式只取一張賽道的指定主線里程。可在兩個提交用相同畫質、視窗、`ATLAS_SWEEP_LANE_M` 和 `ATLAS_ALTITUDE` 重拍；輸出 PNG 和 `fixed-poses.json`，其中有四輪探測、車身深度及單幀繪製資料。它不操作車輛跑完整賽道，也不能代替飛行捷徑或實機驗收。加上 `ATLAS_FIXED_CAMERA=cockpit` 可用遊戲的第一人稱鏡頭重拍；在駕駛位看不到完整車身，所以 JSON 將車身深度記為 `null`，仍會執行輪心與 WebGL 檢查。
+
+### 隨連續實跑拍起跳、飛越與落地
+
+```sh
+ATLAS_CANYON_FULL_DRIVE=1 ATLAS_CANYON_ROUTE=road ATLAS_QUALITY=high ATLAS_VIEW=landscape \
+  ATLAS_DRIVE_PHOTO_M=3430,3700,3780,3860 ATLAS_CAPTURE_DIR=.atlas-canyon-flight \
+  node scripts/verify-track-atlas-browser.mjs canyon
+```
+
+指定的是玩家里程門檻。腳本從起跑連續步進，首次跨過門檻即保存實際畫面，記錄輸出檔名、實際里程和離地高度；圖形賽道另記邊段及局部里程。沒有跳轉車輛，也不會把輪心遮罩當彩色截圖。它只適用全線回放；量測效能時不要開啟這些額外拍照影格。
+
+## 軟體 WebGL 繪圖成本抽樣
+
+[12 條賽道、三種畫質的抽樣基準](detail-atlas-render-baseline.md)記錄場景的繪製及三角面。這是標明提交的軟體測點，不代表實機效能。
+
+```sh
+ATLAS_RENDER_BUDGET=1 ATLAS_SOFTWARE_WEBGL=1 ATLAS_VIEW=landscape \
+  ATLAS_CAPTURE_DIR=.atlas-budget node scripts/verify-track-atlas-browser.mjs
+```
+
+預設抽樣 12 條路線；在指令後加上 `canyon coastal` 可只跑指定賽道。每條路線取第 1 站附近的低、中、高畫質各一個靜態畫面。中、高畫質會先確認地標已載入並進入鏡頭；低畫質確認未載入地標。各畫質的報告保留實際車輛里程，鏡位不一定完全相同。
+
+輸出的 `render-budgets.json` 記錄 CSS 視窗尺寸、DPR、draw calls、三角形、貼圖及幾何數量，以及 WebGL 錯誤。這是單幀場景成本的抽樣，不是全路段峰值、GPU 記憶體、FPS 或實機溫度；不能替代下方實機驗收。此模式不能與定距掃描或駕駛回放合用。
+
+以相同固定鏡位比較環境動畫時，分別設定 `ATLAS_MOTION=no-preference` 與 `ATLAS_MOTION=reduce`，同模式再各取 `ATLAS_FIXED_TIME_OFFSET_S=0` 和 `12`。每組用不同的 `ATLAS_CAPTURE_DIR`。時間偏移只改渲染時鐘，不推進車輛或重新擺位。PNG 保存遊戲正常畫面，車身深度遮罩只寫入 JSON，不覆蓋畫面；固定鏡位仍不代表實跑或實機結果。
+
+### 全線回放的繪製峰值
+
+在完整回放指令加入 `ATLAS_DRIVE_BUDGET=1`，會在車身遮罩測試前記錄同一個遊戲畫面的繪製、三角面、貼圖與幾何數，輸出 p50、p95、峰值及峰值里程。設 `ATLAS_CAPTURE_DIR` 可保留逐點數據。離散影格的分位數不是硬體幀時間，兩個版本須用相同路線、畫質與視窗重跑。
+
+以冰原主線的軟體回放為例，171 個實車鏡位的繪製 p50 為 149、p95 為 181，峰值 192 次出現在 5.680 km。這有助於定位型態較重的路段，不是手機效能或過熱結論。
+雨林失落神殿主線基準（`79259a4`，高畫質、橫式、SwiftShader）：155 個影格，繪製 p50／p95／峰值 229／281／309（峰值 2.105 km）；三角面 145,087／212,263／222,113（峰值 6.623 km）。620 次輪心探測無穿入、跌落、碰撞或 WebGL 錯誤。這組數值取在雨線裁切前，不代表後續提交或手機。
+同路線在雨線裁切、陰雨日光、地表著色和入口門楣整合後（`cf188e4` 的雨林遊戲程式），繪製 p50／p95／峰值為 222／278／307，三角面三個分位數與峰值同上；車身遮擋上限維持 1.5%。直式三段捷徑亦跑完 12.562 km，兩種鏡頭共 1,048 次輪心探測零穿入，無碰撞、墜落或 WebGL 錯誤。
+
+### 重進賽道與資源釋放
+
+```sh
+ATLAS_RENDER_REENTRY=1 ATLAS_SOFTWARE_WEBGL=1 ATLAS_VIEW=landscape ATLAS_QUALITY=high \
+  ATLAS_CAPTURE_DIR=.atlas-reentry node scripts/verify-track-atlas-browser.mjs \
+  monsoon-ruins volcanic-crown stormline-megacity taipei
+```
+
+同一個瀏覽器頁面依指定順序進入賽道三輪，不重新建立 WebGL Context。第一輪暖快取；`render-reentry.json` 保留三輪的數量，並列出後兩輪相同里程的幾何與貼圖差值。里程不同或地標未載入時，對應差值為 `null`，不能當成快取洩漏或效能回歸。這是資源**數量**，不是 GPU 記憶體位元組、幀率或手機溫度。
+
+雨林、熔火及暴雨這三座場景離開時，保留 CPU 端地形與材質，將場景群組移出預熱樹並釋放 GPU 幾何／實例緩衝，避免切換時重新預熱剛卸載的舊賽道。同一賽道重跑或切畫質不清空。兩輪相同的軟體鏡位中，切回台北的幾何資源由 1,710 降至 475，維持 345 次繪製及相同圖像與車身深度；沒有實機溫度或記憶體位元組結論。
+
+## 實機驗收
+
+用同一裝置、瀏覽器、畫質、FPS 上限與賽道路線，分別跑 `develop` 和本分支。用現有 [效能量測方式](../../../performance/README.md) 的 `?perf=deep&seed=12345` 保存 draw calls、三角形和 p95 幀間隔。須實際駕駛，包含彎道、跳台、落地、支線與重進賽道；軟體 WebGL 的靜止測點只用來定位畫面問題，不用來推斷手機散熱。
+
+## GLB 載入大小
+
+山岳、海岸天際、星際、暴雨都市和台北的五個 GLB 用既有 Meshopt 解碼器無損包裝，合計約 1.84 MB → 0.60 MB；即使另加 gzip，合計約 234 KB → 156 KB。只採用對兩種傳輸都更小的候選。打包前後核對材質、節點、頂點、法線、顏色、三角面和繞序；不量化，也不更動繪製批次、碰撞、原 Blender 檔或既有低畫質不下載的規則。
+
+從 Blender 重匯出後，在專案根目錄執行 `node scripts/compress-track-atlas-glb.mjs --write`，再跑 `node scripts/write-track-atlas-manifest.mjs` 更新離線資產的校驗資料。拿掉 `--write` 只會檢視大小，不寫檔。
+
+## 從遊戲幾何回存的 Blender 原檔
+
+以下原檔是可編輯的賽道施工資料，和上方「四站地標 GLB」用途不同。它們擷取指定範圍的實際幾何、頂點色與擺位，不新增遊戲下載，也不代表整張地圖已完成 Blender 建模。重建單件時請依該資料夾的說明；其他模型的缺項仍以各圖 TODO 為準。
+
+| 賽道 | 可編輯原檔 | 範圍 |
+| --- | --- | --- |
+| 峽谷天橋 | [斷橋與谷地](../../../../assets-src/track-atlas-canyon/canyon-runtime-bridge-ravine.blend)、[髮夾彎護欄端頭](../../../../assets-src/track-atlas-canyon/canyon-runtime-hairpin-shoulder.blend)、[終點岩台](../../../../assets-src/track-atlas-canyon/canyon-runtime-mesa-sweep.blend)、[層狀遠景砂岩](../../../../assets-src/track-atlas-canyon/canyon-runtime-escarpment.blend)、[起點岩切與坡腳](../../../../assets-src/track-atlas-canyon/canyon-runtime-entry-cut.blend)、[髮夾彎排水槽](../../../../assets-src/track-atlas-canyon/canyon-runtime-runoff.blend)、[終點右側崖壁](../../../../assets-src/track-atlas-canyon/canyon-runtime-finish-shelf.blend) | 橋墩、斷梁、谷壁和谷底 |
+| 極光山道 | [雪崖](../../../../assets-src/track-atlas-aurora/aurora-escarpment.blend)、[防雪廊](../../../../assets-src/track-atlas-aurora/aurora-runtime-gallery.blend)、[湖側冰雪路緣](../../../../assets-src/track-atlas-aurora/aurora-runtime-lake-rim.blend) | 共用雪崖、16 跨防雪廊與 34 件接地的冰雪路緣 |
+| 台北古都 | [總統府騎樓](../../../../assets-src/track-atlas-taipei/taipei-runtime-office.blend)、[承恩門](../../../../assets-src/track-atlas-taipei/taipei-runtime-gate.blend)、[廟口](../../../../assets-src/track-atlas-taipei/taipei-runtime-temple.blend)、[河堤與水面](../../../../assets-src/track-atlas-taipei/taipei-runtime-riverbank.blend)、[燈籠攤架](../../../../assets-src/track-atlas-taipei/taipei-runtime-market-stalls.blend) | 總統府、承恩門、廟口、河堤與燈籠攤架 |
+| 山岳鐵道 | [花崗岩擋牆](../../../../assets-src/track-atlas-alpine/alpine-runtime-granite.blend)、[坡面雪柵](../../../../assets-src/track-atlas-alpine/alpine-runtime-snowbreaks.blend)、[齒軌道床](../../../../assets-src/track-atlas-alpine/alpine-runtime-rack-bed.blend)、[側置防雪廊](../../../../assets-src/track-atlas-alpine/alpine-runtime-rack-gallery.blend)、[雙端洞口](../../../../assets-src/track-atlas-alpine/alpine-runtime-rack-portals.blend) | 花崗岩牆、坡面雪柵、連續齒軌、12 跨防雪廊與兩端的石造洞口 |
+| 海岸天際 | [燈塔、迎風岬與背風灣](../../../../assets-src/track-atlas-coastal/coastal-headland-bay-race.blend)、[海堤伸縮縫與排水孔](../../../../assets-src/track-atlas-coastal/coastal-runtime-seawall.blend) | 燈塔視線、雙側地形及終點後緩衝 |
+| 星際軌道 | [軌道站外殼](../../../../assets-src/track-atlas-cosmic/cosmic-orbital-shell.blend)、[對接門](../../../../assets-src/track-atlas-cosmic/cosmic-docking-frames.blend)、[超光速通道](../../../../assets-src/track-atlas-cosmic/cosmic-runtime-hyperdrive.blend)、[飛行段雙面閘](../../../../assets-src/track-atlas-cosmic/cosmic-runtime-flight-gate.blend) | 軌道站外牆、對接門、曲線通道及雙面飛行閘 |
+| 沙暴裂谷 | [砂岩鰭](../../../../assets-src/track-atlas-dune-tempest/dune-tempest-runtime-fins.blend)、[擋砂護牆](../../../../assets-src/track-atlas-dune-tempest/dune-tempest-runtime-cut-barriers.blend)、[迎風砂岩台階](../../../../assets-src/track-atlas-dune-tempest/dune-tempest-runtime-dust-front.blend) | 已接地的分層岩件、兩段路肩護牆與迎風側的三十塊地形 |
+| 浮空群島 | [崖口與流水面](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-cascades.blend)、[斜拉橋](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-cable-bridge.blend)、[起降崖面](../../../../assets-src/track-atlas-skyfall-archipelago/skyfall-runtime-flight-cliffs.blend) | 三處瀑布、斜拉橋及六個起降崖面 |
+| 霓虹暴雨都市 | [變電站](../../../../assets-src/track-atlas-stormline-megacity/stormline-runtime-substations.blend)、[洪道斜岸與水線](../../../../assets-src/track-atlas-stormline-megacity/stormline-runtime-floodway.blend) | 終段兩區、洪道與九組乾側格柵；基本／高畫質細件分開 |
+| 雨林失落神殿 | [守護神殿](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-guardian-race.blend)、[玄武岩瀑布峽谷](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-waterfall-gorge.blend)、[濕石側溝](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-rain-drains.blend)、[原路面](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-pavement.blend)、[全線雨林](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-forest.blend) | 階梯、柱廊、瀑布、側溝、59 段泥路、兩座甲板與 5,017 株雙側雨林 |
+| 熔火天脊 | [玄武岩岸](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-basalt.blend)、[蒸氣廊](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-gallery.blend)、[熔流槽岩岸](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-lava-banks.blend)、[下坡擋牆](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-descent-kerbs.blend)、[全線路基與緩衝](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-pavement.blend)、[坡面與熔流帶](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-valley.blend) | 起跑節理、蒸氣廊、擋牆、原路基、1.5 km 終點緩衝和 71 道熔流帶 |
+| 極地冰原峽谷 | [冰塔](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-sentinel-ridges.blend)、[冰瀑與背岩](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-waterfall.blend)、[盆地冰稜](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-basin-ice.blend) | 前段三群共 18 座冰晶、冰瀑與終點盆地冰稜 |

@@ -1,0 +1,435 @@
+#settings-panel {
+  --settings-top: max(12px, var(--safe-top));
+  --settings-right: max(12px, var(--safe-right));
+  --settings-bottom: max(12px, var(--safe-bottom));
+  --settings-left: max(12px, var(--safe-left));
+  --settings-available-width: calc(100vw - var(--settings-left) - var(--settings-right));
+  --settings-available-height: calc(100dvh - var(--settings-top) - var(--settings-bottom));
+  position: fixed;
+  inset: var(--settings-top) var(--settings-right) var(--settings-bottom) var(--settings-left);
+  margin: auto;
+  box-sizing: border-box;
+  width: min(760px, var(--settings-available-width));
+  max-height: var(--settings-available-height);
+  height: min(650px, var(--settings-available-height));
+  padding: 16px; border: 1px solid #587b91; border-radius: 14px;
+  box-shadow: 0 22px 64px #0008;
+  background: #0b1b2b; color: #eff7fa; overflow: hidden;
+  container: settings-board / size;
+}
+@media (max-width: 620px) {
+  #settings-panel { padding: 10px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #settings-panel {
+    --settings-top: max(8px, var(--safe-top));
+    --settings-right: max(8px, var(--safe-right));
+    --settings-bottom: max(8px, var(--safe-bottom));
+    --settings-left: max(8px, var(--safe-left));
+    width: min(942px, var(--settings-available-width));
+    padding: 8px 10px;
+  }
+}
+#settings-panel[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+#settings-panel::backdrop { background: rgb(2 8 16 / .65); }
+.settings-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #2b455b;
+}
+.settings-heading h2 { min-inline-size: 0; font-size: clamp(20px, 4cqi, 28px); margin: 0; overflow-wrap: anywhere; }
+#settings-panel .settings-layout {
+  display: grid;
+  grid-template:
+    "nav content" minmax(0, 1fr)
+    "nav footer" auto
+    / minmax(146px, .36fr) minmax(0, 1fr);
+  gap: 8px 14px;
+  min-height: 0;
+}
+.settings-sections { grid-area: nav; display: grid; align-content: start; gap: 7px; overflow-y: auto; }
+.settings-sections button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  text-align: start;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.vfx-comfort) #settings-panel[open] .settings-content > section:not([hidden]) {
+    animation: overlay-in var(--dur-fast) var(--ease-out);
+  }
+  body:not(.vfx-comfort) .settings-sections button {
+    transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
+  }
+}
+.settings-sections button:disabled { opacity: .55; cursor: default; }
+#settings-panel .settings-content {
+  --scroll-cue-size: 12px;
+  grid-area: content;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 14px;
+  padding: 1px 4px 10px;
+  container-type: inline-size;
+}
+
+/* Settings apply immediately. The native dialog form closes through the same
+   top-layer/focus flow as the header close control, without a second scroller. */
+.settings-footer {
+  grid-area: footer;
+  display: flex;
+  justify-content: flex-end;
+  margin: 0;
+  padding-block-start: 6px;
+  border-block-start: 1px solid var(--dialog-rule);
+}
+.settings-done {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-inline-size: min(132px, 100%);
+  min-block-size: 44px;
+  padding: 5px 16px;
+  border: 1px solid currentColor;
+  border-radius: var(--dialog-round);
+  font: 800 14px/1.25 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+@media (forced-colors: none) {
+  .settings-done {
+    border-color: var(--dialog-cool);
+    background: linear-gradient(155deg, #b7f6ff, #64d8ed 54%, #33b7d4);
+    color: #071d2a;
+    box-shadow: inset 0 1px #e9fbffee, inset 0 -2px #12627a75;
+  }
+  #settings-panel .settings-done:focus-visible { outline-color: currentColor; }
+  @media (hover: hover) and (pointer: fine) {
+    .settings-done:hover { background: linear-gradient(155deg, #d6fbff, #8ee8f7 54%, #55cbdf); }
+  }
+}
+
+#settings-panel .settings-content :is(.controls-section, .settings-option-group, .audio-channel) {
+  margin: 8px 0 0;
+  padding: var(--dialog-pad);
+  border: 1px solid var(--dialog-rule);
+  border-radius: var(--dialog-round);
+  background: var(--dialog-depth);
+  box-shadow: var(--dialog-bevel);
+}
+#settings-panel :is(.controls-section, .settings-option-group) > h4 {
+  margin: 0 0 4px;
+  color: var(--dialog-cool);
+  font: 750 14px/1.3 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+#settings-panel :is(.controls-note, .settings-option-help) { color: var(--dialog-text-muted); }
+#settings-panel .controls-note { font-size: 12px; line-height: 1.45; }
+.settings-action-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 144px), 1fr));
+  align-items: stretch;
+  gap: 5px;
+}
+#settings-panel .settings-action-row > :is(button, label) {
+  min-width: 0;
+  margin: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#settings-panel .settings-action-row .ghost-setting {
+  padding-inline: 8px;
+  border: 1px solid var(--dialog-rule);
+  border-radius: var(--dialog-round);
+}
+#settings-panel .controls-choice {
+  min-width: 0;
+  padding: 4px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  border-radius: 4px 9px;
+  background: var(--dialog-button);
+}
+#settings-panel .controls-choice:has(input:checked) { border-color: var(--dialog-warm); background: #3f382f; }
+#settings-panel :is(.controls-reset, .mute-all, #vfx-reset, .hud-default) {
+  min-height: 44px;
+  border-radius: 4px 9px;
+  background: var(--dialog-button);
+  box-shadow: var(--dialog-bevel);
+  overflow-wrap: anywhere;
+}
+body:is([data-phase="countdown"], [data-phase="racing"]) #settings-panel .settings-option-group > label:has(> .custom-select) {
+  display: none;
+}
+#settings-panel .settings-option-group { min-width: 0; }
+#settings-panel .settings-option-group > label {
+  font-size: 13px;
+  padding-block: 4px;
+}
+#settings-panel .settings-option-group > label + label { border-top: 1px solid #85a9bf29; }
+#settings-panel .settings-option-group > label > span { min-width: 0; overflow-wrap: anywhere; }
+#settings-panel .settings-option-help {
+  display: block;
+  margin: 0 0 7px;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.settings-section-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+}
+#settings-panel .settings-section-head .mute-all { margin: 0; padding: 4px 10px; max-width: 135px; }
+#settings-panel .settings-content .audio-channel {
+  grid-template-columns: minmax(0, 1fr) minmax(72px, .85fr);
+  align-items: center;
+  gap: 4px 8px;
+  margin-block-start: 7px;
+  padding: 2px 7px;
+}
+#settings-panel .audio-channel .setting { gap: 5px; padding-inline: 5px; font-size: 14px; }
+#settings-panel .audio-channel .setting > span[data-i18n] { min-width: 0; overflow-wrap: anywhere; }
+#settings-panel .audio-channel b { white-space: nowrap; font-size: 11px; letter-spacing: .03em; }
+#settings-panel .audio-channel [aria-checked="false"] > [data-art-icon] { opacity: .45; }
+#settings-panel .audio-channel input[type="range"] { min-height: 44px; width: 100%; min-width: 0; margin: 0; }
+/* Keep the switch and slider on one row in the 260px audio lane of a
+   short landscape dialog. Only stack where the two hit areas need the width. */
+@container (width < 252px) {
+  #settings-panel .settings-content .audio-channel { grid-template-columns: minmax(0, 1fr); }
+}
+@container (width < 264px) {
+  #settings-panel .settings-section-head .mute-all { max-width: 96px; }
+}
+#settings-panel .settings-language-choice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#settings-panel .settings-language-choice .custom-select { flex: 1; max-width: 360px; }
+#settings-panel .settings-language-choice .custom-select > button[role="combobox"] { width: 100%; }
+#settings-panel .custom-select [role="option"] {
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+#settings-panel .custom-select [role="option"][aria-selected="true"] {
+  border-inline-start: 2px solid currentColor;
+}
+#settings-panel .vfx-tuning {
+  margin-block: 10px;
+  padding-inline: 10px;
+  border: 1px solid var(--dialog-rule);
+  border-radius: var(--dialog-round);
+  background: var(--dialog-button);
+}
+#settings-panel .vfx-tuning > summary {
+  align-items: center;
+  min-height: 44px;
+  gap: 6px;
+  padding: 5px 0;
+  border-top: 0;
+  font-weight: 700;
+}
+#settings-panel .vfx-tuning > label:not([hidden]) {
+  border-top: 1px solid #85a9bf29;
+  font-size: 13px;
+}
+#settings-panel :is(.vfx-range, .controls-range) input[type="range"] { min-height: 44px; }
+#settings-panel .vfx-settings .custom-select {
+  width: clamp(104px, 49%, 205px);
+}
+#settings-panel .vfx-settings .custom-select > button {
+  width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (forced-colors: active) {
+  #settings-panel .custom-select [role="option"][aria-selected="true"] { color: Highlight; }
+}
+@container (max-width: 320px) {
+  #settings-panel .settings-content :is(.controls-section, .settings-option-group) { padding-inline: 7px; }
+}
+@media (hover: hover) and (pointer: fine) {
+  #settings-panel :is(.controls-reset, .controls-choice, .mute-all, #vfx-reset, .hud-default):not(:disabled):hover {
+    border-color: var(--dialog-cool);
+    box-shadow: var(--dialog-bevel), inset 0 0 20px #a9eff426;
+  }
+}
+#settings-panel :is(.controls-panel, .vfx-settings) {
+  position: static; box-sizing: border-box; width: 100%; max-width: none; max-height: none;
+  overflow: visible; margin: 0; border: 0; padding: 0; box-shadow: none; background: transparent; backdrop-filter: none;
+}
+#settings-panel .vfx-settings { letter-spacing: 0; }
+#settings-panel :is(#assist-button, #airflow-toggle) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; width: auto; padding: 4px 10px; border: 1px solid #3e5e76; border-radius: 6px; margin-bottom: 8px;
+  background: #152b40; color: #eff7fa;
+}
+/* The driving row needs its own rhythm, not the fixed toolbar-button height.
+   Keep the AUTO label, wheel and optional key badge inside one growing face. */
+#settings-panel .settings-driving-quick .settings-action-row {
+  margin-block: 3px;
+  row-gap: 8px;
+}
+#settings-panel #assist-button {
+  block-size: auto;
+  min-block-size: 48px;
+  margin-block: 0;
+  padding-block: max(8px, var(--ui-label-block));
+  flex-direction: row;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+#settings-panel #assist-button > [data-i18n] {
+  font: 750 13px/1.25 system-ui, sans-serif;
+  letter-spacing: normal;
+}
+#settings-panel #assist-button > .key-badge {
+  position: static;
+  block-size: auto;
+  padding: 2px 4px;
+  font-size: 10px;
+  line-height: 1.2;
+}
+#settings-panel #settings-language .custom-select > button { min-height: 44px; }
+@media (pointer: coarse) {
+  #settings-panel #airflow-toggle kbd { display: none; }
+}
+#settings-panel :is(#assist-button, #airflow-toggle)[aria-pressed="true"] {
+  background: #264d62; border-color: #91d7f0;
+}
+
+#settings-panel .settings-content { scrollbar-width: thin; scrollbar-color: #537288 transparent; }
+#settings-panel :is(.settings-heading button, .vfx-settings .custom-select > button) { min-height: 44px; }
+@media (pointer: coarse) {
+  #settings-button, #settings-close { min-width: 44px; min-height: 44px; }
+}
+
+/* Size from the usable dialog pane, not the device name or pointer. This
+   keeps fold panes and resized desktop windows on the same responsive grid. */
+@container settings-board (width <= 540px) {
+  #settings-panel .settings-layout {
+    grid-template: "nav" auto "content" minmax(0,1fr) "footer" auto / minmax(0,1fr);
+    gap: 6px;
+  }
+  #settings-panel .settings-sections {
+    grid-template-columns: repeat(4, minmax(0,1fr));
+    gap: 4px;
+  }
+  #settings-panel .settings-sections > button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-block-size: 52px;
+    padding: 4px 2px;
+    font-size: 11px;
+    text-align: center;
+  }
+  #settings-panel .settings-done { inline-size: 100%; }
+}
+/* A narrow portrait rail has room for four targets, but equal columns
+   split the longer Language label mid-word. Share the unused Audio width
+   without shrinking either label or the 44px touch targets. */
+@container settings-board (260px <= width <= 300px) {
+  #settings-panel .settings-sections {
+    grid-template-columns: repeat(2, minmax(44px, 1fr)) minmax(44px, .8fr) minmax(44px, 1.2fr);
+  }
+  html[lang="en"] #settings-panel .settings-sections {
+    grid-template-columns: repeat(2, minmax(44px, 1fr)) minmax(44px, .8fr) minmax(max-content, 1.2fr);
+  }
+  html[lang="en"] #settings-panel .settings-sections > button:last-child > .settings-tab-label {
+    white-space: nowrap;
+  }
+}
+@container settings-board (width < 260px) {
+  #settings-panel .settings-sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container settings-board (height <= 410px) {
+  #settings-panel .settings-heading { margin-block-end: 5px; padding-block: 0 4px; }
+  #settings-panel .settings-heading h2 { font-size: clamp(19px, 3cqi, 26px); }
+  #settings-panel .settings-footer { padding-block-start: 4px; }
+}
+/* The short landscape rail uses the dialog's available dimensions. Leave the
+   labels visible when there is room; on the shallowest panes, the selected
+   button trades its decorative icon for its label inside the same hit area. */
+@container settings-board ((height <= 410px) and (width > 495px)) or ((height < 250px) and (width >= 400px)) {
+  #settings-panel .settings-layout {
+    grid-template:
+      "nav content" minmax(0,1fr)
+      "nav footer" auto
+      / clamp(126px, 17cqi, 148px) minmax(0,1fr);
+    gap: 5px 8px;
+  }
+  #settings-panel .settings-sections { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  #settings-panel .settings-sections > button {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 6px;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    padding: 4px 6px;
+    font-size: 12px;
+    text-align: start;
+  }
+  #settings-panel .settings-sections > button > .settings-tab-label { min-inline-size: 0; }
+  #settings-panel .settings-done { inline-size: auto; }
+}
+@container settings-board (height < 250px) and (width >= 400px) {
+  #settings-panel .settings-layout { grid-template-columns: 144px minmax(0,1fr); }
+  #settings-panel .settings-content .audio-channel { grid-template-columns: minmax(0, 1fr) minmax(72px, .85fr); }
+  #settings-panel .settings-sections { grid-template-columns: repeat(2, minmax(44px, 1fr)); }
+  #settings-panel .settings-sections > button {
+    justify-content: center;
+    gap: 0;
+    padding-inline: 2px;
+    font-size: 11px;
+    text-align: center;
+  }
+  #settings-panel .settings-sections > button[aria-pressed="true"] > [data-art-icon] { display: none; }
+  #settings-panel .settings-sections > button[aria-pressed="true"] > .settings-tab-label { overflow-wrap: normal; }
+  #settings-panel .settings-sections > button:not([aria-pressed="true"]) > .settings-tab-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (forced-colors: none) {
+  #settings-panel .settings-sections > button[aria-pressed="true"] {
+    border-color: #f6ac6c;
+    background: linear-gradient(145deg, #55422f, #282c34 80%);
+    box-shadow: inset 0 1px #ffcc935e, inset 0 0 12px #f8994336;
+    color: #fff5e9;
+  }
+}
+
+/* The shared, translated section heading carries the title on tight panes.
+   Keep the explanation and every control; only compress the decoration. */
+@container settings-board (width <= 540px) or (height <= 410px) {
+  #settings-panel .dialog-section-intro { padding-block-end: 4px; margin-block-end: 7px; }
+  #settings-panel .dialog-section-intro p { margin-block-start: 3px; }
+}
+@container settings-board (height < 275px) {
+  #settings-panel .settings-section-head .dialog-section-intro { padding-block-end: 1px; margin-block-end: 3px; }
+  /* Reclaim space outside the control on very short phones, not inside it. */
+  #settings-panel .settings-content .settings-driving-quick { padding-block: 3px; margin-block-start: 1px; }
+  #settings-panel .settings-driving-quick > h4 { margin-block-end: 1px; }
+  #settings-panel .settings-driving-quick .settings-action-row {
+    margin-block: 0;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  }
+}
+
+/* Keep context behind Settings without competing with its content. The dialog
+   stays in the browser's native top layer; no z-index escalation or second gear. */
+@media (forced-colors: none) {
+  body:is([data-phase="paused"], [data-phase="finished"]) #settings-panel[open]::backdrop {
+    background: radial-gradient(ellipse at center, #08142491, #030912d9);
+  }
+}

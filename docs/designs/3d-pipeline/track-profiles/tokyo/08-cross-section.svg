@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="555" viewBox="0 0 1200 555" role="img" aria-labelledby="diagram-title diagram-desc" lang="zh-Hant">
+  <title id="diagram-title">東京夜行 · 高架鐵道下穿橫剖面</title><desc id="diagram-desc">主線 4.880–5.300 km，長 420 m。橫剖關係依現行 Blender 模型簡化繪製，尺寸依實際載入資料量測。</desc>
+  <rect x="0" y="0" width="1200" height="555" rx="0" fill="#0b1327" stroke="none"/>
+  <g font-family="'PingFang TC', 'Noto Sans CJK TC', 'Microsoft JhengHei', sans-serif">
+  <text x="36" y="54" fill="#edf4ff" font-size="31" font-weight="700" text-anchor="start">東京夜行 · 高架鐵道下穿橫剖面</text>
+  <text x="37" y="82" fill="#b2c2d9" font-size="14" font-weight="450" text-anchor="start">主線 4.880–5.300 km，長 420 m。橫剖關係依現行 Blender 模型簡化繪製，尺寸依實際載入資料量測。</text>
+  <rect x="36" y="111" width="1128" height="409" rx="14" fill="#101d34" stroke="#293a56"/>
+  <text x="60" y="150" fill="#edf4ff" font-size="23" font-weight="650" text-anchor="start">道路與鐵道分層</text>
+  <path d="M60 175 L86 175" fill="none" stroke="#69d8ef" stroke-width="3"/><text x="95" y="180" fill="#b2c2d9" font-size="14" font-weight="450" text-anchor="start">道路與四車道</text>
+  <path d="M262 175 L288 175" fill="none" stroke="#93e1b1" stroke-width="3"/><text x="297" y="180" fill="#b2c2d9" font-size="14" font-weight="450" text-anchor="start">高架與列車</text>
+  <path d="M60 426 L1000 426" fill="none" stroke="#293a56" stroke-width="2"/>
+  <rect x="118.9" y="307.65" width="814.2" height="16.49" rx="0" fill="#425972" stroke="none"/>
+  <rect x="192.5" y="324.14" width="667" height="9.33" rx="0" fill="#628096" stroke="none"/>
+  <rect x="120.05" y="414.22" width="108.09" height="11.78" rx="0" fill="#628096" stroke="none"/>
+  <rect x="823.86" y="414.22" width="108.09" height="11.78" rx="0" fill="#628096" stroke="none"/>
+  <rect x="135" y="324.14" width="78.2" height="90.09" rx="0" fill="#425972" stroke="none"/>
+  <rect x="838.8" y="324.14" width="78.2" height="90.09" rx="0" fill="#425972" stroke="none"/>
+  <rect x="358.1" y="300.14" width="335.8" height="7.51" rx="0" fill="#628096" stroke="none"/>
+  <rect x="410.72" y="218.27" width="92.55" height="81.88" rx="10" fill="#376a63" stroke="#93e1b1"/>
+  <rect x="425.95" y="232.07" width="62" height="26" rx="5" fill="#89c8bf" stroke="none"/>
+  <path d="M402.95 300.14 L511.05 300.14" fill="none" stroke="#93e1b1" stroke-width="2"/>
+  <text x="457" y="207.27" fill="#93e1b1" font-size="15" font-weight="450" text-anchor="middle">通勤列車</text>
+  <path d="M250 426 L802 426" fill="none" stroke="#69d8ef" stroke-width="4"/>
+  <path d="M388 422 L388 413" fill="none" stroke="#69d8ef" stroke-width="2"/>
+  <path d="M526 422 L526 413" fill="none" stroke="#69d8ef" stroke-width="2"/>
+  <path d="M664 422 L664 413" fill="none" stroke="#69d8ef" stroke-width="2"/>
+  <path d="M572 333.47 L572 426" fill="none" stroke="#93e1b1" stroke-width="1.5"/>
+  <path d="M565 333.47 L579 333.47" fill="none" stroke="#93e1b1" stroke-width="1"/>
+  <path d="M565 426 L579 426" fill="none" stroke="#93e1b1" stroke-width="1"/>
+  <text x="584" y="382.74" fill="#93e1b1" font-size="17" font-weight="650" text-anchor="start">最低淨高約 4.02 m</text>
+  <path d="M250 454 L802 454" fill="none" stroke="#69d8ef" stroke-width="1.7"/><path d="M250 449 L250 459" fill="none" stroke="#69d8ef" stroke-width="1"/><path d="M802 449 L802 459" fill="none" stroke="#69d8ef" stroke-width="1"/><text x="526" y="476" fill="#69d8ef" font-size="15" font-weight="600" text-anchor="middle">主線鋪面 24 m</text>
+  <text x="65" y="499" fill="#b2c2d9" font-size="14" font-weight="450" text-anchor="start">道路全段等高，相對起跑線 -11.00 m。遊戲撞頂判定 4.00 m。</text>
+  </g>
+</svg>

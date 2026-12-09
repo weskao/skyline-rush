@@ -1,0 +1,284 @@
+/* Registered so state colours cross-fade; browsers without @property switch instantly. */
+@property --rim { syntax: '<color>'; inherits: true; initial-value: #8794a8; }
+@property --face-top { syntax: '<color>'; inherits: true; initial-value: #384558; }
+@property --face-bottom { syntax: '<color>'; inherits: true; initial-value: #1c2836; }
+
+/* Loaded artwork explicitly reveals itself. Honor the cluster's hidden state
+   without removing button boxes (iOS still needs to deliver a pending release). */
+#touch-controls[hidden] .motorsport-art-icon > img { visibility: hidden; }
+
+/* Right-thumb cluster: NITRO, GAS, BOOST and FLY share one chamfered bezel. */
+#touch-controls :is(.touch-actions, .touch-pedals) > :is(.touch-nitro, .touch-boost, .touch-fly, .touch-gas) {
+  --cut: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
+  /* Flame reach as a share of the button. Keep in step with scripts/generate-sprint-flame.py. */
+  --flame-top: .7;
+  --flame-side: .18;
+  --flame-bottom: .1;
+  isolation: isolate;
+  overflow: visible;
+  opacity: var(--touch-opacity, 1);
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  gap: 3px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .035em;
+  text-shadow: 0 1px 1px #090717;
+  transition: --rim .2s, --face-top .2s, --face-bottom .2s;
+}
+
+#touch-controls :is(.touch-actions, .touch-pedals) > button:not(.is-positioned) { position: relative; }
+
+/* A flame passes behind its neighbours: BOOST sits under NITRO, both sit under FLY and GAS. */
+#touch-controls .touch-boost { z-index: 0; }
+#touch-controls .touch-nitro { z-index: 1; }
+#touch-controls :is(.touch-fly, .touch-gas) { z-index: 2; }
+
+/* Clip the artwork only. The whole rectangular button still receives pointer input. */
+#touch-controls :is(.touch-actions, .touch-pedals) > button::before,
+#touch-controls :is(.touch-actions, .touch-pedals) > button::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  clip-path: var(--cut);
+}
+
+#touch-controls :is(.touch-actions, .touch-pedals) > button::before {
+  inset: -1px;
+  z-index: -2;
+  /* The shaded side stays a darker rim, never a near-background colour: #162035 here erased the lower-right edges. */
+  background: linear-gradient(148deg, color-mix(in srgb, var(--rim), white 36%), var(--rim) 28%, color-mix(in srgb, var(--rim), black 30%) 75%, var(--rim));
+}
+
+#touch-controls :is(.touch-actions, .touch-pedals) > button::after {
+  inset: 1px;
+  z-index: -1;
+  background: linear-gradient(160deg, #ffffff26, transparent 30%), linear-gradient(180deg, var(--face-top), var(--face-bottom) 85%);
+}
+
+#touch-controls :is(.touch-actions, .touch-pedals) > button > svg:not(.touch-fly-lock) {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  pointer-events: none;
+}
+
+/* State colours derive from the :root NITRO / BOOST / FLY tokens (style.css); greys stay literal. */
+#touch-controls .touch-nitro {
+  --rim: var(--nitro);
+  --flame-core: #fff;
+  --flame-tip: var(--nitro-text);
+  --flame: var(--nitro);
+  --flame-edge: color-mix(in srgb, var(--nitro), black 45%);
+  --flame-idle: .55;
+  --flame-idle-alpha: .92;
+  --face-top: var(--nitro-deep);
+  --face-bottom: color-mix(in srgb, var(--nitro-deep), black 65%);
+  color: var(--nitro-text);
+}
+
+/* Not pressable yet: a muted bezel whose face fills from the bottom to the charge (--charge, 0..1 in 2% steps from sprint-ready-feedback.ts). */
+#touch-controls .touch-nitro[data-nitro-state="charging"] {
+  --rim: color-mix(in srgb, var(--nitro), #8794a8 55%);
+  --face-top: color-mix(in srgb, var(--nitro-deep), #1c2836 55%);
+  --face-bottom: color-mix(in srgb, var(--nitro-deep), black 75%);
+  color: color-mix(in srgb, var(--nitro-text), #8794a8 45%);
+}
+#touch-controls .touch-nitro[data-nitro-state="charging"]::after {
+  --level: calc(var(--charge, 0) * 100%);
+  background: linear-gradient(to top, color-mix(in srgb, var(--nitro) 40%, transparent) var(--level), var(--nitro) var(--level), var(--nitro) calc(var(--level) + 1.5px), transparent 0),
+    linear-gradient(180deg, var(--face-top), var(--face-bottom) 85%);
+}
+#touch-controls .touch-nitro[data-nitro-state="charging"] > :is(svg, .motorsport-art-icon) { filter: grayscale(.7); opacity: .7; }
+#touch-controls .touch-nitro[data-nitro-state="ready"] { --rim: color-mix(in srgb, var(--nitro), white 25%); --face-top: color-mix(in srgb, var(--nitro), black 58%); }
+#touch-controls .touch-nitro[data-nitro-state="active"] { --rim: color-mix(in srgb, var(--nitro), white 70%); --face-top: color-mix(in srgb, var(--nitro), black 45%); --face-bottom: color-mix(in srgb, var(--nitro), black 78%); }
+#touch-controls .touch-nitro[data-nitro-state="disabled"] { --rim: #8794a8; --face-top: #384558; --face-bottom: #1c2836; }
+#touch-controls .touch-nitro[data-nitro-state="disabled"] > :is(svg, .motorsport-art-icon) { filter: grayscale(1); }
+
+#touch-controls .touch-boost {
+  --rim: var(--boost);
+  --flame-core: #fff;
+  --flame-tip: var(--boost-text);
+  --flame: var(--boost);
+  --flame-edge: color-mix(in srgb, var(--boost), black 40%);
+  --flame-idle: .3; /* only embers: BOOST is ready whenever fuel is left */
+  --flame-idle-alpha: .8;
+  --face-top: var(--boost-deep);
+  --face-bottom: color-mix(in srgb, var(--boost-deep), black 55%);
+  color: var(--boost-text);
+}
+
+#touch-controls .touch-boost.is-held {
+  --rim: color-mix(in srgb, var(--boost), white 45%);
+  --face-top: color-mix(in srgb, var(--boost), black 40%);
+  --face-bottom: color-mix(in srgb, var(--boost), black 75%);
+}
+
+#touch-controls .touch-boost[data-boost-state="ready"] { --rim: color-mix(in srgb, var(--boost), white 15%); --face-top: color-mix(in srgb, var(--boost), black 60%); }
+#touch-controls .touch-boost[data-boost-state="disabled"] {
+  --rim: #8794a8;
+  --face-top: #384558;
+  --face-bottom: #1c2836;
+}
+/* Empty tank. Any refuel makes BOOST ready at once, so there is no progress to fill: a dark, dimmed BOOST tint instead of braking grey. */
+#touch-controls .touch-boost[data-boost-state="charging"] {
+  --rim: color-mix(in srgb, var(--boost), #8794a8 50%);
+  --face-top: color-mix(in srgb, var(--boost-deep), black 45%);
+  --face-bottom: color-mix(in srgb, var(--boost-deep), black 70%);
+  color: color-mix(in srgb, var(--boost-text), #8794a8 45%);
+}
+#touch-controls .touch-boost[data-boost-state="charging"] > :is(svg, .motorsport-art-icon) { filter: grayscale(.8); opacity: .55; }
+
+/* Not pressed (charging or ready): each button burns its own idle size (--flame-idle above); pressed burns full. */
+#touch-controls :is([data-nitro-state="charging"], [data-nitro-state="ready"], [data-boost-state="charging"], [data-boost-state="ready"]):not(.is-held) {
+  --flame-rest: var(--flame-idle); --flame-alpha: var(--flame-idle-alpha); --flame-burn: sprint-flame;
+}
+#touch-controls :is([data-nitro-state="active"], [data-boost-state="active"]) { --flame-rest: 1; --flame-alpha: 1; --flame-loop: .7s; --flame-burn: sprint-flame; }
+
+/* The sprint ladder (style.css, body[data-sprint-tier] and body[data-sprint-chain]): a running button burns at its
+   tier's height and pace in its tier's colours, so both buttons share one look when both run. The glow is static:
+   it is the ladder when the flame is off (Reduced Motion, Comfortable, HUD animation off, Low graphics). No tier
+   id here: a new tier is one rule in style.css. */
+body[data-sprint-tier] #touch-controls :is([data-nitro-state="active"], [data-boost-state="active"]) {
+  --flame-lift: calc(var(--tier-lift, 1) * var(--chain-lift, 1));
+  --flame-loop: calc(var(--tier-loop, .7s) * var(--chain-pace, 1));
+  --flame-glow: calc(var(--tier-glow, 0px) + var(--chain-glow, 0px));
+  --flame-tip: var(--tier-core);
+  --flame: var(--tier-rim);
+  --flame-edge: color-mix(in srgb, var(--tier-rim), black 40%);
+  box-shadow: 0 0 calc(var(--flame-glow) * .5) var(--tier-core), 0 0 var(--flame-glow) calc(var(--flame-glow) * .3) var(--tier-rim);
+}
+
+/* Pressed: the face sinks a pixel and the icon follows. The bezel and the hit area stay put. */
+#touch-controls :is(.touch-nitro, .touch-boost).is-held::after { inset: 2px; }
+#touch-controls :is(.touch-nitro, .touch-boost).is-held > :is(svg, .motorsport-art-icon) { translate: 0 1px; }
+
+#touch-controls .touch-fly {
+  --rim: var(--fly);
+  --face-top: var(--fly-deep);
+  --face-bottom: #0c2030;
+  color: var(--fly-text);
+}
+
+#touch-controls .touch-fly:is(.is-held, [aria-pressed="true"]) { --rim: #c9f4ff; --face-top: #2f86ad; --face-bottom: #123c55; }
+#touch-controls .touch-fly:disabled {
+  --rim: #8794a8;
+  --face-top: #384558;
+  --face-bottom: #1c2836;
+  opacity: calc(var(--touch-opacity, 1) * .8);
+  color: #a4adb5;
+}
+
+#touch-controls .touch-gas {
+  --rim: #6fe0a0;
+  --face-top: #1f6a47;
+  --face-bottom: #0c2a1e;
+  color: #e9fff2;
+}
+
+#touch-controls .touch-gas.is-held { --rim: #b8ffd6; --face-top: #2fa56c; --face-bottom: #14452f; }
+
+#controls-panel .controls-preview-keys .touch-nitro { color: var(--nitro-text); border-color: var(--nitro); }
+#controls-panel .controls-preview-keys .touch-gas { background: #1f6a47; color: #e9fff2; border-color: #6fe0a0; }
+
+@media (forced-colors: active) {
+  #touch-controls :is(.touch-actions, .touch-pedals) > :is(.touch-nitro, .touch-boost, .touch-fly, .touch-gas) { border-color: ButtonText; }
+}
+
+/* Flame box around the whole button, behind the bezel. sprint-ready-feedback.ts sets data-flame. */
+#touch-controls .sprint-ready-effect {
+  --flame-box: calc(1 + var(--flame-top) + var(--flame-bottom));
+  --button-top: calc(var(--flame-top) / var(--flame-box) * 100%);
+  position: absolute;
+  inset: calc(var(--flame-top) * -100%) calc(var(--flame-side) * -100%) calc(var(--flame-bottom) * -100%);
+  z-index: -3;
+  display: none;
+  pointer-events: none;
+}
+
+#touch-controls [data-flame="on"] > .sprint-ready-effect { display: block; }
+
+/* One alpha-only flipbook strip masks a heat gradient: white-hot at the button, coloured at the tips. */
+#touch-controls .sprint-ready-effect::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 68% at 50% 67%, var(--flame-core) 38%, var(--flame-tip) 50%, var(--flame) 72%, var(--flame-edge));
+  mask: url('./sprint-flame-strip.webp') 0 0 / 1600% 100% no-repeat;
+  opacity: var(--flame-alpha, 0);
+  /* Squash toward the button's top edge: the tongues shorten, the side glow stays. */
+  /* --flame-rest is the state's size, --flame-lift the sprint tier's share of it. */
+  transform: scaleY(calc(var(--flame-rest, .2) * var(--flame-lift, 1)));
+  transform-origin: 50% var(--button-top);
+  transition: opacity .25s, transform .3s ease-out;
+  /* The state rules switch the flipbook on (--flame-burn); a hidden flame never runs it. */
+  animation: var(--flame-burn, none) var(--flame-loop, 1.15s) steps(16, jump-none) infinite;
+}
+
+@keyframes sprint-flame { to { mask-position: 100% 0; } }
+
+/* Shock ring on the button outline; sprint-ready-feedback.ts plays it at the readiness cue. */
+#touch-controls .sprint-ready-effect::after {
+  content: '';
+  position: absolute;
+  inset: var(--button-top) calc(var(--flame-side) / (1 + 2 * var(--flame-side)) * 100%) calc(var(--flame-bottom) / var(--flame-box) * 100%);
+  border: 2px solid var(--flame-tip);
+  border-radius: 9px;
+  box-shadow: 0 0 10px var(--flame-tip), inset 0 0 6px var(--flame-tip);
+  opacity: 0;
+}
+
+@media (forced-colors: active), (prefers-reduced-motion: reduce) {
+  #touch-controls [data-flame] > .sprint-ready-effect { display: none; }
+}
+
+/* AUTO on: main.js holds the throttle, so GAS is idle. It hides (visibility keeps its grid cell and the offsetWidth applyControls reads)
+   and NITRO takes the top row: [NITRO NITRO] over [BOOST][FLY]. BOOST and FLY keep their rects, so one thumb still slides across them.
+   A button the player dragged (.is-positioned) keeps its place and size; layout editing always shows GAS and the 2x2. */
+body:not(.layout-editing):has(#assist-button[aria-pressed="true"]) #touch-controls .touch-pedals > .touch-gas { visibility: hidden; }
+
+body:not(.layout-editing):has(#assist-button[aria-pressed="true"]) #touch-controls .touch-actions > .touch-nitro:not(.is-positioned) {
+  grid-column: 2 / 4;
+  width: auto;
+  max-width: none; /* buttons steering caps every button at --compact-key-width, which would stop the stretch */
+}
+
+/* The wide NITRO's fire follows its width with flames at one button's size (a strip mask stretched over the wide box doubles every
+   tongue, and two flames side by side show a dip that BOOST's fire never has): one centred, plus a flank copy at each corner, out of
+   phase so the tongues do not repeat. The effect boxes span the wide button, and the one ring hugs it. */
+body:not(.layout-editing):has(#assist-button[aria-pressed="true"]) #touch-controls .touch-actions > .touch-nitro:not(.is-positioned) > .sprint-ready-effect {
+  /* One button's padding box: 1px borders sit outside the box the flame is sized on, and buttons steering caps a button at --compact-key-width. */
+  --cell: calc(min(var(--touch-cell) * var(--touch-scale, 1), var(--compact-key-width, 999px)) - 2px);
+  /* The wide AUTO key meets the outside grid edge on either hand. Its animated readiness shock and flank bursts
+     may extend vertically, but their horizontal overflow must not enlarge the driving grid. Keep the button's hit area. */
+  inset: calc(var(--flame-top) * -100%) 0 calc(var(--flame-bottom) * -100%);
+  overflow-x: clip;
+  overflow-y: visible;
+}
+body:not(.layout-editing):has(#assist-button[aria-pressed="true"]) #touch-controls .touch-actions > .touch-nitro:not(.is-positioned) > .sprint-ready-effect::before {
+  inset: 0 auto 0 auto;
+  left: 50%;
+  translate: -50% 0; /* the individual property composes with the animated transform, which only scales */
+  width: calc(var(--cell) * (1 + 2 * var(--flame-side)));
+}
+body:not(.layout-editing):has(#assist-button[aria-pressed="true"]) #touch-controls .touch-actions > .touch-nitro:not(.is-positioned) > .sprint-ready-effect::after {
+  inset: var(--button-top) 0 calc(var(--flame-bottom) / var(--flame-box) * 100%);
+}
+#touch-controls [data-flame] > .sprint-ready-flank { display: none; }
+#touch-controls .sprint-ready-flank::after { content: none; }
+/* Guarded so the flanks never outrank the Reduced Motion / forced-colours rule that turns every flame off. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  body:not(.layout-editing):has(#assist-button[aria-pressed="true"]) #touch-controls .touch-actions > .touch-nitro:not(.is-positioned)[data-flame="on"] > .sprint-ready-flank { display: block; }
+}
+body:not(.layout-editing):has(#assist-button[aria-pressed="true"]) #touch-controls .touch-actions > .touch-nitro:not(.is-positioned) > .sprint-ready-flank[data-side="start"]::before {
+  left: 0;
+  translate: none;
+  animation-delay: calc(var(--flame-loop, 1.15s) * -1 / 3);
+}
+body:not(.layout-editing):has(#assist-button[aria-pressed="true"]) #touch-controls .touch-actions > .touch-nitro:not(.is-positioned) > .sprint-ready-flank[data-side="end"]::before {
+  left: auto;
+  right: 0;
+  translate: none;
+  animation-delay: calc(var(--flame-loop, 1.15s) * -2 / 3);
+}

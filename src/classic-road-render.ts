@@ -1,0 +1,115 @@
+import { Color, type BufferGeometry, type InstancedMesh, type Mesh } from 'three';
+import { setRoadRow } from './geometry.ts';
+import type { ClassicRoad } from './classic-road-routes.ts';
+import type { TrackConfig } from './game-types.ts';
+
+type Put = (mesh: InstancedMesh, index: number, x: number, y: number, z: number,
+  width: number, height: number, depth: number, yaw?: number, pitch?: number) => void;
+type RoadOrigin = readonly [x: number, z: number, y: number];
+type Section = TrackConfig['sections'][number];
+interface RoadMeshes {
+  road: Mesh<BufferGeometry>; laneLines: InstancedMesh; curbs: InstancedMesh; edgeLines: InstancedMesh;
+  railLights: InstancedMesh; tunnelRoofs: InstancedMesh; tunnelWalls: InstancedMesh; shortcutDeck: InstancedMesh;
+  surfaceMarks: InstancedMesh;
+}
+
+export const CLASSIC_ROAD_STEP = 12, CLASSIC_ROAD_HALF = 12;
+export const CLASSIC_CURB = Object.freeze({ lateral: 12.4, centreY: .38, width: .55, height: .76 });
+const STEP = CLASSIC_ROAD_STEP, ROAD_HALF = CLASSIC_ROAD_HALF;
+const WHITE_PAINT = new Color(0xffffff), CANYON_CENTRE_PAINT = new Color('#eab24b');
+
+/** Snap authored section boundaries once per build; roadside dressing shares the curb's exact rows. */
+export function classicRoadBoundaries(sections: readonly Section[]): ReadonlyMap<number,number> {
+  const snapped = new Map<number,number>();
+  for (const { from, to } of sections) {
+    snapped.set(Math.round(from / STEP) * STEP, from);
+    snapped.set(Math.round(to / STEP) * STEP, to);
+  }
+  return snapped;
+}
+
+export function createClassicRoadRender(meshes: RoadMeshes, segments: number, put: Put, shortcutTolerance: number) {
+  const { road, laneLines, curbs, edgeLines, railLights, tunnelRoofs, tunnelWalls, shortcutDeck, surfaceMarks } = meshes;
+  const batch = Object.values(meshes), geometry = road.geometry, baseIndices = geometry.index!.array.slice();
+  let activeRoute: ClassicRoad | undefined, activeTrack: string, activeSections: readonly Section[], activeTile: number, activeSparse: boolean;
+  let activeIce = false;
+  // Allocate the shared paint attribute up front; changing maps updates colors, not the shader variant.
+  laneLines.setColorAt(0, WHITE_PAINT);
+  let canyonPaint = false;
+  function setLanePaint(canyon: boolean) {
+    if (canyonPaint === canyon) return;
+    canyonPaint = canyon;
+    for (let i = 1; i < segments * 3; i += 3) laneLines.setColorAt(i, canyon ? CANYON_CENTRE_PAINT : WHITE_PAINT);
+    laneLines.instanceColor!.needsUpdate = true;
+  }
+
+  function strip(mesh: InstancedMesh, index: number, route: ClassicRoad, origin: RoadOrigin,
+    start: number, end: number, lane: number, y: number, width: number, height: number, overlap = .15) {
+    const a = route.point(start, lane), b = route.point(end, lane);
+    const dx = b[0] - a[0], dz = b[1] - a[1];
+    const startY = route.elevation?.(start) ?? 0, endY = route.elevation?.(end) ?? 0;
+    const dy = endY - startY;
+    put(mesh, index, (a[0] + b[0]) / 2 - origin[0], y + (startY + endY) / 2 - origin[2], (a[1] + b[1]) / 2 - origin[1],
+      width, height, Math.hypot(dx, dy, dz) + overlap, -Math.atan2(dx, -dz), Math.atan2(dy, Math.hypot(dx, dz)));
+  }
+
+  function rebuild(route: ClassicRoad, tile: number, sections: readonly Section[], sparse: boolean, curved: boolean, opaqueIce: boolean) {
+    const origin: RoadOrigin = [...route.point(tile), route.elevation?.(tile) ?? 0];
+    const index = geometry.index!;
+    const start = tile - 5 * STEP;
+    const boundaries = classicRoadBoundaries(sections);
+    const row = (i: number) => boundaries.get(start + i * STEP) ?? start + i * STEP;
+    for (let i = 0; i <= segments; i++) {
+      const d = row(i), next = row(i + 1);
+      const [x, z] = route.point(d);
+      setRoadRow(geometry, i, x - origin[0], z - origin[1], d, tile, ROAD_HALF, curved ? route.heading(d) : 0,
+        (route.elevation?.(d) ?? 0) - origin[2], route.pitch?.(d) ?? 0);
+      if (i === segments) break;
+      const section = sections.find(s => (d + next) / 2 >= s.from && (d + next) / 2 < s.to);
+      const gap = section?.type === 'gap';
+      for (let j = 0; j < 6; j++) index.array[i * 6 + j] = gap ? 0 : baseIndices[i * 6 + j]!;
+      // Keep boxed sections overlapped so the inside wall stays solid through a turn.
+      if (tunnelRoofs.visible) {
+        const tunnel = section?.type === 'tunnel';
+        strip(tunnelRoofs, i, route, origin, d, next, 0, tunnel ? 4.25 : -1000, 24, .5, 1);
+        if(tunnelWalls.visible)for (const side of [-1, 1]) strip(tunnelWalls, i * 2 + (side + 1) / 2, route, origin, d, next,
+          side * 12.6, tunnel ? 2 : -1000, 1, 4, 1);
+      }
+      const deck = section?.type === 'shortcut' && (i % 2 === 0 || !sparse);
+      strip(shortcutDeck, i, route, origin, d, next, deck ? section.x ?? 0 : 0,
+        deck ? (section.altitude ?? 0) - shortcutTolerance : -1000, 6, .12);
+      if (surfaceMarks.visible) {
+        const uphill = section?.type === 'uphill', marked = uphill || !opaqueIce && section?.type === 'ice';
+        strip(surfaceMarks, i, route, origin, d, uphill ? d + 3 : next, 0,
+          marked ? .035 : -1000, uphill ? 1.2 : 23, .025);
+      }
+      for (let lane = 0; lane < 3; lane++) strip(laneLines, i * 3 + lane, route, origin, d, Math.min(d + 4.7, next),
+        (lane - 1) * 5, gap ? -1000 : .018, .11, .02, 0);
+      for (const side of [-1, 1]) {
+        const at = i * 2 + (side + 1) / 2;
+        strip(curbs, at, route, origin, d, next, side * CLASSIC_CURB.lateral, gap ? -1000 : CLASSIC_CURB.centreY, CLASSIC_CURB.width, CLASSIC_CURB.height);
+        strip(edgeLines, at, route, origin, d, next, side * 11.5, gap ? -1000 : .023, .12, .02);
+        strip(railLights, at, route, origin, d, next, side * 12.1, gap ? -1000 : .68, .045, .04);
+      }
+    }
+    geometry.attributes.position!.needsUpdate = geometry.attributes.normal!.needsUpdate = geometry.attributes.uv!.needsUpdate = index.needsUpdate = true;
+    for (const mesh of [laneLines, curbs, edgeLines, railLights, shortcutDeck, surfaceMarks, tunnelRoofs, tunnelWalls]) {
+      if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  return {
+    update(track: string, route: ClassicRoad, distance: number, sections: readonly Section[], sparse: boolean, curved: boolean, atlasPaint = true, opaqueIce = false) {
+      setLanePaint(atlasPaint && track === 'canyon');
+      const tile = Math.floor(distance / STEP) * STEP;
+      if (tile !== activeTile || track !== activeTrack || route !== activeRoute || sections !== activeSections || sparse !== activeSparse || opaqueIce !== activeIce) {
+        rebuild(route, tile, sections, sparse, curved, opaqueIce);
+        activeTile = tile; activeTrack = track; activeRoute = route; activeSections = sections; activeSparse = sparse;
+        activeIce = opaqueIce;
+      }
+      const [x, z] = route.point(distance), [originX, originZ] = route.point(tile);
+      const y = (route.elevation?.(tile) ?? 0) - (route.elevation?.(distance) ?? 0);
+      for (const mesh of batch) mesh.position.set(originX - x, y, originZ - z);
+    },
+  };
+}

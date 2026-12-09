@@ -1,0 +1,19 @@
+/* Mode Done and a ready Track Apply are the same warm commitment.
+   Transfer, retry, update and preview still use the Atlas state palette. */
+@media (forced-colors: none) {
+  #lobby-mode-options #mode-gallery-done.race-gallery-primary:not(:disabled),
+  #track-chooser.track-chooser[open] #track-choose-confirm.race-gallery-primary[data-confirm-state="ready"]:not(:disabled, [data-preview-only="true"]) {
+    border: 1px solid transparent; border-radius: 8px 3px 8px 3px;
+    background: var(--reference-amber-face) padding-box, var(--reference-amber-bevel) border-box;
+    box-shadow: inset 0 1px #fff0b67d, inset 0 -3px #571b078f, 0 2px 8px #fb771f42;
+    color: #fff8ed; text-shadow: 0 1px 2px #401707;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .race-gallery-primary:hover:not(:disabled, :active, [aria-disabled="true"], [aria-busy="true"]) {
+      filter: brightness(1.12);
+    }
+  }
+  .race-gallery-primary:active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+    filter: brightness(.9);
+  }
+}

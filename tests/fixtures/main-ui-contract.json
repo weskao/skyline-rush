@@ -1,0 +1,1494 @@
+{
+  "reference": "main bd71ac8 plus intentional camera layout correction cda325e; main ebd30e5 (same f9c2cb1/d71fc65 runtime) plus reviewed bounded result metrics; preserve AIRFLOW telemetry and release gradient; main ebd30e5 (same f9c2cb1/d71fc65 runtime) plus reviewed bounded result metrics; Endless-only finite HUD hiding; preserve AIRFLOW telemetry and release gradient; main ebd30e5 (same f9c2cb1/d71fc65 runtime) plus reviewed bounded result metrics; Harbor Circuit map palette; preserve AIRFLOW telemetry and release gradient; mode HUD offset: phone route map and short-landscape mode indicator sit below the race progress block that mode HUD rows grow; every-device race HUD spacing (main 266210c/f83b67e); one-row held-item slot at \u2264400 px; Wave 2 eight-car HUD spacing and short-landscape speedometer corrections (feature/race-difficulty-eight-car-grid 1fce652); short-landscape callout in the top-bar strip on touch only, mouse keeps the left gutter (fix/race-callout-landscape, fix/hud-callout-landscape); Race HUD moved into the VFX panel: its reset shares the #vfx-reset style, and touch tablets cap the mid-race VFX panel below the lowered tool row (feature/race-hud-vfx-panel); home Garage button NEW highlight and Start + Garage pinned row with Practice scrolling below on phones, so Garage now precedes Practice in element order (f7691cc1); 900-966px desktops set the tagline on one 32px line so the wrapped Practice row fits without the intro scrolling (fix/home-intro-garage-fit); desktop (>=1001px) Garage NEW tag pinned to the button corner so the 1440x900 Start row stays on one line (feature/garage-skin-pick-memory 4c409785); Garage NEW tag pinned to its corner on all devices, above the rules row but below expanded dropdowns (77a368ee); Garage 900px compact intro layout retained alongside single-line NEW Garage action row (feature/garage-vfx-skins); 900px desktop header and 44px footer clearance (118px top, 60px bottom with -6px margin) (feature/garage-vfx-skins CI fix); results/pause copy selector retargeted to .overlay-summary > p for the phone-landscape two-column panel; NITRO/BOOST/FLY colour tokens on :root drive the NITRO meter, HUD text, charge bar, BOOST status, speed ticks, Controls preview and per-action key hints (feature/hud-sprint-colors); home camera picker uses the shared custom dropdown: arrow-button rules scoped to direct children, lists open upward and cap to the viewport room; driving onboarding quick actions precede the guide introduction, and Controls groups touch layout, steering and keyboard in that order; live race map takes the top-right corner under the toolbar row on every layout and the leaderboard joins POSITION on the left (short-portrait bottom-row map removed); responsive game dialogs (Photo Studio and Daily shortcut styles, safe-area release notes, and intentional release, Photo Studio and History element order); lobby mode and track toggles replace the old track step and the graphics notice is a native disclosure; pause and results prioritize the primary action before Photo Studio; consolidated settings move controls into sections, the active route appears before Mode, the chooser lives in its own dialog and the Home camera/Daily rail precedes the action dock; dropdown listbox placement rules moved from style.css to dropdown-appearance.css (fix/viewport-dropdowns-settings-tabs a78654b9); release note cards fill their entry animation backwards only, so no card stays a GPU layer that flickers while the notes scroll; the race chronograph replaces the old .time timer rules; short desktops hide the R reset hint so the one-row key hints fit; elapsed race clock HUD with separate stopwatch visual styling (feature/race-elapsed-clock-hud); version/What's new pill styles move out of style.css into race-lobby.css, shared by the startup screen and Home (feature/home-release-notes-entry be846a72); the unread badge is one text-free dot shared by the version tabs and the What's new opener, and the unused .release-unread dot is removed; intentional compact tutorial header places practice disclaimer before Exit; motorsport Home renders the existing Garage and Practice shortcuts before Start in the action dock; Motorsport full-screen mode gallery teleport and grouped Settings and Cloud identity-before-sync layout",
+  "cssBlob": "d9a6dd84a0c95194bb5c93dfffe4c8a1ce78392d",
+  "elements": [
+    {
+      "id": "whats-new-screen",
+      "tag": "dialog",
+      "classes": [
+        "history-screen",
+        "release-screen"
+      ]
+    },
+    {
+      "id": "release-title",
+      "tag": "h2",
+      "classes": []
+    },
+    {
+      "id": "release-intro",
+      "tag": "p",
+      "classes": [
+        "release-intro"
+      ]
+    },
+    {
+      "id": "release-close",
+      "tag": "button",
+      "classes": [
+        "close-button"
+      ]
+    },
+    {
+      "id": "release-versions",
+      "tag": "div",
+      "classes": [
+        "release-versions"
+      ]
+    },
+    {
+      "id": "release-panel",
+      "tag": "section",
+      "classes": [
+        "release-panel"
+      ]
+    },
+    {
+      "id": "release-version",
+      "tag": "span",
+      "classes": []
+    },
+    {
+      "id": "release-date",
+      "tag": "span",
+      "classes": []
+    },
+    {
+      "id": "release-hero",
+      "tag": "img",
+      "classes": [
+        "release-hero"
+      ]
+    },
+    {
+      "id": "release-items",
+      "tag": "div",
+      "classes": [
+        "release-entries"
+      ]
+    },
+    {
+      "id": "release-continue",
+      "tag": "button",
+      "classes": [
+        "primary-button"
+      ]
+    },
+    {
+      "id": "guide-screen",
+      "tag": "dialog",
+      "classes": [
+        "history-screen",
+        "guide-screen"
+      ]
+    },
+    {
+      "id": "guide-title",
+      "tag": "h2",
+      "classes": []
+    },
+    {
+      "id": "guide-close",
+      "tag": "button",
+      "classes": [
+        "controls-reset"
+      ]
+    },
+    {
+      "id": "guide-practice",
+      "tag": "button",
+      "classes": [
+        "controls-reset",
+        "tutorial-start"
+      ]
+    },
+    {
+      "id": "guide-intro",
+      "tag": "p",
+      "classes": []
+    },
+    {
+      "id": "guide-desktop-panel",
+      "tag": "section",
+      "classes": []
+    },
+    {
+      "id": "guide-mobile-panel",
+      "tag": "section",
+      "classes": []
+    },
+    {
+      "id": "tutorial-coach",
+      "tag": "aside",
+      "classes": [
+        "tutorial-coach"
+      ]
+    },
+    {
+      "id": "tutorial-title",
+      "tag": "strong",
+      "classes": []
+    },
+    {
+      "id": "tutorial-assist",
+      "tag": "small",
+      "classes": []
+    },
+    {
+      "id": "tutorial-exit",
+      "tag": "button",
+      "classes": [
+        "controls-reset"
+      ]
+    },
+    {
+      "id": "tutorial-progress",
+      "tag": "progress",
+      "classes": []
+    },
+    {
+      "id": "tutorial-instruction",
+      "tag": "p",
+      "classes": []
+    },
+    {
+      "id": "tutorial-input",
+      "tag": "div",
+      "classes": []
+    },
+    {
+      "id": "tutorial-complete-actions",
+      "tag": "div",
+      "classes": [
+        "tutorial-actions"
+      ]
+    },
+    {
+      "id": "tutorial-retry",
+      "tag": "button",
+      "classes": [
+        "controls-reset"
+      ]
+    },
+    {
+      "id": "tutorial-done",
+      "tag": "button",
+      "classes": [
+        "controls-reset"
+      ]
+    },
+    {
+      "id": "world",
+      "tag": "canvas",
+      "classes": []
+    },
+    {
+      "id": "climb-rate",
+      "tag": "span",
+      "classes": [
+        "director-climb"
+      ]
+    },
+    {
+      "id": "height-indicator",
+      "tag": "b",
+      "classes": []
+    },
+    {
+      "id": "settings-button",
+      "tag": "button",
+      "classes": [
+        "icon-button"
+      ]
+    },
+    {
+      "id": "settings-panel",
+      "tag": "dialog",
+      "classes": []
+    },
+    {
+      "id": "controls-button",
+      "tag": "button",
+      "classes": []
+    },
+    {
+      "id": "controls-panel",
+      "tag": "div",
+      "classes": [
+        "controls-panel"
+      ]
+    },
+    {
+      "id": "assist-button",
+      "tag": "button",
+      "classes": [
+        "icon-button",
+        "assist-button"
+      ]
+    },
+    {
+      "id": "ghost-enabled",
+      "tag": "input",
+      "classes": []
+    },
+    {
+      "id": "ghost-status",
+      "tag": "p",
+      "classes": [
+        "controls-note"
+      ]
+    },
+    {
+      "id": "layout-edit",
+      "tag": "button",
+      "classes": [
+        "controls-reset"
+      ]
+    },
+    {
+      "id": "controls-opacity",
+      "tag": "input",
+      "classes": []
+    },
+    {
+      "id": "layout-reset",
+      "tag": "button",
+      "classes": [
+        "controls-reset"
+      ]
+    },
+    {
+      "id": "controls-sensitivity",
+      "tag": "input",
+      "classes": []
+    },
+    {
+      "id": "tilt-status",
+      "tag": "p",
+      "classes": [
+        "controls-note"
+      ]
+    },
+    {
+      "id": "tilt-enable",
+      "tag": "button",
+      "classes": [
+        "controls-reset"
+      ]
+    },
+    {
+      "id": "keymap-status",
+      "tag": "p",
+      "classes": [
+        "controls-note"
+      ]
+    },
+    {
+      "id": "keymap-reset",
+      "tag": "button",
+      "classes": [
+        "controls-reset"
+      ]
+    },
+    {
+      "id": "guide-open",
+      "tag": "button",
+      "classes": [
+        "controls-reset"
+      ]
+    },
+    {
+      "id": "tutorial-open",
+      "tag": "button",
+      "classes": [
+        "controls-reset"
+      ]
+    },
+    {
+      "id": "controls-reset",
+      "tag": "button",
+      "classes": [
+        "controls-reset"
+      ]
+    },
+    {
+      "id": "airflow-toggle",
+      "tag": "button",
+      "classes": []
+    },
+    {
+      "id": "vfx-panel",
+      "tag": "div",
+      "classes": []
+    },
+    {
+      "id": "vfx-reset",
+      "tag": "button",
+      "classes": []
+    },
+    {
+      "id": "mute-all",
+      "tag": "button",
+      "classes": [
+        "mute-all"
+      ]
+    },
+    {
+      "id": "locale-select",
+      "tag": "select",
+      "classes": []
+    },
+    {
+      "id": "camera-button",
+      "tag": "button",
+      "classes": [
+        "icon-button"
+      ]
+    },
+    {
+      "id": "restart-button",
+      "tag": "button",
+      "classes": [
+        "icon-button"
+      ]
+    },
+    {
+      "id": "pause-button",
+      "tag": "button",
+      "classes": [
+        "icon-button"
+      ]
+    },
+    {
+      "id": "track-swipe",
+      "tag": "div",
+      "classes": [
+        "track-swipe"
+      ]
+    },
+    {
+      "id": "track-swipe-name",
+      "tag": "strong",
+      "classes": []
+    },
+    {
+      "id": "track-swipe-note",
+      "tag": "span",
+      "classes": []
+    },
+    {
+      "id": "airflow-hud",
+      "tag": "section",
+      "classes": [
+        "airflow-hud"
+      ]
+    },
+    {
+      "id": "aero-mode",
+      "tag": "span",
+      "classes": []
+    },
+    {
+      "id": "aero-flow",
+      "tag": "b",
+      "classes": []
+    },
+    {
+      "id": "aero-floor",
+      "tag": "b",
+      "classes": []
+    },
+    {
+      "id": "aero-jet",
+      "tag": "b",
+      "classes": []
+    },
+    {
+      "id": "performance-notice",
+      "tag": "details",
+      "classes": [
+        "performance-notice"
+      ]
+    },
+    {
+      "id": "performance-notice-title",
+      "tag": "span",
+      "classes": []
+    },
+    {
+      "id": "performance-notice-text",
+      "tag": "p",
+      "classes": []
+    },
+    {
+      "id": "performance-notice-dismiss",
+      "tag": "button",
+      "classes": []
+    },
+    {
+      "id": "intro",
+      "tag": "section",
+      "classes": [
+        "intro"
+      ]
+    },
+    {
+      "id": "track-length",
+      "tag": "span",
+      "classes": []
+    },
+    {
+      "id": "cloud-open",
+      "tag": "button",
+      "classes": [
+        "medal-chip",
+        "cloud-chip"
+      ]
+    },
+    {
+      "id": "medal-chip",
+      "tag": "button",
+      "classes": [
+        "medal-chip"
+      ]
+    },
+    {
+      "id": "medal-count",
+      "tag": "span",
+      "classes": []
+    },
+    {
+      "id": "intro-title",
+      "tag": "h1",
+      "classes": []
+    },
+    {
+      "id": "lobby-track-name",
+      "tag": "span",
+      "classes": []
+    },
+    {
+      "id": "lobby-tracks-toggle",
+      "tag": "button",
+      "classes": []
+    },
+    {
+      "id": "lobby-track-status",
+      "tag": "span",
+      "classes": []
+    },
+    {
+      "id": "race-mode-picker",
+      "tag": "div",
+      "classes": [
+        "race-mode-picker"
+      ]
+    },
+    {
+      "id": "lobby-modes-toggle",
+      "tag": "button",
+      "classes": [
+        "lobby-picker-toggle"
+      ]
+    },
+    {
+      "id": "lobby-mode-name",
+      "tag": "strong",
+      "classes": []
+    },
+    {
+      "id": "mode-description",
+      "tag": "small",
+      "classes": []
+    },
+    {
+      "id": "track-note",
+      "tag": "p",
+      "classes": [
+        "track-note"
+      ]
+    },
+    {
+      "id": "race-rules-row",
+      "tag": "section",
+      "classes": [
+        "race-mode-picker",
+        "race-rules-row"
+      ]
+    },
+    {
+      "id": "race-rules-step",
+      "tag": "span",
+      "classes": []
+    },
+    {
+      "id": "mode-rules-summary",
+      "tag": "small",
+      "classes": []
+    },
+    {
+      "id": "mode-eligibility",
+      "tag": "small",
+      "classes": []
+    },
+    {
+      "id": "rules-restore",
+      "tag": "button",
+      "classes": [
+        "text-button"
+      ]
+    },
+    {
+      "id": "mode-conflicts",
+      "tag": "small",
+      "classes": [
+        "mode-conflicts"
+      ]
+    },
+    {
+      "id": "recent-custom",
+      "tag": "details",
+      "classes": [
+        "race-mode-rules"
+      ]
+    },
+    {
+      "id": "recent-custom-runs",
+      "tag": "div",
+      "classes": [
+        "recent-custom-runs"
+      ]
+    },
+    {
+      "id": "stunt-rules",
+      "tag": "details",
+      "classes": [
+        "race-mode-rules"
+      ]
+    },
+    {
+      "id": "stunt-duration",
+      "tag": "select",
+      "classes": []
+    },
+    {
+      "id": "cup-rules",
+      "tag": "details",
+      "classes": [
+        "race-mode-rules"
+      ]
+    },
+    {
+      "id": "cup-length",
+      "tag": "select",
+      "classes": []
+    },
+    {
+      "id": "time-trial-rules",
+      "tag": "details",
+      "classes": [
+        "race-mode-rules"
+      ]
+    },
+    {
+      "id": "clean-trial",
+      "tag": "input",
+      "classes": []
+    },
+    {
+      "id": "gauntlet-rules",
+      "tag": "details",
+      "classes": [
+        "race-mode-rules"
+      ]
+    },
+    {
+      "id": "hazard-tier",
+      "tag": "select",
+      "classes": []
+    },
+    {
+      "id": "race-mode-rules",
+      "tag": "details",
+      "classes": [
+        "race-mode-rules"
+      ]
+    },
+    {
+      "id": "sprint-stages-setting",
+      "tag": "label",
+      "classes": []
+    },
+    {
+      "id": "showcase-camera-dock",
+      "tag": "nav",
+      "classes": [
+        "showcase-camera-dock"
+      ]
+    },
+    {
+      "id": "showcase-camera-prev",
+      "tag": "button",
+      "classes": []
+    },
+    {
+      "id": "showcase-camera-name",
+      "tag": "span",
+      "classes": []
+    },
+    {
+      "id": "showcase-camera-next",
+      "tag": "button",
+      "classes": []
+    },
+    {
+      "id": "showcase-camera-dots",
+      "tag": "span",
+      "classes": [
+        "showcase-camera-dots"
+      ]
+    },
+    {
+      "id": "daily-card",
+      "tag": "section",
+      "classes": [
+        "daily-card"
+      ]
+    },
+    {
+      "id": "daily-card-title",
+      "tag": "h2",
+      "classes": []
+    },
+    {
+      "id": "daily-card-route",
+      "tag": "strong",
+      "classes": []
+    },
+    {
+      "id": "daily-card-best",
+      "tag": "small",
+      "classes": []
+    },
+    {
+      "id": "daily-card-start",
+      "tag": "button",
+      "classes": [
+        "daily-card-start"
+      ]
+    },
+    {
+      "id": "garage-button",
+      "tag": "button",
+      "classes": [
+        "text-button",
+        "garage-button"
+      ]
+    },
+    {
+      "id": "practice-button",
+      "tag": "button",
+      "classes": [
+        "text-button",
+        "practice-button"
+      ]
+    },
+    {
+      "id": "start-button",
+      "tag": "button",
+      "classes": [
+        "primary-button"
+      ]
+    },
+    {
+      "id": "race-info",
+      "tag": "section",
+      "classes": [
+        "race-info"
+      ]
+    },
+    {
+      "id": "position",
+      "tag": "strong",
+      "classes": []
+    },
+    {
+      "id": "position-change",
+      "tag": "span",
+      "classes": []
+    },
+    {
+      "id": "timer",
+      "tag": "output",
+      "classes": [
+        "race-clock-readout"
+      ]
+    },
+    {
+      "id": "style-score",
+      "tag": "span",
+      "classes": [
+        "style-score"
+      ]
+    },
+    {
+      "id": "ghost-split",
+      "tag": "div",
+      "classes": [
+        "ghost-split"
+      ]
+    },
+    {
+      "id": "sprint-stage",
+      "tag": "output",
+      "classes": [
+        "sprint-stage"
+      ]
+    },
+    {
+      "id": "practice-hud",
+      "tag": "output",
+      "classes": [
+        "practice-hud"
+      ]
+    },
+    {
+      "id": "stunt-hud",
+      "tag": "output",
+      "classes": [
+        "stunt-hud"
+      ]
+    },
+    {
+      "id": "item-slot",
+      "tag": "div",
+      "classes": [
+        "item-slot"
+      ]
+    },
+    {
+      "id": "item-status",
+      "tag": "span",
+      "classes": []
+    },
+    {
+      "id": "activate-item",
+      "tag": "button",
+      "classes": []
+    },
+    {
+      "id": "elimination-hud",
+      "tag": "output",
+      "classes": [
+        "elimination-hud"
+      ]
+    },
+    {
+      "id": "checkpoint-hud",
+      "tag": "output",
+      "classes": [
+        "checkpoint-hud"
+      ]
+    },
+    {
+      "id": "hazard-warning",
+      "tag": "output",
+      "classes": [
+        "hazard-warning"
+      ]
+    },
+    {
+      "id": "clean-trial-hud",
+      "tag": "output",
+      "classes": [
+        "clean-trial-hud"
+      ]
+    },
+    {
+      "id": "leaderboard",
+      "tag": "div",
+      "classes": [
+        "leaderboard"
+      ]
+    },
+    {
+      "id": "race-route-map",
+      "tag": "div",
+      "classes": [
+        "race-route-map"
+      ]
+    },
+    {
+      "id": "race-status",
+      "tag": "span",
+      "classes": []
+    },
+    {
+      "id": "distance",
+      "tag": "span",
+      "classes": []
+    },
+    {
+      "id": "race-length",
+      "tag": "span",
+      "classes": []
+    },
+    {
+      "id": "countdown",
+      "tag": "div",
+      "classes": [
+        "countdown"
+      ]
+    },
+    {
+      "id": "countdown-number",
+      "tag": "strong",
+      "classes": []
+    },
+    {
+      "id": "countdown-label",
+      "tag": "span",
+      "classes": []
+    },
+    {
+      "id": "event-callout",
+      "tag": "div",
+      "classes": [
+        "event-callout"
+      ]
+    },
+    {
+      "id": "maneuver-report",
+      "tag": "div",
+      "classes": []
+    },
+    {
+      "id": "skill-report",
+      "tag": "div",
+      "classes": []
+    },
+    {
+      "id": "action-report",
+      "tag": "div",
+      "classes": []
+    },
+    {
+      "id": "driving-message",
+      "tag": "div",
+      "classes": [
+        "driving-message"
+      ]
+    },
+    {
+      "id": "impact-report",
+      "tag": "div",
+      "classes": [
+        "impact-report"
+      ]
+    },
+    {
+      "id": "impact-title",
+      "tag": "strong",
+      "classes": []
+    },
+    {
+      "id": "impact-loss",
+      "tag": "b",
+      "classes": []
+    },
+    {
+      "id": "race-overlay",
+      "tag": "section",
+      "classes": [
+        "race-overlay"
+      ]
+    },
+    {
+      "id": "overlay-title",
+      "tag": "h2",
+      "classes": []
+    },
+    {
+      "id": "overlay-copy",
+      "tag": "p",
+      "classes": []
+    },
+    {
+      "id": "new-best",
+      "tag": "span",
+      "classes": [
+        "new-best"
+      ]
+    },
+    {
+      "id": "result-stats",
+      "tag": "div",
+      "classes": [
+        "result-stats"
+      ]
+    },
+    {
+      "id": "result-standings",
+      "tag": "ol",
+      "classes": [
+        "result-standings"
+      ]
+    },
+    {
+      "id": "result-style",
+      "tag": "div",
+      "classes": [
+        "result-style"
+      ]
+    },
+    {
+      "id": "resume-button",
+      "tag": "button",
+      "classes": [
+        "primary-button"
+      ]
+    },
+    {
+      "id": "next-stage",
+      "tag": "button",
+      "classes": [
+        "primary-button",
+        "next-button"
+      ]
+    },
+    {
+      "id": "next-button",
+      "tag": "button",
+      "classes": [
+        "primary-button",
+        "next-button"
+      ]
+    },
+    {
+      "id": "next-track",
+      "tag": "b",
+      "classes": []
+    },
+    {
+      "id": "again-button",
+      "tag": "button",
+      "classes": [
+        "text-button"
+      ]
+    },
+    {
+      "id": "pause-leave",
+      "tag": "button",
+      "classes": [
+        "text-button"
+      ]
+    },
+    {
+      "id": "photo-open",
+      "tag": "button",
+      "classes": [
+        "text-button"
+      ]
+    },
+    {
+      "id": "result-links",
+      "tag": "div",
+      "classes": [
+        "result-links"
+      ]
+    },
+    {
+      "id": "choose-track",
+      "tag": "button",
+      "classes": [
+        "text-button"
+      ]
+    },
+    {
+      "id": "error-message",
+      "tag": "div",
+      "classes": [
+        "error-message"
+      ]
+    },
+    {
+      "id": "lobby-mode-options",
+      "tag": "section",
+      "classes": [
+        "mode-gallery-page"
+      ]
+    },
+    {
+      "id": "lobby-track-options",
+      "tag": "div",
+      "classes": [
+        "track-select"
+      ]
+    },
+    {
+      "id": "photo-screen",
+      "tag": "dialog",
+      "classes": [
+        "photo-screen"
+      ]
+    },
+    {
+      "id": "photo-title",
+      "tag": "h2",
+      "classes": []
+    },
+    {
+      "id": "photo-orbit",
+      "tag": "input",
+      "classes": []
+    },
+    {
+      "id": "photo-fov",
+      "tag": "input",
+      "classes": []
+    },
+    {
+      "id": "photo-sky",
+      "tag": "select",
+      "classes": []
+    },
+    {
+      "id": "photo-status",
+      "tag": "p",
+      "classes": []
+    },
+    {
+      "id": "photo-close",
+      "tag": "button",
+      "classes": []
+    },
+    {
+      "id": "photo-save",
+      "tag": "button",
+      "classes": []
+    },
+    {
+      "id": "race-wipe",
+      "tag": "div",
+      "classes": [
+        "race-wipe"
+      ]
+    },
+    {
+      "id": "history-screen",
+      "tag": "dialog",
+      "classes": [
+        "history-screen"
+      ]
+    },
+    {
+      "id": "history-title",
+      "tag": "h2",
+      "classes": []
+    },
+    {
+      "id": "history-close",
+      "tag": "button",
+      "classes": [
+        "close-button"
+      ]
+    },
+    {
+      "id": "history-track",
+      "tag": "select",
+      "classes": []
+    },
+    {
+      "id": "history-empty",
+      "tag": "p",
+      "classes": []
+    },
+    {
+      "id": "history-runs",
+      "tag": "div",
+      "classes": [
+        "history-runs"
+      ]
+    },
+    {
+      "id": "history-trend-label",
+      "tag": "figcaption",
+      "classes": []
+    },
+    {
+      "id": "history-chart",
+      "tag": "svg",
+      "classes": []
+    },
+    {
+      "id": "career-summary",
+      "tag": "p",
+      "classes": [
+        "career-summary"
+      ]
+    },
+    {
+      "id": "mode-history",
+      "tag": "section",
+      "classes": [
+        "history-extra"
+      ]
+    },
+    {
+      "id": "mode-history-title",
+      "tag": "h3",
+      "classes": []
+    },
+    {
+      "id": "mode-history-notice",
+      "tag": "p",
+      "classes": [
+        "mode-history-disclaimer"
+      ]
+    },
+    {
+      "id": "mode-history-filter",
+      "tag": "select",
+      "classes": []
+    },
+    {
+      "id": "mode-history-empty",
+      "tag": "p",
+      "classes": []
+    },
+    {
+      "id": "mode-history-runs",
+      "tag": "div",
+      "classes": [
+        "mode-history-runs"
+      ]
+    },
+    {
+      "id": "daily-challenge",
+      "tag": "section",
+      "classes": [
+        "history-extra"
+      ]
+    },
+    {
+      "id": "daily-title",
+      "tag": "h3",
+      "classes": []
+    },
+    {
+      "id": "daily-status",
+      "tag": "p",
+      "classes": []
+    },
+    {
+      "id": "daily-start",
+      "tag": "button",
+      "classes": [
+        "controls-reset"
+      ]
+    },
+    {
+      "id": "daily-board",
+      "tag": "div",
+      "classes": []
+    },
+    {
+      "id": "achievements-title",
+      "tag": "h3",
+      "classes": []
+    },
+    {
+      "id": "achievement-status",
+      "tag": "p",
+      "classes": []
+    },
+    {
+      "id": "achievement-list",
+      "tag": "ul",
+      "classes": [
+        "achievement-list"
+      ]
+    },
+    {
+      "id": "cloud-avatar",
+      "tag": "img",
+      "classes": [
+        "cloud-avatar"
+      ]
+    },
+    {
+      "id": "cloud-avatar-fallback",
+      "tag": "span",
+      "classes": [
+        "cloud-avatar-fallback"
+      ]
+    },
+    {
+      "id": "cloud-name",
+      "tag": "strong",
+      "classes": []
+    },
+    {
+      "id": "cloud-identity",
+      "tag": "p",
+      "classes": []
+    },
+    {
+      "id": "cloud-logout",
+      "tag": "button",
+      "classes": [
+        "controls-reset"
+      ]
+    },
+    {
+      "id": "cloud-logout-note",
+      "tag": "p",
+      "classes": [
+        "cloud-logout-note"
+      ]
+    },
+    {
+      "id": "cloud-title",
+      "tag": "h3",
+      "classes": []
+    },
+    {
+      "id": "cloud-status",
+      "tag": "p",
+      "classes": []
+    },
+    {
+      "id": "cloud-last-sync",
+      "tag": "p",
+      "classes": []
+    },
+    {
+      "id": "cloud-sync-now",
+      "tag": "button",
+      "classes": [
+        "controls-reset"
+      ]
+    },
+    {
+      "id": "cloud-switch",
+      "tag": "button",
+      "classes": [
+        "controls-reset"
+      ]
+    },
+    {
+      "id": "cloud-export",
+      "tag": "button",
+      "classes": [
+        "controls-reset"
+      ]
+    },
+    {
+      "id": "cloud-import",
+      "tag": "button",
+      "classes": [
+        "controls-reset"
+      ]
+    },
+    {
+      "id": "cloud-import-file",
+      "tag": "input",
+      "classes": []
+    },
+    {
+      "id": "cloud-delete",
+      "tag": "button",
+      "classes": [
+        "controls-reset"
+      ]
+    },
+    {
+      "id": "garage-screen",
+      "tag": "dialog",
+      "classes": [
+        "history-screen",
+        "garage-screen"
+      ]
+    },
+    {
+      "id": "garage-title",
+      "tag": "h2",
+      "classes": []
+    },
+    {
+      "id": "garage-close",
+      "tag": "button",
+      "classes": [
+        "close-button"
+      ]
+    },
+    {
+      "id": "garage-preview",
+      "tag": "div",
+      "classes": [
+        "garage-preview"
+      ]
+    },
+    {
+      "id": "garage-status",
+      "tag": "p",
+      "classes": [
+        "collection-note"
+      ]
+    },
+    {
+      "id": "garage-equip",
+      "tag": "button",
+      "classes": [
+        "controls-reset"
+      ]
+    },
+    {
+      "id": "leave-screen",
+      "tag": "dialog",
+      "classes": [
+        "history-screen",
+        "leave-screen"
+      ]
+    },
+    {
+      "id": "leave-close",
+      "tag": "button",
+      "classes": [
+        "close-button"
+      ]
+    },
+    {
+      "id": "leave-title",
+      "tag": "h2",
+      "classes": []
+    },
+    {
+      "id": "leave-copy",
+      "tag": "p",
+      "classes": []
+    },
+    {
+      "id": "leave-keep",
+      "tag": "button",
+      "classes": [
+        "primary-button"
+      ]
+    },
+    {
+      "id": "leave-end",
+      "tag": "button",
+      "classes": [
+        "controls-reset"
+      ]
+    },
+    {
+      "id": "leave-home",
+      "tag": "a",
+      "classes": [
+        "text-button"
+      ]
+    },
+    {
+      "id": "speed",
+      "tag": "strong",
+      "classes": []
+    },
+    {
+      "id": "speed-needle",
+      "tag": "path",
+      "classes": []
+    },
+    {
+      "id": "speed-caption",
+      "tag": "span",
+      "classes": [
+        "speed-caption"
+      ]
+    },
+    {
+      "id": "mode-icon",
+      "tag": "div",
+      "classes": [
+        "mode-icon"
+      ]
+    },
+    {
+      "id": "flight-mode",
+      "tag": "span",
+      "classes": []
+    },
+    {
+      "id": "flight-budget",
+      "tag": "span",
+      "classes": []
+    },
+    {
+      "id": "flight-state",
+      "tag": "strong",
+      "classes": []
+    },
+    {
+      "id": "flight-instruction",
+      "tag": "span",
+      "classes": [
+        "mode-key"
+      ]
+    },
+    {
+      "id": "altitude",
+      "tag": "span",
+      "classes": []
+    },
+    {
+      "id": "fuel-value",
+      "tag": "b",
+      "classes": []
+    },
+    {
+      "id": "fuel-meter",
+      "tag": "div",
+      "classes": [
+        "fuel-track"
+      ]
+    },
+    {
+      "id": "fuel-fill",
+      "tag": "i",
+      "classes": []
+    },
+    {
+      "id": "fuel-caption",
+      "tag": "span",
+      "classes": [
+        "fuel-caption"
+      ]
+    },
+    {
+      "id": "touch-controls",
+      "tag": "div",
+      "classes": [
+        "touch-controls"
+      ]
+    },
+    {
+      "id": "layout-toolbar",
+      "tag": "div",
+      "classes": [
+        "layout-toolbar"
+      ]
+    },
+    {
+      "id": "layout-done",
+      "tag": "button",
+      "classes": []
+    },
+    {
+      "id": "whats-new-open",
+      "tag": "button",
+      "classes": [
+        "build-version"
+      ]
+    }
+  ]
+}

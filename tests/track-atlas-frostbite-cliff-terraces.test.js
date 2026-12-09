@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { buildFrostbiteCliffTerraces } from '../src/courses/frostbite-cliff-terraces.ts';
+import { createCorridorHeight,createFrostbiteRaceScene } from '../src/frostbite-race-scene.ts';
+import { FROSTBITE_TRACK,frostbiteFrame } from '../src/courses/frostbite-race.ts';
+
+test('ice-cliff terraces are seated against the real canyon wall and outside drivable corridors',()=>{
+  const terrain=createCorridorHeight(),tiles=buildFrostbiteCliffTerraces(480,terrain);
+  try{
+    assert.ok(tiles.size>=6 && tiles.size<=22, `terrain tiles: ${tiles.size}`);
+    const samples=[];
+    for(let at=0;at<FROSTBITE_TRACK.length;at+=10){
+      samples.push(frostbiteFrame(at).point);
+      if(FROSTBITE_TRACK.sections.some(s=>s.span&&at>=s.from&&at<=s.to))samples.push(frostbiteFrame(at,true).point);
+    }
+    let total=0, seats=0;
+    for(const geo of tiles.values()){
+      const positions=geo.getAttribute('position'),colors=geo.getAttribute('color');
+      assert.equal(colors.count,positions.count);
+      total+=geo.index.count/3;
+      for(let i=0;i<positions.count;i++){
+        const x=positions.getX(i),z=positions.getZ(i);
+        assert.ok(samples.every(p=>Math.hypot(x-p.x,z-p.z)>22));
+        if(positions.getY(i)<terrain(x,z)-.4)seats++;
+      }
+    }
+    assert.ok(seats>30,'supports are planted into the existing ice');
+    assert.ok(total>280 && total<1400,`all route terraces stay within their total triangle budget (${total})`);
+  }finally{for(const g of tiles.values())g.dispose();}
+});
+
+test('Frostbite cliffs are joined into the existing opaque terrain batches',()=>{
+  const race=createFrostbiteRaceScene(new THREE.Scene());
+  try{
+    const cliffs=[];
+    race.group.traverse(obj=>{if(obj.isMesh&&Number.isInteger(obj.geometry.userData.cliffTerraceStart))cliffs.push(obj);});
+    assert.ok(cliffs.length>=6);
+    assert.equal(new Set(cliffs.map(c=>c.material)).size,1);
+    for(const mesh of cliffs){
+      assert.equal(mesh.name,'canyon-terrain');
+      assert.equal(mesh.parent.children.length,1);
+      assert.equal(mesh.material.transparent,false);
+      assert.equal(mesh.material.depthWrite,true);
+    }
+  }finally{race.dispose();}
+});
+
+test('snow caps run along glacial ledges instead of pinching into disconnected tips',()=>{
+  const terrain=createCorridorHeight(), tiles=buildFrostbiteCliffTerraces(480,terrain);
+  const diameter=(p,start)=>{
+    let length=0;
+    for(let i=start;i<start+5;i++)for(let j=start;j<i;j++)
+      length=Math.max(length,Math.hypot(p.getX(i)-p.getX(j),p.getZ(i)-p.getZ(j)));
+    return length;
+  };
+  try{
+    let caps=0;
+    for(const mesh of tiles.values()){
+      const p=mesh.attributes.position;
+      assert.equal(p.count%15,0);
+      for(let i=0;i<p.count;i+=15){
+        const crown=diameter(p,i+10), foot=diameter(p,i);
+        assert.ok(crown/foot>.86&&crown/foot<1.02,'preserve a long shelf top without exceeding its planted footprint');
+        caps++;
+      }
+    }
+    assert.ok(caps>25);
+  }finally{for(const g of tiles.values())g.dispose();}
+});

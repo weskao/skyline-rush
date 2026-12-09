@@ -1,0 +1,35 @@
+{
+  "mcpServers": {
+    "blender": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": [
+        "mcp-for-blender@2.2.7"
+      ],
+      "env": {}
+    },
+    "crucible": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "scripts/crucible-mcp.mjs"
+      ]
+    },
+    "firebase": {
+      "type": "stdio",
+      "command": "pnpm",
+      "args": [
+        "dlx",
+        "firebase-tools@15.34.1",
+        "mcp",
+        "--dir",
+        "."
+      ]
+    },
+    "three-live": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["node_modules/three-live/dist/three-live-cli.js", "mcp"]
+    }
+  }
+}

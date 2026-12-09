@@ -1,0 +1,276 @@
+{
+  "source": "GPT Image sheets and the color follow-up artwork, fit to exact transparent 3× canvases without upscaling",
+  "icons": [
+    {
+      "id": "cars",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sheet": 1,
+      "cell": 1
+    },
+    {
+      "id": "effects",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sheet": 1,
+      "cell": 2
+    },
+    {
+      "id": "paints",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sheet": 1,
+      "cell": 3
+    },
+    {
+      "id": "wheel",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sheet": 1,
+      "cell": 4
+    },
+    {
+      "id": "medal",
+      "cssPixels": 13,
+      "pixelWidth": 39,
+      "pixelHeight": 39,
+      "sheet": 1,
+      "cell": 5
+    },
+    {
+      "id": "store",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sheet": 1,
+      "cell": 6
+    },
+    {
+      "id": "collection",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sheet": 1,
+      "cell": 7
+    },
+    {
+      "id": "missions",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sheet": 1,
+      "cell": 8
+    },
+    {
+      "id": "driving",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sourceArtwork": "docs/designs/motorsport-ui-overhaul/color-icon-art/driving@3x.webp"
+    },
+    {
+      "id": "display",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sourceArtwork": "docs/designs/motorsport-ui-overhaul/color-icon-art/display@3x.webp"
+    },
+    {
+      "id": "audio",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sourceArtwork": "docs/designs/motorsport-ui-overhaul/color-icon-art/audio@3x.webp"
+    },
+    {
+      "id": "language",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sourceArtwork": "docs/designs/motorsport-ui-overhaul/color-icon-art/language@3x.webp"
+    },
+    {
+      "id": "history",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sheet": 1,
+      "cell": 13
+    },
+    {
+      "id": "daily",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sheet": 1,
+      "cell": 14
+    },
+    {
+      "id": "trophy",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sheet": 1,
+      "cell": 15
+    },
+    {
+      "id": "cloud",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sheet": 1,
+      "cell": 16
+    },
+    {
+      "id": "settings",
+      "cssPixels": 22,
+      "pixelWidth": 66,
+      "pixelHeight": 66,
+      "sourceArtwork": "docs/designs/motorsport-ui-overhaul/color-icon-art/settings@3x.webp"
+    },
+    {
+      "id": "airflow",
+      "cssPixels": 18,
+      "pixelWidth": 54,
+      "pixelHeight": 54,
+      "sourceArtwork": "docs/designs/motorsport-ui-overhaul/color-icon-art/airflow@3x.webp"
+    },
+    {
+      "id": "camera",
+      "cssPixels": 22,
+      "pixelWidth": 66,
+      "pixelHeight": 66,
+      "sheet": 2,
+      "cell": 3
+    },
+    {
+      "id": "pause",
+      "cssPixels": 22,
+      "pixelWidth": 66,
+      "pixelHeight": 66,
+      "sheet": 2,
+      "cell": 4
+    },
+    {
+      "id": "reset",
+      "cssPixels": 18,
+      "pixelWidth": 54,
+      "pixelHeight": 54,
+      "sheet": 2,
+      "cell": 5
+    },
+    {
+      "id": "play",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sheet": 2,
+      "cell": 6
+    },
+    {
+      "id": "close",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sheet": 2,
+      "cell": 7
+    },
+    {
+      "id": "back",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sheet": 2,
+      "cell": 8
+    },
+    {
+      "id": "retry",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sheet": 2,
+      "cell": 9
+    },
+    {
+      "id": "download",
+      "cssPixels": 18,
+      "pixelWidth": 54,
+      "pixelHeight": 54,
+      "sheet": 2,
+      "cell": 10
+    },
+    {
+      "id": "done",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sheet": 2,
+      "cell": 11
+    },
+    {
+      "id": "inspect",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sheet": 2,
+      "cell": 12
+    },
+    {
+      "id": "nitro",
+      "cssPixels": 22,
+      "pixelWidth": 66,
+      "pixelHeight": 66,
+      "sheet": 2,
+      "cell": 13
+    },
+    {
+      "id": "boost",
+      "cssPixels": 22,
+      "pixelWidth": 66,
+      "pixelHeight": 66,
+      "sheet": 2,
+      "cell": 14
+    },
+    {
+      "id": "fly",
+      "cssPixels": 22,
+      "pixelWidth": 66,
+      "pixelHeight": 66,
+      "sheet": 2,
+      "cell": 15
+    },
+    {
+      "id": "shield",
+      "cssPixels": 24,
+      "pixelWidth": 72,
+      "pixelHeight": 72,
+      "sheet": 2,
+      "cell": 16
+    },
+    {
+      "id": "upload",
+      "cssPixels": 18,
+      "pixelWidth": 54,
+      "pixelHeight": 54,
+      "source": "docs/designs/motorsport-ui-overhaul/color-icon-art/upload@3x.webp"
+    },
+    {
+      "id": "info",
+      "cssPixels": 32,
+      "pixelWidth": 96,
+      "pixelHeight": 96,
+      "source": "docs/designs/motorsport-ui-overhaul/color-icon-art/info@3x.webp"
+    },
+    {
+      "id": "warning",
+      "cssPixels": 32,
+      "pixelWidth": 96,
+      "pixelHeight": 96,
+      "source": "docs/designs/motorsport-ui-overhaul/color-icon-art/warning@3x.webp"
+    }
+  ]
+}

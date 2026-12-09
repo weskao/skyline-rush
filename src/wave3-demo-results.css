@@ -1,0 +1,225 @@
+/* Optional standalone result card: never changes the original stars, badges or action buttons. */
+body:not([data-phase="finished"]) .wave3-demo-results, .wave3-demo-results[hidden] { display: none; }
+.wave3-demo-results {
+  /* The reward is a part of the finished-race summary, not a viewport toast.
+     Never use fixed here: .overlay-content animates with transform on reveal. */
+  position: static;
+  box-sizing: border-box;
+  width: min(100%, 460px);
+  color: #e9f6ff;
+  background: linear-gradient(125deg, rgba(16, 42, 66, .94), rgba(37, 38, 78, .90));
+  border: 1px solid rgba(145, 224, 242, .36);
+  border-radius: 14px;
+  padding: 10px 14px 12px;
+  margin: 12px auto 0;
+  text-align: left;
+  font: 12px/1.4 system-ui, sans-serif;
+  box-shadow: 0 6px 22px rgba(5, 17, 30, .22);
+}
+.wave3-demo-results--earned {
+  border-color: rgba(255, 215, 141, .55);
+  box-shadow: 0 6px 22px rgba(5, 17, 30, .22), inset 0 1px 0 rgba(255, 241, 199, .15);
+}
+.wave3-demo-results:focus-visible { outline: 2px solid #95e2f6; outline-offset: 3px; }
+.wave3-demo-results__header { display: flex; align-items: center; gap: 9px; }
+.wave3-demo-results__heading { flex: 1; min-width: 0; margin: 0; font: 700 16px/1.2 system-ui, sans-serif; letter-spacing: .4px;
+  color: #fff3d1; text-shadow: 0 1px 6px #ffc45a55; }
+.wave3-demo-results__toggle, .wave3-demo-results__compact-status { display: none; }
+.wave3-demo-results__mark {
+  position: relative; flex: none; display: grid; place-items: center;
+  box-sizing: border-box; width: 44px; height: 44px; border-radius: 50%;
+  color: #ffdda2; background: rgba(221, 166, 65, .13);
+  border: 1px solid rgba(255, 214, 131, .48); font-size: 20px;
+}
+.wave3-demo-results__mark img { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); object-fit: contain; }
+.wave3-demo-results__status, .wave3-demo-results__compact-status { margin: 6px 0 0; color: #d6e7f4; }
+.wave3-demo-results__gain { display: flex; align-items: center; gap: 5px; }
+.wave3-demo-results__gain img { flex: none; object-fit: contain; }
+.wave3-demo-results__points { margin: 3px 0; font-weight: 750; color: #ffd38d; font-variant-numeric: tabular-nums; }
+.wave3-demo-results__credit {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; align-items: center; justify-content: space-between; gap: 5px 12px; flex-wrap: wrap;
+  margin-top: 8px; padding: 6px 10px; border: 1px solid #c49d5e70; border-radius: 8px;
+  background: linear-gradient(110deg, #49321d, #242743 73%);
+}
+.wave3-demo-results__credit[hidden], .wave3-demo-results__points[hidden], .wave3-demo-results__balance[hidden] { display: none; }
+.wave3-demo-results__balance { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.wave3-demo-results__balance-label { color: #d6e7f4; font-size: 11px; }
+.wave3-demo-results__balance-value { color: #fff3c9; font: 800 17px/1.1 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.wave3-demo-results__credit[data-reward-reveal] .wave3-demo-results__points {
+  animation: wave3-reward-pop 580ms cubic-bezier(.2, .8, .25, 1) both; transform-origin: left center;
+}
+.wave3-demo-results__credit[data-reward-reveal] .wave3-demo-results__balance-value {
+  animation: wave3-reward-glow 850ms ease-out both;
+}
+.wave3-demo-results__credit[data-reward-reveal]::before,
+.wave3-demo-results__credit[data-reward-reveal]::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+}
+.wave3-demo-results__credit[data-reward-reveal]::before {
+  background: radial-gradient(ellipse at 14% 50%, #ffd07180, transparent 64%);
+  animation: wave3-reward-burst 700ms ease-out both;
+}
+.wave3-demo-results__credit[data-reward-reveal]::after {
+  width: 36%; background: linear-gradient(90deg, transparent, #fff2b962, transparent);
+  animation: wave3-reward-sweep 790ms 60ms ease-out both;
+}
+body[data-vfx-quality="low"] .wave3-demo-results__credit[data-reward-reveal]::before,
+body[data-vfx-quality="low"] .wave3-demo-results__credit[data-reward-reveal]::after { display: none; }
+@keyframes wave3-reward-pop {
+  0% { opacity: .5; transform: translateY(4px) scale(.92); }
+  42% { opacity: 1; transform: translateY(0) scale(1.12); }
+  100% { transform: none; }
+}
+@keyframes wave3-reward-glow {
+  0%, 100% { text-shadow: none; }
+  35%, 70% { text-shadow: 0 0 9px #ffd77f; }
+}
+@keyframes wave3-reward-burst {
+  from { opacity: 1; transform: scale(.72); }
+  to { opacity: 0; transform: scale(1.45); }
+}
+@keyframes wave3-reward-sweep {
+  from { transform: translateX(-120%) skewX(-22deg); }
+  to { transform: translateX(310%) skewX(-22deg); }
+}
+.wave3-demo-results__missions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 156px), 1fr)); gap: 6px; }
+.wave3-demo-results__missions:not(:empty) { margin-top: 8px; }
+.wave3-demo-results__progress-title { grid-column: 1 / -1; margin: 0; font: 650 11px system-ui, sans-serif; color: #aed7eb;
+  letter-spacing: .3px; }
+.wave3-demo-results__mission { display: grid; grid-template-rows: 1fr auto; gap: 3px; min-width: 0; padding: 5px 8px 6px; border-radius: 7px;
+  background: #0b1c2e99; border: 1px solid #95ddc833; }
+.wave3-demo-results__mission-label { display: block; font-size: 11px; overflow-wrap: anywhere; }
+.wave3-demo-results__mission progress { display: block; width: 100%; height: 5px; margin: auto 0 0; accent-color: #95ddc8; }
+.wave3-demo-results__distinction, .wave3-demo-results__disclaimer { margin: 6px 0 0; font-size: 10px; color: #b0c2d3; }
+.wave3-demo-results__disclaimer { margin-top: 2px; color: #d1c3bb; }
+@media (max-width: 480px) {
+  .wave3-demo-results { margin: 5px 0; padding: 8px 10px 10px; font-size: 11px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  /* Keep the landscape podium and 44px action targets above the fold. */
+  .wave3-demo-results {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: min(100%, 420px);
+    position: relative;
+    max-height: 48px;
+    margin: 4px auto 0;
+    padding: 5px 10px;
+    border-radius: 10px;
+    font-size: 11px;
+  }
+  .wave3-demo-results__banner { display: none; }
+  .wave3-demo-results__header { flex: none; gap: 6px; }
+  .wave3-demo-results__mark { width: 24px; height: 24px; font-size: 15px; }
+  .wave3-demo-results__mark img { inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); }
+  .wave3-demo-results__heading { font-size: 12px; letter-spacing: 0; white-space: nowrap; }
+  .wave3-demo-results__gain img { width: 15px; height: 15px; }
+  .wave3-demo-results__credit { gap: 2px; flex: 0 1 auto; margin: 0; padding: 3px 7px; }
+  .wave3-demo-results__points { flex: none; margin: 0; white-space: nowrap; }
+  .wave3-demo-results__balance-label { font-size: 10px; }
+  .wave3-demo-results__balance-value { font-size: 13px; }
+  .wave3-demo-results__gains { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; min-width: 0; }
+  .wave3-demo-results:not([data-open]) .wave3-demo-results__balance { position: absolute; clip-path: inset(50%); }
+  .wave3-demo-results__heading { white-space: normal; }
+  .wave3-demo-results:not(.wave3-demo-results--earned) .wave3-demo-results__compact-status {
+    display: block; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px;
+  }
+  /* Keep the panel anchored through both directions so a second tap can reverse the motion.
+     Opacity keeps the live settlement text available to assistive technology. */
+  .wave3-demo-results__details {
+    position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 1;
+    max-height: calc(100dvh - 150px); overflow-y: hidden; padding: 8px 12px 10px;
+    background: linear-gradient(125deg, #102a42, #25264e); border: 1px solid #ffd78d8c;
+    border-radius: 10px; box-shadow: 0 -8px 26px #05111e99; text-align: left;
+    opacity: 0; transform: translateY(8px) scale(.985); transform-origin: center bottom;
+    pointer-events: none;
+    transition: opacity 160ms ease-in, transform 160ms ease-in;
+  }
+  .wave3-demo-results[data-open] .wave3-demo-results__details {
+    overflow-y: auto; opacity: 1; transform: none; pointer-events: auto;
+    transition: opacity var(--dur-base, 240ms) var(--ease-out, ease-out),
+      transform var(--dur-base, 240ms) var(--ease-out, ease-out);
+  }
+  .wave3-demo-results__status { margin: 0; font-size: 11px; }
+  .wave3-demo-results__toggle {
+    display: flex; align-items: center; gap: 3px; flex: none; margin: 0; padding: 3px 8px;
+    color: #ffe2a6; background: #ffd78d1f; border: 1px solid #ffd78d73; border-radius: 999px;
+    font: 700 10px/1.2 system-ui, sans-serif; cursor: pointer; white-space: nowrap;
+    transition: filter var(--dur-fast, 120ms), background-color var(--dur-fast, 120ms), border-color var(--dur-fast, 120ms);
+  }
+  .wave3-demo-results__toggle::after {
+    content: '\25B4'; transition: transform var(--dur-base, 240ms) var(--ease-out, ease-out);
+  }
+  .wave3-demo-results__toggle[aria-expanded="true"] {
+    background-color: #ffd78d38; border-color: #ffd78db3;
+  }
+  .wave3-demo-results__toggle[aria-expanded="true"]::after { transform: rotate(180deg); }
+  .wave3-demo-results { cursor: pointer; }
+  .wave3-demo-results__toggle:focus-visible { outline: 2px solid #95e2f6; outline-offset: 2px; }
+  body:is(.vfx-comfort, [data-vfx-enabled="false"]) .wave3-demo-results :is(.wave3-demo-results__details, .wave3-demo-results__toggle),
+  body:is(.vfx-comfort, [data-vfx-enabled="false"]) .wave3-demo-results__toggle::after { transition: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wave3-demo-results, .wave3-demo-results *, .wave3-demo-results__toggle::after {
+    animation: none !important; transition: none !important;
+  }
+}
+
+
+/* A-06 illustrated reward crest. Decoration never overlays actionable result controls. */
+.wave3-demo-results__banner { position: relative; flex: 0 1 132px; min-width: 0; height: 44px;
+  overflow: hidden; pointer-events: none; }
+.wave3-demo-results__banner[hidden] { display: none; }
+.wave3-demo-results__banner img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.wave3-demo-results__banner::after { content: ''; position: absolute; inset: 0; width: 36%; pointer-events: none;
+  transform: translateX(-130%) skewX(-20deg);
+  background: linear-gradient(90deg, transparent, #cfffff08 25%, #e4ffff85 50%, #ffffff08 75%, transparent);
+  mix-blend-mode: screen; animation: wave3-results-sheen 4.6s ease-in-out infinite; }
+@keyframes wave3-results-sheen {
+  0%, 20% { transform: translateX(-130%) skewX(-20deg); opacity: 0; }
+  25% { opacity: .85; }
+  65% { transform: translateX(360%) skewX(-20deg); opacity: .75; }
+  68%, 100% { transform: translateX(360%) skewX(-20deg); opacity: 0; }
+}
+body[data-vfx-enabled="false"] .wave3-demo-results__banner::after,
+body[data-vfx-quality="low"] .wave3-demo-results__banner::after,
+body.vfx-comfort .wave3-demo-results__banner::after { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .wave3-demo-results__banner::after,
+  .wave3-demo-results__credit::before, .wave3-demo-results__credit::after { animation: none; display: none; }
+}
+
+@media (max-width: 480px) and (orientation: portrait) {
+  .wave3-demo-results__mark { width: 30px; height: 30px; font-size: 16px; }
+  .wave3-demo-results__banner { height: 30px; flex-basis: 90px; }
+  .wave3-demo-results__credit { margin-top: 4px; padding: 3px 7px; gap: 2px 8px; }
+  .wave3-demo-results__points { margin-block: 1px; }
+  .wave3-demo-results__balance-value { font-size: 14px; }
+}
+
+/* Short landscape: the expanded receipt is a separate readable sheet above
+   its control. Keep the existing disclosure, keyboard state and closed size. */
+@media (max-height: 500px) and (orientation: landscape) {
+  /* Size the hidden sheet like the open one so the slide can reverse
+     without shifting its untransformed anchor. */
+  .wave3-demo-results__details {
+    border-block-start-width: 2px;
+    scrollbar-gutter: stable;
+  }
+  .wave3-demo-results[data-open] .wave3-demo-results__details {
+    border-block-start-color: #f2bd77;
+    background: linear-gradient(156deg, #192e45, #101b2c 72%);
+    box-shadow: inset 0 1px #ffd19840, 0 -8px 24px #020912b0;
+    scrollbar-color: #658da7 #102137;
+    overscroll-behavior: contain;
+  }
+  .wave3-demo-results__status {
+    color: #f4f9ff; font-weight: 700; line-height: 1.4;
+  }
+  .wave3-demo-results__disclaimer {
+    color: #cfdae4; line-height: 1.4;
+  }
+}

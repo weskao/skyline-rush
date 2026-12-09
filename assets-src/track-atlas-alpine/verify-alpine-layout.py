@@ -1,0 +1,70 @@
+"""Verify the portable Alpine scene and its authored off-road railway."""
+from pathlib import Path
+
+import bpy
+from mathutils import kdtree
+
+here = Path(__file__).resolve().parent
+bpy.ops.wm.open_mainfile(filepath=str(here / "alpine-route-layout.blend"))
+scene = bpy.context.scene
+assert scene.unit_settings.system == "METRIC" and scene["race_length_m"] == 10000
+road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
+assert (road["from_m"], road["to_m"]) == (0, 10220)
+assert all(polygon.normal.z > .9 for polygon in road.data.polygons)
+rows = road.data.attributes["RaceStationM"].data
+index = kdtree.KDTree(len(rows) // 2)
+for i in range(0, len(rows), 2):
+    a, b = road.data.vertices[i:i + 2]
+    assert abs((b.co - a.co).length - 24) < .001
+    middle = road.matrix_world @ ((a.co + b.co) / 2)
+    middle.z = 0
+    index.insert(middle, i)
+index.balance()
+branch, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_corridor")
+assert (branch["from_m"], branch["to_m"]) == (3100, 3600)
+assert abs((branch.data.vertices[1].co - branch.data.vertices[0].co).length - 6) < .001
+parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
+slopes = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-slope-banks.blend"]
+train = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-rack-train.blend"]
+assert len(train) == 3 and len({car.data for car in train}) == 1
+assert {car["race_station_m"] for car in train} == {3908,3924,3940}
+assert all("AtlasColor" in car.data.color_attributes for car in train)
+previous = [obj for obj in parts if obj not in slopes and obj not in train]
+assert len(previous) == 254 and len({obj.data for obj in previous}) == 68
+assert len(slopes) == 176 and len({obj.data for obj in slopes}) == 176
+for side in ("L","R"):
+    side_banks = sorted((obj for obj in slopes if obj.name.startswith(f"Slope {side} · ")),
+                        key=lambda obj: obj["race_station_m"])
+    assert [obj["race_station_m"] for obj in side_banks] == list(range(0,10560,120))
+    for a, b in zip(side_banks, side_banks[1:]):
+        assert len(a.data.polygons) == len(b.data.polygons) == 60
+        a_mask = a.data.attributes["AtlasAlpineSlope"].data
+        b_mask = b.data.attributes["AtlasAlpineSlope"].data
+        assert {round(a_mask[i].value,2) for i in range(4)} == {0.,.32,.94,1.}
+        for i in range(4):
+            p = a.matrix_world @ a.data.vertices[-4+i].co
+            q = b.matrix_world @ b.data.vertices[i].co
+            assert (p-q).length < .004
+            assert abs(a_mask[len(a_mask)-4+i].value-b_mask[i].value) < 1e-6
+parapets = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-descent-parapets.blend"]
+assert len(parapets) == 10 and all("AtlasColor" in obj.data.color_attributes for obj in parapets)
+rail = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-rack-bed.blend"]
+assert len(rail) == 15
+for obj in rail:
+    for i in range(0, len(obj.data.vertices), 10):
+        vertex = obj.data.vertices[i]
+        point = obj.matrix_world @ vertex.co
+        point.z = 0
+        _, _, distance = index.find(point)
+        assert distance > 13.0, (obj.name, distance)
+cables = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-rack-catenary.blend"]
+assert len(cables) == 15 and all("AtlasColor" in obj.data.color_attributes for obj in cables)
+assert sum(len(obj.data.polygons) for obj in cables) == 1896
+for obj in cables:
+    for i in range(0, len(obj.data.vertices), 8):
+        vertex = obj.data.vertices[i]
+        point = obj.matrix_world @ vertex.co
+        point.z = 0
+        assert index.find(point)[2] > 16, (obj.name, tuple(point))
+assert not bpy.data.libraries
+print("433 Alpine scenery placements: 176 slope banks, 3 rail cars, and unchanged rack rail and flight guide")
