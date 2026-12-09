@@ -14,5 +14,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("03 · Sandstone fins", "dune-tempest-runtime-fins.blend"),
         ("04 · Sheltered basin outcrops", "dune-tempest-runtime-basin-outcrops.blend"),
         ("05 · Descent wind erosion", "dune-tempest-runtime-descent-scour.blend"),
+        ("06 · Remaining world terrain tiles", "dune-tempest-runtime-terrain.blend"),
     ],
 })

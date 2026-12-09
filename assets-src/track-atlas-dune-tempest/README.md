@@ -100,3 +100,16 @@ triangle sequence and vertex palette:
 blender -b assets-src/track-atlas-dune-tempest/dune-tempest-route-layout.blend \
   -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/verify-runtime-fins.py
 ```
+
+### All world-space terrain tiles
+
+The portable route contains the original 205 terrain tiles from the game.
+The new archive `dune-tempest-runtime-terrain.blend` adds only the 103
+outstanding tiles. It leaves the existing windward, wind-eroded descent
+and sheltered basin tiles separately editable, without duplicating any.
+Fine sand shader effects and live dust remain in the game.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-runtime-dust-front.py -- remaining
+python3 assets-src/verify-track-atlas-layouts.py --runtime dune-tempest
+```
