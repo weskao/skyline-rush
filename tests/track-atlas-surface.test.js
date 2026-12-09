@@ -98,3 +98,23 @@ test('Aurora black ice follows both actual ice sectors across UV rebases in the 
  assert.equal(mat.map,null);
  mat.dispose();
 });
+
+test('orbital pavement borrows a violet edge sheen without a second pass or texture',()=>{
+ const mat=new MeshStandardMaterial(), original=mat.onBeforeCompile;
+ setAtlasRoadSurface(mat,'cosmic','high');
+ const s=shader();mat.onBeforeCompile(s,undefined);
+ const sheen=s.uniforms.atlasOrbitalSheen, version=mat.version;
+ assert.ok(sheen?.value>0.1);
+ assert.match(s.fragmentShader,/fract\(vAtlasRoadUV.y\s*\*\s*2\.\)/);
+ assert.match(s.fragmentShader,/diffuseColor.rgb[^;]*atlasOrbitalSheen/);
+ assert.equal(setAtlasRoadSurface(mat,'taipei','medium'),false);
+ assert.equal(sheen.value,0);
+ assert.equal(setAtlasRoadSurface(mat,'cosmic','medium'),false);
+ assert.ok(sheen.value>0.1);
+ assert.equal(mat.version,version);
+ assert.equal(setAtlasRoadSurface(mat,'cosmic','low'),true);
+ assert.equal(mat.onBeforeCompile,original);
+ assert.equal(mat.transparent,false);
+ assert.equal(mat.map,null);
+ mat.dispose();
+});
