@@ -13,5 +13,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("02 · Vapour gallery", "volcanic-crown-runtime-gallery.blend"),
         ("03 · Lava banks", "volcanic-crown-runtime-lava-banks.blend"),
         ("04 · Descent kerbs", "volcanic-crown-runtime-descent-kerbs.blend"),
+        ("05 · Caldera and magma", "volcanic-crown-runtime-crater.blend"),
     ],
 })

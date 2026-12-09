@@ -37,3 +37,17 @@ physics still belong to the game.
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/build-route-layout.py
 blender -b -t 2 --python-exit-code 1 -P assets-src/verify-measured-layout.py -- volcanic-crown
 ```
+
+## Runtime caldera
+
+The native caldera contains the exact wall and lake meshes from the measured
+race, including the wall's per-vertex strata. The native lake is a static
+emissive preview of the animated game shader. The portable route uses both
+editable meshes and keeps the three verified shortcut windows.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/build-runtime-crater.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/build-route-layout.py
+blender -b assets-src/track-atlas-volcanic-crown/volcanic-crown-route-layout.blend \
+  -t 2 --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/verify-runtime-crater.py
+```

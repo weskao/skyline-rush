@@ -5,6 +5,7 @@ import {
   volcanicWorldPosition, VOLCANIC_CROWN_COURSE_GRAPH, type RouteFrame,
 } from './volcanic-crown.ts';
 import { VOLCANIC_OBSTACLES, volcanicObstaclePose } from './volcanic-crown-obstacles.ts';
+import { createVolcanicCraterWall } from './volcanic-crater-look.ts';
 import { addVolcanicRoadSurface } from './volcanic-road-surface.ts';
 import { dressVolcanicBasaltRim, hasVolcanicBasaltRim } from './volcanic-basalt-rim.ts';
 import { styleVolcanicHeat,styleVolcanicParticle } from './volcanic-atmosphere-look.ts';
@@ -79,11 +80,9 @@ function shoulder(edgeId:string,from:number,to:number,rows:number,side:number,wi
   g.setIndex(indices);g.computeVertexNormals();
   return g;
 }
-function addCrater(group:THREE.Group,frame:RouteFrame,rock:THREE.Material,lava:THREE.Material):THREE.ShaderMaterial {
+function addCrater(group:THREE.Group,frame:RouteFrame,rock:THREE.Material,lava:THREE.Material,layered:boolean):THREE.ShaderMaterial {
   const center=to3(frame.point).addScaledVector(to3(frame.right),190).addScaledVector(to3(frame.up),-42);
-  const profile=[[210,0],[160,20],[120,70],[78,116],[50,103],[37,62],[25,40]]
-    .map(([r,y])=>new THREE.Vector2(r,y));
-  const crater=new THREE.Mesh(new THREE.LatheGeometry(profile,56),rock);
+  const crater=createVolcanicCraterWall(layered,rock);
   crater.name='volcano-crater';crater.position.copy(center);group.add(crater);
   const molten=new THREE.Mesh(new THREE.CircleGeometry(42,48),lava);
   molten.name='crater-lava';molten.rotation.x=-Math.PI/2;
@@ -199,7 +198,7 @@ export function createVolcanicCrownChunk(
   }else addFlightGuide(group,edgeId,from,to,rock);
   let flame:THREE.ShaderMaterial|undefined;
   if(edgeId==='ground-4'&&from<=volcanicEdgeLength(edgeId)*.75&&to>volcanicEdgeLength(edgeId)*.75)
-    flame=addCrater(group,sampleVolcanicRoute(edgeId,volcanicEdgeLength(edgeId)*.75),rock,lavaMat);
+    flame=addCrater(group,sampleVolcanicRoute(edgeId,volcanicEdgeLength(edgeId)*.75),rock,lavaMat,quality!=='low');
   if(edgeId==='ground-7'&&from<=volcanicEdgeLength(edgeId)*.55&&to>volcanicEdgeLength(edgeId)*.55)
     addArch(group,sampleVolcanicRoute(edgeId,volcanicEdgeLength(edgeId)*.55),rock);
   // Ash/heat are off the road decision corridor. Quality changes their
