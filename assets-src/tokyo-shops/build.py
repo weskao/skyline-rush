@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parent
 sys.path[:0] = [str(ROOT), str(ROOT.parent / "tokyo-afterdark")]
 from kit_geometry import Piece, delivery_materials
 from kit_pieces import panel
-from izakaya import izakaya
+from izakaya import frontage_roof, izakaya, lower_shell
+from ramen import ramen_front
 
 
 WALL = "afa097"
@@ -36,7 +37,7 @@ def face(piece, x, z, width, height, color, *, y=FRONT, light=0):
     panel(piece, x, y, z, width, height, -1, color, light)
 
 
-def glyph(piece, font, text, x, y, z, width, height):
+def glyph(piece, font, text, x, y, z, width, height, *, color="fff2d2", light=GLOW):
     curve = bpy.data.curves.new("Sign lettering", "FONT")
     curve.body, curve.font, curve.resolution_u = text, font, 1
     obj = bpy.data.objects.new("Sign lettering", curve)
@@ -48,7 +49,7 @@ def glyph(piece, font, text, x, y, z, width, height):
         bottom, top = min(v.y for v in points), max(v.y for v in points)
         scale = min(width / (right - left), height / (top - bottom))
         piece.add([(x + (v.x - (left + right) / 2) * scale, y, z + (v.y - (top + bottom) / 2) * scale)
-                   for v in points], [tuple(p.vertices) for p in mesh.polygons], "fff2d2", GLOW)
+                   for v in points], [tuple(p.vertices) for p in mesh.polygons], color, light)
     finally:
         bpy.data.meshes.remove(mesh)
         bpy.data.objects.remove(obj, do_unlink=True)
@@ -83,7 +84,7 @@ def window(piece, x, z, width, height, tint, bars, *, y=FRONT):
 def streetfront(piece, kind, accent, tint, medium):
     konbini = kind == "shop_konbini"
     shutter = kind == "shop_shutter"
-    tint = tint if konbini else { "shop_izakaya": "bc7849", "shop_ramen": "de9a58", "shop_soba": "b98554" }.get(kind, tint)
+    tint = "b98554" if kind == "shop_soba" else tint
     face(piece, 0, 1.32, 7.48, 2.37, DARK if konbini or shutter else FRAME)
     front = FRONT - .06
     if shutter:
@@ -173,6 +174,11 @@ def shop(piece, kind, *, medium, font):
         return
     if kind == "shop_izakaya":
         izakaya(piece, medium)
+        return
+    if kind == "shop_ramen":
+        lower_shell(piece)
+        frontage_roof(piece, medium)
+        ramen_front(piece, medium, lambda *args: glyph(piece, font, *args, color="332520", light=0))
         return
     shutter = kind == "shop_shutter"
     piece.box((0, 0, .115), (7.93, 5.66, .23), STONE)
