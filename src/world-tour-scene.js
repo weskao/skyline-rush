@@ -191,7 +191,7 @@ export function createWorldTourScene(scene,vehicles){
       chunk.userData.batchStats=stats;
       sceneryLayer.add(chunk);chunks.set(index,chunk);
     }
-    if(changed)pooled=poolStaticChunks(sceneryLayer,chunks.values(),pooled,2);
+    if(changed)pooled=poolStaticChunks(sceneryLayer,chunks.values(),pooled,2,id==='taipei');
   }
   const boostGroup=new THREE.Group();boostGroup.name='Playable speed tunnel';group.add(boostGroup);
   const portalGeo=new THREE.TorusGeometry(13,0.36,8,48);
