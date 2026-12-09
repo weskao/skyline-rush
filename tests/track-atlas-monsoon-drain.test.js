@@ -42,3 +42,41 @@ test('switching to Low on a live chunk suppresses the detail indices without rea
     assert.ok(geo.drawRange.count >= geo.index.count);
   } finally { c.dispose(); }
 });
+
+test('the final ridge gutter stays outside the lane, crosses chunk cuts, and seats its scupper into the bank',()=>{
+  const a=createMonsoonRuinsChunk({from:12000,to:12240,quality:'high'});
+  const b=createMonsoonRuinsChunk({from:12240,to:12480,quality:'medium'});
+  const sampleRow=(geometry,s)=>{
+    const {position,color}=geometry.attributes;
+    const {point,forward,right}=sampleMonsoonRoute('ground',s);
+    const origin=new Vector3(...point), lateral=new Vector3(...right), tangent=new Vector3(forward[0],0,forward[2]).normalize();
+    const p=new Vector3(), used=new Set(geometry.index.array.slice(geometry.userData.drainFirstIndex));
+    return [...used].flatMap(i=>{
+      p.fromBufferAttribute(position,i).sub(origin);
+      if(Math.abs(p.dot(tangent))>.004)return [];
+      const x=p.dot(lateral);
+      return [[x,p.y+origin.y-monsoonTerrainHeight(s,x),color.getX(i),color.getY(i),color.getZ(i)]];
+    }).sort(([x],[y])=>x-y);
+  };
+  try {
+    for(const c of [a,b]){
+      assert.equal(banks(c).length,2,'reuse the two original terrain draws');
+      assert.equal(banks(c)[0].geometry.userData.drainFirstIndex,undefined,'do not overlap the left retaining wall');
+      assert.ok(banks(c)[1].geometry.userData.drainFirstIndex>0,'the right ridge bank must carry the wet stone gutter');
+    }
+    const bank=banks(a)[1], geo=bank.geometry, next=banks(b)[1].geometry;
+    const cut=sampleRow(geo,12240);
+    assert.deepEqual(cut,sampleRow(next,12240),'absolute station yields byte-identical streamed palette and positions');
+    assert.equal(cut.length,6);
+    assert.ok(cut.every(([x])=>x>=14.20&&x<=16.80),'27 m racing corridor has clear space before the gutter');
+    assert.ok(cut[1][1]>cut[2][1]+.20&&cut[4][1]>cut[3][1]+.20,'wet floor between raised stone lips');
+    const outlet=sampleRow(next,12438),end=sampleRow(next,12444);
+    assert.equal(outlet.length,6);
+    assert.ok(outlet[0][0]>cut[0][0]+1.35,'the gutter visibly diverts away from the finish approach');
+    assert.equal(end.length,6);
+    assert.ok(end.every(([,y])=>y<-.07),'seat the end below the verge rather than abruptly cutting off the stone');
+    a.update(7,false,'low');
+    assert.equal(geo.drawRange.count,geo.userData.drainFirstIndex);
+    assert.equal(bank.geometry,geo);
+  }finally{a.dispose();b.dispose();}
+});
