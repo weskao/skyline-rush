@@ -7,9 +7,10 @@ import bpy
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT.parent / "tokyo-afterdark"))
+sys.path[:0] = [str(ROOT), str(ROOT.parent / "tokyo-afterdark")]
 from kit_geometry import Piece, delivery_materials
 from kit_pieces import panel
+from izakaya import izakaya
 
 
 WALL = "afa097"
@@ -170,6 +171,9 @@ def shop(piece, kind, *, medium, font):
     if kind == "arcade_canopy":
         canopy(piece, accent, tint, font, text, medium)
         return
+    if kind == "shop_izakaya":
+        izakaya(piece, medium)
+        return
     shutter = kind == "shop_shutter"
     piece.box((0, 0, .115), (7.93, 5.66, .23), STONE)
     piece.box((0, .02, 2.96), (7.6, 5.34, 5.48), "9e9f97" if shutter else WALL)
@@ -221,7 +225,9 @@ def build():
             print(name, count, flush=True)
     bpy.data.fonts.remove(font)
     bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / "tokyo-shops.blend"))
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    output = Path(args[args.index("--output") + 1]) if "--output" in args else ROOT / "tokyo-shops.blend"
+    bpy.ops.wm.save_as_mainfile(filepath=str(output.resolve()))
 
 
 def validate_parts(piece):

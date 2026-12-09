@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { Box3, Raycaster, Vector3 } from 'three';
+import { glbJson, parseGlb } from '../scripts/assets/check-glb.mjs';
+
+const path = process.env.TOKYO_SHOPS_GLB ?? new URL('../public/models/tokyo-shops/tokyo-shops.glb', import.meta.url);
+const bytes = readFileSync(path);
+const { scene } = await parseGlb(bytes);
+scene.updateMatrixWorld(true);
+
+function sightline(root, from, to) {
+  const origin = new Vector3(...from);
+  const direction = new Vector3(...to).sub(origin).normalize();
+  return new Raycaster(origin, direction).intersectObject(root, true)[0]?.point;
+}
+
+test('TOK-IZAKAYA-01 has a recessed room visible through the entry and lattice', () => {
+  for (const name of ['shop_izakaya', 'shop_izakaya_lod1']) {
+    const storefront = scene.getObjectByName(name);
+    for (const from of [[-1.85, 1.45, 6], [-4.3, 1.45, 6], [.65, 1.45, 6]]) {
+      const hit = sightline(storefront, from, [-1.85, 1.45, 2.67]);
+      assert.ok(hit && hit.z < 1.7, `${name} sightline from ${from} stops at ${hit?.toArray()}`);
+    }
+    const lattice = sightline(storefront, [1.42, 1.64, 6], [1.42, 1.64, 2.67]);
+    assert.ok(lattice && lattice.z < 1.7, `${name} lattice gap is filled at ${lattice?.toArray()}`);
+    const counter = sightline(storefront, [-1.85, .79, 6], [-1.85, .79, 2.67]);
+    assert.ok(counter && counter.z > .55 && counter.z < 1.7, `${name} counter face at ${counter?.toArray()}`);
+  }
+});
+
+test('izakaya awning has broad rolls and valleys along its tile courses', () => {
+  const storefront = scene.getObjectByName('shop_izakaya');
+  const heights = Array.from({ length: 120 }, (_, i) => {
+    const x = -3.9 + i * .065;
+    return sightline(storefront, [x, 4, 3.36], [x, 2, 3.36])?.y;
+  }).filter(Number.isFinite);
+  const valley = Math.min(...heights);
+  const rolls = heights.filter(height => height >= valley + .065).length;
+  assert.ok(heights.length >= 115 && rolls >= 28, `awning has ${rolls} raised samples out of ${heights.length}`);
+});
+
+test('izakaya keeps its grounded envelope, two draw batches and attribute budgets', () => {
+  const json = glbJson(bytes);
+  assert.ok(bytes.length <= 90_000, `${bytes.length} bytes`);
+  assert.equal(json.images?.length ?? 0, 0);
+  assert.ok(json.extensionsRequired.includes('EXT_meshopt_compression'));
+  assert.equal(scene.children.length, 14);
+  let kitTriangles = 0;
+  for (const root of scene.children) {
+    let triangles = 0;
+    const materials = [];
+    root.traverse(mesh => {
+      if (!mesh.isMesh) return;
+      const geometry = mesh.geometry;
+      for (const name of ['normal', 'uv', 'color']) {
+        assert.equal(geometry.attributes[name].count, geometry.attributes.position.count, root.name);
+      }
+      materials.push(mesh.material.name);
+      triangles += geometry.index.count / 3;
+    });
+    assert.deepEqual(materials.sort(), ['Shop glow', 'Street structure']);
+    assert.ok(triangles <= (root.name.endsWith('_lod1') ? 148 : 520), `${root.name} has ${triangles} triangles`);
+    kitTriangles += triangles;
+    if (!root.name.startsWith('shop_izakaya')) continue;
+    const medium = root.name.endsWith('_lod1');
+    const bounds = new Box3().setFromObject(root, true);
+    const width = medium ? 4.12 : 4.14;
+    const expected = [-width, 0, -2.83, width, medium ? 6.65 : 6.71, 3.56];
+    const actual = [...bounds.min, ...bounds.max];
+    assert.deepEqual(root.position.toArray(), [0, 0, 0]);
+    assert.ok(actual.every((value, i) => Math.abs(value - expected[i]) < .003),
+      `${root.name} bounds ${actual}, expected ${expected}`);
+  }
+  assert.ok(kitTriangles <= 4_008, `${kitTriangles} kit triangles`);
+});
+
+const baseline = process.env.TOKYO_SHOPS_BASELINE;
+if (baseline) {
+  test('all six sibling models match their baseline geometry at both LODs', async () => {
+    const { scene: original } = await parseGlb(readFileSync(baseline));
+    original.updateMatrixWorld(true);
+    const pieces = root => {
+      const result = new Map();
+      root.traverse(mesh => {
+        if (!mesh.isMesh) return;
+        const { geometry } = mesh;
+        result.set(mesh.material.name, {
+          matrix: mesh.matrixWorld.elements,
+          positions: geometry.attributes.position.array,
+          normals: geometry.attributes.normal.array,
+          uv: geometry.attributes.uv.array,
+          colors: geometry.attributes.color.array,
+          indices: geometry.index.array,
+        });
+      });
+      return result;
+    };
+    for (const shop of original.children) {
+      if (shop.name.startsWith('shop_izakaya')) continue;
+      assert.deepEqual(pieces(scene.getObjectByName(shop.name)), pieces(shop), shop.name);
+    }
+  });
+}

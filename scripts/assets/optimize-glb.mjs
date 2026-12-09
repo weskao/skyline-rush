@@ -4,6 +4,7 @@
 // Entries listing the `ktx2` decoder then get KTX2 textures (needs KTX-Software `ktx` on PATH):
 // UASTC for linear data maps (normal/AO/metal-rough keep detail), ETC1S for sRGB colour maps.
 import { fileURLToPath } from 'node:url';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 const KTX2_PASSES = [
   ['uastc', 'normalTexture', '--level=2', '--zstd=18'],
@@ -56,6 +57,12 @@ async function main() {
   requireFile(raw, `Run: node scripts/assets/export-glb.mjs ${entry.id}`);
   const out = optGlbPath(lod ? `${entry.id}-${lod}` : entry.id);
   for (const step of optimizeSteps(entry, raw, out, { lod })) run('pnpm', ['exec', 'gltf-transform', ...step]);
+  if (entry.id === 'tokyo-shops' || entry.id === 'tokyo-yatai') {
+    const { packMeshoptViews } = await import('./pack-meshopt-views.mjs');
+    const original = readFileSync(out);
+    const packed = await packMeshoptViews(original);
+    if (packed.length < original.length) writeFileSync(out, packed);
+  }
   console.log(`optimized GLB -> ${out}`);
 }
 
