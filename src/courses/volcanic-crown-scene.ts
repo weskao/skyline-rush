@@ -163,6 +163,7 @@ export function createVolcanicCrownChunk(
     uniforms:{uTime:{value:0}},vertexShader:LAVA_VERTEX,fragmentShader:LAVA_FRAGMENT,
     side:THREE.DoubleSide,
   });
+  let setRoadGleam: ((active:boolean)=>void) | undefined;
   if(edge.mode!=='flight'){
     const route=VOLCANIC_CROWN_COURSE_GRAPH.groundRoute;
     const index=route.indexOf(edgeId), length=volcanicEdgeLength(edgeId);
@@ -173,7 +174,7 @@ export function createVolcanicCrownChunk(
       const fraction=neighbor?Math.max(0,1-gap/reach):0;
       return edge.width/2+((neighbor?.width??edge.width)-edge.width)*fraction/4;
     };
-    addVolcanicRoadSurface(roadMat);
+    setRoadGleam=addVolcanicRoadSurface(roadMat);
     const road=new THREE.Mesh(ribbon(edgeId,from,to,edge.width/2,rows,0,0,widthAt,roadUvOffset.get(edgeId)??0),roadMat);
     road.name='physical-road';group.add(road);
     const bed=new THREE.Mesh(ribbon(edgeId,from,to,edge.width/2+9,rows,0,1.7),rock);
@@ -283,6 +284,7 @@ export function createVolcanicCrownChunk(
     const time=Number.isFinite(timeSeconds)?timeSeconds:0;
     lavaMat.uniforms.uTime.value=reduce?0:time;
     const showAtmosphere = !reduce && atmosphereEnabled;
+    setRoadGleam?.(atmosphereEnabled);
     if(sparks){
       sparks.visible=showAtmosphere;
       if(showAtmosphere)emberClock.value=Math.floor(Math.max(0,time)*30)/30;
@@ -317,6 +319,6 @@ export function createVolcanicCrownChunk(
     });
     geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());group.clear();
   }
-  update(0);
+  update(0,reducedMotion,quality!=='low');
   return {group,update,dispose};
 }

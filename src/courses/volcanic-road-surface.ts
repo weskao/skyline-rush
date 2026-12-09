@@ -2,14 +2,16 @@ import * as THREE from 'three';
 
 /** Shade the original opaque road, not a decal plane. Derivatives filter both
  * edge paint and short cracks at a distance, including a low racing camera. */
-export function addVolcanicRoadSurface(material: THREE.MeshStandardMaterial): void {
-  material.customProgramCacheKey = () => 'volcanic-road-surface-v1';
+export function addVolcanicRoadSurface(material: THREE.MeshStandardMaterial) {
+  const gleam = {value:0};
+  material.customProgramCacheKey = () => 'volcanic-road-surface-v2';
   material.onBeforeCompile = shader => {
+    shader.uniforms.volcanicRoadGleam = gleam;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 volcanicRoadUv;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvolcanicRoadUv = uv;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 volcanicRoadUv;')
+      .replace('#include <common>', '#include <common>\nvarying vec2 volcanicRoadUv; uniform float volcanicRoadGleam;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec2 volcanicFootprint = fwidth(volcanicRoadUv);
         float volcanicMeters = volcanicRoadUv.y * 240.0;
@@ -28,6 +30,17 @@ export function addVolcanicRoadSurface(material: THREE.MeshStandardMaterial): vo
         float volcanicCrust = smoothstep(.92, 1.0, volcanicChips) * volcanicGrain;
         diffuseColor.rgb *= 1.0 - volcanicCrust * (.12 + .23 * (1.0 - smoothstep(.01, .19, volcanicSides)));
         vec3 volcanicPaintColor = vec3(.61, .56, .49) * (1.0 - volcanicCrust * .35);
-        diffuseColor.rgb = mix(diffuseColor.rgb, volcanicPaintColor, volcanicPaint);`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, volcanicPaintColor, volcanicPaint);`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if (volcanicRoadGleam > 0.0) {
+          float vgm=volcanicRoadUv.y*240.0;
+          float valley=smoothstep(6050.,6380.,vgm)*(1.-smoothstep(10980.,11390.,vgm));
+          float mouth=1.-smoothstep(1420.,2080.,vgm);
+          float side=smoothstep(0.,.34,volcanicRoadUv.x-.64);
+          float sheen=1.-clamp(dot(normal, normalize(vViewPosition)),0.,1.);
+          float spill=.57+.25*sin(vgm*.073)+.13*sin(vgm*.147+volcanicRoadUv.x*10.);
+          totalEmissiveRadiance += vec3(.13,.036,.006)*spill*side*sheen*sheen*max(valley,mouth);
+        }`);
   };
+  return (on: boolean) => { gleam.value = +on; };
 }
