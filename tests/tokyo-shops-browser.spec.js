@@ -129,6 +129,10 @@ for (const [label, quality, viewport, hasTouch, distances] of scenarios) test.de
         expect(stats.names.length).toBeGreaterThan(3);
         expect(stats.names.every(name => name.endsWith('_lod1') === (quality === 'medium'))).toBe(true);
         expect(stats.shops.materials).toBe(2);
+        const kinds = distance < 1000 ? ['konbini', 'kissaten', 'greengrocer'] :
+          ['konbini', 'pharmacy', 'kissaten', 'greengrocer', 'bookshop', 'bakery'];
+        for (const kind of kinds)
+          expect(stats.names).toContain('shop_detail_' + kind + (quality === 'medium' ? '_lod1' : ''));
         if (distance < 655) expect(stats.names).toContain(quality === 'medium' ? 'shop_koban_lod1' : 'shop_koban');
       }
       if (SHOTS) {

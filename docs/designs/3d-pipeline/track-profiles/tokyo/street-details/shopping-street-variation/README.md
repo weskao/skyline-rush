@@ -25,3 +25,9 @@
 - [六款獨立細部圖索引](shopfront-details/README.md)：正面、側背面、細部構造與可重用配件。
 - [生成提示詞](shopfront-details/prompts.md)。
 - [Blender 建模、東京街景密度與 TDD 實作交接 Prompt](implementation-prompt.md)：依段落密度、地塊、淨距及 LOD 規劃。
+
+## Three.js 遊戲過渡實作
+
+- [實作、密度與效能測量](threejs-implementation.md)
+- [六種過渡模型離線幾何檢視](threejs-shopfront-review.webp)（非 WebGL 實拍）。
+- 下一步為 Blender 精修及 GLB 整合，請先讀取更新後的 [implementation-prompt.md](implementation-prompt.md)。

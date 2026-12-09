@@ -12,6 +12,7 @@ import { TOKYO_SIDE_STREETS, type TokyoPlacement } from './tokyo-layout.ts';
 import { seededRng } from './rng.ts';
 import { TOKYO_STALL_FAR } from './tokyo-yatai-manifest.ts';
 import { tokyoStreamedSlabs } from './tokyo-yatai-streamed.ts';
+import { tokyoShopVariant } from './tokyo-shop-variants.ts';
 import { tokyoShopAttachments, type TokyoShop } from './tokyo-shops-plan.ts';
 import { TOKYO_STATION_DRESSING } from './tokyo-rail-station.ts';
 import { homeCorner, homeSlabs, tokyoHomeGround, tokyoHomesPlan } from './tokyo-homes.ts';
@@ -37,6 +38,8 @@ const RESIDENTIAL_DRESSING = [[1461, 1], [1903, -1], [2277, 1]] as const;
 export function tokyoStreetLifePlan(shops: readonly TokyoShop[]): YataiItem[] {
   const plan = [...tokyoYataiPlan()];
   for (const shop of shops) {
+    // Detailed shops have integrated fixtures within their own footprint.
+    if (tokyoShopVariant(shop)) continue;
     const defaultDressing = shop.piece === 'shop_izakaya' || shop.piece === 'shop_konbini';
     for (const point of tokyoShopAttachments(shop)) {
       const selected = SHOP_DRESSING.find(([piece, at, side, species]) =>

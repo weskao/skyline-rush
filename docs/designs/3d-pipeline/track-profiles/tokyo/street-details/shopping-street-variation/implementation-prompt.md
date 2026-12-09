@@ -3,6 +3,19 @@
 Repository: https://github.com/weskao/skyline-rush
 Branch: `feature/track-reference-paths` (work only here; do not create a PR, force push, merge into develop/main, or deploy).
 
+## Current baseline: Three.js interim implementation exists
+
+Do not redo the first implementation. Read [threejs-implementation.md](threejs-implementation.md) and view [threejs-shopfront-review.webp](threejs-shopfront-review.webp), a geometry-derived offline render, not an in-game screenshot.
+
+- `src/tokyo-shop-variants.ts`: authored 23 of 62 cleared High/Ultra shop plots in two districts. Preserve signed stations, existing plot transform and side; no duplicate shop or floating legacy fittings.
+- `src/tokyo-shop-detail-geometry.ts`: six real procedural models, High/Ultra and Medium; retain their proportions and distinctive silhouettes while matching the concept sheets much more closely. `src/tokyo-shop-lettering.ts` contains valid Japanese text geometry.
+- `src/tokyo-shops.ts`: reuse the same pool and materials; replace interim geometry with Blender-authored GLB nodes named `shop_detail_konbini`, `shop_detail_pharmacy`, `shop_detail_kissaten`, `shop_detail_greengrocer`, `shop_detail_bookshop`, `shop_detail_bakery`, plus their `_lod1` nodes. Update manifest and validation; never draw both procedural and Blender models on the same plot. Keep a reasonable fallback for missing assets and Low quality.
+- `src/tokyo-yatai-plan.ts`: maintain suppression of incompatible legacy sockets; reintroduce a fitting only if the new model has a validated socket and clearance.
+- `tests/tokyo-shop-variants.test.js`, `tests/tokyo-shops-browser.spec.js`: maintain and adapt regression checks to the delivered GLB. Inspect actual model shape, not just node count.
+- The existing interim budgets and static distribution appear in the report. Preserve exact plot transforms; optimize via shared vertex-color/material geometry and instancing. Do not introduce a second scene hierarchy, texture download, or unbounded per-window lighting.
+
+Blender is now the next phase. Retain the six independent editable model masters or extend the existing kit master/build script; export and integrate actual GLB assets, compare each concept image carefully, and perform real WebGL acceptance in both districts and mobile orientations. The interim models are deliberately simplified at driving scale: improve realistic window recesses, brick and tile, wood grain, signage, rain gutters, utility piping, the detailed interior visible behind the door, window-frame attachment, bakery external stair geometry/landings, and consistent sides/rear. Do not claim 100% fidelity without measured comparison.
+
 ## Goal
 
 Implement (not just plan) a varied, believable Tokyo nighttime commercial streetscape. Make shop silhouettes, façade materials, light, height, width, setbacks, awnings, sign shapes, open/closed states and street furniture visibly distinct. Match the existing semi-realistic rainy-night art direction and the reference images. Implement the actual 3D assets in Blender and integrate them into the existing Three.js gameplay world. Do not use concept images as billboards, flat stand-ins, or replace the existing art direction.
@@ -29,6 +42,8 @@ docs/designs/3d-pipeline/track-profiles/tokyo/
         ├── README.md
         ├── prompts.md
         ├── implementation-prompt.md
+        ├── threejs-implementation.md
+        ├── threejs-shopfront-review.webp
         ├── station-front-shopping-street.webp
         ├── showa-shotengai-street.webp
         ├── railway-underpass-shopping-street.webp

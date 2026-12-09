@@ -38,6 +38,8 @@
 
 - [x] 產出並保存四張新增參考圖：現代站前商街、昭和風老街、鐵道高架下商街、六種店面模組正面／斜視；登錄生成提示詞。
 - [x] 補六款獨立細部建模圖：便利商店、藥局、喫茶、青果、古書店、麵包店；[逐圖索引](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street-variation/shopfront-details/README.md) 與 [Blender、密度分佈及 TDD 實作交接 Prompt](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street-variation/implementation-prompt.md)。僅參考圖及實作規格完成，實際模型與配置待下列工作。
+- [x] Three.js 過渡模型：六種獨立可辨識店型，兩區共 23/62 原有 High/Ultra 地塊；Medium 兩區 3+11 款實例，Low/缺 GLB fallback 保留。沿用兩個合併材質批次及既有串流，不增遊戲紋理或逐窗動態光。RED → GREEN、現有模型與道路淨距回歸，見 [實作及測量](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street-variation/threejs-implementation.md)。
+- [ ] 真實 WebGL 商店街遊戲畫面（桌機／手機直橫向、Medium/High/Ultra）、frame time/GPU 及 exact-HEAD CI；本機 Chromium binary 不存在、Playwright 下載 403，離線幾何檢視不等同遊戲實拍。
 - [ ] 依現有 Blender 店面 kit 與商鋪規劃（540–880 m、4620–5300 m），補足藥局、麵包店、喫茶、青果、古書店等可重用店型與立面變體，避免同樣屋頂、開店狀態、光色及固定循環重複；保留交番、既有屋台與居酒屋。
 - [ ] 依實際高架結構與側街淨距配置商店，不侵入道路或導盲磚；以現有遊戲畫面核對商店街節奏、可視距離、夜間招牌及材質。
 - [ ] TDD 回歸配置、GLB/LOD、淨距、碰撞與低畫質 fallback；實際 WebGL 及手機驗收，維持現有材質、三角面、draw calls、快取與釋放預算。圖板完成不等同於模型或運行期已修改。
