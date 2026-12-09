@@ -1,4 +1,20 @@
 import { Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, type Material } from 'three';
+import { appendCoastalHeadlandAnchors } from './coastal-headland-anchors.ts';
+import { coastalHeadlandTints } from './coastal-windward-headland.ts';
+
+/** Add embedded hardware before the two banks are combined into one draw. */
+export function prepareCoastalTerrainBank(vertices:number[],indices:number[],
+  start:number,end:number,side:number,rows:number,finiteDetails:boolean):Float32BufferAttribute{
+  const tints=coastalHeadlandTints(start,end,side,rows);
+  if(!finiteDetails||side!==1)return tints;
+  const {colors}=appendCoastalHeadlandAnchors(start,end,vertices,indices);
+  if(!colors.length)return tints;
+  const merged=new Float32Array(tints.array.length+colors.length);
+  merged.set(tints.array);
+  merged.set(colors,tints.array.length);
+  return new Float32BufferAttribute(merged,3);
+}
+
 
 /** Finite-course rock detail in the paired bank pass, with no texture or extra draw. */
 export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Material>,
@@ -7,7 +23,8 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
   if (start >= 4700 || end <= 2900 || root.children.length !== 1
     || !(cliff instanceof Mesh) || !(cliff.material instanceof MeshStandardMaterial)) return root;
   const vertices=cliff.geometry.getAttribute('position');
-  if (vertices.count!==rows*8) return root;
+  // Optional cliff anchors are appended after both banks, with a zero rock mask.
+  if (vertices.count<rows*8 || (vertices.count-rows*8)%24!==0) return root;
   const mask=new Float32Array(vertices.count);
   const exposure=[0,.94,1,.66];
   for(let row=0;row<rows;row++){

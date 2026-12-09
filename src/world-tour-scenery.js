@@ -1,6 +1,6 @@
 import { packTourTerrainBanks } from './tour-terrain-bank-pack.ts';
 import { buildPooledCoastalSeaWall } from './coastal-seawall.ts';
-import { coastalHeadlandTints } from './coastal-windward-headland.ts'; import { stylePackedCoastalTerrain } from './coastal-cliff-relief.ts';
+import { prepareCoastalTerrainBank, stylePackedCoastalTerrain } from './coastal-cliff-relief.ts';
 import { atlasCorridor, boulevardPalm, boulevardTree } from './world-tour-boulevard.js';
 import { isTaipeiMarketSlot, taipeiMarketStall } from './taipei-market-stall.ts';
 import * as THREE from 'three';
@@ -347,7 +347,7 @@ export function createSceneryKit() {
   }
   // Absolute distance noise keeps sculpted terrain continuous across chunks.
   /** @param {import('./tokyo-streets.ts').TokyoStreetQuality | null} [streets] */
-  function terrain(trackId,chunk,low=false,endless=false,streets=null,packed=false){
+  function terrain(trackId,chunk,low=false,endless=false,streets=null,packed=false,finiteDetails=!endless){
     if(trackId==='cosmic')return createCosmicDockingRail(chunk*SCENERY_CHUNK_METRES,
       endless?(chunk+1)*SCENERY_CHUNK_METRES:Math.min((chunk+1)*SCENERY_CHUNK_METRES,RACE_TRACKS.cosmic.length),low,material('#fafbff'));
     if(!['alpine','coastal','tokyo'].includes(trackId))return null;
@@ -381,7 +381,7 @@ export function createSceneryKit() {
       const geometry=new THREE.BufferGeometry();
       geometry.userData.baseTerrainVertices=vertices.length/3;
       if(trackId==='alpine')geometry.setAttribute('color',styleAlpineTerrain(vertices,index,start,end,side,low));
-      if(trackId==='coastal')geometry.setAttribute('color',coastalHeadlandTints(start,end,side,strips+1));
+      if(trackId==='coastal')geometry.setAttribute('color',prepareCoastalTerrainBank(vertices,index,start,end,side,strips+1,packed&&!low&&finiteDetails));
       geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
       geometry.setIndex(index);
       geometry.computeVertexNormals();

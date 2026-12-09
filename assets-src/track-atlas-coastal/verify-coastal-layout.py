@@ -13,7 +13,7 @@ assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0,
 branch, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_corridor")
 assert (branch["from_m"], branch["to_m"]) == (4250, 4750)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 704 and len({obj.data for obj in parts}) == 177
+assert len(parts) == 714 and len({obj.data for obj in parts}) == 187
 seawall = [obj for obj in parts if obj.get("source_file") == "coastal-runtime-seawall.blend"]
 counts = Counter(obj["race_station_m"] for obj in seawall)
 assert len(counts) == 24 and set(counts.values()) == {22} and len({obj.data for obj in seawall}) == 1
@@ -39,5 +39,8 @@ for obj in (item for item in seawall if "sheltered core" in item.name):
     a, b = road.data.vertices[i:i + 2]
     side = b.co - a.co
     assert (p - mid).dot(side.normalized()) > 13
+anchors = [obj for obj in parts if obj.get("source_file") == "coastal-runtime-headland-anchors.blend"]
+assert len(anchors) == 10 and all(len(obj.data.polygons) == 36 for obj in anchors)
+assert {obj.name.split(" · ")[1] for obj in anchors} == {f"{s:05d} m" for s in range(3024,4700,180)}
 assert not bpy.data.libraries
-print("704 Coastal scenery objects, 177 editable meshes, 24 linked sea walls, 8 lighthouse banks")
+print("714 Coastal scenery objects, 187 editable meshes, 24 linked sea walls, 8 lighthouse banks")

@@ -42,3 +42,13 @@ landmarks, waves, water rendering, weather or collision.
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-coastal/build-coastal-layout.py
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-coastal/verify-coastal-layout.py
 ```
+
+### Headland supports
+
+`coastal-runtime-headland-anchors.blend` preserves the ten supports from
+3.024 to 4.644 km in the exact roadside frame. The game bakes the pieces into
+the paired bank draw on the finite route; this archive is for editing only.
+
+```sh
+blender -b --python-exit-code 1 -P assets-src/track-atlas-coastal/build-runtime-headland-anchors.py
+```
