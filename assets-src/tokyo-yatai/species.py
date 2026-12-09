@@ -10,8 +10,8 @@ Frame (kit convention, metres, Blender Z up): the front faces -Y (glTF +Z), widt
                  the wall is behind the unit, at +Y)
 
 Knobs / variant nodes (build.py names them):
-  paper_lantern(radius, height, band, lit)      paper_lantern, paper_lantern_round
-  noren_curtain(width, drop, leaves, color)     noren_curtain, noren_curtain_short
+  paper_lantern(radius, height, band, lit, paper, inscription) paper_lantern, paper_lantern_round
+  noren_curtain(width, drop, leaves, color, inscription) noren_curtain, noren_curtain_short
   vending_machine(units, width, height, ...)    vending_machine, vending_machine_wide
   ac_unit(width, height, pipe)                  ac_unit
   potted_plant(pot, crown, tall)                potted_plant, potted_plant_tall
@@ -25,39 +25,64 @@ from math import cos, pi, sin
 from mathutils import Euler
 
 from kit_pieces import panel
+from lettering import glyph
 
 AMBER, VERMILION, CYAN = 2, 3, 1  # kit palette indices (kit_geometry.PALETTE order)
+PAPER = 6
 
 
 def _two_sided(piece, corners, color, light=0):
-    piece.add(corners, [(0, 1, 2, 3), (3, 2, 1, 0)], color, light)
+    piece.add(corners + corners, [(0, 1, 2, 3), (7, 6, 5, 4)], color, light)
 
 
-def paper_lantern(piece, *, at=(0, 0, 0), radius=.2, height=.52, band="1c1a19", lit=VERMILION, glyphs=True, round_=False):
+def paper_lantern(piece, *, at=(0, 0, 0), radius=.2, height=.52, band="1c1a19", lit=VERMILION, glyphs=True, round_=False,
+                  paper=None, inscription=""):
     """Chochin hung from its hook: ribbed paper barrel between two black caps. `round_` is the squat spherical one."""
     x, y, z = at
     top = z - .09
     piece.box((x, y, z - .03), (.02, .02, .06), band)  # hook and cord
     body = height * (.8 if round_ else 1)
     r = radius * (1.3 if round_ else 1)
-    piece.cylinder(x, y, top - .03, r * .62, .03, band, sides=8)
     low = top - .03 - body
-    # Three tapered barrel sections make the belly; ribs are slightly wider thin rings.
-    cuts = (0, .3, .7, 1) if not round_ else (0, .25, .75, 1)
-    swell = (.74, 1, 1, .74) if not round_ else (.6, 1, 1, .6)
-    for i in range(3):
-        z0, z1 = low + body * cuts[i], low + body * cuts[i + 1]
-        piece.cylinder(x, y, z0, r * swell[i], z1 - z0, "e0452b", top=r * swell[i + 1], sides=8, light=lit)
-    for fraction in (.2, .4, .6, .8):
-        piece.cylinder(x, y, low + body * fraction - .006, r * (1.02 if .25 < fraction < .75 else .9), .012, "7e1f12", sides=8)
-    piece.cylinder(x, y, low - .03, r * .62, .03, band, sides=8)
-    if glyphs:  # white painted characters: three bars down the front face
+    _ribbed_paper(piece, x, y, low, r, body, paper or "e0452b", PAPER if paper else lit, inscription, band)
+    if glyphs and not paper and not inscription:
         for i, w in enumerate((.09, .12, .08)):
             panel(piece, x, y - r - .004, low + body * (.68 - i * .2), w * r / .2, body * .13, -1, "f3e6c9", AMBER)
     return low
 
 
-def noren_curtain(piece, *, at=(0, 0, 0), width=1.8, drop=.8, leaves=4, color="26335c", trim="d8ceb4", crest=True):
+def _ribbed_paper(piece, x, y, low, radius, height, paper, light, inscription, band):
+    # The shared octagonal shell includes the collars, the outer paper and the shoulder ribs.
+    edge = .03 / height
+    rings = ((-edge, .62), (0, .62), (.27, 1.02), (.75, 1.02), (1, .62), (1 + edge, .62))
+    for i, ((z0, r0), (z1, r1)) in enumerate(zip(rings, rings[1:])):
+        points = [(x + radius * r * cos(i * pi / 4), y + radius * r * sin(i * pi / 4), low + z * height)
+                  for z, r in ((z0, r0), (z1, r1)) for i in range(8)]
+        faces = [(i, (i + 1) % 8, (i + 1) % 8 + 8, i + 8) for i in range(8)]
+        collar = i in (0, len(rings) - 2)
+        if i == 0:
+            faces.append(tuple(reversed(range(8))))
+        if i == len(rings) - 2:
+            faces.append(tuple(range(8, 16)))
+        piece.add(points, faces, band if collar else paper, 0 if collar else light)
+
+    def surface(px, pz):
+        t = (pz - low) / height
+        for (z0, r0), (z1, r1) in zip(rings, rings[1:]):
+            if z0 <= t <= z1:
+                r = r0 + (r1 - r0) * (t - z0) / (z1 - z0)
+                return y - radius * r + abs(px - x) * .4142 - .004
+        return y - radius
+
+    # Keep the ink across the broad middle band so it reads from the street.
+    step = height * .50 / len(inscription) if inscription else 0
+    for i, letter in enumerate(inscription):
+        glyph(piece, letter, x, low + height * .5 + ((len(inscription) - 1) / 2 - i) * step,
+              radius * .93, step, surface, "2c201b", crease=x)
+
+
+def noren_curtain(piece, *, at=(0, 0, 0), width=1.8, drop=.8, leaves=4, color="26335c", trim="d8ceb4", crest=True,
+                  inscription="", folded=False):
     """Split cloth hung from a rod: `leaves` panels with a gap between each and a ragged hem."""
     x, y, z = at
     piece.beam((x - width / 2 - .05, y, z), (x + width / 2 + .05, y, z), .035, "3a2c20")
@@ -66,10 +91,20 @@ def noren_curtain(piece, *, at=(0, 0, 0), width=1.8, drop=.8, leaves=4, color="2
         cx = x - width / 2 + leaf * (i + .5)
         hem = drop * (1 - .05 * ((i * 7) % 3))
         w = leaf * .9
-        _two_sided(piece, [(cx - w / 2, y, z - hem), (cx + w / 2, y, z - hem), (cx + w / 2, y, z - .03), (cx - w / 2, y, z - .03)], color)
-        panel(piece, cx, y - .002, z - hem + .03, w, .05, -1, trim)  # hem stitch
+        if inscription or folded:
+            for start, end, shade in ((-.5, 0, color), (0, .5, trim)):
+                _two_sided(piece, [(cx + w * start, y + abs(start) * .036, z - hem),
+                                   (cx + w * end, y + abs(end) * .036, z - hem),
+                                   (cx + w * end, y + abs(end) * .036, z - .03),
+                                   (cx + w * start, y + abs(start) * .036, z - .03)], shade)
+            if inscription:
+                glyph(piece, inscription[i], cx, z - drop * .48, w * .78, drop * .72,
+                      lambda _x, _z: y - .003, "fff0d4")
+        else:
+            _two_sided(piece, [(cx - w / 2, y, z - hem), (cx + w / 2, y, z - hem), (cx + w / 2, y, z - .03), (cx - w / 2, y, z - .03)], color)
+            panel(piece, cx, y - .002, z - hem + .03, w, .05, -1, trim)  # hem stitch
         piece.box((cx, y, z - .03), (.03, .03, .05), "3a2c20")  # loop tab
-    if crest:
+    if crest and not inscription:
         panel(piece, x - leaf / 2 * (leaves % 2 == 0), y - .003, z - drop * .5, leaf * .5, drop * .28, -1, trim)
 
 
@@ -110,10 +145,15 @@ def ac_unit(piece, *, at=(0, 0, 0), width=.78, height=.55, depth=.3, pipe=1.4, b
         piece.box((x + width * .3, y - .06, z + pipe), (.13, .1, .16), "b9b3a2")
 
 
-def potted_plant(piece, *, at=(0, 0, 0), pot=.26, pot_height=.42, crown=.55, tall=False, leaf="4f6948", clay="a8a088"):
+def potted_plant(piece, *, at=(0, 0, 0), pot=.26, pot_height=.42, crown=.55, tall=False,
+                 leaf="4f6948", clay="a8a088", compact=False):
     """Glazed pot with a clipped shrub (tall: a thin trunk and two tufts, the reference's courtyard tree)."""
     x, y, z = at
     piece.cylinder(x, y, z, pot * .75, pot_height, clay, top=pot, sides=8)
+    if compact:
+        piece.tier(z + pot_height, (crown, crown * .9), crown * .88, crown * .22, leaf,
+                   top_size=(crown * .36, crown * .32), at=(x, y))
+        return
     piece.cylinder(x, y, z + pot_height, pot * .95, .03, "6b6454", sides=8)
     piece.cylinder(x, y, z + pot_height + .02, pot * .86, .03, "3d3a2e", sides=8)
     base = z + pot_height + .05

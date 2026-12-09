@@ -10,7 +10,8 @@ import { tokyoLayout } from '../src/tokyo-clearance.ts';
 import { TOKYO_FOOTPRINTS } from '../src/tokyo-footprints.ts';
 import { clashDepth, footprintBoxes, placedSlabs, TOKYO_CLASH_TOLERANCE } from '../src/tokyo-clash.ts';
 import { TOKYO_SPECIES, TOKYO_STALLS, TOKYO_STALL_FAR } from '../src/tokyo-yatai-manifest.ts';
-import { TOKYO_YATAI_BOXES, TOKYO_YATAI_SPANS, tokyoYataiPlan } from '../src/tokyo-yatai-plan.ts';
+import { TOKYO_YATAI_BOXES, TOKYO_YATAI_SPANS, tokyoStreetLifePlan, tokyoYataiPlan } from '../src/tokyo-yatai-plan.ts';
+import { tokyoShopPlan } from '../src/tokyo-shops-plan.ts';
 import { trackFrame } from '../src/track-paths.ts';
 import { tokyoStreetInfraPlan, tokyoInfraSlabs } from '../src/tokyo-street-infra-plan.ts';
 import { tokyoVendorFallbackPlan } from '../src/tokyo-yatai-procedural.ts';
@@ -40,7 +41,7 @@ test('every item is a known node with a finite pose and a scale above zero', () 
 });
 
 test('every species and both stalls are used, and a stall has a far node', () => {
-  const used = new Set(plan.map(item => item.node));
+  const used = new Set(tokyoStreetLifePlan(tokyoShopPlan(tokyoLayout())).map(item => item.node));
   for (const node of [...TOKYO_SPECIES, ...TOKYO_STALLS]) assert.ok(used.has(node), `${node} is never placed`);
   for (const item of plan.filter(item => TOKYO_STALLS.includes(item.node))) assert.equal(item.far, TOKYO_STALL_FAR[item.node]);
   assert.ok(plan.filter(item => TOKYO_STALLS.includes(item.node)).length >= 50);

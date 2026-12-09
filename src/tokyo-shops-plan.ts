@@ -10,7 +10,7 @@ const SHOP_CYCLE = TOKYO_SHOP_PIECES.filter(piece => piece !== 'shop_koban');
 
 type ShopPiece = typeof TOKYO_SHOP_PIECES[number];
 type Species = 'lantern' | 'noren' | 'menu_board' | 'potted_plant' | 'ac_unit' | 'vending_machine';
-type Attachment = { species: Species; x: number; y: number; z: number; yaw?: number };
+type Attachment = { species: Species; x: number; y: number; z: number; yaw?: number; node?: string };
 export type TokyoShop = Omit<TokyoPlacement, 'piece' | 'branch'> & { piece: ShopPiece; replaces: TokyoPlacement };
 
 export const TOKYO_SHOP_ATTACHMENTS: Record<ShopPiece, readonly Attachment[]> = {
@@ -24,9 +24,9 @@ export const TOKYO_SHOP_ATTACHMENTS: Record<ShopPiece, readonly Attachment[]> = 
     { species: 'ac_unit', x: -3.35, y: 3.05, z: 2.68 },
   ],
   shop_izakaya: [
-    { species: 'lantern', x: -3.05, y: 2.5, z: 3.03 },
-    { species: 'lantern', x: 3.05, y: 2.5, z: 3.03 },
-    { species: 'noren', x: -2.3, y: 2.25, z: 2.93 },
+    { species: 'lantern', x: -3.05, y: 2.5, z: 3.03, node: 'paper_lantern_izakaya' },
+    { species: 'lantern', x: 3.05, y: 2.5, z: 3.03, node: 'paper_lantern_izakaya' },
+    { species: 'noren', x: -2.3, y: 2.25, z: 2.93, node: 'noren_curtain_izakaya' },
   ],
   arcade_canopy: [
     { species: 'lantern', x: -2.3, y: 3.05, z: 3.6 },
@@ -69,6 +69,7 @@ export function tokyoShopAttachments(shop: TokyoShop) {
     const x = sx * point.x, z = sz * point.z;
     return {
       species: point.species,
+      node: point.node,
       at: shop.at + sin * x - cos * z,
       lateral: shop.lateral + cos * x + sin * z,
       height: (shop.height ?? 0) + sy * point.y,

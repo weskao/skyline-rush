@@ -130,3 +130,18 @@ test('staggered storefront fittings sit in clear sockets across both shopping di
     }
   }
 });
+
+test('each izakaya reuses its two lantern sockets and single noren socket with signed fittings', () => {
+  const plan = tokyoStreetLifePlan(shops);
+  for (const shop of shops.filter(shop => shop.piece === 'shop_izakaya')) {
+    const sockets = tokyoShopAttachments(shop);
+    const fittings = plan.filter(item => item.shop === shop);
+    assert.equal(fittings.length, sockets.length);
+    for (const socket of sockets) {
+      const fitting = fittings.find(item => item.at === socket.at && item.lateral === socket.lateral);
+      assert.equal(fitting?.node, socket.species === 'lantern' ? 'paper_lantern_izakaya' : 'noren_curtain_izakaya');
+      assert.equal(fitting.height, socket.height);
+      assert.equal(fitting.yaw, socket.yaw);
+    }
+  }
+});

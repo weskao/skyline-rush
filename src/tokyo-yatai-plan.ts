@@ -42,7 +42,7 @@ export function tokyoStreetLifePlan(shops: readonly TokyoShop[]): YataiItem[] {
       const selected = SHOP_DRESSING.find(([piece, at, side, species]) =>
         piece === shop.piece && at === shop.at && side === Math.sign(shop.lateral) && species === point.species);
       if (!selected && !defaultDressing) continue;
-      const node = selected?.[4] ?? (point.species === 'lantern' ? 'paper_lantern' : point.species === 'noren' ? 'noren_curtain_short' : point.species);
+      const node = point.node ?? selected?.[4] ?? (point.species === 'lantern' ? 'paper_lantern' : point.species === 'noren' ? 'noren_curtain_short' : point.species);
       const item: YataiItem = { ...point, node, scale: [1, 1, 1], shop };
       plan.push(selected && (point.species === 'menu_board' || point.species === 'potted_plant') ? groundedVendor(item) : item);
     }
@@ -64,7 +64,9 @@ export const TOKYO_YATAI_BOXES: Record<string, LocalBox[]> = {
   menu_board: [box(.26, .05, -.21, .95, .1)], ac_unit: [box(.39, 0, 0, 1.48, .54)],
   shop_sign: [box(.23, -1.55, 0, 0, .35)], shop_sign_wide: [box(.8, -.55, 0, 0, .35)],
   paper_lantern: [box(.2, -.67, -.2, 0, .2)], paper_lantern_round: [box(.32, -.55, -.32, 0, .32)],
+  paper_lantern_izakaya: [box(.2, -.66, -.2, 0, .2)],
   noren_curtain: [box(.95, -.8, -.02, .02, .02)], noren_curtain_short: [box(.55, -.55, -.02, .02, .02)],
+  noren_curtain_izakaya: [box(.54, -.59, -.02, .02, .02)],
 };
 
 function groundedVendor(item: YataiItem): YataiItem {
