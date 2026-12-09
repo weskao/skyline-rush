@@ -502,7 +502,6 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         sky.material.uniforms.cloudTint.value.set(trackId==='alpine'?'#647575':trackId==='coastal'?'#82989a':trackId==='taipei'?'#77898b':trackId==='tokyo'?'#192b4a':'#4d3d60');
         sky.material.uniforms.cloudSun.value = trackId === 'tokyo' ? .12 : 1;
         applyTrackLighting(trackId, lighting, TOUR_IDS.has(trackId), palette.sun, sunlight, ambient, renderer);
-        sun.visible = trackId === 'coast' || trackId === 'canyon';
         sky.visible = trackId !== 'spiral'; // Sky Spiral draws its own dome.
         sea.material.uniforms.ground.value.set(palette.ground); sea.material.uniforms.fogColor.value.set(palette.fog);
         sea.material.uniforms.water.value = trackId === 'coast' || trackId === 'neon' ? 1 : 0;
@@ -558,7 +557,10 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       updateWorldTourLamps(roadsideLamps, trackId, distance, reducedMotion, trackLocalPosition, sunny);
       sea.material.uniforms.time.value = reducedMotion ? 0 : time;
       updateAuroraIce(auroraIce, trackId, origin, distance, endlessActive, visual.quality);
-      sky.material.uniforms.time.value = reducedMotion ? 0 : time; sky.material.uniforms.cloudStructure.value = atlasCloudStructure(trackId,visualPreset,endlessActive,visual.quality);
+      const skyStyle = atlasCloudStructure(trackId,visualPreset,endlessActive,visual.quality);
+      sky.material.uniforms.time.value = reducedMotion ? 0 : time;
+      sky.material.uniforms.cloudStructure.value = skyStyle;
+      sun.visible = trackId === 'coast' || (trackId === 'canyon' && skyStyle !== 2);
       const touch = touchPreference.matches;
       const raining = isRaining(visualPreset, trackId);
       weather.visible = !reducedMotion && visual.enabled && (raining || visualPreset === 'snow' || blizzard > 0 || (visualPreset === 'track' && (trackId === 'aurora' || trackId === FROSTBITE_ID)));

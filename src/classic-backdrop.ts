@@ -5,9 +5,11 @@ import { instances, material } from './car-model.js';
 
 type Put = (mesh: THREE.InstancedMesh, index: number, x: number, y: number, z: number, sx: number, sy: number, sz: number, angle?: number) => void;
 
-/** Default Skyfall daylight uses a broader cloud deck without another pass. */
+/** The detailed tracks reuse the original sky draw, not a separate cloud deck. */
 export const atlasCloudStructure = (id: string, preset: string, endless: boolean, quality: string) =>
-  id === 'skyfall-archipelago' && preset === 'track' && !endless && quality !== 'low' ? 1 : 0;
+  preset === 'track' && !endless && quality !== 'low'
+    ? id === 'skyfall-archipelago' ? 1 : id === 'canyon' ? 2 : 0
+    : 0;
 
 /** The shared classic-track backdrop: sky dome, sun disc, sea plane, sea lines and far mountains, added in this draw order. */
 export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeometry, put: Put) {
@@ -29,7 +31,12 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           clouds=mix(clouds,vec3(.31,.17,.25),taipeiDusk);
           warm=mix(warm,.53,taipeiDusk);
         }
-        if (cloudStructure > .5) {
+        bool canyonDaylight=cloudStructure>1.5;
+        if (canyonDaylight) {
+          skyTop=vec3(.155,.328,.61);
+          skyHorizon=vec3(.40,.53,.72);
+          warm=.025;
+        } else if (cloudStructure > .5) {
           skyTop=mix(skyTop,vec3(.11,.28,.52),.72);
           skyHorizon=mix(skyHorizon,vec3(.63,.73,.78),.56);
         }
@@ -37,10 +44,14 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
         float light=pow(max(0.,dot(dir,normalize(vec3(-.22,.055,-1.)))),12.);
         col+=vec3(.65,.21,.07)*light*warm;
         vec2 p=dir.xz/(max(.08,abs(h)))*2.;
-        if (cloudStructure > .5) p*=vec2(.23,.39);
+        if (canyonDaylight) p*=vec2(.38,.63);
+        else if (cloudStructure > .5) p*=vec2(.23,.39);
         float cloud=noise(p*1.8)*.6+noise(p*4.5)*.25+noise(p*9.)*.15;
         float band=smoothstep(.05,.13,h)*(1.-smoothstep(.3,.62,h));
-        if (cloudStructure > .5) {
+        if (canyonDaylight) {
+          float wisps=smoothstep(.57,.72,cloud)*smoothstep(.018,.15,h)*(1.-smoothstep(.47,.78,h));
+          col=mix(col,vec3(.79,.81,.84),wisps*.42*cloudOpacity);
+        } else if (cloudStructure > .5) {
           float cumulus=smoothstep(.42,.66,cloud)*smoothstep(.005,.10,h)*(1.-smoothstep(.48,.86,h));
           vec3 litCloud=mix(vec3(.39,.51,.60),vec3(.92,.90,.84),smoothstep(.44,.75,cloud+light*.14));
           col=mix(col,litCloud,cumulus*.88*cloudOpacity);
