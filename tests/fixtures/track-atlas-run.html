@@ -275,9 +275,10 @@ window.atlasRun=async (id,station,quality='medium',altitude=0)=>{
   return best??{mounted:false,player:world.inspectShowcase()[0].visible};
 };
 // Drive-free camera comparisons. Physics acceptance still uses the replay.
-window.atlasFixedPose=async(id,metres,quality,lane,altitude)=>{
+window.atlasFixedPose=async(id,metres,quality,lane,altitude,view='chase')=>{
   prepareRace(id,quality); race.traffic.length=0; race.rivals.length=0;
   poseAt(metres,altitude,undefined,lane); world.resetRaceCamera();
+  if (view==='cockpit') world.cycleCamera();
   for (let frame=0;frame<24;frame++) {
     world.render(race,1/60,race.elapsed+frame/60,{throttle:true,steer:0});
     if (frame%4===0) await new Promise(resolve=>setTimeout(resolve,28));
@@ -287,8 +288,9 @@ window.atlasFixedPose=async(id,metres,quality,lane,altitude)=>{
   const renderer=activeComposer.renderer;
   renderer.info.reset();activeComposer.render(0);
   const load=world.inspectRenderLoad();
-  return {metres,quality,lane,altitude,load,wheels:wheelIntrusions(),
-    depth:measureOpaqueAvatarCoverage(activeComposer,graph,avatar),glError:renderer.getContext().getError()};
+  return {metres,quality,lane,altitude,camera:view,load,wheels:wheelIntrusions(),
+    depth:view==='cockpit'?null:measureOpaqueAvatarCoverage(activeComposer,graph,avatar),
+    glError:renderer.getContext().getError()};
 };
 window.atlasRenderBudget=async(id,quality)=>{
   prepareRace(id,quality);

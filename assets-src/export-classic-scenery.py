@@ -10,7 +10,7 @@ presets = {
     "aurora-runout": ("aurora",10020,10220,[3],"Finish runoff markers","Aurora snow toe",
                       "Runout marker","aurora-runtime-runout-markers.blend",.90),
     "aurora": ("aurora",0,1990,[3],"Lake-facing rim","Aurora snow toe","Lake rim","aurora-runtime-lake-rim.blend",.90),
-    "canyon": ("canyon",5220,7550,[3],"Hairpin guardrails","Canyon rail end","Hairpin curb","canyon-runtime-hairpin-shoulder.blend",.94),
+    "canyon": ("canyon",0,10000,[3],"Canyon curb furniture","Canyon rail end","Curb","canyon-runtime-hairpin-shoulder.blend",.94),
     "canyon-mesa": ("canyon",7560,10160,[0,1,2],"Final mesa sweep","Canyon mesa strata","Mesa",
                     "canyon-runtime-mesa-sweep.blend",.94),
     "canyon-runoff": ("canyon",5226,7510,[0],"Hairpin runoff","Canyon stone outlet","Outlet",
@@ -24,6 +24,9 @@ route_id, start, end, layers, group_name, model, label, filename, roughness = pr
 source = """
 import { Matrix4, Scene, Vector3 } from 'three';
 import { classicRoadRoute } from './src/classic-road-routes.ts';
+import { CLASSIC_ROAD_STEP, classicRoadBoundaries } from './src/classic-road-render.ts';
+import { CANYON_LENGTH, CANYON_GAP } from './src/track-profile-road.ts';
+import { raceTrack } from './src/race-tracks.ts';
 import { createClassicTrackScenery } from './src/classic-track-scenery.ts';
 import { createCanyonEscarpment } from './src/canyon-escarpment.ts';
 import { createCanyonRunoff, CANYON_RUNOFF_STEP } from './src/canyon-runoff.ts';
@@ -33,12 +36,18 @@ const scenery=isCliff ? createCanyonEscarpment(scene) : isRunoff ? createCanyonR
 if(isCliff) scenery.update(route,0,'high');
 if(isRunoff) scenery.update(route,+start,new Vector3());
 const temp=new Matrix4(), children=isCliff||isRunoff ? scene.children : scenery.groups[id].children;
+const curbRows=preset==='canyon' ? classicRoadBoundaries(raceTrack('canyon')?.sections ?? []) : null;
 const pieces=JSON.parse(layerList).map(index=>{
   const mesh=children[index], g=mesh.geometry, tint=mesh.material.color.toArray();
   return {index,positions:[...g.attributes.position.array],triangles:[...g.index.array],
     colors:[...g.attributes.color.array].map((x,i)=>x*tint[i%3]),transforms:[]};
 });
 for(let distance=+start;distance<+end;distance+=isCliff ? 75 : isRunoff ? CANYON_RUNOFF_STEP : 60){
+  if(curbRows){
+    const a=curbRows.get(distance)??distance;
+    const b=curbRows.get(distance+CLASSIC_ROAD_STEP)??distance+CLASSIC_ROAD_STEP;
+    if(a<0||b>CANYON_LENGTH||(a<CANYON_GAP.to&&b>CANYON_GAP.from))continue;
+  }
   let slots=[2];
   if(isCliff){
     scenery.update(route,distance,'high');
@@ -69,6 +78,12 @@ scene.unit_settings.system = "METRIC"
 scene["runtime_source"] = "src/canyon-escarpment.ts" if track_id == "canyon-cliffs" else "src/canyon-runoff.ts" if track_id == "canyon-runoff" else "src/classic-track-scenery.ts"
 collection = bpy.data.collections.new(group_name)
 scene.collection.children.link(collection)
+curb_sections = {}
+if track_id == "canyon":
+    for section in ("Approach and bridge banks", "Hairpin furniture", "Final mesa furniture"):
+        group = bpy.data.collections.new(section)
+        collection.children.link(group)
+        curb_sections[section] = group
 A = Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
 material = bpy.data.materials.new(f"{model} · game colours")
 material.use_nodes = True
@@ -93,7 +108,12 @@ for piece in data:
     mesh.materials.append(material)
     for row in piece["transforms"]:
         obj = bpy.data.objects.new(f"{label} · {row['distance']:04d} m · layer {piece['index']}{row['side']}", mesh)
-        collection.objects.link(obj)
+        if curb_sections:
+            station = row["distance"]
+            section = "Approach and bridge banks" if station < 5200 else "Hairpin furniture" if station < 7550 else "Final mesa furniture"
+            curb_sections[section].objects.link(obj)
+        else:
+            collection.objects.link(obj)
         values = row["matrix"]
         obj.matrix_world = A @ Matrix([values[i::4] for i in range(4)]) @ A.inverted()
         obj["race_station_m"] = row["distance"]

@@ -34,6 +34,9 @@ const sceneryOnly = process.env.ATLAS_SCENERY_ONLY === '1';
 const budget = process.env.ATLAS_RENDER_BUDGET === '1';
 const reentry = process.env.ATLAS_RENDER_REENTRY === '1';
 const fixedMetres = parseAtlasFixedMetres(process.env.ATLAS_FIXED_M);
+const fixedCamera = process.env.ATLAS_FIXED_CAMERA ?? 'chase';
+if (!['chase','cockpit'].includes(fixedCamera)) throw Error('ATLAS_FIXED_CAMERA must be chase or cockpit');
+if (fixedCamera==='cockpit' && !fixedMetres.length) throw Error('The cockpit camera requires fixed visual poses');
 if (fixedMetres.length && (driveOnly || spacing || sweepOnly || fullCar || checkGround || maskCar || budget || reentry)) {
   throw Error('Fixed visual poses cannot be combined with a replay, sweep, or budget');
 }
@@ -89,14 +92,14 @@ try {
       if (fixedMetres.length) {
         const poses=[];
         for (const metres of fixedMetres) {
-          const shot=await page.evaluate(args=>window.atlasFixedPose(...args),[id,metres,quality,lane,altitude]);
+          const shot=await page.evaluate(args=>window.atlasFixedPose(...args),[id,metres,quality,lane,altitude,fixedCamera]);
           poses.push(shot);
           if (output) await page.screenshot({path:join(output,id+'-'+metres+'.png')});
-          if (shot.glError || !shot.depth.expected || shot.wheels.hits.length) process.exitCode=1;
+          if (shot.glError || (fixedCamera==='chase' && !shot.depth?.expected) || shot.wheels.wheels!==4 || shot.wheels.hits.length) process.exitCode=1;
           console.log(JSON.stringify(shot));
         }
         if (output) await writeFile(join(output,'fixed-poses.json'),JSON.stringify({
-          id,viewport,quality,lane,altitude,deviceScaleFactor:software ? softwarePixelRatio : 1,poses,errors,
+          id,viewport,quality,lane,altitude,camera:fixedCamera,deviceScaleFactor:software ? softwarePixelRatio : 1,poses,errors,
         },null,2));
         if (errors.length) { console.error(errors);process.exitCode=1; }
         continue;

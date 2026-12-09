@@ -1,4 +1,5 @@
 """Run with Blender after rebuilding the position-accurate design scene."""
+from bisect import bisect_left, bisect_right
 from pathlib import Path
 from runpy import run_path
 
@@ -40,7 +41,28 @@ assert (deck["from_m"], deck["to_m"]) == (5300, 5800)
 assert abs((deck.data.vertices[1].co - deck.data.vertices[0].co).length - 6) < .001
 assert sorted(obj["race_station_m"] for obj in scene.objects if obj.get("atlas_kind") == "station") == [0, 3400, 5200, 7550]
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 637 and len({obj.data for obj in parts}) == 12
+assert len(parts) == 763 and len({obj.data for obj in parts}) == 12
+curbs = [obj for obj in parts if obj.get("source_file") == "canyon-runtime-hairpin-shoulder.blend"]
+assert len(curbs) == 165 and len({obj.data for obj in curbs}) == 1
+assert {obj["race_station_m"] for obj in curbs} == set(range(0,10000,60)) - {3720,3780}
+assert len([obj for obj in curbs if 5200 <= obj["race_station_m"] < 7550]) == 39
+assert "AtlasColor" in curbs[0].data.color_attributes
+assert len(curbs[0].data.vertices) == 120 and len(curbs[0].data.polygons) == 68
+schedule, frames = [], []
+for road in roads:
+    rows = road.data.attributes["RaceStationM"].data
+    for i in range(0,len(rows),2):
+        a,b=[road.matrix_world @ v.co for v in road.data.vertices[i:i+2]]
+        schedule.append(rows[i].value)
+        frames.append(((a+b)/2,(b-a).normalized()))
+for curb in curbs:
+    station = curb["race_station_m"]
+    f = frames[bisect_left(schedule,station-8):bisect_right(schedule,station+9)]
+    assert f
+    for vertex in curb.data.vertices:
+        point = curb.matrix_world @ vertex.co
+        centre,across = min(f,key=lambda item:(point-item[0]).length_squared)
+        assert abs((point-centre).dot(across)) > 11.94, (curb.name, tuple(point))
 bridge, = (part for part in parts if "Deck fascia · runoff patina" in part.vertex_groups)
 piers = [group for group in bridge.vertex_groups if group.name.startswith("Concrete pier · ")]
 assert len(piers) == 4 and len(bridge.vertex_groups) == 5

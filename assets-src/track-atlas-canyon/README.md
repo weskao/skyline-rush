@@ -17,9 +17,9 @@ Blender generates the editable master beside this README and the runtime GLB und
 
 Each node is one opaque vertex-colored primitive. The four nodes share one untextured PBR material. `mesh_tools.py` is also used by the Aurora Pass kit.
 
-## Hairpin guardrail and curb grates
+## All-route guardrail ends and curb grates
 
-`canyon-runtime-hairpin-shoulder.blend` archives the 39 installed hairpin
+`canyon-runtime-hairpin-shoulder.blend` archives 165 race-placed curb units, including the 39 installed hairpin
 modules as linked instances of the exact 68-triangle race geometry. The
 recessed grate is above the concrete; it is not a hole in the drivable road.
 
@@ -83,7 +83,7 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runt
 Open `canyon-route-layout.blend` for a standalone, world-positioned review of
 the 10 km road, 160 m bridge opening, 500 m air-deck footprint, and finish
 buffer. The seven authored scenery archives retain their real game transforms:
-637 placements reuse 12 editable mesh datablocks without external links.
+763 placements reuse 12 editable mesh datablocks without external links.
 Choose **Layout overview** or **Bridge gap inspection** to compare elevations
 and placements. This is not a replacement for the existing runtime GLB,
 procedural terrain, environmental effects, traffic, or collision. The file is

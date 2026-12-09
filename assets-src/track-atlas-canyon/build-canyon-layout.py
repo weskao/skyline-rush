@@ -95,7 +95,7 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
     "archives": [
         ("01 · Entry road cut", "canyon-runtime-entry-cut.blend"),
         ("02 · Broken bridge and ravine", "canyon-runtime-bridge-ravine.blend"),
-        ("03 · Hairpin furniture", "canyon-runtime-hairpin-shoulder.blend"),
+        ("03 · All-route curb furniture", "canyon-runtime-hairpin-shoulder.blend"),
         ("04 · Hairpin drainage", "canyon-runtime-runoff.blend"),
         ("05 · Final mesa strata", "canyon-runtime-mesa-sweep.blend"),
         ("06 · Right-hand finish shelf", "canyon-runtime-finish-shelf.blend"),
