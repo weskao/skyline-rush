@@ -41,18 +41,22 @@ test('returning from Inspect keeps the open selected car visible on Garage Home'
  assert.equal(d.homeStage,false);
 });
 
-test('both cars share exactly two colorful garage door state images',async()=>{
+test('both cars share exactly two compact transparent PNG door state images', async()=>{
  const {readFile,readdir}=await import('node:fs/promises');
  const src=await readFile(new URL('../src/GarageDoorToggle.vue',import.meta.url),'utf8');
  const dir=new URL('../src/assets/garage/doors/',import.meta.url);
- assert.deepEqual((await readdir(dir)).sort(),['door-closed.svg','door-open.svg']);
+ const files=['door-closed.png','door-open.png'];
+ assert.deepEqual((await readdir(dir)).sort(),files);
  assert.doesNotMatch(src,/variant|crimson-gt|roadster/);
- const images=await Promise.all(['door-closed.svg','door-open.svg'].map(async file=>{
+ const images=await Promise.all(files.map(async file=>{
    assert.ok(src.includes(file));
-   const image=await readFile(new URL(file,dir),'utf8');
-   assert.match(image,/viewBox="0 0 40 30"/);
-   assert.ok(new Set(image.match(/#[0-9a-f]{6}\b/gi)).size>=5);
+   const image=await readFile(new URL(file,dir));
+   assert.equal(image.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+   assert.equal(image.subarray(12,16).toString(),'IHDR');
+   assert.deepEqual([image.readUInt32BE(16),image.readUInt32BE(20),image[25]],[128,96,6],
+     'same device-independent framing and an RGBA channel');
+   assert.ok(image.length<24*1024,'the small button should not import the master artwork');
    return image;
  }));
- assert.notEqual(...images,'open has its own silhouette');
+ assert.ok(!images[0].equals(images[1]),'open has its own silhouette');
 });

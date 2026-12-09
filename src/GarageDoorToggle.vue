@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import doorClosed from './assets/garage/doors/door-closed.svg';
-import doorOpen from './assets/garage/doors/door-open.svg';
+import doorClosed from './assets/garage/doors/door-closed.png';
+import doorOpen from './assets/garage/doors/door-open.png';
 
 const props = defineProps<{
   locale: string;
@@ -47,6 +47,7 @@ const copy = computed(() => props.locale === 'zh-TW' ? {
 #garage-screen .garage-door-icon {
   inline-size: 30px;
   block-size: 23px;
+  object-fit: contain;
   flex: none;
 }
 #garage-screen .garage-door-state {

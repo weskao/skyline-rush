@@ -21,7 +21,7 @@
 - 天航 R2 開啟姿勢：[Tesla 發表影片](https://www.youtube.com/watch?v=qt5p-_tE8d0)、[Tesla 側視展示照片](https://cdn.evxl.co/wp-content/uploads/2026/10/tesla-roadster-side-profile-door-up-studio.webp)。設計主管在 [實車展示 10:46](https://www.youtube.com/watch?v=JdkIOhFmbKI&t=646s) 說明蝶翼門，在同段指出頂窗分件。分支內的外觀描線為 `docs/designs/roadster2-reference/photo-matched-exterior/02-nose-side-and-canopy.svg`，無牌尾與輪圈為同目錄的 `01-rear-four-ports-and-wheel.svg`。
 - 夜鋒 GT 是**專案概念車**，不是 Tesla 實車。原圖是 `docs/designs/3d-pipeline/track-profiles/coast/skyline-rush-3d-target-concept-board.jpeg` 左上角四張紅色 GT 組圖；校正用裁圖在 `assets-src/crimson-gt/ref/`，包含 `side.png`、`front_three_quarter.png`、`rear_three_quarter.png`、`rear.png`。原圖沒有精確門內和鉸鏈拆解，GT 門體為可編輯的設計推定。
 - 遊戲的貼面線與陰影來源：`src/roadster-side-details.ts`、`src/crimson-gt-side-details.ts`。車庫實際切分高低畫質原模型的外殼與玻璃，GT 同時切分受門影響的進氣片，保留後方固定進氣口及原有 tan 座艙。關門時同一組切面勾出外側頂窗的閉合縫；門開時線條不橫越開口。
-- 圖示：`src/GarageDoorToggle.vue`。保留原生切換按鈕語意和鍵盤焦點，全車款共用「開門／關門」彩色 SVG（`src/assets/garage/doors/`），車門動作仍依車款區分；飛行展示時不允許操作。
+- 圖示：`src/GarageDoorToggle.vue`。保留原生切換按鈕語意和鍵盤焦點，全車款共用「開門／關門」彩色 GPT 生圖 PNG（`src/assets/garage/doors/`），車門動作仍依車款區分；飛行展示時不允許操作。
 
 ## 重建校對檔
 
