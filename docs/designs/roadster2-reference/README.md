@@ -31,3 +31,7 @@ OEM CAD, not shipped in the bundle, not for runtime use. Spec:
 
 優先使用[實拍來源、道路態重繪與車模實作 prompt](real-prototype/README.md)。
 上一版圖板保留，請勿把推估剖面或宣傳畫面當成原型車量測。
+
+## 工程概念與遊戲呈現
+
+見[貼地抽吸、主動尾翼、冷氣體推進圖板及 Blender 交接](engineering/README.md)。

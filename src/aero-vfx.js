@@ -81,6 +81,7 @@ export function createAeroVFX(scene, vehicle, ground) { // ground: the car's con
       float edge=pow(max(0.,1.-dot(p,p)*.65),3.);float wave=.7+.3*sin(length(p)*25.+time*6.);
       gl_FragColor=vec4(vec3(.08,.55,.8)*skinTint,edge*wave*power*.15);}`,
   }));
+  pressure.name = 'Underbody low-pressure zone';
   pressure.rotation.x = -Math.PI / 2; pressure.position.y = 0.11;
   local.add(pressure);
   function placeAirflow(profile) {
@@ -274,12 +275,16 @@ export function createAeroVFX(scene, vehicle, ground) { // ground: the car's con
       fu.power.value = calm ? reveal * settings.airflowOpacity * 0.15 : Math.max(reveal * settings.airflowOpacity * (1 + strength * 0.35), lightPower * settings.speedLines * 0.65);
       fu.density.value = Math.max(settings.airflowDensity * (0.5 + quality * 0.5), lines * settings.speedLines * (0.5 + quality * 0.5));
       fu.length.value = Math.min(0.85, settings.streamlineLength + car.speed / 600);
-      fu.suction.value = settings.suction / (1 + Math.max(0, vehicle.position.y) * 2);
+      // Race altitude is relative to the road; the render position includes the course elevation.
+      // A showroom pose has no race clearance, so use its actual local display height instead.
+      const clearance = Math.max(0, (preview ? vehicle.position.y : car.altitude) || 0);
+      fu.suction.value = settings.suction * (1 - THREE.MathUtils.smoothstep(clearance, .06, .6));
       fu.turbulence.value = settings.turbulence * (calm ? 0.3 : 1);
       fu.downforce.value = settings.aeroMode === 'downforce' ? 1 : 0;
       flow.visible = reveal > 0.005;
-      pressure.visible = flow.visible && vehicle.position.y < 0.6;
-      pressure.material.uniforms.power.value = reveal * fu.suction.value * (settings.aeroMode === 'downforce' ? 1 : 0.35);
+      const pressurePower = reveal * fu.suction.value * (settings.aeroMode === 'downforce' ? 1 : .35);
+      pressure.visible = flow.visible && pressurePower > .005;
+      pressure.material.uniforms.power.value = pressurePower;
       pressure.material.uniforms.time.value = time;
       const showroom = studioDemo && preview, grounded = car.altitude <= 0;
       nitroTrail.update(time, showroom ? 0.85 : strength * nitroMix, quality, enabled && !calm,
