@@ -1,5 +1,6 @@
 import { Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, type Material } from 'three';
 import { appendCoastalHeadlandAnchors } from './coastal-headland-anchors.ts';
+import { COASTAL_PATH_FROM, COASTAL_PATH_TO, dressCoastalBayPath } from './coastal-bay-path.ts';
 import { coastalHeadlandTints } from './coastal-windward-headland.ts';
 
 /** Add embedded hardware before the two banks are combined into one draw. */
@@ -18,10 +19,14 @@ export function prepareCoastalTerrainBank(vertices:number[],indices:number[],
 
 /** Finite-course rock detail in the paired bank pass, with no texture or extra draw. */
 export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Material>,
-  start: number, end: number, rows: number): Group {
+  start: number, end: number, rows: number, finiteDetails=false): Group {
   const cliff = root.children[0];
-  if (start >= 4700 || end <= 2900 || root.children.length !== 1
-    || !(cliff instanceof Mesh) || !(cliff.material instanceof MeshStandardMaterial)) return root;
+  if(root.children.length!==1 || !(cliff instanceof Mesh) || !(cliff.material instanceof MeshStandardMaterial)) return root;
+  if(finiteDetails&&end>COASTAL_PATH_FROM&&start<COASTAL_PATH_TO){
+    dressCoastalBayPath(cliff,materials,start,end,rows);
+    return root;
+  }
+  if(start>=4700 || end<=2900)return root;
   const vertices=cliff.geometry.getAttribute('position');
   // Optional cliff anchors are appended after both banks, with a zero rock mask.
   if (vertices.count<rows*8 || (vertices.count-rows*8)%24!==0) return root;

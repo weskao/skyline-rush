@@ -24,6 +24,15 @@ banks = [obj for obj in parts if obj.get("source_file") == "coastal-route-banks.
 assert len(banks) == 176
 bank_stations = Counter(int(obj.name.split(" · ")[1].split()[0]) for obj in banks)
 assert bank_stations == Counter({station: 2 for station in range(0, 10560, 120)})
+walkable_banks=[obj for obj in banks if obj.data.uv_layers.get("AtlasCoastalPath")]
+assert len(walkable_banks)==30
+for obj in walkable_banks:
+    assert "seaward" in obj.name
+    layer=obj.data.uv_layers["AtlasCoastalPath"]
+    assert {round(loop.uv.y) for loop in layer.data}=={15,25,48,92}
+    assert min(loop.uv.x for loop in layer.data)==int(obj.name.split(" · ")[1].split()[0])
+    assert any(node.type=="UVMAP" and node.uv_map=="AtlasCoastalPath"
+               for node in obj.data.materials[0].node_tree.nodes)
 assert len(bpy.data.collections["02 · Segmented sea wall"].children) == 24
 index = kdtree.KDTree(len(road.data.vertices) // 2)
 for i in range(0, len(road.data.vertices), 2):

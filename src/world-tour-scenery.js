@@ -394,7 +394,7 @@ export function createSceneryKit() {
       root.add(surface);
     }
     const terrain=packed&&trackId!=='tokyo'?packTourTerrainBanks(root,()=>material('#ffffff',false,true,true)):root;
-    return packed&&trackId==='coastal'&&!low?stylePackedCoastalTerrain(terrain,materials,start,end,strips+1):terrain;
+    return packed&&trackId==='coastal'&&!low?stylePackedCoastalTerrain(terrain,materials,start,end,strips+1,finiteDetails):terrain;
   }
   return { build,place,terrain,material,dispose() {for(const mat of materials.values())mat.dispose();materials.clear();} };
 }

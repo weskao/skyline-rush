@@ -12,7 +12,8 @@ parser.add_argument("--full-route",action="store_true")
 parser.add_argument("--output",type=Path,default=here/"coastal-headland-bay-race.blend")
 args=parser.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else [])
 source="""
-import {createSceneryKit} from './src/world-tour-scenery.js';
+import {createSceneryKit,SCENERY_CHUNK_METRES as CHUNK} from './src/world-tour-scenery.js';
+import {COASTAL_PATH_FROM as FROM,COASTAL_PATH_TO as TO,coastalBayPathSites} from './src/coastal-bay-path.ts';
 const kit=createSceneryKit(), out=[];
 const windows=[['Lighthouse approach',11,14],['Headland',24,39],['Sheltered bay and runout',55,87]];
 if(process.argv[1]==='true')windows.push(['Start embankments',0,10],['Outer headland',15,23],['Seawall approaches',40,54]);
@@ -21,7 +22,9 @@ for(const [sector,start,end] of windows){
     const root=kit.terrain('coastal',chunk,false,true);
     for (const [side,bank] of root.children.entries()){
       const g=bank.geometry, m=bank.material.color.toArray();
-      out.push({sector,chunk,side,positions:[...g.attributes.position.array],
+      const start=chunk*CHUNK,end=start+CHUNK,rows=g.attributes.position.count/4;
+      const path=side===1&&end>FROM&&start<TO ? [...coastalBayPathSites(start,end,rows,[1])] : null;
+      out.push({sector,chunk,side,path,positions:[...g.attributes.position.array],
         colors:[...g.attributes.color.array].map((component,i)=>component*m[i%3]),
         triangles:[...g.index.array]});
       g.dispose();
@@ -43,6 +46,50 @@ shader.inputs['Metallic'].default_value=.035
 palette=material.node_tree.nodes.new('ShaderNodeVertexColor')
 palette.layer_name='AtlasColor'
 material.node_tree.links.new(palette.outputs['Color'],shader.inputs['Base Color'])
+# Preserve the game path coordinates on an editable UV layer. Eevee/Cycles evaluate
+# the same curve and tint; software WebGL alone uses derivative-width AA.
+path_material=material.copy()
+path_material.name='Sheltered bay · footpath over the race bank'
+nodes,links=path_material.node_tree.nodes,path_material.node_tree.links
+base=nodes.get('Principled BSDF')
+vertex=next(node for node in nodes if node.type=='VERTEX_COLOR')
+uv=nodes.new('ShaderNodeUVMap')
+uv.uv_map='AtlasCoastalPath'
+axis=nodes.new('ShaderNodeSeparateXYZ')
+links.new(uv.outputs['UV'],axis.inputs[0])
+def math(op,a,b=0):
+    node=nodes.new('ShaderNodeMath')
+    node.operation=op
+    for i,value in enumerate((a,b)):
+        if isinstance(value,(int,float)): node.inputs[i].default_value=value
+        else: links.new(value,node.inputs[i])
+    return node.outputs[0]
+def ramp(value,low,high):
+    node=nodes.new('ShaderNodeMapRange')
+    node.interpolation_type='SMOOTHSTEP'
+    node.clamp=True
+    for i,v in enumerate((low,high,0,1),1): node.inputs[i].default_value=v
+    links.new(value,node.inputs[0])
+    return node.outputs[0]
+station,lateral=axis.outputs['X'],axis.outputs['Y']
+wind=math('SUBTRACT',station,6730)
+first=math('MULTIPLY',3.4,math('SINE',math('MULTIPLY',wind,.016)))
+second=math('MULTIPLY',1.1,math('SINE',math('ADD',math('MULTIPLY',wind,.036),.7)))
+center=math('ADD',26.7,math('ADD',first,second))
+offset=math('ABSOLUTE',math('SUBTRACT',lateral,center))
+fade=math('MULTIPLY',ramp(station,6730,6840),math('SUBTRACT',1,ramp(station,10150,10280)))
+sand=math('MULTIPLY',fade,math('SUBTRACT',1,ramp(offset,1.07,1.59)))
+tread=math('ADD',.88,math('MULTIPLY',.12,math('SINE',
+    math('ADD',math('MULTIPLY',wind,.066),math('MULTIPLY',lateral,.63)))))
+sand_color=nodes.new('ShaderNodeVectorMath')
+sand_color.operation='SCALE'
+sand_color.inputs['Vector'].default_value=(.226,.188,.123)
+links.new(tread,sand_color.inputs['Scale'])
+mix=nodes.new('ShaderNodeMixRGB')
+links.new(math('MULTIPLY',.71,sand),mix.inputs[0])
+links.new(vertex.outputs['Color'],mix.inputs[1])
+links.new(sand_color.outputs['Vector'],mix.inputs[2])
+links.new(mix.outputs[0],base.inputs['Base Color'])
 collections={}
 vertices=triangles=0
 for bank in banks:
@@ -68,7 +115,16 @@ for bank in banks:
     obj=bpy.data.objects.new(name,mesh)
     collections[key].objects.link(obj)
     obj.location=origin
-    mesh.materials.append(material)
+    if bank['path'] is not None:
+        coords=bank['path']
+        assert len(coords)==len(mesh.vertices)*2
+        layer=mesh.uv_layers.new(name='AtlasCoastalPath')
+        for loop in mesh.loops:
+            i=loop.vertex_index*2
+            layer.data[loop.index].uv=coords[i:i+2]
+        mesh.materials.append(path_material)
+    else:
+        mesh.materials.append(material)
     vertices+=len(pts)
     triangles+=len(faces)
 

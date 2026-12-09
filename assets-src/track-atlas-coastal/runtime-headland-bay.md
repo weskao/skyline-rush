@@ -18,3 +18,12 @@ asphalt and guardrail meshes, physics, or the visual review checklist.
 ### Lighthouse approach
 
 The rebuilt archive also contains eight editable banks around the lighthouse approach. The dry inland bluff eases down only across 1.340–1.700 km; its road shoulder and seaward bank retain their original height. The geometry is the same streamed mesh that the game uses.
+
+
+### Seaward sheltered-bay path
+
+Thirty editable shore mesh chunks carry the same absolute distance and lateral
+coordinate pairs as the game. They use the named `AtlasCoastalPath` UV layer.
+The native material previews the same narrow curve and faded endpoints without
+moving vertices. Screen-space anti-aliasing of the path edge is runtime-only.
+The portable route layout includes the same layer and needs no external links.
