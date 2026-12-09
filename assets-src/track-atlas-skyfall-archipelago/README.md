@@ -38,4 +38,4 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-skyfall-archipela
 blender -b -t 2 --python-exit-code 1 -P assets-src/verify-graph-layout.py -- skyfall-archipelago
 ```
 
-The 84 runtime strata/turf placements share two editable meshes. Turf carries the same linear vertex colours as medium/high Three.js; the layout also retains the three original flight gaps.
+The 84 runtime strata/turf placements share two editable meshes. Turf carries the same linear vertex colours and five short hanging strips as medium/high Three.js; the layout also retains the three original flight gaps.
