@@ -12,7 +12,7 @@ import type { PaintPreset } from './appearance.ts';
 import { createGaragePaintSweep } from './garage-paint-shader.ts';
 import { applyCarReflections } from './car-reflections.ts';
 import { createGtDoorPreview, createRoadsterDoorPreview, createDoorTravelClock } from './roadster-doors.ts';
-import { previewTierInputs } from './garage-preview-tier.ts';
+import { hasExplicitGaragePreviewTier, previewTierInputs } from './garage-preview-tier.ts';
 
 /** Garage/Studio sun (bright) and moon (dim) lighting: a pre-tone-mapping gain on the whole preview. */
 export const GARAGE_LIGHTING = Object.freeze({ bright: 1, dim: 0.6 });
@@ -60,7 +60,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   const flightCenter = flightBounds.getCenter(new THREE.Vector3());
   const flightHalf = flightBounds.getSize(new THREE.Vector3()).multiplyScalar(.53); // 6% roll/hover headroom
   // Studio uses the SAME Aero implementation and shader resources as live racing.
-  const aero = createAeroVFX(scene, car);
+  const aero = createAeroVFX(scene, car, undefined, true);
   const origin = new THREE.Vector3();
   const towardsCamera = new THREE.Vector3();
   // boosting and nitroTime follow the tier control every frame (garage-preview-tier.ts).
@@ -196,7 +196,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     // The preview repeats real ignition/trail behaviour with a small, bounded motion.
     // Move only the emission sample briefly; keep the rendered car perfectly centred.
     car.position.z = reducedMotion ? 0 : Math.sin(time * 2) * 0.65;
-    try { aero.update(previewRace, dt, origin, previewSettings, reducedMotion, null, true); }
+    try { aero.update(previewRace, dt, origin, previewSettings, reducedMotion, null, true, !showroom && hasExplicitGaragePreviewTier()); }
     finally { car.position.z = 0; }
     // Garage orbit views must see the energy ring edge-on and face-on.
     for (const name of ['Ignition shockwave', 'Launch flare echo']) {

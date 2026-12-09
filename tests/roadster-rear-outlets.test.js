@@ -19,7 +19,10 @@ test('Roadster procedural lower diffuser shows four hollow recessed mouths in on
   };
   for (const { position: [x] } of REAR_PORTS) {
     assert.equal(hit(x, .418).length, 0, 'open throat has no front-facing hub or blades');
-    assert.ok(hit(x + .085, .418).length, 'the lip remains visible around each mouth');
+    const lip = hit(x + .03, .418)[0], shoulder = hit(x + .065, .418)[0];
+    assert.ok(lip && shoulder, 'both the lip and the conical shoulder remain visible');
+    assert.ok(lip.point.z > shoulder.point.z + .02, 'lip protrudes beyond shoulder');
+    assert.ok(lip.point.z > 2.427 && lip.point.z < 2.435);
   }
   outlets.geometry.computeBoundingBox();
   assert.ok(outlets.geometry.boundingBox.max.z < 2.455, 'front lip remains behind valance');
@@ -30,6 +33,7 @@ test('Blender Roadster rear trim does not still generate fan blades in the lower
   const source = readFileSync(new URL('../assets-src/roadster2/build/roadster_parts.py', import.meta.url), 'utf8');
   const rear = source.slice(source.indexOf('def rear_parts()'), source.indexOf('def build_car('));
   assert.match(rear, /lower_outlets/);
+  assert.match(source, /lower-outlet-photo-profile\.json/, 'both model paths share the exact visible hardware profile');
   assert.doesNotMatch(rear, /shrouds|blades|range\(5\)/);
   assert.match(source, /lift_fan_%02d_disc/, 'separate flight visuals retained');
 });
@@ -40,7 +44,7 @@ test('both shipping GLBs publish the corrected lower trim and preserve both rear
     const glb = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)));
     const node = name => glb.nodes.find(n => n.name === name);
     for (const name of ['diffuser', 'lamp_pockets']) {
-      assert.equal(node(name)?.extras?.recessedLowerOutlets, true, `${file}: corrected ${name}`);
+      assert.equal(node(name)?.extras?.profiledLowerOutlets, true, `${file}: corrected ${name}`);
     }
     for (let i = 1; i <= 4; i++) {
       assert.ok(node(`nozzle_rear_0${i}`));

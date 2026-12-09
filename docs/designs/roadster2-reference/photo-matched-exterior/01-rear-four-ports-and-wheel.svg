@@ -10,7 +10,12 @@
  <radialGradient id="dish"><stop stop-color="#56646d"/><stop offset=".48" stop-color="#7f8e97"/><stop offset=".88" stop-color="#afbec5"/><stop offset="1" stop-color="#dae3e8"/></radialGradient>
  <g id="port"><circle r="8.5" fill="#0a0d0f" stroke="#ae9c7e" stroke-width="1.5"/><circle r="5.6" fill="#080a0b" stroke="#353a3e"/></g>
  <radialGradient id="outlet"><stop offset=".47" stop-color="#070b0d"/><stop offset=".73" stop-color="#151e24"/><stop offset=".95" stop-color="#445157"/><stop offset="1" stop-color="#242d32"/></radialGradient>
- <g id="duct"><path d="M-27 0h54v28q0 12-11 12h-32q-11 0-11-12Z" fill="#101519" stroke="#454d51" stroke-width="2"/><ellipse cy="18" rx="14.5" ry="13.5" fill="url(#outlet)" stroke="#283138" stroke-width="1.6"/><path d="M-11 14q10-10 21-2" fill="none" stroke="#5a656b" opacity=".66" stroke-width="1.2"/></g>
+ <g id="duct"><path d="M-27 0h54v28q0 12-11 12h-32q-11 0-11-12Z" fill="#0a1015" stroke="#3b464c" stroke-width="2"/>
+  <ellipse cy="27" rx="18" ry="8" fill="#151c22"/>
+  <path d="M-15 26C-14 18-10 12-7 9Q0 5 7 9C10 12 14 18 15 26Q0 34-15 26Z" fill="url(#outlet)" stroke="#27343d"/>
+  <path d="M-13 25Q0 32 13 25M-10.9 20Q-9 14-6.5 12" fill="none" stroke="#66757e" stroke-opacity=".55" stroke-width="1.05"/>
+  <ellipse cy="11" rx="7.2" ry="5.8" fill="#38434d" stroke="#60717e" stroke-width="1.08"/>
+  <ellipse cy="10.6" rx="4.3" ry="3.55" fill="#080d10" stroke="#262f35" stroke-width=".8"/></g>
 </defs>
 <rect width="1110" height="655" fill="#f2f6f8"/>
 <path fill="#15313d" d="M0 0h1110v90H0Z"/>
@@ -51,8 +56,8 @@
  <path fill="none" d="M75 494h91l53-138"/><path fill="none" d="M556 501h-46l-82-182"/><path fill="none" d="M733 503h45l61-80"/>
 </g>
 <g font-family="DejaVu Sans,sans-serif" fill="#284955" font-size="14">
- <text x="54" y="524">4 recessed lower openings</text><text x="470" y="524">4 fixed metal lips</text><text x="699" y="532">6 primary blades; dished silver face and recessed cap</text>
+ <text x="54" y="524">4 distinct lower nozzle tips</text><text x="470" y="524">4 fixed metal lips</text><text x="699" y="532">6 primary blades; dished silver face and recessed cap</text>
  <text x="35" y="602" font-weight="700">PHOTO TRACE · GAME VERSION OMITS THE PLATE</text>
- <text x="35" y="626">Photo-based exterior shapes. Recessed lower mouths shown as modeled for the game; internal function unverified.</text>
+ <text x="35" y="626">Photo-based exterior shapes. Shaped lower nozzle tips shown as modeled for the game; internal function unverified.</text>
 </g>
 </svg>

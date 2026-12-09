@@ -145,6 +145,6 @@ if __name__ == "__main__":
         bpy.ops.export_scene.gltf(filepath=str(overlay), export_format="GLB")
         lamps, extra = read_glb(overlay)
         for node in lamps["nodes"]:
-            node.setdefault("extras", {}).update(photoLighting=True, recessedLowerOutlets=True)
+            node.setdefault("extras", {}).update(photoLighting=True, recessedLowerOutlets=True, profiledLowerOutlets=True)
         for name in ("roadster2.glb", "roadster2-low.glb"):
-            append_trim(directory / name, lamps, extra, replace_family="lower-outlets", already="recessedLowerOutlets")
+            append_trim(directory / name, lamps, extra, replace_family="lower-outlets", already="profiledLowerOutlets")

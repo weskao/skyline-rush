@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { REAR_PORTS } from './aero-vfx.js';
+import lowerOutletProfile from '../assets-src/roadster2/lower-outlet-photo-profile.json' with { type: 'json' };
 
 // Shared cross-car surfaces sculpt the nose and layered tail of photos 01/05/06 without
 // touching the collision hull or the NITRO emitter's four immutable anchors.
@@ -126,7 +127,9 @@ function perforatedRear(width, low, high, radius, frontZ, curvature, tunnels) {
     outline.holes.push(hole);
   }
   if (tunnels) outline.holes.push(...REAR_PORTS.map(port => tunnelMouth(port.position[0])));
-  const geometry = new THREE.ShapeGeometry(outline,16);
+  // Keep the large lower cover contours lightweight; the separate bronze hardware still
+  // retains its original round meshes and the smaller box keeps the 8k fallback budget.
+  const geometry = new THREE.ShapeGeometry(outline,tunnels ? 11 : 16);
   const points = geometry.getAttribute('position');
   for (let i=0; i<points.count; i++) {
     const edge = points.getX(i)/width;
@@ -137,21 +140,24 @@ function perforatedRear(width, low, high, radius, frontZ, curvature, tunnels) {
 }
 const lowerValance = perforatedRear(1.04,.30,.735,.076,2.455,.045,true);
 const portBank = perforatedRear(.80,.565,.722,.076,2.478,.03);
-// Four hollow game exhaust mouths sit inside the diffuser cavities, separate from the
-// upper animated ports. The dark tunnel back is visible through each tapered throat.
+// The four lower game outlets are solid-looking graphite stubs with an open throat,
+// not perforations in one flat plate. They are separate from the upper bronze row.
 const lowerOutlets = (() => {
-  const vertices = [], indices = [], segments = 10;
-  for (const { position: [cx] } of REAR_PORTS) {
+  const { segments, rings } = lowerOutletProfile;
+  const vertices = [], indices = [];
+  for (const [cx, cy, cz] of lowerOutletProfile.procedural.centers) {
     const base = vertices.length / 3;
-    for (const [rx, ry, depth] of [[.104,.079,2.425], [.067,.050,2.394]]) {
+    for (const [rx, ry, dz] of rings) {
       for (let i = 0; i < segments; i++) {
         const a = i * 2 * Math.PI / segments;
-        vertices.push(cx + rx * Math.cos(a), .418 + ry * Math.sin(a), depth);
+        vertices.push(cx + rx * Math.cos(a), cy + ry * Math.sin(a), cz + dz);
       }
     }
-    for (let i = 0; i < segments; i++) {
-      const a = base+i, b = base+(i+1)%segments, c = a+segments, d = b+segments;
-      indices.push(a,b,c,b,d,c);
+    for (let r = 0; r < rings.length-1; r++) {
+      for (let i = 0; i < segments; i++) {
+        const a = base+r*segments+i, b = base+r*segments+(i+1)%segments, c = a+segments, d = b+segments;
+        indices.push(a,b,c,b,d,c);
+      }
     }
   }
   return indexed(vertices, indices);

@@ -139,6 +139,12 @@ def plate_free_tail_panels():
     return merge(bar, pod)
 
 
+def _lower_outlet_profile():
+    import json
+    from pathlib import Path
+    return json.loads((Path(__file__).resolve().parents[1] / "lower-outlet-photo-profile.json").read_text())
+
+
 def rear_parts():
     """Photos 01/02/04/06/13, top to bottom on the tail face:
     stowed wing blade = full-width ducktail (built with the wing) | recessed black light band, one thin red bar |
@@ -156,16 +162,17 @@ def rear_parts():
     back = _xy_prism([(-hx, y1), (hx, y1), (hx, y0), (-hx, y0)], zb - .01, zb + .004)
     cap = [(.86, .725), (.97, .862), (1.04, .86), (1.05, .65), (1.03, .40), (.95, .30), (.86, .30)]
     caps = merge(*[_xy_prism([(s * x, y) for x, y in (cap if s > 0 else cap[::-1])], ZR - .002, ZR + .004) for s in (-1, 1)])
-    # Hollow cosmetic outlet in each lower cell; the separate back wall darkens the throat.
-    # This is not the upper animated rear port row or the underbody lift rig.
+    # Model-only detail: broad graphite shoulders ending in four small open dark lips.
+    # The upper bronze trim and the separate lift rig retain their original meshes.
+    profile = _lower_outlet_profile()
+    n, rings = profile["segments"], profile["rings"]
     lower_outlets = []
-    for x in (-.645, -.215, .215, .645):
-        n = 10
-        rings = [(x + rx * math.cos(2 * math.pi * k / n), .36 + ry * math.sin(2 * math.pi * k / n), z)
-                 for rx, ry, z in ((.135, .101, zb + .105), (.086, .064, zb + .022))
-                 for k in range(n)]
-        faces = [(k, (k + 1) % n, (k + 1) % n + n, k + n) for k in range(n)]
-        lower_outlets.append((rings, faces))
+    for x, y, z in profile["authored"]["centers"]:
+        verts = [(x + rx * math.cos(2 * math.pi * k / n), y + ry * math.sin(2 * math.pi * k / n), z + (profile["authored"]["baseOffset"] if r == 0 else dz))
+                 for r, (rx, ry, dz) in enumerate(rings) for k in range(n)]
+        faces = [(r*n+k, r*n+(k+1)%n, (r+1)*n+(k+1)%n, (r+1)*n+k)
+                 for r in range(len(rings)-1) for k in range(n)]
+        lower_outlets.append((verts, faces))
     paint = plate_free_tail_panels()
     carbon = merge(shelf, port_bar, *webs, floor, caps, *lower_outlets)
     trim = merge(band, back)
