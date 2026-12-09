@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createAuroraGallery } from './aurora-gallery.ts';
 import { putInstance } from './geometry.ts';
 import type { ClassicRoad } from './classic-road-routes.ts';
 import { profileLength } from './track-profile-road.ts';
@@ -38,10 +39,12 @@ export function createAuroraShelfGeometry() {
 
 /** Replaces the generic cone cliff batch for the finite Aurora route. */
 export function createAuroraEscarpment(scene: THREE.Scene) {
+  const gallery=createAuroraGallery(scene);
   let mesh: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
   let lastRoute: ClassicRoad | undefined, lastBay = NaN, lastCount = 0;
   return {
     update(route: ClassicRoad, distance: number, quality: VfxQuality): void {
+      gallery.update(route,distance);
       if (!route.elevation) return;
       if (!mesh) {
         mesh = new THREE.InstancedMesh(createAuroraShelfGeometry(),
@@ -70,8 +73,9 @@ export function createAuroraEscarpment(scene: THREE.Scene) {
       }
       mesh.instanceMatrix.needsUpdate = true;
     },
-    hide(): void { if (mesh) mesh.visible = false; },
+    hide(): void { gallery.hide(); if (mesh) mesh.visible = false; },
     dispose(): void {
+      gallery.dispose();
       if (!mesh) return;
       mesh.removeFromParent();
       mesh.geometry.dispose();

@@ -31,7 +31,7 @@ export function createCosmicHyperdriveMaterial():THREE.MeshStandardMaterial {
 /** One opaque section batch: a true swept shell at the streaming boundaries, plus repeatable ribs. */
 export function createCosmicHyperdriveShell(from:number,to:number,sectionFrom:number,sectionTo:number,
   material:THREE.MeshStandardMaterial):THREE.Mesh {
-  const xyz:number[]=[], rgb:number[]=[], indices:number[]=[];
+  const xyz:number[]=[], rgb:number[]=[], indices:number[]=[], primaryRibs:number[][]=[];
   type Frame=ReturnType<typeof trackFrame>;
   const point=(f:Frame,x:number,y:number,z:number,color:THREE.Color)=>{
     const at=xyz.length/3;
@@ -66,6 +66,7 @@ export function createCosmicHyperdriveShell(from:number,to:number,sectionFrom:nu
   const coords=BOX.attributes.position, topology=BOX.index!;
   function rib(s:number) {
     const f=trackFrame('cosmic',s,true);
+    if(s!==sectionFrom&&s!==sectionTo)primaryRibs.push([f.point.x,f.point.y,f.point.z]);
     const add=(x:number,y:number,z:number,w:number,h:number,d:number,ink:THREE.Color)=>{
       const start=xyz.length/3;
       for(let i=0;i<coords.count;i++)point(f,x+coords.getX(i)*w,y+coords.getY(i)*h,z+coords.getZ(i)*d,ink);
@@ -88,6 +89,7 @@ export function createCosmicHyperdriveShell(from:number,to:number,sectionFrom:nu
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
   geometry.setIndex(indices);
+  geometry.userData.primaryRibs=primaryRibs;
   geometry.computeVertexNormals();
   const mesh=new THREE.Mesh(geometry,material);
   mesh.name='Cosmic curved hyperdrive shell';
