@@ -5,7 +5,7 @@ export const canyonRockDetail = (quality: VfxQuality) => quality === 'high' ? 1 
 
 /** Baked palette remains visible on Low. Instanced positions exclude the moving render origin. */
 export function applyCanyonRockPatina(material: MeshStandardMaterial, strength: {value:number}) {
-  material.customProgramCacheKey = () => 'canyon-sandstone-patina-v1';
+  material.customProgramCacheKey = () => 'canyon-sandstone-patina-v3';
   material.onBeforeCompile = shader => {
     shader.uniforms.atlasSandstoneDetail = strength;
     shader.vertexShader = shader.vertexShader
@@ -21,17 +21,26 @@ export function applyCanyonRockPatina(material: MeshStandardMaterial, strength: 
       .replace('#include <color_fragment>', `#include <color_fragment>
         if (atlasSandstoneDetail > 0.) {
           vec3 p = vCanyonStone;
-          float phase = p.y * 2.1 + .048 * p.z + sin(p.x * .21 + p.z * .19) + .61 * sin(p.x * .39 - p.z * .44);
-          float fracture = p.x * .79 + p.z * .68 + 1.26 * sin(p.y * .23 + p.z * .36);
+          float phase = p.y*1.89 + p.z*.036 + 1.14*sin(p.x*.21+p.z*.15);
+          float vertical = p.x*.24 + p.z*.19 + .27*sin(p.y*.27+p.x*.075-p.z*.031);
           float layers = sin(phase);
-          float thin = smoothstep(.62, .94, -layers);
-          float breaks = smoothstep(.02, .72, sin(p.y * .37 + p.x * .34 - p.z * .17));
-          float cracks = breaks * smoothstep(.84, .99, sin(fracture));
-          // Thin mineral bands and vertical erosion, softened before pixels start to shimmer.
-          float readable = 1. - smoothstep(.38, 2.9, max(fwidth(phase), fwidth(fracture)));
-          float shade = atlasSandstoneDetail * readable;
-          diffuseColor.rgb *= 1. + shade * (.14 * layers - .30 * thin - .17 * cracks);
-          diffuseColor.rgb += shade * max(0., layers) * vec3(.054, .023, .008);
+          float thin = smoothstep(.62,.94,-layers);
+          float verticalAA = fwidth(vertical);
+          float canyonJointSeed = fract(sin(floor(vertical+.5)*12.9898)*43758.5453);
+          float seamWidth = .039 + .034*canyonJointSeed;
+          float exposure = smoothstep(-.58,.38,sin(p.y*(.19+.17*canyonJointSeed)
+            + p.z*.047 + canyonJointSeed*6.283));
+          float canyonVerticalJoint = (1.-smoothstep(.018,seamWidth+min(.076,verticalAA),
+            abs(fract(vertical+.5)-.5))) * exposure * canyonJointSeed;
+          float specklePhase = dot(p,vec3(2.86,.93,-2.11));
+          float canyonStoneGrit = sin(specklePhase)*sin(dot(p,vec3(.88,2.35,1.51)));
+          float gritFade = 1.-smoothstep(.29,1.8,fwidth(specklePhase));
+          // Fade the smallest detail ahead of the broader mineral seams.
+          float readability = 1.-smoothstep(.45,2.7,max(fwidth(phase),verticalAA));
+          float shade = atlasSandstoneDetail * readability;
+          diffuseColor.rgb *= 1. + shade*(.105*layers-.27*thin-.39*canyonVerticalJoint
+            + .14*canyonStoneGrit*gritFade);
+          diffuseColor.rgb += shade*max(0.,layers)*vec3(.036,.013,.003);
         }`);
   };
 }
