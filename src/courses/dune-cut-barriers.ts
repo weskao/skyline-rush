@@ -4,7 +4,7 @@ type Vec3 = readonly [number,number,number];
 type Frame = { readonly point:Vec3; readonly right:Vec3; readonly up:Vec3 };
 const SPACING = 19, HALF = 8.8, FIRST = 16;
 const SAND = new Color(0xb77b49), CONCRETE = new Color(0x87715e), TOP = new Color(0xac8e73);
-const CHARCOAL = new Color(0x302b22), AMBER = new Color(0xf3ae3f);
+const AMBER = new Color(0xf3ae3f);
 export const isDuneCutBarrier = (edge:string) => edge === 'rock-gate-descent' || edge === 'canyon-approach';
 
 /** Draws the segmented toe walls and amber markers in the existing opaque shoulder batch. */
@@ -49,22 +49,19 @@ export function duneCutBarriers(
       }
       quad(root,root+1,root+2,root+3);
       quad(root+8,root+9,root+10,root+11);
-      // Stripe endpoints follow the sloped inner face, offset from it to prevent coplanar flicker.
-      const tag = (offset:number,color:Color, broad:boolean) => {
-        const bottom=.31, top=.79;
-        const base=4.06+(bottom+.36)*(.32/1.4)-.036;
-        const cap=4.06+(top+.36)*(.32/1.4)-.036;
-        const size=broad ? 1.04 : .42;
-        const front=lineFrame(offset), back=lineFrame(offset+size);
-        const lower0=append(front,base,bottom,color), lower1=append(back,base,bottom,color);
-        const advance=broad ? .35 : 0;
-        const upper1=append(advance?lineFrame(offset+size+advance):back,cap,top,color);
-        const upper0=append(advance?lineFrame(offset+advance):front,cap,top,color);
-        quad(lower0,lower1,upper1,upper0);
+      // Paint the two arms and reflector using the same three quad slots as
+      // the original stripes. Follow the sloped face with a small depth offset.
+      const tag = (corners:readonly (readonly [number,number])[]) => {
+        const first=positions.length/3;
+        for(const [along,y] of corners) {
+          const x=4.06+(y+.36)*(.32/1.4)-.036;
+          append(lineFrame(along),x,y,AMBER);
+        }
+        quad(first,first+1,first+2,first+3);
       };
-      tag(-3.1,CHARCOAL,true);
-      tag(-1.7,AMBER,true);
-      tag(2.6,AMBER,false);
+      tag([[-3.18,.30],[-2.48,.30],[-1.27,.56],[-1.97,.56]]);
+      tag([[-1.97,.56],[-1.27,.56],[-2.48,.82],[-3.18,.82]]);
+      tag([[2.6,.31],[3.02,.31],[3.02,.79],[2.6,.79]]);
     }
   }
   return { colors, barrierVertexBase };
