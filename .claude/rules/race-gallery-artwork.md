@@ -21,6 +21,7 @@ paths:
   keyboard-focused states. Art is decorative; an image failure or forced colors must leave
   the label, a text or high-contrast fallback, and action available. Use 44px or larger touch targets.
 - Give featured mode titles enough line height for the loaded font. Check the text range against the icon and tile on desktop, including when a title wraps.
+  Check the full title band at both 1440 × 900 and 1920 × 1080. Use the grid gap to clear the icon without expanding the space between wrapped lines.
 - Keep the chooser's Back and Done in a solid, distinctly outlined header
   that remains usable while its choices scroll. Apply chamfered edges to the
   decorative bevel and face only, and keep the underlying native button paint
