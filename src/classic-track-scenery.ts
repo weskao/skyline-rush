@@ -44,14 +44,18 @@ const THEMES: Record<Theme, { body: string; trim: string; accent: string; detail
 // Layer boundaries share footprints, but not normals or color; narrow oxide seams
 // read on the road-facing facets without floating plates or extra material passes.
 function sandstoneGeometry(): THREE.BufferGeometry {
-  const profile = [[0, 1], [.23, .85], [.27, .87], [.56, .71], [.61, .74], [1, .45]];
+  const profile = [[0, 1], [.23, .92], [.27, .88], [.56, .81], [.61, .84], [1, .68]];
   const strata = ['#995434', '#653525', '#ad6746', '#7b402b', '#c07b52'];
   const ring = [[-.53,-.28], [-.31,-.5], [.49,-.32], [.45,.47], [-.49,.39]];
   const vertices: number[] = [], colors: number[] = [], indices: number[] = [];
   const point = (level: number, i: number): number[] => {
     const [height, width] = profile[level];
     const [x, z] = ring[i % ring.length];
-    return [x * width + height * .066, height - .5, z * width + height * .03];
+    // Weathered corners drift independently up the slab. Keep the foot and
+    // summit elevations intact so the three instanced bands stay seated.
+    const drift = .03 * height * Math.sin(i * 1.94 + level * .71);
+    const seam = .075 * height * (1 - height) * Math.sin(i * 1.63 + level * .44);
+    return [x * width + height * .066 + drift, height - .5 + seam, z * width + height * .03 - drift * .6];
   };
   const add = (color: string, ...points: number[][]): number => {
     const first = vertices.length / 3;
