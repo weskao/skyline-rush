@@ -17,6 +17,8 @@
 - [x] The Coast rain test's whole-frame draw count changed with unrelated scene work. Traced 27 real traffic submissions in the failing frame and updated the spec to check 21 main-view and six mirror-view traffic draws separately at both car counts, with zero for an empty road.
 - [x] The 1440 × 900 Race Mode gallery label bounds overlapped the icon by 3 px after the web font loaded. Increased the desktop featured-title line height and kept the icon and card positions. The original desktop and phone gallery checks passed twice each on the rebuilt production bundle. Reviewed the desktop capture and multiline title.
 - [x] Both phone viewports reproduced failures when the Garage specs read lazy drift artwork before it loaded. The specs now bring the actual card art into view and wait for its 288 px width before checking the artwork or trial flow. All seven Chrome checks passed on the trial build across desktop and both phone orientations.
+- [x] Compact Daily route captions clipped at 568 × 320 in English and Traditional Chinese. Increased the compact caption line height. Chrome passed the six Home layouts in both languages and the two short landscape briefing flows on the locked production build. Reviewed the real Home briefing capture.
+- [x] The HUD gallery alpha test reproduced a decode error when a lazy tile was still loading. It now waits for the image load before decoding and sampling the original pixels. All five Chrome cases passed, including the 18-tile checks in portrait, landscape, and desktop.
 - [ ] Full `make verify`, real-game visual review, and GitHub `quality-gate` for the resulting `develop` commit.
 
 # 東京夜行 — Tokyo Afterdark 3D course
