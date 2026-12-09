@@ -67,8 +67,13 @@ export function createAuroraEscarpment(scene: THREE.Scene) {
         const bay = sector + i, s = bay*BAY;
         const side = s < LAKE_END || bay % 4 < 2 ? -1 : 1;
         const seed = Math.abs(bay*17);
-        const [rx,rz] = route.point(s, side*(38 + seed%8));
-        putInstance(mesh,i,rx,route.elevation(s)-3.1,rz,9 + seed%6,12 + seed%14,35 + seed%7,
+        const blend=THREE.MathUtils.smoothstep(s,5900,6320), ridge=bay%7<3;
+        const near=38 + seed%8, offset=THREE.MathUtils.lerp(near,ridge?78+seed%17:near,blend);
+        const span=THREE.MathUtils.lerp(9+seed%6,ridge?15+seed%5:9+seed%6,blend);
+        const rise=THREE.MathUtils.lerp(12+seed%14,ridge?29+seed%11:8+seed%7,blend);
+        const depth=THREE.MathUtils.lerp(35+seed%7,ridge?43+seed%7:35+seed%7,blend);
+        const [rx,rz] = route.point(s,side*offset);
+        putInstance(mesh,i,rx,route.elevation(s)-3.1,rz,span,rise,depth,
           -route.heading(s)+(side>0?Math.PI:0));
       }
       mesh.instanceMatrix.needsUpdate = true;

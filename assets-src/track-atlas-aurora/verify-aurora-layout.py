@@ -54,5 +54,14 @@ for shelf in shelves:
     mid = road.matrix_world @ ((a.co + b.co) / 2)
     outward = b.co - a.co
     assert (shelf.location - mid).dot(outward.normalized()) < -37.5
+late = [obj for obj in shelves if obj["race_station_m"] >= 6360]
+high = [obj for obj in late if obj.scale.z > 28]
+assert len(high) >= 18 and any(obj.scale.z < 12 for obj in late)
+for shelf in high:
+    m = shelf["race_station_m"]
+    ix = next(i for i, value in enumerate(road.data.attributes["RaceStationM"].data) if value.value == m)
+    a, b = road.data.vertices[ix:ix + 2]
+    mid = road.matrix_world @ ((a.co + b.co) / 2)
+    assert abs((shelf.location - mid).dot((b.co-a.co).normalized())) > 65
 assert not bpy.data.libraries
 print("324 Aurora scenery placements, 26 editable meshes, lake sightline and air deck verified")
