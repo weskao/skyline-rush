@@ -3,6 +3,7 @@ import { buildPooledCoastalSeaWall } from './coastal-seawall.ts';
 import { prepareCoastalTerrainBank, stylePackedCoastalTerrain } from './coastal-cliff-relief.ts';
 import { atlasCorridor, boulevardPalm, boulevardTree } from './world-tour-boulevard.js';
 import { isTaipeiMarketSlot, taipeiMarketStall } from './taipei-market-stall.ts';
+import { createWorldTourPropMaterials } from './world-tour-prop-materials.js';
 import * as THREE from 'three';
 import { RACE_TRACKS, ROAD_LIMIT } from './game.js';
 import { clashDepth, TOKYO_CLASH_TOLERANCE } from './tokyo-clash.ts';
@@ -150,14 +151,8 @@ const GEO = {
   torus:new THREE.TorusGeometry(1,.13,5,24),
 };
 export function createSceneryKit() {
-  const materials = new Map(), tempMatrix = new THREE.Matrix4();
-  function material(hex, glow = false, vertexColors = false, doubleSide = false) {
-    const key = hex + (glow ? '-edge' : vertexColors ? '-vertex-colors' : '') + (doubleSide ? '-double' : '');
-    if (!materials.has(key)) materials.set(key, glow
-      ? new THREE.MeshBasicMaterial({color:hex,toneMapped:true})
-      : new THREE.MeshStandardMaterial({color:hex,roughness:.89,metalness:.035,flatShading:true,vertexColors,side:doubleSide?THREE.DoubleSide:THREE.FrontSide}));
-    return materials.get(key);
-  }
+  const {materials,material,dispose}=createWorldTourPropMaterials();
+  const tempMatrix = new THREE.Matrix4();
   const add=(g,geo,color,x,y,z,w,h,d,glow=false)=>{
     const mesh=new THREE.Mesh(GEO[geo],material(color,glow));
     mesh.position.set(x,y,z);mesh.scale.set(w,h,d);g.add(mesh);return mesh;
@@ -396,5 +391,5 @@ export function createSceneryKit() {
     const terrain=packed&&trackId!=='tokyo'?packTourTerrainBanks(root,()=>material('#ffffff',false,true,true)):root;
     return packed&&trackId==='coastal'&&!low?stylePackedCoastalTerrain(terrain,materials,start,end,strips+1,finiteDetails):terrain;
   }
-  return { build,place,terrain,material,dispose() {for(const mat of materials.values())mat.dispose();materials.clear();} };
+  return { build,place,terrain,material,dispose };
 }

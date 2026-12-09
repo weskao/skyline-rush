@@ -153,12 +153,18 @@ export function createTaipeiRiverbank(parent:THREE.Group,shaderParent:THREE.Grou
     parent.add(object);
     return object;
   }
+  function dispose():void {
+    clearWarmup();
+    if(mesh){mesh.visible=false;mesh.removeFromParent();mesh.geometry.dispose();mesh=undefined;}
+    material?.dispose();material=undefined;
+    ranges=[];
+  }
   return {
     update(track:string,s:number,quality:string,time:number,reducedMotion:boolean,endless:boolean):void {
-      const visible=track==='taipei'&&!endless&&s>FROM-1100&&s<TO+560;
-      if(!visible){
+      if(track!=='taipei'||endless){dispose();return;}
+      if(!(s>FROM-1100&&s<TO+560)){
         if(mesh)mesh.visible=false;
-        if(track==='taipei'&&!endless)prepare();else clearWarmup();
+        prepare();
         return;
       }
       const active=mesh??=make();
@@ -171,10 +177,6 @@ export function createTaipeiRiverbank(parent:THREE.Group,shaderParent:THREE.Grou
       clock.value=reducedMotion||low?0:time;
       shimmer.value=low?.42:1;
     },
-    dispose():void {
-      clearWarmup();
-      if(mesh){mesh.removeFromParent();mesh.geometry.dispose();mesh=undefined;}
-      material?.dispose();material=undefined;
-    },
+    dispose,
   };
 }

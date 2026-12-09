@@ -109,3 +109,26 @@ test('Taipei opposite-bank embankment meets the water and sits behind an opaque 
   assert.ok(geometry.index.count<12000);
  }finally{geometry.dispose();}
 });
+
+test('Taipei releases river geometry and material on map exit but reuses them while moving within the route',()=>{
+ const parent=new Group(), shaderParent=new Group(), river=createTaipeiRiverbank(parent,shaderParent);
+ try{
+  river.update('taipei',7900,'high',0,false,false);
+  const first=parent.getObjectByName(TAIPEI_RIVER_NAME);
+  let geometry=0,material=0;
+  first.geometry.addEventListener('dispose',()=>geometry++);
+  first.material.addEventListener('dispose',()=>material++);
+  river.update('taipei',5400,'high',1,false,false);
+  river.update('taipei',9050,'high',2,false,false);
+  assert.strictEqual(parent.getObjectByName(TAIPEI_RIVER_NAME),first);
+  assert.equal(geometry+material,0);
+  river.update('cosmic',4000,'high',2,false,false);
+  assert.equal(parent.children.length,0);
+  assert.deepEqual([geometry,material],[1,1]);
+  river.update('taipei',100,'high',3,false,false);
+  assert.equal(shaderParent.children.length,1);
+  river.update('taipei',7900,'high',4,false,false);
+  assert.notEqual(parent.getObjectByName(TAIPEI_RIVER_NAME),first);
+  assert.equal(shaderParent.children.length,0);
+ } finally{river.dispose();}
+});
