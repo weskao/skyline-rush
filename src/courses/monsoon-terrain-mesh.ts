@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { dressMonsoonGorge } from './monsoon-gorge.ts';
 import { dressMonsoonEntry } from './monsoon-entry-dressing.ts';
 import { appendMonsoonEntryPortals } from './monsoon-entry-portals.ts';
-import { dressMonsoonRidge } from './monsoon-ridge-dressing.ts';
+import { dressMonsoonRidge, hasMonsoonRidgeMortar } from './monsoon-ridge-dressing.ts';
 import { appendMonsoonVergeDrain } from './monsoon-verge-drain.ts';
 import { appendMonsoonSkybridgeOutcrops } from './monsoon-skybridge-outcrops.ts';
 import { monsoonTerrainOffset, sampleMonsoonRoute } from './monsoon-ruins.ts';
@@ -33,7 +33,8 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
   dressMonsoonEntry(from, to, side, positions, colors, indices);
   const portals=appendMonsoonEntryPortals(from,to,side,positions,colors,indices);
   if(portals.length)geometry.userData.monsoonPortalSurfaces=portals;
-  dressMonsoonRidge(from, to, side, positions, colors, indices);
+  const mortar = hasMonsoonRidgeMortar(from,to) ? [] as number[] : undefined;
+  dressMonsoonRidge(from, to, side, positions, colors, indices, mortar);
   dressMonsoonGorge(from, to, side, positions, colors, indices);
   const skybridgeOutcrops=appendMonsoonSkybridgeOutcrops(from,to,side,positions,colors,indices);
   if(skybridgeOutcrops)geometry.userData.skybridgeOutcrops=skybridgeOutcrops;
@@ -44,6 +45,11 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
   }
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  if (mortar) {
+    const packed = new Uint16Array(positions.length/3*2);
+    packed.set(mortar); // non-wall vertices remain zero
+    geometry.setAttribute('monsoonRidgeMortar', new THREE.Uint16BufferAttribute(packed, 2, true));
+  }
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   const mesh = new THREE.Mesh(geometry, material);

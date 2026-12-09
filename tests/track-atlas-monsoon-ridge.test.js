@@ -83,3 +83,34 @@ test('ridge blocks leave every sampled lane clear through the last 3.3 km',()=>{
   }
   assert.equal(checked,4145);
 });
+
+
+test('final Monsoon ridge masonry finish is tagged only on the existing stone blocks and keeps metric phase at a stream split',()=>{
+  const from=12250,cut=12276,to=12300;
+  const chunk=createMonsoonRuinsChunk({from,to,quality:'medium'});
+  const a=createMonsoonRuinsChunk({from,to:cut,quality:'high'});
+  const b=createMonsoonRuinsChunk({from:cut,to,quality:'high'});
+  const early=createMonsoonRuinsChunk({from:9460,to:9500,quality:'high'});
+  const written=c=>banks(c)[0].geometry.getAttribute('monsoonRidgeMortar');
+  try{
+    const full=written(chunk),left=written(a),right=written(b);
+    assert.ok(full?.normalized && full.array instanceof Uint16Array);
+    assert.equal(full.count,banks(chunk)[0].geometry.attributes.position.count);
+    for(let i=0;i<base(from,to);i++)assert.equal(full.getX(i),0,'generic soil gets no mortar');
+    assert.ok(full.getX(base(from,to))>=.5);
+    assert.ok(banks(chunk)[1].geometry.attributes.monsoonRidgeMortar.array.every(v=>v===0),'opposite bank gets no mortar');
+    for(let i=0;i<4;i++){
+      assert.equal(left.getX(left.count-4+i),right.getX(base(cut,to)+i));
+      assert.equal(left.getY(left.count-4+i),right.getY(base(cut,to)+i));
+    }
+    assert.equal(written(early),undefined);
+    const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',
+      fragmentShader:'#include <common>\n#include <color_fragment>'};
+    banks(chunk)[0].material.onBeforeCompile(shader);
+    assert.match(shader.fragmentShader,/monsoonRidgeMortarLine/);
+    chunk.update(0,true,'high');
+    assert.equal(shader.uniforms.monsoonGroundMix.value,1);
+    chunk.update(0,true,'low');
+    assert.equal(shader.uniforms.monsoonGroundMix.value,0);
+  }finally{[chunk,a,b,early].forEach(c=>c.dispose());}
+});
