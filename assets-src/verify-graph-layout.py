@@ -8,7 +8,7 @@ track = sys.argv[sys.argv.index("--")+1]
 here = Path(__file__).resolve().parent
 length, roads, alternates, objects, meshes, gaps = {
     "dune-tempest": (13949, 12, 2, 386, 330, {"canyon-air-crossing": (60, 994.9073)}),
-    "skyfall-archipelago": (16462, 8, 0, 558, 376, {"a-air": (276.0432, 793.6242),
+    "skyfall-archipelago": (16462, 8, 0, 691, 439, {"a-air": (276.0432, 793.6242),
               "b-air": (156.2394, 555.5177), "c-air": (296.9673, 915.6493)}),
 }[track]
 bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))
@@ -50,6 +50,10 @@ if track == "dune-tempest":
                and len(obj.data.polygons) == 1152 and obj.data.color_attributes.get("AtlasColor")
                for obj in basin)
 if track == "skyfall-archipelago":
+    surface = [obj for obj in placements if obj.get("source_file") == "skyfall-runtime-pavement.blend"]
+    assert len(surface) == 133 and len({o.data for o in surface}) == 63
+    assert sum(o["runtime_kind"] == "road" for o in surface) == 50
+    assert all(o.hide_render and o.display_type == "WIRE" for o in solids)
     clouds = [obj for obj in placements if obj.get("source_file") == "skyfall-runtime-cloud-ocean.blend"]
     assert len(clouds) == 96 and len({obj.data for obj in clouds}) == 1
     assert clouds[0].data.color_attributes.get("AtlasCloudRGBA")

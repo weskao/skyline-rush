@@ -39,3 +39,15 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/verify-graph-layout.py -- sky
 ```
 
 The 84 runtime strata/turf placements share two editable meshes. Turf carries the same linear vertex colours and five short hanging strips as medium/high Three.js; the layout also retains the three original flight gaps.
+
+### Actual banked roads, landing guides and finish runway
+
+`skyfall-runtime-pavement.blend` captures all 50 nonempty runtime ribbons,
+three sets of landing markings, the big sky ring and the 840 m finish
+runway. The three open flight gaps stay empty, and all 70 runway markings
+share one mesh. Road wear and moving clouds remain runtime graphics.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-skyfall-archipelago/build-runtime-pavement.py
+python3 assets-src/verify-track-atlas-layouts.py --runtime skyfall-archipelago
+```
