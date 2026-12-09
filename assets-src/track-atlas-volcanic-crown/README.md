@@ -28,8 +28,8 @@ also supplies a shared mesh utility for the Stormline and Frostbite kits.
 ## Editable route layout
 
 `volcanic-crown-route-layout.blend` collects the 15.963 km measured race alignment,
-three shortcut guides or deck footprints, and 83 placed scenery
-objects using 83 editable mesh datablocks. It is a portable authoring
+three shortcut guides or deck footprints, and 379 placed
+objects using 254 editable mesh datablocks. It is a portable authoring
 file, not a browser download. Full procedural terrain, real-time effects and
 physics still belong to the game.
 
@@ -50,4 +50,18 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/bu
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/build-route-layout.py
 blender -b assets-src/track-atlas-volcanic-crown/volcanic-crown-route-layout.blend \
   -t 2 --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/verify-runtime-crater.py
+```
+
+### Exact mainline, foundation and finish runway
+
+`volcanic-crown-runtime-pavement.blend` preserves 71 road pieces, 71 basalt
+foundation pieces and the 1,500 m post-finish runway from the game’s
+actual scene. The two rails share a mesh; all 125 dash markings share
+another. One flyover slab retains its approximate 38% material opacity;
+the other two navigation corridors are wire guides only. Asphalt wear,
+real-time lava lighting and active warning pylons remain in the game.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/build-runtime-pavement.py
+blender -b assets-src/track-atlas-volcanic-crown/volcanic-crown-route-layout.blend -t 2 --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/verify-runtime-pavement.py
 ```

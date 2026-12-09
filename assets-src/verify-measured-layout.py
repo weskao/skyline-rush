@@ -8,7 +8,7 @@ here = Path(__file__).resolve().parent
 track = sys.argv[sys.argv.index("--") + 1]
 length, parts, meshes, windows = {
     "monsoon-ruins": (12562, 525, 286, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
-    "volcanic-crown": (15963, 107, 107, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
+    "volcanic-crown": (15963, 379, 254, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
     "stormline-megacity": (14458, 1481, 7, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
     "frostbite-canyon": (13799, 1903, 197, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
 }[track]
@@ -77,6 +77,11 @@ if track == "stormline-megacity":
     assert sorted((obj["runtime_from"], obj["runtime_to"]) for obj in decks) == [(2026, 3193), (6418, 7068)]
     assert all(obj.hide_render for obj in branches if obj["atlas_kind"] == "air_deck")
 if track == "volcanic-crown":
+    pavement = [o for o in assets if o.get("source_file") == "volcanic-crown-runtime-pavement.blend"]
+    assert len(pavement) == 272 and len({o.data for o in pavement}) == 147
+    assert sum(o["runtime_kind"] == "physical-road" for o in pavement) == 71
+    assert sum(o["runtime_kind"] == "basalt-road-foundation" for o in pavement) == 71
+    assert road.hide_render and all(o.hide_render for o in branches)
     caldera = {obj["runtime_name"]: obj for obj in assets if obj.get("source_file") == "volcanic-crown-runtime-crater.blend"}
     wall, magma = (caldera[name] for name in ("volcano-crater", "crater-lava"))
     assert len(wall.data.polygons) == 672 and len(magma.data.polygons) == 48
