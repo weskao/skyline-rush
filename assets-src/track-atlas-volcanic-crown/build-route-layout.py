@@ -22,5 +22,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("04 · Descent kerbs", "volcanic-crown-runtime-descent-kerbs.blend"),
         ("05 · Caldera and magma", "volcanic-crown-runtime-crater.blend"),
         ("06 · Exact race road and finish runway", "volcanic-crown-runtime-pavement.blend"),
+        ("07 · Continuous terrain and lava ribbons", "volcanic-crown-runtime-valley.blend"),
     ],
 })

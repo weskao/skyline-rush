@@ -28,10 +28,10 @@ also supplies a shared mesh utility for the Stormline and Frostbite kits.
 ## Editable route layout
 
 `volcanic-crown-route-layout.blend` collects the 15.963 km measured race alignment,
-three shortcut guides or deck footprints, and 379 placed
-objects using 254 editable mesh datablocks. It is a portable authoring
-file, not a browser download. Full procedural terrain, real-time effects and
-physics still belong to the game.
+three shortcut guides or deck footprints, and 538 placed
+objects using 413 editable mesh datablocks. It is a portable authoring
+file, not a browser download. The base geometry is editable here; dynamic lava,
+live lighting, effects and physics remain in the game.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/build-route-layout.py
@@ -64,4 +64,17 @@ real-time lava lighting and active warning pylons remain in the game.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/build-runtime-pavement.py
 blender -b assets-src/track-atlas-volcanic-crown/volcanic-crown-route-layout.blend -t 2 --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/verify-runtime-pavement.py
+```
+
+### Base slopes and lava ribbons
+
+`volcanic-crown-runtime-valley.blend` adds 88 editable underlying slopes
+and all 71 lava ribbons. Scenery already included in the complete gallery
+or basalt shoulder geometry is not duplicated. Bank and kerb decorations
+remain separate parts. Lava carries the race UVs with a static emissive
+preview only; ash, flowing magma and moving light are game effects.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/build-runtime-valley.py
+blender -b assets-src/track-atlas-volcanic-crown/volcanic-crown-route-layout.blend -t 2 --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/verify-runtime-valley.py
 ```
