@@ -49,7 +49,7 @@ function terrainSamples() {
   return { roads, tiles };
 }
 
-type TerrainProfile = { mesa: number; sandstone: number; front: number; drift: number; slip: number };
+type TerrainProfile = { mesa: number; sandstone: number; front: number; drift: number; slip: number; crust: number };
 
 function duneHeight(x: number, z: number, samples: readonly RoadSample[], profile: TerrainProfile): number {
   let edge = Infinity, ceiling = Infinity, roadY = 8;
@@ -101,6 +101,10 @@ function duneHeight(x: number, z: number, samples: readonly RoadSample[], profil
   // beyond the existing terrain window, including neighbouring race lines.
   const mesa = basin > 0 ? basin * basinRelief(x,z,edge) : 0;
   profile.mesa = mesa * (1 - cut);
+  // The basin's thin iron-rich gravel sits outside the drivable shoulder;
+  // this pigment never contributes to the height returned below.
+  profile.crust = basin * THREE.MathUtils.smoothstep(edge,13,21)
+    * (1-THREE.MathUtils.smoothstep(edge,38,48)) * (1-cut);
 
   // Gravel at the toe grades into fractured sandstone shelves. Keeping all
   // added height behind the existing shoulder also protects nearby race lines.
@@ -143,6 +147,14 @@ function basinRockTone(y: number,x: number,z: number,mesa:number) {
   const phase = y*.126 + x*.00021 + z*.00024;
   const seam = 1 - THREE.MathUtils.smoothstep(Math.abs(phase-Math.round(phase)),.035,.19);
   return [1 - cover*(.44-.16*seam), 1 - cover*(.58-.30*seam), 1 + cover*(.04+.63*seam)];
+}
+
+function basinCrustTone(x:number,z:number,verge:number){
+  const layers=Math.sin((x+.64*z)*.076)+.57*Math.cos((x*.69-z)*.11);
+  const silt=1-.38*THREE.MathUtils.smoothstep(layers,-.4,.63);
+  const flecks=.84+.16*Math.sin(x*.16+z*.10)*Math.cos(x*.09-z*.20);
+  const crust=verge*silt*flecks;
+  return [1-.14*crust,1-.34*crust,1-.56*crust];
 }
 
 function cutSandstoneTone(y:number,x:number,z:number,cover:number) {
@@ -191,7 +203,7 @@ export function createDuneTerrain() {
   // Both rock and sand use the same GPU material. Untinted tiles all share
   // one white palette buffer rather than allocating a duplicate per tile.
   const untinted = new THREE.Float32BufferAttribute(new Float32Array((segments+1)**2*3).fill(1),3);
-  const profile: TerrainProfile = { mesa: 0, sandstone: 0, front: 0, drift: 0, slip: 0 };
+  const profile: TerrainProfile = { mesa: 0, sandstone: 0, front: 0, drift: 0, slip: 0, crust: 0 };
   for (const key of tiles) {
     const [tx, tz] = key.split(',').map(Number);
     const nearby: RoadSample[] = [];
@@ -208,12 +220,13 @@ export function createDuneTerrain() {
       const y=duneHeight(tx,tz,nearby,profile);
       position.setY(i,y);
       if (profile.front>.01)dustFrontCut=true;
-      if (profile.mesa>4 || profile.sandstone>.01 || profile.front>.01 || profile.drift>0) {
+      if (profile.mesa>4 || profile.sandstone>.01 || profile.front>.01 || profile.drift>0 || profile.crust>.01) {
         colors ??= new Float32Array(position.count * 3).fill(1);
         colors.set(profile.mesa>4 ? basinRockTone(y,tx,tz,profile.mesa)
           : profile.sandstone>.01 ? cutSandstoneTone(y,tx,tz,profile.sandstone)
             : profile.front>.01 ? dustFrontTone(y,tx,tz,profile.front)
-              : leeSandTone(profile.drift * profile.slip),i*3);
+              : profile.crust>.01 ? basinCrustTone(tx,tz,profile.crust)
+                : leeSandTone(profile.drift * profile.slip),i*3);
       }
     }
     geometry.setAttribute('color',colors ? new THREE.BufferAttribute(colors,3) : untinted);
