@@ -35,9 +35,10 @@
       linear-gradient(138deg, #ff8f13, #c74303 62%, #ac3502);
   }
   body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) > span {
-    /* Keep the whole translated label on one line inside the action plate,
-       including the italic glyph overhang. */
-    display: block; white-space: nowrap; overflow: visible; -webkit-line-clamp: unset; line-clamp: none;
+    /* Current translations fit on one line; longer copy can wrap without
+       clipping the italic glyph overhang or widening the action plate. */
+    display: block; white-space: normal; text-wrap: balance; overflow: visible;
+    -webkit-line-clamp: unset; line-clamp: none;
     letter-spacing: .08em; line-height: 1.15; padding-block: 3px; position: relative;
   }
   html[lang="en"] body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) > span {
@@ -130,11 +131,18 @@
     body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) {
       font-size: 19px; --start-gap: 8px; --start-arrow: 22px; padding-inline: 16px;
     }
+    body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) > span {
+      /* Reserve the italic ascender/descender overhang within the 44px rail. */
+      line-height: 1.05; padding-block: 2px;
+    }
   }
 }
 
-/* AIRFLOW retains its own button chrome, but still needs full glyph leading. */
-body.airflow-active[data-phase="ready"] #intro #start-button > span { line-height: 1.2; padding-block: 2px; }
+/* AIRFLOW keeps its own chrome; two lines must fit its 46px compact rail
+   even while the condensed webfont is unavailable. */
+body.airflow-active[data-phase="ready"] #intro #start-button > span {
+  line-height: 1.05; padding: 0 2px; text-wrap: balance;
+}
 
 /* On the tall Coast introduction the camera needs an open car bay, not a
    second dashboard across the windscreen. Keep the current mode and its
