@@ -1,19 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import roadsterClosed from './assets/garage/doors/roadster-closed.svg';
-import roadsterOpen from './assets/garage/doors/roadster-open.svg';
-import gtClosed from './assets/garage/doors/crimson-gt-closed.svg';
-import gtOpen from './assets/garage/doors/crimson-gt-open.svg';
+import doorClosed from './assets/garage/doors/door-closed.svg';
+import doorOpen from './assets/garage/doors/door-open.svg';
 
 const props = defineProps<{
   locale: string;
   open: boolean;
   disabled: boolean;
-  variant: 'roadster' | 'crimson-gt';
 }>();
 
-const doorImages = { roadster: [roadsterClosed, roadsterOpen], 'crimson-gt': [gtClosed, gtOpen] };
-const icon = computed(() => doorImages[props.variant][Number(props.open)]);
+const icon = computed(() => props.open ? doorOpen : doorClosed);
 const copy = computed(() => props.locale === 'zh-TW' ? {
   label: '車門',
   state: props.open ? '開啟' : '關閉',
@@ -34,7 +30,7 @@ const copy = computed(() => props.locale === 'zh-TW' ? {
   <button id="garage-doors" class="garage-door-toggle" type="button" role="switch"
     aria-controls="garage-preview" :aria-checked="open" :aria-label="copy.label"
     :aria-description="disabled ? copy.help : undefined" :disabled="disabled"
-    :title="disabled ? copy.help : copy.action" :data-door-style="variant">
+    :title="disabled ? copy.help : copy.action">
     <img class="garage-door-icon" :src="icon" alt="" width="30" height="23" draggable="false">
     <span aria-hidden="true">{{ disabled ? copy.flight : copy.action }}</span>
     <span class="garage-door-state" aria-hidden="true">{{ copy.state }}</span>

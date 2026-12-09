@@ -37,7 +37,7 @@ test('Roadster Studio shows two real openings, then restores a closed vehicle be
   await expect.poll(show).toBe(false);
 });
 
-test('The GT switches the door icon and swings its front-hinged doors out without climbing', async ({page,gameplayURL})=>{
+test('Both cars use shared door icons; GT swings its front-hinged doors out without climbing', async ({page,gameplayURL})=>{
   test.setTimeout(ciTimeout(90000));
   await captureHooks(page);
   await widenModelDeadline(page);
@@ -50,12 +50,18 @@ test('The GT switches the door icon and swings its front-hinged doors out withou
   await page.locator('#garage-button').click();
   await page.locator('#garage-studio-open').click();
   const door=page.getByRole('switch',{name:'Doors'});
-  await expect(door).toHaveAttribute('data-door-style','roadster');
+  const image=door.locator('img');
+  await expect.poll(()=>image.evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
+  const sharedClosed=await image.getAttribute('src');
+  await door.click();
+  const sharedOpen=await image.getAttribute('src');
+  expect(sharedOpen).not.toBe(sharedClosed);
   await page.locator('#garage-screen [data-car="crimson-gt"]').click();
-  await expect(door).toHaveAttribute('data-door-style','crimson-gt');
+  await expect(image).toHaveAttribute('src',sharedClosed);
   await expect(door).toHaveText(/Open doors/);
   await door.click();
   await expect(door).toHaveText(/Close doors/);
+  await expect(image).toHaveAttribute('src',sharedOpen);
   await expect.poll(()=>page.evaluate(()=>{
     const stage=window.gameScene.composer.passes[0].scene;
     const hinge=stage.getObjectByName('Vantaire GT right door hinge');
@@ -63,5 +69,5 @@ test('The GT switches the door icon and swings its front-hinged doors out withou
   }),{timeout:ciTimeout(22000)}).toBe(true);
   await page.locator('#garage-screen [data-car="roadster"]').click();
   await expect(door).toHaveAttribute('aria-checked','false');
-  await expect(door).toHaveAttribute('data-door-style','roadster');
+  await expect(image).toHaveAttribute('src',sharedClosed);
 });

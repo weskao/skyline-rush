@@ -41,17 +41,18 @@ test('returning from Inspect keeps the open selected car visible on Garage Home'
  assert.equal(d.homeStage,false);
 });
 
-test('the switch offers four colorful image assets, not one reused silhouette',async()=>{
- const {readFile}=await import('node:fs/promises');
+test('both cars share exactly two colorful garage door state images',async()=>{
+ const {readFile,readdir}=await import('node:fs/promises');
  const src=await readFile(new URL('../src/GarageDoorToggle.vue',import.meta.url),'utf8');
- const images=[];
- for(const car of ['roadster','crimson-gt'])for(const position of ['closed','open']){
-  const slug=car+'-'+position+'.svg';
-  assert.ok(src.includes(slug),'the control imports '+slug);
-  const image=await readFile(new URL('../src/assets/garage/doors/'+slug,import.meta.url),'utf8');
-  assert.match(image,/viewBox="0 0 40 30"/);
-  assert.ok(new Set(image.match(/#[0-9a-f]{6}\b/gi)).size>=5,'different body, window, highlight, and accent colors');
-  images.push(image);
- }
- assert.equal(new Set(images).size,4);
+ const dir=new URL('../src/assets/garage/doors/',import.meta.url);
+ assert.deepEqual((await readdir(dir)).sort(),['door-closed.svg','door-open.svg']);
+ assert.doesNotMatch(src,/variant|crimson-gt|roadster/);
+ const images=await Promise.all(['door-closed.svg','door-open.svg'].map(async file=>{
+   assert.ok(src.includes(file));
+   const image=await readFile(new URL(file,dir),'utf8');
+   assert.match(image,/viewBox="0 0 40 30"/);
+   assert.ok(new Set(image.match(/#[0-9a-f]{6}\b/gi)).size>=5);
+   return image;
+ }));
+ assert.notEqual(...images,'open has its own silhouette');
 });

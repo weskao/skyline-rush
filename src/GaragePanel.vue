@@ -174,8 +174,7 @@ const isPreviewingPaint = (id: string): boolean =>
               <CollectibleIcon name="wing" />{{ copy.wing }}<span class="garage-switch-track" aria-hidden="true"></span>
             </button>
             <GarageDoorToggle
-              :locale="locale" :open="garageStudioView.doorsOpen" :disabled="garageStudioView.mode === 'flight'"
-              :variant="shownCar === 'crimson-gt' ? 'crimson-gt' : 'roadster'" />
+              :locale="locale" :open="garageStudioView.doorsOpen" :disabled="garageStudioView.mode === 'flight'" />
             <GarageLightingToggle :locale="locale" />
           </div>
         </div>
