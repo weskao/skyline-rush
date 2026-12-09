@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Box3, Vector3 } from 'three';
+import { createClashIndex, footprintBoxes, placedSlabs } from '../src/tokyo-clash.ts';
+import { tokyoLayout } from '../src/tokyo-clearance.ts';
+import { tokyoRoadMarkingPlan } from '../src/tokyo-road-marking-plan.ts';
+import { planTokyoRoadSafety } from '../src/tokyo-road-safety-plan.ts';
+import { TOKYO_ROAD_SIGNS } from '../src/tokyo-road-sign-plan.ts';
+import { tokyoShortcutMeshes } from '../src/tokyo-shortcut-road.ts';
+import { TOKYO_BRANCH_LIMIT, TOKYO_SHORTCUTS, tokyoShortcutFrame } from '../src/tokyo-shortcuts.ts';
+import { tokyoInfraSlabs, tokyoStreetInfraPlan } from '../src/tokyo-street-infra-plan.ts';
+import { profileRoad } from '../src/track-profile-road.ts';
+
+const [, branch] = TOKYO_SHORTCUTS;
+const road = profileRoad('tokyo');
+const deck = Array.from({ length: 871 }, (_, i) => tokyoShortcutFrame(branch, branch.from + i).point);
+const deckDistance = (at, lateral) => {
+  const [x, z] = road.point(at, lateral);
+  return Math.min(...deck.map(p => Math.hypot(x - p.x, z - p.z)));
+};
+
+test('B has a roadside direction board ahead of the in-lane fork arrows', () => {
+  const { vertices } = tokyoShortcutMeshes().find(mesh => mesh.id === 'B');
+  const index = createClashIndex();
+  for (const item of tokyoLayout()) index.add(placedSlabs(item, footprintBoxes(item.piece)), item.piece);
+  for (const item of tokyoStreetInfraPlan()) index.add(tokyoInfraSlabs(item), item.piece);
+  let board;
+  for (let at = branch.from - 150; at <= branch.from - 82; at++) {
+    const [x, z] = road.point(at, -16), heading = road.heading(at), y = road.elevation(at);
+    const plate = new Box3();
+    for (let i = 0; i < vertices.length; i += 3) {
+      const across = (vertices[i] - x) * Math.cos(heading) + (vertices[i + 2] - z) * Math.sin(heading);
+      const along = (vertices[i] - x) * Math.sin(heading) - (vertices[i + 2] - z) * Math.cos(heading);
+      const height = vertices[i + 1] - y;
+      if (height > 2.8 && height < 6 && Math.abs(along) < .65 && Math.abs(across) < 2.5) {
+        plate.expandByPoint(new Vector3(across, height, -along));
+      }
+    }
+    if (plate.max.x - plate.min.x >= 3.5 && plate.max.y - plate.min.y >= 2) {
+      board = { at, plate };
+      break;
+    }
+  }
+  assert.ok(board, 'a readable schematic panel should precede both fork stencils');
+  const { at, plate } = board;
+  assert.ok(-16 + plate.max.x < -12, 'the complete panel stays outside the main asphalt');
+  assert.equal(index.clash(placedSlabs({ at, lateral: -16 }, [[...plate.min.toArray(), ...plate.max.toArray()]])), undefined);
+  assert.ok(tokyoRoadMarkingPlan(branch.from - 80, branch.from)
+    .some(mark => mark.cell === 'straight' && mark.lateral - mark.width / 2 > -3.8),
+  'through-lane arrow remains outside the shortcut entry lane');
+});
+
+test('B channelization sits on the paved shoulder between the roads at each end', () => {
+  for (const [from, to] of [[7280, 7310], [7870, 7905]]) {
+    const hatch = tokyoRoadMarkingPlan(from, to).find(mark => mark.cell === 'hatch');
+    assert.ok(hatch, `no shoulder channelization between ${from} and ${to}`);
+    assert.equal(hatch.area, 'shoulder');
+    const left = hatch.lateral - hatch.width / 2, right = hatch.lateral + hatch.width / 2;
+    assert.ok(left >= -15.05 && right <= -12.05, 'the full stencil stays on shoulder paving');
+    for (let at = hatch.at - hatch.length / 2; at <= hatch.at + hatch.length / 2; at++) {
+      assert.ok(deckDistance(at, left) > 5.52 && deckDistance(at, right) > 5.52, `deck encroaches at ${at}`);
+    }
+  }
+});
+
+test('B rejoin keeps its preview and directs branch traffic along the converging deck', () => {
+  assert.ok(TOKYO_ROAD_SIGNS.some(sign => sign.face === 'merge' && sign.at === 7870 && !sign.branch));
+  const arrows = tokyoRoadMarkingPlan(7800, branch.to).filter(mark => mark.cell === 'merge');
+  assert.ok(arrows.length >= 2, 'repeated cues lead branch traffic into the rejoin');
+  for (const arrow of arrows) {
+    assert.equal(arrow.area, 'shortcut');
+    assert.ok(arrow.at > 7940 && arrow.at < branch.to - 25, 'cue follows the parapet and precedes the blend');
+    assert.ok(Math.abs(arrow.lateral) + (Math.abs(Math.cos(arrow.yaw) * arrow.width) +
+      Math.abs(Math.sin(arrow.yaw) * arrow.length)) / 2 < TOKYO_BRANCH_LIMIT);
+    // The atlas tip is (98,14); the base midpoint is (83.5,46.5) in image coordinates.
+    const tipAngle = Math.atan2(14.5 * arrow.width, 32.5 * arrow.length);
+    const current = tokyoShortcutFrame(branch, arrow.at);
+    const ahead = tokyoShortcutFrame(branch, arrow.at + 25);
+    const dx = ahead.point.x - current.point.x, dz = ahead.point.z - current.point.z;
+    const turn = Math.atan2(dx * current.right[0] + dz * current.right[2],
+      dx * current.forward[0] + dz * current.forward[2]);
+    assert.ok(Math.abs(tipAngle - arrow.yaw - turn) < .10, 'arrowhead tracks the approaching lane, clear of the rail');
+  }
+});
+
+test('B roadside markers reinforce the paved taper and stay out of the deck', () => {
+  const safety = planTokyoRoadSafety();
+  for (const [from, to, kind] of [[7297, 7312, 'separator'], [7878, 7900, 'passive-stud']]) {
+    const cues = safety.filter(item => item.at >= from && item.at < to && item.lateral < 0 && item.kind === kind);
+    assert.ok(cues.length >= 2, `missing ${kind} on the ${from} m taper`);
+    for (const { at, lateral } of cues) {
+      assert.ok(lateral >= -14.8 && lateral < -12);
+      assert.ok(deckDistance(at, lateral) > 6.1);
+    }
+  }
+});
