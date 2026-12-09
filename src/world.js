@@ -581,7 +581,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         for (const m of [laneLines, curbs, edgeLines, railLights, pillars, poles, lamps, shortcutDeck, tunnelRoofs, tunnelWalls]) m.visible = true; if(trackId==='aurora'&&curvedClassic&&!endlessActive)tunnelWalls.visible=false;
         towers.forEach(t => { t.visible = true; });
       }
-      if (setAtlasRoadSurface(roadMaterial, road.visible && !endlessActive ? trackId : '', visual.quality, visualPreset==='track' ? reducedMotion ? 0 : time : -1)) warmupPending = true; if (road.visible) classicRoadRender.update(trackId, classicRoute, distance, race.sections, touch || visual.quality === 'low', curvedClassic); atlasScene.update(trackId,distance,visual.quality,origin,!endlessActive&&!garageHomePreview);
+      if (setAtlasRoadSurface(roadMaterial, road.visible && !endlessActive ? trackId : '', visual.quality, visualPreset==='track' ? reducedMotion ? 0 : time : -1)) warmupPending = true; if (road.visible) classicRoadRender.update(trackId, classicRoute, distance, race.sections, touch || visual.quality === 'low', curvedClassic); atlasScene.update(trackId,distance,visual.quality,origin,!endlessActive&&!garageHomePreview,!!graphCentre);
       const pylons = race.sections.filter(section => section.type === 'shortcut').flatMap(shortcutPylons);
       for (let i = 0; i < shortcutPylonMeshes.count; i++) {
         const pylon = pylons[i], relative = pylon?.distance - distance;

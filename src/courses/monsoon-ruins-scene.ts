@@ -2,14 +2,13 @@ import * as THREE from 'three';
 import { createScenicWaterfall, updateScenicFlow } from '../scenic-flame.ts';
 import { monsoonTempleClearing } from './monsoon-temple-clearing.ts';
 import { makeMonsoonPatinaBox } from './monsoon-ruin-patina.ts';
-import { dressMonsoonGorge, monsoonCascadeAt, monsoonFallsAnchor, MONSOON_FALLS_STATION } from './monsoon-gorge.ts';
-import { dressMonsoonEntry } from './monsoon-entry-dressing.ts';
-import { dressMonsoonRidge } from './monsoon-ridge-dressing.ts';
+import { monsoonCascadeAt, monsoonFallsAnchor, MONSOON_FALLS_STATION } from './monsoon-gorge.ts';
+import { monsoonTerrainMesh, setMonsoonDrainQuality } from './monsoon-terrain-mesh.ts';
 import { makeMonsoonRain } from './monsoon-scene-rain.ts';
 import { setMonsoonRoadFilm } from './monsoon-wet-road.ts';
 import {
   MONSOON_RUINS_COURSE, MONSOON_RUNOUT, sampleMonsoonRoute, monsoonWetContact,
-  monsoonTerrainOffset, monsoonTerrainHeight,
+  monsoonTerrainHeight,
   type MonsoonEdgeId, type Vec3,
 } from './monsoon-ruins.ts';
 
@@ -25,7 +24,6 @@ const palette = {
   moss: '#326849', bark: '#433e30', stone: '#657466',
   shadow: '#313e39', water: '#7caeb0', falls: '#c0e3d8',
 };
-const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const seed = (n: number) => {
   const s = Math.sin(n * 127.1 + 78.233) * 43758.5453;
   return s - Math.floor(s);
@@ -70,41 +68,6 @@ function roadMesh(from: number, to: number, edgeId: MonsoonEdgeId,
   road.name = edgeId === 'ground' ? 'monsoon-course-mud-road' : 'monsoon-course-' + edgeId;
   road.receiveShadow = true;
   return road;
-}
-function terrainMesh(from: number, to: number, side: -1 | 1,
-  material: THREE.Material): THREE.Mesh {
-  const rows = Math.ceil((to - from) / 15), columns = 9;
-  const positions: number[] = [], indices: number[] = [], colors: number[] = [];
-  const earthy = new THREE.Color(palette.mud);
-  const foliage = new THREE.Color(palette.jungle);
-  for (let row = 0; row <= rows; row++) {
-    const s = from + (to - from) * row / rows;
-    const { point, right } = sampleMonsoonRoute('ground', s);
-    for (let col = 0; col <= columns; col++) {
-      const d = 13.5 + col * 19;
-      const y = point[1] + monsoonTerrainOffset(s, d * side);
-      positions.push(point[0] + right[0] * d * side, y, point[2] + right[2] * d * side);
-      const mix = clamp(.22 + col / columns * .64 + .13 * Math.sin(s / 66 + col), 0, 1);
-      const color = earthy.clone().lerp(foliage, mix);
-      colors.push(color.r, color.g, color.b);
-      if (row < rows && col < columns) {
-        const j = row * (columns + 1) + col;
-        indices.push(j, j + columns + 1, j + 1, j + 1, j + columns + 1, j + columns + 2);
-      }
-    }
-  }
-  const geometry = new THREE.BufferGeometry();
-  dressMonsoonEntry(from, to, side, positions, colors, indices);
-  dressMonsoonRidge(from, to, side, positions, colors, indices);
-  dressMonsoonGorge(from, to, side, positions, colors, indices);
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.name = 'monsoon-jungle-river-valley-terrain';
-  mesh.receiveShadow = true;
-  return mesh;
 }
 const jungleDensity=(metres:number,tier:Quality)=>Math.max(1,Math.round((tier==='low'?35:tier==='medium'?90:150)*metres/250));
 function makeForest(group: THREE.Group, from: number, to: number,
@@ -307,9 +270,11 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
         new THREE.Vector3(bridge[0], baseY + height / 2, bridge[2]), stone);
     }
   }
+  const banks: THREE.Mesh[] = [];
   let setForestQuality: ((tier:Quality)=>void) | undefined;
   if (edgeId === 'ground') {
-    root.add(terrainMesh(from, to, -1, terrain), terrainMesh(from, to, 1, terrain));
+    for (const side of [-1, 1] as const) banks.push(monsoonTerrainMesh(from, to, side, terrain, palette, quality !== 'low'));
+    root.add(...banks);
     setForestQuality=makeForest(root, from, to, quality, bark, foliage, crown);
   }
   const flow = new THREE.Group(), mist = new THREE.Group(), leaves = new THREE.Group();
@@ -354,6 +319,7 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
     const useFilm=edgeId==='ground'&&activeQuality!=='low';
     if(useFilm!==wetRoad){
       wetRoad=useFilm;
+      setMonsoonDrainQuality(banks, useFilm);
       setMonsoonRoadFilm(mud,wetRoad);
     }
     animateRain(t, reducedMotion, activeQuality);

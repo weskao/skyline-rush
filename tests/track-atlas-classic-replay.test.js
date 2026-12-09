@@ -65,3 +65,15 @@ test('World Tour replay only accepts a covered track and refuses conflicting rep
   assert.match(probe({ATLAS_TOUR_DRIVE:'tokyo'}).stderr,/Unsupported World Tour replay track/);
   assert.match(probe({ATLAS_TOUR_DRIVE:'taipei',ATLAS_AURORA_FULL_DRIVE:'1'}).stderr,/Choose one driven flight probe/);
 });
+
+test('measured mainline replay rejects unvalidated track IDs before starting the browser',()=>{
+  const result=spawnSync(process.execPath,['scripts/verify-track-atlas-browser.mjs'],{
+    env:{...process.env,ATLAS_SWEEP_M:'-1',ATLAS_MEASURED_DRIVE:'tokyo'},encoding:'utf8',timeout:5000,
+  });
+  assert.match(result.stderr,/Unsupported measured mainline replay track/);
+  const flight=spawnSync(process.execPath,['scripts/verify-track-atlas-browser.mjs'],{
+    env:{...process.env,ATLAS_SWEEP_M:'-1',ATLAS_MEASURED_DRIVE:'skyfall-archipelago',ATLAS_MEASURED_ROUTE:'shortcut'},
+    encoding:'utf8',timeout:5000,
+  });
+  assert.match(flight.stderr,/Measured graph routes need a branch-specific replay/);
+});
