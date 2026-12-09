@@ -7,6 +7,7 @@ import {
 import { VOLCANIC_OBSTACLES, volcanicObstaclePose } from './volcanic-crown-obstacles.ts';
 import { addVolcanicRoadSurface } from './volcanic-road-surface.ts';
 import { dressVolcanicBasaltRim, hasVolcanicBasaltRim } from './volcanic-basalt-rim.ts';
+import { styleVolcanicHeat,styleVolcanicParticle } from './volcanic-atmosphere-look.ts';
 import { dressVolcanicLavaBanks, hasVolcanicLavaBanks } from './volcanic-lava-banks.ts';
 import { createVolcanicGallerySteam, dressVolcanicGallery, hasVolcanicGallery } from './volcanic-vent-gallery.ts';
 
@@ -23,7 +24,7 @@ const roadUvOffset = new Map<string, number>();
 type Quality = 'low' | 'medium' | 'high';
 type Chunk = {
   group: THREE.Group;
-  update(timeSeconds:number, reducedMotion?:boolean, gallerySteamEnabled?:boolean): void;
+  update(timeSeconds:number, reducedMotion?:boolean, atmosphereEnabled?:boolean): void;
   dispose(): void;
 };
 const LAVA_VERTEX = `
@@ -211,7 +212,7 @@ export function createVolcanicCrownChunk(
       }).flat(),3)),
     new THREE.PointsMaterial({color:'#998a81',size:quality==='high'?12:8,
       transparent:true,opacity:.23,depthWrite:false})):null;
-  if(ash){ash.name='volcanic-ash';group.add(ash);}
+  if(ash){styleVolcanicParticle(ash.material,'ash');ash.name='volcanic-ash';group.add(ash);}
   const steam = gallery && quality !== 'low' ? createVolcanicGallerySteam(edgeId, from, edge.width / 2) : null;
   if (steam) group.add(steam);
   const shimmer=quality==='low'||gallery?null:new THREE.Mesh(
@@ -220,6 +221,7 @@ export function createVolcanicCrownChunk(
       forceSinglePass:true, // a plane never shows both faces at one pixel: the back-then-front passes would repeat each other
     }));
   if(shimmer){
+    styleVolcanicHeat(shimmer.material);
     const f=sampleVolcanicRoute(edgeId,(from+to)/2);
     shimmer.position.copy(to3(f.point)).addScaledVector(to3(f.right),edge.width/2+25)
       .addScaledVector(to3(f.up),5);
@@ -268,19 +270,21 @@ export function createVolcanicCrownChunk(
     new THREE.PointsMaterial({color:'#ff9040',size:2.5,transparent:true,opacity:.65,depthWrite:false})):null;
   let sparkTick=-1;
   if(sparks){
+    styleVolcanicParticle(sparks.material,'ember');
     sparks.name='volcanic-embers';group.add(sparks);
     sparks.geometry.computeBoundingSphere();
     sparks.geometry.boundingSphere!.radius+=25; // conservatively cull the entire rise and outward drift
   }
   const warnings=group.children.filter(c=>c.name.endsWith('-warning'));
-  function update(timeSeconds:number,reduce=reducedMotion,gallerySteamEnabled=true):void {
+  function update(timeSeconds:number,reduce=reducedMotion,atmosphereEnabled=true):void {
     if(disposed)return;
     const time=Number.isFinite(timeSeconds)?timeSeconds:0;
     lavaMat.uniforms.uTime.value=reduce?0:time;
+    const showAtmosphere = !reduce && atmosphereEnabled;
     if(sparks){
-      sparks.visible=!reduce;
+      sparks.visible=showAtmosphere;
       const tick=Math.floor(Math.max(0,time)*30);
-      if(!reduce&&tick!==sparkTick){
+      if(showAtmosphere&&tick!==sparkTick){
         sparkTick=tick;
         for(let i=0;i<sparkCount;i++){
           const age=(tick/30/(2.8+(i%5)*.29)+i*.61803398875)%1;
@@ -291,10 +295,10 @@ export function createVolcanicCrownChunk(
         sparkPos.needsUpdate=true;
       }
     }
-    if(ash){ash.visible=!reduce;ash.position.y=reduce?0:Math.sin(time*.2)*1.3;}
-    if(shimmer){shimmer.visible=!reduce;shimmer.scale.y=reduce?1:1+Math.sin(time*.7)*.09;}
+    if(ash){ash.visible=showAtmosphere;if(showAtmosphere)ash.position.y=Math.sin(time*.2)*1.3;}
+    if(shimmer){shimmer.visible=showAtmosphere;if(showAtmosphere)shimmer.scale.y=1+Math.sin(time*.7)*.09;}
     if (steam) {
-      steam.visible = !reduce && gallerySteamEnabled;
+      steam.visible = showAtmosphere;
       steam.material.uniforms.flowTime.value = steam.visible ? time : 0;
     }
     if(lavaLight)lavaLight.intensity=lavaGlow+(reduce?0:Math.sin(time*.9)*.14);
