@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1110 655" role="img" aria-labelledby="name description">
+<title id="name">Tianhang R2 — rear and wheel traces from the 2026 photographed Roadster</title>
+<desc id="description">Parked rear, wing raised for display. Upper four thin metal-lined ports and four separate dark lower openings. Front wheel has six faceted primary spokes; apparent ellipse follows the photograph.</desc>
+<defs>
+ <linearGradient id="tail" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#dce1e5"/><stop offset="1" stop-color="#7b858a"/></linearGradient>
+ <linearGradient id="face" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#edf1f3"/><stop offset="1" stop-color="#9ba9b1"/></linearGradient>
+ <marker id="end" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0l7 3.5L0 7Z" fill="#256f7c"/></marker>
+ <path id="spoke" d="M-12-16 -16-105 -3-109 9-105 14-17 8-10Z"/>
+ <path id="facet" d="M-12-16 -16-105 -8-106 -4-20Z"/>
+ <g id="port"><circle r="8.5" fill="#0a0d0f" stroke="#ae9c7e" stroke-width="1.5"/><circle r="5.6" fill="#080a0b" stroke="#353a3e"/></g>
+ <g id="duct"><path d="M-27 0h54v28q0 12-11 12h-32q-11 0-11-12Z" fill="#101519" stroke="#454d51" stroke-width="2"/><circle cy="17" r="14" fill="#11181c" stroke="#222d33"/><path d="M0 8q15 10 5 17Q4 26 0 22q-8-5-4-11Z" fill="#303a3e"/><circle cy="17" r="4" fill="#171c1f"/></g>
+</defs>
+<rect width="1110" height="655" fill="#f2f6f8"/>
+<path fill="#15313d" d="M0 0h1110v90H0Z"/>
+<g fill="white" font-family="DejaVu Sans, sans-serif"><text x="35" y="41" font-size="27" font-weight="700">TIANHANG R2 / 2026 PROTOTYPE</text><text x="36" y="67" font-size="15" fill="#b9d9df">OBSERVED EXTERIOR 01 · Parked rear &amp; front wheel</text></g>
+<g fill="#fff" stroke="#c7d6da" stroke-width="1.5"><rect x="30" y="113" width="628" height="451" rx="10"/><rect x="677" y="113" width="403" height="451" rx="10"/></g>
+<g fill="#15313d" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700"><text x="52" y="146">A · REAR ELEVATION</text><text x="699" y="146">B · SIX-SPOKE FRONT WHEEL</text></g>
+<g transform="translate(-105 -46) scale(1.23)" stroke-linejoin="round">
+ <path d="M164 274q-5 30 1 91l7 22 62 1 15-24v-75m240 1v72l13 24 45 1q12-24 9-82l-4-32" fill="#2b3033" stroke="#101516" stroke-width="3"/>
+ <path d="M177 189l-9 40 14-47m359 0 11 47-7-38" fill="none" stroke="#a4afb6" stroke-width="2.5"/>
+ <path d="M180 176q176-5 359 1l2 18-93-7-10-5H280l-12 6-90 5Z" fill="#25292a" stroke="#8b959a" stroke-width="2"/>
+ <path d="M271 183v26m177-26v26" fill="none" stroke="#171b1e" stroke-width="5.5"/>
+ <path d="M185 213l45-5q25-20 46-19h163l50 19 42 5 20 54-20 22H186l-23-14Z" fill="#bcc5c9" stroke="#313b42" stroke-width="2"/>
+ <path d="M185 213l345 1 8 16H180Z" fill="#171e22"/>
+ <path d="M188 220l339-2" stroke="#ec2030" stroke-width="4" stroke-linecap="round"/>
+ <path d="M182 239l354-3-2 40-66 5H245l-61-6Z" fill="url(#tail)" stroke="#414a4e"/>
+ <path d="M185 273l49 2 8 13v47l-62-4q-15-7-15-36m320-4 9-16 39-1 21 12q1 29-14 42l-51 7" fill="#22282b" stroke="#1b2225" stroke-width="2"/>
+ <rect x="329" y="244" width="62" height="29" rx="4" fill="#d5dde0" stroke="#f3f5f5"/>
+ <text x="360" y="263" font-family="DejaVu Sans, sans-serif" font-size="13" text-anchor="middle" fill="#585f64">RDSTR</text>
+ <path d="M237 287q10-14 34-14h179q20 1 34 12v18H237Z" fill="#131a1e" stroke="#596268"/>
+ <use xlink:href="#port" x="288" y="290"/><use xlink:href="#port" x="337" y="290"/><use xlink:href="#port" x="385" y="290"/><use xlink:href="#port" x="434" y="289"/>
+ <path d="M236 301h249v61l-12 13H245l-9-16Z" fill="#1c2428" stroke="#4d575b" stroke-width="2"/>
+ <use xlink:href="#duct" x="269" y="303"/><use xlink:href="#duct" x="330" y="303"/><use xlink:href="#duct" x="391" y="303"/><use xlink:href="#duct" x="452" y="303"/>
+ <path d="M246 345h227l-10 21-208 2Z" fill="#202729" stroke="#39454b"/>
+</g>
+<g transform="translate(880 352)">
+ <path d="M-172-6q13-124 110-151h245v65l-82 5-35 24-13 128-23 22-150-3Q-174 75-172-6Z" fill="url(#face)" stroke="#8a9aa4" stroke-width="2"/>
+ <path d="M23-119l83-19 5 22-79 10Z" fill="#141b20" stroke="#333e48" stroke-width="2"/><path d="M40-118l31-6-8 13-19 2Z" fill="#7a3336"/>
+ <path d="M94-151l74 229m-64 0q50 9 78 10v43l-115-19" fill="#263038" stroke="#52636f" stroke-width="2"/>
+ <ellipse rx="111" ry="132" fill="#222a2e" stroke="#13181b" stroke-width="6"/>
+ <ellipse rx="96" ry="116" fill="#97a6ae" stroke="#171d20" stroke-width="4"/>
+ <g transform="scale(.84 1.02)">
+  <circle r="106" fill="url(#face)" stroke="#d6dde0" stroke-width="3"/>
+  <g fill="#1c2327" stroke="#49565f" stroke-width="1.6"><use xlink:href="#spoke"/><use xlink:href="#spoke" transform="rotate(60)"/><use xlink:href="#spoke" transform="rotate(120)"/><use xlink:href="#spoke" transform="rotate(180)"/><use xlink:href="#spoke" transform="rotate(240)"/><use xlink:href="#spoke" transform="rotate(300)"/></g>
+  <g fill="#b8c3c8"><use xlink:href="#facet"/><use xlink:href="#facet" transform="rotate(60)"/><use xlink:href="#facet" transform="rotate(120)"/><use xlink:href="#facet" transform="rotate(180)"/><use xlink:href="#facet" transform="rotate(240)"/><use xlink:href="#facet" transform="rotate(300)"/></g>
+  <circle r="17" fill="#4c585e" stroke="#101518" stroke-width="3"/>
+  <circle r="9" fill="#353e43"/>
+ </g>
+</g>
+<g font-family="DejaVu Sans, sans-serif" font-size="14" fill="#256f7c" marker-end="url(#end)" stroke="#256f7c" stroke-width="1.6">
+ <path fill="none" d="M75 494h91l53-138"/><path fill="none" d="M556 501h-46l-82-182"/><path fill="none" d="M733 503h45l61-80"/>
+</g>
+<g font-family="DejaVu Sans,sans-serif" fill="#284955" font-size="14">
+ <text x="54" y="524">4 dark lower ducts</text><text x="470" y="524">4 fixed metal lips</text><text x="699" y="532">6 primary blades; silver faces are recessed</text>
+ <text x="35" y="602" font-weight="700">PARKED PROTOTYPE · WING OPEN IN THIS PHOTO ONLY</text>
+ <text x="35" y="626">Visible shapes traced from public prototype photos. No inferred dimensions, hidden hardware or official CAD.</text>
+</g>
+</svg>

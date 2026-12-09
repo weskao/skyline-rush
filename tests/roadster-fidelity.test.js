@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { CAR_STYLES, makeCar, poseWing, stepWing } from '../src/car-model.js';
 import { REAR_PORTS } from '../src/aero-vfx.js';
@@ -86,7 +87,7 @@ test('Roadster rear fascia has a moving wide aerofoil, quad recessed thrusters a
   assert.ok(car.userData.rearLight?.group?.parent === car, 'shared animated brake light remains connected');
 });
 
-test('Roadster geometric five-spoke aero rims share meshes and retain 4 animatable wheels', () => {
+test('photo-matched Roadster has six primary spokes on four shared, animatable rims', () => {
   const car = roadster();
   const wheels = car.userData.wheels;
   assert.equal(wheels.length, 4);
@@ -94,6 +95,42 @@ test('Roadster geometric five-spoke aero rims share meshes and retain 4 animatab
   assert.ok(wheels.every(w => named(w, 'Roadster aero inset').length === 1));
   assert.ok(wheels.every(w => w.parent === car));
   assert.equal(car.userData.jets.parent, car, 'flight jets unchanged');
+  const spokeMeshes=wheels.map(w=>named(w,'Roadster aero spoke assembly')[0]);
+  assert.ok(spokeMeshes.every(mesh=>mesh.geometry===spokeMeshes[0].geometry),'all four rims share one blade geometry');
+  const pos=spokeMeshes[0].geometry.getAttribute('position');
+  const spokeTips=[];
+  for(let i=0;i<pos.count;i++){
+    if(Math.hypot(pos.getY(i),pos.getZ(i))>.32)spokeTips.push(Math.atan2(pos.getZ(i),pos.getY(i)));
+  }
+  assert.equal(spokeTips.length,12,'six faceted blades, with two rim tips per blade');
+});
+
+test('photo-matched marker and four lower duct rotors are distinct from the static rear exhaust mounts', () => {
+  const detail=rawTrim();
+  assert.equal(named(detail,'Roadster front-fender camera housing').length,2);
+  assert.equal(named(detail,'Roadster front-fender marker insert').length,2);
+  detail.updateMatrixWorld(true);
+  const ducts=named(detail,'Roadster lower duct rotor bank');
+  assert.equal(ducts.length,1,'one batch for all four fins/hubs');
+  const ray=new THREE.Raycaster();
+  for(const port of REAR_PORTS){
+    ray.set(new THREE.Vector3(port.position[0],.418,4),new THREE.Vector3(0,0,-1));
+    assert.ok(ray.intersectObject(ducts[0]).length,'visible rotor hub beneath each nozzle');
+    ray.set(new THREE.Vector3(...port.position),new THREE.Vector3(0,0,-1));
+    assert.equal(ray.intersectObject(ducts[0]).length,0,'no overlapping lower rotor at the jet anchor');
+  }
+});
+
+test('both shipping Roadster LODs expose the observed fender markers without moving rig roots', () => {
+  for(const filename of ['roadster2.glb','roadster2-low.glb']){
+    const bytes=readFileSync(new URL('../public/models/roadster2/'+filename,import.meta.url));
+    const json=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
+    const roots=json.scenes[json.scene??0].nodes.map(i=>json.nodes[i].name);
+    assert.ok(roots.includes('front_fender_camera_housings'),filename);
+    assert.ok(roots.includes('front_fender_marker_inserts'),filename);
+    for(const name of ['wing','wheel_fl','nozzle_rear_01','nozzle_rear_04']) assert.ok(roots.includes(name),name);
+    assert.ok(json.extensionsUsed.includes('KHR_texture_basisu'),filename+' keeps the baked textures');
+  }
 });
 
 test('Other vehicle styles preserve their original model material and geometry contracts', () => {
@@ -413,7 +450,7 @@ test('a low fastback canopy starts at the hood cowl, so the nose shows no gap un
   assert.ok(hit && hit.object.material.roughness < .2 && hit.point.z < -.9, `looking at the cowl from ahead hits the windscreen, got ${hit?.object.name}`);
 });
 
-test('photo 02/03/15 wheels: pale aero disc behind five dark pointed star blades', () => {
+test('real wheel close-up: the pale aero disc sits behind dark squared blades', () => {
   const [wheel] = roadster().userData.wheels;
   const [inset] = named(wheel, 'Roadster aero inset');
   const [spokes] = named(wheel, 'Roadster aero spoke assembly');
@@ -423,7 +460,7 @@ test('photo 02/03/15 wheels: pale aero disc behind five dark pointed star blades
   const points = spokes.geometry.getAttribute('position');
   let tips = 0;
   for (let n = 0; n < points.count; n++) if (Math.hypot(points.getY(n), points.getZ(n)) > .3) tips++;
-  assert.equal(tips, 5, 'each blade ends in one sharp tip at the rim');
+  assert.equal(tips, 12, 'six blades end in paired rim corners');
 });
 
 test('star spokes, pale disc and hub all spin with car speed via the wheel spin node', () => {

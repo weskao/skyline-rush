@@ -12,6 +12,8 @@ const bankDark = new THREE.MeshStandardMaterial({ color: '#080b0e', metalness: .
 const edgeCarbon = new THREE.MeshStandardMaterial({ color: '#363b3b', metalness: .38, roughness: .36 });
 // Matte, so the diffuser tunnels and splitter read as dark carbon instead of mirroring the sky.
 const matteCarbon = new THREE.MeshStandardMaterial({ color: '#06080a', metalness: 0, roughness: .92 });
+const rotorSatin = new THREE.MeshStandardMaterial({ color: '#22292d', metalness: .12, roughness: .69 });
+const fenderRed = new THREE.MeshStandardMaterial({ color: '#743239', roughness: .5 });
 
 // `edge` is |x| / span, shared by every sheet of one fascia so stacked layers stay parallel.
 function curvedSheet(xs, span, high, low, depth, front = false, lowDepth = depth) {
@@ -69,6 +71,12 @@ const lampLenses = [-1,1].map(side => sideGeometry([
 const cornerIntakes = [-1,1].map(side => sideGeometry([
   side*.74,.535,-2.435, side*1.00,.545,-2.315, side*.945,.465,-2.285, side*.76,.455,-2.435,
 ], side));
+const fenderCamera = [-1,1].map(side=>sideGeometry([
+  side*1.194,.795,-.860, side*1.180,.823,-.665, side*1.180,.756,-.665, side*1.190,.747,-.821,
+], -side));
+const fenderInsert = [-1,1].map(side=>sideGeometry([
+  side*1.196,.792,-.849, side*1.194,.798,-.799, side*1.194,.767,-.799, side*1.196,.761,-.825,
+], -side));
 
 // Photo 01 rear: slot recess, protruding white shelf, recessed white scoop with plate,
 // then a black port bar over open diffuser tunnels framed by carbon.
@@ -114,6 +122,26 @@ function perforatedRear(width, low, high, radius, frontZ, curvature, tunnels) {
 }
 const lowerValance = perforatedRear(1.04,.30,.735,.076,2.455,.045,true);
 const portBank = perforatedRear(.80,.565,.722,.076,2.478,.03);
+// The lower row is a darker, static visual rotor silhouette, not another exhaust row.
+// One buffer and one material for the four deep insets. No VFX or animation anchors.
+const lowerRotors = (() => {
+  const v=[], indices=[], cy=.418, z=2.403;
+  for(const {position:[cx]} of REAR_PORTS){
+    const at=(r,a)=>[cx+r*Math.cos(a),cy+r*Math.sin(a),z];
+    const hub=v.length/3;
+    v.push(cx,cy,z);
+    for(let i=0;i<10;i++){
+      v.push(...at(.026,i*Math.PI/5));
+      indices.push(hub,hub+i+1,hub+((i+1)%10)+1);
+    }
+    for(let i=0;i<5;i++){
+      const a=i*Math.PI*2/5, start=v.length/3;
+      v.push(...at(.020,a-.35),...at(.090,a-.48),...at(.091,a-.05),...at(.024,a+.31));
+      indices.push(start,start+1,start+2,start,start+2,start+3);
+    }
+  }
+  return indexed(v,indices);
+})();
 // Five shared swept fences frame four tunnels, one under each port.
 const rearVaneGeometry = (() => {
   const profile = [[.29,2.00],[.29,2.38],[.30,2.44],[.33,2.47],[.56,2.47]];
@@ -166,6 +194,8 @@ export function addReferenceFront(group, materials, trace) {
     add(group, cornerIntakes[i], satinCarbon, 'Roadster corner intake');
     add(group, lampPockets[i], dark, 'Roadster headlamp pocket');
     add(group, lampLenses[i], headlampMaterial, 'Roadster triangular headlamp');
+    add(group, fenderCamera[i], bankDark, 'Roadster front-fender camera housing');
+    add(group, fenderInsert[i], fenderRed, 'Roadster front-fender marker insert');
   });
 }
 
@@ -199,6 +229,7 @@ export function addReferenceRear(group, materials, trace) {
   // Recessed blank license plate: no hardcoded manufacturer mark.
   add(group,plateGeometry,materials.paint,'Roadster blank rear plate').position.set(0,.775,2.49);
   add(group,tunnelBack,matteCarbon,'Roadster diffuser tunnel back').position.set(0,.44,2.385);
+  add(group,lowerRotors,rotorSatin,'Roadster lower duct rotor bank');
   const roof = add(group,tunnelRoof,matteCarbon,'Roadster deep rear diffuser');
   roof.position.set(0,.345,2.185);
   roof.rotation.x = -.227;

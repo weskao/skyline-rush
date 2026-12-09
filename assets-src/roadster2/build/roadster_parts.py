@@ -103,6 +103,19 @@ def front_parts():
     return merge(lamps, blade), merge(pockets, fascia), splitter
 
 
+def add_photo_fender_trim(collection, mats):
+    """Photo-matched side camera and red marker; these flat facets use untextured paint."""
+    housing = [(1.194, .795, -.860), (1.180, .823, -.665), (1.180, .756, -.665), (1.190, .747, -.821)]
+    insert = [(1.196, .792, -.849), (1.194, .798, -.799), (1.194, .767, -.799), (1.196, .761, -.825)]
+    def paired(shape):
+        verts = shape + [(-x, y, z) for x, y, z in shape]
+        return verts, [(0, 1, 2), (0, 2, 3), (4, 6, 5), (4, 7, 6)]
+    return [
+        part("front_fender_camera_housings", collection, *paired(housing), mats["roadster_fender_camera"]),
+        part("front_fender_marker_inserts", collection, *paired(insert), mats["roadster_fender_marker"]),
+    ]
+
+
 ZR = 2.37                            # the body's tail face
 WING_REST_DROP = .05                 # blade meshes sit this far under the wing pivot: stowed, it lies on the deck (y 1.02)
 RECESS = (.875, .14, .715, 2.22)     # lower rear cell box cut into the tail: half-width, y bottom, y top, back wall z

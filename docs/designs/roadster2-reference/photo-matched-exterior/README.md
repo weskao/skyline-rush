@@ -1,0 +1,35 @@
+# 天航 R2｜2026 實體原型外觀比對
+
+以白色 Thrust 原型為證據，不混用 2017 版，也不把展示狀態當成道路預設。兩張描線圖保留原照視角，未聲稱是校正過的正投影或原廠尺寸；未公開的剖面、車頭蓋板機構、伸縮噴嘴和硬體配置都不補造。
+
+| 細節 | 底圖 | 可讀結論 |
+| --- | --- | --- |
+| [車尾、輪圈放大 PNG](01-rear-four-ports-and-wheel.png) · [SVG](01-rear-four-ports-and-wheel.svg) | [Tesla 發布的停車車尾照片](https://cdn.evxl.co/wp-content/uploads/2026/10/tesla-roadster-rear-fans-diffuser-lakebed.webp) · [前輪近拍](https://cdn.evxl.co/wp-content/uploads/2026/10/tesla-roadster-front-wheel-pirelli-trofeo-rs.webp) | 上排是四個金屬唇噴口；下排是四格暗色風道；六支石墨主輻條覆在後退的銀灰面前。 |
+| [車頭、座艙與側線 PNG](02-nose-side-and-canopy.png) · [SVG](02-nose-side-and-canopy.svg) | [前側棚拍](https://cdn.evxl.co/wp-content/uploads/2026/10/tesla-roadster-front-three-quarter-studio.webp) · [展車側視](https://cdn.evxl.co/wp-content/uploads/2026/10/tesla-roadster-side-profile-door-up-studio.webp) | 低楔車鼻、窄燈帶、深色座艙、獨立黑側裙、前輪拱後的小黑攝影飾件。右圖是開門展示，不當成閉門正側視。 |
+
+照片為 Tesla 原始發表影像的鏡像；未複製進專案。可再比對 [Tesla 官方 Roadster](https://www.tesla.com/roadster) 與 [Hagerty 訪問 Tesla 車輛工程主管的影片](https://www.youtube.com/watch?v=22rvpUecLts&t=1232s)。
+
+## 已實作
+
+- 一般與低畫質 GLB 都接上 Blender 製作的雙側葉子板攝影飾件及不發光的暗紅嵌件。合併時保留原車殼、既有 Meshopt 資料、KTX2、變形樞紐和原先六輻輪圈；每車增加八個三角面、兩個靜態子網格。
+- 程序模型現在也用六輻、較小的深色輪心及暗銀底盤。下排補上四個獨立的暗色風道葉片／輪心剪影，四格只共用一份幾何及一種材質，不接噴射特效。
+- Blender 原始腳本已更新。現有 5.2 baked master 保留；可直接開啟 [4.3 可編輯整車校對檔](../../../../assets-src/roadster2/roadster2-photo-review.blend)。它是可編輯幾何版本，不是替換出貨貼圖的烘焙檔。
+
+## 動畫與操作
+
+- 停駐、滑行及高速但未觸發增壓時，噴嘴外殼不開孔、不伸出。未找到原型的外部閘門或伸縮證據。
+- 遊戲 Boost／NITRO 時尾翼平順抬起，連續觸發之間短暫保持，再回到收合。向後噴流只走上排四個既有位置；模型外殼不跟著移動。
+- 飛行時尾翼另沿短支架上抬，升力效果由原有車底節點播放；落地回到原姿勢。車底效果是遊戲演出，不宣稱是車底硬體的實拍復原。
+- 這輪沒有改車體碰撞、行駛物理、尾翼控制參數、噴嘴座標或車庫操作。
+
+## 重建
+
+```sh
+ROADSTER_BLEND_OUT="$PWD/assets-src/roadster2/roadster2-photo-review.blend" \
+  blender --background --factory-startup --python assets-src/roadster2/build.py
+blender --background --factory-startup --python-exit-code 7 \
+  --python assets-src/roadster2/promote-photo-trim.py
+node --test tests/roadster-fidelity.test.js tests/aero-vfx.test.js
+```
+
+promotion 只加兩個未烘焙飾件，不覆蓋烘焙 UV；同一 GLB 已含飾件時會跳過。

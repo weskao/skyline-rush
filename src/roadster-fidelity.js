@@ -92,20 +92,19 @@ export function roadsterCanopy() {
 
 const graphite = new THREE.MeshStandardMaterial({ color: '#0a1116', metalness: .35, roughness: .3 });
 const satinCarbon = new THREE.MeshStandardMaterial({ color: '#222b31', metalness: .2, roughness: .37 });
-const bronze = new THREE.MeshStandardMaterial({ color: '#8d8578', metalness: .92, roughness: .24 });
-// Photos 02/03/15: five swept dark blades, wide at the hub and pointed at the rim.
+// The real wheel close-up shows six dark blades with a squared rim end.
 const wheelSpokeShape = (() => {
   const verts = [], indices = [];
-  for (let i = 0; i < 5; i++) {
-    const a = Math.PI * 2 * i / 5 + .15;
+  for (let i = 0; i < 6; i++) {
+    const a = Math.PI * 2 * i / 6 + .10;
     const point = (radius, offset) => {
       const angle = a + offset;
       return [radius * Math.cos(angle), radius * Math.sin(angle)];
     };
-    const corners = [point(.07,-.42),point(.19,-.20),point(.318,.06),point(.07,.30)];
+    const corners = [point(.055,-.38),point(.20,-.16),point(.325,-.02),point(.325,.22),point(.20,.14),point(.055,.38)];
     const index = verts.length / 3;
     corners.forEach(([y,z]) => verts.push(0,y,z));
-    indices.push(index,index+1,index+2,index,index+2,index+3);
+    for(let k=1;k<corners.length-1;k++)indices.push(index,index+k,index+k+1);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
@@ -114,7 +113,7 @@ const wheelSpokeShape = (() => {
   return geo;
 })();
 const wheelInset = new THREE.CylinderGeometry(.327, .327, .017, 40);
-const wheelHub = new THREE.CylinderGeometry(.075, .075, .027, 24);
+const wheelHub = new THREE.CylinderGeometry(.06, .06, .027, 24);
 const pathGeometry = new Map();
 const rockerGeometry = new Map();
 
@@ -258,7 +257,7 @@ export function addRoadsterWheelDetail(wheel, side) {
   const spokes = new THREE.Mesh(wheelSpokeShape, darkBlade);
   spokes.position.x = side * .172;
   spokes.name = 'Roadster aero spoke assembly';
-  const hub = new THREE.Mesh(wheelHub,bronze);
+  const hub = new THREE.Mesh(wheelHub,graphite);
   hub.rotation.z = Math.PI/2;
   hub.position.x=side*.18;
   spin.add(inset, spokes, hub);

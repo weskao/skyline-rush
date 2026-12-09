@@ -14,6 +14,8 @@ _SPEC = {
     "roadster_lamp": ((0.0, 0.0, 0.0), 0.0, 0.5, {"emit": (0.8, 0.9, 1.0), "emit_strength": 3.0}),
     "roadster_nozzle": ((0.48, 0.34, 0.20), 0.90, 0.30, {}),  # bronze rings (photo 01)
     "roadster_fan": ((0.165, 0.219, 0.254), 0.65, 0.45, {}),  # car-model.js fanMaterial #71818a (linear), metal .65, rough .45
+    "roadster_fender_camera": ((0.006, 0.008, 0.010), 0.31, 0.42, {}),
+    "roadster_fender_marker": ((0.174, 0.032, 0.041), 0.0, 0.50, {}),
 }
 
 
