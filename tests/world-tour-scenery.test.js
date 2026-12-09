@@ -25,10 +25,16 @@ test('six different specific props per world have actual multipart authored form
   for(const id of ids)for(const kind of SCENERY_KINDS[id]){
     const group=kit.build(id,kind,1.1);
     assert.equal(group.name,kind);
-    if(kind==='boulevard-palm'){ // a complete tree prebaked as one shared mesh, not a placeholder cube
+    const minimumBakedVertices = {'boulevard-palm':200,'market-stall':500}[kind];
+    if(minimumBakedVertices){ // multiple authored parts baked into a single shared draw
       assert.equal(group.children.length,1);
-      const mesh=group.children[0];
-      assert.ok(mesh.material.vertexColors && mesh.geometry.attributes.position.count>200);
+      const mesh=group.children[0], {position,color}=mesh.geometry.attributes;
+      assert.ok(mesh.material.vertexColors && position.count>minimumBakedVertices);
+      assert.equal(color.count,position.count);
+      if(kind==='market-stall'){
+        const swatches=new Set(Array.from({length:color.count},(_,i)=>[color.getX(i),color.getY(i),color.getZ(i)].join(',')));
+        assert.ok(swatches.size>=8,'retain the authored beam, awning, and lantern colors');
+      }
     }else assert.ok(group.children.length>=3,id+':'+kind+' must not be a lone block');
     kit.place(group,id,1234,56,0);
     assert.ok(group.position.toArray().every(Number.isFinite));
