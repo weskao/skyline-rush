@@ -10,7 +10,7 @@ type Put = (mesh: THREE.InstancedMesh, index: number, x: number, y: number, z: n
 
 /** The detailed tracks reuse the original sky draw, not a separate cloud deck. */
 const ATLAS_CLOUD_STYLE = new Map<string, number>([
-  ['skyfall-archipelago',1],['canyon',2],['frostbite-canyon',3],['cosmic',4],['stormline-megacity',5],
+  ['skyfall-archipelago',1],['canyon',2],['frostbite-canyon',3],['cosmic',4],['stormline-megacity',5],['monsoon-ruins',6],
 ]);
 export const atlasCloudStructure = (id: string, preset: string, endless: boolean, quality: string) =>
   preset === 'track' && !endless && quality !== 'low' ? ATLAS_CLOUD_STYLE.get(id) ?? 0 : 0;
@@ -37,12 +37,17 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           clouds=mix(clouds,vec3(.31,.17,.25),taipeiDusk);
           warm=mix(warm,.53,taipeiDusk);
         }
-        bool stormOvercast=cloudStructure>4.5;
+        bool monsoonOvercast=cloudStructure>5.5;
+        bool stormOvercast=cloudStructure>4.5&&!monsoonOvercast;
         bool cosmicPlanet=cloudStructure>3.5&&cloudStructure<4.5;
         bool polarDaylight=cloudStructure>2.5&&cloudStructure<3.5;
         bool canyonDaylight=cloudStructure>1.5&&cloudStructure<2.5;
         bool skyfallCloud=cloudStructure>.5&&cloudStructure<1.5;
-        if (stormOvercast) {
+        if (monsoonOvercast) {
+          skyTop=vec3(.137,.167,.163);
+          skyHorizon=vec3(.393,.447,.419);
+          warm=0.0;
+        } else if (stormOvercast) {
           skyTop=vec3(.031,.045,.067);
           skyHorizon=vec3(.093,.124,.160);
           warm=0.0;
@@ -72,13 +77,21 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
         float light=pow(max(0.,dot(dir,normalize(vec3(-.22,.055,-1.)))),12.);
         col+=vec3(.65,.21,.07)*light*warm;
         vec2 p=dir.xz/(max(.08,abs(h)))*2.;
-        if (stormOvercast) p*=vec2(.32,.67);
+        if (monsoonOvercast) p*=vec2(.36,.61);
+        else if (stormOvercast) p*=vec2(.32,.67);
         else if (polarDaylight) p*=vec2(.27,.42);
         else if (canyonDaylight) p*=vec2(.38,.63);
         else if (skyfallCloud) p*=vec2(.23,.39);
         float cloud=noise(p*1.8)*.6+noise(p*4.5)*.25+noise(p*9.)*.15;
         float band=smoothstep(.05,.13,h)*(1.-smoothstep(.3,.62,h));
-        if (stormOvercast) {
+        if (monsoonOvercast) {
+          // Filtered wet-season daylight: one low grey layer and a brighter humid horizon.
+          float humidity=(1.-smoothstep(.025,.31,max(0.,h)));
+          float strands=smoothstep(.32,.70,cloud+.13*humidity);
+          vec3 monsoonCloudDeck=mix(vec3(.174,.201,.196),vec3(.418,.461,.436),strands);
+          col=mix(col,monsoonCloudDeck,.80*cloudOpacity);
+          col=mix(col,vec3(.416,.460,.426),.39*humidity);
+        } else if (stormOvercast) {
           float stormCloudLedge=smoothstep(.26,.66,cloud)*smoothstep(-.025,.11,h);
           float leading=smoothstep(.44,.71,cloud - .085*h);
           vec3 stormLayer=mix(vec3(.034,.051,.076),vec3(.135,.156,.184),leading);
