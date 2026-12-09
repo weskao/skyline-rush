@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { trackFrame } from './track-paths.ts';
+import { appendAlpineRackBed } from './alpine-rack-bed.ts';
 import { terrainHeight } from './world-tour-terrain-profile.js';
 
 const WALLS = [
@@ -96,5 +97,6 @@ export function styleAlpineTerrain(vertices: number[], triangles: number[],
       });
     }
   }
+  appendAlpineRackBed(vertices,triangles,colors,start,end,side,low);
   return new THREE.Float32BufferAttribute(colors,3);
 }

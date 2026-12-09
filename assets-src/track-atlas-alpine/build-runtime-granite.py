@@ -1,14 +1,18 @@
-"""Export the granite retaining walls from Alpine Rail Pass race mesh buffers."""
+"""Export the granite walls or rack-rail bed from Alpine Rail Pass race meshes."""
 import json
+import sys
 from pathlib import Path
 from subprocess import run
 import bpy
 
 here=Path(__file__).resolve().parent
+rack="--rack-bed" in sys.argv
 source="""
-import {createSceneryKit} from './src/world-tour-scenery.js';
-const kit=createSceneryKit(), out=[];
-for(let chunk=1;chunk<=25;chunk++){
+import {createSceneryKit,SCENERY_CHUNK_METRES as step} from './src/world-tour-scenery.js';
+import {ALPINE_RACK_FROM,ALPINE_RACK_TO} from './src/alpine-rack-bed.ts';
+const kit=createSceneryKit(), out=[], rack=process.argv[1]==='rack';
+const from=rack?Math.floor(ALPINE_RACK_FROM/step):1,to=rack?Math.ceil(ALPINE_RACK_TO/step):26;
+for(let chunk=from;chunk<to;chunk++){
   const root=kit.terrain('alpine',chunk,false,true);
   for(const [side,bank] of root.children.entries()){
     const g=bank.geometry, m=bank.material.color.toArray();
@@ -23,7 +27,7 @@ for(let chunk=1;chunk<=25;chunk++){
         }
         triangles.push(...face.map(v=>v-cut));
       }
-      out.push({sector:'Granite retaining walls',chunk,side,
+      out.push({sector:rack?'Rack rail bed':'Granite retaining walls',chunk,side,
         positions:[...g.attributes.position.array.slice(cut*3)],
         colors:[...g.attributes.color.array.slice(cut*3)].map((component,i)=>component*m[i%3]),triangles});
     }
@@ -33,11 +37,11 @@ for(let chunk=1;chunk<=25;chunk++){
 kit.dispose();
 console.log(JSON.stringify(out));
 """
-banks=json.loads(run(['node','--input-type=module','-e',source],cwd=here.parent.parent,
+banks=json.loads(run(['node','--input-type=module','-e',source,'rack' if rack else 'granite'],cwd=here.parent.parent,
                      text=True,capture_output=True,check=True).stdout)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
-material=bpy.data.materials.new('Granite wall · race vertex colors')
+material=bpy.data.materials.new('Alpine terrain structures · race vertex colors')
 material.use_nodes=True
 shader=material.node_tree.nodes.get('Principled BSDF')
 shader.inputs['Roughness'].default_value=.89
@@ -75,7 +79,8 @@ for bank in banks:
     triangles+=len(faces)
 
 scene.unit_settings.system='METRIC'
-scene['runtime_source']='src/world-tour-scenery.js'
+scene['runtime_source']='src/alpine-rack-bed.ts' if rack else 'src/world-tour-scenery.js'
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(here/'alpine-runtime-granite.blend'),compress=True)
-print(f'{len(banks)} granite wall sections, {vertices} runtime vertices and {triangles} triangles')
+file='alpine-runtime-rack-bed.blend' if rack else 'alpine-runtime-granite.blend'
+bpy.ops.wm.save_as_mainfile(filepath=str(here/file),compress=True)
+print(f'{len(banks)} terrain sections, {vertices} runtime vertices and {triangles} triangles')
