@@ -52,3 +52,16 @@ the paired bank draw on the finite route; this archive is for editing only.
 ```sh
 blender -b --python-exit-code 1 -P assets-src/track-atlas-coastal/build-runtime-headland-anchors.py
 ```
+
+## Low dune scrub
+
+Coastal's native scrub archive contains all 54 wind-bent marram clusters
+that share the original inland bank draw in the game. The 23 editable
+sections preserve the original game coordinates and vertex colours.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-coastal/build-runtime-bay-scrub.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-coastal/build-coastal-layout.py
+blender -b assets-src/track-atlas-coastal/coastal-route-layout.blend \
+  -t 2 --python-exit-code 1 -P assets-src/track-atlas-coastal/verify-runtime-bay-scrub.py
+```

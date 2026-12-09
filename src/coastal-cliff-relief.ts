@@ -1,4 +1,5 @@
 import { Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, type Material } from 'three';
+import { appendCoastalBayScrub } from './coastal-bay-scrub.ts';
 import { appendCoastalHeadlandAnchors } from './coastal-headland-anchors.ts';
 import { COASTAL_PATH_FROM, COASTAL_PATH_TO, dressCoastalBayPath } from './coastal-bay-path.ts';
 import { coastalHeadlandTints } from './coastal-windward-headland.ts';
@@ -24,6 +25,7 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
   if(root.children.length!==1 || !(cliff instanceof Mesh) || !(cliff.material instanceof MeshStandardMaterial)) return root;
   if(finiteDetails&&end>COASTAL_PATH_FROM&&start<COASTAL_PATH_TO){
     dressCoastalBayPath(cliff,materials,start,end,rows);
+    appendCoastalBayScrub(cliff,start,end);
     return root;
   }
   if(start>=4700 || end<=2900)return root;

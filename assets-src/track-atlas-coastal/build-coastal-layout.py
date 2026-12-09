@@ -18,8 +18,9 @@ with TemporaryDirectory(prefix='coastal-layout-') as work:
         "closeup_station": 5450,
         "closeup_side": 28,
         "archives": [
-        ("04 · Headland rail anchors", "coastal-runtime-headland-anchors.blend"),
             ("01 · Continuous coastal terrain", str(terrain)),
             ("02 · Segmented sea wall", "coastal-runtime-seawall.blend"),
+            ("04 · Headland rail anchors", "coastal-runtime-headland-anchors.blend"),
+            ("05 · Low dune scrub", "coastal-runtime-bay-scrub.blend"),
         ],
     })
