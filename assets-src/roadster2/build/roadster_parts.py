@@ -168,8 +168,8 @@ def rear_parts():
     n, rings = profile["segments"], profile["rings"]
     lower_outlets = []
     for x, y, z in profile["authored"]["centers"]:
-        verts = [(x + rx * math.cos(2 * math.pi * k / n), y + ry * math.sin(2 * math.pi * k / n), z + (profile["authored"]["baseOffset"] if r == 0 else dz))
-                 for r, (rx, ry, dz) in enumerate(rings) for k in range(n)]
+        verts = [(x + rx * math.cos(2 * math.pi * k / n), y + dy + ry * math.sin(2 * math.pi * k / n), z + (profile["authored"]["baseOffset"] if r == 0 else dz))
+                 for r, (rx, ry, dz, dy) in enumerate(rings) for k in range(n)]
         faces = [(r*n+k, r*n+(k+1)%n, (r+1)*n+(k+1)%n, (r+1)*n+k)
                  for r in range(len(rings)-1) for k in range(n)]
         lower_outlets.append((verts, faces))

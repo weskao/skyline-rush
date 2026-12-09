@@ -37,6 +37,33 @@ def pad(data, byte):
     return data + byte * (-len(data) % 4)
 
 
+def remove_terminal_lighting_export(model, data, nodes):
+    """Rebuild the last photo-lighting group without appending an unused copy to the shipping GLB."""
+    meshes = {model["nodes"][i]["mesh"] for i in nodes}
+    primitives = [p for i in meshes for p in model["meshes"][i]["primitives"]]
+    materials = {p["material"] for p in primitives}
+    accessors = {i for p in primitives for i in (p["indices"], *p["attributes"].values())}
+    views = {model["accessors"][i]["bufferView"] for i in accessors}
+    slices = {"meshes": meshes, "materials": materials, "accessors": accessors, "bufferViews": views}
+    for key, indexes in slices.items():
+        assert indexes == set(range(min(indexes), len(model[key]))), f"{key}: photo export must be terminal"
+    assert not any(n.get("mesh") in meshes for i, n in enumerate(model["nodes"]) if i not in nodes)
+    assert not any(p.get("material") in materials or p.get("indices") in accessors
+                   or accessors.intersection(p["attributes"].values())
+                   for mesh in model["meshes"][:min(meshes)] for p in mesh["primitives"])
+    assert not any(a.get("bufferView") in views for a in model["accessors"][:min(accessors)])
+    assert not any(i.get("bufferView") in views for i in model.get("images", []))
+    assert not any(s[k] in accessors for a in model.get("animations", []) for s in a["samplers"] for k in ("input", "output"))
+    end = min(model["bufferViews"][i].get("byteOffset", 0) for i in views)
+    for v in model["bufferViews"][:min(views)]:
+        for view in (v, v.get("extensions", {}).get("EXT_meshopt_compression")):
+            if view is not None:
+                assert view.get("byteOffset", 0) + view["byteLength"] <= end, "Retained payload is not before photo export"
+    for key, indexes in slices.items():
+        del model[key][min(indexes):]
+    return data[:end]
+
+
 def append_trim(path, parts, extra, replace_family=None, already=None):
     model, data = read_glb(path)
     names = {node["name"] for node in parts["nodes"]}
@@ -58,6 +85,10 @@ def append_trim(path, parts, extra, replace_family=None, already=None):
         assert existing.keys() == names, "Refusing a partially patched GLB"
         print(f"{path.name}: trim already applied")
         return
+    if replace_family == "lower-outlets" and all(
+        model["nodes"][i].get("extras", {}).get("profiledLowerOutlets") is True for i in existing.values()
+    ):
+        data = remove_terminal_lighting_export(model, data, set(existing.values()))
     assert len(parts["buffers"]) == 1
     assert set(parts.get("extensionsUsed", [])) <= set(model.get("extensionsUsed", []))
     assert not parts.get("textures")
@@ -145,6 +176,6 @@ if __name__ == "__main__":
         bpy.ops.export_scene.gltf(filepath=str(overlay), export_format="GLB")
         lamps, extra = read_glb(overlay)
         for node in lamps["nodes"]:
-            node.setdefault("extras", {}).update(photoLighting=True, recessedLowerOutlets=True, profiledLowerOutlets=True)
+            node.setdefault("extras", {}).update(photoLighting=True, recessedLowerOutlets=True, profiledLowerOutlets=True, photoContouredLowerOutlets=True)
         for name in ("roadster2.glb", "roadster2-low.glb"):
-            append_trim(directory / name, lamps, extra, replace_family="lower-outlets", already="profiledLowerOutlets")
+            append_trim(directory / name, lamps, extra, replace_family="lower-outlets", already="photoContouredLowerOutlets")

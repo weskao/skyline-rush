@@ -19,7 +19,7 @@ unverified exactness rather than claiming a 100% replica.
   `docs/designs/roadster2-reference/photo-matched-exterior/01-rear-four-ports-and-wheel.png`
   and
   `docs/designs/roadster2-reference/photo-matched-exterior/02-nose-side-and-canopy.png`.
-  Both have editable SVGs alongside them. `docs/designs/roadster2-reference/photo-matched-exterior/03-native-lower-nozzle-closeup.jpg` shows the actual revised Blender geometry straight-on and at an oblique angle. The same folder's `README.md`
+  Both have editable SVGs alongside them. `docs/designs/roadster2-reference/photo-matched-exterior/03-native-lower-nozzle-closeup.jpg` shows the actual revised Blender geometry straight-on and at an oblique angle. Use `04-refined-lower-nozzle-contours.jpg` alongside it for the newest held-camera before/after study: fuller lower graphite shoulder, the same open mouth sitting higher within the silhouette, and unchanged emission coordinates. The same folder's `README.md`
   distinguishes observed exterior details from game interpretations.
 - **Vantaire GT / 夜鋒 GT**: game/asset ID `crimson-gt`, a fictional GT, not a
   second Tesla. Use `assets-src/crimson-gt/ref/side.png`,

@@ -13,7 +13,7 @@ const bankDark = new THREE.MeshStandardMaterial({ color: '#080b0e', metalness: .
 const edgeCarbon = new THREE.MeshStandardMaterial({ color: '#363b3b', metalness: .38, roughness: .36 });
 // Matte, so the diffuser tunnels and splitter read as dark carbon instead of mirroring the sky.
 const matteCarbon = new THREE.MeshStandardMaterial({ color: '#06080a', metalness: 0, roughness: .92 });
-const outletSatin = new THREE.MeshStandardMaterial({ color: '#343940', metalness: .32, roughness: .56 });
+const outletSatin = new THREE.MeshStandardMaterial({ color: '#2d3238', metalness: .24, roughness: .48 });
 const fenderRed = new THREE.MeshStandardMaterial({ color: '#743239', roughness: .5 });
 
 // `edge` is |x| / span, shared by every sheet of one fascia so stacked layers stay parallel.
@@ -141,16 +141,17 @@ function perforatedRear(width, low, high, radius, frontZ, curvature, tunnels) {
 const lowerValance = perforatedRear(1.04,.30,.735,.076,2.455,.045,true);
 const portBank = perforatedRear(.80,.565,.722,.076,2.478,.03);
 // The four lower game outlets are solid-looking graphite stubs with an open throat,
-// not perforations in one flat plate. They are separate from the upper bronze row.
+// not perforations in one flat plate. The visible shoulder sits lower than the lip as in the rear photo.
+// The dark nozzles are separate from the upper bronze row.
 const lowerOutlets = (() => {
   const { segments, rings } = lowerOutletProfile;
   const vertices = [], indices = [];
   for (const [cx, cy, cz] of lowerOutletProfile.procedural.centers) {
     const base = vertices.length / 3;
-    for (const [rx, ry, dz] of rings) {
+    for (const [rx, ry, dz, dy] of rings) {
       for (let i = 0; i < segments; i++) {
         const a = i * 2 * Math.PI / segments;
-        vertices.push(cx + rx * Math.cos(a), cy + ry * Math.sin(a), cz + dz);
+        vertices.push(cx + rx * Math.cos(a), cy + dy + ry * Math.sin(a), cz + dz);
       }
     }
     for (let r = 0; r < rings.length-1; r++) {
