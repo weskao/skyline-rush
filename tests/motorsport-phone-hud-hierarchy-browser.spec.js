@@ -58,6 +58,7 @@ for (const phone of phones) {
         const shown = el => el.getClientRects().length && getComputedStyle(el).visibility === 'visible';
         const charge = document.querySelector('.flight-telemetry');
         const chargeStyle = getComputedStyle(charge);
+        const separator = getComputedStyle(charge.querySelector('.altitude-stat'));
         return {
           rank: read('.race-place'), time: read('#race-clock'), map: read('#race-route-map'),
           speed: read('#live-speedometer'), energy: box(charge),
@@ -67,7 +68,12 @@ for (const phone of phones) {
           })),
           chargeBackground: chargeStyle.backgroundImage,
           chargeShadow: chargeStyle.boxShadow,
-          chargeDividerWidth: parseFloat(getComputedStyle(charge.querySelector('.altitude-stat')).borderInlineEndWidth),
+          paintedChargeEdges: ['top', 'right', 'bottom', 'left'].filter(side =>
+            parseFloat(chargeStyle.getPropertyValue('border-' + side + '-width')) > 0
+            && chargeStyle.getPropertyValue('border-' + side + '-color') !== 'rgba(0, 0, 0, 0)'),
+          chargeDividerWidth: parseFloat(separator.borderInlineEndWidth),
+          chargeDividerColor: separator.borderInlineEndColor,
+          visibleChargeReadings: ['#altitude', '#fuel-meter'].every(selector => shown(document.querySelector(selector))),
         };
       });
       const intersects = (a, b) =>
@@ -79,7 +85,10 @@ for (const phone of phones) {
         expect(g.energy.top - g.map.bottom, label + ': air between map and charge').toBeGreaterThanOrEqual(4);
         expect(g.chargeBackground, label + ': charge has a radial backing').toMatch(/^radial-gradient\(/);
         expect(g.chargeShadow, label + ': charge has no outer shadow').toBe('none');
+        expect(g.paintedChargeEdges, label + ': charge has no painted outer border').toEqual([]);
         expect(g.chargeDividerWidth, label + ': altitude and fuel have a divider').toBeGreaterThan(0);
+        expect(g.chargeDividerColor, label + ': visible divider').not.toBe('rgba(0, 0, 0, 0)');
+        expect(g.visibleChargeReadings, label + ': altitude and fuel readings visible').toBe(true);
         expect(g.time.left, label + ': time stays with rank').toBeLessThan(width * .2);
         expect(g.time.top, label + ': time stays below rank').toBeGreaterThanOrEqual(g.rank.bottom - 1);
         expect(g.map.left, label + ': map remains on the toolbar side').toBeGreaterThan(width * .5);

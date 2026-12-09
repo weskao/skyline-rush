@@ -20,10 +20,16 @@ test('wide Classic gives the real desktop speed dial a round face without replac
   const map = await page.locator('#race-route-map').boundingBox();
   const clock = await page.locator('#race-clock').boundingBox();
   const energy = await page.locator('.flight-telemetry').boundingBox();
+  const { width, height } = page.viewportSize();
+  expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x).toBeCloseTo(clock.x, -1);
+  expect(box.x + box.width).toBeLessThan(width * .35);
+  expect(box.y + box.height).toBeLessThanOrEqual(height);
+  expect(map.x).toBeGreaterThan(width * .72);
+  expect(energy.x).toBeGreaterThan(width * .72);
+  expect(energy.x + energy.width).toBeLessThanOrEqual(width);
   expect(energy.x + energy.width).toBeCloseTo(map.x + map.width, 0);
   expect(energy.y).toBeGreaterThanOrEqual(map.y + map.height + 5);
-  expect(box.y).toBeGreaterThan(energy.y + energy.height + 55);
   expect(box.y).toBeGreaterThan(clock.y + clock.height + 40);
   if (process.env.MOTORSPORT_VISUAL)
     await dial.screenshot({ path: info.outputPath('matched-dial.png'), scale: 'css' });
