@@ -102,6 +102,10 @@ export function createStormlineFloodway() {
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
   geometry.setAttribute('stormlineFloodFlow',new THREE.Float32BufferAttribute(flow,3));
+  // First strip is the existing dry face nearest the road. Leave all flow/UV data
+  // intact for the editable Blender archive; one normalized byte per vertex is enough.
+  const coping = new Uint8Array(xyz.length/3).fill(255,0,2*(rows+1));
+  geometry.setAttribute('stormlineFloodNearCoping',new THREE.Uint8BufferAttribute(coping,1,true));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   geometry.userData.floodMouths=mouths;
@@ -109,16 +113,32 @@ export function createStormlineFloodway() {
 
   const material=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.83,metalness:.12});
   const clock={value:0}, motion={value:1};
-  material.customProgramCacheKey=()=> 'stormline-floodway-v2';
+  material.customProgramCacheKey=()=> 'stormline-floodway-v3';
   material.onBeforeCompile=shader=>{
     shader.uniforms.atlasFloodClock=clock;shader.uniforms.atlasFloodMotion=motion;
     shader.vertexShader=shader.vertexShader
-      .replace('#include <common>','#include <common>\nattribute vec3 stormlineFloodFlow; varying vec3 vStormlineFloodFlow;')
-      .replace('#include <begin_vertex>','#include <begin_vertex>\nvStormlineFloodFlow=stormlineFloodFlow;');
+      .replace('#include <common>','#include <common>\nattribute vec3 stormlineFloodFlow; varying vec3 vStormlineFloodFlow; attribute float stormlineFloodNearCoping; varying float vStormlineFloodNearCoping;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvStormlineFloodFlow=stormlineFloodFlow; vStormlineFloodNearCoping=stormlineFloodNearCoping;');
     shader.fragmentShader=shader.fragmentShader
-      .replace('#include <common>','#include <common>\nvarying vec3 vStormlineFloodFlow; uniform float atlasFloodClock,atlasFloodMotion;')
+      .replace('#include <common>','#include <common>\nvarying vec3 vStormlineFloodFlow; varying float vStormlineFloodNearCoping; uniform float atlasFloodClock,atlasFloodMotion;')
       .replace('#include <color_fragment>',`
         #include <color_fragment>
+        float stormlineCopingMarker = 0.;
+        if (atlasFloodMotion > .5 && vStormlineFloodNearCoping > .5) {
+          vec2 bank = vStormlineFloodFlow.yz;
+          float alongFootprint = fwidth(bank.x);
+          float alongAA = clamp(alongFootprint,.01,.58);
+          float verticalAA = clamp(fwidth(bank.y),.01,.14);
+          float along = abs(mod(bank.x + 6.5,13.)-6.5);
+          float height = abs(bank.y-.53);
+          float visible = 1.-smoothstep(.72,1.75,alongFootprint);
+          float stormlineCopingInset = (1.-smoothstep(.91,.97+alongAA,along))
+            *(1.-smoothstep(.20,.23+verticalAA,height)) * visible;
+          stormlineCopingMarker = (1.-smoothstep(.59,.66+alongAA,along))
+            *(1.-smoothstep(.105,.13+verticalAA,height)) * visible;
+          diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.037,.039,.036),stormlineCopingInset*.92);
+          diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.53,.25,.049),stormlineCopingMarker*.93);
+        }
         if (vStormlineFloodFlow.x>.5 && atlasFloodMotion>0.) {
           vec2 stream=vStormlineFloodFlow.yz;
           float crest=sin(stream.x*.46-atlasFloodClock*2.2+sin(stream.y*18.+stream.x*.11));
@@ -136,6 +156,10 @@ export function createStormlineFloodway() {
           float wetTrough=tide*(.21+.24*stain);
           diffuseColor.rgb*=1.+atlasFloodMotion*(.19*(1.-tide)-.57*stormlineConcreteJoint-wetTrough);
         }
+      `)
+      .replace('#include <emissivemap_fragment>',`
+        #include <emissivemap_fragment>
+        totalEmissiveRadiance += vec3(.67,.32,.057)*stormlineCopingMarker;
       `);
   };
   const mesh=new THREE.Mesh(geometry,material);
