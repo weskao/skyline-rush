@@ -20,7 +20,7 @@ const byPlot = new Map<number, TokyoShopVariant>(
 );
 
 export function tokyoShopVariant(shop: TokyoShop): TokyoShopVariant | undefined {
-  return byPlot.get(Math.sign(shop.lateral) * shop.at);
+  return shop.variant ?? byPlot.get(Math.sign(shop.lateral) * shop.at);
 }
 
 export const shopVariantNode = (kind: TokyoShopVariant) => 'shop_detail_' + kind;

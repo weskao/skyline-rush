@@ -44,7 +44,7 @@ function findMount(mesh: KitMesh, node: Object3D): Mount | undefined {
 /** Instances borrow the cached GLB's geometry; only the lamp materials and the instance buffers are owned here. */
 export function createTokyoYatai(
   plan: () => readonly YataiItem[] = tokyoYataiPlan, nodes: readonly string[] = TOKYO_YATAI_MODEL.nodes ?? [],
-  showShop: (item: YataiItem, quality: string) => boolean = () => true,
+  showFixture: (item: YataiItem, quality: string) => boolean = () => true,
 ) {
   let items: readonly YataiItem[] = []; // the plan (0.4 s once) is read when the models attach
   const root = new Group();
@@ -135,7 +135,7 @@ export function createTokyoYatai(
       if (ahead > band.far) break; // the plan is sorted by distance
       const stall = item.far !== undefined;
       if (!stall && ahead > band.small) continue;
-      if (item.shop && !showShop(item, quality)) continue;
+      if ((item.shop || item.host) && !showFixture(item, quality)) continue;
       let matrix = poses.get(item);
       if (!matrix) { place(dummy, item); matrix = dummy.matrix.clone(); poses.set(item, matrix); }
       const far = stall && ahead > band.near;

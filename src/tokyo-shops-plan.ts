@@ -1,4 +1,6 @@
 import { clearsTokyoSideStreet, type TokyoPlacement } from './tokyo-layout.ts';
+import { TOKYO_SHOP_EXTENSIONS } from './tokyo-street-density.ts';
+import type { TokyoShopVariant } from './tokyo-shop-variants.ts';
 import { TOKYO_SHOP_PIECES } from './tokyo-shops-manifest.ts';
 
 export { TOKYO_SHOP_PIECES };
@@ -11,7 +13,7 @@ const SHOP_CYCLE = TOKYO_SHOP_PIECES.filter(piece => piece !== 'shop_koban');
 type ShopPiece = typeof TOKYO_SHOP_PIECES[number];
 type Species = 'lantern' | 'noren' | 'menu_board' | 'potted_plant' | 'ac_unit' | 'vending_machine';
 type Attachment = { species: Species; x: number; y: number; z: number; yaw?: number; node?: string };
-export type TokyoShop = Omit<TokyoPlacement, 'piece' | 'branch'> & { piece: ShopPiece; replaces: TokyoPlacement };
+export type TokyoShop = Omit<TokyoPlacement, 'piece' | 'branch'> & { piece: ShopPiece; replaces: TokyoPlacement; variant?: TokyoShopVariant };
 
 export const TOKYO_SHOP_ATTACHMENTS: Record<ShopPiece, readonly Attachment[]> = {
   shop_ramen: [
@@ -47,14 +49,25 @@ export const TOKYO_SHOP_ATTACHMENTS: Record<ShopPiece, readonly Attachment[]> = 
 
 export function tokyoShopPlan(layout: readonly TokyoPlacement[]): TokyoShop[] {
   const rows = layout.filter(item => (item.piece === 'house_gable' || item.piece === 'house_hip') &&
-    !item.branch && Math.abs(item.lateral) < 30 && clearsTokyoSideStreet(item) &&
-    TOKYO_SHOP_STREETS.some(([from, to]) => item.at >= from && item.at <= to)).sort((a, b) => a.at - b.at);
+    !item.branch && Math.abs(item.lateral) < 30 && clearsTokyoSideStreet(item)).sort((a, b) => a.at - b.at);
+  const original = rows.filter(item => TOKYO_SHOP_STREETS.some(([from, to]) => item.at >= from && item.at <= to));
   return [-1, 1].flatMap((side, offset) => {
-    return rows.filter(item => Math.sign(item.lateral) === side).map((replaces, index) => {
+    const onSide = (item: TokyoPlacement) => Math.sign(item.lateral) === side;
+    const shops: TokyoShop[] = original.filter(onSide).map((replaces, index) => {
       const { piece: _, ...plot } = replaces;
       const piece = side < 0 && replaces.at === TOKYO_KOBAN_AT ? 'shop_koban' : SHOP_CYCLE[(index + offset * 3) % SHOP_CYCLE.length]!;
       return { ...plot, piece, replaces };
     });
+    for (const { from, to, shops: palette } of TOKYO_SHOP_EXTENSIONS) {
+      const district = rows.filter(item => onSide(item) && item.at >= from && item.at <= to);
+      let medium = offset, high = 1 - offset;
+      for (const replaces of district) {
+        const { piece: _, ...plot } = replaces;
+        const variant = palette[(replaces.highOnly ? high++ : medium++) % palette.length]!;
+        shops.push({ ...plot, piece: 'shop_shutter', replaces, variant });
+      }
+    }
+    return shops;
   });
 }
 

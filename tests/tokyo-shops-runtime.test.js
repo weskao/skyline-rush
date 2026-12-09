@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { Object3D } from 'three';
+import { Matrix4, Object3D } from 'three';
 import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { tokyoLayout } from '../src/tokyo-clearance.ts';
 import { createTokyoPlacer } from '../src/tokyo-placement.ts';
 import { tokyoShopPlan } from '../src/tokyo-shops-plan.ts';
 import { createTokyoShops, isTokyoShops } from '../src/tokyo-shops.ts';
+import { createTokyoScenery } from '../src/tokyo-scenery.ts';
+import { TOKYO_MODEL } from '../src/model-manifest-tokyo.ts';
+import { TOKYO_YATAI_MODEL } from '../src/tokyo-yatai-manifest.ts';
+import { tokyoYataiPlan } from '../src/tokyo-yatai-plan.ts';
 
 const filename = 'models/tokyo-shops/tokyo-shops.glb';
 
@@ -72,4 +76,31 @@ test('konbini lights vary gently through GO on both LODs, while other shops stay
   shops.ambience(1, true);
   assert.equal(konbini.color.r, base);
   shops.detach();
+});
+
+test('a house-mounted fitting stays with the fallback house and disappears when its storefront loads', async () => {
+  const load = async path => (await parseGlb(readFileSync(new URL('../public/' + path, import.meta.url)))).scene;
+  const [kit, shops, props] = await Promise.all([load(TOKYO_MODEL.url), load(filename), load(TOKYO_YATAI_MODEL.url)]);
+  const layer = createTokyoScenery();
+  layer.attach(kit);
+  layer.attach(props, 'props');
+  layer.show(true);
+  const fixture = tokyoYataiPlan().find(item => item.node === 'ac_unit' && item.host?.at === 6310 && item.lateral > 0);
+  assert.ok(fixture);
+  const part = props.getObjectByName(fixture.node).getObjectByProperty('isMesh', true);
+  const batch = layer.root.getObjectByProperty('geometry', part.geometry);
+  const anchor = new Object3D(), actual = new Matrix4();
+  createTokyoPlacer()(anchor, fixture);
+  const expected = anchor.matrix.clone().multiply(part.matrixWorld);
+  const drawn = () => Array.from({ length: batch.count }, (_, i) => {
+    batch.getMatrixAt(i, actual);
+    return actual.elements.every((n, j) => Math.abs(n - expected.elements[j]) < .001);
+  }).some(Boolean);
+  try {
+    layer.stream(6300, 'high');
+    assert.ok(drawn(), 'fallback house has its mounted AC unit');
+    layer.attach(shops);
+    layer.stream(6300, 'high');
+    assert.ok(!drawn(), 'the AC unit belongs to the replaced house wall');
+  } finally { layer.detach(); }
 });

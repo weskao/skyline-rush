@@ -120,13 +120,20 @@ const shopStats = page => page.evaluate(() => {
   };
 });
 
+const extensionKinds = new Map([
+  [6300, ['bakery', 'konbini']],
+  [7500, ['pharmacy', 'bookshop']],
+  [9300, ['kissaten', 'greengrocer']],
+]);
+const extensionStops = [...extensionKinds.keys()];
+
 const scenarios = [
-  ['high-desktop', 'high', desktop, false, [535, 610, 4780]],
+  ['high-desktop', 'high', desktop, false, [535, 610, 4780, ...extensionStops]],
   ['high-daylight-desktop', 'high', desktop, false, [610, 4780]],
-  ['medium-portrait', 'medium', portrait, true, [535, 4780]],
-  ['ultra-landscape', 'ultra', landscape, true, [610, 4780]],
+  ['medium-portrait', 'medium', portrait, true, [535, 4780, ...extensionStops]],
+  ['ultra-landscape', 'ultra', landscape, true, [610, 4780, ...extensionStops]],
   ['low-landscape', 'low', landscape, true, [530, 610, 4780]],
-  ['failed-glb-desktop', 'high', desktop, false, [530, 610, 4780]],
+  ['failed-glb-desktop', 'high', desktop, false, [530, 610, 4780, 6300]],
   ['failed-landmarks-desktop', 'high', desktop, false, [530, 610]],
 ];
 
@@ -175,8 +182,9 @@ for (const [label, quality, viewport, hasTouch, distances] of scenarios) test.de
     for (const distance of distances) {
       const frameMs = await holdAt(page, distance);
       const stats = await shopStats(page);
-      const kinds = distance < 1000 ? ['konbini', 'kissaten', 'greengrocer'] :
-        ['konbini', 'pharmacy', 'kissaten', 'greengrocer', 'bookshop', 'bakery'];
+      const extension = extensionKinds.get(distance);
+      const kinds = extension ?? (distance < 1000 ? ['konbini', 'kissaten', 'greengrocer'] :
+        ['konbini', 'pharmacy', 'kissaten', 'greengrocer', 'bookshop', 'bakery']);
       expect(stats.webgl).toBe(true);
       expect(stats.kitVisible).toBe(quality !== 'low' && !failedLandmarks);
       if (failed || failedLandmarks || quality === 'low') {
@@ -186,7 +194,8 @@ for (const [label, quality, viewport, hasTouch, distances] of scenarios) test.de
         expect(stats.fallback.triangles).toBeLessThanOrEqual(300);
       } else {
         expect(stats.fallback.draws).toBe(0);
-        expect(stats.names.length).toBeGreaterThan(3);
+        if (extension) expect(stats.shops.draws).toBeLessThanOrEqual(8);
+        else expect(stats.names.length).toBeGreaterThan(3);
         expect(stats.names.every(name => name.endsWith('_lod1') === (quality === 'medium'))).toBe(true);
         expect(stats.shops.materials).toBe(2);
         for (const kind of kinds)

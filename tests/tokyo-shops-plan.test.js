@@ -21,12 +21,13 @@ const layout = tokyoLayout();
 const shops = tokyoShopPlan(layout);
 const inStreet = at => TOKYO_SHOP_STREETS.some(([from, to]) => at >= from && at <= to);
 
-test('every plain house on a shopping street becomes a shop on its own plot', () => {
+test('every plain house on the two original shopping streets becomes a shop on its own plot', () => {
+  const original = shops.filter(shop => inStreet(shop.at));
   const houses = layout.filter(item => /^house_(gable|hip)$/.test(item.piece) && !item.branch && Math.abs(item.lateral) < 30 && inStreet(item.at));
   assert.ok(houses.length >= 40, `only ${houses.length} plots`);
-  assert.equal(shops.length, houses.length);
-  assert.deepEqual(new Set(shops.map(shop => shop.replaces)), new Set(houses));
-  for (const shop of shops) {
+  assert.equal(original.length, houses.length);
+  assert.deepEqual(new Set(original.map(shop => shop.replaces)), new Set(houses));
+  for (const shop of original) {
     const { piece, replaces, ...placed } = shop;
     const { piece: _, ...plot } = replaces;
     assert.ok(TOKYO_SHOP_PIECES.includes(piece));
@@ -34,19 +35,19 @@ test('every plain house on a shopping street becomes a shop on its own plot', ()
     assert.deepEqual(placed, plot);
   }
   // Houses elsewhere and the kit's own noren shops are left alone.
-  assert.ok(shops.every(shop => inStreet(shop.at)));
   assert.ok(layout.some(item => item.piece === 'house_gable' && !inStreet(item.at)));
 });
 
-test('the row cycles every shop type and neighbours on one side never match', () => {
-  assert.deepEqual(new Set(shops.map(shop => shop.piece)), new Set(TOKYO_SHOP_PIECES));
+test('the original rows cycle every shop type and neighbours on one side never match', () => {
+  const original = shops.filter(shop => inStreet(shop.at));
+  assert.deepEqual(new Set(original.map(shop => shop.piece)), new Set(TOKYO_SHOP_PIECES));
   for (const side of [-1, 1]) {
-    const row = shops.filter(shop => Math.sign(shop.lateral) === side).sort((a, b) => a.at - b.at);
+    const row = original.filter(shop => Math.sign(shop.lateral) === side).sort((a, b) => a.at - b.at);
     assert.ok(row.length >= 15, `side ${side}: ${row.length}`);
     row.forEach((shop, i) => i && assert.notEqual(shop.piece, row[i - 1].piece, `side ${side} at ${shop.at}`));
   }
   // The two sides start on different types, so a shop does not face its twin.
-  const first = side => shops.filter(shop => Math.sign(shop.lateral) === side).sort((a, b) => a.at - b.at)[0].piece;
+  const first = side => original.filter(shop => Math.sign(shop.lateral) === side).sort((a, b) => a.at - b.at)[0].piece;
   assert.notEqual(first(-1), first(1));
 });
 
@@ -114,7 +115,7 @@ test('attachment points for the shared small species follow the placed shop', ()
   for (const piece of TOKYO_SHOP_PIECES) assert.ok(TOKYO_SHOP_ATTACHMENTS[piece].length > 0, piece);
   const place = createTokyoPlacer(), body = new Object3D(), part = new Object3D(), local = new Vector3();
   let worst = 0, count = 0;
-  for (const shop of shops) {
+  for (const shop of shops.filter(shop => !shop.variant)) {
     place(body, shop);
     const points = TOKYO_SHOP_ATTACHMENTS[shop.piece], placed = tokyoShopAttachments(shop);
     assert.equal(placed.length, points.length);

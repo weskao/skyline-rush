@@ -214,3 +214,22 @@ test('real game engine preserves flight, speed, collision and race clock under d
   assert.deepEqual(capped.race, uncapped.race);
   assert.ok(capped.drawn < uncapped.drawn);
 });
+
+test('moving scenery is drawn on the interpolated clock, so a 60 Hz step never shows as judder', async () => {
+  // Trap: the Tokyo trains read race.elapsed, which moves in whole 1/60 s steps, while cars and the camera are
+  // interpolated (alpha). At 120 Hz, or a 60 Hz frame that drains 0 or 2 steps, the train stood still or jumped.
+  const { presentedSceneTime, SIM_STEP } = await import('../src/frame-pacing.ts');
+  for (const frames of [[1 / 120], [1 / 60 + .002, 1 / 60 - .002], [1 / 90]]) {
+    let accumulator = 0, elapsed = 1, real = 1, previous = presentedSceneTime(1, 0); // mid-race
+    for (let i = 0; i < 240; i++) {
+      const dt = frames[i % frames.length];
+      const due = drainSteps(accumulator, dt); accumulator = due.accumulator; elapsed += due.steps * SIM_STEP; real += dt;
+      const shown = presentedSceneTime(elapsed, accumulator / SIM_STEP);
+      assert.ok(Math.abs(shown - previous - dt) < 1e-9, `frame ${i}: scene advanced ${shown - previous} s for ${dt} s`);
+      assert.ok(Math.abs(shown - (real - SIM_STEP)) < 1e-9, 'one step behind physics, as the interpolated cars');
+      previous = shown;
+    }
+  }
+  assert.equal(presentedSceneTime(0, .2), 0, 'holds at most one step at GO, never runs back into the countdown');
+  assert.equal(presentedSceneTime(5, 1), 5);
+});

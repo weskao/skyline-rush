@@ -12,19 +12,25 @@ import type { TokyoPlacement } from './tokyo-layout.ts';
 const FRONTAGES = ['house_gable', 'noren_shop', 'house_hip'] as const;
 const FRONTAGE = new Set<string>(FRONTAGES);
 const PLOT = 18;
+const SHOP_PLOTS = ['house_gable', 'house_hip'] as const;
+export const TOKYO_SHOP_EXTENSIONS = [
+  { from: 6250, to: 6550, shops: ['bakery', 'konbini'] },
+  { from: 7390, to: 7900, shops: ['pharmacy', 'bookshop'] },
+  { from: 9250, to: 9550, shops: ['kissaten', 'greengrocer'] },
+] as const;
 
 /** An existing home or shop already stands on this plot. */
 const occupied = (rows: readonly TokyoPlacement[], at: number, lateral: number) => rows.some(item =>
   FRONTAGE.has(item.piece) && !item.branch && Math.abs(item.at - at) < 13 && Math.abs(item.lateral - lateral) < 7);
 
 /** Narrow plots facing the road; every seventh plot is an alley mouth, every other plot High only. */
-function streetWall(rows: TokyoPlacement[], from: number, to: number, side: -1 | 1, kerb: number, seed: number) {
+function streetWall(rows: TokyoPlacement[], from: number, to: number, side: -1 | 1, kerb: number, seed: number, frontages: readonly TokyoPlacement['piece'][] = FRONTAGES) {
   const wall: TokyoPlacement[] = [];
   for (let at = from, plot = 0; at < to; at += PLOT, plot++) {
     if (plot % 7 === 6) continue;
     const wobble = Math.sin(plot * 2.3 + seed), lateral = side * (kerb + .6 * wobble);
     if (occupied(rows, at, lateral)) continue;
-    wall.push({ piece: FRONTAGES[(plot + seed) % 3]!, at, lateral, yaw: -side * Math.PI / 2,
+    wall.push({ piece: frontages[(plot + seed) % frontages.length]!, at, lateral, yaw: -side * Math.PI / 2,
       scale: [1.02 + .1 * wobble, .9 + .08 * Math.cos(plot + seed), 1], ...(plot % 2 ? { highOnly: true as const } : {}) });
   }
   rows.push(...wall);
@@ -40,6 +46,9 @@ export function addTokyoStreetDensity(rows: TokyoPlacement[]): void {
   streetWall(rows, 3790, 4480, 1, 80, 2);
   // The outer kerb picks up again once the tower plaza is behind the driver.
   streetWall(rows, 4170, 4620, -1, 23, 0);
+  for (const { from, to } of TOKYO_SHOP_EXTENSIONS) {
+    for (const side of [-1, 1] as const) streetWall(rows, from + 6, to - 6, side, 24, side + 2, SHOP_PLOTS);
+  }
 }
 
 /** Homes along both sides of Shortcut B's viaduct, standing on the street below it. */
