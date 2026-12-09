@@ -70,3 +70,30 @@ test('live Stormline Low hides the shelter if the city batch has already been wa
     assert.deepEqual(found.map(o=>o.count),originals);
   }finally{city.dispose();}
 });
+
+
+test('each existing rain shelter marks only its roof underside for an opaque warm soffit finish',()=>{
+  const edge='downcity-s',name='stormline:buildings:'+edge;
+  const cases=[createStormlineChunk(edge,0,660,sampleStormlineRoad,'high'),
+    createStormlineChunk(edge,129,131,sampleStormlineRoad,'medium'),
+    createStormlineChunk(edge,0,660,sampleStormlineRoad,'low')];
+  try{
+    for(const chunk of cases.slice(0,2)){
+      const mesh=chunk.group.getObjectByName(name), meta=mesh.geometry.getAttribute('atlasStormFacade');
+      const first=mesh.userData.canopyFirstInstance;
+      assert.ok(meta,'a shelter-only stream slice still needs the same facade batch shader');
+      for(let i=first;i<mesh.count;i++){
+        assert.equal(meta.getX(i),0,'no window grid on a shelter');
+        assert.equal(meta.getZ(i),(i-first)%11===0?-1:0,'only a pre-existing slab, never a column or edge, carries the soffit tint');
+      }
+      const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',
+        fragmentShader:'#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>'};
+      mesh.material.onBeforeCompile(shader);
+      assert.match(shader.vertexShader,/normal\.y < -\.5/);
+      assert.match(shader.fragmentShader,/atlasCanopySoffitInsert/);
+      assert.match(shader.fragmentShader,/atlasStormFacadeEnabled > 0\.5/);
+      assert.ok(mesh.material.depthWrite&&!mesh.material.transparent);
+    }
+    assert.equal(cases[2].group.getObjectByName(name).geometry.getAttribute('atlasStormFacade'),undefined);
+  }finally{cases.forEach(c=>c.dispose());}
+});

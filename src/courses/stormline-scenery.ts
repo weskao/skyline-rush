@@ -236,10 +236,11 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     if (parts.length) glassMat.color.set(0xffffff); // one batch: tint normal towers back to their exact original colour
     const buildings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), glassMat, towers.length + parts.length);
     buildings.name = `stormline:buildings:${edgeId}`;
-    const facade = quality !== 'low' && towers.length > 0 ? new Float32Array(buildings.count * 3) : undefined;
+    const canopySoffit = Boolean(canopies?.parts.length);
+    const facade = quality !== 'low' && (towers.length > 0 || canopySoffit) ? new Float32Array(buildings.count * 3) : undefined;
     if (facade) {
       buildings.geometry.setAttribute('atlasStormFacade', new THREE.InstancedBufferAttribute(facade, 3));
-      addStormlineFacade(glassMat, facadeEnabled);
+      addStormlineFacade(glassMat, facadeEnabled, canopySoffit);
     }
     const dummy = new THREE.Object3D(), color = new THREE.Color();
     for (const [i, {s,index,side}] of towers.entries()) {
@@ -270,6 +271,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     if(parts.length)yardBatch=buildings;
     for (const [i, part] of parts.entries()) {
       const index = i + towers.length;
+      if (facade && "canopySoffit" in part && part.canopySoffit) facade[index*3+2] = -1;
       buildings.setMatrixAt(index, part.matrix);
       buildings.setColorAt(index, color.setHex(part.color));
     }

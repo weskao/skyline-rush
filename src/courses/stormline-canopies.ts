@@ -8,7 +8,7 @@ const STATIONS:Readonly<Record<string,readonly number[]>>={
 const FLOOR=-.25, FRAME=0x77868e, ROOF=0x344551, EDGE=0x566977, AMBER=0xc08d50;
 
 export function stormlineCanopyParts(edge:string,from:number,to:number,width:number,sample:RoadSampler) {
-  const sites=STATIONS[edge]??[], stations:number[]=[], parts:{matrix:Matrix4;color:number}[]=[];
+  const sites=STATIONS[edge]??[], stations:number[]=[], parts:{matrix:Matrix4;color:number;canopySoffit:boolean}[]=[];
   const up=new Vector3(0,1,0), axis=new Vector3(), along=new Vector3(), basis=new Matrix4(), yaw=new Quaternion();
   for(const [i,s] of sites.entries()){
     if(s<from||s>=to)continue;
@@ -18,13 +18,13 @@ export function stormlineCanopyParts(edge:string,from:number,to:number,width:num
     along.crossVectors(axis,up);
     yaw.setFromRotationMatrix(basis.makeBasis(axis,up,along));
     const origin=new Vector3(f.point[0],FLOOR,f.point[2]).addScaledVector(axis,side*(width/2+12));
-    function box(x:number,y:number,z:number,w:number,h:number,d:number,color:number){
+    function box(x:number,y:number,z:number,w:number,h:number,d:number,color:number,canopySoffit=false){
       const position=origin.clone().addScaledVector(axis,x).addScaledVector(up,y).addScaledVector(along,z);
-      parts.push({matrix:new Matrix4().compose(position,yaw,new Vector3(w,h,d)),color});
+      parts.push({matrix:new Matrix4().compose(position,yaw,new Vector3(w,h,d)),color,canopySoffit});
     }
     // Opaque shelter with an open frontage. The columns are rooted in the
     // same floor as the towers; no glass card extends across the car path.
-    box(0,4.28,0,8.6,.42,16.8,ROOF);
+    box(0,4.28,0,8.6,.42,16.8,ROOF,true);
     box(-side*4.15,4.11,0,.26,.34,16.4,EDGE);
     box(side*4.13,4.05,0,.26,.31,16.4,FRAME);
     for(const z of [-6.9,6.9]){
