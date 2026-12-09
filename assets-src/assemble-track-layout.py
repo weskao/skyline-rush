@@ -290,6 +290,8 @@ for item in data["road"]:
                      "air_pad": ("Flight takeoff or landing", (.34, .32, .27))}[kind]
     label = f"{prefix} · {item['from']:.1f}–{item['to']:.1f} m"
     obj = make_ribbon(f"{edge} · {label}" if edge else label, item, kind, color)
+    if "road_preview" in globals():
+        road_preview(obj)
     if edge:
         obj["edge_id"] = edge
 if data["flightGaps"]:

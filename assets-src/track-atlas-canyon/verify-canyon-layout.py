@@ -19,7 +19,22 @@ for road in roads:
         assert abs((b.co - a.co).length - 24) < .001
     for face in road.data.polygons:
         assert all(not 3672 < rows[i].value < 3832 for i in face.vertices)
+asphalts = {road.data.materials[0] for road in roads}
+assert len(asphalts) == 1
+asphalt, = asphalts
+assert asphalt.name == "Canyon asphalt · editable wheel wear"
+tread = asphalt.node_tree.nodes.get("Wheel path mask")
+assert tread and asphalt.node_tree.nodes.get("Route-aligned asphalt UV").uv_map == "AtlasCanyonAsphaltUV"
+for road in roads:
+    mesh = road.data
+    uv = mesh.uv_layers["AtlasCanyonAsphaltUV"].uv
+    assert len(uv) == len(mesh.loops)
+    for loop in mesh.loops:
+        u, v = uv[loop.index].vector
+        assert u == loop.vertex_index % 2
+        assert abs(v * 24 - mesh.attributes["RaceStationM"].data[loop.vertex_index].value) < .002
 deck, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_deck")
+assert deck.data.materials[0] != asphalt
 assert (deck["from_m"], deck["to_m"]) == (5300, 5800)
 assert abs((deck.data.vertices[1].co - deck.data.vertices[0].co).length - 6) < .001
 assert sorted(obj["race_station_m"] for obj in scene.objects if obj.get("atlas_kind") == "station") == [0, 3400, 5200, 7550]
