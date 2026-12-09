@@ -33,6 +33,20 @@ def size(group):
                for vertex in bridge.data.vertices)
 assert all(size(group) == 24 for group in piers)
 assert size(bridge.vertex_groups["Deck fascia · runoff patina"]) == 96
+def footprint(points):
+    return tuple(max(co[i] for co in points)-min(co[i] for co in points) for i in (0,1))
+for file,faces,floor,top in (
+    ("canyon-runtime-entry-cut.blend",53,-.49,.49),
+    ("canyon-runtime-mesa-sweep.blend",53,-.49,.49),
+    ("canyon-runtime-escarpment.blend",80,-.11,.94),
+):
+    rocks={obj.data for obj in parts if obj.get("source_file")==file}
+    assert len(rocks)==(1 if faces==80 else 3)
+    for rock in rocks:
+        assert len(rock.polygons)==faces
+        base=footprint([v.co for v in rock.vertices if v.co.z<floor])
+        plateau=footprint([v.co for v in rock.vertices if v.co.z>top])
+        assert all(.58<w/b<.82 for w,b in zip(plateau,base))
 assert not bpy.data.libraries, "Native review scene must be portable without external blend paths"
 assert all(obj.matrix_world.translation.length < 15000 for obj in parts)
 assert {"Layout overview", "Bridge gap inspection"} <= {obj.name for obj in scene.objects if obj.type == "CAMERA"}
