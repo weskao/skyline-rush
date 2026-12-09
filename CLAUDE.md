@@ -30,6 +30,7 @@ exactly. Topics whose work often starts before a scoped file is open:
 | Creating or modifying any course, including its sky, weather, lighting or graphics-tier fallback | `.claude/rules/playable-course-shared-template.md` |
 | Track gaps, minimum jump speed, failed flight, or vehicle resets | `.claude/rules/playable-course-shared-template.md` (gap physics and shared recovery) |
 | A vehicle reset, respawn or recovery seat | `.claude/rules/safe-respawn.md` (every reset lands clear of props, hazards and moving props) |
+| A collision, knock, carry or crash animation; anything that pushes a car (trains, other cars, scenery), player or AI | `.claude/rules/impact-clearance.md` (a pushed car is never drawn inside a train, a car or a solid prop) |
 | Race collection rings (including on curves, slopes, hairpins and shortcuts), shortcut or hidden-path rewards | `.claude/rules/ring-layout.md` (ring plane perpendicular to its own local road tangent; position and orientation use the same 3D route frame, never X-only slope on a 3D path) |
 | A bridge, deck, tunnel roof or other structure over the road; a train or other object standing on one | `.claude/rules/drivable-structures.md` (a car can fly onto it, drive it with the normal physics and crash into what stands on it; no height limit below the 12 m flight maximum) |
 | A tunnel's interior: props or rail lines near its walls, its flight ceiling | `.claude/rules/tunnel-interior.md` (nothing crosses the walls; the ceiling is the drawn clearance, capped by the 12 m flight maximum) |

@@ -31,6 +31,11 @@
 
 # 東京夜行 — Tokyo Afterdark 3D course
 
+## 東京夜行 · 受撞車輛不穿模（2026-12-09）
+
+- [x] 玩家被地鐵撞飛的演出改為積分滑移並逐步推出列車、他車及場景物件；AI/交通車被列車推動時貼在撞擊面外側，放開時不落入下一節車廂。RED：玩家 956/992 甲板撞擊、5,845/6,189 橫越線撞擊畫在列車內；被推交通車 1,568/1,568 及 1,779/1,779 重疊，最深 1.7 m。GREEN：`tests/impact-clearance.test.js` 4/4（30/60/120 Hz）、相關碰撞與重播 94/94、`pnpm test` 4926/4930（4 skipped、0 fail）、typecheck、module-size、production build 通過。共通規則 `.claude/rules/impact-clearance.md`，CLAUDE.md 已指向。
+- [ ] 真實 WebGL 撞擊畫面檢查（`tests/tokyo-rail-deck-browser.spec.js`，桌機及手機直橫向）與 GitHub `quality-gate`。
+
 ## 東京夜行 · 捷徑合流與終點道路標示（2026-12-09）
 
 - [x] 全路段方向箭頭車道中心修正：A/B 的四支箭頭移至左車道，恢復原本中央虛線節奏；主路五支箭頭以實際繪製車道邊界的中點為準，兩支支路轉向箭頭核對左行與淨空。保留原合流位置、方向、標誌及物理。RED → GREEN：3 項重現失敗，修正後全 11 支方向箭頭及兩條捷徑虛線焦點回歸 18/18、東京全套單元測試 402/402 通過；TypeScript/Vue/JS 型別檢查與 production build 通過。共通規則記入 CLAUDE.md。
