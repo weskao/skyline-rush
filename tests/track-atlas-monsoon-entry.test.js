@@ -6,6 +6,8 @@ import { monsoonTerrainHeight, sampleMonsoonRoute } from '../src/courses/monsoon
 
 const terrain = chunk => chunk.group.children.filter(o => o.name === 'monsoon-jungle-river-valley-terrain');
 const baseCount = (from, to) => (Math.ceil((to - from) / 15) + 1) * 10;
+const ornamentStations = [368, 736, 1104, 1564, 2208];
+const ruinStations = Array.from({length:27}, (_,i)=>184+i*92);
 
 test('Monsoon entry terraces bake grounded stone, hanging vines and foliage into the original shoulder draws', () => {
   const first = createMonsoonRuinsChunk({ from: 180, to: 400, quality: 'low' });
@@ -19,7 +21,8 @@ test('Monsoon entry terraces bake grounded stone, hanging vines and foliage into
       assert.equal(mesh.material.transparent, false);
       assert.equal(colors.count, attr.count);
       assert.ok(attr.count > start, 'the authored mesh is cached in the existing draw even on Low');
-      assert.ok(mesh.geometry.index.count / 3 - 18 * 15 <= 230);
+      // Two left walls (one recessed arch), one right wall; the recess is +40 triangles.
+      assert.equal(mesh.geometry.index.count / 3 - 18 * 15, i === 0 ? 240 : 100);
       const again = terrain(shifted)[i].geometry.getAttribute('position').array.slice(baseCount(184, 396) * 3);
       assert.deepEqual(attr.array.slice(start * 3), again, 'ground dressing is independent of streaming windows');
       const reference = i === 0 ? [184, 368] : [276];
@@ -57,7 +60,10 @@ test('the entire dressed entry keeps both lane edges unobstructed across real 24
     try {
       const banks = terrain(chunk);
       const extra = banks.reduce((sum, bank) => sum + bank.geometry.index.count / 3 - 18 * 16, 0);
-      assert.ok(extra <= 300);
+      const here = ruinStations.filter(s => s >= from && s < to);
+      const expected = here.length * 100 + here.filter(s => ornamentStations.includes(s)).length * 40;
+      assert.equal(extra, expected, `chunk ${from} has the intended solid walls and recessed entries`);
+      assert.ok(extra <= 340);
       addedTriangles += extra;
       for (let s = from + .5; s < to; s += 4) {
         const f = sampleMonsoonRoute('ground', s);
@@ -72,6 +78,6 @@ test('the entire dressed entry keeps both lane edges unobstructed across real 24
       chunk.dispose();
     }
   }
-  assert.equal(addedTriangles, 2700);
+  assert.equal(addedTriangles, 2900);
   assert.equal(samples, 3300);
 });

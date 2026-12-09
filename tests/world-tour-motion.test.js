@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { MOTION_KINDS, motionPose } from '../src/world-tour-motion.js';
 import { createWorldTourScene, roadObstacles } from '../src/world-tour-scene.js';
 import { RACE_TRACKS, ROAD_LIMIT } from '../src/game.js';
+import { alpineTrainHead } from '../src/alpine-rack-train.ts';
+import { trackFrame } from '../src/track-paths.ts';
 
 const ids=['taipei','tokyo','alpine','coastal','cosmic'];
 const moving=scene=>{const out=[];scene.traverse(o=>{if(o.name.startsWith('motion:'))out.push(o);});return out;};
@@ -23,7 +25,7 @@ test('each World Tour road has one moving background piece posed by time alone',
 
 test('moving pieces stay outside the road and never become obstacles', () => {
   const scene=new THREE.Scene(),tour=createWorldTourScene(scene);
-  for(const id of ids){
+  for(const id of ids.filter(id=>id!=='alpine')){
     for(const t of [0,7,33]){
       tour.update(id,1213,'high',[],t);
       const [piece]=moving(scene).filter(o=>o.visible);
@@ -35,6 +37,37 @@ test('moving pieces stay outside the road and never become obstacles', () => {
     }
     assert.ok(roadObstacles(id).every(o=>!o.kind.startsWith('motion')));
   }
+});
+
+test('the finite Alpine train uses the actual rack rail, never the generic off-map train', () => {
+  const scene=new THREE.Scene(),tour=createWorldTourScene(scene);
+  const name='Alpine rack railway train';
+  try {
+    tour.update('alpine',1213,'high',[],15);
+    assert.equal(scene.getObjectByName(name).visible,false);
+    assert.ok(moving(scene).every(o=>!o.visible));
+    tour.update('alpine',3750,'high',[],15);
+    const rack=scene.getObjectByName(name),cars=rack.children[0];
+    assert.ok(rack.visible && cars.isInstancedMesh);
+    assert.equal(cars.count,3);
+    assert.ok(moving(scene).every(o=>!o.visible));
+    const matrix=new THREE.Matrix4(),v=new THREE.Vector3(),pos=cars.geometry.attributes.position;
+    for(let i=0;i<cars.count;i++){
+      cars.getMatrixAt(i,matrix);
+      const f=trackFrame('alpine',alpineTrainHead(15,false)-i*16,true);
+      const centre=new THREE.Vector3(f.point.x,f.point.y,f.point.z),right=new THREE.Vector3(...f.right);
+      for(let j=0;j<pos.count;j++){
+        v.fromBufferAttribute(pos,j).applyMatrix4(matrix).sub(centre);
+        assert.ok(-v.dot(right)>ROAD_LIMIT+.85,'rack car mesh clear of the physical roadway');
+      }
+    }
+    assert.ok(roadObstacles('alpine').every(o=>!o.kind.startsWith('motion')));
+    tour.update('alpine',3750,'low',[],15);
+    assert.equal(scene.getObjectByName(name),undefined);
+    tour.update('alpine',1213,'high',[],15,false,true);
+    assert.equal(scene.getObjectByName(name),undefined);
+    assert.equal(moving(scene).filter(o=>o.visible&&o.name==='motion:train').length,1);
+  } finally {tour.dispose();}
 });
 
 test('reduced motion freezes the pieces, Low hides them and nothing is allocated per frame', () => {
