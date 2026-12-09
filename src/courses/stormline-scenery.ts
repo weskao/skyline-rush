@@ -41,6 +41,22 @@ function addWetReflections(material: THREE.MeshStandardMaterial, stormFlash?: { 
 }
 
 /** One streamable segment; add its group to the EXISTING world.js scene and dispose on eviction. */
+type CityGeometry = {
+  users: number; billboard: THREE.BoxGeometry; pier: THREE.CylinderGeometry; guide: THREE.BoxGeometry;
+};
+let cityGeometry: CityGeometry | undefined;
+function retainCityGeometry() {
+  const shared = cityGeometry ??= {users:0,billboard:new THREE.BoxGeometry(12,7,.8),
+    pier:new THREE.CylinderGeometry(1.4,2,1,8),guide:new THREE.BoxGeometry(.65,3.2,.65)};
+  shared.users++;
+  return shared;
+}
+function releaseCityGeometry(shared: CityGeometry): void {
+  if (--shared.users !== 0) return;
+  cityGeometry=undefined;
+  shared.billboard.dispose(); shared.pier.dispose(); shared.guide.dispose();
+}
+
 export function createStormlineChunk(edgeId: string, startS: number, endS: number,
   sample: RoadSampler, quality: Quality, stormFlash?: { value: number },
   facadeEnabled = { value: 1 }) {
@@ -57,6 +73,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     group, update(_timeSeconds: number, _reducedMotion: boolean) {}, setSubstationLow(_low: boolean) {},
     dispose() { group.removeFromParent(); },
   };
+  const shared = retainCityGeometry();
   const roadMat = new THREE.MeshStandardMaterial({ color: edge.surface === 'tunnel' ? 0x10172a : 0x171d35,
     metalness: 0.28, roughness: 0.55, side: THREE.DoubleSide });
   const wetDetail = quality !== 'low' && edge.mode === 'drive';
@@ -153,8 +170,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     const landing = limit - 35;
     if (landing >= from && landing < to && !distances.includes(landing)) distances.push(landing);
     if (distances.length) {
-      const geometry = new THREE.BoxGeometry(0.65, 3.2, 0.65);
-      const guides = new THREE.InstancedMesh(geometry, markerMat, distances.length * 2);
+      const guides = new THREE.InstancedMesh(shared.guide, markerMat, distances.length * 2);
       guides.name = `stormline:flight-guides:${edgeId}`;
       const dummy = new THREE.Object3D();
       for (const [i, s] of distances.entries()) {
@@ -269,7 +285,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     // Anchor neon signs to the edge's absolute distance, independent of stream chunk size.
     for (let s = 170 + Math.max(0, Math.ceil((from - 170) / 380)) * 380; s < to; s += 380) {
       const pose = sample(edgeId, s);
-      const sign = new THREE.Mesh(new THREE.BoxGeometry(12, 7, 0.8), billboardMat);
+      const sign = new THREE.Mesh(shared.billboard, billboardMat);
       sign.position.copy(v3(pose.point).addScaledVector(v3(pose.right), edge.width / 2 + 27)
         .addScaledVector(v3(pose.up), 18));
       sign.name = `stormline:billboard:${edgeId}`;
@@ -277,11 +293,10 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     }
   }
   if (edge.layer === 'viaduct' && edge.mode === 'drive') {
-    const pillarGeo = new THREE.CylinderGeometry(1.4, 2, 1, 8);
     for (let s = 65 + Math.max(0, Math.ceil((from - 65) / 140)) * 140; s < to; s += 140) {
       const p = sample(edgeId, s).point;
       if (p[1] < 5) continue;
-      const pillar = new THREE.Mesh(pillarGeo, structureMat);
+      const pillar = new THREE.Mesh(shared.pier, structureMat);
       pillar.position.set(p[0], p[1] / 2, p[2]); pillar.scale.y = p[1];
       group.add(pillar);
     }
@@ -313,9 +328,14 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     disposed = true; group.removeFromParent();
     const geometries = new Set<THREE.BufferGeometry>();
     group.traverse(object => {
-      if ('geometry' in object && object.geometry instanceof THREE.BufferGeometry) geometries.add(object.geometry);
+      if (object instanceof THREE.InstancedMesh) object.dispose(); // its per-chunk transform and color buffers
+      if ('geometry' in object && object.geometry instanceof THREE.BufferGeometry &&
+          object.geometry!==shared.billboard && object.geometry!==shared.pier && object.geometry!==shared.guide) {
+        geometries.add(object.geometry);
+      }
     });
     for (const geometry of geometries) geometry.dispose();
+    releaseCityGeometry(shared);
     for (const material of ownedMaterials) material.dispose();
   } };
 }

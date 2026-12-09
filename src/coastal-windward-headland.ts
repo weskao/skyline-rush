@@ -19,13 +19,15 @@ export function coastalHeadlandTints(start:number,end:number,side:number,rows:nu
   for(let row=0;row<rows;row++){
     const s=start+(end-start)*row/(rows-1), amount=ramp(s);
     for(let ring=0;ring<4;ring++){
-      const streak=.90+.25*Math.sin(s*.049+ring*2.01)+.19*Math.sin(s*.091+ring*.61);
-      const shoulder=ring===0?.33:1;
+      const seam=MathUtils.smoothstep(Math.sin(s*.041-ring*1.55+side*.6),.47,.92);
+      const streak=(.84+.23*Math.sin(s*.049+ring*2.01)+.12*Math.sin(s*.091+ring*.61))
+        *(1-.51*seam);
+      const shoulder=ring===0?.24:1;
       const fogSalt=MathUtils.smoothstep(Math.sin(s*.017-ring*1.45),.1,.84);
-      const paint=side<0 ? [1.42,1.12,.74] : [.88,.92,.92];
+      const paint=side<0 ? [1.40,.99,.70] : [.72,.86,.89];
       const j=(row*4+ring)*3;
       for(let c=0;c<3;c++){
-        const shade = paint[c] * streak + fogSalt * (.18 + (ring===0?.12:0));
+        const shade = paint[c] * streak + fogSalt * (ring===0?.18:side<0?.22:.34);
         colors[j+c]=MathUtils.lerp(1,shade,amount*shoulder)*coastalBayColor(s,side,ring,c);
       }
     }

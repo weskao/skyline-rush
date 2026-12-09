@@ -56,3 +56,23 @@ test('Aurora gallery snowbank joins both portals and tapers into terrain outside
     assert.ok(geometry.index.count<4500);
   }finally{geometry.dispose();}
 });
+
+test('Aurora separates cold weathered concrete, snow and restrained warm fittings without a new surface',()=>{
+  const geometry=createAuroraGalleryGeometry(classicRoadRoute('aurora'));
+  try{
+    assert.equal(geometry.attributes.position.count,2672);
+    assert.equal(geometry.index.count,4476);
+    const colors=geometry.attributes.color;
+    const rgb=i=>[colors.getX(i),colors.getY(i),colors.getZ(i)];
+    // Open fascia and the following strip share their end vertices without a visible color join.
+    assert.notDeepEqual(rgb(0),rgb(1));
+    assert.deepEqual(rgb(1),rgb(36));
+    assert.deepEqual(rgb(2),rgb(39));
+    assert.ok(colors.getZ(0)>colors.getX(0), 'concrete stays cool under the aurora');
+    assert.ok(colors.getZ(16)>colors.getZ(0)*2.5, 'snow cap separates from fascia');
+    assert.ok(colors.getZ(4)>colors.getZ(7)*1.15, 'rear of the overhang falls into shadow');
+    assert.ok(colors.getZ(144)>colors.getZ(150)*1.2, 'salt and packed snow brighten the column base');
+    const [red,green,blue]=rgb(156);
+    assert.ok(red>.82 && green<.66 && green>blue*2, 'warm lamp stays above the emissive red threshold without bleaching to white');
+  }finally{geometry.dispose();}
+});

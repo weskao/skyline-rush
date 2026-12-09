@@ -1,4 +1,4 @@
-import type { BufferGeometry, InstancedMesh, Mesh } from 'three';
+import { Color, type BufferGeometry, type InstancedMesh, type Mesh } from 'three';
 import { setRoadRow } from './geometry.ts';
 import type { ClassicRoad } from './classic-road-routes.ts';
 import type { TrackConfig } from './game-types.ts';
@@ -16,6 +16,7 @@ interface RoadMeshes {
 export const CLASSIC_ROAD_STEP = 12, CLASSIC_ROAD_HALF = 12;
 export const CLASSIC_CURB = Object.freeze({ lateral: 12.4, centreY: .38, width: .55, height: .76 });
 const STEP = CLASSIC_ROAD_STEP, ROAD_HALF = CLASSIC_ROAD_HALF;
+const WHITE_PAINT = new Color(0xffffff), CANYON_CENTRE_PAINT = new Color('#eab24b');
 
 /** Snap authored section boundaries once per build; roadside dressing shares the curb's exact rows. */
 export function classicRoadBoundaries(sections: readonly Section[]): ReadonlyMap<number,number> {
@@ -31,6 +32,15 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
   const { road, laneLines, curbs, edgeLines, railLights, tunnelRoofs, tunnelWalls, shortcutDeck, surfaceMarks } = meshes;
   const batch = Object.values(meshes), geometry = road.geometry, baseIndices = geometry.index!.array.slice();
   let activeRoute: ClassicRoad | undefined, activeTrack: string, activeSections: readonly Section[], activeTile: number, activeSparse: boolean;
+  // Allocate the shared paint attribute up front; changing maps updates colors, not the shader variant.
+  laneLines.setColorAt(0, WHITE_PAINT);
+  let canyonPaint = false;
+  function setLanePaint(canyon: boolean) {
+    if (canyonPaint === canyon) return;
+    canyonPaint = canyon;
+    for (let i = 1; i < segments * 3; i += 3) laneLines.setColorAt(i, canyon ? CANYON_CENTRE_PAINT : WHITE_PAINT);
+    laneLines.instanceColor!.needsUpdate = true;
+  }
 
   function strip(mesh: InstancedMesh, index: number, route: ClassicRoad, origin: RoadOrigin,
     start: number, end: number, lane: number, y: number, width: number, height: number, overlap = .15) {
@@ -88,7 +98,8 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
   }
 
   return {
-    update(track: string, route: ClassicRoad, distance: number, sections: readonly Section[], sparse: boolean, curved: boolean) {
+    update(track: string, route: ClassicRoad, distance: number, sections: readonly Section[], sparse: boolean, curved: boolean, atlasPaint = true) {
+      setLanePaint(atlasPaint && track === 'canyon');
       const tile = Math.floor(distance / STEP) * STEP;
       if (tile !== activeTile || track !== activeTrack || route !== activeRoute || sections !== activeSections || sparse !== activeSparse) {
         rebuild(route, tile, sections, sparse, curved);

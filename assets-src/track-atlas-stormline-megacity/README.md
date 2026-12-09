@@ -29,3 +29,16 @@ grate faces; High adds 126 triangles with no change to draw, texture or geometry
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/build-runtime-floodway.py
 ```
+
+## Editable route layout
+
+`stormline-megacity-route-layout.blend` collects the 14.458 km measured race alignment,
+three shortcut guides or deck footprints, and 1,027 placed scenery
+objects using 2 editable mesh datablocks. It is a portable authoring
+file, not a browser download. Full procedural terrain, real-time effects and
+physics still belong to the game.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/build-route-layout.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/verify-measured-layout.py -- stormline-megacity
+```

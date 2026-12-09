@@ -27,3 +27,17 @@ is the existing runtime geometry, not a new bundled GLB or renderer load.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-aurora/build-runtime-lake-rim.py
 ```
+
+## Editable route layout
+
+`aurora-route-layout.blend` combines the measured 10 km race alignment, 500 m
+air-deck footprint, the avalanche gallery, lake-side rim and 167 placements of
+the reusable escarpment. The 218 scenery objects share 19 editable meshes and
+have no external Blender links. The four atlas stations and two review cameras
+support layout and shelter inspection. This file does not ship to browsers; the
+game still generates terrain, lighting, weather and LOD at runtime.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-aurora/build-aurora-layout.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-aurora/verify-aurora-layout.py
+```

@@ -75,3 +75,33 @@ test('tunnel stream contains a real overhead shell and side walls without city t
     tunnel.dispose();
   }
 });
+
+test('Stormline reuses fixed city meshes across chunks and releases each chunk’s instance buffers',()=>{
+  const a=createStormlineChunk('night-start',0,380,sample,'high');
+  const b=createStormlineChunk('night-start',380,760,sample,'high');
+  const viaduct=createStormlineChunk('skyway-cut',180,450,sample,'high');
+  const guidesA=createStormlineChunk('roof-flight',0,150,sample,'high');
+  const guidesB=createStormlineChunk('roof-flight',150,250,sample,'high');
+  const billboard=c=>c.group.getObjectByName('stormline:billboard:night-start');
+  const tower=c=>c.group.getObjectByName('stormline:buildings:night-start');
+  const guides=c=>c.group.getObjectByName('stormline:flight-guides:roof-flight');
+  let bankDisposals=0,guideGeoDisposals=0,instanceDisposals=0;
+  try{
+    assert.ok(billboard(a) && billboard(b));
+    assert.equal(billboard(a).geometry,billboard(b).geometry,'same billboard GPU geometry');
+    assert.equal(guides(guidesA).geometry,guides(guidesB).geometry,'same guide post template');
+    assert.notEqual(tower(a).geometry,tower(b).geometry,'facade vertex attributes remain local to each chunk');
+    billboard(a).geometry.addEventListener('dispose',()=>bankDisposals++);
+    guides(guidesA).geometry.addEventListener('dispose',()=>guideGeoDisposals++);
+    tower(a).addEventListener('dispose',()=>instanceDisposals++);
+    guides(guidesA).addEventListener('dispose',()=>instanceDisposals++);
+    a.dispose();guidesA.dispose();
+    assert.equal(instanceDisposals,2);
+    assert.equal(bankDisposals,0);
+    assert.equal(guideGeoDisposals,0);
+    b.update(4,false);
+    b.dispose(); guidesB.dispose();viaduct.dispose();
+    assert.equal(bankDisposals,1);
+    assert.equal(guideGeoDisposals,1);
+  }finally{for(const chunk of [a,b,viaduct,guidesA,guidesB])chunk.dispose();}
+});

@@ -37,3 +37,16 @@ frames retained all draw calls and added 345–460 triangles.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/build-runtime-basin-ice.py
 ```
+
+## Editable route layout
+
+`frostbite-canyon-route-layout.blend` collects the 13.799 km measured race alignment,
+three shortcut guides or deck footprints, and 11 placed scenery
+objects using 11 editable mesh datablocks. It is a portable authoring
+file, not a browser download. Full procedural terrain, real-time effects and
+physics still belong to the game.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/build-route-layout.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/verify-measured-layout.py -- frostbite-canyon
+```

@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three';
+import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, IcosahedronGeometry, Vector3, type Material } from 'three';
 
 /** Taper wet trunks and break up the leaf silhouette at the original triangle budget. */
 export function shapeMonsoonCanopy(geometry: BufferGeometry, part: 'trunk' | 'canopy' | 'crown'): BufferGeometry {
@@ -22,4 +22,29 @@ export function shapeMonsoonCanopy(geometry: BufferGeometry, part: 'trunk' | 'ca
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
   // Keep shared analytic normals: averaged lighting reads as overlapping leaves, not faceted rock.
   return geometry;
+}
+
+type CanopyAsset = Readonly<{ geometry: BufferGeometry; material: Material }>;
+let cached: {assets: readonly CanopyAsset[]; users: number} | undefined;
+
+/** Monsoon has one fixed forest palette; chunks own only their instance transforms and colors. */
+export function acquireMonsoonCanopy(wood: Material, dark: Material, light: Material) {
+  const build = (geometry: BufferGeometry, material: Material, part: 'trunk' | 'canopy' | 'crown') => ({
+    geometry: shapeMonsoonCanopy(geometry, part),
+    material: Object.assign(material.clone(), {vertexColors:true}),
+  });
+  const shared = cached ??= {users:0,assets:[
+    build(new CylinderGeometry(.75, 1.25, 1, 6), wood, 'trunk'),
+    build(new IcosahedronGeometry(1, 1), dark, 'canopy'),
+    build(new IcosahedronGeometry(1, 0), light, 'crown'),
+  ]};
+  shared.users++;
+  let released = false;
+  return { assets: shared.assets, release() {
+    if (released) return;
+    released = true;
+    if (--shared.users > 0) return;
+    cached = undefined;
+    for (const {geometry,material} of shared.assets) { geometry.dispose(); material.dispose(); }
+  }};
 }

@@ -13,7 +13,7 @@ const shader=()=>({uniforms:{},vertexShader:'#include <uv_vertex>',
   fragmentShader:'#include <color_fragment>\n#include <roughnessmap_fragment>'});
 
 test('Dune weathered pavement has a continuous phase and still draws one drivable mesh',()=>{
-  const end='finish-sprint',a=build(end,0,127),b=build(end,127,268),untouched=build('sunset-start',0,127);
+  const end='finish-sprint',a=build(end,0,127),b=build(end,127,268),untouched=build('dry-wash-cut',0,127);
   try{
     const pa=road(a),pb=road(b),sand=road(untouched);
     assert.ok(pa.isMesh && pa.material.color.getHex()!==sand.material.color.getHex());

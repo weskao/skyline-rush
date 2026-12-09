@@ -56,3 +56,16 @@ without rebuilding or uploading tree data.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-canopy.py
 ```
+
+## Editable route layout
+
+`monsoon-ruins-route-layout.blend` collects the 12.562 km measured race alignment,
+three shortcut guides or deck footprints, and 58 placed scenery
+objects using 58 editable mesh datablocks. It is a portable authoring
+file, not a browser download. Full procedural terrain, real-time effects and
+physics still belong to the game.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-route-layout.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/verify-measured-layout.py -- monsoon-ruins
+```

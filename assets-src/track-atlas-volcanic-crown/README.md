@@ -24,3 +24,16 @@ The optional `-- /absolute/review-folder` after the build script renders the
 four separate review angles. Those views verify the Blender assets only, not
 the game camera, route clearance, effects or device performance. The builder
 also supplies a shared mesh utility for the Stormline and Frostbite kits.
+
+## Editable route layout
+
+`volcanic-crown-route-layout.blend` collects the 15.963 km measured race alignment,
+three shortcut guides or deck footprints, and 83 placed scenery
+objects using 83 editable mesh datablocks. It is a portable authoring
+file, not a browser download. Full procedural terrain, real-time effects and
+physics still belong to the game.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/build-route-layout.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/verify-measured-layout.py -- volcanic-crown
+```

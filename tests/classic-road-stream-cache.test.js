@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BoxGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial } from 'three';
+import { BoxGeometry, Color, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial } from 'three';
 import { roadRibbon } from '../src/geometry.ts';
 import { classicRoadRoute } from '../src/classic-road-routes.ts';
 import { createClassicRoadRender } from '../src/classic-road-render.ts';
@@ -123,4 +123,32 @@ test('an authored open-side gallery keeps the physical roof marker without uploa
   assert.deepEqual(meshes.tunnelWalls.instanceMatrix.array,before);
   assert.equal(meshes.tunnelWalls.instanceMatrix.version,version);
   assert.ok(meshes.tunnelRoofs.instanceMatrix.version>0);
+});
+
+test('finite Canyon uses a weathered yellow centre stripe without more lane draws or stream uploads', () => {
+  const { meshes, renderer } = makeRoad();
+  const route = classicRoadRoute('canyon'), { laneLines } = meshes, paint = new Color();
+  const sections = RACE_TRACKS.canyon.sections;
+  const count = laneLines.count, geometry = laneLines.geometry, material = laneLines.material;
+  renderer.update('canyon', route, 610, sections, false, true);
+  assert.ok(laneLines.instanceColor);
+  const upload = laneLines.instanceColor.version;
+  for (let row = 0; row < SEGMENTS; row++) {
+    laneLines.getColorAt(row * 3 + 1, paint);
+    assert.ok(paint.r > paint.g && paint.g > paint.b * 2);
+    for (const side of [0, 2]) {
+      laneLines.getColorAt(row * 3 + side, paint);
+      assert.equal(paint.getHex(), 0xffffff);
+    }
+  }
+  renderer.update('canyon', route, 612, sections, false, true);
+  assert.equal(laneLines.instanceColor.version, upload);
+  renderer.update('canyon', route, 612, sections, false, true, false);
+  laneLines.getColorAt(1, paint);
+  assert.equal(paint.getHex(), 0xffffff, 'Endless or alternate render cannot inherit Canyon pigments');
+  renderer.update('aurora', classicRoadRoute('aurora'), 615, RACE_TRACKS.aurora.sections, false, true);
+  assert.equal(laneLines.instanceColor.version, upload + 1);
+  assert.equal(laneLines.count, count);
+  assert.equal(laneLines.geometry, geometry);
+  assert.equal(laneLines.material, material);
 });

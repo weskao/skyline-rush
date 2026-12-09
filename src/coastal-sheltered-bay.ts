@@ -4,7 +4,7 @@ const START = 6650, FINISH_BUFFER = 10520;
 const envelope = (station: number) => MathUtils.smoothstep(Math.min(station-START,FINISH_BUFFER-station),0,260);
 const LEE = [0,2.3,7,12];
 const SHORE = [0,1.1,5.2,14];
-const VEGETATION = [1.14,1.13,.70], EXPOSED = [1.55,1.34,.89];
+const VEGETATION = [.74,1.11,.53], EXPOSED = [1.66,1.25,.74];
 
 /** Shape the original terrain rings, preserving the road-side vertex.
  * Rounded crests continue past the timing line within the existing runoff. */

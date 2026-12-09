@@ -3,42 +3,57 @@ import type { ClassicRoad } from './classic-road-routes.ts';
 
 const FROM=4060, TO=4440, BAY=24;
 export const AURORA_GALLERY_NAME='Aurora side avalanche gallery';
-const CONCRETE=new THREE.Color('#7e8791'), DARK=new THREE.Color('#49566a');
-const SNOW=new THREE.Color('#b6c9d8'), FOOT=new THREE.Color('#6e7f8d');
-const AMBER=new THREE.Color('#ffe398'), SOCKET=new THREE.Color('#495263');
+const CONCRETE=new THREE.Color('#6d7581'), WET_CONCRETE=new THREE.Color('#444e5a');
+const DARK=new THREE.Color('#313a49'), EAVE=new THREE.Color('#4d525e');
+const SNOW=new THREE.Color('#d0dbe7'), BLUE_SNOW=new THREE.Color('#9db2c7'), FOOT=new THREE.Color('#6e7f8d');
+const AMBER=new THREE.Color('#f5bb68'), SOCKET=new THREE.Color('#495263');
 
 export function createAuroraGalleryGeometry(route:ClassicRoad):THREE.BufferGeometry {
   const xyz:number[]=[], rgb:number[]=[], index:number[]=[], bayEnds:number[]=[];
   const paint=new THREE.Color();
   type Cross=readonly [offset:number, height:number];
-  function point(s:number,x:number,y:number,color:THREE.Color){
+  type Tint=(s:number,x:number,y:number)=>THREE.Color;
+  // Bake damp formwork and salt at the footing into the old vertices. Sampling each
+  // endpoint by route distance gives duplicate strip/bay edges identical colors.
+  const concrete:Tint=(s,_x,y)=>{
+    const stains=.26+.17*Math.sin(s*.237)+.09*Math.cos(s*.113);
+    const salt=1-THREE.MathUtils.smoothstep(y,-.5,6);
+    return paint.copy(CONCRETE).lerp(WET_CONCRETE,stains).lerp(SNOW,salt*.19);
+  };
+  const underEave:Tint=(_s,x)=>paint.copy(EAVE).lerp(DARK,THREE.MathUtils.smoothstep(x,15.25,35));
+  const snowCap:Tint=(s,x)=>{
+    const blue=.27+.16*Math.sin(s*.082+x*.16)+.12*Math.cos(s*.039-x*.23);
+    return paint.copy(SNOW).lerp(BLUE_SNOW,blue);
+  };
+  function point(s:number,x:number,y:number,tint:THREE.Color|Tint){
     const [px,pz]=route.point(s,x), i=xyz.length/3;
     xyz.push(px,(route.elevation?.(s)??0)+y,pz);
+    const color=typeof tint==='function'?tint(s,x,y):tint;
     rgb.push(color.r,color.g,color.b);
     return i;
   }
   const quad=(a:number,b:number,c:number,d:number)=>index.push(a,b,c,a,c,d);
-  const strip=(s:number,t:number,a:Cross,b:Cross,color:THREE.Color)=>
+  const strip=(s:number,t:number,a:Cross,b:Cross,color:THREE.Color|Tint)=>
     quad(point(s,a[0],a[1],color),point(t,a[0],a[1],color),point(t,b[0],b[1],color),point(s,b[0],b[1],color));
   for(let from=FROM;from<TO;from+=BAY){
     const to=Math.min(TO,from+BAY), mid=(from+to)/2;
     for(let start=from;start<to;start+=6){
-      const stop=Math.min(to,start+6), shade=.93+.07*Math.sin(start*.13);
-      strip(start,stop,[15.25,11.8],[15.25,13.25],paint.copy(CONCRETE).multiplyScalar(shade));
-      strip(start,stop,[15.25,11.8],[35,13.3],DARK);
-      strip(start,stop,[15.25,13.25],[36.25,15.7],CONCRETE);
-      strip(start,stop,[35,13.3],[35,-.55],paint.copy(CONCRETE).multiplyScalar(shade));
-      strip(start,stop,[15.45,13.26],[22.8,14.35],SNOW);
-      strip(start,stop,[22.8,14.35],[36.25,15.93],SNOW);
+      const stop=Math.min(to,start+6);
+      strip(start,stop,[15.25,11.8],[15.25,13.25],concrete);
+      strip(start,stop,[15.25,11.8],[35,13.3],underEave);
+      strip(start,stop,[15.25,13.25],[36.25,15.7],concrete);
+      strip(start,stop,[35,13.3],[35,-.55],concrete);
+      strip(start,stop,[15.45,13.26],[22.8,14.35],snowCap);
+      strip(start,stop,[22.8,14.35],[36.25,15.93],snowCap);
       strip(start,stop,[36.25,15.7],[43.8,21.6],FOOT);
-      strip(start,stop,[43.8,21.6],[51.9,24.3],SNOW);
+      strip(start,stop,[43.8,21.6],[51.9,24.3],snowCap);
       strip(start,stop,[16.0,-.58],[34.98,-.48],FOOT);
     }
     const front=mid-1.43,back=mid+1.43;
     const column=xyz.length/3;
     for(const [x,y] of [[16.4,-.75],[18.37,-.75],[21.2,12.29],[19.36,12.29]]){
-      point(front,x,y,CONCRETE);
-      point(back,x,y,CONCRETE);
+      point(front,x,y,concrete);
+      point(back,x,y,concrete);
     }
     for(let i=0;i<4;i++){
       const a=column+i*2,b=column+((i+1)%4)*2;
@@ -52,8 +67,8 @@ export function createAuroraGalleryGeometry(route:ClassicRoad):THREE.BufferGeome
     bayEnds.push(index.length);
   }
   for(const [s,sign] of [[FROM,-1],[TO,1]] as const){
-    quad(point(s,15.25,11.8,CONCRETE),point(s,15.25,13.25,CONCRETE),
-      point(s,36.25,15.7,CONCRETE),point(s,35,13.3,CONCRETE));
+    quad(point(s,15.25,11.8,concrete),point(s,15.25,13.25,concrete),
+      point(s,36.25,15.7,concrete),point(s,35,13.3,concrete));
     // Carry the outside roof snow into the hillside at both mouths.
     // The inner toe never crosses the parapet or reaches a driving lane.
     const ridge=[[36.25,15.7,32,-.45],[43.8,21.6,42,.45],

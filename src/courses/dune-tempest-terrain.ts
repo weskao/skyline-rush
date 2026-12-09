@@ -49,7 +49,9 @@ function terrainSamples() {
   return { roads, tiles };
 }
 
-function duneHeight(x: number, z: number, samples: readonly RoadSample[], profile:{ mesa:number; sandstone:number; front:number }): number {
+type TerrainProfile = { mesa: number; sandstone: number; front: number; drift: number; slip: number };
+
+function duneHeight(x: number, z: number, samples: readonly RoadSample[], profile: TerrainProfile): number {
   let edge = Infinity, ceiling = Infinity, roadY = 8;
   let chasmDistance = Infinity, chasmFloor = 8, leeBank = 0, basin = 0, descent = 0, front = 0;
   for (const point of samples) {
@@ -92,7 +94,8 @@ function duneHeight(x: number, z: number, samples: readonly RoadSample[], profil
   // Broad windward accumulation and a shorter slip face. The crossing family runs
   // obliquely behind it without modifying the shoulder or the open flight gap.
   const drift = leeBank * THREE.MathUtils.smoothstep(edge, 34, 76);
-  const ridge = drift > 0 ? drift * leeRelief(x, z) : 0;
+  const ridge = drift > 0 ? drift * leeRelief(x, z, profile) : 0;
+  profile.drift = drift * (1 - cut);
   // Leeward country has separated broad shelves rather than another row of
   // triangular sand waves. Fade to the original sand both near tyres and
   // beyond the existing terrain window, including neighbouring race lines.
@@ -155,7 +158,7 @@ function dustFrontTone(y:number,x:number,z:number,cover:number) {
   return [1-cover*(.17+.14*layer), 1-cover*(.43+.28*layer), 1-cover*(.37+.34*layer-.12*silt)];
 }
 
-function leeRelief(x: number, z: number): number {
+function leeRelief(x: number, z: number, profile: TerrainProfile): number {
   const slip = (phase: number) => {
     const sweep = phase - Math.floor(phase);
     return sweep < .72 ? THREE.MathUtils.smoothstep(sweep, 0, .72)
@@ -163,8 +166,19 @@ function leeRelief(x: number, z: number): number {
   };
   const east = x + 1130, north = z + 3600;
   const bowed = east + 13 * Math.sin(north * .013);
-  return 16 * slip((bowed + north * .34) / 112 + .72)
-    + 5 * slip((east - north * .61) / 84 + .38);
+  const phase = (bowed + north * .34) / 112 + .72;
+  const sweep = phase - Math.floor(phase);
+  // The pale crest catches windblown sand; the short slip face exposes darker
+  // rust-colored sand. Reuse the elevation phase so the color follows the dune.
+  profile.slip = THREE.MathUtils.smoothstep(sweep, .70, .79)
+    * (1 - THREE.MathUtils.smoothstep(sweep, .88, 1))
+    - .43 * THREE.MathUtils.smoothstep(sweep, .40, .61)
+    * (1 - THREE.MathUtils.smoothstep(sweep, .66, .75));
+  return 16 * slip(phase) + 5 * slip((east - north * .61) / 84 + .38);
+}
+
+function leeSandTone(shade: number) {
+  return [1 - .30 * shade, 1 - .39 * shade, 1 - .48 * shade];
 }
 
 /** One world-space sand surface. Route-relative strips overlap on the inside of the hairpins. */
@@ -177,7 +191,7 @@ export function createDuneTerrain() {
   // Both rock and sand use the same GPU material. Untinted tiles all share
   // one white palette buffer rather than allocating a duplicate per tile.
   const untinted = new THREE.Float32BufferAttribute(new Float32Array((segments+1)**2*3).fill(1),3);
-  const profile = { mesa: 0, sandstone: 0, front: 0 };
+  const profile: TerrainProfile = { mesa: 0, sandstone: 0, front: 0, drift: 0, slip: 0 };
   for (const key of tiles) {
     const [tx, tz] = key.split(',').map(Number);
     const nearby: RoadSample[] = [];
@@ -194,11 +208,12 @@ export function createDuneTerrain() {
       const y=duneHeight(tx,tz,nearby,profile);
       position.setY(i,y);
       if (profile.front>.01)dustFrontCut=true;
-      if (profile.mesa>4 || profile.sandstone>.01 || profile.front>.01) {
+      if (profile.mesa>4 || profile.sandstone>.01 || profile.front>.01 || profile.drift>0) {
         colors ??= new Float32Array(position.count * 3).fill(1);
         colors.set(profile.mesa>4 ? basinRockTone(y,tx,tz,profile.mesa)
           : profile.sandstone>.01 ? cutSandstoneTone(y,tx,tz,profile.sandstone)
-            : dustFrontTone(y,tx,tz,profile.front),i*3);
+            : profile.front>.01 ? dustFrontTone(y,tx,tz,profile.front)
+              : leeSandTone(profile.drift * profile.slip),i*3);
       }
     }
     geometry.setAttribute('color',colors ? new THREE.BufferAttribute(colors,3) : untinted);

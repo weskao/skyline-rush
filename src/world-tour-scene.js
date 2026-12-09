@@ -177,7 +177,7 @@ export function createWorldTourScene(scene,vehicles){
           terrainHeight(id,item.distance,item.side,item.offset));
         chunk.add(prop);
       }
-      const earth=kit.terrain(id,index,level==='low',true,tokyo?.active ? level==='medium'?'medium':'high' : null);
+      const earth=kit.terrain(id,index,level==='low',true,tokyo?.active ? level==='medium'?'medium':'high' : null,true);
       if(earth)chunk.add(earth);
       const from = index * SCENERY_CHUNK_METRES, to = from + SCENERY_CHUNK_METRES;
       const flat = marks && tokyo?.active && level !== 'low' && tokyoRoadDecalMesh(marks, from, to);

@@ -17,7 +17,8 @@ const DRAIN = [[16.36,.02,1.31],[16.51,.40,.92],[16.68,.15,.54],
 
 // Snow collects high and in the folds; the shoulder stays visually separate.
 const RINGS = [0,.14,.38,.65];
-const fillMountainColors = (start: number, end: number, side: number, rows: number) => {
+const fillMountainColors = (start: number, end: number, side: number, vertices: readonly number[]) => {
+  const rows = vertices.length / 12;
   const colors: number[] = [];
   for (let row=0;row<rows;row++) {
     const s=start+(end-start)*row/(rows-1);
@@ -25,10 +26,15 @@ const fillMountainColors = (start: number, end: number, side: number, rows: numb
       const broad=Math.sin(s*.019+side*2.2-ring*.64);
       const narrow=Math.sin(s*.043+ring*2.08);
       const falloff=RINGS[ring] ?? 0;
-      const snow=THREE.MathUtils.smoothstep(falloff+.20*broad+.14*narrow,.28,.87);
+      const drift=falloff+.20*broad+.14*narrow;
+      const rise=vertices[(row*4+ring)*3+1]!-vertices[row*12+1]!;
+      // The lowered peak-view meadow keeps exposed ground. Higher windward folds
+      // gather cold drifts; the same absolute station produces the same seam and LOD color.
+      const snow=ring<2?THREE.MathUtils.smoothstep(drift,.28,.87)
+        :THREE.MathUtils.smoothstep(drift,.27,.78)*THREE.MathUtils.smoothstep(rise,7,30);
       const shading=.99+.12*broad+.085*narrow;
-      colors.push(shading*(1.18+snow*3.8),shading*(1.12+snow*3.15),
-        shading*(1.32+snow*4.45));
+      colors.push(shading*(1.18+snow*4.65),shading*(1.12+snow*4.0),
+        shading*(1.32+snow*5.6));
     }
   }
   return colors;
@@ -44,7 +50,7 @@ const litTriangle = (a: Point,b: Point,c: Point) => {
 /** Lay quarried granite into the existing uphill mesh, not over the road. */
 export function styleAlpineTerrain(vertices: number[], triangles: number[],
   start: number, end: number, side: number, low: boolean) {
-  const colors = fillMountainColors(start,end,side,vertices.length/12);
+  const colors = fillMountainColors(start,end,side,vertices);
   const grid = low ? 4 : 3;
   const courses = low ? 2 : 3;
   const frames = new Map<number, ReturnType<typeof trackFrame>>();

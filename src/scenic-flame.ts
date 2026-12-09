@@ -11,6 +11,16 @@ const vertexShader = `
   }
 `;
 
+const flameVertexShader = vertexShader.replace(
+  'vec4 mvPosition = modelViewMatrix * vec4(position, 1.);', `
+    vec3 p = position;
+    float smokeSpread = smoothstep(.34, .88, uv.y);
+    // Widen only the tapering upper cone. The base still determines its bounds.
+    p.xz *= 1. + smokeSpread;
+    p.x += min(length(position.xz), 2.) * smokeSpread * sin(uv.y * 4.2 - flowTime * .95);
+    vec4 mvPosition = modelViewMatrix * vec4(p, 1.);
+  `).replace('varying vec2 vFlow;', 'varying vec2 vFlow; uniform float flowTime;');
+
 const flame = `
   float h = vFlow.y;
   // Hot gas rises; narrow tongues peel away higher up. The cone stays rooted.
@@ -18,9 +28,12 @@ const flame = `
   float curl = sin(vFlow.x * 31.416 + sin(phase * .67) * .64 - phase);
   float fine = sin(vFlow.x * 56.549 - phase * 1.56);
   float plume = smoothstep(-.42, .86, .65 * curl + .35 * fine);
-  float fade = smoothstep(.015, .13, h) * (1. - smoothstep(.46, .98, h));
-  vec3 color = mix(tint, vec3(1., .71, .20), (1. - h) * plume);
-  float alpha = .78 * fade * (.22 + .78 * plume);
+  float fade = smoothstep(.004, .11, h) * (1. - smoothstep(.51, .98, h));
+  float cooling = smoothstep(.30, .80, h);
+  vec3 hotCore = mix(tint, vec3(1., .83, .37), (1. - h) * plume);
+  vec3 cooledAsh = mix(vec3(.06, .039, .031), vec3(.22, .16, .13), plume);
+  vec3 color = mix(hotCore, cooledAsh, cooling);
+  float alpha = fade * mix(.78 * (.22 + .78 * plume), .31 * (.4 + .6 * plume), cooling);
 `;
 
 const waterfall = `
@@ -54,7 +67,7 @@ function makeFlow(tint: string, water: boolean, fragment = water ? waterfall : f
     uniforms: UniformsUtils.merge([UniformsLib.fog, { flowTime: { value: 0 }, tint: { value: new Color(tint) } }]),
     fog: true, transparent: true, depthTest: true, depthWrite: false,
     side: water ? DoubleSide : FrontSide, forceSinglePass: true,
-    vertexShader,
+    vertexShader: water ? vertexShader : flameVertexShader,
     fragmentShader: `
       uniform float flowTime;
       uniform vec3 tint;

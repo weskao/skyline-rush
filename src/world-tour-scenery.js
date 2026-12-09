@@ -1,5 +1,6 @@
+import { packTourTerrainBanks } from './tour-terrain-bank-pack.ts';
 import { buildPooledCoastalSeaWall } from './coastal-seawall.ts';
-import { coastalHeadlandTints } from './coastal-windward-headland.ts';
+import { coastalHeadlandTints } from './coastal-windward-headland.ts'; import { stylePackedCoastalTerrain } from './coastal-cliff-relief.ts';
 import { atlasCorridor, boulevardPalm, boulevardTree } from './world-tour-boulevard.js';
 import { isTaipeiMarketSlot, taipeiMarketStall } from './taipei-market-stall.ts';
 import * as THREE from 'three';
@@ -150,11 +151,11 @@ const GEO = {
 };
 export function createSceneryKit() {
   const materials = new Map(), tempMatrix = new THREE.Matrix4();
-  function material(hex, glow = false, vertexColors = false) {
-    const key = hex + (glow ? '-edge' : vertexColors ? '-vertex-colors' : '');
+  function material(hex, glow = false, vertexColors = false, doubleSide = false) {
+    const key = hex + (glow ? '-edge' : vertexColors ? '-vertex-colors' : '') + (doubleSide ? '-double' : '');
     if (!materials.has(key)) materials.set(key, glow
       ? new THREE.MeshBasicMaterial({color:hex,toneMapped:true})
-      : new THREE.MeshStandardMaterial({color:hex,roughness:.89,metalness:.035,flatShading:true,vertexColors}));
+      : new THREE.MeshStandardMaterial({color:hex,roughness:.89,metalness:.035,flatShading:true,vertexColors,side:doubleSide?THREE.DoubleSide:THREE.FrontSide}));
     return materials.get(key);
   }
   const add=(g,geo,color,x,y,z,w,h,d,glow=false)=>{
@@ -346,7 +347,7 @@ export function createSceneryKit() {
   }
   // Absolute distance noise keeps sculpted terrain continuous across chunks.
   /** @param {import('./tokyo-streets.ts').TokyoStreetQuality | null} [streets] */
-  function terrain(trackId,chunk,low=false,endless=false,streets=null){
+  function terrain(trackId,chunk,low=false,endless=false,streets=null,packed=false){
     if(trackId==='cosmic')return createCosmicDockingRail(chunk*SCENERY_CHUNK_METRES,
       endless?(chunk+1)*SCENERY_CHUNK_METRES:Math.min((chunk+1)*SCENERY_CHUNK_METRES,RACE_TRACKS.cosmic.length),low,material('#fafbff'));
     if(!['alpine','coastal','tokyo'].includes(trackId))return null;
@@ -392,7 +393,8 @@ export function createSceneryKit() {
       surface.userData.ownGeometry=true;
       root.add(surface);
     }
-    return root;
+    const terrain=packed&&trackId!=='tokyo'?packTourTerrainBanks(root,()=>material('#ffffff',false,true,true)):root;
+    return packed&&trackId==='coastal'&&!low?stylePackedCoastalTerrain(terrain,materials,start,end,strips+1):terrain;
   }
   return { build,place,terrain,material,dispose() {for(const mat of materials.values())mat.dispose();materials.clear();} };
 }

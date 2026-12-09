@@ -1,0 +1,18 @@
+"""Build the portable Alpine Rail Pass layout from measuring frames and authoring kits."""
+from pathlib import Path
+from runpy import run_path
+
+run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), init_globals={
+    "track_id": "alpine",
+    "title": "Alpine Rail Pass",
+    "closeup_title": "Rack rail gallery inspection",
+    "closeup_station": 3480,
+    "closeup_side": -27,
+    "archives": [
+        ("01 · Granite retaining walls", "alpine-runtime-granite.blend"),
+        ("02 · Rack rail bed", "alpine-runtime-rack-bed.blend"),
+        ("03 · Rack rail snow canopy", "alpine-runtime-rack-gallery.blend"),
+        ("04 · Rack rail portals", "alpine-runtime-rack-portals.blend"),
+        ("05 · Mountain snow fences", "alpine-runtime-snowbreaks.blend"),
+    ],
+})

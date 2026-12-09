@@ -1,0 +1,32 @@
+"""Check native measured-route layouts against the published race windows."""
+from pathlib import Path
+import sys
+
+import bpy
+
+here = Path(__file__).resolve().parent
+track = sys.argv[sys.argv.index("--") + 1]
+length, parts, meshes, windows = {
+    "monsoon-ruins": (12562, 58, 58, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
+    "volcanic-crown": (15963, 83, 83, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
+    "stormline-megacity": (14458, 1027, 2, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
+    "frostbite-canyon": (13799, 20, 20, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
+}[track]
+bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))
+scene = bpy.context.scene
+assert scene.unit_settings.system == "METRIC" and scene["race_length_m"] == length
+road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
+assert (road["from_m"], road["to_m"]) == (0, length + 220)
+assert all(face.normal.z > 0 for face in road.data.polygons)
+for i in range(0, len(road.data.vertices), 2):
+    a, b = road.data.vertices[i:i + 2]
+    width = road.data.attributes["RaceWidthM"].data[i].value
+    assert 12 <= width <= 48 and abs((b.co-a.co).length-width) < .002
+branches = [obj for obj in scene.objects if obj.get("atlas_kind", "").startswith("air_")]
+assert sorted((obj["from_m"], obj["to_m"], obj["atlas_kind"]) for obj in branches) == windows
+assert all(abs((obj.data.vertices[1].co - obj.data.vertices[0].co).length - 6) < .002 for obj in branches)
+assets = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
+assert len(assets) == parts and len({obj.data for obj in assets}) == meshes
+assert len([obj for obj in scene.objects if obj.get("atlas_kind") == "station"]) == 4
+assert not bpy.data.libraries
+print(f"{track}: {length} m, all 3 shortcuts, {parts} placements/{meshes} reusable meshes")

@@ -5,14 +5,18 @@ import { instances, material } from './car-model.js';
 
 type Put = (mesh: THREE.InstancedMesh, index: number, x: number, y: number, z: number, sx: number, sy: number, sz: number, angle?: number) => void;
 
+/** Default Skyfall daylight uses a broader cloud deck without another pass. */
+export const atlasCloudStructure = (id: string, preset: string, endless: boolean, quality: string) =>
+  id === 'skyfall-archipelago' && preset === 'track' && !endless && quality !== 'low' ? 1 : 0;
+
 /** The shared classic-track backdrop: sky dome, sun disc, sea plane, sea lines and far mountains, added in this draw order. */
 export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeometry, put: Put) {
   const taipeiDusk = { value: 0 };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(2500, 24, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { taipeiDusk, top: { value: new THREE.Color('#101e43') }, horizon: { value: new THREE.Color('#d98785') }, warmth: { value: 1 }, aurora: { value: 0 }, cloudOpacity: { value: 1 }, cloudSun: { value: 1 }, cloudTint: { value: new THREE.Color('#4d3d60') }, time: { value: 0 } },
+    uniforms: { taipeiDusk, cloudStructure: { value: 0 }, top: { value: new THREE.Color('#101e43') }, horizon: { value: new THREE.Color('#d98785') }, warmth: { value: 1 }, aurora: { value: 0 }, cloudOpacity: { value: 1 }, cloudSun: { value: 1 }, cloudTint: { value: new THREE.Color('#4d3d60') }, time: { value: 0 } },
     vertexShader: 'varying vec3 vPosition; void main(){ vPosition=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: `varying vec3 vPosition; uniform vec3 top; uniform vec3 horizon,cloudTint; uniform float warmth,aurora,time,cloudOpacity,cloudSun,taipeiDusk;
+    fragmentShader: `varying vec3 vPosition; uniform vec3 top; uniform vec3 horizon,cloudTint; uniform float warmth,aurora,time,cloudOpacity,cloudSun,taipeiDusk,cloudStructure;
       float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
         return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
@@ -25,13 +29,24 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           clouds=mix(clouds,vec3(.31,.17,.25),taipeiDusk);
           warm=mix(warm,.53,taipeiDusk);
         }
+        if (cloudStructure > .5) {
+          skyTop=mix(skyTop,vec3(.11,.28,.52),.72);
+          skyHorizon=mix(skyHorizon,vec3(.63,.73,.78),.56);
+        }
         vec3 col=mix(skyHorizon,skyTop,smoothstep(-.03,.65,h));
         float light=pow(max(0.,dot(dir,normalize(vec3(-.22,.055,-1.)))),12.);
         col+=vec3(.65,.21,.07)*light*warm;
         vec2 p=dir.xz/(max(.08,abs(h)))*2.;
+        if (cloudStructure > .5) p*=vec2(.23,.39);
         float cloud=noise(p*1.8)*.6+noise(p*4.5)*.25+noise(p*9.)*.15;
         float band=smoothstep(.05,.13,h)*(1.-smoothstep(.3,.62,h));
-        col=mix(col,clouds+vec3(.32,.12,.02)*light*cloudSun,smoothstep(.45,.75,cloud)*band*.6*cloudOpacity);
+        if (cloudStructure > .5) {
+          float cumulus=smoothstep(.42,.66,cloud)*smoothstep(.005,.10,h)*(1.-smoothstep(.48,.86,h));
+          vec3 litCloud=mix(vec3(.39,.51,.60),vec3(.92,.90,.84),smoothstep(.44,.75,cloud+light*.14));
+          col=mix(col,litCloud,cumulus*.88*cloudOpacity);
+        } else {
+          col=mix(col,clouds+vec3(.32,.12,.02)*light*cloudSun,smoothstep(.45,.75,cloud)*band*.6*cloudOpacity);
+        }
         float ribbon=pow(max(0.,sin(dir.x*9.+sin(dir.z*6.+time*.08)*2.+h*16.)),12.);
         col+=vec3(.04,.8,.35)*ribbon*band*aurora;
         gl_FragColor=vec4(col,1.);

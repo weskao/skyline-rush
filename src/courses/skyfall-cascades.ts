@@ -16,7 +16,7 @@ function cascadeRibbons(width: number, drop: number) {
     const start=positions.length/3;
     for(const t of FRACTIONS){
       const center=band*width*(.235+.14*t);
-      const spread=width*(band === 0 ? .175 : .122)*(1+.94*t);
+      const spread=width*(band === 0 ? .175 : .122)*(1+1.32*t);
       const sweep=-1.6-18*Math.sqrt(t)-4*t*t;
       const y=-drop*t*(.88+.12*t)*(band === 0 ? 1 : .92);
       positions.push(center-spread,y,sweep+band*1.35*t,center+spread,y,sweep-band*1.35*t);

@@ -1,0 +1,28 @@
+"""Verify the orbital panels, native tunnel section joins and positioned gate."""
+from pathlib import Path
+
+import bpy
+
+here = Path(__file__).resolve().parent
+bpy.ops.wm.open_mainfile(filepath=str(here / "cosmic-route-layout.blend"))
+scene = bpy.context.scene
+road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
+branch, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_corridor")
+assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
+assert (branch["from_m"], branch["to_m"]) == (3000, 3500)
+parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
+assert len(parts) == 175 and len({obj.data for obj in parts}) == 13
+gate = [obj for obj in parts if obj.get("source_file") == "cosmic-runtime-flight-gate.blend"]
+anchor, = {obj.parent for obj in gate}
+assert len(gate) == 44 and anchor["race_station_m"] == 4100 and abs(anchor.scale.x - 1.5) < .0001
+route_points = road.data.attributes["RaceStationM"].data
+ix = min(range(0, len(route_points), 2), key=lambda i: abs(route_points[i].value - 4100))
+a, b = road.data.vertices[ix:ix + 2]
+mid = road.matrix_world @ ((a.co + b.co) / 2)
+assert abs((anchor.location - mid).dot((b.co-a.co).normalized()) + 96) < .25
+shell = [obj for obj in parts if obj.get("source_file") == "cosmic-orbital-shell.blend"]
+assert len(shell) == 125 and len({obj.data for obj in shell}) == 1
+runs = sorted(obj.name.split(" · ")[1] for obj in parts if obj.name.startswith("Hyperdrive · "))
+assert runs == ["5060–5160 m", "5160–5280 m", "5280–5400 m", "5400–5500 m"]
+assert not bpy.data.libraries
+print("175 Cosmic scenery placements, 13 editable meshes, gate and tunnel joints verified")

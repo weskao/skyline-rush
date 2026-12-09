@@ -1,26 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Scene } from 'three';
+import { Scene, ShaderLib } from 'three';
 import { createVolcanicCrownChunk } from '../src/courses/volcanic-crown-scene.ts';
 import { createStormlineChunk } from '../src/courses/stormline-scenery.ts';
 import { createFrostbiteRaceScene } from '../src/frostbite-race-scene.ts';
 
-test('embers rise from the lava ribbon via an accelerated clock, reusing particles and respecting comfort', () => {
+test('embers rise from the exact lava ribbon on one GPU clock with no position uploads', () => {
   const chunk = createVolcanicCrownChunk('ground-5',0,'medium');
   const embers = chunk.group.getObjectByName('volcanic-embers');
   const source = embers.geometry.getAttribute('position');
+  const drift = embers.geometry.getAttribute('atlasEmberDrift');
+  const shader={vertexShader:ShaderLib.points.vertexShader,fragmentShader:ShaderLib.points.fragmentShader,uniforms:{}};
+  embers.material.onBeforeCompile(shader);
   assert.equal(source.count,14);
-  const initial = Array.from(source.array);
+  assert.equal(drift.count,14);
+  assert.match(shader.vertexShader,/atlasEmberClock/);
+  assert.match(shader.vertexShader,/transformed\.y \+= emberClimb/);
+  const initial = Array.from(source.array), version=source.version, clock=shader.uniforms.atlasEmberClock;
   chunk.update(1,false);
-  assert.ok(source.getY(0) > initial[1], 'an ember ascends from its source');
+  assert.equal(clock.value,1);
   assert.equal(embers.geometry.getAttribute('position'),source);
-  const moved = Array.from(source.array);
   chunk.update(.29,false);
+  assert.equal(clock.value,8/30);
   chunk.update(1,false);
-  assert.deepEqual(Array.from(source.array),moved, 'pose depends only on the supplied clock');
   chunk.update(3,true);
   assert.equal(embers.visible,false);
+  assert.equal(clock.value,1);
   chunk.update(0,false);
+  assert.equal(clock.value,0);
+  assert.equal(source.version,version);
   assert.deepEqual(Array.from(source.array),initial);
   chunk.dispose();
   const low = createVolcanicCrownChunk('ground-5',0,'low');

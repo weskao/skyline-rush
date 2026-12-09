@@ -1,0 +1,43 @@
+"""Verify editable coastal terrain and modular seawall in the race frame."""
+from collections import Counter
+from pathlib import Path
+
+import bpy
+from mathutils import kdtree
+
+here = Path(__file__).resolve().parent
+bpy.ops.wm.open_mainfile(filepath=str(here / "coastal-route-layout.blend"))
+scene = bpy.context.scene
+road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
+assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
+branch, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_corridor")
+assert (branch["from_m"], branch["to_m"]) == (4250, 4750)
+parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
+assert len(parts) == 704 and len({obj.data for obj in parts}) == 177
+seawall = [obj for obj in parts if obj.get("source_file") == "coastal-runtime-seawall.blend"]
+counts = Counter(obj["race_station_m"] for obj in seawall)
+assert len(counts) == 24 and set(counts.values()) == {22} and len({obj.data for obj in seawall}) == 1
+assert all(4700 <= station < 6650 for station in counts)
+approach = bpy.data.collections["Lighthouse approach"]
+assert len(approach.objects) == 8
+banks = [obj for obj in parts if obj.get("source_file") == "coastal-route-banks.blend"]
+assert len(banks) == 176
+bank_stations = Counter(int(obj.name.split(" · ")[1].split()[0]) for obj in banks)
+assert bank_stations == Counter({station: 2 for station in range(0, 10560, 120)})
+assert len(bpy.data.collections["02 · Segmented sea wall"].children) == 24
+index = kdtree.KDTree(len(road.data.vertices) // 2)
+for i in range(0, len(road.data.vertices), 2):
+    a, b = road.data.vertices[i:i + 2]
+    mid = road.matrix_world @ ((a.co + b.co) / 2)
+    mid.z = 0
+    index.insert(mid, i)
+index.balance()
+for obj in (item for item in seawall if "sheltered core" in item.name):
+    p = obj.matrix_world.translation.copy()
+    p.z = 0
+    mid, i, _ = index.find(p)
+    a, b = road.data.vertices[i:i + 2]
+    side = b.co - a.co
+    assert (p - mid).dot(side.normalized()) > 13
+assert not bpy.data.libraries
+print("704 Coastal scenery objects, 177 editable meshes, 24 linked sea walls, 8 lighthouse banks")

@@ -260,20 +260,21 @@ export function createVolcanicCrownChunk(
     }
   }
   const sparkCount=edge.mode==='flight'||quality==='low'?0:quality==='high'?36:14;
-  const sparkBases=new Float32Array(sparkCount*3),sparkRight=new Float32Array(sparkCount*2);
+  const sparkBases=new Float32Array(sparkCount*3),sparkDrift=new Float32Array(sparkCount*3);
   for(let i=0;i<sparkCount;i++){
     const f=sampleVolcanicRoute(edgeId,from+(to-from)*(i+.5)/sparkCount);
     const source=to3(f.point).addScaledVector(to3(f.right),edge.width/2+47+(i%3-1)*2)
       .addScaledVector(to3(f.up),-17.8); // shares the -18 m lava ribbon below the shoulder
     source.toArray(sparkBases,i*3);
-    sparkRight[i*2]=f.right[0];sparkRight[i*2+1]=f.right[2];
+    sparkDrift.set([f.right[0],f.right[2],i],i*3);
   }
-  const sparkPos=new THREE.BufferAttribute(sparkBases.slice(),3).setUsage(THREE.DynamicDrawUsage);
-  const sparks=sparkCount?new THREE.Points(new THREE.BufferGeometry().setAttribute('position',sparkPos),
+  const emberClock = {value:0};
+  const sparks=sparkCount?new THREE.Points(new THREE.BufferGeometry()
+    .setAttribute('position',new THREE.BufferAttribute(sparkBases,3))
+    .setAttribute('atlasEmberDrift',new THREE.BufferAttribute(sparkDrift,3)),
     new THREE.PointsMaterial({color:'#ff9040',size:2.5,transparent:true,opacity:.65,depthWrite:false})):null;
-  let sparkTick=-1;
   if(sparks){
-    styleVolcanicParticle(sparks.material,'ember');
+    styleVolcanicParticle(sparks.material,'ember',emberClock);
     sparks.name='volcanic-embers';group.add(sparks);
     sparks.geometry.computeBoundingSphere();
     sparks.geometry.boundingSphere!.radius+=25; // conservatively cull the entire rise and outward drift
@@ -286,17 +287,7 @@ export function createVolcanicCrownChunk(
     const showAtmosphere = !reduce && atmosphereEnabled;
     if(sparks){
       sparks.visible=showAtmosphere;
-      const tick=Math.floor(Math.max(0,time)*30);
-      if(showAtmosphere&&tick!==sparkTick){
-        sparkTick=tick;
-        for(let i=0;i<sparkCount;i++){
-          const age=(tick/30/(2.8+(i%5)*.29)+i*.61803398875)%1;
-          const climb=1-Math.pow(1-age,2),wind=6*age+Math.sin((i+1)*2+age*12)*age*1.5;
-          sparkPos.setXYZ(i,sparkBases[i*3]+sparkRight[i*2]*wind,
-            sparkBases[i*3+1]+climb*(10+i%8),sparkBases[i*3+2]+sparkRight[i*2+1]*wind);
-        }
-        sparkPos.needsUpdate=true;
-      }
+      if(showAtmosphere)emberClock.value=Math.floor(Math.max(0,time)*30)/30;
     }
     if(ash){ash.visible=showAtmosphere;if(showAtmosphere)ash.position.y=Math.sin(time*.2)*1.3;}
     if(shimmer){shimmer.visible=showAtmosphere;if(showAtmosphere)shimmer.scale.y=1+Math.sin(time*.7)*.09;}

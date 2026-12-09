@@ -5,6 +5,7 @@ import { FROSTBITE_SPAN, FROSTBITE_TRACK, frostbiteFrame, frostbiteLeg } from '.
 import { frostbiteBasinDrift } from './courses/frostbite-basin-drift.ts';
 import { bakeFrostbiteBasinIce, buildFrostbiteBasinIce } from './courses/frostbite-basin-ice.ts';
 import { addFrostbiteRoadIce } from './courses/frostbite-road-ice.ts';
+import { bakeFrostbiteCliffTerraces,buildFrostbiteCliffTerraces } from './courses/frostbite-cliff-terraces.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 import { buildFrostbiteSentinelRidges } from './courses/frostbite-sentinel-ridges.ts';
 import { bakeFrostbiteWaterfall, buildFrostbiteWaterfall } from './courses/frostbite-waterfall.ts';
@@ -229,6 +230,7 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
   }
   const waterfall = buildFrostbiteWaterfall(TILE, height);
   const basinIce = buildFrostbiteBasinIce(TILE,(x,z,y)=>height(x,z,y)+frostbiteBasinDrift(x,z));
+  const cliffTerraces = buildFrostbiteCliffTerraces(TILE,(x,z,y)=>height(x,z,y)+frostbiteBasinDrift(x,z));
   for (const [tile, fallbackY] of terrainTiles()) {
     const [tx, tz] = tile.split(',').map(Number), x0 = tx * TILE, z0 = tz * TILE, n = TILE / CELL;
     const plane = new THREE.PlaneGeometry(TILE, TILE, n, n).rotateX(-Math.PI / 2).translate(x0 + TILE / 2, 0, z0 + TILE / 2);
@@ -240,12 +242,14 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     plane.computeVertexNormals(); paintGlacier(plane);
     const detail = waterfall.get(tile), ice = basinIce.get(tile);
     const base = detail ? bakeFrostbiteWaterfall(plane, detail) : plane;
-    const terrain = ice ? bakeFrostbiteBasinIce(base,ice) : base;
+    const banks = ice ? bakeFrostbiteBasinIce(base,ice) : base;
+    const cliffs = cliffTerraces.get(tile);
+    const terrain = cliffs ? bakeFrostbiteCliffTerraces(banks,cliffs) : banks;
     terrain.computeBoundingSphere();
     const mesh = new THREE.Mesh(terrain, materials.terrain), chunk = new THREE.Group();
     mesh.name = 'canyon-terrain'; chunk.name = `frostbite-tile-${tile}`; chunk.add(mesh);
     const x = x0 + TILE / 2, z = z0 + TILE / 2, bounds = terrain.boundingSphere!;
-    const radius = detail || ice ? bounds.radius + Math.hypot(bounds.center.x - x, bounds.center.z - z) : TILE * Math.SQRT1_2;
+    const radius = detail || ice || cliffs ? bounds.radius + Math.hypot(bounds.center.x - x, bounds.center.z - z) : TILE * Math.SQRT1_2;
     chunks.push({ group: chunk, x, z, radius });
     group.add(chunk);
   }
@@ -290,10 +294,12 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
   group.add(mist);
   for (const chunk of chunks) skipHiddenMatrixWork(chunk.group); // culled chunks + parked scene: no hidden matrix work
   scene.add(skipHiddenMatrixWork(group));
+  let disposed = false;
 
   return {
     group,
     update(distance: number,quality: VfxQuality = 'medium'): void {
+      if (disposed) return;
       iceStrength.value = quality === 'low' ? 0 : 1;
       const { point: p, forward: f } = frostbiteFrame(distance);
       group.visible = true;
@@ -306,9 +312,13 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     },
     hide(): void { group.visible = false; },
     dispose(): void {
+      if (disposed) return;
+      disposed = true;
+      group.visible = false;
       group.removeFromParent();
       const geometries = new Set<THREE.BufferGeometry>(), owned = new Set<THREE.Material>();
       group.traverse(object => {
+        if (object instanceof THREE.InstancedMesh) object.dispose();
         if (object instanceof THREE.Mesh) { geometries.add(object.geometry); for (const m of [object.material].flat()) owned.add(m); }
       });
       geometries.forEach(g => g.dispose()); owned.forEach(m => m.dispose());

@@ -1,0 +1,38 @@
+"""Verify the portable Alpine scene and its authored off-road railway."""
+from pathlib import Path
+
+import bpy
+from mathutils import kdtree
+
+here = Path(__file__).resolve().parent
+bpy.ops.wm.open_mainfile(filepath=str(here / "alpine-route-layout.blend"))
+scene = bpy.context.scene
+assert scene.unit_settings.system == "METRIC" and scene["race_length_m"] == 10000
+road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
+assert (road["from_m"], road["to_m"]) == (0, 10220)
+assert all(polygon.normal.z > .9 for polygon in road.data.polygons)
+rows = road.data.attributes["RaceStationM"].data
+index = kdtree.KDTree(len(rows) // 2)
+for i in range(0, len(rows), 2):
+    a, b = road.data.vertices[i:i + 2]
+    assert abs((b.co - a.co).length - 24) < .001
+    middle = road.matrix_world @ ((a.co + b.co) / 2)
+    middle.z = 0
+    index.insert(middle, i)
+index.balance()
+branch, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_corridor")
+assert (branch["from_m"], branch["to_m"]) == (3100, 3600)
+assert abs((branch.data.vertices[1].co - branch.data.vertices[0].co).length - 6) < .001
+parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
+assert len(parts) == 229 and len({obj.data for obj in parts}) == 43
+rail = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-rack-bed.blend"]
+assert len(rail) == 15
+for obj in rail:
+    for i in range(0, len(obj.data.vertices), 10):
+        vertex = obj.data.vertices[i]
+        point = obj.matrix_world @ vertex.co
+        point.z = 0
+        _, _, distance = index.find(point)
+        assert distance > 13.0, (obj.name, distance)
+assert not bpy.data.libraries
+print("229 Alpine scenery placements, 43 meshes, off-road rack rail and native flight guide verified")

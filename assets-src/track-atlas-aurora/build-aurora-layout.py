@@ -1,0 +1,13 @@
+"""Build the portable Aurora Pass layout from the game coordinates and authoring kits."""
+from pathlib import Path
+from runpy import run_path
+
+run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), init_globals={
+    "track_id": "aurora",
+    "title": "Aurora Pass",
+    "closeup_title": "Avalanche shelter inspection",
+    "archives": [
+        ("01 · Lake-facing road rim", "aurora-runtime-lake-rim.blend"),
+        ("02 · Avalanche shelter", "aurora-runtime-gallery.blend"),
+    ],
+})

@@ -1,0 +1,24 @@
+"""Build the portable Taipei Heritage layout from race geometry and authoring kits."""
+from pathlib import Path
+from runpy import run_path
+
+run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), init_globals={
+    "track_id": "taipei",
+    "title": "Taipei Heritage",
+    "closeup_title": "Cheng’en Gate inspection",
+    "closeup_station": 2070,
+    "closeup_side": 38,
+    "closeup_target_side": 71,
+    "local_landmarks": {
+        "taipei-runtime-office.blend": "office",
+        "taipei-runtime-gate.blend": "gate",
+        "taipei-runtime-temple.blend": "temple",
+    },
+    "archives": [
+        ("01 · Office and arcades", "taipei-runtime-office.blend"),
+        ("02 · Cheng’en Gate", "taipei-runtime-gate.blend"),
+        ("03 · Temple", "taipei-runtime-temple.blend"),
+        ("04 · Market stalls", "taipei-runtime-market-stalls.blend"),
+        ("05 · Riverbank and quay", "taipei-runtime-riverbank.blend"),
+    ],
+})

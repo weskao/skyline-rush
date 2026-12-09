@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createScenicFlame, updateScenicFlow } from '../src/scenic-flame.ts';
+import { createScenicFlame, createScenicWaterfall, updateScenicFlow } from '../src/scenic-flame.ts';
 
 test('distant flames use one depth-tested front-facing and fogged surface', () => {
   const material = createScenicFlame();
@@ -39,4 +39,18 @@ test('Skyfall waterfalls share one cached material and animate the flow without 
   world.dispose();
   world.dispose();
   assert.equal(disposals, 1);
+});
+
+test('the crater has a hot root and a widening cooled plume in the original single draw',()=>{
+  const flame=createScenicFlame(), water=createScenicWaterfall('#69aebd','cascade');
+  try{
+    assert.match(flame.fragmentShader,/vec3 color = mix\(hotCore, cooledAsh, cooling\)/);
+    assert.match(flame.fragmentShader,/cooling\s*=\s*smoothstep\(\.30,\s*\.80,\s*h\)/);
+    assert.match(flame.vertexShader,/p\.xz\s*\*=\s*1\.\s*\+\s*smokeSpread/);
+    assert.doesNotMatch(water.vertexShader,/smokeSpread/);
+    assert.ok(flame.forceSinglePass);
+    assert.ok(flame.depthTest && !flame.depthWrite);
+    updateScenicFlow(flame,14,true);
+    assert.equal(flame.uniforms.flowTime.value,0);
+  }finally{flame.dispose();water.dispose();}
 });

@@ -26,3 +26,19 @@ material palette and landscaped footings remain in the race.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-coastal/build-runtime-seawall.py
 ```
+
+## Editable route layout
+
+`coastal-route-layout.blend` combines the 10 km carriageway with the
+headland, known lighthouse-approach banks, sheltered bay and 24 segmented
+seawall modules. The complete roadside banks and wall kit use 704 placements and 177 editable meshes,
+including one reusable concrete block. Terrain groups and individual walls
+remain selectable; the **Sea wall inspection** and **Layout overview** cameras
+are included. The 500 m flying shortcut is a non-solid review guide.
+This file isn't downloaded by the game and doesn't replace lighthouse
+landmarks, waves, water rendering, weather or collision.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-coastal/build-coastal-layout.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-coastal/verify-coastal-layout.py
+```

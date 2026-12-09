@@ -16,3 +16,17 @@ Rebuild from the repository root with Blender 4.3.2. The final argument is an op
 ```sh
 blender -b -t 2 --python assets-src/track-atlas-cosmic/build.py -- /tmp/atlas-cosmic.png
 ```
+
+## Editable route layout
+
+`cosmic-route-layout.blend` combines the 10 km track alignment, orbital
+panels, placed approach gate, curved hyperdrive tunnel sections and docking
+frames. Its 175 scene placements use 13 fully editable meshes without
+external Blender links. The 500 m flight corridor is a non-solid review
+guide. The runtime continues to own lighting, the animated effects, terrain
+and collision; no new browser download is needed.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-cosmic/build-cosmic-layout.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-cosmic/verify-cosmic-layout.py
+```

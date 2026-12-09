@@ -293,7 +293,9 @@ export function createPickupCollectVfx(scene, player, camera) {
       // The visual-only model crosses these chase cameras as it follows
       // the car. Shrink it sooner without changing the approach cue or path.
       const size = frame.clearChaseView ? (1 - q) ** 4 : 1 - pull * .98;
-      marker.scale.multiplyScalar(Math.max(.04, size));
+      const tightTank = frame.clearCloseTank && tier === 'tank' && Math.abs(frame.distance - event.distance) < 12 &&
+        Math.abs(frame.car.x - event.x) < 2.8 && Math.abs(frame.car.altitude - event.altitude) < 2.1;
+      marker.scale.multiplyScalar(Math.max(.04, tightTank ? Math.min(size, .115) : size));
       marker.rotation.y += q * q * (tier === 'overcharge' ? 6.2 : 4.5);
       marker.updateMatrix();
       pool.add(tier, marker.matrix);

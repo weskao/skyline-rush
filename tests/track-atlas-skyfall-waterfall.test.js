@@ -72,3 +72,18 @@ test('Skyfall releases both streamed island and static waterfall-rock instance b
   assert.equal(rockReleased,1);
   assert.equal(terraceReleased,1);
 });
+
+test('Skyfall waterfall ribbons keep a narrow rock contact and broaden below the crest',()=>{
+  const world=createSkyfallWorld(new THREE.Scene(),'high');
+  try{
+    const falls=world.group.children.filter(o=>o.name==='Skyfall hanging waterfall');
+    for(const fall of falls){
+      const p=fall.geometry.getAttribute('position');
+      const middle=p.count/3, lip=p.getX(middle+1)-p.getX(middle);
+      const drop=p.getX(2*middle-1)-p.getX(2*middle-2);
+      assert.ok(drop>=lip*2.2,`lower sheet should fan out while the crest stays attached: ${drop/lip}`);
+      assert.equal(p.count,42);
+      assert.equal(fall.geometry.index.count,108);
+    }
+  }finally{world.dispose();}
+});

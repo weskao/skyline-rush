@@ -13,7 +13,7 @@ const scene=new Scene(), kit=createCanyonBridgeScenery(scene);
 kit.update(classicRoadRoute('canyon'),3750,new Vector3());
 const g=scene.getObjectByName('Canyon broken bridge structure').geometry;
 console.log(JSON.stringify({p:[...g.attributes.position.array],c:[...g.attributes.color.array],
-  f:[...g.index.array], bridge:g.userData.bridgeStructuralVertices}));
+  f:[...g.index.array], bridge:g.userData.bridgeStructuralVertices, piers:g.userData.pierBodySpans}));
 kit.dispose();
 """
 data=json.loads(run(['node','--input-type=module','-e',code],cwd=here.parent.parent,
@@ -49,6 +49,11 @@ for name,lo,hi in [('Broken bridge spans and piers',0,cut),('Ravine walls and fl
         item.color=(*c[i*3:i*3+3],1)
     obj=bpy.data.objects.new(name,mesh)
     scene.collection.objects.link(obj)
+    if lo == 0:
+        for pier in data['piers']:
+            group=obj.vertex_groups.new(name=f"Concrete pier · {pier['station']:04d} m")
+            group.add(list(range(pier['from'],pier['to'])),1,'REPLACE')
+
     obj.location=origin
     mesh.materials.append(material)
 scene.unit_settings.system='METRIC'

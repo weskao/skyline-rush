@@ -16,3 +16,17 @@ Rebuild from the repository root with Blender 4.3.2. The final argument is an op
 ```sh
 blender -b -t 2 --python assets-src/track-atlas-taipei/build.py -- taipei /tmp/atlas-taipei.png
 ```
+
+## Editable route layout
+
+`taipei-route-layout.blend` contains the measured 10 km route, the office
+and arcade, Cheng’en Gate, the temple, the market stalls and the riverfront
+quay. The three landmarks have separate parents at their race stations, so
+the complete positioned assembly can be adjusted without losing editability.
+There are 394 authored scene placements using 130 meshes. This native review
+file has no external links and is not loaded by the game.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-taipei/build-taipei-layout.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-taipei/verify-taipei-layout.py
+```

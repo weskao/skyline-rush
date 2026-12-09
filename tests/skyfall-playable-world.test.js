@@ -151,6 +151,7 @@ test('Skyfall marks all four ordered checkpoints as non-contact elevated world l
   for (const quality of ['low', 'medium', 'high']) {
     const scene = new THREE.Scene();
     const env = createSkyfallWorld(scene, quality);
+    const sharedRings = new Set();
     for (const nodeId of SKYFALL_COURSE.checkpoints) {
       const node = SKYFALL_COURSE.nodes.find(item => item.id === nodeId);
       const marker = env.group.getObjectByName(`Skyfall checkpoint marker ${nodeId}`);
@@ -158,8 +159,13 @@ test('Skyfall marks all four ordered checkpoints as non-contact elevated world l
       assert.ok(Math.abs(marker.position.x - node.position.x) < 1e-4);
       assert.ok(Math.abs(marker.position.z - node.position.z) < 1e-4);
       assert.ok(marker.position.y >= node.position.y + 20, 'ring must clear moving cars');
-      assert.ok(marker.getObjectByName(`Skyfall checkpoint ring ${nodeId}`)?.isMesh);
+      const ring = marker.getObjectByName(`Skyfall checkpoint ring ${nodeId}`);
+      assert.ok(ring?.isMesh);
+      sharedRings.add(ring.geometry);
+      const bottom = new THREE.Box3().setFromObject(marker).min.y;
+      assert.ok(bottom>=node.position.y+14, `${nodeId} lower rim overlaps the landed chase view`);
     }
+    assert.equal(sharedRings.size,1);
     env.dispose();
   }
 });

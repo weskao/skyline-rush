@@ -729,3 +729,31 @@ test('verified finite tracks shrink the collected model below a sixth of its usu
     assert.equal(endless.scale.x,coast.scale.x,'legacy Canyon Endless behavior unchanged');
   }finally{delete globalThis.devicePixelRatio;}
 });
+
+test('Monsoon tank scales down only in the last metres of the same flight lane and immediately after the take',()=>{
+  globalThis.devicePixelRatio=1;
+  try{
+    const sample=(track,distance,x=0,altitude=6,cleared=false,endless=false)=>{
+      const scene=new THREE.Scene(), pose=new THREE.Object3D(), race=createRace(track), effects=createEffects(scene,()=>0);
+      scene.add(pose); race.phase='racing';race.endless=endless;race.rings=[];
+      Object.assign(race.player,{distance:20,x:0,altitude:6});
+      race.pickups=[{tier:'tank',distance,x,altitude}];
+      const tick=()=>effects.update(race,.016,0,false,false,[pose]);
+      tick();
+      if(cleared){Object.assign(race.pickups[0],{taken:true,downUntil:3});tick();}
+      const [m]=drawnMarkers(scene.getObjectByName('Nitro pickups'));
+      effects.dispose();
+      return m;
+    };
+    const near=sample('monsoon-ruins',20.3), normal=sample('canyon',20.3);
+    assert.ok(near.scale.x<normal.scale.x*.25);
+    assert.deepEqual(near.position.toArray(),normal.position.toArray());
+    assert.equal(sample('monsoon-ruins',28).scale.x,sample('canyon',28).scale.x);
+    assert.equal(sample('monsoon-ruins',20.3,5).scale.x,sample('canyon',20.3,5).scale.x);
+    assert.equal(sample('monsoon-ruins',20.3,0,0).scale.x,sample('canyon',20.3,0,0).scale.x);
+    assert.equal(sample('monsoon-ruins',20.3,0,6,false,true).scale.x,normal.scale.x);
+    const taken=sample('monsoon-ruins',18,0,6,true), takenNormal=sample('canyon',18,0,6,true);
+    assert.ok(taken.scale.x<takenNormal.scale.x*.23);
+    assert.deepEqual(taken.position.toArray(),takenNormal.position.toArray());
+  }finally{delete globalThis.devicePixelRatio;}
+});

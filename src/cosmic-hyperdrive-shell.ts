@@ -9,19 +9,22 @@ const WALL_SWATCH = [0x3a4051,0x596074,0x636980,0x474b63,0x515466,0x393d50,
   0x515466,0x474b63,0x636980,0x596074,0x3a4051].map(hex=>new THREE.Color(hex));
 const CABLE = new THREE.Color('#737993'), STEEL = new THREE.Color('#45495f');
 const LIGHT = new THREE.Color('#e1baff'), LAMP_LID = new THREE.Color('#75648d');
+const GUIDE = new THREE.Color('#7466da');
 const BOX = new THREE.BoxGeometry(1,1,1);
 
 export function createCosmicHyperdriveMaterial():THREE.MeshStandardMaterial {
   const material=new THREE.MeshStandardMaterial({
     vertexColors:true,roughness:.64,metalness:.17,side:THREE.DoubleSide,
   });
-  material.customProgramCacheKey=()=> 'cosmic-hyperdrive-opaque-v1';
+  material.customProgramCacheKey=()=> 'cosmic-hyperdrive-opaque-v2';
   material.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
       #include <emissivemap_fragment>
       #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
       float cosmicLamp = smoothstep(0.53,0.76,vColor.r) * smoothstep(0.63,0.9,vColor.b);
       totalEmissiveRadiance += cosmicLamp * vec3(0.50,0.25,0.83);
+      float cosmicGuide = smoothstep(0.54,0.70,vColor.b) * (1.0-smoothstep(0.20,0.26,vColor.r));
+      totalEmissiveRadiance += cosmicGuide * vec3(0.37,0.23,0.86);
       #endif
     `);
   };
@@ -52,8 +55,13 @@ export function createCosmicHyperdriveShell(from:number,to:number,sectionFrom:nu
     for(let col=0;col<PROFILE.length-1;col++){
       const [p,q]=[PROFILE[col],PROFILE[col+1]];
       paint.copy(WALL_SWATCH[col]).multiplyScalar(variation);
-      addQuad(point(a,p[0],p[1],0,paint),point(a,q[0],q[1],0,paint),
-        point(b,q[0],q[1],0,paint),point(b,p[0],p[1],0,paint));
+      // Paint the existing vertical deck trim, tinting its upper edge only.
+      // The shared violet endpoints meet across chunks; the blue-dominant
+      // channel ramps into narrow phosphor strips without another mesh.
+      const pInk=col===9?GUIDE:col===1?WALL_SWATCH[col]:paint;
+      const qInk=col===1?GUIDE:col===9?WALL_SWATCH[col]:paint;
+      addQuad(point(a,p[0],p[1],0,pInk),point(a,q[0],q[1],0,qInk),
+        point(b,q[0],q[1],0,qInk),point(b,p[0],p[1],0,pInk));
     }
     for(const side of [-1,1]){
       addQuad(point(a,side*16.31,8.1,0,CABLE),point(a,side*15.96,8.43,0,CABLE),

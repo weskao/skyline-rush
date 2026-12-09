@@ -1,7 +1,7 @@
-import { Color } from 'three';
-import { monsoonTerrainHeight, sampleMonsoonRoute } from './monsoon-ruins.ts';
+import { Color, MathUtils } from 'three';
+import { MONSOON_WATERFALL_PLACEMENT, monsoonTerrainHeight, sampleMonsoonRoute } from './monsoon-ruins.ts';
 
-export const MONSOON_FALLS_STATION = 6740, MONSOON_FALLS_LATERAL = 115;
+export const {distance:MONSOON_FALLS_STATION,lateral:MONSOON_FALLS_LATERAL} = MONSOON_WATERFALL_PLACEMENT;
 const cliffX = [-44, -35, -25, -17, -8, 1, 10, 21, 30, 40];
 const ridges = [-20, .08, .39, .48, .78, .84, 1];
 const tones = ['#56605e','#697875','#56625d','#63716b','#545f59','#76816b','#75866c'];
@@ -20,14 +20,27 @@ export function monsoonFallsAnchor() {
   ] as const;
 }
 
+/** Aim the face between the road and its approach, rather than along a world axis. */
+export function monsoonFallsYaw(): number {
+  const {right,forward}=sampleMonsoonRoute('ground',MONSOON_FALLS_STATION);
+  return Math.atan2(-.85*right[0]-.55*forward[0],-.85*right[2]-.55*forward[2]);
+}
+
+export function monsoonGorgeClearing(station:number,lateral:number): number {
+  if(station<=6410||station>=6860||lateral<=23||lateral>=118)return 0;
+  const ramp=MathUtils.smoothstep(Math.min(station-6410,6860-station),0,90);
+  const verge=MathUtils.smoothstep(Math.min(lateral-23,118-lateral),0,27);
+  return ramp*verge;
+}
+
 /** An opaque basalt backing, baked into the terrain draw behind the three water sheets. */
 export function dressMonsoonGorge(from:number,to:number,side:-1|1,
   xyz:number[], colors:number[], faces:number[]): void {
   if(side<0||MONSOON_FALLS_STATION<from||MONSOON_FALLS_STATION>=to)return;
   const [x,y,z]=monsoonFallsAnchor(), n=cliffX.length, origin=xyz.length/3;
-  const tint=new Color();
+  const tint=new Color(), yaw=monsoonFallsYaw(), c=Math.cos(yaw), s=Math.sin(yaw);
   const record=(dx:number,dy:number,dz:number,color:string,luma:number)=>{
-    xyz.push(x+dx,y+dy,z+dz);
+    xyz.push(x+dx*c+dz*s,y+dy,z-dx*s+dz*c);
     tint.set(color).multiplyScalar(luma);
     colors.push(tint.r,tint.g,tint.b);
   };

@@ -122,3 +122,25 @@ test('Canyon ravine colors have localized iron seams and stained chutes without 
     assert.equal(mesh.material.transparent,false);
   }finally{scenery.dispose();}
 });
+
+test('Canyon pier bodies carry runoff stains in their original concrete vertices',()=>{
+  const scene=new THREE.Scene(), scenery=createClassicTrackScenery(scene), route=classicRoadRoute('canyon');
+  try{
+    scenery.update('canyon',route,3675,'high');
+    const { geometry:g,material }=scene.getObjectByName('Canyon broken bridge structure');
+    const p=g.attributes.position,c=g.attributes.color,spans=g.userData.pierBodySpans;
+    assert.equal(spans?.length,4);
+    for(const {from,to} of spans){
+      assert.equal(to-from,24,'retain the six original opaque box faces');
+      let lo=Infinity,hi=-Infinity;
+      for(let i=from;i<to;i++){lo=Math.min(lo,p.getY(i));hi=Math.max(hi,p.getY(i));}
+      const bottom=[],top=[];
+      for(let i=from;i<to;i++)(p.getY(i)<(hi+lo)/2?bottom:top).push(c.getX(i));
+      const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+      assert.ok(mean(bottom)<mean(top)*.78,'toe dampness is darker than exposed upper concrete');
+      assert.ok(Math.max(...top)-Math.min(...top)>.007,'surface stain is not one uniform vertical gradient');
+    }
+    assert.equal(g.groups.length,0);
+    assert.equal(material.transparent,false);
+  }finally{scenery.dispose();}
+});

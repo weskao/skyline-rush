@@ -80,3 +80,39 @@ test('Cosmic conduit ends step down toward the open deck outside both mouths',()
     }
   }finally{tunnels.dispose();kit.dispose();}
 });
+
+test('the spectral channel has a continuous violet guide above both deck edges, separate from the panel lamps',()=>{
+  const kit=createSceneryKit(), tunnels=createTunnelKit(kit);
+  try {
+    const [entry,middle,exit]=[42,44,45].map(chunk=>
+      tunnels.buildChunk('cosmic',chunk,RACE_TRACKS.cosmic.sections).children[0]);
+    const next=tunnels.buildChunk('cosmic',43,RACE_TRACKS.cosmic.sections).children[0];
+    const cutGuide=[];
+    for(const [mesh,s] of [[entry,5060],[entry,5068],[entry,5160],[next,5160],[middle,5364],[exit,5500]]){
+      const frame=trackFrame('cosmic',s,true),center=new Vector3(frame.point.x,frame.point.y,frame.point.z);
+      const right=new Vector3(...frame.right),up=new Vector3(...frame.up);
+      const {position,color}=mesh.geometry.attributes,p=new Vector3();
+      const tonesAt=(side,height)=>{
+        const target=center.clone().addScaledVector(right,side*14.45).addScaledVector(up,height);
+        return Array.from({length:position.count},(_,i)=>i)
+          .filter(i=>p.fromBufferAttribute(position,i).distanceToSquared(target)<.00001)
+          .map(i=>[color.getX(i),color.getY(i),color.getZ(i)]);
+      };
+      for(const side of [-1,1]){
+        const line=tonesAt(side,1.12), base=tonesAt(side,.24);
+        const guide=line.filter(([r,g,b])=>b>.68&&r<.20&&r>g);
+        assert.ok(guide.length>0,`violet guide at ${s} on side ${side}`);
+        if(s===5160)cutGuide.push(guide);
+        assert.ok(base.length>=1&&base.every(([, ,b])=>b<.38),'leave the lower metal base and roadway dark');
+      }
+    }
+    assert.deepEqual(cutGuide.slice(0,2),cutGuide.slice(2),'color is identical across the chunk cut');
+    const shader={...ShaderLib.standard,uniforms:{}};
+    entry.material.onBeforeCompile(shader,undefined);
+    assert.match(shader.fragmentShader,/totalEmissiveRadiance \+= cosmicGuide/);
+    assert.match(shader.fragmentShader,/totalEmissiveRadiance \+= cosmicLamp/);
+    const color=entry.geometry.getAttribute('color');
+    assert.equal(color.itemSize,3,'reuse the baked RGB attribute, not another vertex stream');
+    assert.equal(entry.material,exit.material);
+  }finally{tunnels.dispose();kit.dispose();}
+});

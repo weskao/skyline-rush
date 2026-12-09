@@ -4,30 +4,42 @@ import type { MeshStandardMaterial } from 'three';
  * as the ice texture coordinates so streamed seams and frames stay locked. */
 export function addFrostbiteRoadIce(material: MeshStandardMaterial) {
   const strength = { value: 1 };
-  material.customProgramCacheKey = () => 'frostbite-road-ice-v1';
+  material.customProgramCacheKey = () => 'frostbite-road-ice-v2';
   material.onBeforeCompile = shader => {
     shader.uniforms.atlasIceStrength = strength;
     shader.vertexShader = 'varying vec2 atlasIcePosition;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\natlasIcePosition = position.xz;');
     shader.fragmentShader = 'varying vec2 atlasIcePosition;\nuniform float atlasIceStrength;\n' + shader.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float atlasPolish = 0.0;
+        float glaze = 0.0;
+        float powderBank = 0.0;
         if (atlasIceStrength > .0) {
           vec2 ice = atlasIcePosition * vec2(.123,.147);
           float iceGrain = sin(ice.x * 1.21 + sin(ice.y * .56)) * cos(ice.y*.82 - ice.x*.21);
-          atlasPolish = atlasIceStrength * smoothstep(-.45,.69,iceGrain);
-          vec2 iceFilter = fwidth(ice);
-          float fine = 1.0 - smoothstep(.19,.63,max(iceFilter.x,iceFilter.y));
-          float stress = abs(fract(ice.x * .87 + ice.y*.58 + sin(ice.y*.33)*.73) - .5);
-          float frostVein = (1.0 - smoothstep(.012,.049,stress)) * fine * (1.0 - atlasPolish*.58);
-          diffuseColor.rgb = diffuseColor.rgb*(1.0 - .20*atlasPolish) + vec3(.022,.039,.053)*frostVein;
+          float pressure = ice.x * .87 + ice.y*.58 + sin(ice.y*.33)*.73;
+          float split = sin(ice.y*.73 - ice.x*.24);
+          // Filter the continuous field before fract, so the cell boundary cannot spike derivatives.
+          float footprint = max(fwidth(pressure),fwidth(split)*.4);
+          float fine = 1.0 - smoothstep(.073,.35,footprint);
+          float stress = abs(fract(pressure) - .5);
+          float fork = abs(fract(pressure + max(0.0,split)*.23) - .5);
+          float pressureCore = 1.0 - smoothstep(.018,.065,stress);
+          float pressureBranch = (1.0 - smoothstep(.011,.040,fork)) * smoothstep(.25,.8,split);
+          float seam = max(pressureCore,pressureBranch*.57)*fine*atlasIceStrength;
+          // White, rough frost builds up alongside stress seams and gives way to smoother blue ice.
+          powderBank = atlasIceStrength * (1.0 - smoothstep(-.64,.12,iceGrain))
+            * mix(.33,1.0,(1.0 - smoothstep(.055,.24,stress))*fine);
+          glaze = atlasIceStrength * smoothstep(-.40,.54,iceGrain) * (1.0 - powderBank);
+          diffuseColor.rgb = diffuseColor.rgb*(1.0 - .18*glaze)
+            + vec3(.026,.042,.055)*powderBank + vec3(.030,.055,.073)*seam;
         }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = mix(roughnessFactor,.18,atlasPolish*.84);`)
+        roughnessFactor = mix(roughnessFactor,.73,powderBank*.82);
+        roughnessFactor = mix(roughnessFactor,.30,glaze*.88);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        if (atlasPolish > .0) {
+        if (glaze > .0) {
           float glancing = 1.0 - clamp(dot(normal,normalize(vViewPosition)),0.0,1.0);
-          totalEmissiveRadiance += vec3(.042,.086,.103)*glancing*glancing*atlasPolish;
+          totalEmissiveRadiance += vec3(.044,.083,.103)*glancing*glancing*glaze;
         }`);
   };
   return strength;

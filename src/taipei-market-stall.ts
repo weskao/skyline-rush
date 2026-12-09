@@ -12,15 +12,39 @@ let shared:THREE.BufferGeometry | undefined;
 function geometry() {
   if(shared)return shared;
   const parts:THREE.BufferGeometry[]=[];
-  function paint(g:THREE.BufferGeometry,tint:string){
-    const color=new THREE.Color(tint), count=g.getAttribute('position').count;
+  type Tint=(x:number,y:number,z:number,up:number)=>THREE.Color;
+  const sample=new THREE.Color();
+  function paint(g:THREE.BufferGeometry,tint:string|Tint){
+    const points=g.getAttribute('position'), normal=g.getAttribute('normal'), count=points.count;
     const data=new Float32Array(count*3);
-    for(let i=0;i<count;i++)color.toArray(data,i*3);
+    if(typeof tint==='string'){
+      sample.set(tint);
+      for(let i=0;i<count;i++)sample.toArray(data,i*3);
+    }else{
+      for(let i=0;i<count;i++)tint(points.getX(i),points.getY(i),points.getZ(i),normal.getY(i)).toArray(data,i*3);
+    }
     g.setAttribute('color',new THREE.BufferAttribute(data,3));
     g.deleteAttribute('uv');g.clearGroups();parts.push(g);
   }
-  const box=(x:number,y:number,z:number,w:number,h:number,d:number,tint:string,tilt=0) =>
+  const box=(x:number,y:number,z:number,w:number,h:number,d:number,tint:string|Tint,tilt=0) =>
     paint(new THREE.BoxGeometry(w,h,d).rotateZ(tilt).translate(x,y,z),tint);
+  const wine=new THREE.Color('#823128'), terracotta=new THREE.Color('#ab4937');
+  const sunFaded=new THREE.Color('#ba694d'), clothShadow=new THREE.Color('#552b26');
+  const binding=new THREE.Color('#c6965e'), valanceRed=new THREE.Color('#843f31');
+  const paperGold=new THREE.Color('#ffb449'), paperRed=new THREE.Color('#ba4524'), paperRib=new THREE.Color('#df6829');
+  // Bake the material contrast into the old indexed canopy and lantern vertices. No extra material or texture.
+  const cloth=(side:number):Tint=>(x,_y,z,up)=>{
+    if(up<-.4)return clothShadow;
+    const fade=THREE.MathUtils.smoothstep(Math.abs(x),.25,5.1)*(.68+.19*z/6.425);
+    return sample.copy(side<0?wine:terracotta).lerp(sunFaded,fade);
+  };
+  const valance:Tint=(_x,y)=>sample.copy(valanceRed).lerp(binding,THREE.MathUtils.smoothstep(y,4.51,4.99));
+  const paper=(cx:number,cz:number):Tint=>(x,y,z)=>{
+    const cap=THREE.MathUtils.smoothstep(Math.abs(y-4.36),.29,.68);
+    const dx=x-cx,dz=z-cz;
+    const rib=dx*dx+dz*dz>.001 ? .5-.5*Math.cos(4*Math.atan2(dx,dz)) : 0;
+    return sample.copy(paperGold).lerp(paperRib,rib*.36).lerp(paperRed,cap);
+  };
   const lantern=new THREE.LatheGeometry([
     new THREE.Vector2(0,-.68),new THREE.Vector2(.34,-.59),new THREE.Vector2(.52,-.24),
     new THREE.Vector2(.52,.36),new THREE.Vector2(.28,.61),new THREE.Vector2(0,.68),
@@ -29,11 +53,11 @@ function geometry() {
   box(0,2.18,0,8.62,.37,12.2,'#aa7858');
   for(const side of [-1,1]){
     for(const z of [-5.6,0,5.6])box(side*3.79,2.67,z,.30,5.34,.30,'#6e4a37');
-    box(side*2.53,5.3,0,5.36,.26,12.85,side<0?'#a54339':'#b65040',side*-.24);
-    box(side*4.63,4.75,0,.28,.48,12.85,'#d8a575');
+    box(side*2.53,5.3,0,5.36,.26,12.85,cloth(side),side*-.24);
+    box(side*4.63,4.75,0,.28,.48,12.85,valance);
     for(const z of [-4.05,4.05]){
       box(side*3.91,5.04,z,.19,.32,.19,'#715041');
-      paint(lantern.clone().translate(side*4.7,4.36,z),'#ff9650');
+      paint(lantern.clone().translate(side*4.7,4.36,z),paper(side*4.7,z));
       box(side*4.7,3.65,z,.12,.45,.12,'#af593d');
       box(side*2.12,2.71,z,2.24,.76,2.28,'#a6644e');
       box(side*2.12,3.1,z,1.65,.16,1.83,'#d1af72');

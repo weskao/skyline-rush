@@ -24,3 +24,16 @@ blender -b -t 2 --python-exit-code 1 --python assets-src/track-atlas-skyfall-arc
 
 The exporter writes the playable GLB and editable `.blend`. All geometry and
 palette colors are procedural and original; the concept art is not sampled as a texture.
+
+## Editable route layout
+
+`skyfall-archipelago-route-layout.blend` combines the 16.462 km mainline, the course's
+measured branch geometry, and 93 scenery placements using 91
+editable meshes. The 3 open flight gaps have no deck across them;
+the gap is marked by an editor-only curve. The file does not
+replace runtime terrain, effects, rendering or gameplay collision.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-skyfall-archipelago/build-route-layout.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/verify-graph-layout.py -- skyfall-archipelago
+```

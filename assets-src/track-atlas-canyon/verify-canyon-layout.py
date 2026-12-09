@@ -1,0 +1,32 @@
+"""Run with Blender after rebuilding the position-accurate design scene."""
+from pathlib import Path
+
+import bpy
+
+here = Path(__file__).resolve().parent
+bpy.ops.wm.open_mainfile(filepath=str(here / "canyon-route-layout.blend"))
+scene = bpy.context.scene
+assert scene.unit_settings.system == "METRIC"
+assert scene["race_length_m"] == 10000
+roads = sorted((obj for obj in scene.objects if obj.get("atlas_kind") == "road"), key=lambda obj: obj["from_m"])
+assert [(road["from_m"], road["to_m"]) for road in roads] == [(-60, 3672), (3832, 10220)]
+for road in roads:
+    rows = road.data.attributes["RaceStationM"].data
+    assert rows[0].value == road["from_m"] and rows[-1].value == road["to_m"]
+    assert all(polygon.normal.z > .9 for polygon in road.data.polygons)
+    for i in range(0, len(road.data.vertices), 2):
+        a, b = road.data.vertices[i:i + 2]
+        assert abs((b.co - a.co).length - 24) < .001
+    for face in road.data.polygons:
+        assert all(not 3672 < rows[i].value < 3832 for i in face.vertices)
+deck, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_deck")
+assert (deck["from_m"], deck["to_m"]) == (5300, 5800)
+assert abs((deck.data.vertices[1].co - deck.data.vertices[0].co).length - 6) < .001
+assert sorted(obj["race_station_m"] for obj in scene.objects if obj.get("atlas_kind") == "station") == [0, 3400, 5200, 7550]
+parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
+assert len(parts) == 637 and len({obj.data for obj in parts}) == 12
+assert len([part for part in parts if part.vertex_groups and len(part.vertex_groups) == 4]) == 1
+assert not bpy.data.libraries, "Native review scene must be portable without external blend paths"
+assert all(obj.matrix_world.translation.length < 15000 for obj in parts)
+assert {"Layout overview", "Bridge gap inspection"} <= {obj.name for obj in scene.objects if obj.type == "CAMERA"}
+print(f"{len(parts)} scenery objects reuse {len(set(obj.data for obj in parts))} meshes; mainline and gap validated")

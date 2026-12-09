@@ -114,3 +114,20 @@ test('the retaining-wall drain has a recessed bed and two above-ground lips in i
     }
   }finally{kit.dispose();}
 });
+
+test('Alpine snow settles on high chutes but not on the lowered meadow in front of the hero peak', () => {
+  const kit=createSceneryKit();
+  const meanSnow=(geometry,ring)=>{
+    const colors=geometry.getAttribute('color');
+    return Array.from({length:11},(_,i)=>colors.getZ(i*4+ring)).reduce((a,b)=>a+b,0)/11;
+  };
+  try{
+    const upper=kit.terrain('alpine',55,false).children;
+    const meadow=kit.terrain('alpine',49,false).children[0];
+    assert.ok(meanSnow(upper[1].geometry,3)>5.9,'upper windward snow should read as pale ice in the daytime scene');
+    assert.ok(meanSnow(meadow.geometry,3)<1.65,'the lowered vista should expose a dark meadow, not an uphill snowbank');
+    assert.ok(meanSnow(upper[1].geometry,0)<1.6,'snow must not spill over to the roadside guide line');
+    assert.equal(upper.length,2);
+    for(const mesh of [...upper,meadow])mesh.geometry.dispose();
+  } finally {kit.dispose();}
+});

@@ -1,0 +1,18 @@
+"""Build the portable Skyfall Archipelago graph route review file."""
+from pathlib import Path
+from runpy import run_path
+
+run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), init_globals={
+    "track_id": "skyfall-archipelago",
+    "title": "Skyfall Archipelago",
+    "closeup_title": "Cable span inspection",
+    "closeup_station": 5690,
+    "closeup_side": 20,
+    "archives": [
+        ("01 · Cable bridge", "skyfall-runtime-cable-bridge.blend"),
+        ("02 · Cascades and cliff lips", "skyfall-runtime-cascades.blend"),
+        ("03 · Flight cliff approaches", "skyfall-runtime-flight-cliffs.blend"),
+        ("04 · Hanging island strata and turf", "skyfall-runtime-island-strata.blend"),
+        ("05 · Raised checkpoint rings", "skyfall-runtime-checkpoints.blend"),
+    ],
+})

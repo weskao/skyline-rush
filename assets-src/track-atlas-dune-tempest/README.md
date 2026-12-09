@@ -67,3 +67,16 @@ number of tiles and two drew one additional existing tile.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-runtime-dust-front.py
 ```
+
+## Editable route layout
+
+`dune-tempest-route-layout.blend` combines the 13.949 km mainline, the course's
+measured branch geometry, and 51 scenery placements using 51
+editable meshes. The 1 open flight gap have no deck across them;
+the gap is marked by an editor-only curve. The file does not
+replace runtime terrain, effects, rendering or gameplay collision.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-route-layout.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/verify-graph-layout.py -- dune-tempest
+```

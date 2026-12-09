@@ -1,0 +1,55 @@
+import { Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, type Material } from 'three';
+
+/** Finite-course rock detail in the paired bank pass, with no texture or extra draw. */
+export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Material>,
+  start: number, end: number, rows: number): Group {
+  const cliff = root.children[0];
+  if (start >= 4700 || end <= 2900 || root.children.length !== 1
+    || !(cliff instanceof Mesh) || !(cliff.material instanceof MeshStandardMaterial)) return root;
+  const vertices=cliff.geometry.getAttribute('position');
+  if (vertices.count!==rows*8) return root;
+  const mask=new Float32Array(vertices.count);
+  const exposure=[0,.94,1,.66];
+  for(let row=0;row<rows;row++){
+    const station=MathUtils.lerp(start,end,row/(rows-1));
+    const amount=MathUtils.smoothstep(Math.min(station-2900,4700-station),0,155);
+    for(let ring=1;ring<4;ring++){
+      const w=exposure[ring]!*amount;
+      mask[row*4+ring]=w;
+      mask[rows*4+row*4+ring]=w*.91;
+    }
+  }
+  cliff.geometry.setAttribute('coastalRelief',new Float32BufferAttribute(mask,1));
+  const key='coastal-cliff-relief';
+  let relief=materials.get(key);
+  if(!relief){
+    relief=cliff.material.clone();
+    relief.customProgramCacheKey = () => key;
+    relief.onBeforeCompile = shader => {
+      shader.vertexShader = 'attribute float coastalRelief; varying vec4 cliffPoint;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\ncliffPoint = vec4(position,coastalRelief);');
+      shader.fragmentShader = 'varying vec4 cliffPoint;\n' + shader.fragmentShader
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float facing = cliffPoint.w;
+          float fold = sin(dot(cliffPoint.xyz,vec3(.13,.31,-.19)));
+          float breakage = sin(dot(cliffPoint.xyz,vec3(.42,.105,.27)) + fold*.92);
+          float veinField = dot(cliffPoint.xyz,vec3(.28,.118,.19)) + fold*.68 + breakage*.22;
+          float veinSize = fwidth(veinField);
+          float visibleGrain = 1.0 - smoothstep(.16,.72,veinSize);
+          float veinDistance = abs(fract(veinField + .5) - .5);
+          float cracks = (1.0 - smoothstep(.025,.080 + .25*veinSize,veinDistance))
+            * visibleGrain * smoothstep(-.55,.45,breakage);
+          float shelf = sin(dot(cliffPoint.xyz,vec3(.045,.79,.061))
+            + .8*sin(cliffPoint.z*.085));
+          float mineral = smoothstep(.12,.76,shelf)*(1.0-cracks);
+          diffuseColor.rgb *= 1.0 - facing*(.31 + .46*cracks);
+          diffuseColor.rgb += facing*mineral*vec3(.064,.045,.030);
+        `)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          roughnessFactor=mix(roughnessFactor,.69,facing*mineral*.65);`);
+    };
+    materials.set(key,relief);
+  }
+  cliff.material=relief;
+  return root;
+}

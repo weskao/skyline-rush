@@ -77,3 +77,19 @@ the racing centreline.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runtime-finish-shelf.py
 ```
+
+## Editable route layout
+
+Open `canyon-route-layout.blend` for a standalone, world-positioned review of
+the 10 km road, 160 m bridge opening, 500 m air-deck footprint, and finish
+buffer. The seven authored scenery archives retain their real game transforms:
+637 placements reuse 12 editable mesh datablocks without external links.
+Choose **Layout overview** or **Bridge gap inspection** to compare elevations
+and placements. This is not a replacement for the existing runtime GLB,
+procedural terrain, environmental effects, traffic, or collision. The file is
+not a browser download. Rebuild the inputs above before refreshing the layout.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-canyon-layout.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/verify-canyon-layout.py
+```

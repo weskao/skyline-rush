@@ -25,3 +25,24 @@ test('the Taipei market adds low, linked lantern stalls to existing non-solid ro
     assert.ok(size.max.x-size.min.x<12);
   }finally{kit.dispose();}
 });
+
+test('Taipei shares weathered canopy and warm paper lantern tones on its original stall mesh',()=>{
+  const kit=createSceneryKit();
+  try{
+    const mesh=kit.build('taipei','market-stall').children[0], g=mesh.geometry;
+    assert.equal(g.attributes.position.count,888);
+    assert.equal(g.index.count,1968);
+    assert.equal(g.attributes.uv,undefined);
+    assert.equal(mesh.material.customProgramCacheKey(),'taipei-market-stall-lantern-v1');
+    const color=g.attributes.color;
+    // Existing first canopy: road-side edge, roof ridge and underside.
+    assert.ok(color.getX(128)>color.getX(129)*1.1, 'weathered eave reads brighter than the ridge');
+    assert.ok(color.getX(128)>color.getX(132)*1.5, 'dark canvas underside');
+    assert.ok(color.getY(144)>color.getY(146)*1.5, 'muted warm binding at the valance edge');
+    // Existing first lathe ring: cap, lower belly, and adjacent panel.
+    assert.ok(color.getY(194)>color.getY(192)*2, 'paper belly is gold and the cap stays red');
+    assert.ok(color.getX(194)>.95 && color.getZ(194)<.15, 'only paper belly reaches the old amber emission threshold');
+    assert.ok(color.getY(194)>color.getY(200)*1.1, 'subtle ribs use existing lathe vertices');
+    assert.equal(color.getY(194),color.getY(242), 'lantern wrap closes without color discontinuity');
+  }finally{kit.dispose();}
+});
