@@ -3,9 +3,9 @@ import { createScenicWaterfall } from '../scenic-flame.ts';
 import { getSkyfallEdgeLength, sampleSkyfallRoad } from './skyfall-archipelago.ts';
 
 const FALLS = [
-  ['approach',.80,126,24,24,169],
-  ['b-ground',.85,138,30,26,188],
-  ['descent',.64,128,32,36,212],
+  ['approach',.80,92,24,24,169],
+  ['b-ground',.85,102,30,26,188],
+  ['descent',.64,94,32,36,212],
 ] as const;
 const FRACTIONS = [0,.045,.13,.27,.47,.71,1];
 
@@ -54,14 +54,20 @@ export function addSkyfallCascades(group: THREE.Group) {
   banks.name='Skyfall waterfall rock lips';
   const pose=new THREE.Object3D();
   FALLS.forEach(([id,at,setback,crest,width,drop],index)=>{
-    const frame=sampleSkyfallRoad(id,getSkyfallEdgeLength(id)*at);
+    const station=getSkyfallEdgeLength(id)*at;
+    const frame=sampleSkyfallRoad(id,station);
     const outward=new THREE.Vector3(frame.right[0],0,frame.right[2]).normalize().multiplyScalar(Math.sign(setback));
     const waterfall=new THREE.Mesh(cascadeRibbons(width,drop),cascade);
     waterfall.name='Skyfall hanging waterfall';
     waterfall.position.set(frame.point.x,frame.point.y+crest,frame.point.z).addScaledVector(outward,Math.abs(setback));
-    waterfall.rotation.y=Math.atan2(outward.x,outward.z);
+    // Turn the broad face partly toward the approach while keeping its crest
+    // and little rock carrier together. The ribbon still drops clear of the road.
+    const lead=sampleSkyfallRoad(id,station-240).point;
+    const approach=new THREE.Vector3(waterfall.position.x-lead.x,0,waterfall.position.z-lead.z).normalize();
+    const face=outward.clone().lerp(approach,.5).normalize();
+    waterfall.rotation.y=Math.atan2(face.x,face.z);
     const depth = index === 2 ? 75 : 56;
-    pose.position.copy(waterfall.position).addScaledVector(outward,15);
+    pose.position.copy(waterfall.position).addScaledVector(face,15);
     pose.position.y+=1.8-depth/2;
     pose.rotation.copy(waterfall.rotation);
     pose.scale.set(width*1.26,depth,25);

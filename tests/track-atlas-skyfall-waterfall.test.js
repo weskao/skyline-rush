@@ -87,3 +87,33 @@ test('Skyfall waterfall ribbons keep a narrow rock contact and broaden below the
     }
   }finally{world.dispose();}
 });
+
+test('the three native waterfall crests read from the road on the same side of each island',()=>{
+  const world=createSkyfallWorld(new THREE.Scene(),'high');
+  try{
+    const falls=world.group.children.filter(o=>o.name==='Skyfall hanging waterfall');
+    const bank=[['approach',.8],['b-ground',.85],['descent',.64]];
+    assert.equal(falls.length,bank.length);
+    for(const [i,[id,fraction]] of bank.entries()){
+      const pose=sampleSkyfallRoad(id,getSkyfallEdgeLength(id)*fraction);
+      const d=new THREE.Vector3(falls[i].position.x-pose.point.x,0,falls[i].position.z-pose.point.z);
+      const side=d.dot(new THREE.Vector3(pose.right[0],0,pose.right[2]).normalize());
+      assert.ok(side>=78&&side<=105,`waterfall ${id} is too far from the authored view: ${side}`);
+      assert.ok(Math.abs(new THREE.Vector3(pose.forward[0],0,pose.forward[2]).normalize().dot(d))<.001);
+    }
+  }finally{world.dispose();}
+});
+
+test('the waterfall sheets show their face rather than disappearing edge-on from the approach',()=>{
+  const world=createSkyfallWorld(new THREE.Scene(),'high');
+  try{
+    world.group.updateMatrixWorld(true);
+    const falls=world.group.children.filter(o=>o.name==='Skyfall hanging waterfall');
+    for(const [i,[id,f]] of [['approach',.8],['b-ground',.85],['descent',.64]].entries()){
+      const fall=falls[i], approach=sampleSkyfallRoad(id,getSkyfallEdgeLength(id)*f-240).point;
+      const view=new THREE.Vector3(approach.x-fall.position.x,0,approach.z-fall.position.z).normalize();
+      const face=new THREE.Vector3(0,0,1).transformDirection(fall.matrixWorld);
+      assert.ok(Math.abs(face.dot(view))>=.72,`${id} water sheet is close to edge-on`);
+    }
+  }finally{world.dispose();}
+});
