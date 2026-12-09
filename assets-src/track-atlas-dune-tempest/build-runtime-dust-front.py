@@ -10,11 +10,14 @@ scope = sys.argv[sys.argv.index("--")+1] if "--" in sys.argv else "opening"
 tag, title, mesh_prefix, filename = {
     "opening": ("dustFrontCut", "Windward sandstone", "Dust front", "dune-tempest-runtime-dust-front.blend"),
     "basin": ("basinOutcrop", "Sheltered basin outcrops", "Basin outcrop", "dune-tempest-runtime-basin-outcrops.blend"),
+    "descent": ("descentScour", "Wind-eroded descent", "Descent scour", "dune-tempest-runtime-descent-scour.blend"),
 }[scope]
 script = """
 import { createDuneTerrain } from './src/courses/dune-tempest-terrain.ts';
 const terrain=createDuneTerrain();
-const tiles=terrain.group.children.filter(m=>m.userData[__SCOPE__]).map(mesh=>{
+const mode=__SCOPE__;
+const tiles=terrain.group.children.filter(m=>m.userData[mode]&&
+  (mode!=='descentScour'||(!m.userData.dustFrontCut&&!m.userData.basinOutcrop))).map(mesh=>{
   const g=mesh.geometry, v=g.attributes.position, tint=mesh.material.color.toArray();
   return {x:mesh.position.x,z:mesh.position.z,
     positions:[...v.array],triangles:[...g.index.array],

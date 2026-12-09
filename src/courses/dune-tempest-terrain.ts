@@ -122,7 +122,7 @@ function duneHeight(x: number, z: number, samples: readonly RoadSample[], profil
     const breakline = Math.sin((x+.54*z)*.027) + .52*Math.sin((x-.93*z)*.041);
     const step = THREE.MathUtils.smoothstep(breakline,-.34,.55);
     const face = THREE.MathUtils.smoothstep(edge,54,83);
-    shelf = verge*(4+face*(6+38*step));
+    shelf = verge*(4+face*(6+38*step-duneWindFlutes(x,z,.30+.70*step)));
     profile.sandstone = verge*(.24+face*(.40+.36*step))*(1-cut);
   }
   // Wind opens gaps through a high left shelf while the opposite side stays open.
@@ -134,7 +134,7 @@ function duneHeight(x: number, z: number, samples: readonly RoadSample[], profil
     const escarpment=Math.sin((x+.55*z)*.024)+.58*Math.cos((z-.37*x)*.028)+.22*Math.sin((x-z)*.084);
     const plinth=THREE.MathUtils.smoothstep(escarpment,-.58,-.08);
     const upper=THREE.MathUtils.smoothstep(escarpment,-.11,.46);
-    cliff=shield*(3+12*plinth+37*upper);
+    cliff=shield*(3+12*plinth+37*upper-duneWindFlutes(x,z,upper));
     profile.front=shield*(.18+.27*plinth+.55*upper)*(1-cut);
   }
   return Math.min(ceiling, THREE.MathUtils.lerp(sand + ridge + mesa + shelf + cliff + outcrop, chasmFloor, cut));
@@ -147,6 +147,18 @@ function basinRelief(x: number,z: number,outside: number) {
   const cap = THREE.MathUtils.smoothstep(outline,-.29,.24);
   const ledge = THREE.MathUtils.smoothstep(outline,-.78,-.22);
   return shelf * (6*ledge + 36*cap);
+}
+
+/** Ablation cuts the exposed red stone instead of adding a new overlay. */
+export function duneWindFlutes(x:number,z:number,face:number) {
+  if(face<=0)return 0;
+  // Long diagonal grooves with a broken crosswind seam; absolute world
+  // coordinates keep the same phase at all four sides of a streaming tile.
+  const drift=.52*Math.sin((x-z)*.031)+.34*Math.cos((z+x*.49)*.053);
+  const channel=Math.cos(x*.106+z*.077+drift);
+  const worn=THREE.MathUtils.smoothstep(channel,.60,.98);
+  const exposed=.61+.39*Math.sin(x*.038-z*.026)**2;
+  return 3.8*face*worn*exposed;
 }
 
 function basinRockTone(y: number,x: number,z: number,mesa:number) {
@@ -181,7 +193,8 @@ function cutSandstoneTone(y:number,x:number,z:number,cover:number) {
   const phase = y*.18 + x*.0041 - z*.0025;
   const layer = .5+.5*Math.sin(phase*2.2);
   const gravel = .5+.5*Math.sin(x*.329+z*.23)*Math.cos(x*.301-z*.27);
-  return [1-cover*(.12+.15*layer),1-cover*(.42+.19*layer),1-cover*(.36+.32*gravel)];
+  const shade=duneWindFlutes(x,z,cover)/3.8;
+  return [1-cover*(.12+.15*layer)-.095*shade,1-cover*(.42+.19*layer)-.08*shade,1-cover*(.36+.32*gravel)-.04*shade];
 }
 
 function dustFrontTone(y:number,x:number,z:number,cover:number) {
@@ -234,13 +247,14 @@ export function createDuneTerrain() {
     const geometry = new THREE.PlaneGeometry(TILE, TILE, segments, segments).rotateX(-Math.PI / 2);
     const x = (tx + .5) * TILE, z = (tz + .5) * TILE;
     const position = geometry.getAttribute('position');
-    let colors: Float32Array | undefined, dustFrontCut=false, basinOutcrop=false;
+    let colors: Float32Array | undefined, dustFrontCut=false, basinOutcrop=false, descentScour=false;
     for (let i = 0; i < position.count; i++) {
       const tx=x+position.getX(i), tz=z+position.getZ(i);
       const y=duneHeight(tx,tz,nearby,profile);
       position.setY(i,y);
       if (profile.front>.01)dustFrontCut=true;
       if (profile.outcrop>.15)basinOutcrop=true;
+      if (profile.sandstone>.16)descentScour=true;
       if (profile.mesa>4 || profile.sandstone>.01 || profile.front>.01 || profile.drift>0 || profile.crust>.01 || profile.outcrop>.15) {
         colors ??= new Float32Array(position.count * 3).fill(1);
         colors.set(profile.mesa>4 ? basinRockTone(y,tx,tz,profile.mesa)
@@ -257,6 +271,7 @@ export function createDuneTerrain() {
     mesh.name = 'Dune sand terrain';
     if(dustFrontCut)mesh.userData.dustFrontCut=true;
     if(basinOutcrop)mesh.userData.basinOutcrop=true;
+    if(descentScour)mesh.userData.descentScour=true;
     mesh.position.set(x, 0, z);
     mesh.receiveShadow = true;
     group.add(mesh);
