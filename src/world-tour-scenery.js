@@ -6,11 +6,10 @@ import { RACE_TRACKS, ROAD_LIMIT } from './game.js';
 import { clashDepth, TOKYO_CLASH_TOLERANCE } from './tokyo-clash.ts';
 import { trackPoint, trackFrame } from './track-paths.ts';
 import { detailModels } from './world-tour-details.js';
-import { terrainHeight, TERRAIN_VISTAS } from './world-tour-terrain-profile.js';
+import { terrainHeight } from './world-tour-terrain-profile.js';
 import { styleAlpineTerrain } from './alpine-granite-terrain.ts';
-import { ALPINE_RACK_FROM, ALPINE_RACK_TO } from './alpine-rack-bed.ts';
 import { fitCoastalFoundations } from './coastal-foundations.ts';
-import { fitAlpineHillside } from './alpine-hillside-structures.ts';
+import { alpineChuteScenery, alpineRackScenery, fitAlpineHillside } from './alpine-hillside-structures.ts';
 import { createCosmicDockingRail } from './cosmic-docking-rail.ts';
 export { terrainHeight, TERRAIN_VISTAS, ROAD_CHARACTER } from './world-tour-terrain-profile.js';
 import { isTokyoLandmarkDistrict, isTokyoStationDistrict } from './tokyo-layout.ts';
@@ -88,27 +87,15 @@ function rawSceneryPlan(trackId, chunk, low, endless) {
     const original = clearOfRoad({ distance, side, kind:type, slot:i,
       offset:offsetBase + Math.round(hash(seed,91)*offsetSpan) + stationSetback,
       size: .82 + hash(seed,44)*.46 }, landmarkTrain ? 17 : ROAD_CLEARANCE);
-    // The chute follows the uphill slope without closing off the left-side peak.
-    // Replace one existing slot per chunk; alternate between terrain rings so
-    // the fence follows the lower scree and then steps back uphill.
-    if(trackId==='alpine' && distance>=5800 && distance<=7880 && i===0 &&
-        side===(chunk*SCENERY_CHUNK_METRES<TERRAIN_VISTAS.alpine[0].to?1:-1) && !isSolidProp(original)){
-      items.push(clearOfRoad({...original,kind:'snowbreak',offset:chunk%3===1?39:23},PROP_REACH+1));
-      continue;
-    }
+    const snowbreak = trackId==='alpine' && alpineChuteScenery(original,chunk,SCENERY_CHUNK_METRES,isSolidProp);
+    if(snowbreak){items.push(clearOfRoad(snowbreak,PROP_REACH+1));continue;}
     const palm = boulevardTree(original,trackId,chunk,isSolidProp), market = isTaipeiMarketSlot(trackId,original,isSolidProp);
     if(palm||market){items.push(clearOfRoad(palm??{...original,kind:'market-stall'},PROP_REACH+2));continue;}
     const blend = Math.min(1, (distance - from) / 90, (to - distance) / 90);
     const refined = side === kerb && i < 2 && hash(seed,62) < blend && !isSolidProp(original);
     const kind = refined ? species[Math.floor(hash(seed,74)*species.length)] : type;
-    // The actual rack line is on a continuous bench. Do not scatter the generic
-    // 38 m kit rails as disconnected stubs above it or on the opposite slope.
-    if(trackId==='alpine'&&kind==='rail-track'&&distance>=ALPINE_RACK_FROM&&distance<ALPINE_RACK_TO&&!isSolidProp(original)){
-      const uphill=side<0, building=uphill&&i%2===0;
-      items.push(clearOfRoad({...original,kind:uphill?(building?'maintenance-hut':'signal'):'pine',
-        offset:uphill?Math.max(original.offset,building?42:34):original.offset},PROP_REACH+1));
-      continue;
-    }
+    const rackProp = trackId==='alpine' && alpineRackScenery(original,kind,isSolidProp);
+    if(rackProp){items.push(clearOfRoad(rackProp,PROP_REACH+1));continue;}
     // Replace alternate docking solar stations with recessed utility ports.
     // Keep the same cheap static box/material batches and leave the other side open.
     if(trackId==='cosmic' && refined && kind==='solar-panel' && i===0 && chunk%2===1){
