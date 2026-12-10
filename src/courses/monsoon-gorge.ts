@@ -1,4 +1,4 @@
-import { Color, MathUtils } from 'three';
+import { Color, MathUtils, type BoxGeometry } from 'three';
 import { MONSOON_WATERFALL_PLACEMENT, monsoonTerrainHeight, sampleMonsoonRoute } from './monsoon-ruins.ts';
 
 export const {distance:MONSOON_FALLS_STATION,lateral:MONSOON_FALLS_LATERAL} = MONSOON_WATERFALL_PLACEMENT;
@@ -9,6 +9,25 @@ const tones = ['#56605e','#697875','#56625d','#63716b','#545f59','#76816b','#758
 export function monsoonCascadeAt(index: number) {
   const height = 24 + index*10;
   return { x: (index-1)*21, height, ledgeY:height+3.25, ledgeZ:-7, fallZ:.63 };
+}
+
+/** Chip the exposed side of the 24 × 7 × 15 m crest rock. The bottom water
+ * attachment stays put; the upper surface retreats into the existing cliff. */
+export function chipMonsoonCascadeLedge(geometry:BoxGeometry,index:number):void {
+  const position=geometry.getAttribute('position');
+  for(let i=0;i<position.count;i++){
+    const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+    const rise=(y+3.5)/7;
+    if(rise===0)continue;
+    const front=(z+7.5)/15, edge=Math.abs(x)/12;
+    const wave=Math.sin(x*.62+index*2.1+z*.13);
+    const chip=3.18+.58*wave+.50*edge;
+    position.setXYZ(i,
+      x*(1-rise*(.055+.06*front))+.39*wave*rise,
+      y-front*chip*Math.pow(rise,1.25),
+      z-front*rise*(1.13+.42*wave+.36*edge));
+  }
+  geometry.computeVertexNormals();
 }
 
 export function monsoonFallsAnchor() {

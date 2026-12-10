@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createScenicWaterfall, updateScenicFlow } from '../scenic-flame.ts';
 import { monsoonTempleClearing } from './monsoon-temple-clearing.ts';
 import { makeMonsoonPatinaBox } from './monsoon-ruin-patina.ts';
-import { monsoonCascadeAt, monsoonFallsAnchor, monsoonFallsYaw, monsoonGorgeClearing, MONSOON_FALLS_STATION } from './monsoon-gorge.ts';
+import { chipMonsoonCascadeLedge, monsoonCascadeAt, monsoonFallsAnchor, monsoonFallsYaw, monsoonGorgeClearing, MONSOON_FALLS_STATION } from './monsoon-gorge.ts';
 import { acquireMonsoonCanopy } from './monsoon-canopy-shape.ts';
 import { monsoonTerrainMesh, setMonsoonDrainQuality } from './monsoon-terrain-mesh.ts';
 import { makeMonsoonRain } from './monsoon-scene-rain.ts';
@@ -187,8 +187,9 @@ function makeLandmarks(group: THREE.Group, from: number, to: number,
       opacity: .16, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
     for (let i = 0; i < 3; i++) {
       const {x,height,ledgeY,ledgeZ,fallZ} = monsoonCascadeAt(i);
-      box(root, 'waterfall basalt ledge', [24, 7, 15],
+      const ledge=box(root, 'waterfall basalt ledge', [24, 7, 15],
         new THREE.Vector3(x, ledgeY, ledgeZ), patinaStone, true);
+      chipMonsoonCascadeLedge(ledge.geometry,i);
       const fall = new THREE.Mesh(new THREE.PlaneGeometry(16, height), cascade);
       fall.name = 'animated-waterfall-cascade';
       fall.position.copy(positioned(new THREE.Vector3(x,height/2,fallZ))); fall.rotation.y=yaw;

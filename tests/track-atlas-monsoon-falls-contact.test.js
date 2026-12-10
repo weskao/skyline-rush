@@ -63,3 +63,27 @@ test('the gorge faces the arriving race camera and keeps the fall approach clear
     assert.equal(monsoonGorgeClearing(6600,132),0);
   }finally{chunk.dispose();}
 });
+
+test('the waterfall crest breaks into low chipped fronts instead of square lintels',()=>{
+  const chunk=createMonsoonRuinsChunk({from:6720,to:6790,quality:'high'});
+  try {
+    const root=chunk.group.getObjectByName('monsoon-river-gorge-triple-waterfall');
+    const ledges=root.children.filter(mesh=>mesh.name==='waterfall basalt ledge');
+    assert.equal(ledges.length,3);
+    for(const {geometry} of ledges){
+      assert.equal(geometry.index.count,324,'reuse the original opaque crest triangles');
+      const p=geometry.attributes.position;
+      const crest=[];
+      for(let i=0;i<p.count;i++){
+        const y=p.getY(i),z=p.getZ(i);
+        if(z>5 && y>-1.5)crest.push(y);
+      }
+      assert.ok(crest.length>3,'still has an exposed rock edge');
+      assert.ok(Math.max(...crest)<1.4,'visible front is a short rocky lip rather than a full-height box');
+      assert.ok(Math.max(...crest)-Math.min(...crest)>.45,'front profile has vertically irregular chipped corners');
+      geometry.computeBoundingBox();
+      assert.equal(geometry.boundingBox.min.y,-3.5,'preserve the exact water start height');
+      assert.equal(geometry.boundingBox.max.z,7.5,'preserve the water start plane');
+    }
+  } finally {chunk.dispose();}
+});
