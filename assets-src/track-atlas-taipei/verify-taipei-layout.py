@@ -1,5 +1,7 @@
 """Verify the native station locations and continuous riverside structures."""
 from pathlib import Path
+from mathutils import kdtree
+from runpy import run_path
 
 import bpy
 
@@ -9,7 +11,7 @@ scene = bpy.context.scene
 road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 575 and len({obj.data for obj in parts}) == 132
+assert len(parts) == 580 and len({obj.data for obj in parts}) == 137
 rows = road.data.attributes["RaceStationM"].data
 for label, station, scale, side in [("office", 1600, 1.7, -128), ("gate", 2070, 1.12, 71), ("temple", 5150, 1.25, -75)]:
     members = [obj for obj in parts if obj.get("source_file") == f"taipei-runtime-{label}.blend"]
@@ -52,5 +54,25 @@ studs = [obj for obj in parts if obj.get("source_file") == "taipei-runtime-appro
 assert len(studs) == 162 and len({obj.data for obj in studs}) == 1
 assert len({tuple(obj.matrix_world.translation) for obj in studs}) == 162
 assert {obj.name.split(" · ")[1] for obj in studs} == {f"{s:04d} m" for s in range(96,1700,20)}
+barriers = [obj for obj in parts if obj.get("source_file") == "taipei-runtime-market-barriers.blend"]
+assert len(barriers) == 5 and all("AtlasColor" in obj.data.color_attributes for obj in barriers)
+source = run_path(str(here / "build-runtime-market-barriers.py"))["source"]()
+expected = {part["from"]: part for part in source}
+tree = kdtree.KDTree(len(rows)//2)
+for i in range(0,len(rows),2):
+    a,b=road.data.vertices[i:i+2]
+    p=road.matrix_world @ ((a.co+b.co)/2)
+    p.z=0
+    tree.insert(p,i)
+tree.balance()
+for obj in barriers:
+    record=expected[obj["race_station_m"]]
+    for j,v in enumerate(obj.data.vertices):
+        x,y,z=record["p"][3*j:3*j+3]
+        p=obj.matrix_world @ v.co
+        assert max(abs(a-b) for a,b in zip(p,(x,-z,y))) < .001
+        p.z=0
+        assert tree.find(p)[2]>13.4
+    assert all(tuple(f.vertices)==tuple(record["i"][3*i:3*i+3]) for i,f in enumerate(obj.data.polygons))
 assert not bpy.data.libraries
-print("575 Taipei scenery placements, 132 editable meshes, three positioned landmarks verified")
+print("580 Taipei scenery placements, 137 editable meshes, three positioned landmarks verified")

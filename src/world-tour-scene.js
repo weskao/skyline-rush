@@ -1,5 +1,5 @@
 import { alpineSupersededBankProp } from './alpine-granite-terrain.ts';
-import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRiverbank } from './taipei-riverbank.ts';
+import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRaceRoadside } from './taipei-race-roadside.ts';
 import * as THREE from 'three';
 import { RACE_TRACKS } from './game.js';
 import { trackPoint, trackFrame } from './track-paths.ts';
@@ -136,7 +136,7 @@ export function createWorldTourScene(scene,vehicles){
   stars.frustumCulled=false;group.add(stars);
 
   const heroGroup=new THREE.Group();group.add(heroGroup);
-  const sceneryLayer=new THREE.Group();sceneryLayer.name='Distance-anchored continuous scenery';group.add(sceneryLayer);const taipeiRiverbank=createTaipeiRiverbank(sceneryLayer,group);
+  const sceneryLayer=new THREE.Group();sceneryLayer.name='Distance-anchored continuous scenery';group.add(sceneryLayer);const taipeiRiverbank=createTaipeiRaceRoadside(sceneryLayer,group);
   let tokyo = null, branchRoad = null, marks = null, paintAtlas = null;
   function detachTokyo() {
     tokyo?.detach();
