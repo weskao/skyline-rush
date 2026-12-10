@@ -12,8 +12,8 @@ import type { GarageModelHost } from './garage-model.ts';
 
 export type UpcomingEnvironment = {
   group: THREE.Group;
-  /** `grounded`: AIRFLOW rests the car on the road, so an airborne shot must re-anchor on a real surface. */
-  update(timeSeconds: number, quality: 'low' | 'medium' | 'high', reducedMotion: boolean, grounded?: boolean): void;
+  /** Grounded shots re-anchor on a real surface; an optional Home hero pose can frame scene-specific art. */
+  update(timeSeconds: number, quality: 'low' | 'medium' | 'high', reducedMotion: boolean, grounded?: boolean, hero?: CameraPose | null): void;
   dispose(): void;
   /** Optional authored drive-view pose (e.g. an airborne shot); FOV stays 50°, other views unchanged. */
   readonly cameraPose?: CameraPose | null;
@@ -144,7 +144,7 @@ export function createUpcomingShowcase(
     const settings = vfxSettings(options);
     const calm = reducedMotion || settings.comfortable;
     const grounded = settings.enabled && settings.airflow || !!hero; // the hero rests on its road, as on Coast
-    stage.environment.update(time, settings.quality, calm, grounded);
+    stage.environment.update(time, settings.quality, calm, grounded, hero);
     const player = stage.cars[0]!;
     // Reuse the same shared Roadster ground/hover behavior as classic home tracks.
     const vehiclePose = previewPlayer(stage.id, driver, time, calm, grounded);
