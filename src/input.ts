@@ -34,6 +34,7 @@ export function createControls(target: ControlTarget = window, onAction: (action
   let flyMode = 'hold';
   let flyLatched = false;
   let flyEnabled = true;
+  let unreadNitroPointer: number | null = null, releasedNitroTap = false;
   const cleanups: Array<() => void> = [];
   if (typeof document !== 'undefined') cleanups.push(installGameTouchGuard(document));
   function listen<T extends Event>(element: EventTarget, type: string, handler: (event: T) => void, options?: AddEventListenerOptions): void {
@@ -55,6 +56,7 @@ export function createControls(target: ControlTarget = window, onAction: (action
   }
   function clear() {
     keys.clear(); pointers.clear(); flyLatched = false;
+    unreadNitroPointer = null; releasedNitroTap = false;
     tiltBase = null; tiltSteer = 0;
     for (const slide of slides) {
       if (slide.pointerId === null) continue;
@@ -101,7 +103,7 @@ export function createControls(target: ControlTarget = window, onAction: (action
   }
   return {
     clear,
-    read() {
+    read(consumeNitroTap = false) {
       syncKeys();
       const held = new Set<HeldAction | undefined>([...keys].map(key => drivingKeys[key]).concat([...pointers.values()].flat()));
       let steer = (Number(held.has('right')) - Number(held.has('left'))) * (defaultSettings()?.sensitivity ?? 1);
@@ -112,7 +114,15 @@ export function createControls(target: ControlTarget = window, onAction: (action
         if (Math.abs(read.steer) > Math.abs(steer)) steer = read.steer;
         brake ||= read.brake;
       }
+      // A touch can end between physics samples, especially on a slow WebKit frame.
+      // The HUD can read current holds without taking the released tap from gameplay.
+      const nitroTap = consumeNitroTap && releasedNitroTap;
+      if (consumeNitroTap) {
+        releasedNitroTap = false;
+        if (held.has('nitro')) unreadNitroPointer = null;
+      }
       return {
+        ...(nitroTap ? { nitroTap } : {}),
         throttle: held.has('throttle'), brake, steer,
         fly: flyEnabled && (held.has('fly') || flyLatched), boost: held.has('boost'), nitro: held.has('nitro'),
       };
@@ -136,6 +146,7 @@ export function createControls(target: ControlTarget = window, onAction: (action
         }
         if (control === 'fly' && flyMode === 'toggle') { flyLatched = !flyLatched; pointers.set(event.pointerId, []); }
         else pointers.set(event.pointerId, [control]);
+        if (control === 'nitro' && event.pointerType === 'touch') unreadNitroPointer = event.pointerId;
         // Synthetic accessibility/test events do not own a native pointer to capture.
         capture(button, event);
       });
@@ -170,6 +181,10 @@ export function createControls(target: ControlTarget = window, onAction: (action
       for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
         listen<PointerEvent>(button, type, event => {
           if (captures.get(event.pointerId) === button) captures.delete(event.pointerId);
+          if (control === 'nitro' && unreadNitroPointer === event.pointerId) {
+            if (type === 'pointerup' && !button.disabled && !defaultSettings()?.editing) releasedNitroTap = true;
+            unreadNitroPointer = null;
+          }
           pointers.delete(event.pointerId);
         });
       }
