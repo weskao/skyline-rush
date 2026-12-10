@@ -233,3 +233,28 @@ test('Aurora gallery clearance is subtle on the ground, visible before roof cont
     assert.equal(roof.material.opacity,legacy,id);
   }
 });
+
+test('Aurora dresses only the middle dashed lane in warm paint without shifting or reallocating any stripes',()=>{
+  const {meshes,renderer}=makeRoad(), lanes=meshes.laneLines;
+  const route=classicRoadRoute('aurora'), sections=RACE_TRACKS.aurora.sections;
+  const paint=new Color();
+  const stamp=(distance,reference)=>renderer.update('aurora',route,distance,sections,false,true,true,reference);
+  stamp(2880,false);
+  const before=lanes.instanceMatrix.array.slice();
+  stamp(2880,true);
+  assert.equal(lanes.count,SEGMENTS*3);
+  assert.deepEqual(lanes.instanceMatrix.array,before);
+  for(let i=0;i<lanes.count;i++){
+    lanes.getColorAt(i,paint);
+    if(i%3===1)assert.ok(paint.r>paint.g&&paint.g>paint.b*1.6,'amber paint follows only the center dash');
+    else assert.equal(paint.getHex(),0xffffff,'outer separators stay white');
+  }
+  const colorVersion=lanes.instanceColor.version;
+  stamp(2886,true);
+  assert.equal(lanes.instanceColor.version,colorVersion,'moving the camera cannot upload standing lane paint');
+  stamp(2886,false);
+  for(let i=0;i<lanes.count;i++){
+    lanes.getColorAt(i,paint);
+    assert.equal(paint.getHex(),0xffffff);
+  }
+});
