@@ -1,0 +1,354 @@
+# Skyline Rush cinematic storyboards
+
+These 22 keyframes and two contact sheets define direction for live Three.js cameras,
+not production backgrounds or playable footage. GPT ImageGen used existing Roadster 2,
+Coast Classic, Tokyo Afterdark, and Garage/Home captures for visual grounding. Reference
+art can diverge from the shipped mesh, track or light rig: the actual game assets,
+controls, physics and accessibility settings are authoritative.
+
+The individual PNGs are true 16:9 documentation masters prepared from wide outputs
+without upscaling to 1920×1080. The contact sheets are assembled from the exact masters,
+rather than separately generated artwork. No storyboard PNG belongs in the Vite runtime.
+
+Timing below is art direction: opening times are relative to its first visible frame;
+short transitions are relative to that transition and are not additions to race time.
+Fields of view are **vertical degrees**. "Live" means the current responsive camera.
+The implementation column identifies the planned owning integration, not a claim that
+the sequence is already wired or visually accepted.
+
+## Opening: 18 seconds
+
+![Opening keyframes 01–12](./opening-storyboard.png)
+
+- **0–3 s: Awakening** (01–02)
+- **3–6 s: The Machine** (03–04)
+- **6–11 s: Unleash the Speed** (05–08)
+- **11–15 s: Beyond the Road** (09–10)
+- **15–18 s: Enter Skyline Rush** (11–12)
+
+
+### 01 Awakening
+
+![01 Awakening](./01-awakening.png)
+
+- **Purpose:** Ignition; introduce the car in fragments.
+- **Eye and aim:** At front left, low eye oblique to lamp; aim down the blade.
+- **Trajectory and lens:** Short macro dolly in. Vertical FOV: 24.
+- **Timing:** 0.00 s cue, 1.45 s duration. Slow ease-out.
+- **Lighting and grade:** Cool lamp practical over deep navy. Restrained lamp bloom; soften background.
+- **Audio:** Low ignition + bass pulse.
+- **Entry and exit:** Dark practical on → lamp-to-rim match cut.
+- **Integration owner:** opening director and existing World camera.
+
+
+### 02 Wheel Detail
+
+![02 Wheel Detail](./02-wheel-detail.png)
+
+- **Purpose:** Establish weight and craftsmanship.
+- **Eye and aim:** Floor-level at left front wheel; aimed at hub and brake.
+- **Trajectory and lens:** Track 15 cm alongside the rim. Vertical FOV: 26.
+- **Timing:** 1.45 s cue, 1.55 s duration. Ease-in-out.
+- **Lighting and grade:** Neutral moving strip and cyan edge. Rack focus hub to body seam.
+- **Audio:** Short motor rise.
+- **Entry and exit:** Highlight match → cut on reflection.
+- **Integration owner:** opening director and existing World camera.
+
+
+### 03 Vehicle Reveal
+
+![03 Vehicle Reveal](./03-vehicle-reveal.png)
+
+- **Purpose:** Reveal the complete silhouette.
+- **Eye and aim:** Low front three-quarter; target between hood and windshield.
+- **Trajectory and lens:** Widen then dolly inward. Vertical FOV: 39.
+- **Timing:** 3.00 s cue, 1.45 s duration. Ease-out.
+- **Lighting and grade:** White overhead key; warm bounce. Subtle bloom; strong silhouette.
+- **Audio:** First music lift.
+- **Entry and exit:** Reflection cut → motion-matched orbit.
+- **Integration owner:** opening director and existing World camera.
+
+
+### 04 Orbital Camera
+
+![04 Orbital Camera](./04-orbital-camera.png)
+
+- **Purpose:** Expose the four propulsion outlets.
+- **Eye and aim:** Above rear quarter; target body center.
+- **Trajectory and lens:** Controlled 30-degree orbit and small rise. Vertical FOV: 43.
+- **Timing:** 4.45 s cue, 1.55 s duration. Ease-in-out.
+- **Lighting and grade:** Cyan studio ring; red tail practical. Light atmospheric separation.
+- **Audio:** Mechanical swell.
+- **Entry and exit:** Continue orbit → tail-light match.
+- **Integration owner:** opening director and existing World camera.
+
+
+### 05 Launch
+
+![05 Launch](./05-launch.png)
+
+- **Purpose:** Move from studio to velocity.
+- **Eye and aim:** Low rear shoulder above the asphalt; aim beyond car.
+- **Trajectory and lens:** Ground-level truck with acceleration ramp. Vertical FOV: 46.
+- **Timing:** 6.00 s cue, 1.20 s duration. Ease-in.
+- **Lighting and grade:** Coast horizon bounce; warm edges. Roadside parallax only.
+- **Audio:** Lift-off throttle + gear cue.
+- **Entry and exit:** Tail match → lane-marking match.
+- **Integration owner:** opening director and existing World camera.
+
+
+### 06 Tokyo Night
+
+![06 Tokyo Night](./06-tokyo-night.png)
+
+- **Purpose:** Reveal Tokyo at speed.
+- **Eye and aim:** Roadside tracking three-quarter; look along Tokyo's neon canyon.
+- **Trajectory and lens:** Parallel truck; foreground pillars pass. Vertical FOV: 48.
+- **Timing:** 7.20 s cue, 1.25 s duration. Quick ease-out.
+- **Lighting and grade:** Cyan rails, localized magenta. Minor streaks in peripheral pixels.
+- **Audio:** Gear rise + street ambience.
+- **Entry and exit:** Lane match → drift beat cut.
+- **Integration owner:** opening director and existing World camera.
+
+
+### 07 Drift
+
+![07 Drift](./07-drift.png)
+
+- **Purpose:** Show deliberate weight transfer.
+- **Eye and aim:** Side-on at axle height with lead room into bend.
+- **Trajectory and lens:** Track through arc while car rotates. Vertical FOV: 43.
+- **Timing:** 8.45 s cue, 1.25 s duration. Ease-in-out.
+- **Lighting and grade:** Reflect rail colors on wet road. Contact-patch smoke; hold car sharp.
+- **Audio:** Tire scrub + brief lift.
+- **Entry and exit:** Beat cut → corner-exit chase.
+- **Integration owner:** opening director and existing World camera.
+
+
+### 08 Nitro
+
+![08 Nitro](./08-nitro.png)
+
+- **Purpose:** Make acceleration readable.
+- **Eye and aim:** Low rear chase; aim toward vanishing point.
+- **Trajectory and lens:** Speed ramp with bounded FOV growth. Vertical FOV: 50–61.
+- **Timing:** 9.70 s cue, 1.30 s duration. Ease-in.
+- **Lighting and grade:** Localized exhaust light; neutral road edges. Light trails away from vehicle.
+- **Audio:** Nitro ramp + wind tail.
+- **Entry and exit:** Chase match → lift-off.
+- **Integration owner:** opening director and existing World camera.
+
+
+### 09 Rocket Flight
+
+![09 Rocket Flight](./09-rocket-flight.png)
+
+- **Purpose:** Show separation from the road.
+- **Eye and aim:** Aft quarter below wing height, aim at rear axle.
+- **Trajectory and lens:** Rising chase arc off guardrail height. Vertical FOV: 54.
+- **Timing:** 11.00 s cue, 1.85 s duration. Ease-in-out.
+- **Lighting and grade:** Warm shore practicals; lavender outlets. Short distinct exhaust plumes.
+- **Audio:** Rocket onset over bass.
+- **Entry and exit:** Continue upward camera → aerial.
+- **Integration owner:** opening director and existing World camera.
+
+
+### 10 Skyline Reveal
+
+![10 Skyline Reveal](./10-skyline-reveal.png)
+
+- **Purpose:** Reveal geographic scale.
+- **Eye and aim:** Aerial crane above shoreline; aim over road to horizon.
+- **Trajectory and lens:** Rise, slow pan and widen. Vertical FOV: 58.
+- **Timing:** 12.85 s cue, 2.15 s duration. Ease-out.
+- **Lighting and grade:** Sun behind coastal thin cloud. Mild haze for depth.
+- **Audio:** Wind and musical held note.
+- **Entry and exit:** Crane settle → sightline match.
+- **Integration owner:** opening director and existing World camera.
+
+
+### 11 Logo Reveal
+
+![11 Logo Reveal](./11-logo-reveal.png)
+
+- **Purpose:** Identify the game without obscuring the hero.
+- **Eye and aim:** Front three-quarter overlook; car center-right.
+- **Trajectory and lens:** Slow stable push; hold title-safe area. Vertical FOV: 43.
+- **Timing:** 15.00 s cue, 1.40 s duration. Ease-out.
+- **Lighting and grade:** Warm sunrise and cool facing fill. Single title accent; no screen flash.
+- **Audio:** Logo resolve + music downbeat.
+- **Entry and exit:** Hero match → logo recedes into Home.
+- **Integration owner:** opening director and existing World camera.
+
+
+### 12 Main Menu
+
+![12 Main Menu](./12-main-menu.png)
+
+- **Purpose:** Return motion and attention to interaction.
+- **Eye and aim:** Resolve to same Home anchor; reserve menu space.
+- **Trajectory and lens:** Blend into the live Home camera. Vertical FOV: 43→live.
+- **Timing:** 16.40 s cue, 1.60 s duration. Ease-in-out.
+- **Lighting and grade:** Preserve overlook lighting. Clear any cinematic masking.
+- **Audio:** Audio bridge to existing Home music.
+- **Entry and exit:** Reveal live controls; restore focus.
+- **Integration owner:** opening director and existing World camera.
+
+
+## Game-wide transitions
+
+![Transition keyframes 13–22](./transition-storyboard.png)
+
+
+### 13 Menu To Garage
+
+![13 Menu To Garage](./13-menu-to-garage.png)
+
+- **Purpose:** Connect Home to the inspection space.
+- **Eye and aim:** Begin at the live Home car; end rear-quarter Studio rig.
+- **Trajectory and lens:** Short wrap; geometry occlusion masks cut. Vertical FOV: 43→49.
+- **Timing:** 0.00 s cue, 0.50 s duration. Ease-in-out.
+- **Lighting and grade:** Shore warmth into studio strips. No full-screen blackout.
+- **Audio:** Soft transition whoosh.
+- **Entry and exit:** Match body edge; Garage controls available immediately.
+- **Integration owner:** Garage stage and shared camera director.
+
+
+### 14 Vehicle Selection
+
+![14 Vehicle Selection](./14-vehicle-selection.png)
+
+- **Purpose:** Make selection informative, not disorienting.
+- **Eye and aim:** Show turntable center, keep same optical framing.
+- **Trajectory and lens:** Small eased orbit; swap once at guard. Vertical FOV: 49.
+- **Timing:** 0.00 s cue, 0.45 s duration. Ease-out.
+- **Lighting and grade:** Existing cyan studio ring. No two vehicles onscreen.
+- **Audio:** Existing selection feedback.
+- **Entry and exit:** Cut on panel edge → hold new vehicle.
+- **Integration owner:** Garage stage and shared camera director.
+
+
+### 15 Track Selection
+
+![15 Track Selection](./15-track-selection.png)
+
+- **Purpose:** Orient the player to the selected landmark.
+- **Eye and aim:** High oblique over a representative route sector.
+- **Trajectory and lens:** Short overview push while selection settles. Vertical FOV: 56.
+- **Timing:** 0.00 s cue, 0.40 s duration. Ease-out.
+- **Lighting and grade:** Use actual track palette. No shimmer sweep; do not move the rail twice.
+- **Audio:** Existing track-selection feedback.
+- **Entry and exit:** Stable wide frame → preparation only after confirm.
+- **Integration owner:** Track gallery and World showcase camera.
+
+
+### 16 Race Preparation
+
+![16 Race Preparation](./16-race-preparation.png)
+
+- **Purpose:** Locate the track and starting sector.
+- **Eye and aim:** Aerial starting-sector anchor; look toward grid.
+- **Trajectory and lens:** Descend on constrained path. Vertical FOV: 57.
+- **Timing:** 0.00 s cue, 1.40 s duration. Ease-in-out.
+- **Lighting and grade:** Selected track lighting. Reuse warmed environment; no blank frame.
+- **Audio:** Ambience bridge.
+- **Entry and exit:** Overview → grid on track-side occlusion.
+- **Integration owner:** race presentation and World camera.
+
+
+### 17 Starting Grid
+
+![17 Starting Grid](./17-starting-grid.png)
+
+- **Purpose:** Set up player and rivals.
+- **Eye and aim:** Trackside just above wheel height; look across grid.
+- **Trajectory and lens:** Low, brief lateral truck. Vertical FOV: 42.
+- **Timing:** 1.40 s cue, 1.10 s duration. Ease-out.
+- **Lighting and grade:** Track key and car reflections. Rivals visible only when mode has them.
+- **Audio:** Engine idle layer.
+- **Entry and exit:** Lateral match → behind-player framing.
+- **Integration owner:** race presentation and World camera.
+
+
+### 18 Race Countdown
+
+![18 Race Countdown](./18-race-countdown.png)
+
+- **Purpose:** Make the countdown authoritative and readable.
+- **Eye and aim:** Approach chase framing away from UI safe areas.
+- **Trajectory and lens:** Single short push; normal phase countdown in control. Vertical FOV: 49→57.
+- **Timing:** 2.50 s cue, 1.00 s duration. Ease-in-out.
+- **Lighting and grade:** Preserve grid lighting. Do not add a second countdown.
+- **Audio:** Race countdown cue unchanged.
+- **Entry and exit:** Pose continuity → live gameplay.
+- **Integration owner:** race presentation and existing race-camera.
+
+
+### 19 Gameplay Handoff
+
+![19 Gameplay Handoff](./19-gameplay-handoff.png)
+
+- **Purpose:** Settle into the actual driver-selected rig.
+- **Eye and aim:** Aim from interpolated view to live chase or first person.
+- **Trajectory and lens:** Damped blend with a bounded offset. Vertical FOV: Live.
+- **Timing:** 3.50 s cue, 0.50 s duration. Ease-out.
+- **Lighting and grade:** Live game lighting. No cinematic mask in active driving.
+- **Audio:** Existing start cue only.
+- **Entry and exit:** Release camera ownership before first game step.
+- **Integration owner:** race presentation and existing race-camera.
+
+
+### 20 Finish Line
+
+![20 Finish Line](./20-finish-line.png)
+
+- **Purpose:** Make the confirmed crossing feel significant.
+- **Eye and aim:** Low trackside facing the line; track through crossing.
+- **Trajectory and lens:** Short follow from a safe lateral point. Vertical FOV: 46.
+- **Timing:** 0.00 s cue, 1.35 s duration. Ease-out.
+- **Lighting and grade:** Respect time of day; restrained highlight. Optional purely presentational slowdown.
+- **Audio:** One existing finish cue.
+- **Entry and exit:** Cut only after result exists.
+- **Integration owner:** race presentation, results and existing race audio.
+
+
+### 21 Post Race
+
+![21 Post Race](./21-post-race.png)
+
+- **Purpose:** Preserve actual rank while results become readable.
+- **Eye and aim:** Rear flank at a comfortable distance; leave type safe areas.
+- **Trajectory and lens:** Paced tracking drift; stabilize under live results. Vertical FOV: 48.
+- **Timing:** 1.35 s cue, 2.15 s duration. Ease-in-out.
+- **Lighting and grade:** Neutral race lighting; warmer live victory accent only when first. Winners and non-winners remain distinct.
+- **Audio:** Bridge to existing result audio.
+- **Entry and exit:** Reveal results; preserve actions and focus.
+- **Integration owner:** race presentation, results and existing race audio.
+
+
+### 22 Return To Menu
+
+![22 Return To Menu](./22-return-to-menu.png)
+
+- **Purpose:** Return to a familiar, interactive Home view.
+- **Eye and aim:** End on live Home rig, honor selected car/track.
+- **Trajectory and lens:** Blend via matched body/road direction. Vertical FOV: Live.
+- **Timing:** 0.00 s cue, 0.45 s duration. Ease-out.
+- **Lighting and grade:** Existing Home environment. No startup reload or blank frame.
+- **Audio:** Resume existing Home music.
+- **Entry and exit:** Return, Replay and Garage remain independent actions.
+- **Integration owner:** Home arrival controller and World showcase camera.
+
+## Runtime and acceptance contracts
+
+- Startup uses only loaded assets, never gates the menu on optional scenes, and allows skip
+  on the first visible cinematic frame. A win, race time, starting grid and rewards must
+  always come from the race engine, never from storyboard data or presentation time.
+- Before handling user input, relinquish cinematic camera ownership. Cancellation, replay,
+  reduced motion and a graphics-context interruption release audio and camera overrides.
+- Verify real WebGL, 16:9 and narrow/wide device layouts, contiguous frame pacing, late art,
+  focus restoration, audio activation and both normal and reduced-motion settings.
+  Browser-emulated phones/folds/tablets are not physical hardware evidence.
+- Save runtime screenshots and recordings from the test build in `artifacts/cinematics/`.
+  Compare shot composition, transition continuity and performance independently of the
+  structural asset test.

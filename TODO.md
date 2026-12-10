@@ -1,3 +1,11 @@
+## 即時開場與全遊戲轉場（2026-12-10）
+
+- [x] 使用現有車型及賽道畫面作為生成參考；製作 22 張 16:9 PNG、兩張總覽及 [分鏡鏡頭表](docs/cinematics/storyboards/README.md)。缺檔測試先失敗，補齊後 4 項素材完整性測試通過。
+- [ ] 將 18 秒開場、個別環境、光線與音效接入現有 Three.js 場景；首次可立即跳過、之後直接進首頁，可手動重播。
+- [ ] 依照分鏡接入車庫、選車、自訂、選賽道、倒數交接、終點、結算及返回大廳的鏡頭；不更動計時、名次、物理、獎勵和存檔。
+- [ ] 驗證鍵盤／觸控、旋轉、低畫質、減少動態、播放中取消、音效與資源清理；保存實際 WebGL 畫面與錄影到 `artifacts/cinematics/`，再核對各鏡頭。
+- [ ] 執行完整 `make verify`，並確認精確提交的 GitHub Actions 結果。
+
 ## Player car asset folders (2026-12-10)
 
 - [x] Group Stratosway R2 and Vantaire GT under `cars/<model-id>/` in both Blender sources and shipped models. Preserve model IDs, document the paths and update build tools and consumers. The path regression failed against the old manifest and passed after the move. All 18 relocated GLBs, Blender files and PNGs are byte-identical.
