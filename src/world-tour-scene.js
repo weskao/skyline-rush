@@ -1,5 +1,5 @@
 import { placeWorldTourLandmarks, syncCoastalSeaArch } from './world-tour-landmark-placement.js';
-import { useTaipeiTempleLowFrontages } from './taipei-market-stall.ts';
+import { useTaipeiFrontages } from './world-tour-landmark-frontage.js';
 import { alpineSupersededBankProp } from './alpine-granite-terrain.ts';
 import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRaceRoadside } from './taipei-race-roadside.ts';
 import * as THREE from 'three';
@@ -78,7 +78,7 @@ function solidParts(id,item){
 // LOD drops decorative props, never obstacles that are solid in the road.
 export function detailPlan(id,chunk,quality=false,endless=false,finiteVisual=!endless){
   const plan=landmarkSafePlan(id,chunk,false,endless),slots=quality===true||quality==='low'?2:quality==='medium'?3:4;
-  const items=id==='taipei'&&finiteVisual?useTaipeiTempleLowFrontages(plan,isSolidProp)
+  const items=id==='taipei'&&finiteVisual?useTaipeiFrontages(plan,isSolidProp,slots>2)
     :id==='coastal'&&finiteVisual&&slots>2?useCoastalVerge(plan,isSolidProp):plan;
   const authored=id==='alpine'&&finiteVisual;
   return slots===4&&!authored?items:items.filter(item=>(item.slot<slots||solidParts(id,item).length)&&

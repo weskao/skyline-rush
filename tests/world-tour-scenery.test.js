@@ -25,7 +25,7 @@ test('six different specific props per world have actual multipart authored form
   for(const id of ids)for(const kind of SCENERY_KINDS[id]){
     const group=kit.build(id,kind,1.1);
     assert.equal(group.name,kind);
-    const minimumBakedVertices = {'boulevard-palm':200,'market-stall':500}[kind];
+    const minimumBakedVertices = {'boulevard-palm':200,'market-stall':500,'heritage-arcade':1500}[kind];
     if(minimumBakedVertices){ // multiple authored parts baked into a single shared draw
       assert.equal(group.children.length,1);
       const mesh=group.children[0], {position,color}=mesh.geometry.attributes;
@@ -34,6 +34,10 @@ test('six different specific props per world have actual multipart authored form
       if(kind==='market-stall'){
         const swatches=new Set(Array.from({length:color.count},(_,i)=>[color.getX(i),color.getY(i),color.getZ(i)].join(',')));
         assert.ok(swatches.size>=8,'retain the authored beam, awning, and lantern colors');
+      }
+      if(kind==='heritage-arcade'){
+        const swatches=new Set(Array.from({length:color.count},(_,i)=>[color.getX(i),color.getY(i),color.getZ(i)].join(',')));
+        assert.ok(swatches.size>=7,'retain separate stone, cornice, recess, and warm fixture colors');
       }
     }else assert.ok(group.children.length>=3,id+':'+kind+' must not be a lone block');
     kit.place(group,id,1234,56,0);

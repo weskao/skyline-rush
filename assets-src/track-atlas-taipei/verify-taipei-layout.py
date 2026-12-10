@@ -1,6 +1,6 @@
 """Verify the native station locations and continuous riverside structures."""
 from pathlib import Path
-from mathutils import kdtree, Matrix
+from mathutils import kdtree, Matrix, Vector
 from runpy import run_path
 
 import bpy
@@ -11,7 +11,7 @@ scene = bpy.context.scene
 road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 654 and len({obj.data for obj in parts}) == 183
+assert len(parts) == 663 and len({obj.data for obj in parts}) == 184
 rows = road.data.attributes["RaceStationM"].data
 for label, station, scale, side in [("office", 1600, 1.7, -128), ("gate", 2070, 1.12, 71), ("temple", 5150, 1.25, -75)]:
     members = [obj for obj in parts if obj.get("source_file") == f"taipei-runtime-{label}.blend"]
@@ -158,5 +158,22 @@ for obj in plants:
     assert all(tuple(f.vertices)==tuple(record["i"][3*i:3*i+3]) for i,f in enumerate(obj.data.polygons))
 assert len(runout_water) == 28 and max(runout_water) == 10220
 assert len(runout_seam) >= 3 and min(runout_seam.values()) >= 2
+arcades = [obj for obj in parts if obj.get("source_file")=="taipei-runtime-heritage-arcades.blend"]
+tool = run_path(str(here/"build-runtime-heritage-arcades.py"))
+arcade_data = tool["extract"]()
+assert len(arcades) == len(arcade_data["rows"]) == 9
+assert len({o.data for o in arcades}) == 1
+for placed, row in zip(sorted(arcades,key=lambda o:o["race_station_m"]),sorted(arcade_data["rows"],key=lambda r:r["s"]),strict=True):
+    assert abs(placed["race_station_m"]-row["s"]) < .001
+    want = tool["matrix_for"](row["m"])
+    assert max(abs(a-b) for x,y in zip(placed.matrix_world,want) for a,b in zip(x,y)) < .001
+mesh = arcades[0].data
+p,c,f = (arcade_data[k] for k in ("p","c","i"))
+assert len(mesh.vertices) == len(p)//3 and len(mesh.polygons) == len(f)//3
+for j,v in enumerate(mesh.vertices):
+    x,y,z = p[3*j:3*j+3]
+    assert (v.co-Vector((x,-z,y))).length < .00001
+    assert max(abs(a-b) for a,b in zip(mesh.color_attributes["AtlasColor"].data[j].color[:3],c[3*j:3*j+3])) < .000001
+assert all(tuple(face.vertices)==tuple(f[3*j:3*j+3]) for j,face in enumerate(mesh.polygons))
 assert not bpy.data.libraries
-print("654 Taipei placements, 183 meshes, connected quay, editable landmarks and route anchors verified")
+print("663 Taipei placements, 184 meshes, connected quay, editable landmarks and route anchors verified")

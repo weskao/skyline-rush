@@ -33,7 +33,7 @@ const RANDOM_SCENERY_KINDS = Object.freeze({
   coastal: ['palm','beach-hut','sea-wall','pier','dune-grass','buoy'],
   cosmic: ['satellite','asteroid','habitat','antenna','debris','solar-panel'],
 });
-export const SCENERY_KINDS = Object.freeze({ ...RANDOM_SCENERY_KINDS, taipei: [...RANDOM_SCENERY_KINDS.taipei,'boulevard-palm','market-stall'] });
+export const SCENERY_KINDS = Object.freeze({ ...RANDOM_SCENERY_KINDS, taipei: [...RANDOM_SCENERY_KINDS.taipei,'boulevard-palm','market-stall','heritage-arcade'] });
 const hash = (a, b = 0, c = 0) => {
   let n = (Math.imul(a + 1, 73856093) ^ Math.imul(b + 11, 19349663) ^ Math.imul(c + 7, 83492791)) >>> 0;
   n = Math.imul(n ^ (n >>> 16), 2246822507) >>> 0;
@@ -178,7 +178,7 @@ export function createSceneryKit() {
   };
   const wheels=(g,z)=>{for(const x of [-1.1,1.1]){S(g,'#20282e',x,1,z,.75);S(g,'#a8a9a5',x,1,z,.31);}};
   const props={
-    ...detailModels({B,R,G:(g,c,x,y,z,w,h,d)=>add(g,'box',c,x,y,z,w,h,d,true)}),
+    ...detailModels({B,R,G:(g,c,x,y,z,w,h,d)=>add(g,'box',c,x,y,z,w,h,d,true),vertexMaterial:()=>material('#fff',false,true)}),
     arcade(g){ // Taiwanese arcade façade with roofline, recessed arcade, shop awnings and signs
       B(g,'#b69c80',0,13,3,17,26,13);B(g,'#8c675e',0,25.8,3,19,2,15);
       for(const x of [-6,0,6]){

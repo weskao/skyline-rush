@@ -51,3 +51,10 @@ continues to own the timed dusk lighting and pooled scenery draw.
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-boulevard-palms.py
 python3 assets-src/verify-track-atlas-layouts.py --runtime taipei
 ```
+
+### West side of Cheng’en Gate
+
+`taipei-runtime-heritage-arcades.blend` contains nine race-placed, inward-facing
+sandstone arcades linked to one editable mesh. Rebuild with
+`blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-heritage-arcades.py`.
+The portable layout verifier checks the source triangles, palette and world matrices.

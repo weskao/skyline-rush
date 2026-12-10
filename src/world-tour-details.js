@@ -1,3 +1,4 @@
+import { taipeiHeritageArcade } from './taipei-heritage-arcade.ts';
 import { cosmicOpenCurbRise } from './cosmic-open-curb.ts';
 import { appendTaipeiGateHatch } from './taipei-gate-hatch.ts';
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
@@ -201,8 +202,9 @@ function coastalSprayMaterial(material) {
 // Models built from the scenery kit's primitives: x across the road, y up, z along it.
 // Boxes in three shared kit colours plus two glows (G), so a chunk's parts batch into a handful of draws.
 const DARK = '#303a41', CREAM = '#c6c0ad', ACCENT = '#a45d47';
-export function detailModels({ B, R, G }) {
+export function detailModels({ B, R, G, vertexMaterial }) {
   return {
+    'heritage-arcade':g=>g.add(taipeiHeritageArcade(vertexMaterial())),
     spectators(g){B(g,DARK,0,1,0,6,2,16);B(g,DARK,1.8,2.6,0,3,1.2,16);B(g,DARK,1.5,6.2,0,6.5,.4,17);
       for(const z of [-8,8])R(g,DARK,4.4,3.1,z,.15,6.2);B(g,ACCENT,-1.5,2.5,0,.9,1,15);B(g,CREAM,1.2,3.8,0,.9,1,15);
     },
