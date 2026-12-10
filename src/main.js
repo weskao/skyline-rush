@@ -26,7 +26,7 @@ import { setupKeyMapUI, keyLabel } from './keymap-ui.ts';
 import { setupTouchControlsUI } from './touch-controls-ui.ts';
 import { starTotal } from './history.ts';
 import { recordGhost, ghostAt } from './ghost.ts';
-import { createPresentation } from './presentation.ts';
+import { bindFinishCinematicUI, createPresentation } from './presentation.ts';
 import { updateRaceHalfwayView } from './race-halfway-view.ts';
 import { equippedCar, loadCarPaint, saveCarPaint } from './car-catalog.ts';
 import { createPerfOverlay } from './perf-overlay.ts';
@@ -102,7 +102,7 @@ let daily = null; // the challenge being raced; its modifier lives on race.modif
 let sprintSeries = null; // Aggregated Custom heats; never career progress or genuine circuit laps.
 let cup = null; // Three unlocked point-to-point heats, with rival points carried between heats.
 let stunt = null; // Timed score run composed of explicit point-to-point heats, never fake laps.
-const presentation = createPresentation(updateRaceHalfwayView);
+const presentation = createPresentation(updateRaceHalfwayView, bindFinishCinematicUI($('#skip-finish-cinematic'), () => !tutorial && vfx.settings().quality !== 'low', () => presentation.skipFinish()));
 let presentationState = presentation.update(race, 0);
 let resultCounts = [], lastResult;
 try { ({ audio, volume } = readAudio(localStorage)); } catch { /* Audio defaults to on when storage is blocked. */ }

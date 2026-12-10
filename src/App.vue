@@ -296,6 +296,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
     </div>
 
     <RaceHalfway />
+    <button id="skip-finish-cinematic" type="button" hidden>{{ t('cinematic.showResults') }}</button>
     <RaceOverlay />
     <div id="error-message" class="error-message" role="alert" hidden></div>
   </main>

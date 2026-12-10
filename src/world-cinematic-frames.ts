@@ -1,20 +1,22 @@
 import { Quaternion, Vector3, type Object3D, type PerspectiveCamera } from 'three';
 import { createCinematicDirector, type CinematicEnd } from './cinematic-director.ts';
-import { OPENING, PRE_RACE } from './cinematic-shots.ts';
+import { OPENING, POST_RACE, PRE_RACE } from './cinematic-shots.ts';
 import { createIgnitionPractical } from './cinematic-lighting.ts';
 import { openingLocation } from './cinematic-locations.ts';
+import { createOpeningClock } from './cinematic-opening-clock.ts';
 import { preRaceCinematicTime, type CinematicRaceClock } from './cinematic-race-clock.ts';
 
 export interface OpeningDrawFrame { now: number; actor?: Object3D; venue: string }
 
 type Controller = ReturnType<typeof createCinematicDirector>;
-const initialized = new WeakMap<HTMLCanvasElement, Controller>();
+const initialized = new WeakMap<HTMLCanvasElement, { director: Controller; clock: ReturnType<typeof createOpeningClock> }>();
 
 export function beginWorldOpening(canvas: HTMLCanvasElement, now: number, clear: (reason: CinematicEnd) => void): Controller | null {
-  const director = initialized.get(canvas);
-  if (!director || director.active) return null;
-  director.start(OPENING, now, clear);
-  return director;
+  const session = initialized.get(canvas);
+  if (!session || session.director.active) return null;
+  session.clock.start(now);
+  session.director.start(OPENING, now, clear);
+  return session.director;
 }
 
 export interface WorldCinematicCamera {
@@ -26,24 +28,25 @@ export interface WorldCinematicCamera {
 
 /** The usual World camera remains authoritative and is restored before leaving the actual draw. */
 export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMotion }: WorldCinematicCamera) {
-  const opening = createCinematicDirector(), grid = createCinematicDirector();
+  const opening = createCinematicDirector(), grid = createCinematicDirector(), finish = createCinematicDirector();
   const practicals = new WeakMap<Object3D, ReturnType<typeof createIgnitionPractical>>();
   const facing = new Vector3(), position = new Vector3(), rotation = new Quaternion();
-  initialized.set(canvas, opening);
+  const clock = createOpeningClock();
+  initialized.set(canvas, { director: opening, clock });
   function render<T>(director: Controller, time: number, submit: () => T, actor = player): T {
     actor.getWorldPosition(position);
     actor.getWorldQuaternion(rotation);
     facing.set(0, 0, -1).applyQuaternion(rotation);
     return director.draw(time, camera, position, facing, submit);
   }
-  function draw<T>(race: CinematicRaceClock, submit: () => T, frame?: OpeningDrawFrame): T {
+  function draw<T>(race: CinematicRaceClock, submit: () => T, frame?: OpeningDrawFrame, finishMs?: number | null): T {
     if (opening.active) {
       if (race.phase === 'ready') {
         const actor = frame?.actor ?? player;
         let lighting = practicals.get(actor);
         if (!lighting) { lighting = createIgnitionPractical(actor); practicals.set(actor, lighting); }
         const practical = lighting;
-        return render(opening, frame?.now ?? performance.now(), () => {
+        return render(opening, frame?.now ?? clock.latest, () => {
           if (opening.shot !== '01-awakening') practical.clear();
           return practical.draw(opening.shot, opening.progress, submit);
         }, actor);
@@ -51,6 +54,11 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
       opening.stop('cancel');
     }
     practicals.get(player)?.clear();
+    if (race.phase === 'finished' && typeof finishMs === 'number') {
+      if (!finish.active) finish.start(POST_RACE, 0, () => {});
+      return render(finish, finishMs, submit);
+    }
+    if (finish.active) finish.stop('cancel');
     const time = preRaceCinematicTime(race, race.phase === 'countdown' && allowRaceMotion());
     if (time === null) {
       if (grid.active) grid.stop('cancel');
@@ -60,9 +68,10 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
     return render(grid, time, submit);
   }
   return Object.assign(draw, {
-    locationAt(now: number) {
-      const time = opening.elapsedAt(now);
-      return time === null ? null : openingLocation(time);
+    openingAt(now: number) {
+      if (!opening.active) return null;
+      const paced = clock.at(now), time = opening.elapsedAt(paced);
+      return time === null ? null : { now: paced, location: openingLocation(time) };
     },
   });
 }

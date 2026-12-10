@@ -807,7 +807,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       configureBloom(bloom, visual.quality, bloomStrength, lighting ? UPCOMING_BLOOM_THRESHOLD : coastLook.bloomThreshold(1.1));
       if (warmupPending && !opening) { warmupPending = false; warmupShaders(renderer, scene, camera, composer.readBuffer); }
       const showroomFrame = homeShowroom.begin(showroom && !opening, snapshot);
-      try { if (!drawFrame(race, dt, snapshot, garageHomePreview ? null : race.trackId, opening ?? undefined)) return false; }
+      try { if (!drawFrame(race, dt, snapshot, garageHomePreview ? null : race.trackId, opening ?? undefined, cameraMode || photoView ? null : presentation.finishCameraMs)) return false; }
       finally { if (showroomFrame) homeShowroom.end(); }
       if (photoCapture) {
         const request = photoCapture;

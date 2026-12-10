@@ -94,7 +94,7 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
         raf = requestAnimationFrame(reflectFrame);
       };
       raf = requestAnimationFrame(reflectFrame);
-      fallback = window.setTimeout(() => director.stop('complete'), 18_650);
+      fallback = window.setTimeout(() => director.stop('complete'), 26_000);
     } catch {
       director.stop('cancel');
     }

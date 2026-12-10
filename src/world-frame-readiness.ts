@@ -50,10 +50,10 @@ export function createWorldFrameDraw(
   cinematicCamera?: WorldCinematicCamera,
 ) {
   const cinematic = cinematicCamera && createWorldCinematicFrames(cinematicCamera);
-  function draw(race: DrawableRace, dt: number, snapshot = false, showcaseId: string | null = race.trackId, opening?: OpeningDrawFrame): boolean {
+  function draw(race: DrawableRace, dt: number, snapshot = false, showcaseId: string | null = race.trackId, opening?: OpeningDrawFrame, finishMs?: number | null): boolean {
     renderer.info.reset(); // Exclude shader warmup draws and previous frames from the counters.
     const submit = () => { if (deepPerf && !snapshot) deepPerf.draw(dt); else composer.render(dt); };
-    if (cinematic && (!snapshot || opening)) cinematic(race, submit, opening); else submit();
+    if (cinematic && (!snapshot || opening)) cinematic(race, submit, opening, finishMs); else submit();
     if (renderer.getContext().isContextLost()) return frames.wait(snapshot);
     if (opening && cinematicCamera) cinematicCamera.canvas.dataset.openingVenue = opening.venue;
     if (!snapshot) frames.presented(race, showcaseId);
@@ -64,8 +64,8 @@ export function createWorldFrameDraw(
   return Object.assign(draw, {
     prepareOpening(race: DrawableRace, snapshot: boolean, now: number) {
       if (snapshot || race.phase !== 'ready') return null;
-      const location = cinematic?.locationAt(now);
-      if (!location || location.venue === 'home') {
+      const step = cinematic?.openingAt(now);
+      if (!step?.location || step.location.venue === 'home') {
         if (onLocation) {
           rehearsal.clear();
           if (cinematicCamera) delete cinematicCamera.canvas.dataset.openingVenue;
@@ -74,7 +74,8 @@ export function createWorldFrameDraw(
         return null;
       }
       onLocation = true;
-      return { now, venue: location.venue, road: rehearsal.road(location), studio: location.venue === 'garage' ? rehearsal.studio : null };
+      const { location } = step;
+      return { now: step.now, venue: location.venue, road: rehearsal.road(location), studio: location.venue === 'garage' ? rehearsal.studio : null };
     },
   });
 }

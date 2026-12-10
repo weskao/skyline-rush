@@ -45,3 +45,19 @@ body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #cinematic-o
 }
 #cinematic-opening strong span { color: #ff944c; }
 body:not([data-phase="ready"]) #replay-cinematic-opening { display: none; }
+
+#skip-finish-cinematic {
+  position: fixed;
+  z-index: 34;
+  inset-block-end: max(20px, calc(env(safe-area-inset-bottom) + 12px));
+  inset-inline-end: max(20px, calc(env(safe-area-inset-right) + 12px));
+  min-block-size: 44px;
+  padding: 8px 20px;
+  border: 1px solid #b3d1e881;
+  border-radius: 12px;
+  background: #10212aef;
+  color: #f1f8ff;
+  font: 700 14px/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+#skip-finish-cinematic[hidden] { display: none; }

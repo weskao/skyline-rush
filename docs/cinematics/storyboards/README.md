@@ -368,6 +368,11 @@ The 18-second scene table, frame controller, sound accent map and route
 samples are owned by `src/cinematic-shots.ts`, `src/world-cinematic-frames.ts`,
 `src/cinematic-audio.ts` and `src/cinematic-locations.ts`. Camera and lamp
 changes are restored after the draw. The race grid samples the already-running
-countdown and returns the normal rig before GO. Shot matching, post-race and
-interactive Garage/selection/return transitions still require their own
-implementation and visual acceptance.
+countdown and returns the normal rig before GO. Shots 20–21 now use a 3.5-second presentation-only finish clock and
+an immediate Show results action. Reduced motion, Comfort and effects-off
+retain the normal result behavior. The new camera never writes a result or
+changes the time/rank. The opening caps a single delayed graphics frame's
+contribution to its clock so a slow shader compile does not erase a venue;
+normal frame cadence still runs the 18-second sequence. Shot matching and
+interactive Garage/selection/return transitions still require visual
+acceptance and further implementation.
