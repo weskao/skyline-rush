@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import profile from '../assets-src/roadster2/lower-outlet-photo-profile.json' with { type: 'json' };
+import profile from '../assets-src/cars/roadster2/lower-outlet-photo-profile.json' with { type: 'json' };
 
 // Photo-based game-space styling, not an inferred OEM cross section.
 const columns = [-1,-.82,-.48,0,.48,.82,1];
@@ -62,8 +62,8 @@ function reshapeDiffuser(source) {
   for(const component of connectedParts(source)){
     const coords=component.map(i=>[p.getX(i),p.getY(i),p.getZ(i)]);
     const nozzle=profile.authored.centers.some(([x,y,z])=>coords.every(([u,v,w])=>
-      Math.abs(u-x)<.1 && Math.abs(v-y)<.105 && w<=z+.0001 && w>=z-.133));
-    const floor=coords.every(([,y])=>y<.17);
+      Math.abs(u-x)<.1 && Math.abs(v-y)<.105 && w<=z+.0001 && w>=z+profile.authored.baseOffset-.002));
+    const floor=coords.every(([,y])=>y<.28);
     const cheek=coords.every(([x])=>x>.85)||coords.every(([x])=>x<-.85);
     const narrow=(Math.max(...coords.map(v=>v[0]))-Math.min(...coords.map(v=>v[0])))<.04;
     component.forEach((i,j)=>{
@@ -73,17 +73,15 @@ function reshapeDiffuser(source) {
         fixed.push(i);
         // Satin graphite bodies remain readable, and their exact lip and throat stay in place.
         value=.73;
-      }else if(cheek){
+      }else if(cheek||floor){
         fixed.push(i);
         value=.48;
       }else{
-        const lower=1-THREE.MathUtils.smoothstep(y,.15,.5);
-        const edge=Math.min(1,Math.abs(x)/.95);
+        const lower=1-THREE.MathUtils.smoothstep(y,.24,.5);
         const towardRear=THREE.MathUtils.smoothstep(z,2.24,2.44);
-        const floorLift=Math.max(0,.26-y)*.58;
-        const sweep=(floor ? .11 : narrow ? .045 : .024)*towardRear*lower;
-        p.setXYZ(i,x*(1-(floor ? .15 : .085)*lower),y+floorLift+edge**4*.045*lower,z-sweep);
-        value=floor ? .48 : narrow ? .46 : y>.55 ? .52 : .37;
+        const sweep=(narrow ? .045 : .024)*towardRear*lower;
+        p.setXYZ(i,x*(1-.085*lower),y,z-sweep);
+        value=narrow ? .46 : y>.55 ? .52 : .37;
       }
       color.fill(value,i*3,i*3+3);
     });

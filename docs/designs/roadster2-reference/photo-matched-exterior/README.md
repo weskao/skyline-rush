@@ -16,7 +16,7 @@
 - 一般、低畫質與備援車模使用同一份六輻輪圈剖面。銀合金輪面從輪緣向輪心下沉；輻條掃角、石墨側面、窄高光脊及凹入中心蓋都有深度。四輪各保留原有轉軸，沒有額外輪圈繪製批次。
 - 道路態前方是嵌入深色細縫的白色日行燈，角落頭燈不再常駐點亮。車尾用細紅全寬燈條，保留剎車亮度；不推測未證實的燈罩機構。車牌與字樣完全不在顯示模型內，保留後方平順鈑面。
 - 以珠光高光、較深的暖煙燻玻璃和深緞面側裙，讓低楔車頭、座艙與後肩曲線更清楚。沿用原車殼與碰撞尺幅，不為了表現手繪視角而拉伸車體。
-- Blender 原始腳本已更新。可直接開啟 [可編輯整車校對檔](../../../../assets-src/roadster2/roadster2-photo-review.blend)。車色 A 柱和頂框用遊戲的 Three.js 貼合演算法，依 Blender 玻璃本身的三角面重新擬合。原烘焙主檔與出貨 GLB 保留。
+- Blender 原始腳本已更新。可直接開啟 [可編輯整車校對檔](../../../../assets-src/cars/roadster2/roadster2-photo-review.blend)。車色 A 柱和頂框用遊戲的 Three.js 貼合演算法，依 Blender 玻璃本身的三角面重新擬合。原烘焙主檔與出貨 GLB 保留。
 
 ## Blender 校對修訂
 
@@ -34,11 +34,11 @@
 整車校對檔使用同一個頂框匯出程式，需先安裝專案的 Node.js 依賴。
 
 ```sh
-ROADSTER_BLEND_OUT="$PWD/assets-src/roadster2/roadster2-photo-review.blend" \
-  blender --background --factory-startup --python assets-src/roadster2/build.py
+ROADSTER_BLEND_OUT="$PWD/assets-src/cars/roadster2/roadster2-photo-review.blend" \
+  blender --background --factory-startup --python assets-src/cars/roadster2/build.py
 blender --background --factory-startup --python-exit-code 7 \
-  --python assets-src/roadster2/promote-photo-trim.py
-python assets-src/roadster2/finish-photo-body.py public/models/roadster2/roadster2{,-low}.glb
+  --python assets-src/cars/roadster2/promote-photo-trim.py
+python assets-src/cars/roadster2/finish-photo-body.py public/models/cars/roadster2/roadster2{,-low}.glb
 node --test tests/roadster-fidelity.test.js tests/aero-vfx.test.js
 ```
 
@@ -50,7 +50,7 @@ promotion 只替換相應的外觀網格，其餘烘焙材質、角色樞紐和�
 
 在 **車庫首頁 → 開車門**，或 **車庫 → 檢視 → 車門** 切換左右門。天航 R2 的車色 A 柱與流線頂框包住深色玻璃；門由外殼與外側頂窗構成，關閉時頂窗輪廓以與開啟相同的切緣描出，保留固定擋風玻璃、中央頂脊與後方玻璃。門先微向外、再往上抬，露出門檻與座艙。離開車庫、切換車款或飛行時關門，減少動態模式直接切換。比賽不建立開門模型或改動碰撞。
 
-[可編輯的 Blender 蝶翼門校對檔](../../../../assets-src/roadster2/roadster2-door-review.blend)附左右獨立鉸鏈與開合關鍵影格，開檔會停在雙門全開的影格 39。時間軸的 1、39、76 分別標記關閉、全開和再次關閉。兩側門片的外殼、玻璃和車色頂框隨門移動。原照片未公開精確鉸鏈剖面、門縫尺寸或門內結構；共用擬合值在 `assets-src/roadster2/door-fit.json`，是視覺重建，不是原廠 CAD 或精確實裝尺寸。
+[可編輯的 Blender 蝶翼門校對檔](../../../../assets-src/cars/roadster2/roadster2-door-review.blend)附左右獨立鉸鏈與開合關鍵影格，開檔會停在雙門全開的影格 39。時間軸的 1、39、76 分別標記關閉、全開和再次關閉。兩側門片的外殼、玻璃和車色頂框隨門移動。原照片未公開精確鉸鏈剖面、門縫尺寸或門內結構；共用擬合值在 `assets-src/cars/roadster2/door-fit.json`，是視覺重建，不是原廠 CAD 或精確實裝尺寸。
 
 
 ### 車尾下層四孔

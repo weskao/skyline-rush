@@ -1,5 +1,0 @@
-{
-  "paint": { "metalness": 0.12, "roughness": 0.25, "clearcoat": 0.78, "clearcoatRoughness": 0.15, "envMapIntensity": 1.28 },
-  "glass": { "metalness": 0.03, "roughness": 0.095, "clearcoat": 0.88, "clearcoatRoughness": 0.087, "envMapIntensity": 1.42, "color": "#292423", "linear": [0.02217, 0.01764, 0.01681, 1] },
-  "carbon": { "metalness": 0.17, "roughness": 0.47, "linear": [0.014, 0.018, 0.023, 1] }
-}

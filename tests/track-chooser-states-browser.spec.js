@@ -119,7 +119,9 @@ test('track badges and actual text lines stay clear of independent map and downl
     await selectLocale(page, locale);
     await page.locator('#lobby-tracks-toggle').click();
     const chooser = page.locator('#track-chooser');
-    await settled(chooser);
+    // The shell fades sooner than its translated card shelf. Measure real hit boxes
+    // after the shelf finishes; fractional compositor translations skew DOMRect edges.
+    await settled(chooser.locator('.track-select'));
     for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1024, 768], [1280, 720]]) {
       await page.setViewportSize({ width, height });
       await page.evaluate(() => document.fonts.ready);

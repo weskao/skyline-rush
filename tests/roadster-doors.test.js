@@ -83,7 +83,7 @@ for(const suffix of ['','-low'])test(`authored ${suffix?'Low':'High'} keeps the 
  const {createRoadsterDoorPreview}=await import('../src/roadster-doors.ts');
  const {createRoadsterRoofFrame}=await import('../src/roadster-roof-frame.ts');
  const {createRoadsterSideDetails}=await import('../src/roadster-side-details.ts');
- const glb=await readFile(new URL(`../public/models/roadster2/roadster2${suffix}.glb`,import.meta.url));
+ const glb=await readFile(new URL(`../public/models/cars/roadster2/roadster2${suffix}.glb`,import.meta.url));
  const {scene}=await parseGlb(glb);
  const glass=scene.getObjectByName('glass_canopy'), body=scene.getObjectByName('body');
  const root=glass.parent;

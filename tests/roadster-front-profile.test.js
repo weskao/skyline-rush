@@ -6,7 +6,7 @@ import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { makeCar, CAR_STYLES } from '../src/car-model.js';
 import { addPlayerCarTrim } from '../src/player-car-appearance.ts';
 
-const model = suffix => parseGlb(readFileSync(new URL('../public/models/roadster2/roadster2' + suffix + '.glb', import.meta.url)));
+const model = suffix => parseGlb(readFileSync(new URL('../public/models/cars/roadster2/roadster2' + suffix + '.glb', import.meta.url)));
 function rayAt(root, x, y) {
   return new THREE.Raycaster(new THREE.Vector3(x,y,-4),new THREE.Vector3(0,0,1)).intersectObject(root,true)[0];
 }
@@ -60,4 +60,15 @@ for (const suffix of ['', '-low']) test('authored '+(suffix?'Low':'High')+' gets
   assert.equal(rayAt(a,0,.48)?.object,pocket);
   assert.equal(rayAt(a,0,.412)?.object,pocket);
   assert.ok(rayAt(a,0,.48).distance<rayAt(a,0,.412).distance);
+});
+
+test('R2 reference nose has two thin horizontal light edges with a dark separator', () => {
+  const car = makeCar(CAR_STYLES.roadster);
+  car.updateMatrixWorld(true);
+  const blade = parts(car, 'Roadster front light blade');
+  for (const x of [-.65, 0, .65]) {
+    assert.ok(rayAt(car, x, .6233)?.object === blade, 'thin upper light edge');
+    assert.ok(rayAt(car, x, .6205)?.object !== blade, 'dark separator is visible');
+    assert.ok(rayAt(car, x, .615)?.object === blade, 'lower running light');
+  }
 });

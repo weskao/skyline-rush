@@ -99,3 +99,13 @@ test('a packed vertical rail moves the speedometer into the next column without 
   assert.deepEqual(gaugeLaneOffset(gauge, buttons, obstacles, rect(8, 8, 414, 382)), { x: 84, y: 0 });
   assert.deepEqual(gaugeLaneOffset(gauge, buttons, [...obstacles, rect(8, 8, 185, 152)], rect(8, 8, 185, 382)), { x: 0, y: 0 });
 });
+
+test('an aligned column beats the screen edge and a wider gap keeps its air', () => {
+  const viewport = { width: 1440, height: 900 }, size = { width: 176, height: 30 };
+  const rank = rect(40, 106, 191, 249), board = rect(213, 106, 429, 264), right = rect(1126, 98, 1440, 360), road = { preferred: 'right', targetY: 211 };
+  const edge = pickPeripheralSlot(viewport, size, [rank, board, right], road);
+  assert.equal(edge.left, 12, 'without align the chip hugs the screen edge');
+  const aligned = pickPeripheralSlot(viewport, size, [rank, board, right], { ...road, align: 40, gap: 8 });
+  assert.equal(aligned.left, 40);
+  assert.ok(aligned.top - rank.bottom >= 8 && aligned.top - board.bottom >= 8);
+});

@@ -68,7 +68,7 @@ test('an optical crop never carries forward into the next canonical race or fold
   assert.equal(camera.view.enabled, false);
 });
 
-test('automatic Home takes one viewport cut, snapshots preserve it, and other cameras still ease', t => {
+function stubBrowser(t) {
   const browser = {
     document: { querySelector: () => null, body: {} },
     ResizeObserver: class {
@@ -87,10 +87,31 @@ test('automatic Home takes one viewport cut, snapshots preserve it, and other ca
       else delete globalThis[name];
     });
   }
+}
+
+// Spiral portrait (2026-12-10): the crop was measured with the wheels down; folded for the hover,
+// the wider silhouette grazed the mode preview until something else resized the page.
+test('the Home crop is measured again when the hovering wheels change the car silhouette', t => {
+  stubBrowser(t);
+  const camera = new PerspectiveCamera(50, 1.6, .1, 100);
+  const framing = createHomeFraming({}, camera);
+  let measured = 0;
+  const paint = silhouette => framing.project(50, 1, undefined, new Vector3(), new Vector3(), 'spiral', undefined, silhouette,
+    undefined, () => { measured++; return { minX: -.5, maxX: .5, minY: -.4, maxY: .4 }; });
+  framing.prepare(true, false);
+  paint(0);
+  paint(0);
+  assert.equal(measured, 1, 'an unchanged pose reuses the fitted crop');
+  paint(-5);
+  assert.equal(measured, 2, 'folded wheels refit the crop');
+});
+
+test('automatic Home takes one viewport cut, snapshots preserve it, and other cameras still ease', t => {
+  stubBrowser(t);
   const camera = new PerspectiveCamera(58, 1.6, .1, 100);
   const framing = createHomeFraming({}, camera);
   const paint = (target, photoFov, snapshotFit) => framing.project(target, .25, photoFov, new Vector3(), new Vector3(),
-    'coast', undefined, undefined, () => ({ minX: -.5, maxX: .5, minY: -.4, maxY: .4 }), snapshotFit);
+    'coast', undefined, 0, undefined, () => ({ minX: -.5, maxX: .5, minY: -.4, maxY: .4 }), snapshotFit);
 
   assert.equal(framing.prepare(true, false), false);
   paint(50);
@@ -113,4 +134,25 @@ test('automatic Home takes one viewport cut, snapshots preserve it, and other ca
   paint(58, 37);
   assert.equal(camera.fov, 37);
   assert.equal(framing.prepare(true, false), false);
+});
+
+test('the fit keeps the landmark it was framed with on screen', () => {
+  // Short landscape: the chase is pitched up to a tall landmark near the top edge (Harbor beacon).
+  const w = 844, h = 390, car = rect(330, 230, 560, 340), keep = { x: 560, y: 40 };
+  const ui = [rect(0, 0, 844, 60), rect(20, 80, 330, 325), rect(620, 60, 834, 380)];
+  const free = fitHomeCar(car, rect(0, 0, w, h), ui, w, h, 1.95);
+  const kept = fitHomeCar(car, rect(0, 0, w, h), ui, w, h, 1.95, keep);
+  const at = crop => ({ x: (keep.x - w / 2) * crop.scale + (1 + crop.x) * w / 2, y: (keep.y - h / 2) * crop.scale + (1 - crop.y) * h / 2 });
+  assert.ok(at(free).y < 0, 'without the landmark the crop zooms it off the top');
+  const p = at(kept), margin = .035 * Math.min(w, h);
+  assert.ok(p.x >= margin - 1e-6 && p.x <= w - margin + 1e-6 && p.y >= margin - 1e-6 && p.y <= h - margin + 1e-6, JSON.stringify(p));
+  assert.ok(kept.scale > 1, 'the car is still enlarged');
+  for (const panel of ui) {
+    const moved = transform(car, kept, w, h);
+    assert.ok(moved.right <= panel.left || moved.left >= panel.right || moved.bottom <= panel.top || moved.top >= panel.bottom, 'clear of ' + JSON.stringify(panel));
+  }
+});
+test('a landmark already off screen does not hold the fit back', () => {
+  const w = 844, h = 390, car = rect(330, 230, 560, 340), ui = [rect(20, 80, 330, 325)];
+  assert.deepEqual(fitHomeCar(car, rect(0, 0, w, h), ui, w, h, 1.95, { x: 560, y: -80 }), fitHomeCar(car, rect(0, 0, w, h), ui, w, h, 1.95));
 });

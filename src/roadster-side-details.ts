@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { makeRoadsterUpperShutLine } from './roadster-upper-shutline.ts';
-import fit from '../assets-src/roadster2/door-fit.json' with { type: 'json' };
+import fit from '../assets-src/cars/roadster2/door-fit.json' with { type: 'json' };
 
 type SidePoint = readonly [y: number, z: number];
 interface Edge {
@@ -18,8 +18,8 @@ const rearY = [.36,.46,.61,.72,.81,.908];
 // Raised-door studio photos show the front cut and the dark relief along the sill;
 // the closed front three-quarter shows a much shallower crease under the glazing.
 const edges: readonly Edge[] = [
-  { points: frontY.map(y=>[y,frontZ(y)]), width: .007, first:'#30363c', second:'#626b72' },
-  { points: rearY.map(y=>[y,rearZ(y)]), width: .006, first:'#4a5259', second:'#282e33' },
+  { points: frontY.map(y=>[y,frontZ(y)]), width: .004, first:'#838786', second:'#959998' },
+  { points: rearY.map(y=>[y,rearZ(y)]), width: .0035, first:'#909493', second:'#7f8382' },
   { points: [-.86,-.60,-.22,.19,.57,.94].map(z=>[fit.sillY,z]), width:.006, first:'#373d42', second:'#262c30' },
   { points: [[.380,-.82], [.381,-.64], [.384,-.37], [.391,-.07], [.398,.28], [.409,.68], [.414,.88]], width:.014, first:'#10171c', second:'#38434b' },
 ];

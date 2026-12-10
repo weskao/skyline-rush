@@ -57,7 +57,7 @@ test('Roadster model-space painted rails preserve procedural cabin glass',()=>{
 });
 
 for(const suffix of ['', '-low'])test(`Roadster ${suffix||'standard'} rail follows the decoded GLB canopy`,async()=>{
-  const {scene}=await parseGlb(readFileSync(new URL(`../public/models/roadster2/roadster2${suffix}.glb`,import.meta.url)));
+  const {scene}=await parseGlb(readFileSync(new URL(`../public/models/cars/roadster2/roadster2${suffix}.glb`,import.meta.url)));
   verify(scene.getObjectByName('glass_canopy'),suffix?180:300);
 });
 
@@ -68,7 +68,7 @@ test('Blender review exporter fits the same game rail to the provided canopy fac
     verts: Array.from({ length: position.count }, (_, i) => [position.getX(i), position.getY(i), position.getZ(i)]),
     faces: Array.from({ length: index.count / 3 }, (_, i) => [index.getX(i * 3), index.getX(i * 3 + 1), index.getX(i * 3 + 2)]),
   };
-  const exporter = fileURLToPath(new URL('../assets-src/roadster2/export-door-overlay.mjs', import.meta.url));
+  const exporter = fileURLToPath(new URL('../assets-src/cars/roadster2/export-door-overlay.mjs', import.meta.url));
   const rail = JSON.parse(execFileSync(process.execPath, [exporter, '--canopy-frame'], { input: JSON.stringify(input) }));
   const standard = createRoadsterRoofFrame(glass, glass.material);
   const fitted = createRoadsterRoofFrame(glass, glass.material, true).geometry;
@@ -83,4 +83,17 @@ test('Blender review exporter fits the same game rail to the provided canopy fac
   assert.ok(railStart - glassStart < .005 && glassEnd - railEnd < .005, 'Rails reach both canopy joints');
   assert.deepEqual(rail.faces.flat(), Array.from(fitted.index.array));
   assert.deepEqual(rail.verts.flat(), Array.from(fitted.attributes.position.array, x => +x.toFixed(7)));
+});
+
+test('R2 roof rises before mid-cabin and has a crowned glass centre', () => {
+  const glass = new Mesh(roadsterCanopy());
+  const probe = new Mesh(glass.geometry, new MeshBasicMaterial({side: DoubleSide}));
+  const ray = new Raycaster();
+  const height = (x, z) => {
+    ray.set(new Vector3(x, 3, z), new Vector3(0, -1, 0));
+    return ray.intersectObject(probe)[0].point.y;
+  };
+  assert.ok(height(0, -.25) >= 1.31, 'windscreen rolls into the forward part of the roof');
+  assert.ok(height(0, .3) - height(.53, .3) >= .012, 'the roof is curved across the car');
+  assert.ok(height(0, .3) - height(.53, .3) < .04, 'crown is subtle');
 });

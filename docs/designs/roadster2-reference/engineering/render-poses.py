@@ -1,7 +1,7 @@
 """Render review views from the built Roadster model, not real hardware cutaways.
 
 Run with Blender: blender -b /path/to/roadster2.blend -P render-poses.py -- /path/to/output
-For Blender 4.3, build a temporary copy from assets-src/roadster2/build.py first.
+For Blender 4.3, build a temporary copy from assets-src/cars/roadster2/build.py first.
 """
 import math
 from pathlib import Path

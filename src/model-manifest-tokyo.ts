@@ -53,7 +53,7 @@ export const TOKYO_TAXI_MODEL: ModelManifestEntry = {
     master: 'assets-src/tokyo-taxi/tokyo-taxi.blend',
     script: 'assets-src/tokyo-taxi/build.py',
     masterSha256: 'a6b7e27f12dccef55c72732b4f62721aea1abfbcde9adc53c9301cbbbdce7563',
-    scriptSha256: '48182c3220c62459239e51142a20d961b5befac499aebc420502f4dd63cf6eb9',
+    scriptSha256: 'ef0082d241588206c0ad45b0152f8392ba092e7e007cdda6aa3256724198f7c0',
   },
   glb: { sha256: '208d1c9c1684dba33c8007a1e7071c554f859a7757f622d175d464cba9af583a', bytes: 158_348 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
