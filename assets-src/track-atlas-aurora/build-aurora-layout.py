@@ -15,5 +15,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("06 · Middle route snowbanks", "aurora-runtime-snowbanks.blend"),
         ("07 · Snow bend chevrons", "aurora-runtime-chevrons.blend"),
         ("08 · Lakeside galvanized rail", "aurora-runtime-lake-rail.blend"),
+        ("09 · Outer S-bend steel rail", "aurora-runtime-bend-rail.blend"),
     ],
 })
