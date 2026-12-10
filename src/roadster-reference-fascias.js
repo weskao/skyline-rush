@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { REAR_PORTS } from './aero-vfx.js';
+import { roadsterRearScoop } from './roadster-rear-profile.js';
+import { roadsterFront } from './roadster-front-profile.js';
 import lowerOutletProfile from '../assets-src/roadster2/lower-outlet-photo-profile.json' with { type: 'json' };
 
 // Shared cross-car surfaces sculpt the nose and layered tail of photos 01/05/06 without
@@ -48,30 +50,7 @@ function slab(plan, top, height) {
   return mergeVertices(geo);
 }
 
-// Front (cfe958e3): white hood down to the hairline DRL; below it a satin-carbon band, a black
-// lower intake and a thin splitter. The band stops at x=±.80 so the white corner pillars stay,
-// and its shallow curve stays ahead of the body's flat front cap (z=-2.48).
 const satinCarbon = new THREE.MeshStandardMaterial({ color: '#222b31', metalness: .2, roughness: .37 });
-const frontXs = [-1.05,-.86,-.65,-.32,0,.32,.65,.86,1.05].map(x => x * .762);
-const frontFascia = curvedSheet(frontXs, .8, edge => .6 - .012*edge, edge => .385 + .03*edge,
-  edge => -2.497 + .012*edge*edge, true);
-// 2026 Tesla release: the closed corner lamps aren't the DRL. Put the continuous
-// white emitter between two lips, viewed just inside the bonnet/fascia seam.
-const drlXs = [-.875,-.66,-.44,-.22,0,.22,.44,.66,.875];
-const noseLightCenter = edge => .619 + .004 * edge ** 2;
-const noseLightDepth = edge => -2.515 + .037 * edge ** 2;
-const lightSlot = (upper, lower, inset) => curvedSheet(drlXs, .875,
-  edge => noseLightCenter(edge) + upper, edge => noseLightCenter(edge) + lower,
-  edge => noseLightDepth(edge) - inset, true);
-const drlLight = lightSlot(.005,-.005,0);
-const drlUpperLip = lightSlot(.015,.005,.003);
-const drlLowerLip = lightSlot(-.005,-.017,.003);
-const drlMaterial = new THREE.MeshStandardMaterial({
-  color: '#dce8eb', emissive: '#dbe9ee', emissiveIntensity: .58,
-  metalness: .13, roughness: .26,
-});
-const intakeSlot = new THREE.BoxGeometry(1.1,.07,.03).translate(0,.45,-2.505);
-const splitter = new THREE.BoxGeometry(1.84,.028,.16).translate(0,.392,-2.5);
 
 // Mirrored triangle/quad: `side` picks the winding that faces the viewer on that side.
 const sideGeometry = (vertices, side) => indexed(vertices, vertices.length === 9
@@ -84,9 +63,6 @@ const lampPockets = [-1,1].map(side => sideGeometry([
 const lampLenses = [-1,1].map(side => sideGeometry([
   side*.878,.689,-2.253, side*.993,.686,-2.195, side*.949,.633,-2.323,
 ], side));
-const cornerIntakes = [-1,1].map(side => sideGeometry([
-  side*.74,.535,-2.435, side*1.00,.545,-2.315, side*.945,.465,-2.285, side*.76,.455,-2.435,
-], side));
 const fenderCamera = [-1,1].map(side=>sideGeometry([
   side*1.194,.795,-.860, side*1.180,.823,-.665, side*1.180,.756,-.665, side*1.190,.747,-.821,
 ], -side));
@@ -98,10 +74,7 @@ const fenderInsert = [-1,1].map(side=>sideGeometry([
 // then a black port bar over open diffuser tunnels framed by carbon.
 const rearXs = [-1.04,-.92,-.70,-.36,0,.36,.70,.92,1.04];
 const upperTailSlot = curvedSheet(rearXs, 1.04, () => 1.05, () => .875, edge => 2.44 - .04*edge*edge);
-const rearShelf = slab([[-1.0,2.38],[1.0,2.38],[.98,2.47],[.6,2.50],[-.6,2.50],[-.98,2.47]], .88, .045);
-const whiteScoop = curvedSheet(rearXs.slice(1,-1), .92, () => .835, edge => .715 + .085*edge**3,
-  edge => 2.445 - .04*edge*edge, false, edge => 2.475 - .05*edge*edge);
-
+const rearShelf = slab([[-1.0,2.38],[1.0,2.38],[.98,2.47],[.6,2.50],[-.6,2.50],[-.98,2.47]], .88, .022);
 // Photos 01/04: one round-crowned tunnel mouth under each port, webs left for the vanes.
 const TUNNEL_SPRING = .44, TUNNEL_CROWN = .108;
 function tunnelMouth(cx) {
@@ -129,7 +102,7 @@ function perforatedRear(width, low, high, radius, frontZ, curvature, tunnels) {
   if (tunnels) outline.holes.push(...REAR_PORTS.map(port => tunnelMouth(port.position[0])));
   // Keep the large lower cover contours lightweight; the separate bronze hardware still
   // retains its original round meshes and the smaller box keeps the 8k fallback budget.
-  const geometry = new THREE.ShapeGeometry(outline,tunnels ? 11 : 16);
+  const geometry = new THREE.ShapeGeometry(outline,tunnels ? 10 : 16);
   const points = geometry.getAttribute('position');
   for (let i=0; i<points.count; i++) {
     const edge = points.getX(i)/width;
@@ -165,7 +138,7 @@ const lowerOutlets = (() => {
 })();
 // Five shared swept fences frame four tunnels, one under each port.
 const rearVaneGeometry = (() => {
-  const profile = [[.29,2.00],[.29,2.38],[.30,2.44],[.33,2.47],[.56,2.47]];
+  const profile = [[.29,2.00],[.29,2.32],[.32,2.39],[.36,2.425],[.55,2.455]];
   const vertices = [], indices = [];
   for (const x of [-.0175,.0175]) for (const [y,z] of profile) vertices.push(x,y,z);
   for (let i = 1; i < profile.length-1; i++) {
@@ -188,7 +161,7 @@ const cornerMarker = new THREE.BoxGeometry(.02,.025,.08);
 // deeper diffuser. Keep its leading edge behind the animated rear wheel.
 const rearQuarterCuts = [-1,1].map(side => sideGeometry([
   side*1.174,.605,1.84, side*1.09,.78,2.35,
-  side*1.09,.34,2.35, side*1.174,.30,1.84,
+  side*1.09,.39,2.35, side*1.174,.30,1.84,
 ], -side));
 
 const add = (group, geometry, material, name) => {
@@ -199,12 +172,12 @@ const add = (group, geometry, material, name) => {
 };
 
 export function addReferenceFront(group, materials, trace) {
-  add(group, frontFascia, satinCarbon, 'Roadster sculpted front fascia');
-  add(group, intakeSlot, dark, 'Roadster lower intake');
-  add(group, splitter, dark, 'Roadster front splitter');
-  add(group, drlUpperLip, bankDark, 'Roadster front light slit upper lip');
-  add(group, drlLowerLip, bankDark, 'Roadster front light slit lower lip');
-  add(group, drlLight, drlMaterial, 'Roadster front light blade');
+  add(group, roadsterFront.fascia, satinCarbon, 'Roadster sculpted front fascia');
+  add(group, roadsterFront.intake, dark, 'Roadster lower intake');
+  add(group, roadsterFront.splitter, dark, 'Roadster front splitter');
+  add(group, roadsterFront.upperLip, bankDark, 'Roadster front light slit upper lip');
+  add(group, roadsterFront.lowerLip, bankDark, 'Roadster front light slit lower lip');
+  add(group, roadsterFront.blade, roadsterFront.bladeMaterial, 'Roadster front light blade');
   const concealed = new THREE.Group();
   concealed.name = 'Roadster concealed headlamp assembly';
   concealed.visible = false;
@@ -214,7 +187,6 @@ export function addReferenceFront(group, materials, trace) {
       [side*.51,.625,-2.38], [side*.69,.70,-1.98],
       [side*.83,.81,-1.54], [side*.88,.94,-1.20],
     ], .008, materials.paint, 'Roadster hood crease');
-    add(group, cornerIntakes[i], satinCarbon, 'Roadster corner intake');
     add(concealed, lampPockets[i], dark, 'Roadster headlamp pocket');
     add(concealed, lampLenses[i], headlampMaterial, 'Roadster triangular headlamp');
     add(group, fenderCamera[i], bankDark, 'Roadster front-fender camera housing');
@@ -247,7 +219,7 @@ export function addReferenceRear(group, materials, trace) {
   shapeRoadsterTailLight(group);
   add(group, upperTailSlot, dark, 'Roadster black rear light recess');
   add(group, rearShelf, materials.paint, 'Roadster rear shelf');
-  add(group, whiteScoop, materials.paint, 'Roadster curved rear fascia');
+  add(group, roadsterRearScoop, materials.paint, 'Roadster curved rear fascia');
   add(group, lowerValance, carbon, 'Roadster curved rear valance');
   add(group, portBank, bankDark, 'Roadster machined four-port surround');
   trace(group, [

@@ -102,10 +102,10 @@ const wheelShape = ([vertices, faces, swatches]) => {
   geo.computeVertexNormals();
   return geo;
 };
-export const roadsterTireGeometry = wheelShape(wheelProfile.tire);
-const wheelInset = wheelShape(wheelProfile.inset);
+export const roadsterTireGeometry = wheelShape(wheelProfile.fallback.tire);
+const wheelInset = wheelShape(wheelProfile.fallback.inset);
 const wheelSpokeShape = wheelShape(wheelProfile.blades);
-const wheelHub = wheelShape(wheelProfile.hub);
+const wheelHub = wheelShape(wheelProfile.fallback.hub);
 const pathGeometry = new Map();
 const rockerGeometry = new Map();
 

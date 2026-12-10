@@ -7,6 +7,7 @@
 - [x] Refine the three Blender review areas from the marked screenshots. Separate left and right lenses and a slim front blade, weld the curved rails into two continuous pieces, and bore four recessed bronze-lined ports above the unchanged graphite row.
 - [x] Refine the two swept headlamps and restore the four raised bronze mouths with an open bore. Mark the door timeline and verify both painted and glazed leaves through all 76 frames in the editable R2 file.
 - [x] Verify the rebased Taipei scenery check counts streamed chunks separately from the persistent river mesh. Reproduced the original assertion on the untouched remote parent and preserved the 16-chunk ceiling.
+- [x] Round the R2 tire shoulders and deepen the machined wheel dish in both Blender reviews, the procedural car and both shipping GLBs. The shoulder regression failed on the old geometry and all 109 focused tests pass with the shared profile. Both shipping LODs pass the asset gate and retain 56 draws. The Blender side and three-quarter comparison uses matched lighting and framing.
 - [ ] Confirm the hosted quality gate. The full local browser run returned 2,049 passes, 112 skips and 10 failures. World Tour returned 73 passes and 25 failures. The Taipei shader warm-up and Coast ring audit failures also reproduced before the vehicle changes. Physical phone testing and visual sign-off on the reference match remain open.
 
 # Project 3D agent tools (2026-12-08)

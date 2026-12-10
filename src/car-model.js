@@ -123,7 +123,7 @@ export const RIVAL_CAR_STYLES = [
 ];
 export const TRAFFIC_CAR_STYLES = [CAR_STYLES.commuter, CAR_STYLES.crossover, CAR_STYLES.hatch];
 
-const detailedRimGeometry = new THREE.CylinderGeometry(0.32, 0.32, 0.285, 16, 1, true);
+const detailedRimGeometry = new THREE.CylinderGeometry(0.354, 0.354, 0.24, 16, 1, true);
 
 // Static parts that share one of a car's materials draw as one mesh (same triangles, transforms baked in).
 // Cached per style: the geometry depends only on that constant style, so it is never invalidated; a world or
@@ -199,7 +199,7 @@ export function makeCar(style, color = style.color, separateDoorFrame = false) {
     if (detailed) block(group, white, side * 1.1, 0.48, 0, 0.025, 0.025, 2.5);
   }
   const wheels = [];
-  const tires = material('#101114');
+  const tires = material(detailed ? '#141416' : '#101114');
   const rims = material('#8a96a0', 0.85, 0.22);
   const tireGeometry = detailed ? roadsterTireGeometry : new THREE.CylinderGeometry(0.44, 0.44, 0.27, 16);
   const rimGeometry = detailed ? detailedRimGeometry : new THREE.CylinderGeometry(0.3, 0.3, 0.285, 10);
