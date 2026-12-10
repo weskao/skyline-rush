@@ -37,6 +37,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           clouds=mix(clouds,vec3(.31,.17,.25),taipeiDusk);
           warm=mix(warm,.53,taipeiDusk);
         }
+        bool auroraNight=auroraCurtains>0. && aurora>0.;
         bool monsoonOvercast=cloudStructure>5.5;
         bool stormOvercast=cloudStructure>4.5&&!monsoonOvercast;
         bool cosmicPlanet=cloudStructure>3.5&&cloudStructure<4.5;
@@ -69,22 +70,28 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           clouds=mix(clouds,vec3(.65,.67,.68),duneClear);
           warm=mix(warm,.075,duneClear);
         }
-        if (auroraCurtains>.0 && aurora>0.) {
+        if (auroraNight) {
           skyHorizon=mix(skyHorizon,vec3(.052,.095,.155),.73);
-          clouds=mix(clouds,vec3(.036,.061,.113),.68);
         }
         vec3 col=mix(skyHorizon,skyTop,smoothstep(-.03,.65,h));
         float light=pow(max(0.,dot(dir,normalize(vec3(-.22,.055,-1.)))),12.);
         col+=vec3(.65,.21,.07)*light*warm;
         vec2 p=dir.xz/(max(.08,abs(h)))*2.;
-        if (monsoonOvercast) p*=vec2(.36,.61);
+        if (auroraNight) p*=vec2(.25,.48);
+        else if (monsoonOvercast) p*=vec2(.36,.61);
         else if (stormOvercast) p*=vec2(.32,.67);
         else if (polarDaylight) p*=vec2(.27,.42);
         else if (canyonDaylight) p*=vec2(.38,.63);
         else if (skyfallCloud) p*=vec2(.23,.39);
         float cloud=noise(p*1.8)*.6+noise(p*4.5)*.25+noise(p*9.)*.15;
         float band=smoothstep(.05,.13,h)*(1.-smoothstep(.3,.62,h));
-        if (monsoonOvercast) {
+        if (auroraNight) {
+          // Leave the polar curtains clear: cool high wisps and a shallow violet horizon, not sunlit gold flecks.
+          float wisps=smoothstep(.49,.76,cloud)*smoothstep(.08,.23,h)*(1.-smoothstep(.48,.72,h));
+          float horizonHaze=smoothstep(.31,.66,cloud)*smoothstep(-.049,.012,h)*(1.-smoothstep(.025,.124,h));
+          col=mix(col,vec3(.046,.064,.108),wisps*.30*cloudOpacity);
+          col=mix(col,vec3(.21,.107,.174),horizonHaze*.34*cloudOpacity);
+        } else if (monsoonOvercast) {
           // Filtered wet-season daylight: one low grey layer and a brighter humid horizon.
           float humidity=(1.-smoothstep(.025,.31,max(0.,h)));
           float strands=smoothstep(.32,.70,cloud+.13*humidity);

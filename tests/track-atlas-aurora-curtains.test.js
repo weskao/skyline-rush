@@ -30,3 +30,28 @@ test('finite Aurora renders layered polar curtains on the existing sky sphere wi
     box.dispose();
   }
 });
+
+test('only the authored Aurora sky replaces generic golden cloud grain with low violet haze',()=>{
+  const scene=new Scene(),box=new BoxGeometry(1,1,1);
+  const {sky,sea,updateSky}=createClassicBackdrop(scene,box,()=>{});
+  try {
+    const originalNodes=[...scene.children];
+    const uniform=sky.material.uniforms;
+    assert.match(sky.material.fragmentShader,/bool auroraNight=auroraCurtains>0\.\s*&&\s*aurora>0\./);
+    assert.match(sky.material.fragmentShader,/if \(auroraNight\) \{[^}]*horizonHaze[^}]*\} else if \(monsoonOvercast\)/s);
+    for(const [id,preset,endless,q,curtain] of [
+      ['aurora','track',false,'high',1],['aurora','track',false,'medium',.65],
+      ['aurora','track',false,'low',0],['aurora','aurora',false,'high',0],
+      ['aurora','track',true,'high',0],['monsoon-ruins','track',false,'high',0],
+    ]){
+      updateSky(id,preset,endless,q,41,6000);
+      assert.equal(uniform.auroraCurtains.value,curtain,'the existing curtain signal stays intact');
+      assert.equal(uniform.time.value,41);
+    }
+    assert.equal(sea.material.uniforms.auroraCurtains,uniform.auroraCurtains,'the lake still receives the same phase profile');
+    assert.deepEqual(scene.children,originalNodes);
+  }finally{
+    for(const o of scene.children){o.geometry?.dispose();o.material?.dispose()}
+    box.dispose();
+  }
+});
