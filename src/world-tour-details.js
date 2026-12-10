@@ -89,7 +89,7 @@ const hash = (a, b) => {
 
 // `blocks` (optional) reports a landmark sightline hit; such details move across
 // the road or farther out, and drop only when no clear spot exists.
-export function detailSetPlan(trackId, chunk, quality = 'high', blocks = null, endless = false) {
+export function detailSetPlan(trackId, chunk, quality = 'high', blocks = null, endless = false, finiteVisual = !endless) {
   const kinds = DETAIL_KINDS[trackId];
   if (!kinds) return [];
   const length = RACE_TRACKS[trackId].length, items = [];
@@ -102,9 +102,12 @@ export function detailSetPlan(trackId, chunk, quality = 'high', blocks = null, e
     if (!endless && distance > length) continue;
     // Ships and spray stay on the open-water (right) side of the coast road.
     const pool = kinds.filter(kind => !WATER.has(kind) || side === 1);
-    const kind = pool[Math.floor(hash(seed, trackId.length) * pool.length)];
+    // The final seawall panel gives way to open coast here. Reuse the
+    // existing seaward billboard slot, not a second effect or material.
+    const outlet=trackId==='coastal'&&finiteVisual&&side===1&&chunk===54;
+    const kind = outlet?'sea-spray':pool[Math.floor(hash(seed, trackId.length) * pool.length)];
     items.push({ distance, side, kind, size: .9 + hash(seed, 7) * .3,
-      offset: (kind === 'ship' ? 110 : kind === 'sea-spray' ? 51 : 48) + Math.round(hash(seed, 11) * 14) });
+      offset: outlet?138:(kind === 'ship' ? 110 : kind === 'sea-spray' ? 51 : 48) + Math.round(hash(seed, 11) * 14) });
   }
   if (!blocks) return items;
   return items.map(item => blocks(item) ? [
