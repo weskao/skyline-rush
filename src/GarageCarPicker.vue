@@ -53,7 +53,7 @@ const artworkBase = import.meta.env.BASE_URL;
 .garage-car-trial .text-button { min-height: 44px; padding: 5px 10px; }
 #garage-screen .garage-car-options button[data-car-preview="true"] { border-color: #8eaff2; }
 /* Same card language as the paint collection (garage-card-styles.css): cyan frame = selected, teal pill = in use. */
-#garage-screen .garage-car-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+#garage-screen .garage-car-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; margin-bottom: 12px; }
 #garage-screen .garage-car-options button {
   --car-light: #5caee34d;
   display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: center; gap: 5px;
