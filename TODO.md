@@ -7737,3 +7737,14 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] What's New：v0.34.0 條目已標上版本，Riftfin 另起新的 UPCOMING 條目（en、zh-TW），`tests/release-notes.test.js` 綠燈。尚缺實機畫面或影片，於發版前補錄。
 - [ ] 瀏覽器驗收（**未執行，擁有者 2026-12-11 要求跳過**）：`tests/riftfin-t2-browser.spec.js` 已撰寫並通過靜態檢查（`browser-timeouts`、`browser-specs-load`），但未實際執行。尚未執行：`HERO_CAR=riftfin-t2` 矩陣、桌面與 390×844、844×390 的真實 WebGL 截圖、`make verify` 的瀏覽器部分，以及 `/screen-record`。
 - [ ] 比例：`fitToRoadsterSize` 的 y、z 共用一個縮放係數，因此 Riftfin 車頂顯示比 Roadster 高約 6.5%，車長則短一些（兩者各在 8% 內，車頂高 × 車長在 3% 內）。需美術確認。
+
+## Hybrid 3D asset pipeline — maintainability rollout
+
+- [x] Establish hybrid asset policy in .claude/rules/3d-asset-pipeline.md.
+- [ ] Inventory existing procedural generators, Blender masters, GLBs, manifests, build commands and runtime fallbacks; identify missing editable sources.
+- [ ] Complete Phase 0 toolchain preflight on the actual development device; record baseline load time, frame p50/p95, draw calls and memory.
+- [ ] Pilot deterministic offline generation for one fixed asset family using existing scripts/assets tooling; verify hashes, budgets, licenses and manifest promotion.
+- [ ] Verify shared road/collision route alignment, seams and stable anchors; preserve endless-road runtime generation.
+- [ ] Audit reusable props, instancing, LOD, compression and fallback behavior without lowering graphics fidelity.
+- [ ] Add focused regression tests and compare real WebGL captures on desktop, phone portrait/landscape and tablet; run make verify and exact-HEAD CI.
+- [ ] Expand migration family by family only after the pilot passes; obtain approval before merge.
