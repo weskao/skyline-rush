@@ -1,6 +1,7 @@
 import { test } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { expect, waitForHome } from './helpers/test.js';
+import { openSettingsSection } from './helpers/settings-browser.js';
 import { resizeTo } from './helpers/viewport.js';
 
 for (const [device, viewport, hasTouch, locale] of [
@@ -57,10 +58,27 @@ for (const [device, viewport, hasTouch, locale] of [
     expect(await geometry()).toEqual(idle);
     await capture('nitro');
     await page.keyboard.up('e');
+    await page.locator('#pause-button').click();
+    await openSettingsSection(page, 'display');
+    await page.locator('input[data-vfx="enabled"]').click();
+    await page.locator('#confirm-accept').click();
+    await expect(body).toHaveAttribute('data-vfx-enabled', 'false');
+    await page.locator('#settings-close').click();
+    await page.locator('#resume-button').click();
+    await expect(body).toHaveAttribute('data-phase', 'racing');
+    await expect(nitro).toHaveAttribute('aria-valuenow', '1');
+    const paintedEnergy = [fuel, fuel.locator('#fuel-fill'), nitro, nitro.locator('.nitro-segment > i').first()];
+    await capture('effects-off');
+    for (const meter of paintedEnergy) {
+      await expect(meter).toBeVisible();
+      await expect(meter).toHaveCSS('opacity', '1', { timeout: ciTimeout(3000) });
+      await expect(meter).toHaveCSS('animation-name', 'none');
+    }
     await page.emulateMedia({ forcedColors: 'active' });
     await expect(nitro).toBeVisible();
     await expect(fuel).toBeVisible();
     await expect(rim).toHaveCSS('display', 'none');
+    for (const meter of paintedEnergy) await expect(meter).toHaveCSS('opacity', '1');
     if (device === 'pocket') {
       await page.emulateMedia({ forcedColors: 'none' });
       await resizeTo(page, 390, 844, { top: 47, bottom: 34, left: 0, right: 0 });

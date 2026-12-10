@@ -91,8 +91,12 @@ body[data-phase="racing"][data-sprint-tier] #live-speedometer:not([data-debuff])
     transition: opacity 180ms ease-out, stroke 180ms ease-out;
   }
 }
-body[data-vfx-enabled="false"] .telemetry :is(#nitro-meter, #fuel-meter, #fuel-fill, .nitro-segment > i),
-body[data-vfx-enabled="false"] .telemetry :is(#nitro-meter, #fuel-meter, .nitro-segment > i)::after {
+/* Effects Off stops motion without hiding the live reserves. */
+body[data-vfx-enabled="false"] .telemetry :is(#nitro-meter, #fuel-meter, #fuel-fill, #nitro-meter .nitro-segment > i) {
+  animation: none;
+  transition: none;
+}
+body[data-vfx-enabled="false"] .telemetry :is(#fuel-meter, #nitro-meter .nitro-segment > i)::after {
   animation: none;
   transition: none;
   opacity: 0;
