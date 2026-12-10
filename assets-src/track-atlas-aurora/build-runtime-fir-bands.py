@@ -12,6 +12,7 @@ import {Matrix4,Scene} from 'three';
 import {createClassicTrackScenery} from './src/classic-track-scenery.ts';
 import {classicRoadRoute} from './src/classic-road-routes.ts';
 const kit=createClassicTrackScenery(new Scene()), route=classicRoadRoute('aurora');
+kit.update('aurora',route,121,'high',true);
 const batches=kit.groups.aurora.children.slice(0,3), matrix=new Matrix4();
 const parts=batches.map((m,i)=>{
   const {position}=m.geometry.attributes;
@@ -66,7 +67,7 @@ def main():
             obj.matrix_world = basis @ Matrix([transform[i::4] for i in range(4)]) @ inverse
             obj["forest_station_m"] = metre
             collection.objects.link(obj)
-    scene["runtime_source"] = "src/aurora-forest-bands.ts"
+    scene["runtime_source"] = "src/aurora-forest-bands.ts + src/aurora-fir-profile.ts"
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(here / "aurora-runtime-fir-bands.blend"), compress=True)
     print("201 linked fir parts; 67 fixed stations and three editable meshes")

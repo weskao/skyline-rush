@@ -1,3 +1,4 @@
+import { spruceGeometry, setAuroraFirProfile } from './aurora-fir-profile.ts';
 import { auroraForestBand } from './aurora-forest-bands.ts';
 import { applyCanyonRockPatina, canyonRockDetail } from './canyon-rock-patina.ts';
 import * as THREE from 'three';
@@ -77,20 +78,6 @@ function sandstoneGeometry(): THREE.BufferGeometry {
   result.setIndex(indices);
   result.computeVertexNormals();
   return result;
-}
-
-function spruceGeometry(snow: boolean): THREE.BufferGeometry {
-  const tiers = [[-.42, .29, .97], [-.16, .33, .79], [.11, .39, .56]];
-  const parts = tiers.map(([base, height, radius]) => {
-    const fraction = snow ? .6 : 1;
-    const tier = new THREE.ConeGeometry(radius * fraction * (snow ? 1.03 : 1), height * fraction, 7);
-    if (snow) tier.translate(0, .006, 0);
-    tier.translate(0, base + height * (1 - fraction / 2), 0);
-    return tier;
-  });
-  const mesh = mergeGeometries(parts);
-  for (const part of parts) part.dispose();
-  return mesh;
 }
 
 function tintGeometry(geometry: THREE.BufferGeometry, hex: string): THREE.BufferGeometry {
@@ -319,7 +306,9 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       const [rx, rz] = route.point(distance, rockLane + rockSide * 8);
       placeMesh(accent, index, rx, height * .34 + floor, rz, width * .75, height * .68, depth * (29/35));
     } else {
-      const forest=auroraForestBand(distance, finite && Boolean(route.elevation));
+      const authored=finite && Boolean(route.elevation);
+      const forest=auroraForestBand(distance, authored);
+      if(authored) rotation.setFromAxisAngle(UP,-route.heading(distance)+Math.round(distance/STEP)*2.399963);
       const [tx,tz]=forest ? route.point(distance,forest.lane) : [x,z];
       const height=forest?.height ?? 18 + index % 5 * 3.2;
       const canopyCenter=height * .46 + 2, crownRadius=forest?.radius ?? height * .21;
@@ -339,6 +328,8 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       const id = trackId as Theme, kit = kits[id];
       const first = (Math.floor(distance / STEP) - 2) * STEP;
       const active = DENSITY[quality];
+      if(id==='aurora' && (route!==kit.route || finite!==kit.previousFinite))
+        setAuroraFirProfile(kit.meshes[0],kit.meshes[2],finite && Boolean(route.elevation));
       // The ring capacity must match the VISIBLE tier. Cycling all 24 slots
       // while drawing only 8 leaves low-tier players staring at empty gaps.
       const rebuild = route !== kit.route || kit.previousQuality !== quality

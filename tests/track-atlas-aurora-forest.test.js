@@ -81,3 +81,29 @@ test('the finite fir-lined bends show a varied forest edge without entering the 
   }
   assert.ok(rows.map(s=>auroraForestBand(s,false)).every(v=>Math.abs(v.lane)>=49),'unlimited scenery keeps its own open pattern');
 });
+
+test('finite Aurora has irregular, darker fir crowns without increasing instanced geometry',()=>{
+  const kit=createClassicTrackScenery(new Scene()), route=classicRoadRoute('aurora');
+  const [body,trunk,snow]=kit.groups.aurora.children;
+  const snapshot=m=>({points:[...m.geometry.attributes.position.array],faces:[...m.geometry.index.array],tint:m.material.color.getHex()});
+  try{
+    kit.update('aurora',route,1120,'high',false);
+    const previous=[snapshot(body),snapshot(snow)];
+    const trunkGeo=trunk.geometry;
+    kit.update('aurora',route,1120,'high',true);
+    const next=[snapshot(body),snapshot(snow)];
+    const naturalBody=body.geometry, naturalSnow=snow.geometry;
+    for(const [i,part] of next.entries()){
+      assert.deepEqual(part.faces,previous[i].faces);
+      assert.equal(part.points.length,previous[i].points.length);
+      assert.notDeepEqual(part.points,previous[i].points);
+      assert.ok(part.tint<previous[i].tint,'snow and needles avoid the flat pale bands');
+    }
+    assert.equal(trunk.geometry,trunkGeo);
+    kit.update('aurora',route,1190,'medium',true);
+    assert.equal(body.geometry,naturalBody);
+    assert.equal(snow.geometry,naturalSnow);
+    kit.update('aurora',route,1190,'medium',false);
+    assert.deepEqual([snapshot(body),snapshot(snow)],previous,'Endless keeps its original asset');
+  }finally{kit.dispose();}
+});
