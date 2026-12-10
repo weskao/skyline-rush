@@ -380,8 +380,12 @@ selection or race-ready event.
 The 18-second scene table, frame controller, sound accent map and route
 samples are owned by `src/cinematic-shots.ts`, `src/world-cinematic-frames.ts`,
 `src/cinematic-audio.ts` and `src/cinematic-locations.ts`. Camera and lamp
-changes are restored after the draw. The race grid samples the already-running
-countdown and returns the normal rig before GO. Shots 20–21 now use a 3.5-second presentation-only finish clock and
+changes are restored after the draw. On a race start with a countdown, shots 16–19
+play as a separate three-second presentation before the normal rig shows
+3–2–1. The race clock and countdown sounds stay held during the film.
+Touch or mouse click anywhere, Escape or Space releases the film; Settings
+→ Display can skip it every time. Reduced Motion, Comfort and effects-off
+go straight to the ordinary countdown. Shots 20–21 use a 3.5-second presentation-only finish clock and
 an immediate Show results action. Reduced motion, Comfort and effects-off
 retain the normal result behavior. The new camera never writes a result or
 changes the time/rank. The opening caps a single delayed graphics frame's
