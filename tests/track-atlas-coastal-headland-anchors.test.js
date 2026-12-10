@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { Raycaster, Vector3 } from "three";
 import { createSceneryKit, terrainHeight } from '../src/world-tour-scenery.js';
 import { trackFrame } from '../src/track-paths.ts';
+import { detailPlan, landmarkSafePlan, roadObstacles } from "../src/world-tour-scene.js";
+import { isSolidProp } from "../src/world-tour-scenery.js";
 
 test('Coastal Horizon cliff-side anchor assemblies add only geometry to the existing paired bank',()=>{
   const kit=createSceneryKit(), chunk=28, station=3384;
@@ -67,4 +69,19 @@ test('finite inshore rockfall nets share the packed pass, hug exact ground, and 
     }
     assert.deepEqual(starts,[3132,3524,3932,4406]);
   }finally{kit.dispose();}
+});
+
+test('remove only misplaced non-solid inland piers from the finite headland render plan',()=>{
+  let removed=0;
+  for(let chunk=24;chunk<40;chunk++){
+    const original=landmarkSafePlan('coastal',chunk,false,true);
+    const live=detailPlan('coastal',chunk,'high',true,true);
+    const viewOnly=item=>item.kind==='pier'&&item.side===-1&&item.distance>=2900&&item.distance<4700&&!isSolidProp(item);
+    assert.deepEqual(detailPlan('coastal',chunk,'high',true,false),original);
+    assert.deepEqual(detailPlan('coastal',chunk,'low',true,true),detailPlan('coastal',chunk,'low',true,false));
+    assert.deepEqual(live,original.filter(item=>!viewOnly(item)));
+    removed+=original.length-live.length;
+  }
+  assert.equal(removed,10);
+  assert.deepEqual(roadObstacles('coastal'),[]);
 });

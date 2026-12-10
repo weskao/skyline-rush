@@ -40,3 +40,9 @@ export function relocateTaipeiShelter(item, placed, blocks) {
     return item;
   } finally { kit.dispose(); }
 }
+
+/** Clear decorative jetties from the exposed inland cliff, not the water side. */
+export function useCoastalHeadlandVerge(plan,solid){
+  return plan.filter(item=>!(item.kind==='pier' && item.side===-1 &&
+    item.distance>=2900 && item.distance<4700 && !solid(item)));
+}
