@@ -11,7 +11,7 @@ scene = bpy.context.scene
 road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 663 and len({obj.data for obj in parts}) == 184
+assert len(parts) == 672 and len({obj.data for obj in parts}) == 193
 rows = road.data.attributes["RaceStationM"].data
 for label, station, scale, side in [("office", 1600, 1.7, -128), ("gate", 2070, 1.12, 71), ("temple", 5150, 1.25, -75)]:
     members = [obj for obj in parts if obj.get("source_file") == f"taipei-runtime-{label}.blend"]
@@ -175,5 +175,19 @@ for j,v in enumerate(mesh.vertices):
     assert (v.co-Vector((x,-z,y))).length < .00001
     assert max(abs(a-b) for a,b in zip(mesh.color_attributes["AtlasColor"].data[j].color[:3],c[3*j:3*j+3])) < .000001
 assert all(tuple(face.vertices)==tuple(f[3*j:3*j+3]) for j,face in enumerate(mesh.polygons))
+gate_plants = [obj for obj in parts if obj.get("source_file") == "taipei-runtime-gate-planting.blend"]
+gate_plan = {piece["from"]:piece for piece in run_path(str(here/"build-runtime-market-barriers.py"))["source"](gate=True)}
+assert len(gate_plants) == len(gate_plan) == 9
+for obj in gate_plants:
+    record = gate_plan[obj["race_station_m"]]
+    assert record["side"] == 1 and 1910 <= record["from"] < record["to"] <= 2154
+    ink = obj.data.color_attributes["AtlasColor"].data
+    assert len(ink) == len(obj.data.vertices)
+    for j,v in enumerate(obj.data.vertices):
+        x,y,z=record["p"][3*j:3*j+3]
+        point=obj.matrix_world @ v.co
+        assert max(abs(a-b) for a,b in zip(point,(x,-z,y))) < .001
+        assert max(abs(a-b) for a,b in zip(ink[j].color[:3],record["c"][3*j:3*j+3])) < .000001
+    assert all(tuple(f.vertices)==tuple(record["i"][3*i:3*i+3]) for i,f in enumerate(obj.data.polygons))
 assert not bpy.data.libraries
-print("663 Taipei placements, 184 meshes, connected quay, editable landmarks and route anchors verified")
+print("672 Taipei placements, 193 meshes, connected quay, editable landmarks and route anchors verified")

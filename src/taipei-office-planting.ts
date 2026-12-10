@@ -6,24 +6,28 @@ export const TAIPEI_OFFICE_PLANTERS = [
   [1169,1180],[1192,1211],[1230,1239],[1289,1303],[1320,1334],[1352,1363],
   [1374,1382],[1401,1415],[1450,1476],[1530,1540],[1566,1583],[1610,1627],[1640,1651],
 ] as const;
-const STONE=new Color('#9b8f78'), GREEN=new Color('#39543a'), FRESH=new Color('#587445');
+export const TAIPEI_GATE_PLANTERS = [
+  [1910,1925],[1942,1957],[1962,1978],[1993,2010],[2023,2041],
+  [2049,2068],[2094,2110],[2122,2131],[2142,2154],
+] as const;
+const STONE=new Color('#9b8f78'), GATE_STONE=new Color('#969078'), GREEN=new Color('#39543a'), FRESH=new Color('#587445');
 
-export function createTaipeiOfficePlantingGeometry(){
+function plantingGeometry(ranges:readonly (readonly [number,number])[],side:-1|1,stone:Color){
   const positions:number[]=[], colors:number[]=[], faces:number[]=[];
   const sections:{from:number;to:number;start:number;end:number}[]=[];
   const vertex=(s:number,x:number,y:number,tint:Color,factor=1)=>{
     const f=trackFrame('taipei',s,true), i=positions.length/3;
-    positions.push(f.point.x-f.right[0]*x+f.up[0]*y,
-      f.point.y-f.right[1]*x+f.up[1]*y,f.point.z-f.right[2]*x+f.up[2]*y);
+    positions.push(f.point.x+side*f.right[0]*x+f.up[0]*y,
+      f.point.y+side*f.right[1]*x+f.up[1]*y,f.point.z+side*f.right[2]*x+f.up[2]*y);
     colors.push(tint.r*factor,tint.g*factor,tint.b*factor);
     return i;
   };
   const quad=(a:number,b:number,c:number,d:number)=>faces.push(a,b,c,a,c,d);
-  for (const [from,to] of TAIPEI_OFFICE_PLANTERS){
+  for (const [from,to] of ranges){
     const start=positions.length/3;
     // A low sandstone plinth and a bevel as a single small mesh section.
     for (const [lo,hi,y,shade] of [[16.25,18.5,-.055,.66],[16.34,18.41,.38,.88],[16.45,18.3,.5,1.1]] as const){
-      for(const [s,x] of [[from,lo],[to,lo],[to,hi],[from,hi]] as const)vertex(s,x,y,STONE,shade);
+      for(const [s,x] of [[from,lo],[to,lo],[to,hi],[from,hi]] as const)vertex(s,x,y,stone,shade);
     }
     for(let level=0;level<2;level++)for(let j=0;j<4;j++){
       const a=start+level*4+j,b=start+level*4+(j+1)%4;
@@ -54,11 +58,16 @@ export function createTaipeiOfficePlantingGeometry(){
   const geometry=new BufferGeometry();
   geometry.setAttribute('position',new Float32BufferAttribute(positions,3));
   geometry.setAttribute('color',new Float32BufferAttribute(colors,3));
+  if(side>0)for(let i=0;i<faces.length;i+=3)[faces[i+1],faces[i+2]]=[faces[i+2],faces[i+1]];
   geometry.setIndex(faces);geometry.computeVertexNormals();
   return {geometry,sections};
 }
 
-export function createTaipeiOfficePlanting(parent:Group,floatingOrigin?:Group){
+export const createTaipeiOfficePlantingGeometry=()=>plantingGeometry(TAIPEI_OFFICE_PLANTERS,-1,STONE);
+export const createTaipeiGatePlantingGeometry=()=>plantingGeometry(TAIPEI_GATE_PLANTERS,1,GATE_STONE);
+
+function roadsidePlanting(parent:Group,floatingOrigin:Group|undefined,near:number,far:number,
+  name:string,create:()=>ReturnType<typeof plantingGeometry>){
   let batch:Mesh<BufferGeometry,MeshStandardMaterial>|undefined;
   const dispose=()=>{
     if(!batch)return;
@@ -67,11 +76,11 @@ export function createTaipeiOfficePlanting(parent:Group,floatingOrigin?:Group){
   return {
     update(track:string,distance:number,quality:string,endless:boolean){
       if(track!=='taipei'||endless){dispose();return;}
-      const visible=quality!=='low'&&distance>915&&distance<1740;
+      const visible=quality!=='low'&&distance>near&&distance<far;
       if(!batch&&visible){
-        batch=new Mesh(createTaipeiOfficePlantingGeometry().geometry,
+        batch=new Mesh(create().geometry,
           new MeshStandardMaterial({vertexColors:true,roughness:.93}));
-        batch.name='Taipei office sidewalk planting';
+        batch.name=name;
         parent.add(batch);
       }
       if(batch){
@@ -81,3 +90,8 @@ export function createTaipeiOfficePlanting(parent:Group,floatingOrigin?:Group){
     },dispose,
   };
 }
+
+export const createTaipeiOfficePlanting=(parent:Group,floatingOrigin?:Group)=>
+  roadsidePlanting(parent,floatingOrigin,915,1740,'Taipei office sidewalk planting',createTaipeiOfficePlantingGeometry);
+export const createTaipeiGatePlanting=(parent:Group,floatingOrigin?:Group)=>
+  roadsidePlanting(parent,floatingOrigin,1750,2215,'Taipei gate east plaza planting',createTaipeiGatePlantingGeometry);

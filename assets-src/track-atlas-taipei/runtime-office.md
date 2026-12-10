@@ -54,3 +54,15 @@ the existing opaque roof and pillar batches; the Blender preview is still.
 Reduced motion, Low and Endless hold the game lanterns at a fixed brightness.
 
 The gate contains one editable staggered mortar mesh on the two front stone panels and both lower side walls; it replaces the former individual decoration boxes and shares the existing shadow material.
+
+### Cheng’en Gate east plaza
+
+`taipei-runtime-gate-planting.blend` contains the nine sandstone hedge planters
+on the outer edge of the right pavement, as placed in finite Medium/High races.
+The native layout compares each vertex position, palette, and face with the
+shared runtime batch. Rebuild the gate planter file independently of the office
+planters and market barriers:
+
+```sh
+blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-market-barriers.py -- --gate-planting
+```
