@@ -11,6 +11,7 @@ const WALLS = [
   [190, 620, -1], [865, 1440, -1], [1640, 2030, -1],
   [2185, 2695, 1], [2870, 3050, -1],
 ] as const;
+export const hasAlpineRetainingWall=(station:number)=>WALLS.some(([from,to])=>station>=from&&station<to);
 const FACE = 17.6;
 const END_TAPER = 15;
 // Off-road coping and a recessed, shaded bed; rises are above the original slope.

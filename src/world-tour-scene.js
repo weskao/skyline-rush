@@ -1,3 +1,4 @@
+import { hasAlpineRetainingWall } from './alpine-granite-terrain.ts';
 import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRiverbank } from './taipei-riverbank.ts';
 import * as THREE from 'three';
 import { RACE_TRACKS } from './game.js';
@@ -73,9 +74,11 @@ function solidParts(id,item){
   return parts;
 }
 // LOD drops decorative props, never obstacles that are solid in the road.
-export function detailPlan(id,chunk,quality=false,endless=false){
+export function detailPlan(id,chunk,quality=false,endless=false,finiteVisual=!endless){
   const items=landmarkSafePlan(id,chunk,false,endless),slots=quality===true||quality==='low'?2:quality==='medium'?3:4;
-  return slots===4?items:items.filter(item=>item.slot<slots||solidParts(id,item).length);
+  const authored=id==='alpine'&&finiteVisual;
+  return slots===4&&!authored?items:items.filter(item=>(item.slot<slots||solidParts(id,item).length)&&
+    !(authored&&item.kind==='stone-wall'&&hasAlpineRetainingWall(item.distance)&&!solidParts(id,item).length));
 }
 // Every solid part on a World Tour road, sorted by distance; static per track, so cached for good.
 const obstacleCache=new Map();
@@ -169,7 +172,7 @@ export function createWorldTourScene(scene,vehicles){
       if(chunks.has(index))continue;
       changed=true;
       const chunk=new THREE.Group();chunk.name='world-tour-'+id+'-chunk-'+index;chunk.userData.chunkIndex=index;
-      for(const item of [...detailPlan(id,index,level,true),...detailSetPlan(id,index,level,detailBlocks??=id==='tokyo'?tokyoDetailBlocker(landmarkBlocker(id)):landmarkBlocker(id),true)]){
+      for(const item of [...detailPlan(id,index,level,true,!endlessActive),...detailSetPlan(id,index,level,detailBlocks??=id==='tokyo'?tokyoDetailBlocker(landmarkBlocker(id)):landmarkBlocker(id),true)]){
         const solid = id === 'tokyo' && solidParts(id, item).length > 0;
         if (tokyo?.active && !solid && (['train', 'rail-viaduct', 'night-shop', 'sign-stack'].includes(item.kind) || tokyoKitBlocks(item, level === 'high'))) continue;
         if (id === 'tokyo' && !endlessActive && !solid && blocksTokyoBranch(item)) continue;
