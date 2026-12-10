@@ -377,3 +377,4 @@ const isPreviewingPaint = (id: string): boolean =>
 <style src="./garage-section-layout.css"></style>
 <style src="./garage-preview-controls.css"></style>
 <style src="./garage-portrait-navigation.css"></style>
+<style src="./garage-interaction-feedback.css"></style>

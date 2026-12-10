@@ -24,6 +24,7 @@ Plain download and Download All remain independently usable outside a selection 
 Desktop mouse or keyboard focus may center a track within the actual list bounds, without adding spacer cards.
 Keep keyboard travel separate from staging, keep touch scrolling native, and honor reduced motion.
 Measure stationary targets once; track only real card width transitions during animated recentering.
+When two widths settle at different times, bound the glide to the settled center instead of overshooting and backtracking.
 Pause ambient poster motion during a glide, not the selection mark or the width transition.
 Paint selection and action state before optional size estimates. Decode poster art asynchronously and
 cancel stale size estimates when selection changes or the chooser closes; explicit downloads are separate.

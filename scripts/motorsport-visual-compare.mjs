@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { loadDecemberReview, withDecemberReview } from './motorsport-visual-1140487-review.mjs';
+import { loadDecemberReview, loadPocketHudReview, withDecemberReview } from './motorsport-visual-1140487-review.mjs';
 import { evidenceLocales, evidenceSurfaces, evidenceViewports, modeGalleryGeometrySelectors } from '../tests/helpers/motorsport-visual-matrix.mjs';
 
 // Count genuinely changed geometry, not screenshot color differences. Values are fractions of the viewport.
@@ -247,6 +247,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     ? colorGroups.map(group => loadColorReference(group, base, head)) : [];
   const reviewed = loadReviewedGeometry(base, head, mode, modesSha, expected);
   const decemberReview = loadDecemberReview(base, head, mode, modesSha, expected);
+  const pocketReview = loadPocketHudReview(base, head, mode, modesSha, expected);
   let review = 0, incomplete = 0;
   console.log('# Motorsport structural geometry evidence');
   if (modesSha) console.log('Only redesigned mode gallery bounds reference ' + modesSha + '; Home and Start use the preservation baseline.');
@@ -256,6 +257,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     ' (visual run ' + reviewed.sourceRun + '); other bounds, visibility and tolerances are unchanged.');
   if (decemberReview) console.log('Layer only the 48 owner-reviewed HUD, Audio and Results scenes from ' +
     decemberReview.sha + ' (visual run ' + decemberReview.sourceRun + ').');
+  if (pocketReview) console.log('Layer only the 13 owner-reviewed pocket HUD boxes from ' +
+    pocketReview.sha + ' (visual run ' + pocketReview.sourceRun + ').');
   console.log('Baseline ' + base + ', candidate ' + head + '. Software WebGL; screenshots and camera/simulation metadata require review, not a pixel similarity score.');
   for (const key of expected) {
     const x = a.get(key), y = b.get(key);
@@ -288,6 +291,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (decemberApproved) {
         before = withDecemberReview(before, decemberApproved, after);
         if (!before) { incomplete++; console.log('- Missing, unmatched or invisible reviewed bounds: ' + key + '/' + surface); continue; }
+      }
+      const pocketApproved = pocketReview?.byScene.get(`${key}/${surface}`);
+      if (pocketApproved) {
+        before = withDecemberReview(before, pocketApproved, after);
+        if (!before) { incomplete++; console.log('- Missing or unmatched pocket HUD bounds: ' + key + '/' + surface); continue; }
       }
       const openingReference = approved?.boxes[coastPoster] ? withOpenedTrackPosterWidth(before) : null;
       if (openingReference) before = openingReference;
