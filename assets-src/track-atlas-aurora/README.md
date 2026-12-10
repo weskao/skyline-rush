@@ -69,3 +69,10 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-aurora/build-runt
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-aurora/build-aurora-layout.py
 python assets-src/verify-track-atlas-layouts.py --runtime aurora
 ```
+
+### Lakeside steel guardrail
+
+`aurora-runtime-lake-rail.blend` contains 69 editable guardrail sections, matching
+the finite race renderer’s right-side batch. Each authoring object preserves the
+source section’s station interval, vertex colors and tilted lengths. Rebuild
+with `blender -b --python-exit-code 1 -P assets-src/track-atlas-aurora/build-runtime-lake-rail.py`.

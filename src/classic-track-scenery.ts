@@ -1,3 +1,4 @@
+import { createAuroraLakeRail } from './aurora-lake-rail.ts';
 import { spruceGeometry, setAuroraFirProfile } from './aurora-fir-profile.ts';
 import { auroraForestBand } from './aurora-forest-bands.ts';
 import { applyCanyonRockPatina, canyonRockDetail } from './canyon-rock-patina.ts';
@@ -229,6 +230,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
     }
     kits[id] = { group, meshes, slots: Array(TOTAL).fill(NaN), previousQuality: null, previousFirst: null };
   }
+  const lakeRail=createAuroraLakeRail(scene);
   const place = (id: Theme, route: ClassicRoad, index: number, distance: number, finite: boolean): void => {
     const side = index % 2 ? 1 : -1, lane = side * (49 + (index * 11 % 33));
     const [x,z] = route.point(distance, lane);
@@ -322,6 +324,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
     groups,
     update(trackId: string, route: ClassicRoad, distance: number, quality: VfxQuality, finite = true): void {
       for (const id of CLASSIC_SCENIC_TRACKS) groups[id].visible = id === trackId;
+      if(trackId!=='aurora'||!Number.isFinite(distance))lakeRail.dispose();
       if (trackId !== 'canyon' || !Number.isFinite(distance)) { canyonBridge.hide(); runoff.hide(); finishShelf.hide(); }
       if (trackId !== 'canyon' || quality==='low' || !finite || !Number.isFinite(distance)) chevrons.dispose();
       if (!CLASSIC_SCENIC_TRACKS.some(id => id === trackId) || !Number.isFinite(distance)) return;
@@ -351,6 +354,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       kit.previousQuality = quality;
       const [x,z] = route.point(distance);
       kit.group.position.set(-x, -(route.elevation?.(distance) ?? 0), -z);
+      if(id==='aurora')lakeRail.update(route,distance,quality,finite,kit.group.position);
       if (id === 'canyon') {
         sandstone.value = canyonRockDetail(quality);
         canyonBridge.update(route,distance,kit.group.position);
@@ -361,10 +365,10 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
     },
     hide(): void {
       for (const id of CLASSIC_SCENIC_TRACKS) groups[id].visible = false;
-      canyonBridge.hide(); runoff.hide(); finishShelf.hide(); chevrons.dispose();
+      canyonBridge.hide(); runoff.hide(); finishShelf.hide(); chevrons.dispose(); lakeRail.hide();
     },
     dispose(): void {
-      canyonBridge.dispose(); runoff.dispose(); finishShelf.dispose(); chevrons.dispose();
+      canyonBridge.dispose(); runoff.dispose(); finishShelf.dispose(); chevrons.dispose(); lakeRail.dispose();
       for (const id of CLASSIC_SCENIC_TRACKS) {
         const kit = kits[id];
         scene.remove(kit.group);

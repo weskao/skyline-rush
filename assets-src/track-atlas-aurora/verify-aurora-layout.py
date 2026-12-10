@@ -18,7 +18,7 @@ deck, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_deck")
 assert (deck["from_m"], deck["to_m"]) == (9020, 9520)
 assert abs((deck.data.vertices[1].co - deck.data.vertices[0].co).length - 6) < .001
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 562 and len({obj.data for obj in parts}) == 29
+assert len(parts) == 631 and len({obj.data for obj in parts}) == 98
 runout = [obj for obj in parts if obj.get("source_file") == "aurora-runtime-runout-markers.blend"]
 assert len(runout) == 4 and len({obj.data for obj in runout}) == 1
 banks = [obj for obj in parts if obj.get("source_file") == "aurora-runtime-snowbanks.blend"]
@@ -89,5 +89,20 @@ for shelf in high:
     a, b = road.data.vertices[ix:ix + 2]
     mid = road.matrix_world @ ((a.co + b.co) / 2)
     assert abs((shelf.location - mid).dot((b.co-a.co).normalized())) > 65
+rails = [obj for obj in parts if obj.get("source_file")=="aurora-runtime-lake-rail.blend"]
+source = {r["from"]:r for r in run_path(str(here/"build-runtime-lake-rail.py"))["extract"]()}
+assert len(rails) == len(source) == 69
+for obj in rails:
+    row=source[obj["from_m"]]
+    assert obj["to_m"] == row["to"] <= 1990
+    mesh=obj.data
+    p,c,f=(row[k] for k in ("p","c","f"))
+    assert len(mesh.vertices)==len(p)//3 and len(mesh.polygons)==len(f)//3
+    ink=mesh.color_attributes["AtlasColor"].data
+    for j,v in enumerate(mesh.vertices):
+        x,y,z=p[3*j:3*j+3]
+        assert max(abs(a-b) for a,b in zip(obj.matrix_world @ v.co,(x,-z,y))) < .001
+        assert max(abs(a-b) for a,b in zip(ink[j].color[:3],c[3*j:3*j+3])) < .000001
+    assert all(tuple(face.vertices)==tuple(f[3*j:3*j+3]) for j,face in enumerate(mesh.polygons))
 assert not bpy.data.libraries
-print("562 Aurora scenery placements, 29 editable meshes, lake sightline and air deck verified")
+print("631 Aurora scenery placements, 98 editable meshes, lake sightline and air deck verified")
