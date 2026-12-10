@@ -5,6 +5,7 @@ import roadsterFinish from '../assets-src/cars/roadster2/body-finish.json' with 
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canopy, carShell } from './geometry.ts';
 import { LIFT_PORTS } from './lift-ports.js';
+import { addRoadsterDiffuserGate } from './roadster-diffuser-gate.js';
 import { roadsterBody, roadsterCanopy, addRoadsterTrim, addRoadsterWheelDetail, roadsterTireGeometry, poseRoadsterWing, stepRoadsterWing } from './roadster-fidelity.js';
 import { EXTRA_RACE_STYLES, TRAFFIC_STYLES } from './vehicle-fleet-styles.js';
 const { linear: _roadsterGlassLinear, ...roadsterGlass } = roadsterFinish.glass;
@@ -232,7 +233,10 @@ export function makeCar(style, color = style.color, separateDoorFrame = false) {
   if(frame&&!separateDoorFrame)group.add(frame);
   mergeStaticParts(group, style, [body, wing], paint);
   if(frame&&separateDoorFrame)group.add(frame);
-  if(isRoadster)group.add(createRoadsterSideDetails(body,true,glazing));
+  if (isRoadster) {
+    group.add(createRoadsterSideDetails(body, true, glazing));
+    addRoadsterDiffuserGate(group);
+  }
   Object.assign(group.userData, { wheels, jets, body, wing, brakeLight: light, lightColor: light.color.clone() });
   return group;
 }

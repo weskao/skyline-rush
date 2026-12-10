@@ -6,12 +6,20 @@
 - [ ] 驗證鍵盤／觸控、旋轉、低畫質、減少動態、播放中取消、音效與資源清理；保存實際 WebGL 畫面與錄影到 `artifacts/cinematics/`，再核對各鏡頭。
 - [ ] 執行完整 `make verify`，並確認精確提交的 GitHub Actions 結果。
 
+## Tianhang R2 rear diffuser height (2026-12-10)
+
+- [x] Compare straight-on and rear three-quarter photos and raise the trailing diffuser floor from Y 0.14 to 0.249 in model space. Both authored LOD tests failed on the old height and pass with the raised floor.
+- [x] Add the cosmetic hinged gate and extend the four graphite nozzle lips by 0.032 model units. Update the jet origins with the geometry. Both editable Blender files clear the fixed rear hardware over all 76 frames and expose all four mouths at frame 39.
+- [x] Verify Low speed-triggered opening and closing in Chrome Free Drive, and High Inspect Boost/NITRO plus full decay. Lower VFX stays at zero draws during ordinary high-speed driving and uses one instanced draw during Boost/NITRO.
+- [ ] Confirm the hosted quality gate and review the final gate timing and jet look.
+
 ## Player car asset folders (2026-12-10)
 
 - [x] Group Stratosway R2 and Vantaire GT under `cars/<model-id>/` in both Blender sources and shipped models. Preserve model IDs, document the paths and update build tools and consumers. The path regression failed against the old manifest and passed after the move. All 18 relocated GLBs, Blender files and PNGs are byte-identical.
 - [x] Pass the 99 focused Node tests, the 53 manifest and traffic tests, the four GLB integrity checks and the production build. Open all five moved Blender files and inspect a real Chrome race frame with the Vantaire GT.
 - [x] Resolve all four dressed-vehicle collision fixtures through the model manifest. The full unit suite exposed the stale paths, and the four cases pass after updating them.
 - [ ] Finish the full local verification, including reruns of the Alpine and Coastal Chrome cases that timed out while Vite reloaded, and confirm hosted CI.
+- [x] Integrate the R2 diffuser and rim branch with the new paths. The wheel-liner test fixture path failed before correction. The merged tree passed 98 focused Node tests, all four shipped GLB checks and the exterior overlay export. Both Roadster GLBs and both Blender review files match the feature's originals byte for byte.
 
 ## Tianhang R2 and Vantaire GT door verification (2026-12-10)
 
@@ -24,6 +32,13 @@
 - [x] Verify the rebased Taipei scenery check counts streamed chunks separately from the persistent river mesh. Reproduced the original assertion on the untouched remote parent and preserved the 16-chunk ceiling.
 - [x] Round the R2 tire shoulders and deepen the machined wheel dish in both Blender reviews, the procedural car and both shipping GLBs. The shoulder regression failed on the old geometry and all 109 focused tests pass with the shared profile. Both shipping LODs pass the asset gate and retain 56 draws. The Blender side and three-quarter comparison uses matched lighting and framing.
 - [ ] Confirm the hosted quality gate. The full local browser run returned 2,049 passes, 112 skips and 10 failures. World Tour returned 73 passes and 25 failures. The Taipei shader warm-up and Coast ring audit failures also reproduced before the vehicle changes. Physical phone testing and visual sign-off on the reference match remain open.
+
+## Tianhang R2 body and wheel review (2026-12-10)
+
+- [x] Compare the front and rear wheel arches with the prototype photos. The Blender baseline showed an exposed liner and broken highlight over the paint. The geometry check failed on the baseline, then passed with the liner inset, rear shoulder eased and painted flank normals sampled from the uncut loft.
+- [x] Verify narrower body and glass seams, curved graphite spokes, silver rim bevels, a recessed center cap, the crowned canopy and the thin nose lights. The targeted regressions failed on the prior geometry or contrast and now pass. Both GLBs pass the asset budget and retain 56 draws.
+- [x] Capture both cars with their doors closed and open in Chrome Side and Top views. Verify the 390 px controls, one Low GLB download per car through the first Coast countdown or Free Drive frame, and the R2 rear at idle, Boost, NITRO and full decay. VFX Off and reduced motion suppress the lower jets.
+- [ ] Confirm the hosted quality gate and review the finished Blender surfaces against the prototype by eye.
 
 # Project 3D agent tools (2026-12-08)
 

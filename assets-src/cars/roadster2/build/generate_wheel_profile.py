@@ -27,21 +27,32 @@ def surface(profile, segments):
 
 def blades():
     vertices, faces, colors = [], [], []
-    # Hub -> rim. Offset progressively backwards so the blade gains a clear sweep.
+    # Narrow machined outside edges surround each broad graphite face.
     rows = [
-        (.058, .060, -.30, .00, .34, .104, .117, .104),
-        (.146, .149, -.34, -.08, .20, .109, .131, .111),
-        (.244, .248, -.32, -.116, .12, .127, .151, .129),
-        (.352, .339, -.31, -.139, .025, .166, .169, .166),
+        (.058, -.47, .19, .084),
+        (.146, -.46, .10, .096),
+        (.244, -.35, .11, .120),
+        (.352, -.13, .22, .166),
+    ]
+    facets = [
+        (1, 2, "#151619", "#222326"),
+        (0, 1, "#969a9f", "#292b2f"),
+        (2, 3, "#18191c", "#969a9f"),
     ]
     for spoke in range(6):
         a = .10 + spoke * math.tau / 6
-        for facet in range(2):
+        for left_index, right_index, left_color, right_color in facets:
             index = len(vertices)
-            for border_r, ridge_r, left, ridge, right, near, peak, far in rows:
-                cross = [(near, border_r, a+left), (peak, ridge_r, a+ridge), (far, border_r, a+right)]
-                vertices.extend(polar(*p) for p in cross[facet:facet+2])
-                colors.extend(('#242528', '#373a3d') if facet == 0 else ('#55585b', '#202124'))
+            for r, left, right, depth in rows:
+                inner = r - .010
+                cross = [
+                    (depth, r, a + left),
+                    (depth + .005, inner, a + left + .038),
+                    (depth + .005, inner, a + right - .038),
+                    (depth, r, a + right),
+                ]
+                vertices.extend(polar(*cross[i]) for i in (left_index, right_index))
+                colors.extend((left_color, right_color))
             for band in range(len(rows)-1):
                 a0 = index + 2*band
                 faces.extend(([a0, a0+2, a0+3], [a0,a0+3,a0+1]))
@@ -61,15 +72,15 @@ def tire_profile(outer):
 
 # The face climbs into a machined lip that folds back under the tire bead.
 inset = [
-    (.053, .077, "#33363a"), (.117, .080, "#85888b"),
-    (.201, .089, "#b6b8ba"), (.275, .109, "#bdc0c2"),
-    (.309, .129, "#c2c5c7"), (.331, .150, "#c6c9cb"),
+    (.053, .063, "#303236"), (.117, .069, "#73777c"),
+    (.201, .082, "#aeb3b8"), (.275, .104, "#c2c7cc"),
+    (.309, .123, "#c8ccd0"), (.331, .148, "#d0d4d8"),
     (.346, .171, "#d9dcdf"), (.354, .168, "#a7aaad"),
     (.357, .122, "#343639"),
 ]
 hub = [
-    (.001, .096, "#27292d"), (.042, .096, "#323437"),
-    (.054, .103, "#66696c"), (.064, .079, "#202124"),
+    (.001, .085, "#1a1b1e"), (.042, .085, "#202125"),
+    (.054, .092, "#53575c"), (.064, .068, "#18191b"),
 ]
 
 data = {

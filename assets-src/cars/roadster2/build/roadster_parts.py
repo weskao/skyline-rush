@@ -26,6 +26,7 @@ RAM_BASE_Y, RAM_BASE_Z = -0.08, 0.05
 RAM_TOP_Y, RAM_TOP_Z = -0.012, 0.26
 ARCH_R = .49                         # tyre .44 plus a 5 cm lip gap (photo 14)
 WELL_X = .80                         # wheel-well inner wall, inside the tyre inner face (.915)
+WELL_OUTER_X = 1.095
 CREASE = math.radians(27)            # body dihedrals leave 25-30 deg empty: every crease is over the 30 deg bake bevel, every flank fold under 25
 
 
@@ -67,10 +68,10 @@ def wheel_wells():
         s = -1 if x < 0 else 1
         rings = []
         for k in range(25):
-            a = math.radians(-60 + 300 * k / 24)   # from behind-low, over the top, to ahead-low
+            a = math.radians(-12 + 204 * k / 24)   # cover the arch above the tire
             dy, dz = math.sin(a), -math.cos(a)
             y, zz = WHEEL_Y + dy * ARCH_R, z + dz * ARCH_R
-            out = min(1.17, side_x(row_at(zz), y) - .012)   # stays inside the fender, which slopes in over the arch
+            out = min(WELL_OUTER_X, side_x(row_at(zz), y) - .028)   # stays inside the fender, which slopes in over the arch
             rings.append([(s * px, WHEEL_Y + dy * r, z + dz * r) for px, r in
                           ((WELL_X + .01, ARCH_R - .012), (out, ARCH_R - .012), (out, ARCH_R - .004), (WELL_X + .01, ARCH_R - .004))])
         parts.append(loft(rings, close=True))
@@ -182,9 +183,13 @@ def rear_parts():
     light = rear_light_bar()
     shelf = _xy_prism([(-.985, .727), (.985, .727), (.985, .712), (-.985, .712)], ZR - .06, ZR + .06)
     port_bar = _xy_prism([(-hx, y1), (hx, y1), (hx, .58), (-hx, .58)], zb, ZR + .03)
-    webs = [_yz_bar([(.58, zb), (.58, ZR + .03), (.30, ZR + .07), (.14, ZR + .07), (.14, zb)], x - .015, x + .015)
+    # The straight-on road photo shows short channels above a raised trailing floor.
+    floor_front, floor_rear, floor_skin = .235, .249, .02
+    webs = [_yz_bar([(.58, zb), (.58, ZR + .03), (.34, ZR + .07),
+                     (floor_rear, ZR + .07), (floor_front + .012, zb)], x - .015, x + .015)
             for x in (-hx + .015, -.43, 0, .43, hx - .015)]
-    floor = extrude([(-.95, .12, 2.0), (.95, .12, 2.0), (.95, .14, ZR + .07), (-.95, .14, ZR + .07)], (0, .02, 0))
+    floor = extrude([(-.95, floor_front, 2.0), (.95, floor_front, 2.0),
+                     (.95, floor_rear, ZR + .07), (-.95, floor_rear, ZR + .07)], (0, floor_skin, 0))
     back = _xy_prism([(-hx, y1), (hx, y1), (hx, y0), (-hx, y0)], zb - .01, zb + .004)
     cap = [(.86, .725), (.97, .862), (1.04, .86), (1.05, .65), (1.03, .40), (.95, .30), (.86, .30)]
     caps = merge(*[_xy_prism([(s * x, y) for x, y in (cap if s > 0 else cap[::-1])], ZR - .002, ZR + .004) for s in (-1, 1)])
@@ -205,17 +210,38 @@ def rear_parts():
     return paint, light, trim, carbon
 
 
+def add_diffuser_gate(collection, material, animate=False):
+    profile = _lower_outlet_profile()["gate"]
+    fit = profile["authored"]
+    polygon = [(x * fit["halfWidth"], y * fit["height"], 0) for x, y in profile["outline"]]
+    gate = part("diffuser_gate", collection, *extrude(polygon, (0, 0, profile["thickness"])), material)
+    gate.location = (0, -fit["z"], fit["y"])
+    for face in gate.data.polygons:
+        face.use_smooth = False
+    if animate:
+        for frame, angle in ((1, 0), (12, 0), (28, profile["angle"]),
+                             (51, profile["angle"]), (70, 0), (76, 0)):
+            gate.rotation_euler.x = angle
+            gate.keyframe_insert(data_path="rotation_euler", index=0, frame=frame, group="Rear diffuser gate")
+        gate.animation_data.action.name = "Rear diffuser gate | Closed - Open - Closed"
+    return gate
+
+
+def painted_body(collection, material):
+    body = part("body", collection, *body_verts(), material)
+    cut_arches(body, collection, material)
+    cut_tail_recess(body, collection, material)
+    body.data.set_sharp_from_angle(angle=CREASE)
+    return body
+
+
 def build_car(c, mats):
     """c: the collection that holds every shipping object. Returns the list of created objects."""
     tune_photo_lamp_materials(mats)
     P, G = mats["roadster_paint"], mats
     made = []
 
-    body = part("body", c, *body_verts(), P)
-    cut_arches(body, c, P)
-    cut_tail_recess(body, c, P)
-    body.data.set_sharp_from_angle(angle=CREASE)
-    made.append(body)
+    made.append(painted_body(c, P))
     glass, roof = canopy_verts()
     made.append(part("glass_canopy", c, *glass, G["roadster_glass"]))
     made.append(part("glass_surround", c, *surround_tubes(roof), G["roadster_trim"]))

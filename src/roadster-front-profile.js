@@ -18,17 +18,20 @@ function band(upper, lower, sweep = .016) {
   return g;
 }
 
-const upperLip = band([.797,.624,-2.515],[.797,.6185,-2.515]);
-const blade = band([.790,.6185,-2.512],[.790,.6115,-2.512]);
-const lowerLip = band([.797,.6115,-2.515],[.799,.603,-2.514]);
+const upperLip = band([.797,.62155,-2.519],[.797,.6175,-2.519]);
+const blade = mergeGeometries([
+  band([.791,.6246,-2.516],[.791,.6216,-2.516]),
+  band([.790,.6175,-2.512],[.790,.6115,-2.512]),
+]);
+const lowerLip = band([.797,.6115,-2.520],[.799,.603,-2.520]);
 const fascia = band([.799,.603,-2.514],[.783,.455,-2.517]);
 const intake = mergeGeometries([
   band([.783,.455,-2.517],[.768,.439,-2.489],.008),
   band([.768,.439,-2.489],[.782,.327,-2.489],.008),
 ]);
 const splitterNose = -2.56;
-const edge = band([.818,.329,splitterNose],[.818,.313,splitterNose]);
-const deck = band([.818,.329,-2.480],[.818,.329,splitterNose]);
+const edge = band([.857,.329,splitterNose],[.857,.314,splitterNose],.026);
+const deck = band([.816,.329,-2.440],[.857,.329,splitterNose],.026);
 const splitter = mergeGeometries([edge,deck]);
 
 const bladeMaterial = new THREE.MeshStandardMaterial({
