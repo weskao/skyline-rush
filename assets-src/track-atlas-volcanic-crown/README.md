@@ -68,7 +68,7 @@ blender -b assets-src/track-atlas-volcanic-crown/volcanic-crown-route-layout.ble
 
 ### Base slopes and lava ribbons
 
-`volcanic-crown-runtime-valley.blend` adds 88 editable underlying slopes
+`volcanic-crown-runtime-valley.blend` adds 86 editable underlying slopes
 and all 71 lava ribbons. Scenery already included in the complete gallery
 or basalt shoulder geometry is not duplicated. Bank and kerb decorations
 remain separate parts. Lava carries the race UVs with a static emissive

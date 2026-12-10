@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { VOLCANIC_ID, VOLCANIC_TRACK, volcanicFrame } from './courses/volcanic-crown-race.ts';
 import { VOLCANIC_CROWN_RUNTIME as runtime, PLAYABLE_COURSE_GRAPH as graph } from './courses/volcanic-crown-runtime-adapter.ts';
@@ -61,6 +62,20 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
     const count = Math.ceil(length / VOLCANIC_CHUNK_METERS);
     for (let i = 0; i < count; i++) {
       const chunk = createVolcanicCrownChunk(edgeId, i, 'medium');
+      if (edgeId === 'ground-2' && i === count-1 && chunk.group.getObjectByName('volcanic-gallery-steam')) {
+        // The exit vents can enter the camera before the old heat card would:
+        // pack both already world-positioned banks to free the draw they reuse.
+        const left = chunk.group.getObjectByName('left-terrain');
+        const right = chunk.group.getObjectByName('right-terrain');
+        if (left instanceof THREE.Mesh && right instanceof THREE.Mesh && left.material === right.material) {
+          const packed = mergeGeometries([left.geometry, right.geometry]);
+          if (packed) {
+            left.geometry.dispose(); right.geometry.dispose();
+            left.geometry = packed;
+            right.removeFromParent();
+          }
+        }
+      }
       const lava = chunk.group.getObjectByName('lava-reflection-light');
       if (lava instanceof THREE.PointLight) {
         lavaSources.push({ distance: offset + Math.min(length, (i + .5) * VOLCANIC_CHUNK_METERS),

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { sampleVolcanicRoute } from './volcanic-crown.ts';
+import { sampleVolcanicRoute, volcanicEdgeLength } from './volcanic-crown.ts';
 
-const FROM = 960, TO = 1680, BAY = 30;
+const FROM = 960, EXIT = 1680, BAY = 30;
 const ground = new THREE.Color('#1b1b20'), basalt = new THREE.Color('#242027'), weathered = new THREE.Color('#362b2b');
 const iron = new THREE.Color('#524849'), socket = new THREE.Color('#72605a');
 
@@ -15,7 +15,7 @@ function galleryPoint(edgeId: string, s: number, lateral: number, height: number
 }
 
 export function hasVolcanicGallery(edgeId: string, from: number, to: number): boolean {
-  return edgeId === 'ground-2' && from >= FROM && to <= TO;
+  return edgeId === 'ground-2' && from >= FROM && to <= volcanicEdgeLength(edgeId);
 }
 
 /** One shoulder batch, including the original rendered slope. Nothing spans the driving
@@ -51,21 +51,26 @@ export function dressVolcanicGallery(
   };
 
   append(shoulder, ground, false);
+  const exiting = from >= EXIT;
+  const topAt = (s: number) => exiting ? 12 - 5 * THREE.MathUtils.smoothstep(s, to - 85, to) : 12;
   for (let s = from; s < to; s += BAY) {
-    const rib = s + BAY / 2;
-    fit(box, at(rib, 8.3, -5.1), at(rib, 5.2, 13), 3.4, 3,
+    const end = exiting ? Math.min(s + BAY, to) : s + BAY;
+    const rib = (s + end) / 2;
+    fit(box, at(rib, 8.3, -5.1), at(rib, 5.2, topAt(rib) + 1), 3.4, 3,
       Math.round(rib / BAY) % 2 ? weathered : basalt);
-    fit(box, at(s, 7, 12), at(s + BAY + .06, 7, 12), 4, 4, weathered);
+    fit(box, at(s, 7, topAt(s)), at(exiting ? end : end + .06, 7, topAt(end)), 4, 4, weathered);
     if (side < 0) {
       // An open, broken basalt eave sits on the original exterior rock ribs.
       // It stops beyond the road edge rather than roofing the player's flight column.
-      fit(box, at(rib, 10.8, 12.3), at(rib, 1.6, 14.35), 1.65, 2.25, basalt);
-      const step = Math.round(rib / BAY) % 3;
-      fit(box, at(rib - 8 - step, 2.35, 14.38), at(rib + 8 + step, 2.35, 14.42),
-        2.08, 1.16, step === 1 ? basalt : weathered);
+      if (!exiting || rib < to - 85) {
+        fit(box, at(rib, 10.8, 12.3), at(rib, 1.6, 14.35), 1.65, 2.25, basalt);
+        const step = Math.round(rib / BAY) % 3;
+        fit(box, at(rib - 8 - step, 2.35, 14.38), at(rib + 8 + step, 2.35, 14.42),
+          2.08, 1.16, step === 1 ? basalt : weathered);
+      }
       // A single tube runs through each bay. The sleeve stays open at both
       // ends around the tube; no hidden end disks or duplicate barrel segments.
-      fit(duct, at(s - .04, 5, 8), at(s + BAY + .04, 5, 8), 1.24, 1.24, iron);
+      fit(duct, at(s - .04, 5, 8), at(exiting ? end : end + .04, 5, 8), 1.24, 1.24, iron);
       fit(duct, at(rib - .32, 5, 8), at(rib + .32, 5, 8), 1.60, 1.60, socket);
       fit(box, at(rib, 7, 6.7), at(rib, 5, 7.7), 1.3, .67, iron);
     }
