@@ -1,6 +1,7 @@
 import { Color, Vector2, Vector4, type MeshStandardMaterial } from 'three';
 import type { VfxQuality } from './vfx-settings.ts';
 import { ROAD_UV_METRES, ROAD_UV_PERIOD } from './geometry.ts';
+import { CLASSIC_BEACON_SPACING_M } from './classic-gap-furniture.ts';
 import { RACE_TRACKS } from './race-tracks.ts';
 
 type Profile = readonly [tint: string, grain: number, edge: number, seam: number, damp: number, paint?: number, tireWear?: number];
@@ -60,6 +61,7 @@ diffuseColor.rgb *= 1. + atlasRoadStyle.x*(atlasFine*.78+atlasCoarse*.45) - atla
 diffuseColor.rgb = mix(diffuseColor.rgb,atlasGroundTint,atlasShoulder);
 float atlasBlackIce = 0.;
 float atlasIceScratch = 0.;
+float atlasRoadAmber = 0.;
 if (atlasRoadIceOrigin.y > .5) {
   // This branch is uniform across the road; take derivatives before the sector mask.
   float iceScratchCell = atlasUV.x*76.;
@@ -85,6 +87,15 @@ if (atlasRoadIceOrigin.y > .5) {
   diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.014,.025,.036),atlasBlackIce*(.64+glazeGrain));
   diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.17,.255,.32),atlasIceScratch*.28);
   diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.43,.62,.71),atlasBlackIce*frostRim*.36);
+  // Existing reflector posts alternate sides every bay. Keep short ice glints off the center lanes.
+  float atlasReflectorBay = floor(station / ${CLASSIC_BEACON_SPACING_M.toFixed(1)} + .5);
+  float reflectorSide = 2.*mod(atlasReflectorBay, 2.)-1.;
+  float reflectorAlong = station-atlasReflectorBay*${CLASSIC_BEACON_SPACING_M.toFixed(1)};
+  float reflectorRim = smoothstep(.79,.986,.5+reflectorSide*(atlasUV.x-.5));
+  float reflectorBlur = min(fwidth(station),2.4);
+  float reflectorStreak = (1.-smoothstep(1.0,6.2+reflectorBlur,abs(reflectorAlong+1.35)))
+    * (1.-smoothstep(.55,1.8,reflectorBlur));
+  atlasRoadAmber = reflectorStreak*reflectorRim*(.09+.43*atlasBlackIce)*(.88+.24*atlasFine);
 }
 if (atlasOrbitalSheen > 0.) {
   // Static spill from the orbital shoulder emitters. On the World Tour
@@ -168,7 +179,7 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
   live.set(material,state);
   const hook = state;
   const key = hook.key.call(material);
-  material.customProgramCacheKey = () => key + '|atlas-asphalt-v7';
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v8';
   material.onBeforeCompile = function(shader,renderer) {
     hook.original.call(this,shader,renderer);
     shader.uniforms.atlasGroundTint = hook.pigment;
@@ -181,6 +192,7 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
     shader.uniforms.atlasRoadIceRanges = { value: auroraIceRanges };
     shader.vertexShader = 'varying vec2 vAtlasRoadUV;\n' + shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvAtlasRoadUV = uv;');
     shader.fragmentShader = roadNoise + shader.fragmentShader.replace('#include <color_fragment>',roadColor)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(.24,.102,.024)*atlasRoadAmber;')
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
         roughnessFactor=clamp(roughnessFactor-atlasRoadStyle.w*atlasEdge,0.0,1.0);
         roughnessFactor = mix(roughnessFactor,.20,atlasBlackIce*.91);

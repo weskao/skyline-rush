@@ -135,3 +135,26 @@ test('Aurora ice has static, distance-filtered longitudinal scratches inside its
  assert.equal(mat.transparent,false);
  mat.dispose();
 });
+
+test('Aurora asphalt shows short alternating amber glints aligned with world-space roadside reflectors',()=>{
+ const mat=new MeshStandardMaterial();
+ try{
+  const s=shader();
+  s.fragmentShader+='\n#include <emissivemap_fragment>';
+  setAtlasRoadSurface(mat,'aurora','high',-1,1499);
+  mat.onBeforeCompile(s,undefined);
+  const origin=s.uniforms.atlasRoadIceOrigin.value,key=mat.customProgramCacheKey();
+  assert.match(s.fragmentShader,/atlasReflectorBay\s*=\s*floor\(station\s*\/\s*60\.0{1,2}\s*\+\s*\.5\)/);
+  assert.match(s.fragmentShader,/mod\(atlasReflectorBay,\s*2\.\)/);
+  assert.match(s.fragmentShader,/totalEmissiveRadiance[^;]*atlasRoadAmber/);
+  assert.match(s.fragmentShader,/atlasRoadAmber\s*=[^;]*atlasBlackIce/);
+  assert.equal(setAtlasRoadSurface(mat,'aurora','high',-1,1550),false);
+  assert.equal(mat.customProgramCacheKey(),key);
+  assert.deepEqual(origin.toArray(),[1536,1],'absolute placement survives the 1536 m rebase');
+  setAtlasRoadSurface(mat,'aurora','high',-1,NaN);
+  assert.equal(origin.y,0,'manually selected weather keeps the original surface');
+  setAtlasRoadSurface(mat,'aurora','low',-1,1550);
+  assert.equal(mat.map,null);
+  assert.equal(mat.transparent,false);
+ }finally{mat.dispose();}
+});

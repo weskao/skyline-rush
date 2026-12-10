@@ -5,6 +5,7 @@ import { CANYON_BRIDGE_SPAN_METRES } from './canyon-bridge-scenery.ts';
 type GapRange = { readonly type: string; readonly from: number; readonly to: number };
 type Point = (station:number,lateral:number,height:number,origin:number) => [number,number,number];
 type Put = (mesh: InstancedMesh,index:number,x:number,y:number,z:number,width:number,height:number,depth:number,yaw:number)=>void;
+export const CLASSIC_BEACON_SPACING_M = 60;
 const CULLED: [number,number,number]=[0,-1000,0];
 const overlapsGap=(sections: readonly GapRange[],s:number,reach:number)=>{
   for(const section of sections){
@@ -25,8 +26,8 @@ export function updateClassicRoadFurniture(pillars:InstancedMesh,poles:Instanced
   if(!showLamps)return;
   const snowDelineators=id==='aurora' && referenceDelineators;
   for(let i=0;i<24;i++){
-    const d=Math.floor(distance/60)*60+(i-1)*60;
-    const side=d/60%2?1:-1, yaw=-(heading?.(d)??0);
+    const bay=Math.floor(distance/CLASSIC_BEACON_SPACING_M)+i-1, d=bay*CLASSIC_BEACON_SPACING_M;
+    const side=bay%2?1:-1, yaw=-(heading?.(d)??0);
     const hidden=overlapsGap(sections,d,.25);
     if(snowDelineators){
       const lateral=side*12.7;
