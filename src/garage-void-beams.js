@@ -38,23 +38,29 @@ export function createVoidPulseBeams(car, rearPorts) {
   mesh.name = 'Void pulse beams';
   mesh.frustumCulled = false;
   const obj = new THREE.Object3D(), axis = new THREE.Vector3(0, 1, 0), direction = new THREE.Vector3();
-  rearPorts.forEach((port, index) => {
-    direction.fromArray(port.direction);
-    direction.x += port.position[0] * .16;
-    direction.normalize();
-    obj.position.fromArray(port.position).addScaledVector(direction, 2.05);
-    obj.quaternion.setFromUnitVectors(axis, direction);
-    obj.scale.set(1, 4.1, 1);
-    obj.updateMatrix();
-    mesh.setMatrixAt(index, obj.matrix);
-  });
-  mesh.instanceMatrix.needsUpdate = true;
+  function setPorts(ports) { // event-driven (rear-ports.ts): the shown car's nozzles, up to the instances built here
+    mesh.count = Math.min(ports.length, rearPorts.length);
+    for (let index = 0; index < mesh.count; index++) {
+      const port = ports[index];
+      direction.fromArray(port.direction);
+      direction.x += port.position[0] * .16;
+      direction.normalize();
+      obj.position.fromArray(port.position).addScaledVector(direction, 2.05);
+      obj.quaternion.setFromUnitVectors(axis, direction);
+      obj.scale.set(1, 4.1, 1);
+      obj.updateMatrix();
+      mesh.setMatrixAt(index, obj.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+  setPorts(rearPorts);
   mesh.visible = false;
   car.add(mesh);
   let selected = false, phase = 0, last = Infinity;
   const u = material.uniforms;
   return {
     mesh,
+    setPorts,
     setSelected(next) { selected = next; if (!next) mesh.visible = false; },
     update(time, power, quality, enabled, speed = 0) {
       mesh.visible = selected && enabled && power > 0.005;
