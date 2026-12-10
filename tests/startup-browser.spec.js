@@ -512,3 +512,82 @@ test('slow startup fills continuously, the Enter hover changes appearance, and d
   expect(edges.settings).toBeGreaterThanOrEqual(edges.viewport);
   await expect(page.locator('#start-button')).toBeFocused();
 });
+
+test('startup wordmark is prominent on desktop and centered in portrait', async ({ page }) => {
+  await page.goto('/');
+  const heading = page.locator('#startup').getByRole('heading', { name: 'Skyline Rush', exact: true });
+  const art = heading.locator('.startup-wordmark-art');
+  await expect(art).toBeVisible();
+  // Inspect the decoded pixels, not just the img rectangle: a centered box can
+  // still contain a visibly offset word. Ignore the dark shadow and accent rules.
+  const lineCenters = await art.evaluate(async img => {
+    await img.decode();
+    const { naturalWidth: width, naturalHeight: height } = img;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const pixels = ctx.getImageData(0, 0, width, height).data;
+    return [[7, 29], [39, 62]].map(([top, bottom]) => {
+      let left = width;
+      let right = -1;
+      for (let y = top; y < bottom; y++) {
+        for (let x = 0; x < width; x++) {
+          const i = (y * width + x) * 4;
+          if (pixels[i + 3] > 128 && pixels[i] > 90) {
+            left = Math.min(left, x);
+            right = Math.max(right, x);
+          }
+        }
+      }
+      return { span: right - left, offset: (left + right + 1 - width) / 2 };
+    });
+  });
+  for (const { span, offset } of lineCenters) {
+    expect(span).toBeGreaterThan(100);
+    expect(Math.abs(offset), 'glyphs centered inside each SVG line').toBeLessThanOrEqual(3);
+  }
+
+  const center = rect => rect.x + rect.width / 2;
+  for (const [width, height] of [[1440, 900], [1920, 1080], [390, 844], [320, 480], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    const [logo, tagline, dock] = await Promise.all([
+      art.boundingBox(), page.locator('#startup-tagline').boundingBox(),
+      page.locator('.startup-dock').boundingBox(),
+    ]);
+    if (width > 1000) expect(logo.width, 'larger desktop lockup').toBeGreaterThanOrEqual(width === 1440 ? 380 : 470);
+    if (width < height) {
+      expect(Math.abs(center(logo) - width / 2)).toBeLessThanOrEqual(1);
+      expect(Math.abs(center(tagline) - width / 2)).toBeLessThanOrEqual(1);
+    }
+    if (width === 844) expect(logo.width, 'short landscape stays compact').toBeLessThanOrEqual(53 * height / 100 + 1);
+    expect(logo.x).toBeGreaterThanOrEqual(0);
+    expect(logo.x + logo.width).toBeLessThanOrEqual(width);
+    expect(logo.y + logo.height).toBeLessThan(tagline.y);
+    expect(tagline.y + tagline.height).toBeLessThan(dock.y);
+  }
+});
+
+for (const [locale, label] of [['en', 'Beyond the road'], ['zh-TW', '駛出公路，飛向天際']]) {
+  test(`startup tagline in ${locale} centers its visible text under the wordmark`, async ({ page }) => {
+    await page.addInitScript(value => localStorage.setItem('skyline-rush-locale', value), locale);
+    await page.goto('/');
+    const tagline = page.locator('#startup-tagline');
+    await expect(tagline).toHaveText(label);
+    await expect(page.locator('.startup-wordmark-art')).toBeVisible();
+    for (const [width, height] of [[1440, 900], [390, 844], [320, 480], [844, 390]]) {
+      await page.setViewportSize({ width, height });
+      const alignment = await tagline.evaluate(node => {
+        const art = document.querySelector('.startup-wordmark-art').getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const text = range.getBoundingClientRect();
+        return { delta: text.left + text.width / 2 - art.left - art.width / 2, gap: text.top - art.bottom, lines: range.getClientRects().length };
+      });
+      expect(Math.abs(alignment.delta), `text center at ${width}×${height}`).toBeLessThanOrEqual(2);
+      expect(alignment.gap).toBeGreaterThan(0);
+      expect(alignment.lines).toBe(1);
+    }
+  });
+}

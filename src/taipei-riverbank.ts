@@ -102,13 +102,16 @@ export function createTaipeiRiverbank(parent:THREE.Group) {
     return object;
   }
   return {
-    shaderSample() {
-      // Warm the real river material without allocating the streamed quay.
-      const geometry=new THREE.PlaneGeometry(1,1);
-      const components=geometry.getAttribute('position').count*3;
-      geometry.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(components).fill(1),3));
-      geometry.setAttribute('riverCode',new THREE.Float32BufferAttribute(new Float32Array(components),3));
+    // The actual river buffers stay lazy. One triangle with the same attributes
+    // and exact material gives Taipei's hidden shader rack the real variant.
+    shaderSample():THREE.Mesh {
+      const geometry=new THREE.BufferGeometry();
+      geometry.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,1,0,0,0,1,0],3));
+      geometry.setAttribute('color',new THREE.Float32BufferAttribute([1,1,1,1,1,1,1,1,1],3));
+      geometry.setAttribute('riverCode',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1],3));
+      geometry.computeVertexNormals();
       const sample=new THREE.Mesh(geometry,material??=makeMaterial());
+      sample.name='Taipei river shader sample';
       sample.userData.ownGeometry=true;
       return sample;
     },
@@ -129,8 +132,7 @@ export function createTaipeiRiverbank(parent:THREE.Group) {
       mesh?.removeFromParent();
       mesh?.geometry.dispose();
       material?.dispose();
-      mesh=undefined;
-      material=undefined;
+      mesh=material=undefined;
     },
   };
 }

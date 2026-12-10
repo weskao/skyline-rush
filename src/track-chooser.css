@@ -418,7 +418,8 @@ body[data-fold-axis] #track-chooser .track-select {
 .track-chooser .track-pack-action[data-pack-state="update"]::before,
 .track-chooser .track-pack-action[data-pack-state="error"]::before { background-position: 0% 100%; }
 .track-chooser .track-pack-action[data-pack-state="ready"]::before { display: none; }
-/* Keep the original 40px WebP visible; overlay only a progress ring outside it.
+/* Checking or online-only: the same download art, dimmed and inert, so the card keeps its corner icon. */
+.track-chooser .track-pack-action:is([data-pack-state="checking"], [data-pack-state="unavailable"])::before { opacity: .5; filter: grayscale(.7); }/* Keep the original 40px WebP visible; overlay only a progress ring outside it.
    The transparent 44px parent remains the keyboard/touch target. */
 .track-chooser .track-pack-action > svg { display: none; }
 .track-chooser .track-select .track-pack-action[data-pack-state="downloading"] {

@@ -117,7 +117,7 @@ export function publishRacePhase(phase: string): void {
   document.body.dataset.phase = phase;
 }
 
-export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: () => string, onStage: (id: string | null) => void = () => {}, downloadSelected: (id: string) => Promise<boolean> | null = () => null, paintSelection = () => {}) {
+export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: () => string, onStage: (id: string | null) => void = () => {}, downloadSelected: (id: string) => Promise<boolean> | null = () => null, paintSelection = () => {}, coverTrack: (id: string) => void = () => {}) {
   const opener = trackOpener();
   const dialog = chooser();
   const list = dialog.querySelector<HTMLElement>('.track-select')!;
@@ -246,6 +246,9 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     lockSelection(false);
     const enabled = cards.filter(card => !card.disabled);
     stage(enabled.find(card => trackId(card) === getTrack()) ?? enabled[0], true);
+    // Set the poster composition while the dialog is hidden, so opening starts
+    // at the final width/crop without replaying selection or scroll motion.
+    if (pending) trackFocus.expand(pending, true);
     opener.focus({ preventScroll: true });
     navigation.open();
     previews.start();
@@ -322,6 +325,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
       } else delete confirm.dataset.confirmPending;
     }
     trackToApply = id;
+    coverTrack(id);
     leaveChooser();
   });
   return { disconnectPreviews: stopGalleryWatches };
