@@ -2,6 +2,8 @@
 
 from math import cos, pi, sin
 
+from shopfront_bakery import bakery_upper, landing_lanterns
+from shopfront_bookshop import bookshop_upper
 from shopfront_cafe_grocer import ARCH_SILL, BRIGHT, GROCER_FLOOR, grocer_front, grocer_upper, kissaten_front
 from shopfront_fixtures import cladding, downpipe, gooseneck, joints, open_slab
 from shopfront_traditional import bakery_display, bakery_landings, bookshop_front, produce, traditional_awning
@@ -29,7 +31,7 @@ MODELS = {
     "kissaten": (6.10, 6.35, "744237", "392b24", "珈琲"),
     "greengrocer": (7.40, 6.05, "524034", "346258", "八百屋"),
     "bookshop": (5.90, 5.05, "756e64", "75443a", "古本"),
-    "bakery": (5.35, 7.36, "727681", "79423b", "パン"),
+    "bakery": (5.35, 7.45, "727681", "79423b", "パン"),
 }
 
 # Flush-clad walls (front and sides): seam colour, seam width, High pitch (across, up) on the front and on the
@@ -92,7 +94,8 @@ def face(piece, x, y, z, width, height, color, light=0):
 
 def cabinet(piece, x, y, width, height, medium, *, cooler=False, books=False, contents=None):
     frame = METAL if cooler else WOOD
-    contents = contents or ("8ba59e", "a15441", "6e8453", "caac78", "84696a", "dfc18e")
+    contents = contents or (("a9c7bb", "cf6e52", "8fa96c", "eccb8e", "b08d8e", "f7dca5") if books
+                            else ("8ba59e", "a15441", "6e8453", "caac78", "84696a", "dfc18e"))
     if medium:
         face(piece, x, y + .159, .17 + height / 2, width, height, frame)
     else:
@@ -299,7 +302,7 @@ def side_wall(piece, side, width, h, wall, recessed, medium, kind=None, *, clad=
 
 def utilities(piece, width, h, wall, kind, medium, recessed):
     x = width / 2 - .15
-    pipe = kind != "greengrocer"  # the greengrocer has its own downpipes at both corners
+    pipe = kind not in {"greengrocer", "bookshop"}  # these two have their own downpipes at both corners
     if pipe:
         piece.cylinder(x, FACADE - .14, .18, .070, h - .06, METAL, sides=6)
     rear = 2.58
@@ -326,7 +329,7 @@ def utilities(piece, width, h, wall, kind, medium, recessed):
     for side in () if kind in CLAD else (-1, 1):
         sx = side * (width / 2 + .002)
         seam = "727e8e" if kind == "pharmacy" else "413b3b"
-        rows = 14 if kind == "pharmacy" else 4
+        rows = 14 if kind == "pharmacy" else 0 if kind in {"bookshop", "bakery"} else 4
         for row in range(rows):
             z = .44 + (row + 1) * (h - .77) / rows
             for a, b in ((-2.36, -.12), (.97, 2.52)) if 3.87 < z < 4.57 else ((-2.36, 2.52),):
@@ -390,7 +393,7 @@ def guard(piece, x, y, z, width, medium):
             piece.box((x + dx, y, z + .32), (.035, .042, .67), METAL, caps=False)
 
 
-def stair(piece, edge, medium):
+def stair(piece, edge, medium, roof):
     outer, inner = edge + 1.19, edge + .14
     for level in range(2):
         y0, y1, z0 = (-2.11, 1.71, .18) if level == 0 else (1.71, -2.11, 3.03)
@@ -422,13 +425,13 @@ def stair(piece, edge, medium):
         piece.box(((edge + outer) / 2, far_end, end + .66), (outer - edge, .06, .065), METAL)
         if not medium:
             piece.box(((edge + outer) / 2, far_end, end + .34), (.043, .043, .68), METAL, caps=False)
+        door = min(1.82, roof - .1 - end)
         if medium:
             side_panel(piece, 1, outer, landing, end / 2, .11, end, METAL)
-            side_panel(piece, 1, edge + .022, landing, end + .93, .51, 1.82, FRAME)
+            side_panel(piece, 1, edge + .022, landing, end + .02 + door / 2, .51, door, FRAME)
         else:
             piece.box((outer, landing, end / 2), (.093, .093, end), METAL)
-            piece.box((edge - .022, landing, end + .93), (.09, .51, 1.82), FRAME)
-        side_panel(piece, 1, edge + .041, landing, end + 1.83, .18, .11, WARM, 1)
+            piece.box((edge - .022, landing, end + .02 + door / 2), (.09, .51, door), FRAME)
 
 
 def frontage(piece, kind, width, color, medium):
@@ -446,14 +449,18 @@ def frontage(piece, kind, width, color, medium):
     opening(piece, 0, front + (.18 if kind == "kissaten" else 0), .18, width * .49, 2.48,
             medium, timber=timber, door=timber and kind != "greengrocer")
     piece.box((0, front, 2.14), (width - .47, .16, .071), trim)
-    # The konbini interior is cool white, the pharmacy warm white, the cafe and grocer use the brighter palette.
-    ceiling = {"konbini": "eef6ff"}.get(kind, BRIGHT["ceiling"] if kind in CAFE_GROCER else WARM if timber else "fff0cb")
+    # The konbini interior is cool white, the pharmacy warm white, the cafe and grocer use the brighter palette,
+    # the bookshop and bakery their own warm strips.
+    concrete = kind in {"bookshop", "bakery"}
+    ceiling = {"konbini": "eef6ff"}.get(
+        kind, BRIGHT["ceiling"] if kind in CAFE_GROCER else "f8cb8a" if concrete else WARM if timber else "fff0cb")
     for x in (-width * .29, 0, width * .29):
         piece.box((x, -1.74, 2.565), (.70, .38, .043), ceiling, 1)
         if not medium:
-            piece.box((x, -.83, 2.565), (.60, .25, .043), ceiling if kind == "konbini" or kind in CAFE_GROCER else WARM, 1)
+            own = kind == "konbini" or kind in CAFE_GROCER or concrete
+            piece.box((x, -.83, 2.565), (.60, .25, .043), ceiling if own else WARM, 1)
     back = {"konbini": "e4eef4", "pharmacy": "f3e2c8"}.get(
-        kind, BRIGHT["back"] if kind in CAFE_GROCER else "a6754a" if timber else "c09b76")
+        kind, BRIGHT["back"] if kind in CAFE_GROCER else "c99058" if concrete else "a6754a" if timber else "c09b76")
     face(piece, 0, -.12, 1.39, width - .39, 2.42, back, 1)
     goods = BRIGHT_GOODS if modern else None
     if modern:
@@ -560,7 +567,7 @@ def upper_facade(piece, kind, width, h, wall, medium):
         opening(piece, 0, FACADE - .08, low, x1 - x0, high, medium, tint=BRIGHT["window"], timber=True)
         return
     left, right = -width / 2, width / 2
-    rows = (3.57, 5.84) if kind in {"konbini", "bakery"} else (4.39,) if kind == "pharmacy" else (3.53,)
+    rows = (3.57, 5.84) if kind == "konbini" else (4.39,) if kind == "pharmacy" else (3.53,)
     sill = 2.59
     grid = None
     if kind in CLAD:
@@ -588,7 +595,7 @@ def upper_facade(piece, kind, width, h, wall, medium):
             tint = "f2c792" if kind in {"konbini", "pharmacy"} else WARM
             opening(piece, center, FACADE - .13, z, width * .69, z + 1.31, medium, tint=tint,
                     timber=kind == "greengrocer", furnished=kind in {"konbini", "pharmacy"})
-        if kind in {"greengrocer", "bakery"}:
+        if kind == "greengrocer":
             piece.box((0, -2.64, z - .09), (width * .74, .54, .16), wall)
             guard(piece, 0, -2.88, z, width * .74, medium)
     facade_panel(piece, left, right, sill, h, wall, kind, medium, grid)
@@ -596,52 +603,60 @@ def upper_facade(piece, kind, width, h, wall, medium):
 
 def build_detail(piece, kind, medium, letter):
     width, h, wall, color, text = MODELS[kind]
-    pitched = kind in {"kissaten", "greengrocer", "bookshop"}
+    pitched = kind in {"kissaten", "greengrocer"}
+    concrete = kind in {"bookshop", "bakery"}
+    top = h + .30 if kind == "bookshop" else h  # the bookshop's side and rear walls rise into parapets
     recessed = kind in {"konbini", "pharmacy", "kissaten"}
     stair_reach = 1.27 if kind == "bakery" else 0
     plinth_extension = .32 if kind == "konbini" else 0
     piece.box((stair_reach / 2, -.02 - plinth_extension / 2, .084),
               (width + .32 + stair_reach, 5.67 + plinth_extension, .168), FLOOR)
     for side in (-1, 1):
-        side_wall(piece, side, width, h, wall, recessed, medium, kind, clad=kind in CAFE_GROCER)
+        if not (kind == "bakery" and side == -1):  # bakery_upper builds the wall round the corner
+            side_wall(piece, side, width, top, wall, recessed, medium, kind, clad=kind in CAFE_GROCER)
         if kind in CLAD:
             # Clad shops: the pier stops under the front slab and as deep as it, so no face lies on the cladding.
             piece.box((side * (width / 2 - .215), FACADE + .09, 1.375), (.43, .18, 2.43), wall)
         elif kind != "kissaten":  # the kissaten's tiled piers are part of kissaten_front
             piece.box((side * (width / 2 - .215), FACADE + .10, 1.43), (.43, .2, 2.54), wall)
-    piece.box((0, 2.49, (h + .17) / 2), (width - .43, .18, h - .17), wall)
+    piece.box((0, 2.49, (top + .17) / 2), (width - .43, .18, top - .17), wall)
     if kind in CLAD:
         piece.box((0, .19, 2.69), (width - .43, 4.74, .19), "8f8070")
     elif kind == "kissaten":  # starts behind the facade slab, off the tiled wall plane
         piece.box((0, .20, 2.69), (width - .43, 4.72, .19), "8f8070")
     else:
         piece.box((0, .10, 2.69), (width - .43, 4.92, .19), "8f8070")
-    upper_facade(piece, kind, width, h, wall, medium)
-    roof(piece, width, h, pitched, medium)
+    if kind == "bookshop":
+        bookshop_upper(piece, width, h, medium, letter, opening)
+    elif kind == "bakery":
+        bakery_upper(piece, width, h, wall, medium, letter)
+    else:
+        upper_facade(piece, kind, width, h, wall, medium)
+        roof(piece, width, h, pitched, medium)
     if not medium and pitched:
         piece.box((0, -2.58, h - .025), (width + .30, .10, .10), METAL)
-    if kind in {"bakery", "pharmacy"}:
+    if kind == "pharmacy":
         guard(piece, 0, -2.25, h + .21, width - .2, medium)
     utilities(piece, width, h, wall, kind, medium, recessed)
     frontage(piece, kind, width, color, medium)
     modern_and_cafe_details(piece, kind, width, medium, letter)
     sign_z = 3.00
-    if kind in {"greengrocer", "bookshop", "bakery"}:
-        traditional_awning(piece, kind, width + .15, color, medium, letter)
-        if kind == "greengrocer":
-            grocer_front(piece, width, h, letter, medium)
+    if kind == "greengrocer":
+        traditional_awning(piece, width + .15, color, medium, letter)
+        grocer_front(piece, width, h, letter, medium)
     elif kind == "kissaten":
         inset, side_width = KISSATEN_SIDE
         openings = [(-inset - side_width / 2, -inset + side_width / 2), (-width * .245, width * .245),
                     (inset - side_width / 2, inset + side_width / 2)]
         kissaten_front(piece, width, h, wall, color, openings, letter, medium)
-    else:  # konbini and pharmacy (CLAD)
+    elif not concrete:  # konbini and pharmacy (CLAD); bookshop_upper and bakery_upper hang their own awnings
         if kind == "pharmacy":
             pharmacy_awning(piece, width + .15, color)
         lightbox(piece, kind, width, color, text, letter)
     if kind == "bakery":
-        stair(piece, width / 2, medium)
+        stair(piece, width / 2, medium, h)
         bakery_landings(piece, width / 2, h, medium)
+        landing_lanterns(piece, width / 2, medium)
     if kind in CLAD:
         ac_unit(piece, at=(width * (.14 if kind == "konbini" else .18), .95, h + .085), pipe=0, body="5d6670")
         downpipe(piece, -width / 2 + .1, FACADE, .17, h - .1, medium=medium)

@@ -13,10 +13,10 @@ export const TOKYO_SHOPS_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/tokyo-shops/tokyo-shops.blend',
     script: 'assets-src/tokyo-shops/build.py',
-    masterSha256: '335f918c3aeca70eb34592537c09ea9b44de3e302a46a0df7fa9b08219184934',
-    scriptSha256: '2a5836331b1006b46c38a3943ac0d00c0ee62c145976b84982975631092da100',
+    masterSha256: 'b031dad107aac7f705b1c2a2370d893100367639182307af530d997011d0fd05',
+    scriptSha256: 'a23fb4a98862568a67891942e9cca80e16aaf8f50e2de9bfb4c33e80fde96ca8',
   },
-  glb: { sha256: '6d47707e920fcabe0521c19b4faa5911dc8d9555e004185bce6bdc6d9cb52a76', bytes: 289_004 },
+  glb: { sha256: '807753d7e181abc6f2ede51c91901a30b53d58306635bbb2290792bf20aa1581', bytes: 334_396 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.2.3',
@@ -34,5 +34,5 @@ export const TOKYO_SHOPS_MODEL: ModelManifestEntry = {
   lods: [],
   fallback: 'procedural-scenery',
   decoders: ['meshopt'],
-  budgets: { triangles: 21_000, bytes: 290_000, textureMaxPx: 0 },
+  budgets: { triangles: 27_000, bytes: 340_000, textureMaxPx: 0 },
 };
