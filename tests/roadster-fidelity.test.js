@@ -101,7 +101,7 @@ test('photo-matched Roadster has six primary spokes on four shared, animatable r
   const pos=spokeMeshes[0].geometry.getAttribute('position');
   const spokeTips=[];
   for(let i=0;i<pos.count;i++){
-    if(Math.hypot(pos.getY(i),pos.getZ(i))>.32)spokeTips.push(Math.atan2(pos.getZ(i),pos.getY(i)));
+    if(Math.hypot(pos.getY(i),pos.getZ(i))>.345)spokeTips.push(Math.atan2(pos.getZ(i),pos.getY(i)));
   }
   assert.equal(spokeTips.length,12,'six faceted blades, with two rim tips per blade');
 });
@@ -473,12 +473,15 @@ test('real wheel close-up: the pale aero disc sits behind dark squared blades', 
     const colors=mesh.geometry.getAttribute('color');
     return .2126*colors.getX(i)+.7152*colors.getY(i)+.0722*colors.getZ(i);
   };
-  assert.ok(luminance(inset,3*20)>.55, 'the machined lip reads silver');
+  const lip = inset.geometry.getAttribute('position');
+  const outermost = Array.from({ length: lip.count }, (_, i) => i)
+    .reduce((a, b) => lip.getX(a) > lip.getX(b) ? a : b);
+  assert.ok(luminance(inset, outermost) > .55, 'the machined lip reads silver');
   assert.ok(luminance(inset,0)<.1, 'the centre well stays shaded');
   assert.ok(luminance(spokes,0)<.05 && luminance(spokes,8)>luminance(spokes,0), 'dark planes and alloy facets carry separate tones');
   const points = spokes.geometry.getAttribute('position');
   let tips = 0;
-  for (let n = 0; n < points.count; n++) if (Math.hypot(points.getY(n), points.getZ(n)) > .32) tips++;
+  for (let n = 0; n < points.count; n++) if (Math.hypot(points.getY(n), points.getZ(n)) > .345) tips++;
   assert.equal(tips, 12, 'six blades end in paired rim corners');
 });
 
@@ -534,6 +537,43 @@ test('Roadster rim seats the centre cap below a real concave face and six raised
   assert.ok(face.max.x-hub.geometry.boundingBox.max.x >= .032,'cap is recessed below the outer lip');
   assert.ok(spokes.geometry.getAttribute('color'),'coloured side facets are real geometry');
   assert.ok(rim.geometry.getAttribute('color'),'rim lip and inner face have separate colour values');
+});
+
+function assertRoundedDishedWheel(tire, rim, hub) {
+  const vertices = mesh => {
+    mesh.updateMatrix();
+    const position = mesh.geometry.getAttribute('position');
+    return Array.from({ length: position.count }, (_, i) =>
+      new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(mesh.matrix));
+  };
+  const tread = vertices(tire);
+  const tireShape = new THREE.Box3().setFromPoints(tread);
+  assert.ok(Math.abs(tireShape.max.x - tireShape.min.x - .27) < .001, 'keep the tire width');
+  assert.ok(Math.abs(tireShape.max.y - .44) < .001, 'keep the rolling radius');
+  const shoulder = new Set();
+  for (const point of tread) {
+    const axial = Math.abs(point.x);
+    const radius = Math.hypot(point.y, point.z);
+    if (axial > .1 && radius >= .39 && radius <= .439) shoulder.add(axial.toFixed(3));
+  }
+  assert.ok(shoulder.size >= 3, 'the sidewall must roll through a rounded shoulder into the tread');
+  const outer = mesh => Math.max(...vertices(mesh).map(v => Math.abs(v.x)));
+  assert.ok(outer(rim) - outer(hub) >= .065, 'center cap sits deep inside the machined lip');
+}
+
+test('fallback and shipping R2 wheels have a rounded shoulder and deep inset cap', async () => {
+  for (const wheel of roadster().userData.wheels) {
+    assertRoundedDishedWheel(wheel.children[0], wheel.getObjectByName('Roadster aero inset'),
+      wheel.getObjectByName('Roadster recessed wheel cap'));
+  }
+  for (const file of ['roadster2.glb', 'roadster2-low.glb']) {
+    const bytes = readFileSync(new URL('../public/models/roadster2/' + file, import.meta.url));
+    const { scene } = await parseGlb(bytes);
+    for (const tag of ['fl', 'fr', 'rl', 'rr']) {
+      const part = kind => scene.getObjectByName('wheel_' + tag + '_' + kind);
+      assertRoundedDishedWheel(part('tire'), part('inset'), part('hub'));
+    }
+  }
 });
 
 test('High and Low authored Roadster models both use the dished finish in every original spin node',()=>{

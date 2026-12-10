@@ -21,6 +21,8 @@ def photo_wheel_finishes(collection, wheel_name, side, cache, parent=None):
         if kind not in cache:
             mat = bpy.data.materials.new("roadster_photo_wheel_" + kind)
             mat.use_nodes = True
+            preview = .62 if kind == "inset" else .038
+            mat.diffuse_color = (preview, preview, preview, 1)
             shader = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
             shader.inputs["Metallic"].default_value = .62 if kind == "inset" else .48
             shader.inputs["Roughness"].default_value = .32 if kind == "inset" else .36
@@ -48,9 +50,9 @@ def photo_wheel_finishes(collection, wheel_name, side, cache, parent=None):
 def photo_static_wheel(collection, wheel_name, mats, cache, parent=None):
     """Retain the tyre envelope, but open both sidewalls and the alloy barrel."""
     tire, tire_faces, _ = PROFILE["tire"]
-    barrel, barrel_faces = cylinder((-.1425, 0, 0), (.1425, 0, 0), .32, .32, 16, cap=False)
+    barrel, barrel_faces = cylinder((-.12, 0, 0), (.12, 0, 0), .354, .354, 32, cap=False)
     tyre_shader = mats["roadster_tire"].node_tree.nodes.get("Principled BSDF")
-    tyre_shader.inputs["Base Color"].default_value = (.009, .011, .015, 1)
+    tyre_shader.inputs["Base Color"].default_value = (.007, .007, .008, 1)
     for kind, vertices, faces, mat in [("tire", tire, tire_faces, "roadster_tire"),
                                       ("barrel", barrel, barrel_faces, "roadster_rim")]:
         name = f"{wheel_name}_{kind}"

@@ -29,10 +29,10 @@ def blades():
     vertices, faces, colors = [], [], []
     # Hub -> rim. Offset progressively backwards so the blade gains a clear sweep.
     rows = [
-        (.058, .060, -.30, .00, .34, .125, .138, .124),
-        (.146, .149, -.36, -.105, .19, .135, .154, .135),
-        (.244, .248, -.36, -.146, .10, .147, .174, .147),
-        (.325, .318, -.37, -.155, .06, .175, .191, .175),
+        (.058, .060, -.30, .00, .34, .104, .117, .104),
+        (.146, .149, -.34, -.08, .20, .109, .131, .111),
+        (.244, .248, -.32, -.116, .12, .127, .151, .129),
+        (.352, .339, -.31, -.139, .025, .166, .169, .166),
     ]
     for spoke in range(6):
         a = .10 + spoke * math.tau / 6
@@ -41,28 +41,48 @@ def blades():
             for border_r, ridge_r, left, ridge, right, near, peak, far in rows:
                 cross = [(near, border_r, a+left), (peak, ridge_r, a+ridge), (far, border_r, a+right)]
                 vertices.extend(polar(*p) for p in cross[facet:facet+2])
-                colors.extend(('#212930', '#334049') if facet == 0 else ('#4d5c68', '#292f36'))
+                colors.extend(('#242528', '#373a3d') if facet == 0 else ('#55585b', '#202124'))
             for band in range(len(rows)-1):
                 a0 = index + 2*band
                 faces.extend(([a0, a0+2, a0+3], [a0,a0+3,a0+1]))
     return [vertices,faces,colors]
 
 
+shoulder = [
+    (.354, .116, "#131316"), (.372, .125, "#141417"),
+    (.397, .134, "#161618"), (.415, .135, "#171719"),
+    (.429, .128, "#171719"), (.437, .114, "#18181b"),
+    (.44, .094, "#19191c"),
+]
+
+def tire_profile(outer):
+    return outer + [(r, -x, color) for r, x, color in reversed(outer)]
+
+
+# The face climbs into a machined lip that folds back under the tire bead.
+inset = [
+    (.053, .077, "#33363a"), (.117, .080, "#85888b"),
+    (.201, .089, "#b6b8ba"), (.275, .109, "#bdc0c2"),
+    (.309, .129, "#c2c5c7"), (.331, .150, "#c6c9cb"),
+    (.346, .171, "#d9dcdf"), (.354, .168, "#a7aaad"),
+    (.357, .122, "#343639"),
+]
+hub = [
+    (.001, .096, "#27292d"), (.042, .096, "#323437"),
+    (.054, .103, "#66696c"), (.064, .079, "#202124"),
+]
+
 data = {
-    "tire": surface([
-        (.338,.135,"#11151b"),(.423,.135,"#131820"),(.44,.109,"#171c23"),
-        (.44,-.109,"#171c23"),(.423,-.135,"#131820"),(.338,-.135,"#11151b"),
-    ], 24),
-    # Recess increases continuously toward the centre. The outer alloy lip folds over.
-    "inset": surface([
-        (.053,.109,"#344149"),(.201,.119,"#9baab1"),
-        (.312,.154,"#aab8bf"),(.324,.172,"#c6d0d5"),(.336,.149,"#52636e"),
-    ], 20),
+    "tire": surface(tire_profile(shoulder), 32),
+    "inset": surface(inset, 32),
     "blades": blades(),
-    "hub": surface([
-        (.001,.123,"#232d34"),(.042,.124,"#35444e"),
-        (.054,.129,"#6a7a82"),(.062,.111,"#172329"),
-    ], 12),
+    "hub": surface(hub, 16),
+    # The procedural fallback uses the same profile stations within its existing triangle budget.
+    "fallback": {
+        "tire": surface(tire_profile([shoulder[i] for i in (0, 3, 4, 5, 6)]), 16),
+        "inset": surface([inset[i] for i in (0, 2, 4, 6, 8)], 16),
+        "hub": surface(hub, 8),
+    },
 }
 path = Path(__file__).resolve().parent.parent / "wheel-photo-profile.json"
 path.write_text(json.dumps(data,separators=(",",":"))+"\n")

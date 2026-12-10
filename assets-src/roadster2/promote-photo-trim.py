@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import struct
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
@@ -37,8 +38,8 @@ def pad(data, byte):
     return data + byte * (-len(data) % 4)
 
 
-def remove_terminal_lighting_export(model, data, nodes):
-    """Rebuild the last photo-lighting group without appending an unused copy to the shipping GLB."""
+def remove_terminal_export(model, data, nodes):
+    """Replace the terminal photo export without leaving its old payload behind."""
     meshes = {model["nodes"][i]["mesh"] for i in nodes}
     primitives = [p for i in meshes for p in model["meshes"][i]["primitives"]]
     materials = {p["material"] for p in primitives}
@@ -54,13 +55,21 @@ def remove_terminal_lighting_export(model, data, nodes):
     assert not any(a.get("bufferView") in views for a in model["accessors"][:min(accessors)])
     assert not any(i.get("bufferView") in views for i in model.get("images", []))
     assert not any(s[k] in accessors for a in model.get("animations", []) for s in a["samplers"] for k in ("input", "output"))
-    end = min(model["bufferViews"][i].get("byteOffset", 0) for i in views)
+    physical = (
+        model["bufferViews"][i].get("extensions", {}).get("EXT_meshopt_compression", model["bufferViews"][i])
+        for i in views
+    )
+    end = min(view.get("byteOffset", 0) for view in physical)
     for v in model["bufferViews"][:min(views)]:
         for view in (v, v.get("extensions", {}).get("EXT_meshopt_compression")):
-            if view is not None:
+            if view is not None and view.get("buffer", 0) == 0:
                 assert view.get("byteOffset", 0) + view["byteLength"] <= end, "Retained payload is not before photo export"
     for key, indexes in slices.items():
         del model[key][min(indexes):]
+    model["buffers"][1]["byteLength"] = max(
+        v.get("byteOffset", 0) + v["byteLength"]
+        for v in model["bufferViews"] if v.get("buffer") == 1
+    )
     return data[:end]
 
 
@@ -85,18 +94,29 @@ def append_trim(path, parts, extra, replace_family=None, already=None):
         assert existing.keys() == names, "Refusing a partially patched GLB"
         print(f"{path.name}: trim already applied")
         return
-    if replace_family == "lower-outlets" and all(
-        model["nodes"][i].get("extras", {}).get("profiledLowerOutlets") is True for i in existing.values()
-    ):
-        data = remove_terminal_lighting_export(model, data, set(existing.values()))
-    assert len(parts["buffers"]) == 1
+    if replace_family == "wheel-and-lamp":
+        retired = {
+            i for i in existing.values()
+            if any(model["nodes"][i].get("extras", {}).get(key) for key in
+                   ("photoWheelFinish", "profiledLowerOutlets"))
+        }
+        if retired:
+            data = remove_terminal_export(model, data, retired)
+    assert len(parts["buffers"]) in (1, 2)
     assert set(parts.get("extensionsUsed", [])) <= set(model.get("extensionsUsed", []))
     assert not parts.get("textures")
     offsets = {key: len(model[key]) for key in ("nodes", "meshes", "materials", "accessors", "bufferViews")}
     src = copy.deepcopy(parts)
     for view in src["bufferViews"]:
-        assert view.get("buffer", 0) == 0
-        view["byteOffset"] = view.get("byteOffset", 0) + len(data)
+        buffer = view.get("buffer", 0)
+        offset = len(data) if buffer == 0 else model["buffers"][1]["byteLength"]
+        view["byteOffset"] = view.get("byteOffset", 0) + offset
+        compressed = view.get("extensions", {}).get("EXT_meshopt_compression")
+        if compressed:
+            assert compressed["buffer"] == 0 and buffer == 1
+            compressed["byteOffset"] = compressed.get("byteOffset", 0) + len(data)
+    if len(src["buffers"]) == 2:
+        model["buffers"][1]["byteLength"] += src["buffers"][1]["byteLength"]
     for acc in src["accessors"]:
         assert "sparse" not in acc
         acc["bufferView"] += offsets["bufferViews"]
@@ -159,23 +179,25 @@ if __name__ == "__main__":
         for tag in ("fl", "fr", "rl", "rr"):
             photo_static_wheel(collection, "wheel_"+tag, mats, cache)
             photo_wheel_finishes(collection, "wheel_"+tag, -1 if tag.endswith("l") else 1, cache)
-        overlay = Path(tmp) / "rims.glb"
-        bpy.ops.export_scene.gltf(filepath=str(overlay), export_format="GLB")
-        wheels, extra = read_glb(overlay)
-        for node in wheels["nodes"]:
-            node.setdefault("extras", {})["photoWheelFinish"] = True
-        for name in ("roadster2.glb", "roadster2-low.glb"):
-            append_trim(directory / name, wheels, extra, replace_family="wheels", already="photoWheelFinish")
-        for obj in list(collection.objects):
-            bpy.data.objects.remove(obj, do_unlink=True)
         add_photo_light_nodes(collection, mats)
         _, _, rear_shadow, diffuser = rear_parts()
         part("lamp_pockets", collection, *merge(front_parts()[1], rear_shadow), mats["roadster_trim"])
         part("diffuser", collection, *diffuser, mats["roadster_carbon"])
-        overlay = Path(tmp) / "lamps.glb"
+        overlay = Path(tmp) / "wheel-and-lamp.glb"
+        optimized = Path(tmp) / "wheel-and-lamp.meshopt.glb"
         bpy.ops.export_scene.gltf(filepath=str(overlay), export_format="GLB")
-        lamps, extra = read_glb(overlay)
-        for node in lamps["nodes"]:
-            node.setdefault("extras", {}).update(photoLighting=True, recessedLowerOutlets=True, profiledLowerOutlets=True, photoContouredLowerOutlets=True)
+        subprocess.run(
+            ["node", str(HERE / "build" / "pack-photo-trim.mjs"), str(overlay), str(optimized)],
+            cwd=HERE.parent.parent, check=True,
+        )
+        detail, extra = read_glb(optimized)
+        for node in detail["nodes"]:
+            flags = node.setdefault("extras", {})
+            flags["photoRoundedWheels"] = True
+            if node["name"].startswith("wheel_"):
+                flags["photoWheelFinish"] = True
+            else:
+                flags.update(photoLighting=True, recessedLowerOutlets=True, profiledLowerOutlets=True,
+                             photoContouredLowerOutlets=True)
         for name in ("roadster2.glb", "roadster2-low.glb"):
-            append_trim(directory / name, lamps, extra, replace_family="lower-outlets", already="photoContouredLowerOutlets")
+            append_trim(directory / name, detail, extra, replace_family="wheel-and-lamp", already="photoRoundedWheels")
