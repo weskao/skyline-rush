@@ -72,6 +72,7 @@ import './motorsport-control-feedback.css';
 import './scroll-cues.css';
 import './race-setup-atmosphere.css';
 import './menu-motion.css';
+import './cinematic-opening.css';
 import { installScrollCues } from './scroll-cues.ts';
 import { useHomeDailyDock } from './home-daily-dock.ts';
 

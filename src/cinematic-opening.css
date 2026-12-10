@@ -1,0 +1,47 @@
+#app[data-cinematic-opening] > :not(#world) { opacity: 0 !important; }
+#cinematic-opening {
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #f1f8ff;
+  overflow: hidden;
+}
+#cinematic-opening::backdrop { background: transparent; }
+#cinematic-opening:is([data-shot="01-awakening"], [data-shot="02-wheel-detail"])::backdrop {
+  background: radial-gradient(ellipse 82% 68% at 48% 60%, #07121c30 0%, #09152187 71%, #030711cc 100%);
+}
+body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #cinematic-opening {
+  inline-size: auto;
+  block-size: auto;
+}
+#cinematic-opening button {
+  position: absolute;
+  bottom: max(16px, calc(env(safe-area-inset-bottom) + 9px));
+  right: max(16px, calc(env(safe-area-inset-right) + 9px));
+  min-block-size: 44px;
+  padding: 8px 19px;
+  border: 1px solid #b3d1e881;
+  border-radius: 12px;
+  background: #10212ae8;
+  color: inherit;
+  font: 700 14px/1.15 system-ui, sans-serif;
+  cursor: pointer;
+}
+#cinematic-opening button:focus-visible { outline: 2px solid #ffbc8f; outline-offset: 3px; }
+#cinematic-opening strong {
+  position: absolute;
+  inset-inline: 12px;
+  top: 18%;
+  text-align: center;
+  font: italic 900 clamp(24px, 6.2vw, 94px)/1 system-ui, sans-serif;
+  text-shadow: 0 4px 24px #000, 0 1px 3px #000;
+}
+#cinematic-opening strong span { color: #ff944c; }
+body:not([data-phase="ready"]) #replay-cinematic-opening { display: none; }

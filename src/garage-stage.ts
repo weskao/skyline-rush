@@ -274,13 +274,34 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
       }
     });
   }
+  function setEffectsVisible(visible: boolean) {
+    effectsVisible = visible;
+    displayedEffects = visible && doorTravel === 0;
+    aero.setVisible(displayedEffects);
+  }
+  function withoutInspectionEffects<T>(draw: () => T): T {
+    const original = effectsVisible;
+    setEffectsVisible(false);
+    try { return draw(); } finally { setEffectsVisible(original); }
+  }
   return {
-    scene, update, inspectBounds, setPaint, dispose,
+    scene, update, inspectBounds, setPaint, dispose, withoutInspectionEffects, setEffectsVisible,
     getCameraYaw: () => renderedYaw,
     modelHost: { name: 'studio' as const, car, keep: aero.group as THREE.Object3D, scene, fitAirflow: aero.fitAirflow }, // ?model=probe (garage-model.ts)
     inspectCosmetics: aero.inspectCosmetics,
-    setEffectsVisible(visible:boolean) { effectsVisible=visible; displayedEffects=visible && doorTravel===0; aero.setVisible(displayedEffects); },
     setSkins(ids: Partial<Record<SkinCategory, SkinId>>) { aero.setSkins(ids); },
     configureVFX(settings: VfxSettings) { previewSettings = { ...settings, airflow: settings.enabled }; },
   };
+}
+
+/** A studio is initialized identically for Garage inspection and opening photography. */
+export function createPreparedGarageStage(
+  environment: THREE.Texture, carEnvironment: THREE.Texture,
+  visual: VfxSettings, paint: PaintPreset | null, skins: Partial<Record<SkinCategory, SkinId>>,
+) {
+  const stage = createGarageStage(environment, carEnvironment);
+  if (paint) stage.setPaint(paint);
+  stage.configureVFX(visual);
+  stage.setSkins(skins);
+  return stage;
 }

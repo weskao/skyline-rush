@@ -352,3 +352,22 @@ the sequence is already wired or visually accepted.
 - Save runtime screenshots and recordings from the test build in `artifacts/cinematics/`.
   Compare shot composition, transition continuity and performance independently of the
   structural asset test.
+
+
+## Implementation checkpoint: live opening locations
+
+The opening uses the existing Garage studio and a sandboxed preview on the
+existing Coast Classic and Tokyo Afterdark roads. No storyboard PNG ships as
+a scene. The car's distance, drift, boost and lift poses belong to the preview,
+not to a user race. Garage, Coast, Tokyo and Coast again are asserted in order
+on successfully presented WebGL frames. The final shot returns to the Home
+track that was already selected; the scene rehearsal does not publish a track
+selection or race-ready event.
+
+The 18-second scene table, frame controller, sound accent map and route
+samples are owned by `src/cinematic-shots.ts`, `src/world-cinematic-frames.ts`,
+`src/cinematic-audio.ts` and `src/cinematic-locations.ts`. Camera and lamp
+changes are restored after the draw. The race grid samples the already-running
+countdown and returns the normal rig before GO. Shot matching, post-race and
+interactive Garage/selection/return transitions still require their own
+implementation and visual acceptance.

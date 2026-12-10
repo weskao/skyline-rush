@@ -1,0 +1,109 @@
+import type { createSound } from './audio.js';
+import { beginWorldOpening } from './world-cinematic-frames.ts';
+import { OPENING_CUES } from './cinematic-audio.ts';
+
+const SEEN = 'skyline-rush-opening-v1';
+const copy = {
+  en: { title: 'Skyline Rush opening', skip: 'Skip opening' },
+  'zh-TW': { title: 'Skyline Rush 開場動畫', skip: '跳過開場' },
+} as const;
+type OpeningSound = Pick<ReturnType<typeof createSound>, 'setOpening' | 'cue'>;
+const gameCanvas = (): HTMLCanvasElement | null => document.querySelector('#world');
+const blockedMotion = (reduced: MediaQueryList) => reduced.matches
+  || document.body.dataset.vfxEnabled === 'false' || document.body.dataset.vfxComfort === 'true';
+
+export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
+  let active = false;
+  const media = matchMedia('(prefers-reduced-motion: reduce)');
+  let seen = true;
+  try { seen = localStorage.getItem(SEEN) === '1'; } catch { /* Never replay automatically when storage is blocked. */ }
+
+  function play() {
+    const canvas = gameCanvas();
+    if (active || !canvas || document.hidden || blockedMotion(media) || document.body.dataset.phase !== 'ready'
+      || document.querySelector('dialog[open]') || canvas.hasAttribute('data-frame-loading')) return;
+    const locale = document.documentElement.lang === 'zh-TW' ? 'zh-TW' : 'en';
+    const overlay = document.createElement('dialog');
+    const skip = document.createElement('button');
+    const logo = document.createElement('strong');
+    const end = new AbortController();
+    const options = { signal: end.signal };
+    let raf = 0, fallback = 0;
+    const inertBefore = app.inert;
+    const finish = () => {
+      active = false;
+      end.abort();
+      cancelAnimationFrame(raf);
+      window.clearTimeout(fallback);
+      overlay.remove();
+      app.inert = inertBefore;
+      delete app.dataset.cinematicOpening;
+      sound.setOpening(false);
+      if (document.body.dataset.phase === 'ready' && !document.hidden) {
+        app.querySelector<HTMLElement>('#start-button')?.focus({ preventScroll: true });
+      }
+    };
+    const director = beginWorldOpening(canvas, performance.now(), finish);
+    if (!director) return;
+    try {
+      overlay.id = 'cinematic-opening';
+      overlay.setAttribute('aria-label', copy[locale].title);
+      skip.type = 'button';
+      skip.textContent = copy[locale].skip;
+      logo.append('SKYLINE ');
+      const rush = document.createElement('span');
+      rush.textContent = 'RUSH';
+      logo.append(rush);
+      logo.hidden = true;
+      overlay.append(logo, skip);
+      document.body.append(overlay);
+      overlay.showModal();
+      active = true;
+      app.inert = true;
+      app.dataset.cinematicOpening = 'true';
+      skip.focus({ preventScroll: true });
+      seen = true;
+      try { localStorage.setItem(SEEN, '1'); } catch { /* Non-blocking. */ }
+      sound.setOpening(true);
+      skip.addEventListener('click', () => director.stop('skip'), options);
+      window.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        director.stop('skip');
+      }, { ...options, capture: true });
+      overlay.addEventListener('cancel', event => { event.preventDefault(); director.stop('skip'); }, options);
+      canvas.addEventListener('webglcontextlost', () => director.stop('cancel'), options);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) director.stop('cancel'); }, options);
+      window.addEventListener('pagehide', () => director.stop('cancel'), options);
+      media.addEventListener('change', () => { if (blockedMotion(media)) director.stop('cancel'); }, options);
+      let previousShot: string | null = null;
+      const reflectFrame = () => {
+        if (!director.active) return;
+        if (blockedMotion(media)) { director.stop('cancel'); return; }
+        const shot = director.shot;
+        if (shot !== previousShot) {
+          if (shot) {
+            overlay.dataset.shot = shot;
+            logo.hidden = shot !== '11-logo-reveal';
+            const cue = OPENING_CUES[shot];
+            if (cue) sound.cue(cue);
+          }
+          previousShot = shot;
+        }
+        raf = requestAnimationFrame(reflectFrame);
+      };
+      raf = requestAnimationFrame(reflectFrame);
+      fallback = window.setTimeout(() => director.stop('complete'), 18_650);
+    } catch {
+      director.stop('cancel');
+    }
+  }
+
+  app.querySelector('#replay-cinematic-opening')?.addEventListener('click', () => {
+    const dialog = app.querySelector<HTMLDialogElement>('#settings-panel');
+    dialog?.close();
+    play();
+  });
+  return { firstVisit: () => { if (!seen) play(); } };
+}
