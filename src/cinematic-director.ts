@@ -1,0 +1,92 @@
+import { Matrix4, Quaternion, Vector3, type PerspectiveCamera } from 'three';
+import { sampleCinematic, type CinematicPose, type CinematicShot } from './cinematic-shots.ts';
+
+export type CinematicEnd = 'complete' | 'skip' | 'cancel';
+type ActiveSequence = { shots: readonly CinematicShot[]; started: number; done: (reason: CinematicEnd) => void };
+const worldUp = new Vector3(0, 1, 0);
+
+/** Owns only a render camera. Not a race, input, audio or asset-loader clock. */
+export function createCinematicDirector() {
+  const eye = new Vector3(), toEye = new Vector3(), target = new Vector3();
+  const along = new Vector3(), right = new Vector3();
+  const matrix = new Matrix4(), qA = new Quaternion(), qB = new Quaternion();
+  const baseEye = new Vector3(), baseQ = new Quaternion();
+  let active: ActiveSequence | null = null;
+  let frame: ReturnType<typeof sampleCinematic> = null;
+  let baseFov = 0;
+
+  function stop(reason: CinematicEnd) {
+    const old = active;
+    active = null;
+    frame = null;
+    old?.done(reason);
+  }
+
+  function local(out: Vector3, origin: Vector3, offset: CinematicPose['eye']) {
+    return out.copy(origin).addScaledVector(right, offset[0]).addScaledVector(along, offset[2]).addScaledVector(worldUp, offset[1]);
+  }
+
+  function orient(pose: CinematicPose, origin: Vector3, outEye: Vector3, outQ: Quaternion, pullback: number) {
+    local(outEye, origin, pose.eye);
+    local(target, origin, pose.target);
+    if (pullback > 1) outEye.lerp(target, 1 - pullback);
+    // Keep camera off the road plane and avoid the degenerate lookAt case.
+    outEye.y = Math.max(origin.y + .24, outEye.y);
+    if (target.distanceToSquared(outEye) < 1e-6) target.add(along);
+    outQ.setFromRotationMatrix(matrix.lookAt(outEye, target, worldUp));
+  }
+
+  function apply(now: number, camera: PerspectiveCamera, origin: Vector3, forward: Vector3): boolean {
+    if (!active) return false;
+    if (!Number.isFinite(now)) return false;
+    frame = sampleCinematic(active.shots, now - active.started);
+    if (!frame) { stop('complete'); return false; }
+    along.set(forward.x, 0, forward.z);
+    if (along.lengthSq() < 1e-6) along.set(0, 0, -1);
+    along.normalize();
+    right.crossVectors(along, worldUp);
+    const { shot, progress } = frame;
+    const pullback = Math.min(2.4, 1 + .68 * Math.max(0, .95 / camera.aspect - 1));
+    orient(shot.from, origin, eye, qA, pullback);
+    orient(shot.to, origin, toEye, qB, pullback);
+    const baseShare = shot.live ? progress : 0;
+    const lens = shot.from.fov + (shot.to.fov - shot.from.fov) * progress;
+    camera.position.lerp(eye.lerp(toEye, progress), 1 - baseShare);
+    camera.quaternion.slerp(qA.slerp(qB, progress), 1 - baseShare).normalize();
+    camera.fov += (lens - camera.fov) * (1 - baseShare);
+    camera.updateProjectionMatrix();
+    return true;
+  }
+
+  return {
+    get active() { return active !== null; },
+    elapsedAt(now: number) { return active ? now - active.started : null; },
+    get shot() { return frame?.shot.id ?? null; },
+    get progress() { return frame?.progress ?? 0; },
+    start(shots: readonly CinematicShot[], now: number, done: ActiveSequence['done']) {
+      if (active) stop('cancel');
+      if (!shots.length || !Number.isFinite(now)) { done('cancel'); return; }
+      active = { shots, started: now, done };
+    },
+    apply,
+    stop,
+    /** Temporarily apply the shot, restoring the normal camera even if the renderer throws. */
+    draw<T>(now: number, camera: PerspectiveCamera, origin: Vector3, forward: Vector3, submit: () => T): T {
+      if (!active) return submit();
+      baseEye.copy(camera.position);
+      baseQ.copy(camera.quaternion);
+      baseFov = camera.fov;
+      if (!apply(now, camera, origin, forward)) return submit();
+      const shifted = camera.aspect < .8 && camera.view?.enabled;
+      if (shifted) camera.clearViewOffset();
+      try { return submit(); } finally {
+        camera.position.copy(baseEye);
+        camera.quaternion.copy(baseQ);
+        camera.fov = baseFov;
+        if (shifted && camera.view) camera.view.enabled = true;
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld();
+      }
+    },
+  };
+}

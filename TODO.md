@@ -7,6 +7,18 @@
 - [x] 整合 R2 版 develop 時合併兩份驗證紀錄。保留 1,200 m 起的低沙丘與 1,630 m 燈塔底座。合併前的地形未通過新視線回歸，修正後 63 項指定測試與三項 Chrome 地標案例通過。
 - [ ] GitHub `quality-gate` 與完整 `make verify` 驗收。依指示未執行手機案例。
 
+## 即時開場與全遊戲轉場（2026-12-10）
+
+- [x] 使用現有車型及賽道畫面作為生成參考；製作 22 張 16:9 PNG、兩張總覽及 [分鏡鏡頭表](docs/cinematics/storyboards/README.md)。缺檔測試先失敗，補齊後 4 項素材完整性測試通過。
+- [x] 18 秒即時開場已接入現有 Garage、Coast 與 Tokyo 場景。車輛以獨立呈現狀態起步、漂移、加速及飛行；首次可跳過、之後直接進首頁，並可從設定重播。
+- [ ] 逐鏡驗收開場構圖、光影、聲音、減少動態、低畫質和現有鏡頭交接；修到參考稿要求。
+- [x] 倒數鏡頭在 GO 前交回駕駛鏡頭；完賽後以呈現時鐘播放終點鏡頭，提供「查看結算」即時略過，不改官方計時、名次、物理、獎勵和存檔。
+- [x] 車庫進出、換車、套用賽道及回大廳使用短幅即時鏡頭；返回模式／賽道選單時依畫面尺寸做方向性轉場，保留原控制焦點及下載流程。
+- [x] 車庫檢視、車漆、特效和返回車庫清單共用現有即時場景與短幅鏡頭；保留返回焦點。
+- [ ] 逐鏡調校互動轉場構圖，完成跨裝置外觀、音效及效能驗收。
+- [ ] 驗證鍵盤／觸控、旋轉、低畫質、減少動態、播放中取消、音效與資源清理；保存實際 WebGL 畫面與錄影到 `artifacts/cinematics/`，再核對各鏡頭。
+- [ ] 執行完整 `make verify`，並確認精確提交的 GitHub Actions 結果。
+
 ## Tianhang R2 rear diffuser height (2026-12-10)
 
 - [x] Compare straight-on and rear three-quarter photos and raise the trailing diffuser floor from Y 0.14 to 0.249 in model space. Both authored LOD tests failed on the old height and pass with the raised floor.

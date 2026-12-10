@@ -175,6 +175,8 @@ function setupStartup() {
         viewport.abort();
         app.querySelector<HTMLElement>('#start-button')?.focus({ preventScroll: true });
         onEnter();
+        // Optional: a failed cinematic chunk must never delay or block Home.
+        void import('./cinematic-opening.ts').then(({ setupCinematicOpening }) => setupCinematicOpening(app, sound).firstVisit()).catch(() => {});
       }, { once: true });
     },
     fail(reason: 'module' | 'renderer' | 'track') {

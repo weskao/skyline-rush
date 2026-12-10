@@ -1,0 +1,95 @@
+import { Quaternion, Vector3, type Object3D, type PerspectiveCamera } from 'three';
+import { createCinematicDirector, type CinematicEnd } from './cinematic-director.ts';
+import { OPENING, POST_RACE, PRE_RACE } from './cinematic-shots.ts';
+import { createIgnitionPractical } from './cinematic-lighting.ts';
+import { openingLocation } from './cinematic-locations.ts';
+import { createOpeningClock } from './cinematic-opening-clock.ts';
+import { createNavigationMotion, drawNavigationMove } from './cinematic-navigation.ts';
+import { preRaceCinematicTime, type CinematicRaceClock } from './cinematic-race-clock.ts';
+
+export interface OpeningDrawFrame { now: number; actor?: Object3D; venue: string }
+
+type Controller = ReturnType<typeof createCinematicDirector>;
+const initialized = new WeakMap<HTMLCanvasElement, { director: Controller; clock: ReturnType<typeof createOpeningClock> }>();
+
+export function beginWorldOpening(canvas: HTMLCanvasElement, now: number, clear: (reason: CinematicEnd) => void): Controller | null {
+  const session = initialized.get(canvas);
+  if (!session || session.director.active) return null;
+  session.clock.start(now);
+  session.director.start(OPENING, now, clear);
+  return session.director;
+}
+
+export interface WorldCinematicCamera {
+  canvas: HTMLCanvasElement;
+  camera: PerspectiveCamera;
+  player: Object3D;
+  allowRaceMotion: () => boolean;
+}
+
+/** The usual World camera remains authoritative and is restored before leaving the actual draw. */
+export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMotion }: WorldCinematicCamera) {
+  const opening = createCinematicDirector(), grid = createCinematicDirector(), finish = createCinematicDirector();
+  const practicals = new WeakMap<Object3D, ReturnType<typeof createIgnitionPractical>>();
+  const facing = new Vector3(), position = new Vector3(), rotation = new Quaternion();
+  const clock = createOpeningClock(), navigation = createNavigationMotion();
+  initialized.set(canvas, { director: opening, clock });
+  let lastPhase: string | null = null;
+  function render<T>(director: Controller, time: number, submit: () => T, actor = player): T {
+    actor.getWorldPosition(position);
+    actor.getWorldQuaternion(rotation);
+    facing.set(0, 0, -1).applyQuaternion(rotation);
+    return director.draw(time, camera, position, facing, submit);
+  }
+  function draw<T>(race: CinematicRaceClock, submit: () => T, frame?: OpeningDrawFrame, finishMs?: number | null): T {
+    if (opening.active) {
+      if (race.phase === 'ready') {
+        const actor = frame?.actor ?? player;
+        let lighting = practicals.get(actor);
+        if (!lighting) { lighting = createIgnitionPractical(actor); practicals.set(actor, lighting); }
+        const practical = lighting;
+        return render(opening, frame?.now ?? clock.latest, () => {
+          if (opening.shot !== '01-awakening') practical.clear();
+          return practical.draw(opening.shot, opening.progress, submit);
+        }, actor);
+      }
+      opening.stop('cancel');
+    }
+    practicals.get(player)?.clear();
+    const menuReady = race.phase === 'ready', phaseChanged = race.phase !== lastPhase;
+    lastPhase = race.phase;
+    const garage = menuReady ? canvas.closest?.<HTMLElement>('#garage-screen') : undefined;
+    const menu = menuReady || phaseChanged ? navigation.sample({
+      phase: race.phase, garage: Boolean(garage), trackId: race.trackId,
+      vehicle: garage?.dataset.cinematicVehicle, garagePage: garage?.dataset.page,
+      garageSection: garage?.dataset.cinematicSection,
+    }, performance.now(), menuReady && allowRaceMotion()) : null;
+    if (canvas.dataset && canvas.dataset.cinematicNavigation !== menu?.name) {
+      if (menu) canvas.dataset.cinematicNavigation = menu.name;
+      else delete canvas.dataset.cinematicNavigation;
+    }
+    if (race.phase === 'finished' && typeof finishMs === 'number') {
+      if (!finish.active) finish.start(POST_RACE, 0, () => {});
+      return render(finish, finishMs, submit);
+    }
+    if (finish.active) finish.stop('cancel');
+    const time = preRaceCinematicTime(race, race.phase === 'countdown' && allowRaceMotion());
+    if (time === null) {
+      if (grid.active) grid.stop('cancel');
+      return menu ? drawNavigationMove(camera, menu, submit) : submit();
+    }
+    if (!grid.active) grid.start(PRE_RACE, 0, () => {});
+    return render(grid, time, submit);
+  }
+  return Object.assign(draw, {
+    needsFrame(race: CinematicRaceClock, finishMs?: number | null) {
+      return opening.active || finish.active || grid.active || race.phase !== lastPhase ||
+        race.phase === 'ready' || race.phase === 'countdown' || (race.phase === 'finished' && typeof finishMs === 'number');
+    },
+    openingAt(now: number) {
+      if (!opening.active) return null;
+      const paced = clock.at(now), time = opening.elapsedAt(paced);
+      return time === null ? null : { now: paced, location: openingLocation(time) };
+    },
+  });
+}
