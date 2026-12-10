@@ -21,7 +21,7 @@ test('the descent parapet stays on the valley side in the original terrain batch
     for(const low of [true,false]){
       const stock=(low?7:11)*4;
       const rows=[71,72].map(chunk=>{
-        const terrain=kit.terrain('alpine',chunk,low);
+        const terrain=kit.terrain('alpine',chunk,low,false,null,false,false);
         try{
           assert.equal(terrain.children.length,2,'no new per-chunk draw');
           const [inside,outside]=terrain.children;

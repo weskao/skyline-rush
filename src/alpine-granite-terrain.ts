@@ -1,3 +1,4 @@
+import { appendAlpineDescentValley } from './alpine-descent-valley.ts';
 import { ALPINE_SCREE_RANGE, appendAlpineChuteScree } from './alpine-chute-scree.ts';
 import * as THREE from 'three';
 import { trackFrame } from './track-paths.ts';
@@ -56,8 +57,9 @@ const litTriangle = (a: Point,b: Point,c: Point) => {
 
 /** Lay quarried granite into the existing uphill mesh, not over the road. */
 export function styleAlpineTerrain(vertices: number[], triangles: number[],
-  start: number, end: number, side: number, low: boolean) {
+  start: number, end: number, side: number, low: boolean, finite = true) {
   const colors = fillMountainColors(start,end,side,vertices);
+  if(finite)appendAlpineDescentValley(vertices,triangles,colors,start,end,side);
   const grid = low ? 4 : 3;
   const courses = low ? 2 : 3;
   const frames = new Map<number, ReturnType<typeof trackFrame>>();
