@@ -6,7 +6,7 @@ import { validCircuitRecord } from './circuit-records.ts';
 import type { LapTime } from './circuit-laps.ts';
 import { validStars } from './history-stats.ts';
 import { recordTrackIds, runLayout } from './record-layout.ts';
-import { isCar, validTrialStart, type CarId } from './car-catalog.ts';
+import { CAR_TRIALS, isCar, validTrialStart, type CarId, type TrialField } from './car-catalog.ts';
 
 type RawRecord = Record<string, unknown>;
 type NormalizedRun = { date: string; [key: string]: unknown };
@@ -22,6 +22,7 @@ export interface MergedProgress {
   /** The equipped car. Absent in saves from before cars, and until the player picks one: both mean the Roadster. */
   car?: CarId;
   gtTrialStartedAt?: number;
+  riftfinTrialStartedAt?: number;
 }
 const asRecord = (v: unknown): RawRecord =>
   v !== null && typeof v === 'object' && !Array.isArray(v) ? v as RawRecord : {};
@@ -144,14 +145,18 @@ export function mergeProgress(local: unknown = {}, cloud: unknown = null): Merge
       .filter((value): value is string => Boolean(value)).sort()[0];
     if (earliest) medals[id] = earliest;
   }
-  const trialStarts = [localProgress.gtTrialStartedAt, remote.gtTrialStartedAt].filter(validTrialStart);
+  const trials: Partial<Record<TrialField, number>> = {}; // each car's earliest start on either side
+  for (const { cloud } of Object.values(CAR_TRIALS)) {
+    const starts = [localProgress[cloud], remote[cloud]].filter(validTrialStart);
+    if (starts.length) trials[cloud] = Math.min(...starts);
+  }
   return {
     version: 2,
     unlocked: mergeUnlocks(localProgress.unlocked, remote.unlocked), stars, bests, medals,
     history: mergeRuns(localProgress.history, remote.history, raceRun, classicRunId),
     modeHistory: mergeRuns(localProgress.modeHistory, remote.modeHistory, modeRun, modeRunId),
     daily: mergeRuns(localProgress.daily, remote.daily, dailyRun, dailyRunId),
-    ...(trialStarts.length ? { gtTrialStartedAt: Math.min(...trialStarts) } : {}),
+    ...trials,
     // shortcut: this device's own pick always beats the cloud's, so two devices that each picked a car keep their own;
     // add a pick timestamp to both sides if the latest pick must follow the player across devices.
     ...(isCar(localProgress.car) ? { car: localProgress.car } : isCar(remote.car) ? { car: remote.car } : {}),

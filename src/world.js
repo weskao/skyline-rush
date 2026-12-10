@@ -35,7 +35,7 @@ import { t, getLocale, onLocaleChange } from './i18n.ts';
 import { createRearLight } from './rear-light.ts';
 import { createRaceVisuals, blizzardLevel, weatherDrops } from './race-visuals.ts';
 import { createGarageStage, GARAGE_LIGHTING } from './garage-stage.ts';
-import { applyCarReflections, createCarEnvironment, outdoorCarRoughness } from './car-reflections.ts';
+import { applyCarReflections, createCarEnvironment, outdoorCarRoughness } from './car-reflections.ts'; import { applyPaintFinish } from './appearance.ts';
 import { createDeepPerf } from './deep-perf.ts';
 import { createCarBounds } from './car-bounds.ts'; import { drawnTriangles } from './perf.ts';
 import { currentFoldableLayout, foldScenePane, updateFoldableProjection } from './foldable-viewport.ts';
@@ -437,7 +437,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         inspectGarageStudio() { if (garageStage && garageCamera) return garageStage.inspectBounds(camera); if (!garageHomePreview) return null; const { minX, maxX, minY, maxY } = projectedCarBounds(camera.position, camera.getWorldDirection(new THREE.Vector3()).add(camera.position), true, upcomingStage.modelHost ?? undefined); return { minX, maxX, minY, maxY, inFrame: minX > -.94 && maxX < .94 && minY > -.94 && maxY < .94, frame: renderer.info.render.frame }; }, // Home: QA reads how much of the showroom the car fills
     previewAppearance(paint) {
       garagePaint = paint; garageStage?.setPaint(paint); upcomingStage.setPaint(paint);
-      const paintMaterial = player.userData.body.material; paintMaterial.color.set(paint.paint); paintMaterial.metalness = paint.metalness; paintMaterial.roughness = outdoorCarRoughness(paint.roughness);
+      applyPaintFinish(player.userData.body.material, paint, outdoorCarRoughness(paint.roughness));
       player.userData.lightColor.fromArray(paint.light);
     },
     setRenderScale: sizing.setScale,

@@ -5,7 +5,7 @@ import { createAeroVFX } from './aero-vfx.js';
 import { SHOWROOM } from './sprint-plume.ts';
 import { HERO_RIVALS, previewPlayer, showcaseCameraPose, type CameraPose } from './track-preview.ts';
 import { vfxSettings, type VfxSettings } from './vfx-settings.ts';
-import type { PaintPreset } from './appearance.ts';
+import { applyPaintFinish, type PaintPreset } from './appearance.ts';
 import type { PreviewTrackId } from './upcoming-tracks.ts';
 import type { SkinCategory, SkinId } from './garage-skin-catalog.ts';
 import type { GarageModelHost } from './garage-model.ts';
@@ -83,10 +83,7 @@ export function createUpcomingShowcase(
     paint = next;
     if (!stage) return;
     const car = stage.cars[0]!;
-    const body = car.userData.body.material as THREE.MeshStandardMaterial;
-    body.color.set(next.paint);
-    body.metalness = next.metalness;
-    body.roughness = next.roughness;
+    applyPaintFinish(car.userData.body.material as THREE.MeshStandardMaterial, next);
     car.userData.lightColor.fromArray(next.light);
   }
 

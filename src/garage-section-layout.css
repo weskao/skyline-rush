@@ -311,7 +311,7 @@ body[data-fold-axis="horizontal"] #garage-screen .garage-layout[data-demo-catalo
     text-align: start;
   }
   body:not([data-fold-axis]) #garage-screen .garage-car-art { grid-row: 1 / span 2; }
-  body:not([data-fold-axis]) #garage-screen .garage-gt-access { margin: 0; }
+  body:not([data-fold-axis]) #garage-screen .garage-car-trial { margin: 0; }
   @media (forced-colors: none) {
     body:not([data-fold-axis]) #garage-screen .garage-car-options button[aria-pressed="true"] {
       background: var(--motorsport-warm-selection);
@@ -427,7 +427,7 @@ body[data-fold-axis="horizontal"] #garage-screen .garage-layout[data-demo-catalo
   }
 }
 
-#garage-screen .garage-gt-access .text-button { border-radius: 5px 11px; line-height: 1.2; }
+#garage-screen .garage-car-trial .text-button { border-radius: 5px 11px; line-height: 1.2; }
 #garage-screen .garage-mission-board :is(.garage-mission-claim, .period-claim) {
   flex-flow: row wrap;
   justify-content: center;

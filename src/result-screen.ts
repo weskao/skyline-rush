@@ -17,7 +17,7 @@ type FinishedRace = any;
 export interface FinishedResult {
   best: number; record: boolean; medals: string[];
   challengeMedals?: readonly ChallengeMedalId[];
-  unlockedGt?: true;
+  unlockedCar?: true;
   series: SprintSeries | null; cup: CupState | null; stunt: StuntRun | null;
   /** Track the NEXT button offers, if any. */
   next: string | null;
@@ -32,7 +32,7 @@ export interface ResultView {
   standings?: ReturnType<typeof cupStandings>;
   nextStage?: string;
   nextTrack?: string;
-  unlockedGt?: true;
+  unlockedCar?: true;
   style?: { aria: string; html: string };
   /** Values that count up on reveal, in stat order: time, best, style score. */
   counts: { value: number; format: CountFormat }[];
@@ -159,7 +159,7 @@ const VIEWS: [(race: FinishedRace, finished: FinishedResult) => unknown, (race: 
 export function resultView(race: FinishedRace, finished: FinishedResult): ResultView {
   const view = (VIEWS.find(([applies]) => applies(race, finished))?.[1] ?? standardView)(race, finished);
   view.outcome = race.result.success === false ? 'failed' : race.mode === 'classic' && race.rivals.length > 0 && race.result.position === 1 && race.result.success === true && !finished.series ? 'victory' : 'complete';
-  if (finished.unlockedGt) view.unlockedGt = true;
+  if (finished.unlockedCar) view.unlockedCar = true;
   if (finished.challengeMedals?.length) view.copy += t('challengeMedal.new', {
     list: finished.challengeMedals.map(id => t(`challengeMedal.${id}`)).join(t('list.separator')),
   });
@@ -185,10 +185,10 @@ export function setupResultScreen(afterRender: () => void = () => {}, openGarage
   const title = $('#overlay-title'), copy = $('#overlay-copy'), stats = $('#result-stats');
   const nextStage = $('#next-stage'), nextTrack = $('#next-track'), style = $('#result-style');
   const standings = $('#result-standings');
-  const garage = $('#result-gt-garage');
+  const garage = $('#result-car-garage');
   garage.addEventListener('click', openGarage);
   return function render(view: ResultView): ResultCount[] {
-    garage.hidden = !view.unlockedGt;
+    garage.hidden = !view.unlockedCar;
     title.textContent = view.title;
     title.dataset.outcome = view.outcome ?? 'complete';
     copy.textContent = view.copy;

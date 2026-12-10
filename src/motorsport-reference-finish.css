@@ -428,7 +428,7 @@
     background: none; box-shadow: none;
   }
   #race-overlay[data-action-rail] .result-links { display: flex; gap: 6px; order: 0; }
-  #race-overlay[data-action-rail] .overlay-buttons :is(#choose-track, [data-open-history], #result-gt-garage, #again-button, #next-button) {
+  #race-overlay[data-action-rail] .overlay-buttons :is(#choose-track, [data-open-history], #result-car-garage, #again-button, #next-button) {
     position: relative; min-height: 46px; height: auto; padding-block: 8px;
     margin: 0; border-radius: 8px;
   }
