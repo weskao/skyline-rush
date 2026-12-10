@@ -404,7 +404,7 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=f
       mark.steps++;
       mark.minAltitude=Math.min(mark.minAltitude,car.altitude);
     }
-    const input=flight?.input??atlasClassicSoloInput(car,gap,full,shortcuts[activeShortcut]);
+    const input=flight?.input??atlasClassicSoloInput(car,gap,full,shortcuts[activeShortcut],id==='alpine'?82:Infinity);
     const before=car.distance;
     stepRace(race,input,1/60);
     if(car.inShortcut){

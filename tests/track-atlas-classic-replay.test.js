@@ -95,3 +95,24 @@ test('the Atlas CLI reports invalid replay options before loading browser depend
   assert.equal(result.status,1);
   assert.match(result.stderr,/Choose one driven flight probe/);
 });
+
+test('Alpine solo replay uses the real brake after speed boosts instead of hitting the descent barrier',()=>{
+  for(const flight of [false,true]){
+    const race=createRace('alpine',{mode:'classic'});
+    race.phase='racing';race.traffic.length=0;race.rivals.length=0;
+    const car=race.player,shortcut=flight?race.sections.find(section=>section.type==='shortcut'):undefined;
+    let metres=0,braked=false;
+    for(let tick=0;tick<60*220&&race.phase==='racing'&&!car.recovery;tick++){
+      const input=atlasClassicSoloInput(car,undefined,true,shortcut,82);
+      braked||=input.brake===true;
+      const before=car.distance;
+      stepRace(race,input,1/60);
+      if(car.inShortcut)metres+=car.distance-before;
+    }
+    assert.equal(race.phase,'finished');
+    assert.equal(car.collisions,0);
+    assert.equal(car.falls,0);
+    assert.ok(braked,'driver brakes after the game grants a boost');
+    assert.ok(flight?metres>480:metres===0);
+  }
+});
