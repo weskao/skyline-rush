@@ -79,3 +79,13 @@ test('the visible sea-wall ribbons align down the course; buttresses stay beyond
       Math.max(...wall.map(x=>x.max.y*item.size))>-.6);
   }
 });
+
+test('the coastal lighthouse approach has a continuous low left-side vista', () => {
+  for (const distance of [1320, 1440, 1560]) {
+    assert.ok(terrainHeight('coastal', distance, -1, 48) < 2);
+    assert.ok(terrainHeight('coastal', distance, -1, 92) < 2);
+  }
+  assert.ok(terrainHeight('coastal', 2000, -1, 92) > 10);
+  assert.ok(Math.abs(terrainHeight('coastal', 1200, -1, 48) -
+    terrainHeight('coastal', 1201, -1, 48)) < 1);
+});

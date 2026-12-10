@@ -51,9 +51,9 @@ void main() {
     float seam = band(fract(depth*4.4),.5,.007,.01);
     // Re-shape the existing window reflection rather than layering another
     // full-screen effect: one oblique sheen, damped toward the action deck.
-    float glassRidge = band(p.x - .31 * (p.y - .59), .827, .017, .026);
-    float reflection = glassRidge * exp(-3.15 * depth);
-    room = vec3(.036,.049,.067) + vec3(.83,.245,.055) * reflection;
+    float glassRidge = band(p.x - .31 * (p.y - .59), .827, .027, .026);
+    float reflection = glassRidge * exp(-3.15 * depth) * (1. - smoothstep(.79,.87,p.y));
+    room = vec3(.036,.049,.067) + vec3(1.04,.245,.035) * reflection;
     room += (tile + seam*.63) * vec3(.026,.031,.039) * (1.-depth);
     room += vec3(.020,.031,.075) * exp(-4. * abs(p.x - .36)) * (1.-depth);
     float shadow = exp(-3. * pow((p.x-.58)/.30, 2.) - 3. * pow((p.y-.69)/.12, 2.));

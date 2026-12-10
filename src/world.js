@@ -796,7 +796,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const floor = rumbleFloor(camera.position.distanceTo(player.position), camera.fov, canvas.height); // one rendered row at the car
       camera.position.add(rigRumble(view, visualCar.speed, sprintFrame.fov, shakeSetting, time, rumble, floor, dt).add(rigJolt(view, impact, landing, shakeSetting, time, jolt)).applyQuaternion(camera.quaternion)); // translations: the view never turns
       const targetFov = preview ? homeFov : chaseFov - (reducedMotion ? 0 : impact * 4);
-      homeFraming.project(targetFov, smoothing, race.phase === 'paused' ? photoView?.fov : undefined, desiredCamera, lookTarget, trackId, canvas.dataset.garageModelInstances, foldable && foldScenePane(foldable) || undefined, projectedCarBounds, snapshot ? automaticHomeFit : undefined);
+      homeFraming.project(targetFov, preview && snap ? 1 : smoothing, race.phase === 'paused' ? photoView?.fov : undefined, desiredCamera, lookTarget, trackId, canvas.dataset.garageModelInstances, foldable && foldScenePane(foldable) || undefined, projectedCarBounds, snapshot ? automaticHomeFit : undefined);
       lens.uniforms.boost.value = reducedMotion || !visual.enabled ? 0 : sprintFrame.blur * visual.motionBlur;
       lens.uniforms.impact.value = reducedMotion ? 0 : impact;
       projectedNozzle.copy(feedback.nozzle).project(camera);

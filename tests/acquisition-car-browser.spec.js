@@ -44,7 +44,7 @@ test('vehicle title and continue fit in both mobile orientations with reduced mo
 });
 
 test('another catalog vehicle uses the same shots with its own model', async ({ page, gameplayURL }) => {
-  const request = page.waitForResponse(response => response.url().endsWith('/models/roadster2/roadster2-low.glb'));
+  const request = page.waitForResponse(response => response.url().endsWith('/models/roadster2/roadster2.glb'));
   await page.goto(fixture(gameplayURL) + '?roadster');
   await page.getByRole('button', { name: 'Present reward' }).click();
   expect((await request).ok()).toBe(true);

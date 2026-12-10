@@ -57,7 +57,7 @@ export function createTaipeiRiverGeometry() {
   return {geometry,ranges};
 }
 
-/** Lazy persistent river; only the indexed distance range and one shader clock change between frames. */
+/** Track-local persistent river; only the indexed distance range and one shader clock change between frames. */
 export function createTaipeiRiverbank(parent:THREE.Group) {
   const clock={value:0}, shimmer={value:1};
   let mesh:THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>|undefined;
@@ -99,6 +99,8 @@ export function createTaipeiRiverbank(parent:THREE.Group) {
   }
   return {
     update(track:string,s:number,quality:string,time:number,reducedMotion:boolean,endless:boolean):void {
+      // Attach before the race warmup, even when the quay is beyond the streaming window.
+      if(track==='taipei'&&!endless&&!mesh){mesh=make();mesh.geometry.setDrawRange(0,6);}
       const visible=track==='taipei'&&!endless&&s>FROM-1100&&s<TO+560;
       if(!visible){if(mesh)mesh.visible=false;return;}
       const active=mesh??=make();

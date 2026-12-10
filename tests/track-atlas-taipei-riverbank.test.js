@@ -30,9 +30,12 @@ test('Taipei river streams by draw range and freezes ripples without rebuilding 
   const scene=new Scene(), tour=createWorldTourScene(scene), sections=RACE_TRACKS.taipei.sections;
   try{
     tour.update('taipei',2500,'high',sections,2,false);
-    assert.equal(scene.getObjectByName(TAIPEI_RIVER_NAME),undefined);
+    const warmed = scene.getObjectByName(TAIPEI_RIVER_NAME);
+    assert.ok(warmed && !warmed.visible);
+    assert.equal(warmed.material.customProgramCacheKey(), "taipei-quay-ripple-v1");
     tour.update('taipei',7600,'high',sections,3,false);
     const mesh=scene.getObjectByName(TAIPEI_RIVER_NAME);
+    assert.equal(mesh, warmed);
     assert.ok(mesh.visible && mesh.material.depthWrite && !mesh.material.transparent);
     const geo=mesh.geometry, material=mesh.material;
     const first=geo.drawRange.start;
