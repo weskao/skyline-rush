@@ -7,6 +7,7 @@ const CONCRETE=new THREE.Color('#6d7581'), WET_CONCRETE=new THREE.Color('#444e5a
 const DARK=new THREE.Color('#313a49'), EAVE=new THREE.Color('#4d525e');
 const SNOW=new THREE.Color('#d0dbe7'), BLUE_SNOW=new THREE.Color('#9db2c7'), FOOT=new THREE.Color('#6e7f8d');
 const AMBER=new THREE.Color('#f5bb68'), SOCKET=new THREE.Color('#495263');
+const WARM_BOUNCE=new THREE.Color('#ad865f');
 
 export function createAuroraGalleryGeometry(route:ClassicRoad):THREE.BufferGeometry {
   const xyz:number[]=[], rgb:number[]=[], index:number[]=[], bayEnds:number[]=[];
@@ -20,7 +21,18 @@ export function createAuroraGalleryGeometry(route:ClassicRoad):THREE.BufferGeome
     const salt=1-THREE.MathUtils.smoothstep(y,-.5,6);
     return paint.copy(CONCRETE).lerp(WET_CONCRETE,stains).lerp(SNOW,salt*.19);
   };
-  const underEave:Tint=(_s,x)=>paint.copy(EAVE).lerp(DARK,THREE.MathUtils.smoothstep(x,15.25,35));
+  // Bake a small amber pool per bay in the existing vertices. The outer lip stays
+  // cold, and shared six-metre seams derive from the same station.
+  const lampBounce=(s:number)=>{
+    const toLamp=Math.abs(((s-FROM)%BAY)-BAY/2);
+    return 1-THREE.MathUtils.smoothstep(toLamp,1,11);
+  };
+  const underEave:Tint=(s,x)=>{
+    const recess=THREE.MathUtils.smoothstep(x,15.25,35);
+    return paint.copy(EAVE).lerp(DARK,recess).lerp(WARM_BOUNCE,lampBounce(s)*(.06+.26*recess));
+  };
+  const rearWall:Tint=(s,x,y)=>concrete(s,x,y)
+    .lerp(WARM_BOUNCE,lampBounce(s)*.22*THREE.MathUtils.smoothstep(y,2,13.3));
   const snowCap:Tint=(s,x)=>{
     const blue=.27+.16*Math.sin(s*.082+x*.16)+.12*Math.cos(s*.039-x*.23);
     return paint.copy(SNOW).lerp(BLUE_SNOW,blue);
@@ -42,7 +54,7 @@ export function createAuroraGalleryGeometry(route:ClassicRoad):THREE.BufferGeome
       strip(start,stop,[15.25,11.8],[15.25,13.25],concrete);
       strip(start,stop,[15.25,11.8],[35,13.3],underEave);
       strip(start,stop,[15.25,13.25],[36.25,15.7],concrete);
-      strip(start,stop,[35,13.3],[35,-.55],concrete);
+      strip(start,stop,[35,13.3],[35,-.55],rearWall);
       strip(start,stop,[15.45,13.26],[22.8,14.35],snowCap);
       strip(start,stop,[22.8,14.35],[36.25,15.93],snowCap);
       strip(start,stop,[36.25,15.7],[43.8,21.6],FOOT);

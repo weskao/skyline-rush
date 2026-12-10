@@ -76,3 +76,20 @@ test('Aurora separates cold weathered concrete, snow and restrained warm fitting
     assert.ok(red>.82 && green<.66 && green>blue*2, 'warm lamp stays above the emissive red threshold without bleaching to white');
   }finally{geometry.dispose();}
 });
+
+test('Amber fixtures tint the concrete below the roof without coloring snow or adding geometry',()=>{
+  const g=createAuroraGalleryGeometry(classicRoadRoute('aurora'));
+  try{
+    const colors=g.getAttribute('color'), warmth=i=>colors.getX(i)-colors.getZ(i);
+    const rgb=i=>[colors.getX(i),colors.getY(i),colors.getZ(i)];
+    assert.equal(g.getAttribute('position').count,2672);
+    assert.equal(g.index.count,4476);
+    // First bay has four 6 m spans. A shared line at its center stays seamless.
+    assert.deepEqual(rgb(42),rgb(79));
+    assert.deepEqual(rgb(49),rgb(84));
+    assert.ok(warmth(42)>warmth(7)+.035,'rear soffit gets a pool of warm light under each lamp');
+    assert.ok(warmth(49)>warmth(12)+.025,'tint extends to the top of the rear wall');
+    assert.ok(warmth(49)>warmth(50)+.025,'warm tint falls off down the height of the wall');
+    assert.ok(colors.getZ(52)>colors.getX(52),'snow above the fixture remains blue-white');
+  }finally{g.dispose();}
+});
