@@ -17,6 +17,7 @@ import {COASTAL_CAPE_LIFT,coastalCapeTerrace} from './src/coastal-cape-terrace.t
 import {makeLandmark} from './src/world-tour-landmarks.js';
 import {WORLD_THEMES} from './src/world-tour-themes.js';
 import {trackFrame} from './src/track-paths.ts';
+import {coastalHeadlandNet} from './src/coastal-headland-net.ts';
 import {coastalHeadlandTints} from './src/coastal-windward-headland.ts';
 import {createSceneryKit,SCENERY_CHUNK_METRES as CHUNK} from './src/world-tour-scenery.js';
 import {COASTAL_PATH_FROM as FROM,COASTAL_PATH_TO as TO,coastalBayPathSites} from './src/coastal-bay-path.ts';
@@ -36,12 +37,18 @@ for(const [sector,start,end] of windows){
       const tints=coastalHeadlandTints(start,end,side===0?-1:1,rows,true);
       const positions=[...g.attributes.position.array], triangles=[...g.index.array];
       const colors=[...tints.array].map((component,i)=>Math.fround(component*m[i%3]));
+      let netStations=[];
       if(side===0){
         const rock=coastalCapeTerrace(start,end,rows,positions,colors), first=positions.length/3;
         positions.push(...rock.points.map(Math.fround)); colors.push(...rock.colors.map(Math.fround));
         triangles.push(...rock.indices.map(i=>i+first));
+        const net=coastalHeadlandNet(start,end,rows,positions), beforeNet=positions.length/3;
+        positions.push(...net.points.map(Math.fround));
+        colors.push(...net.colors.map(Math.fround));
+        triangles.push(...net.indices.map(i=>i+beforeNet));
+        netStations=net.panels;
       }
-      out.push({sector,chunk,side,path,positions,colors,triangles,baseVertices:rows*4});
+      out.push({sector,chunk,side,path,positions,colors,triangles,baseVertices:rows*4,netStations});
       g.dispose();
     }
   }
@@ -150,6 +157,8 @@ for bank in archive["banks"]:
     collections[key].objects.link(obj)
     obj.location=origin
     obj["base_bank_vertices"]=bank["baseVertices"]
+    if bank["netStations"]:
+        obj["inland_rockfall_net_stations"]=bank["netStations"]
     if bank['path'] is not None:
         coords=bank['path']
         assert len(coords)==len(mesh.vertices)*2

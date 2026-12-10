@@ -33,6 +33,14 @@ Endless retain the original landmark placement and terrain. Neither file
 adds a collision surface or a second runtime terrain draw.
 
 
+### Windward headland rockfall net
+
+Four opaque lattice panels on the inland cliff are sampled directly on the
+race terrain triangles, with pale tension plates kept clear of the road.
+Both archives preserve the editable lattice geometry on the four affected
+bank objects. The race submits them in the existing finite Medium/High
+bank draw, with no separate material pass, simulation or obstacle.
+
 ### Seaward sheltered-bay path
 
 Thirty editable shore mesh chunks carry the same absolute distance and lateral

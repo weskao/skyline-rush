@@ -1,3 +1,4 @@
+import { coastalHeadlandNet } from './coastal-headland-net.ts';
 import { Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, type Material } from 'three';
 import { coastalCapeTerrace } from './coastal-cape-terrace.ts';
 import { appendCoastalBayGroundDetails } from './coastal-bay-scrub.ts';
@@ -37,7 +38,8 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
   const vertices=cliff.geometry.getAttribute('position');
   // Optional cliff anchors are appended after both banks, with a zero rock mask.
   if (vertices.count<rows*8 || (vertices.count-rows*8)%24!==0) return root;
-  const extension=cape?coastalCapeTerrace(start,end,rows,vertices.array,cliff.geometry.getAttribute('color').array):null;
+  const net=headland&&finiteDetails?coastalHeadlandNet(start,end,rows,vertices.array):null;
+  const extension=cape?coastalCapeTerrace(start,end,rows,vertices.array,cliff.geometry.getAttribute('color').array):net;
   const mask=new Float32Array(vertices.count+(extension?.points.length??0)/3);
   if(extension?.points.length){
     const g=cliff.geometry, index=g.index!;
@@ -48,6 +50,10 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
     g.computeVertexNormals();
     g.computeBoundingBox();
     g.computeBoundingSphere();
+    if(net?.panels.length){
+      g.userData.coastalNetStations=net.panels;
+      g.userData.coastalNetStart=vertices.count;
+    }
   }
   const exposure=[0,.94,1,.66];
   for(let row=0;row<rows;row++){
@@ -58,7 +64,7 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
       const w=exposure[ring]!*amount;
       mask[row*4+ring]=w+exposure[ring]!*capeside;
       mask[rows*4+row*4+ring]=w*.91;
-      if(extension?.points.length)mask[vertices.count+row*4+ring]=capeside*.62;
+      if(cape&&extension?.points.length)mask[vertices.count+row*4+ring]=capeside*.62;
     }
   }
   cliff.geometry.setAttribute('coastalRelief',new Float32BufferAttribute(mask,1));

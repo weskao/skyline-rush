@@ -38,6 +38,10 @@ ratios = [tuple(component / normal for component,normal in zip(color[:3],base)) 
 assert any(r/g > 1.2 for r,g,_ in ratios) and any(g>r and b<.62 for r,g,b in ratios)
 banks = [obj for obj in landscape if obj.get("source_file") == "coastal-route-banks.blend"]
 assert len(banks) == 176
+nets = [obj for obj in banks if obj.get("inland_rockfall_net_stations")]
+assert len(nets)==4 and all("inland" in obj.name for obj in nets)
+assert {s for obj in nets for s in obj["inland_rockfall_net_stations"]}=={3132,3524,3932,4406}
+assert all(len(obj.data.polygons)-60==204 for obj in nets)
 bank_stations = Counter(int(obj.name.split(" · ")[1].split()[0]) for obj in banks)
 assert bank_stations == Counter({station: 2 for station in range(0, 10560, 120)})
 # The finite near-seawall vertex palette must remain continuous at streamed boundaries.

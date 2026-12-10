@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { Raycaster, Vector3 } from "three";
 import { createSceneryKit, terrainHeight } from '../src/world-tour-scenery.js';
 import { trackFrame } from '../src/track-paths.ts';
 
@@ -31,4 +32,39 @@ test('Coastal Horizon cliff-side anchor assemblies add only geometry to the exis
     roots.forEach(r=>r.children.forEach(mesh=>mesh.geometry.dispose()));
     kit.dispose();
   }
+});
+
+test('finite inshore rockfall nets share the packed pass, hug exact ground, and leave both legacy tiers unchanged',()=>{
+  const kit=createSceneryKit();
+  try {
+    const starts=[];
+    for(let i=24;i<=39;i++){
+      const fresh=(low=false,endless=false)=>kit.terrain('coastal',i,low,endless,null,true,!endless);
+      const [main,low,endless]=[fresh(),fresh(true),fresh(false,true)].map(root=>{
+        assert.equal(root.children.length,1);
+        return root.children[0];
+      });
+      assert.equal(main.material.transparent,false);
+      assert.equal(low.geometry.userData.coastalNetStations,undefined);
+      assert.equal(endless.geometry.userData.coastalNetStations,undefined);
+      const {coastalNetStations,coastalNetStart}=main.geometry.userData;
+      if(!coastalNetStations)continue;
+      starts.push(...coastalNetStations);
+      const ground=kit.terrain('coastal',i).children[0];
+      const f=trackFrame('coastal',coastalNetStations[0],true);
+      const p=main.geometry.getAttribute('position');
+      const net=Array.from({length:p.count-coastalNetStart},(_,j)=>j+coastalNetStart);
+      const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0)), point=new Vector3();
+      for(const j of net){
+        point.fromBufferAttribute(p,j);
+        const sideways=(point.x-f.point.x)*f.right[0]+(point.z-f.point.z)*f.right[2];
+        assert.ok(sideways<-17 && sideways>-36);
+        ray.ray.origin.copy(point).y+=3;
+        const [hit]=ray.intersectObject(ground,false);
+        assert.ok(hit&&point.y-hit.point.y>.08&&point.y-hit.point.y<.20,'the net sits above the exact rock face');
+        assert.equal(main.geometry.getAttribute('coastalRelief').getX(j),0);
+      }
+    }
+    assert.deepEqual(starts,[3132,3524,3932,4406]);
+  }finally{kit.dispose();}
 });
