@@ -1,4 +1,4 @@
-"""Renders the Riftfin T2 Garage art from its Tripo-generated source mesh (riftfin-t2.blend, a reference sheet of about
+"""Renders the Riftfin T2 Garage art from its Tripo-generated source mesh (riftfin-t2-tripo.blend, a reference sheet of about
 twelve pieces). Only the complete closed-door car is kept, turned nose to +X and scaled to the Crimson GT's size, so the
 GT's card and picker rigs (assets-src/cars/crimson-gt/card/) apply with their axes swapped. Nothing is saved back.
 
@@ -28,7 +28,7 @@ LENGTH = 4.6  # metres: the Crimson GT's length, so its rigs frame this car the 
 
 T0 = time.time()
 mode, out = sys.argv[sys.argv.index("--") + 1:][:2]
-bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "..", "riftfin-t2.blend"))
+bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "..", "riftfin-t2-tripo.blend"))
 scene = bpy.context.scene
 car = bpy.data.objects["riftfin-t2"]
 
