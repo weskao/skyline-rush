@@ -24,14 +24,37 @@ for (const { width, height, locale, touch } of profiles) {
           }
           return dispatch.call(this, event);
         };
-        // The overlay's first painted frame is already fully composed: scrim, art, copy and rail.
+        // The first visible paint (after the modal top layer closes for a chooser confirm)
+        // must already have the scrim, art, copy and rail, even if the test driver reads later.
+        function capturePaint(target) {
+          const route = window.trackLoadHold;
+          requestAnimationFrame(() => {
+            if (!route || target.hidden || target.dataset.state !== 'in' ||
+              route !== window.trackLoadHold || window.trackLoadFirstPaint?.route === route) return;
+            const style = getComputedStyle(target);
+            if (style.visibility !== 'visible') return; // the open chooser intentionally covers it
+            const text = selector => target.querySelector(selector).textContent.trim();
+            const paint = window.trackLoadFirstPaint = {
+              route, opacity: style.opacity, busy: target.getAttribute('aria-busy'),
+              kicker: text('.track-loading-kicker'), name: text('.track-loading-name'), meta: text('.track-loading-meta'),
+              art: target.style.getPropertyValue('--track-loading-art'), bodyRatio: null,
+            };
+            const observer = new IntersectionObserver(([entry]) => {
+              observer.disconnect();
+              if (!target.hidden && target.dataset.state === 'in') paint.bodyRatio = entry.intersectionRatio;
+            });
+            observer.observe(target.querySelector('.track-loading-body'));
+          });
+        }
         addEventListener('DOMContentLoaded', () => new MutationObserver(records => {
           for (const { target } of records) {
-            if (target.id === 'track-loading' && !target.hidden)
-              requestAnimationFrame(() => { window.trackLoadFirstOpacity = getComputedStyle(target).opacity; });
+            if (target.id === 'track-loading' && !target.hidden) capturePaint(target);
             // Home must never show between the chooser's exit and the overlay.
-            if (target.id === 'track-chooser' && !target.open)
-              window.trackLoadCoveredAtClose = !document.querySelector('#track-loading').hidden;
+            if (target.id === 'track-chooser' && !target.open) {
+              const overlay = document.querySelector('#track-loading');
+              window.trackLoadCoveredAtClose = !overlay.hidden;
+              if (!overlay.hidden) capturePaint(overlay);
+            }
           }
         }).observe(document, { subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] }));
       }, locale);
@@ -41,19 +64,18 @@ for (const { width, height, locale, touch } of profiles) {
       const action = touch ? 'tap' : 'click';
       const hold = id => page.evaluate(route => { window.trackLoadHold = route; delete window.trackLoadRelease; }, id);
       async function verify(id, art) {
-        await expect(overlay).toBeVisible();
-        await expect(overlay).toHaveAttribute('aria-busy', 'true');
-        await expect.poll(() => page.evaluate(() => window.trackLoadFirstOpacity)).toBe('1');
-        await expect(overlay.locator('.track-loading-kicker')).toHaveText(locale === 'en' ? 'LOADING TRACK' : '載入賽道');
-        await expect(overlay.locator('.track-loading-name')).toHaveText(await page.locator('#lobby-track-name').textContent());
-        await expect(overlay.locator('.track-loading-meta')).toHaveText(/^[\d.]+ KM$/);
-        await expect(overlay.locator('.track-loading-body')).toBeInViewport({ ratio: 1 });
-        await expect.poll(() => overlay.evaluate(node => node.style.getPropertyValue('--track-loading-art'))).toMatch(art);
         await expect.poll(() => page.evaluate(() => typeof window.trackLoadRelease)).toBe('function');
         await page.evaluate(() => { window.trackLoadHold = null; window.trackLoadRelease(); });
         await expect(overlay).toBeHidden();
-        await page.evaluate(() => { delete window.trackLoadFirstOpacity; });
         await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track', id);
+        // Assert what the player actually saw, even if the completed overlay has since been hidden.
+        const paint = await page.evaluate(() => window.trackLoadFirstPaint);
+        expect(paint).toEqual({
+          route: id, opacity: '1', busy: 'true', bodyRatio: 1,
+          kicker: locale === 'en' ? 'LOADING TRACK' : '載入賽道',
+          name: (await page.locator('#lobby-track-name').textContent()).trim(),
+          meta: expect.stringMatching(/^[\d.]+ KM$/), art: expect.stringMatching(art),
+        });
       }
 
       await hold('neon');
