@@ -42,6 +42,9 @@ nets = [obj for obj in banks if obj.get("inland_rockfall_net_stations")]
 assert len(nets)==4 and all("inland" in obj.name for obj in nets)
 assert {s for obj in nets for s in obj["inland_rockfall_net_stations"]}=={3132,3524,3932,4406}
 assert all(len(obj.data.polygons)-60==204 for obj in nets)
+walls=[obj for obj in banks if obj.get("inland_retaining_wall_m")]
+assert {obj["inland_retaining_wall_m"] for obj in walls}=={4920,5040,6240,6360,6480}
+assert all(len(obj.data.polygons)==200 for obj in walls)
 bank_stations = Counter(int(obj.name.split(" · ")[1].split()[0]) for obj in banks)
 assert bank_stations == Counter({station: 2 for station in range(0, 10560, 120)})
 # The finite near-seawall vertex palette must remain continuous at streamed boundaries.

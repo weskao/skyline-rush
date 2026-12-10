@@ -17,6 +17,7 @@ import {COASTAL_CAPE_LIFT,coastalCapeTerrace} from './src/coastal-cape-terrace.t
 import {makeLandmark} from './src/world-tour-landmarks.js';
 import {WORLD_THEMES} from './src/world-tour-themes.js';
 import {trackFrame} from './src/track-paths.ts';
+import {coastalInlandWall} from './src/coastal-retaining-wall.ts';
 import {coastalHeadlandNet} from './src/coastal-headland-net.ts';
 import {coastalHeadlandTints} from './src/coastal-windward-headland.ts';
 import {createSceneryKit,SCENERY_CHUNK_METRES as CHUNK} from './src/world-tour-scenery.js';
@@ -37,7 +38,7 @@ for(const [sector,start,end] of windows){
       const tints=coastalHeadlandTints(start,end,side===0?-1:1,rows,true);
       const positions=[...g.attributes.position.array], triangles=[...g.index.array];
       const colors=[...tints.array].map((component,i)=>Math.fround(component*m[i%3]));
-      let netStations=[];
+      let netStations=[], retaining=false;
       if(side===0){
         const rock=coastalCapeTerrace(start,end,rows,positions,colors), first=positions.length/3;
         positions.push(...rock.points.map(Math.fround)); colors.push(...rock.colors.map(Math.fround));
@@ -47,8 +48,13 @@ for(const [sector,start,end] of windows){
         colors.push(...net.colors.map(Math.fround));
         triangles.push(...net.indices.map(i=>i+beforeNet));
         netStations=net.panels;
+        const wall=coastalInlandWall(start,end,rows,positions), offset=positions.length/3;
+        positions.push(...wall.points.map(Math.fround));
+        colors.push(...wall.colors.map((c,i)=>Math.fround(c*m[i%3])));
+        triangles.push(...wall.indices.map(i=>i+offset));
+        retaining=wall.points.length>0;
       }
-      out.push({sector,chunk,side,path,positions,colors,triangles,baseVertices:rows*4,netStations});
+      out.push({sector,chunk,side,path,positions,colors,triangles,baseVertices:rows*4,netStations,retaining});
       g.dispose();
     }
   }
@@ -157,6 +163,8 @@ for bank in archive["banks"]:
     collections[key].objects.link(obj)
     obj.location=origin
     obj["base_bank_vertices"]=bank["baseVertices"]
+    if bank["retaining"]:
+        obj["inland_retaining_wall_m"]=bank["chunk"]*120
     if bank["netStations"]:
         obj["inland_rockfall_net_stations"]=bank["netStations"]
     if bank['path'] is not None:

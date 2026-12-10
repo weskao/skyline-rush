@@ -1,3 +1,4 @@
+import { coastalInlandWall } from './coastal-retaining-wall.ts';
 import { coastalHeadlandNet } from './coastal-headland-net.ts';
 import { Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, type Material } from 'three';
 import { coastalCapeTerrace } from './coastal-cape-terrace.ts';
@@ -11,9 +12,17 @@ import { CAPE_FROM, CAPE_TO, coastalCapeExposure, coastalHeadlandTints } from '.
 export function prepareCoastalTerrainBank(vertices:number[],indices:number[],
   start:number,end:number,side:number,rows:number,finiteDetails:boolean):Float32BufferAttribute{
   const tints=coastalHeadlandTints(start,end,side,rows,finiteDetails);
-  if(!finiteDetails||side!==1)return tints;
-  const {colors}=appendCoastalHeadlandAnchors(start,end,vertices,indices);
-  colors.push(...appendCoastalTidalBluff(vertices,indices,tints.array,start,end,rows));
+  if(!finiteDetails)return tints;
+  const colors:number[]=[];
+  if(side<0){
+    const wall=coastalInlandWall(start,end,rows,vertices), offset=vertices.length/3;
+    vertices.push(...wall.points);
+    indices.push(...wall.indices.map(i=>offset+i));
+    colors.push(...wall.colors);
+  }else{
+    colors.push(...appendCoastalHeadlandAnchors(start,end,vertices,indices).colors);
+    colors.push(...appendCoastalTidalBluff(vertices,indices,tints.array,start,end,rows));
+  }
   if(!colors.length)return tints;
   const merged=new Float32Array(tints.array.length+colors.length);
   merged.set(tints.array);

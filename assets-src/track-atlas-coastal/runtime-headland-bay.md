@@ -57,6 +57,14 @@ vertices, fade through the stream boundaries and do not change the shoulder
 contour, mesh topology or standalone seawall material.
 
 
+### Inland retaining face
+
+Two continuous inland cuts (4.920–5.160 and 6.240–6.600 km) add a
+sloped concrete face with dark expansion seams. The five editable bank
+sections share the runtime geometry and colors, preserve the existing
+inland bank beneath, and do not change the offshore seawall or crest
+animation. The race uses only the existing finite Medium/High terrain draw.
+
 ### Sheltered bay verge markers
 
 `coastal-runtime-bay-posts.blend` holds 29 short painted waymarkers in
