@@ -1,3 +1,10 @@
+## Tianhang R2 rear diffuser height (2026-12-10)
+
+- [x] Compare straight-on and rear three-quarter photos and raise the trailing diffuser floor from Y 0.14 to 0.249 in model space. Both authored LOD tests failed on the old height and pass with the raised floor.
+- [x] Add the cosmetic hinged gate and extend the four graphite nozzle lips by 0.032 model units. Update the jet origins with the geometry. Both editable Blender files clear the fixed rear hardware over all 76 frames and expose all four mouths at frame 39.
+- [x] Verify Low speed-triggered opening and closing in Chrome Free Drive, and High Inspect Boost/NITRO plus full decay. Lower VFX stays at zero draws during ordinary high-speed driving and uses one instanced draw during Boost/NITRO.
+- [ ] Confirm the hosted quality gate and review the final gate timing and jet look.
+
 ## Tianhang R2 and Vantaire GT door verification (2026-12-10)
 
 - [x] Keep Side and Top selected while the doors move in Inspect. The two Chrome door tests failed when opening reset the preset to Free view, then passed with the camera fix.

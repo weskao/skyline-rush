@@ -121,10 +121,10 @@ const lowerOutlets = (() => {
   const vertices = [], indices = [];
   for (const [cx, cy, cz] of lowerOutletProfile.procedural.centers) {
     const base = vertices.length / 3;
-    for (const [rx, ry, dz, dy] of rings) {
+    for (const [r, [rx, ry, dz, dy]] of rings.entries()) {
       for (let i = 0; i < segments; i++) {
         const a = i * 2 * Math.PI / segments;
-        vertices.push(cx + rx * Math.cos(a), cy + dy + ry * Math.sin(a), cz + dz);
+        vertices.push(cx + rx * Math.cos(a), cy + dy + ry * Math.sin(a), cz + (r === 0 ? lowerOutletProfile.procedural.baseOffset : dz));
       }
     }
     for (let r = 0; r < rings.length-1; r++) {

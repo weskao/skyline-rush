@@ -183,9 +183,13 @@ def rear_parts():
     light = rear_light_bar()
     shelf = _xy_prism([(-.985, .727), (.985, .727), (.985, .712), (-.985, .712)], ZR - .06, ZR + .06)
     port_bar = _xy_prism([(-hx, y1), (hx, y1), (hx, .58), (-hx, .58)], zb, ZR + .03)
-    webs = [_yz_bar([(.58, zb), (.58, ZR + .03), (.30, ZR + .07), (.14, ZR + .07), (.14, zb)], x - .015, x + .015)
+    # The straight-on road photo shows short channels above a raised trailing floor.
+    floor_front, floor_rear, floor_skin = .235, .249, .02
+    webs = [_yz_bar([(.58, zb), (.58, ZR + .03), (.34, ZR + .07),
+                     (floor_rear, ZR + .07), (floor_front + .012, zb)], x - .015, x + .015)
             for x in (-hx + .015, -.43, 0, .43, hx - .015)]
-    floor = extrude([(-.95, .12, 2.0), (.95, .12, 2.0), (.95, .14, ZR + .07), (-.95, .14, ZR + .07)], (0, .02, 0))
+    floor = extrude([(-.95, floor_front, 2.0), (.95, floor_front, 2.0),
+                     (.95, floor_rear, ZR + .07), (-.95, floor_rear, ZR + .07)], (0, floor_skin, 0))
     back = _xy_prism([(-hx, y1), (hx, y1), (hx, y0), (-hx, y0)], zb - .01, zb + .004)
     cap = [(.86, .725), (.97, .862), (1.04, .86), (1.05, .65), (1.03, .40), (.95, .30), (.86, .30)]
     caps = merge(*[_xy_prism([(s * x, y) for x, y in (cap if s > 0 else cap[::-1])], ZR - .002, ZR + .004) for s in (-1, 1)])
@@ -204,6 +208,23 @@ def rear_parts():
     carbon = merge(shelf, port_bar, *webs, floor, caps, *lower_outlets)
     trim = merge(band, back)
     return paint, light, trim, carbon
+
+
+def add_diffuser_gate(collection, material, animate=False):
+    profile = _lower_outlet_profile()["gate"]
+    fit = profile["authored"]
+    polygon = [(x * fit["halfWidth"], y * fit["height"], 0) for x, y in profile["outline"]]
+    gate = part("diffuser_gate", collection, *extrude(polygon, (0, 0, profile["thickness"])), material)
+    gate.location = (0, -fit["z"], fit["y"])
+    for face in gate.data.polygons:
+        face.use_smooth = False
+    if animate:
+        for frame, angle in ((1, 0), (12, 0), (28, profile["angle"]),
+                             (51, profile["angle"]), (70, 0), (76, 0)):
+            gate.rotation_euler.x = angle
+            gate.keyframe_insert(data_path="rotation_euler", index=0, frame=frame, group="Rear diffuser gate")
+        gate.animation_data.action.name = "Rear diffuser gate | Closed - Open - Closed"
+    return gate
 
 
 def painted_body(collection, material):
