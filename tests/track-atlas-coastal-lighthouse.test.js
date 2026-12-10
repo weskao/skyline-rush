@@ -6,6 +6,8 @@ import { createWorldTourScene, roadObstacles, WORLD_THEMES } from '../src/world-
 import { ROAD_LIMIT, RACE_TRACKS } from '../src/game.js';
 import { trackPoint } from '../src/track-paths.ts';
 import { terrainHeight } from '../src/world-tour-terrain-profile.js';
+import { coastalHeadlandTints } from "../src/coastal-windward-headland.ts";
+import { createSceneryKit } from "../src/world-tour-scenery.js";
 
 test('Coastal lighthouse uses an attached keeper wing, wraparound balcony and real approach steps',()=>{
   const beacon=makeLandmark('lighthouse');
@@ -66,4 +68,51 @@ test('lighthouse approach opens the upper inshore bluff without lowering the dri
     const a=terrainHeight('coastal',end-.01,-1,92),b=terrainHeight('coastal',end+.01,-1,92);
     assert.ok(Math.abs(a-b)<.02,'the opening blends continuously at each streaming boundary');
   }
+});
+
+test('only the finite inshore lighthouse bank picks up weathered ochre and olive bands', () => {
+  const from = 1140, to = 1990, step = 5, rows = (to-from)/step+1;
+  const paint = coastalHeadlandTints(from,to,-1,rows,true);
+  for (const other of [coastalHeadlandTints(from,to,1,rows,true), coastalHeadlandTints(from,to,-1,rows,false)]) {
+    assert.ok(other.array.every(value => value === 1), 'sea side and Endless stay unchanged');
+  }
+  const colors = [];
+  for (let s = from; s <= to; s += step) {
+    const i = (s-from)/step*4;
+    const sample = n => Array.from(paint.array.slice(n*3,n*3+3));
+    assert.deepEqual(sample(i), [1,1,1], 'do not tint the driving shoulder');
+    if (s <= 1260 || s >= 1850) {
+      for (let ring = 1; ring < 4; ring++) assert.deepEqual(sample(i+ring),[1,1,1]);
+    }
+    if (s >= 1390 && s <= 1700) colors.push(sample(i+1),sample(i+2),sample(i+3));
+  }
+  assert.ok(colors.some(([r,g]) => r/g>1.2 && g>.64),'warm exposed stone');
+  assert.ok(colors.some(([r,g,b]) => g>r && b<.62),'olive turf at the brow');
+  assert.ok(colors.some(([,g]) => g<.57),'dark creases below the stone ribs');
+  const before = coastalHeadlandTints(1440,1560,-1,13,true);
+  const after = coastalHeadlandTints(1560,1680,-1,25,true);
+  assert.deepEqual(before.array.slice(-12),after.array.slice(0,12),'quality and tile seams match');
+});
+
+test('short-range stone grain stays on the finite inshore cape and retains one packed bank mesh', () => {
+  const kit=createSceneryKit();
+  try {
+    const [cape, other, low, endless]=[
+      kit.terrain('coastal',12,false,false,null,true,true),
+      kit.terrain('coastal',17,false,false,null,true,true),
+      kit.terrain('coastal',12,true,false,null,true,true),
+      kit.terrain('coastal',12,false,true,null,true,false),
+    ];
+    const [mesh]=cape.children;
+    assert.equal(cape.children.length,1);
+    assert.equal(mesh.geometry.index.count,other.children[0].geometry.index.count);
+    const {array: mask}=mesh.geometry.getAttribute('coastalRelief');
+    const n=mask.length/2;
+    assert.ok(mask.slice(0,n).some(weight=>weight>.5));
+    assert.ok(mask.slice(n).every(weight=>weight===0));
+    assert.ok(mask.slice(0,n).every((weight,i)=>i%4 || weight===0));
+    for(const control of [other, low, endless]) {
+      assert.ok(!control.children[0].geometry.hasAttribute('coastalRelief'));
+    }
+  } finally { kit.dispose(); }
 });

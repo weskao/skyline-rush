@@ -3,7 +3,7 @@ import { appendCoastalBayGroundDetails } from './coastal-bay-scrub.ts';
 import { appendCoastalTidalBluff } from './coastal-tidal-bluff.ts';
 import { appendCoastalHeadlandAnchors } from './coastal-headland-anchors.ts';
 import { COASTAL_PATH_FROM, COASTAL_PATH_TO, dressCoastalBayPath } from './coastal-bay-path.ts';
-import { coastalHeadlandTints } from './coastal-windward-headland.ts';
+import { CAPE_FROM, CAPE_TO, coastalCapeExposure, coastalHeadlandTints } from './coastal-windward-headland.ts';
 
 /** Add embedded hardware before the two banks are combined into one draw. */
 export function prepareCoastalTerrainBank(vertices:number[],indices:number[],
@@ -30,7 +30,9 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
     appendCoastalBayGroundDetails(cliff,start,end);
     return root;
   }
-  if(start>=4700 || end<=2900)return root;
+  const cape=finiteDetails && start<CAPE_TO && end>CAPE_FROM;
+  const headland=start<4700 && end>2900;
+  if(!cape&&!headland)return root;
   const vertices=cliff.geometry.getAttribute('position');
   // Optional cliff anchors are appended after both banks, with a zero rock mask.
   if (vertices.count<rows*8 || (vertices.count-rows*8)%24!==0) return root;
@@ -38,10 +40,11 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
   const exposure=[0,.94,1,.66];
   for(let row=0;row<rows;row++){
     const station=MathUtils.lerp(start,end,row/(rows-1));
-    const amount=MathUtils.smoothstep(Math.min(station-2900,4700-station),0,155);
+    const amount=headland?MathUtils.smoothstep(Math.min(station-2900,4700-station),0,155):0;
+    const capeside=cape?coastalCapeExposure(station):0;
     for(let ring=1;ring<4;ring++){
       const w=exposure[ring]!*amount;
-      mask[row*4+ring]=w;
+      mask[row*4+ring]=w+exposure[ring]!*capeside;
       mask[rows*4+row*4+ring]=w*.91;
     }
   }

@@ -16,9 +16,9 @@ import {coastalHeadlandTints} from './src/coastal-windward-headland.ts';
 import {createSceneryKit,SCENERY_CHUNK_METRES as CHUNK} from './src/world-tour-scenery.js';
 import {COASTAL_PATH_FROM as FROM,COASTAL_PATH_TO as TO,coastalBayPathSites} from './src/coastal-bay-path.ts';
 const kit=createSceneryKit(), out=[];
-const windows=[['Lighthouse approach',11,14],['Headland',24,39],
+const windows=[['Lighthouse approach',10,15],['Headland',24,39],
   ['Seawall approaches',40,54],['Sheltered bay and runout',55,87]];
-if(process.argv[1]==='true')windows.push(['Start embankments',0,10],['Outer headland',15,23]);
+if(process.argv[1]==='true')windows.push(['Start embankments',0,9],['Outer headland',16,23]);
 for(const [sector,start,end] of windows){
   for(let chunk=start;chunk<=end;chunk++){
     const root=kit.terrain('coastal',chunk,false,true);

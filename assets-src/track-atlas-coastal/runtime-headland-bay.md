@@ -17,7 +17,13 @@ asphalt and guardrail meshes, physics, or the visual review checklist.
 
 ### Lighthouse approach
 
-The rebuilt archive also contains eight editable banks around the lighthouse approach. The dry inland bluff eases down only across 1.340–1.700 km; its road shoulder and seaward bank retain their original height. The geometry is the same streamed mesh that the game uses.
+Both archives contain 12 editable banks around the lighthouse approach.
+The dry inland bluff eases down only across 1.340–1.700 km; its road shoulder
+and seaward bank retain their original height. The geometry is the same
+streamed mesh that the game uses. The warm ochre strata, dark seams
+and olive ground cover across 1.260–1.850 km are baked as native vertex colors.
+The fine anti-aliased rock grain is part of the shared runtime material, not
+a baked image, a new mesh or a Blender shader dependency.
 
 
 ### Seaward sheltered-bay path

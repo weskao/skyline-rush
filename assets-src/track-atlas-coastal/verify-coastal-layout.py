@@ -20,7 +20,15 @@ counts = Counter(obj["race_station_m"] for obj in seawall)
 assert len(counts) == 24 and set(counts.values()) == {22} and len({obj.data for obj in seawall}) == 1
 assert all(4700 <= station < 6650 for station in counts)
 approach = bpy.data.collections["Lighthouse approach"]
-assert len(approach.objects) == 8
+assert len(approach.objects) == 12
+inland_cape = [obj for obj in approach.objects if obj.name.endswith("inland")]
+assert {int(obj.name.split(" · ")[1].split()[0]) for obj in inland_cape} == set(range(1200, 1920, 120))
+cape = next(obj for obj in inland_cape if "01440" in obj.name)
+palette = [tuple(vertex.color) for vertex in cape.data.color_attributes["AtlasColor"].data]
+base = palette[0][:3]
+assert all(max(abs(x-y) for x,y in zip(palette[i][:3],base)) < 1e-6 for i in range(0,len(palette),4))
+ratios = [tuple(component / normal for component,normal in zip(color[:3],base)) for color in palette]
+assert any(r/g > 1.2 for r,g,_ in ratios) and any(g>r and b<.62 for r,g,b in ratios)
 banks = [obj for obj in parts if obj.get("source_file") == "coastal-route-banks.blend"]
 assert len(banks) == 176
 bank_stations = Counter(int(obj.name.split(" · ")[1].split()[0]) for obj in banks)
@@ -28,7 +36,7 @@ assert bank_stations == Counter({station: 2 for station in range(0, 10560, 120)}
 # The finite near-seawall vertex palette must remain continuous at streamed boundaries.
 by_station_side = {(int(obj.name.split(" · ")[1].split()[0]), obj.name.split(" · ")[-1]): obj for obj in banks}
 for side in ("inland", "seaward"):
-    for station in range(4440, 6600, 120):
+    for station in (*range(1080, 1920, 120), *range(4440, 6600, 120)):
         a = by_station_side[station, side].data.color_attributes["AtlasColor"].data
         b = by_station_side[station + 120, side].data.color_attributes["AtlasColor"].data
         for ring in range(4):
