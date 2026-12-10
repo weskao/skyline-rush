@@ -11,7 +11,7 @@ function makeRoad() {
   const geometry = roadRibbon(SEGMENTS), material = new MeshBasicMaterial();
   const pool = (surface = material) => new InstancedMesh(new BoxGeometry(), surface, SEGMENTS * 3);
   const meshes = { road: new Mesh(geometry, material), laneLines: pool(), curbs: pool(), edgeLines: pool(new MeshBasicMaterial({color:0xffc174})),
-    railLights: pool(), tunnelRoofs: pool(), tunnelWalls: pool(), shortcutDeck: pool(), surfaceMarks: pool() };
+    railLights: pool(), tunnelRoofs: pool(new MeshBasicMaterial({transparent:true,opacity:.4,depthWrite:false})), tunnelWalls: pool(), shortcutDeck: pool(), surfaceMarks: pool() };
   const put = (mesh, index, x, y, z, w, h, l, yaw) => {
     const matrix = new Matrix4().makeRotationY(yaw).multiply(new Matrix4().makeScale(w, h, l)).setPosition(x, y, z);
     mesh.setMatrixAt(index, matrix);
@@ -206,5 +206,30 @@ test('the authored Aurora road keeps reflective white edge paint instead of a lu
     stamp(id,reference);
     assert.equal(meshes.railLights.visible,!reference,id);
     if(!reference)assert.equal(meshes.edgeLines.material.color.getHex(),old,id);
+  }
+});
+
+test('Aurora gallery clearance is subtle on the ground, visible before roof contact, and unchanged elsewhere',()=>{
+  const {meshes,renderer}=makeRoad(), roof=meshes.tunnelRoofs, transform=new Matrix4();
+  const stamp=(id,authored,altitude)=>renderer.update(id,classicRoadRoute(id),4240,RACE_TRACKS[id].sections,false,true,true,authored,altitude);
+  stamp('aurora',false,0);
+  const legacy=roof.material.opacity;
+  stamp('aurora',true,0);
+  const low=roof.material.opacity, matrices=roof.instanceMatrix.array.slice(), version=roof.instanceMatrix.version;
+  assert.ok(low<=.14&&low>=.09, 'open-sided reference gallery must not look like it has a full opaque ceiling');
+  stamp('aurora',true,1.6);
+  assert.ok(roof.material.opacity>low&&roof.material.opacity<legacy,'the clearance fades in instead of snapping');
+  stamp('aurora',true,2.8);
+  assert.equal(roof.material.opacity,legacy,'full cue is retained just below the flight ceiling');
+  assert.deepEqual(roof.instanceMatrix.array,matrices);
+  assert.equal(roof.instanceMatrix.version,version,'height changes do not rebuild the mesh');
+  roof.getMatrixAt(5,transform);
+  const path=classicRoadRoute('aurora'), midpointRise=(path.elevation(4248)-path.elevation(4236))/2;
+  assert.ok(Math.abs(transform.elements[13]-transform.elements[5]/2-midpointRise-4)<.001,
+    'drawn clearance still follows the original 4 m roof over the pitched road surface');
+  for(const id of ['aurora','neon','coast']){
+    stamp('aurora',true,0);
+    stamp(id,false,0);
+    assert.equal(roof.material.opacity,legacy,id);
   }
 });

@@ -1,4 +1,4 @@
-import { Color, MeshBasicMaterial, type BufferGeometry, type InstancedMesh, type Mesh } from 'three';
+import { Color, MathUtils, MeshBasicMaterial, type BufferGeometry, type InstancedMesh, type Mesh } from 'three';
 import { setRoadRow } from './geometry.ts';
 import type { ClassicRoad } from './classic-road-routes.ts';
 import type { TrackConfig } from './game-types.ts';
@@ -37,6 +37,8 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
   let activeIce = false;
   const edgePaint = edgeLines.material instanceof MeshBasicMaterial ? edgeLines.material.color : undefined;
   const legacyEdgePaint = edgePaint?.clone();
+  const roofCue = Array.isArray(tunnelRoofs.material) ? undefined : tunnelRoofs.material;
+  const legacyRoofOpacity = roofCue?.opacity ?? .4;
   // Allocate the shared paint attribute up front; changing maps updates colors, not the shader variant.
   laneLines.setColorAt(0, WHITE_PAINT);
   let canyonPaint = false;
@@ -110,12 +112,16 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
   }
 
   return {
-    update(track: string, route: ClassicRoad, distance: number, sections: readonly Section[], sparse: boolean, curved: boolean, atlasPaint = true, opaqueIce = false) {
+    update(track: string, route: ClassicRoad, distance: number, sections: readonly Section[], sparse: boolean, curved: boolean, atlasPaint = true, opaqueIce = false, visualAltitude = 0) {
       const paintChanged = setLanePaint(atlasPaint && track === 'canyon');
       // The authored snow route has painted shoulders and isolated reflectors, not a continuous luminous rail.
       railLights.visible = !opaqueIce;
       if (activeIce !== opaqueIce && edgePaint && legacyEdgePaint)
         edgePaint.copy(opaqueIce ? AURORA_FROST_EDGE : legacyEdgePaint);
+      // Keep the 4 m clearance cue, but only emphasize it as the visible car approaches it.
+      if (roofCue?.transparent) roofCue.opacity = opaqueIce
+        ? MathUtils.lerp(.12, legacyRoofOpacity, MathUtils.smoothstep(visualAltitude || 0, .55, 2.65))
+        : legacyRoofOpacity;
       const tile = Math.floor(distance / STEP) * STEP;
       if (paintChanged || tile !== activeTile || track !== activeTrack || route !== activeRoute || sections !== activeSections || sparse !== activeSparse || opaqueIce !== activeIce) {
         rebuild(route, tile, sections, sparse, curved, opaqueIce);
