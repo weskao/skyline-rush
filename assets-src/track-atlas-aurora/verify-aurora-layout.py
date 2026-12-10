@@ -1,5 +1,6 @@
 """Verify portable geometry, lake shoreline and flight footprint in Blender."""
 from pathlib import Path
+from runpy import run_path
 from mathutils import kdtree
 
 import bpy
@@ -17,7 +18,7 @@ deck, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_deck")
 assert (deck["from_m"], deck["to_m"]) == (9020, 9520)
 assert abs((deck.data.vertices[1].co - deck.data.vertices[0].co).length - 6) < .001
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 553 and len({obj.data for obj in parts}) == 27
+assert len(parts) == 562 and len({obj.data for obj in parts}) == 29
 runout = [obj for obj in parts if obj.get("source_file") == "aurora-runtime-runout-markers.blend"]
 assert len(runout) == 4 and len({obj.data for obj in runout}) == 1
 banks = [obj for obj in parts if obj.get("source_file") == "aurora-runtime-snowbanks.blend"]
@@ -39,6 +40,27 @@ for i in range(0, len(road.data.vertices), 2):
     point.z = 0
     centre.insert(point, i)
 centre.balance()
+signs = [obj for obj in parts if obj.get("source_file") == "aurora-runtime-chevrons.blend"]
+assert len(signs) == 9 and len({obj.data for obj in signs}) == 2
+source = run_path(str(here / "build-runtime-chevrons.py"))["source"]()
+expected = {row["metres"]: row for row in source["placements"]}
+shapes = {row["turn"]: row for row in source["shapes"]}
+for obj in signs:
+    p = expected[obj["race_station_m"]]
+    assert obj["turn"] == p["turn"]
+    assert max(abs(a-b) for a,b in zip(obj.location, (p["x"],-p["z"],p["y"]))) < .001
+    assert abs(obj.rotation_euler.z - p["yaw"]) < .0001
+    shape = shapes[p["turn"]]
+    assert len(obj.data.vertices) * 3 == len(shape["p"])
+    assert len(obj.data.polygons) * 3 == len(shape["f"])
+    for i, vertex in enumerate(obj.data.vertices):
+        x, y, z = shape["p"][3*i:3*i+3]
+        assert max(abs(a-b) for a,b in zip(vertex.co,(x,-z,y))) < .00001
+    assert all(tuple(f.vertices)==tuple(shape["f"][3*i:3*i+3]) for i,f in enumerate(obj.data.polygons))
+    for vertex in obj.data.vertices:
+        point = obj.matrix_world @ vertex.co
+        point.z = 0
+        assert centre.find(point)[2] > 12.5
 for piece in lake:
     for vertex in piece.data.vertices:
         point = piece.matrix_world @ vertex.co
@@ -68,4 +90,4 @@ for shelf in high:
     mid = road.matrix_world @ ((a.co + b.co) / 2)
     assert abs((shelf.location - mid).dot((b.co-a.co).normalized())) > 65
 assert not bpy.data.libraries
-print("553 Aurora scenery placements, 27 editable meshes, lake sightline and air deck verified")
+print("562 Aurora scenery placements, 29 editable meshes, lake sightline and air deck verified")
