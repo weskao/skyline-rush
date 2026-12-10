@@ -61,3 +61,12 @@ test('every suite waits on the change check; history and release checks never sk
     assert.match(lines, /needs\.changes\.outputs\.code == 'true'/, `${step} needs the browser evidence`);
   }
 });
+
+test('the unit checkout fetches the versioned Riftfin master before verifying its checksum', () => {
+  const unit = job('unit-tests');
+  const checkout = unit.indexOf('uses: actions/checkout@v4');
+  const hydrate = unit.indexOf('git lfs pull --include="assets-src/cars/riftfin-t2/riftfin-t2.blend" --exclude=""');
+  const verify = unit.indexOf('run: pnpm test');
+  assert.ok(checkout >= 0 && checkout < hydrate && hydrate < verify,
+    'fetch the small checked master before testing, without pulling the large Tripo source');
+});

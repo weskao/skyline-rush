@@ -85,6 +85,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # The integrity test hashes this 5.4 MB master. Leave the 183 MB raw source as a pointer.
+      - name: Fetch the tested Blender master
+        run: |
+          git lfs install --local --skip-repo --skip-smudge
+          git lfs pull --include="assets-src/cars/riftfin-t2/riftfin-t2.blend" --exclude=""
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
