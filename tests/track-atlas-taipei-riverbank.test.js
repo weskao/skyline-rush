@@ -109,7 +109,7 @@ test('Taipei opposite-bank embankment meets the water and sits behind an opaque 
   assert.equal(geometry.index.count,ranges.at(-1));
   const legacyIndices=Array.from(geometry.index.array).filter(i=>![-2,5].includes(code.getZ(i)));
   assert.ok(legacyIndices.length<12000);
-  assert.ok(geometry.index.count<17000);
+  assert.ok(geometry.index.count<19500);
  }finally{geometry.dispose();}
 });
 
@@ -206,6 +206,37 @@ test('Taipei riverside skyline has one distant, tiered landmark with a narrow il
   assert.deepEqual([...stations],[74],'keep one skyline anchor in the authored river geometry');
   assert.ok(tiers.size>=10&&top>=215&&top<230,'separate shelves, crown and narrow spire rise above the low city');
   assert.equal(ranges.at(-1),g.index.count,'the anchor shares the river batch');
-  assert.ok(g.index.count<17000,'maintain the streamed corridor budget');
+  assert.ok(g.index.count<19500,'maintain the streamed corridor budget');
  }finally{g.dispose();}
+});
+
+test('Taipei carries the level river and outer quay across the finish without touching the gate lanes',()=>{
+ const {geometry,ranges}=createTaipeiRiverGeometry();
+ try{
+  const p=geometry.attributes.position, code=geometry.attributes.riverCode;
+  const after=new Map(), seam= new Map();
+  let max=0, water=0, promenade=0;
+  for(let i=0;i<code.count;i++){
+   const s=code.getX(i),x=code.getY(i),kind=code.getZ(i);
+   if(s===9560&&kind===1){
+    const key=[x,p.getX(i),p.getY(i),p.getZ(i)].join(',');
+    seam.set(key,(seam.get(key)??0)+1);
+   }
+   if(s<=9560)continue;
+   assert.ok(x>=18.6,'finish gate keeps the near kerb and all lanes clear');
+   assert.ok(kind>=-1&&kind<=2,'do not move the new roadside rail or extend buildings over the finish');
+   max=Math.max(max,s);
+   if(kind===1){
+    water++;
+    assert.ok(Math.abs(p.getY(i)-TAIPEI_RIVER_WATER_Y)<.0001);
+    if(x>=112){after.set(s,x);assert.ok(x<=115);}
+   }
+   if(kind===0&&x<19)promenade++;
+  }
+  assert.ok(water>=160&&promenade>=35,'continuous quay and water continue beyond the banner');
+  assert.equal(max,10220);
+  assert.ok(seam.size>=3&&[...seam.values()].every(n=>n>=2),'water shares the exact old/new join');
+  assert.ok(after.size>=25);
+  assert.equal(ranges.at(-1),geometry.index.count);
+ }finally{geometry.dispose();}
 });

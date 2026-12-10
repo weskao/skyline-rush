@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { trackFrame } from './track-paths.ts';
 
-const FROM=7040, TO=9560, SPAN=24, SHORE_WATER=76.7;
+const FROM=7040, CORE_END=9560, RUNOUT_END=10220, SPAN=24, SHORE_WATER=76.7;
 export const TAIPEI_RIVER_NAME='Taipei continuous quay and level river';
 export const TAIPEI_RIVER_WATER_Y=-3.25;
 const STONE=new THREE.Color('#6d7277'), WALL=new THREE.Color('#777b78'), CAP=new THREE.Color('#92918a');
@@ -35,11 +35,13 @@ export function createTaipeiRiverGeometry() {
     const o=addVertex(a), p=addVertex(b), q=addVertex(c), r=addVertex(d);
     index.push(o,p,q,o,q,r);
   };
-  const far = (s:number) => 114+146*THREE.MathUtils.smoothstep(Math.min(s-FROM,TO-s),0,260);
+  const far = (s:number) => 114+146*THREE.MathUtils.smoothstep(Math.min(s-FROM,CORE_END-s),0,260);
   const remote = (s:number,extra:number,y:number,tint:Color,variant:number):Point =>
     [s,far(s)+extra,y,tint,variant,true];
-  for(let from=FROM;from<TO;from+=SPAN){
-    const to=Math.min(TO,from+SPAN);
+  // Extend only the existing water and outer promenade through the authored
+  // braking runout. Near kerbs and the finish gantry keep their old space.
+  for(let from=FROM;from<RUNOUT_END;from+=SPAN){
+    const to=Math.min(RUNOUT_END,from+SPAN);
     quad([from,18.64,-.045,WALK,0],[to,18.64,-.045,WALK,0],[to,74.45,-.17,WALK,0],[from,74.45,-.17,WALK,0]);
     // Piers narrow the expansion joint between wall panels but keep the slab continuous.
     const a=from+.24, b=to-.24;
@@ -68,7 +70,7 @@ export function createTaipeiRiverGeometry() {
     const cell=Math.round((from-FROM)/SPAN);
     // Jersey-low, lights inset toward the road, well behind the curb. The
     // deeper promenade and water edge are unchanged. Leave periodic foot gaps.
-    if(from>=7330)for(let panel=0;panel<2;panel++){
+    if(from>=7330&&from<CORE_END)for(let panel=0;panel<2;panel++){
       const start=from+panel*12, p=start+.23;
       if(ROAD_FRONTAGE_GAPS.has(start))continue;
       const access=cell%7===6&&panel===1;
@@ -122,7 +124,7 @@ export function createTaipeiRiverGeometry() {
       tier([127.5,3.1,3.85],[137.9,2.45,3.15],TOWER_BANDS,7,true);
       tier([137.9,1.5,1.7],[143,1.25,1.35],TOWER_SPUR,7,true);
       tier([143,.41,.48],[153,.07,.07],TOWER_SPUR,7,true);
-    }else if((cell%5===1||cell%5===2)&&from>FROM+270&&to<TO-270) {
+    }else if((cell%5===1||cell%5===2)&&from>FROM+270&&to<CORE_END-270) {
       const scale=Math.sin(cell*1.92)*.5+.5;
       const begin=from+1+(cell%4),end=begin+14+scale*5;
       const height=8+scale*scale*44;
@@ -225,7 +227,7 @@ export function createTaipeiRiverbank(parent:THREE.Group,shaderParent:THREE.Grou
   return {
     update(track:string,s:number,quality:string,time:number,reducedMotion:boolean,endless:boolean):void {
       if(track!=='taipei'||endless){dispose();return;}
-      if(!(s>FROM-1100&&s<TO+560)){
+      if(!(s>FROM-1100&&s<RUNOUT_END+560)){
         if(mesh)mesh.visible=false;
         prepare();
         return;

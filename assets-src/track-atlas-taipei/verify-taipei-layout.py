@@ -11,7 +11,7 @@ scene = bpy.context.scene
 road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 626 and len({obj.data for obj in parts}) == 155
+assert len(parts) == 654 and len({obj.data for obj in parts}) == 183
 rows = road.data.attributes["RaceStationM"].data
 for label, station, scale, side in [("office", 1600, 1.7, -128), ("gate", 2070, 1.12, 71), ("temple", 5150, 1.25, -75)]:
     members = [obj for obj in parts if obj.get("source_file") == f"taipei-runtime-{label}.blend"]
@@ -48,12 +48,14 @@ for obj in temple_roofs + temple_lanterns:
 for obj in temple_lanterns:
     assert obj.data.materials[0].node_tree.nodes.get('Principled BSDF').inputs['Emission Strength'].default_value > .5
 quay = sorted(obj.name for obj in parts if obj.get("source_file") == "taipei-runtime-riverbank.blend")
-assert len(quay) == 105 and quay[0].endswith("7040 m") and quay[-1].endswith("9536 m")
+assert len(quay) == 133 and any(name.endswith("7040 m") for name in quay) and any(name.endswith("10208 m") for name in quay)
 far_bank = 0
 skyline = 0
 parapet = 0
 amber = 0
 tower_floors = set()
+runout_water = set()
+runout_seam = {}
 for obj in parts:
     if obj.get("source_file") != "taipei-runtime-riverbank.blend":
         continue
@@ -66,6 +68,12 @@ for obj in parts:
         key = station, offset
         if kind == 1:
             assert abs(point.z + 3.25) < .001
+            if station > 9560:
+                runout_water.add(station)
+                assert offset <= 114.001
+            if station == 9560:
+                joined = tuple(round(v, 3) for v in point)
+                runout_seam[joined] = runout_seam.get(joined, 0) + 1
             if offset >= 114:
                 water.add(key)
         if kind == 2:
@@ -148,5 +156,7 @@ for obj in plants:
         point.z=0
         assert tree.find(point)[2]>15.7
     assert all(tuple(f.vertices)==tuple(record["i"][3*i:3*i+3]) for i,f in enumerate(obj.data.polygons))
+assert len(runout_water) == 28 and max(runout_water) == 10220
+assert len(runout_seam) >= 3 and min(runout_seam.values()) >= 2
 assert not bpy.data.libraries
-print("626 Taipei placements, 155 meshes, hedge geometry, tower flag motion and three landmarks verified")
+print("654 Taipei placements, 183 meshes, connected quay, editable landmarks and route anchors verified")

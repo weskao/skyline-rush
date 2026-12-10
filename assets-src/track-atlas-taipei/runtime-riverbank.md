@@ -1,7 +1,7 @@
 # Taipei riverside quay
 
-`taipei-runtime-riverbank.blend` contains 105 editable sections of the
-walkway, parapet, amber fittings and level water from 7.040 to 9.560 km.
+`taipei-runtime-riverbank.blend` contains 133 editable sections of the
+walkway, parapet, amber fittings and level water from 7.040 to 10.220 km.
 Coordinates, face winding and colors match the runtime. The `RiverCode`
 point attribute retains route distance, lateral offset and surface type.
 The Blender preview is static; the race uses one material and draw-range
@@ -23,3 +23,9 @@ The stepped jade skyline anchor on the opposite bank follows the supplied
 concept silhouette, not real building measurements. Its eight surrounding
 shelves, shoulders and cap are editable in the section anchored at 8.816 km.
 `RiverCode` 6 is its glazed facade and 7 is its crown and stone bands.
+
+
+The terminal extension begins exactly at 9.560 km and keeps the previous
+water elevation and shore join. It extends only the outer wall, promenade
+and water beyond the finish. The near-road rail, gate, lane markings,
+collision and original braking runout remain unchanged.
