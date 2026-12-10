@@ -9,8 +9,8 @@ import { RACE_TRACKS } from '../src/race-tracks.ts';
 const SEGMENTS = 120;
 function makeRoad() {
   const geometry = roadRibbon(SEGMENTS), material = new MeshBasicMaterial();
-  const pool = () => new InstancedMesh(new BoxGeometry(), material, SEGMENTS * 3);
-  const meshes = { road: new Mesh(geometry, material), laneLines: pool(), curbs: pool(), edgeLines: pool(),
+  const pool = (surface = material) => new InstancedMesh(new BoxGeometry(), surface, SEGMENTS * 3);
+  const meshes = { road: new Mesh(geometry, material), laneLines: pool(), curbs: pool(), edgeLines: pool(new MeshBasicMaterial({color:0xffc174})),
     railLights: pool(), tunnelRoofs: pool(), tunnelWalls: pool(), shortcutDeck: pool(), surfaceMarks: pool() };
   const put = (mesh, index, x, y, z, w, h, l, yaw) => {
     const matrix = new Matrix4().makeRotationY(yaw).multiply(new Matrix4().makeScale(w, h, l)).setPosition(x, y, z);
@@ -186,4 +186,25 @@ test('Aurora only parks the old ice overlay when its opaque atlas treatment is a
  assert.deepEqual(Array.from(geometry.index.array),indices);
  stamp(false);
  assert.deepEqual(live(),prior);
+});
+
+test('the authored Aurora road keeps reflective white edge paint instead of a luminous cyan curb stripe',()=>{
+  const {meshes,renderer,geometry}=makeRoad(), distance=1120;
+  const stamp=(id,reference)=>renderer.update(id,classicRoadRoute(id),distance,RACE_TRACKS[id].sections,false,true,true,reference);
+  const old=meshes.edgeLines.material.color.getHex();
+  stamp('aurora',false);
+  const road=geometry.attributes.position.array.slice(), edges=meshes.edgeLines.instanceMatrix.array.slice();
+  assert.equal(meshes.railLights.visible,true);
+  stamp('aurora',true);
+  assert.equal(meshes.railLights.visible,false,'continuous luminous curb band is not in the original boards');
+  assert.equal(meshes.edgeLines.visible,true,'the edge remains marked');
+  const white=meshes.edgeLines.material.color;
+  assert.ok(white.r>.36&&white.b>=white.g&&white.g>=white.r&&white.b-white.r<.20);
+  assert.deepEqual(geometry.attributes.position.array,road);
+  assert.deepEqual(meshes.edgeLines.instanceMatrix.array,edges);
+  for(const [id,reference] of [['aurora',false],['aurora',true],['canyon',false],['neon',false]]){
+    stamp(id,reference);
+    assert.equal(meshes.railLights.visible,!reference,id);
+    if(!reference)assert.equal(meshes.edgeLines.material.color.getHex(),old,id);
+  }
 });

@@ -1,4 +1,4 @@
-import { Color, type BufferGeometry, type InstancedMesh, type Mesh } from 'three';
+import { Color, MeshBasicMaterial, type BufferGeometry, type InstancedMesh, type Mesh } from 'three';
 import { setRoadRow } from './geometry.ts';
 import type { ClassicRoad } from './classic-road-routes.ts';
 import type { TrackConfig } from './game-types.ts';
@@ -17,6 +17,7 @@ export const CLASSIC_ROAD_STEP = 12, CLASSIC_ROAD_HALF = 12;
 export const CLASSIC_CURB = Object.freeze({ lateral: 12.4, centreY: .38, width: .55, height: .76 });
 const STEP = CLASSIC_ROAD_STEP, ROAD_HALF = CLASSIC_ROAD_HALF;
 const WHITE_PAINT = new Color(0xffffff), CANYON_CENTRE_PAINT = new Color('#eab24b');
+const AURORA_FROST_EDGE = new Color('#b6c5cc');
 const CANYON_CENTRE_OFFSETS = [-.24, .24] as const;
 
 /** Snap authored section boundaries once per build; roadside dressing shares the curb's exact rows. */
@@ -34,6 +35,8 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
   const batch = Object.values(meshes), geometry = road.geometry, baseIndices = geometry.index!.array.slice();
   let activeRoute: ClassicRoad | undefined, activeTrack: string, activeSections: readonly Section[], activeTile: number, activeSparse: boolean;
   let activeIce = false;
+  const edgePaint = edgeLines.material instanceof MeshBasicMaterial ? edgeLines.material.color : undefined;
+  const legacyEdgePaint = edgePaint?.clone();
   // Allocate the shared paint attribute up front; changing maps updates colors, not the shader variant.
   laneLines.setColorAt(0, WHITE_PAINT);
   let canyonPaint = false;
@@ -97,7 +100,7 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
         const at = i * 2 + (side + 1) / 2;
         strip(curbs, at, route, origin, d, next, side * CLASSIC_CURB.lateral, gap ? -1000 : CLASSIC_CURB.centreY, CLASSIC_CURB.width, CLASSIC_CURB.height);
         strip(edgeLines, at, route, origin, d, next, side * 11.5, gap ? -1000 : .023, .12, .02);
-        strip(railLights, at, route, origin, d, next, side * 12.1, gap ? -1000 : .68, .045, .04);
+        if (!opaqueIce) strip(railLights, at, route, origin, d, next, side * 12.1, gap ? -1000 : .68, .045, .04);
       }
     }
     geometry.attributes.position!.needsUpdate = geometry.attributes.normal!.needsUpdate = geometry.attributes.uv!.needsUpdate = index.needsUpdate = true;
@@ -109,6 +112,10 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
   return {
     update(track: string, route: ClassicRoad, distance: number, sections: readonly Section[], sparse: boolean, curved: boolean, atlasPaint = true, opaqueIce = false) {
       const paintChanged = setLanePaint(atlasPaint && track === 'canyon');
+      // The authored snow route has painted shoulders and isolated reflectors, not a continuous luminous rail.
+      railLights.visible = !opaqueIce;
+      if (activeIce !== opaqueIce && edgePaint && legacyEdgePaint)
+        edgePaint.copy(opaqueIce ? AURORA_FROST_EDGE : legacyEdgePaint);
       const tile = Math.floor(distance / STEP) * STEP;
       if (paintChanged || tile !== activeTile || track !== activeTrack || route !== activeRoute || sections !== activeSections || sparse !== activeSparse || opaqueIce !== activeIce) {
         rebuild(route, tile, sections, sparse, curved, opaqueIce);
