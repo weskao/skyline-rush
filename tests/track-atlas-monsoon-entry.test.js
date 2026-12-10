@@ -62,7 +62,7 @@ test('the entire dressed entry keeps both lane edges unobstructed across real 24
       const extra = banks.reduce((sum, bank) => sum + bank.geometry.index.count / 3 - 18 * 16, 0);
       const here = ruinStations.filter(s => s >= from && s < to);
       const portals = [144, 538, 806, 1310].filter(s => s >= from && s < to).length;
-      const expected = here.length * 100 + here.filter(s => ornamentStations.includes(s)).length * 40 + portals * 148;
+      const expected = here.length * 100 + here.filter(s => ornamentStations.includes(s)).length * 40 + portals * 148 + (from===480 ? 40 : 0);
       assert.equal(extra, expected, `chunk ${from} has the intended solid walls and recessed entries`);
       assert.ok(extra <= 488);
       addedTriangles += extra;
@@ -79,6 +79,37 @@ test('the entire dressed entry keeps both lane edges unobstructed across real 24
       chunk.dispose();
     }
   }
-  assert.equal(addedTriangles, 3492);
+  assert.equal(addedTriangles, 3532);
   assert.equal(samples, 3300);
+});
+
+test('the 0.5 km right-bank fig uses one existing tree slot with attached off-road buttresses',()=>{
+  for(const quality of ['low','high']){
+    const chunk=createMonsoonRuinsChunk({from:480,to:720,quality});
+    try {
+      const banks=chunk.group.children.filter(m=>m.name==='monsoon-jungle-river-valley-terrain');
+      assert.equal(banks.length,2);
+      assert.equal(banks[0].geometry.userData.entryFigRoots,undefined);
+      const trunk=chunk.group.children.filter(m=>m.name==='monsoon-mixed-rainforest-canopy')[0];
+      assert.equal(trunk.count,quality==='low'?34:144);
+      const roots=banks[1].geometry.userData.entryFigRoots;
+      assert.ok(roots,'the existing opaque bank carries the right fig’s roots');
+      const {station,lateral,slot,firstVertex,vertices,firstFace,faces}=roots;
+      assert.equal(slot,11);
+      assert.ok(faces>=24 && faces<=60);
+      const f=sampleMonsoonRoute('ground',station);
+      const matrix=new THREE.Matrix4(), p=new THREE.Vector3(), scale=new THREE.Vector3();
+      trunk.getMatrixAt(slot,matrix);
+      p.setFromMatrixPosition(matrix); scale.setFromMatrixScale(matrix);
+      assert.ok(Math.abs(p.x-f.point[0]-f.right[0]*lateral)<.0001 && Math.abs(p.z-f.point[2]-f.right[2]*lateral)<.0001);
+      assert.ok(scale.x>3 && scale.z>3,'read as a mature tree, not a thin pole');
+      const attr=banks[1].geometry.attributes.position;
+      for(let i=firstVertex;i<firstVertex+vertices;i++){
+        const lateralPos=(attr.getX(i)-f.point[0])*f.right[0]+(attr.getZ(i)-f.point[2])*f.right[2];
+        assert.ok(lateralPos>15,'even the nearest root tip stays outside the 13.5 m road');
+      }
+      const ids=banks[1].geometry.index.array;
+      assert.ok([...ids.slice(firstFace*3,(firstFace+faces)*3)].every(x=>x>=firstVertex && x<firstVertex+vertices));
+    } finally { chunk.dispose(); }
+  }
 });

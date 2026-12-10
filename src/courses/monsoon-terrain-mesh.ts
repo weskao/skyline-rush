@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { dressMonsoonGorge } from './monsoon-gorge.ts';
 import { appendMonsoonCourtyardAshlar } from './monsoon-courtyard-ashlar.ts';
+import { appendMonsoonEntryFigRoots } from './monsoon-entry-fig.ts';
 import { dressMonsoonEntry } from './monsoon-entry-dressing.ts';
 import { appendMonsoonEntryPortals } from './monsoon-entry-portals.ts';
 import { dressMonsoonRidge, hasMonsoonRidgeMortar } from './monsoon-ridge-dressing.ts';
@@ -37,6 +38,8 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
   }
   const geometry = new THREE.BufferGeometry();
   dressMonsoonEntry(from, to, side, positions, colors, indices);
+  const fig=appendMonsoonEntryFigRoots(from,to,side,positions,colors,indices,earthy);
+  if(fig)geometry.userData.entryFigRoots=fig;
   const portals=appendMonsoonEntryPortals(from,to,side,positions,colors,indices);
   if(portals.length)geometry.userData.monsoonPortalSurfaces=portals;
   const courtyard=appendMonsoonCourtyardAshlar(from,to,side,positions,colors,indices,earthy);

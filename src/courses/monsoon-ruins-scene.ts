@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createScenicWaterfall, updateScenicFlow } from '../scenic-flame.ts';
+import { isMonsoonEntryFigChunk, MONSOON_ENTRY_FIG } from './monsoon-entry-fig.ts';
 import { monsoonTempleClearing } from './monsoon-temple-clearing.ts';
 import { makeMonsoonPatinaBox } from './monsoon-ruin-patina.ts';
 import { chipMonsoonCascadeLedge, monsoonCascadeAt, monsoonFallsAnchor, monsoonFallsYaw, monsoonGorgeClearing, MONSOON_FALLS_STATION } from './monsoon-gorge.ts';
@@ -81,21 +82,25 @@ function makeForest(group: THREE.Group, from: number, to: number,
   const batches = kit.assets.map(({geometry,material})=>new THREE.InstancedMesh(geometry,material,count));
   const [trunk,canopy,crown] = batches;
   const dummy = new THREE.Object3D(), shade = new THREE.Color();
+  const hasEntryFig=isMonsoonEntryFigChunk(from,to);
   for (let i = 0; i < count; i++) {
     const key = i + Math.floor(from / 17) * 241;
-    const s = from + (to - from) * seed(key * 7);
-    const lateral = (i % 2 ? 1 : -1) * (27 + seed(key + 18) * 145);
+    const fig=hasEntryFig&&i===MONSOON_ENTRY_FIG.slot;
+    const s = fig ? MONSOON_ENTRY_FIG.station : from + (to - from) * seed(key * 7);
+    const lateral = fig ? MONSOON_ENTRY_FIG.lateral : (i % 2 ? 1 : -1) * (27 + seed(key + 18) * 145);
     const base = location(s, lateral);
     base.y = monsoonTerrainHeight(s, lateral);
     const clearing=Math.max(monsoonTempleClearing(s,lateral),monsoonGorgeClearing(s,lateral)), crownScale=1-clearing*.57;
     const height = (12 + seed(key * 11) * 22)*(1-clearing*.88);
     dummy.position.copy(base);
     dummy.position.y += height / 2;
-    dummy.scale.set(1.3 + seed(key) * .5, height, 1.3);
+    if(fig)dummy.scale.set(4.3,height,3.9);
+    else dummy.scale.set(1.3 + seed(key) * .5, height, 1.3);
     dummy.rotation.set(0, seed(key * 3) * Math.PI * 2, 0);
     dummy.updateMatrix(); trunk.setMatrixAt(i, dummy.matrix);
     dummy.position.y += height / 2 + 3.5*crownScale;
-    dummy.scale.set(5.5 + seed(key + 3) * 3, 6 + seed(key + 5) * 3, 5.5).multiplyScalar(crownScale);
+    if(fig)dummy.scale.set(13.5,8.4,10.8);
+    else dummy.scale.set(5.5 + seed(key + 3) * 3, 6 + seed(key + 5) * 3, 5.5).multiplyScalar(crownScale);
     dummy.updateMatrix(); canopy.setMatrixAt(i, dummy.matrix);
     const tone = seed(key * 23 + 119);
     shade.setRGB(.79 + .21 * tone, .88 + .12 * tone, .74 + .22 * tone);
