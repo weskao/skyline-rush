@@ -74,6 +74,18 @@
   }
 }
 
+/* The pocket HUD puts flight instruments below the start sequence. Shrink
+   only the numeral so its localized hint clears the readings; the loading
+   card, live dial, and control hit areas remain in their established slots. */
+@media (width <= 340px) and (orientation: portrait) {
+  body[data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned))
+    #countdown:not([data-step="loading"]) {
+    top: 31.5%;
+    font-size: 47px;
+    transform-origin: center bottom;
+  }
+}
+
 /* Phone portrait board: reserve two upper lanes, then put the dial in the
    left-hand road margin above the user's real controls. Full competitive
    standings and edited layouts keep their own spacing; no touch target moves. */
