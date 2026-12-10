@@ -243,7 +243,12 @@ scene.render.fps=30
 if not IS_GT:
     for label, frame in [('Both doors closed', 1), ('Both doors open', 39), ('Doors closed again', 76)]:
         scene.timeline_markers.new(label, frame=frame)
-    # Save an immediately readable angle of both leaves in the editable file.
+    # Studio-lit material colors give the editable file a readable initial view.
+    for material in bpy.data.materials:
+        if material.node_tree:
+            shader = next((node for node in material.node_tree.nodes if node.type == 'BSDF_PRINCIPLED'), None)
+            if shader:
+                material.diffuse_color = shader.inputs['Base Color'].default_value
     for screen in bpy.data.screens:
         for area in screen.areas:
             if area.type == 'VIEW_3D':
@@ -252,7 +257,11 @@ if not IS_GT:
                 view.region_3d.view_rotation = Vector((4, 7, 4)).to_track_quat('Z', 'Y')
                 view.region_3d.view_distance = 6.7
                 view.overlay.show_overlays = False
+                view.shading.type = 'SOLID'
+                view.shading.light = 'STUDIO'
                 view.shading.color_type = 'MATERIAL'
+                view.shading.background_type = 'VIEWPORT'
+                view.shading.background_color = (.045, .055, .073)
 scene.frame_set(39)
 assert len(pivots[-1].children)>=2 and len(pivots[1].children)>=2
 assert abs(pivots[1].rotation_quaternion.z if IS_GT else pivots[1].rotation_quaternion.x)>.25
