@@ -7,7 +7,8 @@ import bpy
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parent
-sys.path[:0] = [str(ROOT), str(ROOT.parent / "tokyo-afterdark")]
+# tokyo-yatai holds the shared small species (species.py: ac_unit, potted_plant) the storefronts reuse.
+sys.path[:0] = [str(ROOT), str(ROOT.parent / "tokyo-afterdark"), str(ROOT.parent / "tokyo-yatai")]
 from kit_geometry import Piece, delivery_materials
 from kit_pieces import panel
 from izakaya import frontage_roof, izakaya, lower_shell
