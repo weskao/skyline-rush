@@ -234,7 +234,10 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
   }
   const lakeRail=createAuroraLakeRail(scene);
   const place = (id: Theme, route: ClassicRoad, index: number, distance: number, finite: boolean, companion?: AuroraFirCompanion): void => {
-    const side = index % 2 ? 1 : -1, lane = side * (49 + (index * 11 % 33));
+    const authored = id==='aurora' && finite && Boolean(route.elevation);
+    // Authored firs outside the sampled lake/bend bands still belong to an absolute world station.
+    const seed = authored ? Math.abs(Math.round(distance/STEP)) : index;
+    const side = seed % 2 ? 1 : -1, lane = side * (49 + (seed * 11 % 33));
     const [x,z] = route.point(distance, lane);
     const [body, trim, accent, detail] = kits[id].meshes;
     const heightOffset = (route.elevation?.(distance) ?? 0) + (companion?.seat ?? 0);
@@ -310,11 +313,10 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       const [rx, rz] = route.point(distance, rockLane + rockSide * 8);
       placeMesh(accent, index, rx, height * .34 + floor, rz, width * .75, height * .68, depth * (29/35));
     } else {
-      const authored=finite && Boolean(route.elevation);
       const forest=companion ?? auroraForestBand(distance, authored);
       if(authored) rotation.setFromAxisAngle(UP,-route.heading(distance)+Math.round(distance/STEP)*2.399963);
       const [tx,tz]=forest ? route.point(distance,forest.lane) : [x,z];
-      const height=forest?.height ?? 18 + index % 5 * 3.2;
+      const height=forest?.height ?? 18 + seed % 5 * 3.2;
       const canopyCenter=height * .46 + 2, crownRadius=forest?.radius ?? height * .21;
       const trunkHeight=forest?.trunkHeight ?? 7, trunkWidth=forest?.trunkWidth ?? 2.1;
       placeMesh(body,index,tx,canopyCenter,tz,crownRadius,height,crownRadius);

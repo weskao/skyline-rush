@@ -153,3 +153,31 @@ test('the S-bend companions root on the snow shelf without adding any forest or 
     assert.deepEqual(counts(),[24,24,24,24]);
   }finally{slope.dispose();kit.dispose();}
 });
+
+test('finite Aurora fir stands after the snow gallery keep their lane and shape when viewing stations in a different order',()=>{
+  const route=classicRoadRoute('aurora');
+  const direct=createClassicTrackScenery(new Scene()), toured=createClassicTrackScenery(new Scene());
+  const stations=[7680,7740,7800,7860,7920], m=new Matrix4(), p=new Vector3();
+  const read=(kit,station)=>{
+    const [x,z]=route.point(station),[rX,rZ]=route.point(station,1);
+    return kit.groups.aurora.children.slice(0,3).map(mesh=>{
+      for(let i=0;i<mesh.count;i++){
+        mesh.getMatrixAt(i,m);
+        p.setFromMatrixPosition(m);
+        if(Math.abs((p.x-x)*(rZ-z)-(p.z-z)*(rX-x))<.025)return [...m.elements];
+      }
+      throw Error('No tree at '+station);
+    });
+  };
+  try{
+    direct.update('aurora',route,7760,'high',true);
+    toured.update('aurora',route,6760,'high',true);
+    toured.update('aurora',route,7760,'high',true);
+    const poses=stations.map(s=>read(direct,s));
+    assert.deepEqual(stations.map(s=>read(toured,s)),poses,'returning to a station cannot change the distant outline');
+    for(const quality of ['medium','low']){
+      toured.update('aurora',route,7760,quality,true);
+      assert.deepEqual(stations.map(s=>read(toured,s)),poses,'the same firm placements survive quality switching');
+    }
+  }finally{direct.dispose();toured.dispose();}
+});
