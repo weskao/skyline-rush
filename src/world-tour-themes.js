@@ -24,7 +24,7 @@ export const WORLD_THEMES = {
     buildings:'#526c65',accent:'#f9dba2',prop:'mountain',landmarks:[
       {kind:'tunnel',at:1760,side:1,offset:80,scale:1.3},
       {kind:'railway',at:3290,side:-1,offset:110,scale:1.25},
-      {kind:'mountain',at:6060,side:-1,offset:120,scale:1.4,plaza:560},
+      {kind:'mountain',at:6060,side:-1,offset:145,scale:1.4,plaza:560},
     ],
   },
   coastal: {

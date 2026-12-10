@@ -264,9 +264,12 @@ export function makeLandmark(kind, palette = {}) {
     block(0,32,12,33,2,2,'gold');
     for(const x of [-28,-24,24,28])for(const y of [10,17,24])atlasPart('portal',x,y,10.13,3.1,.24,.38,'dark');
   }else if(kind==='mountain'){
+    mats.stone.color.set('#67727a'); mats.white.color.set('#d5e1e7');
     for(const [x,z,r,h] of [[0,0,55,124],[-70,-22,40,102],[65,24,48,118]]){
-      spire(x,h/2,z,r,h,'stone');
-      spire(x,h-12,z,r*.3,25,'white');
+      // Landmark yaw turns local z across the road, where the original broad
+      // cone skirt pinched the snow-chute camera. Keep the skyline width.
+      add(cone,'stone',x,h/2,z*.52,r,h,r*.52);
+      add(cone,'white',x,h-12,z*.52,r*.3,25,r*.156);
     }
   }else if(kind==='lighthouse'){
     // White masonry tower and linked keeper quarters, as in the cape reference.
