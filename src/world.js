@@ -30,7 +30,7 @@ import { observeRenderSize, renderPixelRatioForQuality, renderSamples } from './
 import { warmupShaders } from './shader-warmup.ts';
 import { createRenderer } from './webgl-renderer.ts';
 import { createWorldFrameReadiness, createWorldFrameDraw } from './world-frame-readiness.ts';
-import { t, getLocale, onLocaleChange } from './i18n.ts';
+import { getLocale, onLocaleChange } from './i18n.ts';
 import { createRearLight } from './rear-light.ts';
 import { createRaceVisuals, blizzardLevel, weatherDrops } from './race-visuals.ts';
 import { createGarageStage, GARAGE_LIGHTING } from './garage-stage.ts';
@@ -41,7 +41,7 @@ import { currentFoldableLayout, foldScenePane, updateFoldableProjection } from '
 import { createUpcomingShowcase } from './upcoming-showcase.ts';
 import { UPCOMING_ENVIRONMENTS } from './upcoming-scenes/index.ts';
 import { createCircuitScene } from './circuit-scene.ts';
-import { fitText } from './sign-text.ts'; import { MEASURED_COURSE_IDS, createMeasuredCourseScenes } from './measured-course-scenes.ts';
+import { createRaceFinishVisual } from './race-finish-visual.ts'; import { MEASURED_COURSE_IDS, createMeasuredCourseScenes } from './measured-course-scenes.ts';
 import { createCourseRaceScene } from './course-race-scene.ts'; import { graphOrigin, graphCarVisual, graphLookAhead, graphFinishVisual } from './course-render-pose.ts'; import { courseItemFrame, courseItemPoint } from './course-items.ts'; import { isCourseRuntime } from './course-runtimes.ts';
 import { FROSTBITE_ID, FROSTBITE_SPAN, frostbiteObjectSpan } from './courses/frostbite-race.ts';
 import { CIRCUIT_ID, physicalGap } from './circuit-track.ts';
@@ -181,31 +181,10 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
     return { group, panel };
   });
   const towers = createBridgeTowers(scene);
-  const finish = new THREE.Group();
-  const finishMat = material('#d1d6d3');
-  block(finish, finishMat, -13, 7, 0, 0.6, 14, 0.6);
-  block(finish, finishMat, 13, 7, 0, 0.6, 14, 0.6);
-  block(finish, finishMat, 0, 13, 0, 26, 1.2, 0.7);
-  const checkBlack = material('#17232f');
-  for (let i = 0; i < 20; i++) block(finish, i % 2 ? finishMat : checkBlack, i * 1.25 - 11.9, 0.035, 0, 1.25, 0.025, 3);
-  const signCanvas = document.createElement('canvas');
-  signCanvas.width = 1024; signCanvas.height = 128;
-  const ctx = signCanvas.getContext('2d');
-  const signTexture = new THREE.CanvasTexture(signCanvas);
-  signTexture.colorSpace = THREE.SRGBColorSpace;
-  const paintFinish = locale => {
-    ctx.fillStyle = '#182c39'; ctx.fillRect(0, 0, 1024, 128);
-    ctx.fillStyle = '#f6f0e5'; ctx.textAlign = 'center';
-    fitText(ctx, t('sign.finish', undefined, locale), 512, 88, 960, 64, locale);
-    signTexture.needsUpdate = true;
-  };
+  const { finish, paintFinish, updateFinishClearance, disposeFinishTexture } = createRaceFinishVisual(scene);
   const redrawAllSigns = locale => { signPaints.forEach(paint => paint(locale)); paintFinish(locale); };
   redrawAllSigns(getLocale());
   const stopLocaleSigns = onLocaleChange(redrawAllSigns);
-  const finishSign = new THREE.Mesh(new THREE.PlaneGeometry(18, 2.25), new THREE.MeshBasicMaterial({ map: signTexture, side: THREE.DoubleSide }));
-  finishSign.position.set(0, 12.9, 0.4);
-  finish.add(finishSign);
-  scene.add(finish);
   const player = makeCar(CAR_STYLES.roadster);
   scene.add(player);
   applyCarReflections(player, carEnvironment, 'outdoor');
@@ -689,6 +668,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         const frame=graphFinish?.frame ?? (trackId==='spiral'?skyFrame(race.length):trackFrame(trackId,race.length));
         finish.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...frame.right), new THREE.Vector3(...frame.up), new THREE.Vector3(...frame.forward).negate()));
       } else { finish.position.fromArray(classicPosition(race.length, 0, 0, distance)); finish.rotation.set(0, curvedClassic ? -roadHeading(race.length) : 0, 0); }
+      updateFinishClearance(trackId, !!race.endless);
       finish.visible = graphFinish ? graphFinish.separation < 1400 : trackId === CIRCUIT_ID || (!race.endless && race.length - distance < 1400);
       const effectsVisual = garageHomePreview && !aero.group.visible ? garageHiddenVisual : visual, framedEffect = framedRoad(trackId, endlessActive) || trackId === 'spiral';
       if (curvedClassic) { Object.assign(classicEffects, effectsVisual); classicEffects.classicRoute = classicRoute; classicEffects.roadDistance = distance; }
@@ -841,7 +821,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         if (object.material) for (const mat of [].concat(object.material)) mat.dispose();
       });
       environment.dispose();
-      signTexture.dispose();
+      disposeFinishTexture();
       signTextures.forEach(texture => texture.dispose());
       Object.values(signs).forEach(mat => mat.dispose());
       disposeContactShadow();
