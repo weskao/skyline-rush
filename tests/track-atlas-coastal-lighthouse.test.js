@@ -41,6 +41,18 @@ test('the quality-independent coastal landmark stays beyond the race and has no 
         const dx=Math.max(mounted.min.x-x,0,x-mounted.max.x), dz=Math.max(mounted.min.z-z,0,z-mounted.max.z);
         assert.ok(Math.hypot(dx,dz)>ROAD_LIMIT+15,'enlarged lighthouse remains clear of the full course at '+s);
       }
+      const terrain=tour.sceneryLayer.children.flatMap(chunk=>{
+        const bank=chunk.getObjectByName('coastal sculpted left terrain');
+        return chunk.userData.chunkIndex!==undefined && bank ? [bank] : [];
+      });
+      const down=new Vector3(0,-1,0).transformDirection(lighthouse.matrixWorld);
+      for(const x of [-12,43])for(const z of [-12,12]){
+        const ray=new Raycaster(lighthouse.localToWorld(new Vector3(x,10,z)),down);
+        const hit=ray.intersectObjects(terrain,false)[0];
+        assert.ok(hit,`${tier}: lighthouse platform must be over the headland`);
+        const ground=lighthouse.worldToLocal(hit.point).y;
+        assert.ok(ground>=-.85 && ground<=.55,`${tier}: platform joins the bank at ${ground}`);
+      }
       let count=0,triangles=0;
       lighthouse.traverse(o=>{
         if(!o.isMesh)return;

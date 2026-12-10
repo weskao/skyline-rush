@@ -9,6 +9,7 @@ import { driveRival } from './rival-driver.ts';
 import { RIVAL_HOP_PERIOD, rivalCollects, rivalSeek } from './rival-items.ts';
 import { stepRivalDeck } from './road-falls.ts';
 import { stepCarries } from './prop-carry.ts';
+import { keepImpactClear } from './impact-clearance.ts';
 
 export function stepRaceRivals(race, dt) {
   const car = race.player;
@@ -63,4 +64,5 @@ export function stepRaceWorld(race, dt) {
   }
   for (let i = 0; i < traffic.length; i++) for (let j = i + 1; j < traffic.length; j++) bumpCars(race, traffic[i], traffic[j]);
   stepCarries(race, dt); // cars a moving prop hit ride with it, every kind alike (prop-carry.ts)
+  keepImpactClear(race); // after everything moved: the thrown player is drawn clear of it (impact-clearance.ts)
 }

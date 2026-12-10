@@ -1,5 +1,7 @@
 import { TOKYO_CROSSING, TOKYO_SIDE_STREETS } from './tokyo-layout.ts';
+import { TOKYO_SHORTCUT_ARROWS } from './tokyo-shortcut-arrows.ts';
 import { TOKYO_SHORTCUTS } from './tokyo-shortcuts.ts';
+import { TOKYO_LANE_CENTRES } from './tokyo-lane-paint.ts';
 import { tokyoStreetInfraPlan } from './tokyo-street-infra-plan.ts';
 
 // Row-major order in assets-src/tokyo-road-decals/markings.svg.
@@ -15,17 +17,22 @@ type Cell = typeof TOKYO_MARKING_CELLS[number] | 'turnRight';
 type Area = 'road' | 'side-street' | 'shoulder' | 'shortcut';
 interface Mark {
   cell: Cell; at: number; lateral: number; width: number; length: number; yaw: number; area: Area;
+  branch?: typeof TOKYO_SHORTCUTS[number];
 }
 
 function row(cell: Cell, at: number, lateral: number, width: number, length: number, area: Area = 'road', yaw = 0): Mark {
   return { cell, at, lateral, width, length, yaw, area };
 }
 
+const throughLanes = [TOKYO_LANE_CENTRES.innerLeft, TOKYO_LANE_CENTRES.innerRight, TOKYO_LANE_CENTRES.outerRight];
+const allLanes = [TOKYO_LANE_CENTRES.outerLeft, ...throughLanes];
+const straightRow = (at: number, lanes: number[], width = 1.5, length = 5.4) =>
+  lanes.map(lateral => row('straight', at, lateral, width, length));
+
 const CROSSING_MARKS = [
   row('diamond', TOKYO_CROSSING - 63, -2.7, 1.30, 3.2),
   row('diamond', TOKYO_CROSSING - 46, -2.7, 1.30, 3.2),
-  row('straight', TOKYO_CROSSING - 28, 8.1, 1.2, 4.4),
-  row('straight', TOKYO_CROSSING - 28, -8.1, 1.2, 4.4),
+  ...straightRow(TOKYO_CROSSING - 28, allLanes, 1.2, 4.4),
   row('solid', TOKYO_CROSSING - 19.6, 0, 21.1, .36),
 ];
 
@@ -58,9 +65,17 @@ const BAY_MARKS = busBays.flatMap(({ at }, i) => [
 
 const elevated = TOKYO_SHORTCUTS[1];
 const SHORTCUT_MARKS = [
-  // B has already moved off the main road at this point; only the shoulder receives the gore paint.
-  row('hatch', elevated.from + 80, -13.68, 1.98, 12, 'shoulder'),
-  row('merge', elevated.to - 232, 0, 1.34, 5.2, 'shortcut'),
+  ...TOKYO_SHORTCUTS.flatMap(branch => [
+    // The leftmost lane can take the branch; only unambiguous through lanes are marked before the split.
+    ...straightRow(branch.from - 57, throughLanes),
+    // Confirm the four through lanes only after the shortcut deck clears the main-road stencil footprint.
+    ...straightRow(branch.from + 120, allLanes),
+    ...straightRow(branch.to + 23, allLanes),
+  ]),
+  // The paved shoulder is exposed here. The gap between the two decks has no shared surface.
+  row('hatch', elevated.from + 81, -13.5, 2.4, 12, 'shoulder'),
+  row('hatch', elevated.to - 190, -13.5, 2.4, 12, 'shoulder'),
+  ...TOKYO_SHORTCUT_ARROWS,
 ];
 
 const MAIN_MARKS = [...CROSSING_MARKS, ...SPEED_MARKS, ...CYCLE_MARKS, ...BAY_MARKS,

@@ -95,17 +95,17 @@ function extendCrossTrack(prop, kit, row, item, lo, hi) {
 /** Reuse fitted GLB cars and match the physics formation after the parent fit/scale. */
 function fitLineFormation(train, step, row) {
   const [template, ...others] = train.children.slice();
-  train.remove(template,...others);
-  const bounds = new THREE.Box3();
-  for (const centre of row.cars) {
-    const car=template.clone();
+  train.remove(...others);
+  template.updateWorldMatrix(true, true);
+  const bounds = new THREE.Box3().setFromObject(template);
+  template.scale.x *= row.carLength / (bounds.max.x - bounds.min.x);
+  template.updateWorldMatrix(true, true);
+  bounds.setFromObject(template);
+  template.position.x += (row.cars[0] - (bounds.min.x + bounds.max.x) / 2) * step;
+  for (let i = 1; i < row.cars.length; i++) {
+    const car = template.clone(); // shared geometry and material, no per-car fitting or new GPU assets
+    car.position.x += (row.cars[i] - row.cars[0]) * step;
     train.add(car);
-    car.updateWorldMatrix(true,true);
-    bounds.setFromObject(car);
-    car.scale.x *= row.carLength/(bounds.max.x-bounds.min.x);
-    car.updateWorldMatrix(true,true);
-    bounds.setFromObject(car);
-    car.position.x += (centre-(bounds.min.x+bounds.max.x)/2)*step;
   }
 }
 

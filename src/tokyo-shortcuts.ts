@@ -11,6 +11,8 @@ type Driver = { distance: number; altitude: number; x: number; tokyoShortcut?: S
 export const TOKYO_BRANCH_LANE = -7;
 const lane = TOKYO_BRANCH_LANE;
 export const TOKYO_BRANCH_LIMIT = 3.2;
+// Painted white edge line, measured from the branch's dashed centre line.
+export const TOKYO_SHORTCUT_EDGE_LINE = 4.09;
 const curves = new Map<Shortcut, CubicBezierCurve3>();
 const branchFor = (id?: string) => TOKYO_SHORTCUTS.find(branch => branch.id === id);
 

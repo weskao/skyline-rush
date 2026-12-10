@@ -49,8 +49,12 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
   const place = createTokyoPlacer();
   const shops = createTokyoShops(drafts, place);
   const fallbackPlots = new Set(tokyoFallbackShops(shops.plan).map(shop => shop.replaces));
-  const props = createTokyoYatai(() => tokyoStreetLifePlan(shops.plan), undefined, (item, quality) =>
-    !!item.shop && shops.replaces(item.shop.replaces) && (quality !== 'medium' || !item.shop.highOnly));
+  const newShopPlots = new Set(shops.plan.filter(shop => shop.variant).map(shop => shop.replaces));
+  const props = createTokyoYatai(() => tokyoStreetLifePlan(shops.plan), undefined, (item, quality) => {
+    if (item.shop) return shops.replaces(item.shop.replaces) && (quality !== 'medium' || !item.shop.highOnly);
+    const host = item.host;
+    return !host || !newShopPlots.has(host) || (!shops.replaces(host) && (quality !== 'medium' || !host.highOnly));
+  });
   root.add(props.root);
   const staticPoses = new Map<TokyoPlacement, Matrix4>();
   const pools = new Map<string, Pool>();

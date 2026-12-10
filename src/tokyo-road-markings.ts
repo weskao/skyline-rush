@@ -2,7 +2,7 @@ import {
   BufferGeometry, DataTexture, Float32BufferAttribute, Mesh, MeshStandardMaterial, SRGBColorSpace, TextureLoader,
 } from 'three';
 import { trackFrame } from './track-paths.ts';
-import { TOKYO_SHORTCUTS, tokyoShortcutFrame } from './tokyo-shortcuts.ts';
+import { tokyoShortcutFrame } from './tokyo-shortcuts.ts';
 import { TOKYO_MARKING_CELLS, tokyoRoadMarkingPlan } from './tokyo-road-marking-plan.ts';
 import { TOKYO_ROAD_ATLASES } from './tokyo-road-atlases.ts';
 
@@ -38,7 +38,7 @@ export function tokyoRoadMarkingMesh(material: MeshStandardMaterial, start: numb
   const plan = tokyoRoadMarkingPlan(start, end, sideStreetsPaved, shortcutsActive);
   if (!plan.length) return null;
   const positions: number[] = [], normals: number[] = [], uvs: number[] = [], indices: number[] = [];
-  for (const { cell, at, lateral, width, length, yaw, area } of plan) {
+  for (const { cell, at, lateral, width, length, yaw, area, branch } of plan) {
     const mirror = cell === 'turnRight';
     const slot = TOKYO_MARKING_CELLS.indexOf(mirror ? 'turnLeft' : cell), col = slot % COLS, row = Math.floor(slot / COLS);
     const c = Math.cos(yaw), s = Math.sin(yaw), lift = SURFACE[area];
@@ -48,7 +48,7 @@ export function tokyoRoadMarkingMesh(material: MeshStandardMaterial, start: numb
       for (const u of [0, 1]) {
         const across = (u - .5) * width;
         const station = at + across * s + along * c, offset = lateral + across * c - along * s;
-        const { point, right, up } = area === 'shortcut' ? tokyoShortcutFrame(TOKYO_SHORTCUTS[1], station) : trackFrame('tokyo', station, true);
+        const { point, right, up } = branch ? tokyoShortcutFrame(branch, station) : trackFrame('tokyo', station, true);
         positions.push(point.x + right[0] * offset + up[0] * lift, point.y + right[1] * offset + up[1] * lift,
           point.z + right[2] * offset + up[2] * lift);
         normals.push(...up);

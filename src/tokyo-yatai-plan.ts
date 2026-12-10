@@ -12,6 +12,7 @@ import { TOKYO_SIDE_STREETS, type TokyoPlacement } from './tokyo-layout.ts';
 import { seededRng } from './rng.ts';
 import { TOKYO_STALL_FAR } from './tokyo-yatai-manifest.ts';
 import { tokyoStreamedSlabs } from './tokyo-yatai-streamed.ts';
+import { tokyoShopVariant } from './tokyo-shop-variants.ts';
 import { tokyoShopAttachments, type TokyoShop } from './tokyo-shops-plan.ts';
 import { TOKYO_STATION_DRESSING } from './tokyo-rail-station.ts';
 import { homeCorner, homeSlabs, tokyoHomeGround, tokyoHomesPlan } from './tokyo-homes.ts';
@@ -25,7 +26,7 @@ export interface YataiItem {
 }
 
 const SHOP_DRESSING = [
-  ['shop_ramen', 555, -1, 'noren'], ['shop_shutter', 579, 1, 'potted_plant'],
+  ['shop_shutter', 579, 1, 'potted_plant'],
   ['shop_soba', 4686, 1, 'menu_board'], ['arcade_canopy', 550, 1, 'lantern'],
   ['arcade_canopy', 804, -1, 'lantern', 'paper_lantern_round'],
   ['shop_shutter', 835, -1, 'potted_plant', 'potted_plant_tall'],
@@ -37,12 +38,14 @@ const RESIDENTIAL_DRESSING = [[1461, 1], [1903, -1], [2277, 1]] as const;
 export function tokyoStreetLifePlan(shops: readonly TokyoShop[]): YataiItem[] {
   const plan = [...tokyoYataiPlan()];
   for (const shop of shops) {
+    // Detailed shops have integrated fixtures within their own footprint.
+    if (tokyoShopVariant(shop)) continue;
     const defaultDressing = shop.piece === 'shop_izakaya' || shop.piece === 'shop_konbini';
     for (const point of tokyoShopAttachments(shop)) {
       const selected = SHOP_DRESSING.find(([piece, at, side, species]) =>
         piece === shop.piece && at === shop.at && side === Math.sign(shop.lateral) && species === point.species);
       if (!selected && !defaultDressing) continue;
-      const node = selected?.[4] ?? (point.species === 'lantern' ? 'paper_lantern' : point.species === 'noren' ? 'noren_curtain_short' : point.species);
+      const node = point.node ?? selected?.[4] ?? (point.species === 'lantern' ? 'paper_lantern' : point.species === 'noren' ? 'noren_curtain_short' : point.species);
       const item: YataiItem = { ...point, node, scale: [1, 1, 1], shop };
       plan.push(selected && (point.species === 'menu_board' || point.species === 'potted_plant') ? groundedVendor(item) : item);
     }
@@ -64,7 +67,9 @@ export const TOKYO_YATAI_BOXES: Record<string, LocalBox[]> = {
   menu_board: [box(.26, .05, -.21, .95, .1)], ac_unit: [box(.39, 0, 0, 1.48, .54)],
   shop_sign: [box(.23, -1.55, 0, 0, .35)], shop_sign_wide: [box(.8, -.55, 0, 0, .35)],
   paper_lantern: [box(.2, -.67, -.2, 0, .2)], paper_lantern_round: [box(.32, -.55, -.32, 0, .32)],
+  paper_lantern_izakaya: [box(.2, -.66, -.2, 0, .2)],
   noren_curtain: [box(.95, -.8, -.02, .02, .02)], noren_curtain_short: [box(.55, -.55, -.02, .02, .02)],
+  noren_curtain_izakaya: [box(.54, -.59, -.02, .02, .02)],
 };
 
 function groundedVendor(item: YataiItem): YataiItem {
@@ -105,12 +110,13 @@ function buildPlan(): YataiItem[] {
     accept(groundedVendor({ ...plot, node, scale: [1, 1, 1] }), 2, true);
   }
 
-  // The canopy shelters each stall at the near edge of its side street, short of the parked vehicles farther in.
-  for (const [index, node] of (['yatai_ramen', 'yatai_oden'] as const).entries()) {
-    const { to, side } = TOKYO_SIDE_STREETS[index]!;
-    accept({ node, at: to - (index === 0 ? 2 : 4), lateral: side * 16.5, yaw: 0, height: -.12,
-      scale: [1, 1, 1], far: TOKYO_STALL_FAR[node]!, alley: true }, 3, true);
-  }
+  // The ramen counter faces the main street from the pavement beyond the first alley's kerb return.
+  const [ramenCorner, odenCorner] = TOKYO_SIDE_STREETS;
+  accept(groundedVendor({ node: 'yatai_ramen', at: ramenCorner.to + 8, lateral: ramenCorner.side * 20.8,
+    yaw: -ramenCorner.side * Math.PI / 2, scale: [1, 1, 1], far: TOKYO_STALL_FAR.yatai_ramen, alley: true }), 3, true);
+  // The second stall stays under the alley canopy, short of the parked vehicle.
+  accept({ node: 'yatai_oden', at: odenCorner.to - 4, lateral: odenCorner.side * 16.5, yaw: 0, height: -.12,
+    scale: [1, 1, 1], far: TOKYO_STALL_FAR.yatai_oden, alley: true }, 3, true);
 
   // Stalls along the pavement, alternating ramen and oden, with the small props that gather round them.
   let count = 0;

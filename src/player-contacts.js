@@ -1,12 +1,13 @@
 import { TOKYO_BRANCH_LIMIT } from './tokyo-shortcuts.ts';
-import { aiRetention, clearOf, hitProp, knock, knockX, propTouches } from './car-collisions.js';
+import { aiRetention, hitProp, knock, knockX, propTouches } from './car-collisions.js';
 import { carGap, syncCourseContact } from './course-race-step.ts';
 import { FINISH_IMPACT_RETENTION, isParkedRival, pushFinishedRival } from './finished-rival.js';
 import { recoveryRetention } from './bonus-gates.ts';
 import { ROAD_LIMIT, SCRAPE_RATIO, shortcutPylons, requestRaceReset } from './game.js';
 import { SHORTCUT_TOLERANCE, trainImpactImpulse } from './road-falls.ts';
 import { bodiesShareHeight, vehicleContactSize } from './vehicle-contact-size.js';
-import { carryOn } from './prop-carry.ts';
+import { carryOn, stepAside } from './prop-carry.ts';
+import { keepImpactClear } from './impact-clearance.ts';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const SIDE_CLEARANCE = 0.01, FOLLOW_CLEARANCE = 0.03, RELEASE_CLEARANCE = 0.12;
@@ -223,9 +224,9 @@ export function resolvePlayerContacts(race, previousDistance, previousX, lateral
       const hit = contact(race, 'barrier', centre, clamp((prop.drift ? Math.hypot(speed - (prop.speed ?? 0), prop.drift) : Math.abs(speed - (prop.speed ?? 0))) / 100, 0.25, 1), retention);
       if (hit && !shielded && (prop.kind === 'train' || prop.kind === 'line-train') && (prop.speed || prop.drift)) {
         const impulse = trainImpactImpulse(speed, prop.speed ?? 0, prop.drift ?? 0, car.impact.side);
-        if (requestRaceReset(race, impulse)) return;
+        if (requestRaceReset(race, impulse)) return keepImpactClear(race); // the hit frame is drawn clear too
       }
-      if (!hit || shielded || !carryOn(car, prop)) car.x = clearOf(prop, car.x);
+      if (!hit || shielded || !carryOn(car, prop)) stepAside(race, car, prop);
     }
   } else {
     following.delete(car);

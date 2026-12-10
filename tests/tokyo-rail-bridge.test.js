@@ -172,6 +172,18 @@ test('the road under a rail bridge is open, the deck face is one wall hit and th
   }
 });
 
+test('all crossing trains have six coupled cars and run at 90 km/h', () => {
+  for (const row of bridges) {
+    const t = passAt(row, 0);
+    const a = tokyoLineTrainCentre(row, SEED, t), b = tokyoLineTrainCentre(row, SEED, t + 1);
+    assert.ok(Math.abs(Math.abs(b - a) - 25) < 1e-8, name(row));
+    assert.equal(row.cars.length, 6, name(row));
+    assert.ok(row.half * 2 >= row.carLength * 6, name(row));
+    assert.ok(Math.abs(row.cars[0] - row.carLength / 2 + row.half) < 1e-8);
+    assert.ok(Math.abs(row.cars.at(-1) + row.carLength / 2 - row.half) < 1e-8);
+  }
+});
+
 test('line trains run on race time only: same seed and time, same place, at TOKYO_LINE_SPEED across the road', () => {
   for (const bridge of bridges) {
     let seen = 0;
@@ -259,8 +271,17 @@ test('the train is drawn on its solid part in every frame, on the kit and the fa
         root.updateMatrixWorld(true);
         const box = new Box3();
         prop.traverse(mesh => { if (mesh.isMesh && mesh.userData.dynamic && mesh.visible && mesh.parent.visible) box.expandByObject(mesh); });
-        const centre = item.side * item.offset + (box.min.x + box.max.x) / 2, want = tokyoLineTrainCentre(bridge, SEED, time);
-        assert.ok(Math.abs(centre - want) < .6, `${name(bridge)} (${quality}): drawn at ${centre.toFixed(1)} m, runs at ${want.toFixed(1)} m`);
+        const train = prop.getObjectByName('Tokyo line train'), want = tokyoLineTrainCentre(bridge, SEED, time);
+        assert.equal(train.children.length, 6, 'all six cars are built on every tier');
+        for (const [i, car] of train.children.entries()) {
+          const bounds = new Box3().setFromObject(car);
+          const centre = item.side * item.offset + (bounds.min.x + bounds.max.x) / 2;
+          const expected = want + bridge.cars[i];
+          assert.ok(Math.abs(centre - expected) < .6, `${name(bridge)} (${quality}) car ${i}: ${centre.toFixed(1)} m vs ${expected.toFixed(1)} m`);
+          assert.ok(Math.abs(bounds.max.x - bounds.min.x - bridge.carLength) < .6);
+          const { lo, hi } = train.userData.tokyoLine;
+          assert.equal(car.visible, expected + bridge.carLength / 2 > lo && expected - bridge.carLength / 2 < hi);
+        }
         assert.ok(Math.abs(box.min.y - bridge.height) < .6 * bridge.size, `stands on the deck: ${box.min.y.toFixed(2)} vs ${bridge.height.toFixed(2)}`);
       }
       runTokyoLineTrains(root, emptyAt(bridge, t), SEED);

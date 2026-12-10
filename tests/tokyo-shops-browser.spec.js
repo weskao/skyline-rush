@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
 import { ciTimeout } from './helpers/ci.js';
 import { captureHooks, test } from './helpers/gameplay-browser.js';
@@ -33,7 +34,7 @@ async function seed(page, quality) {
 }
 
 async function holdAt(page, distance) {
-  await page.evaluate(async at => {
+  return page.evaluate(async at => {
     cancelAnimationFrame(window.tokyoShopPin);
     const { race } = window.gameplay;
     race.traffic = []; race.rivals = []; race.pickups = []; race.rings = [];
@@ -42,8 +43,55 @@ async function holdAt(page, distance) {
       window.tokyoShopPin = requestAnimationFrame(pin);
     };
     pin();
-    for (let i = 0; i < 18; i++) await new Promise(requestAnimationFrame);
+    let previous = await new Promise(requestAnimationFrame);
+    const frameTimes = [];
+    for (let i = 0; i < 18; i++) {
+      const next = await new Promise(requestAnimationFrame);
+      frameTimes.push(next - previous);
+      previous = next;
+    }
+    frameTimes.sort((a, b) => a - b);
+    return { p50: frameTimes[8], p95: frameTimes[17] };
   }, distance);
+}
+
+async function captureStorefront(page, kind, path) {
+  const url = await page.evaluate(kind => {
+    const { scene, camera, renderer, player, composer } = window.gameScene;
+    const root = scene.getObjectByName('Tokyo shop streets');
+    const mesh = root.children.find(item => item.visible && item.name === 'shop_detail_' + kind);
+    const matrix = mesh.matrixWorld.clone();
+    const center = camera.position.clone(), target = center.clone();
+    const playerWorld = player.getWorldPosition(center.clone());
+    let nearest = Infinity, instance = 0;
+    mesh.geometry.computeBoundingBox();
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, matrix);
+      matrix.premultiply(mesh.matrixWorld);
+      mesh.geometry.boundingBox.getCenter(center).applyMatrix4(matrix);
+      const distance = center.distanceToSquared(playerWorld);
+      if (distance < nearest) { nearest = distance; instance = i; }
+    }
+    mesh.getMatrixAt(instance, matrix);
+    matrix.premultiply(mesh.matrixWorld);
+    mesh.geometry.boundingBox.getCenter(target).applyMatrix4(matrix);
+    const front = center.setFromMatrixColumn(matrix, 2).normalize().clone();
+    const side = center.setFromMatrixColumn(matrix, 0).normalize();
+    const position = camera.position.clone(), rotation = camera.quaternion.clone();
+    try {
+      camera.position.copy(target).addScaledVector(front, 9.5).addScaledVector(side, kind === 'bakery' ? 4.5 : -2.6);
+      camera.position.y += .2;
+      camera.lookAt(target);
+      camera.updateMatrixWorld(true);
+      composer.render(0);
+      return renderer.domElement.toDataURL('image/jpeg', .88).split(',')[1];
+    } finally {
+      camera.position.copy(position);
+      camera.quaternion.copy(rotation);
+      camera.updateMatrixWorld(true);
+    }
+  }, kind);
+  await writeFile(path, Buffer.from(url, 'base64'));
 }
 
 const shopStats = page => page.evaluate(() => {
@@ -72,12 +120,20 @@ const shopStats = page => page.evaluate(() => {
   };
 });
 
+const extensionKinds = new Map([
+  [6300, ['bakery', 'konbini']],
+  [7500, ['pharmacy', 'bookshop']],
+  [9300, ['kissaten', 'greengrocer']],
+]);
+const extensionStops = [...extensionKinds.keys()];
+
 const scenarios = [
-  ['high-desktop', 'high', desktop, false, [535, 610, 4780]],
-  ['medium-portrait', 'medium', portrait, true, [535]],
-  ['ultra-landscape', 'ultra', landscape, true, [4780]],
+  ['high-desktop', 'high', desktop, false, [535, 610, 4780, ...extensionStops]],
+  ['high-daylight-desktop', 'high', desktop, false, [610, 4780]],
+  ['medium-portrait', 'medium', portrait, true, [535, 4780, ...extensionStops]],
+  ['ultra-landscape', 'ultra', landscape, true, [610, 4780, ...extensionStops]],
   ['low-landscape', 'low', landscape, true, [530, 610, 4780]],
-  ['failed-glb-desktop', 'high', desktop, false, [530, 610, 4780]],
+  ['failed-glb-desktop', 'high', desktop, false, [530, 610, 4780, 6300]],
   ['failed-landmarks-desktop', 'high', desktop, false, [530, 610]],
 ];
 
@@ -101,7 +157,16 @@ for (const [label, quality, viewport, hasTouch, distances] of scenarios) test.de
     // Restore Tokyo directly so a blocked runtime GLB cannot also block a chooser pack download.
     await openHome(page, `${gameplayURL}?raced=tokyo`);
     if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
+    const daylight = label === 'high-daylight-desktop';
+    if (daylight) {
+      await clickLobbyOption(page, 'button[data-race-mode="custom"]');
+      await page.locator('#race-mode-rules > summary').click();
+      const picker = page.locator('#race-visual-preset + .custom-select');
+      await picker.getByRole('combobox').click();
+      await picker.getByRole('option', { name: 'Daylight', exact: true }).click();
+    }
     await startTokyo(page, quality);
+    if (daylight) expect(await page.evaluate(() => window.gameplay.race.session.presentation.visualPreset)).toBe('day');
     expect(await page.evaluate(() => window.gameplay.race.trackId)).toBe('tokyo');
     const world = page.locator('#world');
     if (failedLandmarks) {
@@ -115,8 +180,11 @@ for (const [label, quality, viewport, hasTouch, distances] of scenarios) test.de
     }
 
     for (const distance of distances) {
-      await holdAt(page, distance);
+      const frameMs = await holdAt(page, distance);
       const stats = await shopStats(page);
+      const extension = extensionKinds.get(distance);
+      const kinds = extension ?? (distance < 1000 ? ['konbini', 'kissaten', 'greengrocer'] :
+        ['konbini', 'pharmacy', 'kissaten', 'greengrocer', 'bookshop', 'bakery']);
       expect(stats.webgl).toBe(true);
       expect(stats.kitVisible).toBe(quality !== 'low' && !failedLandmarks);
       if (failed || failedLandmarks || quality === 'low') {
@@ -126,15 +194,33 @@ for (const [label, quality, viewport, hasTouch, distances] of scenarios) test.de
         expect(stats.fallback.triangles).toBeLessThanOrEqual(300);
       } else {
         expect(stats.fallback.draws).toBe(0);
-        expect(stats.names.length).toBeGreaterThan(3);
+        if (extension) expect(stats.shops.draws).toBeLessThanOrEqual(8);
+        else expect(stats.names.length).toBeGreaterThan(3);
         expect(stats.names.every(name => name.endsWith('_lod1') === (quality === 'medium'))).toBe(true);
         expect(stats.shops.materials).toBe(2);
+        for (const kind of kinds)
+          expect(stats.names).toContain('shop_detail_' + kind + (quality === 'medium' ? '_lod1' : ''));
         if (distance < 655) expect(stats.names).toContain(quality === 'medium' ? 'shop_koban_lod1' : 'shop_koban');
       }
       if (SHOTS) {
         await expect(page.locator('#countdown')).toBeHidden();
         await page.screenshot({ path: `${SHOTS}/${label}-${distance}.jpeg`, quality: 86 });
-        console.log(label, distance, JSON.stringify({ shops: stats.shops, houses: stats.houses, fallback: stats.fallback }));
+        if (['high-desktop', 'ultra-landscape'].includes(label) && (distance === 610 || distance === 4780)) {
+          const closeups = label === 'high-desktop' ? kinds : [distance === 610 ? 'kissaten' : 'bakery'];
+          for (const kind of closeups) {
+            await captureStorefront(page, kind, `${SHOTS}/${label}-${distance}-${kind}.jpeg`);
+          }
+        }
+        console.log(label, distance, JSON.stringify({ shops: stats.shops, houses: stats.houses, fallback: stats.fallback, frameMs }));
+      }
+      if (label === 'high-desktop' && distance !== 535) {
+        await page.evaluate(() => {
+          cancelAnimationFrame(window.tokyoShopPin);
+          window.gameplay.race.player.speed = 45;
+        });
+        await expect.poll(() => page.evaluate(() => window.gameplay.race.player.distance)).toBeGreaterThan(distance + 16);
+        expect((await shopStats(page)).shops.draws).toBeGreaterThan(0);
+        if (SHOTS) await page.screenshot({ path: `${SHOTS}/${label}-${distance}-moving.jpeg`, quality: 86 });
       }
     }
     expect(errors).toEqual([]);

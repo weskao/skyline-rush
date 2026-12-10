@@ -122,6 +122,11 @@ export function drainSteps(accumulator: number, dt: number): { steps: number; ac
   return { steps, accumulator };
 }
 
+/** The race time a frame draws its scene at: one step behind physics, interpolated by `alpha` like the cars and camera,
+ * so moving scenery (trains) advances by the frame's real time instead of in whole 1/60 s steps. Held at 0 until GO. */
+export const presentedSceneTime = (elapsed: number, alpha: number): number =>
+  Math.max(0, elapsed - (1 - alpha) * SIM_STEP);
+
 interface StartingGrid {
   phase: string;
   countdown: number;

@@ -2,18 +2,20 @@ import { coastalBayRise } from './coastal-sheltered-bay.ts';
 import { coastalHeadlandRise } from './coastal-windward-headland.ts';
 
 // Authored sightlines use a gentler ground profile, not a floating landmark.
-// The Alpine wall opens into a meadow for the hero peak; the Coastal bank sinks
-// to low dunes in front of the lighthouse and its keeper's house. 0..1 with
-// 90 m ramps; continuous in distance, so no seams.
+// The Coastal dunes open the approach view before the bank rises under the lighthouse.
 export const TERRAIN_VISTAS = Object.freeze({
   alpine: [{ from: 5350, to: 6260, side: -1 }],
   coastal: [{ from: 1200, to: 1800, side: -1 }], // runs past the Home hero station (1690), which looks back at it
 });
+const LIGHTHOUSE_PLATFORM = { from: 1450, to: 1810, side: -1 };
+function vistaBlend(vista,distance) {
+  return Math.max(0,Math.min(1,(distance-vista.from)/90,(vista.to-distance)/90));
+}
 function vistaOpening(trackId,distance,side) {
   let open=0;
   for(const v of TERRAIN_VISTAS[trackId]||[])if(v.side===side)
-    open=Math.max(open,Math.min(1,(distance-v.from)/90,(v.to-distance)/90));
-  return Math.max(0,open);
+    open=Math.max(open,vistaBlend(v,distance));
+  return open;
 }
 // Natural terrain altitude under each prop. The placement function shares
 // the exact same deterministic profile as the cliff mesh, so forest plants
@@ -25,11 +27,14 @@ export function terrainHeight(trackId,distance,side,lateral) {
     Math.sin(distance*.011+3.1)*.21;
   const xs=trackId==='alpine'?[16,23,39,72]:[15,25,48,92];
   const open=vistaOpening(trackId,distance,side), valley=[-1,-3,-10,-26], duneVista=[-1,-2,-4,-7];
+  const platform=trackId==='coastal'&&side===LIGHTHOUSE_PLATFORM.side
+    ?vistaBlend(LIGHTHOUSE_PLATFORM,distance):0;
   const ys=trackId==='alpine'
     ?[-1,4+noise*2.2,22+noise*7,65+noise*16].map((h,i)=>h+(valley[i]-h)*open)
     :(side===1?[-3,-7,-18,-22]:[-1,2,8,18])
       .map((h,i)=>h+noise*[.2,.8,2.8,4.5][i]+coastalHeadlandRise(distance,side,i)+coastalBayRise(distance,side,i))
-      .map((h,i)=>h+(duneVista[i]-h)*open);
+      .map((h,i)=>h+(duneVista[i]-h)*open)
+      .map((h,i)=>i<2?h:h+(15-h)*platform);
   for(let i=0;i<xs.length-1;i++){
     if(lateral<=xs[i+1]){
       const t=Math.max(0,Math.min(1,(lateral-xs[i])/(xs[i+1]-xs[i])));

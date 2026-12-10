@@ -15,3 +15,38 @@
 The original Koban replaces the existing left-side plot at 655 m, just past the first side-street opening. Its single-storey shell is 5.1 × 4.2 × 3.03 m including the roof, with a 交番 sign and a lit entrance. The konbini's original 24h sign and two refrigerator silhouettes use the same baked glazing and shared shop materials. Koban costs 178 triangles in High/Ultra and 148 in Medium. Konbini costs 428 and 144 respectively. Both pieces use two primitives per LOD.
 
 Low and missing-kit races use a compact procedural Koban on the same plot. It has a 交番 sign made of mesh strokes and an illuminated entrance in two geometry batches totaling 96 triangles. It requires no model or texture downloads.
+
+## TOK-IZAKAYA-01 storefront refinement
+
+The izakaya keeps the same two-storey plot and ground-centred pivot. The ground-level shell is open at the street. A shallow room, with a bar about 1.54 m behind the front wall and a back partition 3.30 m behind it, gives the entry and lattice real sightlines. High adds two staggered tile courses, rafters, a gutter and downpipe, timber lattice, menu easel, stools, bottle shelves and a pendant. Medium retains the opening, set-back counter and warm interior, and simplifies the awning and lattice. The upper window keeps opaque lit backing. The ground-floor panels are open lattice and framed openings so the seating remains visible without transparent draw ordering.
+
+The paper lanterns and navy noren attach through the vendor kit on their existing shop sockets. The storefront mesh owns the brackets and timber. No fixtures, transparent materials, textures or point lights are added to the shop kit. The review fixture composition uses the vendor GLB and the same socket coordinates as the game.
+
+Rebuild from the repository root with `"$BLENDER_BIN" --background --factory-startup --python-exit-code 1 --python assets-src/tokyo-shops/build.py`, then `node scripts/assets/export-glb.mjs tokyo-shops`, `node scripts/assets/optimize-glb.mjs tokyo-shops` and `node scripts/assets/check-glb.mjs tokyo-shops`. Add `-- --output /path/to/candidate.blend` to the Blender command for a separate candidate master. Use `node assets-src/tokyo-shops/review-izakaya.mjs <shops.glb> <output-dir> [<vendors.glb>]` for reproducible isolated Chrome WebGL geometry reviews. Use `node --test tests/tokyo-shops-fidelity.test.js` for the decoded mesh checks. Set `TOKYO_SHOPS_BASELINE` to the baseline GLB to compare the seven legacy pieces at both LODs.
+
+## Blender shopping street variants
+
+The same master now contains six additional ground pivots and their Medium siblings. The builders share window frames, interiors, awning brackets, rails, foundations and utility details. Each family uses its own shell proportions, frontage and palette. Editable meshes contain two material slots. Window and cabinet treatments use solid and emissive vertex colour, with open sightlines into the shops and zero runtime textures. Signs use the Noto Sans CJK Regular outlines bundled with Blender 5.2.3. Blender front −Y maps to GLB street-facing +Z.
+
+The maximum envelope for the six pieces is X ±4.2 m, GLB Z −2.9 to +3.6 m, height 8.5 m. High and Ultra use up to 3,400 triangles per piece (2,600 before the reference pass). Medium uses up to 1,300 (was 1,000), with simplified tiles, shelf stock, fittings and stair profiles. The existing legacy pieces retain their 520/148 budgets. The full Meshopt pack is capped at 27,000 triangles and 340,000 bytes (was 21,000 and 290,000). That covers the measured 26,722 triangles and 334,396 bytes with a small margin.
+
+Run the existing rebuild steps above and pass `--promote` to `check-glb.mjs` for delivery. Rebuilding a second master and independently exporting it produced a byte-identical raw GLB. The reference-by-reference changes and Chrome scenes are recorded in the [storefront review](../../docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street-variation/README.md#blender-店面與遊戲驗證).
+
+The six individual reference sheets drive the second detail pass in `shopfronts.py` and `shopfront_traditional.py`. The modern doors and pastry case indicate glazing with metal frames, lit edges and a view into the building. High has recessed side window jambs on the konbini, pharmacy and kissaten, and tapered roof ribs formed as one skin on the pitched shops. Medium keeps the storefront fixtures and simplifies small fittings, roof ridges and stair rails. The unmeasured rear elevations follow the shared building shell and utility doors. The build culls fully concealed faces only on the six detail variants to fit the same pack budget.
+
+The third pass closes the remaining gaps against the six reference sheets. Sign lettering fills at least 70% of each board's height, and the boards that are lit in the references use the glow material. `shopfront_fixtures.py` adds:
+
+- the pharmacy and kissaten goosenecks and the kissaten wall lantern;
+- the hanging bulbs over the greengrocer's produce;
+- the bakery landing lamps;
+- rooftop condensers and downpipes.
+
+All of them are geometry and emissive vertex colour, with no point lights. The walls use flush vertex-colour tiles and seam geometry, never layered faces (`shopfront_cafe_grocer.py`, `shopfront_concrete.py`):
+
+- kissaten: brick over tile;
+- pharmacy: white tile;
+- greengrocer: lattice and boards;
+- bookshop: stained concrete with ivy;
+- konbini: dark panels.
+
+The bookshop has a flat roof with a parapet and eave (`shopfront_bookshop.py`). The bakery has four storeys, a rounded corner, a rooftop railing and an antenna (`shopfront_bakery.py`). Medium keeps the signs, main lamps and silhouettes, and drops the wall seams and small fixtures. The pack keeps two materials and zero textures.

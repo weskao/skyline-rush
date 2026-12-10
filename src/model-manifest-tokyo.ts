@@ -20,10 +20,10 @@ export const TOKYO_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/tokyo-afterdark/tokyo-afterdark.blend',
     script: 'assets-src/tokyo-afterdark/build.py',
-    masterSha256: '0f0c06b7f5ffe35c5999aae3c6186b5a6d955bab07d3d83d9d20b28bbb5931a3',
+    masterSha256: '4e7a732a7b110dc279376dcf54f7d74614dfafd396ab42fc9a8784ab36064865',
     scriptSha256: '66fb355f2ebeaf69603c1893033ad11ac6222003c335479a424ff56b694c68ea',
   },
-  glb: { sha256: 'eb2e50a49d1b8adf4f217083560188a146e4e039caa1458023802bf4c8e9058e', bytes: 338_896 },
+  glb: { sha256: '0c0ce9cb7c7be3c1cb3f842b693c311111be7538f18225a5efca32c119be7803', bytes: 342_344 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.2.3',
