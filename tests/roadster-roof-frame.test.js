@@ -70,7 +70,17 @@ test('Blender review exporter fits the same game rail to the provided canopy fac
   };
   const exporter = fileURLToPath(new URL('../assets-src/roadster2/export-door-overlay.mjs', import.meta.url));
   const rail = JSON.parse(execFileSync(process.execPath, [exporter, '--canopy-frame'], { input: JSON.stringify(input) }));
-  const fitted = createRoadsterRoofFrame(glass, glass.material).geometry;
+  const standard = createRoadsterRoofFrame(glass, glass.material);
+  const fitted = createRoadsterRoofFrame(glass, glass.material, true).geometry;
+  assert.notEqual(standard.geometry, fitted);
+  assert.ok(fitted.index.count > standard.geometry.index.count, 'Editable rails sample the curved profile');
+  const bounds = (geometry) => {
+    geometry.computeBoundingBox();
+    return [geometry.boundingBox.min.z, geometry.boundingBox.max.z];
+  };
+  const [glassStart, glassEnd] = bounds(glass.geometry);
+  const [railStart, railEnd] = bounds(fitted);
+  assert.ok(railStart - glassStart < .005 && glassEnd - railEnd < .005, 'Rails reach both canopy joints');
   assert.deepEqual(rail.faces.flat(), Array.from(fitted.index.array));
   assert.deepEqual(rail.verts.flat(), Array.from(fitted.attributes.position.array, x => +x.toFixed(7)));
 });

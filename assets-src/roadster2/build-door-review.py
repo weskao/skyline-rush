@@ -11,6 +11,8 @@ import bpy
 from mathutils import Vector, Quaternion
 
 HERE=Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE / "build"))
+from roadster_geom import weld_smooth
 ARGS=sys.argv[sys.argv.index('--')+1:]
 IS_GT='--gt' in ARGS
 TITLE='Vantaire GT' if IS_GT else 'Roadster'
@@ -180,9 +182,12 @@ for name in ['body','glass_canopy']+(['side_intake_l','side_intake_r'] if IS_GT 
             shell.extend(final)
     mat=source.data.materials[0] if len(source.data.materials) else None
     bpy.data.objects.remove(source,do_unlink=True)
-    object_for(name,shell,mat)
-    if left: object_for(name+' left leaf',left,mat,pivots[-1])
-    if right: object_for(name+' right leaf',right,mat,pivots[1])
+    sections=[object_for(name,shell,mat)]
+    if left: sections.append(object_for(name+' left leaf',left,mat,pivots[-1]))
+    if right: sections.append(object_for(name+' right leaf',right,mat,pivots[1]))
+    if name==frame_name:
+        for section in sections:
+            weld_smooth(section.data)
 
 def ease(n,a,b):
     t=max(0,min(1,(n-a)/(b-a)))

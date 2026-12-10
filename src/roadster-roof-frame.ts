@@ -11,7 +11,7 @@ export const ROADSTER_ROOF_FRAME_STATIONS = [
 ] as const;
 const cache = new WeakMap<THREE.BufferGeometry, Map<string,THREE.BufferGeometry>>();
 
-function fit(glass:THREE.Mesh): THREE.BufferGeometry|undefined {
+function fit(glass:THREE.Mesh, smooth:boolean): THREE.BufferGeometry|undefined {
   const source=glass.geometry.getAttribute('position'),index=glass.geometry.index;
   const points=Array.from({length:source.count},(_,i)=>new THREE.Vector3().fromBufferAttribute(source,i).applyMatrix4(glass.matrix));
   let zMin=Infinity,zMax=-Infinity;
@@ -36,19 +36,20 @@ function fit(glass:THREE.Mesh): THREE.BufferGeometry|undefined {
     return result;
   }
 
+  function heightAt(slices:Slice[],x:number): number {
+    let y=-Infinity;
+    for(const [[ax,ay],[bx,by]] of slices){
+      if(x<Math.min(ax,bx)-1e-8||x>Math.max(ax,bx)+1e-8||Math.abs(bx-ax)<1e-9)continue;
+      y=Math.max(y,THREE.MathUtils.lerp(ay,by,(x-ax)/(bx-ax)));
+    }
+    return y;
+  }
+
   function skin(slices:Slice[],side:number,fraction:number,width:number): Point[]|undefined {
     const cross=slices.flat();
     const peak=cross.reduce((max,p)=>Math.max(max,p[1]),-Infinity);
     const outer=cross.reduce((max,[x])=>Math.max(max,side*x),0);
-    const height=(u:number)=>{
-      const x=side*u;
-      let y=-Infinity;
-      for(const [[ax,ay],[bx,by]] of slices){
-        if(x<Math.min(ax,bx)-1e-8||x>Math.max(ax,bx)+1e-8||Math.abs(bx-ax)<1e-9)continue;
-        y=Math.max(y,THREE.MathUtils.lerp(ay,by,(x-ax)/(bx-ax)));
-      }
-      return y;
-    };
+    const height=(u:number)=>heightAt(slices,side*u);
     let ridge=0,bend=-Infinity;
     for(const [x,y] of cross){
       const u=side*x;
@@ -67,9 +68,11 @@ function fit(glass:THREE.Mesh): THREE.BufferGeometry|undefined {
   }
 
   const positions:number[]=[],triangles:number[]=[];
-  const sections=ROADSTER_ROOF_FRAME_STATIONS.map(([t,fraction,width])=>{
-    const z=THREE.MathUtils.lerp(zMin,zMax,t);
-    return { z,fraction,width,slices:slice(z) };
+  const sections=ROADSTER_ROOF_FRAME_STATIONS.map(([t,fraction,width],i,stations)=>{
+    const leading=smooth&&i===0,trailing=smooth&&i===stations.length-1;
+    const z=THREE.MathUtils.lerp(zMin,zMax,leading ? .000001 : trailing ? .999999 : t);
+    const position=trailing ? .17 : fraction;
+    return { z,fraction:position,width,slices:slice(z) };
   });
 
   // Clip each projected rail tile onto the source canopy faces. Their piecewise
@@ -115,11 +118,35 @@ function fit(glass:THREE.Mesh): THREE.BufferGeometry|undefined {
     }
   }
 
+  function smoothStrip(rows:{z:number;left:number;right:number}[]) {
+    const curve=new THREE.CatmullRomCurve3(rows.map(({left,right,z})=>new THREE.Vector3(left,right,z)));
+    const path=curve.getPoints((rows.length-1)*16);
+    const stride=11,start=positions.length/3;
+    for(const {x:left,y:right,z} of path){
+      const slices=slice(z);
+      const cross=slices.flat().map(([x])=>x);
+      const lo=Math.min(...cross)+.00065,hi=Math.max(...cross)-.00065;
+      for(let column=0;column<stride;column++){
+        const x=THREE.MathUtils.clamp(THREE.MathUtils.lerp(left,right,column/(stride-1)),lo,hi);
+        positions.push(x,heightAt(slices,x)+.005,z);
+      }
+    }
+    for(let i=0;i<path.length-1;i++){
+      for(let j=0;j<stride-1;j++){
+        const a=start+i*stride+j,b=a+stride;
+        triangles.push(a,b,a+1,a+1,b,b+1);
+      }
+    }
+  }
+
   for(const side of [-1,1]){
     const rows: { z:number;left:number;right:number }[]=[];
     const strip=()=>{
-      if(rows.length>=2)tile([...rows.map(({left,z}):XZ=>[left,z]),...rows.map(({right,z}):XZ=>[right,z]).reverse()],
-        rows[0].z,rows[rows.length-1].z);
+      if(rows.length>=2){
+        if(smooth)smoothStrip(rows);
+        else tile([...rows.map(({left,z}):XZ=>[left,z]),...rows.map(({right,z}):XZ=>[right,z]).reverse()],
+          rows[0].z,rows[rows.length-1].z);
+      }
       rows.length=0;
     };
     for(const {z,fraction,width,slices} of sections){
@@ -138,12 +165,12 @@ function fit(glass:THREE.Mesh): THREE.BufferGeometry|undefined {
 }
 
 /** A painted pair of A-pillars/roof rails, laid over the source glazing in its mesh-parent coordinates. */
-export function createRoadsterRoofFrame(glass:THREE.Mesh,paint:THREE.Material):THREE.Mesh|undefined {
+export function createRoadsterRoofFrame(glass:THREE.Mesh,paint:THREE.Material,smooth=false):THREE.Mesh|undefined {
   if(glass.matrixAutoUpdate)glass.updateMatrix();
-  const key=glass.matrix.elements.join(',');
+  const key=glass.matrix.elements.join(',')+(smooth?':smooth':'');
   const models=cache.get(glass.geometry)??new Map<string,THREE.BufferGeometry>();
   cache.set(glass.geometry,models);
-  const geometry=models.get(key)??fit(glass);
+  const geometry=models.get(key)??fit(glass,smooth);
   if(!geometry)return;
   models.set(key,geometry);
   const frame=new THREE.Mesh(geometry,paint);

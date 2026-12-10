@@ -21,7 +21,7 @@ if(process.argv[2]==='--canopy-frame'){
   geometry.setAttribute('position',new Float32BufferAttribute(verts.flat(),3));
   geometry.setIndex(faces.flat());
   const glass=new Mesh(geometry);
-  const frame=createRoadsterRoofFrame(glass,glass.material);
+  const frame=createRoadsterRoofFrame(glass,glass.material,true);
   if(!frame)throw new Error('Could not fit the painted frame to the Blender canopy');
   stdout.write(JSON.stringify(mesh(frame)));
 }else{

@@ -158,4 +158,16 @@ def part(name, collection, verts, faces, material, parent=None):
         ob.matrix_parent_inverse = Matrix.Identity(4)
     return ob
 
+def weld_smooth(mesh):
+    """Join coincident review facets so highlights continue across their edges."""
+    topology = bmesh.new()
+    topology.from_mesh(mesh)
+    bmesh.ops.remove_doubles(topology, verts=list(topology.verts), dist=.000004)
+    for face in topology.faces:
+        face.smooth = True
+    topology.normal_update()
+    topology.to_mesh(mesh)
+    topology.free()
+
+
 _check_resample()

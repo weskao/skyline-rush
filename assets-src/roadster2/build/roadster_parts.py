@@ -9,7 +9,7 @@ import subprocess
 import bpy
 
 from roadster_body import body_verts, canopy_verts, lower_skins, row_at, side_x
-from roadster_geom import cylinder, extrude, loft, merge, node, part
+from roadster_geom import cylinder, extrude, loft, merge, node, part, weld_smooth
 from roadster_photo_wheel import photo_static_wheel, photo_wheel_finishes
 from roadster_photo_lighting import nose_drl, nose_slit_lips, rear_light_bar, tune_photo_lamp_materials
 
@@ -102,8 +102,12 @@ def add_photo_roof_frame(collection):
     )
     frame = json.loads(output.stdout)
     paint = bpy.data.objects["body"].data.materials[0]
-    part("Roadster painted canopy frame", collection, frame["verts"], frame["faces"], paint)
-    bpy.data.objects.remove(bpy.data.objects["glass_surround"], do_unlink=True)
+    name = "Roadster painted canopy frame"
+    for old_name in ("glass_surround", name):
+        if old := bpy.data.objects.get(old_name):
+            bpy.data.objects.remove(old, do_unlink=True)
+    rail = part(name, collection, frame["verts"], frame["faces"], paint)
+    weld_smooth(rail.data)
 
 
 def add_photo_fender_trim(collection, mats):
