@@ -221,7 +221,7 @@ def build():
                     glyph(piece, font, text, x, y, z, width, height, color=color, light=light)
 
                 build_detail(piece, kind.removeprefix("shop_detail_"), medium, letter)
-                limit = 1000 if medium else 2600
+                limit = 1300 if medium else 3400
             pivot = bpy.data.objects.new(name, None)
             scene.collection.objects.link(pivot)
             mesh = piece.save(scene.collection)

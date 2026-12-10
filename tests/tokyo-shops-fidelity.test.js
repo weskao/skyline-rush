@@ -4,6 +4,7 @@ import test from 'node:test';
 import { Box3, Raycaster, Vector3 } from 'three';
 import { glbJson, parseGlb } from '../scripts/assets/check-glb.mjs';
 import { TOKYO_SHOP_PIECES, TOKYO_SHOPS_MODEL } from '../src/tokyo-shops-manifest.ts';
+import { frontHit, glowVertices, linear, near, signExtent, topHeights } from './fixtures/shop-glb-probe.mjs';
 
 const path = process.env.TOKYO_SHOPS_GLB ?? new URL('../public/models/tokyo-shops/tokyo-shops.glb', import.meta.url);
 const bytes = readFileSync(path);
@@ -142,3 +143,156 @@ test('traditional shop LODs retain the fruit stand, exterior book rack and upper
     assert.ok(canopy && canopy.x > 3.80, `${bakery.name}: upper stair cover at ${canopy?.toArray()}`);
   }
 });
+
+// --- kissaten, greengrocer reference pass ---
+// Reference sheets: shopping-street-variation/shopfront-details/{kissaten,greengrocer}-detail.webp.
+const FACADE_Z = 2.36; // Blender FACADE -2.36 in glTF
+
+/** Street-facing hits of `root` on the facade plane inside x/y ranges: [{ x, y, z, colour, glow }]. */
+function facadeHits(root, xs, ys, step = .02, band = .03) {
+  const hits = [];
+  for (const [x0, x1] of xs) for (const [y0, y1] of ys) {
+    for (let y = y0; y <= y1; y += step) for (let x = x0; x <= x1; x += step) {
+      const hit = frontHit(root, x, y);
+      if (hit && Math.abs(hit.point.z - FACADE_Z) < band) hits.push({ x, y, z: hit.point.z, colour: hit.colour, glow: hit.glow });
+    }
+  }
+  return hits;
+}
+const colourKey = colour => colour.map(c => c.toFixed(3)).join(',');
+const luminance = ([r, g, b]) => .2126 * r + .7152 * g + .0722 * b;
+
+/** Vertices of street-facing facade-plane triangles that lie inside another such triangle's edge. */
+function tJunctions(root, inRegion) {
+  const triangles = [];
+  const a = new Vector3(), b = new Vector3(), c = new Vector3();
+  root.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    const position = mesh.geometry.attributes.position, index = mesh.geometry.index.array;
+    for (let i = 0; i < index.length; i += 3) {
+      const corners = [a, b, c].map((v, k) => v.fromBufferAttribute(position, index[i + k]).applyMatrix4(mesh.matrixWorld).clone());
+      if (corners.some(v => Math.abs(v.z - FACADE_Z) > .001)) continue;
+      const normal = corners[1].clone().sub(corners[0]).cross(corners[2].clone().sub(corners[0]));
+      if (normal.z > 0) triangles.push(corners);
+    }
+  });
+  const vertices = triangles.flat().filter(v => inRegion(v.x, v.y));
+  const found = [];
+  for (const v of vertices) for (const tri of triangles) for (let k = 0; k < 3; k++) {
+    const p = tri[k], q = tri[(k + 1) % 3];
+    const edge = q.clone().sub(p), length = edge.length();
+    if (length < 1e-6) continue;
+    const t = v.clone().sub(p).dot(edge) / (length * length);
+    if (t * length < .002 || (1 - t) * length < .002) continue;
+    if (p.clone().addScaledVector(edge, t).distanceTo(v) < 3e-4) found.push(v.toArray());
+  }
+  return found;
+}
+
+for (const suffix of ['', '_lod1']) {
+  const medium = suffix === '_lod1';
+
+  test(`kissaten${suffix}: a dark 珈琲 board, its glowing lettering filling it`, () => {
+    const root = scene.getObjectByName('shop_detail_kissaten' + suffix);
+    const sign = signExtent(root, { x0: -2.2, x1: 2.2, y0: 2.3, y1: 3.7, board: '392b24', ink: 'f2c98a', depth: [2.55, 2.7] });
+    assert.ok(sign.board >= .75 && sign.board <= .95, `board is ${sign.board.toFixed(2)} m tall`);
+    assert.ok(sign.ink >= .5 && sign.ink / sign.board >= .7, `ink ${sign.ink.toFixed(2)} m of board ${sign.board.toFixed(2)} m`);
+    let ink = 0, lit = 0;
+    for (let y = 2.6; y <= 3.4; y += .03) for (let x = -1.2; x <= 1.2; x += .03) {
+      const hit = frontHit(root, x, y);
+      if (!hit || !near(hit.colour, linear('f2c98a'))) continue;
+      ink++;
+      if (hit.glow) lit++;
+    }
+    assert.ok(ink > 40 && lit === ink, `${lit} of ${ink} lettering hits glow`);
+  });
+
+  test(`kissaten${suffix}: two gooseneck lamps over the sign${medium ? '' : ' and a wall lantern beside the door'}`, () => {
+    const root = scene.getObjectByName('shop_detail_kissaten' + suffix);
+    for (const x of [-1.2, 1.2]) {
+      const lamp = glowVertices(root, [x - .3, 3.4, 2.7], [x + .3, 3.8, 3.0]);
+      assert.ok(lamp.length > 0, `no lamp lens over the sign at x ${x}`);
+    }
+    const lantern = glowVertices(root, [-2.9, 1.5, 2.4], [-2.4, 2.3, 2.75]);
+    assert.ok(lantern.length > 0, 'no wall lantern beside the door');
+  });
+
+  test(`kissaten${suffix}: a taller brick storey over the sign keeps the pitched tile roof`, () => {
+    const root = scene.getObjectByName('shop_detail_kissaten' + suffix);
+    const [ridge, front, back] = topHeights(root, [[0, -.06], [0, 2.3], [0, -2.4]]);
+    assert.ok(ridge >= 6.9 && ridge <= 8.5, `ridge at ${ridge}`);
+    assert.ok(ridge - front > .5 && ridge - back > .5, `roof pitch ${front} / ${ridge} / ${back}`);
+  });
+
+  test(`kissaten${suffix}: staggered red-brown brick over a light tiled ground floor, all flush`, () => {
+    const root = scene.getObjectByName('shop_detail_kissaten' + suffix);
+    const brick = facadeHits(root, [[-2.75, 2.75]], [[3.5, 6.2]]);
+    assert.ok(brick.length > 2000, `${brick.length} brick hits`);
+    assert.ok(brick.every(hit => Math.abs(hit.z - FACADE_Z) < .002), 'brick detail floats off the wall plane');
+    const shades = new Set(brick.map(hit => colourKey(hit.colour)));
+    assert.ok(shades.size >= (medium ? 3 : 4), `${shades.size} brick colours`);
+    const reddish = brick.filter(({ colour: [r, g, b] }) => r > g * 1.4 && r > b * 1.4).length;
+    assert.ok(reddish / brick.length > .6, `${reddish} of ${brick.length} hits are brick red`);
+    const holes = [-1.403, 1.403].map(x => [x - .87, x + .87]);
+    const found = tJunctions(root, (x, y) => y > 3.47 && !holes.some(([l, r]) => x > l && x < r && y > 3.8 && y < 6.08));
+    assert.equal(found.length, 0, `T-junctions in the brick at ${found.slice(0, 4).map(v => v.map(n => n.toFixed(2)))}`);
+    const tiles = facadeHits(root, [[-2.8, -2.5], [2.5, 2.8]], [[.3, 2.3]]).concat(
+      facadeHits(root, [[-2.8, -2.36], [2.36, 2.8]], [[2.62, 3.38]]));
+    assert.ok(tiles.length > 300, `${tiles.length} tile hits`);
+    assert.ok(tiles.every(hit => Math.abs(hit.z - FACADE_Z) < .002), 'tiles float off the wall plane');
+    const light = tiles.filter(hit => luminance(hit.colour) > .35).length;
+    assert.ok(light / tiles.length > .75, `${light} of ${tiles.length} tile hits are light`);
+    assert.ok(new Set(tiles.map(hit => colourKey(hit.colour))).size >= 2, 'tile grid has no grout or shade');
+  });
+
+  test(`greengrocer${suffix}: a large warm-lit 八百屋 board, dark lettering filling it`, () => {
+    const root = scene.getObjectByName('shop_detail_greengrocer' + suffix);
+    const sign = signExtent(root, { x0: -2.1, x1: 2.1, y0: 2.9, y1: 4.5, board: 'd9a868', ink: '2b1c12', depth: [2.58, 2.72] });
+    assert.ok(sign.board >= .9 && sign.board <= 1.1, `board is ${sign.board.toFixed(2)} m tall`);
+    assert.ok(sign.ink >= .6 && sign.ink / sign.board >= .7, `ink ${sign.ink.toFixed(2)} m of board ${sign.board.toFixed(2)} m`);
+    assert.ok(sign.litShare >= .5, `board face lit share ${sign.litShare.toFixed(2)}`);
+  });
+
+  test(`greengrocer${suffix}: hanging bulbs under the awning over each produce stand`, () => {
+    const root = scene.getObjectByName('shop_detail_greengrocer' + suffix);
+    let bulbs = 0;
+    for (const stand of [-1.998, 1.998]) {
+      const lit = glowVertices(root, [stand - 1.1, 2.15, 2.55], [stand + 1.1, 2.45, 3.0]);
+      const xs = [...new Set(lit.map(v => Math.round(v.x * 10)))].sort((p, q) => p - q);
+      const clusters = xs.filter((x, i) => i === 0 || x - xs[i - 1] > 2).length;
+      assert.ok(clusters >= 1, `no bulb over the stand at x ${stand}`);
+      bulbs += clusters;
+    }
+    assert.ok(bulbs >= (medium ? 2 : 4), `${bulbs} hanging bulbs`);
+  });
+
+  test(`greengrocer${suffix}: flush dark timber boards and a wooden lattice before the upper window`, () => {
+    const root = scene.getObjectByName('shop_detail_greengrocer' + suffix);
+    const boards = facadeHits(root, [[-3.44, -2.66], [2.66, 3.44]], [[4.55, 5.65]]);
+    assert.ok(boards.length > 800, `${boards.length} board hits`);
+    assert.ok(boards.every(hit => Math.abs(hit.z - FACADE_Z) < .002), 'boards float off the wall plane');
+    assert.ok(boards.every(hit => luminance(hit.colour) < .08), 'timber is not dark');
+    const row = boards.filter(hit => Math.abs(hit.y - 5.07) < .011 && hit.x < 0).sort((p, q) => p.x - q.x);
+    const changes = row.filter((hit, i) => i && colourKey(hit.colour) !== colourKey(row[i - 1].colour)).length;
+    assert.ok(changes >= (medium ? 2 : 4), `${changes} board shade changes across the left bay`);
+    let slats = 0, inSlat = false;
+    for (let x = -2.3; x <= 2.3; x += .01) {
+      const hit = frontHit(root, x, 4.75);
+      const slat = !!hit && hit.point.z > 2.8 && hit.point.z < 2.95 && near(hit.colour, linear('3e2b1f'));
+      if (slat && !inSlat) slats++;
+      inSlat = slat;
+    }
+    assert.ok(slats >= (medium ? 8 : 15), `${slats} lattice slats`);
+  });
+
+  test(`greengrocer${suffix}: downpipes at both front corners${medium ? '' : ' and an AC unit on the side wall'}`, () => {
+    const root = scene.getObjectByName('shop_detail_greengrocer' + suffix);
+    for (const x of [-3.58, 3.58]) {
+      const hit = frontHit(root, x, 1.5);
+      assert.ok(hit && near(hit.colour, linear('4a535b')) && hit.point.z > 2.4, `no downpipe at x ${x}: ${hit?.point.toArray()}`);
+    }
+    if (medium) return;
+    const side = new Raycaster(new Vector3(6, 4.9, .8), new Vector3(-1, 0, 0)).intersectObject(root, true)[0];
+    assert.ok(side && side.point.x > 3.8, `side wall flat at ${side?.point.toArray()}`);
+  });
+}
