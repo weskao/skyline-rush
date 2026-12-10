@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { trackFrame } from './track-paths.ts';
 import { appendAlpineRackBed } from './alpine-rack-bed.ts';
-import { appendAlpineDescentParapets } from './alpine-descent-parapet.ts';
+import { appendAlpineDescentParapets, appendAlpineUphillParapets } from './alpine-descent-parapet.ts';
 import { appendAlpineRackGallery } from './alpine-rack-gallery.ts';
 import { appendAlpineRackCatenary } from './alpine-rack-catenary.ts';
 import { appendAlpineRackPortals } from './alpine-rack-portals.ts';
@@ -122,6 +122,7 @@ export function styleAlpineTerrain(vertices: number[], triangles: number[],
       });
     }
   }
+  appendAlpineUphillParapets(vertices,triangles,colors,start,end,side,low);
   appendAlpineDescentParapets(vertices,triangles,colors,start,end,side,low);
   appendAlpineRackBed(vertices,triangles,colors,start,end,side,low);
   // Rails and overhead wire are laid before the two original structural tails.

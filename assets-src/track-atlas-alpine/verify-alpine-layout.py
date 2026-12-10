@@ -30,7 +30,7 @@ assert len(train) == 3 and len({car.data for car in train}) == 1
 assert {car["race_station_m"] for car in train} == {3908,3924,3940}
 assert all("AtlasColor" in car.data.color_attributes for car in train)
 previous = [obj for obj in parts if obj not in slopes and obj not in train]
-assert len(previous) == 254 and len({obj.data for obj in previous}) == 68
+assert len(previous) == 264 and len({obj.data for obj in previous}) == 78
 assert len(slopes) == 176 and len({obj.data for obj in slopes}) == 176
 for side in ("L","R"):
     side_banks = sorted((obj for obj in slopes if obj.name.startswith(f"Slope {side} · ")),
@@ -46,6 +46,14 @@ for side in ("L","R"):
             q = b.matrix_world @ b.data.vertices[i].co
             assert (p-q).length < .004
             assert abs(a_mask[len(a_mask)-4+i].value-b_mask[i].value) < 1e-6
+granite = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-granite.blend"]
+assert len(granite) == 32 and len({obj.data for obj in granite}) == 32
+for obj in granite:
+    assert "AtlasColor" in obj.data.color_attributes
+    for v in obj.data.vertices:
+        point = obj.matrix_world @ v.co
+        point.z = 0
+        assert index.find(point)[2] > 16, (obj.name, tuple(point))
 parapets = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-descent-parapets.blend"]
 assert len(parapets) == 10 and all("AtlasColor" in obj.data.color_attributes for obj in parapets)
 rail = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-rack-bed.blend"]
@@ -67,4 +75,4 @@ for obj in cables:
         point.z = 0
         assert index.find(point)[2] > 16, (obj.name, tuple(point))
 assert not bpy.data.libraries
-print("433 Alpine scenery placements: 176 slope banks, 3 rail cars, and unchanged rack rail and flight guide")
+print("443 Alpine scenery placements: 32 granite sections, 176 slope banks, 3 rail cars, and unchanged flight guide")

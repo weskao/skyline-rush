@@ -1,7 +1,9 @@
 # Alpine Rail Pass retaining walls
 
 `alpine-runtime-granite.blend` exports the five race-side retaining-wall
-stretches as 22 editable streamed sections. It includes the actual sloped
+stretches and four uphill valley-side parapets as 32 editable streamed
+sections. The walls and parapets still share the existing runtime terrain
+batches. It includes the actual sloped
 staggered blocks, recessed joints, and caps, with their race positions and
 baked colors. Only the additional wall faces are exported, separated from
 the surrounding landscape. This is authoring data, not an extra game asset.
