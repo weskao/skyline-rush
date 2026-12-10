@@ -16,6 +16,7 @@
       column-gap: clamp(18px, 1.5vw, 30px);
       align-items: flex-start;
       & .position-stat { display: flex; flex-direction: column; align-items: flex-start; }
+      & .position-stat > #style-score { margin-block-start: 8px; }
       & .position-stat > #race-clock {
         position: static;
         margin-block-start: 8px;
@@ -57,6 +58,14 @@
       max-inline-size: none;
       transform: none;
       padding: 8px;
+    }
+    /* Same glass frame as the map above it (18-05 board parity), not a loose radial scrim. The extra
+       :not()/:has() lift this over race-cockpit.css's transparent measured-size border. */
+    &:not(:has(#touch-controls .is-positioned)) .telemetry:has(#fuel-meter) > .flight-telemetry {
+      border: 1px solid #8ecdec7a;
+      border-radius: 10px;
+      background: linear-gradient(155deg, #18324af5, #0b1b2cf2);
+      box-shadow: inset 0 1px #effaff22, 0 4px 14px #040e1b55;
     }
     & .telemetry > .flight-telemetry .nitro-hud {
       position: relative;
