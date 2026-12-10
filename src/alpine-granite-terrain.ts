@@ -1,3 +1,4 @@
+import { ALPINE_SCREE_RANGE, appendAlpineChuteScree } from './alpine-chute-scree.ts';
 import * as THREE from 'three';
 import { trackFrame } from './track-paths.ts';
 import { appendAlpineRackBed } from './alpine-rack-bed.ts';
@@ -11,7 +12,10 @@ const WALLS = [
   [190, 620, -1], [865, 1440, -1], [1640, 2030, -1],
   [2185, 2695, 1], [2870, 3050, -1],
 ] as const;
-export const hasAlpineRetainingWall=(station:number)=>WALLS.some(([from,to])=>station>=from&&station<to);
+export function alpineSupersededBankProp(kind:string,station:number):boolean {
+  if(kind==='stone-wall')return WALLS.some(([from,to])=>station>=from&&station<to);
+  return (kind==='rock-cut'||kind==='rail-track')&&station>=ALPINE_SCREE_RANGE[0]&&station<ALPINE_SCREE_RANGE[1];
+}
 const FACE = 17.6;
 const END_TAPER = 15;
 // Off-road coping and a recessed, shaded bed; rises are above the original slope.
@@ -123,6 +127,7 @@ export function styleAlpineTerrain(vertices: number[], triangles: number[],
       });
     }
   }
+  appendAlpineChuteScree(vertices,triangles,colors,start,end,side,low);
   appendAlpineUphillParapets(vertices,triangles,colors,start,end,side,low);
   appendAlpineDescentParapets(vertices,triangles,colors,start,end,side,low);
   appendAlpineRackBed(vertices,triangles,colors,start,end,side,low);

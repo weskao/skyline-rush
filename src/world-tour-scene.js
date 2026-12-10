@@ -1,4 +1,4 @@
-import { hasAlpineRetainingWall } from './alpine-granite-terrain.ts';
+import { alpineSupersededBankProp } from './alpine-granite-terrain.ts';
 import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRiverbank } from './taipei-riverbank.ts';
 import * as THREE from 'three';
 import { RACE_TRACKS } from './game.js';
@@ -78,7 +78,7 @@ export function detailPlan(id,chunk,quality=false,endless=false,finiteVisual=!en
   const items=landmarkSafePlan(id,chunk,false,endless),slots=quality===true||quality==='low'?2:quality==='medium'?3:4;
   const authored=id==='alpine'&&finiteVisual;
   return slots===4&&!authored?items:items.filter(item=>(item.slot<slots||solidParts(id,item).length)&&
-    !(authored&&item.kind==='stone-wall'&&hasAlpineRetainingWall(item.distance)&&!solidParts(id,item).length));
+    !(authored&&alpineSupersededBankProp(item.kind,item.distance)&&!solidParts(id,item).length));
 }
 // Every solid part on a World Tour road, sorted by distance; static per track, so cached for good.
 const obstacleCache=new Map();

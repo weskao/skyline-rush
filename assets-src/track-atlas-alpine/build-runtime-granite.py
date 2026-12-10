@@ -6,26 +6,34 @@ from subprocess import run
 import bpy
 
 here=Path(__file__).resolve().parent
-mode=next((name for flag,name in [("--rack-catenary","catenary"),("--descent-parapets","descent"),("--rack-portals","portals"),("--rack-gallery","gallery"),("--rack-bed","rack")]
+mode=next((name for flag,name in [("--chute-scree","scree"),("--rack-catenary","catenary"),("--descent-parapets","descent"),("--rack-portals","portals"),("--rack-gallery","gallery"),("--rack-bed","rack")]
            if flag in sys.argv),"granite")
 source="""
 import {createSceneryKit,SCENERY_CHUNK_METRES as step} from './src/world-tour-scenery.js';
+import {ALPINE_SCREE_RANGE,appendAlpineChuteScree} from './src/alpine-chute-scree.ts';
 import {ALPINE_DESCENT_PARAPETS} from './src/alpine-descent-parapet.ts';
 import {ALPINE_RACK_FROM,ALPINE_RACK_TO} from './src/alpine-rack-bed.ts';
 import {ALPINE_GALLERY,appendAlpineRackGallery} from './src/alpine-rack-gallery.ts';
 import {ALPINE_RACK_PORTALS,appendAlpineRackPortals} from './src/alpine-rack-portals.ts';
 import {ALPINE_CABLE_RANGES,appendAlpineRackCatenary} from './src/alpine-rack-catenary.ts';
 const kit=createSceneryKit(), out=[], mode=process.argv[1];
-const windows={rack:[ALPINE_RACK_FROM,ALPINE_RACK_TO],gallery:ALPINE_GALLERY,
+const windows={scree:ALPINE_SCREE_RANGE,rack:[ALPINE_RACK_FROM,ALPINE_RACK_TO],gallery:ALPINE_GALLERY,
   catenary:[ALPINE_CABLE_RANGES[0][0],ALPINE_CABLE_RANGES.at(-1)[1]],portals:[ALPINE_RACK_PORTALS[0].back,ALPINE_RACK_PORTALS[1].back],granite:[120,3120],
   descent:[ALPINE_DESCENT_PARAPETS[0][0],ALPINE_DESCENT_PARAPETS.at(-1)[1]]};
 const [first,last]=windows[mode];
 const from=Math.floor(first/step),to=Math.ceil(last/step);
-const names={catenary:'Alpine rack catenary',rack:'Rack rail bed',gallery:'Rack rail snow canopy',portals:'Rack rail portal',granite:'Granite retaining walls',descent:'Descent parapet'};
+const names={scree:'Chute scree',catenary:'Alpine rack catenary',rack:'Rack rail bed',gallery:'Rack rail snow canopy',portals:'Rack rail portal',granite:'Granite retaining walls',descent:'Descent parapet'};
 for(let chunk=from;chunk<to;chunk++){
   const root=kit.terrain('alpine',chunk,false,true);
   for(const [side,bank] of root.children.entries()){
     const g=bank.geometry, m=bank.material.color.toArray();
+    if(mode==='scree'){
+      const positions=[],colors=[],triangles=[];
+      appendAlpineChuteScree(positions,triangles,colors,chunk*step,(chunk+1)*step,side?1:-1,false);
+      if(triangles.length)out.push({sector:names[mode],chunk,side,positions,colors:colors.map((v,i)=>v*m[i%3]),triangles});
+      g.dispose();
+      continue;
+    }
     const gallery=[], portals=[], cables=[], total=g.attributes.position.count;
     if(mode!=='granite'&&mode!=='descent'){
       appendAlpineRackGallery(gallery,[],[],chunk*step,(chunk+1)*step,side?1:-1,false);
@@ -95,11 +103,11 @@ for bank in banks:
     triangles+=len(faces)
 
 scene.unit_settings.system='METRIC'
-scene['runtime_source']={'catenary':'src/alpine-rack-catenary.ts','rack':'src/alpine-rack-bed.ts','gallery':'src/alpine-rack-gallery.ts',
+scene['runtime_source']={'scree':'src/alpine-chute-scree.ts','catenary':'src/alpine-rack-catenary.ts','rack':'src/alpine-rack-bed.ts','gallery':'src/alpine-rack-gallery.ts',
                          'portals':'src/alpine-rack-portals.ts','granite':'src/alpine-granite-terrain.ts',
                          'descent':'src/alpine-descent-parapet.ts'}[mode]
 bpy.context.preferences.filepaths.save_version=0
-file={'catenary':'alpine-runtime-rack-catenary.blend','rack':'alpine-runtime-rack-bed.blend','gallery':'alpine-runtime-rack-gallery.blend',
+file={'scree':'alpine-runtime-chute-scree.blend','catenary':'alpine-runtime-rack-catenary.blend','rack':'alpine-runtime-rack-bed.blend','gallery':'alpine-runtime-rack-gallery.blend',
       'portals':'alpine-runtime-rack-portals.blend','granite':'alpine-runtime-granite.blend',
       'descent':'alpine-runtime-descent-parapets.blend'}[mode]
 bpy.ops.wm.save_as_mainfile(filepath=str(here/file),compress=True)

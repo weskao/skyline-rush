@@ -18,5 +18,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("07 · Rack rail overhead line", "alpine-runtime-rack-catenary.blend"),
         ("08 · Continuous Alpine slopes", "alpine-runtime-slope-banks.blend"),
         ("09 · Parked rack railway train", "alpine-runtime-rack-train.blend"),
+        ("10 · Broken rock at the snow chute", "alpine-runtime-chute-scree.blend"),
     ],
 })
