@@ -167,16 +167,16 @@ const statusText = (id: SkinId, locale: string) => {
 <style scoped>
 .garage-vfx-catalog { border-top: 1px solid #35536a; margin-top: 14px; padding-top: 10px; }
 .garage-vfx-catalog h3 { margin: 0 0 6px; font-size: 15px; }
+/* A compact chip row: categories wrap by their own width instead of a tall two-column block. */
 .garage-vfx-index {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr));
-  align-items: stretch; gap: 5px; margin: 8px 0 12px;
+  display: flex; flex-wrap: wrap; align-items: stretch; gap: 5px; margin: 8px 0 12px;
   color: #d4e5f2; font-size: 12px; font-weight: 750;
 }
-.garage-vfx-index > span { grid-column: 1 / -1; }
+.garage-vfx-index > span { flex: 1 0 100%; }
 .garage-vfx-index button {
-  box-sizing: border-box; inline-size: 100%; min-inline-size: 0; min-block-size: 44px;
+  box-sizing: border-box; flex: 1 1 auto; min-inline-size: 0; min-block-size: 44px;
   border: 1px solid #65829b; border-radius: 3px 10px;
-  padding: 5px 8px; font: inherit; color-scheme: dark; color: #ecf8ff;
+  padding: 5px 10px; font: inherit; color-scheme: dark; color: #ecf8ff;
   background: linear-gradient(155deg, #2e4254, #101e2f);
 }
 .garage-vfx-index button { min-inline-size: 44px; cursor: pointer; overflow-wrap: anywhere; }
@@ -235,7 +235,7 @@ const statusText = (id: SkinId, locale: string) => {
   background: radial-gradient(ellipse at 50% 8%, hsl(var(--card-hue) 58% 40% / .23), transparent 72%),
     linear-gradient(155deg, #172939, #0b1624 79%);
   box-shadow: inset 0 1px #ffffff18, 0 5px 15px #0005;
-  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+  transition: border-color .18s ease, box-shadow .18s ease;
 }
 .garage-skin-card::after {
   content: ''; position: absolute; inset: 5px 5px auto; height: 1px;
@@ -250,7 +250,7 @@ const statusText = (id: SkinId, locale: string) => {
 }
 /* Press feedback belongs to the whole card, never a dimmed box around its upper part. */
 .garage-skin-preview-hitarea:active:not(:disabled) { filter: none; }
-.garage-vfx-category li.garage-skin-card:has(> .garage-skin-preview-hitarea:active) { filter: brightness(.86); transform: scale(.985); }
+.garage-vfx-category li.garage-skin-card:has(> .garage-skin-preview-hitarea:active) { filter: brightness(.86); box-shadow: inset 0 2px 6px #030c16b8, inset 0 -1px 0 #cceaf55c; }
 .garage-skin-preview-hitarea:focus-visible {
   outline: 3px solid #74ebff; outline-offset: 3px;
 }
@@ -273,7 +273,7 @@ const statusText = (id: SkinId, locale: string) => {
   background: linear-gradient(125deg, hsl(var(--card-hue) 46% 26%), hsl(var(--card-hue) 55% 16%));
   color: #f4fdff; font-size: 12px; font-weight: 800; letter-spacing: .04em;
   text-shadow: 0 1px 2px #0008; box-shadow: inset 0 1px #ffffff21, 0 3px 9px #0005;
-  cursor: pointer; transition: background .18s ease, filter .18s ease, transform .18s ease;
+  cursor: pointer; transition: background .18s ease, filter .18s ease;
 }
 .garage-vfx-actions .garage-skin-action:disabled {
   background: linear-gradient(135deg, #223648, #142334); border-color: #456175;
@@ -314,14 +314,13 @@ const statusText = (id: SkinId, locale: string) => {
 }
 @media (hover: hover) and (pointer: fine) {
   .garage-vfx-category li.garage-skin-card:hover {
-    transform: translateY(-3px);
     border-color: hsl(var(--card-hue) 92% 72%);
-    box-shadow: 0 9px 22px #0009, inset 0 1px hsl(var(--card-hue) 69% 69% / .33);
+    box-shadow: inset 0 0 0 1px hsl(var(--card-hue) 92% 72% / .45), inset 0 1px hsl(var(--card-hue) 69% 69% / .33);
   }
-  .garage-vfx-actions .garage-skin-action:enabled:hover { filter: brightness(1.11); transform: translateY(-1px); }
+  .garage-vfx-actions .garage-skin-action:enabled:hover { filter: brightness(1.11); }
 }
 @media (hover: none) {
-  .garage-vfx-category li.garage-skin-card:active { transform: scale(.99); }
+  .garage-vfx-category li.garage-skin-card:active { box-shadow: inset 0 2px 6px #030c16b8, inset 0 -1px 0 #cceaf55c; }
 }
 @media (prefers-reduced-motion: reduce), (prefers-reduced-data: reduce) {
   .garage-vfx-catalog *, .garage-vfx-catalog *::after { animation: none !important; transition: none !important; }

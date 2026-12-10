@@ -58,8 +58,9 @@ test('selected artwork animates at original 3x dimensions while retaining WebP f
   await expect(ion).toHaveAttribute('width', '96');
   await expect(ion).toHaveAttribute('height', '96');
   await expect(ion).toBeVisible();
-  const dims = await ion.evaluate(img => ({ width: img.naturalWidth, height: img.naturalHeight }));
-  expect(dims).toEqual({ width: 288, height: 288 });
+  // The GIF swap loads asynchronously; a one-shot read can see the unloaded image (0 x 0).
+  await expect.poll(() => ion.evaluate(img => ({ width: img.naturalWidth, height: img.naturalHeight })))
+    .toEqual({ width: 288, height: 288 });
 });
 });
 
