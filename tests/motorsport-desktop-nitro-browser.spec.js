@@ -30,5 +30,24 @@ test('wide classic puts the real nitro gauge inside the energy panel with its or
   await page.emulateMedia({ forcedColors: 'active' });
   await expect(gauge).toBeVisible();
   await expect.poll(async () => (await gauge.boundingBox()).y).toBeGreaterThan(box.y + 100);
-  await expect(gauge).toHaveAttribute('aria-valuenow', '1.5');
+  // The real race can earn charge while the media query changes. Exercise a
+  // refill explicitly, then compare the accessible value and fills to the same
+  // live snapshot rather than to the seed from the ordinary layout.
+  await page.evaluate(() => {
+    const { player } = window.gameplay.race;
+    player.nitro = Math.max(player.nitro, 1.75);
+  });
+  await expect.poll(() => gauge.evaluate(meter => {
+    const reserve = window.gameplay.race.player.nitro;
+    const expectedValue = Math.min(Math.floor(reserve) + .99, Math.round(reserve * 100) / 100);
+    const fills = [...meter.querySelectorAll('.nitro-segment i')].map(node => {
+      return new DOMMatrixReadOnly(getComputedStyle(node).transform).a;
+    });
+    return {
+      validCharge: reserve >= 1.75 && reserve <= 3,
+      matchingValue: meter.getAttribute('aria-valuenow') === String(expectedValue),
+      matchingFills: fills.length === 3 && fills.every((value, index) =>
+        Math.abs(value - Math.max(0, Math.min(1, reserve - index))) < .001),
+    };
+  })).toEqual({ validCharge: true, matchingValue: true, matchingFills: true });
 });

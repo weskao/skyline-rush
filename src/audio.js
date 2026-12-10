@@ -358,6 +358,13 @@ export function createSound(gapWarning = () => null) {
       opening = next;
       if (context && musicOn) { cutMusic(true); song = null; prelude(); }
     },
+    // Refill the existing bounded lookahead before the first drawing frame.
+    // World setup may already have used part of the initial buffer. Do not
+    // unlock a suspended context, restart the song or change user settings.
+    primeStartupMusic() {
+      if (!musicOn || context?.state !== 'running' || !foreground()) return;
+      try { prelude(); } catch { /* Optional warm-up must never block the first game frame. */ }
+    },
     refreshOpeningMusic() {
       if (!opening) return;
       contextHealth.retry(context, canResume);
