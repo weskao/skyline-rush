@@ -129,8 +129,10 @@ export function createFrostbiteSky(seed: () => number) {
   group.add(snow);
 
   const curtains = aurora.children as THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>[];
-  function update(time: number, quality: 'low' | 'medium' | 'high', reducedMotion: boolean): void {
+  function update(time: number, quality: 'low' | 'medium' | 'high', reducedMotion: boolean, auroraYaw = 0, auroraLift = 0): void {
     const t = reducedMotion ? 0 : time;
+    aurora.rotation.y = auroraYaw;
+    aurora.position.y = auroraLift;
     for (const curtain of curtains) curtain.material.uniforms.uTime.value = t;
     snow.material.uniforms.uTime.value = t;
     snow.visible = !reducedMotion;

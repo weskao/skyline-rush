@@ -241,9 +241,10 @@ export function createAeroVFX(scene, vehicle, ground, roadsterStudio = false) { 
       rollStrength = rollEnabled ? THREE.MathUtils.damp(rollStrength, rolling ? 1 : 0, rolling ? 35 : 8, dt) : 0;
       let ribbonKindDirty = false;
       const show = settings.airflow && enabled; // V/AIRFLOW alone owns the streamlines; sprint keeps jets, ribbon and screen streaks
-      reveal = enabled ? THREE.MathUtils.damp(reveal, show ? 1 : 0, show ? 3 : 6, dt) : 0;
+      const stillStudio = calm && studioDemo; // a still model must not fade its airflow on each startup frame
+      reveal = !enabled ? 0 : stillStudio ? Number(show) : THREE.MathUtils.damp(reveal, show ? 1 : 0, show ? 3 : 6, dt);
       const demonstration = show && preview ? 0.32 * THREE.MathUtils.smoothstep(reveal, 0.85, 0.99) : 0;
-      strength = enabled ? THREE.MathUtils.damp(strength, boost ? lightPower : demonstration, boost ? 55 : 7, dt) : 0;
+      strength = !enabled ? 0 : stillStudio ? (boost ? lightPower : demonstration) : THREE.MathUtils.damp(strength, boost ? lightPower : demonstration, boost ? 55 : 7, dt);
       // A selected showroom skin must be visible without requiring racing or NITRO input.
       // This presentation-only floor never changes race physics or Reduced Motion.
       if (studioDemo && preview && enabled && !calm) strength = Math.max(strength, 0.32);

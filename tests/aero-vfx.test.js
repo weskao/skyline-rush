@@ -79,6 +79,23 @@ test('Reduced Motion and Comfortable freeze every exhaust and airflow shader clo
   }
 });
 
+test('a calm showroom presents steady airflow from the first frame without dimming active races', () => {
+  const { vfx, race, options } = fixture();
+  const origin = new Vector3();
+  for (const [calm, comfortable] of [[true, false], [false, true]]) {
+    options.comfortable = comfortable;
+    const first = vfx.update(race, .016, origin, options, calm, null, true);
+    const next = vfx.update(race, .05, origin, options, calm, null, true);
+    assert.equal(first.reveal, 1, 'no delayed reveal in a calm showroom');
+    assert.equal(first.strength, next.strength, 'visible plume and airflow density stay still');
+  }
+  options.airflow = false;
+  assert.equal(vfx.update(race, .016, origin, options, true, null, true).reveal, 0);
+  options.airflow = true;
+  const raceFrame = vfx.update(race, .016, origin, options, true);
+  assert.ok(raceFrame.reveal > 0 && raceFrame.reveal < 1, 'normal race feedback still eases in');
+});
+
 test('repeated boost cycles stay bounded, release fades and restart clears every transient', () => {
   const { scene, vfx, race, update, vapor } = fixture();
   const count = scene.children.length;
