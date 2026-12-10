@@ -2,7 +2,8 @@
 
 - [x] Group Stratosway R2 and Vantaire GT under `cars/<model-id>/` in both Blender sources and shipped models. Preserve model IDs, document the paths and update build tools and consumers. The path regression failed against the old manifest and passed after the move. All 18 relocated GLBs, Blender files and PNGs are byte-identical.
 - [x] Pass the 99 focused Node tests, the 53 manifest and traffic tests, the four GLB integrity checks and the production build. Open all five moved Blender files and inspect a real Chrome race frame with the Vantaire GT.
-- [ ] Record the full local verification, browser matrix and hosted CI for this commit.
+- [x] Resolve all four dressed-vehicle collision fixtures through the model manifest. The full unit suite exposed the stale paths, and the four cases pass after updating them.
+- [ ] Finish the full local verification, including reruns of the Alpine and Coastal Chrome cases that timed out while Vite reloaded, and confirm hosted CI.
 
 ## Tianhang R2 and Vantaire GT door verification (2026-12-10)
 
