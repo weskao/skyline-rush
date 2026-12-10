@@ -124,7 +124,7 @@ test('photo-matched marker and four lower jet outlets are distinct from the stat
 
 test('both shipping Roadster LODs expose the observed fender markers without moving rig roots', () => {
   for(const filename of ['roadster2.glb','roadster2-low.glb']){
-    const bytes=readFileSync(new URL('../public/models/roadster2/'+filename,import.meta.url));
+    const bytes=readFileSync(new URL('../public/models/cars/roadster2/'+filename,import.meta.url));
     const json=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
     const roots=json.scenes[json.scene??0].nodes.map(i=>json.nodes[i].name);
     assert.ok(roots.includes('front_fender_camera_housings'),filename);
@@ -265,7 +265,7 @@ test('rear has an uninterrupted painted scoop between the white shelf and black 
 
 test('both authored LODs render the clean tail mesh without moving the rear ports', () => {
   for(const file of ['roadster2.glb','roadster2-low.glb']){
-    const bytes=readFileSync(new URL('../public/models/roadster2/'+file,import.meta.url));
+    const bytes=readFileSync(new URL('../public/models/cars/roadster2/'+file,import.meta.url));
     const json=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
     const tail=json.nodes.find(n=>n.name==='tail_panels');
     const [primitive]=json.meshes[tail.mesh].primitives;
@@ -567,7 +567,7 @@ test('fallback and shipping R2 wheels have a rounded shoulder and deep inset cap
       wheel.getObjectByName('Roadster recessed wheel cap'));
   }
   for (const file of ['roadster2.glb', 'roadster2-low.glb']) {
-    const bytes = readFileSync(new URL('../public/models/roadster2/' + file, import.meta.url));
+    const bytes = readFileSync(new URL('../public/models/cars/roadster2/' + file, import.meta.url));
     const { scene } = await parseGlb(bytes);
     for (const tag of ['fl', 'fr', 'rl', 'rr']) {
       const part = kind => scene.getObjectByName('wheel_' + tag + '_' + kind);
@@ -578,7 +578,7 @@ test('fallback and shipping R2 wheels have a rounded shoulder and deep inset cap
 
 test('High and Low authored Roadster models both use the dished finish in every original spin node',()=>{
   for(const file of ['roadster2.glb','roadster2-low.glb']){
-    const bytes=readFileSync(new URL('../public/models/roadster2/'+file,import.meta.url));
+    const bytes=readFileSync(new URL('../public/models/cars/roadster2/'+file,import.meta.url));
     const json=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
     for(const tag of ['fl','fr','rl','rr']){
       const spin=json.nodes.find(n=>n.name==='wheel_'+tag+'_spin');
@@ -603,7 +603,7 @@ test('the tire and wheel barrel have a real open centre so the recessed cap is v
 
 test('both authored wheel assemblies expose their sunken cap to an actual side-view ray',async()=>{
   for(const file of ['roadster2.glb','roadster2-low.glb']){
-    const bytes=readFileSync(new URL('../public/models/roadster2/'+file,import.meta.url));
+    const bytes=readFileSync(new URL('../public/models/cars/roadster2/'+file,import.meta.url));
     const {scene}=await parseGlb(bytes);
     scene.updateMatrixWorld(true);
     for(const tag of ['fl','fr','rl','rr']){
@@ -642,7 +642,7 @@ test('each wide graphite wheel spoke sweeps in a curve from its hub to the rim',
 
 test('both shipping wheel liners sit inboard of the outer tire shoulder', async () => {
   for (const file of ['roadster2.glb', 'roadster2-low.glb']) {
-    const {scene} = await parseGlb(readFileSync(new URL('../public/models/roadster2/' + file, import.meta.url)));
+    const {scene} = await parseGlb(readFileSync(new URL('../public/models/cars/roadster2/' + file, import.meta.url)));
     const well = scene.getObjectByName('wheel_wells');
     const outer = new THREE.Box3().setFromObject(well);
     assert.ok(Math.max(-outer.min.x, outer.max.x) <= 1.10, file + ' liner is recessed');

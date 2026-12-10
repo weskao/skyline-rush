@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import profile from '../assets-src/roadster2/lower-outlet-photo-profile.json' with { type: 'json' };
+import profile from '../assets-src/cars/roadster2/lower-outlet-photo-profile.json' with { type: 'json' };
 
 // Photo-based game-space styling, not an inferred OEM cross section.
 const columns = [-1,-.82,-.48,0,.48,.82,1];

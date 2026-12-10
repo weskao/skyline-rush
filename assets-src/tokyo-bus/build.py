@@ -8,7 +8,7 @@ Tokyo Afterdark's low-floor city bus (TOK-BUS-01, ref/*.png, asset-brief.md). Tr
 it follows the playable-car contract (src/garage-model-rig.ts): the Roadster's node and material names, nose toward
 -Z, origin on the ground, metres. The wheel pivots sit on the Roadster's contract numbers and a static `<wheel>_axle`
 offset carries each hub out to the bus's own axle (the Crimson GT's mechanism). Only the LOW collection is created:
-every object in the file ships. Mesh, node and material helpers are the Roadster's (assets-src/roadster2/build).
+every object in the file ships. Mesh, node and material helpers are the Roadster's (assets-src/cars/roadster2/build).
 """
 import json
 import math
@@ -20,7 +20,7 @@ import bpy
 from mathutils import Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(HERE, "..", "roadster2", "build")]
+sys.path[:0] = [os.path.join(HERE, "..", "cars", "roadster2", "build")]
 
 from roadster_geom import cylinder, extrude, loft, merge, node, part, scale_body_width  # noqa: E402
 from roadster_materials import make_materials  # noqa: E402

@@ -57,7 +57,7 @@ test('Roadster model-space painted rails preserve procedural cabin glass',()=>{
 });
 
 for(const suffix of ['', '-low'])test(`Roadster ${suffix||'standard'} rail follows the decoded GLB canopy`,async()=>{
-  const {scene}=await parseGlb(readFileSync(new URL(`../public/models/roadster2/roadster2${suffix}.glb`,import.meta.url)));
+  const {scene}=await parseGlb(readFileSync(new URL(`../public/models/cars/roadster2/roadster2${suffix}.glb`,import.meta.url)));
   verify(scene.getObjectByName('glass_canopy'),suffix?180:300);
 });
 
@@ -68,7 +68,7 @@ test('Blender review exporter fits the same game rail to the provided canopy fac
     verts: Array.from({ length: position.count }, (_, i) => [position.getX(i), position.getY(i), position.getZ(i)]),
     faces: Array.from({ length: index.count / 3 }, (_, i) => [index.getX(i * 3), index.getX(i * 3 + 1), index.getX(i * 3 + 2)]),
   };
-  const exporter = fileURLToPath(new URL('../assets-src/roadster2/export-door-overlay.mjs', import.meta.url));
+  const exporter = fileURLToPath(new URL('../assets-src/cars/roadster2/export-door-overlay.mjs', import.meta.url));
   const rail = JSON.parse(execFileSync(process.execPath, [exporter, '--canopy-frame'], { input: JSON.stringify(input) }));
   const standard = createRoadsterRoofFrame(glass, glass.material);
   const fitted = createRoadsterRoofFrame(glass, glass.material, true).geometry;

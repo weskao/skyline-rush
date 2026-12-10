@@ -73,10 +73,10 @@ equipment as the Roadster, and the procedural Roadster stays its load fallback.
 - [ ] Publish the Firestore rules with the website and verify test-drive restoration with a real Google account.
 - [x] Blockout from the four studio panels (image-to-3D allowed only as a blockout). Then author the car in Blender
   around the shared collision envelope and ports. Do **not** move the ports to match the image.
-  - 2026-11-12: `assets-src/crimson-gt/` (`build.py`, `bake.py`, `crimson-gt.blend`), authored in bpy, no
+  - 2026-11-12: `assets-src/cars/crimson-gt/` (`build.py`, `bake.py`, `crimson-gt.blend`), authored in bpy, no
     image-to-3D mesh. Ports and pivots are the Roadster's. Silhouette IoU against the panels is 0.745 to 0.833,
     below the 0.90 forms target; the measured deviations and the inferred list are in
-    `assets-src/crimson-gt/asset-brief.md`. Parity review and sign-off stay open under "By device".
+    `assets-src/cars/crimson-gt/asset-brief.md`. Parity review and sign-off stay open under "By device".
   - 2026-11-13: rebuilt from the panel silhouettes instead of the Roadster's shape (`build/gt_body.py`,
     `build/gt_parts.py`). Wheel, wing and lift-port pivots stay on contract; the owner approved a smaller tyre
     (radius .337) and a shorter tail with the rear nozzles ahead of the contract rear ports. Silhouette IoU:
@@ -86,7 +86,7 @@ equipment as the Roadster, and the procedural Roadster stays its load fallback.
     unchanged and a static `wing_stow` node carries the offset), so the three panels without a wing are measured
     in the rest pose and the rear three-quarter panel with the wing raised. Rest: side 0.952, front 3/4 0.878,
     rear 3/4 0.877, rear 0.882. Wing raised: 0.936 / 0.865 / 0.871 / 0.837. **0.90 is met in the side view only**;
-    the measured ceilings and their reasons per view are in `assets-src/crimson-gt/asset-brief.md`. The mattes were
+    the measured ceilings and their reasons per view are in `assets-src/cars/crimson-gt/asset-brief.md`. The mattes were
     not tuned.
   - 2026-11-14, owner: the three views below 0.90 (front 3/4 0.878, rear 3/4 0.877, rear 0.882) are an accepted
     deviation; the measurements stand and the GLBs are unchanged.

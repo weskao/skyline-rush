@@ -1,0 +1,27 @@
+/* Garage redesign (overhaul 18-02): input feedback only. Opacity and paint move;
+   no hit box, layout or live canvas does. Reduced motion, Comfort, VFX Off and
+   forced colors keep every change immediate. */
+@keyframes garage-section-in {
+  from { opacity: .35; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  body:not(.vfx-comfort, [data-vfx-enabled="false"]) #garage-screen {
+    /* v-show restarts this each time a tab's section becomes displayed. */
+    & .garage-catalog-scroll > * { animation: garage-section-in var(--dur-base) var(--ease-out); }
+
+    & .garage-section-nav button {
+      transition-property: background-color, border-color, box-shadow, color, filter;
+      transition-duration: var(--dur-fast);
+      transition-timing-function: var(--ease-out);
+    }
+
+    & details { interpolate-size: allow-keywords; }
+    & details::details-content {
+      block-size: 0; overflow: clip;
+      transition: block-size var(--dur-base) var(--ease-out), content-visibility var(--dur-base) allow-discrete;
+    }
+    & details[open]::details-content { block-size: auto; }
+  }
+}

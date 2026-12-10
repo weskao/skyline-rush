@@ -31,12 +31,13 @@
       <path d="M3 0H11L10 9H24L26 0H34L31 23H23L24 14H9L8 23H0Z" transform="translate(102)"/>
     </g>
   </defs>
+  <!-- Center the visible glyph bounds, not the skewed glyph origins. -->
   <g fill="#050b15" stroke="#050b15" stroke-width="2" stroke-linejoin="round" opacity=".88">
     <use href="#skyline" transform="matrix(1 0 -.67 1 20 8.8)"/>
-    <use href="#rush" transform="matrix(1 0 -.67 1 39 40.8)"/>
+    <use href="#rush" transform="matrix(1 0 -.67 1 59.2 40.8)"/>
   </g>
-  <path d="M6 33L37 29H191L153 32H31Z" fill="#c0cedd" opacity=".72"/>
-  <path d="M31 66L56 62H165L143 65H51Z" fill="#ed803b" opacity=".78"/>
+  <path d="M27 33L58 29H212L174 32H52Z" fill="#c0cedd" opacity=".72"/>
+  <path d="M52.5 66L77.5 62H186.5L164.5 65H72.5Z" fill="#ed803b" opacity=".78"/>
   <use href="#skyline" transform="matrix(1 0 -.67 1 20 7)" fill="url(#silver)" stroke="url(#edge)" stroke-width=".54" stroke-linejoin="round"/>
-  <use href="#rush" transform="matrix(1 0 -.67 1 39 39)" fill="url(#ember)" stroke="#ffb46a" stroke-width=".50" stroke-linejoin="round"/>
+  <use href="#rush" transform="matrix(1 0 -.67 1 59.2 39)" fill="url(#ember)" stroke="#ffb46a" stroke-width=".50" stroke-linejoin="round"/>
 </svg>

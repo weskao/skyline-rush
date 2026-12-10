@@ -651,3 +651,32 @@ test('toggle FLY replacement releases the old empty capture and still toggles ex
     assert.equal(captured.size, 0);
   } finally { controls.destroy(); }
 });
+
+test('Nitro touch shorter than a physics step is consumed exactly once, not by HUD reads', () => {
+  const controls = createControls(new EventTarget());
+  const button = new EventTarget();
+  controls.bindButton(button, 'nitro');
+  const fire = (type, pointerId = 1) => send(button, type, { pointerId, pointerType: 'touch' });
+
+  fire('pointerdown');
+  fire('pointerup');
+  fire('lostpointercapture');
+  assert.equal(controls.read().nitro, false);
+  assert.equal(controls.read().nitroTap, undefined);
+  assert.equal(controls.read(true).nitroTap, true);
+  assert.equal(controls.read(true).nitroTap, undefined);
+
+  fire('pointerdown', 2);
+  assert.equal(controls.read(true).nitro, true);
+  fire('pointerup', 2);
+  assert.equal(controls.read(true).nitroTap, undefined, 'an already sampled hold cannot grant a second press');
+
+  fire('pointerdown', 3);
+  fire('pointercancel', 3);
+  assert.equal(controls.read(true).nitroTap, undefined);
+  fire('pointerdown', 4);
+  fire('pointerup', 4);
+  controls.clear();
+  assert.equal(controls.read(true).nitroTap, undefined, 'pause/restart cannot replay a tap');
+  controls.destroy();
+});

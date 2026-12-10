@@ -60,8 +60,14 @@ test('VFX Try free equips directly and closing restores an unconfirmed preview',
   await openGarageSection(page, 'effects');
   await expect(action).toBeEnabled();
   await expect(action).toHaveText('Try free');
-  await action.click();
-  await expect(action).toHaveText('Equipped');
+  await action.focus();
+  await page.keyboard.press('Enter');
+  await expect(action).toHaveCount(0);
+  const equipped = ion.locator('.garage-skin-equipped');
+  await expect(equipped).toBeVisible();
+  await expect(equipped).toContainText('Equipped');
+  await expect(equipped).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(ion.locator('.garage-skin-preview-hitarea')).toBeFocused();
   await expect(showroom).toHaveAttribute('data-skin-equipped-thruster', 'thruster-ion');
   await expect(ion).toHaveAttribute('data-owned', 'false');
 

@@ -43,7 +43,7 @@ test('small separate jets smoothly ignite, hold, change tint for nitro, and fade
 
 test('model fit binds the instance-scaled Roadster throat centers, separate from the upper plume', () => {
   const { jets } = setup();
-  const profile = JSON.parse(readFileSync(new URL('../assets-src/roadster2/lower-outlet-photo-profile.json', import.meta.url)));
+  const profile = JSON.parse(readFileSync(new URL('../assets-src/cars/roadster2/lower-outlet-photo-profile.json', import.meta.url)));
   const port = new THREE.Matrix4(), center = new THREE.Vector3(), dir = new THREE.Vector3();
   const assertLocations = (centers, scale) => {
     for (const [i, position] of centers.entries()) {

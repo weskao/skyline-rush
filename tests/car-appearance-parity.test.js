@@ -107,7 +107,7 @@ for (const suffix of ['', '-low']) test('shared Roadster ' + (suffix ? 'Low' : '
   const { parseGlb } = await import('../scripts/assets/check-glb.mjs');
   const { addPlayerCarTrim } = await import('../src/player-car-appearance.ts');
   const { createRoadsterSideDetails } = await import('../src/roadster-side-details.ts');
-  const { scene } = await parseGlb(readFileSync(new URL('../public/models/roadster2/roadster2' + suffix + '.glb', import.meta.url)));
+  const { scene } = await parseGlb(readFileSync(new URL('../public/models/cars/roadster2/roadster2' + suffix + '.glb', import.meta.url)));
   const body = scene.getObjectByName('body');
   const noGlass = createRoadsterSideDetails(body);
   const name = 'Roadster paired door shut lines and rocker relief';

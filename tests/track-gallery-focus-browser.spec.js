@@ -10,6 +10,65 @@ async function openGallery(page) {
   return { chooser, shelf, cards: shelf.locator('.track-card-select') };
 }
 
+for (const [width, height, touch] of [[1440, 900, false], [390, 844, true], [844, 390, true]]) {
+  test.describe(`applied track on opening at ${width}×${height}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch, reducedMotion: 'no-preference' });
+
+    test('paints the applied poster in its final composition without a selection animation', async ({ page }) => {
+      await page.addInitScript(() => {
+        localStorage.setItem('skyline-rush-unlocked', '["coast","neon"]');
+        localStorage.setItem('skyline-rush-last-track', 'neon');
+        localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', comfortable: false }));
+      });
+      await gotoHome(page);
+      await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track', 'neon');
+      const opener = page.locator('#lobby-tracks-toggle');
+      const chooser = page.locator('#track-chooser');
+      const selected = chooser.locator('.track-card-select[data-track="neon"]');
+      const expected = touch ? 'compact' : 'wide';
+      const inspectOpening = async () => {
+        await opener.evaluate(button => {
+          button.addEventListener('click', () => {
+            requestAnimationFrame(() => {
+              const list = document.querySelector('#track-chooser .track-select');
+              const card = list.querySelector('.track-card-select[aria-pressed="true"]');
+              const shell = card.parentElement;
+              window.trackOpeningFrame = {
+                track: card.dataset.track,
+                composition: shell.dataset.trackExpanded,
+                width: shell.offsetWidth,
+                neighborWidth: list.querySelector('[data-track="coast"]').parentElement.offsetWidth,
+                scale: getComputedStyle(card.querySelector('.track-preview img')).scale,
+                animating: shell.getAnimations({ subtree: true }).length > 0,
+                gliding: list.hasAttribute('data-track-gliding'),
+                rimPulse: card.hasAttribute('data-track-rim'),
+              };
+            });
+          }, { once: true });
+        });
+        if (touch) await opener.tap();
+        else await opener.click();
+        await expect(chooser).toBeVisible();
+        const first = await page.waitForFunction(() => window.trackOpeningFrame);
+        const frame = await first.jsonValue();
+        expect(frame).toMatchObject({ track: 'neon', composition: expected, scale: 'none', animating: false, gliding: false, rimPulse: false });
+        if (touch) expect(frame.width).toBe(frame.neighborWidth);
+        else expect(frame.width - frame.neighborWidth).toBeGreaterThan(100);
+        await settled(chooser);
+        expect(await selected.evaluate(card => card.parentElement.offsetWidth)).toBe(frame.width);
+      };
+      await inspectOpening();
+      if (!touch) {
+        await chooser.locator('#track-choose-close').click();
+        await expect(chooser).toBeHidden();
+        await expect(opener).toHaveAttribute('aria-expanded', 'false');
+        await page.evaluate(() => { delete window.trackOpeningFrame; });
+        await inspectOpening();
+      }
+    });
+  });
+}
+
 const aligned = (card, axis) => card.evaluate((node, axis) => {
   const shelf = node.closest('.track-select');
   const [viewport, box] = [shelf.getBoundingClientRect(), node.getBoundingClientRect()];
@@ -87,6 +146,72 @@ test.describe('fine-pointer horizontal desktop gallery', () => {
     await page.keyboard.press('ArrowRight');
     await expect(last).toBeFocused();
     await expect(selected).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('keyboard gliding does not repeatedly measure a stationary poster', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', comfortable: false })));
+    const { shelf, cards } = await openGallery(page);
+    const destination = cards.nth(5);
+    await cards.nth(4).evaluate(card => card.focus({ preventScroll: true }));
+    await destination.evaluate(card => {
+      const shell = card.parentElement;
+      const measure = shell.getBoundingClientRect.bind(shell);
+      let reads = 0;
+      Object.defineProperty(shell, 'glideRectReads', { get: () => reads });
+      shell.getBoundingClientRect = () => {
+        reads++;
+        return measure();
+      };
+    });
+    const before = await shelf.evaluate(list => list.scrollLeft);
+    await page.keyboard.press('ArrowRight');
+    await expect(destination).toBeFocused();
+    await expect(shelf).not.toHaveAttribute('data-track-gliding', '');
+    expect(await shelf.evaluate(list => list.scrollLeft)).toBeGreaterThan(before);
+    expect(Number(await destination.evaluate(card => Object.getOwnPropertyDescriptor(card.parentElement, 'glideRectReads').get()))).toBeLessThanOrEqual(1);
+  });
+
+  for (const [label, slowerPreviousPoster] of [
+    ['a cold poster can finish loading after the selection glide is already settled', false],
+    ['a cold poster does not overshoot when the previously selected poster shrinks more slowly', true],
+  ]) test(label, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', comfortable: false })));
+    let release;
+    const hold = new Promise(resolve => { release = resolve; });
+    let requested = false;
+    await page.route('**/feature-assets/track-posters/canyon@3x.webp', async route => {
+      requested = true;
+      await hold;
+      await route.continue();
+    });
+    try {
+      const { shelf, cards } = await openGallery(page);
+      if (slowerPreviousPoster) {
+        await page.addStyleTag({
+          content: '#track-chooser .track-card-shell:has([data-track="coast"]) { transition-duration: 1000ms !important; }',
+        });
+      }
+      const selected = cards.nth(2);
+      await expect(selected).toHaveAttribute('data-track', 'canyon');
+      await expect.poll(() => requested).toBe(true);
+      const steps = await selected.evaluate(card => new Promise(resolve => {
+        const rail = card.closest('.track-select');
+        const offsets = [rail.scrollLeft];
+        card.click();
+        const sample = () => {
+          offsets.push(rail.scrollLeft);
+          if (rail.hasAttribute('data-track-gliding')) requestAnimationFrame(sample);
+          else resolve(offsets);
+        };
+        requestAnimationFrame(sample);
+      }));
+      await expect(selected).toHaveAttribute('aria-pressed', 'true');
+      await expect.poll(() => aligned(selected, 'x')).toBe(true);
+      expect(new Set(steps).size).toBeGreaterThan(3);
+      expect(steps.every((offset, index) => index === 0 || offset >= steps[index - 1] - 1), `Scroll offsets: ${steps.join(", ")}`).toBe(true);
+      await expect(shelf).not.toHaveAttribute('data-track-gliding', '');
+      expect(await selected.locator('.track-preview img').evaluate(image => image.complete)).toBe(false);
+    } finally { release(); }
   });
 
   test('edge arrows fade in fixed slots and pass focus to a visible poster without staging', async ({ page }) => {

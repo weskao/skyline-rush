@@ -6,7 +6,7 @@ import { createRouteMap } from './route-map.ts';
 import { setupRouteMapPreview } from './route-map-preview.ts';
 import { syncTrackTeaser } from './track-teaser.ts';
 import { matchesTrackGalleryFilter, type TrackGalleryFilter } from './track-gallery-filters.ts';
-import { setAttributeIfChanged } from './hud-dom.ts';
+import { setAttributeIfChanged, setHiddenIfChanged, setTextIfChanged } from './hud-dom.ts';
 import { setupTrackGalleryFocus } from './track-gallery-focus.ts';
 import { loadBests } from './history-achievements.ts';
 import { recordTrackId } from './record-layout.ts';
@@ -117,7 +117,7 @@ export function publishRacePhase(phase: string): void {
   document.body.dataset.phase = phase;
 }
 
-export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: () => string, onStage: (id: string | null) => void = () => {}, downloadSelected: (id: string) => Promise<boolean> | null = () => null, paintSelection = () => {}) {
+export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: () => string, onStage: (id: string | null) => void = () => {}, downloadSelected: (id: string) => Promise<boolean> | null = () => null, paintSelection = () => {}, coverTrack: (id: string) => void = () => {}) {
   const opener = trackOpener();
   const dialog = chooser();
   const list = dialog.querySelector<HTMLElement>('.track-select')!;
@@ -189,6 +189,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
   }
   let trackToApply: string | null = null;
   let stageVersion = 0;
+  let bests: ReturnType<typeof loadBests> = {};
   const navigation = dialogNavigation(dialog, undefined, () => {
     lockSelection(false);
     const track = trackToApply;
@@ -217,8 +218,8 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
       else if (option.hasAttribute('aria-current')) option.removeAttribute('aria-current');
     }
     syncTrackTeaser(art, showArt ? card?.querySelector<HTMLImageElement>('.track-preview img')?.getAttribute('src') : null);
-    selection.textContent = card?.querySelector('strong')?.textContent ?? '';
-    state.textContent = card?.querySelector('small')?.textContent ?? '';
+    setTextIfChanged(selection, card?.querySelector('strong')?.textContent ?? '');
+    setTextIfChanged(state, card?.querySelector('small')?.textContent ?? '');
     if (showArt && card) {
       const briefKey = `track.note.${trackId(card)}`;
       setAttributeIfChanged(brief, 'data-i18n', briefKey);
@@ -228,10 +229,10 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
       brief.removeAttribute('data-i18n');
       brief.textContent = '';
     }
-    const record = showArt && card ? loadBests()[recordTrackId(trackId(card))] : undefined;
-    best.hidden = typeof record !== 'number';
-    bestClock.textContent = typeof record === 'number' ? timeString(record) : '';
-    if (typeof record === 'number') bestClock.dateTime = `PT${record}S`;
+    const record = showArt && card ? bests[recordTrackId(trackId(card))] : undefined;
+    setHiddenIfChanged(best, typeof record !== 'number');
+    setTextIfChanged(bestClock, typeof record === 'number' ? timeString(record) : '');
+    if (typeof record === 'number') setAttributeIfChanged(bestClock, 'datetime', `PT${record}S`);
     else bestClock.removeAttribute('datetime');
     const trackState = card?.dataset.trackState ?? '';
     state.dataset.trackState = trackState;
@@ -245,7 +246,11 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     if (dialog.open || modeGalleryOpen()) return;
     lockSelection(false);
     const enabled = cards.filter(card => !card.disabled);
+    bests = loadBests();
     stage(enabled.find(card => trackId(card) === getTrack()) ?? enabled[0], true);
+    // Set the poster composition while the dialog is hidden, so opening starts
+    // at the final width/crop without replaying selection or scroll motion.
+    if (pending) trackFocus.expand(pending, true);
     opener.focus({ preventScroll: true });
     navigation.open();
     previews.start();
@@ -322,6 +327,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
       } else delete confirm.dataset.confirmPending;
     }
     trackToApply = id;
+    coverTrack(id);
     leaveChooser();
   });
   return { disconnectPreviews: stopGalleryWatches };

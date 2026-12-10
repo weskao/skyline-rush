@@ -178,3 +178,27 @@ test('approved snapshots update only listed bounds and still catch shifts, missi
   assert.equal(withReviewedGeometry(old, { ...review, boxes: { '.track-select': box() } }), null);
   assert.equal(withReviewedGeometry(baseline, { ...review, surface: 'home' }), null);
 });
+
+
+test('settled opening proof changes only the existing desktop poster width and rejects wrong width or state', async () => {
+  const { withOpenedTrackPosterWidth, hasOpenedTrackPosterWidth } = await import('../scripts/motorsport-visual-compare.mjs');
+  const coast = '[data-track="coast"]', rail = '.track-select';
+  for (const [width, height, growth] of [[1440, 900, 115.2], [1920, 1080, 144]]) for (const locale of ['en', 'zh-TW']) {
+    const old = { ...baseline, locale, surface: 'tracks', viewport: { width, height, dpr: 1 },
+      boxes: { [coast]: box(.04, .2, .2, .5), [rail]: box(.04, .2, .9, .5) } };
+    const reference = withOpenedTrackPosterWidth(old);
+    const actual = { ...reference, appliedTrackPoster: { id: 'coast', applied: true, selected: true, composition: 'wide' } };
+    assert.ok(Math.abs(reference.boxes[coast].width * width - .2 * width - growth) < .001);
+    assert.deepEqual(reference.boxes[coast], { ...old.boxes[coast], width: reference.boxes[coast].width });
+    assert.equal(hasOpenedTrackPosterWidth(reference, actual), true);
+    assert.equal(hasOpenedTrackPosterWidth(reference, { ...old, appliedTrackPoster: actual.appliedTrackPoster }), false);
+    assert.equal(hasOpenedTrackPosterWidth(reference, { ...actual, appliedTrackPoster: { ...actual.appliedTrackPoster, composition: 'compact' } }), false);
+    assert.equal(hasOpenedTrackPosterWidth(reference, { ...actual, appliedTrackPoster: { ...actual.appliedTrackPoster, selected: false } }), false);
+    const wrongWidth = { ...actual, boxes: { ...actual.boxes, [coast]: { ...reference.boxes[coast], width: reference.boxes[coast].width + 2 / width } } };
+    assert.equal(hasOpenedTrackPosterWidth(reference, wrongWidth), false);
+    const wrongRail = { ...actual, boxes: { ...actual.boxes, [rail]: null } };
+    assert.deepEqual(compareVisualRecord(reference, wrongRail, 'preserve-current').changes, [rail]);
+    assert.equal(withOpenedTrackPosterWidth({ ...old, viewport: { width: 844, height: 390, dpr: 1 } }), null);
+    assert.equal(withOpenedTrackPosterWidth({ ...old, track: 'neon' }), null);
+  }
+});

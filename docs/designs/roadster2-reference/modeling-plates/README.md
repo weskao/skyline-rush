@@ -21,7 +21,7 @@
 
 1. 用 03 側面先對前軸 `u=0`、後軸 `u=1` 與地線，調外殼時不要移動輪心來配圖。04 的 A–F 與圖 03 使用相同站位。
 2. 比對 05 的艙頂最高點、前後肩線與黑色側裙；由 01／02 和照片檢查車頭與車尾細節，而不是從示意立面推算尺寸。
-3. [遊戲資產規格](../../../../assets-src/roadster2/asset-brief.md) 仍是遊戲輪距、碰撞與掛點的依據。Three.js 的鼻端朝 `-Z`；Blender 朝 `+Y`。只改外殼時，不要把這份歸一化圖上的數字當公尺。完成後以固定輪心與相同鏡位疊圖，再跑既有 [silhouette gate](../../../../assets-src/roadster2/gate/refs.json)。
+3. [遊戲資產規格](../../../../assets-src/cars/roadster2/asset-brief.md) 仍是遊戲輪距、碰撞與掛點的依據。Three.js 的鼻端朝 `-Z`；Blender 朝 `+Y`。只改外殼時，不要把這份歸一化圖上的數字當公尺。完成後以固定輪心與相同鏡位疊圖，再跑既有 [silhouette gate](../../../../assets-src/cars/roadster2/gate/refs.json)。
 4. 更改站位或描線後，在本資料夾執行 `python3 draw-plates.py`。以 Inkscape 匯出 2400 px 寬 PNG：`for f in *.svg; do inkscape --export-width=2400 --export-filename="${f%.svg}.png" "$f"; done`。
 
 圖板只供建模，沒有更改 Blender 車模、GLB、遊戲程式、碰撞或發佈內容。

@@ -17,8 +17,8 @@ Unchanged by this phase: the single `WebGLRenderer` in `src/world.js`, physics, 
 | Field | Rule (`validateManifestEntry(entry, key)` returns one `"<field>: <reason>"` string per violation) |
 |---|---|
 | `id` | kebab-case `^[a-z0-9]+(-[a-z0-9]+)*$`; equal to its record key |
-| `url` | `models/<id>/<id>.glb`; never a leading `/`, `..`, `\`, a scheme (`x:`) or an absolute path |
-| `source.master` / `source.script` | `assets-src/<id>/<id>.blend` / `assets-src/<id>/build.py` |
+| `url` | `models/<asset-dir>/<id>.glb`, relative to the public root |
+| `source.master` / `source.script` | `assets-src/<asset-dir>/<id>.blend` / `assets-src/<asset-dir>/build.py` |
 | `source.masterSha256` / `source.scriptSha256` | 64 lowercase hex characters; equal to the sha256 of the committed file |
 | `glb.sha256` / `glb.bytes` | 64 hex characters / a positive integer; equal to the committed `public/<url>`; `bytes <= budgets.bytes` |
 | `license` | `id`, `creator` non-empty; project-made assets use `id: 'owned'`; optional `sourceUrl` must be `https://` |
@@ -29,6 +29,8 @@ Unchanged by this phase: the single `WebGLRenderer` in `src/world.js`, physics, 
 | `fallback` | one of `FALLBACK_KEYS` (`'procedural-car'`: the existing procedural player car) |
 | `decoders` | unique subset of `DECODERS` (`['meshopt', 'ktx2']`); a GLB requiring `KHR_texture_basisu` without `'ktx2'` is `invalid` |
 | `budgets` | `triangles`, `bytes` positive integers; `textureMaxPx` integer `>= 0` (`0` = no textures) |
+
+For player cars, `<asset-dir>` is `cars/<id>` in both roots. A player car's Low LOD is `models/cars/<id>/<id>-low.glb`. Other models use `<id>` as their asset directory. URLs must use forward slashes and cannot contain parent traversal, an absolute path or a URL scheme.
 
 The coordinate system is Y-up with the nose pointing along -Z, in meters (spec §Asset manifest). Textures: `map` and `emissiveMap` are sRGB and every other texture is linear. The pipeline check enforces this, because GLTFLoader already assigns color spaces.
 
@@ -82,7 +84,7 @@ The injectable `fetch`, `manifest` and `loadMeshopt` exist only so the module ca
 
 The commands run from the repo root. Blender comes from `BLENDER_BIN`, defaulting to `/Applications/Blender.app/Contents/MacOS/Blender`, as in `scripts/install-gltf-transform.mjs`. No other per-user path is used.
 
-1. **Master:** `$BLENDER_BIN --background --factory-startup --python assets-src/<id>/build.py` writes `assets-src/<id>/<id>.blend` deterministically: fixed object names, no random seed, and no file paths written into the model.
+1. **Master:** `$BLENDER_BIN --background --factory-startup --python assets-src/<asset-dir>/build.py` writes `assets-src/<asset-dir>/<id>.blend` deterministically: fixed object names, no random seed, and no file paths written into the model.
 2. **Export:** `node scripts/assets/export-glb.mjs <id>` runs Blender on the `.blend` with `scripts/assets/export_glb.py`. It writes a raw GLB to an OS temp directory, never into the repo.
 3. **Optimize:** `node scripts/assets/optimize-glb.mjs <id>` runs `npx --no-install gltf-transform optimize <raw> <out> --compress meshopt --texture-compress false --flatten false --join false --palette false --simplify false --instance false --prune false`. Each `false` keeps named nodes, empty pivots and materials intact. The defaults would flatten and join nodes, merge materials into palettes, and prune empty leaves. Entries listing `'ktx2'` first get one KTX2 pass per slot (needs KTX-Software `ktx` on PATH), **before** meshopt so meshes are not decoded and re-quantized: `uastc --slots=<slot> --level=2 --zstd=18` for normal, occlusion (plus `--rdo`) and metallicRoughness; `etc1s --slots=<slot>` for baseColor and emissive. Options use the `--opt=value` form (`--opt value` after `--slots` fails), and one pass per slot (a `{a,b}` glob converted only one slot). check-glb also enforces `textureMaxPx` and KTX2 transfer functions (colour slots sRGB, data slots linear). **Low LOD:** `optimize-glb.mjs <id> --lod low` prepends `simplify --ratio=0.5 --error=0.01 --lock-border` (per mesh; nodes and pivots untouched) and `resize --width=512 --height=512`, then runs the same KTX2 + meshopt chain; `check-glb.mjs <id> --lod low --promote` applies the same checks and copies it to that `lods` entry's `url` (an unlisted LOD is an error).
 4. **Integrity:** `node scripts/assets/check-glb.mjs <id>` loads the optimized GLB with three's GLTFLoader and MeshoptDecoder, in Node with no new dependency. It exits nonzero unless all of these hold:
@@ -94,7 +96,7 @@ The commands run from the repo root. Blender comes from `BLENDER_BIN`, defaultin
    - animation names equal to the raw export
 
    It prints the sha256 and bytes values for the manifest. Its pure check function has a unit test.
-5. Only validated outputs are committed to `public/models/<id>/`. Masters live in `assets-src/<id>/`.
+5. Only validated outputs are committed to `public/models/<asset-dir>/`. Masters live in `assets-src/<asset-dir>/`.
 
 ## 4. RED tests
 

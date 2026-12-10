@@ -11,7 +11,7 @@ Shared Deep Crimson finish:
   `coral@3x.webp` artwork was the image reference for a deep crimson (`#9a1424`) variant. The generator output
   was downsampled to the 960×510 runtime card size.
 - The car picker uses separate 432×198 transparent WebPs in `../car-picker/`. The Crimson GT thumbnail
-  reframes the car geometry used for the previous factory artwork (`assets-src/crimson-gt/build.py` and its
+  reframes the car geometry used for the previous factory artwork (`assets-src/cars/crimson-gt/build.py` and its
   Blender master). The Roadster thumbnail uses the actual procedural car from `src/car-model.js`. Both are
   rendered under the same studio light rig, with the full wheels and wing visible, at up to 144×66 CSS pixels.
 

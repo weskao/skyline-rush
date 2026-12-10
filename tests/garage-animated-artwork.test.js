@@ -112,7 +112,11 @@ test('eleven unique redrawn badges use native 3x transparent WebP with editable 
     assert.equal(art.readUIntLE(24, 3) + 1, 216);
     assert.equal(art.readUIntLE(27, 3) + 1, 216);
     assert.ok(art.length < 30_000, id + ' decoding budget');
-    assert.match(read(`docs/designs/3x-asset-library/garage-badge-redraw/${id}.svg`).toString(), /width="216" height="216"/);
+    const master = read(`docs/designs/3x-asset-library/garage-badge-redraw/${id}@3x.png`);
+    assert.equal(master.toString('hex', 0, 8), '89504e470d0a1a0a');
+    assert.equal(master.readUInt32BE(16), 216);
+    assert.equal(master.readUInt32BE(20), 216);
+    assert.equal(master[25], 6, id + ' PNG master retains true RGBA');
     assert.ok(motion.includes(`data-badge-art="${id}"`), id + ' has an authored motion tune');
     hashes.add(createHash('sha256').update(art).digest('hex'));
   }

@@ -22,16 +22,16 @@ unverified exactness rather than claiming a 100% replica.
   Both have editable SVGs alongside them. `docs/designs/roadster2-reference/photo-matched-exterior/03-native-lower-nozzle-closeup.jpg` shows the actual revised Blender geometry straight-on and at an oblique angle. Use `04-refined-lower-nozzle-contours.jpg` alongside it for the newest held-camera before/after study: fuller lower graphite shoulder, the same open mouth sitting higher within the silhouette, and unchanged emission coordinates. The same folder's `README.md`
   distinguishes observed exterior details from game interpretations.
 - **Vantaire GT / 夜鋒 GT**: game/asset ID `crimson-gt`, a fictional GT, not a
-  second Tesla. Use `assets-src/crimson-gt/ref/side.png`,
+  second Tesla. Use `assets-src/cars/crimson-gt/ref/side.png`,
   `front_three_quarter.png`, `rear_three_quarter.png`, and `rear.png` in
   that directory. The original concept board is
   `docs/designs/3d-pipeline/track-profiles/coast/skyline-rush-3d-target-concept-board.jpeg`.
-- **Editable Blender**: `assets-src/roadster2/roadster2-door-review.blend` and
-  `assets-src/crimson-gt/crimson-gt-door-review.blend` (closed at frame 1,
+- **Editable Blender**: `assets-src/cars/roadster2/roadster2-door-review.blend` and
+  `assets-src/cars/crimson-gt/crimson-gt-door-review.blend` (closed at frame 1,
   open at 39, closed again at 76). R2's native exterior target is
-  `assets-src/roadster2/roadster2-photo-review.blend`. The runtime meshes
-  are `public/models/roadster2/roadster2{,-low}.glb` and
-  `public/models/crimson-gt/crimson-gt{,-low}.glb`. Keep original baked masters
+  `assets-src/cars/roadster2/roadster2-photo-review.blend`. The runtime meshes
+  are `public/models/cars/roadster2/roadster2{,-low}.glb` and
+  `public/models/cars/crimson-gt/crimson-gt{,-low}.glb`. Keep original baked masters
   untouched if only revising an editable review. Read
   `two-car-door-handoff.md` in this folder for rebuild commands and model-space
   values. The coordinates are game art, never production specifications.
@@ -40,8 +40,8 @@ unverified exactness rather than claiming a 100% replica.
   dark cutaway sill, and six swept graphite spokes over a dished silver wheel
   with a sunken center. Geometry/material owners: `src/roadster-fidelity.js`,
   `src/roadster-reference-fascias.js`, `src/roadster-roof-frame.ts`,
-  `assets-src/roadster2/body-finish.json`, and
-  `assets-src/roadster2/wheel-photo-profile.json`. GT exterior side lines and
+  `assets-src/cars/roadster2/body-finish.json`, and
+  `assets-src/cars/roadster2/wheel-photo-profile.json`. GT exterior side lines and
   fixed rear intake: `src/crimson-gt-side-details.ts`; retain the GT's own
   red/black silhouette and tan cabin.
 - **Doors**: `src/roadster-door-aperture.ts`, `src/roadster-doors.ts`,
@@ -59,9 +59,9 @@ unverified exactness rather than claiming a 100% replica.
 - **Rear lower nozzles and VFX**: four individual short graphite nozzles with
   visible raised shoulders and small hollow lips, not dark bay cavities and not
   fans or center rotors. Upper four bronze rings remain separate. Source
-  `assets-src/roadster2/lower-outlet-photo-profile.json` is the shared visual
+  `assets-src/cars/roadster2/lower-outlet-photo-profile.json` is the shared visual
   coordinate source for the procedural mesh, Blender builder
-  `assets-src/roadster2/build/roadster_parts.py`, and
+  `assets-src/cars/roadster2/build/roadster_parts.py`, and
   `src/roadster-lower-jet-vfx.ts`. Follow `src/aero-vfx.js`,
   `src/garage-preview-tier.ts` and `src/garage-stage.ts` for activation.
   The new lower visual layer plays only on active Boost/NITRO, or after explicit

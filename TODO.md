@@ -5,6 +5,14 @@
 - [x] Verify Low speed-triggered opening and closing in Chrome Free Drive, and High Inspect Boost/NITRO plus full decay. Lower VFX stays at zero draws during ordinary high-speed driving and uses one instanced draw during Boost/NITRO.
 - [ ] Confirm the hosted quality gate and review the final gate timing and jet look.
 
+## Player car asset folders (2026-12-10)
+
+- [x] Group Stratosway R2 and Vantaire GT under `cars/<model-id>/` in both Blender sources and shipped models. Preserve model IDs, document the paths and update build tools and consumers. The path regression failed against the old manifest and passed after the move. All 18 relocated GLBs, Blender files and PNGs are byte-identical.
+- [x] Pass the 99 focused Node tests, the 53 manifest and traffic tests, the four GLB integrity checks and the production build. Open all five moved Blender files and inspect a real Chrome race frame with the Vantaire GT.
+- [x] Resolve all four dressed-vehicle collision fixtures through the model manifest. The full unit suite exposed the stale paths, and the four cases pass after updating them.
+- [ ] Finish the full local verification, including reruns of the Alpine and Coastal Chrome cases that timed out while Vite reloaded, and confirm hosted CI.
+- [x] Integrate the R2 diffuser and rim branch with the new paths. The wheel-liner test fixture path failed before correction. The merged tree passed 98 focused Node tests, all four shipped GLB checks and the exterior overlay export. Both Roadster GLBs and both Blender review files match the feature's originals byte for byte.
+
 ## Tianhang R2 and Vantaire GT door verification (2026-12-10)
 
 - [x] Keep Side and Top selected while the doors move in Inspect. The two Chrome door tests failed when opening reset the preset to Free view, then passed with the camera fix.
@@ -28,6 +36,55 @@
 
 - [x] Pin Three-Live 1.5.1 for project MCP in Codex and Claude Code. The MCP handshake listed 10 tools and validated a synthetic box. Codex loaded the server configuration and Claude Code reported it connected.
 - [x] Pin img2threejs skill v2.0.1 from its GitHub release. Both agents discovered the same project skill and the Python workflow exposed its built-in profiles.
+
+## World Tour 回歸修復（2026-12-10）
+
+- [x] Taipei 在 9,400 m 冷編譯河面反光 shader；以既有 shader 預熱流程加入同材質抽樣，不提前建立完整河岸網格。真實 Chromium 隧道測試通過。
+- [x] Coastal 燈塔被左岸地形遮擋；在既有地形取樣器增加連續漸變的低平台，保留道路與既有測試門檻。真實 Chromium 1,260 m 取樣由 0.60 改善到 0.80，焦點單元測試通過。
+- [ ] 確認新提交完整 CI（含 World Tour 與所有瀏覽器分片），再合併 develop。
+
+## Home 賽道切換共用載入模板（2026-12-10）
+
+- [x] Choose track、滑動與賽制換圖共用同一個載入畫面；採用各賽道名稱、距離與封面，無封面則保留中性背景。快速／同圖切換不閃；慢切換等對應首幀，逾時不報成功。
+- [x] 賽道圖檔與資料表、延遲／即時／逾時測試通過。Chromium 桌面與模擬手機直橫向均通過 Neon 與港灣環道切換；實際冷載入的桌面滑動也通過。
+- [x] 確認選圖關閉前先顯示載入畫面，且第一幀即完整顯示。修正下載鎖定與暫停動畫測試後，69 項焦點 Node 測試、3 項載入切換和 4 項 HUD 瀏覽器測試通過。
+- [ ] 新提交完整 CI 與實體裝置尚未驗證。前一輪 develop 有 World Tour 失敗，待新版本完整回歸後再合併。
+
+## START RACE：短橫向與窄按鈕文字適配（2026-12-10）
+
+- [x] 901 × 440 與 956 × 440 重現英文標籤換成兩行並超出按鈕。短橫向造型跟隨操作欄既有高度斷點；英文依按鈕實際可用寬度縮放，保留箭頭、外框、觸控命中區與中英文原字串。
+- [x] 新增中英文桌面、手機直橫向、平板、雙鉸鏈方向與強制色彩瀏覽器回歸；正式版建置及 54 項 focused Node 測試通過。
+- [ ] 實體 iOS／Android、完整本機 `make verify` 與 exact-HEAD 完整 CI 尚未確認。
+
+## 啟動標語與字標置中（2026-12-10）
+
+- [x] 繁中與英文標語共用字標中線，不移動桌面左上角品牌區或進入按鈕。1440 × 900 的兩語系先重現偏移；修正後 7 項 Chromium 啟動測試通過，包含手機直／橫向。正式版建置及模組大小門檻通過；未測實體手機。
+
+## 車庫：徽章美術與裝備狀態（2026-12-10）
+
+- [x] 依附件重繪 11 款徽章及稀有度圖像；原稿為透明 3× PNG，遊戲套用 216 × 216 WebP，不使用 SVG。
+- [x] 徽章亮面改版：使用圓潤立體琺瑯重新繪製 11 款，移除逐格底板；「已裝備」保留亮面勾章與非互動文字。
+- [x] 入場動效增加單次小粒子，遵循特效、舒適、低畫質、減少動態和強制色彩設定。
+- [x] 「已裝備」改為有勾選標示的非互動狀態，與「免費試用」按鈕區分，保留鍵盤焦點。
+- [ ] GitHub 完整回歸及實機驗收。
+
+## 選擇賽道：滑行與預覽負載（2026-12-10）
+
+- [x] 固定卡片不逐幀重測；選中加寬時只跟隨實際寬度變動，保留原生觸控、減少動態與快速連選。
+- [x] 優先顯示選取與操作狀態；圖片非同步解碼，離線包大小估算延後並取消舊選取的查詢，明確下載流程不變。
+- [ ] 完整 GitHub 回歸及實機流暢度驗證。
+
+## 選擇賽道：開啟即顯示已選卡片（2026-12-10）
+
+- [x] 在面板顯示前套用已選卡片的最終構圖：桌面直接加寬，觸控保留卡片寬度並顯示較完整的封面；開啟不重播擴張、捲動滑行或選中描邊。面板內手動改選保留原效果。
+- [x] `track-gallery-focus-browser.spec.js`：以已套用的 Neon Downtown 驗證 1440 × 900、390 × 844、844 × 390 的首個動畫幀，三組修正前失敗、修正後通過，另確認桌面關閉重開。正式版建置與模組大小門檻通過。
+- [ ] 完整 `make verify`、exact-HEAD 完整 CI 與實體手機驗收未執行。
+
+## 2026-12-10 Motorsport integration into develop
+
+- [x] 合併 Nitro 短按與首幀等待：每次短按由物理更新消耗一次。完整 Node 測試 4,961 通過、4 跳過；型別檢查、正式版建置、短按及固定輸入重播通過。
+- [x] 合併前後重現 320px 倒數間距與冷載入海報選取回滑；縮小倒數數字並調整位置，寬度變化期間放慢捲動追蹤。修正後 20 項倒數及賽道選擇 Chromium 測試通過。
+- [ ] GitHub 完整回歸及實體手機驗收。
 
 ## 2026-12-09 Motorsport and Tokyo integration
 
@@ -3444,7 +3501,7 @@ VFX `fa5da581` already ancestors; Rewards `01637c6c` merged as `8ef63fd8` (zero 
   - [x] Pipeline: one KTX2 pass per slot before meshopt; check-glb parses KTX2 in Node (`c75e628e`, `c81dbb50`).
   - [x] Tests: `npm test` 2016 pass / 0 fail; typecheck clean; model browser specs (roadster, probe, lifecycle) 14/14 on desktop and phone viewports.
   - [x] Real WebGL captures (Playwright Chromium, desktop 1440×900 and phone 390×844): Home ground/wing/flight, Studio front/side/rear/3⁄4.
-  - [x] Art pass it6 (2026-11-07): smooth body/canopy, baked door cuts/sill/hood seams, lamp pockets, finned diffuser, sill strip; 1,383,800 B / 6,608 tris, `check-glb` PASS. IoU now side 0.791, front 0.860, rear 0.925, rear-quarter 0.828; owner chose detail acceptance + visual sign-off over the IoU 0.90 gate (contract-forced deviations in `assets-src/roadster2/asset-brief.md`).
+  - [x] Art pass it6 (2026-11-07): smooth body/canopy, baked door cuts/sill/hood seams, lamp pockets, finned diffuser, sill strip; 1,383,800 B / 6,608 tris, `check-glb` PASS. IoU now side 0.791, front 0.860, rear 0.925, rear-quarter 0.828; owner chose detail acceptance + visual sign-off over the IoU 0.90 gate (contract-forced deviations in `assets-src/cars/roadster2/asset-brief.md`).
   - [x] Low LOD: `roadster2-low.glb` 4,150 tris / 485,732 B (`optimize-glb.mjs --lod low`, `check-glb.mjs --lod low --promote`); low quality tier fetches only it. `npm test` 2018 / 0, typecheck clean, model browser specs 15/15.
   - [x] Owner visual sign-off on the it6 car (owner approved 2026-11-07).
   - [x] `make verify` on the it6 HEAD: clean on merge `c2b1cd87` (exit 0, entry below; previous full runs had load timeouts).
@@ -3501,13 +3558,13 @@ VFX `fa5da581` already ancestors; Rewards `01637c6c` merged as `8ef63fd8` (zero 
       - [ ] After captures and numbers on desktop: the boulevard and the plaza against `02b`/`03c`, on High and Medium, plus `tests/neon-look-browser.spec.js`. Not run, because the owner said on 2026-11-19 not to run browser tests.
       - [ ] Phone measurement (`make phone-diag`, portrait and landscape) with the cut-out on.
 - [ ] **Phase 7 (spec v2 Phase 6, added 2026-11-08):** Concept hero car: the board's deep-red GT becomes a second player car on the shared simulation and port contract, with a Garage car picker, equipped-car save/Cloud Save migration, i18n and What's New. Owner gates: name, unlock rule, board licence record. The car is **Vantaire GT** (夜鋒 GT, `crimson-gt`), with Deep Crimson as its factory finish. On 2026-11-19, the permanent unlock threshold was set to 18 Career stars; board is AI-generated, generator/terms to be recorded in the concept-art README, GT may be derived once terms permit it (README entry still open). [Task 7](docs/designs/3d-pipeline/phases/task-7-concept-hero-car.md).
-    - [x] Asset (2026-11-12, `d863cb74`; rebuilt from the concept panels 2026-11-13, `82f81f22`; iteration 8 `35c7360b`): `assets-src/crimson-gt/` build script + `.blend` master, `public/models/crimson-gt/` GLB 22,996 tris / 1,204,084 B and low LOD 13,926 tris / 541,088 B, `check-glb: PASS` on both, manifest hashes match; wheel, wing and lift-port pivots within 1e-4 m of the Roadster contract on both LODs, hubs on a static `<wheel>_axle` (tyre radius .337) and rear nozzles one rigid offset (0, -.33, -.415) from the rear ports, both owner-approved (`tests/crimson-gt-model.test.js`, RED on the old GLBs).
-    - [x] Asset fidelity, side view: silhouette IoU .952 against the side panel in the rest pose (wing stowed, owner-approved 2026-11-13), at or above the 0.90 forms target (`assets-src/crimson-gt/asset-brief.md` iteration 8, `35c7360b`).
-    - [x] Asset fidelity, other views: front 3/4 .878, rear 3/4 .877 (wing raised .871), rear .882 are below the 0.90 target (iteration 6: .865 / .871 / .857). Measured ceilings, reasons per view, panel conflicts and the inferred list are in `assets-src/crimson-gt/asset-brief.md`; the mattes were not tuned. Iteration 9 probes (2026-11-13, four variants of the inferred dimensions, scratch builds only): best gain at rest +.004, so the owner kept iteration 8 and the GLBs are unchanged. Closed 2026-11-14 by the owner after discussion (deviation accepted; measurements above unchanged).
+    - [x] Asset (2026-11-12, `d863cb74`; rebuilt from the concept panels 2026-11-13, `82f81f22`; iteration 8 `35c7360b`): `assets-src/cars/crimson-gt/` build script + `.blend` master, `public/models/cars/crimson-gt/` GLB 22,996 tris / 1,204,084 B and low LOD 13,926 tris / 541,088 B, `check-glb: PASS` on both, manifest hashes match; wheel, wing and lift-port pivots within 1e-4 m of the Roadster contract on both LODs, hubs on a static `<wheel>_axle` (tyre radius .337) and rear nozzles one rigid offset (0, -.33, -.415) from the rear ports, both owner-approved (`tests/crimson-gt-model.test.js`, RED on the old GLBs).
+    - [x] Asset fidelity, side view: silhouette IoU .952 against the side panel in the rest pose (wing stowed, owner-approved 2026-11-13), at or above the 0.90 forms target (`assets-src/cars/crimson-gt/asset-brief.md` iteration 8, `35c7360b`).
+    - [x] Asset fidelity, other views: front 3/4 .878, rear 3/4 .877 (wing raised .871), rear .882 are below the 0.90 target (iteration 6: .865 / .871 / .857). Measured ceilings, reasons per view, panel conflicts and the inferred list are in `assets-src/cars/crimson-gt/asset-brief.md`; the mattes were not tuned. Iteration 9 probes (2026-11-13, four variants of the inferred dimensions, scratch builds only): best gain at rest +.004, so the owner kept iteration 8 and the GLBs are unchanged. Closed 2026-11-14 by the owner after discussion (deviation accepted; measurements above unchanged).
     - [x] Garage car picker (2026-11-13): Roadster / Crimson GT on Garage Home and Preview Studio, no URL flag; the GT dresses Garage, Home and the race car; equipped car and per-car paint are local saves, a save without a car loads as the Roadster; GT default is its factory deep red, all 6 `PAINTS` and all 22 `GARAGE_SKINS` preview on it; Low tier loads only the low LOD; a missing GLB falls back to the procedural car. RED → GREEN `tests/car-catalog.test.js` 7/7, `tests/crimson-gt-browser.spec.js` 8/8 (desktop, phone portrait 390x844 and landscape 844x390, zh-TW); `npm test`, typecheck, build, module-size pass; real WebGL screenshots of Garage, Studio, Home and a Coast race inspected.
     - [x] Material gaps (2026-11-13, `35c7360b`): flake layer under the clearcoat, cabin behind see-through glass, hood vent pair; `tests/crimson-gt-model.test.js` 7/7 on both LODs, RED on the previous GLBs (no `cabin`, `hood_vent_l`, `crimson_gt_flake`). `check-glb: PASS` on both LODs, manifest hashes match.
     - [x] Cloud Save field for the equipped car (2026-11-13, `924674c7`): optional `car`, rules changed with the client, a save without it loads as the Roadster. RED → GREEN `tests/cloud-progress.test.js`, `tests/car-catalog.test.js`, `tests/firestore-rules.test.js`; `npm run test:cloud` 16 passed, rules 3/3.
-    - [x] Factory colour card (2026-11-13, `679ce068`): `factory@3x.webp` 960x510 rendered from the car's own master (`assets-src/crimson-gt/card/render_card.py`); RED → GREEN `tests/garage-paint-presentation.test.js`; browser test at 390x844, 844x390 and 1440x900.
+    - [x] Factory colour card (2026-11-13, `679ce068`): `factory@3x.webp` 960x510 rendered from the car's own master (`assets-src/cars/crimson-gt/card/render_card.py`); RED → GREEN `tests/garage-paint-presentation.test.js`; browser test at 390x844, 844x390 and 1440x900.
     - [x] GT guards (2026-11-13, `020a1598`, `tests/crimson-gt-browser.spec.js` 16/16): car root, road contact and chase camera equal to the Roadster's; wing stowed / tilted / raised with the procedural wing and lift fans following the jets; car picker keyboard focus order; all 22 skins captured on the GT and inspected on contact sheets. `tests/shader-warmup-browser.spec.js` with the GT equipped: 2/2, no program compiles mid-race.
     - [x] Phase 2b track matrix and Phase 2c equipment audit with the GT equipped (2026-11-13, `HERO_CAR=crimson-gt`): on a detached checkout of `6d2ec20a`, `tests/hero-roadster-tracks-browser.spec.js` + `tests/hero-roadster-equipment-browser.spec.js` 26/26 (5.1 min) and `tests/garage-equipment-audit-browser.spec.js` 3/3 (9.9 min); the audit's tier cost and capture sheets are in the ignored `audits/garage-equipment-crimson-gt/` (High, heaviest loadout, NITRO + FLY: 432 draw calls / 178,751 triangles in this run; 437 draw calls, 132,571 to 144,011 triangles in two earlier runs). An earlier run on the branch checkout failed one Coast test because the checkout was fast-forwarded mid-run and the dev server reloaded the page; not counted (`.claude/rules/browser-test-stability.md`).
     - [x] What's New entry drafted (2026-11-13, `18ad0d27`): the shipped entry is stamped 0.31.0 (2026-11-10) and a new `UPCOMING` entry announces the Crimson GT in en and zh-TW; release-notes tests 30/30, `node scripts/check-release-notes.mjs 0.31.0` clean.

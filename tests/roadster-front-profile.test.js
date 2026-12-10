@@ -6,7 +6,7 @@ import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { makeCar, CAR_STYLES } from '../src/car-model.js';
 import { addPlayerCarTrim } from '../src/player-car-appearance.ts';
 
-const model = suffix => parseGlb(readFileSync(new URL('../public/models/roadster2/roadster2' + suffix + '.glb', import.meta.url)));
+const model = suffix => parseGlb(readFileSync(new URL('../public/models/cars/roadster2/roadster2' + suffix + '.glb', import.meta.url)));
 function rayAt(root, x, y) {
   return new THREE.Raycaster(new THREE.Vector3(x,y,-4),new THREE.Vector3(0,0,1)).intersectObject(root,true)[0];
 }

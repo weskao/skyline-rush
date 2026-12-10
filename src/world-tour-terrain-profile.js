@@ -1,10 +1,14 @@
 import { coastalBayRise } from './coastal-sheltered-bay.ts';
 import { coastalHeadlandRise } from './coastal-windward-headland.ts';
 
-// Valley openings: the hillside on one side sinks to a meadow so the hero
-// peak (WORLD_THEMES alpine mountain, 6060 m left) is not hidden behind the
-// valley wall. 0..1 with 90 m ramps; continuous in distance, so no seams.
-export const TERRAIN_VISTAS = Object.freeze({ alpine: [{ from: 5350, to: 6260, side: -1 }], coastal: [{ from: 1200, to: 1750, side: -1 }] });
+// Authored sightlines use a gentler ground profile, not a floating landmark.
+// The Alpine wall opens into a meadow for the hero peak; the Coastal bank sinks
+// to low dunes in front of the lighthouse and its keeper's house. 0..1 with
+// 90 m ramps; continuous in distance, so no seams.
+export const TERRAIN_VISTAS = Object.freeze({
+  alpine: [{ from: 5350, to: 6260, side: -1 }],
+  coastal: [{ from: 1200, to: 1800, side: -1 }], // runs past the Home hero station (1690), which looks back at it
+});
 function vistaOpening(trackId,distance,side) {
   let open=0;
   for(const v of TERRAIN_VISTAS[trackId]||[])if(v.side===side)

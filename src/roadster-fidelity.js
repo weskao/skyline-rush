@@ -4,7 +4,7 @@ import { createRearLight } from './rear-light.ts';
 import { canopySurface } from './roadster-canopy-profile.js';
 import { addReferenceFront, addReferenceRear } from './roadster-reference-fascias.js';
 import { addRoadsterRearNozzles } from './roadster-rear-nozzles.js';
-import wheelProfile from '../assets-src/roadster2/wheel-photo-profile.json' with { type: 'json' };
+import wheelProfile from '../assets-src/cars/roadster2/wheel-photo-profile.json' with { type: 'json' };
 
 // Visual-only Roadster 2 interpretation: negative Z is the nose, positive Z the tail.
 // Keep dimensions inside the shared arcade collision envelope; no physics data changes.

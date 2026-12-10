@@ -1,7 +1,7 @@
 import { createRoadsterRoofFrame } from './roadster-roof-frame.ts';
 import { createRoadsterSideDetails } from './roadster-side-details.ts';
 import * as THREE from 'three';
-import roadsterFinish from '../assets-src/roadster2/body-finish.json' with { type: 'json' };
+import roadsterFinish from '../assets-src/cars/roadster2/body-finish.json' with { type: 'json' };
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canopy, carShell } from './geometry.ts';
 import { LIFT_PORTS } from './lift-ports.js';

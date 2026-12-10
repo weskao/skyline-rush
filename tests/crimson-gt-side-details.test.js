@@ -6,7 +6,7 @@ import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { createCrimsonGtSideDetails } from '../src/crimson-gt-side-details.ts';
 
 for(const suffix of ['', '-low'])test(`Crimson GT ${suffix||'standard'} projects its shoulder, door and sill in one draw onto the original GLB shell`, async()=>{
-  const {scene}=await parseGlb(readFileSync(new URL(`../public/models/crimson-gt/crimson-gt${suffix}.glb`,import.meta.url)));
+  const {scene}=await parseGlb(readFileSync(new URL(`../public/models/cars/crimson-gt/crimson-gt${suffix}.glb`,import.meta.url)));
   const body=scene.getObjectByName('body'), original=body.geometry;
   const group=createCrimsonGtSideDetails(body);
   assert.equal(body.geometry,original);

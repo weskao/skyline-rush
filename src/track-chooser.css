@@ -108,6 +108,7 @@ body[data-fold-axis] #track-chooser.track-chooser {
 #track-choose-close .panel-nav-button__back { display: inline-grid; }
 
 .track-chooser .track-select {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 221px), 1fr));
   grid-auto-rows: max-content;
@@ -418,7 +419,8 @@ body[data-fold-axis] #track-chooser .track-select {
 .track-chooser .track-pack-action[data-pack-state="update"]::before,
 .track-chooser .track-pack-action[data-pack-state="error"]::before { background-position: 0% 100%; }
 .track-chooser .track-pack-action[data-pack-state="ready"]::before { display: none; }
-/* Keep the original 40px WebP visible; overlay only a progress ring outside it.
+/* Checking or online-only: the same download art, dimmed and inert, so the card keeps its corner icon. */
+.track-chooser .track-pack-action:is([data-pack-state="checking"], [data-pack-state="unavailable"])::before { opacity: .5; filter: grayscale(.7); }/* Keep the original 40px WebP visible; overlay only a progress ring outside it.
    The transparent 44px parent remains the keyboard/touch target. */
 .track-chooser .track-pack-action > svg { display: none; }
 .track-chooser .track-select .track-pack-action[data-pack-state="downloading"] {
@@ -709,3 +711,8 @@ body[data-phase="paused"] #pause-route-map {
 
 /* Only programmatic card focus pauses snapping; native browse and drag keep their own momentum. */
 body:not([data-fold-axis]) #track-chooser[open] .track-select[data-track-gliding] { scroll-snap-type: none; }
+
+/* Leave the selected rim/crop alone; pause unrelated ambient poster drift while the shelf moves. */
+body[data-phase="ready"] #track-chooser[open] .track-select[data-track-gliding] .track-preview[data-visible="true"] {
+  animation-play-state: paused;
+}
