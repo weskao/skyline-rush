@@ -27,9 +27,41 @@ for (const pageName of ['home', 'studio']) {
     await expect(badge).toHaveAttribute('data-badge-entered', '');
     await expect(badge.locator('img')).toHaveCSS('animation-name', 'garage-badge-arrive');
     await expect(badge.locator('.garage-art-sweep')).toHaveCount(0);
+    await expect(badge).toHaveCSS('background-image', 'none');
+    await expect(badge).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    await expect(badge).toHaveCSS('box-shadow', 'none');
     await expect(page.locator('#garage-preview #world')).toBeVisible();
   });
 }
+
+test('badge particles play once and honor motion, contrast and effects preferences', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference', forcedColors: 'none' });
+  await page.goto('/');
+  await page.locator('#garage-button').click();
+  await openGarageSection(page, 'effects');
+  const badge = page.locator('#garage-vfx-art-badges [data-badge-art="badge-equipped"]');
+  await badge.scrollIntoViewIfNeeded();
+  await expect(badge).toHaveAttribute('data-badge-entered', '');
+  const frame = badge.locator('.garage-badge-art-frame');
+  const particleStyle = () => frame.evaluate(el => {
+    const styles = getComputedStyle(el, '::after');
+    return { animation: styles.animationName, count: styles.animationIterationCount, pointer: styles.pointerEvents };
+  });
+  expect(await particleStyle()).toEqual({ animation: 'garage-badge-sparks', count: '1', pointer: 'none' });
+  await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'none' });
+  expect((await particleStyle()).animation).toBe('none');
+  await page.emulateMedia({ reducedMotion: 'no-preference', forcedColors: 'active' });
+  expect((await particleStyle()).animation).toBe('none');
+  await page.emulateMedia({ reducedMotion: 'no-preference', forcedColors: 'none' });
+  await page.evaluate(() => document.body.classList.add('vfx-comfort'));
+  expect((await particleStyle()).animation).toBe('none');
+  await page.evaluate(() => {
+    document.body.classList.remove('vfx-comfort');
+    document.body.dataset.vfxEnabled = 'false';
+  });
+  expect((await particleStyle()).animation).toBe('none');
+  await expect(badge.locator('img')).toHaveJSProperty('naturalWidth', 216);
+});
 
 test('Garage store concepts animate each original gift box while retaining original fallback', async ({ page }) => {
   await page.goto('/');

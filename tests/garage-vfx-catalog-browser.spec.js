@@ -446,12 +446,12 @@ for (const [width, height] of COMPACT_VIEWPORTS) {
     const skin = await measureCards(skins);
     const touch = await skins.first().evaluate(el => {
       const img = el.querySelector('.garage-vfx-art img').getBoundingClientRect();
-      const action = el.querySelector('.garage-skin-action').getBoundingClientRect();
-      return { img: [img.width, img.height], action: [action.width, action.height] };
+      return [img.width, img.height];
     });
-    expect(touch.img, 'art keeps its native 1x size').toEqual([96, 96]);
-    expect(touch.action[1], 'Equip/Try touch height').toBeGreaterThanOrEqual(44);
-    expect(touch.action[0], 'Equip/Try touch width').toBeGreaterThanOrEqual(88);
+    const action = await skins.locator('.garage-skin-action:enabled').first().evaluate(el => el.getBoundingClientRect().toJSON());
+    expect(touch, 'art keeps its native 1x size').toEqual([96, 96]);
+    expect(action.height, 'Equip/Try touch height').toBeGreaterThanOrEqual(44);
+    expect(action.width, 'Equip/Try touch width').toBeGreaterThanOrEqual(88);
     expect(skin.tallest, 'skin card height').toBeLessThanOrEqual(240);
     // The Garage column is ~260px beside the 3D preview on tablets and landscape phones: two cards there.
     expect(skin.perRow, 'skin cards per row').toBeGreaterThanOrEqual(skin.listWidth >= 354 ? 3 : 2);

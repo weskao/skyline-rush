@@ -8,6 +8,16 @@
   display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 104px), 1fr));
   gap: 6px; align-items: stretch;
 }
+/* A continuous display shelf, not a set of faux buttons. Preserve the
+   predictable image/label alignment while leaving the enamel silhouette free. */
+#garage-vfx-art-badges .garage-badge-card {
+  border-color: transparent; background: none; box-shadow: none;
+}
+#garage-vfx-art-badges .garage-badge-card::before { content: none; }
+#garage-vfx-art-badges .garage-badge-art-frame { background: none; }
+#garage-vfx-art-badges .garage-badge-art-frame .artwork-img {
+  filter: drop-shadow(0 4px 4px #0008);
+}
 #garage-vfx-art-badges [data-badge-art] {
   --badge-rise: 3px; --badge-pitch: -5deg; --badge-pop: 1.035; --badge-time: 470ms;
 }
@@ -28,6 +38,22 @@
     #garage-vfx-art-badges [data-badge-entered] .artwork-img {
     animation: garage-badge-arrive var(--badge-time) cubic-bezier(.2,.62,.24,1);
   }
+  /* One lightweight burst aligned to the existing in-view reveal. The
+     permanent 3× artwork stays independent from optional decoration. */
+  body:not(.vfx-comfort, [data-vfx-enabled="false"], [data-vfx-quality="low"])
+    #garage-vfx-art-badges [data-badge-entered] .garage-badge-art-frame::after {
+    content: ''; position: absolute; inset: 8px; pointer-events: none;
+    --spark: hsl(var(--badge-hue) 86% 77%);
+    background:
+      radial-gradient(circle at 16% 52%, var(--spark) 0 1px, transparent 1.6px),
+      radial-gradient(circle at 24% 27%, var(--spark) 0 1.3px, transparent 1.9px),
+      radial-gradient(circle at 40% 12%, #ffffffa6 0 .7px, transparent 1.3px),
+      radial-gradient(circle at 68% 16%, var(--spark) 0 1.1px, transparent 1.7px),
+      radial-gradient(circle at 84% 39%, #ffffffb3 0 1.2px, transparent 1.8px),
+      radial-gradient(circle at 84% 67%, var(--spark) 0 .8px, transparent 1.4px);
+    opacity: 0;
+    animation: garage-badge-sparks calc(var(--badge-time) + 110ms) ease-out;
+  }
   @media (hover: hover) and (pointer: fine) {
     body:not(.vfx-comfort, [data-vfx-enabled="false"], [data-vfx-quality="low"]) #garage-vfx-art-badges .artwork-img {
       transition: transform 180ms ease-out;
@@ -42,7 +68,12 @@
   58% { transform: translateY(calc(0px - var(--badge-rise))) rotate(calc(var(--badge-pitch) / -4)) scale(var(--badge-pop)); }
   to { transform: none; }
 }
+@keyframes garage-badge-sparks {
+  0% { opacity: 0; transform: translateY(3px) scale(.78); }
+  36% { opacity: .9; }
+  100% { opacity: 0; transform: translateY(-4px) scale(1.16); }
+}
 @media (forced-colors: active) {
-  #garage-vfx-art-badges .garage-badge-card { color: CanvasText; border-color: ButtonText; box-shadow: none; }
+  #garage-vfx-art-badges .garage-badge-card { color: CanvasText; border-color: transparent; box-shadow: none; }
   #garage-vfx-art-badges :is(h4, .garage-vfx-message, figcaption) { color: CanvasText; }
 }
