@@ -7602,3 +7602,15 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 ### 手機 HUD 與橫向設定回歸
 - [x] 手機 HUD：六種 Chromium 直／橫向情境通過。倒數、行駛與飛行保留讀數、徑向底色及內部分隔，不加回已移除的外框；原有位置與觸控間距檢查保留。
 - [x] 480×270 橫向設定：音樂開關與音量滑桿同列、完整可見，各自保留 44px 命中區，關閉與完成按鈕不位移。繁中與英文 Chromium 驗證通過。
+
+
+## Hybrid 3D asset pipeline — maintainability rollout
+
+- [x] Establish hybrid asset policy in .claude/rules/3d-asset-pipeline.md.
+- [ ] Inventory existing procedural generators, Blender masters, GLBs, manifests, build commands and runtime fallbacks; identify missing editable sources.
+- [ ] Complete Phase 0 toolchain preflight on the actual development device; record baseline load time, frame p50/p95, draw calls and memory.
+- [ ] Pilot deterministic offline generation for one fixed asset family using existing scripts/assets tooling; verify hashes, budgets, licenses and manifest promotion.
+- [ ] Verify shared road/collision route alignment, seams and stable anchors; preserve endless-road runtime generation.
+- [ ] Audit reusable props, instancing, LOD, compression and fallback behavior without lowering graphics fidelity.
+- [ ] Add focused regression tests and compare real WebGL captures on desktop, phone portrait/landscape and tablet; run make verify and exact-HEAD CI.
+- [ ] Expand migration family by family only after the pilot passes; obtain approval before merge.
