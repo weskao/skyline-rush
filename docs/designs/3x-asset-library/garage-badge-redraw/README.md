@@ -13,3 +13,6 @@ The tile shows a short, settings-aware motion and a single burst of six small
 sparks on first reveal. Reduced Motion, forced colors, Comfort, Effects Off
 and low quality leave the same still WebP intact. This art gallery does not
 confer any inventory, rarity, ownership, equipment or time-limited offer.
+
+The gloss pass uses continuous convex enamel and a smooth rim, without
+facets or segmented highlights. Badge shelves have no individual backplates.

@@ -8,6 +8,16 @@
   display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 104px), 1fr));
   gap: 6px; align-items: stretch;
 }
+/* A continuous display shelf, not a set of faux buttons. Preserve the
+   predictable image/label alignment while leaving the enamel silhouette free. */
+#garage-vfx-art-badges .garage-badge-card {
+  border-color: transparent; background: none; box-shadow: none;
+}
+#garage-vfx-art-badges .garage-badge-card::before { content: none; }
+#garage-vfx-art-badges .garage-badge-art-frame { background: none; }
+#garage-vfx-art-badges .garage-badge-art-frame .artwork-img {
+  filter: drop-shadow(0 4px 4px #0008);
+}
 #garage-vfx-art-badges [data-badge-art] {
   --badge-rise: 3px; --badge-pitch: -5deg; --badge-pop: 1.035; --badge-time: 470ms;
 }
@@ -64,6 +74,6 @@
   100% { opacity: 0; transform: translateY(-4px) scale(1.16); }
 }
 @media (forced-colors: active) {
-  #garage-vfx-art-badges .garage-badge-card { color: CanvasText; border-color: ButtonText; box-shadow: none; }
+  #garage-vfx-art-badges .garage-badge-card { color: CanvasText; border-color: transparent; box-shadow: none; }
   #garage-vfx-art-badges :is(h4, .garage-vfx-message, figcaption) { color: CanvasText; }
 }

@@ -27,6 +27,9 @@ for (const pageName of ['home', 'studio']) {
     await expect(badge).toHaveAttribute('data-badge-entered', '');
     await expect(badge.locator('img')).toHaveCSS('animation-name', 'garage-badge-arrive');
     await expect(badge.locator('.garage-art-sweep')).toHaveCount(0);
+    await expect(badge).toHaveCSS('background-image', 'none');
+    await expect(badge).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    await expect(badge).toHaveCSS('box-shadow', 'none');
     await expect(page.locator('#garage-preview #world')).toBeVisible();
   });
 }

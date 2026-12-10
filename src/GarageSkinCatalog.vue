@@ -290,12 +290,15 @@ const statusText = (id: SkinId, locale: string) => {
 }
 .garage-skin-equipped-mark {
   box-sizing: border-box; display: grid; place-items: center; flex: 0 0 20px;
-  height: 20px; border: 1px solid #76e8ce; border-radius: 50%;
-  background: #103330; color: #a4fbe6; font-size: 14px; line-height: 1;
+  height: 20px; border: 1px solid #66caaf; border-radius: 50%;
+  background: radial-gradient(ellipse at 36% 14%, #8bf9d77a, transparent 60%),
+    linear-gradient(165deg, #217768, #0b3934 55%, #071917);
+  box-shadow: inset 0 1px 1px #d7ffee80, inset 0 -2px 2px #001e17a6, 0 2px 3px #0007;
+  color: #d8fff4; text-shadow: 0 1px 1px #023229; font-size: 14px; line-height: 1;
 }
 @media (forced-colors: active) {
   .garage-skin-equipped, .garage-skin-equipped-mark { color: CanvasText; }
-  .garage-skin-equipped-mark { background: Canvas; border-color: CanvasText; }
+  .garage-skin-equipped-mark { background: Canvas; border-color: CanvasText; box-shadow: none; text-shadow: none; }
 }
 .garage-skin-action svg { width: 13px; height: 13px; margin-right: 3px; vertical-align: -2px; }
 /* Locked art sits back until the player previews it. */
