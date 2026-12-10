@@ -78,7 +78,7 @@ test('individual shop models use two merged color batches per LOD, distinct silh
       assert.ok(bounds.min.y >= -.001 && bounds.min.y <= .05, kind + ' grounded');
       assert.ok(bounds.min.x >= -4.2 && bounds.max.x <= 4.2 && bounds.min.z >= -2.9 && bounds.max.z <= 3.6, kind + ' fits original plot');
       assert.ok(bounds.max.y >= 5 && bounds.max.y <= 8.5, kind + ' realistic low-rise skyline');
-      assert.ok(triangles <= (medium ? 1000 : 2600), kind + ' triangle budget: ' + triangles);
+      assert.ok(triangles <= (medium ? 1300 : 3400), kind + ' triangle budget: ' + triangles);
       counts.push(triangles);
       if (!medium) signatures.add(bounds.getSize(new Vector3()).toArray().map(x => x.toFixed(2)).join(','));
     }

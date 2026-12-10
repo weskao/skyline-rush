@@ -142,3 +142,62 @@ test('traditional shop LODs retain the fruit stand, exterior book rack and upper
     assert.ok(canopy && canopy.x > 3.80, `${bakery.name}: upper stair cover at ${canopy?.toArray()}`);
   }
 });
+
+// --- bookshop, bakery reference pass ---
+const { frontHit, glowVertices, signExtent, topHeights } = await import('./fixtures/shop-glb-probe.mjs');
+const eachLod = (kind, check) => { for (const suffix of ['', '_lod1']) check(scene.getObjectByName('shop_detail_' + kind + suffix)); };
+
+test('bookshop: a level flat roof behind a parapet replaces the pitched roof', () => eachLod('bookshop', shop => {
+  const deck = topHeights(shop, [-2, -1, 0, 1, 2].flatMap(x => [-1.2, -.4, .4, 1.2].map(z => [x, z])));
+  const parapet = topHeights(shop, [-2.87, 2.87].flatMap(x => [-1, 0, 1].map(z => [x, z])));
+  const [low, high] = [Math.min(...deck), Math.max(...deck)];
+  assert.ok(deck.every(Number.isFinite) && high - low <= .05, `${shop.name}: roof deck spread ${low}..${high}`);
+  assert.ok(parapet.every(y => y > high + .1) && Math.max(...parapet) - low <= .4,
+    `${shop.name}: parapet ${parapet} over deck ${low}`);
+}));
+
+test('bookshop: 古本 fills the rusty corrugated awning', () => eachLod('bookshop', shop => {
+  const sign = signExtent(shop, { x0: -1.6, x1: 1.6, y0: 2.2, y1: 3.7, board: '8e4a37', ink: 'f2e3c4', depth: [2.3, 3.4] });
+  assert.ok(sign.ink >= .5 && sign.ink / sign.board >= .7, `${shop.name}: 古本 ${sign.ink} on ${sign.board}`);
+}));
+
+test('bookshop: a bulb hangs inside the door', () => eachLod('bookshop', shop => {
+  assert.ok(glowVertices(shop, [-.3, 1.95, 1.6], [.3, 2.3, 2.1]).length > 0, `${shop.name}: no bulb inside the door`);
+}));
+
+test('bakery: lit windows on four distinct storeys', () => eachLod('bakery', shop => {
+  const xs = Array.from({ length: 40 }, (_, i) => -1.9 + i * .1);
+  const glowAt = y => xs.some(x => frontHit(shop, x, y)?.glow);
+  for (const band of [[1, 2], [3.32, 3.82], [4.77, 5.27], [6.22, 6.72]]) {
+    const ys = Array.from({ length: 11 }, (_, i) => band[0] + i * (band[1] - band[0]) / 10);
+    assert.ok(ys.some(glowAt), `${shop.name}: no lit window in storey ${band}`);
+  }
+  for (const slab of [4.55, 6.0]) assert.ok(!glowAt(slab), `${shop.name}: windows run through the floor at ${slab}`);
+}));
+
+test('bakery: the front-left street corner is rounded', () => eachLod('bakery', shop => {
+  for (const y of [4.0, 5.4, 6.9]) {
+    const z = [.03, .15, .3, .45, .6, .75].map(d => frontHit(shop, -2.675 + d, y)?.point.z);
+    assert.ok(z.every(Number.isFinite) && z.every((v, i) => !i || v >= z[i - 1] - .005) &&
+      z[0] <= z.at(-1) - .25 && new Set(z.map(v => v.toFixed(2))).size >= 4, `${shop.name}: corner at ${y} is ${z}`);
+  }
+}));
+
+test('bakery: rooftop railing all round and an antenna, within 8.5 m', () => eachLod('bakery', shop => {
+  const bounds = new Box3().setFromObject(shop, true);
+  assert.ok(bounds.max.y <= 8.5 && bounds.max.y >= 8.35, `${shop.name}: top ${bounds.max.y}`);
+  const [roof] = topHeights(shop, [[0, 0]]);
+  const rails = topHeights(shop, [[0, 2.25], [0, -2.4], [-2.6, 0]]);
+  assert.ok(rails.every(y => y > roof + .5), `${shop.name}: railing ${rails} over roof ${roof}`);
+}));
+
+test('bakery: パン fills the red awning', () => eachLod('bakery', shop => {
+  const sign = signExtent(shop, { x0: -1.6, x1: 1.6, y0: 2.2, y1: 3.3, board: '79423b', ink: 'fbeedd', depth: [2.3, 3.4] });
+  assert.ok(sign.ink >= .5 && sign.ink / sign.board >= .7, `${shop.name}: パン ${sign.ink} on ${sign.board}`);
+}));
+
+test('bakery: a lantern lights each exterior stair landing', () => eachLod('bakery', shop => {
+  for (const [y, z] of [[[4, 4.75], [-2.6, -2.2]], [[6.9, 7.6], [1.74, 2.14]]]) {
+    assert.ok(glowVertices(shop, [2.75, y[0], z[0]], [3.0, y[1], z[1]]).length > 0, `${shop.name}: no lamp at landing ${y}`);
+  }
+}));

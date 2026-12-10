@@ -1,4 +1,4 @@
-"""Street-facing display and canopy details for three traditional Tokyo shops."""
+"""Street-facing display and canopy details for the greengrocer, bookshop and bakery."""
 
 WOOD = "75503a"
 STEEL = "4c5660"
@@ -77,16 +77,6 @@ def bookshop_front(piece, width, front, medium):
             piece.add([(u - book_width, y, bottom), (u + book_width, y, bottom),
                        (u + book_width + .03, y + .06, bottom + h), (u - book_width + .03, y + .06, bottom + h),
                        (u + book_width, y + .074, bottom)], [(0, 1, 2, 3), (1, 4, 2)], colors[(i + 2 * row) % 5], 1)
-    if medium:
-        return
-    for row in range(10):
-        z = 2.95 + row * .19
-        for side in (-1, 1):
-            x = -width / 2 + .18 + side * .10
-            y = -2.48 + .04 * (row % 3)
-            piece.add([(x - .11, y + .015, z), (x, y - .018, z - .10),
-                       (x + .12, y, z + .015), (x + .022, y + .03, z + .12)],
-                      [(0, 1, 2, 3)], "647659" if row % 3 == 1 else "4f6145")
 
 
 def bakery_display(piece, medium):
@@ -107,11 +97,8 @@ def bakery_display(piece, medium):
                    .068 if loaf else .098, ("d09348", "bd7138", "efad64")[(i + row) % 3], 1)
 
 
-def _awning_y(z):
-    return AWNING_FRONT + (z - AWNING_EDGE) * (AWNING_BACK - AWNING_FRONT) / (AWNING_TOP - AWNING_EDGE)
-
-
-def traditional_awning(piece, kind, width, color, medium, letter):
+def traditional_awning(piece, width, color, medium, letter):
+    """The greengrocer's striped canopy with its scalloped edge and the 八百屋 board above it."""
     top = AWNING_TOP
     front, back = AWNING_FRONT, AWNING_BACK
     edge = AWNING_EDGE
@@ -120,42 +107,19 @@ def traditional_awning(piece, kind, width, color, medium, letter):
                   left, right, color, axis="x")
     for x in (left + .19, right - .19):
         piece.beam((x, front + .10, edge - .065), (x, back + .035, edge - .22), .066, STEEL)
-    if kind == "greengrocer":
-        count = 6 if medium else 10
-        step = width / count
-        for i in range(count):
-            x = left + (i + .5) * step
-            lower = [(x + step * u, front, edge + v) for u, v in
-                     ((-.5, -.103), (-.28, -.167), (0, -.192), (.28, -.167), (.5, -.103))]
-            inner = [(u, y, z + .026) for u, y, z in lower]
-            edge_strip = [(j, j + 1, j + 6, j + 5) for j in range(4)]
-            piece.add(lower + inner, edge_strip, "af9461")
-            piece.add(inner + [(inner[-1][0], front, edge - .073), (inner[0][0], front, edge - .073)],
-                      [tuple(range(7))], "52796d")
-        piece.box((0, -2.95, 3.36), (width * .60, .16, .50), "bd915e")
-        letter("八百屋", 0, -3.049, 3.36, width * .43, .36, "463022", 0)
-        return
-
-    bookshop = kind == "bookshop"
-    ribs = 8 if medium and bookshop else 0 if medium else 16
-    for i in range(ribs):
-        x = left + (i + .5) * width / ribs
-        rib = [(front + .014, edge + .004), (back - .014, top - .012),
-               (back - .014, top + .032), (front + .014, edge + .038)]
-        steel = ("76767b", "95634e", "505b65", "795042")[i % 4]
-        piece.extrude(rib, x - .018, x + .018, steel if bookshop else "966457", axis="x", caps=False)
-
-    # Lettering follows a fascia plate set ahead of the ribs.
-    z0, z1 = edge + .027, top - .069
-    half = width * (.33 if bookshop else .29)
-    y0, y1 = _awning_y(z0) - .061, _awning_y(z1) - .061
-    piece.add([(-half, y0, z0), (half, y0, z0), (half, y1, z1), (-half, y1, z1)],
-              [(0, 1, 2, 3)], "805448" if bookshop else "955b50")
-    start = len(piece.vertices)
-    letter("古本" if bookshop else "パン", 0, 0, (z0 + z1) / 2, width * .40, .275, "f0cda1", 1)
-    for i in range(start, len(piece.vertices)):
-        x, _, z = piece.vertices[i]
-        piece.vertices[i] = (x, _awning_y(z) - .093, z)
+    count = 6 if medium else 10
+    step = width / count
+    for i in range(count):
+        x = left + (i + .5) * step
+        lower = [(x + step * u, front, edge + v) for u, v in
+                 ((-.5, -.103), (-.28, -.167), (0, -.192), (.28, -.167), (.5, -.103))]
+        inner = [(u, y, z + .026) for u, y, z in lower]
+        edge_strip = [(j, j + 1, j + 6, j + 5) for j in range(4)]
+        piece.add(lower + inner, edge_strip, "af9461")
+        piece.add(inner + [(inner[-1][0], front, edge - .073), (inner[0][0], front, edge - .073)],
+                  [tuple(range(7))], "52796d")
+    piece.box((0, -2.95, 3.36), (width * .60, .16, .50), "bd915e")
+    letter("八百屋", 0, -3.049, 3.36, width * .43, .36, "463022", 0)
 
 
 def bakery_landings(piece, edge, h, medium):
@@ -164,7 +128,7 @@ def bakery_landings(piece, edge, h, medium):
         piece.box((x, y, z), (1.30, .76, .14), STEEL)
         piece.box((edge + 1.19, y, (landing + z - .070) / 2), (.061, .062, z - landing - .070), "59636d")
         piece.box((x, y, z - .074), (.23, .26, .027), "efb973", 1)
-    for z in ((3.57,) if medium else (3.57, 5.84, h + .101)):
+    for z in ((4.55,) if medium else (4.55, 6.0, h + .17)):  # two balconies and the roof
         x, y = -1.11, -.64 if z > h else -2.66
         piece.box((x, y, z + .088), (.79, .26, .176), "887463")
         for i in range(2 if medium else 3):
