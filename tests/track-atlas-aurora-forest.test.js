@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Matrix4, Scene, Vector3 } from 'three';
+import { Matrix4, Raycaster, Scene, Vector3 } from 'three';
 import { createClassicTrackScenery } from '../src/classic-track-scenery.ts';
 import { classicRoadRoute } from '../src/classic-road-routes.ts';
 import { auroraForestBand } from '../src/aurora-forest-bands.ts';
+import { createAuroraEscarpment } from '../src/aurora-escarpment.ts';
 
 test('Aurora firs retain their authored world station and shape after ring recycling and quality changes',()=>{
   const route=classicRoadRoute('aurora'), a=createClassicTrackScenery(new Scene()), b=createClassicTrackScenery(new Scene());
@@ -109,4 +110,46 @@ test('finite Aurora has irregular, darker fir crowns without increasing instance
     kit.update('aurora',route,1190,'medium',false);
     assert.deepEqual([snapshot(body),snapshot(snow)],previous,'Endless keeps its original asset');
   }finally{kit.dispose();}
+});
+
+test('the S-bend companions root on the snow shelf without adding any forest or curb draws',()=>{
+  const route=classicRoadRoute('aurora'), terrainScene=new Scene(), slope=createAuroraEscarpment(terrainScene);
+  const kit=createClassicTrackScenery(new Scene()), m=new Matrix4(), ray=new Raycaster();
+  const anchors=[[2064,36],[2202,-33],[2364,-33],[2484,39],[2544,33],[2730,-39],[2844,42],[2970,-36]];
+  const layers=kit.groups.aurora.children;
+  const counts=()=>layers.map(mesh=>mesh.count);
+  const record=(slot)=>layers.slice(0,3).map(mesh=>{mesh.getMatrixAt(slot,m);return [...m.elements]});
+  try{
+    kit.update('aurora',route,2100,'high',true);
+    assert.deepEqual(counts(),[32,32,32,24],'eight linked trees only extend the three existing forest batches');
+    const matrices=anchors.map(([station,lane],i)=>{
+      const [canopy,trunk,snow]=record(24+i);
+      assert.deepEqual(canopy,snow,'snow sits on the corresponding needles');
+      const [x,z]=route.point(station,lane), [ox,oz]=route.point(station);
+      const radius=Math.hypot(canopy[0],canopy[2]);
+      assert.ok(Math.abs(lane)-radius>23,'crowns cannot overhang road-side arrow signs');
+      assert.ok(Math.hypot(trunk[12]-x,trunk[14]-z)<.002);
+      slope.update(route,station,'high');terrainScene.updateMatrixWorld(true);
+      const surface=terrainScene.getObjectByName('Aurora snow-layered escarpment');
+      const root=trunk[13]-trunk[5]/2, embedded=[];
+      for(const [dx,dz] of [[0,0],[-.46,0],[.46,0],[0,-.46],[0,.46]]){
+        ray.set(new Vector3(x-ox+dx,65,z-oz+dz),new Vector3(0,-1,0));
+        const hit=ray.intersectObject(surface,false).at(0);
+        assert.ok(hit,'the whole root rests on authored terrain, not on the camera-local backdrop');
+        embedded.push(route.elevation(station)+hit.point.y-root);
+      }
+      assert.ok(Math.min(...embedded)>.12&&Math.min(...embedded)<.17&&Math.max(...embedded)<1.46,
+        'the downhill edge of the root stays seated on the actual slope: '+station);
+      return [canopy,trunk,snow];
+    });
+    kit.update('aurora',route,2100,'medium',true);
+    assert.deepEqual(counts(),[20,20,20,16]);
+    assert.deepEqual([0,2,4,6].map((_,i)=>record(16+i)),[0,2,4,6].map(i=>matrices[i]));
+    kit.update('aurora',route,2100,'low',true);
+    assert.deepEqual(counts(),[8,8,8,8]);
+    kit.update('aurora',route,2100,'high',false);
+    assert.deepEqual(counts(),[24,24,24,24]);
+    kit.update('aurora',route,4150,'high',true);
+    assert.deepEqual(counts(),[24,24,24,24]);
+  }finally{slope.dispose();kit.dispose();}
 });

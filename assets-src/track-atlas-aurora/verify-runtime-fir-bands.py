@@ -6,13 +6,12 @@ import bpy
 from mathutils import Matrix, Vector
 
 source = run_path(str(Path(__file__).with_name("build-runtime-fir-bands.py")))["extract"]()
-forest = {o.name: o for o in bpy.context.scene.objects
-          if o.get("source_file") == "aurora-runtime-fir-bands.blend"}
-assert len(forest) == 201 and len({o.data for o in forest.values()}) == 3
+forest = {o.name: o for o in bpy.context.scene.objects if "forest_station_m" in o}
+assert len(forest) == 225 and len({o.data for o in forest.values()}) == 3
 basis = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 inverse = basis.inverted()
 for layer in source:
-    assert len(layer["poses"]) == 67
+    assert len(layer["poses"]) == 75
     meshes = set()
     for pose in layer["poses"]:
         m = pose["station"]
@@ -30,4 +29,4 @@ for layer in source:
         assert (vertex.co - Vector((x, -z, y))).length < .00001
     assert all(tuple(poly.vertices) == tuple(indices[3*i:3*i+3]) for i, poly in enumerate(mesh.polygons))
     assert max(abs(a - b) for a, b in zip(mesh.materials[0].diffuse_color[:3], layer["color"])) < .00001
-print("Verified 201 native fir parts, their shared meshes and placements against the game.")
+print("Verified 225 native fir parts, their shared meshes and placements against the game.")

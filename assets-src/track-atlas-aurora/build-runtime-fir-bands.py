@@ -11,6 +11,7 @@ source = """
 import {Matrix4,Scene} from 'three';
 import {createClassicTrackScenery} from './src/classic-track-scenery.ts';
 import {classicRoadRoute} from './src/classic-road-routes.ts';
+import {auroraFirCompanions} from './src/aurora-forest-bands.ts';
 const kit=createClassicTrackScenery(new Scene()), route=classicRoadRoute('aurora');
 kit.update('aurora',route,121,'high',true);
 const batches=kit.groups.aurora.children.slice(0,3), matrix=new Matrix4();
@@ -27,6 +28,15 @@ for(let from=0;from<4000;from+=24*60){
       mesh.getMatrixAt(i,matrix);
       parts[layer].poses.push({station:from+i*60,transform:[...matrix.elements]});
     }
+  }
+}
+// At 2.100 km the complete High companion window is present.
+kit.update('aurora',route,2100,'high',true);
+const companionStems=auroraFirCompanions(1980,3360,'high');
+for(const [i,{station}] of companionStems.entries()){
+  for(const [layer,mesh] of batches.entries()){
+    mesh.getMatrixAt(24+i,matrix);
+    parts[layer].poses.push({station,transform:[...matrix.elements]});
   }
 }
 kit.dispose();
@@ -70,7 +80,7 @@ def main():
     scene["runtime_source"] = "src/aurora-forest-bands.ts + src/aurora-fir-profile.ts"
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(here / "aurora-runtime-fir-bands.blend"), compress=True)
-    print("201 linked fir parts; 67 fixed stations and three editable meshes")
+    print(f"{sum(len(layer['poses']) for layer in parts)} linked fir parts; {len(parts[0]['poses'])} fixed stations and three editable meshes")
 
 
 if __name__ == "__main__":

@@ -21,3 +21,17 @@ export function auroraForestBand(distance: number, finite = true) {
     trunkWidth: .95 + height * .047,
   };
 }
+
+// Positions checked against five downward samples of the existing opaque snow shelf.
+const GROVE_FOOTINGS = [
+  [2064,36,4.145,14], [2202,-33,.947,17], [2364,-33,1.987,18], [2484,39,1.985,13],
+  [2544,33,.621,16], [2730,-39,.741,20], [2844,42,3.138,16], [2970,-36,1.071,19],
+] as const;
+export const AURORA_FIR_COMPANIONS = GROVE_FOOTINGS.map(([station,lane,foot,height]) => ({
+  station,lane,seat:foot+.96,height,radius:height*.21,trunkHeight:Math.max(4.4,height*.26),trunkWidth:.95+height*.047,
+}));
+export type AuroraFirCompanion = typeof AURORA_FIR_COMPANIONS[number];
+export function auroraFirCompanions(first:number, last:number, quality:'low'|'medium'|'high') {
+  return quality==='low'||first<1860 ? [] : AURORA_FIR_COMPANIONS.filter(({station},i)=>
+    station>=first&&station<=last&&(quality==='high'||i%2===0));
+}

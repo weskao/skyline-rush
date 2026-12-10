@@ -1,6 +1,6 @@
 import { createAuroraLakeRail } from './aurora-lake-rail.ts';
 import { spruceGeometry, setAuroraFirProfile } from './aurora-fir-profile.ts';
-import { auroraForestBand } from './aurora-forest-bands.ts';
+import { auroraForestBand, auroraFirCompanions, AURORA_FIR_COMPANIONS, type AuroraFirCompanion } from './aurora-forest-bands.ts';
 import { applyCanyonRockPatina, canyonRockDetail } from './canyon-rock-patina.ts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -37,6 +37,7 @@ interface Kit {
   previousQuality: VfxQuality | null;
   previousFirst: number | null;
   previousFinite?: boolean;
+  companions?: number;
 }
 const THEMES: Record<Theme, { body: string; trim: string; accent: string; detail: string; name: string }> = {
   neon: { body: '#33475b', trim: '#6aa6c6', accent: '#80e9ff', detail: '#c98a5e', name: 'billboards' },
@@ -215,9 +216,10 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       accent.emissive.set('#4eb3dc');
       accent.emissiveIntensity = .4;
     }
-    const meshes = [new THREE.InstancedMesh(bodyGeometry, material(color.body, bodyGeometry), TOTAL),
-      new THREE.InstancedMesh(trimGeometry, material(color.trim, trimGeometry), TOTAL),
-      new THREE.InstancedMesh(accentGeometry, accent, TOTAL),
+    const trees = TOTAL + (id==='aurora' ? AURORA_FIR_COMPANIONS.length : 0);
+    const meshes = [new THREE.InstancedMesh(bodyGeometry, material(color.body, bodyGeometry), trees),
+      new THREE.InstancedMesh(trimGeometry, material(color.trim, trimGeometry), trees),
+      new THREE.InstancedMesh(accentGeometry, accent, trees),
       // Fourth layer: human-scale roadside props (billboards, guardrail ends, marked snowbanks).
       new THREE.InstancedMesh(detailGeometry, material(color.detail, detailGeometry), TOTAL)] as [Mesh, Mesh, Mesh, Mesh];
     if (id === 'canyon') for (const rock of meshes.slice(0,3)) applyCanyonRockPatina(rock.material, sandstone);
@@ -231,11 +233,11 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
     kits[id] = { group, meshes, slots: Array(TOTAL).fill(NaN), previousQuality: null, previousFirst: null };
   }
   const lakeRail=createAuroraLakeRail(scene);
-  const place = (id: Theme, route: ClassicRoad, index: number, distance: number, finite: boolean): void => {
+  const place = (id: Theme, route: ClassicRoad, index: number, distance: number, finite: boolean, companion?: AuroraFirCompanion): void => {
     const side = index % 2 ? 1 : -1, lane = side * (49 + (index * 11 % 33));
     const [x,z] = route.point(distance, lane);
     const [body, trim, accent, detail] = kits[id].meshes;
-    const heightOffset = route.elevation?.(distance) ?? 0;
+    const heightOffset = (route.elevation?.(distance) ?? 0) + (companion?.seat ?? 0);
     const placeMesh: typeof compose = (mesh, slot, x, y, z, width, height, depth) =>
       compose(mesh, slot, x, y + heightOffset, z, width, height, depth);
     // A lap turns through every bearing, so its props turn with the road. Open roads keep them square to the start.
@@ -268,7 +270,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
           (az + bz) / 2 + curbUp.z, 1, 1, hairpin ? 1 : .76);
         rotation.setFromAxisAngle(UP, savedYaw);
       }
-    } else {
+    } else if (!companion) {
       const start = AURORA_CURB_ROWS.get(distance) ?? distance;
       const end = AURORA_CURB_ROWS.get(distance + CLASSIC_ROAD_STEP) ?? distance + CLASSIC_ROAD_STEP;
       if (!route.elevation || start < 0 || end > AURORA_CURB_END
@@ -309,7 +311,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       placeMesh(accent, index, rx, height * .34 + floor, rz, width * .75, height * .68, depth * (29/35));
     } else {
       const authored=finite && Boolean(route.elevation);
-      const forest=auroraForestBand(distance, authored);
+      const forest=companion ?? auroraForestBand(distance, authored);
       if(authored) rotation.setFromAxisAngle(UP,-route.heading(distance)+Math.round(distance/STEP)*2.399963);
       const [tx,tz]=forest ? route.point(distance,forest.lane) : [x,z];
       const height=forest?.height ?? 18 + index % 5 * 3.2;
@@ -347,8 +349,13 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       kit.route = route;
       kit.previousFirst = first;
       kit.previousFinite = finite;
-      for (const mesh of kit.meshes) {
-        mesh.count = active;
+      if (id==='aurora'&&moved) {
+        const trees=finite&&route.elevation ? auroraFirCompanions(first,first+(active-1)*STEP,quality) : [];
+        trees.forEach((tree,i)=>place(id,route,active+i,tree.station,finite,tree));
+        kit.companions=trees.length;
+      }
+      for (const [layer,mesh] of kit.meshes.entries()) {
+        mesh.count = active + (layer<3 ? kit.companions ?? 0 : 0);
         if (moved) mesh.instanceMatrix.needsUpdate = true;
       }
       kit.previousQuality = quality;
