@@ -699,6 +699,17 @@ test('passing through each pickup tier adds its nitro amount once; a pickup in a
   assert.equal(race.player.fuel, 50 + GLIDE_FUEL_REGEN / 60); // overcharge tops up only: just the glide regen
 });
 
+test('a released Nitro tap is consumed only once across simulation catch-up steps', () => {
+  const race = racing();
+  race.player.nitro = 2;
+  const input = { throttle: true, nitroTap: true };
+  stepRace(race, input, 1 / 60);
+  stepRace(race, input, 1 / 60);
+  assert.equal(input.nitroTap, false);
+  assert.equal(race.player.nitro, 1);
+  assert.equal(race.player.nitroUses, 1);
+});
+
 test('under one full charge NITRO cannot fire', () => {
   const race = racing();
   Object.assign(race.player, { speed: 60, nitro: 0.99 });

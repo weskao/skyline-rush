@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { setupAssistUI, applyRaceAssist } from '../src/assist-ui.ts';
+import { setupAssistUI } from '../src/assist-ui.ts';
+import { prepareTutorialInput } from '../src/interactive-tutorial.ts';
 
 const fakeButton = () => {
   const attrs = {}, listeners = [];
@@ -46,7 +47,9 @@ test('AUTO starts on, remembers only a player toggle, and ignores clicks while l
 test('race AUTO preserves manual throttle and braking while forwarding the lane assist toggle', () => {
   for (const [on, brake, throttle, expected] of [[true, false, false, true], [true, true, false, false], [false, false, true, true], [false, false, false, false]]) {
     const input = { brake, throttle };
-    applyRaceAssist(input, on);
-    assert.deepEqual(input, { brake, throttle: expected, laneAssist: on });
+    prepareTutorialInput(input, on, true);
+    assert.equal(input.throttle, expected);
+    assert.equal(input.laneAssist, on);
+    assert.equal(prepareTutorialInput({ brake, throttle }, on).laneAssist, undefined, 'a lesson gets no lane assist');
   }
 });

@@ -9,7 +9,7 @@ export const NEON_RING_LINES: readonly (readonly RingSpot[])[] = [
   // Rail underpass (tunnel 690-910): earn. The roof forbids FLY, so the inside line refills it; NITRO at the exit.
   [[720, 2.5, LOW, 'charge'], [780, 7.5, LOW, 'charge'], [840, 7.5, LOW, 'charge'], [900, 2.5, LOW, 'charge'], [940, -2.5, ROAD, 'nitro']],
   // Night market: kerb, centre, kerb. Each swing crosses two traffic lanes; NITRO waits at the kerbs. The swings go
-  // with the S-bends (left-hander to 1454, then a right-hander): a fast car runs wide at up to 2.8 m/s, and steering
+  // with the S-bends (left-hander to 1454, then a right-hander): a released car runs wide, and steering
   // against that at NITRO speed cannot make the next ring. 70 m apart: 60 m is too short to reverse the steering.
   [[1294, -7.5, ROAD, 'nitro'], [1364, 0, ROAD, 'charge'], [1434, 7.5, ROAD, 'nitro'], [1504, 0, ROAD, 'charge'], [1574, -7.5, ROAD, 'nitro']],
   // Expressway: spend. A NITRO ring pays 1.25 s, 147 m at NITRO speed; one every 125 m keeps the burn lit. The burn

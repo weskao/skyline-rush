@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import * as THREE from 'three';
+import { createSkyfallWorld } from '../src/courses/skyfall-world.ts';
+import { SKYFALL_COURSE, getSkyfallEdgeLength, sampleSkyfallRoad } from '../src/courses/skyfall-archipelago.ts';
+
+test('three Skyfall cascades start in one batched rock lip and keep main and air lanes open',()=>{
+  const world=createSkyfallWorld(new THREE.Scene(),'medium');
+  try{
+    world.group.updateMatrixWorld(true);
+    const mouth=world.group.getObjectByName('Skyfall waterfall rock lips');
+    assert.ok(mouth?.isInstancedMesh && mouth.count===3,'anchor each visible waterfall in one opaque rock batch');
+    const falls=world.group.children.filter(o=>o.name==='Skyfall hanging waterfall');
+    assert.equal(falls.length,3,'layering does not add transparent passes');
+    assert.equal(new Set(falls.map(o=>o.material)).size,1);
+    const geometryBelow = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0,-1,0),0,7);
+    const node=new THREE.Vector3(), routes=SKYFALL_COURSE.edges.flatMap(({id})=>{
+      const steps=Math.ceil(getSkyfallEdgeLength(id)/25);
+      return Array.from({length:steps+1},(_,i)=>sampleSkyfallRoad(id,getSkyfallEdgeLength(id)*i/steps));
+    });
+    const verifyEnvelope = bounds => {
+      for(const {point,width} of routes){
+        node.set(point.x,bounds.min.y,point.z);
+        assert.ok(bounds.distanceToPoint(node)>width/2+12,
+          'whole water or rock footprint must stay away from the sampled driving envelope');
+      }
+    };
+    for(const fall of falls){
+      const mesh=fall.geometry;
+      const verts=mesh.getAttribute('position');
+      assert.ok(verts.count>=30&&verts.count<=80,'tiered water, with a bounded vertex budget');
+      assert.ok(mesh.getAttribute('uv')?.count===verts.count);
+      mesh.computeBoundingBox();
+      assert.ok(mesh.boundingBox.min.y < -140 && mesh.boundingBox.max.y===0);
+      assert.ok(mesh.boundingBox.min.z < -10,'fall fans away from the rock as gravity takes hold');
+      verifyEnvelope(mesh.boundingBox.clone().applyMatrix4(fall.matrixWorld));
+      geometryBelow.ray.origin.copy(fall.position).add(new THREE.Vector3(0,5,0));
+      assert.ok(geometryBelow.intersectObject(mouth,false).length>0,'water mouth hovers above empty sky');
+      for(let i=0;i<verts.count;i++){
+        node.fromBufferAttribute(verts,i).applyMatrix4(fall.matrixWorld);
+        for(const {point,width} of routes)assert.ok(Math.hypot(node.x-point.x,node.z-point.z)>width/2+20);
+      }
+    }
+    const matrix=new THREE.Matrix4(), rockPosition=mouth.geometry.getAttribute('position');
+    mouth.geometry.computeBoundingBox();
+    for(let instance=0;instance<mouth.count;instance++){
+      mouth.getMatrixAt(instance,matrix);
+      verifyEnvelope(mouth.geometry.boundingBox.clone().applyMatrix4(matrix).applyMatrix4(mouth.matrixWorld));
+      for(let i=0;i<rockPosition.count;i++){
+        node.fromBufferAttribute(rockPosition,i).applyMatrix4(matrix).applyMatrix4(mouth.matrixWorld);
+        for(const {point,width} of routes)assert.ok(Math.hypot(node.x-point.x,node.z-point.z)>width/2+20);
+      }
+    }
+    world.update(9,false);
+    assert.equal(falls[0].material.uniforms.flowTime.value,9);
+    world.update(9,true);
+    assert.equal(falls[0].material.uniforms.flowTime.value,0);
+  } finally {world.dispose();}
+});
+
+test('Skyfall releases both streamed island and static waterfall-rock instance buffers once',()=>{
+  const world=createSkyfallWorld(new THREE.Scene(),'low');
+  let rockReleased=0,terraceReleased=0;
+  const bank=world.group.getObjectByName('Skyfall waterfall rock lips');
+  bank.addEventListener('dispose',()=>rockReleased++);
+  const terrace=world.group.getObjectByName('Skyfall playable island terraces');
+  terrace.addEventListener('dispose',()=>terraceReleased++);
+  world.setFocus([{edgeId:'descent',localS:1400}]);
+  assert.equal(terraceReleased,1);
+  assert.equal(rockReleased,0);
+  world.dispose();world.dispose();
+  assert.equal(rockReleased,1);
+  assert.equal(terraceReleased,1);
+});

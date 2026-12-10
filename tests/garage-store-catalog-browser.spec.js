@@ -47,16 +47,21 @@ test('Store supports zh-TW and prevents keyboard or mouse purchases', async ({ p
   await expect(catalog.getByRole('button', { name: /購買|付款|領取/ })).toHaveCount(0);
 });
 
-test('Store falls back to original source artwork when independent PNG is unavailable', async ({ page }) => {
-  await page.route('**/store-tag@3x.png', route => route.abort());
+test('Store keeps labeled artwork and the disabled action when its WebP is unavailable', async ({ page }) => {
+  await page.route('**/store-tag@3x.webp', route => route.abort());
   await page.goto('/');
   await page.locator('#garage-button').click();
   await openGarageSection(page, 'store');
   const catalog = page.locator('#garage-art-source-garage-store-readiness');
   await catalog.locator('summary').click();
-  const img = catalog.locator('[data-wave3-asset="store-tag"] img');
-  await expect(img).toHaveAttribute('src', /store-tag@3x\.webp$/);
-  await expect(img).toHaveJSProperty('naturalWidth', 216);
+  const card = catalog.locator('[data-wave3-asset="store-tag"]');
+  await card.scrollIntoViewIfNeeded();
+  const fallback = card.getByRole('img', { name: 'Label icon' });
+  await expect(fallback).toBeInViewport();
+  await expect(fallback).toHaveClass(/artwork-fallback/);
+  await expect(card.locator('img')).toHaveCount(0);
+  await card.click();
+  await expect(catalog.locator('[data-wave3-selected="store-tag"]')).toBeVisible();
   await expect(catalog.locator('[data-store-purchase-disabled]')).toBeDisabled();
 });
 
@@ -71,7 +76,9 @@ test('Store motion is disabled when the OS requests reduced motion', async ({ pa
   expect(transition).toBe('0s');
 });
 
-test('all six standalone Store PNGs preserve the restored WebP source pixels exactly', async ({ page }) => {
+test('all six Store illustrations decode at native 3× WebP size with real alpha', async ({ page }) => {
+  // Isolate the static source; three tiles can otherwise swap to animated GIFs.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await page.locator('#garage-button').click();
   await openGarageSection(page, 'store');
@@ -80,27 +87,27 @@ test('all six standalone Store PNGs preserve the restored WebP source pixels exa
   const ids = ['store-cart','store-box','store-bundle','store-tag','store-star','store-collection'];
   for (const id of ids) {
     const picture = catalog.locator(`[data-wave3-asset="${id}"] img`);
-    const metrics = await picture.evaluate(async img => {
-      await img.decode();
-      const original = new Image();
-      original.src = img.src.replace(/\.png$/, '.webp');
-      await original.decode();
-      const source = document.createElement('canvas');
-      const target = document.createElement('canvas');
-      source.width = target.width = 216;
-      source.height = target.height = 216;
-      const lhs = source.getContext('2d');
-      const rhs = target.getContext('2d');
-      lhs.drawImage(original, 0, 0);
-      rhs.drawImage(img, 0, 0);
-      const a = lhs.getImageData(0, 0, 216, 216).data;
-      const b = rhs.getImageData(0, 0, 216, 216).data;
-      let mismatches = 0;
-      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) mismatches++;
-      return { mismatches, size: [img.naturalWidth, img.naturalHeight] };
+    await picture.scrollIntoViewIfNeeded();
+    await expect(picture).toBeInViewport();
+    await expect(picture).toHaveAttribute('src', new RegExp(`/${id}@3x\\.webp$`));
+    await expect(picture).toHaveJSProperty('naturalWidth', 216);
+    await expect(picture).toHaveJSProperty('naturalHeight', 216);
+    const alpha = await picture.evaluate(img => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let transparent = 0, opaque = 0;
+      for (let i = 3; i < pixels.length; i += 4) {
+        transparent += pixels[i] === 0 ? 1 : 0;
+        opaque += pixels[i] === 255 ? 1 : 0;
+      }
+      return { transparent, opaque };
     });
-    expect(metrics.size, id).toEqual([216, 216]);
-    expect(metrics.mismatches, id + ': avoid altered/composited PNG or truncated icon').toBe(0);
+    expect(alpha.transparent, id + ': transparent cutout background').toBeGreaterThan(0);
+    expect(alpha.opaque, id + ': opaque illustration pixels').toBeGreaterThan(0);
   }
 });
 

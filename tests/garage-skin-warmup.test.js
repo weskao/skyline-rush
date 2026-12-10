@@ -4,8 +4,11 @@ import { readFileSync } from 'node:fs';
 
 test('garage scene compiles its shared cosmetic materials before the first visible Studio frame', () => {
   const source = readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
-  assert.match(source, /warmupShaders\(renderer, garageStage\.scene, camera, composer\.readBuffer\)/);
-  assert.match(source, /garageWarmupPending/);
+  const warmup = source.indexOf('warmupShaders(renderer, stage.scene, camera, composer.readBuffer)');
+  const start = source.indexOf('const stage = garageStage, drawStudio');
+  const visibleDraw = source.indexOf('return drawFrame(', start);
+  assert.ok(start >= 0 && start < warmup && warmup < visibleDraw, 'compile the shared Studio renderer before its frame is submitted');
+  assert.match(source.slice(start, warmup), /if \(garageWarmupPending && !opening\) \{ garageWarmupPending = false;/);
 });
 
 test('cosmetic selection cannot rebuild GPU resources or alter race simulation data', () => {

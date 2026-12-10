@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CollectibleIcon from './CollectibleIcon.vue';
+import PanelNavButton from './PanelNavButton.vue';
 import { computed, inject, nextTick, ref } from 'vue';
 import Wave3DemoStore from './Wave3DemoStore.vue';
 import Wave3DemoCollection from './Wave3DemoCollection.vue';
@@ -65,13 +66,13 @@ const returnToRace = () => document.querySelector<HTMLButtonElement>('#garage-cl
       <p v-if="resetFailed" role="status">{{ locale === 'zh-TW' ? '無法重設試玩進度，請再試一次。' : 'Could not reset demo progress. Try again.' }}</p>
     </template>
     <template v-else>
-      <button v-if="!embedded || page === 'collection'" type="button" class="wave3-demo-back" @click="navigate('home')"><CollectibleIcon name="left" />{{ backLabel }}</button>
+      <PanelNavButton v-if="!embedded || page === 'collection'" kind="back" :label="backLabel" class="wave3-demo-back" @click="navigate('home')"><template #text>{{ backLabel }}</template></PanelNavButton>
       <Wave3DemoStore v-if="page === 'store'" :port="wave3DemoExperience" :locale="locale" :active="active"
         :embedded="embedded"
         :trial-access="garageSkinEntry" :skin-revision="garageSkinState.revision"
         @preview="selectGarageSkin" @open-collection="openCollection">
         <template v-if="embedded" #navigation>
-          <button type="button" class="wave3-store-back" @click="navigate('home')"><CollectibleIcon name="left" />{{ backLabel }}</button>
+          <PanelNavButton kind="back" :label="backLabel" class="wave3-store-back" @click="navigate('home')"><template #text>{{ backLabel }}</template></PanelNavButton>
         </template>
       </Wave3DemoStore>
       <Wave3DemoCollection v-else :port="wave3DemoExperience" :locale="locale" :initial-item-id="collectionItem"
@@ -87,16 +88,14 @@ const returnToRace = () => document.querySelector<HTMLButtonElement>('#garage-cl
 .wave3-embedded-store { margin-block: 4px; padding: 0; border: 0; background: none; }
 .wave3-demo-entry p { margin: 0 0 8px; font-size: 12px; line-height: 1.5; }
 .wave3-demo-entry-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.wave3-demo-entry button { min-height: 44px; color: #dff5ff; background: #17405d; border: 1px solid #538baa; border-radius: 8px; padding: 9px 10px; cursor: pointer; }
-.wave3-demo-entry .wave3-store-back { background: #17243a; border-color: #546587;
-  font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1.2; }
+.wave3-demo-entry button:not(.panel-nav-button) { min-height: 44px; color: #dff5ff; background: #17405d; border: 1px solid #538baa; border-radius: 8px; padding: 9px 10px; cursor: pointer; }
 .wave3-demo-back { margin-bottom: 10px; }
-.wave3-demo-entry button:focus-visible { outline: 3px solid #89f5ff; outline-offset: 2px; }
+.wave3-demo-entry button:not(.panel-nav-button):focus-visible { outline: 2px solid #89f5ff; outline-offset: -3px; }
 /* The icon widened the one-line back button until the Store title wrapped and the offers dropped below a 320 px fold;
    capped, the label wraps instead and the title keeps its pre-icon height. */
 @media (max-width: 360px) and (orientation: portrait) {
   .wave3-store-back { max-width: 130px; }
-  .wave3-store-back :deep(.collectible-icon) { inline-size: 16px; block-size: 16px; flex-basis: 16px; }
+  .wave3-store-back :deep(.panel-nav-button__back) { inline-size: 16px; block-size: 16px; line-height: 1; }
 }
 </style>
 <style src="./wave3-demo-results.css"></style>

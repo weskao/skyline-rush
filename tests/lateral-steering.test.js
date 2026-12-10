@@ -4,6 +4,7 @@ import { createRace, startRace, stepRace, requestRaceReset, RACE_TRACKS, ROAD_LI
 import { DRIFT_LATERAL } from '../src/drive-rules.ts';
 import { COURSE_TRACKS, isModeTrack } from '../src/race-tracks.ts';
 import { CIRCUIT_ID } from '../src/circuit-track.ts';
+import { laneInput, steerToward } from '../scripts/pickup-economy.mjs';
 
 // The shared road-relative steering contract remains in force. The owner's 2026-11-30 flat-road
 // v0.33.0 restoration is exercised separately: Coast/Neon corner load and flat-road AUTO assistance.
@@ -50,11 +51,10 @@ function drive(id, input, { lane = 2.5, hz = 60 } = {}) {
   return run;
 }
 
-/** A driver holding `lane` by its x error, as v0.33.0's test bot did: no bend to steer against. */
-const keeper = (lane, nitro) => car => {
+/** A driver holding `lane` as a player would: it steers into each bend and drifts one tighter than 70% of grip. */
+const racer = (lane, nitro) => (car, race) => {
   if (nitro) car.nitroTime = 2;
-  const dx = lane - car.x;
-  return { throttle: true, steer: Math.abs(dx) < .2 ? 0 : Math.max(-1, Math.min(1, dx * .6)) };
+  return { throttle: true, ...laneInput(race, car, lane) };
 };
 
 // Non-flat roads retain the no-self-steering model, with full start-to-finish coverage.
@@ -73,21 +73,6 @@ test('a released car keeps its x through every bend on every non-flat track, AUT
     }
     assert.ok(race.phase !== 'racing', `${id}: did not finish`);
     assert.ok(checked > 1000, `${id}: only ${checked} steps checked`);
-  }
-});
-
-// Stormline's street corner turns the road 115 degrees within 4 m; Dune's S-bends are a graph course edge.
-test('an authored kink and a graph course edge never move a released car', () => {
-  const kink = placed('stormline-megacity', 11370, 0);
-  while (kink.car.distance < 11400) kink.step(HANDS_OFF);
-  assert.equal(kink.car.x, 0, 'Stormline kink');
-  const race = racing('dune-tempest'), car = race.player;
-  assert.ok(race.course, 'a graph course');
-  car.x = -3;
-  for (let i = 0; i < 60 * 60 && race.phase === 'racing'; i++) {
-    const x = car.x, contacts = car.collisions + car.falls;
-    stepRace(race, HANDS_OFF, 1 / 60);
-    if (!car.recovery && car.collisions + car.falls === contacts) assert.equal(car.x, x, `Dune ${car.distance.toFixed(1)} m`);
   }
 });
 
@@ -149,15 +134,6 @@ test('counter-steer reverses the car at once, and a lane change ends when the dr
   assert.equal(car.x, x, 'stopped in its new lane');
 });
 
-test('a held lock moves the car the same in a bend as on a straight', () => {
-  const travel = (id, distance) => {
-    const { car, step } = placed(id, distance, 0);
-    step({ throttle: true, steer: .5 }, 30);
-    return car.x;
-  };
-  assert.equal(travel(CIRCUIT_ID, CIRCUIT_BEND), travel('neon', NEON_STRAIGHT));
-});
-
 test('a released manual car rounds the Harbor Circuit bend in its lane and never meets the rail', () => {
   for (const [id, from, to] of [[CIRCUIT_ID, CIRCUIT_BEND, CIRCUIT_BEND + 400]]) for (const input of [HANDS_OFF]) {
     for (const lane of [-6, 0, 6]) {
@@ -191,19 +167,17 @@ test('flat-road AUTO gently aligns a released car to the nearest lane centre at 
   }
 });
 
-test('brake, FLY, BOOST and NITRO alone never move the car sideways', () => {
+test('brake, FLY, BOOST and NITRO alone never move the car sideways on a straight, nor steer it in a bend', () => {
   for (const [name, press] of [['brake', { brake: true }], ['fly', { fly: true }], ['boost', { boost: true }], ['nitro', { nitro: true }]]) {
-    const { car, step } = placed(CIRCUIT_ID, CIRCUIT_BEND, 1.5, { fuel: 100, nitro: 3 });
+    const { car, step } = placed('neon', NEON_STRAIGHT, 1.5, { fuel: 100, nitro: 3 });
     step({ throttle: true, ...press }, 90);
     assert.equal(car.x, 1.5, name);
+    assert.equal(car.heading, 0, `${name}: the nose stays straight`);
+    const bend = placed(CIRCUIT_ID, CIRCUIT_BEND, 1.5, { fuel: 100, nitro: 3 });
+    bend.step({ throttle: true, ...press }, 30);
+    assert.equal(bend.car.steering, 0, `${name}: no lock in the bend`);
+    assert.equal(bend.car.x, 1.5, `${name}: holds its lane in the bend as released`);
   }
-});
-
-test('a flying car keeps its x through a bend, as on the ground', () => {
-  const { car, step } = placed(CIRCUIT_ID, CIRCUIT_BEND, 0, { altitude: 8 });
-  step(HANDS_OFF, 60);
-  assert.ok(car.altitude > 0, 'still airborne');
-  assert.equal(car.x, 0);
 });
 
 test('a drift slides steering x min(9, .22 v) x DRIFT_LATERAL m/s', () => {
@@ -219,12 +193,17 @@ test('a drift slides steering x min(9, .22 v) x DRIFT_LATERAL m/s', () => {
   assert.ok(drifted > 30, `drifted ${drifted} steps`);
 });
 
-test('crosswind moves a released car CROSSWIND_SPEED toward its section dir', () => {
+test('crosswind moves a released car CROSSWIND_SPEED toward its section dir, on top of where its nose takes it', () => {
   for (const [id, distance, dir] of [['canyon', 1700, 1], ['canyon', 7800, -1]]) {
-    const { car, step } = placed(id, distance, 0);
-    step(HANDS_OFF, 30);
-    assert.equal(car.section, 'crosswind');
-    assert.ok(Math.abs(car.x - dir * CROSSWIND_SPEED / 2) < 1e-9, `${id} ${distance} m: ${car.x}`);
+    const run = wind => {
+      const { race, car, step } = placed(id, distance, 0);
+      if (!wind) race.sections = race.sections.filter(s => s.type !== 'crosswind');
+      step(HANDS_OFF, 30);
+      return car;
+    };
+    const blown = run(true), calm = run(false);
+    assert.equal(blown.section, 'crosswind');
+    assert.ok(Math.abs(blown.x - calm.x - dir * CROSSWIND_SPEED / 2) < 1e-9, `${id} ${distance} m: ${blown.x} vs ${calm.x}`);
   }
 });
 
@@ -293,15 +272,15 @@ test('a held lock moves the same per second at 30, 60 and 120 FPS', () => {
     return car.x;
   };
   const reference = travel(60);
-  assert.ok(reference > -5, `moved ${reference}`);
+  assert.ok(reference > -7, `the lock moved the car inward against the bend: ${reference}`);
   for (const hz of [30, 120]) assert.ok(Math.abs(travel(hz) - reference) < .1, `${hz} FPS: ${travel(hz)} vs ${reference}`);
 });
 
-test('every track, no steering: finishes, and a steering driver holds its lane through every corner at 88 m/s and NITRO', () => {
+test('every track, no steering: finishes, and a driver who steers into each bend (drifting the tight ones) holds its lane at 88 m/s and NITRO', () => {
   for (const id of TRACKS) {
     assert.ok(drive(id, HANDS_OFF).finished, `${id}: did not finish hands-off`);
     for (const lane of [-2.5, 2.5]) for (const nitro of [false, true]) {
-      const run = drive(id, keeper(lane, nitro), { lane });
+      const run = drive(id, racer(lane, nitro), { lane });
       assert.ok(run.finished, `${id}: did not finish`);
       assert.ok(run.dev < 3, `${id} lane ${lane} nitro ${nitro}: deviation ${run.dev.toFixed(2)} m`);
       assert.equal(run.hard, 0, `${id} lane ${lane} nitro ${nitro}: hard rail hits`);

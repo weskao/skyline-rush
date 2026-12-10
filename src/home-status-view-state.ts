@@ -2,6 +2,7 @@ import { reactive } from 'vue';
 
 interface HomeStatusView {
   dailyRoute: string;
+  dailyModifier: string;
   dailyBest: string;
   dailyStartDisabled: boolean;
   medalCount: string;
@@ -11,7 +12,7 @@ interface HomeStatusView {
 
 // Start-screen status shares the same single-owner Vue pattern as HistoryPanel.
 export const homeStatusView = reactive<HomeStatusView>({
-  dailyRoute: '', dailyBest: '', dailyStartDisabled: true,
+  dailyRoute: '', dailyModifier: '', dailyBest: '', dailyStartDisabled: true,
   medalCount: '0/4', medalLabel: '', hasMedals: false,
 });
 

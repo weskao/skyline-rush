@@ -7,11 +7,12 @@ import { COAST_SKY_MANIFEST } from './coast-sky-manifest.ts';
 import { COAST_SEA_MANIFEST } from './coast-sea-manifest.ts';
 import { MATERIAL_MANIFEST, TIERS } from './material-manifest.ts';
 import { MODEL_MANIFEST } from './model-manifest.ts';
+import { TOKYO_ROAD_ATLASES } from './tokyo-road-atlases.ts';
 import type { TrackAssetPack, TrackPackAsset } from './track-pack-store.ts';
 
 export const TRACK_PACK_VERSIONS: Readonly<Record<string, string>> = Object.freeze({
-  coast: '1.0.0', neon: '1.0.0', canyon: '1.0.0', aurora: '1.0.0', spiral: '1.0.0',
-  taipei: '1.0.0', tokyo: '1.0.0', alpine: '1.0.0', coastal: '1.0.0', cosmic: '1.0.0',
+  coast: '1.0.0', neon: '1.0.0', canyon: '1.1.0', aurora: '1.1.0', spiral: '1.0.0',
+  taipei: '1.1.0', tokyo: '2.4.0', alpine: '1.1.0', coastal: '1.1.0', cosmic: '1.1.0',
   'dune-tempest': '1.0.0', 'monsoon-ruins': '1.0.0', 'skyfall-archipelago': '1.0.0',
   'volcanic-crown': '1.0.0', 'stormline-megacity': '1.0.0', 'frostbite-canyon': '1.0.0',
 });
@@ -30,16 +31,19 @@ export function trackAssetPack(trackId: string, quality: 'low' | 'medium' | 'hig
   const upcoming = Object.hasOwn(UPCOMING_TRACKS, trackId) ? UPCOMING_TRACKS[trackId as keyof typeof UPCOMING_TRACKS] : null;
   add(upcoming?.image ?? `track-teasers/${trackId}.jpg`);
   if (upcoming) add(upcoming.route);
+  if (trackId === 'tokyo') for (const { url, sha256, bytes } of Object.values(TOKYO_ROAD_ATLASES)) add(url, sha256, bytes);
   if (quality !== 'low') {
+    const kit = MODEL_MANIFEST['track-atlas-' + trackId];
+    if (kit && !upcoming) add(kit.url, kit.glb.sha256, kit.glb.bytes);
     const look = trackLook(trackId);
     if (look) {
-      for (const slot of ['scenery', 'boats', 'landmarks'] as const) {
+      for (const slot of ['scenery', 'boats', 'landmarks', 'homes', 'shops', 'props'] as const) {
         const id = look[slot];
         const model = id && MODEL_MANIFEST[id];
         if (model) add(model.url, model.glb.sha256, model.glb.bytes);
       }
       const resolution = quality === 'medium' ? TIERS.medium : tier === 'ultra' ? TIERS.ultra : TIERS.high;
-      for (const slot of ['road', 'ground', 'helix'] as const) {
+      for (const slot of ['road', 'ground', 'helix', 'tour'] as const) {
         const id = look[slot];
         const material = id ? MATERIAL_MANIFEST[id] : undefined;
         for (const file of material?.files ?? []) if (file.resolution === resolution) add(file.url, file.sha256, file.bytes);
@@ -55,7 +59,7 @@ export function trackAssetPack(trackId: string, quality: 'low' | 'medium' | 'hig
         const files = COAST_SKY_MANIFEST.skies[variant].files;
         for (const file of files) if (file.width === 4096 || tier === 'ultra') add(file.url, file.sha256, file.bytes);
       }
-      if (variants.size) add(COAST_SEA_MANIFEST.url, COAST_SEA_MANIFEST.sha256, COAST_SEA_MANIFEST.bytes);
+      if (variants.size && !look.tour) add(COAST_SEA_MANIFEST.url, COAST_SEA_MANIFEST.sha256, COAST_SEA_MANIFEST.bytes);
     }
   }
   const assets = [...entries.values()];

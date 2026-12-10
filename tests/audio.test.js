@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSound } from '../src/audio.js';
+import { startRoadRecovery } from '../src/road-falls.ts';
 import { createRace, requestRaceReset, stepRace } from '../src/game.js';
 
 const midiHz = note => 440 * 2 ** ((note - 69) / 12);
@@ -186,7 +187,7 @@ test('vehicle reset creates a confirmation, return air sweep and tyre touchdown 
     };
   };
   assert.equal(requestRaceReset(race), true);
-  assert.deepEqual(read(), { tones: [540, 1120], bursts: 0 });
+  assert.deepEqual(read(), { tones: [410, 760], bursts: 1 });
   assert.deepEqual(read(), { tones: [], bursts: 0 });
   const stages = [];
   while (race.player.recovery) {
@@ -195,8 +196,8 @@ test('vehicle reset creates a confirmation, return air sweep and tyre touchdown 
     if (added.tones.length || added.bursts) stages.push(added);
   }
   assert.deepEqual(stages, [
-    { tones: [345, 1010], bursts: 1 },
-    { tones: [54, 167], bursts: 1 },
+    { tones: [330, 840], bursts: 1 },
+    { tones: [52, 150], bursts: 1 },
   ]);
   assert.deepEqual(read(), { tones: [], bursts: 0 });
 });
@@ -487,6 +488,30 @@ test('switching music on queues 8 s of the intro at once, before any frame or 3D
   assert.ok(musicBus(nodes).gain.value > 0, 'the music bus is audible before the first frame');
   assert.ok(nodes.some(node => node.kind === 'oscillator' && node.frequency.value > 0 && Math.abs(node.frequency.value - midiHz(57)) < 0.05),
     'it is the shared intro (pad MIDI 57)');
+});
+
+test('re-primes music after world setup without restarting its queued beat grid or enabling muted audio', t => {
+  const { nodes, made, sound } = installTracked(t);
+  sound.primeStartupMusic();
+  assert.equal(made.length, 0, 'priming cannot unlock audio on its own');
+  sound.setMusic(true);
+  const existing = musicNotes(nodes);
+  const tail = Math.max(...existing.map(note => note.started));
+  made[0].currentTime = 4;
+  sound.primeStartupMusic();
+  const added = musicNotes(nodes).slice(existing.length);
+  assert.ok(added.every(note => note.started > tail), 'queued notes are not restarted or overlapped');
+  assert.ok(Math.max(...added.map(note => note.started)) >= 11.5, 'world setup does not spend the shader warm-up buffer');
+  assert.equal(made.length, 1);
+  made[0].state = 'suspended';
+  made[0].currentTime = 5;
+  const count = musicNotes(nodes).length;
+  sound.primeStartupMusic();
+  assert.equal(musicNotes(nodes).length, count, 'priming does not resume a blocked context');
+  assert.equal(made[0].state, 'suspended');
+  sound.setMusic(false);
+  sound.primeStartupMusic();
+  assert.equal(musicNotes(nodes).length, count, 'muted music cannot be queued');
 });
 
 test('the frame loop continues the queued intro on the same beat grid without overlap or a skipped step', t => {
@@ -920,4 +945,71 @@ test('stopping the reveal fades its stereo score and leaves unrelated feedback a
   sound.cue('acquisition-stop');
   assert.ok(camera.stopped > 0 && camera.stopped < .08);
   assert.ok(equip.every(node => Number.isFinite(node.stopped)));
+});
+
+test('Tokyo plays the four phrases in order and returns to the opening after 32 bars', t => {
+  const { nodes, sound } = installAudio(t);
+  let clock;
+  globalThis.AudioContext = class extends globalThis.AudioContext {
+    constructor() { super(); clock = this; }
+  };
+  const race = createRace('tokyo');
+  race.phase = 'racing';
+  race.player.speed = 40;
+  sound.setMusic(true);
+  sound.update(race);
+  for (let frame = 1; frame <= 1170; frame++) {
+    clock.currentTime = frame * .05;
+    sound.update(race);
+  }
+  for (const [bar, midi, type] of [[0, 75, 'square'], [8, 85, 'square'], [16, 89, 'triangle'],
+    [24, 84, 'square'], [32, 75, 'square']]) {
+    const at = .03 + bar * 16 * 15 / 132;
+    assert.ok(nodes.some(node => node.kind === 'oscillator' && node.type === type &&
+      node.stopped !== undefined && Math.abs(node.started - at) < .001 &&
+      Math.abs(node.frequency.value - midiHz(midi)) < .05 &&
+      node.destination?.destination?.type === 'lowpass'), `Tokyo phrase at bar ${bar}`);
+  }
+});
+
+test('train impact plays layered metal/body/scrape, then physical contact and the shared reset', t => {
+  const { sound, race, nodes } = audioScene(t);
+  let index = nodes.length;
+  const read = () => {
+    sound.update(race);
+    const added = nodes.slice(index); index = nodes.length;
+    return added.filter(node => node.kind === 'buffer' && !node.loop).length;
+  };
+  startRoadRecovery(race.player, { distance: 20 }, 30, race.elapsed, .3, 'reset', false, { forward: 15, lateral: 12, lift: 4 });
+  race.player.impact = { time: race.elapsed, intensity: .8, kind: 'barrier' };
+  assert.equal(read(), 3, 'three noise layers, not a generic barrier impulse');
+  assert.equal(read(), 0);
+  race.player.recovery.elapsed = .85;
+  assert.equal(read(), 1, 'secondary contact');
+  assert.equal(read(), 0);
+  race.player.recovery.reseated = true;
+  assert.equal(read(), 1, 'return');
+  race.player.recovery = undefined;
+  assert.equal(read(), 1, 'touchdown');
+});
+
+test('train crash layers scale with impact strength and honor the shared voice budget', async () => {
+  const { playTrainCrash } = await import('../src/feedback-sounds.ts');
+  const capture = (strength, voices = 0) => {
+    const layers = [];
+    playTrainCrash(strength, voices, 7, (...args) => layers.push(args), (...args) => layers.push(args));
+    return layers;
+  };
+  const light = capture(.4), heavy = capture(.8);
+  assert.equal(light.length, 4);
+  assert.equal(heavy.length, 4);
+  // Burst volume is argument 4; tone volume is argument 5.
+  for (let i = 0; i < light.length; i++) {
+    const volume = i === 3 ? 4 : 3;
+    assert.ok(light[i][volume] > 0);
+    assert.equal(heavy[i][volume], light[i][volume] * 2);
+  }
+  assert.equal(heavy[2][4], 7.065, 'scrape follows the first impact');
+  assert.deepEqual(capture(1, 21), [], 'never partially schedule a crash when over budget');
+  assert.deepEqual(capture(2), capture(1), 'clamped to prevent overload');
 });

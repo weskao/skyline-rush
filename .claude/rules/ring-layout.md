@@ -1,6 +1,10 @@
 ---
 paths:
   - "src/ring-layout.ts"
+  - "src/world.js"
+  - "src/effects.js"
+  - "tests/world-tour-mid-race-browser.spec.js"
+  - "tests/fixtures/world-tour-mid-race.html"
   - "src/race-tracks.ts"
   - "src/game.js"
   - "src/track-themes*.ts"
@@ -19,6 +23,10 @@ paths:
 ---
 
 # Ring and reward layout: authored sequences are design
+
+## Collection ring orientation (all courses)
+
+A normal collection ring stands across its own road: its torus local Z axis is parallel to the local road forward tangent (either sign), and its plane spans road right/up. Use the same full 3D route frame as placement, at the ring's station and on its own edge or span, not the player's current heading, a global yaw, or an X-only derivative of a curved 3D path. In `world.js` every framed course supplies `worldFrame` to `effects.js`; graph items use their own edge frame, Frostbite span items use their span frame. The legacy X-only fallback is only for the legacy road representation, not profiled 3D roads. Keep intentionally authored spinning hoops' animation relative to their base frame, and do not alter ring layout, rewards, hit radii or scoring to fix orientation. Guard: `tests/ring-road-frame.test.js` and the all-map WebGL ring audit in `tests/world-tour-mid-race-browser.spec.js` (all registered classic, circuit and graph courses; multiple seeded layouts, every edge, every finite ring, streaming continuation in Endless and Elimination; reduced motion exposes authored hoops' base frame; compare actual instanced ring normals with route tangents). A fixture reaches the drawn scene through the `EffectComposer.prototype.render` hook: `WebGLRenderer.render` is an instance property, so a hook on its prototype never runs and the audit checked 0 rings (2026-12-07). Capture the tower approach, curves and reverse-direction road on desktop and both phone orientations before accepting a visual fix.
 
 Rings come from two sources. Keep them apart.
 
@@ -42,7 +50,7 @@ pre-2026-11-07 baseline (user: more variety, but collecting must not get much ha
   (row, train odds per slot) and `ringDensity` (ring slots only, pickups unchanged): Neon's 10 km rolls fewer rows
   and more trains, or rows pass one shape in three game-wide (`tests/ring-rows.test.js`), and 1.45 times the ring
   slots, because the lines take 2.9 km of the lap from the random rings (22 rings a km or more). A line
-  that runs through a landmark moves, never the landmark; swings go with a bend's corner push, not against it. The
+  that runs through a landmark moves, never the landmark; swings go the way a bend runs a released car wide, not against it. The
   lines do not scale with the grid, so a change re-pins Neon in `tests/scaled-layout.test.js`, the parity, density
   and variety locks and the replay fixture; a mixed-Gauntlet hoop still replaces a line ring within 30 m
 - each shortcut corridor's reward line: a cell every 60 m from `from + 30` and a tank halfway (`createPickups`)

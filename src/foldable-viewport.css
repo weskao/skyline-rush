@@ -178,6 +178,19 @@ body[data-fold-axis="horizontal"][data-phase] .race-progress {
   width: min(220px, 45vw);
   transform: none;
 }
+/* In a short book the speed arc shares the left pane with rank and buttons.
+   Keep it below the style row and size it to the space above the touch rail. */
+@media (375px <= height <= 500px) {
+  body[data-fold-axis="vertical"]:is([data-phase="countdown"], [data-phase="racing"]):not([data-tutorial], .layout-editing) #live-speedometer {
+    --book-speed-top: max(182px, calc(var(--safe-top) + 166px));
+    --book-speed-lane: calc(100dvh - var(--book-speed-top) - max(18px, var(--safe-bottom)) - 136px);
+    position: fixed;
+    inset: var(--book-speed-top) auto auto var(--fold-gap-left);
+    min-inline-size: 0;
+    inline-size: min(calc(var(--fold-home-width) - var(--fold-gap-left) - 12px), clamp(72px, calc(var(--book-speed-lane) * 1.818), 100px));
+    margin: 0;
+  }
+}
 body[data-fold-axis="horizontal"]:not([data-phase="ready"]) .telemetry:has(.speedometer) {
   bottom: auto;
   top: calc(var(--fold-pane-bottom-start) + 80px);
@@ -251,14 +264,14 @@ body[data-phase="ready"]:is([data-fold-axis="vertical"], [data-fold-axis="horizo
   top: auto;
   width: var(--fold-rail-width);
 }
-body[data-phase="ready"]:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]):not(.airflow-active) #intro #start-button { bottom: calc(var(--fold-gap-bottom) + 36px); }
+body[data-phase="ready"]:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]):not(.airflow-active) #intro #start-button { bottom: calc(var(--fold-gap-bottom) + 36px + var(--fold-rail-lift, 0px)); }
 body[data-phase="ready"]:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]):not(.airflow-active) #intro #showcase-camera-dock {
-  bottom: calc(var(--fold-gap-bottom) + 92px);
+  bottom: calc(var(--fold-gap-bottom) + 92px + var(--fold-rail-lift, 0px));
   padding: 4px 5px;
 }
 body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #intro .showcase-camera-dock :is(.showcase-camera-heading, .showcase-camera-dots) { display: none; }
 body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #intro .showcase-camera-dock .showcase-camera-actions { flex-wrap: nowrap; }
-body[data-phase="ready"]:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]):not(.airflow-active) #intro .daily-card { bottom: calc(var(--fold-gap-bottom) + 154px); }
+body[data-phase="ready"]:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]):not(.airflow-active) #intro .daily-card { bottom: calc(var(--fold-gap-bottom) + 154px + var(--fold-rail-lift, 0px)); }
 body[data-phase="ready"]:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]):not(.airflow-active) #intro .daily-card {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;
@@ -283,8 +296,24 @@ body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #leaderboard
 body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) .flight-telemetry .stat-label { font-size: 11px; }
 body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) .driving-message[data-peripheral] { font-size: 11px; }
 
+/* The viewport's center is the hinge on a book fold. Keep the same release
+   control in a safe right-pane slot as it moves between Startup and Home. */
+body[data-phase="ready"][data-fold-axis="vertical"]:not(.airflow-active) #intro { --fold-rail-lift: 16px; }
+body[data-phase="ready"][data-fold-axis="vertical"]:not(.airflow-active) #app > .bottomline,
+body[data-fold-axis="vertical"] #startup-release-entry {
+  inset: auto calc(var(--fold-scene-right) + var(--fold-gap-right)) var(--fold-gap-bottom) auto;
+  translate: none;
+}
+
 body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active) #intro {
+  /* Give the 44px version action an 8px gap below Start, outside the left shortcuts. */
+  --fold-rail-lift: 16px;
   right: calc(var(--fold-home-right) + var(--fold-gap-right) + var(--fold-rail-width) + 8px);
+}
+body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active) #app > .bottomline,
+body[data-fold-axis="horizontal"] #startup-release-entry {
+  inset: auto var(--fold-gap-right) var(--fold-gap-bottom) auto;
+  translate: none;
 }
 body[data-phase="ready"][data-fold-axis="horizontal"] #intro .intro-wordmark { display: none; }
 body[data-phase="ready"][data-fold-axis="horizontal"] #intro .race-mode-picker { margin-top: 6px; }
@@ -307,7 +336,6 @@ body[data-phase="ready"]:is([data-fold-axis="vertical"], [data-fold-axis="horizo
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   padding-top: 7px;
-  background: rgb(5 18 31 / .94);
 }
 body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active) #intro .intro-actions {
   width: calc(var(--fold-home-width) - var(--fold-gap-left) - var(--fold-gap-right) - var(--fold-rail-width) - 24px);
@@ -319,4 +347,42 @@ body[data-phase="ready"]:is([data-fold-axis="vertical"], [data-fold-axis="horizo
   padding-inline: 4px;
   justify-content: center;
   white-space: normal;
+}
+
+/* Narrow book/tabletop phones still need three independent 44px actions. */
+@media (max-width: 450px) {
+  body[data-fold-axis="horizontal"] {
+    --fold-narrow-home-rail: min(150px, max(100px, calc(var(--fold-home-width) - 200px)));
+  }
+  body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active) #intro {
+    --fold-rail-width: var(--fold-narrow-home-rail);
+  }
+  body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active) #app > .bottomline .build-version,
+  body[data-fold-axis="horizontal"] #startup-release-entry .build-version {
+    max-inline-size: var(--fold-narrow-home-rail);
+    gap: 3px;
+    padding-inline: 5px;
+    font-size: 10px;
+  }
+  body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active)
+    #app > .bottomline .build-version-caption,
+  body[data-fold-axis="horizontal"] #startup-release-entry .build-version-caption {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active)
+    #intro .intro-actions > :is(.garage-button, .history-button, .practice-button) {
+    flex-direction: column;
+    gap: 2px;
+    padding: 3px 2px;
+    font-size: 10px;
+    line-height: 1.05;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+  }
+  body[data-phase="ready"][data-fold-axis="horizontal"]:not(.airflow-active) #intro .intro-actions .lobby-action-art {
+    width: 16px;
+    height: 16px;
+    pointer-events: none;
+  }
 }

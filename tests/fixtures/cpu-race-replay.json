@@ -1,6 +1,6 @@
 {
   "alpine|classic": {
-    "digest": "c327a6fc496d50cd3cec7ccb729debde21b113403876bacc2dcc20b7c3411f4a",
+    "digest": "808a1bff48323b95ce2df7258ef8df528d5e50c1f8955095f1883b765d6d7511",
     "cueDigest": "8e1d8bc59ffd492e12dc89585eeac0e61f2f1c680f1449b7af0cbb15899ccffa",
     "ticks": 7216,
     "phase": "finished",
@@ -43,7 +43,7 @@
     "standings": null
   },
   "aurora|classic": {
-    "digest": "018eca61895bdbe1e6e7d0977228abfb7b2d5faf24e8e7e9922bcdfa29fa5268",
+    "digest": "27e8f283145e5d2d541f5dfb8aa8806b90659bbbd80d604c7e3b3c3ad5e8e384",
     "cueDigest": "4691cc234c67fbc7d2c98a15ec2c81fe2ac38c6fd16cba880091e03217bc7eeb",
     "ticks": 7259,
     "phase": "finished",
@@ -86,7 +86,7 @@
     "standings": null
   },
   "canyon|classic": {
-    "digest": "dafe2b34e05789fed1ab8cec16c2ad4f4e7c7795365444a59dee0e990af38d3a",
+    "digest": "ffa1c1c3dd7fda603e5182dd0394dd0c984fa14676191027ba70fea4d7b2ed0e",
     "cueDigest": "2a275f528ee998707e5fc4e325e073630edba4e8c956022df7b4f70e2a10b3cf",
     "ticks": 7789,
     "phase": "finished",
@@ -129,7 +129,7 @@
     "standings": null
   },
   "coastal|classic": {
-    "digest": "887079a2a41d33187dc05c1c2ecde9f3d53f5c21502cd8eed3aac580680c2ff0",
+    "digest": "5379859f77e999569f480dac3e189c63ec9d3cda2ccfebf1e16e4a8d6cafc5de",
     "cueDigest": "e985e2099c5b132b59a1e18c04c6eb2942b1e17fdfb7a816e8931c743961a90f",
     "ticks": 7004,
     "phase": "finished",
@@ -172,7 +172,7 @@
     "standings": null
   },
   "coast|checkpoint": {
-    "digest": "49473fd7e585c015c4347992f9a6b87fc9f63cc625665963d792f2e23264f2f8",
+    "digest": "83c2e9ce747b94c5305cdb705889d5fb4d30108f29a0a5306b64bd0869f92664",
     "cueDigest": "1bc30df22eb30a914214f495184aba47494167edc0b3d53a6ecb49ebae9e05d5",
     "ticks": 1681,
     "phase": "finished",
@@ -199,7 +199,7 @@
     "standings": null
   },
   "coast|classic": {
-    "digest": "384d33b2345eac6e35f17f371ee1693b9f9b06f1b1aa9026ebfad844541af0c3",
+    "digest": "c3ebb907f3fb944502c7553b9454b4f50cede183edb4d2f1d9a9f54105e77d00",
     "cueDigest": "944552f64e7e6b8deef8c944fcc5d670d8bec398327030194a4385b5446181d2",
     "ticks": 3745,
     "phase": "finished",
@@ -242,7 +242,7 @@
     "standings": null
   },
   "coast|elimination": {
-    "digest": "dc7993aa1c1a1fa5b81d4174526641c4e86fabd08807bc969f6892373cccea36",
+    "digest": "b971531d96dddafdf72b01da94cc315cb5a4af8b2ef6ca627128ec879c0b347a",
     "cueDigest": "7c0119af70fdfc01b6280cc5a261782dc0a2d337bb7928e5b8311e6a556f4fd5",
     "ticks": 600,
     "phase": "finished",
@@ -285,7 +285,7 @@
     "standings": null
   },
   "cosmic|classic": {
-    "digest": "0574c2c90f525a0f08967811363ae82c62775c5905f8023f5c4747295ae30282",
+    "digest": "dcef51c233c484b44e158b256933eacc8fa3ebd1e320ab0e632a45a5d0f9300e",
     "cueDigest": "a1cc984c307935f93409d87dbd8355183f3626f1d80ad7a5c40be1024ca2d4d1",
     "ticks": 7237,
     "phase": "finished",
@@ -328,7 +328,7 @@
     "standings": null
   },
   "dune-tempest|classic": {
-    "digest": "ee55293fbc977f3ba047f30fde6534cb3f4c0fb70ca42ccc78426abb8b568ed3",
+    "digest": "abbd7bf47d0347b2dc6f03e5b63b9a82f38d7c17d3cd270cf3c52e8e96703fae",
     "cueDigest": "3240909900e46257dbd5fd127911b85ba2b08fd95dd2698f8b2e315f8d79318f",
     "ticks": 9000,
     "phase": "racing",
@@ -374,7 +374,7 @@
     ]
   },
   "dune-tempest|time": {
-    "digest": "05bbb8a07f04a5483f228d20d699a2bd450a634d6796357178a7098e49282ed1",
+    "digest": "bfea31a3fd7cc9d601f1052ee3486aa49e836cc57851f1090a869a6670567284",
     "cueDigest": "e424d80feee2a1f9792558df9150d3c9553e067080a74b142cf5c3802d9c58e3",
     "ticks": 9000,
     "phase": "racing",
@@ -397,7 +397,7 @@
     ]
   },
   "dune-tempest|time-seed2": {
-    "digest": "99865b33fc70c9796abe809745b37841e8ae4cd3a79b61460b586a961dc7940c",
+    "digest": "f55c1a9f54bcfdb8f5716dd070dacd7d93eb1783adb2c2467f1fec5272bffe7b",
     "cueDigest": "6db3e6530ed560613fb5018c7f44b25b7cfea06002427209e8fdee08d8715055",
     "ticks": 9000,
     "phase": "racing",
@@ -420,7 +420,7 @@
     ]
   },
   "harbor-circuit|circuit": {
-    "digest": "dda3175c7ff8c77cada3f5e7edd5a698318de89f6ddfe5e0dfcdec7f8f285764",
+    "digest": "f473953443a7b541e92537996cad0bc2a758d460578ee1acbcbd0b7754c163d3",
     "cueDigest": "77fbc42c8d9815d46929dc9fb5ddd5791fcc943f0997a5e4cc561afc0eee0a32",
     "ticks": 4185,
     "phase": "finished",
@@ -463,7 +463,7 @@
     "standings": null
   },
   "neon|classic": {
-    "digest": "4050a8c9a66e2dcb91405f25be836ba0e35b2dfeaa5aa254ee3d43dfa44d5265",
+    "digest": "ca26d1cbc11ead0f13c236949f261a7ac6c5799bc3c2d326b4a7b711cced2e3b",
     "cueDigest": "7e876849cb25fd62c41827d261a29dac01ecab7c8d3794458e9a9778c1a00a2f",
     "ticks": 7496,
     "phase": "finished",
@@ -506,7 +506,7 @@
     "standings": null
   },
   "skyfall-archipelago|classic": {
-    "digest": "b303d3e62cab9354e040edbbc3e7cb82883e8f6116fa736f92e19e8917bcd68a",
+    "digest": "c169fd8dc54c71a3ceb4fbbf551f2d2a233aeae1abc6b4a921eba79e723cdb64",
     "cueDigest": "91dffd1644c105c8250ae9046f6a510f46921d2eaceb9bebf64bbc4cf7b645f9",
     "ticks": 9000,
     "phase": "racing",
@@ -552,7 +552,7 @@
     ]
   },
   "skyfall-archipelago|time": {
-    "digest": "162b9e3492040eb4bea1cfa0f4524a39417c145ad04a5d270032485e9e25d782",
+    "digest": "bfae1db3a384b8b3b1e89f97b5ecc137073e2c4a6d03c330f247d2d77065904c",
     "cueDigest": "4d6d62ed22031a765370fa534fba00a97d75fe7c674ab141b02fbcff960578df",
     "ticks": 9000,
     "phase": "racing",
@@ -575,7 +575,7 @@
     ]
   },
   "spiral|classic": {
-    "digest": "362a96555654607236233aa2eef58d9cbba53f908590f413bd4d24cfc3e36caa",
+    "digest": "18e759ad5960121642c9467c61449935d80aceb9c9f0c50bd8ab68d76b4cc096",
     "cueDigest": "7dbbd684cac21c705401d64f11aa7ecb2f95f118e9df47d0de5a79613c3e381c",
     "ticks": 7172,
     "phase": "finished",
@@ -618,7 +618,7 @@
     "standings": null
   },
   "taipei|classic": {
-    "digest": "7d149c55f2660b228bd04b752219f7e0ff3d1a631f41610c0005573de994eaa4",
+    "digest": "e6d09f8c3ad07cf1269a18cc22315a44920ecc5162e5ea22c286b39d24d0be5f",
     "cueDigest": "8d9ccab7b7a25a472a0a02a5638e8aba6d477f9ff306083f0669f898d6d4bbc3",
     "ticks": 7478,
     "phase": "finished",
@@ -661,45 +661,45 @@
     "standings": null
   },
   "tokyo|classic": {
-    "digest": "ad956133e916e72b103a3ac0e5a9879a99b0c2a0a9264c9b6bb99be875449499",
-    "cueDigest": "a4cc651cbf8db661044568068bfbedd15d74ce88699a1720abba795df8151af4",
-    "ticks": 7484,
+    "digest": "0f1f33e8db8d119bbb577d72bd13e7acc54a4ea928a32c6793a26e4c7c8117ba",
+    "cueDigest": "c9ea439ca99435754849f4c87f87ffc359664ee04d2389da773040c7e12bd346",
+    "ticks": 7059,
     "phase": "finished",
-    "elapsed": 124.721704,
+    "elapsed": 117.639082,
     "result": {
-      "time": 124.72170350357764,
-      "position": 8,
+      "time": 117.6390818370437,
+      "position": 6,
       "stars": 3,
-      "score": 8417,
+      "score": 7235,
       "success": true
     },
-    "cues": 259,
+    "cues": 183,
     "player": {
-      "collisions": 13,
+      "collisions": 7,
       "falls": 0,
-      "nearMisses": 10,
-      "score": 8417,
+      "nearMisses": 7,
+      "score": 7235,
       "distance": 10000
     },
-    "pickupsTaken": 5,
+    "pickupsTaken": 6,
     "ringsHit": 23,
     "rivalFinish": [
-      114.837785,
-      122.097209,
-      116.998885,
-      120.509156,
-      122.909356,
-      118.873908,
-      118.847062
+      109.737743,
+      null,
+      115.834811,
+      115.083311,
+      null,
+      112.013026,
+      117.43155
     ],
     "rivalDistance": [
-      10129.724,
-      10000.231,
-      10103.101,
-      10005.711,
-      10000.575,
-      10105.784,
-      10000.243
+      10060.214,
+      9874.943,
+      10001.459,
+      10000.002,
+      9898.994,
+      10125.635,
+      10000.179
     ],
     "standings": null
   }

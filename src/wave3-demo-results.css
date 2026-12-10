@@ -199,3 +199,27 @@ body.vfx-comfort .wave3-demo-results__banner::after { display: none; }
   .wave3-demo-results__points { margin-block: 1px; }
   .wave3-demo-results__balance-value { font-size: 14px; }
 }
+
+/* Short landscape: the expanded receipt is a separate readable sheet above
+   its control. Keep the existing disclosure, keyboard state and closed size. */
+@media (max-height: 500px) and (orientation: landscape) {
+  /* Size the hidden sheet like the open one so the slide can reverse
+     without shifting its untransformed anchor. */
+  .wave3-demo-results__details {
+    border-block-start-width: 2px;
+    scrollbar-gutter: stable;
+  }
+  .wave3-demo-results[data-open] .wave3-demo-results__details {
+    border-block-start-color: #f2bd77;
+    background: linear-gradient(156deg, #192e45, #101b2c 72%);
+    box-shadow: inset 0 1px #ffd19840, 0 -8px 24px #020912b0;
+    scrollbar-color: #658da7 #102137;
+    overscroll-behavior: contain;
+  }
+  .wave3-demo-results__status {
+    color: #f4f9ff; font-weight: 700; line-height: 1.4;
+  }
+  .wave3-demo-results__disclaimer {
+    color: #cfdae4; line-height: 1.4;
+  }
+}

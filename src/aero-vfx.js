@@ -9,10 +9,13 @@ import { createThrusterGlow } from './thruster-glow.ts';
 import { createAeroWakeMeshes } from './aero-wake-meshes.js';
 import { createLiveSpan } from './effects-particle-upload.js';
 import { createSprintPlume, SHOWROOM, showroomPulse } from './sprint-plume.ts';
+import { createRoadsterRearEffects, showsRoadsterRear } from './roadster-diffuser-gate.js';
 import { sprintTier } from './sprint-tier.ts';
-import { SKIN_MOTION, airflowFrame, measureAirflowProfile, streamGeometry } from './airflow-geometry.ts';
+import { airflowFrame, measureAirflowProfile, streamGeometry } from './airflow-geometry.ts';
+import { createAirflowMaterial, createPressureMaterial } from './airflow-shaders.js';
+import { REAR_PORTS, rearPortsOf } from './rear-ports.ts';
 
-export const REAR_PORTS = [-0.62, -0.22, 0.22, 0.62].map(x => ({ position: [x, 0.64, 2.39], direction: [0, 0, 1], size: 0.065 }));
+export { REAR_PORTS };
 const MAX_PARTICLES = 512, MAX_GHOSTS = 8;
 const clamp = THREE.MathUtils.clamp;
 
@@ -24,63 +27,15 @@ export function dashSamples(from, to, spacing, limit, visit) {
   for (let i = 1; i <= count; i++) visit(start + (1 - start) * i / count);
 }
 
-export function createAeroVFX(scene, vehicle, ground) { // ground: the car's contact-shadow plane, when the scene has one
+export function createAeroVFX(scene, vehicle, ground, roadsterStudio = false) { // ground: the car's contact-shadow plane, when the scene has one
   const proceduralProfile = measureAirflowProfile(vehicle);
   const local = new THREE.Group();
   local.name = 'Airflow showcase';
   vehicle.add(local);
-  const flow = new THREE.Mesh(streamGeometry(proceduralProfile), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { ...Object.fromEntries(['time', 'power', 'speed', 'density', 'length', 'suction', 'turbulence', 'downforce', 'nitroMix', 'edgeDetail'].map(key => [key, { value: 0 }])), wakeRange: { value: new THREE.Vector2() }, rippleScale: { value: new THREE.Vector2() }, skinTint: { value: new THREE.Vector3(1, 1, 1) }, skinPattern: { value: 0 }, trailAccent: { value: new THREE.Vector4(1, 1, 1, 0) } },
-    vertexShader: `attribute float flowType; attribute float lane; attribute vec2 flowOutward; varying vec2 vUv; varying float vType; varying float vLane;
-      uniform float time; uniform float turbulence; uniform float downforce;uniform float skinPattern; uniform vec2 wakeRange, rippleScale;
-      void main(){vUv=uv;vType=flowType;vLane=lane;vec3 p=position;
-        float wake=smoothstep(wakeRange.x,wakeRange.y,p.z);p.x+=sin(time*2.+p.z*3.+lane*9.)*wake*turbulence*.13*rippleScale.x;
-        p.y+=wake*downforce*.25*rippleScale.y;
-        float along=(position.z-wakeRange.x)/(wakeRange.y-wakeRange.x);
-        float phase=along*(7.+skinPattern*3.)+time*(1.+skinPattern*.7)+lane*6.28;
-        if(skinPattern>.5){
-          float ripple=(.5+.5*sin(phase))*(${SKIN_MOTION.ripple[0]}+skinPattern*${SKIN_MOTION.ripple[1]})*(1.+wake);
-          p.xy+=flowOutward*rippleScale*ripple;
-          if(skinPattern>1.5&&flowType!=1.){
-            vec2 tangent=vec2(flowOutward.y,-flowOutward.x);
-            p.xy+=tangent*rippleScale*cos(phase)*(${SKIN_MOTION.sway[0]}+skinPattern*${SKIN_MOTION.sway[1]});
-          }
-        }
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-    fragmentShader: `varying vec2 vUv; varying float vType; varying float vLane;
-      uniform float time,power,speed,density,length,suction,downforce,nitroMix,skinPattern,edgeDetail;uniform vec3 skinTint;uniform vec4 trailAccent;
-      void main(){if(vLane>density)discard;
-        float t=fract(vUv.x*2.-time*speed+vLane*3.);
-        float pulse=smoothstep(1.-length,1.-length+.10,t)*(1.-smoothstep(.84,1.,t));
-        float point=pow(max(0.,1.-abs(t-.83)*14.),3.);
-        float ends=smoothstep(0.,.09,vUv.x)*(1.-smoothstep(.85,1.,vUv.x));
-        float strength=vType>.5&&vType<1.5?suction*(.55+downforce*.45):vType>1.5?.35+downforce*.55:1.;
-        vec3 color=mix(vec3(.18,.65,1.),vec3(.7,.95,1.),pulse*.6+point*.4)*skinTint;
-        color=mix(color,mix(vec3(1.,.82,.4),trailAccent.rgb,trailAccent.a),clamp(nitroMix,0.,1.)*.85); // NITRO gold = the --nitro CSS token; an equipped trail skin replaces it
-        float pattern=1.;
-        if(skinPattern>.5) pattern=.6+.4*sin(vUv.y*11.+time*(2.+skinPattern));
-        if(skinPattern>1.5) pattern=(.60+.40*abs(sin(vUv.y*20.+time*4.+vLane*8.)))*mix(1.,.68,smoothstep(.20,.95,vLane));
-        if(skinPattern>2.5){
-          float phase=fract(vUv.y*9.+vLane*4.+time*.75);
-          float segment=smoothstep(.08,.31,phase)*(1.-smoothstep(.66,.94,phase));
-          pattern=.28+.55*segment;
-        }
-        if(edgeDetail>0.&&skinPattern>.5){
-          float seam=.5+.5*cos(vUv.x*31.-time*3.+vLane*6.);
-          pattern*=mix(1.,.78+.22*seam,edgeDetail);
-        }
-        gl_FragColor=vec4(color*(1.+point*.62),ends*power*(.08+pulse*.7+point*.2)*strength*pattern);}`,
-  }));
+  const flow = new THREE.Mesh(streamGeometry(proceduralProfile), createAirflowMaterial());
   local.add(flow);
-  const pressure = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { power: { value: 0 }, time: { value: 0 }, skinTint: { value: new THREE.Vector3(1, 1, 1) } },
-    vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec2 vUv;uniform float power,time;uniform vec3 skinTint;void main(){vec2 p=vUv*2.-1.;
-      float edge=pow(max(0.,1.-dot(p,p)*.65),3.);float wave=.7+.3*sin(length(p)*25.+time*6.);
-      gl_FragColor=vec4(vec3(.08,.55,.8)*skinTint,edge*wave*power*.15);}`,
-  }));
+  const pressure = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), createPressureMaterial());
+  pressure.name = 'Underbody low-pressure zone';
   pressure.rotation.x = -Math.PI / 2; pressure.position.y = 0.11;
   local.add(pressure);
   function placeAirflow(profile) {
@@ -101,7 +56,14 @@ export function createAeroVFX(scene, vehicle, ground) { // ground: the car's con
   const voidBeams = createVoidPulseBeams(rear, REAR_PORTS);
   const nitroTrail = createNitroTrail(rear, REAR_PORTS, vehicle, ground);
   const glow = createThrusterGlow(rear, REAR_PORTS);
-
+  let ports = rear.userData.ports = REAR_PORTS; // the shown car's nozzles (rear-ports.ts); nitro-sparks.ts reads them here
+  function fitRearPorts(model) { // event-driven, with the airflow fit: moves and counts the prebuilt per-port drawables
+    const next = rearPortsOf(model);
+    if (next === ports) return;
+    ports = rear.userData.ports = next;
+    for (const part of [plume, voidBeams, nitroTrail, glow]) part.setPorts(next);
+  }
+  const lowerJets = ground || roadsterStudio ? createRoadsterRearEffects(vehicle, local) : null;
   const particles = Array.from({ length: MAX_PARTICLES }, () => ({ life: 0, roll: false, pos: new THREE.Vector3(), velocity: new THREE.Vector3() }));
   const positions = new Float32Array(MAX_PARTICLES * 3), alphas = new Float32Array(MAX_PARTICLES), sizes = new Float32Array(MAX_PARTICLES);
   const segments = Array.from({ length: 64 }, () => ({ life: 0, roll: false, a: new THREE.Vector3(), b: new THREE.Vector3(), left: new THREE.Vector3(), right: new THREE.Vector3() }));
@@ -135,7 +97,7 @@ export function createAeroVFX(scene, vehicle, ground) { // ground: the car's con
   function emitAt(t) {
     sample.lerpVectors(previous, current, t);
     sampleRotation.slerpQuaternions(previousRotation, vehicle.quaternion, t);
-    for (const port of REAR_PORTS) {
+    for (const port of ports) {
       const p = particles[cursor]; wakeSpan.add(cursor); cursor = (cursor + 1) % particleGeo.drawRange.count;
       p.pos.fromArray(port.position).add(rear.position).applyQuaternion(sampleRotation).add(sample);
       p.roll = rollStrength * .7 > strength;
@@ -154,7 +116,7 @@ export function createAeroVFX(scene, vehicle, ground) { // ground: the car's con
     segments.forEach(s => { s.life = 0; }); ribbonAlpha.fill(0); ribbonSpan.clear(ribbonGeo.attributes.alpha);
     ghosts.forEach(g => { g.life = 0; g.mesh.visible = false; });
     glow.update(0);
-    plume.reset(); flow.visible = pressure.visible = shock.visible = false;
+    lowerJets?.reset(); plume.reset(); flow.visible = pressure.visible = shock.visible = false;
     voidBeams.update(time, 0, 0, false); nitroTrail.update(time, 0, 0, false); flare.reset(); demoPulseClock = 2.2;
     hadPosition = wasBoosting = wasNitro = false; strength = rollStrength = wakeStrength = reveal = emission = ghostDistance = 0; shockAge = 1; lastImpact = null; lastPhase = 'ready';
   }
@@ -196,6 +158,8 @@ export function createAeroVFX(scene, vehicle, ground) { // ground: the car's con
     },
     group: local, // effects riding on the vehicle; not part of its silhouette
     fitAirflow(model) {
+      lowerJets?.fit(model);
+      fitRearPorts(model);
       const profile = model ? measureAirflowProfile(model, vehicle) : proceduralProfile;
       flow.geometry.dispose();
       flow.geometry = streamGeometry(profile);
@@ -208,7 +172,7 @@ export function createAeroVFX(scene, vehicle, ground) { // ground: the car's con
         airflowPattern: flow.material.uniforms.skinPattern.value,
         trailPattern: ribbon.material.uniforms.skinPattern.value };
     },
-    update(race, dt, origin, options, reducedMotion, sprintFrame = null, studioDemo = false) {
+    update(race, dt, origin, options, reducedMotion, sprintFrame = null, studioDemo = false, explicitLowerDemo = false) {
       if (!local.visible) return { strength: 0, ignition: 0, nozzle: direction, reveal: 0 };
       settings = options;
       dt = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.1);
@@ -238,9 +202,10 @@ export function createAeroVFX(scene, vehicle, ground) { // ground: the car's con
       rollStrength = rollEnabled ? THREE.MathUtils.damp(rollStrength, rolling ? 1 : 0, rolling ? 35 : 8, dt) : 0;
       let ribbonKindDirty = false;
       const show = settings.airflow && enabled; // V/AIRFLOW alone owns the streamlines; sprint keeps jets, ribbon and screen streaks
-      reveal = enabled ? THREE.MathUtils.damp(reveal, show ? 1 : 0, show ? 3 : 6, dt) : 0;
+      const stillStudio = calm && studioDemo; // a still model must not fade its airflow on each startup frame
+      reveal = !enabled ? 0 : stillStudio ? Number(show) : THREE.MathUtils.damp(reveal, show ? 1 : 0, show ? 3 : 6, dt);
       const demonstration = show && preview ? 0.32 * THREE.MathUtils.smoothstep(reveal, 0.85, 0.99) : 0;
-      strength = enabled ? THREE.MathUtils.damp(strength, boost ? lightPower : demonstration, boost ? 55 : 7, dt) : 0;
+      strength = !enabled ? 0 : stillStudio ? (boost ? lightPower : demonstration) : THREE.MathUtils.damp(strength, boost ? lightPower : demonstration, boost ? 55 : 7, dt);
       // A selected showroom skin must be visible without requiring racing or NITRO input.
       // This presentation-only floor never changes race physics or Reduced Motion.
       if (studioDemo && preview && enabled && !calm) strength = Math.max(strength, 0.32);
@@ -274,12 +239,16 @@ export function createAeroVFX(scene, vehicle, ground) { // ground: the car's con
       fu.power.value = calm ? reveal * settings.airflowOpacity * 0.15 : Math.max(reveal * settings.airflowOpacity * (1 + strength * 0.35), lightPower * settings.speedLines * 0.65);
       fu.density.value = Math.max(settings.airflowDensity * (0.5 + quality * 0.5), lines * settings.speedLines * (0.5 + quality * 0.5));
       fu.length.value = Math.min(0.85, settings.streamlineLength + car.speed / 600);
-      fu.suction.value = settings.suction / (1 + Math.max(0, vehicle.position.y) * 2);
+      // Race altitude is relative to the road; the render position includes the course elevation.
+      // A showroom pose has no race clearance, so use its actual local display height instead.
+      const clearance = Math.max(0, (preview ? vehicle.position.y : car.altitude) || 0);
+      fu.suction.value = settings.suction * (1 - THREE.MathUtils.smoothstep(clearance, .06, .6));
       fu.turbulence.value = settings.turbulence * (calm ? 0.3 : 1);
       fu.downforce.value = settings.aeroMode === 'downforce' ? 1 : 0;
       flow.visible = reveal > 0.005;
-      pressure.visible = flow.visible && vehicle.position.y < 0.6;
-      pressure.material.uniforms.power.value = reveal * fu.suction.value * (settings.aeroMode === 'downforce' ? 1 : 0.35);
+      const pressurePower = reveal * fu.suction.value * (settings.aeroMode === 'downforce' ? 1 : .35);
+      pressure.visible = flow.visible && pressurePower > .005;
+      pressure.material.uniforms.power.value = pressurePower;
       pressure.material.uniforms.time.value = time;
       const showroom = studioDemo && preview, grounded = car.altitude <= 0;
       nitroTrail.update(time, showroom ? 0.85 : strength * nitroMix, quality, enabled && !calm,
@@ -300,6 +269,8 @@ export function createAeroVFX(scene, vehicle, ground) { // ground: the car's con
       const boostHeld = boost && (car.boosting || car.miniBoost > 0); // a parked showroom burns as BOOST, or as NITRO when it previews a trail skin; one that drives a racing car reads the driver
       jet.tier = sprintTier(pulse < 0 || active ? nitroActive : jet.nitroMix > 0, pulse < 0 || active ? boostHeld : jet.nitroMix <= 0); jet.chain = calm ? 0 : chainMotion;
       plume.update(jet);
+      const roadsterActive = active && (!studioDemo || explicitLowerDemo) && showsRoadsterRear(studioDemo);
+      lowerJets?.update(dt, roadsterActive && enabled && !calm && settings.quality !== 'low', roadsterActive, studioDemo ? 0 : car.speed, calm, !!car.boosting, car.nitroTime > 0);
       delta = car.speed;
       if (wakeStrength > 0.01 && enabled && dt > 0) {
         emission += dt * 35 * quality * settings.vaporDensity;

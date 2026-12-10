@@ -3,6 +3,8 @@ import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { STORMLINE_TRACK, stormlineFrame } from './courses/stormline-megacity-race.ts';
 import { stormlineRuntimeLength as edgeLength, PLAYABLE_COURSE_GRAPH as graph } from './courses/stormline-megacity-runtime-adapter.ts';
 import { sampleStormlineRoad } from './courses/stormline-course-graph.ts';
+import { createStormlineDistantLightning, stormlineLightningEnvelope } from './courses/stormline-lightning.ts';
+import { createStormlineFloodway } from './courses/stormline-floodway.ts';
 import { createStormlineChunk } from './courses/stormline-scenery.ts';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
 import { DECK_DEPTH } from './road-falls.ts';
@@ -37,16 +39,30 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
   const group = new THREE.Group(); group.name = 'Stormline Megacity race'; group.visible = false;
   const chunks: { group: THREE.Object3D; x: number; z: number; radius: number }[] = [];
   const disposers: (() => void)[] = [];
+  const yardLods: ((low: boolean) => void)[] = [];
+  const flash = { value: 0 }, facadeEnabled = { value: 1 };
+  const anchor = stormlineFrame(STORMLINE_TRACK.length - 265);
+  const boltX = anchor.point.x - anchor.right[0] * 68;
+  const boltZ = anchor.point.z - anchor.right[2] * 68;
+  const bolt = skipHiddenMatrixWork(createStormlineDistantLightning(boltX, boltZ, anchor.right[0], anchor.right[2]));
+  group.add(bolt);
+  const floodway=createStormlineFloodway();
+  group.add(floodway.mesh);
+  let floodFrom=Infinity;
   let offset = 0; // ground-route distance where this edge begins
   for (const edgeId of graph.groundRoute) {
+    if(edgeId==='flood-street')floodFrom=offset;
     const length = edgeLength(edgeId);
     for (let from = 0; from < length; from += CHUNK) {
-      const chunk = createStormlineChunk(edgeId, from, Math.min(length, from + CHUNK), sampleStormlineRoad, 'medium');
+      const chunk = createStormlineChunk(edgeId, from, Math.min(length, from + CHUNK), sampleStormlineRoad, 'medium',
+        edgeId === 'final-interchange' || edgeId === 'skyline-finish' ? flash : undefined, facadeEnabled);
       // Authored hazards are not colliders in the shared 1D engine: hide them so no car drives through a barrier.
       chunk.group.traverse(object => { if (object.name.startsWith('stormline:hazard:')) object.visible = false; });
       const c = stormlineFrame(offset + Math.min(length, from + CHUNK / 2)).point;
       chunks.push({ group: chunk.group, x: c.x, z: c.z, radius: CHUNK / 2 + 60 });
       disposers.push(() => chunk.dispose());
+      if (chunk.group.children.some(object => object.userData.substationFirstInstance !== undefined))
+        yardLods.push(chunk.setSubstationLow);
       group.add(chunk.group);
     }
     offset += length;
@@ -93,19 +109,41 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
   for (const chunk of chunks) skipHiddenMatrixWork(chunk.group); // culled chunks + parked scene: no hidden matrix work
   scene.add(skipHiddenMatrixWork(group));
 
+  let disposed = false, lowYards = false;
+  const setLightning = (amount: number) => {
+    flash.value = amount;
+    bolt.visible = amount > 0;
+    bolt.material.opacity = amount * .52;
+  };
   return {
     group,
-    update(distance: number): void {
+    update(distance: number, time = 0, reducedMotion = false, quality: 'low' | 'medium' | 'high' = 'medium'): void {
+      if (disposed) return;
+      const low = quality === 'low';
+      if (low !== lowYards) {
+        lowYards = low;
+        facadeEnabled.value = low ? 0 : 1;
+        for (const apply of yardLods) apply(low);
+      }
       const { point: p, forward: f } = stormlineFrame(distance);
       group.visible = true;
       group.position.set(-p.x, -p.y, -p.z);
+      floodway.update(distance-floodFrom,time,reducedMotion,quality);
+      const towardBolt = (boltX - p.x) * f[0] + (boltZ - p.z) * f[2];
+      // Only the distant finale approach: never directly overhead, in a tunnel or behind the driver.
+      setLightning(quality === 'high' && !reducedMotion && distance >= STORMLINE_TRACK.length - 1400
+        && towardBolt > 260 && towardBolt < 1150 ? stormlineLightningEnvelope(time) : 0);
       for (const c of chunks) {
         const dx = c.x - p.x, dz = c.z - p.z;
         c.group.visible = Math.hypot(dx, dz) < VIEW_RADIUS + c.radius && dx * f[0] + dz * f[2] > -BEHIND - c.radius;
       }
     },
-    hide(): void { group.visible = false; },
+    hide(): void { group.visible = false; setLightning(0); },
     dispose(): void {
+      if (disposed) return;
+      disposed = true;
+      setLightning(0); bolt.removeFromParent();
+      bolt.geometry.dispose(); bolt.material.dispose();
       group.removeFromParent();
       disposers.forEach(dispose => dispose());
       const geometries = new Set<THREE.BufferGeometry>();

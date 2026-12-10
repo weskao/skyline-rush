@@ -38,6 +38,8 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
   Vite cache); a rival's wheel rim crossed the frustum edge between the baseline and the reading.
   Wait for the camera to come to rest first: `pausedRace()` in `tests/helpers/traffic-browser.js`
   asserts it.
+- After changing a settled paused scene through the test fixture, request a render and wait for the renderer's frame counter to advance. Browser animation callbacks can still run while WebGL reuses the previous frame.
+- Scope instanced traffic draw counts to the traffic meshes and camera passes when switching weather. Unrelated scene submissions can change between the empty baseline and the staged traffic frame.
 
 - **A timed HUD element is measured in one browser task.** Callouts expire after ~1.2 s of race time, so rects and
   opacities read through separate Playwright calls can mix a live element with a stale one. Trap (2026-11-26, CI
@@ -61,6 +63,11 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
 - **Measure one-shot sound cues on the audio rendering thread.** A stalled WebGL frame can
   make a `ScriptProcessorNode` miss an entire cue (CI 44250995528). Arm an `AudioWorkletNode`
   before the action and retain its measured peak for the browser assertion.
+
+- **Hold the countdown clock before START for matched visual captures.** A cold software WebGL
+  frame can consume the whole first numeral (the 820×1180 EN evidence first saw 2 and then GO).
+  Hold only countdown time through a fixture, wait for the real scenery-ready numeral 3, assert
+  its recorded state, then release the clock. Do not freeze DOM or replace the production HUD.
 
 ## Assert only what a player can see
 
@@ -166,6 +173,16 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
   (*gameScene.rivals, not scene order*).
 - A merge that changes a shared HUD, road or asset rule runs the browser specs that assert it before it lands
   (`git grep` the selector or asset name in `tests/*browser.spec.js`); do not rely on develop's CI to finish.
+- Classic phone flight telemetry uses a radial backing and an inner divider without an outer shadow.
+  Guard all three in `tests/motorsport-phone-hud-hierarchy-browser.spec.js` through countdown, racing and flight.
+- At 743 × 340, the Settings rail shows labels and fallback glyphs together. Only containers at least
+  400 px wide and under 250 px tall clip inactive labels. Guard the visible labels and glyphs in
+  `tests/dialog-art-fallback-browser.spec.js`.
+- Give the tall portrait Home mode label enough line height for both Latin and CJK text inside its
+  ellipsis box. `tests/i18n-browser.spec.js` checks clipping before and after changing languages.
+- Check the desktop dial's left edge against rank and time. The map and flight telemetry share the
+  right edge. On notched portrait phones, verify the progress readout both below rank and above
+  the road clearance limit at 360 × 800 in both locales.
 
 
 - **A relay-only Home spec that blocks service workers uses the shared test fixture.** In CI
@@ -400,6 +417,8 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
   reads the setting toast straight after the action that raises it".
 
 - Upcoming is the first release tab and can have no media; historical clip and picture-viewer specs must select the release that owns the media before testing it. A read tab clears its own dot immediately; compare styling on a still-unread tab and clear every unread version before asserting the aggregate Home dot is gone (CI 45403054733).
+- For a lazy responsive picture, scroll it into view and wait for a loaded `currentSrc` before using it as the expected viewer URL. Reading the fallback `src` immediately after scrolling can capture desktop artwork while the browser loads the portrait variant.
+- For lazy Garage card and HUD gallery art, scroll the image itself into view and wait for it to load before calling `decode()` or sampling pixels. Scrolling to the separate Garage live preview can leave the card image unloaded on phones.
 - Arm a page-side frame recorder before Start for launch-flare assertions: countdown waves are transient, animated, and end before GO, not a static pool followed by a GO glow. Keep the GLB attachment, visibility and GPU program-count checks (CI 45403054733).
 
 - Measured-route tracks (Stormline, Frostbite, Monsoon, Volcanic) do not have a CourseGraph runtime. For their rendered player position, use the authored road frame and the rendered/interpolated lateral pose rather than `race.course.cars` or an arbitrary distance from the centreline; keep the strict horizontal error assertion in the measured-race pose helper.

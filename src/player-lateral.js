@@ -1,8 +1,12 @@
 import { classicRoadRoute } from './classic-road-routes.ts';
 import { CIRCUIT_ID } from './circuit-track.ts';
-import { CROSSWIND_SPEED, LANES } from './game.js';
+import { CROSSWIND_SPEED, LANES, ROAD_LIMIT } from './game.js';
 import { DRIFT_LATERAL } from './drive-rules.ts';
 import { isFollowingVehicle } from './player-contacts.js';
+import { TOKYO_BRANCH_LIMIT } from './tokyo-shortcuts.ts';
+
+/** The rail the player meets: Tokyo's shortcut branch is narrower than the main road. */
+export const playerRoadLimit = car => car.tokyoShortcut ? TOKYO_BRANCH_LIMIT : ROAD_LIMIT;
 
 // v0.33.0: grounded fast cars run slightly wide on the flat classic curves.
 // Harbor Circuit had no corner push in that release, only optional lane assist.

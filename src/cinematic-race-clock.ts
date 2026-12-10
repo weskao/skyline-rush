@@ -1,0 +1,17 @@
+import { skipsCountdown } from './frame-pacing.ts';
+
+export interface CinematicRaceClock {
+  readonly phase: string;
+  readonly trackId?: string;
+  readonly countdown?: number;
+  readonly mode?: string;
+  readonly standingStart?: boolean;
+}
+
+/** Sample the camera from the authoritative, already-warmed grid clock. Never advance it. */
+export function preRaceCinematicTime(race: CinematicRaceClock, motion: boolean): number | null {
+  if (!motion || race.phase !== 'countdown' || skipsCountdown(race)) return null;
+  const remaining = race.countdown;
+  if (typeof remaining !== 'number' || !Number.isFinite(remaining) || remaining <= 0) return null;
+  return Math.max(0, 3000 - remaining * 1000);
+}

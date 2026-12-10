@@ -7,6 +7,9 @@ UI `src/App.vue`, `src/main.js`, `src/style.css`.
 Preserve existing tracks, touch controls, NITRO/FLY/BOOST, race history, Garage paints and
 browser support. Prefer small changes with deterministic unit tests + browser regression.
 
+Place new track reference images under `docs/designs/3d-pipeline/track-profiles/<map_name>/`
+(PNG, JPEG, WebP, or SVG), grouped by map.
+
 **No personal paths in files.** This repo is public: never write a user-specific absolute path
 (`/Users/<name>/…`, `/home/<name>/…`, `C:\Users\<name>\…`) into any committed file (code, docs,
 specs, configs, tests, logs). Use repo-relative paths, `$HOME`/`~`, or a placeholder such as
@@ -22,18 +25,30 @@ exactly. Topics whose work often starts before a scoped file is open:
 | Starting on… | → Read first |
 | --- | --- |
 | Home / HUD layout, any `(orientation: landscape)` or `max-height` media query | `.claude/rules/orientation-layout.md` (iOS paints portrait and landscape differently; check both) |
+| Cinematic opening, race or menu transitions, shot references | Keep the camera override presentation-only and restore all live state on skip and handoff. → Read `.claude/rules/cinematics.md`. |
+| Home track previews | Frame a signature playable section in the default view, such as the Tokyo Tower approach for Tokyo Afterdark. Verify that the landmark and road are recognizable through the actual Home UI on desktop and in both phone orientations. → Read `.claude/rules/track-showcase.md`. |
+| Home map loading and first-frame handoffs | Reuse `TrackLoadingScreen.vue` and the shared controller in `src/track-loading-ui.ts`. The route chooses localized data and art, not another animation. Skip fast/same-route loads and end on the matching presented frame. → Read `.claude/rules/track-loading.md`. |
+| Cross-device HUD anchors, selection motion, settings rails and result hierarchy | `.claude/rules/cross-device-motorsport-ui.md` |
 | Creating or modifying any course, including its sky, weather, lighting or graphics-tier fallback | `.claude/rules/playable-course-shared-template.md` |
 | Ground steering, drift, AUTO or vehicle handling | `.claude/rules/vehicle-road-stability.md` (v0.33.0 flat-road baseline; do not change flight or profiled roads) |
 | Track gaps, minimum jump speed, failed flight, or vehicle resets | `.claude/rules/playable-course-shared-template.md` (gap physics and shared recovery) |
-| Shortcut or hidden-path rewards on a course | `.claude/rules/ring-layout.md` |
+| A vehicle reset, respawn or recovery seat | `.claude/rules/safe-respawn.md` (every reset lands clear of props, hazards and moving props) |
+| A collision, knock, carry or crash animation; anything that pushes a car (trains, other cars, scenery), player or AI | `.claude/rules/impact-clearance.md` (a pushed car is never drawn inside a train, a car or a solid prop) |
+| Race collection rings (including on curves, slopes, hairpins and shortcuts), shortcut or hidden-path rewards | `.claude/rules/ring-layout.md` (ring plane perpendicular to its own local road tangent; position and orientation use the same 3D route frame, never X-only slope on a 3D path) |
+| A bridge, deck, tunnel roof or other structure over the road; a train or other object standing on one | `.claude/rules/drivable-structures.md` (a car can fly onto it, drive it with the normal physics and crash into what stands on it; no height limit below the 12 m flight maximum) |
+| A tunnel's interior: props or rail lines near its walls, its flight ceiling | `.claude/rules/tunnel-interior.md` (nothing crosses the walls; the ceiling is the drawn clearance, capped by the 12 m flight maximum) |
+| A shortcut, branch or hidden path; the race camera or its look-at point | `.claude/rules/shortcut-camera.md` (a shortcut keeps the view the player had on the road, on every map) |
 | A finish area, or any road that does not close into a loop | `.claude/rules/road-runout.md` (the drawn road runs on past the finish; it never ends in the air) |
 | Course music, or music while a map is only selected on the home screen | `.claude/rules/playable-course-shared-template.md` |
+| Special scenery or moving course objects (trains, passing traffic, water, wind, machinery, etc.) with audible presence | Use physically motivated 3D distance attenuation, directional stereo, Doppler pitch shifts (Doppler effect, 杜卜勒效應／都卜勒效應), motion-dependent cadence, and distance-dependent timbre; use the shared SFX lifecycle and verify near/far, motion, mute and pause. → Read `.claude/rules/audio-playback.md` (Spatial audio for course objects). |
 | Audio unlock, gesture or iOS recovery, result/failure sounds, or adding any new music, sample or media source | `.claude/rules/audio-playback.md` (includes the traps from Eclipse Survivors' 2026-11-28 audio fixes) |
 | Animated Garage/HUD/Store/VFX art (GIF, sprite sheet) | `.claude/rules/animated-image-production.md`, `.claude/rules/raster-artwork.md` |
 | Garage/Store access in `make *unlocked` | `.claude/rules/unlock-separation.md` |
 | Track teaser JPEGs under `public/track-teasers/` | `.claude/rules/track-teaser-artwork.md` |
+| Button design, hover/press, focus and button borders | `.claude/rules/button-focus-and-surfaces.md` |
+| Mode picker icons or layout; desktop Track Chooser poster derivatives | `.claude/rules/race-gallery-artwork.md` |
 | Dressing a map with trees, rocks, lamps or other props; building, changing or moving any procedurally built 3D model, existing or new | `.claude/rules/prop-reuse.md` (one parametric builder per species, vary per instance first, prove defaults with `scripts/assets/glb_ab.py`) |
-| Blender, GLB/PBR, 3D asset, new car model, rendering quality, a Three.js upgrade | `docs/designs/3d-pipeline/phases/README.md` (phase index; new car = `task-7-concept-hero-car.md`), then `.claude/rules/3d-asset-pipeline.md` |
+| Blender, GLB/PBR, 3D asset, player car folder paths, rendering quality, a Three.js upgrade | `docs/designs/3d-pipeline/phases/README.md` (phase index; new car = `task-7-concept-hero-car.md`), then `.claude/rules/3d-asset-pipeline.md` |
 | Choosing a camera angle, lens, shot timing or light direction for a car or prop (reveal, showroom, title shot); checking a new GLB's silhouette and scale; a turntable or draft MP4 | `.claude/rules/crucible-mcp.md` (study it in Crucible MCP, ship the numbers as data) |
 | Vehicle glare, exterior paint and glass, track lighting or bloom | `.claude/rules/vehicle-lighting.md` |
 | A Garage item, paint, cosmetic or vehicle-mounted VFX; adding or switching a selectable car | `.claude/rules/garage-equipment.md` (every item works on every car) |
@@ -113,6 +128,36 @@ the single source, so describe a new target there, not here. Not covered by `mak
 - `pnpm run test:browser`: Playwright suite alone (does its own trial build first).
 - `pnpm run test:layout`: home-screen layout browser tests (no make target).
 
+## Road direction arrows and lane markings (all maps)
+
+- Position each direction stencil in the centre of its **actual traffic lane**,
+  derived from the same local road/deck frame and painted lane boundaries as the road.
+  The route/shortcut centre is not necessarily a lane centre; it may be a divider.
+  Follow the local road tangent, curvature and grade, and check the entire stencil
+  footprint, including its tip and rotated extents, against lane lines and pavement edges.
+- Use real-world country-specific marking conventions and the actual traffic side.
+  Straight/turn arrows must correspond to the lane's allowed movement; merge arrows
+  belong in the merging lane before a genuine, traversable merge/taper, point toward
+  the receiving lane, and have appropriate advance signs where needed. Never use a
+  false merge arrow on a continuous lane or a disconnected/elevated deck.
+- Where parallel lanes share the same permitted movement, paint matching arrows
+  at the same road station in each applicable lane (including both lanes of a
+  one-way branch). Mark only unambiguous through lanes at a fork; a lane that
+  may diverge must not be labelled straight-only. Do not mirror forward arrows
+  onto opposing traffic or repeat arrows on ordinary stretches without a
+  junction, lane choice, or merge. After a fork, restore the full through-lane
+  row only once the branch deck no longer covers any stencil footprint; test
+  the actual rendered road/deck geometry, not just route stations or lane centres.
+  Use the country's actual marking conventions and keep road geometry and gameplay unchanged.
+- Preserve the normal lane-divider cadence; never erase a divider merely to hide
+  an incorrectly centred arrow, or hard-code a screen-space offset. Share lane
+  boundaries between the paint and marking planner; do not change collision,
+  road geometry, or vehicle routing to fix paint.
+- Regression-test all direction marks across the full route (main road, side streets,
+  branches, merges and all quality tiers), including complete footprint clearance,
+  correct lane/direction and intact centre dashes. Verify real driving-camera and
+  overhead views on curved and straight approaches.
+
 ## Road pickup visibility
 
 All four road energy pickup tiers share `pickup-markers.js`, `pickup-art.js` and
@@ -124,6 +169,40 @@ instanced pools and LOD. Projected size must increase as camera depth decreases 
 fit distant geometry bounds to the active close geometry on creation/model swap. Never change
 simulation collision, reward, respawn or pickup placement to improve readability.
 See `docs/designs/road-pickups/README.md` and the pickup visibility/presentation tests.
+
+## Scroll continuation
+
+Use the shared `data-scroll-cue` on interactive scrollports, not a permanent
+mask or dark panel. The cue follows the actual remaining overflow in each
+direction and clears when all items fit or that edge reaches its end. Keep a
+narrow fade, leave the visible part of the next item recognizable, retain native
+wheel/touch/keyboard/scrollbar behavior, and never cover keyboard focus. Use
+`data-scroll-cue="overlay"` for Home's scrollers that contain fixed controls:
+the cosmetic sibling does not create a clipping context or take input. In
+forced colors keep the native scrollbar. Test horizontal and vertical lists,
+content/filter changes, both ends, phone rotation, tablet and folded panes.
+For non-wrapping galleries with previous/next arrows, fade the unavailable
+arrow out at its real content edge and back in when that direction is reachable.
+Reserve its slot so neither arrow nor the layout jumps. While unavailable, remove
+it from pointer and Tab navigation; if it holds focus, move focus to a reachable
+control without changing selection or scrolling the page. Reduced motion,
+Comfort, VFX Off and forced colors use an immediate change. Leave wrapping
+camera, input, and other non-scroll steppers alone.
+See [.claude/rules/scroll-continuation.md](.claude/rules/scroll-continuation.md).
+
+## Race setup hierarchy
+
+Keep full-screen race setup pages in the same visual family: full-width header,
+44 px leading navigation target within safe insets, same text hierarchy and steel
+surface, with completion in the trailing position or the respective action dock.
+Give real descriptions and rules a padded, readable area; don't stretch a brief
+into a mostly empty rail. Position featured artwork titles and icons inside
+their painted card, and preserve each real action, selection and keyboard order.
+Use a single amber selection treatment. An explicit pick can replay a brief edge
+pulse, not a scanning shimmer; focus movement alone does not select a card. A
+resize reveal and programmatic centering share one interruptible scroll motion.
+Focus navigation reveals only what is offscreen; native wheel and touch take over. Use [race gallery artwork rules](.claude/rules/race-gallery-artwork.md)
+and verify long text, touch, forced colors, reduced motion and hinged panes.
 
 ## Branches
 

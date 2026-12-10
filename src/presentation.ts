@@ -1,34 +1,58 @@
 import { createRaceHalfway, type HalfwayCue, type HalfwayRace } from './race-halfway.ts';
+import { finishCoastLimit, type FinishCoastRace } from './finish-coast.ts';
+import { POST_RACE } from './cinematic-shots.ts';
+export { bindFinishCinematicUI } from './finish-cinematic-ui.ts';
 
 // Presentation time is independent of the fixed-step race clock and saved result.
-type PresentedRace = HalfwayRace & { player: { speed: number } };
+type PresentedRace = HalfwayRace & FinishCoastRace & { player: { speed: number } };
 interface PresentationState {
   results: boolean;
   finishDistance: number;
   finishProgress: number;
+  finishCameraMs: number | null;
   count: number;
   goPush: number;
   halfway: HalfwayCue | null;
   halfwayStarted: boolean;
 }
-export function createPresentation(onHalfway?: (cue: HalfwayCue | null, leaving: boolean) => void) {
+interface FinishCameraOptions {
+  finishCamera?: () => boolean;
+  showFinishSkip?: (visible: boolean) => void;
+}
+const FINISH_CAMERA_SECONDS = POST_RACE.reduce((ms, shot) => ms + shot.ms, 0) / 1000;
+export function createPresentation(onHalfway?: (cue: HalfwayCue | null, leaving: boolean) => void, cinematic: FinishCameraOptions = {}) {
   const halfway = createRaceHalfway();
   let previousRace: PresentedRace | undefined;
   let previousPhase: string | null | undefined;
-  let finish = 0;
+  let finish = 0, finishTravel = 0, finishClearance = 0, finishMode: 'legacy' | 'cinematic' | 'skipped' = 'legacy';
   let go = 1;
-  const state: PresentationState = { results: false, finishDistance: 0, finishProgress: 0, count: 0, goPush: 0, halfway: null, halfwayStarted: false };
+  const state: PresentationState = { results: false, finishDistance: 0, finishProgress: 0, finishCameraMs: null, count: 0, goPush: 0, halfway: null, halfwayStarted: false };
   return {
+    skipFinish() { if (finishMode === 'cinematic') finishMode = 'skipped'; },
     update(race: PresentedRace, dt: number, calm = false, elapsedFrameTime = dt): PresentationState {
-      if (race !== previousRace) { previousRace = race; previousPhase = null; finish = 0; go = 1; }
+      if (race !== previousRace) { previousRace = race; previousPhase = null; finish = 0; finishMode = 'legacy'; go = 1; }
       if (previousPhase === 'countdown' && race.phase === 'racing') go = 0;
       if (race.phase === 'racing') go = Math.min(1, go + dt / 0.6);
-      if (race.phase === 'finished') finish = calm ? Math.max(finish, 1.8) : finish + dt;
+      const completed = race.phase === 'finished';
+      const enteredFinish = completed && previousPhase !== 'finished';
+      if (enteredFinish) {
+        finishMode = !calm && cinematic.finishCamera?.() ? 'cinematic' : 'legacy';
+        finish = 0;
+        finishTravel = (race.player.speed || 0) * 0.12 * 0.6;
+        finishClearance = finishCoastLimit(race, finishTravel);
+      }
+      if (completed && finishMode === 'cinematic' && (calm || !cinematic.finishCamera?.())) finishMode = 'skipped';
+      const gate = finishMode === 'cinematic' ? FINISH_CAMERA_SECONDS : 0.6;
+      if (completed) finish = calm ? Math.max(finish, gate + 1.2)
+        : finishMode === 'skipped' ? Math.max(finish, gate + 1.2)
+        : finish + (finishMode === 'cinematic' ? (enteredFinish ? 0 : Math.max(0, elapsedFrameTime)) : dt);
       else finish = 0;
-      state.results = race.phase === 'finished' && finish >= 0.6;
-      state.finishProgress = race.phase === 'finished' && !calm ? Math.min(1, finish / 0.6) : 0;
-      state.finishDistance = (race.player.speed || 0) * 0.12 * 0.6 * state.finishProgress * (2 - state.finishProgress);
-      state.count = Math.max(0, Math.min(1, (finish - 0.6) / 1.2));
+      state.results = completed && finish >= gate;
+      state.finishCameraMs = completed && finishMode === 'cinematic' && !state.results ? finish * 1000 : null;
+      cinematic.showFinishSkip?.(state.finishCameraMs !== null);
+      state.finishProgress = completed && !calm ? Math.min(1, finish / 0.6) : 0;
+      state.finishDistance = Math.min(finishClearance, finishTravel * state.finishProgress * (2 - state.finishProgress));
+      state.count = completed && (calm || finishMode === 'skipped') ? 1 : Math.max(0, Math.min(1, (finish - gate) / 1.2));
       state.goPush = !calm && race.phase === 'racing' && go < 1 ? Math.sin(go * Math.PI) : 0;
       const milestone = halfway(race, elapsedFrameTime);
       state.halfway = milestone.cue;

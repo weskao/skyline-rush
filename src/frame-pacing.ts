@@ -122,6 +122,11 @@ export function drainSteps(accumulator: number, dt: number): { steps: number; ac
   return { steps, accumulator };
 }
 
+/** The race time a frame draws its scene at: one step behind physics, interpolated by `alpha` like the cars and camera,
+ * so moving scenery (trains) advances by the frame's real time instead of in whole 1/60 s steps. Held at 0 until GO. */
+export const presentedSceneTime = (elapsed: number, alpha: number): number =>
+  Math.max(0, elapsed - (1 - alpha) * SIM_STEP);
+
 interface StartingGrid {
   phase: string;
   countdown: number;
@@ -134,6 +139,12 @@ interface StartingGrid {
 /** Free Drive skips the 3-2-1 (it only holds for scenery); practice, a standing-start Free Drive, keeps it. */
 export const skipsCountdown = (race: Pick<StartingGrid, 'mode' | 'standingStart'>): boolean =>
   race.mode === 'free' && !race.standingStart;
+
+/** Run the scene up to race time zero while the countdown holds the simulation. */
+export function countdownSceneOffset(race: Pick<StartingGrid, 'phase' | 'countdown' | 'mode' | 'standingStart'>, pausedPhase: string): number {
+  const phase = race.phase === 'paused' ? pausedPhase : race.phase;
+  return phase === 'countdown' && !skipsCountdown(race) ? -race.countdown : 0;
+}
 
 export function startRace(race: Pick<StartingGrid, 'phase' | 'mode'>, waitingForScenery = false): void {
   if (race.phase !== 'ready') return;

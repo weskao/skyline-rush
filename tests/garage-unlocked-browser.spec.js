@@ -36,7 +36,7 @@ test('unlocked phone garage equips all cars at zero stars and starts a race in t
     await expect(car).toHaveAttribute('aria-pressed', 'true');
     await expect(car).toHaveAttribute('data-car-preview', 'false');
   }
-  await expect(page.locator('[data-gt-trial]')).toHaveCount(0);
+  await expect(page.locator('[data-car-trial]')).toHaveCount(0);
   expect(await garagePreferences(page)).toEqual(before);
   const selected = Object.values(CARS).at(-1).model;
   await page.locator('#garage-close').click();

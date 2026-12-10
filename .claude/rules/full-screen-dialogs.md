@@ -31,3 +31,8 @@ Desktop Chromium/WebKit never showed it, so "it looks fine on desktop" proves no
   click, START RACE is visible and starts a race.
 - Centered dialogs with a see-through backdrop (History, Guide, What's New) intentionally show the
   dimmed home; this rule applies only to full-viewport dialogs.
+
+- Visibility protects WebKit painting but does not cancel an infinite CSS animation. The existing
+  Garage-open selector also stops Home's Start, Garage/NEW, track, version and streak loops in
+  `race-lobby.css`; reopening Home restores them without attaching JS observers or changing
+  Garage/Studio animation. Extend the same guard for a new covered Home loop.

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import CollectibleIcon from './CollectibleIcon.vue';
-import { CARS, GT_UNLOCK_STARS, carAccess, carArtwork, gtTrialEndsAt, type CarId } from './car-catalog.ts';
+import { CARS, CAR_TRIALS, carArtwork, hasTrial, trialEndsAt, type CarId, type TrialCar } from './car-catalog.ts';
 import GarageArtworkImage from './GarageArtworkImage.vue';
 import { garageCars, garageStudioView } from './garage-view-state.ts';
 import { formatDate, t } from './i18n.ts';
@@ -8,8 +8,9 @@ import { formatDate, t } from './i18n.ts';
 // garage-ui.ts owns the click (equip, save, world); this component only renders the cars and which one is in use.
 const props = defineProps<{ locale: string }>();
 const text = (key: string, params?: Record<string, number | string>): string => t(key, params, props.locale);
-const access = (id: CarId) => id === 'crimson-gt' ? garageCars.access : carAccess(id, garageCars.stars);
-const trialExpiry = (startedAt: number) => formatDate(gtTrialEndsAt(startedAt), { dateStyle: 'short', timeStyle: 'short' }, props.locale);
+const TRIAL_CARS = Object.keys(CAR_TRIALS) as TrialCar[];
+const access = (id: CarId) => garageCars.access[id];
+const trialExpiry = (startedAt: number) => formatDate(trialEndsAt(startedAt), { dateStyle: 'short', timeStyle: 'short' }, props.locale);
 const artworkBase = import.meta.env.BASE_URL;
 </script>
 
@@ -18,34 +19,41 @@ const artworkBase = import.meta.env.BASE_URL;
     <h3 id="garage-cars-title">{{ text('garage.cars') }}</h3>
     <div class="garage-car-options" role="group" :aria-label="text('garage.cars.pick')">
       <button v-for="(_, id) in CARS" :key="id" type="button" :data-car="id" :data-car-access="access(id)" :data-car-preview="garageCars.previewCar === id"
-        :aria-label="text('car.' + id)" :aria-describedby="id === 'crimson-gt' && access(id) !== 'owned' ? 'gt-access-detail' : undefined" :aria-pressed="id === garageStudioView.car">
+        :aria-label="text('car.' + id)" :aria-describedby="hasTrial(id) && access(id) !== 'owned' ? `car-trial-${id}` : undefined" :aria-pressed="id === garageStudioView.car">
         <span class="garage-car-art" aria-hidden="true">
-          <GarageArtworkImage :src="artworkBase + carArtwork(id)" :size="144" :height="66" alt="" loading="eager" />
+          <GarageArtworkImage :src="artworkBase + carArtwork(id)" :size="144" :height="66" alt="" />
         </span>
         <span class="garage-car-name">{{ text('car.' + id) }}</span>
         <span class="garage-car-badge" aria-hidden="true"><CollectibleIcon :name="id === garageStudioView.car ? 'check' : access(id) === 'locked' ? 'locked' : 'car'" />{{ id === garageStudioView.car ? text('car.inUse') : access(id) === 'locked' ? text('car.preview') : text('car.select') }}</span>
       </button>
     </div>
-    <div v-if="garageCars.access !== 'owned'" id="gt-access-detail" class="garage-gt-access">
-      <span>{{ text('car.gt.progress', { stars: garageCars.stars, need: GT_UNLOCK_STARS }) }}</span>
-      <span v-if="garageCars.access === 'trial' && garageCars.trialStartedAt !== undefined">
-        {{ text('car.gt.trialUntil', { time: trialExpiry(garageCars.trialStartedAt) }) }}
-      </span>
-      <button v-else-if="garageCars.trialStartedAt === undefined" type="button" class="text-button" data-gt-trial><CollectibleIcon name="play" />
-        {{ text('car.gt.startTrial') }}
-      </button>
-      <span v-else>{{ text('car.gt.trialEnded') }}</span>
+    <div v-if="TRIAL_CARS.some(id => access(id) !== 'owned')" class="garage-car-trials">
+    <template v-for="id in TRIAL_CARS" :key="id">
+      <div v-if="access(id) !== 'owned'" :id="`car-trial-${id}`" class="garage-car-trial" :data-trial-car="id">
+        <strong>{{ text('car.' + id) }}</strong>
+        <span>{{ text('car.trial.progress', { stars: garageCars.stars, need: CARS[id].stars }) }}</span>
+        <span v-if="access(id) === 'trial' && garageCars.trials[id] !== undefined">
+          {{ text('car.trial.trialUntil', { time: trialExpiry(garageCars.trials[id]) }) }}
+        </span>
+        <button v-else-if="garageCars.trials[id] === undefined" type="button" class="text-button" :data-car-trial="id"
+          :aria-label="`${text('car.' + id)} · ${text('car.trial.startTrial')}`"><CollectibleIcon name="play" />
+          {{ text('car.trial.startTrial') }}
+        </button>
+        <span v-else>{{ text('car.trial.trialEnded') }}</span>
+      </div>
+    </template>
     </div>
-    <p v-if="garageCars.trialError" class="garage-gt-access" role="status">{{ text('car.gt.trialError') }}</p>
+    <p v-if="garageCars.trialError" class="garage-car-trial" role="status">{{ text('car.trial.trialError') }}</p>
   </section>
 </template>
 
 <style>
-.garage-gt-access { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 6px 0 0; font-size: .8rem; color: #cfdaeb; }
-.garage-gt-access .text-button { min-height: 44px; padding: 5px 10px; }
+.garage-car-trials { display: grid; gap: 4px; min-width: 0; }
+.garage-car-trial { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 6px 0 0; font-size: .8rem; color: #cfdaeb; }
+.garage-car-trial .text-button { min-height: 44px; padding: 5px 10px; }
 #garage-screen .garage-car-options button[data-car-preview="true"] { border-color: #8eaff2; }
 /* Same card language as the paint collection (garage-card-styles.css): cyan frame = selected, teal pill = in use. */
-#garage-screen .garage-car-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+#garage-screen .garage-car-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; margin-bottom: 12px; }
 #garage-screen .garage-car-options button {
   --car-light: #5caee34d;
   display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: center; gap: 5px;
@@ -53,10 +61,11 @@ const artworkBase = import.meta.env.BASE_URL;
   border: 2px solid #2b5878; border-radius: 15px;
   background: linear-gradient(180deg, #0c2e49, #071828 83%); color: #a9c3d6; text-align: center; cursor: pointer;
   box-shadow: inset 0 1px #5ad9ff2e, 0 4px 14px #0008;
-  transition: border-color .18s ease, box-shadow .18s ease, color .18s ease, transform .12s ease;
+  transition: border-color .18s ease, box-shadow .18s ease, color .18s ease;
 }
 #garage-screen .garage-car-options button[data-car="crimson-gt"] { --car-light: #ed606655; }
-#garage-screen .garage-car-options button:active { transform: scale(.98); }
+#garage-screen .garage-car-options button[data-car="riftfin-t2"] { --car-light: #9fb4c855; }
+#garage-screen .garage-car-options button:active { box-shadow: inset 0 2px 6px #030c16b8, inset 0 -1px 0 #cceaf55c; }
 #garage-screen .garage-car-options button:focus-visible { outline: 3px solid #dbffff; outline-offset: 2px; }
 /* The car not in use steps back, so the lit one reads as the choice at a glance. */
 #garage-screen .garage-car-art {

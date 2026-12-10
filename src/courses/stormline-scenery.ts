@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { STORMLINE_MEGACITY, type Point3 } from './stormline-megacity.ts';
+import { stormlineSubstationAnchors, stormlineSubstationParts, stormlineYardReplacesTower } from './stormline-substation.ts';
 import { stormlineRoadLength } from './stormline-course-graph.ts';
+import { addStormlineFacade } from './stormline-facade.ts';
 
 /** The graph integrator supplies the SAME canonical road frame used for physics, AI and cameras. */
 export interface CourseRoadFrame {
@@ -13,9 +15,35 @@ type Quality = 'low' | 'medium' | 'high';
 const hash = (n: number) => { const x = Math.sin(n * 127.1 + 11.3) * 43758.5453; return x - Math.floor(x); };
 const v3 = (point: Point3) => new THREE.Vector3(...point);
 
+// Damp asphalt returns streaks from lit rails and façades at shallow view angles.
+// Keep the approximation on the existing opaque road, not a mirror/coplanar overlay.
+function addWetReflections(material: THREE.MeshStandardMaterial, stormFlash?: { value: number }): void {
+  material.customProgramCacheKey = () => stormFlash ? 'stormline-wet-rail-sheen-flash-v1' : 'stormline-wet-rail-sheen-v1';
+  material.onBeforeCompile = shader => {
+    if (stormFlash) shader.uniforms.atlasStormFlash = stormFlash;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 atlasWetReflectedV;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\natlasWetReflectedV = uv;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 atlasWetReflectedV;'
+        + (stormFlash ? '\nuniform float atlasStormFlash;' : ''))
+      .replace('#include <emissivemap_fragment>', `
+        #include <emissivemap_fragment>
+        float atlasEdge = smoothstep(0.26, 0.5, abs(atlasWetReflectedV.x - 0.5));
+        float atlasGrazing = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+        float atlasStreak = 0.48 + 0.34 * sin(atlasWetReflectedV.y * 0.23)
+          + 0.18 * cos(atlasWetReflectedV.y * 0.65 + atlasWetReflectedV.x * 5.0);
+        vec3 atlasLamp = mix(vec3(0.24, 0.055, 0.24), vec3(0.035, 0.24, 0.29), atlasWetReflectedV.x);
+        totalEmissiveRadiance += atlasLamp * atlasEdge * atlasGrazing * atlasGrazing * atlasStreak;
+        ${stormFlash ? 'totalEmissiveRadiance += vec3(0.024, 0.036, 0.065) * atlasStormFlash * atlasGrazing * atlasGrazing;' : ''}
+      `);
+  };
+}
+
 /** One streamable segment; add its group to the EXISTING world.js scene and dispose on eviction. */
 export function createStormlineChunk(edgeId: string, startS: number, endS: number,
-  sample: RoadSampler, quality: Quality) {
+  sample: RoadSampler, quality: Quality, stormFlash?: { value: number },
+  facadeEnabled = { value: 1 }) {
   const edge = STORMLINE_MEGACITY.edges.find(item => item.id === edgeId);
   if (!edge) throw new Error(`Unknown Stormline edge ${edgeId}`);
   // Chunk boundaries use the SAME smooth arc-length metres as the canonical road sampler.
@@ -26,11 +54,13 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   group.name = `stormline:chunk:${edgeId}:${from}`;
   // Adjacent stream windows may collapse to one point; never allocate degenerate road GPU buffers.
   if (from === to) return {
-    group, update(_timeSeconds: number, _reducedMotion: boolean) {},
+    group, update(_timeSeconds: number, _reducedMotion: boolean) {}, setSubstationLow(_low: boolean) {},
     dispose() { group.removeFromParent(); },
   };
   const roadMat = new THREE.MeshStandardMaterial({ color: edge.surface === 'tunnel' ? 0x10172a : 0x171d35,
     metalness: 0.28, roughness: 0.55, side: THREE.DoubleSide });
+  const wetDetail = quality !== 'low' && edge.mode === 'drive';
+  if (wetDetail) addWetReflections(roadMat, stormFlash);
   const railMat = new THREE.MeshBasicMaterial({ color: 0x39d6ed });
   const ledMat = new THREE.MeshBasicMaterial({ color: 0xb45beb, transparent: true, opacity: 0.65 });
   const structureMat = new THREE.MeshStandardMaterial({ color: 0x1b2541, metalness: 0.42, roughness: 0.57 });
@@ -41,7 +71,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   const steps = Math.max(2, Math.ceil((to - from) / step));
   const frame = (i: number) => sample(edgeId, from + (to - from) * i / steps);
   if (edge.mode === 'drive') {
-    const positions: number[] = [], indices: number[] = [];
+    const positions: number[] = [], indices: number[] = [], wetUV: number[] = [];
     const railLines = [[], []] as number[][];
     const glowLines = [[], []] as number[][];
     for (let i = 0; i <= steps; i++) {
@@ -51,6 +81,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
         const offset = sign * edge.width / 2;
         const p = v3(point).addScaledVector(v3(right), offset);
         positions.push(p.x, p.y, p.z);
+        if (wetDetail) wetUV.push(side, point[0] * .683 - point[2] * .731); // phase stays fixed across chunk and edge joins
         const rail = p.clone().addScaledVector(v3(up), 0.62);
         railLines[side].push(rail.x, rail.y, rail.z);
         const glow = p.clone().addScaledVector(v3(up), 0.07);
@@ -60,12 +91,25 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    if (wetDetail) geometry.setAttribute('uv', new THREE.Float32BufferAttribute(wetUV, 2));
     geometry.setIndex(indices); geometry.computeVertexNormals();
     const road = new THREE.Mesh(geometry, roadMat); road.name = `stormline:road:${edgeId}`;
     road.receiveShadow = true; group.add(road);
-    for (const points of [...railLines.map(a => [a, railMat] as const), ...glowLines.map(a => [a, ledMat] as const)]) {
-      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(points[0], 3));
-      group.add(new THREE.Line(geo, points[1]));
+    // Pair the kerbs by material. Indexed segments preserve each side's
+    // contour; a single line strip would draw an extra beam across the road.
+    for (const [lines, material, label] of [[railLines,railMat,'rails'],[glowLines,ledMat,'glow']] as const) {
+      const coordinates: number[] = [], chords: number[] = [];
+      for (const line of lines) {
+        const first = coordinates.length / 3;
+        coordinates.push(...line);
+        for (let i=0; i<line.length/3-1; i++) chords.push(first+i,first+i+1);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(coordinates,3));
+      geo.setIndex(chords);
+      const batch = new THREE.LineSegments(geo, material);
+      batch.name = `stormline:kerb-${label}:${edgeId}`;
+      group.add(batch);
     }
     // Fixed-distance dashed lane guide remains readable in rain across arbitrary stream splits.
     // Use the same canonical road frame; these non-solid meshes never enter collision physics.
@@ -167,24 +211,53 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   // Re-slicing a stream window must not move towers or change their deterministic palette.
   const spacing = quality === 'low' ? 75 : 42;
   const firstTower = spacing / 2 + Math.max(0, Math.ceil((from - spacing / 2) / spacing)) * spacing;
-  const towerCount = Math.max(0, Math.ceil((to - firstTower) / spacing));
-  if (edge.layer !== 'tunnel' && towerCount > 0) {
-    const buildings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), glassMat, towerCount);
+  const cells = stormlineSubstationAnchors(edgeId, limit);
+  const yard = stormlineSubstationParts(edgeId, cells.filter(s => s >= from && s < to), edge.width, sample);
+  const parts = quality === 'low' ? yard.primary : [...yard.primary, ...yard.detail];
+  let yardBatch: THREE.InstancedMesh | undefined;
+  const towers: { s: number; index: number; side: number }[] = [];
+  for (let s = firstTower; edge.layer !== 'tunnel' && s < to; s += spacing) {
+    const index = Math.round((s - spacing / 2) / spacing) + edgeId.length * 19;
+    const side = index % 2 ? -1 : 1;
+    if (!stormlineYardReplacesTower(cells, s, side)) towers.push({s,index,side});
+  }
+  if (towers.length + parts.length > 0) {
+    const towerTint = glassMat.color.clone();
+    if (parts.length) glassMat.color.set(0xffffff); // one batch: tint normal towers back to their exact original colour
+    const buildings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), glassMat, towers.length + parts.length);
     buildings.name = `stormline:buildings:${edgeId}`;
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < towerCount; i++) {
-      const s = firstTower + i * spacing;
-      const index = Math.round((s - spacing / 2) / spacing) + edgeId.length * 19;
+    const facade = quality !== 'low' && towers.length > 0 ? new Float32Array(buildings.count * 3) : undefined;
+    if (facade) {
+      buildings.geometry.setAttribute('atlasStormFacade', new THREE.InstancedBufferAttribute(facade, 3));
+      addStormlineFacade(glassMat, facadeEnabled);
+    }
+    const dummy = new THREE.Object3D(), color = new THREE.Color();
+    for (const [i, {s,index,side}] of towers.entries()) {
       const p = sample(edgeId, s);
-      const side = index % 2 ? -1 : 1;
       const setback = edge.width / 2 + 38 + hash(index) * 28;
       const height = 36 + hash(index + 31) * 124;
       const pos = v3(p.point).addScaledVector(v3(p.right), setback * side);
       dummy.position.set(pos.x, height / 2, pos.z);
       dummy.scale.set(16 + hash(index + 2) * 20, height, 18 + hash(index + 5) * 18);
+      if (facade) {
+        facade[i*3] = Math.max(4, Math.round(dummy.scale.x / 3.6));
+        facade[i*3+1] = Math.max(8, Math.round(height / 4.3));
+        facade[i*3+2] = .01 + hash(index + 17) * .98;
+      }
       dummy.updateMatrix(); buildings.setMatrixAt(i, dummy.matrix);
-      buildings.setColorAt(i, new THREE.Color(index % 5 === 0 ? 0x304477 : 0x172443));
+      color.setHex(index % 5 === 0 ? 0x304477 : 0x172443);
+      buildings.setColorAt(i, parts.length ? color.multiply(towerTint) : color);
     }
+    if (parts.length) {
+      buildings.userData.substationFirstInstance = towers.length;
+      yardBatch = buildings;
+    }
+    for (const [i, part] of parts.entries()) {
+      const index = i + towers.length;
+      buildings.setMatrixAt(index, part.matrix);
+      buildings.setColorAt(index, color.setHex(part.color));
+    }
+    if (yardBatch) buildings.computeBoundingSphere(); // cache full-tier bounds even if the first frame is Low
     buildings.instanceMatrix.needsUpdate = true; group.add(buildings);
   }
   // Neon billboard volumes reuse the same world frame and remain outside the sightline.
@@ -231,7 +304,9 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     mesh.position.copy(position); mesh.name = `stormline:hazard:${hazard.id}`; group.add(mesh);
   }
   let disposed = false;
-  return { group, update(timeSeconds: number, reducedMotion: boolean) {
+  return { group, setSubstationLow(low: boolean) {
+    if (yardBatch) yardBatch.count = towers.length + (low ? yard.primary.length : parts.length);
+  }, update(timeSeconds: number, reducedMotion: boolean) {
     billboardMat.emissiveIntensity = reducedMotion ? 0.72 : 0.72 + 0.14 * Math.sin(timeSeconds * 1.5);
   }, dispose() {
     if (disposed) return;

@@ -1,0 +1,98 @@
+import * as THREE from 'three';
+import { trackFrame } from './track-paths.ts';
+
+const PROFILE = [
+  [-16.4,-.7],[-14.45,.24],[-14.45,1.12],[-16.3,4.3],[-16.3,20.7],[-13.3,23.5],
+  [13.3,23.5],[16.3,20.7],[16.3,4.3],[14.45,1.12],[14.45,.24],[16.4,-.7],
+] as const;
+const WALL_SWATCH = [0x3a4051,0x596074,0x636980,0x474b63,0x515466,0x393d50,
+  0x515466,0x474b63,0x636980,0x596074,0x3a4051].map(hex=>new THREE.Color(hex));
+const CABLE = new THREE.Color('#737993'), STEEL = new THREE.Color('#45495f');
+const LIGHT = new THREE.Color('#e1baff'), LAMP_LID = new THREE.Color('#75648d');
+const BOX = new THREE.BoxGeometry(1,1,1);
+
+export function createCosmicHyperdriveMaterial():THREE.MeshStandardMaterial {
+  const material=new THREE.MeshStandardMaterial({
+    vertexColors:true,roughness:.64,metalness:.17,side:THREE.DoubleSide,
+  });
+  material.customProgramCacheKey=()=> 'cosmic-hyperdrive-opaque-v1';
+  material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+      #include <emissivemap_fragment>
+      #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
+      float cosmicLamp = smoothstep(0.53,0.76,vColor.r) * smoothstep(0.63,0.9,vColor.b);
+      totalEmissiveRadiance += cosmicLamp * vec3(0.50,0.25,0.83);
+      #endif
+    `);
+  };
+  return material;
+}
+
+/** One opaque section batch: a true swept shell at the streaming boundaries, plus repeatable ribs. */
+export function createCosmicHyperdriveShell(from:number,to:number,sectionFrom:number,sectionTo:number,
+  material:THREE.MeshStandardMaterial):THREE.Mesh {
+  const xyz:number[]=[], rgb:number[]=[], indices:number[]=[], primaryRibs:number[][]=[];
+  type Frame=ReturnType<typeof trackFrame>;
+  const point=(f:Frame,x:number,y:number,z:number,color:THREE.Color)=>{
+    const at=xyz.length/3;
+    xyz.push(f.point.x+f.right[0]*x+f.up[0]*y-f.forward[0]*z,
+      f.point.y+f.right[1]*x+f.up[1]*y-f.forward[1]*z,
+      f.point.z+f.right[2]*x+f.up[2]*y-f.forward[2]*z);
+    rgb.push(color.r,color.g,color.b);
+    return at;
+  };
+  const addQuad=(a:number,b:number,c:number,d:number)=>indices.push(a,b,c,a,c,d);
+  const paint=new THREE.Color();
+  const rows=[from];
+  for(let at=sectionFrom+(Math.floor((from-sectionFrom)/8)+1)*8;at<to;at+=8)rows.push(at);
+  rows.push(to);
+  for(let row=1;row<rows.length;row++){
+    const a=trackFrame('cosmic',rows[row-1],true),b=trackFrame('cosmic',rows[row],true);
+    const variation=.94+.07*Math.cos((rows[row-1]-sectionFrom)*.32);
+    for(let col=0;col<PROFILE.length-1;col++){
+      const [p,q]=[PROFILE[col],PROFILE[col+1]];
+      paint.copy(WALL_SWATCH[col]).multiplyScalar(variation);
+      addQuad(point(a,p[0],p[1],0,paint),point(a,q[0],q[1],0,paint),
+        point(b,q[0],q[1],0,paint),point(b,p[0],p[1],0,paint));
+    }
+    for(const side of [-1,1]){
+      addQuad(point(a,side*16.31,8.1,0,CABLE),point(a,side*15.96,8.43,0,CABLE),
+        point(b,side*15.96,8.43,0,CABLE),point(b,side*16.31,8.1,0,CABLE));
+      addQuad(point(a,side*16.31,8.49,0,STEEL),point(a,side*15.95,8.15,0,STEEL),
+        point(b,side*15.95,8.15,0,STEEL),point(b,side*16.31,8.49,0,STEEL));
+    }
+  }
+
+  const coords=BOX.attributes.position, topology=BOX.index!;
+  function rib(s:number) {
+    const f=trackFrame('cosmic',s,true);
+    if(s!==sectionFrom&&s!==sectionTo)primaryRibs.push([f.point.x,f.point.y,f.point.z]);
+    const add=(x:number,y:number,z:number,w:number,h:number,d:number,ink:THREE.Color)=>{
+      const start=xyz.length/3;
+      for(let i=0;i<coords.count;i++)point(f,x+coords.getX(i)*w,y+coords.getY(i)*h,z+coords.getZ(i)*d,ink);
+      for(let i=0;i<topology.count;i++)indices.push(start+topology.getX(i));
+    };
+    for(const side of [-1,1]){
+      add(side*16.2,12.4,0,1.2,19.2,1.22,STEEL);
+      add(side*14.22,2.37,0,.48,1.1,2.3,LAMP_LID);
+      add(side*13.96,2.43,0,.09,.46,1.54,LIGHT);
+      add(side*9.8,21.45,0,2.8,.17,1.4,LAMP_LID);
+      add(side*9.8,21.33,0,2.16,.11,.9,LIGHT);
+    }
+    add(0,22.02,0,32.7,.95,1.66,STEEL);
+  }
+  const first=sectionFrom+12;
+  for(let s=first+Math.max(0,Math.ceil((from-first)/24))*24;s<to;s+=24)rib(s);
+  if(from===sectionFrom)rib(sectionFrom);
+  if(to===sectionTo)rib(sectionTo);
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+  geometry.setIndex(indices);
+  geometry.userData.primaryRibs=primaryRibs;
+  geometry.computeVertexNormals();
+  const mesh=new THREE.Mesh(geometry,material);
+  mesh.name='Cosmic curved hyperdrive shell';
+  mesh.userData.ownGeometry=true;
+  return mesh;
+}

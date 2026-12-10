@@ -34,6 +34,7 @@ export function createControls(target: ControlTarget = window, onAction: (action
   let flyMode = 'hold';
   let flyLatched = false;
   let flyEnabled = true;
+  let unreadNitroPointer: number | null = null, releasedNitroTap = false;
   const cleanups: Array<() => void> = [];
   if (typeof document !== 'undefined') cleanups.push(installGameTouchGuard(document));
   function listen<T extends Event>(element: EventTarget, type: string, handler: (event: T) => void, options?: AddEventListenerOptions): void {
@@ -48,8 +49,14 @@ export function createControls(target: ControlTarget = window, onAction: (action
     if (event.isTrusted && typeof element.setPointerCapture === 'function') element.setPointerCapture(event.pointerId);
     captures.set(event.pointerId, element);
   }
+  function releaseCapture(id: number): void {
+    const element = captures.get(id);
+    captures.delete(id);
+    if (element?.hasPointerCapture?.(id)) element.releasePointerCapture(id);
+  }
   function clear() {
     keys.clear(); pointers.clear(); flyLatched = false;
+    unreadNitroPointer = null; releasedNitroTap = false;
     tiltBase = null; tiltSteer = 0;
     for (const slide of slides) {
       if (slide.pointerId === null) continue;
@@ -57,10 +64,7 @@ export function createControls(target: ControlTarget = window, onAction: (action
       slide.pad.reset();
       slide.onChange?.();
     }
-    for (const [id, element] of captures) {
-      if (element.hasPointerCapture?.(id)) element.releasePointerCapture(id);
-    }
-    captures.clear();
+    for (const id of captures.keys()) releaseCapture(id);
   }
   listen<KeyboardEvent>(target, 'keydown', event => {
     syncKeys();
@@ -81,7 +85,7 @@ export function createControls(target: ControlTarget = window, onAction: (action
   });
   listen<KeyboardEvent>(target, 'keyup', event => keys.delete(event.code));
   listen(target, 'blur', clear);
-  listen<DeviceOrientationEvent>(target, 'deviceorientation', event => {
+  function handleTilt(event: DeviceOrientationEvent): void {
     if (!tiltEnabled || defaultSettings()?.mode !== 'tilt' || defaultSettings()?.editing ||
       typeof event.gamma !== 'number' || !Number.isFinite(event.gamma) || typeof event.beta !== 'number' || !Number.isFinite(event.beta)) return;
     const angle = target.screen?.orientation?.angle ?? target.orientation ?? 0;
@@ -93,24 +97,34 @@ export function createControls(target: ControlTarget = window, onAction: (action
     tiltSteer = Math.abs(delta) < 2 ? 0 : Math.max(-1, Math.min(1, delta / 20)) * (defaultSettings()?.sensitivity ?? 1);
     tiltAt = Date.now();
     onTilt();
-  });
+  }
   for (const type of ['contextmenu', 'dragstart', 'selectstart']) {
     listen<Event>(target, type, event => event.preventDefault());
   }
   return {
     clear,
-    read() {
+    read(consumeNitroTap = false) {
       syncKeys();
       const held = new Set<HeldAction | undefined>([...keys].map(key => drivingKeys[key]).concat([...pointers.values()].flat()));
-      let steer = (Number(held.has('right')) - Number(held.has('left'))) * (defaultSettings()?.sensitivity ?? 1);
+      const settings = defaultSettings();
+      let steer = (Number(held.has('right')) - Number(held.has('left'))) * (settings?.sensitivity ?? 1);
       let brake = held.has('brake');
-      if (defaultSettings()?.mode === 'tilt' && Date.now() - tiltAt < 500 && Math.abs(tiltSteer) > Math.abs(steer)) steer = tiltSteer;
+      if (settings?.mode === 'tilt' && Date.now() - tiltAt < 500 && Math.abs(tiltSteer) > Math.abs(steer)) steer = tiltSteer;
       for (const { pad } of slides) {
         const read = pad.read();
         if (Math.abs(read.steer) > Math.abs(steer)) steer = read.steer;
         brake ||= read.brake;
       }
+      // A touch can end between physics samples, especially on a slow WebKit frame.
+      // The HUD can read current holds without taking the released tap from gameplay.
+      const nitroTap = consumeNitroTap && releasedNitroTap;
+      if (consumeNitroTap) {
+        releasedNitroTap = false;
+        if (held.has('nitro')) unreadNitroPointer = null;
+      }
       return {
+        ...(nitroTap ? { nitroTap } : {}),
+        ...(settings?.railAssist === true && { railAssist: true }),
         throttle: held.has('throttle'), brake, steer,
         fly: flyEnabled && (held.has('fly') || flyLatched), boost: held.has('boost'), nitro: held.has('nitro'),
       };
@@ -126,12 +140,15 @@ export function createControls(target: ControlTarget = window, onAction: (action
         // WebKit withholds the release of a touch that became an edge-swipe gesture: a new finger on the
         // same button takes it over from any pointer still holding it.
         for (const [id, held] of pointers) {
-          if (isSteering && (held.includes(control) || (held.length === 0 && captures.get(id) === button))) {
+          if (id === event.pointerId) continue;
+          if ((held.includes(control) && held.length === 1) || (held.length === 0 && captures.get(id) === button)) {
             pointers.delete(id);
+            releaseCapture(id);
           } else if (held.includes(control)) pointers.set(id, held.filter(action => action !== control));
         }
         if (control === 'fly' && flyMode === 'toggle') { flyLatched = !flyLatched; pointers.set(event.pointerId, []); }
         else pointers.set(event.pointerId, [control]);
+        if (control === 'nitro' && event.pointerType === 'touch') unreadNitroPointer = event.pointerId;
         // Synthetic accessibility/test events do not own a native pointer to capture.
         capture(button, event);
       });
@@ -166,6 +183,10 @@ export function createControls(target: ControlTarget = window, onAction: (action
       for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
         listen<PointerEvent>(button, type, event => {
           if (captures.get(event.pointerId) === button) captures.delete(event.pointerId);
+          if (control === 'nitro' && unreadNitroPointer === event.pointerId) {
+            if (type === 'pointerup' && !button.disabled && !defaultSettings()?.editing) releasedNitroTap = true;
+            unreadNitroPointer = null;
+          }
           pointers.delete(event.pointerId);
         });
       }
@@ -178,7 +199,9 @@ export function createControls(target: ControlTarget = window, onAction: (action
       listen<PointerEvent>(element, 'pointerdown', event => {
         event.preventDefault();
         if (getSettings()?.editing) return;
-        slide.pointerId = event.pointerId; // the newest finger owns the pad (see bindButton)
+        const previous = slide.pointerId;
+        slide.pointerId = event.pointerId; // install new owner before releasing the old capture
+        if (previous !== null && previous !== event.pointerId) releaseCapture(previous);
         syncLock();
         slide.pad.down(event.clientX, event.clientY, SLIDE_BRAKE_DISTANCES[getSettings()?.brakePull ?? 'balanced']);
         onChange?.();
@@ -210,9 +233,16 @@ export function createControls(target: ControlTarget = window, onAction: (action
         for (const [id, held] of pointers) pointers.set(id, held.filter(action => action !== 'fly'));
       }
     },
-    setTilt(enabled: boolean) { tiltEnabled = !!enabled; tiltBase = null; tiltSteer = 0; },
+    setTilt(enabled: boolean) {
+      if (enabled !== tiltEnabled) {
+        tiltEnabled = enabled;
+        if (enabled) target.addEventListener('deviceorientation', handleTilt as EventListener);
+        else target.removeEventListener('deviceorientation', handleTilt as EventListener);
+      }
+      tiltBase = null; tiltSteer = 0;
+    },
     toggleFly() { flyLatched = !flyLatched; },
     setFly(on: boolean) { flyLatched = Boolean(on); },
-    destroy() { clear(); cleanups.forEach(remove => remove()); },
+    destroy() { clear(); target.removeEventListener('deviceorientation', handleTilt as EventListener); tiltEnabled = false; cleanups.forEach(remove => remove()); },
   };
 }

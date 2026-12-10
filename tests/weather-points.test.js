@@ -34,3 +34,65 @@ test('rain is centred on the rendered car, not on its road-frame lateral offset'
   assert.ok(placed > world.indexOf('updateCar(player, car, distance'), 'rain follows the pose drawn this frame, not last frame');
   assert.ok(placed > world.indexOf('player.position.z -= finishTravel'), 'and after the finish run-on moves the car');
 });
+
+test('atlas snow advects sideways and falls at different speeds without updating unseen flakes', () => {
+  const weather=createWeatherPoints();
+  const {positions,geometry}=weather;
+  const before=positions.slice();
+  weather.animate(90,60,false,2.7);
+  const early=positions.slice();
+  weather.animate(90.25,60,false,2.7);
+  let stepped=0;
+  for(let i=0;i<60;i++){
+    const at=i*3;
+    assert.ok(positions[at]>=-45 && positions[at]<45);
+    assert.ok(positions[at+1]>=-30 && positions[at+1]<2);
+    assert.equal(positions[at+2],before[at+2]);
+    if (positions[at]>early[at] && positions[at+1]<early[at+1]) stepped++;
+  }
+  assert.ok(stepped>50,'most flakes drift with the wind, fixed volumes wrap only at the edges');
+  assert.deepEqual(positions.slice(60*3),before.slice(60*3));
+  const version=geometry.attributes.position.version;
+  weather.animate(90.25,60,false,2.7);
+  assert.equal(geometry.attributes.position.version,version,'the same frame never uploads again');
+  weather.animate(91,180,true,0);
+  for(let i=0;i<180;i++){
+    assert.equal(positions[i*3],before[i*3]);
+    assert.ok(Math.abs(positions[i*3+1] - ((i*17 - 91*18) % 32)) < 1e-5,'legacy rain is unchanged');
+  }
+});
+
+test('Stormline rain drifts and falls in the existing cached batch, then restores the shared particle layout', () => {
+  const weather=createWeatherPoints();
+  const {positions,geometry,points}=weather;
+  const material=points.material;
+  const shader={uniforms:{},vertexShader:'#include <common>\n#include <project_vertex>\ngl_PointSize = size;',fragmentShader:'#include <common>\n#include <map_particle_fragment>'};
+  material.onBeforeCompile(shader,undefined);
+  const state=shader.uniforms.atlasStormRain;
+  assert.equal(state.value,0);
+  const original=positions.slice();
+  weather.animate(6,60,true,0,true);
+  assert.equal(state.value,1);
+  const first=positions.slice();
+  weather.animate(6.08,60,true,0,true);
+  let moved=0;
+  for(let i=0;i<60;i++){
+    const at=i*3;
+    assert.ok(positions[at]>=-45&&positions[at]<45);
+    assert.ok(positions[at+1]>=-30&&positions[at+1]<2);
+    assert.equal(positions[at+2],original[at+2]);
+    if(positions[at]>first[at]&&positions[at+1]<first[at+1]) moved++;
+  }
+  assert.ok(moved>52);
+  assert.deepEqual(positions.slice(60*3),original.slice(60*3));
+  const version=geometry.attributes.position.version;
+  weather.animate(6.08,60,true,0,true);
+  assert.equal(geometry.attributes.position.version,version);
+  weather.animate(6.08,60,true,0);
+  assert.equal(state.value,0);
+  for(let i=0;i<180;i++) assert.equal(positions[i*3],original[i*3]);
+  assert.equal(points.material,material);
+  assert.equal(points.geometry,geometry);
+  assert.equal(material.depthTest,true);
+  assert.equal(material.depthWrite,false);
+});

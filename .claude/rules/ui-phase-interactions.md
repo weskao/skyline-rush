@@ -5,6 +5,8 @@ paths:
   - "src/style.css"
   - "src/input.js"
   - "src/custom-select.ts"
+  - "src/history-dialog-ui.ts"
+  - "tests/history-dialog-lifecycle.test.js"
   - "tests/result-actions-browser.spec.js"
   - "tests/tokyo-finish-controls-browser.spec.js"
   - "tests/*browser.spec.js"
@@ -78,3 +80,8 @@ event propagation without proving the cause.
   History, checks Escape returns focus to its results opener, and taps Next Track.
 
 - Asynchronous asset-version checks run before restarting. Refresh the selected route and HUD only after the new race instance exists, never immediately after calling an async restart; a declined update must not change the route. Free Drive may already be in `racing` before restart, so browser tests must wait for a new race instance rather than only the unchanged phase. Guards: `tests/result-actions-browser.spec.js` and `tests/mode-acceptance-browser.spec.js`.
+
+- History selection focus runs after Vue's nextTick: only the newest selection in the open
+  session may reset scroll or focus. A delayed native close must not focus the opener of a
+  reopened session; release the opener after the actual close so duplicate notifications are
+  harmless. Guard: `tests/history-dialog-lifecycle.test.js`.

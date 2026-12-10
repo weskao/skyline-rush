@@ -106,3 +106,13 @@
 
 
 #garage-screen #garage-pose-action > span .collectible-icon { flex: none; }
+
+/* Four vehicle controls share one row on small portrait screens. Keep the
+   door's action text accessible through its name/title without a second row. */
+@media (max-width: 430px) and (orientation: portrait) {
+  #garage-screen .garage-mode-controls { gap: 4px; }
+  #garage-screen .garage-mode-controls .garage-door-toggle {
+    width: 44px; padding: 0; justify-content: center;
+  }
+  #garage-screen .garage-door-toggle > span { display: none; }
+}

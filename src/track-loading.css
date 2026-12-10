@@ -1,0 +1,72 @@
+/* Full-screen hand-off between confirming a track and its first painted Home frame.
+   Art is the track's own teaser; a steel/amber slashed frame and a segmented rail follow the Atlas language. */
+.track-loading {
+  position: fixed; inset: 0; z-index: 30;
+  display: grid; align-items: end;
+  padding: max(20px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+    max(28px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  background:
+    linear-gradient(100deg, #060d17f2 0 30%, #08111cb8 62%, #0a1522a6),
+    linear-gradient(0deg, #050b14 0, #050b1400 55%),
+    var(--track-loading-art, none) center / cover no-repeat,
+    #0b1624;
+  color: #f4f8fb; overflow: hidden; outline: none;
+  transition: opacity 180ms ease-out;
+}
+.track-loading[hidden] { display: none; }
+/* No fade-in: the scrim, copy and rail land together on the first frame, so the map art never shows bare. */
+.track-loading[data-state="out"] { opacity: 0; pointer-events: none; }
+/* Slanted amber cut lines echo the Atlas poster edges. */
+.track-loading::before {
+  content: ''; position: absolute; inset: -20% auto -20% 0; width: 46%;
+  background: linear-gradient(90deg, #ffa66800, #ffa66826 80%, #ffa6683d);
+  clip-path: polygon(0 0, 100% 0, 78% 100%, 0 100%);
+  border-right: 3px solid #ffa66866; pointer-events: none;
+}
+.track-loading-body {
+  position: relative; z-index: 1; display: grid; gap: clamp(18px, 4vw, 40px);
+  grid-template-columns: minmax(0, 1fr); align-items: end; max-width: 1180px; width: 100%; margin-inline: auto;
+}
+.track-loading-poster {
+  display: none; aspect-ratio: 16 / 10; width: min(100%, 460px); justify-self: end;
+  background: var(--track-loading-art, none) center / cover no-repeat, #142334;
+  clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 28px 100%, 0 calc(100% - 28px));
+  box-shadow: inset 0 0 0 2px #ffc7ae80;
+}
+.track-loading-copy { display: grid; gap: 8px; min-width: 0; max-width: 560px; }
+.track-loading-kicker { color: #ffb27d; font: 800 12px/1.2 system-ui, sans-serif; letter-spacing: .24em; }
+.track-loading-name { font: 800 clamp(30px, 7vw, 64px)/1.04 system-ui, sans-serif; letter-spacing: .01em; overflow-wrap: anywhere; text-wrap: balance; }
+.track-loading-meta { color: #b4d9ed; font: 700 14px/1.2 system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+.track-loading-meta:empty { display: none; }
+.track-loading-status { color: #d8f5ff; font: 650 13px/1.3 system-ui, sans-serif; letter-spacing: .04em; }
+/* Segmented slanted rail: the fill is the same pattern in amber, revealed by scaleX. */
+.track-loading-rail {
+  --seg: repeating-linear-gradient(110deg, #000 0 14px, #0000 14px 18px);
+  position: relative; height: 12px; margin-top: 10px; overflow: hidden;
+  background: #8fb5ca3d; -webkit-mask: var(--seg); mask: var(--seg);
+}
+.track-loading-fill {
+  position: absolute; inset: 0; transform-origin: left; transform: scaleX(.06);
+  background: linear-gradient(90deg, #ff8a4c, #ffd49a);
+}
+@media (min-width: 760px) and (min-height: 501px) {
+  .track-loading-body { grid-template-columns: minmax(0, 1fr) minmax(0, 460px); }
+  .track-loading-poster { display: block; }
+}
+/* Short landscape: one row, smaller type; nothing may scroll or crowd the safe area. */
+@media (max-height: 500px) {
+  .track-loading { padding-block: 14px; }
+  .track-loading-name { font-size: clamp(24px, 6vw, 38px); }
+  .track-loading-copy { gap: 5px; }
+  .track-loading-rail { margin-top: 4px; height: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track-loading { transition: none; }
+}
+@media (forced-colors: active) {
+  .track-loading { background: Canvas; color: CanvasText; }
+  .track-loading::before, .track-loading-poster { display: none; }
+  .track-loading-rail { background: GrayText; }
+  .track-loading-fill { background: Highlight; }
+  .track-loading-kicker, .track-loading-meta, .track-loading-status { color: CanvasText; }
+}

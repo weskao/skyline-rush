@@ -29,7 +29,7 @@ async function open(page, url, car, quality = 'high') {
     localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: q, enabled: true, comfortable: false }));
   }, quality);
   await seedHeroCar(page);
-  if (car === 'procedural') await page.route(/\/models\/(roadster2|crimson-gt)\/.*\.glb$/, route => route.fulfill({ status: 404, body: '' }));
+  if (car === 'procedural') await page.route(/\/models\/cars\/(roadster2|crimson-gt)\/.*\.glb$/, route => route.fulfill({ status: 404, body: '' }));
   await page.goto(url);
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
   await expect(page.locator('#world')).toHaveAttribute('data-garage-model', car === 'glb' ? 'model' : 'fallback:missing', { timeout: ciTimeout(20000) });

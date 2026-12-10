@@ -45,7 +45,7 @@ test('outdoor cars spread the directional highlight while retaining reflective m
   for (const style of [CAR_STYLES.roadster, ...RIVAL_CAR_STYLES]) {
     const car = makeCar(style);
     const paint = car.userData.body.material;
-    const initial = paint.roughness;
+    const initial = paint.roughness, initialCoat = paint.clearcoat;
     applyCarReflections(car, map, 'outdoor');
     const peak = roughness => 1 / (Math.PI * roughness ** 4); // Three.js GGX with the surface normal aligned to the half vector
     assert.ok(peak(paint.roughness) < peak(initial) * 0.8, `${style.color}: base peak drops`);
@@ -53,7 +53,7 @@ test('outdoor cars spread the directional highlight while retaining reflective m
     assert.equal(paint.envMapIntensity, CAR_REFLECTION.intensity);
     if (paint.isMeshPhysicalMaterial) {
       assert.ok(peak(paint.clearcoatRoughness) < peak(0.1) * 0.15, 'clear coat spreads its sharp direct highlight');
-      assert.equal(paint.clearcoat, 0.88);
+      assert.equal(paint.clearcoat, initialCoat, 'outdoor adaptation changes highlight spread, not the authored coat amount');
     }
   }
 });

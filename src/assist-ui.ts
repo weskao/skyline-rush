@@ -38,9 +38,3 @@ export function setupAssistUI({ button, isLocked, cue }: AssistUIDeps) {
   button.addEventListener('click', toggle);
   return { isOn: () => on, show, toggle };
 }
-
-// The simulation decides whether this track and car state allow v0.33.0 lane assistance.
-export function applyRaceAssist(input: { throttle: boolean; brake: boolean; laneAssist?: boolean }, on: boolean) {
-  if (on && !input.brake) input.throttle = true;
-  input.laneAssist = on;
-}

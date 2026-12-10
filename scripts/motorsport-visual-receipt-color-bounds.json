@@ -1,0 +1,9 @@
+{
+  "sourceSha": "b0a327dcd8a46fb41f5b42c06e52eaf162b6ff7e",
+  "captureSha": "e00a07b5326babe62e4aace6b7488f84cf34a372",
+  "preservationSha": "4e907434cdab9ff80515df560c9756b443c3d544",
+  "cases": [
+    {"viewport":{"width":390,"height":844},"locale":"en","records":[{"surface":"results-ordinary","locale":"en","viewport":{"width":390,"height":844,"dpr":1},"quality":"low","phase":"finished","track":"coast","mode":"classic","carModel":"roadster2","boxes":{".overlay-summary":{"x":0.041025641025641026,"y":0.18461196682464456,"width":0.9179487179487179,"height":0.2670505035545024},"#overlay-title":{"x":0.041025641025641026,"y":0.21304798578199052,"width":0.9179487179487179,"height":0.0462085308056872},"#result-stats":{"x":0.041025641025641026,"y":0.30000370260663506,"width":0.9179487179487179,"height":0.054502369668246446}}}]},
+    {"viewport":{"width":390,"height":844},"locale":"zh-TW","records":[{"surface":"results-ordinary","locale":"zh-TW","viewport":{"width":390,"height":844,"dpr":1},"quality":"low","phase":"finished","track":"coast","mode":"classic","carModel":"roadster2","boxes":{".overlay-summary":{"x":0.041025641025641026,"y":0.18461196682464456,"width":0.9179487179487179,"height":0.2670505035545024},"#overlay-title":{"x":0.041025641025641026,"y":0.21304798578199052,"width":0.9179487179487179,"height":0.0462085308056872},"#result-stats":{"x":0.041025641025641026,"y":0.30000370260663506,"width":0.9179487179487179,"height":0.054502369668246446}}}]}
+  ]
+}

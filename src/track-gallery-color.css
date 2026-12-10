@@ -1,0 +1,138 @@
+/* Count actual catalog entries, not unlocks. Keep amber for the staged track
+   and cyan for the view filter so changing view never reads as selecting a route. */
+@media (min-width: 1200px) and (min-height: 701px) {
+  #track-chooser .track-gallery-filters button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+  #track-chooser .track-filter-count {
+    min-inline-size: 21px;
+    padding: 2px 4px;
+    border: 1px solid currentColor;
+    border-radius: 5px;
+    text-align: center;
+    font-size: 11px;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (forced-colors: none) {
+    #track-chooser .track-filter-count { color: #a9d1e7; background: #080f1ebd; }
+    #track-chooser .track-gallery-filters button[aria-pressed="true"] {
+      --filter-rim: linear-gradient(145deg, #efffff, #4eeafa 38%, #0f678e 80%, #8ceaff);
+      --filter-face: linear-gradient(148deg, #204e69, #10263c 68%);
+      color: #e5faff;
+      filter: drop-shadow(0 0 5px #44d7f266);
+    }
+    #track-chooser .track-gallery-filters button[aria-pressed="true"] .track-filter-count {
+      color: #dcfaff;
+      background: #105575;
+    }
+  }
+}
+
+
+/* Amber is pending confirmation; cyan is the route already applied on Home.
+   Use the existing card surface (including the native angled desktop bevel). */
+@media (forced-colors: none) {
+  #track-chooser .track-select .track-card-select[aria-pressed="true"] {
+    --atlas-title-ink: #ffe5b3;
+  }
+  #track-chooser .track-select .track-card-select[aria-pressed="true"] .track-preview::before {
+    content: ''; position: absolute; z-index: 1; inset: 0; pointer-events: none;
+    background: linear-gradient(140deg, #ffba681e, transparent 26% 84%, #ffb56823);
+  }
+  #track-chooser .track-select .track-card-select[aria-current="true"]:not([aria-pressed="true"]) {
+    --atlas-applied-edge: linear-gradient(160deg, #b3efff, #398ba9 48%, #25526d 81%, #68d4e7);
+  }
+}
+@media (forced-colors: none) and (prefers-reduced-motion: no-preference) {
+  body:not(.vfx-comfort, [data-vfx-enabled="false"]) #track-chooser[open] .track-select .track-card-select[aria-pressed="true"][data-track-rim] {
+    animation: var(--atlas-compact-pulse) 420ms cubic-bezier(.16,1,.3,1);
+  }
+  body:not(.vfx-comfort, [data-vfx-enabled="false"]) #track-chooser[open] .track-card-select[aria-pressed="true"][data-track-rim] > .track-selection-mark svg {
+    animation: atlas-selected-apex 300ms ease-out both;
+  }
+  #track-chooser .track-card-select[data-track-rim="a"] {
+    --atlas-compact-pulse: atlas-selected-compact-rim; --atlas-poster-pulse: atlas-selected-rim;
+  }
+  #track-chooser .track-card-select[data-track-rim="b"] {
+    --atlas-compact-pulse: atlas-selected-compact-rim-repeat; --atlas-poster-pulse: atlas-selected-rim-repeat;
+  }
+  /* The existing edge briefly tightens its gradient and settles, without
+     moving the image or adding a travelling shine. A second name replays on
+     repeated taps/Enter without a timer, unmounting the card or a layout flush. */
+  @media (min-width: 1200px) and (min-height: 701px) {
+    body:not(.vfx-comfort, [data-vfx-enabled="false"], [data-fold-axis]) #track-chooser[open] .track-select .track-card-select[aria-pressed="true"][data-track-rim] {
+      animation: none;
+    }
+    body:not(.vfx-comfort, [data-vfx-enabled="false"], [data-fold-axis]) #track-chooser[open] .track-select .track-card-select[aria-pressed="true"][data-track-rim]::before {
+      animation: var(--atlas-poster-pulse) 420ms cubic-bezier(.16,1,.3,1);
+    }
+  }
+}
+@keyframes atlas-selected-apex {
+  from { opacity: .7; }
+  to { opacity: 1; }
+}
+@keyframes atlas-selected-compact-rim {
+  44% { border-color: #ffeac3; box-shadow: inset 0 1px #fff6d8a0, 0 0 9px #ffac5b66; }
+}
+@keyframes atlas-selected-compact-rim-repeat {
+  44% { border-color: #ffeac3; box-shadow: inset 0 1px #fff6d8a0, 0 0 9px #ffac5b66; }
+}
+@keyframes atlas-selected-rim {
+  0%, 100% { filter: brightness(1); background-size: 100% 100%; }
+  44% { filter: brightness(1.14); background-size: 100% 108%; }
+}
+@keyframes atlas-selected-rim-repeat {
+  0%, 100% { filter: brightness(1); background-size: 100% 100%; }
+  44% { filter: brightness(1.14); background-size: 100% 108%; }
+}
+
+/* Widen the selected poster in the shelf's real layout, not on top of another
+   card. The gallery focus glide follows the growing center. */
+#track-chooser {
+  --track-reveal-motion: 330ms cubic-bezier(.22,.72,.24,1);
+}
+@media (min-width: 1200px) and (min-height: 701px) and (hover: hover) and (pointer: fine) {
+  body:not([data-fold-axis]) #track-chooser[open] .track-card-shell[data-track-expanded="wide"] {
+    inline-size: calc(var(--track-poster-width) + clamp(86px, 8vw, 144px));
+  }
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    body:not(.vfx-comfort, [data-vfx-enabled="false"], [data-fold-axis]) #track-chooser[open] .track-card-shell {
+      /* Matches the live scroll glide's smoothstep so both sides open together. */
+      --track-width-motion-ms: 320ms;
+      transition: inline-size var(--track-width-motion-ms) cubic-bezier(.333,0,.667,1);
+    }
+    body:not(.vfx-comfort, [data-vfx-enabled="false"]) #track-chooser[open] [data-track-expanded="compact"] .track-preview img {
+      animation: atlas-panorama-pullback var(--track-reveal-motion);
+    }
+  }
+}
+
+/* Category changes reveal the settled selection, never a new width animation. */
+#track-chooser[open][data-track-filter-restoring] .track-select .track-card-shell,
+#track-chooser[open][data-track-filter-restoring] .track-select .track-preview img { transition: none; animation: none; }
+
+/* Compact grids keep stable tap targets. Instead of moving their neighbors,
+   pull back the cover crop to reveal more of the same panorama. */
+@media (forced-colors: none) {
+  @media (max-width: 1199px), (max-height: 700px), (hover: none), (pointer: coarse) {
+    #track-chooser .track-card-shell:not([data-track-expanded]) .track-preview img {
+      scale: 1.095;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      body:not(.vfx-comfort, [data-vfx-enabled="false"]) #track-chooser .track-preview img {
+        transition: scale var(--track-reveal-motion);
+      }
+    }
+  }
+}
+
+@keyframes atlas-panorama-pullback {
+  from { scale: 1.095; }
+  to { scale: 1; }
+}

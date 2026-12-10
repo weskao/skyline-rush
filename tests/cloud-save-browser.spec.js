@@ -21,14 +21,14 @@ test('History exposes cloud recovery and sign-in on a narrow phone', async ({ pa
   await expect(dialog.locator('#cloud-login')).toHaveAccessibleName('使用 Google 登入');
 });
 
-test('Cloud save buttons share one height and centre line on a desktop row', async ({ page }) => {
+test('Cloud backup file buttons share one height and centre line on a desktop row', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
   await page.locator('#intro [data-open-history=""]').click();
   await page.locator('#history-tab-cloud').click();
   await settled(page.locator('#history-screen'));
   const dialog = page.locator('#history-screen');
-  const boxes = await dialog.locator('#cloud-title ~ button:visible').evaluateAll(els => els.map(el => el.getBoundingClientRect().toJSON()));
+  const boxes = await dialog.locator('#cloud-export, #cloud-import').evaluateAll(els => els.map(el => el.getBoundingClientRect().toJSON()));
   expect(boxes.length).toBeGreaterThan(1);
   for (const box of boxes) {
     expect(box.height).toBeCloseTo(boxes[0].height, 1);

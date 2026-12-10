@@ -101,7 +101,8 @@ The owner's 2026-11-30 request restores v0.33.0 (`97d1771a8450ee166d077b3a5a9989
   Below `SCRAPE_RATIO` with less than .9 lock it scrapes (92% speed kept, placed 1 m inside the rail); steeper is
   a hard hit (75% kept, `knock` places it about 1 m inside at 88 m/s). Both arm `railContactSide`, so one contact
   is one penalty until the car pulls 1.2 m clear. A held lock steers straight back into the rail (still the same
-  contact), so a car leaves the rail by releasing or counter-steering.
+  contact), so a car leaves the rail by releasing or counter-steering. Tokyo uses its shortcut width
+  (`TOKYO_BRANCH_LIMIT`) for rail contact and re-arming. Guard: `tests/tokyo-shortcuts.test.js`.
 - Guard: `tests/lateral-steering.test.js` (non-flat tracks hold their lane with AUTO on or off; held full lock and release on a flat straight retain the original rate; rail-contact and cross-track coverage stay in place).
 - Guard: `tests/drift-all-tracks.test.js` iterates `RACE_TRACKS`, `COURSE_TRACKS`, the circuit and
   Endless, so a newly registered track is checked without edits; a track it cannot cover is a gap

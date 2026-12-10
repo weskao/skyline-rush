@@ -36,6 +36,24 @@ test('url: relative models/<id>/<id>.glb only', () => {
   }
 });
 
+test('player car models, Blender sources and LODs share the cars namespace', () => {
+  for (const id of ['roadster2', 'crimson-gt', 'riftfin-t2']) {
+    const entry = MODEL_MANIFEST[id];
+    const modelDir = `models/cars/${id}`;
+    const sourceDir = `assets-src/cars/${id}`;
+    assert.equal(entry.url, `${modelDir}/${id}.glb`);
+    assert.equal(entry.source.master, `${sourceDir}/${id}.blend`);
+    assert.equal(entry.source.script, `${sourceDir}/build.py`);
+    assert.equal(entry.lods.find(lod => lod.quality === 'low')?.url, `${modelDir}/${id}-low.glb`);
+    assert.deepEqual(validateManifestEntry(entry, id), []);
+
+    const mixed = structuredClone(entry);
+    mixed.source.master = `assets-src/${id}/${id}.blend`;
+    mixed.lods = [{ quality: 'low', url: `models/${id}/${id}-low.glb` }];
+    assert.deepEqual(fieldErrors(mixed), ['source.master', 'lods']);
+  }
+});
+
 test('source: master/script paths and sha256 format', () => {
   rejects('source', e => { e.source.master = 'assets-src/other/other.blend'; });
   rejects('source', e => { e.source.script = 'scripts/build.py'; });

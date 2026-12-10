@@ -30,3 +30,16 @@ test('hotfix branch pushes are included in CI triggers', () => {
   const push = workflow.split('\n  pull_request:')[0];
   assert.match(push, /^\s+- 'hotfix\/\*\*'$/m);
 });
+
+test('Pages reruns upload and deploy the same attempt-specific artifact', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const deploy = workflow.slice(workflow.indexOf('\n  deploy:\n'), workflow.indexOf('\n  notify-telegram:\n'));
+  const name = 'github-pages-${{ github.run_attempt }}';
+  assert.ok(deploy.includes('name: ' + name), 'upload a uniquely named archive for this attempt');
+  assert.ok(deploy.includes('artifact_name: ' + name), 'deploy the archive from this same attempt');
+  assert.match(deploy, /actions\/upload-pages-artifact@v3/);
+  assert.match(deploy, /actions\/deploy-pages@v4/);
+  assert.ok(deploy.includes("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'"),
+    'do not enable public deploys on feature branch pushes');
+  assert.ok(deploy.includes("startsWith(github.ref, 'refs/tags/v')"), 'keep release tag trigger');
+});

@@ -1,6 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFramePacer, parseFpsPreference, parseAdaptiveResolution, drainSteps, FPS_STORAGE_KEY, ADAPTIVE_RESOLUTION_KEY, AUTO_SAMPLE_WINDOW_MS } from '../src/frame-pacing.ts';
+import { countdownSceneOffset } from '../src/frame-pacing.ts';
+
+test('countdown scene time survives a pause and reaches the race clock at GO', () => {
+  const grid = { phase: 'countdown', mode: 'race', countdown: 3 };
+  assert.equal(countdownSceneOffset(grid, null), -3);
+  grid.countdown = 1.25;
+  assert.equal(countdownSceneOffset(grid, null), -1.25);
+  assert.equal(countdownSceneOffset({ ...grid, phase: 'paused' }, 'countdown'), -1.25);
+  assert.equal(countdownSceneOffset({ ...grid, phase: 'racing' }, 'countdown'), 0);
+  assert.equal(countdownSceneOffset({ ...grid, mode: 'free' }, null), 0);
+  assert.equal(countdownSceneOffset({ ...grid, mode: 'free', standingStart: true }, null), -1.25);
+});
 
 // Load is what the player sees: missed vsyncs (frame delivery) and, when a timer exists, GPU time.
 // `cpuMs` replays the old CPU submission feed, which must never count as load.
@@ -201,4 +213,23 @@ test('real game engine preserves flight, speed, collision and race clock under d
   const capped = raceUnder('30'), uncapped = raceUnder('60');
   assert.deepEqual(capped.race, uncapped.race);
   assert.ok(capped.drawn < uncapped.drawn);
+});
+
+test('moving scenery is drawn on the interpolated clock, so a 60 Hz step never shows as judder', async () => {
+  // Trap: the Tokyo trains read race.elapsed, which moves in whole 1/60 s steps, while cars and the camera are
+  // interpolated (alpha). At 120 Hz, or a 60 Hz frame that drains 0 or 2 steps, the train stood still or jumped.
+  const { presentedSceneTime, SIM_STEP } = await import('../src/frame-pacing.ts');
+  for (const frames of [[1 / 120], [1 / 60 + .002, 1 / 60 - .002], [1 / 90]]) {
+    let accumulator = 0, elapsed = 1, real = 1, previous = presentedSceneTime(1, 0); // mid-race
+    for (let i = 0; i < 240; i++) {
+      const dt = frames[i % frames.length];
+      const due = drainSteps(accumulator, dt); accumulator = due.accumulator; elapsed += due.steps * SIM_STEP; real += dt;
+      const shown = presentedSceneTime(elapsed, accumulator / SIM_STEP);
+      assert.ok(Math.abs(shown - previous - dt) < 1e-9, `frame ${i}: scene advanced ${shown - previous} s for ${dt} s`);
+      assert.ok(Math.abs(shown - (real - SIM_STEP)) < 1e-9, 'one step behind physics, as the interpolated cars');
+      previous = shown;
+    }
+  }
+  assert.equal(presentedSceneTime(0, .2), 0, 'holds at most one step at GO, never runs back into the countdown');
+  assert.equal(presentedSceneTime(5, 1), 5);
 });

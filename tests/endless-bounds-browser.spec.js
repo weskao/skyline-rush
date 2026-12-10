@@ -71,14 +71,17 @@ test.describe('endless bounds desktop', () => {
     await startEndless(page);
     await frames(page, 10);
     // A blocked main thread is a real frame gap (headless CDP "frozen" keeps animation frames running).
-    const before = await page.evaluate(() => {
-      const start = window.gameplay.race.elapsed, until = performance.now() + 1500;
+    const advance = await page.evaluate(async () => {
+      const { race } = window.gameplay;
+      await new Promise(requestAnimationFrame);
+      const start = race.elapsed, until = performance.now() + 1500;
       while (performance.now() < until) { /* stall like a suspended device */ }
-      return start;
+      await new Promise(requestAnimationFrame);
+      return race.elapsed - start;
     });
-    await frames(page, 1);
-    // One clamped 0.05 s frame plus one fixed step of slack; never the 1.5 s that passed while frozen.
-    expect(await elapsed(page) - before).toBeLessThan(0.12);
+    // Sample inside the browser so time between Playwright calls cannot add extra frames.
+    expect(advance).toBeGreaterThan(0);
+    expect(advance).toBeLessThan(0.12);
   });
 
   test('a hidden tab pauses the run and suspends audio; coming back stays paused until resumed', async ({ gameplayPage: page }) => {
