@@ -13,8 +13,9 @@ import { createRoadsterRearEffects, showsRoadsterRear } from './roadster-diffuse
 import { sprintTier } from './sprint-tier.ts';
 import { airflowFrame, measureAirflowProfile, streamGeometry } from './airflow-geometry.ts';
 import { createAirflowMaterial, createPressureMaterial } from './airflow-shaders.js';
+import { REAR_PORTS, rearPortsOf } from './rear-ports.ts';
 
-export const REAR_PORTS = [-0.62, -0.22, 0.22, 0.62].map(x => ({ position: [x, 0.64, 2.39], direction: [0, 0, 1], size: 0.065 }));
+export { REAR_PORTS };
 const MAX_PARTICLES = 512, MAX_GHOSTS = 8;
 const clamp = THREE.MathUtils.clamp;
 
@@ -55,6 +56,13 @@ export function createAeroVFX(scene, vehicle, ground, roadsterStudio = false) { 
   const voidBeams = createVoidPulseBeams(rear, REAR_PORTS);
   const nitroTrail = createNitroTrail(rear, REAR_PORTS, vehicle, ground);
   const glow = createThrusterGlow(rear, REAR_PORTS);
+  let ports = rear.userData.ports = REAR_PORTS; // the shown car's nozzles (rear-ports.ts); nitro-sparks.ts reads them here
+  function fitRearPorts(model) { // event-driven, with the airflow fit: moves and counts the prebuilt per-port drawables
+    const next = rearPortsOf(model);
+    if (next === ports) return;
+    ports = rear.userData.ports = next;
+    for (const part of [plume, voidBeams, nitroTrail, glow]) part.setPorts(next);
+  }
   const lowerJets = ground || roadsterStudio ? createRoadsterRearEffects(vehicle, local) : null;
   const particles = Array.from({ length: MAX_PARTICLES }, () => ({ life: 0, roll: false, pos: new THREE.Vector3(), velocity: new THREE.Vector3() }));
   const positions = new Float32Array(MAX_PARTICLES * 3), alphas = new Float32Array(MAX_PARTICLES), sizes = new Float32Array(MAX_PARTICLES);
@@ -89,7 +97,7 @@ export function createAeroVFX(scene, vehicle, ground, roadsterStudio = false) { 
   function emitAt(t) {
     sample.lerpVectors(previous, current, t);
     sampleRotation.slerpQuaternions(previousRotation, vehicle.quaternion, t);
-    for (const port of REAR_PORTS) {
+    for (const port of ports) {
       const p = particles[cursor]; wakeSpan.add(cursor); cursor = (cursor + 1) % particleGeo.drawRange.count;
       p.pos.fromArray(port.position).add(rear.position).applyQuaternion(sampleRotation).add(sample);
       p.roll = rollStrength * .7 > strength;
@@ -151,6 +159,7 @@ export function createAeroVFX(scene, vehicle, ground, roadsterStudio = false) { 
     group: local, // effects riding on the vehicle; not part of its silhouette
     fitAirflow(model) {
       lowerJets?.fit(model);
+      fitRearPorts(model);
       const profile = model ? measureAirflowProfile(model, vehicle) : proceduralProfile;
       flow.geometry.dispose();
       flow.geometry = streamGeometry(profile);
