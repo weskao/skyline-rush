@@ -61,7 +61,7 @@ test('Taipei warms only the quay shader before start, then reuses its material o
     assert.equal(warm.visible,false);
     assert.ok(warm.geometry.attributes.position.count<=4);
     assert.ok(warm.geometry.hasAttribute('riverCode'));
-    assert.equal(warm.material.customProgramCacheKey(),'taipei-quay-ripple-v3');
+    assert.equal(warm.material.customProgramCacheKey(),'taipei-quay-ripple-v4');
     let disposed=0;
     warm.geometry.addEventListener('dispose',()=>disposed++);
     river.update('taipei',9400,'low',1,false,false);
@@ -98,7 +98,7 @@ test('Taipei opposite-bank embankment meets the water and sits behind an opaque 
    if(kind===1&&code.getY(i)>=114&&Math.abs(xyz.getY(i)-TAIPEI_RIVER_WATER_Y)<.0001)water.add(key(i));
    if(kind===2){bank++;if(Math.abs(xyz.getY(i)-TAIPEI_RIVER_WATER_Y)<.0001)shore.add(key(i));}
    if(kind===3){sky++;assert.ok(code.getY(i)>=150);assert.ok(xyz.getY(i)>-2);}
-   if(kind>=2&&kind<=4){
+   if((kind>=2&&kind<=4)||kind===6||kind===7){
     const x=xyz.getX(i),z=xyz.getZ(i);
     for(const [px,pz] of race)assert.ok((x-px)**2+(z-pz)**2>100**2);
    }
@@ -187,4 +187,25 @@ test('Taipei riverside parapet stops at real bus shelters and opposite-facing sh
    }
   }
  }finally{geometry.dispose();kit.dispose();}
+});
+
+test('Taipei riverside skyline has one distant, tiered landmark with a narrow illuminated crown',()=>{
+ const {geometry:g,ranges}=createTaipeiRiverGeometry();
+ try{
+  const p=g.attributes.position,code=g.attributes.riverCode;
+  const stations=new Set(),tiers=new Set();
+  let top=0;
+  for(let i=0;i<code.count;i++){
+   const part=code.getZ(i),s=code.getX(i),off=code.getY(i);
+   if(part!==6&&part!==7)continue;
+   stations.add(Math.floor((s-7040)/24));
+   assert.ok(off>=370&&off<=415,'tower belongs on the distant city shore');
+   if(part===7)tiers.add(Math.round(p.getY(i)));
+   top=Math.max(top,p.getY(i));
+  }
+  assert.deepEqual([...stations],[74],'keep one skyline anchor in the authored river geometry');
+  assert.ok(tiers.size>=10&&top>=215&&top<230,'separate shelves, crown and narrow spire rise above the low city');
+  assert.equal(ranges.at(-1),g.index.count,'the anchor shares the river batch');
+  assert.ok(g.index.count<17000,'maintain the streamed corridor budget');
+ }finally{g.dispose();}
 });

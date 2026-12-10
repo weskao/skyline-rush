@@ -14,6 +14,8 @@ const ROAD_CAP=new THREE.Color('#968c7d'), ROAD_STONE=new THREE.Color('#696761')
 const ROAD_FRONTAGE_GAPS=new Set([8948,9308,9380,9500,9524]);
 const FAR_FOOT=new THREE.Color('#34474c'), FAR_CAP=new THREE.Color('#657271');
 const FAR_FRONT=new THREE.Color('#414954'), FAR_SIDE=new THREE.Color('#343e4b'), FAR_ROOF=new THREE.Color('#58616a');
+const TOWER_JADE=new THREE.Color('#3b666f'), TOWER_BANDS=new THREE.Color('#759298');
+const TOWER_SPUR=new THREE.Color('#b19162');
 type Color = THREE.Color;
 
 export function createTaipeiRiverGeometry() {
@@ -88,7 +90,39 @@ export function createTaipeiRiverGeometry() {
         [12.813,.35,.36,.60,BRASS,-2]] as const)
         quad([mid-w,x,lo,c,k],[mid+w,x,lo,c,k],[mid+w,x,hi,c,k],[mid-w,x,hi,c,k]);
     }
-    if((cell%5===1||cell%5===2)&&from>FROM+270&&to<TO-270) {
+    if(cell===74){
+      // The reference's distant stepped landmark; this is scenery, not a
+      // measured replica. Place it across the river inside the skyline draw.
+      const axis=from+12, center=130;
+      type Ring=readonly [y:number,halfWidth:number,halfDepth:number];
+      const corners=(r:Ring,c:Color,kind:number)=>{
+        const [height,w,d]=r, y=1.1+(height-1.1)*1.45;
+        return [
+          remote(axis-w,center-d,y,c,kind),remote(axis+w,center-d,y,c,kind),
+          remote(axis+w,center+d,y,c,kind),remote(axis-w,center+d,y,c,kind),
+        ] as const;
+      };
+      const tier=(base:Ring,top:Ring,color:Color,kind:number,roof=false)=>{
+        const a=corners(base,color,kind),b=corners(top,color,kind);
+        for(let i=0;i<4;i++){
+          const j=(i+1)%4;
+          quad(a[i]!,a[j]!,b[j]!,b[i]!);
+        }
+        if(roof)quad(...b);
+      };
+      quad(remote(from,42,1.15,FAR_FOOT,2),remote(to,42,1.15,FAR_FOOT,2),
+        remote(to,146,1.15,FAR_FOOT,2),remote(from,146,1.15,FAR_FOOT,2));
+      tier([1.1,10.65,14],[13,9.55,12],FAR_SIDE,7,true);
+      tier([13,8.45,10.8],[20,8.1,10.4],TOWER_JADE,6);
+      for(let i=0;i<8;i++){
+        const y=20+i*13.5, w=7.6-i*.42, d=w*1.21;
+        tier([y,w*.81,d*.81],[y+11.7,w,d],TOWER_JADE,6);
+        tier([y+11.7,w+.34,d+.45],[y+13.1,w+.17,d+.24],TOWER_BANDS,7,true);
+      }
+      tier([127.5,3.1,3.85],[137.9,2.45,3.15],TOWER_BANDS,7,true);
+      tier([137.9,1.5,1.7],[143,1.25,1.35],TOWER_SPUR,7,true);
+      tier([143,.41,.48],[153,.07,.07],TOWER_SPUR,7,true);
+    }else if((cell%5===1||cell%5===2)&&from>FROM+270&&to<TO-270) {
       const scale=Math.sin(cell*1.92)*.5+.5;
       const begin=from+1+(cell%4),end=begin+14+scale*5;
       const height=8+scale*scale*44;
@@ -122,7 +156,7 @@ export function createTaipeiRiverbank(parent:THREE.Group,shaderParent:THREE.Grou
   let warmup:THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>|undefined;
   function makeMaterial() {
     const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.84,metalness:.06,side:THREE.DoubleSide});
-    material.customProgramCacheKey=()=> 'taipei-quay-ripple-v3';
+    material.customProgramCacheKey=()=> 'taipei-quay-ripple-v4';
     material.onBeforeCompile=shader=>{
       shader.uniforms.taipeiRiverTime=clock;
       shader.uniforms.taipeiRiverShimmer=shimmer;
@@ -143,7 +177,8 @@ export function createTaipeiRiverbank(parent:THREE.Group,shaderParent:THREE.Grou
             float lantern = 1.0 - smoothstep(0.9,5.4,abs(mod(taipeiRiverV.x - ${FROM.toFixed(1)},${SPAN.toFixed(1)})-${(SPAN/2).toFixed(1)}));
             float shore = exp(-max(0.0,taipeiRiverV.y-${SHORE_WATER.toFixed(1)})*0.075);
             totalEmissiveRadiance += vec3(0.24,0.092,0.025) * lantern * shore * flash * taipeiRiverShimmer;
-          } else if (taipeiRiverV.z > 2.5 && taipeiRiverV.z < 3.5) {
+          } else if ((taipeiRiverV.z > 2.5 && taipeiRiverV.z < 3.5) ||
+            (taipeiRiverV.z > 5.5 && taipeiRiverV.z < 6.5)) {
             vec2 bays = vec2(taipeiRiverV.x * .32 + taipeiRiverV.y * .23, taipeiShoreHeight * .29);
             vec2 cells = floor(bays);
             vec2 widthAA = clamp(fwidth(bays), vec2(.015), vec2(.35));

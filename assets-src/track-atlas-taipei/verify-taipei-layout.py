@@ -45,6 +45,7 @@ far_bank = 0
 skyline = 0
 parapet = 0
 amber = 0
+tower_floors = set()
 for obj in parts:
     if obj.get("source_file") != "taipei-runtime-riverbank.blend":
         continue
@@ -71,8 +72,13 @@ for obj in parts:
             assert int((station - 7040) // 12) * 12 + 7040 not in (8948, 9308, 9380, 9500, 9524)
             parapet += kind == 5
             amber += kind == -2
+        if kind in (6, 7):
+            assert 8816 < station < 8840 and 370 < offset < 415
+            if kind == 7:
+                tower_floors.add(round(point.z))
     assert shore and shore <= water
 assert far_bank > 400 and skyline > 200 and parapet > 1000 and amber > 600
+assert len(tower_floors) >= 10 and 215 < max(tower_floors) < 230
 stalls = [obj for obj in parts if obj.get("source_file") == "taipei-runtime-market-stalls.blend"]
 assert len(stalls) == 21 and len({obj.data for obj in stalls}) == 1
 studs = [obj for obj in parts if obj.get("source_file") == "taipei-runtime-approach-studs.blend"]
