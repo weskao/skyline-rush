@@ -11,9 +11,9 @@ for (const quality of ['low', 'medium', 'high']) {
     await openGarage(page);
     await openGarageSection(page, 'paints');
     const options = page.locator('.garage-collection .paint-options button');
-    await expect(options).toHaveCount(7);
+    await expect(options).toHaveCount(8);
     await expect(page.locator('body')).toHaveAttribute('data-vfx-quality', quality);
-    const paints = ['pearl', 'crimson', 'aurora', 'glacier', 'coral', 'cobalt', 'obsidian'];
+    const paints = ['pearl', 'crimson', 'matte-gray', 'aurora', 'glacier', 'coral', 'cobalt', 'obsidian'];
     for (const id of paints) {
       const button = page.locator(`[data-paint="${id}"]`);
       const preview = button.locator('.garage-paint-preview');
@@ -28,6 +28,14 @@ for (const quality of ['low', 'medium', 'high']) {
     }
     const sweep = await page.locator('[data-paint="pearl"] .garage-paint-sheen').evaluate(node => getComputedStyle(node).animationName);
     expect(sweep === 'none').toBe(quality === 'low');
+    // Matte Gray keeps every VFX gate (same animation on/off) but sweeps wide and soft instead of a streak.
+    const sheen = id => page.locator(`[data-paint="${id}"] .garage-paint-sheen`).evaluate(node => ({ name: getComputedStyle(node).animationName, width: node.offsetWidth, blend: getComputedStyle(node).mixBlendMode }));
+    const [matte, glossy] = [await sheen('matte-gray'), await sheen('pearl')];
+    expect(matte.name === 'none').toBe(quality === 'low');
+    expect(matte.width).toBeGreaterThan(glossy.width * 1.8);
+    expect(matte.blend).toBe('normal');
+    await expect(page.locator('[data-paint="matte-gray"] .garage-paint-preview')).toHaveAttribute('data-matte', 'true');
+    await expect(page.locator('[data-paint="pearl"] .garage-paint-preview')).not.toHaveAttribute('data-matte');
     await page.locator('[data-paint="obsidian"]').click();
     await expect(page.locator('#garage-equip')).toBeDisabled();
     await expect(page.locator('[data-paint="obsidian"]')).toHaveAttribute('aria-pressed', 'true');
