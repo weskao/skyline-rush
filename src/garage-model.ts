@@ -6,7 +6,7 @@ import type { ModelQuality } from './model-manifest.ts';
 import { bindGarageRig, type GarageRig } from './garage-model-rig.ts';
 import { applyCarReflections } from './car-reflections.ts';
 import { CARS, equippedCarModel, garagePreviewModel } from './car-catalog.ts';
-import { REAR_PORTS } from './aero-vfx.js';
+import { REAR_PORTS, pivotOf } from './rear-ports.ts';
 import { fitToRoadsterSize } from './car-display-size.ts';
 
 const EQUIPPED_MODELS = new Set(Object.values(CARS).map(car => car.model));
@@ -64,11 +64,12 @@ export function createGarageModel({ id, cache, compile, dataset }: GarageModelDe
     const rear = host.keep.getObjectByName('Rear ports');
     if (!rear) return;
     rear.position.set(0, 0, 0);
-    let node = instance?.getObjectByName('nozzle_rear_01');
+    const node = instance?.getObjectByName('nozzle_rear_01');
     if (!node) return;
-    for (; node && node !== instance; node = node.parent ?? undefined) rear.position.add(node.position); // unrotated, unscaled pivots
+    rear.position.fromArray(pivotOf(node, instance!)); // unrotated, unscaled pivots
     rear.position.multiply(instance!.scale); // the instance's display scale (car-display-size.ts) carries the nozzles outward
-    rear.position.x -= REAR_PORTS[0].position[0]; rear.position.y -= REAR_PORTS[0].position[1]; rear.position.z -= REAR_PORTS[0].position[2];
+    const [x, y, z] = REAR_PORTS[0]!.position as [number, number, number];
+    rear.position.x -= x; rear.position.y -= y; rear.position.z -= z;
   }
 
   function undress(host: GarageModelHost): void {

@@ -6,9 +6,10 @@ import { SHOWROOM } from './sprint-plume.ts';
 import { vfxSettings } from './vfx-settings.ts';
 import type { VfxSettings } from './vfx-settings.ts';
 import type { SkinCategory, SkinId } from './garage-skin-catalog.ts';
+import { hasDoors } from './car-catalog.ts';
 import type { GarageCamera } from './garage-camera.ts';
 import { garageFramedDistance } from './garage-camera.ts';
-import type { PaintPreset } from './appearance.ts';
+import { applyPaintFinish, type PaintPreset } from './appearance.ts';
 import { createGaragePaintSweep } from './garage-paint-shader.ts';
 import { applyCarReflections } from './car-reflections.ts';
 import { createGtDoorPreview, createRoadsterDoorPreview, createDoorTravelClock } from './roadster-doors.ts';
@@ -153,7 +154,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
       (previousGt?gtDoorPreview:doorPreview).update(lastDoorModel,[],0);
       doorMotion.reset();doorTravel=0;lastDoorModel=model;previousGt=isGt;
     }
-    const supported=state.doorCar==='crimson-gt' ? isGt : (!dressed || dressed.userData.garageModel==='roadster2');
+    const supported=hasDoors(state.doorCar??'roadster') && (state.doorCar==='crimson-gt' ? isGt : (!dressed || dressed.userData.garageModel==='roadster2'));
     doorTravel=doorMotion.update(supported&&!showroom&&!flying&&state.doorsOpen===true,time,reducedMotion||flying||!supported||showroom);
     const names=isGt?['body','glass_canopy','side_intake_l','side_intake_r']:['body','glass_canopy','rocker_l','rocker_r','Roadster painted canopy frame'];
     const doorMeshes=doorTravel===0 ? [] : dressed ? names.map(n=>dressed.getObjectByName(n))
@@ -234,9 +235,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   }
 
   function setPaint(paint: PaintPreset) {
-    car.userData.body.material.color.set(paint.paint);
-    car.userData.body.material.metalness = paint.metalness;
-    car.userData.body.material.roughness = paint.roughness;
+    applyPaintFinish(car.userData.body.material, paint);
     car.userData.lightColor.fromArray(paint.light);
     car.userData.brakeLight.color.copy(car.userData.lightColor);
   }

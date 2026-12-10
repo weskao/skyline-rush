@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PAINTS, ownedPaints } from '../src/appearance.ts';
-import { CARS, defaultPaint, equipCar, equippedCar, equippedCarModel, isCar, loadCar, loadCarPaint, reloadCar, saveCarPaint, savedCar, startGtTrial, savedGtTrial, setGaragePreviewCar, validateEquippedCar } from '../src/car-catalog.ts';
+import { CARS, defaultPaint, equipCar, equippedCar, equippedCarModel, isCar, loadCar, loadCarPaint, reloadCar, saveCarPaint, savedCar, startTrial, savedTrial, carAccess, setGaragePreviewCar, validateEquippedCar } from '../src/car-catalog.ts';
 import { MODEL_MANIFEST } from '../src/model-manifest.ts';
 import { createWorldGarageModel, dressesRaceCar } from '../src/garage-model.ts';
 
@@ -13,8 +13,9 @@ const memoryStorage = (initial = {}) => {
 const careerSave = { 'skyline-rush-stars': '{"coast":3,"neon":3,"canyon":3,"aurora":3,"spiral":3,"taipei":3}' };
 const OWNED = ['pearl', 'crimson', 'aurora', 'cobalt'];
 
-test('two cars: the Roadster and Crimson GT GLBs from the manifest', () => {
-  assert.deepEqual(Object.keys(CARS), ['roadster', 'crimson-gt']);
+test('three cars: the Roadster and Crimson GT GLBs from the manifest, then the Riftfin T2', () => {
+  assert.deepEqual(Object.keys(CARS), ['roadster', 'crimson-gt', 'riftfin-t2']);
+  assert.deepEqual(CARS['riftfin-t2'], { model: 'riftfin-t2', defaultPaint: 'matte-gray', stars: 24 });
   assert.equal(CARS.roadster.model, 'roadster2');
   assert.ok(MODEL_MANIFEST[CARS.roadster.model]);
   assert.ok(MODEL_MANIFEST[CARS['crimson-gt'].model], 'the GT model is a manifest entry');
@@ -52,9 +53,10 @@ test('preview and a second trial attempt cannot grant or extend access', () => {
   assert.equal(equipCar('crimson-gt', storage), false);
   assert.equal(savedCar(storage), undefined);
   const first = 1_700_000_000_000;
-  assert.equal(startGtTrial(0, storage, first), true);
-  assert.equal(startGtTrial(0, storage, first + 172_800_000), false);
-  assert.equal(savedGtTrial(storage), first);
+  assert.equal(startTrial('crimson-gt', 0, storage, first), true);
+  assert.equal(startTrial('crimson-gt', 0, storage, first + 172_800_000), false);
+  assert.equal(savedTrial('crimson-gt', storage), first);
+  assert.equal(JSON.parse(storage.data.get('skyline-rush-gt-trial-started-at')), first, 'the GT keeps its legacy key');
   assert.equal(savedCar(storage), undefined, 'activating a trial and equipping are independent operations');
 });
 
@@ -83,7 +85,7 @@ test('the equipped car is saved and read back', () => {
 
 test('every car can equip the shared Deep Crimson paint at zero stars', () => {
   const available = ownedPaints(0);
-  assert.deepEqual(available, ['pearl', 'crimson']);
+  assert.deepEqual(available, ['pearl', 'crimson', 'matte-gray']);
   assert.equal(PAINTS.crimson.paint, '#9a1424');
   for (const car of Object.keys(CARS)) {
     const storage = memoryStorage();
@@ -92,6 +94,33 @@ test('every car can equip the shared Deep Crimson paint at zero stars', () => {
   }
   assert.equal(defaultPaint('roadster'), 'pearl');
   assert.equal(defaultPaint('crimson-gt'), 'crimson');
+  assert.equal(defaultPaint('riftfin-t2'), 'matte-gray');
+});
+
+test('the Riftfin T2 needs 24 Career stars or its own one-day trial', () => {
+  const now = 1_700_000_000_000;
+  assert.equal(carAccess('riftfin-t2', 23, undefined, now), 'locked');
+  assert.equal(carAccess('riftfin-t2', 24, undefined, now), 'owned');
+  assert.equal(carAccess('riftfin-t2', 0, now - 60_000, now), 'trial');
+  assert.equal(carAccess('riftfin-t2', 0, now - 86_400_000, now), 'locked');
+  const storage = memoryStorage({ 'skyline-rush-car': '"riftfin-t2"', 'skyline-rush-gt-trial-started-at': JSON.stringify(Date.now() - 60_000) });
+  assert.equal(loadCar(storage, 18), 'roadster', 'a live GT trial or the GT unlock never grants the Riftfin');
+  assert.equal(startTrial('riftfin-t2', 24, storage), false, 'an owned car has no trial');
+  assert.equal(startTrial('riftfin-t2', 0, storage), true);
+  assert.equal(startTrial('riftfin-t2', 0, storage), false, 'one trial per car');
+  assert.ok(JSON.parse(storage.data.get('skyline-rush-riftfin-t2-trial-started-at')) > 0);
+  assert.equal(loadCar(storage, 0), 'riftfin-t2');
+  storage.data.delete('skyline-rush-gt-trial-started-at');
+  assert.equal(startTrial('crimson-gt', 0, storage), true, 'the Riftfin trial does not use up the GT trial');
+});
+
+test('the Riftfin defaults to Matte Gray and remembers its own paint', () => {
+  const storage = memoryStorage({ 'skyline-rush-paint': '"aurora"', 'skyline-rush-car-paints': '{"crimson-gt":"cobalt"}' });
+  assert.equal(loadCarPaint('riftfin-t2', OWNED, storage), 'matte-gray');
+  saveCarPaint('riftfin-t2', 'aurora', storage);
+  assert.equal(loadCarPaint('riftfin-t2', OWNED, storage), 'aurora');
+  assert.equal(loadCarPaint('crimson-gt', OWNED, storage), 'cobalt');
+  assert.equal(loadCarPaint('roadster', OWNED, storage), 'aurora');
 });
 
 test('a previously saved factory finish loads as the shared Deep Crimson paint', () => {

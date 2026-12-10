@@ -42,7 +42,7 @@ function onReaderKey(event: KeyboardEvent) {
         <button type="button" class="text-button" id="pause-leave" data-i18n="leave.action" hidden>Leave race</button>
         <button type="button" class="text-button route-preview-trigger" id="pause-route-map" aria-haspopup="dialog" aria-controls="route-map-preview" data-i18n="route.viewFull" hidden>View course map</button>
         <button type="button" class="text-button" id="photo-open" hidden><MotorsportArtIcon name="camera" :size="22" fallback="▣" /><span data-i18n="photo.open">PHOTO STUDIO</span></button>
-        <div class="result-links" id="result-links" hidden><button type="button" class="text-button" id="result-gt-garage" data-i18n="car.gt.openGarage" hidden>Go to Garage</button><button class="text-button" id="choose-track" data-i18n="track.choose">Choose track</button><button class="text-button" data-open-history data-i18n="nav.progress">Progress</button></div>
+        <div class="result-links" id="result-links" hidden><button type="button" class="text-button" id="result-car-garage" data-i18n="car.openGarage" hidden>Go to Garage</button><button class="text-button" id="choose-track" data-i18n="track.choose">Choose track</button><button class="text-button" data-open-history data-i18n="nav.progress">Progress</button></div>
       </div>
       <div class="result-cloud" id="result-cloud" :hidden="cloudView.resultHidden" :data-state="cloudView.resultState"><p id="result-cloud-status" role="status" aria-live="polite" :aria-busy="cloudView.resultBusy">{{ cloudView.resultText }}</p><SignInButton id="result-cloud-login" label-key="cloud.login" :hidden="cloudView.resultSignInHidden" :disabled="cloudView.resultSignInDisabled">Sign in with Google</SignInButton></div>
     </div>

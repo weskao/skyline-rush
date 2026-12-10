@@ -272,3 +272,11 @@ test('portrait results reparent live details without losing controls or focus on
     }
   }
 });
+
+test('any newly unlocked car offers the Garage link, not only the GT', () => {
+  assert.equal(resultView(race(), finished({ unlockedCar: true })).unlockedCar, true);
+  assert.equal(resultView(race(), finished()).unlockedCar, undefined);
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(main, /unlockedCar: settled\.unlockedCars\.length > 0 \|\| undefined/);
+  assert.doesNotMatch(main, /unlockedCars\.includes\('crimson-gt'\)/);
+});

@@ -1,7 +1,7 @@
 import type { GarageView } from './ui-state-contracts.ts';
 import { reactive } from 'vue';
 import type { GarageLighting } from './garage-stage.ts';
-import type { CarId } from './car-catalog.ts';
+import type { CarAccess, CarId, TrialCar } from './car-catalog.ts';
 
 // Event-driven presentation only; live race and WebGL state never enter Vue.
 export const garageView = reactive<GarageView>({
@@ -25,8 +25,8 @@ export function updateGarageStudioView(fields: Partial<typeof garageStudioView>)
 
 export const garageCars = reactive({
   stars: 0,
-  trialStartedAt: undefined as number | undefined,
-  access: 'locked' as ReturnType<typeof import('./car-catalog.ts').gtAccess>,
+  trials: {} as Partial<Record<TrialCar, number>>,
+  access: { roadster: 'owned', 'crimson-gt': 'locked', 'riftfin-t2': 'locked' } as Record<CarId, CarAccess>,
   previewCar: null as CarId | null,
   trialError: false,
 });

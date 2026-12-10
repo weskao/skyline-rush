@@ -16,10 +16,13 @@ const KTX2_PASSES = [
 // Per-asset slot overrides. coast-scenery: the scans' AO/roughness (ARM) and the rail roughness are low-contrast data
 // maps; ETC1S (still linear) keeps each near 150 KB instead of ~800 KB UASTC. Normals stay UASTC: gltf-transform never
 // applies RDO to normal maps, so they are the bulk of that GLB.
+// riftfin-t2: the Tripo scan's metal-roughness map is per-texel noise; UASTC spends 1.1 MB on it (GLB 1.93 MB, over the
+// 1.5 MB car budget), ETC1S keeps it near the colour map's size.
 // neon-landmarks: two 2048 px occlusion-roughness atlases; a stronger UASTC RDO (lambda 12) keeps the GLB under 4 MB.
 const KTX2_SLOT_OVERRIDES = {
   'neon-landmarks': { occlusionTexture: ['uastc', 'occlusionTexture', '--level=2', '--zstd=18', '--rdo', '--rdo-lambda=12'] },
   'coast-scenery': { occlusionTexture: ['etc1s', 'occlusionTexture'], metallicRoughnessTexture: ['etc1s', 'metallicRoughnessTexture'] },
+  'riftfin-t2': { metallicRoughnessTexture: ['etc1s', 'metallicRoughnessTexture'] },
 };
 
 /** gltf-transform argv lists, in order; each step reads the previous step's output. */

@@ -7703,3 +7703,11 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 ### 手機 HUD 與橫向設定回歸
 - [x] 手機 HUD：六種 Chromium 直／橫向情境通過。倒數、行駛與飛行保留讀數、徑向底色及內部分隔，不加回已移除的外框；原有位置與觸控間距檢查保留。
 - [x] 480×270 橫向設定：音樂開關與音量滑桿同列、完整可見，各自保留 44px 命中區，關閉與完成按鈕不位移。繁中與英文 Chromium 驗證通過。
+
+### Riftfin T2，第三台玩家車（feature/riftfin-t2-car）
+- [x] 資產：Tripo 原始網格經 `assets-src/cars/riftfin-t2/build.py` 減面為 24,067 三角形／932 KB，Low 版為 13,805／379 KB。輪胎與輪轂、兩個後噴口、四個車底升力噴嘴皆拆成契約節點。`check-glb --promote` 兩個 LOD 皆 PASS；`tests/riftfin-t2-model.test.js` 與 `tests/model-manifest.test.js` 綠燈。
+- [x] 噴口：`REAR_PORTS` 改為依車讀取（`src/rear-ports.ts`），Riftfin 恰好兩個同高同徑的後噴口；Roadster 與 GT 不變（`tests/rear-port-count.test.js`）。
+- [x] 目錄與存檔：需 24 顆星或每車一次的 24 小時試駕；雲端存檔與 `firestore.rules` 接受此 ID；名稱為 Riftfin T2／裂鰭 T2；共用塗裝「消光灰」為其出廠色。Node 單元測試綠燈。
+- [x] What's New：v0.34.0 條目已標上版本，Riftfin 另起新的 UPCOMING 條目（en、zh-TW），`tests/release-notes.test.js` 綠燈。尚缺實機畫面或影片，於發版前補錄。
+- [ ] 瀏覽器驗收（**未執行，擁有者 2026-12-11 要求跳過**）：`tests/riftfin-t2-browser.spec.js` 已撰寫並通過靜態檢查（`browser-timeouts`、`browser-specs-load`），但未實際執行。尚未執行：`HERO_CAR=riftfin-t2` 矩陣、桌面與 390×844、844×390 的真實 WebGL 截圖、`make verify` 的瀏覽器部分，以及 `/screen-record`。
+- [ ] 比例：`fitToRoadsterSize` 的 y、z 共用一個縮放係數，因此 Riftfin 車頂顯示比 Roadster 高約 6.5%，車長則短一些（兩者各在 8% 內，車頂高 × 車長在 3% 內）。需美術確認。
