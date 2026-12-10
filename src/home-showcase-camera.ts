@@ -26,14 +26,14 @@ export function createHomeShowcaseCamera(
 
   return function update(
     trackId: string, visual: HomeVisual, preview: boolean,
-    alternateStage: boolean, foldable: boolean, snapshot: boolean, comingSoon = false,
+    alternateStage: boolean, foldable: boolean, snapshot: boolean, comingSoon = false, authoredShot = false,
   ) {
     const home = preview && !alternateStage && !(visual.enabled && visual.airflow);
     frame.homeStage = home && !comingSoon;
     // Every Home stage, Coming Soon included, fits the player clear of the panels (track-showcase.md).
-    frame.homeFit = home && enableCoastCamera && visual.homeHero && visual.view === 'drive';
+    frame.homeFit = home && !authoredShot && enableCoastCamera && visual.homeHero && visual.view === 'drive';
     // Every track, Coming Soon included, opens on the front three-quarter hero in front of its own scene.
-    const heroDrive = home && visual.view === 'drive' && !foldable && !HERO_PREVIEWS[trackId]?.chaseOnly;
+    const heroDrive = home && !authoredShot && visual.view === 'drive' && !foldable && !HERO_PREVIEWS[trackId]?.chaseOnly;
     frame.heroPose = heroDrive && visual.homeHero
       ? close?.matches ? COAST_HERO_POSES.close : desktop?.matches ? COAST_HERO_POSES.desktop : portrait?.matches ? COAST_HERO_POSES.portrait : null
       : null;

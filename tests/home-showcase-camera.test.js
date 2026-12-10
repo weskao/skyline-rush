@@ -98,3 +98,18 @@ test('shorter desktop Home keeps the roomier fallback when the close query is un
   const drive = { enabled: true, airflow: false, view: 'drive', homeHero: true };
   assert.equal(update('coast', drive, true, false, false, false).heroPose, COAST_HERO_POSES.desktop);
 });
+
+test('authored Coming Soon review shots keep their original camera rather than the Home fit', () => {
+  const { update, canvas, camera } = rig(true, query => query.includes('pointer: fine'));
+  const drive = { enabled: true, airflow: false, view: 'drive', homeHero: true };
+  const shot = update('coast', drive, true, false, false, false, true, true);
+  assert.equal(shot.heroPose, null);
+  assert.equal(shot.homeFit, false);
+  assert.equal(shot.homeFov, 50);
+  assert.equal(camera.filmOffset, 0);
+  assert.equal(canvas.dataset.homeHero, 'false');
+  const normalCard = update('coast', drive, true, false, false, false, true);
+  assert.equal(normalCard.heroPose, COAST_HERO_POSES.close);
+  assert.equal(normalCard.homeFit, true);
+  assert.equal(canvas.dataset.homeHero, 'true');
+});

@@ -19,6 +19,8 @@ export type UpcomingEnvironment = {
   readonly cameraPose?: CameraPose | null;
   /** Optional drive-view pose for portrait phones (aspect < .78): above the home panel, or below the AIRFLOW telemetry card when grounded. */
   readonly portraitCameraPose?: CameraPose | null;
+  /** Explicit scene-review link, not the ordinary Home card. */
+  readonly authoredShot?: boolean;
 };
 export type UpcomingEnvironmentFactory = (scene: THREE.Scene) => UpcomingEnvironment;
 type Stage = {
@@ -182,6 +184,7 @@ export function createUpcomingShowcase(
   return {
     get scene(): THREE.Scene | null { return stage?.scene ?? null; },
     get activeTrack(): PreviewTrackId | null { return stage?.id ?? null; },
+    get authoredShot(): boolean { return stage?.environment.authoredShot === true; },
     get modelHost(): GarageModelHost | null { return stage?.host ?? null; },
     setTrack, setPaint, update,
     inspectCosmetics() { return stage?.aero.inspectCosmetics(); },

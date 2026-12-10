@@ -156,3 +156,8 @@ Keep regression tests for 1440×900, 1777×863 and 390×844 with AIRFLOW on
 and off; validate real screenshots for all camera modes on World Tour.
 
 → Read `docs/home-showcase.md` for the camera dock / Start button layout.
+
+Dedicated `?stage2-preview=…&shot=p01|p02` scene-review links keep the
+authored lens and framing, including Frostbite's upper aurora and the P02
+flight/bridge distinction. The ordinary Coming Soon Home card still uses
+the shared front three-quarter hero and panel clearance.
