@@ -1,6 +1,6 @@
 import { test } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
-import { expect, waitForHome } from './helpers/test.js';
+import { expect, settled, waitForHome } from './helpers/test.js';
 import { openSettingsSection } from './helpers/settings-browser.js';
 import { resizeTo } from './helpers/viewport.js';
 
@@ -59,6 +59,7 @@ for (const [device, viewport, hasTouch, locale] of [
     await capture('nitro');
     await page.keyboard.up('e');
     await page.locator('#pause-button').click();
+    await settled(page.locator('#race-overlay'));
     await openSettingsSection(page, 'display');
     await page.locator('input[data-vfx="enabled"]').click();
     await page.locator('#confirm-accept').click();
