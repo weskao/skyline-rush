@@ -57,3 +57,16 @@ test('a stalled presentation frame cannot swallow more than one countdown digit'
   assert.equal(countdownFrameSeconds(1 / 60), 1 / 60, 'ordinary frame timing is unchanged');
   assert.equal(countdownFrameSeconds(NaN), 0);
 });
+
+test('the warm-up frame holds the countdown even if its draw clears scenery readiness', async () => {
+  const { createPresentation } = await import('../src/presentation.ts');
+  const race = grid(), skipStates = [];
+  const presentation = createPresentation(undefined, { racePrelude: () => true, showPreludeSkip: visible => skipStates.push(visible) });
+  assert.equal(presentation.beforeCountdown(race, .1, false, true), true, 'the warm-up frame cannot emit a tick');
+  assert.equal(presentation.beforeCountdown(race, .1, false, false), true, 'the next frame owns the film');
+  presentation.skipPrelude();
+  assert.equal(presentation.beforeCountdown(race, .1, false, false), true, 'settle the skip before handing off');
+  assert.equal(presentation.beforeCountdown(race, .1, false, false), false, 'the first playable countdown frame can tick');
+  assert.deepEqual(skipStates, [false, true, false, false]);
+  assert.equal(race.countdown, 3);
+});

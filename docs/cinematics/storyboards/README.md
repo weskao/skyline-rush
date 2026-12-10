@@ -27,7 +27,9 @@ held live WebGL renders for shot composition, not timing or FPS.
 Garage Inspect, Paint, and Effects use short moves of the existing camera;
 scrolling ordinary catalog sections doesn't move it. These transitions
 respect the same motion preferences as other menu changes. Folded opening
-and finish actions follow the active scene pane, not the opposite pane.
+and finish actions follow the active scene pane, not the opposite pane. The pre-race film does not
+play a countdown tick on the warm-up render; each digit and tick begin
+after the film completes or is skipped.
 
 ## Opening: 18 seconds
 

@@ -87,7 +87,7 @@ let tutorial = null, tutorialReturn = null, raceAfterTutorial = false;
 let world;
 let contextLost = false; // iOS drops WebGL on lock/app switch and may never restore it
 let previousPhase;
-let goUntil = 0;
+let goUntil = 0, countdownBlocked = false;
 let { audio, volume } = readAudio();
 const autoAssist = setupAssistUI({ button: ui['assist-button'], cue: () => sound.cue('ui') });
 let animationId;
@@ -141,7 +141,7 @@ const hud = createRaceHud({
   timeTrialGhost: race => ghosts.mode(race),
   isAutoThrottle: autoAssist.isOn,
   getGoUntil: () => goUntil,
-  waitingForScenery: () => world?.raceFramePending(race) ?? false,
+  waitingForScenery: () => countdownBlocked || (world?.raceFramePending(race) ?? false),
   setFly: on => controls.setFly(on),
   updatePadHint: (phase, elapsed) => touchUI.updatePadHint(phase, elapsed),
   motionOptions, touchPreference, reducedMotion,
@@ -326,7 +326,7 @@ async function restart(trackId = race.trackId) {
   goUntil = 0;
   showTracks();
   startRace(race);
-  sound.update(race, false, world.raceFramePending(race));
+  sound.update(race, false, true); // Reset race audio now; only a grid frame may start the countdown cues.
   focusRace();
 }
 
@@ -517,10 +517,10 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
     const dt = Math.max(0, Math.min(rawDelta, 0.05));
     if (motionRace !== race) { motionRace = race; accumulator = 0; captureRaceMotion(race, previousMotion); }
     world.deepPerf?.start(now, rawDelta, race.phase, race.phase === 'ready' ? raceSelect.currentTrackId() : race.trackId);
-    const countingDown = race.phase === 'countdown', holdPrelude = presentation.beforeCountdown(race, rawDelta, calmMotion() || document.hidden || contextLost, countingDown && world.raceFramePending(race));
+    const countingDown = race.phase === 'countdown'; countdownBlocked = presentation.beforeCountdown(race, rawDelta, calmMotion() || document.hidden || contextLost, countingDown && world.raceFramePending(race));
     const due = drainSteps(accumulator, countingDown || (race.phase === 'racing' && world.raceFramePending(race)) ? 0 : dt); accumulator = due.accumulator;
     // Count elapsed seconds after the track scene has attached and warmed on a rendered frame.
-    if (countingDown && !holdPrelude && previousPhase === 'countdown' && !document.hidden && !world.raceFramePending(race)) advanceCountdown(race, countdownFrameSeconds(rawDelta));
+    if (countingDown && !countdownBlocked && previousPhase === 'countdown' && !document.hidden && !world.raceFramePending(race)) advanceCountdown(race, countdownFrameSeconds(rawDelta));
     const input = controls.read(due.steps > 0 && race.phase === 'racing');
     prepareTutorialInput(input, autoAssist.isOn());
     if (!tutorial && traceRace !== race) { traceRace = race; trace = []; }
@@ -560,7 +560,7 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
       }
       if (drawn) world.deepPerf?.submission(performance.now() - renderStarted); // diagnostic only: CPU submission is not load
     }
-    sound.update(race, presentationState.halfwayStarted, countingDown && (holdPrelude || world.raceFramePending(race)));
+    sound.update(race, presentationState.halfwayStarted, countingDown && (countdownBlocked || world.raceFramePending(race)));
     hudElapsed += dt; if (hudElapsed >= 0.075 || previousPhase !== race.phase) {
       updateUI(now / 1000, input); if (tutorial) renderTutorial();
       hudElapsed = 0;

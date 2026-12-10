@@ -70,3 +70,28 @@ test('Always skip persists after reload and leaves the normal countdown', async 
   await expect(film(page)).toBeHidden();
   await expect(number(page)).toHaveText('3');
 });
+
+
+test.describe('countdown sound on a freshly drawn grid', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => { window.preludeTicks = []; });
+    await page.route(url => url.pathname === '/src/race-audio-events.ts', async route => {
+      const response = await route.fetch(), source = await response.text();
+      const cue = /if \(count !== null && count !== previousCount\) sounds\.push\(["']tick["']\);/;
+      if (!cue.test(source)) throw new Error('The countdown cue probe lost its anchor');
+      await route.fulfill({ response, body: source.replace(cue, 'if (count !== null && count !== previousCount) { sounds.push("tick"); window.preludeTicks.push({ count, film: document.body.hasAttribute("data-race-prelude") }); }') });
+    });
+  });
+
+  test('Space skips before the first audible tick and leaves exactly three ticks', async ({ gameplayPage: page }) => {
+    test.setTimeout(ciTimeout(85_000));
+    await start(page);
+    await expect(film(page)).toBeVisible({ timeout: ciTimeout(25_000) });
+    expect(await page.evaluate(() => window.preludeTicks)).toEqual([]);
+    await page.keyboard.press('Space');
+    await expect(film(page)).toBeHidden();
+    await expect(number(page)).toHaveText('3');
+    await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(12_000) });
+    expect(await page.evaluate(() => window.preludeTicks)).toEqual([3, 2, 1].map(count => ({ count, film: false })));
+  });
+});

@@ -37,7 +37,8 @@ export function createPresentation(onHalfway?: (cue: HalfwayCue | null, leaving:
     beforeCountdown(race: CinematicRaceClock, elapsed: number, calm: boolean, waiting: boolean) {
       state.preRaceCameraMs = prelude.frame(race, elapsed, !calm && !!cinematic.racePrelude?.(), waiting);
       cinematic.showPreludeSkip?.(state.preRaceCameraMs !== null);
-      return prelude.hold;
+      // A draw can clear readiness later in this same frame, before the prelude has been offered.
+      return waiting || prelude.hold;
     },
     skipPrelude() { prelude.skip(); },
     skipFinish() { if (finishMode === 'cinematic') finishMode = 'skipped'; },
