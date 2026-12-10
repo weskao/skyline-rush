@@ -253,6 +253,7 @@ export function createWorldTourScene(scene,vehicles){
     if (id === 'tokyo') paintAtlas ??= createTokyoRoadMarkingMaterial();
     if (rack) releaseChunk(rack);
     rack = buildShaderRack(id, kit, tunnelKit, marks, paintAtlas);
+    if (id === 'taipei') rack.add(taipeiRiverbank.shaderSample());
     sceneryLayer.add(rack);
     cachedOrigin=null;cachedQuality=null; // theme switch must invalidate world geometry
     const theme=WORLD_THEMES[id];
@@ -363,7 +364,9 @@ export function createWorldTourScene(scene,vehicles){
       skyline.count=windows.count=terrain.count=asteroids.count=0;
       for(const hero of heroGroup.children){
         const entry=hero.userData.entry;
-        pose(hero,id,entry.at,entry.side*(entry.offset||80),0,origin);
+        const offset=entry.offset||80;
+        const rise=entry.kind==='lighthouse'?terrainHeight(id,entry.at,entry.side,offset):0;
+        pose(hero,id,entry.at,entry.side*offset,rise,origin);
         // Optional yaw turns a facade toward the showcase camera's sightline.
         hero.rotateY(-entry.side*Math.PI*.5+(entry.yaw||0));
         hero.scale.setScalar(entry.scale||1);
@@ -429,6 +432,7 @@ export function createWorldTourScene(scene,vehicles){
       geometry.dispose();roadMat.dispose();glowMat.dispose();architectureMat.dispose();windowMat.dispose();terrainMat.dispose();stripeMat.dispose();shoulderMat.dispose();
       taipeiPavingTile?.dispose();
       pavingTile?.dispose();paintAtlas?.dispose();crosswalk.dispose();tokyoPaint.dispose();roadEdges.dispose();shoulders.dispose();laneMarks.dispose();skyline.dispose();windows.dispose();terrain.dispose();asteroids.dispose();
+      if(rack)releaseChunk(rack);
       taipeiRiverbank.dispose();water.geometry.dispose();water.material.dispose();starGeo.dispose();stars.material.dispose();portalGeo.dispose();portalMat.dispose();portalSecondary.dispose();glassMat.dispose();sideGlass.dispose();ceilingGlass.dispose();
     },
   };

@@ -1,3 +1,10 @@
+# World Tour 著色器與燈塔可見性（2026-12-10）
+
+- [x] 在 `48891fbe` 重現台北於 9,400 m 首次繪製河岸時增加一個 WebGL program。用隱藏樣本預熱同一材質，實際賽道從起跑到 9,400 m 維持 94 個 programs，河岸網格仍依距離建立。
+- [x] 重現 Coastal 首頁及 1,260／1,380 m 追車視角的地形遮擋。把燈塔底座接到坡地平台，並驗證 Low／Medium／High 都接地且保有賽道淨距。原本三項 Chrome 回歸案例在原有門檻下通過，已比對桌面 WebGL 畫面。
+- [x] 桌面 World Tour 跨賽道回歸、型別檢查與正式建置通過。
+- [ ] GitHub `quality-gate` 與完整 `make verify` 驗收。依指示未執行手機案例。
+
 # Project 3D agent tools (2026-12-08)
 
 ## 終點後的車身淨距（2026-12-10）
