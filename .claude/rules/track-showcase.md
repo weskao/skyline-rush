@@ -36,7 +36,9 @@ legibility, motion and camera scale.
   three-quarter rear chase (50°, ≈ 8.3 m side, 11.8 m behind, eye 5.1 m above road), and so does a
   track whose landmark the low hero lens cannot frame from any station (`chaseOnly` in `HERO_PREVIEWS`:
   Harbor's 90 m beacon on its curved loop). The fit never crops away the framed landmark: a landmark
-  that starts on screen stays inside it (`fitHomeCar`'s `keep`). Guard:
+  that starts on screen stays inside it (`fitHomeCar`'s `keep`). The hold's .01 scale steps always end on the
+  .62 floor itself: Harbor portrait fits only there, and a 0.7 px change in the car's bounds once moved the last step
+  above it, so the fit gave up and zoomed the beacon off screen. Guard:
   `tests/home-hero-all-tracks-browser.spec.js` (car clear of every panel, size, ≥3 cars, landmark).
 - On curved/banked/elevated/cosmic roads, derive camera and look-at from the sampled road
   tangent/up/right at a curated preview point; never fixed world-axis coordinates.
@@ -156,3 +158,8 @@ Keep regression tests for 1440×900, 1777×863 and 390×844 with AIRFLOW on
 and off; validate real screenshots for all camera modes on World Tour.
 
 → Read `docs/home-showcase.md` for the camera dock / Start button layout.
+
+Dedicated `?stage2-preview=…&shot=p01|p02` scene-review links keep the
+authored lens and framing, including Frostbite's upper aurora and the P02
+flight/bridge distinction. The ordinary Coming Soon Home card still uses
+the shared front three-quarter hero and panel clearance.

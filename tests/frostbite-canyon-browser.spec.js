@@ -73,6 +73,16 @@ test('P01 desktop shows the magenta upper aurora band above the canyon walls', a
   expect(share, `visible magenta aurora (${share.toFixed(4)})`).toBeGreaterThan(0.006);
 });
 
+test('the ordinary Frostbite Home hero also shows the upper aurora without an authored shot link', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0]);
+  await page.addInitScript(() => localStorage.setItem('skyline-rush-last-track', 'frostbite-canyon'));
+  await page.goto('/');
+  await expect(page.locator('#lobby-track-name')).toHaveText('Frostbite Canyon');
+  await expect(page.locator('#world')).toHaveAttribute('data-home-hero', 'true');
+  await expect.poll(async () => magentaShare(page, await frame(page)), { timeout: ciTimeout(10000) })
+    .toBeGreaterThan(0.006);
+});
+
 test('Reduced Motion holds the Frostbite showroom still', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openPreview(page, 'p01', VIEWPORTS[0]);

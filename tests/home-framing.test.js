@@ -156,3 +156,16 @@ test('a landmark already off screen does not hold the fit back', () => {
   const w = 844, h = 390, car = rect(330, 230, 560, 340), ui = [rect(20, 80, 330, 325)];
   assert.deepEqual(fitHomeCar(car, rect(0, 0, w, h), ui, w, h, 1.95, { x: 560, y: -80 }), fitHomeCar(car, rect(0, 0, w, h), ui, w, h, 1.95));
 });
+test('the landmark hold reaches its smallest scale from any bay size (Harbor portrait)', () => {
+  // Portrait chase under a 90 m beacon: only the 0.62 floor fits the beacon and the car together.
+  // The bay width sets where the .01 steps start, so the floor itself must be tried.
+  const w = 390, h = 844, keep = { x: 328, y: 36.4 };
+  const ui = [rect(0, 0, 390, 82), rect(12, 76, 378, 125), rect(12, 430, 378, 605), rect(209.4, 132, 381, 257.4),
+    rect(14, 677, 376, 729), rect(14, 772, 376, 824), rect(12, 605, 378, 796)];
+  const margin = .035 * Math.min(w, h);
+  for (const car of [rect(56.35, 572.07, 315.73, 689.93), rect(56.17, 572.8, 315.72, 690.39)]) {
+    const kept = fitHomeCar(car, rect(0, 0, w, h), ui, w, h, 1.95, keep);
+    const p = { x: (keep.x - w / 2) * kept.scale + (1 + kept.x) * w / 2, y: (keep.y - h / 2) * kept.scale + (1 - kept.y) * h / 2 };
+    assert.ok(p.x >= margin - 1e-6 && p.x <= w - margin + 1e-6 && p.y >= margin - 1e-6 && p.y <= h - margin + 1e-6, JSON.stringify({ car, kept, p }));
+  }
+});
