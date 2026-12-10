@@ -7,7 +7,7 @@ import { coastalHeadlandRise } from './coastal-windward-headland.ts';
 // continuous over the same 90 m ramps as the rest of the sculpted terrain.
 export const TERRAIN_VISTAS = Object.freeze({
   alpine: [{ from: 5350, to: 6260, side: -1 }],
-  coastal: [{ from: 1270, to: 1670, side: -1 }],
+  coastal: [{ from: 1270, to: 1800, side: -1 }], // runs past the Home hero station (1690), which looks back at it
 });
 function vistaOpening(trackId,distance,side) {
   let open=0;

@@ -98,7 +98,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   scene.fog = new THREE.FogExp2('#94758a', 0.0013);
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 3000);
   const motionPreference = matchMedia('(prefers-reduced-motion: reduce)'), touchPreference = matchMedia('(pointer: coarse)');
-  const updateHomeCamera = createHomeShowcaseCamera(canvas, camera, useDesktopHomeCamera), homeFraming = createHomeFraming(canvas, camera);
+  const updateHomeCamera = createHomeShowcaseCamera(canvas, camera, useDesktopHomeCamera), homeFraming = createHomeFraming(canvas, camera, () => showcaseLandmark());
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, {
     type: THREE.HalfFloatType, samples: renderSamples(visual.quality), resolveDepthBuffer: false, // nothing samples the scene depth
   }));
@@ -249,6 +249,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   const framingAxis = new THREE.Vector3(), framingRight = new THREE.Vector3();
   const showcaseLandmarks = () => trackId === 'spiral' ? skyScene.landmarks()
     : trackId === CIRCUIT_ID ? circuitScene.landmarks() : TOUR_IDS.has(trackId) ? worldTourScene.landmarks() : [];
+  const showcaseLandmark = (landmarks = showcaseLandmarks()) => landmarks.find(hero=>hero.visible&&hero.userData.landmarkKind===HERO_PREVIEWS[trackId]?.landmark) ?? nearestLandmark(landmarks,lookTarget); // the Home fit keeps it framed
   function frameShowcaseCar(distance, fov, view) {
     const tightPortrait = view === 'hero' && camera.aspect < .8;
     const key=[trackId,view,visual.airflow,visual.quality,camera.aspect.toFixed(3),garageHomePreview,fov,
@@ -260,9 +261,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         curvedClassic||framedRoad(trackId, endlessActive)?trackFrame(trackId,distance):null;
       if(view==='drive') framingAxis.set(...(frame?frame.forward:[0,0,-1])).negate();
       framingRight.set(...(frame?frame.right:[1,0,0]));
-      const landmarks=view==='drive'?showcaseLandmarks():[];
-      const landmark=landmarks.find(hero=>hero.visible&&hero.userData.landmarkKind===HERO_PREVIEWS[trackId]?.landmark)
-        ?? nearestLandmark(landmarks,lookTarget);
+      const landmark=view==='drive'?showcaseLandmark():null;
       const carBounds = (eye, look, measure) => projectedCarBounds(eye, look, measure, undefined, fov, tightPortrait);
       carBounds(desiredCamera, lookTarget, true);
       framing=chooseShowcaseFraming({
@@ -466,14 +465,15 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
     render(race, dt, idleTime, input = {}, presentation = {}, ghost = null, motion = null, snapshot = false) {
       const modelPending = garageModel.frame(visual.quality === 'low' ? 'low' : 'high', race.phase, garageHomePreview || !!garageCamera, garageCamera ? garageStage?.modelHost ?? null : null, race.phase === 'ready' ? upcomingStage.modelHost : null, homeModelHost, race.mode === 'free' && (!initialized || lastRace !== race));
       const preview = race.phase === 'ready', foldable = currentFoldableLayout(), recovery = recoveryView.update(race.phase, race.player.recovery);
-      const { homeStage, heroPose, homeFov, portraitShift } = updateHomeCamera(race.trackId, visual, preview, !!(garageCamera || garageHomePreview || upcomingStage.scene), !!foldable, snapshot);
+      const { homeStage, homeFit, heroPose, showroom, homeFov, portraitShift } = updateHomeCamera(race.trackId, visual, preview, !!(garageCamera || garageHomePreview), !!foldable, snapshot, !!upcomingStage.scene);
       updateFoldableProjection(camera, garageCamera || photoView ? null : foldable, preview, homeStage && !framedRoad(race.trackId), portraitShift);
-      if (!heroPose && !snapshot) homeShowroom.clear();
+      if (!showroom && !snapshot) homeShowroom.clear();
       if (garageCamera && garageStage && preview) { renderPass.scene = garageStage.scene; garageStage.update(camera, garageCamera, idleTime, motionPreference.matches || visual.comfortable); lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0; configureBloom(bloom, visual.quality, .01, 1.1); if (garageWarmupPending) { garageWarmupPending = false; warmupShaders(renderer, garageStage.scene, camera, composer.readBuffer); } return drawFrame(race, dt, snapshot, null); } // r186 bloom is stronger in the Studio's bright environment.
       if (preview && upcomingStage.scene) {
         if (modelPending && !garageHomePreview) return frames.wait(snapshot);
         renderPass.scene = upcomingStage.scene;
-        upcomingStage.update(camera, idleTime, visual, motionPreference.matches || visual.comfortable);
+        upcomingStage.update(camera, idleTime, visual, motionPreference.matches || visual.comfortable, heroPose, homeFov);
+        homeFraming.fitStage(homeFit, snapshot, upcomingStage.activeTrack ?? '', foldable && foldScenePane(foldable) || undefined, projectedCarBounds, upcomingStage.modelHost);
         lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0;
         configureBloom(bloom, visual.quality, UPCOMING_HOME_BLOOM, UPCOMING_BLOOM_THRESHOLD);
         return drawFrame(race, dt, snapshot, upcomingStage.activeTrack ?? race.trackId);
@@ -521,7 +521,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       if (sunny) raceVisuals.apply(visualPreset); // first, so the HDRI's exposure is not saved as Tokyo's night default
       coastLook.update(trackId, visualPreset, visual.quality);
       raceVisuals.apply(visualPreset); const blizzard = preview ? 0 : blizzardLevel(trackId, visualCar.distance, !!race.config.themes); raceVisuals.blizzard(blizzard);
-      const distance = preview ? previewDistance(trackId) : visualCar.distance;
+      const distance = preview ? previewDistance(trackId, !!heroPose) : visualCar.distance;
       updateTaipeiDusk(trackId,visualPreset,distance,endlessActive);
       const time = race.elapsed + idleTime; detailLook(trackId, distance, visualPreset === 'track' && !endlessActive && !garageHomePreview);
       const sideTraffic = worldTourScene.detailedLook.traffic;
@@ -646,7 +646,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         rivals.forEach((mesh,i) => {
           mesh.visible = i < 3; if (!mesh.visible) return; // Preserve Wave 1 showcase.
           const standIn = { x: [-7.5, -2.5, 7.5][i], distance: 0, speed: 0, altitude: 0, steering: 0 };
-          updateCar(mesh, previewRival(trackId,i,race.rivals[i] ?? standIn,idleTime,reducedMotion),distance,center,time,dt);
+          updateCar(mesh, previewRival(trackId,i,race.rivals[i] ?? standIn,idleTime,reducedMotion,!!heroPose),distance,center,time,dt);
         });
         traffic.forEach((mesh,i)=>{
           mesh.visible=i<race.traffic.length;
@@ -781,8 +781,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         frameShowcaseCar(distance, homeFov, heroPose ? 'hero' : visual.view); // Fit the silhouette in the same lens that renders it.
       }
       const smoothing = !initialized && !preview ? 1 : 1 - Math.exp(-dt * 7); camera.position.sub(rumble); nextLift.fromArray(roadLift(trackId, distance, endlessActive, !!car.span, car.tokyoShortcut)); camera.position.add(nextLift).sub(spanLift); smoothLook.add(nextLift).sub(spanLift); spanLift.copy(nextLift); // a span or branch car moves fast in road-local space: no lerp lag
-      const automaticHomeFit = homeStage && useDesktopHomeCamera && !HERO_PREVIEWS[trackId] && visual.homeHero && visual.view === 'drive';
-      const resizeCut = homeFraming.prepare(automaticHomeFit, snapshot);
+      const resizeCut = homeFraming.prepare(homeFit, snapshot);
       const snap = !initialized || resizeCut || recoveryView.cut || (photoView && race.phase === 'paused');
       camera.position.lerp(desiredCamera, snap ? 1 : smoothing); smoothLook.lerp(lookTarget, snap ? 1 : smoothing);
       initialized = true;
@@ -796,7 +795,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const floor = rumbleFloor(camera.position.distanceTo(player.position), camera.fov, canvas.height); // one rendered row at the car
       camera.position.add(rigRumble(view, visualCar.speed, sprintFrame.fov, shakeSetting, time, rumble, floor, dt).add(rigJolt(view, impact, landing, shakeSetting, time, jolt)).applyQuaternion(camera.quaternion)); // translations: the view never turns
       const targetFov = preview ? homeFov : chaseFov - (reducedMotion ? 0 : impact * 4);
-      homeFraming.project(targetFov, smoothing, race.phase === 'paused' ? photoView?.fov : undefined, desiredCamera, lookTarget, trackId, canvas.dataset.garageModelInstances, foldable && foldScenePane(foldable) || undefined, projectedCarBounds, snapshot ? automaticHomeFit : undefined);
+      homeFraming.project(targetFov, smoothing, race.phase === 'paused' ? photoView?.fov : undefined, desiredCamera, lookTarget, trackId, canvas.dataset.garageModelInstances, Math.round(player.userData.wheels[0].rotation.z*4), foldable && foldScenePane(foldable) || undefined, projectedCarBounds, snapshot ? homeFit : undefined);
       lens.uniforms.boost.value = reducedMotion || !visual.enabled ? 0 : sprintFrame.blur * visual.motionBlur;
       lens.uniforms.impact.value = reducedMotion ? 0 : impact;
       projectedNozzle.copy(feedback.nozzle).project(camera);
@@ -807,7 +806,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const bloomStrength = lighting ? upcomingRaceBloom(boostGlow) : TOUR_IDS.has(trackId) ? .085 : coastLook.bloomStrength(trackId === 'coast' ? COAST_LIGHTING.bloom : .42) + boostGlow;
       configureBloom(bloom, visual.quality, bloomStrength, lighting ? UPCOMING_BLOOM_THRESHOLD : coastLook.bloomThreshold(1.1));
       if (warmupPending) { warmupPending = false; warmupShaders(renderer, scene, camera, composer.readBuffer); }
-      const showroomFrame = homeShowroom.begin(!!heroPose, snapshot);
+      const showroomFrame = homeShowroom.begin(showroom, snapshot);
       try { if (!drawFrame(race, dt, snapshot, garageHomePreview ? null : race.trackId)) return false; }
       finally { if (showroomFrame) homeShowroom.end(); }
       if (photoCapture) {

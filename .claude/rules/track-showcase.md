@@ -28,9 +28,16 @@ legibility, motion and camera scale.
   on its actual road surface (altitude 0, no hover jets) on ALL tracks, including curved,
   elevated and future routes; other rivals may keep the normal showcase staging. Keep
   the same model, lighting, paint, wing and physics visuals; never hide or shrink the player.
-- Camera: three-quarter rear chase, 50° FOV. Desktop baseline ≈ 8.3 m side, 11.8 m behind, eye
-  5.1 m above road (~3.5 m above a player hovering at 1.6 m). Portrait gets responsive tuning,
-  never arbitrary zoom-out or a cut-off car.
+- Camera (owner, 2026-12-10): every track, Coming Soon included, opens the Drive view on Coast's
+  front three-quarter hero (`COAST_HERO_POSES`, 42° FOV) with automatic fit (`homeFit`): the
+  complete car fills about 60–70% of the desktop bay right of the setup panel and about 85% of
+  the portrait width, never under a panel. The track's own live scene is the background; Coast's
+  painted plate (`src/home-showroom.js`) stays Coast only. Phone landscape and foldables keep the
+  three-quarter rear chase (50°, ≈ 8.3 m side, 11.8 m behind, eye 5.1 m above road), and so does a
+  track whose landmark the low hero lens cannot frame from any station (`chaseOnly` in `HERO_PREVIEWS`:
+  Harbor's 90 m beacon on its curved loop). The fit never crops away the framed landmark: a landmark
+  that starts on screen stays inside it (`fitHomeCar`'s `keep`). Guard:
+  `tests/home-hero-all-tracks-browser.spec.js` (car clear of every panel, size, ≥3 cars, landmark).
 - On curved/banked/elevated/cosmic roads, derive camera and look-at from the sampled road
   tangent/up/right at a curated preview point; never fixed world-axis coordinates.
 - Reduced motion: disable oscillation and non-essential jets/flash; keep all vehicles and road
@@ -54,8 +61,10 @@ Presidential Office, Tokyo → Tokyo Tower, Alpine → peak, Coastal → lightho
 gate). Every new map ships the same way.
 
 - **Preview point**: `HERO_PREVIEWS` entry (`src/track-preview.ts`) names the `landmark` kind;
-  its `distance` puts the landmark 150–600 m ahead. Neither the camera (12 m behind the car)
-  nor the landmark may sit in a tunnel, boost-tunnel or shortcut; crosswind/uphill are fine.
+  its `distance` puts the landmark 150–600 m ahead of the rear chase. The hero looks back down
+  the road, so `heroDistance` stands the car just past the landmark (it fills the background) and
+  its rivals follow 8/16/24 m behind (`HERO_RIVALS`); without one the hero uses `distance`. Neither the camera (12 m behind the car)
+  nor the landmark (nor the hero car and its rivals) may sit in a tunnel, boost-tunnel or shortcut; crosswind/uphill are fine.
   When the centreline moves, recheck the preview point against the new approach. Keep the car scale
   and use the road-relative camera pose. Portrait may adjust aim sideways to fit the car and landmark.
 - **Side of the road**: the three-quarter camera looks ~30° left of the road. A **left-side**
