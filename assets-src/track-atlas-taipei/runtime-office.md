@@ -15,6 +15,13 @@ blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-o
 
 This file contains the office, not the larger streetscape, palms, or asphalt.
 
+The roof flag is four editable parts: mast, red field, navy canton and white
+sun. The three cloth meshes have a neutral shape and two driven sine/cosine
+shape keys reproducing the in-game wind displacement; frame 1 is the fixed
+reduced-motion look. The game appends the cloth to the same opaque brick,
+dark and trim batches and updates one uniform. Standard building vertices
+are unchanged. Low quality, reduced motion and Endless keep the still pose.
+
 ## City gate and temple
 
 `taipei-runtime-gate.blend` and `taipei-runtime-temple.blend` use the same

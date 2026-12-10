@@ -11,7 +11,7 @@ scene = bpy.context.scene
 road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 607 and len({obj.data for obj in parts}) == 138
+assert len(parts) == 611 and len({obj.data for obj in parts}) == 142
 rows = road.data.attributes["RaceStationM"].data
 for label, station, scale, side in [("office", 1600, 1.7, -128), ("gate", 2070, 1.12, 71), ("temple", 5150, 1.25, -75)]:
     members = [obj for obj in parts if obj.get("source_file") == f"taipei-runtime-{label}.blend"]
@@ -21,6 +21,24 @@ for label, station, scale, side in [("office", 1600, 1.7, -128), ("gate", 2070, 
     a, b = road.data.vertices[ix:ix + 2]
     midpoint = road.matrix_world @ ((a.co + b.co) / 2)
     assert abs((anchor.location - midpoint).dot((b.co-a.co).normalized()) - side) < 1
+# The portable layout retains the same two relative wind keys as the office kit.
+flag = [obj for obj in parts if obj.name.startswith('taipei-office-flag')]
+assert len(flag) == 4 and all(obj.parent["race_station_m"] == 1600 for obj in flag)
+for obj in flag:
+    if obj.name.startswith('taipei-office-flagpole'):
+        assert obj.data.shape_keys is None
+        continue
+    keys = obj.data.shape_keys.key_blocks
+    assert list(keys.keys()) == ["Reference still", "Wind cosine", "Wind sine"]
+    def coordinates(frame):
+        scene.frame_set(frame)
+        evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        return [v.co.copy() for v in evaluated.data.vertices]
+    still, moving = coordinates(1), coordinates(14)
+    assert all((a.co - b).length < .0001 for a, b in zip(obj.data.vertices, still))
+    assert max((a - b).length for a,b in zip(still,moving)) > .01
+    assert all((a-b).length < .0001 for a,b in zip(still,moving) if abs(a.x-.14)<.0001)
+scene.frame_set(1)
 quay = sorted(obj.name for obj in parts if obj.get("source_file") == "taipei-runtime-riverbank.blend")
 assert len(quay) == 105 and quay[0].endswith("7040 m") and quay[-1].endswith("9536 m")
 far_bank = 0
@@ -97,4 +115,4 @@ for obj in hatch:
     assert max(abs(a-b) for row,ref in zip(obj.matrix_world,expected) for a,b in zip(row,ref)) < .001
     assert obj["lateral_m"]==-10.5
 assert not bpy.data.libraries
-print("607 Taipei scenery placements, 138 editable meshes, three positioned landmarks verified")
+print("611 Taipei scenery placements, 142 editable meshes, tower flag motion and three landmark anchors verified")

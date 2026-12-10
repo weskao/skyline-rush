@@ -11,7 +11,7 @@ import { isTokyoLandmarkDistrict } from './tokyo-layout.ts'; import { tokyoSolid
 import { createTokyoCrosswalk, createTokyoPavingTile } from './tokyo-street.ts';
 import { createTokyoLanePaint } from './tokyo-lane-paint.ts';
 import { appendWorldTourDetailMarks, placeWorldTourLaneMarks, WORLD_TOUR_DETAIL_MARK_SLOTS } from './world-tour-details.js'; import { setAtlasRoadSurface } from './track-atlas-surface.ts';
-import { makeLandmark } from './world-tour-landmarks.js';
+import { makeLandmark, updateWorldTourHeroVisibility } from './world-tour-landmarks.js';
 import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, propParts, clearOfRoad, DETAIL_KINDS, detailSetPlan, PROP_REACH, tokyoPropsApart } from './world-tour-scenery.js';
 import { createTunnelKit } from './world-tour-tunnels.js'; import { createWorldTourMotion } from './world-tour-motion.js';
 import { batchStaticChunk, poolStaticChunks, releaseStaticPool, mergeStaticMeshes } from './world-tour-batching.ts';
@@ -375,10 +375,7 @@ export function createWorldTourScene(scene,vehicles){
       }
       if(water.visible)water.position.set(0,COASTAL_SEA_LEVEL-home.y,-450); // Fixed sea level in world coordinates.
       }
-      // Visibility updates are cheap and still run for every frame.
-      for(const hero of heroGroup.children){
-        const {kind,at}=hero.userData.entry; hero.visible=!tokyo?.active&&!(hasReferencePlanet&&kind==='planet')&&Math.abs(distance-at)<1900;
-      }
+      updateWorldTourHeroVisibility(heroGroup,distance,time,reducedMotion||low||endless,!!tokyo?.active,hasReferencePlanet);
       water.visible=landscape==='coast';
       if(water.visible)water.material.opacity=low?.7:.85;
       if(stars.visible){

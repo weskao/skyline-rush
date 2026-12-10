@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { taipeiGateMortar } from './taipei-gate-mortar.ts';
+import { animateOfficeFlag, officeFlag } from './taipei-office-flag.ts';
 
 // Authored low-poly landmark silhouettes. Geometry is created only when a track
 // changes; the five World Tour courses reuse these construction primitives.
@@ -147,6 +148,11 @@ export function makeLandmark(kind, palette = {}) {
     for(const y of [37,47,56])for(const x of [-5,0,5])block(x,y,11.8,2.5,4,.8,'trim');
     block(0,64,0,15,5,15,'trim');
     block(0,67,0,12,3,12,'roof');
+    add(officeFlag.pole,'trim',0,0,0).name='taipei-office-flagpole';
+    add(officeFlag.field,'brick',0,0,0).name='taipei-office-flag-field';
+    add(officeFlag.canton,'dark',0,0,0).name='taipei-office-flag-canton';
+    add(officeFlag.sun,'trim',0,0,0).name='taipei-office-flag-sun';
+    root.userData.officeFlagTime=animateOfficeFlag([mats.brick,mats.dark,mats.trim]);
     // The central door sits behind carved voussoirs, deep porch walls and low stair treads.
     block(0,5,2.33,6.2,8.4,.52,'dark');
     add(officeArch,'trim',0,6.8,12.8,8.3,4.22,2.2);
@@ -370,4 +376,13 @@ export function makeLandmark(kind, palette = {}) {
   // Non-copyrighted authored model primitives; no scraped photographs.
   root.userData.landmarkKind=kind;
   return root;
+}
+
+
+export function updateWorldTourHeroVisibility(officeAndLandmarks, distance, currentTime, holdMotion, detailedTokyo, referencePlanet) {
+  for(const hero of officeAndLandmarks.children){
+    const {kind,at}=hero.userData.entry;
+    hero.visible=!detailedTokyo&&!(referencePlanet&&kind==='planet')&&Math.abs(distance-at)<1900;
+    if(hero.visible&&kind==='office')hero.userData.officeFlagTime.value=holdMotion?0:currentTime;
+  }
 }
