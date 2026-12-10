@@ -53,3 +53,24 @@ test('Aurora Low keeps the lake boundary but skips fine ice plates; raising qual
   assert.equal(state.auroraIceActive.value,0);
   assert.equal(detail.value,0);
 });
+
+test('the finite descent fades the distant snow plane without retinting the early lake or Low',()=>{
+  const state=makeAuroraIce(), route=classicRoadRoute('aurora');
+  const update=(distance,quality='high',endless=false,id='aurora')=>{
+    const [x,z]=route.point(Number.isFinite(distance)?distance:0);
+    updateAuroraIce(state,id,{x,z},distance,endless,quality);
+    return state.auroraTailSnow?.value;
+  };
+  assert.equal(update(1120),0,'the frozen lake retains its original authored color');
+  assert.equal(state.auroraIceActive.value,1);
+  assert.equal(update(5900),0);
+  const halfway=update(6100);
+  assert.ok(halfway>0&&halfway<1,'the snowline tone fades in without any sector pop');
+  assert.equal(update(6500),1);
+  assert.equal(state.auroraIceActive.value,0,'the late mountain haze does not extend the lake');
+  assert.equal(update(7760,'medium'),1);
+  assert.equal(update(7760,'low'),0);
+  assert.equal(update(7760,'high',true),0);
+  assert.equal(update(7760,'high',false,'canyon'),0);
+  assert.equal(update(NaN),0);
+});

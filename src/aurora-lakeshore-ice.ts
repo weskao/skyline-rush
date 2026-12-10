@@ -1,4 +1,4 @@
-import { Vector2 } from 'three';
+import { MathUtils, Vector2 } from 'three';
 import { classicRoadRoute } from './classic-road-routes.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
@@ -12,20 +12,23 @@ export function makeAuroraIce() {
     const side = 27 + 4 * Math.sin(i * 1.71) + 2 * Math.sin(i * 2.17);
     return new Vector2(...route.point(i * LAKE_END / (SHORE_ROWS - 1), side));
   });
-  return { auroraIceActive: { value: 0 }, auroraIceDetail: { value: 0 },
+  return { auroraIceActive: { value: 0 }, auroraIceDetail: { value: 0 }, auroraTailSnow: { value: 0 },
     auroraIceOrigin: { value: new Vector2() }, auroraIceEdge: { value: edge } };
 }
 
 export function updateAuroraIce(uniforms: ReturnType<typeof makeAuroraIce>, track: string,
   origin: { x: number; z: number } | null, distance: number, endless: boolean, quality: VfxQuality = 'medium'): void {
-  const active = !!origin && track === 'aurora' && !endless && distance < LAKE_END + 420;
+  const finiteAurora = !!origin && track === 'aurora' && !endless;
+  const active = finiteAurora && distance < LAKE_END + 420;
   uniforms.auroraIceActive.value = active ? 1 : 0;
   uniforms.auroraIceDetail.value = active && quality !== 'low' ? 1 : 0;
-  if (active) uniforms.auroraIceOrigin.value.set(origin.x, origin.z);
+  uniforms.auroraTailSnow.value = finiteAurora && quality !== 'low' && Number.isFinite(distance)
+    ? MathUtils.smoothstep(distance,5900,6300) : 0;
+  if (active && origin) uniforms.auroraIceOrigin.value.set(origin.x, origin.z);
 }
 
 export const AURORA_ICE_UNIFORMS = `
-  uniform float auroraIceActive, auroraIceDetail, auroraCurtains;
+  uniform float auroraIceActive, auroraIceDetail, auroraCurtains, auroraTailSnow;
   uniform vec2 auroraIceOrigin;
   uniform vec2 auroraIceEdge[${SHORE_ROWS}];
 `;
