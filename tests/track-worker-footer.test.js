@@ -7,9 +7,10 @@ import { setAttributeIfChanged, setTextIfChanged } from '../src/hud-dom.ts';
 
 const raw = readFileSync(new URL('../src/track-pack-ui.ts', import.meta.url), 'utf8');
 function source(start, end) {
-  const a = raw.indexOf(start), b = raw.indexOf(end, a);
-  assert.ok(a >= 0 && b > a);
-  return stripTypeScriptTypes(raw.slice(a, b));
+  const a = raw.indexOf(start);
+  const b = raw.slice(a).search(end);
+  assert.ok(a >= 0 && b > 0, 'the confirmation footer fixture still encloses paintSelection');
+  return stripTypeScriptTypes(raw.slice(a, a + b));
 }
 
 test('track worker shares a registration, handles timeout, and recovers only with its own controller', async (t) => {
@@ -91,7 +92,7 @@ test('track confirmation footer skips unchanged writes and preserves progress, l
   const paint = new Function('confirm', 'actionLabel', 'version', 'packFor', 'stateFor', 'busy', 'trackConfirmView',
     'batch', 't', 'formatNumber', 'setAttributeIfChanged', 'setTextIfChanged', 'chooser', 'summary',
     "let selectedId='coast', selectedSize=null;\n" +
-    source('  function paintSelection()', '  async function refreshSelectedSize()') + '\nreturn paintSelection;')
+    source('  function paintSelection()', /^  (?:async )?function refreshSelectedSize\(/m) + '\nreturn paintSelection;')
     (confirm, label, version, () => pack, () => status, { get: () => ({ progress }) },
       (state, _preview, percent) => ({ state, key: state + ' ' + percent, busy: state === 'downloading', disabled: state === 'downloading' }),
       null, key => locale + ':' + key, String, setAttributeIfChanged, setTextIfChanged, chooser, summary);

@@ -5,6 +5,7 @@ import { ensureStartupTrackPack, type StartupTrackReport } from './startup-track
 import { trackAssetPack } from './track-asset-packs.ts';
 import { createTrackPackStore, type PackProgress, type PackStatus, type TrackAssetPack } from './track-pack-store.ts';
 import { createTrackPackWorker } from './track-pack-worker.ts';
+import { createTrackPreviewWork } from './track-preview-work.ts';
 import { downloadTrackPackBatch, MAX_CONCURRENT_TRACK_DOWNLOADS, type BatchProgress } from './track-pack-batch.ts';
 
 type Graphics = { quality: 'low' | 'medium' | 'high'; ultra: boolean };
@@ -21,7 +22,8 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   const confirm = document.querySelector<HTMLButtonElement>('#track-choose-confirm')!;
   const actionLabel = confirm.querySelector<HTMLElement>('span')!;
   let selectedSize: { signature: string; bytes: number; unknown: number } | null = null;
-  let sizeGeneration = 0;
+  const sizeWork = createTrackPreviewWork();
+  const cancelSelectedSize = sizeWork.cancel;
   const store = createTrackPackStore();
   const cached = new Map<string, { signature: string; status: UiStatus }>();
   const busy = new Map<string, { signature: string; progress: PackProgress }>();
@@ -105,16 +107,20 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
       : size.unknown ? t('track.sizeAtLeast', { amount }) : t('track.sizeApprox', { amount });
     setTextIfChanged(version, selected ? ['v' + selected.version, t('vfx.quality.' + selected.tier).toUpperCase(), detail].filter(Boolean).join(' · ') : '');
   }
-  async function refreshSelectedSize(): Promise<void> {
-    const current = ++sizeGeneration;
+  function refreshSelectedSize(): void {
     const selected = packFor(selectedId);
     selectedSize = null;
-    if (!selected || worker.state !== 'ready' || !['missing', 'update', 'error'].includes(stateFor(selected))) return;
-    try {
-      const staticBytes = typeof __TRACK_PACK_FILE_BYTES__ === 'undefined' ? {} : __TRACK_PACK_FILE_BYTES__;
-      const size = await store.remainingSize(selected, staticBytes);
-      if (current === sizeGeneration) { selectedSize = { signature: selected.signature, ...size }; paintSelection(); }
-    } catch { /* Missing storage or unknown size is labelled explicitly, never invented. */ }
+    if (!selected || worker.state !== 'ready' || !['missing', 'update', 'error'].includes(stateFor(selected))) return cancelSelectedSize();
+    sizeWork.schedule(async signal => {
+      try {
+        const staticBytes = typeof __TRACK_PACK_FILE_BYTES__ === 'undefined' ? {} : __TRACK_PACK_FILE_BYTES__;
+        const size = await store.remainingSize(selected, staticBytes, signal);
+        if (!signal.aborted && packFor(selectedId)?.signature === selected.signature) {
+          selectedSize = { signature: selected.signature, ...size };
+          paintSelection();
+        }
+      } catch { /* Superseded, missing storage, and unknown size never delay the action. */ }
+    });
   }
   function paintSummary(): void {
     if (chooser.hasAttribute('data-selection-downloading')) return;
@@ -173,7 +179,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
       cached.set(entry.pack.trackId, { signature: entry.pack.signature, status: entry.status });
     }
     paintAll();
-    void refreshSelectedSize();
+    refreshSelectedSize();
   }
   async function prepareStartupTrack(id: string, report: StartupTrackReport): Promise<'ready' | 'unavailable'> {
     report('checking', 0);
@@ -246,7 +252,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     } finally {
       busy.delete(pack.trackId);
       paintAll();
-      if (selectedId === pack.trackId) void refreshSelectedSize();
+      if (selectedId === pack.trackId) refreshSelectedSize();
     }
   }
   function downloadSelected(id: string): Promise<boolean> | null {
@@ -387,7 +393,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   if (worker.state === 'ready') void refresh();
   else { paintAll(); void worker.ensure(); }
   return {
-    stage(id: string | null): void { if (selectedId === id) return; const opening = selectedId === null; selectedId = id; selectedSize = null; sizeGeneration++; paintSelection(); if (id) { if (opening) void refresh(); else void refreshSelectedSize(); } },
+    stage(id: string | null): void { if (selectedId === id) return; const opening = selectedId === null; selectedId = id; selectedSize = null; cancelSelectedSize(); paintSelection(); if (id) { if (opening) void refresh(); else refreshSelectedSize(); } },
     paintSelection() { paintSelection(); paintSummary(); },
     refresh, requireUpdated, downloadSelected, prepareStartupTrack,
   };

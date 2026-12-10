@@ -1,0 +1,53 @@
+import { test } from './helpers/gameplay-browser.js';
+import { expect, waitForHome } from './helpers/test.js';
+import { ciTimeout } from './helpers/ci.js';
+
+for (const locale of ['en', 'zh-TW']) {
+  test.describe(locale, () => {
+    test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    test('pocket countdown copy clears live altitude and charge', async ({ page, gameplayPage }) => {
+      await page.addInitScript(value => {
+        globalThis.__motorsportCaptureCountdown = true;
+        localStorage.setItem('skyline-rush-locale', value);
+        localStorage.setItem('skyline-rush-music', 'off');
+      }, locale);
+      await page.route(url => url.pathname === '/src/frame-pacing.ts', async route => {
+        const response = await route.fetch();
+        const source = await response.text();
+        const anchor = 'race.countdown = Math.max(0, race.countdown - elapsed);';
+        if (source.split(anchor).length !== 2) throw new Error('Missing or repeated countdown capture anchor');
+        await route.fulfill({ response, body: source.replace(anchor, 'if (!globalThis.__motorsportCaptureCountdown) ' + anchor) });
+      });
+      await gameplayPage.reload();
+      await waitForHome(page);
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.locator('html')).toHaveAttribute('lang', locale);
+      await page.locator('#start-button').tap();
+      const overlay = page.locator('#countdown');
+      await expect(overlay).toHaveAttribute('data-step', '3', { timeout: ciTimeout(25000) });
+      await expect(page.locator('#countdown-label')).not.toHaveText('');
+      const clearance = async () => page.evaluate(() => {
+        const box = selector => document.querySelector(selector).getBoundingClientRect();
+        const caption = box('#countdown-label');
+        const altitude = box('.altitude-stat .stat-label');
+        const charge = box('.fuel-heading');
+        return {
+          instruments: Math.min(altitude.top, charge.top) - caption.bottom,
+          topLane: box('#countdown-number').top - box('#race-clock').bottom,
+        };
+      });
+      expect((await clearance()).instruments).toBeGreaterThanOrEqual(6);
+      expect((await clearance()).topLane).toBeGreaterThanOrEqual(4);
+      // The normal entrance scales to 1.3. Keep the bottom edge out of the instruments there too.
+      await overlay.evaluate(node => { node.style.transform = 'scale(1.3)'; });
+      expect((await clearance()).instruments).toBeGreaterThanOrEqual(6);
+      await overlay.evaluate(node => { node.style.removeProperty('transform'); });
+      await page.evaluate(() => {
+        globalThis.__motorsportCaptureCountdown = false;
+        globalThis.gameplay.race.countdown = .01;
+      });
+      await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
+      await expect(overlay).toBeHidden();
+    });
+  });
+}
