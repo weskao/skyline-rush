@@ -12,6 +12,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
     await enter(page).click();
+    await expect(overlay(page)).toBeVisible({ timeout: ciTimeout(16_000) });
     const skip = overlay(page).getByRole('button', { name: 'Skip opening', exact: true });
     await expect(skip).toBeFocused();
     await expect(page.locator('#app')).toHaveAttribute('inert', '');
@@ -89,6 +90,7 @@ for (const [axis, viewport, panes, scene] of [
     await page.goto('/');
     await expect(page.locator('body')).toHaveAttribute('data-fold-axis', axis);
     await enter(page).click();
+    await expect(overlay(page)).toBeVisible({ timeout: ciTimeout(16_000) });
     const skip = overlay(page).getByRole('button', { name: 'Skip opening' });
     await expect(skip).toBeFocused();
     const box = await skip.boundingBox(), pane = panes[scene];

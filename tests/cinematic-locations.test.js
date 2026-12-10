@@ -37,3 +37,19 @@ test('track casts are memoized for a shot sequence, isolated from each other and
   cast.clear();
   assert.notEqual(cast.road(openingLocation(6000)), coast);
 });
+
+test('opening borrows the unanimated dark showroom base without retheming the inspection view', async () => {
+  const { createCinematicRehearsal } = await import('../src/cinematic-rehearsal.ts');
+  const { garagePreset } = await import('../src/garage-camera.ts');
+  assert.equal(createCinematicRehearsal().studio.showroom, true);
+  assert.equal(createCinematicRehearsal().studio.autoRotate, false);
+  assert.equal(garagePreset('front').showroom, undefined);
+});
+
+test('the Tokyo shots travel through the real station approach and lit viaduct', async () => {
+  const { TOKYO_RAIL, isTokyoStationDistrict } = await import('../src/tokyo-layout.ts');
+  const night = openingLocation(7800), drift = openingLocation(8990), boost = openingLocation(10450);
+  for (const beat of [night, drift, boost]) assert.ok(isTokyoStationDistrict(beat.distance));
+  assert.ok(drift.distance > TOKYO_RAIL.from, 'drift passes under the rail lights');
+  assert.ok(boost.distance < TOKYO_RAIL.to, 'boost remains in the authored station corridor');
+});

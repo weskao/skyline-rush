@@ -67,8 +67,8 @@ test('a portrait or narrow fold composition pulls back without changing its auth
   const car = new Vector3(), forward = new Vector3(0, 0, -1);
   const director = createCinematicDirector();
   director.start(OPENING, 0, () => {});
-  director.apply(1000, landscape, car, forward);
-  director.apply(1000, portrait, car, forward);
+  director.apply(5500, landscape, car, forward);
+  director.apply(5500, portrait, car, forward);
   assert.ok(portrait.position.distanceTo(car) > landscape.position.distanceTo(car) * 1.25);
   assert.equal(portrait.fov, landscape.fov);
 });
@@ -88,4 +88,60 @@ test('the render adapter restores the live camera even when drawing throws', () 
   assert.ok(camera.quaternion.equals(rotation));
   assert.equal(camera.fov, 62);
   assert.equal(camera.view.enabled, true);
+});
+
+test('Awakening frames the front blade as a macro, not the whole showroom car', () => {
+  const d = createCinematicDirector();
+  const origin = new Vector3(0, 0.06, 0), facing = new Vector3(0, 0, -1);
+  const carBlade = new Vector3(.49, .06 + .622, -2.514);
+  const rear = new Vector3(.78, .56, 2.39);
+  for (const aspect of [16 / 9, 390 / 844]) {
+    const camera = new PerspectiveCamera(50, aspect);
+    d.start(OPENING, 0, () => {});
+    assert.equal(d.apply(900, camera, origin, facing), true);
+    camera.updateMatrixWorld();
+    const lampOnScreen = carBlade.clone().project(camera);
+    assert.ok(Math.abs(lampOnScreen.x) < .3 && Math.abs(lampOnScreen.y) < .25, 'blade is the focal point');
+    const rearOnScreen = rear.clone().project(camera);
+    assert.ok(Math.abs(rearOnScreen.x) > 1 || Math.abs(rearOnScreen.y) > 1, 'rear is outside this macro');
+    assert.ok(camera.position.y < .86, 'the light blade is seen from bumper height');
+  }
+});
+
+test('Tokyo tracking and drift keep the car inside phone and desktop crops', () => {
+  const origin = new Vector3(), forward = new Vector3(0, 0, -1);
+  const corners = [-.98, .98].flatMap(x => [.33, 1.1].flatMap(y =>
+    [-2.50, 2.40].map(z => new Vector3(x, y, z))));
+  for (const aspect of [16 / 9, 390 / 844]) {
+    const camera = new PerspectiveCamera(50, aspect);
+    for (const ms of [7300, 7800, 8280, 8460, 8990, 9600]) {
+      const director = createCinematicDirector();
+      director.start(OPENING, 0, () => {});
+      assert.ok(director.apply(ms, camera, origin, forward));
+      camera.updateMatrixWorld();
+      for (const corner of corners) {
+        const point = corner.clone().project(camera);
+        assert.ok(Math.abs(point.x) < .96 && Math.abs(point.y) < .92, `car cropped at ${ms}ms aspect ${aspect}: ${point.toArray()}`);
+      }
+    }
+  }
+});
+
+test('the title shot shows the car receding before the separate Home handoff', () => {
+  const director = createCinematicDirector(), camera = new PerspectiveCamera(54, 16 / 9);
+  director.start(OPENING, 0, () => {});
+  director.apply(15_700, camera, new Vector3(), new Vector3(0, 0, -1));
+  assert.equal(director.shot, '11-logo-reveal');
+  assert.ok(camera.position.z > 5, 'camera is behind the vehicle');
+});
+
+test('the skyline pullback shows the location without reducing the car to a distant speck', () => {
+  const director = createCinematicDirector(), camera = new PerspectiveCamera(54, 16 / 9);
+  director.start(OPENING, 0, () => {});
+  director.apply(13_950, camera, new Vector3(), new Vector3(0, 0, -1));
+  assert.equal(director.shot, '10-skyline-reveal');
+  camera.updateMatrixWorld();
+  const extremes = [-1, 1].flatMap(x => [-2.5, 2.5].map(z => new Vector3(x, .6, z).project(camera).x));
+  assert.ok(Math.max(...extremes) - Math.min(...extremes) > .18, 'the moving car remains clearly identifiable');
+  assert.ok(camera.position.y > 4 && camera.position.y < 13, 'aerial view retains the skyline and coast rather than looking straight down');
 });

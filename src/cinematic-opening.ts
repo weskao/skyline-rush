@@ -1,6 +1,7 @@
 import type { createSound } from './audio.js';
 import { beginWorldOpening } from './world-cinematic-frames.ts';
 import { OPENING_CUES } from './cinematic-audio.ts';
+import { createOpeningWatchdog } from './cinematic-opening-clock.ts';
 
 const SEEN = 'skyline-rush-opening-v1';
 const copy = {
@@ -43,7 +44,9 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
         app.querySelector<HTMLElement>('#start-button')?.focus({ preventScroll: true });
       }
     };
-    const director = beginWorldOpening(canvas, performance.now(), finish);
+    const started = performance.now();
+    const watchdog = createOpeningWatchdog(started);
+    const director = beginWorldOpening(canvas, started, finish);
     if (!director) return;
     try {
       overlay.id = 'cinematic-opening';
@@ -78,10 +81,11 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
       window.addEventListener('pagehide', () => director.stop('cancel'), options);
       media.addEventListener('change', () => { if (blockedMotion(media)) director.stop('cancel'); }, options);
       let previousShot: string | null = null;
-      const reflectFrame = () => {
+      const reflectFrame = (now: number) => {
         if (!director.active) return;
         if (blockedMotion(media)) { director.stop('cancel'); return; }
         const shot = director.shot;
+        watchdog.advance(now, shot, director.progress);
         if (shot !== previousShot) {
           if (shot) {
             overlay.dataset.shot = shot;
@@ -94,7 +98,13 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
         raf = requestAnimationFrame(reflectFrame);
       };
       raf = requestAnimationFrame(reflectFrame);
-      fallback = window.setTimeout(() => director.stop('complete'), 26_000);
+      const guard = () => {
+        if (!director.active) return;
+        const remaining = watchdog.remaining(performance.now());
+        if (remaining > 0) fallback = window.setTimeout(guard, remaining);
+        else director.stop('cancel');
+      };
+      guard();
     } catch {
       director.stop('cancel');
     }
