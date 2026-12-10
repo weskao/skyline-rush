@@ -83,3 +83,16 @@ two independently editable exact solid decks.
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/build-runtime-pavement.py
 python3 assets-src/verify-track-atlas-layouts.py --runtime stormline-megacity
 ```
+
+## Service-deck parapets
+
+`stormline-runtime-deck-parapets.blend` preserves both sides of the downcity
+and east hairpin in 11 editable chunks. The meshes replace the line draw on
+Medium/High; Low keeps its original rail. No road surface or collider changes.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/build-runtime-deck-parapets.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/build-route-layout.py
+blender -b assets-src/track-atlas-stormline-megacity/stormline-megacity-route-layout.blend \
+  -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/verify-runtime-deck-parapets.py
+```

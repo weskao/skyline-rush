@@ -1,3 +1,4 @@
+import { hasStormlineDeckParapet, stormlineDeckParapetGeometry } from './stormline-deck-parapet.ts';
 import * as THREE from 'three';
 import { STORMLINE_MEGACITY, type Point3 } from './stormline-megacity.ts';
 import { stormlineCanopyParts } from './stormline-canopies.ts';
@@ -76,6 +77,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   const step = 8;
   const steps = Math.max(2, Math.ceil((to - from) / step));
   const frame = (i: number) => sample(edgeId, from + (to - from) * i / steps);
+  let oldRails:THREE.LineSegments|undefined, deckRails:THREE.Mesh|undefined;
   if (edge.mode === 'drive') {
     const positions: number[] = [], indices: number[] = [], wetUV: number[] = [];
     const curveStations = curve ? new Float32Array((steps + 1) * 2) : undefined;
@@ -118,7 +120,17 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
       geo.setIndex(chords);
       const batch = new THREE.LineSegments(geo, material);
       batch.name = `stormline:kerb-${label}:${edgeId}`;
+      if(label==='rails')oldRails=batch;
       group.add(batch);
+    }
+    if(quality!=='low'&&hasStormlineDeckParapet(edgeId)){
+      const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.76,metalness:.18,side:THREE.DoubleSide});
+      ownedMaterials.push(material);
+      deckRails=new THREE.Mesh(stormlineDeckParapetGeometry(edgeId,from,to,edge.width,sample),material);
+      deckRails.name=`stormline:deck-parapet:${edgeId}`;
+      group.add(deckRails);
+      oldRails!.visible=false;
+      group.userData.stormlineParapet=true;
     }
     // Fixed-distance dashed lane guide remains readable in rain across arbitrary stream splits.
     // Use the same canonical road frame; these non-solid meshes never enter collision physics.
@@ -323,6 +335,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   let disposed = false;
   return { group, setSubstationLow(low: boolean) {
     if (yardBatch) yardBatch.count = towers.length + (low ? yard.primary.length : parts.length);
+    if(deckRails&&oldRails){deckRails.visible=!low;oldRails.visible=low;}
   }, update(timeSeconds: number, reducedMotion: boolean) {
     billboardMat.emissiveIntensity = reducedMotion ? 0.72 : 0.72 + 0.14 * Math.sin(timeSeconds * 1.5);
   }, dispose() {

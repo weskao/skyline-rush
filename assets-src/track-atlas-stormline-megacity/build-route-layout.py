@@ -26,5 +26,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("05 · Midcity rain shelters", "stormline-runtime-canopies.blend"),
         ("06 · Exact mainline and finish runway", "stormline-runtime-pavement.blend"),
         ("07 · Entry signals and catch basins", "stormline-runtime-entry-streetside.blend"),
+        ("08 · Service deck steel parapets", "stormline-runtime-deck-parapets.blend"),
     ],
 })

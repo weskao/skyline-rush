@@ -83,7 +83,7 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
       const c = stormlineFrame(offset + Math.min(length, from + CHUNK / 2)).point;
       chunks.push({ group: chunk.group, x: c.x, z: c.z, radius: CHUNK / 2 + 60 });
       disposers.push(() => chunk.dispose());
-      if (chunk.group.children.some(object => object.userData.substationFirstInstance !== undefined
+      if (chunk.group.userData.stormlineParapet || chunk.group.children.some(object => object.userData.substationFirstInstance !== undefined
         || object.userData.canopyFirstInstance !== undefined))
         yardLods.push(chunk.setSubstationLow);
       group.add(chunk.group);
