@@ -106,10 +106,10 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
     source: {
       master: 'assets-src/roadster2/roadster2.blend',
       script: 'assets-src/roadster2/build.py',
-      masterSha256: '7361b677f68450d9f1a5ab36affd7125abac53ccfe6df320b3dd185bf5f62997',
-      scriptSha256: '2e440bbde3129f28d44570ae31641d81ad840c00ead5b9d70d40c48e812ac1eb',
+      masterSha256: 'f53869a6bda868466f908542d606c6164908c30923a3009550604c2df0f30ffa',
+      scriptSha256: 'c4b9bec17b2aa36e1160043cc2b96bc443f1ff023573fd1fc1c53dcd996af68e',
     },
-    glb: { sha256: '067f8922bdcee1e2a5ef1384ffbb1f241135ab16f1a4ffd0f0ffcafbd26b3344', bytes: 1_395_788 },
+    glb: { sha256: '8f122436640ab2ea2556711b7c7668b5106ef7d2eee0f04ed8e7cc3bbcf36cda', bytes: 1_494_464 },
     license: { id: 'owned', creator: 'Skyline Rush project' },
     provenance: {
       blender: '5.2.3',
@@ -120,6 +120,7 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
         'node scripts/assets/export-glb.mjs roadster2',
         'node scripts/assets/optimize-glb.mjs roadster2',
         'node scripts/assets/check-glb.mjs roadster2 --promote',
+        '$BLENDER_BIN --background --factory-startup --python assets-src/roadster2/promote-photo-trim.py',
       ],
     },
     nodes: [
@@ -128,7 +129,7 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
       'thruster_01', 'thruster_02', 'thruster_03', 'thruster_04', 'nozzle_rear_01', 'nozzle_rear_02', 'nozzle_rear_03', 'nozzle_rear_04',
       'lift_fans', 'lift_fan_01', 'lift_fan_02', 'lift_fan_03', 'lift_fan_04',
     ],
-    materials: ['roadster_paint', 'roadster_glass', 'roadster_trim', 'roadster_carbon', 'roadster_tire', 'roadster_rim', 'roadster_light', 'roadster_lamp', 'roadster_nozzle', 'roadster_fan'],
+    materials: ['roadster_paint', 'roadster_glass', 'roadster_trim', 'roadster_carbon', 'roadster_tire', 'roadster_rim', 'roadster_light', 'roadster_lamp', 'roadster_nozzle', 'roadster_fan', 'roadster_fender_camera', 'roadster_fender_marker'],
     lods: [{ quality: 'low', url: 'models/roadster2/roadster2-low.glb' }],
     fallback: 'procedural-car',
     decoders: ['meshopt', 'ktx2'],

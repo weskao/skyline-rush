@@ -30,7 +30,8 @@ test('the desktop showroom projects warm window light onto the metal floor', asy
   // crosses x≈.883. Do not measure silver paint as warm reflected light.
   const lit = sample(.882, .769);
   const shade = sample(.938, .769);
-  const innerEdge = sample(.869, .769);
+  // The revised nose occludes the old inner sample; stay on the exposed floor.
+  const innerEdge = sample(.869, .785);
   const foreground = sample(.905, .83);
   expect(lit.r - shade.r, 'a distinct warm streak rather than a uniform blue-grey floor').toBeGreaterThan(19);
   expect(lit.r - lit.b, 'warm reflected glass contrasts with blue steel').toBeGreaterThan(10);

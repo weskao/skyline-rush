@@ -9,6 +9,7 @@ Only the LOW collection is created: every object in the file ships. Helpers: bui
 """
 import json
 import os
+import runpy
 import sys
 
 import bpy
@@ -17,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "build"))
 
 from roadster_materials import make_materials  # noqa: E402
-from roadster_parts import build_car  # noqa: E402
+from roadster_parts import add_photo_fender_trim, add_photo_roof_frame, build_car  # noqa: E402
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -27,11 +28,12 @@ scene.unit_settings.scale_length = 1.0
 low = bpy.data.collections.new("LOW")
 scene.collection.children.link(low)
 
-build_car(low, make_materials())
+mats = runpy.run_path(os.path.join(HERE, "finish-photo-body.py"))["apply_finish_to_blender"](make_materials())
+build_car(low, mats)
 
 # One shared UV atlas across every shipping mesh (bake.py bakes normal + AO into it): equal texel
 # density per island, packed together into 0..1.
-meshes = [ob for ob in low.all_objects if ob.type == "MESH"]
+meshes = [ob for ob in low.all_objects if ob.type == "MESH" and not (ob.name.startswith("wheel_") and ob.name.endswith(("_inset", "_blades", "_hub")))]
 for ob in meshes:
     ob.select_set(True)
 bpy.context.view_layer.objects.active = meshes[0]
@@ -41,6 +43,7 @@ bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.0, scale_to_bounds=Fa
 bpy.ops.uv.average_islands_scale()
 bpy.ops.uv.pack_islands(rotate=True, margin=0.004)
 bpy.ops.object.mode_set(mode="OBJECT")
+add_photo_fender_trim(low, mats)
 
 tris = 0
 for ob in low.all_objects:
@@ -51,4 +54,14 @@ print("ROADSTER2_SUMMARY " + json.dumps({"objects": len(low.all_objects), "trian
 
 # Datablocks only, uncompressed (as pipeline-probe): save_as_mainfile would also store UI state,
 # including the saving user's home directory.
-bpy.data.libraries.write(os.path.join(HERE, "roadster2.blend"), {scene}, compress=False)
+review_path = os.environ.get("ROADSTER_BLEND_OUT")
+if review_path:
+    from roadster_review_nose import refine_review_nose
+    from roadster_review_rear import shape_review_ports
+
+    refine_review_nose(low)
+    add_photo_roof_frame(low)
+    shape_review_ports(low)
+    bpy.ops.wm.save_as_mainfile(filepath=review_path)
+else:
+    bpy.data.libraries.write(os.path.join(HERE, "roadster2.blend"), {scene}, compress=False)

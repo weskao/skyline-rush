@@ -41,7 +41,7 @@ watch([canvas, graphics], ([target, quality], _, onCleanup) => {
   void import('./acquisition-car-stage.ts')
     .then(({ playCarReveal }) => {
       if (controller.signal.aborted) return;
-      return playCarReveal(target, props.car, quality === 'high' || quality === 'ultra', controller.signal,
+      return playCarReveal(target, props.car, quality, controller.signal,
         (nextState, angle) => {
           if (controller.signal.aborted) return;
           state.value = nextState;

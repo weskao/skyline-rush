@@ -4,7 +4,20 @@
 - [x] 重現 Coastal 首頁及 1,260／1,380 m 追車視角的地形遮擋。把燈塔底座接到坡地平台，並驗證 Low／Medium／High 都接地且保有賽道淨距。原本三項 Chrome 回歸案例在原有門檻下通過，已比對桌面 WebGL 畫面。
 - [x] 桌面 World Tour 跨賽道回歸、型別檢查與正式建置通過。
 - [x] 合併 develop 後共用台北河岸的隱藏三角形預熱樣本，保留 Coastal 低緩視線與燈塔平台。28 項單元與 4 項 Chromium WebGL 測試通過，已查看兩種方向的燈塔預覽畫面。
+- [x] 整合 R2 版 develop 時合併兩份驗證紀錄。保留 1,200 m 起的低沙丘與 1,630 m 燈塔底座。合併前的地形未通過新視線回歸，修正後 63 項指定測試與三項 Chrome 地標案例通過。
 - [ ] GitHub `quality-gate` 與完整 `make verify` 驗收。依指示未執行手機案例。
+
+## Tianhang R2 and Vantaire GT door verification (2026-12-10)
+
+- [x] Keep Side and Top selected while the doors move in Inspect. The two Chrome door tests failed when opening reset the preset to Free view, then passed with the camera fix.
+- [x] Clear the R2 lower door cut in the game and editable review. The seat envelope test failed before moving both assemblies inward and passed after. Blender found no door-to-cabin intersections at frames 1, 18, 39 and 76 after the edit. The GT liner contacts the closed leaves at frames 1 and 76 and clears both leaves at 18 and 39.
+- [x] Validate both R2 GLBs and run the 74 targeted tests. In Chrome, verify 44 CSS px door controls at 390 px, the High door and VFX poses, and one Low GLB request per car with matching model and paint in Home, Garage, Inspect and the first Coast countdown or Free Drive frame.
+- [x] Fit the Three.js painted canopy rails to the editable R2 glass. The original exterior review lacked the rails. Both Blender reviews now share the fit and the exporter has a geometry parity test.
+- [x] Refine the three Blender review areas from the marked screenshots. Separate left and right lenses and a slim front blade, weld the curved rails into two continuous pieces, and bore four recessed bronze-lined ports above the unchanged graphite row.
+- [x] Refine the two swept headlamps and restore the four raised bronze mouths with an open bore. Mark the door timeline and verify both painted and glazed leaves through all 76 frames in the editable R2 file.
+- [x] Verify the rebased Taipei scenery check counts streamed chunks separately from the persistent river mesh. Reproduced the original assertion on the untouched remote parent and preserved the 16-chunk ceiling.
+- [x] Round the R2 tire shoulders and deepen the machined wheel dish in both Blender reviews, the procedural car and both shipping GLBs. The shoulder regression failed on the old geometry and all 109 focused tests pass with the shared profile. Both shipping LODs pass the asset gate and retain 56 draws. The Blender side and three-quarter comparison uses matched lighting and framing.
+- [ ] Confirm the hosted quality gate. The full local browser run returned 2,049 passes, 112 skips and 10 failures. World Tour returned 73 passes and 25 failures. The Taipei shader warm-up and Coast ring audit failures also reproduced before the vehicle changes. Physical phone testing and visual sign-off on the reference match remain open.
 
 # Project 3D agent tools (2026-12-08)
 

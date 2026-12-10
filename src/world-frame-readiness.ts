@@ -32,6 +32,7 @@ export function createWorldFrameReadiness(canvas: HTMLCanvasElement) {
         canvas.dispatchEvent(new CustomEvent('skyline:race-grid-frame', { detail: race.trackId }));
       }
     },
+    hasRaceFrame: (race: DrawableRace): boolean => gridRace === race,
     racePending: (race: DrawableRace): boolean => gridRace !== race || loading,
   };
 }
