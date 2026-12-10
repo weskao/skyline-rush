@@ -1,7 +1,9 @@
 """Verify the orbital panels, native tunnel section joins and positioned gate."""
 from pathlib import Path
+from runpy import run_path
 
 import bpy
+from mathutils import Matrix, Vector
 
 here = Path(__file__).resolve().parent
 bpy.ops.wm.open_mainfile(filepath=str(here / "cosmic-route-layout.blend"))
@@ -38,5 +40,25 @@ assert all(not 7250 <= obj["race_station_m"] < 7700 for obj in supports)
 rails = [o for o in parts if o.get("source_file") == "cosmic-runtime-docking-rails.blend"]
 assert len(rails) == 520 and len({o.data for o in rails}) == 1
 assert {o["runtime_chunk_m"] for o in rails} == set(range(8520,11640,120))
+docking = [obj for obj in parts if obj.get("source_file") == "cosmic-docking-frames.blend"]
+assert len(docking) == 2 and len({obj.data for obj in docking}) == 1
+mesh = docking[0].data
+assert len(mesh.vertices) == 448 and len(mesh.polygons) == 224
+assert min(v.co.y for v in mesh.vertices) < -24 and max(v.co.y for v in mesh.vertices) > 24
+assert min(v.co.x for v in mesh.vertices) > -28 and max(v.co.x for v in mesh.vertices) > 32
+assert len(mesh.color_attributes["AtlasColor"].data) == len(mesh.vertices)
+runtime = run_path(str(here / "build-docking-frames.py"))["extract"]()
+v, c, f = (runtime[k] for k in ("p", "c", "f"))
+basis = Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
+inverse = basis.inverted()
+for placed, values in zip(sorted(docking,key=lambda o:o.name),runtime["instances"],strict=True):
+    m = Matrix(tuple(tuple(values[column*4+row] for column in range(4)) for row in range(4)))
+    want = basis @ m @ inverse
+    assert max(abs(a-b) for x,y in zip(placed.matrix_world,want) for a,b in zip(x,y)) < .001
+for j, point in enumerate(mesh.vertices):
+    x,y,z = v[3*j:3*j+3]
+    assert (point.co-Vector((x,-z,y))).length < .00001
+    assert max(abs(a-b) for a,b in zip(mesh.color_attributes["AtlasColor"].data[j].color[:3],c[3*j:3*j+3])) < .000001
+assert all(tuple(face.vertices)==tuple(f[3*j:3*j+3]) for j,face in enumerate(mesh.polygons))
 assert not bpy.data.libraries
 print(f"{len(parts)} Cosmic scenery placements, {len({o.data for o in parts})} editable meshes; 520 docking panels")

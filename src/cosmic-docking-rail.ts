@@ -71,7 +71,7 @@ export function createCosmicDockingRail(start: number, end: number, low: boolean
   const root=new THREE.Group();
   root.name='Cosmic docking runout';
   root.add(rail);
-  const gate=createCosmicDockingGates(from,to,material);
+  const gate=createCosmicDockingGates(from,to,material,finiteDetails&&!low);
   if(gate)root.add(gate);
   return root;
 }
