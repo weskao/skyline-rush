@@ -12,7 +12,11 @@ const inputs = new Map<SprintTierId, Inputs>();
 for (const nitro of [false, true]) for (const boost of [false, true]) inputs.set(sprintTier(nitro, boost), { nitro, boost });
 
 const top = PREVIEW_TIERS[PREVIEW_TIERS.length - 1]!;
-let tier = top;
+let tier = top, explicitlySelected = false;
 export const garagePreviewTier = (): SprintTierId => tier;
-export function setGaragePreviewTier(id: SprintTierId) { tier = PREVIEW_TIERS.includes(id) ? id : top; }
+export const hasExplicitGaragePreviewTier = (): boolean => explicitlySelected;
+export function setGaragePreviewTier(id: SprintTierId) {
+  explicitlySelected = PREVIEW_TIERS.includes(id);
+  tier = explicitlySelected ? id : top;
+}
 export const previewTierInputs = (): Inputs => inputs.get(tier)!;

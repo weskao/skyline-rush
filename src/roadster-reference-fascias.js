@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { REAR_PORTS } from './aero-vfx.js';
+import lowerOutletProfile from '../assets-src/roadster2/lower-outlet-photo-profile.json' with { type: 'json' };
 
 // Shared cross-car surfaces sculpt the nose and layered tail of photos 01/05/06 without
 // touching the collision hull or the NITRO emitter's four immutable anchors.
@@ -12,6 +13,8 @@ const bankDark = new THREE.MeshStandardMaterial({ color: '#080b0e', metalness: .
 const edgeCarbon = new THREE.MeshStandardMaterial({ color: '#363b3b', metalness: .38, roughness: .36 });
 // Matte, so the diffuser tunnels and splitter read as dark carbon instead of mirroring the sky.
 const matteCarbon = new THREE.MeshStandardMaterial({ color: '#06080a', metalness: 0, roughness: .92 });
+const outletSatin = new THREE.MeshStandardMaterial({ color: '#2d3238', metalness: .24, roughness: .48 });
+const fenderRed = new THREE.MeshStandardMaterial({ color: '#743239', roughness: .5 });
 
 // `edge` is |x| / span, shared by every sheet of one fascia so stacked layers stay parallel.
 function curvedSheet(xs, span, high, low, depth, front = false, lowDepth = depth) {
@@ -52,6 +55,21 @@ const satinCarbon = new THREE.MeshStandardMaterial({ color: '#222b31', metalness
 const frontXs = [-1.05,-.86,-.65,-.32,0,.32,.65,.86,1.05].map(x => x * .762);
 const frontFascia = curvedSheet(frontXs, .8, edge => .6 - .012*edge, edge => .385 + .03*edge,
   edge => -2.497 + .012*edge*edge, true);
+// 2026 Tesla release: the closed corner lamps aren't the DRL. Put the continuous
+// white emitter between two lips, viewed just inside the bonnet/fascia seam.
+const drlXs = [-.875,-.66,-.44,-.22,0,.22,.44,.66,.875];
+const noseLightCenter = edge => .619 + .004 * edge ** 2;
+const noseLightDepth = edge => -2.515 + .037 * edge ** 2;
+const lightSlot = (upper, lower, inset) => curvedSheet(drlXs, .875,
+  edge => noseLightCenter(edge) + upper, edge => noseLightCenter(edge) + lower,
+  edge => noseLightDepth(edge) - inset, true);
+const drlLight = lightSlot(.005,-.005,0);
+const drlUpperLip = lightSlot(.015,.005,.003);
+const drlLowerLip = lightSlot(-.005,-.017,.003);
+const drlMaterial = new THREE.MeshStandardMaterial({
+  color: '#dce8eb', emissive: '#dbe9ee', emissiveIntensity: .58,
+  metalness: .13, roughness: .26,
+});
 const intakeSlot = new THREE.BoxGeometry(1.1,.07,.03).translate(0,.45,-2.505);
 const splitter = new THREE.BoxGeometry(1.84,.028,.16).translate(0,.392,-2.5);
 
@@ -69,8 +87,14 @@ const lampLenses = [-1,1].map(side => sideGeometry([
 const cornerIntakes = [-1,1].map(side => sideGeometry([
   side*.74,.535,-2.435, side*1.00,.545,-2.315, side*.945,.465,-2.285, side*.76,.455,-2.435,
 ], side));
+const fenderCamera = [-1,1].map(side=>sideGeometry([
+  side*1.194,.795,-.860, side*1.180,.823,-.665, side*1.180,.756,-.665, side*1.190,.747,-.821,
+], -side));
+const fenderInsert = [-1,1].map(side=>sideGeometry([
+  side*1.196,.792,-.849, side*1.194,.798,-.799, side*1.194,.767,-.799, side*1.196,.761,-.825,
+], -side));
 
-// Photo 01 rear: slot recess, protruding white shelf, recessed white scoop with plate,
+// Photo 01 rear: slot recess, protruding white shelf, clean recessed white scoop,
 // then a black port bar over open diffuser tunnels framed by carbon.
 const rearXs = [-1.04,-.92,-.70,-.36,0,.36,.70,.92,1.04];
 const upperTailSlot = curvedSheet(rearXs, 1.04, () => 1.05, () => .875, edge => 2.44 - .04*edge*edge);
@@ -103,7 +127,9 @@ function perforatedRear(width, low, high, radius, frontZ, curvature, tunnels) {
     outline.holes.push(hole);
   }
   if (tunnels) outline.holes.push(...REAR_PORTS.map(port => tunnelMouth(port.position[0])));
-  const geometry = new THREE.ShapeGeometry(outline,16);
+  // Keep the large lower cover contours lightweight; the separate bronze hardware still
+  // retains its original round meshes and the smaller box keeps the 8k fallback budget.
+  const geometry = new THREE.ShapeGeometry(outline,tunnels ? 11 : 16);
   const points = geometry.getAttribute('position');
   for (let i=0; i<points.count; i++) {
     const edge = points.getX(i)/width;
@@ -114,6 +140,29 @@ function perforatedRear(width, low, high, radius, frontZ, curvature, tunnels) {
 }
 const lowerValance = perforatedRear(1.04,.30,.735,.076,2.455,.045,true);
 const portBank = perforatedRear(.80,.565,.722,.076,2.478,.03);
+// The four lower game outlets are solid-looking graphite stubs with an open throat,
+// not perforations in one flat plate. The visible shoulder sits lower than the lip as in the rear photo.
+// The dark nozzles are separate from the upper bronze row.
+const lowerOutlets = (() => {
+  const { segments, rings } = lowerOutletProfile;
+  const vertices = [], indices = [];
+  for (const [cx, cy, cz] of lowerOutletProfile.procedural.centers) {
+    const base = vertices.length / 3;
+    for (const [rx, ry, dz, dy] of rings) {
+      for (let i = 0; i < segments; i++) {
+        const a = i * 2 * Math.PI / segments;
+        vertices.push(cx + rx * Math.cos(a), cy + dy + ry * Math.sin(a), cz + dz);
+      }
+    }
+    for (let r = 0; r < rings.length-1; r++) {
+      for (let i = 0; i < segments; i++) {
+        const a = base+r*segments+i, b = base+r*segments+(i+1)%segments, c = a+segments, d = b+segments;
+        indices.push(a,b,c,b,d,c);
+      }
+    }
+  }
+  return indexed(vertices, indices);
+})();
 // Five shared swept fences frame four tunnels, one under each port.
 const rearVaneGeometry = (() => {
   const profile = [[.29,2.00],[.29,2.38],[.30,2.44],[.33,2.47],[.56,2.47]];
@@ -132,7 +181,6 @@ const rearVaneGeometry = (() => {
 // the roof continues under the floor toward the rear axle.
 const tunnelBack = new THREE.BoxGeometry(1.66,.26,.01);
 const tunnelRoof = new THREE.BoxGeometry(1.60,.02,.40);
-const plateGeometry = new THREE.BoxGeometry(.32,.12,.02);
 const tailBlade = new THREE.BoxGeometry(.03,.20,.15);
 const cornerMarker = new THREE.BoxGeometry(.02,.025,.08);
 
@@ -154,22 +202,49 @@ export function addReferenceFront(group, materials, trace) {
   add(group, frontFascia, satinCarbon, 'Roadster sculpted front fascia');
   add(group, intakeSlot, dark, 'Roadster lower intake');
   add(group, splitter, dark, 'Roadster front splitter');
-  trace(group, [
-    [-.87,.625,-2.470],[-.44,.622,-2.522],[0,.625,-2.534],
-    [.44,.622,-2.522],[.87,.625,-2.470],
-  ], .011, materials.white, 'Roadster front light blade');
+  add(group, drlUpperLip, bankDark, 'Roadster front light slit upper lip');
+  add(group, drlLowerLip, bankDark, 'Roadster front light slit lower lip');
+  add(group, drlLight, drlMaterial, 'Roadster front light blade');
+  const concealed = new THREE.Group();
+  concealed.name = 'Roadster concealed headlamp assembly';
+  concealed.visible = false;
+  group.add(concealed);
   [-1,1].forEach((side, i) => {
     trace(group, [
       [side*.51,.625,-2.38], [side*.69,.70,-1.98],
       [side*.83,.81,-1.54], [side*.88,.94,-1.20],
     ], .008, materials.paint, 'Roadster hood crease');
     add(group, cornerIntakes[i], satinCarbon, 'Roadster corner intake');
-    add(group, lampPockets[i], dark, 'Roadster headlamp pocket');
-    add(group, lampLenses[i], headlampMaterial, 'Roadster triangular headlamp');
+    add(concealed, lampPockets[i], dark, 'Roadster headlamp pocket');
+    add(concealed, lampLenses[i], headlampMaterial, 'Roadster triangular headlamp');
+    add(group, fenderCamera[i], bankDark, 'Roadster front-fender camera housing');
+    add(group, fenderInsert[i], fenderRed, 'Roadster front-fender marker insert');
   });
 }
 
+function shapeRoadsterTailLight(group) {
+  const light = group.userData.rearLight?.group;
+  if (!light) return;
+  const core = light.getObjectByName('Rear LED core');
+  const glow = light.getObjectByName('Rear LED glow');
+  const strip = (object, height) => {
+    const original = object.geometry;
+    const geometry = new THREE.PlaneGeometry(2.08, height, 32, 1);
+    const vertices = geometry.getAttribute('position');
+    const curved = original.getAttribute('position');
+    for (let i=0; i<vertices.count; i++) vertices.setZ(i, curved.getZ(i));
+    geometry.computeVertexNormals();
+    object.geometry = geometry;
+    original.dispose();
+  };
+  strip(core, .010);
+  strip(glow, .055);
+  core.material.color.set('#ed1924');
+  core.material.emissive.set('#f71923');
+}
+
 export function addReferenceRear(group, materials, trace) {
+  shapeRoadsterTailLight(group);
   add(group, upperTailSlot, dark, 'Roadster black rear light recess');
   add(group, rearShelf, materials.paint, 'Roadster rear shelf');
   add(group, whiteScoop, materials.paint, 'Roadster curved rear fascia');
@@ -196,9 +271,8 @@ export function addReferenceRear(group, materials, trace) {
     marker.rotation.y = -side*.163;
   });
 
-  // Recessed blank license plate: no hardcoded manufacturer mark.
-  add(group,plateGeometry,materials.paint,'Roadster blank rear plate').position.set(0,.775,2.49);
   add(group,tunnelBack,matteCarbon,'Roadster diffuser tunnel back').position.set(0,.44,2.385);
+  add(group,lowerOutlets,outletSatin,'Roadster recessed lower jet outlets');
   const roof = add(group,tunnelRoof,matteCarbon,'Roadster deep rear diffuser');
   roof.position.set(0,.345,2.185);
   roof.rotation.x = -.227;

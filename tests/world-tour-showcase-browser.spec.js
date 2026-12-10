@@ -113,12 +113,13 @@ for(const group of [APPROACHES.slice(0,2),APPROACHES.slice(2)]) {
   });
 }
 
-// The road ends at the arch, so rivals past it must leave instead of parking there.
-test('rivals that crossed the finish do not stay parked at the arch',async({page})=>{
+// Finished rivals park on the visible run-out and remain collision bodies.
+test('rivals that crossed the finish remain visible on the run-out',async({page})=>{
   await openWorldTour(page);
   for(const id of ['taipei','tokyo','alpine','coastal','cosmic','spiral']){
     const actors=await page.evaluate(id=>window.worldTourFinishProbe(id),id);
     expect(actors[0].visible,`${id} player`).toBe(true);
-    expect(actors.slice(1).filter(a=>a.visible).map(a=>a.name),`${id} rivals past the finish`).toEqual([]);
+    expect(actors.slice(1),`${id} rival fleet`).toHaveLength(7);
+    expect(actors.slice(1).every(a=>a.visible),`${id} rivals past the finish remain visible`).toBe(true);
   }
 });

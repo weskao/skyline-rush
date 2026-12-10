@@ -10,8 +10,8 @@ import { waitForHome } from './helpers/test.js';
 const mainEdits = [
   ['const dt = Math.max(0, Math.min(rawDelta, 0.05));',
     "const dt = window.thermalReplay?.active && race.phase === 'racing' ? SIM_STEP : Math.max(0, Math.min(rawDelta, 0.05));"],
-  ['const due = drainSteps(accumulator, countingDown ? 0 : dt);',
-    "const due = window.thermalReplay?.active && race.phase === 'racing' ? { steps: 1, accumulator: 0 } : drainSteps(accumulator, countingDown ? 0 : dt);"],
+  ['const due = drainSteps(accumulator, countingDown || waitingToDrive ? 0 : dt);',
+    "const due = window.thermalReplay?.active && race.phase === 'racing' && !waitingToDrive ? { steps: 1, accumulator: 0 } : drainSteps(accumulator, countingDown || waitingToDrive ? 0 : dt);"],
   ['captureRaceMotion(race, previousMotion); stepRace(race, input, SIM_STEP);',
     'captureRaceMotion(race, previousMotion); window.thermalReplay?.before(race, input); stepRace(race, input, SIM_STEP); window.thermalReplay?.after(race);'],
   ["const shouldRender = fps.shouldRender(now, dt, race.phase === 'racing', document.hidden);",

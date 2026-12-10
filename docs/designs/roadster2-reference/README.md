@@ -22,3 +22,16 @@ OEM CAD, not shipped in the bundle, not for runtime use. Spec:
 | `13-rear-flight-thrusters` | Thruster fire / flight rear views |
 | `10-flight-underside-lowres` | Flight attitude (low resolution) |
 | `12-suspension-weight-control` | Marketing screenshot, not a dimensional input |
+
+## 建模圖板
+
+[車身四視圖、3/4 視圖、軸距對齊圖與 8 道外殼剖面](modeling-plates/README.md)
+
+## 2026 年實車照片校對
+
+優先使用[實拍來源、道路態重繪與車模實作 prompt](real-prototype/README.md)。
+上一版圖板保留，請勿把推估剖面或宣傳畫面當成原型車量測。
+
+## 工程概念與遊戲呈現
+
+見[貼地抽吸、主動尾翼、冷氣體推進圖板及 Blender 交接](engineering/README.md)。
