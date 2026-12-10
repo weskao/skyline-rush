@@ -526,7 +526,6 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
     if (!tutorial && traceRace !== race) { traceRace = race; trace = []; }
     for (let step = 0; step < due.steps; step++) {
       captureRaceMotion(race, previousMotion); stepRace(race, input, SIM_STEP);
-      if (input.nitroTap) input.nitroTap = false; // one physics step, even when the render frame catches up
       if (!tutorial) captureWave3RaceTelemetry(race);
       if (tutorial) {
         // Completion keeps the race live as a free cruise: pausing it froze the world and read as a crash.
