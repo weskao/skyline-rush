@@ -118,3 +118,20 @@ test('orbital pavement borrows a violet edge sheen without a second pass or text
  assert.equal(mat.map,null);
  mat.dispose();
 });
+
+test('Aurora ice has static, distance-filtered longitudinal scratches inside its glazed sectors only',()=>{
+ const mat=new MeshStandardMaterial();
+ assert.equal(setAtlasRoadSurface(mat,'aurora','medium',-1,1120),true);
+ const s=shader();mat.onBeforeCompile(s,undefined);
+ const fragment=s.fragmentShader;
+ assert.match(fragment,/atlasIceScratch\s*=\s*atlasBlackIce\s*\*/);
+ assert.match(fragment,/fwidth\(iceScratchCell\)/);
+ assert.match(fragment,/iceScratchCell\s*=.*atlasUV\.x/);
+ assert.match(fragment,/iceScratchLength\s*=.*station/);
+ assert.match(fragment,/roughnessFactor[^;]*atlasIceScratch/);
+ assert.doesNotMatch(fragment.match(/if \(atlasRoadIceOrigin[\s\S]+?(?=if \(atlasOrbitalSheen)/)?.[0]??'',/atlasRoadDustClock/);
+ assert.equal(setAtlasRoadSurface(mat,'aurora','low',-1,1120),true);
+ assert.equal(mat.map,null);
+ assert.equal(mat.transparent,false);
+ mat.dispose();
+});

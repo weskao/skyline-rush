@@ -59,7 +59,11 @@ float atlasSeam = max(1.-smoothstep(.008,.015,min(atlasUV.y,1.-atlasUV.y)),
 diffuseColor.rgb *= 1. + atlasRoadStyle.x*(atlasFine*.78+atlasCoarse*.45) - atlasRoadStyle.z*atlasSeam;
 diffuseColor.rgb = mix(diffuseColor.rgb,atlasGroundTint,atlasShoulder);
 float atlasBlackIce = 0.;
+float atlasIceScratch = 0.;
 if (atlasRoadIceOrigin.y > .5) {
+  // This branch is uniform across the road; take derivatives before the sector mask.
+  float iceScratchCell = atlasUV.x*76.;
+  float iceScratchAA = fwidth(iceScratchCell);
   float station = vAtlasRoadUV.y * ${ROAD_UV_METRES.toFixed(1)} + atlasRoadIceOrigin.x;
   vec2 starts = atlasRoadIceRanges.xz;
   vec2 ends = atlasRoadIceRanges.yw;
@@ -68,7 +72,18 @@ if (atlasRoadIceOrigin.y > .5) {
   atlasBlackIce = max(glazeSpan.x,glazeSpan.y);
   float glazeGrain = sin(station*.043 + atlasUV.x*13.)*.12 + atlasCoarse*.1;
   float frostRim = smoothstep(.74,.99,abs(atlasUV.x*2.-1.)+glazeGrain);
-  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.022,.039,.059),atlasBlackIce*(.48+glazeGrain));
+  // Thin, interrupted traces follow the ribbon rather than repeating every UV tile.
+  float iceScratchSeed = atlasGrain(vec2(floor(iceScratchCell),3.));
+  float iceScratchLength = sin(station*.37+iceScratchSeed*6.283)
+    + .47*sin(station*.11+iceScratchSeed*23.);
+  float iceScratchDrift = .07*sin(station*.16+iceScratchSeed*8.);
+  float iceScratchCross = abs(fract(iceScratchCell)-(.27+.46*iceScratchSeed+iceScratchDrift));
+  atlasIceScratch = atlasBlackIce * (1.-frostRim)
+    * (1.-smoothstep(.018,.095+iceScratchAA,iceScratchCross))
+    * (1.-smoothstep(.15,.55,iceScratchAA))
+    * smoothstep(-.15,.87,iceScratchLength) * smoothstep(.13,.78,iceScratchSeed);
+  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.014,.025,.036),atlasBlackIce*(.64+glazeGrain));
+  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.17,.255,.32),atlasIceScratch*.28);
   diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.43,.62,.71),atlasBlackIce*frostRim*.36);
 }
 if (atlasOrbitalSheen > 0.) {
@@ -153,7 +168,7 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
   live.set(material,state);
   const hook = state;
   const key = hook.key.call(material);
-  material.customProgramCacheKey = () => key + '|atlas-asphalt-v6';
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v7';
   material.onBeforeCompile = function(shader,renderer) {
     hook.original.call(this,shader,renderer);
     shader.uniforms.atlasGroundTint = hook.pigment;
@@ -168,7 +183,8 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
     shader.fragmentShader = roadNoise + shader.fragmentShader.replace('#include <color_fragment>',roadColor)
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
         roughnessFactor=clamp(roughnessFactor-atlasRoadStyle.w*atlasEdge,0.0,1.0);
-        roughnessFactor = mix(roughnessFactor,.28,atlasBlackIce*.85);
+        roughnessFactor = mix(roughnessFactor,.20,atlasBlackIce*.91);
+        roughnessFactor = mix(roughnessFactor,.43,atlasIceScratch*.64);
       `);
   };
   material.needsUpdate = true;
