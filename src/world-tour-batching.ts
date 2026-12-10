@@ -73,11 +73,21 @@ export function releaseStaticPool(pool: THREE.Group | null | undefined): void {
   for (const child of pool.children) if (child instanceof THREE.InstancedMesh) child.dispose();
   pool.removeFromParent();
 }
+type StaticPoolPartition = number | ((chunkIndex:number)=>number);
+const staticPoolBucket = (index:number, partition:StaticPoolPartition) =>
+  typeof partition==='function' ? partition(index)
+    : Number.isFinite(partition)&&partition>0 ? Math.floor(index/partition) : 0;
+
+// The first six 120m Taipei chunks are the open boulevard. After those,
+// keep paired banks and stable bucket IDs for the winding urban streets.
+export const taipeiOpeningPoolBucket = (index:number) =>
+  index<6 ? Math.floor(index/3) : 2+Math.floor((index-6)/2);
+
 export function poolStaticChunks(
   layer: THREE.Group,
   chunks: Iterable<THREE.Group>,
   previous: THREE.Group | null = null,
-  maxChunkSpan = Number.POSITIVE_INFINITY,
+  maxChunkSpan:StaticPoolPartition = Number.POSITIVE_INFINITY,
   retainUnchanged = false,
 ): THREE.Group {
   if(retainUnchanged)return reconcileStaticBuckets(layer,chunks,previous,maxChunkSpan);
@@ -92,8 +102,7 @@ export function poolStaticChunks(
     chunkOrdinal++;
     // Keep cross-chunk pools spatially bounded: a single far-reaching
     // InstancedMesh defeats per-chunk frustum culling on narrow viewports.
-    const bucket = Number.isFinite(maxChunkSpan) && maxChunkSpan > 0
-      ? Math.floor(chunkIndex / maxChunkSpan) : 0;
+    const bucket = staticPoolBucket(chunkIndex,maxChunkSpan);
     chunk.updateWorldMatrix(true, true);
     chunk.traverse(object => {
       if (!('isMesh' in object) || object.isMesh !== true ||
@@ -147,10 +156,10 @@ type PoolBucket = {
   chunks: THREE.Group[]; sources: THREE.Mesh[];
   batches: THREE.InstancedMesh[]; drawsSaved: number;
 };
-type RetainedBuckets = { span:number; buckets:Map<number,PoolBucket> };
+type RetainedBuckets = { span:StaticPoolPartition; buckets:Map<number,PoolBucket> };
 
 /** Preserve GPU instance buffers and hidden sources while the same immutable chunks remain neighbours. */
-function reconcileStaticBuckets(layer:THREE.Group,chunks:Iterable<THREE.Group>,previous:THREE.Group|null,span:number):THREE.Group{
+function reconcileStaticBuckets(layer:THREE.Group,chunks:Iterable<THREE.Group>,previous:THREE.Group|null,span:StaticPoolPartition):THREE.Group{
   const old=previous?.userData.retainedBuckets as RetainedBuckets|undefined;
   const compatible=previous?.parent===layer&&old?.span===span ? old : undefined;
   if(!compatible)releaseStaticPool(previous);
@@ -158,7 +167,7 @@ function reconcileStaticBuckets(layer:THREE.Group,chunks:Iterable<THREE.Group>,p
   let ordinal=0;
   for(const chunk of chunks){
     const index=Number.isInteger(chunk.userData.chunkIndex) ? chunk.userData.chunkIndex as number : ordinal;
-    const bucket=Number.isFinite(span)&&span>0 ? Math.floor(index/span) : 0;
+    const bucket=staticPoolBucket(index,span);
     const neighbours=desired.get(bucket)??[];
     neighbours.push(chunk);desired.set(bucket,neighbours);
     ordinal++;

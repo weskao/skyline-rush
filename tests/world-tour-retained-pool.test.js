@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BoxGeometry, Group, MeshStandardMaterial, Mesh, Matrix4 } from 'three';
-import { poolStaticChunks, releaseStaticPool } from '../src/world-tour-batching.ts';
+import { poolStaticChunks, releaseStaticPool, taipeiOpeningPoolBucket } from '../src/world-tour-batching.ts';
 
 test('a Taipei streaming step preserves unchanged neighbouring GPU instance buffers and releases only changed buckets',()=>{
   const layer=new Group(), geometry=new BoxGeometry(), material=new MeshStandardMaterial();
@@ -40,6 +40,68 @@ test('a Taipei streaming step preserves unchanged neighbouring GPU instance buff
   }finally{
     if(next)releaseStaticPool(next);
     else if(old.parent)releaseStaticPool(old);
+    geometry.dispose();material.dispose();
+  }
+});
+
+test('high Taipei widens the opening pool without affecting later blocks or source triangles',async()=>{
+  const { Scene,InstancedMesh }=await import('three');
+  const { createWorldTourScene }=await import('../src/world-tour-scene.js');
+  const { RACE_TRACKS }=await import('../src/game.js');
+  for(const station of [30,3225,8830]){
+    const scene=new Scene(),tour=createWorldTourScene(scene);
+    try{
+      tour.update('taipei',station,'high',RACE_TRACKS.taipei.sections,0,true);
+      const layer=scene.getObjectByName('Distance-anchored continuous scenery');
+      const chunks=layer.children.filter(o=>Number.isInteger(o.userData.chunkIndex));
+      const active=layer.getObjectByName('World Tour shared draw batches');
+      const counts=()=>{
+        let calls=0,triangles=0;
+        layer.traverseVisible(o=>{
+          if(!o.isMesh)return;
+          calls++;
+          triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3*
+            (o instanceof InstancedMesh?o.count:1);
+        });
+        return {calls,triangles};
+      };
+      const actual=counts();
+      active.visible=false;
+      active.userData.sources.forEach(o=>{o.visible=true;});
+      const baseline=poolStaticChunks(layer,chunks,null,2,true);
+      try{
+        const previous=counts();
+        assert.equal(actual.triangles,previous.triangles,'do not change source geometry or static detail');
+        if(station===30)assert.ok(actual.calls<previous.calls,'opening straight shares more source draws');
+        else assert.equal(actual.calls,previous.calls,'later narrow camera culling keeps the original pair grouping');
+      }finally{
+        releaseStaticPool(baseline);
+        active.userData.sources.forEach(o=>{o.visible=false;});
+        active.visible=true;
+      }
+    }finally{tour.dispose();}
+  }
+});
+
+test('opening-only bucket sizing preserves a later unchanged pair when an opening chunk streams out',()=>{
+  const layer=new Group(),geometry=new BoxGeometry(),material=new MeshStandardMaterial();
+  const chunks=Array.from({length:8},(_,i)=>{
+    const group=new Group();group.userData.chunkIndex=i;
+    const mesh=new Mesh(geometry,material);mesh.position.set(i*10,0,0);
+    group.add(mesh);layer.add(group);return group;
+  });
+  let pool=poolStaticChunks(layer,chunks,null,taipeiOpeningPoolBucket,true);
+  try{
+    const pick=new Matrix4();
+    const stable=pool.children.find(n=>(n.getMatrixAt(0,pick),pick.elements[12]===60));
+    assert.ok(stable);
+    const version=stable.instanceMatrix.version;
+    chunks[0].removeFromParent();
+    pool=poolStaticChunks(layer,chunks.slice(1),pool,taipeiOpeningPoolBucket,true);
+    assert.ok(pool.children.includes(stable),'later pair still owns the same GPU buffer');
+    assert.equal(stable.instanceMatrix.version,version);
+  }finally{
+    releaseStaticPool(pool);
     geometry.dispose();material.dispose();
   }
 });
