@@ -604,7 +604,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       classicCliffs.update(cliffs,trackId,classicRoute,distance,touch?'low':visual.quality,
         curvedClassic&&!endlessActive,classicPosition,atlasScene.classicBackdropOffset);
       updateBridgeTowers(towers,!framedClassic && showClassicTowers,distance,classicPosition,roadHeading);
-      updateClassicRoadFurniture(pillars, poles, lamps, trackId, race.sections, distance, classicPosition, curvedClassic ? roadHeading : undefined, put, showClassicLamps);
+      updateClassicRoadFurniture(pillars, poles, lamps, trackId, race.sections, distance, classicPosition, curvedClassic ? roadHeading : undefined, put, showClassicLamps, trackId==='aurora' && !showClassicTowers);
       if (city.visible) updateSkyline(city, buildings, windows, buildingData, put, distance, center, race.endless ? race.seed : undefined, authoredClassic);
 
       const at = (d, x, y) => trackId === 'spiral' ? skyPosition(d, x, y, distance) // one road frame for every authored object

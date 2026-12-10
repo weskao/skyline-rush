@@ -14,7 +14,7 @@ const overlapsGap=(sections: readonly GapRange[],s:number,reach:number)=>{
 };
 
 export function updateClassicRoadFurniture(pillars:InstancedMesh,poles:InstancedMesh,lamps:InstancedMesh,
-  id:string,sections:readonly GapRange[],distance:number,point:Point,heading:((s:number)=>number)|undefined,put:Put,showLamps=true){
+  id:string,sections:readonly GapRange[],distance:number,point:Point,heading:((s:number)=>number)|undefined,put:Put,showLamps=true,referenceDelineators=false){
   for(let i=0;i<40;i++){
     const d=Math.floor(distance/36)*36+(i-2)*36;
     const replaced=id==='canyon' && d+1>CANYON_GAP.from-CANYON_BRIDGE_SPAN_METRES && d-1<CANYON_GAP.to+CANYON_BRIDGE_SPAN_METRES;
@@ -23,13 +23,21 @@ export function updateClassicRoadFurniture(pillars:InstancedMesh,poles:Instanced
   }
   pillars.instanceMatrix.needsUpdate=true;
   if(!showLamps)return;
+  const snowDelineators=id==='aurora' && referenceDelineators;
   for(let i=0;i<24;i++){
     const d=Math.floor(distance/60)*60+(i-1)*60;
     const side=d/60%2?1:-1, yaw=-(heading?.(d)??0);
     const hidden=overlapsGap(sections,d,.25);
-    put(poles,i*2,...(hidden?CULLED:point(d,side*12.7,6.5,distance)),.14,13,.14,yaw);
-    put(poles,i*2+1,...(hidden?CULLED:point(d,side*10.9,12.9,distance)),3.7,.14,.18,yaw);
-    put(lamps,i,...(hidden?CULLED:point(d,side*9.4,12.8,distance)),.85,.06,.4,yaw);
+    if(snowDelineators){
+      const lateral=side*12.7;
+      put(poles,i*2,...(hidden?CULLED:point(d,lateral,.65,distance)),.14,1.3,.14,yaw);
+      put(poles,i*2+1,...(hidden?CULLED:point(d,lateral,1.10,distance)),.19,.31,.18,yaw);
+      put(lamps,i,...(hidden?CULLED:point(d,lateral,1.22,distance)),.22,.11,.22,yaw);
+    }else{
+      put(poles,i*2,...(hidden?CULLED:point(d,side*12.7,6.5,distance)),.14,13,.14,yaw);
+      put(poles,i*2+1,...(hidden?CULLED:point(d,side*10.9,12.9,distance)),3.7,.14,.18,yaw);
+      put(lamps,i,...(hidden?CULLED:point(d,side*9.4,12.8,distance)),.85,.06,.4,yaw);
+    }
   }
   poles.instanceMatrix.needsUpdate=lamps.instanceMatrix.needsUpdate=true;
 }
