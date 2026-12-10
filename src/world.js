@@ -98,7 +98,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   scene.fog = new THREE.FogExp2('#94758a', 0.0013);
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 3000);
   const motionPreference = matchMedia('(prefers-reduced-motion: reduce)'), touchPreference = matchMedia('(pointer: coarse)');
-  const updateHomeCamera = createHomeShowcaseCamera(canvas, camera, useDesktopHomeCamera), homeFraming = createHomeFraming(canvas, camera);
+  const updateHomeCamera = createHomeShowcaseCamera(canvas, camera, useDesktopHomeCamera), homeFraming = createHomeFraming(canvas, camera, () => showcaseLandmark());
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, {
     type: THREE.HalfFloatType, samples: renderSamples(visual.quality), resolveDepthBuffer: false, // nothing samples the scene depth
   }));
@@ -249,6 +249,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   const framingAxis = new THREE.Vector3(), framingRight = new THREE.Vector3();
   const showcaseLandmarks = () => trackId === 'spiral' ? skyScene.landmarks()
     : trackId === CIRCUIT_ID ? circuitScene.landmarks() : TOUR_IDS.has(trackId) ? worldTourScene.landmarks() : [];
+  const showcaseLandmark = (landmarks = showcaseLandmarks()) => landmarks.find(hero=>hero.visible&&hero.userData.landmarkKind===HERO_PREVIEWS[trackId]?.landmark) ?? nearestLandmark(landmarks,lookTarget); // the Home fit keeps it framed
   function frameShowcaseCar(distance, fov, view) {
     const tightPortrait = view === 'hero' && camera.aspect < .8;
     const key=[trackId,view,visual.airflow,visual.quality,camera.aspect.toFixed(3),garageHomePreview,fov,
@@ -260,9 +261,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         curvedClassic||framedRoad(trackId, endlessActive)?trackFrame(trackId,distance):null;
       if(view==='drive') framingAxis.set(...(frame?frame.forward:[0,0,-1])).negate();
       framingRight.set(...(frame?frame.right:[1,0,0]));
-      const landmarks=view==='drive'?showcaseLandmarks():[];
-      const landmark=landmarks.find(hero=>hero.visible&&hero.userData.landmarkKind===HERO_PREVIEWS[trackId]?.landmark)
-        ?? nearestLandmark(landmarks,lookTarget);
+      const landmark=view==='drive'?showcaseLandmark():null;
       const carBounds = (eye, look, measure) => projectedCarBounds(eye, look, measure, undefined, fov, tightPortrait);
       carBounds(desiredCamera, lookTarget, true);
       framing=chooseShowcaseFraming({

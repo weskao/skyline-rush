@@ -135,3 +135,24 @@ test('automatic Home takes one viewport cut, snapshots preserve it, and other ca
   assert.equal(camera.fov, 37);
   assert.equal(framing.prepare(true, false), false);
 });
+
+test('the fit keeps the landmark it was framed with on screen', () => {
+  // Short landscape: the chase is pitched up to a tall landmark near the top edge (Harbor beacon).
+  const w = 844, h = 390, car = rect(330, 230, 560, 340), keep = { x: 560, y: 40 };
+  const ui = [rect(0, 0, 844, 60), rect(20, 80, 330, 325), rect(620, 60, 834, 380)];
+  const free = fitHomeCar(car, rect(0, 0, w, h), ui, w, h, 1.95);
+  const kept = fitHomeCar(car, rect(0, 0, w, h), ui, w, h, 1.95, keep);
+  const at = crop => ({ x: (keep.x - w / 2) * crop.scale + (1 + crop.x) * w / 2, y: (keep.y - h / 2) * crop.scale + (1 - crop.y) * h / 2 });
+  assert.ok(at(free).y < 0, 'without the landmark the crop zooms it off the top');
+  const p = at(kept), margin = .035 * Math.min(w, h);
+  assert.ok(p.x >= margin - 1e-6 && p.x <= w - margin + 1e-6 && p.y >= margin - 1e-6 && p.y <= h - margin + 1e-6, JSON.stringify(p));
+  assert.ok(kept.scale > 1, 'the car is still enlarged');
+  for (const panel of ui) {
+    const moved = transform(car, kept, w, h);
+    assert.ok(moved.right <= panel.left || moved.left >= panel.right || moved.bottom <= panel.top || moved.top >= panel.bottom, 'clear of ' + JSON.stringify(panel));
+  }
+});
+test('a landmark already off screen does not hold the fit back', () => {
+  const w = 844, h = 390, car = rect(330, 230, 560, 340), ui = [rect(20, 80, 330, 325)];
+  assert.deepEqual(fitHomeCar(car, rect(0, 0, w, h), ui, w, h, 1.95, { x: 560, y: -80 }), fitHomeCar(car, rect(0, 0, w, h), ui, w, h, 1.95));
+});
