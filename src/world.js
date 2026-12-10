@@ -538,8 +538,9 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       weather.material.size = raining ? .12 : .24;
       const flakes = weatherDrops(visual.quality, touch);
       weatherGeometry.setDrawRange(0, flakes);
+      const opaqueIce = trackId==='aurora' && curvedClassic && !endlessActive && visual.quality!=='low' && visualPreset==='track';
       const snowWind = !raining && !endlessActive ? trackId === 'aurora' ? 2.7 : trackId === FROSTBITE_ID ? 3.6 : 0 : 0;
-      if (weather.visible) animateWeather(time, flakes, raining, snowWind, trackId === 'stormline-megacity' && visual.quality !== 'low');
+      if (weather.visible) animateWeather(time, flakes, raining, snowWind, trackId === 'stormline-megacity' && visual.quality !== 'low', opaqueIce);
       if (trackId === CIRCUIT_ID) circuitScene.update(distance); else circuitScene.hide(); if (graphCentre) courseScene.update(race, visual.quality, time, reducedMotion); else courseScene.hide(); measuredScenes.update(endlessActive ? '' : trackId, distance, time, reducedMotion, visual.enabled ? visual.quality : 'low');
       const showClassicTowers = classicBridgeTowersVisible(trackId,curvedClassic,endlessActive,visualPreset), showClassicLamps = trackId !== 'canyon' || showClassicTowers;
       const framedClassic = trackId === 'spiral' || framedRoad(trackId, endlessActive);
@@ -556,7 +557,6 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         for (const m of [laneLines, curbs, edgeLines, railLights, pillars, shortcutDeck, tunnelRoofs, tunnelWalls]) m.visible = true; if(trackId==='aurora'&&curvedClassic&&!endlessActive)tunnelWalls.visible=false;
         poles.visible = lamps.visible = showClassicLamps;
       }
-      const opaqueIce = trackId==='aurora' && curvedClassic && !endlessActive && visual.quality!=='low' && visualPreset==='track';
       if (setAtlasRoadSurface(roadMaterial, road.visible && !endlessActive ? trackId : '', visual.quality, visualPreset==='track' ? reducedMotion ? 0 : time : -1, opaqueIce ? distance : NaN)) warmupPending = true;
       if (road.visible) classicRoadRender.update(trackId, classicRoute, distance, race.sections, touch || visual.quality === 'low', curvedClassic, !endlessActive, opaqueIce);
       atlasScene.update(trackId,distance,visual.quality,origin,!endlessActive&&!garageHomePreview,!!graphCentre);

@@ -96,3 +96,30 @@ test('Stormline rain drifts and falls in the existing cached batch, then restore
   assert.equal(material.depthTest,true);
   assert.equal(material.depthWrite,false);
 });
+
+test('authored Aurora snow fades towards circular speck edges in the same cached weather draw', () => {
+  const weather=createWeatherPoints(), {geometry,points}=weather, material=points.material;
+  const shader={uniforms:{},vertexShader:'#include <common>\n#include <logdepthbuf_vertex>',
+    fragmentShader:'#include <common>\n#include <map_particle_fragment>'};
+  material.onBeforeCompile(shader,undefined);
+  const snow=shader.uniforms.atlasAuroraSnow;
+  const rain=shader.uniforms.atlasStormRain;
+  assert.equal(snow?.value,0,'legacy modes begin with square points');
+  const key=material.customProgramCacheKey(), updates=geometry.attributes.position;
+  weather.animate(31,60,false,2.7);
+  const before=updates.version, xyz=updates.array.slice();
+  weather.animate(31,60,false,2.7,false,true);
+  assert.equal(snow.value,1);
+  assert.equal(rain.value,0);
+  assert.match(shader.fragmentShader,/1\.0\s*-\s*smoothstep\([^)]*snowRadius/);
+  assert.equal(updates.version,before,'a shape change alone never uploads particle positions');
+  assert.deepEqual(updates.array,xyz);
+  weather.animate(31,60,false,2.7);
+  assert.equal(snow.value,0,'Low and other snow modes restore the legacy sprite');
+  weather.animate(31,60,true,0,true,true);
+  assert.equal(snow.value,0,'a rain style cannot accidentally use the snow mask');
+  assert.equal(rain.value,1);
+  assert.equal(points.geometry,geometry);
+  assert.equal(points.material,material);
+  assert.equal(material.customProgramCacheKey(),key);
+});
