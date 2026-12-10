@@ -699,16 +699,16 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         finish.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...frame.right), new THREE.Vector3(...frame.up), new THREE.Vector3(...frame.forward).negate()));
       } else { finish.position.fromArray(classicPosition(race.length, 0, 0, distance)); finish.rotation.set(0, curvedClassic ? -roadHeading(race.length) : 0, 0); }
       finish.visible = graphFinish ? graphFinish.separation < 1400 : trackId === CIRCUIT_ID || (!race.endless && race.length - distance < 1400);
-      const effectsVisual = garageHomePreview && !aero.group.visible ? garageHiddenVisual : visual, framedEffect = framedRoad(trackId, endlessActive) || trackId === 'spiral';
+      const effectsVisual = garageHomePreview && !aero.group.visible ? garageHiddenVisual : visual, framedEffect = framedRoad(trackId, endlessActive) || trackId === 'spiral', cinematicRoad = !!opening?.road;
       if (curvedClassic) { Object.assign(classicEffects, effectsVisual); classicEffects.classicRoute = classicRoute; classicEffects.roadDistance = distance; }
       else if (framedEffect) { Object.assign(framedEffects, effectsVisual); framedEffects.worldFrame = race.course ? graphFrame : effectFrame; }
-      if (effects.update(race, motionDt, center, preview, reducedMotion, flightVehicles, curvedClassic ? classicEffects : framedEffect ? framedEffects : effectsVisual, origin, !!heroPose)) warmupPending = true; // loaded pickup models compile before GO
+      if (effects.update(race, motionDt, center, preview, reducedMotion, flightVehicles, curvedClassic ? classicEffects : framedEffect ? framedEffects : effectsVisual, origin, !!heroPose, cinematicRoad)) warmupPending = true; // loaded pickup models compile before GO
       Object.assign(sprintInput, {
-        phase: race.phase, nitro: car.nitroTime > 0, chain: car.nitroTime > 0 ? car.nitroBurst : 0, boost: !!(car.boosting || car.miniBoost > 0),
+        phase: cinematicRoad && !visual.comfortable && !reducedMotion ? 'racing' : race.phase, nitro: car.nitroTime > 0, chain: car.nitroTime > 0 ? car.nitroBurst : 0, boost: !!(car.boosting || car.miniBoost > 0),
         speed: visualCar.speed, dt: motionDt, enabled: visual.enabled, quality: visual.quality, reducedMotion, ultra: visual.ultra,
       });
       const portrait = camera.aspect < 0.8, first = cameraMode === 1 && (!recovery || reducedMotion), view = raceCameraView(first ? 1 : 0, portrait), sprintFrame = sprintVisual.update(sprintInput), chaseFov = reducedMotion ? 64 : rigFov(view, visualCar.speed) + sprintFovOffset(sprintFrame, visual); // chaseFov drives the dolly: no impact pinch
-      const feedback = aero.update(race, race.phase === 'paused' ? 0 : dt, origin ?? aeroOrigin.set(center, 0, -distance), garageHomePreview ? garageHomeVisual : visual, reducedMotion, sprintFrame, garageHomePreview);
+      const feedback = aero.update(race, race.phase === 'paused' ? 0 : dt, origin ?? aeroOrigin.set(center, 0, -distance), garageHomePreview ? garageHomeVisual : visual, reducedMotion, sprintFrame, garageHomePreview, false, cinematicRoad);
       const sprintActive = race.phase === 'racing' && !reducedMotion && visual.enabled;
       if (photoView && race.phase === 'paused') {
         desiredCamera.set(player.position.x + Math.sin(photoView.angle) * 14,
@@ -805,7 +805,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       configureBloom(bloom, visual.quality, bloomStrength, lighting ? UPCOMING_BLOOM_THRESHOLD : coastLook.bloomThreshold(1.1));
       if (warmupPending && !opening) { warmupPending = false; warmupShaders(renderer, scene, camera, composer.readBuffer); }
       const showroomFrame = homeShowroom.begin(showroom && !opening, snapshot);
-      try { if (!drawFrame(race, dt, snapshot, garageHomePreview ? null : race.trackId, opening ?? undefined, cameraMode || photoView ? null : presentation.finishCameraMs)) return false; }
+      try { if (!drawFrame(race, dt, snapshot, garageHomePreview ? null : race.trackId, opening ?? undefined, cameraMode || photoView ? null : presentation.finishCameraMs, cameraMode || photoView ? null : presentation.preRaceCameraMs)) return false; }
       finally { if (showroomFrame) homeShowroom.end(); }
       if (photoCapture) {
         const request = photoCapture;

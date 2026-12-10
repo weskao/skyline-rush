@@ -66,3 +66,49 @@ body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #skip-finish
   inset-block-end: calc(var(--fold-scene-bottom) + max(16px, var(--fold-gap-bottom)));
   inset-inline-end: calc(var(--fold-scene-right) + max(16px, var(--fold-gap-right)));
 }
+
+/* The whole scene is a skip target. Keep the prompt near the active fold pane. */
+#skip-race-prelude {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  color: #f5faff;
+  background: linear-gradient(0deg, #060d1699, transparent 37%);
+  cursor: pointer;
+}
+#skip-race-prelude[hidden] { display: none; }
+#skip-race-prelude:focus { outline: none; }
+.race-prelude-hint {
+  position: absolute;
+  inset-inline-end: max(16px, env(safe-area-inset-right));
+  inset-block-end: max(18px, env(safe-area-inset-bottom));
+  display: grid;
+  gap: 3px;
+  min-block-size: 44px;
+  max-inline-size: min(85vw, 360px);
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: #0b1724e8;
+  border: 1px solid #8cb1c899;
+  text-align: start;
+  font: 700 14px/1.25 system-ui, sans-serif;
+}
+.race-prelude-hint > small { color: #d6e6f0; font-size: .86em; font-weight: 500; }
+#skip-race-prelude:focus-visible .race-prelude-hint { outline: 2px solid #ffc29d; outline-offset: 2px; }
+.race-prelude-touch { display: none; }
+@media (pointer: coarse), (hover: none) {
+  .race-prelude-touch { display: inline; }
+  .race-prelude-pointer { display: none; }
+}
+body[data-race-prelude] :is(#countdown, #race-status) { visibility: hidden; }
+body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) .race-prelude-hint {
+  inset-block-end: calc(var(--fold-scene-bottom) + max(18px, var(--fold-gap-bottom)));
+  inset-inline-end: calc(var(--fold-scene-right) + max(16px, var(--fold-gap-right)));
+  max-inline-size: min(360px, calc(var(--fold-scene-width) - 32px));
+}
+.race-prelude-setting { cursor: pointer; }
+.race-prelude-setting > input { flex: none; inline-size: 20px; block-size: 20px; accent-color: #ff9e5f; }

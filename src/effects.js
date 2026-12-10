@@ -126,13 +126,13 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
     setDriftTrail(id) { skids?.setSkin(id); },
     setNitroTrail(ids) { nitroSparks.setSkin(ids); },
     // `origin`: the scene's floating origin (scene + origin = absolute; world.js), defaulting to the flat road's.
-    update(race, dt, center, preview, reducedMotion, vehicles, options = {}, origin = null, clearCarBay = false) {
+    update(race, dt, center, preview, reducedMotion, vehicles, options = {}, origin = null, clearCarBay = false, cinematicRoad = false) {
       dt = Math.max(0, dt);
       flowTime += dt;
       // Loaded pickup models replace the stand-ins only between races: their shaders compile before GO, never mid-race.
       const rewarm = pickupMarkers.frame(flowTime, reducedMotion, race.phase !== 'racing', camera, renderer?.getSize?.(pickupViewport)?.y ?? 0, scene.fog?.color);
       const car = race.player;
-      const distance = options.roadDistance ?? (preview ? 340 : car.distance);
+      const distance = options.roadDistance ?? (preview && !cinematicRoad ? 340 : car.distance);
       classicRoute = options.classicRoute;
       const originZ = classicRoute ? -classicRoute.point(distance)[1] : distance;
       const enabled = options.enabled !== false;
@@ -149,7 +149,7 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
         for (const item of items) {
           // The close Home introduction hides pickup markers only in this
           // preview draw. Assets and live race state remain unchanged.
-          if (source === 0 && preview && clearCarBay) break;
+          if (cinematicRoad || source === 0 && preview && clearCarBay) break;
           const collected = source === 0 ? item.taken : item.hit;
           const ringType = bonusStyles[item.type] ?? item.type;
           // A respawned item receives another effect; the take's deadline identifies its generation.
@@ -202,7 +202,7 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
       collectVfx.update(dt, pickupFrame);
       beamMaterial.opacity = reducedMotion ? 0.3 : 0.3 + Math.sin(flowTime * 4) * 0.1;
       previousRace = race;
-      if (active && !reducedMotion && car.drift && car.altitude < 0.2) {
+      if ((active || cinematicRoad && enabled && dt > 0 && !options.comfortable) && !reducedMotion && car.drift && car.altitude < 0.2) {
         driftEmission = Math.min(8, driftEmission + dt * (lowQuality ? 16 : 60));
         while (driftEmission >= 1) {
           const side = Math.floor(driftEmission) % 2 ? -1 : 1;
@@ -244,7 +244,7 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
         if (lastLanding?.chain && active) burst(lastLanding, reducedMotion ? 6 : lowQuality ? 12 : 40, blue, car.speed);
       }
       // NITRO sparks leave the player's rear ports through this pool (nitro-sparks.ts): none in calm modes or with VFX off.
-      if (active) nitroSparks.update(vehicles?.[0], car, headingAt(car.distance), center, originZ, dt, options.quality ?? 'high', reducedMotion);
+      if (active || cinematicRoad && enabled && !options.comfortable) nitroSparks.update(vehicles?.[0], car, headingAt(car.distance), center, originZ, dt, options.quality ?? 'high', reducedMotion);
       for (let source = 0; source <= race.rivals.length; source++) {
         const driver = source === 0 ? car : race.rivals[source - 1];
         const pose = vehicles?.[source];

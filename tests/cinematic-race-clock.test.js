@@ -36,9 +36,10 @@ test('the live draw owns the normal rig again before the first racing frame', as
   const draw = createWorldCinematicFrames({ canvas: {}, camera, player, allowRaceMotion: () => motion });
   const frame = Object.freeze({ phase: 'countdown', countdown: 1.7, mode: 'classic' });
   const eye = () => camera.position.clone();
-  assert.ok(draw(frame, eye).distanceTo(before) > .2);
+  assert.ok(draw(frame, eye, undefined, null, 1300).distanceTo(before) > .2);
   assert.ok(camera.position.equals(before));
   assert.ok(camera.quaternion.equals(quaternion));
+  assert.ok(draw(frame, eye).equals(before), 'after the prelude the countdown uses the normal rig');
   assert.ok(draw({ ...frame, phase: 'racing', countdown: 0 }, eye).equals(before));
   motion = false;
   assert.ok(draw(frame, eye).equals(before));

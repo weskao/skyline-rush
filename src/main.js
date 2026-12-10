@@ -26,13 +26,13 @@ import { setupKeyMapUI, keyLabel } from './keymap-ui.ts';
 import { setupTouchControlsUI } from './touch-controls-ui.ts';
 import { starTotal } from './history.ts';
 import { recordGhost, ghostAt } from './ghost.ts';
-import { bindFinishCinematicUI, createPresentation } from './presentation.ts';
+import { bindFinishCinematicUI, bindRacePreludeUI, createPresentation } from './presentation.ts';
 import { updateRaceHalfwayView } from './race-halfway-view.ts';
 import { equippedCar, loadCarPaint, saveCarPaint } from './car-catalog.ts';
 import { createPerfOverlay } from './perf-overlay.ts';
 import { setupFpsUI } from './fps-ui.ts';
 import { createRenderDemand, setupRenderLifecycle, onFinalPageHide } from './render-lifecycle.ts';
-import { advanceCountdown, countdownSceneOffset, drainSteps, presentedSceneTime, skipsCountdown, SIM_STEP } from './frame-pacing.ts';
+import { advanceCountdown, countdownFrameSeconds, countdownSceneOffset, drainSteps, presentedSceneTime, skipsCountdown, SIM_STEP } from './frame-pacing.ts';
 import { captureRaceMotion } from './vehicle-render-motion.js';
 import { createStuntRun, stuntHeatContinues, stuntHeatLimit } from './stunt-attack.ts';
 import { trackPressedButtons } from './pressed-buttons.ts';
@@ -102,7 +102,7 @@ let daily = null; // the challenge being raced; its modifier lives on race.modif
 let sprintSeries = null; // Aggregated Custom heats; never career progress or genuine circuit laps.
 let cup = null; // Three unlocked point-to-point heats, with rival points carried between heats.
 let stunt = null; // Timed score run composed of explicit point-to-point heats, never fake laps.
-const presentation = createPresentation(updateRaceHalfwayView, bindFinishCinematicUI($('#skip-finish-cinematic'), () => !tutorial && vfx.settings().quality !== 'low', () => presentation.skipFinish()));
+const presentation = createPresentation(updateRaceHalfwayView, { ...bindFinishCinematicUI($('#skip-finish-cinematic'), () => !tutorial && vfx.settings().quality !== 'low', () => presentation.skipFinish()), ...bindRacePreludeUI($('#skip-race-prelude'), $('#always-skip-race-prelude'), () => !tutorial, () => { controls.clear(); presentation.skipPrelude(); }) });
 let presentationState = presentation.update(race, 0);
 let resultCounts = [], lastResult;
 try { ({ audio, volume } = readAudio(localStorage)); } catch { /* Audio defaults to on when storage is blocked. */ }
@@ -517,10 +517,10 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
     const dt = Math.max(0, Math.min(rawDelta, 0.05));
     if (motionRace !== race) { motionRace = race; accumulator = 0; captureRaceMotion(race, previousMotion); }
     world.deepPerf?.start(now, rawDelta, race.phase, race.phase === 'ready' ? raceSelect.currentTrackId() : race.trackId);
-    const countingDown = race.phase === 'countdown';
+    const countingDown = race.phase === 'countdown', holdPrelude = presentation.beforeCountdown(race, rawDelta, calmMotion() || document.hidden || contextLost, countingDown && world.raceFramePending(race));
     const due = drainSteps(accumulator, countingDown || (race.phase === 'racing' && world.raceFramePending(race)) ? 0 : dt); accumulator = due.accumulator;
     // Count elapsed seconds after the track scene has attached and warmed on a rendered frame.
-    if (countingDown && previousPhase === 'countdown' && !document.hidden && !world.raceFramePending(race)) advanceCountdown(race, Math.max(0, rawDelta));
+    if (countingDown && !holdPrelude && previousPhase === 'countdown' && !document.hidden && !world.raceFramePending(race)) advanceCountdown(race, countdownFrameSeconds(rawDelta));
     const input = controls.read(due.steps > 0 && race.phase === 'racing');
     prepareTutorialInput(input, autoAssist.isOn());
     if (!tutorial && traceRace !== race) { traceRace = race; trace = []; }
@@ -560,7 +560,7 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
       }
       if (drawn) world.deepPerf?.submission(performance.now() - renderStarted); // diagnostic only: CPU submission is not load
     }
-    sound.update(race, presentationState.halfwayStarted, countingDown && world.raceFramePending(race));
+    sound.update(race, presentationState.halfwayStarted, countingDown && (holdPrelude || world.raceFramePending(race)));
     hudElapsed += dt; if (hudElapsed >= 0.075 || previousPhase !== race.phase) {
       updateUI(now / 1000, input); if (tutorial) renderTutorial();
       hudElapsed = 0;

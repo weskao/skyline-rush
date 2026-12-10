@@ -1,6 +1,9 @@
 import { createRaceHalfway, type HalfwayCue, type HalfwayRace } from './race-halfway.ts';
 import { finishCoastLimit, type FinishCoastRace } from './finish-coast.ts';
 import { POST_RACE } from './cinematic-shots.ts';
+import { createRacePrelude } from './race-prelude.ts';
+import type { CinematicRaceClock } from './cinematic-race-clock.ts';
+export { bindRacePreludeUI } from './race-prelude-ui.ts';
 export { bindFinishCinematicUI } from './finish-cinematic-ui.ts';
 
 // Presentation time is independent of the fixed-step race clock and saved result.
@@ -10,6 +13,7 @@ interface PresentationState {
   finishDistance: number;
   finishProgress: number;
   finishCameraMs: number | null;
+  preRaceCameraMs: number | null;
   count: number;
   goPush: number;
   halfway: HalfwayCue | null;
@@ -17,17 +21,25 @@ interface PresentationState {
 }
 interface FinishCameraOptions {
   finishCamera?: () => boolean;
+  racePrelude?: () => boolean;
+  showPreludeSkip?: (visible: boolean) => void;
   showFinishSkip?: (visible: boolean) => void;
 }
 const FINISH_CAMERA_SECONDS = POST_RACE.reduce((ms, shot) => ms + shot.ms, 0) / 1000;
 export function createPresentation(onHalfway?: (cue: HalfwayCue | null, leaving: boolean) => void, cinematic: FinishCameraOptions = {}) {
-  const halfway = createRaceHalfway();
+  const halfway = createRaceHalfway(), prelude = createRacePrelude();
   let previousRace: PresentedRace | undefined;
   let previousPhase: string | null | undefined;
   let finish = 0, finishTravel = 0, finishClearance = 0, finishMode: 'legacy' | 'cinematic' | 'skipped' = 'legacy';
   let go = 1;
-  const state: PresentationState = { results: false, finishDistance: 0, finishProgress: 0, finishCameraMs: null, count: 0, goPush: 0, halfway: null, halfwayStarted: false };
+  const state: PresentationState = { results: false, finishDistance: 0, finishProgress: 0, finishCameraMs: null, preRaceCameraMs: null, count: 0, goPush: 0, halfway: null, halfwayStarted: false };
   return {
+    beforeCountdown(race: CinematicRaceClock, elapsed: number, calm: boolean, waiting: boolean) {
+      state.preRaceCameraMs = prelude.frame(race, elapsed, !calm && !!cinematic.racePrelude?.(), waiting);
+      cinematic.showPreludeSkip?.(state.preRaceCameraMs !== null);
+      return prelude.hold;
+    },
+    skipPrelude() { prelude.skip(); },
     skipFinish() { if (finishMode === 'cinematic') finishMode = 'skipped'; },
     update(race: PresentedRace, dt: number, calm = false, elapsedFrameTime = dt): PresentationState {
       if (race !== previousRace) { previousRace = race; previousPhase = null; finish = 0; finishMode = 'legacy'; go = 1; }

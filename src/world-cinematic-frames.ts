@@ -5,7 +5,7 @@ import { createIgnitionPractical } from './cinematic-lighting.ts';
 import { openingLocation } from './cinematic-locations.ts';
 import { createOpeningClock } from './cinematic-opening-clock.ts';
 import { createNavigationMotion, drawNavigationMove } from './cinematic-navigation.ts';
-import { preRaceCinematicTime, type CinematicRaceClock } from './cinematic-race-clock.ts';
+import type { CinematicRaceClock } from './cinematic-race-clock.ts';
 
 export interface OpeningDrawFrame { now: number; actor?: Object3D; venue: string }
 
@@ -41,7 +41,7 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
     facing.set(0, 0, -1).applyQuaternion(rotation);
     return director.draw(time, camera, position, facing, submit);
   }
-  function draw<T>(race: CinematicRaceClock, submit: () => T, frame?: OpeningDrawFrame, finishMs?: number | null): T {
+  function draw<T>(race: CinematicRaceClock, submit: () => T, frame?: OpeningDrawFrame, finishMs?: number | null, preRaceMs?: number | null): T {
     if (opening.active) {
       if (race.phase === 'ready') {
         const actor = frame?.actor ?? player;
@@ -73,7 +73,7 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
       return render(finish, finishMs, submit);
     }
     if (finish.active) finish.stop('cancel');
-    const time = preRaceCinematicTime(race, race.phase === 'countdown' && allowRaceMotion());
+    const time = race.phase === 'countdown' && typeof preRaceMs === 'number' ? preRaceMs : null;
     if (time === null) {
       if (grid.active) grid.stop('cancel');
       return menu ? drawNavigationMove(camera, menu, submit) : submit();
