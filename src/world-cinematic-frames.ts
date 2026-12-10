@@ -58,10 +58,11 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
     practicals.get(player)?.clear();
     const menuReady = race.phase === 'ready', phaseChanged = race.phase !== lastPhase;
     lastPhase = race.phase;
-    const garage = menuReady && Boolean(canvas.closest?.('#garage-screen'));
+    const garage = menuReady ? canvas.closest?.<HTMLElement>('#garage-screen') : undefined;
     const menu = menuReady || phaseChanged ? navigation.sample({
-      phase: race.phase, garage, trackId: race.trackId,
-      vehicle: garage ? canvas.dataset?.garageModelInstances : undefined,
+      phase: race.phase, garage: Boolean(garage), trackId: race.trackId,
+      vehicle: garage?.dataset.cinematicVehicle, garagePage: garage?.dataset.page,
+      garageSection: garage?.dataset.cinematicSection,
     }, performance.now(), menuReady && allowRaceMotion()) : null;
     if (canvas.dataset && canvas.dataset.cinematicNavigation !== menu?.name) {
       if (menu) canvas.dataset.cinematicNavigation = menu.name;
@@ -81,6 +82,10 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
     return render(grid, time, submit);
   }
   return Object.assign(draw, {
+    needsFrame(race: CinematicRaceClock, finishMs?: number | null) {
+      return opening.active || finish.active || grid.active || race.phase !== lastPhase ||
+        race.phase === 'ready' || race.phase === 'countdown' || (race.phase === 'finished' && typeof finishMs === 'number');
+    },
     openingAt(now: number) {
       if (!opening.active) return null;
       const paced = clock.at(now), time = opening.elapsedAt(paced);

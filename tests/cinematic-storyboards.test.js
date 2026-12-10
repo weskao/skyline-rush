@@ -55,6 +55,6 @@ test('the two combined sheets are complete PNG images', () => {
 });
 
 test('all storyboard assets are embedded in the shot notes', () => {
-  const readme = readFileSync(new URL('README.md', root), 'utf8');
+  const readme = readFileSync(new URL('../docs/cinematics/storyboards/README.md', import.meta.url), 'utf8');
   for (const file of [...frames, ...sheets]) assert.ok(readme.includes(`](./${file})`) && readme.split('\n').some(line => line.includes('![') && line.includes(`](./${file})`)), file);
 });

@@ -43,3 +43,20 @@ test('the live draw owns the normal rig again before the first racing frame', as
   motion = false;
   assert.ok(draw(frame, eye).equals(before));
 });
+
+test('ordinary green-flag frames skip the cinematic wrapper without skipping phase handoffs', async () => {
+  const { PerspectiveCamera, Object3D } = await import('three');
+  const { createWorldCinematicFrames } = await import('../src/world-cinematic-frames.ts');
+  const moving = { phase: 'racing', trackId: 'coast' };
+  const done = { phase: 'finished', trackId: 'coast' };
+  const runtime = createWorldCinematicFrames({ canvas: {}, camera: new PerspectiveCamera(), player: new Object3D(), allowRaceMotion: () => true });
+  assert.equal(runtime.needsFrame(moving), true); // record the phase change
+  runtime(moving, () => {});
+  assert.equal(runtime.needsFrame(moving), false); // no draw closure in the settled path
+  assert.equal(runtime.needsFrame(done, 0), true);
+  runtime(done, () => {}, undefined, 0);
+  assert.equal(runtime.needsFrame(done, null), true); // release the temporary finish camera
+  runtime(done, () => {});
+  assert.equal(runtime.needsFrame(done, null), false);
+  assert.equal(runtime.needsFrame({ phase: 'ready', trackId: 'coast' }), true);
+});

@@ -133,7 +133,7 @@ const isPreviewingPaint = (id: string): boolean =>
 </script>
 
 <template>
-  <dialog id="garage-screen" @close="resetGarage" class="history-screen garage-screen" :data-page="garageStudioView.page" aria-labelledby="garage-title">
+  <dialog id="garage-screen" @close="resetGarage" class="history-screen garage-screen" :data-page="garageStudioView.page" :data-cinematic-section="section" :data-cinematic-vehicle="shownCar" aria-labelledby="garage-title">
     <header class="garage-heading">
       <h2 id="garage-title">{{ copy.title }}</h2>
       <!-- Inspect mode is a state of the one Garage, not a second page: both buttons sit in the same spot. -->

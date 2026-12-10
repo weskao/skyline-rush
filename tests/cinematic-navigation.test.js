@@ -39,3 +39,19 @@ test('a vehicle replacement moves only the current Garage rig and restores it af
   }), /draw interrupted/);
   assert.deepEqual(camera.position.toArray(), base.toArray());
 });
+
+test('inspection and customization select one temporary move, and ordinary catalog tabs do not pan', () => {
+  const motion = createNavigationMotion();
+  const garage = { phase: 'ready', garage: true, trackId: 'coast', vehicle: 'roadster', garagePage: 'home', garageSection: 'cars' };
+  assert.equal(motion.sample(garage, 0, true), null);
+  const studio = { ...garage, garagePage: 'studio' };
+  assert.equal(motion.sample(studio, 90, true)?.name, 'inspect');
+  const paint = { ...studio, garageSection: 'paints' };
+  assert.equal(motion.sample(paint, 170, true)?.name, 'paint');
+  const effects = { ...studio, garageSection: 'effects' };
+  assert.equal(motion.sample(effects, 270, true)?.name, 'effects');
+  const missions = { ...studio, garageSection: 'missions' };
+  assert.equal(motion.sample(missions, 410, true), null);
+  assert.equal(motion.sample(missions, 450, true), null);
+  assert.equal(motion.sample(garage, 540, true)?.name, 'garage-catalog');
+});

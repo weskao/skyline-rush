@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/test.js';
+import { ciTimeout } from './helpers/ci.js';
 
 test.use({ startupSeen: false, cinematicSeen: false });
 const enter = page => page.getByRole('button', { name: 'Enter game', exact: true });
@@ -7,7 +8,7 @@ const home = page => page.locator('#start-button');
 
 for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
   test(`opening can be skipped immediately and restores control at ${width}×${height}`, async ({ page }, info) => {
-    test.setTimeout(120_000);
+    test.setTimeout(ciTimeout(120_000));
     await page.setViewportSize({ width, height });
     await page.goto('/');
     await enter(page).click();
@@ -39,7 +40,7 @@ test('first launch with reduced motion goes directly to Home', async ({ page }) 
 });
 
 test('a returning visit enters Home directly and can replay opening from settings', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(ciTimeout(120_000));
   await page.addInitScript(() => localStorage.setItem('skyline-rush-opening-v1', '1'));
   await page.goto('/');
   await enter(page).click();
@@ -54,7 +55,7 @@ test('a returning visit enters Home directly and can replay opening from setting
 });
 
 test('renders Garage, Coast and Tokyo in order, then returns to the same Home', async ({ page }, info) => {
-  test.setTimeout(120_000);
+  test.setTimeout(ciTimeout(120_000));
   await page.goto('/');
   const canvas = page.locator('#world');
   await canvas.waitFor();
@@ -69,10 +70,34 @@ test('renders Garage, Coast and Tokyo in order, then returns to the same Home', 
   await enter(page).click();
   const modal = overlay(page);
   await expect(modal).toBeVisible();
-  await expect(canvas).toHaveAttribute('data-opening-venue', 'garage', { timeout: 9000 });
+  await expect(canvas).toHaveAttribute('data-opening-venue', 'garage', { timeout: ciTimeout(9000) });
   await page.screenshot({ path: info.outputPath('01-real-garage.png') });
-  await expect(modal).toBeHidden({ timeout: 32_000 });
+  await expect(modal).toBeHidden({ timeout: ciTimeout(32_000) });
   expect(await page.evaluate(() => window.openingVenues)).toEqual(['garage', 'coast', 'tokyo', 'coast']);
   await expect(canvas).not.toHaveAttribute('data-opening-venue', /./);
   await expect(home(page)).toBeFocused();
 });
+
+for (const [axis, viewport, panes, scene] of [
+  ['vertical', { width: 900, height: 700 }, [{ left: 0, top: 0, width: 438, height: 700 }, { left: 462, top: 0, width: 438, height: 700 }], 1],
+  ['horizontal', { width: 620, height: 840 }, [{ left: 0, top: 0, width: 620, height: 408 }, { left: 0, top: 432, width: 620, height: 408 }], 0],
+]) {
+  test(`the opening Skip stays in the ${axis} fold scene pane`, async ({ page }) => {
+    test.setTimeout(ciTimeout(115_000));
+    await page.setViewportSize(viewport);
+    await page.addInitScript(segments => { Object.defineProperty(window, 'viewport', { configurable: true, value: { segments } }); }, panes);
+    await page.goto('/');
+    await expect(page.locator('body')).toHaveAttribute('data-fold-axis', axis);
+    await enter(page).click();
+    const skip = overlay(page).getByRole('button', { name: 'Skip opening' });
+    await expect(skip).toBeFocused();
+    const box = await skip.boundingBox(), pane = panes[scene];
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x).toBeGreaterThanOrEqual(pane.left);
+    expect(box.x + box.width).toBeLessThanOrEqual(pane.left + pane.width);
+    expect(box.y).toBeGreaterThanOrEqual(pane.top);
+    expect(box.y + box.height).toBeLessThanOrEqual(pane.top + pane.height);
+    await skip.click();
+    await expect(home(page)).toBeFocused();
+  });
+}

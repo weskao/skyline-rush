@@ -61,3 +61,8 @@ body:not([data-phase="ready"]) #replay-cinematic-opening { display: none; }
   cursor: pointer;
 }
 #skip-finish-cinematic[hidden] { display: none; }
+
+body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #skip-finish-cinematic {
+  inset-block-end: calc(var(--fold-scene-bottom) + max(16px, var(--fold-gap-bottom)));
+  inset-inline-end: calc(var(--fold-scene-right) + max(16px, var(--fold-gap-right)));
+}

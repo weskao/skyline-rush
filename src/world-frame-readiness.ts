@@ -52,8 +52,10 @@ export function createWorldFrameDraw(
   const cinematic = cinematicCamera && createWorldCinematicFrames(cinematicCamera);
   function draw(race: DrawableRace, dt: number, snapshot = false, showcaseId: string | null = race.trackId, opening?: OpeningDrawFrame, finishMs?: number | null): boolean {
     renderer.info.reset(); // Exclude shader warmup draws and previous frames from the counters.
-    const submit = () => { if (deepPerf && !snapshot) deepPerf.draw(dt); else composer.render(dt); };
-    if (cinematic && (!snapshot || opening)) cinematic(race, submit, opening, finishMs); else submit();
+    if (cinematic && (!snapshot || opening) && cinematic.needsFrame(race, finishMs)) {
+      cinematic(race, () => { if (deepPerf && !snapshot) deepPerf.draw(dt); else composer.render(dt); }, opening, finishMs);
+    } else if (deepPerf && !snapshot) deepPerf.draw(dt);
+    else composer.render(dt);
     if (renderer.getContext().isContextLost()) return frames.wait(snapshot);
     if (opening && cinematicCamera) cinematicCamera.canvas.dataset.openingVenue = opening.venue;
     if (!snapshot) frames.presented(race, showcaseId);

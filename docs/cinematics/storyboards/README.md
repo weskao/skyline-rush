@@ -16,6 +16,19 @@ Fields of view are **vertical degrees**. "Live" means the current responsive cam
 The implementation column identifies the planned owning integration, not a claim that
 the sequence is already wired or visually accepted.
 
+## Live implementation review
+
+The current branch renders every opening beat with live scenes. Each beat
+still needs comparison with the authored framing and lighting below; a
+visible 3D shot is not by itself a visual acceptance. The review uses two
+different captures: uninterrupted playback for sequence and focus, and
+held live WebGL renders for shot composition, not timing or FPS.
+
+Garage Inspect, Paint, and Effects use short moves of the existing camera;
+scrolling ordinary catalog sections doesn't move it. These transitions
+respect the same motion preferences as other menu changes. Folded opening
+and finish actions follow the active scene pane, not the opposite pane.
+
 ## Opening: 18 seconds
 
 ![Opening keyframes 01–12](./opening-storyboard.png)

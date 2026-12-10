@@ -1,4 +1,5 @@
-import { test, expect } from './helpers/test.js';
+import { test, expect, gotoHome } from './helpers/test.js';
+import { ciTimeout } from './helpers/ci.js';
 
 test.use({ lowGraphics: false, viewport: { width: 1180, height: 780 } });
 test.beforeEach(async ({ page }) => {
@@ -6,12 +7,12 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the actual Garage and return camera keep the existing car canvas and restore Home focus', async ({ page }) => {
-  test.setTimeout(120_000);
-  await page.goto('/');
+  test.setTimeout(ciTimeout(120_000));
+  await gotoHome(page);
   const opener = page.locator('#garage-button');
   const garage = page.locator('#garage-screen');
+  await expect(page.locator("#world")).not.toHaveAttribute("data-frame-loading", /.*/, { timeout: ciTimeout(45_000) });
   await expect(opener).toBeEnabled();
-  await expect(page.locator("#world")).not.toHaveAttribute("data-frame-loading", /.*/, { timeout: 45_000 });
   await page.locator('#world').evaluate(el => {
     window.navCamera = { canvas: el, visits: [] };
     const observer = new MutationObserver(() => {
@@ -21,11 +22,11 @@ test('the actual Garage and return camera keep the existing car canvas and resto
   });
   await opener.click();
   await expect(garage).toBeVisible();
-  await expect.poll(() => page.evaluate(() => window.navCamera.visits.includes('garage')), { timeout: 25_000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.navCamera.visits.includes('garage')), { timeout: ciTimeout(25_000) }).toBe(true);
   await page.locator('#garage-close').click();
   await expect(garage).toBeHidden();
   await expect(opener).toBeFocused();
-  await expect.poll(() => page.evaluate(() => window.navCamera.visits.includes('home')), { timeout: 25_000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.navCamera.visits.includes('home')), { timeout: ciTimeout(25_000) }).toBe(true);
   expect(await page.evaluate(() => window.navCamera.canvas === document.querySelector('#world'))).toBe(true);
 });
 
@@ -34,9 +35,9 @@ for (const [surface, width, height, launcher, panelId, closer, translate] of [
   ['Mode', 390, 844, '#lobby-modes-toggle', '#lobby-mode-options', '#mode-gallery-back', '0 8px'],
 ]) {
   test(`${surface} returns to the original control with its directional cut`, async ({ page }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(ciTimeout(90_000));
     await page.setViewportSize({ width, height });
-    await page.goto('/');
+    await gotoHome(page);
     const opener = page.locator(launcher), panel = page.locator(panelId);
     await opener.click();
     await expect(panel).toBeVisible();
@@ -54,3 +55,36 @@ for (const [surface, width, height, launcher, panelId, closer, translate] of [
     expect(await page.evaluate(() => window.menuReturnEnd)).toBe(translate);
   });
 }
+
+test('Garage Inspect, Paint and Effects moves keep the live canvas and controls', async ({ page }) => {
+  test.setTimeout(ciTimeout(120_000));
+  await gotoHome(page);
+  const canvas = page.locator('#world');
+  await expect(canvas).not.toHaveAttribute('data-frame-loading', /.*/, { timeout: ciTimeout(45_000) });
+  await page.locator('#garage-button').click();
+  const garage = page.locator('#garage-screen');
+  await expect(garage).toBeVisible();
+  await canvas.evaluate(el => {
+    window.customizationCuts = { canvas: el, names: [] };
+    new MutationObserver(() => {
+      const cut = el.dataset.cinematicNavigation;
+      if (cut && cut !== window.customizationCuts.names.at(-1)) window.customizationCuts.names.push(cut);
+    }).observe(el, { attributes: true, attributeFilter: ['data-cinematic-navigation'] });
+  });
+  await garage.locator('#garage-studio-open').click();
+  await expect(garage).toHaveAttribute('data-page', 'studio');
+  const cuts = () => page.evaluate(() => window.customizationCuts.names);
+  await expect.poll(cuts, { timeout: ciTimeout(25_000) }).toContain('inspect');
+  const paint = garage.locator('[data-garage-section=paints]');
+  await paint.click();
+  await expect(paint).toHaveAttribute('aria-pressed', 'true');
+  await expect(garage.locator('.paint-options')).toBeVisible();
+  await expect.poll(cuts, { timeout: ciTimeout(25_000) }).toContain('paint');
+  const effects = garage.locator('[data-garage-section=effects]');
+  await effects.click();
+  await expect(effects).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(cuts, { timeout: ciTimeout(25_000) }).toContain('effects');
+  expect(await page.evaluate(() => window.customizationCuts.canvas === document.querySelector('#world'))).toBe(true);
+  await garage.locator('#garage-studio-back').click();
+  await expect(garage.locator('#garage-studio-open')).toBeFocused();
+});
