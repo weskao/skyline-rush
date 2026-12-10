@@ -1,3 +1,4 @@
+import { appendTaipeiGateHatch } from './taipei-gate-hatch.ts';
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
 import { RACE_TRACKS } from './game.js';
 import { trackFrame } from './track-paths.ts';
@@ -51,6 +52,7 @@ export const WORLD_TOUR_DETAIL_MARK_SLOTS=Math.max(TAIPEI_APPROACH_STUD_SLOTS,
  * slots instead of adding another draw, item, trigger or obstacle. */
 export function appendWorldTourDetailMarks(mesh,instance,id,from,to,origin,quality,endless){
   appendTaipeiApproachStuds(mesh,instance,id,from,to,origin,quality,endless);
+  appendTaipeiGateHatch(mesh,instance,id,from,to,origin,quality,endless);
   if(id!=='cosmic'||quality==='low'||endless)return;
   const option=RACE_TRACKS.cosmic.sections.find(section=>section.type==='shortcut');
   if(!option||option.x===undefined)return;

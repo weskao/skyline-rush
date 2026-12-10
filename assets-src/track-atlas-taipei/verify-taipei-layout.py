@@ -1,6 +1,6 @@
 """Verify the native station locations and continuous riverside structures."""
 from pathlib import Path
-from mathutils import kdtree
+from mathutils import kdtree, Matrix
 from runpy import run_path
 
 import bpy
@@ -11,7 +11,7 @@ scene = bpy.context.scene
 road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 580 and len({obj.data for obj in parts}) == 137
+assert len(parts) == 607 and len({obj.data for obj in parts}) == 138
 rows = road.data.attributes["RaceStationM"].data
 for label, station, scale, side in [("office", 1600, 1.7, -128), ("gate", 2070, 1.12, 71), ("temple", 5150, 1.25, -75)]:
     members = [obj for obj in parts if obj.get("source_file") == f"taipei-runtime-{label}.blend"]
@@ -74,5 +74,27 @@ for obj in barriers:
         p.z=0
         assert tree.find(p)[2]>13.4
     assert all(tuple(f.vertices)==tuple(record["i"][3*i:3*i+3]) for i,f in enumerate(obj.data.polygons))
+hatch = [obj for obj in parts if obj.get("source_file") == "taipei-runtime-gate-hatch.blend"]
+assert len(hatch)==27 and len({obj.data for obj in hatch})==1
+assert {obj["race_station_m"] for obj in hatch}==set(range(1856,2070,8))
+data=run_path(str(here/"build-runtime-approach-studs.py"))["source"](True)
+matrices={row["station"]: row["transform"] for row in data["matrices"]}
+basis=Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
+inverse=basis.inverted()
+for obj in hatch:
+    station = obj["race_station_m"]
+    hi = next(i for i in range(2,len(rows),2) if rows[i].value>=station)
+    lo = hi-2
+    u = (station-rows[lo].value)/(rows[hi].value-rows[lo].value)
+    a,b=road.data.vertices[lo:lo+2]
+    c,d=road.data.vertices[hi:hi+2]
+    left=(road.matrix_world @ a.co).lerp(road.matrix_world @ c.co,u)
+    right=(road.matrix_world @ b.co).lerp(road.matrix_world @ d.co,u)
+    offset=(obj.matrix_world.translation-(left+right)*.5).dot((right-left).normalized())
+    assert -11.2<offset<-9.9, (station,offset)
+    model=matrices[station]
+    expected=basis @ Matrix([model[i::4] for i in range(4)]) @ inverse
+    assert max(abs(a-b) for row,ref in zip(obj.matrix_world,expected) for a,b in zip(row,ref)) < .001
+    assert obj["lateral_m"]==-10.5
 assert not bpy.data.libraries
-print("580 Taipei scenery placements, 137 editable meshes, three positioned landmarks verified")
+print("607 Taipei scenery placements, 138 editable meshes, three positioned landmarks verified")
