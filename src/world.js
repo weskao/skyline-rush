@@ -562,7 +562,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const snowWind = !raining && !endlessActive ? trackId === 'aurora' ? 2.7 : trackId === FROSTBITE_ID ? 3.6 : 0 : 0;
       if (weather.visible) animateWeather(time, flakes, raining, snowWind, trackId === 'stormline-megacity' && visual.quality !== 'low');
       if (trackId === CIRCUIT_ID) circuitScene.update(distance); else circuitScene.hide(); if (graphCentre) courseScene.update(race, visual.quality, time, reducedMotion); else courseScene.hide(); measuredScenes.update(endlessActive ? '' : trackId, distance, time, reducedMotion, visual.enabled ? visual.quality : 'low');
-      const showClassicLamps = classicBridgeTowersVisible(trackId,curvedClassic,endlessActive,visualPreset);
+      const showClassicTowers = classicBridgeTowersVisible(trackId,curvedClassic,endlessActive,visualPreset), showClassicLamps = trackId !== 'canyon' || showClassicTowers;
       const framedClassic = trackId === 'spiral' || framedRoad(trackId, endlessActive);
       if (framedClassic) {
         if (trackId === CIRCUIT_ID || MEASURED_COURSE_IDS.has(trackId) || isCourseRuntime(trackId) || graphCentre) { skyScene.hide(); worldTourScene.hide(); }
@@ -603,7 +603,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       });
       classicCliffs.update(cliffs,trackId,classicRoute,distance,touch?'low':visual.quality,
         curvedClassic&&!endlessActive,classicPosition,atlasScene.classicBackdropOffset);
-      updateBridgeTowers(towers,!framedClassic && showClassicLamps,distance,classicPosition,roadHeading);
+      updateBridgeTowers(towers,!framedClassic && showClassicTowers,distance,classicPosition,roadHeading);
       updateClassicRoadFurniture(pillars, poles, lamps, trackId, race.sections, distance, classicPosition, curvedClassic ? roadHeading : undefined, put, showClassicLamps);
       if (city.visible) updateSkyline(city, buildings, windows, buildingData, put, distance, center, race.endless ? race.seed : undefined, authoredClassic);
 

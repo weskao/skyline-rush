@@ -30,9 +30,9 @@ export function createBridgeTowers(scene: THREE.Scene): THREE.Group[] {
   });
 }
 
-/** The reference Canyon bridge is a broken concrete deck, not a suspension bridge. */
+/** The authored Canyon and Aurora landscapes do not use the generic suspension model. */
 export function classicBridgeTowersVisible(trackId:string, curved:boolean, endless:boolean, preset:string):boolean {
-  return !(trackId==='canyon' && curved && !endless && preset==='track');
+  return !((trackId==='canyon'||trackId==='aurora') && curved && !endless && preset==='track');
 }
 
 export function updateBridgeTowers(towers:readonly THREE.Group[], visible:boolean, distance:number,

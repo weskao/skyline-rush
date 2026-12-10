@@ -98,6 +98,14 @@ test('the Canyon daylight reference drops the legacy suspension groups while oth
   }
   assert.deepEqual(coordinates,[600,1700,2800,600,1700,2800,600,1700,2800]);
   const world=readFileSync(new URL('../src/world.js',import.meta.url),'utf8');
-  assert.match(world,/showClassicLamps = classicBridgeTowersVisible\(/);
-  assert.match(world,/updateBridgeTowers\(towers,!framedClassic && showClassicLamps/);
+  assert.match(world,/showClassicTowers = classicBridgeTowersVisible\(/);
+  assert.match(world,/updateBridgeTowers\(towers,!framedClassic && showClassicTowers/);
+});
+
+test('Aurora’s authored ice route has no legacy cables in the reference look', async () => {
+  const { classicBridgeTowersVisible } = await import('../src/bridge-towers.ts');
+  assert.equal(classicBridgeTowersVisible('aurora',true,false,'track'),false);
+  assert.equal(classicBridgeTowersVisible('aurora',true,false,'snow'),true);
+  assert.equal(classicBridgeTowersVisible('aurora',true,true,'track'),true);
+  assert.equal(classicBridgeTowersVisible('neon',true,false,'track'),true);
 });
