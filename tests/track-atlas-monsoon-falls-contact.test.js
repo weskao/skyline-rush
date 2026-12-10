@@ -87,3 +87,27 @@ test('the waterfall crest breaks into low chipped fronts instead of square linte
     }
   } finally {chunk.dispose();}
 });
+
+test('plunge mist fades out on all four plane edges and its rising texture freezes in reduced motion',()=>{
+  const chunk=createMonsoonRuinsChunk({from:6720,to:6790,quality:'high'});
+  try{
+    const mist=chunk.group.getObjectByName('monsoon-mist-sheets');
+    const material=mist.children[0].material;
+    assert.equal(mist.children.length,3);
+    assert.ok(mist.children.every(sheet=>sheet.material===material));
+    assert.equal(material.depthWrite,false);
+    assert.equal(material.forceSinglePass,true);
+    assert.match(material.fragmentShader??'',/vec2 perimeter = min\(vFlow, 1\. - vFlow\)/,
+      'no visible rectangular boundaries in the transparent plume');
+    assert.match(material.fragmentShader,/vFlow\.y\s*\*\s*[\d.]+\s*-\s*flowTime\s*\*\s*[\d.]+/,
+      'local texture moves up while the plunge pool stays fixed');
+    chunk.update(2,false);
+    assert.equal(material.uniforms.flowTime.value,2);
+    chunk.update(5,false);
+    assert.equal(material.uniforms.flowTime.value,5);
+    chunk.update(5,true);
+    assert.equal(material.uniforms.flowTime.value,0);
+    chunk.update(10,true);
+    assert.equal(material.uniforms.flowTime.value,0);
+  }finally{chunk.dispose();}
+});

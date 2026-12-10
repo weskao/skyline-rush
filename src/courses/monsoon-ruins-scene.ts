@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { roadMesh } from './monsoon-road-mesh.ts';
-import { createScenicWaterfall, updateScenicFlow } from '../scenic-flame.ts';
+import { createScenicMist, createScenicWaterfall, updateScenicFlow } from '../scenic-flame.ts';
 import { isMonsoonEntryFigChunk, MONSOON_ENTRY_FIG } from './monsoon-entry-fig.ts';
 import { monsoonTempleClearing } from './monsoon-temple-clearing.ts';
 import { makeMonsoonPatinaBox } from './monsoon-ruin-patina.ts';
@@ -163,8 +163,7 @@ function makeLandmarks(group: THREE.Group, from: number, to: number,
     root.rotation.y=monsoonFallsYaw();
     const yaw=root.rotation.y, up=new THREE.Vector3(0,1,0), positioned=(p:THREE.Vector3)=>p.applyAxisAngle(up,yaw).add(root.position);
     group.add(root);
-    const mistMaterial = new THREE.MeshBasicMaterial({ color: palette.falls, transparent: true,
-      opacity: .16, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
+    const mistMaterial = createScenicMist(palette.falls);
     for (let i = 0; i < 3; i++) {
       const {x,height,ledgeY,ledgeZ,fallZ} = monsoonCascadeAt(i);
       const ledge=box(root, 'waterfall basalt ledge', [24, 7, 15],
@@ -325,6 +324,7 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
   const animateRain = makeMonsoonRain(root, from, to, quality, seed, location);
   mist.name = 'monsoon-mist-sheets';
   const mistX = mist.children.map(c => c.position.x);
+  const mistFlow=(mist.children[0] as THREE.Mesh<THREE.BufferGeometry,THREE.ShaderMaterial> | undefined)?.material;
   let disposed = false;
   let lastFernTime=Number.NaN, lastFernReduced=false, wetRoad=false;
   function update(timeSeconds: number, reducedMotion = false, activeQuality:Quality = quality, distantCanopy=false) {
@@ -350,6 +350,7 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
       ferns.instanceMatrix.needsUpdate = true;
     }
     if (cascade) updateScenicFlow(cascade, t, reducedMotion);
+    if (mistFlow) updateScenicFlow(mistFlow, t, reducedMotion);
     mist.children.forEach((fog, i) => {
       const swell = reducedMotion ? 0 : Math.sin(t * .68 + i * 1.23);
       fog.position.x = mistX[i] + swell * 2;

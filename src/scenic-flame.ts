@@ -62,6 +62,16 @@ const cascadeWater = `
   float alpha = density * (.18 + .20 * strand + .09 * foam + .17 * mist) * smoothstep(0., .10, h);
 `;
 
+const plungeMist = `
+  vec2 perimeter = min(vFlow, 1. - vFlow);
+  float feather = smoothstep(0., .16, perimeter.x) * smoothstep(0., .22, perimeter.y);
+  float rise = vFlow.y * 12. - flowTime * 1.35;
+  float curl = sin(rise + 1.8 * sin(vFlow.x * 12. + rise * .24));
+  float billow = .53 + .47 * smoothstep(-.72, .9, curl);
+  vec3 color = tint;
+  float alpha = .19 * feather * billow * (1. - .55 * vFlow.y);
+`;
+
 function makeFlow(tint: string, water: boolean, fragment = water ? waterfall : flame): ShaderMaterial {
   return new ShaderMaterial({
     uniforms: UniformsUtils.merge([UniformsLib.fog, { flowTime: { value: 0 }, tint: { value: new Color(tint) } }]),
@@ -87,6 +97,7 @@ function makeFlow(tint: string, water: boolean, fragment = water ? waterfall : f
 export const createScenicFlame = (): ShaderMaterial => makeFlow('#ff6825', false);
 export const createScenicWaterfall = (tint: string, mode: 'sheet' | 'cascade' = 'sheet'): ShaderMaterial =>
   makeFlow(tint, true, mode === 'cascade' ? cascadeWater : waterfall);
+export const createScenicMist = (tint: string): ShaderMaterial => makeFlow(tint, true, plungeMist);
 export function updateScenicFlow(material: ShaderMaterial, seconds: number, reducedMotion: boolean): void {
   material.uniforms.flowTime.value = reducedMotion || !Number.isFinite(seconds) ? 0 : seconds;
 }
