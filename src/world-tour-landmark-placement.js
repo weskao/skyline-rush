@@ -1,3 +1,4 @@
+import { COASTAL_LOW_LIGHTHOUSE_OFFSET, terrainHeight } from './world-tour-terrain-profile.js';
 import { makeLandmark } from './world-tour-landmarks.js';
 import { mergeStaticMeshes } from './world-tour-batching.ts';
 import { COASTAL_SEA_LEVEL } from './coastal-waterline.ts';
@@ -5,12 +6,15 @@ import { trackPoint } from './track-paths.ts';
 import { COASTAL_CAPE_LIFT } from './coastal-cape-terrace.ts';
 
 /** Mount persistent landmarks in the streamed race frame without moving colliders. */
-export function placeWorldTourLandmarks(group,id,pose,origin,finiteDetails){
+export function placeWorldTourLandmarks(group,id,pose,origin,finiteDetails,lowCape=false){
   for(const hero of group.children){
     const entry=hero.userData.entry;
     if(id==='taipei')hero.userData.gateUplight?.(finiteDetails);
-    const rise=id==='coastal'&&entry.kind==='lighthouse'&&finiteDetails?COASTAL_CAPE_LIFT:0;
-    pose(hero,id,entry.at,entry.side*(entry.offset||80),rise,origin);
+    const lighthouse=id==='coastal'&&entry.kind==='lighthouse';
+    const simple=lighthouse&&lowCape;
+    const offset=simple?COASTAL_LOW_LIGHTHOUSE_OFFSET:entry.offset||80;
+    const rise=simple?terrainHeight(id,entry.at,entry.side,offset,true):lighthouse&&finiteDetails?COASTAL_CAPE_LIFT:0;
+    pose(hero,id,entry.at,entry.side*offset,rise,origin);
     if(id==='coastal'&&entry.kind==='arch'&&finiteDetails)hero.position.y=COASTAL_SEA_LEVEL-trackPoint(id,origin,true).y;
     // Optional yaw turns the facade toward the camera's sightline.
     hero.rotateY(-entry.side*Math.PI*.5+(entry.yaw||0));

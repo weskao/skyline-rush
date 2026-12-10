@@ -14,13 +14,14 @@ import { detailSetPlan, SCENERY_CHUNK_METRES, tokyoPropSlabs } from './world-tou
 /** A box in fractions of the piece's clearance box (0..1 on x, y, z), so a stand-in can never outgrow it. */
 type Part = readonly [hex: string, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, role?: 'lamp' | 'noren'];
 
+const LANTERN_PAPER = '#f24533';
 const stall = (cloth: string): Part[] => [
   ['#7a4a2b', .1, 0, .15, .9, .4, .7], ['#c08a55', .06, .4, .15, .94, .44, .8], // counter and top
   ['#4a2f20', .1, .4, .17, .13, .87, .21], ['#4a2f20', .87, .4, .17, .9, .87, .21],
   ['#4a2f20', .1, .4, .66, .13, .87, .7], ['#4a2f20', .87, .4, .66, .9, .87, .7],
   ['#2c2f3a', 0, .87, 0, 1, 1, 1], [cloth, .1, .74, .72, .9, .87, .74, 'noren'],
   ['#5a3a26', .2, 0, .85, .3, .22, .99], ['#5a3a26', .65, 0, .85, .75, .22, .99], // stools
-  ['#ff5a3c', .01, .6, .8, .09, .84, .92, 'lamp'], ['#ff5a3c', .91, .6, .8, .99, .84, .92, 'lamp'],
+  [LANTERN_PAPER, .01, .6, .8, .09, .84, .92, 'lamp'], [LANTERN_PAPER, .91, .6, .8, .99, .84, .92, 'lamp'],
 ];
 const stallFar = (cloth: string): Part[] => [['#7a4a2b', .1, 0, .15, .9, .44, .7], ['#2c2f3a', 0, .87, 0, 1, 1, 1], [cloth, .1, .62, .5, .9, .87, .7]];
 const vending = (hex: string): Part[] => [
@@ -54,8 +55,8 @@ function geometry(parts: Part[], [ax, ay, az, bx, by, bz]: LocalBox): BufferGeom
 /** One node per plan name: a lit-by-the-scene body and, on the stalls, the lantern boxes as a lamp. */
 export function tokyoVendorKit(): Group {
   const body = new MeshStandardMaterial({ name: 'Street structure', vertexColors: true, roughness: .85 });
-  // The layer redraws an emissive material unlit (tokyo-yatai.ts); the name keeps the daylight dimming.
-  const lamp = new MeshStandardMaterial({ name: 'Vermilion light', vertexColors: true, emissive: 0xffffff });
+  // The vendor layer combines emission with the baked colors and dims the glow in daylight.
+  const lamp = new MeshStandardMaterial({ name: 'Lantern paper', vertexColors: true, emissive: 0xff765f, emissiveIntensity: 1.85 });
   const drinks = new MeshStandardMaterial({ name: 'Amber fixtures', vertexColors: true, emissive: 0xffffff });
   const kit = new Group();
   for (const [name, parts] of Object.entries(PARTS)) {

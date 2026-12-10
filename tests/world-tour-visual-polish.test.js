@@ -46,7 +46,8 @@ test('persistent roadside props do not teleport or recreate on 12-m road rebuild
     root.updateMatrixWorld(true);
     const after=new THREE.Vector3();first.getWorldPosition(after);
     assert.ok(before.distanceTo(after)<.6,id+' scenery should shift smoothly with car');
-    assert.ok(layer.children.length<=16,id+' may not leak accumulated chunks');
+    const streamedChunks=layer.children.filter(child=>Number.isInteger(child.userData.chunkIndex));
+    assert.ok(streamedChunks.length<=16,id+' may not leak accumulated chunks');
   }
   renderer.dispose();
 });

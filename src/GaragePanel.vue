@@ -8,7 +8,7 @@ import { garageCars, garageStudioView, garageView } from './garage-view-state.ts
 import { GARAGE_ANGLES } from './garage-camera.ts';
 import { collectibleIconUrl } from './collectible-icons.ts';
 import { PAINTS } from './appearance.ts';
-import { CARS, loadCarPaint } from './car-catalog.ts';
+import { CARS, hasDoors, loadCarPaint } from './car-catalog.ts';
 import GarageCarPicker from './GarageCarPicker.vue';
 import CloseButton from './CloseButton.vue';
 import PanelNavButton from './PanelNavButton.vue';
@@ -19,6 +19,7 @@ import { wave3DemoExperience } from '#wave3-demo-race';
 import Wave3DemoEntry from '#wave3-demo-ui';
 import GarageArtworkImage from './GarageArtworkImage.vue';
 import GarageLightingToggle from './GarageLightingToggle.vue';
+import GarageDoorToggle from './GarageDoorToggle.vue';
 import GarageEffectsToggle from './GarageEffectsToggle.vue';
 import GarageSkinCatalog from '#garage-skin-ui';
 import { GARAGE_RELEASE_MODE } from '#garage-release-config';
@@ -119,7 +120,7 @@ const shownCar = computed(() => garageCars.previewCar ?? garageStudioView.car);
 const shownPaint = computed(() => garageCars.previewCar
   ? loadCarPaint(shownCar.value, garageStudioView.ownedPaints) : garageView.selected);
 const starGate = computed(() => CARS[shownCar.value].stars);
-const showStarGate = computed(() => starGate.value > 0 && garageCars.access !== 'owned');
+const showStarGate = computed(() => starGate.value > 0 && garageCars.access[shownCar.value] !== 'owned');
 const shownFinish = computed(() => t('paint.' + shownPaint.value, undefined, locale.value));
 const angleName = computed(() => copy.value.angles[GARAGE_ANGLES.indexOf(garageStudioView.angle as typeof GARAGE_ANGLES[number])] ?? copy.value.free);
 const nextPose = computed(() => garageStudioView.mode === 'flight' ? 'ground' : 'flight');
@@ -132,7 +133,7 @@ const isPreviewingPaint = (id: string): boolean =>
 </script>
 
 <template>
-  <dialog id="garage-screen" @close="resetGarage" class="history-screen garage-screen" :data-page="garageStudioView.page" aria-labelledby="garage-title">
+  <dialog id="garage-screen" @close="resetGarage" class="history-screen garage-screen" :data-page="garageStudioView.page" :data-cinematic-section="section" :data-cinematic-vehicle="shownCar" aria-labelledby="garage-title">
     <header class="garage-heading">
       <h2 id="garage-title">{{ copy.title }}</h2>
       <!-- Inspect mode is a state of the one Garage, not a second page: both buttons sit in the same spot. -->
@@ -152,7 +153,7 @@ const isPreviewingPaint = (id: string): boolean =>
           <p>{{ t(garageCars.previewCar ? 'car.preview' : 'car.inUse', undefined, locale) }}</p>
           <dl>
             <div><dt>{{ copy.finish }}</dt><dd>{{ shownFinish }}</dd></div>
-            <div><dt>{{ copy.access }}</dt><dd>{{ starGate === 0 ? copy.included : copy[garageCars.access] }}</dd></div>
+            <div><dt>{{ copy.access }}</dt><dd>{{ starGate === 0 ? copy.included : copy[garageCars.access[shownCar]] }}</dd></div>
           </dl>
           <progress v-if="showStarGate" :value="Math.min(garageCars.stars, starGate)" :max="starGate" :aria-label="copy.starGate(starGate)" />
           <small v-if="showStarGate">{{ copy.starGate(starGate) }} · {{ Math.min(garageCars.stars, starGate) }}/{{ starGate }}</small>
@@ -172,6 +173,8 @@ const isPreviewingPaint = (id: string): boolean =>
             <button type="button" id="garage-wing" role="switch" :aria-checked="garageStudioView.wing">
               <CollectibleIcon name="wing" />{{ copy.wing }}<span class="garage-switch-track" aria-hidden="true"></span>
             </button>
+            <GarageDoorToggle v-if="hasDoors(shownCar)"
+              :locale="locale" :open="garageStudioView.doorsOpen" :disabled="garageStudioView.mode === 'flight'" />
             <GarageLightingToggle :locale="locale" />
           </div>
         </div>
@@ -374,3 +377,4 @@ const isPreviewingPaint = (id: string): boolean =>
 <style src="./garage-section-layout.css"></style>
 <style src="./garage-preview-controls.css"></style>
 <style src="./garage-portrait-navigation.css"></style>
+<style src="./garage-interaction-feedback.css"></style>

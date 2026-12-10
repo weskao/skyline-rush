@@ -10,26 +10,41 @@ export const TERRAIN_VISTAS = Object.freeze({
   coastal: [{ from: 1340, to: 1700, side: -1 }],
 });
 const COASTAL_LIGHTHOUSE_CUT = [0,0,3.7,8.5];
+// Keep develop's simpler seated cape for finite Low. The detailed bank has a different
+// fitted terrace in the native atlas, and remains identical to its authoring export.
+export const COASTAL_LOW_LIGHTHOUSE_OFFSET = 68;
+const COASTAL_LOW_VISTA = {from:1200,to:1800}, COASTAL_LOW_PLATFORM={from:1450,to:1810};
+const COASTAL_LOW_DUNES=[-1,-2,-4,-7];
+function vistaBlend(vista,distance) {
+  return Math.max(0,Math.min(1,(distance-vista.from)/90,(vista.to-distance)/90));
+}
 function vistaOpening(trackId,distance,side) {
   let open=0;
   for(const v of TERRAIN_VISTAS[trackId]||[])if(v.side===side)
-    open=Math.max(open,Math.min(1,(distance-v.from)/90,(v.to-distance)/90));
-  return Math.max(0,open);
+    open=Math.max(open,vistaBlend(v,distance));
+  return open;
 }
 // Natural terrain altitude under each prop. The placement function shares
 // the exact same deterministic profile as the cliff mesh, so forest plants
 // grow ON the hillside instead of being hidden underneath it.
-export function terrainHeight(trackId,distance,side,lateral) {
+export function terrainHeight(trackId,distance,side,lateral,lowCape=false) {
   if(!['alpine','coastal'].includes(trackId))return 0;
   const noise=Math.sin(distance*.023+side*1.71)*.55+
     Math.cos(distance*.049+side*.8)*.24+
     Math.sin(distance*.011+3.1)*.21;
   const xs=trackId==='alpine'?[16,23,39,72]:[15,25,48,COASTAL_OUTER_BANK];
-  const open=vistaOpening(trackId,distance,side), valley=[-1,-3,-10,-26];
+  const simpleCoast=trackId==='coastal'&&lowCape&&side<0;
+  const open=simpleCoast?vistaBlend(COASTAL_LOW_VISTA,distance):vistaOpening(trackId,distance,side);
+  const platform=simpleCoast?vistaBlend(COASTAL_LOW_PLATFORM,distance):0, valley=[-1,-3,-10,-26];
   const ys=trackId==='alpine'
     ?[-1,4+noise*2.2,22+noise*7,65+noise*16].map((h,i)=>h+(valley[i]-h)*open)
     :(side===1?[-3,-7,-18,-22]:[-1,2,8,18])
-      .map((h,i)=>h+noise*[.2,.8,2.8,4.5][i]+coastalHeadlandRise(distance,side,i)+coastalBayRise(distance,side,i)-COASTAL_LIGHTHOUSE_CUT[i]*open);
+      .map((h,i)=>{
+        const base=h+noise*[.2,.8,2.8,4.5][i]+coastalHeadlandRise(distance,side,i)+coastalBayRise(distance,side,i);
+        if(!simpleCoast)return base-COASTAL_LIGHTHOUSE_CUT[i]*open;
+        const dune=base+(COASTAL_LOW_DUNES[i]-base)*open;
+        return i<2?dune:dune+(15-dune)*platform;
+      });
   for(let i=0;i<xs.length-1;i++){
     if(lateral<=xs[i+1]){
       const t=Math.max(0,Math.min(1,(lateral-xs[i])/(xs[i+1]-xs[i])));

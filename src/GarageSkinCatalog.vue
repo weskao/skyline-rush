@@ -65,7 +65,17 @@ const isPreviewActive = (id: SkinId, category: SkinCategory) => {
 };
 const isPreviewOnly = (id: SkinId, category: SkinCategory) =>
   isPreviewActive(id, category) && view(id)?.state !== 'equipped';
-// The action button already says trial, equipped and locked: the pill only adds what the button cannot.
+function equipSkin(id: SkinId, event: MouseEvent) {
+  const action = event.currentTarget as HTMLButtonElement;
+  const preview = action === document.activeElement
+    ? action.closest('.garage-skin-card')?.querySelector<HTMLButtonElement>('.garage-skin-preview-hitarea')
+    : undefined;
+  if (!equipGarageSkin(id)) return;
+  cue('equip-confirmed');
+  // An equipped status replaces the action. Keep keyboard focus on the same card.
+  if (preview) void nextTick(() => preview.focus({ preventScroll: true }));
+}
+// The action row names the current equipment state; the pill only adds trial/ownership detail.
 const statusText = (id: SkinId, locale: string) => {
   const entry = view(id), zh = locale === 'zh-TW';
   if (entry?.state === 'equipped' && !entry.owned) return zh ? '試用中' : 'Trial active';
@@ -129,16 +139,21 @@ const statusText = (id: SkinId, locale: string) => {
           <button class="garage-skin-preview-hitarea" type="button"
             :aria-label="`${locale === 'zh-TW' ? '預覽' : 'Preview'} ${skinLabel(skin.id, locale)}`"
             :aria-pressed="isPreviewActive(skin.id, skin.category)"
+            :aria-describedby="view(skin.id)?.state === 'equipped' ? 'garage-skin-equipped-' + skin.id : undefined"
             @click="previewSkin(skin.id, skin.category)">
             <GarageSkinCardFace :skin-id="skin.id" :locale="locale" />
             <small class="garage-skin-status">{{ statusText(skin.id, locale) }}</small>
             <small class="garage-skin-preview-label" :aria-hidden="!isPreviewOnly(skin.id, skin.category)">{{ locale === 'zh-TW' ? '預覽中' : 'Previewing' }}</small>
           </button>
           <div class="garage-vfx-actions">
-            <button class="garage-skin-action" type="button" :disabled="!view(skin.id)?.canEquip"
-              @click.stop="equipGarageSkin(skin.id) && cue('equip-confirmed')">
-              <CollectibleIcon v-if="view(skin.id)?.state !== 'equipped'" :name="view(skin.id)?.canEquip ? 'tools' : 'locked'" />
-              {{ view(skin.id)?.state === 'equipped' ? (locale === 'zh-TW' ? '已裝備' : 'Equipped') : view(skin.id)?.owned ? (locale === 'zh-TW' ? '裝備' : 'Equip') : GARAGE_RELEASE_MODE === 'trial' ? (locale === 'zh-TW' ? '免費試用' : 'Try free') : (locale === 'zh-TW' ? '未解鎖' : 'Locked') }}
+            <span v-if="view(skin.id)?.state === 'equipped'" :id="'garage-skin-equipped-' + skin.id" class="garage-skin-equipped">
+              <span class="garage-skin-equipped-mark" aria-hidden="true">✓</span>
+              <span>{{ locale === 'zh-TW' ? '已裝備' : 'Equipped' }}</span>
+            </span>
+            <button v-else class="garage-skin-action" type="button" :disabled="!view(skin.id)?.canEquip"
+              @click.stop="equipSkin(skin.id, $event)">
+              <CollectibleIcon :name="view(skin.id)?.canEquip ? 'tools' : 'locked'" />
+              {{ view(skin.id)?.owned ? (locale === 'zh-TW' ? '裝備' : 'Equip') : GARAGE_RELEASE_MODE === 'trial' ? (locale === 'zh-TW' ? '免費試用' : 'Try free') : (locale === 'zh-TW' ? '未解鎖' : 'Locked') }}
             </button>
           </div>
         </li>
@@ -152,16 +167,16 @@ const statusText = (id: SkinId, locale: string) => {
 <style scoped>
 .garage-vfx-catalog { border-top: 1px solid #35536a; margin-top: 14px; padding-top: 10px; }
 .garage-vfx-catalog h3 { margin: 0 0 6px; font-size: 15px; }
+/* A compact chip row: categories wrap by their own width instead of a tall two-column block. */
 .garage-vfx-index {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr));
-  align-items: stretch; gap: 5px; margin: 8px 0 12px;
+  display: flex; flex-wrap: wrap; align-items: stretch; gap: 5px; margin: 8px 0 12px;
   color: #d4e5f2; font-size: 12px; font-weight: 750;
 }
-.garage-vfx-index > span { grid-column: 1 / -1; }
+.garage-vfx-index > span { flex: 1 0 100%; }
 .garage-vfx-index button {
-  box-sizing: border-box; inline-size: 100%; min-inline-size: 0; min-block-size: 44px;
+  box-sizing: border-box; flex: 1 1 auto; min-inline-size: 0; min-block-size: 44px;
   border: 1px solid #65829b; border-radius: 3px 10px;
-  padding: 5px 8px; font: inherit; color-scheme: dark; color: #ecf8ff;
+  padding: 5px 10px; font: inherit; color-scheme: dark; color: #ecf8ff;
   background: linear-gradient(155deg, #2e4254, #101e2f);
 }
 .garage-vfx-index button { min-inline-size: 44px; cursor: pointer; overflow-wrap: anywhere; }
@@ -220,7 +235,7 @@ const statusText = (id: SkinId, locale: string) => {
   background: radial-gradient(ellipse at 50% 8%, hsl(var(--card-hue) 58% 40% / .23), transparent 72%),
     linear-gradient(155deg, #172939, #0b1624 79%);
   box-shadow: inset 0 1px #ffffff18, 0 5px 15px #0005;
-  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+  transition: border-color .18s ease, box-shadow .18s ease;
 }
 .garage-skin-card::after {
   content: ''; position: absolute; inset: 5px 5px auto; height: 1px;
@@ -235,7 +250,7 @@ const statusText = (id: SkinId, locale: string) => {
 }
 /* Press feedback belongs to the whole card, never a dimmed box around its upper part. */
 .garage-skin-preview-hitarea:active:not(:disabled) { filter: none; }
-.garage-vfx-category li.garage-skin-card:has(> .garage-skin-preview-hitarea:active) { filter: brightness(.86); transform: scale(.985); }
+.garage-vfx-category li.garage-skin-card:has(> .garage-skin-preview-hitarea:active) { filter: brightness(.86); box-shadow: inset 0 2px 6px #030c16b8, inset 0 -1px 0 #cceaf55c; }
 .garage-skin-preview-hitarea:focus-visible {
   outline: 3px solid #74ebff; outline-offset: 3px;
 }
@@ -258,7 +273,7 @@ const statusText = (id: SkinId, locale: string) => {
   background: linear-gradient(125deg, hsl(var(--card-hue) 46% 26%), hsl(var(--card-hue) 55% 16%));
   color: #f4fdff; font-size: 12px; font-weight: 800; letter-spacing: .04em;
   text-shadow: 0 1px 2px #0008; box-shadow: inset 0 1px #ffffff21, 0 3px 9px #0005;
-  cursor: pointer; transition: background .18s ease, filter .18s ease, transform .18s ease;
+  cursor: pointer; transition: background .18s ease, filter .18s ease;
 }
 .garage-vfx-actions .garage-skin-action:disabled {
   background: linear-gradient(135deg, #223648, #142334); border-color: #456175;
@@ -267,9 +282,24 @@ const statusText = (id: SkinId, locale: string) => {
 }
 .garage-vfx-actions .garage-skin-action:focus-visible { outline: 3px solid #74ebff; outline-offset: 2px; }
 .garage-skin-card[data-state="equipped"] .garage-skin-status { color: #70f3d6; border-color: #37bca286; }
-/* Equipped and locked are both disabled buttons: a teal tick and a grey padlock tell them apart at a glance. */
-.garage-skin-card[data-state="equipped"] .garage-skin-action:disabled { background: #0f2b2c; border-color: #37bca2; color: #70f3d6; }
-.garage-skin-card[data-state="equipped"] .garage-skin-action::before { content: '✓ '; }
+/* Same reserved row height as the action, without its button plate or interactive affordance. */
+.garage-skin-equipped {
+  box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: 100%;
+  min-height: 44px; padding: 0 6px; color: #abfae7; font-size: 12px; font-weight: 800;
+  line-height: 1.25; text-align: start; overflow-wrap: anywhere;
+}
+.garage-skin-equipped-mark {
+  box-sizing: border-box; display: grid; place-items: center; flex: 0 0 20px;
+  height: 20px; border: 1px solid #66caaf; border-radius: 50%;
+  background: radial-gradient(ellipse at 36% 14%, #8bf9d77a, transparent 60%),
+    linear-gradient(165deg, #217768, #0b3934 55%, #071917);
+  box-shadow: inset 0 1px 1px #d7ffee80, inset 0 -2px 2px #001e17a6, 0 2px 3px #0007;
+  color: #d8fff4; text-shadow: 0 1px 1px #023229; font-size: 14px; line-height: 1;
+}
+@media (forced-colors: active) {
+  .garage-skin-equipped, .garage-skin-equipped-mark { color: CanvasText; }
+  .garage-skin-equipped-mark { background: Canvas; border-color: CanvasText; box-shadow: none; text-shadow: none; }
+}
 .garage-skin-action svg { width: 13px; height: 13px; margin-right: 3px; vertical-align: -2px; }
 /* Locked art sits back until the player previews it. */
 .garage-skin-card[data-state="locked"][data-preview-active="false"] :deep(.garage-vfx-art) { filter: saturate(.3) brightness(.72); }
@@ -284,14 +314,13 @@ const statusText = (id: SkinId, locale: string) => {
 }
 @media (hover: hover) and (pointer: fine) {
   .garage-vfx-category li.garage-skin-card:hover {
-    transform: translateY(-3px);
     border-color: hsl(var(--card-hue) 92% 72%);
-    box-shadow: 0 9px 22px #0009, inset 0 1px hsl(var(--card-hue) 69% 69% / .33);
+    box-shadow: inset 0 0 0 1px hsl(var(--card-hue) 92% 72% / .45), inset 0 1px hsl(var(--card-hue) 69% 69% / .33);
   }
-  .garage-vfx-actions .garage-skin-action:enabled:hover { filter: brightness(1.11); transform: translateY(-1px); }
+  .garage-vfx-actions .garage-skin-action:enabled:hover { filter: brightness(1.11); }
 }
 @media (hover: none) {
-  .garage-vfx-category li.garage-skin-card:active { transform: scale(.99); }
+  .garage-vfx-category li.garage-skin-card:active { box-shadow: inset 0 2px 6px #030c16b8, inset 0 -1px 0 #cceaf55c; }
 }
 @media (prefers-reduced-motion: reduce), (prefers-reduced-data: reduce) {
   .garage-vfx-catalog *, .garage-vfx-catalog *::after { animation: none !important; transition: none !important; }

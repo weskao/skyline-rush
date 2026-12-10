@@ -7,9 +7,13 @@ import bpy
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT.parent / "tokyo-afterdark"))
+# tokyo-yatai holds the shared small species (species.py: ac_unit, potted_plant) the storefronts reuse.
+sys.path[:0] = [str(ROOT), str(ROOT.parent / "tokyo-afterdark"), str(ROOT.parent / "tokyo-yatai")]
 from kit_geometry import Piece, delivery_materials
 from kit_pieces import panel
+from izakaya import frontage_roof, izakaya, lower_shell
+from ramen import ramen_front
+from shopfronts import MODELS, build_detail
 
 
 WALL = "afa097"
@@ -35,7 +39,7 @@ def face(piece, x, z, width, height, color, *, y=FRONT, light=0):
     panel(piece, x, y, z, width, height, -1, color, light)
 
 
-def glyph(piece, font, text, x, y, z, width, height):
+def glyph(piece, font, text, x, y, z, width, height, *, color="fff2d2", light=GLOW):
     curve = bpy.data.curves.new("Sign lettering", "FONT")
     curve.body, curve.font, curve.resolution_u = text, font, 1
     obj = bpy.data.objects.new("Sign lettering", curve)
@@ -47,7 +51,7 @@ def glyph(piece, font, text, x, y, z, width, height):
         bottom, top = min(v.y for v in points), max(v.y for v in points)
         scale = min(width / (right - left), height / (top - bottom))
         piece.add([(x + (v.x - (left + right) / 2) * scale, y, z + (v.y - (top + bottom) / 2) * scale)
-                   for v in points], [tuple(p.vertices) for p in mesh.polygons], "fff2d2", GLOW)
+                   for v in points], [tuple(p.vertices) for p in mesh.polygons], color, light)
     finally:
         bpy.data.meshes.remove(mesh)
         bpy.data.objects.remove(obj, do_unlink=True)
@@ -82,7 +86,7 @@ def window(piece, x, z, width, height, tint, bars, *, y=FRONT):
 def streetfront(piece, kind, accent, tint, medium):
     konbini = kind == "shop_konbini"
     shutter = kind == "shop_shutter"
-    tint = tint if konbini else { "shop_izakaya": "bc7849", "shop_ramen": "de9a58", "shop_soba": "b98554" }.get(kind, tint)
+    tint = "b98554" if kind == "shop_soba" else tint
     face(piece, 0, 1.32, 7.48, 2.37, DARK if konbini or shutter else FRAME)
     front = FRONT - .06
     if shutter:
@@ -170,6 +174,14 @@ def shop(piece, kind, *, medium, font):
     if kind == "arcade_canopy":
         canopy(piece, accent, tint, font, text, medium)
         return
+    if kind == "shop_izakaya":
+        izakaya(piece, medium)
+        return
+    if kind == "shop_ramen":
+        lower_shell(piece)
+        frontage_roof(piece, medium)
+        ramen_front(piece, medium, lambda *args: glyph(piece, font, *args, color="332520", light=0))
+        return
     shutter = kind == "shop_shutter"
     piece.box((0, 0, .115), (7.93, 5.66, .23), STONE)
     piece.box((0, .02, 2.96), (7.6, 5.34, 5.48), "9e9f97" if shutter else WALL)
@@ -197,31 +209,42 @@ def build():
         bpy.data.materials.remove(material)
     font_file = Path(bpy.utils.resource_path("LOCAL")) / "datafiles" / "fonts" / "Noto Sans CJK Regular.woff2"
     font = bpy.data.fonts.load(str(font_file))
-    for kind in PIECES:
+    for kind in (*PIECES, *("shop_detail_" + name for name in MODELS)):
         for medium in (False, True):
             name = kind + ("_lod1" if medium else "")
-            piece = Piece(name + "_mesh", (structure, glow))
-            shop(piece, kind, medium=medium, font=font)
+            piece = Piece(name + "_mesh", (structure, glow), cull=kind not in PIECES)
+            if kind in PIECES:
+                shop(piece, kind, medium=medium, font=font)
+                limit = 148 if medium else 520
+            else:
+                def letter(text, x, y, z, width, height, color, light):
+                    glyph(piece, font, text, x, y, z, width, height, color=color, light=light)
+
+                build_detail(piece, kind.removeprefix("shop_detail_"), medium, letter)
+                limit = 1300 if medium else 3400
             pivot = bpy.data.objects.new(name, None)
             scene.collection.objects.link(pivot)
             mesh = piece.save(scene.collection)
             mesh.parent = pivot
-            # Normalize the planar coordinates within the kit envelope for meshopt quantization.
-            uv = mesh.data.uv_layers.new(name="Planar")
-            for polygon in mesh.data.polygons:
-                axis = max(range(3), key=lambda i: abs(polygon.normal[i]))
-                for i in polygon.loop_indices:
-                    point = mesh.data.vertices[mesh.data.loops[i].vertex_index].co
-                    uv.data[i].uv = tuple((point[(axis + offset) % 3] + 4.5) / 12 for offset in (1, 2))
+            if kind in PIECES:
+                # Normalize the planar coordinates within the kit envelope for meshopt quantization.
+                uv = mesh.data.uv_layers.new(name="Planar")
+                for polygon in mesh.data.polygons:
+                    axis = max(range(3), key=lambda i: abs(polygon.normal[i]))
+                    for i in polygon.loop_indices:
+                        point = mesh.data.vertices[mesh.data.loops[i].vertex_index].co
+                        uv.data[i].uv = tuple((point[(axis + offset) % 3] + 4.5) / 12 for offset in (1, 2))
             mesh.data.calc_loop_triangles()
             count = len(mesh.data.loop_triangles)
-            assert 0 < count <= (148 if medium else 520), (name, count)
+            assert 0 < count <= limit, (name, count)
             assert min(v.co.z for v in mesh.data.vertices) == 0, name
             validate_parts(piece)
             print(name, count, flush=True)
     bpy.data.fonts.remove(font)
     bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / "tokyo-shops.blend"))
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    output = Path(args[args.index("--output") + 1]) if "--output" in args else ROOT / "tokyo-shops.blend"
+    bpy.ops.wm.save_as_mainfile(filepath=str(output.resolve()))
 
 
 def validate_parts(piece):
@@ -256,6 +279,10 @@ def review():
     scene.render.resolution_y = 720
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
+    for kind in MODELS:
+        for suffix in ("", "_lod1"):
+            for child in scene.objects["shop_detail_" + kind + suffix].children:
+                child.hide_render = True
     for medium in (False, True):
         for i, kind in enumerate(PIECES):
             for lod in (False, True):

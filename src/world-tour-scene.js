@@ -182,7 +182,7 @@ export function createWorldTourScene(scene,vehicles){
         if (id === 'tokyo' && !endlessActive && !solid && blocksTokyoBranch(item)) continue;
         const prop = tokyoStreamedProp(kit, tokyo?.active ? tokyo : undefined, id, item, level, !endlessActive);
         kit.place(prop,id,item.distance,item.side*item.offset,
-          terrainHeight(id,item.distance,item.side,item.offset),!endlessActive);
+          terrainHeight(id,item.distance,item.side,item.offset,level==='low'&&!endlessActive),!endlessActive);
         chunk.add(prop);
       }
       const earth=kit.terrain(id,index,level==='low',true,tokyo?.active ? level==='medium'?'medium':'high' : null,true,!endlessActive);
@@ -260,8 +260,7 @@ export function createWorldTourScene(scene,vehicles){
     clearHeroes();clearChunks();sceneryTrack=null;active=id;
     if (id === 'tokyo') paintAtlas ??= createTokyoRoadMarkingMaterial();
     if (rack) releaseChunk(rack);
-    rack = buildShaderRack(id, kit, tunnelKit, marks, paintAtlas);
-    sceneryLayer.add(rack);
+    rack = buildShaderRack(id, kit, tunnelKit, marks, paintAtlas, {parent:sceneryLayer,extra:id==='taipei'?taipeiRiverbank.shaderSample():undefined});
     cachedOrigin=null;cachedQuality=null; // theme switch must invalidate world geometry
     const theme=WORLD_THEMES[id];
     roadMat.color.set(ROAD_CHARACTER[id].pavement);
@@ -367,7 +366,7 @@ export function createWorldTourScene(scene,vehicles){
       // Retired generic roadside box/cone instances are not rendered.
       // Authored, persistent 120m chunks are streamed independently above.
       skyline.count=windows.count=terrain.count=asteroids.count=0;
-      placeWorldTourLandmarks(heroGroup,id,pose,origin,!low&&!endless);
+      placeWorldTourLandmarks(heroGroup,id,pose,origin,!low&&!endless,low&&!endless);
       if(water.visible)water.position.set(0,COASTAL_SEA_LEVEL-home.y,-450); // Fixed sea level in world coordinates.
       }
       updateWorldTourHeroVisibility(heroGroup,distance,time,reducedMotion||low||endless,!!tokyo?.active,hasReferencePlanet);
@@ -426,6 +425,7 @@ export function createWorldTourScene(scene,vehicles){
       geometry.dispose();roadMat.dispose();glowMat.dispose();architectureMat.dispose();windowMat.dispose();terrainMat.dispose();stripeMat.dispose();shoulderMat.dispose();
       taipeiPavingTile?.dispose();
       pavingTile?.dispose();paintAtlas?.dispose();crosswalk.dispose();tokyoPaint.dispose();roadEdges.dispose();shoulders.dispose();laneMarks.dispose();skyline.dispose();windows.dispose();terrain.dispose();asteroids.dispose();
+      if(rack)releaseChunk(rack);
       taipeiRiverbank.dispose();water.geometry.dispose();water.material.dispose();starGeo.dispose();stars.material.dispose();portalGeo.dispose();portalMat.dispose();portalSecondary.dispose();glassMat.dispose();sideGlass.dispose();ceilingGlass.dispose();
     },
   };

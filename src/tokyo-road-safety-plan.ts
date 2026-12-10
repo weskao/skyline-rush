@@ -72,11 +72,10 @@ export function planTokyoRoadSafety(): TokyoSafetyItem[] {
     for (let i = 0; i < 3; i++) add('bollard', from + i * 2.2, lateral);
   }
   const [, bridge] = TOKYO_SHORTCUTS;
-  for (const at of [bridge.from + 126, bridge.to - 228]) {
-    // Here the two paths have already parted, leaving a usable street-side island beside the main road.
-    add('drum', at, -17.85);
-    for (const offset of [3.2, 6.4, 9.6]) add('separator', at + offset, -17.85);
-  }
+  // Protect the exposed shoulder after the split hatch. Low studs lead into the merge hatch.
+  add('drum', bridge.from + 89, -14.15, -.015);
+  for (const offset of [94, 99]) add('separator', bridge.from + offset, -14.15, -.015);
+  for (const offset of [198, 192, 186]) add('passive-stud', bridge.to - offset, -12.27, -.005);
   for (const { at, lateral } of tokyoShortcutMirrors) {
     items.push({ kind: 'delineator', at: at - 7, lateral: Math.sign(lateral) * 5.95, height: .09,
       branch: 'A', scale: [.8, .84, .8] });

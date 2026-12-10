@@ -44,7 +44,7 @@ landmarks · `src/world.js` lighting · `src/route-map.js` + `src/style.css` rou
   `src/tokyo-rail-line.js` draws slab, girders, parapets and underside lights from the prop's road-side edge to the
   far kerb on every tier (one builder; the fallback draws no run-on, so its bridge lands on an abutment there, as does
   a kit line whose far run-on a building stops). The line's cars become one train that crosses on race time
-  (`tokyoLineTrainCentre(row, seed, time)`, 20 m/s, 15–45 s gaps, direction from the layout seed), drawn where its
+  (`tokyoLineTrainCentre(row, seed, time)`, 25 m/s, six cars, 3–9 s gaps, direction from the layout seed), drawn where its
   solid part is and heard by true distance (`src/tokyo-train-audio.ts`). A deck under the 12 m flight maximum is a
   drivable structure (`drivable-structures.md`); the road under it gets no new limit. Today: 38 lines, all bridged
   (a line in a plain tunnel stands behind its wall, `tunnel-interior.md`); 34 decks drivable, 4 viaducts above 12 m drawn only. Guards:

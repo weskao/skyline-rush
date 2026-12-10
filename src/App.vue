@@ -7,6 +7,7 @@ import { getLocale, onLocaleChange, t } from './i18n.ts';
 import { wave3DemoExperience } from '#wave3-demo-race';
 import Wave3CurrencyStrip from './Wave3CurrencyStrip.vue';
 import TrackChooser from './TrackChooser.vue';
+import TrackLoadingScreen from './TrackLoadingScreen.vue';
 import './progress-bars.css';
 import './race-loading.css';
 import './touch-sprint-buttons.css';
@@ -61,6 +62,7 @@ import './home-reference-art.css';
 import './motorsport-reference-finish.css';
 import './reference-speed-face.css';
 import './color-cockpit.css';
+import './race-energy-finish.css';
 import './tablet-home.css';
 import './desktop-victory-emblem.css';
 import './dialog-surface.css';
@@ -70,6 +72,7 @@ import './motorsport-control-feedback.css';
 import './scroll-cues.css';
 import './race-setup-atmosphere.css';
 import './menu-motion.css';
+import './cinematic-opening.css';
 import { installScrollCues } from './scroll-cues.ts';
 import { useHomeDailyDock } from './home-daily-dock.ts';
 
@@ -293,6 +296,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
     </div>
 
     <RaceHalfway />
+    <button id="skip-finish-cinematic" type="button" hidden>{{ t('cinematic.showResults') }}</button>
     <RaceOverlay />
     <div id="error-message" class="error-message" role="alert" hidden></div>
   </main>
@@ -300,6 +304,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
   <TrackChooser :locale="homeWalletLocale" />
   <PhotoStudio />
   <div id="race-wipe" class="race-wipe" aria-hidden="true" hidden></div>
+  <TrackLoadingScreen />
 
   <HistoryPanel />
 

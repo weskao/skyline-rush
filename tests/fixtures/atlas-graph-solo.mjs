@@ -1,7 +1,7 @@
 import { routeLength } from '../../src/course-route-frame.ts';
 import { chooseBranchByLateral } from '../../src/course-race.ts';
 
-/** Drive graph flights using only throttle, steering and the normal FLY input. */
+/** Drive graph flights using only normal throttle, brake, steering and FLY inputs. */
 export function createAtlasGraphPilot(spec){
   const {graph,noRoad}=spec;
   const lengths=new Map(graph.edges.map(edge=>[edge.id,routeLength(graph,edge.id)]));
@@ -22,7 +22,11 @@ export function createAtlasGraphPilot(spec){
       const fly=spans.some(([start,end])=>s>=start-75&&s<end+8)&&car.altitude+car.verticalSpeed*.3<3.7;
       const inGap=spans.some(([start,end])=>s>=start&&s<=end);
       const nearGap=spans.some(([start,end])=>s>=start-85&&s<=end+105);
-      return {input:{throttle:true,steer:Math.max(-.7,Math.min(.7,(target-car.x)*.22-car.steering*.08)),fly},inGap,nearGap};
+      // Account for the nose's lateral momentum and brake after automatic boosts.
+      const cruiseSpeed=50;
+      const predictedX=car.x+(car.heading??0)*car.speed*.65;
+      const steer=Math.max(-1,Math.min(1,((target-predictedX)*.22-car.steering*.08)/.7));
+      return {input:{throttle:car.speed<cruiseSpeed,brake:car.speed>cruiseSpeed+2,steer,fly},inGap,nearGap};
     },
   };
 }

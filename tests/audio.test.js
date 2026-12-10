@@ -490,6 +490,30 @@ test('switching music on queues 8 s of the intro at once, before any frame or 3D
     'it is the shared intro (pad MIDI 57)');
 });
 
+test('re-primes music after world setup without restarting its queued beat grid or enabling muted audio', t => {
+  const { nodes, made, sound } = installTracked(t);
+  sound.primeStartupMusic();
+  assert.equal(made.length, 0, 'priming cannot unlock audio on its own');
+  sound.setMusic(true);
+  const existing = musicNotes(nodes);
+  const tail = Math.max(...existing.map(note => note.started));
+  made[0].currentTime = 4;
+  sound.primeStartupMusic();
+  const added = musicNotes(nodes).slice(existing.length);
+  assert.ok(added.every(note => note.started > tail), 'queued notes are not restarted or overlapped');
+  assert.ok(Math.max(...added.map(note => note.started)) >= 11.5, 'world setup does not spend the shader warm-up buffer');
+  assert.equal(made.length, 1);
+  made[0].state = 'suspended';
+  made[0].currentTime = 5;
+  const count = musicNotes(nodes).length;
+  sound.primeStartupMusic();
+  assert.equal(musicNotes(nodes).length, count, 'priming does not resume a blocked context');
+  assert.equal(made[0].state, 'suspended');
+  sound.setMusic(false);
+  sound.primeStartupMusic();
+  assert.equal(musicNotes(nodes).length, count, 'muted music cannot be queued');
+});
+
 test('the frame loop continues the queued intro on the same beat grid without overlap or a skipped step', t => {
   const { nodes, made, sound } = installTracked(t);
   const race = createRace();

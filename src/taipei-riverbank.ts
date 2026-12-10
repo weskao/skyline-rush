@@ -153,9 +153,10 @@ export function createTaipeiRiverGeometry() {
 export function createTaipeiRiverbank(parent:THREE.Group,shaderParent:THREE.Group=parent) {
   const clock={value:0}, shimmer={value:1};
   let mesh:THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>|undefined;
-  let ranges:number[] = [];
   let material:THREE.MeshStandardMaterial|undefined;
+  let ranges:number[] = [];
   let warmup:THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>|undefined;
+  let rackOwnsSample=false;
   function makeMaterial() {
     const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.84,metalness:.06,side:THREE.DoubleSide});
     material.customProgramCacheKey=()=> 'taipei-quay-ripple-v4';
@@ -200,7 +201,7 @@ export function createTaipeiRiverbank(parent:THREE.Group,shaderParent:THREE.Grou
     warmup.removeFromParent();warmup.geometry.dispose();warmup=undefined;
   };
   function prepare() {
-    if(mesh||warmup)return;
+    if(mesh||warmup||rackOwnsSample)return;
     const geometry=new THREE.PlaneGeometry(1,1);
     geometry.deleteAttribute('uv');
     geometry.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(12).fill(1),3));
@@ -225,6 +226,20 @@ export function createTaipeiRiverbank(parent:THREE.Group,shaderParent:THREE.Grou
     ranges=[];
   }
   return {
+    // The actual river buffers stay lazy. One triangle with the same attributes
+    // and exact material gives Taipei's hidden shader rack the real variant.
+    shaderSample():THREE.Mesh {
+      rackOwnsSample=true;clearWarmup();
+      const geometry=new THREE.BufferGeometry();
+      geometry.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,1,0,0,0,1,0],3));
+      geometry.setAttribute('color',new THREE.Float32BufferAttribute([1,1,1,1,1,1,1,1,1],3));
+      geometry.setAttribute('riverCode',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1],3));
+      geometry.computeVertexNormals();
+      const sample=new THREE.Mesh(geometry,material??=makeMaterial());
+      sample.name='Taipei river shader sample';
+      sample.userData.ownGeometry=true;
+      return sample;
+    },
     update(track:string,s:number,quality:string,time:number,reducedMotion:boolean,endless:boolean):void {
       if(track!=='taipei'||endless){dispose();return;}
       if(!(s>FROM-1100&&s<RUNOUT_END+560)){

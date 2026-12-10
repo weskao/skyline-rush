@@ -5,7 +5,7 @@ import { makeLandmark } from '../src/world-tour-landmarks.js';
 import { createWorldTourScene, roadObstacles, WORLD_THEMES } from '../src/world-tour-scene.js';
 import { ROAD_LIMIT, RACE_TRACKS } from '../src/game.js';
 import { trackPoint } from '../src/track-paths.ts';
-import { terrainHeight } from '../src/world-tour-terrain-profile.js';
+import { terrainHeight, TERRAIN_VISTAS } from '../src/world-tour-terrain-profile.js';
 import { coastalHeadlandTints } from "../src/coastal-windward-headland.ts";
 import { createSceneryKit } from "../src/world-tour-scenery.js";
 
@@ -27,7 +27,7 @@ test('Coastal lighthouse uses an attached keeper wing, wraparound balcony and re
 });
 
 test('the quality-independent coastal landmark stays beyond the race and has no extra draw pass',()=>{
-  const scene=new Scene(), tour=createWorldTourScene(scene);
+  const scene=new Scene(), tour=createWorldTourScene(scene), kit=createSceneryKit();
   try {
     const entry=WORLD_THEMES.coastal.landmarks.find(x=>x.kind==='lighthouse');
     const geometry=new Box3().setFromObject(makeLandmark('lighthouse'));
@@ -43,6 +43,17 @@ test('the quality-independent coastal landmark stays beyond the race and has no 
         const dx=Math.max(mounted.min.x-x,0,x-mounted.max.x), dz=Math.max(mounted.min.z-z,0,z-mounted.max.z);
         assert.ok(Math.hypot(dx,dz)>ROAD_LIMIT+15,'enlarged lighthouse remains clear of the full course at '+s);
       }
+      const terrain=[12,13,14,15].map(chunk=>kit.terrain('coastal',chunk,tier==='low',false,null,true,true));
+      const offset=new Vector3(origin.x,origin.y,origin.z);
+      const down=new Vector3(0,-1,0);
+      for(const x of [-12,43])for(const z of [-12,12]){
+        const ray=new Raycaster(lighthouse.localToWorld(new Vector3(x,16,z)).add(offset),down);
+        const hit=ray.intersectObjects(terrain,true)[0];
+        assert.ok(hit,`${tier}: lighthouse platform must be over the headland`);
+        const ground=lighthouse.worldToLocal(hit.point.sub(offset)).y;
+        const upper=tier==='low'||x<0?.55:3.1; // The detailed keeper's outer wall backs onto rising rock.
+        assert.ok(ground>=-.85 && ground<=upper,`${tier}: platform joins the bank at ${ground}`);
+      }
       let count=0,triangles=0;
       lighthouse.traverse(o=>{
         if(!o.isMesh)return;
@@ -54,7 +65,7 @@ test('the quality-independent coastal landmark stays beyond the race and has no 
       assert.ok(triangles<=1050);
     }
     assert.deepEqual(roadObstacles('coastal'),[]);
-  } finally { tour.dispose(); }
+  } finally { tour.dispose(); kit.dispose(); }
 });
 
 test('lighthouse approach opens the upper inshore bluff without lowering the driving shoulder',()=>{
@@ -125,16 +136,15 @@ test('the keeper compound has continuous physical terrain under its back half in
   const station = 1630, origin = trackPoint('coastal', station);
   const banks = [12,13,14,15].map(c=>kit.terrain('coastal',c,false,false,null,true,true));
   try {
-    tour.update('coastal',station,'high',RACE_TRACKS.coastal.sections,0,false);
+    tour.update('coastal',station,'high',RACE_TRACKS.coastal.sections,0,false,true);
     scene.updateMatrixWorld(true);
     const lighthouse = tour.landmarks().find(o=>o.userData.entry.kind==='lighthouse');
-    const elevated = lighthouse.getWorldPosition(new Vector3()).y;
-    tour.update('coastal',station,'low',RACE_TRACKS.coastal.sections,0,false);
-    scene.updateMatrixWorld(true);
-    const low = lighthouse.getWorldPosition(new Vector3()).y;
-    assert.ok(elevated-low>=9 && elevated-low<=11,'raise the finite detailed compound above the obscuring bank');
+    const original = lighthouse.getWorldPosition(new Vector3()).y;
+    assert.ok(Math.abs(original)<.0001,'Endless preserves the original mount');
     tour.update('coastal',station,'high',RACE_TRACKS.coastal.sections,0,false);
     scene.updateMatrixWorld(true);
+    const elevated = lighthouse.getWorldPosition(new Vector3()).y;
+    assert.ok(elevated-original>=9 && elevated-original<=11,'raise the finite detailed compound above the obscuring bank');
     for (const x of [-9, 8, 25, 41]) for (const z of [-10, -5, 0, 7, 11]) {
       const floor=lighthouse.localToWorld(new Vector3(x,-.85,z));
       const world=floor.add(new Vector3(origin.x,origin.y,origin.z));
@@ -144,8 +154,15 @@ test('the keeper compound has continuous physical terrain under its back half in
       assert.ok(hit.point.y >= world.y-.35 && hit.point.y <= world.y+(x>36?9:4.2),
         `rock must meet the underside without burying the keeper house at (${x}, ${z}): ${hit.point.y-world.y} m`);
     }
-    tour.update('coastal',station,'high',RACE_TRACKS.coastal.sections,0,false,true);
-    scene.updateMatrixWorld(true);
-    assert.ok(Math.abs(lighthouse.getWorldPosition(new Vector3()).y-low)<.0001,'Endless preserves the original mount');
   } finally { tour.dispose(); kit.dispose(); }
+});
+
+test('the lighthouse approach has a low inland terrace with no road-edge discontinuity',()=>{
+  const [vista] = TERRAIN_VISTAS.coastal;
+  const near = (vista.from + vista.to) / 2;
+  assert.ok(terrainHeight('coastal',near,-1,92)<13,'the outer bank stays below the keeper-wing sightline');
+  assert.ok(terrainHeight('coastal',near,1,92)<0,'the opposite bank still falls toward the sea');
+  for (const edge of [vista.from,vista.to]) {
+    assert.ok(Math.abs(terrainHeight('coastal',edge-.01,-1,92)-terrainHeight('coastal',edge+.01,-1,92))<.02);
+  }
 });

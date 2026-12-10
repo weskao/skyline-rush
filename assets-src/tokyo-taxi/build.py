@@ -7,8 +7,8 @@ The Tokyo Afterdark black taxi (TOK-TAXI-01, docs/designs/3d-pipeline/track-prof
 panels cropped by ref/crop_panels.py, measurements in asset-brief.md). It drives in road traffic first and is built
 to the playable-car contract (node, wheel, lamp and material names, pivots, scale, forward axis) so it can later be
 equipped like any player car. Only the LOW collection is created: every object in the file ships. Shape:
-build/taxi_body.py, build/taxi_parts.py; mesh, node and material helpers are the Roadster's (assets-src/roadster2/build)
-and the Crimson GT's lathe/revolve/tube (assets-src/crimson-gt/build).
+build/taxi_body.py, build/taxi_parts.py; mesh, node and material helpers are the Roadster's (assets-src/cars/roadster2/build)
+and the Crimson GT's lathe/revolve/tube (assets-src/cars/crimson-gt/build).
 """
 import json
 import os
@@ -17,8 +17,8 @@ import sys
 import bpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(HERE, "build"), os.path.join(HERE, "..", "roadster2", "build"),
-                os.path.join(HERE, "..", "crimson-gt", "build")]
+sys.path[:0] = [os.path.join(HERE, "build"), os.path.join(HERE, "..", "cars", "roadster2", "build"),
+                os.path.join(HERE, "..", "cars", "crimson-gt", "build")]
 
 from taxi_parts import build_car  # noqa: E402
 from roadster_materials import make_materials  # noqa: E402

@@ -1,10 +1,12 @@
 import {
-  DynamicDrawUsage, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Object3D,
-  type BufferGeometry, type Mesh, type MeshStandardMaterial,
+  DynamicDrawUsage, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Object3D, type Mesh,
+  type BufferGeometry, type MeshStandardMaterial,
 } from 'three';
 import type { TokyoPlacement } from './tokyo-layout.ts';
 import type { createTokyoPlacer } from './tokyo-placement.ts';
 import { TOKYO_SHOP_PIECES, tokyoShopPlan, type TokyoShop } from './tokyo-shops-plan.ts';
+import { TOKYO_SHOP_NODES } from './tokyo-shops-manifest.ts';
+import { shopVariantNode, tokyoShopVariant } from './tokyo-shop-variants.ts';
 import { REFLECT_LAYER } from './wet-reflection.ts';
 import { tokyoLampGain } from './world-tour-lighting.ts';
 
@@ -21,7 +23,11 @@ export function createTokyoShops(layout: readonly TokyoPlacement[], place: Retur
   root.name = 'Tokyo shop streets';
   const plan = tokyoShopPlan(layout);
   const plots = new Set(plan.map(item => item.replaces));
-  const pools = new Map<TokyoShop['piece'], readonly [Pool, Pool]>();
+  const pools = new Map<string, readonly [Pool, Pool]>();
+  const nodeOf = (shop: TokyoShop) => {
+    const variant = tokyoShopVariant(shop);
+    return variant ? shopVariantNode(variant) : shop.piece;
+  };
   const poses = new Map<TokyoShop, Matrix4>();
   const lamps = new Map<MeshStandardMaterial, MeshBasicMaterial>();
   const konbini = new Map<MeshStandardMaterial, MeshBasicMaterial>();
@@ -35,7 +41,7 @@ export function createTokyoShops(layout: readonly TokyoPlacement[], place: Retur
 
   function attach(source: Object3D): void {
     source.updateMatrixWorld(true);
-    const drafts = TOKYO_SHOP_PIECES.map(piece => {
+    const drafts = TOKYO_SHOP_NODES.map(piece => {
       const names = [piece, piece + '_lod1'] as const;
       const sources = names.map(name => {
         const parts: ShopMesh[] = [];
@@ -48,13 +54,13 @@ export function createTokyoShops(layout: readonly TokyoPlacement[], place: Retur
         }
         return parts;
       });
-      return { piece, names, sources, capacity: plan.filter(item => item.piece === piece).length };
+      return { piece, names, sources, capacity: plan.filter(item => nodeOf(item) === piece).length };
     });
     detach();
     const makePool = (name: string, sources: ShopMesh[], capacity: number): Pool => ({
       matrices: sources.map(mesh => mesh.matrixWorld.clone()),
       meshes: sources.map(mesh => {
-        const materials = name.startsWith('shop_konbini') ? konbini : lamps;
+        const materials = name.startsWith('shop_konbini') || name.startsWith('shop_detail_konbini') ? konbini : lamps;
         let material = materials.get(mesh.material);
         if (!material && mesh.material.name === 'Shop glow') {
           material = new MeshBasicMaterial({ name: mesh.material.name, vertexColors: true });
@@ -72,6 +78,7 @@ export function createTokyoShops(layout: readonly TokyoPlacement[], place: Retur
       count: 0,
     });
     for (const { piece, names, sources, capacity } of drafts) {
+      if (!capacity) continue;
       pools.set(piece, [makePool(names[0], sources[0]!, capacity), makePool(names[1], sources[1]!, capacity)]);
     }
     for (const shop of plan) {
@@ -98,7 +105,7 @@ export function createTokyoShops(layout: readonly TokyoPlacement[], place: Retur
     for (const pair of pools.values()) for (const pool of pair) pool.count = 0;
     if (tier !== 'low') for (const shop of plan) {
       if (shop.at < from || shop.at > to || medium && shop.highOnly) continue;
-      const pool = pools.get(shop.piece)![medium ? 1 : 0];
+      const pool = pools.get(nodeOf(shop))![medium ? 1 : 0];
       for (let i = 0; i < pool.meshes.length; i++) {
         merged.multiplyMatrices(poses.get(shop)!, pool.matrices[i]!);
         pool.meshes[i]!.setMatrixAt(pool.count, merged);

@@ -42,6 +42,8 @@ const TOUCH_CHOICES = {
               </label>
               <p id="controls-brake-note" class="controls-note" data-i18n="controls.brakePull.note">Pull down to brake. Firm needs a longer pull.</p>
             </fieldset>
+            <label class="ghost-setting"><input id="controls-rail-assist" type="checkbox" data-controls="railAssist" aria-describedby="controls-rail-assist-note"><span data-i18n="controls.railAssist">Rail assist</span></label>
+            <p id="controls-rail-assist-note" class="controls-note" data-i18n="controls.railAssist.note">Off by default. Near a guardrail it turns the nose back parallel to the road. It never steers through corners: you still steer, drift or brake. Works the same with AUTO on or off.</p>
             <label class="controls-field controls-range"><span data-i18n="controls.sensitivity">Steering sensitivity</span> <output for="controls-sensitivity"></output><input id="controls-sensitivity" aria-label="Steering sensitivity" data-i18n-aria-label="controls.sensitivity" type="range" data-controls="sensitivity" min="0.4" max="1" step="0.1"></label>
             <p id="tilt-status" role="status" class="controls-note" data-i18n="controls.tiltNote">Tilt asks permission only when selected. Hold your phone comfortably to set neutral.</p>
             <button id="tilt-enable" class="controls-reset" data-i18n="controls.tiltEnable" hidden>Enable / recenter tilt</button>

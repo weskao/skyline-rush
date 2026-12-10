@@ -134,14 +134,14 @@ test('airflow showcase, presets, views and boost coexist without shader errors',
   await page.getByRole('button', { name: 'Start race', exact: true }).click();
   await expect(page.locator('#race-status')).toHaveText('RACING');
   await page.keyboard.down('w'); await page.keyboard.down('Shift');
-  await expect(page.locator('#boost-status')).toHaveText('THRUST ACTIVE');
+  await expect(page.locator('#boost-status')).toHaveText('BOOST ENGAGED');
   // The first race frames after the showcase compile shaders; on CI each one advances the clamped game step only once.
   await expect.poll(async () => Number(await page.locator('#fuel-value').textContent()), { timeout: ciTimeout(60000) }).toBeLessThan(98);
   await page.keyboard.press('v');
   await expect(page.locator('#airflow-toggle')).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('#boost-status')).toHaveText('THRUST ACTIVE');
+  await expect(page.locator('#boost-status')).toHaveText('BOOST ENGAGED');
   await page.keyboard.up('Shift');
-  await expect(page.locator('#boost-status')).toHaveText('RECHARGING');
+  await expect(page.locator('#boost-status')).toHaveText('BOOST RECHARGING');
   await page.keyboard.press('Escape');
   await expect(page.locator('#race-status')).toHaveText('PAUSED');
   // Capture the restart HUD in the countdown frame, before AUTO launches the car at GO.

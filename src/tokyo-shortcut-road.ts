@@ -1,7 +1,7 @@
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, Vector3, type Material } from 'three';
 import type { ClassicRoad } from './classic-road-routes.ts';
 import { profileRoad } from './track-profile-road.ts';
-import { TOKYO_BRANCH_LANE, TOKYO_SHORTCUTS, tokyoShortcutFrame } from './tokyo-shortcuts.ts';
+import { TOKYO_BRANCH_LANE, TOKYO_SHORTCUTS, TOKYO_SHORTCUT_EDGE_LINE, tokyoShortcutFrame } from './tokyo-shortcuts.ts';
 
 type Color = readonly [number, number, number];
 const asphalt = [.04, .052, .071] as const;
@@ -103,6 +103,31 @@ function viaductSegment(mesh: Builder, at: (i: number) => Frame, i: number, grou
   if (elevated && i % TOKYO_VIADUCT.pierEvery === 0) pier(mesh, at(i - .12), at(i + .12), ground);
 }
 
+/** Blue advance diagram: main road ahead, B diverges left. Use the existing static trim draw. */
+function bSplitSign(mesh: Builder, main: ClassicRoad, at: number, approach: Frame) {
+  const [x, z] = main.point(at, -16);
+  const back = { ...approach, point: { x, y: approach.point.y - .025, z } };
+  const towardTraffic = (depth: number): Frame => ({ ...back, point: {
+    ...back.point, x: x - approach.right[2] * depth, z: z + approach.right[0] * depth,
+  } });
+  const front = towardTraffic(.055), diagram = towardTraffic(.085);
+  const blue = [.027, .16, .43] as const;
+  for (const x of [-1.45, 1.45]) mesh.face(back, x - .09, x + .09, 4.2, 0, steel);
+  mesh.face(back, -1.92, 1.92, 5.35, 3.05, steel);
+  mesh.face(front, -1.92, 1.92, 5.35, 3.05, whiteEdge);
+  mesh.face(diagram, -1.84, 1.84, 5.27, 3.13, blue);
+  const ink = towardTraffic(.115);
+  for (const [x, y, endX, endY] of [[.7, 3.38, .7, 4.72], [.7, 3.76, -.94, 4.62]] as const) {
+    const run = Math.hypot(endX - x, endY - y);
+    const dx = (endX - x) / run, dy = (endY - y) / run;
+    const point = (x: number, y: number, across: number) => [ink, x - dy * across, y + dx * across] as const;
+    mesh.quad(whiteEdge, [point(x, y, -.105), point(x, y, .105),
+      point(endX, endY, -.105), point(endX, endY, .105)]);
+    const tip = point(endX + dx * .43, endY + dy * .43, 0);
+    mesh.quad(whiteEdge, [point(endX, endY, -.29), point(endX, endY, 0), tip, point(endX, endY, .29)]);
+  }
+}
+
 export function tokyoShortcutMeshes() {
   const main = profileRoad('tokyo')!;
   return TOKYO_SHORTCUTS.map(branch => {
@@ -110,6 +135,10 @@ export function tokyoShortcutMeshes() {
     function approach(at: number): Frame {
       const [x, z] = main.point(at, TOKYO_BRANCH_LANE), h = main.heading(at);
       return { point: { x, y: main.elevation!(at), z }, right: [Math.cos(h), 0, Math.sin(h)], forward: [0, 0, -1], up: [0, 1, 0] };
+    }
+    if (branch.id === 'B') {
+      const signAt = branch.from - 92;
+      bSplitSign(mesh, main, signAt, approach(signAt));
     }
     for (const [start, end] of [[branch.from - 68, branch.from], [branch.to + 5, branch.to + 57]] as const) {
       for (let at = start; at < end; at += 13) {
@@ -120,7 +149,8 @@ export function tokyoShortcutMeshes() {
       }
     }
 
-    const sample = (i: number) => tokyoShortcutFrame(branch, branch.from + (branch.to - branch.from) * i / 144);
+    const station = (i: number) => branch.from + (branch.to - branch.from) * i / 144;
+    const sample = (i: number) => tokyoShortcutFrame(branch, station(i));
     const frames = Array.from({ length: 145 }, (_, i) => sample(i));
     const at = (i: number) => frames[i] ?? sample(i);
     const open = frames.map(({ point }) => main.offset!(point.x, point.z, 31) > 20);
@@ -132,9 +162,9 @@ export function tokyoShortcutMeshes() {
       for (const side of [-1, 1]) {
         ribbon(previous, next, 4.32 * side, 4.47 * side, .07, amber);
         ribbon(previous, next, 4.47 * side, 5.18 * side, .071, concrete);
-        if (separated) ribbon(previous, next, 4.01 * side, 4.17 * side, .068, whiteEdge);
-        // Keep the shoulder hatching outside the amber cue and off the main-road junction.
-        if (branch.id === 'B' && separated && i % 2 === 0 && (!open[i - 7] || !open[i + 7])) {
+        if (separated) ribbon(previous, next, (TOKYO_SHORTCUT_EDGE_LINE - .08) * side, (TOKYO_SHORTCUT_EDGE_LINE + .08) * side, .068, whiteEdge);
+        // Hatched trim only on B's main-facing shoulder, between the amber edge and the rail.
+        if (branch.id === 'B' && side > 0 && separated && i % 2 === 0 && (!open[i - 7] || !open[i + 7])) {
           mesh.quad(whiteEdge, [[at(i - .84), 4.52 * side, .085], [at(i - .51), 5.02 * side, .085],
             [at(i - .79), 4.52 * side, .085], [at(i - .46), 5.02 * side, .085]]);
         }
@@ -144,7 +174,9 @@ export function tokyoShortcutMeshes() {
         ribbon(previous, next, 8.5 * side, 15 * side, .028, verge, -.12);
       }
       if (separated && branch.id === 'B') viaductSegment(mesh, at, i, groundBelow(main, next, near));
-      if (i % 4 < 2) ribbon(previous, next, -.085, .085, .064, concrete);
+      if (i % 4 < 2) {
+        ribbon(previous, next, -.085, .085, .064, concrete);
+      }
     }
     const { vertices, colors, base, trim } = mesh;
     return { id: branch.id, vertices, colors, indices: [...base, ...trim], baseCount: base.length };

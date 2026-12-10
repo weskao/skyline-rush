@@ -7,6 +7,7 @@ import { readStored, writeStored, type HistoryStorage } from './history-storage.
 import { garagePlaytestStorage } from '#garage-playtest-storage';
 
 export const GT_UNLOCK_STARS = 18;
+export const RIFTFIN_UNLOCK_STARS = 24;
 /** model: MODEL_MANIFEST id drawn over the procedural fallback.
  *  defaultPaint: a shared paint shown until the player picks one for this car.
  *  No size field: car-display-size.ts measures each GLB and shows it at the Roadster's size. */
@@ -14,31 +15,49 @@ interface CarEntry { model: string; defaultPaint: string; stars: number }
 export const CARS = Object.freeze({
   roadster: { model: 'roadster2', defaultPaint: 'pearl', stars: 0 },
   'crimson-gt': { model: 'crimson-gt', defaultPaint: 'crimson', stars: GT_UNLOCK_STARS },
+  'riftfin-t2': { model: 'riftfin-t2', defaultPaint: 'matte-gray', stars: RIFTFIN_UNLOCK_STARS },
 } satisfies Record<string, CarEntry>);
 export type CarId = keyof typeof CARS;
 export const CAR_KEY = 'skyline-rush-car';
 export const GT_TRIAL_KEY = 'skyline-rush-gt-trial-started-at';
-const GT_TRIAL_MS = 24 * 60 * 60 * 1000;
-type CarAccess = 'locked' | 'trial' | 'owned';
+/** Cars with a one-time 24-hour test drive: device key and Cloud Save field. The GT keeps its original names. */
+export const CAR_TRIALS = Object.freeze({
+  'crimson-gt': { key: GT_TRIAL_KEY, cloud: 'gtTrialStartedAt' },
+  'riftfin-t2': { key: 'skyline-rush-riftfin-t2-trial-started-at', cloud: 'riftfinTrialStartedAt' },
+} as const satisfies Partial<Record<CarId, { key: string; cloud: string }>>);
+export type TrialCar = keyof typeof CAR_TRIALS;
+export type TrialField = typeof CAR_TRIALS[TrialCar]['cloud'];
+export const hasTrial = (id: CarId): id is TrialCar => Object.hasOwn(CAR_TRIALS, id);
+/** The Riftfin's canopy is one piece: no door preview, no door switch. */
+export const hasDoors = (id: string): boolean => id !== 'riftfin-t2';
+const TRIAL_MS = 24 * 60 * 60 * 1000;
+export type CarAccess = 'locked' | 'trial' | 'owned';
 
 export function validTrialStart(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 }
-export function savedGtTrial(storage?: HistoryStorage): number | undefined {
-  const value = readStored(GT_TRIAL_KEY, storage);
+export function savedTrial(id: TrialCar, storage?: HistoryStorage): number | undefined {
+  const value = readStored(CAR_TRIALS[id].key, storage);
   return validTrialStart(value) ? value : undefined;
 }
-export function gtAccess(stars: number, startedAt: number | undefined, now = Date.now()): CarAccess {
-  if (stars >= GT_UNLOCK_STARS) return 'owned';
-  return startedAt !== undefined && startedAt <= now && now < startedAt + GT_TRIAL_MS ? 'trial' : 'locked';
+/** Every saved trial start on this device, keyed by its Cloud Save field. */
+export function savedTrials(storage?: HistoryStorage): Partial<Record<TrialField, number>> {
+  const trials: Partial<Record<TrialField, number>> = {};
+  for (const id of Object.keys(CAR_TRIALS) as TrialCar[]) {
+    const startedAt = savedTrial(id, storage);
+    if (startedAt !== undefined) trials[CAR_TRIALS[id].cloud] = startedAt;
+  }
+  return trials;
 }
-export function gtTrialEndsAt(startedAt: number): number {
-  return startedAt + GT_TRIAL_MS;
+/** Every trial field unset: spread under a save so a field it lacks removes that trial from the device. */
+export const NO_TRIALS: Readonly<Record<TrialField, undefined>> = Object.freeze({ gtTrialStartedAt: undefined, riftfinTrialStartedAt: undefined });
+export function trialEndsAt(startedAt: number): number {
+  return startedAt + TRIAL_MS;
 }
-export function startGtTrial(stars: number, storage?: HistoryStorage, now = Date.now()): boolean {
-  if (!validTrialStart(now) || stars >= GT_UNLOCK_STARS || savedGtTrial(storage) !== undefined) return false;
-  writeStored(GT_TRIAL_KEY, now, storage);
-  return savedGtTrial(storage) === now;
+export function startTrial(id: TrialCar, stars: number, storage?: HistoryStorage, now = Date.now()): boolean {
+  if (!validTrialStart(now) || stars >= CARS[id].stars || savedTrial(id, storage) !== undefined) return false;
+  writeStored(CAR_TRIALS[id].key, now, storage);
+  return savedTrial(id, storage) === now;
 }
 const CAR_PAINTS_KEY = 'skyline-rush-car-paints'; // { [car]: paint id }; the Roadster keeps the older single-paint key
 
@@ -53,12 +72,13 @@ export function savedCar(storage?: HistoryStorage): CarId | undefined {
   const id = readStored(CAR_KEY, storage);
   return isCar(id) ? id : undefined;
 }
-export function carAccess(id: CarId, stars: number, gtTrial?: number, now = Date.now()): CarAccess {
+/** trialStart: this car's own trial start (savedTrial), if it has one. */
+export function carAccess(id: CarId, stars: number, trialStart?: number, now = Date.now()): CarAccess {
   if (garagePlaytestStorage || stars >= CARS[id].stars) return 'owned';
-  return id === 'crimson-gt' ? gtAccess(stars, gtTrial, now) : 'locked';
+  return hasTrial(id) && trialStart !== undefined && trialStart <= now && now < trialEndsAt(trialStart) ? 'trial' : 'locked';
 }
 function canUseCar(id: CarId, stars: number, storage?: HistoryStorage): boolean {
-  return carAccess(id, stars, id === 'crimson-gt' ? savedGtTrial(storage) : undefined) !== 'locked';
+  return carAccess(id, stars, hasTrial(id) ? savedTrial(id, storage) : undefined) !== 'locked';
 }
 
 /** A legacy selection by itself conveys no eligibility. Keep it for a future qualified restore. */

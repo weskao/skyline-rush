@@ -1,4 +1,4 @@
-import type { PerspectiveCamera, Vector3 } from 'three';
+import { Box3, PerspectiveCamera, Vector3, type Object3D } from 'three';
 import type { ScreenBounds } from './car-bounds.ts';
 import type { FoldableRect } from './foldable-layout.ts';
 
@@ -11,9 +11,11 @@ const inset = (rect: Rect, pad: number) => ({
   left: rect.left + pad, right: rect.right - pad, top: rect.top + pad, bottom: rect.bottom - pad,
 });
 
-/** Fill the usable camera bay, not the physical viewport; keep the current composition centre where possible. */
+/** Fill the usable camera bay, not the physical viewport; keep the current composition centre where possible.
+ * `keep` is the framed landmark's anchor (screen px): when it starts on screen it stays there, unless no bay allows both. */
 export function fitHomeCar(
   car: Rect, pane: Rect, panels: readonly Rect[], width: number, height: number, maxScale: number,
+  keep?: { x: number; y: number },
 ): Crop {
   const carW = car.right - car.left, carH = car.bottom - car.top;
   if (!(width > 0 && height > 0 && carW > 0 && carH > 0) || ![carW, carH].every(Number.isFinite)) return identity;
@@ -23,12 +25,23 @@ export function fitHomeCar(
     clamp(top, safe.top, safe.bottom), clamp(bottom, safe.top, safe.bottom),
   ])])].sort((a, b) => a - b);
   const cx = (car.left + car.right) / 2, cy = (car.top + car.bottom) / 2;
+  const m = .035 * Math.min(width, height);
+  const held = keep && keep.x >= m && keep.x <= width - m && keep.y >= m && keep.y <= height - m ? keep : undefined;
   let best = identity, bestScore = -Infinity;
   const consider = (left: number, top: number, right: number, bottom: number) => {
-    const scale = Math.min(maxScale, (right - left) / carW, (bottom - top) / carH);
-    if (scale < .62) return;
-    const halfW = carW * scale / 2, halfH = carH * scale / 2;
-    const x = clamp(cx, left + halfW, right - halfW), y = clamp(cy, top + halfH, bottom - halfH);
+    const start = Math.min(maxScale, (right - left) / carW, (bottom - top) / carH);
+    if (start < .62) return;
+    // The last step lands on the .62 floor itself, whatever fraction the bay starts from.
+    for (let scale = start; ; scale = Math.max(.62, scale - .01)) {
+      // The car centre's range in this bay, narrowed so the scaled landmark offset stays on screen.
+      const halfW = carW * scale / 2, halfH = carH * scale / 2, dx = held ? scale * (held.x - cx) : 0, dy = held ? scale * (held.y - cy) : 0;
+      const xLo = Math.max(left + halfW, held ? m - dx : -Infinity), xHi = Math.min(right - halfW, held ? width - m - dx : Infinity);
+      const yLo = Math.max(top + halfH, held ? m - dy : -Infinity), yHi = Math.min(bottom - halfH, held ? height - m - dy : Infinity);
+      if (xLo <= xHi + 1e-6 && yLo <= yHi + 1e-6) { place(scale, clamp(cx, xLo, xHi), clamp(cy, yLo, yHi)); return; }
+      if (!held || scale === .62) return;
+    }
+  };
+  const place = (scale: number, x: number, y: number) => {
     // Among similarly sized bays, preserve the designer's eye line rather than jumping to an adjacent corner.
     const score = scale - .22 * Math.hypot((x - cx) / width, (y - cy) / height);
     if (score <= bestScore) return;
@@ -47,6 +60,7 @@ export function fitHomeCar(
     }
     consider(left, top, safe.right, bottom);
   }
+  if (held && best === identity) return fitHomeCar(car, pane, panels, width, height, maxScale);
   if (Math.abs(best.scale - 1) < .002 && Math.abs(best.x) < .002 && Math.abs(best.y) < .002) return identity;
   return best;
 }
@@ -67,17 +81,29 @@ const PANELS = [
   '.topbar', '.home-intro-topbar', '.lobby-setup', '.lobby-race-heading', '#race-mode-picker',
   '#home-mode-preview', '#daily-card', '#showcase-camera-dock', '.intro-actions', '#start-button', '.intro-wordmark',
 ];
-type Measure = (eye: Vector3, look: Vector3, measure: boolean, host: undefined, fov: number, visibleOnly: boolean) => ScreenBounds;
+type Host = { car: Object3D; keep: Object3D };
+type Measure = (eye: Vector3, look: Vector3, measure: boolean, host: Host | undefined, fov: number, visibleOnly: boolean) => ScreenBounds;
 
 /** Layout and mesh projection are sampled only on a real viewport, UI, or model change, never each animation frame. */
-export function createHomeFraming(canvas: HTMLCanvasElement, camera: PerspectiveCamera) {
+export function createHomeFraming(canvas: HTMLCanvasElement, camera: PerspectiveCamera, landmark: () => Object3D | null = () => null) {
   const panels = PANELS.map(selector => document.querySelector<HTMLElement>(selector)).filter(node => node !== null);
   let dirty = true, lastFrame = false;
   let active = false, resizeCut = false;
   let fittedWidth = 0, fittedHeight = 0;
   let lastWidth = 0, lastHeight = 0, lastFov = 0;
-  let lastStage = '', lastModel: string | undefined, lastFold: FoldableRect | undefined;
+  let lastStage = '', lastModel: string | undefined, lastSilhouette = 0, lastFold: FoldableRect | undefined;
   let crop: Crop = identity;
+  const stageLook = camera.position.clone();
+  const probe = new PerspectiveCamera(), box = new Box3(), top = new Vector3();
+  /** The framed landmark's top centre on screen (px), through the same lens and pose as the car bounds. */
+  function landmarkAnchor(fov: number, eye: Vector3, look: Vector3, width: number, height: number) {
+    const hero = landmark();
+    if (!hero?.visible || box.setFromObject(hero).isEmpty()) return undefined;
+    probe.fov = fov; probe.aspect = camera.aspect; probe.filmOffset = camera.filmOffset; probe.view = camera.view;
+    probe.position.copy(eye); probe.lookAt(look); probe.updateProjectionMatrix(); probe.updateMatrixWorld(true);
+    box.getCenter(top).setY(box.max.y).project(probe);
+    return top.z > -1 && top.z < 1 ? { x: (1 + top.x) * width / 2, y: (1 - top.y) * height / 2 } : undefined;
+  }
   const observer = new ResizeObserver(() => { dirty = true; });
   observer.observe(canvas);
   for (const panel of panels) observer.observe(panel);
@@ -94,9 +120,9 @@ export function createHomeFraming(canvas: HTMLCanvasElement, camera: Perspective
   }
   function measureCrop(
     fov: number, eye: Vector3, look: Vector3, fold: FoldableRect | undefined,
-    measure: Measure, width: number, height: number,
+    measure: Measure, width: number, height: number, host?: Host,
   ): Crop {
-    const b = measure(eye, look, true, undefined, fov, true);
+    const b = measure(eye, look, true, host, fov, true);
     const car = { left: (1 + b.minX) * width / 2, right: (1 + b.maxX) * width / 2,
       top: (1 - b.maxY) * height / 2, bottom: (1 - b.minY) * height / 2 };
     const body = getComputedStyle(document.body);
@@ -121,11 +147,13 @@ export function createHomeFraming(canvas: HTMLCanvasElement, camera: Perspective
     });
     // Big screens can use more of the room. Phones and narrow hinges preserve ample foreground controls.
     const cap = fold ? 2.2 : width >= 1200 ? 1.7 : width >= 750 && height > width ? 2.05 : 1.95;
-    return fitHomeCar(car, pane, footprints, width, height, cap);
+    // A Coming Soon stage (host) draws its own scene: the parked track's landmark is not on screen.
+    return fitHomeCar(car, pane, footprints, width, height, cap, host ? undefined : landmarkAnchor(fov, eye, look, width, height));
   }
   function project(
     fov: number, smoothing: number, photoFov: number | undefined, eye: Vector3, look: Vector3, stage: string,
-    model: string | undefined, fold: FoldableRect | undefined, measure: Measure, snapshotFit?: boolean,
+    model: string | undefined, silhouette: number, fold: FoldableRect | undefined, measure: Measure, snapshotFit?: boolean,
+    host?: Host,
   ): void {
     // A zero-dt swipe preview still needs the target lens, not the departing track's FOV.
     // Fit that frame against the current controls without consuming the live crop history.
@@ -133,7 +161,7 @@ export function createHomeFraming(canvas: HTMLCanvasElement, camera: Perspective
       camera.fov = fov;
       camera.updateProjectionMatrix();
       if (snapshotFit) {
-        const fitted = measureCrop(fov, eye, look, fold, measure, innerWidth, innerHeight);
+        const fitted = measureCrop(fov, eye, look, fold, measure, innerWidth, innerHeight, host);
         if (fitted !== identity) applyHomeCarCrop(camera, fitted);
       }
       return;
@@ -143,14 +171,22 @@ export function createHomeFraming(canvas: HTMLCanvasElement, camera: Perspective
     if (!active) { lastFrame = false; return; }
     const width = innerWidth, height = innerHeight;
     if (!lastFrame || dirty || width !== lastWidth || height !== lastHeight || fov !== lastFov
-        || stage !== lastStage || model !== lastModel || fold !== lastFold) {
+        || stage !== lastStage || model !== lastModel || silhouette !== lastSilhouette || fold !== lastFold) {
       lastFrame = true;
       dirty = false;
       lastWidth = width; lastHeight = height; lastFov = fov;
-      lastStage = stage; lastModel = model; lastFold = fold;
-      crop = measureCrop(fov, eye, look, fold, measure, width, height);
+      lastStage = stage; lastModel = model; lastSilhouette = silhouette; lastFold = fold;
+      crop = measureCrop(fov, eye, look, fold, measure, width, height, host);
     }
     if (crop !== identity) applyHomeCarCrop(camera, crop);
   }
-  return { prepare, project, dispose: () => observer.disconnect() };
+  /** A Coming Soon stage poses the camera itself (upcoming-showcase.ts): fit the car it draws with the same crop. */
+  function fitStage(automatic: boolean, snapshot: boolean, stage: string, fold: FoldableRect | undefined, measure: Measure, host: Host): void {
+    prepare(automatic, snapshot);
+    camera.getWorldDirection(stageLook).add(camera.position);
+    const silhouette = Math.round((host.car.userData.wheels?.[0]?.rotation.z ?? 0) * 4);
+    project(camera.fov, 1, undefined, camera.position, stageLook, stage, canvas.dataset.garageModelInstances, silhouette, fold, measure,
+      snapshot ? automatic : undefined, host);
+  }
+  return { prepare, project, fitStage, dispose: () => observer.disconnect() };
 }

@@ -166,7 +166,7 @@ test('countdown traffic appears in motion, closing on the exact GO pose without 
   assert.deepEqual(race.traffic, physical);
 });
 
-// One vehicle alone on an empty Tokyo road, `from` metres before the finish line.
+// One vehicle alone on an empty Tokyo finish straight, `from` metres before the finish line.
 function scene(kind, from, playerGap, lateral = 0) {
   const race = tokyo();
   const car = race.traffic.find(item => item.kind === kind) ?? race.traffic.find(item => !item.kind);
@@ -182,20 +182,20 @@ function firstContact(kind, from, playerGap, lateral) {
 }
 
 test('the player meets the bus at the box its bounds describe', () => {
-  const { race, car, player } = scene('tokyo-bus', 2000, 12);
+  const { race, car, player } = scene('tokyo-bus', 500, 12);
   assert.deepEqual(vehicleContactSize(race, car), TRAFFIC_VEHICLES['tokyo-bus'].body);
   const reach = vehicleContactSize(race, player).front + TRAFFIC_VEHICLES['tokyo-bus'].body.rear;
-  const hit = firstContact('tokyo-bus', 2000, 12);
+  const hit = firstContact('tokyo-bus', 500, 12);
   assert.equal(hit?.kind, 'vehicle');
   assert.ok(Math.abs(hit.gap - reach) < 0.05, `stopped ${hit.gap} m behind the pivot; the rear bumper is ${reach} m away`);
   const width = vehicleContactSize(race, player).halfWidth + TRAFFIC_VEHICLES['tokyo-bus'].body.halfWidth;
-  assert.equal(firstContact('tokyo-bus', 2000, 3, width + 0.05), null, 'alongside, clear of the flank');
-  assert.equal(firstContact('tokyo-bus', 2000, 3, width - 0.08)?.kind, 'vehicle', 'the flank is solid out to the body width');
+  assert.equal(firstContact('tokyo-bus', 500, 3, width + 0.05), null, 'alongside, clear of the flank');
+  assert.equal(firstContact('tokyo-bus', 500, 3, width - 0.08)?.kind, 'vehicle', 'the flank is solid out to the body width');
 });
 
 for (const kind of ['tokyo-bus', 'tokyo-taxi', undefined]) test(`${kind ?? 'ordinary traffic'}: collision is the same before and after the finish line`, () => {
   const start = 2.79 + (kind ? TRAFFIC_VEHICLES[kind].body.rear : 2.2) + 1; // 1 m off the rear bumper: contact comes before the line
-  const before = firstContact(kind, 2000, start), across = firstContact(kind, -3, start); // the vehicle's pivot 3 m past the line
+  const before = firstContact(kind, 500, start), across = firstContact(kind, -3, start); // the vehicle's pivot 3 m past the line
   assert.ok(before, 'the player reaches it');
   assert.deepEqual(across, before);
   // Traffic that has run on past the finish still meets other traffic with the same boxes.

@@ -113,13 +113,10 @@ export function createSprintPlume(parent: THREE.Object3D, ports: readonly Port[]
         gl_FragColor=vec4(light,min(.49,fade*beamAlpha*spread*(.5+.5*fine.x)*lick*power*shape));}`,
   });
   nitroFlame.request(); // once per page, 293 KB; until it arrives the jets draw on the neutral texel
-  const jets = ports.map((port, i) => {
+  const jets = ports.map((_, i) => {
     const jet = new THREE.Mesh(jetGeometry, jetMaterial.clone());
     Object.assign(jet.material.uniforms, { flame: nitroFlame.uniform, look, tier, beam }); // clone() copied them: the image swap and the rows must reach every jet
     jet.name = `Cold gas nozzle ${i + 1}`;
-    jet.position.fromArray(port.position);
-    jet.material.uniforms.fan!.value = jet.position.x;
-    jet.quaternion.setFromUnitVectors(FORWARD, new THREE.Vector3(...port.direction));
     jet.visible = false;
     parent.add(jet);
     return jet;
@@ -149,14 +146,29 @@ export function createSprintPlume(parent: THREE.Object3D, ports: readonly Port[]
         gl_FragColor=vec4(${FLAME},across*across*smoothstep(0.,.1,t)*(1.-t)*(1.-t)*fade*(.9+.1*sin(t*9.-time*14.)));}`,
   }));
   glow.name = 'Sprint road glow'; glow.renderOrder = 1; glow.quaternion.copy(FLAT);
-  const glowZ = ports[0]!.position[2]! + PLUME.glowLength / 2 - 0.5; // starts under the tail
+  let glowZ = 0, active = 0;
   const place = new THREE.Matrix4();
-  ports.forEach((port, i) => flare.setMatrixAt(i, place.makeTranslation(new THREE.Vector3(...port.position))));
+  /** Event-driven (rear-ports.ts): the shown car's nozzles, up to the jets built here; the rest stay hidden. */
+  function setPorts(next: readonly Port[]): void {
+    active = Math.min(next.length, jets.length);
+    for (let i = 0; i < active; i++) {
+      const port = next[i]!, jet = jets[i]!, [x, y, z] = port.position as [number, number, number];
+      jet.position.set(x, y, z);
+      jet.material.uniforms.fan!.value = x;
+      jet.quaternion.setFromUnitVectors(FORWARD, new THREE.Vector3(...port.direction));
+      flare.setMatrixAt(i, place.makeTranslation(x, y, z));
+    }
+    for (let i = active; i < jets.length; i++) jets[i]!.visible = false;
+    flare.count = active; flare.instanceMatrix.needsUpdate = true;
+    glowZ = next[0]!.position[2]! + PLUME.glowLength / 2 - 0.5; // starts under the tail
+  }
+  setPorts(ports);
   for (const mesh of [flare, glow]) { mesh.visible = false; parent.add(mesh); }
   const placeRoadGlow = createSprintRoadPlacement(parent, vehicle, ground);
   let trail = 0;
   return {
     jets,
+    setPorts,
     /** Event-driven: a skin swap writes uniforms only. `accent` is the NITRO trail colour (w 1 when a trail skin is equipped). */
     setSkin(tint: readonly number[], pattern: number, accent: THREE.Vector4, trailStyle: number): void {
       for (const jet of jets) {
@@ -176,7 +188,7 @@ export function createSprintPlume(parent: THREE.Object3D, ports: readonly Port[]
       clock += step * Math.min(1, TIER_LOOKS[id].flow + CHAIN_FLOW * (frame.chain ?? 0)); // never faster than real time: the scroll is a flicker frequency
       tier.value.lerp(tierOf(id, tierGoal), step > 0 ? 1 - Math.exp(-step * 18) : 1); // a tier change eases in over ~0.15 s; a frozen clock snaps
       jets.forEach((jet, i) => {
-        jet.visible = on;
+        jet.visible = on && i < active;
         jet.scale.z = frame.reach;
         const u = jet.material.uniforms;
         u.clock!.value = clock + i * 0.37; // each jet reads its own stretch of the texture

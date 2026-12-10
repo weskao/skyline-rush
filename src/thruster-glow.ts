@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 interface Port { position: readonly number[] }
-const BORE_RADIUS = .056, BORE_Z = 2.45; // inside the Roadster bore (roadster-rear-nozzles.js: back at 2.42, lip to 2.53)
+const BORE_RADIUS = .056, BORE_Z = 2.45, PORT_Z = 2.39; // inside the Roadster bore (roadster-rear-nozzles.js: back at 2.42, lip to 2.53), behind its port
 
 export function createThrusterGlow(parent: THREE.Object3D, ports: readonly Port[]) {
   const material = new THREE.ShaderMaterial({
@@ -16,20 +16,31 @@ export function createThrusterGlow(parent: THREE.Object3D, ports: readonly Port[
         gl_FragColor=vec4(mix(vec3(1.),vec3(.45,.75,1.),r*r)*tint*(2.6-1.8*r*r)*glow,1.);}`,
   });
   const geometry = new THREE.CircleGeometry(BORE_RADIUS, 20);
-  const discs = ports.map((port, i) => {
+  const discs = ports.map((_, i) => {
     const disc = new THREE.Mesh(geometry, material);
     disc.name = `Thruster glow ${i + 1}`;
-    disc.position.set(port.position[0]!, port.position[1]!, BORE_Z);
     disc.visible = false;
     parent.add(disc);
     return disc;
   });
+  let active = 0;
+  /** Event-driven (rear-ports.ts): the shown car's nozzles, up to the discs built here; the rest stay hidden. */
+  function setPorts(next: readonly Port[]): void {
+    active = Math.min(next.length, discs.length);
+    for (let i = 0; i < active; i++) {
+      const [x, y, z] = next[i]!.position as [number, number, number];
+      discs[i]!.position.set(x, y, BORE_Z + (z - PORT_Z));
+    }
+    for (let i = active; i < discs.length; i++) discs[i]!.visible = false;
+  }
+  setPorts(ports);
   return {
     tint: material.uniforms.tint.value as THREE.Vector3,
+    setPorts,
     /** Per frame: `level` from board-effects thrusterGlow; 0 hides the discs (Low, before GO). */
     update(level: number): void {
       material.uniforms.glow.value = level;
-      for (const disc of discs) disc.visible = level > .005;
+      for (let i = 0; i < discs.length; i++) discs[i]!.visible = level > .005 && i < active;
     },
   };
 }

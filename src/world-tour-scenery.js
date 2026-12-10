@@ -364,7 +364,7 @@ export function createSceneryKit() {
         // Use terrainHeight for props and ground; never derive them independently.
         for(let i=0;i<rings;i++){
           const lateral=trackId==='alpine'?[16,23,39,72][i]:trackId==='tokyo'?[15,26,55,123][i]:[15,25,48,COASTAL_OUTER_BANK][i];
-          const altitude=terrainHeight(trackId,distance,side,lateral)-(trackId==='tokyo'?.12:0);
+          const altitude=terrainHeight(trackId,distance,side,lateral,low&&finiteDetails)-(trackId==='tokyo'?.12:0);
           vertices.push(
             p.x+frame.right[0]*lateral*side+frame.up[0]*altitude,
             p.y+frame.right[1]*lateral*side+frame.up[1]*altitude,

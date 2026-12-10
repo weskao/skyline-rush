@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { TOKYO_SHORTCUTS, tokyoShortcutFrame, advanceTokyoCar } from '../src/tokyo-shortcuts.ts';
+import { TOKYO_BRANCH_LIMIT, TOKYO_SHORTCUTS, tokyoShortcutFrame, advanceTokyoCar } from '../src/tokyo-shortcuts.ts';
 import { createRace, stepRace } from '../src/game.js';
 import { ghostAt } from '../src/ghost.ts';
 import { trackFrame } from '../src/track-paths.ts';
@@ -33,6 +33,17 @@ test('crossing the Tokyo split only changes lane coordinates, without an imagina
   assert.equal(race.player.collisions, 0);
   assert.equal(race.player.railContactSide, 0);
   assert.ok(Math.abs(race.player.x) < 0.01);
+});
+
+test('the nose aligns at Tokyo’s shortcut rail using the branch width', () => {
+  const race = createRace('tokyo', { mode: 'time' });
+  race.phase = 'racing';
+  Object.assign(race.player, { distance: 2000, speed: 45, x: TOKYO_BRANCH_LIMIT - .05,
+    altitude: 2, heading: .35, tokyoShortcut: 'A' });
+  stepRace(race, { throttle: true }, 1 / 60);
+  assert.equal(race.player.tokyoShortcut, 'A');
+  assert.equal(race.player.x, TOKYO_BRANCH_LIMIT);
+  assert.equal(race.player.heading, 0);
 });
 
 test('ghost replay stays in the chosen lane through both coordinate changes', () => {

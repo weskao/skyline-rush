@@ -2,10 +2,10 @@
 
 Part of [../../../superpowers/plans/3d-visual-fidelity-pipeline-plan-v2.md](../../../superpowers/plans/3d-visual-fidelity-pipeline-plan-v2.md) · Spec Phase 2 (Roadster) · TODO Phase 3 · Scope tags: [README.md](README.md).
 
-**Files:** assets-src/roadster2/ (planned), public/models/cars/ (planned), src/car-model.js, src/garage-stage.ts, src/roadster-fidelity.js for procedural fallback only, tests/roadster-fidelity.test.js, tests/garage-*-browser.spec.js.
+**Files:** assets-src/cars/roadster2/ (planned), public/models/cars/ (planned), src/car-model.js, src/garage-stage.ts, src/roadster-fidelity.js for procedural fallback only, tests/roadster-fidelity.test.js, tests/garage-*-browser.spec.js.
 **Produces:** real GLB-based hero car demonstrably matching approved front/side/rear reference while maintaining game controls and vehicle attachments.
 
-Owner decisions (2026-11-07): script-built `build.py` + Blender MCP iteration; Garage only behind `?model=roadster`; baked normal/AO textures as KTX2. Delivered as `assets-src/roadster2/`, `public/models/roadster2/roadster2.glb` (1,485,584 B, 3,344 tris, check-glb PASS), manifest entry `roadster2`, rig `src/garage-model-rig.ts`. No shared car file (`car-model.js`, `roadster-fidelity.js`, physics, VFX ports) was edited.
+Owner decisions (2026-11-07): script-built `build.py` + Blender MCP iteration; Garage only behind `?model=roadster`; baked normal/AO textures as KTX2. Delivered as `assets-src/cars/roadster2/`, `public/models/cars/roadster2/roadster2.glb` (1,485,584 B, 3,344 tris, check-glb PASS), manifest entry `roadster2`, rig `src/garage-model-rig.ts`. No shared car file (`car-model.js`, `roadster-fidelity.js`, physics, VFX ports) was edited.
 
 ## By project (committed once)
 - [x] Use [track-profiles/coast/skyline-rush-3d-target-concept-board.jpeg](../track-profiles/coast/skyline-rush-3d-target-concept-board.jpeg) (top-left studio views) as the look target only; proportions, anchors and ports come from the photographs below and the existing simulation.

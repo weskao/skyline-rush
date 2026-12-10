@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Vector3 } from 'three';
+import { Raycaster, Vector3 } from 'three';
 import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { TOKYO_MODEL } from '../src/model-manifest-tokyo.ts';
 
@@ -36,7 +36,7 @@ function measure(name) {
 const span = (points, low, high) => 2 * Math.max(...points.filter(p => p.y >= low && p.y <= high)
   .map(p => Math.max(Math.abs(p.x), Math.abs(p.z))));
 
-for (const [name, ceiling] of [['tower', 3400], ['tower_far', 1508]]) {
+for (const [name, ceiling] of [['tower', 4300], ['tower_far', 1508]]) {
   test(`${name} keeps the real tower's splayed-leg profile, deck heights and thin antenna`, () => {
     const { points, materials, triangles } = measure(name);
     const height = Math.max(...points.map(p => p.y));
@@ -91,6 +91,31 @@ test('the detailed tower has four-chord legs and floodlight banks at its feet', 
     assert.ok(points.some(p => p.material === 'Amber fixtures' && p.y > 4 && p.y < 9 && p.x * x > 0 && p.z * z > 0
       && Math.max(Math.abs(p.x), Math.abs(p.z)) > 15), `leg ${x},${z} has no floodlight bank`);
   }
+});
+
+// Kit materials cull back faces, so lattice bracing (`Piece.strap`) must ship both faces: seen through the open
+// tower, the far side's straps show their inner face. Trap (2026-12-11): the glTF exporter dropped the reversed
+// face that shared the front face's corners, so every strap was drawn from one side only.
+test('the tower body bracing is drawn from inside the lattice as well as from outside', () => {
+  const tower = kit.getObjectByName('tower');
+  const ray = new Raycaster();
+  let checked = 0;
+  for (const [x, z] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+    const inward = new Vector3(-x, 0, -z);
+    for (let y = 25; y <= 61; y += .5) {
+      // Each face's centre post runs from the arch belt (40 m) to the Main Deck (120 m) on x/z = 0.
+      ray.set(new Vector3(x * 100, y, z * 100), inward);
+      ray.near = 0;
+      ray.far = Infinity;
+      const outer = ray.intersectObject(tower, true)[0];
+      if (!outer || Math.abs(outer.point.x * x + outer.point.z * z) < 3) continue; // a gap, past the face
+      ray.set(outer.point.clone().addScaledVector(inward, .05), inward.clone().negate());
+      ray.far = .1;
+      assert.ok(ray.intersectObject(tower, true).length > 0, `face ${x},${z} at ${y} m is open from inside`);
+      checked += 1;
+    }
+  }
+  assert.ok(checked >= 200, `only ${checked} bracing hits`);
 });
 
 const FRONTAGES = { house_gable: [4.67, 340, 180], house_hip: [4.67, 340, 180], noren_shop: [5.07, 340, 180, 2] }; // the shop lantern is its second draw

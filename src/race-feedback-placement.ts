@@ -5,7 +5,8 @@ export interface FeedbackRect { left: number; top: number; right: number; bottom
 interface Size { width: number; height: number }
 interface Insets { left?: number; right?: number; top?: number; bottom?: number }
 /** `sky`: as a last resort, also try the band above the road between top-HUD blocks (portrait edges can all be HUD). */
-interface Options { preferred?: 'left' | 'right'; targetY?: number; insets?: Insets; sky?: boolean; segments?: readonly FoldableRect[]; road?: FeedbackRect; onlySide?: 'left' | 'right'; maxBottom?: number }
+/** `align`: a column the HUD already uses (the rank stack's left edge) counts as a preferred column (no side penalty); `gap`: clearance to every other block (default 3 px). */
+interface Options { preferred?: 'left' | 'right'; targetY?: number; insets?: Insets; sky?: boolean; segments?: readonly FoldableRect[]; road?: FeedbackRect; onlySide?: 'left' | 'right'; maxBottom?: number; align?: number; gap?: number }
 const overlap = (a: FeedbackRect, b: FeedbackRect, gap = 3): boolean =>
   a.left < b.right + gap && a.right > b.left - gap && a.top < b.bottom + gap && a.bottom > b.top - gap;
 
@@ -28,15 +29,15 @@ export function pickPeripheralSlot(viewport: Size, size: Size, obstacles: Feedba
         const rect = { left: x, top: y, right: x + size.width, bottom: y + size.height };
         if (options.segments && !options.segments.some(pane => rect.left >= pane.left + 4 && rect.top >= pane.top + 4 &&
           rect.right <= pane.left + pane.width - 4 && rect.bottom <= pane.top + pane.height - 4)) continue;
-        if (overlap(rect, road, 2) || obstacles.some(block => overlap(rect, block))) continue;
-        const score = Math.abs(y - target) + (side === (options.preferred ?? 'left') ? 0 : 40);
+        if (overlap(rect, road, 2) || obstacles.some(block => overlap(rect, block, options.gap))) continue;
+        const score = Math.abs(y - target) + (side === (options.preferred ?? 'left') || x === options.align ? 0 : 40);
         if (!best || score < best.score) best = { left: x, top: y, score };
       }
     }
   };
   const paneEdges = options.segments?.flatMap(pane => [pane.left + 4, pane.left + pane.width - size.width - 4])
     .filter(x => x >= left && x <= right) ?? [];
-  scan([left, right, ...paneEdges]);
+  scan([...(options.align !== undefined && options.align >= left && options.align <= right ? [options.align] : []), left, right, ...paneEdges]);
   // Edge widgets fill both edge columns (short landscape): try the gaps beside them, never a central fallback.
   const gaps = obstacles.flatMap(block => [block.right + 4, block.left - 4 - size.width]).filter(x => x > left && x < right);
   if (!best) scan(gaps.filter(x => x + size.width <= road.left - 2 || x >= road.right + 2));
@@ -106,6 +107,10 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
     Object.assign(placeArrow, { hidden: false, textContent: '↓' });
     try { return rect(el.getBoundingClientRect()); } finally { Object.assign(placeArrow, { hidden: true, textContent: text }); }
   };
+  // Desktop board: the flight chip sits in the rank stack's column with 8 px of air, not wedged 3 px under it at the screen edge.
+  const finePointer = matchMedia('(pointer: fine)');
+  const rank = blocks.find(el => el.matches('.position-stat'));
+  const deskAlign = (): Pick<Options, 'align' | 'gap'> => rank && visible(rank) ? { align: rank.getBoundingClientRect().left, gap: 8 } : {};
   const probe = document.createElement('div');
   probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
   document.body.append(probe);
@@ -191,16 +196,16 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
           if (useLandscapeDock) priority.push(liveMap);
         }
       }
-      const place = (el: HTMLElement, preferred: 'left' | 'right', targetY: number, extra: FeedbackRect[] = [], sky = false): FeedbackRect | null => {
+      const place = (el: HTMLElement, preferred: 'left' | 'right', targetY: number, extra: FeedbackRect[] = [], sky = false, spacing: Pick<Options, 'align' | 'gap'> = {}): FeedbackRect | null => {
         if (el.hidden || !el.textContent?.trim()) return null;
         el.style.visibility = '';
         el.dataset.compact = 'false';
         let size = el.getBoundingClientRect();
-        let slot = pickPeripheralSlot(viewport, size, [...obstacles, ...extra], { preferred, targetY, insets, sky, road, segments: fold?.segments });
+        let slot = pickPeripheralSlot(viewport, size, [...obstacles, ...extra], { preferred, targetY, insets, sky, road, segments: fold?.segments, ...spacing });
         if (!slot) {
           el.dataset.compact = 'true';
           size = el.getBoundingClientRect();
-          slot = pickPeripheralSlot(viewport, size, [...obstacles, ...extra], { preferred, targetY, insets, sky, road, segments: fold?.segments });
+          slot = pickPeripheralSlot(viewport, size, [...obstacles, ...extra], { preferred, targetY, insets, sky, road, segments: fold?.segments, ...spacing });
         }
         if (!slot && (el === warning || el === mode)) {
           // Warnings and the flight state still appear when every HUD-safe strip is occupied.
@@ -232,7 +237,7 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
       // Reserve warnings before the flight chip and decorative callouts.
       const warningBox = place(warning, 'right', (fuel?.getBoundingClientRect().top ?? viewport.height * .55) - 35);
       if (warningBox) { obstacles.push(warningBox); priority.push(warningBox); }
-      const modeBox = mode && reserved(mode) ? place(mode, 'right', (flight && reserved(flight) ? flight.getBoundingClientRect().top : viewport.height * .6) - 40, hiddenTelemetry) : null;
+      const modeBox = mode && reserved(mode) ? place(mode, 'right', (flight && reserved(flight) ? flight.getBoundingClientRect().top : viewport.height * .6) - 40, hiddenTelemetry, false, finePointer.matches ? deskAlign() : {}) : null;
       if (modeBox) obstacles.push(modeBox);
       // The collision chip never shares the screen with a callout or warning.
       const impactBox = impact && !impact.hidden ? place(impact, 'left', viewport.height * .43, [], true) : null;

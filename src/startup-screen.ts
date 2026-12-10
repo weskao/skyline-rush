@@ -130,6 +130,10 @@ function setupStartup() {
         return false;
       } finally { preparingTrack = false; }
     },
+    queueFirstFrame(frame: FrameRequestCallback) {
+      sound.primeStartupMusic();
+      return requestAnimationFrame(frame);
+    },
     async ready(onEnter: () => void) {
       if (!this.waitingForFrame) return;
       ready = true;
@@ -171,6 +175,8 @@ function setupStartup() {
         viewport.abort();
         app.querySelector<HTMLElement>('#start-button')?.focus({ preventScroll: true });
         onEnter();
+        // Optional: a failed cinematic chunk must never delay or block Home.
+        void import('./cinematic-opening.ts').then(({ setupCinematicOpening }) => setupCinematicOpening(app, sound).firstVisit()).catch(() => {});
       }, { once: true });
     },
     fail(reason: 'module' | 'renderer' | 'track') {

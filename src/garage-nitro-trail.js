@@ -100,21 +100,29 @@ export function createNitroTrail(car, rearPorts, vehicle, ground, flame = nitroF
   const halo = new THREE.InstancedMesh(tube, new THREE.ShaderMaterial({ ...additive,
     vertexShader: plumeVertex('1.3'), fragmentShader: HALO_FRAGMENT }), rearPorts.length);
   const matrix = new THREE.Matrix4(), yaw = new THREE.Quaternion(), at = new THREE.Vector3(), size = new THREE.Vector3(1, 1, 1);
-  rearPorts.forEach((port, i) => { // outer streaks fan out so they stay visible beside the chase camera
-    yaw.setFromAxisAngle(new THREE.Vector3(0, 1, 0), port.position[0] * 0.2);
-    streaks.setMatrixAt(i, matrix.compose(at.fromArray(port.position), yaw, size)); halo.setMatrixAt(i, matrix);
-  });
+  const UP = new THREE.Vector3(0, 1, 0);
+  let poolZ = 0;
+  function setPorts(ports) { // event-driven (rear-ports.ts): the shown car's nozzles, up to the instances built here
+    streaks.count = halo.count = Math.min(ports.length, rearPorts.length);
+    for (let i = 0; i < streaks.count; i++) { // outer streaks fan out so they stay visible beside the chase camera
+      yaw.setFromAxisAngle(UP, ports[i].position[0] * 0.2);
+      streaks.setMatrixAt(i, matrix.compose(at.fromArray(ports[i].position), yaw, size)); halo.setMatrixAt(i, matrix);
+    }
+    streaks.instanceMatrix.needsUpdate = halo.instanceMatrix.needsUpdate = true;
+    uniforms.nozzleRadius.value = ports[0].size;
+    poolZ = ports[0].position[2] + 2.75;
+  }
+  setPorts(rearPorts);
   streaks.name = 'NITRO trail streaks'; streaks.frustumCulled = false; streaks.visible = false; car.add(streaks);
   halo.name = 'NITRO trail halo'; halo.frustumCulled = false; halo.visible = false; car.add(halo);
   const pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ ...additive,
     vertexShader: POOL_VERTEX, fragmentShader: POOL_FRAGMENT }));
-  const poolZ = rearPorts[0].position[2] + 2.75;
   const placeRoadGlow = createSprintRoadPlacement(car, vehicle, ground);
   pool.rotation.x = -Math.PI / 2; pool.scale.set(1.6, 5.5, 1);
   pool.name = 'NITRO trail road glow'; pool.frustumCulled = false; pool.visible = false; car.add(pool);
   let previousTime = 0, lastPower = 0, igniteAt = -Infinity;
   return {
-    streaks, halo, pool,
+    streaks, halo, pool, setPorts,
     setStyle(style, rgb) {
       uniforms.style.value = style; uniforms.color.value.set(...rgb);
       if (style > 0) flame.request(); // fetched once, and only for a player who equips a trail skin

@@ -3,11 +3,11 @@ import { FINISH_IMPACT_RETENTION, isParkedRival, pushFinishedRival } from './fin
 import { ROAD_LIMIT } from './game.js';
 import { hazardReach, hazardTouch, nudge } from './hazard-race.ts';
 import { bodiesShareHeight, vehicleContactSize } from './vehicle-contact-size.js';
-import { carryOn } from './prop-carry.ts';
+import { carryOn, stepAside } from './prop-carry.ts';
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 // Index of the first scenery part (sorted by `from`, each under 20 m deep) that can still reach distance d.
-function firstProp(props, d) {
+export function firstProp(props, d) {
   let lo = 0, hi = props.length;
   while (lo < hi) { const mid = (lo + hi) >> 1; if (props[mid].from < d - 20) lo = mid + 1; else hi = mid; }
   return lo;
@@ -99,20 +99,22 @@ export function knock(race, car, side, intensity, retention) {
   car.speed *= retainedSpeed;
   car.x = knockX(car.x, side, intensity);
   car.cooldown = 1.5;
+  if (car === race.player) car.heading = 0; // the hit lines the nose up with the road; steering works through the grace
   return speedLost;
 }
 
 // Rivals and traffic take the player's hits, with the same boxes, when avoidance cannot save them.
 export const aiRetention = other => other.nitroTime > 0 ? 0.7 : 0.45;
 export function aiImpacts(race, other, before, pace) {
-  if (other.cooldown > 0) return;
+  if (other.carry) return; // held on a moving prop's face: stepCarries keeps it clear
   const prop = hitProp(race.props, other, before);
   if (prop) {
-    knock(race, other, Math.sign(other.x - (prop.left + prop.right) / 2) || -1, clamp(Math.abs(pace - (prop.speed ?? 0)) / 100, 0.25, 1), aiRetention(other));
-    if (!carryOn(other, prop)) other.x = clearOf(prop, other.x); // a moving prop carries it (prop-carry.ts), like the player
+    // The grace spares a second penalty, never the bodies: a solid still pushes the car out (impact-clearance.md).
+    if (!(other.cooldown > 0)) knock(race, other, Math.sign(other.x - (prop.left + prop.right) / 2) || -1, clamp(Math.abs(pace - (prop.speed ?? 0)) / 100, 0.25, 1), aiRetention(other));
+    if (!carryOn(other, prop)) stepAside(race, other, prop); // a moving prop carries it (prop-carry.ts), like the player
     return;
   }
-  if ((other.altitude || 0) >= 2.4) return;
+  if (other.cooldown > 0 || (other.altitude || 0) >= 2.4) return;
   for (const hazard of race.hazards) {
     if (hazard.distance > other.distance) break;
     if (hazard.distance <= before) continue;

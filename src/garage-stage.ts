@@ -6,12 +6,14 @@ import { SHOWROOM } from './sprint-plume.ts';
 import { vfxSettings } from './vfx-settings.ts';
 import type { VfxSettings } from './vfx-settings.ts';
 import type { SkinCategory, SkinId } from './garage-skin-catalog.ts';
+import { hasDoors } from './car-catalog.ts';
 import type { GarageCamera } from './garage-camera.ts';
 import { garageFramedDistance } from './garage-camera.ts';
-import type { PaintPreset } from './appearance.ts';
+import { applyPaintFinish, type PaintPreset } from './appearance.ts';
 import { createGaragePaintSweep } from './garage-paint-shader.ts';
 import { applyCarReflections } from './car-reflections.ts';
-import { previewTierInputs } from './garage-preview-tier.ts';
+import { createGtDoorPreview, createRoadsterDoorPreview, createDoorTravelClock } from './roadster-doors.ts';
+import { hasExplicitGaragePreviewTier, previewTierInputs } from './garage-preview-tier.ts';
 
 /** Garage/Studio sun (bright) and moon (dim) lighting: a pre-tone-mapping gain on the whole preview. */
 export const GARAGE_LIGHTING = Object.freeze({ bright: 1, dim: 0.6 });
@@ -26,7 +28,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   scene.environment = environment;
   scene.environmentIntensity = 0.5; // stage only; the car reflects its own softened map (car-reflections.ts)
 
-  const car = makeCar(CAR_STYLES.roadster);
+  const car = makeCar(CAR_STYLES.roadster, undefined, true);
   // Dedicated Garage finish; never change shared racing/traffic materials.
   const oldPaint = car.userData.body.material as THREE.MeshStandardMaterial;
   const finish = new THREE.MeshPhysicalMaterial({
@@ -59,7 +61,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   const flightCenter = flightBounds.getCenter(new THREE.Vector3());
   const flightHalf = flightBounds.getSize(new THREE.Vector3()).multiplyScalar(.53); // 6% roll/hover headroom
   // Studio uses the SAME Aero implementation and shader resources as live racing.
-  const aero = createAeroVFX(scene, car);
+  const aero = createAeroVFX(scene, car, undefined, true);
   const origin = new THREE.Vector3();
   const towardsCamera = new THREE.Vector3();
   // boosting and nitroTime follow the tier control every frame (garage-preview-tier.ts).
@@ -73,6 +75,11 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   let renderedYaw: number | undefined;
   // Airbrake travel 0..1 eased toward the Studio toggle; the same open/close times as racing.
   let wingTilt = 0;
+  const doorPreview = createRoadsterDoorPreview(), gtDoorPreview = createGtDoorPreview();
+  let lastDoorModel:THREE.Object3D=car, previousGt=false;
+  const fallbackDoors = [car.userData.body, car.getObjectByName('glass_canopy'), car.getObjectByName('Roadster painted canopy frame')] as THREE.Mesh[];
+  const doorMotion=createDoorTravelClock();
+  let doorTravel=0, effectsVisible=true, displayedEffects=true;
   const platform = new THREE.Mesh(
     new THREE.CylinderGeometry(5.65, 5.65, 0.18, 64),
     new THREE.MeshStandardMaterial({ color: '#172a36', metalness: 0.7, roughness: 0.36 }),
@@ -140,13 +147,29 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     car.position.y = 0.06 + hover;
     car.rotation.z = flying && !reducedMotion ? Math.sin(time * .9) * .035 : 0;
     poseCar(flying, wingTilt);
+    const dressed = car.children.find(o => o.userData.garageModel);
+    const model=dressed??car;
+    const isGt=dressed?.userData.garageModel==='crimson-gt';
+    if(model!==lastDoorModel) {
+      (previousGt?gtDoorPreview:doorPreview).update(lastDoorModel,[],0);
+      doorMotion.reset();doorTravel=0;lastDoorModel=model;previousGt=isGt;
+    }
+    const supported=hasDoors(state.doorCar??'roadster') && (state.doorCar==='crimson-gt' ? isGt : (!dressed || dressed.userData.garageModel==='roadster2'));
+    doorTravel=doorMotion.update(supported&&!showroom&&!flying&&state.doorsOpen===true,time,reducedMotion||flying||!supported||showroom);
+    const names=isGt?['body','glass_canopy','side_intake_l','side_intake_r']:['body','glass_canopy','rocker_l','rocker_r','Roadster painted canopy frame'];
+    const doorMeshes=doorTravel===0 ? [] : dressed ? names.map(n=>dressed.getObjectByName(n))
+      .filter((m):m is THREE.Mesh=>m instanceof THREE.Mesh) : fallbackDoors.filter(Boolean);
+    (isGt?gtDoorPreview:doorPreview).update(model,doorMeshes,doorTravel);
+    const nextEffects=effectsVisible && doorTravel===0;
+    if(nextEffects!==displayedEffects){aero.setVisible(nextEffects);displayedEffects=nextEffects;}
     previewDriver.altitude = flying ? 2 : 0;
     const sprint = previewTierInputs();
     previewDriver.boosting = sprint.boost;
     previewDriver.nitroTime = sprint.nitro ? 1 : 0;
     look.copy(flying ? flightCenter : carCenter);
-    look.y += hover;
-    const distance = garageFramedDistance(camera.aspect, state.zoom, flying ? flightHalf : carHalf, yaw, state.pitch);
+    look.y += hover + (isGt?.05:.35)*doorTravel;
+    const opened = doorTravel>0 ? { x:carHalf.x+(isGt?1.28:.78)*doorTravel, y:carHalf.y+(isGt?.06:.63)*doorTravel,z:carHalf.z } : carHalf;
+    const distance = garageFramedDistance(camera.aspect, state.zoom, flying ? flightHalf : opened, yaw, state.pitch);
     // Zoomed-out views (up to ~44 m, top view) keep the car and trail clear of the fog.
     fog.near = Math.max(24, distance + 8);
     fog.far = fog.near + 30;
@@ -174,7 +197,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     // The preview repeats real ignition/trail behaviour with a small, bounded motion.
     // Move only the emission sample briefly; keep the rendered car perfectly centred.
     car.position.z = reducedMotion ? 0 : Math.sin(time * 2) * 0.65;
-    try { aero.update(previewRace, dt, origin, previewSettings, reducedMotion, null, true); }
+    try { aero.update(previewRace, dt, origin, previewSettings, reducedMotion, null, true, !showroom && hasExplicitGaragePreviewTier()); }
     finally { car.position.z = 0; }
     // Garage orbit views must see the energy ring edge-on and face-on.
     for (const name of ['Ignition shockwave', 'Launch flare echo']) {
@@ -212,14 +235,13 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   }
 
   function setPaint(paint: PaintPreset) {
-    car.userData.body.material.color.set(paint.paint);
-    car.userData.body.material.metalness = paint.metalness;
-    car.userData.body.material.roughness = paint.roughness;
+    applyPaintFinish(car.userData.body.material, paint);
     car.userData.lightColor.fromArray(paint.light);
     car.userData.brakeLight.color.copy(car.userData.lightColor);
   }
 
   function dispose() {
+    doorPreview.dispose();gtDoorPreview.dispose();
     // Aero geometry is per-stage, unlike globally shared car-model geometry.
     const released = new Set<THREE.BufferGeometry>();
     const releaseVfx = (geometry: THREE.BufferGeometry) => {
@@ -251,13 +273,34 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
       }
     });
   }
+  function setEffectsVisible(visible: boolean) {
+    effectsVisible = visible;
+    displayedEffects = visible && doorTravel === 0;
+    aero.setVisible(displayedEffects);
+  }
+  function withoutInspectionEffects<T>(draw: () => T): T {
+    const original = effectsVisible;
+    setEffectsVisible(false);
+    try { return draw(); } finally { setEffectsVisible(original); }
+  }
   return {
-    scene, update, inspectBounds, setPaint, dispose,
+    scene, update, inspectBounds, setPaint, dispose, withoutInspectionEffects, setEffectsVisible,
     getCameraYaw: () => renderedYaw,
     modelHost: { name: 'studio' as const, car, keep: aero.group as THREE.Object3D, scene, fitAirflow: aero.fitAirflow }, // ?model=probe (garage-model.ts)
     inspectCosmetics: aero.inspectCosmetics,
-    setEffectsVisible: aero.setVisible,
     setSkins(ids: Partial<Record<SkinCategory, SkinId>>) { aero.setSkins(ids); },
     configureVFX(settings: VfxSettings) { previewSettings = { ...settings, airflow: settings.enabled }; },
   };
+}
+
+/** A studio is initialized identically for Garage inspection and opening photography. */
+export function createPreparedGarageStage(
+  environment: THREE.Texture, carEnvironment: THREE.Texture,
+  visual: VfxSettings, paint: PaintPreset | null, skins: Partial<Record<SkinCategory, SkinId>>,
+) {
+  const stage = createGarageStage(environment, carEnvironment);
+  if (paint) stage.setPaint(paint);
+  stage.configureVFX(visual);
+  stage.setSkins(skins);
+  return stage;
 }

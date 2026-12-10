@@ -122,7 +122,9 @@ class Piece:
         """Flat two-sided member lying across `normal`: lattice bracing at a third of a beam's triangles."""
         start, end = Vector(start), Vector(end)
         side = (end - start).cross(Vector(normal)).normalized() * (width * .5)
-        self.add([start - side, start + side, end + side, end - side], [(0, 1, 2, 3), (3, 2, 1, 0)], color, light)
+        points = [start - side, start + side, end + side, end - side]
+        # The back face gets its own corners: the glTF exporter drops a face that reuses another's in reverse.
+        self.add(points + points, [(0, 1, 2, 3), (7, 6, 5, 4)], color, light)
 
     def tier(self, z, size, height, corner, color, *, top_size=None, light=0, at=(0, 0)):
         def outline(dimensions, level):

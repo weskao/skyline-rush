@@ -1,3 +1,4 @@
+import { createGarageDoorControl } from './garage-door-control.ts';
 import { PORTRAIT_GARAGE_SHOWROOM } from './garage-showroom-layout.ts';
 import { garagePresentation } from './garage-presentation.ts';
 export { garagePresentation } from './garage-presentation.ts';
@@ -8,7 +9,7 @@ import { SKIN_CATEGORIES } from './garage-skin-catalog.ts';
 import { currentGarageSkins, selectedGarageSkins, cancelGarageSkinPreview, subscribeGarageSkins, setGarageSkinAccount } from '#garage-skin-runtime';
 import type { SkinCategory, SkinId } from './garage-skin-catalog.ts';
 import type { GaragePose } from './track-preview.ts';
-import { garageStudioView, updateGarageStudioView, updateGarageView } from './garage-view-state.ts';
+import { garageCars, garageStudioView, updateGarageStudioView, updateGarageView } from './garage-view-state.ts';
 import { defaultGarageCamera, dragGarageCamera, garagePreset, stepGarageAngle, toggleGarageOrbit, zoomGarageCamera, setGarageMode, toggleGarageWing, garageSectionCamera } from './garage-camera.ts';
 import { setupGarageStudioGestures } from './garage-studio-gestures.ts';
 import { createGaragePreviewInspection, type GarageInspectionWorld } from './garage-preview-inspection.ts';
@@ -17,9 +18,7 @@ import type { GarageLighting } from './garage-stage.ts';
 import { t } from './i18n.ts';
 import { setupGarageCarActions } from './garage-car-actions.ts';
 import type { AcquisitionActionFor } from './acquisition-reveal.ts';
-
 type Paint = PaintPreset;
-
 interface GarageWorld extends GarageInspectionWorld {
   previewAppearance(paint: Paint): void;
   resize(): void;
@@ -31,7 +30,6 @@ interface GarageWorld extends GarageInspectionWorld {
   setGarageLighting?(level: GarageLighting): void;
   setCosmeticSkins?(ids: Record<SkinCategory, SkinId>): void;
   setGarageSkinPreview?(ids: Record<SkinCategory, SkinId>, home?: boolean, visible?: boolean): void;
-
 }
 interface GarageDependencies {
   getWorld(): GarageWorld | null | undefined;
@@ -47,7 +45,6 @@ interface GarageDependencies {
   syncProgress(): Promise<unknown>;
   subscribeAccount(listener: (uid: string | null) => void): void;
 }
-
 // Preserve the existing WebGL canvas, paint entitlement source and race state.
 export function setupGarageUI({
   getWorld, canOpen, clearControls, cue, getEquippedPaint, setEquippedPaint, getStars, availablePaints, subscribeAccount, startSimulation, syncProgress,
@@ -56,7 +53,6 @@ export function setupGarageUI({
   const garageScreen = $<HTMLDialogElement>('#garage-screen');
   const preview = $('#garage-preview');
   const previewControls = $('#garage-screen .garage-preview-controls');
-  // One dock (unique id), borrowed from the home screen while the Garage is open, like #world.
   const dock = $('#showcase-camera-dock');
   const dockParent = dock.parentElement!, dockNext = dock.nextSibling;
   const wideShowroom = matchMedia('(min-width: 1200px) and (min-height: 760px) and (pointer: fine) and (forced-colors: none)');
@@ -71,6 +67,7 @@ export function setupGarageUI({
   let previousPaint: string | null = null;
   const owned = (): string[] => availablePaints(getStars());
   let camera = defaultGarageCamera();
+  const doorControl=createGarageDoorControl(refreshGaragePresentation);
   let section = 'cars';
   const previewInspection = createGaragePreviewInspection(garageScreen, preview, getWorld);
   const inspectStudioAfterFrame = previewInspection.inspect;
@@ -93,7 +90,6 @@ export function setupGarageUI({
     if (equipped && garageScreen.open && !garageStudioView.effectsVisible) garageStudioView.effectsReminder++;
   });
   subscribeAccount(accountId => { setGarageSkinAccount(accountId); setWave3DemoAccount(accountId); });
-  // A showcase view change moves the Home camera: the previous view's framing must not stand.
   const dockObserver = new MutationObserver(records => {
     if (!garageScreen.open) return;
     if (records.some(record => record.target === dock)) { refreshGaragePresentation(); return; }
@@ -101,7 +97,6 @@ export function setupGarageUI({
     delete preview.dataset.carInFrame;
     inspectStudioAfterFrame();
   });
-
   function showGarage(id: string = previewing): void {
     const stars = getStars();
     carActions.refresh();
@@ -122,7 +117,7 @@ export function setupGarageUI({
     previewing = id;
     getWorld()?.previewAppearance(paint);
     updateGarageView({ selected: id });
-    showGarage();
+    showGarage(); if (garageScreen.open) syncWorldCamera();
   }
   function applyCar(resolve: () => ReturnType<typeof equippedCar>): void {
     const before = equippedCar(), after = resolve();
@@ -148,13 +143,16 @@ export function setupGarageUI({
     startSimulation(race, waitingForScenery);
   };
   function syncWorldCamera(): void {
-    const studio = garageStudioView.page === 'studio';
-    const showroom = !studio && eligibleShowroom() && (showroomPreference ?? defaultShowroom());
+    const studio = garageStudioView.page === 'studio', doorCar=garageCars.previewCar??garageStudioView.car;
+    doorControl.sync(doorCar,garageScreen.open&&camera.mode==='ground');
+    const doorsOpen=doorControl.open, doorLanding=!studio&&doorControl.homeStage;
+    const showroom = !studio && (doorLanding || eligibleShowroom() && (showroomPreference ?? defaultShowroom()));
     showroomButton.hidden = studio || !eligibleShowroom();
     showroomButton.setAttribute('aria-pressed', String(showroom));
     if (showroom) garageScreen.dataset.showroom = 'true';
     else delete garageScreen.dataset.showroom;
-    getWorld()?.setGarageCamera(studio ? camera : showroom ? {
+    updateGarageStudioView({doorsOpen});preview.dataset.doorsOpen=String(doorsOpen);
+    getWorld()?.setGarageCamera(studio||doorLanding ? { ...camera, doorsOpen, doorCar } : showroom ? {
       ...camera, yaw: -Math.PI * .74, pitch: .22, zoom: .82, autoRotate: false, showroom: true,
     } : null);
     getWorld()?.setGaragePose?.(studio || showroom ? null : { mode: camera.mode, wing: camera.wing });
@@ -168,13 +166,13 @@ export function setupGarageUI({
   }
   showroomButton.addEventListener('click', () => {
     if (garageStudioView.page !== 'home' || !eligibleShowroom()) return;
-    showroomPreference = garageScreen.dataset.showroom !== 'true';
+    doorControl.reset();showroomPreference = garageScreen.dataset.showroom !== 'true';
     refreshGaragePresentation();
   });
   dock.addEventListener('click', event => {
     if (!garageScreen.open || garageStudioView.page !== 'home' ||
         !(event.target instanceof Element) || !event.target.closest('#showcase-camera-prev, #showcase-camera-next')) return;
-    showroomPreference = false; // explicit camera wins; the dock itself still owns the preference
+    doorControl.reset();showroomPreference = false; // explicit camera wins
     refreshGaragePresentation();
   });
   function setCamera(next: GarageCamera, angle = ''): void {
@@ -183,7 +181,6 @@ export function setupGarageUI({
     preview.dataset.garageWing = String(camera.wing);
     preview.dataset.cameraZoom = camera.zoom.toFixed(3);
     preview.dataset.cameraYaw = camera.yaw.toFixed(3);
-    // Never let QA or assistive evidence claim the previous camera's bounds.
     delete preview.dataset.carInFrame;
     updateGarageStudioView({ angle, autoRotate: camera.autoRotate, mode: camera.mode, wing: camera.wing });
     syncWorldCamera();
@@ -197,7 +194,7 @@ export function setupGarageUI({
     setCamera(zoomGarageCamera(camera, multiplier), garageStudioView.angle);
   }
   function showPage(page: 'home' | 'studio'): void {
-    if (page === 'home') gestures.clear();
+    if (page === 'home') { gestures.clear(); doorControl.enterHome(); }
     updateGarageStudioView({ page });
     if (page === 'studio') gestures.start();
     delete preview.dataset.carInFrame;
@@ -230,7 +227,6 @@ export function setupGarageUI({
     const next = garageSectionCamera(section, camera);
     if (next) setCamera(next.camera, next.angle);
   }
-  // Read the previous selection before Vue updates aria-pressed.
   garageScreen.querySelector('.garage-section-nav')!.addEventListener('click', event => {
     const button = (event.target as Element).closest<HTMLElement>('[data-garage-section]');
     const next = button?.dataset.garageSection;
@@ -272,7 +268,7 @@ export function setupGarageUI({
   });
   const carActions = setupGarageCarActions(garageScreen, {
     getStars, syncProgress,
-    preview: id => { getWorld()?.previewAppearance(PAINTS[loadCarPaint(id, owned())]!); inspectStudioAfterFrame(); },
+    preview: id => { getWorld()?.previewAppearance(PAINTS[loadCarPaint(id, owned())]!); syncWorldCamera(); inspectStudioAfterFrame(); },
     selected: (changed, wasPreview, playSound) => {
       if (changed) setEquippedPaint(getEquippedPaint()); // carry the equipped finish into the new car
       if (wasPreview) previewPaint(previewing);
@@ -325,7 +321,7 @@ export function setupGarageUI({
   garageScreen.addEventListener('close', () => {
     if (garageScreen.open) return; // Ignore close tasks queued before a new Garage visit.
     window.removeEventListener('popstate', onGarageBack);
-    leavingGarage = false;
+    leavingGarage = false;doorControl.reset();
     gestures.clear();
     previewInspection.cancel();
     dockObserver.disconnect();
@@ -358,6 +354,13 @@ export function setupGarageUI({
     setGarageMode(camera, camera.mode === 'flight' ? 'ground' : 'flight'), garageStudioView.angle,
   ));
   $('#garage-wing').addEventListener('click', () => setCamera(toggleGarageWing(camera), garageStudioView.angle));
+  $('#garage-doors').addEventListener('click',()=>{
+    const home = garageStudioView.page === 'home';
+    if (!doorControl.toggle(home)) return;
+    if (home && doorControl.open) setCamera({ ...camera, yaw:2.04, pitch:.28, autoRotate:false, zoom:.82 });
+    else setCamera(camera, garageStudioView.angle);
+    cue?.('ui');
+  });
   $('#garage-lighting').addEventListener('click', () => {
     const lighting: GarageLighting = garageStudioView.lighting === 'bright' ? 'dim' : 'bright';
     updateGarageStudioView({ lighting });

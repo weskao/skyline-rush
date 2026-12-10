@@ -124,11 +124,15 @@ export function createTrackPackStore({
     }
   }
 
-  async function remainingSize(pack: TrackAssetPack, staticBytes: Readonly<Record<string, number>> = {}): Promise<{ bytes: number; unknown: number }> {
+  async function remainingSize(pack: TrackAssetPack, staticBytes: Readonly<Record<string, number>> = {}, signal?: AbortSignal): Promise<{ bytes: number; unknown: number }> {
+    signal?.throwIfAborted();
     const assets = storage ? await storage.open(ASSET_CACHE) : null;
     let bytes = 0, unknown = 0;
     for (const asset of pack.assets) {
-      if (await assets?.match(key(pack, asset))) continue;
+      signal?.throwIfAborted();
+      const cached = await assets?.match(key(pack, asset));
+      signal?.throwIfAborted();
+      if (cached) continue;
       const size = asset.bytes || staticBytes[asset.url] || 0;
       if (Number.isFinite(size) && size > 0) bytes += size;
       else unknown++;

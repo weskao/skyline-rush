@@ -4,6 +4,7 @@
 // Entries listing the `ktx2` decoder then get KTX2 textures (needs KTX-Software `ktx` on PATH):
 // UASTC for linear data maps (normal/AO/metal-rough keep detail), ETC1S for sRGB colour maps.
 import { fileURLToPath } from 'node:url';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 const KTX2_PASSES = [
   ['uastc', 'normalTexture', '--level=2', '--zstd=18'],
@@ -15,10 +16,13 @@ const KTX2_PASSES = [
 // Per-asset slot overrides. coast-scenery: the scans' AO/roughness (ARM) and the rail roughness are low-contrast data
 // maps; ETC1S (still linear) keeps each near 150 KB instead of ~800 KB UASTC. Normals stay UASTC: gltf-transform never
 // applies RDO to normal maps, so they are the bulk of that GLB.
+// riftfin-t2: the Tripo scan's metal-roughness map is per-texel noise; UASTC spends 1.1 MB on it (GLB 1.93 MB, over the
+// 1.5 MB car budget), ETC1S keeps it near the colour map's size.
 // neon-landmarks: two 2048 px occlusion-roughness atlases; a stronger UASTC RDO (lambda 12) keeps the GLB under 4 MB.
 const KTX2_SLOT_OVERRIDES = {
   'neon-landmarks': { occlusionTexture: ['uastc', 'occlusionTexture', '--level=2', '--zstd=18', '--rdo', '--rdo-lambda=12'] },
   'coast-scenery': { occlusionTexture: ['etc1s', 'occlusionTexture'], metallicRoughnessTexture: ['etc1s', 'metallicRoughnessTexture'] },
+  'riftfin-t2': { metallicRoughnessTexture: ['etc1s', 'metallicRoughnessTexture'] },
 };
 
 /** gltf-transform argv lists, in order; each step reads the previous step's output. */
@@ -56,6 +60,12 @@ async function main() {
   requireFile(raw, `Run: node scripts/assets/export-glb.mjs ${entry.id}`);
   const out = optGlbPath(lod ? `${entry.id}-${lod}` : entry.id);
   for (const step of optimizeSteps(entry, raw, out, { lod })) run('pnpm', ['exec', 'gltf-transform', ...step]);
+  if (entry.id === 'tokyo-shops' || entry.id === 'tokyo-yatai') {
+    const { packMeshoptViews } = await import('./pack-meshopt-views.mjs');
+    const original = readFileSync(out);
+    const packed = await packMeshoptViews(original);
+    if (packed.length < original.length) writeFileSync(out, packed);
+  }
   console.log(`optimized GLB -> ${out}`);
 }
 

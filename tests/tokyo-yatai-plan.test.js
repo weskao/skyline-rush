@@ -10,13 +10,14 @@ import { tokyoLayout } from '../src/tokyo-clearance.ts';
 import { TOKYO_FOOTPRINTS } from '../src/tokyo-footprints.ts';
 import { clashDepth, footprintBoxes, placedSlabs, TOKYO_CLASH_TOLERANCE } from '../src/tokyo-clash.ts';
 import { TOKYO_SPECIES, TOKYO_STALLS, TOKYO_STALL_FAR } from '../src/tokyo-yatai-manifest.ts';
-import { TOKYO_YATAI_BOXES, TOKYO_YATAI_SPANS, tokyoYataiPlan } from '../src/tokyo-yatai-plan.ts';
+import { TOKYO_YATAI_BOXES, TOKYO_YATAI_SPANS, tokyoStreetLifePlan, tokyoYataiPlan } from '../src/tokyo-yatai-plan.ts';
+import { tokyoShopPlan } from '../src/tokyo-shops-plan.ts';
 import { trackFrame } from '../src/track-paths.ts';
 import { tokyoStreetInfraPlan, tokyoInfraSlabs } from '../src/tokyo-street-infra-plan.ts';
 import { tokyoVendorFallbackPlan } from '../src/tokyo-yatai-procedural.ts';
 import { tokyoStreamedSlabs } from '../src/tokyo-yatai-streamed.ts';
 import { TOKYO_STATION_DRESSING } from '../src/tokyo-rail-station.ts';
-import { tokyoHomesPlan } from '../src/tokyo-homes.ts';
+import { homeCorner, tokyoHomeGround, tokyoHomesPlan } from '../src/tokyo-homes.ts';
 
 const plan = tokyoYataiPlan();
 const side = item => Math.sign(item.lateral);
@@ -40,7 +41,7 @@ test('every item is a known node with a finite pose and a scale above zero', () 
 });
 
 test('every species and both stalls are used, and a stall has a far node', () => {
-  const used = new Set(plan.map(item => item.node));
+  const used = new Set(tokyoStreetLifePlan(tokyoShopPlan(tokyoLayout())).map(item => item.node));
   for (const node of [...TOKYO_SPECIES, ...TOKYO_STALLS]) assert.ok(used.has(node), `${node} is never placed`);
   for (const item of plan.filter(item => TOKYO_STALLS.includes(item.node))) assert.equal(item.far, TOKYO_STALL_FAR[item.node]);
   assert.ok(plan.filter(item => TOKYO_STALLS.includes(item.node)).length >= 50);
@@ -66,24 +67,48 @@ test('a stall faces the road from the pavement, clear of the lane the car can re
   }
 });
 
-test('sheltered ramen and oden stalls stand at the alley mouths on both detailed and fallback tiers', () => {
+test('ramen serves the main street from the sidewalk beside the first alley', () => {
   const alley = plan.filter(item => item.alley);
   assert.deepEqual(alley.map(item => item.node), ['yatai_ramen', 'yatai_oden']);
-  const solids = [...tokyoStreamedSlabs(RACE_TRACKS.tokyo.length), ...tokyoStreetInfraPlan().map(tokyoInfraSlabs)];
-  for (const [i, item] of alley.entries()) {
-    const { from, to, side } = TOKYO_SIDE_STREETS[i], centre = (from + to) / 2;
-    const { point, right, forward } = trackFrame('tokyo', centre, true);
-    const across = new Vector3().fromArray(right).multiplyScalar(side), ahead = new Vector3().fromArray(forward);
-    const slabs = slabsOf(item);
-    for (const slab of slabs) for (const [corner, x] of slab.xs.entries()) {
-      const offset = new Vector3(x - point.x, 0, slab.zs[corner] - point.z), lateral = offset.dot(across);
-      assert.ok(Math.abs(offset.dot(ahead)) < (to - from) / 2, `${item.node} stays inside the alley`);
-      assert.ok(lateral >= 14.4 && lateral < 19, `${item.node} is between the race lanes and the parked vehicle: ${lateral}`);
-    }
-    assert.equal(item.height, -.12, 'the alley ground is level with the gutter');
-    assert.ok(solids.every(other => clashDepth(slabs, other) <= TOKYO_CLASH_TOLERANCE), 'clear of detailed street props and infrastructure');
-    assert.ok(tokyoVendorFallbackPlan().includes(item), 'clear of the Low street and drawn by the fallback');
+  const [ramen] = alley;
+  const { to, side: curb } = TOKYO_SIDE_STREETS[0];
+  const [[x0, bottom, z0, x1, , z1]] = TOKYO_YATAI_BOXES.yatai_ramen;
+  assert.equal(Math.sign(ramen.lateral), curb);
+  assert.equal(ramen.yaw, -curb * Math.PI / 2);
+  const apron = z1 + 1.25;
+  for (const [x, z] of [[x0, z0], [x0, apron], [x1, z0], [x1, apron]]) {
+    const [at, lateral] = homeCorner(ramen, x, z);
+    assert.ok(at > to + 3 && at < to + 12, 'cart and customers stay next to the alley and off its roadway');
+    assert.ok(Math.abs(lateral) >= 18.3 && Math.abs(lateral) <= 21.9, 'the customer space leaves the tactile strip open');
   }
+  assert.ok(Math.abs(ramen.height + bottom - tokyoHomeGround(ramen.lateral)) < .001);
+  const cartAndApron = [...slabsOf(ramen), ...placedSlabs(ramen, [[x0, bottom, z1, x1, 2.1, apron]])];
+  const solids = [
+    ...tokyoStreamedSlabs(RACE_TRACKS.tokyo.length), ...tokyoStreetInfraPlan().map(tokyoInfraSlabs),
+    ...tokyoLayout().filter(item => Math.abs(item.at - ramen.at) < 40 && TOKYO_FOOTPRINTS[item.piece])
+      .map(item => placedSlabs(item, footprintBoxes(item.piece))),
+    ...plan.filter(item => item !== ramen && Math.abs(item.at - ramen.at) < 12).map(slabsOf),
+  ];
+  assert.ok(solids.every(other => clashDepth(cartAndApron, other) <= TOKYO_CLASH_TOLERANCE), 'cart and standing space stay clear');
+  assert.ok(tokyoVendorFallbackPlan().includes(ramen));
+});
+
+test('sheltered oden stands inside the second alley mouth on both detailed and fallback tiers', () => {
+  const item = plan.find(item => item.node === 'yatai_oden' && item.alley);
+  assert.ok(item);
+  const solids = [...tokyoStreamedSlabs(RACE_TRACKS.tokyo.length), ...tokyoStreetInfraPlan().map(tokyoInfraSlabs)];
+  const { from, to, side } = TOKYO_SIDE_STREETS[1], centre = (from + to) / 2;
+  const { point, right, forward } = trackFrame('tokyo', centre, true);
+  const across = new Vector3().fromArray(right).multiplyScalar(side), ahead = new Vector3().fromArray(forward);
+  const slabs = slabsOf(item);
+  for (const slab of slabs) for (const [corner, x] of slab.xs.entries()) {
+    const offset = new Vector3(x - point.x, 0, slab.zs[corner] - point.z), lateral = offset.dot(across);
+    assert.ok(Math.abs(offset.dot(ahead)) < (to - from) / 2, `${item.node} stays inside the alley`);
+    assert.ok(lateral >= 14.4 && lateral < 19, `${item.node} is between the race lanes and the parked vehicle: ${lateral}`);
+  }
+  assert.equal(item.height, -.12, 'the alley ground is level with the gutter');
+  assert.ok(solids.every(other => clashDepth(slabs, other) <= TOKYO_CLASH_TOLERANCE), 'clear of detailed street props and infrastructure');
+  assert.ok(tokyoVendorFallbackPlan().includes(item), 'clear of the Low street and drawn by the fallback');
 });
 
 test('nothing stands in a shortcut corridor', () => {

@@ -79,6 +79,23 @@ test('Reduced Motion and Comfortable freeze every exhaust and airflow shader clo
   }
 });
 
+test('a calm showroom presents steady airflow from the first frame without dimming active races', () => {
+  const { vfx, race, options } = fixture();
+  const origin = new Vector3();
+  for (const [calm, comfortable] of [[true, false], [false, true]]) {
+    options.comfortable = comfortable;
+    const first = vfx.update(race, .016, origin, options, calm, null, true);
+    const next = vfx.update(race, .05, origin, options, calm, null, true);
+    assert.equal(first.reveal, 1, 'no delayed reveal in a calm showroom');
+    assert.equal(first.strength, next.strength, 'visible plume and airflow density stay still');
+  }
+  options.airflow = false;
+  assert.equal(vfx.update(race, .016, origin, options, true, null, true).reveal, 0);
+  options.airflow = true;
+  const raceFrame = vfx.update(race, .016, origin, options, true);
+  assert.ok(raceFrame.reveal > 0 && raceFrame.reveal < 1, 'normal race feedback still eases in');
+});
+
 test('repeated boost cycles stay bounded, release fades and restart clears every transient', () => {
   const { scene, vfx, race, update, vapor } = fixture();
   const count = scene.children.length;
@@ -535,4 +552,40 @@ test('the additive dash ribbon draws after the car\'s normal-blended transparent
   list.push(ribbon, ribbon.geometry, ribbon.material, 0, 0.9, null, {}); // stale sphere farther from the camera than the car
   list.sort();
   assert.deepEqual(list.transparent.map(item => item.object.name || 'car paint'), ['car paint', 'Continuous dash ribbon']);
+});
+
+test('ground suction is visible at zero speed and follows clearance, not the road elevation', () => {
+  const { vehicle, vfx, race, options, update } = fixture();
+  const pressure = vfx.group.children.find(mesh => mesh.geometry?.type === 'PlaneGeometry');
+  assert.ok(pressure);
+  race.player.speed = 0; race.player.boosting = false; race.player.altitude = 0;
+  options.aeroMode = 'downforce';
+  for (let i=0; i<30; i++) update();
+  const parked = pressure.material.uniforms.power.value;
+  assert.ok(parked > 0.85);
+  assert.equal(pressure.visible, true);
+  vehicle.position.y = 6;
+  update(0);
+  assert.equal(pressure.visible, true, 'a raised road does not break the pressure seal');
+  assert.equal(pressure.material.uniforms.power.value, parked);
+  race.player.altitude = .35;
+  update(0);
+  assert.ok(pressure.material.uniforms.power.value > 0 && pressure.material.uniforms.power.value < parked);
+  race.player.altitude = 1;
+  update(0);
+  assert.equal(pressure.visible, false, 'the ground-effect cue must not float with the car');
+  assert.equal(pressure.material.uniforms.power.value, 0);
+  race.player.altitude = 0; options.suction = 0;
+  update(0);
+  assert.equal(pressure.visible, false, 'zero suction skips the draw');
+});
+
+test('the airflow streamline and pressure shaders live in their own module', async () => {
+  const { createAirflowMaterial, createPressureMaterial } = await import('../src/airflow-shaders.js');
+  const flow = createAirflowMaterial(), pressure = createPressureMaterial();
+  for (const name of ['time', 'power', 'wakeRange', 'rippleScale', 'skinTint', 'skinPattern', 'trailAccent', 'edgeDetail']) assert.ok(name in flow.uniforms, `flow uniform ${name}`);
+  for (const name of ['power', 'time', 'skinTint']) assert.ok(name in pressure.uniforms, `pressure uniform ${name}`);
+  assert.notEqual(createAirflowMaterial().uniforms.skinTint.value, flow.uniforms.skinTint.value, 'each call owns its uniforms');
+  const aero = readFileSync(new URL('../src/aero-vfx.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(aero, /vertexShader|fragmentShader/, 'aero-vfx.js no longer holds shader source');
 });

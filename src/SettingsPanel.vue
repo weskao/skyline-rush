@@ -56,6 +56,7 @@ const AUDIO_CHANNELS = [{ kind: 'music', label: 'Music' }, { kind: 'sfx', label:
             </template>
             <template v-else-if="id === 'display'">
               <slot name="display" /><HudSourceArtwork />
+              <button type="button" id="replay-cinematic-opening" class="setting">{{ tr('cinematic.replay') }}</button>
             </template>
             <template v-else-if="id === 'audio'">
               <div class="audio-channel dialog-interior-card" v-for="{ kind, label: channelLabel } in AUDIO_CHANNELS" :key="kind">

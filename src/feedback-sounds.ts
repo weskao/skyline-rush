@@ -3,6 +3,13 @@ import { ACQUISITION_KIND, type AcquisitionKind } from './acquisition-reveal.ts'
 // [start Hz, end Hz, length, delay, gain, waveform]. All motifs go through the SFX bus.
 type Note = readonly [number, number, number, number, number, OscillatorType?];
 export const FEEDBACK_SOUNDS = {
+  'cinematic-ignite': [[62, 97, .21, 0, .048, 'triangle'], [122, 84, .14, .02, .022]],
+  'cinematic-reveal': [[138, 68, .24, 0, .035, 'triangle'], [330, 415, .19, .02, .016]],
+  'cinematic-launch': [[91, 175, .28, 0, .041, 'triangle'], [182, 280, .21, 0, .020]],
+  'cinematic-drift': [[234, 113, .14, 0, .021, 'triangle']],
+  'cinematic-nitro': [[115, 68, .17, 0, .036, 'triangle'], [350, 905, .19, .02, .023]],
+  'cinematic-lift': [[73, 49, .30, 0, .048, 'triangle'], [177, 354, .24, .03, .021]],
+  'cinematic-logo': [[130.81, 130.81, .34, 0, .044, 'triangle'], [392, 392, .23, .07, .025], [523.25, 523.25, .21, .13, .019]],
   // Dry cockpit controls: short, quiet and distinct from a race or reward cue.
   'menu-tap': [[620, 440, .057, 0, .025, 'triangle']],
   'menu-select': [[765, 925, .059, 0, .024, 'triangle']],
@@ -67,6 +74,11 @@ export const FEEDBACK_SOUNDS = {
 
 // Filtered noise for surface contact, air movement and item effects.
 export const FEEDBACK_TEXTURES = {
+  'cinematic-ignite': [610, 276, .13, .032],
+  'cinematic-launch': [185, 792, .24, .042],
+  'cinematic-drift': [2700, 700, .20, .047],
+  'cinematic-nitro': [540, 2120, .23, .036],
+  'cinematic-lift': [370, 1140, .32, .042],
   'freeze-hit': [3900, 1100, .25, .045],
   'freeze-thaw': [5100, 2250, .16, .035],
   'emp-hit': [1850, 460, .22, .043],

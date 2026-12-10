@@ -15,27 +15,33 @@ export interface CameraPose {
 }
 export interface HeroPreview extends CameraPose {
   distance: number;
+  /** Station of the front three-quarter hero, past the landmark so it stands behind the car. */
+  heroDistance?: number;
+  /** The hero's low lens cannot frame this landmark from any station (Harbor's 90 m beacon on a curved loop): keep the chase. */
+  chaseOnly?: true;
   landmark: string;
 }
 export const HERO_PREVIEWS: Readonly<Record<string, HeroPreview>> = Object.freeze({
   // Signature-landmark shots: the same chase camera pitched up (lookHeight)
-  // to frame the landmark ahead, right of the home UI panel.
-  'harbor-circuit': { distance: 0, landmark: 'beacon', cameraSide: 8.3, cameraBack: 11.8, cameraHeight: 3.5,
+  // to frame the landmark ahead, right of the home UI panel. `heroDistance` is the front three-quarter
+  // hero's station past the landmark, measured with inspectLandmarks (in frame between the panels,
+  // unobstructed > .6 on desktop and portrait; tests/home-hero-all-tracks-browser.spec.js).
+  'harbor-circuit': { distance: 0, chaseOnly: true, landmark: 'beacon', cameraSide: 8.3, cameraBack: 11.8, cameraHeight: 3.5,
     lookSide: -1.4, lookAhead: 3.5, lookHeight: 5 },
   // The rebuilt approach sweeps toward the tower on the right. Shoot from the left kerb.
   spiral: { distance: SKY_SPIRAL.start - 465, landmark: 'sky-tower', cameraSide: -6.5, cameraBack: 11.8, cameraHeight: 3.5,
     lookSide: -1.4, lookAhead: 3.5, lookHeight: 5.5 },
   // The full portrait orbit clears the kerbside bus stop at this point.
-  taipei: { distance: 1090, landmark: 'office', cameraSide: 8.3, cameraBack: 11.8, cameraHeight: 3.5,
+  taipei: { distance: 1090, heroDistance: 1690, landmark: 'office', cameraSide: 8.3, cameraBack: 11.8, cameraHeight: 3.5,
     lookSide: -1.4, lookAhead: 3.5, lookHeight: 5 },
   // The earlier bend brings the tower clear of the Home overlays with the shared pose.
-  tokyo: { distance: TOKYO_TOWER.at - 490, landmark: 'tower', cameraSide: 8.3, cameraBack: 11.8, cameraHeight: 3.5,
+  tokyo: { distance: TOKYO_TOWER.at - 490, heroDistance: TOKYO_TOWER.at + 60, landmark: 'tower', cameraSide: 8.3, cameraBack: 11.8, cameraHeight: 3.5,
     lookSide: -1.4, lookAhead: 7, lookHeight: 7 },
-  alpine: { distance: 5540, landmark: 'mountain', cameraSide: 8.3, cameraBack: 11.8, cameraHeight: 3.5,
+  alpine: { distance: 5540, heroDistance: 6240, landmark: 'mountain', cameraSide: 8.3, cameraBack: 11.8, cameraHeight: 3.5,
     lookSide: -1.4, lookAhead: 3.5, lookHeight: 9 },
-  coastal: { distance: 1410, landmark: 'lighthouse', cameraSide: 8.3, cameraBack: 11.8, cameraHeight: 3.5,
+  coastal: { distance: 1410, heroDistance: 1690, landmark: 'lighthouse', cameraSide: 8.3, cameraBack: 11.8, cameraHeight: 3.5,
     lookSide: -1.4, lookAhead: 3.5, lookHeight: 6 },
-  cosmic: { distance: 3900, landmark: 'cosmic-gate', cameraSide: 8.3, cameraBack: 11.8, cameraHeight: 3.5,
+  cosmic: { distance: 3900, heroDistance: 4175, landmark: 'cosmic-gate', cameraSide: 8.3, cameraBack: 11.8, cameraHeight: 3.5,
     lookSide: -1.4, lookAhead: 3.5, lookHeight: 5 },
   // Cyan crystal sentinels stand 350 m ahead on the left (frozen-basin 1150 m), on the open basin floor.
   'frostbite-canyon': { distance: 800, landmark: 'crystal-sentinels', cameraSide: 8.3, cameraBack: 11.8, cameraHeight: 3.5,
@@ -43,7 +49,10 @@ export const HERO_PREVIEWS: Readonly<Record<string, HeroPreview>> = Object.freez
 });
 /** Showcase dolly-out candidates (metres behind the base chase pose), nearest first: the first that fits wins. */
 export const SHOWCASE_BACKS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 20, 26, 32, 40];
-export const previewDistance = (id: string): number => HERO_PREVIEWS[id]?.distance ?? 340;
+// Behind the player in road metres and lane offset: the hero looks back down the road at them.
+export const HERO_RIVALS = Object.freeze([{ back: 8, x: -6 }, { back: 16, x: -9 }, { back: 24, x: -3 }] as const);
+export const previewDistance = (id: string, hero = false): number =>
+  (hero ? HERO_PREVIEWS[id]?.heroDistance : undefined) ?? HERO_PREVIEWS[id]?.distance ?? 340;
 export const isCuratedPreview = (id: string): boolean => !!HERO_PREVIEWS[id];
 
 // Crucible views of both selectable cars and the live Coast frustum: a 42° lens
@@ -95,9 +104,16 @@ export function previewPlayer<T extends object>(
 }
 
 export function previewRival<T extends object>(
-  id: string, index: number, rival: T, idleTime = 0, reducedMotion = false,
+  id: string, index: number, rival: T, idleTime = 0, reducedMotion = false, hero = false,
 ) {
   const info=HERO_PREVIEWS[id];
+  // The front three-quarter hero looks back along the road: the field follows the player, one rival flying.
+  const back=HERO_RIVALS[index];
+  if(hero&&back) return {...rival,
+    distance:previewDistance(id,true)-back.back,x:back.x,
+    altitude:index===0 ? 4.5+(reducedMotion?0:Math.sin(idleTime*1.25+.6)*.22) : 0,
+    thrusting:index===0&&!reducedMotion,
+  };
   // The measured Canyon and Aurora bend away before the old, distant rival slots.
   if(!info && id!=='canyon' && id!=='aurora') return {...rival,
     distance:340+35+index*28,altitude:index===0?5:0,

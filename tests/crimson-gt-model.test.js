@@ -15,9 +15,9 @@ import { fitToRoadsterSize } from '../src/car-display-size.ts';
 
 const entry = MODEL_MANIFEST['crimson-gt'];
 const WHEELS = { wheel_fl: [-1.05, 0.46, -1.35], wheel_fr: [1.05, 0.46, -1.35], wheel_rl: [-1.05, 0.46, 1.42], wheel_rr: [1.05, 0.46, 1.42] };
-const HUB_Y = 0.357; // ground .02 + the concept's tyre radius .337 (assets-src/crimson-gt/build/gt_body.py)
-const NOZZLE_OFFSET = [0, -0.33, -0.415]; // nozzle minus contract rear port (assets-src/crimson-gt/build/gt_parts.py)
-const HINGE = [0, 0.86, 1.63]; // the stowed blade's leading edge, just above the tail deck (assets-src/crimson-gt/build/gt_parts.py WING_STOW)
+const HUB_Y = 0.357; // ground .02 + the concept's tyre radius .337 (assets-src/cars/crimson-gt/build/gt_body.py)
+const NOZZLE_OFFSET = [0, -0.33, -0.415]; // nozzle minus contract rear port (assets-src/cars/crimson-gt/build/gt_parts.py)
+const HINGE = [0, 0.86, 1.63]; // the stowed blade's leading edge, just above the tail deck (assets-src/cars/crimson-gt/build/gt_parts.py WING_STOW)
 
 const gltf = url => glbJson(readFileSync(new URL(`../public/${url}`, import.meta.url)));
 /** World translation of every named node (pivots are unrotated, unscaled empties up to the root). */
@@ -43,7 +43,7 @@ test('crimson-gt manifest entry: same rig nodes as roadster2, own materials, low
   assert.ok(entry, 'crimson-gt entry exists');
   assert.deepEqual(entry.nodes, MODEL_MANIFEST.roadster2.nodes, 'one rig binds both cars');
   assert.ok(entry.materials.includes('gt_paint') && entry.materials.includes('gt_light'), 'rig-driven paint and rear LED materials');
-  assert.deepEqual(entry.lods, [{ quality: 'low', url: 'models/crimson-gt/crimson-gt-low.glb' }]);
+  assert.deepEqual(entry.lods, [{ quality: 'low', url: 'models/cars/crimson-gt/crimson-gt-low.glb' }]);
   assert.equal(entry.fallback, 'procedural-car');
 });
 
@@ -102,7 +102,7 @@ for (const lod of ['high', 'low']) {
 
 // Owner, 2026-11-16: the fenders over all four wheels read as crash dents. Each arch was cut by clipping the lofted
 // sections, which dropped the character line over the wheel and stepped the fender in. The arches are now boolean-cut
-// through a flared haunch (assets-src/crimson-gt/build/gt_body.py flare, gt_parts.py cut_arches): just above every
+// through a flared haunch (assets-src/cars/crimson-gt/build/gt_body.py flare, gt_parts.py cut_arches): just above every
 // arch top the fender stands at the body's full width.
 for (const lod of ['high', 'low']) {
   test(`crimson-gt ${lod} GLB: every fender is flared to full width over its arch, no step in over the wheel`, async () => {
@@ -124,9 +124,9 @@ for (const lod of ['high', 'low']) {
 
 // Owner, 2026-11-17: each flank showed two vertical cracks. The bake cut straight 8 mm door-groove boxes into the
 // scalloped side; they only grazed the curved skin, so the coat normal map carried broken 30-90 degree slashes
-// (assets-src/crimson-gt/bake.py GROOVES). Node cannot transcode the shipped KTX2, so every flank texel the shipped
+// (assets-src/cars/crimson-gt/bake.py GROOVES). Node cannot transcode the shipped KTX2, so every flank texel the shipped
 // body's UVs cover is read from the baked source atlas that was encoded into it.
-const NORMAL_ATLAS = new URL('../assets-src/crimson-gt/textures/crimson_gt_normal.png', import.meta.url);
+const NORMAL_ATLAS = new URL('../assets-src/cars/crimson-gt/textures/crimson_gt_normal.png', import.meta.url);
 const loadGlb = async lod => {
   const { scene } = await parseGlb(readFileSync(new URL(`../public/${lod === 'low' ? entry.lods[0].url : entry.url}`, import.meta.url)));
   scene.updateMatrixWorld(true);
@@ -181,12 +181,12 @@ for (const lod of ['high', 'low']) {
 
 // Owner, 2026-11-17: the highlight along the flank scallop stepped and wavered. The scallop was one section point, so
 // it lofted into a one-edge fold that went from 14 to 68 degrees along the door: it crossed the bake bevel's angle
-// limit (30, assets-src/roadster2/bake.py) and the 50 degree sharp split mid-door, switching how the crease shades.
+// limit (30, assets-src/cars/roadster2/bake.py) and the 50 degree sharp split mid-door, switching how the crease shades.
 // The cove is now sampled (gt_body.py COVE_LO/COVE_UP), so no visible flank fold reaches the limit. Its deepest part,
 // under the side intake, still meets it; the intake laid there is no longer bevel-baked (crimson-gt/bake.py BEVELLED),
 // or it bakes the same on-off steps as blocks and teeth into the trim.
 const BEVEL_LIMIT = 30;
-// The side intake's footprint (assets-src/crimson-gt/build/gt_parts.py side_intake_), 1 cm margin.
+// The side intake's footprint (assets-src/cars/crimson-gt/build/gt_parts.py side_intake_), 1 cm margin.
 const underIntake = c => c.z > 0.14 && c.z < 1.04 && c.y > 0.49 - 0.22 * (c.z - 0.15) / 0.88 && c.y < 0.52 + 0.12 * (c.z - 0.15) / 0.88;
 /** Largest dihedral (degrees) between faces of `mesh` that both pass `keep`, positions welded so split normals join. */
 function maxFold(mesh, keep) {

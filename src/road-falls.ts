@@ -36,6 +36,8 @@ export interface RoadRecovery {
   reason: 'fall' | 'reset';
   falling: boolean;
   impact?: TrainImpact;
+  /** The thrown car's drawn offset (m) and velocity (m/s) from where it was hit; `impact-clearance.ts` keeps it out of solids. */
+  slide?: { forward: number; lateral: number; vf: number; vl: number };
   assisted?: boolean; // automatic rescue after three consecutive failures on the same classic gap
   seat: RecoverySeat;
   elapsed: number;
@@ -51,7 +53,7 @@ export interface FallingCar {
   distance: number; x: number; altitude: number; verticalSpeed: number; speed: number; cooldown: number; combo: number;
   drift: unknown; driftHold?: unknown; trick: unknown; poweredFlightTime: number; flightBoosted: boolean; falls: number;
   fall: { from: number; distance: number; time: number } | null; span?: boolean; recovery?: RoadRecovery;
-  steering?: number; steerSign?: number; flick?: unknown; thrusting?: boolean; boosting?: boolean; braking?: boolean;
+  steering?: number; heading?: number; steerSign?: number; flick?: unknown; thrusting?: boolean; boosting?: boolean; braking?: boolean;
   cleanDistance?: number; flyBuffer?: number; nitroTime?: number; miniBoost?: number;
 }
 
@@ -71,7 +73,10 @@ export function startRoadRecovery(car: FallingCar, seat: RecoverySeat, from: num
     speed: car.speed, startAltitude: car.altitude, startVerticalSpeed: Math.min(0, car.verticalSpeed),
     roll: Math.sign(car.steering || car.x) || 1,
   };
-  if (impact) car.recovery.impact = impact;
+  if (impact) {
+    car.recovery.impact = impact;
+    car.recovery.slide = { forward: 0, lateral: 0, vf: impact.forward, vl: impact.lateral };
+  }
   if (reason === 'fall') {
     car.falls++;
     car.fall = { from, distance: seat.distance, time };
@@ -80,7 +85,7 @@ export function startRoadRecovery(car: FallingCar, seat: RecoverySeat, from: num
   car.speed = 0;
   car.combo = car.cleanDistance = 0;
   car.drift = car.driftHold = car.trick = car.flick = null;
-  car.poweredFlightTime = car.steerSign = car.steering = car.flyBuffer = 0;
+  car.poweredFlightTime = car.steerSign = car.steering = car.heading = car.flyBuffer = 0;
   car.flightBoosted = car.thrusting = car.boosting = car.braking = false;
   car.nitroTime = car.miniBoost = 0;
 }
@@ -88,6 +93,13 @@ export function startRoadRecovery(car: FallingCar, seat: RecoverySeat, from: num
 /** Step only the recovery pose. Return the seat once, at the covered camera cut. */
 export function advanceRoadRecovery(car: FallingCar, dt: number): RecoverySeat | undefined {
   const recovery = car.recovery!;
+  const slide = recovery.slide, slid = Math.min(dt, recovery.transferAt - recovery.elapsed);
+  if (slide && slid > 0) {
+    // Damped momentum, integrated exactly so 30/60/120 Hz agree: v·e^(-kt), offset += v·(1 - e^(-kt))/k.
+    const decay = Math.exp(-IMPACT_DRAG * slid), travel = (1 - decay) / IMPACT_DRAG;
+    slide.forward += slide.vf * travel; slide.lateral += slide.vl * travel;
+    slide.vf *= decay; slide.vl *= decay;
+  }
   recovery.elapsed += dt;
   const after = recovery.elapsed - recovery.transferAt;
   if (after < 0) {
@@ -132,16 +144,14 @@ export function roadRecoveryFade(recovery: RoadRecovery): number {
 }
 
 export function roadFallPose(recovery: RoadRecovery) {
-  if (recovery.impact) {
-    const t = Math.min(recovery.elapsed, recovery.transferAt), impulse = recovery.impact;
-    const travel = (1 - Math.exp(-IMPACT_DRAG * t)) / IMPACT_DRAG;
-    const side = Math.sign(impulse.lateral);
+  if (recovery.impact && recovery.slide) {
+    const t = Math.min(recovery.elapsed, recovery.transferAt), impulse = recovery.impact, { forward, lateral } = recovery.slide;
+    const side = Math.sign(lateral) || Math.sign(impulse.lateral);
     return {
-      forward: impulse.forward * travel,
-      lateral: impulse.lateral * travel,
-      yaw: -side * Math.min(3, Math.abs(impulse.lateral) * .22 * travel),
+      forward, lateral,
+      yaw: -side * Math.min(3, Math.abs(lateral) * .22),
       pitch: -impulse.forward * .045 * Math.sin(Math.min(Math.PI, t * 4)),
-      roll: -side * Math.min(3.1, Math.abs(impulse.lateral) * .32 * travel),
+      roll: -side * Math.min(3.1, Math.abs(lateral) * .32),
     };
   }
   const t = recovery.elapsed / recovery.transferAt;

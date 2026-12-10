@@ -31,3 +31,7 @@ animated element.
 - `tests/tokyo-countdown-browser.spec.js` measures the first submitted grid frame, motion through the count,
   the stationary player and race clock, and continuity at GO. `tests/frame-pacing.test.js` covers pause and
   resume and Free Drive's skipped countdown.
+- While racing, the scene is drawn at `presentedSceneTime(race.elapsed, alpha)` (`src/frame-pacing.ts`): one step
+  behind physics and interpolated like the cars, never raw `race.elapsed`. Trap (2026-12-10): the trains read the
+  60 Hz step clock, so at 120 Hz they stood still every other frame and at a jittery 60 Hz moved 0 or 2 steps, a
+  visible judder. Guard: `tests/frame-pacing.test.js` (*moving scenery is drawn on the interpolated clock*).

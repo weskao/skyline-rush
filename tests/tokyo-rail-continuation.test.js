@@ -18,11 +18,11 @@ import { createTokyoRailContinuation, TOKYO_LONGITUDINAL_DRAW_REACH } from '../s
 const crossing = () => Array.from({length: Math.ceil(RACE_TRACKS.tokyo.length / SCENERY_CHUNK_METRES)},
   (_, chunk) => landmarkSafePlan('tokyo', chunk)).flat().filter(isSolidProp).find(item => tokyoRailBridge(item));
 
-test('Tokyo has a modest 72 → 79 km/h service and longer formations without losing encounters', () => {
+test('Tokyo has a 90 km/h service and six-car formations without losing encounters', () => {
   const row = tokyoRailBridge(crossing());
-  assert.ok(TOKYO_LINE_SPEED > 20 && TOKYO_LINE_SPEED <= 23 && TOKYO_TRAIN_SPEED === TOKYO_LINE_SPEED);
-  assert.equal(TOKYO_TRAIN.cars, 4);
-  assert.ok(row.cars.length === (row.kind === 'train' ? 3 : 2));
+  assert.ok(TOKYO_LINE_SPEED === 25 && TOKYO_TRAIN_SPEED === TOKYO_LINE_SPEED);
+  assert.equal(TOKYO_TRAIN.cars, 6);
+  assert.ok(row.cars.length === 6);
   const seen = [0,0], count = 600;
   // Representative visits, not a train triggered by the player's arrival.
   for (let i = 0; i < count; i++) {

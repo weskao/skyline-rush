@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRace, stepRace, TUNNEL_CEILING, CAR_HEIGHT } from '../src/game.js';
 import { roadObstacles } from '../src/world-tour-scene.js';
+import { steerToward } from '../scripts/pickup-economy.mjs';
 import { TOKYO_RAIL, TOKYO_TRAIN, tokyoTrainParts } from '../src/tokyo-layout.ts';
 
 // Tokyo's rail viaduct (4880–5300 m) is a structure, not a ceiling with nothing above it: a car that flies over
@@ -107,7 +108,7 @@ test('driving off the open end of the Tokyo rail deck falls to the road and land
     stepRace(race, { throttle: true }, dt);
     assert.equal(race.player.altitude, DECK);
     race.player.landing = null;
-    for (let i = 0; i < 3 * hz; i++) stepRace(race, { throttle: true }, dt);
+    for (let i = 0; i < 3 * hz; i++) stepRace(race, { throttle: true, steer: steerToward(race, race.player, 6) }, dt);
     assert.ok(race.player.distance > TOKYO_RAIL.to);
     assert.equal(race.player.altitude, 0, `back on the road at ${hz} Hz`);
     assert.ok(race.player.landing, 'a normal touchdown on the road');

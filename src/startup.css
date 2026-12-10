@@ -39,7 +39,9 @@ html[lang='zh-TW'] .startup-copy[lang='zh-TW'] { display: inline; }
     max(var(--pad-y), calc(env(safe-area-inset-bottom, 0px) + 16px))
     max(var(--pad-x), calc(env(safe-area-inset-left, 0px) + 12px));
 }
-.startup-brand { width: fit-content; max-width: 100%; }
+/* Center the localized tagline in the same lockup as the wordmark.
+   The lockup itself keeps its existing position in each layout. */
+.startup-brand { width: fit-content; max-width: 100%; text-align: center; }
 .startup-brand::before {
   content: '';
   display: block;
@@ -50,7 +52,7 @@ html[lang='zh-TW'] .startup-copy[lang='zh-TW'] { display: inline; }
   background: repeating-linear-gradient(90deg, #ffbd6e 0 24%, transparent 24% 34%);
 }
 .startup #startup-title {
-  margin: 0;
+  margin: 0 auto;
   width: fit-content;
   max-width: 100%;
   color: #f0f5fa;
@@ -61,6 +63,7 @@ html[lang='zh-TW'] .startup-copy[lang='zh-TW'] { display: inline; }
 }
 .startup-wordmark-art {
   display: block;
+  margin-inline: auto;
   width: min(100%, clamp(205px, 33vw, 516px));
   height: auto;
   filter: drop-shadow(0 2px 4px #040914);
@@ -317,8 +320,17 @@ body { --version-bottom: max(4px, env(safe-area-inset-bottom, 0px)); }
 }
 @media (max-aspect-ratio: 3/2) and (min-height: 500px) {
   .startup-layout { justify-items: center; text-align: center; --pad-y: clamp(22px, 9svh, 90px); }
-  .startup-brand::before, .startup #startup-title { margin-inline: auto; }
+  .startup-brand::before { margin-inline: auto; }
   .startup #startup-title { font-size: clamp(48px, 10vw, 100px); }
+}
+/* Size the desktop art independently of the fit-content heading. A percentage
+   inside min() makes the intrinsic 239px image drive the heading's width. */
+@media (min-width: 1024px) and (min-height: 500px) and (orientation: landscape) {
+  body:not([data-fold-axis]) .startup-wordmark-art { width: clamp(310px, 27vw, 480px); max-width: 100%; }
+}
+@media (orientation: portrait) {
+  body:not([data-fold-axis]) .startup-brand { justify-self: center; }
+  body:not([data-fold-axis]) .startup-brand::before { margin-inline: auto; }
 }
 @media (max-aspect-ratio: 3/5) {
   .startup { --camera-travel: -1vw; --camera-scale: 1.052; }
@@ -339,7 +351,7 @@ body { --version-bottom: max(4px, env(safe-area-inset-bottom, 0px)); }
   .startup-progress { gap: 5px; padding-block: 5px; }
 }
 body[data-fold-axis] .startup-layout { justify-items: start; text-align: start; }
-body[data-fold-axis] .startup-brand::before, body[data-fold-axis] .startup #startup-title { margin-inline: 0; }
+body[data-fold-axis] .startup-brand::before { margin-inline: 0; }
 body[data-fold-axis] .startup #startup-title { font-size: clamp(38px, min(7vw, 12svh), 96px); }
 body[data-fold-axis='vertical'] .startup-layout { right: auto; width: var(--fold-pane-left-end); --pad-x: clamp(14px, 3.6vw, 56px); }
 body[data-fold-axis='horizontal'] .startup-layout {

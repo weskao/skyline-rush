@@ -19,9 +19,9 @@ export interface TokyoPlacement {
 
 export const TOKYO_CROSSING = 712;
 export const TOKYO_RAIL = { from: 4880, to: 5300, heightScale: .64 } as const;
-export const TOKYO_TRAIN = { at: 4948, cars: 4, spacing: 24, lateral: -3, height: 8.55 * TOKYO_RAIL.heightScale } as const;
-/** Service speed in m/s, shared by draw, collision and positional sound (79.2 km/h). */
-export const TOKYO_SERVICE_SPEED = 22;
+export const TOKYO_TRAIN = { at: 4948, cars: 6, spacing: 24, lateral: -3, height: 8.55 * TOKYO_RAIL.heightScale } as const;
+/** Service speed in m/s, shared by draw, collision and positional sound (90 km/h). */
+export const TOKYO_SERVICE_SPEED = 25;
 /** Seconds with no train between full passes, shared by the deck and crossing lines. */
 export const TOKYO_TRAIN_GAP_MIN = 3, TOKYO_TRAIN_GAP_RANGE = 6;
 // The deck train as solid parts, `shift` m past its station (tokyo-train-motion.ts runs it on race time): two halves per car, each under the 20 m prop look-back

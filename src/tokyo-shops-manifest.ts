@@ -1,7 +1,10 @@
+import { shopVariantNode, TOKYO_SHOP_VARIANTS } from './tokyo-shop-variants.ts';
 import type { ModelManifestEntry } from './model-manifest.ts';
 export const TOKYO_SHOP_PIECES = [
   'shop_ramen', 'shop_konbini', 'shop_izakaya', 'arcade_canopy', 'shop_shutter', 'shop_soba', 'shop_koban',
 ] as const;
+
+export const TOKYO_SHOP_NODES = [...TOKYO_SHOP_PIECES, ...TOKYO_SHOP_VARIANTS.map(shopVariantNode)];
 
 export const TOKYO_SHOPS_MODEL_ID = 'tokyo-shops';
 export const TOKYO_SHOPS_MODEL: ModelManifestEntry = {
@@ -10,10 +13,10 @@ export const TOKYO_SHOPS_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/tokyo-shops/tokyo-shops.blend',
     script: 'assets-src/tokyo-shops/build.py',
-    masterSha256: 'fae22ddd6c8f0cb391fa731b2f0b309d1ad72b2239994233c65dea710d0f276e',
-    scriptSha256: '2d318f1247e335a482506c1138a261d5fdafe8f9fdfcc55b0eb2b53e9366dc14',
+    masterSha256: 'b031dad107aac7f705b1c2a2370d893100367639182307af530d997011d0fd05',
+    scriptSha256: 'a23fb4a98862568a67891942e9cca80e16aaf8f50e2de9bfb4c33e80fde96ca8',
   },
-  glb: { sha256: '01b7f749b1a15c17c613fc62ba03843f5b81de26b792e90b6d2516050817b951', bytes: 83_788 },
+  glb: { sha256: '807753d7e181abc6f2ede51c91901a30b53d58306635bbb2290792bf20aa1581', bytes: 334_396 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.2.3',
@@ -26,10 +29,10 @@ export const TOKYO_SHOPS_MODEL: ModelManifestEntry = {
       'node scripts/assets/check-glb.mjs tokyo-shops --promote',
     ],
   },
-  nodes: TOKYO_SHOP_PIECES.flatMap(piece => [piece, piece + '_lod1']),
+  nodes: TOKYO_SHOP_NODES.flatMap(piece => [piece, piece + '_lod1']),
   materials: ['Street structure', 'Shop glow'],
   lods: [],
   fallback: 'procedural-scenery',
   decoders: ['meshopt'],
-  budgets: { triangles: 4_008, bytes: 90_000, textureMaxPx: 0 },
+  budgets: { triangles: 27_000, bytes: 340_000, textureMaxPx: 0 },
 };

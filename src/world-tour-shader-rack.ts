@@ -17,7 +17,7 @@ interface TunnelKit {
 }
 
 export function buildShaderRack(id: string, kit: SceneryKit, tunnelKit: TunnelKit, decals: MeshStandardMaterial | null = null,
-  paint: MeshStandardMaterial | null = null): Group {
+  paint: MeshStandardMaterial | null = null, mount?: { parent: Group; extra?: Object3D }): Group {
   const sample = new Group();
   sample.name = 'shader rack ' + id;
   sample.visible = false;
@@ -38,5 +38,7 @@ export function buildShaderRack(id: string, kit: SceneryKit, tunnelKit: TunnelKi
   // Plain variants, as in a chunk with under three copies.
   for (const kind of kinds) sample.add(kit.build(id, kind));
   for (const plain of tunnelKit.plainSamples(id)) sample.add(plain);
+  if (mount?.extra) sample.add(mount.extra);
+  mount?.parent.add(sample);
   return sample;
 }

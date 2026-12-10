@@ -26,13 +26,13 @@ import { setupKeyMapUI, keyLabel } from './keymap-ui.ts';
 import { setupTouchControlsUI } from './touch-controls-ui.ts';
 import { starTotal } from './history.ts';
 import { recordGhost, ghostAt } from './ghost.ts';
-import { createPresentation } from './presentation.ts';
+import { bindFinishCinematicUI, createPresentation } from './presentation.ts';
 import { updateRaceHalfwayView } from './race-halfway-view.ts';
 import { equippedCar, loadCarPaint, saveCarPaint } from './car-catalog.ts';
 import { createPerfOverlay } from './perf-overlay.ts';
 import { setupFpsUI } from './fps-ui.ts';
 import { createRenderDemand, setupRenderLifecycle, onFinalPageHide } from './render-lifecycle.ts';
-import { advanceCountdown, countdownSceneOffset, drainSteps, skipsCountdown, SIM_STEP } from './frame-pacing.ts';
+import { advanceCountdown, countdownSceneOffset, drainSteps, presentedSceneTime, skipsCountdown, SIM_STEP } from './frame-pacing.ts';
 import { captureRaceMotion } from './vehicle-render-motion.js';
 import { createStuntRun, stuntHeatContinues, stuntHeatLimit } from './stunt-attack.ts';
 import { trackPressedButtons } from './pressed-buttons.ts';
@@ -102,7 +102,7 @@ let daily = null; // the challenge being raced; its modifier lives on race.modif
 let sprintSeries = null; // Aggregated Custom heats; never career progress or genuine circuit laps.
 let cup = null; // Three unlocked point-to-point heats, with rival points carried between heats.
 let stunt = null; // Timed score run composed of explicit point-to-point heats, never fake laps.
-const presentation = createPresentation(updateRaceHalfwayView);
+const presentation = createPresentation(updateRaceHalfwayView, bindFinishCinematicUI($('#skip-finish-cinematic'), () => !tutorial && vfx.settings().quality !== 'low', () => presentation.skipFinish()));
 let presentationState = presentation.update(race, 0);
 let resultCounts = [], lastResult;
 try { ({ audio, volume } = readAudio(localStorage)); } catch { /* Audio defaults to on when storage is blocked. */ }
@@ -462,7 +462,7 @@ function phaseUI() {
     showTracks();
     ui['result-stats'].hidden = false;
     $('#new-best').hidden = !record;
-    lastResult = { race, best, record, medals, challengeMedals: settled.challengeMedals, unlockedGt: settled.unlockedCars.includes('crimson-gt') || undefined, series: sprintSeries, cup, stunt, next: settled.next, settled };
+    lastResult = { race, best, record, medals, challengeMedals: settled.challengeMedals, unlockedCar: settled.unlockedCars.length > 0 || undefined, series: sprintSeries, cup, stunt, next: settled.next, settled };
   }
   phaseText();
 }
@@ -518,14 +518,15 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
     if (motionRace !== race) { motionRace = race; accumulator = 0; captureRaceMotion(race, previousMotion); }
     world.deepPerf?.start(now, rawDelta, race.phase, race.phase === 'ready' ? raceSelect.currentTrackId() : race.trackId);
     const countingDown = race.phase === 'countdown';
-    const due = drainSteps(accumulator, countingDown ? 0 : dt); accumulator = due.accumulator;
+    const due = drainSteps(accumulator, countingDown || (race.phase === 'racing' && world.raceFramePending(race)) ? 0 : dt); accumulator = due.accumulator;
     // Count elapsed seconds after the track scene has attached and warmed on a rendered frame.
     if (countingDown && previousPhase === 'countdown' && !document.hidden && !world.raceFramePending(race)) advanceCountdown(race, Math.max(0, rawDelta));
-    const input = controls.read();
+    const input = controls.read(due.steps > 0 && race.phase === 'racing');
     prepareTutorialInput(input, autoAssist.isOn());
     if (!tutorial && traceRace !== race) { traceRace = race; trace = []; }
     for (let step = 0; step < due.steps; step++) {
-      captureRaceMotion(race, previousMotion); stepRace(race, input, SIM_STEP); if (!tutorial) captureWave3RaceTelemetry(race);
+      captureRaceMotion(race, previousMotion); stepRace(race, input, SIM_STEP);
+      if (!tutorial) captureWave3RaceTelemetry(race);
       if (tutorial) {
         // Completion keeps the race live as a free cruise: pausing it froze the world and read as a crash.
         const wasComplete = tutorial.complete; tutorial.update(input, SIM_STEP);
@@ -547,7 +548,7 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
       const renderStarted = performance.now();
       renderMotion.alpha = Math.max(0, Math.min(1, accumulator / SIM_STEP));
       try {
-        drawn = world.render(race, fps.takeElapsed(), race.phase === 'ready' ? now / 1000 : countdownSceneOffset(race, pausedPhase), input, presentationState, ghost && ghostAt(ghost, race.elapsed), renderMotion);
+        drawn = world.render(race, fps.takeElapsed(), race.phase === 'ready' ? now / 1000 : race.phase === 'racing' ? presentedSceneTime(race.elapsed, renderMotion.alpha) - race.elapsed : countdownSceneOffset(race, pausedPhase), input, presentationState, ghost && ghostAt(ghost, race.elapsed), renderMotion);
       } catch (error) {
         if (!startup.waitingForFrame) throw error;
         startup.fail('renderer'); cancelAnimationFrame(animationId);
@@ -567,7 +568,7 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
     perfOverlay?.record(now, rawDelta, race.phase === 'racing', drawn);
     world.deepPerf?.finish(drawn, fps.targetFps, fps.renderScale);
   }
-  animationId = requestAnimationFrame(frame);
+  animationId = startup.queueFirstFrame(frame);
 } catch (error) {
   ui['start-button'].disabled = true;
   $('#error-message').hidden = false;

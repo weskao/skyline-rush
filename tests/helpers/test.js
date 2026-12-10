@@ -20,6 +20,7 @@ export const markStartupSeen = target => target.addInitScript(() => {
 
 export const test = base.extend({
   startupSeen: [true, { option: true }],
+  cinematicSeen: [true, { option: true }],
   guideSeen: [true, { option: true }],
   keepAcquisitionOpen: [false, { option: true }],
   page: async ({ page, keepAcquisitionOpen }, use) => {
@@ -33,8 +34,9 @@ export const test = base.extend({
   // A player with no What's New record gets the notes on load; mark them read so other specs start clean.
   whatsNewSeen: ['999.0.0', { option: true }],
   lowGraphics: [true, { option: true }],
-  context: async ({ context, startupSeen, guideSeen, whatsNewSeen, lowGraphics }, use) => {
+  context: async ({ context, startupSeen, cinematicSeen, guideSeen, whatsNewSeen, lowGraphics }, use) => {
     if (startupSeen) await markStartupSeen(context);
+    if (cinematicSeen) await context.addInitScript(() => localStorage.setItem('skyline-rush-opening-v1', '1'));
     if (guideSeen) await context.addInitScript(() => localStorage.setItem('skyline-rush-guide-seen', '1'));
     if (whatsNewSeen) await context.addInitScript(seen => localStorage.setItem('skyline-rush-whats-new-seen-v1', seen), whatsNewSeen);
     // Only when unset: a reload keeps a tier the spec chose in Settings, and page scripts that seed one run after this.

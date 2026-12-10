@@ -33,7 +33,8 @@ import { planGapRecovery, clearGapFallStreak } from './gap-recovery-seat.ts';
 import { RACE_TRACKS, raceTrack, assertTrackMode, itemScale } from './race-tracks.ts';
 export { RACE_TRACKS } from './race-tracks.ts';
 export const RACE_LENGTH = RACE_TRACKS.coast.length;
-import { playerSpeedLimit, NITRO_TIME, pressNitro, FLY_DRAIN, GLIDE_FUEL_REGEN, THROTTLE_ACCEL, BOOST_ACCEL, NITRO_ACCEL, OVER_CAP_DECEL, boostFuel, GROUND_FUEL_REGEN, UPHILL_FUEL_REGEN, DRIFT_MIN_SPEED, DRIFT_BLEED, DRIFT_LATERAL, grantMiniBoost } from './drive-rules.ts';
+import { meetRail, noseStep, roadAdvance } from './nose-steer.ts';
+import { playerSpeedLimit, NITRO_TIME, pressNitro, FLY_DRAIN, GLIDE_FUEL_REGEN, THROTTLE_ACCEL, BOOST_ACCEL, NITRO_ACCEL, OVER_CAP_DECEL, boostFuel, GROUND_FUEL_REGEN, UPHILL_FUEL_REGEN, DRIFT_MIN_SPEED, DRIFT_BLEED, grantMiniBoost } from './drive-rules.ts';
 export { MAX_SPEED, NITRO_TIME, NITRO_EXTEND, FLY_DRAIN, GLIDE_FUEL_REGEN, DRIFT_MIN_SPEED, DRIFT_BLEED, DRIFT_REWARDS, driftTier } from './drive-rules.ts';
 export const ROAD_LIMIT = 10.2;
 export const LANES = [-7.5, -2.5, 2.5, 7.5];
@@ -170,7 +171,7 @@ export function createRace(trackId = 'coast', modifier = null, presentation = {}
       impact: null, landing: null, steering: 0, railContactSide: 0, boosting: false, braking: false,
       nearMiss: null, nearMisses: 0, combo: 0, scrape: null, scrapeCooldown: 0, flyBuffer: 0,
       poweredFlightTime: 0, flightBoosted: false,
-      section: null, inShortcut: false, falls: 0, fall: null, span: false,
+      section: null, inShortcut: false, falls: 0, fall: null, span: false, heading: 0,
       gapFallStreak: /** @type {import('./gap-recovery-seat.ts').GapFallStreak | null} */ (null),
       nitro: 0, nitroTime: 0, nitroHeld: false, nitroUses: 0, nitroBurst: 0, nitroChain: 0, longestCombo: 0,
       slipstream: { time: 0, active: false, paid: false },
@@ -241,6 +242,8 @@ export function requestRaceReset(race, impact) {
 }
 
 export function stepRace(race, input, dt) {
+  const tap = input?.nitroTap === true;
+  if (tap) input.nitroTap = false; // consume once, including during recovery or catch-up
   if (!Number.isFinite(dt) || dt <= 0 || dt > 0.1) return;
   if (race.phase === 'countdown') return advanceCountdown(race, dt);
   if (race.phase !== 'racing') return;
@@ -285,7 +288,7 @@ export function stepRace(race, input, dt) {
   const boost = input.boost === true && car.fuel > 0 && !brake;
   car.boosting = boost;
   // NITRO is edge-triggered: one press spends one full charge; a press during NITRO extends it, never stacks speed.
-  if (input.nitro === true && !car.nitroHeld && car.nitro >= 1) {
+  if ((tap || input.nitro === true && !car.nitroHeld) && car.nitro >= 1) {
     if (pressNitro(car)) car.nitroBurst = 0;
     car.nitroChain = Math.max(car.nitroChain, ++car.nitroBurst); // charges spent in this one burst
   }
@@ -327,12 +330,10 @@ export function stepRace(race, input, dt) {
   // Linear ramp: full deflection takes STEER_RAMP seconds (longer on ice), like an analog stick.
   const ramp = STEER_RAMP * (car.section === 'ice' ? ICE_RAMP_FACTOR : 1);
   car.steering += clamp(steer - car.steering, -dt / ramp, dt / ramp);
-  // Owner, 2026-11-28 (sixth report): only the held lock, a drift and crosswind move the car sideways; never a bend.
-  let lateralPosition = car.x + car.steering * Math.min(9, car.speed * 0.22) * (drifting ? DRIFT_LATERAL : 1) * dt;
-  if (car.section === 'crosswind') lateralPosition += (section.dir ?? 1) * CROSSWIND_SPEED * dt;
-  const previousX = car.x;
   const roadLimit = car.tokyoShortcut ? TOKYO_BRANCH_LIMIT : ROAD_LIMIT;
-  car.x = clamp(lateralPosition, -roadLimit, roadLimit);
+  const lateralPosition = car.x + noseStep(race, car, section, drifting, dt, roadLimit, input.railAssist === true);
+  const previousX = car.x;
+  car.x = meetRail(car, lateralPosition, roadLimit);
   // Re-arm sustained rail contact only after the car pulls clear.
   if (Math.abs(car.x) < roadLimit - 1.2) car.railContactSide = 0;
   car.cooldown = Math.max(0, car.cooldown - dt);
@@ -378,8 +379,8 @@ export function stepRace(race, input, dt) {
   }
   if (car.altitude > 0 && !onNeonRoof(race, car)) car.drift = null; // taking off loses the drift build-up
   const previousDistance = car.distance, previousContacts = car.collisions + car.falls, previousBranch = car.tokyoShortcut;
-  if (race.trackId === 'tokyo' && !race.endless) advanceTokyoCar(car, car.speed * dt);
-  else car.distance += car.speed * dt;
+  if (race.trackId === 'tokyo' && !race.endless) advanceTokyoCar(car, roadAdvance(car, dt));
+  else car.distance += roadAdvance(car, dt);
   const portalHit = blockNeonPortal(race, car, previousDistance), roofLanded = supportNeonRoof(race, car, previousAltitude);
   const skyGap = race.trackId === 'spiral' && skyJumpGap(car.distance, !!race.endless);
   const gapNow = race.course ? stepCoursePlayer(race, dt, contact) :

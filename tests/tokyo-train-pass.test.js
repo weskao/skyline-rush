@@ -47,6 +47,17 @@ test('the line runs straight along the deck and curves left beyond each end, con
   }
 });
 
+test('a full-size six-car deck train travels 25 metres per second with a continuous 143 m consist', () => {
+  const parts = tokyoTrainParts();
+  assert.equal(parts.length, 12, 'two solid halves per car');
+  let first = 0;
+  while (!tokyoTrainState(7, first)) first += .1;
+  const a = tokyoTrainState(7, first), b = tokyoTrainState(7, first + 1);
+  assert.ok(Math.abs(Math.abs(b.head - a.head) - 25) < 1e-8);
+  assert.ok(Math.abs(Math.abs(a.head - a.tail) - 143.47) < 1e-8);
+  assert.ok(parts.every((part, i) => !i || part.from - parts[i-1].to < .6), 'no large gap between cars');
+});
+
 test('the schedule is a function of the layout seed and race time only (a)', () => {
   const passes = new Map();
   for (const seed of [1, 7, 99, 123456]) {

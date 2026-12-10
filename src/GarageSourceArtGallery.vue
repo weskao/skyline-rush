@@ -200,9 +200,8 @@ onUnmounted(() => stopListening?.());
   align-items: center; justify-content: space-between; gap: 10px; }
 .garage-store-detail-footer span { color: #e6c4f7; font-size: 12px; }
 @media (hover: hover) and (pointer: fine) {
-  .garage-source-choice:hover { transform: translateY(-3px); box-shadow: 0 0 17px #3ec0f355; }
+  .garage-source-choice:hover { border-color: #7adcf7; box-shadow: inset 0 0 0 1px #7adcf770; }
   .garage-source-filters button:hover { border-color: #7adcf7; }
 }
-@media (prefers-reduced-motion: reduce) { .garage-source-choice { transition: none; }
-  .garage-source-choice:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .garage-source-choice { transition: none; } }
 </style>

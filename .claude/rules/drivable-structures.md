@@ -51,7 +51,7 @@ roof, a bridge, a gantry wide enough to land on.
 - **Something that moves on the top runs on race time, never on the car's arrival.** Owner, 2026-12-06: Tokyo's
   deck train passes through. Each pass runs the whole line `TOKYO_RAIL_LINE` (the 420 m deck plus 300 m past both
   ends, where `tokyoRailLateral`/`tokyoRailSlope` curve it left, `src/tokyo-layout.ts`) at `TOKYO_TRAIN_SPEED`
-  (22 m/s); then the line is empty for 3–9 s. Direction and gap come from the layout seed (`race.layoutSeed`):
+  (25 m/s, 90 km/h; six cars, 143.47 m total); then the line is empty for 3–9 s. Direction and gap come from the layout seed (`race.layoutSeed`):
   `tokyoTrainState(seed, time)` / `tokyoTrainShift(seed, time)` (NaN between passes, `src/tokyo-train-motion.ts`),
   same seed and time, same place, whatever any car does. The race owns a copy of its props (`movingTokyoTrain`,
   wired in `src/race-factory.ts`) and `stepRaceWorld` moves the parts before anyone meets them, keeping
@@ -66,7 +66,7 @@ roof, a bridge, a gantry wide enough to land on.
   `trainImpactImpulse` uses relative longitudinal and lateral speed; the 1.2 s pre-reseat phase uses gravity,
   damped momentum and roll/yaw/pitch; displacement is visual only, so no progress, pickup or control is credited.
   `requestRaceReset` and `clearSeat` retain the same R seat, fade and touchdown. Reduced motion omits the camera
-  swing and body tumble. Rivals and traffic still use `carryOn` and `stepCarries`, leaving on contact loss or
+  swing and body tumble. Rivals and traffic still use `carryOn` and `stepCarries` (held flush on the striking face, `impact-clearance.md`), leaving on contact loss or
   after `PROP_HIT_RESET`; shields and ghost effects keep their existing behavior. A stationary prop is not a
   moving train crash. Guard: `tests/train-impact-recovery.test.js`, RED on the missing 1.2 s/pitch/roll/impulse
   stage; `tests/tokyo-train-pass.test.js` and `tests/tokyo-rail-bridge.test.js` cover both train directions.
@@ -99,6 +99,6 @@ roof, a bridge, a gantry wide enough to land on.
 - **A train crossing the road is a `drift` prop.** Each drivable line has one `line-train` part with fixed stations
   whose `left`/`right` follow race time (`moveTokyoLineTrains`, called from `movingTokyoTrain`'s `move`); `drift` is
   its signed lateral speed. The player impact uses that signed speed; for rivals and traffic `carryOn` holds the
-  knocked car against the leading face (within the .85 m body half width), until the carry ends. A car is drawn whenever any of it is on the drawn line, so the part is
+  knocked car flush on the leading face, never inside it, until the carry ends (`impact-clearance.md`). A car is drawn whenever any of it is on the drawn line, so the part is
   never solid unseen. Guard: `tests/tokyo-rail-bridge.test.js` (landing, face, underside, impact and reset at
   30/60/120 Hz).
