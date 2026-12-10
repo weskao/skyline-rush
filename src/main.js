@@ -568,8 +568,7 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
     perfOverlay?.record(now, rawDelta, race.phase === 'racing', drawn);
     world.deepPerf?.finish(drawn, fps.targetFps, fps.renderScale);
   }
-  sound.primeStartupMusic();
-  animationId = requestAnimationFrame(frame);
+  animationId = startup.queueFirstFrame(frame);
 } catch (error) {
   ui['start-button'].disabled = true;
   $('#error-message').hidden = false;
