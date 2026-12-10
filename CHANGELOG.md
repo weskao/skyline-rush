@@ -1,3 +1,500 @@
+## [0.34.0] - 2026-12-02
+
+### 🚀 Features
+
+- Define versioned per-track visual bundles and verified shared cache
+- Install per-track download and update controls in race chooser
+- Assign independent visual versions to six Coming Soon course previews
+- Per-track SVG progress downloads and cancellable download-all UI [full-regression]
+- Force verified map updates before race start, restart and cup recovery [full-regression]
+- **drive:** Corner push on every track, AUTO edge guard
+- **tutorial:** Make lesson 1 a state-aware AUTO lesson
+- **touch:** Span NITRO over GAS while AUTO is on
+- **home:** Label current version as release-notes entry
+- Distinguish track chooser availability and preview actions [full-regression]
+- Add mode-specific live Home previews for every race mode [full-regression]
+- **tokyo:** Two balanced Hyperdrive recharge corridors with neon road and HUD cues
+- **home:** Share release entry with startup
+- **ui:** Redraw shared camera chevrons as vectors
+- Cap concurrent map downloads at ten and track aggregate progress
+- Download All installs up to ten tracks simultaneously with accurate total progress
+- **tutorial:** Mobile-game style coach layout
+- **handling:** Corners turn the car's nose
+- Improve adaptive road pickup visibility across graphics tiers [full-regression]
+- Adaptive pickup caps, portrait near easing, dark-track halo [full-regression]
+- **perf:** Add opt-in thermal diagnostics and evidence rules [full-regression]
+- **perf:** Add Before/After thermal compare and zero-overhead guard
+- **frame-pacing:** Steady 60 Auto, opt-in adaptive resolution, delivery/GPU load signal
+- **render-lifecycle:** Render on demand for paused races and opaque covers
+- **ui:** Enlarge desktop race minimap by 50% [full-regression]
+- **ui:** Adapt race minimap across device sizes [full-regression]
+- **ui:** Share route previews and download selected tracks [full-regression]
+- **ui:** Colorful adaptive track download confirmation [full-regression]
+- **startup:** Prepare remembered track assets before entering [full-regression]
+- **ui:** Finish adaptive minimap contrast and paused route preview [full-regression]
+- **hud:** Add persistent adaptive minimap view scope [full-regression]
+- **hud:** Forward-up world-space nearby race navigation [full-regression]
+- **hud:** Color travelled nearby roads with shared race accent [full-regression]
+
+### 🐛 Bug Fixes
+
+- **assets:** Restore v0.32.0 gold coin with dollar emblem
+- Show selected track still while WebGL frame loads [full-regression]
+- Keep track still visible after swipe layer insertion [full-regression]
+- Include every track weather preset in verified visual pack
+- Keep renderer module within legacy ceiling and correct timing browser assertion
+- Show selected Home track immediately until its first complete WebGL frame
+- Correct pack typing, cache shared HDRI per asset revision, and restore chooser regressions [full-regression]
+- Cap desktop track picker height and test all five viewports [full-regression]
+- **hud:** Keep telemetry visible while countdown and GO are displayed [full-regression]
+- **settings:** Enable Driving Controls after race finishes [full-regression]
+- **tutorial:** Keep landscape coach above slide pad
+- Align documented corner-force replay hashes, preserve async race gate tests, and bound parallel map downloads [full-regression]
+- Restore GO telemetry clearance while preserving visible HUD [full-regression]
+- **drive:** Snap corner curvature so legacy replays match on every engine
+- **tutorial:** Compact translucent coach and stable nonblocking prompts [full-regression]
+- **tutorial:** Retain hidden-state semantics on touch landscapes [full-regression]
+- **touch:** Keep one centred NITRO flame when AUTO widens the button
+- **touch:** Hide GAS in the tutorial too while AUTO is on
+- **tutorial:** AUTO-on air-chain retry no longer names the hidden accelerator
+- **touch:** Keep the wide NITRO flame inside the cluster; HUD checks skip hidden GAS
+- **assets:** Keep the wallet coin inside its 7% safe border
+- **touch:** Wide NITRO fire follows its width with one-button flames
+- Keep localized track action type-safe [full-regression]
+- Mark enterable upcoming course as selected in Home chooser [full-regression]
+- Only show Restore defaults for configurable race modes
+- Ensure hidden mode reset action stays hidden at all viewport sizes
+- Keep Home mode showcase hidden outside ready phase [full-regression]
+- Render real Harbor Circuit route preview on Home [full-regression]
+- **hud:** Evaluate Tokyo charge state in fuel-caption scope
+- **tokyo:** Preserve low rail underpass and put new powered road after it
+- **firestore:** Validate all 61 best entries including Tokyo layout 5
+- **media:** Apply stable gameplay selection and Playwright wait options
+- **media:** Install system FFmpeg before encoding Tokyo gameplay MP4
+- Enforce pnpm command resolution and frozen local install
+- Enforce pnpm command resolution and frozen local install
+- Forward Vite and Playwright flags correctly through pnpm
+- Forward Vite and Playwright flags correctly through pnpm
+- Forward Vite and Playwright flags correctly through pnpm
+- Forward Vite and Playwright flags correctly through pnpm
+- Forward Vite and Playwright flags correctly through pnpm
+- Forward Vite and Playwright flags correctly through pnpm
+- Migrate chained TypeScript and Vue typechecks to pnpm
+- Reuse worktree node_modules only with matching lock and package policy
+- Run historical npm-only 3D baselines without requiring pnpm lockfiles
+- Escape shell readlink expansion in shared pnpm worktree Makefile
+- Update release-version check without removed pnpm pkg command
+- Restore valid pre-push quality gates for pnpm migration
+- Position fold pause progress safely and validate wallet artwork
+- Restore coin safe border and fold pause layout [full-regression]
+- **integration:** Reconcile merged branches with develop's gates
+- **ui:** Dock halfway and debuffs in shared 20% race notice lane [full-regression]
+- **touch:** NITRO burns the same idle flame as BOOST while not pressed
+- **home:** Restore immutable main stylesheet contract
+- **home:** Isolate release button UI in existing lobby stylesheet
+- **integration:** Reconcile release entry merge with develop's gates
+- **startup:** Unify what's new chip placement
+- **release-notes:** Show unread as a dot, not text
+- Reserve dedicated nonoverlapping tutorial rails beside live race HUD
+- Tighten tutorial rails for large touch controls and short viewports [full-regression]
+- **ui:** Preserve shared camera button keyboard focus ring in Garage
+- Tighten shared Home and Garage camera stepper and remove duplicate outer padding
+- Render track pack artwork without redundant circular chrome
+- Override track download action chrome at matching CSS specificity
+- Retain original download progress ring at image-only icon size
+- **cloud:** Avoid redundant Firestore type expressions over budget
+- **cloud:** Avoid redundant Firestore type expressions over budget
+- **cloud:** Avoid redundant Firestore type expressions over budget
+- **tutorial:** Center lesson above road and separate responsive cue toasts [full-regression]
+- **home:** Restore desktop camera controls
+- **tutorial:** Keep landscape coach clear
+- **tutorial:** Hide paused direction guides and localize resume action [full-regression]
+- **tutorial:** Preserve compact resume button size across localized labels [full-regression]
+- **test:** Include toast clearance in comparison
+- **home:** Hand off track swipes on first frame
+- **home:** Fit start rail and mode preview copy in compact landscape
+- **track-pack:** Keep image-only pack actions transparent on hover
+- **track-pack:** Prevent cache cleanup from racing new installs
+- **race:** Refresh route after async restart creates the next race
+- **vfx:** Play launch flare on entering the race countdown
+- **vfx:** Sustain launch flare waves through the countdown
+- **vfx:** Preserve original launch flare playback cadence
+- **vfx:** Let the final launch flare finish naturally after GO
+- **announcement:** Clear unread dots per viewed release
+- **vfx:** Restore reference 3D pipeline launch flare cadence
+- **vfx:** Limit launch flare to two full countdown waves
+- **navigation:** Return in-game home links to the lobby without reload
+- **home:** Disable wordmark reload
+- **tutorial:** Keep cue and pass entrances in their layout slot
+- **ci:** Resolve browser regression root causes across HUD, assets and showcase
+- **ci:** Restore measured-route assertions and compact HUD layout guards
+- **coast-assets:** Report texture fallback state
+- **lobby:** Focus opener on open, tighten compact landscape
+- **hud:** Keep flight telemetry visible during GO
+- **ui:** Clear compact lobby actions and tutorial flight gauges
+- Preserve compact landscape wallet spacing [full-regression]
+- **lobby:** Reserve a bottom action strip on narrow landscape cards
+- **dev:** Serve make dev at localhost and allow emulators there
+- **startup:** Keep Enter dock anchored above version footer
+- Keep projected road pickup size monotonic on approach [full-regression]
+- **settings:** Keep FLY input and race focus when the settings close event lands after resume [full-regression]
+- **driving:** Hold the chosen lane under neutral ground AUTO
+- **neon:** Align underpass geometry with full flight clearance
+- **neon:** Preserve original scenery and lift opening roof clamp only
+- **neon:** Support rooftop driving without restoring flight ceiling
+- **neon:** Make rail underpass solid with roof above
+- **neon:** Draw roof car at deck height on High
+- **neon:** Stop roof cars at rail bridge faces
+- **results:** Match desktop Next spacing to portrait dock
+- **perf:** Handle WebGL1 contexts without timer queries [full-regression]
+- Preserve compact landscape wallet spacing [full-regression]
+- **perf:** Address baseline browser regressions and record owner acceptance [full-regression]
+- Dispose spiral assets in ownership order and stabilize grid capture [full-regression]
+- **ci:** Exclude thermal harness records from ten-track evidence gate
+- **course:** Keep the previous edge tail and add chunk hysteresis
+- **weather:** Centre rain on the rendered car pose [full-regression]
+- **vfx:** Draw the dash ribbon after the car's transparent parts
+- **world-tour:** Tint-pool only prop parts whose touching parts share the draw
+- **world-tour:** Tint a prop look only when all of its parts can
+- **world-tour:** Tint-pool only source groups that touch no other draw in the streamed world
+- **world-tour:** Keep a lone scenery source out of a tinted draw unless it touches nothing
+- **world:** Merge the bridge towers without new Object3Ds so rival ids keep their flicker phase [full-regression]
+- **settings:** Keep FLY input and race focus when the settings close event lands after resume [full-regression]
+- **perf-report:** Derive targets chart title from the measured builds
+- **corner-force:** [**breaking**] Go straight with no steering
+- **corner-force:** Keep a released car in lane on gentle curves
+- **corner-force:** [**breaking**] Steering turns the car's nose
+- **corner-force:** [**breaking**] Settle nose, hold lane on gentle roads
+- **ui:** Keep track download artwork under outer progress ring
+- **corner-force:** [**breaking**] Keep nose direction when released
+- **corner-force:** [**breaking**] Limit full lock by grip so a slight press is a slight move
+- **corner-force:** [**breaking**] Restore v0.33.0 steering, nothing moves the car sideways by itself
+- **ui:** Clarify minimap preview and reuse active track download [full-regression]
+- **ui:** Derive download size from real assets and verify compact CTA layout [full-regression]
+- **ui:** Remove route preview corner arrows [full-regression]
+- **ui:** Keep startup gate and ready-track confirmation deterministic [full-regression]
+- **startup:** Restore live preview after track pack preparation [full-regression]
+- **startup:** Prevent loading rail replay and mid-startup reload [full-regression]
+- **ci:** Preserve localized size and async preview contracts [full-regression]
+- **minimap:** Preserve physics gaps on flight shortcuts [full-regression]
+- **ci:** Await track selection and repair adaptive HUD regressions [full-regression]
+- **ci:** Isolate real network loss and deterministic endless collision [full-regression]
+- **ci:** Scale chooser timeout and clear landscape HUD and relay regressions [full-regression]
+- **ci:** Use shared Home fixture for worker-blocked diagnostic relay [full-regression]
+
+### 💼 Other
+
+- Distinguish update icon, improve mobile touch target and cover progress glyph [full-regression]
+- Install transparent racing download/update SVGs with distinct hover graphics [full-regression]
+- Use generated compact WebP icons and preserve scenery across responsive viewports [full-regression]
+- Move per-track download and update icons to bottom-right [full-regression]
+- Hide per-track download icon when cached assets match latest release [full-regression]
+- Integrate develop tutorial improvements with track asset downloads [full-regression]
+- Fix/corner-force-replay-determinism into develop
+- Feature/tutorial-coach-compact-responsive-hud into develop
+- Feature/touch-auto-integration into develop
+- Feature/touch-gas-auto-layout into develop
+- Feature/home-release-notes-entry into develop
+- Feature/track-chooser-state-preview-ux into develop
+- Feature/tokyo-hyperdrive-sectors into develop
+- Pin pnpm 11 and make browser prebuild explicit
+- Migrate overrides and dependency build permissions to pnpm
+- Migrate Makefile targets and workspace install guard to pnpm
+- Replace npm invocation in local and release tooling
+- Replace npm invocation in local and release tooling
+- Replace npm invocation in local and release tooling
+- Replace npm invocation in local and release tooling
+- Replace npm invocation in local and release tooling
+- Replace npm invocation in local and release tooling
+- Replace npm invocation in local and release tooling
+- Replace npm invocation in local and release tooling
+- Replace npm invocation in local and release tooling
+- Replace npm invocation in local and release tooling
+- Use pnpm for current 3D device checks while preserving legacy npm baseline
+- Run Firebase MCP through pinned pnpm dlx
+- Run Firebase MCP through pinned pnpm dlx
+- Feature/pnpm-migration into develop
+- Fix/recent-custom-preset into develop
+- Camera, responsive tutorial, track artwork and parallel-10 downloads [full-regression]
+- Integrate tutorial pause visibility and resume copy into develop
+- Origin/develop into feature/perf-thermal-00-baseline [full-regression]
+- Origin/feature/perf-thermal-00-baseline
+- Origin/feature/perf-thermal-00-baseline into feature/perf-thermal-10-gpu-pipeline [full-regression]
+- Origin/feature/perf-thermal-00-baseline into feature/perf-thermal-12-vfx-buffers [full-regression]
+- Reconcile develop TODO and preserve protected HUD CSS contract [full-regression]
+
+### 🚜 Refactor
+
+- **ui:** Remove Garage-only camera style overrides
+- **world:** Move bridge tower builder into bridge-towers.ts
+
+### 📚 Documentation
+
+- **todo:** NITRO flame frame cost within budget (interleaved A/Bs)
+- **nitro-flame:** Acceptance done; frame cost within budget
+- **hud:** Prevent countdown hiding gauges and log acceptance gates [full-regression]
+- **todo:** Corner push evidence
+- **todo:** Corner push WebGL captures and verify results
+- **tutorial:** Document AUTO lesson rules and evidence
+- **todo:** Record AUTO lesson CI and landscape evidence
+- **todo:** Record touch AUTO integration evidence
+- **media:** Capture real Tokyo Hyperdrive gameplay [skip ci]
+- Record npm-to-pnpm migration gates and review plan
+- Update project guidance to pnpm commands
+- Update project guidance to pnpm commands
+- Update project guidance to pnpm commands
+- Update project guidance to pnpm commands
+- Document pinned pnpm bootstrap and explicit browser build
+- Document pinned pnpm bootstrap and explicit browser build
+- Document pinned pnpm bootstrap and explicit browser build
+- Align active verification and cloud-save runbooks with pnpm
+- Align active verification and cloud-save runbooks with pnpm
+- Align active verification and cloud-save runbooks with pnpm
+- Align active verification and cloud-save runbooks with pnpm
+- Stamp zh-TW README against updated pnpm commands
+- Clarify production Vite base argument routing for pnpm
+- **ui:** Guard shared Home Garage camera styling
+- Record showcase camera UI acceptance checks
+- Record track pack icon-only verification
+- Guard artwork-only track download controls
+- Align track icon atlas sizing comment with rendered art
+- Keep same-size progress ring during download
+- Record preserved loading ring scope
+- **tutorial:** Preserve road-center positioning and toast separation
+- **plans:** Add home track swipe plan
+- **release:** Re-record Sky Spiral 0.33.0 clip
+- **whats-new:** Draft upcoming player announcements after v0.33.0
+- **todo:** Add deferred full car-heading physics
+- **whats-new:** Attach Upcoming hero, highlight clips and stills
+- **todo:** Record neon solid rail underpass
+- **todo:** Record neon rail bridge wall
+- **rules:** Use pnpm in rule command examples
+- Dedupe gap rule, point commands to make help
+- **workflow:** Use develop-based branch flow
+- **perf:** Record local-chromium baseline and Wave 1 shared interfaces [full-regression]
+- **performance:** Record HUD compositing audit and before/after
+- **perf:** Record GPU pipeline before/after, visual diff and item decisions [full-regression]
+- **perf:** Scene streaming before/after and census tools
+- **perf:** Record scene streaming gate results [full-regression]
+- **perf:** Record VFX buffer audit, before/after and wiring needs
+- **perf:** Re-measure Garage p95; Wave 1 regression was host noise
+- **perf:** Record Stage A 90a wiring status
+- **performance:** Frame lifecycle evidence, soak spec and status [full-regression]
+- **performance:** Record the Stage B audit and close wiring needs
+- **rules:** Codify perf-thermal lessons for future changes
+- **perf:** Add final performance report, charts and visual evidence
+- **todo:** Plan perf-thermal Wave 3 for unmet GPU, CPU and draw-call targets
+- **perf:** Record the RNG-isolated visual gate verdict
+- **perf:** Record the Wave 3 item 30 bloom fold, A vs candidate and rejected items [full-regression]
+- **rules:** Record draw-order traps from material pooling and live-span sort spheres
+- **claude:** Route draw-call cuts to the draw-order rules and visual gate
+- **perf:** Record the item 31 draw-call result and the rejected tint pool [full-regression]
+- **perf:** Record CPU submission item 32 result and the rejected pixel-moving changes [full-regression]
+- **perf:** Record the textured-alpha single-pass restriction as rejected [full-regression]
+- **perf:** Record the owner's option 1 for item 32 and the gate against e8e8d48b [full-regression]
+- **perf:** Re-run the final report with C = 8e5f4cf6 (Wave 3 items 30, 31, 32) [full-regression]
+- **readme:** Startup screen, gameplay videos, stills
+- **readme:** Use the game's zh-TW mode and button names
+- Refresh and simplify bilingual game README
+- **audio:** Record cross-project audio traps
+- **rules:** Restore the sixth-report steering rule dropped from the develop merge
+- **ui:** Record isolated minimap sizing evidence [full-regression]
+- **todo:** Add firestore rules deploy credentials task
+- **release-notes:** Refresh upcoming player announcements and record baseline
+- **todo:** Prioritize shared UI UX redesign reference
+- **release:** Attach upcoming notes media
+- **release:** Review 0.34.0 notes
+
+### ⚡ Performance
+
+- Reuse selected-track model, road and environment loading before race start
+- Reclaim superseded map assets while retaining shared cached files
+- Instrument real first showcase and grid frames without touching racing physics
+- Bypass Service Worker on cold track assets, reuse only verified cached URLs [full-regression]
+- Use pnpm for modern refs and preserve npm-only historical baselines
+- **hud:** Skip same-value attribute writes and idle the faded speed streaks
+- **render:** Fold OutputPass into the lens pass and add an idle lens variant
+- **world-tour:** Merge static landmark meshes per material
+- **monsoon:** Draw the twelve swaying ferns as one instanced mesh
+- **scenes:** Skip matrix work under hidden chunks and parked scenes
+- **vfx:** Add fixed-input particle buffer probe
+- **vfx:** Upload and draw only the live span of the race particle pool
+- **vfx:** Upload only live wake points and ribbon segments
+- **vfx:** Skip hidden instanced uploads and range the pickup aura
+- **course:** Index CourseGraph edges by id instead of per-call scans
+- **audio:** Gate continuous AudioParam writes by epsilon and update interval, skip when audio is off
+- **course:** Look each car up once in carGap, skip off-edge items in rival sweeps, defer carGap behind the height check
+- **course:** Memoise per-segment route curvature in sampleRoute
+- **audio-cpu:** Fix GC/allocation probe and document workstream 14 results
+- **course:** Resolve scene, pose and item edges through edgeOf index
+- **vfx:** Upload a wrapped ring live span as two ranges instead of the whole ring
+- **world:** Reuse effects options and an out-param worldPoint per particle
+- **scene:** Skip matrix work in the parked Harbor Circuit and Coast scenery
+- **render:** Drop the unused depth buffer from the race canvas
+- **render:** Add the bloom in the lens instead of blending into the MSAA scene target
+- **world-tour:** Pool colour-only prop variants into one instanced draw
+- **world:** Merge each bridge tower's static parts into two draws
+- **world:** Draw solid double-sided car parts in one pass
+- **volcanic:** Draw the flat heat-shimmer plane in one pass
+- **world-tour:** Give instanced scenery batches their own material copy
+- **world:** Draw plain solid double-sided car parts in one pass
+- **rivals:** Instance rival wheels into two draws
+
+### 🎨 Styling
+
+- **home:** Add accessible compact release version pill
+- **ui:** Share polished camera actions between Garage and Home
+- **ui:** Align camera label typography in both pages
+
+### 🧪 Testing
+
+- Specify independent track-pack versions and quality bundles
+- Cover track download UI, cache reload and version invalidation
+- Preloading track visuals must not mutate live scene or duplicate downloads
+- Verify offline installed assets, Home WebGL handoff and full performance regression [full-regression]
+- Hold High track texture after Home startup to verify race handoff [full-regression]
+- Capture real desktop/mobile track download UI in browser CI [full-regression]
+- Require new map version before START and prevent stale quality-tier bypass
+- **hud:** Assert telemetry stays visible throughout race countdown [full-regression]
+- **hud:** Respect intentionally compact BOOST label in short landscape [full-regression]
+- **settings:** Require Driving Controls to remain available after finish
+- **settings:** Exercise finished Driving tab clicks on desktop and phones
+- **ui-contract:** Refresh cssBlob after the countdown telemetry rule removal
+- **tutorial:** Guard compact coach and cue across phone orientations
+- **tutorial:** Allow countdown to finish on slower browser CI [full-regression]
+- **tutorial:** Assert compact landscape coach, scrollable copy and 44px actions
+- **tutorial:** Assert effective cascade instead of unrelated legacy declarations [full-regression]
+- **tutorial:** Parse multiline final landscape media rule [full-regression]
+- **ui-contract:** Refresh cssBlob after the countdown telemetry rule removal
+- **debuff:** Measure incoming-debuff artwork after its entry animation
+- **home:** Require discoverable version and update-notes entry
+- **home:** Verify version CTA localization and compact landscape
+- **home:** Fix semantic-version matcher
+- Require mode-specific Restore defaults visibility and circuit reset
+- Protect race mode Restore defaults across responsive layouts [full-regression]
+- **tokyo:** Require two spaced Hyperdrive charge sectors and one-time rewards
+- **scene:** Verify both Tokyo charge tunnels across graphics tiers
+- **scene:** Check true gap between Tokyo's energy corridors
+- **world-tour:** Assert one reward per tunnel, including both Tokyo sectors
+- **tokyo:** Include powered-road regeneration in portal fuel bounds
+- **media:** Capture actual Tokyo high/low WebGL gameplay and MP4
+- Codify pnpm migration lockfile and CI invariants
+- Preserve lockfile and developer gate contracts under pnpm
+- Preserve lockfile and developer gate contracts under pnpm
+- Preserve lockfile and developer gate contracts under pnpm
+- Preserve lockfile and developer gate contracts under pnpm
+- Preserve lockfile and developer gate contracts under pnpm
+- Update remaining pnpm test and tool entrypoints
+- Update remaining pnpm test and tool entrypoints
+- Update remaining pnpm test and tool entrypoints
+- Update remaining pnpm test and tool entrypoints
+- Update remaining pnpm test and tool entrypoints
+- Update remaining pnpm test and tool entrypoints
+- Update remaining pnpm test and tool entrypoints
+- Repair hardcoded npm expectations after pnpm migration
+- Repair hardcoded npm expectations after pnpm migration
+- Repair hardcoded npm expectations after pnpm migration
+- Repair hardcoded npm expectations after pnpm migration
+- Repair hardcoded npm expectations after pnpm migration
+- Guard shared pnpm modules against mismatched workspace policies
+- Cover release/toolchain pnpm execution and historical baseline fallback
+- Catch pnpm v11 unsupported pkg set during release gate
+- Assert pnpm build target without weakening build gate
+- Check pnpm production build command
+- **ui:** Require race notices at top fifth and setting-toast separation (RED)
+- **ui:** Execute failing race notice browser regressions [full-regression]
+- **home:** Keep version CTA styles scoped to home
+- **browser:** Wait for the recent Custom save before reloading
+- **browser:** Wait for the saved recent Custom setup before reloading
+- Guard tutorial overlays against race timer and existing HUD
+- Measure painted HUD children rather than empty layout containers
+- **ui:** Guard home and Garage camera action styling and vector arrows
+- **ui:** Avoid hover-related false diffs in camera parity snapshots
+- **ui:** Request full browser and World Tour regression for camera parity [full-regression]
+- Camera strip keeps symmetrical tight inset and a single shared surface
+- Exercise tutorial cue layout with manual throttle as gameplay requires
+- Guard image-only track pack actions across layouts
+- Name per-track action after its image-only UI
+- Guard visible track button padding and background cascade
+- Distinguish atlas background image from transparent button surface
+- Preserve compact spinner during per-track download
+- Reject more than ten concurrent track downloads and verify aggregate progress
+- Update exact reviewed CSS contract for shared camera action styles
+- Assert 40px track asset icon inside 44px hit target
+- Capture real Home and Garage WebGL visuals across three viewports
+- Refresh approved CSS baseline for shared camera controls
+- **tutorial:** Guard road-centered coach on desktop and both phone orientations
+- **tutorial:** Require center-top road placement on all devices [full-regression]
+- **tutorial:** Cover paused guide arrows and mode-specific resume copy [full-regression]
+- **tutorial:** Lock resume button dimensions across locales and iPhone layouts
+- **tutorial:** Pin iPhone 16 landscape resume action to original 196x44
+- **tutorial:** Stabilize resume copy checks
+- Validate track artwork bytes and seed raceable chooser state
+- **browser:** Align release tab and launch flare regression contracts
+- **stormline:** Reset heading on shortcut teleport
+- Decouple tilt sensor calibration from browser driver latency
+- **startup:** Guard dock geometry across desktop tablet and foldables
+- **sparks:** Seed Math.random per race scene so tier counts cannot tie [full-regression]
+- **browser:** Judge pickups by their base and baseline shaders at GO [full-regression]
+- **browser:** Park the item-feedback car with AUTO off [full-regression]
+- **browser:** ReloadWithBlockedStorage waits for the startup screen to leave [full-regression]
+- **neon:** Cover full flight clearance and retained scenery contact
+- **neon:** Guard normal underpass physics and real obstacle contact
+- **neon:** Allow ordinary glide enough time to touch down
+- **neon:** Require unchanged underpass visuals and scoped flight exception
+- **neon:** Require rooftop landing, parking, driving and free takeoff
+- **perf:** Add fixed-step scene matrix and diagnostics regression [full-regression]
+- **perf:** Gate every thermal scene and live diagnostic phase [full-regression]
+- **perf:** Replay fixed inputs through real app and chase camera [full-regression]
+- **hud:** Measure flight director and callout in one browser task
+- **scenes:** Guard against resource accumulation across track cycles
+- **cpu:** Add seeded full-state race replay guard for CPU optimisation
+- **cpu:** Share replay helpers and add CPU/audio bench with recording Web Audio mock
+- **cpu-replay:** Round digest floats to 9 significant digits
+- **vfx:** Drive three's real WebGLAttributes upload path in the GPU shadow helper and bench
+- **fps:** Scale the saved-90 wait by the CI factor
+- **item-feedback:** Baseline shader counts once the race runs [full-regression]
+- **visual:** Add per-call-site RNG isolation probe and evidence
+- **hud:** Accept the two-decimal nitro charge in the HUD compositing spec [full-regression]
+- **sparks:** Seed Math.random per race scene so tier counts cannot tie [full-regression]
+- **perf:** Add CPU submission probe with per-frame work counters and gated profile
+- **audio:** Freeze wall time with the mock audio clock
+- **cpu-replay:** Restore digests recorded at the merge
+
+### ⚙️ Miscellaneous Tasks
+
+- Run one-shot v0.32.0 wallet coin artwork restoration
+- **tokyo:** Version time records and document energy corridor constraints
+- **media:** Produce and publish Tokyo WebGL screenshots and MP4
+- Bootstrap pnpm lockfile on migration branch
+- Install pinned pnpm and cache pnpm store across all jobs
+- Use pnpm for artwork validation jobs
+- Use pnpm for artwork validation jobs
+- Make pnpm lock bootstrap one-shot and safely target latest migration branch
+- Finish migration automatically with frozen install, unit/type/build gates, and full regression dispatch
+- Avoid workflow-file write permission during bootstrap lockfile push
+- Unblock pnpm lockfile bootstrap from stale workflow concurrency group
+- Retry pnpm bootstrap after fixing real unit gate regressions
+- Finish pnpm lockfile migration [pnpm-lock-generated]
+- Verify finalized pnpm migration [full-regression]
+- Validate Firestore rules before browser cloud integration
+- **git:** Ignore local .pnpm-store
+- **whats-new:** Add release media assets
+- **perf:** Drop the removed OutputPass from deep-perf pass labels
+- **perf:** Add final-report measurement scripts
+- **perf:** Add per-pass draw-call attribution probe
+- **perf:** Run the draw attribution probe on PLAYWRIGHT_PORT
+- **perf:** Run the thermal baseline probe on PLAYWRIGHT_PORT
+- **env:** Read FIREBASE_TOKEN from the macOS Keychain for the rules deploy
+- **release:** [**breaking**] Deploy Firestore rules with a service-account key
+- **security:** Keep service-account keys out of git
+
+### ◀️ Revert
+
+- **world-tour:** Drop the colour-only tint pool
+- **world-tour:** Drop the instanced material copy; it moves tokyo and taipei pixels
+- **world:** Drop single-pass solid car parts; it moves a few car pixels
+- **rivals:** Drop rival wheel instancing, the owner rejected its wheel-edge pixel drift [full-regression]
 ## [0.33.0] - 2026-11-22
 
 ### 🚀 Features

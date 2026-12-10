@@ -34,7 +34,7 @@ import { planGapRecovery, clearGapFallStreak } from './gap-recovery-seat.ts';
 import { RACE_TRACKS, raceTrack, assertTrackMode, itemScale } from './race-tracks.ts';
 export { RACE_TRACKS } from './race-tracks.ts';
 export const RACE_LENGTH = RACE_TRACKS.coast.length;
-import { MAX_SPEED, NITRO_TIME, pressNitro, FLY_DRAIN, GLIDE_FUEL_REGEN, BOOST_CAP_BONUS, NITRO_CAP_BONUS, THROTTLE_ACCEL, BOOST_ACCEL, NITRO_ACCEL, OVER_CAP_DECEL, boostFuel, GROUND_FUEL_REGEN, UPHILL_FUEL_REGEN, DRIFT_MIN_SPEED, DRIFT_BLEED, grantMiniBoost } from './drive-rules.ts';
+import { playerSpeedLimit, NITRO_TIME, pressNitro, FLY_DRAIN, GLIDE_FUEL_REGEN, THROTTLE_ACCEL, BOOST_ACCEL, NITRO_ACCEL, OVER_CAP_DECEL, boostFuel, GROUND_FUEL_REGEN, UPHILL_FUEL_REGEN, DRIFT_MIN_SPEED, DRIFT_BLEED, DRIFT_LATERAL, grantMiniBoost } from './drive-rules.ts';
 export { MAX_SPEED, NITRO_TIME, NITRO_EXTEND, FLY_DRAIN, GLIDE_FUEL_REGEN, DRIFT_MIN_SPEED, DRIFT_BLEED, DRIFT_REWARDS, driftTier } from './drive-rules.ts';
 export const ROAD_LIMIT = 10.2;
 export const LANES = [-7.5, -2.5, 2.5, 7.5];
@@ -233,8 +233,8 @@ export function requestRaceReset(race) {
   if (race.phase !== 'racing' || car.recovery) return false;
   const span = car.span && race.sections.find(section => section.span && car.distance < section.to && car.distance >= section.from);
   const distance = Math.min(car.distance, safeRoadDistance(race, span ? span.from : car.distance - RESET_BACKTRACK));
-  const seat = race.course ? courseResetSeat(race.course) : { distance };
-  startRoadRecovery(car, seat, car.distance, race.elapsed, GAP_SLOWDOWN, 'reset');
+  if (car.autoIdleTime) car.autoIdleTime = 0;
+  startRoadRecovery(car, race.course ? courseResetSeat(race.course) : { distance }, car.distance, race.elapsed, GAP_SLOWDOWN, 'reset');
   return true;
 }
 
@@ -312,7 +312,7 @@ export function stepRace(race, input, dt) {
   const brakeDecel = brake ? 35 * (car.driftHold?.brakeBlend ?? 1) : 0;
   car.braking = brakeDecel > 0 || drifting;
   const boosted = boost || (car.miniBoost > 0 && !brake); // the mini boost shares the boost cap but burns no fuel
-  const baseLimit = nitro ? MAX_SPEED + NITRO_CAP_BONUS : boosted ? MAX_SPEED + BOOST_CAP_BONUS : MAX_SPEED;
+  const baseLimit = playerSpeedLimit(car, input, steer, nitro, boosted, dt);
   const limit = hitSpeed * (baseLimit + (slip.active ? SLIPSTREAM_CAP_BONUS : 0) + (car.inShortcut ? SHORTCUT_CAP_BONUS : 0));
   const drive = drifting ? -DRIFT_BLEED : (throttle ? THROTTLE_ACCEL : -4) - brakeDecel;
   const acceleration = car.speed > limit ? -OVER_CAP_DECEL - brakeDecel : drive + (boosted ? BOOST_ACCEL : 0) + (nitro ? NITRO_ACCEL : 0);

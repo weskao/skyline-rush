@@ -4,14 +4,14 @@
 // warm-up compiles it. Per frame: uniforms only, from the one PlumeFrame aero-vfx.js reuses.
 import * as THREE from 'three';
 import { nitroFlame } from './nitro-flame-texture.ts';
-import { CHAIN_FLOW, THRUSTER_LOOKS, THRUSTER_SHAPE, TIER_LOOKS } from './sprint-plume-looks.ts';
+import { CHAIN_FLOW, THRUSTER_BEAMS, THRUSTER_LOOKS, THRUSTER_SHAPE, TIER_LOOKS } from './sprint-plume-looks.ts';
 import type { SprintTierId } from './sprint-tier.ts';
 
 interface Port { position: readonly number[]; direction: readonly number[]; size: number }
 /** `reach`: jet length (m). `quality`: 0.25 Low, 0.5 Medium, 1 High. `calm`: Reduced Motion or Comfortable.
  *  `tier`: the sprint tier the caller is in (never derived here). `chain`: NITRO chain motion, 0 to 0.4: flow speed only. */
 export interface PlumeFrame { time: number; power: number; nitroMix: number; reach: number; brightness: number; diamonds: number;
-  extreme: number; tail: number; quality: number; enabled: boolean; calm: boolean; voidPulse: boolean; racing: boolean; grounded: boolean; showroom?: boolean;
+  extreme: number; tail: number; quality: number; enabled: boolean; calm: boolean; racing: boolean; grounded: boolean; showroom?: boolean;
   tier?: SprintTierId; chain?: number }
 
 /** The flame in metres behind the nozzle. Fixed: as fat and as bright on Low + Realistic as on High + Extreme, whatever the tail length. */
@@ -58,20 +58,28 @@ export function createSprintPlume(parent: THREE.Object3D, ports: readonly Port[]
   const tierOf = (id: SprintTierId, into: THREE.Vector4) => into.set(TIER_LOOKS[id].core, TIER_LOOKS[id].tongues, TIER_LOOKS[id].sheath, TIER_LOOKS[id].taper);
   const look = { value: rowOf(THRUSTER_LOOKS[0]!, new THREE.Vector4()) }, tier = { value: tierOf('idle', new THREE.Vector4()) }, tierGoal = new THREE.Vector4();
   let clock = 0, last = Infinity; // the flame clock: frame time, slowed per tier
+  const beam = { value: new THREE.Vector4(...THRUSTER_BEAMS[0]) };
   const jetMaterial = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    uniforms: { time: { value: 0 }, clock: { value: 0 }, power: { value: 0 }, brightness: { value: 1 }, diamonds: { value: 0.5 }, extreme: { value: 0 }, nitroMix: { value: 0 }, tail: { value: 0 }, skinTint: { value: new THREE.Vector3(1, 1, 1) }, skinPattern: { value: 0 }, trailAccent: { value: new THREE.Vector4(1, 1, 1, 0) }, reach: { value: 1 }, thick: { value: 1 }, glare: { value: 1 },
-      flame: nitroFlame.uniform, look, tier }, // shared objects: put back on every clone below
+    uniforms: { time: { value: 0 }, clock: { value: 0 }, power: { value: 0 }, brightness: { value: 1 }, diamonds: { value: 0.5 }, extreme: { value: 0 }, nitroMix: { value: 0 }, tail: { value: 0 }, skinTint: { value: new THREE.Vector3(1, 1, 1) }, skinPattern: { value: 0 }, trailAccent: { value: new THREE.Vector4(1, 1, 1, 0) }, reach: { value: 1 }, thick: { value: 1 }, glare: { value: 1 }, fan: { value: 0 },
+      flame: nitroFlame.uniform, look, tier, beam }, // shared objects: put back on every clone below
     // `thick` 0 is the old cone (nozzle radius widening 4.8x over the whole length); 1 never draws thinner than plumeRadius.
-    vertexShader: `varying vec2 vUv;varying float vD,vSpread;uniform float reach,thick;
+    vertexShader: `varying vec2 vUv;varying float vD,vSpread,vFacing,vAxis;uniform float reach,thick,fan;uniform vec4 beam;
       void main(){vUv=uv;float d=position.z*reach;vD=d;float cone=${NOZZLE}*(1.+3.8*position.z);
         float radius=mix(cone,max(cone,${NOZZLE}+(${glsl(PLUME.fat)}-${NOZZLE})*d/(d+${glsl(PLUME.half)})),thick);
         vSpread=cone*cone/(radius*radius); // the chase camera sees the jet end-on: the thin cone's light spread over the fat disc
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position.xy*radius,position.z,1.);}`,
+        vec2 crossSection=position.xy*radius;
+        crossSection.x+=fan*beam.w*d*smoothstep(0.,.45,d)*thick;
+        vec4 view=modelViewMatrix*vec4(crossSection,position.z,1.);
+        vec3 viewRay=normalize(-view.xyz+vec3(0.,0.,1e-5));
+        vFacing=abs(dot(normalize(mat3(modelViewMatrix)*vec3(position.xy,0.)),viewRay));
+        float axial=dot(normalize(modelViewMatrix[2].xyz),viewRay);
+        vAxis=sqrt(max(0.,1.-axial*axial));
+        gl_Position=projectionMatrix*view;}`,
     // `flame` (src/nitro-flame-texture.ts): R tongues, G turbulence, B filaments, read in metres (the chase camera sees
     // the first 3 m) and scrolled by `clock`. On its neutral texel: lick 1, hair 0, tip = t, the smooth whole flame.
     // `look` = the skin's row (tear, hair, tiles, stretch), `tier` = the tier's row (core, tongues, sheath, taper).
-    fragmentShader: `varying vec2 vUv;varying float vD,vSpread;uniform float time,clock,power,brightness,diamonds,extreme,nitroMix,skinPattern,tail,thick,glare;uniform vec3 skinTint;uniform vec4 trailAccent,look,tier;uniform sampler2D flame;
+    fragmentShader: `varying vec2 vUv;varying float vD,vSpread,vFacing,vAxis;uniform float time,clock,power,brightness,diamonds,extreme,nitroMix,skinPattern,tail,thick,glare;uniform vec3 skinTint;uniform vec4 trailAccent,look,tier,beam;uniform sampler2D flame;
       float flow(float x){return 1.+.18*sin(x);}
       void main(){float t=clamp(1.-vUv.y,0.,1.),d=clamp(vD,0.,40.); // MSAA slivers extrapolate vUv far past the rim; unclamped, the core overflows to Inf and a zero fade makes NaN
         float tongue=texture2D(flame,vec2(vUv.x*look.z,d*look.w-clock*1.)).r;
@@ -90,17 +98,27 @@ export function createSprintPlume(parent: THREE.Object3D, ports: readonly Port[]
         color=mix(color,vec3(1.,.5,.25),tier.z*.85*smoothstep(.08,.4,tip+(fine.x-.5)*.25)); // NITRO with BOOST held: a --boost sheath around the gold core
         float body=thick*(1.-smoothstep(0.,3.,clamp(vD,0.,3.))); // the first 3 m stay dense whatever the tail length
         ${THRUSTER_SHAPE}
-        // glare 1 (bloom, Medium/High): under the bloom threshold, the fat flame emits half (two faces, overlapping neighbours).
-        // 0 (Low, no bloom): full light and a denser tail, the jet's own halo. No channel above 1, hue kept.
-        vec3 light=color*brightness*(1.+core+cells)*mix(1.,vSpread*(1.-.5*thick),glare);
-        gl_FragColor=vec4(light/max(1.,max(light.r,max(light.g,light.b))),fade*(mix(.3,.15,glare)+core*.55+cells*.35+body*.45+hair*.4)*(.5+.5*fine.x)*lick*power*shape);}`,
+        // Narrow soft centre and interrupted shoulders on the same tube. No new light, draw call or wide flash.
+        float rim=clamp(vFacing/max(vAxis,.10),0.,1.);
+        float beamCore=pow(max(0.,rim),beam.x+4.2);
+        float shoulder=pow(max(0.,rim),1.75)*mix(1.,.42+1.16*smoothstep(.20,.80,tongue),beam.z);
+        float rooted=(1.-smoothstep(.10,.67,d))*core;
+        float shaftDecay=1.-.47*smoothstep(1.15,4.8,d);
+        float chaseShoulder=mix(.64,1.,smoothstep(.28,.78,vAxis)); // reduce overlapping halos only along the jet axis
+        float beamAlpha=beamCore*(beam.y+hair*.18)*shaftDecay+shoulder*chaseShoulder*(.105+body*.15+cells*.08)+rooted*.22;
+        float spread=mix(.77,clamp(.43+vSpread*.97,.43,.78),glare);
+        vec3 hue=mix(color,mix(color,vec3(.76,.91,1.),.35),beamCore*(1.-clamp(nitroMix,0.,1.)));
+        vec3 light=hue*brightness;
+        light*=.86/max(.86,max(light.r,max(light.g,light.b)));
+        gl_FragColor=vec4(light,min(.49,fade*beamAlpha*spread*(.5+.5*fine.x)*lick*power*shape));}`,
   });
   nitroFlame.request(); // once per page, 293 KB; until it arrives the jets draw on the neutral texel
   const jets = ports.map((port, i) => {
     const jet = new THREE.Mesh(jetGeometry, jetMaterial.clone());
-    Object.assign(jet.material.uniforms, { flame: nitroFlame.uniform, look, tier }); // clone() copied them: the image swap and the rows must reach every jet
+    Object.assign(jet.material.uniforms, { flame: nitroFlame.uniform, look, tier, beam }); // clone() copied them: the image swap and the rows must reach every jet
     jet.name = `Cold gas nozzle ${i + 1}`;
     jet.position.fromArray(port.position);
+    jet.material.uniforms.fan!.value = jet.position.x;
     jet.quaternion.setFromUnitVectors(FORWARD, new THREE.Vector3(...port.direction));
     jet.visible = false;
     parent.add(jet);
@@ -120,7 +138,7 @@ export function createSprintPlume(parent: THREE.Object3D, ports: readonly Port[]
         gl_Position=projectionMatrix*(centre+vec4(position.xy*span,0.,0.));}`,
     fragmentShader: `varying vec2 vUv;${TINT_UNIFORMS}uniform float fade;
       void main(){float disc=clamp(1.-length(vUv-.5)*2.,0.,1.);disc*=disc;
-        gl_FragColor=vec4(mix(${FLAME},vec3(1.),disc),disc*fade*(.9+.1*(1.-clamp(nitroMix,0.,1.))*sin(time*23.)));}`,
+        gl_FragColor=vec4(mix(${FLAME},vec3(1.),disc),disc*fade*(.96+.04*(1.-clamp(nitroMix,0.,1.))*sin(time*10.)));}`,
   }), ports.length);
   flare.name = 'Sprint nozzle flare';
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(PLUME.glowWidth, PLUME.glowLength), new THREE.ShaderMaterial({
@@ -146,10 +164,12 @@ export function createSprintPlume(parent: THREE.Object3D, ports: readonly Port[]
         u.skinTint!.value.fromArray(tint); u.skinPattern!.value = pattern; u.trailAccent!.value.copy(accent);
       }
       shared.skinTint.value.fromArray(tint); shared.trailAccent.value.copy(accent); trail = trailStyle;
+      const [width, core, gaps, fan] = THRUSTER_BEAMS[pattern] ?? THRUSTER_BEAMS[0];
+      beam.value.set(width, core, gaps, fan);
       rowOf(THRUSTER_LOOKS[pattern] ?? THRUSTER_LOOKS[0]!, look.value); // a skin with no row yet burns as the first
     },
     update(frame: PlumeFrame): void {
-      const lit = frame.enabled && frame.power > 0.005, on = lit && !frame.voidPulse, power = Math.min(1, frame.power), dim = frame.calm ? 0.6 : 1; // a x3 chain is no bigger
+      const lit = frame.enabled && frame.power > 0.005, on = lit, power = Math.min(1, frame.power), dim = frame.calm ? 0.6 : 1; // a x3 chain is no bigger
       const skinFade = trail > 0 && !frame.calm ? THREE.MathUtils.clamp(frame.nitroMix, 0, 1) : 0; // a trail skin draws its own NITRO flame
       const step = THREE.MathUtils.clamp(frame.time - last, 0, 0.1), id = frame.tier ?? 'idle'; // 0 on the first frame and while `time` is frozen (calm)
       last = frame.time;

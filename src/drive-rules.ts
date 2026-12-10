@@ -3,12 +3,28 @@ import { physicalGap } from './circuit-track.ts';
 // The one set of speed and fuel rules every racer drives by: the player (game.js) and the rivals
 // (rival-driver.ts) read the same numbers, so a rival can never out-accelerate or out-run the player's car.
 export const MAX_SPEED = 88; // m/s on the throttle alone
+export const AUTO_MAX_SPEED = 80; // m/s (288 km/h) after the player leaves AUTO driving on its own
+const AUTO_IDLE_SECONDS = 5;
 export const BOOST_CAP_BONUS = 14; // m/s added to the cap while BOOST (or a mini boost) runs
 export const NITRO_CAP_BONUS = 30; // m/s added to the cap during NITRO
 export const THROTTLE_ACCEL = 15; // m/s²
 export const BOOST_ACCEL = 12; // m/s² on top of the throttle
 export const NITRO_ACCEL = 40; // m/s² on top of the throttle
 export const OVER_CAP_DECEL = 18; // m/s² shed while above the current cap
+
+interface AutoThrottleInput { autoThrottle?: boolean; brake?: boolean; fly?: boolean; boost?: boolean; nitro?: boolean }
+
+export function playerSpeedLimit(car: { trick?: { done: boolean } | null; autoIdleTime?: number }, input: AutoThrottleInput, steer: number, nitro: boolean, boosted: boolean, dt: number): number {
+  const rolling = car.trick?.done === false;
+  const idle = input.autoThrottle === true && steer === 0 && !input.brake && !input.fly && !input.boost && !input.nitro && !rolling;
+  // Keep manual-only race state identical for deterministic replays.
+  const autoIdleTime = idle ? Math.min(AUTO_IDLE_SECONDS, (car.autoIdleTime ?? 0) + dt) : 0;
+  if (idle || car.autoIdleTime) car.autoIdleTime = autoIdleTime;
+  if (nitro) return MAX_SPEED + NITRO_CAP_BONUS;
+  if (boosted) return MAX_SPEED + BOOST_CAP_BONUS;
+  return autoIdleTime >= AUTO_IDLE_SECONDS ? AUTO_MAX_SPEED : MAX_SPEED;
+}
+
 export const NITRO_TIME = 2.5; // seconds one charge lasts
 export const NITRO_EXTEND = NITRO_TIME; // seconds a press during NITRO adds: a full charge, so chaining wastes no time
 /** One NITRO press, the same for the player and the rivals: spends a charge, starts a burst or extends the running
