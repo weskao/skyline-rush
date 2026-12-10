@@ -2,35 +2,33 @@
 
 import bmesh
 
-from roadster_geom import part, to_blender
+from roadster_geom import _resample, part, to_blender
 from roadster_photo_lighting import NOSE_X, ribbon
 
-# The game's corner-lamp footprint, with the lens enlarged to match the bright opening in photo 05.
-POCKET = ((.840, .750), (1.035, .760), (.950, .580))
-LENS = ((.863, .728), (1.007, .734), (.947, .612))
+# Longitudinal lens taper seen from the front, in (x, lower z, upper z) Blender view coordinates.
+CORNER = (
+    (.824, .715, .718), (.846, .703, .733), (.892, .701, .746),
+    (.943, .709, .756), (.996, .722, .763), (1.023, .740, .762), (1.036, .751, .754),
+)
 
 
-def _fit_corner(body, points, side, stand_off):
-    """Project the triangular footprint onto the existing fender's facets."""
-    divisions = 18
-    (x0, z0), (x1, z1), (x2, z2) = points
-    vertices, faces, rows = [], [], []
-    for i in range(divisions + 1):
-        row = []
-        for j in range(divisions + 1 - i):
-            x = side * (x0 + (i * (x1 - x0) + j * (x2 - x0)) / divisions)
-            z = z0 + (i * (z1 - z0) + j * (z2 - z0)) / divisions
+def _fit_corner(body, side, inset, band, stand_off):
+    """Sweep a narrow lens surface over the fender without flattening its curve."""
+    vertices, faces = [], []
+    columns = 5
+    for x, lower, upper in _resample(CORNER, 5, False):
+        x = side * (.930 + (x - .930) * (1 - inset))
+        for j in range(columns):
+            t = band[0] + (band[1] - band[0]) * j / (columns - 1)
+            z = lower + (upper - lower) * t
             hit, position, _, _ = body.ray_cast((x, 3, z), (0, -1, 0))
             assert hit and position.y > 1.85, ("lamp footprint missed the nose", x, z)
-            row.append(len(vertices))
             vertices.append((x, z, -position.y - stand_off))
-        rows.append(row)
-    for row, next_row in zip(rows, rows[1:]):
-        for j in range(len(next_row)):
-            faces.append((row[j], next_row[j], row[j + 1]))
-            if j + 1 < len(next_row):
-                faces.append((row[j + 1], next_row[j], next_row[j + 1]))
-    return vertices, faces if side > 0 else [face[::-1] for face in faces]
+    for a in range(len(vertices) - columns):
+        if (a + 1) % columns:
+            face = (a, a + 1, a + 1 + columns, a + columns)
+            faces.append(face if side > 0 else face[::-1])
+    return vertices, faces
 
 
 def refine_review_nose(collection):
@@ -72,10 +70,14 @@ def refine_review_nose(collection):
     lens_material = drl.data.materials[0].copy()
     lens_material.name = "roadster_review_headlamp_lens"
     shader = lens_material.node_tree.nodes.get("Principled BSDF")
-    shader.inputs["Base Color"].default_value = (.64, .80, .88, 1)
-    shader.inputs["Emission Strength"].default_value = 1.1
+    shader.inputs["Base Color"].default_value = (.23, .34, .39, 1)
+    shader.inputs["Roughness"].default_value = .24
+    shader.inputs["Emission Strength"].default_value = .08
     for side, label in ((-1, "left"), (1, "right")):
-        part(f"review_headlamp_{label}_pocket", collection,
-             *_fit_corner(body, POCKET, side, .007), trim.data.materials[0])
-        part(f"review_headlamp_{label}", collection,
-             *_fit_corner(body, LENS, side, .012), lens_material)
+        stem = f"review_headlamp_{label}"
+        part(stem + "_pocket", collection,
+             *_fit_corner(body, side, 0, (0, 1), .005), trim.data.materials[0])
+        part(stem, collection,
+             *_fit_corner(body, side, .065, (.12, .88), .009), lens_material)
+        part(stem + "_blade", collection,
+             *_fit_corner(body, side, .13, (.53, .73), .013), drl.data.materials[0])

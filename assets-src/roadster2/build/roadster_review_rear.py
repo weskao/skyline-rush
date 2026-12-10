@@ -1,4 +1,4 @@
-"""Recess the upper exhaust ports in the editable R2 review model."""
+"""Restore the raised hollow upper exhaust ports in the editable R2 review model."""
 from math import cos, pi, sin
 
 import bpy
@@ -10,15 +10,15 @@ SEGMENTS = 32
 RADIUS = .055
 
 
-def recess_review_ports(collection):
-    """Cut the carbon bar and line the mouths using the original bronze and pivots."""
+def shape_review_ports(collection):
+    """Bore the fascia and fit a bronze collar on each original pivot."""
     objects = collection.all_objects
     diffuser = objects['diffuser']
     ports = [objects[f'nozzle_rear_{index:02d}'] for index in range(1, 5)]
     bpy.context.view_layer.update()
     to_diffuser = diffuser.matrix_world.inverted()
     cutters = []
-    liners = []
+    collars = []
     for pivot in ports:
         frame = to_diffuser @ pivot.matrix_world
         inward = frame.to_3x3() @ Vector((0, 1, 0))
@@ -30,15 +30,16 @@ def recess_review_ports(collection):
         cutters.append(part('Review port cutter', collection, *cylinder(
             (0, 0, mouth + .015), (0, 0, mouth - .20), RADIUS, RADIUS, SEGMENTS,
         ), diffuser.data.materials[0], pivot))
-        profile = ((.0552, -.001), (.051, -.002), (.043, -.013), (.043, -.060),
-                   (.049, -.063), (.0552, -.061))
+        profile = ((.0552, -.060), (.0552, -.002), (.0598, .004), (.0598, .020),
+                   (.0578, .053), (.0550, .060), (.0510, .062), (.0475, .060),
+                   (.0430, .050), (.0420, .038), (.0420, -.060))
         vertices = [(radius * cos(2 * pi * i / SEGMENTS), radius * sin(2 * pi * i / SEGMENTS), mouth + depth)
                     for radius, depth in profile for i in range(SEGMENTS)]
         faces = [(ring * SEGMENTS + i, ring * SEGMENTS + (i + 1) % SEGMENTS,
                   ((ring + 1) % len(profile)) * SEGMENTS + (i + 1) % SEGMENTS,
                   ((ring + 1) % len(profile)) * SEGMENTS + i)
                  for ring in range(len(profile)) for i in range(SEGMENTS)]
-        liners.append((pivot, vertices, faces))
+        collars.append((pivot, vertices, faces))
 
     fascia_normal = surface_normal.copy()
     bpy.context.view_layer.update()
@@ -56,7 +57,7 @@ def recess_review_ports(collection):
         if polygon.normal.dot(fascia_normal) > .999 and abs((polygon.center - surface).dot(fascia_normal)) < 1e-5:
             polygon.use_smooth = False
 
-    for pivot, vertices, faces in liners:
+    for pivot, vertices, faces in collars:
         tube_name = f'{pivot.name}_tube'
         material = objects[tube_name].data.materials[0]
         for name in (tube_name, f'{pivot.name}_core'):

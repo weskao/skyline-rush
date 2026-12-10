@@ -119,6 +119,36 @@ def seam_lines(body):
             assembly.objects.link(ob);curve.materials.append(dark);out.append(ob)
     return out
 
+def roadster_cut_line(name, left, right):
+    is_glass = name == 'glass_canopy'
+    curve = bpy.data.curves.new(f'Roadster native {name} door cut', 'CURVE')
+    curve.dimensions = '3D'
+    curve.bevel_depth = .0019
+    curve.bevel_resolution = 2
+    for side, panels in [(-1, left), (1, right)]:
+        cuts = planes(side, is_glass)
+        if not is_glass:
+            cuts = cuts[1:]
+        offset = Vector((side * .0018, 0, .0008)) if not is_glass else Vector((0, 0, .0022))
+        edges = set()
+        for panel in panels:
+            for a, b in zip(panel, panel[1:] + panel[:1]):
+                if (b - a).length < .00001 or not any(abs(cut(a)) < .00001 and abs(cut(b)) < .00001 for cut in cuts):
+                    continue
+                edge = tuple(sorted(tuple(round(axis, 6) for axis in point) for point in (a, b)))
+                if edge in edges:
+                    continue
+                edges.add(edge)
+                spline = curve.splines.new('POLY')
+                spline.points.add(1)
+                for knot, point in zip(spline.points, (a, b)):
+                    knot.co = (*(to_blender(point) + offset), 1)
+    line = bpy.data.objects.new(curve.name, curve)
+    curve.materials.append(dark)
+    assembly.objects.link(line)
+    return line
+
+
 def cabin_block(label, size, pos, material):
     bpy.ops.mesh.primitive_cube_add(size=1,location=to_blender(pos))
     ob=bpy.context.object;ob.name=label
@@ -149,13 +179,7 @@ else:
         return [[mesh['verts'][index] for index in face] for face in mesh['faces']]
     if not bpy.data.objects.get(frame_name):
         object_for(frame_name,polys(overlay['frame']),bpy.data.objects['body'].data.materials[0])
-    lines=[object_for('Roadster traced upper and lower door shut lines',polys(overlay['lines']),dark)]
-for line in lines:
-    for frame,hide in [(1,False),(6,True),(72,True),(74,False)]:
-        line.hide_render=hide;line.hide_viewport=hide
-        line.keyframe_insert('hide_render',frame=frame)
-        line.keyframe_insert('hide_viewport',frame=frame)
-
+    lines=[]
 pivots={}
 for sign,side in [(-1,'left'),(1,'right')]:
     p=bpy.data.objects.new(TITLE+' '+side+(' conventional hinge' if IS_GT else ' dihedral hinge'),None)
@@ -180,14 +204,22 @@ for name in ['body','glass_canopy']+(['side_intake_l','side_intake_r'] if IS_GT 
             right_part, final=split(poly,1,canopy)
             right.extend(right_part)
             shell.extend(final)
+    if not IS_GT and name in ('body', 'glass_canopy'):
+        lines.append(roadster_cut_line(name, left, right))
     mat=source.data.materials[0] if len(source.data.materials) else None
     bpy.data.objects.remove(source,do_unlink=True)
     sections=[object_for(name,shell,mat)]
     if left: sections.append(object_for(name+' left leaf',left,mat,pivots[-1]))
     if right: sections.append(object_for(name+' right leaf',right,mat,pivots[1]))
-    if name==frame_name:
+    if not IS_GT:
         for section in sections:
             weld_smooth(section.data)
+
+for line in lines:
+    for frame,hide in [(1,False),(6,True),(72,True),(74,False)]:
+        line.hide_render=hide;line.hide_viewport=hide
+        line.keyframe_insert('hide_render',frame=frame)
+        line.keyframe_insert('hide_viewport',frame=frame)
 
 def ease(n,a,b):
     t=max(0,min(1,(n-a)/(b-a)))
@@ -208,6 +240,19 @@ for frame in range(1,77):
     pose(frame,max(0,min(1,(frame-5)/25,(74-frame)/20)))
 scene.frame_start,scene.frame_end=1,76
 scene.render.fps=30
+if not IS_GT:
+    for label, frame in [('Both doors closed', 1), ('Both doors open', 39), ('Doors closed again', 76)]:
+        scene.timeline_markers.new(label, frame=frame)
+    # Save an immediately readable angle of both leaves in the editable file.
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            if area.type == 'VIEW_3D':
+                view = area.spaces.active
+                view.region_3d.view_location = (0, 0, .8)
+                view.region_3d.view_rotation = Vector((4, 7, 4)).to_track_quat('Z', 'Y')
+                view.region_3d.view_distance = 6.7
+                view.overlay.show_overlays = False
+                view.shading.color_type = 'MATERIAL'
 scene.frame_set(39)
 assert len(pivots[-1].children)>=2 and len(pivots[1].children)>=2
 assert abs(pivots[1].rotation_quaternion.z if IS_GT else pivots[1].rotation_quaternion.x)>.25

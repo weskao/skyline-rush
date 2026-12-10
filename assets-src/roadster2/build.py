@@ -57,11 +57,11 @@ print("ROADSTER2_SUMMARY " + json.dumps({"objects": len(low.all_objects), "trian
 review_path = os.environ.get("ROADSTER_BLEND_OUT")
 if review_path:
     from roadster_review_nose import refine_review_nose
-    from roadster_review_rear import recess_review_ports
+    from roadster_review_rear import shape_review_ports
 
     refine_review_nose(low)
     add_photo_roof_frame(low)
-    recess_review_ports(low)
+    shape_review_ports(low)
     bpy.ops.wm.save_as_mainfile(filepath=review_path)
 else:
     bpy.data.libraries.write(os.path.join(HERE, "roadster2.blend"), {scene}, compress=False)
