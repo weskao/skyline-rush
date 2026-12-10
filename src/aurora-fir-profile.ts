@@ -18,8 +18,11 @@ export function spruceGeometry(snow: boolean, natural = false):BufferGeometry {
       const skirt=1-.17*(.5+.5*Math.cos(3*angle+i*2.1))-.12*(.5+.5*Math.sin(angle+i));
       const lean=.10*(y+.5);
       const lower=Math.min(1,Math.hypot(x,z)/.20);
-      v.setXYZ(j,x*skirt+lean*Math.sin(i*2.1),y+.018*lower*Math.cos(2*angle+i),
-        z*skirt+lean*Math.cos(i*2.1));
+      // Push snow beyond alternating boughs, tuck it behind needles elsewhere.
+      // Keep every face, instance position and terrain transform unchanged.
+      const pocket=snow? .99+.18*Math.cos(2*angle+i*1.5)+.09*Math.sin(3*angle-i*2.31) : 1;
+      v.setXYZ(j,x*skirt*pocket+lean*Math.sin(i*2.1),y+.018*lower*Math.cos(2*angle+i),
+        z*skirt*pocket+lean*Math.cos(i*2.1));
     }
     tier.computeVertexNormals();
     return tier;
