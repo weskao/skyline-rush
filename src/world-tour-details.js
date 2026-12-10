@@ -1,3 +1,4 @@
+import { cosmicOpenCurbRise } from './cosmic-open-curb.ts';
 import { appendTaipeiGateHatch } from './taipei-gate-hatch.ts';
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
 import { RACE_TRACKS } from './game.js';
@@ -15,6 +16,19 @@ export function placeWorldTourLaneMarks(mesh, instance, id, character, row, stat
     const width = edge ? .19 : character === 'orbital' ? .24 : character === 'mountain' ? .16 : .12;
     const length = edge ? step : character === 'orbital' ? 5.6 : character === 'urban' ? 3.8 : 5;
     instance(mesh, row * offsets.length + line, id, station + 2, lateral, .07, [width, .035, length], origin, frame);
+  }
+}
+
+export function placeWorldTourRoadEdges(edges,shoulders,instance,id,character,row,station,origin,step,frame,finiteDetails) {
+  const curbRise=id==='cosmic'&&finiteDetails?cosmicOpenCurbRise(station):0;
+  const offset=id==='taipei'?15.3:13.5;
+  const width=id==='taipei'?6.8:character==='orbital'?2.5:3.2;
+  for(const side of [-1,1]){
+    const index=row*2+(side===1?1:0);
+    if(edges.visible)instance(edges,index,id,station,side*11.8,.24,
+      [character==='mountain'?.25:.16,.14,step],origin,frame);
+    instance(shoulders,index,id,station,side*offset,-.22+curbRise/2,
+      [width,.42+curbRise,step],origin,frame);
   }
 }
 

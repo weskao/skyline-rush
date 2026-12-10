@@ -13,7 +13,7 @@ branch, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_corrido
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 assert (branch["from_m"], branch["to_m"]) == (3000, 3500)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 728 and len({obj.data for obj in parts}) == 15
+assert len(parts) == 1148 and len({obj.data for obj in parts}) == 16
 gate = [obj for obj in parts if obj.get("source_file") == "cosmic-runtime-flight-gate.blend"]
 anchor, = {obj.parent for obj in gate}
 assert len(gate) == 44 and anchor["race_station_m"] == 4100 and abs(anchor.scale.x - 1.5) < .0001
@@ -60,5 +60,26 @@ for j, point in enumerate(mesh.vertices):
     assert (point.co-Vector((x,-z,y))).length < .00001
     assert max(abs(a-b) for a,b in zip(mesh.color_attributes["AtlasColor"].data[j].color[:3],c[3*j:3*j+3])) < .000001
 assert all(tuple(face.vertices)==tuple(f[3*j:3*j+3]) for j,face in enumerate(mesh.polygons))
+curbs = [obj for obj in parts if obj.get("source_file")=="cosmic-runtime-open-curbs.blend"]
+source = run_path(str(here / "build-runtime-open-curbs.py"))
+layout = source["extract"]()
+assert len(curbs) == len(layout["instances"]) == 420
+assert len({obj.data for obj in curbs}) == 1
+curb_map = {(obj["race_station_m"],obj["runtime_side"]):obj for obj in curbs}
+assert len(curb_map) == 420
+for row in layout["instances"]:
+    placed = curb_map[row["s"],row["side"]]
+    want = source["matrix_for"](row["m"])
+    assert max(abs(a-b) for x,y in zip(placed.matrix_world,want) for a,b in zip(x,y)) < .001
+    assert not 7250 <= row["s"] < 7700
+    assert abs(placed.scale.x-2.5) < .001 and abs(placed.scale.y-12) < .001
+    assert .42 < placed.scale.z <= 1.281
+curb_mesh = curbs[0].data
+vp,fp = (layout["prototype"][k] for k in ("p","f"))
+assert len(curb_mesh.vertices) == len(vp)//3 and len(curb_mesh.polygons) == len(fp)//3
+for i,point in enumerate(curb_mesh.vertices):
+    x,y,z = vp[3*i:3*i+3]
+    assert (point.co-Vector((x,-z,y))).length < .00001
+assert all(tuple(face.vertices)==tuple(fp[3*i:3*i+3]) for i,face in enumerate(curb_mesh.polygons))
 assert not bpy.data.libraries
 print(f"{len(parts)} Cosmic scenery placements, {len({o.data for o in parts})} editable meshes; 520 docking panels")

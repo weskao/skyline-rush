@@ -12,7 +12,7 @@ import { createTokyoShortcutRoad } from './tokyo-shortcut-road.ts';
 import { isTokyoLandmarkDistrict } from './tokyo-layout.ts'; import { tokyoSolids } from './tokyo-rail-bridge.ts';
 import { createTokyoCrosswalk, createTokyoPavingTile } from './tokyo-street.ts';
 import { createTokyoLanePaint } from './tokyo-lane-paint.ts';
-import { appendWorldTourDetailMarks, placeWorldTourLaneMarks, WORLD_TOUR_DETAIL_MARK_SLOTS } from './world-tour-details.js'; import { setAtlasRoadSurface } from './track-atlas-surface.ts';
+import { appendWorldTourDetailMarks, placeWorldTourLaneMarks, placeWorldTourRoadEdges, WORLD_TOUR_DETAIL_MARK_SLOTS } from './world-tour-details.js'; import { setAtlasRoadSurface } from './track-atlas-surface.ts';
 import { makeLandmark, updateWorldTourHeroVisibility } from './world-tour-landmarks.js';
 import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, isSolidProp, propParts, clearOfRoad, DETAIL_KINDS, detailSetPlan, PROP_REACH, tokyoPropsApart } from './world-tour-scenery.js';
 import { createTunnelKit } from './world-tour-tunnels.js'; import { createWorldTourMotion } from './world-tour-motion.js';
@@ -356,13 +356,7 @@ export function createWorldTourScene(scene,vehicles){
         const hole=sections.some(entry=>entry.type==='gap'&&s+STEP/2>=entry.from&&s+STEP/2<entry.to);
         indices.set(hole?[a,a,a,a,a,a]:[a,a+1,a+2,a+1,a+3,a+2],k);
         const character=ROAD_CHARACTER[id].markings, edgeFrame=drawnFrame(id,s+STEP*.5);
-        for(const side of [-1,1]){
-          const n=i*2+(side===1?1:0);
-          if(roadEdges.visible)instance(roadEdges,n,id,s+STEP*.5,side*11.8,.24,
-            [character==='mountain'?.25:.16,.14,STEP],origin,edgeFrame);
-          instance(shoulders,n,id,s+STEP*.5,side*(id==='taipei'?15.3:13.5),-.22,
-            [id==='taipei'?6.8:character==='orbital'?2.5:3.2,.42,STEP],origin,edgeFrame);
-        }
+        placeWorldTourRoadEdges(roadEdges,shoulders,instance,id,character,i,s+STEP*.5,origin,STEP,edgeFrame,!low&&!endless);
         if(laneMarks.visible)placeWorldTourLaneMarks(laneMarks,instance,id,character,i,s,origin,ROWS,STEP);
       }
       appendWorldTourDetailMarks(laneMarks,instance,id,start,start+ROWS*STEP,origin,quality,endless);

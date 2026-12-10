@@ -55,3 +55,11 @@ colliders; track lighting and effects remain in the game.
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-cosmic/build-runtime-docking-rails.py
 python3 assets-src/verify-track-atlas-layouts.py --runtime cosmic
 ```
+
+### Elevated open-deck curbs
+
+`cosmic-runtime-open-curbs.blend` mirrors the elevated sections of the existing
+shoulders at 5.536–7.250 and 7.700–8.520 km, keeping the central low-gravity gap.
+`build-runtime-open-curbs.py` reads the rendered shoulder instance matrices
+directly from Three.js. All 420 editable placements link to a single unit mesh;
+no separate model is downloaded or submitted as an extra runtime draw.

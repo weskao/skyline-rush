@@ -17,5 +17,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("04 · Docking frames", "cosmic-docking-frames.blend"),
         ("05 · Open-deck utility supports", "cosmic-runtime-open-deck.blend"),
         ("06 · Continuous docking runway rails", "cosmic-runtime-docking-rails.blend"),
+        ("07 · Elevated open-deck curbs", "cosmic-runtime-open-curbs.blend"),
     ],
 })
