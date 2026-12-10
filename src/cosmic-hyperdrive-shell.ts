@@ -110,8 +110,8 @@ export function createCosmicHyperdriveShell(from:number,to:number,sectionFrom:nu
       add(side*16.2,12.4,0,1.2,19.2,1.22,STEEL);
       add(side*14.22,2.37,0,.48,1.1,2.3,LAMP_LID);
       add(side*13.96,2.43,0,.09,.46,1.54,LIGHT);
-      add(side*9.8,21.45,0,2.8,.17,1.4,LAMP_LID);
-      add(side*9.8,21.33,0,2.16,.11,.9,LIGHT);
+      add(side*9.8,21.45,0,3.92,.17,1.76,LAMP_LID);
+      add(side*9.8,21.33,0,3.35,.11,1.34,LIGHT);
     }
     add(0,22.02,0,32.7,.95,1.66,STEEL);
   }

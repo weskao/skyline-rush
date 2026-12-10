@@ -116,3 +116,27 @@ test('the spectral channel has a continuous violet guide above both deck edges, 
     assert.equal(entry.material,exit.material);
   }finally{tunnels.dispose();kit.dispose();}
 });
+
+test('paired lavender ceiling lenses have the wider transverse silhouette of the reference',()=>{
+  const kit=createSceneryKit(), tunnels=createTunnelKit(kit);
+  try {
+    const interval=RACE_TRACKS.cosmic.sections.find(section=>section.type==='boost-tunnel');
+    const {geometry}=tunnels.buildChunk('cosmic',42,RACE_TRACKS.cosmic.sections).children[0];
+    const anchor=trackFrame('cosmic',interval.from+12,true);
+    const origin=new Vector3(anchor.point.x,anchor.point.y,anchor.point.z);
+    const across=new Vector3(...anchor.right), up=new Vector3(...anchor.up),forward=new Vector3(...anchor.forward);
+    const pos=geometry.getAttribute('position'),rgb=geometry.getAttribute('color'),v=new Vector3();
+    const lens=[[],[]];
+    for(let i=0;i<pos.count;i++){
+      v.fromBufferAttribute(pos,i).sub(origin);
+      const x=v.dot(across), y=v.dot(up), z=v.dot(forward);
+      if(y>21 && y<21.5 && Math.abs(z)<1 && rgb.getX(i)>.53 && rgb.getZ(i)>.9) lens[x<0?0:1].push([x,z]);
+    }
+    const bounds=lens.map(points=>{
+      assert.equal(points.length,24,'preserve the existing opaque box topology for each lens');
+      const xs=points.map(point=>point[0]), zs=points.map(point=>point[1]);
+      return {width:Math.max(...xs)-Math.min(...xs),depth:Math.max(...zs)-Math.min(...zs)};
+    });
+    assert.ok(bounds.every(({width,depth})=>width>=3.2 && width<=3.5 && depth>=1.2 && depth<=1.5),'two broad light strips, not short dots');
+  }finally{tunnels.dispose();kit.dispose();}
+});
