@@ -28,7 +28,7 @@ function rig() {
   return { scene, car, aero: createAeroVFX(scene, car) };
 }
 
-/** Worst-case skin motion envelope (shader in aero-vfx.js) for one vertex, in car units. */
+/** Worst-case skin motion envelope (shader in airflow-shaders.js) for one vertex, in car units. */
 function skinEnvelope(pattern, scale, wake, type) {
   const ripple = pattern > .5 ? (SKIN_MOTION.ripple[0] + pattern * SKIN_MOTION.ripple[1]) * (1 + wake) : 0;
   const sway = pattern > 1.5 && type !== 1 ? SKIN_MOTION.sway[0] + pattern * SKIN_MOTION.sway[1] : 0;

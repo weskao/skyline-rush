@@ -579,3 +579,13 @@ test('ground suction is visible at zero speed and follows clearance, not the roa
   update(0);
   assert.equal(pressure.visible, false, 'zero suction skips the draw');
 });
+
+test('the airflow streamline and pressure shaders live in their own module', async () => {
+  const { createAirflowMaterial, createPressureMaterial } = await import('../src/airflow-shaders.js');
+  const flow = createAirflowMaterial(), pressure = createPressureMaterial();
+  for (const name of ['time', 'power', 'wakeRange', 'rippleScale', 'skinTint', 'skinPattern', 'trailAccent', 'edgeDetail']) assert.ok(name in flow.uniforms, `flow uniform ${name}`);
+  for (const name of ['power', 'time', 'skinTint']) assert.ok(name in pressure.uniforms, `pressure uniform ${name}`);
+  assert.notEqual(createAirflowMaterial().uniforms.skinTint.value, flow.uniforms.skinTint.value, 'each call owns its uniforms');
+  const aero = readFileSync(new URL('../src/aero-vfx.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(aero, /vertexShader|fragmentShader/, 'aero-vfx.js no longer holds shader source');
+});
