@@ -29,14 +29,16 @@ export function fitHomeCar(
   const held = keep && keep.x >= m && keep.x <= width - m && keep.y >= m && keep.y <= height - m ? keep : undefined;
   let best = identity, bestScore = -Infinity;
   const consider = (left: number, top: number, right: number, bottom: number) => {
-    let scale = Math.min(maxScale, (right - left) / carW, (bottom - top) / carH);
-    for (; scale >= .62; scale -= .01) {
+    const start = Math.min(maxScale, (right - left) / carW, (bottom - top) / carH);
+    if (start < .62) return;
+    // The last step lands on the .62 floor itself, whatever fraction the bay starts from.
+    for (let scale = start; ; scale = Math.max(.62, scale - .01)) {
       // The car centre's range in this bay, narrowed so the scaled landmark offset stays on screen.
       const halfW = carW * scale / 2, halfH = carH * scale / 2, dx = held ? scale * (held.x - cx) : 0, dy = held ? scale * (held.y - cy) : 0;
       const xLo = Math.max(left + halfW, held ? m - dx : -Infinity), xHi = Math.min(right - halfW, held ? width - m - dx : Infinity);
       const yLo = Math.max(top + halfH, held ? m - dy : -Infinity), yHi = Math.min(bottom - halfH, held ? height - m - dy : Infinity);
       if (xLo <= xHi + 1e-6 && yLo <= yHi + 1e-6) { place(scale, clamp(cx, xLo, xHi), clamp(cy, yLo, yHi)); return; }
-      if (!held) return;
+      if (!held || scale === .62) return;
     }
   };
   const place = (scale: number, x: number, y: number) => {
