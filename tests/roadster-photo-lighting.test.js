@@ -21,7 +21,7 @@ test('2026 Roadster parked front: one flat hairline in a dark slit, no exposed c
   const width = new THREE.Box3().setFromObject(bar).getSize(new THREE.Vector3()).x;
   const pos = bar.geometry.getAttribute('position');
   const point = i => new THREE.Vector3().fromBufferAttribute(pos, i);
-  assert.ok(width > 1.72 && width < 1.80, 'full visual width of nose strip');
+  assert.ok(width > 1.55 && width <= 1.60, 'strip spans the fascia, not the painted cheeks');
   for (let i = 0; i < pos.count; i += 2) {
     const a = point(i), b = point(i + 1);
     assert.ok(a.x === b.x && Math.abs(a.y - b.y) <= .013, 'flat, narrowly defined ribbon, not a round tube');
@@ -39,8 +39,8 @@ test('2026 Roadster parked front: one flat hairline in a dark slit, no exposed c
   const car = makeCar(CAR_STYLES.roadster);
   car.updateMatrixWorld(true);
   const worldVisible = node => node.visible && (!node.parent || worldVisible(node.parent));
-  for (const x of [-.87,-.65,-.42,0,.42,.65,.87]) {
-    const ray = new THREE.Raycaster(new THREE.Vector3(x,.619+.004*(x/.875)**2,-4),new THREE.Vector3(0,0,1));
+  for (const x of [-.785,-.65,-.42,0,.42,.65,.785]) {
+    const ray = new THREE.Raycaster(new THREE.Vector3(x,.615+.002*(x/.790)**2,-4),new THREE.Vector3(0,0,1));
     const first = ray.intersectObject(car,true).find(hit=>worldVisible(hit.object));
     assert.equal(first?.object.name,'Roadster front light blade','hood and trim do not clip the visible line');
   }

@@ -2,6 +2,7 @@ import type { Mesh, Object3D } from 'three';
 import type { ModelQuality } from './model-manifest.ts';
 import { createCrimsonGtSideDetails } from './crimson-gt-side-details.ts';
 import { createRoadsterSideDetails } from './roadster-side-details.ts';
+import { refineAuthoredRoadsterNose } from './roadster-front-profile.js';
 import { createRoadsterRoofFrame } from './roadster-roof-frame.ts';
 
 /** Renderer effects have four quality settings, but the player cars have two authored mesh tiers. */
@@ -16,6 +17,7 @@ export function addPlayerCarTrim(instance: Object3D, id: string): void {
     body.parent.add(createCrimsonGtSideDetails(body));
     return;
   }
+  refineAuthoredRoadsterNose(instance);
   const glazing = instance.getObjectByName('glass_canopy') as Mesh | undefined;
   body.parent.add(createRoadsterSideDetails(body, false, glazing?.isMesh ? glazing : undefined));
   if (Array.isArray(body.material)) return;
