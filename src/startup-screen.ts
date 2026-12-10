@@ -130,6 +130,10 @@ function setupStartup() {
         return false;
       } finally { preparingTrack = false; }
     },
+    queueFirstFrame(frame: FrameRequestCallback) {
+      sound.primeStartupMusic();
+      return requestAnimationFrame(frame);
+    },
     async ready(onEnter: () => void) {
       if (!this.waitingForFrame) return;
       ready = true;
