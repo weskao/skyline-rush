@@ -75,3 +75,29 @@ test('merging the towers creates no Object3D, so later ids (rival flame flicker 
     .reduce((sum, child) => sum + (child.userData.mergedCount ?? 1), 0), 0);
   assert.equal(after - before - 1, authored);
 });
+
+test('the Canyon daylight reference drops the legacy suspension groups while other classic views retain them', async () => {
+  const { updateBridgeTowers, classicBridgeTowersVisible } = await import('../src/bridge-towers.ts');
+  assert.equal(typeof updateBridgeTowers, 'function');
+  assert.equal(typeof classicBridgeTowersVisible, 'function');
+  const scene = new THREE.Scene(), towers = createBridgeTowers(scene);
+  const coordinates = [], position = (station, lane, height, origin) => {
+    coordinates.push(station);
+    return [lane, height, origin - station];
+  };
+  const frame = (id, options) => updateBridgeTowers(towers,
+    classicBridgeTowersVisible(id, options.curved, options.endless, options.preset),
+    720, position, () => .25);
+  const canyon = {curved:true,endless:false,preset:'track'};
+  frame('canyon', canyon);
+  assert.ok(towers.every(tower => !tower.visible));
+  assert.deepEqual(coordinates, [], 'hidden steel and cables require no track sampling');
+  for(const [id, options] of [['coast', canyon], ['canyon',{...canyon,endless:true}], ['canyon',{...canyon,preset:'night'}]]) {
+    frame(id,options);
+    assert.ok(towers.every(tower => tower.visible && tower.rotation.y===-.25));
+  }
+  assert.deepEqual(coordinates,[600,1700,2800,600,1700,2800,600,1700,2800]);
+  const world=readFileSync(new URL('../src/world.js',import.meta.url),'utf8');
+  assert.match(world,/showClassicLamps = classicBridgeTowersVisible\(/);
+  assert.match(world,/updateBridgeTowers\(towers,!framedClassic && showClassicLamps/);
+});

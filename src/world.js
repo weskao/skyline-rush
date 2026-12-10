@@ -14,7 +14,7 @@ import { createCoastLook } from './coast-look.ts';
 import { tokyoSunny, tourLight, updateWorldTourLamps } from './world-tour-lighting.ts';
 import { applyTrackLighting, configureBloom, upcomingRaceLighting, UPCOMING_BLOOM_THRESHOLD, UPCOMING_HOME_BLOOM } from './upcoming-lighting.ts'; import { configureRaceLookBloom, createTrackDetailLook } from './track-detail-look.ts'; import { createTrackAtlasScene } from './track-atlas-scene.ts';
 import { createClassicBackdrop } from './classic-backdrop.ts';
-import { createBridgeTowers } from './bridge-towers.ts';
+import { classicBridgeTowersVisible, createBridgeTowers, updateBridgeTowers } from './bridge-towers.ts';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -562,22 +562,20 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const snowWind = !raining && !endlessActive ? trackId === 'aurora' ? 2.7 : trackId === FROSTBITE_ID ? 3.6 : 0 : 0;
       if (weather.visible) animateWeather(time, flakes, raining, snowWind, trackId === 'stormline-megacity' && visual.quality !== 'low');
       if (trackId === CIRCUIT_ID) circuitScene.update(distance); else circuitScene.hide(); if (graphCentre) courseScene.update(race, visual.quality, time, reducedMotion); else courseScene.hide(); measuredScenes.update(endlessActive ? '' : trackId, distance, time, reducedMotion, visual.enabled ? visual.quality : 'low');
-      // The Canyon reference has a daylight rock-cut road, not city-height lamp poles.
-      const showClassicLamps = !(trackId === 'canyon' && curvedClassic && !endlessActive && visualPreset === 'track');
-      if (trackId === 'spiral' || framedRoad(trackId, endlessActive)) {
+      const showClassicLamps = classicBridgeTowersVisible(trackId,curvedClassic,endlessActive,visualPreset);
+      const framedClassic = trackId === 'spiral' || framedRoad(trackId, endlessActive);
+      if (framedClassic) {
         if (trackId === CIRCUIT_ID || MEASURED_COURSE_IDS.has(trackId) || isCourseRuntime(trackId) || graphCentre) { skyScene.hide(); worldTourScene.hide(); }
         else if (trackId === 'spiral') { skyScene.update(distance, visual.quality, !!race.endless); worldTourScene.hide(); }
         else { skyScene.hide(); worldTourScene.update(trackId,distance,visual.quality,race.sections,time,reducedMotion,!!race.endless,race.layoutSeed,race.phase === 'racing',hasReferencePlanet); }
         road.visible = false;
         for (const m of [laneLines, curbs, edgeLines, railLights, pillars, poles, lamps, shortcutDeck, tunnelRoofs, tunnelWalls, cliffs, surfaceMarks]) m.visible = false;
-        towers.forEach(t => { t.visible = false; });
         sectionSigns.forEach(({group}) => { group.visible = false; });
       } else {
         skyScene.hide(); worldTourScene.hide();
         road.visible = true;
         for (const m of [laneLines, curbs, edgeLines, railLights, pillars, shortcutDeck, tunnelRoofs, tunnelWalls]) m.visible = true; if(trackId==='aurora'&&curvedClassic&&!endlessActive)tunnelWalls.visible=false;
         poles.visible = lamps.visible = showClassicLamps;
-        towers.forEach(t => { t.visible = true; });
       }
       const opaqueIce = trackId==='aurora' && curvedClassic && !endlessActive && visual.quality!=='low' && visualPreset==='track';
       if (setAtlasRoadSurface(roadMaterial, road.visible && !endlessActive ? trackId : '', visual.quality, visualPreset==='track' ? reducedMotion ? 0 : time : -1, opaqueIce ? distance : NaN)) warmupPending = true;
@@ -605,11 +603,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       });
       classicCliffs.update(cliffs,trackId,classicRoute,distance,touch?'low':visual.quality,
         curvedClassic&&!endlessActive,classicPosition,atlasScene.classicBackdropOffset);
-      towers.forEach((tower, i) => {
-        const d = Math.floor(distance / 1100) * 1100 + (i + 1) * 1100 - 500;
-        tower.position.fromArray(classicPosition(d, 0, 0, distance));
-        tower.rotation.y = -roadHeading(d);
-      });
+      updateBridgeTowers(towers,!framedClassic && showClassicLamps,distance,classicPosition,roadHeading);
       updateClassicRoadFurniture(pillars, poles, lamps, trackId, race.sections, distance, classicPosition, curvedClassic ? roadHeading : undefined, put, showClassicLamps);
       if (city.visible) updateSkyline(city, buildings, windows, buildingData, put, distance, center, race.endless ? race.seed : undefined, authoredClassic);
 

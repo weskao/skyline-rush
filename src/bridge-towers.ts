@@ -29,3 +29,20 @@ export function createBridgeTowers(scene: THREE.Scene): THREE.Group[] {
     return tower;
   });
 }
+
+/** The reference Canyon bridge is a broken concrete deck, not a suspension bridge. */
+export function classicBridgeTowersVisible(trackId:string, curved:boolean, endless:boolean, preset:string):boolean {
+  return !(trackId==='canyon' && curved && !endless && preset==='track');
+}
+
+export function updateBridgeTowers(towers:readonly THREE.Group[], visible:boolean, distance:number,
+  position:(station:number,lane:number,height:number,origin:number)=>ArrayLike<number>, heading:(station:number)=>number):void {
+  for (let index=0;index<towers.length;index++) {
+    const tower=towers[index]!;
+    tower.visible=visible;
+    if (!visible) continue;
+    const station=Math.floor(distance/1100)*1100 + (index+1)*1100 - 500;
+    tower.position.fromArray(position(station,0,0,distance));
+    tower.rotation.y=-heading(station);
+  }
+}
