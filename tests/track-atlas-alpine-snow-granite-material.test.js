@@ -37,3 +37,19 @@ test('Alpine snow-streaked granite reuses the paired terrain batch and leaves ro
     assert.doesNotMatch(shader.fragmentShader,/\btexture\(|\bdiscard\s*;/);
   } finally {placed.forEach(group=>group.children.forEach(mesh=>mesh.geometry.dispose()));kit.dispose();}
 });
+
+test('The rack lens is emissive in the existing paired material without brightening the concrete',()=>{
+  const kit=createSceneryKit(), roots=[];
+  try {
+    for(const [chunk,expect] of [[26,12],[40,12],[41,0],[45,0]]){
+      const root=kit.terrain('alpine',chunk,false,true,null,true,true);
+      roots.push(root);
+      const bank=root.children[0], mask=bank.geometry.getAttribute('alpineSlope').array;
+      assert.equal(mask.filter(v=>v===-1).length,expect);
+      const shader={uniforms:{},vertexShader:THREE.ShaderLib.standard.vertexShader,fragmentShader:THREE.ShaderLib.standard.fragmentShader};
+      bank.material.onBeforeCompile(shader);
+      assert.match(shader.fragmentShader,/totalEmissiveRadiance\s*\+=\s*clamp\(-alpineRock.w/);
+      assert.match(shader.fragmentShader,/float alpineExposure = max\(alpineRock.w,0.\)/);
+    }
+  }finally{roots.forEach(g=>g.children.forEach(m=>m.geometry.dispose()));kit.dispose();}
+});

@@ -15,6 +15,7 @@ const FACADE=[
 ] as const;
 const STONE=[1.62,1.55,1.56], SNOW=[3.70,3.69,4.23], MORTAR=[1.19,1.13,1.21];
 const LINING=[.87,.86,.89], DEEP=[.18,.19,.23], END_ROCK=[1.38,1.42,1.48];
+const LENS=[5.1,3.02,1.32], RECESS=[.64,.51,.36];
 type Point = ReturnType<typeof alpineRackPoint>;
 type Section = readonly (readonly [number,number])[];
 
@@ -62,6 +63,16 @@ export function appendAlpineRackPortals(vertices:number[],triangles:number[],col
         polygon(tint,bend(BORE,n,a,0),bend(BORE,n,b,0),bend(BORE,n,a,1),bend(BORE,n,b,1));
         polygon(n===2?SNOW:END_ROCK,bend(FACADE,n,b,0),bend(FACADE,n,a,0),bend(FACADE,n,b,1),bend(FACADE,n,a,1));
       }
+    }
+    // Three crown fittings baked into the opaque bank. Each centre owns
+    // its whole fixture, so chunk boundaries cannot duplicate the lamps.
+    if(!low)for(const depth of [5,14,23]){
+      const s=front+leading*depth;
+      if(s<from||s>=to)continue;
+      polygon(RECESS,at(s-.85,23.78,4.97),at(s+.85,23.78,4.97),
+        at(s-.85,24.32,4.97),at(s+.85,24.32,4.97));
+      polygon(LENS,at(s-.67,23.94,4.89),at(s+.67,23.94,4.89),
+        at(s-.67,24.16,4.89),at(s+.67,24.16,4.89));
     }
     if(front>=start&&front<end){
       for(let n=0;n<BORE.length-1;n++){

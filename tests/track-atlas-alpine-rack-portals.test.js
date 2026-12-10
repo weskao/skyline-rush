@@ -61,3 +61,22 @@ test('the portal uses the left bank stream without a new draw and keeps indices 
     }
   }finally{kit.dispose();}
 });
+
+test('Portal crown fixtures preserve train clearance and do not introduce a lamp at the road',()=>{
+  for(const {front,back} of ALPINE_RACK_PORTALS){
+    const from=Math.min(front,back),to=Math.max(front,back),sign=Math.sign(back-front);
+    const {p,c}=compiled(from,to+.1),low=compiled(from,to+.1,-1,true);
+    const amber=i=>p.length===c.length&&c[i]>4.1&&c[i+1]>2.5&&c[i+2]<1.6;
+    const lit=[];
+    for(let i=0;i<p.length;i+=3)if(amber(i))lit.push(new Vector3(...p.slice(i,i+3)));
+    assert.equal(lit.length,12,'three slim amber lenses, four vertices each');
+    assert.ok(low.c.every((v,i)=>i%3!==0||v<=4.1));
+    for(const point of lit){
+      const centres=[5,14,23].map(d=>new Vector3(...alpineRackPoint(front+sign*d,24.05,alpineRackHeight(front+sign*d)+4.89)));
+      assert.ok(centres.some(centre=>point.distanceTo(centre)<1),'fixtures stay near the bore crown, not over the road');
+    }
+    const split=front+14*sign;
+    const n=g=>g.c.filter((v,i)=>i%3===0&&v>4.1&&g.c[i+1]>2.5&&g.c[i+2]<1.6).length;
+    assert.equal(n(compiled(from,split))+n(compiled(split,to+.1)),12,'no gap or duplication at a streamed seam');
+  }
+});

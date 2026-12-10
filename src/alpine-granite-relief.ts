@@ -7,6 +7,11 @@ export function setAlpineSlopeMask(geometry: BufferGeometry): void {
   const mask = new Float32Array(count);
   const ground = Math.min(count,geometry.userData.baseTerrainVertices);
   for (let i=0;i<ground;i++) mask[i] = ALPINE_SLOPE_EXPOSURE[i % 4]!;
+  // Negative entries mark the amber rack lenses, uniquely identified
+  // before the paired material multiplies the baked palette.
+  const color=geometry.getAttribute('color');
+  for(let i=ground;i<count;i++)
+    if(color.getX(i)>4.1&&color.getY(i)>2.5&&color.getZ(i)<1.6) mask[i]=-1;
   geometry.setAttribute('alpineSlope',new Float32BufferAttribute(mask,1));
 }
 
@@ -18,7 +23,7 @@ export function styleAlpineGraniteBatch(root: Group, materials: Map<string, Mate
   let granite = materials.get(key);
   if (!granite) {
     granite = bank.material.clone();
-    granite.customProgramCacheKey = () => key;
+    granite.customProgramCacheKey = () => key+'-v2';
     granite.onBeforeCompile = shader => {
       shader.vertexShader = 'attribute float alpineSlope; varying vec4 alpineRock;\n'+shader.vertexShader.replace(
         '#include <begin_vertex>','#include <begin_vertex>\nalpineRock = vec4(position,alpineSlope);');
@@ -37,8 +42,12 @@ export function styleAlpineGraniteBatch(root: Group, materials: Map<string, Mate
           float alpineShelves = sin(dot(alpineRock.xyz,vec3(-.055,.19,.091))+alpineFold*1.5);
           float alpineFrost = smoothstep(.23,.86,alpineShelves+.41*alpineCleat)*
             (.58 + .42*alpineFractureBreak)*(1.0-alpineFrac);
-          diffuseColor.rgb *= 1.0 - alpineRock.w*(.17+.36*alpineFrac);
-          diffuseColor.rgb += alpineRock.w*alpineFrost*vec3(.105,.119,.132);
+          float alpineExposure = max(alpineRock.w,0.);
+          diffuseColor.rgb *= 1.0 - alpineExposure*(.17+.36*alpineFrac);
+          diffuseColor.rgb += alpineExposure*alpineFrost*vec3(.105,.119,.132);
+        `).replace('#include <emissivemap_fragment>',`
+          #include <emissivemap_fragment>
+          totalEmissiveRadiance += clamp(-alpineRock.w,0.,1.)*vec3(.38,.19,.045);
         `);
     };
     materials.set(key,granite);
