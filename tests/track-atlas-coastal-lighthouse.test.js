@@ -166,3 +166,22 @@ test('the lighthouse approach has a low inland terrace with no road-edge discont
     assert.ok(Math.abs(terrainHeight('coastal',edge-.01,-1,92)-terrainHeight('coastal',edge+.01,-1,92))<.02);
   }
 });
+
+test('collapsed cape terrace endpoints inherit the adjoining bank normal', () => {
+  const kit=createSceneryKit();
+  try {
+    for(const chunk of [12,14]){
+      const [mesh]=kit.terrain('coastal',chunk,false,false,null,true,true).children;
+      const geometry=mesh.geometry, normal=geometry.getAttribute('normal');
+      const indices=new Set(geometry.index.array);
+      const unused=Array.from({length:normal.count},(_,i)=>i).filter(i=>!indices.has(i));
+      assert.ok(unused.length>0,'retain the terrace topology and shared row layout');
+      const cap=normal.count-44;
+      for(const i of unused) {
+        const bank=Math.floor((i-cap)/4)*4+3;
+        assert.deepEqual([normal.getX(i),normal.getY(i),normal.getZ(i)],
+          [normal.getX(bank),normal.getY(bank),normal.getZ(bank)]);
+      }
+    }
+  } finally { kit.dispose(); }
+});

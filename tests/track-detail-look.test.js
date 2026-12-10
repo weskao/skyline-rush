@@ -50,7 +50,7 @@ test('new World Tour landmark detail stays in its authored footprint and draw bu
   const { makeLandmark } = await import('../src/world-tour-landmarks.js');
   const { mergeStaticMeshes } = await import('../src/world-tour-batching.ts');
   for (const [kind, limit, expectedFaces, bounds, minimum] of [
-    ['office', 5, 'parapet', [64.5, 68.5, 14]],
+    ['office', 5, 'parapet', [64.5, 75.6, 14]],
     ['gate', 6, 'masonry', [24.53, 48.81, 13.24]],
     ['temple', 5, 'eaves', [25.5, 41.5, 17.47]],
     ['tunnel', 3, 'portal', [32, 35.71, 16.64]],
@@ -61,6 +61,13 @@ test('new World Tour landmark detail stays in its authored footprint and draw bu
   ]) {
     const landmark = makeLandmark(kind);
     assert.ok(landmark.children.some(x => x.name === `atlas-${expectedFaces}`), kind);
+    if (kind === 'office') {
+      const roof = new Box3();
+      for (const part of landmark.children) {
+        if (!part.name.startsWith('taipei-office-flag')) roof.expandByObject(part);
+      }
+      assert.ok(roof.max.y <= 68.501, 'only the authored rooftop flag extends above the office envelope');
+    }
     mergeStaticMeshes(landmark);
     const box = new Box3().setFromObject(landmark);
     assert.ok(box.max.toArray().every((v, i) => v <= bounds[i] + .001), kind);

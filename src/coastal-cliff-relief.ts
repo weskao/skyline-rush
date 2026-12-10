@@ -57,6 +57,16 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
     const colors=g.getAttribute('color');
     g.setAttribute('color',new Float32BufferAttribute([...colors.array,...extension.colors],3));
     g.computeVertexNormals();
+    if(cape) {
+      // The first and last terrace rows taper to the existing outer bank.
+      // Vertices left unused by the degenerate-triangle guard inherit that bank's normal.
+      const normal=g.getAttribute('normal');
+      for(let i=vertices.count;i<normal.count;i++){
+        if(normal.getX(i)||normal.getY(i)||normal.getZ(i))continue;
+        const bank=Math.floor((i-vertices.count)/4)*4+3;
+        normal.setXYZ(i,normal.getX(bank),normal.getY(bank),normal.getZ(bank));
+      }
+    }
     g.computeBoundingBox();
     g.computeBoundingSphere();
     if(net?.panels.length){
