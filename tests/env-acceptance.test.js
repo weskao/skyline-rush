@@ -4,12 +4,13 @@ import { readFileSync } from 'node:fs';
 import { createRace, startRace, stepRace, RACE_TRACKS } from '../src/game.js';
 import { THEMED_TRACKS, themedPlacements } from '../src/track-themes.ts';
 import { courseSafetyIssues } from '../src/hazard-safety.ts';
+import { steerToward } from '../scripts/pickup-economy.mjs';
 
 // 11A acceptance across every themed track, through the real simulation.
 const themed = trackId => createRace(trackId, { mode: 'custom', themes: true, rivals: 0, traffic: 'off' });
-const drive = (race, seconds, input = { throttle: true, nitro: true }) => {
+const drive = (race, seconds, input = () => ({ throttle: true, nitro: true })) => {
   startRace(race);
-  for (let i = 0; i < seconds * 60 && race.phase !== 'finished'; i++) stepRace(race, input, 1 / 60);
+  for (let i = 0; i < seconds * 60 && race.phase !== 'finished'; i++) stepRace(race, input(race), 1 / 60);
   return race;
 };
 
@@ -24,7 +25,9 @@ test('11A deterministic placement: the same track and rules always build the sam
 
 test('11A cross-frame sweeps: a full-NITRO run resolves every hazard it drives past, exactly once', () => {
   for (const trackId of THEMED_TRACKS) {
-    const race = drive(themed(trackId), 90);
+    // The hazard sweep follows the main route through Tokyo's optional shortcuts.
+    const race = drive(themed(trackId), 90, race => ({ throttle: true, nitro: true,
+      steer: trackId === 'tokyo' ? steerToward(race, race.player, 0) : 0 }));
     const behind = race.hazards.filter(h => h.distance < race.player.distance);
     assert.ok(behind.length > 0, `${trackId}: the run reached its hazards`);
     for (const h of behind) assert.ok(h.hit !== h.passed, `${trackId} ${h.id ?? h.distance}: resolved exactly once`);

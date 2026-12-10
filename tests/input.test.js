@@ -24,6 +24,17 @@ test('keyboard maps driving and flight; blur releases every held control', () =>
   controls.destroy();
 });
 
+test('racing input follows the explicit Rail Assist setting', () => {
+  let settings = {};
+  const controls = createControls(new EventTarget(), () => {}, { getSettings: () => settings });
+  assert.notEqual(controls.read(true).railAssist, true);
+  settings = { railAssist: true };
+  assert.equal(controls.read(true).railAssist, true);
+  settings = { railAssist: false };
+  assert.notEqual(controls.read(true).railAssist, true);
+  controls.destroy();
+});
+
 test('opposite steering cancels; keyup and destroy remove input', () => {
   const target = new EventTarget();
   const controls = createControls(target);

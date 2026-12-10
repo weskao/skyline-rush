@@ -10,7 +10,7 @@ const MAX_LINES = 400;
 const LEGACY_CEILINGS = {
   'src/main.js': 659,
   'src/world.js': 862,
-  'src/game.js': 458,
+  'src/game.js': 457,
   'src/world-tour-scene.js': 440,
   'src/CollectiblesGuide.vue': 437,
   'src/locales/ui.ts': 1135, // ratchet down after extracting tutorial strings; never raise this limit

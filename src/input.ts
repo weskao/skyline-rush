@@ -106,9 +106,10 @@ export function createControls(target: ControlTarget = window, onAction: (action
     read(consumeNitroTap = false) {
       syncKeys();
       const held = new Set<HeldAction | undefined>([...keys].map(key => drivingKeys[key]).concat([...pointers.values()].flat()));
-      let steer = (Number(held.has('right')) - Number(held.has('left'))) * (defaultSettings()?.sensitivity ?? 1);
+      const settings = defaultSettings();
+      let steer = (Number(held.has('right')) - Number(held.has('left'))) * (settings?.sensitivity ?? 1);
       let brake = held.has('brake');
-      if (defaultSettings()?.mode === 'tilt' && Date.now() - tiltAt < 500 && Math.abs(tiltSteer) > Math.abs(steer)) steer = tiltSteer;
+      if (settings?.mode === 'tilt' && Date.now() - tiltAt < 500 && Math.abs(tiltSteer) > Math.abs(steer)) steer = tiltSteer;
       for (const { pad } of slides) {
         const read = pad.read();
         if (Math.abs(read.steer) > Math.abs(steer)) steer = read.steer;
@@ -123,6 +124,7 @@ export function createControls(target: ControlTarget = window, onAction: (action
       }
       return {
         ...(nitroTap ? { nitroTap } : {}),
+        ...(settings?.railAssist === true && { railAssist: true }),
         throttle: held.has('throttle'), brake, steer,
         fly: flyEnabled && (held.has('fly') || flyLatched), boost: held.has('boost'), nitro: held.has('nitro'),
       };
