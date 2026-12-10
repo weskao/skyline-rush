@@ -1,7 +1,7 @@
 import { closeModeGalleryAfterEditor, setupModeGallery } from './race-mode-gallery-ui.ts';
 import { focusLobbyTrack, refreshCopiedRouteMaps, renderLobbyTrackArt, setupLobbyPickers } from './race-lobby-ui.ts';
 import { setupTrackPackUI } from './track-pack-ui.ts';
-import { withTrackLoading } from './track-loading-ui.ts';
+import { setupTrackLoading } from './track-loading-ui.ts';
 import type { StartupTrackReport } from './startup-track-pack.ts';
 import { setupTrackLoadTelemetry } from './track-load-telemetry.ts';
 import { CIRCUIT_ID } from './circuit-track.ts';
@@ -63,6 +63,7 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
   const upcomingButtons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('button[data-upcoming-track]')];
   const ruleInputs = (): HTMLInputElement[] => [...document.querySelectorAll<HTMLInputElement>('[data-race-rule]')];
   let selectedMode = 'classic';
+  const trackLoading = setupTrackLoading();
   const loadMetrics = setupTrackLoadTelemetry(() => getRace().trackId);
   // Preview-only selection is deliberately separate from the playable Race state.
   let upcomingSelection: PreviewTrackId | null = null;
@@ -229,6 +230,7 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     const sceneImage = document.querySelector<HTMLImageElement>('#upcoming-scene-image')!;
     if (upcoming) sceneImage.src = `${import.meta.env.BASE_URL}${upcoming.image}`;
     else sceneImage.removeAttribute('src');
+    trackLoading.observe(upcomingSelection ?? race.trackId, race.phase === 'ready', upcoming && !live3D ? sceneImage : undefined);
     startButton.setAttribute('aria-describedby', startButton.disabled ? 'lobby-access-note' : 'track-note');
     $('.start-hint').hidden = startButton.disabled;
     $('#track-length').textContent = upcoming ? t('track.previewLength', { km: upcoming.length / 1000 }) : race.endless ? t('mode.endlessRoute') : race.mode === 'circuit' ? t('circuit.length', { laps: race.config.laps, km: race.length / 1000 }) : t('track.sprint', { km: Math.round(raceTrack(race.trackId)!.length / 100) / 10 });
@@ -294,7 +296,7 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
   }
   const packs = setupTrackPackUI(options.getGraphics);
   setupModeGallery();
-  const lobby = setupLobbyPickers(withTrackLoading(applyTrack, () => upcomingSelection ?? getRace().trackId), () => upcomingSelection ?? getRace().trackId, packs.stage, packs.downloadSelected, packs.paintSelection);
+  const lobby = setupLobbyPickers(applyTrack, () => upcomingSelection ?? getRace().trackId, packs.stage, packs.downloadSelected, packs.paintSelection);
   for (const button of document.querySelectorAll<HTMLElement>('button[data-race-mode]')) button.addEventListener('click', () => {
     const race = getRace();
     if (race.phase !== 'ready') return;

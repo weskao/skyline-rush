@@ -28,7 +28,7 @@ const surfaces = {
 };
 
 async function capture(page, info, surface, records) {
-  const metadata = await page.evaluate(({ selectors, isCountdown }) => {
+  const metadata = await page.evaluate(({ selectors, isCountdown, isTracks }) => {
     const { camera, player, renderer } = window.gameScene;
     const { race } = window.gameplay;
     const bounds = (selector, checkVisibility = false) => {
@@ -43,7 +43,10 @@ async function capture(page, info, surface, records) {
     const countdownInstruments = isCountdown && innerWidth === 844 && innerHeight === 390
       ? Object.fromEntries(['.speedometer', '.fuel-stat', '#race-route-map'].map(selector => [selector, bounds(selector, true)]))
       : undefined;
-    return { boxes, countdownInstruments, viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
+    const applied = isTracks ? document.querySelector('#track-chooser [data-track][aria-current="true"]') : null;
+    const appliedTrackPoster = applied ? { id: applied.dataset.track, applied: true,
+      selected: applied.getAttribute('aria-pressed') === 'true', composition: applied.parentElement.dataset.trackExpanded ?? null } : undefined;
+    return { boxes, countdownInstruments, appliedTrackPoster, viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
       locale: document.documentElement.lang, quality: document.body.dataset.vfxQuality,
       phase: document.body.dataset.phase, track: race.trackId, mode: race.mode,
       carModel: player.children.find(part => part.userData.garageModel)?.userData.garageModel ?? null,
@@ -51,7 +54,7 @@ async function capture(page, info, surface, records) {
       simulation: { elapsed: race.elapsed, distance: race.player.distance, speed: race.player.speed,
         altitude: race.player.altitude, countdown: race.countdown, position: race.result?.position ?? null },
       render: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } };
-  }, { selectors: surfaces[surface], isCountdown: surface === 'countdown' });
+  }, { selectors: surfaces[surface], isCountdown: surface === 'countdown', isTracks: surface === 'tracks' });
   const { width, height } = metadata.viewport;
   const revision = process.env.GITHUB_SHA?.slice(0, 12) ?? 'local';
   const screenshot = `${surface}-${width}x${height}-${metadata.locale}-${revision}.png`;

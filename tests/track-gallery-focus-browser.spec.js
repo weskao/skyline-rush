@@ -10,6 +10,65 @@ async function openGallery(page) {
   return { chooser, shelf, cards: shelf.locator('.track-card-select') };
 }
 
+for (const [width, height, touch] of [[1440, 900, false], [390, 844, true], [844, 390, true]]) {
+  test.describe(`applied track on opening at ${width}×${height}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch, reducedMotion: 'no-preference' });
+
+    test('paints the applied poster in its final composition without a selection animation', async ({ page }) => {
+      await page.addInitScript(() => {
+        localStorage.setItem('skyline-rush-unlocked', '["coast","neon"]');
+        localStorage.setItem('skyline-rush-last-track', 'neon');
+        localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', comfortable: false }));
+      });
+      await gotoHome(page);
+      await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track', 'neon');
+      const opener = page.locator('#lobby-tracks-toggle');
+      const chooser = page.locator('#track-chooser');
+      const selected = chooser.locator('.track-card-select[data-track="neon"]');
+      const expected = touch ? 'compact' : 'wide';
+      const inspectOpening = async () => {
+        await opener.evaluate(button => {
+          button.addEventListener('click', () => {
+            requestAnimationFrame(() => {
+              const list = document.querySelector('#track-chooser .track-select');
+              const card = list.querySelector('.track-card-select[aria-pressed="true"]');
+              const shell = card.parentElement;
+              window.trackOpeningFrame = {
+                track: card.dataset.track,
+                composition: shell.dataset.trackExpanded,
+                width: shell.offsetWidth,
+                neighborWidth: list.querySelector('[data-track="coast"]').parentElement.offsetWidth,
+                scale: getComputedStyle(card.querySelector('.track-preview img')).scale,
+                animating: shell.getAnimations({ subtree: true }).length > 0,
+                gliding: list.hasAttribute('data-track-gliding'),
+                rimPulse: card.hasAttribute('data-track-rim'),
+              };
+            });
+          }, { once: true });
+        });
+        if (touch) await opener.tap();
+        else await opener.click();
+        await expect(chooser).toBeVisible();
+        const first = await page.waitForFunction(() => window.trackOpeningFrame);
+        const frame = await first.jsonValue();
+        expect(frame).toMatchObject({ track: 'neon', composition: expected, scale: 'none', animating: false, gliding: false, rimPulse: false });
+        if (touch) expect(frame.width).toBe(frame.neighborWidth);
+        else expect(frame.width - frame.neighborWidth).toBeGreaterThan(100);
+        await settled(chooser);
+        expect(await selected.evaluate(card => card.parentElement.offsetWidth)).toBe(frame.width);
+      };
+      await inspectOpening();
+      if (!touch) {
+        await chooser.locator('#track-choose-close').click();
+        await expect(chooser).toBeHidden();
+        await expect(opener).toHaveAttribute('aria-expanded', 'false');
+        await page.evaluate(() => { delete window.trackOpeningFrame; });
+        await inspectOpening();
+      }
+    });
+  });
+}
+
 const aligned = (card, axis) => card.evaluate((node, axis) => {
   const shelf = node.closest('.track-select');
   const [viewport, box] = [shelf.getBoundingClientRect(), node.getBoundingClientRect()];

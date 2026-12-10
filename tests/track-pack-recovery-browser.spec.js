@@ -28,14 +28,18 @@ test('a failed offline setup can be retried from the chooser and install a real 
   await expect(summary).toContainText(/offline downloads could not start/i);
   await expect(retry.locator('.track-pack-update-glyph')).toBeVisible();
   await expect(retry.locator('.track-pack-download-glyph')).toBeHidden();
-  await expect(download).toBeHidden();
+  // An unavailable pack keeps its dimmed corner control; only a ready pack hides it.
+  await expect(download).toBeVisible();
+  await expect(download).toBeDisabled();
+  await expect(download).toHaveAttribute('data-pack-state', 'unavailable');
   await retry.click();
-  await expect(download).toBeVisible({ timeout: ciTimeout(16_000) });
+  await expect(download).toBeEnabled({ timeout: ciTimeout(16_000) });
   await expect(page.getByRole('button', { name: /Download all/ })).toBeVisible();
   await expect(neon).toHaveAttribute('data-pack-state', 'missing');
   expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toMatch(/\/track-asset-sw\.js$/);
   await download.click();
   await expect(neon).toHaveAttribute('data-pack-state', 'ready', { timeout: ciTimeout(18_000) });
+  await expect(download).toBeHidden();
   await expect(neon).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('[data-track="coast"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(summary).toContainText(/\b[1-9]\d*\/16 downloaded/);
@@ -51,6 +55,10 @@ test('a browser that cannot cache tracks explains it without removing online sel
   await page.locator('#lobby-tracks-toggle').click();
   await expect(page.locator('#track-choose-pack-summary')).toHaveText('Offline downloads are unavailable in this browser.');
   await expect(page.getByRole('button', { name: 'Retry offline downloads' })).toBeHidden();
+  const download = page.locator('[data-pack-for="neon"]');
+  await expect(download).toBeVisible();
+  await expect(download).toBeDisabled();
+  await expect(download).toHaveAttribute('data-pack-state', 'unavailable');
   await expect(page.locator('#track-choose-confirm')).toBeEnabled();
   await page.locator('#track-choose-confirm').click();
   await expect(page.locator('#track-chooser')).toBeHidden();

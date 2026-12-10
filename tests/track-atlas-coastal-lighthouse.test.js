@@ -5,6 +5,7 @@ import { makeLandmark } from '../src/world-tour-landmarks.js';
 import { createWorldTourScene, roadObstacles, WORLD_THEMES } from '../src/world-tour-scene.js';
 import { ROAD_LIMIT, RACE_TRACKS } from '../src/game.js';
 import { trackPoint } from '../src/track-paths.ts';
+import { terrainHeight, TERRAIN_VISTAS } from '../src/world-tour-terrain-profile.js';
 
 test('Coastal lighthouse uses an attached keeper wing, wraparound balcony and real approach steps',()=>{
   const beacon=makeLandmark('lighthouse');
@@ -52,4 +53,14 @@ test('the quality-independent coastal landmark stays beyond the race and has no 
     }
     assert.deepEqual(roadObstacles('coastal'),[]);
   } finally { tour.dispose(); }
+});
+
+test('the lighthouse approach has a low inland terrace with no road-edge discontinuity',()=>{
+  const [vista] = TERRAIN_VISTAS.coastal;
+  const near = (vista.from + vista.to) / 2;
+  assert.ok(terrainHeight('coastal',near,-1,92)<13,'the outer bank stays below the keeper-wing sightline');
+  assert.ok(terrainHeight('coastal',near,1,92)<0,'the opposite bank still falls toward the sea');
+  for (const edge of [vista.from,vista.to]) {
+    assert.ok(Math.abs(terrainHeight('coastal',edge-.01,-1,92)-terrainHeight('coastal',edge+.01,-1,92))<.02);
+  }
 });

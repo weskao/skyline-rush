@@ -31,10 +31,14 @@ test('Taipei river streams by draw range and freezes ripples without rebuilding 
   try{
     tour.update('taipei',2500,'high',sections,2,false);
     assert.equal(scene.getObjectByName(TAIPEI_RIVER_NAME),undefined);
+    const sample=scene.getObjectByName('Taipei river shader sample');
+    assert.equal(sample.parent.visible,false,'the sample only draws in the warmup pass');
+    assert.equal(sample.geometry.attributes.riverCode.count,3);
     tour.update('taipei',7600,'high',sections,3,false);
     const mesh=scene.getObjectByName(TAIPEI_RIVER_NAME);
     assert.ok(mesh.visible && mesh.material.depthWrite && !mesh.material.transparent);
     const geo=mesh.geometry, material=mesh.material;
+    assert.equal(sample.material,material,'warmup and streamed water share the exact variant');
     const first=geo.drawRange.start;
     assert.ok(geo.drawRange.count<geo.index.count);
     const shader={vertexShader:ShaderLib.standard.vertexShader,fragmentShader:ShaderLib.standard.fragmentShader,uniforms:{}};

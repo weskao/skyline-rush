@@ -3,6 +3,34 @@
 - [x] Pin Three-Live 1.5.1 for project MCP in Codex and Claude Code. The MCP handshake listed 10 tools and validated a synthetic box. Codex loaded the server configuration and Claude Code reported it connected.
 - [x] Pin img2threejs skill v2.0.1 from its GitHub release. Both agents discovered the same project skill and the Python workflow exposed its built-in profiles.
 
+## World Tour 回歸修復（2026-12-10）
+
+- [x] Taipei 在 9,400 m 冷編譯河面反光 shader；以既有 shader 預熱流程加入同材質抽樣，不提前建立完整河岸網格。真實 Chromium 隧道測試通過。
+- [x] Coastal 燈塔被左岸地形遮擋；在既有地形取樣器增加連續漸變的低平台，保留道路與既有測試門檻。真實 Chromium 1,260 m 取樣由 0.60 改善到 0.80，焦點單元測試通過。
+- [ ] 確認新提交完整 CI（含 World Tour 與所有瀏覽器分片），再合併 develop。
+
+## Home 賽道切換共用載入模板（2026-12-10）
+
+- [x] Choose track、滑動與賽制換圖共用同一個載入畫面；採用各賽道名稱、距離與封面，無封面則保留中性背景。快速／同圖切換不閃；慢切換等對應首幀，逾時不報成功。
+- [x] 賽道圖檔與資料表、延遲／即時／逾時測試通過。Chromium 桌面與模擬手機直橫向均通過 Neon 與港灣環道切換；實際冷載入的桌面滑動也通過。
+- [ ] 新提交完整 CI 與實體裝置尚未驗證。前一輪 develop 有 World Tour 失敗，待新版本完整回歸後再合併。
+
+## START RACE：短橫向與窄按鈕文字適配（2026-12-10）
+
+- [x] 901 × 440 與 956 × 440 重現英文標籤換成兩行並超出按鈕。短橫向造型跟隨操作欄既有高度斷點；英文依按鈕實際可用寬度縮放，保留箭頭、外框、觸控命中區與中英文原字串。
+- [x] 新增中英文桌面、手機直橫向、平板、雙鉸鏈方向與強制色彩瀏覽器回歸；正式版建置及 54 項 focused Node 測試通過。
+- [ ] 實體 iOS／Android、完整本機 `make verify` 與 exact-HEAD 完整 CI 尚未確認。
+
+## 啟動標語與字標置中（2026-12-10）
+
+- [x] 繁中與英文標語共用字標中線，不移動桌面左上角品牌區或進入按鈕。1440 × 900 的兩語系先重現偏移；修正後 7 項 Chromium 啟動測試通過，包含手機直／橫向。正式版建置及模組大小門檻通過；未測實體手機。
+
+## 選擇賽道：開啟即顯示已選卡片（2026-12-10）
+
+- [x] 在面板顯示前套用已選卡片的最終構圖：桌面直接加寬，觸控保留卡片寬度並顯示較完整的封面；開啟不重播擴張、捲動滑行或選中描邊。面板內手動改選保留原效果。
+- [x] `track-gallery-focus-browser.spec.js`：以已套用的 Neon Downtown 驗證 1440 × 900、390 × 844、844 × 390 的首個動畫幀，三組修正前失敗、修正後通過，另確認桌面關閉重開。正式版建置與模組大小門檻通過。
+- [ ] 完整 `make verify`、exact-HEAD 完整 CI 與實體手機驗收未執行。
+
 ## 2026-12-09 Motorsport and Tokyo integration
 
 - [x] Preserve the Tokyo shortcut map and localized legend inside the Motorsport route dialog, keep Tokyo recovery and route-relative camera behavior, and retain both chooser test sets.

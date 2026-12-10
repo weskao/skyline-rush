@@ -246,6 +246,9 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     lockSelection(false);
     const enabled = cards.filter(card => !card.disabled);
     stage(enabled.find(card => trackId(card) === getTrack()) ?? enabled[0], true);
+    // Set the poster composition while the dialog is hidden, so opening starts
+    // at the final width/crop without replaying selection or scroll motion.
+    if (pending) trackFocus.expand(pending, true);
     opener.focus({ preventScroll: true });
     navigation.open();
     previews.start();
