@@ -35,7 +35,7 @@ test('the Home camera allocates media queries once and resets before the race', 
   assert.equal(changes, 2);
 });
 
-test('explicit Drive, non-Coast, foldables, Garage and snapshots keep their scopes', () => {
+test('explicit Drive, foldables, Garage and snapshots keep their scopes', () => {
   const { update, canvas } = rig(true, query => query.includes('orientation: portrait'));
   const drive = { enabled: true, airflow: false, view: 'drive', homeHero: true };
   const portrait = update('coast', drive, true, false, false, true);
@@ -43,8 +43,7 @@ test('explicit Drive, non-Coast, foldables, Garage and snapshots keep their scop
   assert.equal(portrait.portraitShift, .211);
   assert.equal(canvas.dataset.homeHero, undefined);
   assert.equal(update('coast', { ...drive, homeHero: false }, true, false, false, false).heroPose, null);
-  assert.equal(update('canyon', drive, true, false, false, false).heroPose, null);
-  assert.equal(portrait.portraitShift, undefined);
+  assert.equal(update('canyon', { ...drive, view: 'front' }, true, false, false, false).heroPose, null);
   assert.equal(update('coast', drive, true, false, true, false).heroPose, null);
   assert.equal(update('coast', drive, true, true, false, false).homeStage, false);
   assert.equal(update('coast', { ...drive, airflow: true }, true, false, false, false).homeStage, false);
@@ -67,6 +66,31 @@ test('every Home stage in Drive fits the player clear of the panels; the Garage 
   assert.equal(update('coast', { ...drive, view: 'orbit' }, true, false, false, false).homeFit, false);
   assert.equal(update('coast', { ...drive, homeHero: false }, true, false, false, false).homeFit, false);
   assert.equal(rig(false, () => true).update('coast', drive, true, false, false, false).homeFit, false);
+});
+
+// Owner, 2026-12-10: every track opens on Coast's front three-quarter hero, in front of its own scene and landmark.
+test('every track and Coming Soon stage opens on the hero camera; only Coast paints the showroom plate', () => {
+  const { update, canvas } = rig(true, query => query.includes('pointer: fine'));
+  const drive = { enabled: true, airflow: false, view: 'drive', homeHero: true };
+  for (const id of ['coast', 'tokyo', 'alpine', 'taipei', 'spiral', 'coastal', 'cosmic', 'canyon', 'future-track']) {
+    const frame = update(id, drive, true, false, false, false);
+    assert.equal(frame.heroPose, COAST_HERO_POSES.close, id);
+    assert.equal(frame.homeFov, 42, id);
+    assert.equal(frame.showroom, id === 'coast', id);
+    assert.equal(canvas.dataset.homeHero, 'true', id);
+  }
+  const comingSoon = update('coast', drive, true, false, false, false, true);
+  assert.equal(comingSoon.heroPose, COAST_HERO_POSES.close, 'a Coming Soon stage opens on the hero too');
+  assert.equal(comingSoon.showroom, false, 'in front of its own scene, not the Coast plate');
+  assert.equal(update('tokyo', { ...drive, airflow: true }, true, false, false, false).heroPose, null, 'AIRFLOW keeps the chase');
+});
+
+test('a track whose landmark the hero cannot frame keeps the fitted chase (Harbor beacon)', () => {
+  const { update } = rig(true, query => query.includes('pointer: fine'));
+  const frame = update('harbor-circuit', { enabled: true, airflow: false, view: 'drive', homeHero: true }, true, false, false, false);
+  assert.equal(frame.heroPose, null);
+  assert.equal(frame.homeFit, true, 'the chase is still fitted clear of the panels, landmark kept');
+  assert.equal(frame.showroom, false);
 });
 
 test('shorter desktop Home keeps the roomier fallback when the close query is unavailable', () => {

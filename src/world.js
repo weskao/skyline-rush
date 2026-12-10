@@ -465,14 +465,14 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
     render(race, dt, idleTime, input = {}, presentation = {}, ghost = null, motion = null, snapshot = false) {
       const modelPending = garageModel.frame(visual.quality === 'low' ? 'low' : 'high', race.phase, garageHomePreview || !!garageCamera, garageCamera ? garageStage?.modelHost ?? null : null, race.phase === 'ready' ? upcomingStage.modelHost : null, homeModelHost, race.mode === 'free' && (!initialized || lastRace !== race));
       const preview = race.phase === 'ready', foldable = currentFoldableLayout(), recovery = recoveryView.update(race.phase, race.player.recovery);
-      const { homeStage, homeFit, heroPose, homeFov, portraitShift } = updateHomeCamera(race.trackId, visual, preview, !!(garageCamera || garageHomePreview), !!foldable, snapshot, !!upcomingStage.scene);
+      const { homeStage, homeFit, heroPose, showroom, homeFov, portraitShift } = updateHomeCamera(race.trackId, visual, preview, !!(garageCamera || garageHomePreview), !!foldable, snapshot, !!upcomingStage.scene);
       updateFoldableProjection(camera, garageCamera || photoView ? null : foldable, preview, homeStage && !framedRoad(race.trackId), portraitShift);
-      if (!heroPose && !snapshot) homeShowroom.clear();
+      if (!showroom && !snapshot) homeShowroom.clear();
       if (garageCamera && garageStage && preview) { renderPass.scene = garageStage.scene; garageStage.update(camera, garageCamera, idleTime, motionPreference.matches || visual.comfortable); lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0; configureBloom(bloom, visual.quality, .01, 1.1); if (garageWarmupPending) { garageWarmupPending = false; warmupShaders(renderer, garageStage.scene, camera, composer.readBuffer); } return drawFrame(race, dt, snapshot, null); } // r186 bloom is stronger in the Studio's bright environment.
       if (preview && upcomingStage.scene) {
         if (modelPending && !garageHomePreview) return frames.wait(snapshot);
         renderPass.scene = upcomingStage.scene;
-        upcomingStage.update(camera, idleTime, visual, motionPreference.matches || visual.comfortable);
+        upcomingStage.update(camera, idleTime, visual, motionPreference.matches || visual.comfortable, heroPose, homeFov);
         homeFraming.fitStage(homeFit, snapshot, upcomingStage.activeTrack ?? '', foldable && foldScenePane(foldable) || undefined, projectedCarBounds, upcomingStage.modelHost);
         lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0;
         configureBloom(bloom, visual.quality, UPCOMING_HOME_BLOOM, UPCOMING_BLOOM_THRESHOLD);
@@ -521,7 +521,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       if (sunny) raceVisuals.apply(visualPreset); // first, so the HDRI's exposure is not saved as Tokyo's night default
       coastLook.update(trackId, visualPreset, visual.quality);
       raceVisuals.apply(visualPreset); const blizzard = preview ? 0 : blizzardLevel(trackId, visualCar.distance, !!race.config.themes); raceVisuals.blizzard(blizzard);
-      const distance = preview ? previewDistance(trackId) : visualCar.distance;
+      const distance = preview ? previewDistance(trackId, !!heroPose) : visualCar.distance;
       updateTaipeiDusk(trackId,visualPreset,distance,endlessActive);
       const time = race.elapsed + idleTime; detailLook(trackId, distance, visualPreset === 'track' && !endlessActive && !garageHomePreview);
       const sideTraffic = worldTourScene.detailedLook.traffic;
@@ -646,7 +646,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         rivals.forEach((mesh,i) => {
           mesh.visible = i < 3; if (!mesh.visible) return; // Preserve Wave 1 showcase.
           const standIn = { x: [-7.5, -2.5, 7.5][i], distance: 0, speed: 0, altitude: 0, steering: 0 };
-          updateCar(mesh, previewRival(trackId,i,race.rivals[i] ?? standIn,idleTime,reducedMotion),distance,center,time,dt);
+          updateCar(mesh, previewRival(trackId,i,race.rivals[i] ?? standIn,idleTime,reducedMotion,!!heroPose),distance,center,time,dt);
         });
         traffic.forEach((mesh,i)=>{
           mesh.visible=i<race.traffic.length;
@@ -806,7 +806,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const bloomStrength = lighting ? upcomingRaceBloom(boostGlow) : TOUR_IDS.has(trackId) ? .085 : coastLook.bloomStrength(trackId === 'coast' ? COAST_LIGHTING.bloom : .42) + boostGlow;
       configureBloom(bloom, visual.quality, bloomStrength, lighting ? UPCOMING_BLOOM_THRESHOLD : coastLook.bloomThreshold(1.1));
       if (warmupPending) { warmupPending = false; warmupShaders(renderer, scene, camera, composer.readBuffer); }
-      const showroomFrame = homeShowroom.begin(!!heroPose, snapshot);
+      const showroomFrame = homeShowroom.begin(showroom, snapshot);
       try { if (!drawFrame(race, dt, snapshot, garageHomePreview ? null : race.trackId)) return false; }
       finally { if (showroomFrame) homeShowroom.end(); }
       if (photoCapture) {

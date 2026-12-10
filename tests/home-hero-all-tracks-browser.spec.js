@@ -1,6 +1,8 @@
+import { writeFileSync } from 'node:fs';
 import { expect, waitForHome, waitForWorldFrame } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 import { test } from './helpers/gameplay-browser.js';
+import { HERO_PREVIEWS } from '../src/track-preview.ts';
 
 // Every Home track presents the complete player car clear of the Home panels (track-showcase.md:
 // "never hide or shrink the player"). Curated landmark tracks once skipped the automatic fit, so the
@@ -26,7 +28,9 @@ for (const [name, options] of Object.entries(VIEWPORTS)) test.describe(name, () 
     await waitForWorldFrame(page);
     // A Coming Soon track draws its own stage over the last raceable track (upcoming-showcase.ts).
     await expect.poll(() => page.evaluate(() => window.gameScene.upcoming.activeTrack ?? window.gameplay.race.trackId)).toBe(track);
-    const measure = () => page.evaluate(async panels => {
+    // The hero (desktop, portrait) frames the landmark behind the car and the field following it.
+    const hero = name !== 'landscape', landmark = hero && HERO_PREVIEWS[track]?.heroDistance ? HERO_PREVIEWS[track].landmark : null;
+    const measure = () => page.evaluate(async ({ panels, hero, landmark }) => {
       const { camera, upcoming } = window.gameScene, host = upcoming.modelHost ?? undefined, player = host?.car ?? window.gameScene.player;
       const { createCarBounds } = await import('/src/car-bounds.ts');
       const { projectedCarBounds } = createCarBounds(camera.clone(), camera, window.gameScene.player, () => window.gameScene.player.getObjectByName('Airflow showcase'));
@@ -42,15 +46,33 @@ for (const [name, options] of Object.entries(VIEWPORTS)) test.describe(name, () 
         return w > 2 && h > 2 ? `${selector} covers ${Math.round(w)}x${Math.round(h)} px` : null;
       })).filter(Boolean);
       const failures = [...covered];
+      // Coast's scale: the car fills most of the camera bay right of the setup panel, and the portrait width.
+      const setup = document.querySelector('.lobby-setup')?.getBoundingClientRect();
+      const bay = innerWidth > innerHeight && setup?.width ? innerWidth - setup.right : innerWidth;
+      const scale = (car.right - car.left) / bay;
+      if (hero && scale < (innerWidth > innerHeight ? .5 : .75)) failures.push(`car fills ${scale.toFixed(2)} of the bay`);
+      const ndc = camera.position.clone();
+      const rivals = window.gameScene.rivals.filter(r => r.visible && (r.getWorldPosition(ndc).project(camera),
+        ndc.z < 1 && Math.abs(ndc.x) <= 1 && Math.abs(ndc.y) <= 1)).length;
+      if (hero && !upcoming.activeTrack && rivals < 2) failures.push(`${rivals + 1} cars in frame`);
+      let mark;
+      if (landmark) {
+        const { inspectLandmarks } = await import('/src/world-landmark-inspection.js'), meshes = [];
+        window.gameScene.scene.traverse(o => { if (o.userData.landmarkKind === landmark && o.visible) meshes.push(o); });
+        mark = inspectLandmarks(window.gameScene.scene, camera, meshes)[0];
+        if (!mark?.inFront || mark.maxX < -.5 || mark.minX > 1 || mark.minY > 1 || mark.unobstructed <= .6)
+          failures.push(`${landmark} not framed: ${JSON.stringify(mark)}`);
+      }
       if (behind) failures.push('car is behind the camera');
       if (car.left < 0 || car.top < 0 || car.right > innerWidth || car.bottom > innerHeight) failures.push('car leaves the viewport');
-      return { car, width: car.right - car.left, failures };
-    }, PANELS);
+      return { car, width: car.right - car.left, scale, rivals, mark, failures };
+    }, { panels: PANELS, hero, landmark });
     let shot;
     try {
       await expect.poll(async () => (shot = await measure()).failures, { timeout: ciTimeout(30_000) }).toEqual([]);
     } finally {
       if (shot) await info.attach(`${track}-${name}.json`, { body: JSON.stringify(shot), contentType: 'application/json' });
+      if (process.env.MOTORSPORT_VISUAL && shot) writeFileSync(info.outputPath(`${track}-${name}.json`), JSON.stringify(shot));
       if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath(`${track}-${name}.png`), scale: 'css', animations: 'disabled' });
     }
   });
