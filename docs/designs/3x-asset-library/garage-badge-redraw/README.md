@@ -1,13 +1,15 @@
 # Garage badge and rarity redraw
 
-Eleven editable 216 × 216 SVG masters for the Garage trial's **Badges and rarity**
-reference gallery (72 × 72 CSS px). This is a display-only artwork change: it
-does not grant inventory, rarity, ownership, equipment, timed events or purchases.
+The 11 `@3x.png` files are transparent raster masters for the Garage
+**Badges and rarity** reference gallery. GPT ImageGen drew each badge separately.
+The generated transparent originals were reduced, never enlarged, to 216 × 216
+pixels for a 72 × 72 CSS-pixel slot. Polytool 6.1.0 `towebp` encoded the runtime
+WebPs with cwebp 1.5.0 from temporary copies of those PNGs. The runtime paths are
+in `public/feature-assets/garage-vfx-skins/redrawn-badges/`. No SVG is used to
+make or display the new set. The older SVG files beside these masters are archived
+references only.
 
-Rasterized with a transparent background at native size in Chromium. Converted
-in a disposable folder via Polytool 6.1.0 `towebp -c -q 94` using cwebp 1.2.1.
-The runtime WebPs are in `public/feature-assets/garage-vfx-skins/redrawn-badges/`;
-the previous assets are retained as source/reference, not runtime fallbacks.
-All new images decode with an alpha safety margin of at least 20 pixels on each
-side at alpha > 16. No raster was upscaled. Copy the converted files only after
-verifying every asset; Polytool deletes successfully converted inputs.
+The tile shows a short, settings-aware motion and a single burst of six small
+sparks on first reveal. Reduced Motion, forced colors, Comfort, Effects Off
+and low quality leave the same still WebP intact. This art gallery does not
+confer any inventory, rarity, ownership, equipment or time-limited offer.

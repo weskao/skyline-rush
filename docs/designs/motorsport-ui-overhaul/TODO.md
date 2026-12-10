@@ -505,6 +505,13 @@ Source owners / review entry points: CloudSavePanel.vue / ConfirmDialog.vue / sh
 - [x] Give an explicitly selected desktop Atlas card a bounded horizontal reveal and keep the preview centered where the scrollbar allows. Use a pull-back on compact touch layouts. Keep preview separate from confirmation and the existing selection sound; no sweep or extra audio.
 - [x] Add a replayable artwork mockup to [the visual storyboard](visual-overhaul-preview.html) and reference the design rationale in [track-panorama-motion.md](track-panorama-motion.md).
 
+### 2026-12-10 — 車庫徽章與已裝備辨識
+
+- [x] 用 GPT ImageGen 重畫 11 款徽章／稀有度，保留 3× 透明 PNG 原稿，透過 Polytool 轉成 216 × 216 WebP 並沿用既有圖庫配置。
+- [x] 圖庫進入時播放一次微幅粒子動效，遵循特效、舒適模式、低畫質、減少動態與強制色彩設定。
+- [x] 將特效卡片的已裝備樣式改成有勾選符號的非互動狀態；免費試用保留按鈕外觀。
+- [ ] GitHub 完整驗收與實機測試。
+
 ### 2026-12-06 — Garage badge and rarity redraw
 
 - [x] Redraw all 11 named status and rarity icons as native 216×216 transparent WebP, preserving the original labels, display-only purpose and color roles. Include the artwork in [the storyboard](visual-overhaul-preview.html#garage-badge-redraw).

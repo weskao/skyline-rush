@@ -65,7 +65,17 @@ const isPreviewActive = (id: SkinId, category: SkinCategory) => {
 };
 const isPreviewOnly = (id: SkinId, category: SkinCategory) =>
   isPreviewActive(id, category) && view(id)?.state !== 'equipped';
-// The action button already says trial, equipped and locked: the pill only adds what the button cannot.
+function equipSkin(id: SkinId, event: MouseEvent) {
+  const action = event.currentTarget as HTMLButtonElement;
+  const preview = action === document.activeElement
+    ? action.closest('.garage-skin-card')?.querySelector<HTMLButtonElement>('.garage-skin-preview-hitarea')
+    : undefined;
+  if (!equipGarageSkin(id)) return;
+  cue('equip-confirmed');
+  // An equipped status replaces the action. Keep keyboard focus on the same card.
+  if (preview) void nextTick(() => preview.focus({ preventScroll: true }));
+}
+// The action row names the current equipment state; the pill only adds trial/ownership detail.
 const statusText = (id: SkinId, locale: string) => {
   const entry = view(id), zh = locale === 'zh-TW';
   if (entry?.state === 'equipped' && !entry.owned) return zh ? '試用中' : 'Trial active';
@@ -129,16 +139,21 @@ const statusText = (id: SkinId, locale: string) => {
           <button class="garage-skin-preview-hitarea" type="button"
             :aria-label="`${locale === 'zh-TW' ? '預覽' : 'Preview'} ${skinLabel(skin.id, locale)}`"
             :aria-pressed="isPreviewActive(skin.id, skin.category)"
+            :aria-describedby="view(skin.id)?.state === 'equipped' ? 'garage-skin-equipped-' + skin.id : undefined"
             @click="previewSkin(skin.id, skin.category)">
             <GarageSkinCardFace :skin-id="skin.id" :locale="locale" />
             <small class="garage-skin-status">{{ statusText(skin.id, locale) }}</small>
             <small class="garage-skin-preview-label" :aria-hidden="!isPreviewOnly(skin.id, skin.category)">{{ locale === 'zh-TW' ? '預覽中' : 'Previewing' }}</small>
           </button>
           <div class="garage-vfx-actions">
-            <button class="garage-skin-action" type="button" :disabled="!view(skin.id)?.canEquip"
-              @click.stop="equipGarageSkin(skin.id) && cue('equip-confirmed')">
-              <CollectibleIcon v-if="view(skin.id)?.state !== 'equipped'" :name="view(skin.id)?.canEquip ? 'tools' : 'locked'" />
-              {{ view(skin.id)?.state === 'equipped' ? (locale === 'zh-TW' ? '已裝備' : 'Equipped') : view(skin.id)?.owned ? (locale === 'zh-TW' ? '裝備' : 'Equip') : GARAGE_RELEASE_MODE === 'trial' ? (locale === 'zh-TW' ? '免費試用' : 'Try free') : (locale === 'zh-TW' ? '未解鎖' : 'Locked') }}
+            <span v-if="view(skin.id)?.state === 'equipped'" :id="'garage-skin-equipped-' + skin.id" class="garage-skin-equipped">
+              <span class="garage-skin-equipped-mark" aria-hidden="true">✓</span>
+              <span>{{ locale === 'zh-TW' ? '已裝備' : 'Equipped' }}</span>
+            </span>
+            <button v-else class="garage-skin-action" type="button" :disabled="!view(skin.id)?.canEquip"
+              @click.stop="equipSkin(skin.id, $event)">
+              <CollectibleIcon :name="view(skin.id)?.canEquip ? 'tools' : 'locked'" />
+              {{ view(skin.id)?.owned ? (locale === 'zh-TW' ? '裝備' : 'Equip') : GARAGE_RELEASE_MODE === 'trial' ? (locale === 'zh-TW' ? '免費試用' : 'Try free') : (locale === 'zh-TW' ? '未解鎖' : 'Locked') }}
             </button>
           </div>
         </li>
@@ -267,9 +282,21 @@ const statusText = (id: SkinId, locale: string) => {
 }
 .garage-vfx-actions .garage-skin-action:focus-visible { outline: 3px solid #74ebff; outline-offset: 2px; }
 .garage-skin-card[data-state="equipped"] .garage-skin-status { color: #70f3d6; border-color: #37bca286; }
-/* Equipped and locked are both disabled buttons: a teal tick and a grey padlock tell them apart at a glance. */
-.garage-skin-card[data-state="equipped"] .garage-skin-action:disabled { background: #0f2b2c; border-color: #37bca2; color: #70f3d6; }
-.garage-skin-card[data-state="equipped"] .garage-skin-action::before { content: '✓ '; }
+/* Same reserved row height as the action, without its button plate or interactive affordance. */
+.garage-skin-equipped {
+  box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: 100%;
+  min-height: 44px; padding: 0 6px; color: #abfae7; font-size: 12px; font-weight: 800;
+  line-height: 1.25; text-align: start; overflow-wrap: anywhere;
+}
+.garage-skin-equipped-mark {
+  box-sizing: border-box; display: grid; place-items: center; flex: 0 0 20px;
+  height: 20px; border: 1px solid #76e8ce; border-radius: 50%;
+  background: #103330; color: #a4fbe6; font-size: 14px; line-height: 1;
+}
+@media (forced-colors: active) {
+  .garage-skin-equipped, .garage-skin-equipped-mark { color: CanvasText; }
+  .garage-skin-equipped-mark { background: Canvas; border-color: CanvasText; }
+}
 .garage-skin-action svg { width: 13px; height: 13px; margin-right: 3px; vertical-align: -2px; }
 /* Locked art sits back until the player previews it. */
 .garage-skin-card[data-state="locked"][data-preview-active="false"] :deep(.garage-vfx-art) { filter: saturate(.3) brightness(.72); }
