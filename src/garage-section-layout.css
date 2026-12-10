@@ -88,16 +88,17 @@
 }
 @media (hover: hover) and (pointer: fine) {
   #garage-screen .garage-collection .paint-options button:hover {
-    transform: translateY(-3px); border-color: #85e9ff;
-    box-shadow: 0 8px 19px #0009, 0 0 16px #4dd5ff48;
+    border-color: #85e9ff;
+    box-shadow: inset 0 0 0 1px #85e9ff70, inset 0 1px 12px #4dd5ff30;
   }
   #garage-screen .garage-collection :is(.controls-reset:not(:disabled), .garage-restore):hover {
-    filter: brightness(1.16); transform: translateY(-1px);
+    filter: brightness(1.16);
   }
 }
+/* Press insets the same face; the hit box never shrinks under the finger. */
 @media (hover: none) {
   #garage-screen .garage-collection :is(.paint-options button, .controls-reset):active {
-    transform: scale(.985);
+    box-shadow: inset 0 2px 6px #030c16b8, inset 0 -1px 0 #cceaf55c; filter: brightness(.94);
   }
 }
 @media (max-height: 420px) and (orientation: landscape) {
