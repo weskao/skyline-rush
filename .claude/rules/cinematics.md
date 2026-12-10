@@ -25,7 +25,8 @@ paths:
   Skip, graphics-context loss and page changes must restore the controls and stop the cue stream.
 - For the pre-race film, the frame that warms the grid still holds the countdown even
   if the draw clears readiness. Start the digit and its matching sound after the film
-  hands off; restarting cannot bypass the same frame gate.
+  hands off; restarting cannot bypass the same frame gate. Hide driving HUD and touch
+  chrome during the film only; restore both when the real countdown takes over.
 - Use TDD for timeline boundaries, clocks, cancellation, cleanup and shot-to-normal-camera
   handoff. Capture actual WebGL frames or recordings at desktop, phone portrait and landscape,
   tablet and emulated folds in `artifacts/cinematics/`. Treat framerate, visual match,

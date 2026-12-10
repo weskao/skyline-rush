@@ -104,7 +104,8 @@ body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #skip-finish
   .race-prelude-touch { display: inline; }
   .race-prelude-pointer { display: none; }
 }
-body[data-race-prelude] :is(#countdown, #race-status) { visibility: hidden; }
+/* Give the film the view, then restore the unchanged driving HUD on the first digit. */
+body[data-race-prelude] :is(#countdown, #race-info, #touch-controls, .topbar, .telemetry, .scene-shade) { visibility: hidden; }
 body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) .race-prelude-hint {
   inset-block-end: calc(var(--fold-scene-bottom) + max(18px, var(--fold-gap-bottom)));
   inset-inline-end: calc(var(--fold-scene-right) + max(16px, var(--fold-gap-right)));

@@ -5,7 +5,31 @@ import { ciTimeout } from './helpers/ci.js';
 const film = page => page.getByRole('button', { name: 'Skip pre-race cinematic' });
 const clock = page => page.locator('#countdown');
 const start = page => page.locator('#start-button').click();
-const number = page => page.locator('#countdown-number');
+const hud = ['.topbar', '#live-speedometer', '#fuel-meter', '#race-info'];
+async function expectFilmHudHidden(page, touch = false) {
+  for (const selector of [...hud, ...(touch ? ['#touch-controls'] : [])]) await expect(page.locator(selector)).toBeHidden();
+}
+
+async function watchFirstDigit(page, touch = false) {
+  await clock(page).waitFor({ state: 'attached' });
+  await page.evaluate(selectors => {
+    const countdown = document.querySelector('#countdown');
+    const number = document.querySelector('#countdown-number');
+    window.firstPreludeDigit = null;
+    const visible = node => node && !node.hidden && getComputedStyle(node).visibility === 'visible' && !!node.getClientRects().length;
+    const observer = new MutationObserver(() => {
+      if (document.body.hasAttribute('data-race-prelude') || !visible(countdown) || !/^[123]$/.test(number.textContent)) return;
+      window.firstPreludeDigit = { digit: number.textContent, hud: selectors.map(selector => !!visible(document.querySelector(selector))) };
+      observer.disconnect();
+    });
+    observer.observe(document.body, { attributes: true, attributeFilter: ['data-race-prelude'] });
+    observer.observe(countdown, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'data-step'] });
+  }, [...hud, ...(touch ? ['#touch-controls'] : [])]);
+}
+async function expectRestoredCountdown(page, touch = false) {
+  await expect.poll(() => page.evaluate(() => window.firstPreludeDigit), { timeout: ciTimeout(18_000) })
+    .toEqual({ digit: '3', hud: Array(hud.length + Number(touch)).fill(true) });
+}
 
 test('the pre-race film owns focus before the ordinary 3–2–1 countdown', async ({ gameplayPage: page }) => {
   test.setTimeout(ciTimeout(100_000));
@@ -21,39 +45,43 @@ test('the pre-race film owns focus before the ordinary 3–2–1 countdown', asy
       subtree: true, childList: true, attributes: true, attributeFilter: ['data-race-prelude', 'hidden', 'data-step'],
     });
   });
+  await watchFirstDigit(page);
   await start(page);
   await expect(film(page)).toBeVisible({ timeout: ciTimeout(25_000) });
   await expect(film(page)).toBeFocused();
+  await expectFilmHudHidden(page);
   await expect(clock(page)).toBeHidden();
   expect(await page.evaluate(() => window.gameplay.race.countdown)).toBe(3);
   await expect(film(page)).toBeHidden({ timeout: ciTimeout(16_000) });
+  await expectRestoredCountdown(page);
   await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(12_000) });
   expect(await page.evaluate(() => window.preludeCountdownSamples)).toEqual(['3', '2', '1']);
 });
 
 test('Escape skips the film, not the countdown', async ({ gameplayPage: page }) => {
   test.setTimeout(ciTimeout(85_000));
+  await watchFirstDigit(page);
   await start(page);
   await expect(film(page)).toBeVisible({ timeout: ciTimeout(25_000) });
   await expect(clock(page)).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(film(page)).toBeHidden();
-  await expect(clock(page)).toBeVisible();
-  await expect(number(page)).toHaveText('3');
+  await expectRestoredCountdown(page);
 });
 
 test.describe('touch landscape', () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true });
   test('a tap away from the hint skips and starts at three', async ({ gameplayPage: page }) => {
     test.setTimeout(ciTimeout(85_000));
+    await watchFirstDigit(page, true);
     await start(page);
     await expect(film(page)).toBeVisible({ timeout: ciTimeout(25_000) });
     await expect(film(page).getByText('Tap anywhere')).toBeVisible();
+    await expectFilmHudHidden(page, true);
     await expect(clock(page)).toBeHidden();
     await page.touchscreen.tap(10, 10);
     await expect(film(page)).toBeHidden();
-    await expect(clock(page)).toBeVisible();
-    await expect(number(page)).toHaveText('3');
+    await expectRestoredCountdown(page, true);
   });
 });
 
@@ -65,10 +93,11 @@ test('Always skip persists after reload and leaves the normal countdown', async 
   await pref.check();
   await page.reload();
   expect(await page.evaluate(() => localStorage.getItem('skyline-rush-skip-race-prelude-v1'))).toBe('1');
+  await watchFirstDigit(page);
   await start(page);
   await expect(clock(page)).toBeVisible({ timeout: ciTimeout(25_000) });
   await expect(film(page)).toBeHidden();
-  await expect(number(page)).toHaveText('3');
+  await expectRestoredCountdown(page);
 });
 
 
@@ -85,12 +114,13 @@ test.describe('countdown sound on a freshly drawn grid', () => {
 
   test('Space skips before the first audible tick and leaves exactly three ticks', async ({ gameplayPage: page }) => {
     test.setTimeout(ciTimeout(85_000));
+    await watchFirstDigit(page);
     await start(page);
     await expect(film(page)).toBeVisible({ timeout: ciTimeout(25_000) });
     expect(await page.evaluate(() => window.preludeTicks)).toEqual([]);
     await page.keyboard.press('Space');
     await expect(film(page)).toBeHidden();
-    await expect(number(page)).toHaveText('3');
+    await expectRestoredCountdown(page);
     await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(12_000) });
     expect(await page.evaluate(() => window.preludeTicks)).toEqual([3, 2, 1].map(count => ({ count, film: false })));
   });
