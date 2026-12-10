@@ -2,6 +2,7 @@ import { skipsCountdown } from './frame-pacing.ts';
 
 export interface CinematicRaceClock {
   readonly phase: string;
+  readonly trackId?: string;
   readonly countdown?: number;
   readonly mode?: string;
   readonly standingStart?: boolean;

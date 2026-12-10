@@ -374,5 +374,10 @@ retain the normal result behavior. The new camera never writes a result or
 changes the time/rank. The opening caps a single delayed graphics frame's
 contribution to its clock so a slow shader compile does not erase a venue;
 normal frame cadence still runs the 18-second sequence. Shot matching and
-interactive Garage/selection/return transitions still require visual
-acceptance and further implementation.
+interactive transitions need final reference matching. The live renderer
+adds short, interruptible camera moves on entering Garage, replacing the
+displayed vehicle, committing a new track, or returning Home. Mode and
+track exits use a contextual lateral movement on wide screens and a short
+vertical movement on compact or hinged screens instead of a generic fade.
+Focus restoration, downloads, and the car/track selection owners remain
+with the existing UI.

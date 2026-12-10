@@ -4,6 +4,7 @@ import { OPENING, POST_RACE, PRE_RACE } from './cinematic-shots.ts';
 import { createIgnitionPractical } from './cinematic-lighting.ts';
 import { openingLocation } from './cinematic-locations.ts';
 import { createOpeningClock } from './cinematic-opening-clock.ts';
+import { createNavigationMotion, drawNavigationMove } from './cinematic-navigation.ts';
 import { preRaceCinematicTime, type CinematicRaceClock } from './cinematic-race-clock.ts';
 
 export interface OpeningDrawFrame { now: number; actor?: Object3D; venue: string }
@@ -31,8 +32,9 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
   const opening = createCinematicDirector(), grid = createCinematicDirector(), finish = createCinematicDirector();
   const practicals = new WeakMap<Object3D, ReturnType<typeof createIgnitionPractical>>();
   const facing = new Vector3(), position = new Vector3(), rotation = new Quaternion();
-  const clock = createOpeningClock();
+  const clock = createOpeningClock(), navigation = createNavigationMotion();
   initialized.set(canvas, { director: opening, clock });
+  let lastPhase: string | null = null;
   function render<T>(director: Controller, time: number, submit: () => T, actor = player): T {
     actor.getWorldPosition(position);
     actor.getWorldQuaternion(rotation);
@@ -54,6 +56,17 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
       opening.stop('cancel');
     }
     practicals.get(player)?.clear();
+    const menuReady = race.phase === 'ready', phaseChanged = race.phase !== lastPhase;
+    lastPhase = race.phase;
+    const garage = menuReady && Boolean(canvas.closest?.('#garage-screen'));
+    const menu = menuReady || phaseChanged ? navigation.sample({
+      phase: race.phase, garage, trackId: race.trackId,
+      vehicle: garage ? canvas.dataset?.garageModelInstances : undefined,
+    }, performance.now(), menuReady && allowRaceMotion()) : null;
+    if (canvas.dataset && canvas.dataset.cinematicNavigation !== menu?.name) {
+      if (menu) canvas.dataset.cinematicNavigation = menu.name;
+      else delete canvas.dataset.cinematicNavigation;
+    }
     if (race.phase === 'finished' && typeof finishMs === 'number') {
       if (!finish.active) finish.start(POST_RACE, 0, () => {});
       return render(finish, finishMs, submit);
@@ -62,7 +75,7 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
     const time = preRaceCinematicTime(race, race.phase === 'countdown' && allowRaceMotion());
     if (time === null) {
       if (grid.active) grid.stop('cancel');
-      return submit();
+      return menu ? drawNavigationMove(camera, menu, submit) : submit();
     }
     if (!grid.active) grid.start(PRE_RACE, 0, () => {});
     return render(grid, time, submit);
