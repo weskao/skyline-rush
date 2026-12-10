@@ -8,6 +8,7 @@ import { COASTAL_CAPE_LIFT } from './coastal-cape-terrace.ts';
 export function placeWorldTourLandmarks(group,id,pose,origin,finiteDetails){
   for(const hero of group.children){
     const entry=hero.userData.entry;
+    if(id==='taipei')hero.userData.gateUplight?.(finiteDetails);
     const rise=id==='coastal'&&entry.kind==='lighthouse'&&finiteDetails?COASTAL_CAPE_LIFT:0;
     pose(hero,id,entry.at,entry.side*(entry.offset||80),rise,origin);
     if(id==='coastal'&&entry.kind==='arch'&&finiteDetails)hero.position.y=COASTAL_SEA_LEVEL-trackPoint(id,origin,true).y;
