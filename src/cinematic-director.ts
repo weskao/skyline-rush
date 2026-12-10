@@ -38,7 +38,7 @@ export function createCinematicDirector() {
     outQ.setFromRotationMatrix(matrix.lookAt(outEye, target, worldUp));
   }
 
-  function apply(now: number, camera: PerspectiveCamera, origin: Vector3, forward: Vector3, pane?: CinematicPane): boolean {
+  function apply(now: number, camera: PerspectiveCamera, origin: Vector3, forward: Vector3, pane?: CinematicPane, laneX = 0): boolean {
     if (!active) return false;
     if (!Number.isFinite(now)) return false;
     frame = sampleCinematic(active.shots, now - active.started);
@@ -48,6 +48,7 @@ export function createCinematicDirector() {
     along.normalize();
     right.crossVectors(along, worldUp);
     const { shot, progress } = frame;
+    if (shot.outsideGridLane && laneX > 0) right.negate();
     const usable = camera.aspect * (pane && shot.compactClearance ? Math.min(pane.width, pane.height) : 1);
     const compact = Math.max(0, .95 / usable - 1);
     const pullback = Math.min(2.4, 1 + .68 * compact) * (1 + (shot.compactClearance ?? 0) * Math.min(1.5, compact));
@@ -75,12 +76,12 @@ export function createCinematicDirector() {
     apply,
     stop,
     /** Temporarily apply the shot, restoring the normal camera even if the renderer throws. */
-    draw<T>(now: number, camera: PerspectiveCamera, origin: Vector3, forward: Vector3, submit: () => T, pane?: CinematicPane): T {
+    draw<T>(now: number, camera: PerspectiveCamera, origin: Vector3, forward: Vector3, submit: () => T, pane?: CinematicPane, laneX = 0): T {
       if (!active) return submit();
       baseEye.copy(camera.position);
       baseQ.copy(camera.quaternion);
       baseFov = camera.fov;
-      if (!apply(now, camera, origin, forward, pane)) return submit();
+      if (!apply(now, camera, origin, forward, pane, laneX)) return submit();
       const fitPane = frame?.shot.compactClearance ? pane : undefined;
       const liveView = fitPane && camera.view ? { ...camera.view } : null;
       const shifted = !fitPane && camera.aspect < .8 && camera.view?.enabled;

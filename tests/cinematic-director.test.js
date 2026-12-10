@@ -196,3 +196,18 @@ test('the grid car clears active fold panes and restores the live projection', (
     }
   }
 });
+
+test('the starting-grid truck stays on the outside of either official grid lane', () => {
+  const origin = new Vector3(), forward = new Vector3(0, 0, -1);
+  for (const lane of [-2.5, 2.5]) {
+    const camera = new PerspectiveCamera(50, 1.6), d = createCinematicDirector();
+    d.start(PRE_RACE, 0, () => {});
+    for (const t of [1060, 1450, 1840]) d.draw(t, camera, origin, forward, () => {
+      assert.equal(Math.sign(camera.position.x), Math.sign(lane), 'keep the same-row rival behind the player');
+      assert.ok(camera.position.y < 2, 'retain the low camera');
+    }, undefined, lane);
+    for (const t of [650, 2200]) d.draw(t, camera, origin, forward, () => {
+      assert.ok(camera.position.x < 0, 'do not mirror the adjacent aerial and chase shots');
+    }, undefined, lane);
+  }
+});

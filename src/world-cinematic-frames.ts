@@ -39,11 +39,11 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
   const clock = createOpeningClock(), navigation = createNavigationMotion();
   initialized.set(canvas, { director: opening, clock });
   let lastPhase: string | null = null;
-  function render<T>(director: Controller, time: number, submit: () => T, actor = player, pane?: CinematicPane): T {
+  function render<T>(director: Controller, time: number, submit: () => T, actor = player, pane?: CinematicPane, laneX = 0): T {
     actor.getWorldPosition(position);
     actor.getWorldQuaternion(rotation);
     facing.set(0, 0, -1).applyQuaternion(rotation);
-    return director.draw(time, camera, position, facing, submit, pane);
+    return director.draw(time, camera, position, facing, submit, pane, laneX);
   }
   function draw<T>(race: CinematicRaceClock, submit: () => T, frame?: OpeningDrawFrame, finishMs?: number | null, preRaceMs?: number | null): T {
     if (opening.active) {
@@ -94,7 +94,9 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
       x: rect.left / window.innerWidth, y: rect.top / window.innerHeight,
       width: rect.width / window.innerWidth, height: rect.height / window.innerHeight,
     } : undefined;
-    return render(grid, time, submit, player, pane);
+    // The authored move starts on the left. Use the outside of the actual grid lane.
+    const laneX = race.grid?.find(slot => slot.id === 'YOU')?.x ?? 0;
+    return render(grid, time, submit, player, pane, laneX);
   }
   return Object.assign(draw, {
     needsFrame(race: CinematicRaceClock, finishMs?: number | null) {
