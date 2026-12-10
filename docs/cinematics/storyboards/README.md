@@ -325,6 +325,8 @@ after the film completes or is skipped.
 - **Trajectory and lens:** Short follow from a safe lateral point. Vertical FOV: 46.
 - **Timing:** 0.00 s cue, 1.35 s duration. Ease-out.
 - **Lighting and grade:** Respect time of day; restrained highlight. Optional purely presentational slowdown.
+- **Live grade:** The finish film suppresses bloom around painted stripes
+  and strong reflections without changing track exposure or gameplay lighting.
 - **Audio:** One existing finish cue.
 - **Entry and exit:** Cut only after result exists.
 - **Integration owner:** race presentation, results and existing race audio.

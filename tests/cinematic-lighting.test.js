@@ -76,3 +76,16 @@ test('the ignition follows the drawn lamp when the authored model replaces its f
   assert.deepEqual(light.draw('01-awakening', 1, () => [lamp.material.emissiveIntensity, fallback.material.emissiveIntensity]), [2.4, .4]);
   assert.equal(lamp.material.emissiveIntensity, 1);
 });
+
+test('the finish film protects white road markings from bloom without carrying that grade into play', async () => {
+  const { configureBloom } = await import('../src/upcoming-lighting.ts');
+  const bloom = { enabled: true, strength: 0, threshold: 0 };
+  configureBloom(bloom, 'medium', .42, 1.1, true);
+  assert.equal(bloom.enabled, true);
+  assert.ok(bloom.strength < .13);
+  assert.ok(bloom.threshold > 1.5);
+  configureBloom(bloom, 'medium', .42, 1.1);
+  assert.deepEqual(bloom, { enabled: true, strength: .42, threshold: 1.1 });
+  configureBloom(bloom, 'low', .42, 1.1, true);
+  assert.equal(bloom.enabled, false);
+});

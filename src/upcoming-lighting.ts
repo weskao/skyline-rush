@@ -31,8 +31,9 @@ export const UPCOMING_HOME_BLOOM = .07;
 export const upcomingRaceBloom = (boostGlow: number) => .09 + Math.min(.09, boostGlow * .4);
 
 export function configureBloom(pass: { enabled: boolean; strength: number; threshold: number },
-  quality: string, strength: number, threshold: number): void {
+  quality: string, strength: number, threshold: number, finishFilm = false): void {
   pass.enabled = quality !== 'low';
-  pass.strength = strength;
-  pass.threshold = threshold;
+  // Guard the car silhouette and painted finish stripes without lowering scene exposure.
+  pass.strength = finishFilm ? strength * .28 : strength;
+  pass.threshold = finishFilm ? threshold + .45 : threshold;
 }
