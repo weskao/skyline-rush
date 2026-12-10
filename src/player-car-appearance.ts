@@ -2,6 +2,7 @@ import type { Mesh, Object3D } from 'three';
 import type { ModelQuality } from './model-manifest.ts';
 import { createCrimsonGtSideDetails } from './crimson-gt-side-details.ts';
 import { createRoadsterSideDetails } from './roadster-side-details.ts';
+import { refineAuthoredRoadsterRear } from './roadster-rear-profile.js';
 import { refineAuthoredRoadsterNose } from './roadster-front-profile.js';
 import { createRoadsterRoofFrame } from './roadster-roof-frame.ts';
 
@@ -18,6 +19,7 @@ export function addPlayerCarTrim(instance: Object3D, id: string): void {
     return;
   }
   refineAuthoredRoadsterNose(instance);
+  refineAuthoredRoadsterRear(instance);
   const glazing = instance.getObjectByName('glass_canopy') as Mesh | undefined;
   body.parent.add(createRoadsterSideDetails(body, false, glazing?.isMesh ? glazing : undefined));
   if (Array.isArray(body.material)) return;

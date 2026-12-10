@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { REAR_PORTS } from './aero-vfx.js';
+import { roadsterRearScoop } from './roadster-rear-profile.js';
 import { roadsterFront } from './roadster-front-profile.js';
 import lowerOutletProfile from '../assets-src/roadster2/lower-outlet-photo-profile.json' with { type: 'json' };
 
@@ -73,10 +74,7 @@ const fenderInsert = [-1,1].map(side=>sideGeometry([
 // then a black port bar over open diffuser tunnels framed by carbon.
 const rearXs = [-1.04,-.92,-.70,-.36,0,.36,.70,.92,1.04];
 const upperTailSlot = curvedSheet(rearXs, 1.04, () => 1.05, () => .875, edge => 2.44 - .04*edge*edge);
-const rearShelf = slab([[-1.0,2.38],[1.0,2.38],[.98,2.47],[.6,2.50],[-.6,2.50],[-.98,2.47]], .88, .045);
-const whiteScoop = curvedSheet(rearXs.slice(1,-1), .92, () => .835, edge => .715 + .085*edge**3,
-  edge => 2.445 - .04*edge*edge, false, edge => 2.475 - .05*edge*edge);
-
+const rearShelf = slab([[-1.0,2.38],[1.0,2.38],[.98,2.47],[.6,2.50],[-.6,2.50],[-.98,2.47]], .88, .022);
 // Photos 01/04: one round-crowned tunnel mouth under each port, webs left for the vanes.
 const TUNNEL_SPRING = .44, TUNNEL_CROWN = .108;
 function tunnelMouth(cx) {
@@ -104,7 +102,7 @@ function perforatedRear(width, low, high, radius, frontZ, curvature, tunnels) {
   if (tunnels) outline.holes.push(...REAR_PORTS.map(port => tunnelMouth(port.position[0])));
   // Keep the large lower cover contours lightweight; the separate bronze hardware still
   // retains its original round meshes and the smaller box keeps the 8k fallback budget.
-  const geometry = new THREE.ShapeGeometry(outline,tunnels ? 11 : 16);
+  const geometry = new THREE.ShapeGeometry(outline,tunnels ? 10 : 16);
   const points = geometry.getAttribute('position');
   for (let i=0; i<points.count; i++) {
     const edge = points.getX(i)/width;
@@ -140,7 +138,7 @@ const lowerOutlets = (() => {
 })();
 // Five shared swept fences frame four tunnels, one under each port.
 const rearVaneGeometry = (() => {
-  const profile = [[.29,2.00],[.29,2.38],[.30,2.44],[.33,2.47],[.56,2.47]];
+  const profile = [[.29,2.00],[.29,2.32],[.32,2.39],[.36,2.425],[.55,2.455]];
   const vertices = [], indices = [];
   for (const x of [-.0175,.0175]) for (const [y,z] of profile) vertices.push(x,y,z);
   for (let i = 1; i < profile.length-1; i++) {
@@ -163,7 +161,7 @@ const cornerMarker = new THREE.BoxGeometry(.02,.025,.08);
 // deeper diffuser. Keep its leading edge behind the animated rear wheel.
 const rearQuarterCuts = [-1,1].map(side => sideGeometry([
   side*1.174,.605,1.84, side*1.09,.78,2.35,
-  side*1.09,.34,2.35, side*1.174,.30,1.84,
+  side*1.09,.39,2.35, side*1.174,.30,1.84,
 ], -side));
 
 const add = (group, geometry, material, name) => {
@@ -221,7 +219,7 @@ export function addReferenceRear(group, materials, trace) {
   shapeRoadsterTailLight(group);
   add(group, upperTailSlot, dark, 'Roadster black rear light recess');
   add(group, rearShelf, materials.paint, 'Roadster rear shelf');
-  add(group, whiteScoop, materials.paint, 'Roadster curved rear fascia');
+  add(group, roadsterRearScoop, materials.paint, 'Roadster curved rear fascia');
   add(group, lowerValance, carbon, 'Roadster curved rear valance');
   add(group, portBank, bankDark, 'Roadster machined four-port surround');
   trace(group, [
