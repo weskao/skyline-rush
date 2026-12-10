@@ -516,6 +516,7 @@ Source owners / review entry points: CloudSavePanel.vue / ConfirmDialog.vue / sh
 ### 2026-12-06 — Garage badge and rarity redraw
 
 - [x] Redraw all 11 named status and rarity icons as native 216×216 transparent WebP, preserving the original labels, display-only purpose and color roles. Include the artwork in [the storyboard](visual-overhaul-preview.html#garage-badge-redraw).
+- [x] 依左圖重繪 11 款原造型，保留右圖的圓滑亮面質感；透明 3× WebP 已套用至車庫與設計預覽，維持無逐格底板。
 - [x] Apply an individual, one-shot in-view motion tune to each icon, retaining image fallback and suppressing motion in reduced-motion, Comfort, low/off graphics and forced colors.
 
 ### 2026-12-06 — Atlas selection and navigation follow-up
