@@ -216,3 +216,22 @@ test('motion preference changes and invalid computed transforms never rewind the
   await startup.ready(() => {});
   assert.equal(nodes['startup-fill'].style.transform, 'scaleX(1)');
 });
+
+test('the first frame is queued after the opening music refill and retains its RAF id', async t => {
+  const { startup } = await openPage(memoryStorage());
+  const calls = [];
+  const frame = () => {};
+  t.mock.method(startup.sound, 'primeStartupMusic', () => calls.push('prime'));
+  const previous = globalThis.requestAnimationFrame;
+  t.after(() => {
+    if (previous) globalThis.requestAnimationFrame = previous;
+    else delete globalThis.requestAnimationFrame;
+  });
+  globalThis.requestAnimationFrame = callback => {
+    assert.equal(callback, frame);
+    calls.push('frame');
+    return 42;
+  };
+  assert.equal(startup.queueFirstFrame(frame), 42);
+  assert.deepEqual(calls, ['prime', 'frame']);
+});
