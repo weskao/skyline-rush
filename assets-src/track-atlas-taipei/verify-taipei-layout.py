@@ -11,7 +11,7 @@ scene = bpy.context.scene
 road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 611 and len({obj.data for obj in parts}) == 142
+assert len(parts) == 624 and len({obj.data for obj in parts}) == 155
 rows = road.data.attributes["RaceStationM"].data
 for label, station, scale, side in [("office", 1600, 1.7, -128), ("gate", 2070, 1.12, 71), ("temple", 5150, 1.25, -75)]:
     members = [obj for obj in parts if obj.get("source_file") == f"taipei-runtime-{label}.blend"]
@@ -114,5 +114,18 @@ for obj in hatch:
     expected=basis @ Matrix([model[i::4] for i in range(4)]) @ inverse
     assert max(abs(a-b) for row,ref in zip(obj.matrix_world,expected) for a,b in zip(row,ref)) < .001
     assert obj["lateral_m"]==-10.5
+plants = [obj for obj in parts if obj.get("source_file") == "taipei-runtime-office-planting.blend"]
+plan = {part["from"]: part for part in run_path(str(here / "build-runtime-market-barriers.py"))["source"](True)}
+assert len(plants) == len(plan) == 13
+for obj in plants:
+    record = plan[obj["race_station_m"]]
+    assert "AtlasColor" in obj.data.color_attributes
+    for j,v in enumerate(obj.data.vertices):
+        x,y,z=record["p"][3*j:3*j+3]
+        point=obj.matrix_world @ v.co
+        assert max(abs(a-b) for a,b in zip(point,(x,-z,y))) < .001
+        point.z=0
+        assert tree.find(point)[2]>15.7
+    assert all(tuple(f.vertices)==tuple(record["i"][3*i:3*i+3]) for i,f in enumerate(obj.data.polygons))
 assert not bpy.data.libraries
-print("611 Taipei scenery placements, 142 editable meshes, tower flag motion and three landmark anchors verified")
+print("624 Taipei placements, 155 meshes, hedge geometry, tower flag motion and three landmarks verified")

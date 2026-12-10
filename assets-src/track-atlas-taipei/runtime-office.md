@@ -22,6 +22,17 @@ reduced-motion look. The game appends the cloth to the same opaque brick,
 dark and trim batches and updates one uniform. Standard building vertices
 are unchanged. Low quality, reduced motion and Endless keep the still pose.
 
+## Sidewalk planting
+
+`taipei-runtime-office-planting.blend` contains 13 editable sandstone planters
+and low hedges along the left approach from 1.169 to 1.651 km. Each section
+retains the race model's vertex colors, metres and world position. The game
+draws the sections in one opaque batch, outside the pooled scenery chunks.
+
+```sh
+blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-market-barriers.py -- --office-planting
+```
+
 ## City gate and temple
 
 `taipei-runtime-gate.blend` and `taipei-runtime-temple.blend` use the same
