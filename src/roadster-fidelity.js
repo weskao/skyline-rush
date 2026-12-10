@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRearLight } from './rear-light.ts';
+import { canopySurface } from './roadster-canopy-profile.js';
 import { addReferenceFront, addReferenceRear } from './roadster-reference-fascias.js';
 import { addRoadsterRearNozzles } from './roadster-rear-nozzles.js';
 import wheelProfile from '../assets-src/cars/roadster2/wheel-photo-profile.json' with { type: 'json' };
@@ -75,20 +76,17 @@ export function roadsterBody() {
 // [z, base half-width, base y, roof half-width, roof y]: one low glasshouse (photo 14) whose
 // windscreen starts at the hood cowl between the fender towers, then a long fastback.
 const CANOPY_STATIONS = [
-  [-1.32, .68, .745, .62, .75],
-  [-.55, 1.00, 1.035, .62, 1.29],
-  [.15, 1.00, 1.04, .66, 1.335],
-  [.75, .99, 1.045, .66, 1.31],
-  [1.30, .98, 1.075, .68, 1.22],
-  [1.84, .83, 1.07, .72, 1.10],
-  [2.02, .70, .995, .62, 1.015],
+  [-1.32, .68, .745, .60, .75, 0],
+  [-.55, 1.00, 1.035, .63, 1.24, .012],
+  [-.25, 1.00, 1.04, .64, 1.299, .016],
+  [.15, 1.00, 1.04, .66, 1.321, .019],
+  [.75, .99, 1.050, .66, 1.290, .017],
+  [1.30, .98, 1.075, .68, 1.203, .013],
+  [2.02, .70, .995, .62, 1.015, 0],
 ];
 
 export function roadsterCanopy() {
-  const rings = CANOPY_STATIONS.map(([z, base, baseY, roof, roofY]) => [
-    -base, baseY, z, -roof, roofY, z, roof, roofY, z, base, baseY, z,
-  ]);
-  return loft(rings, false);
+  return canopySurface(CANOPY_STATIONS, 5);
 }
 
 const graphite = new THREE.MeshStandardMaterial({ color: '#0a1116', metalness: .35, roughness: .3 });
@@ -257,12 +255,7 @@ export function addRoadsterWheelDetail(wheel, side) {
 
 export function addRoadsterTrim(group, m) {
   addReferenceFront(group,m,line);
-  for (const side of [-1,1]) {
-    group.add(rocker(side));
-    // Dark A-pillar and roof edge, traced along the canopy's own roof line.
-    line(group, CANOPY_STATIONS.map(([z,,, roof, roofY]) => [side*roof, roofY+.004, z]),
-      .017, graphite, 'Roadster glass surround');
-  }
+  for (const side of [-1,1]) group.add(rocker(side));
 
   const rearLight = createRearLight();
   group.add(rearLight.group);

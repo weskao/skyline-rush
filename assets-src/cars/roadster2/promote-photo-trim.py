@@ -7,6 +7,7 @@ and baked KTX2 payloads are preserved; replace only the relevant named meshes.
 import copy
 import json
 import os
+import runpy
 from pathlib import Path
 import struct
 import subprocess
@@ -20,7 +21,7 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE / "build"))
 from roadster_materials import make_materials
 from roadster_geom import merge, part
-from roadster_parts import add_photo_fender_trim, front_parts, plate_free_tail_panels, rear_parts
+from roadster_parts import WELL_OUTER_X, add_diffuser_gate, add_photo_fender_trim, front_parts, plate_free_tail_panels, rear_parts
 from roadster_photo_lighting import add_photo_light_nodes
 from roadster_photo_wheel import photo_static_wheel, photo_wheel_finishes
 
@@ -74,12 +75,24 @@ def remove_terminal_export(model, data, nodes):
     return data[:end]
 
 
-def append_trim(path, parts, extra, replace_family=None, already=None):
+def recess_wheel_liner(model):
+    # Re-seat the original quantized liner without replacing its baked buffers.
+    liner = next(n for n in model["nodes"] if n["name"] == "wheel_wells")
+    assert liner["translation"][0] == 0 and "rotation" not in liner and "matrix" not in liner
+    primitive, = model["meshes"][liner["mesh"]]["primitives"]
+    pos = model["accessors"][primitive["attributes"]["POSITION"]]
+    assert pos["componentType"] == 5122 and pos["normalized"]
+    outer = max(abs(pos["min"][0]), abs(pos["max"][0])) / 32767
+    liner["scale"][0] = min(liner["scale"][0], WELL_OUTER_X / outer)
+    liner["scale"][1] = min(liner["scale"][1], .86 * liner["scale"][2])
+
+
+def append_trim(path, parts, extra, replace_family=None, already=None, additions=()):
     model, data = read_glb(path)
     names = {node["name"] for node in parts["nodes"]}
     existing = {n["name"]: i for i, n in enumerate(model["nodes"]) if n.get("name") in names}
     if replace_family:
-        assert existing.keys() == names, "Missing original named mesh"
+        assert names - existing.keys() <= set(additions), "Missing original named mesh"
         def is_finished(index):
             if already:
                 return model["nodes"][index].get("extras", {}).get(already) is True
@@ -88,7 +101,7 @@ def append_trim(path, parts, extra, replace_family=None, already=None):
                        for p in mesh["primitives"])
         done = [is_finished(i) for i in existing.values()]
         if any(done):
-            assert all(done), "Refusing a partially patched family"
+            assert all(done) and existing.keys() == names, "Refusing a partially patched family"
             print(f"{path.name}: replacement already applied")
             return
     elif existing:
@@ -96,6 +109,7 @@ def append_trim(path, parts, extra, replace_family=None, already=None):
         print(f"{path.name}: trim already applied")
         return
     if replace_family == "wheel-and-lamp":
+        recess_wheel_liner(model)
         retired = {
             i for i in existing.values()
             if any(model["nodes"][i].get("extras", {}).get(key) for key in
@@ -134,8 +148,13 @@ def append_trim(path, parts, extra, replace_family=None, already=None):
             continue
         model[key].extend(src[key])
     if replace_family:
+        scene = model["scenes"][model.get("scene", 0)]
         for node in src["nodes"]:
-            model["nodes"][existing[node["name"]]] = node
+            if node["name"] in existing:
+                model["nodes"][existing[node["name"]]] = node
+            else:
+                scene["nodes"].append(len(model["nodes"]))
+                model["nodes"].append(node)
     else:
         scene = model["scenes"][model.get("scene", 0)]
         scene["nodes"].extend(i + offsets["nodes"] for i in src["scenes"][src.get("scene", 0)]["nodes"])
@@ -184,6 +203,7 @@ if __name__ == "__main__":
         _, _, rear_shadow, diffuser = rear_parts()
         part("lamp_pockets", collection, *merge(front_parts()[1], rear_shadow), mats["roadster_trim"])
         part("diffuser", collection, *diffuser, mats["roadster_carbon"])
+        add_diffuser_gate(collection, mats["roadster_carbon"])
         overlay = Path(tmp) / "wheel-and-lamp.glb"
         optimized = Path(tmp) / "wheel-and-lamp.meshopt.glb"
         bpy.ops.export_scene.gltf(filepath=str(overlay), export_format="GLB")
@@ -194,11 +214,15 @@ if __name__ == "__main__":
         detail, extra = read_glb(optimized)
         for node in detail["nodes"]:
             flags = node.setdefault("extras", {})
-            flags["photoRoundedWheels"] = True
+            flags.update(photoRoundedWheels=True, photoSweptWheelFit=True, photoActiveDiffuserFit=True)
             if node["name"].startswith("wheel_"):
                 flags["photoWheelFinish"] = True
             else:
                 flags.update(photoLighting=True, recessedLowerOutlets=True, profiledLowerOutlets=True,
                              photoContouredLowerOutlets=True)
         for name in ("roadster2.glb", "roadster2-low.glb"):
-            append_trim(directory / name, detail, extra, replace_family="wheel-and-lamp", already="photoRoundedWheels")
+            append_trim(directory / name, detail, extra, replace_family="wheel-and-lamp", already="photoActiveDiffuserFit",
+                        additions=("diffuser_gate",))
+    finish = runpy.run_path(str(HERE / "finish-photo-body.py"))["update_glb"]
+    for name in ("roadster2.glb", "roadster2-low.glb"):
+        print(f"{name} with shared finish: {finish(directory / name)} bytes")

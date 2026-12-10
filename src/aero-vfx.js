@@ -9,7 +9,7 @@ import { createThrusterGlow } from './thruster-glow.ts';
 import { createAeroWakeMeshes } from './aero-wake-meshes.js';
 import { createLiveSpan } from './effects-particle-upload.js';
 import { createSprintPlume, SHOWROOM, showroomPulse } from './sprint-plume.ts';
-import { createRoadsterLowerJetVfx, showsRoadsterJets } from './roadster-lower-jet-vfx.ts';
+import { createRoadsterRearEffects, showsRoadsterRear } from './roadster-diffuser-gate.js';
 import { sprintTier } from './sprint-tier.ts';
 import { SKIN_MOTION, airflowFrame, measureAirflowProfile, streamGeometry } from './airflow-geometry.ts';
 
@@ -103,7 +103,7 @@ export function createAeroVFX(scene, vehicle, ground, roadsterStudio = false) { 
   const voidBeams = createVoidPulseBeams(rear, REAR_PORTS);
   const nitroTrail = createNitroTrail(rear, REAR_PORTS, vehicle, ground);
   const glow = createThrusterGlow(rear, REAR_PORTS);
-  const lowerJets = ground || roadsterStudio ? createRoadsterLowerJetVfx(local) : null;
+  const lowerJets = ground || roadsterStudio ? createRoadsterRearEffects(vehicle, local) : null;
   const particles = Array.from({ length: MAX_PARTICLES }, () => ({ life: 0, roll: false, pos: new THREE.Vector3(), velocity: new THREE.Vector3() }));
   const positions = new Float32Array(MAX_PARTICLES * 3), alphas = new Float32Array(MAX_PARTICLES), sizes = new Float32Array(MAX_PARTICLES);
   const segments = Array.from({ length: 64 }, () => ({ life: 0, roll: false, a: new THREE.Vector3(), b: new THREE.Vector3(), left: new THREE.Vector3(), right: new THREE.Vector3() }));
@@ -308,7 +308,8 @@ export function createAeroVFX(scene, vehicle, ground, roadsterStudio = false) { 
       const boostHeld = boost && (car.boosting || car.miniBoost > 0); // a parked showroom burns as BOOST, or as NITRO when it previews a trail skin; one that drives a racing car reads the driver
       jet.tier = sprintTier(pulse < 0 || active ? nitroActive : jet.nitroMix > 0, pulse < 0 || active ? boostHeld : jet.nitroMix <= 0); jet.chain = calm ? 0 : chainMotion;
       plume.update(jet);
-      lowerJets?.update(dt, active && (!studioDemo || explicitLowerDemo) && enabled && !calm && settings.quality !== 'low' && showsRoadsterJets(studioDemo), !!car.boosting, nitroActive);
+      const roadsterActive = active && (!studioDemo || explicitLowerDemo) && showsRoadsterRear(studioDemo);
+      lowerJets?.update(dt, roadsterActive && enabled && !calm && settings.quality !== 'low', roadsterActive, studioDemo ? 0 : car.speed, calm, !!car.boosting, car.nitroTime > 0);
       delta = car.speed;
       if (wakeStrength > 0.01 && enabled && dt > 0) {
         emission += dt * 35 * quality * settings.vaporDensity;

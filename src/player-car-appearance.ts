@@ -5,6 +5,7 @@ import { createRoadsterSideDetails } from './roadster-side-details.ts';
 import { refineAuthoredRoadsterRear } from './roadster-rear-profile.js';
 import { refineAuthoredRoadsterNose } from './roadster-front-profile.js';
 import { createRoadsterRoofFrame } from './roadster-roof-frame.ts';
+import { refineAuthoredRoadsterCanopy } from './roadster-canopy-profile.js';
 
 /** Renderer effects have four quality settings, but the player cars have two authored mesh tiers. */
 export const playerCarAssetQuality = (graphics: string): ModelQuality => graphics === 'low' ? 'low' : 'high';
@@ -21,6 +22,7 @@ export function addPlayerCarTrim(instance: Object3D, id: string): void {
   refineAuthoredRoadsterNose(instance);
   refineAuthoredRoadsterRear(instance);
   const glazing = instance.getObjectByName('glass_canopy') as Mesh | undefined;
+  if (glazing?.isMesh) refineAuthoredRoadsterCanopy(glazing);
   body.parent.add(createRoadsterSideDetails(body, false, glazing?.isMesh ? glazing : undefined));
   if (Array.isArray(body.material)) return;
   if (!glazing?.isMesh || !glazing.parent) return;

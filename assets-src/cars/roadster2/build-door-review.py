@@ -5,6 +5,7 @@ blender -b assets-src/cars/roadster2/roadster2-photo-review.blend --python-exit-
 The geometric aperture and kinematic parameters are the same game-side photo fit.
 """
 from pathlib import Path
+import math
 import json
 import sys
 import bpy
@@ -13,6 +14,7 @@ from mathutils import Vector, Quaternion
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "build"))
 from roadster_geom import weld_smooth
+from roadster_review_form import smooth_painted_flanks
 ARGS=sys.argv[sys.argv.index('--')+1:]
 IS_GT='--gt' in ARGS
 TITLE='Vantaire GT' if IS_GT else 'Roadster'
@@ -82,6 +84,11 @@ def object_for(name,polys,material,pivot=None):
 def swatch(name, rgb):
     mat=bpy.data.materials.new(name)
     mat.diffuse_color=(*rgb,1)
+    if not IS_GT:
+        mat.use_nodes = True
+        shader = mat.node_tree.nodes["Principled BSDF"]
+        shader.inputs["Base Color"].default_value = (*rgb,1)
+        shader.inputs["Roughness"].default_value = .56
     return mat
 
 dark=swatch("Door shut-line graphite",(.034,.041,.047))
@@ -123,13 +130,13 @@ def roadster_cut_line(name, left, right):
     is_glass = name == 'glass_canopy'
     curve = bpy.data.curves.new(f'Roadster native {name} door cut', 'CURVE')
     curve.dimensions = '3D'
-    curve.bevel_depth = .0019
+    curve.bevel_depth = .00095
     curve.bevel_resolution = 2
     for side, panels in [(-1, left), (1, right)]:
         cuts = planes(side, is_glass)
         if not is_glass:
             cuts = cuts[1:]
-        offset = Vector((side * .0018, 0, .0008)) if not is_glass else Vector((0, 0, .0022))
+        offset = Vector((side * .0018, 0, .0008)) if not is_glass else Vector((0, 0, .0017))
         edges = set()
         for panel in panels:
             for a, b in zip(panel, panel[1:] + panel[:1]):
@@ -144,7 +151,8 @@ def roadster_cut_line(name, left, right):
                 for knot, point in zip(spline.points, (a, b)):
                     knot.co = (*(to_blender(point) + offset), 1)
     line = bpy.data.objects.new(curve.name, curve)
-    curve.materials.append(dark)
+    rgb = (.040, .034, .031) if is_glass else (.36, .37, .38)
+    curve.materials.append(swatch("Roadster smoke glass seam" if is_glass else "Roadster soft silver seam", rgb))
     assembly.objects.link(line)
     return line
 
@@ -214,6 +222,10 @@ for name in ['body','glass_canopy']+(['side_intake_l','side_intake_r'] if IS_GT 
     if not IS_GT:
         for section in sections:
             weld_smooth(section.data)
+            if name == 'body':
+                section.data.set_sharp_from_angle(angle=math.radians(53))
+        if name == 'body':
+            smooth_painted_flanks(sections)
 
 for line in lines:
     for frame,hide in [(1,False),(6,True),(72,True),(74,False)]:
@@ -247,23 +259,28 @@ if not IS_GT:
     for material in bpy.data.materials:
         if material.node_tree:
             shader = next((node for node in material.node_tree.nodes if node.type == 'BSDF_PRINCIPLED'), None)
-            if shader:
+            if shader and not shader.inputs["Base Color"].is_linked:
                 material.diffuse_color = shader.inputs['Base Color'].default_value
     for screen in bpy.data.screens:
         for area in screen.areas:
             if area.type == 'VIEW_3D':
                 view = area.spaces.active
                 view.region_3d.view_location = (0, 0, .8)
-                view.region_3d.view_rotation = Vector((4, 7, 4)).to_track_quat('Z', 'Y')
+                view.region_3d.view_rotation = Vector((5.5, 7, 2.65)).to_track_quat('Z', 'Y')
                 view.region_3d.view_distance = 6.7
                 view.overlay.show_overlays = False
-                view.shading.type = 'SOLID'
-                view.shading.light = 'STUDIO'
+                view.shading.type = 'MATERIAL'
+                view.shading.studio_light = 'studio.exr'
+                view.shading.studiolight_rotate_z = .65
+                view.shading.studiolight_background_alpha = .06
+                view.shading.show_object_outline = False
                 view.shading.color_type = 'MATERIAL'
                 view.shading.background_type = 'VIEWPORT'
-                view.shading.background_color = (.045, .055, .073)
+                view.shading.background_color = (.046, .062, .076)
 scene.frame_set(39)
 assert len(pivots[-1].children)>=2 and len(pivots[1].children)>=2
 assert abs(pivots[1].rotation_quaternion.z if IS_GT else pivots[1].rotation_quaternion.x)>.25
+if not IS_GT:
+    scene.frame_set(1)
 bpy.ops.wm.save_as_mainfile(filepath=destination)
 print(f'{TITLE}_DOOR_REVIEW_OK: mirrors, separate painted and glazed leaves; 1–76 frames')

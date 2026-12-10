@@ -36,6 +36,25 @@ for(const suffix of ['', '-low']) test('Roadster '+(suffix?'Low':'High')+' paint
     assert.ok(hit>2.37,'continuous painted band at x='+x);
     assert.ok(Math.abs(hit-rayAt(paint,-x,.79))<.001,'mirrored paint');
   }
+  // At the trailing face, the diffuser floor sits above the underbody and
+  // leaves enough opening to see each recessed graphite mouth.
+  for (const geometry of [origShell, shell.geometry]) {
+    const trailing = points(geometry).filter(([x,,z]) => Math.abs(x) < .96 && z > 2.32);
+    assert.ok(trailing.length > 0);
+    assert.ok(Math.min(...trailing.map(([,y]) => y)) >= .23, 'shorter rear diffuser apron');
+    assert.ok(trailing.some(([,y,z]) => y >= .258 && y <= .278 && z > 2.4), 'raised trailing floor lip');
+  }
+  const gate = a.getObjectByName('diffuser_gate');
+  assert.ok(gate?.isMesh, 'the GLB carries a separately hinged diffuser gate');
+  for (const [x,y,z] of profile.authored.centers) {
+    assert.ok(z >= 2.38, 'the deeper lip puts the next jet origin further aft');
+    assert.ok(rayAt(gate,x,y)>z, 'the stowed gate covers all four lower mouths');
+  }
+  gate.rotation.x = -1.48;
+  a.updateMatrixWorld(true);
+  for (const [x,y] of profile.authored.centers) {
+    assert.equal(rayAt(gate,x,y),undefined,'the open gate clears the outlet axis');
+  }
   const stored=points(shell.geometry);
   for(const [x,y,z] of profile.authored.centers){
     const atLip=p=>Math.abs(p[2]-z)<.00001 && Math.abs(p[0]-x)<.04 && Math.abs(p[1]-y)<.034;

@@ -3,6 +3,8 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {stdin,stdout} from 'node:process';
 import {BufferGeometry,Float32BufferAttribute,Mesh} from 'three';
 import {parseGlb} from '../../../scripts/assets/check-glb.mjs';
+import {canopySurface} from '../../../src/roadster-canopy-profile.js';
+import {roadsterFront} from '../../../src/roadster-front-profile.js';
 import {createRoadsterRoofFrame} from '../../../src/roadster-roof-frame.ts';
 import {createRoadsterSideDetails} from '../../../src/roadster-side-details.ts';
 import {MODEL_MANIFEST} from '../../../src/model-manifest.ts';
@@ -25,6 +27,12 @@ if(process.argv[2]==='--canopy-frame'){
   const frame=createRoadsterRoofFrame(glass,glass.material,true);
   if(!frame)throw new Error('Could not fit the painted frame to the Blender canopy');
   stdout.write(JSON.stringify(mesh(frame)));
+}else if(process.argv[2]==='--exterior'){
+  const canopy=new Mesh(canopySurface());
+  const rails=createRoadsterRoofFrame(canopy,canopy.material,true);
+  const front=Object.fromEntries(['upperLip','lowerLip','blade','fascia','intake','splitter']
+    .map(name=>[name,mesh({geometry:roadsterFront[name]})]));
+  stdout.write(JSON.stringify({canopy:mesh(canopy),rails:mesh(rails),front}));
 }else{
   const data=await readFile(new URL(`../../../public/${MODEL_MANIFEST.roadster2.url}`,import.meta.url));
   const {scene}=await parseGlb(data);
