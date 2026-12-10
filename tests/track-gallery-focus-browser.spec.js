@@ -171,7 +171,10 @@ test.describe('fine-pointer horizontal desktop gallery', () => {
     expect(Number(await destination.evaluate(card => Object.getOwnPropertyDescriptor(card.parentElement, 'glideRectReads').get()))).toBeLessThanOrEqual(1);
   });
 
-  test('a cold poster can finish loading after the selection glide is already settled', async ({ page }) => {
+  for (const [label, slowerPreviousPoster] of [
+    ['a cold poster can finish loading after the selection glide is already settled', false],
+    ['a cold poster does not overshoot when the previously selected poster shrinks more slowly', true],
+  ]) test(label, async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', comfortable: false })));
     let release;
     const hold = new Promise(resolve => { release = resolve; });
@@ -183,6 +186,11 @@ test.describe('fine-pointer horizontal desktop gallery', () => {
     });
     try {
       const { shelf, cards } = await openGallery(page);
+      if (slowerPreviousPoster) {
+        await page.addStyleTag({
+          content: '#track-chooser .track-card-shell:has([data-track="coast"]) { transition-duration: 1000ms !important; }',
+        });
+      }
       const selected = cards.nth(2);
       await expect(selected).toHaveAttribute('data-track', 'canyon');
       await expect.poll(() => requested).toBe(true);
