@@ -615,3 +615,36 @@ test('both authored wheel assemblies expose their sunken cap to an actual side-v
     }
   }
 });
+
+test('prototype aero wheel has a dark broad spoke face, machined edges and a deeply seated cap', () => {
+  const [wheel] = roadster().userData.wheels;
+  const blade = named(wheel, 'Roadster aero spoke assembly')[0].geometry;
+  const colors = blade.getAttribute('color');
+  let machined = 0;
+  for (let i = 0; i < colors.count; i++) if (colors.getX(i) > .20) machined++;
+  assert.ok(machined >= 24 && machined <= colors.count / 3, 'silver is confined to narrow bevels');
+  const bounds = name => new THREE.Box3().setFromBufferAttribute(named(wheel, name)[0].geometry.getAttribute('position'));
+  const rim = bounds('Roadster aero inset');
+  const cap = bounds('Roadster recessed wheel cap');
+  assert.ok(rim.max.x - cap.max.x >= .078, 'centre cap is visibly recessed from the polished lip');
+});
+
+test('each wide graphite wheel spoke sweeps in a curve from its hub to the rim', () => {
+  const [wheel] = roadster().userData.wheels;
+  const points = named(wheel, 'Roadster aero spoke assembly')[0].geometry.getAttribute('position');
+  const angle = i => Math.atan2(points.getZ(i), points.getY(i));
+  const start = angle(0), end = angle(6);
+  assert.ok(end - start > .29, 'the spokes have a visible trailing sweep');
+  const at = (Math.hypot(points.getY(4), points.getZ(4)) - Math.hypot(points.getY(0), points.getZ(0)))
+    / (Math.hypot(points.getY(6), points.getZ(6)) - Math.hypot(points.getY(0), points.getZ(0)));
+  assert.ok(Math.abs(angle(4) - (start + at * (end - start))) > .045, 'the sweep is curved');
+});
+
+test('both shipping wheel liners sit inboard of the outer tire shoulder', async () => {
+  for (const file of ['roadster2.glb', 'roadster2-low.glb']) {
+    const {scene} = await parseGlb(readFileSync(new URL('../public/models/roadster2/' + file, import.meta.url)));
+    const well = scene.getObjectByName('wheel_wells');
+    const outer = new THREE.Box3().setFromObject(well);
+    assert.ok(Math.max(-outer.min.x, outer.max.x) <= 1.10, file + ' liner is recessed');
+  }
+});

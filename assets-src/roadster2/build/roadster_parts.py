@@ -26,6 +26,7 @@ RAM_BASE_Y, RAM_BASE_Z = -0.08, 0.05
 RAM_TOP_Y, RAM_TOP_Z = -0.012, 0.26
 ARCH_R = .49                         # tyre .44 plus a 5 cm lip gap (photo 14)
 WELL_X = .80                         # wheel-well inner wall, inside the tyre inner face (.915)
+WELL_OUTER_X = 1.095
 CREASE = math.radians(27)            # body dihedrals leave 25-30 deg empty: every crease is over the 30 deg bake bevel, every flank fold under 25
 
 
@@ -67,10 +68,10 @@ def wheel_wells():
         s = -1 if x < 0 else 1
         rings = []
         for k in range(25):
-            a = math.radians(-60 + 300 * k / 24)   # from behind-low, over the top, to ahead-low
+            a = math.radians(-12 + 204 * k / 24)   # cover the arch above the tire
             dy, dz = math.sin(a), -math.cos(a)
             y, zz = WHEEL_Y + dy * ARCH_R, z + dz * ARCH_R
-            out = min(1.17, side_x(row_at(zz), y) - .012)   # stays inside the fender, which slopes in over the arch
+            out = min(WELL_OUTER_X, side_x(row_at(zz), y) - .028)   # stays inside the fender, which slopes in over the arch
             rings.append([(s * px, WHEEL_Y + dy * r, z + dz * r) for px, r in
                           ((WELL_X + .01, ARCH_R - .012), (out, ARCH_R - .012), (out, ARCH_R - .004), (WELL_X + .01, ARCH_R - .004))])
         parts.append(loft(rings, close=True))
@@ -205,17 +206,21 @@ def rear_parts():
     return paint, light, trim, carbon
 
 
+def painted_body(collection, material):
+    body = part("body", collection, *body_verts(), material)
+    cut_arches(body, collection, material)
+    cut_tail_recess(body, collection, material)
+    body.data.set_sharp_from_angle(angle=CREASE)
+    return body
+
+
 def build_car(c, mats):
     """c: the collection that holds every shipping object. Returns the list of created objects."""
     tune_photo_lamp_materials(mats)
     P, G = mats["roadster_paint"], mats
     made = []
 
-    body = part("body", c, *body_verts(), P)
-    cut_arches(body, c, P)
-    cut_tail_recess(body, c, P)
-    body.data.set_sharp_from_angle(angle=CREASE)
-    made.append(body)
+    made.append(painted_body(c, P))
     glass, roof = canopy_verts()
     made.append(part("glass_canopy", c, *glass, G["roadster_glass"]))
     made.append(part("glass_surround", c, *surround_tubes(roof), G["roadster_trim"]))

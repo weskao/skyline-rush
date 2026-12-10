@@ -10,6 +10,13 @@
 - [x] Round the R2 tire shoulders and deepen the machined wheel dish in both Blender reviews, the procedural car and both shipping GLBs. The shoulder regression failed on the old geometry and all 109 focused tests pass with the shared profile. Both shipping LODs pass the asset gate and retain 56 draws. The Blender side and three-quarter comparison uses matched lighting and framing.
 - [ ] Confirm the hosted quality gate. The full local browser run returned 2,049 passes, 112 skips and 10 failures. World Tour returned 73 passes and 25 failures. The Taipei shader warm-up and Coast ring audit failures also reproduced before the vehicle changes. Physical phone testing and visual sign-off on the reference match remain open.
 
+## Tianhang R2 body and wheel review (2026-12-10)
+
+- [x] Compare the front and rear wheel arches with the prototype photos. The Blender baseline showed an exposed liner and broken highlight over the paint. The geometry check failed on the baseline, then passed with the liner inset, rear shoulder eased and painted flank normals sampled from the uncut loft.
+- [x] Verify narrower body and glass seams, curved graphite spokes, silver rim bevels, a recessed center cap, the crowned canopy and the thin nose lights. The targeted regressions failed on the prior geometry or contrast and now pass. Both GLBs pass the asset budget and retain 56 draws.
+- [x] Capture both cars with their doors closed and open in Chrome Side and Top views. Verify the 390 px controls, one Low GLB download per car through the first Coast countdown or Free Drive frame, and the R2 rear at idle, Boost, NITRO and full decay. VFX Off and reduced motion suppress the lower jets.
+- [ ] Confirm the hosted quality gate and review the finished Blender surfaces against the prototype by eye.
+
 # Project 3D agent tools (2026-12-08)
 
 - [x] Pin Three-Live 1.5.1 for project MCP in Codex and Claude Code. The MCP handshake listed 10 tools and validated a synthetic box. Codex loaded the server configuration and Claude Code reported it connected.

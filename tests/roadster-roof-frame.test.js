@@ -84,3 +84,16 @@ test('Blender review exporter fits the same game rail to the provided canopy fac
   assert.deepEqual(rail.faces.flat(), Array.from(fitted.index.array));
   assert.deepEqual(rail.verts.flat(), Array.from(fitted.attributes.position.array, x => +x.toFixed(7)));
 });
+
+test('R2 roof rises before mid-cabin and has a crowned glass centre', () => {
+  const glass = new Mesh(roadsterCanopy());
+  const probe = new Mesh(glass.geometry, new MeshBasicMaterial({side: DoubleSide}));
+  const ray = new Raycaster();
+  const height = (x, z) => {
+    ray.set(new Vector3(x, 3, z), new Vector3(0, -1, 0));
+    return ray.intersectObject(probe)[0].point.y;
+  };
+  assert.ok(height(0, -.25) >= 1.31, 'windscreen rolls into the forward part of the roof');
+  assert.ok(height(0, .3) - height(.53, .3) >= .012, 'the roof is curved across the car');
+  assert.ok(height(0, .3) - height(.53, .3) < .04, 'crown is subtle');
+});

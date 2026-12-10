@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "build"))
 
 from roadster_materials import make_materials  # noqa: E402
-from roadster_parts import add_photo_fender_trim, add_photo_roof_frame, build_car  # noqa: E402
+from roadster_parts import add_photo_fender_trim, build_car  # noqa: E402
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -56,11 +56,10 @@ print("ROADSTER2_SUMMARY " + json.dumps({"objects": len(low.all_objects), "trian
 # including the saving user's home directory.
 review_path = os.environ.get("ROADSTER_BLEND_OUT")
 if review_path:
-    from roadster_review_nose import refine_review_nose
+    from roadster_review_form import fit_review_form
     from roadster_review_rear import shape_review_ports
 
-    refine_review_nose(low)
-    add_photo_roof_frame(low)
+    fit_review_form(low)
     shape_review_ports(low)
     bpy.ops.wm.save_as_mainfile(filepath=review_path)
 else:

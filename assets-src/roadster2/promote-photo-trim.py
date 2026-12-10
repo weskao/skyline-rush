@@ -7,6 +7,7 @@ and baked KTX2 payloads are preserved; replace only the relevant named meshes.
 import copy
 import json
 import os
+import runpy
 from pathlib import Path
 import struct
 import subprocess
@@ -19,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "build"))
 from roadster_materials import make_materials
 from roadster_geom import merge, part
-from roadster_parts import add_photo_fender_trim, front_parts, plate_free_tail_panels, rear_parts
+from roadster_parts import WELL_OUTER_X, add_photo_fender_trim, front_parts, plate_free_tail_panels, rear_parts
 from roadster_photo_lighting import add_photo_light_nodes
 from roadster_photo_wheel import photo_static_wheel, photo_wheel_finishes
 
@@ -73,6 +74,18 @@ def remove_terminal_export(model, data, nodes):
     return data[:end]
 
 
+def recess_wheel_liner(model):
+    # Re-seat the original quantized liner without replacing its baked buffers.
+    liner = next(n for n in model["nodes"] if n["name"] == "wheel_wells")
+    assert liner["translation"][0] == 0 and "rotation" not in liner and "matrix" not in liner
+    primitive, = model["meshes"][liner["mesh"]]["primitives"]
+    pos = model["accessors"][primitive["attributes"]["POSITION"]]
+    assert pos["componentType"] == 5122 and pos["normalized"]
+    outer = max(abs(pos["min"][0]), abs(pos["max"][0])) / 32767
+    liner["scale"][0] = min(liner["scale"][0], WELL_OUTER_X / outer)
+    liner["scale"][1] = min(liner["scale"][1], .86 * liner["scale"][2])
+
+
 def append_trim(path, parts, extra, replace_family=None, already=None):
     model, data = read_glb(path)
     names = {node["name"] for node in parts["nodes"]}
@@ -95,6 +108,7 @@ def append_trim(path, parts, extra, replace_family=None, already=None):
         print(f"{path.name}: trim already applied")
         return
     if replace_family == "wheel-and-lamp":
+        recess_wheel_liner(model)
         retired = {
             i for i in existing.values()
             if any(model["nodes"][i].get("extras", {}).get(key) for key in
@@ -193,11 +207,14 @@ if __name__ == "__main__":
         detail, extra = read_glb(optimized)
         for node in detail["nodes"]:
             flags = node.setdefault("extras", {})
-            flags["photoRoundedWheels"] = True
+            flags.update(photoRoundedWheels=True, photoSweptWheelFit=True)
             if node["name"].startswith("wheel_"):
                 flags["photoWheelFinish"] = True
             else:
                 flags.update(photoLighting=True, recessedLowerOutlets=True, profiledLowerOutlets=True,
                              photoContouredLowerOutlets=True)
         for name in ("roadster2.glb", "roadster2-low.glb"):
-            append_trim(directory / name, detail, extra, replace_family="wheel-and-lamp", already="photoRoundedWheels")
+            append_trim(directory / name, detail, extra, replace_family="wheel-and-lamp", already="photoSweptWheelFit")
+    finish = runpy.run_path(str(HERE / "finish-photo-body.py"))["update_glb"]
+    for name in ("roadster2.glb", "roadster2-low.glb"):
+        print(f"{name} with shared finish: {finish(directory / name)} bytes")

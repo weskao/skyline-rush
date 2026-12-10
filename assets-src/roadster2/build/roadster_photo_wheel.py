@@ -24,8 +24,8 @@ def photo_wheel_finishes(collection, wheel_name, side, cache, parent=None):
             preview = .62 if kind == "inset" else .038
             mat.diffuse_color = (preview, preview, preview, 1)
             shader = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-            shader.inputs["Metallic"].default_value = .62 if kind == "inset" else .48
-            shader.inputs["Roughness"].default_value = .32 if kind == "inset" else .36
+            shader.inputs["Metallic"].default_value = .62 if kind == "inset" else .61
+            shader.inputs["Roughness"].default_value = .32 if kind == "inset" else .29
             inputs = mat.node_tree.nodes.new("ShaderNodeVertexColor")
             inputs.layer_name = "Color"
             mat.node_tree.links.new(inputs.outputs["Color"], shader.inputs["Base Color"])
@@ -65,3 +65,19 @@ def photo_static_wheel(collection, wheel_name, mats, cache, parent=None):
             ob = bpy.data.objects.new(name, cache[kind])
             collection.objects.link(ob)
             ob.parent = parent
+
+
+def replace_review_wheel_finishes(collection):
+    """Replace the editable rim faces without changing wheel pivots or tire meshes."""
+    cache = {}
+    for tag in ("fl", "fr", "rl", "rr"):
+        wheel = f"wheel_{tag}"
+        parent = collection.objects[f"{wheel}_inset"].parent
+        for kind in ("inset", "blades", "hub"):
+            old = collection.objects[f"{wheel}_{kind}"]
+            mesh = old.data
+            assert old.parent == parent
+            bpy.data.objects.remove(old, do_unlink=True)
+            if mesh.users == 0:
+                bpy.data.meshes.remove(mesh)
+        photo_wheel_finishes(collection, wheel, -1 if tag.endswith("l") else 1, cache, parent)

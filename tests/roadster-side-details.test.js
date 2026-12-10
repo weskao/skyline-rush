@@ -58,3 +58,15 @@ test('details are in mesh-parent coordinates even for a decoded, quantized mesh 
   body.updateMatrix();
   testSeating(body);
 });
+
+test('closed R2 seams use soft grey on the painted panel and smoke tones on glass', async () => {
+  const {roadsterCanopy}=await import('../src/roadster-fidelity.js');
+  const {makeRoadsterUpperShutLine}=await import('../src/roadster-upper-shutline.ts');
+  const detail=createRoadsterSideDetails(new Mesh(roadsterBody())).children[0];
+  const {position,color}=detail.geometry.attributes;
+  const rails=Array.from({length:position.count},(_,i)=>i).filter(i=>position.getY(i)>.60);
+  assert.ok(rails.length>20);
+  assert.ok(rails.every(i=>color.getX(i)>.18 && color.getX(i)<.40), 'white-panel seam is mid-grey');
+  const upper=makeRoadsterUpperShutLine(new Mesh(roadsterCanopy())).getAttribute('color');
+  assert.ok(upper.getX(0)>.025 && upper.getX(0)<.060, 'roof seam sits close to smoked glazing');
+});
