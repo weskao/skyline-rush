@@ -1,3 +1,4 @@
+import { createAuroraFarRidge } from './aurora-far-ridge.ts';
 import { AURORA_CURTAIN_GLSL, auroraCurtainDetail } from './aurora-sky-curtains.ts';
 import { AURORA_ICE_COLOR, AURORA_ICE_UNIFORMS, makeAuroraIce } from './aurora-lakeshore-ice.ts';
 import { RAVINE_ALONG, RAVINE_CROSS } from './canyon-ravine.ts';
@@ -175,7 +176,9 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
     put(seaLines, i, Math.sin(i * 9.3) * 1100, -5.95, -i * 14, 20 + i % 18, 0.01, 0.1);
   }
   seaLines.instanceMatrix.needsUpdate = true;
-  const mountains = instances(new THREE.ConeGeometry(1, 1, 7), material('#374762'), 30, scene);
+  const originalMountainGeometry:THREE.BufferGeometry=new THREE.ConeGeometry(1,1,7);
+  const mountains = instances(originalMountainGeometry, material('#374762'), 30, scene);
+  let auroraMountainGeometry:THREE.BufferGeometry|undefined;
   for (let i = 0; i < 30; i++) {
     const height = 70 + (Math.sin(i * 3.4) + 1) * 60;
     put(mountains, i, (i - 15) * 130, height / 2 - 20, -1400 - Math.cos(i * 2) * 300, 150 + i % 3 * 70, height, 220, i);
@@ -197,10 +200,21 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
     const skyStyle=atlasCloudStructure(id,preset,endless,quality);
     sky.material.uniforms.time.value=time;
     sky.material.uniforms.cloudStructure.value=skyStyle;
-    sky.material.uniforms.auroraCurtains.value=auroraCurtainDetail(id,preset,endless,quality);
+    const curtains=auroraCurtainDetail(id,preset,endless,quality);
+    sky.material.uniforms.auroraCurtains.value=curtains;
+    const peakGeometry=curtains>0 ? (auroraMountainGeometry??=createAuroraFarRidge()) : originalMountainGeometry;
+    if (mountains.geometry!==peakGeometry) {
+      mountains.geometry=peakGeometry;
+      mountains.boundingBox=mountains.boundingSphere=null;
+    }
     sky.material.uniforms.duneClear.value=duneDaylightMix(id,preset,endless,quality,distance);
     sun.visible=id==='coast'||(id==='canyon'&&skyStyle!==2);
     return sky.visible && skyStyle===4;
   }
-  return { sky, sun, sea, seaLines, mountains, auroraIce, taipeiDusk, setSkyPalette, updateSky };
+  function disposeInactiveMountainGeometry() {
+    // scene.traverse will dispose the geometry still mounted in the active scene.
+    const inactive=mountains.geometry===originalMountainGeometry ? auroraMountainGeometry : originalMountainGeometry;
+    inactive?.dispose();
+  }
+  return { sky, sun, sea, seaLines, mountains, auroraIce, taipeiDusk, setSkyPalette, updateSky, disposeInactiveMountainGeometry };
 }

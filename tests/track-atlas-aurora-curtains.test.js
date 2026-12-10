@@ -55,3 +55,33 @@ test('only the authored Aurora sky replaces generic golden cloud grain with low 
     box.dispose();
   }
 });
+
+test('finite Aurora uses a multi-crest silhouette in the one existing distant peak batch',()=>{
+  const scene=new Scene(),box=new BoxGeometry(1,1,1);
+  const world=createClassicBackdrop(scene,box,()=>{}), mountain=world.mountains;
+  const original=mountain.geometry, nodes=scene.children.length;
+  try{
+    world.updateSky('aurora','track',false,'high',0,1120);
+    const profile=mountain.geometry;
+    assert.notEqual(profile,original,'the one-point stock cone is inadequate for the reference ridges');
+    const raw=profile.attributes.position;const crests=new Set();
+    for(let i=0;i<raw.count;i++) if(raw.getY(i)>.24)crests.add(raw.getX(i).toFixed(4));
+    assert.ok(crests.size>=3,'several separate crest silhouettes rather than one apex');
+    assert.equal(mountain.count,30);
+    assert.equal(scene.children.length,nodes,'reuse the same instanced draw');
+    assert.ok(profile.index.count/3<=34,'the complete extra peak bank stays within a small triangle allowance');
+    world.updateSky('aurora','track',false,'medium',10,7760);
+    assert.equal(mountain.geometry,profile,'no replacement or pop on re-entry or valid quality switch');
+    for(const [id,preset,endless,quality] of [['aurora','track',false,'low'],['aurora','track',true,'high'],
+      ['aurora','aurora',false,'high'],['canyon','track',false,'high']]){
+      world.updateSky(id,preset,endless,quality,10,7760);
+      assert.equal(mountain.geometry,original,'alternate modes keep the old distant geometry');
+    }
+    let disposed=0;profile.addEventListener('dispose',()=>disposed++);
+    world.disposeInactiveMountainGeometry();
+    assert.equal(disposed,1,'cached alternate geometry is released on world teardown');
+  }finally{
+    for(const o of scene.children){o.geometry?.dispose();o.material?.dispose()}
+    box.dispose();
+  }
+});

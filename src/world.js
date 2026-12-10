@@ -130,7 +130,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   sunlight.position.set(-170, 100, -190);
   scene.add(sunlight);
   const coastLook = createCoastLook({ scene, renderer, lens, room: environment.texture, roomIntensity: 0.42, baseUrl: import.meta.env.BASE_URL, sun: sunlight, cars: carEnvironment });
-  const { sky, sun, sea, seaLines, mountains, auroraIce, taipeiDusk, setSkyPalette, updateSky } = createClassicBackdrop(scene, box, put);
+  const { sky, sun, sea, seaLines, mountains, auroraIce, taipeiDusk, setSkyPalette, updateSky, disposeInactiveMountainGeometry } = createClassicBackdrop(scene, box, put);
   const updateTaipeiDusk = createTaipeiDusk(taipeiDusk,sunlight.color);
   const city = new THREE.Group();
   scene.add(city);
@@ -812,7 +812,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       homeFraming.dispose(); homeShowroom.dispose(); sizing.dispose(); coastLook.dispose(); garageModel?.dispose(); upcomingStage.dispose(); garageStage?.dispose(); stopLocaleSigns(); // the GLB leaves the cars before their materials are disposed
       canvas.removeEventListener('webglcontextrestored', restoreWarmup);
       atlasScene.dispose(); coastAssets.dispose(); circuitScene.dispose(); courseScene.dispose(); measuredScenes.dispose(); skyScene.dispose(); worldTourScene.dispose(); coastScenery.dispose(); classicScenery.dispose(); classicCliffs.dispose();
-      effects.dispose(); fleet.dispose(); trafficFleet.dispose();
+      effects.dispose(); fleet.dispose(); trafficFleet.dispose(); disposeInactiveMountainGeometry();
       scene.traverse(object => {
         if (object.geometry) object.geometry.dispose();
         if (object.material) for (const mat of [].concat(object.material)) mat.dispose();
