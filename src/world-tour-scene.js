@@ -21,7 +21,7 @@ import { buildShaderRack } from './world-tour-shader-rack.ts'; import { tokyoRoa
 import { createTokyoRoadMarkingMaterial, tokyoRoadMarkingMesh } from './tokyo-road-markings.ts';
 import { createEndlessObstacleWindow } from './endless-world-tour-window.js'; import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { WORLD_THEMES } from './world-tour-themes.js'; import { tokyoDetailBlocker, tokyoKitBlocks } from './tokyo-clearance.ts'; import { tokyoStreamedProp } from './tokyo-rail-line.js';
-import { blocksLandmark as blocksFrontage, relocateTaipeiShelter, useCoastalHeadlandVerge } from './world-tour-landmark-frontage.js';
+import { blocksLandmark as blocksFrontage, relocateTaipeiShelter, useCoastalVerge } from './world-tour-landmark-frontage.js';
 export { WORLD_THEMES };
 const ROWS=138, STEP=12, HALF=12;
 const cube=new THREE.BoxGeometry(1,1,1);
@@ -79,7 +79,7 @@ function solidParts(id,item){
 export function detailPlan(id,chunk,quality=false,endless=false,finiteVisual=!endless){
   const plan=landmarkSafePlan(id,chunk,false,endless),slots=quality===true||quality==='low'?2:quality==='medium'?3:4;
   const items=id==='taipei'&&finiteVisual?useTaipeiTempleLowFrontages(plan,isSolidProp)
-    :id==='coastal'&&finiteVisual&&slots>2?useCoastalHeadlandVerge(plan,isSolidProp):plan;
+    :id==='coastal'&&finiteVisual&&slots>2?useCoastalVerge(plan,isSolidProp):plan;
   const authored=id==='alpine'&&finiteVisual;
   return slots===4&&!authored?items:items.filter(item=>(item.slot<slots||solidParts(id,item).length)&&
     !(authored&&alpineSupersededBankProp(item.kind,item.distance)&&!solidParts(id,item).length));

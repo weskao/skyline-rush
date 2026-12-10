@@ -41,8 +41,12 @@ export function relocateTaipeiShelter(item, placed, blocks) {
   } finally { kit.dispose(); }
 }
 
-/** Clear decorative jetties from the exposed inland cliff, not the water side. */
-export function useCoastalHeadlandVerge(plan,solid){
-  return plan.filter(item=>!(item.kind==='pier' && item.side===-1 &&
-    item.distance>=2900 && item.distance<4700 && !solid(item)));
+/** Keep the headland exposed and the sheltered dunes free of tropical props. */
+export function useCoastalVerge(plan,solid){
+  return plan.filter(item=>{
+    const inlandPier=item.kind==='pier'&&item.side===-1;
+    const headland=inlandPier&&item.distance>=2900&&item.distance<4700;
+    const bay=(inlandPier||item.kind==='palm')&&item.distance>=6650&&item.distance<10520;
+    return !(headland||bay)||solid(item);
+  });
 }
