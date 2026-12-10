@@ -724,6 +724,10 @@ test('verified finite tracks shrink the collected model below a sixth of its usu
     assert.equal(aurora.scale.x,canyon.scale.x,'Aurora uses the same sightline protection');
     assert.equal(sample('alpine').scale.x,canyon.scale.x,'Alpine uses the same sightline protection');
     assert.equal(sample('cosmic').scale.x,canyon.scale.x,'Cosmic uses the same sightline protection');
+    const taipei=sample('taipei');
+    assert.ok(taipei.scale.x>0&&taipei.scale.x<=coast.scale.x/6,'Taipei keeps its collected can below the chase sightline');
+    assert.deepEqual(taipei.position.toArray(),coast.position.toArray(),'Taipei keeps the same absorption trajectory');
+    assert.equal(sample('taipei',true).scale.x,coast.scale.x,'Taipei Endless retains the standard absorption');
     assert.equal(sample('coastal').scale.x,canyon.scale.x,'Coastal Horizon uses the same sightline protection without changing Coast');
     for(const id of ['monsoon-ruins','frostbite-canyon','dune-tempest','skyfall-archipelago','volcanic-crown','stormline-megacity'])assert.equal(sample(id).scale.x,canyon.scale.x,id+' keeps pickups below the rear chase sightline');
     assert.equal(endless.scale.x,coast.scale.x,'legacy Canyon Endless behavior unchanged');
