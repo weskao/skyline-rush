@@ -4,9 +4,14 @@ export interface GarageCamera {
   pitch: number;
   zoom: number;
   autoRotate: boolean;
+  /** Wide Garage landing composition; independent of the interactive Studio lens. */
+  showroom?: boolean;
   mode: 'ground' | 'flight';
   /** Roadster airbrake wing: true = opened to its braking angle, false = stowed. */
   wing: boolean;
+  /** Static, grounded player-car inspection only. */
+  doorsOpen?: boolean;
+  doorCar?: 'roadster' | 'crimson-gt';
 }
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));

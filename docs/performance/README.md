@@ -70,7 +70,7 @@ Every number carries its environment label (see Evidence classes) and its before
 | Time a GPU section | `createGpuTimer(gl).measure(cb, draw)`; `poll()` once per frame; `status` is `available`, `unsupported`, `disjoint` or `context-lost` | async `EXT_disjoint_timer_query_webgl2`; never a sync readback; unavailable is not 0 |
 | Fixed-step scene matrix | `node scripts/thermal-baseline.mjs [track-id ...]` with `THERMAL_FRAMES`, `THERMAL_VIEWPORT`, `THERMAL_DPR` | `docs/performance/local/<sha>-<w>x<h>-<time>.json` (ignored, local only) |
 | Validate a record | `validateThermalRecord` in `scripts/thermal-report.mjs` | throws on empty draws, stationary driving, missing CPU evidence, mixed config |
-| Before/After table | `node scripts/thermal-compare.mjs <before.json> <after.json>` | Markdown rows (p50/p95, draw calls, triangles); refuses runs whose frames, viewport, DPR, harness or source differ; skips scenarios with unequal render config |
+| Before/After table | `node scripts/thermal-compare.mjs <before.json> <after.json>` | Markdown rows (p50/p95, draw calls, triangles); refuses runs whose frames, viewport, DPR, harness or source differ; skips scenarios with invalid counters/timing or unequal render config, seed, input, camera, presented frames, start/end distance or end phase; GPU comparison only for available valid samples on both sides |
 | CPU-only simulation | `node --experimental-strip-types --expose-gc scripts/course-race-bench.mjs` | separate provenance; not GPU or frame time |
 | Real app build/CPU throttle | `node scripts/perf.mjs desktop --base <ref>` | alternating-round frame times from the `?perf` strip |
 

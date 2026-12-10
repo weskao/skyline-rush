@@ -1,0 +1,29 @@
+# Frostbite Canyon roadside detail kit
+
+```sh
+blender -b --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/build.py
+python3 assets-src/track-atlas-volcanic-crown/verify.py frostbite-canyon
+```
+
+Four original mesh assemblies derived from the
+[existing imagery and detail sheet](../../docs/designs/3d-pipeline/track-profiles/frostbite-canyon/TODO.md):
+crystal sentinels in snow/talus, layered frozen cascade, anchored hairpin wall
+and snow-covered crevasse fins, and basin seracs with roadway-edge markers.
+Facet colours suggest icy depth without alpha blending, transmission,
+real-time refraction or extra layered draws.
+
+The editable Blender master lays out the stations for review; each named GLB
+root exports separately available at the origin, centered X/Z, ground at Y=0,
+frontage facing GLB +Z. All use one opaque PBR vertex-colour material. Offset
+these visual-only objects from the live road and leave collisions unchanged.
+`-- /absolute/review-folder` adds Blender-only renders, not game acceptance.
+
+## Frozen waterfalls
+`frostbite-runtime-waterfall.blend` contains only the waterfall detail as it
+is merged into the two existing terrain tiles. Three frozen curtains meet
+six buried slate supports. No collider, driving surface, material or draw is
+added by the backing.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/build-runtime-waterfall.py
+```

@@ -104,11 +104,12 @@ the nose keeps pointing forward."
   angle turns it, never past the road's line; authority left over moves the car as on a straight. A bend tighter
   than grip at speed needs the brake or a drift: a drift (brake + steer) keeps the road's line (heading 0) and
   slides `DRIFT_LATERAL` of the lock.
-- **The rail lines the nose up.** `meetRail` stops the car at `ROAD_LIMIT` and sets heading 0, so a released car in
+- **The rail lines the nose up.** `meetRail` stops the car at the active road limit and sets heading 0, so a released car in
   a bend makes one contact and slides along the rail. Rail hits are judged by impact angle (`resolveRail`): below
   `SCRAPE_RATIO` with less than .9 lock it scrapes (92% speed kept, placed 1 m inside); steeper is a hard hit (75%
   kept, `knock`). Both arm `railContactSide`, one contact is one penalty until the car pulls 1.2 m clear. A knocked
-  car, a span, a shortcut corridor and Endless practice keep the road's line.
+  car, a span, a shortcut corridor and Endless practice keep the road's line. Tokyo uses its shortcut width
+  for rail contact, re-arming and assist lookahead. Guard: `tests/tokyo-shortcuts.test.js`.
 - **Nothing else turns the car.** Speed, NITRO, BOOST, FLY, braking and AUTO never steer it; a flying car runs wide
   exactly as a grounded one. Other sideways forces: crosswind sections (`CROSSWIND_SPEED` on top of the nose), the
   held lock, a drift and contact handling. A new one needs the owner's approval and an entry here.

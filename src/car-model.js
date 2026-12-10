@@ -1,9 +1,13 @@
+import { createRoadsterRoofFrame } from './roadster-roof-frame.ts';
+import { createRoadsterSideDetails } from './roadster-side-details.ts';
 import * as THREE from 'three';
+import roadsterFinish from '../assets-src/cars/roadster2/body-finish.json' with { type: 'json' };
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canopy, carShell } from './geometry.ts';
 import { LIFT_PORTS } from './lift-ports.js';
-import { roadsterBody, roadsterCanopy, addRoadsterTrim, addRoadsterWheelDetail, poseRoadsterWing, stepRoadsterWing } from './roadster-fidelity.js';
+import { roadsterBody, roadsterCanopy, addRoadsterTrim, addRoadsterWheelDetail, roadsterTireGeometry, poseRoadsterWing, stepRoadsterWing } from './roadster-fidelity.js';
 import { EXTRA_RACE_STYLES, TRAFFIC_STYLES } from './vehicle-fleet-styles.js';
+const { linear: _roadsterGlassLinear, ...roadsterGlass } = roadsterFinish.glass;
 const box = new THREE.BoxGeometry(1, 1, 1);
 
 export function material(color, metalness = 0, roughness = 0.7) {
@@ -40,7 +44,7 @@ export { poseRoadsterWing as poseWing, stepRoadsterWing as stepWing };
 export const CAR_STYLES = {
   // Player: low wedge, smoked fastback canopy, full-width tail bar, quad thruster ports, pop-up wing.
   roadster: {
-    color: '#e6e9e7', glass: '#2c2118', light: [2.2, 0.02, 0.05], detailed: true,
+    color: '#e6e9e7', glass: roadsterFinish.glass.color, light: [2.2, 0.02, 0.05], detailed: true,
     body: roadsterBody(),
     cabin: roadsterCanopy(),
     trim(group, m) { return addRoadsterTrim(group, m); },
@@ -119,8 +123,7 @@ export const RIVAL_CAR_STYLES = [
 ];
 export const TRAFFIC_CAR_STYLES = [CAR_STYLES.commuter, CAR_STYLES.crossover, CAR_STYLES.hatch];
 
-const detailedTireGeometry = new THREE.CylinderGeometry(0.44, 0.44, 0.27, 32);
-const detailedRimGeometry = new THREE.CylinderGeometry(0.32, 0.32, 0.285, 32);
+const detailedRimGeometry = new THREE.CylinderGeometry(0.354, 0.354, 0.24, 16, 1, true);
 
 // Static parts that share one of a car's materials draw as one mesh (same triangles, transforms baked in).
 // Cached per style: the geometry depends only on that constant style, so it is never invalidated; a world or
@@ -164,17 +167,22 @@ function mergeStaticParts(group, style, moving, paint) {
   });
 }
 
-export function makeCar(style, color = style.color) {
+export function makeCar(style, color = style.color, separateDoorFrame = false) {
   const group = new THREE.Group();
   const detailed = !!style.detailed;
+  const isRoadster = style === CAR_STYLES.roadster;
   const paint = style.motorsport
     ? new THREE.MeshPhysicalMaterial({ color, metalness: .40, roughness: .28, clearcoat: .53, clearcoatRoughness: .22 })
+    : isRoadster
+    ? new THREE.MeshPhysicalMaterial({ color, ...roadsterFinish.paint })
     : detailed
     ? new THREE.MeshPhysicalMaterial({ color, metalness: 0.13, roughness: 0.19,
       clearcoat: 0.88, clearcoatRoughness: 0.10, envMapIntensity: 1.4 })
     : material(color, 0.55, 0.25);
   const black = material('#101923', 0.4, 0.4);
-  const glass = detailed || style.motorsport
+  const glass = isRoadster
+    ? new THREE.MeshPhysicalMaterial(roadsterGlass)
+    : detailed || style.motorsport
     ? new THREE.MeshPhysicalMaterial({ color: style.glass, metalness: 0.04, roughness: 0.075,
       clearcoat: 0.96, clearcoatRoughness: 0.065, envMapIntensity: 1.6 })
     : material(style.glass, 0.85, 0.16);
@@ -182,22 +190,25 @@ export function makeCar(style, color = style.color) {
   const white = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 2.1, 2.6) });
   if (!style.motorsport) block(group, black, 0, 0.48, 0, 2.08, 0.26, style.chassisLength ?? 4.38);
   const body = new THREE.Mesh(style.body, paint);
-  group.add(body, new THREE.Mesh(style.cabin, glass));
+  const glazing=new THREE.Mesh(style.cabin,glass);
+  if(isRoadster)glazing.name="glass_canopy";
+  group.add(body,glazing);
   const wing = style.trim(group, { paint, black, light, white });
   if (!style.motorsport) for (const side of [-1, 1]) {
     block(group, black, side * 1.09, 0.55, 0.04, 0.04, 0.13, 2.32);
     if (detailed) block(group, white, side * 1.1, 0.48, 0, 0.025, 0.025, 2.5);
   }
   const wheels = [];
-  const tires = material('#101114');
+  const tires = material(detailed ? '#141416' : '#101114');
   const rims = material('#8a96a0', 0.85, 0.22);
-  const tireGeometry = detailed ? detailedTireGeometry : new THREE.CylinderGeometry(0.44, 0.44, 0.27, 16);
+  const tireGeometry = detailed ? roadsterTireGeometry : new THREE.CylinderGeometry(0.44, 0.44, 0.27, 16);
   const rimGeometry = detailed ? detailedRimGeometry : new THREE.CylinderGeometry(0.3, 0.3, 0.285, 10);
   for (const x of [-1.05, 1.05]) for (const z of [-1.35, 1.42]) {
     const wheel = new THREE.Group();
     const tire = new THREE.Mesh(tireGeometry, tires);
     const rim = new THREE.Mesh(rimGeometry, rims);
-    tire.rotation.z = rim.rotation.z = Math.PI / 2;
+    rim.rotation.z = Math.PI / 2;
+    if (!detailed) tire.rotation.z = Math.PI / 2;
     wheel.add(tire, rim);
     if (detailed) addRoadsterWheelDetail(wheel, Math.sign(x));
     wheel.position.set(x, 0.46, z);
@@ -217,7 +228,11 @@ export function makeCar(style, color = style.color) {
   }
   jets.visible = false;
   group.add(jets);
+  const frame=isRoadster?createRoadsterRoofFrame(glazing,paint):undefined;
+  if(frame&&!separateDoorFrame)group.add(frame);
   mergeStaticParts(group, style, [body, wing], paint);
+  if(frame&&separateDoorFrame)group.add(frame);
+  if(isRoadster)group.add(createRoadsterSideDetails(body,true,glazing));
   Object.assign(group.userData, { wheels, jets, body, wing, brakeLight: light, lightColor: light.color.clone() });
   return group;
 }

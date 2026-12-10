@@ -1,6 +1,6 @@
 import { openGarageSection } from './helpers/garage-browser.js';
 import { existsSync } from 'node:fs';
-import { test, expect, openGarage } from './helpers/test.js';
+import { test, expect, openGarage, settled } from './helpers/test.js';
 import { selectLocale } from './helpers/locale-browser.js';
 
 const screens = [
@@ -103,6 +103,8 @@ for (const viewport of screens) for (const locale of ['en', 'zh-TW']) {
     const store = page.locator('#garage-art-source-garage-store-readiness');
     await store.locator('summary').click();
     await expect(store.locator('[data-wave3-asset]')).toHaveCount(6);
+    // The panel expands over --dur-base; scroll tiles into view only once it has its full height.
+    await settled(store);
     for (const id of storeIds) {
       await checkStoreTile(store.locator('[data-wave3-asset="' + id + '"]'), id);
     }

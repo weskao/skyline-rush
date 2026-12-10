@@ -15,6 +15,8 @@ for (const [name, viewport, hasTouch] of [
   test.use({ viewport, hasTouch });
   for (const [track, count] of Object.entries(GAPS)) test(`${track} marks ${count} gap(s) on the race map`, async ({ gameplayPage: page }) => {
     await page.evaluate(() => localStorage.setItem('skyline-rush-unlocked', JSON.stringify(['coast', 'neon', 'canyon', 'aurora', 'spiral'])));
+    // This test checks all gap geometry simultaneously; nearby clipping has its own regression.
+    await page.evaluate(() => localStorage.setItem('skyline-rush-minimap-scope', 'full'));
     await page.reload();
     if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
     await clickLobbyOption(page, `[data-track="${track}"]`);
@@ -30,18 +32,29 @@ for (const [name, viewport, hasTouch] of [
     const result = await map.evaluate(root => {
       const caps = root.querySelector('.route-gap-caps'), cut = root.querySelector('.route-gap-cut');
       const box = root.getBoundingClientRect(), capBox = caps.getBoundingClientRect();
+      const road = root.querySelector('.route-road-layer');
+      const mask = cut.closest('mask');
       return {
         subpaths: (cut.getAttribute('d').match(/M/g) ?? []).length,
         capColor: getComputedStyle(caps).stroke, cutColor: getComputedStyle(cut).stroke,
-        background: getComputedStyle(root).backgroundColor,
+        masksRoadAndTrail: mask && road && road.getAttribute('mask') === `url(#${mask.id})` &&
+          getComputedStyle(road).maskImage.includes(mask.id) &&
+          !!road.querySelector('.route-overview-line') && !!road.querySelector('.route-travelled'),
+        capsOutsideMask: !caps.closest('mask, .route-road-layer'),
         inside: capBox.left >= box.left - 1 && capBox.right <= box.right + 1 && capBox.top >= box.top - 1 && capBox.bottom <= box.bottom + 1,
         visible: capBox.width > 1 && capBox.height > 1,
+        capWidth: parseFloat(getComputedStyle(caps).strokeWidth),
+        cutWidth: parseFloat(getComputedStyle(cut).strokeWidth),
       };
     });
     expect(result.subpaths).toBe(count);
     expect(result.visible, 'caps have a visible size').toBe(true);
     expect(result.inside, 'caps stay inside the map').toBe(true);
     expect(result.capColor).toBe('rgb(255, 123, 84)');
-    expect(result.cutColor, 'the cut is the map background').toBe(result.background);
+    expect(result.capWidth).toBeCloseTo(hasTouch ? 2.3 : 1.8, 1);
+    expect(result.cutWidth).toBe(hasTouch ? 6 : 5);
+    expect(result.cutColor, 'the cut is removed from the luminance mask, not painted on the gradient').toBe('rgb(0, 0, 0)');
+    expect(result.masksRoadAndTrail).toBe(true);
+    expect(result.capsOutsideMask).toBe(true);
   });
 });

@@ -1,0 +1,26 @@
+# Skyfall Archipelago — floating-island roadside kit
+
+Four Blender-authored roadside props, derived from the corresponding original scene
+boards and [four-panel atlas](../../docs/designs/3d-pipeline/track-profiles/skyfall-archipelago/detail-atlas/sector-detail-board.webp).
+These are stylized dressing modules, not entire drivable environments or collision meshes.
+
+| Runtime node | Sector detail | GLB triangles |
+| --- | --- | ---: |
+| `station_0` | Tephra ledge with hanging vines and a brushed-metal rail anchor repeat. | 1,206 |
+| `station_1` | Twin anchor towers with steel cable stays/gussets and repeated edge rail. | 892 |
+| `station_2` | Separated roadside landing-beacon markers and low island border, no driveable span. | 1,476 |
+| `station_3` | Stepped waterfall ledge/outlet and switchback drain detail; existing runtime owns the actual falling water. | 1,788 |
+
+The single **418,112-byte** GLB contains four top-level meshes. Each has one
+opaque palette-colored material and one primitive with baked vertex colors.
+Mesh origin: center in X/Z and ground at Y=0; road-facing side is local +Z.
+Source Blender components are kept individually editable in four named collections.
+
+Rebuild from the repository root with Blender 4.3.2 or newer:
+
+```sh
+blender -b -t 2 --python-exit-code 1 --python assets-src/track-atlas-skyfall-archipelago/build.py
+```
+
+The exporter writes the playable GLB and editable `.blend`. All geometry and
+palette colors are procedural and original; the concept art is not sampled as a texture.

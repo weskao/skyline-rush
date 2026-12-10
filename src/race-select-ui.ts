@@ -1,5 +1,8 @@
+import { closeModeGalleryAfterEditor, setupModeGallery } from './race-mode-gallery-ui.ts';
 import { focusLobbyTrack, refreshCopiedRouteMaps, renderLobbyTrackArt, setupLobbyPickers } from './race-lobby-ui.ts';
 import { setupTrackPackUI } from './track-pack-ui.ts';
+import { setupTrackLoading } from './track-loading-ui.ts';
+import type { StartupTrackReport } from './startup-track-pack.ts';
 import { setupTrackLoadTelemetry } from './track-load-telemetry.ts';
 import { CIRCUIT_ID } from './circuit-track.ts';
 import { homeTrackStatus, isUpcomingTrack, upcomingTrackInfo, upcomingTrackName, type PreviewTrackId, type UpcomingTrackId } from './upcoming-tracks.ts';
@@ -8,7 +11,8 @@ import { raceTrack } from './race-tracks.ts';
 import { t, trackName, getLocale } from './i18n.ts';
 import { RACE_TRACKS } from './game.js';
 import { RULE_PRESETS } from './race-config.ts';
-import { DEFAULT_RULES, lobbyDriverLabel, lobbyStartState, modeEligibility, modeRulesSummary, ruleConflicts } from './mode-setup.ts';
+import { DEFAULT_RULES, lobbyDriverLabel, lobbyStartState, modeEligibility, ruleConflicts } from './mode-setup.ts';
+import { showRaceRulesSummary } from './mode-rules-summary-ui.ts';
 import { itemRuleValue } from './item-ui.ts';
 import { createCup, nextCupGrid, type CupState } from './championship-cup.ts';
 import { loadRecentCustom } from './recent-custom.ts';
@@ -55,16 +59,18 @@ const RESETTABLE_MODES = new Set(['custom', 'free', 'time', 'gauntlet', 'checkpo
 export function setupRaceSelectUI(options: RaceSelectOptions) {
   const { ui, getRace, setRace, unlockedTracks } = options;
   const $ = <T extends Element = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
-  const trackButtons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('[data-track]')];
-  const upcomingButtons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('[data-upcoming-track]')];
+  const trackButtons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('button[data-track]')];
+  const upcomingButtons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('button[data-upcoming-track]')];
   const ruleInputs = (): HTMLInputElement[] => [...document.querySelectorAll<HTMLInputElement>('[data-race-rule]')];
   let selectedMode = 'classic';
+  const trackLoading = setupTrackLoading();
   const loadMetrics = setupTrackLoadTelemetry(() => getRace().trackId);
   // Preview-only selection is deliberately separate from the playable Race state.
   let upcomingSelection: PreviewTrackId | null = null;
   const raceRules: Record<RuleKey, unknown> = { ...DEFAULT_RULES };
   const cupCount = (): number => Number($<HTMLSelectElement>('#cup-length').value);
   const eventLab = setupEventLabUI({ ...options, select: next => {
+    closeModeGalleryAfterEditor();
     selectedMode = 'eventlab'; upcomingSelection = null; options.clearDaily(); setRace(next); showTracks(); options.refreshPhase();
   } });
   const selectedRace = (trackId: string): Race => selectedMode === 'circuit' ? options.createRace(CIRCUIT_ID, { mode: 'circuit', laps: Number($<HTMLSelectElement>('#circuit-laps').value) }) : selectSprint(trackId === CIRCUIT_ID ? 'coast' : trackId);
@@ -143,13 +149,15 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     for (const button of document.querySelectorAll<HTMLElement>('[data-race-preset]'))
       button.setAttribute('aria-pressed', String(!getRace().config.activeItems && Object.entries(RULE_PRESETS[button.dataset.racePreset as keyof typeof RULE_PRESETS]).every(([key, value]) => getRace().config[key] === value)));
     $('#lobby-mode-name').textContent = t('mode.' + selectedMode);
-    $('#mode-description').textContent = t('mode.description.' + selectedMode);
+    const description = t('mode.description.' + selectedMode);
+    $('#mode-description').textContent = description;
+    $('#mode-gallery-description').textContent = description;
     renderSetupRow();
   }
   // 10A rules row: what this race will use, what it saves, and why a setting cannot apply here.
   function renderSetupRow(): void {
     const race = getRace(), daily = !!options.getDaily();
-    $('#mode-rules-summary').textContent = modeRulesSummary(race.config, t);
+    showRaceRulesSummary($('#mode-rules-summary'), race.config, t);
     $('#mode-eligibility').textContent = t('mode.eligibility.' + modeEligibility(selectedMode, { daily }));
     const conflicts = ruleConflicts(selectedMode, raceRules, { unlocked: unlockedTracks.size, cupCount: cupCount() });
     $('#mode-conflicts').textContent = conflicts.map(c => t(c.reason, c.params)).join(' · ');
@@ -222,6 +230,7 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     const sceneImage = document.querySelector<HTMLImageElement>('#upcoming-scene-image')!;
     if (upcoming) sceneImage.src = `${import.meta.env.BASE_URL}${upcoming.image}`;
     else sceneImage.removeAttribute('src');
+    trackLoading.observe(upcomingSelection ?? race.trackId, race.phase === 'ready', upcoming && !live3D ? sceneImage : undefined);
     startButton.setAttribute('aria-describedby', startButton.disabled ? 'lobby-access-note' : 'track-note');
     $('.start-hint').hidden = startButton.disabled;
     $('#track-length').textContent = upcoming ? t('track.previewLength', { km: upcoming.length / 1000 }) : race.endless ? t('mode.endlessRoute') : race.mode === 'circuit' ? t('circuit.length', { laps: race.config.laps, km: race.length / 1000 }) : t('track.sprint', { km: Math.round(raceTrack(race.trackId)!.length / 100) / 10 });
@@ -286,9 +295,13 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     options.cueUi();
   }
   const packs = setupTrackPackUI(options.getGraphics);
-  setupLobbyPickers(applyTrack, () => upcomingSelection ?? getRace().trackId, packs.stage);
+  setupModeGallery();
+  const lobby = setupLobbyPickers(applyTrack, () => upcomingSelection ?? getRace().trackId, packs.stage, packs.downloadSelected, packs.paintSelection, trackLoading.cover);
   for (const button of document.querySelectorAll<HTMLElement>('button[data-race-mode]')) button.addEventListener('click', () => {
+    const race = getRace();
+    if (race.phase !== 'ready') return;
     if (button.dataset.raceMode === 'eventlab') { eventLab.open(); return; }
+    if (button.dataset.raceMode === selectedMode && race.mode === selectedMode && !options.getDaily()) return;
     selectedMode = button.dataset.raceMode!;
     if (selectedMode === 'circuit') upcomingSelection = null; // The circuit mode has its own fixed course.
     changeRaceSelection();
@@ -323,12 +336,13 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     raceRules[input.dataset.raceRule as RuleKey] = input.type === 'checkbox' ? input.checked : ['rivals', 'stages'].includes(input.dataset.raceRule!) ? Number(input.value) : input.value;
     changeRaceSelection();
   });
-  function restoreTrack(id: string | null): void {
+  function restoreTrack(id: string | null): string {
     const canSelect = (id: string): boolean => isUpcomingTrack(id) ? playable(id) : Object.hasOwn(RACE_TRACKS, id);
     const choice = restoreHomeTrack(id, getRace().trackId, canSelect, isUpcomingTrack);
     loadMetrics.select(choice.upcoming ?? choice.trackId);
     upcomingSelection = choice.upcoming as PreviewTrackId | null;
     setRace(selectedRace(choice.trackId));
+    return choice.upcoming ?? choice.trackId;
   }
 
   // The tab remembers the last raced mode. The Home track preference survives across tabs.
@@ -338,22 +352,16 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     if (mode && mode !== 'eventlab' && document.querySelector(`button[data-race-mode="${CSS.escape(mode)}"]`)) selectedMode = mode;
   } catch { /* Classic stays the default without storage. */ }
   const search = location.search;
-  restoreTrack(bootHomeTrack(search, lastHomeTrack(), playable));
+  const restoredTrack = restoreTrack(bootHomeTrack(search, lastHomeTrack(), playable));
   const cleaned = withoutRacedQuery(search);
   if (cleaned !== search) history.replaceState(history.state, '', `${location.pathname}${cleaned}${location.hash}`);
   upcomingSelection = stage2PreviewRequest(search)?.id ?? upcomingSelection;
-  if (upcomingSelection) requestAnimationFrame(showTracks); // the shared WebGL world exists only after bootstrap
-
-  // Card previews animate only while scrolled into view.
-  const previewObserver = new IntersectionObserver(entries => {
-    for (const entry of entries) (entry.target as HTMLElement).dataset.visible = String(entry.isIntersecting);
-  }, { root: $('.track-select') });
-  document.querySelectorAll('.track-preview').forEach(preview => previewObserver.observe(preview));
 
   return {
     recreate: eventLab.recreate,
-    disconnectPreviews: (): void => previewObserver.disconnect(),
+    disconnectPreviews: lobby.disconnectPreviews,
     selectedRace, previewOnlyTrack, canRace, requireUpdated: packs.requireUpdated,
+    prepareStartupTrack: (report: StartupTrackReport) => packs.prepareStartupTrack(upcomingSelection ?? restoredTrack, report),
     selectedMode: (): string => selectedMode,
     isUpcomingSelected: (): boolean => Boolean(upcomingSelection),
     currentTrackId: (): string => upcomingSelection ?? getRace().trackId,

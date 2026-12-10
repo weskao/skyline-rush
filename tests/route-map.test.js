@@ -69,6 +69,12 @@ class FakeNode {
   remove() {}
   find(cls) { return [...this.children, ...this.children.flatMap(c => c.find?.(cls) ?? [])].filter(n => (n.attrs.class ?? '').split(' ').includes(cls)); }
 }
+// Live maps with gaps put the full-course polylines in a mask. Check that layer,
+// never the separate nearby route, and continue checking the actual graph edges.
+const fullCourseEdges = element => {
+  const roadLayer = element.children.find(node => node.attrs.class === 'route-road-layer') ?? element;
+  return roadLayer.children.filter(node => node.attrs['data-edge']);
+};
 async function withFakeDom(run) {
   const original = globalThis.document;
   globalThis.document = { createElementNS: (_ns, tag) => new FakeNode(tag) };
@@ -125,7 +131,7 @@ test('Dune SVG uses each CourseGraph edge, and player marker follows its actual 
   await withFakeDom(() => {
     const graph = COURSE_RUNTIMES['dune-tempest'].spec.graph;
     const map = createRouteMap('dune-tempest', { live: true });
-    const paths = map.element.children.filter(node => node.attrs['data-edge']);
+    const paths = fullCourseEdges(map.element);
     assert.equal(paths.length, graph.edges.length, 'all graph edges visible');
     assert.ok(paths.some(node => (node.attrs.class || '').includes('route-flight-line')));
     const travel = { currentEdgeId: 'canyon-air-crossing', localS: 300 };
@@ -149,7 +155,7 @@ test('every Coming Soon minimap draws that course graph, including branches', as
   await withFakeDom(() => {
     for (const [id, graph] of Object.entries(COMING_SOON_GRAPHS)) {
       const projection = createCourseRouteProjection(graph, 64);
-      const paths = createRouteMap(id, { live: true }).element.children.filter(node => node.attrs['data-edge']);
+      const paths = fullCourseEdges(createRouteMap(id, { live: true }).element);
       assert.equal(paths.length, graph.edges.length, `${id} draws every edge`);
       for (const line of projection.lines) {
         const node = paths.find(item => item.attrs['data-edge'] === line.edgeId);
@@ -223,14 +229,14 @@ test('a streamed classic minimap follows the actual bends after the original fin
   const { createRouteMap } = await import('../src/route-map.ts');
   await withFakeDom(() => {
     const { element, updateDrivers } = createRouteMap('coast', { live: true, streaming: true });
-    const line = element.find('route-overview-line')[0];
+    const line = element.find('route-navigation-road')[0], world = element.find('route-navigation-world')[0];
     updateDrivers([{ id: 'YOU', distance: 205 }]);
-    const first = line.attrs.points, marker = element.find('route-player-pointer')[0].attrs.transform;
+    const first = line.attrs.d, transform = world.attrs.transform;
     updateDrivers([{ id: 'YOU', distance: RACE_TRACKS.coast.length + 205 }]);
-    assert.notEqual(line.attrs.points, first, 'the mirrored next stretch has the opposite bends');
-    assert.notEqual(element.find('route-player-pointer')[0].attrs.transform, marker);
+    assert.notEqual(line.attrs.d, first, 'next stretch updates the real road');
+    assert.notEqual(world.attrs.transform, transform);
     assert.equal(element.find('route-finish').length, 0);
-    assert.ok(line.attrs.points.split(' ').length >= 20);
+    assert.ok(line.attrs.d.split(' L').length >= 20);
   });
 });
 
@@ -238,18 +244,18 @@ test('a streamed Neon minimap draws the same lap again after the finish line', a
   const { createRouteMap } = await import('../src/route-map.ts');
   await withFakeDom(() => {
     const { element, updateDrivers } = createRouteMap('neon', { live: true, streaming: true });
-    const line = element.find('route-overview-line')[0];
+    const line = element.find('route-navigation-road')[0];
     updateDrivers([{ id: 'YOU', distance: 605 }]);
-    const first = line.attrs.points;
+    const first = line.attrs.d;
     updateDrivers([{ id: 'YOU', distance: 1905 }]);
-    assert.notEqual(line.attrs.points, first, 'the window follows the car round the lap');
+    assert.notEqual(line.attrs.d, first, 'the window follows the car round the lap');
     updateDrivers([{ id: 'YOU', distance: RACE_TRACKS.neon.length + 605 }]);
-    assert.equal(line.attrs.points, first, 'the second lap is the first lap');
+    assert.equal(line.attrs.d, first, 'the second lap is the first lap');
     assert.equal(element.find('route-finish').length, 0);
   });
 });
 
-test('the streamed Sky Spiral minimap fits the helix and the nearby racer markers', async () => {
+test('the streamed Sky Spiral minimap uses a bounded navigation window and fixed player', async () => {
   const { createRouteMap, hasStreamingRouteMap } = await import('../src/route-map.ts');
   await withFakeDom(() => {
     assert.equal(hasStreamingRouteMap('spiral', 'endless'), true);
@@ -258,9 +264,10 @@ test('the streamed Sky Spiral minimap fits the helix and the nearby racer marker
     updateDrivers([{ id: 'YOU', distance: 1375 }, { id: 'NOVA', distance: 900 }]);
     assert.equal(element.find('route-finish').length, 0);
     assert.equal(element.find('route-spiral-upper').length, 0);
-    assert.equal(element.find('route-driver-nova')[0].attrs.visibility, 'hidden');
-    const points = element.find('route-overview-line')[0].attrs.points.split(' ').flatMap(pair => pair.split(',').map(Number));
-    assert.ok(points.every(n => n >= 0 && n <= 100), 'the loop stays inside the rolling map');
+    assert.equal(element.find('route-player-pointer')[0].attrs.transform,'translate(56.00 76.00) rotate(0)');
+    const road = element.find('route-navigation-road')[0].attrs.d;
+    assert.ok(road.split(' L').length <= 90, 'streaming window is bounded');
+    assert.doesNotMatch(road,/NaN|Infinity/);
   });
 });
 
@@ -290,5 +297,16 @@ test('the live map paints the road already driven, from the start up to the play
     }
     assert.equal(createRouteMap('coast').element.find('route-travelled').length, 0, 'static previews have no trail');
     assert.equal(createRouteMap('coast', { live: true, streaming: true }).element.find('route-travelled').length, 0, 'rolling maps have no finish to measure');
+  });
+});
+
+test('reopening a graph preview reuses serialized SVG geometry', async t => {
+  const { createRouteMap } = await import('../src/route-map.ts');
+  await withFakeDom(() => {
+    const first = createRouteMap('dune-tempest').element;
+    const formats = t.mock.method(Number.prototype, 'toFixed');
+    const second = createRouteMap('dune-tempest').element;
+    assert.deepEqual(second.children.map(node => node.attrs), first.children.map(node => node.attrs));
+    assert.equal(formats.mock.callCount(), 0, 'unchanged route coordinates were formatted again');
   });
 });

@@ -4,6 +4,11 @@ import { test, programs } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { expectClean, watch } from './helpers/black-frames.js';
 
+// These renderer/fallback specs deliberately abort individual visual assets.
+// Exercise the supported online path, not the offline pack installation gate.
+// Real download/verification/failure remains covered by the track-pack suites.
+test.use({ serviceWorkers: 'block' });
+
 // Task 8c: what must hold on Sky Spiral on Medium and above, and that Low keeps the procedural scene. The same caps
 // as Coast and Neon (owner decision 2026-11-19).
 const racing = page => expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(30000) });

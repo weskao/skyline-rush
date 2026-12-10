@@ -1,0 +1,11 @@
+{
+  "innerX": 0.55,
+  "sillY": 0.38,
+  "frontZ": -0.74,
+  "frontSlope": 0.55,
+  "rearZ": 0.68,
+  "rearSlope": -0.7,
+  "pivot": [0.98, 0.62, -0.76],
+  "release": [0.028, 0],
+  "euler": [0, 0.94, 0]
+}

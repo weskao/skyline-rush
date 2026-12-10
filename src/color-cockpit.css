@@ -1,0 +1,316 @@
+/* Desktop color board: rank and timing together, a right-side live
+   route/energy stack, and one lower-left speed dial. No instrument clones.
+   Compact, coarse, folded, teaching and system-color layouts keep their docks. */
+@media (min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none) {
+  body:is([data-phase="racing"], [data-phase="countdown"])[data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing) {
+    --color-race-edge: max(40px, var(--safe-right));
+    --color-race-map-top: max(98px, calc(var(--safe-top) + 88px));
+    --color-race-map-width: calc(clamp(228px, 19vw, 320px) * var(--live-map-scale));
+    --color-race-map-height: calc(clamp(139px, 16vh, 166px) * var(--live-map-scale));
+    --color-race-radar-space: calc(var(--color-race-map-height) + 9px);
+
+    &[data-hud-map-visible="false"] { --color-race-radar-space: 30px; }
+    & #race-info {
+      top: max(106px, calc(var(--safe-top) + 96px));
+      flex-direction: row;
+      column-gap: clamp(18px, 1.5vw, 30px);
+      align-items: flex-start;
+      & .position-stat { display: flex; flex-direction: column; align-items: flex-start; }
+      & .position-stat > #style-score { margin-block-start: 8px; }
+      & .position-stat > #race-clock {
+        position: static;
+        margin-block-start: 8px;
+        align-self: flex-start;
+        min-inline-size: 0;
+      }
+      & #leaderboard {
+        padding: 6px 9px;
+        border-radius: 10px;
+        border-color: #8ecdec7a;
+        background: linear-gradient(152deg, #162f46f5, #0b1b2cf2);
+      }
+      & #leaderboard .racer.is-player {
+        color: #ffe4b8;
+        background: linear-gradient(90deg, #7c471ee8, #56301cd6);
+        box-shadow: inset 2px 0 #ffbd68, inset 0 1px #fbe1aa68;
+      }
+    }
+
+    & #race-info #race-route-map {
+      inset: var(--color-race-map-top) var(--color-race-edge) auto auto;
+      width: var(--color-race-map-width);
+    }
+    &:not([data-hud-map-visible="false"]) #race-info #race-route-map {
+      height: var(--color-race-map-height);
+      padding: 5px 8px 3px;
+      border: 1px solid #8ecdec7a;
+      border-radius: 10px;
+      background: linear-gradient(155deg, #18324af5, #0b1b2cf2);
+      box-shadow: inset 0 1px #effaff22, 0 4px 14px #040e1b55;
+      &::before { content: none; }
+      & > svg { inline-size: 100%; block-size: 100%; }
+    }
+
+    & .telemetry > .flight-telemetry {
+      position: fixed;
+      inset: calc(var(--color-race-map-top) + var(--color-race-radar-space)) var(--color-race-edge) auto auto;
+      inline-size: var(--color-race-map-width);
+      max-inline-size: none;
+      transform: none;
+      padding: 8px;
+    }
+    /* Same glass frame as the map above it (18-05 board parity), not a loose radial scrim. The extra
+       :not()/:has() lift this over race-cockpit.css's transparent measured-size border. */
+    &:not(:has(#touch-controls .is-positioned)) .telemetry:has(#fuel-meter) > .flight-telemetry {
+      border: 1px solid #8ecdec7a;
+      border-radius: 10px;
+      background: linear-gradient(155deg, #18324af5, #0b1b2cf2);
+      box-shadow: inset 0 1px #effaff22, 0 4px 14px #040e1b55;
+    }
+    & .telemetry > .flight-telemetry .nitro-hud {
+      position: relative;
+      inset: auto;
+      inline-size: auto;
+      padding: 2px 3px 4px 23px;
+      margin-block-start: 5px;
+      background: none;
+      & > img[data-wave3-hud-art] { inset: 0 auto auto 0; translate: none; width: 20px; height: 20px; }
+    }
+    & .telemetry > .speedometer::before {
+      border-radius: 19% 10% 7px 7px / 32% 17% 7px 7px;
+      box-shadow: inset 0 0 0 1px #5b9bc3, inset 0 -3px 10px #31d2ed81, 0 5px 15px #03111c70;
+    }
+  }
+}
+
+/* The pocket HUD puts flight instruments below the start sequence. Shrink
+   only the numeral so its localized hint clears the readings; the loading
+   card, live dial, and control hit areas remain in their established slots. */
+@media (width <= 340px) and (orientation: portrait) {
+  body[data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned))
+    #countdown:not([data-step="loading"]) {
+    top: calc(31.5% + 2px);
+    font-size: 41px;
+    transform-origin: center bottom;
+  }
+}
+
+/* Phone portrait board: reserve two upper lanes, then put the dial in the
+   left-hand road margin above the user's real controls. Full competitive
+   standings and edited layouts keep their own spacing; no touch target moves. */
+@media (pointer: coarse) and (width >= 360px) and (width <= 480px) and (height >= 800px) and (orientation: portrait) and (forced-colors: none) {
+  body[data-phase="countdown"][data-race-mode="classic"]:not([data-hud-mode="competitive"], [data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) {
+    /* The phase entrance rises 24px above its resting position. Give the
+       entire trip a gap below the charge panel, not just the settled numeral. */
+    --color-phone-countdown-clearance: calc(var(--color-phone-grid-clearance) + 32px);
+    /* Tall safe areas push the map and charge lower, while the raised dial
+       leaves less room below. Compress the stack only when that lane is tight. */
+    --color-phone-numeral-compact: clamp(0px, calc(var(--safe-top) - 28px), 24px);
+    @media (width <= 380px) { --color-phone-numeral-compact: 24px; }
+    & #countdown:not([data-step="loading"]) {
+      top: calc(max(36%, var(--color-phone-map-top) + var(--color-phone-radar-space) + var(--color-phone-countdown-clearance)) - min(8px, var(--color-phone-numeral-compact)));
+      font-size: max(40px, calc(clamp(48px, 6.5dvh, 64px) - var(--color-phone-numeral-compact)));
+      & > .start-lights { margin-bottom: max(4px, calc(7px - var(--color-phone-numeral-compact))); }
+      & > .start-lights > i {
+        width: max(10px, calc(14px - var(--color-phone-numeral-compact)));
+        height: max(10px, calc(14px - var(--color-phone-numeral-compact)));
+      }
+      & > span {
+        margin-top: max(4px, calc(7px - var(--color-phone-numeral-compact)));
+        line-height: max(11px, calc(15px - var(--color-phone-numeral-compact)));
+      }
+    }
+    & #countdown[data-step="loading"] {
+      /* Like the numeral, anchor the loader by its top edge. Keep the
+         compact panel clear of both the charge above and the dial below. */
+      top: max(39%, calc(var(--color-phone-map-top) + var(--color-phone-radar-space) + var(--color-phone-countdown-clearance)));
+      translate: -50% 0;
+      gap: 9px;
+      padding-block: 12px;
+    }
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"])[data-race-mode="classic"]:not([data-hud-mode="competitive"], [data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) {
+    --color-phone-radar-w: clamp(154px, 45vw, 206px);
+    --color-phone-map-top: calc(var(--safe-top) + 75px);
+    --color-phone-map-h: calc(94px * var(--live-map-scale));
+    --color-phone-edge: max(12px, var(--safe-right));
+    --color-phone-radar-space: calc(var(--color-phone-map-h) + 7px);
+    /* Reserve the tallest localized charge face even when radar is enlarged. */
+    --color-phone-grid-clearance: 130px;
+    --setting-toast-top: max(252px, calc(207px + var(--color-phone-radar-space)));
+    &[data-hud-map-visible="false"] { --color-phone-radar-space: 24px; }
+
+    & #race-info {
+      top: 77px;
+      & .position-stat > #race-clock {
+        position: static;
+        inline-size: auto;
+        min-inline-size: 105px;
+        margin-block-start: 5px;
+        justify-content: flex-start;
+      }
+      & #leaderboard { display: none; }
+      & .race-progress {
+        inline-size: calc(100% - var(--color-phone-radar-w) - 5px);
+      }
+      & #race-route-map {
+        inset: var(--color-phone-map-top) var(--color-phone-edge) auto auto;
+        margin-block-start: 0;
+        width: var(--color-phone-radar-w);
+      }
+    }
+    &:not([data-hud-map-visible="false"]) #race-info #race-route-map {
+      height: var(--color-phone-map-h);
+      padding: 3px 5px 1px;
+      border: 1px solid #82c9ed8f;
+      border-radius: 9px;
+      background: linear-gradient(154deg, #172f47f5, #081b2bf5);
+      box-shadow: inset 0 1px #e4faff25;
+      &::before { content: none; }
+      & > svg { inline-size: 100%; block-size: 100%; margin-block-start: 0; }
+    }
+
+    /* GO persists briefly after the racing HUD has moved charge below the map. */
+    & #countdown[data-step="GO"] {
+      top: max(36%, calc(var(--color-phone-map-top) + var(--color-phone-radar-space) + 98px));
+    }
+    /* A visible map pushes charge down. Compact GO between it and the raised dial. */
+    &:not([data-hud-map-visible="false"]) #countdown[data-step="GO"] {
+      top: max(36%, calc(var(--color-phone-map-top) + var(--color-phone-radar-space) + var(--color-phone-grid-clearance)));
+      font-size: clamp(48px, 6.5dvh, 64px);
+      & > .start-lights { margin-bottom: 7px; }
+      & > span { margin-top: 7px; }
+    }
+
+    & .telemetry { align-items: flex-start; }
+    /* The slide pad stays fully interactive. Its resting hint is centered
+       between 55vh and the bottom, so reserve its 44px radius plus a gap. */
+    &:has(#touch-controls[data-steer-mode="slide"][data-hand="left"]) .telemetry {
+      bottom: max(calc(var(--safe-bottom) + 180px), calc(22.5vh + 51px));
+    }
+    & .telemetry > .speedometer {
+      isolation: isolate;
+      background: radial-gradient(ellipse at center bottom, #193853ed 3%, #091524f2 73%);
+      border-radius: 23% 12% 8px 8px / 33% 21% 8px 8px;
+      box-shadow: inset 0 0 0 1px #65adce, inset 0 -3px 8px #36cedc61, 0 4px 9px #05101b72;
+    }
+    & .telemetry > .flight-telemetry {
+      position: fixed;
+      inset: calc(var(--color-phone-map-top) + var(--color-phone-radar-space)) var(--color-phone-edge) auto auto;
+      display: grid;
+      grid-template-columns: 41px minmax(0, 1fr);
+      gap: 5px;
+      inline-size: var(--color-phone-radar-w);
+      padding: 5px;
+      transform: none;
+      border: 1px solid transparent;
+      & .altitude-stat { min-inline-size: 0; padding-inline-end: 3px; text-align: start; }
+      & .altitude-stat > strong { font-size: 21px; }
+      & .altitude-stat small { margin-inline-start: 1px; }
+      & .fuel-stat { width: auto; min-inline-size: 0; }
+      & .fuel-heading { gap: 3px; line-height: 1.05; }
+      & .fuel-heading .stat-label { white-space: normal; }
+      & .fuel-heading b { font-size: 19px; }
+      & .fuel-caption { font-size: 8px; line-height: 1.12; }
+      & .nitro-hud { padding-inline-start: 16px; }
+      & .nitro-hud > img[data-wave3-hud-art] { top: 0; width: 13px; height: 13px; }
+    }
+  }
+}
+
+/* The new phone-landscape board puts the dial over the left gutter and the
+   live route above charge on the right. Keep the existing thumb layout and
+   use the old measuring fallback for shorter, remapped or competitive lanes. */
+@media (pointer: coarse) and (width >= 800px) and (width <= 999px) and (height >= 385px) and (height <= 500px) and (orientation: landscape) and (forced-colors: none) {
+  body:is([data-phase="racing"], [data-phase="countdown"])[data-race-mode="classic"]:has(#touch-controls:is([data-steer-mode="buttons"], [data-steer-mode="slide"])):not([data-hud-mode="competitive"], [data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) {
+    --color-landscape-cockpit: 1;
+    --color-landscape-edge: max(12px, calc(var(--safe-right) + 8px));
+    --color-landscape-map-top: calc(var(--safe-top) + 65px);
+    --color-landscape-map-w: min(229px, calc(clamp(174px, 22vw, 220px) * var(--live-map-scale)));
+    --color-landscape-map-h: calc(clamp(72px, 20vh, 90px) * var(--live-map-scale));
+    --color-landscape-map-space: calc(var(--color-landscape-map-h) + 6px);
+    &[data-hud-map-visible="false"] { --color-landscape-map-space: 20px; }
+
+    & .topbar .toolbar { margin-right: 0; }
+    /* Keep the localized rank stack clear of the dial above the left slide pad. */
+    & #race-info .position-stat > .race-clock + .style-score { margin-block-start: 5px; }
+    &:has(#touch-controls[data-steer-mode="slide"][data-hand="left"]) .telemetry > .speedometer {
+      inset-block-end: max(calc(var(--safe-bottom) + 92px), calc(22.5vh + 46px));
+    }
+    /* Give the dial more room above the resting cue. Active feedback still follows the thumb. */
+    & #touch-controls[data-steer-mode="slide"][data-hand="left"] .touch-pad[data-idle-hint] :is(.pad-ring, .pad-knob) {
+      translate: 0 3px;
+    }
+    &:has(#touch-controls[data-hand="right"]) .telemetry > .speedometer {
+      inset-block-end: calc(max(var(--thumb-lift), var(--safe-bottom)) + 132px);
+      width: 120px;
+      & .speed-ticks > i { transform: rotate(var(--motorsport-tick-angle)) translateY(-50px); }
+    }
+    & #race-info #race-route-map {
+      inset: var(--color-landscape-map-top) var(--color-landscape-edge) auto auto;
+      margin: 0;
+      width: var(--color-landscape-map-w);
+    }
+    &:not([data-hud-map-visible="false"]) #race-info #race-route-map {
+      height: var(--color-landscape-map-h);
+      border: 1px solid #82c9ed8f;
+      border-radius: 9px;
+      background: linear-gradient(154deg, #172f47f5, #081b2bf5);
+      box-shadow: inset 0 1px #e4faff25;
+      & > svg { inline-size: 100%; block-size: 100%; margin-block-start: 0; }
+    }
+    & .telemetry > .speedometer {
+      position: fixed;
+      inset: auto auto calc(max(12px, var(--safe-bottom)) + 81px) max(14px, var(--safe-left));
+      width: 140px;
+      margin: 0;
+      border-radius: 48% 48% 8px 8px;
+      background: var(--speed-hud-glass);
+      box-shadow: none;
+      & .speed-ticks > i { width: 4px; height: 8px; transform: rotate(var(--motorsport-tick-angle)) translateY(-57px); }
+      & .speed-number > strong { font-size: 40px; }
+    }
+    & .telemetry > .flight-telemetry {
+      position: fixed;
+      inset: calc(var(--color-landscape-map-top) + var(--color-landscape-map-space)) var(--color-landscape-edge) auto auto;
+      display: grid;
+      grid-template-columns: 46px minmax(0, 1fr);
+      gap: 6px;
+      inline-size: var(--color-landscape-map-w);
+      padding: 4px 6px;
+      border: 1px solid transparent;
+      transform: none;
+      & .altitude-stat { padding-inline-end: 2px; text-align: start; }
+      & .fuel-stat { min-inline-size: 0; width: auto; }
+      & .fuel-heading { gap: 3px; line-height: 1; }
+      & .fuel-heading .stat-label { white-space: normal; }
+    }
+  }
+}
+
+/* Match the map's cold glass without painting a second outer frame around
+   the flight readouts. The shared radial backing and inner separator remain. */
+@media (pointer: coarse) and (360px <= width <= 480px) and (height >= 800px) and (orientation: portrait) and (forced-colors: none),
+       (pointer: coarse) and (800px <= width <= 999px) and (385px <= height <= 500px) and (orientation: landscape) and (forced-colors: none) {
+  body:is([data-phase="racing"], [data-phase="countdown"])[data-race-mode="classic"]:not([data-hud-mode="competitive"], [data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) {
+    & .telemetry > .flight-telemetry {
+      background-color: transparent;
+      box-shadow: none;
+      & .altitude-stat { border-inline-end-color: #89b4ce80; }
+    }
+    & #race-info .position-stat > #race-clock {
+      border-radius: 5px;
+      background-color: #0a182ccd;
+      box-shadow: inset 0 0 0 1px #91c9e655;
+      text-shadow: 0 1px 2px #040c18;
+    }
+  }
+}
+
+/* A shallow touch viewport loses the gap between the stacked rank and speed.
+   Use the free space below the dial without moving the right-side flight controls. */
+@media (pointer: coarse) and (orientation: landscape) and (600px <= width <= 760px) and (320px <= height < 332px) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing):has(#touch-controls:not([data-steer-mode="buttons"])) .telemetry > .speedometer {
+    translate: 0 calc(338px - 100dvh);
+  }
+}

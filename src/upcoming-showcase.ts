@@ -3,7 +3,7 @@ import { makeCar, CAR_STYLES } from './car-model.js';
 import { applyCarReflections } from './car-reflections.ts';
 import { createAeroVFX } from './aero-vfx.js';
 import { SHOWROOM } from './sprint-plume.ts';
-import { previewPlayer, showcaseCameraPose, type CameraPose } from './track-preview.ts';
+import { HERO_RIVALS, previewPlayer, showcaseCameraPose, type CameraPose } from './track-preview.ts';
 import { vfxSettings, type VfxSettings } from './vfx-settings.ts';
 import type { PaintPreset } from './appearance.ts';
 import type { PreviewTrackId } from './upcoming-tracks.ts';
@@ -137,11 +137,11 @@ export function createUpcomingShowcase(
   }
 
   function update(camera: THREE.PerspectiveCamera, time: number,
-    options: Partial<VfxSettings>, reducedMotion: boolean): void {
+    options: Partial<VfxSettings>, reducedMotion: boolean, hero: CameraPose | null = null, fov = 50): void {
     if (!stage) return;
     const settings = vfxSettings(options);
     const calm = reducedMotion || settings.comfortable;
-    const grounded = settings.enabled && settings.airflow;
+    const grounded = settings.enabled && settings.airflow || !!hero; // the hero rests on its road, as on Coast
     stage.environment.update(time, settings.quality, calm, grounded);
     const player = stage.cars[0]!;
     // Reuse the same shared Roadster ground/hover behavior as classic home tracks.
@@ -158,15 +158,17 @@ export function createUpcomingShowcase(
       const rival = stage.cars[i]!;
       // Keep all three rivals readable in the shared 50° hero frame, including narrow phones.
       // The old 26–46 m line hid the back cars, especially against bright sand/clouds.
-      const x = portrait ? (i === 1 ? -4.5 : -2) : (i - 2) * 4.5;
-      rival.position.set(x, i === 1 ? 4.5 : .06, -6 - i * 8);
+      const x = portrait ? (i === 1 ? -4.5 : -2) : (i - 2) * 4.5, behind = hero && HERO_RIVALS[i - 1];
+      // The hero looks back along the road (+z): its rivals follow the player, as on the live tracks.
+      if (behind) rival.position.set(behind.x, i === 1 ? 4.5 : .06, behind.back);
+      else rival.position.set(x, i === 1 ? 4.5 : .06, -6 - i * 8);
       rival.userData.jets.visible = i === 1 && !calm;
     }
     // The Garage has no home panel beside the car: centre it, as the classic Home path does (world.js).
     const centred = portrait || !!garageSkins;
     const authored = centred ? stage.environment.portraitCameraPose : stage.environment.cameraPose;
-    const pose = settings.view === 'drive' && authored || showcaseCameraPose(stage.id, settings.view, calm ? 0 : time, centred);
-    camera.fov = 50;
+    const pose = hero ?? (settings.view === 'drive' && authored || showcaseCameraPose(stage.id, settings.view, calm ? 0 : time, centred));
+    camera.fov = fov;
     camera.position.set(pose.cameraSide, player.position.y + pose.cameraHeight, pose.cameraBack);
     camera.lookAt(pose.lookSide, pose.lookHeight, -pose.lookAhead);
     camera.updateProjectionMatrix();

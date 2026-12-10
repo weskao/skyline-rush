@@ -31,7 +31,7 @@ export type VfxQuality = 'low' | 'medium' | 'high';
 export type QualityTier = VfxQuality | 'ultra';
 export type VfxSettings = {
   enabled: boolean; airflow: boolean; preset: VfxPreset; quality: VfxQuality; ultra: boolean;
-  aeroMode: 'drag' | 'downforce'; view: ShowcaseView; comfortable: boolean; haptics: boolean;
+  aeroMode: 'drag' | 'downforce'; view: ShowcaseView; homeHero: boolean; comfortable: boolean; haptics: boolean;
 } & Record<VfxRangeKey, number>;
 export const VFX_PRESETS: Record<VfxPreset, Partial<Record<VfxRangeKey, number>>> = {
   realistic: { coreBrightness: 0.8, exhaustLength: 3, vaporDensity: 0.4, machDiamonds: 0.2, shockwave: 0.12, afterimages: 0, speedLines: 0.15, motionBlur: 0, fov: 3, shake: 0, bloom: 0.2 },
@@ -51,7 +51,7 @@ export function vfxSettings(values: unknown = {}): VfxSettings {
   const base = {
     enabled: input.enabled !== false, airflow: input.airflow === true, preset, quality, ultra,
     aeroMode: input.aeroMode === 'downforce' ? 'downforce' as const : 'drag' as const,
-    view, comfortable: input.comfortable === true, haptics: input.haptics === true,
+    view, homeHero: input.homeHero !== false, comfortable: input.comfortable === true, haptics: input.haptics === true,
   };
   const ranges = Object.fromEntries((Object.keys(VFX_RANGES) as VfxRangeKey[]).map(key => {
     const [, min, max, step, fallback] = VFX_RANGES[key];

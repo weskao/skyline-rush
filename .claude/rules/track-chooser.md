@@ -3,6 +3,8 @@ paths:
   - "src/race-select-ui.ts"
   - "src/race-lobby-ui.ts"
   - "src/track-chooser.css"
+  - "src/track-gallery-focus.ts"
+  - "src/track-pack-ui.ts"
   - "src/locales/ui-overhaul.ts"
   - "tests/track-chooser-states-browser.spec.js"
 ---
@@ -16,5 +18,22 @@ but never promote a locked or Coming Soon race to playable as a side effect.
 Availability badge colors derive from explicit track state (selected / available / locked / preview),
 not from aria-pressed, aria-current, or focus styling. Keep these status colors distinct and accessible.
 Preview-only confirmation says Preview on Home; raceable confirmation says Confirm track.
+Download & Select locks chooser controls and its same-document Back path while verifying assets.
+Commit the map only after the chooser closes; a failed pack keeps the staged map and returns focus to Retry.
+Plain download and Download All remain independently usable outside a selection transfer.
+Desktop mouse or keyboard focus may center a track within the actual list bounds, without adding spacer cards.
+Keep keyboard travel separate from staging, keep touch scrolling native, and honor reduced motion.
+Measure stationary targets once; track only real card width transitions during animated recentering.
+When two widths settle at different times, bound the glide to the settled center instead of overshooting and backtracking.
+Pause ambient poster motion during a glide, not the selection mark or the width transition.
+Paint selection and action state before optional size estimates. Decode poster art asynchronously and
+cancel stale size estimates when selection changes or the chooser closes; explicit downloads are separate.
+On touch landscape, keep the selected route, status and confirmation in one independent rail.
+Very short landscape and split-screen foldables keep their own footer, never a clipped rail.
+In portrait keep the fixed bottom brief; do not duplicate native map or download targets.
 Keep en / zh-TW labels and the selected card, footer state and action in sync.
 Regress all 16 currently listed courses and mobile/desktop chooser interaction.
+Forced colors suppress the dialog gradient. Keep an opaque system Canvas background so Home
+text and controls cannot bleed through the chooser. Guard: `tests/track-chooser-states-browser.spec.js`.
+Compact cards need intrinsic list row sizing. Let title and metadata rows fit their text above
+the 44px action row. Settle the chooser animation before measuring hit boxes.

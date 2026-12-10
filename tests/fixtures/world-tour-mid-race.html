@@ -1,18 +1,39 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>World Tour mid-race browser regression</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>World Tour mid-race browser regression</title>
 <style>html,body{margin:0;background:#081428}canvas{display:block;width:100vw;height:100vh}</style></head>
 <body>
 <canvas id="world" width="640" height="360" aria-label="World Tour 3D regression"></canvas>
 <script type="module">
   import * as THREE from 'three';
+  import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
   import { createWorld } from '../../src/world.js';
   import { untilDrawn } from './showcase-probe-draw.js';
+  // Ease fixed capture poses on every tick, and submit their final frame to WebGL.
+  let captureFrame = true;
+  const compose = EffectComposer.prototype.render;
+  EffectComposer.prototype.render = function (...args) {
+    // WebGLRenderer.render is an instance property, so the prototype hook below never runs: read the scene here.
+    ringGroup ??= this.passes.find(pass => pass.scene)?.scene.getObjectByName('Race rings');
+    if (captureFrame) return compose.apply(this, args);
+  };
+  function settlePose(frames, render) {
+    try {
+      for (let i = 0; i < frames; i++) {
+        captureFrame = i === frames - 1;
+        render(i);
+      }
+    } finally {
+      captureFrame = true;
+    }
+  }
   // Detailed WebGL diagnostic: Three.js often surfaces an unhelpful
   // "reading visible" error if ANY visible scene mesh has no material.
+  let ringGroup;
   const originalRender=THREE.WebGLRenderer.prototype.render;
   THREE.WebGLRenderer.prototype.render=function(scene,camera){
     if(scene?.isScene) {
+      ringGroup = scene.getObjectByName('Race rings') ?? ringGroup;
       const issues=[];
       const check=(object,chain)=>{
         if(!object){issues.push('undefined child of '+chain);return;}
@@ -28,42 +49,140 @@
     }
     return originalRender.call(this,scene,camera);
   };
-  import { createRace, RACE_TRACKS } from '../../src/game.js';
-  const world = createWorld(document.getElementById('world'));
+  import { parkFinishedRival } from '../../src/finished-rival.js';
+  import { createRace, RACE_TRACKS, setLayoutSeed } from '../../src/game.js';
+  import { drawnMarkers } from '../../src/marker-pool.js';
+  import { trackFrame } from '../../src/track-paths.ts';
+  import { raceTrack } from '../../src/race-tracks.ts';
+  import { CIRCUIT_ID } from '../../src/circuit-track.ts';
+  import { FROSTBITE_ID, frostbiteObjectSpan } from '../../src/courses/frostbite-race.ts';
+  import { legacyClassicRoad } from '../../src/classic-road-routes.ts';
+  import { streamEndless } from '../../src/endless-highway.ts';
+  import { groundOffset, projectCourseItems } from '../../src/course-items.ts';
+  import { placeCourseCar } from '../../src/course-race.ts';
+  import { routeLength, sampleRoute } from '../../src/course-route-frame.ts';
+  const canvas = document.getElementById('world');
+  const world = createWorld(canvas);
   world.configureVFX({ quality: 'low', enabled: true, bloom: 0 });
   let race, selected;
-  window.worldTourProbe = (id, distance, mode = 'classic') => {
+  function renderProbe(id, distance, mode = 'classic', branch) {
     // Reuse the SAME race and GPU renderer during the entire sweep, just as a
     // real driving session does. Fresh races only on track changes.
     const selection = id + ':' + mode;
     if (selected !== selection) {
       selected = selection;
       race = createRace(id, { mode });
-      race.phase='racing';
+      // Match the real countdown: finish loading race scenery and pickups before GO.
+      race.phase='countdown';
     }
     const d = race.endless ? distance : Math.min(RACE_TRACKS[id].length - 30, distance);
     race.elapsed = Math.max(0, d / 90);
-    Object.assign(race.player, { distance: d, speed: 72, altitude: 0, miniBoost: 0 });
+    Object.assign(race.player, { distance: d, speed: 72, altitude: 0, miniBoost: 0, tokyoShortcut: branch });
     race.rivals.forEach((r, i) => { r.distance = d + i * 16 + 35; r.speed = 60 + i * 4; });
-    world.render(race, 1 / 60, 0, { throttle: true, steer: 0 });
+    return world.render(race, 1 / 60, 0, { throttle: true, steer: 0 });
+  }
+  window.worldTourProbe = async (id, distance, mode = 'classic', branch) => {
+    await untilDrawn(() => renderProbe(id, distance, mode, branch));
+    if (race.phase === 'countdown') {
+      race.phase = 'racing';
+      await untilDrawn(() => renderProbe(id, distance, mode, branch));
+    }
     return { distance: race.player.distance, id };
+  };
+  // Test the actual pooled instance matrices through world.render, including graph-edge ownership.
+  // Reduced motion is set by the caller so intentionally spinning hoops expose their unanimated base frame.
+  window.worldTourRingAudit = async (id, seed, mode = id === CIRCUIT_ID ? 'circuit' : 'classic') => {
+    selected = undefined; // the ordinary probe must not reuse this audit's race
+    const seen = new Set(), expected = new Set(), failures = [];
+    let maxAngle = 0, windows = 0;
+    setLayoutSeed(() => seed);
+    try {
+      const audit = createRace(id, { mode, ...(id === CIRCUIT_ID ? { laps: 3 } : {}) });
+      audit.phase = 'racing';
+      const graph = audit.course?.spec.graph, length = audit.length;
+      const frameFor = ring => {
+        if (graph) return sampleRoute(graph, ring.edgeId, ring.localS);
+        if (audit.endless && !Object.hasOwn(RACE_TRACKS, id)) {
+          const h = legacyClassicRoad.heading(ring.distance);
+          return { forward: [Math.sin(h), 0, -Math.cos(h)] };
+        }
+        return trackFrame(id, ring.distance, !!audit.endless,
+          id === FROSTBITE_ID && frostbiteObjectSpan(ring.distance, ring.x, ring.altitude));
+      };
+      const renderAt = async (distance, edge, localS) => {
+        Object.assign(audit.player, { distance, x: 0, speed: 72, altitude: 0, miniBoost: 0 });
+        audit.elapsed = Math.max(0, distance / 90);
+        if (edge) {
+          placeCourseCar(audit.course, 'YOU', edge.id, localS, audit.player);
+          projectCourseItems(audit);
+        }
+        if (audit.endless) streamEndless(audit);
+        world.resetRaceCamera();
+        await untilDrawn(() => world.render(audit, 1 / 60, 0, { throttle: true, steer: 0 }));
+        windows++;
+        const ahead = audit.rings.filter(r => !r.hit && !(r.downUntil > audit.elapsed) &&
+          r.distance > distance && r.distance <= distance + 900);
+        if (audit.endless) ahead.forEach(r => expected.add(r));
+        const markers = ringGroup ? drawnMarkers(ringGroup) : [];
+        if (markers.length !== ahead.length) {
+          failures.push({ distance, edge: edge?.id, expected: ahead.length, drawn: markers.length });
+          return;
+        }
+        ahead.forEach((ring, index) => {
+          const marker = markers[index], frame = frameFor(ring);
+          const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(marker.quaternion).normalize();
+          const dot = Math.abs(normal.dot(new THREE.Vector3(...frame.forward).normalize()));
+          const angle = Math.acos(Math.min(1, dot)) * 180 / Math.PI;
+          maxAngle = Math.max(maxAngle, angle);
+          seen.add(ring);
+          if (!Number.isFinite(angle) || angle > .1) failures.push({ distance: ring.distance, edge: ring.edgeId, x: ring.x, angle });
+        });
+      };
+      if (graph) {
+        // Every alternate edge is visited, not merely the edges reachable along the main route.
+        audit.rings.filter(r => r.localS > 0 || r.distance > 0).forEach(r => expected.add(r));
+        for (const edge of graph.edges) {
+          const edgeLength = routeLength(graph, edge.id), base = groundOffset(graph, edge.id, 0);
+          for (let localS = 0; localS < edgeLength; localS += 800) await renderAt(base + localS, edge, localS);
+        }
+      } else if (audit.endless) {
+        // Check the reflected/continued route beyond the finite finish, not only the initial streamed chunk.
+        const lap = raceTrack(id).length;
+        for (const distance of [0, lap - 400, lap + 100, 2 * lap + 100]) await renderAt(distance);
+      } else {
+        audit.rings.filter(r => r.distance > 0 && r.distance <= length).forEach(r => expected.add(r));
+        for (let distance = 0; distance < length; distance += 800) await renderAt(distance);
+      }
+      return { id, mode, seed, windows, checked: [...expected].filter(r => seen.has(r)).length,
+        expected: expected.size, maxAngle, failures };
+    } finally { setLayoutSeed(); }
   };
   window.worldTourSweep = async (id, from, to, frames=180) => {
     for(let i=0;i<=frames;i++){
       await new Promise(requestAnimationFrame);
-      window.worldTourProbe(id,from+(to-from)*(i/frames));
+      await window.worldTourProbe(id,from+(to-from)*(i/frames));
     }
     return { id, frames, arrivedAt: to };
   };
   window.worldTourLandmarks=()=>world.inspectLandmarks();
   window.worldTourPrograms=()=>world.inspectPrograms();
+  window.worldTourRenderLoad=()=>world.inspectRenderLoad();
+  window.worldTourSettleAt=async(id, distance, branch)=>{
+    // Fixed review stations teleport across the course and must start with a fresh camera pose.
+    if (branch) world.resetRaceCamera();
+    world.resize();
+    await window.worldTourProbe(id,distance,'classic',branch);
+    settlePose(24, () => renderProbe(id,distance,'classic',branch));
+    const load = world.inspectRenderLoad();
+    return branch ? { ...load, playerScreenX: world.inspectShowcase()[0].x } : load;
+  };
   // Rivals that already crossed the line while the player is 60 m short of it.
-  window.worldTourFinishProbe=id=>{
+  window.worldTourFinishProbe=async id=>{
     const race=createRace(id), length=RACE_TRACKS[id].length;
     race.phase='racing';
     Object.assign(race.player,{distance:length-60,speed:72,altitude:0,miniBoost:0});
-    race.rivals.forEach((r,i)=>{r.distance=length+5+i*40;r.speed=60;});
-    world.render(race,1/60,0,{throttle:true,steer:0});
+    race.rivals.forEach((r,i)=>{r.distance=length+5+i*40;r.finishTime=1+i;parkFinishedRival(r);});
+    await untilDrawn(() => world.render(race,1/60,0,{throttle:true,steer:0}));
     return world.inspectShowcase().map(a=>({name:a.name,visible:a.visible}));
   };
   window.worldTourPreviewProbe=async(id, options=null, frames=60)=>{
@@ -72,8 +191,9 @@
     await untilDrawn(()=>world.render(race,1/60,2,{}));
     // Default to one second of frames so the 50° preview FOV settles; focused
     // viewpoint coverage may explicitly choose fewer frames once warmed up.
-    for(let i=0;i<frames;i++)world.render(race,1/60,2+i/60,{});
-    return {id,actors:world.inspectShowcase().filter(actor=>actor.visible),landmarks:world.inspectLandmarks()};
+    settlePose(frames, i => world.render(race,1/60,2+i/60,{}));
+    return {id,actors:world.inspectShowcase().filter(actor=>actor.visible),landmarks:world.inspectLandmarks(),
+      tokyoLandmarks:canvas.dataset.tokyoLandmarks,tokyoRoad:canvas.dataset.tokyoRoad,tokyoYatai:canvas.dataset.tokyoYatai,tokyoVendors:canvas.dataset.tokyoVendors};
   };
     window.worldTourReady = true;
 </script>

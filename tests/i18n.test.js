@@ -170,8 +170,8 @@ test('zh-TW catalog keeps English to the allowed brand terms', () => {
 });
 
 // Static template keys must be translated, not silently displayed as their raw identifiers.
-test('all static App.vue translation keys and mode History badges exist in both locales', () => {
-  const template = ['App.vue', 'PhotoStudio.vue', 'RaceRecovery.vue'].map(name => readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8')).join('\n');
+test('static App and extracted panel keys plus mode History badges exist in both locales', () => {
+  const template = ['App.vue', 'PhotoStudio.vue', 'RaceRecovery.vue', 'TrackChooser.vue', 'ShowcaseCameraDock.vue'].map(name => readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8')).join('\n');
   const keys = new Set([...template.matchAll(/data-i18n(?:-aria-label|-title)?="([\w.-]+)"/g)].map(match => match[1]));
   keys.add('mode.historyPersonalBest');
   keys.add('mode.historyGhost');
@@ -205,4 +205,12 @@ test('dates and numbers reuse one formatter per locale and options', () => {
     assert.equal(built.filter(([name]) => name === 'DateTimeFormat').length, 4, JSON.stringify(built));
     assert.ok(built.filter(([name]) => name === 'NumberFormat').length <= 1, 'an earlier caller may already have built it');
   } finally { Object.assign(Intl, real); }
+});
+
+test('download sizes interpolate locale-formatted units, without English text in the Chinese catalog', () => {
+  for (const locale of SUPPORTED_LOCALES) {
+    const amount = formatNumber(.18, { style: 'unit', unit: 'megabyte', unitDisplay: 'short', maximumFractionDigits: 2 }, locale);
+    assert.equal(t('track.sizeApprox', { amount }, locale), (locale === 'en' ? 'Approx. ' : '約 ') + amount);
+    assert.equal(t('track.sizeAtLeast', { amount }, locale), (locale === 'en' ? 'At least ' : '至少 ') + amount);
+  }
 });

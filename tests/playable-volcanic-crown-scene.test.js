@@ -223,3 +223,18 @@ test('lava point-light intensity respects Low/Medium/High after animation update
   assert.equal(lightAt('low',1,true),lightAt('low',9,true),
     'Reduced Motion should disable light pulsing without disabling visibility');
 });
+
+test('crater flame rises from the molten throat and follows the shared render clock', () => {
+  const edge = 'ground-4';
+  const index = Math.floor(volcanicEdgeLength(edge) * .75 / VOLCANIC_CHUNK_METERS);
+  const { group, update, dispose } = createVolcanicCrownChunk(edge, index, 'high');
+  const molten = group.getObjectByName('crater-lava');
+  const plume = group.getObjectByName('eruption-plume');
+  const flameBounds = new THREE.Box3().setFromObject(plume);
+  assert.ok(Math.abs(molten.position.y - flameBounds.min.y) < .1, 'flame root is on the molten surface');
+  update(4.5, false);
+  assert.equal(plume.children[0].material.uniforms.flowTime.value, 4.5);
+  update(8, true);
+  assert.equal(plume.children[0].material.uniforms.flowTime.value, 0);
+  dispose();
+});

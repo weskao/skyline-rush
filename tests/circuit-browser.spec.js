@@ -2,7 +2,7 @@ import { test } from './helpers/gameplay-browser.js';
 import { expect, settled } from './helpers/test.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { ciTimeout } from './helpers/ci.js';
-import { openLobbyModes } from './helpers/home-lobby.js';
+import { clickLobbyOption } from './helpers/home-lobby.js';
 
 for (const [name, viewport, hasTouch, locale] of [
   ['phone-en', { width: 390, height: 844 }, true, 'en'],
@@ -23,8 +23,7 @@ for (const [name, viewport, hasTouch, locale] of [
       const config = normalizeRaceConfig({ mode: 'circuit', laps: lapCount });
       localStorage.setItem('skyline-rush-mode-bests-v1', JSON.stringify({ [circuitLapKey(config)]: 20 }));
     }, lapCount);
-    await openLobbyModes(page);
-    await page.locator('button[data-race-mode="circuit"]').click();
+    await clickLobbyOption(page, 'button[data-race-mode="circuit"]');
     await expect(page.locator('#start-button')).toBeEnabled();
     await page.locator('#circuit-rules > summary').click();
     const laps = page.locator('#circuit-laps + .custom-select');
@@ -48,14 +47,20 @@ for (const [name, viewport, hasTouch, locale] of [
     await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(100); await page.keyboard.up('ArrowLeft');
     await expect(page.locator('#circuit-hud')).toContainText(locale === 'en' ? `LAP 1 / ${lapCount}` : `第 1 / ${lapCount} 圈`);
     await expect(page.locator('#circuit-hud')).toContainText('00:20.00');
-    await page.evaluate(async lapCount => {
-      const { stepRace } = await import('/src/game.js');
-      const race = window.gameplay.race;
-      while (race.phase === 'racing' && race.player.distance < lapCount * 2000 - 60) stepRace(race, { throttle: true }, .05);
-    }, lapCount);
-    await expect.poll(async () => Number(await page.locator('#distance').textContent())).toBeGreaterThan(lapCount * 2 - .1);
     await page.keyboard.press('Escape');
     await expect(page.locator('body')).toHaveAttribute('data-phase', 'paused');
+    const seamPhase = await page.evaluate(async lapCount => {
+      const { stepRace } = await import('/src/game.js');
+      const race = window.gameplay.race;
+      // Step synchronously so the live race cannot finish while Playwright reads the HUD.
+      race.phase = 'racing';
+      while (race.phase === 'racing' && race.player.distance < lapCount * 2000 - 60) stepRace(race, { throttle: true }, .05);
+      if (race.phase === 'racing') race.phase = 'paused';
+      window.dispatchEvent(new Event('resize'));
+      return race.phase;
+    }, lapCount);
+    expect(seamPhase).toBe('paused');
+    await expect.poll(async () => Number(await page.locator('#distance').textContent())).toBeGreaterThan(lapCount * 2 - .1);
     await page.locator('#world').screenshot({ path: `artifacts/circuit/${name}-seam.png` });
     await page.keyboard.press('Escape');
     await expect(page.locator('body')).toHaveAttribute('data-phase', 'finished');
@@ -80,8 +85,7 @@ for (const [name, viewport, hasTouch, locale] of [
     await page.locator('a.brand').click();
     await page.locator('#leave-end').click();
     await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
-    await openLobbyModes(page);
-    await page.locator('button[data-race-mode="classic"]').click();
+    await clickLobbyOption(page, 'button[data-race-mode="classic"]');
     await expect.poll(() => page.evaluate(() => window.gameplay.race.trackId)).toBe('coast');
     await page.locator('#start-button').click();
     await expect(page.locator('body')).toHaveAttribute('data-phase', /countdown|racing/);

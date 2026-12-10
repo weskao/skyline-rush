@@ -3,25 +3,32 @@ import { hasRoadProfile, profileRoad } from './track-profile-road.ts';
 import { raceTrack } from './race-tracks.ts';
 import { minimapGraph } from './course-minimap.ts';
 import { COURSE_RUNTIMES } from './course-runtimes.ts';
-import { createCourseRouteProjection } from './course-route-map.ts';
+import { getCourseMinimapProjection } from './course-route-map.ts';
 import { routeLength } from './course-route-frame.ts';
 import { groundAt } from './course-items.ts';
 import type { CourseRuntime } from './course-race.ts';
 import { CIRCUIT_ID, circuitDistance } from './circuit-track.ts';
 import { trackOverview, trackPoint } from './track-paths.ts';
-import { SKY_SPIRAL, skyPoint } from './sky-track.ts';
+import { SKY_SPIRAL } from './sky-track.ts';
+import { createNearbyRouteMap } from './nearby-route-map.ts';
+import { tokyoMapFeatures, tokyoMapGeometry, tokyoBranchHistory, branchMarker } from './tokyo-route-map.ts';
+import { createTravelledPath } from './navigation-road-progress.ts';
 import { t, trackName, getLocale } from './i18n.ts';
 import { RACE_DRIVER_IDS } from './race-grid.ts';
+import { readMinimapScope } from './control-settings.ts';
 
 const NS = 'http://www.w3.org/2000/svg';
 interface RoutePoint { x: number; y: number }
 interface RouteSample extends RoutePoint { distance: number }
-interface RouteDriver { id: string; distance: number; x?: number }
+interface RouteDriver { tokyoShortcut?: string; id: string; distance: number; x?: number }
 const cache = new Map<string, RouteSample[]>();
 const lineCache = new Map<string, string>();
 const overpassCache = new Map<string, string>();
 const racers = RACE_DRIVER_IDS;
 const TRAIL_STEPS = 200;
+const LIVE_BOUNDS = { x: -6, y: -6, width: 112, height: 112 };
+const LIVE_VIEWBOX = Object.values(LIVE_BOUNDS).join(' ');
+const NAVIGATION_VIEWBOX = '0 0 112 112';
 interface GradeCue extends RoutePoint { distance: number; direction: 'up' | 'down' }
 const gradeCache = new Map<string, GradeCue[]>();
 // Write only when the value changed: the live map updates every frame.
@@ -114,7 +121,7 @@ const GAP_STEPS = 8, GAP_CAP = 3.5; // samples per span; cap half-length in map 
 export function routeGapPaths(trackId: string): GapPaths | null {
   if (gapCache.has(trackId)) return gapCache.get(trackId)!;
   const graph = minimapGraph(trackId), noRoad = COURSE_RUNTIMES[trackId]?.spec.noRoad;
-  const projection = graph && noRoad ? createCourseRouteProjection(graph, 64) : null;
+  const projection = graph && noRoad ? getCourseMinimapProjection(graph) : null;
   const spans = projection ? Object.entries(noRoad!).flatMap(([edgeId, gaps]) => gaps.map(([from, to]) => ({ from, to,
     at: (s: number) => { const p = projection.marker(edgeId, s); return { x: p.x * 100, y: p.y * 100 }; } })))
     : graph ? [] : (raceTrack(trackId)?.sections ?? []).filter(s => s.type === 'gap')
@@ -133,59 +140,65 @@ export function routeGapPaths(trackId: string): GapPaths | null {
   gapCache.set(trackId, paths);
   return paths;
 }
+let nextGapMaskId = 0;
 const GAP_STYLE = 'fill:none;vector-effect:non-scaling-stroke;pointer-events:none;';
 const routeLabel = (trackId: string, locale: string = getLocale()): string => {
   const label = t('route.aria', { name: trackName(trackId, locale) }, locale);
   return routeElevationCues(trackId).length ? `${label} · ${t('route.grade', undefined, locale)}` : label;
 };
-// Streaming uses a rolling local map. Sample a new window once per 100 m sector,
-// then project markers through the same world-space bounds on every update.
-function streamingRoute(point: (d: number) => readonly [number, number], distance: number) {
-  const sector = Math.floor(distance / 100), start = sector * 100 - 80;
-  const samples = Array.from({ length: 36 }, (_, i) => point(start + i * 20));
-  const xs = samples.map(p => p[0]), zs = samples.map(p => p[1]);
-  const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
-  const midX = (minX + maxX) / 2, width = Math.max(100, maxX - minX);
-  const project = ([x, z]: readonly [number, number]) => ({ x: 50 + (x - midX) / width * 80, y: 8 + (z - minZ) / Math.max(1, maxZ - minZ) * 84 });
-  return { sector, start, end: start + 700, line: samples.map(p => pointText(project(p))).join(' '), marker: (d: number) => project(point(d)) };
-}
 export const hasStreamingRouteMap = (trackId: string, mode: string): boolean =>
   (mode === 'endless' || mode === 'elimination') && (!!classicRoadRoute(trackId) || hasRoadProfile(trackId));
 
 export function createRouteMap(trackId: string, { live = false, streaming = false }: { live?: boolean; streaming?: boolean } = {}) {
-  const streamRoad = streaming ? trackId === 'spiral' ? (d: number) => {
-    const { x, z } = skyPoint(d, true);
-    return [x, z] as const;
-  } : (classicRoadRoute(trackId) ?? profileRoad(trackId))?.point : undefined;
-  let window: ReturnType<typeof streamingRoute> | undefined;
-  const element = svg('svg', { viewBox: '0 0 100 100', class: `route-overview theme-${trackId}`, role: 'img' }); // aria-label: relabel() below
+  const streamRoad = streaming && (trackId === 'spiral' || !!(classicRoadRoute(trackId) ?? profileRoad(trackId)));
+  const element = svg('svg', { viewBox: live ? LIVE_VIEWBOX : '0 0 100 100', class: `route-overview theme-${trackId}`, role: 'img' }); // aria-label: relabel() below
+  const initialScope = live ? readMinimapScope() : 'full';
+  if (streamRoad) element.setAttribute('data-streaming', 'true');
+  // Endless/Elimination clear every section, so a streaming map has no gap to mark.
+  const gaps = streamRoad ? null : routeGapPaths(trackId);
+  const maskId = live && gaps ? `live-route-gap-${++nextGapMaskId}` : null;
+  const roadLayer = maskId ? svg('g', { class: 'route-road-layer', mask: `url(#${maskId})` }) : element;
+  if (maskId && gaps) {
+    // Cut only the road and driven trail. Painting a solid patch over the live
+    // map would cover its translucent gradient, especially on small displays.
+    // Forced colors must not recolor the black/white mask primitives.
+    const mask = svg('mask', { ...LIVE_BOUNDS, id: maskId, maskUnits: 'userSpaceOnUse',
+      'mask-type': 'luminance', style: 'forced-color-adjust:none' });
+    mask.append(svg('rect', { ...LIVE_BOUNDS, fill: 'white' }),
+      svg('path', { d: gaps.cut, class: 'route-gap-cut', 'aria-hidden': 'true',
+        style: `${GAP_STYLE}stroke:black;stroke-width:5px;stroke-linecap:butt` }));
+    const defs = svg('defs');
+    defs.append(mask);
+    element.append(defs, roadLayer);
+  }
   const graph = minimapGraph(trackId);
-  const graphMap = graph ? createCourseRouteProjection(graph, 64) : null;
-  if (graphMap) for (const line of graphMap.lines) {
-    element.append(svg('polyline', {
-      points: line.points.map(p => pointText({ x: p.x * 100, y: p.y * 100 })).join(' '),
+  const graphMap = graph ? getCourseMinimapProjection(graph) : null;
+  if (graphMap) for (const line of graphMap.svgLines) {
+    roadLayer.append(svg('polyline', {
+      points: line.points,
       class: line.ground ? 'route-overview-line' : 'route-overview-line route-flight-line',
       'data-edge': line.edgeId, fill: 'none', 'aria-hidden': 'true',
       ...(line.ground ? {} : { 'stroke-dasharray': '3 2' }),
     }));
   }
-  const line = svg('polyline', { points: streamRoad || graphMap ? '' : routePolyline(trackId), class: 'route-overview-line', fill: 'none' });
-  if (!graphMap) element.append(line);
+  if (!graphMap) roadLayer.append(svg('polyline', { points: streamRoad ? '' : routePolyline(trackId), class: 'route-overview-line', fill: 'none' }));
   // Road already driven, in the accent colour, rebuilt only when the player crosses one of TRAIL_STEPS samples.
   const total = raceTrack(trackId)!.length;
-  const trail = live && !streamRoad ? svg('polyline', { points: '', class: 'route-travelled', fill: 'none', 'aria-hidden': 'true' }) : undefined;
+  const tokyo = trackId === 'tokyo' && !streamRoad;
+  const branchHistory = live && tokyo ? tokyoBranchHistory() : undefined;
+  const tokyoTrail = branchHistory ? createTravelledPath() : undefined;
+  const trail = live && !streamRoad ? svg(tokyo ? 'path' : 'polyline', { points: '', class: 'route-travelled', fill: 'none', 'aria-hidden': 'true' }) : undefined;
   let trailSamples: string[] | undefined, trailStep = -1;
   const trailPoint = (d: number): string => {
     const at = graph && graphMap ? groundAt(graph, d) : null;
     const p = at && graphMap ? graphMap.marker(at.edgeId, at.localS) : routeMarker(trackId, d);
     return pointText(at ? { x: p.x * 100, y: p.y * 100 } : p);
   };
-  if (trail) element.append(trail);
-  // Endless/Elimination clear every section, so a streaming map has no gap to mark.
-  const gaps = streamRoad ? null : routeGapPaths(trackId);
+  if (trail) roadLayer.append(trail);
+  if (gaps && !maskId) element.append(svg('path', { d: gaps.cut, class: 'route-gap-cut', 'aria-hidden': 'true',
+    style: `${GAP_STYLE}stroke:var(--map-bg,#051025);stroke-width:5px;stroke-linecap:butt` }));
+  if (tokyo) element.append(tokyoMapFeatures(false, svg));
   if (gaps) element.append(
-    svg('path', { d: gaps.cut, class: 'route-gap-cut', 'aria-hidden': 'true',
-      style: `${GAP_STYLE}stroke:var(--map-bg,#051025);stroke-width:5px;stroke-linecap:butt` }),
     svg('path', { d: gaps.cut, class: 'route-gap-dots', 'aria-hidden': 'true',
       style: `${GAP_STYLE}stroke:#ff7b54;stroke-width:1.4px;stroke-dasharray:1.4 1.6;stroke-linecap:butt` }),
     svg('path', { d: gaps.caps, class: 'route-gap-caps', 'aria-hidden': 'true',
@@ -214,6 +227,8 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
       : routeMarker(trackId, d);
     element.append(svg('circle', { cx: p.x * (graphMap ? 100 : 1), cy: p.y * (graphMap ? 100 : 1), r: 2, class: `route-${kind}` }));
   }
+  const navigation = live ? createNearbyRouteMap(trackId, streamRoad) : undefined;
+  if (navigation) element.append(navigation.element);
   const markers = new Map<string, SVGElement>();
   if (live) for (const [i, id] of racers.entries()) {
     const marker = svg('circle', { r: id === 'YOU' ? 3.5 : 2.8, class: `route-driver route-driver-${id.toLowerCase()}`, 'data-racer': id });
@@ -233,8 +248,40 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
     element.append(pointer);
   }
   const updateDrivers = (drivers: readonly RouteDriver[], course?: CourseRuntime): void => {
+    const preference = document.body?.dataset.minimapScope ?? initialScope;
+    const nearby = live && (streamRoad || preference === 'nearby');
+    if (live) {
+      setIfChanged(element, 'data-minimap-scope', nearby ? 'nearby' : 'full');
+      setIfChanged(element, 'viewBox', nearby ? NAVIGATION_VIEWBOX : LIVE_VIEWBOX);
+    }
+    navigation?.setVisible(nearby);
+    if (graph) navigation?.observe(drivers.find(driver => driver.id === 'YOU'), course);
+    const player = branchHistory && drivers.find(driver => driver.id === 'YOU');
+    const progress = branchHistory && player ? branchHistory(player.distance,player.tokyoShortcut) : undefined;
+    if (nearby && navigation) {
+      const project = navigation.update(drivers, course, progress);
+      const active = new Set<string>();
+      if (project) for (const driver of drivers) {
+        const marker = markers.get(driver.id);
+        if (!marker) continue;
+        const p = project(driver);
+        if (p.x < 4 || p.x > 108 || p.y < 4 || p.y > 108) continue;
+        active.add(driver.id);
+        setIfChanged(marker, 'cx', p.x.toFixed(2));
+        setIfChanged(marker, 'cy', p.y.toFixed(2));
+      }
+      for (const [id, marker] of markers) setIfChanged(marker, 'visibility', active.has(id) ? 'visible' : 'hidden');
+      if (pointer) {
+        setIfChanged(pointer, 'visibility', active.has('YOU') ? 'visible' : 'hidden');
+        setIfChanged(pointer, 'transform', 'translate(56.00 76.00) rotate(0)');
+      }
+      return;
+    }
     const you = trail && drivers.find(driver => driver.id === 'YOU');
-    if (trail && you) {
+    if (trail && tokyoTrail && progress) {
+      const d = tokyoTrail.update(tokyoMapGeometry(false).spans,progress);
+      if (d !== null) setIfChanged(trail,'d',d);
+    } else if (trail && you) {
       const lap = trackId === CIRCUIT_ID ? circuitDistance(you.distance) : you.distance;
       const step = Math.round(clamp(lap / total) * TRAIL_STEPS);
       if (step !== trailStep) {
@@ -243,15 +290,7 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
         setIfChanged(trail, 'points', trailSamples.slice(0, step + 1).join(' '));
       }
     }
-    if (streamRoad) {
-      const distance = drivers.find(driver => driver.id === 'YOU')?.distance ?? 0;
-      if (window?.sector !== Math.floor(distance / 100)) {
-        window = streamingRoute(streamRoad, distance);
-        setIfChanged(line, 'points', window.line);
-      }
-    }
-    const range = window;
-    const visible = range ? drivers.filter(driver => driver.distance >= range.start && driver.distance <= range.end) : drivers;
+    const visible = drivers;
     const active = new Set(visible.map(driver => driver.id));
     for (const [id, marker] of markers) {
       setIfChanged(marker, 'visibility', active.has(id) ? 'visible' : 'hidden');
@@ -263,8 +302,8 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
       const travel = graphMap ? course?.cars.get(driver.id)?.travel : undefined;
       const at = graph && graphMap ? travel ? { edgeId: travel.currentEdgeId, localS: travel.localS } : groundAt(graph, driver.distance) : null;
       const next = graph && graphMap ? travel ? { edgeId: travel.currentEdgeId, localS: travel.localS + 10 } : groundAt(graph, driver.distance + 10) : null;
-      const point = at && graphMap ? graphMap.marker(at.edgeId, at.localS) : window?.marker(driver.distance) ?? routeMarker(trackId, driver.distance);
-      const ahead = next && graphMap ? graphMap.marker(next.edgeId, next.localS) : window?.marker(driver.distance + 10) ?? routeMarker(trackId, driver.distance + 10);
+      const point = at && graphMap ? graphMap.marker(at.edgeId, at.localS) : branchMarker(driver.tokyoShortcut,driver.distance) ?? routeMarker(trackId, driver.distance);
+      const ahead = next && graphMap ? graphMap.marker(next.edgeId, next.localS) : branchMarker(driver.tokyoShortcut,driver.distance+10) ?? routeMarker(trackId, driver.distance + 10);
       if (at) { point.x *= 100; point.y *= 100; ahead.x *= 100; ahead.y *= 100; }
       const dx = ahead.x - point.x, dy = ahead.y - point.y;
       const length = Math.hypot(dx, dy) || 1;
@@ -275,7 +314,9 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
       setIfChanged(marker, 'cx', x);
       setIfChanged(marker, 'cy', y);
       // Arrow tip points along the route; whole degrees keep it from rewriting every frame.
-      if (pointer && driver.id === 'YOU') setIfChanged(pointer, 'transform', `translate(${x} ${y}) rotate(${Math.round(Math.atan2(dy, dx) * 180 / Math.PI + 90)})`);
+      if (pointer && driver.id === 'YOU') {
+        setIfChanged(pointer, 'transform', `translate(${x} ${y}) rotate(${Math.round(Math.atan2(dy, dx) * 180 / Math.PI + 90)})`);
+      }
     }
   };
   if (live) updateDrivers(racers.map(id => ({ id, distance: 0 })));

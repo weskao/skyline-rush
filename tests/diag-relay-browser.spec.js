@@ -1,11 +1,10 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, waitForHome } from './helpers/test.js';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ciTimeout } from './helpers/ci.js';
-import { waitForHome } from './helpers/test.js';
 
 // Boots its own VITE_DIAG=1 dev server: the shared config serves the production preview, which has no relay by design.
 // A fixed default once equalled PLAYWRIGHT_PORT: --strictPort made this Vite exit and every request hit the preview.
@@ -19,7 +18,9 @@ let port, base;
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 let server, dir;
 
-test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: IPHONE });
+// The relay test blocks the worker to observe POST failures, so use the shared Home fixture's startup-skip flag.
+// Real startup pack/worker behavior is exercised by the dedicated startup and track-pack specs.
+test.use({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: IPHONE });
 test.setTimeout(ciTimeout(120000));
 
 test.beforeAll(async () => {
@@ -63,10 +64,15 @@ test('a phone diag session streams device, beat, input, console and pagehide ent
   const badge = page.locator('#diag-status');
   await expect(badge).toHaveText('DIAG ● 連線中');
   await expect.poll(() => badge.evaluate(node => node.matches(':popover-open') && getComputedStyle(node).pointerEvents)).toBe('none');
-  await page.route('**/__diag/log', route => route.abort());
-  // The seconds count from the last acknowledged batch; a slow CI runner can stall posts past 10 s (run 44012297806: 20s).
-  await expect(badge).toHaveText(/^DIAG ✕ 中斷 \d+s · network$/, { timeout: ciTimeout(5000) });
-  await page.unroute('**/__diag/log');
+  // Block the service worker for this relay-only spec and abort actual relay requests.
+  // Offline emulation alone did not stop the keepalive POSTs on the CI browser.
+  let aborted = 0;
+  const disconnect = async route => { await route.abort('internetdisconnected'); aborted++; };
+  await page.context().route('**/__diag/log', disconnect);
+  try {
+    await expect.poll(() => aborted, { timeout: ciTimeout(5000) }).toBeGreaterThan(0);
+    await expect(badge).toHaveText(/^DIAG ✕ 中斷 \d+s · network$/, { timeout: ciTimeout(5000) });
+  } finally { await page.context().unroute('**/__diag/log', disconnect); }
   await expect(badge).toHaveText('DIAG ● 連線中', { timeout: ciTimeout(5000) });
 
   await page.goto('about:blank'); // pagehide flushes through sendBeacon

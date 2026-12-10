@@ -69,12 +69,14 @@ test('released on every track, AUTO on or off: the same path start to finish, an
       let held = 0;
       for (let steps = 0; race.phase === 'racing' && steps < 60 * 900; steps++) {
         const x = car.x, heading = car.heading, contacts = car.collisions + car.falls, recovering = !!car.recovery, cooled = car.cooldown === 0;
+        const shortcut = car.tokyoShortcut;
         stepRace(race, input, 1 / 60);
         path.push(car.x, car.heading, car.steering);
         assert.equal(car.steering, 0, `${id} ${car.distance.toFixed(1)} m: a lock appeared by itself`);
         // Only contact handling, recovery and crosswind may move a released car whose nose is on the road's line.
         if (recovering || car.recovery || !cooled || car.collisions + car.falls !== contacts || car.section === 'crosswind') continue;
-        if (heading === 0 && car.heading === 0) {
+        // Tokyo changes its lateral origin at route joins.
+        if (heading === 0 && car.heading === 0 && shortcut === car.tokyoShortcut) {
           assert.equal(car.x, x, `${id} ${car.distance.toFixed(1)} m, AUTO ${!!input.laneAssist}: moved ${x} -> ${car.x} by itself`);
           held++;
         }

@@ -84,9 +84,11 @@ export function botInput(race, bot) {
   const next = ring && race.rings.find(r => !r.hit && r.distance > ring.distance && r.distance < ring.distance + 120);
   const lean = ring ? ring.radius - 1.5 : 0, aim = next ? ring.x + Math.max(-lean, Math.min(lean, next.x - ring.x)) : target?.x;
   const goal = span ? span.x : clearLane(race, aim ?? car.x), tight = span ? 0 : bendTooTight(race, car);
+  // Release FLY before reaching the target because the upward velocity carries the car farther.
+  const predictedAltitude = car.altitude + car.verticalSpeed * 0.3;
   return {
     throttle: true, ...laneInput(race, car, goal, tight),
-    fly: (gapNear && car.altitude < GAP_HEIGHT) || (span && car.altitude < span.altitude) || (!tight && bot.climb && car.altitude < target.altitude - 0.5),
+    fly: (gapNear && car.altitude < GAP_HEIGHT) || (span && car.altitude < span.altitude) || (!tight && bot.climb && predictedAltitude < target.altitude - 0.5),
     boost: bot.boost,
     nitro: car.nitro >= 1 && car.nitroTime === 0,
   };

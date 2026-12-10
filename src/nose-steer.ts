@@ -3,7 +3,7 @@
 // it and the car runs toward the outer rail; AUTO (F2) never changes this. A held lock turns the nose back with the
 // road, limited by grip, so a hairpin at speed needs the brake or a drift (a drift keeps the road's line). The optional rail assist (off by default,
 // like a kart racer's smart steering) only straightens a nose that would reach the rail; it never takes the bend.
-import { CROSSWIND_SPEED, ROAD_LIMIT } from './game.js'; // read only inside functions, so an import cycle cannot hit the TDZ
+import { CROSSWIND_SPEED } from './game.js'; // read only inside functions, so an import cycle cannot hit the TDZ
 import { legacyClassicRoad } from './classic-road-routes.ts';
 import type { CourseGraph } from './course-graph.ts';
 import type { CourseRuntime } from './course-race.ts';
@@ -31,7 +31,7 @@ export const ASSIST_HORIZON = .9;
 interface SteerRace { trackId: string; elapsed: number; course?: CourseRuntime; endless?: { practice?: boolean } }
 interface SteerCar {
   distance: number; x: number; speed: number; steering: number; cooldown: number; impact?: { time: number } | null;
-  span?: boolean; inShortcut?: boolean; section?: string | null; heading?: number;
+  span?: boolean; inShortcut?: boolean; tokyoShortcut?: string; section?: string | null; heading?: number;
 }
 
 const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
@@ -82,7 +82,7 @@ const knocked = (race: SteerRace, car: SteerCar): boolean => car.cooldown > 0 &&
 
 /** The road's turn under the car in rad/m, 0 where the car keeps the road's line (knock, span, shortcut, practice). */
 function cornerTurn(race: SteerRace, car: SteerCar, ahead: number): number {
-  if (knocked(race, car) || car.span || car.inShortcut || race.endless?.practice) return 0;
+  if (knocked(race, car) || car.span || car.inShortcut || car.tokyoShortcut || race.endless?.practice) return 0;
   if (race.course) {
     const { travel } = race.course.cars.get('YOU')!;
     return edgeTurn(race.course.spec.graph, travel.currentEdgeId, travel.localS + ahead);
@@ -99,10 +99,10 @@ export function cornerRate(race: SteerRace, car: SteerCar, ahead = 0): number {
 }
 
 /** The car's x after this step's move, stopped at the rail; the rail lines the nose up, so the car slides along it. */
-export function meetRail(car: SteerCar, lateralPosition: number): number {
-  if (Math.abs(lateralPosition) <= ROAD_LIMIT) return lateralPosition;
+export function meetRail(car: SteerCar, lateralPosition: number, roadLimit: number): number {
+  if (Math.abs(lateralPosition) <= roadLimit) return lateralPosition;
   car.heading = 0;
-  return Math.sign(lateralPosition) * ROAD_LIMIT;
+  return Math.sign(lateralPosition) * roadLimit;
 }
 
 /** Metres along the road this step: a car angled across the road covers less of it. */
@@ -119,13 +119,13 @@ export const roadAdvance = (car: { speed: number; heading?: number }, dt: number
  * pressed fully away from the rail, unless the driver steers toward that rail. A drift keeps the road's line and
  * slides sideways by the lock x DRIFT_LATERAL. Crosswind moves every car.
  */
-export function noseStep(race: SteerRace, car: SteerCar, section: { dir?: number } | undefined, drifting: boolean, dt: number, railAssist = false): number {
+export function noseStep(race: SteerRace, car: SteerCar, section: { dir?: number } | undefined, drifting: boolean, dt: number, roadLimit: number, railAssist = false): number {
   const wind = car.section === 'crosswind' ? (section?.dir ?? 1) * CROSSWIND_SPEED : 0;
   if (drifting) { car.heading = 0; return (car.steering * Math.min(9, car.speed * 0.22) * DRIFT_LATERAL + wind) * dt; }
   const from = car.heading ?? 0, free = clamp(from + cornerRate(race, car) * dt, -MAX_HEADING, MAX_HEADING);
   let lock = car.steering;
   if (railAssist && free !== 0) {
-    const out = Math.sign(free), slide = car.speed * sine(free) * out, room = ROAD_LIMIT - car.x * out;
+    const out = Math.sign(free), slide = car.speed * sine(free) * out, room = roadLimit - car.x * out;
     if (slide > 0 && room < slide * ASSIST_HORIZON && lock * out <= 0) lock = -out * Math.max(1, Math.abs(lock));
   }
   const authority = Math.abs(lock) * turnAuthority(car.speed) * dt;

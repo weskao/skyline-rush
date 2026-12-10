@@ -7,6 +7,8 @@ export interface CloudView {
   avatarUrl: string;
   avatarFailed: boolean;
   statusText: string;
+  statusTitle: string;
+  syncActionText: string;
   statusState: string;
   statusBusy: boolean;
   lastSyncText: string;
@@ -33,6 +35,8 @@ export const cloudView = reactive<CloudView>({
   avatarUrl: '',
   avatarFailed: false,
   statusText: 'Cloud backup is off. Sign in to protect your race results.',
+  statusTitle: 'Not backed up',
+  syncActionText: 'Sync now',
   statusState: 'signed-out',
   statusBusy: false,
   lastSyncText: 'Never synced',

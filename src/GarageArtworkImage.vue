@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 const props = withDefaults(defineProps<{
   src: string; alt: string; size: number; height?: number; imageId?: string; fallbackSrc?: string;
@@ -35,38 +35,36 @@ function onError(): void {
   }
 }
 
-let observer: IntersectionObserver | undefined;
-let vfxObserver: MutationObserver | undefined;
-let media: MediaQueryList | undefined;
 // Observe only settings attributes, not body classes which may change every racing frame.
 const syncVfx = (): void => {
   vfxAllowed.value = document.body.dataset.vfxEnabled !== 'false' &&
     document.body.dataset.vfxQuality !== 'low' && document.body.dataset.vfxComfort !== 'true';
 };
 const onMotionChange = (event: MediaQueryListEvent): void => { reducedMotion.value = event.matches; };
-onMounted(() => {
-  media = window.matchMedia('(prefers-reduced-motion: reduce)');
+watch([() => !!props.animatedSrc, image], ([animated, target], _, onCleanup) => {
+  if (!animated || !target) return;
+  const media = window.matchMedia('(prefers-reduced-motion: reduce)');
   reducedMotion.value = media.matches;
   media.addEventListener('change', onMotionChange);
-  if (props.animatedSrc) {
-    syncVfx();
-    vfxObserver = new MutationObserver(syncVfx);
-    vfxObserver.observe(document.body, { attributes: true,
-      attributeFilter: ['data-vfx-enabled', 'data-vfx-quality', 'data-vfx-comfort'] });
-  }
-  if ('IntersectionObserver' in window && image.value) {
+  syncVfx();
+  const vfxObserver = new MutationObserver(syncVfx);
+  vfxObserver.observe(document.body, { attributes: true,
+    attributeFilter: ['data-vfx-enabled', 'data-vfx-quality', 'data-vfx-comfort'] });
+  let observer: IntersectionObserver | undefined;
+  if ('IntersectionObserver' in window) {
     observer = new IntersectionObserver(([entry]) => { visible.value = entry.isIntersecting; },
       { rootMargin: '96px' });
-    observer.observe(image.value);
+    observer.observe(target);
   } else {
     visible.value = true;
   }
-});
-onUnmounted(() => {
-  observer?.disconnect();
-  vfxObserver?.disconnect();
-  media?.removeEventListener('change', onMotionChange);
-});
+  onCleanup(() => {
+    observer?.disconnect();
+    vfxObserver.disconnect();
+    media.removeEventListener('change', onMotionChange);
+    visible.value = false;
+  });
+}, { flush: 'post' });
 </script>
 <template>
   <img v-if="!failed" ref="image" class="artwork-img" :src="displaySrc"

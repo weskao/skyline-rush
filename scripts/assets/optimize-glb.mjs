@@ -32,7 +32,9 @@ export function optimizeSteps(entry, raw, out, { lod } = {}) {
   let input = raw;
   if (lod === 'low') {
     // Low LOD: fewer triangles per mesh (nodes/pivots untouched; borders locked so atlas seams hold), half-size textures.
-    steps.push(['simplify', input, `${out}.simplify.glb`, '--ratio=0.5', '--error=0.01', '--lock-border']);
+    // The bus's new window seams and small cabin pieces leave fewer collapsible edges.
+    const error = entry.id === 'tokyo-bus' ? 0.025 : 0.01;
+    steps.push(['simplify', input, `${out}.simplify.glb`, '--ratio=0.5', `--error=${error}`, '--lock-border']);
     steps.push(['resize', `${out}.simplify.glb`, `${out}.resize.glb`, '--width=512', '--height=512']);
     input = `${out}.resize.glb`;
   }

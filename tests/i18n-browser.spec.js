@@ -53,6 +53,15 @@ const layoutProblems = (page, { blocks, leaves }) => page.evaluate(({ blocks, le
   const visible = el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   const sized = el => { const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2; };
   const problems = { overflow: [], clipped: [], overlap: [], offscreen: [] };
+  // The Pause backplate is drawn wider than the content by design. Take its
+  // paint-only extent out of scrollWidth without hiding any labels or actions.
+  // The actual decorated screen has already been captured for visual review.
+  const pausePlate = document.createElement('style');
+  pausePlate.textContent = 'body[data-phase="paused"]:not([data-tutorial], [data-fold-axis]) #race-overlay .overlay-content::before { display: none !important; }';
+  document.head.append(pausePlate);
+  // Readiness rings intentionally grow past their buttons. Measure scroll widths without the decorative layer.
+  const effects = document.querySelectorAll('#touch-controls [data-flame="on"] > .sprint-ready-effect:not([hidden])');
+  for (const effect of effects) effect.hidden = true;
   const doc = document.documentElement;
   if (doc.scrollWidth > doc.clientWidth) problems.overflow.push(`page ${doc.scrollWidth}>${doc.clientWidth}`);
   if (document.body.scrollWidth > doc.clientWidth) problems.overflow.push(`body ${document.body.scrollWidth}>${doc.clientWidth}`);
@@ -60,6 +69,8 @@ const layoutProblems = (page, { blocks, leaves }) => page.evaluate(({ blocks, le
     // A deliberate horizontal scroller (the track carousel) is not an overflow defect.
     if (visible(el) && el.scrollWidth > el.clientWidth && !['auto', 'scroll'].includes(getComputedStyle(el).overflowX)) problems.overflow.push(`${selector} ${el.scrollWidth}>${el.clientWidth}`);
   }
+  for (const effect of effects) effect.hidden = false;
+  pausePlate.remove();
   const range = document.createRange();
   for (const el of document.body.querySelectorAll('*')) {
     if (['SCRIPT', 'STYLE', 'CANVAS', 'OPTION', 'SELECT', 'svg'].includes(el.tagName) || !visible(el) || !sized(el)) continue;
@@ -178,6 +189,26 @@ const reloadHome = async page => {
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
 };
 
+test.describe('phone touch layout audit', () => {
+  test.use({ viewport: VIEWPORTS[1][1], hasTouch: true, isMobile: true });
+
+  test('distinguishes the NITRO readiness ring from overflowing controls', async ({ gameplayPage: page }) => {
+    await page.locator('#start-button').click();
+    const nitro = page.locator('#touch-controls .touch-nitro');
+    await expect(nitro).toHaveAttribute('data-flame', 'on');
+    await nitro.evaluate(button => {
+      const effect = button.querySelector('.sprint-ready-effect');
+      const ring = effect.animate([{ transform: 'scale(1.5)' }], { duration: 560, fill: 'both', pseudoElement: '::after' });
+      ring.pause();
+      ring.currentTime = 559;
+    });
+    const overflow = async () => (await layoutProblems(page, { blocks: ['#touch-controls'], leaves: [] })).overflow;
+    expect(await overflow()).toEqual([]);
+    await nitro.evaluate(button => { button.style.translate = '100vw 0'; });
+    expect(await overflow()).toContainEqual(expect.stringMatching(/^#touch-controls /));
+  });
+});
+
 for (const [vpName, viewport, hasTouch] of VIEWPORTS) for (const [locale, system, htmlLang] of LOCALES) {
   test.describe(`i18n flow ${locale} ${vpName}`, () => {
     test.use({ viewport, hasTouch, isMobile: hasTouch, locale: system, actionTimeout: ciTimeout(15000) });
@@ -197,10 +228,10 @@ for (const [vpName, viewport, hasTouch] of VIEWPORTS) for (const [locale, system
       await check(cx, 'audio-panel');
       // Volume sliders and Mute all: the visible label and each slider's accessible name come from the active catalog.
       const L = CATALOGS[cx.locale];
-      expect.soft(await page.locator('#settings-panel .audio-head > span').textContent(), `${cx.id} audio heading`).toBe(L['audio.head']);
+      expect.soft(await page.locator('#settings-label-audio').textContent(), `${cx.id} audio heading`).toBe(L['audio.head']);
       expect.soft(await page.locator('#mute-all > span').textContent(), `${cx.id} mute all`).toBe(L['audio.muteAll']);
       for (const kind of ['music', 'sfx']) {
-        expect.soft(await page.locator(`[data-audio="${kind}"] > span`).textContent(), `${cx.id} ${kind} label`).toBe(L[`audio.${kind}`]);
+        expect.soft(await page.locator(`[data-audio="${kind}"] > span[data-i18n]`).textContent(), `${cx.id} ${kind} label`).toBe(L[`audio.${kind}`]);
         expect.soft(await page.locator(`[data-audio="${kind}"] + input[type="range"]`).getAttribute('aria-label'), `${cx.id} ${kind} slider name`).toBe(L[`audio.${kind}Volume`]);
       }
       await page.locator('#mute-all').click();
@@ -278,7 +309,7 @@ for (const [vpName, viewport, hasTouch] of VIEWPORTS) for (const [locale, system
       await page.waitForTimeout(700); // let the flight HUD settle before its screenshot
       await check(cx, 'race-hud-flight', { hud: true });
       await page.keyboard.up('Space');
-      await expect(page.locator('body')).not.toHaveClass(/airborne/); // the callouts below belong on the road, not mid-descent
+      await expect(page.locator('body')).not.toHaveClass(/airborne/, { timeout: ciTimeout(35_000) }); // wait for the actual descent on software WebGL
       await expect(page.locator('.flight-director')).toHaveCSS('opacity', '0'); // and not over the flight HUD's 0.3s fade-out
       await page.evaluate(() => { window.gameplay.race.player.perfectLines++; });
       await expect(page.locator('#event-callout')).toBeVisible();
@@ -455,9 +486,9 @@ for (const [locale, system] of LOCALES.slice(0, 1)) test.describe(`road signs ${
   });
 });
 
-// Start screen: the intro is a vertical scroller. At common desktop heights its content fits, so no text line is cut by the
-// scroller's bottom edge (a cut line once peeked 7px out of the zh-TW intro); shorter screens must still scroll to the last line.
-const introLines = page => page.locator('#intro').evaluate(intro => {
+// The desktop briefing scrolls independently of the fixed Start dock. Check the clip edge at the end of the briefing,
+// where every last line should be fully reachable regardless of locale or viewport height.
+const introLines = scroller => scroller.evaluate(intro => {
   const box = intro.getBoundingClientRect();
   const edge = box.top + intro.clientTop + intro.clientHeight;
   const range = document.createRange();
@@ -472,35 +503,43 @@ const introLines = page => page.locator('#intro').evaluate(intro => {
       for (const r of range.getClientRects()) if (r.width > 0 && r.height > 0) lines.push({ text: node.textContent.trim().slice(0, 24), top: r.top, bottom: r.bottom });
     }
   }
-  return { edge, lines, scrollable: intro.scrollHeight - intro.clientHeight };
+  return { edge, lines };
 });
 // One boot per locale: the seven desktop sizes share a layout class, so the page boots at the first size and resizeTo walks the rest.
 const INTRO_SIZES = [[1440, 900], [1600, 900], [1280, 900], [1920, 1080], [1440, 800], [1366, 768], [1280, 720]];
 for (const [locale, system] of LOCALES) {
   test.describe(`intro bottom edge ${locale} desktop sizes`, () => {
     test.use({ locale: system, viewport: { width: INTRO_SIZES[0][0], height: INTRO_SIZES[0][1] } });
-    test('no text line is cut by the scroller edge, and the last line is reachable', async ({ page }) => {
+    test('the last briefing line clears the scroller edge and Start stays visible', async ({ page }) => {
       test.setTimeout(ciTimeout(60000)); // folded 7 sizes: ~80 CI s estimated
       await page.goto('/');
       await page.evaluate(() => document.fonts.ready);
       const intro = page.locator('#intro');
+      const scroller = intro.locator('.lobby-setup');
       const settleIntro = () => intro.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
       const cut = ({ edge, lines }) => lines.filter(line => line.top < edge - 0.5 && line.bottom > edge + 0.5).map(line => `"${line.text}" ${Math.round(line.top)}..${Math.round(line.bottom)} edge ${Math.round(edge)}`);
       for (const [i, [width, height]] of INTRO_SIZES.entries()) {
         await test.step(`${width}x${height}`, async () => {
           if (i) {
             await resizeTo(page, width, height);
-            await intro.evaluate(el => { el.scrollTop = 0; });
+            await scroller.evaluate(el => { el.scrollTop = 0; });
           }
           await settleIntro();
           const size = `${locale} ${width}x${height}`;
-          const first = await introLines(page);
-          if (height >= 900) {
-            expect.soft(cut(first), `${size}: lines cut by the intro bottom edge`).toEqual([]);
-            expect.soft(first.scrollable, `${size}: intro content fits without scrolling`).toBeLessThanOrEqual(0);
+          const start = page.locator('#start-button');
+          const before = await start.boundingBox();
+          const dock = await intro.locator('.intro-actions').boundingBox();
+          const briefing = await scroller.boundingBox();
+          const keyHints = intro.locator('.intro-controls');
+          if (await keyHints.isVisible()) {
+            const overflow = await keyHints.evaluate(el => el.scrollWidth - el.clientWidth);
+            expect.soft(overflow, `${size}: both drive binding sets fit inside the briefing`).toBeLessThanOrEqual(0);
           }
-          await intro.evaluate(el => { el.scrollTop = el.scrollHeight; });
-          const last = await introLines(page);
+          expect.soft(briefing.y + briefing.height, `${size}: briefing clears the fixed dock`).toBeLessThanOrEqual(dock.y);
+          await scroller.evaluate(el => { el.scrollTop = el.scrollHeight; });
+          const last = await introLines(scroller);
+          expect.soft(cut(last), `${size}: lines cut at the end of the briefing`).toEqual([]);
+          expect.soft(await start.boundingBox(), `${size}: scrolling does not move Start`).toEqual(before);
           const lowest = last.lines.reduce((a, b) => (b.bottom > a.bottom ? b : a));
           expect.soft(lowest.bottom, `${size}: last line fully visible once scrolled`).toBeLessThanOrEqual(last.edge + 0.5);
           await expect.soft(page.locator('#start-button'), `${size}: Start is fully visible once scrolled`).toBeInViewport({ ratio: 1 });

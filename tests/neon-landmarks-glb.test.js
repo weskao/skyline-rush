@@ -9,6 +9,7 @@ import { Box3, Triangle, Vector3 } from 'three';
 import { MODEL_MANIFEST } from '../src/model-manifest.ts';
 import { NEON_LANDMARKS_NOT_PLACED } from '../src/model-manifest-neon.ts';
 import { NEON_PIECES } from '../src/neon-scenery-plan.ts';
+import { CLASSIC_ROAD_STEP, CLASSIC_ROAD_HALF, CLASSIC_CURB } from '../src/classic-road-render.ts';
 import { CAR_HEIGHT, LANES, ROAD_LIMIT, TUNNEL_CEILING } from '../src/game.js';
 import { checkGlb, glbJson, parseGlb, summarize } from '../scripts/assets/check-glb.mjs';
 
@@ -30,10 +31,8 @@ const NEW_BUDGETS = { harbour_gantry: [6000, 2400], cargo_ship: [6000, 2400], ol
   container_stack: [1500, 600], lantern_span: [1500, 600] };
 
 // Road numbers measured in the code the pieces stand next to. A change there must re-open the clearances below.
-const roadRender = read('src/classic-road-render.ts').toString();
-const literal = (name, source = roadRender) => Number(source.match(new RegExp(`\\b${name} = ([\\d.]+)`))?.[1]);
-const ROAD_HALF = literal('ROAD_HALF');
-const KERB_OUTER = 12.4 + 0.55 / 2;   // kerb centre and width in classic-road-render.ts
+const ROAD_HALF = CLASSIC_ROAD_HALF;
+const KERB_OUTER = CLASSIC_CURB.lateral + CLASSIC_CURB.width / 2;
 const TUNNEL_WALL_OUTER = 12.6 + 1 / 2; // the procedural tunnel wall the underpass shell must enclose
 const TUNNEL_ROOF_TOP = 4.25 + 0.5 / 2;
 const FLIGHT_TOP = 12 + CAR_HEIGHT;     // game.js clamps altitude to 0..12; the roof is CAR_HEIGHT above that
@@ -57,8 +56,8 @@ const crossing = (list, box) => list.filter(t => box.intersectsTriangle(t)).leng
 
 test('road numbers the kit was sized to still hold', () => {
   assert.equal(ROAD_HALF, 12);
-  assert.equal(literal('STEP'), 12, 'the 12 m modules repeat on the road render step');
-  assert.match(roadRender, /12\.4/, 'kerb centre line');
+  assert.equal(CLASSIC_ROAD_STEP, 12, 'the 12 m modules repeat on the road render step');
+  assert.equal(CLASSIC_CURB.lateral, 12.4, 'kerb centre line');
   assert.deepEqual([ROAD_LIMIT, TUNNEL_CEILING, CAR_HEIGHT, Math.max(...LANES)], [10.2, 4, 1.2, 7.5]);
   assert.match(read('src/game.js').toString(), /clamp\(car\.altitude \+ car\.verticalSpeed \* dt, 0, 12\)/, 'flight ceiling 12 m');
 });

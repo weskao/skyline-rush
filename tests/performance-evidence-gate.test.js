@@ -57,7 +57,7 @@ test('triangle budget excludes the drawn cars but still catches scenery growth',
   try {
     runs.forEach(x=>emit(dir,x));
     const tokyo=runs.find(x=>x.track==='tokyo'&&x.width===1440);
-    const overBudget=Math.ceil(40833*1.65)+5000;
+    const overBudget=140_001;
     emit(dir,tokyo,200,overBudget,11500);
     const car=verify(dir);
     assert.equal(car.status,0,car.stdout);
@@ -65,7 +65,7 @@ test('triangle budget excludes the drawn cars but still catches scenery growth',
     emit(dir,tokyo,200,overBudget,0);
     const scenery=verify(dir);
     assert.notEqual(scenery.status,0,'scenery triangles past the budget still fail');
-    assert.match(scenery.stdout,/tokyo: \d+ scenery triangles exceeds pre-pool budget/);
+    assert.match(scenery.stdout,/tokyo: \d+ scenery triangles exceeds/);
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
 

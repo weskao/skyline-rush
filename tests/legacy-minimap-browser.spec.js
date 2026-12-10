@@ -41,7 +41,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
     await expect(map).toBeVisible();
     const pointer = map.locator('.route-player-pointer');
     await expect(pointer).toHaveAttribute('visibility', 'visible');
-    await expect(pointer).toHaveAttribute('transform', /^translate\(-?[\d.]+ -?[\d.]+\) rotate\(-?\d+\)$/);
+    await expect(pointer).toHaveAttribute('transform', /^translate\(-?[\d.]+ -?[\d.]+\) rotate\(-?\d+\)(?: scale\(0\.375\))?$/);
     const decodedArtwork = await map.evaluate(async root => {
       const href = root.querySelector('.route-player-art')?.getAttribute('href');
       if (!href) return null;

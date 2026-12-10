@@ -64,6 +64,26 @@ for(const [id,kind] of [['taipei','office'],['tokyo','tower'],['alpine','mountai
     assert.ok(landmark.at-landmark.plaza<=info.distance,'plaza must start at the showcase');
   });
 }
+for(const [id,kind] of [['taipei','office'],['tokyo','tower'],['alpine','mountain'],['coastal','lighthouse'],['cosmic','cosmic-gate']]) {
+  test(id+' hero station stands past its landmark on open road, with the field behind the player',()=>{
+    const info=HERO_PREVIEWS[id],landmark=WORLD_THEMES[id].landmarks.find(l=>l.kind===kind),d=previewDistance(id,true);
+    assert.equal(d,info.heroDistance);
+    // The front three-quarter hero looks back down the road: the landmark stands behind the car.
+    assert.ok(d>landmark.at&&d-landmark.at<=700,`${id} hero ${d} must stand past the landmark at ${landmark.at}`);
+    // Neither the camera (up to 10 m ahead), the car nor its rivals (24 m behind) sit in a tunnel or shortcut.
+    for(const s of RACE_TRACKS[id].sections.filter(s=>['tunnel','boost-tunnel','shortcut'].includes(s.type)))
+      assert.ok(d-30>=s.to||d+15<=s.from,`${id} hero inside ${s.type} ${s.from}-${s.to}`);
+    const race=createRace(id),rivals=race.rivals.slice(0,3).map((r,i)=>previewRival(id,i,r,3,false,true));
+    assert.deepEqual(rivals.map(r=>d-r.distance),[8,16,24]);
+    assert.ok(rivals.every(r=>Math.abs(r.x)<=10.2),'hero rivals stay on the road');
+    assert.ok(rivals[0].altitude>4&&rivals[0].thrusting&&rivals.slice(1).every(r=>r.altitude===0&&!r.thrusting));
+  });
+}
+test('a track without a hero station keeps its preview station for the hero',()=>{
+  assert.equal(previewDistance('frostbite-canyon',true),previewDistance('frostbite-canyon'));
+  assert.equal(previewDistance('canyon',true),340);
+  assert.equal(previewDistance('future-track',true),340);
+});
 test('Sky Spiral home preview starts on the continuous tower approach', () => {
   const distance = previewDistance('spiral');
   const ahead = SKY_SPIRAL.start - distance;

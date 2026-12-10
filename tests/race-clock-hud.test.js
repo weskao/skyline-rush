@@ -46,13 +46,13 @@ test('the authoritative race clock starts at GO, freezes on pause, resumes and f
   assert.equal(createRace().elapsed, 0, 'a fresh heat resets the clock');
 });
 
-test('the in-race clock uses one existing #timer source, with SVG art and translated state', () => {
+test('the in-race clock uses one existing #timer source, with raster art and translated state', () => {
   const app = readFileSync(new URL('../src/RaceInfo.vue', import.meta.url), 'utf8');
   const hud = readFileSync(new URL('../src/race-hud.ts', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
   assert.match(app, /id="race-clock"/);
   assert.match(app, /id="race-clock-state"/);
-  assert.match(app, /race-stopwatch\.svg/);
+  assert.match(app, /motorsport-icons\/history@3x\.webp/);
   assert.equal((app.match(/id="timer"/g) ?? []).length, 1, 'no duplicated timer');
   assert.match(hud, /raceClockTime\(race\.elapsed\)/);
   assert.match(hud, /raceClockState\(race\.phase\)/);

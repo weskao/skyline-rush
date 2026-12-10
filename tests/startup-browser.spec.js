@@ -119,7 +119,7 @@ test.describe('mobile startup dock', () => {
   });
 });
 
-// One spot and one look for the What's new chip on every device: shown while the game still loads, identical on Home.
+// One spot and one look for the What's new chip on every device; folds use a dedicated right rail.
 const VERTICAL_FOLD = [{ left: 0, top: 0, width: 438, height: 700 }, { left: 462, top: 0, width: 438, height: 700 }];
 const HORIZONTAL_FOLD = [{ left: 0, top: 0, width: 900, height: 338 }, { left: 0, top: 362, width: 900, height: 338 }];
 // Preserve the established dock coordinates outside the short-landscape fix, including both hinge layouts.
@@ -164,8 +164,15 @@ for (const [width, height, dockLeft, dockBottom, dockWidth, segments, name] of [
     await assertDock(startup.locator('#startup-progress'));
     const atStartup = await loading.evaluate(look);
     const [x, y, w, h] = atStartup.box;
-    expect(Math.abs(x + w / 2 - width / 2), 'centered in the viewport').toBeLessThanOrEqual(1);
-    expect(Math.abs(height - 4 - (y + h)), 'at the bottom edge').toBeLessThanOrEqual(1);
+    if (segments) {
+      expect(x + w, 'folded chip stays in the dedicated right rail').toBe(width - 12);
+      expect(y + h, 'folded chip has the same safe inset as Home').toBe(height - 12);
+      expect(segments.some(pane => x >= pane.left && x + w <= pane.left + pane.width &&
+        y >= pane.top && y + h <= pane.top + pane.height), 'chip stays wholly clear of the hinge').toBe(true);
+    } else {
+      expect(Math.abs(x + w / 2 - width / 2), 'centered in the viewport').toBeLessThanOrEqual(1);
+      expect(Math.abs(height - 4 - (y + h)), 'at the bottom edge').toBeLessThanOrEqual(1);
+    }
     await page.evaluate(() => window.releaseStartupFrames());
     await expect(enter(page)).toBeEnabled();
     await assertDock(enter(page));
@@ -174,6 +181,63 @@ for (const [width, height, dockLeft, dockBottom, dockWidth, segments, name] of [
     const home = page.locator('.bottomline #whats-new-open');
     await expect(home).toBeVisible();
     expect(await home.evaluate(look), 'Home chip matches the startup chip').toEqual(atStartup);
+    if (segments) {
+      const actions = await page.locator('.intro-actions').boundingBox();
+      const start = await page.locator('#start-button').boundingBox();
+      for (const control of [actions, start]) {
+        expect(control.x + control.width <= x || x + w <= control.x ||
+          control.y + control.height <= y || y + h <= control.y, 'the chip leaves the driving actions clear').toBe(true);
+      }
+      await home.click({ trial: true });
+    }
+  });
+}
+
+for (const [locale, caption, enterLabel] of [
+  ['en', "What's new", 'Enter game'], ['zh-TW', '查看更新', '進入遊戲'],
+]) {
+  test.describe(`390px tabletop release chip in ${locale}`, () => {
+    test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, whatsNewSeen: false });
+    test('keeps its full accessible label and clears the Home actions', async ({ page }) => {
+      await page.addInitScript(locale => {
+        localStorage.setItem('skyline-rush-locale', locale);
+        Object.defineProperty(window, 'viewport', { configurable: true, value: { segments: [
+          { left: 0, top: 0, width: 390, height: 410 }, { left: 0, top: 434, width: 390, height: 410 },
+        ] } });
+      }, locale);
+      await page.goto('/');
+      await expect(page.locator('body')).toHaveAttribute('data-fold-axis', 'horizontal');
+      const loading = page.locator('#startup #whats-new-open');
+      const version = await loading.locator('.build-version-number').innerText();
+      const box = async (chip) => {
+        await expect(chip).toBeVisible();
+        await expect(chip).toHaveAccessibleName(`${caption} · ${version}`);
+        await expect(chip.locator('.build-version-caption')).toHaveText(caption);
+        const width = Number.parseFloat(await chip.evaluate(el => getComputedStyle(el).maxInlineSize));
+        expect(width).toBe(150);
+        return chip.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          return { x: Math.round(r.x), y: Math.round(r.y), right: Math.round(r.right), bottom: Math.round(r.bottom) };
+        });
+      };
+      const startupBox = await box(loading);
+      expect(startupBox.right).toBe(378);
+      expect(startupBox.bottom).toBe(832);
+      await page.getByRole('button', { name: enterLabel, exact: true }).click();
+      await expect(page.locator('#startup')).toBeHidden();
+      const home = page.locator('.bottomline #whats-new-open');
+      expect(await box(home)).toEqual(startupBox);
+      const actions = await page.locator('.intro-actions').boundingBox();
+      expect(actions.x + actions.width).toBeLessThanOrEqual(startupBox.x);
+      // The unread release automatically opens on first entry. Close it before
+      // testing the same chip as a manual, touch-operated Home entry point.
+      const dialog = page.locator('#whats-new-screen');
+      await expect(dialog).toBeVisible();
+      await dialog.locator('#release-close').tap();
+      await expect(dialog).toBeHidden();
+      await home.tap();
+      await expect(dialog).toBeVisible();
+    });
   });
 }
 
@@ -400,6 +464,7 @@ test('slow startup fills continuously, the Enter hover changes appearance, and d
   try {
     await expect(page.locator('#startup')).toHaveAttribute('data-motion', 'low');
     const first = await scaleAt(1000);
+    await expect.poll(() => fill.evaluate(el => getComputedStyle(el, '::after').animationName)).toBe('none');
     const later = await scaleAt(4500);
     expect(first).toBeGreaterThan(.03);
     expect(later).toBeGreaterThan(first);
@@ -447,3 +512,82 @@ test('slow startup fills continuously, the Enter hover changes appearance, and d
   expect(edges.settings).toBeGreaterThanOrEqual(edges.viewport);
   await expect(page.locator('#start-button')).toBeFocused();
 });
+
+test('startup wordmark is prominent on desktop and centered in portrait', async ({ page }) => {
+  await page.goto('/');
+  const heading = page.locator('#startup').getByRole('heading', { name: 'Skyline Rush', exact: true });
+  const art = heading.locator('.startup-wordmark-art');
+  await expect(art).toBeVisible();
+  // Inspect the decoded pixels, not just the img rectangle: a centered box can
+  // still contain a visibly offset word. Ignore the dark shadow and accent rules.
+  const lineCenters = await art.evaluate(async img => {
+    await img.decode();
+    const { naturalWidth: width, naturalHeight: height } = img;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const pixels = ctx.getImageData(0, 0, width, height).data;
+    return [[7, 29], [39, 62]].map(([top, bottom]) => {
+      let left = width;
+      let right = -1;
+      for (let y = top; y < bottom; y++) {
+        for (let x = 0; x < width; x++) {
+          const i = (y * width + x) * 4;
+          if (pixels[i + 3] > 128 && pixels[i] > 90) {
+            left = Math.min(left, x);
+            right = Math.max(right, x);
+          }
+        }
+      }
+      return { span: right - left, offset: (left + right + 1 - width) / 2 };
+    });
+  });
+  for (const { span, offset } of lineCenters) {
+    expect(span).toBeGreaterThan(100);
+    expect(Math.abs(offset), 'glyphs centered inside each SVG line').toBeLessThanOrEqual(3);
+  }
+
+  const center = rect => rect.x + rect.width / 2;
+  for (const [width, height] of [[1440, 900], [1920, 1080], [390, 844], [320, 480], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    const [logo, tagline, dock] = await Promise.all([
+      art.boundingBox(), page.locator('#startup-tagline').boundingBox(),
+      page.locator('.startup-dock').boundingBox(),
+    ]);
+    if (width > 1000) expect(logo.width, 'larger desktop lockup').toBeGreaterThanOrEqual(width === 1440 ? 380 : 470);
+    if (width < height) {
+      expect(Math.abs(center(logo) - width / 2)).toBeLessThanOrEqual(1);
+      expect(Math.abs(center(tagline) - width / 2)).toBeLessThanOrEqual(1);
+    }
+    if (width === 844) expect(logo.width, 'short landscape stays compact').toBeLessThanOrEqual(53 * height / 100 + 1);
+    expect(logo.x).toBeGreaterThanOrEqual(0);
+    expect(logo.x + logo.width).toBeLessThanOrEqual(width);
+    expect(logo.y + logo.height).toBeLessThan(tagline.y);
+    expect(tagline.y + tagline.height).toBeLessThan(dock.y);
+  }
+});
+
+for (const [locale, label] of [['en', 'Beyond the road'], ['zh-TW', '駛出公路，飛向天際']]) {
+  test(`startup tagline in ${locale} centers its visible text under the wordmark`, async ({ page }) => {
+    await page.addInitScript(value => localStorage.setItem('skyline-rush-locale', value), locale);
+    await page.goto('/');
+    const tagline = page.locator('#startup-tagline');
+    await expect(tagline).toHaveText(label);
+    await expect(page.locator('.startup-wordmark-art')).toBeVisible();
+    for (const [width, height] of [[1440, 900], [390, 844], [320, 480], [844, 390]]) {
+      await page.setViewportSize({ width, height });
+      const alignment = await tagline.evaluate(node => {
+        const art = document.querySelector('.startup-wordmark-art').getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const text = range.getBoundingClientRect();
+        return { delta: text.left + text.width / 2 - art.left - art.width / 2, gap: text.top - art.bottom, lines: range.getClientRects().length };
+      });
+      expect(Math.abs(alignment.delta), `text center at ${width}×${height}`).toBeLessThanOrEqual(2);
+      expect(alignment.gap).toBeGreaterThan(0);
+      expect(alignment.lines).toBe(1);
+    }
+  });
+}

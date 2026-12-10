@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createMonsoonRuinsChunk } from '../src/courses/monsoon-ruins-scene.ts';
+
+const get=c=>c.group.getObjectByName('monsoon-course-mud-road');
+const makeShader=()=>({vertexShader:'#include <uv_vertex>', fragmentShader:
+ '#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <emissivemap_fragment>',uniforms:{}});
+
+test('monsoon rain film shares the ground mesh, phase and live low-quality fallback',()=>{
+  const a=createMonsoonRuinsChunk({from:9400,to:9537,quality:'medium'});
+  const b=createMonsoonRuinsChunk({from:9537,to:9680,quality:'medium'});
+  try{
+    const road=get(a), across=get(b),uv=road.geometry.getAttribute('uv'), next=across.geometry.getAttribute('uv');
+    assert.ok(uv && next && road.material.depthWrite && !road.material.transparent);
+    assert.equal(uv.getY(uv.count-1),next.getY(1),'the wet pattern must not jump across chunks');
+    assert.equal(a.group.children.filter(n=>n.name==='monsoon-course-mud-road').length,1);
+    const on=makeShader(), off=makeShader(), back=makeShader();
+    const fixed=road.geometry, key=road.material.customProgramCacheKey();
+    road.material.onBeforeCompile(on);
+    assert.match(on.fragmentShader,/monsoonWetFilm/);
+    assert.match(on.fragmentShader,/roughnessFactor = mix/);
+    assert.match(on.fragmentShader,/totalEmissiveRadiance \+= .*monsoonWetFilm/);
+    a.update(14,false,'low');
+    assert.equal(road.geometry,fixed);
+    assert.notEqual(road.material.customProgramCacheKey(),key);
+    road.material.onBeforeCompile(off);
+    assert.doesNotMatch(off.fragmentShader,/monsoonWetFilm/);
+    a.update(15,true,'medium');
+    road.material.onBeforeCompile(back);
+    assert.equal(back.fragmentShader,on.fragmentShader,'reduced movement leaves the fixed lighting appearance');
+  }finally{a.dispose();b.dispose();}
+});

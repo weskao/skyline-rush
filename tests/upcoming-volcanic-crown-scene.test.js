@@ -73,14 +73,17 @@ test('lava flow and lighting actually animate, deterministically, without rebuil
   assert.notEqual(movingLight, initialLight);
   const eruption = group.getObjectByName('eruption-plume');
   const eruptionHeight = eruption.scale.y;
+  const flame = eruption.children[0].material;
   update(7.3, 'high', false);
-  assert.notEqual(eruption.scale.y, eruptionHeight, 'volcanic vent must animate without extra lights');
+  assert.equal(eruption.scale.y, eruptionHeight, 'volcanic vent geometry stays in place');
+  assert.equal(flame.uniforms.flowTime.value, 7.3, 'volcanic vent animates without extra lights');
   update(3.1, 'high', false);
   assert.equal(lava.material.uniforms.uTime.value, movingTime);
   assert.equal(light.intensity, movingLight);
   assert.equal(group.children.length, originalCount, 'no mesh allocations during updates');
   update(6.3, 'medium', true);
   assert.equal(lava.material.uniforms.uTime.value, 0, 'reduced motion freezes flow');
+  assert.equal(flame.uniforms.flowTime.value, 0);
   update(16.3, 'medium', true);
   assert.equal(lava.material.uniforms.uTime.value, 0);
   assert.equal(light.intensity, movingLight === 0 ? 0 : light.userData.baseIntensity,

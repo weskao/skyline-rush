@@ -17,7 +17,7 @@ export function setupGarageCarActions(panel: HTMLDialogElement, actions: CarActi
     const stars = actions.getStars(), startedAt = savedGtTrial();
     const now = Date.now(), access = carAccess('crimson-gt', stars, startedAt, now);
     Object.assign(garageCars, { stars, trialStartedAt: startedAt, access });
-    if (access === 'trial' && startedAt !== undefined)
+    if (panel.open && access === 'trial' && startedAt !== undefined)
       expiry = setTimeout(actions.onTrialExpired, gtTrialEndsAt(startedAt) - now);
   }
 
@@ -46,6 +46,7 @@ export function setupGarageCarActions(panel: HTMLDialogElement, actions: CarActi
     refresh();
   }
 
+  panel.addEventListener('close', () => { if (!panel.open) clearTimeout(expiry); });
   panel.addEventListener('click', event => {
     const target = event.target as Element;
     if (target.closest('[data-gt-trial]')) {

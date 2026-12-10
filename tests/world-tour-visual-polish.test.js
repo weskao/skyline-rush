@@ -46,7 +46,8 @@ test('persistent roadside props do not teleport or recreate on 12-m road rebuild
     root.updateMatrixWorld(true);
     const after=new THREE.Vector3();first.getWorldPosition(after);
     assert.ok(before.distanceTo(after)<.6,id+' scenery should shift smoothly with car');
-    assert.ok(layer.children.length<=16,id+' may not leak accumulated chunks');
+    const streamedChunks=layer.children.filter(child=>Number.isInteger(child.userData.chunkIndex));
+    assert.ok(streamedChunks.length<=16,id+' may not leak accumulated chunks');
   }
   renderer.dispose();
 });
@@ -55,10 +56,13 @@ test('alpine cliff geometry joins exactly at 120 metre chunk edges',()=>{
   const left=kit.terrain('alpine',10),right=kit.terrain('alpine',11);
   assert.ok(left&&right);
   for(let side=0;side<2;side++){
-    const a=left.children[side].geometry.attributes.position;
-    const b=right.children[side].geometry.attributes.position;
+    const previous=left.children[side].geometry,next=right.children[side].geometry;
+    const a=previous.attributes.position,b=next.attributes.position;
+    assert.equal(previous.userData.baseTerrainVertices,next.userData.baseTerrainVertices);
+    assert.ok(previous.userData.baseTerrainVertices>=4 && previous.userData.baseTerrainVertices<=a.count);
     for(let k=0;k<4;k++){
-      const i=a.count-4+k;
+      // Roadside masonry is appended after the continuous sculpted terrain.
+      const i=previous.userData.baseTerrainVertices-4+k;
       for(const component of ['X','Y','Z']){
         assert.ok(Math.abs(a['get'+component](i)-b['get'+component](k))<.001,
           'terrain '+side+' '+component+' must meet seamlessly');

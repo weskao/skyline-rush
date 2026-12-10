@@ -126,7 +126,7 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
     setDriftTrail(id) { skids?.setSkin(id); },
     setNitroTrail(ids) { nitroSparks.setSkin(ids); },
     // `origin`: the scene's floating origin (scene + origin = absolute; world.js), defaulting to the flat road's.
-    update(race, dt, center, preview, reducedMotion, vehicles, options = {}, origin = null) {
+    update(race, dt, center, preview, reducedMotion, vehicles, options = {}, origin = null, clearCarBay = false) {
       dt = Math.max(0, dt);
       flowTime += dt;
       // Loaded pickup models replace the stand-ins only between races: their shaders compile before GO, never mid-race.
@@ -138,7 +138,7 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
       const enabled = options.enabled !== false;
       const active = enabled && !preview && race.phase === 'racing' && dt > 0;
       const lowQuality = options.quality === 'low';
-      const pickupFrame = { distance, center, roadCenter, worldPoint: options.worldPoint, worldFrame: options.worldFrame, enabled, reducedMotion, car, pose: vehicles?.[0], roadNormal: roadNormal.set(0, 0, 1).applyQuaternion(roadShadow?.quaternion ?? flatShadow) };
+      const pickupFrame = { distance, center, roadCenter, worldPoint: options.worldPoint, worldFrame: options.worldFrame, enabled, reducedMotion, clearChaseView: race.trackId === 'canyon' && !race.endless, car, pose: vehicles?.[0], roadNormal: roadNormal.set(0, 0, 1).applyQuaternion(roadShadow?.quaternion ?? flatShadow) };
       points.visible = enabled;
       if (skids) skids.mesh.visible = enabled;
       let beam = 0;
@@ -147,6 +147,9 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
         const pool = source === 0 ? pickupPool : ringPool;
         pool.begin();
         for (const item of items) {
+          // The close Home introduction hides pickup markers only in this
+          // preview draw. Assets and live race state remain unchanged.
+          if (source === 0 && preview && clearCarBay) break;
           const collected = source === 0 ? item.taken : item.hit;
           const ringType = bonusStyles[item.type] ?? item.type;
           // A respawned item receives another effect; the take's deadline identifies its generation.

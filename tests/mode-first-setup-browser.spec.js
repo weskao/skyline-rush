@@ -1,8 +1,8 @@
 import { test, expect } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
-import { openLobbyModes, clickLobbyOption } from './helpers/home-lobby.js';
+import { openLobbyModes, clickLobbyOption, closeLobbyModes } from './helpers/home-lobby.js';
 
-// 10A UX-01: Choose Track → Choose Mode → Rules → Start on one screen, with real pointer/keyboard input.
+// Choose Track → Choose Mode → Rules → Start with real pointer/keyboard input.
 async function closeMusicPrompt(page) {
   await page.waitForTimeout(700);
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
@@ -16,11 +16,11 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await page.setViewportSize(viewport);
     await page.goto('/');
     await closeMusicPrompt(page);
-    const order = await page.evaluate(() => ['#lobby-tracks-toggle', 'button[data-race-mode="classic"]', '#race-rules-row', '#start-button']
+    const order = await page.evaluate(() => ['#lobby-tracks-toggle', '#lobby-modes-toggle', '#race-rules-row', '#start-button']
       .map(s => document.querySelector(s)).every((el, i, all) => i === 0 || (all[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)));
     expect(order).toBe(true);
     await clickLobbyOption(page, 'button[data-race-mode="custom"]');
-    for (const selector of ['button[data-race-mode="custom"]', '#rules-restore', '#start-button']) {
+    for (const selector of ['#lobby-modes-toggle', '#rules-restore', '#start-button']) {
       const box = await page.locator(selector).boundingBox();
       expect(box.height, selector).toBeGreaterThanOrEqual(viewport.width < 600 ? 36 : 34);
     }
@@ -106,9 +106,19 @@ test('switching language live re-renders the rules row without changing mode or 
 test('keyboard alone can pick a mode, a track, restore rules and start', async ({ page }) => {
   await page.goto('/');
   await closeMusicPrompt(page);
-  await page.locator('button[data-race-mode="custom"]').focus();
+  const modes = page.locator('#lobby-modes-toggle');
+  await modes.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(modes).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('button[data-race-mode="classic"]')).toBeFocused();
+  for (const mode of ['endless', 'elimination', 'custom']) {
+    await page.keyboard.press('Tab');
+    await expect(page.locator(`button[data-race-mode="${mode}"]`)).toBeFocused();
+  }
   await page.keyboard.press('Enter');
   await expect(page.locator('button[data-race-mode="custom"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#mode-gallery-done').press('Enter');
+  await expect(modes).toBeFocused();
   await page.locator('#lobby-tracks-toggle').press('Enter');
   await expect(page.locator('[data-track="coast"]')).toBeFocused();
   await page.locator('#track-choose-confirm').press('Enter');
@@ -160,11 +170,27 @@ test('setup controls show a visible keyboard focus ring and readable contrast', 
   await clickLobbyOption(page, 'button[data-race-mode="elimination"]');
   expect(await contrast(page, '#mode-conflicts'), '#mode-conflicts').toBeGreaterThanOrEqual(4.5);
   await clickLobbyOption(page, 'button[data-race-mode="custom"]');
-  for (const [from, to] of [['button[data-race-mode="classic"]', 'button[data-race-mode="custom"]'], ['#rules-restore', null]]) {
+  for (const [from, to] of [['button[data-race-mode="classic"]', 'button[data-race-mode="endless"]'], ['#rules-restore', null]]) {
+    if (to) await openLobbyModes(page); else await closeLobbyModes(page);
     await page.locator(from).focus();
-    if (to) await page.keyboard.press('Tab');
-    const ring = await page.evaluate(() => { const cs = getComputedStyle(document.activeElement); return { outline: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0, shadow: cs.boxShadow !== 'none', visible: document.activeElement.matches(':focus-visible') }; });
-    if (to) expect(ring.visible, `${to} reached by keyboard`).toBe(true);
+    if (to) {
+      await page.keyboard.press('Tab');
+    } else {
+      // Closing the menu by mouse leaves pointer modality active; actually tab
+      // back onto Restore so this checks its keyboard indicator, not click focus.
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+    }
+    await expect(page.locator(to ?? from)).toBeFocused();
+    const ring = await page.evaluate(() => {
+      const target = document.activeElement;
+      const style = getComputedStyle(target), face = getComputedStyle(target, '::after');
+      const faceRing = face.content !== 'none' && face.display !== 'none' && face.visibility === 'visible'
+        && face.boxShadow.includes('inset') && face.boxShadow.includes('rgb(212, 247, 255)');
+      return { outline: style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0,
+        shadow: style.boxShadow !== 'none' || faceRing, visible: target.matches(':focus-visible') };
+    });
+    expect(ring.visible, `${to ?? from} reached by keyboard`).toBe(true);
     expect(ring.outline || ring.shadow, `${to ?? from} focus ring`).toBe(true);
   }
 });
@@ -177,9 +203,12 @@ for (const [name, viewport, safe] of [['phone notch', { width: 390, height: 844 
     await page.goto('/');
     await closeMusicPrompt(page);
     await page.evaluate(values => { for (const [side, value] of Object.entries(values)) document.documentElement.style.setProperty(`--safe-${side}`, `${value}px`); }, safe);
-    if (!await page.locator('button[data-race-mode="classic"]').isVisible()) await page.locator('#lobby-modes-toggle').tap();
+    await openLobbyModes(page, 'tap');
+    const card = await page.locator('button[data-race-mode="classic"]').boundingBox();
+    expect(card.x).toBeGreaterThanOrEqual(safe.left);
+    expect(card.x + card.width).toBeLessThanOrEqual(viewport.width - safe.right);
     await clickLobbyOption(page, 'button[data-race-mode="custom"]', 'tap');
-    for (const selector of ['button[data-race-mode="classic"]', '#rules-restore', '#start-button']) {
+    for (const selector of ['#rules-restore', '#start-button']) {
       await page.locator(selector).scrollIntoViewIfNeeded();
       const box = await page.locator(selector).boundingBox();
       expect(box.x, `${selector} left`).toBeGreaterThanOrEqual(safe.left);
@@ -257,8 +286,15 @@ const comfortOn = page => page.evaluate(() => ({ body: document.body.classList.c
 test('keyboard alone opens the visual panel, reaches Comfort mode and toggles it, keeping the chosen mode', async ({ page }) => {
   await page.goto('/');
   await closeMusicPrompt(page);
-  await page.locator('button[data-race-mode="custom"]').focus();
+  const modesToggle = page.locator('#lobby-modes-toggle');
+  await modesToggle.focus();
   await page.keyboard.press('Enter');
+  const custom = page.locator('button[data-race-mode="custom"]');
+  await expect(custom).toBeVisible();
+  await custom.focus();
+  await page.keyboard.press('Enter');
+  await page.locator('#mode-gallery-done').press('Enter');
+  await expect(modesToggle).toBeFocused();
   await page.locator('#settings-button').focus();
   await page.keyboard.press('Enter');
   await page.locator('[data-settings-section="display"]').focus();

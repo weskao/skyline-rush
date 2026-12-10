@@ -10,7 +10,7 @@ const failedArtwork = ref<string>();
   <span class="garage-paint-preview" :data-finish="id" :class="{ 'garage-paint-preview--fallback': failedArtwork === artwork }"
     :style="{ '--paint-color': color }" aria-hidden="true">
     <img v-if="failedArtwork !== artwork" :key="artwork" class="garage-paint-image" :src="artwork" width="960" height="510" alt=""
-      loading="eager" decoding="async" @error="failedArtwork = artwork" />
+      loading="lazy" decoding="async" @error="failedArtwork = artwork" />
     <span class="garage-paint-sheen"></span>
     <span class="garage-paint-reflection"></span>
   </span>

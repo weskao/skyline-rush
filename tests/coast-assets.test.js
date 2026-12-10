@@ -352,11 +352,10 @@ test('the boats GLB loads beside the scenery only with a boat clock, and joins t
 test('world.js hands the procedural sky dome, sun disc, sea plane, sea lines, mountains, city, towers and lamp posts to the Coast assets', async () => {
   const { readFileSync } = await import('node:fs');
   const world = readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
-  assert.match(world, /createWorldCoastAssets\(renderer, \{ scene, scenery: coastScenery, road, sky, sun, sea, seaLines, mountains, city, towers, poles, replaced: \[[^\]]+\], spiral: skyScene\.parts \}, canvas\.dataset\)/);
-  // A lamp's side comes from its absolute 60 m index, as the GLB lamp posts' does (coastChunkPlan). Keyed by its slot
-  // in the moving window, every lamp changed sides each 60 m driven and stood opposite its post half the time.
-  assert.match(world, /const side = d \/ 60 % 2 \? 1 : -1;/);
-  assert.doesNotMatch(world, /const side = i % 2 \? 1 : -1;\n\s+const yaw = curvedClassic/);
+  assert.match(world, /createWorldCoastAssets\(renderer, \{ scene, scenery: coastScenery, road, sky, sun, sea, seaLines, mountains, city, towers, poles, replaced: \[[^\]]+\], spiral: skyScene\.parts, tour: worldTourScene \}, canvas\.dataset\)/);
+  // Keep the legacy lamps on the distance-anchored path that matches GLB lamp posts.
+  // Their stable side through pool recycling is exercised by the furniture regression test.
+  assert.match(world, /updateClassicRoadFurniture\(pillars, poles, lamps, trackId, race\.sections, distance,/);
 });
 
 test('Sky Spiral scenery is pending until the selected road set is installed', async () => {

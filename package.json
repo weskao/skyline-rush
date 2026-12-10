@@ -1,6 +1,6 @@
 {
   "name": "skyline-rush",
-  "version": "0.33.0",
+  "version": "0.34.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -32,6 +32,8 @@
     "@playwright/test": "1.64.1",
     "@types/three": "0.186.0",
     "@vitejs/plugin-vue": "^6.0.10",
+    "img2threejs": "https://api.github.com/repos/img2threejs/img2threejs/tarball/0c0c49bc168e648dbaf9c8c080474de0b3a941b6",
+    "three-live": "1.5.1",
     "typescript": "5.9.3",
     "vite": "^7.1.0",
     "vue-tsc": "3.3.13"

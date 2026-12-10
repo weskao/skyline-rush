@@ -1,8 +1,10 @@
 import { t } from './i18n.ts';
+import { canOpenControlsPanel } from './controls-panels-ui.ts';
+import { setTransformIfChanged } from './hud-dom.ts';
 import { controlSettings, CONTROLS_KEY, normalizeOrientationLayouts, readOrientationLayouts, writeOrientationLayouts, orientationForViewport, type ControlPreferences } from './control-settings.ts';
 import type { createControls } from './input.ts';
 import { placeInVisibleSegment, type FoldableLayout } from './foldable-layout.ts';
-import { currentFoldableLayout, refreshFoldableViewport } from './foldable-viewport.ts';
+import { currentFoldableLayout, refreshFoldableViewport, watchNativeFoldableGeometry } from './foldable-viewport.ts';
 
 type Controls = ReturnType<typeof createControls>;
 type Hand = ControlPreferences['hand'];
@@ -113,14 +115,16 @@ export function setupTouchControlsUI({ controls, getRacePhase, isTutorialActive,
   const clampPad = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
   // Ring/knob sit at the pad's top-left in CSS; transform alone moves them (percentages centre each on its point).
   function placePad(el: HTMLElement, x: number, y: number, opacity: string): void {
-    el.style.transform = `translate(calc(${x}px - 50%), calc(${y}px - 50%))`;
-    el.style.opacity = opacity;
-    el.style.transition = reducedMotion.matches ? 'none' : 'opacity 0.6s ease';
+    setTransformIfChanged(el, `translate(calc(${x}px - 50%), calc(${y}px - 50%))`);
+    if (el.style.opacity !== opacity) el.style.opacity = opacity;
+    const transition = reducedMotion.matches ? 'none' : 'opacity 0.6s'; // CSSOM omits default ease
+    if (el.style.transition !== transition) el.style.transition = transition;
   }
   function drawPad(showActive = true): void {
     const rect = pad.getBoundingClientRect();
     const { active, brake, origin, thumb } = readPad();
     if (showActive && brake) touch.dataset.padBrake = 'true'; else delete touch.dataset.padBrake;
+    pad.toggleAttribute('data-idle-hint', padHint && !(showActive && active));
     if (showActive && active) {
       const lock = inputPrefs.fullLock;
       placePad(padRing, origin.x - rect.left, origin.y - rect.top, '0.35');
@@ -146,13 +150,14 @@ export function setupTouchControlsUI({ controls, getRacePhase, isTutorialActive,
     applyControls();
   });
   async function enableTilt(): Promise<void> {
+    if (!canOpenControlsPanel(getRacePhase())) return;
     const request = ++tiltRequest;
     try {
       if (!window.isSecureContext || !window.DeviceOrientationEvent) throw new Error('unavailable');
       // iOS asks for motion permission; other browsers grant it implicitly.
       const permission = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }).requestPermission;
       const result = permission ? await permission.call(DeviceOrientationEvent) : 'granted';
-      if (request !== tiltRequest || !['ready', 'paused'].includes(getRacePhase())) return;
+      if (request !== tiltRequest || !canOpenControlsPanel(getRacePhase())) return;
       if (result !== 'granted') throw new Error('denied');
       controls.clear(); tiltGranted = true; tiltSeen = false;
       controlPrefs = { ...controlPrefs, mode: 'tilt' }; applyControls(); controls.setTilt(true);
@@ -165,7 +170,7 @@ export function setupTouchControlsUI({ controls, getRacePhase, isTutorialActive,
         }
       }, 2500);
     } catch (error) {
-      if (request !== tiltRequest) return;
+      if (request !== tiltRequest || !canOpenControlsPanel(getRacePhase())) return;
       controlPrefs = { ...controlPrefs, mode: 'slide' }; applyControls();
       say(tiltStatus, () => t((error as Error).message === 'denied' ? 'tilt.denied' : 'tilt.unavailable'));
     }
@@ -176,6 +181,7 @@ export function setupTouchControlsUI({ controls, getRacePhase, isTutorialActive,
   function editLayout(editing: boolean): void {
     cancelLayoutDrag();
     editingLayout = editing;
+    syncLayoutDragListeners(editing);
     if (editing) showLayoutOrientation();
     controls.clear(); drawPad();
     document.body.classList.toggle('layout-editing', editing);
@@ -212,46 +218,53 @@ export function setupTouchControlsUI({ controls, getRacePhase, isTutorialActive,
   function showLayoutOrientation(): void {
     say(layoutOrientation, () => t(`layout.${currentOrientation()}`));
   }
-  for (const button of touchButtons) {
-    button.addEventListener('pointerdown', event => {
-      if (!editingLayout || drag) return;
-      event.preventDefault();
-      // Keep paired thumb controls together. BRAKE is placed independently.
-      const group = (peer: HTMLButtonElement) => {
-        const action = peer.dataset.control;
-        if (action === 'brake') return 'brake';
-        return action === 'left' || action === 'right' ? 'steering' : 'actions';
-      };
-      const peers = touchButtons.filter(peer => group(button) === group(peer) && peer.getClientRects().length);
-      const orientation = currentOrientation();
-      drag = { button, id: event.pointerId, x: event.clientX, y: event.clientY, orientation,
-        original: orientedLayouts[orientation], origins: peers.map(peer => {
-          const rect = peer.getBoundingClientRect();
-          return { action: peer.dataset.control as TouchAction,
-            x: rect.left + rect.width / 2, y: rect.top + rect.height / 2,
-            width: peer.offsetWidth, height: peer.offsetHeight };
-        }) };
-      button.setPointerCapture(event.pointerId);
-    });
-    button.addEventListener('pointermove', event => {
-      if (button !== drag?.button || event.pointerId !== drag.id || currentOrientation() !== drag.orientation) return;
-      const { x, y, original, orientation, origins } = drag;
-      const next = { ...original };
-      for (const origin of origins) {
-        next[origin.action] = layoutPoint(origin.x + event.clientX - x, origin.y + event.clientY - y,
-          { width: origin.width, height: origin.height }, controlPrefs.hand, { width: innerWidth, height: innerHeight }, currentFoldableLayout());
+  let layoutSession: AbortController | null = null;
+  function syncLayoutDragListeners(editing: boolean): void {
+    if (!editing) { layoutSession?.abort(); layoutSession = null; return; }
+    if (layoutSession) return;
+    layoutSession = new AbortController();
+    const { signal } = layoutSession;
+    for (const button of touchButtons) {
+      button.addEventListener('pointerdown', event => {
+        if (!editingLayout || drag) return;
+        event.preventDefault();
+        // Keep paired thumb controls together. BRAKE is placed independently.
+        const group = (peer: HTMLButtonElement) => {
+          const action = peer.dataset.control;
+          if (action === 'brake') return 'brake';
+          return action === 'left' || action === 'right' ? 'steering' : 'actions';
+        };
+        const peers = touchButtons.filter(peer => group(button) === group(peer) && peer.getClientRects().length);
+        const orientation = currentOrientation();
+        drag = { button, id: event.pointerId, x: event.clientX, y: event.clientY, orientation,
+          original: orientedLayouts[orientation], origins: peers.map(peer => {
+            const rect = peer.getBoundingClientRect();
+            return { action: peer.dataset.control as TouchAction,
+              x: rect.left + rect.width / 2, y: rect.top + rect.height / 2,
+              width: peer.offsetWidth, height: peer.offsetHeight };
+          }) };
+        button.setPointerCapture(event.pointerId);
+      }, { signal });
+      button.addEventListener('pointermove', event => {
+        if (button !== drag?.button || event.pointerId !== drag.id || currentOrientation() !== drag.orientation) return;
+        const { x, y, original, orientation, origins } = drag;
+        const next = { ...original };
+        for (const origin of origins) {
+          next[origin.action] = layoutPoint(origin.x + event.clientX - x, origin.y + event.clientY - y,
+            { width: origin.width, height: origin.height }, controlPrefs.hand, { width: innerWidth, height: innerHeight }, currentFoldableLayout());
+        }
+        orientedLayouts = { ...orientedLayouts, [orientation]: next };
+        applyControls(false);
+      }, { signal });
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+        button.addEventListener(type, event => {
+          if (button !== drag?.button || event.pointerId !== drag.id) return;
+          const commit = type === 'pointerup' && currentOrientation() === drag.orientation;
+          if (commit) drag = null;
+          else cancelLayoutDrag();
+          applyControls(commit);
+        }, { signal });
       }
-      orientedLayouts = { ...orientedLayouts, [orientation]: next };
-      applyControls(false);
-    });
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
-      button.addEventListener(type, event => {
-        if (button !== drag?.button || event.pointerId !== drag.id) return;
-        const commit = type === 'pointerup' && currentOrientation() === drag.orientation;
-        if (commit) drag = null;
-        else cancelLayoutDrag();
-        applyControls(commit);
-      });
     }
   }
   let lastOrientation = currentOrientation();
@@ -260,6 +273,7 @@ export function setupTouchControlsUI({ controls, getRacePhase, isTutorialActive,
     const orientation = currentOrientation();
     const foldChanged = refreshFoldableViewport();
     const axis = currentFoldableLayout()?.axis ?? '';
+    if (event.type === 'foldablesegmentresize' && !foldChanged) return;
     if (touch.dataset.foldAxis !== axis) touch.dataset.foldAxis = axis;
     // Address-bar height changes keep held input. Geometry and physical rotation invalidate it.
     if (orientation !== lastOrientation || Math.abs(innerWidth - lastWidth) > 16 || foldChanged ||
@@ -277,9 +291,9 @@ export function setupTouchControlsUI({ controls, getRacePhase, isTutorialActive,
   window.visualViewport?.addEventListener('resize', onViewportChange);
   window.screen.orientation?.addEventListener('change', onViewportChange);
   window.addEventListener('orientationchange', onViewportChange);
-  for (const query of ['(horizontal-viewport-segments: 2)', '(vertical-viewport-segments: 2)']) {
-    window.matchMedia(query).addEventListener('change', onViewportChange);
-  }
+  const foldRanges = ['(horizontal-viewport-segments: 2)', '(vertical-viewport-segments: 2)'].map(query => window.matchMedia(query));
+  for (const range of foldRanges) range.addEventListener('change', onViewportChange);
+  watchNativeFoldableGeometry(foldRanges, () => onViewportChange(new Event('foldablesegmentresize')));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { cancelLayoutDrag(); applyControls(false); controls.clear(); drawPad(); }
   });

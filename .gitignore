@@ -1,9 +1,15 @@
 node_modules
 # Local env files must never be committed.
 .env
+# Service-account keys (docs/cloud-save.md). Public repo: NEVER commit one.
+skyline-rush-weskao-*.json
+*service-account*.json
+*-sa.json
 dist/
 test-results/
 playwright-report/
+# Local test and performance evidence.
+/.artifacts/
 .DS_Store
 .netlify
 # Firebase emulator logs
@@ -16,6 +22,8 @@ artifacts/*
 !artifacts/rear-led-*.jpeg
 !artifacts/*.json
 !artifacts/interactive-tutorial/
+# Local review evidence (Blender previews, browser profiles, test logs) never ships.
+/.artifacts/
 .claude/nitro-ui-evidence/touch.png
 
 # Keep local logs and event streams out of the public repository.

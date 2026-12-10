@@ -3,6 +3,7 @@ import { FINISH_IMPACT_RETENTION, isParkedRival, pushFinishedRival } from './fin
 import { ROAD_LIMIT } from './game.js';
 import { hazardReach, hazardTouch, nudge } from './hazard-race.ts';
 import { bodiesShareHeight, vehicleContactSize } from './vehicle-contact-size.js';
+import { carryOn } from './prop-carry.ts';
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 // Index of the first scenery part (sorted by `from`, each under 20 m deep) that can still reach distance d.
@@ -38,9 +39,11 @@ const AI_LOOKAHEAD = 80, LANE_SHIFT = 6, AI_HALF_WIDTH = 0.85, AI_MARGIN = 1.4; 
 const AI_LOOK_TIME = 1.5; // s: a fast car (a rival on NITRO) looks this far ahead when it outruns AI_LOOKAHEAD
 const BARRIER_HEIGHT = 2.5; // drawn gauntlet barrier height (width in hazard-race.ts)
 export const TRAFFIC_ACCEL = 5; // m/s² a knocked traffic car regains toward its cruise speed
+const AI_BODY = { front: 2.2, rear: 2.2, halfWidth: AI_HALF_WIDTH }; // every rival and traffic car without a `body` of its own
 const blockers = []; // reused every call: no per-frame allocation on this hot path
+let wide = 0; // m the steering car's body is wider than AI_HALF_WIDTH each side (a bus): every blocker grows by it
 function laneFree(x) {
-  if (Math.abs(x) > ROAD_LIMIT) return false;
+  if (Math.abs(x) > ROAD_LIMIT - wide) return false;
   for (let i = 0; i < blockers.length; i += 2) if (x + AI_HALF_WIDTH > blockers[i] && x - AI_HALF_WIDTH < blockers[i + 1]) return false;
   return true;
 }
@@ -49,10 +52,9 @@ function carBlocker(race, other, pace, car, carPace, look) {
   if (!bodiesShareHeight(other, car)) return;
   const gap = carGap(race, other, car) ?? -Infinity; // cars on different graph branches never block
   const player = car === race.player;
-  const a = player ? vehicleContactSize(race, other) : null, b = player ? vehicleContactSize(race, car) : null;
-  const front = a && b ? a.front + b.rear : 4.4, rear = a && b ? a.rear + b.front : 4.4;
-  if (gap > -rear && gap < Math.min(look, front + (pace - carPace) * 3)) {
-    const halfWidth = a && b ? a.halfWidth + b.halfWidth - AI_HALF_WIDTH : AI_HALF_WIDTH;
+  const a = player ? vehicleContactSize(race, other) : other.body ?? AI_BODY, b = player ? vehicleContactSize(race, car) : car.body ?? AI_BODY;
+  if (gap > -(a.rear + b.front) && gap < Math.min(look, a.front + b.rear + (pace - carPace) * 3)) {
+    const halfWidth = a.halfWidth + b.halfWidth - AI_HALF_WIDTH; // laneFree adds the steering car's AI_HALF_WIDTH back
     blockers.push(car.x - halfWidth, car.x + halfWidth);
   }
 }
@@ -62,15 +64,17 @@ export function avoidObstacles(race, other, pace, dt) {
   for (const car of race.traffic) if (car !== other) carBlocker(race, other, pace, car, car.speed, look);
   for (const car of race.rivals) if (car !== other) carBlocker(race, other, pace, car, car.pace ?? car.speed, look);
   carBlocker(race, other, pace, race.player, race.player.speed, look);
+  const rear = other.body?.rear ?? 2.2;
+  wide = (other.body?.halfWidth ?? AI_HALF_WIDTH) - AI_HALF_WIDTH; // scenery and the road edge; car blockers already count both widths
   for (let i = firstProp(props, d); i < props.length && props[i].from < d + look; i++) {
     const p = props[i];
-    if (p.to > d - 2.2 && p.top > altitude && p.bottom < altitude + 1.8) blockers.push(p.left, p.right);
+    if (p.to > d - rear && p.top > altitude && p.bottom < altitude + 1.8) blockers.push(p.left - wide, p.right + wide);
   }
   if (altitude < BARRIER_HEIGHT) for (const h of hazards) {
     if (h.distance > d + look) break;
-    if (h.distance < d - 2.2) continue;
+    if (h.distance < d - rear) continue;
     const reach = hazardReach(h); // covers a moving hazard's whole sweep; 0 = a trigger, never steered around
-    if (reach) blockers.push(h.x - reach, h.x + reach);
+    if (reach) blockers.push(h.x - reach - wide, h.x + reach + wide);
   }
   if (race.course && altitude < BARRIER_HEIGHT) courseHazardBlockers(race, other, blockers); // graph hazards: steer to the safe side
   let target = other.seekX ?? other.homeX ?? other.x; // seekX: a rival's item lane (rival-items.ts), only while free
@@ -105,8 +109,8 @@ export function aiImpacts(race, other, before, pace) {
   if (other.cooldown > 0) return;
   const prop = hitProp(race.props, other, before);
   if (prop) {
-    knock(race, other, Math.sign(other.x - (prop.left + prop.right) / 2) || -1, clamp(pace / 100, 0.25, 1), aiRetention(other));
-    other.x = clearOf(prop, other.x);
+    knock(race, other, Math.sign(other.x - (prop.left + prop.right) / 2) || -1, clamp(Math.abs(pace - (prop.speed ?? 0)) / 100, 0.25, 1), aiRetention(other));
+    if (!carryOn(other, prop)) other.x = clearOf(prop, other.x); // a moving prop carries it (prop-carry.ts), like the player
     return;
   }
   if ((other.altitude || 0) >= 2.4) return;
@@ -123,7 +127,8 @@ export function bumpCars(race, a, b, dt = 0) {
     bumpFinishedRival(race, a, b, dt);
     return;
   }
-  if ((a.cooldown > 0 && b.cooldown > 0) || Math.abs(carGap(race, a, b) ?? Infinity) >= 4.4 || Math.abs(a.x - b.x) >= 1.7 ||
+  const A = a.body ?? AI_BODY, B = b.body ?? AI_BODY, gap = carGap(race, a, b) ?? Infinity; // metres from a to b: 4.4 and 1.7 for two plain cars
+  if ((a.cooldown > 0 && b.cooldown > 0) || gap >= A.front + B.rear || gap <= -(A.rear + B.front) || Math.abs(a.x - b.x) >= A.halfWidth + B.halfWidth ||
     Math.abs((a.altitude || 0) - (b.altitude || 0)) >= 1.8) return;
   const side = Math.sign(a.x - b.x) || -1, intensity = clamp(Math.abs(a.speed - b.speed) / 70, 0.25, 1);
   if (!(a.cooldown > 0)) knock(race, a, side, intensity, aiRetention(a));

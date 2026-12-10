@@ -3,6 +3,11 @@ import { ACQUISITION_KIND, type AcquisitionKind } from './acquisition-reveal.ts'
 // [start Hz, end Hz, length, delay, gain, waveform]. All motifs go through the SFX bus.
 type Note = readonly [number, number, number, number, number, OscillatorType?];
 export const FEEDBACK_SOUNDS = {
+  // Dry cockpit controls: short, quiet and distinct from a race or reward cue.
+  'menu-tap': [[620, 440, .057, 0, .025, 'triangle']],
+  'menu-select': [[765, 925, .059, 0, .024, 'triangle']],
+  'menu-confirm': [[945, 1140, .084, 0, .027, 'triangle']],
+  'menu-back': [[508, 335, .069, 0, .023, 'triangle']],
   'freeze-hit': [[310, 105, .22, 0, .035, 'triangle'], [1750, 960, .26, .014, .025], [2640, 1620, .22, .055, .017]],
   'freeze-thaw': [[1740, 2710, .13, .018, .015], [2210, 1410, .19, .051, .009]],
   'emp-hit': [[162, 63, .29, 0, .035, 'triangle'], [680, 182, .14, .009, .019, 'square'], [543, 146, .1, .108, .014, 'square']],
@@ -41,10 +46,11 @@ export const FEEDBACK_SOUNDS = {
   'gap-warning': [[495, 420, .12, 0, .037], [495, 420, .17, .16, .035]],
   // Drop, reset command or automatic rescue. Return and touchdown follow the simulated car.
   'recovery-fall': [[298, 86, .60, 0, .034, 'triangle'], [146, 52, .36, .24, .027]],
-  'recovery-reset': [[710, 540, .072, 0, .036, 'triangle'], [960, 1120, .085, .058, .022]],
+  'recovery-reset': [[540, 410, .055, 0, .026, 'triangle'], [620, 760, .09, .045, .022]],
   'recovery-rescue': [[337, 212, .12, 0, .033, 'triangle'], [470, 560, .09, .06, .021]],
-  'recovery-return': [[224, 345, .23, 0, .034, 'triangle'], [680, 1010, .23, .043, .025]],
-  'recovery-touchdown': [[148, 54, .17, 0, .054, 'triangle'], [278, 167, .11, .019, .023]],
+  'recovery-return': [[155, 330, .23, 0, .037, 'triangle'], [480, 840, .20, .043, .022]],
+  'recovery-touchdown': [[125, 52, .17, 0, .054, 'triangle'], [245, 150, .11, .019, .022]],
+  'train-crash-contact': [[118, 42, .22, 0, .078, 'triangle']],
   'drift-release': [[260, 105, .17, 0, .042], [690, 1100, .19, .035, .024]],
   'perfect-line': [[1175, 1568, .12, 0, .024], [1760, 2349, .21, .07, .020]],
   'endless-ended': [[330, 220, .21, 0, .039], [245, 135, .37, .15, .031]],
@@ -66,6 +72,8 @@ export const FEEDBACK_TEXTURES = {
   'emp-hit': [1850, 460, .22, .043],
   'emp-clear': [1150, 520, .11, .019],
   'recovery-fall': [2600, 580, .64, .047],
+  'recovery-reset': [2400, 640, .14, .045],
+  'train-crash-contact': [1800, 180, .34, .16],
   'recovery-return': [510, 1850, .23, .035],
   'recovery-touchdown': [820, 160, .16, .041],
 } as const;
@@ -86,3 +94,15 @@ export const STINGERS = new Set([
   'acquisition-car', 'acquisition-car-signature', 'acquisition-car-profile',
   'acquisition-car-thrusters', 'acquisition-car-hero',
 ]);
+
+/** Heavy train strike: reserve all four voices, then layer frame, metal, scrape and resonant thump. */
+export function playTrainCrash(intensity: number, voices: number, now: number,
+  burst: (from: number, to: number, duration: number, volume: number, at: number) => void,
+  tone: (from: number, to: number, duration: number, delay: number, volume: number, type: OscillatorType) => void) {
+  if (voices > 20) return;
+  const strength = Math.max(.25, Math.min(1, intensity));
+  burst(420, 150, .36, .23 * strength, now);
+  burst(4200, 720, .27, .20 * strength, now);
+  burst(1900, 380, .69, .12 * strength, now + .065);
+  tone(112, 43, .31, 0, .11 * strength, 'triangle');
+}

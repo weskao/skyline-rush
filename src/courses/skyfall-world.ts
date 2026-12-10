@@ -1,10 +1,15 @@
 import * as THREE from 'three';
+import { updateScenicFlow } from '../scenic-flame.ts';
+import { addSkyfallCascades } from './skyfall-cascades.ts';
 import {
   SKYFALL_COURSE, SKYFALL_GROUND_PATH, SKYFALL_OBSTACLES,
   getSkyfallEdgeLength, hasSkyfallRoadContact, sampleSkyfallRoad,
   type SkyfallFrame,
 } from './skyfall-archipelago.ts';
 import { createRoadRunout } from '../road-runout.ts';
+import { addSkyfallCableBridge } from './skyfall-bridge-dressing.ts';
+import { constrainSkyfallIslandY } from './skyfall-island-clearance.ts';
+import { addSkyfallGapPlinths } from './skyfall-gap-plinths.ts';
 
 type Tier = 'low' | 'medium' | 'high';
 const framePoint = (f: SkyfallFrame, lateral = 0, height = 0) => new THREE.Vector3(
@@ -53,14 +58,24 @@ function addFloatingIslands(group: THREE.Group, quality: Tier,
     index++;
   }
   if (!samples.length) return;
-  const rock = new THREE.InstancedMesh(new THREE.ConeGeometry(1,1.7,11,3),
-    new THREE.MeshStandardMaterial({color:0x73818d,roughness:.96,flatShading:true}),samples.length);
+  const strata = new THREE.ConeGeometry(1,1.7,11,3);
+  const positions = strata.getAttribute('position');
+  const bandColors = [0x929387,0x747c77,0x88887b,0x596777].map(hex => new THREE.Color(hex));
+  const swatches = new Float32Array(positions.count * 3);
+  // This cone is flipped by its instances: original bottom rim is turf-side.
+  for (let i = 0; i < positions.count; i++) {
+    const band = Math.round((positions.getY(i) + .85) * 3 / 1.7);
+    bandColors[band].toArray(swatches, i * 3);
+  }
+  strata.setAttribute('color', new THREE.BufferAttribute(swatches,3));
+  const rock = new THREE.InstancedMesh(strata,
+    new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,flatShading:true}),samples.length);
   const grass = new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1.04,.065,13),
     new THREE.MeshStandardMaterial({color:0x70a797,roughness:.98,flatShading:true}),samples.length);
   const m=new THREE.Object3D();
   samples.forEach(({point,index},i)=>{
     const radius=quality==='low'?120:145+(index%5)*25;
-    const surfaceY = point.y + 12; // road remains ~10 m above the suspended terrace
+    const surfaceY = constrainSkyfallIslandY(point.x, point.y + 12, point.z, radius);
     const hangingHeight = 80 + (index % 3) * 30;
     m.position.copy(point); m.position.y = surfaceY - hangingHeight * .85;
     m.rotation.set(Math.PI,0,0); m.scale.set(radius,hangingHeight,radius);
@@ -75,8 +90,8 @@ function addFloatingIslands(group: THREE.Group, quality: Tier,
   group.add(rock,grass);
 }
 
-function addLandmarks(group: THREE.Group): THREE.Mesh[] {
-  const waterfalls: THREE.Mesh[] = [];
+function addLandmarks(group: THREE.Group): THREE.ShaderMaterial {
+  const cascade = addSkyfallCascades(group);
   const stone=new THREE.MeshStandardMaterial({color:0x9aadaf,roughness:1,flatShading:true});
   const glow=new THREE.MeshBasicMaterial({color:0xa7ecff,transparent:true,opacity:.48,depthWrite:false});
   for(const [id,ratio,radius] of [
@@ -90,16 +105,6 @@ function addLandmarks(group: THREE.Group): THREE.Mesh[] {
     const rim=new THREE.Mesh(new THREE.TorusGeometry(radius+.7,1.1,4,44),glow);
     rim.position.z=7;ring.add(rim);
     group.add(ring);
-  }
-  for(const [id,ratio] of [['approach',.8],['b-ground',.8],['descent',.64]] as const) {
-    const f=sampleSkyfallRoad(id,getSkyfallEdgeLength(id)*ratio);
-    const waterfall=new THREE.Mesh(new THREE.PlaneGeometry(31,205),
-      new THREE.MeshBasicMaterial({color:0x91ddff,transparent:true,opacity:.52,side:THREE.DoubleSide,depthWrite:false}));
-    waterfall.name='Skyfall hanging waterfall';
-    waterfall.position.copy(framePoint(f,125,-95));
-    waterfall.userData.baseY = waterfall.position.y;
-    waterfalls.push(waterfall);
-    group.add(waterfall);
   }
   const beamMat=new THREE.MeshBasicMaterial({color:0xe3f6ff,transparent:true,opacity:.10,
     depthWrite:false,side:THREE.DoubleSide});
@@ -125,7 +130,7 @@ function addLandmarks(group: THREE.Group): THREE.Mesh[] {
     marker.add(ring);
     group.add(marker);
   }
-  return waterfalls;
+  return cascade;
 }
 
 /** Chunk-owned guide strips start on solid landing pavement, never above flight gaps. */
@@ -213,7 +218,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
     color: 0x86c4cf, roughness: .87, side: THREE.DoubleSide,
   });
   const chunks = new Map<string, THREE.Group>();
-  const waterfalls = addLandmarks(group);
+  const cascade = addLandmarks(group);
   const clouds = addCloudOcean(group, quality);
   let disposed = false;
 
@@ -222,6 +227,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
     if (!chunk) return;
     chunk.traverse(obj => {
       if (!(obj instanceof THREE.Mesh)) return;
+      if (obj instanceof THREE.InstancedMesh) obj.dispose();
       obj.geometry.dispose();
       for (const material of Array.isArray(obj.material) ? obj.material : [obj.material]) {
         if (material !== ground && material !== air) material.dispose();
@@ -283,9 +289,11 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
         edge.mode === 'air' ? air : ground);
       road.name = `Skyfall ${edgeId} banked playable road`;
       chunk.add(road);
+      addSkyfallCableBridge(chunk, edgeId, start, end);
       addFloatingIslands(chunk, quality, edgeId, start, end);
       addRealObstacles(chunk, edgeId, start, end);
       addLandingGuides(chunk, edgeId, start, end);
+      addSkyfallGapPlinths(chunk, edgeId, start, end);
       group.add(chunk);
       chunks.set(key, chunk);
     }
@@ -298,13 +306,8 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
     update(seconds: number, reducedMotion = false) {
       if (disposed) return;
       const time = Number.isFinite(seconds) ? seconds : 0;
-      const amplitude = reducedMotion || quality === 'low' ? 0
-        : quality === 'medium' ? 3 : 5;
       clouds.position.x = reducedMotion ? 0 : Math.sin(time * .035) * 18;
-      waterfalls.forEach((waterfall, i) => {
-        waterfall.position.y = Number(waterfall.userData.baseY)
-          + Math.sin(time * .7 + i) * amplitude;
-      });
+      updateScenicFlow(cascade,time,reducedMotion || quality === 'low');
     },
     dispose() {
       if (disposed) return;
@@ -315,6 +318,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
       const materials = new Set<THREE.Material>();
       group.traverse(obj => {
         if (obj instanceof THREE.Mesh) {
+          if (obj instanceof THREE.InstancedMesh) obj.dispose();
           geometries.add(obj.geometry);
           for (const material of Array.isArray(obj.material) ? obj.material : [obj.material]) {
             materials.add(material);

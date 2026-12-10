@@ -13,7 +13,7 @@ test('non-objects and outdated versions fall back to defaults', () => {
 });
 
 test('valid values round-trip and unknown keys are dropped', () => {
-  const valid = { mode: 'buttons', hand: 'right', fullLock: 80, brakePull: 'firm', size: 'L', opacity: 0.5, flyMode: 'toggle', sensitivity: 1, ghost: false, railAssist: false, layout: {}, version: 1 };
+  const valid = { mode: 'buttons', hand: 'right', fullLock: 80, brakePull: 'firm', size: 'L', opacity: 0.5, flyMode: 'toggle', sensitivity: 1, ghost: false, railAssist: true, layout: {}, version: 1 };
   assert.deepEqual(controlSettings({ ...valid, extra: true }), valid);
 });
 
@@ -89,4 +89,30 @@ test('HUD preference survives a localStorage getter that throws before access', 
     if (oldDescriptor) Object.defineProperty(globalThis, 'localStorage', oldDescriptor);
     else delete globalThis.localStorage;
   }
+});
+
+test('minimap scope defaults to full on mouse devices and nearby on touch devices', () => {
+  const { readMinimapScope } = hudSettings;
+  const empty = { getItem: () => null };
+  assert.equal(readMinimapScope(empty, false), 'full');
+  assert.equal(readMinimapScope(empty, true), 'nearby');
+  assert.equal(readMinimapScope({ getItem: () => 'broken' }, true), 'nearby');
+});
+test('explicit scope overrides device and reset restores the device default', () => {
+  const { readMinimapScope, writeMinimapScope, resetHudPreferences } = hudSettings;
+  const values = new Map();
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  writeMinimapScope('full', storage);
+  assert.equal(readMinimapScope(storage, true), 'full');
+  writeMinimapScope('nearby', storage);
+  assert.equal(readMinimapScope(storage, false), 'nearby');
+  resetHudPreferences(storage);
+  assert.equal(readMinimapScope(storage, false), 'full');
+  assert.equal(readMinimapScope(storage, true), 'nearby');
+});
+test('blocked minimap scope storage falls back without throwing', () => {
+  const { readMinimapScope, writeMinimapScope } = hudSettings;
+  const blocked = { getItem() { throw Error('blocked'); }, setItem() { throw Error('blocked'); } };
+  assert.equal(readMinimapScope(blocked, true), 'nearby');
+  assert.doesNotThrow(() => writeMinimapScope('full', blocked));
 });
