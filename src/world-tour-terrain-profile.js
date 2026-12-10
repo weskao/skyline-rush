@@ -44,5 +44,5 @@ export const ROAD_CHARACTER = Object.freeze({
   tokyo: { markings:'expressway', shoulder:'#49566c', lane:'#a5abb6', edge:'#727e96', pavement:'#202b3b', roughness:0.86, metalness:0.045 },
   alpine: { markings:'mountain', shoulder:'#5e655a', lane:'#bdb99d', edge:'#e1d8a9', pavement:'#414640', roughness:0.97, metalness:0.01 },
   coastal: { markings:'coastal', shoulder:'#a3977a', lane:'#bdb0a0', edge:'#bdd1c8', pavement:'#454b49', roughness:0.9, metalness:0.018 },
-  cosmic: { markings:'orbital', shoulder:'#35415f', lane:'#5b738d', edge:'#68889b', pavement:'#22293c', roughness:0.88, metalness:0.055 },
+  cosmic: { markings:'orbital', shoulder:'#35415f', lane:'#a8b3cc', edge:'#68889b', pavement:'#22293c', roughness:0.88, metalness:0.055 },
 });

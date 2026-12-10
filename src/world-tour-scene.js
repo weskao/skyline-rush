@@ -380,7 +380,7 @@ export function createWorldTourScene(scene,vehicles){
       if(water.visible)water.material.opacity=low?.7:.85;
       if(stars.visible){
         stars.position.set(0,0,0);stars.geometry.setDrawRange(0,low?400:quality==='medium'?800:Infinity); // Fewer stars on weaker tiers.
-        if(!reducedMotion)stars.rotation.y=Math.sin(time*.015)*.015;
+        stars.rotation.y=reducedMotion?0:Math.sin(time*.015)*.015;
       }
       // Physical driving reward is granted by game.js; portals are only the
       // matching visible markers along the main driving lane.

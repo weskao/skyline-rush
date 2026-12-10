@@ -112,3 +112,22 @@ test('streaming the next Tokyo chunk reuses the neighbourhood already planned fo
   assert.ok(plans<=PLAN_BUDGET,`three new chunks made ${plans} plan reads`);
 });
 const PLAN_BUDGET=3000; // 2,669 with one blocker per chunk set; 5,172 when each chunk built its own
+
+test('Cosmic reduced motion returns to the same starfield pose after a live toggle', () => {
+  const scene = new THREE.Scene(), tour = createWorldTourScene(scene);
+  const stars = scene.getObjectsByProperty('isPoints',true)[0];
+  const frame = (time, reduce) => tour.update('cosmic',1213,'high',RACE_TRACKS.cosmic.sections,time,reduce);
+  try {
+    frame(0,true);
+    const still = stars.rotation.y;
+    assert.ok(stars.visible);
+    frame(60,false);
+    assert.notEqual(stars.rotation.y,still,'sky normally drifts');
+    frame(60,true);
+    assert.equal(stars.rotation.y,still,'live toggle uses the neutral pose, not the last animated frame');
+    frame(105,true);
+    assert.equal(stars.rotation.y,still);
+    frame(105,false);
+    assert.notEqual(stars.rotation.y,still,'motion resumes when enabled');
+  } finally { tour.dispose(); }
+});

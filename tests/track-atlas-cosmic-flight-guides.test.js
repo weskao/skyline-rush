@@ -35,3 +35,21 @@ test('Cosmic flight guides bracket the actual launch and return inside one exist
     ['cosmic',flight.from,flight.to],['cosmic',2800,3600,'low'],['cosmic',2800,3600,'high',true],['alpine',2800,3600],
   ])assert.deepEqual(run(id,from,to,q,endless),[]);
 });
+
+test('Cosmic deck has a dashed centreline between continuous edge stripes in the existing batch',()=>{
+  const mesh={count:0}, lines=[];
+  for(const row of [10,11]){
+    details.placeWorldTourLaneMarks(mesh,(_,index,id,station,lane,lift,[width,height,length])=>{
+      lines.push({index,station,lane,lift,width,length});
+    },'cosmic','orbital',row,row*12,0,140,12);
+  }
+  const centre=lines.filter(line=>line.lane===0);
+  const sides=lines.filter(line=>line.lane!==0);
+  assert.equal(centre.length,2,'one centre dash per row');
+  assert.equal(sides.length,4);
+  assert.equal(centre[1].station-centre[0].station,12);
+  assert.ok(centre.every(line=>line.length>=5&&line.length<=6&&line.width>=.22&&line.lift<.09));
+  assert.ok(sides.every(line=>Math.abs(line.lane)===10.6&&line.length===12));
+  assert.equal(new Set(lines.map(line=>line.index)).size,6);
+  assert.equal(mesh.count,140*3,'within the existing three-marks-per-row capacity');
+});
