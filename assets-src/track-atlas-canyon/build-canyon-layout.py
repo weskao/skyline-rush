@@ -78,6 +78,8 @@ def paint_canyon_asphalt(road):
     shader.location = (1100, 120)
     nodes.get("Material Output").location = (1460, 120)
     links.new(mixed.outputs[0], shader.inputs["Base Color"])
+    preview = Path(__file__).resolve().with_name("canyon_paint_preview.py")
+    run_path(str(preview))["paint_canyon_centrelines"](material)
 
 
 def add_canyon_preview(scene):

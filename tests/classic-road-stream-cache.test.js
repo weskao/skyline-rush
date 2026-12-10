@@ -125,30 +125,45 @@ test('an authored open-side gallery keeps the physical roof marker without uploa
   assert.ok(meshes.tunnelRoofs.instanceMatrix.version>0);
 });
 
-test('finite Canyon uses a weathered yellow centre stripe without more lane draws or stream uploads', () => {
+test('finite Canyon uses two continuous yellow centre stripes in the existing batch', () => {
   const { meshes, renderer } = makeRoad();
   const route = classicRoadRoute('canyon'), { laneLines } = meshes, paint = new Color();
   const sections = RACE_TRACKS.canyon.sections;
-  const count = laneLines.count, geometry = laneLines.geometry, material = laneLines.material;
-  renderer.update('canyon', route, 610, sections, false, true);
+  const originalCount = laneLines.count, geometry = laneLines.geometry, material = laneLines.material;
+  const a = new Matrix4(), b = new Matrix4();
+  const stamp = (distance, reference = true) => renderer.update('canyon', route, distance, sections, false, true, reference);
+
+  stamp(610);
+  assert.equal(laneLines.count, SEGMENTS * 2, 'replace generic three-lane paint without extra instances');
   assert.ok(laneLines.instanceColor);
   const upload = laneLines.instanceColor.version;
-  for (let row = 0; row < SEGMENTS; row++) {
-    laneLines.getColorAt(row * 3 + 1, paint);
-    assert.ok(paint.r > paint.g && paint.g > paint.b * 2);
-    for (const side of [0, 2]) {
-      laneLines.getColorAt(row * 3 + side, paint);
-      assert.equal(paint.getHex(), 0xffffff);
+  for (const row of [0, 8, 20]) {
+    laneLines.getMatrixAt(row * 2, a);
+    laneLines.getMatrixAt(row * 2 + 1, b);
+    const separation = Math.hypot(a.elements[12] - b.elements[12], a.elements[14] - b.elements[14]);
+    assert.ok(separation > .35 && separation < .75, 'two distinct closely paired stripes');
+    assert.ok(Math.hypot(...a.elements.slice(8, 11)) > 11, 'solid along the full road row');
+    for (const column of [0, 1]) {
+      laneLines.getColorAt(row * 2 + column, paint);
+      assert.ok(paint.r > paint.g && paint.g > paint.b * 2);
     }
   }
-  renderer.update('canyon', route, 612, sections, false, true);
-  assert.equal(laneLines.instanceColor.version, upload);
-  renderer.update('canyon', route, 612, sections, false, true, false);
+  stamp(611);
+  assert.equal(laneLines.instanceColor.version, upload, 'no color upload within a streamed tile');
+
+  const { from } = sections.find(s => s.type === 'gap');
+  stamp(from);
+  for (const index of [10, 11]) {
+    laneLines.getMatrixAt(index, a);
+    assert.ok(a.elements[13] < -500, 'no paint crossing the flight gap');
+  }
+  stamp(from, false);
+  assert.equal(laneLines.count, originalCount);
   laneLines.getColorAt(1, paint);
   assert.equal(paint.getHex(), 0xffffff, 'Endless or alternate render cannot inherit Canyon pigments');
   renderer.update('aurora', classicRoadRoute('aurora'), 615, RACE_TRACKS.aurora.sections, false, true);
   assert.equal(laneLines.instanceColor.version, upload + 1);
-  assert.equal(laneLines.count, count);
+  assert.equal(laneLines.count, originalCount);
   assert.equal(laneLines.geometry, geometry);
   assert.equal(laneLines.material, material);
 });

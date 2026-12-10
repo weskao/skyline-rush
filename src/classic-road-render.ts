@@ -17,6 +17,7 @@ export const CLASSIC_ROAD_STEP = 12, CLASSIC_ROAD_HALF = 12;
 export const CLASSIC_CURB = Object.freeze({ lateral: 12.4, centreY: .38, width: .55, height: .76 });
 const STEP = CLASSIC_ROAD_STEP, ROAD_HALF = CLASSIC_ROAD_HALF;
 const WHITE_PAINT = new Color(0xffffff), CANYON_CENTRE_PAINT = new Color('#eab24b');
+const CANYON_CENTRE_OFFSETS = [-.24, .24] as const;
 
 /** Snap authored section boundaries once per build; roadside dressing shares the curb's exact rows. */
 export function classicRoadBoundaries(sections: readonly Section[]): ReadonlyMap<number,number> {
@@ -37,10 +38,12 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
   laneLines.setColorAt(0, WHITE_PAINT);
   let canyonPaint = false;
   function setLanePaint(canyon: boolean) {
-    if (canyonPaint === canyon) return;
+    if (canyonPaint === canyon) return false;
     canyonPaint = canyon;
-    for (let i = 1; i < segments * 3; i += 3) laneLines.setColorAt(i, canyon ? CANYON_CENTRE_PAINT : WHITE_PAINT);
+    laneLines.count = segments * (canyon ? 2 : 3);
+    for (let i = 0; i < laneLines.count; i++) laneLines.setColorAt(i, canyon ? CANYON_CENTRE_PAINT : WHITE_PAINT);
     laneLines.instanceColor!.needsUpdate = true;
+    return true;
   }
 
   function strip(mesh: InstancedMesh, index: number, route: ClassicRoad, origin: RoadOrigin,
@@ -83,8 +86,13 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
         strip(surfaceMarks, i, route, origin, d, uphill ? d + 3 : next, 0,
           marked ? .035 : -1000, uphill ? 1.2 : 23, .025);
       }
-      for (let lane = 0; lane < 3; lane++) strip(laneLines, i * 3 + lane, route, origin, d, Math.min(d + 4.7, next),
-        (lane - 1) * 5, gap ? -1000 : .018, .11, .02, 0);
+      if (canyonPaint) {
+        for (let lane = 0; lane < 2; lane++) strip(laneLines, i * 2 + lane, route, origin, d, next,
+          CANYON_CENTRE_OFFSETS[lane]!, gap ? -1000 : .018, .19, .02, .08);
+      } else {
+        for (let lane = 0; lane < 3; lane++) strip(laneLines, i * 3 + lane, route, origin, d, Math.min(d + 4.7, next),
+          (lane - 1) * 5, gap ? -1000 : .018, .11, .02, 0);
+      }
       for (const side of [-1, 1]) {
         const at = i * 2 + (side + 1) / 2;
         strip(curbs, at, route, origin, d, next, side * CLASSIC_CURB.lateral, gap ? -1000 : CLASSIC_CURB.centreY, CLASSIC_CURB.width, CLASSIC_CURB.height);
@@ -100,9 +108,9 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
 
   return {
     update(track: string, route: ClassicRoad, distance: number, sections: readonly Section[], sparse: boolean, curved: boolean, atlasPaint = true, opaqueIce = false) {
-      setLanePaint(atlasPaint && track === 'canyon');
+      const paintChanged = setLanePaint(atlasPaint && track === 'canyon');
       const tile = Math.floor(distance / STEP) * STEP;
-      if (tile !== activeTile || track !== activeTrack || route !== activeRoute || sections !== activeSections || sparse !== activeSparse || opaqueIce !== activeIce) {
+      if (paintChanged || tile !== activeTile || track !== activeTrack || route !== activeRoute || sections !== activeSections || sparse !== activeSparse || opaqueIce !== activeIce) {
         rebuild(route, tile, sections, sparse, curved, opaqueIce);
         activeTile = tile; activeTrack = track; activeRoute = route; activeSections = sections; activeSparse = sparse;
         activeIce = opaqueIce;
