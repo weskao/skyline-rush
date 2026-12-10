@@ -10,8 +10,9 @@ import { waitForHome } from './helpers/test.js';
 const mainEdits = [
   ['const dt = Math.max(0, Math.min(rawDelta, 0.05));',
     "const dt = window.thermalReplay?.active && race.phase === 'racing' ? SIM_STEP : Math.max(0, Math.min(rawDelta, 0.05));"],
-  ["const due = drainSteps(accumulator, countingDown || (race.phase === 'racing' && world.raceFramePending(race)) ? 0 : dt);",
-    "const due = window.thermalReplay?.active && race.phase === 'racing' && !world.raceFramePending(race) ? { steps: 1, accumulator: 0 } : drainSteps(accumulator, countingDown || (race.phase === 'racing' && world.raceFramePending(race)) ? 0 : dt);"],
+  // Keep each revision's original accumulator expression when the fixed replay is inactive or loading.
+  ['const due = drainSteps(accumulator,',
+    "const due = window.thermalReplay?.active && race.phase === 'racing' && !world.raceFramePending(race) ? { steps: 1, accumulator: 0 } : drainSteps(accumulator,"],
   ['captureRaceMotion(race, previousMotion); stepRace(race, input, SIM_STEP);',
     'captureRaceMotion(race, previousMotion); window.thermalReplay?.before(race, input); stepRace(race, input, SIM_STEP); window.thermalReplay?.after(race);'],
   ["const shouldRender = fps.shouldRender(now, dt, race.phase === 'racing', document.hidden);",
