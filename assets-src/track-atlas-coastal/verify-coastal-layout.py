@@ -1,6 +1,7 @@
 """Verify editable coastal terrain and modular seawall in the race frame."""
 from collections import Counter
 from pathlib import Path
+from runpy import run_path
 
 import bpy
 from mathutils import kdtree
@@ -13,7 +14,7 @@ assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0,
 branch, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_corridor")
 assert (branch["from_m"], branch["to_m"]) == (4250, 4750)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 751 and len({obj.data for obj in parts}) == 224
+assert len(parts) == 766 and len({obj.data for obj in parts}) == 239
 seawall = [obj for obj in parts if obj.get("source_file") == "coastal-runtime-seawall.blend"]
 counts = Counter(obj["race_station_m"] for obj in seawall)
 assert len(counts) == 24 and set(counts.values()) == {22} and len({obj.data for obj in seawall}) == 1
@@ -63,6 +64,18 @@ assert {obj.name.split(" · ")[1] for obj in anchors} == {f"{s:05d} m" for s in 
 scrub = [obj for obj in parts if obj.get("source_file") == "coastal-runtime-bay-scrub.blend"]
 assert len(scrub) == 23 and sum(len(obj["scrub_stations_m"]) for obj in scrub) == 54
 assert all(len(obj.data.polygons) == len(obj["scrub_stations_m"]) * 21 for obj in scrub)
+markers = [obj for obj in parts if obj.get("source_file") == "coastal-runtime-bay-posts.blend"]
+assert len(markers) == 15 and sum(len(obj["marker_stations_m"]) for obj in markers) == 29
+source = {row["from"]:row for row in run_path(str(here / "build-runtime-bay-scrub.py"))["extract"](True)}
+for obj in markers:
+    record = source[obj["chunk_start_m"]]
+    assert list(obj["marker_stations_m"]) == [mark["s"] for mark in record["marks"]]
+    assert len(obj.data.polygons) * 3 == len(record["faces"])
+    for j,vertex in enumerate(obj.data.vertices):
+        point = obj.matrix_world @ vertex.co
+        x,y,z = record["points"][j*3:j*3+3]
+        assert max(abs(a-b) for a,b in zip(point,(x,-z,y))) < .001
+    assert all(tuple(f.vertices) == tuple(record["faces"][3*i:3*i+3]) for i,f in enumerate(obj.data.polygons))
 tidal = [obj for obj in parts if obj.get("source_file") == "coastal-runtime-tidal-bluff.blend"]
 assert len(tidal) == 14
 assert sum(len(obj.data.polygons) for obj in tidal) == 560
@@ -75,4 +88,4 @@ for a,b in zip(tidal,tidal[1:]):
         start=b.matrix_world @ b.data.vertices[offset].co
         assert (end-start).length<1e-3
 assert not bpy.data.libraries
-print("751 Coastal scenery objects, 224 editable meshes, 24 linked sea walls, 54 inland dune clusters")
+print("766 Coastal placements, 239 editable meshes, 54 dune clusters and 29 bay verge markers")

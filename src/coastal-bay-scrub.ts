@@ -1,5 +1,6 @@
 import { Color, Float32BufferAttribute, type Mesh } from 'three';
 import { trackFrame } from './track-paths.ts';
+import { coastalBayPostGeometry } from './coastal-bay-posts.ts';
 import { terrainHeight } from './world-tour-terrain-profile.js';
 
 const FIRST=7620, END=10280, STEP=43;
@@ -42,12 +43,14 @@ export function coastalScrubGeometry(from:number,to:number) {
   return {points,col,stations};
 }
 
-/** Append to the opaque, double-sided terrain batch; the path shader ignores the new vertices. */
-export function appendCoastalBayScrub(mesh:Mesh,from:number,to:number):void {
+/** Append the shared ground details once; the path shader ignores these zero-site vertices. */
+export function appendCoastalBayGroundDetails(mesh:Mesh,from:number,to:number):void {
   const geometry=mesh.geometry, sites=geometry.getAttribute('coastalPathSite');
   if(!geometry.index||!sites)return;
   const {points,col,stations}=coastalScrubGeometry(from,to);
-  if(!points.length)return;
+  const posts=coastalBayPostGeometry(from,to), bladeCount=points.length/3;
+  if(!points.length&&!posts.points.length)return;
+  points.push(...posts.points);col.push(...posts.col);
   const start=sites.count, added=points.length/3;
   const join=(base:ArrayLike<number>,extra:readonly number[],size:number)=>{
     const values=new Float32Array(base.length+extra.length);
@@ -59,7 +62,10 @@ export function appendCoastalBayScrub(mesh:Mesh,from:number,to:number):void {
   const coords=new Float32Array((start+added)*2);
   coords.set(sites.array);
   geometry.setAttribute('coastalPathSite',new Float32BufferAttribute(coords,2));
-  geometry.setIndex([...geometry.index.array,...Array.from({length:added},(_,i)=>start+i)]);
+  geometry.setIndex([...geometry.index.array,...Array.from({length:bladeCount},(_,i)=>start+i),
+    ...posts.faces.map(i=>start+bladeCount+i)]);
   geometry.computeVertexNormals();
-  geometry.userData.coastalScrubStations=stations;
+  if(stations.length)geometry.userData.coastalScrubStations=stations;
+  if(posts.marks.length)geometry.userData.coastalBayPosts=posts.marks.map(({s,start:a,end:b})=>
+    ({s,start:start+bladeCount+a,end:start+bladeCount+b}));
 }

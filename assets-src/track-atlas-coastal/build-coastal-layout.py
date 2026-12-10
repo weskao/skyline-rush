@@ -23,5 +23,6 @@ with TemporaryDirectory(prefix='coastal-layout-') as work:
             ("03 · Offshore tidal bluff", "coastal-runtime-tidal-bluff.blend"),
             ("04 · Headland rail anchors", "coastal-runtime-headland-anchors.blend"),
             ("05 · Low dune scrub", "coastal-runtime-bay-scrub.blend"),
+            ("06 · Painted bay verge markers", "coastal-runtime-bay-posts.blend"),
         ],
     })

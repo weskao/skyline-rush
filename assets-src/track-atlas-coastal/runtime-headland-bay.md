@@ -34,3 +34,15 @@ Both standalone banks and the portable route bake the finite race palette
 from 4.550 to 6.560 km. The wet mineral bands sit on the original slope
 vertices, fade through the stream boundaries and do not change the shoulder
 contour, mesh topology or standalone seawall material.
+
+
+### Sheltered bay verge markers
+
+`coastal-runtime-bay-posts.blend` holds 29 short painted waymarkers in
+15 editable route sections. They hug the inland verge outside the road,
+leaving an opening at the existing buoy. The seaward path remains unchanged. The race packs the posts into the existing opaque
+bank draw with no textures. Low quality and Endless keep the old bank.
+
+```sh
+blender -b --python-exit-code 1 -P assets-src/track-atlas-coastal/build-runtime-bay-scrub.py -- --posts
+```
