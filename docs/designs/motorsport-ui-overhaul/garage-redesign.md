@@ -74,8 +74,8 @@ browser (rects, computed transforms and box-shadows, `animationstart`, transitio
 - `tests/garage-interaction-feedback-browser.spec.js`: 8 of 10 cases RED on `a445100b`
   (hover transform, touch scale, no tab fade, 3-row categories, no details transition). All 10
   are GREEN after the change. The two calm-mode cases guard the immediate path and pass on both.
-- `node --test tests/module-size.test.js`, `pnpm test`, `pnpm run typecheck`, `pnpm run build`
-  (via `node scripts/build-garage-browser.mjs`).
+- `node --test tests/module-size.test.js`, `pnpm test` (4902 pass, 0 fail), `pnpm run typecheck`, `pnpm run build`
+  and the trial bundle (`node scripts/build-garage-browser.mjs`) that the browser specs serve.
 - Garage browser suites: `tests/*garage*browser.spec.js`, `tests/crimson-gt-browser.spec.js`
   and `tests/wave3-*browser.spec.js`. The second car, store, collection, claim and ledger flows
   are covered there.
