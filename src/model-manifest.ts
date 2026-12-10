@@ -106,7 +106,7 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
     source: {
       master: 'assets-src/cars/roadster2/roadster2.blend',
       script: 'assets-src/cars/roadster2/build.py',
-      masterSha256: 'f53869a6bda868466f908542d606c6164908c30923a3009550604c2df0f30ffa',
+      masterSha256: '6c98b01abd4c40e7eff660114c7bc6e6245548e10779750a50092e2b3dc1d5f3',
       scriptSha256: '62ee838bd3bfa9028601c816585fe6b52c178d01db1ebb895ca118baac7f985e',
     },
     glb: { sha256: '82646eb4f506d60c7ddb423d10ba610251afd20192cc073094b4b2f1c9889974', bytes: 1_498_400 },
