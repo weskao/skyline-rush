@@ -28,8 +28,25 @@ Rebuild from the repository root with `"$BLENDER_BIN" --background --factory-sta
 
 The same master now contains six additional ground pivots and their Medium siblings. The builders share window frames, interiors, awning brackets, rails, foundations and utility details. Each family uses its own shell proportions, frontage and palette. Editable meshes contain two material slots. Window and cabinet treatments use solid and emissive vertex colour, with open sightlines into the shops and zero runtime textures. Signs use the Noto Sans CJK Regular outlines bundled with Blender 5.2.3. Blender front −Y maps to GLB street-facing +Z.
 
-The maximum envelope for the six pieces is X ±4.2 m, GLB Z −2.9 to +3.6 m, height 8.5 m. High and Ultra use up to 2,600 triangles per piece. Medium uses up to 1,000, with simplified tiles, shelf stock, fittings and stair profiles. The existing legacy pieces retain their 520/148 budgets. The full Meshopt pack is capped at 21,000 triangles and 290,000 bytes.
+The maximum envelope for the six pieces is X ±4.2 m, GLB Z −2.9 to +3.6 m, height 8.5 m. High and Ultra use up to 3,400 triangles per piece (2,600 before the reference pass). Medium uses up to 1,300 (was 1,000), with simplified tiles, shelf stock, fittings and stair profiles. The existing legacy pieces retain their 520/148 budgets. The full Meshopt pack is capped at 27,000 triangles and 340,000 bytes (was 21,000 and 290,000). That covers the measured 26,722 triangles and 334,396 bytes with a small margin.
 
 Run the existing rebuild steps above and pass `--promote` to `check-glb.mjs` for delivery. Rebuilding a second master and independently exporting it produced a byte-identical raw GLB. The reference-by-reference changes and Chrome scenes are recorded in the [storefront review](../../docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street-variation/README.md#blender-店面與遊戲驗證).
 
 The six individual reference sheets drive the second detail pass in `shopfronts.py` and `shopfront_traditional.py`. The modern doors and pastry case indicate glazing with metal frames, lit edges and a view into the building. High has recessed side window jambs on the konbini, pharmacy and kissaten, and tapered roof ribs formed as one skin on the pitched shops. Medium keeps the storefront fixtures and simplifies small fittings, roof ridges and stair rails. The unmeasured rear elevations follow the shared building shell and utility doors. The build culls fully concealed faces only on the six detail variants to fit the same pack budget.
+
+The third pass closes the remaining gaps against the six reference sheets. Sign lettering fills at least 70% of each board's height, and the boards that are lit in the references use the glow material. `shopfront_fixtures.py` adds:
+
+- the pharmacy and kissaten goosenecks and the kissaten wall lantern;
+- the hanging bulbs over the greengrocer's produce;
+- the bakery landing lamps;
+- rooftop condensers and downpipes.
+
+All of them are geometry and emissive vertex colour, with no point lights. The walls use flush vertex-colour tiles and seam geometry, never layered faces (`shopfront_cafe_grocer.py`, `shopfront_concrete.py`):
+
+- kissaten: brick over tile;
+- pharmacy: white tile;
+- greengrocer: lattice and boards;
+- bookshop: stained concrete with ivy;
+- konbini: dark panels.
+
+The bookshop has a flat roof with a parapet and eave (`shopfront_bookshop.py`). The bakery has four storeys, a rounded corner, a rooftop railing and an antenna (`shopfront_bakery.py`). Medium keeps the signs, main lamps and silhouettes, and drops the wall seams and small fixtures. The pack keeps two materials and zero textures.
