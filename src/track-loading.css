@@ -14,7 +14,7 @@
   transition: opacity 180ms ease-out;
 }
 .track-loading[hidden] { display: none; }
-.track-loading[data-state="in"] { animation: track-loading-in 220ms ease-out; }
+/* No fade-in: the scrim, copy and rail land together on the first frame, so the map art never shows bare. */
 .track-loading[data-state="out"] { opacity: 0; pointer-events: none; }
 /* Slanted amber cut lines echo the Atlas poster edges. */
 .track-loading::before {
@@ -49,7 +49,6 @@
   position: absolute; inset: 0; transform-origin: left; transform: scaleX(.06);
   background: linear-gradient(90deg, #ff8a4c, #ffd49a);
 }
-@keyframes track-loading-in { from { opacity: 0; } to { opacity: 1; } }
 @media (min-width: 760px) and (min-height: 501px) {
   .track-loading-body { grid-template-columns: minmax(0, 1fr) minmax(0, 460px); }
   .track-loading-poster { display: block; }
@@ -62,7 +61,7 @@
   .track-loading-rail { margin-top: 4px; height: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .track-loading, .track-loading[data-state="in"] { transition: none; animation: none; }
+  .track-loading { transition: none; }
 }
 @media (forced-colors: active) {
   .track-loading { background: Canvas; color: CanvasText; }
