@@ -308,7 +308,7 @@ export function createWorldTourScene(scene,vehicles){
         road.material = material ?? roadMat; branchRoad?.pave(road.material);
       },
     },
-    update(id,distance,quality='high',sections=[],time=0,reducedMotion=false,endless=false,seed=0,liveRace=false){
+    update(id,distance,quality='high',sections=[],time=0,reducedMotion=false,endless=false,seed=0,liveRace=false,hasReferencePlanet=false){
       if (!Object.hasOwn(WORLD_THEMES, id)) { group.visible = false; return; }
       if(endlessActive!==endless){cachedOrigin=null;homeOrigin=null;clearChunks();}
       endlessActive=endless; configure(id); setAtlasRoadSurface(roadMat,endless?'':id,quality);group.visible=true;
@@ -374,7 +374,7 @@ export function createWorldTourScene(scene,vehicles){
       }
       // Visibility updates are cheap and still run for every frame.
       for(const hero of heroGroup.children){
-        hero.visible=!tokyo?.active&&Math.abs(distance-hero.userData.entry.at)<1900;
+        const {kind,at}=hero.userData.entry; hero.visible=!tokyo?.active&&!(hasReferencePlanet&&kind==='planet')&&Math.abs(distance-at)<1900;
       }
       water.visible=landscape==='coast';
       if(water.visible)water.material.opacity=low?.7:.85;

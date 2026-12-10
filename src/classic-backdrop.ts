@@ -187,6 +187,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
     sky.material.uniforms.auroraCurtains.value=auroraCurtainDetail(id,preset,endless,quality);
     sky.material.uniforms.duneClear.value=duneDaylightMix(id,preset,endless,quality,distance);
     sun.visible=id==='coast'||(id==='canyon'&&skyStyle!==2);
+    return sky.visible && skyStyle===4;
   }
   return { sky, sun, sea, seaLines, mountains, auroraIce, taipeiDusk, setSkyPalette, updateSky };
 }
