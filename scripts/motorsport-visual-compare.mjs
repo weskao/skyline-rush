@@ -152,6 +152,30 @@ function loadReviewedGeometry(base, head, mode, modesSha, expected) {
   return { sha: review.sha, sourceRun: review.sourceRun, byScene };
 }
 
+const coastPoster = '[data-track="coast"]';
+
+// The reviewed desktop capture measured the normal (unexpanded) shelf slot.
+// Opening now uses the pre-existing selected width immediately. Apply only the
+// authored clamp(86px, 8vw, 144px) increase to that one reviewed width; the
+// position, height and all other owner-reviewed dimensions stay pinned.
+export function withOpenedTrackPosterWidth(before) {
+  if (!wideColorCases.some(v => v.width === before.viewport.width && v.height === before.viewport.height) ||
+      !evidenceLocales.includes(before.locale) || before.surface !== 'tracks' || before.track !== 'coast' ||
+      before.mode !== 'classic' || before.phase !== 'ready' || !validColorBox(before.boxes[coastPoster])) return null;
+  const width = before.viewport.width;
+  const poster = before.boxes[coastPoster];
+  const authoredGrowth = Math.min(144, Math.max(86, width * .08));
+  return { ...before, boxes: { ...before.boxes, [coastPoster]: { ...poster, width: poster.width + authoredGrowth / width } } };
+}
+
+export function hasOpenedTrackPosterWidth(reference, after) {
+  const opening = after.appliedTrackPoster;
+  return Boolean(compareVisualRecord(reference, after).matched && opening?.id === 'coast' &&
+    opening.applied && opening.selected && opening.composition === 'wide' &&
+    validColorBox(after.boxes[coastPoster]) &&
+    Math.abs(reference.boxes[coastPoster].width - after.boxes[coastPoster].width) * after.viewport.width <= 1);
+}
+
 // Help reviewers distinguish an intentional layout change from unrelated movement, without changing the gate.
 export function geometryMeasurements(before, after, selectors) {
   const bounds = ({ boxes, viewport }, selector) => {
@@ -265,16 +289,20 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         before = withDecemberReview(before, decemberApproved, after);
         if (!before) { incomplete++; console.log('- Missing, unmatched or invisible reviewed bounds: ' + key + '/' + surface); continue; }
       }
+      const openingReference = approved?.boxes[coastPoster] ? withOpenedTrackPosterWidth(before) : null;
+      if (openingReference) before = openingReference;
+      const wrongOpening = openingReference && !hasOpenedTrackPosterWidth(openingReference, after);
       const result = compareVisualRecord(before, after, mode);
       const desktopGate = key.startsWith('1440x900/') && required.has(surface);
       const expectedChanges = mode === 'preserve'
         ? result.changes.filter(selector => expectedStage17Change(before, after, selector)) : [];
-      const needsReview = !result.matched || (preservesGeometry(mode)
+      const needsReview = wrongOpening || !result.matched || (preservesGeometry(mode)
         ? expectedChanges.length !== result.changes.length : desktopGate && result.changes.length < 2);
       if (needsReview) review++;
       console.log('- ' + key + '/' + surface + ': ' + (result.matched ? result.changes.length + ' changed boxes' : 'unmatched scene metadata') +
         (needsReview ? ' — REVIEW REQUIRED' : '') + (result.changes.length ? ' (' + result.changes.join(', ') + ')' : '') +
-        (expectedChanges.length ? ' — portrait overflow correction: ' + expectedChanges.join(', ') : ''));
+        (expectedChanges.length ? ' — portrait overflow correction: ' + expectedChanges.join(', ') : '') +
+        (openingReference ? wrongOpening ? ' — incorrect applied poster composition or width' : ' — opening matches the settled desktop poster width' : ''));
       if (preservesGeometry(mode) && needsReview && result.matched) {
         const format = box => box ? `[${box.join(', ')}]` : 'not rendered';
         const pending = result.changes.filter(selector => !expectedChanges.includes(selector));
