@@ -74,7 +74,7 @@ test('renders Garage, Coast and Tokyo in order, then returns to the same Home', 
   await expect(canvas).toHaveAttribute('data-opening-venue', 'garage', { timeout: ciTimeout(9000) });
   await page.screenshot({ path: info.outputPath('01-real-garage.png') });
   await expect(modal).toBeHidden({ timeout: ciTimeout(32_000) });
-  expect(await page.evaluate(() => window.openingVenues)).toEqual(['garage', 'coast', 'tokyo', 'coast']);
+  expect(await page.evaluate(() => window.openingVenues)).toEqual(['garage', 'coast', 'tokyo', 'coast', 'home']);
   await expect(canvas).not.toHaveAttribute('data-opening-venue', /./);
   await expect(home(page)).toBeFocused();
 });

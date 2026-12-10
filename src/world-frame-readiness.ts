@@ -1,6 +1,7 @@
 import { createWorldCinematicFrames, type WorldCinematicCamera, type OpeningDrawFrame } from './world-cinematic-frames.ts';
 import type { CinematicRaceClock } from './cinematic-race-clock.ts';
 import { createCinematicRehearsal } from './cinematic-rehearsal.ts';
+export { createHomeArrivalEffects, createHomeArrivalLayers } from './cinematic-home-arrival.ts';
 
 interface DrawableRace extends CinematicRaceClock { trackId: string }
 
@@ -62,21 +63,23 @@ export function createWorldFrameDraw(
     return true;
   }
   const rehearsal = createCinematicRehearsal();
-  let onLocation = false;
+  let onLocation = false, onArrival = false;
   return Object.assign(draw, {
     prepareOpening(race: DrawableRace, snapshot: boolean, now: number) {
       if (snapshot || race.phase !== 'ready') return null;
       const step = cinematic?.openingAt(now);
-      if (!step?.location || step.location.venue === 'home') {
+      if (!step?.location) {
         if (onLocation) {
           rehearsal.clear();
           if (cinematicCamera) delete cinematicCamera.canvas.dataset.openingVenue;
+          if (onArrival) cinematicCamera?.onHomeArrivalEnd?.();
         }
-        onLocation = false;
+        onLocation = onArrival = false;
         return null;
       }
       onLocation = true;
       const { location } = step;
+      onArrival = location.venue === 'home';
       return { now: step.now, venue: location.venue, road: rehearsal.road(location), studio: location.venue === 'garage' ? rehearsal.studio : null };
     },
   });

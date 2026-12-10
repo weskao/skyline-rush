@@ -343,7 +343,7 @@ export function createAeroVFX(scene, vehicle, ground, roadsterStudio = false) { 
       wakeSpan.commit();
       for (let i = 0; i < ghosts.length; i++) {
         const g = ghosts[i]; g.life = Math.max(0, g.life - dt);
-        g.mesh.visible = enabled && !calm && g.life > 0 && i < settings.afterimages;
+        g.mesh.visible = enabled && !calm && !cinematicRoad && g.life > 0 && i < settings.afterimages;
         g.mesh.position.copy(g.position).sub(origin);
         g.mesh.material.opacity = g.life / 0.45 * 0.14;
       }

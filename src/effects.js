@@ -123,6 +123,7 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
   scene.add(statusTint.object);
   return {
     get pickupsLoading() { return pickupMarkers.loading; },
+    previewParticles: points, previewMarks: skids?.mesh,
     setDriftTrail(id) { skids?.setSkin(id); },
     setNitroTrail(ids) { nitroSparks.setSkin(ids); },
     // `origin`: the scene's floating origin (scene + origin = absolute; world.js), defaulting to the flat road's.
@@ -216,9 +217,9 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
       // A tier just paid: a burst off both rear tyres in its colour. Kept under reduced motion as the payout cue.
       const fired = driftCharge?.update(car.drift, dt, active, reducedMotion) ?? 0;
       miniBoostStreaks?.update(car, vehicles?.[0], camera, dt, { active, enabled, quality: options.quality, reducedMotion });
-      const groundedDrift = enabled && !preview && (race.phase === 'racing' || race.phase === 'paused') && car.altitude < 0.2 ? car.drift : null;
+      const groundedDrift = enabled && (cinematicRoad && !options.comfortable || !preview && (race.phase === 'racing' || race.phase === 'paused')) && car.altitude < 0.2 ? car.drift : null;
       skids?.update(groundedDrift, origin ?? skidOrigin.set(center, 0, -distance),
-        race.phase === 'paused' ? 0 : dt, reducedMotion, options.ultra ? 'ultra' : options.quality, enabled && !preview);
+        race.phase === 'paused' ? 0 : dt, reducedMotion, options.ultra ? 'ultra' : options.quality, enabled && (!preview || cinematicRoad));
       if (fired && car.altitude < 0.2) for (const side of [-1, 1]) for (let i = reducedMotion ? 3 : lowQuality ? 5 : 10; i > 0; i--) {
         const { x, d } = rearWheel(side, car, center, originZ, vehicles);
         emit(x, 0.2, d, side * (1 + Math.random() * 3), 2 + Math.random() * 2, car.speed * 0.9, 0.16, 0.45, driftColors[fired - 1], 6);

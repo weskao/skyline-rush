@@ -3,7 +3,7 @@ import { desktopShowroomFragment } from './desktop-showroom-shader.js';
 
 // Cosmetic opening shots use the live car and existing composer. The world
 // still warms normally before the first race; a missing asset leaves the road.
-const HOME_SHOWROOM_LAYER = 29;
+export const HOME_SHOWROOM_LAYER = 29;
 const media = {
   active: '(min-width: 360px) and (max-width: 418px) and (min-height: 800px) and (orientation: portrait) and (forced-colors: none)',
   desktop: '(min-width: 1200px) and (min-height: 701px) and (min-aspect-ratio: 6/5) and (pointer: fine) and (forced-colors: none)',

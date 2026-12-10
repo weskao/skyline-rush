@@ -375,7 +375,11 @@ a scene. The car's distance, drift, boost and lift poses belong to the preview,
 not to a user race. Garage, Coast, Tokyo and Coast again are asserted in order
 on successfully presented WebGL frames. The final shot returns to the Home
 track that was already selected; the scene rehearsal does not publish a track
-selection or race-ready event.
+selection or race-ready event. In shot 12, the real Home car approaches from
+outside the lens with the existing launch sound, standard NITRO trail and
+classic rubber drift. It settles onto the untouched display pose. The film
+uses a temporary loadout and restores the equipped cosmetics; reduced
+motion and interrupting the opening retain the normal Home behavior.
 
 The 18-second scene table, frame controller, sound accent map and route
 samples are owned by `src/cinematic-shots.ts`, `src/world-cinematic-frames.ts`,

@@ -2,12 +2,13 @@ import { Quaternion, Vector3, type Object3D, type PerspectiveCamera } from 'thre
 import { createCinematicDirector, type CinematicEnd } from './cinematic-director.ts';
 import { OPENING, POST_RACE, PRE_RACE } from './cinematic-shots.ts';
 import { createIgnitionPractical } from './cinematic-lighting.ts';
+import { createHomeArrival, type HomeArrivalCue } from './cinematic-home-arrival.ts';
 import { openingLocation } from './cinematic-locations.ts';
 import { createOpeningClock } from './cinematic-opening-clock.ts';
 import { createNavigationMotion, drawNavigationMove } from './cinematic-navigation.ts';
 import type { CinematicRaceClock } from './cinematic-race-clock.ts';
 
-export interface OpeningDrawFrame { now: number; actor?: Object3D; venue: string }
+export interface OpeningDrawFrame { now: number; actor?: Object3D; venue: string; onArrival?: (cue: HomeArrivalCue) => (() => void) | undefined }
 
 type Controller = ReturnType<typeof createCinematicDirector>;
 const initialized = new WeakMap<HTMLCanvasElement, { director: Controller; clock: ReturnType<typeof createOpeningClock> }>();
@@ -25,12 +26,14 @@ export interface WorldCinematicCamera {
   camera: PerspectiveCamera;
   player: Object3D;
   allowRaceMotion: () => boolean;
+  onHomeArrivalEnd?: () => void;
 }
 
 /** The usual World camera remains authoritative and is restored before leaving the actual draw. */
 export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMotion }: WorldCinematicCamera) {
   const opening = createCinematicDirector(), grid = createCinematicDirector(), finish = createCinematicDirector();
   const practicals = new WeakMap<Object3D, ReturnType<typeof createIgnitionPractical>>();
+  const arrive = createHomeArrival();
   const facing = new Vector3(), position = new Vector3(), rotation = new Quaternion();
   const clock = createOpeningClock(), navigation = createNavigationMotion();
   initialized.set(canvas, { director: opening, clock });
@@ -50,6 +53,12 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
         const practical = lighting;
         return render(opening, frame?.now ?? clock.latest, () => {
           if (opening.shot !== '01-awakening') practical.clear();
+          if (opening.shot === '12-main-menu' && frame?.venue === 'home') {
+            return arrive(actor, camera, opening.progress, cue => {
+              const restoreLayer = frame.onArrival?.(cue);
+              try { return submit(); } finally { restoreLayer?.(); }
+            });
+          }
           return practical.draw(opening.shot, opening.progress, submit);
         }, actor);
       }
