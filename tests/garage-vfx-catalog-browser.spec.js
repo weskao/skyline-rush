@@ -13,8 +13,30 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     const catalog = page.locator('#garage-vfx-catalog');
     await expect(catalog).toBeVisible();
     await expect(catalog).toHaveAttribute('data-preview-contract', 'live-shared-aero');
-    await expect(catalog.locator('[data-skin]')).toHaveCount(28);
-    await expect(catalog.locator('[data-skin] button')).toHaveCount(56);
+    const cards = catalog.locator('[data-skin]');
+    await expect(cards).toHaveCount(28);
+    await expect(cards.locator('button.garage-skin-preview-hitarea')).toHaveCount(28);
+    await expect(cards.filter({ has: page.locator('.garage-skin-equipped') })).toHaveCount(5);
+    // A static Equipped indicator is linked to Preview, never an extra tab stop.
+    const invalidCards = await cards.evaluateAll(items => items.flatMap(card => {
+      const preview = card.querySelector('button.garage-skin-preview-hitarea');
+      const action = card.querySelector('.garage-vfx-actions button.garage-skin-action');
+      const status = card.querySelector('.garage-vfx-actions .garage-skin-equipped');
+      const buttons = card.querySelectorAll('button').length;
+      const hasPreview = preview?.getAttribute('aria-label')?.startsWith('Preview ')
+        && ['true', 'false'].includes(preview.getAttribute('aria-pressed'));
+      if (!hasPreview) return [card.dataset.skin + ': missing native Preview'];
+      if (card.dataset.state === 'equipped') {
+        const described = status?.id && preview.getAttribute('aria-describedby') === status.id;
+        const isStatic = status?.tabIndex === -1 && !status.hasAttribute('tabindex')
+          && !status.querySelector('button, a, [tabindex], [role="button"]');
+        return buttons === 1 && !action && described && isStatic && /Equipped/.test(status.textContent)
+          ? [] : [card.dataset.skin + ': incorrect Equipped status'];
+      }
+      return buttons === 2 && action && !status && !preview.contains(action)
+        ? [] : [card.dataset.skin + ': missing separate Equip/Try action'];
+    }));
+    expect(invalidCards).toEqual([]);
     await expect(page.locator('[data-paint="pearl"]')).toHaveAttribute('data-state', 'equipped');
     await expect(page.locator('#garage-preview #world')).toBeVisible();
     const screenshot = await page.screenshot();
@@ -101,12 +123,17 @@ test('skins catalog copies switch between English and Traditional Chinese', asyn
   await selectLocale(page, 'zh-TW');
   await page.locator('#garage-button').click();
   await page.locator('#garage-studio-open').click();
+  await openGarageSection(page, 'effects');
   await expect(page.locator('#garage-vfx-catalog-heading')).toHaveText('外觀特效收藏');
   await expect(page.locator('[data-skin="thruster-ion"]')).toContainText('離子推進器');
+  await expect(page.locator('[data-skin="thruster-basic"] .garage-skin-equipped')).toContainText('已裝備');
+  await expect(page.locator('[data-skin="thruster-basic"]').getByRole('button', { name: /^預覽/ }))
+    .toHaveAccessibleDescription(/已裝備/);
   await page.locator('#garage-close').click();
   await selectLocale(page, 'en');
   await page.locator('#garage-button').click();
   await page.locator('#garage-studio-open').click();
+  await openGarageSection(page, 'effects');
   await expect(page.locator('#garage-vfx-catalog-heading')).toHaveText('VFX collection');
   await expect(page.locator('[data-skin="thruster-ion"]')).toContainText('Ion thruster');
 });
@@ -222,7 +249,7 @@ for (const viewport of [{ width: 390, height: 844 }]) {
 
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1440, height: 900 }]) {
-  test(`all eleven badges reuse the same responsive neon card, 3x art and localized caption at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+  test(`all eleven badges use an unboxed responsive shelf with static 3x art and captions at ${viewport.width}x${viewport.height}`, async ({ page }) => {
     test.setTimeout(ciTimeout(75_000));
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -254,10 +281,14 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
           pixelsInArt++;
           margin = Math.min(margin, x, y, 215 - x, 215 - y);
         }
-        return { pixelsInArt, margin, animation: getComputedStyle(img).animationName, hue: css.getPropertyValue('--badge-hue').trim(), background: css.backgroundImage,
+        const frameCss = getComputedStyle(frame);
+        return { pixelsInArt, margin, animation: getComputedStyle(img).animationName, hue: css.getPropertyValue('--badge-hue').trim(),
+          backgrounds: [css.backgroundImage, frameCss.backgroundImage], cardShadow: css.boxShadow,
+          reveal: getComputedStyle(frame, '::after').animationName,
           native: [img.naturalWidth,img.naturalHeight], cssSize: [a.width,a.height],
           frame: [b.width,b.height], imageInside: a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom,
-          captionBelow: c.top >= b.bottom + 4, widthWithinViewport: b.right <= innerWidth };
+          captionBelow: c.top >= b.bottom + 4, caption: caption.textContent.trim(), alt: img.alt.trim(),
+          widthWithinViewport: b.left >= 0 && Math.max(b.right, c.right) <= innerWidth };
       });
       expect(info.pixelsInArt).toBeGreaterThan(3000);
       expect(info.margin).toBeGreaterThanOrEqual(20);
@@ -268,7 +299,11 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       expect(info.imageInside).toBe(true);
       expect(info.captionBelow).toBe(true);
       expect(info.widthWithinViewport).toBe(true);
-      expect(info.background).toContain('gradient');
+      expect(info.backgrounds).toEqual(['none', 'none']);
+      expect(info.cardShadow).toBe('none');
+      expect(info.reveal).toBe('none');
+      expect(info.caption).not.toBe('');
+      expect(info.alt).toBe(info.caption);
       expect(info.hue).toMatch(/^\d+$/);
       colors.push(info.hue);
     }
