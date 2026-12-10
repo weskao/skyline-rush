@@ -84,6 +84,15 @@ export function setupTrackLoading() {
 
   canvas.addEventListener('skyline:showcase-frame', event => end((event as CustomEvent<string>).detail));
   return {
+    /** A confirmed chooser pick: cover Home before the chooser's exit reveals it, so Home never flashes the old map. */
+    cover(id: string): void {
+      if (id === current || !document.querySelector('#startup[hidden]')) return;
+      clearTimeout(showTimer); clearTimeout(giveUpTimer); clearTimeout(leaveTimer);
+      hide();
+      pending = id;
+      show(id);
+      giveUpTimer = setTimeout(() => end(id, false), GIVE_UP_MS);
+    },
     observe(id: string, home: boolean, fallback?: HTMLImageElement): void {
       const changed = current !== null && current !== id;
       current = id;
@@ -93,7 +102,13 @@ export function setupTrackLoading() {
         hide();
         return;
       }
-      if (!changed) return; // initial boot is owned by startup; same route never flashes
+      // initial boot is owned by startup; same route never flashes; a cover the route did not follow is released
+      if (!changed) { if (pending !== null && pending !== id) end(pending, false); return; }
+      if (pending === id && !root.hidden) { // already covered at confirm: wait for this route's own frame or poster
+        if (fallback?.complete && fallback.naturalWidth > 0) end(id);
+        else if (fallback) void fallback.decode().then(() => end(id), () => end(id, false));
+        return;
+      }
       clearTimeout(showTimer); clearTimeout(giveUpTimer); clearTimeout(leaveTimer);
       hide();
       pending = null;

@@ -87,6 +87,23 @@ test('quick, initial and same-map loads never flash the overlay; slow routes use
   loading.observe('coast', true, { complete: true, naturalWidth: 10 });
   t.mock.timers.tick(1000);
   assert.equal(root.hidden, true, 'an already decoded poster is an instant hand-off');
+
+  loading.cover('canyon');
+  assert.equal(root.hidden, false, 'a confirmed chooser pick covers Home at once, before the chooser leaves');
+  loading.observe('canyon', true);
+  t.mock.timers.tick(1000);
+  assert.equal(root.hidden, false, 'the cover stays until the new route paints');
+  paint('canyon');
+  t.mock.timers.tick(700);
+  t.mock.timers.tick(250);
+  assert.equal(root.hidden, true);
+  loading.cover('neon');
+  loading.observe('canyon', true);
+  t.mock.timers.tick(700);
+  t.mock.timers.tick(250);
+  assert.equal(root.hidden, true, 'a cover the route did not follow is released');
+  loading.cover('canyon');
+  assert.equal(root.hidden, true, 'confirming the current map never covers');
 });
 
 test('the corner pack icon only hides for a verified-current pack, not while checking or online-only', () => {

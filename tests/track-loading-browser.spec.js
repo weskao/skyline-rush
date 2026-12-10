@@ -24,6 +24,16 @@ for (const { width, height, locale, touch } of profiles) {
           }
           return dispatch.call(this, event);
         };
+        // The overlay's first painted frame is already fully composed: scrim, art, copy and rail.
+        addEventListener('DOMContentLoaded', () => new MutationObserver(records => {
+          for (const { target } of records) {
+            if (target.id === 'track-loading' && !target.hidden)
+              requestAnimationFrame(() => { window.trackLoadFirstOpacity = getComputedStyle(target).opacity; });
+            // Home must never show between the chooser's exit and the overlay.
+            if (target.id === 'track-chooser' && !target.open)
+              window.trackLoadCoveredAtClose = !document.querySelector('#track-loading').hidden;
+          }
+        }).observe(document, { subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] }));
       }, locale);
       await gotoHome(page);
       await waitForWorldFrame(page);
@@ -33,6 +43,7 @@ for (const { width, height, locale, touch } of profiles) {
       async function verify(id, art) {
         await expect(overlay).toBeVisible();
         await expect(overlay).toHaveAttribute('aria-busy', 'true');
+        await expect.poll(() => page.evaluate(() => window.trackLoadFirstOpacity)).toBe('1');
         await expect(overlay.locator('.track-loading-kicker')).toHaveText(locale === 'en' ? 'LOADING TRACK' : '載入賽道');
         await expect(overlay.locator('.track-loading-name')).toHaveText(await page.locator('#lobby-track-name').textContent());
         await expect(overlay.locator('.track-loading-meta')).toHaveText(/^[\d.]+ KM$/);
@@ -41,6 +52,7 @@ for (const { width, height, locale, touch } of profiles) {
         await expect.poll(() => page.evaluate(() => typeof window.trackLoadRelease)).toBe('function');
         await page.evaluate(() => { window.trackLoadHold = null; window.trackLoadRelease(); });
         await expect(overlay).toBeHidden();
+        await page.evaluate(() => { delete window.trackLoadFirstOpacity; });
         await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track', id);
       }
 
@@ -48,6 +60,7 @@ for (const { width, height, locale, touch } of profiles) {
       await page.locator('#lobby-tracks-toggle')[action]();
       await page.locator('#track-chooser [data-track="neon"]')[action]();
       await page.locator('#track-choose-confirm')[action]();
+      await expect.poll(() => page.evaluate(() => window.trackLoadCoveredAtClose)).toBe(true);
       await verify('neon', /neon\.jpg/);
 
       await hold('harbor-circuit');

@@ -20,14 +20,19 @@ const innerArc = speedDialArc(75);
       <div class="speed-ticks" aria-hidden="true">
         <svg class="speed-dial" viewBox="0 0 200 110" preserveAspectRatio="none">
           <defs>
-            <radialGradient id="speed-housing-paint" cx="52%" cy="59%" r="78%">
-              <stop stop-color="#111e2d"/><stop offset=".69" stop-color="#061016"/>
-              <stop offset="1" stop-color="#111d27"/>
+            <radialGradient id="speed-housing-paint" cx="50%" cy="36%" r="76%">
+              <stop stop-color="#203141"/><stop offset=".58" stop-color="#101d29"/>
+              <stop offset="1" stop-color="#070e17"/>
             </radialGradient>
             <linearGradient id="speed-reference-gradient" x1="0" x2="1" y1="0" y2="1">
               <stop stop-color="#1d434c"/>
               <stop offset=".46" stop-color="#638e95"/>
               <stop offset="1" stop-color="#1d3c49"/>
+            </linearGradient>
+            <linearGradient id="speed-bezel-light">
+              <stop stop-color="#83b5cc" stop-opacity=".36"/>
+              <stop offset=".5" stop-color="#d4e6f3" stop-opacity=".62"/>
+              <stop offset="1" stop-color="#83b5cc" stop-opacity=".36"/>
             </linearGradient>
             <radialGradient id="speed-hot-point">
               <stop stop-color="#fff1bc" stop-opacity=".85"/>
@@ -36,8 +41,10 @@ const innerArc = speedDialArc(75);
             </radialGradient>
           </defs>
           <path class="speed-housing" d="M4 101C0 54 21 22 57 8C82-2 118-2 143 8C179 22 200 54 196 101Q195 109 187 109H13Q5 109 4 101Z"/>
+          <path class="speed-bezel-detail" d="M10 103h27l7-4h112l7 4h27"/>
           <path class="speed-reference-rim" :d="outerArc"/>
           <path class="speed-reference-inner" :d="innerArc"/>
+          <path class="speed-sprint-rim" :d="innerArc" pathLength="100"/>
           <path class="speed-index-marks" :d="speedDialIndexMarks"/>
           <circle class="speed-hot-point" cx="160" cy="35" r="13"/>
           <path class="speed-hit-arc" :d="baseArc" pathLength="100"/>

@@ -296,7 +296,7 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
   }
   const packs = setupTrackPackUI(options.getGraphics);
   setupModeGallery();
-  const lobby = setupLobbyPickers(applyTrack, () => upcomingSelection ?? getRace().trackId, packs.stage, packs.downloadSelected, packs.paintSelection);
+  const lobby = setupLobbyPickers(applyTrack, () => upcomingSelection ?? getRace().trackId, packs.stage, packs.downloadSelected, packs.paintSelection, trackLoading.cover);
   for (const button of document.querySelectorAll<HTMLElement>('button[data-race-mode]')) button.addEventListener('click', () => {
     const race = getRace();
     if (race.phase !== 'ready') return;

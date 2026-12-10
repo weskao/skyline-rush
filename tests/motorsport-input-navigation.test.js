@@ -88,7 +88,7 @@ test('repeated selection and confirmation while downloading keep the original st
   const card = makeCard('neon'), other = makeCard('coast');
   const attrs = new Set(), controls = [{ inert: false }, { inert: false }];
   let progressFocus = 0, finishClose, downloads = 0, resolve, animated = false;
-  const staged = [], applied = [], revealed = [];
+  const staged = [], applied = [], revealed = [], covered = [];
   const dialog = {
     open: true,
     dataset: {},
@@ -100,7 +100,7 @@ test('repeated selection and confirmation while downloading keep the original st
   };
   const task = new Promise(r => { resolve = r; });
   const bind = new Function('cards', 'confirm', 'dialog', 'initialCard', 'onStage', 'trackId', 'downloadSelected',
-    'paintSelection', 'applyTrack', 'dialogNavigation', 'trackFocus', 'document', 'dialogTabIndex', 'calmMenuMotion', 'menuReturnFrames', 'menuReturnOptions',
+    'paintSelection', 'applyTrack', 'dialogNavigation', 'trackFocus', 'document', 'dialogTabIndex', 'calmMenuMotion', 'menuReturnFrames', 'menuReturnOptions', 'coverTrack',
     source('race-lobby-ui.ts', '  const progress = dialog.querySelector', '  setupRouteMapPreview(cards);') +
     'pending = initialCard; function stage(card) { pending = card; stageVersion++; delete confirm.dataset.confirmPending; onStage(card); }\n' +
     source('race-lobby-ui.ts', '  for (const card of cards) card.addEventListener', '  return { disconnectPreviews'));
@@ -118,7 +118,7 @@ test('repeated selection and confirmation while downloading keep the original st
         finishClose = () => { node.open = false; afterClose(); };
       },
     }), { reveal: node => revealed.push(node) }, { querySelector: () => null }, dialogTabIndex,
-    () => false, () => [{ opacity: 1 }, { opacity: 0 }], () => ({ duration: 120 }));
+    () => false, () => [{ opacity: 1 }, { opacity: 0 }], () => ({ duration: 120 }), id => covered.push(id));
 
   const first = confirm.click();
   assert.ok(controls.every(control => control.inert));
@@ -133,6 +133,7 @@ test('repeated selection and confirmation while downloading keep the original st
   resolve(true);
   await Promise.all([first, repeated]);
   assert.ok(animated, 'the verified pack stages the exit before replacing Home');
+  assert.deepEqual(covered, ['neon'], 'the loading cover rises before the chooser exit reveals Home');
   assert.equal(dialog.open, true);
   assert.deepEqual(applied, []);
   finishClose();

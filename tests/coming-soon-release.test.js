@@ -80,7 +80,7 @@ test('Coming Soon cards share the track chooser and retain route maps and distan
   assert.match(chooser, /querySelectorAll<HTMLButtonElement>\('\.track-card-select'\)/);
   const confirmHandler = chooser.split("confirm.addEventListener('click', async () => {")[1]?.split('return { disconnectPreviews:')[0];
   assert.ok(confirmHandler);
-  assert.match(confirmHandler, /const id = trackId\(pending\)[\s\S]*?if \(confirm\.dataset\.previewOnly !== 'true'\) \{[\s\S]*?downloadSelected\(id\)[\s\S]*?lockSelection\(true\)[\s\S]*?const ready = await download[\s\S]*?if \(!ready\) \{[\s\S]*?lockSelection\(false\)[\s\S]*?return;[\s\S]*?trackToApply = id;\s*leaveChooser\(\)/);
+  assert.match(confirmHandler, /const id = trackId\(pending\)[\s\S]*?if \(confirm\.dataset\.previewOnly !== 'true'\) \{[\s\S]*?downloadSelected\(id\)[\s\S]*?lockSelection\(true\)[\s\S]*?const ready = await download[\s\S]*?if \(!ready\) \{[\s\S]*?lockSelection\(false\)[\s\S]*?return;[\s\S]*?trackToApply = id;\s*coverTrack\(id\);\s*leaveChooser\(\)/);
   assert.match(chooser, /const leaveChooser = \(\) => \{[\s\S]*?\(isLocked\(\) && trackToApply === null\)[\s\S]*?navigation\.close\(\)[\s\S]*?navigation\.leave\(/,
     'both exit paths retain the active download lock');
   assert.doesNotMatch(confirmHandler, /applyTrack\(/, 'Home cannot load until the modal closes');
