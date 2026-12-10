@@ -62,3 +62,34 @@ test('the two null Countdown wrappers still require successful, in-bounds captur
   const matchingPhone = (record) => ({ ...record, viewport: { width: 390, height: 844, dpr: 1 } });
   assert.equal(withDecemberReview(matchingPhone(before), matchingPhone(reference), matchingPhone(candidate)), null);
 });
+
+test('Pocket HUD approval layers only thirteen boxes in the four explicitly approved scenes', async () => {
+  const { loadPocketHudReview, withDecemberReview } = await import('../scripts/motorsport-visual-1140487-review.mjs');
+  const preserve = '4e907434cdab9ff80515df560c9756b443c3d544';
+  const modes = 'f81b7a85f244cfdefd541e787e1a8bd16b31fac7';
+  const head = 'fc7ef0e516759ad817539f4f62006df84134426f';
+  const expected = new Set(['320x568/en', '320x568/zh-TW']);
+  const review = loadPocketHudReview(preserve, head, 'preserve-current', modes, expected);
+  const selectors = {
+    '320x568/en/countdown': ['#countdown', '#countdown-label', '#countdown-number'],
+    '320x568/en/race': ['.speed-number', '.speed-ticks', '.speed-ticks > i:first-of-type', '.speed-ticks > i:nth-of-type(12)', '.speedometer'],
+    '320x568/en/flight': ['.speedometer'],
+    '320x568/zh-TW/countdown': ['#countdown', '#countdown-label', '#countdown-number', '.telemetry'],
+  };
+  assert.deepEqual([...review.byScene.keys()].sort(), Object.keys(selectors).sort());
+  for (const [key, record] of review.byScene) {
+    assert.deepEqual(Object.keys(record.boxes).sort(), selectors[key]);
+    const untouched = { x: .1, y: .1, width: .1, height: .1 };
+    const before = { ...record, boxes: Object.fromEntries(selectors[key].map(selector => [selector, untouched])) };
+    before.boxes['#race-route-map'] = untouched;
+    const merged = withDecemberReview(before, record, before);
+    assert.deepEqual(merged.boxes, { ...record.boxes, '#race-route-map': untouched });
+    assert.notDeepEqual(merged.boxes, before.boxes, 'must keep comparing against fixed reviewed values, not the new candidate');
+    const missing = { ...before, boxes: { ...before.boxes } };
+    delete missing.boxes[selectors[key][0]];
+    assert.equal(withDecemberReview(before, record, missing), null, 'missing candidate boxes remain failures');
+  }
+  assert.equal(loadPocketHudReview(preserve, head, undefined, modes, expected), null, 'the original design must not change');
+  assert.equal(loadPocketHudReview(preserve, head, 'preserve', modes, expected), null, 'legacy preservation behavior must not change');
+  assert.throws(() => loadPocketHudReview(preserve, review.sha, 'preserve-current', modes, expected), /independent/);
+});

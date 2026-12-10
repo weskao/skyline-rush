@@ -39,10 +39,10 @@ export function makeRoadsterUpperShutLine(glass:T.Mesh): T.BufferGeometry|undefi
         // the dark glass and the thin painted frame on the same source face.
         const dx=b!.x-a!.x,dz=b!.z-a!.z,m=Math.hypot(dx,dz);
         if(m<1e-7)continue;
-        const offset=new T.Vector3(-dz/m*.0024,ROADSTER_CANOPY_SHUTLINE_OFFSET,dx/m*.0024);
+        const offset=new T.Vector3(-dz/m*.0015,ROADSTER_CANOPY_SHUTLINE_OFFSET,dx/m*.0015);
         const ou=new T.Vector3(offset.x,offset.y,offset.z), iv=new T.Vector3(-offset.x,offset.y,-offset.z);
         const q=[a!.clone().add(ou),a!.clone().add(iv),b!.clone().add(ou),b!.clone().add(iv)];
-        for(const j of [0,1,2,1,3,2]){positions.push(...q[j]!.toArray());smooth.push(.065,.074,.085);}
+        for(const j of [0,1,2,1,3,2]){positions.push(...q[j]!.toArray());smooth.push(.036,.033,.032);}
       }
     }
   }

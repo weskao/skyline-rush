@@ -3,7 +3,7 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { REAR_PORTS } from './aero-vfx.js';
 import { roadsterRearScoop } from './roadster-rear-profile.js';
 import { roadsterFront } from './roadster-front-profile.js';
-import lowerOutletProfile from '../assets-src/roadster2/lower-outlet-photo-profile.json' with { type: 'json' };
+import lowerOutletProfile from '../assets-src/cars/roadster2/lower-outlet-photo-profile.json' with { type: 'json' };
 
 // Shared cross-car surfaces sculpt the nose and layered tail of photos 01/05/06 without
 // touching the collision hull or the NITRO emitter's four immutable anchors.
@@ -121,10 +121,10 @@ const lowerOutlets = (() => {
   const vertices = [], indices = [];
   for (const [cx, cy, cz] of lowerOutletProfile.procedural.centers) {
     const base = vertices.length / 3;
-    for (const [rx, ry, dz, dy] of rings) {
+    for (const [r, [rx, ry, dz, dy]] of rings.entries()) {
       for (let i = 0; i < segments; i++) {
         const a = i * 2 * Math.PI / segments;
-        vertices.push(cx + rx * Math.cos(a), cy + dy + ry * Math.sin(a), cz + dz);
+        vertices.push(cx + rx * Math.cos(a), cy + dy + ry * Math.sin(a), cz + (r === 0 ? lowerOutletProfile.procedural.baseOffset : dz));
       }
     }
     for (let r = 0; r < rings.length-1; r++) {

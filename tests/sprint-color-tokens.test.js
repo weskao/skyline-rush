@@ -9,7 +9,7 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'
 const style = read('src/style.css');
 const buttons = read('src/touch-sprint-buttons.css');
 const app = read('src/App.vue');
-const aero = read('src/aero-vfx.js');
+const aero = read('src/aero-vfx.js') + read('src/airflow-shaders.js'); // the flow shader moved to airflow-shaders.js
 const plume = read('src/sprint-plume.ts'); // the jet shaders moved here from aero-vfx.js
 const hud = read('src/race-hud.ts');
 

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { addPlayerCarTrim } from '../src/player-car-appearance.ts';
 import { makeCar,CAR_STYLES } from '../src/car-model.js';
-import profile from '../assets-src/roadster2/lower-outlet-photo-profile.json' with { type:'json' };
+import profile from '../assets-src/cars/roadster2/lower-outlet-photo-profile.json' with { type:'json' };
 
 const points = geometry => {
   const attr=geometry.getAttribute('position');
@@ -17,7 +17,7 @@ const rayAt = (mesh,x,y) => new THREE.Raycaster(
 ).intersectObject(mesh)[0]?.point.z;
 
 for(const suffix of ['', '-low']) test('Roadster '+(suffix?'Low':'High')+' paints one plate-free sculpt and reshapes the lower diffuser in place', async () => {
-  const {scene}=await parseGlb(readFileSync(new URL('../public/models/roadster2/roadster2'+suffix+'.glb',import.meta.url)));
+  const {scene}=await parseGlb(readFileSync(new URL('../public/models/cars/roadster2/roadster2'+suffix+'.glb',import.meta.url)));
   const a=scene.clone(true),b=scene.clone(true),count=meshCount(a);
   const paint = a.getObjectByName('tail_panels'), shell=a.getObjectByName('diffuser');
   const origPaint=paint.geometry,origShell=shell.geometry;
@@ -35,6 +35,25 @@ for(const suffix of ['', '-low']) test('Roadster '+(suffix?'Low':'High')+' paint
     const hit=rayAt(paint,x,.79);
     assert.ok(hit>2.37,'continuous painted band at x='+x);
     assert.ok(Math.abs(hit-rayAt(paint,-x,.79))<.001,'mirrored paint');
+  }
+  // At the trailing face, the diffuser floor sits above the underbody and
+  // leaves enough opening to see each recessed graphite mouth.
+  for (const geometry of [origShell, shell.geometry]) {
+    const trailing = points(geometry).filter(([x,,z]) => Math.abs(x) < .96 && z > 2.32);
+    assert.ok(trailing.length > 0);
+    assert.ok(Math.min(...trailing.map(([,y]) => y)) >= .23, 'shorter rear diffuser apron');
+    assert.ok(trailing.some(([,y,z]) => y >= .258 && y <= .278 && z > 2.4), 'raised trailing floor lip');
+  }
+  const gate = a.getObjectByName('diffuser_gate');
+  assert.ok(gate?.isMesh, 'the GLB carries a separately hinged diffuser gate');
+  for (const [x,y,z] of profile.authored.centers) {
+    assert.ok(z >= 2.38, 'the deeper lip puts the next jet origin further aft');
+    assert.ok(rayAt(gate,x,y)>z, 'the stowed gate covers all four lower mouths');
+  }
+  gate.rotation.x = -1.48;
+  a.updateMatrixWorld(true);
+  for (const [x,y] of profile.authored.centers) {
+    assert.equal(rayAt(gate,x,y),undefined,'the open gate clears the outlet axis');
   }
   const stored=points(shell.geometry);
   for(const [x,y,z] of profile.authored.centers){

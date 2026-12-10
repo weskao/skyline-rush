@@ -22,15 +22,15 @@ test('Roadster procedural lower diffuser shows four hollow recessed mouths in on
     const lip = hit(x + .03, .418)[0], shoulder = hit(x + .065, .418)[0];
     assert.ok(lip && shoulder, 'both the lip and the conical shoulder remain visible');
     assert.ok(lip.point.z > shoulder.point.z + .02, 'lip protrudes beyond shoulder');
-    assert.ok(lip.point.z > 2.427 && lip.point.z < 2.435);
+    assert.ok(lip.point.z > 2.459 && lip.point.z < 2.467);
   }
   outlets.geometry.computeBoundingBox();
-  assert.ok(outlets.geometry.boundingBox.max.z < 2.455, 'front lip remains behind valance');
+  assert.ok(outlets.geometry.boundingBox.max.z < 2.477, 'extended lip remains behind the closed diffuser gate');
   assert.ok(outlets.geometry.boundingBox.min.z < outlets.geometry.boundingBox.max.z - .02);
 });
 
 test('Blender Roadster rear trim does not still generate fan blades in the lower recesses', () => {
-  const source = readFileSync(new URL('../assets-src/roadster2/build/roadster_parts.py', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../assets-src/cars/roadster2/build/roadster_parts.py', import.meta.url), 'utf8');
   const rear = source.slice(source.indexOf('def rear_parts()'), source.indexOf('def build_car('));
   assert.match(rear, /lower_outlets/);
   assert.match(source, /lower-outlet-photo-profile\.json/, 'both model paths share the exact visible hardware profile');
@@ -40,7 +40,7 @@ test('Blender Roadster rear trim does not still generate fan blades in the lower
 
 test('both shipping GLBs publish the corrected lower trim and preserve both rear and lift controls', () => {
   for (const file of ['roadster2.glb', 'roadster2-low.glb']) {
-    const bytes = readFileSync(new URL('../public/models/roadster2/' + file, import.meta.url));
+    const bytes = readFileSync(new URL('../public/models/cars/roadster2/' + file, import.meta.url));
     const glb = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)));
     const node = name => glb.nodes.find(n => n.name === name);
     for (const name of ['diffuser', 'lamp_pockets']) {
@@ -66,9 +66,9 @@ test('the lower outlet has a low rounded shoulder and a darker, higher lip, not 
   for (const { position: [x] } of REAR_PORTS) {
     assert.ok(hit(x,.418-.077),'the rounded shoulder fills the bay below the throat');
     assert.equal(hit(x,.418+.066),undefined,'there is no equally tall upper shoulder');
-    assert.equal(hit(x,.418),undefined,'the throat stays hollow at the unchanged effect origin');
+    assert.equal(hit(x,.418),undefined,'the throat stays hollow at the new effect origin');
     const lip=hit(x+.03,.418);
-    assert.ok(lip && Math.abs(lip.point.z-2.431)<.004,'the light lip stays at its original position');
+    assert.ok(lip && Math.abs(lip.point.z-2.463)<.004,'the lip advances with the effect origin');
   }
   assert.ok(nozzle.material.color.getHexString().startsWith('2'),'refined body reads as dark graphite, not an exposed silver ring');
   const triangles = nozzle.geometry.index.count / 3;
@@ -77,7 +77,7 @@ test('the lower outlet has a low rounded shoulder and a darker, higher lip, not 
 
 test('the contoured rear family is baked into both optimized exports without growing High past its cap', () => {
   for (const file of ['roadster2.glb','roadster2-low.glb']) {
-    const bytes=readFileSync(new URL('../public/models/roadster2/'+file, import.meta.url));
+    const bytes=readFileSync(new URL('../public/models/cars/roadster2/'+file, import.meta.url));
     const model=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
     const diffuser=model.nodes.find(({name})=>name==='diffuser');
     assert.equal(diffuser?.extras?.photoContouredLowerOutlets,true,file);

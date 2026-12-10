@@ -5,9 +5,9 @@ type Slice = readonly [Point,Point];
 // Fraction of the glass's z length, path between outer jamb (0) and roof crease (1), width in model units.
 // The broad front pillars become shallow rails, then lower and flare across the aft glass edge.
 export const ROADSTER_ROOF_FRAME_STATIONS = [
-  [.006,.10,.082], [.057,.17,.108], [.147,.46,.105], [.236,.82,.096],
-  [.305,.99,.088], [.455,1,.074], [.615,.96,.077], [.747,.76,.092],
-  [.865,.51,.101], [.943,.34,.082], [.994,.23,.048],
+  [.006,.10,.066], [.057,.48,.074], [.147,.84,.077], [.236,.97,.074],
+  [.305,1,.071], [.455,1,.065], [.615,.99,.064], [.747,.89,.066],
+  [.865,.65,.066], [.943,.39,.060], [.994,.23,.045],
 ] as const;
 const cache = new WeakMap<THREE.BufferGeometry, Map<string,THREE.BufferGeometry>>();
 

@@ -64,3 +64,38 @@ export function loadDecemberReview(base, head, mode, modesSha, expected) {
   if (byScene.size !== 48 || measurements !== 88) throw Error('Unexpected scope for reviewed December bounds.');
   return { sha: review.sha, sourceRun: review.sourceRun, byScene };
 }
+
+// The later pocket-phone review is a separate source. Do not repin the
+// 48-scene approval or apply the new coordinates outside the 13 marked boxes.
+const pocketSelectors = new Map([
+  ['320x568/en/race', allowed.race],
+  ['320x568/en/flight', allowed.flight],
+  ['320x568/en/countdown', ['#countdown', '#countdown-number', '#countdown-label']],
+  ['320x568/zh-TW/countdown', allowed.countdown],
+]);
+
+export function loadPocketHudReview(base, head, mode, modesSha, expected) {
+  if (mode !== 'preserve-current') return null;
+  const review = JSON.parse(readFileSync(new URL('./motorsport-visual-pocket-reviewed-bounds.json', import.meta.url), 'utf8'));
+  if (base !== review.preservationSha || modesSha !== review.modeGallerySha) return null;
+  if (!/^[0-9a-f]{40}$/.test(review.sha) || [head, base, modesSha].includes(review.sha)) {
+    throw Error('Reviewed pocket HUD bounds must come from an independent visual capture.');
+  }
+  const byScene = new Map();
+  for (const record of review.records) {
+    const key = `${record.viewport.width}x${record.viewport.height}/${record.locale}`;
+    const scene = `${key}/${record.surface}`;
+    const selectors = pocketSelectors.get(scene);
+    const entries = boundsEntries(record);
+    if (!expected.has(key) || byScene.has(scene) || !selectors || !entries || entries.length !== selectors.length ||
+        record.track !== 'coast' || record.mode !== 'classic' || record.quality !== 'low' ||
+        record.carModel !== 'roadster2' || record.viewport.dpr !== 1 ||
+        record.phase !== (record.surface === 'countdown' ? 'countdown' : 'racing') ||
+        !selectors.every(selector => isInViewport(record.boxes[selector]))) {
+      throw Error('Invalid or duplicate reviewed pocket HUD bounds: ' + scene);
+    }
+    byScene.set(scene, record);
+  }
+  if (byScene.size !== pocketSelectors.size) throw Error('Missing reviewed pocket HUD scenes.');
+  return { sha: review.sha, sourceRun: review.sourceRun, byScene };
+}
