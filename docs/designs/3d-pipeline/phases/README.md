@@ -28,6 +28,10 @@ Index for [../../../superpowers/plans/3d-visual-fidelity-pipeline-plan-v2.md](..
 
 Visual tasks (4c–7) are accepted by the concept-board parity review in spec v2 §8.1; see [../concept-art/README.md](../concept-art/README.md) for which panel each task answers to.
 
+## Proposed shared wheel rims
+
+[Wheel rim concepts and implementation checklist](../wheel-rims/README.md) plan one shared catalog for all selectable cars, with the same equipped style in the Garage, inspection mode, and race. Reference art only; runtime implementation is pending.
+
 ## Scope convention: by project vs by device
 
 Every checklist item from Task 0 on is tagged with one of two scopes:
