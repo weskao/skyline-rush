@@ -4,6 +4,7 @@ import { NEON_MODELS } from './model-manifest-neon.ts';
 import { SPIRAL_MODELS } from './model-manifest-spiral.ts';
 import { TOKYO_MODEL, TOKYO_TAXI_MODEL } from './model-manifest-tokyo.ts';
 import { TOKYO_BUS_MODEL } from './model-manifest-tokyo-traffic.ts';
+import { RIFTFIN_T2_MODEL } from './model-manifest-riftfin.ts';
 import { TOKYO_HOMES_MODEL } from './tokyo-homes-manifest.ts';
 import { TOKYO_INFRA_MODEL } from './tokyo-street-infra-manifest.ts';
 import { TOKYO_YATAI_MODEL } from './tokyo-yatai-manifest.ts';
@@ -171,42 +172,7 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
     decoders: ['meshopt', 'ktx2'],
     budgets: { triangles: 60_000, bytes: 1_500_000, textureMaxPx: 1024 },
   },
-  // Riftfin T2, the third player car (src/car-catalog.ts): the Tripo-generated mesh, decimated, on the contract pivots.
-  // Two rear nozzles (src/rear-ports.ts reads their pivots); the wing nodes ship empty (no wing on this body).
-  'riftfin-t2': {
-    id: 'riftfin-t2',
-    url: 'models/cars/riftfin-t2/riftfin-t2.glb',
-    source: {
-      master: 'assets-src/cars/riftfin-t2/riftfin-t2.blend',
-      script: 'assets-src/cars/riftfin-t2/build.py',
-      masterSha256: '046d027e5d0be20d92aedd8c91f18a5fb2cca860577cd2b1ac20c2ac6b2921bf',
-      scriptSha256: 'a97694a2636bf08da37fcbaf307749e55439223754df8536f7a32111f37c646c',
-    },
-    glb: { sha256: 'c9438de0d42d24d64f03c70c012f0a63586c01d6f3d700932575b97a6dea93b2', bytes: 932_144 },
-    license: { id: 'owned', creator: 'Skyline Rush project' },
-    provenance: {
-      blender: '5.2.3',
-      exporter: '5.2.41',
-      gltfTransform: '4.5.1',
-      commands: [
-        '$BLENDER_BIN --background --factory-startup --python assets-src/cars/riftfin-t2/build.py',
-        'node scripts/assets/export-glb.mjs riftfin-t2',
-        'node scripts/assets/optimize-glb.mjs riftfin-t2',
-        'node scripts/assets/check-glb.mjs riftfin-t2 --promote',
-      ],
-    },
-    nodes: [
-      'body', 'wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr', 'wheel_fl_spin', 'wheel_fr_spin', 'wheel_rl_spin', 'wheel_rr_spin',
-      'wing', 'wing_blade', 'wing_tip_l', 'wing_tip_r', 'wing_rams',
-      'thruster_01', 'thruster_02', 'thruster_03', 'thruster_04', 'nozzle_rear_01', 'nozzle_rear_02',
-      'lift_fans', 'lift_fan_01', 'lift_fan_02', 'lift_fan_03', 'lift_fan_04',
-    ],
-    materials: ['riftfin_paint', 'riftfin_trim', 'riftfin_nozzle', 'riftfin_throat', 'riftfin_fan'],
-    lods: [{ quality: 'low', url: 'models/cars/riftfin-t2/riftfin-t2-low.glb' }],
-    fallback: 'procedural-car',
-    decoders: ['meshopt', 'ktx2'],
-    budgets: { triangles: 60_000, bytes: 1_500_000, textureMaxPx: 1024 },
-  },
+  [RIFTFIN_T2_MODEL.id]: RIFTFIN_T2_MODEL,
   // Task 5 Coast close scenery (Medium+; Low keeps the procedural scenery). Poly Haven CC0 scans decimated with baked
   // normals, plus modelled palms, W-beam rail and street light. Each node is a top-level piece at the origin, pivot at
   // ground contact; `cliff_*_far` are the 2.5k-triangle copies the far headlands draw (coast-scenery-glb.ts).
