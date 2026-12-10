@@ -93,6 +93,9 @@ test('finite Aurora has irregular, darker fir crowns without increasing instance
     kit.update('aurora',route,1120,'high',true);
     const next=[snapshot(body),snapshot(snow)];
     const naturalBody=body.geometry, naturalSnow=snow.geometry;
+    for(const geo of [naturalBody,naturalSnow]){
+      assert.ok(geo.boundingBox&&!geo.boundingBox.isEmpty(),'new crowns are ready for shared bounds checks');
+    }
     for(const [i,part] of next.entries()){
       assert.deepEqual(part.faces,previous[i].faces);
       assert.equal(part.points.length,previous[i].points.length);

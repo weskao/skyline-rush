@@ -25,6 +25,7 @@ export function spruceGeometry(snow: boolean, natural = false):BufferGeometry {
     return tier;
   });
   const geometry=mergeGeometries(parts);
+  geometry.computeBoundingBox();
   for(const part of parts) part.dispose();
   geometry.userData.naturalFir=natural;
   return geometry;
