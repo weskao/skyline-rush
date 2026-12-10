@@ -1,4 +1,5 @@
 import { Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, type Material } from 'three';
+import { coastalCapeTerrace } from './coastal-cape-terrace.ts';
 import { appendCoastalBayGroundDetails } from './coastal-bay-scrub.ts';
 import { appendCoastalTidalBluff } from './coastal-tidal-bluff.ts';
 import { appendCoastalHeadlandAnchors } from './coastal-headland-anchors.ts';
@@ -36,7 +37,18 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
   const vertices=cliff.geometry.getAttribute('position');
   // Optional cliff anchors are appended after both banks, with a zero rock mask.
   if (vertices.count<rows*8 || (vertices.count-rows*8)%24!==0) return root;
-  const mask=new Float32Array(vertices.count);
+  const extension=cape?coastalCapeTerrace(start,end,rows,vertices.array,cliff.geometry.getAttribute('color').array):null;
+  const mask=new Float32Array(vertices.count+(extension?.points.length??0)/3);
+  if(extension?.points.length){
+    const g=cliff.geometry, index=g.index!;
+    g.setIndex([...index.array,...extension.indices.map(i=>i+vertices.count)]);
+    g.setAttribute('position',new Float32BufferAttribute([...vertices.array,...extension.points],3));
+    const colors=g.getAttribute('color');
+    g.setAttribute('color',new Float32BufferAttribute([...colors.array,...extension.colors],3));
+    g.computeVertexNormals();
+    g.computeBoundingBox();
+    g.computeBoundingSphere();
+  }
   const exposure=[0,.94,1,.66];
   for(let row=0;row<rows;row++){
     const station=MathUtils.lerp(start,end,row/(rows-1));
@@ -46,6 +58,7 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
       const w=exposure[ring]!*amount;
       mask[row*4+ring]=w+exposure[ring]!*capeside;
       mask[rows*4+row*4+ring]=w*.91;
+      if(extension?.points.length)mask[vertices.count+row*4+ring]=capeside*.62;
     }
   }
   cliff.geometry.setAttribute('coastalRelief',new Float32BufferAttribute(mask,1));

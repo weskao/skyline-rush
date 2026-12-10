@@ -1,3 +1,4 @@
+import { placeWorldTourLandmarks } from './world-tour-landmark-placement.js';
 import { useTaipeiTempleLowFrontages } from './taipei-market-stall.ts';
 import { alpineSupersededBankProp } from './alpine-granite-terrain.ts';
 import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRaceRoadside } from './taipei-race-roadside.ts';
@@ -368,13 +369,7 @@ export function createWorldTourScene(scene,vehicles){
       // Retired generic roadside box/cone instances are not rendered.
       // Authored, persistent 120m chunks are streamed independently above.
       skyline.count=windows.count=terrain.count=asteroids.count=0;
-      for(const hero of heroGroup.children){
-        const entry=hero.userData.entry;
-        pose(hero,id,entry.at,entry.side*(entry.offset||80),0,origin);
-        // Optional yaw turns a facade toward the showcase camera's sightline.
-        hero.rotateY(-entry.side*Math.PI*.5+(entry.yaw||0));
-        hero.scale.setScalar(entry.scale||1);
-      }
+      placeWorldTourLandmarks(heroGroup,id,pose,origin,!low&&!endless);
       if(water.visible)water.position.set(0,COASTAL_SEA_LEVEL-home.y,-450); // Fixed sea level in world coordinates.
       }
       updateWorldTourHeroVisibility(heroGroup,distance,time,reducedMotion||low||endless,!!tokyo?.active,hasReferencePlanet);

@@ -25,6 +25,13 @@ and olive ground cover across 1.260–1.850 km are baked as native vertex colors
 The fine anti-aliased rock grain is part of the shared runtime material, not
 a baked image, a new mesh or a Blender shader dependency.
 
+From 1.440 to 1.800 km the finite Medium/High race adds a continuous rock
+shelf under the lighthouse compound. The approach archive preserves the
+terrain; the portable route layout also includes the exact raised runtime
+compound as 66 editable parts with five shared paints. Low quality and
+Endless retain the original landmark placement and terrain. Neither file
+adds a collision surface or a second runtime terrain draw.
+
 
 ### Seaward sheltered-bay path
 

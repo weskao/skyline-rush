@@ -14,7 +14,14 @@ assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0,
 branch, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_corridor")
 assert (branch["from_m"], branch["to_m"]) == (4250, 4750)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 766 and len({obj.data for obj in parts}) == 239
+lighthouse=[obj for obj in parts if obj.get("kind")=="coastal_keeper"]
+landscape=[obj for obj in parts if obj not in lighthouse]
+assert len(landscape) == 766 and len({obj.data for obj in landscape}) == 239
+assert len(lighthouse)==66 and {obj["race_station_m"] for obj in lighthouse}=={1630}
+assert {obj["lift_m"] for obj in lighthouse}=={10.5}
+assert len({obj.data.materials[0] for obj in lighthouse})==5
+assert sum("atlas-balcony" in obj.name for obj in lighthouse)==12
+assert sum("atlas-keeper-house" in obj.name for obj in lighthouse)==1
 seawall = [obj for obj in parts if obj.get("source_file") == "coastal-runtime-seawall.blend"]
 counts = Counter(obj["race_station_m"] for obj in seawall)
 assert len(counts) == 24 and set(counts.values()) == {22} and len({obj.data for obj in seawall}) == 1
@@ -26,10 +33,10 @@ assert {int(obj.name.split(" · ")[1].split()[0]) for obj in inland_cape} == set
 cape = next(obj for obj in inland_cape if "01440" in obj.name)
 palette = [tuple(vertex.color) for vertex in cape.data.color_attributes["AtlasColor"].data]
 base = palette[0][:3]
-assert all(max(abs(x-y) for x,y in zip(palette[i][:3],base)) < 1e-6 for i in range(0,len(palette),4))
+assert all(max(abs(x-y) for x,y in zip(palette[i][:3],base)) < 1e-6 for i in range(0,cape["base_bank_vertices"],4))
 ratios = [tuple(component / normal for component,normal in zip(color[:3],base)) for color in palette]
 assert any(r/g > 1.2 for r,g,_ in ratios) and any(g>r and b<.62 for r,g,b in ratios)
-banks = [obj for obj in parts if obj.get("source_file") == "coastal-route-banks.blend"]
+banks = [obj for obj in landscape if obj.get("source_file") == "coastal-route-banks.blend"]
 assert len(banks) == 176
 bank_stations = Counter(int(obj.name.split(" · ")[1].split()[0]) for obj in banks)
 assert bank_stations == Counter({station: 2 for station in range(0, 10560, 120)})
@@ -37,10 +44,20 @@ assert bank_stations == Counter({station: 2 for station in range(0, 10560, 120)}
 by_station_side = {(int(obj.name.split(" · ")[1].split()[0]), obj.name.split(" · ")[-1]): obj for obj in banks}
 for side in ("inland", "seaward"):
     for station in (*range(1080, 1920, 120), *range(4440, 6600, 120)):
-        a = by_station_side[station, side].data.color_attributes["AtlasColor"].data
-        b = by_station_side[station + 120, side].data.color_attributes["AtlasColor"].data
+        prev=by_station_side[station, side]
+        curr=by_station_side[station + 120, side]
+        a = prev.data.color_attributes["AtlasColor"].data
+        b = curr.data.color_attributes["AtlasColor"].data
         for ring in range(4):
-            assert max(abs(x - y) for x, y in zip(a[len(a) - 4 + ring].color, b[ring].color)) < 1e-6
+            assert max(abs(x - y) for x, y in zip(a[prev["base_bank_vertices"] - 4 + ring].color, b[ring].color)) < 1e-6
+        if side=="inland" and station in (1440,1560):
+            for ring in range(4):
+                p=prev.matrix_world @ prev.data.vertices[len(a)-4+ring].co
+                q=curr.matrix_world @ curr.data.vertices[curr["base_bank_vertices"]+ring].co
+                assert (p-q).length < .001
+                assert max(abs(x-y) for x,y in zip(a[len(a)-4+ring].color,b[curr["base_bank_vertices"]+ring].color)) < 1e-6
+terrace=[obj for obj in inland_cape if len(obj.data.vertices)>obj["base_bank_vertices"]]
+assert len(terrace)==3 and sum(len(obj.data.polygons)-60 for obj in terrace)==174
 
 walkable_banks=[obj for obj in banks if obj.data.uv_layers.get("AtlasCoastalPath")]
 assert len(walkable_banks)==30
@@ -96,4 +113,4 @@ for a,b in zip(tidal,tidal[1:]):
         start=b.matrix_world @ b.data.vertices[offset].co
         assert (end-start).length<1e-3
 assert not bpy.data.libraries
-print("766 Coastal placements, 239 editable meshes, 54 dune clusters and 29 bay verge markers")
+print("766 landscape placements, 239 editable meshes, 66 keeper compound parts, 54 dune clusters and 29 bay verge markers")

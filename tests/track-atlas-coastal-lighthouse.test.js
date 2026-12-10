@@ -105,14 +105,47 @@ test('short-range stone grain stays on the finite inshore cape and retains one p
     ];
     const [mesh]=cape.children;
     assert.equal(cape.children.length,1);
-    assert.equal(mesh.geometry.index.count,other.children[0].geometry.index.count);
+    const base=other.children[0].geometry;
+    assert.ok(mesh.geometry.index.count>base.index.count);
+    assert.deepEqual(mesh.geometry.index.array.slice(0,base.index.count),base.index.array,
+      'retain every existing terrain face, and append the new ledge');
     const {array: mask}=mesh.geometry.getAttribute('coastalRelief');
-    const n=mask.length/2;
+    const n=base.getAttribute('position').count/2;
     assert.ok(mask.slice(0,n).some(weight=>weight>.5));
-    assert.ok(mask.slice(n).every(weight=>weight===0));
+    assert.ok(mask.slice(n,2*n).every(weight=>weight===0));
     assert.ok(mask.slice(0,n).every((weight,i)=>i%4 || weight===0));
     for(const control of [other, low, endless]) {
       assert.ok(!control.children[0].geometry.hasAttribute('coastalRelief'));
     }
   } finally { kit.dispose(); }
+});
+
+test('the keeper compound has continuous physical terrain under its back half in the finite race', () => {
+  const scene = new Scene(), tour = createWorldTourScene(scene), kit = createSceneryKit();
+  const station = 1630, origin = trackPoint('coastal', station);
+  const banks = [12,13,14,15].map(c=>kit.terrain('coastal',c,false,false,null,true,true));
+  try {
+    tour.update('coastal',station,'high',RACE_TRACKS.coastal.sections,0,false);
+    scene.updateMatrixWorld(true);
+    const lighthouse = tour.landmarks().find(o=>o.userData.entry.kind==='lighthouse');
+    const elevated = lighthouse.getWorldPosition(new Vector3()).y;
+    tour.update('coastal',station,'low',RACE_TRACKS.coastal.sections,0,false);
+    scene.updateMatrixWorld(true);
+    const low = lighthouse.getWorldPosition(new Vector3()).y;
+    assert.ok(elevated-low>=9 && elevated-low<=11,'raise the finite detailed compound above the obscuring bank');
+    tour.update('coastal',station,'high',RACE_TRACKS.coastal.sections,0,false);
+    scene.updateMatrixWorld(true);
+    for (const x of [-9, 8, 25, 41]) for (const z of [-10, -5, 0, 7, 11]) {
+      const floor=lighthouse.localToWorld(new Vector3(x,-.85,z));
+      const world=floor.add(new Vector3(origin.x,origin.y,origin.z));
+      const ray=new Raycaster(world.clone().add(new Vector3(0,80,0)),new Vector3(0,-1,0));
+      const [hit]=ray.intersectObjects(banks,true);
+      assert.ok(hit,`inland terrain supports the deck at local (${x}, ${z})`);
+      assert.ok(hit.point.y >= world.y-.35 && hit.point.y <= world.y+(x>36?9:4.2),
+        `rock must meet the underside without burying the keeper house at (${x}, ${z}): ${hit.point.y-world.y} m`);
+    }
+    tour.update('coastal',station,'high',RACE_TRACKS.coastal.sections,0,false,true);
+    scene.updateMatrixWorld(true);
+    assert.ok(Math.abs(lighthouse.getWorldPosition(new Vector3()).y-low)<.0001,'Endless preserves the original mount');
+  } finally { tour.dispose(); kit.dispose(); }
 });

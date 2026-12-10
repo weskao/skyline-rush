@@ -12,6 +12,11 @@ parser.add_argument("--full-route",action="store_true")
 parser.add_argument("--output",type=Path,default=here/"coastal-headland-bay-race.blend")
 args=parser.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else [])
 source="""
+import {Matrix4,Vector3} from 'three';
+import {COASTAL_CAPE_LIFT,coastalCapeTerrace} from './src/coastal-cape-terrace.ts';
+import {makeLandmark} from './src/world-tour-landmarks.js';
+import {WORLD_THEMES} from './src/world-tour-themes.js';
+import {trackFrame} from './src/track-paths.ts';
 import {coastalHeadlandTints} from './src/coastal-windward-headland.ts';
 import {createSceneryKit,SCENERY_CHUNK_METRES as CHUNK} from './src/world-tour-scenery.js';
 import {COASTAL_PATH_FROM as FROM,COASTAL_PATH_TO as TO,coastalBayPathSites} from './src/coastal-bay-path.ts';
@@ -29,17 +34,41 @@ for(const [sector,start,end] of windows){
       // Use the finite course palette without packing the two standalone
       // banks. The anchors still come from their own editable archive.
       const tints=coastalHeadlandTints(start,end,side===0?-1:1,rows,true);
-      out.push({sector,chunk,side,path,positions:[...g.attributes.position.array],
-        colors:[...tints.array].map((component,i)=>component*m[i%3]),
-        triangles:[...g.index.array]});
+      const positions=[...g.attributes.position.array], triangles=[...g.index.array];
+      const colors=[...tints.array].map((component,i)=>Math.fround(component*m[i%3]));
+      if(side===0){
+        const rock=coastalCapeTerrace(start,end,rows,positions,colors), first=positions.length/3;
+        positions.push(...rock.points.map(Math.fround)); colors.push(...rock.colors.map(Math.fround));
+        triangles.push(...rock.indices.map(i=>i+first));
+      }
+      out.push({sector,chunk,side,path,positions,colors,triangles,baseVertices:rows*4});
       g.dispose();
     }
   }
 }
 kit.dispose();
-console.log(JSON.stringify(out));
+const compound=[];
+if(process.argv[1]==='true'){
+  const theme=WORLD_THEMES.coastal, item=theme.landmarks.find(e=>e.kind==='lighthouse'), model=makeLandmark(item.kind,theme);
+  const {point,right,up,forward}=trackFrame('coastal',item.at,true);
+  const vx=new Vector3(...right), vy=new Vector3(...up), vz=new Vector3(...forward).negate();
+  model.position.set(point.x,point.y,point.z).addScaledVector(vx,item.side*item.offset).addScaledVector(vy,COASTAL_CAPE_LIFT);
+  model.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(vx,vy,vz));
+  model.rotateY(-item.side*Math.PI*.5);
+  model.scale.setScalar(item.scale);
+  model.updateMatrixWorld(true);
+  for(const [i,part] of model.children.entries()){
+    const geo=part.geometry, m=part.material, pos=geo.attributes.position, p=new Vector3();
+    const verts=Array.from({length:pos.count},(_,j)=>p.fromBufferAttribute(pos,j).applyMatrix4(part.matrixWorld).toArray());
+    compound.push({name:part.name||geo.type, i, verts,
+      faces:geo.index?[...geo.index.array]:Array.from({length:pos.count},(_,j)=>j),
+      color:m.color.toArray(), emission:m.emissive.toArray(), intensity:m.emissiveIntensity,
+      metallic:m.metalness, roughness:m.roughness, station:item.at, rise:COASTAL_CAPE_LIFT});
+  }
+}
+console.log(JSON.stringify({banks:out,compound}));
 """
-banks=json.loads(run(['node','--input-type=module','-e',source,str(args.full_route).lower()],cwd=here.parent.parent,
+archive=json.loads(run(['node','--input-type=module','-e',source,str(args.full_route).lower()],cwd=here.parent.parent,
                      text=True,capture_output=True,check=True).stdout)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
@@ -97,7 +126,7 @@ links.new(sand_color.outputs['Vector'],mix.inputs[2])
 links.new(mix.outputs[0],base.inputs['Base Color'])
 collections={}
 vertices=triangles=0
-for bank in banks:
+for bank in archive["banks"]:
     key=bank['sector']
     if key not in collections:
         collections[key]=bpy.data.collections.new(key)
@@ -120,6 +149,7 @@ for bank in banks:
     obj=bpy.data.objects.new(name,mesh)
     collections[key].objects.link(obj)
     obj.location=origin
+    obj["base_bank_vertices"]=bank["baseVertices"]
     if bank['path'] is not None:
         coords=bank['path']
         assert len(coords)==len(mesh.vertices)*2
@@ -133,8 +163,44 @@ for bank in banks:
     vertices+=len(pts)
     triangles+=len(faces)
 
+if archive["compound"]:
+    group=bpy.data.collections.new("Lighthouse compound · runtime mesh")
+    scene.collection.children.link(group)
+    part_materials={}
+    for part in archive["compound"]:
+        name=f"Keeper compound · {part['i']:02d} · {part['name']}"
+        xyz=[(x,-z,y) for x,y,z in part["verts"]]
+        origin=xyz[0]
+        verts=[tuple(v-o for v,o in zip(p,origin)) for p in xyz]
+        idx=part["faces"]
+        faces=list(zip(idx[::3],idx[1::3],idx[2::3]))
+        mesh=bpy.data.meshes.new(name)
+        mesh.from_pydata(verts,[],faces)
+        if mesh.validate():
+            raise ValueError(name)
+        mesh.update()
+        key=tuple(part["color"])
+        if key not in part_materials:
+            accent=bpy.data.materials.new(f"Keeper compound · paint {len(part_materials)+1}")
+            accent.use_nodes=True
+            accent.diffuse_color=(*key,1)
+            shader=accent.node_tree.nodes.get("Principled BSDF")
+            shader.inputs["Base Color"].default_value=accent.diffuse_color
+            shader.inputs["Emission Color"].default_value=(*part["emission"],1)
+            shader.inputs["Emission Strength"].default_value=part["intensity"]
+            shader.inputs["Metallic"].default_value=part["metallic"]
+            shader.inputs["Roughness"].default_value=part["roughness"]
+            part_materials[key]=accent
+        mesh.materials.append(part_materials[key])
+        obj=bpy.data.objects.new(name,mesh)
+        obj.location=origin
+        obj["kind"]="coastal_keeper"
+        obj["race_station_m"]=part["station"]
+        obj["lift_m"]=part["rise"]
+        group.objects.link(obj)
+
 scene.unit_settings.system='METRIC'
 scene['runtime_source']='src/world-tour-scenery.js'
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(args.output.resolve()),compress=True)
-print(f'{len(banks)} terrain banks, {vertices} runtime vertices and {triangles} triangles')
+print(f'{len(archive["banks"])} terrain banks, {vertices} runtime vertices and {triangles} triangles; {len(archive["compound"])} lighthouse pieces')
