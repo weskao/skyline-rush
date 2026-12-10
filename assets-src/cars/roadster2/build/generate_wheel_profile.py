@@ -1,7 +1,7 @@
 """Photo-based six-spoke rim shape. Generate one shared, mirrored asset for Blender and Three.js.
 
 Dimensions are game-model coordinates, not measured Roadster specifications.
-Run: python assets-src/roadster2/build/generate_wheel_profile.py
+Run: python assets-src/cars/roadster2/build/generate_wheel_profile.py
 """
 import json
 import math

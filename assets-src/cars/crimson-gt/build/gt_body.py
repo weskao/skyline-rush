@@ -3,7 +3,7 @@
 Built from the concept panels, not from the Roadster: every curve is a list of (z, value) keys read off the
 hand-traced silhouettes in gate/refs.json (side.png registered by its two hub centres at 85.1 px/m, rear.png by
 its tyre contact points), or marked `inferred`. Ground is y .02 (the game's tyre contact plane), so the panel
-tyre radius .337 puts the hubs at y .357. Mesh helpers: assets-src/roadster2/build/roadster_geom.py.
+tyre radius .337 puts the hubs at y .357. Mesh helpers: assets-src/cars/roadster2/build/roadster_geom.py.
 """
 import math
 

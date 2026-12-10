@@ -1,5 +1,5 @@
 """Crops the four studio panels of the concept board into ref/*.png (run from the repo root):
-  python3 assets-src/crimson-gt/ref/crop_panels.py [--preview <dir>]
+  python3 assets-src/cars/crimson-gt/ref/crop_panels.py [--preview <dir>]
 
 Panel boxes are the dark studio areas between the board's white gutters, found by scanning for the
 gutter rows/columns inside the top-left 2x2 block. --preview also writes 3x upscales for inspection.
@@ -10,7 +10,7 @@ import sys
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BOARD = os.path.join(HERE, "..", "..", "..", "docs", "designs", "3d-pipeline", "track-profiles", "coast",
+BOARD = os.path.join(HERE, "..", "..", "..", "..", "docs", "designs", "3d-pipeline", "track-profiles", "coast",
                      "skyline-rush-3d-target-concept-board.jpeg")
 NAMES = [["front_three_quarter", "side"], ["rear_three_quarter", "rear"]]
 

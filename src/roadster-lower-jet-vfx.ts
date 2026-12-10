@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import profile from '../assets-src/roadster2/lower-outlet-photo-profile.json' with { type: 'json' };
+import profile from '../assets-src/cars/roadster2/lower-outlet-photo-profile.json' with { type: 'json' };
 import { equippedCarModel, garagePreviewModel } from './car-catalog.ts';
 
 const ROADSTER = 'roadster2';

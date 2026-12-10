@@ -64,14 +64,14 @@ TARGET     three.js WebGLRenderer, GLB through scripts/assets (export -> optimiz
 
 ## Coordinate convention
 
-Same as the Roadster (`assets-src/roadster2/asset-brief.md`): geometry is authored in three.js car
+Same as the Roadster (`assets-src/cars/roadster2/asset-brief.md`): geometry is authored in three.js car
 space (Y up, nose toward -Z) and written to Blender as `(x, -z, y)`.
 
 ## Build
 
 ```bash
-"$BLENDER_BIN" --background --factory-startup --python assets-src/crimson-gt/build.py
-"$BLENDER_BIN" --background --factory-startup --python assets-src/crimson-gt/bake.py
+"$BLENDER_BIN" --background --factory-startup --python assets-src/cars/crimson-gt/build.py
+"$BLENDER_BIN" --background --factory-startup --python assets-src/cars/crimson-gt/bake.py
 node scripts/assets/export-glb.mjs crimson-gt
 node scripts/assets/optimize-glb.mjs crimson-gt && node scripts/assets/check-glb.mjs crimson-gt --promote
 node scripts/assets/optimize-glb.mjs crimson-gt --lod low && node scripts/assets/check-glb.mjs crimson-gt --lod low --promote
@@ -79,20 +79,20 @@ node scripts/assets/optimize-glb.mjs crimson-gt --lod low && node scripts/assets
 
 Then update the `crimson-gt` hashes in `src/model-manifest.ts` (`node --test tests/model-manifest.test.js`
 names any that differ). `build.py` imports the Roadster's mesh, node and material helpers
-(`assets-src/roadster2/build`); the shape lives in `build/gt_body.py` (curves) and
+(`assets-src/cars/roadster2/build`); the shape lives in `build/gt_body.py` (curves) and
 `build/gt_parts.py` (parts). `bake.py` calls the Roadster's `bake()` with its own panel lines.
 
 ## Forms gate
 
-Tooling is the Roadster's (`assets-src/roadster2/gate/gate_render.py`, `gate_measure.py`) with
+Tooling is the Roadster's (`assets-src/cars/roadster2/gate/gate_render.py`, `gate_measure.py`) with
 `gate/refs.json`: hand-traced mattes and anchors on 3x enlargements; side and both three-quarter
 views register by the two visible hub faces, the rear view by the tyre contact points. The gate
 picks the best camera from a grid per view, so a number is "best over the grid", not one fixed camera.
 
 ```bash
-"$BLENDER_BIN" --background --python assets-src/roadster2/gate/gate_render.py -- \
-  --blend assets-src/crimson-gt/crimson-gt.blend --refs assets-src/crimson-gt/gate/refs.json --out <dir>
-python3 assets-src/roadster2/gate/gate_measure.py --refs assets-src/crimson-gt/gate/refs.json \
+"$BLENDER_BIN" --background --python assets-src/cars/roadster2/gate/gate_render.py -- \
+  --blend assets-src/cars/crimson-gt/crimson-gt.blend --refs assets-src/cars/crimson-gt/gate/refs.json --out <dir>
+python3 assets-src/cars/roadster2/gate/gate_measure.py --refs assets-src/cars/crimson-gt/gate/refs.json \
   --renders <dir>/gate_render.json --out <dir>
 ```
 

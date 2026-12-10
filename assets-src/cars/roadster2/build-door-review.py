@@ -1,7 +1,7 @@
 """Make an editable two-door Blender review from the preserved Roadster review master.
 
-blender -b assets-src/roadster2/roadster2-photo-review.blend --python-exit-code 7 \
-  -P assets-src/roadster2/build-door-review.py -- /tmp/roadster2-door-review.blend
+blender -b assets-src/cars/roadster2/roadster2-photo-review.blend --python-exit-code 7 \
+  -P assets-src/cars/roadster2/build-door-review.py -- /tmp/roadster2-door-review.blend
 The geometric aperture and kinematic parameters are the same game-side photo fit.
 """
 from pathlib import Path

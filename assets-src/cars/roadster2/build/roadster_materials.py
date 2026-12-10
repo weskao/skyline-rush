@@ -20,7 +20,7 @@ _SPEC = {
 
 
 def make_materials(spec=_SPEC):
-    """spec: another car's table in the same shape (assets-src/crimson-gt/build.py)."""
+    """spec: another car's table in the same shape (assets-src/cars/crimson-gt/build.py)."""
     out = {}
     for name, (rgb, metal, rough, extra) in spec.items():
         mat = bpy.data.materials.new(name)

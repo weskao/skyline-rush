@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { addPlayerCarTrim } from '../src/player-car-appearance.ts';
 import { makeCar,CAR_STYLES } from '../src/car-model.js';
-import profile from '../assets-src/roadster2/lower-outlet-photo-profile.json' with { type:'json' };
+import profile from '../assets-src/cars/roadster2/lower-outlet-photo-profile.json' with { type:'json' };
 
 const points = geometry => {
   const attr=geometry.getAttribute('position');
@@ -17,7 +17,7 @@ const rayAt = (mesh,x,y) => new THREE.Raycaster(
 ).intersectObject(mesh)[0]?.point.z;
 
 for(const suffix of ['', '-low']) test('Roadster '+(suffix?'Low':'High')+' paints one plate-free sculpt and reshapes the lower diffuser in place', async () => {
-  const {scene}=await parseGlb(readFileSync(new URL('../public/models/roadster2/roadster2'+suffix+'.glb',import.meta.url)));
+  const {scene}=await parseGlb(readFileSync(new URL('../public/models/cars/roadster2/roadster2'+suffix+'.glb',import.meta.url)));
   const a=scene.clone(true),b=scene.clone(true),count=meshCount(a);
   const paint = a.getObjectByName('tail_panels'), shell=a.getObjectByName('diffuser');
   const origPaint=paint.geometry,origShell=shell.geometry;

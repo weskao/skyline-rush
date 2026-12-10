@@ -1,6 +1,6 @@
 """Apply the photographed Roadster's surface finish without repacking GLB geometry or textures.
 
-Usage: python3 assets-src/roadster2/finish-photo-body.py PATH.glb [PATH-low.glb]
+Usage: python3 assets-src/cars/roadster2/finish-photo-body.py PATH.glb [PATH-low.glb]
 Call after the wheel/fender/tail overlay and before regenerating manifest hashes.
 """
 import argparse

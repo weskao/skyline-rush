@@ -3,7 +3,7 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { REAR_PORTS } from './aero-vfx.js';
 import { roadsterRearScoop } from './roadster-rear-profile.js';
 import { roadsterFront } from './roadster-front-profile.js';
-import lowerOutletProfile from '../assets-src/roadster2/lower-outlet-photo-profile.json' with { type: 'json' };
+import lowerOutletProfile from '../assets-src/cars/roadster2/lower-outlet-photo-profile.json' with { type: 'json' };
 
 // Shared cross-car surfaces sculpt the nose and layered tail of photos 01/05/06 without
 // touching the collision hull or the NITRO emitter's four immutable anchors.

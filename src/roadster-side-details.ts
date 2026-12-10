@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { makeRoadsterUpperShutLine } from './roadster-upper-shutline.ts';
-import fit from '../assets-src/roadster2/door-fit.json' with { type: 'json' };
+import fit from '../assets-src/cars/roadster2/door-fit.json' with { type: 'json' };
 
 type SidePoint = readonly [y: number, z: number];
 interface Edge {

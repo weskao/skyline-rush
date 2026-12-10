@@ -1,10 +1,11 @@
-// Run from any directory: node assets-src/roadster2/export-door-overlay.mjs /tmp/roadster-door-overlay.json
+// Run from any directory: node assets-src/cars/roadster2/export-door-overlay.mjs /tmp/roadster-door-overlay.json
 import {readFile,writeFile} from 'node:fs/promises';
 import {stdin,stdout} from 'node:process';
 import {BufferGeometry,Float32BufferAttribute,Mesh} from 'three';
-import {parseGlb} from '../../scripts/assets/check-glb.mjs';
-import {createRoadsterRoofFrame} from '../../src/roadster-roof-frame.ts';
-import {createRoadsterSideDetails} from '../../src/roadster-side-details.ts';
+import {parseGlb} from '../../../scripts/assets/check-glb.mjs';
+import {createRoadsterRoofFrame} from '../../../src/roadster-roof-frame.ts';
+import {createRoadsterSideDetails} from '../../../src/roadster-side-details.ts';
+import {MODEL_MANIFEST} from '../../../src/model-manifest.ts';
 
 const mesh=({geometry:g})=>{
   const position=g.attributes.position;
@@ -25,7 +26,7 @@ if(process.argv[2]==='--canopy-frame'){
   if(!frame)throw new Error('Could not fit the painted frame to the Blender canopy');
   stdout.write(JSON.stringify(mesh(frame)));
 }else{
-  const data=await readFile(new URL('../../public/models/roadster2/roadster2.glb',import.meta.url));
+  const data=await readFile(new URL(`../../../public/${MODEL_MANIFEST.roadster2.url}`,import.meta.url));
   const {scene}=await parseGlb(data);
   const glass=scene.getObjectByName('glass_canopy'),body=scene.getObjectByName('body');
   const frame=createRoadsterRoofFrame(glass,body.material);

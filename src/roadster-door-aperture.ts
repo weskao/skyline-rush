@@ -1,6 +1,6 @@
 import type { Vector3 } from 'three';
-import roadsterFit from '../assets-src/roadster2/door-fit.json' with { type: 'json' };
-import gtFit from '../assets-src/crimson-gt/door-fit.json' with { type: 'json' };
+import roadsterFit from '../assets-src/cars/roadster2/door-fit.json' with { type: 'json' };
+import gtFit from '../assets-src/cars/crimson-gt/door-fit.json' with { type: 'json' };
 
 export {roadsterFit,gtFit};
 export type DoorFit=typeof gtFit;

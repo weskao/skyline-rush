@@ -2,7 +2,7 @@
 framed like the six painted cards (front three-quarter close-up on the dark showroom blue). The master is the
 source; nothing is saved back into it.
 
-  "$BLENDER_BIN" --background --python assets-src/crimson-gt/card/render_card.py -- <out.png>
+  "$BLENDER_BIN" --background --python assets-src/cars/crimson-gt/card/render_card.py -- <out.png>
   cwebp -q 90 <out.png> -o <out.webp>
 
 960x510 is 3x the 320x170 card (.claude/rules/raster-artwork.md).

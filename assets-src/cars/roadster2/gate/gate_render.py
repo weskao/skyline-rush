@@ -3,8 +3,8 @@ contract anchor (wheel centres etc.) projected through that camera, so gate_meas
 register the reference photo to the contract by anchors instead of by overall length.
 
 Run from the repo root (camera fitting and render setup are reused from the skill's review_render.py):
-  "$BLENDER_BIN" --background --python assets-src/roadster2/gate/gate_render.py -- \
-    --blend assets-src/roadster2/roadster2.blend --refs assets-src/roadster2/gate/refs.json --out <dir>
+  "$BLENDER_BIN" --background --python assets-src/cars/roadster2/gate/gate_render.py -- \
+    --blend assets-src/cars/roadster2/roadster2.blend --refs assets-src/cars/roadster2/gate/refs.json --out <dir>
 """
 import argparse
 import itertools

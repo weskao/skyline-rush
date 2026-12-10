@@ -1,13 +1,13 @@
-"""Builds assets-src/crimson-gt/crimson-gt.blend from nothing (no downloads, no random seed, no personal paths).
+"""Builds assets-src/cars/crimson-gt/crimson-gt.blend from nothing (no downloads, no random seed, no personal paths).
 
 Run from the repo root:
-  "$BLENDER_BIN" --background --factory-startup --python assets-src/crimson-gt/build.py
+  "$BLENDER_BIN" --background --factory-startup --python assets-src/cars/crimson-gt/build.py
 
 Crimson GT is the second player car. Its shape is built from the studio panels of the concept board (ref/*.png,
 asset-brief.md), not around the Roadster's shape: only the rig pivots (wheels, wing, lift ports) are the Roadster's
 contract numbers, so src/garage-model-rig.ts binds it. Only the LOW collection is created: every object in the file
 ships. Shape: build/gt_body.py, build/gt_parts.py; mesh, node and material helpers are the Roadster's
-(assets-src/roadster2/build).
+(assets-src/cars/roadster2/build).
 """
 import json
 import os

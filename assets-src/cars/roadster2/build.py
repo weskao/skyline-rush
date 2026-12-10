@@ -1,7 +1,7 @@
-"""Builds assets-src/roadster2/roadster2.blend from nothing (no downloads, no random seed, no personal paths).
+"""Builds assets-src/cars/roadster2/roadster2.blend from nothing (no downloads, no random seed, no personal paths).
 
 Run from the repo root:
-  "$BLENDER_BIN" --background --factory-startup --python assets-src/roadster2/build.py
+  "$BLENDER_BIN" --background --factory-startup --python assets-src/cars/roadster2/build.py
 
 The Roadster 2 master is a procedural port of the existing Garage car, with the node names, pivots,
 wing travel, rear/lift ports and lift fans (Task 4b) the runtime rig binds to (src/garage-model-rig.ts, src/effects.js).

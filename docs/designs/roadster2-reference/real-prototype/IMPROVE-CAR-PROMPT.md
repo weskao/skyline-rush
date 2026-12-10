@@ -14,8 +14,8 @@ sources in this folder’s `README.md` as the ground truth. The generated photo-
 and detail plates are construction aids, not measurements. The previous pass’s unobstructed
 side silhouette and A–H sections are useful hypotheses, not OEM data.
 
-1. **Baseline before editing.** Read `assets-src/roadster2/asset-brief.md`,
-   `assets-src/roadster2/build/roadster_body.py`, the existing build/bake/export workflow,
+1. **Baseline before editing.** Read `assets-src/cars/roadster2/asset-brief.md`,
+   `assets-src/cars/roadster2/build/roadster_body.py`, the existing build/bake/export workflow,
    the `gate/` scripts and the current Three.js rig. Render the current Blender model
    in front, rear, left/right profile, top, and both 3/4 views. Also capture the actual
    Garage and gameplay chase cameras with matched FOV and pose. Stow the wing and shut the

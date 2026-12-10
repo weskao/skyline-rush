@@ -1,8 +1,8 @@
 """Bakes the Crimson GT normal + AO atlas (textures/crimson_gt_normal.png, crimson_gt_ao.png) and wires it into
 every material, adds the paint flake layer (textures/crimson_gt_flake.png), then saves crimson-gt.blend again. Run after build.py, from the repo root:
-  "$BLENDER_BIN" --background --factory-startup --python assets-src/crimson-gt/bake.py
+  "$BLENDER_BIN" --background --factory-startup --python assets-src/cars/crimson-gt/bake.py
 
-The bake itself is the Roadster's (assets-src/roadster2/bake.py); only the panel lines and the bevelled set differ.
+The bake itself is the Roadster's (assets-src/cars/roadster2/bake.py); only the panel lines and the bevelled set differ.
 """
 import math
 import os

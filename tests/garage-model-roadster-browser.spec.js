@@ -6,7 +6,7 @@ import { chooseGarageAngle } from './helpers/garage-angle.js';
 
 // The authored Roadster GLB replaces the procedural car in the Garage and follows its
 // wheels, active wing, flight pose and paint (src/garage-model-rig.ts).
-const GLB = /\/models\/roadster2\/roadster2(-low)?\.glb$/;
+const GLB = /\/models\/cars\/roadster2\/roadster2(-low)?\.glb$/;
 
 async function prepare(page, url, quality = 'high') {
   await captureHooks(page);
@@ -87,7 +87,7 @@ for (const [label, search] of [['plain', ''], ['legacy', '?3d=1&look=3d&model=ro
     const { requests, errors } = await prepare(page, gameplayURL + search, 'low');
     await page.locator('#garage-button').click();
     await expect(world(page)).toHaveAttribute('data-garage-model', 'model', { timeout: ciTimeout(15000) });
-    expect(requests.map(u => new URL(u).pathname)).toEqual(['/models/roadster2/roadster2-low.glb']); // settled: model state polled above
+    expect(requests.map(u => new URL(u).pathname)).toEqual(['/models/cars/roadster2/roadster2-low.glb']); // settled: model state polled above
     await expect.poll(() => page.evaluate(() => ['body', 'wheel_fl_spin', 'wing_blade', 'thruster_04'].every(n => window.gameScene.player.getObjectByName(n)))).toBe(true);
     await attach(page, `roadster-low-lod-${label}`);
     expect(errors).toEqual([]);

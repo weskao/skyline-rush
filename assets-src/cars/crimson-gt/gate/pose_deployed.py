@@ -2,7 +2,7 @@
 wing deployed, the other three show the car without it, and the master rests stowed. The pose is the runtime's
 raise = 1 (src/roadster-fidelity.js poseRoadsterWing): the `wing` pivot up by RAISE, the blade tilted RAISE_TILT.
 
-  "$BLENDER_BIN" --background --python assets-src/crimson-gt/gate/pose_deployed.py -- <out.blend>
+  "$BLENDER_BIN" --background --python assets-src/cars/crimson-gt/gate/pose_deployed.py -- <out.blend>
 """
 import os
 import sys

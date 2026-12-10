@@ -1,7 +1,7 @@
 """Export the photo-matched Blender fender, tail and rims into both optimized GLBs.
 
 Use Blender --background --factory-startup --python-exit-code 7 --python
-assets-src/roadster2/promote-photo-trim.py. Existing rigs, buffer data, meshopt
+assets-src/cars/roadster2/promote-photo-trim.py. Existing rigs, buffer data, meshopt
 and baked KTX2 payloads are preserved; replace only the relevant named meshes.
 """
 import copy
@@ -16,6 +16,7 @@ from tempfile import TemporaryDirectory
 import bpy
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE / "build"))
 from roadster_materials import make_materials
 from roadster_geom import merge, part
@@ -156,7 +157,7 @@ if __name__ == "__main__":
     bpy.context.scene.collection.children.link(collection)
     mats = make_materials()
     add_photo_fender_trim(collection, mats)
-    directory = Path(os.environ["ROADSTER_GLB_DIR"]) if "ROADSTER_GLB_DIR" in os.environ else HERE.parent.parent / "public" / "models" / "roadster2"
+    directory = Path(os.environ["ROADSTER_GLB_DIR"]) if "ROADSTER_GLB_DIR" in os.environ else ROOT / "public" / "models" / "cars" / HERE.name
     with TemporaryDirectory() as tmp:
         overlay = Path(tmp) / "fender.glb"
         bpy.ops.export_scene.gltf(filepath=str(overlay), export_format="GLB")
@@ -188,7 +189,7 @@ if __name__ == "__main__":
         bpy.ops.export_scene.gltf(filepath=str(overlay), export_format="GLB")
         subprocess.run(
             ["node", str(HERE / "build" / "pack-photo-trim.mjs"), str(overlay), str(optimized)],
-            cwd=HERE.parent.parent, check=True,
+            cwd=ROOT, check=True,
         )
         detail, extra = read_glb(optimized)
         for node in detail["nodes"]:

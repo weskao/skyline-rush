@@ -1,6 +1,6 @@
 """Rebuild the original GT shell into a separate, editable door review with keyframes.
 
-blender -b --factory-startup --python-exit-code 7 -P assets-src/crimson-gt/build-door-review.py
+blender -b --factory-startup --python-exit-code 7 -P assets-src/cars/crimson-gt/build-door-review.py
 This never overwrites the original baked master or the game's optimized GLBs.
 """
 from pathlib import Path

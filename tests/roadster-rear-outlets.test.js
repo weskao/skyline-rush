@@ -30,7 +30,7 @@ test('Roadster procedural lower diffuser shows four hollow recessed mouths in on
 });
 
 test('Blender Roadster rear trim does not still generate fan blades in the lower recesses', () => {
-  const source = readFileSync(new URL('../assets-src/roadster2/build/roadster_parts.py', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../assets-src/cars/roadster2/build/roadster_parts.py', import.meta.url), 'utf8');
   const rear = source.slice(source.indexOf('def rear_parts()'), source.indexOf('def build_car('));
   assert.match(rear, /lower_outlets/);
   assert.match(source, /lower-outlet-photo-profile\.json/, 'both model paths share the exact visible hardware profile');
@@ -40,7 +40,7 @@ test('Blender Roadster rear trim does not still generate fan blades in the lower
 
 test('both shipping GLBs publish the corrected lower trim and preserve both rear and lift controls', () => {
   for (const file of ['roadster2.glb', 'roadster2-low.glb']) {
-    const bytes = readFileSync(new URL('../public/models/roadster2/' + file, import.meta.url));
+    const bytes = readFileSync(new URL('../public/models/cars/roadster2/' + file, import.meta.url));
     const glb = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)));
     const node = name => glb.nodes.find(n => n.name === name);
     for (const name of ['diffuser', 'lamp_pockets']) {
@@ -77,7 +77,7 @@ test('the lower outlet has a low rounded shoulder and a darker, higher lip, not 
 
 test('the contoured rear family is baked into both optimized exports without growing High past its cap', () => {
   for (const file of ['roadster2.glb','roadster2-low.glb']) {
-    const bytes=readFileSync(new URL('../public/models/roadster2/'+file, import.meta.url));
+    const bytes=readFileSync(new URL('../public/models/cars/roadster2/'+file, import.meta.url));
     const model=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
     const diffuser=model.nodes.find(({name})=>name==='diffuser');
     assert.equal(diffuser?.extras?.photoContouredLowerOutlets,true,file);

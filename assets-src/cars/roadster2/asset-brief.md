@@ -139,13 +139,13 @@ Final band widths (render minus reference, top to bottom, percent of reference w
 From the repo root (`$BLENDER_BIN` = Blender 5.2.x):
 
 ```sh
-"$BLENDER_BIN" --background --factory-startup --python assets-src/roadster2/build.py   # geometry + UV atlas
-"$BLENDER_BIN" --background --factory-startup --python assets-src/roadster2/bake.py    # normal + AO, wires materials
+"$BLENDER_BIN" --background --factory-startup --python assets-src/cars/roadster2/build.py   # geometry + UV atlas
+"$BLENDER_BIN" --background --factory-startup --python assets-src/cars/roadster2/bake.py    # normal + AO, wires materials
 "$BLENDER_BIN" --background --python .claude/skills/blender-image-to-3d/scripts/validate.py -- \
-  --blend assets-src/roadster2/roadster2.blend --collections LOW --budget-tris 60000 --require-uv
-"$BLENDER_BIN" --background --python assets-src/roadster2/gate/gate_render.py -- \
-  --blend assets-src/roadster2/roadster2.blend --refs assets-src/roadster2/gate/refs.json --out <dir>
-python3 assets-src/roadster2/gate/gate_measure.py --refs assets-src/roadster2/gate/refs.json \
+  --blend assets-src/cars/roadster2/roadster2.blend --collections LOW --budget-tris 60000 --require-uv
+"$BLENDER_BIN" --background --python assets-src/cars/roadster2/gate/gate_render.py -- \
+  --blend assets-src/cars/roadster2/roadster2.blend --refs assets-src/cars/roadster2/gate/refs.json --out <dir>
+python3 assets-src/cars/roadster2/gate/gate_measure.py --refs assets-src/cars/roadster2/gate/refs.json \
   --renders <dir>/gate_render.json --out <dir>
 ```
 

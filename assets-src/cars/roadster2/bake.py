@@ -1,6 +1,6 @@
 """Bakes the Roadster 2 texture set into the shared UV atlas made by build.py and wires it into
 every material, then saves roadster2.blend again. Run after build.py, from the repo root:
-  "$BLENDER_BIN" --background --factory-startup --python assets-src/roadster2/bake.py
+  "$BLENDER_BIN" --background --factory-startup --python assets-src/cars/roadster2/bake.py
 
   textures/roadster2_normal.png  tangent-space normal (OpenGL +Y), Non-Color, from bevelled HIGH copies
   textures/roadster2_ao.png      ambient occlusion of the assembled car, Non-Color
@@ -26,7 +26,7 @@ GROOVES = [
 
 
 def bake(here, name, grooves, bevelled=None, ao_hidden=(), finish=None):
-    """Bake normal + AO for assets-src/<name>/<name>.blend (also used by assets-src/crimson-gt/bake.py).
+    """Bake normal + AO for assets-src/<name>/<name>.blend (also used by assets-src/cars/crimson-gt/bake.py).
 
     bevelled: object-name prefixes that get the bevelled-copy normal bake; the rest keep a flat normal (None = all).
     ao_hidden: object-name prefixes left out of the AO bake (see-through glass must not shade what is behind it).

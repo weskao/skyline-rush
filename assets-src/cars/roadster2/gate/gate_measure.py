@@ -2,7 +2,7 @@
 the contract anchors (similarity transform from two photo points onto the same two contract points
 projected by gate_render.py), then score IoU and per-band widths on the registered pair.
 
-  python3 assets-src/roadster2/gate/gate_measure.py --refs assets-src/roadster2/gate/refs.json \
+  python3 assets-src/cars/roadster2/gate/gate_measure.py --refs assets-src/cars/roadster2/gate/refs.json \
     --renders <dir>/gate_render.json --out <dir>
 
 Needs Pillow + numpy. Writes <out>/gate_results.json and one sheet per view (<view>_sheet.png).
