@@ -521,11 +521,13 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
     const due = drainSteps(accumulator, countingDown ? 0 : dt); accumulator = due.accumulator;
     // Count elapsed seconds after the track scene has attached and warmed on a rendered frame.
     if (countingDown && previousPhase === 'countdown' && !document.hidden && !world.raceFramePending(race)) advanceCountdown(race, Math.max(0, rawDelta));
-    const input = controls.read();
+    const input = controls.read(due.steps > 0 && race.phase === 'racing');
     prepareTutorialInput(input, autoAssist.isOn());
     if (!tutorial && traceRace !== race) { traceRace = race; trace = []; }
     for (let step = 0; step < due.steps; step++) {
-      captureRaceMotion(race, previousMotion); stepRace(race, input, SIM_STEP); if (!tutorial) captureWave3RaceTelemetry(race);
+      captureRaceMotion(race, previousMotion); stepRace(race, input, SIM_STEP);
+      if (input.nitroTap) input.nitroTap = false; // one physics step, even when the render frame catches up
+      if (!tutorial) captureWave3RaceTelemetry(race);
       if (tutorial) {
         // Completion keeps the race live as a free cruise: pausing it froze the world and read as a crash.
         const wasComplete = tutorial.complete; tutorial.update(input, SIM_STEP);

@@ -93,3 +93,11 @@ The granted Tilt mode falls back to Slide after 2.5 seconds without a reading. A
   arrive during release. Preserve a thumb that still owns the other action at the FLY/BOOST seam; do not
   cancel an independent throttle/brake thumb. Guard: repeated lost-release, slide, seam and toggle FLY
   tests in `tests/input.test.js`. No timeout-based release.
+
+## A short Nitro tap is a press, not a hold
+
+A valid touch can start and end before one physics step, particularly in WebKit.
+Keep its release for the next racing simulation step only. Rendering/HUD reads
+must not consume it. A sampled hold, cancelled touch, or cleared input must
+not replay it; continuous BOOST, steering and FLY stay live hold inputs.
+Guards: `tests/input.test.js` and `tests/nitro-touch-tap-browser.spec.js`.

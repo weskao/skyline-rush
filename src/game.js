@@ -285,7 +285,7 @@ export function stepRace(race, input, dt) {
   const boost = input.boost === true && car.fuel > 0 && !brake;
   car.boosting = boost;
   // NITRO is edge-triggered: one press spends one full charge; a press during NITRO extends it, never stacks speed.
-  if (input.nitro === true && !car.nitroHeld && car.nitro >= 1) {
+  if ((input.nitroTap === true || input.nitro === true && !car.nitroHeld) && car.nitro >= 1) {
     if (pressNitro(car)) car.nitroBurst = 0;
     car.nitroChain = Math.max(car.nitroChain, ++car.nitroBurst); // charges spent in this one burst
   }
