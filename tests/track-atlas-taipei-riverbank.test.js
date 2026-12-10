@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Group,Scene,ShaderLib,Vector3} from 'three';
-import {createWorldTourScene} from '../src/world-tour-scene.js';
+import {Box3,Group,Scene,ShaderLib,Vector3} from 'three';
+import {createWorldTourScene,detailPlan} from '../src/world-tour-scene.js';
+import {createSceneryKit,sceneryPlan,terrainHeight} from '../src/world-tour-scenery.js';
 import {createTaipeiRiverbank,createTaipeiRiverGeometry,TAIPEI_RIVER_NAME,TAIPEI_RIVER_WATER_Y} from '../src/taipei-riverbank.ts';
 import {trackFrame} from '../src/track-paths.ts';
 import {RACE_TRACKS} from '../src/game.js';
@@ -18,7 +19,7 @@ test('Taipei river, quay and recessed amber fittings use one opaque mesh with a 
       const s=code.getX(i),kind=code.getZ(i),p=new Vector3().fromBufferAttribute(xyz,i);
       const f=trackFrame('taipei',s,true);
       const dx=p.x-f.point.x,dz=p.z-f.point.z;
-      assert.ok(dx*f.right[0]+dz*f.right[2]>18.2);
+      assert.ok(dx*f.right[0]+dz*f.right[2]>(kind===5||kind===-2?12.65:18.2));
       if(kind===1){river++;assert.ok(Math.abs(p.y-TAIPEI_RIVER_WATER_Y)<1e-4);}
       if(kind===-1)lights++;
     }
@@ -60,7 +61,7 @@ test('Taipei warms only the quay shader before start, then reuses its material o
     assert.equal(warm.visible,false);
     assert.ok(warm.geometry.attributes.position.count<=4);
     assert.ok(warm.geometry.hasAttribute('riverCode'));
-    assert.equal(warm.material.customProgramCacheKey(),'taipei-quay-ripple-v2');
+    assert.equal(warm.material.customProgramCacheKey(),'taipei-quay-ripple-v3');
     let disposed=0;
     warm.geometry.addEventListener('dispose',()=>disposed++);
     river.update('taipei',9400,'low',1,false,false);
@@ -97,7 +98,7 @@ test('Taipei opposite-bank embankment meets the water and sits behind an opaque 
    if(kind===1&&code.getY(i)>=114&&Math.abs(xyz.getY(i)-TAIPEI_RIVER_WATER_Y)<.0001)water.add(key(i));
    if(kind===2){bank++;if(Math.abs(xyz.getY(i)-TAIPEI_RIVER_WATER_Y)<.0001)shore.add(key(i));}
    if(kind===3){sky++;assert.ok(code.getY(i)>=150);assert.ok(xyz.getY(i)>-2);}
-   if(kind>=2){
+   if(kind>=2&&kind<=4){
     const x=xyz.getX(i),z=xyz.getZ(i);
     for(const [px,pz] of race)assert.ok((x-px)**2+(z-pz)**2>100**2);
    }
@@ -106,7 +107,9 @@ test('Taipei opposite-bank embankment meets the water and sits behind an opaque 
   assert.ok(shore.size>100);
   for(const coordinate of shore)assert.ok(water.has(coordinate),'bank contact does not leave a water-edge gap');
   assert.equal(geometry.index.count,ranges.at(-1));
-  assert.ok(geometry.index.count<12000);
+  const legacyIndices=Array.from(geometry.index.array).filter(i=>![-2,5].includes(code.getZ(i)));
+  assert.ok(legacyIndices.length<12000);
+  assert.ok(geometry.index.count<17000);
  }finally{geometry.dispose();}
 });
 
@@ -131,4 +134,57 @@ test('Taipei releases river geometry and material on map exit but reuses them wh
   assert.notEqual(parent.getObjectByName(TAIPEI_RIVER_NAME),first);
   assert.equal(shaderParent.children.length,0);
  } finally{river.dispose();}
+});
+
+test('riverside approach gets a low amber parapet behind the right curb, with access breaks after the tunnel',()=>{
+ const {geometry,ranges}=createTaipeiRiverGeometry();
+ try{
+  const code=geometry.attributes.riverCode, positions=geometry.attributes.position;
+  const tunnel=RACE_TRACKS.taipei.sections.find(s=>s.type==='tunnel'&&s.from>6000);
+  const types=new Map(), lampStations=[];
+  let first=Infinity,last=0;
+  for(let i=0;i<code.count;i++){
+    const kind=code.getZ(i);
+    if(kind!==5&&kind!==-2)continue;
+    const s=code.getX(i),x=code.getY(i), frame=trackFrame('taipei',s,true);
+    const y=positions.getY(i)-frame.point.y-frame.right[1]*x;
+    assert.ok(x>=12.5&&x<14&&y>=-.18&&y<=1.3,'stays behind the curb and below the chase-camera sightline');
+    assert.ok(s>=tunnel.to+50&&s<=9560,'keeps the tunnel and runout free');
+    if(kind===-2)lampStations.push(s);
+    first=Math.min(first,s);last=Math.max(last,s);
+    types.set(kind,(types.get(kind)??0)+1);
+  }
+  assert.ok(types.get(5)>1000&&types.get(-2)>600,'near stonework and amber inlays share the indexed river geometry');
+  const gaps=lampStations.slice(1).map((s,i)=>s-lampStations[i]).filter(d=>d>12.8);
+  assert.ok(first<7390&&last>9470&&gaps.length>=10,'cover the riverside with regular access breaks');
+  assert.equal(ranges.at(-1),geometry.index.count,'no new batch');
+ }finally{geometry.dispose();}
+});
+
+test('Taipei riverside parapet stops at real bus shelters and opposite-facing shop entries',()=>{
+ const {geometry}=createTaipeiRiverGeometry(), kit=createSceneryKit();
+ try{
+  const pos=geometry.attributes.position,code=geometry.attributes.riverCode;
+  const parts=new Map(), p=new Vector3();
+  for(let i=0;i<code.count;i++){
+   if(code.getZ(i)!==5&&code.getZ(i)!==-2)continue;
+   const station=7040+Math.floor((code.getX(i)-7040)/12)*12;
+   if(!parts.has(station))parts.set(station,new Box3());
+   parts.get(station).expandByPoint(p.fromBufferAttribute(pos,i));
+  }
+  for(let chunk=60;chunk<=79;chunk++)for(const item of [...sceneryPlan('taipei',chunk),...detailPlan('taipei',chunk,'high')]){
+   if(item.side<0||item.distance<7310||item.distance>9580)continue;
+   const group=kit.build('taipei',item.kind,item.size);
+   kit.place(group,'taipei',item.distance,item.offset,terrainHeight('taipei',item.distance,item.side,item.offset));
+   group.updateMatrixWorld(true);
+   for(const prop of group.children){
+    const box=new Box3().setFromObject(prop);
+    for(const [station,part] of parts){
+     if(!box.intersectsBox(part))continue;
+     const w=box.clone().intersect(part).getSize(p);
+     assert.ok(Math.min(w.x,w.y,w.z)<=.055,`${item.kind} intrudes into the parapet at ${station} m`);
+    }
+   }
+  }
+ }finally{geometry.dispose();kit.dispose();}
 });

@@ -11,3 +11,10 @@ from this directory.
 ```sh
 blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-riverbank.py
 ```
+
+
+A second, low parapet follows the right curb after the tunnel. It keeps the
+original water-edge wall and level river intact. Road-facing amber inserts
+share the same material and streamed index range; bus shelters, shop entries
+and periodic access points remain open. In the mesh attribute `RiverCode`,
+`5` identifies nearby stonework and `-2` identifies the amber faces.

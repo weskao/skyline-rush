@@ -8,6 +8,10 @@ const STONE=new THREE.Color('#6d7277'), WALL=new THREE.Color('#777b78'), CAP=new
 const WALK=new THREE.Color('#7a827d'), FOOT=new THREE.Color('#4f6060');
 const SHALLOW=new THREE.Color('#3c6370'), DEEP=new THREE.Color('#244151');
 const BRASS=new THREE.Color('#e3a34e'), CASING=new THREE.Color('#414643');
+const ROAD_FOOT=new THREE.Color('#53575d'), ROAD_PIERS=new THREE.Color('#77736b');
+const ROAD_CAP=new THREE.Color('#968c7d'), ROAD_STONE=new THREE.Color('#696761');
+// Guaranteed pedestrian openings through existing stops and shopfronts.
+const ROAD_FRONTAGE_GAPS=new Set([8948,9308,9380,9500,9524]);
 const FAR_FOOT=new THREE.Color('#34474c'), FAR_CAP=new THREE.Color('#657271');
 const FAR_FRONT=new THREE.Color('#414954'), FAR_SIDE=new THREE.Color('#343e4b'), FAR_ROOF=new THREE.Color('#58616a');
 type Color = THREE.Color;
@@ -60,6 +64,30 @@ export function createTaipeiRiverGeometry() {
     quad(remote(from,4,1.15,FAR_CAP,2),remote(to,4,1.15,FAR_CAP,2),
       remote(to,43,1.15,FAR_FOOT,2),remote(from,43,1.15,FAR_FOOT,2));
     const cell=Math.round((from-FROM)/SPAN);
+    // Jersey-low, lights inset toward the road, well behind the curb. The
+    // deeper promenade and water edge are unchanged. Leave periodic foot gaps.
+    if(from>=7330)for(let panel=0;panel<2;panel++){
+      const start=from+panel*12, p=start+.23;
+      if(ROAD_FRONTAGE_GAPS.has(start))continue;
+      const access=cell%7===6&&panel===1;
+      const q=Math.min(to,start+12)-.23-(access?6.2:0);
+      if(q-p<4)continue;
+      const mid=(p+q)*.5, kind=5;
+      quad([p,12.84,-.10,ROAD_FOOT,kind],[q,12.84,-.10,ROAD_FOOT,kind],
+        [q,12.84,.82,ROAD_STONE,kind],[p,12.84,.82,ROAD_STONE,kind]);
+      quad([p,12.84,.82,ROAD_PIERS,kind],[q,12.84,.82,ROAD_PIERS,kind],
+        [q,12.99,1.03,ROAD_CAP,kind],[p,12.99,1.03,ROAD_CAP,kind]);
+      quad([p,12.99,1.03,ROAD_CAP,kind],[q,12.99,1.03,ROAD_CAP,kind],
+        [q,13.76,1.03,ROAD_CAP,kind],[p,13.76,1.03,ROAD_CAP,kind]);
+      quad([p,13.76,1.03,ROAD_STONE,kind],[q,13.76,1.03,ROAD_STONE,kind],
+        [q,13.76,-.09,ROAD_FOOT,kind],[p,13.76,-.09,ROAD_FOOT,kind]);
+      for(const end of [p,q])
+        quad([end,12.84,-.10,ROAD_PIERS,kind],[end,12.84,.82,ROAD_PIERS,kind],
+          [end,13.76,1.03,ROAD_PIERS,kind],[end,13.76,-.09,ROAD_FOOT,kind]);
+      for(const [x,w,lo,hi,c,k] of [[12.824,.49,.29,.69,CASING,kind],
+        [12.813,.35,.36,.60,BRASS,-2]] as const)
+        quad([mid-w,x,lo,c,k],[mid+w,x,lo,c,k],[mid+w,x,hi,c,k],[mid-w,x,hi,c,k]);
+    }
     if((cell%5===1||cell%5===2)&&from>FROM+270&&to<TO-270) {
       const scale=Math.sin(cell*1.92)*.5+.5;
       const begin=from+1+(cell%4),end=begin+14+scale*5;
@@ -94,7 +122,7 @@ export function createTaipeiRiverbank(parent:THREE.Group,shaderParent:THREE.Grou
   let warmup:THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>|undefined;
   function makeMaterial() {
     const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.84,metalness:.06,side:THREE.DoubleSide});
-    material.customProgramCacheKey=()=> 'taipei-quay-ripple-v2';
+    material.customProgramCacheKey=()=> 'taipei-quay-ripple-v3';
     material.onBeforeCompile=shader=>{
       shader.uniforms.taipeiRiverTime=clock;
       shader.uniforms.taipeiRiverShimmer=shimmer;

@@ -43,6 +43,8 @@ quay = sorted(obj.name for obj in parts if obj.get("source_file") == "taipei-run
 assert len(quay) == 105 and quay[0].endswith("7040 m") and quay[-1].endswith("9536 m")
 far_bank = 0
 skyline = 0
+parapet = 0
+amber = 0
 for obj in parts:
     if obj.get("source_file") != "taipei-runtime-riverbank.blend":
         continue
@@ -64,8 +66,13 @@ for obj in parts:
         if kind == 3:
             skyline += 1
             assert offset > 150 and point.z > -2
+        if kind in (-2, 5):
+            assert 12.5 < offset < 14 and 7330 <= station <= 9560
+            assert int((station - 7040) // 12) * 12 + 7040 not in (8948, 9308, 9380, 9500, 9524)
+            parapet += kind == 5
+            amber += kind == -2
     assert shore and shore <= water
-assert far_bank > 400 and skyline > 200
+assert far_bank > 400 and skyline > 200 and parapet > 1000 and amber > 600
 stalls = [obj for obj in parts if obj.get("source_file") == "taipei-runtime-market-stalls.blend"]
 assert len(stalls) == 21 and len({obj.data for obj in stalls}) == 1
 studs = [obj for obj in parts if obj.get("source_file") == "taipei-runtime-approach-studs.blend"]
