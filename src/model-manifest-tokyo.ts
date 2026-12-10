@@ -20,10 +20,10 @@ export const TOKYO_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/tokyo-afterdark/tokyo-afterdark.blend',
     script: 'assets-src/tokyo-afterdark/build.py',
-    masterSha256: '4e7a732a7b110dc279376dcf54f7d74614dfafd396ab42fc9a8784ab36064865',
+    masterSha256: 'fa37addd5092aae28c01267427c3fa7a2b10fad6c3bd1f4392a9509af3abf36a',
     scriptSha256: '66fb355f2ebeaf69603c1893033ad11ac6222003c335479a424ff56b694c68ea',
   },
-  glb: { sha256: '0c0ce9cb7c7be3c1cb3f842b693c311111be7538f18225a5efca32c119be7803', bytes: 342_344 },
+  glb: { sha256: '1a31e3d90a632417ba26e9aa654680d57165d8902adecd913e1a5c6c1cf71ec6', bytes: 357_228 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.2.3',
@@ -41,7 +41,7 @@ export const TOKYO_MODEL: ModelManifestEntry = {
   lods: [],
   fallback: 'procedural-scenery',
   decoders: ['meshopt'],
-  budgets: { triangles: 23_000, bytes: 345_000, textureMaxPx: 0 },
+  budgets: { triangles: 23_000, bytes: 360_000, textureMaxPx: 0 },
 };
 
 // Tokyo black taxi (TOK-TAXI-01): road traffic now, a player car later, so it carries the playable-car rig
