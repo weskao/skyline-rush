@@ -53,6 +53,21 @@ test('explicit Drive, non-Coast, foldables, Garage and snapshots keep their scop
   assert.equal(legacy.queries.length, 0);
 });
 
+// Curated landmark tracks (2026-12-05) and Coming Soon stages skipped the fit, so the car sat behind the Start deck.
+test('every Home stage in Drive fits the player clear of the panels; the Garage and other views do not', () => {
+  const { update } = rig(true, () => false);
+  const drive = { enabled: true, airflow: false, view: 'drive', homeHero: true };
+  for (const id of ['coast', 'tokyo', 'alpine', 'spiral', 'canyon', 'future-track'])
+    assert.equal(update(id, drive, true, false, false, false).homeFit, true, id);
+  const comingSoon = update('coast', drive, true, false, false, false, true);
+  assert.equal(comingSoon.homeStage, false, 'a Coming Soon stage keeps its own camera');
+  assert.equal(comingSoon.homeFit, true, 'and is fitted like every other Home stage');
+  assert.equal(update('coast', drive, true, true, false, false, true).homeFit, false, 'the Garage centres its car instead');
+  assert.equal(update('coast', drive, false, false, false, false).homeFit, false);
+  assert.equal(update('coast', { ...drive, view: 'orbit' }, true, false, false, false).homeFit, false);
+  assert.equal(update('coast', { ...drive, homeHero: false }, true, false, false, false).homeFit, false);
+  assert.equal(rig(false, () => true).update('coast', drive, true, false, false, false).homeFit, false);
+});
 
 test('shorter desktop Home keeps the roomier fallback when the close query is unavailable', () => {
   const { update } = rig(true, query => query.includes('pointer: fine') && query !== COAST_HERO_CLOSE_QUERY);

@@ -22,13 +22,16 @@ export function createHomeShowcaseCamera(
   const desktop = enableCoastCamera ? query(COAST_HERO_DESKTOP_QUERY) : null;
   const close = enableCoastCamera ? query(COAST_HERO_CLOSE_QUERY) : null;
   const portrait = enableCoastCamera ? query(COAST_HERO_PORTRAIT_QUERY) : null;
-  const frame = { homeStage: false, heroPose: null as CameraPose | null, homeFov: 50, portraitShift: undefined as number | undefined };
+  const frame = { homeStage: false, homeFit: false, heroPose: null as CameraPose | null, homeFov: 50, portraitShift: undefined as number | undefined };
 
   return function update(
     trackId: string, visual: HomeVisual, preview: boolean,
-    alternateStage: boolean, foldable: boolean, snapshot: boolean,
+    alternateStage: boolean, foldable: boolean, snapshot: boolean, comingSoon = false,
   ) {
-    frame.homeStage = preview && !alternateStage && !(visual.enabled && visual.airflow);
+    const home = preview && !alternateStage && !(visual.enabled && visual.airflow);
+    frame.homeStage = home && !comingSoon;
+    // Every Home stage, Coming Soon included, fits the player clear of the panels (track-showcase.md).
+    frame.homeFit = home && enableCoastCamera && visual.homeHero && visual.view === 'drive';
     const coastDrive = frame.homeStage && trackId === 'coast' && visual.view === 'drive' && !foldable;
     frame.heroPose = coastDrive && visual.homeHero
       ? close?.matches ? COAST_HERO_POSES.close : desktop?.matches ? COAST_HERO_POSES.desktop : portrait?.matches ? COAST_HERO_POSES.portrait : null

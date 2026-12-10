@@ -466,7 +466,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
     render(race, dt, idleTime, input = {}, presentation = {}, ghost = null, motion = null, snapshot = false) {
       const modelPending = garageModel.frame(visual.quality === 'low' ? 'low' : 'high', race.phase, garageHomePreview || !!garageCamera, garageCamera ? garageStage?.modelHost ?? null : null, race.phase === 'ready' ? upcomingStage.modelHost : null, homeModelHost, race.mode === 'free' && (!initialized || lastRace !== race));
       const preview = race.phase === 'ready', foldable = currentFoldableLayout(), recovery = recoveryView.update(race.phase, race.player.recovery);
-      const { homeStage, heroPose, homeFov, portraitShift } = updateHomeCamera(race.trackId, visual, preview, !!(garageCamera || garageHomePreview || upcomingStage.scene), !!foldable, snapshot);
+      const { homeStage, homeFit, heroPose, homeFov, portraitShift } = updateHomeCamera(race.trackId, visual, preview, !!(garageCamera || garageHomePreview), !!foldable, snapshot, !!upcomingStage.scene);
       updateFoldableProjection(camera, garageCamera || photoView ? null : foldable, preview, homeStage && !framedRoad(race.trackId), portraitShift);
       if (!heroPose && !snapshot) homeShowroom.clear();
       if (garageCamera && garageStage && preview) { renderPass.scene = garageStage.scene; garageStage.update(camera, garageCamera, idleTime, motionPreference.matches || visual.comfortable); lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0; configureBloom(bloom, visual.quality, .01, 1.1); if (garageWarmupPending) { garageWarmupPending = false; warmupShaders(renderer, garageStage.scene, camera, composer.readBuffer); } return drawFrame(race, dt, snapshot, null); } // r186 bloom is stronger in the Studio's bright environment.
@@ -474,6 +474,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         if (modelPending && !garageHomePreview) return frames.wait(snapshot);
         renderPass.scene = upcomingStage.scene;
         upcomingStage.update(camera, idleTime, visual, motionPreference.matches || visual.comfortable);
+        homeFraming.fitStage(homeFit, snapshot, upcomingStage.activeTrack ?? '', foldable && foldScenePane(foldable) || undefined, projectedCarBounds, upcomingStage.modelHost);
         lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0;
         configureBloom(bloom, visual.quality, UPCOMING_HOME_BLOOM, UPCOMING_BLOOM_THRESHOLD);
         return drawFrame(race, dt, snapshot, upcomingStage.activeTrack ?? race.trackId);
@@ -781,8 +782,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         frameShowcaseCar(distance, homeFov, heroPose ? 'hero' : visual.view); // Fit the silhouette in the same lens that renders it.
       }
       const smoothing = !initialized && !preview ? 1 : 1 - Math.exp(-dt * 7); camera.position.sub(rumble); nextLift.fromArray(roadLift(trackId, distance, endlessActive, !!car.span, car.tokyoShortcut)); camera.position.add(nextLift).sub(spanLift); smoothLook.add(nextLift).sub(spanLift); spanLift.copy(nextLift); // a span or branch car moves fast in road-local space: no lerp lag
-      const automaticHomeFit = homeStage && useDesktopHomeCamera && !HERO_PREVIEWS[trackId] && visual.homeHero && visual.view === 'drive';
-      const resizeCut = homeFraming.prepare(automaticHomeFit, snapshot);
+      const resizeCut = homeFraming.prepare(homeFit, snapshot);
       const snap = !initialized || resizeCut || recoveryView.cut || (photoView && race.phase === 'paused');
       camera.position.lerp(desiredCamera, snap ? 1 : smoothing); smoothLook.lerp(lookTarget, snap ? 1 : smoothing);
       initialized = true;
@@ -796,7 +796,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const floor = rumbleFloor(camera.position.distanceTo(player.position), camera.fov, canvas.height); // one rendered row at the car
       camera.position.add(rigRumble(view, visualCar.speed, sprintFrame.fov, shakeSetting, time, rumble, floor, dt).add(rigJolt(view, impact, landing, shakeSetting, time, jolt)).applyQuaternion(camera.quaternion)); // translations: the view never turns
       const targetFov = preview ? homeFov : chaseFov - (reducedMotion ? 0 : impact * 4);
-      homeFraming.project(targetFov, smoothing, race.phase === 'paused' ? photoView?.fov : undefined, desiredCamera, lookTarget, trackId, canvas.dataset.garageModelInstances, foldable && foldScenePane(foldable) || undefined, projectedCarBounds, snapshot ? automaticHomeFit : undefined);
+      homeFraming.project(targetFov, smoothing, race.phase === 'paused' ? photoView?.fov : undefined, desiredCamera, lookTarget, trackId, canvas.dataset.garageModelInstances, Math.round(player.userData.wheels[0].rotation.z*4), foldable && foldScenePane(foldable) || undefined, projectedCarBounds, snapshot ? homeFit : undefined);
       lens.uniforms.boost.value = reducedMotion || !visual.enabled ? 0 : sprintFrame.blur * visual.motionBlur;
       lens.uniforms.impact.value = reducedMotion ? 0 : impact;
       projectedNozzle.copy(feedback.nozzle).project(camera);

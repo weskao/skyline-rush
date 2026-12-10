@@ -1,4 +1,4 @@
-import type { PerspectiveCamera, Vector3 } from 'three';
+import type { Object3D, PerspectiveCamera, Vector3 } from 'three';
 import type { ScreenBounds } from './car-bounds.ts';
 import type { FoldableRect } from './foldable-layout.ts';
 
@@ -67,7 +67,8 @@ const PANELS = [
   '.topbar', '.home-intro-topbar', '.lobby-setup', '.lobby-race-heading', '#race-mode-picker',
   '#home-mode-preview', '#daily-card', '#showcase-camera-dock', '.intro-actions', '#start-button', '.intro-wordmark',
 ];
-type Measure = (eye: Vector3, look: Vector3, measure: boolean, host: undefined, fov: number, visibleOnly: boolean) => ScreenBounds;
+type Host = { car: Object3D; keep: Object3D };
+type Measure = (eye: Vector3, look: Vector3, measure: boolean, host: Host | undefined, fov: number, visibleOnly: boolean) => ScreenBounds;
 
 /** Layout and mesh projection are sampled only on a real viewport, UI, or model change, never each animation frame. */
 export function createHomeFraming(canvas: HTMLCanvasElement, camera: PerspectiveCamera) {
@@ -76,8 +77,9 @@ export function createHomeFraming(canvas: HTMLCanvasElement, camera: Perspective
   let active = false, resizeCut = false;
   let fittedWidth = 0, fittedHeight = 0;
   let lastWidth = 0, lastHeight = 0, lastFov = 0;
-  let lastStage = '', lastModel: string | undefined, lastFold: FoldableRect | undefined;
+  let lastStage = '', lastModel: string | undefined, lastSilhouette = 0, lastFold: FoldableRect | undefined;
   let crop: Crop = identity;
+  const stageLook = camera.position.clone();
   const observer = new ResizeObserver(() => { dirty = true; });
   observer.observe(canvas);
   for (const panel of panels) observer.observe(panel);
@@ -94,9 +96,9 @@ export function createHomeFraming(canvas: HTMLCanvasElement, camera: Perspective
   }
   function measureCrop(
     fov: number, eye: Vector3, look: Vector3, fold: FoldableRect | undefined,
-    measure: Measure, width: number, height: number,
+    measure: Measure, width: number, height: number, host?: Host,
   ): Crop {
-    const b = measure(eye, look, true, undefined, fov, true);
+    const b = measure(eye, look, true, host, fov, true);
     const car = { left: (1 + b.minX) * width / 2, right: (1 + b.maxX) * width / 2,
       top: (1 - b.maxY) * height / 2, bottom: (1 - b.minY) * height / 2 };
     const body = getComputedStyle(document.body);
@@ -125,7 +127,8 @@ export function createHomeFraming(canvas: HTMLCanvasElement, camera: Perspective
   }
   function project(
     fov: number, smoothing: number, photoFov: number | undefined, eye: Vector3, look: Vector3, stage: string,
-    model: string | undefined, fold: FoldableRect | undefined, measure: Measure, snapshotFit?: boolean,
+    model: string | undefined, silhouette: number, fold: FoldableRect | undefined, measure: Measure, snapshotFit?: boolean,
+    host?: Host,
   ): void {
     // A zero-dt swipe preview still needs the target lens, not the departing track's FOV.
     // Fit that frame against the current controls without consuming the live crop history.
@@ -133,7 +136,7 @@ export function createHomeFraming(canvas: HTMLCanvasElement, camera: Perspective
       camera.fov = fov;
       camera.updateProjectionMatrix();
       if (snapshotFit) {
-        const fitted = measureCrop(fov, eye, look, fold, measure, innerWidth, innerHeight);
+        const fitted = measureCrop(fov, eye, look, fold, measure, innerWidth, innerHeight, host);
         if (fitted !== identity) applyHomeCarCrop(camera, fitted);
       }
       return;
@@ -143,14 +146,22 @@ export function createHomeFraming(canvas: HTMLCanvasElement, camera: Perspective
     if (!active) { lastFrame = false; return; }
     const width = innerWidth, height = innerHeight;
     if (!lastFrame || dirty || width !== lastWidth || height !== lastHeight || fov !== lastFov
-        || stage !== lastStage || model !== lastModel || fold !== lastFold) {
+        || stage !== lastStage || model !== lastModel || silhouette !== lastSilhouette || fold !== lastFold) {
       lastFrame = true;
       dirty = false;
       lastWidth = width; lastHeight = height; lastFov = fov;
-      lastStage = stage; lastModel = model; lastFold = fold;
-      crop = measureCrop(fov, eye, look, fold, measure, width, height);
+      lastStage = stage; lastModel = model; lastSilhouette = silhouette; lastFold = fold;
+      crop = measureCrop(fov, eye, look, fold, measure, width, height, host);
     }
     if (crop !== identity) applyHomeCarCrop(camera, crop);
   }
-  return { prepare, project, dispose: () => observer.disconnect() };
+  /** A Coming Soon stage poses the camera itself (upcoming-showcase.ts): fit the car it draws with the same crop. */
+  function fitStage(automatic: boolean, snapshot: boolean, stage: string, fold: FoldableRect | undefined, measure: Measure, host: Host): void {
+    prepare(automatic, snapshot);
+    camera.getWorldDirection(stageLook).add(camera.position);
+    const silhouette = Math.round((host.car.userData.wheels?.[0]?.rotation.z ?? 0) * 4);
+    project(camera.fov, 1, undefined, camera.position, stageLook, stage, canvas.dataset.garageModelInstances, silhouette, fold, measure,
+      snapshot ? automatic : undefined, host);
+  }
+  return { prepare, project, fitStage, dispose: () => observer.disconnect() };
 }

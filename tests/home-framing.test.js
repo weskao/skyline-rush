@@ -68,7 +68,7 @@ test('an optical crop never carries forward into the next canonical race or fold
   assert.equal(camera.view.enabled, false);
 });
 
-test('automatic Home takes one viewport cut, snapshots preserve it, and other cameras still ease', t => {
+function stubBrowser(t) {
   const browser = {
     document: { querySelector: () => null, body: {} },
     ResizeObserver: class {
@@ -87,10 +87,31 @@ test('automatic Home takes one viewport cut, snapshots preserve it, and other ca
       else delete globalThis[name];
     });
   }
+}
+
+// Spiral portrait (2026-12-10): the crop was measured with the wheels down; folded for the hover,
+// the wider silhouette grazed the mode preview until something else resized the page.
+test('the Home crop is measured again when the hovering wheels change the car silhouette', t => {
+  stubBrowser(t);
+  const camera = new PerspectiveCamera(50, 1.6, .1, 100);
+  const framing = createHomeFraming({}, camera);
+  let measured = 0;
+  const paint = silhouette => framing.project(50, 1, undefined, new Vector3(), new Vector3(), 'spiral', undefined, silhouette,
+    undefined, () => { measured++; return { minX: -.5, maxX: .5, minY: -.4, maxY: .4 }; });
+  framing.prepare(true, false);
+  paint(0);
+  paint(0);
+  assert.equal(measured, 1, 'an unchanged pose reuses the fitted crop');
+  paint(-5);
+  assert.equal(measured, 2, 'folded wheels refit the crop');
+});
+
+test('automatic Home takes one viewport cut, snapshots preserve it, and other cameras still ease', t => {
+  stubBrowser(t);
   const camera = new PerspectiveCamera(58, 1.6, .1, 100);
   const framing = createHomeFraming({}, camera);
   const paint = (target, photoFov, snapshotFit) => framing.project(target, .25, photoFov, new Vector3(), new Vector3(),
-    'coast', undefined, undefined, () => ({ minX: -.5, maxX: .5, minY: -.4, maxY: .4 }), snapshotFit);
+    'coast', undefined, 0, undefined, () => ({ minX: -.5, maxX: .5, minY: -.4, maxY: .4 }), snapshotFit);
 
   assert.equal(framing.prepare(true, false), false);
   paint(50);
