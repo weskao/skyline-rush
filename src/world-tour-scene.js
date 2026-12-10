@@ -1,4 +1,4 @@
-import { placeWorldTourLandmarks } from './world-tour-landmark-placement.js';
+import { placeWorldTourLandmarks, syncCoastalSeaArch } from './world-tour-landmark-placement.js';
 import { useTaipeiTempleLowFrontages } from './taipei-market-stall.ts';
 import { alpineSupersededBankProp } from './alpine-granite-terrain.ts';
 import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRaceRoadside } from './taipei-race-roadside.ts';
@@ -255,7 +255,7 @@ export function createWorldTourScene(scene,vehicles){
     for(const hero of heroGroup.children)hero.traverse(o=>{if(o.userData.ownGeometry)o.geometry.dispose();}); // merged landmark buffers
     while(heroGroup.children.length)heroGroup.remove(heroGroup.children[0]);
   };
-  function configure(id){
+  function configure(id, natural=false){
     if(id===active)return;
     clearHeroes();clearChunks();sceneryTrack=null;active=id;
     if (id === 'tokyo') paintAtlas ??= createTokyoRoadMarkingMaterial();
@@ -287,7 +287,7 @@ export function createWorldTourScene(scene,vehicles){
     crosswalk.visible=tokyoPaint.mesh.visible=id==='tokyo';
     roadEdges.visible=laneMarks.visible=!crosswalk.visible;
     for(const item of theme.landmarks){
-      const hero=makeLandmark(item.kind,theme);mergeStaticMeshes(hero); // one draw per landmark material
+      const hero=makeLandmark(natural&&item.kind==='arch'?'coastal-sea-arch':item.kind,theme);mergeStaticMeshes(hero); // one draw per landmark material
       hero.userData.entry=item;
       heroGroup.add(hero);
       hero.traverse(object=>{if(object.isMesh)heroMaterials.push(object.material);});
@@ -318,7 +318,10 @@ export function createWorldTourScene(scene,vehicles){
     update(id,distance,quality='high',sections=[],time=0,reducedMotion=false,endless=false,seed=0,liveRace=false,hasReferencePlanet=false){
       if (!Object.hasOwn(WORLD_THEMES, id)) { group.visible = false; return; }
       if(endlessActive!==endless){cachedOrigin=null;homeOrigin=null;clearChunks();}
-      endlessActive=endless; configure(id); setAtlasRoadSurface(roadMat,endless?'':id,quality);group.visible=true;
+      const natural=id==='coastal'&&quality!=='low'&&!endless;
+      endlessActive=endless; configure(id,natural);
+      if(id==='coastal'&&syncCoastalSeaArch(heroGroup,natural,heroMaterials,WORLD_THEMES.coastal))cachedOrigin=null;
+      setAtlasRoadSurface(roadMat,endless?'':id,quality);group.visible=true;
       const theme=WORLD_THEMES[id],low=quality==='low',landscape=theme.prop;
       // The world is authored in camera-relative coordinates. Moving the
       // *entire group* by the centreline delta is exact; regenerating every

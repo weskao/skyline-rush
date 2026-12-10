@@ -43,7 +43,8 @@ test('World Tour landmarks draw one static mesh per material with identical worl
         const meshes = [];
         hero.traverse(o => { if (o.isMesh) meshes.push(o); });
         assert.equal(new Set(meshes.map(key)).size, meshes.length, `${id} ${item.kind}: repeated material draws`);
-        const source = makeLandmark(item.kind, WORLD_THEMES[id]);
+        const expectedKind=id==='coastal'&&item.kind==='arch'?'coastal-sea-arch':item.kind;
+        const source = makeLandmark(expectedKind, WORLD_THEMES[id]);
         hero.updateMatrixWorld(true);
         source.matrix.copy(hero.matrixWorld); source.matrixAutoUpdate = false;
         assertSameSoup(soup(hero), soup(source), `${id} ${item.kind}: geometry or material changed`);

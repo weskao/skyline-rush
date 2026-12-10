@@ -65,6 +65,13 @@ sections share the runtime geometry and colors, preserve the existing
 inland bank beneath, and do not change the offshore seawall or crest
 animation. The race uses only the existing finite Medium/High terrain draw.
 
+### Offshore natural rock arch
+
+The portable route layout includes the 5.060 km finite-race arch as one
+editable mesh with the original anchoring distance, runtime vertex colors
+and both feet below the fixed sea level. Low quality and Endless retain
+the legacy landmark. The terrain-only archive is unchanged.
+
 ### Sheltered bay verge markers
 
 `coastal-runtime-bay-posts.blend` holds 29 short painted waymarkers in

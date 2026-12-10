@@ -1,3 +1,4 @@
+import { coastalNaturalSeaArch } from './coastal-sea-arch.ts';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { taipeiGateMortar } from './taipei-gate-mortar.ts';
@@ -331,6 +332,12 @@ export function makeLandmark(kind, palette = {}) {
       beam([x,y,0],[x+5,60+0.026*(x+5)**2,0],1.1,'red');
     }
     block(0,5,0,130,3,14,'dark');
+  }else if(kind==='coastal-sea-arch'){
+    mats.stone.vertexColors=true;
+    mats.stone.color.set('#ffffff');
+    const arch=add(coastalNaturalSeaArch(),'stone',0,0,0);
+    arch.name='Coastal natural sea arch';
+    arch.userData.ownGeometry=true;
   }else if(kind==='arch'){
     for(const x of [-28,28])spire(x,28,0,26,56,'stone');
     for(let i=0;i<13;i++){

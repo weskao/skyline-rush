@@ -15,7 +15,11 @@ branch, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_corrido
 assert (branch["from_m"], branch["to_m"]) == (4250, 4750)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
 lighthouse=[obj for obj in parts if obj.get("kind")=="coastal_keeper"]
-landscape=[obj for obj in parts if obj not in lighthouse]
+sea_arch, = (obj for obj in parts if obj.get("kind")=="coastal_natural_arch")
+landscape=[obj for obj in parts if obj not in lighthouse and obj is not sea_arch]
+assert sea_arch["race_station_m"]==5060 and len(sea_arch.data.polygons)==164
+arch_heights=[(sea_arch.matrix_world @ vertex.co).z for vertex in sea_arch.data.vertices]
+assert min(arch_heights)<-33 and 9<max(arch_heights)<45
 assert len(landscape) == 766 and len({obj.data for obj in landscape}) == 239
 assert len(lighthouse)==66 and {obj["race_station_m"] for obj in lighthouse}=={1630}
 assert {obj["lift_m"] for obj in lighthouse}=={10.5}

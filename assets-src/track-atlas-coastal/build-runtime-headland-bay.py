@@ -17,6 +17,7 @@ import {COASTAL_CAPE_LIFT,coastalCapeTerrace} from './src/coastal-cape-terrace.t
 import {makeLandmark} from './src/world-tour-landmarks.js';
 import {WORLD_THEMES} from './src/world-tour-themes.js';
 import {trackFrame} from './src/track-paths.ts';
+import {COASTAL_SEA_LEVEL} from './src/coastal-waterline.ts';
 import {coastalInlandWall} from './src/coastal-retaining-wall.ts';
 import {coastalHeadlandNet} from './src/coastal-headland-net.ts';
 import {coastalHeadlandTints} from './src/coastal-windward-headland.ts';
@@ -60,7 +61,7 @@ for(const [sector,start,end] of windows){
   }
 }
 kit.dispose();
-const compound=[];
+const compound=[]; let seaArch=null;
 if(process.argv[1]==='true'){
   const theme=WORLD_THEMES.coastal, item=theme.landmarks.find(e=>e.kind==='lighthouse'), model=makeLandmark(item.kind,theme);
   const {point,right,up,forward}=trackFrame('coastal',item.at,true);
@@ -78,8 +79,19 @@ if(process.argv[1]==='true'){
       color:m.color.toArray(), emission:m.emissive.toArray(), intensity:m.emissiveIntensity,
       metallic:m.metalness, roughness:m.roughness, station:item.at, rise:COASTAL_CAPE_LIFT});
   }
+  const entry=theme.landmarks.find(e=>e.kind==='arch'), arch=makeLandmark('coastal-sea-arch',theme);
+  const f=trackFrame('coastal',entry.at,true), transverse=new Vector3(...f.right);
+  arch.position.set(f.point.x,COASTAL_SEA_LEVEL,f.point.z).addScaledVector(transverse,entry.side*entry.offset);
+  arch.position.y=COASTAL_SEA_LEVEL;
+  arch.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(transverse,new Vector3(...f.up),new Vector3(...f.forward).negate()));
+  arch.rotateY(-entry.side*Math.PI*.5);
+  arch.scale.setScalar(entry.scale);
+  arch.updateMatrixWorld(true);
+  const g=arch.children[0].geometry, v=new Vector3(), pos=g.attributes.position;
+  seaArch={verts:Array.from({length:pos.count},(_,j)=>v.fromBufferAttribute(pos,j).applyMatrix4(arch.matrixWorld).toArray()),
+    triangles:[...g.index.array],colors:[...g.attributes.color.array],station:entry.at};
 }
-console.log(JSON.stringify({banks:out,compound}));
+console.log(JSON.stringify({banks:out,compound,seaArch}));
 """
 archive=json.loads(run(['node','--input-type=module','-e',source,str(args.full_route).lower()],cwd=here.parent.parent,
                      text=True,capture_output=True,check=True).stdout)
@@ -215,6 +227,29 @@ if archive["compound"]:
         obj["race_station_m"]=part["station"]
         obj["lift_m"]=part["rise"]
         group.objects.link(obj)
+
+if archive["seaArch"] is not None:
+    part=archive["seaArch"]
+    xyz=[(x,-z,y) for x,y,z in part["verts"]]
+    origin=xyz[0]
+    pts=[tuple(v-o for v,o in zip(point,origin)) for point in xyz]
+    idx=part["triangles"]
+    name="Natural offshore sea arch · 05060 m"
+    mesh=bpy.data.meshes.new(name)
+    mesh.from_pydata(pts,[],list(zip(idx[::3],idx[1::3],idx[2::3])))
+    if mesh.validate():
+        raise ValueError(name)
+    mesh.update()
+    layer=mesh.color_attributes.new(name="AtlasColor",type="FLOAT_COLOR",domain="POINT")
+    c=part["colors"]
+    for vertex,rgb in zip(layer.data,zip(c[::3],c[1::3],c[2::3])):
+        vertex.color=(*rgb,1)
+    mesh.materials.append(material)
+    obj=bpy.data.objects.new(name,mesh)
+    obj.location=origin
+    obj["kind"]="coastal_natural_arch"
+    obj["race_station_m"]=part["station"]
+    scene.collection.objects.link(obj)
 
 scene.unit_settings.system='METRIC'
 scene['runtime_source']='src/world-tour-scenery.js'
