@@ -1,5 +1,11 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 
+/** Exact scene slices use broadleaf silhouettes in the entry and rainy ridge. */
+export function usesMonsoonBroadleaf(from:number,to:number):boolean {
+  const middle=(from+to)/2;
+  return middle<2613 || middle>=9246;
+}
+
 /** Five broad blades in the same ten triangles as a five-sided cone. */
 export function makeMonsoonRidgeFern() {
   const positions: number[] = [], faces: number[] = [];

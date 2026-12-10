@@ -1,4 +1,4 @@
-"""Export the game's grounded Monsoon ridge fern poses as linked Blender meshes."""
+"""Export the game's grounded Monsoon entry and ridge fern poses as linked Blender meshes."""
 import json
 from pathlib import Path
 from subprocess import run
@@ -9,13 +9,14 @@ from mathutils import Matrix
 here = Path(__file__).resolve().parent
 code = """
 import {Matrix4} from 'three';
-import {makeMonsoonRidgeFern} from './src/courses/monsoon-ridge-fern.ts';
+import {makeMonsoonRidgeFern,usesMonsoonBroadleaf} from './src/courses/monsoon-ridge-fern.ts';
 import {createMonsoonRuinsChunk} from './src/courses/monsoon-ruins-scene.ts';
 import {MONSOON_RUINS_COURSE,MONSOON_RUNOUT} from './src/courses/monsoon-ruins.ts';
 const geometry=makeMonsoonRidgeFern(), matrix=new Matrix4(), tiles=[];
 const sceneryEnd=MONSOON_RUINS_COURSE.length+MONSOON_RUNOUT;
-for(let from=9360;from<sceneryEnd;from+=240){
+for(let from=0;from<sceneryEnd;from+=240){
   const to=Math.min(from+240,sceneryEnd);
+  if(!usesMonsoonBroadleaf(from,to))continue;
   const holder=createMonsoonRuinsChunk({from,to,quality:'high'});
   try{
     holder.update(0,true);
@@ -54,7 +55,7 @@ basis = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 inverse = basis.inverted()
 for tile in data["tiles"]:
     station = tile["from"]
-    cell = bpy.data.collections.new(f"Ridge verge · {station:05d} m")
+    cell = bpy.data.collections.new(f"{'Entry' if station < 2613 else 'Ridge'} verge · {station:05d} m")
     scene.collection.children.link(cell)
     for i, item in enumerate(tile["items"], start=1):
         obj = bpy.data.objects.new(f"Fern {station:05d} · {i:02d}", mesh)
@@ -68,4 +69,4 @@ scene["runtime_source"] = "src/courses/monsoon-ridge-fern.ts"
 scene["note"] = "Reduced-motion rest pose; game animates the same linked silhouette."
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=str(here / "monsoon-runtime-ridge-ferns.blend"), compress=True)
-print(len(scene.objects), "linked ridge plants;", len(mesh.polygons), "triangles per plant")
+print(len(scene.objects), "linked entry/ridge plants;", len(mesh.polygons), "triangles per plant")

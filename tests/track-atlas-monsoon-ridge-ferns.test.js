@@ -78,3 +78,24 @@ test('consecutive ridge chunks share one vertex buffer until the last live batch
     try { assert.notStrictEqual(fern(replacement).geometry,shared); } finally { replacement.dispose(); }
   } finally { one.dispose(); two.dispose(); }
 });
+
+
+test('first Monsoon jungle window replaces cone stand-ins with the same grounded 10-triangle ferns',()=>{
+  const first=createMonsoonRuinsChunk({from:480,to:720,quality:'high'});
+  const late=createMonsoonRuinsChunk({from:12240,to:12480,quality:'high'});
+  const between=createMonsoonRuinsChunk({from:3120,to:3360,quality:'high'});
+  const low=createMonsoonRuinsChunk({from:480,to:720,quality:'low'});
+  try {
+    const fern=inspect(first,480,720);
+    assert.equal(fern.geometry,late.group.getObjectByName('monsoon-wind-swaying-fern').geometry);
+    assert.equal(between.group.getObjectByName('monsoon-wind-swaying-fern').geometry.type,'ConeGeometry');
+    assert.equal(low.group.getObjectByName('monsoon-wind-swaying-fern'),undefined);
+    const a=new Matrix4(),b=new Matrix4();
+    first.update(2,false);fern.getMatrixAt(3,a);
+    first.update(3.375,false);fern.getMatrixAt(3,b);
+    assert.notDeepEqual(a.elements,b.elements);
+    first.update(2,true);fern.getMatrixAt(3,a);
+    first.update(3.375,true);fern.getMatrixAt(3,b);
+    assert.deepEqual(a.elements,b.elements);
+  }finally{[first,late,between,low].forEach(o=>o.dispose());}
+});
