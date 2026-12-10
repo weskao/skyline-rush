@@ -3,6 +3,8 @@ paths:
   - "src/race-select-ui.ts"
   - "src/race-lobby-ui.ts"
   - "src/track-chooser.css"
+  - "src/track-gallery-focus.ts"
+  - "src/track-pack-ui.ts"
   - "src/locales/ui-overhaul.ts"
   - "tests/track-chooser-states-browser.spec.js"
 ---
@@ -21,6 +23,10 @@ Commit the map only after the chooser closes; a failed pack keeps the staged map
 Plain download and Download All remain independently usable outside a selection transfer.
 Desktop mouse or keyboard focus may center a track within the actual list bounds, without adding spacer cards.
 Keep keyboard travel separate from staging, keep touch scrolling native, and honor reduced motion.
+Measure stationary targets once; track only real card width transitions during animated recentering.
+Pause ambient poster motion during a glide, not the selection mark or the width transition.
+Paint selection and action state before optional size estimates. Decode poster art asynchronously and
+cancel stale size estimates when selection changes or the chooser closes; explicit downloads are separate.
 On touch landscape, keep the selected route, status and confirmation in one independent rail.
 Very short landscape and split-screen foldables keep their own footer, never a clipped rail.
 In portrait keep the fixed bottom brief; do not duplicate native map or download targets.
