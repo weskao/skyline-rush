@@ -5,6 +5,7 @@
 - [x] Validate both R2 GLBs and run the 74 targeted tests. In Chrome, verify 44 CSS px door controls at 390 px, the High door and VFX poses, and one Low GLB request per car with matching model and paint in Home, Garage, Inspect and the first Coast countdown or Free Drive frame.
 - [x] Fit the Three.js painted canopy rails to the editable R2 glass. The original exterior review lacked the rails. Both Blender reviews now share the fit and the exporter has a geometry parity test.
 - [x] Refine the three Blender review areas from the marked screenshots. Separate left and right lenses and a slim front blade, weld the curved rails into two continuous pieces, and bore four recessed bronze-lined ports above the unchanged graphite row.
+- [x] Verify the rebased Taipei scenery check counts streamed chunks separately from the persistent river mesh. Reproduced the original assertion on the untouched remote parent and preserved the 16-chunk ceiling.
 - [ ] Confirm the hosted quality gate. The full local browser run returned 2,049 passes, 112 skips and 10 failures. World Tour returned 73 passes and 25 failures. The Taipei shader warm-up and Coast ring audit failures also reproduced before the vehicle changes. Physical phone testing and visual sign-off on the reference match remain open.
 
 # Project 3D agent tools (2026-12-08)
