@@ -7,6 +7,18 @@ export function isTaipeiMarketSlot<T extends ExistingSlot>(id:string,item:T,soli
     && (item.kind==='shop'||item.kind==='arcade') && !solid(item);
 }
 
+// Two paired-camera occluders on the temple side; replace only non-solid
+// frontages, preserving each old footprint anchor, scale and pavement slot.
+function isTaipeiTempleLowFrontage<T extends ExistingSlot & {side:number}>(item:T,solid:(item:T)=>boolean){
+  if(item.side!==-1)return false;
+  return ((item.kind==='arcade'&&item.slot===3&&item.distance>=5010&&item.distance<5020)||
+    (item.kind==='shop'&&item.slot===2&&item.distance>=5110&&item.distance<5120))&&!solid(item);
+}
+
+export function useTaipeiTempleLowFrontages<T extends ExistingSlot & {side:number}>(items:T[],solid:(item:T)=>boolean){
+  return items.map(item=>isTaipeiTempleLowFrontage(item,solid)?{...item,kind:'market-stall'}:item);
+}
+
 let shared:THREE.BufferGeometry | undefined;
 
 function geometry() {

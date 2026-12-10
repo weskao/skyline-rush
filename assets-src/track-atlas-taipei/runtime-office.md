@@ -47,4 +47,10 @@ blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-o
 blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-office.py -- temple
 ```
 
+The temple roofs keep separate UVs for the terracotta and jade eaves. Four
+editable paper lanterns carry an amber emission preview. Tile seam shading
+and the small paper lantern brightness cycle are runtime effects using
+the existing opaque roof and pillar batches; the Blender preview is still.
+Reduced motion, Low and Endless hold the game lanterns at a fixed brightness.
+
 The gate contains one editable staggered mortar mesh on the two front stone panels and both lower side walls; it replaces the former individual decoration boxes and shares the existing shadow material.

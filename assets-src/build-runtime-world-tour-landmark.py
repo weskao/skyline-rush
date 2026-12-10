@@ -47,7 +47,11 @@ for(const {root,zone,prefix} of roots){
         points: [...g.attributes.position.array],
         triangles: g.index ? [...g.index.array] : Array.from({length:g.attributes.position.count},(_,i)=>i),
         color:m.color.toArray(),roughness:m.roughness,metalness:m.metalness,
-        emission:m.emissive.toArray(),strength:m.emissiveIntensity,
+        emission:child.name==='taipei-temple-paper-lantern' ? [.65,.19,.025] : m.emissive.toArray(),
+        strength:child.name==='taipei-temple-paper-lantern' ? .6 : m.emissiveIntensity,
+        ...(kind==='temple' && /^taipei-(swept-eave|temple-paper-lantern)$/.test(child.name)
+          ? {uv:Array.from({length:g.attributes.uv.count},(_,i)=>[g.attributes.uv.getX(i),
+            g.attributes.uv.getY(i)-(child.name==='taipei-temple-paper-lantern'?2:0)])} : {}),
         ...(kind==='office' && /^taipei-office-flag-(field|canton|sun)$/.test(child.name)
           ? { flagBend: Array.from({length:g.attributes.position.count},(_,i)=>officeFlagBendBasis(g.attributes.uv.getX(i)-2)),
               flagRate: OFFICE_FLAG_RATE } : {}),
@@ -76,6 +80,10 @@ for key,spec in data['meshes'].items():
         raise ValueError(f'Blender changed {name}')
     mesh.update()
     assert len(mesh.vertices)==len(verts) and len(mesh.polygons)*3==len(ix)
+    if 'uv' in spec:
+        uv_layer = mesh.uv_layers.new(name='Temple surface')
+        for loop in mesh.loops:
+            uv_layer.data[loop.index].uv = spec['uv'][loop.vertex_index]
     mat = bpy.data.materials.new(name)
     mat.diffuse_color = (*spec['color'],1)
     mat.use_nodes = True

@@ -1,3 +1,4 @@
+import { useTaipeiTempleLowFrontages } from './taipei-market-stall.ts';
 import { alpineSupersededBankProp } from './alpine-granite-terrain.ts';
 import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRaceRoadside } from './taipei-race-roadside.ts';
 import * as THREE from 'three';
@@ -12,7 +13,7 @@ import { createTokyoCrosswalk, createTokyoPavingTile } from './tokyo-street.ts';
 import { createTokyoLanePaint } from './tokyo-lane-paint.ts';
 import { appendWorldTourDetailMarks, placeWorldTourLaneMarks, WORLD_TOUR_DETAIL_MARK_SLOTS } from './world-tour-details.js'; import { setAtlasRoadSurface } from './track-atlas-surface.ts';
 import { makeLandmark, updateWorldTourHeroVisibility } from './world-tour-landmarks.js';
-import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, propParts, clearOfRoad, DETAIL_KINDS, detailSetPlan, PROP_REACH, tokyoPropsApart } from './world-tour-scenery.js';
+import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, isSolidProp, propParts, clearOfRoad, DETAIL_KINDS, detailSetPlan, PROP_REACH, tokyoPropsApart } from './world-tour-scenery.js';
 import { createTunnelKit } from './world-tour-tunnels.js'; import { createWorldTourMotion } from './world-tour-motion.js';
 import { batchStaticChunk, poolStaticChunks, releaseStaticPool, mergeStaticMeshes } from './world-tour-batching.ts';
 import { buildShaderRack } from './world-tour-shader-rack.ts'; import { tokyoRoadDecalMesh } from './tokyo-road-decals.ts';
@@ -75,7 +76,8 @@ function solidParts(id,item){
 }
 // LOD drops decorative props, never obstacles that are solid in the road.
 export function detailPlan(id,chunk,quality=false,endless=false,finiteVisual=!endless){
-  const items=landmarkSafePlan(id,chunk,false,endless),slots=quality===true||quality==='low'?2:quality==='medium'?3:4;
+  const plan=landmarkSafePlan(id,chunk,false,endless),slots=quality===true||quality==='low'?2:quality==='medium'?3:4;
+  const items=id==='taipei'&&finiteVisual?useTaipeiTempleLowFrontages(plan,isSolidProp):plan;
   const authored=id==='alpine'&&finiteVisual;
   return slots===4&&!authored?items:items.filter(item=>(item.slot<slots||solidParts(id,item).length)&&
     !(authored&&alpineSupersededBankProp(item.kind,item.distance)&&!solidParts(id,item).length));

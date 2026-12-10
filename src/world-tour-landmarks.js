@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { taipeiGateMortar } from './taipei-gate-mortar.ts';
 import { animateOfficeFlag, officeFlag } from './taipei-office-flag.ts';
+import { finishTaipeiTemple, taipeiTemplePaperUv, taipeiTempleRoofUv } from './taipei-temple-finish.ts';
 
 // Authored low-poly landmark silhouettes. Geometry is created only when a track
 // changes; the five World Tour courses reuse these construction primitives.
@@ -43,7 +44,7 @@ const templeRoof = (() => {
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
   geometry.setIndex(triangles);geometry.computeVertexNormals();
-  return geometry;
+  return taipeiTempleRoofUv(geometry);
 })();
 
 // Reuse one thin sandstone arch for the ground-floor arcade and deep portico.
@@ -65,8 +66,8 @@ const officeArch = (() => {
   return indexed;
 })();
 
-const templeLantern = new THREE.LatheGeometry(
-  [[0,-1],[.61,-.92],[1,-.33],[1,.33],[.61,.92],[0,1]].map(p=>new THREE.Vector2(...p)), 8);
+const templeLantern = taipeiTemplePaperUv(new THREE.LatheGeometry(
+  [[0,-1],[.61,-.92],[1,-.33],[1,.33],[.61,.92],[0,1]].map(p=>new THREE.Vector2(...p)), 8));
 
 export function makeLandmark(kind, palette = {}) {
   const root = new THREE.Group();
@@ -198,6 +199,7 @@ export function makeLandmark(kind, palette = {}) {
     }
     for(const x of [-18,-12,-6,0,6,12,18])block(x,34.04,11.8,1.22,.66,.76,'gold');
   }else if(kind==='temple'){
+    root.userData.templeLanternTime=finishTaipeiTemple(mats.roof,mats.red);
     // Set the sanctuary back behind a real shadow porch instead of pasting
     // a door onto a solid cube. +Z points to the street after landmark pose.
     block(0,10,-5,38,20,11,'brick');
@@ -219,7 +221,7 @@ export function makeLandmark(kind, palette = {}) {
     }
     for(const x of [-18,-12,-6,6,12,18])atlasPart('eaves',x,20.3,13.7,1.4,.9,.76,'gold');
     for(const x of [-15,-7.5,7.5,15]){
-      add(templeLantern,'red',x,15.1,14.3,1.3,1.1,1.3);
+      add(templeLantern,'red',x,15.1,14.3,1.3,1.1,1.3).name='taipei-temple-paper-lantern';
       block(x,13.7,14.3,.22,.72,.22,'gold');
     }
   }else if(kind==='tower'){
@@ -384,5 +386,6 @@ export function updateWorldTourHeroVisibility(officeAndLandmarks, distance, curr
     const {kind,at}=hero.userData.entry;
     hero.visible=!detailedTokyo&&!(referencePlanet&&kind==='planet')&&Math.abs(distance-at)<1900;
     if(hero.visible&&kind==='office')hero.userData.officeFlagTime.value=holdMotion?0:currentTime;
+    if(hero.visible&&kind==='temple')hero.userData.templeLanternTime.value=holdMotion?0:currentTime;
   }
 }

@@ -7,12 +7,13 @@ from mathutils import Matrix, Vector
 source = run_path(str(Path(__file__).with_name("build-runtime-market-stalls.py")))["extract"]()
 parts = {o.name: o for o in bpy.context.scene.objects
          if o.get("source_file") == "taipei-runtime-market-stalls.blend"}
-assert len(parts) == len(source["transforms"]) == 21
+assert len(parts) == len(source["transforms"]) == 23
 assert len({o.data for o in parts.values()}) == 1
 basis = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 inverse = basis.inverted()
 approach = [item for item in source["transforms"] if item["s"] < 5330]
-assert len(approach) == 6 and all(4900 <= item["s"] < 5230 and item["side"] == 1 for item in approach)
+assert sum(4900 <= item["s"] < 5230 and item["side"] == 1 for item in approach) == 6
+assert [(int(item["s"]), item["side"]) for item in approach if item["side"]<0] == [(5014,-1),(5115,-1)]
 for item in source["transforms"]:
     obj = parts[f"Market stall · {item['s']:.1f} m"]
     expected = basis @ Matrix([item["matrix"][i::4] for i in range(4)]) @ inverse
@@ -27,4 +28,4 @@ for i, vertex in enumerate(mesh.vertices):
     assert (vertex.co - Vector((x, -z, y))).length < .00001
     assert max(abs(a - b) for a, b in zip(colors[i].color[:3], palette[3*i:3*i+3])) < .00001
 assert all(tuple(face.vertices) == tuple(faces[3*i:3*i+3]) for i, face in enumerate(mesh.polygons))
-print(f"Verified 21 market transforms, including six approach stalls, and {len(mesh.polygons)} shared triangles.")
+print(f"Verified 23 market transforms, including eight approach stalls, and {len(mesh.polygons)} shared triangles.")

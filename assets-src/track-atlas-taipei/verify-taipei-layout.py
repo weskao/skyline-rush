@@ -11,7 +11,7 @@ scene = bpy.context.scene
 road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 624 and len({obj.data for obj in parts}) == 155
+assert len(parts) == 626 and len({obj.data for obj in parts}) == 155
 rows = road.data.attributes["RaceStationM"].data
 for label, station, scale, side in [("office", 1600, 1.7, -128), ("gate", 2070, 1.12, 71), ("temple", 5150, 1.25, -75)]:
     members = [obj for obj in parts if obj.get("source_file") == f"taipei-runtime-{label}.blend"]
@@ -39,6 +39,14 @@ for obj in flag:
     assert max((a - b).length for a,b in zip(still,moving)) > .01
     assert all((a-b).length < .0001 for a,b in zip(still,moving) if abs(a.x-.14)<.0001)
 scene.frame_set(1)
+temple_roofs = [obj for obj in parts if obj.name.startswith('taipei-swept-eave')]
+temple_lanterns = [obj for obj in parts if obj.name.startswith('taipei-temple-paper-lantern')]
+assert len(temple_roofs) == 2 and len(temple_lanterns) == 4
+for obj in temple_roofs + temple_lanterns:
+    assert obj.data.uv_layers.get('Temple surface') is not None
+    assert obj.parent["race_station_m"] == 5150
+for obj in temple_lanterns:
+    assert obj.data.materials[0].node_tree.nodes.get('Principled BSDF').inputs['Emission Strength'].default_value > .5
 quay = sorted(obj.name for obj in parts if obj.get("source_file") == "taipei-runtime-riverbank.blend")
 assert len(quay) == 105 and quay[0].endswith("7040 m") and quay[-1].endswith("9536 m")
 far_bank = 0
@@ -80,7 +88,7 @@ for obj in parts:
 assert far_bank > 400 and skyline > 200 and parapet > 1000 and amber > 600
 assert len(tower_floors) >= 10 and 215 < max(tower_floors) < 230
 stalls = [obj for obj in parts if obj.get("source_file") == "taipei-runtime-market-stalls.blend"]
-assert len(stalls) == 21 and len({obj.data for obj in stalls}) == 1
+assert len(stalls) == 23 and len({obj.data for obj in stalls}) == 1
 studs = [obj for obj in parts if obj.get("source_file") == "taipei-runtime-approach-studs.blend"]
 assert len(studs) == 162 and len({obj.data for obj in studs}) == 1
 assert len({tuple(obj.matrix_world.translation) for obj in studs}) == 162
@@ -141,4 +149,4 @@ for obj in plants:
         assert tree.find(point)[2]>15.7
     assert all(tuple(f.vertices)==tuple(record["i"][3*i:3*i+3]) for i,f in enumerate(obj.data.polygons))
 assert not bpy.data.libraries
-print("624 Taipei placements, 155 meshes, hedge geometry, tower flag motion and three landmarks verified")
+print("626 Taipei placements, 155 meshes, hedge geometry, tower flag motion and three landmarks verified")

@@ -51,6 +51,22 @@ test('lantern stalls already appear in the temple approach and stay in the origi
  const windows=Array.from({length:5},(_,i)=>40+i);
  const candidates=windows.flatMap(i=>detailPlan('taipei',i,'high')).filter(i=>i.kind==='market-stall'&&i.distance<5330);
  assert.ok(candidates.length>=3&&candidates.length<=8,'temple approach has several warm lantern stands before the existing late market');
- assert.ok(candidates.every(i=>i.distance>=4900 && i.slot<=1 && !isSolidProp(i)));
+ assert.ok(candidates.every(i=>i.distance>=4900&&!isSolidProp(i)));
+ assert.equal(candidates.filter(i=>i.slot>1&&i.side===-1).length,2);
+ assert.equal(roadObstacles('taipei').length,41);
+});
+
+test('two frontages in front of the Taipei temple keep their slots but stop screening the swept roof',()=>{
+ const candidates=[{chunk:41,from:5010,to:5020,former:'arcade'}, {chunk:42,from:5110,to:5120,former:'shop'}];
+ for (const {chunk,from,to,former} of candidates){
+  const select=x=>x.side===-1&&x.distance>=from&&x.distance<to;
+  const [finite]=detailPlan('taipei',chunk,'high',true,true).filter(select);
+  const [endless]=detailPlan('taipei',chunk,'high',true,false).filter(select);
+  assert.equal(finite.kind,'market-stall','keep the frontage active below the temple roof');
+  assert.equal(endless.kind,former,'endless keeps the old frontage');
+  assert.deepEqual({...finite,kind:former},endless,'same position, size and density');
+  assert.equal(isSolidProp(finite),false);
+  assert.equal(isSolidProp(endless),false);
+ }
  assert.equal(roadObstacles('taipei').length,41);
 });
