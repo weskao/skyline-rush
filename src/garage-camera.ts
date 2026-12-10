@@ -1,3 +1,4 @@
+import type { CarId } from './car-catalog.ts';
 /** Studio camera is an event-driven snapshot; only the renderer reads it each frame. */
 export interface GarageCamera {
   yaw: number;
@@ -11,7 +12,7 @@ export interface GarageCamera {
   wing: boolean;
   /** Static, grounded player-car inspection only. */
   doorsOpen?: boolean;
-  doorCar?: 'roadster' | 'crimson-gt';
+  doorCar?: CarId;
 }
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));

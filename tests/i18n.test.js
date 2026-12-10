@@ -159,6 +159,9 @@ test('both supported languages display the shared colour and the model names', (
   assert.deepEqual(SUPPORTED_LOCALES.map(locale => [
     t('paint.crimson', undefined, locale), t('car.roadster', undefined, locale), t('car.crimson-gt', undefined, locale),
   ]), [['Deep Crimson', 'Stratosway R2', 'Vantaire GT'], ['深紅', '天航 R2', '夜鋒 GT']]);
+  assert.deepEqual(SUPPORTED_LOCALES.map(locale => [
+    t('paint.matte-gray', undefined, locale), t('car.riftfin-t2', undefined, locale),
+  ]), [['Matte Gray', 'Riftfin T2'], ['消光灰', '裂鰭 T2']]);
 });
 
 // The browser flow only sees strings it renders; this catches stray English in every zh-TW message.

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {createGarageDoorControl} from '../src/garage-door-control.ts';
 function clock(){
  let task;
@@ -59,4 +60,18 @@ test('both cars share exactly two compact transparent PNG door state images', as
    return image;
  }));
  assert.ok(!images[0].equals(images[1]),'open has its own silhouette');
+});
+
+test('a car without doors never opens them, even on the ground', async () => {
+  const { hasDoors } = await import('../src/car-catalog.ts');
+  assert.deepEqual(['roadster', 'crimson-gt', 'riftfin-t2'].map(hasDoors), [true, true, false]);
+  const control = createGarageDoorControl(() => {}, () => 0, () => {});
+  control.sync('riftfin-t2', true);
+  assert.equal(control.toggle(false), false);
+  assert.equal(control.open, false);
+  control.sync('crimson-gt', true);
+  assert.equal(control.toggle(false), true);
+  assert.equal(control.open, true);
+  const panel = readFileSync(new URL('../src/GaragePanel.vue', import.meta.url), 'utf8');
+  assert.match(panel, /<GarageDoorToggle v-if="hasDoors\(shownCar\)"/);
 });

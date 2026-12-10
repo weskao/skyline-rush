@@ -4,6 +4,7 @@ import { updateCloudView, updateCloudProfile } from './cloud-view-state.ts';
 import { claimCloudOwner, saveLocalProgress, clearLocalProgress, cloudFailureStatus, switchCloudAccount, readCloudSyncStatus,
   writeCloudSyncStatus, readLocalModeBests, saveLocalModeBests, mergeProgress, mergeModeBests, parseProgressExport } from './cloud-progress.ts';
 import { loadChallengeMedals, mergeChallengeMedals, type ChallengeMedalState } from './history-challenge-medals.ts';
+import { NO_TRIALS } from './car-catalog.ts';
 import type { MergedProgress } from './cloud-progress-merge.ts';
 import { resultCloudStatus, signInOutcome, type SignInOutcome } from './result-cloud-status.ts';
 
@@ -271,7 +272,7 @@ export function setupCloudUI({ services, getProgress, applyProgress, getLocalCha
       const permanent = mergeModeBests(previousPermanent, imported.permanent);
       if (!saveLocalProgress({ ...merged, localChallengeMedals })) throw new Error('Could not import into device storage');
       if (!saveLocalModeBests(permanent)) {
-        saveLocalProgress({ gtTrialStartedAt: undefined, ...previousProgress, localChallengeMedals: previousMedals });
+        saveLocalProgress({ ...NO_TRIALS, ...previousProgress, localChallengeMedals: previousMedals });
         throw new Error('Could not import permanent results');
       }
       applyProgress(merged, localChallengeMedals);

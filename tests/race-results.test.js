@@ -55,6 +55,13 @@ test('a new Career best crossing 18 stars unlocks the GT once', () => {
   assert.equal(settle(classic({ stars: 3 }), { progress }).settlement.unlockedCars.length, 0);
 });
 
+test('a new Career best crossing 24 stars unlocks the Riftfin T2 once', () => {
+  const progress = loadSessionProgress(['coast']);
+  Object.assign(progress.stars, { coast: 2, neon: 3, canyon: 3, aurora: 3, spiral: 3, taipei: 3, tokyo: 3, alpine: 3 });
+  assert.deepEqual(settle(classic({ stars: 3 }), { progress }).settlement.unlockedCars, ['riftfin-t2']);
+  assert.deepEqual(settle(classic({ stars: 3 }), { progress }).settlement.unlockedCars, []);
+});
+
 test('fourth place records the run but neither unlocks nor offers the next track', () => {
   const { context, settlement } = settle(classic({ position: 4 }));
   assert.equal(settlement.next, null);

@@ -161,14 +161,18 @@ service cloud.firestore {
       allow get, delete: if request.auth != null && request.auth.uid == uid;
       function validSave(data) {
         let trial = data.get('gtTrialStartedAt', 1);
-        return data.keys().hasOnly(['version', 'unlocked', 'stars', 'bests', 'medals', 'history', 'modeHistory', 'daily', 'car', 'gtTrialStartedAt'])
+        let riftfinTrial = data.get('riftfinTrialStartedAt', 1);
+        return data.keys().hasOnly(['version', 'unlocked', 'stars', 'bests', 'medals', 'history', 'modeHistory', 'daily', 'car', 'gtTrialStartedAt', 'riftfinTrialStartedAt'])
         && data.keys().hasAll(['version', 'unlocked', 'stars', 'bests', 'medals', 'history', 'modeHistory', 'daily'])
         && data.version == 2
         // Optional equipped car (CARS in src/car-catalog.ts); a save without it is the Roadster.
-        && data.get('car', 'roadster') in ['roadster', 'crimson-gt']
+        && data.get('car', 'roadster') in ['roadster', 'crimson-gt', 'riftfin-t2']
         && trial is int
         && trial > 0
         && trial <= 9007199254740991
+        && riftfinTrial is int
+        && riftfinTrial > 0
+        && riftfinTrial <= 9007199254740991
         // .hasAll()/.hasOnly() below require a list and reject other types.
         && data.unlocked.size() <= 10
         && data.unlocked.hasAll(['coast'])
