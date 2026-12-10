@@ -55,6 +55,7 @@
 - [ ] 1｜0.000–2.613 km：濕苔石牆、落葉層與熱帶植物。已有路外代表性濕石殘牆、垂藤及落葉；需補支段側溝、未雕刻的其餘濕石立面，再實機驗收。
 - [x] 1／3｜0.485–2.520、5.760–9.000 km：在六段可見路外肩補濕石側溝，18 個可編輯零件跨串流邊界對齊；共用原地形批次，切 Low 不畫側溝。 [Blender 原檔](../../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-rain-drains.blend)。
 - [x] 2｜5.300 km 神殿的石柱雕出凹刻紋樣、六層階台補破角，左側庭院沿用原樹木批次改成低植被，讓守護像在車道上可見。附 [可編輯 Blender 神殿原檔](../../../../../assets-src/track-atlas-monsoon-ruins/runtime-guardian.md)。
+- [x] 2｜5.184、5.229、5.288、5.326 km：依[庭院原圖](03-ruin-courtyard.webp)，在守護像側的裸坡補四組缺角疊砌、錯層退縮的濕石基座，保留段間空隙。原地形批次共增加 440 個三角面，不增繪製或碰撞，最靠路的石塊仍在 15.1 m 外；已同步[可編輯 Blender 石組](../../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-courtyard-ashlar.blend)及全線校對檔。這次只補道路邊界的石組，不代表背景神殿、回折曲線與原圖構圖已等同。
 - [ ] 2｜2.613–5.678 km：沿全段核對石縫、浮雕和崩塌階台的實跑近景。
 - [x] 3｜6.740 km：有青苔的分層玄武岩背壁合入原地形批次，三片瀑布上緣接入岩架唇部；雨霧與水幕的材質、動畫和數量不變。[Blender 原檔](../../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-waterfall-gorge.blend) 共 10 個可編輯零件，保留三片流水 UV。
 - [x] 3｜約 7.0–7.3 km：飛行支段外側下方加入五塊低矮玄武岩架，石腳埋入原山坡、不到車道。沿用右側地形批次；三個空中和一個地面同鏡位均多 140 面，繪製、貼圖、幾何數及車身深度不變，16 次輪心探測無穿入。[可編輯 Blender 檔](../../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-skybridge-outcrops.blend)與全線檔均保留五個獨立零件。
