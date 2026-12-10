@@ -132,9 +132,7 @@ def traditional_awning(piece, kind, width, color, medium, letter):
             piece.add(lower + inner, edge_strip, "af9461")
             piece.add(inner + [(inner[-1][0], front, edge - .073), (inner[0][0], front, edge - .073)],
                       [tuple(range(7))], "52796d")
-        piece.box((0, -2.95, 3.36), (width * .60, .16, .50), "bd915e")
-        letter("八百屋", 0, -3.049, 3.36, width * .43, .36, "463022", 0)
-        return
+        return  # its 八百屋 board stands over the awning (shopfront_cafe_grocer.grocer_front)
 
     bookshop = kind == "bookshop"
     ribs = 8 if medium and bookshop else 0 if medium else 16

@@ -2,6 +2,7 @@
 
 from math import cos, pi, sin
 
+from shopfront_cafe_grocer import ARCH_SILL, BRIGHT, GROCER_FLOOR, grocer_front, grocer_upper, kissaten_front
 from shopfront_fixtures import cladding, downpipe, gooseneck, joints, open_slab
 from shopfront_traditional import bakery_display, bakery_landings, bookshop_front, produce, traditional_awning
 from species import ac_unit
@@ -15,13 +16,18 @@ WARM = "e9a95e"
 FLOOR = "62594f"
 FACADE = -2.36
 
+# Kissaten and greengrocer follow their reference sheets: their facades are flush cladding over open slabs
+# (shopfront_cafe_grocer.py) and their interiors use its brighter palette.
+CAFE_GROCER = {"kissaten", "greengrocer"}
+KISSATEN_SIDE = (2.05, .8)  # side opening centre and width beside the kissaten door, leaving tiled piers
+
 # Width, roof spring height, wall and fascia palette. Keep all details inside
 # the existing placement box, including the bakery escape stair.
 MODELS = {
     "konbini": (6.2, 7.58, "3d4f61", "1b57aa", "コンビニ"),
     "pharmacy": (6.55, 6.3, "d9dde3", "214e91", "薬局"),
-    "kissaten": (6.10, 5.25, "744237", "392b24", "珈琲"),
-    "greengrocer": (7.40, 5.38, "524034", "346258", "八百屋"),
+    "kissaten": (6.10, 6.35, "744237", "392b24", "珈琲"),
+    "greengrocer": (7.40, 6.05, "524034", "346258", "八百屋"),
     "bookshop": (5.90, 5.05, "756e64", "75443a", "古本"),
     "bakery": (5.35, 7.36, "727681", "79423b", "パン"),
 }
@@ -200,17 +206,13 @@ def arched_windows(piece, width, bottom, wall, medium):
     for x in (-width * .23, width * .23):
         radius, spring = .84, bottom + 1.12
         segments = 6 if medium else 10
-        opening(piece, x, FACADE - .05, bottom, 2 * radius, spring, medium, tint=WARM, timber=True, furnished=True)
+        opening(piece, x, FACADE - .05, bottom, 2 * radius, spring, medium, tint=BRIGHT["window"], timber=True,
+                furnished=True)
         angles = [i * pi / segments for i in range(segments + 1)]
         for i, (a, b) in enumerate(zip(angles, angles[1:])):
-            outer_z = spring + radius + .22
-            points = [(x + radius * cos(a), FACADE, outer_z),
-                      (x + radius * cos(b), FACADE, outer_z),
-                      (x + radius * cos(b), FACADE, spring + radius * sin(b)),
-                      (x + radius * cos(a), FACADE, spring + radius * sin(a))]
-            piece.add(points, [(0, 1, 2, 3)], wall)
+            # The brick round the arch is part of the flush brickwork (shopfront_cafe_grocer.brickwork).
             for r1, r2, shade, y, light in (
-                (0, radius, "b88758", FACADE + .11, 1),
+                (0, radius, BRIGHT["fan"], FACADE + .11, 1),
                 (radius - .055, radius + .038, FRAME, FACADE - .145, 0),
                 (radius + .04, radius + .21, ("864f40", "91584a")[i % 2], FACADE - .042, 0),
             ):
@@ -259,9 +261,14 @@ def side_panel(piece, side, x, y, z, width, height, color, light=0):
     piece.add(vertices, [(0, 1, 2, 3) if side == 1 else (3, 2, 1, 0)], color, light)
 
 
-def side_wall(piece, side, width, h, wall, recessed, medium, kind=None):
+def side_wall(piece, side, width, h, wall, recessed, medium, kind=None, *, clad=False):
+    """clad: the street end of the wall is left open where the facade cladding closes it."""
     x = side * (width / 2 - .11)
     if not recessed:
+        if clad:
+            piece.box((x, .10, (GROCER_FLOOR + .17) / 2), (.22, 4.92, GROCER_FLOOR - .17), wall)
+            open_slab(piece, x - .11, x + .11, GROCER_FLOOR, h, -2.36, 4.92, wall)
+            return
         piece.box((x, .10, (h + .17) / 2), (.22, 4.92, h - .17), wall)
         return
     low, high = 3.87, 4.57
@@ -280,6 +287,8 @@ def side_wall(piece, side, width, h, wall, recessed, medium, kind=None):
             clad_panel(Turned(piece, side, width), grid, u0, u1, z0, z1, wall, seam, 0 if medium else .22)
         elif medium:
             side_panel(piece, side, x + side * .11, (y0 + y1) / 2, (z0 + z1) / 2, y1 - y0, z1 - z0, wall)
+        elif clad and y0 == -2.36:
+            open_slab(piece, x - .11, x + .11, z0, z1, y0, y1 - y0, wall)
         else:
             piece.box((x, (y0 + y1) / 2, (z0 + z1) / 2), (.22, y1 - y0, z1 - z0), wall)
     side_panel(piece, side, x, .425, 4.22, 1.09, .70, FRAME)
@@ -290,7 +299,9 @@ def side_wall(piece, side, width, h, wall, recessed, medium, kind=None):
 
 def utilities(piece, width, h, wall, kind, medium, recessed):
     x = width / 2 - .15
-    piece.cylinder(x, FACADE - .14, .18, .070, h - .06, METAL, sides=6)
+    pipe = kind != "greengrocer"  # the greengrocer has its own downpipes at both corners
+    if pipe:
+        piece.cylinder(x, FACADE - .14, .18, .070, h - .06, METAL, sides=6)
     rear = 2.58
     piece.box((-x + .42, rear + .029, 1.12), (.98, .075, 1.92), FRAME)
     piece.box((-x + .73, rear + .086, 1.07), (.080, .053, .095), "927b65")
@@ -298,12 +309,14 @@ def utilities(piece, width, h, wall, kind, medium, recessed):
     piece.box((x - .44, rear + .03, 1.05), (.67, .14, .66), METAL)
     if medium:
         return
-    piece.beam((x, FACADE - .14, h - .1), (x, FACADE + .1, h + .06), .12, METAL)
-    for z in (1.2, 2.6, 4.1, h - .35):
-        piece.cylinder(x, FACADE - .14, z, .094, .08, "69737b", sides=6)
-    # The pharmacy's tall lightbox fills this corner; the konbini unit sits beside the first upper window.
+    if pipe:
+        piece.beam((x, FACADE - .14, h - .1), (x, FACADE + .1, h + .06), .12, METAL)
+        for z in (1.2, 2.6, 4.1, h - .35):
+            piece.cylinder(x, FACADE - .14, z, .094, .08, "69737b", sides=6)
+    # The pharmacy's tall lightbox fills this corner, the kissaten's sign and arches fill that wall;
+    # the konbini unit sits beside the first upper window.
     ax, az = x - .56, 4.0 if kind == "konbini" else 3.65
-    if kind != "pharmacy":
+    if kind not in {"pharmacy", "kissaten"}:
         piece.box((ax, FACADE - .12, az), (.73, .39, .54), "85898c")
         piece.box((ax, FACADE - .32, az), (.53, .023, .37), FRAME)
         for i in range(6):
@@ -421,25 +434,26 @@ def stair(piece, edge, medium):
 def frontage(piece, kind, width, color, medium):
     timber = kind in {"kissaten", "greengrocer", "bookshop", "bakery"}
     front, trim = FACADE - .08, WOOD if timber else FRAME
-    inset = width * .38
+    inset, side_width = KISSATEN_SIDE if kind == "kissaten" else (width * .38, width * .22)
     modern = kind in {"konbini", "pharmacy"}
     for x in (-inset, inset):
-        opening(piece, x, front, .18, width * .22, 2.48, medium, timber=timber)
+        opening(piece, x, front, .18, side_width, 2.48, medium, timber=timber)
         if timber and kind != "greengrocer":
-            face(piece, x, front - .054, .42, width * .22, .46, WOOD)
+            face(piece, x, front - .054, .42, side_width, .46, WOOD)
         if modern:
             face(piece, x, front + .033, .29, width * .204, .15, "53616a")
             face(piece, x, front + .033, 1.41, width * .204, .046, "798c9a")
     opening(piece, 0, front + (.18 if kind == "kissaten" else 0), .18, width * .49, 2.48,
             medium, timber=timber, door=timber and kind != "greengrocer")
     piece.box((0, front, 2.14), (width - .47, .16, .071), trim)
-    # The konbini interior is cool white, the pharmacy warm white: both brighter than the timber shops.
-    ceiling = {"konbini": "eef6ff"}.get(kind, WARM if timber else "fff0cb")
+    # The konbini interior is cool white, the pharmacy warm white, the cafe and grocer use the brighter palette.
+    ceiling = {"konbini": "eef6ff"}.get(kind, BRIGHT["ceiling"] if kind in CAFE_GROCER else WARM if timber else "fff0cb")
     for x in (-width * .29, 0, width * .29):
         piece.box((x, -1.74, 2.565), (.70, .38, .043), ceiling, 1)
         if not medium:
-            piece.box((x, -.83, 2.565), (.60, .25, .043), ceiling if kind == "konbini" else WARM, 1)
-    back = {"konbini": "e4eef4", "pharmacy": "f3e2c8"}.get(kind, "a6754a" if timber else "c09b76")
+            piece.box((x, -.83, 2.565), (.60, .25, .043), ceiling if kind == "konbini" or kind in CAFE_GROCER else WARM, 1)
+    back = {"konbini": "e4eef4", "pharmacy": "f3e2c8"}.get(
+        kind, BRIGHT["back"] if kind in CAFE_GROCER else "a6754a" if timber else "c09b76")
     face(piece, 0, -.12, 1.39, width - .39, 2.42, back, 1)
     goods = BRIGHT_GOODS if modern else None
     if modern:
@@ -538,6 +552,13 @@ def facade_panel(piece, left, right, start, end, wall, kind, medium, grid=None):
 
 
 def upper_facade(piece, kind, width, h, wall, medium):
+    if kind == "kissaten":
+        arched_windows(piece, width, ARCH_SILL, wall, medium)  # its brick is laid by kissaten_front
+        return
+    if kind == "greengrocer":
+        x0, x1, low, high = grocer_upper(piece, width, h, wall, medium)
+        opening(piece, 0, FACADE - .08, low, x1 - x0, high, medium, tint=BRIGHT["window"], timber=True)
+        return
     left, right = -width / 2, width / 2
     rows = (3.57, 5.84) if kind in {"konbini", "bakery"} else (4.39,) if kind == "pharmacy" else (3.53,)
     sill = 2.59
@@ -582,15 +603,17 @@ def build_detail(piece, kind, medium, letter):
     piece.box((stair_reach / 2, -.02 - plinth_extension / 2, .084),
               (width + .32 + stair_reach, 5.67 + plinth_extension, .168), FLOOR)
     for side in (-1, 1):
-        side_wall(piece, side, width, h, wall, recessed, medium, kind)
+        side_wall(piece, side, width, h, wall, recessed, medium, kind, clad=kind in CAFE_GROCER)
         if kind in CLAD:
             # Clad shops: the pier stops under the front slab and as deep as it, so no face lies on the cladding.
             piece.box((side * (width / 2 - .215), FACADE + .09, 1.375), (.43, .18, 2.43), wall)
-        else:
+        elif kind != "kissaten":  # the kissaten's tiled piers are part of kissaten_front
             piece.box((side * (width / 2 - .215), FACADE + .10, 1.43), (.43, .2, 2.54), wall)
     piece.box((0, 2.49, (h + .17) / 2), (width - .43, .18, h - .17), wall)
     if kind in CLAD:
         piece.box((0, .19, 2.69), (width - .43, 4.74, .19), "8f8070")
+    elif kind == "kissaten":  # starts behind the facade slab, off the tiled wall plane
+        piece.box((0, .20, 2.69), (width - .43, 4.72, .19), "8f8070")
     else:
         piece.box((0, .10, 2.69), (width - .43, 4.92, .19), "8f8070")
     upper_facade(piece, kind, width, h, wall, medium)
@@ -605,15 +628,17 @@ def build_detail(piece, kind, medium, letter):
     sign_z = 3.00
     if kind in {"greengrocer", "bookshop", "bakery"}:
         traditional_awning(piece, kind, width + .15, color, medium, letter)
-    elif kind in CLAD:
+        if kind == "greengrocer":
+            grocer_front(piece, width, h, letter, medium)
+    elif kind == "kissaten":
+        inset, side_width = KISSATEN_SIDE
+        openings = [(-inset - side_width / 2, -inset + side_width / 2), (-width * .245, width * .245),
+                    (inset - side_width / 2, inset + side_width / 2)]
+        kissaten_front(piece, width, h, wall, color, openings, letter, medium)
+    else:  # konbini and pharmacy (CLAD)
         if kind == "pharmacy":
             pharmacy_awning(piece, width + .15, color)
         lightbox(piece, kind, width, color, text, letter)
-    else:
-        sign_width, sign_y = width * .74, -2.53
-        piece.box((0, sign_y, sign_z), (sign_width + .10, .15, .60), METAL)
-        face(piece, 0, sign_y - .08, sign_z, sign_width, .53, color)
-        letter(text, 0, sign_y - .096, sign_z, sign_width * .67, .43, "e4c499", 1)
     if kind == "bakery":
         stair(piece, width / 2, medium)
         bakery_landings(piece, width / 2, h, medium)
@@ -624,7 +649,7 @@ def build_detail(piece, kind, medium, letter):
         # Two window lamps between the upper window and the roof, at 60% of the window's half width.
         for side in (-1, 1):
             gooseneck(piece, side * width * .69 / 2 * .6, FACADE, 5.95, medium=medium)
-    if kind in {"kissaten", "greengrocer", "bakery"}:
+    if kind == "bakery":
         for x in ((0,) if medium and kind == "bakery" else (-width * .27, width * .27)):
             y, z = (-2.81, 2.59) if kind in {"greengrocer", "bakery"} else (-2.58, sign_z + .41)
             piece.beam((x, FACADE, z + .12), (x, y, z), .064, METAL)
