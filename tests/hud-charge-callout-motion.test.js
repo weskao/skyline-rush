@@ -24,12 +24,12 @@ function fixture(source) {
   const relabelAirflow = () => {}, flightFx = () => {}, haptic = () => {}, PICKUP_HAPTIC_MS = {};
   const body = source.slice(source.indexOf('  function updateCallout('), source.indexOf('  function updateTouchButtons('))
     .replace(/function updateCallout\([^\n]+\): void/, 'function updateCallout(race, impactAge, calm)')
-    .replace(/function updateBoostAndFeedback\([^\n]+\): void/, 'function updateBoostAndFeedback(now, race, car, nitroActive, flying, calm)')
+    .replace(/function updateBoostAndFeedback\([^\n]+\): void/, 'function updateBoostAndFeedback(now, race, car, nitroActive, flyHeld, calm)')
     .replaceAll(']!', ']');
   const create = new Function('boostStatus', 'eventCallout', 'calloutReports', 'boostMotion', 'calloutMotion', 'callouts',
     'document', 'L', 'setHudText', 'setHudAttr', 'setHudHidden', 'feedbackPlacement', 'getVisual', 'reducedMotion', 'touchPreference',
     'relabelAirflow', 'flightFx', 'haptic', 'PICKUP_HAPTIC_MS', `
-      let shownCallout = null, previousBoost = false, feedbackCar, lastImpact, lastNitroTime, lastPickup, lastDriftPayout, lastTrickPayout;
+      let shownCallout = null, previousBoost = false, previousManualBoost = false, feedbackCar, lastImpact, lastNitroTime, lastPickup, lastDriftPayout, lastTrickPayout;
       let flowKey, floorKey, jetKey;
       ${body}
       return { updateCallout, updateBoostAndFeedback };
@@ -68,4 +68,16 @@ test('new callouts remain readable without starting motion when effects are disa
   f.updateCallout(race, 2, true);
   f.updateCallout(race, 2, false);
   assert.deepEqual(f.counts(), [1, 1]);
+});
+
+test('nitro and tunnel thrust do not ignite the BOOST meter when the driver is not boosting', () => {
+  const f = fixture(source), race = { phase: 'racing', elapsed: 1, trackId: 'tokyo' };
+  const car = { fuel: 50, altitude: 0, boosting: false, steering: 0, miniBoost: 1, boostTunnelEvent: { time: 0 } };
+  f.updateBoostAndFeedback(1, race, car, true, false, false);
+  assert.equal(f.boostStatus['data-state'], 'charging');
+  assert.equal(f.boostStatus.textContent, 'hud.boostCharging');
+  assert.deepEqual(f.counts(), [0, 0]);
+  car.braking = true;
+  f.updateBoostAndFeedback(1, race, car, true, false, false);
+  assert.equal(f.boostStatus['data-state'], 'standby');
 });

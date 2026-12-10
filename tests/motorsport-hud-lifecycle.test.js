@@ -40,20 +40,20 @@ test('countdown motion is owned, visible-only and cancelled by calm mode, GO exp
 });
 
 test('BOOST state matches its charge caption and paused tunnel thrust is no longer active', () => {
-  const update = new Function('race', 'car', 'nitroActive', 'flying', 'boostStatus', 'L', 'setHudText', 'setHudAttr',
+  const update = new Function('race', 'car', 'nitroActive', 'flyHeld', 'tokyoCharge', 'boostStatus', 'L', 'setHudText', 'setHudAttr',
     extract('    const tunnelBoost = ', '    if (calm || race.phase'));
   const car = { fuel: 30, boosting: false, miniBoost: 0 };
   function state(phase, values = {}, nitro = false, flying = false) {
     const node = {};
-    update({ phase, elapsed: 10 }, { ...car, ...values }, nitro, flying, node,
+    update({ phase, elapsed: 10 }, { ...car, ...values }, nitro, flying, false, node,
       new Proxy({}, { get: (_, key) => key }), setTextIfChanged, (n, key, value) => { n[key] = value; });
     return [node.textContent, node['data-state']];
   }
-  assert.deepEqual(state('racing'), ['hud.recharging', 'charging']);
-  assert.deepEqual(state('paused', { miniBoost: 1, boostTunnelEvent: { time: 9 } }), ['hud.recharging', 'charging']);
-  assert.deepEqual(state('racing', { miniBoost: 1, boostTunnelEvent: { time: 9 } }), ['hud.hyperdrive', 'active']);
-  assert.deepEqual(state('racing', { boosting: true }), ['hud.thrustActive', 'active']);
-  assert.deepEqual(state('racing', {}, true), ['hud.thrustActive', 'active']);
+  assert.deepEqual(state('racing'), ['hud.boostCharging', 'charging']);
+  assert.deepEqual(state('paused', { miniBoost: 1, boostTunnelEvent: { time: 9 } }), ['hud.boostCharging', 'charging']);
+  assert.deepEqual(state('racing', { miniBoost: 1, boostTunnelEvent: { time: 9 } }), ['hud.boostCharging', 'charging']);
+  assert.deepEqual(state('racing', { boosting: true }), ['hud.boostUsing', 'active']);
+  assert.deepEqual(state('racing', {}, true), ['hud.boostCharging', 'charging']);
   assert.deepEqual(state('racing', { fuel: 0 }), ['hud.chargeEmpty', 'empty']);
   assert.deepEqual(state('racing', { fuel: 100 }), ['hud.boostReady', 'ready']);
   assert.deepEqual(state('racing', {}, false, true), ['hud.boostReady', 'ready']);

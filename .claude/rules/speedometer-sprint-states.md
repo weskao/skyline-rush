@@ -2,6 +2,9 @@
 paths:
   - "src/RaceSpeedometer.vue"
   - "src/reference-speed-face.css"
+  - "src/race-energy-finish.css"
+  - "src/race-hud.ts"
+  - "src/race-nitro-meter.ts"
   - "src/motorsport-reference-finish.css"
   - "tests/motorsport-speedometer-sprint-browser.spec.js"
 ---
@@ -19,3 +22,12 @@ paths:
 - The live regression drives the real mounted race through idle, BOOST, NITRO
   and both, comparing the face, digits, unit and all 24 tick boxes. Keep both
   touch orientations, tablet and hinge cases in the matrix.
+
+- Keep one fuel meter for shared FLY/BOOST energy and one three-segment
+  NITRO meter. Only real BOOST usage colors the fuel meter as BOOST;
+  NITRO and track-supplied thrust must not imply fuel consumption.
+  Convey usable, refilling, active and unavailable states without relying
+  on hue alone. Keep full and low levels steady. Refill accents only travel
+  within the meter, and state transitions must stop under Reduced Motion
+  and comfortable/disabled effects. Preserve the existing touch docks,
+  debuff priority, tutorial reward cues, and system colors.

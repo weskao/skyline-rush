@@ -82,6 +82,6 @@ export function createNitroSegmentUpdater(segment: HTMLElement) {
     setTransformIfChanged(segment.firstElementChild as HTMLElement, `scaleX(${fill})`);
     segment.classList.toggle('is-full', fill === 1);
     if (!moving) motion.cancel();
-    else if (pulse) motion.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 450 });
+    else if (pulse) motion.animate([{ opacity: .78 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
   };
 }

@@ -1,0 +1,76 @@
+import { test } from './helpers/gameplay-browser.js';
+import { ciTimeout } from './helpers/ci.js';
+import { expect, waitForHome } from './helpers/test.js';
+import { resizeTo } from './helpers/viewport.js';
+
+for (const [device, viewport, hasTouch, locale] of [
+  ['desktop', { width: 1440, height: 900 }, false, 'en-US'],
+  ['pocket', { width: 320, height: 568 }, true, 'zh-TW'],
+  ['short landscape', { width: 658, height: 320 }, true, 'en-US'],
+  ['tablet', { width: 820, height: 1180 }, true, 'zh-TW'],
+]) test.describe(device, () => {
+  test.use({ viewport, hasTouch, isMobile: hasTouch, locale, reducedMotion: 'reduce' });
+  test('energy meters show earned reserve, real BOOST and NITRO without shifting the instruments', async ({ gameplayPage: page }, info) => {
+    test.setTimeout(ciTimeout(100000));
+    await waitForHome(page);
+    await page.locator('#start-button').click();
+    const body = page.locator('body'), fuel = page.locator('#fuel-meter'), nitro = page.locator('#nitro-meter');
+    const dial = page.locator('#live-speedometer'), boostLabel = page.locator('#boost-status');
+    const rim = dial.locator('.speed-sprint-rim');
+    await expect(body).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(25000) });
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      const { player } = window.gameplay.race;
+      Object.assign(player, { fuel: 70, speed: 70, nitro: .6, x: 0 });
+      player.effects.ghost = 30;
+    });
+    await expect(nitro).toHaveAttribute('aria-valuenow', '0.6');
+    await expect(nitro).toHaveAttribute('data-nitro-state', 'charging');
+    const geometry = async () => Promise.all([dial, fuel, nitro].map(node => node.boundingBox()));
+    const idle = await geometry();
+    for (const box of idle) {
+      expect(box.width).toBeGreaterThan(0);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
+      expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
+    }
+    const capture = async id => {
+      if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath(`${device}-${id}.png`), scale: 'css' });
+    };
+    await capture('charging');
+    await page.keyboard.down('Shift');
+    await expect(body).toHaveClass(/\bboost-draining\b/);
+    await expect(boostLabel).toHaveAttribute('data-state', 'active');
+    await expect(fuel).toHaveAttribute('aria-valuetext', /BOOST/);
+    await expect(rim).toHaveCSS('opacity', '0.72');
+    await expect(nitro).toHaveAttribute('data-nitro-state', 'charging');
+    await capture('boost');
+    await page.keyboard.up('Shift');
+    await page.evaluate(() => { window.gameplay.race.player.nitro = 2; });
+    await expect(nitro).toHaveAttribute('data-nitro-state', 'ready');
+    await expect(nitro).toHaveCSS('animation-name', 'none');
+    await page.keyboard.down('e');
+    await expect(nitro).toHaveAttribute('data-nitro-state', 'active');
+    await expect(nitro).toHaveAttribute('aria-valuenow', '1');
+    await expect(boostLabel).not.toHaveAttribute('data-state', 'active');
+    await expect(body).not.toHaveClass(/\bboost-draining\b/);
+    expect(await geometry()).toEqual(idle);
+    await capture('nitro');
+    await page.keyboard.up('e');
+    await page.emulateMedia({ forcedColors: 'active' });
+    await expect(nitro).toBeVisible();
+    await expect(fuel).toBeVisible();
+    await expect(rim).toHaveCSS('display', 'none');
+    if (device === 'pocket') {
+      await page.emulateMedia({ forcedColors: 'none' });
+      await resizeTo(page, 390, 844, { top: 47, bottom: 34, left: 0, right: 0 });
+      await expect(fuel).toBeVisible();
+      await expect(nitro).toBeVisible();
+      const hitTargets = await page.locator('#touch-controls button[data-control]:visible').evaluateAll(nodes => nodes.every(node => {
+        const b = node.getBoundingClientRect();
+        return Math.min(b.width, b.height) >= 44 && node.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+      }));
+      expect(hitTargets).toBe(true);
+    }
+  });
+});
