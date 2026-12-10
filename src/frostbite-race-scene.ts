@@ -246,7 +246,7 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
   const updateReflectors=createFrostbiteReflectorWindow(reflectors);
   const shoulderAnchors=buildFrostbiteShoulderAnchors(TILE,reflectors,ROAD_HALF+1.2,height);
   const waterfall = buildFrostbiteWaterfall(TILE, height);
-  const waterfallTiles: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[] = [];
+  const strataTiles: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[] = [];
   const waterfallMaterial = frostbiteWaterfallStrata(materials.terrain);
   const basinIce = buildFrostbiteBasinIce(TILE,(x,z,y)=>height(x,z,y)+frostbiteBasinDrift(x,z));
   const cliffTerraces = buildFrostbiteCliffTerraces(TILE,(x,z,y)=>height(x,z,y)+frostbiteBasinDrift(x,z));
@@ -268,7 +268,7 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     const terrain = anchors ? bakeFrostbiteShoulderAnchors(terraces,anchors) : terraces;
     terrain.computeBoundingSphere();
     const mesh = new THREE.Mesh(terrain, materials.terrain), chunk = new THREE.Group();
-    if (detail) waterfallTiles.push(mesh);
+    if (detail || cliffs) strataTiles.push(mesh);
     mesh.name = 'canyon-terrain'; chunk.name = `frostbite-tile-${tile}`; chunk.add(mesh);
     const x = x0 + TILE / 2, z = z0 + TILE / 2, bounds = terrain.boundingSphere!;
     const radius = detail || ice || cliffs ? bounds.radius + Math.hypot(bounds.center.x - x, bounds.center.z - z) : TILE * Math.SQRT1_2;
@@ -325,7 +325,7 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
       iceStrength.value = quality === 'low' ? 0 : 1;
       if (strataEnabled !== (quality !== 'low')) {
         strataEnabled = quality !== 'low';
-        for (const mesh of waterfallTiles) mesh.material = strataEnabled ? waterfallMaterial : materials.terrain;
+        for (const mesh of strataTiles) mesh.material = strataEnabled ? waterfallMaterial : materials.terrain;
       }
       const { point: p, forward: f } = frostbiteFrame(distance);
       group.visible = true;

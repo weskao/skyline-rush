@@ -1,8 +1,10 @@
 """Export the actual canyon wall ledges without the underlying terrain tiles."""
 import json
+import sys
 from pathlib import Path
 from subprocess import run
 import bpy
+from mathutils import Vector
 
 here = Path(__file__).resolve().parent
 code = """
@@ -17,6 +19,7 @@ sceneRoot.traverse(mesh=>{
   const last=g.userData.shoulderAnchorStart??g.attributes.position.count;
   const points=[...g.attributes.position.array].slice(first*3,last*3);
   const colors=[...g.attributes.color.array].slice(first*3,last*3);
+  const uv=[...g.attributes.uv.array].slice(first*2,last*2);
   const faces=[];
   for(let i=0;i<g.index.count;i+=3){
     const row=[g.index.getX(i),g.index.getX(i+1),g.index.getX(i+2)];
@@ -24,13 +27,60 @@ sceneRoot.traverse(mesh=>{
     if(row.some(v=>v<first||v>=last))throw Error('ice face touches terrain index');
     faces.push(...row.map(v=>v-first));
   }
-  output.push({name:'Frostbite cliff terraces · tile '+output.length,points,colors,faces});
+  output.push({name:'Frostbite cliff terraces · tile '+output.length,points,colors,faces,uv});
 });
 console.log(JSON.stringify(output));
 race.dispose();
 """
 data = json.loads(run(['node','--input-type=module','-e',code],cwd=here.parent.parent,
                       text=True,capture_output=True,check=True).stdout)
+def assign_mask(mesh, values, verify=False):
+    channel = mesh.uv_layers.get('Runtime cliff shear')
+    if channel is None and not verify:
+        channel = mesh.uv_layers.new(name='Runtime cliff shear')
+    assert channel is not None
+    for loop in mesh.loops:
+        i = loop.vertex_index * 2
+        expected = Vector(values[i:i+2])
+        if verify:
+            assert (channel.data[loop.index].uv - expected).length < .00001
+        else:
+            channel.data[loop.index].uv = expected
+
+
+def check_archive(rows, update):
+    current = bpy.context.scene
+    if '--layout' in sys.argv:
+        source = 'frostbite-runtime-cliff-terraces.blend'
+        objects = [obj for obj in current.objects if obj.get('source_file') == source]
+    else:
+        objects = list(current.objects)
+    by_name = {obj.name.split('.')[0]: obj for obj in objects}
+    assert len(by_name) == len(rows)
+    for entry in rows:
+        obj = by_name[entry['name']]
+        points, faces = entry['points'], entry['faces']
+        assert len(obj.data.vertices) == len(points) // 3
+        assert len(obj.data.polygons) == len(faces) // 3
+        colors = obj.data.color_attributes['AtlasColor'].data
+        for i, color in enumerate(colors):
+            assert (Vector(color.color[:3]) - Vector(entry['colors'][i*3:i*3+3])).length < .00001
+        for i, vertex in enumerate(obj.data.vertices):
+            x, y, z = points[i*3:i*3+3]
+            assert (obj.matrix_world @ vertex.co - Vector((x, -z, y))).length < .002
+        for i, poly in enumerate(obj.data.polygons):
+            assert tuple(poly.vertices) == tuple(faces[i*3:i*3+3])
+        assign_mask(obj.data, entry['uv'], verify=not update)
+    if update:
+        bpy.context.preferences.filepaths.save_version = 0
+        bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath, compress=True)
+    print(f'Checked {len(rows)} exact cliff tiles and their editable runtime UV mask.')
+
+
+if '--layout' in sys.argv or '--verify' in sys.argv:
+    check_archive(data, update='--verify' not in sys.argv)
+    sys.exit(0)
+
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
 material=bpy.data.materials.new('Opaque blue ice and snow · same race colors')
@@ -55,6 +105,7 @@ for ridge in data:
     if mesh.validate(verbose=True):
         raise ValueError(f'Blender changed the runtime geometry for {name}')
     mesh.update()
+    assign_mask(mesh, ridge['uv'])
     color=mesh.color_attributes.new(name='AtlasColor',type='FLOAT_COLOR',domain='POINT')
     for vertex,rgb in zip(color.data,zip(c[::3],c[1::3],c[2::3])):
         vertex.color=(*rgb,1)
@@ -69,4 +120,5 @@ scene['runtime_source']='src/courses/frostbite-cliff-terraces.ts'
 scene.unit_settings.system='METRIC'
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(here/'frostbite-runtime-cliff-terraces.blend'),compress=True)
-print(f'{len(scene.objects)} editable cliff terrace tiles with {total} runtime vertices')
+print(f'{len(scene.objects)} editable cliff terrace tiles with {total} runtime vertices and UV mask')
+

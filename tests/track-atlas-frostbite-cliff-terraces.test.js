@@ -68,3 +68,32 @@ test('snow caps run along glacial ledges instead of pinching into disconnected t
     assert.ok(caps>25);
   }finally{for(const g of tiles.values())g.dispose();}
 });
+
+test('cliff strata mark only the exposed vertical ice, preserving snow caps and the original Low material',()=>{
+  const race=createFrostbiteRaceScene(new THREE.Scene());
+  try{
+    const cliffs=[];
+    race.group.traverse(mesh=>{
+      if(mesh.isMesh&&Number.isInteger(mesh.geometry.userData.cliffTerraceStart))cliffs.push(mesh);
+    });
+    assert.ok(cliffs.length>=6);
+    const low=cliffs[0].material;
+    for(const mesh of cliffs){
+      const geometry=mesh.geometry, start=geometry.userData.cliffTerraceStart;
+      const uv=geometry.getAttribute('uv');
+      assert.ok(uv.getY(start+5)<-.9,'exposed middle ring has an ice-only mask');
+      for(let i=0;i<5;i++)assert.equal(uv.getY(start+10+i),0,'snow cap is unmarked');
+      for(let i=0;i<start;i++)assert.ok(uv.getY(i)>=0,'ordinary terrain and waterfalls keep their original mask');
+    }
+    race.update(5925,'high');
+    const detail=cliffs[0].material;
+    assert.notEqual(detail,low);
+    assert.ok(cliffs.every(mesh=>mesh.material===detail),'all cliffs reuse one opaque material');
+    const shader={vertexShader:'#include <begin_vertex>',fragmentShader:'#include <color_fragment>\n#include <roughnessmap_fragment>'};
+    detail.onBeforeCompile(shader);
+    assert.match(shader.fragmentShader,/float exposedCliff = clamp\(-atlasCurtainUV\.y/);
+    assert.match(shader.fragmentShader,/fwidth\(cliffShear\)/);
+    race.update(5925,'low');
+    assert.ok(cliffs.every(mesh=>mesh.material===low),'low visual is unchanged');
+  }finally{race.dispose();}
+});

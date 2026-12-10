@@ -95,7 +95,7 @@ export function buildFrostbiteWaterfall(tileMetres: number, ground: Ground) {
 /** A second finish only for the existing waterfall tiles; no texture or extra pass. */
 export function frostbiteWaterfallStrata(base: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
   const material = base.clone();
-  material.customProgramCacheKey = () => 'frostbite-waterfall-strata';
+  material.customProgramCacheKey = () => 'frostbite-waterfall-strata-v2';
   material.onBeforeCompile = shader => {
     const varyings = 'varying vec3 atlasCurtainPoint;\nvarying vec2 atlasCurtainUV;\n';
     shader.vertexShader = varyings + shader.vertexShader.replace(
@@ -105,6 +105,21 @@ export function frostbiteWaterfallStrata(base: THREE.MeshStandardMaterial): THRE
     shader.fragmentShader = varyings + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       float exposedCurtain = clamp(atlasCurtainUV.x - 2.0, 0.0, 1.0);
       float polishedIce = 0.0;
+      float exposedCliff = clamp(-atlasCurtainUV.y, 0.0, 1.0);
+      // Split the vertical ice into thin, broken shear bands at world scale.
+      // Screen-space smoothing keeps the lines stable on a moving road camera.
+      vec3 cliffPoint = atlasCurtainPoint;
+      float cliffShear = dot(cliffPoint.xz,vec2(.49,.37));
+      float cliffFootprint = fwidth(cliffShear);
+      if (exposedCliff > 0.0) {
+        float bentShear = cliffShear + .22*sin(cliffPoint.y*.29+cliffPoint.z*.11);
+        float seam = abs(fract(bentShear)-.5);
+        float sharp = 1.0-smoothstep(.075,.37,cliffFootprint);
+        float crack = exposedCliff * sharp * (1.0-smoothstep(.023,.11,seam));
+        float facet = exposedCliff * (1.0-smoothstep(.11,.33,abs(fract(bentShear+.18)-.5)));
+        diffuseColor.rgb = diffuseColor.rgb*(1.0-.23*facet) + vec3(.060,.137,.186)*crack;
+        polishedIce = crack*.64;
+      }
       if (exposedCurtain > 0.0) {
         vec3 p = atlasCurtainPoint;
         float rise = atlasCurtainUV.y;

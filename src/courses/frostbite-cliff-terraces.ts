@@ -52,7 +52,14 @@ export function buildFrostbiteCliffTerraces(tile:number,ground:Ground):Map<strin
     const g=new BufferGeometry();
     g.setAttribute('position',new Float32BufferAttribute(position,3));
     g.setAttribute('color',new Float32BufferAttribute(colors,3));
-    g.setAttribute('uv',new Float32BufferAttribute(new Float32Array(position.length/3*2),2));
+    // The negative V channel is reserved for cliffs. Bury the foot, mark
+    // exposed ice, then taper the mask to zero on the shared snow-cap ring.
+    const mask=new Float32Array(position.length/3*2);
+    for(let i=0;i<position.length/3;i++){
+      const ring=Math.floor((i%15)/5);
+      mask[i*2+1]=ring===0?-.16:ring===1?-1:0;
+    }
+    g.setAttribute('uv',new Float32BufferAttribute(mask,2));
     g.setIndex(faces);g.computeVertexNormals();
     return [key,g];
   }));
