@@ -9,6 +9,7 @@ import { createThrusterGlow } from './thruster-glow.ts';
 import { createAeroWakeMeshes } from './aero-wake-meshes.js';
 import { createLiveSpan } from './effects-particle-upload.js';
 import { createSprintPlume, SHOWROOM, showroomPulse } from './sprint-plume.ts';
+import { createRoadsterLowerJetVfx, showsRoadsterJets } from './roadster-lower-jet-vfx.ts';
 import { sprintTier } from './sprint-tier.ts';
 import { SKIN_MOTION, airflowFrame, measureAirflowProfile, streamGeometry } from './airflow-geometry.ts';
 
@@ -24,7 +25,7 @@ export function dashSamples(from, to, spacing, limit, visit) {
   for (let i = 1; i <= count; i++) visit(start + (1 - start) * i / count);
 }
 
-export function createAeroVFX(scene, vehicle, ground) { // ground: the car's contact-shadow plane, when the scene has one
+export function createAeroVFX(scene, vehicle, ground, roadsterStudio = false) { // ground: the car's contact-shadow plane, when the scene has one
   const proceduralProfile = measureAirflowProfile(vehicle);
   const local = new THREE.Group();
   local.name = 'Airflow showcase';
@@ -81,6 +82,7 @@ export function createAeroVFX(scene, vehicle, ground) { // ground: the car's con
       float edge=pow(max(0.,1.-dot(p,p)*.65),3.);float wave=.7+.3*sin(length(p)*25.+time*6.);
       gl_FragColor=vec4(vec3(.08,.55,.8)*skinTint,edge*wave*power*.15);}`,
   }));
+  pressure.name = 'Underbody low-pressure zone';
   pressure.rotation.x = -Math.PI / 2; pressure.position.y = 0.11;
   local.add(pressure);
   function placeAirflow(profile) {
@@ -101,7 +103,7 @@ export function createAeroVFX(scene, vehicle, ground) { // ground: the car's con
   const voidBeams = createVoidPulseBeams(rear, REAR_PORTS);
   const nitroTrail = createNitroTrail(rear, REAR_PORTS, vehicle, ground);
   const glow = createThrusterGlow(rear, REAR_PORTS);
-
+  const lowerJets = ground || roadsterStudio ? createRoadsterLowerJetVfx(local) : null;
   const particles = Array.from({ length: MAX_PARTICLES }, () => ({ life: 0, roll: false, pos: new THREE.Vector3(), velocity: new THREE.Vector3() }));
   const positions = new Float32Array(MAX_PARTICLES * 3), alphas = new Float32Array(MAX_PARTICLES), sizes = new Float32Array(MAX_PARTICLES);
   const segments = Array.from({ length: 64 }, () => ({ life: 0, roll: false, a: new THREE.Vector3(), b: new THREE.Vector3(), left: new THREE.Vector3(), right: new THREE.Vector3() }));
@@ -154,7 +156,7 @@ export function createAeroVFX(scene, vehicle, ground) { // ground: the car's con
     segments.forEach(s => { s.life = 0; }); ribbonAlpha.fill(0); ribbonSpan.clear(ribbonGeo.attributes.alpha);
     ghosts.forEach(g => { g.life = 0; g.mesh.visible = false; });
     glow.update(0);
-    plume.reset(); flow.visible = pressure.visible = shock.visible = false;
+    lowerJets?.reset(); plume.reset(); flow.visible = pressure.visible = shock.visible = false;
     voidBeams.update(time, 0, 0, false); nitroTrail.update(time, 0, 0, false); flare.reset(); demoPulseClock = 2.2;
     hadPosition = wasBoosting = wasNitro = false; strength = rollStrength = wakeStrength = reveal = emission = ghostDistance = 0; shockAge = 1; lastImpact = null; lastPhase = 'ready';
   }
@@ -196,6 +198,7 @@ export function createAeroVFX(scene, vehicle, ground) { // ground: the car's con
     },
     group: local, // effects riding on the vehicle; not part of its silhouette
     fitAirflow(model) {
+      lowerJets?.fit(model);
       const profile = model ? measureAirflowProfile(model, vehicle) : proceduralProfile;
       flow.geometry.dispose();
       flow.geometry = streamGeometry(profile);
@@ -208,7 +211,7 @@ export function createAeroVFX(scene, vehicle, ground) { // ground: the car's con
         airflowPattern: flow.material.uniforms.skinPattern.value,
         trailPattern: ribbon.material.uniforms.skinPattern.value };
     },
-    update(race, dt, origin, options, reducedMotion, sprintFrame = null, studioDemo = false) {
+    update(race, dt, origin, options, reducedMotion, sprintFrame = null, studioDemo = false, explicitLowerDemo = false) {
       if (!local.visible) return { strength: 0, ignition: 0, nozzle: direction, reveal: 0 };
       settings = options;
       dt = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.1);
@@ -275,12 +278,16 @@ export function createAeroVFX(scene, vehicle, ground) { // ground: the car's con
       fu.power.value = calm ? reveal * settings.airflowOpacity * 0.15 : Math.max(reveal * settings.airflowOpacity * (1 + strength * 0.35), lightPower * settings.speedLines * 0.65);
       fu.density.value = Math.max(settings.airflowDensity * (0.5 + quality * 0.5), lines * settings.speedLines * (0.5 + quality * 0.5));
       fu.length.value = Math.min(0.85, settings.streamlineLength + car.speed / 600);
-      fu.suction.value = settings.suction / (1 + Math.max(0, vehicle.position.y) * 2);
+      // Race altitude is relative to the road; the render position includes the course elevation.
+      // A showroom pose has no race clearance, so use its actual local display height instead.
+      const clearance = Math.max(0, (preview ? vehicle.position.y : car.altitude) || 0);
+      fu.suction.value = settings.suction * (1 - THREE.MathUtils.smoothstep(clearance, .06, .6));
       fu.turbulence.value = settings.turbulence * (calm ? 0.3 : 1);
       fu.downforce.value = settings.aeroMode === 'downforce' ? 1 : 0;
       flow.visible = reveal > 0.005;
-      pressure.visible = flow.visible && vehicle.position.y < 0.6;
-      pressure.material.uniforms.power.value = reveal * fu.suction.value * (settings.aeroMode === 'downforce' ? 1 : 0.35);
+      const pressurePower = reveal * fu.suction.value * (settings.aeroMode === 'downforce' ? 1 : .35);
+      pressure.visible = flow.visible && pressurePower > .005;
+      pressure.material.uniforms.power.value = pressurePower;
       pressure.material.uniforms.time.value = time;
       const showroom = studioDemo && preview, grounded = car.altitude <= 0;
       nitroTrail.update(time, showroom ? 0.85 : strength * nitroMix, quality, enabled && !calm,
@@ -301,6 +308,7 @@ export function createAeroVFX(scene, vehicle, ground) { // ground: the car's con
       const boostHeld = boost && (car.boosting || car.miniBoost > 0); // a parked showroom burns as BOOST, or as NITRO when it previews a trail skin; one that drives a racing car reads the driver
       jet.tier = sprintTier(pulse < 0 || active ? nitroActive : jet.nitroMix > 0, pulse < 0 || active ? boostHeld : jet.nitroMix <= 0); jet.chain = calm ? 0 : chainMotion;
       plume.update(jet);
+      lowerJets?.update(dt, active && (!studioDemo || explicitLowerDemo) && enabled && !calm && settings.quality !== 'low' && showsRoadsterJets(studioDemo), !!car.boosting, nitroActive);
       delta = car.speed;
       if (wakeStrength > 0.01 && enabled && dt > 0) {
         emission += dt * 35 * quality * settings.vaporDensity;

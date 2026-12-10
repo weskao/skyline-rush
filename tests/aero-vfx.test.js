@@ -553,3 +553,29 @@ test('the additive dash ribbon draws after the car\'s normal-blended transparent
   list.sort();
   assert.deepEqual(list.transparent.map(item => item.object.name || 'car paint'), ['car paint', 'Continuous dash ribbon']);
 });
+
+test('ground suction is visible at zero speed and follows clearance, not the road elevation', () => {
+  const { vehicle, vfx, race, options, update } = fixture();
+  const pressure = vfx.group.children.find(mesh => mesh.geometry?.type === 'PlaneGeometry');
+  assert.ok(pressure);
+  race.player.speed = 0; race.player.boosting = false; race.player.altitude = 0;
+  options.aeroMode = 'downforce';
+  for (let i=0; i<30; i++) update();
+  const parked = pressure.material.uniforms.power.value;
+  assert.ok(parked > 0.85);
+  assert.equal(pressure.visible, true);
+  vehicle.position.y = 6;
+  update(0);
+  assert.equal(pressure.visible, true, 'a raised road does not break the pressure seal');
+  assert.equal(pressure.material.uniforms.power.value, parked);
+  race.player.altitude = .35;
+  update(0);
+  assert.ok(pressure.material.uniforms.power.value > 0 && pressure.material.uniforms.power.value < parked);
+  race.player.altitude = 1;
+  update(0);
+  assert.equal(pressure.visible, false, 'the ground-effect cue must not float with the car');
+  assert.equal(pressure.material.uniforms.power.value, 0);
+  race.player.altitude = 0; options.suction = 0;
+  update(0);
+  assert.equal(pressure.visible, false, 'zero suction skips the draw');
+});

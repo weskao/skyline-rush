@@ -2,12 +2,12 @@ import { coastalBayRise } from './coastal-sheltered-bay.ts';
 import { coastalHeadlandRise } from './coastal-windward-headland.ts';
 
 // Authored sightlines use a gentler ground profile, not a floating landmark.
-// The Alpine wall opens into a meadow; the Coastal approach has a low terrace
-// in front of the lighthouse and its keeper's house. Keep the transition
-// continuous over the same 90 m ramps as the rest of the sculpted terrain.
+// The Alpine wall opens into a meadow for the hero peak; the Coastal bank sinks
+// to low dunes in front of the lighthouse and its keeper's house. 0..1 with
+// 90 m ramps; continuous in distance, so no seams.
 export const TERRAIN_VISTAS = Object.freeze({
   alpine: [{ from: 5350, to: 6260, side: -1 }],
-  coastal: [{ from: 1270, to: 1800, side: -1 }], // runs past the Home hero station (1690), which looks back at it
+  coastal: [{ from: 1200, to: 1800, side: -1 }], // runs past the Home hero station (1690), which looks back at it
 });
 function vistaOpening(trackId,distance,side) {
   let open=0;
@@ -24,11 +24,12 @@ export function terrainHeight(trackId,distance,side,lateral) {
     Math.cos(distance*.049+side*.8)*.24+
     Math.sin(distance*.011+3.1)*.21;
   const xs=trackId==='alpine'?[16,23,39,72]:[15,25,48,92];
-  const open=vistaOpening(trackId,distance,side), valley=[-1,-3,-10,-26], terrace=[-1,2,4,8];
+  const open=vistaOpening(trackId,distance,side), valley=[-1,-3,-10,-26], duneVista=[-1,-2,-4,-7];
   const ys=trackId==='alpine'
     ?[-1,4+noise*2.2,22+noise*7,65+noise*16].map((h,i)=>h+(valley[i]-h)*open)
     :(side===1?[-3,-7,-18,-22]:[-1,2,8,18])
-      .map((h,i)=>h+(terrace[i]-h)*open+noise*[.2,.8,2.8,4.5][i]+coastalHeadlandRise(distance,side,i)+coastalBayRise(distance,side,i));
+      .map((h,i)=>h+noise*[.2,.8,2.8,4.5][i]+coastalHeadlandRise(distance,side,i)+coastalBayRise(distance,side,i))
+      .map((h,i)=>h+(duneVista[i]-h)*open);
   for(let i=0;i<xs.length-1;i++){
     if(lateral<=xs[i+1]){
       const t=Math.max(0,Math.min(1,(lateral-xs[i])/(xs[i+1]-xs[i])));

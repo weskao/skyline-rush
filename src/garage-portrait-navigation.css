@@ -68,3 +68,21 @@
     mask-image: linear-gradient(#000 0%, #000b 55%, transparent 100%);
   }
 }
+
+/* The car dock is a scrolling catalog, not a fixed-height list. Reserve the
+   narrow portrait's remaining height for the actual 3D model. */
+@media (max-width: 360px) and (orientation: portrait) {
+  body:not([data-fold-axis]) #garage-screen[data-page="home"] .garage-layout:not([data-demo-catalog], [data-demo-store]) .garage-collection {
+    flex-basis: clamp(185px, 30%, 240px);
+  }
+  /* The paint footer is outside the scroll pane. Keep room for a wrapped
+     unlock message and a full-height Equip button on the narrowest phones. */
+  body:not([data-fold-axis]) #garage-screen[data-page="home"] .garage-layout[data-active-section="paints"] .garage-collection {
+    flex-basis: clamp(230px, 36%, 270px);
+  }
+}
+@media (max-width: 430px) and (orientation: portrait) {
+  body:not([data-fold-axis]) #garage-screen[data-page="studio"] .garage-layout[data-active-section="cars"] .garage-collection {
+    flex-basis: clamp(185px, 30%, 250px);
+  }
+}

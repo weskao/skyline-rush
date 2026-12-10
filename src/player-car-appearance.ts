@@ -1,0 +1,29 @@
+import type { Mesh, Object3D } from 'three';
+import type { ModelQuality } from './model-manifest.ts';
+import { createCrimsonGtSideDetails } from './crimson-gt-side-details.ts';
+import { createRoadsterSideDetails } from './roadster-side-details.ts';
+import { refineAuthoredRoadsterRear } from './roadster-rear-profile.js';
+import { refineAuthoredRoadsterNose } from './roadster-front-profile.js';
+import { createRoadsterRoofFrame } from './roadster-roof-frame.ts';
+
+/** Renderer effects have four quality settings, but the player cars have two authored mesh tiers. */
+export const playerCarAssetQuality = (graphics: string): ModelQuality => graphics === 'low' ? 'low' : 'high';
+
+/** The same model-specific finish in every view, independent of its pose and scene lighting. */
+export function addPlayerCarTrim(instance: Object3D, id: string): void {
+  if (id !== 'roadster2' && id !== 'crimson-gt') return;
+  const body = instance.getObjectByName('body') as Mesh | undefined;
+  if (!body?.isMesh || !body.parent) return;
+  if (id === 'crimson-gt') {
+    body.parent.add(createCrimsonGtSideDetails(body));
+    return;
+  }
+  refineAuthoredRoadsterNose(instance);
+  refineAuthoredRoadsterRear(instance);
+  const glazing = instance.getObjectByName('glass_canopy') as Mesh | undefined;
+  body.parent.add(createRoadsterSideDetails(body, false, glazing?.isMesh ? glazing : undefined));
+  if (Array.isArray(body.material)) return;
+  if (!glazing?.isMesh || !glazing.parent) return;
+  const frame = createRoadsterRoofFrame(glazing, body.material);
+  if (frame) glazing.parent.add(frame);
+}

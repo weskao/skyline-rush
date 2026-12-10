@@ -208,7 +208,7 @@ test.describe('fine-pointer horizontal desktop gallery', () => {
       await expect(selected).toHaveAttribute('aria-pressed', 'true');
       await expect.poll(() => aligned(selected, 'x')).toBe(true);
       expect(new Set(steps).size).toBeGreaterThan(3);
-      expect(steps.every((offset, index) => index === 0 || offset >= steps[index - 1] - 1)).toBe(true);
+      expect(steps.every((offset, index) => index === 0 || offset >= steps[index - 1] - 1), `Scroll offsets: ${steps.join(", ")}`).toBe(true);
       await expect(shelf).not.toHaveAttribute('data-track-gliding', '');
       expect(await selected.locator('.track-preview img').evaluate(image => image.complete)).toBe(false);
     } finally { release(); }

@@ -89,8 +89,8 @@
 @media (width <= 340px) and (orientation: portrait) {
   body[data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned))
     #countdown:not([data-step="loading"]) {
-    top: 31.5%;
-    font-size: 47px;
+    top: calc(31.5% + 2px);
+    font-size: 41px;
     transform-origin: center bottom;
   }
 }

@@ -518,7 +518,7 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
     if (motionRace !== race) { motionRace = race; accumulator = 0; captureRaceMotion(race, previousMotion); }
     world.deepPerf?.start(now, rawDelta, race.phase, race.phase === 'ready' ? raceSelect.currentTrackId() : race.trackId);
     const countingDown = race.phase === 'countdown';
-    const due = drainSteps(accumulator, countingDown ? 0 : dt); accumulator = due.accumulator;
+    const due = drainSteps(accumulator, countingDown || (race.phase === 'racing' && world.raceFramePending(race)) ? 0 : dt); accumulator = due.accumulator;
     // Count elapsed seconds after the track scene has attached and warmed on a rendered frame.
     if (countingDown && previousPhase === 'countdown' && !document.hidden && !world.raceFramePending(race)) advanceCountdown(race, Math.max(0, rawDelta));
     const input = controls.read(due.steps > 0 && race.phase === 'racing');

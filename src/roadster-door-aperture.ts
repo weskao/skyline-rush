@@ -1,0 +1,18 @@
+import type { Vector3 } from 'three';
+import roadsterFit from '../assets-src/cars/roadster2/door-fit.json' with { type: 'json' };
+import gtFit from '../assets-src/cars/crimson-gt/door-fit.json' with { type: 'json' };
+
+export {roadsterFit,gtFit};
+export type DoorFit=typeof gtFit;
+export type DoorPlane=(p:Vector3)=>number;
+
+// Panels in the T-top use the same front and rear shut planes as the lower door,
+// while the inner edge extends farther toward the fixed roof spine.
+export function doorAperture(side:number,fit:DoorFit,canopy=false): DoorPlane[] {
+  const inner=canopy&&fit===roadsterFit?roadsterFit.canopyInnerX:fit.innerX;
+  return [
+    p=>side*p.x-inner, p=>p.y-fit.sillY,
+    p=>p.z-fit.frontZ-fit.frontSlope*(p.y-fit.sillY),
+    p=>fit.rearZ-p.z-fit.rearSlope*(p.y-fit.sillY),
+  ];
+}

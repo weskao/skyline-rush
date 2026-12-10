@@ -102,24 +102,25 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
   // Task 4/4b hero Roadster: Garage, Home showcase and race car. Nodes are the rig contract (src/garage-model-rig.ts).
   roadster2: {
     id: 'roadster2',
-    url: 'models/roadster2/roadster2.glb',
+    url: 'models/cars/roadster2/roadster2.glb',
     source: {
-      master: 'assets-src/roadster2/roadster2.blend',
-      script: 'assets-src/roadster2/build.py',
-      masterSha256: '7361b677f68450d9f1a5ab36affd7125abac53ccfe6df320b3dd185bf5f62997',
-      scriptSha256: '2e440bbde3129f28d44570ae31641d81ad840c00ead5b9d70d40c48e812ac1eb',
+      master: 'assets-src/cars/roadster2/roadster2.blend',
+      script: 'assets-src/cars/roadster2/build.py',
+      masterSha256: 'f53869a6bda868466f908542d606c6164908c30923a3009550604c2df0f30ffa',
+      scriptSha256: '12e8b11d48c49bfad67bb70b9059414af75885b8cc44fcb710f401e368de9a8e',
     },
-    glb: { sha256: '067f8922bdcee1e2a5ef1384ffbb1f241135ab16f1a4ffd0f0ffcafbd26b3344', bytes: 1_395_788 },
+    glb: { sha256: '8f122436640ab2ea2556711b7c7668b5106ef7d2eee0f04ed8e7cc3bbcf36cda', bytes: 1_494_464 },
     license: { id: 'owned', creator: 'Skyline Rush project' },
     provenance: {
       blender: '5.2.3',
       exporter: '5.2.41',
       gltfTransform: '4.5.1',
       commands: [
-        '$BLENDER_BIN --background --factory-startup --python assets-src/roadster2/build.py',
+        '$BLENDER_BIN --background --factory-startup --python assets-src/cars/roadster2/build.py',
         'node scripts/assets/export-glb.mjs roadster2',
         'node scripts/assets/optimize-glb.mjs roadster2',
         'node scripts/assets/check-glb.mjs roadster2 --promote',
+        '$BLENDER_BIN --background --factory-startup --python assets-src/cars/roadster2/promote-photo-trim.py',
       ],
     },
     nodes: [
@@ -128,8 +129,8 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
       'thruster_01', 'thruster_02', 'thruster_03', 'thruster_04', 'nozzle_rear_01', 'nozzle_rear_02', 'nozzle_rear_03', 'nozzle_rear_04',
       'lift_fans', 'lift_fan_01', 'lift_fan_02', 'lift_fan_03', 'lift_fan_04',
     ],
-    materials: ['roadster_paint', 'roadster_glass', 'roadster_trim', 'roadster_carbon', 'roadster_tire', 'roadster_rim', 'roadster_light', 'roadster_lamp', 'roadster_nozzle', 'roadster_fan'],
-    lods: [{ quality: 'low', url: 'models/roadster2/roadster2-low.glb' }],
+    materials: ['roadster_paint', 'roadster_glass', 'roadster_trim', 'roadster_carbon', 'roadster_tire', 'roadster_rim', 'roadster_light', 'roadster_lamp', 'roadster_nozzle', 'roadster_fan', 'roadster_fender_camera', 'roadster_fender_marker'],
+    lods: [{ quality: 'low', url: 'models/cars/roadster2/roadster2-low.glb' }],
     fallback: 'procedural-car',
     decoders: ['meshopt', 'ktx2'],
     budgets: { triangles: 60_000, bytes: 1_500_000, textureMaxPx: 1024 },
@@ -137,12 +138,12 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
   // Task 7 Crimson GT, the second player car (src/car-catalog.ts): same rig nodes and contract pivots as roadster2.
   'crimson-gt': {
     id: 'crimson-gt',
-    url: 'models/crimson-gt/crimson-gt.glb',
+    url: 'models/cars/crimson-gt/crimson-gt.glb',
     source: {
-      master: 'assets-src/crimson-gt/crimson-gt.blend',
-      script: 'assets-src/crimson-gt/build.py',
+      master: 'assets-src/cars/crimson-gt/crimson-gt.blend',
+      script: 'assets-src/cars/crimson-gt/build.py',
       masterSha256: '10c08c760b5bd8339f515283b50f6ebf9a8afb8ac5823f61c590ad6fffd0c4c5',
-      scriptSha256: '43afece2a7906f1efdfefacaa241ca9aa79ba012aa50f1b1d6102641c03b23e6',
+      scriptSha256: '2388210b1850e723b844d6d9c0fc2c0f928e4c0002884848e0a3056d566ef78b',
     },
     glb: { sha256: 'b890db4afec6ddc3aaeaa60548ba4483a10dbd8b5d6cfab0255be6d06d19c918', bytes: 1_226_212 },
     license: { id: 'owned', creator: 'Skyline Rush project' },
@@ -151,8 +152,8 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
       exporter: '5.2.41',
       gltfTransform: '4.5.1',
       commands: [
-        '$BLENDER_BIN --background --factory-startup --python assets-src/crimson-gt/build.py',
-        '$BLENDER_BIN --background --factory-startup --python assets-src/crimson-gt/bake.py',
+        '$BLENDER_BIN --background --factory-startup --python assets-src/cars/crimson-gt/build.py',
+        '$BLENDER_BIN --background --factory-startup --python assets-src/cars/crimson-gt/bake.py',
         'node scripts/assets/export-glb.mjs crimson-gt',
         'node scripts/assets/optimize-glb.mjs crimson-gt',
         'node scripts/assets/check-glb.mjs crimson-gt --promote',
@@ -165,7 +166,7 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
       'lift_fans', 'lift_fan_01', 'lift_fan_02', 'lift_fan_03', 'lift_fan_04',
     ],
     materials: ['gt_paint', 'gt_glass', 'gt_cabin', 'gt_trim', 'gt_carbon', 'gt_tire', 'gt_rim', 'gt_light', 'gt_lamp', 'gt_nozzle', 'gt_fan'],
-    lods: [{ quality: 'low', url: 'models/crimson-gt/crimson-gt-low.glb' }],
+    lods: [{ quality: 'low', url: 'models/cars/crimson-gt/crimson-gt-low.glb' }],
     fallback: 'procedural-car',
     decoders: ['meshopt', 'ktx2'],
     budgets: { triangles: 60_000, bytes: 1_500_000, textureMaxPx: 1024 },
@@ -318,13 +319,16 @@ export function validateManifestEntry(entry: ModelManifestEntry, key: string): s
   const errors: string[] = [];
   const bad = (field: string, reason: string): number => errors.push(`${field}: ${reason}`);
   const { id, source, glb, license, provenance, budgets } = entry;
+  const assetDir = entry.url.startsWith('models/cars/') ? `cars/${id}` : id;
+  const modelDir = `models/${assetDir}`;
+  const sourceDir = `assets-src/${assetDir}`;
 
   if (!KEBAB.test(id)) bad('id', 'must be kebab-case');
   if (id !== key) bad('id', `must equal its record key "${key}"`);
-  if (unsafePath(entry.url) || entry.url !== `models/${id}/${id}.glb`) bad('url', `must be models/${id}/${id}.glb`);
+  if (unsafePath(entry.url) || entry.url !== `${modelDir}/${id}.glb`) bad('url', `must be ${modelDir}/${id}.glb`);
 
-  if (source.master !== `assets-src/${id}/${id}.blend`) bad('source.master', `must be assets-src/${id}/${id}.blend`);
-  if (source.script !== `assets-src/${id}/build.py`) bad('source.script', `must be assets-src/${id}/build.py`);
+  if (source.master !== `${sourceDir}/${id}.blend`) bad('source.master', `must be ${sourceDir}/${id}.blend`);
+  if (source.script !== `${sourceDir}/build.py`) bad('source.script', `must be ${sourceDir}/build.py`);
   if (!HEX64.test(source.masterSha256)) bad('source.masterSha256', 'must be 64 lowercase hex characters');
   if (!HEX64.test(source.scriptSha256)) bad('source.scriptSha256', 'must be 64 lowercase hex characters');
 
@@ -353,7 +357,7 @@ export function validateManifestEntry(entry: ModelManifestEntry, key: string): s
   if (dupes(entry.lods.map(l => l.quality))) bad('lods', 'qualities must be unique');
   for (const lod of entry.lods) {
     if (lod.quality !== 'high' && lod.quality !== 'low') bad('lods', `unknown quality "${String(lod.quality)}"`);
-    if (unsafePath(lod.url) || !lod.url.startsWith(`models/${id}/`) || !lod.url.endsWith('.glb')) bad('lods', `url "${lod.url}" must be models/${id}/*.glb`);
+    if (unsafePath(lod.url) || !lod.url.startsWith(`${modelDir}/`) || !lod.url.endsWith('.glb')) bad('lods', `url "${lod.url}" must be ${modelDir}/*.glb`);
   }
 
   if (!(FALLBACK_KEYS as readonly string[]).includes(entry.fallback)) bad('fallback', 'unknown fallback key');
