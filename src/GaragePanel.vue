@@ -9,6 +9,7 @@ import { GARAGE_ANGLES } from './garage-camera.ts';
 import { collectibleIconUrl } from './collectible-icons.ts';
 import { PAINTS } from './appearance.ts';
 import { CARS, hasDoors, loadCarPaint } from './car-catalog.ts';
+import GarageWheelRims from '#wheel-rim-ui';
 import GarageCarPicker from './GarageCarPicker.vue';
 import CloseButton from './CloseButton.vue';
 import PanelNavButton from './PanelNavButton.vue';
@@ -213,6 +214,7 @@ const isPreviewingPaint = (id: string): boolean =>
         <span id="garage-claim-count" class="garage-visually-hidden" role="status">{{ claimable ? copy.claimReady(claimable) : '' }}</span>
         <div id="garage-catalog-scroll" ref="catalog" class="garage-catalog-scroll" data-scroll-cue>
           <GarageCarPicker v-show="section === 'cars'" :locale="locale" />
+          <GarageWheelRims v-if="wave3DemoExperience && section === 'cars'" :port="wave3DemoExperience" :locale="locale" :active="true" />
           <section v-show="section === 'paints'" class="garage-paints">
             <h3>{{ copy.collection }}</h3>
             <div class="paint-options" role="group" aria-label="Preview car finish" data-i18n-aria-label="garage.finishes">

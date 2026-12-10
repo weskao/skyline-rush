@@ -7748,3 +7748,8 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [ ] Audit reusable props, instancing, LOD, compression and fallback behavior without lowering graphics fidelity.
 - [ ] Add focused regression tests and compare real WebGL captures on desktop, phone portrait/landscape and tablet; run make verify and exact-HEAD CI.
 - [ ] Expand migration family by family only after the pilot passes; obtain approval before merge.
+
+## Shared coin-unlocked wheel rims
+- [x] Five reproducible single-primitive Three.js models, a shared Demo Coin catalog, per-car equipment, and Factory restore in the Garage and Demo Store. Garage, inspection, and player races use the same fitted rig and preserve tires, brakes, physics, and effects.
+- [x] Verified disk checkout, purchase idempotence and balance, high/low shipping meshes on all three cars, asset budgets, and the locked and trial production builds. Chromium/SwiftShader covered purchase, reload, four animated race rims, all three cars in a real race, and a 320 px touch fallback with a missing asset.
+- [ ] Review exact-head hosted quality gate and separate physical-device visual/performance acceptance before merge or release.

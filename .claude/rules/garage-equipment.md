@@ -24,3 +24,20 @@ before drawing it. Guards: `tests/crimson-gt-browser.spec.js` and `tests/garage-
 
 Verify each changed item on every selectable car. Check the Garage preview and the equipped
 appearance after switching cars, including the home showcase and races where the item appears.
+
+## Wheel rims
+
+Keep one price/ID/asset catalog in `src/wheel-rim-catalog.ts`. Each rim is a Wave 3
+Demo Coin offer, with one unlock shared across cars and a separate equipped choice
+for each car. Stay inside the existing checkpoint, quoted debit and build-time
+release gates. Do not add a second wallet or treat demo inventory as real ownership.
+
+Generate each normalized, +Z-facing GLB with `node scripts/assets/generate-wheel-rims.mjs`.
+One indexed primitive, one satin vertex-color material, no textures, emission or
+extra shadow/pass. Keep normalized radius 1, at most 2,500 triangles and one shared
+parse per rim per renderer. Keep the 3× static catalog preview derived from the GLB.
+Fit each new car under its four existing spin pivots; mirror directional rims, keep
+the original tires/fixed calipers/physics, and show factory on missing assets.
+Verify raw High and Low assets, actual Studio and Race frames, and clear pending
+switches before GO. Never add a per-frame fetch, scene traversal, compile or geometry
+allocation for existing equipment. See [the rim handoff](../../docs/designs/3d-pipeline/wheel-rims/README.md).

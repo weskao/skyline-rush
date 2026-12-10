@@ -1,3 +1,7 @@
+import type { WheelRimPreferences } from './wheel-rim-preference.ts';
+import type { CarId } from './car-catalog.ts';
+import type { WheelRimPick } from './wheel-rim-catalog.ts';
+
 /** Disposable browser-calculated demo with optional cloud persistence. */
 export const WAVE3_EXPERIENCE_VERSION = 1 as const;
 export const WAVE3_CATALOG_VERSION = 1 as const;
@@ -31,6 +35,7 @@ export type ExperienceSnapshot = Readonly<{
   demoEconomy?: DemoEconomy;
   demoInventory: readonly string[];
   equippedPreview: string | null;
+  equippedWheelRims?: WheelRimPreferences;
   updatedAt: number;
   /** Presentation metadata, excluded from the v1 checkpoint. */
   persistence?: 'memory-only' | 'firestore';
@@ -96,6 +101,7 @@ export type Wave3ExperiencePort = Readonly<{
   claimMission(missionId: string, periodId?: number, scope?: DemoOperationScope): DemoMutation<ExperienceResult>;
   redeemPreview(itemId: string, quote?: DemoRedemptionQuote): DemoMutation<ExperienceResult>;
   equipPreview(itemId: string, scope?: DemoOperationScope): DemoMutation<ExperienceResult>;
+  equipWheelRim?(car: CarId, rim: WheelRimPick, scope?: DemoOperationScope): DemoMutation<ExperienceResult>;
   resetDemo(): DemoMutation<ExperienceSnapshot>;
   setAccount(accountId: string | null): ExperienceSnapshot;
 }>;

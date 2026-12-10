@@ -147,3 +147,9 @@ button:not(.store-action-button):disabled { cursor: not-allowed; opacity: .55; }
 @media (max-width: 360px) and (orientation: portrait) {
   .demo-filters button > .collectible-icon, .demo-actions button > .collectible-icon { inline-size: 16px; block-size: 16px; }
 }
+
+.demo-showroom[data-rim-store] { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'filters' 'checkout'; }
+.demo-showroom[data-rim-store] .demo-checkout { position: static; }
+@container (min-width: 730px) {
+  .demo-showroom[data-rim-store] { grid-template-columns: minmax(110px, 16%) minmax(0, 1fr); grid-template-areas: 'filters checkout'; }
+}

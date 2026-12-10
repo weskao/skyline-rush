@@ -1,0 +1,144 @@
+import { Group, Mesh, MeshStandardMaterial, type BufferGeometry, type Object3D, type Scene } from 'three';
+import { wave3DemoExperience } from '#wave3-demo-race';
+import type { GarageModelHost } from './garage-model.ts';
+import { RIM_MODEL_DIR, wheelRim, type WheelRimId } from './wheel-rim-catalog.ts';
+import { previewedWheelRim } from './wheel-rim-preference.ts';
+import { createRimFitter, RIM_CARS_BY_MODEL } from './wheel-rim-fit.ts';
+
+type RimMesh = Mesh<BufferGeometry, MeshStandardMaterial>;
+type Work = { instance: Object3D; pick: WheelRimId | undefined; clear?: () => void; applied?: WheelRimId };
+type Finish = { material: MeshStandardMaterial; ready: Promise<boolean> };
+
+export function createWheelRimRenderer(baseUrl: string, compile: (object: Object3D, scene: Scene) => Promise<unknown>,
+  dataset: Record<string, string | undefined>) {
+  const assets = new Map<WheelRimId, Promise<RimMesh | null>>();
+  const fitter = createRimFitter();
+  const hosts = new Map<GarageModelHost, Work>();
+  const finishes = new Map<GarageModelHost, Finish>();
+  let picks = wave3DemoExperience?.getSnapshot().equippedWheelRims;
+  const unsubscribe = wave3DemoExperience?.subscribe(snapshot => { picks = snapshot.equippedWheelRims; });
+  let disposed = false;
+  let loader: Promise<typeof import('three/addons/loaders/GLTFLoader.js')> | undefined;
+
+  function load(pick: WheelRimId) {
+    const prior = assets.get(pick);
+    if (prior) return prior;
+    const file = wheelRim(pick)!.file;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    const work = Promise.all([loader ??= import('three/addons/loaders/GLTFLoader.js'),
+      fetch(`${baseUrl}${RIM_MODEL_DIR}${file}.glb`, { signal: controller.signal }).then(response => {
+        if (!response.ok) throw new Error(`Wheel rim asset: ${response.status}`);
+        return response.arrayBuffer();
+      }),
+    ]).then(([{ GLTFLoader }, bytes]) => new GLTFLoader().parseAsync(bytes, ''))
+      .then(({ scene }) => {
+        const mesh = scene.getObjectByName('rim_finish') as RimMesh | undefined;
+        if (!mesh?.isMesh || !(mesh.material instanceof MeshStandardMaterial) || disposed) {
+          scene.traverse(node => {
+            if (!(node instanceof Mesh)) return;
+            node.geometry.dispose();
+            for (const material of [node.material].flat()) material.dispose();
+          });
+          return null;
+        }
+        return mesh;
+      }).catch(() => {
+        // Leave the factory parts intact. One attempt per style per renderer avoids failed per-frame requests.
+        return null;
+      }).finally(() => clearTimeout(timer));
+    assets.set(pick, work);
+    return work;
+  }
+  function clear(host: GarageModelHost): void {
+    const entry = hosts.get(host);
+    if (!entry) return;
+    hosts.delete(host);
+    entry.clear?.();
+    delete dataset[`wheelRim${host.name[0]!.toUpperCase()}${host.name.slice(1)}`];
+  }
+
+  /** Every design uses the same shader and vertex colors. Compile one satin finish per live scene/host. */
+  function finish(host: GarageModelHost, original: RimMesh, body?: MeshStandardMaterial): Finish {
+    const cached = finishes.get(host);
+    if (cached) return cached;
+    const material = original.material.clone();
+    if (body) {
+      // Ghost Phase uses a transparent car material from creation. Match it instead of glowing through the car.
+      material.transparent = body.transparent;
+      material.opacity = body.opacity;
+      material.depthWrite = body.depthWrite;
+      material.envMap = body.envMap;
+      material.envMapIntensity = body.envMapIntensity;
+    }
+    const warm = new Group().add(new Mesh(original.geometry, material));
+    const ready = Promise.resolve().then(() => !disposed && compile(warm, host.scene))
+      .then(() => !disposed, () => {
+        if (finishes.get(host)?.material === material) {
+          finishes.delete(host);
+          material.dispose();
+        }
+        return false;
+      });
+    const result = { material, ready };
+    finishes.set(host, result);
+    return result;
+  }
+
+  function frame(host: GarageModelHost, instance: Object3D, model: string, inGarage: boolean, held: boolean): void {
+    if (!wave3DemoExperience) return;
+    const car = RIM_CARS_BY_MODEL.get(model);
+    if (!car) return;
+    const key = host.name === 'home' ? 'wheelRimHome' : host.name === 'studio' ? 'wheelRimStudio' : 'wheelRimShowcase';
+    const chosen = (inGarage ? previewedWheelRim(car) : undefined) ?? picks?.[car];
+    const pick = chosen === 'factory' ? undefined : chosen;
+    const existing = hosts.get(host);
+    const body = (host.car.userData.body as RimMesh | undefined)?.material;
+    const satin = finishes.get(host);
+    if (satin && body && satin.material.opacity !== body.opacity) satin.material.opacity = body.opacity;
+    if (held) {
+      if (existing && !existing.applied && existing.pick) {
+        clear(host); // do not introduce a new mesh or compile a new shader after GO
+        dataset[key] = 'factory';
+      }
+      return;
+    }
+    if (existing?.instance === instance && existing.pick === pick) return;
+    clear(host);
+    dataset[key] = 'factory';
+    const entry: Work = { instance, pick };
+    hosts.set(host, entry);
+    if (!pick) return;
+    void load(pick).then(async original => {
+      if (!original || hosts.get(host) !== entry) return;
+      const satin = finish(host, original, body);
+      if (!await satin.ready || hosts.get(host) !== entry) return;
+      entry.clear = fitter.mount(instance, car, new Mesh(original.geometry, satin.material)) ?? undefined;
+      if (entry.clear) { entry.applied = pick; dataset[key] = pick; }
+    });
+  }
+
+  return {
+    frame, clear,
+    release(host: GarageModelHost) {
+      clear(host);
+      finishes.get(host)?.material.dispose();
+      finishes.delete(host);
+    },
+    prime(model: string | null) {
+      const car = model && RIM_CARS_BY_MODEL.get(model);
+      const pick = car ? picks?.[car] : undefined;
+      if (pick) void load(pick);
+    },
+    dispose() {
+      disposed = true;
+      unsubscribe?.();
+      for (const host of hosts.keys()) clear(host);
+      fitter.dispose();
+      for (const { material } of finishes.values()) material.dispose();
+      finishes.clear();
+      for (const work of assets.values()) void work.then(mesh => { mesh?.geometry.dispose(); mesh?.material.dispose(); });
+      assets.clear();
+    },
+  };
+}

@@ -3,6 +3,7 @@ import CollectibleIcon from './CollectibleIcon.vue';
 import { inject, computed, nextTick, ref, shallowRef, useId, watch } from 'vue';
 import GaragePlaytestEquip from '#garage-playtest-equip';
 import GarageArtworkImage from './GarageArtworkImage.vue';
+import GarageWheelRims from './GarageWheelRims.vue';
 import GarageDriftPreview from './GarageDriftPreview.vue';
 import GarageSkinCardFace from './GarageSkinCardFace.vue';
 import Wave3DemoArt from './Wave3DemoArt.vue';
@@ -45,6 +46,7 @@ const snapshot = ref<ExperienceSnapshot>(props.port.getSnapshot());
 const categories = ['all', ...SKIN_CATEGORIES] as const;
 type StoreCategory = (typeof categories)[number];
 const filter = ref<StoreCategory>('all');
+const showRims = ref(false);
 const selectedId = ref<SkinId>(WAVE3_DEMO_ITEMS[0]!.id);
 const confirmationId = ref<SkinId | null>(null);
 const quote = shallowRef<DemoRedemptionQuote | null>(null);
@@ -87,7 +89,7 @@ watch(() => props.port, (port, _, onCleanup) => {
   onCleanup(stop);
 }, { immediate: true });
 watch(() => props.active, active => {
-  if (!active) previewingDrift.value = false;
+  if (!active) { previewingDrift.value = false; showRims.value = false; }
 });
 
 const items = computed(() => WAVE3_DEMO_ITEMS.filter(item => filter.value === 'all' || item.category === filter.value));
@@ -278,14 +280,17 @@ async function confirmRedemption(): Promise<void> {
       </div>
     </header>
 
-    <div class="demo-showroom">
+    <div class="demo-showroom" :data-rim-store="showRims || undefined">
       <nav class="demo-filters" :aria-label="tr('Filter cosmetic categories', '篩選外觀類別')">
         <button v-for="category in categories" :key="category" type="button"
-          :aria-pressed="filter === category" :disabled="submitting" @click="selectCategory(category)">
+          :aria-pressed="!showRims && filter === category" :disabled="submitting" @click="showRims = false; selectCategory(category)">
           <CollectibleIcon :name="skinCategoryIcon[category]" />{{ categoryLabel(category) }}
         </button>
+        <button type="button" data-rim-open-store :aria-pressed="showRims" :disabled="submitting || !!confirmationId"
+          @click="showRims = true">{{ tr('Wheel rims', '輪框') }}</button>
       </nav>
-      <div class="demo-checkout">
+      <GarageWheelRims v-if="showRims" class="demo-checkout" :port="port" :locale="locale" :active="active" store />
+      <div v-else class="demo-checkout">
         <span class="demo-sr-only" role="status">{{ submitting ? tr('Redeeming…', '兌換中…') : '' }}</span>
         <section v-if="selected" class="demo-detail" :aria-label="tr('Cosmetic preview', '外觀預覽')">
           <div v-if="!driftPoster" class="demo-detail-art" aria-hidden="true">
@@ -346,7 +351,7 @@ async function confirmRedemption(): Promise<void> {
         </p>
         <p v-if="!confirmationId" ref="statusMessage" class="demo-message" role="status" aria-live="polite">{{ message }}</p>
       </div>
-      <div class="demo-catalog">
+      <div v-if="!showRims" class="demo-catalog">
         <div v-for="item in items" :key="item.id" class="demo-item" :data-demo-offer="item.id">
           <button type="button" class="demo-item-preview" :data-demo-id="item.id" :data-demo-status="statusFor(item.id)"
             :aria-pressed="selectedId === item.id" :disabled="submitting" @click="selectItem(item.id)">

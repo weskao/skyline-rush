@@ -216,6 +216,7 @@ test('production audit rejects missing public Garage artwork in locked and Pages
   for (const directory of ['dist', 'scripts', 'src']) mkdirSync(join(root, directory));
   const script = join(root, 'scripts', 'assert-production-locked.mjs');
   copyFileSync(new URL('../scripts/assert-production-locked.mjs', import.meta.url), script);
+  copyFileSync(new URL('../src/wheel-rim-catalog.ts', import.meta.url), join(root, 'src', 'wheel-rim-catalog.ts'));
   const catalog = readFileSync(new URL('../src/appearance.ts', import.meta.url), 'utf8');
   writeFileSync(join(root, 'package.json'), '{"type":"module"}');
   writeFileSync(join(root, 'src', 'appearance.ts'), catalog + '\nPAINTS["test-violet"] = { ...PAINTS.pearl };\n');
@@ -229,6 +230,8 @@ test('production audit rejects missing public Garage artwork in locked and Pages
     assert.match(result.stderr, /public Garage artwork missing: .*crimson@3x\.webp/, mode);
     assert.match(result.stderr, /public Garage artwork missing: .*mission-race@3x\.webp/, mode);
     assert.match(result.stderr, /public Garage artwork missing: .*trophy-gold@3x\.webp/, mode);
+    if (mode === 'trial') assert.match(result.stderr, /demo wheel rim asset missing: .*arc-3\.glb/);
+    else assert.doesNotMatch(result.stderr, /demo wheel rim asset missing/);
     assert.equal(result.status, 1, mode);
   }
 });

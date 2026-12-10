@@ -36,6 +36,11 @@ export function createViteConfig(mode, garageRelease) {
           }
         },
         closeBundle() {
+          if (!release.demoEnabled) {
+            for (const directory of ['models/wheel-rims', 'feature-assets/wheel-rims']) {
+              rmSync(join(outputDir, directory), { recursive: true, force: true });
+            }
+          }
           if (release.mode === 'coming-soon') {
             rmSync(join(outputDir, 'feature-assets/garage-vfx-skins'), { recursive: true, force: true });
           }

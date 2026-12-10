@@ -1,0 +1,145 @@
+import { expect } from '@playwright/test';
+import { test, captureHooks, widenModelDeadline } from './helpers/gameplay-browser.js';
+import { ciTimeout } from './helpers/ci.js';
+import { openGarage } from './helpers/test.js';
+import { openGarageSection } from './helpers/garage-browser.js';
+import { createWave3LocalDemo } from '../src/wave3-local-demo.ts';
+import { encodeWave3DemoCheckpoint } from '../src/wave3-demo-storage.ts';
+import { WHEEL_RIMS } from '../src/wheel-rim-catalog.ts';
+
+const KEY = 'skyline-rush-wave3-demo:v1:guest';
+const readSave = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)).snapshot, KEY);
+const world = page => page.locator('#world');
+const wheelsOn = (page, root) => page.evaluate(target => {
+  const game = window.gameScene;
+  const tree = target === 'race' ? game.player : game.composer.passes[0].scene;
+  const rims = [];
+  tree.traverse(node => {
+    if (node.name === 'custom_wheel_rim') rims.push([node.parent.name, node.geometry.uuid, node.parent.rotation.x]);
+  });
+  return rims.sort();
+}, root);
+const setup = async (page, url, q, owned = [], car = 'roadster', equipped = {}) => {
+  const demo = createWave3LocalDemo(), original = demo.getCheckpoint();
+  const funded = { ...original.snapshot, demoEconomy: { coins: 2200, diamonds: 7, firstFinishes: [] },
+    demoInventory: owned, equippedWheelRims: equipped };
+  demo.restoreCheckpoint({ ...original, snapshot: funded });
+  const raw = encodeWave3DemoCheckpoint(demo.getCheckpoint(), Date.now());
+  await captureHooks(page);
+  await widenModelDeadline(page, true);
+  await page.addInitScript(({ key, raw, quality, car }) => {
+    localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality, enabled: true, comfortable: true }));
+    if (localStorage.getItem(key) === null) {
+      localStorage.setItem(key, raw);
+      localStorage.setItem('skyline-rush-car', JSON.stringify(car));
+      if (car !== 'roadster') localStorage.setItem(`skyline-rush-${car === 'crimson-gt' ? 'gt' : 'riftfin-t2'}-trial-started-at`, JSON.stringify(Date.now() - 1000));
+    }
+  }, { key: KEY, raw, quality: q, car });
+  await page.goto(url);
+  if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
+  await expect.poll(() => page.evaluate(() => !!window.gameScene)).toBe(true);
+  await expect(page.locator('#garage-button')).toBeVisible();
+};
+
+test('Garage preview, Demo Store purchase, inspection, reload and actual race use the same rim', async ({ page, gameplayURL }) => {
+  test.setTimeout(ciTimeout(100_000));
+  const errors = [], requests = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('request', req => { if (req.url().endsWith('/wheel-rims/arc-3.glb')) requests.push(req.url()); });
+  await setup(page, gameplayURL, 'low');
+  await page.locator('#garage-button').click();
+  await page.locator('#garage-studio-open').click();
+  const garage = page.locator('[data-rim-panel="garage"]');
+  await garage.locator('summary').click();
+  await garage.locator('[data-rim-style="rim-arc-3"]').click();
+  await expect(world(page)).toHaveAttribute('data-wheel-rim-studio', 'rim-arc-3');
+  expect(await wheelsOn(page, 'studio')).toHaveLength(4);
+  expect((await readSave(page)).equippedWheelRims).toBeUndefined();
+
+  await openGarageSection(page, 'store');
+  await page.locator('[data-rim-open-store]').click();
+  const store = page.locator('[data-rim-panel="store"]');
+  await store.locator('[data-rim-style="rim-arc-3"]').click();
+  await store.locator('[data-rim-review]').click();
+  await expect(store.locator('[data-rim-confirm]')).toBeFocused();
+  await store.locator('[data-rim-confirm]').click();
+  await expect(store).toContainText('Purchased. Apply');
+  expect((await readSave(page)).demoEconomy).toMatchObject({ coins: 2040, diamonds: 7 });
+  await store.locator('[data-rim-apply]').click();
+  await expect(store).toContainText('This car will use it in races');
+  await expect(world(page)).toHaveAttribute('data-wheel-rim-studio', 'rim-arc-3');
+  expect((await readSave(page)).equippedWheelRims).toEqual({ roadster: 'rim-arc-3' });
+  expect(requests).toHaveLength(1);
+  await page.screenshot({ path: test.info().outputPath('roadster-studio-arc-3.png') });
+  await page.locator('#garage-close').click();
+  await expect(page.locator('#garage-screen')).toBeHidden();
+  await page.reload();
+  if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
+  await page.locator('#start-button').click();
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(30_000) });
+  await expect(world(page)).toHaveAttribute('data-wheel-rim-home', 'rim-arc-3');
+  const first = await wheelsOn(page, 'race');
+  expect(first).toHaveLength(4);
+  expect(new Set(first.map(row => row[1])).size).toBe(1);
+  await page.keyboard.down('ArrowUp');
+  await expect.poll(async () => (await wheelsOn(page, 'race'))[0]?.[2]).not.toBe(first[0][2]);
+  await page.keyboard.up('ArrowUp');
+  await page.screenshot({ path: test.info().outputPath('roadster-race-arc-3.png') });
+  expect(errors).toEqual([]);
+});
+
+for (const [car, quality] of [['crimson-gt', 'high'], ['riftfin-t2', 'low']]) {
+  test(`${car} previews and applies the shared styles in inspection and keeps the selection in a real race`, async ({ page, gameplayURL }) => {
+    test.setTimeout(ciTimeout(100_000));
+    await setup(page, gameplayURL, quality, WHEEL_RIMS.map(rim => rim.id), car);
+    await page.locator('#garage-button').click();
+    await page.locator('#garage-studio-open').click();
+    const panel = page.locator('[data-rim-panel="garage"]');
+    await panel.locator('summary').click();
+    for (const { id } of WHEEL_RIMS) {
+      await panel.locator(`[data-rim-style="${id}"]`).click();
+      await expect(world(page)).toHaveAttribute('data-wheel-rim-studio', id);
+      expect(await wheelsOn(page, 'studio')).toHaveLength(4);
+    }
+    await panel.locator('[data-rim-apply]').click();
+    await expect(panel).toContainText('This car will use it in races');
+    await page.screenshot({ path: test.info().outputPath(`${car}-studio-slot-8.png`) });
+    await page.locator('#garage-close').click();
+    await page.locator('#start-button').click();
+    await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(30_000) });
+    await expect(world(page)).toHaveAttribute('data-wheel-rim-home', 'rim-slot-8');
+    expect(await wheelsOn(page, 'race')).toHaveLength(4);
+    await page.screenshot({ path: test.info().outputPath(`${car}-race-slot-8.png`) });
+  });
+}
+
+test.describe('compact touch Garage', () => {
+  test.use({ viewport: { width: 320, height: 740 }, hasTouch: true, isMobile: true });
+  test('a missing rim stays factory without blocking a race or leaking the preview', async ({ page, gameplayURL }) => {
+    test.setTimeout(ciTimeout(100_000));
+    let loads = 0;
+    await page.route('**/models/wheel-rims/slot-8.glb', route => {
+      loads++;
+      return route.fulfill({ status: 404, body: '' });
+    });
+    await setup(page, gameplayURL, 'low', ['rim-slot-8'], 'roadster', { roadster: 'rim-slot-8' });
+    await openGarage(page, 'tap');
+    const panel = page.locator('[data-rim-panel="garage"]');
+    await panel.locator('summary').tap();
+    const rim = panel.locator('[data-rim-style="rim-slot-8"]');
+    await rim.tap();
+    await expect(rim).toHaveAttribute('aria-pressed', 'true');
+    const box = await rim.boundingBox();
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+    await page.locator('#garage-close').tap();
+    await expect(page.locator('#garage-screen')).toBeHidden();
+    await page.locator('#start-button').tap();
+    await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(30_000) });
+    await expect(world(page)).toHaveAttribute('data-wheel-rim-home', 'factory');
+    expect(await wheelsOn(page, 'race')).toHaveLength(0);
+    expect(loads).toBe(1);
+    expect((await readSave(page)).equippedWheelRims).toEqual({ roadster: 'rim-slot-8' });
+  });
+});

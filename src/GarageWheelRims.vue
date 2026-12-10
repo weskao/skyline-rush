@@ -1,0 +1,201 @@
+<script setup lang="ts">
+import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
+import Wave3CurrencyAmount from './Wave3CurrencyAmount.vue';
+import { t } from './i18n.ts';
+import { garageCars, garageStudioView } from './garage-view-state.ts';
+import { clearWheelRimPreview, previewWheelRim } from './wheel-rim-preference.ts';
+import { WHEEL_RIMS, wheelRim, type WheelRimPick } from './wheel-rim-catalog.ts';
+import { DEMO_QUOTE_LIFETIME_MS, sameDemoScope, type DemoRedemptionQuote, type Wave3ExperiencePort } from './wave3-experience-contract.ts';
+
+const props = defineProps<{ port: Wave3ExperiencePort; locale: string; active: boolean; store?: boolean }>();
+const cue = inject<(name: string) => void>('game-audio-cue', () => {});
+const tr = (en: string, zh: string) => props.locale === 'zh-TW' ? zh : en;
+const snapshot = shallowRef(props.port.getSnapshot());
+const car = computed(() => garageCars.previewCar ?? garageStudioView.car);
+const equipped = computed(() => snapshot.value.equippedWheelRims?.[car.value] ?? 'factory');
+const coins = computed(() => snapshot.value.demoEconomy?.coins ?? 0);
+const open = ref(!!props.store);
+const pending = ref(false);
+const selection = ref<WheelRimPick | null>(null);
+const picked = computed(() => selection.value ?? equipped.value);
+const offer = computed(() => wheelRim(picked.value));
+const owns = (id: WheelRimPick) => id === 'factory' || snapshot.value.demoInventory.includes(id);
+const message = ref('');
+const quote = shallowRef<(DemoRedemptionQuote & { item: WheelRimPick }) | null>(null);
+const panel = ref<HTMLElement>();
+const action = ref<HTMLButtonElement>();
+const confirm = ref<HTMLButtonElement>();
+const close = () => {
+  if (selection.value !== null) clearWheelRimPreview();
+  selection.value = null;
+  quote.value = null;
+  message.value = '';
+};
+let scope = props.port.getOperationScope();
+const unsubscribe = props.port.subscribe(value => {
+  const current = props.port.getOperationScope();
+  if (!sameDemoScope(scope, current)) close();
+  scope = current;
+  snapshot.value = value;
+});
+let dialog: HTMLDialogElement | null | undefined;
+function onDialogClose() {
+  if (dialog?.open) return;
+  close();
+  if (!props.store) open.value = false;
+}
+onMounted(() => {
+  dialog = panel.value?.closest('dialog');
+  dialog?.addEventListener('close', onDialogClose);
+});
+onUnmounted(() => {
+  dialog?.removeEventListener('close', onDialogClose);
+  unsubscribe();
+  close();
+});
+watch([() => props.active, car, () => garageStudioView.page], () => {
+  close();
+  if (!props.active) open.value = false;
+}, { flush: 'sync' });
+
+function select(style: WheelRimPick) {
+  selection.value = style;
+  previewWheelRim(car.value, style);
+  quote.value = null;
+  message.value = '';
+  cue('ui');
+}
+async function review() {
+  if (!offer.value || coins.value < offer.value.cost || pending.value) return;
+  quote.value = { item: offer.value.id, scope: props.port.getOperationScope(),
+    expiresAt: Date.now() + DEMO_QUOTE_LIFETIME_MS, catalogVersion: snapshot.value.catalogVersion,
+    currency: 'coins', cost: offer.value.cost };
+  cue('redeem-review');
+  await nextTick();
+  confirm.value?.focus();
+}
+async function buy() {
+  const request = quote.value;
+  if (!request || pending.value) return;
+  pending.value = true;
+  try {
+    const result = await props.port.redeemPreview(request.item, request);
+    if (quote.value !== request) return;
+    message.value = result.status === 'completed'
+      ? tr('Purchased. Apply it to this car when ready.', '購買成功。現在可以套用到這台車。')
+      : result.status === 'duplicate' ? tr('Already purchased.', '已購買。')
+      : result.status === 'insufficient-demo-coins' ? tr('Not enough Demo Coins.', '試玩金幣不足。')
+      : tr('Price review expired or unavailable. Try again.', '確認已逾時或無法購買，請重試。');
+    cue(result.status === 'completed' ? 'equip-confirmed' : 'action-unavailable');
+  } catch {
+    if (quote.value === request) message.value = tr('Purchase unavailable. Try again.', '目前無法購買，請重試。');
+  } finally {
+    pending.value = false;
+    if (quote.value === request) {
+      quote.value = null;
+      await nextTick();
+      action.value?.focus();
+    }
+  }
+}
+async function apply() {
+  const target = car.value, style = picked.value;
+  const requestScope = props.port.getOperationScope();
+  if (pending.value || !owns(style) || garageCars.access[target] === 'locked') return;
+  pending.value = true;
+  try {
+    const result = await props.port.equipWheelRim?.(target, style, requestScope);
+    if (!props.active || target !== car.value || !sameDemoScope(requestScope, props.port.getOperationScope())) return;
+    if (result?.status === 'completed' || result?.status === 'duplicate') {
+      close();
+      message.value = tr('Applied. This car will use it in races.', '已套用。這台車比賽時會使用此輪框。');
+      cue('equip-confirmed');
+      await nextTick();
+      panel.value?.querySelector<HTMLButtonElement>('[data-rim-style][aria-pressed="true"]')?.focus({ preventScroll: true });
+    } else message.value = tr('Could not apply. Try again.', '無法套用，請重試。');
+  } catch {
+    if (props.active && target === car.value) message.value = tr('Could not apply. Try again.', '無法套用，請重試。');
+  } finally { pending.value = false; }
+}
+function cancel() {
+  if (pending.value) return;
+  quote.value = null;
+  void nextTick(() => action.value?.focus());
+}
+function toggle(event: Event) {
+  open.value = (event.currentTarget as HTMLDetailsElement).open;
+  if (!open.value) close();
+}
+const art = (file: string) => `${import.meta.env.BASE_URL}feature-assets/wheel-rims/${file}.webp`;
+</script>
+
+<template>
+  <component ref="panel" :is="store ? 'section' : 'details'" class="wheel-shop" :open="store ? undefined : open" :data-rim-panel="store ? 'store' : 'garage'" @toggle="toggle">
+    <summary v-if="!store">{{ tr('Wheel Rim Studio', '輪框工作室') }}</summary>
+    <div v-if="store || open" class="wheel-shop-content" @keydown.esc="quote && !$event.defaultPrevented && ($event.preventDefault(), $event.stopPropagation(), cancel())">
+      <header>
+        <strong>{{ t('car.' + car, undefined, locale) }}</strong>
+        <Wave3CurrencyAmount currency="coins" :amount="coins" :locale="locale" />
+      </header>
+      <p>{{ tr('Buy once with Demo Coins. Apply separately to each car. No real-money payment.', '使用試玩金幣購買一次，三台車可各自套用。不涉及真實貨幣付款。') }}</p>
+      <div class="rim-options" role="group" :aria-label="tr('Preview wheel rims', '預覽輪框')">
+        <button type="button" data-rim-style="factory" :disabled="pending"
+          :aria-pressed="picked === 'factory'" @click="select('factory')">
+          <span class="rim-factory-icon" aria-hidden="true">◎</span>
+          <span>{{ tr('Factory', '原廠') }}</span><small v-if="equipped === 'factory'">{{ tr('Applied', '已套用') }}</small>
+        </button>
+        <button v-for="rim in WHEEL_RIMS" :key="rim.id" type="button" :data-rim-style="rim.id"
+          :aria-pressed="picked === rim.id" :disabled="pending" @click="select(rim.id)">
+          <img :src="art(rim.file)" width="72" height="72" alt="" loading="lazy" draggable="false">
+          <span>{{ rim.name[locale === 'zh-TW' ? 'zh-TW' : 'en'] }}</span>
+          <small v-if="equipped === rim.id">{{ tr('Applied', '已套用') }}</small>
+          <small v-else-if="owns(rim.id)">{{ tr('Purchased', '已購買') }}</small>
+          <Wave3CurrencyAmount v-else currency="coins" :amount="rim.cost" :locale="locale" />
+        </button>
+      </div>
+      <div v-if="quote" class="rim-actions" role="group" :aria-label="tr('Confirm wheel rim purchase', '確認購買輪框')">
+        <p>{{ tr('Balance after purchase:', '購買後剩餘：') }}
+          <Wave3CurrencyAmount currency="coins" :amount="Math.max(0, coins - quote.cost)" :locale="locale" />
+        </p>
+        <button ref="confirm" type="button" data-rim-confirm :disabled="pending" @click="buy">{{ tr('Confirm purchase', '確認購買') }}</button>
+        <button type="button" :disabled="pending" @click="cancel">{{ tr('Cancel', '取消') }}</button>
+      </div>
+      <div v-else class="rim-actions">
+        <button v-if="owns(picked)" ref="action" type="button" data-rim-apply
+          :disabled="pending || equipped === picked || garageCars.access[car] === 'locked'" @click="apply">
+          {{ equipped === picked ? tr('Applied', '已套用') : tr('Apply to this car', '套用到此車') }}
+        </button>
+        <button v-else-if="offer" ref="action" type="button" data-rim-review
+          :disabled="pending || coins < offer.cost" @click="review">
+          {{ tr('Buy rim', '購買輪框') }} · <Wave3CurrencyAmount currency="coins" :amount="offer.cost" :locale="locale" />
+        </button>
+        <button v-if="selection !== null" type="button" :disabled="pending" @click="close">{{ tr('End preview', '結束預覽') }}</button>
+        <p v-if="owns(picked) && garageCars.access[car] === 'locked'">{{ tr('Unlock this car or start its test drive to apply.', '解鎖或開始試駕後即可套用。') }}</p>
+        <p v-else-if="offer && !owns(picked) && coins < offer.cost">{{ tr('Demo Coins needed:', '尚缺試玩金幣：') }}
+          <Wave3CurrencyAmount currency="coins" :amount="offer.cost - coins" :locale="locale" />
+        </p>
+      </div>
+      <p v-if="message" role="status">{{ message }}</p>
+    </div>
+  </component>
+</template>
+
+<style scoped>
+.wheel-shop { border: 1px solid #45647a; border-radius: 9px; background: #0b2034; color: #e1f0fb; margin-block: 8px; }
+.wheel-shop summary { box-sizing: border-box; min-height: 44px; padding: 12px; cursor: pointer; font-weight: 750; }
+.wheel-shop-content { display: grid; gap: 9px; padding: 0 10px 10px; min-width: 0; }
+.wheel-shop-content header, .rim-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.wheel-shop[data-rim-panel="store"] .wheel-shop-content { padding-top: 10px; }
+.wheel-shop-content header { justify-content: space-between; }
+.wheel-shop-content p { margin: 0; font-size: 12px; line-height: 1.45; }
+.rim-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 88px), 1fr)); gap: 5px; }
+.wheel-shop :is(button, summary):focus-visible { outline: 2px solid #8cecff; outline-offset: -3px; }
+.wheel-shop button { background: #122e45; border: 1px solid #476b83; border-radius: 6px; min-height: 44px; padding: 6px; color: inherit; font: inherit; cursor: pointer; }
+.rim-options button { display: flex; flex-direction: column; align-items: center; justify-content: start; min-width: 0; font-size: 11px; overflow-wrap: anywhere; text-align: center; }
+.rim-options button[aria-pressed="true"] { border-color: #83e8fe; box-shadow: inset 0 -3px #83e8fe; }
+.rim-options img, .rim-factory-icon { width: min(100%, 72px); height: auto; aspect-ratio: 1; object-fit: contain; }
+.rim-factory-icon { display: grid; place-items: center; font-size: 37px; }
+.wheel-shop button:disabled { opacity: .65; cursor: default; }
+.rim-actions [data-rim-review], .rim-actions [data-rim-confirm] { border-color: #e9b364; }
+@media (forced-colors: active) { .rim-options button[aria-pressed="true"] { border-color: Highlight; outline: 1px solid Highlight; } }
+</style>
