@@ -9,7 +9,7 @@ import type { VfxQuality } from './vfx-settings.ts';
 const BAY = 60, LAKE_END = 1990, CAPACITY = 20, LENGTH = profileLength('aurora');
 const PROFILE = [[.92,-.25], [.82,.04], [.64,.14], [.46,.53], [.24,.69], [.14,.93],
   [-.18,1.02], [-.42,.81], [-.78,.43], [-.97,-.25]];
-const ROCK = new THREE.Color('#40505e'), SNOW = new THREE.Color('#c0d2df');
+const ROCK = new THREE.Color('#283846'), SNOW = new THREE.Color('#c0d2df');
 const tint = new THREE.Color();
 
 export function createAuroraShelfGeometry() {
@@ -21,7 +21,9 @@ export function createAuroraShelfGeometry() {
       const [x,y] = PROFILE[i];
       const shape = 1 + Math.sin(row*1.71+i*1.07)*.09;
       xyz.push(x*shape, y < 0 ? y : y*shoulder*shape, z + Math.sin(i*.8+row)*.035);
-      const snow = i < 2 ? .6 : i < 6 ? .12 + .18 * ((i + row) % 2) : .77 + .1 * ((i + row) % 2);
+      // Cool exposed joints under irregular deposits, not alternating pale checker rows.
+      const deposit=.5+.5*Math.sin(row*1.79+i*.91+.55*Math.cos(row+i*.39));
+      const snow=i<2 ? .65 : i<6 ? .045+.17*deposit**3 : .25+.68*deposit;
       tint.copy(ROCK).lerp(SNOW, snow).multiplyScalar(.85+.19*shape);
       rgb.push(tint.r, tint.g, tint.b);
       if (row && i) {

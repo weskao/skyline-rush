@@ -70,6 +70,16 @@ for piece in lake:
 shelves = [obj for obj in parts if obj.get("source_file") == "aurora-escarpment.blend"]
 assert len(shelves) == 167 and len({obj.data for obj in shelves}) == 1
 assert sorted(obj["race_station_m"] for obj in shelves) == list(range(0, 10001, 60))
+shelf_data=run_path(str(here/"build-escarpment.py"))["extract"]()
+shelf_mesh=shelves[0].data
+shelf_colors=shelf_mesh.color_attributes["AtlasColor"].data
+p,c,f=(shelf_data[key] for key in ("points","colors","triangles"))
+assert len(shelf_mesh.vertices)==len(p)//3 and len(shelf_mesh.polygons)==len(f)//3
+for i,v in enumerate(shelf_mesh.vertices):
+    x,y,z=p[3*i:3*i+3]
+    assert max(abs(a-b) for a,b in zip(v.co,(x,-z,y))) < .00001
+    assert max(abs(a-b) for a,b in zip(shelf_colors[i].color[:3],c[3*i:3*i+3])) < .000001
+assert all(tuple(face.vertices)==tuple(f[3*i:3*i+3]) for i,face in enumerate(shelf_mesh.polygons))
 # The lake is on the right before 1.990 km; every sampled shelf must stay inland.
 for shelf in shelves:
     m = shelf["race_station_m"]
