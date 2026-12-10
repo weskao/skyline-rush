@@ -80,3 +80,25 @@ test('Portal crown fixtures preserve train clearance and do not introduce a lamp
     assert.equal(n(compiled(from,split))+n(compiled(split,to+.1)),12,'no gap or duplication at a streamed seam');
   }
 });
+
+test('the exposed rear portal heels meet the actual hillside below the rack without closing any road lane',()=>{
+  const material=new MeshBasicMaterial({side:DoubleSide});
+  try{
+    for(const {front,back} of ALPINE_RACK_PORTALS){
+      const sign=Math.sign(back-front), min=Math.min(front,back)-12,max=Math.max(front,back)+12;
+      const author=compiled(min,max), geo=new BufferGeometry().setAttribute('position',new Float32BufferAttribute(author.p,3));
+      geo.setIndex(author.i);
+      const mesh=new Mesh(geo,material);
+      const rear=(x,y)=>{
+        const from=back+sign*9,to=back-sign*2;
+        const a=new Vector3(...alpineRackPoint(from,x,alpineRackHeight(from)+y));
+        const b=new Vector3(...alpineRackPoint(to,x,alpineRackHeight(to)+y));
+        return new Raycaster(a,b.sub(a).normalize(),0,12).intersectObject(mesh)[0];
+      };
+      assert.ok(rear(20.0,-5),'rear granite heel reaches the hillside below the original raised floor');
+      assert.equal(rear(8,-5),undefined,'the slope support never reaches a road lane');
+      assert.equal(rear(24.1,7),undefined,'no cap above the authored exterior outline');
+      geo.dispose();
+    }
+  }finally{material.dispose();}
+});

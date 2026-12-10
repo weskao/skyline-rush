@@ -1,4 +1,5 @@
 import { trackFrame } from './track-paths.ts';
+import { terrainHeight } from './world-tour-terrain-profile.js';
 import { alpineRackHeight, alpineRackPoint } from './alpine-rack-bed.ts';
 
 export const ALPINE_RACK_PORTALS = [
@@ -94,6 +95,23 @@ export function appendAlpineRackPortals(vertices:number[],triangles:number[],col
       for(let n=0;n<FACADE.length-1;n++)
         polygon(END_ROCK,bend(FACADE,n,back+leading*.12,0),bend(FACADE,n,back+leading*.12,1),rock);
       polygon(END_ROCK,at(back+leading*.12,30.1,-.95),at(back+leading*.12,18.65,-.95),rock);
+      // Plant the rear granite cheeks into the actual slope; the lower
+      // shoulder can be several metres below the raised rack floor here.
+      const heel=back+leading*.12, toe=back+leading*4.75;
+      const ground=(s:number,x:number)=>terrainHeight('alpine',s,-1,x)!-alpineRackHeight(s);
+      for(const [left,right] of [[18.65,22.1],[26.55,30.1]] as const){
+        const rim=(s:number,x:number,atHeel:boolean)=>at(s,x,
+          atHeel?Math.max(-.95,ground(s,x)+.14):ground(s,x)+.18);
+        const sunk=(s:number,x:number)=>at(s,x,ground(s,x)-.45);
+        const a=rim(heel,left,true),b=rim(heel,right,true),c=rim(toe,left,false),d=rim(toe,right,false);
+        const lowA=sunk(heel,left),lowB=sunk(heel,right),lowC=sunk(toe,left),lowD=sunk(toe,right);
+        polygon(END_ROCK,a,b,c,d);
+        polygon(STONE,lowA,a,lowC,c);
+        polygon(STONE,b,lowB,d,lowD);
+        polygon(MORTAR,lowB,lowA,b,a);
+        polygon(END_ROCK,lowC,lowD,c,d);
+      }
+
     }
   }
 }
