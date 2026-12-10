@@ -2,6 +2,8 @@ import { Matrix4, Quaternion, Vector3, type PerspectiveCamera } from 'three';
 import { sampleCinematic, type CinematicPose, type CinematicShot } from './cinematic-shots.ts';
 
 export type CinematicEnd = 'complete' | 'skip' | 'cancel';
+/** Active pane in fractions of the full canvas, not a replacement renderer viewport. */
+export type CinematicPane = { x: number; y: number; width: number; height: number };
 type ActiveSequence = { shots: readonly CinematicShot[]; started: number; done: (reason: CinematicEnd) => void };
 const worldUp = new Vector3(0, 1, 0);
 
@@ -36,7 +38,7 @@ export function createCinematicDirector() {
     outQ.setFromRotationMatrix(matrix.lookAt(outEye, target, worldUp));
   }
 
-  function apply(now: number, camera: PerspectiveCamera, origin: Vector3, forward: Vector3): boolean {
+  function apply(now: number, camera: PerspectiveCamera, origin: Vector3, forward: Vector3, pane?: CinematicPane): boolean {
     if (!active) return false;
     if (!Number.isFinite(now)) return false;
     frame = sampleCinematic(active.shots, now - active.started);
@@ -46,7 +48,9 @@ export function createCinematicDirector() {
     along.normalize();
     right.crossVectors(along, worldUp);
     const { shot, progress } = frame;
-    const pullback = Math.min(2.4, 1 + .68 * Math.max(0, .95 / camera.aspect - 1));
+    const usable = camera.aspect * (pane && shot.compactClearance ? Math.min(pane.width, pane.height) : 1);
+    const compact = Math.max(0, .95 / usable - 1);
+    const pullback = Math.min(2.4, 1 + .68 * compact) * (1 + (shot.compactClearance ?? 0) * Math.min(1.5, compact));
     orient(shot.from, origin, eye, qA, pullback);
     orient(shot.to, origin, toEye, qB, pullback);
     const baseShare = shot.live ? progress : 0;
@@ -71,19 +75,25 @@ export function createCinematicDirector() {
     apply,
     stop,
     /** Temporarily apply the shot, restoring the normal camera even if the renderer throws. */
-    draw<T>(now: number, camera: PerspectiveCamera, origin: Vector3, forward: Vector3, submit: () => T): T {
+    draw<T>(now: number, camera: PerspectiveCamera, origin: Vector3, forward: Vector3, submit: () => T, pane?: CinematicPane): T {
       if (!active) return submit();
       baseEye.copy(camera.position);
       baseQ.copy(camera.quaternion);
       baseFov = camera.fov;
-      if (!apply(now, camera, origin, forward)) return submit();
-      const shifted = camera.aspect < .8 && camera.view?.enabled;
-      if (shifted) camera.clearViewOffset();
+      if (!apply(now, camera, origin, forward, pane)) return submit();
+      const fitPane = frame?.shot.compactClearance ? pane : undefined;
+      const liveView = fitPane && camera.view ? { ...camera.view } : null;
+      const shifted = !fitPane && camera.aspect < .8 && camera.view?.enabled;
+      if (fitPane) {
+        const x = (.5 - fitPane.x - fitPane.width / 2) * camera.aspect, y = .5 - fitPane.y - fitPane.height / 2;
+        camera.setViewOffset(camera.aspect, 1, x, y, camera.aspect, 1);
+      } else if (shifted) camera.clearViewOffset();
       try { return submit(); } finally {
         camera.position.copy(baseEye);
         camera.quaternion.copy(baseQ);
         camera.fov = baseFov;
-        if (shifted && camera.view) camera.view.enabled = true;
+        if (fitPane) camera.view = liveView;
+        else if (shifted && camera.view) camera.view.enabled = true;
         camera.updateProjectionMatrix();
         camera.updateMatrixWorld();
       }

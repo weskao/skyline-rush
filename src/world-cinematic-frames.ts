@@ -1,5 +1,5 @@
 import { Quaternion, Vector3, type Object3D, type PerspectiveCamera } from 'three';
-import { createCinematicDirector, type CinematicEnd } from './cinematic-director.ts';
+import { createCinematicDirector, type CinematicEnd, type CinematicPane } from './cinematic-director.ts';
 import { OPENING, POST_RACE, PRE_RACE } from './cinematic-shots.ts';
 import { createIgnitionPractical } from './cinematic-lighting.ts';
 import { createHomeArrival, type HomeArrivalCue } from './cinematic-home-arrival.ts';
@@ -7,6 +7,7 @@ import { openingLocation } from './cinematic-locations.ts';
 import { createOpeningClock } from './cinematic-opening-clock.ts';
 import { createNavigationMotion, drawNavigationMove } from './cinematic-navigation.ts';
 import type { CinematicRaceClock } from './cinematic-race-clock.ts';
+import { currentFoldableLayout, foldScenePane } from './foldable-viewport.ts';
 
 export interface OpeningDrawFrame { now: number; actor?: Object3D; venue: string; onArrival?: (cue: HomeArrivalCue) => (() => void) | undefined }
 
@@ -38,11 +39,11 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
   const clock = createOpeningClock(), navigation = createNavigationMotion();
   initialized.set(canvas, { director: opening, clock });
   let lastPhase: string | null = null;
-  function render<T>(director: Controller, time: number, submit: () => T, actor = player): T {
+  function render<T>(director: Controller, time: number, submit: () => T, actor = player, pane?: CinematicPane): T {
     actor.getWorldPosition(position);
     actor.getWorldQuaternion(rotation);
     facing.set(0, 0, -1).applyQuaternion(rotation);
-    return director.draw(time, camera, position, facing, submit);
+    return director.draw(time, camera, position, facing, submit, pane);
   }
   function draw<T>(race: CinematicRaceClock, submit: () => T, frame?: OpeningDrawFrame, finishMs?: number | null, preRaceMs?: number | null): T {
     if (opening.active) {
@@ -88,7 +89,12 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
       return menu ? drawNavigationMove(camera, menu, submit) : submit();
     }
     if (!grid.active) grid.start(PRE_RACE, 0, () => {});
-    return render(grid, time, submit);
+    const fold = currentFoldableLayout(), rect = fold && foldScenePane(fold);
+    const pane = rect ? {
+      x: rect.left / window.innerWidth, y: rect.top / window.innerHeight,
+      width: rect.width / window.innerWidth, height: rect.height / window.innerHeight,
+    } : undefined;
+    return render(grid, time, submit, player, pane);
   }
   return Object.assign(draw, {
     needsFrame(race: CinematicRaceClock, finishMs?: number | null) {

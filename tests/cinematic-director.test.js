@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { createCinematicDirector } from '../src/cinematic-director.ts';
-import { OPENING, sampleCinematic } from '../src/cinematic-shots.ts';
+import { OPENING, PRE_RACE, sampleCinematic } from '../src/cinematic-shots.ts';
 
 test('the opening owns exactly 18 seconds with all twelve shots in order', () => {
   assert.equal(OPENING.length, 12);
@@ -144,4 +144,55 @@ test('the skyline pullback shows the location without reducing the car to a dist
   const extremes = [-1, 1].flatMap(x => [-2.5, 2.5].map(z => new Vector3(x, .6, z).project(camera).x));
   assert.ok(Math.max(...extremes) - Math.min(...extremes) > .18, 'the moving car remains clearly identifiable');
   assert.ok(camera.position.y > 4 && camera.position.y < 13, 'aerial view retains the skyline and coast rather than looking straight down');
+});
+
+
+test('the low starting grid truck keeps the whole car inside wide and compact panes throughout the shot', () => {
+  const grid = PRE_RACE.find(shot => shot.id === '17-starting-grid');
+  const origin = new Vector3(), forward = new Vector3(0, 0, -1);
+  const hull = [-1.1, 1.1].flatMap(x => [0, 1.4].flatMap(y =>
+    [-2.58, 2.47].map(z => new Vector3(x, y, z))));
+  for (const aspect of [1440 / 900, 390 / 844, 320 / 740, 438 / 700, 820 / 1180, 21 / 9]) {
+    const d = createCinematicDirector(), camera = new PerspectiveCamera(50, aspect);
+    d.start([grid], 0, () => {});
+    for (let ms = 0; ms < grid.ms; ms += 10) {
+      assert.ok(d.apply(ms, camera, origin, forward));
+      camera.updateMatrixWorld();
+      const points = hull.map(p => p.clone().project(camera));
+      for (const p of points) {
+        assert.ok(Math.abs(p.x) < .94 && Math.abs(p.y) < .92, `grid car cropped at ${ms}ms in aspect ${aspect}: ${p.toArray()}`);
+      }
+      const xs = points.map(p => p.x);
+      assert.ok(Math.max(...xs) - Math.min(...xs) > .43, 'preserve a prominent, low car silhouette');
+      if (aspect >= 1.6) assert.ok(camera.position.y < 2, 'desktop stays close to wheel height');
+    }
+  }
+});
+
+test('the grid car clears active fold panes and restores the live projection', () => {
+  const grid = PRE_RACE.find(shot => shot.id === '17-starting-grid');
+  const origin = new Vector3(), forward = new Vector3(0, 0, -1);
+  for (const [width, height, pane, liveShift] of [
+    [900, 700, { x: 462 / 900, y: 0, width: 438 / 900, height: 1 }, [-.18, 0]],
+    [620, 840, { x: 0, y: 0, width: 1, height: 408 / 840 }, [0, .20]],
+  ]) {
+    const camera = new PerspectiveCamera(52, width / height);
+    camera.setViewOffset(camera.aspect, 1, liveShift[0] * camera.aspect, liveShift[1], camera.aspect, 1);
+    const live = { ...camera.view };
+    const d = createCinematicDirector();
+    d.start([grid], 0, () => {});
+    for (const t of [0, 200, 400, 600, 799]) {
+      d.draw(t, camera, origin, forward, () => {
+        camera.updateMatrixWorld();
+        for (const x of [-1.1, 1.1]) for (const y of [0, 1.4]) for (const z of [-2.58, 2.47]) {
+          const p = new Vector3(x, y, z).project(camera);
+          const screenX = (1 + p.x) / 2, screenY = (1 - p.y) / 2;
+          assert.ok(screenX > pane.x + .015 && screenX < pane.x + pane.width - .015);
+          assert.ok(screenY > pane.y + .015 && screenY < pane.y + pane.height - .015);
+        }
+      }, pane);
+      assert.deepEqual(camera.view, live);
+      assert.equal(camera.fov, 52);
+    }
+  }
 });

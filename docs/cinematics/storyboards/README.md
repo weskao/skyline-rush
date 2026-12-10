@@ -278,6 +278,8 @@ after the film completes or is skipped.
 - **Purpose:** Set up player and rivals.
 - **Eye and aim:** Trackside just above wheel height; look across grid.
 - **Trajectory and lens:** Low, brief lateral truck. Vertical FOV: 42.
+- **Live framing:** 45°→48° to keep the whole car in the move. The active
+  scene pane owns the framing on folds. [Crucible midpoint recipe](../../designs/crucible/pre-race-starting-grid.json).
 - **Timing:** 1.40 s cue, 1.10 s duration. Ease-out.
 - **Lighting and grade:** Track key and car reflections. Rivals visible only when mode has them.
 - **Audio:** Engine idle layer.

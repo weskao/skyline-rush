@@ -8,6 +8,7 @@ export interface CinematicShot {
   to: CinematicPose;
   easing?: 'in' | 'out' | 'smooth';
   live?: boolean;
+  compactClearance?: number;
 }
 const pose = (eye: Offset, target: Offset, fov: number): CinematicPose => ({ eye, target, fov });
 const shot = (id: string, ms: number, from: CinematicPose, to: CinematicPose, easing: CinematicShot['easing'] = 'smooth', live = false): CinematicShot => ({
@@ -34,7 +35,8 @@ export const OPENING = [
 
 export const PRE_RACE = [
   shot('16-race-preparation', 1050, pose([-11, 14, -14], [0, .25, 23], 57), pose([-5.7, 6.3, -9.5], [0, .5, 13], 54)),
-  shot('17-starting-grid', 800, pose([-5.7, 1.1, 4.6], [0, .55, 1.8], 44), pose([-3.9, 1.4, -3.6], [0, .7, 3.2], 48), 'out'),
+  // Track across the car at wheel height; both ends aim at the chassis, not the far end of the road.
+  { ...shot('17-starting-grid', 800, pose([-8.4, 1.39, 5.65], [0, .68, .24], 45), pose([-8.3, 1.62, -5], [0, .70, .18], 48), 'out'), compactClearance: .72 },
   shot('18-race-countdown', 700, pose([-3.9, 1.4, -5.55], [0, .9, 17], 50), pose([0, 2.5, -9.5], [0, 1.1, 21], 56)),
   shot('19-gameplay-handoff', 450, pose([0, 2.5, -9.5], [0, 1.1, 21], 56), pose([0, 2.5, -9.5], [0, 1.1, 21], 56), 'out', true),
 ] as const satisfies readonly CinematicShot[];
