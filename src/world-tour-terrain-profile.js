@@ -1,10 +1,12 @@
 import { coastalBayRise } from './coastal-sheltered-bay.ts';
 import { coastalHeadlandRise } from './coastal-windward-headland.ts';
 
-// Valley openings: the hillside on one side sinks to a meadow so the hero
-// peak (WORLD_THEMES alpine mountain, 6060 m left) is not hidden behind the
-// valley wall. 0..1 with 90 m ramps; continuous in distance, so no seams.
-export const TERRAIN_VISTAS = Object.freeze({ alpine: [{ from: 5350, to: 6260, side: -1 }] });
+// Valley opening for the Alpine peak and a level headland for the Coastal lighthouse.
+// Both blend into the surrounding terrain with continuous 90 m ramps.
+export const TERRAIN_VISTAS = Object.freeze({
+  alpine: [{ from: 5350, to: 6260, side: -1 }],
+  coastal: [{ from: 1450, to: 1810, side: -1 }],
+});
 function vistaOpening(trackId,distance,side) {
   let open=0;
   for(const v of TERRAIN_VISTAS[trackId]||[])if(v.side===side)
@@ -24,7 +26,8 @@ export function terrainHeight(trackId,distance,side,lateral) {
   const ys=trackId==='alpine'
     ?[-1,4+noise*2.2,22+noise*7,65+noise*16].map((h,i)=>h+(valley[i]-h)*open)
     :(side===1?[-3,-7,-18,-22]:[-1,2,8,18])
-      .map((h,i)=>h+noise*[.2,.8,2.8,4.5][i]+coastalHeadlandRise(distance,side,i)+coastalBayRise(distance,side,i));
+      .map((h,i)=>h+noise*[.2,.8,2.8,4.5][i]+coastalHeadlandRise(distance,side,i)+coastalBayRise(distance,side,i))
+      .map((h,i)=>i<2?h:h+(15-h)*open);
   for(let i=0;i<xs.length-1;i++){
     if(lateral<=xs[i+1]){
       const t=Math.max(0,Math.min(1,(lateral-xs[i])/(xs[i+1]-xs[i])));

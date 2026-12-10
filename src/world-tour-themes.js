@@ -30,7 +30,7 @@ export const WORLD_THEMES = {
   coastal: {
     top:'#577b90',horizon:'#a6b7b1',fog:'#899ea6',rock:'#697785',road:'#454b49',ground:'#557985',rail:'#9eaca3',sun:'#c2ccc7',warmth:0,
     buildings:'#d6b99b',accent:'#ffeeaa',prop:'coast',landmarks:[
-      {kind:'lighthouse',at:1630,side:-1,offset:100,scale:1.35,plaza:400},
+      {kind:'lighthouse',at:1630,side:-1,offset:68,scale:1.35,plaza:400},
       {kind:'bridge',at:3160,side:-1,offset:130,scale:1.2},
       {kind:'arch',at:5060,side:1,offset:125,scale:1.6},
     ],
