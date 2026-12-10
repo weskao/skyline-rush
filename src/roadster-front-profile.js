@@ -26,8 +26,9 @@ const intake = mergeGeometries([
   band([.783,.455,-2.517],[.768,.439,-2.489],.008),
   band([.768,.439,-2.489],[.782,.327,-2.489],.008),
 ]);
-const edge = band([.818,.329,-2.527],[.818,.313,-2.527]);
-const deck = band([.818,.329,-2.480],[.818,.329,-2.527]);
+const splitterNose = -2.56;
+const edge = band([.818,.329,splitterNose],[.818,.313,splitterNose]);
+const deck = band([.818,.329,-2.480],[.818,.329,splitterNose]);
 const splitter = mergeGeometries([edge,deck]);
 
 const bladeMaterial = new THREE.MeshStandardMaterial({
