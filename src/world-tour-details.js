@@ -4,6 +4,7 @@ import { appendTaipeiGateHatch } from './taipei-gate-hatch.ts';
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
 import { RACE_TRACKS } from './game.js';
 import { trackFrame } from './track-paths.ts';
+import { COASTAL_SLIPWAY_STATION } from './coastal-slipway.ts';
 
 export function placeWorldTourLaneMarks(mesh, instance, id, character, row, station, origin, rows, step) {
   const offsets = character === 'urban' ? [-6, 0, 6]
@@ -114,13 +115,16 @@ export function detailSetPlan(trackId, chunk, quality = 'high', blocks = null, e
   const sides = quality === 'high' ? [-1, 1] : [chunk % 4 < 2 ? -1 : 1];
   for (const side of sides) {
     const seed = chunk * 13 + (side === 1 ? 5 : 0);
-    const distance = chunk * 120 + 40 + hash(seed, 3) * 40;
+    const seaward = trackId==='coastal'&&finiteVisual&&side===1;
+    // Align the already present high-tier wave with the far end of the ramp.
+    const slipwayWash = seaward && chunk===Math.floor(COASTAL_SLIPWAY_STATION/120);
+    const distance = slipwayWash?COASTAL_SLIPWAY_STATION:chunk*120+40+hash(seed,3)*40;
     if (!endless && distance > length) continue;
     // Ships and spray stay on the open-water (right) side of the coast road.
     const pool = kinds.filter(kind => !WATER.has(kind) || side === 1);
     // Both ends of the seawall face breakers. Reuse each seaward billboard
     // slot and its existing water-side placement rather than add another effect.
-    const wallWave=trackId==='coastal'&&finiteVisual&&side===1?COASTAL_WALL_WAVES.get(chunk):undefined;
+    const wallWave=slipwayWash?112:seaward?COASTAL_WALL_WAVES.get(chunk):undefined;
     const kind = wallWave!==undefined?'sea-spray':pool[Math.floor(hash(seed, trackId.length) * pool.length)];
     items.push({ distance, side, kind, size: .9 + hash(seed, 7) * .3,
       offset: wallWave??((kind === 'ship' ? 110 : kind === 'sea-spray' ? 51 : 48) + Math.round(hash(seed, 11) * 14)) });
