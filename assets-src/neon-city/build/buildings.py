@@ -21,10 +21,55 @@ def band(k, w, d, z0, z1, cell, lod, proud=0.2, y=0.0):
         k.box((*lo, z0), (*hi, z1), cell, skip=skip)
 
 
-def podium(k, module, w, d, back):
+def podium(k, module, w, d, back, y=0.0):
     """4.5 m shopfront podium: the module's PODIUM cell on the street face and both flanks, plain wall behind."""
     cell = PODIUM[module]
-    k.walls(w, d, 0, 4.5, (cell, cell, back, cell))
+    k.walls(w, d, 0, 4.5, (cell, cell, back, cell), y=y)
+
+
+def canopy(k, x0, x1, y0, y1, z0, z1, edge, lod):
+    """Storefront canopy along the podium (frames 03, 08): a steel slab from the shopfront (y1) out to y0 with a lit
+    front edge. LOD 1 shows each face once across; LOD 2 leaves it out."""
+    if lod < 2:
+        k.box((x0, y0, z0), (x1, y1, z1), {"f": edge, "*": "steel_dark"}, skip="b", fit=lod > 0)
+
+
+def parapet(k, w, d, z0, z1, cell, t=0.3, y=0.0):
+    """Parapet round a w x d roof standing on it at z0: outer faces flush with the walls below, inner faces and the
+    coping seen from above (the kit material is single-sided)."""
+    x, y0, y1 = w / 2, y - d / 2, y + d / 2
+    k.box((-x, y0, z0), (x, y0 + t, z1), cell)
+    k.box((-x, y1 - t, z0), (x, y1, z1), cell)
+    k.box((-x, y0 + t, z0), (-x + t, y1 - t, z1), cell, skip="ufb")
+    k.box((x - t, y0 + t, z0), (x, y1 - t, z1), cell, skip="ufb")
+
+
+def plan_parapet(k, outer, inner, z0, z1, cell):
+    """Parapet between two closed plans (counter-clockwise from above): outer and inner walls and the coping."""
+    n = len(outer)
+    for i in range(n):
+        j = (i + 1) % n
+        k.wall(outer[i], outer[j], z0, z1, cell)
+        k.wall(inner[j], inner[i], z0, z1, cell)
+        k.quad((*outer[i], z1), (*outer[j], z1), (*inner[j], z1), (*inner[i], z1), cell)
+
+
+# A glass tower's sun ledge: steel faces, its top and underside the solid dark-glass swatch (kit.box tiles a top by
+# the cell's size even when fit, and a 2 m steel tile would cut a 23 m ledge into a dozen quads).
+LEDGE = {"t": "glass_dark", "u": "glass_dark", "*": "steel_dark"}
+
+
+def ledges(k, x0, x1, face, proud, zs, cell, thick=0.2, fit=False):
+    """Floor-line ledges proud of the street face (y = face) at each height in zs: they and the piers or fins set the
+    windows back in bays, so the face is no flat sheet."""
+    for z in zs:
+        k.box((x0, face - proud, z), (x1, face, z + thick), cell, skip="b", fit=fit)
+
+
+def setback(k, w, d, y, z0, z1, front, side, lod):
+    """A storey set back on the roof, toward the back (frames 03, 06: the blocks step in above the cornice)."""
+    k.walls(w, d, z0, z1, (front, side, side, side), y=y)
+    k.floor(-w / 2, y - d / 2, w / 2, y + d / 2, z1, "roof_flat", fit=lod > 0)
 
 
 def roof_units(k, spots):
@@ -75,6 +120,16 @@ def tower_glass_a(k, lod):
     for i, a in enumerate(crown):
         k.wall(a, crown[(i + 1) % len(crown)], z1 - 0.2, z1 + 1.2, "neon_cyan")
     plan_cap(k, crown, z1 + 1.2, "roof_flat")
+    canopy(k, -11.0, 11.0, -13.4, -12.0, 3.45, 3.62, "neon_cyan", lod)
+    if lod == 0:
+        plan_parapet(k, crown, rounded_plan(11.5, 6.0, segs), z1 + 1.2, z1 + 2.2, "glass_dark")
+        flat = 11.5 - 6.0  # each side's flat run: +-flat about its middle
+        for z in (26.4, 48.0, 69.6):  # sun ledges on the floor spandrels (curtain_a: 3.6 m floors, 0.9 m spandrel)
+            for a, b, o in (((-flat, -11.5), (flat, -11.5), (0, -1)), ((11.5, -flat), (11.5, flat), (1, 0)),
+                            ((flat, 11.5), (-flat, 11.5), (0, 1)), ((-11.5, flat), (-11.5, -flat), (-1, 0))):
+                lo = (min(a[0], b[0], a[0] + o[0] * 0.45), min(a[1], b[1], a[1] + o[1] * 0.45), z)
+                hi = (max(a[0], b[0], a[0] + o[0] * 0.45), max(a[1], b[1], a[1] + o[1] * 0.45), z + 0.3)
+                k.box(lo, hi, LEDGE, skip={(0, -1): "b", (1, 0): "l", (0, 1): "f", (-1, 0): "r"}[o], fit=True)
     if lod < 2:
         band(k, 24, 24, 4.5, 4.85, "neon_cyan", lod)
         top = rounded_plan(6.3, 3.3, 2)
@@ -85,14 +140,15 @@ def tower_glass_a(k, lod):
         for i, a in enumerate(ring):
             k.wall(a, ring[(i + 1) % len(ring)], z1 + 4.5, z1 + 5.1, "neon_cyan")
         k.tube([(0, 0, z1 + 5.0), (0, 0, z1 + 14.0)], [0.25, 0.08], 5, "steel_dark")
-        k.box((-3, -13.4, 3.45), (3, -12, 3.62), "steel_dark", skip="b", fit=True)  # entrance canopy
 
 
 def tower_glass_b(k, lod):
     """Rectangular glass tower of frame 03 (far left): dark wet glass with warm offices and floor lines, a pink neon
     line up each street corner and a pink crown."""
-    podium(k, "tower_glass_b", 28, 20, "granite")
+    # The shopfront stands 1.2 m back under the podium roof, which runs on over it as the canopy (frame 03 left).
+    podium(k, "tower_glass_b", 28, 18.8, "granite", y=0.6)
     k.floor(-14, -10, 14, 10, 4.5, "roof_flat", fit=lod > 0)
+    canopy(k, -14.0, 14.0, -10.0, -8.8, 4.2, 4.5, "neon_pink", lod)
     z1 = 4.5 + 5 * 14.4
     plan_walls(k, [(-12, -8), (12, -8), (12, 8), (-12, 8)], 4.5, z1, "curtain_b", (0.0, 7.2, 3.6, 10.8) if lod == 0 else None)
     for x in (-12.0, 12.0):  # pink corner lines up the street face
@@ -102,6 +158,13 @@ def tower_glass_b(k, lod):
             k.box((x, -8.0, 4.5), (x + 0.35, -7.4, z1), "neon_pink", skip=skip)
     band(k, 24, 16, z1 - 0.6, z1 + 0.3, "neon_pink", lod)
     k.floor(-12, -8, 12, 8, z1, "roof_flat", fit=lod > 0)
+    if lod == 0:
+        parapet(k, 24, 16, z1, z1 + 1.1, "glass_dark")
+        spandrels = (19.2, 33.6, 48.0, 62.4)  # every fourth floor (curtain_b: 3.6 m floors)
+        ledges(k, -11.7, 11.7, -8.0, 0.45, spandrels, LEDGE, thick=0.3, fit=True)
+        for z in spandrels:  # ... round both flanks, behind the pink corner lines
+            k.box((-12.45, -7.4, z), (-12.0, 8.0, z + 0.3), LEDGE, skip="r", fit=True)
+            k.box((12.0, -7.4, z), (12.45, 8.0, z + 0.3), LEDGE, skip="l", fit=True)
     if lod < 2:
         band(k, 28, 20, 4.5, 4.85, "neon_pink", lod)
         k.walls(18, 11, z1, z1 + 4.0, "glass_dark")
@@ -116,8 +179,13 @@ def block_retail_a(k, lod):
     """Five-storey stone block: warm stone arcade, pink bands, violet-lit floors (frames 03 right, 08)."""
     podium(k, "block_retail_a", 24, 12, "granite")
     k.walls(24, 12, 4.5, 18.5, ("retail_upper", "retail_upper", "concrete", "retail_upper"))
-    k.walls(24, 12, 18.5, 19.5, "granite")
-    k.floor(-12, -6, 12, 6, 19.5 if lod == 2 else 19.1, "roof_flat", fit=lod > 0)
+    roof = 19.5 if lod == 2 else 19.1
+    k.walls(24, 12, 18.5, 19.1 if lod == 0 else 19.5, "granite")  # LOD 0: the parapet carries the wall on up
+    k.floor(-12, -6, 12, 6, roof, "roof_flat", fit=lod > 0)
+    # The setback's roof is the rooftop screen's footing (src/neon-scenery-plan.ts ROOF): its legs, turned to the
+    # oncoming driver about the pivot, land within 2.7 m of it.
+    setback(k, 16, 8, 1.0, roof, 21.7, "retail_upper", "concrete", lod)
+    canopy(k, -11.6, 11.6, -7.5, -6.0, 3.85, 4.03, "neon_pink", lod)  # clear of the arch crowns
     if lod < 2:
         band(k, 24, 12, 4.45, 4.8, "neon_pink", lod, proud=0.3)
         band(k, 24, 12, 19.1, 19.3, "neon_cyan", lod, proud=0.12)
@@ -127,16 +195,24 @@ def block_retail_a(k, lod):
             x = -12 + i * 4
             k.box((x - 0.3, -6.22, 5.3), (x + 0.3, -6.0, 18.5), "granite", skip="btu")
         k.box((-12.25, -6.25, 18.5), (12.25, -6.0, 18.95), "granite", skip="b")
-        k.box((-2.4, -7.5, 3.85), (2.4, -6.0, 4.03), "steel_dark", skip="b", fit=True)  # marquee, clear of the arch crowns
-        roof_units(k, [(-7, 1, 3.2, 2.2, 1.5, 19.1), (-2.5, 1.5, 2.2, 2.2, 1.2, 19.1), (6, 0.5, 4.5, 3.5, 2.6, 19.1)])
+        parapet(k, 24, 12, 19.1, 20.2, "granite")
+        ledges(k, -12.25, 12.25, -6.0, 0.5, (7.6, 11.1, 14.6), "granite")  # sill lines between the window rows
+        for x in (-6.0, 6.0):  # balconies on the two middle bays, 5 cm over the ledge so no face lies on another
+            for z in (11.05, 14.55):
+                k.box((x - 1.7, -7.1, z), (x + 1.7, -6.0, z + 0.3), "granite", skip="b")
+                k.box((x - 1.7, -7.1, z + 0.3), (x + 1.7, -7.0, z + 1.3), "glass_dark", skip="bu")
+        roof_units(k, [(-5.5, 3.2, 3.2, 2.2, 1.5, 21.7), (5.0, 3.6, 2.2, 2.2, 1.2, 21.7), (9.8, 2.5, 3.0, 3.5, 2.0, 19.1)])
 
 
 def block_office_b(k, lod):
     """Nine-storey concrete office block with punched windows and a cyan roof line (frame 03, right)."""
     podium(k, "block_office_b", 24, 12, "concrete")
     k.walls(24, 12, 4.5, 32.5, ("office_grid", "office_grid", "concrete", "office_grid"))
-    k.walls(24, 12, 32.5, 33.5, "concrete")
-    k.floor(-12, -6, 12, 6, 33.5 if lod == 2 else 33.1, "roof_flat", fit=lod > 0)
+    roof = 33.5 if lod == 2 else 33.1
+    k.walls(24, 12, 32.5, 33.1 if lod == 0 else 33.5, "concrete")  # LOD 0: the parapet carries the wall on up
+    k.floor(-12, -6, 12, 6, roof, "roof_flat", fit=lod > 0)
+    setback(k, 13, 8, 1.0, roof, 36.2, "office_grid", "concrete", lod)  # the rooftop screen's footing, as on the retail block
+    canopy(k, -11.5, 11.5, -7.6, -6.0, 3.42, 3.6, "neon_violet", lod)
     if lod < 2:
         band(k, 24, 12, 33.1, 33.32, "neon_cyan", lod, proud=0.12)
         band(k, 24, 12, 4.5, 4.78, "neon_violet", lod, proud=0.25)
@@ -145,8 +221,9 @@ def block_office_b(k, lod):
             x = -12 + i * 6
             k.box((x - 0.35, -6.3, 4.78), (x + 0.35, -6.0, 32.5), "concrete", skip="btu")
         k.box((-12.3, -6.3, 32.5), (12.3, -6.0, 33.0), "concrete", skip="b")
-        k.box((-3, -7.6, 3.42), (3, -6.0, 3.6), "steel_dark", skip="b", fit=True)
-        roof_units(k, [(-6, 1, 5, 3, 2.4, 33.1), (3, 2, 2.4, 2.4, 1.4, 33.1), (7.5, 0, 2.4, 2.4, 1.4, 33.1)])
+        parapet(k, 24, 12, 33.1, 34.2, "concrete")
+        ledges(k, -12.3, 12.3, -6.0, 0.5, (11.2, 18.2, 25.2), "concrete")  # every second floor line, across the fins
+        roof_units(k, [(-6, -4.4, 5, 2.4, 2.4, 33.1), (2, -4.4, 2.4, 2.4, 1.4, 33.1), (4.5, 3.4, 3, 2, 1.2, 36.2), (9.5, 3.0, 2.4, 2.4, 1.4, 33.1)])
         k.prism(8, 1.5, 1.5, 33.5, 36.2, "steel_light", cap="steel_light", centre=(8.5, -2.5))  # water tank
 
 

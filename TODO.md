@@ -626,6 +626,14 @@ Baseline A = `d9c144ba`, candidate measured from `feature/perf-thermal-90-integr
 - [x] RED → GREEN: `tests/neon-underpass-physics.test.js` 13/13 (exit-bridge wall, bridge deck + railing, portal wall to 10 m, 30/60/120 Hz); browser *stops a roof car at the exit rail bridge* High/Low 2/2, existing *draws a car on the rail roof* 2/2; full `pnpm test` 3962 pass / 0 fail; module-size, typecheck, build exit 0. WebGL High capture: car held at 7.2 m against the girder face.
 - [ ] Known limits: Low draws no bridge, so its wall is invisible there (physics is the same on every tier); the HUD shows up to 65 km/h while the car is held at the face.
 
+# Neon Downtown roadside building detail (2026-12-11)
+
+Owner (zh-TW): 「請根據參考圖 對於路邊一般的建築進行更細緻的繪製處理 使其呈現更多細節 避免或減少出現整個建築只有方方正正的情況」; follow-up: Medium and above show them as detailed Blender models. Session B scope: the Neon city kit (`assets-src/neon-city/build/buildings.py`), drawn on Medium/High/Ultra; Low, fallback and Endless use the shared procedural skyline (Session A).
+
+- [x] RED → GREEN: `tests/neon-roadside-detail.test.js` measures the shipped GLB's LOD 0 of the four street-line buildings: a second roof level above the podium (setback), a parapet round the main roof, ledges/balconies proud of the street face at three or more heights, a storefront canopy along most of the podium. Old GLB: 4/4 fail (one roof level on the blocks, parapet 0%, ledges 0, canopy ≤ 25%); new GLB 4/4 pass.
+- [x] Kit rebuilt through the pipeline (build.py → export-glb → optimize-glb → check-glb --promote: PASS), manifest re-pinned. Retail and office blocks: setback storey on the roof (its roof is the rooftop screen's footing at 21.7 / 36.2 m, so the screen no longer stands 2.6 / 3.1 m above the bare roof), parapet, floor-line ledges, retail balconies, full-width canopy, roof plant moved. `tower_glass_a`: parapet over the crown, sun ledges on its flat runs, full-width entrance canopy. `tower_glass_b`: shopfront recessed 1.2 m under the podium roof with a lit canopy edge, parapet, spandrel ledges round the street face and flanks. Kit 9,376 → 10,740 triangles (budget 11,000), 47 draws unchanged, GLB 1,144,956 → 1,163,920 bytes; per-LOD budgets in `modules.json` raised for the four buildings. Instanced pools unchanged, so no draw call is added on any tier.
+- [ ] Follow-up (Session A / later): the far `skyline_tower_*` props and the Low procedural boxes are not part of this pass.
+
 # Neon rooftop support (2026-11-25)
 
 - [ ] User follow-up: remove artificial flight ceiling in first km and support parking, driving and takeoff on the existing roof. One-way landing at 7.2 m simulation altitude; render-only pose adapts to original procedural 4.5 m and detailed 7.2/9.24 m roof heights; no scenery mesh or assets changed. Upward passage was intentional (reversed 2026-11-27, above). Real-device roof contact, edge interpolation, full CI and browser evidence remain unverified.
