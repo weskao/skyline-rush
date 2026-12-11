@@ -58,7 +58,15 @@ export function dressVolcanicGallery(
     const rib = (s + end) / 2;
     fit(box, at(rib, 8.3, -5.1), at(rib, 5.2, topAt(rib) + 1), 3.4, 3,
       Math.round(rib / BAY) % 2 ? weathered : basalt);
-    fit(box, at(s, 7, topAt(s)), at(exiting ? end : end + .06, 7, topAt(end)), 4, 4, weathered);
+    const bay = Math.floor(rib / BAY);
+    if (side > 0 && bay % 3 !== 0 && (!exiting || rib < to - 110)) {
+      // Reorient the existing cap, rather than adding a part. The missing
+      // overhang in every third bay leaves an open view toward the lava.
+      fit(box, at(rib, 9.9, topAt(rib) + .8), at(rib, 3.15, topAt(rib) + 2.25),
+        3.6, 11.4, bay % 2 ? weathered : basalt);
+    } else {
+      fit(box, at(s, 7, topAt(s)), at(exiting ? end : end + .06, 7, topAt(end)), 4, 4, weathered);
+    }
     if (side < 0) {
       // An open, broken basalt eave sits on the original exterior rock ribs.
       // It stops beyond the road edge rather than roofing the player's flight column.
