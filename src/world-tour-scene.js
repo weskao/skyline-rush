@@ -194,11 +194,13 @@ export function createWorldTourScene(scene,vehicles){
       chunk.add(tunnelKit.buildChunk(id,index,sections,!!tokyo?.active,level==='low'));
       // One-time static batching keeps every model/material, greatly reducing
       // draw calls while the level streams through the camera.
-      const stats=batchStaticChunk(chunk);
+      const stats=batchStaticChunk(chunk,3,id==='taipei'?60:Infinity);
       chunk.userData.batchStats=stats;
       sceneryLayer.add(chunk);chunks.set(index,chunk);
     }
-    if(changed)pooled=poolStaticChunks(sceneryLayer,chunks.values(),pooled,id==='taipei'&&level==='high'&&!endlessActive?taipeiOpeningPoolBucket:2,id==='taipei');
+    if(changed)pooled=poolStaticChunks(sceneryLayer,chunks.values(),pooled,
+      id==='taipei'&&level==='high'&&!endlessActive ? taipeiOpeningPoolBucket : 2,
+      id==='taipei' ? 60 : Infinity,id==='taipei');
   }
   const boostGroup=new THREE.Group();boostGroup.name='Playable speed tunnel';group.add(boostGroup);
   const portalGeo=new THREE.TorusGeometry(13,0.36,8,48);

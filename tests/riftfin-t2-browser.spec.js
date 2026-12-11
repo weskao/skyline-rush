@@ -31,7 +31,12 @@ async function prepare(page, url, { quality = 'low', storage = {} } = {}) {
 const modelReady = page => expect(page.locator('#world')).toHaveAttribute('data-garage-model', 'model', { timeout: ciTimeout(20000) });
 const carButton = (page, id) => page.locator(`#garage-screen [data-car="${id}"]`);
 const saved = (page, key) => page.evaluate(k => JSON.parse(localStorage.getItem(k)), key);
-const paintHex = page => page.evaluate(() => window.gameScene.player.getObjectByName('body')?.material.color.getHexString() ?? null);
+// The GLB body has several materials (paint, trim, glass), so three loads it as a group: read its `*_paint` mesh.
+const paintHex = page => page.evaluate(() => {
+  let paint = null;
+  window.gameScene.player.getObjectByName('body')?.traverse(o => { if (!paint && o.material?.name?.endsWith('_paint')) paint = o.material; });
+  return paint?.color.getHexString() ?? null;
+});
 const attach = async (page, name) => {
   const path = test.info().outputPath(`${name}.png`);
   await page.screenshot({ path });
@@ -39,7 +44,9 @@ const attach = async (page, name) => {
   if (process.env.RIFTFIN_SHOTS) { mkdirSync(process.env.RIFTFIN_SHOTS, { recursive: true }); copyFileSync(path, join(process.env.RIFTFIN_SHOTS, `${name}.png`)); }
 };
 
-test('Garage equips the Riftfin T2 in Matte Gray, keeps its own paint and reloads it', async ({ gameplayPage: page, gameplayURL }) => {
+// Switching cars carries the equipped paint (CLAUDE.md 2026-11-15, crimson-gt-browser.spec.js): the Roadster's Pearl
+// comes along. Matte Gray is the default only when the Riftfin starts with no paint of its own (the race test below).
+test('Garage switches to the Riftfin T2 in the carried paint, keeps its own paint and reloads it', async ({ gameplayPage: page, gameplayURL }) => {
   test.setTimeout(ciTimeout(90000));
   const { requests, errors } = await prepare(page, gameplayURL, { storage: OWNED });
   await page.locator('#garage-button').click();
@@ -51,9 +58,9 @@ test('Garage equips the Riftfin T2 in Matte Gray, keeps its own paint and reload
   await expect.poll(() => dressed(page)).toBe('riftfin-t2');
   await modelReady(page);
   expect(requests).toEqual(['/models/cars/roadster2/roadster2-low.glb', '/models/cars/riftfin-t2/riftfin-t2-low.glb']); // settled: the Riftfin dressing was polled above
-  await expect.poll(() => paintHex(page)).toBe(MATTE_GRAY);
-  await expect(page.locator('[data-paint="matte-gray"]')).toHaveAttribute('data-state', 'equipped');
-  await attach(page, 'riftfin-garage-matte-gray');
+  await expect.poll(() => paintHex(page)).toBe(PAINTS.pearl.paint.slice(1));
+  await expect(page.locator('[data-paint="pearl"]')).toHaveAttribute('data-state', 'equipped');
+  await attach(page, 'riftfin-garage-carried-paint');
 
   await openGarageSection(page, 'paints');
   await page.locator('[data-paint="aurora"]').click();

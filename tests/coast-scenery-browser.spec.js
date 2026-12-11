@@ -63,11 +63,10 @@ test('Coast High stays under the draw-call cap on the home showcase and in a rac
   await withQuality(page, 'high');
   await expect.poll(() => status(page), { timeout: ciTimeout(40000) }).toBe('attached');
   await expect.poll(() => page.locator('#world').getAttribute('data-coast-sea'), { timeout: ciTimeout(40000) }).toBe('water');
-  // The attached meshes still report their pool capacity until the first placement updates their matrices.
-  await page.waitForFunction(() => {
-    const cliff = window.gameScene.scene.getObjectByName('cliff_a');
-    return cliff?.instanceMatrix.version > 0;
-  }, null, { timeout: ciTimeout(40000) });
+  // Attachment publishes allocated pools before the next scene update places the instances.
+  // Four near chunks × 20 rails proves the placement pass has run (the allocated pool holds 160).
+  await expect.poll(() => page.evaluate(() => window.gameScene.scene.getObjectByName('guard_rail')?.count),
+    { timeout: ciTimeout(40000) }).toBe(80);
   const far = await page.evaluate(() => { // the far coast: headlands in the decimated far pools, none in the 11k close pools, cones off
     const { scene } = window.gameScene, drawn = names => names.reduce((sum, name) => sum + scene.getObjectByName(name).count, 0);
     return { headlands: drawn(['cliff_a_far', 'cliff_b_far']), fullScans: drawn(['cliff_a', 'cliff_b']),

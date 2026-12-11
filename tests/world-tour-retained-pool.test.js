@@ -68,7 +68,8 @@ test('high Taipei widens the opening pool without affecting later blocks or sour
       const actual=counts();
       active.visible=false;
       active.userData.sources.forEach(o=>{o.visible=true;});
-      const baseline=poolStaticChunks(layer,chunks,null,2,true);
+      // Compare bucket widths with the same spatial culling policy.
+      const baseline=poolStaticChunks(layer,chunks,null,2,60,true);
       try{
         const previous=counts();
         assert.equal(actual.triangles,previous.triangles,'do not change source geometry or static detail');

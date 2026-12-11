@@ -1,8 +1,9 @@
-import { advanceTokyoCar, TOKYO_BRANCH_LIMIT } from './tokyo-shortcuts.ts';
+import { advanceTokyoCar } from './tokyo-shortcuts.ts';
 import { advanceCountdown } from './frame-pacing.ts';
 import { stepPlayerDrift } from './player-drift.ts'; import { blockNeonPortal, onNeonRoof, overNeonRoof, supportNeonRoof } from './neon-roof.ts';
 export { startRace } from './frame-pacing.ts';
 import { prepareEndless, streamEndless } from './endless-highway.ts';
+import { playerLateralPosition, playerRoadLimit } from './player-lateral.js';
 import { earnsAirChain } from './air-chain.ts';
 import { createRings, pickupRun, spreadDistances, ITEMS_PER_CAR, RING_RADIUS, RING_FUEL, RING_NITRO, SLIPSTREAM_BOOST, PERFECT_LINE_NITRO, MYSTERY_EFFECTS, EFFECT_TIMES, NITRO_MAX } from './ring-layout.ts';
 export { RING_RADIUS, RISK_RING_RADIUS, ITEMS_PER_CAR, RING_FUEL, SLIPSTREAM_BOOST, RISK_SCORE, PERFECT_LINE_NITRO, MYSTERY_EFFECTS, EFFECT_TIMES, NITRO_MAX, NITRO_PICKUPS } from './ring-layout.ts';
@@ -33,7 +34,7 @@ import { planGapRecovery, clearGapFallStreak } from './gap-recovery-seat.ts';
 import { RACE_TRACKS, raceTrack, assertTrackMode, itemScale } from './race-tracks.ts';
 export { RACE_TRACKS } from './race-tracks.ts';
 export const RACE_LENGTH = RACE_TRACKS.coast.length;
-import { meetRail, noseStep, roadAdvance } from './nose-steer.ts';
+import { meetRail, roadAdvance } from './nose-steer.ts';
 import { playerSpeedLimit, NITRO_TIME, pressNitro, FLY_DRAIN, GLIDE_FUEL_REGEN, THROTTLE_ACCEL, BOOST_ACCEL, NITRO_ACCEL, OVER_CAP_DECEL, boostFuel, GROUND_FUEL_REGEN, UPHILL_FUEL_REGEN, DRIFT_MIN_SPEED, DRIFT_BLEED, grantMiniBoost } from './drive-rules.ts';
 export { MAX_SPEED, NITRO_TIME, NITRO_EXTEND, FLY_DRAIN, GLIDE_FUEL_REGEN, DRIFT_MIN_SPEED, DRIFT_BLEED, DRIFT_REWARDS, driftTier } from './drive-rules.ts';
 export const ROAD_LIMIT = 10.2;
@@ -330,12 +331,11 @@ export function stepRace(race, input, dt) {
   // Linear ramp: full deflection takes STEER_RAMP seconds (longer on ice), like an analog stick.
   const ramp = STEER_RAMP * (car.section === 'ice' ? ICE_RAMP_FACTOR : 1);
   car.steering += clamp(steer - car.steering, -dt / ramp, dt / ramp);
-  const roadLimit = car.tokyoShortcut ? TOKYO_BRANCH_LIMIT : ROAD_LIMIT;
-  const lateralPosition = car.x + noseStep(race, car, section, drifting, dt, roadLimit, input.railAssist === true);
+  const lateralPosition = playerLateralPosition(race, input, steer, drifting, section, dt);
   const previousX = car.x;
-  car.x = meetRail(car, lateralPosition, roadLimit);
+  car.x = meetRail(car, lateralPosition, playerRoadLimit(car));
   // Re-arm sustained rail contact only after the car pulls clear.
-  if (Math.abs(car.x) < roadLimit - 1.2) car.railContactSide = 0;
+  if (Math.abs(car.x) < playerRoadLimit(car) - 1.2) car.railContactSide = 0;
   car.cooldown = Math.max(0, car.cooldown - dt);
   car.scrapeCooldown = Math.max(0, car.scrapeCooldown - dt);
   if (car.nearMiss && race.elapsed - car.nearMiss.time > 5) car.combo = 0;

@@ -251,6 +251,13 @@ test('scrolled notes slide under the dialog top edge, never over its gradient ba
   await page.locator('#whats-new-open').click();
   const dialog = page.locator('#whats-new-screen');
   await expect(dialog).toBeVisible();
+  // Upcoming may have only a short note; open a published release with a recording and multiple cards.
+  const release = recentReleases().find(notes => notes.highlights.some(item => item.id === 'rival-items'));
+  expect(release, 'a published release provides real scrollable content').toBeDefined();
+  const tab = tabFor(dialog, release.version);
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(() => dialog.evaluate(el => el.scrollHeight - el.clientHeight)).toBeGreaterThan(120);
   const scrolled = await dialog.evaluate(el => { el.scrollTop = 120; return el.scrollTop; });
   expect(scrolled).toBeGreaterThan(0);
   // The 3px bar is the dialog's own ::before: a hit test on it must return the dialog, not scrolled media or cards.
