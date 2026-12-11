@@ -37,7 +37,11 @@ test('the new S-bend shoulder firs root into visible rock without adding a scene
         min=Math.min(min,hit.point.y);
       }
       const bottom=y-route.elevation(spec.station)-spec.trunkHeight/2;
-      assert.ok(min-bottom>.12 && min-bottom<.16, 'embed the bottom about 14 cm into the low side of the shelf');
+      // The 2293 m footing was lowered by 0.216 m to seat its outer downhill
+      // edge (covered at ±0.46 m in the forest test); these are inner probes.
+      const expectedInnerDepth = spec.station === 2293 ? .356 : .14;
+      assert.ok(Math.abs(min - bottom - expectedInnerDepth) < .02,
+        `inner root probes at ${spec.station} m should be seated near ${expectedInnerDepth} m`);
       assert.ok(Math.abs(spec.lane)-spec.radius>=27, 'branch silhouettes stay outside the driving and guardrail envelope');
     }
   } finally { terrain.dispose(); scenery.dispose(); }
