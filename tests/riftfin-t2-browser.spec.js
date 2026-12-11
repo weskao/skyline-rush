@@ -127,7 +127,7 @@ for (const view of ['road', 'studio']) {
     let release;
     const pending = new Promise(resolve => { release = resolve; });
     let requested = false;
-    await page.route(/\\/models\\/cars\\/riftfin-t2\\/riftfin-t2-low\\.glb$/, async route => {
+    await page.route(/\/models\/cars\/riftfin-t2\/riftfin-t2-low\.glb$/, async route => {
       requested = true;
       await pending;
       await route.continue();
