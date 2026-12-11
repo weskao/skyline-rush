@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Aurora slate shelf rendering probe</title>
+<script type="module">
+import * as THREE from 'three';
+import { createAuroraEscarpment } from '../../src/aurora-escarpment.ts';
+import { classicRoadRoute } from '../../src/classic-road-routes.ts';
+
+const scene = new THREE.Scene();
+const renderer = new THREE.WebGLRenderer({ alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(360, 220, false);
+renderer.setClearColor(0, 0);
+const gl = renderer.getContext();
+const light = new THREE.DirectionalLight(0xc9daf8, 2);
+light.position.set(4, 10, 1);
+scene.add(light, new THREE.HemisphereLight(0xdce6ff, 0x5b6e8e, 2));
+const rock = createAuroraEscarpment(scene);
+const route = classicRoadRoute('aurora');
+const vanilla = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .96, flatShading: true });
+window.compareShelf = (quality, station) => {
+  rock.update(route, station, quality);
+  const shelf = scene.getObjectByName('Aurora snow-layered escarpment');
+  for (const child of scene.children) {
+    if (child.isMesh && child !== shelf) child.visible = false;
+  }
+  const matrix = new THREE.Matrix4();
+  shelf.getMatrixAt(2, matrix);
+  const camera = new THREE.PerspectiveCamera(51, 360 / 220, .1, 1000);
+  camera.position.copy(new THREE.Vector3(2.65, .90, .3).applyMatrix4(matrix)).add(shelf.position);
+  camera.lookAt(new THREE.Vector3(0, .40, 0).applyMatrix4(matrix).add(shelf.position));
+  const material = shelf.material;
+  const readFrame = () => {
+    renderer.render(scene, camera);
+    const rgba = new Uint8Array(360 * 220 * 4);
+    gl.readPixels(0, 0, 360, 220, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+    return { rgba, png: renderer.domElement.toDataURL(), ...renderer.info.render };
+  };
+  const rendered = readFrame();
+  shelf.material = vanilla;
+  const original = readFrame();
+  shelf.material = material;
+  let retained = 0, silhouetteChanges = 0, colorsChanged = 0, changedRock = 0, changedSnow = 0;
+  for (let i = 0; i < original.rgba.length; i += 4) {
+    silhouetteChanges += Number(original.rgba[i + 3] !== rendered.rgba[i + 3]);
+    if (original.rgba[i + 3] !== 255) continue;
+    retained++;
+    const difference = Math.max(...[0, 1, 2].map(c => Math.abs(original.rgba[i + c] - rendered.rgba[i + c])));
+    colorsChanged += Number(difference > 0);
+    if (difference < 3) continue;
+    if (original.rgba[i + 1] > 210) changedSnow++;
+    else changedRock++;
+  }
+  return { retained, silhouetteChanges, colorsChanged, changedRock, changedSnow,
+    original: [original.calls, original.triangles], rendered: [rendered.calls, rendered.triangles],
+    before: original.png, after: rendered.png };
+};
+</script>

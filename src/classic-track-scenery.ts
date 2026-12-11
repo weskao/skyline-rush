@@ -342,6 +342,11 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       const rebuild = route !== kit.route || kit.previousQuality !== quality
         || (id === 'aurora' && kit.previousFinite !== finite)
         || (kit.previousFirst !== null && first < kit.previousFirst);
+      if(id==='aurora' && rebuild) {
+        // Keep the stock low-quality and endless palette. Expose bark beneath authored snow crowns.
+        const bark = finite && Boolean(route.elevation) && quality!=='low';
+        kit.meshes[1].material.color.set(bark ? '#413932' : THEMES.aurora.trim);
+      }
       let moved = rebuild;
       for (let i = 0; i < active; i++) {
         let d = rebuild ? first + i * STEP : kit.slots[i];

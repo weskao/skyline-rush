@@ -40,10 +40,52 @@ export function createAuroraShelfGeometry() {
   return geometry;
 }
 
+function createShelfMaterial(weathering: { value: number }) {
+  const material = new THREE.MeshStandardMaterial({vertexColors:true, roughness:.96, flatShading:true});
+  material.onBeforeCompile = shader => {
+    shader.uniforms.auroraSlateWeathering = weathering;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vAuroraSlate;')
+      // Instance matrices hold absolute route coordinates, before the parent mesh's rolling origin.
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAuroraSlate = (instanceMatrix * vec4(position, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vAuroraSlate;\nuniform float auroraSlateWeathering;')
+      .replace('#include <color_fragment>', `
+        #include <color_fragment>
+        if (auroraSlateWeathering > 0.5) {
+          float exposed = 1.0 - smoothstep(0.075, 0.22, diffuseColor.g);
+          float nearDetail = 1.0 - smoothstep(65.0, 170.0, length(vViewPosition));
+          vec3 p = vAuroraSlate;
+          float baseCourse = dot(p, vec3(0.084, 0.89, -0.058));
+          float baseJoint = dot(p, vec3(0.22, 0.045, 0.36));
+          // Evaluate derivatives outside the per-fragment exposure branch.
+          float feather = min(0.12, fwidth(baseCourse));
+          float jointFeather = min(0.12, fwidth(baseJoint));
+          if (exposed * nearDetail > 0.001) {
+            float course = baseCourse + 0.37 * sin(p.x * 0.20 + p.z * 0.13)
+              + 0.19 * sin(p.x * 0.46 - p.z * 0.34);
+            float band = abs(fract(course) - 0.5);
+            float seam = 1.0 - smoothstep(0.034, 0.069 + feather, band);
+            float broken = smoothstep(-0.54, 0.67, sin(floor(course) * 2.39 + p.x * 0.39 + p.z * 0.29));
+            float jointPath = baseJoint + 0.40 * sin(p.y * 0.42 + p.z * 0.17)
+              + 0.16 * sin(p.x * 0.74 - p.y * 1.12);
+            float joint = 1.0 - smoothstep(0.028, 0.084 + jointFeather, abs(fract(jointPath) - 0.5));
+            float split = smoothstep(-0.15, 0.73, sin(p.y * 0.79 + floor(jointPath) * 3.11));
+            float mottling = 0.058 * sin(course * 1.89 + p.z * 0.36);
+            float strata = mottling - seam * broken * 0.18 - joint * split * 0.25;
+            diffuseColor.rgb *= 1.0 + exposed * nearDetail * strata;
+          }
+        }
+      `);
+  };
+  return material;
+}
+
 /** Replaces the generic cone cliff batch for the finite Aurora route. */
 export function createAuroraEscarpment(scene: THREE.Scene) {
   const gallery=createAuroraGallery(scene);
   const chevrons=createAuroraChevrons(scene);
+  const weathering = { value: 0 };
   let mesh: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
   let lastRoute: ClassicRoad | undefined, lastBay = NaN, lastCount = 0;
   return {
@@ -51,9 +93,10 @@ export function createAuroraEscarpment(scene: THREE.Scene) {
       gallery.update(route,distance);
       chevrons.update(route,distance);
       if (!route.elevation) return;
+      weathering.value = quality === 'low' ? 0 : 1;
       if (!mesh) {
         mesh = new THREE.InstancedMesh(createAuroraShelfGeometry(),
-          new THREE.MeshStandardMaterial({vertexColors:true, roughness: .96, flatShading:true}), CAPACITY);
+          createShelfMaterial(weathering), CAPACITY);
         mesh.name = 'Aurora snow-layered escarpment';
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         mesh.frustumCulled = false;
