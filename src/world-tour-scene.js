@@ -169,7 +169,10 @@ export function createWorldTourScene(scene,vehicles){
         const solid = id === 'tokyo' && solidParts(id, item).length > 0;
         if (tokyo?.active && !solid && (['train', 'rail-viaduct', 'night-shop', 'sign-stack'].includes(item.kind) || tokyoKitBlocks(item, level === 'high'))) continue;
         if (id === 'tokyo' && !endlessActive && !solid && blocksTokyoBranch(item)) continue;
-        const prop = tokyoStreamedProp(kit, tokyo?.active ? tokyo : undefined, id, item, level, !endlessActive);
+        const facetedAlpineCut = id==='alpine' && !endlessActive && level!=='low' &&
+          item.kind==='rock-cut' && solidParts(id,item).length===0;
+        const prop = facetedAlpineCut ? kit.build(id,item.kind,item.size,true)
+          : tokyoStreamedProp(kit, tokyo?.active ? tokyo : undefined, id, item, level, !endlessActive);
         kit.place(prop,id,item.distance,item.side*item.offset,
           terrainHeight(id,item.distance,item.side,item.offset,level==='low'&&!endlessActive),!endlessActive);
         chunk.add(prop);

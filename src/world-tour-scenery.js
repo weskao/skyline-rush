@@ -239,7 +239,14 @@ export function createSceneryKit() {
     pine(g){R(g,'#554b3c',0,5,0,1.4,10);
       for(const [y,r,h] of [[9,5,11],[14,4,10],[18,3.1,9]])P(g,'#35574b',0,y,0,r,h);
     },
-    'rock-cut'(g){for(const [x,r,h] of [[-6,8,18],[0,10,24],[6,7,14]])S(g,'#6d7168',x,h*.5,0,r);
+    'rock-cut'(g,facets=false,size=1){
+      for(const [i,[x,r,h]] of [[-6,8,18],[0,10,24],[6,7,14]].entries()){
+        if(!facets) S(g,'#6d7168',x,h*.5,0,r);
+        else {
+          const cut=add(g,'rock','#6d7168',x,h*.5,0,r*.95,r*.99,r*.91);
+          cut.rotation.set(.18+i*.26,(size*.618+i*.193)*Math.PI*2,(i-1)*.22);
+        }
+      }
       B(g,'#51574e',0,1,4,23,2,4);
     },
     'rail-track'(g){for(const x of [-3,3])B(g,'#767a76',x,.6,0,.28,.3,38);
@@ -337,10 +344,10 @@ export function createSceneryKit() {
     else if(trackId==='coastal')fitCoastalFoundations(group,distance,lateral,rise);
     return group;
   }
-  function build(trackId,kind,size=1) {
+  function build(trackId,kind,size=1,facetedCut=false) {
     const g=new THREE.Group();g.name=kind;
     if(!props[kind])throw Error('Unknown scenery asset: '+kind);
-    props[kind](g);g.scale.setScalar(size);
+    props[kind](g,trackId==='alpine'&&facetedCut,size);g.scale.setScalar(size);
     return g;
   }
   // Absolute distance noise keeps sculpted terrain continuous across chunks.
