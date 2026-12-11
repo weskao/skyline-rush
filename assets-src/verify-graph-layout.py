@@ -8,7 +8,7 @@ track = sys.argv[sys.argv.index("--")+1]
 here = Path(__file__).resolve().parent
 length, roads, alternates, objects, meshes, gaps = {
     "dune-tempest": (13949, 12, 2, 389, 333, {"canyon-air-crossing": (60, 994.9073)}),
-    "skyfall-archipelago": (16462, 8, 0, 718, 441, {"a-air": (276.0432, 793.6242),
+    "skyfall-archipelago": (16462, 8, 0, 720, 443, {"a-air": (276.0432, 793.6242),
               "b-air": (156.2394, 555.5177), "c-air": (296.9673, 915.6493)}),
 }[track]
 bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))

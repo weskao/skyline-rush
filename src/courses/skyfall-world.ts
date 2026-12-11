@@ -15,6 +15,7 @@ import { addSkyfallCableBridge, createSkyfallBridgeMaterial } from './skyfall-br
 import { constrainSkyfallIslandY } from './skyfall-island-clearance.ts';
 import { createSkyfallFlightCliff, placeSkyfallFlightSilhouettes, skyfallFlightSilhouettes } from './skyfall-flight-silhouettes.ts';
 import { addSkyfallGapPlinths } from './skyfall-gap-plinths.ts';
+import { addSkyfallDescentRail } from './skyfall-descent-rail.ts';
 import { applySkyfallRoadFinish } from './skyfall-road-finish.ts';
 
 
@@ -351,6 +352,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
       road.name = `Skyfall ${edgeId} banked playable road`;
       chunk.add(road);
       addSkyfallCableBridge(chunk, edgeId, start, end, bridge);
+      if(paintedRoad)addSkyfallDescentRail(chunk,edgeId,start,end,bridge);
       addFloatingIslands(chunk, quality, edgeId, start, end, islands);
       addRealObstacles(chunk, edgeId, start, end);
       addLandingGuides(chunk, edgeId, start, end);
