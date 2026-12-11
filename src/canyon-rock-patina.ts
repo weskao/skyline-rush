@@ -3,12 +3,22 @@ import type { VfxQuality } from './vfx-settings.ts';
 
 export const canyonRockDetail = (quality: VfxQuality) => quality === 'high' ? 1 : quality === 'medium' ? .65 : 0;
 
+/** Use the shared opaque shader, with stronger weathering only on Canyon's finite near cliffs. */
+export function applyCanyonLithicPatina(material: MeshStandardMaterial, strength: {value:number}) {
+  applyRockPatina(material,strength,false,true);
+}
+
 /** Baked palette remains visible on Low. Instanced positions exclude the moving render origin. */
 export function applyCanyonRockPatina(material: MeshStandardMaterial, strength: {value:number}, mask = false) {
-  material.customProgramCacheKey = () => mask ? 'canyon-sandstone-patina-v4-masked' : 'canyon-sandstone-patina-v4';
+  applyRockPatina(material,strength,mask,false);
+}
+
+function applyRockPatina(material: MeshStandardMaterial, strength: {value:number}, mask: boolean, lithic: boolean) {
+  material.customProgramCacheKey = () => lithic ? 'canyon-escarpment-lithic-v2'
+    : mask ? 'canyon-sandstone-patina-v4-masked' : 'canyon-sandstone-patina-v4';
   const varying = 'varying vec3 vCanyonStone;' + (mask ? ' varying float vCanyonPatinaMask;' : '');
   const detail = mask ? 'atlasSandstoneDetail * vCanyonPatinaMask' : 'atlasSandstoneDetail';
-  const worldFace = mask ? '' : `
+  const worldFace = mask || lithic ? '' : `
           // Broad stains run obliquely across the repeated baked courses.
           float canyonLithicFace = .52 + .22*sin(dot(p,vec3(.072,.028,-.049))
             + .95*sin(p.y*.078+p.z*.038)) + .19*sin(p.x*.106-p.y*.12+p.z*.071);
@@ -39,8 +49,19 @@ export function applyCanyonRockPatina(material: MeshStandardMaterial, strength: 
           float canyonCourseWear = .24 + .76*smoothstep(-.62,.64,
             .65*canyonCourseBend + .35*sin(p.y*.227+p.z*.079+p.x*.064));
           ` : ''}
-          float phase = p.y*1.89 + p.z*.036 + 1.14*sin(p.x*.21+p.z*.15)${mask ? ' + 2.1*canyonCourseBend' : ''};
-          float vertical = p.x*.24 + p.z*.19 + .27*sin(p.y*.27+p.x*.075-p.z*.031);
+          ${lithic ? `
+          // Fold the near cliff courses in world space so adjacent reusable
+          // blocks do not carry the same straight scored surface.
+          float lithicWarp = 1.6*sin(p.y*.174-p.x*.112+p.z*.092)
+            + .98*sin(dot(p,vec3(.087,.31,-.063)));
+          float canyonOxidePatch = sin(dot(p,vec3(.18,.33,-.115)) + lithicWarp)
+            * sin(dot(p,vec3(.19,-.145,.26)));
+          float canyonLithicMottle = smoothstep(-.66,.59,canyonOxidePatch);
+          vec3 matrixStone = mix(vec3(.147,.069,.045),vec3(.362,.185,.116),canyonLithicMottle);
+          diffuseColor.rgb = mix(diffuseColor.rgb, matrixStone, canyonPatinaStrength*.63);
+          ` : ''}
+          float phase = p.y*1.89 + p.z*.036 + 1.14*sin(p.x*.21+p.z*.15)${mask ? ' + 2.1*canyonCourseBend' : lithic ? ' + 2.3*lithicWarp' : ''};
+          float vertical = p.x*.24 + p.z*.19 + .27*sin(p.y*.27+p.x*.075-p.z*.031)${lithic ? ' + .41*lithicWarp + .071*p.y' : ''};
           float layers = sin(phase);
           float thin = smoothstep(.62,.94,-layers);
           float verticalAA = fwidth(vertical);
@@ -56,8 +77,11 @@ export function applyCanyonRockPatina(material: MeshStandardMaterial, strength: 
           // Fade the smallest detail ahead of the broader mineral seams.
           float readability = 1.-smoothstep(.45,2.7,max(fwidth(phase),verticalAA));
           float shade = canyonPatinaStrength * readability;
-          float canyonMineralBands = (.105*layers-.27*thin)${mask ? ' * canyonCourseWear' : ' * .54'};
-          diffuseColor.rgb *= 1. + shade*(canyonMineralBands-${mask ? '.39' : '.55'}*canyonVerticalJoint
+          float canyonMineralBands = (.105*layers-.27*thin)${mask ? ' * canyonCourseWear' : lithic ? ' * (.23 + .46*canyonLithicMottle)' : ' * .54'};
+          ${lithic ? `
+          float canyonSlantedFracture = canyonVerticalJoint * smoothstep(.16,.76,canyonLithicMottle);
+          ` : ''}
+          diffuseColor.rgb *= 1. + shade*(canyonMineralBands-${lithic ? '.49*canyonSlantedFracture' : (mask ? '.39' : '.55')+'*canyonVerticalJoint'}
             + .14*canyonStoneGrit*gritFade);
           diffuseColor.rgb += shade*max(0.,layers)*vec3(.036,.013,.003)${mask ? ' * canyonCourseWear' : ' * .63'};
         }`);
