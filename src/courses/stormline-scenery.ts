@@ -6,6 +6,7 @@ import { stormlineEntryStreetside } from './stormline-entry-streetside.ts';
 import { stormlineSubstationAnchors, stormlineSubstationParts, stormlineYardReplacesTower } from './stormline-substation.ts';
 import { stormlineRoadLength } from './stormline-course-graph.ts';
 import { addStormlineFacade } from './stormline-facade.ts';
+import { createStormlineSignMaterial } from './stormline-sign-face.ts';
 import { addWetReflections } from './stormline-road-material.ts';
 
 /** The graph integrator supplies the SAME canonical road frame used for physics, AI and cameras. */
@@ -293,9 +294,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     buildings.instanceMatrix.needsUpdate = true; group.add(buildings);
   }
   // Neon billboard volumes reuse the same world frame and remain outside the sightline.
-  const billboardMat = new THREE.MeshStandardMaterial({
-    color: 0x201339, emissive: 0xb65def, emissiveIntensity: 0.72, metalness: 0.22,
-  });
+  const billboardMat = createStormlineSignMaterial(facadeEnabled);
   ownedMaterials.push(billboardMat);
   if (edge.layer !== 'tunnel' && quality !== 'low') {
     // Anchor neon signs to the edge's absolute distance, independent of stream chunk size.
