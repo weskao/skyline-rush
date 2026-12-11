@@ -448,6 +448,13 @@
 - [ ] Full local `make verify` and exact-commit GitHub `quality-gate`.
 - [ ] Review on physical phones.
 
+# Endless terminal rail collision browser CI (2026-11-29)
+
+- [x] Investigated main CI 46250035789: browser shards 7 and 10 both failed the same fifth-collision assertion on both attempts. An isolated Node model of the steering ramp and rail classification reproduced a neutral frame latching a scrape (4 collisions) versus held steering producing a hard impact (5). This is not a real-game reproduction.
+- [x] Reordered the shared desktop/phone browser fixture to hold and observe real steering before seeding the rail approach; retained the finished-phase, result, storage and restart checks and added an explicit fifth barrier-collision assertion. Added a source-order guard (old source rejected, edited source accepted in isolated check) and documented the timing trap.
+- [ ] Run the real-game Endless browser spec on desktop and phone, module-size, unit tests, typecheck/build, make verify and exact-HEAD full-regression CI. Local checkout blocked by GitHub DNS and pnpm unavailable. Real-device portrait/landscape and actual screenshots are not yet verified.
+
+
 # HIGH PRIORITY (P1) — UI/UX improvements from shared design reference (2026-12-02)
 
 > Owner request: 根據此分享對話修改 UI、改善 UI/UX，列為高優先權處理。
@@ -574,6 +581,17 @@
 - [x] Increase the desktop race minimap width and height to 150% (116×126 → 174×189; short desktop 67×73 → 100.5×109.5). Preserve the corner anchoring, touch/foldable sizing and existing caption/route logic; add size assertions to the existing corner/overlap browser spec for both HUD modes.
 - [ ] Isolated Chromium sizing fixture and real-game RED/GREEN: previous reported results had no reproducible execution evidence; rerun before acceptance.
 - [ ] Run real-game `tests/race-map-corner-browser.spec.js`, module-size, unit tests, typecheck/build, `make verify` and full exact-HEAD quality-gate. Check both HUD modes, actual HUD clearance, foldables, desktop and physical phone portrait/landscape screenshots. Local checkout blocked by GitHub DNS and pnpm unavailable; no real-game RED/GREEN or manual acceptance yet.
+
+# v0.33.0 flat-road handling restoration (2026-11-30)
+
+- [x] Compare develop `0a95f5fc` with tag `v0.33.0` (`97d1771a`): raw input, steering ramp and cap, drift ratio and normal acceleration are unchanged; classic corner load and AUTO lane assist were removed.
+- [x] Isolated RED: executed the actual lateral block from both versions with the original Neon heading function at 30/60/120 Hz. 12/27 comparisons differ (right/left corner, held lock in a corner, idle AUTO). No full-game checkout was available.
+- [x] Isolated GREEN: the candidate production lateral helper matches all 27 original flat-road comparisons; 7 scope guards, Harbor Circuit AUTO and 4 race-input cases pass. This is not a full stepRace run.
+- [x] Exact-engine CI RED on `d3034ad9` ([run 46286425455](https://github.com/weskao/skyline-rush/actions/runs/46286425455), unit job 141422494201): typecheck, module-size, all steering/AUTO/roof/flight and other non-replay tests passed. 4,094 tests: 4,070 pass, 20 fail, 4 skipped. All failures are intended replay fixture mismatches (15 legacy, 4 CPU, 1 duplicate Coast determinism assertion).
+- [x] Rebaseline exactly 15 legacy and 4 CPU fixtures from the full real-engine CI assertion `actual` values on `d3034ad9`; validated each original `expected` against the prior fixture, preserved all other keys, and confirmed the duplicate Coast run returned the identical full snapshot. No test assertions or runtime source changed in the rebaseline commit.
+- [x] GREEN: strict replay suites, full unit suite (4,094 tests: 4,090 pass, 0 fail, 4 skipped), typecheck, production build, cloud-save, all 16 browser shards, both World Tour shards and quality-gate passed on exact HEAD `e719d96b` ([CI 46297118173](https://github.com/weskao/skyline-rush/actions/runs/46297118173), completed 2026-11-30).
+- [x] Browser regression fixes on `e719d96b`: retain real fifth Endless collision and exact count; wait for completed Coast placement without relaxing scenery budgets. Both previously failing shards passed in the full CI above. A single successful run does not prove absence of all intermittent failures.
+- [ ] Manual acceptance: run local `make verify` and confirm physical desktop/iPhone/Android controls in portrait and landscape. Local full checkout unavailable in this session; CI evidence is not physical-device acceptance.
 
 # Track download icon progress overlay (2026-11-28)
 
@@ -7483,6 +7501,11 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] Real input (LOCAL-CHROME, Coast 2,750 m, 88 m/s, real key and CDP touch events): key taps of 0.1/0.15/0.2 s with AUTO off and on, and touch-button taps at 390x844 and 844x390, all stop moving sideways within 0.15 s of release (0.0 m over the next 0.9-1.3 s); released through the 2,990-3,300 m bend from x -5, 0 and 5, x stays exactly unchanged with AUTO off and on.
 - [ ] Sixth report: physical phone feel check (buttons, tilt and slide pad, portrait and landscape).
 
+## CI: granted Tilt tutorial fixture (2026-12-07)
+
+- [x] RED: exact-HEAD CI run 47497513401, browser-tests (13), both attempts of `orientation input advances steering and survives a viewport rotation`: expected `tilt`, received `slide` before the test supplied a sensor reading. The real 2.5 s no-reading fallback raced the Playwright command transport.
+- [x] GREEN: arm the shared page-side `armTiltReading` fixture before selecting Tilt, then require real ready state and retain the steering/rotation assertions. Local Chromium 158 (software WebGL, CI timeout settings) passed the original failing case. No production timeout or behavior changed; denied/no-reading paths remain covered separately.
+- [ ] Verify full exact-HEAD GitHub `quality-gate` after the fix; physical-device orientation acceptance is not covered by the synthetic sensor fixture.
 ## 2026-11-29 — The car goes where its nose points; opt-in rail assist (`fix/hands-free-lane-hold`)
 
 - [x] Seventh report (owner, 2026-11-29): "whether or not AUTO (F2) is on, the car keeps going where its nose points instead of turning by itself to hold its lane"; a U-turn needs a drift or slowing down, and an assist must not get round by bumping the rails. Hybrid model chosen; rail assist is a separate setting, off by default. Rule: `.claude/rules/vehicle-road-stability.md` "Steering, bends and rail contact" (replaces the sixth report's "nothing turns the car").

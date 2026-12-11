@@ -101,6 +101,17 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
   red on attempt 1 and green on retry, develop CI 44892040873). The walk ends by focusing a control inside the dialog.
   Enforced by `tests/browser-timeouts.test.js` (*a Tab-trap walk ends with focus back inside the dialog*).
 
+- **Hold and observe the real steering key before seeding a hard rail impact.** With flat-road AUTO restored,
+  an intervening neutral frame may align the car or unwind steering below .9, latching a scrape rather than a
+  collision. Press the key, poll the live steering ramp, then seed an unshielded terminal impact (reset shield,
+  scrape cooldown and fly buffer); assert the fifth collision, barrier impact kind and finished result. CI
+  46169737868 and 46250035789 exposed this on Endless desktop/phone. Guards: `tests/browser-timeouts.test.js`
+  (steering-lock seed order) and `tests/endless-highway.test.js` (real input and ramp before terminal seed).
+
+- **An attached instancing pool is not a placed scene.** Coast's initial cliff count is allocated capacity
+  (16 close scans); the first placement pass reduces it to the actual 8 on High. Wait for the independent
+  rail placement count (80, not capacity 160) before measuring the existing geometry and draw-call caps.
+
 ## Catalog drift and deterministic physics
 
 - Home route-map checks cover both `RACE_TRACKS` and `UPCOMING_TRACKS`. Keep classic-only

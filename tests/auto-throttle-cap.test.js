@@ -56,8 +56,8 @@ test('both steering directions restore AUTO cruising and restart the five-second
   assert.equal(race.player.speed, MAX_SPEED, 'left input lifts the penalty');
   const left = race.player.x;
   drive(0.3, { steer: 1 }, true, race);
-  drive(4.9, {}, true, race);
   assert.ok(race.player.x > left);
+  drive(4.9, {}, true, race);
   assert.equal(race.player.speed, MAX_SPEED, 'right input starts a fresh grace period');
   drive(1, {}, true, race);
   assert.equal(race.player.speed, AUTO_MAX_SPEED, 'another idle period reapplies the penalty');
