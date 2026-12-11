@@ -221,6 +221,7 @@ export function createSceneryKit() {
         if(!facets) S(g,'#6d7168',x,h*.5,0,r);
         else {
           const cut=add(g,'rock','#6d7168',x,h*.5,0,r*.95,r*.99,r*.91);
+          cut.name='Alpine granite facet';
           cut.rotation.set(.18+i*.26,(size*.618+i*.193)*Math.PI*2,(i-1)*.22);
         }
       }

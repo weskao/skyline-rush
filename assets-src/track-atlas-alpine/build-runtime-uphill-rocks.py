@@ -1,4 +1,4 @@
-"""Archive the actual faceted Alpine slope rocks replacing eight uphill huts."""
+"""Archive the faceted Alpine rocks replacing exposed uphill and descent huts."""
 import json
 from pathlib import Path
 from subprocess import run
@@ -9,13 +9,13 @@ from mathutils import Matrix
 HERE = Path(__file__).resolve().parent
 SOURCE = """
 import {detailPlan} from './src/world-tour-scene.js';
+import {isAlpineSeatedRockFrontage} from './src/alpine-hillside-structures.ts';
 import {createSceneryKit,terrainHeight} from './src/world-tour-scenery.js';
 const id='alpine', kit=createSceneryKit(), parts={},rows=[];
 try{
-  for(let chunk=7;chunk<=11;chunk++){
-    const old=detailPlan(id,chunk,'high',true,false);
+  for(const chunk of [7,8,9,10,11,71,72,83]){
     for(const item of detailPlan(id,chunk,'high',true,true)){
-      if(item.kind!=='rock-cut'||!old.some(o=>o.kind==='maintenance-hut'&&o.distance===item.distance&&o.side===item.side))continue;
+      if(item.kind!=='rock-cut'||!isAlpineSeatedRockFrontage(item.distance,item.side))continue;
       const g=kit.build(id,item.kind,item.size,true);
       kit.place(g,id,item.distance,item.side*item.offset,terrainHeight(id,item.distance,item.side,item.offset),true);
       g.updateMatrixWorld(true);
@@ -63,11 +63,12 @@ def build():
         mesh.materials.append(material)
         meshes[role] = mesh
     for row in data["rows"]:
-        obj = bpy.data.objects.new(f"Uphill rock · {row['station']:.3f} m · part {row['i']}", meshes[row["role"]])
+        label = "Uphill rock" if row["station"] < 2000 else "Descent rock"
+        obj = bpy.data.objects.new(f"{label} · {row['station']:.3f} m · part {row['i']}", meshes[row["role"]])
         obj["race_station_m"],obj["road_side"],obj["rock_part"]=row["station"],row["side"],row["i"]
         scene.collection.objects.link(obj)
         obj.matrix_world=matrix_for(row["m"])
-    assert len(data["rows"]) == 32 and len(meshes) == 2
+    assert len(data["rows"]) == 52 and len(meshes) == 2
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(HERE/"alpine-runtime-uphill-rocks.blend"),compress=True)
 

@@ -26,7 +26,8 @@ function alpineFoundationFloor(base:Object3D,station:number,lateral:number,rise:
 
 export function fitAlpineHillside(group: Group, station: number, lateral: number, rise: number, finite = true) {
   const side = Math.sign(lateral), offset = Math.abs(lateral), scale = group.scale.x;
-  if(finite&&group.name==='rock-cut'&&UPHILL_ROCK_SPOTS.get(Math.round(station))===side&&scale>0){
+  if(finite&&group.name==='rock-cut'&&group.children[0]?.name==='Alpine granite facet'
+    &&isAlpineSeatedRockFrontage(station,side)&&scale>0){
     const footing=group.children[3]!;
     const buriedTop=alpineFoundationFloor(footing,station,lateral,rise,scale,false);
     footing.scale.y=1.8;
@@ -74,14 +75,22 @@ export function fitAlpineHillside(group: Group, station: number, lateral: number
 
 type Slot = {distance: number; side: number; slot: number; offset: number; kind: string};
 
-// The original uphill view is an exposed granite cut, not a run of giant
-// hut foundations. Keep the isolated huts at the ends and each actual anchor.
-const UPHILL_ROCK_SPOTS = new Map<number,number>([
+// The original uphill and ridge views expose granite instead of giant hut foundations.
+// Keep the actual anchors and neighboring isolated maintenance huts.
+const ROCK_FRONTAGE_SPOTS = new Map<number,number>([
   [1008,1],[1059,-1],[1182,1],[1219,1],[1251,1],[1296,1],[1344,-1],[1388,1],
+  [8623,-1],[8691,-1],[9976,-1],[10027,-1],
 ]);
-export function useAlpineUphillRock<T extends Slot>(items:T[],solid:(item:T)=>boolean){
+
+/** Includes the original granite cut where its plinth projects beyond the finish slope. */
+export function isAlpineSeatedRockFrontage(station:number,side:number){
+  const metre=Math.round(station);
+  return ROCK_FRONTAGE_SPOTS.get(metre)===side||(metre===10004&&side===-1);
+}
+
+export function useAlpineRockFrontages<T extends Slot>(items:T[],solid:(item:T)=>boolean){
   return items.map(item=>{
-    if(item.kind!=='maintenance-hut'||UPHILL_ROCK_SPOTS.get(Math.round(item.distance))!==item.side||solid(item))return item;
+    if(item.kind!=='maintenance-hut'||ROCK_FRONTAGE_SPOTS.get(Math.round(item.distance))!==item.side||solid(item))return item;
     const rock={...item,kind:'rock-cut'};
     return solid(rock)?item:rock;
   });

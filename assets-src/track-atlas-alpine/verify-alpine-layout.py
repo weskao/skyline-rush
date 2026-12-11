@@ -35,7 +35,7 @@ rocks = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-uphil
 previous = [obj for obj in parts if obj not in slopes and obj not in train and obj not in roofs and obj not in rocks]
 rock_tool = run_path(str(Path(__file__).with_name("build-runtime-uphill-rocks.py")))
 rock_data = rock_tool["extract"]()
-assert len(rocks) == len(rock_data["rows"]) == 32 and len({obj.data for obj in rocks}) == 2
+assert len(rocks) == len(rock_data["rows"]) == 52 and len({obj.data for obj in rocks}) == 2
 rock_rows = {(row["station"],row["i"]):row for row in rock_data["rows"]}
 assert {(o["race_station_m"],o["rock_part"]) for o in rocks} == rock_rows.keys()
 for obj in rocks:
@@ -114,7 +114,7 @@ assert not bpy.data.libraries
 roof_tool=run_path(str(Path(__file__).with_name("build-runtime-hut-roofs.py")))
 roof_data=roof_tool["extract"]()
 rows=sorted(roof_data["rows"],key=lambda row:(row["s"],row["side"]))
-assert len(roofs)==len(rows)==123 and len({obj.data for obj in roofs})==1
+assert len(roofs)==len(rows)==120 and len({obj.data for obj in roofs})==1
 for o,row in zip(sorted(roofs,key=lambda obj:(obj["race_station_m"],obj["road_side"])),rows,strict=True):
     assert abs(o["race_station_m"]-row["s"])<.001 and o["road_side"]==row["side"]
     expected=roof_tool["matrix_for"](row["m"])
