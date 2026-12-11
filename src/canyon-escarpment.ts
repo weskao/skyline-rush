@@ -44,10 +44,16 @@ export function canyonCliffAt(bay: number, side: -1 | 1) {
   const metres = bay * BAY, acrossGap = metres > CANYON_GAP.from - 300 && metres < CANYON_GAP.to + 300;
   const texture = .5+.5*Math.sin(bay*1.97+side*.4);
   const lowOutside = side > 0 && metres >= 7550;
+  // Taper the outboard skyline across the entry cuts. Keep the inland wall,
+  // the broken bridge's lip and the distant finish mesas at their prior poses.
+  const vista = side > 0 ? THREE.MathUtils.smoothstep(metres,390,590) *
+    (1-THREE.MathUtils.smoothstep(metres,2670,3010)) : 0;
+  const height = lowOutside ? 12 + texture*11 : 33 + texture*27;
   return {
-    metres, lane: side * ((acrossGap ? 90 : lowOutside ? 75 : 62) + bay % 4 * 4),
-    base: acrossGap ? -26 : -14, height: lowOutside ? 12 + texture*11 : 33 + texture*27,
-    width: 23 + texture*7, length: 31 + texture*13, yaw: .16*Math.sin(bay*1.19),
+    metres, lane: side * ((acrossGap ? 90 : lowOutside ? 75 : 62) + bay % 4 * 4) + vista*27,
+    base: (acrossGap ? -26 : -14) - vista*9,
+    height: THREE.MathUtils.lerp(height,11+texture*16,vista),
+    width: 23 + texture*7 + vista*12, length: 31 + texture*13 + vista*7, yaw: .16*Math.sin(bay*1.19),
   };
 }
 
