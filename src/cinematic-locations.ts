@@ -1,5 +1,5 @@
 import { OPENING, sampleCinematic } from './cinematic-shots.ts';
-import { TOKYO_RAIL } from './tokyo-layout.ts';
+import { TOKYO_RAIL, TOKYO_TOWER } from './tokyo-layout.ts';
 
 type RoadVenue = 'coast' | 'tokyo';
 interface RoadShot {
@@ -33,7 +33,10 @@ export function openingLocation(elapsedMs: number): OpeningLocation | null {
     const drift = t >= 1 && t < 2.6 ? Math.sin((t - 1) / 1.6 * Math.PI) : 0;
     const boosting = frame.index === 7;
     const boostTime = Math.max(0, t - 2.5);
-    return coast({ venue: 'tokyo', distance: TOKYO_RAIL.from - 76 + 58 * t + 12 * boostTime ** 2,
+    // An establishing shot from the actual tower approach, then a hard cut to
+    // one continuous drift and nitro pass under the station's lights.
+    const start = frame.index === 5 ? TOKYO_TOWER.preview - 95 : TOKYO_RAIL.from - 76;
+    return coast({ venue: 'tokyo', distance: start + 58 * t + 12 * boostTime ** 2,
       x: drift * 1.75 - 1.4, steering: .6 * drift, speed: 58 + 24 * boostTime, boosting });
   }
   if (frame.index <= 9) {

@@ -28,14 +28,22 @@ Chromium Low and Medium; held frames show composition, not timing or FPS.
   retain their authored materials rather than the concept's gloss.
 - **05–08:** Launch, Tokyo corridor, tire mist, and nitro use the actual track
   and selectable effect library, not the denser neon or haze of the concept.
+  The establishing shot uses the real Tokyo Tower approach. The cut to the
+  station introduces one continuous drift and nitro pass, with a cooler tint
+  on the same road lights only during the opening.
 - **09–12:** Coast flight, shore reveal, and title keep the real coastline.
+  The low takeoff view tracks the car from behind, keeping the short
+  portrait camera on the road side of the guardrail until the car clears it.
   The car enters from offscreen and settles into the interactive Home Garage,
   rather than holding on the storyboard's open road.
 - **13–15:** The live Garage retains its controls and swaps in the Vantaire GT
   without a second car. The real track gallery keeps the Coast preview and its
   accessible selection controls rather than becoming a static wide image.
 - **16–19:** The grid overview settles into an outside-lane move and a chase
-  pose. A separate countdown capture shows the real 3 after the film, with the
+  pose. The starting-grid truck now stays on the outside front quarter; in narrow
+  panes it dollies forward rather than crossing the rail. Five browser layouts
+  show the actual field and retain the cut to the normal HUD and countdown.
+  A separate countdown capture shows the real 3 after the film, with the
   HUD visible. The Coast rail is brighter than the concept; a trial extending
   finish bloom protection to the grid was not effective enough to keep.
 - **20–22:** The actual line and rear-flank runoff remain visible. In the

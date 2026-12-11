@@ -28,10 +28,11 @@ export function createCinematicDirector() {
     return out.copy(origin).addScaledVector(right, offset[0]).addScaledVector(along, offset[2]).addScaledVector(worldUp, offset[1]);
   }
 
-  function orient(pose: CinematicPose, origin: Vector3, outEye: Vector3, outQ: Quaternion, pullback: number) {
+  function orient(pose: CinematicPose, origin: Vector3, outEye: Vector3, outQ: Quaternion, pullback: number, sideScale: number) {
     local(outEye, origin, pose.eye);
     local(target, origin, pose.target);
     if (pullback > 1) outEye.lerp(target, 1 - pullback);
+    if (sideScale < 1) outEye.addScaledVector(right, pose.eye[0] * pullback * (sideScale - 1));
     // Keep camera off the road plane and avoid the degenerate lookAt case.
     outEye.y = Math.max(origin.y + .24, outEye.y);
     if (target.distanceToSquared(outEye) < 1e-6) target.add(along);
@@ -51,9 +52,12 @@ export function createCinematicDirector() {
     if (shot.outsideGridLane && laneX > 0) right.negate();
     const usable = camera.aspect * (pane && shot.compactClearance ? Math.min(pane.width, pane.height) : 1);
     const compact = Math.max(0, .95 / usable - 1);
-    const pullback = Math.min(2.4, 1 + .68 * compact) * (1 + (shot.compactClearance ?? 0) * Math.min(1.5, compact));
-    orient(shot.from, origin, eye, qA, pullback);
-    orient(shot.to, origin, toEye, qB, pullback);
+    const compactFit = Math.min(1.5, compact);
+    const pullback = Math.min(2.4, 1 + .68 * compact) * (1 + (shot.compactClearance ?? 0) * compactFit);
+    // Fit low road shots longitudinally so compact frames do not cross the near guardrail.
+    const sideScale = shot.outsideGridLane || shot.keepRoadSide ? Math.min(1, (1 + .065 * compactFit) / pullback) : 1;
+    orient(shot.from, origin, eye, qA, pullback, sideScale);
+    orient(shot.to, origin, toEye, qB, pullback, sideScale);
     const baseShare = shot.live ? progress : 0;
     const lens = shot.from.fov + (shot.to.fov - shot.from.fov) * progress;
     camera.position.lerp(eye.lerp(toEye, progress), 1 - baseShare);

@@ -10,6 +10,7 @@ export interface CinematicShot {
   live?: boolean;
   compactClearance?: number;
   outsideGridLane?: boolean;
+  keepRoadSide?: boolean;
 }
 const pose = (eye: Offset, target: Offset, fov: number): CinematicPose => ({ eye, target, fov });
 const shot = (id: string, ms: number, from: CinematicPose, to: CinematicPose, easing: CinematicShot['easing'] = 'smooth', live = false): CinematicShot => ({
@@ -28,7 +29,7 @@ export const OPENING = [
   { ...shot('06-tokyo-night', 1250, pose([3.2, 1.82, -8.15], [0, .94, 4.15], 55), pose([3, 1.62, -7.7], [0, .88, 3.92], 54), 'out'), compactClearance: .15 },
   shot('07-drift', 1250, pose([7.45, 1.29, -.55], [0, .81, .15], 51), pose([8.1, 1.36, -2.8], [0, .86, .25], 51)),
   shot('08-nitro', 1300, pose([-.4, 1.5, -6.4], [0, .6, 8], 50), pose([-.05, 1.7, -6.8], [0, 1.2, 18], 61), 'in'),
-  shot('09-rocket-flight', 1850, pose([-6.2, 1.45, -6.2], [0, .9, 2.7], 51), pose([-6.9, 2.8, -7.5], [0, .9, 4.1], 54)),
+  { ...shot('09-rocket-flight', 1850, pose([6.8, .48, -6.35], [0, .83, -1.3], 51), pose([7.05, .82, -8.2], [0, .95, -1.25], 54)), compactClearance: .39, keepRoadSide: true },
   shot('10-skyline-reveal', 2150, pose([-8.2, 4.6, -10.6], [0, .4, 6.4], 53), pose([-12.6, 8.4, -14.3], [0, .4, 9.1], 56), 'out'),
   { ...shot('11-logo-reveal', 1400, pose([-4.65, 2.2, -8.45], [0, .92, 1.35], 47), pose([-4.2, 1.83, -7.1], [0, .90, 1.12], 46), 'out'), compactClearance: .30 },
   shot('12-main-menu', 1600, hero, hero, 'smooth', true),
@@ -36,8 +37,8 @@ export const OPENING = [
 
 export const PRE_RACE = [
   shot('16-race-preparation', 1050, pose([-11, 14, -14], [0, .25, 23], 57), pose([-5.7, 6.3, -9.5], [0, .5, 13], 54)),
-  // Track across the car at wheel height; both ends aim at the chassis, not the far end of the road.
-  { ...shot('17-starting-grid', 800, pose([-8.4, 1.39, 5.65], [0, .68, .24], 45), pose([-8.3, 1.62, -5], [0, .70, .18], 48), 'out'), compactClearance: .72, outsideGridLane: true },
+  // Track across the outside front quarter, keeping the nose readable until the chase cut.
+  { ...shot('17-starting-grid', 800, pose([-8.2, 1.18, 7.2], [0, .68, .24], 45), pose([-7.65, 1.35, 4.2], [0, .70, .18], 47), 'out'), compactClearance: .72, outsideGridLane: true },
   shot('18-race-countdown', 700, pose([-3.9, 1.4, -5.55], [0, .9, 17], 50), pose([0, 2.5, -9.5], [0, 1.1, 21], 56)),
   shot('19-gameplay-handoff', 450, pose([0, 2.5, -9.5], [0, 1.1, 21], 56), pose([0, 2.5, -9.5], [0, 1.1, 21], 56), 'out', true),
 ] as const satisfies readonly CinematicShot[];

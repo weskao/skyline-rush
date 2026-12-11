@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Color, Vector3 } from 'three';
+import { Color, PointLight, Vector3 } from 'three';
 import { clearDay, spiralDay, trackLook } from '../src/track-look.ts';
 import { COAST_ENV_VARIANTS, coastEnvPlan } from '../src/coast-lighting.ts';
 import { COAST_SEA_MANIFEST } from '../src/coast-sea-manifest.ts';
@@ -148,4 +148,19 @@ test('the night-coloured road is lightened in daylight and gets its own colour b
   assert.deepEqual(low.color.toArray(), [.3, .3, .3]);
   tint(road, true); tint(road, false);
   assert.deepEqual(road.color.toArray(), [.1, .2, .3]);
+});
+
+test('the opening recolors only the existing Tokyo pair and restores the ordinary rail colors next draw', () => {
+  const lamps=[new PointLight(),new PointLight()];
+  const place = (_track,_advance,x,y) => [x,y,0];
+  const read = () => lamps.map(lamp => [lamp.visible,lamp.intensity,lamp.position.toArray()]);
+  updateWorldTourLamps(lamps,'tokyo',4950,false,place);
+  const ordinary = read(), colors = lamps.map(lamp => lamp.color.getHexString());
+  updateWorldTourLamps(lamps,'tokyo',4950,false,place,false,true);
+  assert.deepEqual(lamps.map(lamp => lamp.color.getHexString()),['a3d5fa','f0ad91']);
+  assert.deepEqual(read(),ordinary);
+  updateWorldTourLamps(lamps,'tokyo',4950,false,place);
+  assert.deepEqual(lamps.map(lamp => lamp.color.getHexString()),colors);
+  updateWorldTourLamps(lamps,'tokyo',4950,true,place,false,true);
+  assert.ok(lamps.every(lamp=>!lamp.visible));
 });

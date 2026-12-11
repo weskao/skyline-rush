@@ -304,3 +304,78 @@ test('the early reveal and orbit follow the storyboard nose-right direction', ()
     }
   }
 });
+
+test('the starting-grid key angle preserves a visible front three-quarter before the chase cut', () => {
+  for (const laneX of [-2.5, 2.5]) {
+    const camera = new PerspectiveCamera(46, 1440 / 900);
+    const d = createCinematicDirector();
+    d.start(PRE_RACE, 0, () => {});
+    for (const time of [1200, 1450, 1720]) {
+      assert.ok(d.apply(time, camera, new Vector3(), new Vector3(0, 0, -1), undefined, laneX));
+      assert.equal(d.shot, '17-starting-grid');
+      assert.ok(camera.position.z < -2.7, 'camera stays ahead of the front bumper so the nose is readable');
+      assert.ok(Math.abs(camera.position.x) > 5, 'stay outside the grid lane, clear of the same-row rival');
+    }
+  }
+});
+
+test('the Coast lift-off holds the storyboard rear quarter at bumper height as the car points screen right', () => {
+  for (const aspect of [1.6, 390 / 844]) {
+    const camera = new PerspectiveCamera(51, aspect);
+    const d = createCinematicDirector(), origin = new Vector3(0, 3, 0);
+    d.start(OPENING, 0, () => {});
+    for (const ms of [11200, 11800, 12500]) {
+      assert.ok(d.apply(ms, camera, origin, new Vector3(0, 0, -1)));
+      assert.equal(d.shot, '09-rocket-flight');
+      camera.updateMatrixWorld();
+      const back = new Vector3(0, 3.55, 2.45).project(camera);
+      const nose = new Vector3(0, 3.55, -2.5).project(camera);
+      assert.ok(nose.x > back.x + .1, 'lift into the right half as in the concept');
+      assert.ok(camera.position.y - origin.y < 1.3, 'show the rising silhouette from near bumper height');
+      assert.ok(camera.position.z > 4, 'keep the exhaust outlets facing the camera');
+    }
+  }
+});
+
+test('portrait grid reframes toward the nose rather than pulling sideways off the road', () => {
+  const camera = new PerspectiveCamera(46, 390 / 844);
+  const director = createCinematicDirector();
+  director.start(PRE_RACE, 0, () => {});
+  for (const laneX of [-2.5, 2.5]) for (const time of [1150, 1450, 1800]) {
+    assert.ok(director.apply(time, camera, new Vector3(), new Vector3(0, 0, -1), undefined, laneX));
+    assert.ok(Math.abs(camera.position.x) < 9, 'retain the road under the protagonist on a portrait screen');
+    assert.ok(camera.position.z < -5, 'reframe by moving forward of the grid instead');
+  }
+});
+
+test('the lift-off leaves room for the Coast at left and keeps the full car in narrow framing', () => {
+  for (const [width, height, pane] of [
+    [1440, 900], [390, 844], [320, 740],
+    [900, 700, { x: 462 / 900, y: 0, width: 438 / 900, height: 1 }],
+    [620, 840, { x: 0, y: 0, width: 1, height: 408 / 840 }],
+  ]) {
+    const origin = new Vector3(0, 3, 0), camera = new PerspectiveCamera(52, width / height);
+    const director = createCinematicDirector();
+    director.start(OPENING, 0, () => {});
+    for (const ms of [11100, 11800, 12650]) director.draw(ms, camera, origin, new Vector3(0, 0, -1), () => {
+      camera.updateMatrixWorld();
+      const points = [-1.1, 1.1].flatMap(x => [3, 4.4].flatMap(y =>
+        [-2.58, 2.47].map(z => new Vector3(x, y, z).project(camera))));
+      const xs = points.map(p => (1 + p.x) / 2), ys = points.map(p => (1 - p.y) / 2);
+      const left = pane?.x ?? 0, top = pane?.y ?? 0, w = pane?.width ?? 1, h = pane?.height ?? 1;
+      assert.ok(Math.min(...xs) > left + .025 && Math.max(...xs) < left + w - .025, `width ${width} at ${ms}: ${xs}`);
+      assert.ok(Math.min(...ys) > top + .025 && Math.max(...ys) < top + h - .025);
+      if (width >= 1440) assert.ok((Math.max(...xs) + Math.min(...xs)) / 2 > .53, 'car lives in the right half of the shot');
+    }, pane);
+  }
+});
+
+test('the low Coast flight camera stays inside the near guardrail when the car just lifts off', () => {
+  const camera = new PerspectiveCamera(51, 390 / 844);
+  const d = createCinematicDirector();
+  d.start(OPENING, 0, () => {});
+  for (const ms of [11000, 11100, 11400]) {
+    assert.ok(d.apply(ms, camera, new Vector3(), new Vector3(0, 0, -1)));
+    assert.ok(camera.position.x <= 8.5, 'a portrait crop cannot pull the lens outside the track before the car has cleared the rail');
+  }
+});
