@@ -561,7 +561,8 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       if (road.visible) classicRoadRender.update(trackId, classicRoute, distance, race.sections, touch || visual.quality === 'low', curvedClassic, !endlessActive, opaqueIce, visualCar.altitude);
       atlasScene.update(trackId,distance,visual.quality,origin,!endlessActive&&!garageHomePreview,!!graphCentre);
       paintCosmicShortcutPylons(trackId, endlessActive, visual.quality);
-      updateFallbackShortcutPylons(shortcutPylonMeshes, trackId, endlessActive, race.sections, distance, trackId === 'spiral' ? skyPosition : classicPosition);
+      updateFallbackShortcutPylons(shortcutPylonMeshes, trackId, endlessActive, race.sections, distance,
+        trackId === 'spiral' ? skyPosition : classicPosition, { quality: visual.quality, altitude: visualCar.altitude, preview });
       sectionSigns.forEach(({ group, panel }, i) => {
         const section = race.sections[i];
         const relative = section ? section.from - 65 - distance : 0;

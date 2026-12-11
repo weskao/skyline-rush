@@ -34,14 +34,20 @@ export function installCosmicShortcutPylonPaint(material: MeshStandardMaterial) 
 /** Draw the legacy markers only on routes that do not already have authored beacons. */
 export function updateFallbackShortcutPylons(
   mesh: InstancedMesh, trackId: string, endless: boolean, sections: TrackSection[], distance: number, position: TrackPosition,
+  view?: { quality: string; altitude: number; preview: boolean },
 ) {
   mesh.visible = !usesAuthoredShortcutPylons(trackId, endless);
   if (!mesh.visible) return;
+  // A passed Coastal obstacle shouldn't hang beside the grounded chase camera.
+  // Keep all approach warnings and the full flight display/physics intact.
+  const groundCoastal = trackId === 'coastal' && !endless && view && !view.preview &&
+    (view.quality === 'medium' || view.quality === 'high') && view.altitude < 1.25;
+  const behind = groundCoastal ? -3 : -20;
   const pylons = sections.filter(section => section.type === 'shortcut').flatMap(shortcutPylons);
   for (let i = 0; i < mesh.count; i++) {
     const pylon = pylons[i];
     const relative = pylon ? pylon.distance - distance : Infinity;
-    const [x, y, z] = pylon && relative > -20 && relative < 900
+    const [x, y, z] = pylon && relative > behind && relative < 900
       ? position(pylon.distance, pylon.x, pylon.altitude, distance)
       : [0, -1000, 0];
     putInstance(mesh, i, x, y, z, .4, SHORTCUT_TOLERANCE * 2, .4);
