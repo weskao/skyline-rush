@@ -101,7 +101,7 @@ export function markFrostbiteSlopeStrata(ground: THREE.BufferGeometry): void {
 
 export function frostbiteWaterfallStrata(base: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
   const material = base.clone();
-  material.customProgramCacheKey = () => 'frostbite-waterfall-strata-v3';
+  material.customProgramCacheKey = () => 'frostbite-waterfall-strata-v4';
   material.onBeforeCompile = shader => {
     const varyings = 'varying vec3 atlasCurtainPoint;\nvarying vec2 atlasCurtainUV;\nvarying float atlasSlopeUp;\n';
     shader.vertexShader = varyings + shader.vertexShader.replace(
@@ -117,6 +117,12 @@ export function frostbiteWaterfallStrata(base: THREE.MeshStandardMaterial): THRE
       vec3 cliffPoint = atlasCurtainPoint;
       float cliffShear = dot(cliffPoint.xz,vec2(.49,.37));
       float cliffFootprint = fwidth(cliffShear);
+      // Broad crevasses sheared along the height of the blue ice, with broken,
+      // narrower lips on one side. The derivatives are outside the UV branch.
+      float crevasseField = dot(cliffPoint.xz,vec2(.093,.117))
+        + .23*sin(cliffPoint.y*.19+cliffPoint.z*.042)
+        + .09*sin(cliffPoint.y*.37-cliffPoint.x*.071);
+      float crevasseFootprint = fwidth(crevasseField);
       // Streak the connected ground at the foot of a terrace too. The
       // snow crest, small props and horizontal floor keep their old finish.
       float slopeVein = dot(cliffPoint.xz,vec2(.074,.063)) + cliffPoint.y*.045;
@@ -137,7 +143,14 @@ export function frostbiteWaterfallStrata(base: THREE.MeshStandardMaterial): THRE
         float crack = exposedCliff * sharp * (1.0-smoothstep(.023,.11,seam));
         float facet = exposedCliff * (1.0-smoothstep(.11,.33,abs(fract(bentShear+.18)-.5)));
         diffuseColor.rgb = diffuseColor.rgb*(1.0-.23*facet) + vec3(.060,.137,.186)*crack;
-        polishedIce = crack*.64;
+        float breakage = smoothstep(-.52,.44,sin(cliffPoint.y*.39-cliffPoint.x*.083+cliffPoint.z*.027));
+        float phase = fract(crevasseField) - .5;
+        float useful = 1.0 - smoothstep(.06,.32,crevasseFootprint);
+        float recess = exposedCliff * useful * (.48+.52*breakage) * (1.0-smoothstep(.042,.21,abs(phase)));
+        float tealLip = exposedCliff * useful * (.29+.71*breakage) * (1.0-smoothstep(.026,.12,abs(phase-.19)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(.32,.57,.65), recess*.80);
+        diffuseColor.rgb += vec3(.014,.103,.137)*tealLip;
+        polishedIce = max(crack*.64,tealLip*.42);
       }
       if (exposedCurtain > 0.0) {
         vec3 p = atlasCurtainPoint;
