@@ -73,13 +73,23 @@ test('finite Aurora uses a multi-crest silhouette in the one existing distant pe
     world.updateSky('aurora','track',false,'medium',10,7760);
     assert.equal(mountain.geometry,profile,'no replacement or pop on re-entry or valid quality switch');
     for(const [id,preset,endless,quality] of [['aurora','track',false,'low'],['aurora','track',true,'high'],
-      ['aurora','aurora',false,'high'],['canyon','track',false,'high']]){
+      ['aurora','aurora',false,'high'],['canyon','track',false,'low']]){
       world.updateSky(id,preset,endless,quality,10,7760);
       assert.equal(mountain.geometry,original,'alternate modes keep the old distant geometry');
     }
-    let disposed=0;profile.addEventListener('dispose',()=>disposed++);
+    world.updateSky('canyon','track',false,'high',10,7760);
+    const mesas=mountain.geometry;
+    assert.notEqual(mesas,original,'Canyon now has its own detailed distant mesas');
+    assert.notEqual(mesas,profile,'Canyon does not replace or reuse the Aurora ridge shape');
+    world.updateSky('aurora','track',false,'high',10,1120);
+    assert.equal(mountain.geometry,profile,'returning to Aurora restores the original detailed ridge');
+    world.updateSky('canyon','track',false,'low',10,7760);
+    assert.equal(mountain.geometry,original,'Canyon Low returns to the legacy mip geometry');
+    const disposed=[];
+    profile.addEventListener('dispose',()=>disposed.push('Aurora'));
+    mesas.addEventListener('dispose',()=>disposed.push('Canyon'));
     world.disposeInactiveMountainGeometry();
-    assert.equal(disposed,1,'cached alternate geometry is released on world teardown');
+    assert.deepEqual(disposed,['Aurora','Canyon'],'both inactive geometries are released on teardown');
   }finally{
     for(const o of scene.children){o.geometry?.dispose();o.material?.dispose()}
     box.dispose();
