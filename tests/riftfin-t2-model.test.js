@@ -116,7 +116,7 @@ for (const lod of ['high', 'low']) {
   });
 
   // Wrinkles show as sharp creases between neighbouring paint triangles. The unsmoothed scan had 10.8% (Low 15.2%) of
-  // pairs creased past 40 degrees; the Taubin-smoothed body (build.py smooth) about 7.6% (Low 12.6%).
+  // pairs creased past 40 degrees, the Taubin-smoothed scan 7.6% (Low 12.9%); the remeshed, ironed body (build.py iron) 1.7% (Low 4.6%).
   test(`riftfin-t2 ${lod} GLB: the painted body surface is smooth (few creased triangle pairs)`, async () => {
     const { scene } = await parseGlb(read(urls[lod]));
     let paint;
@@ -124,11 +124,74 @@ for (const lod of ['high', 'low']) {
     const share = creasedShare(paint.geometry);
     assert.ok(share < CREASE_LIMIT[lod], `creased share ${share.toFixed(4)} under ${CREASE_LIMIT[lod]}`);
   });
+
+  // Reference (matte-gray/01, 02, 04): the car is symmetric, with one fin on each shoulder. The first shipped scan had the
+  // right fin only and a lumpier left flank; build.py now mirrors the scan's clean half.
+  test(`riftfin-t2 ${lod} GLB: left and right are the same shape, with a fin on each rear shoulder`, async () => {
+    const { scene } = await parseGlb(read(urls[lod]));
+    scene.updateMatrixWorld(true);
+    const { gap, fins, shoulder } = sideProfile(scene.getObjectByName('body'));
+    assert.ok(gap < SIDE_GAP[lod], `largest left/right difference of the roof line or the flank: ${gap.toFixed(3)} m under ${SIDE_GAP[lod]}`);
+    fins.forEach((fin, i) => assert.ok(fin - shoulder[i] > FIN_RISE, `fin ${i ? 'right' : 'left'} stands ${(fin - shoulder[i]).toFixed(3)} m over its shoulder`));
+  });
+
+  // The scan's glass was crumpled, so its reflections tore into shreds; the canopy is now cut from the ironed body.
+  test(`riftfin-t2 ${lod} GLB: the canopy glass is a smooth surface, not crumpled`, async () => {
+    const { scene } = await parseGlb(read(urls[lod]));
+    let glass;
+    scene.getObjectByName('body').traverse(o => { if (o.isMesh && o.material.name === 'riftfin_glass') glass = o; });
+    scene.updateMatrixWorld(true);
+    const { area, rim } = outline(glass);
+    assert.ok(area > 1.5 && rim * rim / area < RAGGED, `two whole panes: ${area.toFixed(2)} m2, outline squared over area ${(rim * rim / area).toFixed(1)}`);
+    const share = creasedShare(glass.geometry, GLASS_DEG);
+    assert.ok(share < GLASS_CREASE[lod], `glass triangle pairs folded past ${GLASS_DEG} degrees: ${share.toFixed(4)} under ${GLASS_CREASE[lod]}`);
+  });
 }
 
-const CREASE_DEG = 40, CREASE_LIMIT = { high: 0.09, low: 0.14 };
+const SIDE_GAP = { high: 0.01, low: 0.04 }, FIN_RISE = 0.03, RAGGED = 80, GLASS_DEG = 15, GLASS_CREASE = { high: 0.03, low: 0.12 };
+/** Roof line and flank of each side in 30 cm slices along the car: the largest left/right difference, and each side's
+ * fin (highest point behind the rear axle, outboard) against its shoulder ahead of the axle. */
+function sideProfile(body) {
+  const top = [new Map(), new Map()], wide = [new Map(), new Map()], fins = [0, 0], shoulder = [0, 0], p = new Vector3();
+  body.traverse(o => {
+    if (!o.isMesh) return;
+    const pos = o.geometry.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      const side = p.x < 0 ? 0 : 1, x = Math.abs(p.x), slice = Math.round(p.z / 0.3);
+      wide[side].set(slice, Math.max(wide[side].get(slice) ?? 0, x));
+      if (x > 0.25) top[side].set(slice, Math.max(top[side].get(slice) ?? 0, p.y));
+      if (x > 0.8 && p.z > 1.7) fins[side] = Math.max(fins[side], p.y);
+      if (x > 0.8 && p.z > 0.4 && p.z < 1.0) shoulder[side] = Math.max(shoulder[side], p.y);
+    }
+  });
+  let gap = 0;
+  for (const maps of [top, wide]) for (const [slice, value] of maps[0]) gap = Math.max(gap, Math.abs(value - (maps[1].get(slice) ?? 0)));
+  return { gap, fins, shoulder };
+}
+
+/** Area of a mesh and the length of its open outline (edges, welded by position, that belong to one triangle). */
+function outline(mesh) {
+  const pos = mesh.geometry.getAttribute('position'), index = mesh.geometry.index, edges = new Map();
+  const key = i => `${pos.getX(i).toFixed(4)},${pos.getY(i).toFixed(4)},${pos.getZ(i).toFixed(4)}`;
+  const v = [new Vector3(), new Vector3(), new Vector3()];
+  let area = 0, rim = 0;
+  for (let t = 0; t < index.count; t += 3) {
+    const ids = [0, 1, 2].map(k => index.getX(t + k));
+    ids.forEach((id, k) => v[k].fromBufferAttribute(pos, id).applyMatrix4(mesh.matrixWorld));
+    area += v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0])).length() / 2;
+    for (let k = 0; k < 3; k++) {
+      const edge = [key(ids[k]), key(ids[(k + 1) % 3])].sort().join('|'), seen = edges.get(edge);
+      edges.set(edge, { count: (seen?.count ?? 0) + 1, length: v[k].distanceTo(v[(k + 1) % 3]) });
+    }
+  }
+  for (const { count, length } of edges.values()) if (count === 1) rim += length;
+  return { area, rim };
+}
+
+const CREASE_DEG = 40, CREASE_LIMIT = { high: 0.03, low: 0.07 };
 /** Share of edge-adjacent triangle pairs (vertices welded by position) whose face normals differ by more than CREASE_DEG. */
-function creasedShare(geometry) {
+function creasedShare(geometry, degrees = CREASE_DEG) {
   const pos = geometry.getAttribute('position'), index = geometry.index;
   const key = i => `${pos.getX(i).toFixed(4)},${pos.getY(i).toFixed(4)},${pos.getZ(i).toFixed(4)}`;
   const edges = new Map(), normals = [];
@@ -144,7 +207,7 @@ function creasedShare(geometry) {
     }
   }
   let pairs = 0, creased = 0;
-  const cos = Math.cos(CREASE_DEG * Math.PI / 180);
+  const cos = Math.cos(degrees * Math.PI / 180);
   for (const faces of edges.values()) {
     if (faces.length !== 2) continue;
     pairs++;
