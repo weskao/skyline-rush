@@ -2,7 +2,7 @@
 import CollectibleIcon from './CollectibleIcon.vue';
 import { computed, inject, nextTick, ref, watch } from 'vue';
 import GarageArtworkImage from './GarageArtworkImage.vue';
-import GarageArtworkTile from './GarageArtworkTile.vue';
+import GarageBadgeShowcase from './GarageBadgeShowcase.vue';
 import { GARAGE_SKINS, SKIN_CATEGORIES, skinAccentHue, skinArtwork } from './garage-skin-catalog.ts';
 import GarageSkinCardFace from './GarageSkinCardFace.vue';
 import { garageSkinState, garageSkinEntry, selectGarageSkin, equipGarageSkin, selectedGarageSkins, currentGarageSkins } from './garage-skin-runtime.ts';
@@ -17,36 +17,6 @@ const props = defineProps<{ locale: string; active?: boolean }>();
 const driftPreview = ref<HTMLElement>();
 const showingDrift = ref(false);
 watch(() => props.active, active => { if (!active) showingDrift.value = false; });
-
-// Source-only cosmetic status and rarity icon gallery. These artworks do not
-// create a badge, inventory entitlement, artificial rarity or monetary offer.
-const badgeArt = ['badge-equipped', 'badge-favorite', 'badge-limited', 'badge-locked',
-  'badge-new', 'badge-trial', 'rarity-common', 'rarity-rare', 'rarity-epic',
-  'rarity-legendary', 'rarity-mythic'] as const;
-const badgeNames: Record<(typeof badgeArt)[number], readonly [string, string]> = {
-  'badge-equipped': ['Equipped badge', '已裝備徽章'],
-  'badge-favorite': ['Favorite badge', '收藏徽章'],
-  'badge-limited': ['Limited badge', '限定徽章'],
-  'badge-locked': ['Locked badge', '未解鎖徽章'],
-  'badge-new': ['New badge', '新款徽章'],
-  'badge-trial': ['Trial badge', '試用徽章'],
-  'rarity-common': ['Common rarity', '普通稀有度'],
-  'rarity-rare': ['Rare rarity', '稀有等級'],
-  'rarity-epic': ['Epic rarity', '史詩等級'],
-  'rarity-legendary': ['Legendary rarity', '傳說等級'],
-  'rarity-mythic': ['Mythic rarity', '神話等級'],
-};
-const badgeLabel = (id: (typeof badgeArt)[number], locale: string): string =>
-  badgeNames[id][locale === 'zh-TW' ? 1 : 0];
-const nativePngBadges = new Set(['badge-equipped', 'badge-favorite', 'badge-limited']);
-const badgeSrc = (id: string) =>
-  `${import.meta.env.BASE_URL}feature-assets/garage-vfx-skins/raster/${id}@3x.${nativePngBadges.has(id) ? 'png' : 'webp'}`;
-const badgeTone: Record<(typeof badgeArt)[number], 'cyan' | 'magenta' | 'gold' | 'slate' | 'azure' | 'amber' | 'red'> = {
-  'badge-equipped': 'cyan', 'badge-favorite': 'magenta', 'badge-limited': 'gold',
-  'badge-locked': 'slate', 'badge-new': 'amber', 'badge-trial': 'gold',
-  'rarity-common': 'slate', 'rarity-rare': 'azure', 'rarity-epic': 'magenta',
-  'rarity-legendary': 'gold', 'rarity-mythic': 'red',
-};
 
 const categoryNames: Record<SkinCategory, { en: string; 'zh-TW': string }> = {
   thruster: { en: 'Thruster', 'zh-TW': '推進器' },
@@ -79,13 +49,33 @@ function previewSkin(id: SkinId, category: SkinCategory) {
   if (showingDrift.value) void nextTick(() => driftPreview.value?.scrollIntoView({ block: 'nearest' }));
 }
 const view = (id: SkinId) => { void garageSkinState.revision; return garageSkinEntry(id); };
+// Scope jumps to the catalog, leaving the showroom, tab rail and outer viewport fixed.
+function jumpToCategory(category: SkinCategory, event: Event): void {
+  const link = event.currentTarget as HTMLButtonElement;
+  const heading = link.ownerDocument.getElementById(`garage-vfx-heading-${category}`);
+  const catalog = link.closest<HTMLElement>('.garage-catalog-scroll');
+  if (!catalog || !heading || !catalog.contains(heading)) return;
+  const top = catalog.scrollTop + heading.getBoundingClientRect().top - catalog.getBoundingClientRect().top - 7;
+  catalog.scrollTop = top;
+  heading.focus({ preventScroll: true });
+}
 const isPreviewActive = (id: SkinId, category: SkinCategory) => {
   void garageSkinState.revision;
   return selectedGarageSkins()[category] === id;
 };
 const isPreviewOnly = (id: SkinId, category: SkinCategory) =>
   isPreviewActive(id, category) && view(id)?.state !== 'equipped';
-// The action button already says trial, equipped and locked: the pill only adds what the button cannot.
+function equipSkin(id: SkinId, event: MouseEvent) {
+  const action = event.currentTarget as HTMLButtonElement;
+  const preview = action === document.activeElement
+    ? action.closest('.garage-skin-card')?.querySelector<HTMLButtonElement>('.garage-skin-preview-hitarea')
+    : undefined;
+  if (!equipGarageSkin(id)) return;
+  cue('equip-confirmed');
+  // An equipped status replaces the action. Keep keyboard focus on the same card.
+  if (preview) void nextTick(() => preview.focus({ preventScroll: true }));
+}
+// The action row names the current equipment state; the pill only adds trial/ownership detail.
 const statusText = (id: SkinId, locale: string) => {
   const entry = view(id), zh = locale === 'zh-TW';
   if (entry?.state === 'equipped' && !entry.owned) return zh ? '試用中' : 'Trial active';
@@ -100,6 +90,13 @@ const statusText = (id: SkinId, locale: string) => {
     aria-labelledby="garage-vfx-catalog-heading">
     <h3 id="garage-vfx-catalog-heading">{{ locale === 'zh-TW' ? '外觀特效收藏' : 'VFX collection' }}</h3>
     <p class="garage-vfx-message">{{ GARAGE_RELEASE_MODE === 'trial' ? (locale === 'zh-TW' ? '點選卡片即可在車上預覽。免費試用期間可暫時裝備，這不是擁有權；試用結束後會還原為預設。' : 'Tap a card to preview it on the car. Free trial: equip it for now. This is not ownership; it returns to default when the trial ends.') : (locale === 'zh-TW' ? '預覽不會解鎖外觀。裝備需要有效擁有權。' : 'Preview does not unlock skins. Equip requires ownership.') }}</p>
+    <nav class="garage-vfx-index" aria-labelledby="garage-vfx-index-label">
+      <span id="garage-vfx-index-label">{{ locale === 'zh-TW' ? '跳至特效分類' : 'Jump to effect category' }}</span>
+      <button v-for="category in displayCategories" :key="category" type="button"
+        :aria-controls="'garage-vfx-heading-' + category" @click="jumpToCategory(category, $event)">
+        {{ categoryNames[category][locale === 'zh-TW' ? 'zh-TW' : 'en'] }}
+      </button>
+    </nav>
     <section v-show="garageStudioView.effectsVisible" id="garage-vfx-live-loadout" class="garage-vfx-live-loadout" :aria-label="locale === 'zh-TW' ? '目前外觀特效' : 'Current VFX appearance'">
       <h4>{{ locale === 'zh-TW' ? '目前外觀特效' : 'Current VFX appearance' }}</h4>
       <ul class="garage-vfx-loadout-grid">
@@ -110,7 +107,7 @@ const statusText = (id: SkinId, locale: string) => {
           <span class="garage-loadout-art">
             <GarageArtworkImage :src="item.artwork.src"
               :fallback-src="item.artwork.hasRaster ? item.artwork.fallback : ''"
-              :size="item.artwork.cssSize" alt="" loading="eager"
+              :size="item.artwork.cssSize" alt=""
               :fallback-text="categoryNames[item.category][locale === 'zh-TW' ? 'zh-TW' : 'en']" />
           </span>
           <strong>{{ categoryNames[item.category][locale === 'zh-TW' ? 'zh-TW' : 'en'] }}</strong>
@@ -126,7 +123,7 @@ const statusText = (id: SkinId, locale: string) => {
       </ul>
     </section>
     <div v-for="category in displayCategories" :key="category" class="garage-vfx-category" :data-vfx-category="category">
-      <h4>{{ categoryNames[category][locale === 'zh-TW' ? 'zh-TW' : 'en'] }}</h4>
+      <h4 :id="`garage-vfx-heading-${category}`" tabindex="-1">{{ categoryNames[category][locale === 'zh-TW' ? 'zh-TW' : 'en'] }}</h4>
       <GaragePreviewTier v-if="category === 'thruster'" :locale="locale" />
       <div v-if="category === 'drift-trail' && showingDrift && garageStudioView.effectsVisible" :ref="el => driftPreview = el as HTMLElement | undefined">
         <GarageDriftPreview :key="garageStudioView.car" :skin="activeDrift.id" :locale="locale"
@@ -142,30 +139,27 @@ const statusText = (id: SkinId, locale: string) => {
           <button class="garage-skin-preview-hitarea" type="button"
             :aria-label="`${locale === 'zh-TW' ? '預覽' : 'Preview'} ${skinLabel(skin.id, locale)}`"
             :aria-pressed="isPreviewActive(skin.id, skin.category)"
+            :aria-describedby="view(skin.id)?.state === 'equipped' ? 'garage-skin-equipped-' + skin.id : undefined"
             @click="previewSkin(skin.id, skin.category)">
             <GarageSkinCardFace :skin-id="skin.id" :locale="locale" />
             <small class="garage-skin-status">{{ statusText(skin.id, locale) }}</small>
             <small class="garage-skin-preview-label" :aria-hidden="!isPreviewOnly(skin.id, skin.category)">{{ locale === 'zh-TW' ? '預覽中' : 'Previewing' }}</small>
           </button>
           <div class="garage-vfx-actions">
-            <button class="garage-skin-action" type="button" :disabled="!view(skin.id)?.canEquip"
-              @click.stop="equipGarageSkin(skin.id) && cue('equip-confirmed')">
-              <CollectibleIcon v-if="view(skin.id)?.state !== 'equipped'" :name="view(skin.id)?.canEquip ? 'tools' : 'locked'" />
-              {{ view(skin.id)?.state === 'equipped' ? (locale === 'zh-TW' ? '已裝備' : 'Equipped') : view(skin.id)?.owned ? (locale === 'zh-TW' ? '裝備' : 'Equip') : GARAGE_RELEASE_MODE === 'trial' ? (locale === 'zh-TW' ? '免費試用' : 'Try free') : (locale === 'zh-TW' ? '未解鎖' : 'Locked') }}
+            <span v-if="view(skin.id)?.state === 'equipped'" :id="'garage-skin-equipped-' + skin.id" class="garage-skin-equipped">
+              <span class="garage-skin-equipped-mark" aria-hidden="true">✓</span>
+              <span>{{ locale === 'zh-TW' ? '已裝備' : 'Equipped' }}</span>
+            </span>
+            <button v-else class="garage-skin-action" type="button" :disabled="!view(skin.id)?.canEquip"
+              @click.stop="equipSkin(skin.id, $event)">
+              <CollectibleIcon :name="view(skin.id)?.canEquip ? 'tools' : 'locked'" />
+              {{ view(skin.id)?.owned ? (locale === 'zh-TW' ? '裝備' : 'Equip') : GARAGE_RELEASE_MODE === 'trial' ? (locale === 'zh-TW' ? '免費試用' : 'Try free') : (locale === 'zh-TW' ? '未解鎖' : 'Locked') }}
             </button>
           </div>
         </li>
       </ul>
     </div>
-    <section id="garage-vfx-art-badges" class="garage-art-showcase" :aria-label="locale === 'zh-TW' ? '徽章與稀有度素材展示' : 'Badge and rarity art preview'">
-      <h4>{{ locale === 'zh-TW' ? '徽章與稀有度 · 素材展示' : 'Badges and rarity · art reference' }}</h4>
-      <p class="garage-vfx-message">{{ locale === 'zh-TW' ? '僅展示 3× 原始素材，不代表已擁有、限時活動或已解鎖稀有度。' : 'Artwork reference only. No ownership, time-limited event or rarity entitlement is implied.' }}</p>
-      <div class="garage-art-badges">
-        <GarageArtworkTile v-for="id in badgeArt" :key="id" :id="id"
-          :label="badgeLabel(id, locale)" :src="badgeSrc(id)"
-          :tone="badgeTone[id]" :restored="true" />
-      </div>
-    </section>
+    <GarageBadgeShowcase :locale="locale" />
     <p class="garage-vfx-message" role="status">{{ locale === 'zh-TW' ? '特效僅改變外觀，不影響速度、獎勵或舊有車漆。' : 'Cosmetics only. Speed, rewards and existing paints are unchanged.' }}</p>
   </section>
 </template>
@@ -173,6 +167,25 @@ const statusText = (id: SkinId, locale: string) => {
 <style scoped>
 .garage-vfx-catalog { border-top: 1px solid #35536a; margin-top: 14px; padding-top: 10px; }
 .garage-vfx-catalog h3 { margin: 0 0 6px; font-size: 15px; }
+/* A compact chip row: categories wrap by their own width instead of a tall two-column block. */
+.garage-vfx-index {
+  display: flex; flex-wrap: wrap; align-items: stretch; gap: 5px; margin: 8px 0 12px;
+  color: #d4e5f2; font-size: 12px; font-weight: 750;
+}
+.garage-vfx-index > span { flex: 1 0 100%; }
+.garage-vfx-index button {
+  box-sizing: border-box; flex: 1 1 auto; min-inline-size: 0; min-block-size: 44px;
+  border: 1px solid #65829b; border-radius: 3px 10px;
+  padding: 5px 10px; font: inherit; color-scheme: dark; color: #ecf8ff;
+  background: linear-gradient(155deg, #2e4254, #101e2f);
+}
+.garage-vfx-index button { min-inline-size: 44px; cursor: pointer; overflow-wrap: anywhere; }
+.garage-vfx-index button:focus-visible, .garage-vfx-category > h4:focus-visible {
+  outline: 2px solid var(--motorsport-focus, #a4e6ff); outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .garage-vfx-index button:hover { border-color: #e2a46d; }
+}
 .garage-vfx-live-loadout {
   padding: 8px; border: 1px solid #314d62; border-radius: 12px;
   background: linear-gradient(155deg, #142737, #0b1724 82%);
@@ -222,7 +235,7 @@ const statusText = (id: SkinId, locale: string) => {
   background: radial-gradient(ellipse at 50% 8%, hsl(var(--card-hue) 58% 40% / .23), transparent 72%),
     linear-gradient(155deg, #172939, #0b1624 79%);
   box-shadow: inset 0 1px #ffffff18, 0 5px 15px #0005;
-  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+  transition: border-color .18s ease, box-shadow .18s ease;
 }
 .garage-skin-card::after {
   content: ''; position: absolute; inset: 5px 5px auto; height: 1px;
@@ -237,7 +250,7 @@ const statusText = (id: SkinId, locale: string) => {
 }
 /* Press feedback belongs to the whole card, never a dimmed box around its upper part. */
 .garage-skin-preview-hitarea:active:not(:disabled) { filter: none; }
-.garage-vfx-category li.garage-skin-card:has(> .garage-skin-preview-hitarea:active) { filter: brightness(.86); transform: scale(.985); }
+.garage-vfx-category li.garage-skin-card:has(> .garage-skin-preview-hitarea:active) { filter: brightness(.86); box-shadow: inset 0 2px 6px #030c16b8, inset 0 -1px 0 #cceaf55c; }
 .garage-skin-preview-hitarea:focus-visible {
   outline: 3px solid #74ebff; outline-offset: 3px;
 }
@@ -260,17 +273,33 @@ const statusText = (id: SkinId, locale: string) => {
   background: linear-gradient(125deg, hsl(var(--card-hue) 46% 26%), hsl(var(--card-hue) 55% 16%));
   color: #f4fdff; font-size: 12px; font-weight: 800; letter-spacing: .04em;
   text-shadow: 0 1px 2px #0008; box-shadow: inset 0 1px #ffffff21, 0 3px 9px #0005;
-  cursor: pointer; transition: background .18s ease, filter .18s ease, transform .18s ease;
+  cursor: pointer; transition: background .18s ease, filter .18s ease;
 }
 .garage-vfx-actions .garage-skin-action:disabled {
   background: linear-gradient(135deg, #223648, #142334); border-color: #456175;
-  color: #b7cbd8; cursor: not-allowed; box-shadow: none;
+  /* The disabled action is also the only status label; don't fade its text. */
+  color: #b7cbd8; cursor: not-allowed; box-shadow: none; opacity: 1;
 }
 .garage-vfx-actions .garage-skin-action:focus-visible { outline: 3px solid #74ebff; outline-offset: 2px; }
 .garage-skin-card[data-state="equipped"] .garage-skin-status { color: #70f3d6; border-color: #37bca286; }
-/* Equipped and locked are both disabled buttons: a teal tick and a grey padlock tell them apart at a glance. */
-.garage-skin-card[data-state="equipped"] .garage-skin-action:disabled { background: #0f2b2c; border-color: #37bca2; color: #70f3d6; }
-.garage-skin-card[data-state="equipped"] .garage-skin-action::before { content: '✓ '; }
+/* Same reserved row height as the action, without its button plate or interactive affordance. */
+.garage-skin-equipped {
+  box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: 100%;
+  min-height: 44px; padding: 0 6px; color: #abfae7; font-size: 12px; font-weight: 800;
+  line-height: 1.25; text-align: start; overflow-wrap: anywhere;
+}
+.garage-skin-equipped-mark {
+  box-sizing: border-box; display: grid; place-items: center; flex: 0 0 20px;
+  height: 20px; border: 1px solid #66caaf; border-radius: 50%;
+  background: radial-gradient(ellipse at 36% 14%, #8bf9d77a, transparent 60%),
+    linear-gradient(165deg, #217768, #0b3934 55%, #071917);
+  box-shadow: inset 0 1px 1px #d7ffee80, inset 0 -2px 2px #001e17a6, 0 2px 3px #0007;
+  color: #d8fff4; text-shadow: 0 1px 1px #023229; font-size: 14px; line-height: 1;
+}
+@media (forced-colors: active) {
+  .garage-skin-equipped, .garage-skin-equipped-mark { color: CanvasText; }
+  .garage-skin-equipped-mark { background: Canvas; border-color: CanvasText; box-shadow: none; text-shadow: none; }
+}
 .garage-skin-action svg { width: 13px; height: 13px; margin-right: 3px; vertical-align: -2px; }
 /* Locked art sits back until the player previews it. */
 .garage-skin-card[data-state="locked"][data-preview-active="false"] :deep(.garage-vfx-art) { filter: saturate(.3) brightness(.72); }
@@ -285,26 +314,14 @@ const statusText = (id: SkinId, locale: string) => {
 }
 @media (hover: hover) and (pointer: fine) {
   .garage-vfx-category li.garage-skin-card:hover {
-    transform: translateY(-3px);
     border-color: hsl(var(--card-hue) 92% 72%);
-    box-shadow: 0 9px 22px #0009, inset 0 1px hsl(var(--card-hue) 69% 69% / .33);
+    box-shadow: inset 0 0 0 1px hsl(var(--card-hue) 92% 72% / .45), inset 0 1px hsl(var(--card-hue) 69% 69% / .33);
   }
-  .garage-vfx-actions .garage-skin-action:enabled:hover { filter: brightness(1.11); transform: translateY(-1px); }
+  .garage-vfx-actions .garage-skin-action:enabled:hover { filter: brightness(1.11); }
 }
 @media (hover: none) {
-  .garage-vfx-category li.garage-skin-card:active { transform: scale(.99); }
+  .garage-vfx-category li.garage-skin-card:active { box-shadow: inset 0 2px 6px #030c16b8, inset 0 -1px 0 #cceaf55c; }
 }
-.garage-art-showcase { margin: 18px 0 10px; padding-top: 14px; border-top: 1px solid #46688b; }
-.garage-art-showcase h4 { color: #d4ddff; letter-spacing: .04em; }
-/* 104px = 88px art frame + 7px card padding + borders: three badges fit the 328px list of a 360px phone. */
-.garage-art-badges {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 104px), 1fr));
-  gap: 6px;
-  align-items: stretch;
-}
-.garage-art-showcase { min-width: 0; }
-.garage-art-showcase h4 { margin-bottom: 10px; }
 @media (prefers-reduced-motion: reduce), (prefers-reduced-data: reduce) {
   .garage-vfx-catalog *, .garage-vfx-catalog *::after { animation: none !important; transition: none !important; }
 }

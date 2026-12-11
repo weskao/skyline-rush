@@ -1,8 +1,10 @@
+import { tokyoMapFeatures, tokyoMapGeometry } from './tokyo-route-map.ts';
+import { tokyoDriverFrame } from './tokyo-shortcuts.ts';
 import { trackPoint, trackFrame } from './track-paths.ts';
 import { raceTrack } from './race-tracks.ts';
 import { minimapGraph } from './course-minimap.ts';
 import { COURSE_RUNTIMES } from './course-runtimes.ts';
-import { sampleRoute, routeLength } from './course-route-frame.ts';
+import { sampleRoute, sampleRoutePoint, routeLength } from './course-route-frame.ts';
 import { groundAt } from './course-items.ts';
 import { SKY_SPIRAL } from './sky-track.ts';
 import type { CourseRuntime } from './course-race.ts';
@@ -11,7 +13,7 @@ import { sampleRoadSpan, spanPath, createTravelledPath, type RoadSpan } from './
 import { CIRCUIT_ID, circuitDistance } from './circuit-track.ts';
 
 interface Point { x: number; y: number }
-interface Driver { id: string; distance: number; x?: number }
+interface Driver { tokyoShortcut?:string; id: string; distance: number; x?: number }
 type Gap = readonly [number, number];
 const NS = 'http://www.w3.org/2000/svg';
 const SECTOR = 100;
@@ -66,7 +68,7 @@ function finiteGeometry(id:string):Geometry {
   if(graph) {
     for(const edge of graph.edges) {
       const length=routeLength(graph,edge.id);
-      const at=(d:number):Point=>{const p=sampleRoute(graph,edge.id,d).point;return {x:p[0],y:p[2]};};
+      const at=(d:number):Point=>{const p=sampleRoutePoint(graph,edge.id,d);return {x:p[0],y:p[2]};};
       const gaps=COURSE_RUNTIMES[id]?.spec.noRoad[edge.id]??[];
       if(edge.mode==='flight') {
         out.flight+=span(at,0,length);
@@ -91,6 +93,7 @@ export function createNearbyRouteMap(id:string,streaming:boolean) {
   const paths=kinds.map(kind=>make('path',{class:`route-navigation-${kind}`,fill:'none','vector-effect':'non-scaling-stroke'}));
   const travelled=make('path',{class:'route-navigation-travelled',fill:'none','vector-effect':'non-scaling-stroke',d:''});
   world.append(paths[0],travelled,...paths.slice(1));
+  if(id==='tokyo'&&!streaming) world.append(tokyoMapFeatures(true,make));
   const trail=createTravelledPath();
   element.append(guide,world);
   const graph=minimapGraph(id);
@@ -120,14 +123,14 @@ export function createNearbyRouteMap(id:string,streaming:boolean) {
       const f=sampleRoute(graph,at.edgeId,at.localS);
       return {point:{x:f.point[0]+f.right[0]*lateral,y:f.point[2]+f.right[2]*lateral},direction:{x:f.forward[0],y:f.forward[2]}};
     }
-    const f=trackFrame(id,driver.distance,streaming);
+    const f=(driver.tokyoShortcut ? tokyoDriverFrame(driver.tokyoShortcut,driver.distance) : undefined) ?? trackFrame(id,driver.distance,streaming);
     return {point:{x:f.point.x+f.right[0]*lateral,y:f.point.z+f.right[2]*lateral},direction:{x:f.forward[0],y:f.forward[2]}};
   }
   return {
     element,
     setVisible(visible:boolean){write(element,'display',visible?'inline':'none');},
     observe,
-    update(drivers:readonly Driver[],course?:CourseRuntime) {
+    update(drivers:readonly Driver[],course?:CourseRuntime,tokyoProgress?:(edge:string)=>number) {
       const you=drivers.find(d=>d.id==='YOU');
       if(!you){write(world,'visibility','hidden');return null;}
       write(world,'visibility','visible');
@@ -144,7 +147,9 @@ export function createNearbyRouteMap(id:string,streaming:boolean) {
       const at=graph ? travel ? {edgeId:travel.currentEdgeId,localS:travel.localS} : groundAt(graph,you.distance) : null;
       const groundIndex=graph&&at&&!travel?graph.groundRoute.indexOf(at.edgeId):-1;
       const distance=id===CIRCUIT_ID&&!streaming?circuitDistance(you.distance):you.distance;
-      const d=trail.update(geometry.spans,edgeId=>{
+      const spans=tokyoProgress ? tokyoMapGeometry(true).spans : geometry.spans;
+      const d=trail.update(spans,edgeId=>{
+        if(tokyoProgress) return tokyoProgress(edgeId);
         if(!graph||!at) return distance;
         if(edgeId===at.edgeId) return at.localS;
         if(travel) return completed.includes(edgeId)?Infinity:0;

@@ -1,4 +1,5 @@
 import { toggleSettingsSection } from './helpers/settings-browser.js';
+import { armTiltReading } from './helpers/tilt-browser.js';
 import { test, expect, settled } from './helpers/test.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { ciTimeout } from './helpers/ci.js';
@@ -58,9 +59,8 @@ const keysOnCue = (page, cue, edges) => page.evaluate(({ cue, edges }) => new Pr
 }), { cue, edges });
 // The brake lesson's held key can slow the car, so wait for auto-throttle to reach a drift that outlasts 1 s.
 const driftReady = page => page.waitForFunction(kmh => Number(document.querySelector('#speed')?.textContent) >= kmh, DRIFT_ENTRY_KMH, { polling: 'raf' });
-// The coach progress bar reaches the next whole step once the drift lasts 1 s (the first payout tier).
+// The coach progress bar reaches the next whole step at the first payout tier.
 const DRIFT_CHARGED = { selector: '#tutorial-progress', prop: 'value', min: 5 };
-const driftCharged = page => page.waitForFunction(min => Number(document.querySelector('#tutorial-progress')?.value) >= min, DRIFT_CHARGED.min, { polling: 'raf' });
 const keyboardDrift = async page => {
   await driftReady(page);
   // Sent together: steering alone drifts the car toward the rail, braking alone sheds the entry speed.
@@ -288,7 +288,7 @@ test('practice restores a paused race and uses the current custom throttle key',
   await step(page, 'left');
   await page.locator('#tutorial-exit').click();
   await expect(page.locator('#race-status')).toHaveText('PAUSED');
-  await expect(page.locator('#resume-button span')).toHaveText('Continue racing'); // regular races keep their copy
+  await expect(page.locator('#resume-button > span[data-i18n]')).toHaveText('Continue racing'); // regular races keep their copy
   await expect(page.locator('#resume-button')).toHaveAttribute('aria-label', 'Resume race');
   await expect(page.locator('#distance')).toHaveText(distance);
 });
@@ -338,11 +338,11 @@ test('switching language updates the active and paused lesson immediately', asyn
   await selectLocale(page,'zh-TW');
   await expect(page.locator('#tutorial-title')).toContainText('油門');
   await expect(page.locator('#overlay-copy')).toHaveText('練習已暫停，暫停時的操作不會計入。按下方按鈕繼續練習。');
-  await expect(page.locator('#resume-button span')).toHaveText('繼續練習');
+  await expect(page.locator('#resume-button > span[data-i18n]')).toHaveText('繼續練習');
   await expect(page.locator('#resume-button')).toHaveAttribute('aria-label', '繼續練習');
   await selectLocale(page,'en');
   await expect(page.locator('#overlay-copy')).toContainText('Practice is paused');
-  await expect(page.locator('#resume-button span')).toHaveText('Continue practicing');
+  await expect(page.locator('#resume-button > span[data-i18n]')).toHaveText('Continue practicing');
   await expect(page.locator('#resume-button')).toHaveAttribute('aria-label', 'Resume practice');
 });
 
@@ -377,20 +377,20 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
       await settled(page.locator('#race-overlay')); // measure the resume button after the pause card's entry transform
       // The translated resume label must never resize the original action or clip its text.
       const resume = page.locator('#resume-button');
-      await expect(resume.locator('span')).toHaveText('Continue practicing');
+      await expect(resume.locator(':scope > span[data-i18n]')).toHaveText('Continue practicing');
       const enBox = await resume.boundingBox();
       if (viewport.width === 852) { // iPhone 16 landscape screenshot: keep the original 196 × 44 button
         expect(enBox.width).toBeCloseTo(196, 0);
         expect(enBox.height).toBeCloseTo(44, 0);
       }
       await selectLocale(page, 'zh-TW'); // the drift lesson in zh-TW is the tallest coach card
-      await expect(resume.locator('span')).toHaveText('繼續練習');
+      await expect(resume.locator(':scope > span[data-i18n]')).toHaveText('繼續練習');
       const zhBox = await resume.boundingBox();
       expect(Math.abs(enBox.width - zhBox.width)).toBeLessThanOrEqual(1);
       expect(Math.abs(enBox.height - zhBox.height)).toBeLessThanOrEqual(1);
       await expect.poll(() => resume.evaluate(button => {
-        const text = button.querySelector('span');
-        const icon = button.querySelector('svg');
+        const text = button.querySelector(':scope > span[data-i18n]');
+        const icon = button.querySelector(':scope > [data-art-icon]');
         const outer = button.getBoundingClientRect();
         const iconRect = icon.getBoundingClientRect();
         return text.scrollWidth <= text.clientWidth + 1 && button.scrollWidth <= button.clientWidth + 1
@@ -451,10 +451,14 @@ test.describe('first visit without storage', () => {
 test.describe('granted tilt and rotation', () => {
   test.use({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   test('orientation input advances steering and survives a viewport rotation', async ({page}) => {
+    await page.addInitScript(() => { DeviceOrientationEvent.requestPermission = async () => 'granted'; });
     await page.goto('/');
     await toggleSettingsSection(page, 'driving');
+    await armTiltReading(page, 0);
     await page.locator('[data-controls="mode"][value="tilt"]').check();
+    await expect(page.locator('#tilt-status')).toContainText('ready');
     await expect(page.locator('#touch-controls')).toHaveAttribute('data-steer-mode','tilt');
+    await expect.poll(() => page.evaluate(() => window.tiltWaitingObserved)).toBe(true);
     const tilt = value => page.evaluate(value => {
       clearInterval(window.tutorialTestSensor);
       const send=()=>{
@@ -551,17 +555,29 @@ for (const [width,height,mode,flyMode,custom] of [[390,844,'slide','hold'],[320,
       await gesture(effectiveMode==='slide'?page.locator('.touch-pad'):button('left'),'right',effectiveMode==='slide'?-55:0);
       await gesture(effectiveMode==='slide'?page.locator('.touch-pad'):button('right'),'brake',effectiveMode==='slide'?55:0);
       await gesture(effectiveMode==='slide'?page.locator('.touch-pad'):button('brake'),'drift',0,effectiveMode==='slide'?66:0);
-      await driftReady(page);
-      if (effectiveMode === 'slide') {
-        // One thumb: slide down (brake) and sideways (steer) on the pad.
-        const b = await page.locator('.touch-pad').boundingBox();
-        const p = { id: 1, x: b.x + b.width / 2, y: b.y + b.height * .25 };
-        await touch('touchStart', [p]);
-        await touch('touchMove', [{ ...p, y: p.y + 66 }]);
-        await touch('touchMove', [{ ...p, x: p.x - 55, y: p.y + 66 }]);
-      } else await touch('touchStart', [await point(button('left'), 1), await point(button('brake'), 2)]);
-      await driftCharged(page);
-      await touch('touchEnd', []);
+      // A short drift ends the hold until the finger lifts. If the coach asks for a retry,
+      // build speed again and steer away from the rail reached on the previous attempt.
+      for (let attempt = 0; attempt < 3; attempt++) {
+        await driftReady(page);
+        const direction = attempt % 2 === 0 ? -1 : 1;
+        if (effectiveMode === 'slide') {
+          const b = await page.locator('.touch-pad').boundingBox();
+          const p = { id: 1, x: b.x + b.width / 2, y: b.y + b.height * .25 };
+          // One move engages steering and brake together before the car sheds entry speed.
+          await touch('touchStart', [p]);
+          await touch('touchMove', [{ ...p, x: p.x + direction * 55, y: p.y + 66 }]);
+        } else {
+          await touch('touchStart', [await point(button(direction < 0 ? 'left' : 'right'), 1), await point(button('brake'), 2)]);
+        }
+        const result = await page.waitForFunction(min => {
+          if (Number(document.querySelector('#tutorial-progress')?.value) >= min) return 'charged';
+          const cue = document.querySelector('#tutorial-cue')?.dataset.cue;
+          return cue?.startsWith('tutorial.cue.driftReset') || cue?.startsWith('tutorial.cue.driftSpeed') ? 'retry' : false;
+        }, DRIFT_CHARGED.min, { polling: 'raf', timeout: ciTimeout(10000) })
+          .finally(() => touch('touchEnd', []));
+        if (await result.jsonValue() === 'charged') break;
+        if (attempt === 2) throw new Error('DRIFT did not reach the first payout tier in three attempts');
+      }
       await step(page,'fly');
       await gesture(button('fly'),'land');
       if(flyMode==='toggle') await tapTouch(button('fly'));

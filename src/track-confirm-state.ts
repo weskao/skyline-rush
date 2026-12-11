@@ -11,3 +11,13 @@ export function trackConfirmView(status: TrackConfirmStatus, previewOnly = false
   const needsTransfer = status === 'missing' || status === 'update' || status === 'error';
   return { state: status, key, disabled: pending || batch && needsTransfer, busy: pending };
 }
+
+export function trackPackStateLabel(state: TrackConfirmStatus, chinese: boolean): string {
+  return state === 'checking' ? chinese ? '檢查素材中' : 'Checking assets'
+    : state === 'unavailable' ? chinese ? '離線下載不可用' : 'Offline download unavailable'
+    : state === 'ready' ? chinese ? '已下載' : 'Downloaded'
+    : state === 'update' ? chinese ? '更新素材' : 'Update assets'
+    : state === 'downloading' ? chinese ? '下載中' : 'Downloading'
+    : state === 'error' ? chinese ? '重新下載' : 'Retry download'
+    : chinese ? '下載素材' : 'Download assets';
+}

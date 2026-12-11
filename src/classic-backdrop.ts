@@ -1,3 +1,5 @@
+import { AURORA_ICE_COLOR, AURORA_ICE_UNIFORMS, makeAuroraIce } from './aurora-lakeshore-ice.ts';
+import { RAVINE_ALONG, RAVINE_CROSS } from './canyon-ravine.ts';
 import * as THREE from 'three';
 import { instances, material } from './car-model.js';
 
@@ -5,22 +7,31 @@ type Put = (mesh: THREE.InstancedMesh, index: number, x: number, y: number, z: n
 
 /** The shared classic-track backdrop: sky dome, sun disc, sea plane, sea lines and far mountains, added in this draw order. */
 export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeometry, put: Put) {
+  const taipeiDusk = { value: 0 };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(2500, 24, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { top: { value: new THREE.Color('#101e43') }, horizon: { value: new THREE.Color('#d98785') }, warmth: { value: 1 }, aurora: { value: 0 }, cloudOpacity: { value: 1 }, cloudTint: { value: new THREE.Color('#4d3d60') }, time: { value: 0 } },
+    uniforms: { taipeiDusk, top: { value: new THREE.Color('#101e43') }, horizon: { value: new THREE.Color('#d98785') }, warmth: { value: 1 }, aurora: { value: 0 }, cloudOpacity: { value: 1 }, cloudSun: { value: 1 }, cloudTint: { value: new THREE.Color('#4d3d60') }, time: { value: 0 } },
     vertexShader: 'varying vec3 vPosition; void main(){ vPosition=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: `varying vec3 vPosition; uniform vec3 top; uniform vec3 horizon,cloudTint; uniform float warmth,aurora,time,cloudOpacity;
+    fragmentShader: `varying vec3 vPosition; uniform vec3 top; uniform vec3 horizon,cloudTint; uniform float warmth,aurora,time,cloudOpacity,cloudSun,taipeiDusk;
       float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
         return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
       void main(){vec3 dir=normalize(vPosition);float h=dir.y;
-        vec3 col=mix(horizon,top,smoothstep(-.03,.65,h));
+        vec3 skyHorizon=horizon, skyTop=top, clouds=cloudTint;
+        float warm=warmth;
+        if(taipeiDusk>.001){
+          skyHorizon=mix(skyHorizon,vec3(.55,.235,.19),taipeiDusk);
+          skyTop=mix(skyTop,vec3(.083,.095,.18),taipeiDusk);
+          clouds=mix(clouds,vec3(.31,.17,.25),taipeiDusk);
+          warm=mix(warm,.53,taipeiDusk);
+        }
+        vec3 col=mix(skyHorizon,skyTop,smoothstep(-.03,.65,h));
         float light=pow(max(0.,dot(dir,normalize(vec3(-.22,.055,-1.)))),12.);
-        col+=vec3(.65,.21,.07)*light*warmth;
+        col+=vec3(.65,.21,.07)*light*warm;
         vec2 p=dir.xz/(max(.08,abs(h)))*2.;
         float cloud=noise(p*1.8)*.6+noise(p*4.5)*.25+noise(p*9.)*.15;
         float band=smoothstep(.05,.13,h)*(1.-smoothstep(.3,.62,h));
-        col=mix(col,cloudTint+vec3(.32,.12,.02)*light,smoothstep(.45,.75,cloud)*band*.6*cloudOpacity);
+        col=mix(col,clouds+vec3(.32,.12,.02)*light*cloudSun,smoothstep(.45,.75,cloud)*band*.6*cloudOpacity);
         float ribbon=pow(max(0.,sin(dir.x*9.+sin(dir.z*6.+time*.08)*2.+h*16.)),12.);
         col+=vec3(.04,.8,.35)*ribbon*band*aurora;
         gl_FragColor=vec4(col,1.);
@@ -32,15 +43,26 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
   const sun = new THREE.Mesh(new THREE.SphereGeometry(65, 32, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.5, 1.35, 0.5), fog: false }));
   sun.position.set(-355, 88, -1600);
   scene.add(sun);
+  const auroraIce = makeAuroraIce();
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000), new THREE.ShaderMaterial({
-    uniforms: { time: { value: 0 }, ground: { value: new THREE.Color('#0a233b') }, fogColor: { value: new THREE.Color('#94758a') }, water: { value: 1 } },
+    uniforms: { ...auroraIce, time: { value: 0 }, ground: { value: new THREE.Color('#0a233b') }, fogColor: { value: new THREE.Color('#94758a') }, water: { value: 1 }, canyonRavine: { value: new THREE.Vector4() } },
     vertexShader: 'varying vec3 p; void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
-    fragmentShader: `varying vec3 p; uniform float time,water; uniform vec3 ground,fogColor;
-      void main(){float wave=sin(p.x*.065+time*.7+sin(p.z*.018))*sin(p.z*.21-time)*.5+.5;
+    fragmentShader: `varying vec3 p; uniform float time,water; uniform vec3 ground,fogColor; uniform vec4 canyonRavine;
+      ${AURORA_ICE_UNIFORMS}
+      void main(){
+        vec2 heading = canyonRavine.zw;
+        if (dot(heading,heading)>.5) {
+          vec2 at=p.xz-canyonRavine.xy;
+          vec2 opening=vec2(dot(at,heading.yx)/${RAVINE_CROSS.toFixed(1)},
+            dot(at,vec2(heading.x,-heading.y))/${RAVINE_ALONG.toFixed(1)});
+          if(dot(opening,opening)<1.)discard;
+        }
+        float wave=sin(p.x*.065+time*.7+sin(p.z*.018))*sin(p.z*.21-time)*.5+.5;
         vec3 col=mix(vec3(.018,.055,.11),vec3(.055,.14,.21),wave*.5);
         float reflection=pow(max(0.,1.-abs(p.x+170.)*.003),8.)*smoothstep(.68,1.,wave);
         col+=vec3(.65,.22,.08)*reflection;
         col=mix(ground,col,water);
+        ${AURORA_ICE_COLOR}
         float fog=smoothstep(300.,1800.,distance(p,cameraPosition));col=mix(col,fogColor,fog);
         gl_FragColor=vec4(col,1.);
         #include <tonemapping_fragment>
@@ -61,5 +83,5 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
     put(mountains, i, (i - 15) * 130, height / 2 - 20, -1400 - Math.cos(i * 2) * 300, 150 + i % 3 * 70, height, 220, i);
   }
   mountains.instanceMatrix.needsUpdate = true;
-  return { sky, sun, sea, seaLines, mountains };
+  return { sky, sun, sea, seaLines, mountains, auroraIce, taipeiDusk };
 }

@@ -142,7 +142,7 @@ const symbols: Record<CourseKind, string> = { barrier: '▰', cone: '▴', ramp:
         <button type="button" :aria-pressed="section === 'route'" aria-controls="lab-route" @click="switchSection('route')">{{ text('route') }}</button>
         <button type="button" :aria-pressed="section === 'objects'" aria-controls="lab-objects" @click="switchSection('objects')">{{ text('objects') }}</button>
       </div>
-      <div ref="content" class="lab-content" :data-section="section">
+      <div ref="content" class="lab-content" data-scroll-cue :data-section="section">
       <p class="lab-note">{{ trackName(draft.trackId, locale) }} · {{ text('intro') }}</p>
       <div class="lab-toolbar"><button type="button" @click="template('slalom')">{{ text('slalom') }}</button><button type="button" @click="template('collect')">{{ text('collect') }}</button><button id="lab-template-checkpoints" type="button" @click="template('checkpoints')">{{ text('checkpoints') }}</button><button id="lab-template-jumps" type="button" @click="template('jumps')">{{ text('jumps') }}</button>
         <button id="lab-undo" type="button" :disabled="!canUndo" :aria-label="text('undo')" :title="text('undo')" @click="store(history!.undo())"><svg v-bind="ICON_ATTRS" v-html="icons.undo"></svg></button>
@@ -161,7 +161,7 @@ const symbols: Record<CourseKind, string> = { barrier: '▰', cone: '▴', ramp:
           <button v-for="(object, index) in draft.objects" :key="index" type="button" class="lab-marker" :class="{ selected: selected === index }" :style="markerStyle(object)"
             :aria-label="`${text(object.kind)} · ${object.distance} m · ${text('lane')} ${object.lane}`" :aria-pressed="selected === index" @click="selectMarker(index)">{{ symbols[object.kind] }}</button>
         </div>
-        <ol id="lab-objects" class="lab-objects">
+        <ol id="lab-objects" class="lab-objects" data-scroll-cue>
           <li v-for="(object, index) in draft.objects" :key="index" tabindex="-1" :class="{ selected: selected === index }" @focusin="selected = index">
             <strong>{{ symbols[object.kind] }} {{ text(object.kind) }}</strong>
             <label>{{ text('distance') }}<input type="number" :aria-label="`${text('distance')} ${index + 1}`" :value="object.distance" min="200" :max="maxDistance" step="10" :aria-invalid="objectError?.index === index && objectError.key === 'distance'" :aria-describedby="objectError?.index === index && objectError.key === 'distance' ? `lab-object-error-${index}` : undefined" @change="objectField(index, 'distance', $event)"></label>

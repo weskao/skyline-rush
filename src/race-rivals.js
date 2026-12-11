@@ -1,3 +1,4 @@
+import { advanceTokyoCar } from './tokyo-shortcuts.ts';
 import { aiImpacts, avoidObstacles, bumpCars, TRAFFIC_ACCEL } from './car-collisions.js';
 import { stepCircuitRivals } from './circuit-laps.ts';
 import { progressGap, recycleCourseTraffic, stepCourseCars } from './course-race-step.ts';
@@ -7,6 +8,8 @@ import { rivalItemHit, ITEM_HIT_SPEED } from './item-attacks.ts';
 import { driveRival } from './rival-driver.ts';
 import { RIVAL_HOP_PERIOD, rivalCollects, rivalSeek } from './rival-items.ts';
 import { stepRivalDeck } from './road-falls.ts';
+import { stepCarries } from './prop-carry.ts';
+import { keepImpactClear } from './impact-clearance.ts';
 
 export function stepRaceRivals(race, dt) {
   const car = race.player;
@@ -26,7 +29,9 @@ export function stepRaceRivals(race, dt) {
     const band = Math.max(0, Math.min(1, (progressGap(race, car, rival) - RUBBER_BAND_FREE) / RUBBER_BAND_RANGE));
     const slow = (rivalItemHit(race, rival) ? ITEM_HIT_SPEED : 1) * (1 - band * RUBBER_BAND_MAX);
     rival.pace = rival.speed * slow;
-    rival.distance += rival.pace * dt;
+    if (race.trackId === 'tokyo' && !race.endless) advanceTokyoCar(rival, rival.pace * dt);
+    else rival.distance += rival.pace * dt;
+    if (rival.tokyoShortcut) return;
     rivalSeek(race, rival); avoidObstacles(race, rival, rival.pace, dt); stepRivalDeck(rival, race.sections, hopFrom, CAR_HEIGHT);
     aiImpacts(race, rival, before, rival.pace); rivalCollects(race, rival, before);
     if (!race.endless && !race.circuit && !race.course && rival.distance >= race.length && rival.finishTime === null) {
@@ -38,6 +43,7 @@ export function stepRaceRivals(race, dt) {
 }
 
 export function stepRaceWorld(race, dt) {
+  race.moveProps?.(race); // moving solid props (Tokyo's deck train) follow race time before anyone meets them
   const car = race.player;
   for (const traffic of race.traffic) {
     traffic.cooldown = Math.max(0, (traffic.cooldown || 0) - dt);
@@ -57,4 +63,6 @@ export function stepRaceWorld(race, dt) {
     for (const other of traffic) bumpCars(race, rivals[i], other, dt);
   }
   for (let i = 0; i < traffic.length; i++) for (let j = i + 1; j < traffic.length; j++) bumpCars(race, traffic[i], traffic[j]);
+  stepCarries(race, dt); // cars a moving prop hit ride with it, every kind alike (prop-carry.ts)
+  keepImpactClear(race); // after everything moved: the thrown player is drawn clear of it (impact-clearance.ts)
 }

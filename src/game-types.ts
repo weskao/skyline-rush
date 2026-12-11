@@ -9,6 +9,8 @@ export interface TrackSection {
   x?: number;
   altitude?: number;
   dir?: number;
+  /** A `tunnel`'s drawn clearance in metres (default `TUNNEL_CEILING`); at or above 13.2 it never stops a car at the 12 m flight maximum. */
+  ceiling?: number;
   /** Shortcut drawn high over a chasm (Frostbite Rift): sinking or steering out of it mid-span is a fall. */
   span?: boolean;
   /** Shortcut over a road with a solid deck (Frostbite): cars can neither rise nor sink through its slab. */

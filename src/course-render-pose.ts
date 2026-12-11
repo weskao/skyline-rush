@@ -1,6 +1,6 @@
 import type { CourseRuntime } from './course-race.ts';
 import { chooseBranchByLateral } from './course-race.ts';
-import { edgeOf, routeLength, sampleRoute } from './course-route-frame.ts';
+import { edgeOf, routeLength, sampleRoute, sampleRoutePoint } from './course-route-frame.ts';
 import type { CoursePoint3 } from './course-graph.ts';
 import { skyfallVisualFrame, skyfallVisualPosition } from './courses/skyfall-visual-surface.ts';
 
@@ -44,7 +44,7 @@ export function graphOrigin(rt: CourseRuntime, visual = graphRenderTravel(rt, 'Y
   if (visual) return skyfallVisualFrame(visual.edgeId, visual.localS).point;
   const car = rt.cars.get('YOU');
   if (!car) throw new Error('CourseGraph runtime has no player');
-  return sampleRoute(rt.spec.graph, car.travel.currentEdgeId, car.travel.localS).point;
+  return sampleRoutePoint(rt.spec.graph, car.travel.currentEdgeId, car.travel.localS);
 }
 
 /** The car and streamed road share a physical frame. Different branches never share a fake 1D coordinate. */

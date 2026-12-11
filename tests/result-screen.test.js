@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { resultView, setupResultScreen } from '../src/result-screen.ts';
+import { resultView, setupResultScreen, setupOverlayActions, animateResultCounts } from '../src/result-screen.ts';
 import { timeString } from '../src/time-format.ts';
 import { setLocale, t } from '../src/i18n.ts';
 
@@ -92,4 +92,191 @@ test('NEXT names the unlocked track and the result stats in the chosen language'
   setLocale('en');
   assert.equal(view.nextTrack, '霓虹都會');
   assert.match(view.stats, /你的時間/);
+});
+
+test('result count-up only writes changed display values and always reaches the final totals', () => {
+  const observed = () => {
+    let text = '', writes = 0;
+    return { get textContent() { return text; }, set textContent(value) { text = value; writes++; }, get writes() { return writes; } };
+  };
+  const rows = [observed(), observed(), observed()];
+  const counts = rows.map((element, i) => ({ element, value: [61.5, 60.25, 480][i], format: i < 2 ? timeString : value => String(Math.round(value)) }));
+  animateResultCounts(counts, 0);
+  for (let i = 0; i < 100; i++) animateResultCounts(counts, 0);
+  assert.deepEqual(rows.map(row => row.writes), [1, 1, 1]);
+  animateResultCounts(counts, 1);
+  assert.deepEqual(rows.map(row => row.textContent), ['01:01.50', '01:00.25', '480']);
+  for (let i = 0; i < 100; i++) animateResultCounts(counts, 1);
+  assert.deepEqual(rows.map(row => row.writes), [2, 2, 2]);
+});
+
+test('solo result does not show a competitive field denominator in either locale', () => {
+  try {
+    for (const locale of ['en', 'zh-TW']) {
+      setLocale(locale);
+      const solo = resultView(race({ mode: 'time', rivals: [] }), finished());
+      assert.ok(solo.stats.includes('<strong>' + t('mode.solo') + '</strong>'));
+      assert.doesNotMatch(solo.stats, /<small> \/ 1<\/small>/);
+      assert.equal(solo.counts.length, 3);
+      const ranked = resultView(race({ rivals: [{}, {}, {}] }), finished());
+      assert.ok(ranked.stats.includes('<strong>1<small> / 4</small></strong>'));
+    }
+  } finally { setLocale('en'); }
+});
+
+test('phase text releases completed race and count references when leaving results', () => {
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  const body = main.slice(main.indexOf('function phaseText()'), main.indexOf('\nfunction updateUI('));
+  const fixture = new Function(`
+    let race = { phase: 'finished' }, lastResult = { race }, resultCounts = [];
+    let renders = 0, clears = 0;
+    const clearWave3DemoResults = () => { clears++; };
+    const ui = new Proxy({}, { get: () => ({ setAttribute() {} }) });
+    const t = key => key, tutorial = false;
+    const overlayActions = { relabelPause() {} };
+    const resultView = (race, result) => result;
+    const renderResult = result => { renders++; return [{ element: {} }]; };
+    ${body}
+    return { update: phaseText, phase: value => { race.phase = value; },
+      refs: () => [lastResult, resultCounts.length, renders], clears: () => clears };
+  `)();
+  fixture.update();
+  fixture.update();
+  assert.ok(fixture.refs()[0]);
+  assert.deepEqual(fixture.refs().slice(1), [1, 2], 'locale rerender retains current result');
+  fixture.phase('ready');
+  fixture.update();
+  assert.deepEqual(fixture.refs(), [undefined, 0, 2]);
+  fixture.phase('racing');
+  fixture.update();
+  assert.deepEqual(fixture.refs(), [undefined, 0, 2]);
+  assert.equal(fixture.clears(), 1, 'only the results exit releases its receipt session');
+});
+
+test('count-up reports completion so the frame loop can release result nodes', () => {
+  const element = { textContent: '' };
+  let formats = 0;
+  const counts = [{ element, value: 123, format(value) { formats++; return String(Math.round(value)); } }];
+  assert.equal(animateResultCounts(counts, .5), false);
+  assert.equal(animateResultCounts(counts, 1), true);
+  assert.equal(element.textContent, '123');
+  assert.equal(formats, 2);
+  assert.equal(animateResultCounts([], .1), true);
+});
+test('result outcome uses actual race success and ranked finish, never fake podium data', () => {
+  assert.equal(resultView(race(), finished()).outcome, 'victory');
+  assert.equal(resultView(race({ rivals: [] }), finished()).outcome, 'complete');
+  assert.equal(resultView(race({ result: { ...race().result, position: 2 } }), finished()).outcome, 'complete');
+  assert.equal(resultView(race({ mode: 'time', result: { ...race().result, success: false } }), finished()).outcome, 'failed');
+  assert.equal(resultView(race({ mode: 'time' }), finished()).outcome, 'complete');
+});
+
+
+test('portrait results reparent live details without losing controls or focus on rotation', () => {
+  let focused;
+  class Element {
+    constructor(id) { this.id = id; this.children = []; this.dataset = {}; this.attributes = new Map(); this.listeners = new Map(); this.hidden = false; }
+    detach(node) {
+      if (node.parent) node.parent.children.splice(node.parent.children.indexOf(node), 1);
+      node.parent = this;
+    }
+    append(...nodes) { for (const node of nodes) { this.detach(node); this.children.push(node); } }
+    prepend(node) { this.detach(node); this.children.unshift(node); }
+    after(node) {
+      const parent = this.parent;
+      parent.detach(node);
+      parent.children.splice(parent.children.indexOf(this) + 1, 0, node);
+    }
+    contains(node) { return this === node || this.children.some(child => child.contains(node)); }
+    hasAttribute(attribute) { return this.attributes.has(attribute); }
+    toggleAttribute(attribute, force) { if (force) this.attributes.set(attribute, ''); else this.attributes.delete(attribute); }
+    addEventListener(type, listener) { this.listeners.set(type, listener); }
+    focus(options) { focused = this; this.focusOptions = options; }
+  }
+  const ids = [
+    'race-overlay', 'result-reader', 'result-rewards', 'result-cloud', 'overlay-copy', 'result-standings', 'resume-button',
+    'again-button', 'pause-leave', 'photo-open', 'pause-button', 'pause-overlay-close', 'pause-route-map', 'next-stage', 'next-button',
+    'choose-track', 'result-links',
+  ];
+  const nodes = Object.fromEntries(ids.map(id => [id, new Element(id)]));
+  const overlay = nodes['race-overlay'], reader = nodes['result-reader'], reward = nodes['result-rewards'], cloud = nodes['result-cloud'];
+  const summary = new Element('summary'), actions = new Element('actions'), buttons = new Element('buttons');
+  const login = new Element('login');
+  overlay.querySelector = selector => ({ '.overlay-summary': summary, '.overlay-actions': actions })[selector];
+  overlay.append(reader, summary, actions);
+  actions.append(reward, buttons, cloud);
+  cloud.append(login);
+  reader.hidden = true;
+  const media = Object.assign(new EventTarget(), { matches: true });
+  const window = new EventTarget();
+  let finished = true, folded = false;
+  const globals = {
+    document: {
+      get activeElement() { return focused; },
+      getElementById: id => nodes[id],
+      body: { matches: () => finished && !folded },
+    },
+    window, HTMLElement: Element,
+    matchMedia: query => query.includes('orientation: portrait') ? media : Object.assign(new EventTarget(), { matches: false }),
+  };
+  const original = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { configurable: true, value });
+  try {
+    login.focus();
+    const controls = setupOverlayActions();
+    let resumed = 0;
+    nodes['resume-button'].click = () => resumed++;
+    nodes['pause-overlay-close'].listeners.get('click')();
+    assert.equal(resumed, 1);
+    controls.finish({ next: 'neon', series: {} }, 'classic');
+    assert.deepEqual(reader.children, [summary, reward, cloud]);
+    assert.deepEqual(actions.children, [buttons]);
+    assert.equal(focused, login);
+    assert.equal(reader.hidden, false);
+    assert.equal(overlay.hasAttribute('data-result-reader'), true);
+    const onReaderKey = reader.listeners.get('keydown');
+    let intercepted = 0;
+    for (const key of ['ArrowDown', 'End', ' ', 'Enter'])
+      onReaderKey({ target: reader, key, stopPropagation: () => intercepted++ });
+    onReaderKey({ target: reader, key: 'Tab', stopPropagation: () => intercepted++ });
+    onReaderKey({ target: login, key: 'Enter', stopPropagation: () => intercepted++ });
+    assert.equal(intercepted, 4);
+    reader.scrollTop = 172;
+    controls.focus();
+    assert.equal(focused, nodes['next-button']);
+    assert.equal(reader.scrollTop, 0);
+    login.focus();
+    media.matches = false;
+    media.dispatchEvent(new Event('change'));
+    assert.deepEqual(actions.children, [reward, buttons, cloud]);
+    assert.equal(summary.parent, overlay);
+    assert.equal(reader.hidden, true);
+    assert.deepEqual(login.focusOptions, { preventScroll: true });
+    assert.equal(focused, login);
+
+    media.matches = true;
+    folded = true;
+    window.dispatchEvent(new Event('foldablelayoutchange'));
+    assert.equal(reader.hidden, true);
+    folded = false;
+    window.dispatchEvent(new Event('foldablelayoutchange'));
+    assert.deepEqual(reader.children, [summary, reward, cloud]);
+    finished = false;
+    media.dispatchEvent(new Event('change'));
+    assert.deepEqual(actions.children, [reward, buttons, cloud]);
+    assert.equal(focused, login);
+  } finally {
+    for (const [key, descriptor] of Object.entries(original)) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  }
+});
+
+test('any newly unlocked car offers the Garage link, not only the GT', () => {
+  assert.equal(resultView(race(), finished({ unlockedCar: true })).unlockedCar, true);
+  assert.equal(resultView(race(), finished()).unlockedCar, undefined);
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(main, /unlockedCar: settled\.unlockedCars\.length > 0 \|\| undefined/);
+  assert.doesNotMatch(main, /unlockedCars\.includes\('crimson-gt'\)/);
 });

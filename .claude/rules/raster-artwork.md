@@ -21,6 +21,16 @@ the project**: an asset shown at 10 × 20 px is generated at 30 × 60 px. Work o
 size first, ask the generator for exactly 3x that size, and keep the 3x original as the
 source file. Never upscale a smaller output to reach 3x.
 
+## WebP conversion with Polytool
+
+For requested `polytool towebp` conversions, work in a disposable directory containing
+copies with unique output stems. Keep native masters in the source library. Run
+`polytool towebp -c` with the quality appropriate to the artwork; confirm `cwebp` is
+available first. [Polytool v6.1.0's converter](https://github.com/weskao/polytool/blob/4fdd4d9e6a2bd2bea987a00b5acc0c91dfa78727/src/polytool/towebp.py)
+removes successfully encoded PNG/JPEG inputs and may exit zero after individual failures.
+Before moving outputs into runtime assets, verify the expected file count, decode every
+WebP, and check dimensions and alpha bounds when transparency is required.
+
 ## Mandatory raster icon completeness / anti-clipping gate
 
 When adding or updating Garage, HUD, Store, Rewards or any other transparent icon artwork:

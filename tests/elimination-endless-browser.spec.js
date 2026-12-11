@@ -13,7 +13,7 @@ for (const id of ['coast', 'spiral']) {
         JSON.stringify(['coast', 'neon', 'canyon', 'aurora', 'spiral'])));
       await page.reload();
       if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
-      await page.locator('button[data-race-mode="elimination"]').click();
+      await clickLobbyOption(page, 'button[data-race-mode="elimination"]');
       await clickLobbyOption(page, `[data-track="${id}"]`);
       await expect(page.locator('#start-button')).toBeEnabled();
       await page.locator('#start-button').click();

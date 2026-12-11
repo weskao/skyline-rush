@@ -7,6 +7,7 @@ import { CAR_STYLES, RIVAL_CAR_STYLES, TRAFFIC_CAR_STYLES, makeCar } from '../sr
 import { fitToRoadsterSize } from '../src/car-display-size.ts';
 import { RACE_DRIVER_IDS } from '../src/race-grid.ts';
 import { vehicleContactSize } from '../src/vehicle-contact-size.js';
+import { MODEL_MANIFEST } from '../src/model-manifest.ts';
 
 function assertCalibrated(size, model, hull) {
   const outer = new Box3().setFromObject(model, true);
@@ -35,11 +36,14 @@ test('neutral race hulls and tires fit inside their calibrated vehicle contact e
   }
 });
 
-for (const model of ['roadster2', 'crimson-gt']) for (const quality of ['', '-low']) {
-  test(`${model}${quality} fits the same collision rules once dressed for the race`, async () => {
-    const { scene } = await parseGlb(readFileSync(new URL(`../public/models/${model}/${model}${quality}.glb`, import.meta.url)));
-    fitToRoadsterSize(scene);
-    const player = {};
-    assertCalibrated(vehicleContactSize({ player }, player), scene, new Box3().setFromObject(scene, true));
-  });
+for (const id of ['roadster2', 'crimson-gt']) {
+  const { url, lods } = MODEL_MANIFEST[id];
+  for (const modelUrl of [url, ...lods.map(lod => lod.url)]) {
+    test(`${modelUrl.split('/').pop()} fits the same collision rules once dressed for the race`, async () => {
+      const { scene } = await parseGlb(readFileSync(new URL(`../public/${modelUrl}`, import.meta.url)));
+      fitToRoadsterSize(scene);
+      const player = {};
+      assertCalibrated(vehicleContactSize({ player }, player), scene, new Box3().setFromObject(scene, true));
+    });
+  }
 }

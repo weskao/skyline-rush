@@ -1,0 +1,116 @@
+import { Color, Vector4, type MeshStandardMaterial } from 'three';
+import type { VfxQuality } from './vfx-settings.ts';
+
+type Profile = readonly [tint: string, grain: number, edge: number, seam: number, damp: number, paint?: number];
+const profiles: Readonly<Record<string, Profile>> = {
+  canyon: ['#ad815a', .15, .23, 0, .01],
+  aurora: ['#bddef2', .10, .21, 0, .075],
+  taipei: ['#68727a', .14, .07, 0, .025],
+  alpine: ['#aebfc7', .12, .22, 0, .03],
+  coastal: ['#6e939c', .11, .14, 0, .095],
+  cosmic: ['#6178a9', .09, .07, .19, .035],
+  'dune-weathered-pavement': ['#ad784e', .115, .35, .01, 0, .66],
+};
+type HookState = {
+  original: MeshStandardMaterial['onBeforeCompile'];
+  key: MeshStandardMaterial['customProgramCacheKey'];
+  pigment: { value: Color };
+  style: { value: Vector4 };
+  paint: { value: number };
+  dust: { value: number };
+  id: string;
+};
+const live = new WeakMap<MeshStandardMaterial, HookState>();
+
+const roadNoise = `
+varying vec2 vAtlasRoadUV;
+uniform vec3 atlasGroundTint;
+uniform vec4 atlasRoadStyle;
+uniform float atlasRoadPaintStrength;
+uniform float atlasRoadDustClock;
+float atlasGrain(vec2 cell) {
+  return fract(52.9829189 * fract(dot(cell, vec2(.06711056,.00583715))));
+}
+`;
+
+const roadColor = `
+#include <color_fragment>
+// The ribbon's longitudinal UV wraps by whole tile lengths as chunks stream.
+vec2 atlasUV = vec2(vAtlasRoadUV.x,fract(vAtlasRoadUV.y));
+float atlasEnds=smoothstep(0.,.06,atlasUV.y)*(1.-smoothstep(.94,1.,atlasUV.y));
+float atlasEdge=smoothstep(.74,1.,abs(2.*atlasUV.x-1.));
+float atlasFine=(atlasGrain(floor(atlasUV*vec2(220.,93.)))-.5)*atlasEnds;
+float atlasCoarse=(atlasGrain(floor(atlasUV*vec2(19.,9.)))-.5)*atlasEnds;
+float atlasShoulder = atlasEdge*atlasRoadStyle.y*(.7 + .6*atlasCoarse);
+float atlasSeam = max(1.-smoothstep(.008,.015,min(atlasUV.y,1.-atlasUV.y)),
+  1.-smoothstep(.008,.016,abs(atlasUV.x-.5)));
+diffuseColor.rgb *= 1. + atlasRoadStyle.x*(atlasFine*.78+atlasCoarse*.45) - atlasRoadStyle.z*atlasSeam;
+diffuseColor.rgb = mix(diffuseColor.rgb,atlasGroundTint,atlasShoulder);
+if (atlasRoadDustClock>=0. && atlasEdge>.005) {
+  // Sand ripples slide along the edge in the existing opaque material.
+  // Integer periods keep the wrap smooth as the road is rebased.
+  float atlasWind=sin(6.283185*(atlasUV.y*2.+atlasUV.x*.72)-atlasRoadDustClock*.87
+    +.82*sin(6.283185*(atlasUV.y*3.-atlasUV.x*.4)+atlasRoadDustClock*.51));
+  float atlasDust=smoothstep(.44,.96,atlasWind);
+  diffuseColor.rgb=mix(diffuseColor.rgb,atlasGroundTint,atlasEdge*atlasRoadStyle.y*atlasDust*.30);
+}
+
+if (atlasRoadPaintStrength > 0.0) {
+  // Fine, anti-aliased grit avoids coarse squares or distant shimmer.
+  vec2 atlasPebbleCell = vAtlasRoadUV * vec2(960.,670.);
+  float atlasGritClamp = 1.-smoothstep(.48,1.4,max(fwidth(atlasPebbleCell.x),fwidth(atlasPebbleCell.y)));
+  diffuseColor.rgb *= 1. + .16*(atlasGrain(floor(atlasPebbleCell))-.5)*atlasGritClamp;
+  float atlasStripe = abs(atlasUV.x-.5);
+  float atlasPaintedDash = (1.-smoothstep(.002,.0055,atlasStripe))
+    * smoothstep(.17,.20,atlasUV.y) * (1.-smoothstep(.42,.47,atlasUV.y));
+  float atlasPaintedEdge = (1.-smoothstep(.002,.005,abs(atlasStripe-.462)));
+  float atlasWear = .73 + .33 * atlasCoarse + .21 * atlasFine;
+  float atlasPaint = atlasRoadPaintStrength * atlasWear * max(atlasPaintedDash,atlasPaintedEdge*.78);
+  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.57,.49,.37),atlasPaint);
+}
+`;
+
+/** Existing PBR material and draw, with no new textures, GLB files or objects. */
+export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: string, quality: VfxQuality, dustTime = -1): boolean {
+  const profile = quality !== 'low' && Object.hasOwn(profiles,trackId) ? profiles[trackId] : undefined;
+  let state = live.get(material);
+  const dust = trackId==='canyon' && Number.isFinite(dustTime) ? dustTime : -1;
+  if(state)state.dust.value=dust;
+  if (state?.id === trackId && profile) return false;
+  if (!profile) {
+    if (!state) return false;
+    material.onBeforeCompile = state.original;
+    material.customProgramCacheKey = state.key;
+    material.needsUpdate = true;
+    live.delete(material);
+    return true;
+  }
+  const [color, grain, edge, seam, damp, paint = 0] = profile;
+  if (state) {
+    state.id = trackId;
+    state.pigment.value.set(color);
+    state.style.value.set(grain,edge,seam,damp);
+    state.paint.value = paint;
+    return false; // same GPU program, new map uniforms
+  }
+  state = {
+    id:trackId, original:material.onBeforeCompile, key:material.customProgramCacheKey,
+    pigment:{value:new Color(color)},style:{value:new Vector4(grain,edge,seam,damp)},paint:{value:paint},dust:{value:dust},
+  };
+  live.set(material,state);
+  const hook = state;
+  const key = hook.key.call(material);
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v3';
+  material.onBeforeCompile = function(shader,renderer) {
+    hook.original.call(this,shader,renderer);
+    shader.uniforms.atlasGroundTint = hook.pigment;
+    shader.uniforms.atlasRoadStyle = hook.style;
+    shader.uniforms.atlasRoadPaintStrength = hook.paint;
+    shader.uniforms.atlasRoadDustClock = hook.dust;
+    shader.vertexShader = 'varying vec2 vAtlasRoadUV;\n' + shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvAtlasRoadUV = uv;');
+    shader.fragmentShader = roadNoise + shader.fragmentShader.replace('#include <color_fragment>',roadColor)
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor-atlasRoadStyle.w*atlasEdge,0.0,1.0);');
+  };
+  material.needsUpdate = true;
+  return true;
+}

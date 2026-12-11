@@ -1,7 +1,9 @@
+import { tokyoShortcutGap } from './tokyo-shortcuts.ts';
 // Glue between the shared race loop (game.js, car-collisions.js, race-finish.js) and the per-car CourseGraph
 // runtime (spec §5.3, H1–H7). Every hook is `race.course ? <graph path> : <legacy expression, verbatim>`.
 import { physicalGap } from './circuit-track.ts';
 import { chooseCourseNextEdge } from './course-ai-standings.ts';
+import { roadAdvance } from './nose-steer.ts';
 import { routeLength, sampleRoute } from './course-route-frame.ts';
 import { COURSE_RUNTIMES, isCourseRuntime } from './course-runtimes.ts';
 import { chooseBranchByLateral, carOf, courseCarsGap, courseNoRoadAt, courseRemaining, createCourseRuntime, placeCourseCar,
@@ -16,7 +18,7 @@ import { rivalTakes, type RivalCollector, type TakeItem } from './rival-items.ts
 // Read only inside functions, so the game.js ↔ course-race-step.ts import cycle cannot hit the TDZ.
 import { FLY_DRAIN, GAP_CLEARANCE, GAP_LIFT_RESERVE, GAP_SLOWDOWN, GAP_WARN_DISTANCE, GLIDE_FUEL_REGEN, ROAD_LIMIT } from './game.js';
 
-interface Car { distance: number; id?: string }
+interface Car { distance: number; id?: string; tokyoShortcut?: string }
 interface RaceCar extends Car { x: number; altitude: number; finishTime?: number | null }
 type Player = RaceCar & FallingCar & { fuel: number; effects?: { ghost: number } };
 type Rival = RaceCar & RivalCollector & { pace: number; speed: number; cooldown?: number };
@@ -102,7 +104,7 @@ function recover(rt: CourseRuntime, id: string): { edgeId: string; localS: numbe
 export function stepCoursePlayer(race: CourseHost, dt: number, contact: Contact): false {
   const rt = race.course!, player = race.player, { travel, edgeStart } = rt.cars.get(PLAYER_ID)!;
   const prevEdge = travel.currentEdgeId, prevS = travel.localS;
-  const event = stepCar(rt, PLAYER_ID, player, player.speed * dt,
+  const event = stepCar(rt, PLAYER_ID, player, roadAdvance(player, dt),
     () => chooseBranchByLateral(rt.spec.graph, prevEdge, player.x, BRANCH_DEADBAND));
   if (event === 'rejected' || (courseNoRoadAt(rt, PLAYER_ID) && player.altitude < GAP_CLEARANCE)) {
     const seat = recover(rt, PLAYER_ID);
@@ -246,6 +248,8 @@ export function courseGapWarning(race: CourseHost): { from: number; need: number
 /** H3: signed metres from `a` to `b`; null = no interaction (another branch, or traffic that has left at FINISH). */
 export function carGap(race: CourseRef & { trackId: string }, a: Car & { finishTime?: number | null }, b: Car & { finishTime?: number | null }): number | null {
   const rt = race.course;
+  if (a.tokyoShortcut !== b.tokyoShortcut) return null;
+  if (a.tokyoShortcut) return tokyoShortcutGap(a.tokyoShortcut, b.distance - a.distance);
   if (!rt) return physicalGap(race.trackId, a.distance, b.distance);
   const start = carOf(rt, idOf(race, a)), end = carOf(rt, idOf(race, b));
   if (start.travel.finished && !isParkedRival(a) && !(a === race.player && isParkedRival(b))) return null;

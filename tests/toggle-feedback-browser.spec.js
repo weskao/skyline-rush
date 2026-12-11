@@ -35,6 +35,8 @@ const expectVfxOffDialog = async (page, lang = 'en') => {
   const copy = VFX_OFF_COPY[lang];
   await expect(dialog(page)).toBeVisible();
   await expect(page.locator('#confirm-title')).toHaveText(copy.title);
+  await expect(dialog(page)).toHaveAttribute('data-tone', 'review');
+  await expect(dialog(page).locator('.confirm-emblem img')).toHaveAttribute('data-loaded', 'true');
   await expect(page.locator('#confirm-body li')).toHaveText(copy.points);
   await expect(page.locator('#confirm-cancel')).toHaveText(copy.keep);
   await expect(page.locator('#confirm-accept')).toHaveText(copy.confirm);
@@ -181,7 +183,7 @@ for (const [name, width, height, touch] of [['desktop', 1440, 900, false], ['pho
         return [id, { x, y, width, height }];
       }))];
       const apart = (a, b) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
-      const hit = boxes.filter(([, box]) => box.width && !apart(pill, box));
+      const hit = boxes.filter(([, box]) => box.width > 0 && box.height > 0 && !apart(pill, box));
       expect(hit.map(([id]) => id), `${width}x${height} toast ${JSON.stringify(pill)} over ${JSON.stringify(hit)}`).toEqual([]);
       expect(pill.y).toBeGreaterThanOrEqual(0);
       expect(pill.x + pill.width).toBeLessThanOrEqual(width);

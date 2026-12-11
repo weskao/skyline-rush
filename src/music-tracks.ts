@@ -84,13 +84,61 @@ export const TRACKS: Record<string, MusicTrack> = {
       74, 0, 78, 0, 76, 74, 0, 71, 69, 0, 74, 0, 71, 69, 0, 0, 71, 0, 74, 71, 0, 66, 0, 0, 69, 0, 71, 0, 74, 0, 76, 74,
     ],
   },
-  // Tokyo: C minor, dense arp. Opening pad is MIDI 63.
+  // Tokyo Afterdark: C minor with C in-scale (C, Db, F, G, Ab) inflections and a full 32-bar arrangement.
+  // Keep the original opening pad (63), minor-key identity and ascending/descending lead contour.
   tokyo: {
-    bpm: 132, arp: 1, bass: [0, 4, 8, 12], enter: { bass: 0, drums: 4, lead: 8 },
-    chords: [[36, 63, 67, 70], [41, 65, 68, 72], [44, 68, 72, 75], [46, 65, 70, 74], [36, 63, 67, 70], [43, 59, 62, 67], [44, 68, 72, 75], [46, 65, 70, 75]],
+    bpm: 132, arp: 1, bass: [0, 3, 8, 14], enter: { bass: 0, drums: 1, lead: 0 },
+    chords: [
+      // A — neon arrival: original minor progression, with Japanese-scale melodic tension.
+      [36, 63, 67, 72], [41, 65, 68, 72], [44, 68, 72, 75], [46, 65, 70, 75],
+      [36, 63, 67, 72], [43, 65, 67, 73], [44, 68, 72, 77], [46, 65, 70, 75],
+      // B — expressway: a higher hook, darker suspended voicings and rising bass.
+      [36, 67, 72, 73], [41, 65, 68, 72], [44, 68, 72, 77], [43, 65, 67, 73],
+      [36, 63, 67, 72], [37, 65, 68, 73], [41, 65, 72, 77], [43, 65, 67, 74],
+      // C — tunnel: open fifths and quieter, more spacious plucked figures.
+      [44, 68, 72, 77], [41, 65, 72, 77], [36, 60, 67, 72], [37, 65, 68, 73],
+      [44, 68, 72, 77], [41, 65, 68, 72], [43, 65, 67, 73], [43, 65, 67, 74],
+      // D — overdrive: return to the hook, climb and resolve into the original opening.
+      [36, 63, 67, 72], [44, 68, 72, 77], [41, 65, 68, 73], [43, 65, 67, 73],
+      [36, 63, 67, 72], [37, 65, 68, 73], [44, 68, 72, 77], [43, 59, 62, 67],
+    ],
     lead: [
-      75, 0, 79, 0, 82, 0, 79, 75, 77, 0, 0, 75, 72, 0, 75, 0, 80, 0, 75, 0, 72, 0, 68, 0, 70, 0, 72, 75, 0, 79, 0, 0,
-      82, 0, 79, 75, 0, 72, 0, 75, 79, 0, 77, 0, 75, 0, 72, 0, 80, 0, 75, 0, 72, 75, 0, 79, 82, 0, 0, 79, 75, 0, 72, 0,
+      // A — a recognizable three-note call, answered by C–Db–F and G–Ab bends in the melody.
+      75, 0, 79, 0, 80, 0, 79, 75,
+      77, 0, 0, 73, 72, 0, 77, 0,
+      80, 0, 79, 0, 77, 0, 72, 0,
+      73, 0, 72, 77, 0, 79, 0, 0,
+      79, 0, 80, 79, 0, 77, 0, 73,
+      72, 0, 73, 0, 77, 0, 79, 0,
+      80, 0, 84, 0, 80, 79, 0, 77,
+      73, 0, 77, 79, 0, 72, 0, 0,
+      // B — higher register, syncopated answers and a descending turnaround.
+      85, 0, 84, 0, 80, 79, 0, 77,
+      79, 0, 80, 0, 84, 0, 85, 0,
+      84, 0, 80, 84, 0, 89, 0, 84,
+      85, 0, 84, 0, 79, 0, 77, 0,
+      79, 0, 84, 0, 85, 84, 0, 80,
+      77, 0, 80, 0, 85, 0, 84, 0,
+      89, 0, 85, 84, 0, 80, 0, 77,
+      79, 0, 77, 73, 0, 72, 0, 0,
+      // C — breathing room, call and response across octaves.
+      89, 0, 0, 84, 0, 80, 0, 0,
+      77, 0, 0, 79, 0, 80, 0, 0,
+      84, 0, 0, 0, 85, 0, 84, 0,
+      73, 0, 77, 0, 0, 72, 0, 0,
+      80, 0, 84, 0, 0, 89, 0, 0,
+      85, 0, 84, 0, 0, 80, 0, 77,
+      79, 0, 0, 73, 0, 77, 0, 0,
+      72, 0, 77, 0, 79, 0, 0, 0,
+      // D — the hook returns, peaks, and lands back on the opening.
+      84, 0, 85, 84, 0, 80, 0, 79,
+      80, 0, 84, 0, 89, 0, 84, 80,
+      85, 0, 84, 0, 80, 79, 0, 77,
+      79, 0, 84, 85, 0, 89, 0, 0,
+      91, 0, 89, 0, 85, 84, 0, 80,
+      85, 0, 89, 0, 84, 80, 0, 77,
+      80, 0, 84, 0, 85, 0, 79, 77,
+      73, 0, 77, 79, 0, 74, 0, 0,
     ],
   },
   // Alpine: G dorian, wide leaps, rail-joint bass. Opening pad is MIDI 58.

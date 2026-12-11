@@ -24,18 +24,18 @@ must show it. Before this, a gap was drawn as a solid road line, so the map hid 
   `type: 'gap'` sections in `src/race-tracks.ts` (Sky Spiral's are built from `SKY_JUMPS`) and
   each course runtime's `spec.noRoad` (graph metres per edge). Never a hand-written map table.
 - **Mechanism:** `routeGapPaths(trackId)` in `src/route-map.ts` builds the geometry once per
-  track (cached) and `createRouteMap` appends three static, `aria-hidden` paths above the road
-  and travelled trail, below every driver marker:
-  `route-gap-cut` (map-background stroke over the true span, so the road line breaks),
-  `route-gap-dots` (orange dotted jump across the break) and `route-gap-caps` (orange bars
-  across the road at takeoff and landing). Nothing is added to `updateDrivers`.
+  track (cached). In the full live map, `route-gap-cut` subtracts the true span from the
+  road and travelled trail with a luminance mask, revealing the translucent map surface.
+  Standalone previews still use their solid map-background stroke. `route-gap-dots` (the
+  orange dotted jump) and `route-gap-caps` (orange bars at takeoff and landing) remain above
+  the road and below every driver. Nothing is added to `updateDrivers`.
 - **Style choice:** a break with end caps, the map convention for a missing bridge span. The
   plain dash is already taken on this map (`route-flight-line` = optional flight branch,
   `route-spiral-upper` = Sky Spiral overpass), so a dash alone would read as a branch. The caps
   keep a short gap readable: Canyon's 60 m gap is about 1.6 map units, under 1 px on the
   smallest phone map, so there the two caps read as one orange crossbar.
 - Strokes are `vector-effect: non-scaling-stroke` px widths in inline styles, like
-  `route-elevation-cue`; the cut uses the theme's `--map-bg` (fallback `#051025`).
+  `route-elevation-cue`. Only standalone previews use the theme's `--map-bg` for the cut.
 - **Modes:** Endless and Elimination clear every section (`prepareEndless`), so streaming maps
   draw no gap marks. Measured courses (Monsoon, Volcanic, Stormline, Frostbite) have no
   `noRoad`; their flight branches stay dashed `route-flight-line` edges. A new gap is marked
@@ -47,7 +47,7 @@ must show it. Before this, a gap was drawn as a solid road line, so the map hid 
   gapless tracks or streaming maps, layer order, and one cached geometry per track. Browser:
   `tests/minimap-gap-marks-browser.spec.js`.
 
-- Live minimap sizing is independent of route geometry: adaptive width/height and shared toolbar clearance, segmented scene-pane caps, a caption in normal flow, and smaller rival markers. Mobile color contrast may darken each map theme, but the gap cut must always match the painted background. Enlarged player art/halo must not clip at route extrema. Pause uses the same map preview as Home and the chooser; an unbounded streaming map is labelled as the current section, never a finite full course.
+- Live minimap sizing is independent of route geometry: adaptive width/height and shared toolbar clearance, segmented scene-pane caps, a caption in normal flow, and smaller rival markers. Mobile color contrast may darken each map theme, and the gap cut must reveal the actual surface without adding an opaque band. Enlarged player art/halo must not clip at route extrema. Pause uses the same map preview as Home and the chooser; an unbounded streaming map is labelled as the current section, never a finite full course.
 
 - Live view scope is separate from size and widget visibility: full course on mouse/desktop, nearby roads on coarse-pointer touch devices by default; explicit user choice persists, HUD reset restores the device default. Nearby scope is a forward-up, uniform metre-scale navigation view with the player fixed below centre, not a crop of the schematic. Derive cached path strings from the same physics track/graph/gap definitions. Reuse live markers, clip at the viewport, draw only the active mode, and never rebuild finite route geometry per frame; streaming refreshes only at 100 m sector boundaries. Home, chooser and pause previews stay full on finite courses. Streaming cannot show a finite full course.
 

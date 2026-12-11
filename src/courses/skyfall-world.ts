@@ -1,8 +1,11 @@
 import * as THREE from 'three';
+import { updateScenicFlow } from '../scenic-flame.ts';
 import { SKYFALL_COURSE, SKYFALL_GROUND_PATH, getSkyfallEdgeLength } from './skyfall-archipelago.ts';
 import { createRoadRunout } from '../road-runout.ts';
 import { COLORS, sampleSkyfallRoad, makeRoad, addRoadDetails, addLandingGuides, addTakeoffGuides, addRealObstacles, type Tier } from './skyfall-world-roads.ts';
 import { addBridgeRibs, addFloatingIslands, addLandmarks, addCloudOcean } from './skyfall-world-landmarks.ts';
+import { addSkyfallCableBridge } from './skyfall-bridge-dressing.ts';
+import { addSkyfallGapPlinths } from './skyfall-gap-plinths.ts';
 
 /** Scene-only assembly. Never creates a renderer, starts a loop, or owns race physics. */
 const CHUNK_METERS = 420, RUNOUT = 'finish:runout';
@@ -20,7 +23,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
     polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, // shared fork pads: prefer ground deck in coplanar regions
   });
   const chunks = new Map<string, THREE.Group>();
-  const waterfalls = addLandmarks(group);
+  const cascade = addLandmarks(group);
   const clouds = addCloudOcean(group, quality);
   let disposed = false;
 
@@ -29,8 +32,8 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
     if (!chunk) return;
     chunk.traverse(obj => {
       if (!(obj instanceof THREE.Mesh)) return;
-      obj.geometry.dispose();
       if (obj instanceof THREE.InstancedMesh) obj.dispose();
+      obj.geometry.dispose();
       for (const material of Array.isArray(obj.material) ? obj.material : [obj.material]) {
         if (material !== ground && material !== air) material.dispose();
       }
@@ -106,10 +109,12 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
       chunk.add(road);
       addRoadDetails(chunk, edgeId, start, end, quality);
       addBridgeRibs(chunk, edgeId, start, end, quality);
+      addSkyfallCableBridge(chunk, edgeId, start, end);
       addFloatingIslands(chunk, quality, edgeId, start, end);
       addRealObstacles(chunk, edgeId, start, end);
       addLandingGuides(chunk, edgeId, start, end);
       addTakeoffGuides(chunk, edgeId, start, end);
+      addSkyfallGapPlinths(chunk, edgeId, start, end);
       group.add(chunk);
       chunks.set(key, chunk);
     }
@@ -122,13 +127,8 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
     update(seconds: number, reducedMotion = false) {
       if (disposed) return;
       const time = Number.isFinite(seconds) ? seconds : 0;
-      const amplitude = reducedMotion || quality === 'low' ? 0
-        : quality === 'medium' ? 3 : 5;
       clouds.position.x = reducedMotion ? 0 : Math.sin(time * .035) * 18;
-      waterfalls.forEach((waterfall, i) => {
-        waterfall.position.y = Number(waterfall.userData.baseY)
-          + Math.sin(time * .7 + i) * amplitude;
-      });
+      updateScenicFlow(cascade,time,reducedMotion || quality === 'low');
     },
     dispose() {
       if (disposed) return;
@@ -139,6 +139,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
       const materials = new Set<THREE.Material>();
       group.traverse(obj => {
         if (obj instanceof THREE.Mesh) {
+          if (obj instanceof THREE.InstancedMesh) obj.dispose();
           geometries.add(obj.geometry);
           for (const material of Array.isArray(obj.material) ? obj.material : [obj.material]) {
             materials.add(material);

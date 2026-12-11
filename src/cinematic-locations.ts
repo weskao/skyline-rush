@@ -1,0 +1,49 @@
+import { OPENING, sampleCinematic } from './cinematic-shots.ts';
+import { TOKYO_TOWER } from './tokyo-layout.ts';
+
+type RoadVenue = 'coast' | 'tokyo';
+interface RoadShot {
+  venue: RoadVenue;
+  distance: number;
+  x: number;
+  speed: number;
+  altitude: number;
+  verticalSpeed: number;
+  steering: number;
+  boosting: boolean;
+  thrusting: boolean;
+}
+export type OpeningLocation = { venue: 'garage' | 'home' } | RoadShot;
+const coast = (travel: Partial<RoadShot> = {}): RoadShot => ({
+  venue: 'coast', distance: 920, x: 0, speed: 0, altitude: 0, verticalSpeed: 0, steering: 0, boosting: false, thrusting: false, ...travel,
+});
+
+/** The animation owns its own road station and actor, never the Home track choice or live race. */
+export function openingLocation(elapsedMs: number): OpeningLocation | null {
+  const frame = sampleCinematic(OPENING, elapsedMs);
+  if (!frame) return null;
+  if (frame.index < 4) return { venue: 'garage' };
+  if (frame.index === 4) {
+    const t = Math.max(0, elapsedMs - 6000) / 1000;
+    return coast({ distance: 920 + 9 * t + 20 * t * t, speed: 9 + 40 * t });
+  }
+  if (frame.index <= 7) {
+    const t = (elapsedMs - 7200) / 1000;
+    const drift = t >= 1 && t < 2.6 ? Math.sin((t - 1) / 1.6 * Math.PI) : 0;
+    const boosting = frame.index === 7;
+    const boostTime = Math.max(0, t - 2.5);
+    return coast({ venue: 'tokyo', distance: TOKYO_TOWER.at - 435 + 58 * t + 12 * boostTime ** 2,
+      x: drift * 1.75 - 1.4, steering: .6 * drift, speed: 58 + 24 * boostTime, boosting });
+  }
+  if (frame.index <= 9) {
+    const t = (elapsedMs - 11000) / 1000;
+    const flightT = Math.min(2.8, t);
+    return coast({ distance: 1080 + t * 68, speed: 68, altitude: 2.2 * flightT ** 2,
+      verticalSpeed: t <= 2.8 ? 4.4 * flightT : 0, thrusting: true });
+  }
+  if (frame.index === 10) return coast({ distance: 1350 });
+  return { venue: 'home' };
+}
+
+export const isOpeningRoad = (location: OpeningLocation | null): location is RoadShot =>
+  location?.venue === 'coast' || location?.venue === 'tokyo';

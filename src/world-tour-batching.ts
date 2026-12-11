@@ -23,20 +23,31 @@ function preserveRenderState(batch: THREE.Mesh, source: THREE.Mesh): void {
   batch.frustumCulled = source.frustumCulled;
 }
 
+// Large primitive batches can have very broad bounding spheres in a dense
+// city. Partition only triangle-heavy meshes, leaving cheap boxes/rods in
+// their normal cross-chunk pools. No geometry, material or LOD is removed.
+const triangleHeavy = (mesh: THREE.Mesh): boolean =>
+  (mesh.geometry.index?.count ?? mesh.geometry.getAttribute('position').count) / 3 >= 64;
+const spatialKey = (point: THREE.Vector3, cell: number): string =>
+  [point.x, point.y, point.z].map(v => Math.floor(v / cell)).join(':');
+
 // GPU-instancing equal-geometry + equal-material meshes preserves every
 // triangle, normal and authored material. Every static 120 m chunk is batched
 // once; during driving only the chunk parent transforms move.
-export function batchStaticChunk(chunk: THREE.Group, minimumInstances = 3) {
+export function batchStaticChunk(chunk: THREE.Group, minimumInstances = 3, cell = Infinity) {
   chunk.updateMatrixWorld(true);
   const inverse = new THREE.Matrix4().copy(chunk.matrixWorld).invert();
   const groups = new Map<string, Array<THREE.Mesh<THREE.BufferGeometry, THREE.Material>>>();
+  const center = new THREE.Vector3();
   chunk.traverse(object => {
     // Three.js Mesh flags are runtime sentinels (and Object3D does not declare them).
     if (!('isMesh' in object) || object.isMesh !== true ||
         ('isInstancedMesh' in object && object.isInstancedMesh === true)) return;
     const mesh = object as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
     if(!canBatch(mesh))return;
-    const key=appearanceKey(mesh);
+    const spatial = Number.isFinite(cell) && cell > 0 && triangleHeavy(mesh)
+      ? spatialKey(center.setFromMatrixPosition(mesh.matrixWorld).applyMatrix4(inverse), cell) : '';
+    const key=appearanceKey(mesh)+'|'+spatial;
     const existing = groups.get(key);
     if (existing) existing.push(mesh);
     else groups.set(key, [mesh]);
@@ -78,12 +89,14 @@ export function poolStaticChunks(
   chunks: Iterable<THREE.Group>,
   previous: THREE.Group | null = null,
   maxChunkSpan = Number.POSITIVE_INFINITY,
+  cell = Number.POSITIVE_INFINITY,
 ): THREE.Group {
   releaseStaticPool(previous);
   layer.updateWorldMatrix(true, false);
   const inverse = layer.matrixWorld.clone().invert();
   const groups = new Map<string, THREE.Mesh[]>();
   let chunkOrdinal = 0;
+  const center = new THREE.Vector3();
   for (const chunk of chunks) {
     const chunkIndex = Number.isInteger(chunk.userData.chunkIndex)
       ? chunk.userData.chunkIndex as number : chunkOrdinal;
@@ -98,7 +111,20 @@ export function poolStaticChunks(
           !object.visible || object.userData.ownGeometry) return;
       const mesh = object as THREE.Mesh;
       if (!canBatch(mesh)) return;
-      const key = bucket + '|' + appearanceKey(mesh);
+      let spatial = '';
+      if (Number.isFinite(cell) && cell > 0 && triangleHeavy(mesh)) {
+        // Use the actual occupied center, not the origin of an InstancedMesh
+        // whose matrices already contain its absolute positions.
+        if (mesh instanceof THREE.InstancedMesh) {
+          if (!mesh.boundingSphere) mesh.computeBoundingSphere();
+          center.copy(mesh.boundingSphere!.center);
+        } else {
+          if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+          center.copy(mesh.geometry.boundingSphere!.center);
+        }
+        spatial = spatialKey(center.applyMatrix4(mesh.matrixWorld).applyMatrix4(inverse), cell);
+      }
+      const key = bucket + '|' + appearanceKey(mesh) + '|' + spatial;
       const list = groups.get(key);
       if (list) list.push(mesh);
       else groups.set(key, [mesh]);

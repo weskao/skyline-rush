@@ -1,6 +1,10 @@
 # Skyline Rush｜第 1～16 張賽道圖集
 
+[其餘 12 張賽道的細部與里程延伸圖集](detail-atlas.md)
+
 [第 3～16 張空拍總覽](track-artwork-overview.webp)
+
+各賽道的參考圖收在本圖集對應的地圖子目錄，例如 `coast/`、`neon-downtown/` 和 `spiral/`。
 
 第 1～2 張收錄既有概念圖。第 3～16 張各有一張空拍概念圖、四張路段場景圖、俯視路線圖、縱剖面與橫剖面，共 112 張。場景圖為重繪的概念美術。第 3～10 張的規劃圖與可玩的 Three.js 路線採用相同的 [10 km 設計資料](route-designs.json)。六張 Phase 4–5 賽道的俯視路線和縱剖面取樣自 GitHub `57da090` 的 [現有 CourseGraph](phase-4-5-course-graphs.json)。場景美術和正式 WebGL 展示圖依個別建置計畫驗收。
 
@@ -8,7 +12,7 @@
 
 現有視覺參考是共用概念板的五個 Coast 分格。右上三格為地面駕駛、推進和飛行，中排兩格為白天與夕陽降雨。共用板也包含其他賽道與車型的參考。
 
-[Coast 概念分格原圖](skyline-rush-3d-target-concept-board.jpeg) · [鏡位與天候對照](../coast-look-brief.md)
+[Coast 概念分格原圖](coast/skyline-rush-3d-target-concept-board.jpeg) · [鏡位與天候對照](../coast-look-brief.md)
 
 目前尚無獨立的空拍圖、俯視路線圖、縱剖面與橫剖面。
 
@@ -82,11 +86,11 @@
 
 ## 07 東京夜行 · Tokyo Afterdark
 
-雨夜十字路口接高密度街區，利用平頂電車下穿的明暗轉折，出彎望向東京塔。
+雨夜十字路口接高密度街區，從 S 彎出口望向 4.02 公里處的東京鐵塔，再駛入平頂高架鐵道下方。
 
 從第一個交通閘門建立反應節拍，後段將施工縮道和連續變向分開，讓濕地刻線能看清。平頂高架的支撐採直梁與立柱。信號閘門不和最窄的施工變向設於同一個彎心。
 
-[空拍](tokyo/01-aerial-overview.webp) · 場景 [1](tokyo/02-scramble-crossing.webp) / [2](tokyo/03-construction-s-bends.webp) / [3](tokyo/04-flat-rail-underpass.webp) / [4](tokyo/05-tower-sprint.webp) · [俯視路線](tokyo/06-route-plan.svg) · [縱剖面](tokyo/07-longitudinal-profile.svg) · [橫剖面](tokyo/08-cross-section.svg) · [3D 建置計畫](../phases/task-8e-tokyo-afterdark.md)
+[本版場景圖集](tokyo/concept-references.md) · [日式街區參考圖與提示詞](tokyo/neighborhood-references.md) · [小地圖與 A／B 捷徑](tokyo/06-route-plan.svg) · [全線縱剖面](tokyo/07-longitudinal-profile.svg) · [重點路段技術圖](tokyo/concept-references.md#路線與剖面) · [3D 建置計畫](../phases/task-8e-tokyo-afterdark.md)
 
 ## 08 山岳鐵道 · Alpine Rail Pass
 

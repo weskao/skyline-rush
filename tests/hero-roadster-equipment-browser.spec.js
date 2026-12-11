@@ -1,5 +1,5 @@
 import { clickLobbyOption } from './helpers/home-lobby.js';
-import { openGarageSection } from './helpers/garage-browser.js';
+import { openGarageSection, useGarageRoadView } from './helpers/garage-browser.js';
 import { test, programs, modelInstances as instances, landed } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { expect } from '@playwright/test';
@@ -58,6 +58,7 @@ const HEAVIEST = ['thruster-void', 'airflow-prism', 'nitro-trail-purple', PREMIU
 async function openGarageHome(page, url) {
   const errors = await prepare(page, url);
   await page.locator('#garage-button').click();
+  await useGarageRoadView(page);
   await modelReady(page);
   await expect.poll(() => audit(page)).not.toBeNull();
   await page.waitForTimeout(ciTimeout(500));

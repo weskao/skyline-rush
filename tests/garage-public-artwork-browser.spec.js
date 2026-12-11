@@ -1,8 +1,31 @@
-import { test, expect, openGarage } from './helpers/test.js';
+import { test, expect, gotoHome, openGarage } from './helpers/test.js';
 import { openGarageSection } from './helpers/garage-browser.js';
 import { PAINTS } from '../src/appearance.ts';
+import { CARS } from '../src/car-catalog.ts';
 
 const paintCount = Object.keys(PAINTS).length;
+
+test('Home defers paint downloads and only animated art observes visibility', async ({ page }) => {
+  const paints = [];
+  page.on('request', request => {
+    if (request.url().includes('/paint-cards/')) paints.push(request.url());
+  });
+  await page.addInitScript(() => {
+    window.staticArtObserved = 0;
+    const observe = IntersectionObserver.prototype.observe;
+    IntersectionObserver.prototype.observe = function (target) {
+      if (target.matches('.artwork-img:not([data-animated-src])')) window.staticArtObserved++;
+      return observe.call(this, target);
+    };
+  });
+  await gotoHome(page);
+  expect({ paints: paints.length, observers: await page.evaluate(() => window.staticArtObserved) })
+    .toEqual({ paints: 0, observers: 0 });
+  await openGarage(page);
+  await openGarageSection(page, 'paints');
+  await expect.poll(() => page.locator('.garage-paint-image').first().evaluate(img => img.naturalWidth)).toBe(960);
+  expect(paints.length).toBeGreaterThan(0);
+});
 
 // pnpm run test:browser builds trial by default. For a locked dist, set the mode explicitly.
 const trial = [undefined, 'trial'].includes(process.env.GARAGE_VFX_RELEASE_MODE);
@@ -45,7 +68,12 @@ for (const viewport of viewports) {
       if (trial) await expect(demoStore).toBeEnabled();
       else await expect(demoStore).toHaveCount(0);
 
-      await expectDecoded(page.locator('.garage-car-options [data-car] .garage-car-art img'), 2, 432, 198, baseURL);
+      const carIds = Object.keys(CARS);
+      await expectDecoded(page.locator('.garage-car-options [data-car] .garage-car-art img'), carIds.length, 432, 198, baseURL);
+      for (const id of carIds) {
+        const image = page.locator(`.garage-car-options [data-car="${id}"] .garage-car-art img`);
+        await expect(image).toHaveAttribute('src', new URL(`feature-assets/garage-public/car-picker/${id}@3x.webp`, baseURL).pathname);
+      }
       await openGarageSection(page, 'paints');
       await expectDecoded(page.locator('.paint-options [data-paint] .garage-paint-preview img'), paintCount, 960, 510, baseURL);
       await openGarageSection(page, 'missions');

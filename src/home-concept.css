@@ -1,0 +1,121 @@
+/* Concept gallery: frame the real road and car with static Home UI, without a second render pass. */
+@media (min-width: 1200px) and (min-height: 701px) and (pointer: fine) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) .scene-shade {
+    background: linear-gradient(0deg, #06101be8, transparent 30%),
+      linear-gradient(90deg, #091525c9, #101a241c 43%, transparent 62%, #08142090);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact {
+    top: calc(var(--home-header-height) + 30px);
+    left: var(--home-edge-start);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .home-intro-topbar {
+    inset-inline-start: calc(var(--home-edge-start) + 320px);
+    width: min(580px, calc(100vw - var(--home-edge-start) - var(--home-edge-end) - 570px));
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-setup {
+    padding: 12px; gap: 10px;
+    background: linear-gradient(145deg, #112438, #091522eb 56%, #0b1724d9);
+    border: 1px solid var(--motorsport-edge); border-inline-start: 3px solid var(--motorsport-action);
+    border-radius: 12px;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .lobby-race-heading {
+    min-height: 112px;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-heading {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-modes-toggle {
+    width: 100%; min-height: 50px;
+    background: linear-gradient(105deg, #14304a, #1e3044 70%, #3c2724);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) :is(#home-mode-preview, #intro #daily-card) {
+    width: min(306px, 23vw);
+    border-radius: 12px;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #home-mode-preview {
+    padding: 14px;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #home-mode-preview .home-mode-preview__stage {
+    height: 61px;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro #daily-card {
+    top: calc(var(--home-header-height) + 229px);
+    background: linear-gradient(120deg, #192737, #292332);
+    min-height: 102px; padding: 12px;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro #daily-card .daily-card-copy strong {
+    overflow-wrap: normal;
+  }
+}
+
+@media (min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) .scene-shade {
+    background: linear-gradient(0deg, #081424 7%, #0c192cc9 34%, transparent 57%, #101a2680);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact,
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact:has(#lobby-modes-toggle[aria-expanded="true"]) {
+    max-height: min(366px, calc(50dvh - var(--lobby-bottom)));
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro #home-daily-dock {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro #home-daily-dock #daily-card {
+    display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center;
+    gap: 8px; min-height: 50px; margin: 0; padding: 3px 8px;
+    background: linear-gradient(105deg, #172b42, #253449 65%, #53301e);
+    border: 1px solid #637e8d; border-radius: 8px;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro #home-daily-dock .daily-card-copy {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro #home-daily-dock .daily-card-copy small { display: none; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro #home-daily-dock .daily-card-copy strong {
+    white-space: normal; overflow-wrap: anywhere; line-height: 1.4;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro #start-button {
+    height: 56px; font-size: 22px;
+  }
+}
+
+/* Reserve a cleaner two-card band above the close Coast shot on roomy desktops. */
+@media (min-width: 1420px) and (min-height: 880px) and (min-aspect-ratio: 31/20) and (pointer: fine) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #home-mode-preview {
+    top: calc(var(--home-header-height) + 24px);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #home-mode-preview .home-mode-preview__stage {
+    height: 42px;
+  }
+  /* The camera lives in the deck's open slot, outside the live car's silhouette. */
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro #showcase-camera-dock {
+    right: calc(var(--home-edge-end) + clamp(230px, 24vw, 380px) + 22px);
+    bottom: calc(var(--home-deck-bottom) + 9px);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro #daily-card {
+    top: calc(var(--home-header-height) + 186px);
+    min-height: 84px; padding: 8px 12px;
+  }
+}
+
+/* Keep the Home briefing readable without painting a full-height wall over
+   the live desktop stage. The drawer still scrolls if options need room. */
+@media (min-width: 1200px) and (min-height: 701px) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact {
+    max-width: clamp(272px, 19vw, 370px);
+    & .lobby-setup {
+      align-self: start;
+      max-height: 100%;
+      padding: 10px;
+      gap: 8px;
+      border-inline-start-width: 2px;
+      background: linear-gradient(151deg, #203447f2, #0d1a27ee 37%, #101c29e6 83%, #15212bf0);
+      box-shadow: inset 0 1px #e7f5ff26, 0 12px 28px #06121d66;
+    }
+    & .lobby-race-heading { min-height: 98px; }
+    & .intro-controls { flex-wrap: wrap; min-width: 0; gap: 5px 9px; align-content: start; }
+    /* Both drive bindings share one group. Wrap its keycaps if the localized
+       action label leaves less space than the group's intrinsic width. */
+    & .intro-controls > div { max-width: 100%; min-width: 0; }
+    & .intro-controls .keys { min-width: 0; flex-wrap: wrap; gap: 2px; }
+  }
+}

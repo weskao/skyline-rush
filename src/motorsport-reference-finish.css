@@ -1,0 +1,1235 @@
+/* Common materials sampled from the concept: gold/orange primary metal, blue-black
+   bevels, and a warm edge on the active choice. Real selection/state rules stay intact. */
+@media (forced-colors: none) {
+  :root {
+    --reference-amber-bevel: linear-gradient(180deg, #ffe6a6, #ffad40 35%, #863114 80%, #f78a33);
+    --reference-amber-face: linear-gradient(170deg, #b94a0b, #982e06 46%, #af3d0a 86%, #d75913);
+    --reference-steel-face: linear-gradient(165deg, #314653 0%, #182633 38%, #0c1723 78%, #172535);
+    --reference-steel-edge: #748b9e;
+  }
+  #track-chooser[open] #track-choose-confirm[data-confirm-state="ready"]:not(:disabled, [data-preview-only="true"]),
+  #race-overlay .overlay-buttons :is([data-primary-action], #resume-button, #next-button, #next-stage):not(:disabled, [hidden]) {
+    border: 1px solid transparent; border-radius: 8px;
+    background: var(--reference-amber-face) padding-box, var(--reference-amber-bevel) border-box;
+    color: #fff8ed;
+    box-shadow: inset 0 1px 0 #fff0b67d, inset 0 -4px 0 #571b076b, 0 2px 10px #fb771f4d;
+    text-shadow: 0 1px 2px #401707;
+  }
+  #race-overlay .overlay-buttons :is(#resume-button, #next-button) > svg {
+    background: none; padding: 5px; color: inherit;
+  }
+  #race-overlay .overlay-buttons :is(#resume-button, #next-button, #next-stage)::after { animation: none; }
+  #race-overlay .overlay-buttons button.text-button:not([data-primary-action]),
+  #garage-screen .garage-section-nav button:not([aria-pressed="true"]),
+  #track-chooser[open] .track-gallery-browse button:not([aria-disabled="true"]) {
+    border-color: var(--reference-steel-edge);
+    border-block-end-color: #293b4a;
+    background: var(--reference-steel-face);
+    box-shadow: inset 0 1px 0 #dbedff50, inset 0 -2px 0 #020c15aa;
+    color: var(--motorsport-ink);
+  }
+  /* Garage catalog tabs stay flat inside the scrollable section rail. */
+  #garage-screen .garage-section-nav button:not([aria-pressed="true"]) { box-shadow: none; }
+  #track-chooser[open] .track-card-select[aria-pressed="true"],
+  #intro.lobby-compact #lobby-mode-options button[aria-pressed="true"],
+  #garage-screen .garage-car-options button[data-car-preview="true"] {
+    border-color: #ffb36d;
+    box-shadow: inset 0 1px 0 #fff2ba9c, inset 0 0 0 2px #ff985354, 0 0 12px #ff781c64;
+  }
+  #garage-screen .garage-car-options button[data-car-preview="true"]:focus-visible,
+  #track-chooser[open] .track-card-select[aria-pressed="true"]:focus-visible {
+    outline: 2px solid #d6f8ff; outline-offset: 2px;
+  }
+  @media (hover: hover) {
+    #track-chooser[open] #track-choose-confirm[data-confirm-state="ready"]:hover:not(:disabled, [data-preview-only="true"]),
+    #race-overlay .overlay-buttons :is([data-primary-action], #resume-button, #next-button, #next-stage):hover:not(:disabled, [hidden]) {
+      filter: brightness(1.14);
+    }
+  }
+}
+
+.mode-gallery-heading, .mode-gallery-description { display: none; }
+
+@media (min-width: 360px) and (max-width: 760px) and (min-height: 800px) and (orientation: portrait) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #lobby-mode-options > .mode-gallery-heading {
+    grid-column: 1 / -1;
+    gap: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--motorsport-edge);
+  }
+  #lobby-mode-options > .mode-gallery-heading h2 { margin: 0; font: 800 17px/1.2 var(--font-display, system-ui); }
+}
+
+/* Match the concept's three hero themes. The assets exist only in the expanded,
+   roomy pointer gallery; touch, compact, forced-color and folded modes use the
+   same order and native controls without heavy photographic tiles. */
+@media (min-width: 1200px) and (min-height: 760px) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-heading:has([aria-expanded="true"]) + #lobby-mode-options {
+    background:
+      linear-gradient(142deg, transparent 89%, #421f0f 89%, #8a401e 91%, #0b1724 91%, #0b1724 95%, #b24e1e 95%, #ea7c30 97%, #0b1724 97%),
+      radial-gradient(ellipse at 82% 10%, #18324c, transparent 58%),
+      #0a1420;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-heading:has([aria-expanded="true"]) #mode-description { display: none; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options > .mode-gallery-heading {
+    grid-column: 1 / -1; display: flex; align-items: center; gap: 14px;
+    color: #f2f7fa; padding-block-end: 6px;
+  }
+  #lobby-mode-options > .mode-gallery-heading h2 { margin: 0; font-size: clamp(18px, 1.7vw, 25px); }
+  #intro.lobby-compact #lobby-mode-options #mode-gallery-back { inline-size: 48px; }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options > .mode-gallery-description {
+    grid-column: 1 / -1; display: flex; align-items: center; gap: 12px;
+    margin: 0; padding: 9px 14px;
+    border-inline-start: 3px solid #ff974e; background: #0c1824;
+    color: #edf5f9; font-size: 14px; line-height: 1.4;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button[data-race-mode="classic"] {
+    --featured-mode-image: url('/feature-assets/race-lobby/featured-classic@3x.webp');
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button[data-mode-plate="time"] {
+    --featured-mode-image: url('/feature-assets/race-lobby/featured-time@3x.webp');
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button[data-race-mode="elimination"] {
+    --featured-mode-image: url('/feature-assets/race-lobby/featured-elimination@3x.webp');
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]) {
+    --mode-cut: polygon(11% 0, 100% 0, 89% 100%, 0 100%);
+    --mode-plate: linear-gradient(145deg, #95afc9, #405f7c 54%, #8396ab);
+    position: relative; isolation: isolate;
+    min-height: clamp(232px, 29vh, 300px);
+    align-content: start; gap: 8px; padding-block-start: clamp(20px, 3.3vh, 35px);
+    font-style: italic;
+    border-color: transparent; background: none; box-shadow: none;
+    color: #faf8ef; text-shadow: 0 2px 3px #071019;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"])[aria-pressed="true"] {
+    --mode-plate: linear-gradient(145deg, #fff0b0, #ffae52 42%, #a64b20 74%, #ffb757);
+    border-color: transparent; box-shadow: none;
+    filter: drop-shadow(0 0 7px #f88e4d8a);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"])::before,
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"])::after {
+    content: ''; position: absolute; pointer-events: none;
+    clip-path: var(--mode-cut);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"])::before {
+    inset: 0; z-index: -2; background: var(--mode-plate);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"])::after {
+    inset: 2px; z-index: -1;
+    background:
+      linear-gradient(180deg, #080f1bf2 1%, #0b1626bd 37%, #0b172938 60%, #0b162569 100%),
+      var(--featured-mode-image) center bottom / min(100%, 400px) auto no-repeat,
+      #0c1828;
+  }
+}
+
+/* Wide desktop: give the three real hero plates the visual hierarchy of the
+   reference, while keeping the Track/Mode opener and Start reachable outside. */
+@media (min-width: 1400px) and (min-height: 860px) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact .race-mode-heading:has([aria-expanded="true"]) + #lobby-mode-options {
+    inset-inline-start: max(17vw, calc(var(--home-edge-start) + 208px));
+    column-gap: clamp(14px, 1.35vw, 26px);
+    padding-inline: clamp(20px, 1.7vw, 32px);
+    background:
+      linear-gradient(140deg, transparent 87%, #58311d 87%, #a85228 89%, transparent 89% 93%, #a94d22 93%, #ef7938 96%, transparent 96%),
+      linear-gradient(138deg, transparent 40%, #527a9a20 47%, transparent 53% 62%, #4d709719 67%, transparent 74%),
+      radial-gradient(ellipse at 75% 14%, #182e46, transparent 55%), #090f1a;
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options > .mode-gallery-description {
+    background: linear-gradient(95deg, #171c24, #0b1421bd 74%, transparent);
+    border-inline-start: 0; padding-inline-start: 3px;
+  }
+  #intro.lobby-compact #lobby-mode-options > .mode-gallery-description::before {
+    content: ''; flex: 0 0 26px; height: 17px;
+    background: linear-gradient(155deg, #ffd494, #e77437 55%, #96431f);
+    clip-path: polygon(0 0, 6px 0, 13px 50%, 6px 100%, 0 100%, 7px 50%, 0 0, 12px 0, 18px 0, 26px 50%, 18px 100%, 12px 100%, 19px 50%, 12px 0);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]) {
+    min-height: clamp(330px, 38vh, 410px);
+    font-size: clamp(27px, 2.15vw, 40px);
+  }
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"])::after {
+    background:
+      linear-gradient(180deg, #080f1bf3 0%, #0b1626c7 29%, #0b16266e 45%, #0b17291f 64%, #0b16255c 100%),
+      var(--featured-mode-image) center bottom / max(100%, 390px) auto no-repeat, #0c1828;
+  }
+}
+
+/* Dock the wide live map under the timer instead of across the road from it.
+   Classic stacks its own map and charge; compact, folded and tutorial layouts
+   keep their existing docks and no extra map is mounted. */
+@media (min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info {
+    --wide-reference-right: max(40px, var(--safe-right));
+    --wide-reference-clock-top: max(134px, calc(var(--safe-top) + 106px));
+  }
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info #race-route-map {
+    inset: calc(var(--wide-reference-clock-top) + 64px) var(--wide-reference-right) auto auto;
+    --cockpit-map-disc: calc(140px * var(--live-map-scale));
+    --cockpit-map-drawing: calc(96px * var(--live-map-scale));
+    --live-map-w: calc(160px * var(--live-map-scale));
+    --live-map-h: calc(var(--cockpit-map-disc) + 16px);
+    width: var(--live-map-w); height: var(--live-map-h);
+    isolation: isolate;
+    border-color: transparent; background: none; box-shadow: none;
+  }
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info #race-route-map::before {
+    content: ''; position: absolute; z-index: -1; inset-block-start: 0; inset-inline-start: 50%;
+    translate: -50% 0; inline-size: var(--cockpit-map-disc); block-size: var(--cockpit-map-disc);
+    box-sizing: border-box; border-radius: 50%; border: 1px solid #d5eaf7;
+    background:
+      radial-gradient(ellipse at 49% 68%, #69b9d124, transparent 68%),
+      var(--live-map-bg, var(--map-bg, #0b1522));
+    box-shadow: inset 0 0 0 2px #28435a, inset 0 0 17px #07122189, 0 0 10px #08101c85;
+  }
+  /* Fit even a diagonal route into the circle without cropping its live markers. */
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info #race-route-map > svg {
+    inline-size: var(--cockpit-map-drawing); block-size: var(--cockpit-map-drawing); place-self: center; background: none;
+  }
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info #race-route-map .progress-labels {
+    text-shadow: 0 1px 3px #020912, 0 0 3px #020912;
+  }
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info .position-stat > #race-clock {
+    position: fixed;
+    inset: var(--wide-reference-clock-top) var(--wide-reference-right) auto auto;
+  }
+}
+@media (forced-colors: none) {
+  body[data-phase="racing"]:not([data-tutorial], .layout-editing) .position-stat #position:not([data-direction]) {
+    color: #ffc255; text-shadow: 0 2px 0 #5a2608, 0 4px 12px #010710;
+  }
+  body[data-phase="racing"]:not([data-tutorial], [data-sprint-tier], .layout-editing) .speed-ticks > i.active {
+    background: linear-gradient(#dcfcff, #25d8f8 48%, #287997);
+  }
+}
+
+/* Only the live winner gets the driver cutout. Keep a compact version next
+   to the headline where the split desktop podium would obstruct the dock. */
+@media (forced-colors: none) {
+  #race-overlay { --victory-driver-art: url('/feature-assets/race-results/victory-driver@3x.webp'); }
+  body[data-phase="finished"]:not([data-tutorial]) #race-overlay:not([hidden]) #overlay-title[data-outcome="victory"]::before {
+    content: '';
+    display: inline-block;
+    inline-size: clamp(24px, 5.5vmin, 35px);
+    block-size: clamp(31px, 7vmin, 45px);
+    margin-inline-end: .22em;
+    vertical-align: middle;
+    background: var(--victory-driver-art) center / contain no-repeat;
+    pointer-events: none;
+  }
+}
+@media (min-width: 1200px) and (min-height: 760px) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay:not([hidden]) #overlay-title[data-outcome="victory"]::before {
+    content: none;
+  }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay:not([hidden]):has(#overlay-title[data-outcome="victory"]) {
+    background:
+      radial-gradient(ellipse at 14% 70%, #5b311d80, transparent 42%),
+      linear-gradient(123deg, #0c1824ee, #09121eef 54%, #132c40e8);
+  }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay .overlay-content:has(#overlay-title[data-outcome="victory"]) {
+    display: grid; align-items: center;
+    width: min(1300px, calc(100% - 64px));
+    grid-template-columns: minmax(230px, .85fr) minmax(350px, 1.15fr) minmax(300px, 1fr);
+    column-gap: clamp(14px, 2vw, 28px);
+  }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay .overlay-content:has(#overlay-title[data-outcome="victory"])::before {
+    content: '';
+    width: min(100%, 340px);
+    height: min(49vh, 440px);
+    justify-self: center;
+    align-self: center;
+    pointer-events: none;
+    background:
+      var(--victory-driver-art) center / contain no-repeat,
+      radial-gradient(ellipse at 54% 58%, #f8b85331 0%, #99582d29 42%, transparent 69%);
+  }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] {
+    font-size: clamp(36px, 3.65vw, 55px);
+    color: #fcf3e1;
+    font-style: italic;
+    margin-block: 10px;
+  }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 4px;
+    margin-block: 10px 16px;
+    background: transparent;
+    box-shadow: none;
+  }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats > div {
+    border-inline-end: 0;
+    min-width: 0;
+    padding-block: 4px;
+  }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats > div:nth-child(-n + 2) {
+    grid-column: 1 / -1;
+    align-items: center;
+  }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats > div:first-child strong {
+    font-size: clamp(74px, 8vw, 110px);
+    line-height: .86;
+    color: #ffc363;
+    font-style: italic;
+    text-shadow: 0 3px #713b16, 0 7px 24px #c66e3861;
+  }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats > div:nth-child(2) strong {
+    font-size: clamp(36px, 4vw, 58px);
+    line-height: 1;
+    font-style: italic;
+  }
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats .result-trophy-art {
+    display: inline-block;
+    width: 42px;
+    height: 42px;
+  }
+}
+
+/* Keep the map with the upper-right toolbar. Its caption and course drawing
+   stay in the same live widget; the race clock remains with rank. */
+@media (pointer: coarse) and (min-width: 800px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) and (forced-colors: none),
+       (pointer: coarse) and (min-width: 1000px) and (max-width: 1400px) and (min-height: 700px) and (orientation: landscape) and (forced-colors: none) {
+  body:has(#race-route-map[data-reference-dock="right"]) {
+    --reference-map-top: max(calc((var(--toolbar-height) + var(--toolbar-button-size)) / 2 + 8px), calc(var(--safe-top) + 8px));
+  }
+  #race-info #race-route-map[data-reference-dock="right"] {
+    inset: var(--reference-map-top) max(12px, var(--safe-right)) auto auto;
+    margin: 0;
+    border-color: #a4bdce;
+    border-radius: 18px;
+    box-shadow: inset 0 1px 0 #e2f5ff5c, 0 3px 10px #020a1699;
+  }
+}
+
+/* A circular face fits inside the measured phone dock; the distance caption
+   stays in its own row. Keep the complete live drawing inside the ring. */
+@media (pointer: coarse) and (min-width: 800px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) and (forced-colors: none) {
+  body:has(#race-route-map[data-reference-dock="right"]) { --reference-map-top: max(12px, var(--safe-top)); }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], .layout-editing) #race-info #race-route-map[data-reference-dock="right"] {
+    --landscape-radar: min(calc(var(--live-map-w) - 4px), calc(var(--live-map-h) - 17px));
+    isolation: isolate;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    &::before {
+      content: ''; position: absolute; inset: 1px auto auto 50%; translate: -50% 0;
+      z-index: -1; pointer-events: none; box-sizing: border-box;
+      width: var(--landscape-radar); height: var(--landscape-radar);
+      border: 1px solid #d4e6f1; border-radius: 50%;
+      background: radial-gradient(circle at 48% 62%, #5284a335, transparent 75%), var(--live-map-bg, var(--map-bg, #0e1c2c));
+      box-shadow: inset 0 0 0 1px #7196b261, inset 0 0 9px #061121a8;
+    }
+    & > svg {
+      width: calc(var(--landscape-radar) * .68);
+      height: calc(var(--landscape-radar) * .68);
+      place-self: start center;
+      margin-top: calc(var(--landscape-radar) * .16);
+      background: none;
+    }
+    & .progress-labels { text-shadow: 0 1px 3px #051023, 0 0 3px #051023; }
+  }
+}
+
+.garage-showroom-brief { display: none; }
+@media (min-width: 1200px) and (min-height: 760px) and (pointer: fine) and (forced-colors: none) {
+  #garage-screen[data-showroom="true"] .garage-visual { position: relative; }
+  /* The car sits below this rail in the fixed showroom projection. Paint the
+     overhead metal in the DOM so the shared live 3D scene does not gain a draw. */
+  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] #garage-preview::after {
+    content: ''; position: absolute; z-index: 1; inset: 0 0 auto;
+    height: 26%; pointer-events: none;
+    background:
+      linear-gradient(0deg, #08131f 0%, #09162428 66%, #050d18ac 100%),
+      repeating-linear-gradient(153deg, #07101c00 0 31%, #5d2f24aa 31.35%, #ee8c4878 31.75%, #b45a2440 32.2%, #14202c00 32.8% 53%),
+      repeating-linear-gradient(90deg, #243a52 0 10%, #091422 10.6% 11.7%, #102743 12.5% 18%, #091421 21% 23%);
+    mask-image: linear-gradient(#000 0 45%, #000b 69%, transparent 100%);
+  }
+  #garage-screen[data-showroom="true"] .garage-showroom-brief {
+    position: absolute; z-index: 2; inset: clamp(32px, 6vh, 72px) auto auto clamp(20px, 3vw, 48px);
+    display: grid; gap: 8px; width: min(23%, 306px);
+    padding: 18px; color: #faf8f0; border-inline-start: 3px solid #ff9b52;
+    border-radius: 2px 12px 12px 2px; pointer-events: none;
+    background: linear-gradient(120deg, #101c28f0, #162d4180 72%, #101c2833);
+  }
+  .garage-showroom-brief > span { color: #b8d5e8; font-size: 11px; letter-spacing: .14em; font-weight: 750; text-transform: uppercase; }
+  .garage-showroom-brief > h3 { margin: 0; font: 800 clamp(26px, 3vw, 44px)/1 'Barlow Condensed', sans-serif; }
+  .garage-showroom-brief > p { margin: 0; color: #ffd1a7; font-weight: 750; font-size: 14px; }
+  .garage-showroom-brief > small { color: #c3d1de; font-size: 12px; }
+  #garage-showroom-switch[aria-pressed="true"] { border-color: #ffad73; color: #fff1dd; box-shadow: inset 0 1px #ffc38a59; }
+
+  /* Cut only the painted face, not the keyboard ring or the target itself. */
+  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-section-nav button {
+    position: relative; isolation: isolate;
+    border-color: transparent; background: none; box-shadow: none;
+  }
+  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-section-nav button::before {
+    content: ''; position: absolute; z-index: -1; inset: 0;
+    pointer-events: none; clip-path: polygon(11px 0, 100% 0, calc(100% - 11px) 100%, 0 100%);
+    background: linear-gradient(160deg, #334452 0%, #161f2b 24%, #0a131e 72%, #202b38 100%);
+    box-shadow: var(--garage-tab-top-edge, inset 0 1px #a6b9c575), inset 0 -3px #020b15cc;
+  }
+  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-section-nav button[aria-pressed="true"]::before {
+    background: linear-gradient(160deg, #4e5c67 0%, #223540 32%, #101a24 80%);
+    box-shadow: var(--garage-tab-top-edge, inset 0 1px #e1e8df9c), inset 0 -3px #ffaf69;
+  }
+  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-section-nav button:focus-visible {
+    outline: 2px solid #d6f8ff; outline-offset: 1px;
+  }
+  /* Keep focus inside the clipped desktop face, separate from its orange selected edge. */
+  #garage-screen[data-showroom="true"] #garage-desktop-nav button:focus-visible {
+    outline: none;
+    --garage-tab-top-edge: inset 0 3px #d6f8ff;
+  }
+  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] :is(
+    .garage-car-options > button[data-car-preview="true"],
+    .garage-car-options:not(:has(> button[data-car-preview="true"])) > button[aria-pressed="true"]
+  ) {
+    border-color: transparent; border-radius: 9px 3px 9px 3px;
+    background:
+      linear-gradient(155deg, #303138, #141b26 58%, #211a1a) padding-box,
+      var(--reference-amber-bevel) border-box;
+    box-shadow: inset 0 1px #ffe4b890, inset 0 -3px #7d2e18a6, 0 0 10px #ff84334f;
+  }
+  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-car-options:has(> button[data-car-preview="true"]) > button[aria-pressed="true"]:not([data-car-preview="true"]) {
+    border-color: #466078; background: linear-gradient(155deg, #21313f, #111e2b 72%);
+    box-shadow: inset 0 1px #b7d5e326;
+  }
+}
+
+#garage-showroom-switch[hidden] { display: none; }
+
+/* Reference podium navigation: the real actions form a lower rail, leaving
+   the right column to the actual reward receipt. DOM and painted order agree.
+   Compact, ordinary, paused and high-contrast paths keep the original deck. */
+@media (min-width: 1200px) and (min-height: 850px) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="finished"]:not([data-fold-axis], [data-tutorial]) #race-overlay[data-action-rail] {
+    align-items: safe center; overflow-y: auto;
+    padding-block: 12px; overscroll-behavior: contain;
+  }
+  body[data-phase="finished"]:not([data-fold-axis], [data-tutorial]) #race-overlay[data-action-rail] .overlay-content {
+    grid-template-rows: auto auto auto;
+    row-gap: 10px;
+  }
+  body[data-phase="finished"]:not([data-fold-axis], [data-tutorial]) #race-overlay[data-action-rail] .overlay-content::before { grid-area: 1 / 1; }
+  body[data-phase="finished"]:not([data-fold-axis], [data-tutorial]) #race-overlay[data-action-rail] .overlay-summary { grid-area: 1 / 2; min-width: 0; }
+  body[data-phase="finished"]:not([data-fold-axis], [data-tutorial]) #race-overlay[data-action-rail] .overlay-actions { display: contents; }
+  body[data-phase="finished"]:not([data-fold-axis], [data-tutorial]) #race-overlay[data-action-rail] .result-rewards { grid-area: 1 / 3; }
+  body[data-phase="finished"]:not([data-fold-axis], [data-tutorial]) #race-overlay[data-action-rail] .result-cloud {
+    grid-area: 3 / 1 / auto / -1; margin: 0;
+    grid-template-columns: auto auto; align-items: center; justify-content: center;
+  }
+  #race-overlay[data-action-rail] #overlay-copy { margin-block: 6px 14px; }
+  #race-overlay[data-action-rail] #result-style { margin-block: 4px 0; }
+  body[data-phase="finished"]:not([data-fold-axis], [data-tutorial]) #race-overlay[data-action-rail] .overlay-buttons {
+    grid-area: 2 / 1 / auto / -1; display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, .85fr) minmax(0, 1.15fr);
+    align-items: stretch; column-gap: 12px;
+    /* Preserve the rail spacing without painting a shared frame behind the buttons. */
+    padding: 11px 10px; border: 0;
+    background: none; box-shadow: none;
+  }
+  #race-overlay[data-action-rail] .result-links { display: flex; gap: 6px; order: 0; }
+  #race-overlay[data-action-rail] .overlay-buttons :is(#choose-track, [data-open-history], #result-car-garage, #again-button, #next-button) {
+    position: relative; min-height: 46px; height: auto; padding-block: 8px;
+    margin: 0; border-radius: 8px;
+  }
+  #race-overlay[data-action-rail] .overlay-buttons [data-primary-action] { order: 0; }
+  #race-overlay[data-action-rail] #next-button { min-height: 52px; }
+  body[data-phase="finished"] #race-overlay[data-action-rail] .overlay-buttons :is(.text-button, .primary-button) {
+    isolation: isolate; overflow: visible; background: none;
+    border-color: transparent; box-shadow: none;
+    --rail-rim: linear-gradient(152deg, #b3c6d2, #5b758d 27%, #354e65 62%, #8da4b8);
+    --rail-face: var(--reference-steel-face);
+  }
+  body[data-phase="finished"] #race-overlay[data-action-rail] .overlay-buttons [data-primary-action] {
+    --rail-rim: var(--reference-amber-bevel);
+    --rail-face: var(--reference-amber-face);
+  }
+  #race-overlay[data-action-rail] .overlay-buttons :is(.text-button, .primary-button)::before,
+  #race-overlay[data-action-rail] .overlay-buttons :is(.text-button, .primary-button)::after {
+    content: ''; position: absolute; pointer-events: none; animation: none;
+    translate: none; transform: none; border-radius: 0;
+    clip-path: polygon(14px 0, calc(100% - 6px) 0, 100% 6px, calc(100% - 15px) 100%, 6px 100%, 0 calc(100% - 6px));
+  }
+  #race-overlay[data-action-rail] .overlay-buttons :is(.text-button, .primary-button)::before {
+    inset: 0; z-index: -2; background: var(--rail-rim);
+  }
+  #race-overlay[data-action-rail] .overlay-buttons :is(.text-button, .primary-button)::after {
+    inset: 2px 2px 4px; z-index: -1; background: var(--rail-face);
+    box-shadow: inset 0 1px #fff2c74d, inset 0 -2px #090f1a80;
+  }
+}
+
+.track-gallery-filters, #track-chooser .track-card-shell[hidden] { display: none; }
+@media (min-width: 1200px) and (min-height: 701px) {
+  body:not([data-fold-axis]) #track-chooser[open]:has(.track-gallery-filters) {
+    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-gallery-filters {
+    grid-area: 2 / 1; display: flex; justify-content: center;
+    flex-wrap: wrap; gap: 6px; padding: 6px 20px;
+  }
+  body:not([data-fold-axis]) #track-chooser[open]:has(.track-gallery-filters) :is(.track-select, .track-gallery-browse) { grid-area: 3 / 1; }
+  body:not([data-fold-axis]) #track-chooser[open]:has(.track-gallery-filters) .track-chooser-footer { grid-area: 4 / 1; }
+  .track-gallery-filters button {
+    min-height: 44px; min-width: 100px;
+    padding-inline: 14px; border: 1px solid #667f93; border-radius: 8px;
+    background: #132134; color: #e9f5fc;
+    font-size: 13px; font-weight: 740;
+  }
+  .track-gallery-filters button:focus-visible { outline: 2px solid var(--motorsport-focus); outline-offset: 2px; }
+  @media (forced-colors: none) {
+    .track-gallery-filters button {
+      --filter-rim: linear-gradient(170deg, #7c94a4, #263644 65%, #5b7789);
+      --filter-face: var(--reference-steel-face);
+      --filter-cut: polygon(9px 0, calc(100% - 3px) 0, 100% 4px, calc(100% - 9px) 100%, 3px 100%, 0 calc(100% - 4px));
+      position: relative; isolation: isolate;
+      border-color: transparent; border-radius: 3px; background: transparent;
+    }
+    .track-gallery-filters button::before, .track-gallery-filters button::after {
+      content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      clip-path: var(--filter-cut);
+    }
+    .track-gallery-filters button::before { background: var(--filter-rim); }
+    .track-gallery-filters button::after { inset: 2px; background: var(--filter-face); }
+    .track-gallery-filters button[aria-pressed="true"] {
+      --filter-rim: var(--reference-amber-bevel);
+      --filter-face: var(--reference-amber-face);
+      filter: drop-shadow(0 0 4px #ff924d5c);
+      color: #fff7e9;
+    }
+    .track-gallery-filters button:active:not(:disabled) { filter: brightness(.82); }
+  }
+  @media (forced-colors: active) {
+    .track-gallery-filters button[aria-pressed="true"] { border-color: Highlight; color: Highlight; }
+  }
+}
+
+/* Match the wider optical framing without placing metal over the real car. */
+@media (min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none) {
+  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] #garage-preview[data-garage-mode="ground"]::after {
+    height: 23.5%;
+  }
+}
+
+/* The diagonal belongs to the poster material, not to the native buttons' hit areas. */
+#track-choose-brief { display: none; }
+@media (min-width: 1200px) and (min-height: 701px) {
+  body:not([data-fold-axis]) #track-chooser[open] #track-choose-brief:not(:empty) {
+    display: block; color: var(--motorsport-muted, #b2d6e6);
+    font-size: 12px; line-height: 1.3;
+    /* A two-line briefing must not move the footer and keyboard shelf.
+       Let longer copy or enlarged text grow instead of clipping it. */
+    min-block-size: 2lh;
+  }
+  @media (forced-colors: none) {
+    body:not([data-fold-axis]) #track-chooser[open] .track-chooser-heading {
+      background: linear-gradient(101deg, #0f1c2bf5 34%, #101a2859 66%, #0c1621eb),
+        repeating-linear-gradient(154deg, #101923 0 38px, #292a2c 44px 53px, #a47a4b55 54px 58px, #172330 62px 91px);
+    }
+    body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select {
+      --poster-edge: linear-gradient(158deg, #a7c1d6, #55788d 25%, #253746 63%, #658096);
+      --poster-outline: polygon(51px 0, calc(100% - 8px) 0, calc(100% - 3px) 2px,
+        calc(100% - 1px) 8px, calc(100% - 43px) calc(100% - 8px),
+        calc(100% - 46px) calc(100% - 2px), calc(100% - 51px) 100%,
+        8px 100%, 3px calc(100% - 2px), 1px calc(100% - 8px), 43px 8px, 46px 2px);
+      border-color: transparent; border-radius: 0; background: none; box-shadow: none;
+      padding-inline: 19px 51px;
+    }
+    @supports (clip-path: shape(from 0 0, line to 100% 0, close)) {
+      body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select {
+        --poster-outline: shape(from 51px 0,
+          line to calc(100% - 8px) 0, curve to calc(100% - 1px) 8px with 100% 0,
+          line to calc(100% - 43px) calc(100% - 8px),
+          curve to calc(100% - 51px) 100% with calc(100% - 44px) 100%,
+          line to 8px 100%, curve to 1px calc(100% - 8px) with 0 100%,
+          line to 43px 8px, curve to 51px 0 with 44px 0, close);
+      }
+    }
+    body:not([data-fold-axis]) #track-chooser .track-select .track-card-select:is([aria-current="true"], :hover:not(:disabled)):not([aria-pressed="true"]) {
+      --poster-edge: var(--atlas-applied-edge, linear-gradient(158deg, #e8f1f8, #83b2cc 32%, #3b6b83 68%, #90c3dd));
+    }
+    body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select[aria-pressed="true"] {
+      --poster-edge: linear-gradient(145deg, #fff0ad 2%, #ffba69 34%, #bd5e29 75%, #ffd58b);
+      --track-mark-width: 40px; --track-mark-height: 29px; --track-mark-glyph: 17px;
+      /* The shoulder follows the poster's upper-right bevel before angling
+         back into the image. Leave the native rectangular hit area unchanged. */
+      --track-mark-cut: polygon(0 0, calc(100% - 8px) 0, calc(100% - 3px) 2px,
+        calc(100% - 1px) 8px, calc(100% - 3px) 100%, 10px 100%);
+    }
+    body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select:focus-visible {
+      --poster-edge: linear-gradient(155deg, #e8fdff, #74ddf3 58%, #a8f3ff);
+      outline: none;
+    }
+    body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select[aria-pressed="true"]:focus-visible {
+      --poster-edge: linear-gradient(155deg, #d4fbff, #ffce87 46%, #ffaf52 70%, #83e7ff);
+    }
+    body:not([data-fold-axis]) #track-chooser .track-select .track-card-select::before {
+      content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+      background: var(--poster-edge); clip-path: var(--poster-outline);
+    }
+    body:not([data-fold-axis]) #track-chooser .track-select .track-card-select .track-preview {
+      inset: 2px 2px 3px; clip-path: var(--poster-outline); opacity: 1;
+      background: #101f30;
+    }
+    body:not([data-fold-axis]) #track-chooser .track-select .track-card-select:not([aria-pressed="true"]) .track-preview img {
+      opacity: .89;
+    }
+    body:not([data-fold-axis]) #track-chooser .track-select .track-card-select[aria-pressed="true"] .track-preview {
+      inset: 3px 4px 4px;
+    }
+    /* The shell remains rectangular for input; keep the download target
+       inside the painted bottom corner rather than skewing the button. */
+    body:not([data-fold-axis]) #track-chooser .track-select .track-pack-action { inset-inline-end: 51px; }
+  }
+}
+
+/* Tall phone Home: the real brand link gets a compact two-line, slanted masthead.
+   Wallet, account, camera, Airflow and settings remain separate controls. */
+@media (min-width: 360px) and (max-width: 540px) and (min-height: 700px) and (orientation: portrait) and (forced-colors: none) {
+  body[data-phase="ready"]:not([data-fold-axis]) .topbar .brand {
+    position: relative; isolation: isolate; min-height: 54px; min-width: 156px;
+    gap: 6px; padding: 4px 20px 4px 7px;
+    color: #f4f8ff;
+  }
+  body[data-phase="ready"]:not([data-fold-axis]) .topbar .brand::before {
+    content: ''; position: absolute; z-index: -1; inset: -2px -3px;
+    pointer-events: none;
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 24px) 100%, 0 100%, 0 11px);
+    background:
+      linear-gradient(0deg, #586d86 0 1px, #0f1b29 1px, transparent 4px),
+      linear-gradient(144deg, #213951 0 27%, #121c2d 27% 68%, #1c2939 68% 78%, #0d1622 78%);
+  }
+  body[data-phase="ready"]:not([data-fold-axis]) .topbar .brand > svg {
+    width: 26px; height: 26px; color: #ffaf63;
+  }
+  body[data-phase="ready"]:not([data-fold-axis]) .topbar .brand > span {
+    display: grid; gap: 0; line-height: .98;
+    font: italic 900 clamp(20px, 5.6vw, 28px)/.98 system-ui, sans-serif;
+    letter-spacing: -.035em;
+    text-shadow: 0 2px 2px #03090f, 0 3px 6px #040a11;
+  }
+  body[data-phase="ready"]:not([data-fold-axis]) .topbar .brand-rush {
+    color: inherit; display: flex; align-items: center; gap: 7px;
+  }
+  body[data-phase="ready"]:not([data-fold-axis]) .topbar .brand-rush::after {
+    content: ''; display: block; width: 25px; height: .52em;
+    background: repeating-linear-gradient(130deg, #ffaf4c 0 4px, #f36c1e 4px 7px, transparent 7px 11px);
+    transform: skewX(-12deg);
+  }
+}
+
+/* A portrait speed arc, not another panel over the road. Paint only: the
+   instrument, captions and touch hit areas keep their existing geometry. */
+@media (min-width: 360px) and (max-width: 600px) and (min-height: 800px) and (orientation: portrait) and (forced-colors: none) {
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .speedometer:not([data-debuff]) {
+    border-radius: 48% 48% 8px 8px;
+    background: radial-gradient(ellipse 62% 116% at 50% 104%, #101b2ee8 39%, #0c2032ba 67%, #020b1700 92%);
+    & .speed-number > strong { font-style: italic; }
+  }
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-sprint-tier], .layout-editing, :has(#touch-controls button.is-positioned)) .speedometer:not([data-debuff]) {
+    & .speed-ticks > i.active {
+      background: linear-gradient(180deg, #c9ffff, #2bddf2 42%, #0083a1);
+      box-shadow: 0 0 4px #26c5f0a1;
+    }
+    & .speed-ticks > i.active:nth-of-type(n+18) {
+      background: linear-gradient(180deg, #fff4a7, #ffba42 41%, #fc7015);
+      box-shadow: 0 0 4px #ff9519a1;
+    }
+  }
+}
+
+/* Thicker angular segments and a stacked unit on the tall Classic phone face.
+   The original 24 live ticks, needle, captions and touch targets stay put. */
+@media (pointer: coarse) and (min-width: 360px) and (max-width: 480px) and (min-height: 800px) and (orientation: portrait) and (forced-colors: none) {
+  body[data-phase="racing"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)) .speedometer:not([data-debuff]) {
+    background: radial-gradient(ellipse 65% 120% at 50% 106%, #081322 33%, #092437e8 72%, #020b1700 89%);
+    & .speed-dial { stroke: #a5cddd; stroke-width: 2; }
+    & #speed-needle { stroke-width: 2; }
+    & .speed-ticks > i { width: 5.5px; height: 11px; border-radius: 1px; }
+    & .speed-ticks > i:not(.active) { background: #3c7386; opacity: .44; }
+    & .speed-ticks > i:nth-of-type(n+18):not(.active) { background: #996936; }
+    & .speed-number { flex-direction: column; align-items: center; gap: 2px; padding-bottom: 2px; }
+    & .speed-number > strong { text-align: center; }
+    & .speed-number > span { font-size: 9px; font-weight: 700; font-style: italic; letter-spacing: .07em; }
+  }
+}
+
+/* Tall portrait reference: a round housing behind the one real minimap. Keep
+   the dock rectangle, selected size, nearby/full setting and distance row. */
+@media (min-width: 360px) and (max-width: 600px) and (min-height: 800px) and (orientation: portrait) and (forced-colors: none) {
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info #race-route-map {
+    --portrait-radar-size: min(calc(var(--live-map-w) - 3px), calc(var(--live-map-h) - 13px));
+    isolation: isolate;
+    border-color: transparent;
+    background: none;
+  }
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info #race-route-map::before {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    z-index: -1;
+    inset-block-start: 0;
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    inline-size: var(--portrait-radar-size);
+    block-size: var(--portrait-radar-size);
+    box-sizing: border-box;
+    border: 1px solid #b9d7ed;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 50% 54%, #5eacc02c, transparent 74%),
+      var(--live-map-bg, var(--map-bg, #101b2e));
+    box-shadow: inset 0 0 0 1px #49708770, inset 0 0 9px #061121a8;
+  }
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info #race-route-map > svg {
+    inline-size: calc(var(--portrait-radar-size) * .68);
+    block-size: calc(var(--portrait-radar-size) * .68);
+    align-self: start;
+    justify-self: center;
+    margin-block-start: calc(var(--portrait-radar-size) * .14);
+    background: none;
+  }
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info #race-route-map .progress-labels {
+    text-shadow: 0 1px 3px #051023, 0 0 3px #051023;
+  }
+}
+
+/* Reference action shelf for tall portrait arrow steering. BOOST and FLY
+   stay adjacent for the existing swipe handoff; personal layouts keep their
+   saved coordinates. Logical grid lines preserve the mirrored-hand setting. */
+@media (min-width: 360px) and (max-width: 480px) and (min-height: 800px) and (orientation: portrait) and (forced-colors: none) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) #touch-controls[data-steer-mode="buttons"]:not(:has(.is-positioned)) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 8px 4px;
+    & .touch-steer {
+      grid-area: 2 / 1 / 3 / 7;
+      justify-self: stretch;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    & :is(.touch-steer > button, .touch-actions > button, .touch-pedals > button, .touch-brake) {
+      width: 100%;
+      max-width: none;
+    }
+    & .touch-actions .touch-nitro { grid-area: 1 / 7 / 2 / 9; }
+    & .touch-actions .touch-boost { grid-area: 1 / 9 / 2 / 11; }
+    & .touch-actions .touch-fly {
+      grid-area: 1 / 11 / 2 / 13;
+      width: calc(100% - 4px);
+      margin-inline-end: 4px;
+    }
+    & .touch-pedals .touch-gas { grid-area: 2 / 7 / 3 / 10; }
+    & button.touch-brake {
+      grid-area: 2 / 10 / 3 / 13;
+      align-self: end;
+      justify-self: stretch;
+      width: auto;
+      margin-inline-start: 4px;
+    }
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing):has(#assist-button[aria-pressed="true"]) #touch-controls[data-steer-mode="buttons"]:not(:has(.is-positioned)) {
+    & .touch-brake { grid-column: 7 / -1; }
+    /* The unused pedal is now beside Brake, not beside Nitro. Don't stretch
+       Nitro below the action row or add the borrowed-slot flame flanks. */
+    & .touch-actions > .touch-nitro:not(.is-positioned) { grid-area: 1 / 7 / 2 / 9; width: 100%; }
+    & .touch-actions > .touch-nitro:not(.is-positioned)[data-flame="on"] > .sprint-ready-flank { display: none; }
+  }
+}
+
+/* Leave room for the system edge gesture on ordinary portrait phones.
+   Brake stays nearer the thumb than Fly; narrow covers retain 44px targets. */
+@media (min-width: 380px) and (max-width: 480px) and (min-height: 800px) and (orientation: portrait) and (forced-colors: none) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) #touch-controls[data-steer-mode="buttons"]:not(:has(.is-positioned)) {
+    & button.touch-brake { margin-inline: 4px; }
+    & .touch-actions .touch-fly { justify-self: start; width: calc(100% - 8px); margin-inline-end: 8px; }
+  }
+}
+
+/* Keep all native flight readouts in a shallow rail under the portrait dial.
+   Compactness comes from spacing, not hiding warnings or charge meters. */
+@media (pointer: coarse) and (min-width: 360px) and (max-width: 480px) and (min-height: 800px) and (orientation: portrait) and (forced-colors: none) {
+  body[data-phase="racing"]:has(#assist-button[aria-pressed="false"]):has(#touch-controls[data-steer-mode="buttons"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#countdown:not([hidden]), #touch-controls .is-positioned))
+    .telemetry > .flight-telemetry {
+    display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 8px;
+    width: var(--color-phone-radar-w, min(230px, 100%)); padding: 4px 8px;
+    color: #f3f8ff;
+    & .altitude-stat { text-align: start; border-inline-end: 1px solid #57728970; padding-inline-end: 4px; }
+    & .altitude-stat > strong { margin-block-start: 3px; font-size: 25px; }
+    & .altitude-stat small { margin-inline-start: 3px; }
+    & .fuel-stat { width: auto; min-width: 0; }
+    & .fuel-heading { gap: 4px; line-height: 1.05; }
+    & .fuel-heading b { font-size: 20px; }
+    & .fuel-track { margin-block: 3px 2px; }
+    & .fuel-caption { font-size: 9px; letter-spacing: .02em; line-height: 1.2; }
+    & .boost-status { margin-block-start: 2px; line-height: 1.12; letter-spacing: .03em; }
+    & .nitro-hud { margin-block-start: 2px; line-height: 1.1; }
+    & .nitro-meter { margin-block-start: 3px; }
+  }
+}
+
+/* Tall touch portrait: align the live time above its radar. The real toolbar
+   keeps the top strip, and the unchanged rank and mode keep the left corner. */
+@media (pointer: coarse) and (min-width: 360px) and (max-width: 480px) and (min-height: 800px) and (orientation: portrait) and (forced-colors: none) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) {
+    --reference-portrait-map-top: 109px;
+    /* Keep the native Settings toast below the same adaptive map, including
+       the pill's 8px upward entrance. Race-halfway notices share this floor. */
+    --setting-toast-top: max(246px, calc(var(--reference-portrait-map-top) + var(--live-map-h) + 18px));
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info .race-progress {
+    /* Mode rows keep their vertical anchor and use only the lane left of radar. */
+    left: 0;
+    width: calc(100% - var(--live-map-w) - 8px);
+    transform: none;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info .position-stat > #race-clock {
+    position: fixed;
+    inset: calc(var(--safe-top) + 72px) max(12px, var(--safe-right)) auto auto;
+    margin: 0;
+    padding: 3px 6px;
+    gap: 5px;
+    inline-size: 104px;
+    block-size: 31px;
+    min-inline-size: 0;
+    align-items: center;
+    justify-content: end;
+    background: linear-gradient(160deg, #263851, #09182a 72%);
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info #race-route-map {
+    top: calc(var(--safe-top) + var(--reference-portrait-map-top));
+  }
+}
+
+/* Wide classic only: form a left-hand standings rail without moving the live
+   route, elapsed clock or central race announcements. */
+@media (min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="racing"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing) #race-info {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    & .position-stat > div:has(#position) { margin-block-start: 2px; }
+    & .position-stat #position { font-size: clamp(49px, 4vw, 67px); }
+    & .position-stat .style-score { margin-block-start: 4px; }
+    & #leaderboard {
+      inline-size: clamp(185px, 15vw, 240px);
+      padding: 4px 6px;
+      background: linear-gradient(92deg, #0e2034e8 20%, #102137bd 71%, #11253866);
+      border-color: #a4dff32d;
+      box-shadow: 0 5px 16px #06111e50;
+    }
+    & #leaderboard .racer { padding-inline: 5px; }
+    & #leaderboard .racer.is-player {
+      color: #f7fdff;
+      border-radius: 3px;
+      background: linear-gradient(94deg, #00799d, #0b5678 63%, #183950);
+      box-shadow: inset 2px 0 #62efff, inset 0 1px #c5ffff39;
+    }
+    & #leaderboard .racer.is-player i { background: #9ff7ff; }
+    & #leaderboard .racer.is-player span:first-child { opacity: 1; }
+  }
+}
+
+/* Desk-only classic race. Dock the existing accessible charge meter rather
+   than introducing a second display or any new keyboard/touch action. */
+@media (min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="racing"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing) .flight-telemetry .nitro-hud {
+    position: fixed;
+    inset: auto auto max(34px, calc(var(--safe-bottom) + 16px)) clamp(308px, 31vw, 650px);
+    width: clamp(220px, 18vw, 320px);
+    margin: 0;
+    padding: 5px 34px 8px 10px;
+    border-radius: 8px 2px 8px 2px;
+    background: linear-gradient(90deg, #101d2bd9, #121e2aab 78%, #10203454);
+    text-shadow: 0 1px 4px #071018, 0 1px 2px #071018;
+    & > img[data-wave3-hud-art] {
+      inset: 50% 3px auto auto;
+      translate: 0 -50%;
+      width: 24px; height: 24px;
+      margin: 0;
+    }
+    & #nitro-status { font-weight: 650; }
+    & #nitro-meter { gap: 5px; margin-block-start: 4px; }
+    & .nitro-segment {
+      height: 10px;
+      border-radius: 1px;
+      transform: skewX(-16deg);
+      border-color: #6a8caa;
+      background: #243345;
+    }
+    & .nitro-segment.is-full { border-color: #b6eafe; }
+    & .nitro-meter:not(.is-low) .nitro-segment i { background: linear-gradient(180deg, #a8f1ff, #00b8e8 80%); }
+    & .nitro-meter:not(.is-low) .nitro-segment:nth-child(2) i { background: linear-gradient(180deg, #d0ffff, #42bbff 80%); }
+    & .nitro-meter:not(.is-low) .nitro-segment:nth-child(3) i { background: linear-gradient(180deg, #f9d0ff, #bc49bf 80%); }
+  }
+}
+
+/* Keep the shared needle and tick angles; the desktop Classic badge is a
+   housing behind the existing instrument, not another speed reading. */
+@media (min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none) {
+  body:is([data-phase="racing"], [data-phase="countdown"])[data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry > .speedometer {
+    position: relative;
+    isolation: isolate;
+    background: none;
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 2px 9px 13px;
+      border: 1px solid #8caac45c;
+      border-radius: 50% 50% 29% 29% / 81% 81% 21% 21%;
+      background: radial-gradient(ellipse at 50% 72%, #192a3be6, #080f19ea 76%);
+      box-shadow: inset 0 0 0 2px #162c42, inset 0 -10px 22px #030915aa, 0 6px 18px #03091381;
+      pointer-events: none;
+    }
+    & .speed-caption { margin-block-start: 4px; text-shadow: 0 1px 4px #01070e, 0 1px 2px #01070e; }
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"])[data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], .layout-editing) .telemetry > .speedometer:not([data-debuff]) {
+    &::before {
+      inset: 0 6px 13px;
+      border-color: #b0c7df9c;
+      background: radial-gradient(ellipse at 50% 62%, #1c3550e8, #080f19f2 76%);
+      box-shadow: inset 0 0 0 2px #355676, inset 0 3px #e0ecff24, inset 0 -10px 22px #030915b3, 0 5px 15px #03091380;
+    }
+    & .speed-dial { stroke: var(--tier-rim, #a9c2d9); stroke-width: 2.15px; }
+    & .speed-number > strong { text-shadow: 0 1px 4px #01070e, 0 0 calc(var(--tier-glow, 9px) + var(--chain-glow, 0px)) var(--tier-rim, #a5dcf05c); }
+    & .speed-ticks > i:not(.active) { background: #62819a; opacity: .55; }
+    & .speed-ticks > i:nth-of-type(n+21):not(.active) { background: #ff675f; opacity: .84; }
+  }
+}
+
+/* One live course readout. The ID predates the tall portrait placement. */
+#landscape-race-progress {
+  display: none;
+  margin: 0; grid-template-columns: max-content max-content 1fr;
+  align-items: baseline; gap: 3px 9px; padding: 4px 8px 6px;
+  background: linear-gradient(90deg, #0a172acc, #0b1625a6 78%, #0b162557);
+  border: 1px solid #9ccce346; border-radius: 5px;
+  color: #f2fbff; font-size: 10px; font-weight: 700; line-height: 1.05;
+  text-shadow: 0 1px 3px #071222;
+  & > span { color: inherit; font-size: inherit; text-transform: uppercase; }
+  & > output { font: 700 14px/1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
+  & > progress {
+    appearance: none; grid-column: 1 / -1;
+    width: 100%; height: 5px; background: #293c50; border: 0; border-radius: 99px; overflow: hidden;
+  }
+  & > progress::-webkit-progress-bar { background: #293c50; }
+  & > progress::-webkit-progress-value { background: linear-gradient(90deg, #16c9ee, #9cf6ff); }
+  & > progress::-moz-progress-bar { background: linear-gradient(90deg, #16c9ee, #9cf6ff); }
+}
+/* The wide shelf sits between the left rank and the upper-right toolbar. */
+@media (pointer: coarse) and (min-width: 800px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) and (forced-colors: none),
+       (pointer: coarse) and (min-width: 1000px) and (max-width: 1400px) and (min-height: 700px) and (orientation: landscape) and (forced-colors: none) {
+  body[data-phase="racing"]:not([data-tutorial], [data-fold-axis], .layout-editing) #race-info:has(#race-route-map[data-reference-dock="right"]) #landscape-race-progress {
+    position: fixed; display: grid;
+    inset: max(12px, calc(var(--safe-top) + 8px)) max(264px, calc(var(--safe-right) + 250px)) auto max(142px, calc(var(--safe-left) + 129px));
+  }
+}
+/* Tall phones use the otherwise clear sky just below rank; anchoring to rank
+   keeps the shelf clear of localized labels and top safe-area changes. */
+@media (pointer: coarse) and (min-width: 360px) and (max-width: 480px) and (min-height: 800px) and (orientation: portrait) and (forced-colors: none) {
+  body[data-phase="racing"][data-race-mode="classic"]:not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], .layout-editing) #race-info .position-stat {
+    position: relative;
+    & > #landscape-race-progress {
+      position: absolute; display: grid;
+      inset: calc(100% + 5px) auto auto 0; width: min(144px, 37vw);
+    }
+  }
+}
+
+@media (min-width: 1200px) and (min-height: 760px) and (pointer: fine) and (forced-colors: none) {
+  body:not([data-fold-axis]) #track-chooser[open] {
+    & #track-choose-close { inline-size: 52px; }
+    & .track-gallery-filters {
+      display: grid;
+      grid-template-columns: repeat(6,minmax(0,1fr));
+      gap: 6px;
+      width: min(87%, 1120px);
+      justify-self: center;
+    }
+    & .track-gallery-filters button {
+      min-inline-size: 0;
+      min-block-size: 44px;
+      border-radius: 7px 3px 7px 3px;
+      font-style: italic;
+    }
+  }
+}
+
+
+/* Roomy fine-pointer displays give the track posters the edge-to-edge
+   emphasis from the board without losing native navigation or the fixed dock. */
+@media (min-width: 1600px) and (min-height: 960px) and (pointer: fine) and (forced-colors: none) {
+  body:not([data-fold-axis]) #track-chooser[open] {
+    --track-shelf-limit: 600px;
+    & .track-select { --track-poster-width: clamp(281px, 17vw, 334px); }
+    & .track-gallery-filters { width: min(88%, 1320px); }
+    & .track-select .track-card-select {
+      --poster-outline: polygon(31px 0, calc(100% - 5px) 0, 100% 6px, calc(100% - 30px) 100%, 5px 100%, 0 calc(100% - 6px));
+    }
+    & .track-select .track-card-select[aria-pressed="true"] {
+      --poster-edge: linear-gradient(154deg, #ffedc2 0%, #ffab58 22%, #f46b17 53%, #8f320b 76%, #fff1ac 100%);
+      --track-mark-cut: polygon(0 0, calc(100% - 5px) 0, 100% 6px, calc(100% - 1px) 100%, 10px 100%);
+      filter: drop-shadow(0 0 8px #ff8f409c);
+      & .track-preview { inset: 4px 4px 5px; }
+    }
+    & .track-chooser-heading {
+      padding-inline: max(28px, var(--safe-left)) max(28px, var(--safe-right));
+      background: linear-gradient(104deg, #0c1727f7 25%, #1b252769 63%, #0a1521cf),
+        repeating-linear-gradient(150deg, #101a28 0 44px, #303239 52px 66px, #a86f3966 69px 72px, #172333 76px 113px);
+    }
+  }
+}
+
+/* Taller touch landscapes keep the route and charge together on the right
+   and the shared dial on the left, clear of both the leaders and steering. */
+@media (pointer: coarse) and (min-width: 1000px) and (max-width: 1400px) and (min-height: 700px) and (orientation: landscape) and (forced-colors: none) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing):has(#race-route-map[data-reference-dock="right"]) .topbar .route-heading {
+    position: fixed; inset: max(57px, calc(var(--safe-top) + 50px)) auto auto max(18px, var(--safe-left));
+    max-width: min(205px, 22vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing) #race-info:has(#race-route-map[data-reference-dock="right"]) #landscape-race-progress {
+    inset-inline-start: max(278px, calc(var(--safe-left) + 260px));
+    inset-inline-end: max(280px, calc(var(--safe-right) + 260px));
+  }
+  /* A single live rail follows actual font and HUD dimensions. Fixed offsets
+     for both siblings let a taller localized gauge spill into flight stats. */
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)):has(#race-route-map[data-reference-dock="right"]) .telemetry {
+    inset: max(126px, calc(var(--reference-map-top) + var(--live-map-h) + 12px)) max(16px, var(--safe-right)) auto auto;
+    margin: 0;
+    display: grid; grid-template-columns: minmax(0, 1fr); justify-items: end; align-items: start; gap: 8px;
+    width: min(195px, 21vw);
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)):has(#race-route-map[data-reference-dock="right"]) .telemetry > .speedometer {
+    --motorsport-gauge-radius: 74px;
+    position: fixed;
+    inset: auto auto calc(max(180px, calc(var(--safe-bottom) + 168px)) + 40px) max(20px, var(--safe-left));
+    width: 174px; margin: 0; border-radius: 48% 48% 8px 8px;
+    background: radial-gradient(ellipse 66% 108% at 50% 108%, #1d3345eb 32%, #13233699 64%, transparent 95%);
+  }
+  body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls button.is-positioned)):has(#race-route-map[data-reference-dock="right"]) .telemetry > .flight-telemetry {
+    grid-row: 1;
+    transform: none; /* The rail already clears the slide pad; do not lift into the gauge again. */
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px;
+    width: 100%;
+    & .altitude-stat { display: flex; align-items: baseline; justify-content: space-between; text-align: start; }
+    & .altitude-stat > strong { margin: 0; font-size: 24px; }
+    & .fuel-stat { width: 100%; min-width: 0; }
+    & .fuel-heading { gap: 6px; }
+  }
+}
+
+/* Keep the compact touch dial and ability stack out of the driving line. */
+@media (pointer: coarse) and (min-width: 800px) and (max-width: 999px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) and (forced-colors: none) {
+  body:is([data-phase="racing"], [data-phase="countdown"]):has(#race-route-map[data-reference-dock="right"]):has(#touch-controls[data-steer-mode="buttons"]):not([data-tutorial], [data-fold-axis], .layout-editing, :has(#touch-controls .is-positioned)) {
+    & .telemetry > .speedometer {
+      width: 140px; margin-inline-end: 0;
+      & .speed-ticks > i { width: 4px; height: 8px; transform: rotate(var(--motorsport-tick-angle)) translateY(-57px); }
+      & .speed-number > strong { font-size: 43px; }
+    }
+    & .telemetry > .flight-telemetry {
+      & .fuel-track { margin-block: 3px 2px; }
+      & .nitro-hud { margin-block-start: 2px; }
+    }
+    & .telemetry > .speedometer:not([data-debuff]) {
+      border-radius: 48% 48% 7px 7px;
+      background: radial-gradient(ellipse 66% 111% at 50% 107%, #081322 33%, #092437e8 72%, #020b1700 91%);
+      & .speed-dial { stroke-width: 3; }
+    }
+  }
+}
+
+/* Open the standard victory panel on roomier monitors. The podium
+   uses the existing artwork slot; the trophy face itself stays at native 3× density. */
+@media (min-width: 1600px) and (min-height: 960px) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="finished"]:not([data-fold-axis], [data-tutorial]) #race-overlay[data-action-rail]:has(#overlay-title[data-outcome="victory"]) {
+    background:
+      linear-gradient(128deg, #0c1d2a00 45%, #0b1b2c8c 72%, #10253c00 100%) right top / 60% 53% no-repeat,
+      repeating-linear-gradient(132deg, #84a9c500 0 28px, #84a9c519 29px 56px, #182e4352 57px 77px) right top / min(46vw, 860px) min(37vh, 400px) no-repeat,
+      radial-gradient(ellipse 46% 82% at 10% 63%, #63362585 0, #2c1f295e 38%, transparent 76%),
+      linear-gradient(123deg, #101923f2, #071220f0 54%, #12283ef2);
+  }
+  body[data-phase="finished"]:not([data-fold-axis], [data-tutorial]) #race-overlay[data-action-rail] .overlay-content:has(#overlay-title[data-outcome="victory"]) {
+    width: min(1560px, calc(100% - 112px));
+    grid-template-columns: minmax(320px, .92fr) minmax(400px, 1.16fr) minmax(315px, .92fr);
+    row-gap: 14px;
+  }
+}
+/* Highlight the staged route, not the previously applied track. Only
+   the painted bevel changes; cards and pack controls retain their rectangles. */
+@media (min-width: 1200px) and (min-height: 701px) and (pointer: fine) and (forced-colors: none) {
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select[aria-pressed="true"] {
+    --poster-edge: linear-gradient(154deg, #fff1cb 0%, #ffb66b 23%, #eb6418 55%, #9c3e0e 79%, #ffe3a3 100%);
+    filter: drop-shadow(0 0 9px #f9893ab0);
+    & .track-preview { inset: 4px 4px 5px; }
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select > strong {
+    color: var(--atlas-title-ink, #fbf5ee);
+    text-shadow: 0 1px 3px #050a11, 0 3px 8px #04080f;
+  }
+}
+@media (min-width: 1600px) and (min-height: 960px) and (pointer: fine) and (forced-colors: none) {
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select[aria-pressed="true"] .track-preview {
+    inset: 5px 5px 6px;
+  }
+}
+@media (min-width: 1400px) and (min-height: 860px) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"])[aria-pressed="true"] {
+    --mode-plate: linear-gradient(145deg, #fff2bb 0%, #ffd383 24%, #f47c37 45%, #aa4618 72%, #ffba62 100%);
+    filter: drop-shadow(0 0 11px #f88e4dae);
+    &::after {
+      inset: 3px;
+      background:
+        radial-gradient(ellipse at 50% 93%, #f980322b 0%, transparent 57%),
+        linear-gradient(180deg, #080f1bf3 0%, #0b1626c7 29%, #0b16266e 45%, #0b172911 64%, #0b162530 100%),
+        var(--featured-mode-image) center bottom / max(100%, 390px) auto no-repeat, #0c1828;
+    }
+  }
+}
+
+/* Keep the winning rank dominant on standard desktops, with the original
+   3× artwork slot and the roomier podium treatment left intact. */
+@media (min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none) {
+  @media (width < 1600px) or (height < 960px) {
+    body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay[data-action-rail]:not([hidden]):has(#overlay-title[data-outcome="victory"]) {
+      background:
+        radial-gradient(ellipse at 12% 68%, #87461f83, transparent 39%),
+        linear-gradient(129deg, transparent 32%, #0f2a3c66 72%, transparent) right top / 60% 48% no-repeat,
+        repeating-linear-gradient(132deg, transparent 0 27px, #6aa9ce22 28px 50px, #1c3b5366 51px 76px) right top / min(41vw, 660px) min(28vh, 290px) no-repeat,
+        radial-gradient(ellipse at 89% 13%, #3f78974d, transparent 42%),
+        linear-gradient(123deg, #0c1824ee, #09121eef 54%, #132c40e8);
+      & .overlay-content::before {
+        translate: -8px 6px;
+      }
+      & #overlay-title[data-outcome="victory"] {
+        font-size: clamp(30px, 2.6vw, 45px);
+        margin-block: 6px 4px;
+      }
+    }
+  }
+}
+
+/* Selection is warm and persistent; hover is a cool, temporary sheen.
+   Nothing moves or resizes beneath the pointer. */
+@media (forced-colors: none) {
+  #track-choose-download-all:not([hidden]) {
+    --pack-rim: #578198;
+    border-color: var(--pack-rim); color: #eff9ff;
+    background:
+      linear-gradient(145deg, #abdcec24, transparent 46%),
+      linear-gradient(180deg, #28465b, #112938 54%, #0b1a28);
+    box-shadow: inset 0 1px #cdf4ff32, inset 0 -2px #07131f;
+  }
+  #track-choose-download-all[data-pack-state="error"] {
+    --pack-rim: #bb9366; color: #ffe4bb;
+    background: linear-gradient(165deg, #503b29, #231f22 65%, #18171b);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    #track-chooser[open] .track-gallery-filters button:not(:disabled, [aria-pressed="true"]):hover {
+      --filter-rim: linear-gradient(150deg, #d0f7ff, #5f93ab 52%, #89b5c9);
+      --filter-face: linear-gradient(145deg, #365770, #1c3448 52%, #102336);
+      color: #f3fcff;
+    }
+    body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select:not(:disabled, [aria-pressed="true"]):hover .track-preview img {
+      opacity: 1; filter: brightness(1.12);
+    }
+    #track-chooser[open] .track-gallery-browse button:not([aria-disabled="true"]):hover {
+      background: #23475e; border-color: #91c3da; color: white;
+    }
+    #track-choose-download-all:not(:disabled):hover { --pack-rim: #b1e6f7; }
+    #track-choose-download-all[data-pack-state="error"]:not(:disabled):hover { --pack-rim: #ffcf93; }
+    @media (min-width: 1200px) and (min-height: 760px) {
+      body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]):not(:disabled, [aria-pressed="true"]):hover {
+        --mode-plate: linear-gradient(154deg, #e3f7ff, #69b9d7 40%, #2f5774 72%, #9bcadd);
+        filter: drop-shadow(0 0 6px #75bcde6b);
+      }
+      body[data-phase="ready"]:not([data-fold-axis], .airflow-active) #intro.lobby-compact #lobby-mode-options button:is([data-race-mode="classic"], [data-mode-plate="time"], [data-race-mode="elimination"]):not(:disabled, [aria-pressed="true"]):hover::after {
+        filter: brightness(1.12);
+      }
+    }
+  }
+}
+
+/* The button's action, picture and tooltip agree, including forced colors. */
+body:not([data-phase="paused"]) #pause-button [data-toolbar-glyph="resume"],
+body[data-phase="paused"] #pause-button [data-toolbar-glyph="pause"] { display: none; }
+
+/* Compact controls use the same steel as the dialog chrome; the native
+   glyphs, sizing, key hints and event bindings stay in their real buttons. */
+@media (forced-colors: none) {
+  .topbar :is(#settings-button, #camera-button, #pause-button, #restart-button, #vehicle-reset-button) {
+    --cockpit-button-rim: #5b7b938c;
+    --cockpit-button-face: linear-gradient(162deg, #3a5369d9, #182b3ddc 43%, #0a1727e8 86%);
+    border-color: var(--cockpit-button-rim);
+    background: var(--cockpit-button-face);
+    box-shadow: inset 0 1px #cfefff38, inset 0 -2px #050c18, 0 2px 5px #010a1470;
+    color: #f0f8ff;
+  }
+  .topbar :is(#settings-button, #camera-button, #pause-button, #restart-button, #vehicle-reset-button) > svg {
+    stroke-width: 1.9;
+    filter: drop-shadow(0 1px 1px #040b13);
+  }
+  body[data-phase="paused"] .topbar #pause-button,
+  .topbar :is(#settings-button[aria-expanded="true"], #camera-button[aria-pressed="true"]) {
+    --cockpit-button-rim: #ffbb82;
+    --cockpit-button-face: linear-gradient(165deg, #643d29, #30222a 62%, #181721);
+    color: #fff0df;
+  }
+  .topbar :is(#settings-button, #camera-button, #pause-button, #restart-button, #vehicle-reset-button):focus-visible {
+    outline: 2px solid var(--motorsport-focus, #a6f3ff); outline-offset: 2px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .topbar :is(#settings-button, #camera-button, #pause-button, #restart-button, #vehicle-reset-button):not(:disabled):hover {
+      --cockpit-button-rim: #a5d9ee;
+      --cockpit-button-face: linear-gradient(162deg, #48748dcf, #24465ce6 46%, #142a40);
+      color: #fff;
+    }
+    body[data-phase="paused"] .topbar #pause-button:not(:disabled):hover,
+    .topbar :is(#settings-button[aria-expanded="true"], #camera-button[aria-pressed="true"]):not(:disabled):hover {
+      --cockpit-button-rim: #ffe0b0;
+      --cockpit-button-face: linear-gradient(165deg, #90613c, #49302a 53%, #27212b);
+    }
+  }
+}
+
+/* Desktop track presentation: full-bleed gantry and separate route deck.
+   Keep poster footprints, arrow centering, native focus and transfer colors. */
+@media (min-width: 1200px) and (min-height: 760px) and (pointer: fine) and (forced-colors: none) {
+  body:not([data-fold-axis]) #track-chooser[open] {
+    background: radial-gradient(ellipse at 65% 0%, #25374c, transparent 56%),
+      linear-gradient(155deg, #111c2a, #060e19 68%);
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-heading {
+    border-bottom-color: #a8876454;
+    background:
+      linear-gradient(98deg, #101b2a 21%, #111d2d55 66%, #050b15b8),
+      repeating-linear-gradient(151deg, #0e1725 0 40px, #232b34 46px 63px, #a3784e99 64px 67px, #17243a 74px 106px);
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-footer {
+    background: linear-gradient(101deg, #1b2d3d 9%, #101a26 50%, #29251f);
+    border-top-color: #c58f5663;
+  }
+  body:not([data-fold-axis]) #track-chooser[open] #track-choose-confirm:not([aria-busy], :disabled) > [data-confirm-icon="download"] {
+    filter: drop-shadow(0 1px 2px #0b1729);
+  }
+  body:not([data-fold-axis]) #track-chooser[open] #track-choose-confirm:is([data-confirm-state="ready"], :not([data-confirm-state])):not([data-preview-only="true"]) {
+    --cta-top: #ab410b; --cta-bottom: #7f2905; --cta-border: #ffa668;
+    --cta-text: #fff9ef; --cta-shadow: #ee692867;
+    border-radius: 8px 3px 8px 3px;
+    box-shadow: inset 0 1px #ffda8699, inset 0 -3px #4f190ad9, 0 3px 13px var(--cta-shadow);
+  }
+  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-showroom-brief {
+    isolation: isolate;
+    background: linear-gradient(100deg, #081522f5 1%, #102338e8 66%, #122031ab);
+    border-inline-start-color: #ffad63;
+    border-radius: 1px 11px 4px 1px;
+    box-shadow: inset 0 1px #aacee14a, 0 12px 30px #02071067;
+  }
+  #garage-screen .garage-showroom-brief dl { display: grid; gap: 5px; margin: 0; }
+  #garage-screen .garage-showroom-brief dl > div {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    padding-block: 3px; border-bottom: 1px solid #93b3cb40; font-size: 12px;
+  }
+  #garage-screen .garage-showroom-brief dt { color: #bdd3e4; }
+  #garage-screen .garage-showroom-brief dd { margin: 0; color: #f4fbff; font-weight: 750; text-align: end; }
+  #garage-screen .garage-showroom-brief progress { width: 100%; height: 5px; accent-color: #ffad63; }
+}

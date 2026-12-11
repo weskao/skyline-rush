@@ -119,23 +119,46 @@ function skyfallForward(data: Samples, low: number, high: number, t: number): Co
   return unit([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
 }
 
-/** Arc-length distance in metres, shared by geometry, vehicle pose, camera and AI. */
-function sampleRouteInternal(graph: CourseGraph, edgeId: string, distance: number, visual: boolean): CourseRouteFrame {
-  const edge = findEdge(graph, edgeId), data = samplesFor(edge);
-  const localS = Number.isFinite(distance) ? Math.max(0, Math.min(data.length, distance)) : 0;
+const clampedDistance = (length: number, distance: number): number =>
+  Number.isFinite(distance) ? Math.max(0, Math.min(length, distance)) : 0;
+
+function segmentAt(data: Samples, localS: number): number {
   let low = 0, high = data.distances.length - 1;
   while (low + 1 < high) {
     const middle = (low + high) >> 1;
     if (data.distances[middle] < localS) low = middle; else high = middle;
   }
-  const gap = data.distances[high] - data.distances[low];
-  const t = gap > 0 ? (localS - data.distances[low]) / gap : 0;
-  const a = data.points[low], b = data.points[high];
+  return low;
+}
+
+function segmentT(data: Samples, low: number, localS: number): number {
+  const gap = data.distances[low + 1] - data.distances[low];
+  return gap > 0 ? (localS - data.distances[low]) / gap : 0;
+}
+
+function segmentPoint(data: Samples, low: number, localS: number): CoursePoint3 {
+  const t = segmentT(data, low, localS);
+  const a = data.points[low], b = data.points[low + 1];
   const lerp = (i: number): number => a[i] + (b[i] - a[i]) * t;
-  const point: CoursePoint3 = [lerp(0), lerp(1), lerp(2)];
+  return [lerp(0), lerp(1), lerp(2)];
+}
+
+/** Centreline-only consumers need no orientation, width or curvature. */
+export function sampleRoutePoint(graph: CourseGraph, edgeId: string, distance: number): CoursePoint3 {
+  const data = samplesFor(findEdge(graph, edgeId));
+  const localS = clampedDistance(data.length, distance);
+  return segmentPoint(data, segmentAt(data, localS), localS);
+}
+
+/** Arc-length distance in metres, shared by geometry, vehicle pose, camera and AI. */
+function sampleRouteInternal(graph: CourseGraph, edgeId: string, distance: number, visual: boolean): CourseRouteFrame {
+  const edge = findEdge(graph, edgeId), data = samplesFor(edge);
+  const localS = clampedDistance(data.length, distance);
+  const low = segmentAt(data, localS), high = low + 1;
+  const a = data.points[low], b = data.points[high], point = segmentPoint(data, low, localS);
   const before = data.points[Math.max(0, low - 1)], after = data.points[Math.min(data.points.length - 1, high + 1)];
   const tangent = visual && graph.id === 'skyfall-archipelago'
-    ? skyfallForward(data, low, high, t) : unit(sub(after, before));
+    ? skyfallForward(data, low, high, segmentT(data, low, localS)) : unit(sub(after, before));
   const forward = joinedForward(graph, edge, localS, data.length, tangent);
   const horizontal = Math.hypot(forward[0], forward[2]);
   const right: CoursePoint3 = horizontal > 1e-7

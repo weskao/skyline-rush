@@ -1,5 +1,6 @@
 import { createSound } from './audio.js';
 import { startOpeningAudio } from './startup-audio.ts';
+import { trackInteractionCues } from './ui-click-audio.ts';
 import { readInitialDeviceVisuals } from './device-quality.ts';
 import { resolveInitialLocale } from './locale-preference.ts';
 import { refreshFoldableViewport } from './foldable-viewport.ts';
@@ -46,7 +47,8 @@ function setupStartup() {
   const enter = root.querySelector<HTMLButtonElement>('#startup-enter')!;
   const retry = root.querySelector<HTMLButtonElement>('#startup-retry')!;
   const music = root.querySelector<HTMLButtonElement>('#startup-music')!;
-  const sound = createSound();
+  const engine = createSound();
+  const sound = { ...engine, ...trackInteractionCues(engine.cue) };
   const locale = resolveInitialLocale();
   const deviceSelection = readInitialDeviceVisuals();
   const copy = COPY[locale];
@@ -128,6 +130,10 @@ function setupStartup() {
         return false;
       } finally { preparingTrack = false; }
     },
+    queueFirstFrame(frame: FrameRequestCallback) {
+      sound.primeStartupMusic();
+      return requestAnimationFrame(frame);
+    },
     async ready(onEnter: () => void) {
       if (!this.waitingForFrame) return;
       ready = true;
@@ -169,6 +175,8 @@ function setupStartup() {
         viewport.abort();
         app.querySelector<HTMLElement>('#start-button')?.focus({ preventScroll: true });
         onEnter();
+        // Optional: a failed cinematic chunk must never delay or block Home.
+        void import('./cinematic-opening.ts').then(({ setupCinematicOpening }) => setupCinematicOpening(app, sound).firstVisit()).catch(() => {});
       }, { once: true });
     },
     fail(reason: 'module' | 'renderer' | 'track') {

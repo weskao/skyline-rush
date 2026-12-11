@@ -13,9 +13,9 @@ test('both music tracks are complete loops of about one minute', () => {
   for (const [name, track] of Object.entries(TRACKS)) {
     const seconds = LOOP_STEPS * 15 / track.bpm;
     assert.ok(seconds >= 50 && seconds <= 70, `${name} loops in ${seconds}s`);
-    assert.equal(track.chords.length, 8, name);
+    assert.equal(track.chords.length, name === 'tokyo' ? 32 : 8, name);
     assert.ok(track.chords.every(chord => chord.length === 4), name);
-    assert.equal(track.lead.length, 64, name);
+    assert.equal(track.lead.length, track.chords.length * 8, name);
   }
 });
 
@@ -43,4 +43,18 @@ test('pitch converts MIDI notes to equal-tempered hertz around A4', () => {
   assert.equal(pitch(69), 440);
   assert.equal(pitch(81), 880);
   assert.ok(Math.abs(pitch(60) - 261.6256) < 1e-3);
+});
+
+test('Tokyo Afterdark has four distinct eight-bar phrases with a Japanese in-scale melodic core', () => {
+  const tokyo = TRACKS.tokyo;
+  assert.equal(tokyo.chords.length, 32);
+  assert.equal(tokyo.lead.length, 256);
+  const phrases = Array.from({ length: 4 }, (_, i) => tokyo.lead.slice(i * 64, (i + 1) * 64));
+  assert.equal(new Set(phrases.map(phrase => JSON.stringify(phrase))).size, 4);
+  const notes = tokyo.lead.filter(Boolean);
+  const inScale = new Set([0, 1, 5, 7, 8]);
+  assert.ok(notes.filter(note => inScale.has(note % 12)).length / notes.length >= 0.8);
+  assert.equal(tokyo.chords[0][1], 63);
+  assert.ok(tokyo.enter.lead <= 2);
+  assert.ok(tokyo.enter.drums <= 2);
 });

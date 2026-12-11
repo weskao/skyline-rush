@@ -7,10 +7,11 @@ const source = file => readFileSync(new URL('../src/' + file, import.meta.url), 
 test('studio uses an independent Three.js scene and preserves the single renderer', () => {
   const stage = source('garage-stage.ts');
   assert.match(stage, /new THREE\.Scene\(\)/);
-  assert.match(stage, /makeCar\(CAR_STYLES\.roadster\)/);
+  assert.match(stage, /makeCar\(CAR_STYLES\.roadster, undefined, true\)/, 'editable fallback frame must remain separate only in the shared Studio');
   assert.doesNotMatch(stage, /new THREE\.WebGLRenderer|document\.createElement\(['"]canvas/);
   const world = source('world.js');
-  assert.match(world, /renderPass\.scene = garageStage\.scene/);
+  assert.match(world, /const stage = garageStage, drawStudio = \(\) => \{ renderPass\.scene = stage\.scene;/);
+  assert.equal((world.match(/\bcreateRenderer\(canvas\)/g) ?? []).length, 1, 'Studio shares the original renderer');
   assert.match(world, /renderPass\.scene = scene/);
 });
 test('studio has bounded full-silhouette inspection and disposes stage-owned resources', () => {

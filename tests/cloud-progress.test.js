@@ -11,6 +11,33 @@ test('cloud merge preserves the first GT trial start across devices and old save
   assert.equal(mergeProgress({ gtTrialStartedAt: '1700000000000' }, { version: 2, gtTrialStartedAt: -1 }).gtTrialStartedAt, undefined);
 });
 
+test('cloud merge keeps the first Riftfin trial start separately from the GT one', () => {
+  const first = 1_700_000_000_000, later = first + 86_400_000;
+  const merged = mergeProgress({ riftfinTrialStartedAt: later, gtTrialStartedAt: later }, { version: 2, riftfinTrialStartedAt: first });
+  assert.equal(merged.riftfinTrialStartedAt, first);
+  assert.equal(merged.gtTrialStartedAt, later);
+  assert.equal(Object.hasOwn(mergeProgress({}, { version: 2, riftfinTrialStartedAt: 0 }), 'riftfinTrialStartedAt'), false);
+});
+
+test('an old save with only the GT trial gives the same GT access and no Riftfin trial', async () => {
+  const { carAccess, savedTrial } = await import('../src/car-catalog.ts');
+  const startedAt = Date.now() - 60_000;
+  const data = new Map();
+  const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) };
+  assert.equal(saveLocalProgress(mergeProgress({}, { version: 2, unlocked: ['coast'], gtTrialStartedAt: startedAt }), storage), true);
+  assert.equal(data.get('skyline-rush-gt-trial-started-at'), JSON.stringify(startedAt), 'the legacy GT key is written');
+  assert.equal(carAccess('crimson-gt', 0, savedTrial('crimson-gt', storage)), 'trial');
+  assert.equal(savedTrial('riftfin-t2', storage), undefined);
+  assert.equal(readLocalProgress(storage).gtTrialStartedAt, startedAt);
+  assert.equal(Object.hasOwn(readLocalProgress(storage), 'riftfinTrialStartedAt'), false);
+  saveLocalProgress({ ...readLocalProgress(storage), riftfinTrialStartedAt: startedAt }, storage);
+  assert.equal(data.get('skyline-rush-riftfin-t2-trial-started-at'), JSON.stringify(startedAt));
+  assert.equal(readLocalProgress(storage).riftfinTrialStartedAt, startedAt);
+  assert.equal(clearLocalProgress(storage), true);
+  assert.equal(data.has('skyline-rush-riftfin-t2-trial-started-at'), false);
+  assert.equal(data.has('skyline-rush-gt-trial-started-at'), false);
+});
+
 test('cloud failure status reports whether a durable device copy exists', () => {
   assert.equal(cloudFailureStatus({ code: 'unavailable' }, false), 'cloud.localFailed');
   assert.equal(cloudFailureStatus({ code: 'unavailable' }, true), 'cloud.pending');
@@ -358,6 +385,8 @@ test('firestore.rules accepts exactly the catalog\'s car ids in the optional car
   const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
   const [, ids] = rules.match(/data\.get\('car', 'roadster'\) in \[([^\]]+)\]/) ?? [];
   assert.deepEqual(ids?.split(',').map(id => id.trim().replaceAll("'", '')), Object.keys(CARS));
-  assert.match(rules, /hasOnly\(\['version', 'unlocked', 'stars', 'bests', 'medals', 'history', 'modeHistory', 'daily', 'car', 'gtTrialStartedAt'\]\)/);
+  assert.match(rules, /hasOnly\(\['version', 'unlocked', 'stars', 'bests', 'medals', 'history', 'modeHistory', 'daily', 'car', 'gtTrialStartedAt', 'riftfinTrialStartedAt'\]\)/);
+  assert.match(rules, /let riftfinTrial = data\.get\('riftfinTrialStartedAt', 1\);/);
+  assert.match(rules, /&& riftfinTrial is int\s+&& riftfinTrial > 0\s+&& riftfinTrial <= 9007199254740991/);
   assert.match(rules, /hasAll\(\['version', 'unlocked', 'stars', 'bests', 'medals', 'history', 'modeHistory', 'daily'\]\)/, 'car stays optional: older clients keep saving');
 });

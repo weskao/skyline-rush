@@ -27,8 +27,9 @@ test('AUTO cap is 288 km/h, below the manual throttle and BOOST caps', () => {
   assert.ok(AUTO_MAX_SPEED < MAX_SPEED && MAX_SPEED < MAX_SPEED + BOOST_CAP_BONUS);
 });
 
+// These longer exact-speed cases start on straight sections so rail impacts cannot change the measured speed.
 test('AUTO cruises until five racing seconds idle, then slows smoothly to 288 km/h', () => {
-  for (const [track, hz] of [['coast', 30], ['spiral', 60], ['tokyo', 120]]) {
+  for (const [track, hz] of [['neon', 30], ['spiral', 60], ['tokyo', 120]]) {
     const race = racing(track, hz);
     race.player.speed = MAX_SPEED;
     drive(5 - 1 / hz, {}, true, race, hz);
@@ -45,7 +46,7 @@ test('AUTO cruises until five racing seconds idle, then slows smoothly to 288 km
 });
 
 test('both steering directions restore AUTO cruising and restart the five-second grace period', () => {
-  const race = racing();
+  const race = racing('spiral');
   drive(12, {}, true, race);
   assert.equal(race.player.speed, AUTO_MAX_SPEED);
   const x = race.player.x;
@@ -55,8 +56,8 @@ test('both steering directions restore AUTO cruising and restart the five-second
   assert.equal(race.player.speed, MAX_SPEED, 'left input lifts the penalty');
   const left = race.player.x;
   drive(0.3, { steer: 1 }, true, race);
-  drive(4.9, {}, true, race);
   assert.ok(race.player.x > left);
+  drive(4.9, {}, true, race);
   assert.equal(race.player.speed, MAX_SPEED, 'right input starts a fresh grace period');
   drive(1, {}, true, race);
   assert.equal(race.player.speed, AUTO_MAX_SPEED, 'another idle period reapplies the penalty');
@@ -105,7 +106,7 @@ test('an airborne barrel roll counts until the rotation completes', () => {
 });
 
 test('manually resetting the vehicle restarts the AUTO grace period', () => {
-  const race = racing();
+  const race = racing('spiral');
   drive(8, {}, true, race);
   assert.equal(race.player.speed, AUTO_MAX_SPEED);
   assert.equal(requestRaceReset(race), true);

@@ -1,23 +1,72 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { playerHitView } from './item-ui.ts';
+import { speedDialAngle, speedDialArc, speedDialIndexMarks, SPEED_DIAL_SEGMENTS } from './speed-dial-geometry.ts';
 
 const hit = computed(() => playerHitView.emp > 0 ? 'emp' : playerHitView.freeze > 0 ? 'freeze' : undefined);
+// The HUD still changes only the original 24-segment active prefix.
+const tickStyles = Array.from({ length: SPEED_DIAL_SEGMENTS }, (_, index) =>
+  ({ '--motorsport-tick-angle': `${speedDialAngle(index / (SPEED_DIAL_SEGMENTS - 1))}deg` }));
+const outerArc = speedDialArc(91);
+const baseArc = speedDialArc(84);
+const innerArc = speedDialArc(75);
 </script>
 
 <template>
   <!-- Each effect's gauge look is in src/debuff/<effect>/<effect>.css; `.speed-hit-arc` is theirs to light. -->
-  <div class="speedometer" :data-debuff="hit" :data-phase="hit && playerHitView[`${hit}Phase`] || undefined" :data-calm="hit ? playerHitView.calm : undefined">
-    <div class="speed-number"><strong id="speed">0</strong><span>KM/H</span></div>
-    <div class="speed-ticks" aria-hidden="true">
-      <svg class="speed-dial" viewBox="0 0 200 22"><path d="M4 20 Q100 -16 196 20"/><path class="speed-hit-arc" d="M4 20 Q100 -16 196 20" pathLength="100"/><path id="speed-needle" d="M100 20V2"/></svg>
-      <i v-for="i in 24" :key="i"></i>
+  <div id="live-speedometer" class="speedometer" :data-debuff="hit" :data-phase="hit && playerHitView[`${hit}Phase`] || undefined" :data-calm="hit ? playerHitView.calm : undefined">
+    <div id="speedometer-face">
+      <div class="speed-number"><strong id="speed">0</strong><span>KM/H</span></div>
+      <div class="speed-ticks" aria-hidden="true">
+        <svg class="speed-dial" viewBox="0 0 200 110" preserveAspectRatio="none">
+          <defs>
+            <radialGradient id="speed-housing-paint" cx="50%" cy="36%" r="76%">
+              <stop stop-color="#203141"/><stop offset=".58" stop-color="#101d29"/>
+              <stop offset="1" stop-color="#070e17"/>
+            </radialGradient>
+            <linearGradient id="speed-reference-gradient" x1="0" x2="1" y1="0" y2="1">
+              <stop stop-color="#1d434c"/>
+              <stop offset=".46" stop-color="#638e95"/>
+              <stop offset="1" stop-color="#1d3c49"/>
+            </linearGradient>
+            <linearGradient id="speed-bezel-light">
+              <stop stop-color="#83b5cc" stop-opacity=".36"/>
+              <stop offset=".5" stop-color="#d4e6f3" stop-opacity=".62"/>
+              <stop offset="1" stop-color="#83b5cc" stop-opacity=".36"/>
+            </linearGradient>
+            <radialGradient id="speed-hot-point">
+              <stop stop-color="#fff1bc" stop-opacity=".85"/>
+              <stop offset=".45" stop-color="#ffb94c" stop-opacity=".28"/>
+              <stop offset="1" stop-color="#ffa02b" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <path class="speed-housing" d="M4 101C0 54 21 22 57 8C82-2 118-2 143 8C179 22 200 54 196 101Q195 109 187 109H13Q5 109 4 101Z"/>
+          <path class="speed-bezel-detail" d="M10 103h27l7-4h112l7 4h27"/>
+          <path class="speed-reference-rim" :d="outerArc"/>
+          <path class="speed-reference-inner" :d="innerArc"/>
+          <path class="speed-sprint-rim" :d="innerArc" pathLength="100"/>
+          <path class="speed-index-marks" :d="speedDialIndexMarks"/>
+          <circle class="speed-hot-point" cx="160" cy="35" r="13"/>
+          <path class="speed-hit-arc" :d="baseArc" pathLength="100"/>
+          <path id="speed-needle" d="M100 23V18"/>
+        </svg>
+        <i v-for="(style, index) in tickStyles" :key="index" :style="style"></i>
+      </div>
     </div>
     <span class="speed-caption" id="speed-caption">READY FOR TAKEOFF</span>
   </div>
 </template>
 
 <style scoped>
+/* Barlow Condensed's digits have different advances even with the tabular request.
+   Use a fixed slot with headroom for wide digits, retaining the shared -2px tracking.
+   Do not let intrinsic text width move KM/H when the displayed value changes. */
+.speed-number > strong { inline-size: calc(3ch + .14em - 6px); min-inline-size: 0; text-align: end; flex-shrink: 0; white-space: nowrap; }
+/* Tight, scale-relative outline reads on snow without masking the active sprint/debuff fill.
+   Paint stroke first to preserve the glyph interior; no filter or layout changes. */
+/* Preserve a readable edge when the shared face scales down on pocket screens. */
+.speed-number > strong { -webkit-text-stroke: max(.8px, .025em) #081629; paint-order: stroke fill; }
+.speed-number > span { text-shadow: 0 1px 2px #081629, 0 0 4px #081629; }
 .speed-hit-arc { opacity: 0; }
 .speedometer[data-debuff] .speed-number { position: relative; }
 .speedometer[data-debuff] .speed-number > strong,

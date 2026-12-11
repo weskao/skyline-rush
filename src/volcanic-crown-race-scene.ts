@@ -7,6 +7,7 @@ import { VOLCANIC_OBSTACLES } from './courses/volcanic-crown-obstacles.ts';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
 import { DECK_DEPTH } from './road-falls.ts';
 import { createRoadRunout } from './road-runout.ts';
+import type { VfxQuality } from './vfx-settings.ts';
 
 // Authored Volcanic chunks follow the very same unrounded CourseGraph arc lengths that
 // the shared 1D driver traverses. No extra renderer, camera or physics loop.
@@ -45,7 +46,7 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
   group.name = 'Volcanic Crown race'; group.visible = false;
   const chunks: {
     group: THREE.Group; x: number; z: number; radius: number;
-    update: (time: number, reducedMotion?: boolean) => void; dispose: () => void;
+    update: ReturnType<typeof createVolcanicCrownChunk>['update']; dispose: () => void;
     decorativeHazards: THREE.Object3D[];
   }[] = [];
   const hazardNames = new Set(VOLCANIC_OBSTACLES.map(o => o.id));
@@ -124,7 +125,7 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
 
   return {
     group,
-    update(distance: number, time = 0, reducedMotion = false): void {
+    update(distance: number, time = 0, reducedMotion = false, quality: VfxQuality = 'medium'): void {
       const { point, forward } = volcanicFrame(distance);
       group.visible = true;
       group.position.set(-point.x, -point.y, -point.z);
@@ -143,7 +144,7 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
         const visible = Math.hypot(dx, dz) < VIEW_RADIUS + chunk.radius &&
           dx * forward[0] + dz * forward[2] > -BEHIND - chunk.radius;
         chunk.group.visible = visible;
-        if (visible) chunk.update(time, reducedMotion);
+        if (visible) chunk.update(time, reducedMotion, quality !== 'low');
         // The chunk updates obstacle visibility internally. Keep non-colliding hazards hidden.
         for (const hazard of chunk.decorativeHazards) hazard.visible = false;
       }

@@ -1,6 +1,7 @@
 import { test, expect, openGarage } from './helpers/test.js';
 import { openGarageSection } from './helpers/garage-browser.js';
 import { selectLocale } from './helpers/locale-browser.js';
+import { ciTimeout } from './helpers/ci.js';
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
   test(`Garage VFX catalog is bilingual and preserves PAINTS on ${viewport.width}x${viewport.height}`, async ({ page }) => {
@@ -12,8 +13,30 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     const catalog = page.locator('#garage-vfx-catalog');
     await expect(catalog).toBeVisible();
     await expect(catalog).toHaveAttribute('data-preview-contract', 'live-shared-aero');
-    await expect(catalog.locator('[data-skin]')).toHaveCount(28);
-    await expect(catalog.locator('[data-skin] button')).toHaveCount(56);
+    const cards = catalog.locator('[data-skin]');
+    await expect(cards).toHaveCount(28);
+    await expect(cards.locator('button.garage-skin-preview-hitarea')).toHaveCount(28);
+    await expect(cards.filter({ has: page.locator('.garage-skin-equipped') })).toHaveCount(5);
+    // A static Equipped indicator is linked to Preview, never an extra tab stop.
+    const invalidCards = await cards.evaluateAll(items => items.flatMap(card => {
+      const preview = card.querySelector('button.garage-skin-preview-hitarea');
+      const action = card.querySelector('.garage-vfx-actions button.garage-skin-action');
+      const status = card.querySelector('.garage-vfx-actions .garage-skin-equipped');
+      const buttons = card.querySelectorAll('button').length;
+      const hasPreview = preview?.getAttribute('aria-label')?.startsWith('Preview ')
+        && ['true', 'false'].includes(preview.getAttribute('aria-pressed'));
+      if (!hasPreview) return [card.dataset.skin + ': missing native Preview'];
+      if (card.dataset.state === 'equipped') {
+        const described = status?.id && preview.getAttribute('aria-describedby') === status.id;
+        const isStatic = status?.tabIndex === -1 && !status.hasAttribute('tabindex')
+          && !status.querySelector('button, a, [tabindex], [role="button"]');
+        return buttons === 1 && !action && described && isStatic && /Equipped/.test(status.textContent)
+          ? [] : [card.dataset.skin + ': incorrect Equipped status'];
+      }
+      return buttons === 2 && action && !status && !preview.contains(action)
+        ? [] : [card.dataset.skin + ': missing separate Equip/Try action'];
+    }));
+    expect(invalidCards).toEqual([]);
     await expect(page.locator('[data-paint="pearl"]')).toHaveAttribute('data-state', 'equipped');
     await expect(page.locator('#garage-preview #world')).toBeVisible();
     const screenshot = await page.screenshot();
@@ -35,8 +58,9 @@ test('selected artwork animates at original 3x dimensions while retaining WebP f
   await expect(ion).toHaveAttribute('width', '96');
   await expect(ion).toHaveAttribute('height', '96');
   await expect(ion).toBeVisible();
-  const dims = await ion.evaluate(img => ({ width: img.naturalWidth, height: img.naturalHeight }));
-  expect(dims).toEqual({ width: 288, height: 288 });
+  // The GIF swap loads asynchronously; a one-shot read can see the unloaded image (0 x 0).
+  await expect.poll(() => ion.evaluate(img => ({ width: img.naturalWidth, height: img.naturalHeight })))
+    .toEqual({ width: 288, height: 288 });
 });
 });
 
@@ -100,12 +124,17 @@ test('skins catalog copies switch between English and Traditional Chinese', asyn
   await selectLocale(page, 'zh-TW');
   await page.locator('#garage-button').click();
   await page.locator('#garage-studio-open').click();
+  await openGarageSection(page, 'effects');
   await expect(page.locator('#garage-vfx-catalog-heading')).toHaveText('外觀特效收藏');
   await expect(page.locator('[data-skin="thruster-ion"]')).toContainText('離子推進器');
+  await expect(page.locator('[data-skin="thruster-basic"] .garage-skin-equipped')).toContainText('已裝備');
+  await expect(page.locator('[data-skin="thruster-basic"]').getByRole('button', { name: /^預覽/ }))
+    .toHaveAccessibleDescription(/已裝備/);
   await page.locator('#garage-close').click();
   await selectLocale(page, 'en');
   await page.locator('#garage-button').click();
   await page.locator('#garage-studio-open').click();
+  await openGarageSection(page, 'effects');
   await expect(page.locator('#garage-vfx-catalog-heading')).toHaveText('VFX collection');
   await expect(page.locator('[data-skin="thruster-ion"]')).toContainText('Ion thruster');
 });
@@ -127,7 +156,7 @@ test('eleven original 3x badge/rarity artworks appear in a non-entitlement showc
 });
 
 test('badge reference art falls back to visible accessible label if the 3x image fails', async ({ page }) => {
-  await page.route('**/feature-assets/garage-vfx-skins/raster/badge-equipped@3x.png', route => route.abort());
+  await page.route('**/feature-assets/garage-vfx-skins/redrawn-badges/badge-equipped@3x.webp', route => route.abort());
   await page.goto('/');
   await page.locator('#garage-button').click();
   await openGarageSection(page, 'effects');
@@ -141,7 +170,7 @@ test('badge reference art falls back to visible accessible label if the 3x image
 });
 
 test('failed badge artwork remains accessible and localized in Traditional Chinese', async ({ page }) => {
-  await page.route('**/feature-assets/garage-vfx-skins/raster/badge-equipped@3x.png', route => route.abort());
+  await page.route('**/feature-assets/garage-vfx-skins/redrawn-badges/badge-equipped@3x.webp', route => route.abort());
   await page.goto('/');
   await selectLocale(page, 'zh-TW');
   await page.locator('#garage-button').click();
@@ -171,10 +200,10 @@ for (const viewport of [{ width: 390, height: 844 }]) {
       const img = tile.locator('img');
       await expect(img).toHaveAttribute('width', '72');
       await expect(img).toHaveAttribute('height', '72');
-      await expect(img).toHaveAttribute('data-static-src', new RegExp(`${id}@3x\\.png$`));
+      await expect(img).toHaveAttribute('data-static-src', new RegExp(`${id}@3x\\.webp$`));
       const result = await tile.evaluate(async figure => {
         const displayed = figure.querySelector('img');
-        // The displayed art swaps to a palette-limited GIF once visible; audit the original PNG's alpha instead.
+        // Read the transparent source rather than a transformed rendered frame.
         const image = new Image();
         image.src = displayed.dataset.staticSrc;
         await image.decode();
@@ -221,8 +250,10 @@ for (const viewport of [{ width: 390, height: 844 }]) {
 
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1440, height: 900 }]) {
-  test(`all eleven badges reuse the same responsive neon card, 3x art and localized caption at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+  test(`all eleven badges use an unboxed responsive shelf with static 3x art and captions at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    test.setTimeout(ciTimeout(75_000));
     await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await openGarage(page);
     await openGarageSection(page, 'effects');
@@ -232,7 +263,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
     for (const tile of await tiles.all()) {
       await tile.scrollIntoViewIfNeeded();
       // Lazy art loads once scrolled in; poll the size, never decode() a pending src (browser-test-stability.md).
-      // Badges are a pure CSS sweep over the original art, so no GIF attaches.
+      // These are native static WebPs with transient CSS motion, not GIF swaps.
       await expect.poll(() => tile.locator('img').evaluate(img => [img.dataset.animationActive, img.naturalWidth, img.naturalHeight]), { message: 'badge 3x art decoded, no GIF' }).toEqual(['false', 216, 216]);
       const info = await tile.evaluate(figure => {
         const img = figure.querySelector('img');
@@ -240,18 +271,40 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
         const caption = figure.querySelector('figcaption');
         const a = img.getBoundingClientRect(), b = frame.getBoundingClientRect(), c = caption.getBoundingClientRect();
         const css = getComputedStyle(figure);
-        return { hue: css.getPropertyValue('--badge-hue').trim(), background: css.backgroundImage,
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 216;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        const pixels = ctx.getImageData(0, 0, 216, 216).data;
+        let pixelsInArt = 0, margin = 216;
+        for (let y = 0; y < 216; y++) for (let x = 0; x < 216; x++) {
+          if (pixels[(y * 216 + x) * 4 + 3] <= 16) continue;
+          pixelsInArt++;
+          margin = Math.min(margin, x, y, 215 - x, 215 - y);
+        }
+        const frameCss = getComputedStyle(frame);
+        return { pixelsInArt, margin, animation: getComputedStyle(img).animationName, hue: css.getPropertyValue('--badge-hue').trim(),
+          backgrounds: [css.backgroundImage, frameCss.backgroundImage], cardShadow: css.boxShadow,
+          reveal: getComputedStyle(frame, '::after').animationName,
           native: [img.naturalWidth,img.naturalHeight], cssSize: [a.width,a.height],
           frame: [b.width,b.height], imageInside: a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom,
-          captionBelow: c.top >= b.bottom + 4, widthWithinViewport: b.right <= innerWidth };
+          captionBelow: c.top >= b.bottom + 4, caption: caption.textContent.trim(), alt: img.alt.trim(),
+          widthWithinViewport: b.left >= 0 && Math.max(b.right, c.right) <= innerWidth };
       });
+      expect(info.pixelsInArt).toBeGreaterThan(3000);
+      expect(info.margin).toBeGreaterThanOrEqual(20);
+      expect(info.animation).toBe('none');
       expect(info.native).toEqual([216,216]);
       expect(info.cssSize).toEqual([72,72]);
       expect(info.frame).toEqual([88,88]);
       expect(info.imageInside).toBe(true);
       expect(info.captionBelow).toBe(true);
       expect(info.widthWithinViewport).toBe(true);
-      expect(info.background).toContain('gradient');
+      expect(info.backgrounds).toEqual(['none', 'none']);
+      expect(info.cardShadow).toBe('none');
+      expect(info.reveal).toBe('none');
+      expect(info.caption).not.toBe('');
+      expect(info.alt).toBe(info.caption);
       expect(info.hue).toMatch(/^\d+$/);
       colors.push(info.hue);
     }
@@ -354,27 +407,27 @@ test('clicking a skin card lights the whole card the same way in every category'
 // These eight artworks were re-authored at native 216×216, not enlarged from cutouts.
 for (const viewport of [{ width: 390, height: 844 }]) { // pixels only: one viewport
   test(`all eight regenerated badge/rarity WebPs show complete native 3x silhouettes at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    test.setTimeout(ciTimeout(85_000));
     await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await openGarage(page);
+    await openGarageSection(page, 'effects');
     const ids = ['badge-locked', 'badge-new', 'badge-trial', 'rarity-common', 'rarity-rare',
       'rarity-epic', 'rarity-legendary', 'rarity-mythic'];
     for (const id of ids) {
-      await openGarageSection(page, 'effects');
       const tile = page.locator(`#garage-vfx-art-badges [data-badge-art="${id}"]`);
       await tile.scrollIntoViewIfNeeded();
       await expect(tile).toHaveAttribute('data-artwork-restored', 'true');
       const image = tile.locator('img');
       await expect(image).toHaveAttribute('data-static-src', new RegExp(`${id}@3x\\.webp$`));
       await expect(image).toHaveAttribute('data-animation-active', 'false');
-      await expect(tile.locator('.garage-art-sweep')).toHaveCount(1);
+      await expect(tile.locator('.garage-art-sweep')).toHaveCount(0);
       await expect(image).toHaveJSProperty('naturalWidth', 216); // lazy src loaded before decode()
       const result = await tile.evaluate(async figure => {
         const img = figure.querySelector('img');
         await img.decode();
-        const original = new Image();
-        original.src = img.dataset.staticSrc;
-        await original.decode();
+        const original = img;
         const canvas = document.createElement('canvas');
         canvas.width = original.naturalWidth;
         canvas.height = original.naturalHeight;
@@ -429,12 +482,12 @@ for (const [width, height] of COMPACT_VIEWPORTS) {
     const skin = await measureCards(skins);
     const touch = await skins.first().evaluate(el => {
       const img = el.querySelector('.garage-vfx-art img').getBoundingClientRect();
-      const action = el.querySelector('.garage-skin-action').getBoundingClientRect();
-      return { img: [img.width, img.height], action: [action.width, action.height] };
+      return [img.width, img.height];
     });
-    expect(touch.img, 'art keeps its native 1x size').toEqual([96, 96]);
-    expect(touch.action[1], 'Equip/Try touch height').toBeGreaterThanOrEqual(44);
-    expect(touch.action[0], 'Equip/Try touch width').toBeGreaterThanOrEqual(88);
+    const action = await skins.locator('.garage-skin-action:enabled').first().evaluate(el => el.getBoundingClientRect().toJSON());
+    expect(touch, 'art keeps its native 1x size').toEqual([96, 96]);
+    expect(action.height, 'Equip/Try touch height').toBeGreaterThanOrEqual(44);
+    expect(action.width, 'Equip/Try touch width').toBeGreaterThanOrEqual(88);
     expect(skin.tallest, 'skin card height').toBeLessThanOrEqual(240);
     // The Garage column is ~260px beside the 3D preview on tablets and landscape phones: two cards there.
     expect(skin.perRow, 'skin cards per row').toBeGreaterThanOrEqual(skin.listWidth >= 354 ? 3 : 2);

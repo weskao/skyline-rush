@@ -1,7 +1,423 @@
+# World Tour 著色器與燈塔可見性（2026-12-10）
+
+- [x] 在 `48891fbe` 重現台北於 9,400 m 首次繪製河岸時增加一個 WebGL program。用隱藏樣本預熱同一材質，實際賽道從起跑到 9,400 m 維持 94 個 programs，河岸網格仍依距離建立。
+- [x] 重現 Coastal 首頁及 1,260／1,380 m 追車視角的地形遮擋。把燈塔底座接到坡地平台，並驗證 Low／Medium／High 都接地且保有賽道淨距。原本三項 Chrome 回歸案例在原有門檻下通過，已比對桌面 WebGL 畫面。
+- [x] 桌面 World Tour 跨賽道回歸、型別檢查與正式建置通過。
+- [x] 合併 develop 後共用台北河岸的隱藏三角形預熱樣本，保留 Coastal 低緩視線與燈塔平台。28 項單元與 4 項 Chromium WebGL 測試通過，已查看兩種方向的燈塔預覽畫面。
+- [x] 整合 R2 版 develop 時合併兩份驗證紀錄。保留 1,200 m 起的低沙丘與 1,630 m 燈塔底座。合併前的地形未通過新視線回歸，修正後 63 項指定測試與三項 Chrome 地標案例通過。
+- [ ] GitHub `quality-gate` 與完整 `make verify` 驗收。依指示未執行手機案例。
+
+## 即時開場與全遊戲轉場（2026-12-10）
+
+- [x] 使用現有車型及賽道畫面作為生成參考；製作 22 張 16:9 PNG、兩張總覽及 [分鏡鏡頭表](docs/cinematics/storyboards/README.md)。缺檔測試先失敗，補齊後 4 項素材完整性測試通過。
+- [x] 18 秒即時開場已接入現有 Garage、Coast 與 Tokyo 場景。車輛以獨立呈現狀態起步、漂移、加速及飛行；首次可跳過、之後直接進首頁，並可從設定重播。
+- [ ] 逐鏡驗收開場構圖、光影、聲音、減少動態、低畫質和現有鏡頭交接；修到參考稿要求。
+- [x] 倒數鏡頭在 GO 前交回駕駛鏡頭；完賽後以呈現時鐘播放終點鏡頭，提供「查看結算」即時略過，不改官方計時、名次、物理、獎勵和存檔。
+- [x] 車庫進出、換車、套用賽道及回大廳使用短幅即時鏡頭；返回模式／賽道選單時依畫面尺寸做方向性轉場，保留原控制焦點及下載流程。
+- [x] 車庫檢視、車漆、特效和返回車庫清單共用現有即時場景與短幅鏡頭；保留返回焦點。
+- [ ] 逐鏡調校互動轉場構圖，完成跨裝置外觀、音效及效能驗收。
+- [ ] 驗證鍵盤／觸控、旋轉、低畫質、減少動態、播放中取消、音效與資源清理；保存實際 WebGL 畫面與錄影到 `artifacts/cinematics/`，再核對各鏡頭。
+- [ ] 執行完整 `make verify`，並確認精確提交的 GitHub Actions 結果。
+
+## Tianhang R2 rear diffuser height (2026-12-10)
+
+- [x] Compare straight-on and rear three-quarter photos and raise the trailing diffuser floor from Y 0.14 to 0.249 in model space. Both authored LOD tests failed on the old height and pass with the raised floor.
+- [x] Add the cosmetic hinged gate and extend the four graphite nozzle lips by 0.032 model units. Update the jet origins with the geometry. Both editable Blender files clear the fixed rear hardware over all 76 frames and expose all four mouths at frame 39.
+- [x] Verify Low speed-triggered opening and closing in Chrome Free Drive, and High Inspect Boost/NITRO plus full decay. Lower VFX stays at zero draws during ordinary high-speed driving and uses one instanced draw during Boost/NITRO.
+- [ ] Confirm the hosted quality gate and review the final gate timing and jet look.
+
+## Player car asset folders (2026-12-10)
+
+- [x] Group Stratosway R2 and Vantaire GT under `cars/<model-id>/` in both Blender sources and shipped models. Preserve model IDs, document the paths and update build tools and consumers. The path regression failed against the old manifest and passed after the move. All 18 relocated GLBs, Blender files and PNGs are byte-identical.
+- [x] Pass the 99 focused Node tests, the 53 manifest and traffic tests, the four GLB integrity checks and the production build. Open all five moved Blender files and inspect a real Chrome race frame with the Vantaire GT.
+- [x] Resolve all four dressed-vehicle collision fixtures through the model manifest. The full unit suite exposed the stale paths, and the four cases pass after updating them.
+- [ ] Finish the full local verification, including reruns of the Alpine and Coastal Chrome cases that timed out while Vite reloaded, and confirm hosted CI.
+- [x] Integrate the R2 diffuser and rim branch with the new paths. The wheel-liner test fixture path failed before correction. The merged tree passed 98 focused Node tests, all four shipped GLB checks and the exterior overlay export. Both Roadster GLBs and both Blender review files match the feature's originals byte for byte.
+
+## Tianhang R2 and Vantaire GT door verification (2026-12-10)
+
+- [x] Keep Side and Top selected while the doors move in Inspect. The two Chrome door tests failed when opening reset the preset to Free view, then passed with the camera fix.
+- [x] Clear the R2 lower door cut in the game and editable review. The seat envelope test failed before moving both assemblies inward and passed after. Blender found no door-to-cabin intersections at frames 1, 18, 39 and 76 after the edit. The GT liner contacts the closed leaves at frames 1 and 76 and clears both leaves at 18 and 39.
+- [x] Validate both R2 GLBs and run the 74 targeted tests. In Chrome, verify 44 CSS px door controls at 390 px, the High door and VFX poses, and one Low GLB request per car with matching model and paint in Home, Garage, Inspect and the first Coast countdown or Free Drive frame.
+- [x] Fit the Three.js painted canopy rails to the editable R2 glass. The original exterior review lacked the rails. Both Blender reviews now share the fit and the exporter has a geometry parity test.
+- [x] Refine the three Blender review areas from the marked screenshots. Separate left and right lenses and a slim front blade, weld the curved rails into two continuous pieces, and bore four recessed bronze-lined ports above the unchanged graphite row.
+- [x] Refine the two swept headlamps and restore the four raised bronze mouths with an open bore. Mark the door timeline and verify both painted and glazed leaves through all 76 frames in the editable R2 file.
+- [x] Verify the rebased Taipei scenery check counts streamed chunks separately from the persistent river mesh. Reproduced the original assertion on the untouched remote parent and preserved the 16-chunk ceiling.
+- [x] Round the R2 tire shoulders and deepen the machined wheel dish in both Blender reviews, the procedural car and both shipping GLBs. The shoulder regression failed on the old geometry and all 109 focused tests pass with the shared profile. Both shipping LODs pass the asset gate and retain 56 draws. The Blender side and three-quarter comparison uses matched lighting and framing.
+- [ ] Confirm the hosted quality gate. The full local browser run returned 2,049 passes, 112 skips and 10 failures. World Tour returned 73 passes and 25 failures. The Taipei shader warm-up and Coast ring audit failures also reproduced before the vehicle changes. Physical phone testing and visual sign-off on the reference match remain open.
+
+## Tianhang R2 body and wheel review (2026-12-10)
+
+- [x] Compare the front and rear wheel arches with the prototype photos. The Blender baseline showed an exposed liner and broken highlight over the paint. The geometry check failed on the baseline, then passed with the liner inset, rear shoulder eased and painted flank normals sampled from the uncut loft.
+- [x] Verify narrower body and glass seams, curved graphite spokes, silver rim bevels, a recessed center cap, the crowned canopy and the thin nose lights. The targeted regressions failed on the prior geometry or contrast and now pass. Both GLBs pass the asset budget and retain 56 draws.
+- [x] Capture both cars with their doors closed and open in Chrome Side and Top views. Verify the 390 px controls, one Low GLB download per car through the first Coast countdown or Free Drive frame, and the R2 rear at idle, Boost, NITRO and full decay. VFX Off and reduced motion suppress the lower jets.
+- [ ] Confirm the hosted quality gate and review the finished Blender surfaces against the prototype by eye.
+
 # Project 3D agent tools (2026-12-08)
+
+## 終點後的車身淨距（2026-12-10）
+
+- [x] 測試先重現結算滑行穿過交通車、對手車、場景固體及關卡障礙。修正後 109 項碰撞、終點、呈現和模組大小測試通過，涵蓋直線、環道、分支路線及 30／60／120 Hz。
+- [x] Chrome 實際 WebGL 終點場景在桌機、手機直向和橫向均曾通過交通車淨距檢查。已檢視桌機終點前後畫面。型別檢查與正式建置通過。
+- [ ] 在隔離的提交上重跑驗證並確認 GitHub `quality-gate`。共用工作樹的 `make verify` 遇到同時編輯中的東京模型雜湊與車廂網格測試失敗。
 
 - [x] Pin Three-Live 1.5.1 for project MCP in Codex and Claude Code. The MCP handshake listed 10 tools and validated a synthetic box. Codex loaded the server configuration and Claude Code reported it connected.
 - [x] Pin img2threejs skill v2.0.1 from its GitHub release. Both agents discovered the same project skill and the Python workflow exposed its built-in profiles.
+
+## World Tour 回歸修復（2026-12-10）
+
+- [x] Taipei 在 9,400 m 冷編譯河面反光 shader；以既有 shader 預熱流程加入同材質抽樣，不提前建立完整河岸網格。真實 Chromium 隧道測試通過。
+- [x] Coastal 燈塔被左岸地形遮擋；在既有地形取樣器增加連續漸變的低平台，保留道路與既有測試門檻。真實 Chromium 1,260 m 取樣由 0.60 改善到 0.80，焦點單元測試通過。
+- [ ] 確認新提交完整 CI（含 World Tour 與所有瀏覽器分片），再合併 develop。
+
+## Home 賽道切換共用載入模板（2026-12-10）
+
+- [x] Choose track、滑動與賽制換圖共用同一個載入畫面；採用各賽道名稱、距離與封面，無封面則保留中性背景。快速／同圖切換不閃；慢切換等對應首幀，逾時不報成功。
+- [x] 賽道圖檔與資料表、延遲／即時／逾時測試通過。Chromium 桌面與模擬手機直橫向均通過 Neon 與港灣環道切換；實際冷載入的桌面滑動也通過。
+- [x] 確認選圖關閉前先顯示載入畫面，且第一幀即完整顯示。修正下載鎖定與暫停動畫測試後，69 項焦點 Node 測試、3 項載入切換和 4 項 HUD 瀏覽器測試通過。
+- [ ] 新提交完整 CI 與實體裝置尚未驗證。前一輪 develop 有 World Tour 失敗，待新版本完整回歸後再合併。
+
+## START RACE：短橫向與窄按鈕文字適配（2026-12-10）
+
+- [x] 901 × 440 與 956 × 440 重現英文標籤換成兩行並超出按鈕。短橫向造型跟隨操作欄既有高度斷點；英文依按鈕實際可用寬度縮放，保留箭頭、外框、觸控命中區與中英文原字串。
+- [x] 新增中英文桌面、手機直橫向、平板、雙鉸鏈方向與強制色彩瀏覽器回歸；正式版建置及 54 項 focused Node 測試通過。
+- [ ] 實體 iOS／Android、完整本機 `make verify` 與 exact-HEAD 完整 CI 尚未確認。
+
+## 啟動標語與字標置中（2026-12-10）
+
+- [x] 繁中與英文標語共用字標中線，不移動桌面左上角品牌區或進入按鈕。1440 × 900 的兩語系先重現偏移；修正後 7 項 Chromium 啟動測試通過，包含手機直／橫向。正式版建置及模組大小門檻通過；未測實體手機。
+
+## 車庫：徽章美術與裝備狀態（2026-12-10）
+
+- [x] 依附件重繪 11 款徽章及稀有度圖像；原稿為透明 3× PNG，遊戲套用 216 × 216 WebP，不使用 SVG。
+- [x] 徽章亮面改版：使用圓潤立體琺瑯重新繪製 11 款，移除逐格底板；「已裝備」保留亮面勾章與非互動文字。
+- [x] 入場動效增加單次小粒子，遵循特效、舒適、低畫質、減少動態和強制色彩設定。
+- [x] 「已裝備」改為有勾選標示的非互動狀態，與「免費試用」按鈕區分，保留鍵盤焦點。
+- [ ] GitHub 完整回歸及實機驗收。
+
+## 選擇賽道：滑行與預覽負載（2026-12-10）
+
+- [x] 固定卡片不逐幀重測；選中加寬時只跟隨實際寬度變動，保留原生觸控、減少動態與快速連選。
+- [x] 優先顯示選取與操作狀態；圖片非同步解碼，離線包大小估算延後並取消舊選取的查詢，明確下載流程不變。
+- [ ] 完整 GitHub 回歸及實機流暢度驗證。
+
+## 選擇賽道：開啟即顯示已選卡片（2026-12-10）
+
+- [x] 在面板顯示前套用已選卡片的最終構圖：桌面直接加寬，觸控保留卡片寬度並顯示較完整的封面；開啟不重播擴張、捲動滑行或選中描邊。面板內手動改選保留原效果。
+- [x] `track-gallery-focus-browser.spec.js`：以已套用的 Neon Downtown 驗證 1440 × 900、390 × 844、844 × 390 的首個動畫幀，三組修正前失敗、修正後通過，另確認桌面關閉重開。正式版建置與模組大小門檻通過。
+- [ ] 完整 `make verify`、exact-HEAD 完整 CI 與實體手機驗收未執行。
+
+## 2026-12-10 Motorsport integration into develop
+
+- [x] 合併 Nitro 短按與首幀等待：每次短按由物理更新消耗一次。完整 Node 測試 4,961 通過、4 跳過；型別檢查、正式版建置、短按及固定輸入重播通過。
+- [x] 合併前後重現 320px 倒數間距與冷載入海報選取回滑；縮小倒數數字並調整位置，寬度變化期間放慢捲動追蹤。修正後 20 項倒數及賽道選擇 Chromium 測試通過。
+- [ ] GitHub 完整回歸及實體手機驗收。
+
+## 2026-12-09 Motorsport and Tokyo integration
+
+- [x] Preserve the Tokyo shortcut map and localized legend inside the Motorsport route dialog, keep Tokyo recovery and route-relative camera behavior, and retain both chooser test sets.
+- [x] Module-size RED before moving menu cue tracking to startup. The merged `src/audio.js` had 401 lines. The focused module-size, race audio, menu audio, train audio, and minimap suite passed 128/128 after the move.
+- [x] Tokyo chooser Chrome checks passed on desktop, mobile portrait, and mobile landscape after aligning the image assertion with the desktop poster and mobile banner. The cases also verified both shortcut paths, the localized map legend, and the Home preview.
+- [x] Reproduced the stale phone HUD shadow assertion from [browser shard 5](https://github.com/weskao/skyline-rush/actions/runs/48149036185/job/147771556177). The corrected spec checks the radial backing, inner divider, and absence of an outer shadow. All six Chrome phone cases passed through countdown, racing, and flight. Reviewed real-game captures in portrait and landscape.
+- [x] Reproduced the stale Settings label assertion from [browser shard 3](https://github.com/weskao/skyline-rush/actions/runs/48149036185/job/147771556153). The 743 × 340 test now checks a visible label alongside the original distinct fallback glyphs. Seven Chrome checks passed for failed raster requests, forced colors, Done reachability, and landscape Settings and Progress.
+- [x] The local `make verify` run exposed vertical clipping of the tall portrait Home mode name in English and Traditional Chinese. Increased the label line height to fit local font metrics in its existing card. The original locale-flow checks and related Home layout checks passed in the 14-case Chrome rerun, including the Alpine phone race interrupted during the first run. Reviewed both portrait language captures.
+- [x] The next browser sweep exposed two stale right-side dial assertions, a stale widescreen trophy assertion, and a 1.5 px road clearance failure at 360 × 800 with a 59 px safe area. The specs now verify the left dial, aligned map and charge, and the first-place driver. Moved the real progress shelf 3 px closer to rank and kept the original clearance and locale assertions. All 29 focused Chrome checks passed. Reviewed the desktop dial, portrait race HUD, and widescreen victory captures.
+- [x] The release picture viewer spec read the fallback desktop URL before the lazy portrait image loaded. Waited for the selected thumbnail to load before checking that the enlarged viewer opens the same URL. The affected Chrome case passed nine repeated checks across three viewports, and all 13 media viewer checks passed.
+- [x] Reproduced the missing Coast rival NITRO cue in the browser test after its paused scene settled. The fixture now requests a render after staging the three rivals and waits for the rendered frame before reading their cues. Six repeated High and Low checks passed, along with six viewport captures. The benchmark keeps the staged scene drawing and measured 180 frames in each window at both tiers.
+- [x] The Coast rain test's whole-frame draw count changed with unrelated scene work. Traced 27 real traffic submissions in the failing frame and updated the spec to check 21 main-view and six mirror-view traffic draws separately at both car counts, with zero for an empty road.
+- [x] The 1440 × 900 Race Mode gallery label bounds overlapped the icon by 3 px after the web font loaded. Increased the desktop featured-title line height and kept the icon and card positions. The original desktop and phone gallery checks passed twice each on the rebuilt production bundle. Reviewed the desktop capture and multiline title.
+- [x] Both phone viewports reproduced failures when the Garage specs read lazy drift artwork before it loaded. The specs now bring the actual card art into view and wait for its 288 px width before checking the artwork or trial flow. All seven Chrome checks passed on the trial build across desktop and both phone orientations.
+- [x] Compact Daily route captions clipped at 568 × 320 in English and Traditional Chinese. Increased the compact caption line height. Chrome passed the six Home layouts in both languages and the two short landscape briefing flows on the locked production build. Reviewed the real Home briefing capture.
+- [x] The HUD gallery alpha test reproduced a decode error when a lazy tile was still loading. It now waits for the image load before decoding and sampling the original pixels. All five Chrome cases passed, including the 18-tile checks in portrait, landscape, and desktop.
+- [x] One full local run held the tablet slide pad after the tutorial asked for a drift retry. The Chrome fixture now applies brake and steer in one gesture, releases on the game's cue and tries the opposite direction if needed. It still requires an engine-awarded boost. All six touch-practice cases and 80 focused Node checks passed.
+- [x] On the locked production bundle, the English 1920 × 1080 Endless Highway title dropped below the poster's title band. Capped desktop text at 33 px and used an explicit grid gap between the icon and title. All 14 poster, gallery and short landscape checks passed, including the 1440 × 900 clearance regression. Reviewed the widescreen capture.
+- [x] The 390 px portrait Daily caption clipped on a long-title day. Increased the tall portrait label line height. At 658 × 320 and 844 × 390, adjusted the existing touch speed dial offsets so rank clears it by at least 4 px. At 480 × 270, kept the music volume and toggle side by side so the full slider clears Settings Done. All 19 focused Chrome checks passed on the locked production build. Reviewed Home, Audio and both live race captures.
+- [x] [Browser shard 13](https://github.com/weskao/skyline-rush/actions/runs/48204140586/job/147963872170) and local Chrome both measured only 2 px between the dial and idle slide cue at 844 × 390. Shifted the resting ring and knob down by 3 px while preserving the input surface and active feedback. All 11 focused Chrome checks passed, including 844 × 390, 932 × 430, Traditional Chinese rank spacing, and portrait/tablet layouts. Reviewed live 844 × 390 and 932 × 430 captures.
+- [x] On the combined Tokyo and Motorsport checkout, Chromium passed the exact landscape slide case from [browser shard 13](https://github.com/weskao/skyline-rush/actions/runs/48204140586/job/147963872170), the button-steering counterpart, and both saved-control drag cases.
+- [x] The Tokyo and local atlas merge kept tunnel-shell clearance and atlas scenery substitutions. The module-size guard caught a 405-line scenery module. Moving Tokyo shortcut clearance into the existing prop geometry module restored the limit. All 13 focused checks passed across the tunnel, atlas refinements, and World Tour scenery.
+- [x] The full unit suite caught a stale Tokyo scenery fingerprint in the atlas guard. Compared all 84 Tokyo chunk plans against the integrated reference branch before merging the atlas and found them identical. Updated the fingerprint while retaining the full comparison.
+- [x] The merged game passed 37 targeted Chromium cases and six World Tour WebGL checks. Reviewed the landscape controls, widescreen podium, and Tokyo road and rail captures.
+- [ ] Full `make verify` and GitHub `quality-gate` for the resulting `develop` commit.
+
+# 東京夜行 — Tokyo Afterdark 3D course
+
+
+## 東京夜行 · 商店街多樣化（2026-12-09）
+
+參考圖集中於 [商店街多樣化圖板與建模規格](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street-variation/README.md)，沿用既有半寫實 3D 雨夜風格。
+
+- [x] 產出並保存四張新增參考圖：現代站前商街、昭和風老街、鐵道高架下商街、六種店面模組正面／斜視；登錄生成提示詞。
+- [x] 補六款獨立細部建模圖：便利商店、藥局、喫茶、青果、古書店、麵包店；[逐圖索引](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street-variation/shopfront-details/README.md) 與 [Blender、密度分佈及 TDD 實作交接 Prompt](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street-variation/implementation-prompt.md)。僅參考圖及實作規格完成，實際模型與配置待下列工作。
+- [x] Three.js 過渡模型：六種獨立可辨識店型，兩區共 23/62 原有 High/Ultra 地塊；Medium 兩區 3+11 款實例，Low/缺 GLB fallback 保留。沿用兩個合併材質批次及既有串流，不增遊戲紋理或逐窗動態光。RED → GREEN、現有模型與道路淨距回歸，見 [實作及測量](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street-variation/threejs-implementation.md)。
+- [x] 在同一 Blender master 完成六款店面及 Medium 簡化模型。正式 GLB 接入既有商店串流，保留 Low／缺檔替代路徑。兩區仍是 23 個變體與 62 個合法 High／Ultra 地塊，未擴大道路或高架結構。
+- [x] 解碼正式 GLB 驗證兩個 LOD 的原地塊姿態、道路／人行道／高架淨距、共用幾何、兩材質批次與釋放。Chrome 實測兩區追車、行進與店面近景，以及桌面 High、手機直橫向模擬、Daylight 和 Low／缺檔情境。[截圖和成本對照](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street-variation/README.md#blender-店面與遊戲驗證)。
+- [x] 依六張原始細部圖精修門窗、招牌、遮棚、店內外陳列、植栽與樓梯平台，重建 Blender 與正式雙 LOD GLB（289,004 B、20,486 三角面）。使用舊 GLB 重現構造驗證失敗，最終版焦點回歸 32/32、正式建置通過。Chrome 商店街套件 8/8 及六店標註圖取自門把最後修整之前的版本。
+- [ ] 以實體手機跑完整賽道，取得長時間幀穩定、GPU 計時與熱效能。另保留該提交的完整 CI 結果與美術驗收。
+
+## 東京夜行 · 賽道後半商店街加密（2026-12-10）
+
+- [x] 兩段商店街保留，再配置回程生活街、捷徑 B 旁及終段市街。High／Ultra 62 → 148 間，Medium 35 → 78 間。[配置與批次](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street-variation/README.md#賽道後半的商店街密度)。
+- [x] TDD 先重現 6,250 m 每側沒有新增街區店面，再驗證三段雙側密度、原始 GLB 的實例比例與四批次上限。解碼 High／Medium GLB 複核店面、道路、鐵道、攤販及街具淨空，並確認替換街屋後舊壁掛配件隨之隱藏。
+- [x] 型別檢查、正式版建置、單元測試 4,942 通過（4 跳過）、東京店面／攤販瀏覽器測試 9 項及東京 World Tour 20 項通過。手機橫向 Ultra 另重跑，確認三段店面批次數為 8、4、4。
+- [ ] 完整瀏覽器套件的紀錄停在 154／2,173 項，桌面 EMP 圖示測試曾失敗，原版及候選版單獨重跑皆通過。實體手機全程、熱效能及此次變更的 CI 待驗收。
+
+## 東京夜行 · 六款店面依細部圖精修（2026-12-11）
+
+- [x] 補足四類差距。招牌字高至少佔板高 70%；加上鵝頸燈、壁燈、吊燈泡、平台燈，皆不使用點光源；各店有自己的牆材；古書店改為平屋頂、麵包店四層含圓角；屋頂加室外機及落水管。仍為兩種材質、零貼圖，每批次的 draw call 不變。[前後對照](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street-variation/README.md#依細部圖補足招牌燈具牆材及輪廓)。
+- [x] 新增的 fidelity 測試對舊 GLB 執行 36 項，30 項失敗；對新 GLB 37/37 通過。另將 `TOKYO_SHOPS_BASELINE` 指向舊 GLB，七件舊模型兩個 LOD 一致。整包上限依實測需求調為 27,000 三角面、340,000 B（實際 26,722 三角面、334,396 B），單店 High／Medium 上限 3,400／1,300。
+- [x] 正式版建置通過，`pnpm test` 5,048 通過（4 跳過）。Chrome 商店街套件 8/8 通過。逐張檢查 610 m 與 4,780 m 的桌面 High、手機直向 Medium 及橫向 Ultra 截圖；High／Ultra 另重跑三次，610 m 的 p95 為 16.7–16.8 ms。
+- [ ] `make verify` 的瀏覽器套件中，2,083 項通過、12 項失敗，皆在 Garage、首頁鏡頭及賽道選單 UI。此分支自 `ca6cedd7` 起，`src/` 只改了商店 manifest，與這些測試無關。尚待單獨重跑分類，以及完成 develop 合併後的完整 CI。
+- [ ] 實體手機的 GPU 計時、長時間幀穩定及熱效能；美術驗收。
+
+## 東京夜行 · 受撞車輛不穿模（2026-12-09）
+
+- [x] 玩家被地鐵撞飛的演出改為積分滑移並逐步推出列車、他車及場景物件；AI/交通車被列車推動時貼在撞擊面外側，放開時不落入下一節車廂。RED：玩家 956/992 甲板撞擊、5,845/6,189 橫越線撞擊畫在列車內；被推交通車 1,568/1,568 及 1,779/1,779 重疊，最深 1.7 m。GREEN：`tests/impact-clearance.test.js` 4/4（30/60/120 Hz）、相關碰撞與重播 94/94、`pnpm test` 4926/4930（4 skipped、0 fail）、typecheck、module-size、production build 通過。共通規則 `.claude/rules/impact-clearance.md`，CLAUDE.md 已指向。
+- [ ] 真實 WebGL 撞擊畫面檢查（`tests/tokyo-rail-deck-browser.spec.js`，桌機及手機直橫向）與 GitHub `quality-gate`。
+
+## 東京夜行 · 捷徑合流與終點道路標示（2026-12-09）
+
+- [x] 全路段方向箭頭車道中心修正：A/B 的四支箭頭移至左車道，恢復原本中央虛線節奏；主路五支箭頭以實際繪製車道邊界的中點為準，兩支支路轉向箭頭核對左行與淨空。保留原合流位置、方向、標誌及物理。RED → GREEN：3 項重現失敗，修正後全 11 支方向箭頭及兩條捷徑虛線焦點回歸 18/18、東京全套單元測試 402/402 通過；TypeScript/Vue/JS 型別檢查與 production build 通過。共通規則記入 CLAUDE.md。
+- [x] 全專案 `pnpm test`：4,924 項，4,920 通過、0 失敗、4 跳過。
+- [x] 第二輪：單向競速主線的 0.684 km 路口四車道並排直行；A／B 分流前後分別補三支直行（留左側可選捷徑車道）及合流後四支直行。兩捷徑各兩支並排直行與兩支右合流。全線 34 支方向箭頭（24 主線、8 捷徑、2 支巷），不在無分流需求的區段任意增設。保留左行支巷、中央虛線、兩段 Hyperdrive 及物理；3 項 RED 後 GREEN，新增實際 Three.js 場景＋GLB 射線、atlas UV 驗證 Low 32/32（沒有支巷鋪面）、Medium/High/Ultra 各 34/34。非實際 GPU 像素驗收。
+- [x] 第二輪驗證：東京及模組大小 406/406；全專案 4,925 項，4,921 通過、0 失敗、4 跳過；TS/Vue/JS 型別檢查與正式建置通過。
+- [x] 第三輪：分流後 +38 m 左側主線仍有捷徑路面覆蓋，改為 +120 m（A 2.070 km、B 7.330 km）且四車道並排直行。分流前仍只畫三條無歧義直行車道。全線 36 支方向箭頭（26 主線、8 捷徑、2 支巷）；新增實際捷徑網格射線回歸，逐支檢查中心、左右與前後端不被路面覆蓋。3 項 RED → GREEN，焦點 12/12、東京及模組大小 407/407；Low 34/34、Medium/High/Ultra 36/36（場景幾何，非 GPU 像素驗收）。不改路線、物理或材質。
+- [x] 第三輪完整驗證：全專案 4,926 項，4,922 通過、0 失敗、4 跳過；TS/Vue/JS 型別檢查與正式建置通過。
+- [ ] 本次修正的實際遊戲行車／俯視畫面及最新提交 CI 驗收。本機 Chromium 執行檔缺失，Playwright CDN 下載被阻擋，尚未取得新畫面。
+
+- [x] A 捷徑在 2.665 km 補主線合流預告，2.713 km 補匝道直行箭頭，2.774 km 補右合流箭頭。B 在 7.963 km 改用直行箭頭，右合流箭頭移至 8.038 km 開放收束區。終點大道 9.640／10.090 km 左側禁駐牌符合既有路段的提醒配置。
+- [x] `tests/tokyo-b-ramp-guidance.test.js` 對舊版的 A、B 各重現一項失敗，修正後通過。標誌淨空、路面標線擺放、終點邊線與模組大小焦點回歸共 18 項通過。
+- [x] 實際行車視角發現匝道中心虛線疊在箭頭上。兩處皆重現失敗，讓中心虛線避開箭頭後，捷徑與道路標線焦點回歸共 24 項通過。
+- [x] Chrome WebGL 夜間，桌面 Medium 及模擬手機橫向 Low 已確認 A／B 右合流箭頭清楚，桌面兩支直行箭頭、A 主線預告與 9.640 km 禁駐牌已核對。標註圖已送出（Telegram 27509）。
+- [ ] 完整本機驗證及整合提交的 GitHub quality-gate。
+- [ ] TOK-BUS-01 細節重製 `e7408f86` 依該案原有驗收條件暫緩整合。既有紀錄顯示 Medium 樣本 144,305／140,000 三角形，視覺差值 229／1，完整測試亦未通過。
+
+## 東京夜行 · 列車速度與六節編組（2026-12-09）
+
+- [x] 所有動態縱向與橫向列車共用 25 m/s（90 km/h）及六節編組；縱向車身總長 143.47 m。沿用真實距離音訊、Doppler、速度連動輪軌音效、撞擊與 R 安全重置，保留種子時間表及 3–9 s 空窗。
+- [x] RED → GREEN：`tests/tokyo-train-pass.test.js`、`tests/tokyo-rail-bridge.test.js`、`tests/tokyo-rail-continuation.test.js` 覆蓋實際位移、編組長度、逐節模型／碰撞一致性、各畫質及遭遇頻率；沿用車廂 GLB shared geometry/material，一次擬合後複用。
+- [ ] 最新完整 CI、實際 WebGL 畫面與 iPhone 16 Pro 的聽感及效能驗收。
+
+## 東京夜行 · 地鐵空間聲音、撞擊與 R 重置（2026-12-09）
+
+- [x] 地鐵縱向及橫向列車：保留 8–260 m 真實三維距離衰減，加入車身滾動低鳴、成對輪軸的輪軌節奏、按速度變化的播放速率、接近／離開的相對徑向 Doppler 音高、遠距高頻減弱及左右聲像；手機單聲道保留距離與速度效果。
+- [x] 撞擊採原創 Web Audio 合成：按撞擊強度混合車架低鳴、板金壓潰及滑擦，拋起後觸地階段另有次級撞擊，再播放安全復位回返與輪胎落地。
+- [x] 手動 R（所有賽道）改用短促機械確認聲與氣流、回返音及落地低鳴；只在重置成功與物理階段轉換時各播放一次，不因長按、靜音或暫停重複播放。
+- [x] 不下載或複製其他遊戲音效；參考 GT7／Forza／NFS 的物理與分層音訊設計、輪軌噪聲與 UI 動作回饋原則。程式：`src/tokyo-train-audio.ts`、`src/audio-noise.ts`、`src/audio-engine-mix.ts`、`src/audio.js`、`src/race-audio-events.ts`、`src/feedback-sounds.ts`。
+- [x] RED → GREEN：事件、混音、Web Audio 節點與原有重置回歸測試；TypeScript／Vue／JS 型別檢查通過。
+- [x] 音效提交 `739e412` 的 [CI #5099](https://github.com/weskao/skyline-rush/actions/runs/48123483353) 通過完整單元測試、型別、建置、雲端存檔及 quality-gate；該次為 focused CI，未跑瀏覽器分片。
+- [x] 補上跨路列車左右方向／Doppler、撞擊強度與音訊聲部上限，以及低 FPS 跨過觸地／重置分界的單元測試；RED 確認只播放回返音，GREEN 確認次級觸地先於回返，各一次；焦點回歸 143/143 通過。
+- [x] `CLAUDE.md` 指向 `.claude/rules/audio-playback.md` 新增全賽道特殊場景物件空間音效規則（3D 距離、方向、速度、音色、分層、生命週期及驗收）。
+- [ ] 新增 `tests/tokyo-spatial-audio-browser.spec.js` 原生 Web Audio 離線雙聲道 PCM 驗證，待完整 CI；本機 Chromium 執行檔缺失且下載受限。
+- [ ] 實際耳機／手機揚聲器聽感、音量平衡及最新完整 CI 待驗收（尤其 iPhone 16 Pro）。
+
+
+## 東京夜行 · 列車撞擊物理演出與安全重置（2026-12-08）
+
+- [x] 行進中的縱向列車及橫向地鐵撞擊玩家時，先透過共用碰撞計數、音效與撞擊力，進入約 1.2 秒失控演出：依相對速度與方向計算慣性滑移、重力拋起、車體翻滾、偏航與俯仰，沿用天際螺旋的救援鏡頭及淡出；再由 R 共用安全座位重生、落地。手動 R、墜崖、AI 拖行、護盾／幽靈免疫均維持原有行為；不計入額外墜落、里程或道具得分。
+- [x] RED → GREEN：`tests/train-impact-recovery.test.js` 原版缺少撞擊階段；新增 30／60／120 Hz、相對速度、重力與減速、Three.js 車體姿態與減少動態模式。與 `tokyo-train-pass.test.js`、`tokyo-rail-bridge.test.js`、既有重置與安全座位測試驗證；焦點測試 140 項通過、七項原有賽道 CPU 回放重測通過。
+- [ ] 以 `tests/tokyo-rail-deck-browser.spec.js` 驗收實際 WebGL 的列車撞擊階段、車體旋轉及安全重生；桌面與手機直橫向、實體 iPhone 16 Pro、視覺／效能基準及 exact-HEAD CI 待驗證。
+
+## 東京夜行 · TOK-BUS-01 巴士內部結構及剖面建模（2026-12-08）
+
+以[原始巴士六視角](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png)為外觀基準；[內裝圖像索引](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/README.md)。內裝與車身外觀由同一個巴士主檔維護，沿用既有車軸、碰撞和交通設定。
+
+- [x] 生成並保存四張內部結構建模參考 PNG：[縱向全車剖面](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/longitudinal-cutaway.png)、[俯視座位配置](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/overhead-floor-plan.png)、[駕駛區與前門特寫](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/driver-and-front-entry.png)、[中門／橫剖／後艙](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/doors-rear-cross-sections.png)。
+- [x] 依縱剖與俯視圖建立深灰走道、前後輪拱、頂棚、兩段後排踏階與高地板。一般與 Low GLB 皆以射線檢查階梯高度及票機位置。
+- [x] 補入右駕方向盤、儀表台、駕駛椅與前門票機，沿用左側前門和中門。
+- [ ] 後續可補無障礙區標示、隔板與獨立 IC 感應器。
+- [ ] 後續可補吊環、停車鈴及車廂空調出風口。
+- [x] 以共享材質呈現深綠椅面、黃色扶手、深灰地板及暖色頂燈。兩種 LOD 使用半透明藍灰窗與環境反射後視鏡。
+- [ ] P2：輸出及驗證內裝資產，保留東京專屬車型、既有碰撞外殼、車流與道路淨距；以 `tokyo-bus-model.test.js` 等相關測試保護外觀與 LOD，核對 Blender 多角度、實際 WebGL（日／夜、各畫質）、三角形、draw calls、顯存及手機效能，完成 exact-HEAD CI 驗收後才勾選。
+
+## Tokyo street-life integration audit
+
+- [x] 驗證倒數與起跑第一幀的列車、背景車流、計時及起跑位置。Chrome WebGL 的 `tokyo-countdown-browser.spec.js` 與 `tokyo-side-traffic-browser.spec.js` 通過；`tokyo-rail-deck.test.js` 保護橋面高度與列車碰撞。
+- [x] 驗證 10 個公開 GLB、路邊停放及車道交通的淨距、模型退回與實際 WebGL。以相同視窗、畫質和測試流程比較街景效能，結果見[效能報告](docs/performance/tokyo-street-models.md)。
+- [ ] 驗收整合分支頂端提交的完整 GitHub CI。[首次整合 CI](https://github.com/weskao/skyline-rush/actions/runs/48005450753) 的車流及列車規格在軟體 WebGL 只畫出一幀倒數時失敗，另 14 個瀏覽器分片、兩個 World Tour 分片及單元、雲端存檔通過。已重現 RED，改用倒數首幀和起跑首幀驗證位移，同時核對實體車流位置與賽時計時。修正後三項相關 WebGL 規格通過，車流與列車各以 3.4 秒影格停頓重測通過。
+- [ ] 驗收實體 iPhone 16 Pro 的直向、橫向、GPU 幀時間與長時間熱耗。Xcode 已透過網路辨識實機，SafariDriver 回報裝置尚未啟用網頁檢閱器。
+- [x] 修正終點後仍可碰撞、卻未繪出的交通。新瀏覽器測試在 `1a78f6d9` 為 RED，採用既有延伸段座標後為 GREEN。從 9,991 m 接近及越過 10 km 終點時，巴士、計程車及一般車流都能繪出並沿用共用碰撞。
+
+### 提高列車出現頻率
+
+- [x] 將主線和跨路支線每班列車通過後的空檔由 15–45 秒縮短為 3–9 秒，保留依賽道種子與賽時計算的時刻、支線相位錯開及列車全程行駛。舊排程超出新空檔上限。新版回歸涵蓋多個種子、兩個方向及碰撞後的推行與重置，並修正掃掠碰撞當幀跨出車頭接觸範圍而提早結束推行的問題。
+
+## 東京夜行 · 日本道路標線、交通標誌與實體安全設施（2026-12-08）
+
+[完整圖像索引及 10 km 主線／A、B 捷徑配置](docs/designs/3d-pipeline/track-profiles/tokyo/road-infrastructure/README.md)。依既有雨夜街景及建模圖風格補充；所有圖僅為美術概念參考，實作以前述規格、既有 road frame、車道／碰撞及實際路段為準。
+
+- [x] 生成並保存道路標線、補充文字／禁制標線、交通標誌、道路反光與安全設施、分區駕駛視角共五張建模參考圖（不代表遊戲已套用）。
+- [x] 按 0–10 km 主線、1.95–2.83 km 捷徑 A、7.21–8.08 km 捷徑 B、兩段 Hyperdrive 與終點延伸補齊逐段配置；保留既有幾何、車流及碰撞。
+- [x] P0：整合白實／虛線、單條黃實線、邊線、停止線、既有斑馬線、預告菱形、箭頭、路面日文、速限、自行車、巴士、路緣禁制及導流標線。驗證路面貼合、方向、充電路與捷徑淨空。
+- [x] P0：整合 25 面日式交通牌，核對牌面、日文、朝向、支巷合理位置及高架鐵路淨空。
+- [x] P1：重用 Blender／GLB 路側套件，補上道路鋲、反光導標、警示板、分隔柱、緩衝桶、交通錐、短柱和工區警示燈。幾何回歸涵蓋既有設施、捷徑、車道與鐵道下方的淨空。
+- [x] P1：逐段精修主線、兩組充電路、終點延伸及 A／B 捷徑。實際 WebGL 固定視角覆蓋 28 組前後比較，核對 Low／Medium／High／Ultra、日／夜／雨與手機直橫向模擬。
+- [x] P2：共享 atlas、幾何合批、里程／畫質裁切、串流及資源釋放。反光以共享材質模擬，同機 High／Medium 交替 A/B 已量測 draw calls、三角形、shader programs 和 CPU 提交。[畫面與數據](docs/designs/3d-pipeline/track-profiles/tokyo/road-infrastructure/implementation.md)
+- [x] 路口停止線前補上 670–692 m 內側白實線，保留上游虛線和行穿區淨空。新增幾何回歸在舊版 681 m 為 RED，修正後 Low／Medium／High 全綠，另以 High 的雨天 WebGL 擷取核對駕駛視角。
+- [x] Medium 路側細節 LOD。重用遠處低面數模型，接近時恢復 GLB。固定鏡位路側三角形 13,932 → 2,552，三次 1440 × 900 的本機 WebGL 場景取樣均低於 140,000；路口和兩條捷徑完成 Medium 夜間目視檢查。
+- [x] 鐵道近端曲線與遠端延伸各自做視錐裁切。幾何回歸先失敗再通過；固定起跑鏡位的鐵道三角形 6,080 → 40。另以 Medium WebGL 檢查大道、站前、鐵道下方及 B 捷徑。
+- [x] Medium 遠距計程車和 A 捷徑細節 LOD。回歸涵蓋計程車近／遠模型及 A 捷徑進入與匯回時的完整細節。固定起跑鏡位較鐵道裁切前少送出約 13.4% 的場景三角形，draw calls 維持 484。
+- [x] Medium 遠距計程車精簡車輪。回歸由每車 8,276 個三角形超出 5,600 上限轉綠，並核對原輪胎外框、車頂燈及 Low／High 的車輛選擇。固定 WebGL 鏡位下每車降至 5,484，三輛車少送繪 8,376 個三角形，draw calls 維持 485。
+- [x] 補齊 5.315 km 站區出口「駅前」指引、7.118 km 高架分岔牌及 B 捷徑導流／合流標線，並於 9.640、10.090 km 補上終點大道禁駐提醒。三組針對性回歸先失敗再通過，桌面 Medium 夜景及模擬手機橫向 Low 雨景已核對。
+- [ ] 完整 `make verify`、遊戲流程回歸及分支目前提交的 GitHub CI `quality-gate`。
+- [ ] 實體手機直橫向操作、GPU frame time、顯存與長時間溫升。SafariDriver 回報已配對的 iPhone Web Inspector 尚未啟用。
+
+## 東京夜行 · 屋台、居酒屋、燈籠及路緣細節精修（2026-12-09）
+
+追加工作包：[街景細部精修圖板及建模規格](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/model-details/README.md)。以既有雨夜街景、TOK-YATAI-01/02、TOK-IZAKAYA-01 及現有已實作的日本道路設施為基礎，非新增一套平行資產系統。圖板是美術概念參考，尺寸標記及剖切不作為工程測量；日本標線以既有 road-infrastructure 規格為準。
+
+- [x] 產生寫實風格圖板，涵蓋屋台、居酒屋、暖簾、燈籠、街角與道路／人行道，包括多視角、剖面及材質近照；建立檔案索引與建模說明。
+- [x] 以現有 `assets-src/tokyo-yatai/tokyo-yatai.blend` 及 builder 精修 TOK-YATAI-01 拉麵屋台與 TOK-YATAI-02 關東煮屋台：木框/布棚、車輪/輪軸/支腳、檯面、暖簾與掛桿、燈籠、鍋具、展示罩、木凳；依玩家可見性選擇 mesh、共享材質或法線細節。保留 manifest bounds、LOD、掛點與相容性。
+- [x] 以 `assets-src/tokyo-shops/tokyo-shops.blend` 及 builder 精修 TOK-IZAKAYA-01 居酒屋：瓦屋檐、木格門窗、牆材、門簾、燈籠、可見室內吧台/瓶架與暖光；檢查正側背面、剖面構造、模型接地及 UV/材質。
+- [x] 依店面近照和剖面圖重做拉麵店的瓦檐、分片暖簾、後退入口及木格內的吧台，補強居酒屋上層窗格與木框。共用燈籠、兩種屋台燈籠及 Low 後備版統一用紅色。拉麵屋台由 637 m 移至 647 m 左側，沿街與交番並排，開口朝主街並保留 1.25 m 顧客區。模型與配置回歸由紅轉綠，桌面 Chrome WebGL 雨夜已對照兩間店面與屋台的改版前後。
+- [x] 依日本店頭提燈常見的直排「居酒屋」字樣，加寬、加高及加粗三字，以深墨色提高紅紙上的辨識度。回歸以街側視角量測 GLB 的字形遮蓋範圍。
+- [x] 修正拉麵暖簾「メ」交叉處黑點與兩款屋棚的三角陰影。匯出測試先量到筆畫與屋棚面各自重疊，重建 GLB 後確認已分離，並以[相同 Blender 鏡頭與布光對照](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/model-details/review/noren.webp)驗證。屋台 GLB 維持 4,500 三角面與 34 個材質批次。
+- [x] 依使用者提供的爆炸圖深化 TOK-YATAI-01 的帆布屋架、短四片拉麵暖簾、鋼檯雙爐、背側下櫃、方凳及底盤，保留紅燈籠。GLB 幾何與材質回歸由紅轉綠，並保留 [Blender 與遊戲同鏡位前後對照](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/model-details/review/README.md#拉麵屋台爆炸圖復刻)。
+- [ ] 統一共用紙燈/木格/壁燈/暖簾資產與尺寸變體；燈籠字樣校對（ラーメン、おでん、居酒屋），禁止真實商標和圖板錯字。使用共享 emissive/材質及 LOD，不配置大量個別點光源。
+- [ ] 檢查道路標線及既有實體設施與街景交界：導盲磚連續、路緣／排水溝、護欄終端/錨座、道路反光、商店退縮地；只精修不足，不重做已完成道路系統、不引入錯誤標線或阻塞。
+- [ ] 逐段檢查全 10 km 賽道，在既有可用退縮地、商店區/車站周邊合理分配屋台與居酒屋；住宅區低密度、高架/橋隧等不強制擺放。比對現有 647 m 左側、791 m 右側及其他 manifest 位置；禁止占用車道、導盲磚及人行通道；碰撞和路線不變。
+- [x] 重新執行現有 Blender/GLB 匯出、meshopt、資產清冊、尺寸/三角面驗證與現有 shader/LOD/culling 管線；近景可呈現細部、遠景保輪廓，沿用共用 instance、材質與 GPU/cache/釋放流程；不放寬既有 asset 與 runtime 預算。
+- [ ] 採 TDD（適用的配置/匯出/掛點、路段淨空、碰撞、LOD fallback 檢查），以原始參考及新增圖板渲染前後對照（日/雨夜、近照、玩家攝影機、中低高畫質）；確認無穿模、浮空、z-fighting、過曝及非必要 draw calls。保留全路段回歸測試、CI、GPU/實機效能與熱量驗收證據，未驗收不得勾選完成。
+
+本批匯出數據、測試範圍、前後對照及剩餘驗收請見[實作與驗證紀錄](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/model-details/review/README.md)。
+
+
+## 東京夜行 · 街景、細部物件與專屬交通車建模待辦（2026-12-07）
+
+本節以新增的近照／造型圖為實作依據，先對照現有 Blender kit、程序式物件與各畫質配置，重用既有模型；只補足差異，避免重複建模。所有圖均為概念參考，非實測工程圖；不得據此改動已確認的道路路線、碰撞淨距或捷徑。參考圖完成不等同於模型、遊戲整合或驗收完成。
+
+### 場景（Scene）
+
+- [x] 保存原有雨夜街景：[巴士站](docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-city-bus.png)、[屋台攤販](docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-yatai-stalls.png)、[日式商店街](docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-street-life.png)。
+- [x] 保存新增街景、近照及物件圖，共 8 張 PNG；[完整圖像索引](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/README.md)。
+- [x] 商店街：依[商店街近景](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street.png)調整拉麵店、蕎麥麵店、居酒屋、閉店鐵捲門、商店街雨棚與巷口的連續性，留出合法行車淨距。
+- [x] 住宅巷口：依[住宅巷弄](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/residential-alley.png)補足日式瓦屋頂、格柵玄關、圍牆、排水、綠植及架空電線；依道路實際地形放置，不把支巷封死。
+- [x] 鐵路高架下與站前：依[車站橋下近景](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/station-underpass.png)精修站梯雨棚、橋墩鋼梁、店面、單車架與販賣機；保留既有列車運動、橋面高度及可行駛碰撞。
+- [x] 街景材質與光照：沿用東京濕柏油、反射與冷暖光照配置。對照雨夜近照及 Chrome WebGL，核對 0.70 km 商店街和 4.87 km 站區的預設、白天、黃昏、夜間、雨天與霧天。Low／Medium／High／Ultra 各畫質另有開賽畫面。[場景截圖與效能記錄](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md#in-game-review)。
+
+### 可重用物件（Modular Props）
+
+- [x] [四款店面正面＋斜視圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/storefront-kit.png)：拉麵店、便利商店、鐵捲門店面、居酒屋；以參數化門面、共享材質、低成本窗光／不透明貼圖表現內部，避免逐店製作室內幾何。
+- [x] [街道設施建模圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/street-furniture-kit.png)：日式橫式號誌、行人號誌、護欄、街燈、凸面鏡、巴士站牌與候車亭、電線桿防撞條、單車架、花台；號誌各時刻只顯示合法燈色，不照搬概念圖的同時亮燈。
+- [x] [路面與民生物件建模圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/curb-utility-detail.png)：導盲磚、路緣、排水格柵、人孔蓋、電線桿底座與電箱、販賣機、冷氣室外機及屋台。
+- [x] [屋台攤販特寫](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-yatai.png)：木框、雨棚、深藍暖簾、紅燈籠、櫃檯、凳子、收納櫃與鍋具；遠距離以簡化模型／材質表現。
+- [x] [街角排水與護欄特寫](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-street-corner.png)：621.8 m 左側巷口新增 5.2 m 連續排水槽及帶底座螺栓的圓管護欄。保留現有導盲磚、電箱和凸面鏡，已核對巷口淨距、接地與 High 雨天雙向 WebGL。Medium 與 Low 取樣的街道設施 draw calls 維持 17 與 14，High 增加 1 個 draw call 和 472 個三角形。護欄沿用直管端部，凸面鏡沿用原材質。[來源、GLB、測試及前後圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md#first-alley-curb)。
+- [x] 對照並啟用四組既有店面掛件接點、三處住宅巷的室外機與植栽、1.903 km 私巷的電線桿和四條架空線。三組缺漏在舊版為 RED，補件後 180 項場景聚焦測試通過。來源、模型及[改版前後畫面](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md#in-game-review)已登錄。
+- [x] 延伸店面變化至兩個街區。804 m 商店街掛圓燈籠，835 m 鐵捲門旁放高盆栽，5,066 m 蕎麥麵店擺短暖簾及菜單板。共用既有 Blender kit 和 GLB，三處均通過行車淨距及 Medium／High 實際 WebGL。以 32 m 步距量測街景串流，該層的峰值 draw calls 與三角形維持既有數值。
+- [x] 補上兩側站前十處販賣機、菜單板及盆栽，並以 Blender 重匯出深藍暖簾的關東煮屋台。站前道具沿用共享模型，維持橋面與列車配置。定向測試與[站前雨天、屋台夜間對照](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/street-life-integration/station-oden-details.webp)通過。
+
+### 東京專屬交通車（Traffic Vehicles）
+
+- [x] 保存更新後的六視角建模參考：[TOK-BUS-01 日式低地板巴士（渋谷駅）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png)、[TOK-TAXI-01 黑色日式計程車（不透明車窗）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/taxi-turnaround.png)；[車型建模說明](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/README.md)。
+- [x] 建模 TOK-BUS-01：綠白車身、橘色方向幕「渋谷駅」、左側乘客門、兩軸輪組、車頂空調、頭尾燈；兩種 LOD 皆有淡色半透明車窗、右駕駛座、座椅、扶手、暖色頂燈及環境反射後視鏡。核對 `assets-src/tokyo-bus/build.py` 與 `tokyo-bus-model.test.js`。
+- [x] 巴士外觀回歸：舊模型在透光、鏡片與執行期混合檢查出現 10 個預期失敗。新版檢查車窗射線、後視鏡朝向、Low／Full LOD 與現有 6,000 三角形、120,000 位元組上限。
+- [x] 在 Blender 開啟更新後的巴士場景。Chrome WebGL 擷取桌面 High、模擬手機直向 High 與橫向 Low 的賽中畫面，確認兩種 LOD 的半透明材質與環境貼圖。新版一般／Low GLB 為 5,808／4,546 個三角形、119,756／113,496 B。
+- [ ] 巴士外觀尚待實體手機直橫向及整合提交完整 CI 驗收。
+- [x] 建模 TOK-TAXI-01：黑色箱型四門車身、葉子板後視鏡、暖白車頂燈牌、鍍鉻飾條、方形燈組及不透明深色反光玻璃。核對 `assets-src/tokyo-taxi/build.py`、`tokyo-traffic-fleet.test.js` 與[車頭](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/tokyo-taxi/desktop-front.webp)、[車尾](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/tokyo-taxi/desktop-rear.webp)畫面；[模型說明](assets-src/tokyo-taxi/asset-brief.md)記錄與概念輪廓的尺寸差。
+- [x] 將兩款模型導出優化 GLB，加入 Tokyo 專屬 traffic vehicle 選擇配置，只在 `tokyo` 地圖生成。共用交通行為、碰撞與渲染池；其他地圖保持各自車型，不改玩家車庫。`tokyo-traffic-vehicles.test.js` 通過；公開 GLB 解碼及預算檢查通過，計程車一般／Low 為 158,348／133,076 B。
+- [x] 依 Isuzu Erga 與 Toyota Crown Comfort 原廠規格校正車身寬，巴士 2.600 → 2.490 m、計程車 1.830 → 1.695 m。同步更新兩種 GLB、輪距、碰撞盒與備援渲染。兩款車的輪胎底部維持距模型基準 0.02 m。原寬度在規格測試為 RED，修正後聚焦測試通過。Chrome WebGL 四項驗證涵蓋桌面 High、直向 High 備援、橫向 Low 載入與備援，以及停車區、終點碰撞與 Neon 對照。[原廠規格、模型與前後截圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md#traffic-vehicle-dimensions)
+- [x] 驗證交通車尺寸、輪胎接地、生成淨距、碰撞（含終點延伸段）、車流行駛和回收。共用交通與東京車型 164 項 Node 測試通過，實際賽中 WebGL 驗證桌面 High、模擬手機直向 High 與橫向 Low 的載入及退回；輪胎最低點射線對照實際道路與停車區網格。Neon 賽中未載入兩款東京車型。
+- [x] 東京有限賽道的巴士與計程車皆有路邊停放版本，也在車道行駛且可碰撞。`src/tokyo-background-traffic.ts` 放置站牌旁巴士及巷口計程車，`src/tokyo-traffic-vehicles.ts` 透過共用交通模擬產生行駛車。Chrome WebGL `tokyo-side-traffic-browser.spec.js` 驗證起跑後各有多輛物理交通車、各一輛路邊停放車、行駛位置更新與碰撞。兩款車的參考、Blender 原始檔與一般／Low GLB 路徑見[街景資產清冊](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md)。
+- [x] 將巴士和計程車沿全程錯開。每 20 輛車仍有 3 輛巴士、5 輛計程車及 12 輛一般車，再由種子錯開相鄰位置。Normal、60 m/s、前方 320 m 的 20 種子對照中，每公里都遇到兩款車，最長巴士空檔 2,172 → 696 m、計程車 1,176 → 480 m。45 m/s 的最長空檔也縮短，仍有兩個種子在第 5 km 未遇到巴士。Light 保留稀疏車流。`tests/tokyo-traffic-vehicles.test.js` 使用共用交通模擬重現舊分布並驗證修正。
+
+### 整合與驗收
+
+- [x] 對照既有 kit／程序式物件，重用 parametric builder、instancing／merging、共享材質與紋理 atlas；限制 LOD 三角形、draw calls、透明物件、即時燈光和記憶體，避免新增每幀配置與監聽器。
+- [x] 驗證公開的東京 GLB 共 10 個檔案：以 `scripts/assets/check-glb.mjs` 逐一解碼並檢查預算，站前包以 `assets-src/tokyo-station-street/check.mjs` 檢查。站前包為 3,168 triangles／48,532 B。參考圖、原始檔與遊戲物件對照見[街景資產清冊](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md)。
+- [x] Tokyo Medium 賽中依捷徑的世界座標串流遠景細節。超過 2.5 km 繪出路面，靠近後恢復完整飾件；預覽、攝影及其他畫質維持全細節。固定 Chrome WebGL 取樣由 163,862 → 159,676 個場景繪製三角形。World Tour 單元測試驗證距離、重返視角與四畫質。最終 1440×900、DPR .25 的 SwiftShader 取樣為 129,963 個場景三角形，門檻為 140,000；原生 Chrome 單次取樣為 146,851，兩者攝影機及車流隨遊戲推進。 [效能量測](docs/performance/tokyo-medium-triangle-gate.md#staggered-traffic-follow-up)
+- [x] 最終實作提交 `982ef0a5` 通過 [GitHub CI quality-gate](https://github.com/weskao/skyline-rush/actions/runs/48038645953/job/147443574272)。通過型別、單元、建置、雲端存檔、16 組瀏覽器分片、2 組 World Tour 與 35/35 筆 WebGL 效能資料。東京 1440×900 Medium 送出 139,549 個場景三角形，低於 140,000 門檻。定向與實際畫面覆蓋桌面、手機直向與橫向模擬、行駛與停放、終點碰撞及鐵道橋面。[效能前後比較](docs/performance/tokyo-medium-triangle-gate.md#exact-commit-ci)
+- [ ] 本機完整 `make verify` 與實體 iPhone 16 Pro 效能和熱耗仍待確認。先前本機瀏覽器全跑有公告徽章及 Sky Spiral 重置兩項間歇失敗，公告徽章重跑 3/3，重置案例修正測試起點後重跑 15/15。SafariDriver 已辨識 iPhone 16 Pro，裝置回報 Web Inspector 未啟用。
+
+
+- [x] 「白天」場景改為晴朗陽光（2026-12-07）。根因：東京沒有 `day` 的天空設定，白天只套用共用的灰色薄霧，夜間主光 0.49、街燈、窗光與夜色柏油都還在。現在 Medium 以上使用 Coast 的晴天 HDRI（曝光 1.25），Low 與 HDRI 載入中或失敗時用程序式藍天和同一顆太陽；主光 2.6，街燈強度 0（燈數不變），窗光與招牌降為 12%，柏油在白天提亮 2.3 倍，離開白天時還原。`tests/tokyo-daylight.test.js` 在 b8b463be 為 RED，現為 8 項 GREEN；規則寫入 `.claude/rules/world-tour.md`。
+- [x] 白天的實際 WebGL 畫面（LOCAL-CHROME）：桌面 1440×900 的 High／Medium／Ultra／Low、手機直向 390×844、橫向 844×390，首頁預覽與 700 m、3,580 m 賽中，皆為藍天、暖色日照、受光面與背光面分明。引擎沒有陰影貼圖，所以沒有投射陰影。截圖在 `.artifacts/tokyo-day/shots/`（未提交）。
+- [x] 其他場景像素不變（LOCAL-CHROME，基準 b8b463be）：`scripts/final-report/visual-fidelity.mjs` 20 個場景中 19 個最大差 0；`m-race-neon-ultra` 為 4，與候選版自己重複渲染的差 4 相同。以同一方法逐場景比對東京 track／dusk／night／rain／fog，以及 Coast、Sky Spiral、Taipei 的 track／day：High 與 Low 共 32 項全部最大差 0。東京 Medium 的地平線帶（8,042 像素）有既存的載入時序差異，乾淨的 b8b463be 自己重複渲染也會出現；兩輪比對中 5 個場景都至少一次最大差 0。
+- 比對陷阱：基準 checkout 的 `node_modules` 若是指向候選 checkout 的 symlink，兩個 Vite 伺服器共用同一個 `node_modules/.vite` 並互相覆寫預打包檔，前 9 個場景出現最大差 118 到 226 的假差異。連結式 `node_modules` 還有第二個陷阱：在基準 checkout 執行 pnpm 指令會把候選 checkout 的 10 個 `.bin` shim 改寫成基準路徑，基準移除後 `pnpm exec` 全部 `MODULE_NOT_FOUND`。兩者都已寫入 `scripts/final-report/visual-fidelity.mjs` 的用法說明：每個 checkout 各自 `pnpm install`。
+- [x] 完整 CI 回歸（手動觸發 run 47808908616，分支頂端 `61913122`，含白天場景三個 commit，SOFTWARE-WEBGL-CI）：browser-tests 16 個分片、world-tour-mid-race 2 個分片、unit-tests、cloud-save 全部通過。`2d48464a` 自己的 push run 47805707987 被另一個工作階段的 push 取消（已通過 unit-tests 與 cloud-save）。
+- [x] 查明舊版 Tokyo Medium 幾何預算超標並依 2026-12-07 的決定重設。整合前同條件為 81,500 場景三角形，整合後最高觀測為 134,889，三次重測範圍 119,197–134,825。保留原有取樣、draw-call 限制、其他賽道與證據覆蓋，東京單一門檻設為 140,000。140,001 仍觸發失敗，詳見[三角形關卡與量測](docs/performance/tokyo-medium-triangle-gate.md)。
+- [ ] 本機 `make verify` 未完整跑完：typecheck、單元測試（4,319 通過）、build 通過；瀏覽器套件跑到 1,709 項中的第 605 項時因上述 shim 問題與主機負載（load average 50 到 296）中止，當時 7 項失敗。修復 shim 後重跑這五份規格 62 項通過、1 項略過（LOCAL-CHROME）。
+- [x] 全地圖光環方向稽核（`tests/world-tour-mid-race-browser.spec.js` 17 項）自 `4115b433` 加入起一直是 RED（`checked` 0，CI run 47691951411 同樣失敗）：fixture 把光環群組掛在 `THREE.WebGLRenderer.prototype.render`，但 r186 的 `render` 是建構子裡指定的實例屬性，該掛鉤從不執行。改由已有的 `EffectComposer.prototype.render` 掛鉤從 RenderPass 的場景讀取。修正後整份規格 32 項通過（LOCAL-CHROME），未改動的基準 checkout 套同一修正 17 項通過。同一掛鉤裡的「Invalid scene graph」診斷仍未執行，未動。
+- [ ] 白天場景上線前：實體手機實測（直向與橫向）。
+
+- [x] 光圈角度根因：3D 賽道的 `framedEffects.worldFrame` 只傳給 Circuit／Spiral，東京等賽道退回 X 軸斜率。對原始 HEAD 的接線斷言為 RED；同一斷言對候選修正為 GREEN（GitHub 原始碼檢查，非完整 Node 測試）。改為共用道路 frame；不動光圈配置、碰撞、獎勵或刻意旋轉的特效。更新 `CLAUDE.md` 與 `ring-layout.md`。
+- [x] 跨地圖防回歸測試擴充：依 `RACE_TRACKS`、`COURSE_TRACKS` 與 `CIRCUIT_ID` 自動列出全部賽道，檢查各 seed 的所有有限賽道光圈、所有 graph edge（含支線）、Frostbite span、Harbor Circuit 3 laps、Endless／Elimination 跨越終點後的串流光圈；新增東京鐵塔及髮夾彎桌面／直向／橫向擷取。此項只代表測試已撰寫，不代表已執行。
+- [ ] 光圈回歸驗收：`node --test tests/ring-road-frame.test.js`、`pnpm test`、型別檢查、正式建置、模組大小、`make verify`、東京全程多 seed WebGL 法線測試、桌面／手機直向與橫向實際畫面、效能比對與精確 HEAD GitHub quality-gate。此環境無法 clone 或執行 pnpm，尚未觀察完整測試 RED/GREEN；不能以接線斷言代替實際 WebGL 驗收。
+
+- [x] 首頁「東京夜行」從 3,530 m 的彎道取景，望向前方 490 m 的東京鐵塔。直向地標投影測試先重現塔尖被模式預覽遮住，再通過修正。Chrome 實際操作選賽道及開賽，桌面 1440×900、手機直向 390×844、橫向 844×390 均可辨識鐵塔與道路。截圖在 `artifacts/tokyo-home-showcase/after-*.png`。
+- [x] `node --test tests/module-size.test.js` 隨聚焦單元測試通過。`make verify` 的型別檢查、單元測試（4,264 通過、4 跳過）及正式建置通過。地標構圖、環繞、AIRFLOW 及賽中接近地標共 11 項瀏覽器回歸通過，正式建置的選賽道及開賽鏡頭另有 9 項通過。直向 WebGL 取景的每幀 draw calls 增加 11（Medium 248 → 259，High 292 → 303），紋理與幾何物件計數相同，未量測 GPU 幀時間。
+- 賽中畫面補充比對於 85.76 m 的列車窗與遠景燈光有像素差異，跳過首頁暖場的對照也能重現差異。Chrome 實際開賽與追尾鏡頭回歸通過。比對記錄在 `artifacts/tokyo-home-showcase/visual-fidelity-matched-routes.txt`。
+- [ ] 上線前完成完整瀏覽器套件、實體手機實測及功能提交的 GitHub `quality-gate`。本機 `make verify` 的完整瀏覽器階段於 30 項通過後中止。
+- [x] 整合東京後續版本後，原先失敗的東京路面反射與粗糙度、台北場景區塊回收測試皆通過。連同東京模型、捷徑、路線及模組大小，共 66 項定向測試通過。
+- [x] 將日式街區的 8 個參考圖檔與說明移入 `docs/designs/3d-pipeline/track-profiles/tokyo/`。確認圖檔位元組一致，並驗證 266 個本機 Markdown 連結。
+- [x] 整合 A／B 捷徑及兩條東京分支的街景。匯回標線測試先在 A 失敗，補上 A／B 入口與出口的一致導引後通過。保留 A 巷弄住宅與電線，補上人行道和排水帶，B 增添高架護牆反光標線。
+- [x] 重建含雙捷徑的 Blender 灰盒、夜景與 Meshopt 模型。GLB 通過既有 315 KB／23,000 triangles 上限（292,780 B／17,654 triangles），包括中畫質起點預算在內共 59 項聚焦測試通過。
+- [x] 整合後型別檢查、正式建置及完整單元測試通過（4,154 項通過、4 項跳過）。Chrome 的 7 項東京賽道案例覆蓋雙捷徑取景、地標與模型退回。3 項選圖案例驗證桌面及手機直向、橫向的實際小地圖。
+- [x] 整理東京原始參考圖與鐵道剖面，保留已更新的鐵道、站前道具與遊戲模型。文件合併後 42 項聚焦單元測試通過。
+- [x] 將本機開發服務的工作樹切回含雙捷徑的整合版，驗證 A／B 道路在各畫質的東京 10 公里賽事皆會載入。文件改用遊戲路線取樣繪製 A／B 琥珀虛線，並更新六張 Blender 場景圖。
+- [x] 依實際遊戲路線與 GLB 更新五張東京技術圖，涵蓋全線高程、A／B、施工與鐵塔、下穿淨高及路口標線。完成離線預覽、SVG 與 162 個文件連結檢查，43 項定向測試通過。
+- [x] 鐵道高架可飛上去行駛：`ROOFS` 新增東京列（僅限正式賽道），橋面高度取自 `TOKYO_TRAIN.height`，列車拆成 6 個實體件進 `race.props`。`tests/tokyo-rail-deck.test.js` 於 30／60／120 Hz 先失敗後通過（橋下淨高、立面碰撞、落地行駛、FLY 至 12 m、僅橋面撞列車、開口端落回路面、Endless 無橋面、退回畫質同樣繪出）。規則：`.claude/rules/drivable-structures.md`。
+- [x] 捷徑維持既有視角：注視點改由 `roadLookAhead` 沿車輛實際行駛的分支取樣。舊算式在分支末段偏離 7.45 m（RED），修正後 3 種視窗 × 追尾／第一人稱皆小於 1.5 m（靜止車輛）。錄影發現第二個問題：攝影機在主幹道座標內平滑，85 m/s 行駛分支時落後車輛 2.97–3.86 m、車輛偏到半螢幕寬的 0.96–2.6 倍（RED，LOCAL-CHROME 軟體 WebGL）；`roadLift` 每幀帶動攝影機後為 0.32–0.34 m、0.04–0.17（3 種視窗）。規則：`.claude/rules/shortcut-camera.md`，單元守門 `tests/shortcut-camera.test.js`。
+- [x] Blender 立體化（緣石與排水溝、圍欄、牆面、鐵道橋面與鋼軌、列車頭尾燈、橋口門框、岔路前立體箭頭）。GLB 306,008 B／315,000 B 上限。`tests/tokyo-rail-deck-browser.spec.js` 於 Chrome WebGL 7 項通過：High 模型橋面與物理高度相差 0.07 m（改版前 0.20 m），桌面與手機直向、橫向皆同；退回畫質小於 0.05 m。整合後單元測試 4,209 項通過、4 項跳過，模組大小、型別檢查及正式建置通過。
+- [x] 東京立體化第二輪（材質與街道網格，不動 kit GLB）：Hyperdrive 隧道襯砌與鐵道橋面改用 `tokyo-concrete` PBR 組（`src/tokyo-concrete.ts`，Low 與載入失敗維持原色）；起點至 3,120 m 的空曠路側補上低層街屋（`src/tokyo-roadside.ts`，65 棟，併入街道網格，每區塊僅多 1 個亮窗 draw）。`pnpm test` 4,243 項通過、0 失敗；`shader-warmup`、`tokyo-rail-deck`、`track-look-quality` 瀏覽器 18 項與 `world-tour-mid-race` 12 項通過（LOCAL-CHROME）。前後對照：`docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/relief-pass/r2-before-*`／`r2-after-*`（12 站）。路側測試未先觀察到 RED（模組先於測試寫成）。
+- [x] 路面貼花（人孔蓋、排水格柵，`src/tokyo-road-decals.ts`）近距離實拍可辨識（`relief-pass/r3-before-decal-110.png`，LOCAL-CHROME High，鏡頭距 8 m），維持啟用、未調整。
+- [x] 第二、三輪效能證據：`scripts/tokyo-relief-perf.mjs` 三方交錯（每側 3 次、每站 120 幀，High 與 Medium，300／3,800／4,950／5,600 m），結果與判讀在 `docs/performance/tokyo-relief.md`（LOCAL-CHROME，Apple M4 ANGLE Metal；僅 CPU 提交時間，未量 GPU 時間）。pre `74db22bd`／r2 `35b8b84d`／now `c78b41c8`。第二輪 +35 至 +41 draw calls（3,800 m +7）、+5 programs；第三輪至多 +4 draw calls、+3 programs；`submitMs` 各側各次量測範圍重疊（最大為 4,950 m High 中位數 2.60 → 3.30 ms，3 次量測無法判定），無站點接近 16.7 ms，未合併 draw。
+- [x] 東京鐵道第三輪：橋面列車原本畫在實體碰撞件 58–220 m 之外（`tests/tokyo-kit.test.js` RED 於 108.8 m），改為依 `tokyoTrainParts()` 停放並移除每幀滑動與上傳；橋面新增軌枕、扣件、伸縮縫與列車燈光（`src/tokyo-deck-detail.ts`，2 個 draw，`tests/tokyo-deck-detail.test.js`）；路側 `train`／`rail-viaduct` 線路向遠離道路側延伸兩跨。`pnpm test` 4,247 項通過、0 失敗；`shader-warmup`、`tokyo-rail-deck`、`track-look-quality` 瀏覽器 18 項與 `world-tour-mid-race` 12 項通過（LOCAL-CHROME）。前後對照：`relief-pass/r3-before-*`／`r3-after-*`。
+- [x] 參考圖差異複查（`docs/designs/3d-pipeline/track-profiles/tokyo/reference-gap-review.md`，7 項差異）：人行道暖光（`src/tokyo-light-spill.ts`）、路側街屋三種立面（`src/tokyo-roadside-facade.ts`）、鐵塔廣場鋪面與階梯花台（`src/tokyo-plaza.ts`，僅 High，3 個區塊各 +1 draw）併入街道網格，未動 kit GLB、材質與著色器。`pnpm test` 4,262 項通過、0 失敗、4 項跳過；`shader-warmup`、`tokyo-rail-deck`、`track-look-quality` 18 項與 World Tour mid-race 12 項於 Chrome 通過。成本僅以三角形數計，未量 GPU 時間。
+- [ ] 參考圖差異仍開放：B 捷徑護牆燈下與站前無暖光；2,800–3,120 m 左側空地（需移動 kit 物件或放寬淨距測試，待業主決定）；行道樹密度（kit 三角形上限）；導盲磚、排水格柵與架空電線；Medium 鐵塔廣場。
+- [x] 全線呈現效能（不降畫質）：東京每個新串流區塊原本重算相鄰三個區塊的道具與細節配置，改為每組區塊共用一個 `tokyoDetailBlocker`（`aebd7b70`，快取上限 32 區塊，`clearChunks()` 失效）。守門 `tests/world-tour-details.test.js` 舊碼 5,172 次配置讀取（RED）→ 2,669 次；`tests/tokyo-clearance.test.js` 84 區塊配置逐項相同。LOCAL-CHROME（Apple M4 ANGLE Metal，1280x720 DPR 1），整合後 `2474cc41` 對 `b5614ebd` 交錯各 3 次，各次不重疊者：CPU 提交最大值 High 23.6 → 16.1 ms、Medium 19.0 → 12.7 ms；超過 16.7 ms 幀數 High 3 → 0、Medium 1 → 0；Medium p99 6.80 → 6.20 ms、超過 8 ms 幀數 24 → 11。High p99（9.00 → 7.20）與超過 8 ms 幀數（118 → 44）、p50／p95 各次重疊，不主張改善；GPU 時間無變化。`visual-fidelity.mjs` 20 場景 max delta 0。完整數據、UI 探針與否決項目：`docs/performance/tokyo-presentation.md`。
+- [x] 否決：GLB 車體混合雙面材質改單次繪製（每幀少約 48 個 draw），視覺關卡 max delta 最高 50（`d-photo-tokyo`），任一材質子集仍為 16–43，已自分支移除；規則記於 `.claude/rules/performance-review.md`。
+- [ ] 東京呈現效能未執行：實體手機、溫度與耗電、Low／Ultra 量測、`scripts/verify-performance-evidence.mjs`（本機無 CI 產物，由 CI 執行）。
+- [ ] 340 m 路側高架靠道路一端仍止於路緣，從駕駛視角與改版前相同（延伸段只在空中可見，且穿入後排建築體積）。跨越道路需新增可行駛結構與碰撞，待業主決定：跨路、改為平行道路，或移除該段。
+- [ ] 列車模型本體未精修：kit GLB 306,008／315,000 B 與三角形上限無餘量，需業主決定是否調整預算。鋼軌扣件以橋面貼圖呈現，非幾何。
+- [ ] 本次未執行：效能證據瀏覽器關卡（High 3800 m 三角形 +3%，Medium 4870／5000 m 三角形 +3%、draw calls +2）、完整 `pnpm run test:browser`、CI 時序壓力重複、實體手機。
+- [ ] 執行整合提交的完整瀏覽器回歸、GitHub CI、實體手機觸控及 GPU 驗收。
+
+
+- [x] 精修東京建築、鐵塔、施工、鐵路、車站與街道物件，補上共用 Blender 街燈及回程六處街坊。Three.js 解碼整包 287,328 bytes、17,214 tris；Medium 起點送繪 8,904 個場景實例三角形。東京與模組測試 28/28、型別及正式建置通過。Chrome WebGL 於 664、2050、3900、4936、7290、9960 m 量得整幀 draw calls 為 Medium 241–429、High 274–528。未重新擷取畫面或測量實機 GPU。
+- [x] Review the Coast, Neon Downtown and Sky Spiral production plans, the Tokyo course brief, the shared Blender pipeline, and the 3× asset catalogue at its pinned commit.
+- [x] Draw and review scene references for the aerial route, scramble crossing, construction S/U bends, rail underpass and lattice tower. Four ImageGen originals and prompts are in `docs/designs/3d-pipeline/track-profiles/tokyo/`.
+- [x] Measure and pin the 10 km layout. `tests/tokyo-route.test.js` failed all three acceptance tests first and passed with the S and 180° U turns, straight rail and finish approaches, and isolated record keys. The focused route, parity, run-out, record and module-size suites passed 31/31.
+- [x] Build the route greybox in Blender 5.2.3 from the live road frame. Saved the editable master and inspected five clay views. Adjusted overhead bounds and the tower camera setback after the first render.
+- [x] Model and render the crossing, tower, railway and construction kit in Blender. Inspect wet-road contrast, the tower silhouette and the uncluttered crossing. Saved editable kit and assembled night-scene masters.
+- [x] Build the station stair canopy, lantern kiosk and wayfinding pylon in an isolated Codex worktree (`555e087d`). Integrate all three at both rail approaches. Measured GLB bounds verify lane and shoulder clearance. Older signs and vending machines sit farther back in this district.
+- [x] Move Tokyo Tower to the left plaza at 4.02 km (40.2%). Both position tests failed at the original 97.6% station. All 23 focused unit tests and 16 Chromium cases passed with the new placement, including the fallback, both mobile orientations and the home preview. Reviewed the updated Blender tower view and drove the production High course through the 10 km finish.
+- [x] Validate the 303,240-byte Meshopt GLB and the download manifest. Medium uses lighter Blender street facades and construction barriers. High retains detailed geometry and adds the wet-light reflection pass. Low and missing-model loads use the procedural course.
+- [x] Complete 10 km and restart after dismissing the earned reward in Chrome touch emulation at 390×844 and 844×390. Both runs saved a personal best under `tokyo@6`. The High fixed-pose capture failed in the first CI run and timed out under local SwiftShader. It passed on SwiftShader after drawing the settled frames and using the main CI suite's raster scale.
+- [x] Name the Tokyo High test group so the World Tour shard planner can address it. Both shard jobs failed at test discovery while its group was unnamed. The actual CI planner now selects all 75 tests across the two shards and matches the High capture in shard 2.
+- [ ] Final whole-worktree `make verify`. The initial art pass passed 4,126 unit tests and type checks, then reported broad Chrome failures while the worktree was changing. Seven affected browser cases passed in isolation on the fixed revision. The Firestore emulator passed 5/5. The station pass passed 65 focused Node tests, including module size and cross-track road parity. After the Medium mesh change, all four Tokyo production WebGL cases passed. At 1440×900, scenery triangles dropped from 138,211 to 60,937 against the CI ceiling of 67,374.
+- [ ] Exact-commit CI and physical phone verification. The production menu entered the race with desktop keyboard and emulated portrait/landscape touch. iPhone 17 Simulator Safari loaded the detailed preview on Medium. On-device GPU frame times still need a physical phone.
+
+## 東京夜行 · 日式街區改版
+
+- [x] 記錄日式住宅、街道、施工區、鐵塔廣場、站前和賽道節奏的改版方案。[改版規劃與實作待辦](docs/designs/3d-pipeline/phases/task-8e-tokyo-neighborhood-revision.md)
+- [x] 保存四張新版參考原圖、現行小地圖、選擇賽道封面原圖和 1136 × 410 JPEG 候選。[圖像與來源](docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-references.md)
+- [x] 保留原版兩段地面充電路並設計 A／B 兩條捷徑。小地圖用青藍實線標充電、琥珀虛線標捷徑。
+- [x] 更新遊戲共用主線、道路與盃賽紀錄版本，從遊戲座標重建 Blender 灰盒和夜景。住宅、高架方位角與版本測試先失敗，改版後 32 項路線、模型、紀錄及模組檢查通過。
+- [x] Blender 住宅與暖簾店面共用既有材質和實例池。模型通過 Meshopt 預算（313,968 bytes、22,612 triangles、59 個 GLB primitives），柏油沿用現有雨地材質與快取。
+- [x] 新增 A／B 可駛捷徑、分流碰撞、幽靈回放及全圖和附近小地圖。實跑在同一場通過兩條捷徑、兩段地面充電並以 1:53.50 完賽，保存 `tokyo@7`。
+- [x] 選擇賽道與主選單共用新版封面。桌面、手機直向及橫向的 Chrome 選單與小地圖檢查通過。
+- [x] Firestore 模擬器五項皆通過，包含新版與所有舊版成績共存的滿額存檔。
+- [x] Chrome 直向觸控以附近小地圖完成 10 公里，結束後關閉獎勵並重新開賽。只重錄東京的 CPU 與 30／60／120 Hz 回放基準。
+- [x] Chrome 橫向觸控以中畫質跑完 10 公里並重新開賽。直向與橫向完賽用時分別為 2:01.11 和 2:08.69，均無遊戲腳本錯誤。
+- [x] 依實跑截圖定位舊程序販賣機、列車和高架。沿用既有碰撞範圍，改用重新製作的 Blender 外觀，並抽掉無碰撞的重複鐵道裝飾。
+- [x] 完成藍調天空、日式店面、暖窗、路緣、觸覺鋪面和植栽。中畫質保留主要輪廓，高畫質增加屋頂、車身、鐵道及電線細節。Meshopt 模型由 313,968 B／22,612 triangles 降至 304,464 B／19,848 triangles。中畫質起點仍符合 9,000 造景三角形上限。
+- [x] 精修版本比對日式參考圖與 14 處固定鏡頭，並檢視桌面高畫質實跑。實跑通過 A／B 捷徑及兩段地面充電，以 1:54.84 完賽。66 項定向單元測試、型別檢查和正式版建置通過。正式版選圖與完賽控制 8 項通過、1 項選擇性跳過，另有 4 項 World Tour 畫質、觸控和下載退回測試通過。
+- [x] 比對參考圖後補上住宅木窗格、暖簾邊與路口、站前行人欄杆。以同一組 14 個駕駛視角重拍。中畫質的 draw calls 與三角形數維持一致，高畫質每個畫面增加 0–1 個 draw call，程式數維持 104。GLB 為 308,196 bytes、20,064 triangles。欄杆測試先因缺少模型失敗，接入模型後驗證斑馬線、站前開口及畫質限制。
+- [x] 上一輪精修以 Ultra 進入遊戲並跑完 10 公里，通過 A／B 捷徑及兩段充電。iPhone 17 模擬器 Safari 以中畫質通過兩段充電、1:59.38 完賽並能重新開賽。
+- [x] 修正路旁列車沿用舊碰撞盒時，車身被拉成約一棟住宅高度的問題。把舊障礙範圍做成鐵道路堤，上方放兩節同材質、正常比例的車廂。中、高畫質的車廂均低於四公尺，測試驗證車輪所在底面與路堤相接，原碰撞外框一致。
+- [x] 最新遊戲內容以高畫質及極致畫質穿越 A／B 捷徑與兩段充電，分別以 2:05.24、1:52.48 完賽。iPhone 17 模擬器 Safari 的本機試玩版以中畫質跑完 10 公里並重新開賽。4,147 項本機單元測試通過，4 項跳過，正式版建置與五項東京 World Tour 瀏覽器個案通過。
+- [x] 本機全套回歸曾發現無盡模式停格與太空軌道低重力測試有取樣時序問題。保留原門檻，分別量測恢復的首個影格與首個固定模擬步。在 CI 時限下各重複八次，四個 worker、零重試，16 項皆通過。
+- [x] 車流效能測試在暫停時主動要求重繪，等 WebGL 確實提交新畫面後，才檢查 Neon 與 Coast 的既有 draw call 上限。兩個案例單 worker 通過，同樣以四個 worker、零重試各跑八次，16 項皆通過。
+- [x] 以新版街景參考精修路口、捷徑 A、工區和站前。臨街建物密度、巷口接平、圍籬與自行車架測試先失敗，接上共用配置及新版模型後通過。49 項聚焦回歸含兩條捷徑、跨賽道道路與模組限制，型別檢查與正式版建置均通過。GLB 為 308,888 bytes、18,536 triangles，七處 Blender 離線畫面已更新到[場景圖集](docs/designs/3d-pipeline/track-profiles/tokyo/concept-references.md)。
+- [x] 依兩張新細節圖精修工區與捷徑 B。S/U 回頭彎內側改為帶洩水溝的斜路緣、兩層擋土台階、坡面與平台；新共用模組 `src/tokyo-worksite.ts` 讓圍籬、工地辦公室、照明桅桿、三角錐和廠房都站在同一地形上。工地測試先因模組不存在失敗，後驗證平台絕對高程、斷面連續及每件道具貼地與廠房間距。
+- [x] 捷徑 B 改為與共用框架一致的橋面：低處是擋土牆，離街面 2.8 m 以上改為橋面板、兩根一組的橋墩與帽梁；兩側加上壓頂、雙層鋼管護欄與立柱、排水格柵和護欄燈。新測試先因缺少 `TOKYO_VIADUCT` 失敗，後驗證護欄高度、外牆落地及 16 個以上的墩腳落在下方街道。
+- [x] 路口兩側在高畫質補上 29 棟兩層街屋與暖簾店，形成連續街牆並保留兩個降低的巷口。測試要求巷口以外相鄰間距不超過 18 m、巷口至少 24 m；未補街屋時最大間距 71 m。高樓辦公室從住宅、鐵塔、工區與車站旁退到 114 m 外：新測試先在舊配置找到 4302 m／左側 63 m 的高樓。
+- [x] Blender 主檔、灰盒與夜景場景已重建。GLB 為 314,480 bytes、18,806 triangles、75 個 primitives；中畫質起點仍在 9,000 造景三角形上限內。11 個離線鏡頭中，回頭彎鏡頭能同時看到鐵塔頂、塔基和吊車；另一個近距離鏡頭拍到青綠色列車。10 張圖已更新到[場景圖集](docs/designs/3d-pipeline/track-profiles/tokyo/concept-references.md)，PNG 原檔保留在本機 `.artifacts`。全套 4,167 項 Node 單元測試中 4,163 項通過、4 項跳過；加入街牆測試後，78 項聚焦回歸含模組限制與跨賽道路徑、型別檢查和正式版建置均通過。本輪依指示未跑瀏覽器測試，也未量測效能。
+- [x] 修正所有畫質與 fallback 的景物穿模。`src/tokyo-footprints.ts` 記錄從實際 GLB 量得的分層平面範圍，`scripts/assets/tokyo-footprints.mjs` 可重新量測，測試確認表格與 GLB 一致。`src/tokyo-clearance.ts` 讓 kit 物件沿道路讓位，找不到空位才移除；固定結構與路旁實體道具不移動。測試涵蓋高、中畫質 kit 互不相交，低、中、高畫質的串流道具在 fallback 與 GLB 兩條路徑都不互穿，交接列出的 676 m、10,246 m 與 10,594 m 三組辦公樓分開，以及 S／U 工區坡面上每件物件的四角都貼地。Blender 匯出時 `work_site_props` 的斜板有反向重複面，改為封閉的旋轉方塊後重建主檔與 GLB（314,596 bytes）。
+- [x] 第二輪街景密度依參考圖補齊留白最大的路段：鐵道下穿兩側、捷徑 B 主線兩側與高架兩側、工區後街、鐵塔廣場後的外側路緣，以及每三家暖簾店一組的自行車架。新共用模組 `src/tokyo-street-density.ts` 只重用既有 kit 物件，沒有新增網格或實例池，因此 draw calls 不變；架空線延伸到捷徑 B。配置數由 1,050 增為 1,313。LOCAL-NODE 串流視窗的 kit 實例三角形：中畫質 0 m 8,202 不變、5,000 m 26,420 → 29,472、7,600 m 5,342 → 13,814；高畫質 0 m 42,270 → 44,798、5,000 m 56,014 → 69,864、7,600 m 26,424 → 60,292。低畫質程序化街景不變。高畫質增量沒有自動預算關卡，也未在實機量測。
+- [x] 捷徑 B 高架兩側的住宅沿用支線 2.9% 縱坡，原先只對齊中心點，一端最多懸空 0.09 m（7,286 m）。新斷言先失敗，改為取房屋兩端地面的較低者後通過。密度測試 5 項、穿模測試、模組大小及 CPU 回放基準均通過；全套 Node 單元測試 4,183 項中 4,179 項通過、4 項跳過，型別檢查與正式版建置通過。Blender 夜景已重建，10 張[場景圖集](docs/designs/3d-pipeline/track-profiles/tokyo/concept-references.md)更新。依指示未跑瀏覽器測試。
+- [x] 鐵塔與住宅依參考圖精修後（1edb52fd、0012fc35），GLB 為 304,784 bytes、18,014 triangles、75 個 primitives，分層佔地表不變。LOCAL-NODE 串流視窗的 kit 實例三角形：中畫質 0 m 8,226（仍在 9,000 上限內）、5,000 m 29,728、7,600 m 14,310；高畫質 0 m 46,558、5,000 m 73,058、7,600 m 66,890。Blender 夜景以新模型重建，10 張[場景圖集](docs/designs/3d-pipeline/track-profiles/tokyo/concept-references.md)更新。依指示未跑瀏覽器測試，也未在實機量測。
+- [x] `tests/tokyo-kit.test.js` 新增高畫質串流 kit 三角形預算：0／5,000／7,600 m 上限 46,558／73,058／66,890。在三處各暫時多放一間高畫質暖簾店時，三處都超出 278 而失敗，移除後通過；中畫質起點測試共用同一個計數函式。
+- [ ] 完整 `make verify`、精修提交的 GitHub `quality-gate` 及實體手機驗收。驗收後標註並送出這次實跑的重點照片。
 
 # Propulsion light trails — feature/propulsion-light-trails (2026-12-05)
 
@@ -29,11 +445,25 @@
 - [ ] Full local `make verify` and exact-commit GitHub `quality-gate`.
 - [ ] Review on physical phones.
 
+# Endless terminal rail collision browser CI (2026-11-29)
+
+- [x] Investigated main CI 46250035789: browser shards 7 and 10 both failed the same fifth-collision assertion on both attempts. An isolated Node model of the steering ramp and rail classification reproduced a neutral frame latching a scrape (4 collisions) versus held steering producing a hard impact (5). This is not a real-game reproduction.
+- [x] Reordered the shared desktop/phone browser fixture to hold and observe real steering before seeding the rail approach; retained the finished-phase, result, storage and restart checks and added an explicit fifth barrier-collision assertion. Added a source-order guard (old source rejected, edited source accepted in isolated check) and documented the timing trap.
+- [ ] Run the real-game Endless browser spec on desktop and phone, module-size, unit tests, typecheck/build, make verify and exact-HEAD full-regression CI. Local checkout blocked by GitHub DNS and pnpm unavailable. Real-device portrait/landscape and actual screenshots are not yet verified.
+
+
 # HIGH PRIORITY (P1) — UI/UX improvements from shared design reference (2026-12-02)
 
 > Owner request: 根據此分享對話修改 UI、改善 UI/UX，列為高優先權處理。
 > Source of truth: [ChatGPT shared UI/UX reference](https://chatgpt.com/share/6b0ef622-7b64-83ee-aac6-cecf21b14abd).
-> Status: planned, not implemented. The shared page could not be retrieved when this task was recorded; its exact screen-by-screen requirements must be recovered before implementation. The acceptance checklist below is provisional and must not be treated as an approved redesign specification.
+> Implementation branch: `feature/ui-ux-motorsport-overhaul`. Detailed wave checklist, baseline, evidence and reference provenance: [dedicated TODO](docs/designs/motorsport-ui-overhaul/TODO.md).
+> Status (2026-12-02): implementation progressed on the dedicated branch; owner approved provisional development checks for implemented features awaiting manual acceptance. Dedicated checklist: 49/53 (92.5%) development, including 24 provisional; 25/53 evidence-based checks. Target 100%. The exact shared reference is still unavailable; human reference and visual review are explicitly deferred, and full CI, TDD evidence audit and measured performance/resource gates remain open on the new revision. Exact code 2afa4af passed full CI (4,215 unit passes, 16/16 browser shards, 2/2 World Tour) and 20/20 lifecycle visits; raw A/B and heap review identified remaining workload matching and measurement limits, now recorded in the dedicated TODO. Upcoming now contains two unit-verified fix drafts; the pre-release checker blocks release while any provisional/open dedicated entry remains. [Mandatory release recheck register](docs/designs/motorsport-ui-overhaul/release-recheck.md). Root release/integration items below remain unchecked; do not confuse development status with release approval.
+
+> Expanded scope (owner request, 2026-12-02): **Stage 08–16 structural visual redesign (P0/P1)**, distinct from the earlier incremental polish. New stages 35/36 (34 provisional), legacy 49/53, combined 84/89 (94.4%) development/deferred acceptance; 24 provisional legacy checks retain their original status; 34 expanded checks are provisional (implemented or deferred acceptance). [Visual storyboard](docs/designs/motorsport-ui-overhaul/visual-overhaul-preview.html) · [Design specification and file/test ownership](docs/designs/motorsport-ui-overhaul/visual-overhaul-plan.md) · [Detailed Stage 08–16 TODO](docs/designs/motorsport-ui-overhaul/TODO.md#stage-0816--structural-visual-redesign-p0p1-owner-requested-2026-12-02). Runtime layout and evidence harness implemented; exact-head automated verification and release gates remain open. Provisional checks are not acceptance. Before implementation, review the storyboard; structural visual changes and matched actual-game screenshots, not color-only changes, are required for acceptance.
+
+> Generated visual target gallery (Stage 08–16): [high-fidelity screen concepts](docs/designs/motorsport-ui-overhaul/visual-overhaul-preview.html) replace the schematic preview; preserve the original wireframe and use the concepts as the visual target for side-by-side Stage 16 acceptance. 100% is an aspiration, not a certified similarity score. All implementation and release gates remain open.
+
+> Stage 00–17 verification checkpoint (2026-12-03): the reported `eebb834` passed the earlier visual and lifecycle workflows but failed full browser CI and the Stage 17 performance comparison. The dedicated checklist records fixes, the expanded screenshot matrix and [macOS reproduction](docs/designs/motorsport-ui-overhaul/visual-evidence-reproduction.md). Exact-candidate visual and performance evidence and all release gates remain open.
 
 - [ ] **P1 — UI/UX reference audit:** Open the shared conversation, recover the complete requested changes and any visual examples, compare them with the latest `develop`, and record the affected screens/components, explicit requirements and acceptance criteria. Identify already-implemented items rather than duplicating work.
 - [ ] **P1 — Design and implementation:** Apply the verified reference to the existing Skyline Rush UI, retaining its racing-game visual identity, shared controls, existing functionality and navigation. Improve visual hierarchy, typography, spacing, alignment, contrast, feedback and interactions where required by the reference. Reuse existing components; avoid unnecessary dependencies or broad rewrites.
@@ -148,6 +578,17 @@
 - [x] Increase the desktop race minimap width and height to 150% (116×126 → 174×189; short desktop 67×73 → 100.5×109.5). Preserve the corner anchoring, touch/foldable sizing and existing caption/route logic; add size assertions to the existing corner/overlap browser spec for both HUD modes.
 - [ ] Isolated Chromium sizing fixture and real-game RED/GREEN: previous reported results had no reproducible execution evidence; rerun before acceptance.
 - [ ] Run real-game `tests/race-map-corner-browser.spec.js`, module-size, unit tests, typecheck/build, `make verify` and full exact-HEAD quality-gate. Check both HUD modes, actual HUD clearance, foldables, desktop and physical phone portrait/landscape screenshots. Local checkout blocked by GitHub DNS and pnpm unavailable; no real-game RED/GREEN or manual acceptance yet.
+
+# v0.33.0 flat-road handling restoration (2026-11-30)
+
+- [x] Compare develop `0a95f5fc` with tag `v0.33.0` (`97d1771a`): raw input, steering ramp and cap, drift ratio and normal acceleration are unchanged; classic corner load and AUTO lane assist were removed.
+- [x] Isolated RED: executed the actual lateral block from both versions with the original Neon heading function at 30/60/120 Hz. 12/27 comparisons differ (right/left corner, held lock in a corner, idle AUTO). No full-game checkout was available.
+- [x] Isolated GREEN: the candidate production lateral helper matches all 27 original flat-road comparisons; 7 scope guards, Harbor Circuit AUTO and 4 race-input cases pass. This is not a full stepRace run.
+- [x] Exact-engine CI RED on `d3034ad9` ([run 46286425455](https://github.com/weskao/skyline-rush/actions/runs/46286425455), unit job 141422494201): typecheck, module-size, all steering/AUTO/roof/flight and other non-replay tests passed. 4,094 tests: 4,070 pass, 20 fail, 4 skipped. All failures are intended replay fixture mismatches (15 legacy, 4 CPU, 1 duplicate Coast determinism assertion).
+- [x] Rebaseline exactly 15 legacy and 4 CPU fixtures from the full real-engine CI assertion `actual` values on `d3034ad9`; validated each original `expected` against the prior fixture, preserved all other keys, and confirmed the duplicate Coast run returned the identical full snapshot. No test assertions or runtime source changed in the rebaseline commit.
+- [x] GREEN: strict replay suites, full unit suite (4,094 tests: 4,090 pass, 0 fail, 4 skipped), typecheck, production build, cloud-save, all 16 browser shards, both World Tour shards and quality-gate passed on exact HEAD `e719d96b` ([CI 46297118173](https://github.com/weskao/skyline-rush/actions/runs/46297118173), completed 2026-11-30).
+- [x] Browser regression fixes on `e719d96b`: retain real fifth Endless collision and exact count; wait for completed Coast placement without relaxing scenery budgets. Both previously failing shards passed in the full CI above. A single successful run does not prove absence of all intermittent failures.
+- [ ] Manual acceptance: run local `make verify` and confirm physical desktop/iPhone/Android controls in portrait and landscape. Local full checkout unavailable in this session; CI evidence is not physical-device acceptance.
 
 # Track download icon progress overlay (2026-11-28)
 
@@ -3169,7 +3610,7 @@ VFX `fa5da581` already ancestors; Rewards `01637c6c` merged as `8ef63fd8` (zero 
   - [x] Pipeline: one KTX2 pass per slot before meshopt; check-glb parses KTX2 in Node (`c75e628e`, `c81dbb50`).
   - [x] Tests: `npm test` 2016 pass / 0 fail; typecheck clean; model browser specs (roadster, probe, lifecycle) 14/14 on desktop and phone viewports.
   - [x] Real WebGL captures (Playwright Chromium, desktop 1440×900 and phone 390×844): Home ground/wing/flight, Studio front/side/rear/3⁄4.
-  - [x] Art pass it6 (2026-11-07): smooth body/canopy, baked door cuts/sill/hood seams, lamp pockets, finned diffuser, sill strip; 1,383,800 B / 6,608 tris, `check-glb` PASS. IoU now side 0.791, front 0.860, rear 0.925, rear-quarter 0.828; owner chose detail acceptance + visual sign-off over the IoU 0.90 gate (contract-forced deviations in `assets-src/roadster2/asset-brief.md`).
+  - [x] Art pass it6 (2026-11-07): smooth body/canopy, baked door cuts/sill/hood seams, lamp pockets, finned diffuser, sill strip; 1,383,800 B / 6,608 tris, `check-glb` PASS. IoU now side 0.791, front 0.860, rear 0.925, rear-quarter 0.828; owner chose detail acceptance + visual sign-off over the IoU 0.90 gate (contract-forced deviations in `assets-src/cars/roadster2/asset-brief.md`).
   - [x] Low LOD: `roadster2-low.glb` 4,150 tris / 485,732 B (`optimize-glb.mjs --lod low`, `check-glb.mjs --lod low --promote`); low quality tier fetches only it. `npm test` 2018 / 0, typecheck clean, model browser specs 15/15.
   - [x] Owner visual sign-off on the it6 car (owner approved 2026-11-07).
   - [x] `make verify` on the it6 HEAD: clean on merge `c2b1cd87` (exit 0, entry below; previous full runs had load timeouts).
@@ -3226,13 +3667,13 @@ VFX `fa5da581` already ancestors; Rewards `01637c6c` merged as `8ef63fd8` (zero 
       - [ ] After captures and numbers on desktop: the boulevard and the plaza against `02b`/`03c`, on High and Medium, plus `tests/neon-look-browser.spec.js`. Not run, because the owner said on 2026-11-19 not to run browser tests.
       - [ ] Phone measurement (`make phone-diag`, portrait and landscape) with the cut-out on.
 - [ ] **Phase 7 (spec v2 Phase 6, added 2026-11-08):** Concept hero car: the board's deep-red GT becomes a second player car on the shared simulation and port contract, with a Garage car picker, equipped-car save/Cloud Save migration, i18n and What's New. Owner gates: name, unlock rule, board licence record. The car is **Vantaire GT** (夜鋒 GT, `crimson-gt`), with Deep Crimson as its factory finish. On 2026-11-19, the permanent unlock threshold was set to 18 Career stars; board is AI-generated, generator/terms to be recorded in the concept-art README, GT may be derived once terms permit it (README entry still open). [Task 7](docs/designs/3d-pipeline/phases/task-7-concept-hero-car.md).
-    - [x] Asset (2026-11-12, `d863cb74`; rebuilt from the concept panels 2026-11-13, `82f81f22`; iteration 8 `35c7360b`): `assets-src/crimson-gt/` build script + `.blend` master, `public/models/crimson-gt/` GLB 22,996 tris / 1,204,084 B and low LOD 13,926 tris / 541,088 B, `check-glb: PASS` on both, manifest hashes match; wheel, wing and lift-port pivots within 1e-4 m of the Roadster contract on both LODs, hubs on a static `<wheel>_axle` (tyre radius .337) and rear nozzles one rigid offset (0, -.33, -.415) from the rear ports, both owner-approved (`tests/crimson-gt-model.test.js`, RED on the old GLBs).
-    - [x] Asset fidelity, side view: silhouette IoU .952 against the side panel in the rest pose (wing stowed, owner-approved 2026-11-13), at or above the 0.90 forms target (`assets-src/crimson-gt/asset-brief.md` iteration 8, `35c7360b`).
-    - [x] Asset fidelity, other views: front 3/4 .878, rear 3/4 .877 (wing raised .871), rear .882 are below the 0.90 target (iteration 6: .865 / .871 / .857). Measured ceilings, reasons per view, panel conflicts and the inferred list are in `assets-src/crimson-gt/asset-brief.md`; the mattes were not tuned. Iteration 9 probes (2026-11-13, four variants of the inferred dimensions, scratch builds only): best gain at rest +.004, so the owner kept iteration 8 and the GLBs are unchanged. Closed 2026-11-14 by the owner after discussion (deviation accepted; measurements above unchanged).
+    - [x] Asset (2026-11-12, `d863cb74`; rebuilt from the concept panels 2026-11-13, `82f81f22`; iteration 8 `35c7360b`): `assets-src/cars/crimson-gt/` build script + `.blend` master, `public/models/cars/crimson-gt/` GLB 22,996 tris / 1,204,084 B and low LOD 13,926 tris / 541,088 B, `check-glb: PASS` on both, manifest hashes match; wheel, wing and lift-port pivots within 1e-4 m of the Roadster contract on both LODs, hubs on a static `<wheel>_axle` (tyre radius .337) and rear nozzles one rigid offset (0, -.33, -.415) from the rear ports, both owner-approved (`tests/crimson-gt-model.test.js`, RED on the old GLBs).
+    - [x] Asset fidelity, side view: silhouette IoU .952 against the side panel in the rest pose (wing stowed, owner-approved 2026-11-13), at or above the 0.90 forms target (`assets-src/cars/crimson-gt/asset-brief.md` iteration 8, `35c7360b`).
+    - [x] Asset fidelity, other views: front 3/4 .878, rear 3/4 .877 (wing raised .871), rear .882 are below the 0.90 target (iteration 6: .865 / .871 / .857). Measured ceilings, reasons per view, panel conflicts and the inferred list are in `assets-src/cars/crimson-gt/asset-brief.md`; the mattes were not tuned. Iteration 9 probes (2026-11-13, four variants of the inferred dimensions, scratch builds only): best gain at rest +.004, so the owner kept iteration 8 and the GLBs are unchanged. Closed 2026-11-14 by the owner after discussion (deviation accepted; measurements above unchanged).
     - [x] Garage car picker (2026-11-13): Roadster / Crimson GT on Garage Home and Preview Studio, no URL flag; the GT dresses Garage, Home and the race car; equipped car and per-car paint are local saves, a save without a car loads as the Roadster; GT default is its factory deep red, all 6 `PAINTS` and all 22 `GARAGE_SKINS` preview on it; Low tier loads only the low LOD; a missing GLB falls back to the procedural car. RED → GREEN `tests/car-catalog.test.js` 7/7, `tests/crimson-gt-browser.spec.js` 8/8 (desktop, phone portrait 390x844 and landscape 844x390, zh-TW); `npm test`, typecheck, build, module-size pass; real WebGL screenshots of Garage, Studio, Home and a Coast race inspected.
     - [x] Material gaps (2026-11-13, `35c7360b`): flake layer under the clearcoat, cabin behind see-through glass, hood vent pair; `tests/crimson-gt-model.test.js` 7/7 on both LODs, RED on the previous GLBs (no `cabin`, `hood_vent_l`, `crimson_gt_flake`). `check-glb: PASS` on both LODs, manifest hashes match.
     - [x] Cloud Save field for the equipped car (2026-11-13, `924674c7`): optional `car`, rules changed with the client, a save without it loads as the Roadster. RED → GREEN `tests/cloud-progress.test.js`, `tests/car-catalog.test.js`, `tests/firestore-rules.test.js`; `npm run test:cloud` 16 passed, rules 3/3.
-    - [x] Factory colour card (2026-11-13, `679ce068`): `factory@3x.webp` 960x510 rendered from the car's own master (`assets-src/crimson-gt/card/render_card.py`); RED → GREEN `tests/garage-paint-presentation.test.js`; browser test at 390x844, 844x390 and 1440x900.
+    - [x] Factory colour card (2026-11-13, `679ce068`): `factory@3x.webp` 960x510 rendered from the car's own master (`assets-src/cars/crimson-gt/card/render_card.py`); RED → GREEN `tests/garage-paint-presentation.test.js`; browser test at 390x844, 844x390 and 1440x900.
     - [x] GT guards (2026-11-13, `020a1598`, `tests/crimson-gt-browser.spec.js` 16/16): car root, road contact and chase camera equal to the Roadster's; wing stowed / tilted / raised with the procedural wing and lift fans following the jets; car picker keyboard focus order; all 22 skins captured on the GT and inspected on contact sheets. `tests/shader-warmup-browser.spec.js` with the GT equipped: 2/2, no program compiles mid-race.
     - [x] Phase 2b track matrix and Phase 2c equipment audit with the GT equipped (2026-11-13, `HERO_CAR=crimson-gt`): on a detached checkout of `6d2ec20a`, `tests/hero-roadster-tracks-browser.spec.js` + `tests/hero-roadster-equipment-browser.spec.js` 26/26 (5.1 min) and `tests/garage-equipment-audit-browser.spec.js` 3/3 (9.9 min); the audit's tier cost and capture sheets are in the ignored `audits/garage-equipment-crimson-gt/` (High, heaviest loadout, NITRO + FLY: 432 draw calls / 178,751 triangles in this run; 437 draw calls, 132,571 to 144,011 triangles in two earlier runs). An earlier run on the branch checkout failed one Coast test because the checkout was fast-forwarded mid-run and the dev server reloaded the page; not counted (`.claude/rules/browser-test-stability.md`).
     - [x] What's New entry drafted (2026-11-13, `18ad0d27`): the shipped entry is stamped 0.31.0 (2026-11-10) and a new `UPCOMING` entry announces the Crimson GT in en and zh-TW; release-notes tests 30/30, `node scripts/check-release-notes.mjs 0.31.0` clean.
@@ -7056,3 +7497,277 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] Browser regression (LOCAL-CHROME, garage trial build of the working tree on 2ddb4091): `classic-corners`, `interactive-tutorial`, `tutorial-auto`, `touch-actions`, `race-recovery`, `endless-highway`, `circuit`, `race-map-corner` 75 of 76 pass; the one failure (Sky Spiral high, R recovery distance) ran beside a second Playwright job and `race-recovery` alone then passed 15 of 15 (`--repeat-each=3`).
 - [x] Real input (LOCAL-CHROME, Coast 2,750 m, 88 m/s, real key and CDP touch events): key taps of 0.1/0.15/0.2 s with AUTO off and on, and touch-button taps at 390x844 and 844x390, all stop moving sideways within 0.15 s of release (0.0 m over the next 0.9-1.3 s); released through the 2,990-3,300 m bend from x -5, 0 and 5, x stays exactly unchanged with AUTO off and on.
 - [ ] Sixth report: physical phone feel check (buttons, tilt and slide pad, portrait and landscape).
+
+## CI: granted Tilt tutorial fixture (2026-12-07)
+
+- [x] RED: exact-HEAD CI run 47497513401, browser-tests (13), both attempts of `orientation input advances steering and survives a viewport rotation`: expected `tilt`, received `slide` before the test supplied a sensor reading. The real 2.5 s no-reading fallback raced the Playwright command transport.
+- [x] GREEN: arm the shared page-side `armTiltReading` fixture before selecting Tilt, then require real ready state and retain the steering/rotation assertions. Local Chromium 158 (software WebGL, CI timeout settings) passed the original failing case. No production timeout or behavior changed; denied/no-reading paths remain covered separately.
+- [ ] Verify full exact-HEAD GitHub `quality-gate` after the fix; physical-device orientation acceptance is not covered by the synthetic sensor fixture.
+## 2026-11-29 — The car goes where its nose points; opt-in rail assist (`fix/hands-free-lane-hold`)
+
+- [x] Seventh report (owner, 2026-11-29): "whether or not AUTO (F2) is on, the car keeps going where its nose points instead of turning by itself to hold its lane"; a U-turn needs a drift or slowing down, and an assist must not get round by bumping the rails. Hybrid model chosen; rail assist is a separate setting, off by default. Rule: `.claude/rules/vehicle-road-stability.md` "Steering, bends and rail contact" (replaces the sixth report's "nothing turns the car").
+- [x] GREEN: `src/nose-steer.ts` (457a0373): released, the nose keeps its world direction and the car runs wide; a held lock turns it with the road at `min(.1 v, GRIP / v)` (GRIP 65); the rail lines the nose up (one contact); AUTO is throttle only; drawn yaw includes `car.heading`. Rail assist (7ecfe7a1, Settings, off by default) only straightens a nose that would reach the rail within 0.9 s, never inward, never through a bend tighter than grip.
+- [x] RED on def8c00f (LOCAL-NODE): 12 of 44 new or rewritten tests fail, e.g. *released in a bend the car runs wide to the outer rail*, both *rail assist…* tests, *a bend tighter than grip…*, *a held lock spends grip on the bend*, Neon corners, frame-rate cornering, the drawn nose.
+- [x] Tests re-specified, none deleted or loosened: `lateral-steering`, `classic-corner-handling`, `vehicle-render-motion`. Bot `laneInput` (`scripts/pickup-economy.mjs`) steers into a bend within 70% of grip and drifts a tighter one (look-ahead 4× on ice). Replays re-recorded on purpose (`RECORD_REPLAY=1`).
+- [x] Checks (LOCAL-NODE): `pnpm test` 4095 tests, 4091 pass, 0 fail, 4 skipped; typecheck, module-size, `pnpm run build` pass.
+- [x] Browser (LOCAL-CHROME, garage trial build of the working tree on 7ecfe7a1): classic-corners, circuit, race-map-corner, race-recovery, interactive-tutorial, tutorial-auto, touch-actions, controls-preview, custom-controls, settings-responsive, settings-race-phase, keyboard-settings: 94 of 94 pass.
+- [ ] Physical phone feel check, rail assist on and off (buttons, tilt and slide pad, portrait and landscape); WebGL capture of a released car running wide; exact-HEAD quality-gate.
+- [ ] Thin bot margins on ring-variety: Alpine take 79.7 vs floor 79.4, Spiral NITRO 21.85 vs 21.69, Cosmic NITRO 17.68 vs 17.39.
+- [ ] Rail assist beyond grip (coast 118 m/s): after the scrape the heading turns positive for 13 steps; not covered by the within-grip guard.
+- [x] Merge develop: the Rail Assist input and Tokyo shortcut rail tests failed on the incomplete merge and passed after applying the saved setting and active width. Retained the AUTO timeout thresholds and verified them on straight sections. Re-recorded both deterministic replay fixtures with the merged game.
+- [x] Rechecked the merged driving fixtures on the main-road hazard sweep, Tokyo deck exit and straight traffic approaches, Canyon shortcut entry and exit, and the original all-map ring thresholds. The economy bot accounts for climb momentum before releasing FLY.
+
+- [ ] Tokyo railway reference pass — compare the ribbed soffit and paired amber luminaires against the driver-eye rail reference. The original GLB failed the longitudinal girder test at −8 m. Verify clearance, quality tiers and the in-game rail view.
+  - [x] Rebuilt the Blender kit and assembled night scene. Optimized GLB passed at 22,432 triangles and 306,104 bytes. Tokyo and module-size checks passed (13/13), including loaded-mesh clearance and the new girder regression.
+  - [x] Six Chromium cases passed across Low, Medium touch portrait/landscape, High, Ultra and missing-GLB fallback. At 4.936 km Medium retains the bridge structure; High and Ultra also show its warm reflections. Screenshots and logs: `.artifacts/tokyo-afterdark/rail-refinement/`.
+
+- [ ] Tokyo building facade pass — compare retail corners and office glazing with crossing.png. Exported podium first-floor cornice measured 12.01 m before the change; check wraparound canopy on Medium and High.
+  - [x] Final kit 19,668 triangles, 285,836 bytes, 55 primitive draws. Manifest, Tokyo kit and module-size tests passed 30/30. Six Chromium scenarios passed; crossing captures cover High desktop and Medium touch in both orientations. Blender crossing render and before/after WebGL comparison refreshed.
+  - [ ] Full gate remains open. The preceding make verify failed three world-tour-visual-polish assertions (Tokyo road reflectivity, Tokyo Low roughness and Taipei roadside chunk count), also reproduced independently during this pass. Physical-device timing and exact-commit CI remain open.
+
+## Tokyo rail lines bridge the road (owner, 2026-12-07)
+
+- [x] Every streamed solid `train` / `rail-viaduct` outside a tunnel spans the road kerb to kerb (`src/tokyo-rail-bridge.ts`, `src/tokyo-rail-line.js`): 41 lines, 38 bridged, 3 inside the 850–1350 m tunnel unchanged, 0 removed; 34 decks under 12 m are drivable (`race.roofs`), 4 viaducts are drawn only. Each line's train crosses on race time (20 m/s, 20–60 s gaps) and is heard by true distance (`src/tokyo-train-audio.ts`).
+- [x] RED on 04d28330: `tests/tokyo-rail-bridge.test.js` (no bridge module, no deck, no moving line train). GREEN: 8/8; `pnpm test` 4302 tests, 4298 pass, 0 fail, 4 skipped; typecheck, `pnpm run build`, `tests/module-size.test.js` pass.
+- [x] Real WebGL (LOCAL-CHROME): `tests/tokyo-rail-bridge-browser.spec.js` 4/4 (desktop High and Low, phone portrait and landscape High): bridge and crossing train from the approach, car landed on the deck at its drawn height.
+- [x] Visual fidelity (LOCAL-CHROME, 04d28330 vs working tree, like-for-like worktrees): 17 non-Tokyo-race scenes max delta 0; `m-race-tokyo-high` 233, `d-race-tokyo-high` 230, `m-photo-tokyo` 54, `d-photo-tokyo` 220 (the new bridges in view, intended). Step cost (LOCAL-NODE, ABAB x3, median µs per 60 Hz step): before 229/187/231, after 178/186/207 (no measurable change).
+- [ ] Not done: a per-chunk build-time bench for the bridge meshes; physical-device check; CI-timing stress of the new browser spec. Pre-existing on 04d28330, not from this change: `world-tour-mid-race-browser.spec.js` *tokyo: all collection ring planes…* fails there too.
+
+## Tokyo Tower detail and night floodlight (owner, 2026-12-07)
+
+- [x] Detailed tower rebuilt (`assets-src/tokyo-afterdark/tower.py`): four-chord box-truss legs, two braced bays per face, spandrels over the arch portals, deck roof plant, mast platforms, lamp fixtures at the plinth and band joints. Floodlight baked per corner into `COLOR_0` of the "Tower wash" faces (lamp banks at 0/40/93/131/160/199/232 m, fading upward) and drawn unlit with `vertexColors` (`src/tokyo-scenery.ts` `light`): no light, texture or draw added.
+- [x] RED on 8c3ab5fb: `tests/tokyo-kit.test.js` *the tower draws its baked floodlight* ("the wash ignores its baked light"); `tests/tokyo-tower-house.test.js` floodlight cases (old GLB's wash colours are flat white). GREEN: both files 42/42; `pnpm test` 4315 tests, 4311 pass, 0 fail, 4 skipped; typecheck, `pnpm run build`, `tests/module-size.test.js` pass.
+- [x] Kit cost (LOCAL-NODE, optimized GLB, 8c3ab5fb vs working tree): triangles 17,430 → 18,730 (budget 23,000); bytes 306,008 → 332,348, byte budget raised 315,000 → 345,000 for it; `tower` 1,994 → 3,294 triangles (test ceiling 2,756 → 3,400), `tower_far` 1,042 → 1,042; primitives per tower LOD 4 → 4, kit draws 79.
+- [x] Real WebGL (LOCAL-CHROME, High): `tests/tokyo-tower-browser.spec.js` 3/3 (desktop, phone portrait, phone landscape): Home preview, far model at 3.30 km, detailed model at 3.64 and 3.85 km; frames inspected, no bloom white-out. `world-tour-mid-race-browser.spec.js -g tokyo` 10 of 11 (program count constant through the tunnel); `shader-warmup-browser.spec.js -g high` 2/2.
+- [x] Visual fidelity (LOCAL-CHROME, 8c3ab5fb vs working tree, separate installs): 19 of 20 scenes max delta 0; `m-home-tokyo` 196 over 2.43% of pixels, the tower and its road reflection only (intended).
+- [ ] Not done: frame-time A/B and physical-device check; Low-tier fallback tower (`src/world-tour-landmarks.js`), the track teaser JPEG and the Blender review render are unchanged; CI-timing stress of the new browser spec. Pre-existing on 8c3ab5fb, not from this change: `world-tour-mid-race-browser.spec.js` *all collection ring planes…* fails on all 10 tracks there too.
+
+## 2026-12-05：賽車介面一致性與功能回歸
+
+本區依目前使用者回饋新增，與前版已勾選工作分開。對照 [互動樣式預覽](docs/designs/motorsport-ui-overhaul/visual-overhaul-preview.html#interaction-followup)。
+
+- [x] 恢復賽道單張／全部下載、更新和重試；無離線支援時顯示原因且保留線上遊玩，驗證實際安裝和下載後選擇。已通過正式版瀏覽器定向與回歸測試。
+- [x] 統一賽道、篩選和玩法按鈕質感；懸停不變更選擇，鍵盤焦點和觸控皆可用。已驗證桌面及手機，沿用既有圖示／素材。
+- [x] 修正首頁切換不同車款時重疊；快速切換只顯示一輛選定車，已在桌面及手機瀏覽器驗證車庫換車與實際進入競賽。
+- [x] 放大桌面首頁左欄的資訊和操作；只在桌面增加有限度的動態。正式建置驗證桌面三種尺寸、直向手機與旋轉；平板／摺疊維持既有版面，未實機驗證。
+- [x] 移除大廳中央 SKYLINE RUSH 字樣；已驗證雙語、左上標誌、展間及回退行為。
+- [x] 讓雲端儲存清楚呈現未登入、同步中、已同步、錯誤及可用操作；保留原有備份、帳號、隱私和同步行為。分支 0abef53 的 Firebase Auth／Firestore 模擬器：17 項瀏覽器案例與 5 項規則測試通過，未使用正式帳號。
+- [x] 統一全站對話框的材質、標題、關閉和按鈕樣式；窄／短畫面保持可捲動、可關閉及鍵盤焦點。桌面、手機直向和短橫向的代表對話框已透過瀏覽器操作。
+- [x] 統一首頁、車庫和攝影棚的相機／角度切換外觀，保持真實相機切換和觸控區。四項桌面、手機、鍵盤及強制色彩測試通過。
+- [x] 改善暫停與結算的資訊、動作和立體按鈕；保留續玩、重試、獎勵和下一場的條件。桌面、手機直向與 743×340 橫向的暫停至結算流程及四項領獎定向測試通過。
+- [x] 統一右上角設定、暫停、相機及相關圖示與面板的外觀，向量仍清楚時保留；如需新圖，採 3× 透明 WebP，不讓裝飾遮住功能。保留鋼色底盤與向量圖示，暫停後即顯示繼續圖示及提示；桌面鍵盤、強制色彩與短橫向觸控已驗證。
+- [x] 更新互動樣式預覽並完成版面與功能回歸：正常／錯誤路徑、桌面、手機直橫向、平板與摺疊視窗模擬，以及強制色彩和減少動態。程式提交 `72a0310` 的正式與試用建置及其素材稽核均通過，本機 Node 測試 4,255 通過、4 跳過、0 失敗；[同提交的 GitHub 標準 CI](https://github.com/weskao/skyline-rush/actions/runs/47413362871) 通過。這是分支實作驗收；不等同於像素一致、實機驗收或發布核准。
+
+### 追加介面回饋：時速表、模式與桌面賽道圖
+
+- [x] 再對照桌面、手機直向與橫向的時速表參考圖，調整雙層錶圈、刻度與斜體速度單位；保留真實速度及指針，三種版位與 EMP 共八項瀏覽器測試通過（f2d2b58）。
+- [x] 生成並套用 12 款透明 3× WebP 模式圖示，改善模式入口、返回／完成及自訂規則；桌面與手機直橫向皆已檢查圖示實際解碼、透明邊界及操作（764dd05）。
+- [x] 把共用規則寫入 CLAUDE.md 與 .claude/rules/race-gallery-artwork.md；統一透明圖示、原始全景圖及多裝置回退的驗證原則。
+- [x] 依原圖重構最後六張賽道的桌面預覽。1440×900、1920×1080 桌面、手機直橫向、摺疊與載入失敗回退共四項 Chromium 測試通過；原始全景圖與介面不變。直式 WebP 維持原生 971×1619，未放大。
+
+### 首頁底部按鈕區去除共用底板
+
+- [x] 移除車庫、進度、練習與開始比賽外圍的共用色塊和框線，保留按鈕樣式與命中區。實測桌面、平板、手機直橫向、兩種摺疊與強制色彩；橫向摺疊另修復版本資訊擋住練習按鈕。
+- [ ] 確認修正提交的 GitHub CI。
+
+### 頂欄圖示與遊戲模式視窗
+
+- [x] 氣流與設定使用 Polytool 編碼的 3× 透明 WebP。五項 Chromium 測試覆蓋實際開關、設定焦點、WebP 載入失敗與強制色彩回退。
+- [x] 改善遊戲模式的桌面、手機、平板和摺疊排版與文字對比。固定不透明標題列，八個 Chromium 尺寸的定向矩陣通過。
+- [x] 移除模式按鈕左上／右下切角外露的矩形底色，保留完整點擊區及焦點；桌面已實際點開賽道工坊，關閉選單後相機控制恢復。
+- [x] 「下載並選擇」等待期間顯示下載進度並鎖住賽道視窗；成功才關閉載入，失敗停留並恢復重試焦點。正式版 Chromium 桌面／手機、離線重用與單張／全部下載四項通過。
+- [x] 桌面賽道卡片在選取或鍵盤移動焦點後顯示於中央，首尾停在可達邊界；保留行動版手勢和確認前的首頁賽道。Chromium 驗證桌面橫列、窄桌面直捲與觸控。
+- [x] 修復結算畫面的小地圖截斷和直向操作列遮擋；獎勵與雲端資訊有獨立捲動區，保留重跑／選賽道等操作。391×776 與 778×390 已用實際勝利結算驗證。
+- [x] 補齊桌面缺少回饋的按鈕 hover，保留已清楚的效果；實測滑鼠、鍵盤焦點、停用、強制色彩與觸控。
+
+### 追加視覺改版：彩色點陣圖示與各畫面細化
+
+- [x] 產出兩組 GPT Image 彩色圖示，裁切成 32 款透明 3× WebP，記錄來源、實際尺寸與主稿，供各畫面使用。見 [點陣圖示與構圖](docs/designs/motorsport-ui-overhaul/motorsport-raster-controls.html)。
+- [x] 車庫各分頁、目錄內部與操作順序：82f4e89 試玩版 Chromium 驗證六個分頁，以及桌面、窄手機、平板、手機橫向與兩種摺疊模擬的分類切換、命中與實際資料。
+- [x] 設定／進度的分類、快捷鍵、歷史、挑戰、獎章與雲端備份入口：Chromium 驗證桌面、320×568、743×340、820×1180 及模擬雙面板摺疊。一律保留真實資料、固定標題與可捲動內容。
+- [ ] 設定／進度：追蹤此提交的雲端儲存 CI 與逐畫面外觀比較。
+- [x] 賽道與模式：手機直橫向、桌面、平板與摺疊模擬、下載鎖定／重試、鍵盤與滑鼠焦點，[Chromium 15/15](https://github.com/weskao/skyline-rush/actions/runs/47560014943/job/145798886052)（82c3c8e）。
+- [ ] 比賽 HUD／結算詳情：驗證可讀性、資訊與控制距離、折疊狀態、純色回退與實際遊戲資訊。
+- [ ] 核對後續新增的基準圖與相關 Markdown，在同視窗和真實執行時逐畫面比較；不以圖示或功能測試完成代替整體相似度驗收。
+
+### 彩色設計原稿補充驗收
+
+- [x] 保存並核對 17 張參考畫板、101 款透明 WebP，已從 [改版預覽](docs/designs/motorsport-ui-overhaul/visual-overhaul-preview.html#color-followup) 索引。
+- [x] 車庫寬桌面分類移到展示車上方；保留窄螢幕、平板及摺疊的位置與單一導覽。
+- [x] 一般經典賽的桌面、直向及橫向 HUD 已依各自畫板調整；Chromium 核對英／繁中、實際地圖和能量、滑動及按鈕轉向。
+- [x] 桌面賽道篩選顯示實際目錄數量、區分青色檢視與橘色賽道選取；保留鍵盤置中、原本海報及下載流程。
+- [x] 手機直向結算把真實獎牌置於成績前，結算詳情可收合；保留收據狀態、操作列及 320px 讀取區的鍵盤捲動。
+- [x] 以新版畫板與實際瀏覽器畫面建立可追溯比對；[分項證據](docs/designs/motorsport-ui-overhaul/color-followup-implementation.md) 仍區分已驗證與待比對部分。
+- [x] 進度／雲端儲存依新版對話框畫板改版，保留真實同步狀態、備份動作和紀錄來源；桌面及手機用 Auth／Firestore 本機模擬器驗證正常、離線與恢復。
+- [x] 一般及危險確認改用各自的透明 3× 提示圖示，驗證取消、Esc、點擊背景及雲端刪除取消。
+- [x] 每日挑戰顯示真實路線和排行榜；賽道詳情使用實際縮圖、距離及當前路段，保留原選取和賽程。實際 Chromium 共 14 項，含桌面、平板、手機直／橫向與摺疊。
+- [ ] 依畫板逐一對照車庫、設定／進度、結算、賽道／模式與各尺寸比賽 HUD；分開記錄實作、瀏覽器驗證和外觀差距，不以匯入畫板當成驗收。
+- [x] 核對 101 款候選圖的雜湊、透明度和實際控制用途，分開記錄正式衍生圖、不同用途與延後試用，不直接覆蓋。見[圖示稽核](docs/designs/motorsport-ui-overhaul/icon-runtime-audit.md)。
+- [x] 設定加上參考圖的固定青色「完成」動作，保留即時設定與關閉焦點；設定／進度圖示在圖檔失敗和強制色彩均有備用符號。
+
+### 選單操作回饋與畫面圖層（2026-12-05）
+
+- [x] 對調計時挑戰與無盡公路的卡片位置、名稱、圖示與實際模式；保持兩個位置的原本底板和主打海報。
+- [x] 「開始比賽」加入一次輕微亮度提示；不移動按鈕並遵守減少動態。
+- [x] 賽道卡片點選平順置中，手動捲動可接手；維持鍵盤、觸控、選取確認及兩端界線。
+- [x] 盤點選單按鈕，補上即時合成的點擊、選取、確認與返回音效；保留專用音效、音量和靜音。
+- [x] 補上雲端、進度、每日挑戰、確認、車庫及攝影等控制的內側操作回饋；驗證桌面懸停和手機直／橫向觸控。
+- [x] 移除「開始比賽」外側的矩形焦點框，保留按鈕面內提示；全站按鈕沿用內縮焦點規則，包含系統強制色彩。
+- [x] 共用返回／關閉按鈕；桌面、手機直向／橫向驗證材質一致且返回焦點正常。
+- [x] 統一待命、BOOST、NITRO 和同時啟動時的速度錶外形；桌面、手機橫向及摺疊模擬完成實際比賽檢查。
+- [x] 補跑手機直向與平板，兩者的四種充能狀態均通過 Chromium 實際比賽驗證。
+- [x] 將模式和賽道改成 App 內全螢幕工作區，保留原模式卡片、下載、詳細路線與返回；Chromium 已驗證桌面、手機直／橫向、平板和摺疊的主要導覽。
+- [x] 移除手機直／橫向賽道卡片和「賽道簡報」的整片深色遮罩，以文字背板保留資訊可讀性；Chromium 驗證手機旋轉、焦點、下載入口、強制色彩。
+- [x] 結算使用全螢幕版面，設定保留在上層；Chromium 實測桌面開關設定與焦點、320px 直向和 778px 橫向收據及重試。
+- [x] 檢查圖層用途：車庫／攝影維持獨立工作區；暫停、設定及進度保留上下文，刪除、下載錯誤和必須更新繼續由確認層處理。
+- [x] Chromium 平板與書本／桌面式摺疊：結束實際比賽後顯示獎勵、從結算頁開啟設定、Esc 恢復焦點且可重跑。
+- [ ] 全畫面比對、最終 CI 與實機驗證仍待確認；不以版型模擬當成實機驗收。
+
+
+### 續覽提示與手機賽道照片（2026-12-05）
+
+- [x] 取用 develop 首頁的邊緣漸隱做法，統一為依實際溢出顯示的共用規則，寫入 CLAUDE.md；賽道、模式、首頁、車庫、設定／進度、更新紀錄與其他可捲動控制共用。
+- [x] 手機賽道圖使用桌面同色系的短版漸層；只在下方資訊區加深，簡報的底色局限在文字周圍。
+- [x] 賽道待確認卡片採更清楚的琥珀內緣與勾記，區分青色的已套用路線、下載狀態及鍵盤焦點。
+- [x] 寬桌面賽道照片與金屬框共用較斜的四角圓弧平行四邊形。保持文字水平、控制原命中區，焦點沿內緣，下載控制移入斜邊安全範圍。
+- [x] 模式頁頂欄、返回圖示和安全間距對齊賽道頁；上移簡報與三張主卡的圖示／文字，保留規則內容及原本海報。
+- [x] 模式選取增加一次性琥珀／青色內緣光，正常待命不播放；減少動態、舒適與強制色彩均保留靜態回饋。
+- [x] 首頁預設鏡頭依車身和可用區域放大，保留車身完整、開始按鈕、地標構圖與手動鏡頭。實際 WebGL 驗證手機直橫向、桌面、平板、桌面式與書本式摺疊及兩款車；沒有宣稱實機驗收。
+- [x] 為手機模式與賽道共用一張原生 3× WebP 背景，使用 Polytool，保留照片與文字對比、可點按區及強制色彩回退。
+- [x] 首頁短橫向不再截斷每日賽道名稱；保留詳情、語音可讀的修飾條件與 44px 遊玩。英／繁中手機直橫向及摺疊模擬通過，並實際進入東京夜行雙倍車流。
+- [x] 禁用背景圖或改用強制色彩時，模式說明、賽道狀態、返回、確認及可展開規則仍能操作。手機 320px、短橫向與模擬摺疊從真實入口驗證。
+- [x] 依直向結算畫板讓實際獎牌往上約 39 px，將新紀錄和結果標題併列，釋放收據及登入的空間。390×844 實際勝利、詳情收合、登入按鈕命中及重試已驗證。
+- [x] 對 101 枚候選圖做最終取捨；只在觸控編排和雲端同步／重試採用新 3× 彩色圖示。七項瀏覽器測試驗證標籤、點按空間、強制色彩、圖檔失敗和刪除取消。
+- [x] 橫向暫停的重跑圖示置於文字上方，避免繁中逐字換行；Chromium 844×390 繁中與 740×360 英文驗證 44px 點按、開關路線圖及返回比賽。
+- [x] 賽道卡片、確認／下載、暫停與離開操作保留文字內距；共用留白規則收錄於 button-focus-and-surfaces.md，長標籤可換行且不縮小原有點按區。
+- [x] 桌面賽道簡報預留兩行高度；從海岸切到冰霜峽谷時保持頁尾及鍵盤位置不動，長文字可換行、不裁切。
+- [x] 暫停時隱藏觸控 NITRO／FLY／BOOST 的殘留圖示；恢復比賽後圖示重新顯示，且保留 iOS 觸控按鈕盒與放開事件。
+- [x] 補驗設定／進度的各分頁、手機直橫向、平板與書本式摺疊；修正摺疊設定的語言選單貼到捲動邊緣。
+- [x] 以公開試用版驗證車庫實際圖檔解碼、卡片文字內距及導航；繁中／英文與六種版型合計 12 個測試通過。
+- [x] 全量擷取後逐類複核 81 組版位差異，找出結算底圖上的時速與充能殘影；結算隱藏已結束的駕駛 HUD，保留賽道圖，重跑立即恢復。
+- [x] 手機結算的名次、時間與最佳成績卡片增加 4px 內距；繁中直橫向的標籤不再貼上緣，保留獎勵、路線圖與重試操作。
+- [x] 手機直向結算的「下一站」使用按鈕可用寬度和文字內距；英文 Neon Downtown 不再不必要地換行，點按仍進入正確賽道。
+- [x] 桌面車庫上方分類不再畫額外的矩形焦點框；焦點移入斜切按鈕上緣，橘色選取提示不變。Chromium 1440×900 重現舊版外框並驗證滑鼠、Tab／空白鍵選取與強制色彩焦點。
+- [x] 選擇賽道：候選卡的原本邊緣原地微亮一次，不掃光；右上勾記改為切角徽章。Chromium 含 1920／390／320、下載重試、焦點、減少動態及強制色彩。
+- [x] 選擇遊戲模式：桌面三張主卡的圖示和標題上移到共同標題區；英／繁中實測對齊，英文字可換行但不移動圖示。保留原海報、手機／摺疊布局及選取返回焦點。
+- [x] 賽中小地圖還原右上角；短橫向移除速度及充能區多餘外框，直向障礙挑戰改成下方並排。教學共用儀表材質，320px 提示避開計時及讀數。Chromium 驗證桌面、手機直橫向與平板、里程、暫停開圖及高對比回退。
+- [x] 充能與高度區在所有版型共用無外框漸隱，保留讀值、BOOST／NITRO 狀態、內分隔、按鈕與小地圖位置。以桌面、手機直橫向、平板和摺疊模擬複核。
+- [x] 統一賽道／模式進場推移與返回淡出，車庫、攝影側欄、暫停及結算沿用短動態；保留鍵盤焦點、原生返回、下載鎖定與無動畫回退。參考與示意見 [選單轉場](docs/designs/motorsport-ui-overhaul/menu-motion.md)。
+- [x] 依兩張參考圖繪製 Skyline Rush 原創流線字標，橫排與疊排套用於啟動與左上品牌，保留文字回退與無障礙名稱；大廳中央不復加標題。[字標預覽](docs/designs/motorsport-ui-overhaul/brand-wordmark-preview.html)。
+- [ ] 完成其他畫面與不同 HUD 編排的全矩陣收尾；不以代表視窗取代。
+- [x] 修正高直向手機遊戲模式頁的「完成」換行；返回、標題和完成都留在同一列，並保持遊戲原本的選取與焦點。
+- [x] [收尾比對紀錄](docs/designs/motorsport-ui-overhaul/closeout-review.md) 獨立列出搭配實際畫面、仍需檢查的參考稿差距，及預期不同的遊戲資料。
+- [ ] 完整視覺 A/B、實機及這次改動的 GitHub CI 另行驗收。
+
+### 遊戲內設定：極短橫向視窗
+
+- [x] 480 × 270 的設定視窗把分類改為 2 × 2 側邊區，避免壓縮中央可捲動內容。保留 44px 點按區、固定關閉／完成及返回設定按鈕的焦點；原有直向、一般橫向、桌面、平板與摺疊窗格規則不變。
+
+### 遊戲內設定：選項編排與展開方式
+
+- [x] 駕駛操控先呈現輔助與轉向；畫面依特效、效能、鏡頭及舒適分組；音訊把音量與通道狀態並排，保留中英文和既有設定值。
+- [x] 下拉及進階微調只在設定內容區內展開／捲動；保留關閉、完成、鍵盤及觸控操作，並納入跨裝置驗證。
+- [x] 320 × 568 英文設定分類保留完整的「Language」，不縮小字級；四個分類仍至少 44 × 44 px，並以較寬字形的測試確認不會拆字。
+
+### 賽道分類切換
+- [x] 切回包含候選賽道的分類時，立即回復已展開的卡片、選中標記與可達範圍內的置中，不重播動畫；分類外仍保留原本的簡報與下載操作。已驗證滑鼠與鍵盤，未按確認不改首頁賽道。
+
+### 遊戲內設定：自動加速按鈕
+- [x] 調整「自動加速」按鈕的上下留白，讓方向盤、文字與桌面 F2 提示留在同一按鈕內；保留至少 48px 高的點按區及既有切換功能。
+
+### 結算名次與終點恢復
+- [x] 終點沒有有效位移時，不用零位移去推算完賽時間，避免已完賽的對手被漏算而誤顯示第一。保留同一幀內有效穿線的時間排序；Neon 實際遊戲畫面驗證 3 / 8 與銅牌。
+
+### 完整回歸：320px 遊戲設定
+- [x] 英文「Language」分頁在窄版設定依字寬分配空間；保留觸控區與文字留白，並用較寬字距驗證文字不換行、不溢出。
+
+### 完整回歸：駕駛控制與賽道清晰度
+- [x] 將觸控配置編輯放到駕駛輔助下方，讓直向手機不用先滑過轉向選項，直橫向配置仍分開儲存。
+- [x] 1024px 中型賽道列表為長標題保留下載按鈕的空間；不裁切名稱、不縮小下載按鈕。
+
+### 完整回歸：窄版時速表
+- [x] 320px 直向時速表的數字深色描邊至少 0.8px。實際比賽驗證個位、十位及百位速度的單位位置不變；寬版維持原描邊比例。
+
+### 完整回歸：比賽小地圖
+- [x] 全賽道小地圖的斷崖直接切斷路線及已行駛軌跡，不用不透明色塊覆蓋漸層。保留橘色跳躍標記、附近導覽及獨立預覽。桌面與手機橫向實際比賽、窄版與強制色彩遮罩繪製已驗證。
+
+### 完整回歸：短橫向結果明細
+- [x] 開關獎勵明細時維持相同的邊框和文字尺寸，避免抽屜跳位；保留雙向轉場、減少動態與原本的獎勵資料。
+
+### 完整回歸：短橫向鏡頭選單
+- [x] 高度較低但夠寬的設定區，將六個鏡頭選項排成兩列，避免後視和環繞被裁切。保留 44px 點按區、固定操作列及鍵盤選擇；756 × 265 Chromium 驗證每個選項可命中，且設定內容的捲動位置不變。
+
+### 完整回歸：首頁車輛隨視窗重排
+- [x] 桌面縮放時，自動鏡頭與首頁版面同一幀重排，避免車輛暫時移到左側簡報後面。1280、1366、1440、1920px Chromium 驗證可見車體不超出畫面，與左側簡報保留至少 24px；保留手動切換鏡頭、車庫與進入比賽。
+
+### 2026-12-08 CI regression follow-up (run 47960612256)
+
+- [x] Local unit suite: 4,312 passed, 4 existing skips, 0 failures; typecheck and build passed before the final browser-test adjustments.
+- [x] Correct the shared visible mode-toggle lookup; standalone landscape-notch, forced-colors and low-quality paint-preview browser checks passed locally.
+- [ ] Re-run all 16 browser shards on the new HEAD; verify the revised UI contracts, lazy paint preview, locale, pause and menu flows without skipping tests.
+- [x] Rechecked all 56 original failures against later passing browser cases, including Home, Garage, previews, swipe/rotation, HUD, tutorial and Results. See the [case-by-case crosswalk](docs/designs/motorsport-ui-overhaul/ci-47960612256-crosswalk.tsv). This closes the historical failure list, not full regression or visual acceptance on the new HEAD.
+- [x] Targeted Chromium verification: DOM parity, landscape competitive Pause, desktop toast clearance, sprint icons/flames, granted tilt and actual steering after viewport rotation. Full remote CI still outstanding.
+- [x] Correct the racing HUD at 658 × 320: tested the eight-size Chromium touch regression with AIRFLOW on and verified at least a 4 px gap between the rank and speed dial without moving the right controls.
+- [x] Supply native-size expanded desktop Atlas artwork for every affected slot; [measurements and original landmarks](docs/designs/motorsport-ui-overhaul/desktop-poster-review.md#atlas-expansion-audit-2026-12-08) cover all 16 cards at both desktop sizes. Keep the current density assertions and preserve mobile panoramas.
+- [x] Verify the actual Garage render host on 390 × 844 and 844 × 390 Chromium: one pearl-painted Roadster, then one pearl-painted Crimson GT after the touch selection and GLB request.
+- [x] Match the target preview during Home swipes: Coast showroom stays visible on the outgoing page, and Neon uses its own lens and car framing on the incoming frame. The existing Chromium pixel identity, opacity, and edge-to-edge motion checks pass without baseline changes.
+- [x] Keep the expanded Custom weather/rules scroller in the lower half of the portrait Home, so the live car, Start, and Garage stay clear (390 × 844 Chromium). Default Home framing is unchanged.
+- [x] Verify desktop showroom floor lighting below the larger car’s bumper. The same five warm/cool contrast and falloff thresholds pass on exposed Chromium pixels; the shader and screenshot baselines are unchanged.
+- [x] Audit the rendered desktop hero silhouette against the briefing, Daily, camera and Start instead of including the hidden fallback mesh. The same clearance guards, manual angles, and clean race lens pass in Chromium.
+- [x] Keep the complete NITRO count inside the paused 390 × 844 HUD. The 128px fuel column preserves the icon and unwrapped label; the focused live probe and full English phone flow pass without clipping or changing race HUD spacing.
+- [x] Repaint the desktop Coast and Frostbite Canyon posters from overlapping native-detail renders and export through Polytool. Chromium confirmed native 3× in both resting and selected 1440 × 900 / 1920 × 1080 cards, including the first settled frame after the selected category returns. Embed actual assets in the visual overview; keep the canonical mobile panoramas unchanged.
+- [x] Repaint Neon Downtown with the native tile workflow, preserving the central spire, cyan viaduct and wet bend. Verify 3× at resting, expanded and first restored states across both desktop sizes, and embed the actual WebP.
+- [x] Repaint Canyon Skyway with the same native tile and WebP workflow. Keep the red canyon’s bridge and river visible after selection; check 3× on both desktop breakpoints, plus unchanged portrait and landscape panoramas.
+- [x] Repaint Aurora Pass in native detail with the existing aurora and mountain-road composition. Desktop resting, selected and restored 3× checks and unchanged mobile imagery pass.
+- [x] Repaint Sky Spiral and verify its tower, cloud sea and suspended curve stay legible at native 3× in both desktop sizes and three selection states. Touch continues to use its original panorama.
+- [x] Repaint Taipei Heritage at native 3×, retaining the tower, green-roofed gate, and trees. Verify the two desktop sizes through category restoration and untouched phone panoramas.
+- [x] Repaint Tokyo Afterdark in native detail and confirm 3× for resting, selected and first restored frames. Keep the tower, blossom, tramway and wet crossing and the same phone panoramas.
+- [x] Repaint Alpine Rail Pass at native desktop 3×, maintaining the stone viaduct and lit tunnel. Confirm both resting and expanded views, tab restoration and the original phone panoramas.
+- [x] Repaint Coastal Horizon at native desktop 3×, maintaining the lighthouse, bridge and rain-wet road. Confirm both desktop states plus category restoration and unchanged touch imagery.
+- [x] Repaint Cosmic Orbit at native desktop 3×, preserving the blue planet, purple gate, and road silhouette in narrow, expanded and restored states.
+- [x] Repaint Dune Tempest at native 3× for the desktop Atlas; verify both desktop sizes and tab restoration and retain the mobile panorama.
+- [x] Repaint Monsoon Ruins at native 3× for the desktop Atlas; verify both desktop sizes and tab restoration and retain the mobile panorama.
+- [x] Repaint Skyfall Archipelago at native 3× for the desktop Atlas; verify both desktop sizes and tab restoration and retain the mobile panorama.
+- [x] Repaint Volcanic Crown at native 3× for the desktop Atlas; verify both desktop sizes and tab restoration and retain the mobile panorama.
+- [x] Repaint Stormline Megacity at native 3× for the desktop Atlas; verify both desktop sizes and tab restoration and retain the mobile panorama.
+- [x] All 16 desktop Atlas posters now have native 3× artwork at 1440 × 900 and 1920 × 1080, including expanded and first restored frames. Keep gallery geometry, mobile files and visual comparison thresholds unchanged.
+- [x] Keep original mobile panoramas sharp by separating the action backing from tall portrait and touch-landscape photo overscan. The unchanged World Tour 3× guard passes and touch rotation through eight viewports retains controls, selection, and canonical JPEGs.
+
+- [x] Restore the live upper-right route map in wide Free and Time Attack. Chromium verified 1440 × 900 Free, 1920 × 1080 Time Attack, and the unchanged 1440 × 900 Classic Hybrid/Competitive dock. Keep the existing map, caption, and controls.
+- [x] Clear the speedometer of the passive slide-steering prompt on unfolded portrait tablets. Chromium 820 × 1180 verified clearance and native touch-origin feedback for both hands, plus the separate button-control layout. Steering geometry, other device layouts, and screenshot baselines are unchanged.
+
+### 2026-12-08 reference-directed polish round
+- [x] Carry the reference button materials into the handheld Home without changing navigation or hit areas: brighter amber Start, a small checker inlay, and coherent steel secondary controls. Check short landscape, narrow portrait, tablet/fold fallbacks, and desktop independence.
+- [x] Refine the handheld race HUD's reading order and clear road area while keeping live rank, time, map, speed, energy and actual driving controls. Verify Auto/manual, countdown and flight.
+- [x] Prioritize actual rank, time and medal on Results; keep the real receipt secondary and the compact action dock reachable. Verify genuine victory and non-first results.
+- [x] Align Mode and Track gallery navigation and states, and make featured modes easier to read. Preserve all modes, staged focus, track download and selected-card proportions. Check desktop and mobile.
+
+### 跨裝置一致性與第一名結算
+
+- [x] 統一 HUD 的左側時速表、右上小地圖與短版多餘外框。八種 Chromium 版型涵蓋倒數、行駛、飛行與雙向摺疊；自訂按鈕以直向與橫向 Chromium 驗證拖放、重載、進賽道、暫停再調整；保留玩家座標，同側避讓。未宣稱實機驗收。
+- [x] 覆核首頁／選擇頁的共用樣式與正常／減少動態行為，保留原有配置和返回、下載流程。6 個本機瀏覽器回歸通過；沿用已驗證的快速連選、減少動態、旋轉及 13 個賽道焦點案例。
+- [x] 驗收橫向設定的作用中分類標籤，以及現有按鈕與鍵盤操作。844×390／480×270 Chromium 已檢查按鈕點擊、鍵盤與焦點。
+- [x] 驗收第一名的舉手人像、其他名次不載入、桌面名次與時間層級以及小螢幕重試。桌面 1440px、手機 390px／320px 直向與 844px 橫向共四個真實 Chromium 結算案例。
+
+### 手機 HUD 與橫向設定回歸
+- [x] 手機 HUD：六種 Chromium 直／橫向情境通過。倒數、行駛與飛行保留讀數、徑向底色及內部分隔，不加回已移除的外框；原有位置與觸控間距檢查保留。
+- [x] 480×270 橫向設定：音樂開關與音量滑桿同列、完整可見，各自保留 44px 命中區，關閉與完成按鈕不位移。繁中與英文 Chromium 驗證通過。
+
+### Riftfin T2，第三台玩家車（feature/riftfin-t2-car）
+- [x] 資產：Tripo 原始網格經 `assets-src/cars/riftfin-t2/build.py` 減面為 24,067 三角形／932 KB，Low 版為 13,805／379 KB。輪胎與輪轂、兩個後噴口、四個車底升力噴嘴皆拆成契約節點。`check-glb --promote` 兩個 LOD 皆 PASS；`tests/riftfin-t2-model.test.js` 與 `tests/model-manifest.test.js` 綠燈。
+- [x] 噴口：`REAR_PORTS` 改為依車讀取（`src/rear-ports.ts`），Riftfin 恰好兩個同高同徑的後噴口；Roadster 與 GT 不變（`tests/rear-port-count.test.js`）。
+- [x] 目錄與存檔：需 24 顆星或每車一次的 24 小時試駕；雲端存檔與 `firestore.rules` 接受此 ID；名稱為 Riftfin T2／裂鰭 T2；共用塗裝「消光灰」為其出廠色。Node 單元測試綠燈。
+- [x] What's New：v0.34.0 條目已標上版本，Riftfin 另起新的 UPCOMING 條目（en、zh-TW），`tests/release-notes.test.js` 綠燈。尚缺實機畫面或影片，於發版前補錄。
+- [ ] 瀏覽器驗收（**未執行，擁有者 2026-12-11 要求跳過**）：`tests/riftfin-t2-browser.spec.js` 已撰寫並通過靜態檢查（`browser-timeouts`、`browser-specs-load`），但未實際執行。尚未執行：`HERO_CAR=riftfin-t2` 矩陣、桌面與 390×844、844×390 的真實 WebGL 截圖、`make verify` 的瀏覽器部分，以及 `/screen-record`。
+- [ ] 比例：`fitToRoadsterSize` 的 y、z 共用一個縮放係數，因此 Riftfin 車頂顯示比 Roadster 高約 6.5%，車長則短一些（兩者各在 8% 內，車頂高 × 車長在 3% 內）。需美術確認。
+
+## Hybrid 3D asset pipeline — maintainability rollout
+
+- [x] Establish hybrid asset policy in .claude/rules/3d-asset-pipeline.md.
+- [ ] Inventory existing procedural generators, Blender masters, GLBs, manifests, build commands and runtime fallbacks; identify missing editable sources.
+- [ ] Complete Phase 0 toolchain preflight on the actual development device; record baseline load time, frame p50/p95, draw calls and memory.
+- [ ] Pilot deterministic offline generation for one fixed asset family using existing scripts/assets tooling; verify hashes, budgets, licenses and manifest promotion.
+- [ ] Verify shared road/collision route alignment, seams and stable anchors; preserve endless-road runtime generation.
+- [ ] Audit reusable props, instancing, LOD, compression and fallback behavior without lowering graphics fidelity.
+- [ ] Add focused regression tests and compare real WebGL captures on desktop, phone portrait/landscape and tablet; run make verify and exact-HEAD CI.
+- [ ] Expand migration family by family only after the pilot passes; obtain approval before merge.

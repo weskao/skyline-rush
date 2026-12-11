@@ -9,6 +9,7 @@ import { COAST_ENV_VARIANTS, coastEnvPlan, type CoastEnvName } from './coast-lig
 import type { ShoreSink } from './coast-scenery-glb.ts';
 import { COAST_SEA_MANIFEST } from './coast-sea-manifest.ts';
 import { coastSunDirection } from './coast-sky.ts';
+import { trackLook } from './track-look.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
 /** Sun glitter as a factor on the preset's key light: the overcast skies have almost no sun to mirror. */
@@ -119,8 +120,8 @@ export function createCoastSea({ sea, seaLines, dome, origin, load, dataset = {}
     /** Per frame, after the sky's update: a few assignments unless the track, preset or tier changed. */
     update(trackId: string, preset: string, quality: VfxQuality): void {
       const plan = coastEnvPlan(trackId, preset, quality);
-      wanted = plan.kind !== 'room';
-      if (plan.kind === 'room') return show(false, 'procedural');
+      wanted = plan.kind !== 'room' && !trackLook(trackId)?.tour; // World Tour has land, not water, under its sky
+      if (plan.kind === 'room' || !wanted) return show(false, 'procedural');
       if (!waves) {
         waves = 'loading';
         load(COAST_SEA_MANIFEST.url).then(texture => {

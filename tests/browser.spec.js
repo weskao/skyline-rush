@@ -134,14 +134,14 @@ test('airflow showcase, presets, views and boost coexist without shader errors',
   await page.getByRole('button', { name: 'Start race', exact: true }).click();
   await expect(page.locator('#race-status')).toHaveText('RACING');
   await page.keyboard.down('w'); await page.keyboard.down('Shift');
-  await expect(page.locator('#boost-status')).toHaveText('THRUST ACTIVE');
+  await expect(page.locator('#boost-status')).toHaveText('BOOST ENGAGED');
   // The first race frames after the showcase compile shaders; on CI each one advances the clamped game step only once.
   await expect.poll(async () => Number(await page.locator('#fuel-value').textContent()), { timeout: ciTimeout(60000) }).toBeLessThan(98);
   await page.keyboard.press('v');
   await expect(page.locator('#airflow-toggle')).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('#boost-status')).toHaveText('THRUST ACTIVE');
+  await expect(page.locator('#boost-status')).toHaveText('BOOST ENGAGED');
   await page.keyboard.up('Shift');
-  await expect(page.locator('#boost-status')).toHaveText('RECHARGING');
+  await expect(page.locator('#boost-status')).toHaveText('BOOST RECHARGING');
   await page.keyboard.press('Escape');
   await expect(page.locator('#race-status')).toHaveText('PAUSED');
   // Capture the restart HUD in the countdown frame, before AUTO launches the car at GO.
@@ -578,14 +578,14 @@ test('desktop: start, drive, steer, fly, land, pause and restart through real co
   await expect(page.locator('#flight-mode')).toHaveText('ROAD MODE');
   await expect(page.locator('#altitude')).toHaveText('0.0');
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('heading', { name: 'Take a breather.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Race paused' })).toBeVisible();
   const distance = await page.locator('#distance').textContent();
   await page.waitForTimeout(300);
   await expect(page.locator('#distance')).toHaveText(distance);
-  await page.getByRole('region', { name: 'Take a breather.' }).getByRole('button', { name: 'Resume race' }).click();
+  await page.getByRole('region', { name: 'Race paused' }).getByRole('button', { name: 'Resume race' }).click();
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   await expect(page.locator('#race-status')).toHaveText('PAUSED');
-  await page.getByRole('region', { name: 'Take a breather.' }).getByRole('button', { name: 'Resume race' }).click();
+  await page.getByRole('region', { name: 'Race paused' }).getByRole('button', { name: 'Resume race' }).click();
   await page.locator('#pause-button').click();
   await page.locator('#again-button').click();
   await expect(page.locator('#speed')).toHaveText('0');
@@ -1148,7 +1148,14 @@ for (const sizes of [[[390, 844], [320, 740]], [[844, 390]]]) {
         }
         expect(hand === 'left' ? brake.x + brake.width / 2 : width - (brake.x + brake.width / 2), size).toBeGreaterThan(width / 2);
         const brakeEdge = hand === 'left' ? width - (brake.x + brake.width) : brake.x;
-        expect(brakeEdge, `${size} brake margin`).toBeGreaterThanOrEqual(24);
+        const dock = brakeEdge >= 24 ? '' : JSON.stringify(await page.locator('[data-control="brake"]').evaluate(el => {
+          const style = getComputedStyle(el), parent = getComputedStyle(el.parentElement);
+          return { phase: document.body.dataset.phase, cls: el.className, rect: el.getBoundingClientRect().toJSON(),
+            parent: el.parentElement.getBoundingClientRect().toJSON(), columns: parent.gridTemplateColumns,
+            gridColumn: style.gridColumn, justify: style.justifySelf, direction: style.direction,
+            margins: [style.marginInlineStart, style.marginInlineEnd], position: style.position, zoom: style.zoom };
+        }));
+        expect(brakeEdge, `${size} ${hand} brake margin ${dock}`).toBeGreaterThanOrEqual(24);
         expect(brakeEdge, `${size} brake closer to the thumb than FLY`).toBeLessThan(flyEdge);
         expect(brake.width, size).toBeGreaterThanOrEqual(44);
         expect(brake.height, size).toBeGreaterThanOrEqual(44);

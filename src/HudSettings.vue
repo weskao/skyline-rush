@@ -80,6 +80,9 @@ function chooseHudMode(mode: HudDisplayMode): void {
 .hud-mode-selector legend { font-size: 12px; font-weight: 700; padding: 0 4px; }
 /* .vfx-settings label spreads text from its control; HUD choices read control-first. */
 .hud-choice { display: flex; justify-content: flex-start; align-items: center; gap: 9px; min-height: 44px; font-size: 12px; cursor: pointer; }
+.hud-choice { border-radius: 6px; }
+.hud-choice:has(input:checked) { background: rgb(143 229 255 / .10); }
+.hud-choice:has(input:checked) > span { color: #b5edff; }
 .hud-choice input { accent-color: #8fe5ff; min-width: 19px; min-height: 19px; flex-shrink: 0; }
 .hud-default { min-height: 44px; }
 .minimap-size-options { border: 0; padding: 0; margin: 8px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }

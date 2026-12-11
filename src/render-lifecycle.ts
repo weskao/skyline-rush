@@ -56,8 +56,15 @@ const LAYOUT_EVENTS = ['resize', 'orientationchange', 'pageshow', 'animationend'
 export function setupRenderLifecycle(canvas: EventTarget, demand: RenderDemand, win: Window & typeof globalThis = window) {
   const doc = win.document;
   let dirty = true, covered = false, disposed = false;
-  const redraw = () => demand.invalidate();
+  const redraw = (event: Event) => {
+    if (event.type !== 'pointermove' || (event as PointerEvent).buttons) demand.invalidate();
+  };
   const relayout = () => { dirty = true; demand.invalidate(); };
+  const layoutEvent = (event: Event) => {
+    if ((event.type === 'animationend' || event.type === 'transitionend') &&
+        (event.target as Element | null)?.tagName !== 'DIALOG') return;
+    relayout();
+  };
   const opts = { capture: true, passive: true };
   const mutations = new win.MutationObserver(relayout);
   mutations.observe(doc.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
@@ -65,7 +72,7 @@ export function setupRenderLifecycle(canvas: EventTarget, demand: RenderDemand, 
   resize.observe(canvas as Element);
   const pagehide = (event: Event) => { if (!(event as PageTransitionEvent).persisted) dispose(); };
   for (const type of INPUT_EVENTS) win.addEventListener(type, redraw, opts);
-  for (const type of LAYOUT_EVENTS) win.addEventListener(type, relayout, opts);
+  for (const type of LAYOUT_EVENTS) win.addEventListener(type, layoutEvent, opts);
   win.addEventListener('pagehide', pagehide);
   doc.addEventListener('visibilitychange', relayout);
   canvas.addEventListener('webglcontextrestored', relayout);
@@ -74,7 +81,7 @@ export function setupRenderLifecycle(canvas: EventTarget, demand: RenderDemand, 
     disposed = true;
     mutations.disconnect(); resize.disconnect();
     for (const type of INPUT_EVENTS) win.removeEventListener(type, redraw, opts);
-    for (const type of LAYOUT_EVENTS) win.removeEventListener(type, relayout, opts);
+    for (const type of LAYOUT_EVENTS) win.removeEventListener(type, layoutEvent, opts);
     win.removeEventListener('pagehide', pagehide);
     doc.removeEventListener('visibilitychange', relayout);
     canvas.removeEventListener('webglcontextrestored', relayout);
@@ -90,4 +97,14 @@ export function setupRenderLifecycle(canvas: EventTarget, demand: RenderDemand, 
     },
     dispose,
   };
+}
+
+/** BFCache visits are not teardown; remove the listener only on final page departure. */
+export function onFinalPageHide(dispose: () => void, win: Pick<Window, 'addEventListener' | 'removeEventListener'> = window): void {
+  const leave = (event: Event) => {
+    if ((event as PageTransitionEvent).persisted) return;
+    win.removeEventListener('pagehide', leave);
+    dispose();
+  };
+  win.addEventListener('pagehide', leave);
 }

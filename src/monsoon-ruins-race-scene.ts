@@ -5,6 +5,7 @@ import { MONSOON_RUINS_COURSE, MONSOON_RUNOUT, sampleMonsoonRoute } from './cour
 import { createMonsoonRuinsChunk } from './courses/monsoon-ruins-scene.ts';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
 import { DECK_DEPTH } from './road-falls.ts';
+import type { VfxQuality } from './vfx-settings.ts';
 
 const CHUNK = 240, VIEW_RADIUS = 1500, BEHIND = 300;
 function deckGeometry(from: number, to: number, x: number, top: number): THREE.BufferGeometry {
@@ -41,7 +42,7 @@ export function createMonsoonRuinsRaceScene(scene: THREE.Scene) {
   group.name = 'Monsoon Ruins race'; group.visible = false;
   const chunks: {
     group: THREE.Group; x: number; z: number; radius: number;
-    update: (time: number, reduce?: boolean) => void; dispose: () => void;
+    update: (time: number, reduce?: boolean, quality?: VfxQuality) => void; dispose: () => void;
   }[] = [];
   // Source scene distances are authored 0..12500; the shared graph spline's
   // measured odometer differs slightly. Both share the same world-space road.
@@ -83,7 +84,7 @@ export function createMonsoonRuinsRaceScene(scene: THREE.Scene) {
   scene.add(skipHiddenMatrixWork(group));
   return {
     group,
-    update(distance: number, time = 0, reducedMotion = false): void {
+    update(distance: number, time = 0, reducedMotion = false, quality:VfxQuality = 'medium'): void {
       const { point, forward } = monsoonFrame(distance);
       group.visible = true;
       group.position.set(-point.x, -point.y, -point.z);
@@ -92,7 +93,7 @@ export function createMonsoonRuinsRaceScene(scene: THREE.Scene) {
         const visible = Math.hypot(dx, dz) < VIEW_RADIUS + chunk.radius &&
           dx * forward[0] + dz * forward[2] > -BEHIND - chunk.radius;
         chunk.group.visible = visible;
-        if (visible) chunk.update(time, reducedMotion);
+        if (visible) chunk.update(time, reducedMotion, quality);
       }
     },
     hide(): void { group.visible = false; },

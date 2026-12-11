@@ -1,0 +1,151 @@
+{
+  "sha": "2aa68b9393c54dbbfa04cf8c7e8cd53f29ea163e",
+  "preservationSha": "4e907434cdab9ff80515df560c9756b443c3d544",
+  "modeGallerySha": "f81b7a85f244cfdefd541e787e1a8bd16b31fac7",
+  "sourceRun": 48503319674,
+  "sourceArtifact": 16393550009,
+  "records": [
+    {
+      "surface": "countdown",
+      "locale": "zh-TW",
+      "quality": "low",
+      "track": "coast",
+      "mode": "classic",
+      "phase": "countdown",
+      "carModel": "roadster2",
+      "viewport": {
+        "width": 320,
+        "height": 568,
+        "dpr": 1
+      },
+      "boxes": {
+        "#countdown": {
+          "x": 0.390625,
+          "y": 0.3149757922535211,
+          "width": 0.21875,
+          "height": 0.15140845070422534
+        },
+        "#countdown-number": {
+          "x": 0.390625,
+          "y": 0.34842649647887325,
+          "width": 0.21875,
+          "height": 0.08274647887323944
+        },
+        "#countdown-label": {
+          "x": 0.390625,
+          "y": 0.4399757922535211,
+          "width": 0.21875,
+          "height": 0.02640845070422535
+        },
+        ".telemetry": {
+          "x": 0.071875,
+          "y": 0.5501760563380281,
+          "width": 0.85625,
+          "height": 0.1329225352112676
+        }
+      }
+    },
+    {
+      "surface": "countdown",
+      "locale": "en",
+      "quality": "low",
+      "track": "coast",
+      "mode": "classic",
+      "phase": "countdown",
+      "carModel": "roadster2",
+      "viewport": {
+        "width": 320,
+        "height": 568,
+        "dpr": 1
+      },
+      "boxes": {
+        "#countdown": {
+          "x": 0.2855224609375,
+          "y": 0.3149757922535211,
+          "width": 0.428955078125,
+          "height": 0.14612676056338028
+        },
+        "#countdown-number": {
+          "x": 0.2855224609375,
+          "y": 0.34842649647887325,
+          "width": 0.428955078125,
+          "height": 0.08274647887323944
+        },
+        "#countdown-label": {
+          "x": 0.2855224609375,
+          "y": 0.4399757922535211,
+          "width": 0.428955078125,
+          "height": 0.02112676056338028
+        }
+      }
+    },
+    {
+      "surface": "race",
+      "locale": "en",
+      "quality": "low",
+      "track": "coast",
+      "mode": "classic",
+      "phase": "racing",
+      "carModel": "roadster2",
+      "viewport": {
+        "width": 320,
+        "height": 568,
+        "dpr": 1
+      },
+      "boxes": {
+        ".speedometer": {
+          "x": 0.071875,
+          "y": 0.5813435299295775,
+          "width": 0.25,
+          "height": 0.10175506161971831
+        },
+        ".speed-number": {
+          "x": 0.126220703125,
+          "y": 0.6021952024647887,
+          "width": 0.14130859375,
+          "height": 0.0566131161971831
+        },
+        ".speed-ticks": {
+          "x": 0.071875,
+          "y": 0.5813435299295775,
+          "width": 0.25,
+          "height": 0.07746478873239436
+        },
+        ".speed-ticks > i:first-of-type": {
+          "x": 0.08462786674499512,
+          "y": 0.6496244081309144,
+          "width": 0.015644681453704835,
+          "height": 0.008177367734237455
+        },
+        ".speed-ticks > i:nth-of-type(12)": {
+          "x": 0.18218462467193602,
+          "y": 0.5842302886533065,
+          "width": 0.014096081256866455,
+          "height": 0.008602733343419895
+        }
+      }
+    },
+    {
+      "surface": "flight",
+      "locale": "en",
+      "quality": "low",
+      "track": "coast",
+      "mode": "classic",
+      "phase": "racing",
+      "carModel": "roadster2",
+      "viewport": {
+        "width": 320,
+        "height": 568,
+        "dpr": 1
+      },
+      "boxes": {
+        ".speedometer": {
+          "x": 0.071875,
+          "y": 0.5813435299295775,
+          "width": 0.25,
+          "height": 0.10175506161971831
+        }
+      }
+    }
+  ]
+}

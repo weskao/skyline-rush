@@ -1,32 +1,20 @@
 import * as THREE from 'three';
 import { SKYFALL_COURSE, SKYFALL_GROUND_PATH, getSkyfallEdgeLength, type SkyfallFrame } from './skyfall-archipelago.ts';
 import { COLORS, sampleSkyfallRoad, framePoint, roadClearance, nearbyRoadHeights, type Tier } from './skyfall-world-roads.ts';
+import { addSkyfallCascades } from './skyfall-cascades.ts';
+import { constrainSkyfallIslandY } from './skyfall-island-clearance.ts';
 
-/** Layered fractured rock with a broad flat top and irregular hanging strata.
- * Unit geometry: all rock lies below Y=0, so the terrace clearance is explicit. */
+/** Banded strata cone, flipped by its instances so the original bottom rim is turf-side. */
 function islandRockGeometry(): THREE.BufferGeometry {
-  const n = 15, xyz: number[] = [], colors: number[] = [], indices: number[] = [];
-  const rings = [[1,0],[.99,-.075],[.82,-.25],[.87,-.42],[.54,-.68],[.28,-.9],[.06,-1]];
-  const tints = [1,.93,.72,.83,.57,.45,.38];
-  for (let row = 0; row < rings.length; row++) for (let i = 0; i < n; i++) {
-    const angle = i * Math.PI * 2 / n;
-    const ragged = 1 + .12 * Math.sin(i * 2.37 + row * .85) + .045 * Math.cos(i * 4.1);
-    xyz.push(Math.cos(angle) * rings[row][0] * ragged, rings[row][1], Math.sin(angle) * rings[row][0] * ragged);
-    const shade = tints[row] * (.94 + .06 * Math.cos(i * 2.1));
-    colors.push(shade, shade, shade);
-    if (row > 0) {
-      const a = (row-1)*n+i, b = (row-1)*n+(i+1)%n, c = row*n+i, d = row*n+(i+1)%n;
-      indices.push(a,b,c,b,d,c);
-    }
+  const strata = new THREE.ConeGeometry(1,1.7,11,3);
+  const positions = strata.getAttribute('position');
+  const bandColors = [0x929387,0x747c77,0x88887b,0x596777].map(hex => new THREE.Color(hex));
+  const swatches = new Float32Array(positions.count * 3);
+  for (let i = 0; i < positions.count; i++) {
+    bandColors[Math.round((positions.getY(i) + .85) * 3 / 1.7)].toArray(swatches, i * 3);
   }
-  const top = xyz.length / 3;
-  xyz.push(0,0,0); colors.push(1,1,1);
-  for (let i=0;i<n;i++) indices.push(top,(i+1)%n,i);
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
-  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-  geometry.setIndex(indices); geometry.computeVertexNormals();
-  return geometry;
+  strata.setAttribute('color', new THREE.BufferAttribute(swatches,3));
+  return strata;
 }
 
 /** Repeating, low-poly bridge ribs beneath the deck; keep clear of other elevations. */
@@ -72,7 +60,7 @@ export function addFloatingIslands(group: THREE.Group, quality: Tier,
   }
   if (!samples.length) return;
   const rock = new THREE.InstancedMesh(islandRockGeometry(),
-    new THREE.MeshStandardMaterial({color:COLORS.rock,roughness:.96,flatShading:true,vertexColors:true,side:THREE.DoubleSide}),samples.length);
+    new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,flatShading:true}),samples.length);
   const grass = new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1.04,.065,13),
     new THREE.MeshStandardMaterial({color:COLORS.terrace,roughness:.98,flatShading:true}),samples.length);
   const treesPerIsland = quality === 'low' ? 3 : quality === 'medium' ? 6 : 10;
@@ -85,10 +73,11 @@ export function addFloatingIslands(group: THREE.Group, quality: Tier,
   const m=new THREE.Object3D();
   samples.forEach(({point,index},i)=>{
     const radius=quality==='low'?120:145+(index%5)*25;
-    const surfaceY = Math.min(point.y + 8, nearbyRoadHeights(point, radius * 1.18).min - 22); // clear every nearby route
+    // Clear every nearby route, and every lane where islands overlap a lower route.
+    const surfaceY = constrainSkyfallIslandY(point.x, Math.min(point.y + 8, nearbyRoadHeights(point, radius * 1.18).min - 22), point.z, radius);
     const hangingHeight = 80 + (index % 3) * 30;
-    m.position.copy(point); m.position.y = surfaceY;
-    m.rotation.set(0,index * 1.7,0); m.scale.set(radius,hangingHeight,radius * .9);
+    m.position.copy(point); m.position.y = surfaceY - hangingHeight * .85;
+    m.rotation.set(Math.PI,0,0); m.scale.set(radius,hangingHeight,radius);
     m.updateMatrix();rock.setMatrixAt(i,m.matrix);
     m.position.copy(point);m.position.y=surfaceY;
     m.rotation.set(0,0,0);m.scale.set(radius*.88,2.8,radius*.79);
@@ -118,8 +107,8 @@ export function addFloatingIslands(group: THREE.Group, quality: Tier,
   group.add(rock,grass,trees,trunks,relics);
 }
 
-export function addLandmarks(group: THREE.Group): THREE.Mesh[] {
-  const waterfalls: THREE.Mesh[] = [];
+export function addLandmarks(group: THREE.Group): THREE.ShaderMaterial {
+  const cascade = addSkyfallCascades(group);
   const stone=new THREE.MeshStandardMaterial({color:0x9aadaf,roughness:1,flatShading:true});
   const glow=new THREE.MeshBasicMaterial({color:0xa7ecff,transparent:true,opacity:.48,depthWrite:false});
   for(const [id,ratio,radius] of [
@@ -136,18 +125,6 @@ export function addLandmarks(group: THREE.Group): THREE.Mesh[] {
     const inlay = new THREE.Mesh(new THREE.TorusGeometry(radius*.85,1.5,5,32),stone);
     inlay.position.z=-4; ring.add(inlay);
     group.add(ring);
-  }
-  for(const [id,ratio] of [['approach',.8],['b-ground',.8],['descent',.64]] as const) {
-    const f=sampleSkyfallRoad(id,getSkyfallEdgeLength(id)*ratio);
-    const waterfall=new THREE.Mesh(new THREE.PlaneGeometry(22,205),
-      new THREE.MeshBasicMaterial({color:0x91ddff,transparent:true,opacity:.52,side:THREE.DoubleSide,depthWrite:false}));
-    waterfall.name='Skyfall hanging waterfall';
-    waterfall.position.copy(framePoint(f,125,-95));
-    waterfall.position.y = Math.min(waterfall.position.y, nearbyRoadHeights(waterfall.position, 26).min - 126);
-    waterfall.rotation.y = Math.atan2(f.forward[0], -f.forward[2]);
-    waterfall.userData.baseY = waterfall.position.y;
-    waterfalls.push(waterfall);
-    group.add(waterfall);
   }
   const beamMat=new THREE.MeshBasicMaterial({color:0xe3f6ff,transparent:true,opacity:.055,
     depthWrite:false,side:THREE.DoubleSide});
@@ -173,7 +150,7 @@ export function addLandmarks(group: THREE.Group): THREE.Mesh[] {
     marker.add(ring);
     group.add(marker);
   }
-  return waterfalls;
+  return cascade;
 }
 
 export function addCloudOcean(group: THREE.Group, quality: Tier): THREE.InstancedMesh {

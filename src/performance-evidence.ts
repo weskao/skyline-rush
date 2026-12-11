@@ -7,6 +7,9 @@ export const WORLD_TOUR_SOFTWARE_BASELINE = {
   cosmic: { drawCalls: 438, triangles: 38967 },
 } as const;
 
+/** Tokyo Medium rebaseline after the street kits and traffic fleet. See docs/performance/tokyo-medium-triangle-gate.md. */
+export const TOKYO_MEDIUM_SCENERY_TRIANGLE_LIMIT = 140_000;
+
 type Quality = 'low' | 'medium' | 'high';
 interface RawEvidence {
   track: string; quality: string; width: number; height: number; pixelRatio: number;

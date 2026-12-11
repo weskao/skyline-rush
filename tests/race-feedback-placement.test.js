@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickPeripheralSlot } from '../src/race-feedback-placement.ts';
+import { gaugeLaneOffset, pickPeripheralSlot } from '../src/race-feedback-placement.ts';
 
 const rect = (left, top, right, bottom) => ({ left, top, right, bottom });
 const intersects = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -64,4 +64,48 @@ test('a split viewport reserves the scene in its actual pane and still has perip
   assert.ok(slot);
   assert.ok(slot.left > 214 && slot.left + size.width <= 410);
   assert.equal(intersects(box(slot, size.width, size.height), road), false);
+});
+
+test('a left navigation dock does not borrow the opposite half or lower touch lane', () => {
+  const viewport = { width: 844, height: 390 };
+  const size = { width: 80, height: 104 };
+  const options = { onlySide: 'left', maxBottom: 250, targetY: 150 };
+  const rank = rect(40, 82, 116, 172);
+  const leaders = rect(150, 82, 260, 130);
+  const brake = rect(24, 280, 82, 337);
+  const button = rect(94, 244, 152, 302);
+  const slot = pickPeripheralSlot(viewport, size, [rank, leaders, brake, button], options);
+  assert.ok(slot);
+  const map = box(slot, size.width, size.height);
+  assert.ok(map.right < viewport.width / 2 && map.bottom <= 250);
+  for (const block of [rank, leaders, brake, button]) assert.equal(intersects(map, block), false);
+  assert.equal(pickPeripheralSlot(viewport, size, [rect(0, 0, 273, 250)], options), null);
+});
+
+test('the speedometer yields vertically to a personalized button, without crossing its pane', () => {
+  const gauge = rect(20, 210, 160, 292);
+  const leftPane = rect(0, 12, 410, 378);
+  const button = rect(32, 262, 80, 310);
+  assert.deepEqual(gaugeLaneOffset(gauge, [button], [], leftPane), { x: 0, y: -36 });
+  assert.deepEqual(gaugeLaneOffset(gauge, [rect(360, 240, 404, 300)], [], leftPane), { x: 0, y: 0 });
+  assert.deepEqual(gaugeLaneOffset(gauge, [button], [rect(0, 12, 410, 260)], rect(0, 12, 410, 315)), { x: 0, y: 0 });
+});
+
+
+test('a packed vertical rail moves the speedometer into the next column without crossing its pane', () => {
+  const gauge = rect(40, 155, 140, 210);
+  const buttons = [rect(61, 153, 119, 212), rect(61, 224, 119, 282), rect(131, 224, 189, 282), rect(24, 315, 138, 372)];
+  const obstacles = [rect(40, 82, 116, 172), rect(150, 82, 260, 130), rect(12, 16, 50, 54)];
+  assert.deepEqual(gaugeLaneOffset(gauge, buttons, obstacles, rect(8, 8, 414, 382)), { x: 84, y: 0 });
+  assert.deepEqual(gaugeLaneOffset(gauge, buttons, [...obstacles, rect(8, 8, 185, 152)], rect(8, 8, 185, 382)), { x: 0, y: 0 });
+});
+
+test('an aligned column beats the screen edge and a wider gap keeps its air', () => {
+  const viewport = { width: 1440, height: 900 }, size = { width: 176, height: 30 };
+  const rank = rect(40, 106, 191, 249), board = rect(213, 106, 429, 264), right = rect(1126, 98, 1440, 360), road = { preferred: 'right', targetY: 211 };
+  const edge = pickPeripheralSlot(viewport, size, [rank, board, right], road);
+  assert.equal(edge.left, 12, 'without align the chip hugs the screen edge');
+  const aligned = pickPeripheralSlot(viewport, size, [rank, board, right], { ...road, align: 40, gap: 8 });
+  assert.equal(aligned.left, 40);
+  assert.ok(aligned.top - rank.bottom >= 8 && aligned.top - board.bottom >= 8);
 });

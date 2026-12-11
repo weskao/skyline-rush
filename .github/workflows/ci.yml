@@ -85,6 +85,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # The manifest hashes the 5 MB Blender master, not its LFS pointer.
+      # Do not download the separate 183 MB Tripo design reference on every push.
+      - run: git lfs install --local --skip-repo
+      - run: git lfs pull --include="assets-src/cars/riftfin-t2/riftfin-t2.blend" --exclude=""
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -427,11 +431,16 @@ jobs:
             esac
           done
       - uses: actions/configure-pages@v5
+      # A failed-job rerun can leave the previous Pages artifact in this run.
+      # Use the run attempt in both steps so deploy-pages selects exactly one archive.
       - uses: actions/upload-pages-artifact@v3
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: dist
       - uses: actions/deploy-pages@v4
         id: deployment
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
       - name: Verify public website
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}

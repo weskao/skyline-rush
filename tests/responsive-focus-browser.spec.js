@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
-import { openLobbyModes } from './helpers/home-lobby.js';
+import { openLobbyModes, closeLobbyModes } from './helpers/home-lobby.js';
 import { ciTimeout } from './helpers/ci.js';
 import { settled } from './helpers/test.js';
 
@@ -74,6 +74,7 @@ for (const [width, height] of VIEWPORTS) test.describe(`${width}x${height}`, () 
   test('a setup popover keeps focus on its combobox and never stays open behind it', async ({ gameplayPage: page }) => {
     await openLobbyModes(page);
     await page.locator('button[data-race-mode="custom"]').click();
+    await closeLobbyModes(page);
     const rules = page.locator('#race-mode-rules');
     if (!await rules.evaluate(details => details.open)) await rules.locator('> summary').click();
     const combo = page.locator('#race-rules-row [role="combobox"]:visible').first();
