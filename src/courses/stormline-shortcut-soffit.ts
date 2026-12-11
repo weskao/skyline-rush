@@ -2,7 +2,7 @@ import type { MeshStandardMaterial } from 'three';
 
 /** Reuse the opaque shortcut slab; its top surface keeps the original material. */
 export function addStormlineShortcutSoffit(material: MeshStandardMaterial, enabled: { value: number }, firstSpan: [number, number]): void {
-  material.customProgramCacheKey = () => 'stormline-shortcut-soffit-v3';
+  material.customProgramCacheKey = () => 'stormline-shortcut-soffit-v4';
   material.onBeforeCompile = shader => {
     shader.uniforms.atlasStormlineSoffit = enabled;
     shader.uniforms.atlasStormlineFirstSoffitSpan = { value: firstSpan };
@@ -16,10 +16,15 @@ export function addStormlineShortcutSoffit(material: MeshStandardMaterial, enabl
         // The front floodway underside is dark concrete with broad transverse
         // crossmembers in the reference. Use the already-authored metric UVs;
         // do not change the traversable top, physical headroom or second deck.
-        bool stormlineFirstUnderside = atlasStormlineSoffit > .5
-          && abs(vStormlineSoffit.y) <= 1.
+        bool stormlineFirstDeck = atlasStormlineSoffit > .5
           && vStormlineSoffit.x >= atlasStormlineFirstSoffitSpan.x
           && vStormlineSoffit.x <= atlasStormlineFirstSoffitSpan.y;
+        bool stormlineFirstUnderside = stormlineFirstDeck && abs(vStormlineSoffit.y) <= 1.;
+        bool stormlineFirstFascia = stormlineFirstDeck
+          && vStormlineSoffit.y >= 2. && vStormlineSoffit.y <= 3.;
+        if (stormlineFirstFascia) {
+          diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.058,.073,.090),.82);
+        }
         float stormlineCrossmember = 0.;
         if (stormlineFirstUnderside) {
           float module = (vStormlineSoffit.x-atlasStormlineFirstSoffitSpan.x)/8.5;
@@ -44,6 +49,15 @@ export function addStormlineShortcutSoffit(material: MeshStandardMaterial, enabl
       `)
       .replace('#include <emissivemap_fragment>', `
         #include <emissivemap_fragment>
+        if (stormlineFirstFascia) {
+          totalEmissiveRadiance *= .14;
+          // Side UVs run in opposite height directions. Keep a narrow guide on
+          // both physical side faces, softened once narrower than a pixel.
+          float guideDist = abs(vStormlineSoffit.y-2.5);
+          float guideAA = clamp(fwidth(vStormlineSoffit.y),.01,.15);
+          float stormlineFasciaGuide = 1.-smoothstep(.037,.046+guideAA,guideDist);
+          totalEmissiveRadiance += vec3(.025,.135,.192)*stormlineFasciaGuide;
+        }
         if (stormlineFirstUnderside) {
           // Desaturate the broad cyan deck glow without touching the warm fixtures below.
           float stormlineDeckLuminance = dot(totalEmissiveRadiance,vec3(.213,.715,.072));
