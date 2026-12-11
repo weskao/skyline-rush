@@ -2,9 +2,16 @@ import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { routeLength, sampleRoute } from '../course-route-frame.ts';
 import { FROSTBITE_CANYON_GRAPH as graph } from './frostbite-canyon.ts';
-import { frostbiteFrame } from './frostbite-race.ts';
+import { FROSTBITE_ID, FROSTBITE_TRACK, frostbiteFrame } from './frostbite-race.ts';
+import { trackRunoutFrame } from '../track-paths.ts';
 
-const SITES=[[4390,-1],[5350,1],[5925,-1],[6990,1],[7660,-1],[8900,1],[9630,-1]] as const;
+const END=FROSTBITE_TRACK.length;
+const SITES=[
+  [4390,-1,0],[5350,1,0],[5925,-1,0],[6990,1,0],[7660,-1,0],[8900,1,0],[9630,-1,0],
+  // The basin reference keeps exposed glacier on the inside and opens the
+  // outside bank towards the finish. These ridges use the same tile batch.
+  [12965,-1,8],[13345,-1,9],[13690,-1,8],[END+165,-1,9],
+] as const;
 const ICE=['#68aeca','#74b6d4','#4f93af','#86c2d5','#2b6690'].map(c=>new Color(c));
 const SNOW=new Color('#e4f4fb');
 type Ground=(x:number,z:number,fallback:number)=>number;
@@ -16,14 +23,20 @@ export function buildFrostbiteCliffTerraces(tile:number,ground:Ground):Map<strin
     const length=routeLength(graph,edge.id),count=Math.ceil(length/15);
     return Array.from({length:count+1},(_,i)=>sampleRoute(graph,edge.id,length*i/count).point);
   });
+  const tail=Array.from({length:31},(_,i)=>{
+    const {point}=trackRunoutFrame(FROSTBITE_ID,END+i*15);
+    return [point.x,point.y,point.z];
+  });
   const pieces=new Map<string,Bucket>(),paint=new Color();
-  SITES.forEach(([station,side],site)=>{
+  SITES.forEach(([station,side,basinRise],site)=>{
     for(let i=0;i<5;i++){
-      const s=station+(i-2)*21, {point,right,forward}=frostbiteFrame(s);
+      const s=station+(i-2)*21;
+      const {point,right,forward}=s<=END ? frostbiteFrame(s) : trackRunoutFrame(FROSTBITE_ID,s);
       const off=side*(57+i%3*4), x=point.x+right[0]*off,z=point.z+right[2]*off;
       const width=5.9+((i+site)%4)*.9,length=10.7+(i%3)*1.1;
-      if(routes.some(([px,,pz])=>(px-x)**2+(pz-z)**2<(27+length*1.5)**2))continue;
-      const base=ground(x,z,point.y),height=7.4+(site*7+i*3)%7*1.05;
+      const nearDrive = ([px,,pz]:readonly number[])=>(px-x)**2+(pz-z)**2<(27+length*1.5)**2;
+      if(routes.some(nearDrive) || s>END && tail.some(nearDrive))continue;
+      const base=ground(x,z,point.y),height=7.4+(site*7+i*3)%7*1.05+basinRise;
       const key=Math.floor(x/tile)+','+Math.floor(z/tile);
       const bucket=pieces.get(key)??{position:[],colors:[],faces:[]};
       pieces.set(key,bucket);
