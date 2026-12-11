@@ -89,7 +89,8 @@ function drawGroundFloor(block: FacadeBlock, rgb: readonly number[], quad: Facad
 /** A lit name board clear of each awning, and on about half the blocks a blade sign square to the street. */
 function drawSigns(block: FacadeBlock, rgb: readonly number[], quad: FacadeQuad) {
   const { near, key, facade } = block, glow = pick(SIGNS, key, 31), from = .12 + hash(key, 32) * .4;
-  if (facade === 0) quad('lit', glow, 1, face(.08, near - .15, .27, near - .15, 2.42, 2.84), 'sign');
+  // The shop-house's board stands on its canopy's front edge, where the canopy lip cannot hide it.
+  if (facade === 0) quad('lit', glow, 1, face(.06, near - 1.25, .28, near - 1.25, 2.5, 2.95), 'sign');
   else if (facade === 1) quad('lit', glow, 1, face(from, near - .33, from + .36, near - .33, 2.6, 3), 'sign');
   else quad('lit', glow, 1, face(from, near - .15, from + .36, near - .15, 2.84, 3.14), 'sign');
   if (hash(key, 33) >= .55) return;
