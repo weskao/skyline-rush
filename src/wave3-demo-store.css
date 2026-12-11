@@ -158,5 +158,12 @@ button:not(.store-action-button):disabled { cursor: not-allowed; opacity: .55; }
 @container (max-width: 410px) {
   .demo-filters:has(> [data-rim-open-store]) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .demo-filters:has(> [data-rim-open-store]) > button:first-child { grid-column: span 2; }
-  .demo-filters:has(> [data-rim-open-store]) > button > .collectible-icon { display: none; }
+  .demo-filters:has(> [data-rim-open-store]) > button {
+    display: grid; grid-template-columns: 24px minmax(0, 1fr);
+    align-items: center; gap: 3px; padding: 3px; text-align: start;
+    font-size: 11px; line-height: 1.1;
+  }
+  .demo-filters:has(> [data-rim-open-store]) > button > .collectible-icon {
+    display: block; margin: 0; inline-size: 24px; block-size: 24px;
+  }
 }

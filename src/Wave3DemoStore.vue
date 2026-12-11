@@ -284,10 +284,10 @@ async function confirmRedemption(): Promise<void> {
       <nav class="demo-filters" :aria-label="tr('Filter cosmetic categories', '篩選外觀類別')">
         <button v-for="category in categories" :key="category" type="button"
           :aria-pressed="!showRims && filter === category" :disabled="submitting" @click="showRims = false; selectCategory(category)">
-          <CollectibleIcon :name="skinCategoryIcon[category]" />{{ categoryLabel(category) }}
+          <CollectibleIcon :name="skinCategoryIcon[category]" /><span>{{ categoryLabel(category) }}</span>
         </button>
         <button type="button" data-rim-open-store :aria-pressed="showRims" :disabled="submitting || !!confirmationId"
-          @click="showRims = true">{{ tr('Wheel rims', '輪框') }}</button>
+          @click="showRims = true"><CollectibleIcon name="car" /><span>{{ tr('Wheel rims', '輪框') }}</span></button>
       </nav>
       <GarageWheelRims v-if="showRims" class="demo-checkout" :port="port" :locale="locale" :active="active" store />
       <div v-else class="demo-checkout">

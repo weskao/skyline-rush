@@ -89,18 +89,26 @@ test('Garage and Store icons fit their controls and change with the selected tab
   await expect.poll(() => cars.locator('.collectible-icon').evaluate(icon => getComputedStyle(icon).filter)).not.toBe(before);
   const filter = garage.locator('.demo-filters button').first();
   await expect(filter.locator('img')).toHaveJSProperty('naturalWidth', 72);
-  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
+  const rims = garage.getByRole('button', { name: 'Wheel rims', exact: true });
+  await expect(rims).toHaveCount(1);
+  await expect(rims.locator('img')).toHaveJSProperty('naturalWidth', 72);
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 740 }, { width: 844, height: 390 }]) {
     await page.setViewportSize(viewport);
     await expect(store).toBeInViewport();
     await expect(filter.locator('img')).toBeInViewport();
     const controls = await garage.locator('.garage-section-nav button:visible, .demo-filters button:visible')
-      .evaluateAll(buttons => buttons.map(button => {
+      .evaluateAll((buttons, compact) => buttons.map(button => {
         const rect = button.getBoundingClientRect();
         const icon = button.querySelector('.collectible-icon')?.getBoundingClientRect();
-        return !!icon && icon.width === 24 && icon.height === 24 && rect.height >= 44
-          && icon.left >= rect.left && icon.right <= rect.right && icon.top >= rect.top && icon.bottom <= rect.bottom;
-      }));
-    expect(controls).toContain(true);
-    expect(controls.every(Boolean)).toBe(true);
+        // The existing Garage navigation uses 16px icons on the smallest phones.
+        // Store category icons remain full size, including the new Wheel rims control.
+        const size = compact && button.closest('.garage-section-nav') ? 16 : 24;
+        return { label: button.textContent.trim(), expectedIcon: size,
+          button: [rect.x, rect.y, rect.width, rect.height], icon: icon && [icon.x, icon.y, icon.width, icon.height],
+          fits: !!icon && icon.width === size && icon.height === size && rect.height >= 44
+            && icon.left >= rect.left && icon.right <= rect.right && icon.top >= rect.top && icon.bottom <= rect.bottom };
+      }), viewport.width <= 360);
+    expect(controls.length).toBeGreaterThan(0);
+    expect(controls.filter(item => !item.fits), `${viewport.width}×${viewport.height} icon geometry`).toEqual([]);
   }
 });
