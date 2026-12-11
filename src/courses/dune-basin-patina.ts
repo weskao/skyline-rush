@@ -1,5 +1,6 @@
 import { MathUtils, type MeshStandardMaterial } from 'three';
 import type { VfxQuality } from '../vfx-settings.ts';
+import { DUNE_CREST_SHALE } from './dune-crest-shale.ts';
 
 export function duneBasinRockLook(metres: number, quality: VfxQuality): number {
   if (quality==='low'||!Number.isFinite(metres)) return 0;
@@ -8,15 +9,16 @@ export function duneBasinRockLook(metres: number, quality: VfxQuality): number {
 
 /** Use the stock opaque ground pass. Whole tile periods leave edges contiguous
  * and local coordinates exclude the road's floating origin. */
-export function applyDuneBasinPatina(material: MeshStandardMaterial, strength: {value:number}) {
-  material.customProgramCacheKey=()=>'dune-basin-patina';
+export function applyDuneBasinPatina(material: MeshStandardMaterial, strength: {value:number}, crest?: {value:number}) {
+  material.customProgramCacheKey=()=>crest?'dune-basin-patina-crest':'dune-basin-patina';
   material.onBeforeCompile=shader=>{
     shader.uniforms.atlasDuneBasinRock=strength;
+    if(crest)shader.uniforms.atlasDuneCrest=crest;
     shader.vertexShader=shader.vertexShader
-      .replace('#include <common>','#include <common>\nvarying vec3 vDuneBasinPos; varying float vDuneUpright;')
-      .replace('#include <begin_vertex>','#include <begin_vertex>\nvDuneBasinPos=position; vDuneUpright=normal.y;');
+      .replace('#include <common>','#include <common>\nvarying vec3 vDuneBasinPos; varying float vDuneUpright;'+(crest?'\nattribute float duneCrestShale; varying float vDuneCrestShale;':''))
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvDuneBasinPos=position; vDuneUpright=normal.y;'+(crest?' vDuneCrestShale=duneCrestShale;':''));
     shader.fragmentShader=shader.fragmentShader
-      .replace('#include <common>','#include <common>\nvarying vec3 vDuneBasinPos; varying float vDuneUpright; uniform float atlasDuneBasinRock;')
+      .replace('#include <common>','#include <common>\nvarying vec3 vDuneBasinPos; varying float vDuneUpright; uniform float atlasDuneBasinRock;'+(crest?'\nvarying float vDuneCrestShale; uniform float atlasDuneCrest;':''))
       .replace('#include <color_fragment>',`#include <color_fragment>
         if(atlasDuneBasinRock > 0.) {
           vec3 p=vDuneBasinPos;
@@ -34,6 +36,7 @@ export function applyDuneBasinPatina(material: MeshStandardMaterial, strength: {
           float oxide=(.58-.40*ledge)*opticalFade;
           diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.69,.46,.49),rockDetail*oxide*.74);
           diffuseColor.rgb+=rockDetail*quartz*opticalFade*vec3(.079,.058,.042);
-        }`);
+        }
+        ${crest ? DUNE_CREST_SHALE : ''}`);
   };
 }
