@@ -4,7 +4,7 @@ import type { MeshStandardMaterial } from 'three';
  * as the ice texture coordinates so streamed seams and frames stay locked. */
 export function addFrostbiteRoadIce(material: MeshStandardMaterial) {
   const strength = { value: 1 };
-  material.customProgramCacheKey = () => 'frostbite-road-ice-v3';
+  material.customProgramCacheKey = () => 'frostbite-road-ice-v4';
   material.onBeforeCompile = shader => {
     shader.uniforms.atlasIceStrength = strength;
     shader.vertexShader = 'varying vec2 atlasIcePosition;\n' + shader.vertexShader.replace(
@@ -42,12 +42,15 @@ export function addFrostbiteRoadIce(material: MeshStandardMaterial) {
           totalEmissiveRadiance += vec3(.044,.083,.103)*glancing*glancing*glaze;
         }`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         if (atlasIceStrength > 0.0) {
-          // Limit only the strongest environment reflection. Keep direct
-          // light, diffuse shading and the original blue ice streaks.
+          // Keep weak ice reflections and diffuse ambience. Compress only
+          // the brightest specular reflection before display tone mapping.
           float iceIblPeak = max(reflectedLight.indirectSpecular.r,
             max(reflectedLight.indirectSpecular.g,reflectedLight.indirectSpecular.b));
-          float iceIblBloom = smoothstep(.10,.38,iceIblPeak);
-          reflectedLight.indirectSpecular *= 1.0 - .56*iceIblBloom*atlasIceStrength;
+          const float knee = .032;
+          const float shoulder = .062;
+          float excess = max(0.0, iceIblPeak - knee);
+          float softPeak = min(iceIblPeak, knee + shoulder * excess / (shoulder + excess));
+          reflectedLight.indirectSpecular *= mix(1.0, softPeak / max(iceIblPeak, .0001), atlasIceStrength);
         }`);
   };
   return strength;
