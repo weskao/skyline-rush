@@ -54,9 +54,9 @@ python3 assets-src/verify-track-atlas-layouts.py --runtime taipei
 
 ### Arcade frontages near Cheng’en Gate and the Presidential Office
 
-`taipei-runtime-heritage-arcades.blend` contains 19 inward-facing sandstone arcades
-sharing one editable mesh: nine west of Cheng’en Gate and ten opposite the
-Presidential Office. Rebuild with
+`taipei-runtime-heritage-arcades.blend` contains 30 inward-facing sandstone arcades
+sharing one editable mesh: nine west of Cheng’en Gate, ten opposite the
+Presidential Office and eleven in the daylight blocks after the underpass. Rebuild with
 `blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-heritage-arcades.py`.
 The portable layout verifier checks the source triangles, palette and world matrices.
 

@@ -11,7 +11,7 @@ scene = bpy.context.scene
 road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 689 and len({obj.data for obj in parts}) == 193
+assert len(parts) == 700 and len({obj.data for obj in parts}) == 193
 rows = road.data.attributes["RaceStationM"].data
 for label, station, scale, side in [("office", 1600, 1.7, -128), ("gate", 2070, 1.12, 71), ("temple", 5150, 1.25, -75)]:
     members = [obj for obj in parts if obj.get("source_file") == f"taipei-runtime-{label}.blend"]
@@ -181,9 +181,11 @@ assert len(runout_seam) >= 3 and min(runout_seam.values()) >= 2
 arcades = [obj for obj in parts if obj.get("source_file")=="taipei-runtime-heritage-arcades.blend"]
 tool = run_path(str(here/"build-runtime-heritage-arcades.py"))
 arcade_data = tool["extract"]()
-assert len(arcades) == len(arcade_data["rows"]) == 19
+assert len(arcades) == len(arcade_data["rows"]) == 30
 assert len({o.data for o in arcades}) == 1
-assert sum(o["road_side"]==1 for o in arcades) == 10
+assert sum(o["road_side"]==1 for o in arcades) == 14
+open_street = [o for o in arcades if 3780 <= o["race_station_m"] < 4380]
+assert len(open_street) == 11 and {o["road_side"] for o in open_street} == {-1,1}
 for placed, row in zip(sorted(arcades,key=lambda o:o["race_station_m"]),sorted(arcade_data["rows"],key=lambda r:r["s"]),strict=True):
     assert abs(placed["race_station_m"]-row["s"]) < .001
     assert placed["road_side"] == row["side"]

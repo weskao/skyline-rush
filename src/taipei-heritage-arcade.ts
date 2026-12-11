@@ -1,13 +1,18 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-type Slot = {side:number;distance:number;kind:string};
+type Slot = {side:number;distance:number;kind:string;offset?:number;size?:number};
 
 export function useTaipeiHeritageArcades<T extends Slot>(plan:T[],solid:(item:T)=>boolean){
   return plan.map(item=>{
     const gateWest=item.side===-1&&item.distance>=1820&&item.distance<2700;
     const officeEast=item.side===1&&item.distance>=1010&&item.distance<1660;
-    return (gateWest||officeEast) && (item.kind==='arcade'||item.kind==='shop') && !solid(item)
+    // Beyond the boost underpass the street is in view again. Keep the
+    // existing shop footprints rather than building behind the tunnel wall.
+    // The shared model's furthest street-facing edge is inside 8.3 m.
+    const setback=(item.offset??0)-8.3*(item.size??1);
+    const openStreet=item.distance>=3780&&item.distance<4380&&setback>15.7;
+    return (gateWest||officeEast||openStreet) && (item.kind==='arcade'||item.kind==='shop') && !solid(item)
       ? {...item,kind:'heritage-arcade'} : item;
   });
 }
