@@ -1,4 +1,5 @@
 import type { Group } from 'three';
+import { createTaipeiDaylightGround } from './taipei-daylight-ground.ts';
 import { createTaipeiRiverbank } from './taipei-riverbank.ts';
 import { createTaipeiMarketBarriers } from './taipei-market-barriers.ts';
 import { createTaipeiGatePlanting, createTaipeiOfficePlanting } from './taipei-office-planting.ts';
@@ -6,6 +7,7 @@ import { createTaipeiGatePlanting, createTaipeiOfficePlanting } from './taipei-o
 export function createTaipeiRaceRoadside(parent:Group,shaderParent:Group=parent){
   const riverbank=createTaipeiRiverbank(parent,shaderParent), barriers=createTaipeiMarketBarriers(parent), planting=createTaipeiOfficePlanting(shaderParent,parent===shaderParent?undefined:parent);
   const gatePlanting=createTaipeiGatePlanting(shaderParent,parent===shaderParent?undefined:parent);
+  const daylight=createTaipeiDaylightGround(parent);
   return {
     shaderSample:riverbank.shaderSample,
     update(track:string,distance:number,quality:string,time:number,reducedMotion:boolean,endless:boolean){
@@ -13,7 +15,8 @@ export function createTaipeiRaceRoadside(parent:Group,shaderParent:Group=parent)
       barriers.update(track,distance,endless);
       planting.update(track,distance,quality,endless);
       gatePlanting.update(track,distance,quality,endless);
+      daylight.update(track,distance,quality,endless);
     },
-    dispose(){riverbank.dispose();barriers.dispose();planting.dispose();gatePlanting.dispose();},
+    dispose(){riverbank.dispose();barriers.dispose();planting.dispose();gatePlanting.dispose();daylight.dispose();},
   };
 }

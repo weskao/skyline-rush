@@ -72,3 +72,18 @@ remain runtime effects.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-market-stalls.py
 ```
+
+
+### Daylight block paving
+
+`taipei-runtime-daylight-ground.blend` mirrors the two narrow roadside banks
+between 3.745 and 4.535 km as one editable, vertex-coloured mesh. The inner
+edge begins at 18.66 m from the racing line; game collision and road meshes
+are unchanged. The finite Medium/High race draws the surface only around
+the daylight blocks, while Low and Endless retain the original view.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-daylight-ground.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-taipei/build-taipei-layout.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-taipei/verify-taipei-layout.py
+```

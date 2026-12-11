@@ -1,0 +1,51 @@
+"""Mirror the daylight blocks' authored off-road geometry without adding a collider."""
+from pathlib import Path
+from subprocess import run
+import json
+import bpy
+
+HERE = Path(__file__).resolve().parent
+SOURCE = """
+import { createTaipeiDaylightGeometry } from './src/taipei-daylight-ground.ts';
+const g=createTaipeiDaylightGeometry();
+console.log(JSON.stringify({position:Array.from(g.attributes.position.array),
+  color:Array.from(g.attributes.color.array),index:Array.from(g.index.array)}));
+g.dispose();
+"""
+
+
+def extract():
+    return json.loads(run(["node", "--input-type=module", "-e", SOURCE], cwd=HERE.parent.parent,
+                          check=True, capture_output=True, text=True).stdout)
+
+
+def build():
+    model = extract()
+    xyz, rgb, index = (model[key] for key in ("position", "color", "index"))
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    mesh = bpy.data.meshes.new("Taipei daylight block ground")
+    mesh.from_pydata(list(zip(xyz[::3],[-z for z in xyz[2::3]],xyz[1::3])),[],
+                    list(zip(index[::3],index[1::3],index[2::3])))
+    assert not mesh.validate()
+    mesh.update()
+    ink = mesh.color_attributes.new(name="AtlasColor", type="FLOAT_COLOR", domain="POINT")
+    for vertex, color in zip(ink.data, zip(rgb[::3],rgb[1::3],rgb[2::3]), strict=True):
+        vertex.color=(*color,1)
+    material = bpy.data.materials.new("Daylight municipal paving")
+    material.use_nodes = True
+    target = material.node_tree.nodes.get("Principled BSDF")
+    target.inputs["Roughness"].default_value=.95
+    vertex_color=material.node_tree.nodes.new("ShaderNodeVertexColor")
+    vertex_color.layer_name="AtlasColor"
+    material.node_tree.links.new(vertex_color.outputs["Color"],target.inputs["Base Color"])
+    mesh.materials.append(material)
+    obj = bpy.data.objects.new(mesh.name,mesh)
+    bpy.context.collection.objects.link(obj)
+    bpy.context.scene.unit_settings.system="METRIC"
+    bpy.context.preferences.filepaths.save_version=0
+    bpy.ops.wm.save_as_mainfile(filepath=str(HERE/"taipei-runtime-daylight-ground.blend"),compress=True)
+    print(f"{len(mesh.vertices)} runtime vertices, {len(mesh.polygons)} daylight paving faces.")
+
+
+if __name__ == "__main__":
+    build()
