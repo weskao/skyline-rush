@@ -74,7 +74,9 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto(url);
     const category = page.getByRole('navigation', { name: 'Filter cosmetic categories' });
-    await expect(category.getByRole('button')).toHaveCount(6);
+    await expect(category.getByRole('button')).toHaveText([
+      'All', 'Thrusters', 'Airflow', 'NITRO trails', 'Launch flares', 'Drift trails', 'Wheel rims',
+    ]);
     await expect.poll(() => category.evaluate(nav => {
       const bounds = nav.getBoundingClientRect();
       return [...nav.querySelectorAll('button')].every(button => {
@@ -82,6 +84,10 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
         return rect.x >= bounds.x && rect.right <= bounds.right + 1 && rect.height >= 44;
       });
     })).toBe(true);
+    const rims = category.getByRole('button', { name: 'Wheel rims' });
+    await rims.click();
+    await expect(rims).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-rim-panel="store"] [data-rim-style="factory"]')).toBeVisible();
   });
 
   test('wide preview aligns the primary action above the paired secondary actions', async ({ page }) => {

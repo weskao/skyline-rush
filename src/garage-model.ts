@@ -42,14 +42,14 @@ export interface GarageModelDeps {
   compile(object: Object3D, scene: Scene): Promise<unknown>;
   /** QA state target, e.g. the canvas dataset: garageModel, garageModelInstances, garageModelWarmups. */
   dataset: Record<string, string | undefined>;
-  rims?: Pick<ReturnType<typeof createWheelRimRenderer>, 'frame' | 'clear'>;
+  rims?: Pick<ReturnType<typeof createWheelRimRenderer>, 'frame' | 'clear' | 'prepare'>;
 }
 
 interface Dressing { instance: Object3D; rig: GarageRig; masks: Map<Object3D, number> }
 
 export function createGarageModel({ id, cache, compile, dataset, rims }: GarageModelDeps) {
   let open = false, quality: ModelQuality | null = null, handle: ModelHandle | null = null;
-  let controller: AbortController | null = null, warmups = 0, status = 'off', held = false;
+  let controller: AbortController | null = null, warmups = 0, status = 'off', held = false, rimsHeld = false;
   const dressed = new Map<GarageModelHost, Dressing>();
   const pending = new Map<GarageModelHost, ModelHandle>();
   const failed = new WeakMap<GarageModelHost, ModelHandle>();
@@ -194,9 +194,14 @@ export function createGarageModel({ id, cache, compile, dataset, rims }: GarageM
       if (!nextOpen) { if (open || status !== 'off') close(); return false; }
       if (!open) { open = true; status = 'loading'; report(); }
       held = mode === 'race';
+      rimsHeld = holdRims;
       if (nextQuality !== quality && !held) { quality = nextQuality; void request(nextQuality); } // a tier change waits for the race to stop
       if (host && mode !== 'garage' && wanted.size > (wanted.has(host) ? 1 : 0)) for (const other of wanted) if (other !== host) release(other);
-      if (host) wanted.add(host);
+      if (host && !wanted.has(host)) {
+        wanted.add(host);
+        if (!holdRims && mode !== 'garage' && host.name === 'home')
+          rims?.prepare(host, id, () => open && !rimsHeld && wanted.has(host));
+      }
       if (!host) return false;
       if (handle && !held && !controller && !dressed.has(host) && pending.get(host) !== handle && failed.get(host) !== handle) void dress(host, handle);
       // shortcut: world.js calls sync before posing the car, so the GLB trails the pose by one frame; add a post-pose hook if it shows.

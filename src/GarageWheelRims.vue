@@ -187,7 +187,16 @@ const art = (file: string) => `${import.meta.env.BASE_URL}feature-assets/wheel-r
 
 <style scoped>
 .wheel-shop { border: 1px solid #3e5970; border-radius: 12px; background: linear-gradient(155deg, #142538, #0b1725 70%); color: #e4edf6; margin-block: 8px; }
-.wheel-shop summary { box-sizing: border-box; min-height: 44px; padding: 12px; cursor: pointer; font-weight: 750; }
+.wheel-shop summary {
+  box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 44px; padding: 12px; cursor: pointer; font-weight: 750;
+}
+.wheel-shop summary::-webkit-details-marker { display: none; }
+.wheel-shop summary::after {
+  content: ''; width: 7px; height: 7px; flex: none; margin-inline-end: 3px;
+  border-inline-end: 2px solid currentColor; border-block-end: 2px solid currentColor; transform: rotate(45deg);
+}
+.wheel-shop[open] summary::after { transform: rotate(225deg); }
 .wheel-shop-content { display: grid; gap: 9px; padding: 0 10px 10px; min-width: 0; }
 .wheel-shop-content header, .rim-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .wheel-shop[data-rim-panel="store"] .wheel-shop-content { padding-top: 10px; }

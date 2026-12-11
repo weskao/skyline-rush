@@ -114,12 +114,30 @@ export function createWheelRimRenderer(baseUrl: string, compile: (object: Object
       const satin = finish(host, original, body);
       if (!await satin.ready || hosts.get(host) !== entry) return;
       entry.clear = fitter.mount(instance, car, new Mesh(original.geometry, satin.material)) ?? undefined;
-      if (entry.clear) { entry.applied = pick; dataset[key] = pick; }
+      if (entry.clear) {
+        // Each design has its own finish. These are uniforms, not new shader variants
+        // or new materials; all four wheels keep sharing the already-warmed host clone.
+        satin.material.roughness = original.material.roughness;
+        satin.material.metalness = original.material.metalness;
+        entry.applied = pick;
+        dataset[key] = pick;
+      }
     });
   }
 
   return {
     frame, clear,
+    prepare(host: GarageModelHost, model: string, canWarm: () => boolean) {
+      const car = RIM_CARS_BY_MODEL.get(model);
+      const pick = car ? picks?.[car] : undefined;
+      if (!car || !pick || finishes.has(host)) return;
+      // Start the saved rim's existing warmup in parallel with the body. Neither
+      // this optional asset nor its shader is part of the race readiness promise.
+      void load(pick).then(original => {
+        if (!original || disposed || picks?.[car] !== pick || !canWarm()) return;
+        finish(host, original, (host.car.userData.body as RimMesh | undefined)?.material);
+      });
+    },
     release(host: GarageModelHost) {
       clear(host);
       finishes.get(host)?.material.dispose();
