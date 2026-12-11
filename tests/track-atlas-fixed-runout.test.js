@@ -3,6 +3,8 @@ import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import * as fixed from '../scripts/atlas-fixed-poses.mjs';
 import { raceTrack } from '../src/race-tracks.ts';
+import { createRace } from '../src/game.js';
+import { routeLength, sampleRoute } from '../src/course-route-frame.ts';
 import { classicRoadRoute } from '../src/classic-road-routes.ts';
 import { classicRoadPosition } from '../src/classic-road-position.ts';
 import { trackPoint, trackRunoutFrame } from '../src/track-paths.ts';
@@ -26,18 +28,18 @@ test('fixed runout review requires a supported chase-only visual scenario with a
     ['cosmic',{ATLAS_FIXED_M:'10250',ATLAS_FIXED_RUNOUT:'true'},/ATLAS_FIXED_RUNOUT accepts only 1/],
     ['cosmic',{ATLAS_FIXED_RUNOUT:'1'},/Runout review requires fixed chase poses on a supported point-to-point atlas track/],
     ['cosmic',{ATLAS_FIXED_M:'10250',ATLAS_FIXED_RUNOUT:'1',ATLAS_FIXED_CAMERA:'cockpit'},/Runout review requires fixed chase poses on a supported point-to-point atlas track/],
-    ['dune-tempest',{ATLAS_FIXED_M:'14100',ATLAS_FIXED_RUNOUT:'1'},/Runout review requires fixed chase poses on a supported point-to-point atlas track/],
+    ['tokyo',{ATLAS_FIXED_M:'10100',ATLAS_FIXED_RUNOUT:'1'},/Choose one track for fixed visual poses|Unknown atlas track|Runout review requires/],
     ['cosmic',{ATLAS_FIXED_M:'9960',ATLAS_FIXED_RUNOUT:'1'},/Runout review needs at least one post-finish pose and permits at most 400 m/],
     ['cosmic',{ATLAS_FIXED_M:'10401',ATLAS_FIXED_RUNOUT:'1'},/Runout review needs at least one post-finish pose and permits at most 400 m/],
   ]) invalidPose(id,options,pattern);
 });
 
-test('runout validation includes straight measured tails but not CourseGraph projections',()=>{
+test('runout validation includes the 12 supported tracks but rejects unrelated routes',()=>{
   assert.equal(typeof fixed.supportsAtlasFixedRunout,'function');
-  for(const id of ['cosmic','taipei','alpine','coastal','frostbite-canyon','monsoon-ruins','stormline-megacity','volcanic-crown','canyon','aurora']){
+  for(const id of ['cosmic','taipei','alpine','coastal','frostbite-canyon','monsoon-ruins','stormline-megacity','volcanic-crown','canyon','aurora','dune-tempest','skyfall-archipelago']){
     assert.equal(fixed.supportsAtlasFixedRunout(id),true,id);
   }
-  for(const id of ['dune-tempest','skyfall-archipelago','tokyo','unknown']){
+  for(const id of ['tokyo','unknown']){
     assert.equal(fixed.supportsAtlasFixedRunout(id),false,id);
   }
 });
@@ -68,4 +70,23 @@ test('rolling-origin runs use the rendered finish gantry as the independent dist
     }
   }
   assert.equal(fixed.atlasClassicRunoutExpectedOffset('cosmic',10050,0,0),null);
+});
+
+
+test('graph runout finishes at the actual terminal edge and advances by the requested separation',()=>{
+  assert.equal(typeof fixed.atlasGraphRunoutPose,'function');
+  for (const id of ['dune-tempest','skyfall-archipelago']) {
+    const race=createRace(id,{mode:'classic'}), rt=race.course, graph=rt.spec.graph;
+    const last=graph.groundRoute.at(-1), local=routeLength(graph,last);
+    const end=sampleRoute(graph,last,local), lane=3, height=1.2, past=80;
+    const wanted=end.forward.map((f,i)=>past*f+lane*end.right[i]+height*end.up[i]);
+    const expected=fixed.atlasGraphRunoutPose(race,race.length+past,lane,height);
+    assert.deepEqual(expected,wanted,id);
+    const car=rt.cars.get('YOU');
+    assert.ok(car.travel.finished,id);assert.equal(car.travel.currentEdgeId,last,id);
+    assert.equal(car.travel.localS,local,id);assert.ok(Math.abs(car.runout-past)<.00001,id);
+    assert.ok(car.pose.point.every((p,i)=>Math.abs(p-end.point[i]-wanted[i])<.00001),id);
+    assert.equal(rt.rejections,0,id);
+    assert.equal(race.player.distance,race.length+past,id);
+  }
 });

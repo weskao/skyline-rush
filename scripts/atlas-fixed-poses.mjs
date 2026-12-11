@@ -2,6 +2,8 @@ import { trackPoint, trackRunoutFrame } from '../src/track-paths.ts';
 import { classicRoadPosition } from '../src/classic-road-position.ts';
 import { classicRoadRoute } from '../src/classic-road-routes.ts';
 import { raceTrack } from '../src/race-tracks.ts';
+import { moveFinishedCourseCar, placeCourseCar, stepCourseCar } from '../src/course-race.ts';
+import { routeLength, sampleRoute } from '../src/course-route-frame.ts';
 
 // Explicit metres keep visual A/B cameras reproducible across scene revisions.
 export function parseAtlasFixedMetres(text, label='ATLAS_FIXED_M') {
@@ -27,7 +29,7 @@ export function parseAtlasOrbitAngle(text, fixed, camera) {
 const classicAtlasRunout = ['canyon','aurora'];
 export function supportsAtlasFixedRunout(id) {
   return classicAtlasRunout.includes(id) || ['taipei','alpine','coastal','cosmic',
-    'monsoon-ruins','volcanic-crown','stormline-megacity','frostbite-canyon'].includes(id);
+    'monsoon-ruins','volcanic-crown','stormline-megacity','frostbite-canyon','dune-tempest','skyfall-archipelago'].includes(id);
 }
 
 /** The Classic camera re-centres on the rolling vehicle. Anchor the check to
@@ -36,6 +38,23 @@ export function supportsAtlasFixedRunout(id) {
 export function atlasClassicRunoutExpectedOffset(id, metres, lane, altitude) {
   if (!classicAtlasRunout.includes(id)) return null;
   return classicRoadPosition(classicRoadRoute(id), metres, lane, altitude, raceTrack(id).length);
+}
+
+/** Finish the final real graph edge, then let the race's own runout
+ * pose code move the car. Return the independent gantry-relative expectation. */
+export function atlasGraphRunoutPose(race, metres, lane, altitude) {
+  if (!race.course || !(metres > race.length)) return null;
+  const runtime=race.course, graph=runtime.spec.graph, edge=graph.groundRoute.at(-1);
+  const end=routeLength(graph,edge), f=sampleRoute(graph,edge,end), car=race.player;
+  const offset=metres-race.length;
+  Object.assign(car,{distance:race.length-1,x:lane,altitude:0,speed:25});
+  placeCourseCar(runtime,'YOU',edge,end-1,car);
+  car.distance=race.length+.001;
+  if(stepCourseCar(runtime,'YOU',car,2,()=>null)!=='finished')
+    throw Error('The graph car did not cross its real terminal edge');
+  Object.assign(car,{distance:metres,altitude});
+  moveFinishedCourseCar(runtime,'YOU',car);
+  return f.forward.map((v,i)=>v*offset+f.right[i]*lane+f.up[i]*altitude);
 }
 
 /** Compare against the same race-relative frame used by the rendered car. */

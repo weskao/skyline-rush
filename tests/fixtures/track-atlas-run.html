@@ -12,7 +12,7 @@ import { atlasPlans } from '../../src/track-atlas-placement.ts';
 import { edgeOf, routeLength } from '../../src/course-route-frame.ts';
 import { chooseBranchByLateral, placeCourseCar } from '../../src/course-race.ts';
 import { projectCourseItems } from '../../src/course-items.ts';
-import { atlasClassicRunoutExpectedOffset, atlasRunoutExpectedPosition } from '../../scripts/atlas-fixed-poses.mjs';
+import { atlasClassicRunoutExpectedOffset, atlasGraphRunoutPose, atlasRunoutExpectedPosition } from '../../scripts/atlas-fixed-poses.mjs';
 
 let graph, camera, race, activeComposer, hideAtlas=false, hideAvatar=false;
 const compose = EffectComposer.prototype.render;
@@ -106,12 +106,12 @@ function poseAt(s, altitude, branch, lane=0) {
   }
 }
 const roadLabels=/^(classic-road|race-road|physical-road|basalt-road-foundation|canyon-terrain|Canyon (?:broken bridge structure|layered sandstone escarpment|hairpin runoff outlets|finish · outer shelf)|Aurora (?:curb snowbank|snow-layered escarpment|side avalanche gallery)|city-floor|Dune road|Dune sand terrain|monsoon-course|monsoon-jungle-river-valley-terrain|Skyfall .*(playable road|island terraces)|stormline:road:|(?:right|left)-terrain|(?:alpine|coastal) sculpted .* terrain)/;
-function wheelIntrusions() {
+function wheelIntrusions(includeGraphRunout = false) {
   const player=graph?.children.find(node=>node.userData.body&&node.userData.wheels);
   const authored=graph?.getObjectByName('World Tour authored scenery');
   const tourRoad=authored?.visible&&authored.children.find(node=>node.isMesh&&!node.isInstancedMesh);
   const surfaces=[];
-  graph?.traverseVisible(node=>{if(node.isMesh&&(node===tourRoad||roadLabels.test(node.name)))surfaces.push(node);});
+  graph?.traverseVisible(node=>{if(node.isMesh&&(node===tourRoad||roadLabels.test(node.name)||(includeGraphRunout&&node.name==='road-runout-deck')))surfaces.push(node);});
   const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0),0,.475);
   const hits=[];
   const wheels=player?.userData.wheels??[];
@@ -292,7 +292,9 @@ window.atlasFixedPose=async(id,metres,quality,lane,altitude,view='chase',timeOff
   prepareRace(id,quality); race.traffic.length=0; race.rivals.length=0;
   // Finished cars use the drawn runout instead of the normal race's finish clamp.
   race.phase=runout?'finished':'racing';
-  poseAt(metres,altitude,undefined,lane); world.resetRaceCamera();
+  const graphRunout=runout ? atlasGraphRunoutPose(race,metres,lane,altitude) : null;
+  if(graphRunout)race.elapsed=metres/45; else poseAt(metres,altitude,undefined,lane);
+  world.resetRaceCamera();
   if (view==='cockpit') world.cycleCamera();
   await waitForAtlasFrame();
   for (let frame=0;frame<24;frame++) {
@@ -303,14 +305,14 @@ window.atlasFixedPose=async(id,metres,quality,lane,altitude,view='chase',timeOff
   if (!activeComposer || !avatar) throw Error('No player render at the requested atlas pose');
   let runoutEvidence;
   if (runout) {
-    const classic=atlasClassicRunoutExpectedOffset(id,metres,lane,altitude);
+    const anchored=graphRunout ?? atlasClassicRunoutExpectedOffset(id,metres,lane,altitude);
     const actual=avatar.getWorldPosition(new Vector3());
-    if (classic) {
+    if (anchored) {
       const finish=graph.getObjectByName('Race finish gantry');
       if(!finish?.visible)throw Error('No visible finish anchor for the requested runout metre');
       actual.sub(finish.getWorldPosition(new Vector3()));
     }
-    const expected=new Vector3(...(classic ?? atlasRunoutExpectedPosition(id,metres,lane,altitude)));
+    const expected=new Vector3(...(anchored ?? atlasRunoutExpectedPosition(id,metres,lane,altitude)));
     const runoutPositionError=actual.distanceTo(expected);
     if (!Number.isFinite(runoutPositionError)||runoutPositionError>.2) {
       throw Error('Player did not render at the requested runout metre (error '+runoutPositionError.toFixed(3)+' m)');
@@ -329,7 +331,7 @@ window.atlasFixedPose=async(id,metres,quality,lane,altitude,view='chase',timeOff
   const renderer=activeComposer.renderer;
   renderer.info.reset();activeComposer.render(0);
   const load=world.inspectRenderLoad();
-  return {metres,quality,lane,altitude,camera:view,...runoutEvidence,load,wheels:wheelIntrusions(),
+  return {metres,quality,lane,altitude,camera:view,...runoutEvidence,load,wheels:wheelIntrusions(Boolean(graphRunout)),
     depth:view==='cockpit'?null:measurePresentedAvatarCoverage(activeComposer,graph,avatar),
     glError:renderer.getContext().getError()};
 };
