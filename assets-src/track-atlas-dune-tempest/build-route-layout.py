@@ -23,5 +23,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("06 · Remaining world terrain tiles", "dune-tempest-runtime-terrain.blend"),
         ("07 · Exact road, shoulders and finish runway", "dune-tempest-runtime-pavement.blend"),
         ("08 · Race arches and stone ring", "dune-tempest-runtime-arches.blend"),
+        ("10 · Basin direction markers", "dune-tempest-runtime-basin-markers.blend"),
     ],
 })

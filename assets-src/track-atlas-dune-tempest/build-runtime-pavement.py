@@ -9,14 +9,14 @@ from mathutils import Matrix
 HERE=Path(__file__).resolve().parent
 BASIS=Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
 SOURCE="""
-import {Group,Matrix4} from 'three';
+import {Color,Group,Matrix4} from 'three';
 import {routeLength,sampleRoute} from './src/course-route-frame.ts';
 import {PLAYABLE_COURSE_GRAPH as graph} from './src/courses/dune-tempest-runtime-adapter.ts';
 import {createDuneTempestVisualChunk} from './src/courses/dune-tempest-chunk.ts';
 import {createRoadRunout} from './src/road-runout.ts';
 import {DUNE_CHUNK_METRES,DUNE_FINISH_RUNOUT_METRES} from './src/course-race-scene.ts';
 const scene=new Group(), rows=[], length=id=>routeLength(graph,id);
-const tmp=new Matrix4(), world=new Matrix4();
+const tmp=new Matrix4(), world=new Matrix4(), sand=new Color(0xb77b49).toArray();
 function append(o,key,edge,kind,partFrom,partTo){
   const m=o.material,g=o.geometry;
   const count=g.userData.barrierVertexBase??g.attributes.position.count;
@@ -30,8 +30,10 @@ function append(o,key,edge,kind,partFrom,partTo){
   const transforms=o.isInstancedMesh?Array.from({length:o.count},(_,i)=>{
     o.getMatrixAt(i,tmp);return world.multiplyMatrices(o.matrixWorld,tmp).toArray();
   }):[o.matrixWorld.toArray()];
-  const points=[...g.attributes.position.array.slice(0,count*3)], tint=m.color.toArray();
-  const colors=g.attributes.color?[...g.attributes.color.array.slice(0,count*3)].map((x,i)=>x*tint[i%3]):null;
+  const points=[...g.attributes.position.array.slice(0,count*3)];
+  // The road archive has flat sand here. Only the separate marker archive owns the new vertices.
+  const tint=g.userData.basinMarkers ? sand : m.color.toArray();
+  const colors=g.attributes.color&&!g.userData.basinMarkers?[...g.attributes.color.array.slice(0,count*3)].map((x,i)=>x*tint[i%3]):null;
   const uv=g.attributes.uv?[...g.attributes.uv.array.slice(0,count*2)]:null;
   rows.push({key,kind,edge,partFrom,partTo,points,indices,uv,colors,transforms,
     rgb:tint,roughness:m.roughness??.95,metal:m.metalness??0,alpha:m.opacity,emissive:m.emissive?.toArray(),glow:m.emissiveIntensity??0});
