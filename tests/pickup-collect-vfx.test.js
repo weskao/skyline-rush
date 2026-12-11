@@ -723,7 +723,10 @@ test('verified finite tracks shrink the collected model below a sixth of its usu
     assert.deepEqual(canyon.position.toArray(),coast.position.toArray(),'absorbing path unchanged');
     assert.equal(aurora.scale.x,canyon.scale.x,'Aurora uses the same sightline protection');
     assert.equal(sample('alpine').scale.x,canyon.scale.x,'Alpine uses the same sightline protection');
-    assert.equal(sample('cosmic').scale.x,canyon.scale.x,'Cosmic uses the same sightline protection');
+    const cosmic=sample('cosmic');
+    assert.ok(cosmic.scale.x>0&&cosmic.scale.x<canyon.scale.x,'Cosmic uses the stricter close-absorption cap');
+    assert.deepEqual(cosmic.position.toArray(),coast.position.toArray(),'the stricter cap does not move the absorption path');
+    assert.equal(sample('cosmic',true).scale.x,coast.scale.x,'Cosmic Endless retains the standard absorption');
     const taipei=sample('taipei');
     assert.ok(taipei.scale.x>0&&taipei.scale.x<=coast.scale.x/6,'Taipei keeps its collected can below the chase sightline');
     assert.deepEqual(taipei.position.toArray(),coast.position.toArray(),'Taipei keeps the same absorption trajectory');

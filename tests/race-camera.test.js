@@ -436,7 +436,10 @@ test('the same graph chase guard keeps the driver away from a narrow screen edge
   assert.ok(Math.abs(cameraX()) < .24);
   assert.deepEqual(view.position.toArray(), eye.toArray());
   const world = readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
-  assert.match(world, /race\.course && !first && !preview[^\n]+frameGraphChaseVisibility\(camera\.position/);
+  const sightline = world.match(/const frostbiteLandingFrame\s*=[\s\S]*?(?=\s*carBank\s*=)/)?.[0] ?? '';
+  assert.match(sightline, /if\s*\(\(race\.course\s*\|\|\s*frostbiteLandingFrame\)\s*&&\s*!first\s*&&\s*!preview\s*&&\s*!photoView\s*&&\s*race\.phase\s*!==\s*'finished'\)/);
+  assert.match(sightline, /if\s*\(race\.course\)\s*\{\s*preserveGraphChaseRadius\([^;]+;\s*frameGraphChaseVisibility\(camera\.position,\s*chaseAim,\s*player\.position/);
+  assert.match(sightline, /else\s*\{\s*frameChaseSightline\(camera\.position/, 'classic landing uses the separate shared sightline guard');
   assert.doesNotMatch(world, /canyon-air-crossing/, 'framing belongs to the shared rig, not a shortcut view');
 });
 
