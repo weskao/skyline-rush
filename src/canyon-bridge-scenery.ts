@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { CANYON_GAP } from './track-profile-road.ts';
 import type { ClassicRoad } from './classic-road-routes.ts';
+import { applyCanyonRockPatina, canyonRockDetail } from './canyon-rock-patina.ts';
+import type { VfxQuality } from './vfx-settings.ts';
 import { appendCanyonRavine, canyonRavineFrame, CANYON_RAVINE_CENTER, hideCanyonRavine, showCanyonRavine, type CanyonBackdrop } from './canyon-ravine.ts';
 
 const FACE=11.94;
@@ -136,6 +138,8 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
   geometry.userData.fasciaPatinaSpans=fasciaPatinaSpans;
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geometry.setAttribute('atlasPatinaMask',new THREE.Uint8BufferAttribute(
+    new Uint8Array(xyz.length/3).fill(1,bridgeStructuralVertices),1));
   geometry.setIndex(tris);
   geometry.computeVertexNormals();
   return geometry;
@@ -146,19 +150,23 @@ export function createCanyonBridgeScenery(scene: THREE.Scene, backdrop?: CanyonB
   let mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
   let cached: ClassicRoad | undefined;
   let ravine: ReturnType<typeof canyonRavineFrame> | undefined;
+  const sandstone = { value:0 };
   const hide=()=>{
     if(!mesh?.visible)return;
     mesh.visible=false;
     if(backdrop)hideCanyonRavine(backdrop);
   };
   return {
-    update(route: ClassicRoad,distance:number,origin:THREE.Vector3){
+    update(route: ClassicRoad,distance:number,origin:THREE.Vector3,quality: VfxQuality = 'low'){
       if(!route.elevation || distance<CANYON_GAP.from-1050 || distance>CANYON_GAP.to+710){hide();return;}
+      sandstone.value=canyonRockDetail(quality);
       if(!ravine||route!==cached)ravine=canyonRavineFrame(route,route.elevation(CANYON_RAVINE_CENTER));
       if(!mesh){
-        mesh=new THREE.Mesh(buildBridge(route,route.elevation.bind(route),ravine),new THREE.MeshStandardMaterial({
+        const material=new THREE.MeshStandardMaterial({
           vertexColors:true,roughness:.95,flatShading:true,
-        }));
+        });
+        applyCanyonRockPatina(material,sandstone,true);
+        mesh=new THREE.Mesh(buildBridge(route,route.elevation.bind(route),ravine),material);
         mesh.name='Canyon broken bridge structure';
         scene.add(mesh);
       }else if(route!==cached){

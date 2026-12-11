@@ -371,7 +371,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       if(id==='aurora')lakeRail.update(route,distance,quality,finite,kit.group.position);
       if (id === 'canyon') {
         sandstone.value = canyonRockDetail(quality);
-        canyonBridge.update(route,distance,kit.group.position);
+        canyonBridge.update(route,distance,kit.group.position,finite ? quality : 'low');
         finishShelf.update(route,distance,kit.group.position);
         if(quality!=='low'&&finite)chevrons.update(route,distance,kit.group.position);
         if(quality==='low')runoff.hide();else runoff.update(route,distance,kit.group.position);

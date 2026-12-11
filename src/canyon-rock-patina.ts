@@ -4,22 +4,26 @@ import type { VfxQuality } from './vfx-settings.ts';
 export const canyonRockDetail = (quality: VfxQuality) => quality === 'high' ? 1 : quality === 'medium' ? .65 : 0;
 
 /** Baked palette remains visible on Low. Instanced positions exclude the moving render origin. */
-export function applyCanyonRockPatina(material: MeshStandardMaterial, strength: {value:number}) {
-  material.customProgramCacheKey = () => 'canyon-sandstone-patina-v3';
+export function applyCanyonRockPatina(material: MeshStandardMaterial, strength: {value:number}, mask = false) {
+  material.customProgramCacheKey = () => mask ? 'canyon-sandstone-patina-v3-masked' : 'canyon-sandstone-patina-v3';
+  const varying = 'varying vec3 vCanyonStone;' + (mask ? ' varying float vCanyonPatinaMask;' : '');
+  const detail = mask ? 'atlasSandstoneDetail * vCanyonPatinaMask' : 'atlasSandstoneDetail';
   material.onBeforeCompile = shader => {
     shader.uniforms.atlasSandstoneDetail = strength;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vCanyonStone;')
+      .replace('#include <common>', '#include <common>\n' + varying + (mask ? ' attribute float atlasPatinaMask;' : ''))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+        ${mask ? 'vCanyonPatinaMask = atlasPatinaMask;' : ''}
         #ifdef USE_INSTANCING
           vCanyonStone = (instanceMatrix * vec4(position, 1.)).xyz;
         #else
           vCanyonStone = position;
         #endif`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vCanyonStone; uniform float atlasSandstoneDetail;')
+      .replace('#include <common>', '#include <common>\n' + varying + ' uniform float atlasSandstoneDetail;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        if (atlasSandstoneDetail > 0.) {
+        float canyonPatinaStrength = ${detail};
+        if (canyonPatinaStrength > 0.) {
           vec3 p = vCanyonStone;
           float phase = p.y*1.89 + p.z*.036 + 1.14*sin(p.x*.21+p.z*.15);
           float vertical = p.x*.24 + p.z*.19 + .27*sin(p.y*.27+p.x*.075-p.z*.031);
@@ -37,7 +41,7 @@ export function applyCanyonRockPatina(material: MeshStandardMaterial, strength: 
           float gritFade = 1.-smoothstep(.29,1.8,fwidth(specklePhase));
           // Fade the smallest detail ahead of the broader mineral seams.
           float readability = 1.-smoothstep(.45,2.7,max(fwidth(phase),verticalAA));
-          float shade = atlasSandstoneDetail * readability;
+          float shade = canyonPatinaStrength * readability;
           diffuseColor.rgb *= 1. + shade*(.105*layers-.27*thin-.39*canyonVerticalJoint
             + .14*canyonStoneGrit*gritFade);
           diffuseColor.rgb += shade*max(0.,layers)*vec3(.036,.013,.003);
