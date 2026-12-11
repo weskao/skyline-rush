@@ -1,3 +1,9 @@
+# 移除失效的「護欄輔助」設定（2026-12-11，`refactor/remove-rail-assist`）
+
+- [x] v0.33.0 操控（`player-lateral.js`）不讀取 `railAssist`，Settings 開關已無作用。移除設定欄位、輸入旗標、面板勾選框與 en／zh-TW 文案；舊存檔中的值會被丟棄。
+- [x] RED（LOCAL-NODE，develop `4c130f2b`）：新版 `control-settings`／`input` 測試 4 項失敗；修正後 58 項通過。`pnpm test` 5193 通過 0 失敗、typecheck、module-size、build 通過；Settings 面板 13 項 Chromium 測試通過。
+- [ ] GitHub `quality-gate` 驗收；`src/nose-steer.ts` 的 `noseStep`（含其 rail assist 分支）已無呼叫端，待決定是否移除。
+
 # World Tour 著色器與燈塔可見性（2026-12-10）
 
 - [x] 在 `48891fbe` 重現台北於 9,400 m 首次繪製河岸時增加一個 WebGL program。用隱藏樣本預熱同一材質，實際賽道從起跑到 9,400 m 維持 94 個 programs，河岸網格仍依距離建立。
