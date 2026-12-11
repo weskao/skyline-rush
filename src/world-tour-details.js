@@ -1,5 +1,6 @@
 import { taipeiHeritageArcade } from './taipei-heritage-arcade.ts';
 import { cosmicOpenCurbRise } from './cosmic-open-curb.ts';
+import { setCosmicCurbLamps } from './cosmic-curb-lamps.ts';
 import { appendTaipeiGateHatch } from './taipei-gate-hatch.ts';
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
 import { RACE_TRACKS } from './game.js';
@@ -22,6 +23,7 @@ export function placeWorldTourLaneMarks(mesh, instance, id, character, row, stat
 }
 
 export function placeWorldTourRoadEdges(edges,shoulders,instance,id,character,row,station,origin,step,frame,finiteDetails) {
+  if(row===0)setCosmicCurbLamps(shoulders.material,id==='cosmic'&&finiteDetails,id==='cosmic');
   const curbRise=id==='cosmic'&&finiteDetails?cosmicOpenCurbRise(station):0;
   const offset=id==='taipei'?15.3:13.5;
   const width=id==='taipei'?6.8:character==='orbital'?2.5:3.2;
