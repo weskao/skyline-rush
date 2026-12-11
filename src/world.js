@@ -579,7 +579,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
           group.rotation.set(0, curvedClassic ? -roadHeading(section.from - 65) : 0, 0);
         }
       });
-      // Retain the touchscreen cliff-count cap without removing the selected sandstone finish.
+      // The touchscreen cliff-count cap is independent of the selected rock finish.
       classicCliffs.update(cliffs,trackId,classicRoute,distance,touch?'low':visual.quality,
         curvedClassic&&!endlessActive,classicPosition,atlasScene.classicBackdropOffset,visual.quality);
       updateBridgeTowers(towers,!framedClassic && showClassicTowers,distance,classicPosition,roadHeading);

@@ -89,11 +89,11 @@ export function createAuroraEscarpment(scene: THREE.Scene) {
   let mesh: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
   let lastRoute: ClassicRoad | undefined, lastBay = NaN, lastCount = 0;
   return {
-    update(route: ClassicRoad, distance: number, quality: VfxQuality): void {
+    update(route: ClassicRoad, distance: number, quality: VfxQuality, surfaceQuality = quality): void {
       gallery.update(route,distance);
       chevrons.update(route,distance);
       if (!route.elevation) return;
-      weathering.value = quality === 'low' ? 0 : 1;
+      weathering.value = surfaceQuality === 'low' ? 0 : 1;
       if (!mesh) {
         mesh = new THREE.InstancedMesh(createAuroraShelfGeometry(),
           createShelfMaterial(weathering), CAPACITY);
