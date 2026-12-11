@@ -7,17 +7,15 @@ import { CARS, type CarId } from './car-catalog.ts';
 import { createModelCache, type ModelHandle } from './asset-model-loader.ts';
 import { bindGarageRig, type GarageRig } from './garage-model-rig.ts';
 import { fitToRoadsterSize } from './car-display-size.ts';
+import { applyPaintFinish, type PaintPreset } from './appearance.ts';
 
 const DRIFT_DURATION = 1.66;
 const LOOP = 3.8;
 const STEP = 1 / 60;
 
-export function createGarageDriftPreview(canvas: HTMLCanvasElement, carId: CarId, paint: string) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#121b28');
-  const car = makeCar(CAR_STYLES.roadster, paint);
+/** The preview's procedural car, on its own material copies; a dressed GLB copies its body paint. */
+export function driftPreviewCar(paint: PaintPreset) {
+  const car = makeCar(CAR_STYLES.roadster, paint.paint);
   // makeCar reuses module-level materials (nozzles, fascia trim) with the game's cars, and dispose() reaches every
   // renderer: this second renderer draws its own copies so disposing them never releases a game program.
   const ownedMaterials = new Map<THREE.Material, THREE.Material>();
@@ -28,6 +26,16 @@ export function createGarageDriftPreview(canvas: HTMLCanvasElement, carId: CarId
   car.traverse(object => {
     if (object instanceof THREE.Mesh) object.material = Array.isArray(object.material) ? object.material.map(own) : own(object.material);
   });
+  applyPaintFinish(car.userData.body.material, paint); // metalness, roughness and a matte paint's clearcoat-off too
+  return { car, ownedMaterials };
+}
+
+export function createGarageDriftPreview(canvas: HTMLCanvasElement, carId: CarId, paint: PaintPreset) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#121b28');
+  const { car, ownedMaterials } = driftPreviewCar(paint);
   scene.add(car, new THREE.HemisphereLight('#d7e9ff', '#63566b', 2.65));
   const light = new THREE.DirectionalLight('#ede9ff', 2.7);
   light.position.set(-4, 9, -2);

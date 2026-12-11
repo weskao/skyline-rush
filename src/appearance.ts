@@ -1,3 +1,4 @@
+import type { Mesh, MeshStandardMaterial, Object3D } from 'three';
 // Paint catalog; `stars` is the total best-run stars (summed over tracks) that unlocks it. Visual only.
 /** matte: a flat finish; the paint drops the car material's clearcoat while it is worn. */
 export interface PaintPreset { name: string; paint: string; light: [number, number, number]; stars: number; metalness: number; roughness: number; matte?: true }
@@ -29,4 +30,12 @@ export function applyPaintFinish(material: PaintMaterial, paint: PaintPreset, ro
   material.metalness = paint.metalness;
   material.roughness = roughness;
   setMatte(material, paint.matte === true);
+}
+/** Paints a car model that has no procedural body to follow (the car premiere): every `<x>_paint` material. */
+export function paintCarModel(root: Object3D, paint: PaintPreset): void {
+  root.traverse(object => {
+    for (const material of [(object as Mesh).material ?? []].flat()) {
+      if (material.name.endsWith('_paint')) applyPaintFinish(material as MeshStandardMaterial, paint);
+    }
+  });
 }
