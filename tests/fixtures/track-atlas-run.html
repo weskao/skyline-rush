@@ -12,6 +12,7 @@ import { atlasPlans } from '../../src/track-atlas-placement.ts';
 import { edgeOf, routeLength } from '../../src/course-route-frame.ts';
 import { chooseBranchByLateral, placeCourseCar } from '../../src/course-race.ts';
 import { projectCourseItems } from '../../src/course-items.ts';
+import { trackPoint, trackRunoutFrame } from '../../src/track-paths.ts';
 
 let graph, camera, race, activeComposer, hideAtlas=false, hideAvatar=false;
 const compose = EffectComposer.prototype.render;
@@ -287,8 +288,10 @@ window.atlasRun=async (id,station,quality='medium',altitude=0,solo=false)=>{
   return best??{mounted:false,player:world.inspectShowcase()[0].visible};
 };
 // Drive-free camera comparisons. Physics acceptance still uses the replay.
-window.atlasFixedPose=async(id,metres,quality,lane,altitude,view='chase',timeOffset=0,orbitDegrees=0)=>{
+window.atlasFixedPose=async(id,metres,quality,lane,altitude,view='chase',timeOffset=0,orbitDegrees=0,runout=false)=>{
   prepareRace(id,quality); race.traffic.length=0; race.rivals.length=0;
+  // Finished cars use the drawn runout instead of the normal race's finish clamp.
+  race.phase=runout?'finished':'racing';
   poseAt(metres,altitude,undefined,lane); world.resetRaceCamera();
   if (view==='cockpit') world.cycleCamera();
   await waitForAtlasFrame();
@@ -298,7 +301,17 @@ window.atlasFixedPose=async(id,metres,quality,lane,altitude,view='chase',timeOff
   }
   const avatar=graph?.children.find(node=>node.userData.body && node.userData.wheels);
   if (!activeComposer || !avatar) throw Error('No player render at the requested atlas pose');
-  if (orbitDegrees) {
+  let runoutEvidence;
+  if (runout) {
+    const origin=trackPoint(id,race.length);
+    const {point,right,up}=trackRunoutFrame(id,metres);
+    const expected=new Vector3(point.x-origin.x,point.y-origin.y,point.z-origin.z)
+      .addScaledVector(new Vector3(...right),lane).addScaledVector(new Vector3(...up),altitude);
+    const runoutPositionError=avatar.getWorldPosition(new Vector3()).distanceTo(expected);
+    if (!Number.isFinite(runoutPositionError)||runoutPositionError>.2) throw Error('Player did not render at the requested runout metre');
+    runoutEvidence={runoutMetres:metres-race.length,runoutPositionError};
+  }
+  if (orbitDegrees || runout) {
     // This is a test-fixture camera only. The race and wheel probes are unchanged.
     const pivot=avatar.getWorldPosition(new Vector3());
     const offset=camera.position.clone().sub(pivot)
@@ -310,7 +323,7 @@ window.atlasFixedPose=async(id,metres,quality,lane,altitude,view='chase',timeOff
   const renderer=activeComposer.renderer;
   renderer.info.reset();activeComposer.render(0);
   const load=world.inspectRenderLoad();
-  return {metres,quality,lane,altitude,camera:view,load,wheels:wheelIntrusions(),
+  return {metres,quality,lane,altitude,camera:view,...runoutEvidence,load,wheels:wheelIntrusions(),
     depth:view==='cockpit'?null:measurePresentedAvatarCoverage(activeComposer,graph,avatar),
     glError:renderer.getContext().getError()};
 };

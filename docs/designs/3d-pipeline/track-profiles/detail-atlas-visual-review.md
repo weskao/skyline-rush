@@ -48,3 +48,14 @@ ATLAS_FIXED_M=3440,3810 ATLAS_FIXED_ORBIT_DEG=-65 ATLAS_VIEW=landscape \
 從另一側重拍可用 `65` 並指定不同輸出資料夾。環拍只做畫面對照；路線、行車淨空、穿模及全程動態仍以實跑和專門檢查為準。
 
 獨立檢查環境時可加 `ATLAS_STATION_SOLO=1`，以單車看路面和景物；正式交通與遮擋回放保留原比賽。圖板的地標目標里程和鏡頭實際里程分開記，不把軟體截圖作為裝置效能證據。
+
+## 終點後的視覺緩衝
+一般定點拍攝超過終點時直接拒絕，避免把車輛仍停在終點線的截圖誤標為後方里程。台北古都、山岳鐵道、海岸天際與星際軌道可明確選用 `ATLAS_FIXED_RUNOUT=1` 檢查已繪製的終點後路段，最多 400 m。這是高／中／低畫質皆可用的追車定點模式，不是可駕駛距離證明或正式賽後演出的位移。
+
+```sh
+ATLAS_FIXED_M=9960,10000,10080,10226,10250,10350 ATLAS_FIXED_RUNOUT=1 \
+  ATLAS_FIXED_ORBIT_DEG=75 ATLAS_MOTION=reduce ATLAS_QUALITY=high ATLAS_VIEW=landscape \
+  ATLAS_CAPTURE_DIR=.atlas-cosmic-runout node scripts/verify-track-atlas-browser.mjs cosmic
+```
+
+里程超過終點時，以遊戲既有的終點後路徑算出目標位置，並與**實際入鏡的車模位置**比對；誤差大於 0.20 m 會中止該張截圖。報告記錄 `runoutMetres` 和 `runoutPositionError`。同組前兩張仍是正常賽事視角。星際軌道四個終點後位置（80／226／250／350 m）與其餘三圖各 50 m 的高畫質軟體測試均確認車輛實際移至標記位置；該組沒有 WebGL 錯誤或輪心穿入。這組畫面不代表車輛在正式比賽中會行駛這些距離。

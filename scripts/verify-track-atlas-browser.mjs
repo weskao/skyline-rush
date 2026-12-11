@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { parseAtlasFixedMetres, parseAtlasOrbitAngle } from './atlas-fixed-poses.mjs';
 import { atlasReentryVisits, finishAtlasReentry, usableAtlasBudgetRow } from './atlas-reentry-report.mjs';
 import { TRACK_DETAIL_STATIONS } from '../src/track-detail-look.ts';
+import { raceTrack } from '../src/race-tracks.ts';
 
 const tracks = process.argv.slice(2);
 const driveDune = process.env.ATLAS_DUNE_DRIVE === '1';
@@ -59,6 +60,18 @@ if (stationSolo && (driveOnly || spacing || fixedMetres.length || budget || reen
   throw Error('Station solo is only for the four reference station captures');
 }
 if (fixedMetres.length && tracks.length!==1) throw Error('Choose one track for fixed visual poses');
+const runoutOption=process.env.ATLAS_FIXED_RUNOUT;
+if (runoutOption!==undefined && runoutOption!=='1') throw Error('ATLAS_FIXED_RUNOUT accepts only 1');
+const runout=runoutOption==='1';
+const finish=fixedMetres.length ? raceTrack(pick[0]).length : 0;
+const beyond=fixedMetres.filter(m=>m>finish);
+if (runout && (!fixedMetres.length || fixedCamera!=='chase' || !['taipei','alpine','coastal','cosmic'].includes(pick[0]))) {
+  throw Error('Runout review requires fixed chase poses on a supported World Tour track');
+}
+if (runout && (!beyond.length || beyond.some(m=>m>finish+400))) {
+  throw Error('Runout review needs at least one post-finish pose and permits at most 400 m');
+}
+if (!runout && beyond.length) throw Error('Fixed pose is past the course finish; opt in to a fixed runout review');
 if (reentry && budget) throw Error('Choose static budgets or re-entry budgets, not both');
 const visits = reentry ? atlasReentryVisits(pick) : [];
 if ((budget || reentry) && (driveOnly || spacing || sweepOnly || fullCar || checkGround || maskCar)) throw Error('Render-budget snapshots cannot be combined with a sweep or replay');
@@ -110,14 +123,14 @@ try {
       if (fixedMetres.length) {
         const poses=[];
         for (const metres of fixedMetres) {
-          const shot=await page.evaluate(args=>window.atlasFixedPose(...args),[id,metres,quality,lane,altitude,fixedCamera,timeOffset,fixedOrbit]);
+          const shot=await page.evaluate(args=>window.atlasFixedPose(...args),[id,metres,quality,lane,altitude,fixedCamera,timeOffset,fixedOrbit,runout && metres>finish]);
           poses.push(shot);
           if (output) await page.screenshot({path:join(output,id+'-'+metres+'.png')});
           if (shot.glError || (fixedCamera==='chase' && !shot.depth?.expected) || shot.wheels.wheels!==4 || shot.wheels.hits.length) process.exitCode=1;
           console.log(JSON.stringify(shot));
         }
         if (output) await writeFile(join(output,'fixed-poses.json'),JSON.stringify({
-          id,viewport,quality,lane,altitude,camera:fixedCamera,...(fixedOrbit ? {orbitDegrees:fixedOrbit} : {}),motion,timeOffset,deviceScaleFactor:software ? softwarePixelRatio : 1,poses,errors,
+          id,viewport,quality,lane,altitude,camera:fixedCamera,...(fixedOrbit ? {orbitDegrees:fixedOrbit} : {}),...(runout ? {runout:true} : {}),motion,timeOffset,deviceScaleFactor:software ? softwarePixelRatio : 1,poses,errors,
         },null,2));
         if (errors.length) { console.error(errors);process.exitCode=1; }
         continue;
