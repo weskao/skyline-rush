@@ -260,6 +260,8 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
       const setback = edge.width / 2 + 38 + hash(index) * 28;
       const height = 36 + hash(index + 31) * 124;
       const pos = v3(p.point).addScaledVector(v3(p.right), setback * side);
+      // This S Boulevard corner touches the stacked service-deck flight lane.
+      if(edgeId==='s-boulevard'&&s===21){pos.x-=5;pos.z+=40;}
       dummy.position.set(pos.x, height / 2, pos.z);
       dummy.scale.set(16 + hash(index + 2) * 20, height, 18 + hash(index + 5) * 18);
       if (facade) {
