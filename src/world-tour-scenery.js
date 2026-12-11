@@ -129,8 +129,10 @@ export const isSolidProp = item => propParts(item.kind).some(b =>
 // Tokyo's plain tunnel wall stands 14.8 m out and is 1.8 m thick (world-tour-tunnels.js). A rail line there came out of
 // the wall (owner, 2026-12-09), so it stands behind the wall's outer face instead (tunnel-interior.md).
 export const TOKYO_TUNNEL_SHELL = 15.7;
-const inTokyoTunnel = (trackId, kind, distance) => trackId === 'tokyo' && (kind === 'train' || kind === 'rail-viaduct') &&
-  RACE_TRACKS.tokyo.sections.some(s => s.type === 'tunnel' && distance > s.from - 8 && distance < s.to + 8);
+/** Whether a Tokyo road distance lies in a tunnel bore, plain or Hyperdrive (the same wall shell), portals included. */
+export const inTokyoBore = distance => RACE_TRACKS.tokyo.sections.some(s =>
+  (s.type === 'tunnel' || s.type === 'boost-tunnel') && distance > s.from - 8 && distance < s.to + 8);
+const inTokyoTunnel = (trackId, kind, distance) => trackId === 'tokyo' && (kind === 'train' || kind === 'rail-viaduct') && inTokyoBore(distance);
 // Wide props (a 38 m Tokyo train) may reach into the road as obstacles, but never
 // nearer the centre line than this, so at least two lanes always stay open.
 export const ROAD_CLEARANCE = 4.5;

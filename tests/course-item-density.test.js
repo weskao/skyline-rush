@@ -6,7 +6,8 @@ import { COURSE_RUNTIMES } from '../src/course-runtimes.ts';
 import { routeLength, sampleRoute } from '../src/course-route-frame.ts';
 import { placeCourseCar } from '../src/course-race.ts';
 import { progressGap } from '../src/course-race-step.ts';
-import { courseItemPoint, groundOffset, projectCourseItems } from '../src/course-items.ts';
+import { courseItemPoint, courseItemVisualPoint, courseItemVisualFrame, groundOffset, projectCourseItems } from '../src/course-items.ts';
+import { graphCarVisual, graphOrigin } from '../src/course-render-pose.ts';
 import { spawnCatchUp } from '../src/catch-up-items.ts';
 
 // User, 2026-11-09: new long-form courses keep the classic per-km ring/pickup density and have Classic traffic.
@@ -172,3 +173,17 @@ for (const id of graphIds) {
     assert.equal(race.rings.length, before);
   });
 }
+
+// The original canonical-frame assertion above still runs for every graph.
+test('Skyfall visual rewards and the vehicle agree on the same projected lane and altitude', () => {
+  const race = createRace('skyfall-archipelago', { mode: 'classic' }), rt = race.course;
+  for (const item of [...race.rings, ...race.pickups]) {
+    if (item.localS < 1 || item.localS > routeLength(rt.spec.graph,item.edgeId)-1) continue;
+    placeCourseCar(rt,'YOU',item.edgeId,item.localS,{distance:1000,x:item.x,altitude:item.altitude});
+    const origin=graphOrigin(rt), view=graphCarVisual(rt,'YOU',origin);
+    const point=courseItemVisualPoint(rt,item,item.x,item.altitude,origin);
+    assert.ok(Math.hypot(...point.map((v,i)=>v-view.position[i]))<1e-8,item.edgeId+' '+item.localS);
+    const frame=courseItemVisualFrame(rt,item);
+    assert.ok(Math.hypot(...frame.up.map((v,i)=>v-view.frame.up[i]))<1e-8);
+  }
+});

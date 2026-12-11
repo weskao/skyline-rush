@@ -217,7 +217,7 @@ const isPreviewingPaint = (id: string): boolean =>
               <button v-for="(paint, id) in PAINTS" :key="id" type="button" :data-paint="id"
                 :data-state="paintState(id)" :aria-pressed="id === garageView.selected"
                 :aria-label="`${isPreviewingPaint(id) ? copy.previewing : copy.preview} ${t('paint.' + id, undefined, locale)} · ${copy[paintState(id)]}`">
-                <GaragePaintPreview :id="id" :color="paint.paint" />
+                <GaragePaintPreview :id="id" :color="paint.paint" :matte="paint.matte === true" />
                 <span v-if="isPreviewingPaint(id)" class="garage-preview-badge" aria-hidden="true">{{ copy.previewing }}</span>
                 <span class="garage-paint-meta">
                   <span class="garage-paint-name" :data-i18n="`paint.${id}`">{{ t('paint.' + id, undefined, locale) }}</span>

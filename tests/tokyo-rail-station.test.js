@@ -77,13 +77,16 @@ test('only High and Ultra draw the viaduct lights and the station bicycle shelte
     }
     // LOCAL-NODE, base 42d175b4, no train on the line. Medium is unchanged through the station area: a fixed piece
     // that pushed a house or shop out of the layout would show here (a shelter at 5367 m removed a noren shop).
-    for (const [at, medium, mediumDraws] of [[4700, 32_644, 23], [4800, 31_464, 26], [5000, 29_018, 24], [5200, 20_889, 24], [5400, 14_205, 24]]) {
+    // 2026-12-11: from 5000 m the stream reaches the 5450 m Hyperdrive bore, whose rail lines now stand behind its
+    // walls (tunnel-interior.md): +164 triangles there (29,018 / 20,889 / 14,205 before); 4700 and 4800 m unchanged.
+    for (const [at, medium, mediumDraws] of [[4700, 32_644, 23], [4800, 31_464, 26], [5000, 29_182, 24], [5200, 21_053, 24], [5400, 14_533, 24]]) {
       layer.stream(at, 'medium', 0, false);
       assert.deepEqual([triangles(layer), draws(layer)], [medium, mediumDraws], `Medium at ${at} m`);
     }
     // High at the deck was 69,250 triangles in 29 draws: the trim adds 2,202 and three draws (lights, shelter, its lamp).
+    // 2026-12-11: 71,452 before the Hyperdrive bore's rail lines moved behind its walls (+1,408, same 32 draws).
     layer.stream(5000, 'high', 0, false);
-    assert.deepEqual([triangles(layer), draws(layer)], [71_452, 32]);
+    assert.deepEqual([triangles(layer), draws(layer)], [72_860, 32]);
   } finally {
     layer.detach();
   }

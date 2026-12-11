@@ -35,7 +35,8 @@ test('the four corridors preserve road-contact data, distant scenery, terrain an
     coastal:'b5e053163e219eb53a915fe55bd953c853079b1ca37c9c9dc23cbc52d7f1f182',
     cosmic:'c1535f5f3916787c76ea5b3e74da7ec8f3b83c0df4e6c37badfcd1445217c51b',
     // Tokyo's tunnel clearance from the reference branch was already present before the atlas merge.
-    tokyo:'8a2f5f62d6cb1e63c60012118175a214f73d88a3ca82f9bb594591fd85dd9f04',
+    // 2026-12-11: rail props in the two Hyperdrive bores also stand behind the wall (tunnel-interior.md).
+    tokyo:'3207bd0c76957fd5fb54860be46cc3114655ea590a5cbcb1793404ead05f519b',
   };
   const kit = createSceneryKit();
   try {

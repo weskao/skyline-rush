@@ -46,8 +46,8 @@ landmarks · `src/world.js` lighting · `src/route-map.js` + `src/style.css` rou
   a kit line whose far run-on a building stops). The line's cars become one train that crosses on race time
   (`tokyoLineTrainCentre(row, seed, time)`, 25 m/s, six cars, 3–9 s gaps, direction from the layout seed), drawn where its
   solid part is and heard by true distance (`src/tokyo-train-audio.ts`). A deck under the 12 m flight maximum is a
-  drivable structure (`drivable-structures.md`); the road under it gets no new limit. Today: 38 lines, all bridged
-  (a line in a plain tunnel stands behind its wall, `tunnel-interior.md`); 34 decks drivable, 4 viaducts above 12 m drawn only. Guards:
+  drivable structure (`drivable-structures.md`); the road under it gets no new limit. Today: 31 lines, all bridged
+  (a line in any tunnel bore, Hyperdrive included, stands behind its wall, `tunnel-interior.md`); 27 decks drivable, 4 viaducts above 12 m drawn only. Guards:
   `tests/tokyo-rail-bridge.test.js` (RED before the bridge), `tests/tokyo-rail-bridge-browser.spec.js`.
 - A run-on is part of the line's footprint (`tokyoPropSlabs`), so movable kit pieces, decorative props and details give
   way to it and street blocks leave its bay open (`src/tokyo-roadside.ts`). On each side the line stops before the first
