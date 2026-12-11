@@ -3,7 +3,7 @@ import { AURORA_CURTAIN_GLSL, auroraCurtainDetail } from './aurora-sky-curtains.
 import { AURORA_ICE_COLOR, AURORA_ICE_UNIFORMS, makeAuroraIce } from './aurora-lakeshore-ice.ts';
 import { RAVINE_ALONG, RAVINE_CROSS } from './canyon-ravine.ts';
 import { COSMIC_PLANET_GLSL } from './courses/cosmic-sky.ts';
-import { duneDaylightMix } from './courses/dune-atmosphere.ts';
+import { DUNE_DUST_WALL_GLSL, duneDaylightMix, duneDustWallMix } from './courses/dune-atmosphere.ts';
 import * as THREE from 'three';
 import { instances, material } from './car-model.js';
 
@@ -27,13 +27,14 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
   const taipeiDusk = { value: 0 }, auroraCurtains = { value: 0 };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(2500, 24, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { taipeiDusk, auroraCurtains, coastalBayLight: { value: 0 }, cloudStructure: { value: 0 }, duneClear: { value: 0 }, top: { value: new THREE.Color('#101e43') }, horizon: { value: new THREE.Color('#d98785') }, warmth: { value: 1 }, aurora: { value: 0 }, cloudOpacity: { value: 1 }, cloudSun: { value: 1 }, cloudTint: { value: new THREE.Color('#4d3d60') }, time: { value: 0 } },
+    uniforms: { taipeiDusk, auroraCurtains, coastalBayLight: { value: 0 }, cloudStructure: { value: 0 }, duneClear: { value: 0 }, duneDust: { value: 0 }, top: { value: new THREE.Color('#101e43') }, horizon: { value: new THREE.Color('#d98785') }, warmth: { value: 1 }, aurora: { value: 0 }, cloudOpacity: { value: 1 }, cloudSun: { value: 1 }, cloudTint: { value: new THREE.Color('#4d3d60') }, time: { value: 0 } },
     vertexShader: 'varying vec3 vPosition; void main(){ vPosition=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: `varying vec3 vPosition; uniform vec3 top; uniform vec3 horizon,cloudTint; uniform float warmth,aurora,time,cloudOpacity,cloudSun,taipeiDusk,cloudStructure,duneClear,auroraCurtains,coastalBayLight;
+    fragmentShader: `varying vec3 vPosition; uniform vec3 top; uniform vec3 horizon,cloudTint; uniform float warmth,aurora,time,cloudOpacity,cloudSun,taipeiDusk,cloudStructure,duneClear,duneDust,auroraCurtains,coastalBayLight;
       float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
         return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
       ${COSMIC_PLANET_GLSL}
+      ${DUNE_DUST_WALL_GLSL}
       ${AURORA_CURTAIN_GLSL}
       void main(){vec3 dir=normalize(vPosition);float h=dir.y;
         vec3 skyHorizon=horizon, skyTop=top, clouds=cloudTint;
@@ -130,6 +131,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
         } else {
           col=mix(col,clouds+vec3(.32,.12,.02)*light*cloudSun*(1.-.82*duneClear),smoothstep(.45,.75,cloud)*band*.6*cloudOpacity);
         }
+        if (duneDust > .001) col = duneDustWall(dir,col,duneDust,time);
         if (cosmicPlanet) col = cosmicPlanetSky(dir,col);
         if (!polarDaylight && aurora > 0.0) {
           if (auroraCurtains>.0)col+=atlasAuroraCurtain(dir,time,auroraCurtains)*aurora;
@@ -238,6 +240,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
       mountains.boundingBox=mountains.boundingSphere=null;
     }
     sky.material.uniforms.duneClear.value=duneDaylightMix(id,preset,endless,quality,distance);
+    sky.material.uniforms.duneDust.value=duneDustWallMix(id,preset,endless,quality,distance);
     sun.visible=id==='coast'||(id==='canyon'&&skyStyle!==2);
     return sky.visible && skyStyle===4;
   }

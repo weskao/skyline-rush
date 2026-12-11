@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { applyCanyonRockPatina, canyonRockDetail } from '../canyon-rock-patina.ts';
+import type { VfxQuality } from '../vfx-settings.ts';
 
 type Point = readonly [number,number,number];
 type Frame = { point: Point; right: Point; forward: Point };
@@ -75,7 +77,10 @@ export function addDuneSandstoneFins(group:THREE.Group,id:string,start:number,en
   const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({
     vertexColors:true,roughness:1,flatShading:true,
   }));
+  const fractures={value:0};
+  applyCanyonRockPatina(mesh.material,fractures);
   mesh.name='Dune layered wind-eroded sandstone fins';
   mesh.receiveShadow=true;
   group.add(mesh);
+  return (quality:VfxQuality)=>{fractures.value=.84*canyonRockDetail(quality);};
 }

@@ -106,7 +106,7 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
     } else addMesh('Dune shoulder', ribbon.positions, ribbon.shoulderIndices, 0xb77b49);
   }
 
-  addDuneSandstoneFins(group,edgeId,startS,endS,length,sample);
+  const setFinQuality=addDuneSandstoneFins(group,edgeId,startS,endS,length,sample);
   const placed = positionDuneHazards(DUNE_TEMPEST_COURSE.hazards, edgeId, length, sample);
   for (const hazard of placed) {
     if (hazard.atS < startS || (hazard.atS >= endS && endS !== length)) continue;
@@ -195,6 +195,7 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
     if (disposed) return;
     if (previousRoadQuality!==quality) {
       for (const mat of pavement) setAtlasRoadSurface(mat,'dune-weathered-pavement',quality);
+      setFinQuality?.(quality);
       previousRoadQuality=quality;
     }
     for (const storm of storms) {
