@@ -47,12 +47,17 @@ test('Taipei shares weathered canopy and warm paper lantern tones on its origina
   }finally{kit.dispose();}
 });
 
-test('lantern stalls already appear in the temple approach and stay in the original furniture slots',()=>{
+test('temple-approach stalls preserve both rows and turn only intended finite slots into market fixtures',()=>{
  const windows=Array.from({length:5},(_,i)=>40+i);
- const candidates=windows.flatMap(i=>detailPlan('taipei',i,'high')).filter(i=>i.kind==='market-stall'&&i.distance<5330);
- assert.ok(candidates.length>=3&&candidates.length<=8,'temple approach has several warm lantern stands before the existing late market');
- assert.ok(candidates.every(i=>i.distance>=4900&&!isSolidProp(i)));
- assert.equal(candidates.filter(i=>i.slot>1&&i.side===-1).length,2);
+ const collect=(quality,finite)=>windows.flatMap(i=>detailPlan('taipei',i,quality,false,finite))
+   .filter(i=>i.kind==='market-stall'&&i.distance<5330);
+ const original=collect('high',false), finite=collect('high',true);
+ assert.equal(original.length,6,'keep the original six right-side stalls');
+ assert.deepEqual(finite.filter(i=>i.slot<=1),original);
+ assert.deepEqual(finite.filter(i=>i.slot>1&&i.side===-1).map(i=>Math.round(i.distance)),[5014,5115,5136]);
+ assert.deepEqual(finite.filter(i=>i.slot>1&&i.side===1).map(i=>Math.round(i.distance)),[5021,5118,5233]);
+ assert.ok(finite.every(i=>i.distance>=4900&&!isSolidProp(i)));
+ assert.deepEqual(collect('low',true),collect('low',false));
  assert.equal(roadObstacles('taipei').length,41);
 });
 
