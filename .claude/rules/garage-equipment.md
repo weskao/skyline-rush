@@ -21,6 +21,8 @@ For new paint IDs, names and artwork, follow `.claude/rules/raster-artwork.md`.
 Changing car models carries forward the equipped paint and any live paint preview. Persist
 only the equipped paint for the new car, and let the shared model loader warm the replacement
 before drawing it. Guards: `tests/crimson-gt-browser.spec.js` and `tests/garage-model.test.js`.
+Locked effect strategies must keep the same port-update methods as the active effects.
+They must accept model-authored ports without allocating or showing the locked visuals.
 
 Verify each changed item on every selectable car. Check the Garage preview and the equipped
 appearance after switching cars, including the home showcase and races where the item appears.

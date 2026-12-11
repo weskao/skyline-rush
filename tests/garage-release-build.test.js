@@ -274,3 +274,25 @@ test('the bundle fence marker is unique to the Firestore preview store, not the 
   const vite = readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8');
   assert.match(vite, /includes\(WAVE3_PREVIEW_STORE_MARKER\)/);
 });
+
+test('locked jet effects accept a different car’s ports without allocating effects', async () => {
+  const { pathToFileURL } = await import('node:url');
+  const { Group, Object3D } = await import('three');
+  const { rearPortsOf } = await import('../src/rear-ports.ts');
+  const car = new Group();
+  for (const [index, x] of [[1, -.44], [2, .44]]) {
+    const nozzle = new Object3D();
+    nozzle.name = 'nozzle_rear_0' + index;
+    nozzle.position.set(x, .52, 2.39);
+    car.add(nozzle);
+  }
+  const ports = rearPortsOf(car);
+  assert.equal(ports.length, 2);
+  const { aliases } = selectGarageReleaseBuild('production');
+  const { createVoidPulseBeams } = await import(pathToFileURL(aliases['#garage-void-beams']).href);
+  const { createNitroTrail } = await import(pathToFileURL(aliases['#garage-nitro-trail']).href);
+  const beams = createVoidPulseBeams();
+  const trail = createNitroTrail();
+  for (const effect of [beams, trail]) effect.setPorts(ports);
+  assert.deepEqual([beams.mesh, trail.streaks, trail.halo, trail.pool].map(part => part.visible), [false, false, false, false]);
+});
