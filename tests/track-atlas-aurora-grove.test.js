@@ -50,7 +50,7 @@ test('the new S-bend shoulder firs root into visible rock without adding a scene
 test('the upper S-bend fir belt stays seated on both opaque snow shoulders', () => {
   const scene=new Scene(), route=classicRoadRoute('aurora'), terrain=createAuroraEscarpment(scene);
   const scenery=createClassicTrackScenery(scene), matrix=new Matrix4();
-  const newStations=[3079,3101,3145,3211,3255,3299,3343,3387,3431,3497,3563,3651,3717,3783,3849];
+  const newStations=[3079,3101,3145,3211,3255,3299,3343,3387,3431,3497,3563,3651,3717,3783,3849,3380,3450,3630,3440,3510,3695];
   const layers=scenery.groups.aurora.children;
   try {
     const priorWindow=auroraFirCompanions(2880,4260,'high');
