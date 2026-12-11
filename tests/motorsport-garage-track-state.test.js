@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
+import { effectScope, ref, watch } from 'vue';
+import { defaultGarageCamera, dragGarageCamera, garageSectionCamera } from '../src/garage-camera.ts';
 import { setAttributeIfChanged, setHiddenIfChanged } from '../src/hud-dom.ts';
 
 function source(path, start, end) {
@@ -63,19 +65,44 @@ for (const category of ['store', 'collection']) test('Garage reopens ' + categor
 });
 
 test('Garage repeated category does not reset a manually adjusted Studio camera', () => {
-  let click, calls = 0;
-  const garage = { querySelector: () => ({ addEventListener: (_, fn) => { click = fn; } }) };
-  const getSection = new Function('garageScreen', 'followSection', "let section = 'paints';\n" +
-    source('garage-ui.ts', "  garageScreen.querySelector('.garage-section-nav')!", '  function equipPaint') +
-    '\nreturn () => section;')(garage, () => calls++);
-  const press = (id, selected) => click({ target: { closest: () => ({
-    dataset: { garageSection: id }, getAttribute: () => String(selected),
-  }) } });
-  press('paints', true);
-  assert.equal(calls, 0);
-  press('effects', false);
-  assert.equal(calls, 1);
-  assert.equal(getSection(), 'effects');
+  const scope = effectScope();
+  const section = ref('paints'), catalog = { value: { scrollTop: 123 } };
+  const screen = { open: true }, studio = { page: 'studio' };
+  const adjusted = dragGarageCamera(defaultGarageCamera(), 75, 15);
+  let applied = 0;
+  const selectSection = new Function('section', 'catalog', 'demo', 'wave3DemoEnabled',
+    source('GaragePanel.vue', 'function selectSection(', 'function resetGarage') + '\nreturn selectSection;')
+    (section, catalog, { value: null }, false);
+  try {
+    const camera = scope.run(() => new Function('watch', 'garageSectionView', 'garageScreen', 'garageStudioView',
+      'garageSectionCamera', 'initial', 'onApply',
+      'let camera = initial; function setCamera(next) { camera = next; onApply(); }\n' +
+      source('garage-ui.ts', '  function followSection()', '  function equipPaint') + '\nreturn () => camera;')
+      (watch, section, screen, studio, garageSectionCamera, adjusted, () => applied++));
+    selectSection('paints');
+    assert.equal(camera(), adjusted);
+    assert.equal(applied, 0);
+    assert.equal(catalog.value.scrollTop, 123);
+    selectSection('effects');
+    assert.equal(applied, 1);
+    assert.deepEqual(camera(), garageSectionCamera('effects', adjusted).camera);
+    assert.equal(catalog.value.scrollTop, 0);
+    const effectsCamera = camera();
+    selectSection('effects');
+    assert.equal(applied, 1);
+    assert.equal(camera(), effectsCamera);
+    studio.page = 'home';
+    selectSection('cars');
+    assert.equal(applied, 1);
+    assert.equal(camera(), effectsCamera);
+    studio.page = 'studio';
+    screen.open = false;
+    selectSection('paints');
+    assert.equal(applied, 1);
+    assert.equal(camera(), effectsCamera);
+  } finally {
+    scope.stop();
+  }
 });
 
 test('unchanged track download card emits no DOM writes but progress, locale and ready state still update', () => {
