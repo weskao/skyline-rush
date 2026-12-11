@@ -10,6 +10,7 @@ import { createFrostbiteReflectorWindow } from './courses/frostbite-reflector-wi
 import { animateFrostbiteMist } from './courses/frostbite-mist-flow.ts';
 import { addFrostbiteRoadIce } from './courses/frostbite-road-ice.ts';
 import { bakeFrostbiteCliffTerraces,buildFrostbiteCliffTerraces } from './courses/frostbite-cliff-terraces.ts';
+import { bakeFrostbiteHairpinWall, buildFrostbiteHairpinWall } from './courses/frostbite-hairpin-icewall.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 import { buildFrostbiteSentinelRidges, setFrostbiteSentinelDetail } from './courses/frostbite-sentinel-ridges.ts';
 import { bakeFrostbiteWaterfall, buildFrostbiteWaterfall, frostbiteWaterfallStrata, markFrostbiteSlopeStrata } from './courses/frostbite-waterfall.ts';
@@ -252,6 +253,8 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
   const waterfallMaterial = frostbiteWaterfallStrata(materials.terrain);
   const basinIce = buildFrostbiteBasinIce(TILE,(x,z,y)=>height(x,z,y)+frostbiteBasinDrift(x,z));
   const cliffTerraces = buildFrostbiteCliffTerraces(TILE,(x,z,y)=>height(x,z,y)+frostbiteBasinDrift(x,z));
+  let hairpinRange: { geometry: THREE.BufferGeometry; low: THREE.Sphere; full: THREE.Sphere; chunk: typeof chunks[number]; baseRadius: number; fullRadius: number } | undefined;
+  const hairpinTile = Math.floor(870 / TILE)+','+Math.floor(-3090 / TILE);
   for (const [tile, fallbackY] of terrainTiles()) {
     const [tx, tz] = tile.split(',').map(Number), x0 = tx * TILE, z0 = tz * TILE, n = TILE / CELL;
     const plane = new THREE.PlaneGeometry(TILE, TILE, n, n).rotateX(-Math.PI / 2).translate(x0 + TILE / 2, 0, z0 + TILE / 2);
@@ -262,19 +265,27 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     }
     plane.computeVertexNormals(); paintGlacier(plane);
     const detail = waterfall.get(tile), ice = basinIce.get(tile), cliffs = cliffTerraces.get(tile);
+    const hairpin = tile === hairpinTile;
     if (cliffs) markFrostbiteSlopeStrata(plane);
     const base = detail ? bakeFrostbiteWaterfall(plane, detail) : plane;
     const banks = ice ? bakeFrostbiteBasinIce(base,ice) : base;
     const terraces = cliffs ? bakeFrostbiteCliffTerraces(banks,cliffs) : banks;
     const anchors = shoulderAnchors.get(tile);
-    const terrain = anchors ? bakeFrostbiteShoulderAnchors(terraces,anchors) : terraces;
-    terrain.computeBoundingSphere();
+    const stock = anchors ? bakeFrostbiteShoulderAnchors(terraces,anchors) : terraces;
+    stock.computeBoundingSphere();
+    const low = stock.boundingSphere!;
+    const terrain = hairpin ? bakeFrostbiteHairpinWall(stock,
+      buildFrostbiteHairpinWall((x,z,y)=>height(x,z,y)+frostbiteBasinDrift(x,z))) : stock;
+    if (hairpin) terrain.computeBoundingSphere();
     const mesh = new THREE.Mesh(terrain, materials.terrain), chunk = new THREE.Group();
-    if (detail || cliffs) strataTiles.push(mesh);
+    if (detail || cliffs || hairpin) strataTiles.push(mesh);
     mesh.name = 'canyon-terrain'; chunk.name = `frostbite-tile-${tile}`; chunk.add(mesh);
     const x = x0 + TILE / 2, z = z0 + TILE / 2, bounds = terrain.boundingSphere!;
-    const radius = detail || ice || cliffs ? bounds.radius + Math.hypot(bounds.center.x - x, bounds.center.z - z) : TILE * Math.SQRT1_2;
-    chunks.push({ group: chunk, x, z, radius });
+    const baseRadius = detail || ice || cliffs ? low.radius + Math.hypot(low.center.x - x, low.center.z - z) : TILE * Math.SQRT1_2;
+    const fullRadius = hairpin ? Math.max(baseRadius,bounds.radius + Math.hypot(bounds.center.x - x, bounds.center.z - z)) : baseRadius;
+    const entry = { group: chunk, x, z, radius: fullRadius };
+    if (hairpin) hairpinRange = { geometry: terrain, low, full: bounds, chunk: entry, baseRadius, fullRadius };
+    chunks.push(entry);
     group.add(chunk);
   }
 
@@ -321,7 +332,7 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
   group.add(mist);
   for (const chunk of chunks) skipHiddenMatrixWork(chunk.group); // culled chunks + parked scene: no hidden matrix work
   scene.add(skipHiddenMatrixWork(group));
-  let disposed = false, strataEnabled = false;
+  let disposed = false, strataEnabled: boolean | undefined;
 
   return {
     group,
@@ -331,6 +342,12 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
       if (strataEnabled !== (quality !== 'low')) {
         strataEnabled = quality !== 'low';
         for (const mesh of strataTiles) mesh.material = strataEnabled ? waterfallMaterial : materials.terrain;
+        if (hairpinRange) {
+          const { geometry, low, full, chunk, baseRadius, fullRadius } = hairpinRange;
+          geometry.setDrawRange(0,strataEnabled ? geometry.index!.count : geometry.userData.hairpinWallIndex);
+          geometry.boundingSphere = strataEnabled ? full : low;
+          chunk.radius = strataEnabled ? fullRadius : baseRadius;
+        }
         for (const {geo,chunk} of sentinelRanges) {
           const bounds=setFrostbiteSentinelDetail(geo,strataEnabled);
           chunk.x=bounds.center.x; chunk.z=bounds.center.z; chunk.radius=bounds.radius;

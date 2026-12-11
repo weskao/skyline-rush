@@ -13,10 +13,7 @@ import {createFrostbiteRaceScene} from './src/frostbite-race-scene.ts';
 const race=createFrostbiteRaceScene(new Scene());
 const output=[], sceneRoot=race.group;
 sceneRoot.updateMatrixWorld(true);
-sceneRoot.traverse(mesh=>{
-  const g=mesh.geometry, first=g?.userData.cliffTerraceStart;
-  if(first===undefined)return;
-  const last=g.userData.shoulderAnchorStart??g.attributes.position.count;
+const append = (g, first, last, name) => {
   const points=[...g.attributes.position.array].slice(first*3,last*3);
   const colors=[...g.attributes.color.array].slice(first*3,last*3);
   const uv=[...g.attributes.uv.array].slice(first*2,last*2);
@@ -27,7 +24,18 @@ sceneRoot.traverse(mesh=>{
     if(row.some(v=>v<first||v>=last))throw Error('ice face touches terrain index');
     faces.push(...row.map(v=>v-first));
   }
-  output.push({name:'Frostbite cliff terraces · tile '+output.length,points,colors,faces,uv});
+  output.push({name,points,colors,faces,uv});
+};
+sceneRoot.traverse(mesh=>{
+  const g=mesh.geometry, first=g?.userData.cliffTerraceStart, shelf=g?.userData.hairpinWallVertex;
+  if(first!==undefined)
+    append(g,first,g.userData.shoulderAnchorStart??shelf??g.attributes.position.count,
+      'Frostbite cliff terraces · tile '+output.length);
+});
+sceneRoot.traverse(mesh=>{
+  const g=mesh.geometry, shelf=g?.userData.hairpinWallVertex;
+  if(shelf!==undefined)
+    append(g,shelf,g.attributes.position.count,'5100 m left approach · stepped ice wall');
 });
 console.log(JSON.stringify(output));
 race.dispose();
@@ -116,7 +124,7 @@ for ridge in data:
     obj.location=origin
     obj.data.materials.append(material)
     total+=len(points)
-scene['runtime_source']='src/courses/frostbite-cliff-terraces.ts'
+scene['runtime_source']='src/courses/frostbite-cliff-terraces.ts and src/courses/frostbite-hairpin-icewall.ts'
 scene.unit_settings.system='METRIC'
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(here/'frostbite-runtime-cliff-terraces.blend'),compress=True)

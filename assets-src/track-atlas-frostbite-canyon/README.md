@@ -38,12 +38,16 @@ frames retained all draw calls and added 345–460 triangles.
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/build-runtime-basin-ice.py
 ```
 
-## Finish basin cliff terraces
+## Glacier cliff terraces
 
 Twenty new glacier ledges extend the inland wall from 12.965 km through the
 finish approach and to the existing runout. They use the same opaque tile
 draws and leave the outer sightline, base terrain and collision untouched.
-The terrace archive contains 14 editable tiles with 825 runtime vertices.
+The left approach to the 5.1 km hairpin adds a separate stepped ice shelf,
+with two breaks in the snow cut and an editable shear mask. Its 64 vertices
+and 98 triangles append to an existing opaque terrain tile for Medium/High;
+Low keeps the original terrain draw range and culling bounds. The archive
+contains 14 original terrace objects and this new piece (889 vertices total).
 Reopen the archive or layout and use the exporter in verification mode to
 check the geometry and its editable ice-shear UV mask.
 
@@ -63,7 +67,7 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/
 ```
 
 `frostbite-canyon-route-layout.blend` collects the 13.799 km measured race alignment,
-three exact shortcut structures, and 1,908 editable placements (202 mesh
+three exact shortcut structures, and 1,909 editable placements (203 mesh
 datablocks), including 87 base terrain tiles with the race vertex colours.
 The 26 road and 26 paint tiles preserve the original meshes through the 1.5 km
 finish runout; the measured ribbon and shortcut outlines stay selectable as

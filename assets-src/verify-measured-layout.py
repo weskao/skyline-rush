@@ -10,7 +10,7 @@ length, parts, meshes, windows = {
     "monsoon-ruins": (12562, 541, 297, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
     "volcanic-crown": (15963, 591, 423, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
     "stormline-megacity": (14458, 1717, 118, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
-    "frostbite-canyon": (13799, 1908, 202, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
+    "frostbite-canyon": (13799, 1909, 203, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
 }[track]
 bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))
 scene = bpy.context.scene
@@ -106,7 +106,9 @@ if track == "volcanic-crown":
     assert magma.get("static_preview_of")
 if track == "frostbite-canyon":
     ledges = [obj for obj in assets if obj.get("source_file") == "frostbite-runtime-cliff-terraces.blend"]
-    assert len(ledges) == 14 and sum(len(o.data.vertices) for o in ledges) == 825
+    assert len(ledges) == 15 and sum(len(o.data.vertices) for o in ledges) == 889
+    hairpin = next(o for o in ledges if "left approach" in o.name)
+    assert len(hairpin.data.vertices) == 64 and len(hairpin.data.polygons) == 98
     assert all(o.data.uv_layers.get("Runtime cliff shear") for o in ledges)
     landmarks = [obj for obj in assets if obj.get("source_file") == "frostbite-runtime-landmarks.blend"]
     assert len(landmarks) == 1317 and len({obj.data for obj in landmarks}) == 5
