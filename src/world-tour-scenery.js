@@ -3,6 +3,7 @@ import { buildPooledCoastalSeaWall } from './coastal-seawall.ts';
 import { prepareCoastalTerrainBank, stylePackedCoastalTerrain } from './coastal-cliff-relief.ts';
 import { atlasCorridor, boulevardPalm, boulevardTree } from './world-tour-boulevard.js';
 import { isTaipeiMarketSlot, taipeiMarketStall } from './taipei-market-stall.ts';
+import { bakeTaipeiTrafficLight } from './taipei-traffic-light.ts';
 import { createWorldTourPropMaterials } from './world-tour-prop-materials.js';
 import * as THREE from 'three';
 import { RACE_TRACKS, ROAD_LIMIT } from './game.js';
@@ -332,10 +333,21 @@ export function createSceneryKit() {
     else if(trackId==='coastal')fitCoastalFoundations(group,distance,lateral,rise);
     return group;
   }
-  function build(trackId,kind,size=1,detailedAlpineProp=false) {
+  let taipeiTrafficGeometry;
+  function build(trackId,kind,size=1,detailedStaticProp=false) {
     const g=new THREE.Group();g.name=kind;
     if(!props[kind])throw Error('Unknown scenery asset: '+kind);
-    props[kind](g,trackId==='alpine'&&detailedAlpineProp,size);g.scale.setScalar(size);
+    if(trackId==='taipei'&&kind==='traffic-light'&&detailedStaticProp){
+      if(!taipeiTrafficGeometry){
+        props[kind](g);
+        taipeiTrafficGeometry=bakeTaipeiTrafficLight(g);
+        g.clear();
+      }
+      const light=new THREE.Mesh(taipeiTrafficGeometry,material('#ffffff',false,true));
+      light.name='Taipei baked traffic light';
+      g.add(light);
+    }else props[kind](g,trackId==='alpine'&&detailedStaticProp,size);
+    g.scale.setScalar(size);
     return g;
   }
   // Absolute distance noise keeps sculpted terrain continuous across chunks.
@@ -391,5 +403,5 @@ export function createSceneryKit() {
     if(packed&&trackId==='alpine'&&!low&&finiteDetails)return styleAlpineGraniteBatch(terrain,materials);
     return packed&&trackId==='coastal'&&!low?stylePackedCoastalTerrain(terrain,materials,start,end,strips+1,finiteDetails,coastalBreeze):terrain;
   }
-  return { build,place,terrain,material,coastalBreeze,dispose };
+  return { build,place,terrain,material,coastalBreeze,dispose(){taipeiTrafficGeometry?.dispose();dispose();} };
 }
