@@ -60,3 +60,22 @@ test('Alpine rock cuts and small track signals use bounded geometry without losi
     }
   } finally { reference.dispose(); kit.dispose(); }
 });
+
+test('Alpine Medium banks keep the terrain silhouette but spend fewer triangles on granite cladding', () => {
+  const kit = createSceneryKit();
+  const tiers = ['high', 'medium'].map(tier => Array.from({ length: 10 }, (_, chunk) =>
+    kit.terrain('alpine', chunk, false, true, null, tier)));
+  const total = groups => groups.reduce((n, group) => n + group.children.reduce((sum, mesh) => sum + mesh.geometry.index.count / 3, 0), 0);
+  try {
+    assert.ok(total(tiers[1]) <= total(tiers[0]) * .72, 'Medium should spend less on cladding than High');
+    for (const [chunk, high] of tiers[0].entries()) for (const [side, mesh] of high.children.entries()) {
+      const a = mesh.geometry, b = tiers[1][chunk].children[side].geometry;
+      const count = a.userData.baseTerrainVertices;
+      assert.equal(b.userData.baseTerrainVertices, count);
+      assert.deepEqual(b.attributes.position.array.slice(0, count * 3), a.attributes.position.array.slice(0, count * 3));
+    }
+  } finally {
+    for (const groups of tiers) for (const group of groups) for (const mesh of group.children) mesh.geometry.dispose();
+    kit.dispose();
+  }
+});
