@@ -1,4 +1,5 @@
 import type { Vector3 } from 'three';
+import type { TrackSection } from './game-types.ts';
 // In-race camera rig: one tunable table plus the pure math that reads it. src/world.js owns the Three.js camera
 // and only applies these numbers; the ready-screen showcase views live in src/track-preview.ts.
 import { MAX_SPEED } from './drive-rules.ts';
@@ -131,6 +132,12 @@ export function preserveGraphChaseRadius(eye: Vector3, car: Vector3, desiredEye:
   if (nominal - actual <= .01) return;
   if (actual < 1e-5) { eye.copy(desiredEye); return; }
   eye.sub(car).multiplyScalar(Math.sqrt(nominal / actual)).add(car);
+}
+
+/** Narrow legacy cameras need the same horizontal guard while an elevated shortcut rejoins the road. */
+export function inPortraitShortcutLanding(sections: readonly TrackSection[], distance: number, altitude: number, aspect: number): boolean {
+  return aspect < .8 && altitude > .6 && sections.some(s => s.type === 'shortcut' &&
+    distance >= s.to - 45 && distance <= s.to + 64);
 }
 
 /** A shared safety bound for graph chase framing, irrespective of the active edge. It does not change camera mode, eye or FOV. */

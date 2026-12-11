@@ -27,7 +27,7 @@ import { createClassicRoadRender } from './classic-road-render.ts'; import { set
 import { createEffects } from './effects.js';
 import { createAeroVFX } from './aero-vfx.js';
 import { vfxSettings, createSprintVfx, sprintBloomBoost, sprintFovOffset } from './vfx-settings.ts';
-import { raceCameraView, rigBack, rigLook, rigHeight, rigFov, rigShake, rigKick, rigRumble, rigJolt, rumbleFloor, stepCameraSwing, frameChaseSightline, frameGraphChaseVisibility, preserveGraphChaseRadius } from './race-camera.ts';
+import { raceCameraView, rigBack, rigLook, rigHeight, rigFov, rigShake, rigKick, rigRumble, rigJolt, rumbleFloor, stepCameraSwing, frameChaseSightline, frameGraphChaseVisibility, preserveGraphChaseRadius, inPortraitShortcutLanding } from './race-camera.ts';
 import { observeRenderSize, renderPixelRatioForQuality, renderSamples } from './render-resolution.ts';
 import { warmupShaders } from './shader-warmup.ts';
 import { createRenderer } from './webgl-renderer.ts';
@@ -754,7 +754,18 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const snap = !initialized || resizeCut || recoveryView.cut || (photoView && race.phase === 'paused');
       camera.position.lerp(desiredCamera, snap ? 1 : smoothing); smoothLook.lerp(lookTarget, snap ? 1 : smoothing);
       initialized = true;
-      if (race.course && !first && !preview && !photoView && race.phase !== 'finished') { preserveGraphChaseRadius(camera.position, player.position, desiredCamera); frameGraphChaseVisibility(camera.position, lookTarget.copy(smoothLook), player.position, camera.aspect, view.fov); camera.lookAt(lookTarget); } else camera.lookAt(smoothLook);
+      const frostbiteLandingFrame = !race.course && trackId === FROSTBITE_ID && !endlessActive &&
+        inPortraitShortcutLanding(race.sections, distance, visualCar.altitude, camera.aspect);
+      if ((race.course || frostbiteLandingFrame) && !first && !preview && !photoView && race.phase !== 'finished') {
+        const chaseAim = lookTarget.copy(smoothLook);
+        if (race.course) {
+          preserveGraphChaseRadius(camera.position, player.position, desiredCamera);
+          frameGraphChaseVisibility(camera.position, chaseAim, player.position, camera.aspect, view.fov);
+        } else {
+          frameChaseSightline(camera.position, chaseAim, player.position, camera.aspect, view.fov, .56);
+        }
+        camera.lookAt(chaseAim);
+      } else camera.lookAt(smoothLook);
       carBank = THREE.MathUtils.damp(carBank, !reducedMotion && first && visualCar.altitude > 1 ? -(input.steer || 0) * 0.025 : 0, 5, dt); // flight banks first person only: the chase horizon stays level
       camera.rotation.z += carBank;
       // Applied after lookAt, so the shake never feeds the smoothed camera position.
