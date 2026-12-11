@@ -39,7 +39,7 @@ for ob in [o for o in scene.objects if o.type in {"CAMERA", "LIGHT"}]:
 
 def look(ob, target, up="Z"):
     d = Vector(target) - ob.location
-    ob.rotation_euler = d.to_track_quat("-Z", "Y").to_euler() if up == "Z" else (0, 0, -1.5707963)
+    ob.rotation_euler = d.to_track_quat("-Z", "Y").to_euler() if up == "Z" else (0, 0, 1.5707963)   # top view: nose to the right, as reference 04
 
 
 def area(location, target, size, energy):
