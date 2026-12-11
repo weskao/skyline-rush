@@ -6,6 +6,48 @@ const RANGES = [[260,840],[1380,2070],[2470,3320]] as const;
 const OFFSET = -24.5;
 let shared: THREE.BufferGeometry | undefined;
 
+const stationMaterials=new WeakMap<THREE.MeshStandardMaterial,THREE.MeshStandardMaterial>();
+
+function withRecessedLamps(base:THREE.MeshStandardMaterial) {
+  const cached=stationMaterials.get(base);
+  if(cached)return cached;
+  const facade=base.clone();
+  facade.vertexColors=true;
+  facade.emissive.set('#7d64ad');
+  facade.emissiveIntensity=.14;
+  facade.customProgramCacheKey=()=>'cosmic-station-facade-v1';
+  facade.onBeforeCompile=shader=>{
+    shader.vertexShader=shader.vertexShader
+      .replace('#include <common>','#include <common>\nvarying vec3 vOrbitalStationLocal;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvOrbitalStationLocal = position;');
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <common>','#include <common>\nvarying vec3 vOrbitalStationLocal;')
+      .replace('#include <color_fragment>',`#include <color_fragment>
+        #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
+        float warmLens = smoothstep(.34,.45,vColor.r-vColor.b) * smoothstep(.31,.50,vColor.g);
+        float stationSide = smoothstep(.65,1.15,vOrbitalStationLocal.x);
+        float stationRib = 1. - smoothstep(.027,.065,abs(abs(vOrbitalStationLocal.z)-.38));
+        float stationSeam = 1. - smoothstep(.035,.15,abs(vOrbitalStationLocal.y-12.4));
+        float stationPanel = mix(.87,1.08,smoothstep(.12,.39,abs(vOrbitalStationLocal.z)));
+        diffuseColor.rgb *= mix(1.,stationPanel*(1.- .27*max(stationRib,stationSeam)),stationSide*(1.-warmLens));
+        #endif`)
+      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+        #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
+        float stationLensEdge = smoothstep(.20,.255,abs(vOrbitalStationLocal.z));
+        totalEmissiveRadiance += warmLens * mix(.46,.22,stationLensEdge)*vec3(1.,.48,.20);
+        #endif`);
+  };
+  stationMaterials.set(base,facade);
+  const release=()=>{
+    base.removeEventListener('dispose',release);
+    stationMaterials.delete(base);
+    facade.dispose();
+  };
+  base.addEventListener('dispose',release);
+  return facade;
+}
+
+
 function shellGeometry() {
   if(shared)return shared;
   const pieces: THREE.BoxGeometry[]=[];
@@ -31,7 +73,7 @@ function shellGeometry() {
 }
 
 /** Stream independent stretches of side wall; gaps retain views of the exterior. */
-export function createCosmicStationShell(start:number,end:number,low:boolean,material:THREE.MeshStandardMaterial) {
+export function createCosmicStationShell(start:number,end:number,low:boolean,material:THREE.MeshStandardMaterial,finiteDetails=true) {
   const step=low?28:19;
   const spans=RANGES.flatMap(([a,b])=>{
     const from=Math.max(start,a),to=Math.min(end,b);
@@ -39,7 +81,7 @@ export function createCosmicStationShell(start:number,end:number,low:boolean,mat
     return Array.from({length:Math.ceil((to-from)/step)},(_,i)=>[from+i*step,Math.min(to,from+(i+1)*step)] as const);
   });
   if(!spans.length)return null;
-  const hull=new THREE.InstancedMesh(shellGeometry(),material,spans.length);
+  const hull=new THREE.InstancedMesh(shellGeometry(),!low&&finiteDetails?withRecessedLamps(material):material,spans.length);
   const matrix=new THREE.Matrix4(), scaled=new THREE.Matrix4();
   const left=new THREE.Vector3(), right=new THREE.Vector3(), up=new THREE.Vector3(), back=new THREE.Vector3(), y=new THREE.Vector3(0,1,0);
   const center=new THREE.Vector3();

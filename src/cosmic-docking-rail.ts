@@ -33,7 +33,7 @@ function railGeometry() {
 export function createCosmicDockingRail(start: number, end: number, low: boolean,
   material: THREE.MeshStandardMaterial, finiteDetails=true) {
   const from=Math.max(start,FROM), to=Math.min(end,TAIL);
-  const shell=to<=from?(createCosmicStationShell(start,end,low,material) ??
+  const shell=to<=from?(createCosmicStationShell(start,end,low,material,finiteDetails) ??
     (low||!finiteDetails?null:createCosmicOpenDeck(start,end,material))):null;
   if(to<=from&&!shell)return null;
   material.vertexColors=true;
