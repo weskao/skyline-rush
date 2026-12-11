@@ -1,3 +1,12 @@
+# 路邊建築細節 Phase A：程序天際線（2026-12-11）
+
+- [x] 程序天際線（Low、Endless、練習與 kit 未載入時的 Coast／Neon）改為玻璃主體加 5 個飾帶部件：店面簷口、腰帶、懸挑層、退縮頂冠、機房或尖塔（`src/skyline-building.ts`）。飾帶併入原 160 棟的 InstancedMesh（960 個 instance），以 instanceColor 呈較亮混凝土色，draw call 不變。`tests/skyline-building.test.js` 4 項；第 3 項在舊 `updateSkyline` 上 RED（0 ≠ 800），第 4 項在缺 `shadeSkylinePool` 時 RED。提交 `da262ef7`。
+- [x] `pnpm test` 5,150 項通過、0 失敗、4 項跳過；型別檢查與模組大小通過（`src/world.js` 維持 862 行）。`make verify` 的瀏覽器部分無效：執行中工作樹被另一 session rebase 並切到 develop，204 項失敗皆為 Garage／wave3 等無關規格並伴隨 vite 重啟錯誤。改在 `077c87d1` 獨立工作樹重跑：`neon-look`、`coast-scenery`、`shader-warmup`（Low／High）29 項與 `garage-vfx-catalog` 29 項全數通過（LOCAL-CHROME）。
+- [x] `visual-fidelity.mjs`（基準 `55e2c2fd`）：17／20 場景 max 0，`m-race-neon-ultra` 重跑兩次皆 0。`m-home-tokyo` 的 11／8 px 在基準對基準也出現，`m-race-tokyo-high` 在自身重複渲染即差 8，屬既有不穩定場景。
+- [x] 效能 ABAB（LOCAL-CHROME，Neon Low 桌面，`8218c3f1` 對 `da262ef7`，各 3 輪中位數）：1,500 m draw call 154 → 154、render 提交 p50 1.6 → 1.6 ms、三角形約 +9.4k；6,500 m draw call 149 → 149、p50 1.5 → 1.5 ms。僅量 CPU 提交，未量 GPU 時間；未測實體手機。
+- [x] Low 畫質前後實機截圖：Neon 1,500／6,500 m 行駛與 Home，桌面、手機直向與橫向；6,500 m 對照圖已送 Telegram。
+- [ ] 中等以上畫質的 Blender 建築細節：依擁有者決定轉交 Phase B（Neon）與 Phase C（Tokyo）。
+
 # World Tour 著色器與燈塔可見性（2026-12-10）
 
 - [x] 在 `48891fbe` 重現台北於 9,400 m 首次繪製河岸時增加一個 WebGL program。用隱藏樣本預熱同一材質，實際賽道從起跑到 9,400 m 維持 94 個 programs，河岸網格仍依距離建立。
