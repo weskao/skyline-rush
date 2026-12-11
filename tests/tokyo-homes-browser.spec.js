@@ -4,10 +4,11 @@ import { test, watchRequests } from './helpers/gameplay-browser.js';
 import { frames, hold, raceTokyo } from './helpers/tokyo-race.js';
 import { tokyoHomesPlan } from '../src/tokyo-homes.ts';
 import { TOKYO_HOMES_WINDOW } from '../src/tokyo-homes-layer.ts';
+import { TOKYO_JP_PARCELS } from '../src/tokyo-jp-parcels.ts';
 
 const shots = process.env.TOKYO_HOUSE_SHOTS;
 const lots = tokyoHomesPlan().items.filter(item => item.piece === 'home_japanese');
-const site = 1994;
+const site = TOKYO_JP_PARCELS.find(([, , kind]) => kind === 'open')[0];
 const views = [
   ['desktop', 'high', 1440, 900, 1949],
   ['portrait', 'medium', 390, 844, 1939],

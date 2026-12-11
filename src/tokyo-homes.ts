@@ -8,6 +8,7 @@ import { TOKYO_PROCEDURAL_HOMES, type TokyoHomePiece } from './tokyo-homes-manif
 import { createClashIndex, footprintBoxes, placedSlabs, type LocalBox, type Slab } from './tokyo-clash.ts';
 import { tokyoLayout, tokyoRunOn } from './tokyo-clearance.ts';
 import { TOKYO_FOOTPRINTS } from './tokyo-footprints.ts';
+import { TOKYO_JP_PARCELS, tokyoParcelParts, type TokyoParcelKind } from './tokyo-jp-parcels.ts';
 import { hash } from './tokyo-roadside-facade.ts';
 import { roadsideSlabs, tokyoRoadsideBlocks } from './tokyo-roadside.ts';
 import { blocksTokyoShortcut } from './tokyo-shortcuts.ts';
@@ -21,7 +22,7 @@ export const TOKYO_HOME_BOUNDS: Readonly<Record<TokyoHomePiece, readonly [number
   home_flat: [-3.6, -4.2, 3.6, 5.22, 7.01],
   home_shed: [-3.25, -4.87, 3.25, 5.2, 9.2],
   home_apartment: [-6.75, -4.5, 7.36, 7.07, 7.04],
-  home_japanese: [-4.4, -3.9, 4.4, 3.9, 5.03],
+  home_japanese: [-4.74, -4.42, 4.65, 4.42, 5.94],
   wall_block: [-3.05, -.16, 3.05, .16, 1.63],
   wall_board: [-3, -.08, 3, .08, 1.7],
   wall_gate: [-2.23, -.55, 2.23, .55, 2.9],
@@ -29,6 +30,10 @@ export const TOKYO_HOME_BOUNDS: Readonly<Record<TokyoHomePiece, readonly [number
   garden_maple: [-1.75, -1.27, 1.9, 1.53, 3.8],
   garden_hedge: [-2.2, -.49, 2.25, 1, 1.15],
   alley_lane: [-1.6, -6, 1.6, 6, .05],
+  jp_wall: [-1, -.11, 1, .11, 1.36],
+  jp_wall_corner: [-.15, -.15, .15, .15, 1.36],
+  jp_pillar: [-.17, -.17, .17, .17, 1.45],
+  jp_gate: [-.7, -.03, .7, .03, 1.23],
 };
 /** Stretches of the homes palette (tokyo-streets.ts) the lanes run off, per side. */
 export const TOKYO_HOMES_STRETCHES = [
@@ -95,7 +100,20 @@ const clearOfShortcuts = (item: TokyoHomeItem) => {
 
 const HOMES = TOKYO_PROCEDURAL_HOMES, WALLS = ['wall_gate', 'wall_block', 'wall_board'] as const;
 const GARDENS = ['garden_pine', 'garden_maple', 'garden_hedge'] as const;
-const JAPANESE_HOUSE_LOTS = [[1380, 32], [1994, -26], [2064, -26]] as const;
+
+/** A Japanese house parcel's parts in the road frame, all sunk to the lowest ground under any of them; null if any clashes. */
+function parcelAt(at: number, lateral: number, kind: TokyoParcelKind, taken: ReturnType<typeof createClashIndex<string>>) {
+  const house = { at, lateral, yaw: -Math.sign(lateral) * Math.PI / 2, scale: [1, 1, 1] as const };
+  const parts = tokyoParcelParts(kind, TOKYO_HOME_BOUNDS).map(({ piece, x, z, yaw, length }) => {
+    const [partAt, partLateral] = homeCorner(house, x, z);
+    return grounded({ piece, at: partAt, lateral: partLateral, yaw: house.yaw + yaw, scale: [length, 1, 1] });
+  });
+  const height = Math.min(...parts.map(part => part.height)), items = parts.map(part => ({ ...part, height }));
+  const slabs = items.map(homeSlabs);
+  if (slabs.some(slab => taken.clash(slab) !== undefined) || !items.every(clearOfShortcuts)) return null;
+  for (const slab of slabs) taken.add(slab, 'home');
+  return items;
+}
 
 /** One lane and the houses on both its sides, or null when the lane itself is not clear. */
 function alleyAt(at: number, side: number, key: number, taken: ReturnType<typeof createClashIndex<string>>) {
@@ -163,12 +181,7 @@ export function tokyoHomesPlan(): TokyoHomesPlan {
       }
     }
   }
-  for (const [at, lateral] of JAPANESE_HOUSE_LOTS) {
-    const house = grounded({ piece: 'home_japanese', at, lateral, yaw: -Math.sign(lateral) * Math.PI / 2, scale: [1, 1, 1] });
-    const slabs = homeSlabs(house);
-    if (taken.clash(slabs) !== undefined || !clearOfShortcuts(house)) continue;
-    taken.add(slabs, 'home'); result.items.push(house);
-  }
+  for (const [at, lateral, kind] of TOKYO_JP_PARCELS) result.items.push(...parcelAt(at, lateral, kind, taken) ?? []);
   result.items.sort((a, b) => a.at - b.at);
   return plan = result;
 }

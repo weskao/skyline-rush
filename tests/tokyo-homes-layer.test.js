@@ -9,7 +9,7 @@ import { createTokyoPlacer } from '../src/tokyo-placement.ts';
 
 const plan = tokyoHomesPlan();
 const houses = new Set(TOKYO_HOME_PIECES);
-const walls = new Set(['wall_block', 'wall_board', 'wall_gate']);
+const walls = new Set(['wall_block', 'wall_board', 'wall_gate', 'jp_wall', 'jp_wall_corner', 'jp_pillar', 'jp_gate']);
 const inWindow = (item, distance, quality) => {
   const origin = Math.floor(distance / TOKYO_HOMES_WINDOW.cell) * TOKYO_HOMES_WINDOW.cell;
   return item.at >= origin - TOKYO_HOMES_WINDOW.back && item.at <= origin + TOKYO_HOMES_WINDOW.ahead[quality];

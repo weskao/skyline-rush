@@ -47,8 +47,7 @@ def build():
         low = min(vertex.co.z for vertex in obj.data.vertices)
         assert obj.data.loop_triangles and -1e-4 <= low <= .05, (name, low)
         print(name, len(obj.data.loop_triangles))
-    reference = HERE.parents[1] / "docs/designs/3d-pipeline/track-profiles/tokyo/jp_house.blend"
-    japanese_house(output, reference)
+    japanese_house(output)  # from the jp-house / jp-perimeter masters (jp_masters.py)
     bpy.data.orphans_purge(do_recursive=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(HERE / "tokyo-homes.blend"))

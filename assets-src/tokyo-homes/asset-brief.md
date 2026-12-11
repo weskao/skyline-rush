@@ -54,19 +54,41 @@ main kit; these homes stand behind them.
 - Licensing: [Tripo Terms, sections 5.2 and 5.3](https://www.tripo3d.ai/terms) govern the supplied
   output. The repository does not record the generation plan, input rights or creation-time terms.
   Keep the Tripo AI credit and verify those source records before a public release.
-- Derived master: `assets-src/tokyo-homes/tokyo-homes.blend`. Rebuild it with `build.py`,
-  which appends the packed source, then run export, optimize (KTX-Software 4.4.2) and check/promote
-  using the commands in `src/tokyo-homes-manifest.ts`. Refresh the GLB byte count, output hash
-  and source hashes there after promotion. The extraction and bake script `japanese.py` SHA-256 is
-  `d9da2ff295d1db69aee9cf1f683f26f0b328c212dbce54548fa57e65de1784c6`.
-- The source combines two exterior studies, a cutaway and a perimeter-wall detail. The build
-  extracts the front exterior and fits its perimeter to an 8.8 × 7.8 m lot with a 5.03 m roof height.
-  High and Ultra use a 2,200-triangle mesh. Medium uses 796 triangles registered to the same envelope.
-  Both share the scan's base colour rebaked onto the voxel-remeshed surface at 512 px and exported as sRGB KTX2.
-  Matte plaster and ceramic tile use scalar roughness.
-  Low uses the existing procedural residential pools.
-- Three clear parcels at 1.380, 1.994 and 2.064 km face the road. The planner checks the exported
-  footprint against the existing lanes, walls, gardens and street scenery before placing each house.
+- Editable masters (metres, Z up, front toward −Y, origin at the lot centre on the ground), built by
+  `jp_masters.py` from the packed reference `.blend`:
+  - `jp-house.blend`: collections `roof`, `body`, `base`, `details`, `garden`, one object each
+    (`jp_house_roof` 18, `jp_house_body` 16, `jp_house_base` 12, `jp_house_details` 50, `jp_garden` 899
+    triangles), sharing one 512 px colour atlas ("Japanese house plaster and tile") baked from the scan.
+  - `jp-perimeter.blend`: `jp_wall` (2 m run, stretched along X), `jp_wall_corner`, `jp_pillar`, `jp_gate`,
+    10 triangles each, pivots at the bottom centre, on a 512 px atlas ("Japanese perimeter wall").
+  - Every object hides, moves and recombines on its own; `japanese.py` appends them into the homes kit
+    (`build.py`): `home_japanese` = all four house parts (96 triangles), `home_japanese_medium` = roof, body
+    and base (46), plus the four perimeter modules unchanged.
+  - SHA-256: `jp_masters.py` `17224806530e65ee6f1ec117299fc90d0b1ce6cb6987aa5996a5e70c26ef08b0`,
+    `japanese.py` `eaf274a8d39e961394b5e3b5a727b60964d268d2009a026a62dde472d9b65877`,
+    `jp-house.blend` `790711d2d4361de37e9da81a079e0fdb1852815ec77f8549e637455c3d9841c5`,
+    `jp-perimeter.blend` `76ca8da4c64c30016ec01db0347de88f358f7cec7bceee2a3cf1159983fbd606`.
+    The kit master, build script and GLB hashes are pinned in `src/tokyo-homes-manifest.ts`, whose
+    `provenance.commands` is the full rebuild (KTX-Software 4.4.2 for the optimize step).
+- Inferred or retopologized, not read off the scan:
+  - House volumes are clean boxes and hip frusta fitted to measured planes (scan scale 22 m per unit):
+    ground storey, upper storey, skirt roof and hip roof. The back-right notch of the ground storey is filled,
+    and the hip roof ridge is approximated as a straight ridge.
+  - The eave gutters, the entrance step and the plinth are inferred; the lot pad is one flat quad, because the
+    scan's ground is tilted, holed and hidden under the house.
+  - The scan's right perimeter wall stands 1 cm off the house's right face, so it is cut out before the bake.
+    A faint block pattern remains on one rear side face that the road never sees.
+  - Perimeter: the scan shows only the wall's road face, the gate's front and the pillars' fronts. The wall's
+    back and ends, the corner block (the scan's corners are skewed and hedged), the pillar sides and back, and
+    the gate's back and edges are inferred. The skewed scan walls are replaced by straight boxes.
+  - `jp_garden` is kept in the master only. Its scanned leaves start 0.33 m above the lot with no trunks, and
+    read as floating shards, and the kit already has garden species (`prop-reuse.md`). The parcels plant those.
+- Parcels (`src/tokyo-jp-parcels.ts`), placed whole or not at all against the lanes, roadside blocks, street
+  scenery and both shortcuts:
+  - 1.380 km right: walled and gated, 3 m front yard with two pines;
+  - 2.000 km left: open, no wall, with a maple and a hedge in the yard;
+  - 2.074 km left: walled along its front only, flush with the lot.
+  Low draws the house and wall boxes from the existing fallback pools (no plants, like the other yards).
 
 ### Tokyo driving render cost
 

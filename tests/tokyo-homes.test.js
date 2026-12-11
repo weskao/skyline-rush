@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Box3, Raycaster, Vector3 } from 'three';
 import { parseGlb } from '../scripts/assets/check-glb.mjs';
-import { TOKYO_HOME_PIECES, TOKYO_YARD_PIECES, TOKYO_HOMES_MODEL } from '../src/tokyo-homes-manifest.ts';
+import { TOKYO_HOME_PIECES, TOKYO_JP_PARCEL_PIECES, TOKYO_YARD_PIECES, TOKYO_HOMES_MODEL } from '../src/tokyo-homes-manifest.ts';
+import { TOKYO_JP_PARCELS, tokyoParcelParts } from '../src/tokyo-jp-parcels.ts';
 import {
   TOKYO_ALLEY, TOKYO_HOME_BOUNDS, homeBox, homeCorner, homeSlabs, tokyoHomeGround, tokyoHomesPlan,
 } from '../src/tokyo-homes.ts';
@@ -30,6 +31,16 @@ const corners = item => {
   return [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => homeCorner(item, x, z));
 };
 const houses = plan.items.filter(item => TOKYO_HOME_PIECES.includes(item.piece));
+/** Each parcel's plan items, matched to its parts by piece and exact place (undefined where a part is missing). */
+const parcels = TOKYO_JP_PARCELS.map(([at, lateral, kind]) => {
+  const house = { at, lateral, yaw: -Math.sign(lateral) * Math.PI / 2, scale: [1, 1, 1] };
+  return { at, kind, parts: tokyoParcelParts(kind, TOKYO_HOME_BOUNDS).map(({ piece, x, z }) => {
+    const [partAt, partLateral] = homeCorner(house, x, z);
+    return plan.items.find(item => item.piece === piece && Math.abs(item.at - partAt) < 1e-6 && Math.abs(item.lateral - partLateral) < 1e-6);
+  }) };
+});
+const parcelItems = new Set(parcels.flatMap(parcel => parcel.parts));
+const inParcel = item => parcelItems.has(item);
 
 test('the Japanese house has a grounded detailed mesh and a cheaper matching LOD', async () => {
   const { scene } = await parseGlb(readFileSync(new URL(`../public/${TOKYO_HOMES_MODEL.url}`, import.meta.url)));
@@ -62,18 +73,37 @@ test('the Japanese house has a grounded detailed mesh and a cheaper matching LOD
   assert.equal(scanLots.length, 3);
   for (const lot of scanLots) {
     const width = (box.max.x - box.min.x) * lot.scale[0];
-    assert.ok(width >= 8 && width <= 10 && Math.abs(lot.lateral) < 33, `detached house on roadside lot ${lot.at}`);
+    // The frontage is the parcel's nearest corner to the road: a bare house at lateral 32 fronts at 27.6 m.
+    const frontage = Math.min(...parcels.find(parcel => parcel.parts[0] === lot).parts.flatMap(corners).map(([, l]) => Math.abs(l)));
+    assert.ok(width >= 8 && width <= 10 && frontage < 28, `detached house on roadside lot ${lot.at} (frontage ${frontage.toFixed(1)} m)`);
   }
 });
 
 test('the Japanese houses leave the surrounding residential kit and street fixtures clear', () => {
   const index = createClashIndex();
-  for (const item of plan.items) if (item.piece !== 'home_japanese') index.add(homeSlabs(item), item.piece);
+  for (const item of plan.items) if (!inParcel(item)) index.add(homeSlabs(item), item.piece);
   for (const item of tokyoYataiPlan()) index.add(placedSlabs(item, TOKYO_YATAI_BOXES[item.node]), item.node);
   for (const item of [...tokyoStreetInfraPlan(), ...tokyoResidentialPoles()]) index.add(tokyoInfraSlabs(item), item.piece);
-  for (const house of houses.filter(item => item.piece === 'home_japanese')) {
-    assert.equal(index.clash(homeSlabs(house)), undefined, `site ${house.at} is clear of reserved lots and fixtures`);
+  for (const part of plan.items.filter(inParcel)) {
+    assert.equal(index.clash(homeSlabs(part)), undefined, `${part.piece} at ${part.at.toFixed(1)} is clear of reserved lots and fixtures`);
   }
+});
+
+test('Japanese parcels: one walled and gated, one open with no wall, one walled along its front, each placed whole', () => {
+  for (const { at, kind, parts } of parcels) {
+    assert.ok(parts.every(Boolean), `${kind} parcel at ${at} is placed whole`);
+    assert.equal(new Set(parts.map(part => part.height)).size, 1, `${kind} parcel stands on one level`);
+    const count = test => parts.filter(part => test(part.piece)).length;
+    const perimeter = count(piece => TOKYO_JP_PARCEL_PIECES.includes(piece)), plants = count(piece => piece.startsWith('garden_'));
+    assert.equal(count(piece => piece === 'home_japanese'), 1);
+    if (kind === 'open') assert.equal(perimeter, 0, 'the open parcel has no wall');
+    else assert.ok(count(piece => piece === 'jp_gate') === 1 && count(piece => piece === 'jp_pillar') === 2, `${kind} parcel has a gate between pillars`);
+    if (kind === 'walled') assert.ok(count(piece => piece === 'jp_wall_corner') === 4 && count(piece => piece === 'jp_wall') >= 14, 'walled on all four sides');
+    assert.ok(kind === 'fronted' ? plants === 0 : plants >= 2, `${kind} parcel's yard planting`);
+  }
+  assert.ok(parcels[0].parts.some(part => part.piece === 'garden_pine') && parcels[1].parts.some(part => part.piece === 'garden_maple'),
+    'the walled and the open yards are planted differently');
+  assert.deepEqual(new Set(TOKYO_JP_PARCELS.map(([, , kind]) => kind)), new Set(['walled', 'open', 'fronted']));
 });
 
 test('tokyo-homes: plan bounds are the shipped GLB node bounds', async () => {

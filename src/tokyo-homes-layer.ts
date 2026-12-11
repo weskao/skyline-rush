@@ -19,7 +19,7 @@ import { tokyoLampGain } from './world-tour-lighting.ts';
 export const TOKYO_HOMES_WINDOW = { cell: 65, back: 200, ahead: { low: 840, medium: 840, high: 1200 } as Record<string, number> };
 const EAVES = .62; // fallback wall height as a share of the house's measured top; the gable fills the rest
 const HOUSES: ReadonlySet<string> = new Set(TOKYO_HOME_PIECES);
-const WALLS: ReadonlySet<string> = new Set(['wall_block', 'wall_board', 'wall_gate']);
+const WALLS: ReadonlySet<string> = new Set(['wall_block', 'wall_board', 'wall_gate', 'jp_wall', 'jp_wall_corner', 'jp_pillar', 'jp_gate']);
 type KitMesh = Mesh<BufferGeometry, MeshStandardMaterial>;
 interface Pool { sources: KitMesh[]; instances: InstancedMesh[]; count: number }
 
