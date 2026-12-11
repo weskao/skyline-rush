@@ -27,6 +27,7 @@ const memo = new Map<string, { corridors: Segment[]; plans?: AtlasAnchor[][] }>(
 const STEP = 10;
 export const ATLAS_MARGIN = 12;
 const EMPTY: readonly (readonly AtlasAnchor[])[] = [];
+const LONG_PORTRAIT_OPENING = new Set(['coastal', 'cosmic', 'dune-tempest', 'monsoon-ruins', 'volcanic-crown']);
 const graphOf = (id: string): CourseGraph | undefined => COURSE_RUNTIMES[id]?.spec.graph ?? measured[id];
 
 function frameAt(id: string, s: number): Pick<Frame, 'point' | 'right'> {
@@ -102,9 +103,9 @@ export function atlasPlans(id: string): readonly (readonly AtlasAnchor[])[] {
   item.plans = stations.map(([start], i) => {
     const end = stations[i + 1]?.[0] ?? track.length;
     const options: AtlasAnchor[] = [];
-    // At the coastal start, the near shoulder is outside a portrait chase
-    // view. Keep it as a fallback rather than anchoring there on first load.
-    const advances = id === 'coastal' && i === 0 ? [145, 225, 315, 485, 85] : [85, 145, 225, 315, 485];
+    // These approaches leave the near shoulder outside the portrait chase
+    // view. Preserve it as a fallback instead of anchoring there first.
+    const advances = i === 0 && LONG_PORTRAIT_OPENING.has(id) ? [145, 225, 315, 485, 85] : [85, 145, 225, 315, 485];
     for (const advance of advances) {
       const metres = Math.min(end - 35, start + advance);
       if (metres < start || track.sections.some(s => s.type === 'gap' && metres >= s.from - 30 && metres <= s.to + 30)) continue;
