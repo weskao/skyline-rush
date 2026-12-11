@@ -7,8 +7,10 @@ from mathutils import Vector
 
 here = Path(__file__).resolve().parent
 rows = run_path(str(here / "build-runtime-gallery.py"))["extract"]()
+filename = "volcanic-crown-runtime-gallery.blend"
+standalone = Path(bpy.data.filepath).name == filename
 parts = {obj["runtime_gallery_key"]: obj for obj in bpy.context.scene.objects
-         if obj.get("source_file") == "volcanic-crown-runtime-gallery.blend"}
+         if "runtime_gallery_key" in obj and (standalone or obj.get("source_file") == filename)}
 checked = set()
 
 def to_world(p, i):
@@ -24,6 +26,11 @@ for row in rows:
             key = f"{row['from']}|{solid['side']}|{swatch}"
             obj = parts[key]
             checked.add(key)
+            srgb = [int(swatch[k:k+2],16)/255 for k in (0,2,4)]
+            linear = [(v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4) for v in srgb]
+            assert len(obj.data.materials)==1
+            actual = obj.data.materials[0].node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value
+            assert all(abs(a-b)<.00001 for a,b in zip(actual[:3],linear,strict=True))
             for face, i in zip(obj.data.polygons, ids, strict=True):
                 for j, v in enumerate(face.vertices):
                     assert (obj.matrix_world @ obj.data.vertices[v].co -

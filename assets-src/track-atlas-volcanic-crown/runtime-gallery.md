@@ -6,8 +6,13 @@ chunks of the representative steam gallery (approximately race km
 ducts and vent fittings are separated by swatch into editable meshes.
 Triangles retain their runtime position and winding. The hidden guide
 collections contain eight steam-carrier quads with runtime UVs.
-The outer left shoulder also includes the staggered basalt lip inserts. The
-right shoulder rotates the existing cap in two out of three bays to form
+The outer left shoulder also includes the staggered basalt lip inserts.
+The formerly open cold bank is backed by tessellated strata cut into the
+existing opaque shoulder. The wall replaces the original exterior shelf,
+using its triangle budget rather than introducing a render pass; it ramps
+down before the final bay. Twelve editable cold-bank meshes preserve their
+rock swatches, while the road, ducts and steam-carrier UVs are unchanged.
+The right shoulder rotates the existing cap in two out of three bays to form
 sloping eaves without adding triangles or closing the opening toward lava.
 The insert tips stop outside the playable and flying-lane columns.
 Each bay uses one continuous duct and an open sleeve around it, preserving
@@ -21,7 +26,6 @@ Node 22.18 or newer, and Blender 4.3 or newer:
 
 ```sh
 blender -b --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/build-runtime-gallery.py
-blender -b --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/build-runtime-valley.py
 blender -b --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/build-route-layout.py
 blender -b assets-src/track-atlas-volcanic-crown/volcanic-crown-route-layout.blend -t 2 --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/verify-runtime-gallery.py
 ```
