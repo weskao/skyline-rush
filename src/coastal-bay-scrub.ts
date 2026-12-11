@@ -4,7 +4,7 @@ import { coastalBayPostGeometry } from './coastal-bay-posts.ts';
 import { terrainHeight } from './world-tour-terrain-profile.js';
 
 const FIRST=7620, END=10280, STEP=43;
-const COLORS=[0x4c5943,0x617555,0x839475,0x89825b].map(hex=>new Color(hex));
+const COLORS=[0x536346,0x71835d,0x8f9a70,0xa59a6c].map(hex=>new Color(hex));
 
 /** Low, wind-bent marram on the inland dune; deterministic in absolute route metres. */
 export function coastalScrubGeometry(from:number,to:number) {
@@ -20,15 +20,18 @@ export function coastalScrubGeometry(from:number,to:number) {
       const lateral=22+((cluster*13+tuft*7)%19), along=(tuft-1)*1.7;
       const ground=terrainHeight('coastal',station,-1,lateral);
       if(ground===undefined)continue;
-      const rise=ground-.28;
+      const rise=ground-.31;
       for(let blade=0;blade<7;blade++){
-        const heading=blade*Math.PI*2/7+.13*(seed%13), height=.57+.12*((seed+blade*7)%6);
+        const heading=blade*Math.PI*2/7+.13*(seed%13), height=.43+.085*((seed+blade*7)%6);
         const u=Math.cos(heading),v=Math.sin(heading);
-        const spread=.16+.04*((seed+blade)%4), stem=(blade%2?.8:1.25)*spread;
+        const spread=.22+.05*((seed+blade)%4), stem=(blade%2?.8:1.25)*spread;
+        const tipX=-lateral+u*spread*2-.43,tipAlong=along+v*spread*2+.23;
+        // The bent tip leans into another point on the slope, not the sampled root.
+        const tipGround=terrainHeight('coastal',station+tipAlong,-1,-tipX)??ground;
         const corners=[
-          [-lateral+u*stem-.13*v,rise,along+v*stem+.13*u],
-          [-lateral+u*stem+.13*v,rise,along+v*stem-.13*u],
-          [-lateral+u*spread*2-.30,rise+height,along+v*spread*2+.16],
+          [-lateral+u*stem-.18*v,rise,along+v*stem+.18*u],
+          [-lateral+u*stem+.18*v,rise,along+v*stem-.18*u],
+          [tipX,tipGround+height,tipAlong],
         ];
         for(let i=0;i<3;i++){
           const [x,y,z]=corners[i], {point,right,up,forward}=f;
