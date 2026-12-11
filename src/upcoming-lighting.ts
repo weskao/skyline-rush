@@ -31,11 +31,11 @@ export const UPCOMING_HOME_BLOOM = .07;
 export const upcomingRaceBloom = (boostGlow: number) => .09 + Math.min(.09, boostGlow * .4);
 
 export function configureBloom(pass: { enabled: boolean; strength: number; threshold: number },
-  quality: string, strength: number, threshold: number, finishFilm = false): void {
+  quality: string, strength: number, threshold: number, protectHighlights = false): void {
   pass.enabled = quality !== 'low';
-  // Guard the car silhouette and painted finish stripes without lowering scene exposure.
-  pass.strength = finishFilm ? strength * .28 : strength;
-  pass.threshold = finishFilm ? threshold + .45 : threshold;
+  // Guard the car silhouette and bright road markings during the film without lowering scene exposure.
+  pass.strength = protectHighlights ? strength * .28 : strength;
+  pass.threshold = protectHighlights ? threshold + .45 : threshold;
 }
 
 /** Let the cyan lamp glow without spilling into daylight or adding a Low-tier pass. */

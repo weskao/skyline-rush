@@ -21,9 +21,9 @@ export const OPENING = [
   // The authored Roadster blade is at Z -2.514 in model units. Aim through
   // its off-centre segment; the fender can enter without revealing the rear.
   shot('01-awakening', 1450, pose([2.2, .66, 3.96], [.49, .66, 2.514], 30), pose([1.98, .63, 3.73], [.49, .65, 2.514], 28), 'out'),
-  shot('02-wheel-detail', 1550, pose([-3.6, .60, 2.15], [-1.12, .48, 1.35], 31), pose([-3.4, .71, 1.22], [-1.08, .46, 1.29], 30)),
-  shot('03-vehicle-reveal', 1450, pose([-5.9, 1.25, 6.25], [0, .6, 0], 41), pose([-5.05, 1.37, 5.6], [0, .62, 0], 39), 'out'),
-  shot('04-orbital-camera', 1550, pose([-7.4, 3.35, -2.15], [0, .5, 0], 43), pose([-5.55, 4.3, -5.55], [0, .5, 0], 44)),
+  shot('02-wheel-detail', 1550, pose([3.6, .60, 2.15], [1.12, .48, 1.35], 31), pose([3.4, .71, 1.22], [1.08, .46, 1.29], 30)),
+  shot('03-vehicle-reveal', 1450, pose([5.9, 1.25, 6.25], [0, .6, 0], 41), pose([5.05, 1.37, 5.6], [0, .62, 0], 39), 'out'),
+  shot('04-orbital-camera', 1550, pose([7.4, 3.35, -2.15], [0, .5, 0], 43), pose([5.55, 4.3, -5.55], [0, .5, 0], 44)),
   shot('05-launch', 1200, pose([-1.6, .72, -6], [0, 1.3, 10], 47), pose([1.1, .82, -7.9], [0, 1.7, 18], 49), 'in'),
   { ...shot('06-tokyo-night', 1250, pose([3.2, 1.82, -8.15], [0, .94, 4.15], 55), pose([3, 1.62, -7.7], [0, .88, 3.92], 54), 'out'), compactClearance: .15 },
   shot('07-drift', 1250, pose([7.45, 1.29, -.55], [0, .81, .15], 51), pose([8.1, 1.36, -2.8], [0, .86, .25], 51)),

@@ -53,3 +53,14 @@ test('the Tokyo shots travel through the real station approach and lit viaduct',
   assert.ok(drift.distance > TOKYO_RAIL.from, 'drift passes under the rail lights');
   assert.ok(boost.distance < TOKYO_RAIL.to, 'boost remains in the authored station corridor');
 });
+
+test('only the three outgoing Coast opening shots protect the car from daylight glare', () => {
+  for (const ms of [0, 1450, 3000, 4450, 6000, 7200, 8450, 9700, 16400]) {
+    assert.notEqual(openingLocation(ms).protectHighlights, true, String(ms));
+  }
+  for (const ms of [11000, 12850, 15000]) {
+    const shot = openingLocation(ms);
+    assert.equal(shot.venue, 'coast');
+    assert.equal(shot.protectHighlights, true);
+  }
+});

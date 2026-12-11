@@ -1,5 +1,6 @@
 import { createWorldCinematicFrames, type WorldCinematicCamera, type OpeningDrawFrame } from './world-cinematic-frames.ts';
 import type { CinematicRaceClock } from './cinematic-race-clock.ts';
+import { isOpeningRoad } from './cinematic-locations.ts';
 import { createCinematicRehearsal } from './cinematic-rehearsal.ts';
 export { createHomeArrivalEffects, createHomeArrivalLayers } from './cinematic-home-arrival.ts';
 
@@ -80,7 +81,7 @@ export function createWorldFrameDraw(
       onLocation = true;
       const { location } = step;
       onArrival = location.venue === 'home';
-      return { now: step.now, venue: location.venue, ignition: location.venue === 'garage' && location.ignition, road: rehearsal.road(location), studio: location.venue === 'garage' ? rehearsal.studio : null };
+      return { now: step.now, venue: location.venue, ignition: location.venue === 'garage' && location.ignition, protectHighlights: isOpeningRoad(location) && !!location.protectHighlights, road: rehearsal.road(location), studio: location.venue === 'garage' ? rehearsal.studio : null };
     },
   });
 }

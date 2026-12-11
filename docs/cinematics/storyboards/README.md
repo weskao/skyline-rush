@@ -80,6 +80,7 @@ after the film completes or is skipped.
 - **Trajectory and lens:** Widen then dolly inward. Vertical FOV: 39.
 - **Timing:** 3.00 s cue, 1.45 s duration. Ease-out.
 - **Lighting and grade:** White overhead key; warm bounce. Subtle bloom; strong silhouette.
+- **Live direction:** The opening wheel detail, car reveal, and orbit keep the car facing screen-right, like the storyboard, without changing timing or the player’s vehicle.
 - **Audio:** First music lift.
 - **Entry and exit:** Reflection cut → motion-matched orbit.
 - **Integration owner:** opening director and existing World camera.
@@ -165,6 +166,7 @@ after the film completes or is skipped.
 - **Trajectory and lens:** Rising chase arc off guardrail height. Vertical FOV: 54.
 - **Timing:** 11.00 s cue, 1.85 s duration. Ease-in-out.
 - **Lighting and grade:** Warm shore practicals; lavender outlets. Short distinct exhaust plumes.
+- **Live grade:** The outdoor flight, coast overview, and title beats raise the bloom threshold and limit spill on the car and rails; the everyday race and the Home arrival keep their own lighting.
 - **Audio:** Rocket onset over bass.
 - **Entry and exit:** Continue upward camera → aerial.
 - **Integration owner:** opening director and existing World camera.

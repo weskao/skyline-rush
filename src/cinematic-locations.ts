@@ -12,6 +12,7 @@ interface RoadShot {
   steering: number;
   boosting: boolean;
   thrusting: boolean;
+  protectHighlights?: boolean;
 }
 export type OpeningLocation = { venue: 'garage'; ignition: boolean } | { venue: 'home' } | RoadShot;
 const coast = (travel: Partial<RoadShot> = {}): RoadShot => ({
@@ -39,9 +40,9 @@ export function openingLocation(elapsedMs: number): OpeningLocation | null {
     const t = (elapsedMs - 11000) / 1000;
     const flightT = Math.min(2.8, t);
     return coast({ distance: 1080 + t * 68, speed: 68, altitude: 2.2 * flightT ** 2,
-      verticalSpeed: t <= 2.8 ? 4.4 * flightT : 0, thrusting: true });
+      verticalSpeed: t <= 2.8 ? 4.4 * flightT : 0, thrusting: true, protectHighlights: true });
   }
-  if (frame.index === 10) return coast({ distance: 1350 });
+  if (frame.index === 10) return coast({ distance: 1350, protectHighlights: true });
   return { venue: 'home' };
 }
 

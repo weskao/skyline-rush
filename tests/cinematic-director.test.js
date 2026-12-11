@@ -289,3 +289,18 @@ test('Tokyo arrival looks down the lit corridor while keeping the car in the act
     }, pane === full ? undefined : pane);
   }
 });
+
+test('the early reveal and orbit follow the storyboard nose-right direction', () => {
+  const origin = new Vector3(), facing = new Vector3(0, 0, -1);
+  const nose = new Vector3(0, .58, -2.45), tail = new Vector3(0, .58, 2.35);
+  for (const aspect of [16 / 9, 390 / 844]) {
+    const camera = new PerspectiveCamera(50, aspect);
+    const director = createCinematicDirector();
+    director.start(OPENING, 0, () => {});
+    for (const ms of [3700, 5200]) {
+      assert.ok(director.apply(ms, camera, origin, facing));
+      camera.updateMatrixWorld();
+      assert.ok(nose.clone().project(camera).x > tail.clone().project(camera).x, `nose leads right at ${ms}ms and aspect ${aspect}`);
+    }
+  }
+});
