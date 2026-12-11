@@ -30,7 +30,8 @@ function capture(edgeId,localS) {
       mesh.getMatrixAt(i,transform);
       const isFlight=i>=mesh.count-(mesh.userData.flightIslandCount??0);
       const isCrag=!isFlight&&i>=(mesh.userData.baseIslandCount??mesh.count);
-      placements.set(chunk.name+' / '+name+' / '+i,{name,isCrag,isFlight,transform:transform.toArray()});
+      const isDescent=isCrag&&chunk.name.startsWith('Skyfall streamed chunk descent:');
+      placements.set(chunk.name+' / '+name+' / '+i,{name,isCrag,isFlight,isDescent,transform:transform.toArray()});
     }
   }
 }
@@ -51,6 +52,8 @@ collection = bpy.data.collections.new("Skyfall hanging islands")
 scene.collection.children.link(collection)
 crags = bpy.data.collections.new("Approach crags (linked to island strata)")
 collection.children.link(crags)
+descent = bpy.data.collections.new("Descent outcrops (linked to island strata)")
+collection.children.link(descent)
 flight = bpy.data.collections.new("Side islands at three real flight gaps")
 collection.children.link(flight)
 basis = Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
@@ -82,16 +85,19 @@ for name, values in data["meshes"].items():
 
 for name, item in data["placements"]:
     stage = name.replace("Skyfall streamed chunk ","")
-    prefix = "Approach crag" if item["name"] == "Island strata" else "Approach turf cap"
+    place = "Descent" if item["isDescent"] else "Approach"
+    prefix = f"{place} crag" if item["name"] == "Island strata" else f"{place} turf cap"
     label = f"Flight bank · {stage}" if item["isFlight"] else f"{prefix} · {stage}" if item["isCrag"] else stage
     obj = bpy.data.objects.new(label,native[item["name"]])
-    (flight if item["isFlight"] else crags if item["isCrag"] else collection).objects.link(obj)
+    (flight if item["isFlight"] else descent if item["isDescent"] else crags if item["isCrag"] else collection).objects.link(obj)
     if item["isFlight"]:
         obj["flight_bank_key"] = name
+    if item["isDescent"]:
+        obj["descent_outcrop_key"] = name
     values = item["transform"]
     matrix = Matrix(tuple(tuple(values[col*4+row] for col in range(4)) for row in range(4)))
     obj.matrix_world = basis @ matrix @ inverse
-assert len(scene.objects)==102 and len(crags.objects)==22 and len(flight.objects)==12 and len(bpy.data.meshes)==3
+assert len(scene.objects)==110 and len(crags.objects)==22 and len(descent.objects)==8 and len(flight.objects)==12 and len(bpy.data.meshes)==3
 scene.unit_settings.system = "METRIC"
 scene["runtime_source"] = "src/courses/skyfall-world.ts"
 scene["runtime_instances"] = len(scene.objects)

@@ -22,7 +22,7 @@ data=json.loads(run(["node","--input-type=module","-e",source],cwd=here.parent.p
                    text=True,capture_output=True,check=True).stdout)
 scene=bpy.context.scene
 parts=[o for o in scene.objects if o.get("source_file")=="skyfall-runtime-island-strata.blend"]
-assert len(parts)==102 and len({o.data for o in parts})==3
+assert len(parts)==110 and len({o.data for o in parts})==3
 meshes={o.data for o in parts}
 turf=next(mesh for mesh in meshes if mesh.name=="Island turf")
 cliff=next(mesh for mesh in meshes if mesh.name=="Flight strata")
@@ -30,7 +30,7 @@ assert len(cliff.vertices)==72 and len(cliff.polygons)==140
 assert len([obj for obj in parts if obj.data==cliff])==6
 assert len(turf.vertices)==len(data["p"])//3!=data["base"]
 assert len(turf.polygons)==len(data["f"])//3
-assert len([o for o in parts if o.data==turf])==51
+assert len([o for o in parts if o.data==turf])==55
 assert len([o for o in parts if o.name.startswith(("Approach crag · approach:0", "Approach turf cap · approach:0"))])==6
 for i,v in enumerate(turf.vertices):
     x,y,z=data["p"][i*3:i*3+3]
@@ -45,12 +45,14 @@ plan_source=next(ast.literal_eval(item.value) for item in exporter.body if isins
                  and any(isinstance(key,ast.Name) and key.id=="source" for key in item.targets))
 plan=json.loads(run(["node","--input-type=module","-e",plan_source],cwd=here.parent.parent,
                     text=True,capture_output=True,check=True).stdout)
-expected={name:row["transform"] for name,row in plan["placements"] if row["isFlight"]}
-islands={o["flight_bank_key"]:o for o in parts if "flight_bank_key" in o}
-assert islands.keys()==expected.keys() and len(islands)==12
+expected={name:row["transform"] for name,row in plan["placements"] if row["isFlight"] or row["isDescent"]}
+islands={o[k]:o for o in parts for k in ("flight_bank_key","descent_outcrop_key") if k in o}
+assert islands.keys()==expected.keys() and len(islands)==20
+assert sum("flight_bank_key" in o for o in islands.values())==12
+assert sum("descent_outcrop_key" in o for o in islands.values())==8
 basis=Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
 for name,obj in islands.items():
     matrix=basis @ Matrix([expected[name][i::4] for i in range(4)]) @ basis.inverted()
     assert max(abs(a-b) for x,y in zip(obj.matrix_world,matrix) for a,b in zip(x,y))<.001
 assert not bpy.data.libraries
-print(f"Verified {len(turf.vertices)-data['base']} exact vine vertices on 51 linked turf instances and 12 flight-bank transforms.")
+print(f"Verified {len(turf.vertices)-data['base']} exact vine vertices on 55 linked turf instances, 12 flight-bank transforms and 8 descent counterparts.")

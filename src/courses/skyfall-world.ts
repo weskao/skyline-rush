@@ -86,6 +86,12 @@ const APPROACH_CRAGS = [
   [1384,-72,18,18,27], [1400,-78,26,20,26], [1440,-72,22,16,28], [1484,-77,16,18,24],
 ] as const;
 
+// Distant silhouettes around the waterfall descent and finish, outside both playable branches.
+const DESCENT_CRAGS = [
+  [812,-94,34,26,31], [829,133,44,36,39],
+  [1525,-111,34,39,37], [1570,145,46,33,43],
+] as const;
+
 function addFloatingIslands(group: THREE.Group, quality: Tier,
   edgeId: string, start: number, end: number, assets: ReturnType<typeof createSkyfallIslandAssets>): void {
   const isGround=SKYFALL_GROUND_PATH.some(id=>id===edgeId);
@@ -103,8 +109,8 @@ function addFloatingIslands(group: THREE.Group, quality: Tier,
     index++;
   }
   if (!samples.length && !flight.length) return;
-  const crags=edgeId==='approach'&&quality!=='low'
-    ? APPROACH_CRAGS.filter(([s])=>start<=s&&s<end) : [];
+  const authoredCrags=edgeId==='approach'?APPROACH_CRAGS:edgeId==='descent'?DESCENT_CRAGS:[];
+  const crags=quality==='low'?[]:authoredCrags.filter(([s])=>start<=s&&s<end);
   const rock = new THREE.InstancedMesh(flight.length?assets.flightStrata!:assets.strata,assets.stone,samples.length+crags.length+flight.length);
   const grass = new THREE.InstancedMesh(assets.turf,assets.grass,samples.length+crags.length+flight.length);
   rock.userData.baseIslandCount=grass.userData.baseIslandCount=samples.length;
@@ -126,13 +132,17 @@ function addFloatingIslands(group: THREE.Group, quality: Tier,
     const f=sampleSkyfallRoad(edgeId,station);
     const heading=Math.atan2(f.forward[0],-f.forward[2])+.21*Math.sin(station);
     const index=samples.length+i;
+    const cap=framePoint(f,lateral,top);
+    const lowered=edgeId==='descent'
+      ? constrainSkyfallIslandY(cap.x,cap.y,cap.z,Math.max(width,depth)*1.06)-cap.y : 0;
     m.position.copy(framePoint(f,lateral,(top-38)*.5));
+    m.position.y+=lowered;
     m.rotation.set(0,heading,0);
     m.rotateX(Math.PI);
     m.scale.set(width,(top+38)/1.7,depth);
     m.updateMatrix();
     rock.setMatrixAt(index,m.matrix);
-    m.position.copy(framePoint(f,lateral,top));
+    m.position.copy(cap); m.position.y+=lowered;
     m.rotation.set(0,heading,0);
     m.scale.set(width*.94,1,depth*.94);
     m.updateMatrix();
