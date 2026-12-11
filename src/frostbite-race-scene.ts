@@ -11,7 +11,7 @@ import { animateFrostbiteMist } from './courses/frostbite-mist-flow.ts';
 import { addFrostbiteRoadIce } from './courses/frostbite-road-ice.ts';
 import { bakeFrostbiteCliffTerraces,buildFrostbiteCliffTerraces } from './courses/frostbite-cliff-terraces.ts';
 import type { VfxQuality } from './vfx-settings.ts';
-import { buildFrostbiteSentinelRidges } from './courses/frostbite-sentinel-ridges.ts';
+import { buildFrostbiteSentinelRidges, setFrostbiteSentinelDetail } from './courses/frostbite-sentinel-ridges.ts';
 import { bakeFrostbiteWaterfall, buildFrostbiteWaterfall, frostbiteWaterfallStrata, markFrostbiteSlopeStrata } from './courses/frostbite-waterfall.ts';
 import { routeLength } from './course-route-frame.ts';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
@@ -298,11 +298,14 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
 
   // Signature landmarks from the authored set, standing on this corridor's terrain (never on the road).
   const seed = seededRng(FROSTBITE_SEED, 'frostbite-race'), ground = (x: number, z: number): number => height(x, z);
-  for(const sentinels of buildFrostbiteSentinelRidges(ground)){
-    const bounds=(sentinels.children[0] as THREE.Mesh).geometry.boundingSphere!;
-    chunks.push({group:sentinels,x:bounds.center.x,z:bounds.center.z,radius:bounds.radius});
+  const sentinelRanges=buildFrostbiteSentinelRidges(ground).map(sentinels=>{
+    const geo=(sentinels.children[0] as THREE.Mesh).geometry as THREE.BufferGeometry;
+    const bounds=geo.boundingSphere!;
+    const chunk={group:sentinels,x:bounds.center.x,z:bounds.center.z,radius:bounds.radius};
+    chunks.push(chunk);
     group.add(sentinels);
-  }
+    return {geo,chunk};
+  });
   const arch = iceArch(graph, ground, 'glacier-gate', 150, 42);
   const crystals = crystalField(graph, ground, seed, graph.groundRoute.map((edgeId, i) =>
     ({ edgeId, from: 30, to: routeLength(graph, edgeId) - 30, side: i % 2 ? 1 : -1 })));
@@ -328,6 +331,10 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
       if (strataEnabled !== (quality !== 'low')) {
         strataEnabled = quality !== 'low';
         for (const mesh of strataTiles) mesh.material = strataEnabled ? waterfallMaterial : materials.terrain;
+        for (const {geo,chunk} of sentinelRanges) {
+          const bounds=setFrostbiteSentinelDetail(geo,strataEnabled);
+          chunk.x=bounds.center.x; chunk.z=bounds.center.z; chunk.radius=bounds.radius;
+        }
       }
       const { point: p, forward: f } = frostbiteFrame(distance);
       group.visible = true;
