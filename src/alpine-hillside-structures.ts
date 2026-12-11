@@ -24,8 +24,20 @@ function alpineFoundationFloor(base:Object3D,station:number,lateral:number,rise:
     return Math.min(0,(ground-rise-.65)/scale);
 }
 
-export function fitAlpineHillside(group: Group, station: number, lateral: number, rise: number) {
+export function fitAlpineHillside(group: Group, station: number, lateral: number, rise: number, finite = true) {
   const side = Math.sign(lateral), offset = Math.abs(lateral), scale = group.scale.x;
+  if(finite&&group.name==='rock-cut'&&UPHILL_ROCK_SPOTS.get(Math.round(station))===side&&scale>0){
+    const footing=group.children[3]!;
+    const buriedTop=alpineFoundationFloor(footing,station,lateral,rise,scale,false);
+    footing.scale.y=1.8;
+    footing.position.y=buriedTop-footing.scale.y/2;
+    for(const facet of group.children.slice(0,3)){
+      const cross=Math.abs(lateral+facet.position.x*scale);
+      const level=slopeHeight(station-facet.position.z*scale,side,cross);
+      facet.position.y=(level-rise)/scale+facet.scale.y*.21;
+    }
+    return;
+  }
   if (group.name === 'snowbreak') {
     const reach = 8 * scale;
     const grade = (slopeHeight(station+reach,side,offset)-slopeHeight(station-reach,side,offset))/(2*reach);
@@ -61,6 +73,19 @@ export function fitAlpineHillside(group: Group, station: number, lateral: number
 }
 
 type Slot = {distance: number; side: number; slot: number; offset: number; kind: string};
+
+// The original uphill view is an exposed granite cut, not a run of giant
+// hut foundations. Keep the isolated huts at the ends and each actual anchor.
+const UPHILL_ROCK_SPOTS = new Map<number,number>([
+  [1008,1],[1059,-1],[1182,1],[1219,1],[1251,1],[1296,1],[1344,-1],[1388,1],
+]);
+export function useAlpineUphillRock<T extends Slot>(items:T[],solid:(item:T)=>boolean){
+  return items.map(item=>{
+    if(item.kind!=='maintenance-hut'||UPHILL_ROCK_SPOTS.get(Math.round(item.distance))!==item.side||solid(item))return item;
+    const rock={...item,kind:'rock-cut'};
+    return solid(rock)?item:rock;
+  });
+}
 
 /** Fit the chute fences around the view to the peak, using two terrain rings. */
 export function alpineChuteScenery<T extends Slot>(item: T, chunk: number, step: number, solid: (item:T)=>boolean) {

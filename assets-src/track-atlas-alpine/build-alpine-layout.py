@@ -21,5 +21,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("10 · Broken rock at the snow chute", "alpine-runtime-chute-scree.blend"),
         ("11 · Far hillside and valley floor", "alpine-runtime-descent-valley.blend"),
         ("12 · Maintenance hut slate gables", "alpine-runtime-hut-roofs.blend"),
+        ("13 · Exposed granite at the uphill bends", "alpine-runtime-uphill-rocks.blend"),
     ],
 })
