@@ -7,8 +7,8 @@ import bpy
 track = sys.argv[sys.argv.index("--")+1]
 here = Path(__file__).resolve().parent
 length, roads, alternates, objects, meshes, gaps = {
-    "dune-tempest": (13949, 12, 2, 386, 330, {"canyon-air-crossing": (60, 994.9073)}),
-    "skyfall-archipelago": (16462, 8, 0, 691, 439, {"a-air": (276.0432, 793.6242),
+    "dune-tempest": (13949, 12, 2, 389, 333, {"canyon-air-crossing": (60, 994.9073)}),
+    "skyfall-archipelago": (16462, 8, 0, 711, 441, {"a-air": (276.0432, 793.6242),
               "b-air": (156.2394, 555.5177), "c-air": (296.9673, 915.6493)}),
 }[track]
 bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))
@@ -33,6 +33,10 @@ if track == "dune-tempest":
     arches = [o for o in placements if o.get("source_file") == "dune-tempest-runtime-arches.blend"]
     assert len(arches) == 4 and len({o.data.materials[0] for o in arches}) == 1
     assert {o["runtime_arch_key"] for o in arches} == {"monumental-stone-ring", "natural-rock-arch", "narrow-canyon-exit", "sunset-finish-stretch"}
+    markers = [obj for obj in placements if obj.get("source_file") == "dune-tempest-runtime-basin-markers.blend"]
+    assert {obj.name.partition(" · ")[0] for obj in markers} == {"sandstorm-climb", "natural-arch-pass", "stone-ring-outlet"}
+    assert len(markers) == 3 and len({o.data for o in markers}) == 3
+    assert sorted(len(o.data.polygons) for o in markers) == [42, 42, 84]
     road_assets = [obj for obj in placements if obj.get("source_file") == "dune-tempest-runtime-pavement.blend"]
     assert len(road_assets) == 156 and len({o.data for o in road_assets}) == 100
     assert sum(o["runtime_kind"] == "Dune road" for o in road_assets) == 48
@@ -67,14 +71,20 @@ if track == "skyfall-archipelago":
         for part, count in parts.items():
             assert sum(obj.name.startswith(f"{span} · {part} ") for obj in members) == count
     islands = [obj for obj in placements if obj.get("source_file") == "skyfall-runtime-island-strata.blend"]
+    flight = [obj for obj in islands if "flight_bank_key" in obj]
+    ground = [obj for obj in islands if "flight_bank_key" not in obj]
     shared = {obj.data for obj in islands}
-    assert len(islands) == 84 and len(shared) == 2
-    assert sorted(sum(obj.data == geo for obj in islands) for geo in shared) == [42, 42]
-    assert len({tuple(obj.matrix_world.translation) for obj in islands}) == 84
-    crags = [obj for obj in islands if obj.name.startswith("Approach crag · ")]
-    assert len(crags) == 8 and len({obj.data for obj in crags}) == 1
-    caps = [obj for obj in islands if obj.name.startswith("Approach turf cap · ")]
-    assert len(caps) == 8 and len({obj.data for obj in caps}) == 1
+    assert len(islands) == 102 and len(shared) == 3
+    assert sorted(sum(obj.data == geo for obj in islands) for geo in shared) == [6, 45, 51]
+    assert len(ground) == 90 and len({tuple(obj.matrix_world.translation) for obj in ground}) == 90
+    assert len(flight) == 12 and len({obj["flight_bank_key"] for obj in flight}) == 12
+    for edge in ("a-air", "b-air", "c-air"):
+        members = [obj for obj in flight if f" {edge}:" in obj["flight_bank_key"]]
+        assert sorted(len(obj.data.polygons) for obj in members) == [88, 88, 140, 140]
+    crags = [obj for obj in ground if obj.name.startswith("Approach crag · ")]
+    caps = [obj for obj in ground if obj.name.startswith("Approach turf cap · ")]
+    assert len(crags) == len(caps) == 11
+    assert len({obj.data for obj in crags}) == len({obj.data for obj in caps}) == 1
     assert crags[0].data is not caps[0].data
     tint = caps[0].data.color_attributes["AtlasColor"]
     assert len(tint.data) == len(caps[0].data.vertices)

@@ -9,7 +9,7 @@ track = sys.argv[sys.argv.index("--") + 1]
 length, parts, meshes, windows = {
     "monsoon-ruins": (12562, 680, 304, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
     "volcanic-crown": (15963, 591, 423, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
-    "stormline-megacity": (14458, 1717, 118, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
+    "stormline-megacity": (14458, 1782, 130, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
     "frostbite-canyon": (13799, 1910, 204, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
 }[track]
 bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))
@@ -79,6 +79,21 @@ if track == "monsoon-ruins":
     assert {obj["chunk_start_m"] for obj in ferns} == set(range(0, 2640, 240)) | set(range(9360, 14000, 240))
 
 if track == "stormline-megacity":
+    parapets = [o for o in assets if o.get("source_file") == "stormline-runtime-deck-parapets.blend"]
+    assert len(parapets) == len({obj["runtime_parapet_key"] for obj in parapets}) == 11
+    assert len({obj.data for obj in parapets}) == 11
+    assert {o["runtime_parapet_key"] for o in parapets} == {
+        f"stormline:chunk:{edge}:{start}"
+        for edge, stop in (("hairpin-east", 1800), ("downcity-s", 1500))
+        for start in range(0, stop, 300)
+    }
+    assert all("AtlasColor" in obj.data.color_attributes for obj in parapets)
+    fronts = [obj for obj in assets if obj.get("source_file") == "stormline-runtime-entry-streetside.blend"]
+    assert len(fronts) == 54 and len({obj.data for obj in fronts}) == 1
+    cross_sections = {(o["race_edge_id"], o["edge_station_m"]) for o in fronts}
+    assert len(cross_sections) == 6
+    assert all(sum((o["race_edge_id"], o["edge_station_m"]) == key for o in fronts) == 9
+               for key in cross_sections)
     native = [o for o in assets if o.get("source_file") == "stormline-runtime-pavement.blend"]
     assert len(native) == 236 and len({o.data for o in native}) == 111
     assert sum(o["runtime_kind"] == "road" for o in native) == 53

@@ -60,7 +60,7 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/bui
 ## Editable route layout
 
 `monsoon-ruins-route-layout.blend` collects the 12.562 km measured race alignment,
-three shortcut guides or deck footprints and 680 scene objects using 304 editable
+three shortcut guides or deck footprints and 541 scene objects using 297 editable
 mesh datablocks. It is a portable authoring file, not a browser download.
 Animated trees, real-time effects and physics still belong to the game.
 
@@ -105,25 +105,16 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/bui
 blender -b assets-src/track-atlas-monsoon-ruins/monsoon-ruins-route-layout.blend -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/verify-runtime-pavement.py
 ```
 
-### Temple courtyard and guardian silhouette
-
-The right bank at 5.368 km carries seven broken steps and a partially standing
-stone entry, opposite the original left courtyard. Its 260 triangles share the
-existing terrain batch; the closest authored point is 18.7 m from any route
-centerline. The guardian at 5.300 km retains its carving and original platform
-but gains one 108-triangle stone backing, behind the relief. Both additions are
-Medium/High only; neither supplies collision or changes the original road and
-shortcuts. The editable exports are `monsoon-runtime-courtyard-ashlar.blend` and
-`monsoon-guardian-race.blend`. The portable layout retains 372 shared-mesh ferns:
-132 near the entry and 240 on the ridge.
-
 ### Whole-route forest placement controls
 
 Three point meshes preserve 5,017 stored trunk, canopy and crown positions
 each. Geometry Nodes connect them to three shared native templates; edit points
 or the scale/rotation attributes without splitting the trees into individual
 objects. Runtime tint is saved on each point for further authoring; the static
-preview uses the base template tint. Runtime quality/culling is not baked.
+preview uses the base template tint. The 15,051 evaluated instances match
+the current runtime positions, rotations, scales and point tints, including
+the lowered crowns at the entry and ridge. Runtime quality/culling is not
+baked.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-forest.py
