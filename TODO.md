@@ -169,6 +169,16 @@
 - [ ] `make verify` 的瀏覽器套件中，2,083 項通過、12 項失敗，皆在 Garage、首頁鏡頭及賽道選單 UI。此分支自 `ca6cedd7` 起，`src/` 只改了商店 manifest，與這些測試無關。尚待單獨重跑分類，以及完成 develop 合併後的完整 CI。
 - [ ] 實體手機的 GPU 計時、長時間幀穩定及熱效能；美術驗收。
 
+## 東京夜行 · 路側街屋不再是方盒（2026-12-11）
+
+- [x] 起點至 3,120 m 的 53 棟路側街屋（`src/tokyo-roadside-facade.ts`）加上屋頂退縮量體（街屋後棟、公寓／辦公樓梯間）、屋頂設備箱、窗戶內凹 0.25–0.35 m 及四面窗框、店名燈箱與 1/3 以上的突出看板；辦公樓遮棚降至燈箱下。仍併入街道網格的兩種材質，draw call 不變；四邊形 2,757 → 3,864（全圖約 +2.2k 三角面）。淨空盒改由 `roadsideBox` 依實際最高點計算，鐵道與住宅避讓同步使用。
+- [x] RED：`tests/tokyo-roadside.test.js` 新增六項，舊程式五項失敗（退縮量體、屋頂設備、窗框、看板、淨空盒），預算項通過；GREEN 14/14。`tests/tokyo-*.test.js` 等 469 項、typecheck、module-size 通過。
+- [x] 真實 WebGL 前後對照：300 m 追車、2,000 m、300 m 側視，以及 Home 預覽，皆含桌面、手機直向與橫向；Home 預覽仍見鐵塔，街屋不在畫面內，前後相同。
+- [x] ABAB（LOCAL-CHROME，`scripts/tokyo-relief-perf.mjs`，3 輪，base `55e2c2fd` vs `ea637720`）：High／Medium 四站的 draw call 與三角面落在隨機車流的輪間差異內，送出時間中位數未變差；未量 GPU 時間。
+- [x] `scripts/final-report/visual-fidelity.mjs`（同一 base／head）：20 個場景中 16 個 max 0，含 `m-home-tokyo`；差異僅在東京追車與拍照 4 個場景（max 155–200），差異圖只落在路側街屋立面及其路面倒影，屬預期改動；重複渲染 max ≤ 6。
+- [ ] `make verify`：單元測試通過；瀏覽器 2,110 通過、30 失敗，皆非東京規格。重跑後剩 12 項（Crimson GT、Garage、雲端結果、diag relay、首訪、Home 鏡頭），同一批規格在 base `55e2c2fd` 上也失敗（49 項）。待確認整合分支的 CI。
+- [ ] 中等以上畫質改用 Blender 路側街屋 GLB（Medium 輕量 LOD，不放寬 140,000 三角面上限；本次程序化立面留作 Low 與缺檔替代），交由新 session 進行。
+
 ## 東京夜行 · 受撞車輛不穿模（2026-12-09）
 
 - [x] 玩家被地鐵撞飛的演出改為積分滑移並逐步推出列車、他車及場景物件；AI/交通車被列車推動時貼在撞擊面外側，放開時不落入下一節車廂。RED：玩家 956/992 甲板撞擊、5,845/6,189 橫越線撞擊畫在列車內；被推交通車 1,568/1,568 及 1,779/1,779 重疊，最深 1.7 m。GREEN：`tests/impact-clearance.test.js` 4/4（30/60/120 Hz）、相關碰撞與重播 94/94、`pnpm test` 4926/4930（4 skipped、0 fail）、typecheck、module-size、production build 通過。共通規則 `.claude/rules/impact-clearance.md`，CLAUDE.md 已指向。
