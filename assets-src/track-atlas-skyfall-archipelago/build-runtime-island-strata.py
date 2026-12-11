@@ -10,7 +10,7 @@ here = Path(__file__).resolve().parent
 source = """
 import {Matrix4,Scene} from 'three';
 import {createSkyfallWorld} from './src/courses/skyfall-world.ts';
-import {getSkyfallEdgeLength,SKYFALL_GROUND_PATH} from './src/courses/skyfall-archipelago.ts';
+import {getSkyfallEdgeLength,SKYFALL_COURSE,SKYFALL_GROUND_PATH} from './src/courses/skyfall-archipelago.ts';
 const world=createSkyfallWorld(new Scene(),'high'), transform=new Matrix4();
 const names=new Map([['Skyfall playable hanging island meshes','Island strata'],
   ['Skyfall playable island terraces','Island turf']]);
@@ -18,8 +18,9 @@ const prototypes=new Map(), placements=new Map();
 function capture(edgeId,localS) {
   world.setFocus([{edgeId,localS}]);
   for(const chunk of world.group.children)for(const mesh of chunk.children){
-    const name=names.get(mesh.name);
+    let name=names.get(mesh.name);
     if(!name)continue;
+    if(name==='Island strata'&&mesh.userData.flightIslandCount)name='Flight strata';
     const g=mesh.geometry,colors=g.getAttribute('color');
     if(!prototypes.has(name)) prototypes.set(name, {
       position:[...g.getAttribute('position').array],index:[...g.index.array],
@@ -27,12 +28,14 @@ function capture(edgeId,localS) {
     });
     for(let i=0;i<mesh.count;i++){
       mesh.getMatrixAt(i,transform);
-      const isCrag=i>=(mesh.userData.baseIslandCount??mesh.count);
-      placements.set(chunk.name+' / '+name+' / '+i,{name,isCrag,transform:transform.toArray()});
+      const isFlight=i>=mesh.count-(mesh.userData.flightIslandCount??0);
+      const isCrag=!isFlight&&i>=(mesh.userData.baseIslandCount??mesh.count);
+      placements.set(chunk.name+' / '+name+' / '+i,{name,isCrag,isFlight,transform:transform.toArray()});
     }
   }
 }
-for(const edgeId of SKYFALL_GROUND_PATH){
+const flightEdges=SKYFALL_COURSE.edges.filter(e=>e.mode==='air').map(e=>e.id);
+for(const edgeId of [...SKYFALL_GROUND_PATH,...flightEdges]){
   const length=getSkyfallEdgeLength(edgeId);
   for(let s=0;s<length;s+=150)capture(edgeId,s);
   capture(edgeId,length);
@@ -48,9 +51,11 @@ collection = bpy.data.collections.new("Skyfall hanging islands")
 scene.collection.children.link(collection)
 crags = bpy.data.collections.new("Approach crags (linked to island strata)")
 collection.children.link(crags)
+flight = bpy.data.collections.new("Side islands at three real flight gaps")
+collection.children.link(flight)
 basis = Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
 inverse = basis.inverted()
-assert set(data["meshes"]) == {"Island strata","Island turf"}
+assert set(data["meshes"]) == {"Island strata","Island turf","Flight strata"}
 native = {}
 for name, values in data["meshes"].items():
     positions, faces = values["position"], values["index"]
@@ -62,7 +67,7 @@ for name, values in data["meshes"].items():
     material = bpy.data.materials.new(name)
     material.use_nodes = True
     shader = material.node_tree.nodes.get("Principled BSDF")
-    shader.inputs["Roughness"].default_value = .96 if name == "Island strata" else .98
+    shader.inputs["Roughness"].default_value = .98 if name == "Island turf" else .96
     shader.inputs["Base Color"].default_value = (*values["tint"],1)
     if values["colors"]:
         colors = values["colors"]
@@ -78,13 +83,15 @@ for name, values in data["meshes"].items():
 for name, item in data["placements"]:
     stage = name.replace("Skyfall streamed chunk ","")
     prefix = "Approach crag" if item["name"] == "Island strata" else "Approach turf cap"
-    label = f"{prefix} · {stage}" if item["isCrag"] else stage
+    label = f"Flight bank · {stage}" if item["isFlight"] else f"{prefix} · {stage}" if item["isCrag"] else stage
     obj = bpy.data.objects.new(label,native[item["name"]])
-    (crags if item["isCrag"] else collection).objects.link(obj)
+    (flight if item["isFlight"] else crags if item["isCrag"] else collection).objects.link(obj)
+    if item["isFlight"]:
+        obj["flight_bank_key"] = name
     values = item["transform"]
     matrix = Matrix(tuple(tuple(values[col*4+row] for col in range(4)) for row in range(4)))
     obj.matrix_world = basis @ matrix @ inverse
-assert len(scene.objects)==90 and len(crags.objects)==22 and len(bpy.data.meshes)==2
+assert len(scene.objects)==102 and len(crags.objects)==22 and len(flight.objects)==12 and len(bpy.data.meshes)==3
 scene.unit_settings.system = "METRIC"
 scene["runtime_source"] = "src/courses/skyfall-world.ts"
 scene["runtime_instances"] = len(scene.objects)
