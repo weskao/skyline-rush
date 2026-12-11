@@ -16,14 +16,20 @@ const ATLAS_CLOUD_STYLE = new Map<string, number>([
 export const atlasCloudStructure = (id: string, preset: string, endless: boolean, quality: string) =>
   preset === 'track' && !endless && quality !== 'low' ? ATLAS_CLOUD_STYLE.get(id) ?? 0 : 0;
 
+/** A gradual golden-hour shelf, separate from Coastal Highway and manually picked weather. */
+export function coastalShelteredSky(id: string, preset: string, endless: boolean, quality: string, distance: number) {
+  return id === 'coastal' && preset === 'track' && !endless && quality !== 'low' && Number.isFinite(distance)
+    ? THREE.MathUtils.smoothstep(distance,6650,7440) : 0;
+}
+
 /** The shared classic-track backdrop: sky dome, sun disc, sea plane, sea lines and far mountains, added in this draw order. */
 export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeometry, put: Put) {
   const taipeiDusk = { value: 0 }, auroraCurtains = { value: 0 };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(2500, 24, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { taipeiDusk, auroraCurtains, cloudStructure: { value: 0 }, duneClear: { value: 0 }, top: { value: new THREE.Color('#101e43') }, horizon: { value: new THREE.Color('#d98785') }, warmth: { value: 1 }, aurora: { value: 0 }, cloudOpacity: { value: 1 }, cloudSun: { value: 1 }, cloudTint: { value: new THREE.Color('#4d3d60') }, time: { value: 0 } },
+    uniforms: { taipeiDusk, auroraCurtains, coastalBayLight: { value: 0 }, cloudStructure: { value: 0 }, duneClear: { value: 0 }, top: { value: new THREE.Color('#101e43') }, horizon: { value: new THREE.Color('#d98785') }, warmth: { value: 1 }, aurora: { value: 0 }, cloudOpacity: { value: 1 }, cloudSun: { value: 1 }, cloudTint: { value: new THREE.Color('#4d3d60') }, time: { value: 0 } },
     vertexShader: 'varying vec3 vPosition; void main(){ vPosition=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: `varying vec3 vPosition; uniform vec3 top; uniform vec3 horizon,cloudTint; uniform float warmth,aurora,time,cloudOpacity,cloudSun,taipeiDusk,cloudStructure,duneClear,auroraCurtains;
+    fragmentShader: `varying vec3 vPosition; uniform vec3 top; uniform vec3 horizon,cloudTint; uniform float warmth,aurora,time,cloudOpacity,cloudSun,taipeiDusk,cloudStructure,duneClear,auroraCurtains,coastalBayLight;
       float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
         return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
@@ -37,6 +43,12 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           skyTop=mix(skyTop,vec3(.083,.095,.18),taipeiDusk);
           clouds=mix(clouds,vec3(.31,.17,.25),taipeiDusk);
           warm=mix(warm,.53,taipeiDusk);
+        }
+        if (coastalBayLight > 0.) {
+          skyTop=mix(skyTop,vec3(.148,.251,.336),coastalBayLight);
+          skyHorizon=mix(skyHorizon,vec3(.69,.535,.359),coastalBayLight);
+          clouds=mix(clouds,vec3(.61,.48,.365),coastalBayLight);
+          warm=mix(warm,.27,coastalBayLight);
         }
         bool auroraNight=auroraCurtains>0. && aurora>0.;
         bool monsoonOvercast=cloudStructure>5.5;
@@ -199,6 +211,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
   function updateSky(id: string, preset: string, endless: boolean, quality: string, time: number, distance=0) {
     const skyStyle=atlasCloudStructure(id,preset,endless,quality);
     sky.material.uniforms.time.value=time;
+    sky.material.uniforms.coastalBayLight.value=coastalShelteredSky(id,preset,endless,quality,distance);
     sky.material.uniforms.cloudStructure.value=skyStyle;
     const curtains=auroraCurtainDetail(id,preset,endless,quality);
     sky.material.uniforms.auroraCurtains.value=curtains;
