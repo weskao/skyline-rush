@@ -34,6 +34,8 @@ const [firstIce, secondIce] = RACE_TRACKS.aurora.sections.filter(section => sect
 const auroraIceRanges = new Vector4(firstIce?.from ?? 0, firstIce?.to ?? 0,
   secondIce?.from ?? 0, secondIce?.to ?? 0);
 
+const hyperdrive = RACE_TRACKS.cosmic.sections.find(section => section.type === 'boost-tunnel');
+
 const roadNoise = `
 varying vec2 vAtlasRoadUV;
 uniform vec3 atlasGroundTint;
@@ -123,6 +125,7 @@ if (atlasRoadIceOrigin.y > .5) {
 float orbitalPlateGloss = 0.;
 float orbitalPlateLight = 0.;
 float orbitalDockGlint = 0.;
+float hyperdriveGlint = 0.;
 if (atlasOrbitalSheen > 0.) {
   // Two staggered plate seams per 24 m UV tile. This repeats exactly across
   // streaming rebases and fades before the near joints can flicker.
@@ -152,6 +155,21 @@ if (atlasOrbitalSheen > 0.) {
   orbitalPlateLight = atlasOrbitalSheen*shoulder*lamp*(1.-.65*orbitalPlateJoint);
   if (atlasOrbitalDockOrigin.y > .5) {
     float orbitalDockStation = vAtlasRoadUV.y * ${ROAD_UV_METRES.toFixed(1)} + atlasOrbitalDockOrigin.x;
+    float orbitalStation = orbitalDockStation;
+    // A pair of soft static streaks under each existing overhead rib. Keep
+    // the darker centre lane and fade before the tunnel shell opens.
+    const float hyperdriveFrom = ${(hyperdrive?.from ?? 0).toFixed(1)};
+    const float hyperdriveTo = ${(hyperdrive?.to ?? 0).toFixed(1)};
+    float hyperdriveInside = smoothstep(0.,11.,min(orbitalStation-hyperdriveFrom,hyperdriveTo-orbitalStation));
+    float hyperdriveBay = abs(mod(orbitalStation-hyperdriveFrom,24.)-12.);
+    float hyperdriveAA = clamp(fwidth(orbitalStation),.05,2.);
+    float hyperdriveLamp = (1.-smoothstep(.8,5.8+hyperdriveAA,hyperdriveBay))
+      * (1.-smoothstep(.8,2.,hyperdriveAA));
+    float hyperdriveLateral = abs(abs(vAtlasRoadUV.x-.5)-.327);
+    float hyperdriveStripe = 1.-smoothstep(.021,.108,hyperdriveLateral);
+    hyperdriveGlint = hyperdriveInside*hyperdriveLamp*hyperdriveStripe*(1.-.6*orbitalPlateJoint);
+    diffuseColor.rgb += vec3(.063,.036,.108)*hyperdriveGlint;
+    orbitalPlateGloss += .12*hyperdriveGlint;
     float firstBay=orbitalDockStation-${COSMIC_DOCK_STATIONS[0].toFixed(1)};
     float rearBay=orbitalDockStation-${COSMIC_DOCK_STATIONS[1].toFixed(1)};
     float bayMetres=abs(firstBay)<abs(rearBay)?firstBay:rearBay;
@@ -250,7 +268,7 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
   live.set(material,state);
   const hook = state;
   const key = hook.key.call(material);
-  material.customProgramCacheKey = () => key + '|atlas-asphalt-v11';
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v12';
   material.onBeforeCompile = function(shader,renderer) {
     hook.original.call(this,shader,renderer);
     shader.uniforms.atlasGroundTint = hook.pigment;
@@ -265,7 +283,7 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
     shader.uniforms.atlasRoadIceRanges = { value: auroraIceRanges };
     shader.vertexShader = 'varying vec2 vAtlasRoadUV;\n' + shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvAtlasRoadUV = uv;');
     shader.fragmentShader = roadNoise + shader.fragmentShader.replace('#include <color_fragment>',roadColor)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(.24,.102,.024)*atlasRoadAmber; totalEmissiveRadiance += vec3(.032,.010,.062)*orbitalPlateLight; totalEmissiveRadiance += vec3(.061,.024,.008)*orbitalDockGlint;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(.24,.102,.024)*atlasRoadAmber; totalEmissiveRadiance += vec3(.032,.010,.062)*orbitalPlateLight; totalEmissiveRadiance += vec3(.061,.024,.008)*orbitalDockGlint; totalEmissiveRadiance += vec3(.083,.038,.14)*hyperdriveGlint;')
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
         roughnessFactor=clamp(roughnessFactor-atlasRoadStyle.w*atlasEdge,0.0,1.0);
         roughnessFactor = mix(roughnessFactor,.68,coastalDampFilm*.94);
