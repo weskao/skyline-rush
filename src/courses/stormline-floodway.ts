@@ -113,7 +113,7 @@ export function createStormlineFloodway() {
 
   const material=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.83,metalness:.12});
   const clock={value:0}, motion={value:1};
-  material.customProgramCacheKey=()=> 'stormline-floodway-v3';
+  material.customProgramCacheKey=()=> 'stormline-floodway-v4';
   material.onBeforeCompile=shader=>{
     shader.uniforms.atlasFloodClock=clock;shader.uniforms.atlasFloodMotion=motion;
     shader.vertexShader=shader.vertexShader
@@ -141,10 +141,19 @@ export function createStormlineFloodway() {
         }
         if (vStormlineFloodFlow.x>.5 && atlasFloodMotion>0.) {
           vec2 stream=vStormlineFloodFlow.yz;
-          float crest=sin(stream.x*.46-atlasFloodClock*2.2+sin(stream.y*18.+stream.x*.11));
-          float chop=sin(stream.x*1.3+stream.y*11.+atlasFloodClock*1.13);
-          float foam=smoothstep(.81,.99,.78*crest+.22*chop);
-          diffuseColor.rgb+=vec3(.13,.21,.25)*foam*atlasFloodMotion;
+          float along=stream.x-atlasFloodClock*4.2;
+          float widthMetres=stream.y*27.;
+          float swell=sin(along*.41+sin(widthMetres*.58-along*.091)*1.14);
+          float ripple=sin(along*1.03+widthMetres*.73+sin(along*.23-widthMetres*.89)*.82);
+          float eddy=sin(widthMetres*1.27-along*.49+1.4*sin(along*.17+widthMetres*.38));
+          float footprint=fwidth(stream.x);
+          float antiAlias=1.-smoothstep(1.15,4.5,footprint);
+          float deposited=smoothstep(.28,.86,.55*swell+.32*ripple+.23*eddy+1.15*footprint*.03);
+          float wall=1.-smoothstep(.045,.175,min(stream.y,1.-stream.y));
+          float nearWallFoam=wall*smoothstep(.03,.92,.57*swell+.43*eddy);
+          float foam=clamp(deposited*.82+nearWallFoam*.4,0.,1.);
+          diffuseColor.rgb*=1.+.17*ripple*atlasFloodMotion*antiAlias;
+          diffuseColor.rgb+=vec3(.28,.36,.39)*foam*atlasFloodMotion*antiAlias;
         } else if (vStormlineFloodFlow.x < -.5 && atlasFloodMotion>0.) {
           vec2 slope=vStormlineFloodFlow.yz;
           float seamUV=slope.x/8.6+slope.y*.12;
