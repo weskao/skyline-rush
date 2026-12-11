@@ -132,6 +132,8 @@ export function detailSetPlan(trackId, chunk, quality = 'high', blocks = null, e
     // slot and its existing water-side placement rather than add another effect.
     const wallWave=slipwayWash?112:seaward?COASTAL_WALL_WAVES.get(chunk):undefined;
     const kind = wallWave!==undefined?'sea-spray':pool[Math.floor(hash(seed, trackId.length) * pool.length)];
+    // The orbital reference keeps the foreground for station silhouettes and flight guides.
+    if(trackId==='cosmic'&&finiteVisual&&kind==='billboard')continue;
     items.push({ distance, side, kind, size: .9 + hash(seed, 7) * .3,
       offset: wallWave??((kind === 'ship' ? 110 : kind === 'sea-spray' ? 51 : 48) + Math.round(hash(seed, 11) * 14)) });
   }
