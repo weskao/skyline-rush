@@ -37,3 +37,10 @@ export function configureBloom(pass: { enabled: boolean; strength: number; thres
   pass.strength = finishFilm ? strength * .28 : strength;
   pass.threshold = finishFilm ? threshold + .45 : threshold;
 }
+
+/** Let the cyan lamp glow without spilling into daylight or adding a Low-tier pass. */
+export function configureStudioBloom(pass: Parameters<typeof configureBloom>[0], quality: string, ignition: boolean): boolean {
+  const hdrPractical = ignition && quality !== 'low';
+  configureBloom(pass, quality, hdrPractical ? .25 : .01, hdrPractical ? 1.55 : 1.1);
+  return hdrPractical;
+}

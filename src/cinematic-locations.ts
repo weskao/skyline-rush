@@ -13,7 +13,7 @@ interface RoadShot {
   boosting: boolean;
   thrusting: boolean;
 }
-export type OpeningLocation = { venue: 'garage' | 'home' } | RoadShot;
+export type OpeningLocation = { venue: 'garage'; ignition: boolean } | { venue: 'home' } | RoadShot;
 const coast = (travel: Partial<RoadShot> = {}): RoadShot => ({
   venue: 'coast', distance: 920, x: 0, speed: 0, altitude: 0, verticalSpeed: 0, steering: 0, boosting: false, thrusting: false, ...travel,
 });
@@ -22,7 +22,7 @@ const coast = (travel: Partial<RoadShot> = {}): RoadShot => ({
 export function openingLocation(elapsedMs: number): OpeningLocation | null {
   const frame = sampleCinematic(OPENING, elapsedMs);
   if (!frame) return null;
-  if (frame.index < 4) return { venue: 'garage' };
+  if (frame.index < 4) return { venue: 'garage', ignition: frame.shot.id === '01-awakening' };
   if (frame.index === 4) {
     const t = Math.max(0, elapsedMs - 6000) / 1000;
     return coast({ distance: 920 + 9 * t + 20 * t * t, speed: 9 + 40 * t });

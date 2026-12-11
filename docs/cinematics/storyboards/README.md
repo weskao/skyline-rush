@@ -51,6 +51,7 @@ after the film completes or is skipped.
 - **Trajectory and lens:** Short macro dolly in. Vertical FOV: 24.
 - **Timing:** 0.00 s cue, 1.45 s duration. Slow ease-out.
 - **Lighting and grade:** Cool lamp practical over deep navy. Restrained lamp bloom; soften background.
+- **Live grade:** Medium and High isolate the cyan lamp with a higher bloom threshold during this shot only. Low keeps its existing no-bloom path; the next cut restores the regular studio grade.
 - **Audio:** Low ignition + bass pulse.
 - **Entry and exit:** Dark practical on → lamp-to-rim match cut.
 - **Integration owner:** opening director and existing World camera.

@@ -80,7 +80,7 @@ export function createWorldFrameDraw(
       onLocation = true;
       const { location } = step;
       onArrival = location.venue === 'home';
-      return { now: step.now, venue: location.venue, road: rehearsal.road(location), studio: location.venue === 'garage' ? rehearsal.studio : null };
+      return { now: step.now, venue: location.venue, ignition: location.venue === 'garage' && location.ignition, road: rehearsal.road(location), studio: location.venue === 'garage' ? rehearsal.studio : null };
     },
   });
 }

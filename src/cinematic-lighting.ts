@@ -10,7 +10,7 @@ export function createIgnitionPractical(hero: Object3D) {
   let values: Array<{ tint: Color; intensity: number }> = [];
   return {
     clear() { if (lamps) { lamps = null; blade = undefined; activeModel = undefined; values = []; } },
-    draw<T>(shot: string | null, progress: number, submit: () => T): T {
+    draw<T>(shot: string | null, progress: number, submit: () => T, hdr = false): T {
       if (shot !== '01-awakening') return submit();
       const model = hero.children.find(part => part.userData.garageModel);
       if (!lamps || activeModel !== model) {
@@ -31,7 +31,7 @@ export function createIgnitionPractical(hero: Object3D) {
       }
       // Ease the practical up in the first half of the shot, without an independent timer.
       const t = Math.max(0, Math.min(1, progress / .52));
-      const mix = t * t * (3 - 2 * t), gain = .05 * (1 - mix) + 2.4 * mix;
+      const mix = t * t * (3 - 2 * t), gain = .05 * (1 - mix) + (hdr ? 4.3 : 2.4) * mix;
       for (const [i, lamp] of lamps.entries()) {
         const old = values[i]!;
         old.intensity = lamp.emissiveIntensity;

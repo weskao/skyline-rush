@@ -89,3 +89,23 @@ test('the finish film protects white road markings from bloom without carrying t
   configureBloom(bloom, 'low', .42, 1.1, true);
   assert.equal(bloom.enabled, false);
 });
+
+test('the opening grade brightens only the actual ignition lens, then restores normal studio bloom', async () => {
+  const { configureStudioBloom } = await import('../src/upcoming-lighting.ts');
+  const pass = { enabled: false, strength: 0, threshold: 0 };
+  const car = new Object3D(), lamp = new Mesh(new BoxGeometry(), new MeshStandardMaterial());
+  lamp.name = 'headlamp';
+  car.add(lamp);
+  const ignition = createIgnitionPractical(car);
+  const intensity = () => lamp.material.emissiveIntensity;
+  assert.ok(configureStudioBloom(pass, 'medium', true));
+  assert.deepEqual(pass, { enabled: true, strength: .25, threshold: 1.55 });
+  assert.equal(ignition.draw('01-awakening', 1, intensity, true), 4.3);
+  assert.equal(intensity(), 1);
+  assert.ok(!configureStudioBloom(pass, 'medium', false));
+  assert.deepEqual(pass, { enabled: true, strength: .01, threshold: 1.1 });
+  assert.ok(!configureStudioBloom(pass, 'low', true));
+  assert.equal(pass.enabled, false);
+  assert.equal(ignition.draw('01-awakening', 1, intensity), 2.4);
+  assert.equal(intensity(), 1);
+});

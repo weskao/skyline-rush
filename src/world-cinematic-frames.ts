@@ -9,7 +9,7 @@ import { createNavigationMotion, drawNavigationMove } from './cinematic-navigati
 import type { CinematicRaceClock } from './cinematic-race-clock.ts';
 import { currentFoldableLayout, foldScenePane } from './foldable-viewport.ts';
 
-export interface OpeningDrawFrame { now: number; actor?: Object3D; venue: string; onArrival?: (cue: HomeArrivalCue) => (() => void) | undefined }
+export interface OpeningDrawFrame { now: number; actor?: Object3D; venue: string; hdrPractical?: boolean; onArrival?: (cue: HomeArrivalCue) => (() => void) | undefined }
 
 type Controller = ReturnType<typeof createCinematicDirector>;
 const initialized = new WeakMap<HTMLCanvasElement, { director: Controller; clock: ReturnType<typeof createOpeningClock> }>();
@@ -70,7 +70,7 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
               try { return submit(); } finally { restoreLayer?.(); }
             });
           }
-          return practical.draw(opening.shot, opening.progress, submit);
+          return practical.draw(opening.shot, opening.progress, submit, opening.shot === '01-awakening' && frame?.hdrPractical);
         }, actor, scenePane());
       }
       opening.stop('cancel');
