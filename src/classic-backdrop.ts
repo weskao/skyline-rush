@@ -189,7 +189,23 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
   }
   seaLines.instanceMatrix.needsUpdate = true;
   const originalMountainGeometry:THREE.BufferGeometry=new THREE.ConeGeometry(1,1,7);
-  const mountains = instances(originalMountainGeometry, material('#374762'), 30, scene);
+  const distantRock = material('#374762'), coastalHeadlandMix = { value: 0 };
+  distantRock.onBeforeCompile = shader => {
+    shader.uniforms.coastalHeadlandMix = coastalHeadlandMix;
+    shader.vertexShader = 'uniform float coastalHeadlandMix;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        if (coastalHeadlandMix > 0.) {
+          float crest = clamp(position.y + .5, 0., 1.);
+          float headlandPhase = instanceMatrix[3].x*.0117 + instanceMatrix[3].z*.0031;
+          // Leave the shoreline foot in place; compress and offset only the distant crest.
+          transformed.y -= coastalHeadlandMix*crest*(.66+.10*cos(headlandPhase));
+          transformed.x += coastalHeadlandMix*crest*.18*sin(headlandPhase);
+        }
+      #endif
+    `);
+  };
+  const mountains = instances(originalMountainGeometry, distantRock, 30, scene);
   let auroraMountainGeometry:THREE.BufferGeometry|undefined;
   for (let i = 0; i < 30; i++) {
     const height = 70 + (Math.sin(i * 3.4) + 1) * 60;
@@ -211,7 +227,8 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
   function updateSky(id: string, preset: string, endless: boolean, quality: string, time: number, distance=0) {
     const skyStyle=atlasCloudStructure(id,preset,endless,quality);
     sky.material.uniforms.time.value=time;
-    sky.material.uniforms.coastalBayLight.value=coastalShelteredSky(id,preset,endless,quality,distance);
+    coastalHeadlandMix.value=coastalShelteredSky(id,preset,endless,quality,distance);
+    sky.material.uniforms.coastalBayLight.value=coastalHeadlandMix.value;
     sky.material.uniforms.cloudStructure.value=skyStyle;
     const curtains=auroraCurtainDetail(id,preset,endless,quality);
     sky.material.uniforms.auroraCurtains.value=curtains;
