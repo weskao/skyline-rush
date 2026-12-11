@@ -16,7 +16,7 @@ export function createCosmicHyperdriveMaterial():THREE.MeshStandardMaterial {
   const material=new THREE.MeshStandardMaterial({
     vertexColors:true,roughness:.64,metalness:.17,side:THREE.DoubleSide,
   });
-  material.customProgramCacheKey=()=> 'cosmic-hyperdrive-opaque-v3';
+  material.customProgramCacheKey=()=> 'cosmic-hyperdrive-opaque-v4';
   material.onBeforeCompile=shader=>{
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>','#include <common>\nvarying vec2 vCosmicPanel;')
@@ -46,6 +46,15 @@ export function createCosmicHyperdriveMaterial():THREE.MeshStandardMaterial {
       totalEmissiveRadiance += cosmicLamp * vec3(0.50,0.25,0.83);
       float cosmicGuide = smoothstep(0.54,0.70,vColor.b) * (1.0-smoothstep(0.20,0.26,vColor.r));
       totalEmissiveRadiance += cosmicGuide * vec3(0.37,0.23,0.86);
+      // Surface spill from the existing 24 m rib lamps. Only the detailed
+      // panels have section UVs; the roof UV starts above this height band.
+      if(vCosmicPanel.x>.5){
+        float bay=abs(mod(vCosmicPanel.x-1.,24.)-12.);
+        float lowerWall=1.-smoothstep(4.55,8.10,vCosmicPanel.y);
+        float nearLamp=1.-smoothstep(.7,5.2,bay);
+        float cosmicWallSpill=nearLamp*lowerWall;
+        totalEmissiveRadiance += cosmicWallSpill * vec3(.064,.038,.112);
+      }
       #endif
     `);
   };
