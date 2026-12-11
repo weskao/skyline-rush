@@ -16,6 +16,8 @@
   background: none;
   color: #f1f8ff;
   overflow: hidden;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 #cinematic-opening::backdrop { background: transparent; }
 /* The same live canvas stays visible. Do not cross-render venues or obscure Skip. */
@@ -41,14 +43,18 @@ body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #cinematic-o
   bottom: max(16px, calc(env(safe-area-inset-bottom) + 9px));
   right: max(16px, calc(env(safe-area-inset-right) + 9px));
   min-block-size: 44px;
-  padding: 8px 19px;
+  display: grid;
+  gap: 3px;
+  padding: 8px 16px;
   border: 1px solid #b3d1e881;
   border-radius: 12px;
   background: #10212ae8;
   color: inherit;
-  font: 700 14px/1.15 system-ui, sans-serif;
+  text-align: start;
+  font: 700 14px/1.25 system-ui, sans-serif;
   cursor: pointer;
 }
+#opening-skip-hint { color: #d6e6f0; font-size: .86em; font-weight: 500; }
 #cinematic-opening button:focus-visible { outline: 2px solid #ffbc8f; outline-offset: 3px; }
 #cinematic-opening strong {
   position: absolute;
@@ -149,10 +155,10 @@ body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #skip-finish
 }
 .race-prelude-hint > small { color: #d6e6f0; font-size: .86em; font-weight: 500; }
 #skip-race-prelude:focus-visible .race-prelude-hint { outline: 2px solid #ffc29d; outline-offset: 2px; }
-.race-prelude-touch { display: none; }
+.race-prelude-touch, .opening-skip-touch { display: none; }
 @media (pointer: coarse), (hover: none) {
-  .race-prelude-touch { display: inline; }
-  .race-prelude-pointer { display: none; }
+  .race-prelude-touch, .opening-skip-touch { display: inline; }
+  .race-prelude-pointer, .opening-skip-pointer { display: none; }
 }
 /* Give the film the view, then restore the unchanged driving HUD on the first digit. */
 body[data-race-prelude] :is(#countdown, #race-info, #touch-controls, .topbar, .telemetry, .scene-shade),

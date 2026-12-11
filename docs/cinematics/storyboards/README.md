@@ -33,6 +33,13 @@ scenes, hiding Skip, or pausing the 18-second authored clock. Other short cuts,
 such as the wheel-to-body reveal, keep their practical light and action cadence.
 The race grid uses a gentler dip between the aerial, outside-front and chase views;
 the last camera still hands off to the live driving rig before 3–2–1.
+If a slow frame skips the entire dip, the first submitted incoming frame gets
+a weaker grade which eases back over 140 ms of presentation time. This does not
+add a draw or fix the underlying render stall.
+
+The opening can be skipped with a single tap or click anywhere, Esc, or Space.
+The hint matches the current input type and locale; skipping restores Home
+focus without carrying that input into a race.
 
 On wide displays the finish angle eases directly from the driving camera. On
 narrow/folded views it reveals a separately framed, pane-safe shot instead of

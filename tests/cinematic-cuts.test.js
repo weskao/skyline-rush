@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OPENING, openingCutShade, sampleCinematic } from '../src/cinematic-shots.ts';
+import { OPENING, createOpeningCutPlayback, openingCutShade, sampleCinematic } from '../src/cinematic-shots.ts';
 
 test('only real location or actor discontinuities get an opening light dip', () => {
   const edited = [];
@@ -29,6 +29,21 @@ test('the light eases on both sides of the actual cut without black or altered s
     assert.equal(openingCutShade(at - 250), 0);
     assert.equal(openingCutShade(at + 250), 0);
     assert.notEqual(sampleCinematic(OPENING, at - .1).shot, sampleCinematic(OPENING, at).shot);
+  }
+});
+
+test('a late submitted frame keeps a subtle light dip across the Coast-to-Tokyo cut', () => {
+  const playback = createOpeningCutPlayback();
+  assert.equal(playback(7050), 0);
+  const incoming = playback(7430);
+  assert.ok(incoming >= .3 && incoming < .5);
+  assert.equal(playback(7430), incoming, 'reading the same frame should not consume its shade');
+  assert.ok(playback(7490) > 0 && playback(7490) < incoming, 'ease the light back as frames arrive');
+  assert.equal(playback(7570), 0);
+  assert.equal(playback(null), 0, 'cancellation resets the edit');
+  assert.equal(playback(9000), 0, 'starting past a cut should not trigger it');
+  for (const ms of [7050, 7130, 7200, 7260, 7430, 9500, 9900]) {
+    assert.equal(playback(ms), openingCutShade(ms), 'ordinary playback after a rewind keeps the authored curve');
   }
 });
 
@@ -62,5 +77,33 @@ test('the pre-race light is delivered only after the selected grid frame is draw
   camera.beforeCountdown(race, 0, false, false);
   camera.afterDraw();
   assert.deepEqual(frames, [0, .46, 0]);
+  assert.equal(race.countdown, 3);
+});
+
+test('late grid draws preserve one light cue and never prolong the countdown hold', async () => {
+  const { createPresentation } = await import('../src/presentation.ts');
+  const shades = [];
+  const camera = createPresentation(undefined, { racePrelude: () => true, showPreludeLight: value => shades.push(value) });
+  const race = { phase: 'countdown', countdown: 3, mode: 'classic' };
+  for (const dt of [0, .38, .38, .18]) {
+    camera.beforeCountdown(race, dt, false, false);
+    camera.afterDraw();
+  }
+  assert.equal(shades.at(-1), 0);
+  camera.beforeCountdown(race, .38, false, false);
+  assert.equal(shades.at(-1), 0, 'wait for the new grid frame to draw');
+  camera.afterDraw();
+  assert.ok(shades.at(-1) >= .2, 'cover the skipped dip on the first new camera frame');
+  const incoming = shades.at(-1);
+  camera.beforeCountdown(race, .06, false, false);
+  camera.afterDraw();
+  assert.ok(shades.at(-1) > 0 && shades.at(-1) < incoming);
+  camera.beforeCountdown(race, .09, false, false);
+  camera.afterDraw();
+  assert.equal(shades.at(-1), 0, 'do not repeat the catch-up shade');
+  camera.skipPrelude();
+  camera.beforeCountdown(race, 0, false, false);
+  camera.afterDraw();
+  assert.equal(shades.at(-1), 0);
   assert.equal(race.countdown, 3);
 });

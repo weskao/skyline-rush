@@ -74,6 +74,37 @@ const openingCuts = editPoints(OPENING), gridCuts = editPoints(PRE_RACE);
 export const openingCutShade = (elapsed: number | null): number => cutShade(openingCuts, elapsed, .72, 150, 190);
 export const preRaceCutShade = (elapsed: number | null): number => cutShade(gridCuts, elapsed, .46, 110, 150);
 
+function createCutPlayback(points: readonly number[], sample: (elapsed: number) => number, recovery: number, lookbackMs: number) {
+  let shown: number | null = null, rescuedAt: number | null = null, lastAuthored = 0, shade = 0;
+  return (elapsed: number | null): number => {
+    if (elapsed === null || !Number.isFinite(elapsed) || elapsed < 0) {
+      shown = rescuedAt = null;
+      lastAuthored = shade = 0;
+      return 0;
+    }
+    if (elapsed === shown) return shade;
+    if (shown !== null && elapsed < shown) {
+      shown = rescuedAt = null;
+      lastAuthored = 0;
+    }
+    const authored = sample(elapsed), prior = shown;
+    if (prior !== null && !lastAuthored && !authored
+        && points.some(at => prior < at && at < elapsed && elapsed - at <= lookbackMs)) {
+      // The first submitted image after a late cut still gets a brief fade.
+      // No extra render, replayed frame or pause of either clock.
+      rescuedAt = elapsed;
+    }
+    const remaining = rescuedAt === null ? 0 : Math.max(0, 1 - (elapsed - rescuedAt) / 140);
+    lastAuthored = authored;
+    shown = elapsed;
+    shade = Math.max(authored, recovery * remaining * remaining);
+    return shade;
+  };
+}
+
+export const createOpeningCutPlayback = () => createCutPlayback(openingCuts, openingCutShade, .44, 330);
+export const createGridCutPlayback = () => createCutPlayback(gridCuts, preRaceCutShade, .28, 290);
+
 function finishSequence(approach: CinematicPose, pass: CinematicPose, hero: CinematicPose, compactClearance?: number) {
   return [
     { ...shot('20-finish-line', 1350, approach, pass), compactClearance, easeFromLiveMs: compactClearance ? undefined : 460 },

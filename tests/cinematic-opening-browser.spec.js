@@ -32,6 +32,43 @@ for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
   });
 }
 
+test('desktop opening can be skipped by clicking the picture without clicking Home through it', async ({ page }) => {
+  await page.goto('/');
+  await enter(page).click();
+  const modal = overlay(page);
+  await expect(modal).toBeVisible();
+  await expect(modal.getByText('Click anywhere · Esc or Space', { exact: true })).toBeVisible();
+  const box = await modal.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(modal).toBeHidden({ timeout: ciTimeout(2500) });
+  await expect(home(page)).toBeFocused();
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
+});
+
+test.describe('touch opening', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'zh-TW' });
+  test('touch skips the live picture and the same tap cannot start a race', async ({ page }, info) => {
+    await page.goto('/');
+    await page.locator('#startup-enter').tap();
+    const modal = overlay(page);
+    await expect(modal).toBeVisible();
+    await expect(modal.getByText('點擊畫面任意處', { exact: true })).toBeVisible();
+    await page.screenshot({ path: info.outputPath('opening-touch-hint-zh.png') });
+    const box = await modal.boundingBox(), target = await home(page).boundingBox();
+    // Tap over Start's screen position (not over the Skip button).
+    const x = target.x + target.width / 4, y = target.y + target.height / 2;
+    expect(x).toBeGreaterThan(box.x);
+    expect(x).toBeLessThan(box.x + box.width);
+    expect(y).toBeGreaterThan(box.y);
+    expect(y).toBeLessThan(box.y + box.height);
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id, [x, y])).toBe('cinematic-opening');
+    await page.touchscreen.tap(x, y);
+    await expect(modal).toBeHidden({ timeout: ciTimeout(2500) });
+    await expect(home(page)).toBeFocused();
+    await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
+  });
+});
+
 test('first launch with reduced motion goes directly to Home', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
@@ -71,8 +108,10 @@ test('a returning visit enters Home directly and can replay opening from setting
   await page.locator('[data-settings-section="display"]').click();
   await page.getByRole('button', { name: 'Replay opening', exact: true }).click();
   await expect(overlay(page)).toBeVisible();
-  await overlay(page).getByRole('button').click();
+  await page.keyboard.press('Space');
+  await expect(overlay(page)).toBeHidden({ timeout: ciTimeout(2500) });
   await expect(home(page)).toBeFocused();
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
 });
 
 test('renders Garage, Coast and Tokyo in order, then returns to the same Home', async ({ page }, info) => {

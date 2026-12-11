@@ -1,6 +1,6 @@
 import { createRaceHalfway, type HalfwayCue, type HalfwayRace } from './race-halfway.ts';
 import { finishCoastLimit, type FinishCoastRace } from './finish-coast.ts';
-import { POST_RACE, preRaceCutShade } from './cinematic-shots.ts';
+import { POST_RACE, createGridCutPlayback } from './cinematic-shots.ts';
 import { createRacePrelude } from './race-prelude.ts';
 import type { CinematicRaceClock } from './cinematic-race-clock.ts';
 export { bindRacePreludeUI } from './race-prelude-ui.ts';
@@ -30,7 +30,7 @@ interface FinishCameraOptions {
 const FINISH_CAMERA_MS = POST_RACE.reduce((ms, shot) => ms + shot.ms, 0);
 const FINISH_CAMERA_SECONDS = FINISH_CAMERA_MS / 1000;
 export function createPresentation(onHalfway?: (cue: HalfwayCue | null, leaving: boolean) => void, cinematic: FinishCameraOptions = {}) {
-  const halfway = createRaceHalfway(), prelude = createRacePrelude();
+  const halfway = createRaceHalfway(), prelude = createRacePrelude(), preludeCut = createGridCutPlayback();
   let previousRace: PresentedRace | undefined;
   let previousPhase: string | null | undefined;
   let finish = 0, finishTravel = 0, finishClearance = 0, finishMode: 'legacy' | 'cinematic' | 'skipped' = 'legacy';
@@ -43,7 +43,7 @@ export function createPresentation(onHalfway?: (cue: HalfwayCue | null, leaving:
       // A draw can clear readiness later in this same frame, before the prelude has been offered.
       return waiting || prelude.hold;
     },
-    afterDraw() { cinematic.showPreludeLight?.(preRaceCutShade(state.preRaceCameraMs)); },
+    afterDraw() { cinematic.showPreludeLight?.(preludeCut(state.preRaceCameraMs)); },
     skipPrelude() { prelude.skip(); },
     skipFinish() { if (finishMode === 'cinematic') finishMode = 'skipped'; },
     update(race: PresentedRace, dt: number, calm = false, elapsedFrameTime = dt): PresentationState {
