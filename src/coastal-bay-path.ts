@@ -26,7 +26,7 @@ export function dressCoastalBayPath(bank:Mesh, materials:Map<string,Material>,
   let material=materials.get(key);
   if(!material && bank.material instanceof MeshStandardMaterial){
     material=bank.material.clone();
-    material.customProgramCacheKey=()=>key;
+    material.customProgramCacheKey=()=>key+'-mosaic-v1';
     material.onBeforeCompile=shader=>{
       shader.uniforms.coastalBreeze=coastalBreeze;
       shader.vertexShader='attribute vec2 coastalPathSite; varying vec2 vCoastalPath; uniform float coastalBreeze;\n'
@@ -51,6 +51,27 @@ export function dressCoastalBayPath(bank:Mesh, materials:Map<string,Material>,
           float sand=(1.-smoothstep(1.07,1.52+pathAA,footOffset))*coastalPathFade;
           float tread=.88+.12*sin(wind*.066+vCoastalPath.y*.63);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.226,.188,.123)*tread,.71*sand);
+          // Larger windward clumps on the inland dune, not on the path or the driving shoulder.
+          float coastalInlandDune = -vCoastalPath.y;
+          float scrubEdge = smoothstep(18.0,24.0,coastalInlandDune)
+            *(1.-smoothstep(72.0,88.0,coastalInlandDune))*coastalPathFade;
+          vec2 coastalDunePatch = vec2(wind*.079 + coastalInlandDune*.019,coastalInlandDune*.34 + wind*.008);
+          float scrubPixel = 1.-smoothstep(.60,1.80,length(fwidth(coastalDunePatch)));
+          if(scrubEdge*scrubPixel > 0.){
+            vec2 coastalDuneCell = floor(coastalDunePatch);
+            vec2 fracDune = fract(coastalDunePatch);
+            vec2 feather = fracDune*fracDune*(3.-2.*fracDune);
+            vec4 seed=fract((coastalDuneCell.x+vec4(0.,1.,0.,1.))*.1031
+              +(coastalDuneCell.y+vec4(0.,0.,1.,1.))*.13787);
+            seed*=seed+19.19;
+            vec4 clumps=fract(seed*(seed+seed));
+            float coastalScrubMosaic = mix(mix(clumps.x,clumps.y,feather.x),mix(clumps.z,clumps.w,feather.x),feather.y);
+            float grass = smoothstep(.37,.78,coastalScrubMosaic);
+            float coastalPatchCoverage = smoothstep(.24,.65,coastalScrubMosaic);
+            vec3 scrubTone=mix(vec3(.245,.211,.114),vec3(.079,.137,.063),grass);
+            diffuseColor.rgb=mix(diffuseColor.rgb,scrubTone,.68*scrubEdge*scrubPixel*coastalPatchCoverage);
+          }
+
         `);
     };
     materials.set(key,material);
