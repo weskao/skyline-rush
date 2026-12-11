@@ -15,6 +15,7 @@ import { createMiniBoostStreaks } from './mini-boost-streaks.js';
 import { LIFT_PORTS, liftPort } from './lift-ports.js';
 import { createNitroSparks } from './nitro-sparks.ts';
 import { createParticlePool } from './effects-particle-pool.js';
+import { chasePickupTier, closePickupScale } from './pickup-chase-visibility.ts';
 import { blue, bonusStyles, driftMistLook, gas, gold, mist, orange, pickupColors, purple, ringColors } from './effects-palette.ts';
 
 // These finite routes have a verified near-camera pickup absorption occlusion.
@@ -141,8 +142,8 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
       const enabled = options.enabled !== false;
       const active = enabled && !preview && race.phase === 'racing' && dt > 0;
       const lowQuality = options.quality === 'low';
-      const clearCloseTank = !race.endless && race.trackId === 'monsoon-ruins';
-      const pickupFrame = { distance, center, roadCenter, worldPoint: options.worldPoint, worldFrame: options.worldFrame, enabled, reducedMotion, clearChaseView: !race.endless && CHASE_CLEAR_PICKUPS.has(race.trackId), clearCloseTank, car, pose: vehicles?.[0], roadNormal: roadNormal.set(0, 0, 1).applyQuaternion(roadShadow?.quaternion ?? flatShadow) };
+      const closeTier = chasePickupTier(race.trackId,Boolean(race.endless),Boolean(car.inShortcut));
+      const pickupFrame = { distance, center, roadCenter, worldPoint: options.worldPoint, worldFrame: options.worldFrame, enabled, reducedMotion, clearChaseView: !race.endless && CHASE_CLEAR_PICKUPS.has(race.trackId), clearCloseTank:closeTier==='tank', car, pose: vehicles?.[0], roadNormal: roadNormal.set(0, 0, 1).applyQuaternion(roadShadow?.quaternion ?? flatShadow) };
       points.visible = enabled;
       if (skids) skids.mesh.visible = enabled;
       let beam = 0;
@@ -183,12 +184,10 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
             mesh.quaternion.copy(facing);
           } else if (source === 0) {
             pickupMarkers.place(mesh, item, flowTime, reducedMotion, camera?.quaternion);
-            if (clearCloseTank && item.tier === 'tank' && item.distance - distance < 5.5) {
-              // Keep the long-range pickup cue; only scale its solid mesh near the car.
-              const blend = Math.max(THREE.MathUtils.smoothstep(item.distance - distance, 1, 5.5),
-                THREE.MathUtils.smoothstep(Math.abs(item.x - car.x), .85, 2.8),
-                THREE.MathUtils.smoothstep(Math.abs(item.altitude - car.altitude), .6, 2.1));
-              mesh.scale.multiplyScalar(.15 + .85 * blend);
+            if (closeTier===item.tier && item.distance-distance<5.5 && (closeTier!=='cell'||item.altitude>.2)) {
+              // Appearance only: the air marker stays prominent until the last
+              // few metres; the pickup's world transform and award are untouched.
+              mesh.scale.multiplyScalar(closePickupScale(item.distance-distance,item.x-car.x,item.altitude-car.altitude));
             }
           } else mesh.rotation.set(0, -Math.atan((roadCenter(item.distance + 1) - roadCenter(item.distance - 1)) / 2), 0);
           if (source === 1 && item.spin && !reducedMotion) mesh.rotateY(0.6 * Math.sin(item.spin * race.elapsed + item.spinPhase));
