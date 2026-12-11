@@ -1,0 +1,240 @@
+{
+  "glb": "public/models/skyfall-landmarks/skyfall-landmarks.glb",
+  "material": "skyfall_landmarks",
+  "axes": "Y up, metres; each node is in the local space of the procedural part it replaces",
+  "emissive": "the rings' crystal, beacon and gold only; `lamps` gives each stored linear colour and luminance (0.2126, 0.7152, 0.0722). The runtime's SKYFALL_KIT_EMISSIVE multiplies it.",
+  "textures": {
+    "base": {
+      "file": "textures/skyfall_landmarks_basecolor.jpg",
+      "px": 2048
+    },
+    "normal": {
+      "file": "textures/skyfall_landmarks_normal.png",
+      "px": 1024
+    },
+    "orm": {
+      "file": "textures/skyfall_landmarks_orm.png",
+      "px": 1024
+    },
+    "emissive": {
+      "file": "textures/skyfall_landmarks_emissive.png",
+      "px": 1024
+    }
+  },
+  "lamps": {
+    "crystal": {
+      "linear": [
+        0.1855,
+        0.4026,
+        0.48
+      ],
+      "luminance": 0.362
+    },
+    "beacon": {
+      "linear": [
+        0.314,
+        0.8714,
+        1.0
+      ],
+      "luminance": 0.7622
+    },
+    "gold": {
+      "linear": [
+        1.0,
+        0.7084,
+        0.2831
+      ],
+      "luminance": 0.7397
+    }
+  },
+  "albedo": {
+    "stone": [
+      0.32314324378967285,
+      0.4178851544857025,
+      0.4286905527114868
+    ],
+    "relic": [
+      0.5711249113082886,
+      0.4286905527114868,
+      0.23839765787124634
+    ],
+    "steel": [
+      0.1384316235780716,
+      0.20507870614528656,
+      0.24620139598846436
+    ],
+    "concrete": [
+      0.3564002513885498,
+      0.4125427007675171,
+      0.39675530791282654
+    ]
+  },
+  "lit_texel_share": 0.07031,
+  "nodes": {
+    "sky_ring_105": {
+      "triangles": 3408,
+      "triangle_cap": 4200,
+      "min": [
+        -112.949,
+        -112.949,
+        -7.95
+      ],
+      "max": [
+        112.949,
+        112.949,
+        7.986
+      ],
+      "place": "TorusGeometry(105, 8) in the XY plane: the ring group's matrix, rim on +Z"
+    },
+    "sky_ring_84": {
+      "triangles": 2896,
+      "triangle_cap": 4200,
+      "min": [
+        -91.949,
+        -91.949,
+        -7.95
+      ],
+      "max": [
+        91.949,
+        91.949,
+        7.986
+      ],
+      "place": "TorusGeometry(84, 8) in the XY plane: the ring group's matrix, rim on +Z"
+    },
+    "sky_ring_69": {
+      "triangles": 2896,
+      "triangle_cap": 4200,
+      "min": [
+        -76.949,
+        -76.949,
+        -7.95
+      ],
+      "max": [
+        76.949,
+        76.949,
+        7.986
+      ],
+      "place": "TorusGeometry(69, 8) in the XY plane: the ring group's matrix, rim on +Z"
+    },
+    "checkpoint_ring": {
+      "triangles": 2176,
+      "triangle_cap": 2400,
+      "min": [
+        -23.599,
+        -23.599,
+        -1.78
+      ],
+      "max": [
+        23.599,
+        23.599,
+        1.78
+      ],
+      "place": "TorusGeometry(22, 1.8): the checkpoint ring mesh's matrix"
+    },
+    "finish_ring": {
+      "triangles": 2176,
+      "triangle_cap": 2400,
+      "min": [
+        -23.599,
+        -23.599,
+        -1.78
+      ],
+      "max": [
+        23.599,
+        23.599,
+        1.78
+      ],
+      "place": "TorusGeometry(22, 1.8): the finish ring mesh's matrix"
+    },
+    "bridge_rib": {
+      "triangles": 600,
+      "triangle_cap": 800,
+      "min": [
+        -1.067,
+        -0.111,
+        -0.115
+      ],
+      "max": [
+        1.067,
+        1.102,
+        0.115
+      ],
+      "place": "TorusGeometry(1, 0.12, .., PI): the rib instance matrix (scale deck width x 0.44, 5.4, 4)"
+    },
+    "relic_pillar": {
+      "triangles": 576,
+      "triangle_cap": 900,
+      "min": [
+        -0.857,
+        -0.5,
+        -0.857
+      ],
+      "max": [
+        0.857,
+        0.451,
+        0.857
+      ],
+      "place": "CylinderGeometry(0.7, 1, 1, 6): the relic instance matrix (scale 3.5, 10, 3.5)"
+    },
+    "bridge_beam": {
+      "triangles": 284,
+      "triangle_cap": 400,
+      "min": [
+        -0.5,
+        -0.5,
+        -0.5
+      ],
+      "max": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "place": "BoxGeometry(1, 1, 1): drawn with the procedural box's matrix (scale = width, length along +Y, depth)"
+    },
+    "bridge_pylon": {
+      "triangles": 124,
+      "triangle_cap": 400,
+      "min": [
+        -0.5,
+        -0.5,
+        -0.5
+      ],
+      "max": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "place": "BoxGeometry(1, 1, 1): drawn with the procedural box's matrix (scale = width, length along +Y, depth)"
+    },
+    "bridge_socket": {
+      "triangles": 124,
+      "triangle_cap": 240,
+      "min": [
+        -0.5,
+        -0.5,
+        -0.5
+      ],
+      "max": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "place": "BoxGeometry(1, 1, 1): drawn with the procedural box's matrix (scale = width, length along +Y, depth)"
+    },
+    "bridge_cable": {
+      "triangles": 92,
+      "triangle_cap": 120,
+      "min": [
+        -0.5,
+        -0.5,
+        -0.5
+      ],
+      "max": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "place": "BoxGeometry(1, 1, 1): drawn with the procedural box's matrix (scale = width, length along +Y, depth)"
+    }
+  }
+}

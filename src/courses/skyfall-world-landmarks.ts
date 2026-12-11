@@ -41,7 +41,7 @@ export function addBridgeRibs(group: THREE.Group, edgeId: string, start: number,
     dummy.scale.set(f.width*.44,5.4,4);
     dummy.updateMatrix(); ribs.setMatrixAt(i,dummy.matrix);
   });
-  ribs.instanceMatrix.needsUpdate=true; ribs.name='Skyfall stone bridge undercroft ribs'; group.add(ribs);
+  ribs.instanceMatrix.needsUpdate=true; ribs.name='Skyfall stone bridge undercroft ribs'; ribs.userData.kitNode='bridge_rib'; group.add(ribs);
 }
 
 export function addFloatingIslands(group: THREE.Group, quality: Tier,
@@ -101,7 +101,7 @@ export function addFloatingIslands(group: THREE.Group, quality: Tier,
   rock.name='Skyfall playable hanging island meshes';
   grass.name='Skyfall playable island terraces';
   rock.instanceMatrix.needsUpdate=grass.instanceMatrix.needsUpdate=true;
-  trees.name = 'Skyfall island terrace groves'; relics.name = 'Skyfall ancient terrace relics';
+  trees.name = 'Skyfall island terrace groves'; relics.name = 'Skyfall ancient terrace relics'; relics.userData.kitNode = 'relic_pillar';
   trunks.name = 'Skyfall terrace tree trunks';
   trees.instanceMatrix.needsUpdate = trunks.instanceMatrix.needsUpdate = relics.instanceMatrix.needsUpdate = true;
   group.add(rock,grass,trees,trunks,relics);
@@ -115,7 +115,7 @@ export function addLandmarks(group: THREE.Group): THREE.ShaderMaterial {
     ['midway-one',.62,105],['midway-two',.48,84],['descent',.26,69],
   ] as const) {
     const f=sampleSkyfallRoad(id,getSkyfallEdgeLength(id)*ratio);
-    const ring=new THREE.Group();ring.name='Skyfall giant stone sky ring';
+    const ring=new THREE.Group();ring.name='Skyfall giant stone sky ring';ring.userData.kitNode=`sky_ring_${radius}`;
     ring.position.copy(framePoint(f,145,radius+20));
     ring.position.y = Math.max(ring.position.y, nearbyRoadHeights(ring.position, radius + 9).max + radius + 24);
     ring.rotation.y=Math.atan2(f.forward[0],-f.forward[2]);
@@ -147,6 +147,7 @@ export function addLandmarks(group: THREE.Group): THREE.ShaderMaterial {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(22, 1.8, 8, 32),
       nodeId === 'finish' ? finishMaterial : checkpointMaterial);
     ring.name = `Skyfall checkpoint ring ${nodeId}`;
+    ring.userData.kitNode = nodeId === 'finish' ? 'finish_ring' : 'checkpoint_ring';
     marker.add(ring);
     group.add(marker);
   }
