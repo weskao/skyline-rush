@@ -83,9 +83,11 @@ for (const viewport of [{width: 1440, height: 900}, {width: 390, height: 844}, {
     productionTest.setTimeout(ciTimeout(90000));
     await page.setViewportSize(viewport);
     await page.emulateMedia({reducedMotion: 'reduce'});
+    const quality = viewport.width === 1440 ? 'high' : 'low';
+    await page.addInitScript(tier => localStorage.setItem('skyline-rush-vfx', JSON.stringify({quality: tier, enabled: true})), quality);
     const loaded = new Set();
     page.on('response', response => {
-      const match = new URL(response.url()).pathname.match(/\/models\/cars\/([^/]+)\/[^/]+\.glb$/);
+      const match = new URL(response.url()).pathname.match(/\/models\/cars\/[^/]+\/([^/]+)\.glb$/);
       if (match && response.ok()) loaded.add(match[1]);
     });
     await gotoHome(page);
@@ -103,8 +105,11 @@ for (const viewport of [{width: 1440, height: 900}, {width: 390, height: 844}, {
     let previousInstance;
     for (const [id, model] of [['roadster', 'roadster2'], ['crimson-gt', 'crimson-gt']]) {
       if (id !== 'roadster') await page.locator(`#garage-screen [data-car="${id}"]`).click();
-      await expect.poll(async () => loaded.has(model) && !!(await studioInstance()) && (await studioInstance()) !== previousInstance,
-        {timeout: ciTimeout(25000)}).toBe(true);
+      const asset = model + (quality === 'low' ? '-low' : '');
+      await expect.poll(async () => {
+        const instance = await studioInstance();
+        return loaded.has(asset) && !!instance && instance !== previousInstance;
+      }, {timeout: ciTimeout(25000)}).toBe(true);
       previousInstance = await studioInstance();
       await chooseGarageAngle(page, 'side');
       await expect(doors).toHaveAttribute('aria-checked', 'false');
