@@ -49,6 +49,21 @@ ATLAS_FIXED_M=3440,3810 ATLAS_FIXED_ORBIT_DEG=-65 ATLAS_VIEW=landscape \
 
 獨立檢查環境時可加 `ATLAS_STATION_SOLO=1`，以單車看路面和景物；正式交通與遮擋回放保留原比賽。圖板的地標目標里程和鏡頭實際里程分開記，不把軟體截圖作為裝置效能證據。
 
+## 用實跑截圖產生四段對照圖
+
+定點站點和全線回放的資料分開。全線拍照可把四張原圖、四格細部圖板，與真正競賽中的畫面同列比對，不必手動對檔名。先用對應的全程回放器拍照；可以多抓路段交界、起跳與落地，再選四個里程供對照。例如星際軌道主線：
+
+```sh
+ATLAS_TOUR_DRIVE=cosmic ATLAS_TOUR_ROUTE=road ATLAS_SOFTWARE_WEBGL=1 \
+  ATLAS_QUALITY=high ATLAS_VIEW=landscape ATLAS_DRIVE_PHOTO_M=1213,4120,5275,9480 \
+  ATLAS_CAPTURE_DIR=.atlas-cosmic-road node scripts/verify-track-atlas-browser.mjs cosmic
+python3 scripts/build-track-atlas-comparison.py --capture .atlas-cosmic-road \
+  --output .atlas-cosmic-compare --commit "$(git rev-parse HEAD)" \
+  --replay-metres 1213,4120,5275,9480 cosmic
+```
+
+選單次回放中的四個遞增整數米標記。工具會檢查實際完賽、回放錯誤、檔案及實拍里程，並標注實拍的里程和飛行高度。捷徑與減少動態要分開取樣；對照圖不判斷風格是否達標，也不表示實機效能。未指定 `--replay-metres` 時保留原四站抓圖流程。
+
 ## 終點後的視覺緩衝
 一般定點拍攝超過終點時直接拒絕，避免把車輛仍停在終點線的截圖誤標為後方里程。台北古都、山岳鐵道、海岸天際與星際軌道可明確選用 `ATLAS_FIXED_RUNOUT=1` 檢查已繪製的終點後路段，最多 400 m。這是高／中／低畫質皆可用的追車定點模式，不是可駕駛距離證明或正式賽後演出的位移。
 

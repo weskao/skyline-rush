@@ -13,14 +13,33 @@ function withWarmLamps(base:THREE.MeshStandardMaterial):THREE.MeshStandardMateri
   // without adding a light source, separate draw, or transparent overlay.
   const lamps=base.clone();
   lamps.vertexColors=true;
-  lamps.customProgramCacheKey=()=> 'cosmic-docking-lenses-v1';
+  lamps.customProgramCacheKey=()=> 'cosmic-docking-lenses-v2';
   lamps.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+    shader.vertexShader=shader.vertexShader
+      .replace('#include <common>','#include <common>\nvarying vec3 vDockingLocal;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvDockingLocal = position;');
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <common>','#include <common>\nvarying vec3 vDockingLocal;')
+      .replace('#include <emissivemap_fragment>',`
       #include <emissivemap_fragment>
       #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
       float dockingLamp=smoothstep(.60,.80,vColor.r) *
         smoothstep(.33,.58,vColor.r-vColor.b) * smoothstep(.21,.39,vColor.g);
       totalEmissiveRadiance += dockingLamp * vec3(.94,.49,.18);
+      // Align segmented warm trim with the straight and sloped lips of the
+      // existing portal ends. The side housing and bay interior stay opaque.
+      float dockingEndFace=1.-smoothstep(.13,.42,abs(abs(vDockingLocal.z)-24.06));
+      float bayX=abs(vDockingLocal.x), bayY=vDockingLocal.y;
+      float trimAA=clamp(fwidth(bayX)+fwidth(bayY),.045,.32);
+      float dockLeg=(1.-smoothstep(.12,.31+trimAA,abs(bayX-19.60)))
+        *smoothstep(2.5,3.3,bayY)*(1.-smoothstep(17.55,18.05,bayY));
+      float dockBend=(1.-smoothstep(.12,.36+trimAA,abs(bayY-(23.25-.89*(bayX-13.5)))))
+        *smoothstep(13.25,13.55,bayX)*(1.-smoothstep(19.55,19.85,bayX));
+      float dockLintel=(1.-smoothstep(.13,.38+trimAA,abs(bayY-23.25)))
+        *(1.-smoothstep(13.30,13.65,bayX));
+      float dockSegments=1.-smoothstep(.37,.47,abs(fract((bayX+bayY*.56)/5.4)-.5));
+      float dockingPortalTrim=dockingEndFace*max(dockLeg,max(dockBend,dockLintel))*dockSegments;
+      totalEmissiveRadiance += dockingPortalTrim * vec3(.88,.48,.18);
       #endif
     `);
   };

@@ -20,6 +20,11 @@ test('enclosed Cosmic docking lamps glow in the same batch; the simple gate stay
     entry.material.onBeforeCompile(shader);
     assert.match(shader.fragmentShader, /totalEmissiveRadiance\s*\+=\s*dockingLamp\s*\*/);
     assert.match(shader.fragmentShader, /vColor\.r\s*-\s*vColor\.b/);
+    // The warm entrance rim is attached to existing front/back portal faces.
+    assert.match(shader.vertexShader,/vDockingLocal\s*=\s*position/);
+    assert.match(shader.fragmentShader,/dockingEndFace[^;]+abs\(vDockingLocal\.z\)/);
+    assert.match(shader.fragmentShader,/totalEmissiveRadiance\s*\+=\s*dockingPortalTrim\s*\*/);
+    assert.equal(entry.material.emissiveMap,null);
     let disposed = 0;
     entry.material.addEventListener('dispose', () => disposed++);
     parent.dispose();
