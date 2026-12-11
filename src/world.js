@@ -30,7 +30,7 @@ import { raceCameraView, rigBack, rigLook, rigHeight, rigFov, rigShake, rigKick,
 import { observeRenderSize, renderPixelRatioForQuality, renderSamples } from './render-resolution.ts';
 import { warmupShaders } from './shader-warmup.ts'; import { createGaragePaintWarmup } from './garage-paint-warmup.ts';
 import { createRenderer } from './webgl-renderer.ts';
-import { createWorldFrameReadiness, createWorldFrameDraw, createHomeArrivalEffects, createHomeArrivalLayers } from './world-frame-readiness.ts';
+import { createWorldFrameReadiness, createWorldFrameDraw, worldCinematicLayout, noGarageCinematicView, createHomeArrivalEffects, createHomeArrivalLayers } from './world-frame-readiness.ts';
 import { t, getLocale, onLocaleChange } from './i18n.ts';
 import { createRearLight } from './rear-light.ts';
 import { createRaceVisuals, blizzardLevel, weatherDrops } from './race-visuals.ts';
@@ -77,7 +77,7 @@ import { createGhostPhase } from './grace-fade.ts'; import { createRivalFleet } 
 const box = new THREE.BoxGeometry(1, 1, 1);
 const TOUR_IDS = new Set(['taipei', 'tokyo', 'alpine', 'coastal', 'cosmic']);
 const framedRoad = (id, endless = false) => TOUR_IDS.has(id) || id === CIRCUIT_ID || (!endless && (id === FROSTBITE_ID || MEASURED_COURSE_IDS.has(id) || isCourseRuntime(id)));
-export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera = false) {
+export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera = false, getGarageView = noGarageCinematicView) {
   // Scoped continuation: finite career/Ghost path API still clamps at the finish.
   let endlessActive=false, curvedClassic = false, classicRoute = legacyClassicRoad;
   const roadCenter = d => classicRoute.point(d)[0], roadHeading = d => classicRoute.heading(d);
@@ -369,7 +369,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   canvas.addEventListener('webglcontextrestored', restoreWarmup);
   const sizing = observeRenderSize(canvas, renderer, composer, camera, visual.quality);
   const frames = createWorldFrameReadiness(canvas);
-  const drawFrame = createWorldFrameDraw(renderer, composer, frames, deepPerf, { canvas, camera, player, allowRaceMotion: () => visual.enabled && !visual.comfortable && visual.quality !== 'low' && !motionPreference.matches && !cameraMode && !document.body.dataset.tutorial, onHomeArrivalEnd: () => { if (arrivalEffects.stop()) { aero.reset(); effects.reset(); } } });
+  const drawFrame = createWorldFrameDraw(renderer, composer, frames, deepPerf, { canvas, camera, player, ...worldCinematicLayout(canvas, getGarageView), allowRaceMotion: () => visual.enabled && !visual.comfortable && visual.quality !== 'low' && !motionPreference.matches && !cameraMode && !document.body.dataset.tutorial, onHomeArrivalEnd: () => { if (arrivalEffects.stop()) { aero.reset(); effects.reset(); } } });
   const homeShowroom = createHomeShowroom(scene, camera, player, [ambient, sunlight], canvas);
   function updateCar(mesh, car, distance, center, time, dt, isPlayer = false, input = {}, pose = car) {
     const graphView = lastRace?.course && isCourseRuntime(trackId) ? graphCarVisual(lastRace.course, isPlayer ? 'YOU' : car.id, courseOriginPoint) : null;

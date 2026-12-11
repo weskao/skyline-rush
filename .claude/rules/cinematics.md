@@ -16,6 +16,12 @@ paths:
   Keep the cinematic override inside the world draw and restore position, normalized
   quaternion, projection and temporary material parameters in `finally`. Do not feed a
   cinematic pose into the gameplay camera's smoothing state.
+- Keep layout ownership in the UI. Pass semantic surface state (open/closed, view, section and
+  displayed car) and the normalized viewport pane into the cinematic renderer. It must not infer
+  shots from where the canvas is mounted, CSS selectors, component markup or localized labels.
+  Screen controls may subscribe to camera signals; diagnostic DOM attributes are outputs only.
+  During opening, keep the live scene visible at any markup depth and hide surrounding UI
+  without removing layout boxes. Keep the same canvas and restore controls/focus after playback.
 - Camera ownership is presentation only. Read the authoritative race clock and results; never
   advance physics, change timings, generate placements or suppress rewards. Give the live camera
   ownership back before the first racing frame. Respect VFX Off, Comfort, reduced motion and

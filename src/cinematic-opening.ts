@@ -1,4 +1,5 @@
 import type { createSound } from './audio.js';
+import { SKYLINE_EMBLEM_PATH, skylineWordmarkUrl } from './brand-art.ts';
 import { beginWorldOpening } from './world-cinematic-frames.ts';
 import { OPENING_CUES } from './cinematic-audio.ts';
 import { createOpeningWatchdog } from './cinematic-opening-clock.ts';
@@ -14,12 +15,21 @@ const blockedMotion = (reduced: MediaQueryList) => reduced.matches
   || document.body.dataset.vfxEnabled === 'false' || document.body.dataset.vfxComfort === 'true';
 
 /** Reuse the Home lockup without depending on artwork decoding to show the title. */
-function createOpeningTitle(app: HTMLElement) {
+function createOpeningTitle() {
   const logo = document.createElement('strong');
   logo.hidden = true;
   logo.setAttribute('aria-hidden', 'true');
-  const emblem = app.querySelector('.topbar .brand > svg')?.cloneNode(true);
-  if (emblem) logo.append(emblem);
+  const ns = 'http://www.w3.org/2000/svg';
+  const emblem = document.createElementNS(ns, 'svg');
+  emblem.setAttribute('viewBox', '0 0 38 38');
+  emblem.setAttribute('fill', 'none');
+  emblem.setAttribute('aria-hidden', 'true');
+  const mark = document.createElementNS(ns, 'path');
+  mark.setAttribute('d', SKYLINE_EMBLEM_PATH);
+  mark.setAttribute('stroke', 'currentColor');
+  mark.setAttribute('stroke-width', '3');
+  emblem.append(mark);
+  logo.append(emblem);
   const lettering = document.createElement('span');
   lettering.className = 'opening-title-lettering';
   const fallback = document.createElement('span'), rush = document.createElement('b');
@@ -27,16 +37,13 @@ function createOpeningTitle(app: HTMLElement) {
   rush.textContent = 'RUSH';
   fallback.append('SKYLINE ', rush);
   lettering.append(fallback);
-  const existing = app.querySelector<HTMLImageElement>('.topbar .brand .brand-wordmark-art img');
-  if (existing?.getAttribute('src')) {
-    const art = document.createElement('img');
-    art.alt = '';
-    art.draggable = false;
-    art.decoding = 'async';
-    art.addEventListener('load', () => { logo.dataset.brandArt = 'true'; }, { once: true });
-    art.src = existing.src;
-    lettering.append(art);
-  }
+  const art = document.createElement('img');
+  art.alt = '';
+  art.draggable = false;
+  art.decoding = 'async';
+  art.addEventListener('load', () => { logo.dataset.brandArt = 'true'; }, { once: true });
+  art.src = skylineWordmarkUrl('wide');
+  lettering.append(art);
   logo.append(lettering);
   return logo;
 }
@@ -54,7 +61,7 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
     const locale = document.documentElement.lang === 'zh-TW' ? 'zh-TW' : 'en';
     const overlay = document.createElement('dialog');
     const skip = document.createElement('button');
-    const logo = createOpeningTitle(app);
+    const logo = createOpeningTitle();
     const end = new AbortController();
     const options = { signal: end.signal };
     let raf = 0, fallback = 0;
@@ -67,6 +74,7 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
       overlay.remove();
       app.inert = inertBefore;
       delete app.dataset.cinematicOpening;
+      delete canvas.dataset.cinematicScene;
       sound.setOpening(false);
       if (document.body.dataset.phase === 'ready' && !document.hidden) {
         app.querySelector<HTMLElement>('#start-button')?.focus({ preventScroll: true });
@@ -86,6 +94,7 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
       overlay.showModal();
       active = true;
       app.inert = true;
+      canvas.dataset.cinematicScene = '';
       app.dataset.cinematicOpening = 'true';
       skip.focus({ preventScroll: true });
       seen = true;

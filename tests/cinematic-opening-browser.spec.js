@@ -40,6 +40,26 @@ test('first launch with reduced motion goes directly to Home', async ({ page }) 
   await expect(overlay(page)).toBeHidden();
 });
 
+test.describe('opening visual preferences', () => {
+  test.use({ lowGraphics: false });
+  for (const [preference, enabled, comfortable, attribute, value] of [
+    ['effects off', false, false, 'data-vfx-enabled', 'false'],
+    ['Comfort mode', true, true, 'data-vfx-comfort', 'true'],
+  ]) {
+    test(`first launch with ${preference} bypasses the world opening`, async ({ page }) => {
+      await page.addInitScript(visuals => {
+        localStorage.setItem('skyline-rush-vfx', JSON.stringify(visuals));
+      }, { quality: 'low', enabled, comfortable });
+      await page.goto('/');
+      await expect(page.locator('body')).toHaveAttribute(attribute, value);
+      await enter(page).click();
+      await expect(home(page)).toBeFocused();
+      await expect(overlay(page)).toBeHidden();
+      await expect(page.locator('#app')).not.toHaveAttribute('inert', '');
+    });
+  }
+});
+
 test('a returning visit enters Home directly and can replay opening from settings', async ({ page }) => {
   test.setTimeout(ciTimeout(120_000));
   await page.addInitScript(() => localStorage.setItem('skyline-rush-opening-v1', '1'));
@@ -60,6 +80,8 @@ test('renders Garage, Coast and Tokyo in order, then returns to the same Home', 
   await page.goto('/');
   const canvas = page.locator('#world');
   await canvas.waitFor();
+  // The opening title must not depend on how the Home navigation is laid out.
+  await page.locator('.topbar .brand').evaluate(el => el.classList.remove('brand'));
   await canvas.evaluate(el => {
     window.openingVenues = [];
     const observer = new MutationObserver(() => {
@@ -71,6 +93,8 @@ test('renders Garage, Coast and Tokyo in order, then returns to the same Home', 
   await enter(page).click();
   const modal = overlay(page);
   await expect(modal).toBeVisible();
+  await expect(modal.locator('strong > svg')).toHaveAttribute('viewBox', '0 0 38 38');
+  await expect(modal.locator('strong img')).toHaveAttribute('src', /skyline-rush-wide\.svg$/);
   await expect(canvas).toHaveAttribute('data-opening-venue', 'garage', { timeout: ciTimeout(9000) });
   await page.screenshot({ path: info.outputPath('01-real-garage.png') });
   await expect(modal).toBeHidden({ timeout: ciTimeout(32_000) });
@@ -103,3 +127,35 @@ for (const [axis, viewport, panes, scene] of [
     await expect(home(page)).toBeFocused();
   });
 }
+
+test('a nested live canvas remains visible while chrome in the same wrapper is hidden', async ({ page }) => {
+  test.setTimeout(ciTimeout(120_000));
+  await page.goto('/');
+  const canvas = page.locator('#world');
+  await canvas.evaluate(el => {
+    const wrapper = document.createElement('div');
+    wrapper.id = 'test-scene-wrapper';
+    const sibling = document.createElement('div');
+    sibling.id = 'test-chrome';
+    sibling.textContent = 'Reorganized menu';
+    el.before(wrapper);
+    wrapper.append(el, sibling);
+    Object.assign(window, { openingTestCanvas: el });
+  });
+  await enter(page).click();
+  await expect(overlay(page)).toBeVisible();
+  await expect(canvas).toHaveAttribute('data-opening-venue', 'garage', { timeout: ciTimeout(12_000) });
+  const opacity = locator => locator.evaluate(el => {
+    let result = 1;
+    for (let current = el; current; current = current.parentElement) result *= Number(getComputedStyle(current).opacity);
+    return result;
+  });
+  const chrome = page.locator('#test-chrome');
+  expect(await opacity(canvas)).toBe(1);
+  expect(await opacity(chrome)).toBe(0);
+  await expect(page.locator('#app')).toHaveAttribute('inert', '');
+  await overlay(page).getByRole('button', { name: 'Skip opening' }).click();
+  await expect(home(page)).toBeFocused();
+  expect(await opacity(chrome)).toBe(1);
+  expect(await canvas.evaluate(el => el === window.openingTestCanvas)).toBe(true);
+});

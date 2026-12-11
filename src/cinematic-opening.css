@@ -1,4 +1,8 @@
-#app[data-cinematic-opening] > :not(#world) { opacity: 0 !important; }
+/* Preserve the live scene through arbitrary layout wrappers, but not their UI siblings. */
+#app[data-cinematic-opening] > :not([data-cinematic-scene], :has([data-cinematic-scene])),
+#app[data-cinematic-opening] :has([data-cinematic-scene]) > :not([data-cinematic-scene], :has([data-cinematic-scene])) {
+  opacity: 0 !important;
+}
 #cinematic-opening {
   position: fixed;
   inset: 0;

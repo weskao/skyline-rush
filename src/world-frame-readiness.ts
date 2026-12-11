@@ -2,6 +2,24 @@ import { createWorldCinematicFrames, type WorldCinematicCamera, type OpeningDraw
 import type { CinematicRaceClock } from './cinematic-race-clock.ts';
 import { isOpeningRoad } from './cinematic-locations.ts';
 import { createCinematicRehearsal } from './cinematic-rehearsal.ts';
+import { currentFoldableLayout, foldScenePane } from './foldable-viewport.ts';
+
+export const noGarageCinematicView: NonNullable<WorldCinematicCamera['getGarageView']> = () => null;
+
+export function worldCinematicLayout(canvas: HTMLCanvasElement, getGarageView?: WorldCinematicCamera['getGarageView']): Pick<WorldCinematicCamera, 'getGarageView' | 'getScenePane' | 'reportNavigation'> {
+  return {
+    getGarageView,
+    getScenePane: () => {
+      const fold = currentFoldableLayout(), pane = fold && foldScenePane(fold);
+      if (pane) return { x: pane.left / window.innerWidth, y: pane.top / window.innerHeight, width: pane.width / window.innerWidth, height: pane.height / window.innerHeight };
+    },
+    reportNavigation: move => {
+      if (move) canvas.dataset.cinematicNavigation = move;
+      else delete canvas.dataset.cinematicNavigation;
+    },
+  };
+}
+
 export { createHomeArrivalEffects, createHomeArrivalLayers } from './cinematic-home-arrival.ts';
 
 interface DrawableRace extends CinematicRaceClock { trackId: string }

@@ -15,6 +15,9 @@ test('the actual Garage and return camera keep the existing car canvas and resto
   await expect(opener).toBeEnabled();
   await page.locator('#world').evaluate(el => {
     window.navCamera = { canvas: el, visits: [] };
+    // Canvas can be detached or portal-mounted without telling the studio camera where it lives.
+    const closest = el.closest.bind(el);
+    el.closest = selector => selector === '#garage-screen' ? null : closest(selector);
     const observer = new MutationObserver(() => {
       if (el.dataset.cinematicNavigation) window.navCamera.visits.push(el.dataset.cinematicNavigation);
     });

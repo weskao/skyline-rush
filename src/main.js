@@ -254,7 +254,7 @@ const historyDialog = setupHistoryDialog({
   calm: calmMotion,
   motionOptions,
 });
-const { showGarage, adoptCar, syncSkins, previewPaint, startRace, acquisitionGarage } = setupGarageUI({
+const { showGarage, adoptCar, syncSkins, previewPaint, startRace, acquisitionGarage, getGarageView } = setupGarageUI({
   getWorld: () => world, canOpen: () => race.phase === 'ready',
   clearControls: () => controls.clear(),
   getEquippedPaint: () => equippedPaint,
@@ -501,7 +501,7 @@ function updateUI(now, input) {
   hud.update(now, input);
 }
 if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
-  startup.step(2); world = createWorld($('#world'), vfx.settings(), true); world.preloadTrackAssets(race.trackId); syncSkins();
+  startup.step(2); world = createWorld($('#world'), vfx.settings(), true, getGarageView); world.preloadTrackAssets(race.trackId); syncSkins();
   requestAnimationFrame(maybeShowReleaseNotes);
   if (raceSelect.isUpcomingSelected()) showTracks(); else showHomeStatus(); // restore the preview only after World exists
   previewPaint(equippedPaint);

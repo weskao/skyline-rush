@@ -379,3 +379,28 @@ test('the low Coast flight camera stays inside the near guardrail when the car j
     assert.ok(camera.position.x <= 8.5, 'a portrait crop cannot pull the lens outside the track before the car has cleared the rail');
   }
 });
+
+test('the Tokyo drift tracks the rear quarter without cropping the car in an active pane', () => {
+  const origin = new Vector3(), forward = new Vector3(0, 0, -1);
+  const corners = [-1.1, 1.1].flatMap(x => [0, 1.4].flatMap(y =>
+    [-2.58, 2.47].map(z => new Vector3(x, y, z))));
+  for (const [width, height, pane] of [
+    [1440, 900], [390, 844], [844, 390],
+    [900, 700, {x: 462 / 900, y: 0, width: 438 / 900, height: 1}],
+    [620, 840, {x: 0, y: 0, width: 1, height: 408 / 840}],
+  ]) {
+    const camera = new PerspectiveCamera(50, width / height), director = createCinematicDirector();
+    director.start(OPENING, 0, () => {});
+    for (const ms of [8500, 8970, 9230, 9600]) director.draw(ms, camera, origin, forward, () => {
+      assert.equal(director.shot, '07-drift');
+      assert.ok(camera.position.z > 4.9, 'rear tires and tread remain visible for the drift');
+      camera.updateMatrixWorld();
+      for (const corner of corners) {
+        const p = corner.clone().project(camera), x = (1 + p.x) / 2, y = (1 - p.y) / 2;
+        const left = pane?.x ?? 0, top = pane?.y ?? 0, w = pane?.width ?? 1, h = pane?.height ?? 1;
+        assert.ok(x > left + .024 && x < left + w - .024, `width ${width} at ${ms}: ${x}`);
+        assert.ok(y > top + .024 && y < top + h - .024);
+      }
+    }, pane);
+  }
+});

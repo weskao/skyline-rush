@@ -5,9 +5,8 @@ import { createIgnitionPractical } from './cinematic-lighting.ts';
 import { createHomeArrival, type HomeArrivalCue } from './cinematic-home-arrival.ts';
 import { openingLocation } from './cinematic-locations.ts';
 import { createOpeningClock } from './cinematic-opening-clock.ts';
-import { createNavigationMotion, drawNavigationMove } from './cinematic-navigation.ts';
+import { createNavigationMotion, drawNavigationMove, type CinematicNavigationMove } from './cinematic-navigation.ts';
 import type { CinematicRaceClock } from './cinematic-race-clock.ts';
-import { currentFoldableLayout, foldScenePane } from './foldable-viewport.ts';
 
 export interface OpeningDrawFrame { now: number; actor?: Object3D; venue: string; hdrPractical?: boolean; onArrival?: (cue: HomeArrivalCue) => (() => void) | undefined }
 
@@ -22,25 +21,21 @@ export function beginWorldOpening(canvas: HTMLCanvasElement, now: number, clear:
   return session.director;
 }
 
+export interface CinematicGarageView { page: 'home' | 'studio'; section: string; vehicle: string }
+
 export interface WorldCinematicCamera {
   canvas: HTMLCanvasElement;
   camera: PerspectiveCamera;
   player: Object3D;
   allowRaceMotion: () => boolean;
+  getGarageView?: () => CinematicGarageView | null;
+  getScenePane?: () => CinematicPane | undefined;
+  reportNavigation?: (move: CinematicNavigationMove | null) => void;
   onHomeArrivalEnd?: () => void;
 }
 
-function scenePane(): CinematicPane | undefined {
-  const fold = currentFoldableLayout(), rect = fold && foldScenePane(fold);
-  if (!rect) return;
-  return {
-    x: rect.left / window.innerWidth, y: rect.top / window.innerHeight,
-    width: rect.width / window.innerWidth, height: rect.height / window.innerHeight,
-  };
-}
-
 /** The usual World camera remains authoritative and is restored before leaving the actual draw. */
-export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMotion }: WorldCinematicCamera) {
+export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMotion, getGarageView, getScenePane, reportNavigation }: WorldCinematicCamera) {
   const opening = createCinematicDirector(), grid = createCinematicDirector(), finish = createCinematicDirector();
   const practicals = new WeakMap<Object3D, ReturnType<typeof createIgnitionPractical>>();
   const arrive = createHomeArrival();
@@ -48,6 +43,7 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
   const clock = createOpeningClock(), navigation = createNavigationMotion();
   initialized.set(canvas, { director: opening, clock });
   let lastPhase: string | null = null;
+  let reportedMove: CinematicNavigationMove | null = null;
   let finishShots: ReturnType<typeof finishShotsForViewport> | undefined;
   function render<T>(director: Controller, time: number, submit: () => T, actor = player, pane?: CinematicPane, laneX = 0): T {
     actor.getWorldPosition(position);
@@ -71,25 +67,24 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
             });
           }
           return practical.draw(opening.shot, opening.progress, submit, opening.shot === '01-awakening' && frame?.hdrPractical);
-        }, actor, scenePane());
+        }, actor, getScenePane?.());
       }
       opening.stop('cancel');
     }
     practicals.get(player)?.clear();
     const menuReady = race.phase === 'ready', phaseChanged = race.phase !== lastPhase;
     lastPhase = race.phase;
-    const garage = menuReady ? canvas.closest?.<HTMLElement>('#garage-screen') : undefined;
+    const garage = menuReady ? getGarageView?.() : null;
     const menu = menuReady || phaseChanged ? navigation.sample({
       phase: race.phase, garage: Boolean(garage), trackId: race.trackId,
-      vehicle: garage?.dataset.cinematicVehicle, garagePage: garage?.dataset.page,
-      garageSection: garage?.dataset.cinematicSection,
+      vehicle: garage?.vehicle, garagePage: garage?.page, garageSection: garage?.section,
     }, performance.now(), menuReady && allowRaceMotion()) : null;
-    if (canvas.dataset && canvas.dataset.cinematicNavigation !== menu?.name) {
-      if (menu) canvas.dataset.cinematicNavigation = menu.name;
-      else delete canvas.dataset.cinematicNavigation;
+    if (reportedMove !== (menu?.name ?? null)) {
+      reportedMove = menu?.name ?? null;
+      reportNavigation?.(reportedMove);
     }
     if (race.phase === 'finished' && typeof finishMs === 'number') {
-      const finishPane = scenePane(), shots = finishShotsForViewport(camera.aspect, Boolean(finishPane));
+      const finishPane = getScenePane?.(), shots = finishShotsForViewport(camera.aspect, Boolean(finishPane));
       if (!finish.active || shots !== finishShots) {
         finishShots = shots;
         finish.start(shots, 0, () => {});
@@ -103,7 +98,7 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
       return menu ? drawNavigationMove(camera, menu, submit) : submit();
     }
     if (!grid.active) grid.start(PRE_RACE, 0, () => {});
-    const pane = scenePane();
+    const pane = getScenePane?.();
     // The authored move starts on the left. Use the outside of the actual grid lane.
     const laneX = race.grid?.find(slot => slot.id === 'YOU')?.x ?? 0;
     return render(grid, time, submit, player, pane, laneX);

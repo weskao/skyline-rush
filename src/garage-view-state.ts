@@ -1,5 +1,5 @@
 import type { GarageView } from './ui-state-contracts.ts';
-import { reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import type { GarageLighting } from './garage-stage.ts';
 import type { CarAccess, CarId, TrialCar } from './car-catalog.ts';
 
@@ -15,6 +15,9 @@ export const garageView = reactive<GarageView>({
 export function updateGarageView(fields: Partial<GarageView>) {
   Object.assign(garageView, fields);
 }
+
+export const garageSections = ['cars', 'paints', 'effects', 'missions', 'store', 'collection'] as const;
+export const garageSectionView = ref<(typeof garageSections)[number]>('cars');
 
 export const garageStudioView = reactive<{ page: 'home' | 'studio'; angle: string; autoRotate: boolean; mode: 'ground' | 'flight'; wing: boolean; doorsOpen: boolean; lighting: GarageLighting; effectsVisible: boolean; effectsReminder: number; ownedPaints: string[]; equippedPaint: string; car: CarId }>({
   page: 'home', angle: '', autoRotate: true, mode: 'ground', wing: false, doorsOpen:false, lighting: 'bright', effectsVisible: true, effectsReminder: 0, ownedPaints: ['pearl', 'crimson'], equippedPaint: 'pearl', car: 'roadster',

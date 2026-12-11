@@ -16,6 +16,15 @@ Fields of view are **vertical degrees**. "Live" means the current responsive cam
 The implementation column identifies the planned owning integration, not a claim that
 the sequence is already wired or visually accepted.
 
+## Maintenance boundary
+
+Shot data, playable road locations, actor lighting and effect cues are independent of the Home
+or Garage layout. The Garage adapter sends its current page, section and displayed car; the
+world adapter supplies the viewport pane. Reordering controls, changing labels or moving the
+canvas does not require editing shot definitions. The opening screen marks the live scene so
+navigation remains hidden even when it shares a layout wrapper with the canvas. The opening
+screen owns its overlay and focus; countdown and race results still come from the game.
+
 ## Live implementation review
 
 The branch renders every opening beat with live scenes. All 22 shots were
@@ -30,7 +39,10 @@ Chromium Low and Medium; held frames show composition, not timing or FPS.
   and selectable effect library, not the denser neon or haze of the concept.
   The establishing shot uses the real Tokyo Tower approach. The cut to the
   station introduces one continuous drift and nitro pass, with a cooler tint
-  on the same road lights only during the opening.
+  on the same road lights only during the opening. The drift camera follows
+  the rear quarter so the rear tires and the lane ahead stay visible, even in
+  a narrow or folded pane. The existing tire mist is subtle; no background or
+  effect is composited into the game from the storyboard.
 - **09–12:** Coast flight, shore reveal, and title keep the real coastline.
   The low takeoff view tracks the car from behind, keeping the short
   portrait camera on the road side of the guardrail until the car clears it.
