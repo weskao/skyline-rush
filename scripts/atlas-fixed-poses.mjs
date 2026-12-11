@@ -9,3 +9,12 @@ export function parseAtlasFixedMetres(text, label='ATLAS_FIXED_M') {
   }
   return metres;
 }
+
+export function parseAtlasOrbitAngle(text, fixed, camera) {
+  if (text === undefined) return 0;
+  if (!fixed || camera !== 'chase') throw Error('Orbit angle requires a fixed chase pose');
+  if (!/^-?\d+(?:\.\d+)?$/.test(text) || Math.abs(Number(text))>180) {
+    throw Error('ATLAS_FIXED_ORBIT_DEG requires an angle from -180 to 180');
+  }
+  return Number(text);
+}

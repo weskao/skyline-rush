@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { summariseAtlasDriveBudget } from './atlas-drive-budget.mjs';
 import { join } from 'node:path';
-import { parseAtlasFixedMetres } from './atlas-fixed-poses.mjs';
+import { parseAtlasFixedMetres, parseAtlasOrbitAngle } from './atlas-fixed-poses.mjs';
 import { atlasReentryVisits, finishAtlasReentry, usableAtlasBudgetRow } from './atlas-reentry-report.mjs';
 import { TRACK_DETAIL_STATIONS } from '../src/track-detail-look.ts';
 
@@ -50,6 +50,7 @@ const timeOffset = Number(clock ?? 0);
 if (clock !== undefined && !fixedMetres.length) throw Error('An animation time offset requires fixed visual poses');
 const fixedCamera = process.env.ATLAS_FIXED_CAMERA ?? 'chase';
 if (!['chase','cockpit'].includes(fixedCamera)) throw Error('ATLAS_FIXED_CAMERA must be chase or cockpit');
+const fixedOrbit = parseAtlasOrbitAngle(process.env.ATLAS_FIXED_ORBIT_DEG,fixedMetres.length>0,fixedCamera);
 if (fixedCamera==='cockpit' && !fixedMetres.length) throw Error('The cockpit camera requires fixed visual poses');
 if (fixedMetres.length && (driveOnly || spacing || sweepOnly || fullCar || checkGround || maskCar || budget || reentry)) {
   throw Error('Fixed visual poses cannot be combined with a replay, sweep, or budget');
@@ -109,14 +110,14 @@ try {
       if (fixedMetres.length) {
         const poses=[];
         for (const metres of fixedMetres) {
-          const shot=await page.evaluate(args=>window.atlasFixedPose(...args),[id,metres,quality,lane,altitude,fixedCamera,timeOffset]);
+          const shot=await page.evaluate(args=>window.atlasFixedPose(...args),[id,metres,quality,lane,altitude,fixedCamera,timeOffset,fixedOrbit]);
           poses.push(shot);
           if (output) await page.screenshot({path:join(output,id+'-'+metres+'.png')});
           if (shot.glError || (fixedCamera==='chase' && !shot.depth?.expected) || shot.wheels.wheels!==4 || shot.wheels.hits.length) process.exitCode=1;
           console.log(JSON.stringify(shot));
         }
         if (output) await writeFile(join(output,'fixed-poses.json'),JSON.stringify({
-          id,viewport,quality,lane,altitude,camera:fixedCamera,motion,timeOffset,deviceScaleFactor:software ? softwarePixelRatio : 1,poses,errors,
+          id,viewport,quality,lane,altitude,camera:fixedCamera,...(fixedOrbit ? {orbitDegrees:fixedOrbit} : {}),motion,timeOffset,deviceScaleFactor:software ? softwarePixelRatio : 1,poses,errors,
         },null,2));
         if (errors.length) { console.error(errors);process.exitCode=1; }
         continue;

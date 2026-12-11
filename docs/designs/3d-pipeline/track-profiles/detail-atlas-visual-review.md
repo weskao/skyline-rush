@@ -24,6 +24,10 @@
 - `12dcd8e`：橫式 844 × 390，高畫質，SwiftShader。原圖、細部圖板、遊戲都在同一列，標註原圖目標里程及鏡頭實際里程。12 條路線的 48 個進場站都掛載且入鏡，地標本身每站 1–2 次繪製；抽樣未發現地標遮到車身中心、未出現 WebGL 錯誤。
 - 接下來的原圖差異仍以路段為單位處理：台北古都先補門樓近旁街屋與收尾河堤的連續立面；海岸天際仍須查燈塔與岩壁的側向構圖；極地冰原峽谷則需另外檢視高架下的大冰壁、最後捷徑與冰盆回望。刷新 48 個正向鏡位不是完整的原圖或動態驗收，不能替代側向、起降和減少動態的配對實跑。
 
+## 2026-12-11 動態抽樣
+
+在 `6c40090` 用每條路線的一個高畫質追車鏡位，分別以正常與減少動態比較兩個時間點（一般 0／11 秒，暴雨都市 0／6.2 秒），共 48 張。不推進車輛、不更動路線。正常動態 12 組都有環境像素變化；減少動態時只在車身附近有少量變化（8 位元色差超過 4 的像素每組 5–14 個），其餘區域逐像素相同。所有鏡位無 WebGL／頁面錯誤或輪心穿入。這不是所有動畫、所有里程或實機都已驗收。
+
 ## 重拍
 
 ```sh
@@ -32,5 +36,15 @@ ATLAS_CAPTURE_DIR=.atlas-captures ATLAS_QUALITY=high ATLAS_VIEW=landscape \
 python scripts/build-track-atlas-comparison.py \
   --capture .atlas-captures --output .atlas-comparison --commit "$(git rev-parse HEAD)"
 ```
+
+懸崖、橋側與回望可旋轉同一個定點追車鏡頭，而不修改遊戲相機或車輛位置。角度 `-180` 至 `180`；0 保留原追車鏡頭，非零角度會寫入 `fixed-poses.json`。例如：
+
+```sh
+ATLAS_FIXED_M=3440,3810 ATLAS_FIXED_ORBIT_DEG=-65 ATLAS_VIEW=landscape \
+  ATLAS_QUALITY=high ATLAS_CAPTURE_DIR=.atlas-canyon-left \
+  node scripts/verify-track-atlas-browser.mjs canyon
+```
+
+從另一側重拍可用 `65` 並指定不同輸出資料夾。環拍只做畫面對照；路線、行車淨空、穿模及全程動態仍以實跑和專門檢查為準。
 
 獨立檢查環境時可加 `ATLAS_STATION_SOLO=1`，以單車看路面和景物；正式交通與遮擋回放保留原比賽。圖板的地標目標里程和鏡頭實際里程分開記，不把軟體截圖作為裝置效能證據。

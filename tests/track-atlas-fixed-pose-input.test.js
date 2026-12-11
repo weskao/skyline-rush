@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
-import { parseAtlasFixedMetres } from '../scripts/atlas-fixed-poses.mjs';
+import { parseAtlasFixedMetres, parseAtlasOrbitAngle } from '../scripts/atlas-fixed-poses.mjs';
 
 test('fixed visual review accepts explicit decimal metre positions in order',()=>{
   assert.deepEqual(parseAtlasFixedMetres(undefined),[]);
@@ -49,5 +49,26 @@ test('motion review requires a known browser preference and a fixed-pose clock',
     assert.ifError(result.error);
     assert.notEqual(result.status,0);
     assert.match(result.stderr,expected);
+  }
+});
+
+test('orbit angle is a fixed-chase review option, not a new in-race camera',()=>{
+  assert.equal(parseAtlasOrbitAngle(undefined,false,'cockpit'),0);
+  assert.equal(parseAtlasOrbitAngle('-65.5',true,'chase'),-65.5);
+  assert.equal(parseAtlasOrbitAngle('180',true,'chase'),180);
+  const probe=extras=>spawnSync(process.execPath,['scripts/verify-track-atlas-browser.mjs','canyon'],{
+    encoding:'utf8',timeout:10000,env:{...process.env,...extras},
+  });
+  for(const [options,pattern] of [
+    [{ATLAS_FIXED_ORBIT_DEG:'90'},/Orbit angle requires a fixed chase pose/],
+    [{ATLAS_FIXED_ORBIT_DEG:'90',ATLAS_FIXED_M:'3720',ATLAS_FIXED_CAMERA:'cockpit'},/Orbit angle requires a fixed chase pose/],
+    ...['','181','-181','1e2','90deg'].map(bad=>[
+      {ATLAS_FIXED_ORBIT_DEG:bad,ATLAS_FIXED_M:'3720'},/ATLAS_FIXED_ORBIT_DEG requires an angle from -180 to 180/,
+    ]),
+  ]){
+    const result=probe(options);
+    assert.ifError(result.error);
+    assert.notEqual(result.status,0);
+    assert.match(result.stderr,pattern);
   }
 });
