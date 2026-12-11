@@ -1,3 +1,4 @@
+import { addSkyfallCascadeCliff } from './skyfall-cascade-cliff.ts';
 import * as THREE from 'three';
 import { createScenicWaterfall } from '../scenic-flame.ts';
 import { getSkyfallEdgeLength, sampleSkyfallRoad } from './skyfall-archipelago.ts';
@@ -34,7 +35,7 @@ function cascadeRibbons(width: number, drop: number) {
   return geometry;
 }
 
-export function addSkyfallCascades(group: THREE.Group) {
+export function addSkyfallCascades(group: THREE.Group, layeredRock=true) {
   const cascade = createScenicWaterfall('#91ddff', 'cascade');
   const bankGeometry=new THREE.CylinderGeometry(1,.42,1,9,2);
   const vertex=bankGeometry.getAttribute('position');
@@ -51,6 +52,7 @@ export function addSkyfallCascades(group: THREE.Group) {
   const banks=new THREE.InstancedMesh(bankGeometry,new THREE.MeshStandardMaterial({
     vertexColors:true,flatShading:true,roughness:.98,
   }),FALLS.length);
+  if(layeredRock)addSkyfallCascadeCliff(banks.material);
   banks.name='Skyfall waterfall rock lips';
   const pose=new THREE.Object3D();
   FALLS.forEach(([id,at,setback,crest,width,drop],index)=>{

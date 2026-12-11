@@ -138,8 +138,8 @@ function addFloatingIslands(group: THREE.Group, quality: Tier,
   group.add(rock,grass);
 }
 
-function addLandmarks(group: THREE.Group): THREE.ShaderMaterial {
-  const cascade = addSkyfallCascades(group);
+function addLandmarks(group: THREE.Group, layeredRock:boolean): THREE.ShaderMaterial {
+  const cascade = addSkyfallCascades(group,layeredRock);
   const stone=new THREE.MeshStandardMaterial({color:0x9aadaf,roughness:1,flatShading:true});
   const glow=new THREE.MeshBasicMaterial({color:0xa7ecff,transparent:true,opacity:.48,depthWrite:false});
   for(const [id,ratio,radius] of [
@@ -258,7 +258,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
   const sharedGeometry = new Set<THREE.BufferGeometry>([islands.strata,islands.turf]);
   const sharedMaterials = new Set<THREE.Material>([ground,air,islands.stone,islands.grass,bridge]);
   const chunks = new Map<string, THREE.Group>();
-  const cascade = addLandmarks(group);
+  const cascade = addLandmarks(group,quality!=='low');
   const clouds = addSkyfallCloudOcean(group, quality, framePoint);
   let disposed = false;
 
