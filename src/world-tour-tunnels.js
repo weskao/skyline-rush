@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SCENERY_CHUNK_METRES } from './world-tour-scenery.js';
 import { TOKYO_RAIL, TOKYO_TRAIN } from './tokyo-layout.ts'; import { TUNNEL_CEILING } from './game.js';
 import { createTokyoConcrete } from './tokyo-concrete.ts';
+import { addTaipeiCivicWall } from './taipei-civic-wall.ts';
 import { createCosmicHyperdriveMaterial,createCosmicHyperdriveShell } from './cosmic-hyperdrive-shell.ts';
 
 export const TUNNEL_CHARACTER=Object.freeze({
@@ -35,7 +36,14 @@ export function createTunnelKit(sceneryKit) {
     return shellMaterials.get(color);
   }
   // Tokyo's concrete set while it is loaded (Medium and above); null keeps the flat kit colours.
-  let lining=null, cosmicShellMaterial=null;
+  let lining=null, cosmicShellMaterial=null, taipeiWall=null;
+  function civicWall(){
+    if(!taipeiWall){
+      taipeiWall=sceneryKit.material('#b7ab9a').clone();
+      addTaipeiCivicWall(taipeiWall);
+    }
+    return taipeiWall;
+  }
   const add=(root,color,x,y,z,w,h,d,lined=false)=>{
     const m=new THREE.Mesh(cube,lined&&lining?lining.material(color):sceneryKit.material(color));
     m.position.set(x,y,z);m.scale.set(w,h,d);root.add(m);return m;
@@ -55,7 +63,7 @@ export function createTunnelKit(sceneryKit) {
     add(g,'#6a7286',0,15.1,-12,27,.5,.9,true).name='lining rib';
     add(g,'#454c5d',index%2?-5.2:5.2,14.95,0,1.5,.8,24).name='crown duct';
   }
-  function segment(id, variant, index) {
+  function segment(id, variant, index, civicDetail) {
     const g=new THREE.Group();g.name='tunnel:'+id+':'+variant;
     const style=TUNNEL_CHARACTER[id],dark=mat(style.walls);
     if(id==='alpine'){
@@ -77,7 +85,8 @@ export function createTunnelKit(sceneryKit) {
       }
     }else if(id==='taipei'){
       for(const side of [-1,1]){
-        add(g,'#b7ab9a',side*15,6,0,2.4,12,24);
+        const wall=add(g,'#b7ab9a',side*15,6,0,2.4,12,24);
+        if(civicDetail)wall.material=civicWall();
         add(g,'#98887a',side*15,14.5,0,3.2,2,24);
         add(g,'#b2a18a',side*12.6,9,-3,.7,.65,2);
         if(index%2===0)add(g,'#c9bea8',side*12.4,10,-4,.45,.35,.9);
@@ -106,7 +115,7 @@ export function createTunnelKit(sceneryKit) {
     }
     return g;
   }
-  function buildChunk(id,chunk,sections,detailedTokyo=false,low=false) {
+  function buildChunk(id,chunk,sections,detailedTokyo=false,low=false,finite=true) {
     const root=new THREE.Group();root.name='authored tunnels '+id+' '+chunk;
     const start=chunk*SCENERY_CHUNK_METRES,end=start+SCENERY_CHUNK_METRES;
     const filtered=sections.filter(s=>s.type==='tunnel'||s.type==='boost-tunnel');
@@ -126,7 +135,7 @@ export function createTunnelKit(sceneryKit) {
       // streamed 120 m chunk created discontinuities at chunk boundaries.
       for(let d=section.from+12;d<section.to;d+=24){
         if(d<start||d>=end)continue;
-        const piece=segment(id,variant,Math.floor(d/24));
+        const piece=segment(id,variant,Math.floor(d/24),finite&&!low);
         if(rail){
           // The slab between the inside ceiling and the deck cars drive on (neon-roof.ts); the last piece
           // runs on to the open end, which the 24 m rhythm stops 12 m short of.
@@ -161,7 +170,8 @@ export function createTunnelKit(sceneryKit) {
     /** The loaded tokyo-concrete maps, or null when the set leaves; chunks built afterwards follow. */
     line(maps){lining?.dispose();lining=maps?createTokyoConcrete(maps):null;},
     /** One un-batched mesh per program variant buildChunk can leave plain. */
-    plainSamples:id=>id==='tokyo'&&lining?[new THREE.Mesh(cube,lining.material('#444b5f'))]:[],
-    dispose(){cosmicShellMaterial?.dispose();cosmicShellMaterial=null;lining?.dispose();lining=null;for(const m of shellMaterials.values())m.dispose();shellMaterials.clear();},
+    plainSamples:id=>id==='taipei'?[new THREE.Mesh(cube,sceneryKit.material('#b7ab9a')),new THREE.Mesh(cube,civicWall())]
+      : id==='tokyo'&&lining?[new THREE.Mesh(cube,lining.material('#444b5f'))]:[],
+    dispose(){taipeiWall?.dispose();taipeiWall=null;cosmicShellMaterial?.dispose();cosmicShellMaterial=null;lining?.dispose();lining=null;for(const m of shellMaterials.values())m.dispose();shellMaterials.clear();},
   };
 }

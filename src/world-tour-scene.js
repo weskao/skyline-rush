@@ -177,7 +177,7 @@ export function createWorldTourScene(scene,vehicles){
       const paint = id === 'tokyo' && !endlessActive && paintAtlas && tokyoRoadMarkingMesh(paintAtlas, from, to, !!tokyo?.active);
       if (flat) chunk.add(flat);
       if (paint) chunk.add(paint);
-      chunk.add(tunnelKit.buildChunk(id,index,sections,!!tokyo?.active,level==='low'));
+      chunk.add(tunnelKit.buildChunk(id,index,sections,!!tokyo?.active,level==='low',!endlessActive));
       // One-time static batching keeps every model/material, greatly reducing
       // draw calls while the level streams through the camera.
       const stats=batchStaticChunk(chunk,3,id==='taipei'?60:Infinity);
