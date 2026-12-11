@@ -1,4 +1,4 @@
-"""Export the four non-colliding Skyfall rings from their exact runtime transforms."""
+"""Export the detailed Skyfall route markers from their exact runtime transforms."""
 import json
 from pathlib import Path
 from subprocess import run
@@ -14,7 +14,7 @@ const world=createSkyfallWorld(new Scene(),'high');
 const markers=world.group.children.filter(o=>o.name.startsWith('Skyfall checkpoint marker'));
 world.group.updateMatrixWorld(true);
 const rings=markers.map(o=>o.children[0]),geometry=rings[0].geometry;
-if(rings.length!==4||rings.some(r=>r.geometry!==geometry))throw Error('Unexpected runtime rings');
+if(rings.length!==3||rings.some(r=>r.geometry!==geometry))throw Error('Unexpected runtime rings');
 console.log(JSON.stringify({
  p:[...geometry.getAttribute('position').array],
  f:[...geometry.index.array],
@@ -37,7 +37,7 @@ shared_material={}
 for ring in data["rings"]:
     color=tuple(ring["color"])
     if color not in shared_material:
-        material=bpy.data.materials.new("Warm finish" if ring["name"].endswith("finish") else "Cyan check")
+        material=bpy.data.materials.new("Cyan check")
         material.diffuse_color=(*color,1)
         shared_material[color]=material
     obj=bpy.data.objects.new(ring["name"],geo)
@@ -49,9 +49,9 @@ for ring in data["rings"]:
     values=ring["x"]
     obj.matrix_world=basis @ Matrix(tuple(tuple(values[col*4+row] for col in range(4))
                                          for row in range(4))) @ inverse
-assert len(scene.objects)==4 and len(bpy.data.meshes)==1
+assert len(scene.objects)==3 and len(bpy.data.meshes)==1
 scene.unit_settings.system="METRIC"
 scene["runtime_source"]="src/courses/skyfall-world.ts"
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(here/"skyfall-runtime-checkpoints.blend"),compress=True)
-print("Four visually raised checkpoints share the exact mesh, without altering graph triggers")
+print("Three visually raised route markers share the exact mesh; the signed finish and gantry are unchanged")

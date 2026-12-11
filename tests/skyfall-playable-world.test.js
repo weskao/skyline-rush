@@ -147,7 +147,7 @@ test('Skyfall island terraces stay beneath playable road rather than burying it'
   env.dispose();
 });
 
-test('Skyfall marks all four ordered checkpoints as non-contact elevated world landmarks', () => {
+test('Skyfall keeps ordered route markers while the finish gantry owns the detailed skyline', () => {
   for (const quality of ['low', 'medium', 'high']) {
     const scene = new THREE.Scene();
     const env = createSkyfallWorld(scene, quality);
@@ -155,6 +155,11 @@ test('Skyfall marks all four ordered checkpoints as non-contact elevated world l
     for (const nodeId of SKYFALL_COURSE.checkpoints) {
       const node = SKYFALL_COURSE.nodes.find(item => item.id === nodeId);
       const marker = env.group.getObjectByName(`Skyfall checkpoint marker ${nodeId}`);
+      if(nodeId===SKYFALL_COURSE.finish&&quality!=='low'){
+        assert.ok(!marker,'the finish gantry does not need an overlapping decorative gold ring');
+        assert.ok(node,'visual cleanup does not remove the signed finish from the route graph');
+        continue;
+      }
       assert.ok(marker?.isGroup, `${nodeId} has no visible checkpoint marker on ${quality}`);
       assert.ok(Math.abs(marker.position.x - node.position.x) < 1e-4);
       assert.ok(Math.abs(marker.position.z - node.position.z) < 1e-4);
