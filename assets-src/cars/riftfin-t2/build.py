@@ -12,8 +12,11 @@ closed-door car); the wheel is modelled here from reference 07:
   2. keep the scan's clean +X half and mirror it, voxel-remesh the result into one closed shell, Taubin-smooth the
      scan's wrinkles, restyle it toward the reference (matte-gray/01-07), cut the wheel arches from the smooth body and
      decimate one half only, so left and right are the same triangles;
-  3. cut the details as real geometry on clean edges: canopy glass, lamp slits, intake, tail-light slots;
-  4. hang one shared modelled wheel on the contract pivots, each on a static `<wheel>_axle` offset to its arch (as Crimson GT);
+  3. fold the centre crease on the final vertices and cut the details as real geometry on clean edges: slit lamps,
+     the intake slot, tail-light slots and the sill line follow the body's own face; the canopy is one teardrop pane
+     laid on a smooth dome with the dome's normals;
+  4. hang one shared modelled wheel (hex centre lock, chevron tread) on the contract pivots, each on a static
+     `<wheel>_axle` offset to its arch (as Crimson GT);
   5. model the two rear nozzles either side of the keel, the four underbody lift nozzles at the contract LIFT_PORTS
      and their fans; the wing nodes ship empty (this car has no wing).
 No texture ships: every finish is a flat material. Mesh, node and material helpers are the Roadster's.
@@ -26,6 +29,8 @@ import sys
 import bmesh
 import bpy
 import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "..", "roadster2", "build")]
@@ -55,7 +60,7 @@ MATERIALS = {
     "riftfin_throat": ((0.012, 0.013, 0.015), 0.30, 0.45, {}),
     "riftfin_fan": ((0.165, 0.219, 0.254), 0.65, 0.45, {}),
     # The reference (matte-gray/) has smoked glass, satin gunmetal rims and black rubber.
-    "riftfin_glass": ((0.006, 0.007, 0.008), 0.0, 0.06, {}),
+    "riftfin_glass": ((0.004, 0.004, 0.005), 0.0, 0.14, {}),      # near-black, lightly glossy: no mirror strip
     "riftfin_rim": ((0.20, 0.205, 0.21), 0.85, 0.36, {}),
     "riftfin_tyre": ((0.018, 0.018, 0.019), 0.0, 0.82, {}),
 }
@@ -242,6 +247,12 @@ def blur(a, sigma):
     return a
 
 
+def sample(a, fu, fv):
+    """Bilinear sample of a 2D field at fractional cell coordinates."""
+    i0, j0 = np.floor(fu).astype(int), np.floor(fv).astype(int); a0, b0 = fu - i0, fv - j0
+    return a[i0, j0] * (1 - a0) * (1 - b0) + a[i0 + 1, j0] * a0 * (1 - b0) + a[i0, j0 + 1] * (1 - a0) * b0 + a[i0 + 1, j0 + 1] * a0 * b0
+
+
 def iron(me, axis, sign, close, sigma, cell=.02, reach=.1):
     """Press one side of the shell flat of scan noise: the surface seen along `axis` becomes a depth field, closed
     (grooves and dents narrower than 2 x close cells fill up; convex forms keep their shape) and blurred, and the
@@ -255,8 +266,8 @@ def iron(me, axis, sign, close, sigma, cell=.02, reach=.1):
     mask = np.isfinite(closed).astype(float)
     flat = blur(np.where(mask > 0, closed, 0), sigma) / np.maximum(blur(mask, sigma), 1e-9)
     fu, fv = (co[:, u] - lo[u]) / cell - .5, (co[:, v] - lo[v]) / cell - .5      # bilinear at cell centres
-    i0, j0 = np.floor(fu).astype(int), np.floor(fv).astype(int); a, b = fu - i0, fv - j0
-    target = (flat[i0, j0] * (1 - a) * (1 - b) + flat[i0 + 1, j0] * a * (1 - b) + flat[i0, j0 + 1] * (1 - a) * b + flat[i0 + 1, j0 + 1] * a * b)
+    i0, j0 = np.floor(fu).astype(int), np.floor(fv).astype(int)
+    target = sample(flat, fu, fv)
     seen = (mask[i0, j0] * mask[i0 + 1, j0] * mask[i0, j0 + 1] * mask[i0 + 1, j0 + 1]) > 0
     w = np.clip((sign * n[:, axis] - .3) / .4, 0, 1); w = w * w * (3 - 2 * w)
     move = np.where(outer & seen & (np.abs(target - d) < reach), w * (target - d), 0)
@@ -266,7 +277,14 @@ def iron(me, axis, sign, close, sigma, cell=.02, reach=.1):
 
 # Scan arch centres on its +X side (Blender y, z; measured on 600 px/m grid renders) -> the hubs.
 SCAN_ARCH = {"f": (1.55, .533), "r": (-1.608, .467)}
-KEEL = (.03, .15)         # centre ridge: height and half-width (m), nose to tail (reference 01, 04)
+KEEL_W = .08              # centre crease half-width (m)
+# Crease height by Blender y, tail to nose (reference 01, 02, 04): a raised spine behind the glass, none across the
+# windscreen, a sharp bonnet crease down to the nose.
+KEEL_Y, KEEL_H = (-2.5, -1.2, .2, 1.55, 1.85, 2.5), (.07, .05, 0, 0, .04, .05)
+# Plan half-width factor toward the tail (reference 04). It starts behind the rear tyre (y -2.08): further forward the
+# body would close inside the wheels.
+TAPER_Y, TAPER = (-2.5, -2.2, -1.95), (.8, .9, 1)
+SCALLOP = (-.05, .9, .5, .16, .06)   # flank pocket behind the front wheel: y, half-length, z, half-height, added depth (03)
 
 
 def restyle(me):
@@ -284,41 +302,96 @@ def restyle(me):
     for side in (1, -1):
         iron(me, 0, side, close=2, sigma=1.5)                       # flanks: the scallop (25 cm tall) is wider than the window
     co = coords(me); n = normals(me)
-    up = np.clip(np.maximum(n[:, 2], np.abs(n[:, 1])), 0, 1) * (co[:, 2] > .3)
-    co += n * (KEEL[0] * np.clip(1 - np.abs(co[:, 0]) / KEEL[1], 0, 1) ** 2 * up)[:, None]
+    yc, a, zc, b, depth = SCALLOP
+    t = np.clip((1 - ((co[:, 1] - yc) / a) ** 4 - ((co[:, 2] - zc) / b) ** 4) / .6, 0, 1)   # superellipse, soft rim
+    co[:, 0] -= np.sign(co[:, 0]) * depth * t * t * (3 - 2 * t) * (np.abs(n[:, 0]) > .3) * (np.abs(co[:, 0]) > .7)
+    co[:, 0] *= np.interp(co[:, 1], TAPER_Y, TAPER)
     set_coords(me, co)
 
 
-# Canopy outline on the +X side (x, y), seen from above (reference 04): a teardrop either side of the centre spine.
-CANOPY = [(.035, 1.3), (.32, 1.1), (.55, .7), (.68, .2), (.66, -.3), (.52, -.8), (.30, -1.2), (.035, -1.5)]
+def crease(me):
+    """Centre crease on the final vertices: the body is cut on x = 0, so the ridge is one clean edge loop (folded on the
+    dense mesh it was rounded off by the remesh and the decimation)."""
+    co = coords(me); n = normals(me); n[:, 0] = 0
+    h = np.interp(co[:, 1], KEEL_Y, KEEL_H) * np.clip(1 - np.abs(co[:, 0]) / KEEL_W, 0, 1)
+    co += n * (h * np.clip(np.maximum(n[:, 2], np.abs(n[:, 1])), 0, 1) * (co[:, 2] > .3))[:, None]
+    set_coords(me, co)
+
+
+# Canopy seen from above (reference 04): a teardrop, round at the windscreen and pointed at the tail, one pane across
+# the centre; behind SPINE_Y the body's spine splits it, widening to SPINE at the tail.
+CANOPY_FRONT, CANOPY_MID, CANOPY_REAR, CANOPY_W = 1.5, .35, -1.5, .66
+SPINE_Y, SPINE = .2, .09
 CANOPY_Z = .88            # the glass never runs lower than this
-# Dark pockets on the +X side: (end, x0, x1, z0, z1, rise at the outer end, depth); end 1 = nose, -1 = tail.
-POCKETS = [
-    (1, .40, 1.0, .600, .645, .03, .08),      # upper slit lamp (reference 01, 05)
-    (1, .40, 1.0, .510, .555, .03, .08),      # lower slit lamp
-    (1, .10, .85, .260, .400, .02, .09),      # intake, split by the keel
-    (-1, .15, 1.05, .800, .845, .04, .08),     # tail-light slot under the fin (reference 02, 06)
-    (-1, .10, .80, .140, .260, .00, .08),     # diffuser
+ROUND, BLADE, TAIL, BOX = ((0, .08, .92, 1), (.3, 1, 1, .3)), ((0, .5, 1), (1, .9, .15)), ((0, .6, .94, 1), (.3, 1, 1, .35)), ((0, 1), (1, 1))
+# Dark slits: (end, axis, from, to, z, height, depth, shape). axis 1 runs in x across the nose (end 1) or the tail
+# (end -1); axis 0 runs in y along the flank. shape: height factor from the inner end to the outer end.
+SLITS = [
+    (1, 1, .62, 1.04, .605, .04, .07, ROUND),     # upper slit lamp (reference 01, 05)
+    (1, 1, .62, 1.04, .525, .04, .07, ROUND),     # lower slit lamp
+    (1, 1, .05, .92, .21, .07, .09, BLADE),       # one low, thin intake slot, split by the keel
+    (-1, 1, .16, .95, .79, .045, .07, TAIL),      # tail light under the fin, from the keel to the corner (02, 06)
+    (-1, 1, .10, .80, .20, .12, .08, BOX),        # diffuser
+    (1, 0, -1.05, .92, .245, .028, .03, ROUND),   # sill line under the scallop (03, 05)
 ]
 
 
-def pockets(me):
-    """Cutter parts for POCKETS, each started `depth` behind the body's own face at the pocket's middle."""
-    co = coords(me); parts = []
-    for end, x0, x1, z0, z1, rise, depth in POCKETS:
-        near = (np.abs(co[:, 0] - (x0 + x1) / 2) < .06) & (np.abs(co[:, 2] - (z0 + z1) / 2) < .04) & (end * co[:, 1] > 1.5)
-        if not near.any():
-            continue
-        y = end * ((end * co[near, 1]).max() - depth)
+def canopy_ring(n=28):
+    """The canopy outline (x, y), both sides, with the spine's notch from the tail."""
+    ys = np.linspace(CANOPY_FRONT, CANOPY_REAR, n)[1:]
+    front = np.sqrt(np.clip(1 - ((ys - CANOPY_MID) / (CANOPY_FRONT - CANOPY_MID)) ** 2, 0, 1))
+    rear = 1 - np.clip((CANOPY_MID - ys) / (CANOPY_MID - CANOPY_REAR), 0, 1) ** 1.7
+    half = CANOPY_W * np.where(ys > CANOPY_MID, front, rear)
+    spine = SPINE * np.clip((SPINE_Y - ys) / (SPINE_Y - CANOPY_REAR), 0, 1)
+    keep = half > spine + .01
+    side = [(x, y) for x, y in zip(half[keep], ys[keep])] + [(x, y) for x, y in zip(spine[keep], ys[keep]) if y < SPINE_Y][::-1]
+    return [(0, CANOPY_FRONT)] + side + [(0, SPINE_Y)] + [(-x, y) for x, y in side[::-1]]
+
+
+def slits(me):
+    """Cutter parts for SLITS, both sides. Each follows the body's own face and starts `depth` behind it: a straight
+    box only grazes a curved nose or a rounded corner (item 26), which left the tail lights short and slanted."""
+    tree = BVHTree.FromPolygons([tuple(v.co) for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+    parts = []
+    for end, axis, a0, a1, z, h, depth, shape in SLITS:
+        out = Vector((0, 0, 0)); out[axis] = end; rings = []
+        for u in np.linspace(0, 1, 17):
+            o = Vector((0, 0, z)); o[1 - axis] = a0 + (a1 - a0) * u
+            hit = tree.ray_cast(o + 5 * out, -out)[0]
+            if hit is None or (rings and abs(hit[axis] - rings[-1][0][axis] - end * depth) > .25):
+                break                                              # ran off the body (a wheel well)
+            half = h / 2 * float(np.interp(u, *shape)); back, face = hit - depth * out, hit + .5 * out
+            rings.append([(back.x, back.y, z - half), (face.x, face.y, z - half), (face.x, face.y, z + half), (back.x, back.y, z + half)])
         for sx in (1, -1):
-            parts.append(prism([(sx * x0, y, z0), (sx * x1, y, z0 + rise), (sx * x1, y, z1 + rise), (sx * x0, y, z1)], (0, end * 1.0, 0)))
+            parts.append(loft([[(sx * x, y, zz) for x, y, zz in ring] for ring in rings], True))
     return parts
+
+
+def dome(me, dense, cell=.02, sigma=4):
+    """Per-vertex normals for the glass (zero elsewhere), from the blurred height field of the dense body: one smooth
+    dome. Decimated triangles with their own normals mirror the sky as facets."""
+    co = coords(me); glass = np.zeros(len(co), dtype=bool)
+    for p in me.polygons:
+        if p.material_index == 2:
+            glass[list(p.vertices)] = True
+    lo = np.array([-1.0, -1.9]); shape = (100, 190)
+    ij = np.floor((dense[:, :2] - lo) / cell).astype(int)
+    ok = np.all((ij >= 0) & (ij < shape), axis=1)
+    field = np.full(shape, -np.inf); np.maximum.at(field, (ij[ok, 0], ij[ok, 1]), dense[ok, 2])
+    field = np.maximum(field, field[::-1])                          # the grid is centred on x = 0
+    field = np.where(np.isfinite(field), field, window(field, 1, np.maximum, -np.inf))
+    field = blur(np.where(np.isfinite(field), field, 0), sigma)
+    gx, gy = np.gradient(field, cell)
+    fu, fv = (co[glass, 0] - lo[0]) / cell - .5, (co[glass, 1] - lo[1]) / cell - .5
+    n = np.zeros((len(co), 3)); g = np.c_[-sample(gx, fu, fv), -sample(gy, fu, fv), np.ones(len(fu))]
+    n[glass] = g / np.linalg.norm(g, axis=1)[:, None]
+    return n
 
 
 def body_shell(ob, tris):
     """The scan as one clean symmetric solid at `tris` triangles: mirror the good half, voxel-remesh it into a closed
     shell, iron the wrinkles, restyle it to the reference, cut the arches (item 25: smooth body first) and decimate one
-    half only, so the two sides are the same triangles mirrored."""
+    half only, so the two sides are the same triangles mirrored. Returns the decimation counts and the glass normals."""
     me = ob.data
     mirror_half(me)
     modify(ob, "REMESH", mode="VOXEL", voxel_size=VOXEL, adaptivity=0)
@@ -328,36 +401,50 @@ def body_shell(ob, tris):
     modify(ob, "REMESH", mode="VOXEL", voxel_size=VOXEL, adaptivity=0)   # the warps fold faces: the EXACT solver needs a clean solid
     keep_largest(me)
     smooth(ob, 12)
+    dense = coords(me).copy()
     boolean(ob, cutter(ob, "wells", wells(WELL_R - .02), 1))            # rough: only keeps the scan tyres out of the budget
     halve(me)
     stats = decimate(ob, tris // 2)
     mirror_half(me)
+    crease(me)
     boolean(ob, cutter(ob, "wells", wells(WELL_R), 1))                  # the clean arch lip
-    boolean(ob, cutter(ob, "pockets", pockets(me), 1))
-    slice_faces(ob, cutter(ob, "glass", [prism([(sx * x, y, CANOPY_Z) for x, y in CANOPY], (0, 0, 1)) for sx in (1, -1)], 2), 2)
-    return stats
+    boolean(ob, cutter(ob, "slits", slits(me), 1))
+    slice_faces(ob, cutter(ob, "glass", [prism([(x, y, CANOPY_Z) for x, y in canopy_ring()], (0, 0, 1))], 2), 2)
+    return stats, dome(me, dense)
 
 
-def wheel_mesh(rim, tyre, n=48):
-    """The wheel of reference 07, axle on X with the hub cap on +X: a lathed tyre, a flat disc with three dark trapezoid
-    windows and a recessed hex lock. The scan's wheel was a blob; nothing of it ships."""
+TREAD, TREAD_DEPTH, TREAD_LEAD = 30, .012, .2  # chevrons round the tyre, groove depth (m), the shoulders' lag (rad)
+
+
+def wheel_mesh(rim, tyre):
+    """The wheel of reference 07, axle on X with the hub cap on +X: a flat disc with three dark trapezoid windows cut
+    right through, a dark hub boss with a hex centre-lock nut standing on it, and a tyre whose rings are sheared into
+    chevrons so the tread grooves run along the mesh. The scan's wheel was a blob; nothing of it ships."""
     seed = bpy.data.meshes.new("slots"); seed.materials.append(rim); seed.materials.append(tyre)
     seed = bpy.data.objects.new("slots", seed)
     ring = lambda r, x0, x1, k: disc(0, 0, r, x0, x1, k)
     spoke = lambda a, r, w: (r * math.cos(a) - w * math.sin(a), r * math.sin(a) + w * math.cos(a))
-    holes = [ring(.075, .085, .2, 24)]                              # the lock's recess
+    holes = []
     for a in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6):     # windows: narrow at the hub, wide at the rim
-        holes.append(prism([(.05, *spoke(a, r, w)) for r, w in ((.16, -.045), (.16, .045), (.29, .09), (.29, -.09))], (.15, 0, 0)))
-    wheel = cutter(seed, "riftfin_wheel", [ring(.352, -.13, .115, n)], 0)
+        corners = [np.array(spoke(a, r, w)) for r, w in ((.15, -.045), (.15, .045), (.295, .095), (.295, -.095))]
+        cut = [p + (q - p) * .018 / np.linalg.norm(q - p) for i, p in enumerate(corners) for q in (corners[i - 1], corners[(i + 1) % 4])]
+        holes.append(prism([(-.1, *p) for p in cut], (.3, 0, 0)))  # chamfered corners
+    wheel = cutter(seed, "riftfin_wheel", [ring(.352, -.13, .115, 48)], 0)
     boolean(wheel, cutter(seed, "holes", holes, 1))                # cut faces take the rubber's black
-    profile = [(-.145, .35), (-.145, .41), (-.125, .445), (-.09, .46), (.09, .46), (.125, .445), (.145, .41), (.145, .35)]
-    m = len(profile)
-    verts = [(x, r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n)) for i in range(n) for x, r in profile]
+    boolean(wheel, cutter(seed, "boss", [ring(.085, .1, .13, 24)], 1), "UNION")
+    boolean(wheel, cutter(seed, "lock", [ring(.05, .12, .15, 6)], 0), "UNION")
+    profile = [(-.145, .35), (-.145, .41), (-.125, .445), (-.09, .46), (0, .46), (.09, .46), (.125, .445), (.145, .41), (.145, .35)]
+    m = len(profile); n = 4 * TREAD                                 # per chevron: two rows of land, two of groove
+    verts = []
+    for i in range(n):
+        for x, r in profile:
+            a = 2 * math.pi * i / n - TREAD_LEAD * min(abs(x), .09) / .09
+            r -= TREAD_DEPTH * (abs(x) <= .09 and i % 4 >= 2)
+            verts.append((x, r * math.cos(a), r * math.sin(a)))
     faces = [(i * m + j, i * m + (j + 1) % m, (i + 1) % n * m + (j + 1) % m, (i + 1) % n * m + j) for i in range(n) for j in range(m)]
-    extra = [cutter(seed, "tyre", [(verts, faces)], 1), cutter(seed, "lock", [ring(.05, .07, .112, 6)], 0)]
-    bm = bmesh.new(); bm.from_mesh(wheel.data)
-    for ob in extra:
-        bm.from_mesh(ob.data); data = ob.data; bpy.data.objects.remove(ob); bpy.data.meshes.remove(data)
+    extra = cutter(seed, "tyre", [(verts, faces)], 1)
+    bm = bmesh.new(); bm.from_mesh(wheel.data); bm.from_mesh(extra.data)
+    data = extra.data; bpy.data.objects.remove(extra); bpy.data.meshes.remove(data)
     me = wheel.data; bm.to_mesh(me); bm.free(); bpy.data.objects.remove(wheel)
     data = seed.data; bpy.data.objects.remove(seed); bpy.data.meshes.remove(data)
     return me
@@ -377,7 +464,7 @@ def rig_nodes(c, wheel_me, mats):
         axle = node(name + "_axle", c, pos=(hub[0] - x, hub[1] - WHEEL_Y, hub[2] - z), parent=pivot)
         spin = node(name + "_spin", c, parent=axle)
         ob = bpy.data.objects.new(name + "_wheel", wheel_me); c.objects.link(ob)
-        ob.parent = spin; ob.rotation_euler = (0, 0, math.pi if side < 0 else 0)   # hub cap outboard on both sides
+        ob.parent = spin; ob.scale = (side, 1, 1)                 # mirrored: hub cap outboard, chevrons forward on both sides
     wing = node("wing", c, pos=WING_POS)
     blade = node("wing_blade", c, parent=wing)
     node("wing_tip_r", c, parent=blade); node("wing_tip_l", c, parent=blade, scale=(-1, 1, 1))
@@ -406,11 +493,17 @@ def assemble(car, out):
     for name in ("riftfin_paint", "riftfin_trim", "riftfin_glass"):
         car.materials.append(mats[name])
     car.polygons.foreach_set("material_index", [0] * len(car.polygons))
-    stats = {"body": body_shell(body, BODY_TRIS)}
+    counts, glass = body_shell(body, BODY_TRIS)
+    stats = {"body": counts}
     wheel = wheel_mesh(mats["riftfin_rim"], mats["riftfin_tyre"])
     for me in (car, wheel):
         me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); me.update()
         me.set_sharp_from_angle(angle=math.radians(SHARP_DEG))
+    for edge in car.edges:                                          # the crease is one sharp line wherever it is raised
+        a, b = (car.vertices[i].co for i in edge.vertices)
+        if abs(a.x) < 1e-4 and abs(b.x) < 1e-4 and min(a.z, b.z) > .3 and np.interp((a.y + b.y) / 2, KEEL_Y, KEEL_H) > 0:
+            edge.use_edge_sharp = True
+    car.normals_split_custom_set_from_vertices(glass)              # zero vectors keep the mesh's own normals
     rig_nodes(low, wheel, mats)
 
     tris = sum(len(o.data.loop_triangles) for o in low.all_objects if o.type == "MESH" and not o.data.calc_loop_triangles())
