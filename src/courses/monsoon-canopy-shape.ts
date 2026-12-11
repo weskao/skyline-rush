@@ -1,4 +1,4 @@
-import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, IcosahedronGeometry, Vector3, type Material } from 'three';
+import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, IcosahedronGeometry, OctahedronGeometry, Vector3, type Material } from 'three';
 
 /** Taper wet trunks and break up the leaf silhouette at the original triangle budget. */
 export function shapeMonsoonCanopy(geometry: BufferGeometry, part: 'trunk' | 'canopy' | 'crown'): BufferGeometry {
@@ -25,12 +25,13 @@ export function shapeMonsoonCanopy(geometry: BufferGeometry, part: 'trunk' | 'ca
 }
 
 type CanopyAsset = Readonly<{ geometry: BufferGeometry; material: Material }>;
-type CanopyCache = { assets:readonly CanopyAsset[]; users:number; distant?:BufferGeometry };
+type ForestPart = Parameters<typeof shapeMonsoonCanopy>[1];
+type CanopyCache = { assets:readonly CanopyAsset[]; users:number; distant?:readonly BufferGeometry[] };
 let cached: CanopyCache | undefined;
 
 /** Monsoon has one fixed forest palette; chunks own only their instance transforms and colors. */
 export function acquireMonsoonCanopy(wood: Material, dark: Material, light: Material) {
-  const build = (geometry: BufferGeometry, material: Material, part: 'trunk' | 'canopy' | 'crown') => ({
+  const build = (geometry: BufferGeometry, material: Material, part: ForestPart) => ({
     geometry: shapeMonsoonCanopy(geometry, part),
     material: Object.assign(material.clone(), {vertexColors:true}),
   });
@@ -43,14 +44,18 @@ export function acquireMonsoonCanopy(wood: Material, dark: Material, light: Mate
   let released = false;
   return { assets: shared.assets,
     get distantCanopy() {
-      return shared.distant ??= shapeMonsoonCanopy(new IcosahedronGeometry(1, 0), 'canopy');
+      return shared.distant ??= [
+        shapeMonsoonCanopy(new CylinderGeometry(.75, 1.14, 1, 4), 'trunk'),
+        shapeMonsoonCanopy(new IcosahedronGeometry(1, 0), 'canopy'),
+        shapeMonsoonCanopy(new OctahedronGeometry(1.01, 0), 'crown'),
+      ];
     },
     release() {
     if (released) return;
     released = true;
     if (--shared.users > 0) return;
     cached = undefined;
-    shared.distant?.dispose();
+    shared.distant?.forEach(geometry => geometry.dispose());
     for (const {geometry,material} of shared.assets) { geometry.dispose(); material.dispose(); }
   }};
 }

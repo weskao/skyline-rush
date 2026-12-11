@@ -107,20 +107,22 @@ function makeForest(group: THREE.Group, from: number, to: number,
   const toggleLowerCrown=makeMonsoonCanopyToggle(canopy,lowerCrown);
   toggleLowerCrown(tier!=='low');
   let last=count, far=false;
-  const detailedCanopy=canopy.geometry;
+  const detailed=batches.map(mesh=>mesh.geometry);
   return {update(active:Quality,distant=false) {
     toggleLowerCrown(active!=='low');
-    if(!canopy.boundingSphere){
-      const shown=canopy.count;
-      canopy.count=count;
-      canopy.computeBoundingSphere();
-      canopy.count=shown;
+    for(const mesh of batches){
+      if(mesh.boundingSphere)continue;
+      const shown=mesh.count;
+      mesh.count=count;
+      mesh.computeBoundingSphere();
+      mesh.count=shown;
     }
     const nextFar=distant&&active!=='low';
     if(nextFar!==far){
       far=nextFar;
       // Keep the same instance buffers, material and conservative near bounds.
-      canopy.geometry=far?kit.distantCanopy:detailedCanopy;
+      const variant=far?kit.distantCanopy:detailed;
+      batches.forEach((mesh,i)=>{mesh.geometry=variant[i]!;});
     }
     const next=Math.min(count,jungleDensity(span,active));
     if(next===last)return;
