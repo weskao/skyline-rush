@@ -275,6 +275,15 @@ body[data-fold-axis="horizontal"] #garage-screen .garage-layout[data-demo-catalo
   ) {
     grid-template-columns: minmax(0, 1fr) clamp(220px, 27%, 260px);
   }
+  /* Two compact cards fit above the fold without taking width away from the showroom. */
+  body:not([data-fold-axis]) #garage-screen[data-page] .garage-layout[data-active-section="cars"]:not([data-demo-catalog]) .garage-car-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  body:not([data-fold-axis]) #garage-screen[data-page] .garage-layout[data-active-section="cars"]:not([data-demo-catalog]) .garage-car-options button {
+    gap: 3px;
+    padding: 5px 6px;
+  }
 }
 
 /* On roomy desktops, Cars is a bottom dock. Keep the real 3D stage unobstructed
@@ -283,6 +292,29 @@ body[data-fold-axis="horizontal"] #garage-screen .garage-layout[data-demo-catalo
   body:not([data-fold-axis]) #garage-screen[data-page] .garage-layout[data-active-section="cars"]:not([data-demo-store], [data-demo-catalog]) {
     grid-template: minmax(0, 1fr) clamp(180px, 20dvh, 190px) / minmax(0, 1fr);
     gap: 8px;
+  }
+  /* Fit both 44px trial controls without shrinking the button targets. */
+  body:not([data-fold-axis]) #garage-screen[data-page] .garage-layout[data-active-section="cars"]:not([data-demo-store], [data-demo-catalog]) .garage-collection {
+    padding-block: 6px;
+    gap: 4px;
+  }
+  body:not([data-fold-axis]) #garage-screen .garage-layout[data-active-section="cars"] .garage-catalog-scroll { padding-block: 2px; }
+  body:not([data-fold-axis]) #garage-screen .garage-car-trials { gap: 2px; }
+  body:not([data-fold-axis]) #garage-screen .garage-car-trial:has(> [data-car-trial]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(55%, 190px);
+    gap: 1px 8px;
+    align-content: center;
+  }
+  body:not([data-fold-axis]) #garage-screen .garage-car-trial:has(> [data-car-trial]) > :is(strong, span) { grid-column: 1; }
+  body:not([data-fold-axis]) #garage-screen .garage-car-trial > [data-car-trial] {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    justify-self: end;
+    margin: 0; /* The generic text button's top margin does not belong in the compact dock. */
+    max-width: 100%;
+    line-height: 1.2;
+    white-space: normal;
   }
   body:not([data-fold-axis]) #garage-screen .garage-section-nav:has(> [data-garage-section="cars"][aria-pressed="true"]) {
     grid-template-columns: none;

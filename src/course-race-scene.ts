@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { CoursePoint3 } from './course-graph.ts';
 import { edgeOf, routeLength, sampleRoute } from './course-route-frame.ts';
 import { TRAFFIC_PREFIX, type CourseRuntime } from './course-race.ts';
 import { DUNE_TEMPEST_ID } from './courses/dune-tempest-race.ts';
@@ -7,14 +8,26 @@ import { createSkyfallWorld } from './courses/skyfall-world.ts';
 import { createDuneTempestVisualChunk } from './courses/dune-tempest-chunk.ts';
 import { createDuneTerrain } from './courses/dune-tempest-terrain.ts';
 import { createRoadRunout } from './road-runout.ts';
+import { createSkyfallKitLoader } from './courses/skyfall-kit.ts';
+import type { ModelResult } from './asset-model-loader.ts';
+import { createKtx2Provider } from './garage-model.ts';
 
 type Quality = 'low' | 'medium' | 'high';
 type Chunk = ReturnType<typeof createDuneTempestVisualChunk>;
-type RaceView = { trackId: string; elapsed?: number; course?: CourseRuntime };
+type RaceView = { trackId: string; elapsed?: number; course?: CourseRuntime; phase?: string };
+type LoadModel = (id: string) => Promise<ModelResult>;
 const CHUNK_METRES = 400, BEHIND_METRES = 120, AHEAD_METRES = 680, HYSTERESIS_METRES = 40;
 
-/** Streams graph-owned geometry into the existing world renderer. No second scene/camera/physics. */
-export function createCourseRaceScene(scene: THREE.Scene) {
+/** The race world's model loader: one cache, created on first use, sharing the renderer's KTX2 transcoder. */
+export function courseModelLoader(renderer: object, baseUrl = import.meta.env.BASE_URL): LoadModel {
+  let cache: Promise<{ load: LoadModel }> | undefined;
+  return async id => (await (cache ??= import('./asset-model-loader.ts')
+    .then(({ createModelCache }) => createModelCache({ baseUrl, loadKtx2: createKtx2Provider(renderer, baseUrl) })))).load(id);
+}
+
+/** Streams graph-owned geometry into the existing world renderer. No second scene/camera/physics.
+ *  `load` (absent in unit tests) fetches Skyfall's Medium/High landmark kit. */
+export function createCourseRaceScene(scene: THREE.Scene, load?: LoadModel) {
   const root = new THREE.Group();
   root.name = 'CourseGraph race scenery';
   scene.add(root);
@@ -23,6 +36,8 @@ export function createCourseRaceScene(scene: THREE.Scene) {
   let runout: ReturnType<typeof createRoadRunout> | null = null;
   let skyfall: ReturnType<typeof createSkyfallWorld> | null = null;
   let quality: Quality | null = null;
+  const kits = createSkyfallKitLoader(load);
+  let builtKit: ReturnType<typeof kits.kit> = null;
   const clear = () => {
     for (const chunk of live.values()) chunk.dispose();
     live.clear();
@@ -38,17 +53,26 @@ export function createCourseRaceScene(scene: THREE.Scene) {
     dune = null;
     quality = null;
   };
-  const update = (race: RaceView, tier: Quality, time = race.elapsed ?? 0, reducedMotion = false) => {
+  /** True while Skyfall's Medium/High kit is loading: the world holds the countdown until it can draw it. */
+  const pending = (trackId: string, tier: Quality) => trackId === SKYFALL_ARCHIPELAGO_ID && tier !== 'low' && kits.pending();
+  /** Returns true when it attached new kit materials (the caller warms the shaders before GO). */
+  const update = (race: RaceView, tier: Quality, time = race.elapsed ?? 0, reducedMotion = false, visualOrigin?: CoursePoint3): boolean => {
     if (!race.course || (race.trackId !== DUNE_TEMPEST_ID && race.trackId !== SKYFALL_ARCHIPELAGO_ID)) {
-      hide(); return;
+      leave(); return false;
     }
+    let attached = false;
     const runtime = race.course, graph = runtime.spec.graph;
     if (race.trackId === SKYFALL_ARCHIPELAGO_ID) {
-      if (quality !== tier || !skyfall) {
+      const ready = tier === 'low' || pending(race.trackId, tier) ? null : kits.kit();
+      // a kit that lands mid-race waits for the race to end: its new materials would compile mid-race
+      const want = race.phase === 'racing' && skyfall ? builtKit : ready;
+      if (quality !== tier || !skyfall || want !== builtKit) {
         hide();
-        skyfall = createSkyfallWorld(scene, tier);
+        builtKit = want;
+        skyfall = createSkyfallWorld(scene, tier, builtKit);
         root.add(skyfall.group);
         quality = tier;
+        attached = !!builtKit;
       }
       root.visible = true;
       skyfall.setFocus([...runtime.cars].filter(([id]) => !id.startsWith(TRAFFIC_PREFIX)).map(([, car]) => ({
@@ -58,11 +82,12 @@ export function createCourseRaceScene(scene: THREE.Scene) {
       const player = runtime.cars.get('YOU');
       if (player) {
         const frame = sampleRoute(graph, player.travel.currentEdgeId, player.travel.localS);
-        root.position.set(-frame.point[0], -frame.point[1], -frame.point[2]);
+        const point = visualOrigin ?? frame.point;
+        root.position.set(-point[0], -point[1], -point[2]);
       }
-      return;
+      return attached;
     }
-    if (skyfall) hide();
+    if (skyfall) leave();
     if (quality !== tier) { clear(); quality = tier; }
     if (!dune) {
       dune = createDuneTerrain();
@@ -129,7 +154,10 @@ export function createCourseRaceScene(scene: THREE.Scene) {
       root.position.set(-f.point[0], -f.point[1], -f.point[2]);
       dune.update(f.point[0], f.point[2]);
     }
+    return false;
   };
-  const dispose = () => { hide(); root.removeFromParent(); };
-  return { update, hide, dispose };
+  /** Off the course tracks: drop the scenery and give the Skyfall kit back to its cache. */
+  const leave = () => { hide(); kits.release(); builtKit = null; };
+  const dispose = () => { leave(); root.removeFromParent(); };
+  return { update, pending, hide: leave, dispose };
 }

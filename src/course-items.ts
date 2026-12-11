@@ -6,6 +6,7 @@
 import type { CourseGraph, CoursePoint3 } from './course-graph.ts';
 import { addCourseCar, placeCourseCar, TRAFFIC_PREFIX, type CourseRuntime } from './course-race.ts';
 import { edgeOf, routeLength, sampleRoute } from './course-route-frame.ts';
+import { skyfallVisualFrame, skyfallVisualPosition } from './courses/skyfall-visual-surface.ts';
 import { burstRing, burstStations } from './shortcut-rewards.ts';
 
 export interface CourseItem {
@@ -125,3 +126,23 @@ export function courseItemPoint(rt: CourseRuntime, item: CourseItem, x: number, 
 }
 /** effects.js `worldFrame` on a graph course: the item's edge frame (gates face along their own road). */
 export const courseItemFrame = (rt: CourseRuntime, item: CourseItem) => sampleRoute(rt.spec.graph, item.edgeId!, item.localS!);
+
+/** Presentation projection is explicit: the canonical item frame remains the
+ * authoritative collision/replay contract. Rendering uses the same projected
+ * deck as Skyfall's rendered vehicles, including the shared fork pads. */
+const visualWorlds = new WeakMap<CourseItem, readonly number[]>();
+export function courseItemVisualPoint(rt: CourseRuntime, item: CourseItem, x: number, altitude: number,
+  origin: CoursePoint3 | number[], out: number[] = [0, 0, 0]): number[] {
+  if (rt.spec.graph.id !== 'skyfall-archipelago') return courseItemPoint(rt,item,x,altitude,origin,out);
+  let point = visualWorlds.get(item);
+  if (!point) {
+    point = skyfallVisualPosition(item.edgeId!,item.localS!,x,altitude);
+    visualWorlds.set(item,point);
+  }
+  for (let i=0;i<3;i++) out[i] = point[i]! - origin[i]!;
+  return out;
+}
+export function courseItemVisualFrame(rt: CourseRuntime,item: CourseItem) {
+  return rt.spec.graph.id === 'skyfall-archipelago'
+    ? skyfallVisualFrame(item.edgeId!,item.localS!,item.x) : courseItemFrame(rt,item);
+}

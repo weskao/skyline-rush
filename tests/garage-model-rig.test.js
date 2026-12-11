@@ -267,7 +267,7 @@ test('the Studio paint sweep shader hook carries over to the GLB paint, and only
   await settle();
   const paint = glbBody(ctx.car).material;
   assert.ok(paint.onBeforeCompile === finish.onBeforeCompile, 'sweep hook carried over');
-  assert.equal(paint.customProgramCacheKey(), 'garage-paint-sweep-v1');
+  assert.equal(paint.customProgramCacheKey(), 'garage-paint-sweep-v2');
 });
 
 test('a GLB wheel without its _spin pivot (pre-rig contract, e.g. the probe) keeps its own transform', async () => {

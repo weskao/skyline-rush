@@ -96,10 +96,59 @@ for (const lod of ['high', 'low']) {
     assert.ok(car.min.y >= 0 && car.min.y < 0.05, `tyres on the ground: lowest point ${car.min.y.toFixed(3)}`);
   });
 
-  test(`riftfin-t2 ${lod} GLB: the body splits into Garage paint and the scan's own trim, glass and floor`, async () => {
+  // The scan's own maps made the canopy and wheels read as chrome and its normal map wrinkled the paint
+  // (reference: assets-src/cars/riftfin-t2/matte-gray/): paint is a clean flat finish, the glass smoked, the rims satin.
+  test(`riftfin-t2 ${lod} GLB: body splits into clean paint, smoked glass and trim; wheels into satin rim and tyre`, async () => {
     const { scene } = await parseGlb(read(urls[lod]));
-    const names = new Set();
-    scene.getObjectByName('body').traverse(o => { if (o.isMesh) names.add(o.material.name); });
-    assert.deepEqual([...names].sort(), ['riftfin_paint', 'riftfin_trim']);
+    const materials = root => {
+      const found = new Map();
+      scene.getObjectByName(root).traverse(o => { if (o.isMesh) found.set(o.material.name, o.material); });
+      return found;
+    };
+    const body = materials('body');
+    assert.deepEqual([...body.keys()].sort(), ['riftfin_glass', 'riftfin_paint', 'riftfin_trim']);
+    assert.equal(body.get('riftfin_paint').normalMap, null, 'no scan normal map on the paint');
+    const glass = body.get('riftfin_glass');
+    assert.ok(glass.metalness < 0.05 && glass.roughness < 0.15 && glass.color.getHSL({}).l < 0.05, 'dark smoked, glossy, not metal');
+    const wheel = materials('wheel_fl');
+    assert.deepEqual([...wheel.keys()].sort(), ['riftfin_rim', 'riftfin_tyre']);
+    assert.ok(wheel.get('riftfin_rim').roughness > 0.25, 'satin rim, not chrome');
   });
+
+  // Wrinkles show as sharp creases between neighbouring paint triangles. The unsmoothed scan had 10.8% (Low 15.2%) of
+  // pairs creased past 40 degrees; the Taubin-smoothed body (build.py smooth) about 7.6% (Low 12.6%).
+  test(`riftfin-t2 ${lod} GLB: the painted body surface is smooth (few creased triangle pairs)`, async () => {
+    const { scene } = await parseGlb(read(urls[lod]));
+    let paint;
+    scene.getObjectByName('body').traverse(o => { if (o.isMesh && o.material.name === 'riftfin_paint') paint = o; });
+    const share = creasedShare(paint.geometry);
+    assert.ok(share < CREASE_LIMIT[lod], `creased share ${share.toFixed(4)} under ${CREASE_LIMIT[lod]}`);
+  });
+}
+
+const CREASE_DEG = 40, CREASE_LIMIT = { high: 0.09, low: 0.14 };
+/** Share of edge-adjacent triangle pairs (vertices welded by position) whose face normals differ by more than CREASE_DEG. */
+function creasedShare(geometry) {
+  const pos = geometry.getAttribute('position'), index = geometry.index;
+  const key = i => `${pos.getX(i).toFixed(4)},${pos.getY(i).toFixed(4)},${pos.getZ(i).toFixed(4)}`;
+  const edges = new Map(), normals = [];
+  const a = new Vector3(), b = new Vector3(), c = new Vector3();
+  for (let t = 0; t < index.count / 3; t++) {
+    const ids = [0, 1, 2].map(k => index.getX(t * 3 + k));
+    a.fromBufferAttribute(pos, ids[0]); b.fromBufferAttribute(pos, ids[1]); c.fromBufferAttribute(pos, ids[2]);
+    normals.push(b.clone().sub(a).cross(c.clone().sub(a)).normalize());
+    const keys = ids.map(key);
+    for (let k = 0; k < 3; k++) {
+      const edge = [keys[k], keys[(k + 1) % 3]].sort().join('|');
+      (edges.get(edge) ?? edges.set(edge, []).get(edge)).push(t);
+    }
+  }
+  let pairs = 0, creased = 0;
+  const cos = Math.cos(CREASE_DEG * Math.PI / 180);
+  for (const faces of edges.values()) {
+    if (faces.length !== 2) continue;
+    pairs++;
+    if (normals[faces[0]].dot(normals[faces[1]]) < cos) creased++;
+  }
+  return creased / pairs;
 }
