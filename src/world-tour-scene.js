@@ -5,6 +5,8 @@ import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { c
 import * as THREE from 'three';
 import { RACE_TRACKS } from './game.js';
 import { trackPoint, trackFrame } from './track-paths.ts';
+import { createCoastalTourWater } from './coastal-tour-water.ts';
+export { usesUnifiedCoastalSea } from './coastal-tour-water.ts';
 import { COASTAL_SEA_LEVEL } from './coastal-waterline.ts';
 import { ROAD_UV_METRES, roadRibbon } from './geometry.ts';
 import { createTokyoScenery } from './tokyo-scenery.ts';
@@ -123,11 +125,8 @@ export function createWorldTourScene(scene,vehicles){
   for(const mesh of [roadEdges,shoulders,laneMarks,skyline,windows,terrain,asteroids]){
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;group.add(mesh);
   }
-  const water=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),new THREE.MeshStandardMaterial({
-    color:'#376d7b',transparent:true,opacity:.75,metalness:.04,roughness:.86,depthWrite:false,
-    side:THREE.DoubleSide,
-  }));
-  water.rotation.x=-Math.PI/2;group.add(water);
+  const {mesh:water,style:styleWater}=createCoastalTourWater();
+  group.add(water);
   const starPos=new Float32Array(1200*3);
   for(let i=0;i<1200;i++){
     starPos[i*3]=((seeded(i*31)-.5)*3000);
@@ -371,7 +370,7 @@ export function createWorldTourScene(scene,vehicles){
       }
       updateWorldTourHeroVisibility(heroGroup,distance,time,reducedMotion||low||endless,!!tokyo?.active,hasReferencePlanet);
       water.visible=landscape==='coast';
-      if(water.visible)water.material.opacity=low?.7:.85;
+      if(water.visible)styleWater(low,endless);
       if(stars.visible){
         stars.position.set(0,0,0);stars.geometry.setDrawRange(0,low?400:quality==='medium'?800:Infinity); // Fewer stars on weaker tiers.
         stars.rotation.y=reducedMotion?0:Math.sin(time*.015)*.015;
