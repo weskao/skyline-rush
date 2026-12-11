@@ -13,21 +13,19 @@ import { ciTimeout } from './helpers/ci.js';
 // checks end by starting a race. Boxes read by the former fresh-boot tests match the
 // folded ones within 0.5 px (compared once before the per-size tests were removed).
 
-test('ready screen offers a discoverable camera dock across all tracks', async ({ page }) => {
+for (const id of Object.keys(RACE_TRACKS)) test(`ready screen offers a discoverable camera dock on ${id}`, async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('skyline-rush-music', 'off'));
   await page.goto('/');
   const dock = page.locator('#showcase-camera-dock');
   await expect(dock).toBeVisible();
   const views = ['drive', 'front', 'rear', 'left', 'right', 'orbit'];
-  for (const id of Object.keys(RACE_TRACKS)) await test.step(id, async () => {
-    await clickLobbyOption(page, `[data-track="${id}"]`);
-    await expect(dock).toBeVisible();
-    const current = await dock.getAttribute('data-view');
-    expect(views, `${id}: current camera`).toContain(current);
-    await page.locator('#showcase-camera-next').click();
-    await expect(dock, `${id}: native click advances the camera`)
-      .toHaveAttribute('data-view', views[(views.indexOf(current) + 1) % views.length]);
-  });
+  await clickLobbyOption(page, `[data-track="${id}"]`);
+  await expect(dock).toBeVisible();
+  const current = await dock.getAttribute('data-view');
+  expect(views, `${id}: current camera`).toContain(current);
+  await page.locator('#showcase-camera-next').click();
+  await expect(dock, `${id}: native click advances the camera`)
+    .toHaveAttribute('data-view', views[(views.indexOf(current) + 1) % views.length]);
 });
 
 test.describe('automatic first-launch quality', () => {
