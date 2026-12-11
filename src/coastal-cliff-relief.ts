@@ -96,7 +96,7 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
   let relief=materials.get(key);
   if(!relief){
     relief=cliff.material.clone();
-    relief.customProgramCacheKey = () => key;
+    relief.customProgramCacheKey = () => key+'-mineral-v1';
     relief.onBeforeCompile = shader => {
       shader.vertexShader = 'attribute float coastalRelief; varying vec4 cliffPoint;\n' + shader.vertexShader.replace(
         '#include <begin_vertex>', '#include <begin_vertex>\ncliffPoint = vec4(position,coastalRelief);');
@@ -116,6 +116,12 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
           float mineral = smoothstep(.12,.76,shelf)*(1.0-cracks);
           diffuseColor.rgb *= 1.0 - facing*(.31 + .46*cracks);
           diffuseColor.rgb += facing*mineral*vec3(.064,.045,.030);
+          // Exposed warm-gray rock reads through the old muted olive bank.
+          float coastalIronWeathering = smoothstep(-.58,.72,.60*fold+.39*breakage+.23*mineral);
+          vec3 coastalExposedStone = mix(vec3(.105,.091,.073),vec3(.265,.211,.150),coastalIronWeathering);
+          coastalExposedStone *= 1.-.42*cracks;
+          diffuseColor.rgb = mix(diffuseColor.rgb, coastalExposedStone, clamp(facing*.73,0.,.84));
+
         `)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           roughnessFactor=mix(roughnessFactor,.69,facing*mineral*.65);`);
