@@ -3,6 +3,7 @@ import type { VfxQuality } from './vfx-settings.ts';
 import { ROAD_UV_METRES, ROAD_UV_PERIOD } from './geometry.ts';
 import { CLASSIC_BEACON_SPACING_M } from './classic-gap-furniture.ts';
 import { RACE_TRACKS } from './race-tracks.ts';
+import { COSMIC_DOCK_STATIONS, COSMIC_DOCK_LAMPS } from './cosmic-docking-layout.ts';
 
 type Profile = readonly [tint: string, grain: number, edge: number, seam: number, damp: number, paint?: number, tireWear?: number];
 const profiles: Readonly<Record<string, Profile>> = {
@@ -24,6 +25,7 @@ type HookState = {
   ice: { value: Vector2 };
   dust: { value: number };
   orbitalSheen: { value: number };
+  orbitalDock: { value: Vector2 };
   coastalWet: { value: Vector2 };
   id: string;
 };
@@ -40,6 +42,7 @@ uniform float atlasRoadPaintStrength;
 uniform float atlasRoadTireWear;
 uniform float atlasRoadDustClock;
 uniform float atlasOrbitalSheen;
+uniform vec2 atlasOrbitalDockOrigin;
 uniform vec2 atlasRoadIceOrigin;
 uniform vec2 atlasCoastalWetOrigin;
 uniform vec4 atlasRoadIceRanges;
@@ -119,6 +122,7 @@ if (atlasRoadIceOrigin.y > .5) {
 }
 float orbitalPlateGloss = 0.;
 float orbitalPlateLight = 0.;
+float orbitalDockGlint = 0.;
 if (atlasOrbitalSheen > 0.) {
   // Two staggered plate seams per 24 m UV tile. This repeats exactly across
   // streaming rebases and fades before the near joints can flicker.
@@ -146,6 +150,24 @@ if (atlasOrbitalSheen > 0.) {
   float lamp = (1.-smoothstep(.07,.30+filterWidth,plane)) * (1.-smoothstep(.16,.48,filterWidth));
   diffuseColor.rgb += vec3(.124,.044,.228)*atlasOrbitalSheen*shoulder*(.36 + .64*lamp);
   orbitalPlateLight = atlasOrbitalSheen*shoulder*lamp*(1.-.65*orbitalPlateJoint);
+  if (atlasOrbitalDockOrigin.y > .5) {
+    float orbitalDockStation = vAtlasRoadUV.y * ${ROAD_UV_METRES.toFixed(1)} + atlasOrbitalDockOrigin.x;
+    float firstBay=orbitalDockStation-${COSMIC_DOCK_STATIONS[0].toFixed(1)};
+    float rearBay=orbitalDockStation-${COSMIC_DOCK_STATIONS[1].toFixed(1)};
+    float bayMetres=abs(firstBay)<abs(rearBay)?firstBay:rearBay;
+    float deckFade=1.-smoothstep(22.,44.,abs(bayMetres));
+    if (deckFade > 0.) {
+      // Long, split glints under the existing warm lamps. This is a baked
+      // material cue, not a reflection render or a new moving light.
+      vec4 lampOffset=abs(vec4(bayMetres+3.4)-vec4(${COSMIC_DOCK_LAMPS.map(x=>x.toFixed(1)).join(',')}));
+      vec4 streak=1.-smoothstep(vec4(1.1),vec4(8.8),lampOffset);
+      float lamps=max(max(streak.x,streak.y),max(streak.z,streak.w));
+      float lanes=1.-smoothstep(.046,.13,abs(abs(vAtlasRoadUV.x-.5)-.129));
+      orbitalDockGlint=deckFade*lamps*lanes*(1.-.5*orbitalPlateJoint);
+      diffuseColor.rgb += vec3(.094,.047,.018)*orbitalDockGlint;
+      orbitalPlateGloss += .10*orbitalDockGlint;
+    }
+  }
 }
 if (atlasRoadTireWear > 0.) {
   // A whole number of phases at the 64-repeat rebase keeps the worn tire paths fixed.
@@ -184,17 +206,20 @@ if (atlasRoadPaintStrength > 0.0) {
 
 /** Existing PBR material and draw, with no new textures, GLB files or objects. */
 export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: string, quality: VfxQuality,
-  dustTime = -1, iceStation = NaN, coastalUVStart = NaN): boolean {
+  dustTime = -1, iceStation = NaN, worldTourUVStart = NaN): boolean {
   const profile = quality !== 'low' && Object.hasOwn(profiles,trackId) ? profiles[trackId] : undefined;
   let state = live.get(material);
   const dust = trackId==='canyon' && Number.isFinite(dustTime) ? dustTime : -1;
   const ice = trackId==='aurora' && Number.isFinite(iceStation);
   const origin = ice ? Math.floor(iceStation / ROAD_UV_PERIOD) * ROAD_UV_PERIOD : 0;
-  const coastal = trackId==='coastal' && Number.isFinite(coastalUVStart);
-  const coastalOrigin = coastal ? Math.floor(coastalUVStart / ROAD_UV_METRES) * ROAD_UV_METRES : 0;
+  const tourUV = Number.isFinite(worldTourUVStart);
+  const coastal = tourUV && trackId==='coastal';
+  const orbital = tourUV && trackId==='cosmic';
+  const tourTile = tourUV ? Math.floor(worldTourUVStart / ROAD_UV_METRES) * ROAD_UV_METRES : 0;
   if(state){
     state.dust.value=dust;state.ice.value.set(origin,ice ? 1 : 0);
-    state.coastalWet.value.set(coastalOrigin,coastal ? 1 : 0);
+    state.coastalWet.value.set(coastal ? tourTile : 0,coastal ? 1 : 0);
+    state.orbitalDock.value.set(orbital ? tourTile : 0,orbital ? 1 : 0);
   }
   if (state?.id === trackId && profile) return false;
   if (!profile) {
@@ -219,12 +244,13 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
     id:trackId, original:material.onBeforeCompile, key:material.customProgramCacheKey,
     pigment:{value:new Color(color)},style:{value:new Vector4(grain,edge,seam,damp)},paint:{value:paint},wear:{value:tireWear},dust:{value:dust},
     ice:{value:new Vector2(origin,ice ? 1 : 0)},orbitalSheen:{value:trackId==='cosmic' ? .49 : 0},
-    coastalWet:{value:new Vector2(coastalOrigin,coastal ? 1 : 0)},
+    coastalWet:{value:new Vector2(coastal ? tourTile : 0,coastal ? 1 : 0)},
+    orbitalDock:{value:new Vector2(orbital ? tourTile : 0,orbital ? 1 : 0)},
   };
   live.set(material,state);
   const hook = state;
   const key = hook.key.call(material);
-  material.customProgramCacheKey = () => key + '|atlas-asphalt-v10';
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v11';
   material.onBeforeCompile = function(shader,renderer) {
     hook.original.call(this,shader,renderer);
     shader.uniforms.atlasGroundTint = hook.pigment;
@@ -233,12 +259,13 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
     shader.uniforms.atlasRoadTireWear = hook.wear;
     shader.uniforms.atlasRoadDustClock = hook.dust;
     shader.uniforms.atlasOrbitalSheen = hook.orbitalSheen;
+    shader.uniforms.atlasOrbitalDockOrigin = hook.orbitalDock;
     shader.uniforms.atlasRoadIceOrigin = hook.ice;
     shader.uniforms.atlasCoastalWetOrigin = hook.coastalWet;
     shader.uniforms.atlasRoadIceRanges = { value: auroraIceRanges };
     shader.vertexShader = 'varying vec2 vAtlasRoadUV;\n' + shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvAtlasRoadUV = uv;');
     shader.fragmentShader = roadNoise + shader.fragmentShader.replace('#include <color_fragment>',roadColor)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(.24,.102,.024)*atlasRoadAmber; totalEmissiveRadiance += vec3(.032,.010,.062)*orbitalPlateLight;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(.24,.102,.024)*atlasRoadAmber; totalEmissiveRadiance += vec3(.032,.010,.062)*orbitalPlateLight; totalEmissiveRadiance += vec3(.061,.024,.008)*orbitalDockGlint;')
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
         roughnessFactor=clamp(roughnessFactor-atlasRoadStyle.w*atlasEdge,0.0,1.0);
         roughnessFactor = mix(roughnessFactor,.68,coastalDampFilm*.94);

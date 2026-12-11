@@ -26,3 +26,28 @@ test('orbital deck finish uses the existing UV-anchored road material only at hi
     material.dispose();
   }
 });
+
+
+test('docking deck glints follow absolute streamed metres only on finite Cosmic panels',()=>{
+  const material=new MeshStandardMaterial();
+  const original=material.onBeforeCompile;
+  try {
+    assert.equal(setAtlasRoadSurface(material,'cosmic','high',-1,NaN,9517),true);
+    const shader={...ShaderLib.standard,uniforms:{}};
+    material.onBeforeCompile(shader);
+    assert.ok(shader.uniforms.atlasOrbitalDockOrigin, "missing rebased docking origin");
+    const state=shader.uniforms.atlasOrbitalDockOrigin.value;
+    assert.deepEqual(state.toArray(),[9504,1]);
+    assert.match(shader.fragmentShader,/orbitalDockStation\s*=\s*vAtlasRoadUV\.y[^;]*atlasOrbitalDockOrigin\.x/);
+    assert.match(shader.fragmentShader,/totalEmissiveRadiance[^;]*orbitalDockGlint/);
+    assert.equal(setAtlasRoadSurface(material,'cosmic','high',-1,NaN,9567),false);
+    assert.deepEqual(state.toArray(),[9552,1]);
+    assert.equal(setAtlasRoadSurface(material,'coastal','high',-1,NaN,9567),false);
+    assert.deepEqual(state.toArray(),[0,0]);
+    assert.deepEqual(shader.uniforms.atlasCoastalWetOrigin.value.toArray(),[9552,1]);
+    assert.equal(setAtlasRoadSurface(material,'cosmic','high'),false);
+    assert.deepEqual(state.toArray(),[0,0]);
+    assert.equal(setAtlasRoadSurface(material,'cosmic','low',-1,NaN,9567),true);
+    assert.equal(material.onBeforeCompile,original);
+  }finally{material.dispose();}
+});

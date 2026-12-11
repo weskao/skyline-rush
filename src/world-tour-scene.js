@@ -315,7 +315,7 @@ export function createWorldTourScene(scene,vehicles){
       // Before: >1000 CPU transforms + GPU instance-buffer uploads per frame.
       // Now: only when travelling into the next 12 m road sector.
       const origin=Math.floor(Math.max(0,distance)/STEP)*STEP, start=Math.max(0,origin-160);
-      setAtlasRoadSurface(roadMat,endless?'':id,quality,-1,NaN,id==='coastal'?start:NaN);
+      setAtlasRoadSurface(roadMat,endless?'':id,quality,-1,NaN,start);
       const home=trackPoint(id,origin,endlessActive),current=trackPoint(id,distance,endlessActive);
       group.position.set(home.x-current.x,home.y-current.y,home.z-current.z);
       sceneryLayer.position.set(-home.x,-home.y,-home.z);

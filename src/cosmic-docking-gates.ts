@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { trackFrame } from './track-paths.ts';
 
-const GATE_STATIONS = [9630,10250];
+import { COSMIC_DOCK_STATIONS, COSMIC_DOCK_LAMPS } from './cosmic-docking-layout.ts';
 const gateGeometry=new Map<boolean,THREE.BufferGeometry>();
 const lampMaterials=new WeakMap<THREE.MeshStandardMaterial,THREE.MeshStandardMaterial>();
 
@@ -78,7 +78,7 @@ function geometry(enclosed:boolean){
   add(0,24.7,0,44,4.2,enclosed?48.2:8.1,'#555971');
   add(0,27.15,0,35,.85,enclosed?46:8.1,'#8b879d');
   if(enclosed){
-    for(const z of [-19,-6,6,19])add(0,22.48,z,9,.2,2.1,'#ffd69c');
+    for(const z of COSMIC_DOCK_LAMPS)add(0,22.48,z,9,.2,2.1,'#ffd69c');
     for(const side of [-1,1])for(const [rise,height,tint] of [
       [4.2,1.05,'#2d344d'],[11.6,.19,'#bc967a'],
     ] as const){
@@ -100,7 +100,7 @@ function geometry(enclosed:boolean){
 /** Visual docking structures only. The crossmember is above the 12 m flight
  * ceiling, and the legs stand beyond the full runway and its curbs. */
 export function createCosmicDockingGates(start:number,end:number,material:THREE.MeshStandardMaterial,enclosed=true) {
-  const stations=GATE_STATIONS.filter(s=>s>=start&&s<end);
+  const stations=COSMIC_DOCK_STATIONS.filter(s=>s>=start&&s<end);
   if(!stations.length)return null;
   const gates=new THREE.InstancedMesh(geometry(enclosed),enclosed?withWarmLamps(material):material,stations.length);
   const matrix=new THREE.Matrix4(), right=new THREE.Vector3(), up=new THREE.Vector3(), forward=new THREE.Vector3();
