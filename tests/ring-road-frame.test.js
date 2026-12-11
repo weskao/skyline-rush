@@ -15,5 +15,6 @@ test('Frostbite ring frames select the same span corridor as world placement', (
   const paths = readFileSync(new URL('../src/track-paths.ts', import.meta.url), 'utf8');
   assert.match(world, /const effectFrame = \(s, item\) => trackFrame\(trackId, s, trackId === FROSTBITE_ID && !!item && frostbiteObjectSpan\(s, item\.x, item\.altitude\)\)/);
   assert.match(paths, /const span = trackId === FROSTBITE_ID && frostbiteObjectSpan\(distance, lateral, altitude\)/);
-  assert.match(world, /graphFrame = \(s, item\) => courseItemFrame\(lastRace\.course, item\)/);
+  // Skyfall's visual wrapper falls back to courseItemFrame on every other graph course.
+  assert.match(world, /graphFrame = \(s, item\) => courseItemVisualFrame\(lastRace\.course, item\)/);
 });

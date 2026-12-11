@@ -4,7 +4,7 @@ export interface PaintPreset { name: string; paint: string; light: [number, numb
 export const PAINTS: Record<string, PaintPreset> = {
   pearl: { name: 'Pearl', paint: '#e6e9e7', light: [2.2, 0.02, 0.05], stars: 0, metalness: 0.56, roughness: 0.19 },
   crimson: { name: 'Deep Crimson', paint: '#9a1424', light: [2.4, 0.02, 0.05], stars: 0, metalness: 0.74, roughness: 0.17 },
-  'matte-gray': { name: 'Matte Gray', paint: '#6b6e72', light: [2.2, 0.02, 0.05], stars: 0, metalness: 0.08, roughness: 0.82, matte: true },
+  'matte-gray': { name: 'Matte Gray', paint: '#45484c', light: [2.2, 0.02, 0.05], stars: 0, metalness: 0.08, roughness: 0.82, matte: true },
   // Rarer real-world car colours come early; the most wanted (blue, black) are the long chase.
   aurora: { name: 'Aurora', paint: '#a9c5a0', light: [1.8, 0.15, 2.2], stars: 3, metalness: 0.72, roughness: 0.16 },
   glacier: { name: 'Glacier', paint: '#72bbdb', light: [0.15, 1.8, 2.2], stars: 6, metalness: 0.68, roughness: 0.18 },

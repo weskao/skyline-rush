@@ -2,6 +2,7 @@
 import { TOKYO_SHOPS_MODEL } from './tokyo-shops-manifest.ts';
 import { NEON_MODELS } from './model-manifest-neon.ts';
 import { SPIRAL_MODELS } from './model-manifest-spiral.ts';
+import { SKYFALL_MODELS } from './model-manifest-skyfall.ts';
 import { TOKYO_MODEL, TOKYO_TAXI_MODEL } from './model-manifest-tokyo.ts';
 import { TOKYO_BUS_MODEL } from './model-manifest-tokyo-traffic.ts';
 import { RIFTFIN_T2_MODEL } from './model-manifest-riftfin.ts';
@@ -304,6 +305,7 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
   }),
   ...NEON_MODELS, // Task 5b city kit and landmarks
   ...SPIRAL_MODELS, // Task 8c landmark kit
+  ...SKYFALL_MODELS, // Skyfall landmark kit (Medium/High)
   ...TRACK_ATLAS_MODELS,
 };
 

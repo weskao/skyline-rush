@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-const props = defineProps<{ id: string; color: string }>();
+const props = defineProps<{ id: string; color: string; matte?: boolean }>();
 // Vite BASE_URL supports both the local dev server and /skyline-rush/ Pages.
 const artwork = computed(() => import.meta.env.BASE_URL + 'feature-assets/garage-public/paint-cards/' + props.id + '@3x.webp');
 const failedArtwork = ref<string>();
@@ -8,7 +8,7 @@ const failedArtwork = ref<string>();
 
 <template>
   <span class="garage-paint-preview" :data-finish="id" :class="{ 'garage-paint-preview--fallback': failedArtwork === artwork }"
-    :style="{ '--paint-color': color }" aria-hidden="true">
+    :data-matte="matte || undefined" :style="{ '--paint-color': color }" aria-hidden="true">
     <img v-if="failedArtwork !== artwork" :key="artwork" class="garage-paint-image" :src="artwork" width="960" height="510" alt=""
       loading="lazy" decoding="async" @error="failedArtwork = artwork" />
     <span class="garage-paint-sheen"></span>
@@ -35,9 +35,15 @@ const failedArtwork = ref<string>();
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--paint-color) 55%, #aef1ff), transparent);
   box-shadow: 0 0 10px #00c8ff55; pointer-events: none;
 }
+/* A matte finish only retunes the sheen through variables, so every VFX and reduced-motion switch below still applies. */
+.garage-paint-preview[data-matte] .garage-paint-sheen { --sheen-from: -130%; --sheen-to: 130%; --sheen-skew: -12deg;
+  width: 80%; mix-blend-mode: normal;
+  background: linear-gradient(90deg, transparent, #ffffff0a 28%, #ffffff1a 50%, #ffffff0a 72%, transparent);
+}
+.garage-paint-preview[data-matte] .garage-paint-reflection { opacity: .35; box-shadow: none; }
 @keyframes garage-paint-sweep {
-  0%, 24% { transform: translate3d(-190%, 0, 0) skewX(-23deg); }
-  66%, 100% { transform: translate3d(410%, 0, 0) skewX(-23deg); }
+  0%, 24% { transform: translate3d(var(--sheen-from, -190%), 0, 0) skewX(var(--sheen-skew, -23deg)); }
+  66%, 100% { transform: translate3d(var(--sheen-to, 410%), 0, 0) skewX(var(--sheen-skew, -23deg)); }
 }
 body[data-vfx-quality="medium"] .garage-paint-sheen,
 body[data-vfx-quality="high"] .garage-paint-sheen { animation: garage-paint-sweep 6.8s linear infinite; opacity: .42; }

@@ -18,7 +18,7 @@ export const TRACK_PALETTES = {
   // Sunset and amber dust follow the Dune preview; the real road/chasm are streamed in world coordinates.
   'dune-tempest': { top: '#3b2545', horizon: '#e9a16e', fog: '#b57e62', rock: '#965838', road: '#d4a064', ground: '#d99445', rail: '#f4c78e', sun: '#ffd397', warmth: .65 },
   // Skyfall's floating-island race uses its own cool cloud-sea palette, never a World Tour theme.
-  'skyfall-archipelago': { top: '#1f3656', horizon: '#a2b9c4', fog: '#758c9d', rock: '#64727c', road: '#7d7b6e', ground: '#5d7782', rail: '#c8cbbe', sun: '#dceaf0', warmth: .08 },
+  'skyfall-archipelago': { top: '#397db5', horizon: '#d6e9f2', fog: '#a4c4d5', rock: '#536b81', road: '#34485b', ground: '#408c7d', rail: '#ffc36b', sun: '#fff0d6', warmth: .16 },
   ...WORLD_THEMES,
 };
 

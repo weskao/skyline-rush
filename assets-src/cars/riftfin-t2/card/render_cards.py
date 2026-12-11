@@ -1,6 +1,7 @@
-"""Renders the Riftfin T2 Garage art from its Tripo-generated source mesh (riftfin-t2-tripo.blend, a reference sheet of about
-twelve pieces). Only the complete closed-door car is kept, turned nose to +X and scaled to the Crimson GT's size, so the
-GT's card and picker rigs (assets-src/cars/crimson-gt/card/) apply with their axes swapped. Nothing is saved back.
+"""Renders the Riftfin T2 Garage art from the game master (riftfin-t2.blend, built by ../build.py): the smoothed body in
+its Matte Gray paint, smoked glass, satin rims and rubber tyres, so the cards show the car the Garage draws. The whole rig
+is turned nose to +X and scaled to the Crimson GT's length, so the GT's card and picker rigs
+(assets-src/cars/crimson-gt/card/) apply with their axes swapped. Nothing is saved back.
 
   blender -b --factory-startup --python assets-src/cars/riftfin-t2/card/render_cards.py -- card <card.png>
   blender -b --factory-startup --python assets-src/cars/riftfin-t2/card/render_cards.py -- picker <picker.png>
@@ -21,55 +22,27 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# The clean closed-door car on the sheet (Blender units, Z up), grown by 5 mm.
-BOX_MIN = np.array((0.177, -0.040, 0.645)) - 0.005
-BOX_MAX = np.array((0.177 + 0.302, -0.040 + 0.186, 0.645 + 0.097)) + 0.005
 LENGTH = 4.6  # metres: the Crimson GT's length, so its rigs frame this car the same way
 
 T0 = time.time()
 mode, out = sys.argv[sys.argv.index("--") + 1:][:2]
-bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "..", "riftfin-t2-tripo.blend"))
+bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "..", "riftfin-t2.blend"))
 scene = bpy.context.scene
-car = bpy.data.objects["riftfin-t2"]
+for ob in [o for o in scene.objects if o.type in {"CAMERA", "LIGHT"}]:
+    bpy.data.objects.remove(ob)
 
-# Keep faces whose vertices all lie in the box: delete every vertex outside it (and the faces it touches).
-mesh = car.data
-co = np.empty(len(mesh.vertices) * 3, np.float32)
-mesh.vertices.foreach_get("co", co)
-co = co.reshape(-1, 3)
-inside = np.all((co >= BOX_MIN) & (co <= BOX_MAX), axis=1)
-mesh.edges.foreach_set("select", np.zeros(len(mesh.edges), bool))  # imported faces arrive selected
-mesh.polygons.foreach_set("select", np.zeros(len(mesh.polygons), bool))
-mesh.vertices.foreach_set("select", ~inside)
-bpy.context.view_layer.objects.active = car
-bpy.ops.object.mode_set(mode="EDIT")
-bpy.ops.mesh.select_mode(type="VERT")
-bpy.ops.mesh.delete(type="VERT")
-bpy.ops.object.mode_set(mode="OBJECT")
-
-# The car is yawed on the sheet: a 2D PCA of its XY gives its long axis. The rear (twin nozzles) faces about -X on the
-# sheet, so the axis is signed toward +X and the nose ends up on +X.
-kept = co[inside]
-centre = (kept.min(0) + kept.max(0)) / 2
-xy = kept[:, :2] - kept[:, :2].mean(0)
-axis = np.linalg.eigh(xy.T @ xy)[1][:, 1]
-axis = axis if axis[0] > 0 else -axis
-yaw = math.atan2(axis[1], axis[0])
-along = xy @ axis
-scale = LENGTH / (along.max() - along.min())
-turn = Matrix.Rotation(-yaw, 4, "Z")
-spun = (np.array(turn.to_3x3()) @ (kept - centre).T).T
-lift = -spun[:, 2].min()
-mid = (spun.min(0) + spun.max(0)) / 2
-# The card shows the left flank nose-left like the other paint cards, but the Tripo hood has a lump on its left front:
-# the card mirrors the car across its centreline so the clean right side stands in for the left.
+# Game frame (X right, Y forward, Z up, ground 0) -> card frame (nose +X), at the GT's length.
+meshes = [o for o in scene.objects if o.type == "MESH"]
+corners = np.array([o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box])
+lo, hi = corners.min(0), corners.max(0)
+scale = LENGTH / (hi[1] - lo[1])
+# The card shows the left flank nose-left like the other paint cards: mirrored so the scan's cleaner right side stands in.
 mirror = -1 if mode == "card" else 1
-car.matrix_world = (Matrix.Diagonal((scale, mirror * scale, scale, 1)) @ Matrix.Translation((-mid[0], -mid[1], lift))
-                    @ turn @ Matrix.Translation(Vector(-centre)))
-for poly in mesh.polygons:
-    poly.use_smooth = True
-print("CAR", len(mesh.polygons), "faces, yaw", round(math.degrees(yaw), 2), "deg, scale", round(scale, 3),
-      "size", np.round((spun.max(0) - spun.min(0)) * scale, 3), f"{time.time() - T0:.0f}s")
+place = (Matrix.Diagonal((scale, mirror * scale, scale, 1)) @ Matrix.Rotation(-math.pi / 2, 4, "Z")
+         @ Matrix.Translation((-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2])))
+for ob in [o for o in scene.objects if o.parent is None]:
+    ob.matrix_world = place @ ob.matrix_world
+print("CAR", len(meshes), "meshes, scale", round(scale, 3), "size", np.round((hi - lo) * scale, 3), f"{time.time() - T0:.0f}s")
 
 
 def look_at(obj, target):
@@ -116,9 +89,8 @@ except (TypeError, KeyError):
 
 if mode == "card":
     # The paint collection's composition (GT card, axes swapped: front three-quarter close-up on the dark showroom
-    # blue, overhead strip for the streak along the hood, cool rim from behind). The source is matte dark gray, which
-    # is the Matte Gray finish itself.
-    # Pulled back from the GT's close-up: closer in, the Tripo surface shows its lumps and wobbly vent edges.
+    # blue, overhead strip for the streak along the hood, cool rim from behind), in the master's Matte Gray paint.
+    # Pulled back from the GT's close-up: closer in, the scan's vent edges stay soft.
     camera((6.4, 4.2, 1.8), (1.0, 0.35, 0.62), 62)
     background.inputs["Color"].default_value = (0.006, 0.02, 0.05, 1)
     area("strip", (2.4, 1.2, 3.2), (0.8, 0.3, 0.6), (0.5, 7.0), 350, (1.0, 0.96, 0.92))
