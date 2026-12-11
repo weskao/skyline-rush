@@ -5,7 +5,7 @@ export const canyonRockDetail = (quality: VfxQuality) => quality === 'high' ? 1 
 
 /** Baked palette remains visible on Low. Instanced positions exclude the moving render origin. */
 export function applyCanyonRockPatina(material: MeshStandardMaterial, strength: {value:number}, mask = false) {
-  material.customProgramCacheKey = () => mask ? 'canyon-sandstone-patina-v3-masked' : 'canyon-sandstone-patina-v4';
+  material.customProgramCacheKey = () => mask ? 'canyon-sandstone-patina-v4-masked' : 'canyon-sandstone-patina-v4';
   const varying = 'varying vec3 vCanyonStone;' + (mask ? ' varying float vCanyonPatinaMask;' : '');
   const detail = mask ? 'atlasSandstoneDetail * vCanyonPatinaMask' : 'atlasSandstoneDetail';
   const worldFace = mask ? '' : `
@@ -33,7 +33,13 @@ export function applyCanyonRockPatina(material: MeshStandardMaterial, strength: 
         if (canyonPatinaStrength > 0.) {
           vec3 p = vCanyonStone;
           ${worldFace}
-          float phase = p.y*1.89 + p.z*.036 + 1.14*sin(p.x*.21+p.z*.15);
+          ${mask ? `
+          // Wind and runoff break the rock course into broad irregular patches.
+          float canyonCourseBend = sin(p.y*.113 + p.x*.078 - p.z*.174);
+          float canyonCourseWear = .24 + .76*smoothstep(-.62,.64,
+            .65*canyonCourseBend + .35*sin(p.y*.227+p.z*.079+p.x*.064));
+          ` : ''}
+          float phase = p.y*1.89 + p.z*.036 + 1.14*sin(p.x*.21+p.z*.15)${mask ? ' + 2.1*canyonCourseBend' : ''};
           float vertical = p.x*.24 + p.z*.19 + .27*sin(p.y*.27+p.x*.075-p.z*.031);
           float layers = sin(phase);
           float thin = smoothstep(.62,.94,-layers);
@@ -50,10 +56,10 @@ export function applyCanyonRockPatina(material: MeshStandardMaterial, strength: 
           // Fade the smallest detail ahead of the broader mineral seams.
           float readability = 1.-smoothstep(.45,2.7,max(fwidth(phase),verticalAA));
           float shade = canyonPatinaStrength * readability;
-          float canyonMineralBands = (.105*layers-.27*thin)${mask ? '' : ' * .54'};
+          float canyonMineralBands = (.105*layers-.27*thin)${mask ? ' * canyonCourseWear' : ' * .54'};
           diffuseColor.rgb *= 1. + shade*(canyonMineralBands-${mask ? '.39' : '.55'}*canyonVerticalJoint
             + .14*canyonStoneGrit*gritFade);
-          diffuseColor.rgb += shade*max(0.,layers)*vec3(.036,.013,.003)${mask ? '' : ' * .63'};
+          diffuseColor.rgb += shade*max(0.,layers)*vec3(.036,.013,.003)${mask ? ' * canyonCourseWear' : ' * .63'};
         }`);
   };
 }
