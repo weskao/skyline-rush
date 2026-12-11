@@ -29,7 +29,8 @@ train = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-rack-
 assert len(train) == 3 and len({car.data for car in train}) == 1
 assert {car["race_station_m"] for car in train} == {3908,3924,3940}
 assert all("AtlasColor" in car.data.color_attributes for car in train)
-previous = [obj for obj in parts if obj not in slopes and obj not in train]
+roofs = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-hut-roofs.blend"]
+previous = [obj for obj in parts if obj not in slopes and obj not in train and obj not in roofs]
 assert len(previous) == 298 and len({obj.data for obj in previous}) == 112
 assert len(slopes) == 176 and len({obj.data for obj in slopes}) == 176
 for side in ("L","R"):
@@ -91,4 +92,19 @@ for obj in cables:
         point.z = 0
         assert index.find(point)[2] > 16, (obj.name, tuple(point))
 assert not bpy.data.libraries
-print("477 Alpine scenery placements: 15 valley sections, 19 scree sections, 32 granite sections, 176 slope banks, 3 rail cars, and unchanged flight guide")
+from runpy import run_path
+roof_tool=run_path(str(Path(__file__).with_name("build-runtime-hut-roofs.py")))
+roof_data=roof_tool["extract"]()
+rows=sorted(roof_data["rows"],key=lambda row:(row["s"],row["side"]))
+assert len(roofs)==len(rows)==131 and len({obj.data for obj in roofs})==1
+for o,row in zip(sorted(roofs,key=lambda obj:(obj["race_station_m"],obj["road_side"])),rows,strict=True):
+    assert abs(o["race_station_m"]-row["s"])<.001 and o["road_side"]==row["side"]
+    expected=roof_tool["matrix_for"](row["m"])
+    assert max(abs(a-b) for x,y in zip(o.matrix_world,expected) for a,b in zip(x,y))<.001
+mesh=roofs[0].data
+assert len(mesh.vertices)==24 and len(mesh.polygons)==8
+for i,vertex in enumerate(mesh.vertices):
+    x,y,z=roof_data["p"][3*i:3*i+3]
+    assert max(abs(a-b) for a,b in zip(vertex.co,(x,-z,y)))<.00001
+assert not bpy.data.libraries
+print("608 Alpine placements, including 131 runtime-accurate slate gables; route and flight guide unchanged.")

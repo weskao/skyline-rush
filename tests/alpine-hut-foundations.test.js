@@ -27,7 +27,11 @@ test('huts with a modest foundation keep their original draw parts',()=>{
  const kit=createSceneryKit(),s=8836.23,lateral=41;
  const rise=terrainHeight('alpine',s,1,41);
  const put=detailed=>kit.place(kit.build('alpine','maintenance-hut',1,detailed),'alpine',s,lateral,rise);
- const parts=g=>g.children.map(c=>({name:c.name,position:c.position.toArray(),scale:c.scale.toArray()}));
- assert.deepEqual(parts(put(true)),parts(put(false)));
+ const detailed=put(true), legacy=put(false);
+ assert.equal(detailed.children.length,legacy.children.length);
+ // Only the detailed roof changes; walls, foundation, doors and railings
+ // retain their original placement and draw parts on a gentle slope.
+ const parts=g=>g.children.filter((_,i)=>i!==2).map(c=>({name:c.name,position:c.position.toArray(),scale:c.scale.toArray()}));
+ assert.deepEqual(parts(detailed),parts(legacy));
  kit.dispose();
 });

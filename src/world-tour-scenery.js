@@ -14,6 +14,7 @@ import { setAlpineSlopeMask, styleAlpineGraniteBatch } from './alpine-granite-re
 import { styleAlpineTerrain } from './alpine-granite-terrain.ts';
 import { fitCoastalFoundations } from './coastal-foundations.ts';
 import { COASTAL_OUTER_BANK, placeCoastalSpray } from './coastal-waterline.ts';
+import { alpineHutRoof } from './alpine-hut-roof.ts';
 import { alpineChuteScenery, alpineRackScenery, fitAlpineHillside } from './alpine-hillside-structures.ts';
 import { createCosmicDockingRail } from './cosmic-docking-rail.ts';
 export { terrainHeight, TERRAIN_VISTAS, ROAD_CHARACTER } from './world-tour-terrain-profile.js';
@@ -125,6 +126,7 @@ const GEO = {
   rock:new THREE.IcosahedronGeometry(1,1),
   orb:new THREE.SphereGeometry(1,10,8),
   roof:new THREE.ConeGeometry(1,1,5),
+  alpineGable:alpineHutRoof,
   torus:new THREE.TorusGeometry(1,.13,5,24),
 };
 export function createSceneryKit() {
@@ -232,7 +234,11 @@ export function createSceneryKit() {
       S(g,'#ad554b',0,10.9,1,.6);S(g,'#6e996d',0,9,1,.6);
       B(g,'#85857b',0,.6,0,2.2,1.2,2);
     },
-    'maintenance-hut'(g,pierFooting=false){B(g,'#8b8374',0,4,0,13,8,10);roof(g,'#4f605a',15,9);
+    'maintenance-hut'(g,pierFooting=false){B(g,'#8b8374',0,4,0,13,8,10);
+      if(pierFooting){
+        B(g,'#4f605a',0,9,0,15,1.6,8.4);
+        add(g,'alpineGable','#4f605a',0,9.8,0,15.7,3.2,12.3).name='Alpine maintenance gable';
+      }else roof(g,'#4f605a',15,9);
       const slate='#515955';
       B(g,slate,0,3,5.3,3.4,5,.5);B(g,'#7a8c83',-3.8,5,5.3,2,2,.5);
       R(g,'#7e7869',7,5,0,.35,10);
