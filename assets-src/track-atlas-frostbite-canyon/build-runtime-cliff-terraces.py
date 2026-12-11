@@ -27,15 +27,17 @@ const append = (g, first, last, name) => {
   output.push({name,points,colors,faces,uv});
 };
 sceneRoot.traverse(mesh=>{
-  const g=mesh.geometry, first=g?.userData.cliffTerraceStart, shelf=g?.userData.hairpinWallVertex;
+  const g=mesh.geometry, first=g?.userData.cliffTerraceStart;
   if(first!==undefined)
-    append(g,first,g.userData.shoulderAnchorStart??shelf??g.attributes.position.count,
+    append(g,first,g.userData.shoulderAnchorStart??g.userData.hairpinWallVertex??g.userData.waterfallSlateVertex??g.attributes.position.count,
       'Frostbite cliff terraces · tile '+output.length);
 });
 sceneRoot.traverse(mesh=>{
-  const g=mesh.geometry, shelf=g?.userData.hairpinWallVertex;
+  const g=mesh.geometry, shelf=g?.userData.hairpinWallVertex, slate=g?.userData.waterfallSlateVertex;
   if(shelf!==undefined)
     append(g,shelf,g.attributes.position.count,'5100 m left approach · stepped ice wall');
+  if(slate!==undefined)
+    append(g,slate,g.attributes.position.count,'3474–3930 m right waterfall bank · layered slate');
 });
 console.log(JSON.stringify(output));
 race.dispose();
@@ -124,7 +126,7 @@ for ridge in data:
     obj.location=origin
     obj.data.materials.append(material)
     total+=len(points)
-scene['runtime_source']='src/courses/frostbite-cliff-terraces.ts and src/courses/frostbite-hairpin-icewall.ts'
+scene['runtime_source']='src/courses/frostbite-cliff-terraces.ts, frostbite-hairpin-icewall.ts and frostbite-waterfall-slate.ts'
 scene.unit_settings.system='METRIC'
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(here/'frostbite-runtime-cliff-terraces.blend'),compress=True)

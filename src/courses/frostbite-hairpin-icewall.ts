@@ -49,10 +49,10 @@ export function buildFrostbiteHairpinWall(ground: (x: number, z: number, y: numb
   return wall;
 }
 
-export function bakeFrostbiteHairpinWall(terrain: BufferGeometry, wall: BufferGeometry) {
+export function bakeFrostbiteBankDetail(terrain: BufferGeometry, wall: BufferGeometry, key: "hairpinWall" | "waterfallSlate") {
   const baked = mergeGeometries([terrain, wall])!;
-  baked.userData = { ...terrain.userData, hairpinWallIndex: terrain.index!.count,
-    hairpinWallVertex: terrain.attributes.position!.count };
+  baked.userData = { ...terrain.userData, [key + "Index"]: terrain.index!.count,
+    [key + "Vertex"]: terrain.attributes.position!.count };
   terrain.dispose();
   wall.dispose();
   return baked;
