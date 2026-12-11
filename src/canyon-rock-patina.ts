@@ -13,6 +13,17 @@ export function applyCanyonRockPatina(material: MeshStandardMaterial, strength: 
   applyRockPatina(material,strength,mask,false);
 }
 
+/** Reuse the three rock materials and restore the stock shader in Endless. */
+export function setCanyonRoadsidePatina(layers: readonly {material:MeshStandardMaterial}[],
+  strength: {value:number}, authored: boolean, previousAuthored: boolean): void {
+  if(authored===previousAuthored)return;
+  const apply=authored?applyCanyonLithicPatina:applyCanyonRockPatina;
+  for(const {material} of layers.slice(0,3)){
+    apply(material,strength);
+    material.needsUpdate=true; // Invalidate only the program variant, not the mesh or material.
+  }
+}
+
 function applyRockPatina(material: MeshStandardMaterial, strength: {value:number}, mask: boolean, lithic: boolean) {
   material.customProgramCacheKey = () => lithic ? 'canyon-escarpment-lithic-v2'
     : mask ? 'canyon-sandstone-patina-v4-masked' : 'canyon-sandstone-patina-v4';

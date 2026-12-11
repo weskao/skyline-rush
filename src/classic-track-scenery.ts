@@ -1,7 +1,7 @@
 import { createAuroraLakeRail } from './aurora-lake-rail.ts';
 import { spruceGeometry, setAuroraFirProfile } from './aurora-fir-profile.ts';
 import { auroraForestBand, auroraFirCompanions, AURORA_FIR_COMPANIONS, type AuroraFirCompanion } from './aurora-forest-bands.ts';
-import { applyCanyonLithicPatina, applyCanyonRockPatina, canyonRockDetail } from './canyon-rock-patina.ts';
+import { applyCanyonRockPatina, canyonRockDetail, setCanyonRoadsidePatina } from './canyon-rock-patina.ts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { raceTrack } from './race-tracks.ts';
@@ -333,19 +333,8 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       if (trackId !== 'canyon' || quality==='low' || !finite || !Number.isFinite(distance)) chevrons.dispose();
       if (!CLASSIC_SCENIC_TRACKS.some(id => id === trackId) || !Number.isFinite(distance)) return;
       const id = trackId as Theme, kit = kits[id];
-      if (id==='canyon') {
-        const authored = finite && Boolean(route.elevation);
-        const oldAuthored = kit.previousFinite === true && Boolean(kit.route?.elevation);
-        if (authored !== oldAuthored) {
-          // Reuse the same three instanced materials. Restore the original
-          // shader when leaving a finite race; don't recompile while driving.
-          const apply = authored ? applyCanyonLithicPatina : applyCanyonRockPatina;
-          for (const rock of kit.meshes.slice(0,3)) {
-            apply(rock.material,sandstone);
-            rock.material.needsUpdate = true;
-          }
-        }
-      }
+      if (id==='canyon') setCanyonRoadsidePatina(kit.meshes,sandstone,
+        finite && Boolean(route.elevation),kit.previousFinite===true && Boolean(kit.route?.elevation));
       const first = (Math.floor(distance / STEP) - 2) * STEP;
       const active = DENSITY[quality];
       if(id==='aurora' && (route!==kit.route || finite!==kit.previousFinite))
