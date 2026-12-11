@@ -97,6 +97,7 @@ export const DETAIL_KINDS = Object.freeze({
   cosmic: ['drone','billboard','beacon-mast'],
 });
 const WATER = new Set(['ship', 'sea-spray']);
+const COASTAL_WALL_WAVES = new Map([[39, 118], [54, 138]]);
 const hash = (a, b) => {
   const n = Math.sin(a * 91.17 + b * 47.53) * 43758.5453;
   return n - Math.floor(n);
@@ -117,12 +118,12 @@ export function detailSetPlan(trackId, chunk, quality = 'high', blocks = null, e
     if (!endless && distance > length) continue;
     // Ships and spray stay on the open-water (right) side of the coast road.
     const pool = kinds.filter(kind => !WATER.has(kind) || side === 1);
-    // The final seawall panel gives way to open coast here. Reuse the
-    // existing seaward billboard slot, not a second effect or material.
-    const outlet=trackId==='coastal'&&finiteVisual&&side===1&&chunk===54;
-    const kind = outlet?'sea-spray':pool[Math.floor(hash(seed, trackId.length) * pool.length)];
+    // Both ends of the seawall face breakers. Reuse each seaward billboard
+    // slot and its existing water-side placement rather than add another effect.
+    const wallWave=trackId==='coastal'&&finiteVisual&&side===1?COASTAL_WALL_WAVES.get(chunk):undefined;
+    const kind = wallWave!==undefined?'sea-spray':pool[Math.floor(hash(seed, trackId.length) * pool.length)];
     items.push({ distance, side, kind, size: .9 + hash(seed, 7) * .3,
-      offset: outlet?138:(kind === 'ship' ? 110 : kind === 'sea-spray' ? 51 : 48) + Math.round(hash(seed, 11) * 14) });
+      offset: wallWave??((kind === 'ship' ? 110 : kind === 'sea-spray' ? 51 : 48) + Math.round(hash(seed, 11) * 14)) });
   }
   if (!blocks) return items;
   return items.map(item => blocks(item) ? [
