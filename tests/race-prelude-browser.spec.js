@@ -90,6 +90,20 @@ test('Always skip persists after reload and leaves the normal countdown', async 
   await page.locator('#settings-button').click();
   await page.locator('[data-settings-section="display"]').click();
   const pref = page.getByRole('checkbox', { name: 'Always skip the pre-race cinematic' });
+  // Both preferences must use the shared settings row and toggle geometry.
+  const toggleStyles = locator => locator.evaluate(input => {
+    const style = getComputedStyle(input);
+    const thumb = getComputedStyle(input, '::before');
+    const row = getComputedStyle(input.closest('label'));
+    return {
+      width: style.width, height: style.height, radius: style.borderRadius,
+      appearance: style.appearance, thumbWidth: thumb.width, thumbHeight: thumb.height,
+      thumbRadius: thumb.borderRadius, rowDisplay: row.display,
+      rowMinHeight: row.minHeight, rowGap: row.gap, rowPadding: row.padding,
+    };
+  });
+  const haptics = page.locator('[data-vfx="haptics"]');
+  expect(await toggleStyles(pref)).toEqual(await toggleStyles(haptics));
   await pref.check();
   await page.reload();
   expect(await page.evaluate(() => localStorage.getItem('skyline-rush-skip-race-prelude-v1'))).toBe('1');

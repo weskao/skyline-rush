@@ -171,5 +171,3 @@ body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) .race-prelud
   inset-inline-end: calc(var(--fold-scene-right) + max(16px, var(--fold-gap-right)));
   max-inline-size: min(360px, calc(var(--fold-scene-width) - 32px));
 }
-.race-prelude-setting { cursor: pointer; }
-.race-prelude-setting > input { flex: none; inline-size: 20px; block-size: 20px; accent-color: #ff9e5f; }
