@@ -1,6 +1,7 @@
 import { test, expect } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 import { toggleSettingsSection } from './helpers/settings-browser.js';
+import { expectStableSpeedCaption } from './helpers/speed-caption-layout.js';
 
 // Layout contract: the same live lesson, controls and readable toast on every device class.
 const viewports = [
@@ -28,6 +29,7 @@ for (const { width, height, mobile } of viewports) {
       await page.locator('#tutorial-open').click();
       await expect(page.locator('#tutorial-coach')).toBeVisible();
       await expect(page.locator('#tutorial-cue')).toBeVisible({ timeout: ciTimeout(20000) });
+      await expectStableSpeedCaption(page);
       for (const id of ['#tutorial-title', '#tutorial-assist']) await expect(page.locator(id)).toBeVisible();
       // Phones fold the card to its title row while a toast is up (one prompt at a time); desktop keeps it whole.
       const folded = await page.locator('.tutorial-copy').evaluate(el => el.getBoundingClientRect().height <= 1);

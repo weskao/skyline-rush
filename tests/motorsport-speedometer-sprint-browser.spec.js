@@ -1,6 +1,7 @@
 import { test } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { expect, waitForHome } from './helpers/test.js';
+import { expectStableSpeedCaption } from './helpers/speed-caption-layout.js';
 
 const views = [
   ['desktop', 1440, 900, false],
@@ -64,6 +65,7 @@ for (const [name, width, height, hasTouch] of views) test.describe(name, () => {
     expect(idle.geometry.face[0]).toBeGreaterThanOrEqual(0);
     expect(idle.geometry.face[0] + idle.geometry.face[2]).toBeLessThanOrEqual(width);
     if (process.env.MOTORSPORT_VISUAL) await gauge.screenshot({ path: info.outputPath('speedometer-idle.png') });
+    await expectStableSpeedCaption(page);
 
     await page.keyboard.down('ShiftLeft');
     for (const tier of ['boost', 'nitro', 'nitro-boost']) {

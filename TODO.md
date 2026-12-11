@@ -7850,3 +7850,10 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [ ] Audit reusable props, instancing, LOD, compression and fallback behavior without lowering graphics fidelity.
 - [ ] Add focused regression tests and compare real WebGL captures on desktop, phone portrait/landscape and tablet; run make verify and exact-HEAD CI.
 - [ ] Expand migration family by family only after the pilot passes; obtain approval before merge.
+
+# 賽車儀表板文字換行
+
+- [x] Chrome WebGL 在 390×844 重現時速表位移 9 CSS px，在 1440×900 重現 12 CSS px。共用文字區預留兩行後，兩種尺寸的位移皆為 0。
+- [x] 375px 的中文長提示曾把錶面撐寬並上移 16.5 CSS px。固定窄版儀表寬度，並在 359px 以下為英文 AUTO 提示預留第三行。實際中英文文案在 320×568、375×667、390×844 與 844×390 切換時，錶面的垂直位置皆不變。
+- [x] Chrome WebGL 賽道與模式矩陣涵蓋 10 條經典賽道、6 條開發預覽賽道、11 個其他模式或每日挑戰，桌面及手機直向、橫向的儀表穩定性檢查通過。
+- [ ] 完整 `make verify`、此提交的 GitHub `quality-gate` 和手機實機。

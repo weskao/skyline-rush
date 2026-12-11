@@ -63,10 +63,14 @@ body:not([data-tutorial-reward="nitro"]) .telemetry #nitro-meter { animation: no
 .telemetry #nitro-status { font-variant-numeric: tabular-nums; }
 .telemetry #nitro-status { display: inline-block; line-height: 1.15; }
 .telemetry .nitro-hud { line-height: 1.15; }
-@media (orientation: portrait) and (max-width: 359px) {
-  /* Reserve the second line for CJK AUTO hints; a short BOOST/NITRO
-     caption must not drop the actual face onto the steering affordance. */
-  #live-speedometer #speed-caption { block-size: 2.3em; line-height: 1.15; }
+/* AUTO hints can wrap where BOOST fits on one line. Keep the dock height steady. */
+#live-speedometer #speed-caption { min-block-size: 2lh; line-height: 1.15; }
+@media (max-width: 760px) and (orientation: portrait) {
+  /* The compact face follows its dock width, including when AUTO wraps. */
+  .speedometer { width: 110px; }
+}
+@media (max-width: 359px) and (orientation: portrait) {
+  #live-speedometer #speed-caption:lang(en) { min-block-size: 3lh; }
 }
 .telemetry .boost-status[data-state="ready"] { color: #e1bd8b; }
 .telemetry #boost-status[data-state="active"] { color: #ffdda4; text-shadow: none; }
