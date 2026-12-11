@@ -17,8 +17,15 @@ test('the opening Cosmic station is an opaque, reusable outer shell that leaves 
     assert.equal(a.name,'Cosmic orbital station outer shell');
     assert.ok(a.isInstancedMesh && b.isInstancedMesh);
     assert.equal(a.geometry,b.geometry);
-    assert.equal(a.material,b.material);
-    assert.ok(!a.material.transparent && a.material.depthWrite && a.material.vertexColors);
+    // Detail tiers share the facade, but Low keeps the unlit legacy material.
+    const detailedNext=kit.terrain('cosmic',4,false).children[0];
+    const legacyFirst=kit.terrain('cosmic',3,true).children[0];
+    assert.equal(a.material,detailedNext.material);
+    assert.equal(b.material,legacyFirst.material);
+    assert.notEqual(a.material,b.material);
+    for(const hull of [a,b]){
+      assert.ok(!hull.material.transparent && hull.material.depthWrite && hull.material.vertexColors);
+    }
     assert.ok(a.count<=7 && b.count<=5);
     const point=new THREE.Vector3(), delta=new THREE.Vector3(), right=new THREE.Vector3();
     const m=new THREE.Matrix4(), repeated=a.geometry.getAttribute('position');
