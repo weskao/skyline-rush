@@ -104,7 +104,7 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
   const materials = {
     deck: new THREE.MeshStandardMaterial({ color: '#1b2541', emissive: '#2cc9ea', emissiveIntensity: .25, metalness: .42, roughness: .5 }),
     pylon: new THREE.MeshStandardMaterial({ color: '#f4d8ff', emissive: '#d13ae1', emissiveIntensity: .9 }),
-    ground: new THREE.MeshStandardMaterial({ color: '#080f24', roughness: .35, metalness: .3 }),
+    ground: new THREE.MeshStandardMaterial({ color: '#080f24', roughness: .73, metalness: .06 }),
   };
   const soffitEnabled = { value: 1 };
   // Shortcut corridors exactly where the simulation tests them: decks on drive forks, pylons on every fork.
@@ -154,6 +154,10 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
       if (low !== lowYards) {
         lowYards = low;
         facadeEnabled.value = low ? 0 : 1;
+        // Under the street the broad substrate is rough, not a second mirror.
+        // Preserve the original floor on Low and leave the wet driving lane unchanged.
+        materials.ground.roughness = low ? .35 : .73;
+        materials.ground.metalness = low ? .3 : .06;
         for (const apply of yardLods) apply(low);
       }
       const { point: p, forward: f } = stormlineFrame(distance);

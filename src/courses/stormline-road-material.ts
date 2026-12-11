@@ -5,11 +5,12 @@ type CurveHatching = { width: number; enabled: { value: number }; span: [number,
 // Damp asphalt returns streaks from lit rails and façades at shallow view angles.
 // Keep the approximation on the existing opaque road, not a mirror/coplanar overlay.
 export function addWetReflections(material: MeshStandardMaterial, stormFlash: { value: number } | undefined,
-  streetDrain?: { width: number; enabled: { value: number } }, curve?: CurveHatching): void {
+  streetDrain?: { width: number; enabled: { value: number } }, curve?: CurveHatching, headroomEnabled = { value: 1 }): void {
   const exitGrates = curve?.floodExitGrates;
-  material.customProgramCacheKey = () => 'stormline-wet-rail-sheen-v3'
+  material.customProgramCacheKey = () => 'stormline-wet-rail-sheen-v5'
     + (stormFlash ? '-flash' : '') + (streetDrain ? '-drains' : '') + (curve ? '-curve' : '') + (exitGrates ? '-flood-exit-grates' : '');
   material.onBeforeCompile = shader => {
+    shader.uniforms.atlasStormIblEnabled = headroomEnabled;
     if (stormFlash) shader.uniforms.atlasStormFlash = stormFlash;
     if (streetDrain) {
       shader.uniforms.atlasStreetDrainEnabled = streetDrain.enabled;
@@ -27,7 +28,7 @@ export function addWetReflections(material: MeshStandardMaterial, stormFlash: { 
       .replace('#include <begin_vertex>', '#include <begin_vertex>\natlasWetReflectedV = uv;'
         + (curve ? '\nvStormCurveStation = atlasStormCurveStation;' : ''));
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 atlasWetReflectedV;'
+      .replace('#include <common>', '#include <common>\nvarying vec2 atlasWetReflectedV;\nuniform float atlasStormIblEnabled;'
         + (stormFlash ? '\nuniform float atlasStormFlash;' : '')
         + (streetDrain ? '\nuniform float atlasStreetDrainEnabled, atlasStreetDrainRoadWidth;' : '')
         + (curve ? '\nvarying float vStormCurveStation; uniform float atlasStormCurveEnabled, atlasStormCurveWidth; uniform vec2 atlasStormCurveSpan;' : '')
@@ -85,6 +86,17 @@ export function addWetReflections(material: MeshStandardMaterial, stormFlash: { 
           diffuseColor.rgb = mix(diffuseColor.rgb,grate,atlasFloodExitGrate*.94);
         }
       ` : ''))
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        // Retain muted sky reflections, but don't let the strongest highlights
+        // wash out the blue and amber edge cues or the painted road.
+        float stormIblPeak = max(reflectedLight.indirectSpecular.r,
+          max(reflectedLight.indirectSpecular.g, reflectedLight.indirectSpecular.b));
+        const float knee = .028;
+        const float shoulder = .063;
+        float peakOverKnee = max(0.0, stormIblPeak - knee);
+        float softPeak = min(stormIblPeak, knee + shoulder * peakOverKnee / (shoulder + peakOverKnee));
+        reflectedLight.indirectSpecular *= mix(1.0, softPeak / max(stormIblPeak, .0001), atlasStormIblEnabled);
+      `)
       .replace('#include <emissivemap_fragment>', `
         #include <emissivemap_fragment>
         float atlasEdge = smoothstep(0.32, 0.5, abs(atlasWetReflectedV.x - 0.5));

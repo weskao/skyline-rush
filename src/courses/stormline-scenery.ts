@@ -68,7 +68,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   const curve = wetDetail && span ? { width: edge.width, enabled: facadeEnabled, span,
     floodExitGrates: edgeId === 'hairpin-west' && to > floodExitGrates[0] && from < floodExitGrates[1]
       ? floodExitGrates : undefined } : undefined;
-  if (wetDetail) addWetReflections(roadMat, stormFlash, streetDrain, curve);
+  if (wetDetail) addWetReflections(roadMat, stormFlash, streetDrain, curve, facadeEnabled);
   const railMat = new THREE.MeshBasicMaterial({ color: 0x39d6ed });
   const ledMat = new THREE.MeshBasicMaterial({ color: 0xb45beb, transparent: true, opacity: 0.65 });
   const structureMat = new THREE.MeshStandardMaterial({ color: 0x1b2541, metalness: 0.42, roughness: 0.57 });
