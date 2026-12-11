@@ -6,12 +6,15 @@ import { COLORS, sampleSkyfallRoad, makeRoad, addRoadDetails, addLandingGuides, 
 import { addBridgeRibs, addFloatingIslands, addLandmarks, addCloudOcean } from './skyfall-world-landmarks.ts';
 import { addSkyfallCableBridge } from './skyfall-bridge-dressing.ts';
 import { addSkyfallGapPlinths } from './skyfall-gap-plinths.ts';
+import { dressSkyfallKit, isSkyfallKitMesh, type SkyfallKit } from './skyfall-kit.ts';
 
 /** Scene-only assembly. Never creates a renderer, starts a loop, or owns race physics. */
 const CHUNK_METERS = 420, RUNOUT = 'finish:runout';
 type Focus = { edgeId: string; localS: number };
 
-export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium') {
+/** `kit`: the Blender landmark kit, drawn in place of the procedural buildings on Medium and High (never on Low). */
+export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium', offered: SkyfallKit | null = null) {
+  const kit = quality === 'low' ? null : offered;
   const group = new THREE.Group();
   group.name = 'Skyfall playable world';
   scene.add(group);
@@ -24,6 +27,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
   });
   const chunks = new Map<string, THREE.Group>();
   const cascade = addLandmarks(group);
+  if (kit) dressSkyfallKit(group, kit);
   const clouds = addCloudOcean(group, quality);
   let disposed = false;
 
@@ -33,6 +37,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
     chunk.traverse(obj => {
       if (!(obj instanceof THREE.Mesh)) return;
       if (obj instanceof THREE.InstancedMesh) obj.dispose();
+      if (isSkyfallKitMesh(obj)) return; // geometry and material belong to the model cache
       obj.geometry.dispose();
       for (const material of Array.isArray(obj.material) ? obj.material : [obj.material]) {
         if (material !== ground && material !== air) material.dispose();
@@ -115,6 +120,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
       addLandingGuides(chunk, edgeId, start, end);
       addTakeoffGuides(chunk, edgeId, start, end);
       addSkyfallGapPlinths(chunk, edgeId, start, end);
+      if (kit) dressSkyfallKit(chunk, kit);
       group.add(chunk);
       chunks.set(key, chunk);
     }
@@ -140,6 +146,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
       group.traverse(obj => {
         if (obj instanceof THREE.Mesh) {
           if (obj instanceof THREE.InstancedMesh) obj.dispose();
+          if (isSkyfallKitMesh(obj)) return;
           geometries.add(obj.geometry);
           for (const material of Array.isArray(obj.material) ? obj.material : [obj.material]) {
             materials.add(material);
