@@ -1,19 +1,15 @@
 import * as THREE from 'three';
 import { routeLength, sampleRoute } from '../course-route-frame.ts';
 import { PLAYABLE_COURSE_GRAPH as graph, DUNE_TEMPEST_RUNTIME_METADATA as metadata } from './dune-tempest-runtime-adapter.ts';
+import { applyDuneBasinPatina, duneBasinRockLook } from './dune-basin-patina.ts';
+import type { VfxQuality } from '../vfx-settings.ts';
 
 const TILE = 192, CELL = 8, REACH = 145, VISIBLE_RANGE = 1200;
 type RoadSample = { x: number; y: number; z: number; halfWidth: number; floor?: number; leeBank: number; basin: number; descent: number; front?: readonly [weight:number,rightX:number,rightZ:number] };
 
-function terrainSamples() {
+function terrainSamples(groundStarts: ReadonlyMap<string, number>) {
   const roads = new Map<string, RoadSample[]>();
   const tiles = new Set<string>();
-  let groundDistance = 0;
-  const groundStarts = new Map(graph.groundRoute.map(id => {
-    const from = groundDistance;
-    groundDistance += routeLength(graph, id);
-    return [id, from] as const;
-  }));
   for (const edge of graph.edges) {
     const length = routeLength(graph, edge.id);
     const flight = metadata.flightShortcuts.find(shortcut => shortcut.edgeId === edge.id);
@@ -228,10 +224,37 @@ function leeSandTone(shade: number) {
 
 /** One world-space sand surface. Route-relative strips overlap on the inside of the hairpins. */
 export function createDuneTerrain() {
-  const { roads, tiles } = terrainSamples();
+  // Use the same geographical stationing for the material and the land
+  // beneath it. The race odometer is shorter on the air shortcut.
+  let groundDistance = 0;
+  const groundStarts = new Map(graph.groundRoute.map(id => {
+    const from = groundDistance;
+    groundDistance += routeLength(graph, id);
+    return [id, from] as const;
+  }));
+  const groundNodes = new Map<string, number>();
+  for (const edge of graph.edges) {
+    const start = groundStarts.get(edge.id);
+    if (start !== undefined) {
+      groundNodes.set(edge.from, start);
+      groundNodes.set(edge.to, start + routeLength(graph, edge.id));
+    }
+  }
+  // Keep the colour continuous on the dry-wash alternate between the
+  // same entry and exit stakes; its own odometer is deliberately shorter.
+  const shortcutStations = new Map<string, { start: number; scale: number }>();
+  for (const edge of graph.edges) {
+    if (groundStarts.has(edge.id)) continue;
+    const start = groundNodes.get(edge.from), end = groundNodes.get(edge.to);
+    if (start !== undefined && end !== undefined)
+      shortcutStations.set(edge.id, { start, scale: (end - start) / routeLength(graph, edge.id) });
+  }
+  const { roads, tiles } = terrainSamples(groundStarts);
   const group = new THREE.Group();
   group.name = 'Dune terrain';
   const material = new THREE.MeshStandardMaterial({ color: 0xd99445, roughness: 1, vertexColors: true });
+  const basinRock={value:0};
+  applyDuneBasinPatina(material,basinRock);
   const segments = TILE / CELL;
   // Both rock and sand use the same GPU material. Untinted tiles all share
   // one white palette buffer rather than allocating a duplicate per tile.
@@ -279,7 +302,10 @@ export function createDuneTerrain() {
   const meshes = group.children as THREE.Mesh[];
   return {
     group,
-    update(x: number, z: number) {
+    update(x: number, z: number, quality: VfxQuality = 'low', frame?: Pick<ReturnType<typeof sampleRoute>, 'edgeId' | 'localS'>) {
+      const start = frame && groundStarts.get(frame.edgeId), cut = frame && shortcutStations.get(frame.edgeId);
+      const station = !frame ? -Infinity : cut ? cut.start + cut.scale * frame.localS : (start ?? -Infinity) + frame.localS;
+      basinRock.value = duneBasinRockLook(station, quality);
       // Exp2 fog already covers this distance. Limit software rasterization and GPU draw calls.
       for (const mesh of meshes) {
         const { x: tileX, z: tileZ } = mesh.position;

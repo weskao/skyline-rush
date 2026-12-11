@@ -128,7 +128,7 @@ export function createCourseRaceScene(scene: THREE.Scene) {
     if (player) {
       const f = sampleRoute(graph, player.travel.currentEdgeId, player.travel.localS);
       root.position.set(-f.point[0], -f.point[1], -f.point[2]);
-      dune.update(f.point[0], f.point[2]);
+      dune.update(f.point[0], f.point[2],tier,f);
     }
   };
   const dispose = () => { hide(); root.removeFromParent(); };
