@@ -1,4 +1,4 @@
-import { Color, type DirectionalLight, type HemisphereLight, type WebGLRenderer } from 'three';
+import { Color, type DirectionalLight, type HemisphereLight, type Vector3, type WebGLRenderer } from 'three';
 import { COAST_LIGHTING } from './coast-visuals.ts';
 import { isUpcomingTrack, type UpcomingTrackId } from './upcoming-tracks.ts';
 
@@ -35,6 +35,12 @@ export function configureStormlineAtlasKey(color:Color,id:string,preset:string,q
   const active=preset==='track'&&quality!=='low'&&!endless&&inRun;
   if(active&&color.equals(STORMLINE_VIOLET_KEY))color.copy(STORMLINE_OVERCAST_KEY);
   if(!active&&color.equals(STORMLINE_OVERCAST_KEY))color.copy(STORMLINE_VIOLET_KEY);
+}
+
+/** Lift Canyon's default daytime key away from the low rear-facing reflection angle. */
+export function configureCanyonAtlasKeyDirection(position:Vector3,id:string,preset:string,quality:string,endless:boolean,inRun:boolean):void {
+  if(id!=='canyon')return;
+  position.y=preset==='track'&&quality!=='low'&&!endless&&inRun ? 160 : 100;
 }
 
 export const UPCOMING_BLOOM_THRESHOLD = 1.65;
