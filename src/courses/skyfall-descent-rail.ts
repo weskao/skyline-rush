@@ -1,17 +1,23 @@
 import * as THREE from 'three';
 import { sampleSkyfallRoad } from './skyfall-archipelago.ts';
 
-const FROM = 950, TO = 1370, STEP = 10;
+const STEP = 10;
+const railSpans = {
+  approach: [[130,360],[1480,1740]],
+  descent: [[950,1370]],
+} as const;
 const railColor = new THREE.Color(0xb0bec2), lowerColor = new THREE.Color(0x617681);
 const edgeColor = new THREE.Color(0x777e7d), markerColor = new THREE.Color(0x83dce9);
 
 /** Separate from the playable road. The slate mounting strip sits under the
  * outside edge and takes the posts without placing anything in the lane. */
-export function addSkyfallDescentRail(group: THREE.Group, edgeId: string, start: number, end: number,
+export function addSkyfallOuterRail(group: THREE.Group, edgeId: string, start: number, end: number,
   material: THREE.MeshStandardMaterial): void {
-  if (edgeId !== 'descent') return;
-  const from = Math.max(start, FROM), to = Math.min(end, TO);
-  if (to <= from) return;
+  if(edgeId!=='approach'&&edgeId!=='descent')return;
+  const span=railSpans[edgeId].find(([a,b])=>a<end&&b>start);
+  if(!span)return;
+  const [first,last]=span;
+  const from=Math.max(start,first),to=Math.min(end,last);
   const frames = new Map<number, ReturnType<typeof sampleSkyfallRoad>>();
   const coordinates: number[] = [], index: number[] = [], colors: number[] = [];
   const stations = [from];
@@ -48,12 +54,12 @@ export function addSkyfallDescentRail(group: THREE.Group, edgeId: string, start:
     }
   }
 
-  const ends = [from===FROM,to===TO] as const;
+  const ends = [from===first,to===last] as const;
   longitudinal(stations, -.034, .86, -.34, -.067, edgeColor, ends);
   longitudinal(stations, .65-.095, .65+.095, .98-.065, .98+.065, railColor, ends);
   longitudinal(stations, .65-.102, .65+.102, .41, .57, lowerColor, ends);
   for(let s=Math.ceil((from-4)/18)*18+4;s<to;s+=18){
-    if(s<FROM+1||s>TO-3)continue;
+    if(s<first+1||s>last-3)continue;
     longitudinal([s-.08,s+.08],.56,.74,-.23,.96,lowerColor,[true,true]);
     const a=s+.8,b=Math.min(s+3.6,to);
     if(b<=a)continue;
@@ -67,6 +73,13 @@ export function addSkyfallDescentRail(group: THREE.Group, edgeId: string, start:
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors,3));
   geometry.setIndex(index);geometry.computeVertexNormals();
   const rail=new THREE.Mesh(geometry,material);
-  rail.name='Skyfall descent outer rail';
+  rail.name=`Skyfall ${edgeId} outer rail`;
   group.add(rail);
+}
+
+
+// Keep the editable descent exporter tied to its own branch of the shared kit.
+export function addSkyfallDescentRail(group: THREE.Group, edgeId: string, start: number, end: number,
+  material: THREE.MeshStandardMaterial): void {
+  if(edgeId==='descent')addSkyfallOuterRail(group,edgeId,start,end,material);
 }

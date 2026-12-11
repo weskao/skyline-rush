@@ -8,7 +8,7 @@ from mathutils import Matrix, Vector
 source = run_path(str(Path(__file__).with_name("build-runtime-cascades.py")))["extract"]()
 parts = {obj.name: obj for obj in bpy.context.scene.objects
          if obj.get("source_file") == "skyfall-runtime-cascades.blend"}
-assert len(parts) == 8 and len({obj.data for obj in parts.values()}) == 5
+assert len(parts) == 10 and len({obj.data for obj in parts.values()}) == 6
 basis = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 inverse = basis.inverted()
 for i, part in enumerate(source, 1):
@@ -30,4 +30,9 @@ for i, part in enumerate(source, 1):
         for loop in mesh.loops:
             u, v = part["uv"][2*loop.vertex_index:2*loop.vertex_index+2]
             assert (layer.data[loop.index].uv - Vector((u, v))).length < .00001
-print("Verified all eight native waterfall carriers/lips plus runtime UV and world placement.")
+    if part["c"]:
+        paint = mesh.color_attributes["AtlasColor"]
+        for i, vertex in enumerate(paint.data):
+            rgb = part["c"][i*3:i*3+3]
+            assert (Vector(vertex.color) - Vector((*rgb,1))).length < .00001
+print("Verified all ten native waterfall carriers/lips with runtime UV, rock paint and world placement.")

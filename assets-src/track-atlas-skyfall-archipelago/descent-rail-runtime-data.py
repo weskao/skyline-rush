@@ -6,13 +6,14 @@ from subprocess import run
 HERE = Path(__file__).resolve().parent
 CODE = """
 import { Color, Group, MeshStandardMaterial } from 'three';
-import { addSkyfallDescentRail } from './src/courses/skyfall-descent-rail.ts';
+import { addSkyfallOuterRail } from './src/courses/skyfall-descent-rail.ts';
 const material = new MeshStandardMaterial();
 const rows = [];
-for (const id of [2,3]) {
+const edge=process.argv[1], ids=JSON.parse(process.argv[2]);
+for (const id of ids) {
   const group = new Group();
-  addSkyfallDescentRail(group,'descent',id*420,(id+1)*420,material);
-  if (group.children.length!==1) throw Error('One opaque rail per descent chunk');
+  addSkyfallOuterRail(group,edge,id*420,(id+1)*420,material);
+  if (group.children.length!==1) throw Error('One opaque rail per planned chunk');
   const g=group.children[0].geometry, v=g.attributes.position, c=g.attributes.color, tint=new Color();
   const parts=[];
   for(let i=0;i<c.count;i++)parts.push(tint.setRGB(c.getX(i),c.getY(i),c.getZ(i)).getHexString());
@@ -24,6 +25,7 @@ console.log(JSON.stringify(rows));
 """
 
 
-def read_descent_rail():
-    return json.loads(run(["node", "--input-type=module", "-e", CODE],
+def read_outer_rail(edge):
+    sections = {"approach": [0,3,4], "descent": [2,3]}[edge]
+    return json.loads(run(["node", "--input-type=module", "-e", CODE, edge, json.dumps(sections)],
                           cwd=HERE.parent.parent, check=True, capture_output=True, text=True).stdout)
