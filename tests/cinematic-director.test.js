@@ -446,3 +446,38 @@ test('wide finish starts in the existing driving rig and eases into a rear-quart
     assert.ok(previous.distanceTo(baseline.eye) > 3);
   }
 });
+
+test('flight, aerial and title cameras share a continuous sightline on Coast', async () => {
+  const { OPENING } = await import('../src/cinematic-shots.ts');
+  const find = id => OPENING.find(shot => shot.id === id);
+  const flight = find('09-rocket-flight'), aerial = find('10-skyline-reveal'), title = find('11-logo-reveal');
+  assert.deepEqual(flight.to, aerial.from, 'close flight keeps its last view as the crane starts');
+  assert.deepEqual(aerial.to, title.from, 'title continues the settled aerial line');
+  assert.equal(flight.compactClearance, aerial.compactClearance);
+  assert.equal(aerial.compactClearance, title.compactClearance);
+  assert.equal(flight.keepRoadSide, aerial.keepRoadSide);
+  assert.equal(aerial.keepRoadSide, title.keepRoadSide);
+  assert.ok(aerial.via.eye[1] > Math.max(aerial.from.eye[1], aerial.to.eye[1]) + 3, 'the wide aerial actually climbs before the title');
+  assert.equal(title.dipOnEntry, undefined, 'stay on the same scene without covering a fake cut');
+});
+
+test('the Home arrival uses the existing live camera from its first frame', async () => {
+  const { OPENING } = await import('../src/cinematic-shots.ts');
+  const home = OPENING.find(shot => shot.id === '12-main-menu');
+  const director = createCinematicDirector();
+  const camera = new PerspectiveCamera(52, 390 / 844);
+  camera.position.set(4, 2.8, 10);
+  camera.lookAt(0, 1.2, 0);
+  camera.setViewOffset(390, 844, -38, 0, 390, 844);
+  const position = camera.position.clone(), rotation = camera.quaternion.clone(), lens = camera.fov;
+  const projection = camera.projectionMatrix.clone();
+  director.start([home], 0, () => {});
+  for (const ms of [0, 240, 800, 1500]) {
+    director.draw(ms, camera, new Vector3(), new Vector3(0, 0, -1), () => {
+      assert.ok(camera.position.equals(position));
+      assert.ok(camera.quaternion.equals(rotation));
+      assert.equal(camera.fov, lens);
+      assert.ok(camera.projectionMatrix.equals(projection), 'retain the real Home view shift');
+    });
+  }
+});

@@ -70,3 +70,14 @@ test('only the three outgoing Coast opening shots protect the car from daylight 
     assert.equal(shot.protectHighlights, true);
   }
 });
+
+test('the Coast car lands progressively and never changes station at the title reveal', () => {
+  const nearLanding = openingLocation(14999), title = openingLocation(15000);
+  assert.ok(Math.abs(nearLanding.distance - title.distance) < .1, 'no teleport at the edit');
+  assert.ok(Math.abs(nearLanding.altitude - title.altitude) < .02, 'no fall from sky at the edit');
+  assert.ok(Math.abs(nearLanding.speed - title.speed) < .5, 'wheel speed settles into the hold');
+  const descent = openingLocation(14350);
+  assert.ok(descent.altitude > 0 && descent.verticalSpeed < 0, 'show the descent before landing');
+  assert.equal(descent.thrusting, false, 'the powered flight ends before landing');
+  assert.ok(openingLocation(14800).distance > descent.distance);
+});

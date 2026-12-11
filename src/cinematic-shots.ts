@@ -6,8 +6,11 @@ export interface CinematicShot {
   ms: number;
   from: CinematicPose;
   to: CinematicPose;
-  easing?: 'in' | 'out' | 'smooth';
+  via?: CinematicPose;
+  easing?: 'in' | 'out' | 'smooth' | 'linear';
   live?: boolean;
+  /** Preserve the real camera and projection; the actor moves into its framing. */
+  liveOnly?: boolean;
   compactClearance?: number;
   outsideGridLane?: boolean;
   keepRoadSide?: boolean;
@@ -22,6 +25,10 @@ const shot = (id: string, ms: number, from: CinematicPose, to: CinematicPose, ea
 });
 
 const hero = pose([-5.7, 1.65, 5.4], [0, .65, 0], 43);
+const coastFlightEnd = pose([7.05, .82, -8.2], [0, .95, -1.25], 54);
+const coastTitleStart = pose([4.65, 2.2, -8.45], [0, .92, 1.35], 47);
+const coastFit = { compactClearance: .39, keepRoadSide: true };
+
 export const OPENING = [
   // The authored Roadster blade is at Z -2.514 in model units. Aim through
   // its off-centre segment; the fender can enter without revealing the rear.
@@ -33,10 +40,11 @@ export const OPENING = [
   { ...shot('06-tokyo-night', 1250, pose([3.2, 1.82, -8.15], [0, .94, 4.15], 55), pose([3, 1.62, -7.7], [0, .88, 3.92], 54), 'out'), compactClearance: .15, dipOnEntry: true },
   { ...shot('07-drift', 1250, pose([6.4, 1.48, -5.3], [0, .79, -.85], 51), pose([7, 1.65, -5.9], [0, .84, -.9], 52)), compactClearance: .43, keepRoadSide: true, dipOnEntry: true },
   shot('08-nitro', 1300, pose([-.4, 1.5, -6.4], [0, .6, 8], 50), pose([-.05, 1.7, -6.8], [0, 1.2, 18], 61), 'in'),
-  { ...shot('09-rocket-flight', 1850, pose([6.8, .48, -6.35], [0, .83, -1.3], 51), pose([7.05, .82, -8.2], [0, .95, -1.25], 54)), compactClearance: .39, keepRoadSide: true, dipOnEntry: true },
-  shot('10-skyline-reveal', 2150, pose([-8.2, 4.6, -10.6], [0, .4, 6.4], 53), pose([-12.6, 8.4, -14.3], [0, .4, 9.1], 56), 'out'),
-  { ...shot('11-logo-reveal', 1400, pose([-4.65, 2.2, -8.45], [0, .92, 1.35], 47), pose([-4.2, 1.83, -7.1], [0, .90, 1.12], 46), 'out'), compactClearance: .30, dipOnEntry: true },
-  { ...shot('12-main-menu', 1600, hero, hero, 'smooth', true), dipOnEntry: true },
+  { ...shot('09-rocket-flight', 1850, pose([6.8, .48, -6.35], [0, .83, -1.3], 51), coastFlightEnd), ...coastFit, dipOnEntry: true },
+  // Keep the car on the same screen side while the crane rises and then returns to road level.
+  { ...shot('10-skyline-reveal', 2150, coastFlightEnd, coastTitleStart), ...coastFit, via: pose([10.3, 9.4, -13.2], [0, .78, 3.5], 57) },
+  { ...shot('11-logo-reveal', 1400, coastTitleStart, pose([4.2, 1.83, -7.1], [0, .90, 1.12], 46), 'out'), ...coastFit },
+  { ...shot('12-main-menu', 1600, hero, hero, 'linear', true), liveOnly: true, dipOnEntry: true },
 ] as const satisfies readonly CinematicShot[];
 
 function editPoints(shots: readonly CinematicShot[]): number[] {
@@ -135,7 +143,7 @@ export function sampleCinematic(shots: readonly CinematicShot[], ms: number) {
     if (!Number.isFinite(shot.ms) || shot.ms <= 0) continue;
     if (remaining < shot.ms) {
       const u = remaining / shot.ms;
-      const progress = shot.easing === 'in' ? u * u : shot.easing === 'out' ? 1 - (1 - u) ** 3 : u * u * (3 - 2 * u);
+      const progress = shot.easing === 'linear' ? u : shot.easing === 'in' ? u * u : shot.easing === 'out' ? 1 - (1 - u) ** 3 : u * u * (3 - 2 * u);
       return { shot, index, progress, shotElapsed: remaining };
     }
     remaining -= shot.ms;

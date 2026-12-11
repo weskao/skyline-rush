@@ -12,7 +12,8 @@ export function homeArrivalCue(progress: number) {
   return {
     speed: 54 * (1 - braking), steer: sideways === 0 ? 0 : -.65 * sideways,
     nitro: t >= .08 && t < .54, drift: t >= .54 && t < .76,
-    lateral: 2.55 * (1 - unit(t / .82)) ** 1.55,
+    // Start offstage, but cross the frame edge before the venue fade fully clears.
+    lateral: 1.8 * (1 - unit(t / .82)) ** 2.2,
     yaw: -.47 * (1 - braking) + .65 * sideways,
   };
 }
@@ -21,7 +22,7 @@ export type HomeArrivalCue = ReturnType<typeof homeArrivalCue>;
 /** Express the approach in camera widths, then restore the true preview even on skip or a failed draw. */
 export function createHomeArrival() {
   const base = new Vector3(), world = new Vector3(), target = new Vector3();
-  const sideways = new Vector3(), looking = new Vector3(), angle = new Quaternion(), original = new Quaternion();
+  const sideways = new Vector3(), angle = new Quaternion(), original = new Quaternion();
   const heading = new Vector3(), approach = new Vector3(), cross = new Vector3(), localUp = new Vector3(), worldRotation = new Quaternion();
   return function drawArrival<T>(car: Object3D, camera: PerspectiveCamera, progress: number, show: (cue: HomeArrivalCue) => T): T {
     const cue = homeArrivalCue(progress);
@@ -29,20 +30,22 @@ export function createHomeArrival() {
     base.copy(car.position);
     original.copy(car.quaternion);
     car.getWorldPosition(world);
-    camera.getWorldDirection(looking);
-    const depth = Math.max(1, target.copy(world).sub(camera.position).dot(looking));
-    const halfWidth = Math.tan(camera.fov * Math.PI / 360) * camera.aspect * depth;
+    camera.updateMatrixWorld();
     sideways.set(1, 0, 0).applyQuaternion(camera.quaternion).setY(0).normalize();
-    target.copy(world).addScaledVector(sideways, cue.lateral * halfWidth);
-    if (car.parent) car.parent.worldToLocal(target);
     car.getWorldQuaternion(worldRotation);
     heading.set(0, 0, -1).applyQuaternion(worldRotation).setY(0).normalize();
-    approach.copy(sideways).negate();
+    // Enter from the side that lets the nose keep travelling forward in the live view.
+    const direction = heading.dot(sideways) > .001 ? 1 : -1;
+    approach.copy(sideways).multiplyScalar(direction);
+    target.copy(world).project(camera);
+    target.x -= direction * cue.lateral;
+    target.unproject(camera).y = world.y;
+    if (car.parent) car.parent.worldToLocal(target);
     const align = Math.atan2(cross.crossVectors(heading, approach).y, heading.dot(approach));
     localUp.copy(up);
     if (car.parent) localUp.applyQuaternion(car.parent.getWorldQuaternion(worldRotation).invert());
     car.position.copy(target);
-    car.quaternion.premultiply(angle.setFromAxisAngle(localUp, align * (cue.speed / 54) + cue.yaw * .42));
+    car.quaternion.premultiply(angle.setFromAxisAngle(localUp, align * (cue.speed / 54) - direction * cue.yaw * .42));
     car.updateMatrixWorld();
     try { return show(cue); } finally {
       car.position.copy(base);

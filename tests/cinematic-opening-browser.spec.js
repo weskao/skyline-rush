@@ -1,4 +1,4 @@
-import { test, expect } from './helpers/test.js';
+import { test, expect, waitForHome } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 
 test.use({ startupSeen: false, cinematicSeen: false });
@@ -50,6 +50,7 @@ test.describe('touch opening', () => {
   test('touch skips the live picture and the same tap cannot start a race', async ({ page }, info) => {
     await page.goto('/');
     await page.locator('#startup-enter').tap();
+    await waitForHome(page);
     const modal = overlay(page);
     await expect(modal).toBeVisible();
     await expect(modal.getByText('點擊畫面任意處', { exact: true })).toBeVisible();

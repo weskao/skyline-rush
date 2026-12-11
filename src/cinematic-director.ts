@@ -52,6 +52,7 @@ export function createCinematicDirector() {
     if (!Number.isFinite(now)) return false;
     frame = sampleCinematic(active.shots, now - active.started);
     if (!frame) { stop('complete'); return false; }
+    if (frame.shot.liveOnly) return true;
     along.set(forward.x, 0, forward.z);
     if (along.lengthSq() < 1e-6) along.set(0, 0, -1);
     along.normalize();
@@ -64,12 +65,17 @@ export function createCinematicDirector() {
     const pullback = Math.min(2.4, 1 + .68 * compact) * (1 + (shot.compactClearance ?? 0) * compactFit);
     // Fit low road shots longitudinally so compact frames do not cross the near guardrail.
     const sideScale = shot.outsideGridLane || shot.keepRoadSide ? Math.min(1, (1 + .065 * compactFit) / pullback) : 1;
-    orient(shot.from, origin, eye, qA, pullback, sideScale);
-    orient(shot.to, origin, toEye, qB, pullback, sideScale);
+    const secondLeg = progress >= .5;
+    const from = shot.via && secondLeg ? shot.via : shot.from;
+    const to = shot.via && !secondLeg ? shot.via : shot.to;
+    const segment = progress * 2 - (secondLeg ? 1 : 0);
+    const blend = shot.via ? segment * segment * (3 - 2 * segment) : progress;
+    orient(from, origin, eye, qA, pullback, sideScale);
+    orient(to, origin, toEye, qB, pullback, sideScale);
     const baseShare = shot.live ? progress : 1 - entryMix(frame);
-    const lens = shot.from.fov + (shot.to.fov - shot.from.fov) * progress;
-    camera.position.lerp(eye.lerp(toEye, progress), 1 - baseShare);
-    camera.quaternion.slerp(qA.slerp(qB, progress), 1 - baseShare).normalize();
+    const lens = from.fov + (to.fov - from.fov) * blend;
+    camera.position.lerp(eye.lerp(toEye, blend), 1 - baseShare);
+    camera.quaternion.slerp(qA.slerp(qB, blend), 1 - baseShare).normalize();
     camera.fov += (lens - camera.fov) * (1 - baseShare);
     camera.updateProjectionMatrix();
     return true;
@@ -98,7 +104,7 @@ export function createCinematicDirector() {
       if (!apply(now, camera, origin, forward, pane, laneX)) return submit();
       const fitPane = frame?.shot.compactClearance ? pane : undefined;
       const liveView = fitPane && camera.view ? { ...camera.view } : null;
-      const shifted = !fitPane && camera.aspect < .8 && camera.view?.enabled;
+      const shifted = !frame?.shot.liveOnly && !fitPane && camera.aspect < .8 && camera.view?.enabled;
       if (fitPane) {
         const x = (.5 - fitPane.x - fitPane.width / 2) * camera.aspect, y = .5 - fitPane.y - fitPane.height / 2;
         camera.setViewOffset(camera.aspect, 1, x, y, camera.aspect, 1);

@@ -75,3 +75,34 @@ test('the nose leads the screen-left approach before turning into the showcase p
     new Vector3(0, 0, -1).applyQuaternion(actor.quaternion));
   assert.ok(heading.x < -.75, 'the approach points forward rather than sliding backward');
 });
+
+test('a car from offstage reaches the frame edge in the first quarter of the Home shot', async () => {
+  const { createHomeArrival } = await import('../src/cinematic-home-arrival.ts');
+  for (const aspect of [16 / 9, 390 / 844, 844 / 390]) {
+    const actor = new Group();
+    const camera = new PerspectiveCamera(43, aspect);
+    camera.position.set(0, 2, 10); camera.lookAt(actor.position); camera.updateMatrixWorld();
+    const arrive = createHomeArrival();
+    const x = at => arrive(actor, camera, at, () => actor.getWorldPosition(new Vector3()).project(camera).x);
+    assert.ok(x(0) > 1.45, 'still begins outside the screen');
+    assert.ok(x(.22) < 1.04, 'no long empty hold before seeing the car');
+    assert.ok(x(.55) > 0 && x(.55) < x(.22), 'travels in the correct screen direction');
+  }
+});
+
+test('the runway approach is calibrated in the actual zoomed Home projection', async () => {
+  const { createHomeArrival, homeArrivalCue } = await import('../src/cinematic-home-arrival.ts');
+  const actor = new Group();
+  actor.rotation.y = -.65; // the visible Home nose points to screen right
+  const camera = new PerspectiveCamera(43, 390 / 844);
+  camera.position.set(0, 2, 10); camera.lookAt(actor.position); camera.zoom = 1.35;
+  camera.setViewOffset(390, 844, -28, 0, 390, 844);
+  camera.updateMatrixWorld();
+  const base = actor.getWorldPosition(new Vector3()).project(camera);
+  createHomeArrival()(actor, camera, .3, () => {
+    const entering = actor.getWorldPosition(new Vector3()).project(camera);
+    assert.ok(Math.abs(base.x - entering.x - homeArrivalCue(.3).lateral) < 1e-6);
+    assert.ok(Math.abs(entering.y - base.y) < 1e-6, 'no lift or drop from camera shift');
+    assert.ok(new Vector3(0, 0, -1).applyQuaternion(actor.quaternion).x > .6, 'travel toward the visible nose');
+  });
+});

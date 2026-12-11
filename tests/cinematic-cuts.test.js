@@ -9,7 +9,7 @@ test('only real location or actor discontinuities get an opening light dip', () 
     if (openingCutShade(cut) > 0) edited.push(shot.id);
     cut += shot.ms;
   }
-  assert.deepEqual(edited, ['05-launch', '06-tokyo-night', '07-drift', '09-rocket-flight', '11-logo-reveal', '12-main-menu']);
+  assert.deepEqual(edited, ['05-launch', '06-tokyo-night', '07-drift', '09-rocket-flight', '12-main-menu']);
   assert.equal(cut, 18_000);
   for (const t of [-1, NaN, Infinity, 1000, 8900, 9900, 14000, 17999, cut]) {
     assert.equal(openingCutShade(t), 0);
@@ -17,7 +17,7 @@ test('only real location or actor discontinuities get an opening light dip', () 
 });
 
 test('the light eases on both sides of the actual cut without black or altered shot timing', () => {
-  for (const at of [6000, 7200, 8450, 11000, 15000, 16400]) {
+  for (const at of [6000, 7200, 8450, 11000, 16400]) {
     const peak = openingCutShade(at);
     assert.ok(peak > .5 && peak < .82);
     assert.ok(openingCutShade(at - 70) > openingCutShade(at - 120));

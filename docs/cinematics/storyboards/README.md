@@ -71,8 +71,12 @@ Chromium Low and Medium; held frames show composition, not timing or FPS.
 - **09–12:** Coast flight, shore reveal, and title keep the real coastline.
   The low takeoff view tracks the car from behind, keeping the short
   portrait camera on the road side of the guardrail until the car clears it.
-  The car enters from offscreen and settles into the interactive Home Garage,
-  rather than holding on the storyboard's open road.
+  The flight rises into the wide shoreline view, then visibly descends and
+  slows into the title without changing road station. An uncut camera path
+  carries the near flight into the crane and returns to the title angle. At
+  the final location edit the lens starts in the real Home view and the car
+  enters quickly from the edge, instead of showing a sky-only angle before the
+  showcase. The settled car and live Home use exactly the same camera.
 - **13–15:** The live Garage retains its controls and swaps in the Vantaire GT
   without a second car. The real track gallery keeps the Coast preview and its
   accessible selection controls rather than becoming a static wide image.
@@ -234,7 +238,7 @@ after the film completes or is skipped.
 - **Lighting and grade:** Warm shore practicals; lavender outlets. Short distinct exhaust plumes.
 - **Live grade:** The outdoor flight, coast overview, and title beats raise the bloom threshold and limit spill on the car and rails; the everyday race and the Home arrival keep their own lighting.
 - **Audio:** Rocket onset over bass.
-- **Entry and exit:** Continue upward camera → aerial.
+- **Entry and exit:** Continue through the last close-flight camera into the aerial; no venue cut.
 - **Integration owner:** opening director and existing World camera.
 
 
@@ -248,7 +252,7 @@ after the film completes or is skipped.
 - **Timing:** 12.85 s cue, 2.15 s duration. Ease-out.
 - **Lighting and grade:** Sun behind coastal thin cloud. Mild haze for depth.
 - **Audio:** Wind and musical held note.
-- **Entry and exit:** Crane settle → sightline match.
+- **Entry and exit:** Rise to a wide shoreline view, then settle with the landing toward the title.
 - **Integration owner:** opening director and existing World camera.
 
 
@@ -257,7 +261,7 @@ after the film completes or is skipped.
 ![11 Logo Reveal](./11-logo-reveal.png)
 
 - **Purpose:** Identify the game without obscuring the hero.
-- **Eye and aim:** Front three-quarter overlook; car center-right.
+- **Eye and aim:** Rear three-quarter overlook with the road ahead, matching the flight's screen direction.
 - **Trajectory and lens:** Slow stable push; hold title-safe area. Vertical FOV: 43.
 - **Timing:** 15.00 s cue, 1.40 s duration. Ease-out.
 - **Lighting and grade:** Warm sunrise and cool facing fill. Single title accent; no screen flash.
@@ -273,7 +277,7 @@ after the film completes or is skipped.
 
 - **Purpose:** Return motion and attention to interaction.
 - **Eye and aim:** Resolve to same Home anchor; reserve menu space.
-- **Trajectory and lens:** Blend into the live Home camera. Vertical FOV: 43→live.
+- **Trajectory and lens:** Start in the actual Home camera and bring the moving car into that frame; retain its selected lens and viewport.
 - **Timing:** 16.40 s cue, 1.60 s duration. Ease-in-out.
 - **Lighting and grade:** Preserve overlook lighting. Clear any cinematic masking.
 - **Audio:** Audio bridge to existing Home music.
@@ -282,6 +286,12 @@ after the film completes or is skipped.
 
 
 ## Game-wide transitions
+
+Direction references: [Gran Turismo 7's trackside and music replays](https://www.gran-turismo.com/gb/news/00_1796083.html)
+and [Forza Horizon 5's in-game Initial Drive](https://forza.net/news/gamescom-2021-forza-horizon-5-debuts-cover-cars).
+For Skyline Rush the editorial choice is to keep one car and its line of
+travel identifiable during lens changes, and hand off to the actual live view
+rather than copy either game's footage or presentation timing.
 
 ![Transition keyframes 13–22](./transition-storyboard.png)
 
