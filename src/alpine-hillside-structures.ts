@@ -1,4 +1,4 @@
-import type { Group } from 'three';
+import type { Group, Object3D } from 'three';
 import { terrainHeight, TERRAIN_VISTAS } from './world-tour-terrain-profile.js';
 import { ALPINE_RACK_FROM, ALPINE_RACK_TO } from './alpine-rack-bed.ts';
 
@@ -10,6 +10,20 @@ const FOUNDATION: Readonly<Record<string, readonly number[]>> = {
 const slopeHeight = (station: number, side: number, offset: number) =>
   terrainHeight('alpine',station,side,offset) ?? 0;
 
+function alpineFoundationFloor(base:Object3D,station:number,lateral:number,rise:number,scale:number,signal:boolean) {
+    const side=Math.sign(lateral);
+    let ground = rise + .65;
+    for (const x of [-.5,.5]) for (const z of [-.5,0,.5]) {
+      const cross = Math.abs(lateral+(base.position.x+x*base.scale.x)*scale);
+      const along = station-(base.position.z+z*base.scale.z)*scale;
+      ground = Math.min(ground,slopeHeight(along,side,cross));
+      // Thin masts can sit between two rendered LOD rows; their footing
+      // reaches the lower neighbouring section instead of hovering.
+      if(signal)ground=Math.min(ground,slopeHeight(along-10,side,cross),slopeHeight(along+10,side,cross));
+    }
+    return Math.min(0,(ground-rise-.65)/scale);
+}
+
 export function fitAlpineHillside(group: Group, station: number, lateral: number, rise: number) {
   const side = Math.sign(lateral), offset = Math.abs(lateral), scale = group.scale.x;
   if (group.name === 'snowbreak') {
@@ -18,21 +32,28 @@ export function fitAlpineHillside(group: Group, station: number, lateral: number
     group.rotateX(Math.atan(grade));
     return;
   }
+  if(group.name==='maintenance-hut'&&scale>0){
+    const piers=group.children.filter(node=>node.name==='Alpine hillside pier');
+    if(piers.length){
+      const slab=group.children[0]!;
+      // Keep ordinary foundations in the existing draw; separate supports only on steep cuts.
+      if(offset>=16&&alpineFoundationFloor(slab,station,lateral,rise,scale,false)*scale < -5.3){
+        for(const pier of piers){
+          const bottom=Math.min(-.15,alpineFoundationFloor(pier,station,lateral,rise,scale,false));
+          pier.position.y=bottom/2;
+          pier.scale.y=-bottom;
+        }
+        return;
+      }
+      group.remove(...piers);
+    }
+  }
   const anchors=FOUNDATION[group.name];
   if (!anchors || offset<16 || scale<=0) return;
   for(const index of anchors){
     const base=group.children[index];
     if(!base)continue;
-    let ground = rise + .65;
-    for (const x of [-.5,.5]) for (const z of [-.5,0,.5]) {
-      const cross = Math.abs(lateral+(base.position.x+x*base.scale.x)*scale);
-      const along = station-(base.position.z+z*base.scale.z)*scale;
-      ground = Math.min(ground,slopeHeight(along,side,cross));
-      // Thin masts can sit between two rendered LOD rows; their footing
-      // reaches the lower neighbouring section instead of hovering.
-      if(group.name==='signal')ground=Math.min(ground,slopeHeight(along-10,side,cross),slopeHeight(along+10,side,cross));
-    }
-    const floor = Math.min(0,(ground-rise-.65)/scale);
+    const floor=alpineFoundationFloor(base,station,lateral,rise,scale,group.name==='signal');
     const top = base.position.y+base.scale.y/2;
     base.position.y = (floor+top)/2;
     base.scale.y = top-floor;

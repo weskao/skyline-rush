@@ -232,9 +232,13 @@ export function createSceneryKit() {
       S(g,'#ad554b',0,10.9,1,.6);S(g,'#6e996d',0,9,1,.6);
       B(g,'#85857b',0,.6,0,2.2,1.2,2);
     },
-    'maintenance-hut'(g){B(g,'#8b8374',0,4,0,13,8,10);roof(g,'#4f605a',15,9);
-      B(g,'#515955',0,3,5.3,3.4,5,.5);B(g,'#7a8c83',-3.8,5,5.3,2,2,.5);
+    'maintenance-hut'(g,pierFooting=false){B(g,'#8b8374',0,4,0,13,8,10);roof(g,'#4f605a',15,9);
+      const slate='#515955';
+      B(g,slate,0,3,5.3,3.4,5,.5);B(g,'#7a8c83',-3.8,5,5.3,2,2,.5);
       R(g,'#7e7869',7,5,0,.35,10);
+      if(pierFooting)for(const x of [-4.65,4.65])for(const z of [-3.45,3.45]){
+        B(g,slate,x,-.35,z,3.25,.7,2.8).name='Alpine hillside pier';
+      }
     },
     snowbreak(g){
       const timber='#62574b';
@@ -319,10 +323,10 @@ export function createSceneryKit() {
     else if(trackId==='coastal')fitCoastalFoundations(group,distance,lateral,rise);
     return group;
   }
-  function build(trackId,kind,size=1,facetedCut=false) {
+  function build(trackId,kind,size=1,detailedAlpineProp=false) {
     const g=new THREE.Group();g.name=kind;
     if(!props[kind])throw Error('Unknown scenery asset: '+kind);
-    props[kind](g,trackId==='alpine'&&facetedCut,size);g.scale.setScalar(size);
+    props[kind](g,trackId==='alpine'&&detailedAlpineProp,size);g.scale.setScalar(size);
     return g;
   }
   // Absolute distance noise keeps sculpted terrain continuous across chunks.
