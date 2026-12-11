@@ -12,7 +12,7 @@ import { atlasPlans } from '../../src/track-atlas-placement.ts';
 import { edgeOf, routeLength } from '../../src/course-route-frame.ts';
 import { chooseBranchByLateral, placeCourseCar } from '../../src/course-race.ts';
 import { projectCourseItems } from '../../src/course-items.ts';
-import { atlasClassicRunoutExpectedOffset, atlasGraphRunoutPose, atlasRunoutExpectedPosition } from '../../scripts/atlas-fixed-poses.mjs';
+import { atlasClassicRunoutExpectedOffset, atlasFixedIdleTime, atlasGraphRunoutPose, atlasRunoutExpectedPosition } from '../../scripts/atlas-fixed-poses.mjs';
 
 let graph, camera, race, activeComposer, hideAtlas=false, hideAvatar=false;
 const compose = EffectComposer.prototype.render;
@@ -288,7 +288,7 @@ window.atlasRun=async (id,station,quality='medium',altitude=0,solo=false)=>{
   return best??{mounted:false,player:world.inspectShowcase()[0].visible};
 };
 // Drive-free camera comparisons. Physics acceptance still uses the replay.
-window.atlasFixedPose=async(id,metres,quality,lane,altitude,view='chase',timeOffset=0,orbitDegrees=0,runout=false)=>{
+window.atlasFixedPose=async(id,metres,quality,lane,altitude,view='chase',timeOffset=0,orbitDegrees=0,runout=false,absoluteTime=null)=>{
   prepareRace(id,quality); race.traffic.length=0; race.rivals.length=0;
   // Finished cars use the drawn runout instead of the normal race's finish clamp.
   race.phase=runout?'finished':'racing';
@@ -298,7 +298,7 @@ window.atlasFixedPose=async(id,metres,quality,lane,altitude,view='chase',timeOff
   if (view==='cockpit') world.cycleCamera();
   await waitForAtlasFrame();
   for (let frame=0;frame<24;frame++) {
-    world.render(race,1/60,race.elapsed+timeOffset+frame/60,{throttle:true,steer:0});
+    world.render(race,1/60,atlasFixedIdleTime(race.elapsed,frame/60,timeOffset,absoluteTime),{throttle:true,steer:0});
     if (frame%4===0) await new Promise(resolve=>setTimeout(resolve,28));
   }
   const avatar=graph?.children.find(node=>node.userData.body && node.userData.wheels);

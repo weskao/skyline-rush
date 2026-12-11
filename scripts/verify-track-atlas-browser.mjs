@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { summariseAtlasDriveBudget } from './atlas-drive-budget.mjs';
 import { join } from 'node:path';
-import { parseAtlasFixedMetres, parseAtlasOrbitAngle, supportsAtlasFixedRunout } from './atlas-fixed-poses.mjs';
+import { parseAtlasFixedClock, parseAtlasFixedMetres, parseAtlasOrbitAngle, supportsAtlasFixedRunout } from './atlas-fixed-poses.mjs';
 import { atlasReentryVisits, finishAtlasReentry, usableAtlasBudgetRow } from './atlas-reentry-report.mjs';
 import { TRACK_DETAIL_STATIONS } from '../src/track-detail-look.ts';
 import { raceTrack } from '../src/race-tracks.ts';
@@ -43,12 +43,8 @@ const stationSolo = process.env.ATLAS_STATION_SOLO === '1';
 const fixedMetres = parseAtlasFixedMetres(process.env.ATLAS_FIXED_M);
 const motion = process.env.ATLAS_MOTION ?? 'no-preference';
 if (!['reduce','no-preference'].includes(motion)) throw Error('ATLAS_MOTION must be reduce or no-preference');
-const clock = process.env.ATLAS_FIXED_TIME_OFFSET_S;
-if (clock !== undefined && (!/^\d+(?:\.\d+)?$/.test(clock) || Number(clock)>180)) {
-  throw Error('ATLAS_FIXED_TIME_OFFSET_S requires seconds from 0 to 180');
-}
-const timeOffset = Number(clock ?? 0);
-if (clock !== undefined && !fixedMetres.length) throw Error('An animation time offset requires fixed visual poses');
+const {timeOffset,absoluteTime} = parseAtlasFixedClock(process.env.ATLAS_FIXED_TIME_OFFSET_S,
+  process.env.ATLAS_FIXED_ABSOLUTE_TIME_S, fixedMetres.length>0);
 const fixedCamera = process.env.ATLAS_FIXED_CAMERA ?? 'chase';
 if (!['chase','cockpit'].includes(fixedCamera)) throw Error('ATLAS_FIXED_CAMERA must be chase or cockpit');
 const fixedOrbit = parseAtlasOrbitAngle(process.env.ATLAS_FIXED_ORBIT_DEG,fixedMetres.length>0,fixedCamera);
@@ -124,14 +120,14 @@ try {
       if (fixedMetres.length) {
         const poses=[];
         for (const metres of fixedMetres) {
-          const shot=await page.evaluate(args=>window.atlasFixedPose(...args),[id,metres,quality,lane,altitude,fixedCamera,timeOffset,fixedOrbit,runout && metres>finish]);
+          const shot=await page.evaluate(args=>window.atlasFixedPose(...args),[id,metres,quality,lane,altitude,fixedCamera,timeOffset,fixedOrbit,runout && metres>finish,absoluteTime]);
           poses.push(shot);
           if (output) await page.screenshot({path:join(output,id+'-'+metres+'.png')});
           if (shot.glError || (fixedCamera==='chase' && !shot.depth?.expected) || shot.wheels.wheels!==4 || shot.wheels.hits.length) process.exitCode=1;
           console.log(JSON.stringify(shot));
         }
         if (output) await writeFile(join(output,'fixed-poses.json'),JSON.stringify({
-          id,viewport,quality,lane,altitude,camera:fixedCamera,...(fixedOrbit ? {orbitDegrees:fixedOrbit} : {}),...(runout ? {runout:true} : {}),motion,timeOffset,deviceScaleFactor:software ? softwarePixelRatio : 1,poses,errors,
+          id,viewport,quality,lane,altitude,camera:fixedCamera,...(fixedOrbit ? {orbitDegrees:fixedOrbit} : {}),...(runout ? {runout:true} : {}),motion,timeOffset,...(absoluteTime === null ? {} : {absoluteTime}),deviceScaleFactor:software ? softwarePixelRatio : 1,poses,errors,
         },null,2));
         if (errors.length) { console.error(errors);process.exitCode=1; }
         continue;

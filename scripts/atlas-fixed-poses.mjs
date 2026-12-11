@@ -17,6 +17,27 @@ export function parseAtlasFixedMetres(text, label='ATLAS_FIXED_M') {
   return metres;
 }
 
+export function parseAtlasFixedClock(offset, absolute, fixed) {
+  if (offset !== undefined && absolute !== undefined) throw Error('Clock offset and absolute time cannot be combined');
+  const seconds = (value, key, max) => {
+    if (value === undefined) return null;
+    if (!/^\d+(?:\.\d+)?$/.test(value) || Number(value)>max)
+      throw Error(`${key} requires seconds from 0 to ${max}`);
+    return Number(value);
+  };
+  const timeOffset = seconds(offset,'ATLAS_FIXED_TIME_OFFSET_S',180) ?? 0;
+  const absoluteTime = seconds(absolute,'ATLAS_FIXED_ABSOLUTE_TIME_S',600);
+  if (offset !== undefined && !fixed) throw Error('An animation time offset requires fixed visual poses');
+  if (absolute !== undefined && !fixed) throw Error('An absolute animation time requires fixed visual poses');
+  return { timeOffset, absoluteTime };
+}
+
+// world.render adds race.elapsed to its idle clock. Absolute QA comparisons
+// freeze that final clock even if the target pose has a different odometer.
+export function atlasFixedIdleTime(elapsed, warmupSecond, timeOffset, absoluteTime) {
+  return absoluteTime === null ? elapsed + timeOffset + warmupSecond : absoluteTime - elapsed;
+}
+
 export function parseAtlasOrbitAngle(text, fixed, camera) {
   if (text === undefined) return 0;
   if (!fixed || camera !== 'chase') throw Error('Orbit angle requires a fixed chase pose');

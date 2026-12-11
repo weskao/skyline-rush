@@ -83,6 +83,16 @@ ATLAS_FIXED_M=3440,3810 ATLAS_FIXED_ORBIT_DEG=-65 ATLAS_VIEW=landscape \
 
 從另一側重拍可用 `65` 並指定不同輸出資料夾。環拍只做畫面對照；路線、行車淨空、穿模及全程動態仍以實跑和專門檢查為準。
 
+如需指定列車或蒸氣動畫的同一個環境時刻，可在定點拍攝加 `ATLAS_FIXED_ABSOLUTE_TIME_S`（0–600 秒）。它鎖定渲染器的環境時鐘，不受里程換算的賽事時間與相機暖機影響，也不推進車輛或賽事物理。不得與既有的 `ATLAS_FIXED_TIME_OFFSET_S` 同時使用；輸出 `fixed-poses.json` 會記錄 `absoluteTime`。山岳鐵道示例：
+
+```sh
+ATLAS_FIXED_M=3880 ATLAS_FIXED_ABSOLUTE_TIME_S=51.81 \
+  ATLAS_QUALITY=high ATLAS_VIEW=landscape ATLAS_MOTION=no-preference \
+  ATLAS_CAPTURE_DIR=.atlas-alpine-train-51 node scripts/verify-track-atlas-browser.mjs alpine
+```
+
+另指定 `58.81` 秒和新的資料夾，便能對照同鏡位不同時刻。再用 `ATLAS_MOTION=reduce` 重拍兩次檢查停放模式。3.880 km 的同鏡位左上列車區，正常動態的兩個時刻有 5,048 個單色道色差超過 4／255 的像素，減少動態為零；四張都沒有輪心穿入或 WebGL 錯誤。只屬定點動態證據，不代表沿全線列車一直入鏡或已完成實機驗收。
+
 獨立檢查環境時可加 `ATLAS_STATION_SOLO=1`，以單車看路面和景物；正式交通與遮擋回放保留原比賽。圖板的地標目標里程和鏡頭實際里程分開記，不把軟體截圖作為裝置效能證據。
 
 ## 用實跑截圖產生四段對照圖
