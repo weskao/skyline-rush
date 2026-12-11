@@ -26,6 +26,8 @@ for (const car of ['roadster', 'crimson-gt']) test(`NITRO on High leaves the ${c
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
   if (car === 'crimson-gt') await expect(page.locator('#world')).toHaveAttribute('data-garage-model', 'model', { timeout: ciTimeout(20000) });
   await page.locator('#start-button').click();
+  await expect(page.locator('#race-status')).toHaveText('COUNTDOWN');
+  await expect(page.locator('#countdown')).not.toHaveAttribute('data-step', 'loading', { timeout: ciTimeout(15000) });
   await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(15000) });
   await installPlumeProbes(page);
   await page.keyboard.down('w');

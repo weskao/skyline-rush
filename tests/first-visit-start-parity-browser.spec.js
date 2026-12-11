@@ -1,5 +1,5 @@
 import { clickLobbyOption } from './helpers/home-lobby.js';
-import { test, expect } from './helpers/test.js';
+import { test, expect, waitForHome } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 
 async function chooseNeonTimeAttack(page) {
@@ -61,22 +61,18 @@ test('closing the first choice and returning from practice keep the selected rac
   await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(12000) });
 });
 
-test('old guide and completed-practice records both bypass first-start choice', async ({ browser, baseURL }) => {
+test.describe('returning first-start records', () => {
+  test.use({ startupSeen: false });
   for (const key of ['skyline-rush-guide-seen', 'skyline-rush-tutorial-completed']) {
-    const page = await browser.newPage({ baseURL });
-    try {
-      await page.addInitScript(key => {
-        localStorage.setItem(key, '1');
-        localStorage.setItem('skyline-rush-whats-new-seen-v1', '999.0.0');
-      }, key);
+    test(`${key} bypasses first-start choice`, async ({ page }) => {
+      await page.addInitScript(key => localStorage.setItem(key, '1'), key);
       await page.goto('/', { waitUntil: 'domcontentloaded' });
       await page.locator('#startup-enter').click();
+      await waitForHome(page);
       await page.locator('#start-button').click();
       await expect(page.locator('body')).toHaveAttribute('data-phase', /countdown|racing/);
       await expect(page.locator('#guide-screen')).toBeHidden();
       await expect(page.locator('#tutorial-coach')).toBeHidden();
-    } finally {
-      await page.close();
-    }
+    });
   }
 });
