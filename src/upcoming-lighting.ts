@@ -38,6 +38,15 @@ export function configureBloom(pass: { enabled: boolean; strength: number; thres
   pass.threshold = protectHighlights ? threshold + .45 : threshold;
 }
 
+/** Keep the finish camera and its highlight grade in lockstep across the Results handoff. */
+export function configureRaceFilmBloom(pass: Parameters<typeof configureBloom>[0], quality: string, strength: number,
+  threshold: number, opening: boolean, presentation: { finishCameraMs?: number | null; finishBackdropMs?: number | null },
+  manualCamera: boolean): number | null {
+  const time = manualCamera ? null : presentation.finishCameraMs ?? presentation.finishBackdropMs ?? null;
+  configureBloom(pass, quality, strength, threshold, opening || time !== null);
+  return time;
+}
+
 /** Let the cyan lamp glow without spilling into daylight or adding a Low-tier pass. */
 export function configureStudioBloom(pass: Parameters<typeof configureBloom>[0], quality: string, ignition: boolean): boolean {
   const hdrPractical = ignition && quality !== 'low';

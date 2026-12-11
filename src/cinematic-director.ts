@@ -7,6 +7,12 @@ export type CinematicPane = { x: number; y: number; width: number; height: numbe
 type ActiveSequence = { shots: readonly CinematicShot[]; started: number; done: (reason: CinematicEnd) => void };
 const worldUp = new Vector3(0, 1, 0);
 
+function entryMix(frame: ReturnType<typeof sampleCinematic>): number {
+  if (!frame?.shot.easeFromLiveMs) return 1;
+  const t = Math.min(1, frame.shotElapsed / frame.shot.easeFromLiveMs);
+  return t * t * (3 - 2 * t);
+}
+
 /** Owns only a render camera. Not a race, input, audio or asset-loader clock. */
 export function createCinematicDirector() {
   const eye = new Vector3(), toEye = new Vector3(), target = new Vector3();
@@ -16,11 +22,13 @@ export function createCinematicDirector() {
   let active: ActiveSequence | null = null;
   let frame: ReturnType<typeof sampleCinematic> = null;
   let baseFov = 0;
+  let presentedElapsed: number | null = null;
 
   function stop(reason: CinematicEnd) {
     const old = active;
     active = null;
     frame = null;
+    presentedElapsed = null;
     old?.done(reason);
   }
 
@@ -58,7 +66,7 @@ export function createCinematicDirector() {
     const sideScale = shot.outsideGridLane || shot.keepRoadSide ? Math.min(1, (1 + .065 * compactFit) / pullback) : 1;
     orient(shot.from, origin, eye, qA, pullback, sideScale);
     orient(shot.to, origin, toEye, qB, pullback, sideScale);
-    const baseShare = shot.live ? progress : 0;
+    const baseShare = shot.live ? progress : 1 - entryMix(frame);
     const lens = shot.from.fov + (shot.to.fov - shot.from.fov) * progress;
     camera.position.lerp(eye.lerp(toEye, progress), 1 - baseShare);
     camera.quaternion.slerp(qA.slerp(qB, progress), 1 - baseShare).normalize();
@@ -72,6 +80,7 @@ export function createCinematicDirector() {
     elapsedAt(now: number) { return active ? now - active.started : null; },
     get shot() { return frame?.shot.id ?? null; },
     get progress() { return frame?.progress ?? 0; },
+    get presentedElapsed() { return presentedElapsed; },
     start(shots: readonly CinematicShot[], now: number, done: ActiveSequence['done']) {
       if (active) stop('cancel');
       if (!shots.length || !Number.isFinite(now)) { done('cancel'); return; }
@@ -82,6 +91,7 @@ export function createCinematicDirector() {
     /** Temporarily apply the shot, restoring the normal camera even if the renderer throws. */
     draw<T>(now: number, camera: PerspectiveCamera, origin: Vector3, forward: Vector3, submit: () => T, pane?: CinematicPane, laneX = 0): T {
       if (!active) return submit();
+      const sequence = active;
       baseEye.copy(camera.position);
       baseQ.copy(camera.quaternion);
       baseFov = camera.fov;
@@ -93,7 +103,11 @@ export function createCinematicDirector() {
         const x = (.5 - fitPane.x - fitPane.width / 2) * camera.aspect, y = .5 - fitPane.y - fitPane.height / 2;
         camera.setViewOffset(camera.aspect, 1, x, y, camera.aspect, 1);
       } else if (shifted) camera.clearViewOffset();
-      try { return submit(); } finally {
+      try {
+        const result = submit();
+        if (active === sequence) presentedElapsed = now - sequence.started;
+        return result;
+      } finally {
         camera.position.copy(baseEye);
         camera.quaternion.copy(baseQ);
         camera.fov = baseFov;

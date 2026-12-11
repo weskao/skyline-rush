@@ -33,6 +33,13 @@ paths:
   if the draw clears readiness. Start the digit and its matching sound after the film
   hands off; restarting cannot bypass the same frame gate. Hide driving HUD and touch
   chrome during the film only; restore both when the real countdown takes over.
+- Mark editorial light dips at authored camera beats, not at arbitrary DOM/UI
+  changes. Sample them from the submitted live frame; they must not load another
+  scene, affect stage timing, or dim the Skip control. Across a fold, keep the
+  light inside the scene pane.
+- A natural finish keeps its last pane-safe camera and grade behind Results.
+  Changing the Results layout must not choose a different camera. Skip and
+  Comfort show Results immediately without keeping presentation ownership.
 - Use TDD for timeline boundaries, clocks, cancellation, cleanup and shot-to-normal-camera
   handoff. Capture actual WebGL frames or recordings at desktop, phone portrait and landscape,
   tablet and emulated folds in `artifacts/cinematics/`. Treat framerate, visual match,

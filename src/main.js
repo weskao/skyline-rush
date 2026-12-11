@@ -31,7 +31,7 @@ import { updateRaceHalfwayView } from './race-halfway-view.ts';
 import { equippedCar, loadCarPaint, saveCarPaint } from './car-catalog.ts';
 import { createPerfOverlay } from './perf-overlay.ts';
 import { setupFpsUI } from './fps-ui.ts';
-import { createRenderDemand, setupRenderLifecycle, onFinalPageHide } from './render-lifecycle.ts';
+import { createRenderDemand, setupRenderLifecycle, onFinalPageHide, afterRendererSubmit } from './render-lifecycle.ts';
 import { advanceCountdown, countdownFrameSeconds, countdownSceneOffset, drainSteps, presentedSceneTime, skipsCountdown, SIM_STEP } from './frame-pacing.ts';
 import { captureRaceMotion } from './vehicle-render-motion.js';
 import { createStuntRun, stuntHeatContinues, stuntHeatLimit } from './stunt-attack.ts';
@@ -558,7 +558,7 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
         cancelAnimationFrame(animationId); // The opaque startup screen only needs the first lobby frame.
         startup.ready(() => { controls.clear(); sound.cue('ui'); finishStartupReleaseNotes(); animationId = requestAnimationFrame(frame); });
       }
-      if (drawn) world.deepPerf?.submission(performance.now() - renderStarted); // diagnostic only: CPU submission is not load
+      if (drawn) afterRendererSubmit(renderStarted, world.deepPerf, presentation.afterDraw);
     }
     sound.update(race, presentationState.halfwayStarted, countingDown && (countdownBlocked || world.raceFramePending(race)));
     hudElapsed += dt; if (hudElapsed >= 0.075 || previousPhase !== race.phase) {

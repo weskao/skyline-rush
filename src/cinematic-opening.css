@@ -18,6 +18,17 @@
   overflow: hidden;
 }
 #cinematic-opening::backdrop { background: transparent; }
+/* The same live canvas stays visible. Do not cross-render venues or obscure Skip. */
+.cinematic-cut-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: #050b15;
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .cinematic-cut-light { display: none; }
+}
 #cinematic-opening:is([data-shot="01-awakening"], [data-shot="02-wheel-detail"])::backdrop {
   background: radial-gradient(ellipse 82% 68% at 48% 60%, #07121c30 0%, #09152187 71%, #030711cc 100%);
 }
@@ -81,6 +92,25 @@ body:not([data-phase="ready"]) #replay-cinematic-opening { display: none; }
   cursor: pointer;
 }
 #skip-finish-cinematic[hidden] { display: none; }
+.finish-entry-light { display: none; }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @media (max-aspect-ratio: 82/100) {
+    .finish-entry-light:not([hidden]) { display: block; }
+  }
+  body[data-fold-axis] .finish-entry-light:not([hidden]) {
+    display: block;
+    inset: var(--fold-scene-top) var(--fold-scene-right) var(--fold-scene-bottom) var(--fold-scene-left);
+  }
+  .finish-entry-light {
+    position: fixed;
+    z-index: 33;
+    inset: 0;
+    pointer-events: none;
+    background: #050b15;
+    animation: finish-entry-light 300ms ease-out both;
+  }
+  @keyframes finish-entry-light { from { opacity: .50; } to { opacity: 0; } }
+}
 
 body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #skip-finish-cinematic {
   inset-block-end: calc(var(--fold-scene-bottom) + max(16px, var(--fold-gap-bottom)));
@@ -125,7 +155,11 @@ body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #skip-finish
   .race-prelude-pointer { display: none; }
 }
 /* Give the film the view, then restore the unchanged driving HUD on the first digit. */
-body[data-race-prelude] :is(#countdown, #race-info, #touch-controls, .topbar, .telemetry, .scene-shade) { visibility: hidden; }
+body[data-race-prelude] :is(#countdown, #race-info, #touch-controls, .topbar, .telemetry, .scene-shade),
+body:has(#skip-finish-cinematic:not([hidden])) :is(.topbar, .telemetry, .driving-message) { visibility: hidden; }
+body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #skip-race-prelude > .cinematic-cut-light {
+  inset: var(--fold-scene-top) var(--fold-scene-right) var(--fold-scene-bottom) var(--fold-scene-left);
+}
 body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) .race-prelude-hint {
   inset-block-end: calc(var(--fold-scene-bottom) + max(18px, var(--fold-gap-bottom)));
   inset-inline-end: calc(var(--fold-scene-right) + max(16px, var(--fold-gap-right)));

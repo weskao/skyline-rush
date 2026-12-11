@@ -404,3 +404,45 @@ test('the Tokyo drift tracks the rear quarter without cropping the car in an act
     }, pane);
   }
 });
+
+test('lighting follows only submitted frames and clears when playback stops', () => {
+  const director = createCinematicDirector();
+  const camera = new PerspectiveCamera(), car = new Vector3(), forward = new Vector3(0, 0, -1);
+  director.start(OPENING, 1000, () => {});
+  assert.equal(director.presentedElapsed, null);
+  director.apply(7000, camera, car, forward);
+  assert.equal(director.presentedElapsed, null);
+  director.draw(7000, camera, car, forward, () => {});
+  assert.equal(director.presentedElapsed, 6000);
+  assert.throws(() => director.draw(7100, camera, car, forward, () => { throw new Error('render'); }), /render/);
+  assert.equal(director.presentedElapsed, 6000);
+  director.stop('skip');
+  assert.equal(director.presentedElapsed, null);
+});
+
+test('wide finish starts in the existing driving rig and eases into a rear-quarter camera', async () => {
+  const { finishShotsForViewport } = await import('../src/cinematic-shots.ts');
+  const origin = new Vector3(), forward = new Vector3(0, 0, -1);
+  for (const aspect of [1.6, 844/390, 21/9]) {
+    const camera = new PerspectiveCamera(57, aspect), director = createCinematicDirector();
+    camera.position.set(0, 2.5, 9);
+    camera.lookAt(0, .9, -8);
+    const baseline = { eye: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov, view: camera.view && { ...camera.view } };
+    director.start(finishShotsForViewport(aspect, false), 0, () => {});
+    director.draw(0, camera, origin, forward, () => {
+      assert.ok(camera.position.distanceTo(baseline.eye) < .001);
+      assert.ok(camera.quaternion.angleTo(baseline.q) < .001);
+      assert.equal(camera.fov, baseline.fov);
+      assert.deepEqual(camera.view, baseline.view);
+    });
+    let previous = baseline.eye;
+    for (let ms = 20; ms <= 480; ms += 20) {
+      director.draw(ms, camera, origin, forward, () => {
+        assert.ok(camera.position.distanceTo(previous) < 2, 'no jump between adjacent film frames');
+        previous = camera.position.clone();
+      });
+      assert.deepEqual(camera.view, baseline.view);
+    }
+    assert.ok(previous.distanceTo(baseline.eye) > 3);
+  }
+});

@@ -2,6 +2,8 @@ import type { createSound } from './audio.js';
 import { SKYLINE_EMBLEM_PATH, skylineWordmarkUrl } from './brand-art.ts';
 import { beginWorldOpening } from './world-cinematic-frames.ts';
 import { OPENING_CUES } from './cinematic-audio.ts';
+import { openingCutShade } from './cinematic-shots.ts';
+import { mountCinematicCutLight } from './cinematic-cut-light.ts';
 import { createOpeningWatchdog } from './cinematic-opening-clock.ts';
 
 const SEEN = 'skyline-rush-opening-v1';
@@ -61,6 +63,7 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
     const locale = document.documentElement.lang === 'zh-TW' ? 'zh-TW' : 'en';
     const overlay = document.createElement('dialog');
     const skip = document.createElement('button');
+    const paintCut = mountCinematicCutLight(overlay);
     const logo = createOpeningTitle();
     const end = new AbortController();
     const options = { signal: end.signal };
@@ -116,6 +119,7 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
       const reflectFrame = (now: number) => {
         if (!director.active) return;
         if (blockedMotion(media)) { director.stop('cancel'); return; }
+        paintCut(openingCutShade(director.presentedElapsed));
         const shot = director.shot;
         watchdog.advance(now, shot, director.progress);
         if (shot !== previousShot) {
