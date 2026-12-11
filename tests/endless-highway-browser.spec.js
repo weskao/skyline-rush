@@ -95,14 +95,17 @@ for (const [label, viewport, locale, touch] of [
       // acquired during the billion-metre sweep must not absorb this deliberately seeded fifth hit.
       await page.keyboard.down('ArrowRight');
       try {
+        await expect.poll(() => page.evaluate(() => window.gameplay.race.player.steering)).toBeGreaterThanOrEqual(.9);
         await page.evaluate(() => {
           const car = window.gameplay.race.player;
           car.effects.shield = 0;
           Object.assign(car, { collisions: 4, cooldown: 0, scrapeCooldown: 0,
-            x: 10.1, railContactSide: 0, steering: 1, altitude: 0, verticalSpeed: 0, speed: 80 });
+            x: 10.1, railContactSide: 0, steering: 1, altitude: 0, verticalSpeed: 0, flyBuffer: 0, speed: 80 });
         });
         await expect(page.locator('body')).toHaveAttribute('data-phase', 'finished');
-        expect(await page.evaluate(() => window.gameplay.race.result.collisions)).toBe(5);
+        expect(await page.evaluate(() => ({
+          collisions: window.gameplay.race.result.collisions, kind: window.gameplay.race.player.impact?.kind,
+        }))).toEqual({ collisions: 5, kind: 'barrier' });
       } finally { await page.keyboard.up('ArrowRight'); }
       await expect(page.locator('#overlay-title')).toHaveText(locale === 'en' ? 'SURVIVAL RUN COMPLETE' : '生存挑戰完成');
       await expect(page.locator('#result-stats')).toContainText('1000000.');

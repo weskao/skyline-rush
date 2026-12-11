@@ -35,12 +35,12 @@ test('crossing the Tokyo split only changes lane coordinates, without an imagina
   assert.ok(Math.abs(race.player.x) < 0.01);
 });
 
-test('the nose aligns at Tokyo’s shortcut rail using the branch width', () => {
+test('a held lock stops at Tokyo’s shortcut rail using the branch width', () => {
   const race = createRace('tokyo', { mode: 'time' });
   race.phase = 'racing';
   Object.assign(race.player, { distance: 2000, speed: 45, x: TOKYO_BRANCH_LIMIT - .05,
-    altitude: 2, heading: .35, tokyoShortcut: 'A' });
-  stepRace(race, { throttle: true }, 1 / 60);
+    altitude: 2, steering: 1, tokyoShortcut: 'A' });
+  stepRace(race, { throttle: true, steer: 1 }, 1 / 60);
   assert.equal(race.player.tokyoShortcut, 'A');
   assert.equal(race.player.x, TOKYO_BRANCH_LIMIT);
   assert.equal(race.player.heading, 0);

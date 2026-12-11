@@ -1,5 +1,5 @@
 import { toggleAirflowPreview } from './helpers/settings-browser.js';
-import { test, expect } from './helpers/test.js';
+import { test, expect, waitForWorldFrame } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -76,11 +76,27 @@ test('P01 desktop shows the magenta upper aurora band above the canyon walls', a
 test('the ordinary Frostbite Home hero also shows the upper aurora without an authored shot link', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0]);
   await page.addInitScript(() => localStorage.setItem('skyline-rush-last-track', 'frostbite-canyon'));
+  // CSS animation suppression does not pin GLSL. Compare the actual scene at two
+  // fixed shader phases, without changing Reduced Motion, snow or the visibility floor.
+  await page.route('**/src/upcoming-scenes/frostbite-sky.ts*', async route => {
+    const response = await route.fetch();
+    const code = await response.text();
+    const anchor = 'const t = reducedMotion ? 0 : time;';
+    expect(code.split(anchor)).toHaveLength(2);
+    await route.fulfill({ response, body: code.replace(anchor,
+      'const t = reducedMotion ? 0 : (window.frostbiteTestPhase ?? time); window.frostbiteRenderedPhase = t;') });
+  });
   await page.goto('/');
   await expect(page.locator('#lobby-track-name')).toHaveText('Frostbite Canyon');
   await expect(page.locator('#world')).toHaveAttribute('data-home-hero', 'true');
-  await expect.poll(async () => magentaShare(page, await frame(page)), { timeout: ciTimeout(10000) })
-    .toBeGreaterThan(0.006);
+  await waitForWorldFrame(page);
+  for (const phase of [0, 32]) {
+    await page.evaluate(next => { window.frostbiteTestPhase = next; }, phase);
+    await expect.poll(() => page.evaluate(() => window.frostbiteRenderedPhase)).toBe(phase);
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const share = await magentaShare(page, await frame(page));
+    expect(share, `visible magenta aurora at shader phase ${phase}s (${share.toFixed(4)})`).toBeGreaterThan(0.006);
+  }
 });
 
 test('Reduced Motion holds the Frostbite showroom still', async ({ page }) => {
