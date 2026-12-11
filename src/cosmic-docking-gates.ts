@@ -4,6 +4,36 @@ import { trackFrame } from './track-paths.ts';
 
 const GATE_STATIONS = [9630,10250];
 const gateGeometry=new Map<boolean,THREE.BufferGeometry>();
+const lampMaterials=new WeakMap<THREE.MeshStandardMaterial,THREE.MeshStandardMaterial>();
+
+function withWarmLamps(base:THREE.MeshStandardMaterial):THREE.MeshStandardMaterial {
+  const cached=lampMaterials.get(base);
+  if(cached)return cached;
+  // The gate mesh already carries warm lens colors; emit from those faces
+  // without adding a light source, separate draw, or transparent overlay.
+  const lamps=base.clone();
+  lamps.vertexColors=true;
+  lamps.customProgramCacheKey=()=> 'cosmic-docking-lenses-v1';
+  lamps.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+      #include <emissivemap_fragment>
+      #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
+      float dockingLamp=smoothstep(.60,.80,vColor.r) *
+        smoothstep(.33,.58,vColor.r-vColor.b) * smoothstep(.21,.39,vColor.g);
+      totalEmissiveRadiance += dockingLamp * vec3(.94,.49,.18);
+      #endif
+    `);
+  };
+  lampMaterials.set(base,lamps);
+  const release=()=>{
+    lampMaterials.delete(base);
+    base.removeEventListener('dispose',release);
+    lamps.dispose();
+  };
+  base.addEventListener('dispose',release);
+  return lamps;
+}
+
 
 function geometry(enclosed:boolean){
   const reused=gateGeometry.get(enclosed);
@@ -53,7 +83,7 @@ function geometry(enclosed:boolean){
 export function createCosmicDockingGates(start:number,end:number,material:THREE.MeshStandardMaterial,enclosed=true) {
   const stations=GATE_STATIONS.filter(s=>s>=start&&s<end);
   if(!stations.length)return null;
-  const gates=new THREE.InstancedMesh(geometry(enclosed),material,stations.length);
+  const gates=new THREE.InstancedMesh(geometry(enclosed),enclosed?withWarmLamps(material):material,stations.length);
   const matrix=new THREE.Matrix4(), right=new THREE.Vector3(), up=new THREE.Vector3(), forward=new THREE.Vector3();
   for(const [i,s] of stations.entries()){
     const frame=trackFrame('cosmic',s,true);
