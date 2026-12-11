@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { dressMonsoonGorge } from './monsoon-gorge.ts';
-import { appendMonsoonCourtyardAshlar } from './monsoon-courtyard-ashlar.ts';
+import { appendMonsoonCourtyardAshlar, hasMonsoonCourtyardAshlar } from './monsoon-courtyard-ashlar.ts';
 import { appendMonsoonEntryFigRoots } from './monsoon-entry-fig.ts';
 import { dressMonsoonEntry } from './monsoon-entry-dressing.ts';
 import { appendMonsoonEntryPortals } from './monsoon-entry-portals.ts';
@@ -59,6 +59,11 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
     const packed = new Uint16Array(positions.length/3*2);
     packed.set(mortar); // non-wall vertices remain zero
     geometry.setAttribute('monsoonRidgeMortar', new THREE.Uint16BufferAttribute(packed, 2, true));
+  }
+  if (hasMonsoonCourtyardAshlar(from,to)) {
+    const stone=new Uint8Array(positions.length/3);
+    for(const range of courtyard)stone.fill(255,range.firstVertex,range.firstVertex+range.vertices);
+    geometry.setAttribute('monsoonCourtyardWeathering',new THREE.Uint8BufferAttribute(stone,1,true));
   }
   geometry.setIndex(indices);
   geometry.computeVertexNormals();

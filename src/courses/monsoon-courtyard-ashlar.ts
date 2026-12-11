@@ -5,6 +5,9 @@ const GROUPS = [5184, 5229, 5288, 5326] as const;
 const COLORS = ['#536053', '#788071', '#89897a', '#778160', '#8c9473'].map(color=>new Color(color));
 type Corner = [number, number, number];
 
+export const hasMonsoonCourtyardAshlar = (from:number,to:number) =>
+  GROUPS.some(station=>station>=from&&station<to);
+
 /** Broken ashlar borders from the courtyard plate, not a continuous barrier.
  * Each entire group belongs to one chunk and seats in the existing left bank. */
 export function appendMonsoonCourtyardAshlar(from:number,to:number,side:-1|1,

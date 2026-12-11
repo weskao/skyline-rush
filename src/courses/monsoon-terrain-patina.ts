@@ -2,23 +2,26 @@ import type { MeshStandardMaterial } from 'three';
 
 /** Damp mottled banks, anchored before floating-origin translation. No texture
  * or second material; fade fine surface grain when it becomes sub-pixel. */
-export function setupMonsoonGroundPatina(material: MeshStandardMaterial, ridgeMortar = false) {
+export function setupMonsoonGroundPatina(material: MeshStandardMaterial, ridgeMortar = false, courtyard = false) {
   const active = { value: 0 };
   const original = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
-  material.customProgramCacheKey = () => key + '|monsoon-ground-v1' + (ridgeMortar ? '|ridge-mortar-verge' : '');
+  material.customProgramCacheKey = () => key + '|monsoon-ground-v1' + (ridgeMortar ? '|ridge-mortar-verge' : '') + (courtyard ? '|courtyard-weathering' : '');
   material.onBeforeCompile = function (shader, renderer) {
     original.call(this, shader, renderer);
     shader.uniforms.monsoonGroundMix = active;
     shader.vertexShader = 'varying vec3 vMonsoonGround; varying float vMonsoonGroundUp;\n' +
       (ridgeMortar ? 'attribute vec2 monsoonRidgeMortar; varying vec2 vMonsoonRidgeMortar;\n' : '') +
+      (courtyard ? 'attribute float monsoonCourtyardWeathering; varying float vMonsoonCourtyardWeathering;\n' : '') +
       shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         vMonsoonGround=position;
         vMonsoonGroundUp=abs(normal.y);
         ${ridgeMortar ? 'vMonsoonRidgeMortar=monsoonRidgeMortar;' : ''}
+        ${courtyard ? 'vMonsoonCourtyardWeathering=monsoonCourtyardWeathering;' : ''}
       `);
     shader.fragmentShader = 'uniform float monsoonGroundMix; varying vec3 vMonsoonGround; varying float vMonsoonGroundUp;\n' +
       (ridgeMortar ? 'varying vec2 vMonsoonRidgeMortar;\n' : '') +
+      (courtyard ? 'varying float vMonsoonCourtyardWeathering;\n' : '') +
       shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
         if (monsoonGroundMix > 0.0) {
           vec2 q=mat2(.8,-.6,.6,.8)*vMonsoonGround.xz;
@@ -31,6 +34,16 @@ export function setupMonsoonGroundPatina(material: MeshStandardMaterial, ridgeMo
           float bank=smoothstep(.60,.86,vMonsoonGroundUp)*monsoonGroundMix;
           vec3 damp=mix(vec3(.76,.84,.72),vec3(1.31,1.42,1.16),wet);
           diffuseColor.rgb*=mix(vec3(1.),damp+fine*.11,bank);
+          ${courtyard ? `
+            if (vMonsoonCourtyardWeathering > .5) {
+              float runnels=sin(q.x*.82 + .41*sin(q.y*.91+vMonsoonGround.y*.86));
+              float courtyardMoss=smoothstep(-.34,.71,.64*monsoonPatch+.40*runnels+.23*vMonsoonGroundUp);
+              vec3 washed=diffuseColor.rgb*mix(vec3(.57,.66,.58),vec3(.98,1.04,.91),wet);
+              vec3 moss=vec3(.071,.133,.052)*(.65+.26*wet+.12*fine);
+              diffuseColor.rgb=mix(washed,moss,courtyardMoss*.80);
+            }
+          ` : ''}
+
           ${ridgeMortar ? `
             if(vMonsoonRidgeMortar.x>.49){
               float height=vMonsoonRidgeMortar.y*1.8;
