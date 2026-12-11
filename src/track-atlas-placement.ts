@@ -102,7 +102,10 @@ export function atlasPlans(id: string): readonly (readonly AtlasAnchor[])[] {
   item.plans = stations.map(([start], i) => {
     const end = stations[i + 1]?.[0] ?? track.length;
     const options: AtlasAnchor[] = [];
-    for (const advance of [85, 145, 225, 315, 485]) {
+    // At the coastal start, the near shoulder is outside a portrait chase
+    // view. Keep it as a fallback rather than anchoring there on first load.
+    const advances = id === 'coastal' && i === 0 ? [145, 225, 315, 485, 85] : [85, 145, 225, 315, 485];
+    for (const advance of advances) {
       const metres = Math.min(end - 35, start + advance);
       if (metres < start || track.sections.some(s => s.type === 'gap' && metres >= s.from - 30 && metres <= s.to + 30)) continue;
       const f = frameAt(id, metres);
