@@ -76,3 +76,34 @@ test('per-chunk instancing never changes transparent or individually ordered dra
     assert.equal(chunk.children.length,8);
   } finally {geometry.dispose();transparent.dispose();opaque.dispose();}
 });
+
+test('dense city triangle-heavy props keep local culling bounds and every instance', () => {
+  const layer = new THREE.Group();
+  const geometry = new THREE.SphereGeometry(1, 10, 8);
+  const material = new THREE.MeshStandardMaterial();
+  const chunks = [];
+  for (let c=0;c<2;c++) {
+    const chunk = new THREE.Group();
+    chunk.userData.chunkIndex = c;
+    layer.add(chunk); chunks.push(chunk);
+    for (const x of [-120,120]) for (let i=0;i<3;i++) {
+      const mesh = new THREE.Mesh(geometry,material);
+      mesh.position.set(x,0,c*20+i*2);
+      chunk.add(mesh);
+    }
+    batchStaticChunk(chunk,3,60);
+    assert.equal(chunk.children.length,2,'each side is its own triangle-heavy batch');
+    assert.ok(chunk.children.every(mesh=>mesh.count===3 && mesh.boundingSphere.radius<4));
+  }
+  const pool = poolStaticChunks(layer,chunks,null,2,60);
+  try {
+    assert.equal(pool.children.length,2,'pool only neighbouring heavy props');
+    assert.ok(pool.children.every(mesh=>mesh.count===6 && mesh.geometry===geometry && mesh.boundingSphere.radius<15));
+    assert.equal(pool.children.reduce((sum,mesh)=>sum+mesh.count,0),12,'no removed scenery');
+    assert.ok(chunks.every(chunk=>chunk.children.every(mesh=>!mesh.visible)));
+  } finally {
+    releaseStaticPool(pool);
+    for (const chunk of chunks) for (const mesh of chunk.children) mesh.dispose();
+    geometry.dispose(); material.dispose();
+  }
+});
