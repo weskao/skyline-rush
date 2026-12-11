@@ -1,4 +1,7 @@
 import { trackPoint, trackRunoutFrame } from '../src/track-paths.ts';
+import { classicRoadPosition } from '../src/classic-road-position.ts';
+import { classicRoadRoute } from '../src/classic-road-routes.ts';
+import { raceTrack } from '../src/race-tracks.ts';
 
 // Explicit metres keep visual A/B cameras reproducible across scene revisions.
 export function parseAtlasFixedMetres(text, label='ATLAS_FIXED_M') {
@@ -21,11 +24,18 @@ export function parseAtlasOrbitAngle(text, fixed, camera) {
   return Number(text);
 }
 
-// The classic/graph cameras use different local origins. These races share
-// the clamped origin and draw their finished cars with trackRunoutFrame.
+const classicAtlasRunout = ['canyon','aurora'];
 export function supportsAtlasFixedRunout(id) {
-  return ['taipei','alpine','coastal','cosmic','monsoon-ruins','volcanic-crown',
-    'stormline-megacity','frostbite-canyon'].includes(id);
+  return classicAtlasRunout.includes(id) || ['taipei','alpine','coastal','cosmic',
+    'monsoon-ruins','volcanic-crown','stormline-megacity','frostbite-canyon'].includes(id);
+}
+
+/** The Classic camera re-centres on the rolling vehicle. Anchor the check to
+ * the finish gantry instead: comparing world-space vehicle origin alone can
+ * accept a pose that never actually passed the timing line. */
+export function atlasClassicRunoutExpectedOffset(id, metres, lane, altitude) {
+  if (!classicAtlasRunout.includes(id)) return null;
+  return classicRoadPosition(classicRoadRoute(id), metres, lane, altitude, raceTrack(id).length);
 }
 
 /** Compare against the same race-relative frame used by the rendered car. */

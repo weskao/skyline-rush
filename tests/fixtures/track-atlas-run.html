@@ -12,7 +12,7 @@ import { atlasPlans } from '../../src/track-atlas-placement.ts';
 import { edgeOf, routeLength } from '../../src/course-route-frame.ts';
 import { chooseBranchByLateral, placeCourseCar } from '../../src/course-race.ts';
 import { projectCourseItems } from '../../src/course-items.ts';
-import { atlasRunoutExpectedPosition } from '../../scripts/atlas-fixed-poses.mjs';
+import { atlasClassicRunoutExpectedOffset, atlasRunoutExpectedPosition } from '../../scripts/atlas-fixed-poses.mjs';
 
 let graph, camera, race, activeComposer, hideAtlas=false, hideAvatar=false;
 const compose = EffectComposer.prototype.render;
@@ -303,8 +303,15 @@ window.atlasFixedPose=async(id,metres,quality,lane,altitude,view='chase',timeOff
   if (!activeComposer || !avatar) throw Error('No player render at the requested atlas pose');
   let runoutEvidence;
   if (runout) {
-    const expected=new Vector3(...atlasRunoutExpectedPosition(id,metres,lane,altitude));
-    const runoutPositionError=avatar.getWorldPosition(new Vector3()).distanceTo(expected);
+    const classic=atlasClassicRunoutExpectedOffset(id,metres,lane,altitude);
+    const actual=avatar.getWorldPosition(new Vector3());
+    if (classic) {
+      const finish=graph.getObjectByName('Race finish gantry');
+      if(!finish?.visible)throw Error('No visible finish anchor for the requested runout metre');
+      actual.sub(finish.getWorldPosition(new Vector3()));
+    }
+    const expected=new Vector3(...(classic ?? atlasRunoutExpectedPosition(id,metres,lane,altitude)));
+    const runoutPositionError=actual.distanceTo(expected);
     if (!Number.isFinite(runoutPositionError)||runoutPositionError>.2) {
       throw Error('Player did not render at the requested runout metre (error '+runoutPositionError.toFixed(3)+' m)');
     }

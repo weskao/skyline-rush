@@ -3,6 +3,8 @@ import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import * as fixed from '../scripts/atlas-fixed-poses.mjs';
 import { raceTrack } from '../src/race-tracks.ts';
+import { classicRoadRoute } from '../src/classic-road-routes.ts';
+import { classicRoadPosition } from '../src/classic-road-position.ts';
 import { trackPoint, trackRunoutFrame } from '../src/track-paths.ts';
 
 function invalidPose(id,options,pattern) {
@@ -32,10 +34,10 @@ test('fixed runout review requires a supported chase-only visual scenario with a
 
 test('runout validation includes straight measured tails but not CourseGraph projections',()=>{
   assert.equal(typeof fixed.supportsAtlasFixedRunout,'function');
-  for(const id of ['cosmic','taipei','alpine','coastal','frostbite-canyon','monsoon-ruins','stormline-megacity','volcanic-crown']){
+  for(const id of ['cosmic','taipei','alpine','coastal','frostbite-canyon','monsoon-ruins','stormline-megacity','volcanic-crown','canyon','aurora']){
     assert.equal(fixed.supportsAtlasFixedRunout(id),true,id);
   }
-  for(const id of ['canyon','aurora','dune-tempest','skyfall-archipelago','tokyo','unknown']){
+  for(const id of ['dune-tempest','skyfall-archipelago','tokyo','unknown']){
     assert.equal(fixed.supportsAtlasFixedRunout(id),false,id);
   }
 });
@@ -50,4 +52,20 @@ test('measured runout validation uses the renderer origin past the rounded timin
     const position=fixed.atlasRunoutExpectedPosition(id,metres,lane,altitude);
     assert.deepEqual(position,expected,id);
   }
+});
+
+
+test('rolling-origin runs use the rendered finish gantry as the independent distance anchor',()=>{
+  assert.equal(typeof fixed.atlasClassicRunoutExpectedOffset,'function');
+  for (const id of ['canyon','aurora']) {
+    const length=raceTrack(id).length, route=classicRoadRoute(id);
+    for(const extra of [35,140,210]){
+      const d=length+extra,x=4,altitude=3;
+      const expected=classicRoadPosition(route,d,x,altitude,length);
+      const measured=fixed.atlasClassicRunoutExpectedOffset(id,d,x,altitude);
+      assert.deepEqual(measured,expected,id);
+      assert.ok(Math.hypot(...measured)>extra*.85,id);
+    }
+  }
+  assert.equal(fixed.atlasClassicRunoutExpectedOffset('cosmic',10050,0,0),null);
 });
