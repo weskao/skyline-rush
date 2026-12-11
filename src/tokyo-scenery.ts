@@ -13,6 +13,8 @@ import type { TokyoConcrete } from './tokyo-concrete.ts';
 import { createTokyoDeckDetail } from './tokyo-deck-detail.ts';
 import { tokyoTrainShift, tokyoTrainState, type TokyoTrainState } from './tokyo-train-motion.ts';
 import { createTokyoShops, isTokyoShops } from './tokyo-shops.ts';
+import { createTokyoRoadsideKit, isTokyoRoadside } from './tokyo-roadside-kit.ts';
+import { SCENERY_CHUNK_METRES } from './world-tour-scenery.js';
 import { tokyoLampGain } from './world-tour-lighting.ts';
 import { createTokyoYatai } from './tokyo-yatai.ts';
 import { tokyoStreetLifePlan } from './tokyo-yatai-plan.ts';
@@ -56,6 +58,9 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
     return !host || !newShopPlots.has(host) || (!shops.replaces(host) && (quality !== 'medium' || !host.highOnly));
   });
   root.add(props.root);
+  const blocks = createTokyoRoadsideKit(place);
+  root.add(blocks.root);
+  let roadsideWindow = ''; // chunk, tier and Endless of the last roadside write
   const staticPoses = new Map<TokyoPlacement, Matrix4>();
   const pools = new Map<string, Pool>();
   const roadsideModels = new Map<string, Group>();
@@ -158,6 +163,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
   function detach(): void {
     shops.detach();
     props.detach();
+    blocks.detach(); roadsideWindow = '';
     for (const pool of pools.values()) for (const mesh of pool.instances) { mesh.removeFromParent(); mesh.dispose(); }
     for (const lamp of lamps.values()) lamp.dispose();
     if (cables) {
@@ -175,6 +181,7 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
 
   function attach(source: Object3D, part?: 'props'): void {
     if (part === 'props') return props.attach(source);
+    if (isTokyoRoadside(source)) { blocks.attach(source); roadsideWindow = ''; return; }
     if (isTokyoShops(source)) {
       shops.attach(source);
       cell = -1;
@@ -254,7 +261,8 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
     }
   }
 
-  function stream(distance: number, quality: string, time = 0, seed = 0, reducedMotion = false): void {
+  function stream(distance: number, quality: string, time = 0, seed = 0, reducedMotion = false, endless = false): void {
+    streamRoadside(distance, quality, endless);
     if (cables) cables.visible = quality !== 'medium' && tokyoUtilityDistrict(distance);
     const towerDistance = Math.abs(distance - TOKYO_TOWER.at);
     tower.visible = towerDistance < 1700;
@@ -290,6 +298,15 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
     props.stream(distance, quality, time, reducedMotion);
   }
 
+  /** The roadside blocks over the streets' own chunk window (world-tour-scene.js), so they show as far as the facades did. */
+  function streamRoadside(distance: number, quality: string, endless: boolean): void {
+    const chunk = Math.floor(Math.max(0, distance) / SCENERY_CHUNK_METRES), key = `${chunk}:${quality}:${endless}`;
+    if (key === roadsideWindow || !blocks.attached) return;
+    roadsideWindow = key;
+    const [behind, ahead] = quality === 'medium' ? [2, 9] : [3, 10];
+    blocks.stream(Math.max(0, chunk - behind) * SCENERY_CHUNK_METRES, (chunk + ahead + 1) * SCENERY_CHUNK_METRES, quality, endless);
+  }
+
   /** The deck train on its solid parts (tokyoTrainParts at race time): rewritten only when it moved or the window changed. */
   function runTrain(shift: number): void {
     trainShift = shift;
@@ -313,11 +330,14 @@ export function createTokyoScenery(concrete: () => TokyoConcrete | null = () => 
     root, tower, attach, detach, roadside, stream, surface,
     get active() { return enabled; },
     get hasShopKit() { return shops.attached; },
+    /** The Blender kit draws the roadside blocks: the streets leave their procedural facades out. */
+    get roadsideKitted() { return blocks.kitted; },
     /** `sunny`: the lamps keep a fifth of their night glow in daylight (a colour write, on the change only). */
     show(on: boolean, sunny = false) {
       if (on !== enabled) cell = -1;
       root.visible = enabled = on && loaded;
       shops.light(sunny);
+      blocks.light(sunny);
       props.show(enabled, sunny);
       if (sunny === daylit) return;
       daylit = sunny;

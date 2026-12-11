@@ -26,6 +26,7 @@ import { createTokyoHomesLayer } from './tokyo-homes-layer.ts';
 import { TOKYO_HOMES_ID } from './tokyo-homes-manifest.ts';
 import { TOKYO_SHOPS_MODEL_ID } from './tokyo-shops-manifest.ts';
 import { TOKYO_INFRA_MODEL_ID } from './tokyo-street-infra-manifest.ts';
+import { TOKYO_ROADSIDE_ID } from './tokyo-roadside-manifest.ts';
 import { loadTokyoRoadDecals, type TokyoRoadDecals } from './tokyo-road-decals.ts';
 import { createDayTint, createTokyoDaylight, tokyoSunny, type DaylightTargets } from './world-tour-lighting.ts';
 
@@ -129,7 +130,8 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
   const shops = tour && lateModel(TOKYO_SHOPS_MODEL_ID, 'shops', 'tokyoShops', tour.detailedLook.attachKit, () => {});
   const infra = tour?.detailedLook.infra, infraKit = infra && lateModel(TOKYO_INFRA_MODEL_ID, 'infra', 'tokyoInfra', infra.attach, infra.detach);
   const yataiKit = tour && lateModel(TOKYO_YATAI_ID, 'props', 'tokyoYatai', source => tour.detailedLook.attachKit(source, 'props'), () => undefined); // detached with the Tokyo layer
-  const requiredScenery = [scan, boats, cityKit, landmarks, spiralKit, tourKit, homesKit, shops, infraKit, yataiKit];
+  const roadsideKit = tour && lateModel(TOKYO_ROADSIDE_ID, 'roadside', 'tokyoRoadside', source => tour.detailedLook.attachKit(source), () => undefined); // detached with the Tokyo layer
+  const requiredScenery = [scan, boats, cityKit, landmarks, spiralKit, tourKit, homesKit, shops, infraKit, yataiKit, roadsideKit];
 
   function loadRoad(id: string, tier: MaterialTier, key: string, { load, anisotropy }: Road): void {
     roads.set(key, 'loading');
@@ -309,7 +311,7 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
       const tourJoined = tourKit?.update(look, racing) ?? false, infraJoined = infraKit?.update(look, racing) ?? false;
       const shopsJoined = tourKit?.attached && shops?.update(look, racing);
       const kitStreet = !!tourKit?.attached && tourKit.wanted(look);
-      const propsJoined = yataiKit?.update(look, racing) ?? false;
+      const propsJoined = yataiKit?.update(look, racing) ?? false, roadsideJoined = roadsideKit?.update(look, racing) ?? false;
       tour?.detailedLook.show(kitStreet, sunny);
       const boxed = trackId === 'tokyo' && !(kitStreet && yataiKit?.attached) && !tourKit?.pending(look) && !yataiKit?.pending(look);
       const stalled = vendors?.update(boxed, distance, seed !== undefined, quality, racing, sunny, time, reducedMotion) ?? false;
@@ -319,11 +321,11 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
       const tourLined = tourLining.update(look, quality, racing, preset, ultra);
       if (tour) tintRoad(tour.road.material as unknown as { color: Color }, sunny); // after the set joins: every tier's road
       const marksLaid = decals.update(look, look ? coastRoadTier(quality, ultra) : null, racing);
-      return updateRoad(look, quality, racing, preset, ultra) || laid || decked || raised || joined || sailing || built || marked || tourJoined || !!shopsJoined || infraJoined || propsJoined || stalled || tourPaved || tourLined || marksLaid || housed;
+      return updateRoad(look, quality, racing, preset, ultra) || laid || decked || raised || joined || sailing || built || marked || tourJoined || !!shopsJoined || infraJoined || propsJoined || stalled || tourPaved || tourLined || marksLaid || housed || roadsideJoined;
     },
     dispose(): void {
       controller.abort();
-      boats?.dispose(); scan.dispose(); landmarks?.dispose(); cityKit?.dispose(); neon?.dispose(); spiralKit?.dispose(); tourKit?.dispose(); shops?.dispose(); yataiKit?.dispose(); infraKit?.dispose(); homesKit?.dispose(); homes?.dispose();
+      boats?.dispose(); scan.dispose(); landmarks?.dispose(); cityKit?.dispose(); neon?.dispose(); spiralKit?.dispose(); tourKit?.dispose(); shops?.dispose(); yataiKit?.dispose(); roadsideKit?.dispose(); infraKit?.dispose(); homesKit?.dispose(); homes?.dispose();
       if (mountains) mountains.material.visible = true;
       if (poles) poles.material.visible = true;
       if (bare) { city && (city.visible = true); show(towers, true); }

@@ -6,7 +6,9 @@ import { tokyoPlazaQuads } from './tokyo-plaza.ts';
 import { TOKYO_WORKSITE, tokyoWorksiteSection } from './tokyo-worksite.ts';
 import { trackFrame } from './track-paths.ts';
 
-export type TokyoStreetQuality = 'medium' | 'high';
+/** `-kit`: the roadside blocks are drawn by the Blender kit (tokyo-roadside-kit.ts), so the facades are left out. */
+export type TokyoStreetQuality = 'medium' | 'high' | 'medium-kit' | 'high-kit';
+const NO_FACADES = { wall: { positions: [], colors: [] }, lit: { positions: [], colors: [] } };
 
 const paving = new MeshStandardMaterial({
   name: 'Tokyo street paving',
@@ -70,7 +72,8 @@ function appendSpill(spill: SpillQuads, positions: number[], colors: number[], i
   for (const value of spill.colors) colors.push(value);
 }
 
-export function createTokyoStreets(start: number, end: number, quality: TokyoStreetQuality) {
+export function createTokyoStreets(start: number, end: number, streets: TokyoStreetQuality) {
+  const kitted = streets.endsWith('-kit'), quality = kitted ? streets.slice(0, -4) : streets;
   const root = new Group();
   root.name = 'Tokyo curbs and sidewalks';
   const segments = Math.ceil((end - start) / (quality === 'high' ? 8 : 12));
@@ -117,7 +120,7 @@ export function createTokyoStreets(start: number, end: number, quality: TokyoStr
         else indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
       }
     }
-    const { wall, lit } = tokyoRoadsideQuads(start, end, side);
+    const { wall, lit } = kitted ? NO_FACADES : tokyoRoadsideQuads(start, end, side);
     const plaza = tokyoPlazaQuads(quality === 'high' ? start : end, end, side); // High only: Medium asks an empty range
     for (const [quads, to, tint, list] of [[wall, positions, colors, indices], [lit, lamps, lampColors, lampIndices],
       [plaza.wall, positions, colors, indices], [plaza.lit, lamps, lampColors, lampIndices]] as const) {

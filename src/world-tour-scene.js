@@ -177,7 +177,7 @@ export function createWorldTourScene(scene,vehicles){
           terrainHeight(id,item.distance,item.side,item.offset));
         chunk.add(prop);
       }
-      const earth=kit.terrain(id,index,level==='low',true,tokyo?.active ? level==='medium'?'medium':'high' : null);
+      const earth=kit.terrain(id,index,level==='low',true,tokyo?.active ? (level==='medium'?'medium':'high')+(tokyo.roadsideKitted&&!endlessActive?'-kit':'') : null);
       if(earth)chunk.add(earth);
       const from = index * SCENERY_CHUNK_METRES, to = from + SCENERY_CHUNK_METRES;
       const flat = marks && tokyo?.active && level !== 'low' && tokyoRoadDecalMesh(marks, from, to);
@@ -327,7 +327,7 @@ export function createWorldTourScene(scene,vehicles){
       branchRoad?.update(id === 'tokyo' && !endless, sceneryLayer.position, current, liveRace && quality === 'medium');
       streamScenery(id,distance,quality,sections); taipeiRiverbank.update(id,distance,quality,time,reducedMotion,endless);
       motion.update(id,distance,quality,time,reducedMotion,endless,!!tokyo?.active,seed,tokyo?.hasShopKit);
-      if (tokyo?.active) { tokyo.root.position.copy(sceneryLayer.position); tokyo.stream(distance,quality,time,seed,reducedMotion); }
+      if (tokyo?.active) { tokyo.root.position.copy(sceneryLayer.position); const kitted=tokyo.roadsideKitted; tokyo.stream(distance,quality,time,seed,reducedMotion,endlessActive); if(kitted!==tokyo.roadsideKitted){clearChunks();cachedOrigin=null;} } // the streets drop or restore their facades
       const tunnel=sections.find(s=>s.type==='boost-tunnel' && Math.abs(distance-(s.from+s.to)/2)<(id==='tokyo'?1300:1500));
       const rebuild=cachedOrigin!==origin||cachedQuality!==quality||cachedTunnel!==tunnel?.from;
       if(rebuild){
