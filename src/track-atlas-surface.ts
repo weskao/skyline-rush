@@ -24,6 +24,7 @@ type HookState = {
   ice: { value: Vector2 };
   dust: { value: number };
   orbitalSheen: { value: number };
+  coastalWet: { value: Vector2 };
   id: string;
 };
 const live = new WeakMap<MeshStandardMaterial, HookState>();
@@ -40,6 +41,7 @@ uniform float atlasRoadTireWear;
 uniform float atlasRoadDustClock;
 uniform float atlasOrbitalSheen;
 uniform vec2 atlasRoadIceOrigin;
+uniform vec2 atlasCoastalWetOrigin;
 uniform vec4 atlasRoadIceRanges;
 float atlasGrain(vec2 cell) {
   return fract(52.9829189 * fract(dot(cell, vec2(.06711056,.00583715))));
@@ -59,6 +61,24 @@ float atlasSeam = max(1.-smoothstep(.008,.015,min(atlasUV.y,1.-atlasUV.y)),
   1.-smoothstep(.008,.016,abs(atlasUV.x-.5)));
 diffuseColor.rgb *= 1. + atlasRoadStyle.x*(atlasFine*.78+atlasCoarse*.45) - atlasRoadStyle.z*atlasSeam;
 diffuseColor.rgb = mix(diffuseColor.rgb,atlasGroundTint,atlasShoulder);
+float coastalDampFilm = 0.;
+if (atlasCoastalWetOrigin.y > .5) {
+  float coastalWetStation = vAtlasRoadUV.y * ${ROAD_UV_METRES.toFixed(1)} + atlasCoastalWetOrigin.x;
+  float wetSpan = smoothstep(4710.,4855.,coastalWetStation) *
+    (1.-smoothstep(6430.,6570.,coastalWetStation));
+  if (wetSpan > 0.) {
+    // Long saline streaks pool beside the seaside verge without covering the lane paint.
+    float wetRibbon = .5 + .5*sin(coastalWetStation*.052+atlasUV.x*17.
+      + .62*sin(coastalWetStation*.015-atlasUV.x*43.));
+    float seaward = smoothstep(.34,.86,atlasUV.x);
+    float wetGrit = .88+.16*atlasCoarse+.13*atlasFine;
+    float spillStreak = .5+.5*sin(atlasUV.x*67. + .95*sin(coastalWetStation*.017));
+    float channels = smoothstep(.40,.86,spillStreak);
+    coastalDampFilm = wetSpan * wetGrit * (.36 + .64*seaward) *
+      (.43 + .57*smoothstep(.29,.75,wetRibbon)) * (.58+.42*channels);
+    diffuseColor.rgb *= mix(vec3(1.),vec3(.62,.69,.71),coastalDampFilm);
+  }
+}
 float atlasBlackIce = 0.;
 float atlasIceScratch = 0.;
 float atlasRoadAmber = 0.;
@@ -164,13 +184,18 @@ if (atlasRoadPaintStrength > 0.0) {
 
 /** Existing PBR material and draw, with no new textures, GLB files or objects. */
 export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: string, quality: VfxQuality,
-  dustTime = -1, iceStation = NaN): boolean {
+  dustTime = -1, iceStation = NaN, coastalUVStart = NaN): boolean {
   const profile = quality !== 'low' && Object.hasOwn(profiles,trackId) ? profiles[trackId] : undefined;
   let state = live.get(material);
   const dust = trackId==='canyon' && Number.isFinite(dustTime) ? dustTime : -1;
   const ice = trackId==='aurora' && Number.isFinite(iceStation);
   const origin = ice ? Math.floor(iceStation / ROAD_UV_PERIOD) * ROAD_UV_PERIOD : 0;
-  if(state){state.dust.value=dust;state.ice.value.set(origin,ice ? 1 : 0);}
+  const coastal = trackId==='coastal' && Number.isFinite(coastalUVStart);
+  const coastalOrigin = coastal ? Math.floor(coastalUVStart / ROAD_UV_METRES) * ROAD_UV_METRES : 0;
+  if(state){
+    state.dust.value=dust;state.ice.value.set(origin,ice ? 1 : 0);
+    state.coastalWet.value.set(coastalOrigin,coastal ? 1 : 0);
+  }
   if (state?.id === trackId && profile) return false;
   if (!profile) {
     if (!state) return false;
@@ -194,11 +219,12 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
     id:trackId, original:material.onBeforeCompile, key:material.customProgramCacheKey,
     pigment:{value:new Color(color)},style:{value:new Vector4(grain,edge,seam,damp)},paint:{value:paint},wear:{value:tireWear},dust:{value:dust},
     ice:{value:new Vector2(origin,ice ? 1 : 0)},orbitalSheen:{value:trackId==='cosmic' ? .49 : 0},
+    coastalWet:{value:new Vector2(coastalOrigin,coastal ? 1 : 0)},
   };
   live.set(material,state);
   const hook = state;
   const key = hook.key.call(material);
-  material.customProgramCacheKey = () => key + '|atlas-asphalt-v9';
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v10';
   material.onBeforeCompile = function(shader,renderer) {
     hook.original.call(this,shader,renderer);
     shader.uniforms.atlasGroundTint = hook.pigment;
@@ -208,12 +234,14 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
     shader.uniforms.atlasRoadDustClock = hook.dust;
     shader.uniforms.atlasOrbitalSheen = hook.orbitalSheen;
     shader.uniforms.atlasRoadIceOrigin = hook.ice;
+    shader.uniforms.atlasCoastalWetOrigin = hook.coastalWet;
     shader.uniforms.atlasRoadIceRanges = { value: auroraIceRanges };
     shader.vertexShader = 'varying vec2 vAtlasRoadUV;\n' + shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvAtlasRoadUV = uv;');
     shader.fragmentShader = roadNoise + shader.fragmentShader.replace('#include <color_fragment>',roadColor)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(.24,.102,.024)*atlasRoadAmber; totalEmissiveRadiance += vec3(.032,.010,.062)*orbitalPlateLight;')
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
         roughnessFactor=clamp(roughnessFactor-atlasRoadStyle.w*atlasEdge,0.0,1.0);
+        roughnessFactor = mix(roughnessFactor,.68,coastalDampFilm*.94);
         roughnessFactor = mix(roughnessFactor,.20,atlasBlackIce*.91);
         roughnessFactor = mix(roughnessFactor,.43,atlasIceScratch*.64);
         roughnessFactor = clamp(roughnessFactor-orbitalPlateGloss,0.0,1.0);

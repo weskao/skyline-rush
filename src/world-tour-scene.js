@@ -311,14 +311,15 @@ export function createWorldTourScene(scene,vehicles){
       const natural=id==='coastal'&&quality!=='low'&&!endless;
       endlessActive=endless; configure(id,natural);
       if(id==='coastal'&&syncCoastalSeaArch(heroGroup,natural,heroMaterials,WORLD_THEMES.coastal))cachedOrigin=null;
-      setAtlasRoadSurface(roadMat,endless?'':id,quality);group.visible=true;
+      group.visible=true;
       const theme=WORLD_THEMES[id],low=quality==='low',landscape=theme.prop;
       // The world is authored in camera-relative coordinates. Moving the
       // *entire group* by the centreline delta is exact; regenerating every
       // static InstancedMesh/road vertex each animation frame is not.
       // Before: >1000 CPU transforms + GPU instance-buffer uploads per frame.
       // Now: only when travelling into the next 12 m road sector.
-      const origin=Math.floor(Math.max(0,distance)/STEP)*STEP;
+      const origin=Math.floor(Math.max(0,distance)/STEP)*STEP, start=Math.max(0,origin-160);
+      setAtlasRoadSurface(roadMat,endless?'':id,quality,-1,NaN,id==='coastal'?start:NaN);
       const home=trackPoint(id,origin,endlessActive),current=trackPoint(id,distance,endlessActive);
       group.position.set(home.x-current.x,home.y-current.y,home.z-current.z);
       sceneryLayer.position.set(-home.x,-home.y,-home.z);
@@ -333,7 +334,6 @@ export function createWorldTourScene(scene,vehicles){
       const rebuild=cachedOrigin!==origin||cachedQuality!==quality||cachedTunnel!==tunnel?.from||cachedCosmicPreview!==cosmicPreview;
       if(rebuild){
         cachedOrigin=origin;cachedQuality=quality;cachedTunnel=tunnel?.from;cachedCosmicPreview=cosmicPreview;
-        const start=Math.max(0,origin-160);
         for(let i=0;i<=ROWS;i++){
         const s=start+i*STEP,f=drawnFrame(id,s);
         for(let side=0;side<2;side++){
