@@ -253,7 +253,9 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
   const strataTiles: { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>; material: THREE.MeshStandardMaterial }[] = [];
   const waterfallMaterial = frostbiteWaterfallStrata(materials.terrain);
   const slateMaterial = frostbiteWaterfallStrata(materials.terrain,true);
-  const basinIce = buildFrostbiteBasinIce(TILE,(x,z,y)=>height(x,z,y)+frostbiteBasinDrift(x,z));
+  const basinGround = (x:number,z:number,y:number)=>height(x,z,y)+frostbiteBasinDrift(x,z);
+  const basinIce=buildFrostbiteBasinIce(TILE,basinGround);
+  const basinForeground=buildFrostbiteBasinIce(TILE,basinGround,true);
   const cliffTerraces = buildFrostbiteCliffTerraces(TILE,(x,z,y)=>height(x,z,y)+frostbiteBasinDrift(x,z));
   const bankRanges: { geometry: THREE.BufferGeometry; lowCount: number; low: THREE.Sphere; full: THREE.Sphere; chunk: typeof chunks[number]; baseRadius: number; fullRadius: number }[] = [];
   const bankGround = (x:number,z:number,y:number)=>height(x,z,y)+frostbiteBasinDrift(x,z);
@@ -278,13 +280,14 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     const stock = anchors ? bakeFrostbiteShoulderAnchors(terraces,anchors) : terraces;
     stock.computeBoundingSphere();
     const low = stock.boundingSphere!;
-    const bank = hairpin || slate;
+    const foreground=basinForeground.get(tile), bank=hairpin||slate||Boolean(foreground);
     const lowCount = stock.index!.count;
-    const terrain = hairpin ? bakeFrostbiteBankDetail(stock, buildFrostbiteHairpinWall(bankGround), 'hairpinWall')
+    const ledged = hairpin ? bakeFrostbiteBankDetail(stock, buildFrostbiteHairpinWall(bankGround), 'hairpinWall')
       : slate ? bakeFrostbiteBankDetail(stock, buildFrostbiteWaterfallSlate(bankGround), 'waterfallSlate') : stock;
+    const terrain=foreground?bakeFrostbiteBasinIce(ledged,foreground,true):ledged;
     if (bank) terrain.computeBoundingSphere();
     const mesh = new THREE.Mesh(terrain, materials.terrain), chunk = new THREE.Group();
-    if (detail || cliffs || bank) strataTiles.push({ mesh, material: slate ? slateMaterial : waterfallMaterial });
+    if (detail || cliffs || hairpin || slate) strataTiles.push({ mesh, material: slate ? slateMaterial : waterfallMaterial });
     mesh.name = 'canyon-terrain'; chunk.name = `frostbite-tile-${tile}`; chunk.add(mesh);
     const x = x0 + TILE / 2, z = z0 + TILE / 2, bounds = terrain.boundingSphere!;
     const baseRadius = detail || ice || cliffs ? low.radius + Math.hypot(low.center.x - x, low.center.z - z) : TILE * Math.SQRT1_2;

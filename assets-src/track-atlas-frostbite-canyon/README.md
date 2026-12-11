@@ -29,10 +29,11 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/
 ```
 
 ## Basin and runout ice
-`frostbite-runtime-basin-ice.blend` contains six editable terrain tiles with
-525 runtime vertices. The faceted clusters stay outside the drivable
-surface, share the opaque tile draws, and add no collider. Six matched game
-frames retained all draw calls and added 345–460 triangles.
+`frostbite-runtime-basin-ice.blend` contains seven editable terrain tiles with
+675 runtime vertices, including two new foreground groups around 11.9 km.
+The faceted clusters stay outside the drivable surface, share the opaque tile
+draws, and add no collider. The new groups retain the original Low draw range.
+Six matched High game frames add at most 230 triangles with no new draw.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/build-runtime-basin-ice.py

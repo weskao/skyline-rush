@@ -12,19 +12,25 @@ const race=createFrostbiteRaceScene(new Scene());
 const output=[], sceneRoot=race.group;
 sceneRoot.updateMatrixWorld(true);
 sceneRoot.traverse(mesh=>{
-  const g=mesh.geometry, first=g?.userData.basinIceFirstVertex;
-  if(first===undefined)return;
-  const last=Math.min(g.attributes.position.count,...[g.userData.cliffTerraceStart,g.userData.shoulderAnchorStart].filter(value=>Number.isInteger(value)&&value>first));
-  const points=[...g.attributes.position.array].slice(first*3,last*3);
-  const colors=[...g.attributes.color.array].slice(first*3,last*3);
-  const faces=[];
-  for(let i=0;i<g.index.count;i+=3){
-    const row=[g.index.getX(i),g.index.getX(i+1),g.index.getX(i+2)];
-    if(row.every(v=>v<first||v>=last))continue;
-    if(row.some(v=>v<first||v>=last))throw Error('ice face touches terrain index');
-    faces.push(...row.map(v=>v-first));
+  const g=mesh.geometry;
+  if(!g)return;
+  for(const start of ['basinIceFirstVertex','basinForegroundStart']){
+    const first=g.userData[start];
+    if(first===undefined)continue;
+    const marks=[g.userData.cliffTerraceStart,g.userData.shoulderAnchorStart,g.userData.hairpinWallStart,
+      g.userData.waterfallSlateStart,g.userData.basinForegroundStart];
+    const last=Math.min(g.attributes.position.count,...marks.filter(value=>Number.isInteger(value)&&value>first));
+    const points=[...g.attributes.position.array].slice(first*3,last*3);
+    const colors=[...g.attributes.color.array].slice(first*3,last*3);
+    const faces=[];
+    for(let i=0;i<g.index.count;i+=3){
+      const row=[g.index.getX(i),g.index.getX(i+1),g.index.getX(i+2)];
+      if(row.every(v=>v<first||v>=last))continue;
+      if(row.some(v=>v<first||v>=last))throw Error('ice face touches terrain index');
+      faces.push(...row.map(v=>v-first));
+    }
+    output.push({name:'Frostbite basin ice · tile '+output.length,points,colors,faces});
   }
-  output.push({name:'Frostbite basin ice · tile '+output.length,points,colors,faces});
 });
 console.log(JSON.stringify(output));
 race.dispose();
