@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { summariseAtlasDriveBudget } from './atlas-drive-budget.mjs';
 import { join } from 'node:path';
 import { parseAtlasFixedMetres } from './atlas-fixed-poses.mjs';
-import { atlasReentryVisits, finishAtlasReentry } from './atlas-reentry-report.mjs';
+import { atlasReentryVisits, finishAtlasReentry, usableAtlasBudgetRow } from './atlas-reentry-report.mjs';
 import { TRACK_DETAIL_STATIONS } from '../src/track-detail-look.ts';
 
 const tracks = process.argv.slice(2);
@@ -71,7 +71,7 @@ const altitude = Number(process.env.ATLAS_ALTITUDE ?? 0);
 const view = process.env.ATLAS_VIEW ?? 'desktop';
 const viewport = view === 'portrait' ? { width:390,height:844 }
   : view === 'landscape' ? { width:844,height:390 } : { width:640,height:360 };
-if (!['desktop','portrait','landscape'].includes(view) || !['medium','high',...(fixedMetres.length?['low']:[])].includes(quality) ||
+if (!['desktop','portrait','landscape'].includes(view) || !['medium','high',...(fixedMetres.length || reentry ? ['low'] : [])].includes(quality) ||
   !Number.isFinite(altitude) || altitude < 0 || altitude > 12 || (checkGround && (!spacing || altitude !== 0 || driveOnly))) throw Error('Invalid atlas browser scenario');
 if (output) await mkdir(output, { recursive: true });
 // Invalid scenarios must fail without resolving either browser dependency.
@@ -127,9 +127,15 @@ try {
           const data={round:visit.round,...row};
           budgetReport.rows.push(data);
           console.log(JSON.stringify(data));
-          if (row.glError || !row.mounted || !row.inFrustum || !(row.load.drawCalls>0)) process.exitCode=1;
+          if (!usableAtlasBudgetRow(row)) process.exitCode=1;
         }
         const warmDelta=finishAtlasReentry(budgetReport.rows);
+        const unresolved=warmDelta.filter(row=>row.geometryDelta===null || row.textureDelta===null ||
+          row.geometryDelta>0 || row.textureDelta>0);
+        if (unresolved.length) {
+          console.error('Atlas warm re-entry has incomparable or growing resource counters',unresolved);
+          process.exitCode=1;
+        }
         if (output) await writeFile(join(output,'render-reentry.json'),JSON.stringify({
           ...budgetReport, source:software?'swiftshader-reentry-counters':'browser-reentry-counters',warmDelta,errors,
         },null,2));

@@ -442,13 +442,22 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=f
       presented=world.render(race,probeDue?5/60:1/60,race.elapsed,input);
     }finally{car.effects.ghost=ghost;}
     if(!presented){problems.push({distance:car.distance,reason:'no gameplay frame'});continue;}
+    // Capture gameplay counters before the photo and occlusion masks render
+    // additional passes in the same WebGL context.
+    if(probeDue&&driveBudget){
+      renderSamples.push({metres:Math.round(car.distance*100)/100,...world.inspectRenderLoad()});
+    }
     if(photoDue){
       // Save the present color framebuffer before depth-mask passes replace it.
       const image=activeComposer.renderer.domElement.toDataURL('image/png');
       const branch=race.course?.cars.get('YOU')?.travel;
+      const avatar=graph?.children.find(node=>node.userData.body && node.userData.wheels);
+      const coverage=measurePresentedAvatarCoverage(activeComposer,graph,avatar);
+      const close=race.pickups.filter(p=>Math.abs(p.distance-car.distance)<16)
+        .map(p=>({tier:p.tier,offset:p.distance-car.distance,x:p.x,altitude:p.altitude,taken:p.taken,downUntil:p.downUntil}));
       while(car.distance>=photoMetres[photos.length]){
         photos.push({target:photoMetres[photos.length],metres:car.distance,altitude:car.altitude,
-          ...(branch?{edge:branch.currentEdgeId,edgeMetres:branch.localS}:{}),image});
+          ...(branch?{edge:branch.currentEdgeId,edgeMetres:branch.localS}:{}),image,coverage,close,carX:car.x,elapsed:race.elapsed});
       }
     }
     if(!probeDue)continue;
@@ -464,9 +473,6 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=f
           problems.push({distance:car.distance,reason:'wheel ground probe failed',hits:ground.hits});
       }
     }else if(!nearGap)continue;
-    if(driveBudget){
-      renderSamples.push({metres:Math.round(car.distance*100)/100,...world.inspectRenderLoad()});
-    }
     const avatar=graph?.children.find(o=>o.userData.body&&o.userData.wheels);
     const coverage=withoutRaceTraffic(graph,()=>full
       ? measureOpaqueAvatarCoverage(activeComposer,graph,avatar)
@@ -474,7 +480,9 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=f
     const fraction=coverage.expected?coverage.missing/coverage.expected:1;
     const projection=world.inspectShowcase()[0];
     if(!projection.visible||Math.abs(projection.x)>=1||Math.abs(projection.y)>=1||Math.abs(projection.z)>=1||fraction>.12)
-      problems.push({distance:car.distance,coverage,projection:[projection.x,projection.y,projection.z]});
+      problems.push({distance:car.distance,coverage,projection:[projection.x,projection.y,projection.z],eye:camera.position.toArray(),
+        car:avatar.position.toArray(),quaternion:camera.quaternion.toArray(),aspect:camera.aspect,fov:camera.fov,
+        projectionMatrix:camera.projectionMatrix.toArray(),x:car.x,altitude:car.altitude,edge:graphCar?.travel.currentEdgeId});
     const missing=Math.round(fraction*1000)/10;
     if(missing>maxMissing){maxMissing=missing;maxMissingAt=Math.round(car.distance*100)/100;}
     frames++;

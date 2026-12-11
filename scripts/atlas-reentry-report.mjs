@@ -8,6 +8,16 @@ export function atlasReentryVisits(tracks) {
   return Array.from({length: ROUNDS}, (_,round)=>tracks.map(id=>({id,round}))).flat();
 }
 
+export function usableAtlasBudgetRow(row) {
+  const mountMatches = row.quality === 'low'
+    ? row.mounted === false && row.inFrustum === false
+    : row.mounted === true && row.inFrustum === true;
+  const {drawCalls,geometries,textures} = row.load ?? {};
+  return mountMatches && row.glError === 0 && Number.isFinite(row.metres) &&
+    Number.isInteger(drawCalls) && drawCalls > 0 &&
+    [geometries,textures].every(value=>Number.isInteger(value) && value>=0);
+}
+
 export function finishAtlasReentry(rows) {
   const plan = atlasReentryVisits(rows.filter(row=>row.round===0).map(row=>row.id));
   if (rows.length!==plan.length || rows.some((row,i)=>row.id!==plan[i].id || row.round!==plan[i].round)) {
@@ -17,8 +27,7 @@ export function finishAtlasReentry(rows) {
   return rows.slice(-width).map((row,i)=>{
     const before=rows[width+i];
     const matched=before.metres===row.metres && before.quality===row.quality &&
-      before.mounted && row.mounted && before.inFrustum && row.inFrustum &&
-      !before.glError && !row.glError;
+      usableAtlasBudgetRow(before) && usableAtlasBudgetRow(row);
     return {id:row.id, previousMetres:before.metres, metres:row.metres,
       geometryDelta:matched?row.load.geometries-before.load.geometries:null,
       textureDelta:matched?row.load.textures-before.load.textures:null};

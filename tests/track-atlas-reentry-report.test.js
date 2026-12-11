@@ -15,7 +15,7 @@ test('Atlas performance re-entry cycles use one ordered sequence and repeat each
 
 test('Atlas re-entry reports compare the two warm rounds, not initial uploads or frame timings', () => {
   const rows = atlasReentryVisits(['taipei','alpine']).map(({id,round})=>({id,round,
-    metres:id==='taipei'?700:900, mounted:true,inFrustum:true,glError:0,
+    quality:'high',metres:id==='taipei'?700:900, mounted:true,inFrustum:true,glError:0,
     load:{drawCalls:18,geometries:45+round*2,textures:round===0?8:9}}));
   const report=finishAtlasReentry(rows);
   assert.deepEqual(report.map(row=>[row.id,row.geometryDelta,row.textureDelta]),[
