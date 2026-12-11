@@ -83,7 +83,11 @@ export function appendWorldTourDetailMarks(mesh,instance,id,from,to,origin,quali
     }
     for(const side of [-1,1])instance(mesh,at++,id,station,lane+side*.58,.062,[.22,.026,length],origin,frame);
   };
-  for(const n of COSMIC_LAUNCH_DASH)dash(option.from+n,flightLane,7.5);
+  COSMIC_LAUNCH_DASH.forEach((n,i)=>{
+    // Ease toward the real off-centre flight lane before the launch gate.
+    const t=i/(COSMIC_LAUNCH_DASH.length-1);
+    dash(option.from+n,flightLane*(.55+.45*t*t*(3-2*t)),7.5);
+  });
   COSMIC_RETURN_DASH.forEach((n,i)=>dash(option.to+n,flightLane*(1-i*.12),5.7));
   mesh.count=at;
 }

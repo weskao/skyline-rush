@@ -13,7 +13,7 @@ branch, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_corrido
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 assert (branch["from_m"], branch["to_m"]) == (3000, 3500)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 1148 and len({obj.data for obj in parts}) == 16
+assert len(parts) == 1168 and len({obj.data for obj in parts}) == 17
 gate = [obj for obj in parts if obj.get("source_file") == "cosmic-runtime-flight-gate.blend"]
 anchor, = {obj.parent for obj in gate}
 assert len(gate) == 44 and anchor["race_station_m"] == 4248 and abs(anchor.scale.x - .98) < .0001
@@ -82,4 +82,14 @@ for i,point in enumerate(curb_mesh.vertices):
     assert (point.co-Vector((x,-z,y))).length < .00001
 assert all(tuple(face.vertices)==tuple(fp[3*i:3*i+3]) for i,face in enumerate(curb_mesh.polygons))
 assert not bpy.data.libraries
-print(f"{len(parts)} Cosmic scenery placements, {len({o.data for o in parts})} editable meshes; 520 docking panels")
+guide_tool=run_path(str(Path(__file__).with_name("build-runtime-flight-guides.py")))
+guide_data=guide_tool["extract"]()
+guides=[o for o in parts if o.get("source_file")=="cosmic-runtime-flight-guides.blend"]
+assert len(guides)==len(guide_data)==20 and len({g.data for g in guides})==1
+guide_order=sorted(guides,key=lambda g:(g["race_station_m"],g["lane_m"]))
+for guide,ref in zip(guide_order,sorted(guide_data,key=lambda r:(r["s"],r["lane"])),strict=True):
+    assert abs(guide["race_station_m"]-ref["s"])<.001 and abs(guide["lane_m"]-ref["lane"])<.001
+    matrix=guide_tool["matrix_for"](ref["m"])
+    assert max(abs(a-b) for x,y in zip(guide.matrix_world,matrix) for a,b in zip(x,y))<.001
+assert not bpy.data.libraries
+print(f"{len(parts)} Cosmic scenery placements, {len({o.data for o in parts})} editable meshes; 520 docking panels and 20 flight guides")

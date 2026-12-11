@@ -24,7 +24,12 @@ test('Cosmic flight guides bracket the actual launch and return inside one exist
     assert.ok(marker.frame.up.length===3);
     assert.equal(marker.index,276+(i<launch.length?i:i-launch.length));
   }
-  assert.ok(launch.every(x=>Math.abs(x.lane-flight.x)<1.5&&x.s<flight.from));
+  assert.ok(launch.every(x=>x.s<flight.from));
+  const launchCentres=launch.filter((_,i)=>i%2===0).map((x,i)=>(x.lane+launch[2*i+1].lane)/2);
+  assert.ok(launchCentres[0]>flight.x+3,'start the cue nearer the lane centre');
+  assert.equal(launchCentres.at(-1),flight.x,'reach the exact flight line before the trigger');
+  assert.ok(launchCentres.slice(1).every((x,i)=>x<launchCentres[i]),
+    'gradually move into the actual flight lane without moving the shortcut');
   assert.ok(entry.every(x=>x.s>flight.to));
   assert.ok(entry.at(-1).lane>entry[0].lane,'the inbound markings taper gently into the main lane');
   assert.equal(launch.length+entry.length,20);
