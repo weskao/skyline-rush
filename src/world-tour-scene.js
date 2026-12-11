@@ -16,7 +16,8 @@ import { createTokyoCrosswalk, createTokyoPavingTile } from './tokyo-street.ts';
 import { createTokyoLanePaint } from './tokyo-lane-paint.ts';
 import { appendWorldTourDetailMarks, placeWorldTourLaneMarks, placeWorldTourRoadEdges, WORLD_TOUR_DETAIL_MARK_SLOTS } from './world-tour-details.js'; import { setAtlasRoadSurface } from './track-atlas-surface.ts';
 import { makeLandmark, updateWorldTourHeroVisibility } from './world-tour-landmarks.js';
-import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, isSolidProp, propParts, clearOfRoad, DETAIL_KINDS, detailSetPlan, PROP_REACH, tokyoPropsApart } from './world-tour-scenery.js';
+import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, isSolidProp, clearOfRoad, DETAIL_KINDS, detailSetPlan, tokyoPropsApart } from './world-tour-scenery.js';
+import { solidParts } from './world-tour-solid-parts.js';
 import { createTunnelKit } from './world-tour-tunnels.js'; import { createWorldTourMotion } from './world-tour-motion.js';
 import { batchStaticChunk, poolStaticChunks, releaseStaticPool, taipeiOpeningPoolBucket, mergeStaticMeshes } from './world-tour-batching.ts';
 import { buildShaderRack } from './world-tour-shader-rack.ts'; import { tokyoRoadDecalMesh } from './tokyo-road-decals.ts';
@@ -66,17 +67,6 @@ export function landmarkSafePlan(id,chunk,low=false,endless=false){
   });
 }
 
-// Prop parts within reach of the car (lateral, along-road distance and height
-// relative to the road), so scenery that reaches into the road is solid.
-function solidParts(id,item){
-  const rise=terrainHeight(id,item.distance,item.side,item.offset),parts=[];
-  for(const b of propParts(item.kind)){
-    const left=item.side*item.offset+b.min.x*item.size,right=item.side*item.offset+b.max.x*item.size;
-    if(right>-PROP_REACH&&left<PROP_REACH)parts.push({from:item.distance-b.max.z*item.size,to:item.distance-b.min.z*item.size,
-      left,right,bottom:rise+b.min.y*item.size,top:rise+b.max.y*item.size,kind:item.kind});
-  }
-  return parts;
-}
 // LOD drops decorative props, never obstacles that are solid in the road.
 export function detailPlan(id,chunk,quality=false,endless=false,finiteVisual=!endless){
   const plan=landmarkSafePlan(id,chunk,false,endless),slots=quality===true||quality==='low'?2:quality==='medium'?3:4;

@@ -22,6 +22,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { createLensPass } from './lens-pass.ts';
 import { roadRibbon, putInstance as put } from './geometry.ts';
 import { classicRoadRoute, legacyClassicRoad } from './classic-road-routes.ts';
+import { classicRoadPosition } from './classic-road-position.ts';
 import { createClassicRoadRender } from './classic-road-render.ts'; import { setAtlasRoadSurface } from './track-atlas-surface.ts';
 import { createEffects } from './effects.js';
 import { createAeroVFX } from './aero-vfx.js';
@@ -79,13 +80,9 @@ const box = new THREE.BoxGeometry(1, 1, 1);
 const TOUR_IDS = new Set(['taipei', 'tokyo', 'alpine', 'coastal', 'cosmic']);
 const framedRoad = (id, endless = false) => TOUR_IDS.has(id) || id === CIRCUIT_ID || (!endless && (MEASURED_COURSE_IDS.has(id) || isCourseRuntime(id)));
 export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera = false) {
-  // Scoped continuation: finite career/Ghost path API still clamps at the finish.
   let endlessActive=false, curvedClassic = false, classicRoute = legacyClassicRoad;
   const roadCenter = d => classicRoute.point(d)[0], roadHeading = d => classicRoute.heading(d);
-  const classicPosition = (d, x, y, origin, _item, out = [0, 0, 0]) => { // also the effects worldPoint: `out` is reused per particle
-    const [px, pz] = classicRoute.point(d, x), [ox, oz] = classicRoute.point(origin);
-    out[0] = px - ox; out[1] = y + (classicRoute.elevation?.(d) ?? 0) - (classicRoute.elevation?.(origin) ?? 0); out[2] = pz - oz; return out;
-  };
+  const classicPosition = (d, x, y, origin, _item, out = undefined) => classicRoadPosition(classicRoute, d, x, y, origin, out);
   const skyPosition=(d,x=0,y=0,o=0)=>finiteSkyPosition(d,x,y,o,endlessActive),skyFrame=d=>finiteSkyFrame(d,endlessActive),
     trackPoint=(id,d)=>finitePoint(id,d,endlessActive),trackFrame=(id,d,span=false,branch=undefined)=>tokyoDriverFrame(branch,d) ?? finiteFrame(id,d,endlessActive,span),
     trackLocalPosition=(id,d,x=0,y=0,o=0,out=undefined)=>finitePosition(id,d,x,y,o,endlessActive,out);

@@ -11,7 +11,7 @@ const LEGACY_CEILINGS = {
   'src/main.js': 659,
   'src/world.js': 831,
   'src/game.js': 457,
-  'src/world-tour-scene.js': 431,
+  'src/world-tour-scene.js': 423,
   'src/CollectiblesGuide.vue': 437,
   'src/locales/ui.ts': 1135, // ratchet down after extracting tutorial strings; never raise this limit
 };
