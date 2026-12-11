@@ -71,7 +71,7 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
             });
           }
           return practical.draw(opening.shot, opening.progress, submit);
-        }, actor);
+        }, actor, scenePane());
       }
       opening.stop('cancel');
     }

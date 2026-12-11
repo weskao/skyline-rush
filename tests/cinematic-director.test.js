@@ -248,3 +248,44 @@ test('finish film keeps the car in portrait and both active fold panes without c
     }
   }
 });
+
+test('the title reveal keeps its car in the same fold pane as the title', () => {
+  const pane = { x: 462 / 900, y: 0, width: 438 / 900, height: 1 };
+  const c = new PerspectiveCamera(50, 900 / 700), d = createCinematicDirector();
+  c.setViewOffset(c.aspect, 1, -.18 * c.aspect, 0, c.aspect, 1);
+  const live = { ...c.view }, origin = new Vector3(), forward = new Vector3(0, 0, -1);
+  d.start(OPENING,0,()=>{});
+  for (const t of [15000, 15450, 15950, 16350]) {
+    d.draw(t,c,origin,forward,()=>{
+      c.updateMatrixWorld();
+      for (const x of [-1.1,1.1]) for (const y of [0,1.4]) for (const z of [-2.58,2.47]) {
+        const p = new Vector3(x,y,z).project(c), screenX = (p.x+1)/2;
+        assert.ok(screenX>pane.x+.015 && screenX<pane.x+pane.width-.015);
+      }
+    },pane);
+    assert.deepEqual(c.view,live);
+  }
+});
+
+test('Tokyo arrival looks down the lit corridor while keeping the car in the active pane', () => {
+  const shot = OPENING.find(item => item.id === '06-tokyo-night');
+  assert.ok(shot.from.target[2] >= 3 && shot.to.target[2] >= 3, 'frame the road ahead, not the lateral skyline');
+  const full = { x: 0, y: 0, width: 1, height: 1 };
+  for (const [aspect, pane] of [
+    [1440 / 900, full], [390 / 844, full],
+    [900 / 700, { x: 462 / 900, y: 0, width: 438 / 900, height: 1 }],
+    [620 / 840, { x: 0, y: 0, width: 1, height: 408 / 840 }],
+  ]) {
+    const camera = new PerspectiveCamera(50, aspect), d = createCinematicDirector();
+    const origin = new Vector3(), forward = new Vector3(0, 0, -1);
+    d.start([shot], 0, () => {});
+    for (const t of [0, 250, 625, 900, 1249]) d.draw(t, camera, origin, forward, () => {
+      camera.updateMatrixWorld(true);
+      for (const x of [-1.12, 1.12]) for (const y of [0, 1.4]) for (const z of [-2.58, 2.47]) {
+        const p = new Vector3(x, y, z).project(camera), sx = (p.x + 1) / 2, sy = (1 - p.y) / 2;
+        assert.ok(sx > pane.x + .015 && sx < pane.x + pane.width - .015);
+        assert.ok(sy > pane.y + .015 && sy < pane.y + pane.height - .015);
+      }
+    }, pane === full ? undefined : pane);
+  }
+});

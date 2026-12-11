@@ -119,6 +119,7 @@ after the film completes or is skipped.
 - **Purpose:** Reveal Tokyo at speed.
 - **Eye and aim:** Roadside tracking three-quarter; look along Tokyo's neon canyon.
 - **Trajectory and lens:** Parallel truck; foreground pillars pass. Vertical FOV: 48.
+- **Live framing:** A rear shoulder camera leads into the real station corridor instead of facing across the road; compact and folded screens keep the car inside the active view.
 - **Timing:** 7.20 s cue, 1.25 s duration. Quick ease-out.
 - **Lighting and grade:** Cyan rails, localized magenta. Minor streaks in peripheral pixels.
 - **Audio:** Gear rise + street ambience.
@@ -191,7 +192,7 @@ after the film completes or is skipped.
 - **Trajectory and lens:** Slow stable push; hold title-safe area. Vertical FOV: 43.
 - **Timing:** 15.00 s cue, 1.40 s duration. Ease-out.
 - **Lighting and grade:** Warm sunrise and cool facing fill. Single title accent; no screen flash.
-- **Live title:** Reuse the Home emblem and wide brand lettering, with readable text if the artwork cannot load.
+- **Live title:** Reuse the Home emblem and wide brand lettering, with readable text if the artwork cannot load. On compact and folded screens the same camera pulls back so the car does not cross the edge of the active frame.
 - **Audio:** Logo resolve + music downbeat.
 - **Entry and exit:** Hero match → logo recedes into Home.
 - **Integration owner:** opening director and existing World camera.
