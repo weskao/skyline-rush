@@ -16,14 +16,10 @@ import { constrainSkyfallIslandY } from './skyfall-island-clearance.ts';
 import { createSkyfallFlightCliff, placeSkyfallFlightSilhouettes, skyfallFlightSilhouettes } from './skyfall-flight-silhouettes.ts';
 import { addSkyfallGapPlinths } from './skyfall-gap-plinths.ts';
 import { addSkyfallOuterRail } from './skyfall-descent-rail.ts';
+import { skyfallFramePoint as framePoint } from './skyfall-frame-point.ts';
+import { addSkyfallCurvedCliff } from './skyfall-curved-cliff.ts';
 import { applySkyfallRoadFinish } from './skyfall-road-finish.ts';
 
-
-const framePoint = (f: SkyfallFrame, lateral = 0, height = 0) => new THREE.Vector3(
-  f.point.x + f.right[0] * lateral + f.up[0] * height,
-  f.point.y + f.right[1] * lateral + f.up[1] * height,
-  f.point.z + f.right[2] * lateral + f.up[2] * height,
-);
 
 /** Real, banked road triangles, with physically matching optional flight gaps. */
 function makeRoad(edgeId: string, start: number, end: number, paint: boolean): THREE.BufferGeometry {
@@ -352,7 +348,10 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
       road.name = `Skyfall ${edgeId} banked playable road`;
       chunk.add(road);
       addSkyfallCableBridge(chunk, edgeId, start, end, bridge);
-      if(paintedRoad)addSkyfallOuterRail(chunk,edgeId,start,end,bridge);
+      if(paintedRoad){
+        addSkyfallOuterRail(chunk,edgeId,start,end,bridge);
+        addSkyfallCurvedCliff(chunk,edgeId,start,end,islands.stone);
+      }
       addFloatingIslands(chunk, quality, edgeId, start, end, islands);
       addRealObstacles(chunk, edgeId, start, end);
       addLandingGuides(chunk, edgeId, start, end);
