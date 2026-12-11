@@ -6,9 +6,16 @@ import { finishRace, finishRaceFrame } from '../src/race-finish.js';
 import { ENDLESS_COLLISIONS } from '../src/endless-highway.ts';
 
 function completedRace() {
-  return Object.freeze({ phase: 'finished', routeFinish: true, elapsed: 58.62, mode: 'classic',
-    player: Object.freeze({ speed: 71, distance: 5000 }),
-    result: Object.freeze({ time: 58.62, position: 3, score: 520 }) });
+  const race = createRace('coast');
+  race.phase = 'racing';
+  race.elapsed = 58.62;
+  race.player.distance = race.length;
+  race.player.speed = 71;
+  finishRace(race, race.length - 1, 1 / 60);
+  // Keep the authentic result identity, but freeze the input used by the camera fixture.
+  return Object.freeze({ phase: race.phase, elapsed: race.elapsed, mode: race.mode,
+    player: Object.freeze({ speed: race.player.speed, distance: race.player.distance }),
+    result: Object.freeze(race.result) });
 }
 test('finish and post-race cameras are allowed 3.5s without altering the saved result', () => {
   const race = completedRace(), before = structuredClone(race);
@@ -99,4 +106,16 @@ test('only an authoritative course finish offers a finish-line cinematic', () =>
     assert.equal(result.finishBackdropMs, null, mode);
     assert.deepEqual(race.result, official);
   }
+});
+
+test('finish-line eligibility is live metadata, not part of the replay or a copied result', () => {
+  const race = createRace('coast');
+  assert.equal(Object.hasOwn(race, 'routeFinish'), false);
+  const finished = completedRace();
+  assert.equal(Object.hasOwn(finished, 'routeFinish'), false);
+  assert.equal(Object.hasOwn(finished.result, 'routeFinish'), false);
+
+  const options = { finishCamera: () => true };
+  assert.equal(createPresentation(undefined, options).update(finished, 0).finishCameraMs, 0);
+  assert.equal(createPresentation(undefined, options).update(structuredClone(finished), 0).finishCameraMs, null);
 });

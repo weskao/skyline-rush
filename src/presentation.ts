@@ -1,4 +1,5 @@
 import { createRaceHalfway, type HalfwayCue, type HalfwayRace } from './race-halfway.ts';
+import { crossedFinishLine } from './race-finish.js';
 import { finishCoastLimit, type FinishCoastRace } from './finish-coast.ts';
 import { POST_RACE, createGridCutPlayback } from './cinematic-shots.ts';
 import { createRacePrelude } from './race-prelude.ts';
@@ -7,7 +8,7 @@ export { bindRacePreludeUI } from './race-prelude-ui.ts';
 export { bindFinishCinematicUI } from './finish-cinematic-ui.ts';
 
 // Presentation time is independent of the fixed-step race clock and saved result.
-type PresentedRace = HalfwayRace & FinishCoastRace & { player: { speed: number }; routeFinish?: boolean };
+type PresentedRace = HalfwayRace & FinishCoastRace & { player: { speed: number }; result?: object | null };
 interface PresentationState {
   results: boolean;
   finishDistance: number;
@@ -53,7 +54,7 @@ export function createPresentation(onHalfway?: (cue: HalfwayCue | null, leaving:
       const completed = race.phase === 'finished';
       const enteredFinish = completed && previousPhase !== 'finished';
       if (enteredFinish) {
-        finishMode = race.routeFinish && !calm && cinematic.finishCamera?.() ? 'cinematic' : 'legacy';
+        finishMode = crossedFinishLine(race.result) && !calm && cinematic.finishCamera?.() ? 'cinematic' : 'legacy';
         finish = 0;
         finishTravel = (race.player.speed || 0) * 0.12 * 0.6;
         finishClearance = finishCoastLimit(race, finishTravel);

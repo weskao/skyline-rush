@@ -49,8 +49,10 @@ natural playback that same last pose and grade stay visible behind Results.
 Skip/Comfort and manual cameras retain their original control paths. This edit
 uses the real runout and camera, not a replay of a different finish or a static
 backdrop. The recorded route finish (including a final-lap crossing) is what
-enables this film. A stunt or checkpoint timer, a knockout, or the Endless
-collision limit takes the usual Results path without a finish-line camera.
+enables this film. The cue is live-only and leaves both the race replay and
+saved result unchanged. A stunt or checkpoint timer, a knockout, or the
+Endless collision limit takes the usual Results path without a finish-line
+camera.
 
 ## Live implementation review
 
