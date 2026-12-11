@@ -1,3 +1,5 @@
+import { trackPoint, trackRunoutFrame } from '../src/track-paths.ts';
+
 // Explicit metres keep visual A/B cameras reproducible across scene revisions.
 export function parseAtlasFixedMetres(text, label='ATLAS_FIXED_M') {
   if (text === undefined) return [];
@@ -17,4 +19,20 @@ export function parseAtlasOrbitAngle(text, fixed, camera) {
     throw Error('ATLAS_FIXED_ORBIT_DEG requires an angle from -180 to 180');
   }
   return Number(text);
+}
+
+// The classic/graph cameras use different local origins. These races share
+// the clamped origin and draw their finished cars with trackRunoutFrame.
+export function supportsAtlasFixedRunout(id) {
+  return ['taipei','alpine','coastal','cosmic','monsoon-ruins','volcanic-crown',
+    'stormline-megacity','frostbite-canyon'].includes(id);
+}
+
+/** Compare against the same race-relative frame used by the rendered car. */
+export function atlasRunoutExpectedPosition(id, metres, lane, altitude) {
+  // The timing line is in whole metres; measured road ends can be fractional.
+  // The renderer rebases to the actual path point, not to that rounded line.
+  const origin = trackPoint(id, metres);
+  const {point,right,up} = trackRunoutFrame(id, metres);
+  return ['x','y','z'].map((key,i)=>point[key]-origin[key]+right[i]*lane+up[i]*altitude);
 }

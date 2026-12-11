@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { summariseAtlasDriveBudget } from './atlas-drive-budget.mjs';
 import { join } from 'node:path';
-import { parseAtlasFixedMetres, parseAtlasOrbitAngle } from './atlas-fixed-poses.mjs';
+import { parseAtlasFixedMetres, parseAtlasOrbitAngle, supportsAtlasFixedRunout } from './atlas-fixed-poses.mjs';
 import { atlasReentryVisits, finishAtlasReentry, usableAtlasBudgetRow } from './atlas-reentry-report.mjs';
 import { TRACK_DETAIL_STATIONS } from '../src/track-detail-look.ts';
 import { raceTrack } from '../src/race-tracks.ts';
@@ -65,8 +65,8 @@ if (runoutOption!==undefined && runoutOption!=='1') throw Error('ATLAS_FIXED_RUN
 const runout=runoutOption==='1';
 const finish=fixedMetres.length ? raceTrack(pick[0]).length : 0;
 const beyond=fixedMetres.filter(m=>m>finish);
-if (runout && (!fixedMetres.length || fixedCamera!=='chase' || !['taipei','alpine','coastal','cosmic'].includes(pick[0]))) {
-  throw Error('Runout review requires fixed chase poses on a supported World Tour track');
+if (runout && (!fixedMetres.length || fixedCamera!=='chase' || !supportsAtlasFixedRunout(pick[0]))) {
+  throw Error('Runout review requires fixed chase poses on a supported point-to-point atlas track');
 }
 if (runout && (!beyond.length || beyond.some(m=>m>finish+400))) {
   throw Error('Runout review needs at least one post-finish pose and permits at most 400 m');
