@@ -9,6 +9,7 @@ import { createVolcanicCraterWall } from './volcanic-crater-look.ts';
 import { addVolcanicRoadSurface } from './volcanic-road-surface.ts';
 import { dressVolcanicBasaltRim, hasVolcanicBasaltRim } from './volcanic-basalt-rim.ts';
 import { styleVolcanicHeat,styleVolcanicParticle } from './volcanic-atmosphere-look.ts';
+import { dressVolcanicDescentWall } from './volcanic-descent-wall.ts';
 import { dressVolcanicDescentKerbs, hasVolcanicDescentKerbs } from './volcanic-descent-kerbs.ts';
 import { dressVolcanicLavaBanks, hasVolcanicLavaBanks } from './volcanic-lava-banks.ts';
 import { createVolcanicGallerySteam, dressVolcanicGallery, hasVolcanicGallery } from './volcanic-vent-gallery.ts';
@@ -183,7 +184,9 @@ export function createVolcanicCrownChunk(
     const descentKerbs = hasVolcanicDescentKerbs(edgeId);
     let coloredShoulder: THREE.MeshStandardMaterial | undefined;
     for(const side of [-1,1]){
-      const slope = shoulder(edgeId, from, to, rows, side, edge.width);
+      const base = shoulder(edgeId, from, to, rows, side, edge.width);
+      const slope = descentKerbs && side < 0
+        ? dressVolcanicDescentWall(base, edgeId, from, to, edge.width / 2) : base;
       const dressed = gallery ? dressVolcanicGallery(slope, edgeId, from, to, side, edge.width / 2)
         : hasVolcanicBasaltRim(edgeId,side) ? dressVolcanicBasaltRim(slope, edgeId, from, to, side, edge.width / 2)
         : lavaBanks && side > 0 ? dressVolcanicLavaBanks(slope, edgeId, from, to, edge.width / 2)

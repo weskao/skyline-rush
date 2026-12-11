@@ -23,8 +23,9 @@ export function dressVolcanicDescentKerbs(shoulder: THREE.BufferGeometry, edge: 
   if (!stations.length) return shoulder;
 
   const old = shoulder.getAttribute('position'), start = old.count;
-  const positions = Array.from(old.array), faces = Array.from(shoulder.index!.array), rgb: number[] = [];
-  for (let i = 0; i < start; i++) rgb.push(ROCK.r, ROCK.g, ROCK.b);
+  const positions = Array.from(old.array), faces = Array.from(shoulder.index!.array);
+  const color = shoulder.getAttribute('color'), rgb: number[] = color ? Array.from(color.array) : [];
+  if (!color) for (let i = 0; i < start; i++) rgb.push(ROCK.r, ROCK.g, ROCK.b);
   const quad = (a: number, b: number, c: number, d: number) => faces.push(a, b, c, a, c, d);
   for (const s of stations) {
     const centre = sampleVolcanicRoute(edge, s);
