@@ -1,3 +1,9 @@
+# Garage 車漆 shader 預熱（2026-12-11）
+
+- [x] RED：`91b5188` 的 CI #48745633246 shard 11 與 retry 皆在切換車漆時由 165 增至 169 programs，geometries 維持 555。同步共用 clearcoat variant 預熱與逐一車漆的 GPU 計數檢查；未改畫質或車漆。
+- [x] 本機 `node --test tests/matte-paint-finish.test.js` 4/4、`node --test tests/module-size.test.js` 3/3、TS/Vue/JS 型別檢查通過。
+- [ ] 完整 `make verify`、正式建置、實際 WebGL 與跨車型/跨裝置視覺驗收、exact-HEAD CI quality-gate。此環境的 GitHub tarball 依賴下載受阻，稀疏 checkout 缺少 public 素材；完整驗收保留未勾選。
+
 # World Tour 著色器與燈塔可見性（2026-12-10）
 
 - [x] 在 `48891fbe` 重現台北於 9,400 m 首次繪製河岸時增加一個 WebGL program。用隱藏樣本預熱同一材質，實際賽道從起跑到 9,400 m 維持 94 個 programs，河岸網格仍依距離建立。
@@ -7758,6 +7764,8 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] 噴口：`REAR_PORTS` 改為依車讀取（`src/rear-ports.ts`），Riftfin 恰好兩個同高同徑的後噴口；Roadster 與 GT 不變（`tests/rear-port-count.test.js`）。
 - [x] 目錄與存檔：需 24 顆星或每車一次的 24 小時試駕；雲端存檔與 `firestore.rules` 接受此 ID；名稱為 Riftfin T2／裂鰭 T2；共用塗裝「消光灰」為其出廠色。Node 單元測試綠燈。
 - [x] What's New：v0.34.0 條目已標上版本，Riftfin 另起新的 UPCOMING 條目（en、zh-TW），`tests/release-notes.test.js` 綠燈。尚缺實機畫面或影片，於發版前補錄。
+- [x] 模型重做（2026-12-11，對照 `assets-src/cars/riftfin-t2/matte-gray/01`–`07`）：只留掃描的 +X 半邊鏡射後體素重建，`iron` 填平皺摺與座艙綁帶溝；輪拱、雙燈縫、被龍骨分開的進氣口、尾燈槽、擴散器與座艙玻璃都是切在乾淨邊上的真幾何，輪子依 07 重新建模，不出貨貼圖。High 24,067 三角形／831,800 B／23 draws／2 張貼圖 → 23,130／116,232 B／23 draws／0 張；Low 13,927／346,212 B → 12,456／78,548 B；材質數 8 不變。`check-glb --promote` 兩個 LOD 皆 PASS。`tests/riftfin-t2-model.test.js` 新增左右對稱與雙鰭、玻璃平整兩項並收緊皺摺上限，在舊 GLB 上為 RED（左右差 0.252 m／0.259 m，玻璃摺面 16.9%／24.3%，皺摺 7.6%／12.9%），新 GLB 綠燈。噴口、升力噴嘴與風扇節點未改。對照圖 `.artifacts/riftfin-compare/sheet.png`（`compare/render_compare.py`，Blender Cycles，非遊戲畫面）。
+- [ ] 模型與概念圖的剩餘差距：俯視輪廓比概念圖短而寬（比例照掃描）、尾噴孔較小（合約尺寸不動）、座艙玻璃比概念圖的泡罩小、沒有門檻線、引擎蓋稜線偏軟、沒有人字胎紋。需美術確認是否接受。
 - [ ] 瀏覽器驗收（**未執行，擁有者 2026-12-11 要求跳過**）：`tests/riftfin-t2-browser.spec.js` 已撰寫並通過靜態檢查（`browser-timeouts`、`browser-specs-load`），但未實際執行。尚未執行：`HERO_CAR=riftfin-t2` 矩陣、桌面與 390×844、844×390 的真實 WebGL 截圖、`make verify` 的瀏覽器部分，以及 `/screen-record`。
 - [ ] 比例：`fitToRoadsterSize` 的 y、z 共用一個縮放係數，因此 Riftfin 車頂顯示比 Roadster 高約 6.5%，車長則短一些（兩者各在 8% 內，車頂高 × 車長在 3% 內）。需美術確認。
 - [x] 消光灰一致性（feature/riftfin-t2-matte-consistency）：盤點 Home、Garage 展示間、Garage 道路視角、Studio、漂移預覽、Coming Soon、車輛首映、比賽、兩張卡圖與 Low/High 共 10 種畫面。發現兩處差異，皆已修在共用塗裝路徑：

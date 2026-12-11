@@ -28,7 +28,7 @@ import { createAeroVFX } from './aero-vfx.js';
 import { vfxSettings, createSprintVfx, sprintBloomBoost, sprintFovOffset } from './vfx-settings.ts';
 import { raceCameraView, rigBack, rigLook, rigHeight, rigFov, rigShake, rigKick, rigRumble, rigJolt, rumbleFloor, stepCameraSwing, frameChaseSightline, frameGraphChaseVisibility, preserveGraphChaseRadius } from './race-camera.ts';
 import { observeRenderSize, renderPixelRatioForQuality, renderSamples } from './render-resolution.ts';
-import { warmupShaders } from './shader-warmup.ts';
+import { warmupShaders } from './shader-warmup.ts'; import { createGaragePaintWarmup } from './garage-paint-warmup.ts';
 import { createRenderer } from './webgl-renderer.ts';
 import { createWorldFrameReadiness, createWorldFrameDraw } from './world-frame-readiness.ts';
 import { t, getLocale, onLocaleChange } from './i18n.ts';
@@ -359,13 +359,13 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   let photoView = null, photoCapture = null, garageCamera = null, garageHomePreview = false, garagePose = null, garageLighting = 'bright';
   const syncGarageLighting = () => { lens.uniforms.gain.value = garageCamera || garagePose ? GARAGE_LIGHTING[garageLighting] : 1; };
   const raceVisuals = createRaceVisuals({ scene, renderer, sky: sky.material.uniforms });
-  let warmupPending = true, garageWarmupPending = true;
+  let warmupPending = true, garageWarmupPending = true; const garagePaintWarmup = createGaragePaintWarmup(renderer, camera);
   function ensureGarageStage() {
     if (garageStage) return;
     garageStage = createPreparedGarageStage(environment.texture, carEnvironment, visual, garagePaint, garagePreviewSkins);
     garageWarmupPending = true;
   }
-  const restoreWarmup = () => { warmupPending = garageWarmupPending = true; frames.invalidate(); };
+  const restoreWarmup = () => { warmupPending = garageWarmupPending = true; garagePaintWarmup.reset(); frames.invalidate(); };
   canvas.addEventListener('webglcontextrestored', restoreWarmup);
   const sizing = observeRenderSize(canvas, renderer, composer, camera, visual.quality);
   const frames = createWorldFrameReadiness(canvas);
@@ -467,7 +467,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const { homeStage, homeFit, heroPose, showroom, homeFov, portraitShift } = updateHomeCamera(race.trackId, visual, preview, !!(garageCamera || garageHomePreview), !!foldable, snapshot, !!upcomingStage.scene, upcomingStage.authoredShot);
       updateFoldableProjection(camera, garageCamera || photoView ? null : foldable, preview, homeStage && !framedRoad(race.trackId), portraitShift);
       if (!showroom && !snapshot) homeShowroom.clear();
-      if (studioPose && garageStage && preview) { if (modelPending && !opening) return frames.wait(snapshot); const stage = garageStage, drawStudio = () => { renderPass.scene = stage.scene; stage.update(camera, studioPose, idleTime, motionPreference.matches || visual.comfortable); lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0; configureBloom(bloom, visual.quality, .01, 1.1); if (garageWarmupPending && !opening) { garageWarmupPending = false; warmupShaders(renderer, stage.scene, camera, composer.readBuffer); } return drawFrame(race, dt, snapshot, null, opening ? { ...opening, actor: stage.modelHost.car } : undefined); };
+      if (studioPose && garageStage && preview) { if (modelPending && !opening) return frames.wait(snapshot); const stage = garageStage, drawStudio = () => { renderPass.scene = stage.scene; stage.update(camera, studioPose, idleTime, motionPreference.matches || visual.comfortable); lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0; configureBloom(bloom, visual.quality, .01, 1.1); if (garageWarmupPending && !opening) { garageWarmupPending = false; warmupShaders(renderer, stage.scene, camera, composer.readBuffer); } if (!opening && !snapshot) garagePaintWarmup.prepare(stage.scene, stage.modelHost.car, composer.readBuffer, 'studio'); return drawFrame(race, dt, snapshot, null, opening ? { ...opening, actor: stage.modelHost.car } : undefined); };
         return opening ? preserveCameraView(camera, () => stage.withoutInspectionEffects(drawStudio)) : drawStudio(); } // Studio shares the renderer but an opening shot does not leave its camera behind.
       if (preview && upcomingStage.scene && !opening) {
         if (modelPending) return frames.wait(snapshot);
@@ -475,7 +475,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         upcomingStage.update(camera, idleTime, visual, motionPreference.matches || visual.comfortable, heroPose, homeFov);
         homeFraming.fitStage(homeFit, snapshot, upcomingStage.activeTrack ?? '', foldable && foldScenePane(foldable) || undefined, projectedCarBounds, upcomingStage.modelHost);
         lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0;
-        configureBloom(bloom, visual.quality, UPCOMING_HOME_BLOOM, UPCOMING_BLOOM_THRESHOLD);
+        configureBloom(bloom, visual.quality, UPCOMING_HOME_BLOOM, UPCOMING_BLOOM_THRESHOLD); if (garageHomePreview && !snapshot && upcomingStage.modelHost) garagePaintWarmup.prepare(upcomingStage.scene, upcomingStage.modelHost.car, composer.readBuffer, upcomingStage.activeTrack ?? 'showcase');
         return drawFrame(race, dt, snapshot, upcomingStage.activeTrack ?? race.trackId);
       }
       renderPass.scene = scene;
@@ -803,7 +803,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const boostGlow = sprintActive ? sprintBloomBoost(sprintFrame, visual.bloom, feedback.ignition) : 0;
       const bloomStrength = lighting ? upcomingRaceBloom(boostGlow) : TOUR_IDS.has(trackId) ? .085 : coastLook.bloomStrength(trackId === 'coast' ? COAST_LIGHTING.bloom : .42) + boostGlow;
       configureBloom(bloom, visual.quality, bloomStrength, lighting ? UPCOMING_BLOOM_THRESHOLD : coastLook.bloomThreshold(1.1));
-      if (warmupPending && !opening) { warmupPending = false; warmupShaders(renderer, scene, camera, composer.readBuffer); }
+      if (warmupPending && !opening) { warmupPending = false; warmupShaders(renderer, scene, camera, composer.readBuffer); } if (garageHomePreview && !modelPending && !snapshot) garagePaintWarmup.prepare(scene, player, composer.readBuffer, trackId);
       const showroomFrame = homeShowroom.begin(showroom && !opening, snapshot);
       try { if (!drawFrame(race, dt, snapshot, garageHomePreview ? null : race.trackId, opening ?? undefined, cameraMode || photoView ? null : presentation.finishCameraMs)) return false; }
       finally { if (showroomFrame) homeShowroom.end(); }
