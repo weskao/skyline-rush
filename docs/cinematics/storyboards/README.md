@@ -79,7 +79,9 @@ Chromium Low and Medium; held frames show composition, not timing or FPS.
   portrait camera on the road side of the guardrail until the car clears it.
   The flight rises into the wide shoreline view, then visibly descends and
   slows into the title without changing road station. An uncut camera path
-  carries the near flight into the crane and returns to the title angle. At
+  carries the near flight into the crane and returns to the title angle. The
+  road cinematics own their lens: Home’s panel-fit crop does not carry into
+  the flight or title. At
   the final location edit the lens starts in the real Home view and the car
   enters quickly from the edge, instead of showing a sky-only angle before the
   showcase. The settled car and live Home use exactly the same camera.
