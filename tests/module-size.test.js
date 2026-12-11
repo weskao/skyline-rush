@@ -9,9 +9,9 @@ const MAX_LINES = 400;
 // A data catalog (translations) may stay large; everything else here is debt to split further.
 const LEGACY_CEILINGS = {
   'src/main.js': 659,
-  'src/world.js': 831,
+  'src/world.js': 806,
   'src/game.js': 457,
-  'src/world-tour-scene.js': 423,
+  'src/world-tour-scene.js': 420,
   'src/CollectiblesGuide.vue': 437,
   'src/locales/ui.ts': 1135, // ratchet down after extracting tutorial strings; never raise this limit
 };

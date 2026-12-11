@@ -1,6 +1,5 @@
 import { placeWorldTourLandmarks, syncCoastalSeaArch } from './world-tour-landmark-placement.js';
-import { useTaipeiFrontages } from './world-tour-landmark-frontage.js';
-import { alpineSupersededBankProp } from './alpine-granite-terrain.ts';
+import { filterTourDetailPlan } from './world-tour-detail-plan.js';
 import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRaceRoadside } from './taipei-race-roadside.ts';
 import * as THREE from 'three';
 import { RACE_TRACKS } from './game.js';
@@ -16,7 +15,7 @@ import { createTokyoCrosswalk, createTokyoPavingTile } from './tokyo-street.ts';
 import { createTokyoLanePaint } from './tokyo-lane-paint.ts';
 import { appendWorldTourDetailMarks, placeWorldTourLaneMarks, placeWorldTourRoadEdges, WORLD_TOUR_DETAIL_MARK_SLOTS } from './world-tour-details.js'; import { setAtlasRoadSurface } from './track-atlas-surface.ts';
 import { makeLandmark, updateWorldTourHeroVisibility } from './world-tour-landmarks.js';
-import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, isSolidProp, clearOfRoad, DETAIL_KINDS, detailSetPlan, tokyoPropsApart } from './world-tour-scenery.js';
+import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, clearOfRoad, DETAIL_KINDS, detailSetPlan, tokyoPropsApart } from './world-tour-scenery.js';
 import { solidParts } from './world-tour-solid-parts.js';
 import { createTunnelKit } from './world-tour-tunnels.js'; import { createWorldTourMotion } from './world-tour-motion.js';
 import { batchStaticChunk, poolStaticChunks, releaseStaticPool, taipeiOpeningPoolBucket, mergeStaticMeshes } from './world-tour-batching.ts';
@@ -24,7 +23,7 @@ import { buildShaderRack } from './world-tour-shader-rack.ts'; import { tokyoRoa
 import { createTokyoRoadMarkingMaterial, tokyoRoadMarkingMesh } from './tokyo-road-markings.ts';
 import { createEndlessObstacleWindow } from './endless-world-tour-window.js'; import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { WORLD_THEMES } from './world-tour-themes.js'; import { tokyoDetailBlocker, tokyoKitBlocks } from './tokyo-clearance.ts'; import { tokyoStreamedProp } from './tokyo-rail-line.js';
-import { blocksLandmark as blocksFrontage, relocateTaipeiShelter, useCoastalVerge } from './world-tour-landmark-frontage.js';
+import { blocksLandmark as blocksFrontage, relocateTaipeiShelter } from './world-tour-landmark-frontage.js';
 export { WORLD_THEMES };
 const ROWS=138, STEP=12, HALF=12;
 const cube=new THREE.BoxGeometry(1,1,1);
@@ -67,14 +66,8 @@ export function landmarkSafePlan(id,chunk,low=false,endless=false){
   });
 }
 
-// LOD drops decorative props, never obstacles that are solid in the road.
 export function detailPlan(id,chunk,quality=false,endless=false,finiteVisual=!endless){
-  const plan=landmarkSafePlan(id,chunk,false,endless),slots=quality===true||quality==='low'?2:quality==='medium'?3:4;
-  const items=id==='taipei'&&finiteVisual?useTaipeiFrontages(plan,isSolidProp,slots>2)
-    :id==='coastal'&&finiteVisual&&slots>2?useCoastalVerge(plan,isSolidProp):plan;
-  const authored=id==='alpine'&&finiteVisual;
-  return slots===4&&!authored?items:items.filter(item=>(item.slot<slots||solidParts(id,item).length)&&
-    !(authored&&alpineSupersededBankProp(item.kind,item.distance)&&!solidParts(id,item).length));
+  return filterTourDetailPlan(id,landmarkSafePlan(id,chunk,false,endless),quality,finiteVisual,solidParts);
 }
 // Every solid part on a World Tour road, sorted by distance; static per track, so cached for good.
 const obstacleCache=new Map();

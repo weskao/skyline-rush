@@ -53,7 +53,8 @@ import { installCosmicShortcutPylonPaint, updateFallbackShortcutPylons } from '.
 import { createCoastScenery } from './coast-visuals.ts';
 import { createWorldCoastAssets } from './coast-assets.ts';
 import { nearestLandmark } from './landmark-bounds.ts';
-import { chooseShowcaseFraming, visibleShowcaseMeshes, isOpaqueShowcaseMesh } from './showcase-framing.ts';
+import { chooseShowcaseFraming } from './showcase-framing.ts';
+import { createShowroomClearShare } from './showcase-visibility.js';
 import { createContactShadow } from './contact-shadow.ts';
 import { isRaining, racePreset } from './board-effects.ts';
 import { createClassicTrackScenery } from './classic-track-scenery.ts';
@@ -207,18 +208,8 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   const coastAssets = createWorldCoastAssets(renderer, { scene, scenery: coastScenery, road, sky, sun, sea, seaLines, mountains, city, towers, poles, replaced: [classicScenery.groups.neon, poles, lamps, pillars, tunnelRoofs, tunnelWalls], spiral: skyScene.parts, tour: worldTourScene }, canvas.dataset);
   // Inspect car occlusion only when the showroom angle changes.
   const showcaseOccluders = scene.getObjectByName('World Tour authored scenery');
-  const showcaseRay = new THREE.Raycaster();
   const showcaseProbe = new THREE.PerspectiveCamera(50,1,.1,3000);
-  const carSightPoints = [
-    new THREE.Vector3(0,1.55,0),
-    new THREE.Vector3(-.85,1.05,1.25),
-    new THREE.Vector3(.85,1.05,1.25),
-    new THREE.Vector3(-.85,1.05,-1.25),
-    new THREE.Vector3(.85,1.05,-1.25),
-  ];
-  const sightTarget = new THREE.Vector3();
-  const sightDirection = new THREE.Vector3();
-  const projectedSight = new THREE.Vector3();
+  const showroomClearShare = createShowroomClearShare(showcaseOccluders, showcaseProbe, camera, player);
   let clearanceKey = '', clearancePlan = [0,0,0];
   // Orbit reuses eight fitted poses.
   const orbitTurns = [0,1,2,3,4,5,6,7].map(i=>i*Math.PI/4), spin = (v,a) => v.clone().sub(player.position).applyAxisAngle(camera.up,a).add(player.position);
@@ -251,36 +242,6 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
     }
     desiredCamera.addScaledVector(framingAxis,framing.back);
     lookTarget.addScaledVector(framingRight,framing.side).y-=framing.down;
-  }
-  function showroomClearShare(eye, look, projection = null) {
-    if(!showcaseOccluders?.visible) return 1;
-    const probe=projection||showcaseProbe;
-    if(!projection) {
-      probe.aspect=camera.aspect;
-      probe.position.copy(eye);
-      probe.lookAt(look);
-      probe.updateProjectionMatrix();
-    }
-    probe.updateMatrixWorld(true);
-    showcaseOccluders.updateMatrixWorld(true);
-    player.updateMatrixWorld(true);
-    const visibleMeshes = visibleShowcaseMeshes(showcaseOccluders);
-    let clear=0;
-    for(const local of carSightPoints) {
-      sightTarget.copy(local).applyMatrix4(player.matrixWorld);
-      projectedSight.copy(sightTarget).project(probe);
-      if(Math.abs(projectedSight.x)>.93 || Math.abs(projectedSight.y)>.93 ||
-        projectedSight.z<=-1 || projectedSight.z>=1)continue;
-      sightDirection.copy(sightTarget).sub(eye);
-      const length=sightDirection.length();
-      // Don't mistake the road just below the wheels for car occlusion.
-      if(length<.5)continue;
-      showcaseRay.set(eye,sightDirection.multiplyScalar(1/length));
-      showcaseRay.far=length-.4;
-      const obscured = showcaseRay.intersectObjects(visibleMeshes, false).some(hit => isOpaqueShowcaseMesh(hit.object));
-      if(!obscured)clear++;
-    }
-    return clear/carSightPoints.length;
   }
   function avoidShowcaseObstruction(distance) {
     if(!showcaseOccluders?.visible)return;
