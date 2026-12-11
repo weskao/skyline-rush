@@ -97,7 +97,25 @@ if (atlasRoadIceOrigin.y > .5) {
     * (1.-smoothstep(.55,1.8,reflectorBlur));
   atlasRoadAmber = reflectorStreak*reflectorRim*(.09+.43*atlasBlackIce)*(.88+.24*atlasFine);
 }
+float orbitalPlateGloss = 0.;
+float orbitalPlateLight = 0.;
 if (atlasOrbitalSheen > 0.) {
+  // Two staggered plate seams per 24 m UV tile. This repeats exactly across
+  // streaming rebases and fades before the near joints can flicker.
+  vec2 plate = vAtlasRoadUV * vec2(5., 2.);
+  vec2 plateAA = clamp(fwidth(plate), vec2(.003), vec2(.4));
+  plate.y += .5 * mod(floor(plate.x), 2.);
+  vec2 plateEdge = abs(fract(plate + .5) - .5);
+  vec2 plateGroove = 1.-smoothstep(vec2(.006,.006),vec2(.020,.020)+plateAA,plateEdge);
+  float plateFade = 1.-smoothstep(.055,.23,max(plateAA.x,plateAA.y));
+  float orbitalPlateJoint = max(plateGroove.x,plateGroove.y) * plateFade;
+  vec2 brushed = vAtlasRoadUV * vec2(294., 12.);
+  float brushFade = 1.-smoothstep(.45,1.12,max(fwidth(brushed.x),fwidth(brushed.y)));
+  float brush = (atlasGrain(floor(brushed))-.5)*brushFade;
+  float plateTint = .5+.5*sin(floor(plate.x)*9.27 + mod(floor(plate.y),8.)*1.570796);
+  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.124,.124,.157),.47*atlasOrbitalSheen);
+  diffuseColor.rgb *= 1.+atlasOrbitalSheen*(.15*(plateTint-.5)*plateFade+.18*brush-.49*orbitalPlateJoint);
+  orbitalPlateGloss = (.11+.04*plateTint)*(1.-.8*orbitalPlateJoint)*atlasOrbitalSheen;
   // Static spill from the orbital shoulder emitters. On the World Tour
   // ribbon v advances by one every 24 m, so two pulses align to its 12 m bays.
   // The center lanes stay dark; no reflected scene, texture or draw is needed.
@@ -107,6 +125,7 @@ if (atlasOrbitalSheen > 0.) {
   float filterWidth = clamp(fwidth(vAtlasRoadUV.y * 2.),.012,.22);
   float lamp = (1.-smoothstep(.07,.30+filterWidth,plane)) * (1.-smoothstep(.16,.48,filterWidth));
   diffuseColor.rgb += vec3(.124,.044,.228)*atlasOrbitalSheen*shoulder*(.36 + .64*lamp);
+  orbitalPlateLight = atlasOrbitalSheen*shoulder*lamp*(1.-.65*orbitalPlateJoint);
 }
 if (atlasRoadTireWear > 0.) {
   // A whole number of phases at the 64-repeat rebase keeps the worn tire paths fixed.
@@ -179,7 +198,7 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
   live.set(material,state);
   const hook = state;
   const key = hook.key.call(material);
-  material.customProgramCacheKey = () => key + '|atlas-asphalt-v8';
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v9';
   material.onBeforeCompile = function(shader,renderer) {
     hook.original.call(this,shader,renderer);
     shader.uniforms.atlasGroundTint = hook.pigment;
@@ -192,11 +211,12 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
     shader.uniforms.atlasRoadIceRanges = { value: auroraIceRanges };
     shader.vertexShader = 'varying vec2 vAtlasRoadUV;\n' + shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvAtlasRoadUV = uv;');
     shader.fragmentShader = roadNoise + shader.fragmentShader.replace('#include <color_fragment>',roadColor)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(.24,.102,.024)*atlasRoadAmber;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(.24,.102,.024)*atlasRoadAmber; totalEmissiveRadiance += vec3(.032,.010,.062)*orbitalPlateLight;')
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
         roughnessFactor=clamp(roughnessFactor-atlasRoadStyle.w*atlasEdge,0.0,1.0);
         roughnessFactor = mix(roughnessFactor,.20,atlasBlackIce*.91);
         roughnessFactor = mix(roughnessFactor,.43,atlasIceScratch*.64);
+        roughnessFactor = clamp(roughnessFactor-orbitalPlateGloss,0.0,1.0);
       `);
   };
   material.needsUpdate = true;
