@@ -9,6 +9,7 @@ import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE, shortcutPylons } from './game.
 import { DECK_DEPTH } from './road-falls.ts';
 import { createRoadRunout } from './road-runout.ts';
 import { dressVolcanicFinishBank } from './courses/volcanic-finish-bank.ts';
+import { addVolcanicPylonLook } from './courses/volcanic-pylon-look.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
 // Authored Volcanic chunks follow the very same unrounded CourseGraph arc lengths that
@@ -129,21 +130,9 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
   }
   const spots = VOLCANIC_TRACK.sections.filter(s => s.type === 'shortcut').flatMap(s => shortcutPylons(s));
   const pylonGeometry = new THREE.BoxGeometry(.4, SHORTCUT_TOLERANCE * 2, .4);
-  // Only passed markers inside the chase blind spot are culled. The full
-  // warning and physics footprint remain visible on approach.
-  const forwardStation = {value: 0};
   pylonGeometry.setAttribute('volcanicPylonStation',
     new THREE.InstancedBufferAttribute(Float32Array.from(spots, p=>p.distance),1));
-  materials.pylons.customProgramCacheKey = () => 'volcanic-pylon-passed-v1';
-  materials.pylons.onBeforeCompile = shader => {
-    shader.uniforms.atlasVolcanicPylonPlayer=forwardStation;
-    shader.vertexShader=shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float volcanicPylonStation; uniform float atlasVolcanicPylonPlayer;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-        float passed = atlasVolcanicPylonPlayer - volcanicPylonStation;
-        if (passed > 0. && passed < 18.) transformed = vec3(0.);
-      `);
-  };
+  const updatePylonLook=addVolcanicPylonLook(materials.pylons, pylonGeometry.parameters.height);
   extraGeometry.push(pylonGeometry);
   const pylons = new THREE.InstancedMesh(pylonGeometry, materials.pylons, spots.length);
   const object = new THREE.Object3D();
@@ -159,7 +148,7 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
   return {
     group,
     update(distance: number, time = 0, reducedMotion = false, quality: VfxQuality = 'medium'): void {
-      forwardStation.value=distance;
+      updatePylonLook(distance,quality!=='low');
       const { point, forward } = volcanicFrame(distance);
       group.visible = true;
       group.position.set(-point.x, -point.y, -point.z);
