@@ -18,11 +18,32 @@ the sequence is already wired or visually accepted.
 
 ## Live implementation review
 
-The current branch renders every opening beat with live scenes. Each beat
-still needs comparison with the authored framing and lighting below; a
-visible 3D shot is not by itself a visual acceptance. The review uses two
-different captures: uninterrupted playback for sequence and focus, and
-held live WebGL renders for shot composition, not timing or FPS.
+The branch renders every opening beat with live scenes. All 22 shots were
+compared with the storyboard at `b317343` using the actual gallery and live WebGL cameras.
+Uninterrupted playback separately verified the opening sequence and focus in
+Chromium Low and Medium; held frames show composition, not timing or FPS.
+
+- **01–04:** The existing car and Garage rig supply the cyan ignition,
+  right-facing wheel and silhouette, and ring orbit. The real floor and lamp
+  retain their authored materials rather than the concept's gloss.
+- **05–08:** Launch, Tokyo corridor, tire mist, and nitro use the actual track
+  and selectable effect library, not the denser neon or haze of the concept.
+- **09–12:** Coast flight, shore reveal, and title keep the real coastline.
+  The car enters from offscreen and settles into the interactive Home Garage,
+  rather than holding on the storyboard's open road.
+- **13–15:** The live Garage retains its controls and swaps in the Vantaire GT
+  without a second car. The real track gallery keeps the Coast preview and its
+  accessible selection controls rather than becoming a static wide image.
+- **16–19:** The grid overview settles into an outside-lane move and a chase
+  pose. A separate countdown capture shows the real 3 after the film, with the
+  HUD visible. The Coast rail is brighter than the concept; a trial extending
+  finish bloom protection to the grid was not effective enough to keep.
+- **20–22:** The actual line and rear-flank runoff remain visible. In the
+  finish fixture, 8th out of 8 at 1:19.68 was unchanged at Results; Choose
+  track returned control to the existing car and track in Home.
+
+Browser-emulated portrait, landscape, and book/tabletop fold checks are
+separate from physical-device performance, which remains unverified.
 
 Garage Inspect, Paint, and Effects use short moves of the existing camera;
 scrolling ordinary catalog sections doesn't move it. These transitions

@@ -29,7 +29,7 @@ export function createNavigationMotion() {
       const sectionChanged = next.garage && old?.garage && old.garageSection !== next.garageSection;
       const pageChanged = next.garage && old?.garage && old.garagePage !== next.garagePage;
       const move: Move | null = !old ? null :
-        old.phase === 'finished' ? 'home' :
+        old.phase === 'finished' ? (next.garage ? 'garage' : 'home') :
         old.phase !== 'ready' ? null :
         old.garage !== next.garage ? (next.garage ? 'garage' : 'home') :
         pageChanged ? (next.garagePage === 'studio' ? 'inspect' : 'garage-catalog') :
