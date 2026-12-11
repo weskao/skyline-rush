@@ -29,6 +29,12 @@ const GROVE_FOOTINGS = [
   // Higher crowns tie the dark faces to the surrounding grove without obscuring the outer signs.
   [2293,38,4.079,16], [2356,46,12.055,14], [2536,42,7.505,17], [2608,-34,.526,14],
   [2635,-38,9.358,17], [2815,46,9.861,16], [2887,-38,12.137,13],
+  // Upper switchbacks: rims surveyed around the full trunk footprint, not the sky backdrop.
+  [3079,36,10.624,18], [3101,-44,10.532,14], [3145,-38,2.808,20],
+  [3211,40,4.465,17], [3255,44,14.116,15], [3299,44,18.573,13],
+  [3343,-38,8.481,20], [3387,-36,3.775,17], [3431,-40,11.482,16],
+  [3497,36,6.843,21], [3563,40,14.177,16], [3651,-38,5.497,19],
+  [3717,40,8.001,18], [3783,44,14.194,14], [3849,-38,18.523,15],
 ] as const;
 export const AURORA_FIR_COMPANIONS = GROVE_FOOTINGS.map(([station,lane,foot,height]) => ({
   station,lane,seat:foot+.96,height,radius:height*.21,trunkHeight:Math.max(4.4,height*.26),trunkWidth:.95+height*.047,

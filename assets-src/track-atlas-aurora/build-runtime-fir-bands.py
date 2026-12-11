@@ -11,7 +11,7 @@ source = """
 import {Matrix4,Scene} from 'three';
 import {createClassicTrackScenery} from './src/classic-track-scenery.ts';
 import {classicRoadRoute} from './src/classic-road-routes.ts';
-import {auroraFirCompanions} from './src/aurora-forest-bands.ts';
+import {auroraFirCompanions,AURORA_FIR_COMPANIONS} from './src/aurora-forest-bands.ts';
 const kit=createClassicTrackScenery(new Scene()), route=classicRoadRoute('aurora');
 kit.update('aurora',route,121,'high',true);
 const batches=kit.groups.aurora.children.slice(0,3), matrix=new Matrix4();
@@ -30,15 +30,20 @@ for(let from=0;from<4000;from+=24*60){
     }
   }
 }
-// At 2.100 km the complete High companion window is present.
-kit.update('aurora',route,2100,'high',true);
-const companionStems=auroraFirCompanions(1980,3360,'high');
-for(const [i,{station}] of companionStems.entries()){
-  for(const [layer,mesh] of batches.entries()){
-    mesh.getMatrixAt(24+i,matrix);
-    parts[layer].poses.push({station,transform:[...matrix.elements]});
+// Use two overlapping real High windows; archive each authored stem only once.
+const savedStems=new Set();
+for(const first of [1980,2880]){
+  kit.update('aurora',route,first+120,'high',true);
+  for(const [i,{station}] of auroraFirCompanions(first,first+23*60,'high').entries()){
+    if(savedStems.has(station))continue;
+    savedStems.add(station);
+    for(const [layer,mesh] of batches.entries()){
+      mesh.getMatrixAt(24+i,matrix);
+      parts[layer].poses.push({station,transform:[...matrix.elements]});
+    }
   }
 }
+if(savedStems.size!==AURORA_FIR_COMPANIONS.length)throw Error('Fir archive misses authored stems');
 kit.dispose();
 console.log(JSON.stringify(parts));
 """

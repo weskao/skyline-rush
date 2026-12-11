@@ -115,14 +115,14 @@ test('finite Aurora has irregular, darker fir crowns without increasing instance
 test('the S-bend companions root on the snow shelf without adding any forest or curb draws',()=>{
   const route=classicRoadRoute('aurora'), terrainScene=new Scene(), slope=createAuroraEscarpment(terrainScene);
   const kit=createClassicTrackScenery(new Scene()), m=new Matrix4(), ray=new Raycaster();
-  const anchors=AURORA_FIR_COMPANIONS.map(({station,lane})=>[station,lane]);
+  const anchors=AURORA_FIR_COMPANIONS.filter(({station})=>station<3000).map(({station,lane})=>[station,lane]);
   assert.deepEqual(anchors.slice(0,8),[[2064,36],[2202,-33],[2364,-33],[2484,39],[2544,33],[2730,-39],[2844,42],[2970,-36]]);
   const layers=kit.groups.aurora.children;
   const counts=()=>layers.map(mesh=>mesh.count);
   const record=(slot)=>layers.slice(0,3).map(mesh=>{mesh.getMatrixAt(slot,m);return [...m.elements]});
   try{
     kit.update('aurora',route,2100,'high',true);
-    assert.deepEqual(counts(),[39,39,39,24],'the fifteen authored trees extend only the three existing forest batches');
+    assert.deepEqual(counts(),[46,46,46,24],'the visible trees extend only the three existing forest batches');
     const matrices=anchors.map(([station,lane],i)=>{
       const [canopy,trunk,snow]=record(24+i);
       assert.deepEqual(canopy,snow,'snow sits on the corresponding needles');
