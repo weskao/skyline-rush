@@ -19,11 +19,13 @@ import {WORLD_THEMES} from './src/world-tour-themes.js';
 import {trackFrame} from './src/track-paths.ts';
 import {COASTAL_SEA_LEVEL} from './src/coastal-waterline.ts';
 import {coastalInlandWall} from './src/coastal-retaining-wall.ts';
+import {COASTAL_SLIPWAY_STATION, coastalSlipway} from './src/coastal-slipway.ts';
 import {coastalHeadlandNet} from './src/coastal-headland-net.ts';
 import {coastalHeadlandTints} from './src/coastal-windward-headland.ts';
 import {createSceneryKit,SCENERY_CHUNK_METRES as CHUNK} from './src/world-tour-scenery.js';
 import {COASTAL_PATH_FROM as FROM,COASTAL_PATH_TO as TO,coastalBayPathSites} from './src/coastal-bay-path.ts';
 const kit=createSceneryKit(), out=[];
+let slipway=null;
 const windows=[['Lighthouse approach',10,15],['Headland',24,39],
   ['Seawall approaches',40,54],['Sheltered bay and runout',55,87]];
 if(process.argv[1]==='true')windows.push(['Start embankments',0,9],['Outer headland',16,23]);
@@ -40,6 +42,10 @@ for(const [sector,start,end] of windows){
       const positions=[...g.attributes.position.array], triangles=[...g.index.array];
       const colors=[...tints.array].map((component,i)=>Math.fround(component*m[i%3]));
       let netStations=[], retaining=false;
+      if(side===1){
+        const dock=coastalSlipway(start,end,rows,positions);
+        if(dock.points.length)slipway={...dock,colors:dock.colors.map((c,i)=>Math.fround(c*m[i%3])),station:COASTAL_SLIPWAY_STATION};
+      }
       if(side===0){
         const rock=coastalCapeTerrace(start,end,rows,positions,colors), first=positions.length/3;
         positions.push(...rock.points.map(Math.fround)); colors.push(...rock.colors.map(Math.fround));
@@ -91,7 +97,7 @@ if(process.argv[1]==='true'){
   seaArch={verts:Array.from({length:pos.count},(_,j)=>v.fromBufferAttribute(pos,j).applyMatrix4(arch.matrixWorld).toArray()),
     triangles:[...g.index.array],colors:[...g.attributes.color.array],station:entry.at};
 }
-console.log(JSON.stringify({banks:out,compound,seaArch}));
+console.log(JSON.stringify({banks:out,compound,seaArch,slipway}));
 """
 archive=json.loads(run(['node','--input-type=module','-e',source,str(args.full_route).lower()],cwd=here.parent.parent,
                      text=True,capture_output=True,check=True).stdout)
@@ -249,6 +255,28 @@ if archive["seaArch"] is not None:
     obj.location=origin
     obj["kind"]="coastal_natural_arch"
     obj["race_station_m"]=part["station"]
+    scene.collection.objects.link(obj)
+
+if archive["slipway"] is not None:
+    dock=archive["slipway"]
+    p,c,idx=(dock[k] for k in ("points","colors","indices"))
+    xyz=[(x,-z,y) for x,y,z in zip(p[::3],p[1::3],p[2::3],strict=True)]
+    origin=xyz[0]
+    verts=[tuple(v-o for v,o in zip(point,origin)) for point in xyz]
+    name="Seawall concrete slipway · 06330 m"
+    mesh=bpy.data.meshes.new(name)
+    mesh.from_pydata(verts,[],list(zip(idx[::3],idx[1::3],idx[2::3],strict=True)))
+    if mesh.validate():
+        raise ValueError(name)
+    mesh.update()
+    layer=mesh.color_attributes.new(name="AtlasColor",type="FLOAT_COLOR",domain="POINT")
+    for vertex,rgb in zip(layer.data,zip(c[::3],c[1::3],c[2::3],strict=True),strict=True):
+        vertex.color=(*rgb,1)
+    mesh.materials.append(material)
+    obj=bpy.data.objects.new(name,mesh)
+    obj.location=origin
+    obj["kind"]="coastal_slipway"
+    obj["race_station_m"]=dock["station"]
     scene.collection.objects.link(obj)
 
 scene.unit_settings.system='METRIC'

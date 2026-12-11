@@ -3,6 +3,7 @@ import { coastalHeadlandNet } from './coastal-headland-net.ts';
 import { Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, type Material } from 'three';
 import { coastalCapeTerrace } from './coastal-cape-terrace.ts';
 import { appendCoastalBayGroundDetails } from './coastal-bay-scrub.ts';
+import { coastalSlipway } from './coastal-slipway.ts';
 import { appendCoastalTidalBluff } from './coastal-tidal-bluff.ts';
 import { appendCoastalHeadlandAnchors } from './coastal-headland-anchors.ts';
 import { COASTAL_PATH_FROM, COASTAL_PATH_TO, dressCoastalBayPath } from './coastal-bay-path.ts';
@@ -22,6 +23,10 @@ export function prepareCoastalTerrainBank(vertices:number[],indices:number[],
   }else{
     colors.push(...appendCoastalHeadlandAnchors(start,end,vertices,indices).colors);
     colors.push(...appendCoastalTidalBluff(vertices,indices,tints.array,start,end,rows));
+    const slipway=coastalSlipway(start,end,rows,vertices), first=vertices.length/3;
+    vertices.push(...slipway.points);
+    indices.push(...slipway.indices.map(i=>first+i));
+    colors.push(...slipway.colors);
   }
   if(!colors.length)return tints;
   const merged=new Float32Array(tints.array.length+colors.length);

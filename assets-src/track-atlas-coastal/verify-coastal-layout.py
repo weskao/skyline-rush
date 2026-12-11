@@ -1,7 +1,9 @@
 """Verify editable coastal terrain and modular seawall in the race frame."""
 from collections import Counter
+import json
 from pathlib import Path
 from runpy import run_path
+from subprocess import run
 
 import bpy
 from mathutils import kdtree
@@ -16,7 +18,8 @@ assert (branch["from_m"], branch["to_m"]) == (4250, 4750)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
 lighthouse=[obj for obj in parts if obj.get("kind")=="coastal_keeper"]
 sea_arch, = (obj for obj in parts if obj.get("kind")=="coastal_natural_arch")
-landscape=[obj for obj in parts if obj not in lighthouse and obj is not sea_arch]
+slipway, = (obj for obj in parts if obj.get("kind")=="coastal_slipway")
+landscape=[obj for obj in parts if obj not in lighthouse and obj not in (sea_arch, slipway)]
 assert sea_arch["race_station_m"]==5060 and len(sea_arch.data.polygons)==164
 arch_heights=[(sea_arch.matrix_world @ vertex.co).z for vertex in sea_arch.data.vertices]
 assert min(arch_heights)<-33 and 9<max(arch_heights)<45
@@ -123,5 +126,31 @@ for a,b in zip(tidal,tidal[1:]):
         end=a.matrix_world @ a.data.vertices[len(a.data.vertices)-3+offset].co
         start=b.matrix_world @ b.data.vertices[offset].co
         assert (end-start).length<1e-3
+assert slipway["race_station_m"]==6330
+assert min((slipway.matrix_world @ v.co).z for v in slipway.data.vertices)<-33
+runtime = r"""
+import { createSceneryKit } from './src/world-tour-scenery.js';
+import { coastalSlipway } from './src/coastal-slipway.ts';
+const kit=createSceneryKit();
+const unpacked=kit.terrain('coastal',52,false,false), high=kit.terrain('coastal',52,false,false,null,true);
+const slab=coastalSlipway(6240,6360,11,unpacked.children[1].geometry.attributes.position.array);
+const g=high.children[0].geometry, a=g.attributes;
+const n=slab.points.length, first=a.position.count-n/3;
+const indices=Array.from(g.index.array.slice(-slab.indices.length),i=>i-first);
+console.log(JSON.stringify({indices,p:Array.from(a.position.array.slice(-n)),c:Array.from(a.color.array.slice(-n))}));
+kit.dispose();
+"""
+record=json.loads(run(["node","--input-type=module","-e",runtime],cwd=here.parent.parent,
+                      text=True,capture_output=True,check=True).stdout)
+assert len(slipway.data.vertices)*3==len(record["p"])
+assert len(slipway.data.polygons)*3==len(record["indices"])
+colors=slipway.data.color_attributes["AtlasColor"].data
+for i, (v, rgb) in enumerate(zip(slipway.data.vertices,colors,strict=True)):
+    x,y,z=record["p"][i*3:i*3+3]
+    point=slipway.matrix_world @ v.co
+    assert max(abs(a-b) for a,b in zip(point,(x,-z,y))) < .001
+    assert max(abs(a-b) for a,b in zip(rgb.color[:3],record["c"][i*3:i*3+3]))<1e-6
+assert all(tuple(f.vertices)==tuple(record["indices"][i*3:i*3+3])
+           for i,f in enumerate(slipway.data.polygons))
 assert not bpy.data.libraries
-print("766 landscape placements, 239 editable meshes, 66 keeper compound parts, 54 dune clusters and 29 bay verge markers")
+print("766 landscape placements, 239 editable meshes, 66 keeper compound parts, 54 dune clusters, 29 bay verge markers, 1 matched coastal slipway")
