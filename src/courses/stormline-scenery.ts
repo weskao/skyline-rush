@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { stormlineFloodFarBank } from './stormline-floodway.ts';
 import { STORMLINE_MEGACITY, type Point3 } from './stormline-megacity.ts';
 import { stormlineCanopyParts } from './stormline-canopies.ts';
-import { stormlineEntryStreetside } from './stormline-entry-streetside.ts';
+import { stormlineEntryStreetside, stormlineEntryWetLamps } from './stormline-entry-streetside.ts';
 import { stormlineSubstationAnchors, stormlineSubstationParts, stormlineYardReplacesTower } from './stormline-substation.ts';
 import { stormlineRoadLength } from './stormline-course-graph.ts';
 import { addStormlineFacade } from './stormline-facade.ts';
@@ -64,7 +64,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     metalness: 0.28, roughness: 0.55, side: THREE.DoubleSide });
   const wetDetail = quality !== 'low' && edge.mode === 'drive';
   const streetDrain = edgeId === 'night-start' || edgeId === 's-boulevard'
-    ? { width: edge.width, enabled: facadeEnabled } : undefined;
+    ? { width: edge.width, enabled: facadeEnabled, lamps: wetDetail ? stormlineEntryWetLamps(edgeId,from,to) : [] } : undefined;
   const span = curveStripeSpans[edgeId];
   const curve = wetDetail && span ? { width: edge.width, enabled: facadeEnabled, span,
     floodExitGrates: edgeId === 'hairpin-west' && to > floodExitGrates[0] && from < floodExitGrates[1]
@@ -82,7 +82,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   let oldRails:THREE.LineSegments|undefined, deckRails:THREE.Mesh|undefined;
   if (edge.mode === 'drive') {
     const positions: number[] = [], indices: number[] = [], wetUV: number[] = [];
-    const curveStations = curve ? new Float32Array((steps + 1) * 2) : undefined;
+    const curveStations = curve || streetDrain?.lamps.length ? new Float32Array((steps + 1) * 2) : undefined;
     const railLines = [[], []] as number[][];
     const glowLines = [[], []] as number[][];
     for (let i = 0; i <= steps; i++) {
