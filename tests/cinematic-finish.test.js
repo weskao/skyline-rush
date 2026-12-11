@@ -119,3 +119,22 @@ test('finish-line eligibility is live metadata, not part of the replay or a copi
   assert.equal(createPresentation(undefined, options).update(finished, 0).finishCameraMs, 0);
   assert.equal(createPresentation(undefined, options).update(structuredClone(finished), 0).finishCameraMs, null);
 });
+
+test('Results retains the final submitted camera even if a slow frame skips the end of the timeline', () => {
+  const race = completedRace(), presentation = createPresentation(undefined, { finishCamera: () => true });
+  presentation.update(race, 0);
+  presentation.afterDraw();
+  assert.equal(presentation.update(race, .04, false, 3.02).finishCameraMs, 3020);
+  presentation.afterDraw();
+  assert.equal(presentation.update(race, .04, false, .28).finishCameraMs, 3300);
+  // 3300 was requested, but a render limiter skipped that submission.
+  const results = presentation.update(race, .04, false, .26);
+  assert.equal(results.results, true);
+  assert.equal(results.finishCameraMs, null);
+  assert.equal(results.finishBackdropMs, 3020);
+  assert.equal(presentation.update(race, .04, false, .4).finishBackdropMs, 3020);
+  // A new race, including one whose finish frames never reached WebGL, cannot inherit that pose.
+  const next = completedRace();
+  presentation.update(next, 0);
+  assert.equal(presentation.update(next, .02, false, 4).finishBackdropMs, 3499);
+});
