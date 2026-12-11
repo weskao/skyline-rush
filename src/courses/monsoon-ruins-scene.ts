@@ -6,6 +6,7 @@ import { monsoonTempleClearing } from './monsoon-temple-clearing.ts';
 import { makeMonsoonPatinaBox } from './monsoon-ruin-patina.ts';
 import { chipMonsoonCascadeLedge, monsoonCascadeAt, monsoonFallsAnchor, monsoonFallsYaw, monsoonGorgeClearing, MONSOON_FALLS_STATION } from './monsoon-gorge.ts';
 import { acquireMonsoonCanopy } from './monsoon-canopy-shape.ts';
+import { makeMonsoonCanopyToggle, monsoonLowerCrown } from './monsoon-lower-canopy.ts';
 import { monsoonTerrainMesh, setMonsoonDrainQuality } from './monsoon-terrain-mesh.ts';
 import { makeMonsoonRain } from './monsoon-scene-rain.ts';
 import { acquireMonsoonRidgeFern, usesMonsoonBroadleaf } from './monsoon-ridge-fern.ts';
@@ -58,6 +59,8 @@ function makeForest(group: THREE.Group, from: number, to: number,
   const [trunk,canopy,crown] = batches;
   const dummy = new THREE.Object3D(), shade = new THREE.Color();
   const hasEntryFig=isMonsoonEntryFigChunk(from,to);
+  const lowerCrown: {index:number;matrix:THREE.Matrix4}[]=[];
+  const lowerScale=new THREE.Vector3();
   for (let i = 0; i < count; i++) {
     const key = i + Math.floor(from / 17) * 241;
     const fig=hasEntryFig&&i===MONSOON_ENTRY_FIG.slot;
@@ -77,6 +80,12 @@ function makeForest(group: THREE.Group, from: number, to: number,
     if(fig)dummy.scale.set(13.5,8.4,10.8);
     else dummy.scale.set(5.5 + seed(key + 3) * 3, 6 + seed(key + 5) * 3, 5.5).multiplyScalar(crownScale);
     dummy.updateMatrix(); canopy.setMatrixAt(i, dummy.matrix);
+    const droop=monsoonLowerCrown({metres:s,lateral,height,clearance:clearing,slot:i,fig});
+    if(droop){
+      const matrix=dummy.matrix.clone().scale(lowerScale.set(droop.spread,1.13,droop.spread));
+      matrix.elements[13]!-=droop.drop;
+      lowerCrown.push({index:i,matrix});
+    }
     const tone = seed(key * 23 + 119);
     shade.setRGB(.79 + .21 * tone, .88 + .12 * tone, .74 + .22 * tone);
     canopy.setColorAt(i, shade);
@@ -92,9 +101,12 @@ function makeForest(group: THREE.Group, from: number, to: number,
     m.receiveShadow = true;
     group.add(m);
   }
+  const toggleLowerCrown=makeMonsoonCanopyToggle(canopy,lowerCrown);
+  toggleLowerCrown(tier!=='low');
   let last=count, far=false;
   const detailedCanopy=canopy.geometry;
   return {update(active:Quality,distant=false) {
+    toggleLowerCrown(active!=='low');
     if(!canopy.boundingSphere){
       const shown=canopy.count;
       canopy.count=count;
