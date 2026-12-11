@@ -19,7 +19,7 @@ export function coastalBayPathSites(start:number,end:number,rows:number,sides:re
 
 /** Color one shore-side footpath in the existing terrain pass; no raised overlay or texture. */
 export function dressCoastalBayPath(bank:Mesh, materials:Map<string,Material>,
-  start:number,end:number,rows:number):void {
+  start:number,end:number,rows:number,coastalBreeze={value:0}):void {
   if(rows<2 || bank.geometry.getAttribute('position').count!==rows*8)return;
   bank.geometry.setAttribute('coastalPathSite',new Float32BufferAttribute(coastalBayPathSites(start,end,rows),2));
   const key='coastal-sheltered-footpath';
@@ -28,8 +28,17 @@ export function dressCoastalBayPath(bank:Mesh, materials:Map<string,Material>,
     material=bank.material.clone();
     material.customProgramCacheKey=()=>key;
     material.onBeforeCompile=shader=>{
-      shader.vertexShader='attribute vec2 coastalPathSite; varying vec2 vCoastalPath;\n'
-        + shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCoastalPath=coastalPathSite;');
+      shader.uniforms.coastalBreeze=coastalBreeze;
+      shader.vertexShader='attribute vec2 coastalPathSite; varying vec2 vCoastalPath; uniform float coastalBreeze;\n'
+        + shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+          vCoastalPath=coastalPathSite;
+          if (coastalPathSite.x < -.5 && coastalBreeze > 0.) {
+            // Absolute vertices keep the phase continuous as terrain chunks are recycled.
+            float phase = dot(position.xz,vec2(.17,.051));
+            float gust = .72*sin(2.1*coastalBreeze+phase)+.28*sin(3.6*coastalBreeze-.43*phase);
+            transformed.xz += vec2(-.15,.09)*gust*smoothstep(0.,.5,coastalBreeze);
+          }
+        `);
       shader.fragmentShader='varying vec2 vCoastalPath;\n'+shader.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
           float sta=vCoastalPath.x;

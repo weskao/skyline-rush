@@ -100,6 +100,8 @@ export function createWorldTourMotion(kit, parent, sceneryLayer, vehicles) {
         rails.root.visible = true; rails.showMainRails(!detailed);
         runTokyoLineTrains(sceneryLayer, time, seed);
       } else if (rails) rails.root.visible = false;
+      kit.coastalBreeze.value=id==='coastal'&&!endless&&!reducedMotion&&quality!=='low'&&Number.isFinite(time)
+        ? Math.max(0,time) : 0;
       infra.update(id, distance, quality, endless, reducedMotion, time);
       signs.root.visible = id === 'tokyo' && !endless;
       if (signs.root.visible) signs.update(distance, quality);

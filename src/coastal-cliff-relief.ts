@@ -33,11 +33,11 @@ export function prepareCoastalTerrainBank(vertices:number[],indices:number[],
 
 /** Finite-course rock detail in the paired bank pass, with no texture or extra draw. */
 export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Material>,
-  start: number, end: number, rows: number, finiteDetails=false): Group {
+  start: number, end: number, rows: number, finiteDetails=false, coastalBreeze={value:0}): Group {
   const cliff = root.children[0];
   if(root.children.length!==1 || !(cliff instanceof Mesh) || !(cliff.material instanceof MeshStandardMaterial)) return root;
   if(finiteDetails&&end>COASTAL_PATH_FROM&&start<COASTAL_PATH_TO){
-    dressCoastalBayPath(cliff,materials,start,end,rows);
+    dressCoastalBayPath(cliff,materials,start,end,rows,coastalBreeze);
     appendCoastalBayGroundDetails(cliff,start,end);
     return root;
   }

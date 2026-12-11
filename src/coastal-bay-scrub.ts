@@ -43,7 +43,7 @@ export function coastalScrubGeometry(from:number,to:number) {
   return {points,col,stations};
 }
 
-/** Append the shared ground details once; the path shader ignores these zero-site vertices. */
+/** Append fixed bases, windable tips and posts without changing the packed terrain layout. */
 export function appendCoastalBayGroundDetails(mesh:Mesh,from:number,to:number):void {
   const geometry=mesh.geometry, sites=geometry.getAttribute('coastalPathSite');
   if(!geometry.index||!sites)return;
@@ -61,6 +61,8 @@ export function appendCoastalBayGroundDetails(mesh:Mesh,from:number,to:number):v
   geometry.setAttribute('color',join(geometry.attributes.color.array,col,3));
   const coords=new Float32Array((start+added)*2);
   coords.set(sites.array);
+  // Positive sites are road stations, zero stays fixed, and -1 marks only a grass tip.
+  for(let i=2;i<bladeCount;i+=3)coords[(start+i)*2]=-1;
   geometry.setAttribute('coastalPathSite',new Float32BufferAttribute(coords,2));
   geometry.setIndex([...geometry.index.array,...Array.from({length:bladeCount},(_,i)=>start+i),
     ...posts.faces.map(i=>start+bladeCount+i)]);

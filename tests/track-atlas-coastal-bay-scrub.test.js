@@ -22,7 +22,10 @@ test('coastal dune scrub is grounded, shares the bank draw and keeps Low and End
     assert.deepEqual(low.geometry.attributes.position.array,lowBaseline.geometry.attributes.position.array);
     assert.equal(other.geometry.userData.coastalScrubStations,undefined);
     assert.equal(geometry.attributes.coastalPathSite.count,position.count);
-    assert.ok(geometry.attributes.coastalPathSite.array.slice(baseCount*2).every(v=>v===0));
+    for(let i=baseCount;i<position.count;i++){
+      assert.ok(geometry.attributes.coastalPathSite.getX(i)<=0,'land dressing must not receive sand-path color');
+      assert.equal(geometry.attributes.coastalPathSite.getY(i),0);
+    }
     const stations=geometry.userData.coastalScrubStations;
     assert.ok(stations.length>=2 && stations.length<=4);
     assert.ok(stations.every(s=>s>=chunk*120 && s<(chunk+1)*120));

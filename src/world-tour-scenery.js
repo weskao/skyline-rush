@@ -153,7 +153,7 @@ const GEO = {
   torus:new THREE.TorusGeometry(1,.13,5,24),
 };
 export function createSceneryKit() {
-  const {materials,material,dispose}=createWorldTourPropMaterials();
+  const {materials,material,coastalBreeze,dispose}=createWorldTourPropMaterials();
   const tempMatrix = new THREE.Matrix4();
   const add=(g,geo,color,x,y,z,w,h,d,glow=false)=>{
     const mesh=new THREE.Mesh(GEO[geo],material(color,glow));
@@ -394,7 +394,7 @@ export function createSceneryKit() {
     }
     const terrain=packed&&trackId!=='tokyo'?packTourTerrainBanks(root,()=>material('#ffffff',false,true,true)):root;
     if(packed&&trackId==='alpine'&&!low&&finiteDetails)return styleAlpineGraniteBatch(terrain,materials);
-    return packed&&trackId==='coastal'&&!low?stylePackedCoastalTerrain(terrain,materials,start,end,strips+1,finiteDetails):terrain;
+    return packed&&trackId==='coastal'&&!low?stylePackedCoastalTerrain(terrain,materials,start,end,strips+1,finiteDetails,coastalBreeze):terrain;
   }
-  return { build,place,terrain,material,dispose };
+  return { build,place,terrain,material,coastalBreeze,dispose };
 }
