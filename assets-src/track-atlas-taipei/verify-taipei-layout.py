@@ -11,7 +11,7 @@ scene = bpy.context.scene
 road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 701 and len({obj.data for obj in parts}) == 194
+assert len(parts) == 705 and len({obj.data for obj in parts}) == 194
 rows = road.data.attributes["RaceStationM"].data
 for label, station, scale, side in [("office", 1600, 1.7, -128), ("gate", 2070, 1.12, 71), ("temple", 5150, 1.25, -75)]:
     members = [obj for obj in parts if obj.get("source_file") == f"taipei-runtime-{label}.blend"]
@@ -97,7 +97,7 @@ assert far_bank > 400 and skyline > 200 and parapet > 1000 and amber > 600
 assert len(tower_floors) >= 10 and 215 < max(tower_floors) < 230
 stalls = [obj for obj in parts if obj.get("source_file") == "taipei-runtime-market-stalls.blend"]
 market = run_path(str(here / "build-runtime-market-stalls.py"))["extract"]()
-assert len(stalls) == len(market["transforms"]) == 30 and len({obj.data for obj in stalls}) == 1
+assert len(stalls) == len(market["transforms"]) == 34 and len({obj.data for obj in stalls}) == 1
 assert {obj["race_station_m"] for obj in stalls} == {row["s"] for row in market["transforms"]}
 market_basis = Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
 market_inverse = market_basis.inverted()

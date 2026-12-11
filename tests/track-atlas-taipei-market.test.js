@@ -53,7 +53,9 @@ test('temple-approach stalls preserve both rows and turn only intended finite sl
    .filter(i=>i.kind==='market-stall'&&i.distance<5330);
  const original=collect('high',false), finite=collect('high',true);
  assert.equal(original.length,6,'keep the original six right-side stalls');
- assert.deepEqual(finite.filter(i=>i.slot<=1),original);
+ const entrances=new Set([5176,5293]);
+ assert.deepEqual(finite.filter(i=>i.slot<=1&&!entrances.has(Math.round(i.distance))),original);
+ assert.deepEqual(finite.filter(i=>i.slot<=1&&entrances.has(Math.round(i.distance))).map(i=>Math.round(i.distance)),[5176,5293]);
  assert.deepEqual(finite.filter(i=>i.slot>1&&i.side===-1).map(i=>Math.round(i.distance)),[5014,5115,5136]);
  assert.deepEqual(finite.filter(i=>i.slot>1&&i.side===1).map(i=>Math.round(i.distance)),[5021,5118,5233]);
  assert.ok(finite.every(i=>i.distance>=4900&&!isSolidProp(i)));

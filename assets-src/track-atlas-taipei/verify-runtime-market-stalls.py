@@ -7,15 +7,15 @@ from mathutils import Matrix, Vector
 source = run_path(str(Path(__file__).with_name("build-runtime-market-stalls.py")))["extract"]()
 parts = {o.name: o for o in bpy.context.scene.objects
          if o.get("source_file") == "taipei-runtime-market-stalls.blend"}
-assert len(parts) == len(source["transforms"]) == 30
+assert len(parts) == len(source["transforms"]) == 34
 assert {o["race_station_m"] for o in parts.values()} == {item["s"] for item in source["transforms"]}
 assert len({o.data for o in parts.values()}) == 1
 basis = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 inverse = basis.inverted()
 approach = [item for item in source["transforms"] if item["s"] < 5330]
-assert sorted(round(item["s"]) for item in approach if item["side"] < 0) == [5014, 5115, 5136]
+assert sorted(round(item["s"]) for item in approach if item["side"] < 0) == [5014, 5115, 5136, 5176]
 assert sorted(round(item["s"]) for item in approach if item["side"] > 0) == [
-    4934, 4960, 5021, 5053, 5086, 5118, 5181, 5206, 5233
+    4934, 4960, 5021, 5053, 5086, 5118, 5181, 5206, 5233, 5293
 ]
 for item in source["transforms"]:
     obj = parts[f"Market stall · {item['s']:.1f} m"]

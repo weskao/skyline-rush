@@ -25,10 +25,19 @@ const MARKET_APPROACH_SLOTS = new Map<number, number>([
   [5021,1], [5118,1], [5136,-1], [5233,1], [5349,-1], [5495,1], [5506,-1],
 ]);
 
+// The reference turns the two generic blue shelters and the neighboring
+// storefront gaps into warm frontage. Keep the actual roadside anchors.
+const MARKET_ENTRANCE_INFILL = new Map<number, readonly [number, string]>([
+  [5176,[-1,'bus-stop']], [5293,[1,'bus-stop']], [5357,[1,'arcade']], [5384,[-1,'shop']],
+]);
+
 export function useTaipeiMarketApproach<T extends ExistingSlot & {side:number}>(items:T[],solid:(item:T)=>boolean){
-  return items.map(item=>MARKET_APPROACH_SLOTS.get(Math.round(item.distance))===item.side
-    && (item.kind==='shop'||item.kind==='arcade') && !solid(item)
-    ? {...item,kind:'market-stall'} : item);
+  return items.map(item=>{
+    const station=Math.round(item.distance), infill=MARKET_ENTRANCE_INFILL.get(station);
+    const oldFrontage=MARKET_APPROACH_SLOTS.get(station)===item.side&&(item.kind==='shop'||item.kind==='arcade');
+    const entrance=infill?.[0]===item.side&&infill[1]===item.kind;
+    return (oldFrontage||entrance)&&!solid(item)?{...item,kind:'market-stall'}:item;
+  });
 }
 
 let shared:THREE.BufferGeometry | undefined;
