@@ -4,8 +4,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 type Slot = {side:number;distance:number;kind:string};
 
 export function useTaipeiHeritageArcades<T extends Slot>(plan:T[],solid:(item:T)=>boolean){
-  return plan.map(item=>item.side===-1&&item.distance>=1820&&item.distance<2700
-    &&(item.kind==='arcade'||item.kind==='shop')&&!solid(item) ? {...item,kind:'heritage-arcade'} : item);
+  return plan.map(item=>{
+    const gateWest=item.side===-1&&item.distance>=1820&&item.distance<2700;
+    const officeEast=item.side===1&&item.distance>=1010&&item.distance<1660;
+    return (gateWest||officeEast) && (item.kind==='arcade'||item.kind==='shop') && !solid(item)
+      ? {...item,kind:'heritage-arcade'} : item;
+  });
 }
 
 let shared:THREE.BufferGeometry|undefined;

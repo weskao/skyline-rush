@@ -52,9 +52,10 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runt
 python3 assets-src/verify-track-atlas-layouts.py --runtime taipei
 ```
 
-### West side of Cheng’en Gate
+### Arcade frontages near Cheng’en Gate and the Presidential Office
 
-`taipei-runtime-heritage-arcades.blend` contains nine race-placed, inward-facing
-sandstone arcades linked to one editable mesh. Rebuild with
+`taipei-runtime-heritage-arcades.blend` contains 19 inward-facing sandstone arcades
+sharing one editable mesh: nine west of Cheng’en Gate and ten opposite the
+Presidential Office. Rebuild with
 `blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-heritage-arcades.py`.
 The portable layout verifier checks the source triangles, palette and world matrices.

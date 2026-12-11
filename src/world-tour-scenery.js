@@ -319,6 +319,8 @@ export function createSceneryKit() {
       p.y+f.right[1]*lateral+f.up[1]*rise,
       p.z+f.right[2]*lateral+f.up[2]*rise);
     group.quaternion.setFromRotationMatrix(basis);
+    // The heritage model faces +X. East and west frontages both face the road.
+    if(trackId==='taipei'&&group.name==='heritage-arcade'&&lateral>0)group.rotateY(Math.PI);
     if(trackId==='alpine')fitAlpineHillside(group,distance,lateral,rise);
     else if(trackId==='coastal')fitCoastalFoundations(group,distance,lateral,rise);
     return group;
