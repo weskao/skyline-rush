@@ -5,7 +5,7 @@ import { isMonsoonEntryFigChunk, MONSOON_ENTRY_FIG } from './monsoon-entry-fig.t
 import { monsoonTempleClearing } from './monsoon-temple-clearing.ts';
 import { makeMonsoonPatinaBox } from './monsoon-ruin-patina.ts';
 import { chipMonsoonCascadeLedge, monsoonCascadeAt, monsoonFallsAnchor, monsoonFallsYaw, monsoonGorgeClearing, MONSOON_FALLS_STATION } from './monsoon-gorge.ts';
-import { acquireMonsoonCanopy } from './monsoon-canopy-shape.ts';
+import { acquireMonsoonCanopy, measureMonsoonFullCanopyBounds } from './monsoon-canopy-shape.ts';
 import { makeMonsoonCanopyToggle, monsoonLowerCrown } from './monsoon-lower-canopy.ts';
 import { monsoonTerrainMesh, setMonsoonDrainQuality } from './monsoon-terrain-mesh.ts';
 import { makeMonsoonRain } from './monsoon-scene-rain.ts';
@@ -110,13 +110,7 @@ function makeForest(group: THREE.Group, from: number, to: number,
   const detailed=batches.map(mesh=>mesh.geometry);
   return {update(active:Quality,distant=false) {
     toggleLowerCrown(active!=='low');
-    for(const mesh of batches){
-      if(mesh.boundingSphere)continue;
-      const shown=mesh.count;
-      mesh.count=count;
-      mesh.computeBoundingSphere();
-      mesh.count=shown;
-    }
+    measureMonsoonFullCanopyBounds(batches,count);
     const nextFar=distant&&active!=='low';
     if(nextFar!==far){
       far=nextFar;

@@ -13,3 +13,10 @@ export function filterTourDetailPlan(id,plan,quality,finiteVisual,solidParts){
   return slots===4&&!authored?items:items.filter(item=>(item.slot<slots||solidParts(id,item).length)&&
     !(authored&&alpineSupersededBankProp(item.kind,item.distance)&&!solidParts(id,item).length));
 }
+
+/** Only finite medium/high scenery uses the authored static replacements. */
+export function useAuthoredStaticProp(id,item,quality,finiteVisual,solidParts){
+  if(!finiteVisual||quality==='low')return false;
+  if(id==='taipei')return item.kind==='traffic-light';
+  return id==='alpine'&&(item.kind==='rock-cut'||item.kind==='maintenance-hut')&&!solidParts(id,item).length;
+}

@@ -1,5 +1,5 @@
 import { placeWorldTourLandmarks, syncCoastalSeaArch } from './world-tour-landmark-placement.js';
-import { filterTourDetailPlan } from './world-tour-detail-plan.js';
+import { filterTourDetailPlan, useAuthoredStaticProp } from './world-tour-detail-plan.js';
 import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRaceRoadside } from './taipei-race-roadside.ts';
 import * as THREE from 'three';
 import { RACE_TRACKS } from './game.js';
@@ -162,10 +162,8 @@ export function createWorldTourScene(scene,vehicles){
         const solid = id === 'tokyo' && solidParts(id, item).length > 0;
         if (tokyo?.active && !solid && (['train', 'rail-viaduct', 'night-shop', 'sign-stack'].includes(item.kind) || tokyoKitBlocks(item, level === 'high'))) continue;
         if (id === 'tokyo' && !endlessActive && !solid && blocksTokyoBranch(item)) continue;
-        const detailedAlpineProp = id==='alpine' && !endlessActive && level!=='low' &&
-          (item.kind==='rock-cut'||item.kind==='maintenance-hut') && solidParts(id,item).length===0;
-        const pooledTaipeiSignal = id==='taipei' && !endlessActive && level!=='low' && item.kind==='traffic-light';
-        const prop = detailedAlpineProp || pooledTaipeiSignal ? kit.build(id,item.kind,item.size,true)
+        const prop = useAuthoredStaticProp(id,item,level,!endlessActive,solidParts)
+          ? kit.build(id,item.kind,item.size,true)
           : tokyoStreamedProp(kit, tokyo?.active ? tokyo : undefined, id, item, level, !endlessActive);
         kit.place(prop,id,item.distance,item.side*item.offset,
           terrainHeight(id,item.distance,item.side,item.offset,level==='low'&&!endlessActive),!endlessActive);

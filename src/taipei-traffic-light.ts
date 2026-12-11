@@ -1,4 +1,4 @@
-import { BufferAttribute, type BufferGeometry, type Group, type Mesh, type MeshStandardMaterial } from 'three';
+import { BufferAttribute, type BufferGeometry, type Group, type Material, Mesh, type MeshStandardMaterial } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Bake the existing opaque signal parts once. No silhouette, materials'
@@ -21,4 +21,27 @@ export function bakeTaipeiTrafficLight(root:Group):BufferGeometry {
   }finally{
     for(const part of parts)part.dispose();
   }
+}
+
+
+/** One static signal mesh per scenery kit; streamed instances retain only
+ * their poses and the kit controls disposal of the shared buffer. */
+export function createTaipeiTrafficLightCache(signalMaterial:()=>Material) {
+  let geometry: BufferGeometry | undefined;
+  return {
+    append(group:Group, buildParts:(group:Group)=>void): void {
+      if(!geometry){
+        buildParts(group);
+        geometry=bakeTaipeiTrafficLight(group);
+        group.clear();
+      }
+      const signal=new Mesh(geometry,signalMaterial());
+      signal.name='Taipei baked traffic light';
+      group.add(signal);
+    },
+    dispose(): void {
+      geometry?.dispose();
+      geometry=undefined;
+    },
+  };
 }

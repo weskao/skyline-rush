@@ -1,4 +1,4 @@
-import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, IcosahedronGeometry, OctahedronGeometry, Vector3, type Material } from 'three';
+import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, IcosahedronGeometry, OctahedronGeometry, Vector3, type InstancedMesh, type Material } from 'three';
 
 /** Taper wet trunks and break up the leaf silhouette at the original triangle budget. */
 export function shapeMonsoonCanopy(geometry: BufferGeometry, part: 'trunk' | 'canopy' | 'crown'): BufferGeometry {
@@ -58,4 +58,17 @@ export function acquireMonsoonCanopy(wood: Material, dark: Material, light: Mate
     shared.distant?.forEach(geometry => geometry.dispose());
     for (const {geometry,material} of shared.assets) { geometry.dispose(); material.dispose(); }
   }};
+}
+
+
+/** Capture conservative bounds from the complete detailed instance set before
+ * selecting a distance mesh or reducing the number of visible trees. */
+export function measureMonsoonFullCanopyBounds(meshes: readonly InstancedMesh[], count: number): void {
+  for(const mesh of meshes){
+    if(mesh.boundingSphere)continue;
+    const shown=mesh.count;
+    mesh.count=count;
+    mesh.computeBoundingSphere();
+    mesh.count=shown;
+  }
 }
