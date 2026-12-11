@@ -30,6 +30,7 @@ exactly. Topics whose work often starts before a scoped file is open:
 | Home map loading and first-frame handoffs | Reuse `TrackLoadingScreen.vue` and the shared controller in `src/track-loading-ui.ts`. The route chooses localized data and art, not another animation. Skip fast/same-route loads and end on the matching presented frame. → Read `.claude/rules/track-loading.md`. |
 | Cross-device HUD anchors, selection motion, settings rails and result hierarchy | `.claude/rules/cross-device-motorsport-ui.md` |
 | Creating or modifying any course, including its sky, weather, lighting or graphics-tier fallback | `.claude/rules/playable-course-shared-template.md` |
+| Ground steering, drift, AUTO or vehicle handling | `.claude/rules/vehicle-road-stability.md` (v0.33.0 flat-road baseline; do not change flight or profiled roads) |
 | Track gaps, minimum jump speed, failed flight, or vehicle resets | `.claude/rules/playable-course-shared-template.md` (gap physics and shared recovery) |
 | A vehicle reset, respawn or recovery seat | `.claude/rules/safe-respawn.md` (every reset lands clear of props, hazards and moving props) |
 | A collision, knock, carry or crash animation; anything that pushes a car (trains, other cars, scenery), player or AI | `.claude/rules/impact-clearance.md` (a pushed car is never drawn inside a train, a car or a solid prop) |
