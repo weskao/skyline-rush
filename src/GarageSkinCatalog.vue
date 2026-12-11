@@ -284,9 +284,9 @@ const statusText = (id: SkinId, locale: string) => {
 .garage-skin-card[data-state="equipped"] .garage-skin-status { color: #70f3d6; border-color: #37bca286; }
 /* Same reserved row height as the action, without its button plate or interactive affordance. */
 .garage-skin-equipped {
-  box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: 100%;
+  box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%;
   min-height: 44px; padding: 0 6px; color: #abfae7; font-size: 12px; font-weight: 800;
-  line-height: 1.25; text-align: start; overflow-wrap: anywhere;
+  line-height: 1.25; text-align: center; overflow-wrap: anywhere;
 }
 .garage-skin-equipped-mark {
   box-sizing: border-box; display: grid; place-items: center; flex: 0 0 20px;

@@ -1,3 +1,4 @@
+import { watch } from 'vue';
 import { createGarageDoorControl } from './garage-door-control.ts';
 import { PORTRAIT_GARAGE_SHOWROOM } from './garage-showroom-layout.ts';
 import { garagePresentation } from './garage-presentation.ts';
@@ -9,7 +10,7 @@ import { SKIN_CATEGORIES } from './garage-skin-catalog.ts';
 import { currentGarageSkins, selectedGarageSkins, cancelGarageSkinPreview, subscribeGarageSkins, setGarageSkinAccount } from '#garage-skin-runtime';
 import type { SkinCategory, SkinId } from './garage-skin-catalog.ts';
 import type { GaragePose } from './track-preview.ts';
-import { garageCars, garageStudioView, updateGarageStudioView, updateGarageView } from './garage-view-state.ts';
+import { garageSectionView, garageCars, garageStudioView, updateGarageStudioView, updateGarageView } from './garage-view-state.ts';
 import { defaultGarageCamera, dragGarageCamera, garagePreset, stepGarageAngle, toggleGarageOrbit, zoomGarageCamera, setGarageMode, toggleGarageWing, garageSectionCamera } from './garage-camera.ts';
 import { setupGarageStudioGestures } from './garage-studio-gestures.ts';
 import { createGaragePreviewInspection, type GarageInspectionWorld } from './garage-preview-inspection.ts';
@@ -68,7 +69,6 @@ export function setupGarageUI({
   const owned = (): string[] => availablePaints(getStars());
   let camera = defaultGarageCamera();
   const doorControl=createGarageDoorControl(refreshGaragePresentation);
-  let section = 'cars';
   const previewInspection = createGaragePreviewInspection(garageScreen, preview, getWorld);
   const inspectStudioAfterFrame = previewInspection.inspect;
   function syncSkins(): void {
@@ -223,18 +223,11 @@ export function setupGarageUI({
     else { leavingGarage = false; garageScreen.close(); }
   }
   function followSection(): void {
-    if (garageStudioView.page !== 'studio') return;
-    const next = garageSectionCamera(section, camera);
+    if (!garageScreen.open || garageStudioView.page !== 'studio') return;
+    const next = garageSectionCamera(garageSectionView.value, camera);
     if (next) setCamera(next.camera, next.angle);
   }
-  garageScreen.querySelector('.garage-section-nav')!.addEventListener('click', event => {
-    const button = (event.target as Element).closest<HTMLElement>('[data-garage-section]');
-    const next = button?.dataset.garageSection;
-    if (next) {
-      section = next;
-      if (button?.getAttribute('aria-pressed') !== 'true') followSection();
-    }
-  }, { capture: true });
+  watch(garageSectionView, followSection, { flush: 'sync' });
 
   function equipPaint(id: string): boolean {
     if (!owned().includes(id)) return false;
@@ -331,7 +324,7 @@ export function setupGarageUI({
     delete garageScreen.dataset.showroom;
     showroomButton.hidden = true;
     previewInspection.invalidate();
-    section = 'cars';
+    garageSectionView.value = 'cars';
     $('#app').prepend($('#world'));
     dockParent.insertBefore(dock, dockNext);
     getWorld()?.setGarageCamera(null);
@@ -393,5 +386,8 @@ export function setupGarageUI({
       return { kind: 'paint', apply: () => equipPaint(id), isApplied: () => getEquippedPaint() === id };
     }
   };
-  return { showGarage, adoptCar, syncSkins, previewPaint, startRace, acquisitionGarage };
+  const getGarageView = () => garageScreen.open ? {
+    page: garageStudioView.page, section: garageSectionView.value, vehicle: garageCars.previewCar ?? garageStudioView.car,
+  } : null;
+  return { showGarage, adoptCar, syncSkins, previewPaint, startRace, acquisitionGarage, getGarageView };
 }

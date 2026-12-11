@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { skylineWordmarkUrl } from './brand-art.ts';
 
 const props = defineProps<{ surface?: 'lobby' }>();
-const base = import.meta.env.BASE_URL + 'feature-assets/brand/skyline-rush-';
 const tall = '(min-width: 360px) and (max-width: 540px) and (min-height: 700px) and (orientation: portrait)';
 const showroom = '(min-width: 1360px) and (min-height: 800px) and (min-aspect-ratio: 31/20) and (pointer: fine)';
 const painted = ref(false);
@@ -12,8 +12,8 @@ const painted = ref(false);
   <span class="brand-wordmark" lang="en" aria-hidden="true">
     <picture class="brand-wordmark-art">
       <source :media="props.surface === 'lobby' ? showroom : tall"
-        :srcset="base + 'stacked.svg'" width="239" height="70" />
-      <img :src="base + 'wide.svg'" width="375" height="40" alt="" draggable="false"
+        :srcset="skylineWordmarkUrl('stacked')" width="239" height="70" />
+      <img :src="skylineWordmarkUrl('wide')" width="375" height="40" alt="" draggable="false"
         :data-painted="painted" @load="painted = true" @error="painted = false" />
     </picture>
     <span class="brand-wordmark-copy">SKYLINE <b class="brand-rush">RUSH</b></span>

@@ -1212,12 +1212,14 @@ for (const sizes of [[[390, 844], [320, 740]], [[844, 390]]]) {
       test(`${mode} mode: every visible control stays onscreen with a 44px touch target`, async ({ page }) => {
         test.setTimeout(90000 * slow);
         await autoOff(page);
+        // Isolate driving layout from the opt-in film; its handoff has its own tests.
+        await page.addInitScript(() => localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1'));
         for (const touchSize of ['M', 'L']) {
           await atBootSize(page);
           await useControls(page, { mode, size: touchSize });
           await page.goto('/');
           await page.getByRole('button', { name: 'Start race' }).tap();
-          await expect(page.locator('#touch-controls')).toBeVisible();
+          await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(20000) });
           await eachSize(page, async (width, height, size) => {
             const bounds = await visibleBounds(page);
             // Toolbar buttons (7f1eddc0 put Reset vehicle beside Pause once racing) keep the onscreen/44px checks below.

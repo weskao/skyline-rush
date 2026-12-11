@@ -14,8 +14,8 @@ export async function raceTokyo(page, quality) {
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
   await clickLobbyOption(page, '[data-track="tokyo"]');
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).not.toHaveText('READY', { timeout: ciTimeout(15_000) });
-  await expect(page.locator('#countdown')).toBeHidden({ timeout: ciTimeout(30_000) }); // High holds the grid while the kit loads
+  // A hidden countdown also occurs during the film, before race physics is running.
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(30_000) });
   await page.evaluate(() => { const { race } = window.gameplay; race.traffic = []; race.pickups = []; race.rings = []; });
 }
 

@@ -2,8 +2,8 @@ import type { PerspectiveCamera } from 'three';
 import { preserveCameraView } from './world-photo-view.ts';
 
 interface Surface { phase: string; garage: boolean; trackId?: string; vehicle?: string; garagePage?: string; garageSection?: string }
-type Move = 'garage' | 'vehicle' | 'track' | 'home' | 'inspect' | 'garage-catalog' | 'paint' | 'effects';
-const MOVES: Record<Move, { duration: number; slide: number; dolly: number; yaw: number }> = {
+export type CinematicNavigationMove = 'garage' | 'vehicle' | 'track' | 'home' | 'inspect' | 'garage-catalog' | 'paint' | 'effects';
+const MOVES: Record<CinematicNavigationMove, { duration: number; slide: number; dolly: number; yaw: number }> = {
   garage: { duration: 420, slide: -.46, dolly: .78, yaw: -.025 },
   vehicle: { duration: 300, slide: .25, dolly: .2, yaw: .017 },
   track: { duration: 360, slide: .50, dolly: 1.15, yaw: .032 },
@@ -17,7 +17,7 @@ const MOVES: Record<Move, { duration: number; slide: number; dolly: number; yaw:
 /** No movement in racing, and a new surface replaces the old move instead of stacking. */
 export function createNavigationMotion() {
   let previous: Surface | null = null;
-  let active: { move: Move; since: number } | null = null;
+  let active: { move: CinematicNavigationMove; since: number } | null = null;
   return {
     sample(next: Surface, now: number, enabled: boolean) {
       const old = previous;
@@ -28,8 +28,8 @@ export function createNavigationMotion() {
       }
       const sectionChanged = next.garage && old?.garage && old.garageSection !== next.garageSection;
       const pageChanged = next.garage && old?.garage && old.garagePage !== next.garagePage;
-      const move: Move | null = !old ? null :
-        old.phase === 'finished' ? 'home' :
+      const move: CinematicNavigationMove | null = !old ? null :
+        old.phase === 'finished' ? (next.garage ? 'garage' : 'home') :
         old.phase !== 'ready' ? null :
         old.garage !== next.garage ? (next.garage ? 'garage' : 'home') :
         pageChanged ? (next.garagePage === 'studio' ? 'inspect' : 'garage-catalog') :

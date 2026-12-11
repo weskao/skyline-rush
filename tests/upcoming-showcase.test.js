@@ -198,3 +198,34 @@ test('Coming Soon showroom hides live cosmetics across cached and new stages and
   assert.equal(showcase.inspectCosmetics().voidBeams, false);
   showcase.dispose();
 });
+
+test('the alternate Home stage uses the same timed arrival cues and clears them on handoff', async () => {
+  const { createRace } = await import('../src/game.js');
+  const { homeArrivalCue } = await import('../src/cinematic-home-arrival.ts');
+  const environment = () => ({ group: new THREE.Group(), update() {}, dispose() {} });
+  const preview = createUpcomingShowcase({ [id]: environment }, new THREE.Texture(), new THREE.Texture());
+  preview.setAirflowSkin('airflow-vortex');
+  preview.setTrack(id);
+  try {
+    const race = createRace('coast'), camera = new THREE.PerspectiveCamera(), effects = { quality: 'medium', enabled: true, airflow: true };
+    preview.update(camera, 0, effects, false, null, 50, true);
+    const smoke = [];
+    preview.scene.traverse(node => {
+      if (node.isPoints && node.material.uniforms?.nitroMix) smoke.push(node.material.uniforms.nitroMix);
+    });
+    assert.ok(smoke.length === 1, 'the actual stage owns its own visible nitro path');
+    preview.drawArrival(race, homeArrivalCue(.3), .016, effects, false);
+    assert.equal(smoke[0].value, 1, 'boost follows the car inside the live stage');
+    assert.equal(race.player.nitroTime, 0, 'never touch the race driver');
+    preview.modelHost.car.position.x = 1;
+    preview.drawArrival(race, homeArrivalCue(.61), .016, effects, false);
+    assert.equal(smoke[0].value, 0, 'stop boosting as the car starts to drift');
+    preview.modelHost.car.position.x = 2.2;
+    preview.drawArrival(race, homeArrivalCue(.68), .016, effects, false);
+    const marks = preview.scene.getObjectByName('Skid marks');
+    assert.ok(marks?.geometry.drawRange.count > 0, 'trail follows the actual stage wheels');
+    preview.update(camera, 1, effects, false);
+    assert.equal(preview.scene.getObjectByName('Skid marks'), undefined, 'release temporary geometry on return or skip');
+    assert.equal(preview.inspectCosmetics().airflowPattern, 2, 'restore the selected showroom style');
+  } finally { preview.dispose(); }
+});

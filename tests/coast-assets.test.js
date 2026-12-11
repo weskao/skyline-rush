@@ -395,3 +395,34 @@ test('a failed Neon prefetch reports fallback on the selected road and pavement'
   assert.equal(dataset.neonGround, 'fallback');
   assets.dispose();
 });
+
+test('a Medium Tokyo opening reuses its detached road sets until the short replay window expires', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const f = roadFakes(), materials = {};
+  const tour = { road: f.mesh, detailedLook: {
+    attachKit() {}, detachKit() {}, show() {},
+    pave(value) { materials.road = value; },
+    line(value) { materials.lining = value; },
+    marks(value) { materials.decals = value; },
+  } };
+  const assets = createCoastAssets({ scenery, cache: never, road: f.road, tour });
+  t.after(() => assets.dispose());
+  const film = () => assets.update('tokyo', 'medium', false, 'track', false, undefined, 0, undefined, 0, false, true);
+  film();
+  await new Promise(setImmediate);
+  film();
+  const first = Object.values(materials);
+  assert.ok(first.length === 3 && first.every(Boolean), 'all film sets are installed');
+  let disposed = 0;
+  first.forEach(material => material.addEventListener('dispose', () => disposed++));
+  assets.update('coast', 'low', false);
+  assert.deepEqual(Object.values(materials), [null, null, null], 'detach all Tokyo appearance outside that venue');
+  assert.equal(disposed, 0, 'detached program owner survives only for a quick replay');
+  const requests = f.log.length;
+  film();
+  assert.deepEqual(Object.values(materials), first);
+  assert.equal(f.log.length, requests, 'replay should not ask for the texture files a second time');
+  assets.update('coast', 'low', false);
+  t.mock.timers.tick(60_001);
+  assert.equal(disposed, 3, 'even if rendering stops, release unused textures and shader owners');
+});

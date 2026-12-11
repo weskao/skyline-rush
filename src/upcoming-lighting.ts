@@ -31,8 +31,25 @@ export const UPCOMING_HOME_BLOOM = .07;
 export const upcomingRaceBloom = (boostGlow: number) => .09 + Math.min(.09, boostGlow * .4);
 
 export function configureBloom(pass: { enabled: boolean; strength: number; threshold: number },
-  quality: string, strength: number, threshold: number): void {
+  quality: string, strength: number, threshold: number, protectHighlights = false): void {
   pass.enabled = quality !== 'low';
-  pass.strength = strength;
-  pass.threshold = threshold;
+  // Guard the car silhouette and bright road markings during the film without lowering scene exposure.
+  pass.strength = protectHighlights ? strength * .28 : strength;
+  pass.threshold = protectHighlights ? threshold + .45 : threshold;
+}
+
+/** Keep the finish camera and its highlight grade in lockstep across the Results handoff. */
+export function configureRaceFilmBloom(pass: Parameters<typeof configureBloom>[0], quality: string, strength: number,
+  threshold: number, opening: boolean, presentation: { finishCameraMs?: number | null; finishBackdropMs?: number | null },
+  manualCamera: boolean): number | null {
+  const time = manualCamera ? null : presentation.finishCameraMs ?? presentation.finishBackdropMs ?? null;
+  configureBloom(pass, quality, strength, threshold, opening || time !== null);
+  return time;
+}
+
+/** Let the cyan lamp glow without spilling into daylight or adding a Low-tier pass. */
+export function configureStudioBloom(pass: Parameters<typeof configureBloom>[0], quality: string, ignition: boolean): boolean {
+  const hdrPractical = ignition && quality !== 'low';
+  configureBloom(pass, quality, hdrPractical ? .25 : .01, hdrPractical ? 1.55 : 1.1);
+  return hdrPractical;
 }

@@ -35,7 +35,30 @@ export function createTunnelKit(sceneryKit) {
     return shellMaterials.get(color);
   }
   // Tokyo's concrete set while it is loaded (Medium and above); null keeps the flat kit colours.
-  let lining=null, cosmicShellMaterial=null;
+  let lining=null, liningBinding=null, cosmicShellMaterial=null;
+  function releaseLining() {
+    const prior=liningBinding;
+    if (!prior) return;
+    liningBinding=lining=null;
+    if (prior.owned) prior.source.removeEventListener('dispose', releaseLining);
+    prior.materials.dispose();
+  }
+  function line(source) {
+    if (!source) {
+      // The asset host can keep the set during a quick Tokyo replay. Detach from visible geometry,
+      // but let the texture owner's disposal release the compiled materials when that cache evicts it.
+      if (liningBinding?.owned) lining=null;
+      else releaseLining();
+      return;
+    }
+    if (liningBinding?.source!==source) {
+      releaseLining();
+      const owned=typeof source.addEventListener==='function' && typeof source.removeEventListener==='function';
+      liningBinding={source,owned,materials:createTokyoConcrete(source)};
+      if (owned) source.addEventListener('dispose', releaseLining);
+    }
+    lining=liningBinding.materials;
+  }
   const add=(root,color,x,y,z,w,h,d,lined=false)=>{
     const m=new THREE.Mesh(cube,lined&&lining?lining.material(color):sceneryKit.material(color));
     m.position.set(x,y,z);m.scale.set(w,h,d);root.add(m);return m;
@@ -159,9 +182,9 @@ export function createTunnelKit(sceneryKit) {
     buildChunk,
     get lining(){return lining;},
     /** The loaded tokyo-concrete maps, or null when the set leaves; chunks built afterwards follow. */
-    line(maps){lining?.dispose();lining=maps?createTokyoConcrete(maps):null;},
+    line,
     /** One un-batched mesh per program variant buildChunk can leave plain. */
     plainSamples:id=>id==='tokyo'&&lining?[new THREE.Mesh(cube,lining.material('#444b5f'))]:[],
-    dispose(){cosmicShellMaterial?.dispose();cosmicShellMaterial=null;lining?.dispose();lining=null;for(const m of shellMaterials.values())m.dispose();shellMaterials.clear();},
+    dispose(){cosmicShellMaterial?.dispose();cosmicShellMaterial=null;releaseLining();for(const m of shellMaterials.values())m.dispose();shellMaterials.clear();},
   };
 }

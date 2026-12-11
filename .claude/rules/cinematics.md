@@ -16,6 +16,12 @@ paths:
   Keep the cinematic override inside the world draw and restore position, normalized
   quaternion, projection and temporary material parameters in `finally`. Do not feed a
   cinematic pose into the gameplay camera's smoothing state.
+- Keep layout ownership in the UI. Pass semantic surface state (open/closed, view, section and
+  displayed car) and the normalized viewport pane into the cinematic renderer. It must not infer
+  shots from where the canvas is mounted, CSS selectors, component markup or localized labels.
+  Screen controls may subscribe to camera signals; diagnostic DOM attributes are outputs only.
+  During opening, keep the live scene visible at any markup depth and hide surrounding UI
+  without removing layout boxes. Keep the same canvas and restore controls/focus after playback.
 - Camera ownership is presentation only. Read the authoritative race clock and results; never
   advance physics, change timings, generate placements or suppress rewards. Give the live camera
   ownership back before the first racing frame. Respect VFX Off, Comfort, reduced motion and
@@ -23,6 +29,17 @@ paths:
 - Keep Skip keyboard and touch reachable from the first shot, including safe areas and folds.
   Do not request a new audio context to play it. Follow the active sound settings and unlock path.
   Skip, graphics-context loss and page changes must restore the controls and stop the cue stream.
+- For the pre-race film, the frame that warms the grid still holds the countdown even
+  if the draw clears readiness. Start the digit and its matching sound after the film
+  hands off; restarting cannot bypass the same frame gate. Hide driving HUD and touch
+  chrome during the film only; restore both when the real countdown takes over.
+- Mark editorial light dips at authored camera beats, not at arbitrary DOM/UI
+  changes. Sample them from the submitted live frame; they must not load another
+  scene, affect stage timing, or dim the Skip control. Across a fold, keep the
+  light inside the scene pane.
+- A natural finish keeps its last pane-safe camera and grade behind Results.
+  Changing the Results layout must not choose a different camera. Skip and
+  Comfort show Results immediately without keeping presentation ownership.
 - Use TDD for timeline boundaries, clocks, cancellation, cleanup and shot-to-normal-camera
   handoff. Capture actual WebGL frames or recordings at desktop, phone portrait and landscape,
   tablet and emulated folds in `artifacts/cinematics/`. Treat framerate, visual match,

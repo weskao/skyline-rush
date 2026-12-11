@@ -44,7 +44,8 @@ function inMetres<T extends MeshStandardMaterial>(material: T, key: string): T {
 const ALBEDO_GAIN = 6;
 
 export function createTokyoConcrete({ map, normalMap, roughnessMap, aoMap }: ConcreteMaps) {
-  const linings = new Map<string, MeshStandardMaterial>(), decks = new Map<MeshStandardMaterial, MeshStandardMaterial>();
+  const linings = new Map<string, MeshStandardMaterial>();
+  const decks = new Map<MeshStandardMaterial, { material: MeshStandardMaterial; release: () => void }>();
   return {
     /** The lining material for one of the tunnel's flat colours: that colour as the tint of the concrete set. */
     material(hex: string): MeshStandardMaterial {
@@ -59,19 +60,27 @@ export function createTokyoConcrete({ map, normalMap, roughnessMap, aoMap }: Con
     },
     /** An owned copy of a kit material with the set's relief; its vertex colours stay the albedo. Never the shared one. */
     deck(base: MeshStandardMaterial): MeshStandardMaterial {
-      let made = decks.get(base);
+      let made = decks.get(base)?.material;
       if (!made) {
         made = inMetres(base.clone(), 'tokyo-concrete-deck-v1');
         made.name = 'tokyo_concrete_deck';
         Object.assign(made, { normalMap, roughnessMap, aoMap, roughness: 1 });
         made.normalScale.setScalar(1.6);
-        decks.set(base, made);
+        const material = made;
+        const release = () => {
+          base.removeEventListener('dispose', release);
+          decks.delete(base);
+          material.dispose();
+        };
+        decks.set(base, { material, release });
+        base.addEventListener('dispose', release);
       }
       return made;
     },
     dispose(): void {
-      for (const material of [...linings.values(), ...decks.values()]) material.dispose();
-      linings.clear(); decks.clear();
+      for (const material of linings.values()) material.dispose();
+      linings.clear();
+      for (const { release } of decks.values()) release();
     },
   };
 }
