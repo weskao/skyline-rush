@@ -16,9 +16,18 @@ async function watchFirstDigit(page, touch = false) {
     const countdown = document.querySelector('#countdown');
     const number = document.querySelector('#countdown-number');
     window.firstPreludeDigit = null;
+    window.firstPreludeHud = null;
     const visible = node => node && !node.hidden && getComputedStyle(node).visibility === 'visible' && !!node.getClientRects().length;
     const observer = new MutationObserver(() => {
-      if (document.body.hasAttribute('data-race-prelude') || !visible(countdown) || !/^[123]$/.test(number.textContent)) return;
+      if (document.body.hasAttribute('data-race-prelude')) {
+        const skip = document.querySelector('#skip-race-prelude');
+        if (visible(skip) && !window.firstPreludeHud) {
+          window.firstPreludeHud = { hud: selectors.map(selector => !!visible(document.querySelector(selector))),
+            clock: !!visible(countdown), touchHint: [...skip.querySelectorAll('.race-prelude-touch')].find(visible)?.textContent.trim() };
+        }
+        return;
+      }
+      if (!visible(countdown) || !/^[123]$/.test(number.textContent)) return;
       window.firstPreludeDigit = { digit: number.textContent, hud: selectors.map(selector => !!visible(document.querySelector(selector))) };
       observer.disconnect();
     });
@@ -74,13 +83,21 @@ test.describe('touch landscape', () => {
   test('a tap away from the hint skips and starts at three', async ({ gameplayPage: page }) => {
     test.setTimeout(ciTimeout(85_000));
     await watchFirstDigit(page, true);
+    await page.evaluate(() => {
+      window.tappedLivePrelude = false;
+      document.addEventListener('touchstart', event => {
+        window.tappedLivePrelude = document.body.hasAttribute('data-race-prelude') &&
+          event.target === document.querySelector('#skip-race-prelude');
+      }, { capture: true, once: true });
+    });
     await start(page);
     await expect(film(page)).toBeVisible({ timeout: ciTimeout(25_000) });
-    await expect(film(page).getByText('Tap anywhere')).toBeVisible();
-    await expectFilmHudHidden(page, true);
-    await expect(clock(page)).toBeHidden();
     await page.touchscreen.tap(10, 10);
     await expect(film(page)).toBeHidden();
+    // Use one in-frame snapshot, not independent visibility polls across a 3-second film.
+    expect(await page.evaluate(() => ({ snapshot: window.firstPreludeHud, tap: window.tappedLivePrelude }))).toEqual({
+      snapshot: { hud: Array(hud.length + 1).fill(false), clock: false, touchHint: 'Tap anywhere' }, tap: true,
+    });
     await expectRestoredCountdown(page, true);
   });
 });

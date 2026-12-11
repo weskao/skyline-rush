@@ -653,7 +653,7 @@ for (const [name, width, height, hudMode, islandMap] of [
         await expect(page.locator('body')).toHaveAttribute('data-minimap-size', 'large');
         await expect(page.locator('body')).toHaveAttribute('data-hud-map-visible', String(islandMap));
       }
-      await page.evaluate(() => {
+      await page.evaluate(narrowMap => {
         const countdown = document.querySelector('#countdown');
         window.cockpitCountdown = { frames: 0, sawGo: false, intersections: [] };
         const capture = () => {
@@ -661,7 +661,7 @@ for (const [name, width, height, hudMode, islandMap] of [
             window.cockpitCountdown.frames++;
             window.cockpitCountdown.sawGo ||= countdown.dataset.step === 'GO';
             const a = countdown.getBoundingClientRect();
-            for (const selector of ['.speedometer', '.flight-telemetry']) {
+            for (const selector of ['.speedometer', '.flight-telemetry', ...(narrowMap ? ['#race-route-map'] : [])]) {
               const instrument = document.querySelector(selector);
               if (!instrument.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
               const b = instrument.getBoundingClientRect();
@@ -673,7 +673,7 @@ for (const [name, width, height, hudMode, islandMap] of [
           if (document.body.dataset.phase !== 'racing' || !countdown.hidden) requestAnimationFrame(capture);
         };
         requestAnimationFrame(capture);
-      });
+      }, manual && islandMap);
       await page.locator('#start-button').click();
       await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
       await expect(page.locator('#countdown')).toBeHidden();

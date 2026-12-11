@@ -14,7 +14,7 @@ export interface CinematicShot {
   compactClearance?: number;
   outsideGridLane?: boolean;
   keepRoadSide?: boolean;
-  /** A change of location or car position needs an editorial dip, not an extra scene render. */
+  /** A discontinuous location or camera edit takes a light dip, not a second scene render. */
   dipOnEntry?: boolean;
   /** Time to leave the live driving camera rather than snapping to the first film pose. */
   easeFromLiveMs?: number;
@@ -38,7 +38,7 @@ export const OPENING = [
   // The authored Roadster blade is at Z -2.514 in model units. Aim through
   // its off-centre segment; the fender can enter without revealing the rear.
   shot('01-awakening', 1450, pose([2.2, .66, 3.96], [.49, .66, 2.514], 30), pose([1.98, .63, 3.73], [.49, .65, 2.514], 28), 'out'),
-  { ...shot('02-wheel-detail', 1550, pose([3.6, .60, 2.15], [1.12, .48, 1.35], 31), wheelEnd), ...studioFit },
+  { ...shot('02-wheel-detail', 1550, pose([3.6, .60, 2.15], [1.12, .48, 1.35], 31), wheelEnd), ...studioFit, dipOnEntry: true },
   { ...shot('03-vehicle-reveal', 1450, wheelEnd, studioHero, 'out'), ...studioFit, via: pose([5.9, 1.25, 6.25], [0, .6, 0], 41) },
   { ...shot('04-orbital-camera', 1550, studioHero, pose([5.55, 4.3, -5.55], [0, .5, 0], 44)),
     ...studioFit, via: pose([7.4, 3.35, -2.15], [0, .5, 0], 43) },

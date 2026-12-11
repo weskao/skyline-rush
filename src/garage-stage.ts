@@ -87,12 +87,14 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   platform.position.y = -0.16;
   scene.add(platform);
   const stageMeshes: THREE.Mesh[] = [platform];
+  const stageRims: THREE.Mesh[] = [];
   for (const [radius, color] of [[5.55, '#04c9ee'], [5.36, '#faac65']] as const) {
     const rim = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.035, 6, 64), new THREE.MeshBasicMaterial({ color }));
     rim.rotation.x = -Math.PI / 2;
     rim.position.y = -0.057;
     scene.add(rim);
     stageMeshes.push(rim);
+    stageRims.push(rim);
   }
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(44, 44),
@@ -279,13 +281,21 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     displayedEffects = visible && doorTravel === 0;
     aero.setVisible(displayedEffects);
   }
-  function withoutInspectionEffects<T>(draw: () => T): T {
+  function drawOpeningStudio<T>(draw: () => T, ignition: boolean): T {
     const original = effectsVisible;
+    // The practical headlamp is the brightest cue in the close-up, not the lit platform rim.
+    const savedRims = ignition ? stageRims.map(rim => rim.visible) : null;
+    if (savedRims) for (const rim of stageRims) rim.visible = false;
     setEffectsVisible(false);
-    try { return draw(); } finally { setEffectsVisible(original); }
+    try {
+      return draw();
+    } finally {
+      if (savedRims) stageRims.forEach((rim, i) => { rim.visible = savedRims[i]!; });
+      setEffectsVisible(original);
+    }
   }
   return {
-    scene, update, inspectBounds, setPaint, dispose, withoutInspectionEffects, setEffectsVisible,
+    scene, update, inspectBounds, setPaint, dispose, drawOpeningStudio, setEffectsVisible,
     getCameraYaw: () => renderedYaw,
     modelHost: { name: 'studio' as const, car, keep: aero.group as THREE.Object3D, scene, fitAirflow: aero.fitAirflow }, // ?model=probe (garage-model.ts)
     inspectCosmetics: aero.inspectCosmetics,
