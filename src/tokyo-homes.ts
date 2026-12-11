@@ -9,7 +9,7 @@ import { createClashIndex, footprintBoxes, placedSlabs, type LocalBox, type Slab
 import { tokyoLayout, tokyoRunOn } from './tokyo-clearance.ts';
 import { TOKYO_FOOTPRINTS } from './tokyo-footprints.ts';
 import { hash } from './tokyo-roadside-facade.ts';
-import { tokyoRoadsideBlocks } from './tokyo-roadside.ts';
+import { roadsideSlabs, tokyoRoadsideBlocks } from './tokyo-roadside.ts';
 import { blocksTokyoShortcut } from './tokyo-shortcuts.ts';
 import { profileRoad } from './track-profile-road.ts';
 import { landmarkSafePlan } from './world-tour-scene.js';
@@ -75,11 +75,7 @@ export const homeSlabs = (item: TokyoHomeItem): Slab[] => placedSlabs(item, [hom
 function blockers() {
   const index = createClashIndex<string>(), from = 1300, to = 3800;
   for (const item of tokyoLayout()) if (TOKYO_FOOTPRINTS[item.piece]) index.add(placedSlabs(item, footprintBoxes(item.piece)), 'kit');
-  for (const block of tokyoRoadsideBlocks(from, to)) {
-    const depth = (block.far - block.near) / 2;
-    index.add(placedSlabs({ at: block.at, lateral: block.side * (block.near + block.far) / 2 },
-      [[-depth, 0, -block.length / 2, depth, block.floors * 3.2 + 1.1, block.length / 2]]), 'roadside');
-  }
+  for (const block of tokyoRoadsideBlocks(from, to)) index.add(roadsideSlabs(block), 'roadside');
   for (let chunk = Math.floor(from / SCENERY_CHUNK_METRES); chunk <= Math.floor(to / SCENERY_CHUNK_METRES); chunk++) {
     for (const prop of landmarkSafePlan('tokyo', chunk, false, true)) {
       index.add(tokyoPropSlabs(prop), 'prop');

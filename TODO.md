@@ -1,3 +1,12 @@
+# 路邊建築細節 Phase A：程序天際線（2026-12-11）
+
+- [x] 程序天際線（Low、Endless、練習與 kit 未載入時的 Coast／Neon）改為玻璃主體加 5 個飾帶部件：店面簷口、腰帶、懸挑層、退縮頂冠、機房或尖塔（`src/skyline-building.ts`）。飾帶併入原 160 棟的 InstancedMesh（960 個 instance），以 instanceColor 呈較亮混凝土色，draw call 不變。`tests/skyline-building.test.js` 4 項；第 3 項在舊 `updateSkyline` 上 RED（0 ≠ 800），第 4 項在缺 `shadeSkylinePool` 時 RED。提交 `da262ef7`。
+- [x] `pnpm test` 5,150 項通過、0 失敗、4 項跳過；型別檢查與模組大小通過（`src/world.js` 維持 862 行）。`make verify` 的瀏覽器部分無效：執行中工作樹被另一 session rebase 並切到 develop，204 項失敗皆為 Garage／wave3 等無關規格並伴隨 vite 重啟錯誤。改在 `077c87d1` 獨立工作樹重跑：`neon-look`、`coast-scenery`、`shader-warmup`（Low／High）29 項與 `garage-vfx-catalog` 29 項全數通過（LOCAL-CHROME）。
+- [x] `visual-fidelity.mjs`（基準 `55e2c2fd`）：17／20 場景 max 0，`m-race-neon-ultra` 重跑兩次皆 0。`m-home-tokyo` 的 11／8 px 在基準對基準也出現，`m-race-tokyo-high` 在自身重複渲染即差 8，屬既有不穩定場景。
+- [x] 效能 ABAB（LOCAL-CHROME，Neon Low 桌面，`8218c3f1` 對 `da262ef7`，各 3 輪中位數）：1,500 m draw call 154 → 154、render 提交 p50 1.6 → 1.6 ms、三角形約 +9.4k；6,500 m draw call 149 → 149、p50 1.5 → 1.5 ms。僅量 CPU 提交，未量 GPU 時間；未測實體手機。
+- [x] Low 畫質前後實機截圖：Neon 1,500／6,500 m 行駛與 Home，桌面、手機直向與橫向；6,500 m 對照圖已送 Telegram。
+- [ ] 中等以上畫質的 Blender 建築細節：依擁有者決定轉交 Phase B（Neon）與 Phase C（Tokyo）。
+
 # World Tour 著色器與燈塔可見性（2026-12-10）
 
 - [x] 在 `48891fbe` 重現台北於 9,400 m 首次繪製河岸時增加一個 WebGL program。用隱藏樣本預熱同一材質，實際賽道從起跑到 9,400 m 維持 94 個 programs，河岸網格仍依距離建立。
@@ -168,6 +177,16 @@
 - [x] 正式版建置通過，`pnpm test` 5,048 通過（4 跳過）。Chrome 商店街套件 8/8 通過。逐張檢查 610 m 與 4,780 m 的桌面 High、手機直向 Medium 及橫向 Ultra 截圖；High／Ultra 另重跑三次，610 m 的 p95 為 16.7–16.8 ms。
 - [ ] `make verify` 的瀏覽器套件中，2,083 項通過、12 項失敗，皆在 Garage、首頁鏡頭及賽道選單 UI。此分支自 `ca6cedd7` 起，`src/` 只改了商店 manifest，與這些測試無關。尚待單獨重跑分類，以及完成 develop 合併後的完整 CI。
 - [ ] 實體手機的 GPU 計時、長時間幀穩定及熱效能；美術驗收。
+
+## 東京夜行 · 路側街屋不再是方盒（2026-12-11）
+
+- [x] 起點至 3,120 m 的 53 棟路側街屋（`src/tokyo-roadside-facade.ts`）加上屋頂退縮量體（街屋後棟、公寓／辦公樓梯間）、屋頂設備箱、窗戶內凹 0.25–0.35 m 及四面窗框、店名燈箱與 1/3 以上的突出看板；辦公樓遮棚降至燈箱下。仍併入街道網格的兩種材質，draw call 不變；四邊形 2,757 → 3,864（全圖約 +2.2k 三角面）。淨空盒改由 `roadsideBox` 依實際最高點計算，鐵道與住宅避讓同步使用。
+- [x] RED：`tests/tokyo-roadside.test.js` 新增六項，舊程式五項失敗（退縮量體、屋頂設備、窗框、看板、淨空盒），預算項通過；GREEN 14/14。`tests/tokyo-*.test.js` 等 469 項、typecheck、module-size 通過。
+- [x] 真實 WebGL 前後對照：300 m 追車、2,000 m、300 m 側視，以及 Home 預覽，皆含桌面、手機直向與橫向；Home 預覽仍見鐵塔，街屋不在畫面內，前後相同。
+- [x] ABAB（LOCAL-CHROME，`scripts/tokyo-relief-perf.mjs`，3 輪，base `55e2c2fd` vs `ea637720`）：High／Medium 四站的 draw call 與三角面落在隨機車流的輪間差異內，送出時間中位數未變差；未量 GPU 時間。
+- [x] `scripts/final-report/visual-fidelity.mjs`（同一 base／head）：20 個場景中 16 個 max 0，含 `m-home-tokyo`；差異僅在東京追車與拍照 4 個場景（max 155–200），差異圖只落在路側街屋立面及其路面倒影，屬預期改動；重複渲染 max ≤ 6。
+- [ ] `make verify`：單元測試通過；瀏覽器 2,110 通過、30 失敗，皆非東京規格。重跑後剩 12 項（Crimson GT、Garage、雲端結果、diag relay、首訪、Home 鏡頭），同一批規格在 base `55e2c2fd` 上也失敗（49 項）。待確認整合分支的 CI。
+- [ ] 中等以上畫質改用 Blender 路側街屋 GLB（Medium 輕量 LOD，不放寬 140,000 三角面上限；本次程序化立面留作 Low 與缺檔替代），交由新 session 進行。
 
 ## 東京夜行 · 受撞車輛不穿模（2026-12-09）
 

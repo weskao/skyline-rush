@@ -11,7 +11,7 @@ import {
 import { createClashIndex, footprintBoxes, placedSlabs } from '../src/tokyo-clash.ts';
 import { tokyoLayout, tokyoRunOn } from '../src/tokyo-clearance.ts';
 import { TOKYO_FOOTPRINTS } from '../src/tokyo-footprints.ts';
-import { tokyoRoadsideBlocks } from '../src/tokyo-roadside.ts';
+import { roadsideSlabs, tokyoRoadsideBlocks } from '../src/tokyo-roadside.ts';
 import { blocksTokyoShortcut } from '../src/tokyo-shortcuts.ts';
 import { profileRoad } from '../src/track-profile-road.ts';
 import { landmarkSafePlan } from '../src/world-tour-scene.js';
@@ -55,11 +55,7 @@ test('tokyo-homes: a lived-in amount of housing down both sides', () => {
 test('tokyo-homes: every piece clears the kit, roadside blocks, props, run-ons, details and both shortcuts', () => {
   const index = createClashIndex();
   for (const item of tokyoLayout()) if (TOKYO_FOOTPRINTS[item.piece]) index.add(placedSlabs(item, footprintBoxes(item.piece)), `kit ${item.piece}@${item.at}`);
-  for (const block of tokyoRoadsideBlocks(1300, 3800)) {
-    const depth = (block.far - block.near) / 2;
-    index.add(placedSlabs({ at: block.at, lateral: block.side * (block.near + block.far) / 2 },
-      [[-depth, 0, -block.length / 2, depth, block.floors * 3.2 + 1.1, block.length / 2]]), `roadside@${block.at}`);
-  }
+  for (const block of tokyoRoadsideBlocks(1300, 3800)) index.add(roadsideSlabs(block), `roadside@${block.at}`);
   for (let chunk = Math.floor(1300 / SCENERY_CHUNK_METRES); chunk <= Math.floor(3800 / SCENERY_CHUNK_METRES); chunk++) {
     for (const prop of landmarkSafePlan('tokyo', chunk, false, true)) {
       index.add(tokyoPropSlabs(prop), `prop ${prop.kind}@${prop.s}`);
