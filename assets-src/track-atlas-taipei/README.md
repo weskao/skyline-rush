@@ -23,7 +23,7 @@ blender -b -t 2 --python assets-src/track-atlas-taipei/build.py -- taipei /tmp/a
 and arcade, Cheng’en Gate, the temple, the market stalls and the riverfront
 quay. The three landmarks have separate parents at their race stations, so
 the complete positioned assembly can be adjusted without losing editability.
-There are 575 authored scene placements using 132 meshes. This native review
+There are 689 authored scene placements using 193 meshes. This native review
 file has no external links and is not loaded by the game.
 
 ```sh
@@ -59,3 +59,16 @@ sharing one editable mesh: nine west of Cheng’en Gate and ten opposite the
 Presidential Office. Rebuild with
 `blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-heritage-arcades.py`.
 The portable layout verifier checks the source triangles, palette and world matrices.
+
+### Temple approach market stalls
+
+`taipei-runtime-market-stalls.blend` contains 30 exact race-side placements
+from the finite High scene, including seven existing shop/arcade anchors
+between 5.021 and 5.506 km. They share one editable vertex-coloured,
+656-triangle mesh. The verifier compares geometry, palette and each
+world matrix to the actual renderer plan. The animation and light response
+remain runtime effects.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-market-stalls.py
+```

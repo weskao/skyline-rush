@@ -11,7 +11,7 @@ scene = bpy.context.scene
 road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 682 and len({obj.data for obj in parts}) == 193
+assert len(parts) == 689 and len({obj.data for obj in parts}) == 193
 rows = road.data.attributes["RaceStationM"].data
 for label, station, scale, side in [("office", 1600, 1.7, -128), ("gate", 2070, 1.12, 71), ("temple", 5150, 1.25, -75)]:
     members = [obj for obj in parts if obj.get("source_file") == f"taipei-runtime-{label}.blend"]
@@ -96,7 +96,27 @@ for obj in parts:
 assert far_bank > 400 and skyline > 200 and parapet > 1000 and amber > 600
 assert len(tower_floors) >= 10 and 215 < max(tower_floors) < 230
 stalls = [obj for obj in parts if obj.get("source_file") == "taipei-runtime-market-stalls.blend"]
-assert len(stalls) == 23 and len({obj.data for obj in stalls}) == 1
+market = run_path(str(here / "build-runtime-market-stalls.py"))["extract"]()
+assert len(stalls) == len(market["transforms"]) == 30 and len({obj.data for obj in stalls}) == 1
+assert {obj["race_station_m"] for obj in stalls} == {row["s"] for row in market["transforms"]}
+market_basis = Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
+market_inverse = market_basis.inverted()
+market_mesh = stalls[0].data
+assert len(market_mesh.vertices) * 3 == len(market["points"])
+assert len(market_mesh.polygons) * 3 == len(market["indices"])
+for i, vertex in enumerate(market_mesh.vertices):
+    x, y, z = market["points"][3*i:3*i+3]
+    rgb = market["colors"][3*i:3*i+3]
+    assert max(abs(a-b) for a,b in zip(vertex.co, (x,-z,y))) < .00001
+    assert max(abs(a-b) for a,b in zip(market_mesh.color_attributes["AtlasColor"].data[i].color[:3], rgb)) < .00001
+assert all(tuple(face.vertices) == tuple(market["indices"][3*i:3*i+3])
+           for i, face in enumerate(market_mesh.polygons))
+market_rows = {row["s"]: row for row in market["transforms"]}
+for obj in stalls:
+    row = market_rows[obj["race_station_m"]]
+    assert obj["road_side"] == row["side"]
+    expected = market_basis @ Matrix([row["matrix"][i::4] for i in range(4)]) @ market_inverse
+    assert max(abs(a-b) for x,y in zip(obj.matrix_world,expected) for a,b in zip(x,y)) < .001
 studs = [obj for obj in parts if obj.get("source_file") == "taipei-runtime-approach-studs.blend"]
 assert len(studs) == 162 and len({obj.data for obj in studs}) == 1
 assert len({tuple(obj.matrix_world.translation) for obj in studs}) == 162
@@ -192,4 +212,4 @@ for obj in gate_plants:
         assert max(abs(a-b) for a,b in zip(ink[j].color[:3],record["c"][3*j:3*j+3])) < .000001
     assert all(tuple(f.vertices)==tuple(record["i"][3*i:3*i+3]) for i,f in enumerate(obj.data.polygons))
 assert not bpy.data.libraries
-print("682 Taipei placements, 193 meshes, connected quay, editable landmarks and route anchors verified")
+print(f"{len(parts)} Taipei placements, {len({obj.data for obj in parts})} meshes, connected quay, editable landmarks and route anchors verified")

@@ -19,6 +19,18 @@ export function useTaipeiTempleLowFrontages<T extends ExistingSlot & {side:numbe
   return items.map(item=>isTaipeiTempleLowFrontage(item,solid)?{...item,kind:'market-stall'}:item);
 }
 
+// Fill the two photographed approach rows without replacing the intervening
+// trees, lamps or larger arcade at the far end. Anchors are absolute metres.
+const MARKET_APPROACH_SLOTS = new Map<number, number>([
+  [5021,1], [5118,1], [5136,-1], [5233,1], [5349,-1], [5495,1], [5506,-1],
+]);
+
+export function useTaipeiMarketApproach<T extends ExistingSlot & {side:number}>(items:T[],solid:(item:T)=>boolean){
+  return items.map(item=>MARKET_APPROACH_SLOTS.get(Math.round(item.distance))===item.side
+    && (item.kind==='shop'||item.kind==='arcade') && !solid(item)
+    ? {...item,kind:'market-stall'} : item);
+}
+
 let shared:THREE.BufferGeometry | undefined;
 
 function geometry() {

@@ -1,5 +1,5 @@
 import { useTaipeiHeritageArcades } from './taipei-heritage-arcade.ts';
-import { useTaipeiTempleLowFrontages } from './taipei-market-stall.ts';
+import { useTaipeiMarketApproach, useTaipeiTempleLowFrontages } from './taipei-market-stall.ts';
 import { Box3 } from 'three';
 import { trackFrame, trackPoint } from './track-paths.ts';
 import { createSceneryKit, isSolidProp } from './world-tour-scenery.js';
@@ -53,7 +53,7 @@ export function useCoastalVerge(plan,solid){
   });
 }
 
-export function useTaipeiFrontages(plan,solid,heritage){
+export function useTaipeiFrontages(plan,solid,fullDetail){
   const trimmed=useTaipeiTempleLowFrontages(plan,solid);
-  return heritage?useTaipeiHeritageArcades(trimmed,solid):trimmed;
+  return fullDetail?useTaipeiHeritageArcades(useTaipeiMarketApproach(trimmed,solid),solid):trimmed;
 }

@@ -62,6 +62,8 @@ def main():
         transform = item["matrix"]
         world = Matrix(tuple(tuple(transform[c*4+r] for c in range(4)) for r in range(4)))
         obj = bpy.data.objects.new(f"Market stall · {item['s']:.1f} m", mesh)
+        obj["race_station_m"] = item["s"]
+        obj["road_side"] = item["side"]
         kerbs[side].objects.link(obj)
         obj.matrix_world = basis @ world @ inverse
     assert len(kerbs) == 2 and len(scene.objects) == len(source["transforms"])
