@@ -100,6 +100,25 @@ function joinedForward(graph: CourseGraph, edge: CourseEdge, localS: number, len
   return unit([mix(0), mix(1), mix(2)]);
 }
 
+/** Canonical arc-length knots let the rendered road include every physical centreline segment. */
+export function routeSampleDistances(graph: CourseGraph, edgeId: string): readonly number[] {
+  return samplesFor(findEdge(graph, edgeId)).distances;
+}
+
+// A Skyfall-specific continuous frame: the old secant changes instantly at each LUT
+// knot, rotating a laterally offset car and chase camera even on an ordinary bend.
+// Preserve the existing endpoint secants (the authored junctions are pinned to them),
+// centreline, lengths and gates. Interpolate adjacent knot tangents instead.
+function skyfallForward(data: Samples, low: number, high: number, t: number): CoursePoint3 {
+  const points = data.points, last = points.length - 1;
+  const tangent = (i: number): CoursePoint3 => unit(sub(
+    points[Math.min(last, i === 0 ? 2 : i + 1)],
+    points[Math.max(0, i === last ? last - 2 : i - 1)],
+  ));
+  const a = tangent(low), b = tangent(high);
+  return unit([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
+}
+
 const clampedDistance = (length: number, distance: number): number =>
   Number.isFinite(distance) ? Math.max(0, Math.min(length, distance)) : 0;
 
@@ -112,11 +131,14 @@ function segmentAt(data: Samples, localS: number): number {
   return low;
 }
 
+function segmentT(data: Samples, low: number, localS: number): number {
+  const gap = data.distances[low + 1] - data.distances[low];
+  return gap > 0 ? (localS - data.distances[low]) / gap : 0;
+}
+
 function segmentPoint(data: Samples, low: number, localS: number): CoursePoint3 {
-  const high = low + 1;
-  const gap = data.distances[high] - data.distances[low];
-  const t = gap > 0 ? (localS - data.distances[low]) / gap : 0;
-  const a = data.points[low], b = data.points[high];
+  const t = segmentT(data, low, localS);
+  const a = data.points[low], b = data.points[low + 1];
   const lerp = (i: number): number => a[i] + (b[i] - a[i]) * t;
   return [lerp(0), lerp(1), lerp(2)];
 }
@@ -129,13 +151,15 @@ export function sampleRoutePoint(graph: CourseGraph, edgeId: string, distance: n
 }
 
 /** Arc-length distance in metres, shared by geometry, vehicle pose, camera and AI. */
-export function sampleRoute(graph: CourseGraph, edgeId: string, distance: number): CourseRouteFrame {
+function sampleRouteInternal(graph: CourseGraph, edgeId: string, distance: number, visual: boolean): CourseRouteFrame {
   const edge = findEdge(graph, edgeId), data = samplesFor(edge);
   const localS = clampedDistance(data.length, distance);
   const low = segmentAt(data, localS), high = low + 1;
   const a = data.points[low], b = data.points[high], point = segmentPoint(data, low, localS);
   const before = data.points[Math.max(0, low - 1)], after = data.points[Math.min(data.points.length - 1, high + 1)];
-  const forward = joinedForward(graph, edge, localS, data.length, unit(sub(after, before)));
+  const tangent = visual && graph.id === 'skyfall-archipelago'
+    ? skyfallForward(data, low, high, segmentT(data, low, localS)) : unit(sub(after, before));
+  const forward = joinedForward(graph, edge, localS, data.length, tangent);
   const horizontal = Math.hypot(forward[0], forward[2]);
   const right: CoursePoint3 = horizontal > 1e-7
     ? [-forward[2] / horizontal, 0, forward[0] / horizontal] : [1, 0, 0];
@@ -146,4 +170,13 @@ export function sampleRoute(graph: CourseGraph, edgeId: string, distance: number
     data.curvature[low] = curvature = Math.hypot(...sub(prev, next)) / Math.max(1, data.distances[high] - data.distances[low]);
   }
   return { edgeId, localS, point, forward, right, up, width: edge.width, curvature };
+}
+
+/** Authoritative fixed-step collision and signed-gate sampler. Replay data stays byte-identical. */
+export function sampleRoute(graph: CourseGraph, edgeId: string, distance: number): CourseRouteFrame {
+  return sampleRouteInternal(graph, edgeId, distance, false);
+}
+/** Same canonical centreline and distances; continuous presentation tangent for Skyfall. */
+export function sampleVisualRoute(graph: CourseGraph, edgeId: string, distance: number): CourseRouteFrame {
+  return sampleRouteInternal(graph, edgeId, distance, true);
 }

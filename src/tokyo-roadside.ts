@@ -2,7 +2,7 @@
 // kilometres. They are plain quads for the streets mesh (tokyo-streets.ts): no kit triangle, and the walls add no
 // draw call. Far outside the driven width (ROAD_LIMIT), so nothing here is solid.
 import { TOKYO_SIDE_STREETS, tokyoPlacements } from './tokyo-layout.ts';
-import { drawRoadsideFacade, facadeFloors, FACADES, FLOOR, hash, WALLS } from './tokyo-roadside-facade.ts';
+import { drawRoadsideFacade, facadeFloors, facadeTop, FACADES, FLOOR, hash, WALLS } from './tokyo-roadside-facade.ts';
 import { blocksTokyoShortcut } from './tokyo-shortcuts.ts';
 import { profileRoad } from './track-profile-road.ts';
 import { trackFrame } from './track-paths.ts';
@@ -18,13 +18,22 @@ let taken: { at: number; lateral: number }[] | undefined; // kit pieces already 
 const occupied = (at: number, side: number) => (taken ??= tokyoPlacements()
   .filter(item => !item.branch && item.at < TOKYO_ROADSIDE.until + 60 && Math.abs(item.lateral) > 20 && Math.abs(item.lateral) < 56))
   .some(item => Math.sign(item.lateral) === side && Math.abs(item.at - at) < 26);
+type BlockPlan = Omit<RoadsideBlock, 'key' | 'tone'>;
+/** A block's clearance box in its own frame (centred on its plan), up to its highest rooftop part. */
+export const roadsideBox = (block: Omit<BlockPlan, 'at' | 'side'>): [number, number, number, number, number, number] => {
+  const depth = (block.far - block.near) / 2;
+  return [-depth, 0, -block.length / 2, depth, facadeTop(block), block.length / 2];
+};
+/** The block's clearance box placed beside the road. */
+export const roadsideSlabs = (block: BlockPlan): Slab[] =>
+  placedSlabs({ at: block.at, lateral: block.side * (block.near + block.far) / 2 }, [roadsideBox(block)]);
+
 let rails: Slab[][] | undefined; // the solid rail lines over the blocks' stretch, run-on spans included
 // A rail line keeps its corridor: the bay it crosses stays open. Runtime only (world-tour-scenery imports the streets).
-const crossesRail = (block: Omit<RoadsideBlock, 'key' | 'facade' | 'tone'>) => {
+const crossesRail = (block: BlockPlan) => {
   rails ??= Array.from({ length: Math.ceil((TOKYO_ROADSIDE.until + TOKYO_ROADSIDE.bay) / SCENERY_CHUNK_METRES) + 1 },
     (_, chunk) => sceneryPlan('tokyo', chunk)).flat().filter(item => tokyoRunOnShifts(item).away.length).map(tokyoPropSlabs);
-  const depth = (block.far - block.near) / 2, slabs = placedSlabs({ at: block.at, lateral: block.side * (block.near + block.far) / 2 },
-    [[-depth, 0, -block.length / 2, depth, block.floors * FLOOR + 1.1, block.length / 2]]);
+  const slabs = roadsideSlabs(block);
   return rails.some(rail => clashDepth(slabs, rail) > TOKYO_CLASH_TOLERANCE);
 };
 
@@ -44,7 +53,7 @@ export function tokyoRoadsideBlocks(start: number, end: number): RoadsideBlock[]
       if (blocksTokyoShortcut(x, z, 14)) continue;
       // Steps one silhouette per bay plus a coin flip of one more, so three neighbouring bays never share one.
       const facade = (index + (hash(key, 6) < .5 ? 0 : 1)) % FACADES, length = 16 + hash(key, 3) * 4, floors = facadeFloors(facade, key);
-      if (crossesRail({ at, side, near, far, length, floors })) continue;
+      if (crossesRail({ at, side, near, far, length, floors, facade })) continue;
       blocks.push({ at, side, near, far, length, floors, tone: Math.floor(hash(key, 5) * WALLS.length), key, facade });
     }
   }

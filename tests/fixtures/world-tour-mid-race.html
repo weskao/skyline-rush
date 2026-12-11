@@ -61,6 +61,7 @@
   import { groundOffset, projectCourseItems } from '../../src/course-items.ts';
   import { placeCourseCar } from '../../src/course-race.ts';
   import { routeLength, sampleRoute } from '../../src/course-route-frame.ts';
+  import { skyfallVisualFrame } from '../../src/courses/skyfall-visual-surface.ts';
   const canvas = document.getElementById('world');
   const world = createWorld(canvas);
   world.configureVFX({ quality: 'low', enabled: true, bloom: 0 });
@@ -101,6 +102,9 @@
       audit.phase = 'racing';
       const graph = audit.course?.spec.graph, length = audit.length;
       const frameFor = ring => {
+        // Skyfall aligns rendered items to the lane's projected deck, not the
+        // unprojected collision/replay frame. Compare actual matrices to that road.
+        if (graph?.id === 'skyfall-archipelago') return skyfallVisualFrame(ring.edgeId, ring.localS, ring.x);
         if (graph) return sampleRoute(graph, ring.edgeId, ring.localS);
         if (audit.endless && !Object.hasOwn(RACE_TRACKS, id)) {
           const h = legacyClassicRoad.heading(ring.distance);
