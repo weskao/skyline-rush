@@ -8,7 +8,7 @@ track = sys.argv[sys.argv.index("--")+1]
 here = Path(__file__).resolve().parent
 length, roads, alternates, objects, meshes, gaps = {
     "dune-tempest": (13949, 12, 2, 389, 333, {"canyon-air-crossing": (60, 994.9073)}),
-    "skyfall-archipelago": (16462, 8, 0, 711, 441, {"a-air": (276.0432, 793.6242),
+    "skyfall-archipelago": (16462, 8, 0, 718, 441, {"a-air": (276.0432, 793.6242),
               "b-air": (156.2394, 555.5177), "c-air": (296.9673, 915.6493)}),
 }[track]
 bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))
@@ -74,9 +74,9 @@ if track == "skyfall-archipelago":
     flight = [obj for obj in islands if "flight_bank_key" in obj]
     ground = [obj for obj in islands if "flight_bank_key" not in obj]
     shared = {obj.data for obj in islands}
-    assert len(islands) == 102 and len(shared) == 3
-    assert sorted(sum(obj.data == geo for obj in islands) for geo in shared) == [6, 45, 51]
-    assert len(ground) == 90 and len({tuple(obj.matrix_world.translation) for obj in ground}) == 90
+    assert len(islands) == 110 and len(shared) == 3
+    assert sorted(sum(obj.data == geo for obj in islands) for geo in shared) == [6, 49, 55]
+    assert len(ground) == 98 and len({tuple(obj.matrix_world.translation) for obj in ground}) == 98
     assert len(flight) == 12 and len({obj["flight_bank_key"] for obj in flight}) == 12
     for edge in ("a-air", "b-air", "c-air"):
         members = [obj for obj in flight if f" {edge}:" in obj["flight_bank_key"]]
@@ -86,11 +86,17 @@ if track == "skyfall-archipelago":
     assert len(crags) == len(caps) == 11
     assert len({obj.data for obj in crags}) == len({obj.data for obj in caps}) == 1
     assert crags[0].data is not caps[0].data
+    descent = [obj for obj in ground if "descent_outcrop_key" in obj]
+    assert len(descent) == 8 and len({obj["descent_outcrop_key"] for obj in descent}) == 8
+    assert sum(obj.data == crags[0].data for obj in descent) == 4
+    assert sum(obj.data == caps[0].data for obj in descent) == 4
     tint = caps[0].data.color_attributes["AtlasColor"]
     assert len(tint.data) == len(caps[0].data.vertices)
     assert len({tuple(c.color[:3]) for c in tint.data}) >= 3
     checkpoints = [obj for obj in placements if obj.get("source_file") == "skyfall-runtime-checkpoints.blend"]
-    assert len(checkpoints) == 4 and len({obj.data for obj in checkpoints}) == 1
-    assert len({obj.material_slots[0].material for obj in checkpoints}) == 2
+    assert {obj.name for obj in checkpoints} == {
+        f"Skyfall checkpoint ring {node}-merge" for node in ("a", "b", "c")}
+    assert len(checkpoints) == 3 and len({obj.data for obj in checkpoints}) == 1
+    assert len({obj.material_slots[0].material for obj in checkpoints}) == 1
 assert not bpy.data.libraries
 print(f"{track}: {length} m, {len(gaps)} verified open flight gaps, {objects} scenery placements")
