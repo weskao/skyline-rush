@@ -81,11 +81,12 @@ if (sceneryOnly && !fullCar) throw Error('Scenery-only filtering needs the full-
 if (fullCar && (!spacing || driveOnly)) throw Error('Full-car depth probe requires a sweep');
 if (!Number.isFinite(lane) || Math.abs(lane)>9 || (lane!==0 && ((!spacing && !fixedMetres.length) || driveOnly))) throw Error('Invalid atlas lane offset');
 const quality = process.env.ATLAS_QUALITY ?? 'medium';
+const expectedReplayStations = quality === 'low' ? 0 : 4;
 const altitude = Number(process.env.ATLAS_ALTITUDE ?? 0);
 const view = process.env.ATLAS_VIEW ?? 'desktop';
 const viewport = view === 'portrait' ? { width:390,height:844 }
   : view === 'landscape' ? { width:844,height:390 } : { width:640,height:360 };
-if (!['desktop','portrait','landscape'].includes(view) || !['medium','high',...(fixedMetres.length || reentry ? ['low'] : [])].includes(quality) ||
+if (!['desktop','portrait','landscape'].includes(view) || !['medium','high',...(fixedMetres.length || reentry || fullClassic ? ['low'] : [])].includes(quality) ||
   !Number.isFinite(altitude) || altitude < 0 || altitude > 12 || (checkGround && (!spacing || altitude !== 0 || driveOnly))) throw Error('Invalid atlas browser scenario');
 if (output) await mkdir(output, { recursive: true });
 // Invalid scenarios must fail without resolving either browser dependency.
@@ -212,7 +213,7 @@ try {
   if (summary.some(r=>r.errors.length || (r.drive && (((driveCanyon||driveDune)&&(!r.drive.crossed || !r.drive.exited)) || r.drive.frames<10 ||
      (driveDune && (r.drive.peakSpeed<85 || r.drive.checkpoint<3 || r.drive.rejections)) ||
      (driveClassic && (r.drive.falls || (driveCanyon&&r.drive.minGapAltitude<2.5) ||
-       (fullClassic && (!r.drive.finished || r.drive.stations.length!==4 || r.drive.wheelChecks<300 || (classicRoute==='shortcut'&&(!r.drive.shortcutChecks.length||r.drive.shortcutChecks.some(x=>x.covered<x.length*.95))) || (classicRoute==='flight'&&(r.drive.rejections||!r.drive.flightGaps.length||r.drive.flightGaps.some(g=>g.minAltitude<3||!g.steps))))))) || r.drive.problems.length)) || (r.sweep && (!r.sweep.sampled || !r.sweep.atlasFrames || r.sweep.failures.length)) ||
+       (fullClassic && (!r.drive.finished || r.drive.stations.length!==expectedReplayStations || r.drive.wheelChecks<300 || (classicRoute==='shortcut'&&(!r.drive.shortcutChecks.length||r.drive.shortcutChecks.some(x=>x.covered<x.length*.95))) || (classicRoute==='flight'&&(r.drive.rejections||!r.drive.flightGaps.length||r.drive.flightGaps.some(g=>g.minAltitude<3||!g.steps))))))) || r.drive.problems.length)) || (r.sweep && (!r.sweep.sampled || !r.sweep.atlasFrames || r.sweep.failures.length)) ||
     r.rows.some(x=>!x.mounted || !x.inFrustum || !x.player || !Number.isFinite(x.drawDelta) ||
       x.drawDelta<0 || x.drawDelta>2 || !x.changedPixels || x.playerCenterPixels!==0))) process.exitCode=1;
 } finally {

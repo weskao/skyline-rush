@@ -390,7 +390,7 @@ window.atlasDriveDune=async(quality)=>{
 // the car through the gap. The solo replay isolates scene depth from traffic.
 window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=false,photoMetres=[])=>{
   prepareRace(id,quality);
-  if(full){
+  if(full&&quality!=='low'){
     // Prime the shared landmark loader, then restart the actual physics at the grid.
     poseAt(Math.max(0,atlasPlans(id)[0][0].metres-65),0);
     const warmUntil=performance.now()+14000;
@@ -401,8 +401,10 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=f
       await new Promise(r=>setTimeout(r,35));
     }while(performance.now()<warmUntil);
     if(!warmed)throw Error('Atlas stations did not finish loading for '+id+'; no validated full replay');
-    race=undefined;prepareRace(id,quality);
   }
+  // All full replays start at the same fresh grid, even when Low does not
+  // load detailed landmarks. The prior depth self-check pins its car.
+  if(full){race=undefined;prepareRace(id,quality);}
   await waitForAtlasFrame();
   const gap=race.sections.find(s=>s.type==='gap'),car=race.player;
   const shortcuts=route==='shortcut'?race.sections.filter(s=>s.type==='shortcut'):[];
