@@ -22,6 +22,22 @@ export function coastalShelteredSky(id: string, preset: string, endless: boolean
     ? THREE.MathUtils.smoothstep(distance,6650,7440) : 0;
 }
 
+export function useAlpineDistantValley(id: string, preset: string, endless: boolean, quality: string) {
+  return id==='alpine' && preset==='track' && !endless && (quality==='medium'||quality==='high');
+}
+
+/** Distant, visual-only peaks around the bend, not a second terrain or collision layer. */
+export function alpineDistantPeaks() {
+  return Array.from({length:30},(_,index)=>{
+    const i=index%15, far=index>=15;
+    const yaw=i*2*Math.PI/15+(far?.15:0), bump=.5+.5*Math.sin(i*2.38+Number(far)*.63);
+    const r=(far?1690:1130)+bump*(far?198:182);
+    const sy=(far?365:252)+bump*(far?132:96);
+    return {x:Math.sin(yaw)*r,y:sy*.5-(far?108:78),z:-Math.cos(yaw)*r,
+      sx:(far?315:228)+bump*76,sy,sz:far?338:228,yaw:-yaw};
+  });
+}
+
 /** The shared classic-track backdrop: sky dome, sun disc, sea plane, sea lines and far mountains, added in this draw order. */
 export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeometry, put: Put) {
   const taipeiDusk = { value: 0 }, auroraCurtains = { value: 0 };
@@ -191,11 +207,13 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
   }
   seaLines.instanceMatrix.needsUpdate = true;
   const originalMountainGeometry:THREE.BufferGeometry=new THREE.ConeGeometry(1,1,7);
-  const distantRock = material('#374762'), coastalHeadlandMix = { value: 0 };
+  const distantRock = material('#374762'), coastalHeadlandMix = { value: 0 }, alpinePeakTone = { value: 0 };
   distantRock.onBeforeCompile = shader => {
     shader.uniforms.coastalHeadlandMix = coastalHeadlandMix;
-    shader.vertexShader = 'uniform float coastalHeadlandMix;\n' + shader.vertexShader.replace(
+    shader.uniforms.alpinePeakTone = alpinePeakTone;
+    shader.vertexShader = 'uniform float coastalHeadlandMix; varying float vMountainCrest;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', `#include <begin_vertex>
+      vMountainCrest = position.y;
       #ifdef USE_INSTANCING
         if (coastalHeadlandMix > 0.) {
           float crest = clamp(position.y + .5, 0., 1.);
@@ -206,6 +224,14 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
         }
       #endif
     `);
+    shader.fragmentShader = 'uniform float alpinePeakTone; varying float vMountainCrest;\n' +
+      shader.fragmentShader.replace('#include <color_fragment>', `
+        #include <color_fragment>
+        if(alpinePeakTone>.5){
+          float snow=smoothstep(.04,.46,vMountainCrest);
+          diffuseColor.rgb=mix(vec3(.10,.17,.25),vec3(.49,.58,.65),snow);
+        }
+      `);
   };
   const mountains = instances(originalMountainGeometry, distantRock, 30, scene);
   let auroraMountainGeometry:THREE.BufferGeometry|undefined;
@@ -214,6 +240,9 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
     put(mountains, i, (i - 15) * 130, height / 2 - 20, -1400 - Math.cos(i * 2) * 300, 150 + i % 3 * 70, height, 220, i);
   }
   mountains.instanceMatrix.needsUpdate = true;
+  const originalMountainMatrices=mountains.instanceMatrix.array.slice();
+  let alpineMountains=false;
+
 
   function setSkyPalette(id: string, palette: { top: string; horizon: string; warmth: number }, aurora: boolean) {
     const u=sky.material.uniforms;
@@ -234,7 +263,16 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
     sky.material.uniforms.cloudStructure.value=skyStyle;
     const curtains=auroraCurtainDetail(id,preset,endless,quality);
     sky.material.uniforms.auroraCurtains.value=curtains;
-    const peakGeometry=curtains>0 ? (auroraMountainGeometry??=createAuroraFarRidge()) : originalMountainGeometry;
+    const alpineRidge=useAlpineDistantValley(id,preset,endless,quality);
+    if(alpineMountains!==alpineRidge){
+      alpineMountains=alpineRidge;
+      if(alpineRidge) alpineDistantPeaks().forEach(({x,y,z,sx,sy,sz,yaw},i)=>put(mountains,i,x,y,z,sx,sy,sz,yaw));
+      else mountains.instanceMatrix.array.set(originalMountainMatrices);
+      mountains.instanceMatrix.needsUpdate=true;
+      mountains.boundingBox=mountains.boundingSphere=null;
+      alpinePeakTone.value=alpineRidge?1:0;
+    }
+    const peakGeometry=curtains>0||alpineRidge ? (auroraMountainGeometry??=createAuroraFarRidge()) : originalMountainGeometry;
     if (mountains.geometry!==peakGeometry) {
       mountains.geometry=peakGeometry;
       mountains.boundingBox=mountains.boundingSphere=null;
