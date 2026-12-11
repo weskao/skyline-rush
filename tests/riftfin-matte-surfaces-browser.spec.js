@@ -159,7 +159,7 @@ for (const viewport of VIEWPORTS) test(`Riftfin Matte Gray in the Garage drift p
   expect(errors).toEqual([]);
 });
 
-test.describe(() => { test.use({ keepAcquisitionOpen: true }); for (const viewport of VIEWPORTS) test(`Riftfin Matte Gray in the car premiere ${size(viewport)}`, async ({ page, gameplayURL }) => {
+test.describe('Car premiere', () => { test.use({ keepAcquisitionOpen: true }); for (const viewport of VIEWPORTS) test(`Riftfin Matte Gray in the car premiere ${size(viewport)}`, async ({ page, gameplayURL }) => {
   test.setTimeout(ciTimeout(90000));
   await expose(page, 'acquisition-car-stage.ts', 'paintCarModel(car, PAINTS[defaultPaint(id)]);', 'paintCarModel(car, PAINTS[defaultPaint(id)]); window.revealCar = car;');
   await page.setViewportSize(viewport);
