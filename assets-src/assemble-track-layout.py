@@ -163,9 +163,10 @@ if (id==='aurora') {
 }
 const [focusAt,focusSide,landmarkFiles,focusTarget]=process.argv.slice(2);
 const landmarks=Object.entries(JSON.parse(landmarkFiles)).map(([file,kind])=>{
-  const item=WORLD_THEMES[id].landmarks.find(entry=>entry.kind===kind);
+  const entry=WORLD_THEMES[id].landmarks.find(entry=>entry.kind===kind);
+  const item=entry.detailedMount??entry;
   const {point,right,up,forward}=trackFrame(id,item.at,true), root=new Object3D();
-  root.position.set(point.x,point.y,point.z).addScaledVector(new Vector3(...right),item.side*(item.offset||80));
+  root.position.set(point.x,point.y,point.z).addScaledVector(new Vector3(...right),item.side*(item.offset||80)).addScaledVector(new Vector3(...up),item.rise||0);
   root.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(new Vector3(...right),new Vector3(...up),
     new Vector3(...forward).negate()));
   root.rotateY(-item.side*Math.PI*.5+(item.yaw||0));

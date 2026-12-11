@@ -6,19 +6,21 @@ import { trackPoint } from './track-paths.ts';
 import { COASTAL_CAPE_LIFT } from './coastal-cape-terrace.ts';
 
 /** Mount persistent landmarks in the streamed race frame without moving colliders. */
-export function placeWorldTourLandmarks(group,id,pose,origin,finiteDetails,lowCape=false){
+export function placeWorldTourLandmarks(group,id,pose,origin,finiteDetails,lowCape=false,allowDetailedMount=true){
   for(const hero of group.children){
     const entry=hero.userData.entry;
+    // The detailed exterior service ring is a landmark, not a driveable or scored gate.
+    const mount=(finiteDetails&&allowDetailedMount?entry.detailedMount:null)??entry;
     if(id==='taipei')hero.userData.gateUplight?.(finiteDetails);
     const lighthouse=id==='coastal'&&entry.kind==='lighthouse';
     const simple=lighthouse&&lowCape;
-    const offset=simple?COASTAL_LOW_LIGHTHOUSE_OFFSET:entry.offset||80;
-    const rise=simple?terrainHeight(id,entry.at,entry.side,offset,true):lighthouse&&finiteDetails?COASTAL_CAPE_LIFT:0;
-    pose(hero,id,entry.at,entry.side*offset,rise,origin);
+    const offset=simple?COASTAL_LOW_LIGHTHOUSE_OFFSET:mount.offset||80;
+    const rise=simple?terrainHeight(id,mount.at,mount.side,offset,true):lighthouse&&finiteDetails?COASTAL_CAPE_LIFT:mount.rise||0;
+    pose(hero,id,mount.at,mount.side*offset,rise,origin);
     if(id==='coastal'&&entry.kind==='arch'&&finiteDetails)hero.position.y=COASTAL_SEA_LEVEL-trackPoint(id,origin,true).y;
     // Optional yaw turns the facade toward the camera's sightline.
-    hero.rotateY(-entry.side*Math.PI*.5+(entry.yaw||0));
-    hero.scale.setScalar(entry.scale||1);
+    hero.rotateY(-mount.side*Math.PI*.5+(mount.yaw||0));
+    hero.scale.setScalar(mount.scale||1);
   }
 }
 

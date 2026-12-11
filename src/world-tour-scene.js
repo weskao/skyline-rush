@@ -226,7 +226,7 @@ export function createWorldTourScene(scene,vehicles){
   group.add(crosswalk,tokyoPaint.mesh);
 
   const dummy=new THREE.Object3D(),basis=new THREE.Matrix4(),world=new THREE.Vector3();
-  let active=null, heroMaterials=[],cachedOrigin=null,cachedQuality=null,homeId=null,homeOrigin=null,homePoint=null,cachedTunnel=null;
+  let active=null, heroMaterials=[],cachedOrigin=null,cachedQuality=null,homeId=null,homeOrigin=null,homePoint=null,cachedTunnel=null,cachedCosmicPreview=false;
   // One home sample per rebuild origin; callers pass the frame they already hold (its point is the centreline at s).
   const local=(id,s,x=0,y=0,origin=0,f=trackFrame(id,clamped(id,s),endlessActive),c=f.point)=>{
     if(homeId!==id||homeOrigin!==origin){homeId=id;homeOrigin=origin;homePoint=trackPoint(id,clamped(id,origin),endlessActive);}
@@ -305,7 +305,7 @@ export function createWorldTourScene(scene,vehicles){
         road.material = material ?? roadMat; branchRoad?.pave(road.material);
       },
     },
-    update(id,distance,quality='high',sections=[],time=0,reducedMotion=false,endless=false,seed=0,liveRace=false,hasReferencePlanet=false){
+    update(id,distance,quality='high',sections=[],time=0,reducedMotion=false,endless=false,seed=0,liveRace=false,hasReferencePlanet=false,preview=false){
       if (!Object.hasOwn(WORLD_THEMES, id)) { group.visible = false; return; }
       if(endlessActive!==endless){cachedOrigin=null;homeOrigin=null;clearChunks();}
       const natural=id==='coastal'&&quality!=='low'&&!endless;
@@ -329,9 +329,10 @@ export function createWorldTourScene(scene,vehicles){
       motion.update(id,distance,quality,time,reducedMotion,endless,!!tokyo?.active,seed,tokyo?.hasShopKit);
       if (tokyo?.active) { tokyo.root.position.copy(sceneryLayer.position); tokyo.stream(distance,quality,time,seed,reducedMotion); }
       const tunnel=sections.find(s=>s.type==='boost-tunnel' && Math.abs(distance-(s.from+s.to)/2)<(id==='tokyo'?1300:1500));
-      const rebuild=cachedOrigin!==origin||cachedQuality!==quality||cachedTunnel!==tunnel?.from;
+      const cosmicPreview=id==='cosmic'&&preview;
+      const rebuild=cachedOrigin!==origin||cachedQuality!==quality||cachedTunnel!==tunnel?.from||cachedCosmicPreview!==cosmicPreview;
       if(rebuild){
-        cachedOrigin=origin;cachedQuality=quality;cachedTunnel=tunnel?.from;
+        cachedOrigin=origin;cachedQuality=quality;cachedTunnel=tunnel?.from;cachedCosmicPreview=cosmicPreview;
         const start=Math.max(0,origin-160);
         for(let i=0;i<=ROWS;i++){
         const s=start+i*STEP,f=drawnFrame(id,s);
@@ -357,7 +358,7 @@ export function createWorldTourScene(scene,vehicles){
       // Retired generic roadside box/cone instances are not rendered.
       // Authored, persistent 120m chunks are streamed independently above.
       skyline.count=windows.count=terrain.count=asteroids.count=0;
-      placeWorldTourLandmarks(heroGroup,id,pose,origin,!low&&!endless,low&&!endless);
+      placeWorldTourLandmarks(heroGroup,id,pose,origin,!low&&!endless,low&&!endless,!cosmicPreview);
       if(water.visible)water.position.set(0,COASTAL_SEA_LEVEL-home.y,-450); // Fixed sea level in world coordinates.
       }
       updateWorldTourHeroVisibility(heroGroup,distance,time,reducedMotion||low||endless,!!tokyo?.active,hasReferencePlanet);

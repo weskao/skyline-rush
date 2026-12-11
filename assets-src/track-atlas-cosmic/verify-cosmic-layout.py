@@ -16,12 +16,12 @@ parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
 assert len(parts) == 1148 and len({obj.data for obj in parts}) == 16
 gate = [obj for obj in parts if obj.get("source_file") == "cosmic-runtime-flight-gate.blend"]
 anchor, = {obj.parent for obj in gate}
-assert len(gate) == 44 and anchor["race_station_m"] == 4100 and abs(anchor.scale.x - 1.5) < .0001
+assert len(gate) == 44 and anchor["race_station_m"] == 4248 and abs(anchor.scale.x - .98) < .0001
 route_points = road.data.attributes["RaceStationM"].data
-ix = min(range(0, len(route_points), 2), key=lambda i: abs(route_points[i].value - 4100))
+ix = min(range(0, len(route_points), 2), key=lambda i: abs(route_points[i].value - anchor["race_station_m"]))
 a, b = road.data.vertices[ix:ix + 2]
 mid = road.matrix_world @ ((a.co + b.co) / 2)
-assert abs((anchor.location - mid).dot((b.co-a.co).normalized()) + 96) < .25
+assert abs((anchor.location - mid).dot((b.co-a.co).normalized()) - 72) < .25
 shell = [obj for obj in parts if obj.get("source_file") == "cosmic-orbital-shell.blend"]
 assert len(shell) == 125 and len({obj.data for obj in shell}) == 1
 hyperdrive = [obj for obj in parts if obj.get("source_file") == "cosmic-runtime-hyperdrive.blend"]

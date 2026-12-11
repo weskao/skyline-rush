@@ -39,7 +39,8 @@ export const WORLD_THEMES = {
     top:'#10182b',horizon:'#34374e',fog:'#212c47',rock:'#293148',road:'#22293c',ground:'#212941',rail:'#55798c',sun:'#778da1',warmth:0,
     buildings:'#263371',accent:'#ad73ff',prop:'space',landmarks:[
       {kind:'planet',at:1610,side:1,offset:290,scale:2.1},
-      {kind:'cosmic-gate',at:4100,side:-1,offset:96,scale:1.5,plaza:420},
+      {kind:'cosmic-gate',at:4100,side:-1,offset:96,scale:1.5,plaza:420,
+        detailedMount:{at:4248,side:1,offset:72,rise:3,scale:.98,yaw:Math.PI*.5-.27}},
       {kind:'planet',at:6740,side:-1,offset:310,scale:1.9},
     ],
   },
