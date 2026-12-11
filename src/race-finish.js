@@ -39,6 +39,8 @@ export function finishRace(race, previousDistance, dt) {
         !(race.mode === 'time' && race.config.clean && car.collisions > 0),
       ...(race.circuit ? { lapTimes: race.circuit.player.lapTimes } : {}),
       ...(race.mode === 'stunt' ? { endReason: completion.reason } : {}) };
+    // The finish-line film belongs to a crossing, not to time or survival outcomes.
+    race.routeFinish = completion.reason === 'route';
     race.phase = 'finished';
     car.thrusting = false;
     car.boosting = false;

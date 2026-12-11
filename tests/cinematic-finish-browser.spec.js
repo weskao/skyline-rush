@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
+import { openLobbyModes, clickLobbyOption } from './helpers/home-lobby.js';
 
 test.use({ lowGraphics: false, viewport: { width: 900, height: 600 } });
 test.beforeEach(async ({ page }) => {
@@ -65,4 +66,29 @@ test.describe('tabletop fold', () => {
     await expect(page.locator('body')).toHaveAttribute('data-fold-axis', 'horizontal');
     await verifyFinish(page, info, 408);
   });
+});
+
+test('a timed stunt session shows its official result without a finish-line film', async ({ gameplayPage: page }) => {
+  test.setTimeout(ciTimeout(120_000));
+  await openLobbyModes(page);
+  await clickLobbyOption(page, 'button[data-race-mode="stunt"]');
+  await expect(page.locator('body')).toHaveAttribute('data-race-mode', 'stunt');
+  await page.locator('#start-button').click();
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(35_000) });
+  const official = await page.evaluate(async () => {
+    const { finishRace } = await import('/src/race-finish.js');
+    const race = window.gameplay.race;
+    const skip = document.querySelector('#skip-finish-cinematic');
+    window.finishSkipWasPresented = false;
+    new MutationObserver(() => { if (!skip.hidden) window.finishSkipWasPresented = true; })
+      .observe(skip, { attributes: true, attributeFilter: ['hidden'] });
+    race.elapsed = race.stuntLimit;
+    finishRace(race, race.player.distance, 1 / 60);
+    return structuredClone(race.result);
+  });
+  expect(official.endReason).toBe('timer');
+  await expect(page.locator('#race-overlay')).toBeVisible({ timeout: ciTimeout(24_000) });
+  await expect(page.locator('#skip-finish-cinematic')).toBeHidden();
+  expect(await page.evaluate(() => window.finishSkipWasPresented)).toBe(false);
+  expect(await page.evaluate(() => window.gameplay.race.result)).toEqual(official);
 });

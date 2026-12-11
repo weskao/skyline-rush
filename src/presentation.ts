@@ -7,7 +7,7 @@ export { bindRacePreludeUI } from './race-prelude-ui.ts';
 export { bindFinishCinematicUI } from './finish-cinematic-ui.ts';
 
 // Presentation time is independent of the fixed-step race clock and saved result.
-type PresentedRace = HalfwayRace & FinishCoastRace & { player: { speed: number } };
+type PresentedRace = HalfwayRace & FinishCoastRace & { player: { speed: number }; routeFinish?: boolean };
 interface PresentationState {
   results: boolean;
   finishDistance: number;
@@ -53,7 +53,7 @@ export function createPresentation(onHalfway?: (cue: HalfwayCue | null, leaving:
       const completed = race.phase === 'finished';
       const enteredFinish = completed && previousPhase !== 'finished';
       if (enteredFinish) {
-        finishMode = !calm && cinematic.finishCamera?.() ? 'cinematic' : 'legacy';
+        finishMode = race.routeFinish && !calm && cinematic.finishCamera?.() ? 'cinematic' : 'legacy';
         finish = 0;
         finishTravel = (race.player.speed || 0) * 0.12 * 0.6;
         finishClearance = finishCoastLimit(race, finishTravel);

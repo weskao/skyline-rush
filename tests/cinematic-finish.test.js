@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createPresentation } from '../src/presentation.ts';
+import { createRace } from '../src/game.js';
+import { finishRace, finishRaceFrame } from '../src/race-finish.js';
+import { ENDLESS_COLLISIONS } from '../src/endless-highway.ts';
 
 function completedRace() {
-  return Object.freeze({ phase: 'finished', elapsed: 58.62, mode: 'classic',
+  return Object.freeze({ phase: 'finished', routeFinish: true, elapsed: 58.62, mode: 'classic',
     player: Object.freeze({ speed: 71, distance: 5000 }),
     result: Object.freeze({ time: 58.62, position: 3, score: 520 }) });
 }
@@ -55,4 +58,45 @@ test('the final finish frame keeps its grade, while a manual camera uses ordinar
   assert.ok(pass.strength < .2 && pass.threshold > 1.6);
   assert.equal(configureRaceFilmBloom(pass, 'medium', .5, 1.2, false, frame, true), null);
   assert.deepEqual(pass, { enabled: true, strength: .5, threshold: 1.2 });
+});
+
+test('only an authoritative course finish offers a finish-line cinematic', () => {
+  function end(mode, prepare) {
+    const race = createRace('coast', { mode });
+    race.phase = 'racing';
+    race.elapsed = 29;
+    race.player.speed = 60;
+    const presentation = createPresentation(undefined, { finishCamera: () => true });
+    presentation.update(race, 0);
+    prepare(race);
+    assert.equal(race.phase, 'finished', mode);
+    return { race, presentation };
+  }
+  const cross = race => {
+    race.player.distance = race.length;
+    finishRace(race, race.length - 1, 1 / 60);
+  };
+  for (const mode of ['classic', 'stunt', 'checkpoint']) {
+    const { race, presentation } = end(mode, cross);
+    assert.equal(presentation.update(race, 0).finishCameraMs, 0, mode);
+  }
+  const cases = [
+    ['stunt', race => { race.elapsed = race.stuntLimit; cross(race); }], // timer wins even at the finish station
+    ['checkpoint', race => { race.checkpoint.expired = true; cross(race); }],
+    ['endless', race => { race.player.collisions = ENDLESS_COLLISIONS; finishRaceFrame(race, 0, 1 / 60); }],
+    ['elimination', race => {
+      race.player.distance = 10;
+      for (const rival of race.rivals) rival.distance = 100;
+      finishRaceFrame(race, 0, 1 / 60);
+    }],
+  ];
+  for (const [mode, prepare] of cases) {
+    const { race, presentation } = end(mode, prepare);
+    const official = structuredClone(race.result);
+    assert.equal(presentation.update(race, 0).finishCameraMs, null, mode);
+    const result = presentation.update(race, .61);
+    assert.equal(result.results, true, mode);
+    assert.equal(result.finishBackdropMs, null, mode);
+    assert.deepEqual(race.result, official);
+  }
 });
