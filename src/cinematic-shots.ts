@@ -47,6 +47,14 @@ export const POST_RACE = [
   shot('21-post-race', 2150, pose([6.5, 1.85, -3.2], [0, .68, 1.3], 47), pose([4.8, 2.3, -7.1], [0, 1, 3.1], 49), 'smooth', true),
 ] as const satisfies readonly CinematicShot[];
 
+// On a tall phone or a split screen the car stays in frame through the cut to Results.
+const compactFinish = [
+  { ...shot('20-finish-line', 1350, pose([7.2, 1.5, 4.85], [0, .63, .5], 47), pose([7.6, 1.94, -3.4], [0, .70, .45], 48), 'out'), compactClearance: .65 },
+  { ...shot('21-post-race', 2150, pose([7.6, 1.94, -3.4], [0, .70, .45], 48), pose([6.6, 2.55, -7.1], [0, .85, .7], 49)), compactClearance: .65 },
+] as const satisfies readonly CinematicShot[];
+export const finishShotsForViewport = (aspect: number, split: boolean): readonly CinematicShot[] =>
+  split || aspect < .82 ? compactFinish : POST_RACE;
+
 export function sampleCinematic(shots: readonly CinematicShot[], ms: number) {
   if (!Number.isFinite(ms)) return null;
   let remaining = Math.max(0, ms);

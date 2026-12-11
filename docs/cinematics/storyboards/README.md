@@ -191,6 +191,7 @@ after the film completes or is skipped.
 - **Trajectory and lens:** Slow stable push; hold title-safe area. Vertical FOV: 43.
 - **Timing:** 15.00 s cue, 1.40 s duration. Ease-out.
 - **Lighting and grade:** Warm sunrise and cool facing fill. Single title accent; no screen flash.
+- **Live title:** Reuse the Home emblem and wide brand lettering, with readable text if the artwork cannot load.
 - **Audio:** Logo resolve + music downbeat.
 - **Entry and exit:** Hero match → logo recedes into Home.
 - **Integration owner:** opening director and existing World camera.
@@ -325,6 +326,8 @@ after the film completes or is skipped.
 - **Trajectory and lens:** Short follow from a safe lateral point. Vertical FOV: 46.
 - **Timing:** 0.00 s cue, 1.35 s duration. Ease-out.
 - **Lighting and grade:** Respect time of day; restrained highlight. Optional purely presentational slowdown.
+- **Live compact framing:** On tall phones and split screens, both finish beats
+  use a car-centred version of the camera. [Crucible portrait runoff recipe](../../designs/crucible/finish-compact-roadster2.json).
 - **Live grade:** The finish film suppresses bloom around painted stripes
   and strong reflections without changing track exposure or gameplay lighting.
 - **Audio:** One existing finish cue.

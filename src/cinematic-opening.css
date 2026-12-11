@@ -38,12 +38,28 @@ body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #cinematic-o
 #cinematic-opening strong {
   position: absolute;
   inset-inline: 12px;
-  top: 18%;
-  text-align: center;
-  font: italic 900 clamp(24px, 6.2vw, 94px)/1 system-ui, sans-serif;
+  top: 16%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .2em;
+  font: italic 900 clamp(17px, 6.2vw, 82px)/1 system-ui, sans-serif;
   text-shadow: 0 4px 24px #000, 0 1px 3px #000;
 }
-#cinematic-opening strong span { color: #ff944c; }
+#cinematic-opening strong[hidden] { display: none; }
+#cinematic-opening strong > svg { flex: 0 0 auto; inline-size: 1em; block-size: 1em; color: #ff944c; }
+.opening-title-lettering { display: grid; inline-size: min(64%, 640px); min-inline-size: 0; container-type: inline-size; }
+.opening-title-lettering > * { grid-area: 1 / 1; }
+.opening-title-copy { text-align: center; white-space: nowrap; font-size: min(1em, 10cqw); }
+.opening-title-copy > b { color: #ff944c; }
+.opening-title-lettering > img { display: none; inline-size: 100%; align-self: center; }
+@media (forced-colors: none) {
+  #cinematic-opening strong[data-brand-art] img { display: block; filter: drop-shadow(0 3px 8px #000a); }
+  #cinematic-opening strong[data-brand-art] .opening-title-copy { visibility: hidden; }
+}
+@media (forced-colors: active) {
+  #cinematic-opening strong > svg, .opening-title-copy > b { color: CanvasText; }
+}
 body:not([data-phase="ready"]) #replay-cinematic-opening { display: none; }
 
 #skip-finish-cinematic {

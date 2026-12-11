@@ -1,6 +1,6 @@
 import { Quaternion, Vector3, type Object3D, type PerspectiveCamera } from 'three';
 import { createCinematicDirector, type CinematicEnd, type CinematicPane } from './cinematic-director.ts';
-import { OPENING, POST_RACE, PRE_RACE } from './cinematic-shots.ts';
+import { OPENING, PRE_RACE, finishShotsForViewport } from './cinematic-shots.ts';
 import { createIgnitionPractical } from './cinematic-lighting.ts';
 import { createHomeArrival, type HomeArrivalCue } from './cinematic-home-arrival.ts';
 import { openingLocation } from './cinematic-locations.ts';
@@ -30,6 +30,15 @@ export interface WorldCinematicCamera {
   onHomeArrivalEnd?: () => void;
 }
 
+function scenePane(): CinematicPane | undefined {
+  const fold = currentFoldableLayout(), rect = fold && foldScenePane(fold);
+  if (!rect) return;
+  return {
+    x: rect.left / window.innerWidth, y: rect.top / window.innerHeight,
+    width: rect.width / window.innerWidth, height: rect.height / window.innerHeight,
+  };
+}
+
 /** The usual World camera remains authoritative and is restored before leaving the actual draw. */
 export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMotion }: WorldCinematicCamera) {
   const opening = createCinematicDirector(), grid = createCinematicDirector(), finish = createCinematicDirector();
@@ -39,6 +48,7 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
   const clock = createOpeningClock(), navigation = createNavigationMotion();
   initialized.set(canvas, { director: opening, clock });
   let lastPhase: string | null = null;
+  let finishShots: ReturnType<typeof finishShotsForViewport> | undefined;
   function render<T>(director: Controller, time: number, submit: () => T, actor = player, pane?: CinematicPane, laneX = 0): T {
     actor.getWorldPosition(position);
     actor.getWorldQuaternion(rotation);
@@ -79,8 +89,12 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
       else delete canvas.dataset.cinematicNavigation;
     }
     if (race.phase === 'finished' && typeof finishMs === 'number') {
-      if (!finish.active) finish.start(POST_RACE, 0, () => {});
-      return render(finish, finishMs, submit);
+      const finishPane = scenePane(), shots = finishShotsForViewport(camera.aspect, Boolean(finishPane));
+      if (!finish.active || shots !== finishShots) {
+        finishShots = shots;
+        finish.start(shots, 0, () => {});
+      }
+      return render(finish, finishMs, submit, player, finishPane);
     }
     if (finish.active) finish.stop('cancel');
     const time = race.phase === 'countdown' && typeof preRaceMs === 'number' ? preRaceMs : null;
@@ -89,11 +103,7 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
       return menu ? drawNavigationMove(camera, menu, submit) : submit();
     }
     if (!grid.active) grid.start(PRE_RACE, 0, () => {});
-    const fold = currentFoldableLayout(), rect = fold && foldScenePane(fold);
-    const pane = rect ? {
-      x: rect.left / window.innerWidth, y: rect.top / window.innerHeight,
-      width: rect.width / window.innerWidth, height: rect.height / window.innerHeight,
-    } : undefined;
+    const pane = scenePane();
     // The authored move starts on the left. Use the outside of the actual grid lane.
     const laneX = race.grid?.find(slot => slot.id === 'YOU')?.x ?? 0;
     return render(grid, time, submit, player, pane, laneX);

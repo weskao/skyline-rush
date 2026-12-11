@@ -211,3 +211,40 @@ test('the starting-grid truck stays on the outside of either official grid lane'
     }, undefined, lane);
   }
 });
+
+test('finish film keeps the car in portrait and both active fold panes without changing the live camera', async () => {
+  const shotsModule = await import('../src/cinematic-shots.ts');
+  const { POST_RACE, finishShotsForViewport } = shotsModule;
+  assert.equal(finishShotsForViewport(1440 / 900, false), POST_RACE);
+  const edgeCases = [
+    [320, 740, undefined],
+    [390, 844, undefined],
+    [900, 700, { x: 462 / 900, y: 0, width: 438 / 900, height: 1 }],
+    [620, 840, { x: 0, y: 0, width: 1, height: 408 / 840 }],
+  ];
+  const origin = new Vector3(), forward = new Vector3(0, 0, -1);
+  const windowOf = shots => shots.map(({id,ms}) => [id,ms]);
+  for (const [w,h,pane] of edgeCases) {
+    const camera = new PerspectiveCamera(57, w/h), director = createCinematicDirector();
+    camera.position.set(3, 2.5, 10);
+    camera.lookAt(origin);
+    const original = camera.position.clone();
+    const shots = finishShotsForViewport(camera.aspect, Boolean(pane));
+    assert.deepEqual(windowOf(shots),windowOf(POST_RACE));
+    director.start(shots, 0, () => {});
+    const area=pane ?? {x:0,y:0,width:1,height:1};
+    for (let t=0;t<3500;t+=25) {
+      director.draw(t,camera,origin,forward,()=>{
+        camera.updateMatrixWorld();
+        for (const x of [-1.1,1.1]) for (const y of [0,1.4]) for (const z of [-2.58,2.47]) {
+          const p=new Vector3(x,y,z).project(camera), sx=(1+p.x)/2, sy=(1-p.y)/2;
+          assert.ok(sx>area.x+.01 && sx<area.x+area.width-.01 && sy>area.y+.01 && sy<area.y+area.height-.01,
+            `finish car left usable frame at ${w}×${h}, ${t}ms: ${sx},${sy}`);
+        }
+      },pane);
+      assert.equal(camera.view,null);
+      assert.ok(camera.position.equals(original));
+      assert.equal(camera.fov,57);
+    }
+  }
+});

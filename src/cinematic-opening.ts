@@ -13,6 +13,34 @@ const gameCanvas = (): HTMLCanvasElement | null => document.querySelector('#worl
 const blockedMotion = (reduced: MediaQueryList) => reduced.matches
   || document.body.dataset.vfxEnabled === 'false' || document.body.dataset.vfxComfort === 'true';
 
+/** Reuse the Home lockup without depending on artwork decoding to show the title. */
+function createOpeningTitle(app: HTMLElement) {
+  const logo = document.createElement('strong');
+  logo.hidden = true;
+  logo.setAttribute('aria-hidden', 'true');
+  const emblem = app.querySelector('.topbar .brand > svg')?.cloneNode(true);
+  if (emblem) logo.append(emblem);
+  const lettering = document.createElement('span');
+  lettering.className = 'opening-title-lettering';
+  const fallback = document.createElement('span'), rush = document.createElement('b');
+  fallback.className = 'opening-title-copy';
+  rush.textContent = 'RUSH';
+  fallback.append('SKYLINE ', rush);
+  lettering.append(fallback);
+  const existing = app.querySelector<HTMLImageElement>('.topbar .brand .brand-wordmark-art img');
+  if (existing?.getAttribute('src')) {
+    const art = document.createElement('img');
+    art.alt = '';
+    art.draggable = false;
+    art.decoding = 'async';
+    art.addEventListener('load', () => { logo.dataset.brandArt = 'true'; }, { once: true });
+    art.src = existing.src;
+    lettering.append(art);
+  }
+  logo.append(lettering);
+  return logo;
+}
+
 export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
   let active = false;
   const media = matchMedia('(prefers-reduced-motion: reduce)');
@@ -26,7 +54,7 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
     const locale = document.documentElement.lang === 'zh-TW' ? 'zh-TW' : 'en';
     const overlay = document.createElement('dialog');
     const skip = document.createElement('button');
-    const logo = document.createElement('strong');
+    const logo = createOpeningTitle(app);
     const end = new AbortController();
     const options = { signal: end.signal };
     let raf = 0, fallback = 0;
@@ -53,11 +81,6 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
       overlay.setAttribute('aria-label', copy[locale].title);
       skip.type = 'button';
       skip.textContent = copy[locale].skip;
-      logo.append('SKYLINE ');
-      const rush = document.createElement('span');
-      rush.textContent = 'RUSH';
-      logo.append(rush);
-      logo.hidden = true;
       overlay.append(logo, skip);
       document.body.append(overlay);
       overlay.showModal();
