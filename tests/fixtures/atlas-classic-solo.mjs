@@ -15,6 +15,6 @@ export function atlasClassicSoloInput(car,gap,full=false,shortcut,travelSpeed=In
   return {throttle:!cruise||car.speed<travelSpeed,brake,fly,steer:full?Math.max(-max,Math.min(max,(target-predictedX)*gain-car.steering*.08)):0};
 }
 
-// The solo QA driver is not a balance target: brake normally before Stormline's
-// sharp wet bends rather than steering through a kerb at unrestricted speed.
-export const atlasSoloCruiseSpeed=id=>id==='stormline-megacity'?45:id==='alpine'?82:Infinity;
+// The solo QA driver is not a balance target: brake normally before the measured
+// wet or icy bends rather than steering through a kerb at unrestricted speed.
+export const atlasSoloCruiseSpeed=id=>(id==='stormline-megacity'||id==='frostbite-canyon')?45:id==='alpine'?82:Infinity;
