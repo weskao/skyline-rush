@@ -59,8 +59,9 @@ blender -b assets-src/track-atlas-aurora/aurora-route-layout.blend \
 ## Native firs from the shore to the snow shed
 
 The first 34 stations use the inland bank and leave the lake visible on the
-right. The next 33 firs sit 24–39 m from the road center on both banks. The archived
-67 positions retain 201 linked needle, trunk and snow
+right. The next 33 firs sit 24–39 m from the road center on both banks, and
+15 S-bend companions follow the snow shelf. The archived
+82 positions retain 246 linked needle, trunk and snow
 parts with three editable meshes. The verifier matches every matrix and
 triangle against the game's buffers; the source does not ship in the GLB.
 

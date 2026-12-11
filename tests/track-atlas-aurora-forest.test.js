@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Matrix4, Raycaster, Scene, Vector3 } from 'three';
 import { createClassicTrackScenery } from '../src/classic-track-scenery.ts';
 import { classicRoadRoute } from '../src/classic-road-routes.ts';
-import { auroraForestBand } from '../src/aurora-forest-bands.ts';
+import { AURORA_FIR_COMPANIONS, auroraForestBand } from '../src/aurora-forest-bands.ts';
 import { createAuroraEscarpment } from '../src/aurora-escarpment.ts';
 
 test('Aurora firs retain their authored world station and shape after ring recycling and quality changes',()=>{
@@ -115,13 +115,14 @@ test('finite Aurora has irregular, darker fir crowns without increasing instance
 test('the S-bend companions root on the snow shelf without adding any forest or curb draws',()=>{
   const route=classicRoadRoute('aurora'), terrainScene=new Scene(), slope=createAuroraEscarpment(terrainScene);
   const kit=createClassicTrackScenery(new Scene()), m=new Matrix4(), ray=new Raycaster();
-  const anchors=[[2064,36],[2202,-33],[2364,-33],[2484,39],[2544,33],[2730,-39],[2844,42],[2970,-36]];
+  const anchors=AURORA_FIR_COMPANIONS.map(({station,lane})=>[station,lane]);
+  assert.deepEqual(anchors.slice(0,8),[[2064,36],[2202,-33],[2364,-33],[2484,39],[2544,33],[2730,-39],[2844,42],[2970,-36]]);
   const layers=kit.groups.aurora.children;
   const counts=()=>layers.map(mesh=>mesh.count);
   const record=(slot)=>layers.slice(0,3).map(mesh=>{mesh.getMatrixAt(slot,m);return [...m.elements]});
   try{
     kit.update('aurora',route,2100,'high',true);
-    assert.deepEqual(counts(),[32,32,32,24],'eight linked trees only extend the three existing forest batches');
+    assert.deepEqual(counts(),[39,39,39,24],'the fifteen authored trees extend only the three existing forest batches');
     const matrices=anchors.map(([station,lane],i)=>{
       const [canopy,trunk,snow]=record(24+i);
       assert.deepEqual(canopy,snow,'snow sits on the corresponding needles');
@@ -138,13 +139,13 @@ test('the S-bend companions root on the snow shelf without adding any forest or 
         assert.ok(hit,'the whole root rests on authored terrain, not on the camera-local backdrop');
         embedded.push(route.elevation(station)+hit.point.y-root);
       }
-      assert.ok(Math.min(...embedded)>.12&&Math.min(...embedded)<.17&&Math.max(...embedded)<1.46,
+      assert.ok(Math.min(...embedded)>(i<8?.12:.05)&&Math.min(...embedded)<.17&&Math.max(...embedded)<1.46,
         'the downhill edge of the root stays seated on the actual slope: '+station);
       return [canopy,trunk,snow];
     });
     kit.update('aurora',route,2100,'medium',true);
-    assert.deepEqual(counts(),[20,20,20,16]);
-    assert.deepEqual([0,2,4,6].map((_,i)=>record(16+i)),[0,2,4,6].map(i=>matrices[i]));
+    assert.deepEqual(counts(),[23,23,23,16]);
+    assert.deepEqual(Array.from({length:7},(_,i)=>record(16+i)),matrices.filter((_,i)=>i%2===0&&anchors[i][0]<=2880));
     kit.update('aurora',route,2100,'low',true);
     assert.deepEqual(counts(),[8,8,8,8]);
     kit.update('aurora',route,2100,'high',false);
