@@ -11,9 +11,9 @@ for (const quality of ['low', 'medium', 'high']) {
     await openGarage(page);
     await openGarageSection(page, 'paints');
     const options = page.locator('.garage-collection .paint-options button');
-    await expect(options).toHaveCount(7);
+    await expect(options).toHaveCount(8);
     await expect(page.locator('body')).toHaveAttribute('data-vfx-quality', quality);
-    const paints = ['pearl', 'crimson', 'aurora', 'glacier', 'coral', 'cobalt', 'obsidian'];
+    const paints = ['pearl', 'crimson', 'matte-gray', 'aurora', 'glacier', 'coral', 'cobalt', 'obsidian'];
     for (const id of paints) {
       const button = page.locator(`[data-paint="${id}"]`);
       const preview = button.locator('.garage-paint-preview');

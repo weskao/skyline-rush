@@ -38,6 +38,9 @@ extra shadow/pass. Keep normalized radius 1, at most 2,500 triangles and one sha
 parse per rim per renderer. Keep the 3× static catalog preview derived from the GLB.
 Fit each new car under its four existing spin pivots; mirror directional rims, keep
 the original tires/fixed calipers/physics, and show factory on missing assets.
+For Riftfin, preserve the legacy fused-mesh tire cutout. On a split wheel, replace
+only the `riftfin_rim` primitive and keep `riftfin_tyre` intact. Reject an unknown or
+incomplete set before changing any wheel.
 Verify raw High and Low assets, actual Studio and Race frames, and clear pending
 switches before GO. Never add a per-frame fetch, scene traversal, compile or geometry
 allocation for existing equipment. See [the rim handoff](../../docs/designs/3d-pipeline/wheel-rims/README.md).

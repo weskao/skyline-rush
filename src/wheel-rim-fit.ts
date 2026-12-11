@@ -1,6 +1,23 @@
 import { BufferGeometry, type Mesh, type MeshStandardMaterial, type Object3D } from 'three';
 import { CARS, type CarId } from './car-catalog.ts';
 
+type FactoryTarget = { mesh: Mesh; fused?: true };
+
+function isMesh(node?: Object3D): node is Mesh {
+  return node?.type === 'Mesh';
+}
+
+function riftfinFactory(node?: Object3D): FactoryTarget[] | null {
+  if (isMesh(node)) return !Array.isArray(node.material) && node.material.name === 'riftfin_trim' ? [{ mesh: node, fused: true }] : null;
+  // The newer Riftfin export uses two material primitives, which GLTFLoader places in a Group.
+  // Replace only the metal face; the original tyre (and its shadow) stays intact.
+  if (node?.type !== 'Group' || node.children.length !== 2 || !node.children.every(isMesh)) return null;
+  const parts = node.children as Mesh[];
+  const hasMaterial = (part: Mesh, name: string) => !Array.isArray(part.material) && part.material.name === name;
+  const rim = parts.find(part => hasMaterial(part, 'riftfin_rim'));
+  return rim && parts.some(part => hasMaterial(part, 'riftfin_tyre')) ? [{ mesh: rim }] : null;
+}
+
 const CORNERS = ['fl', 'fr', 'rl', 'rr'] as const;
 /** Fit in authored wheel-spin space, before the existing display scale. GLB contract: face on +Z, outer radius 1. */
 const FIT = {
@@ -51,14 +68,17 @@ export function createRimFitter() {
     const targets = CORNERS.map(corner => {
       const base = `wheel_${corner}`, wheel = instance.getObjectByName(base);
       const spin = wheel?.getObjectByName(`${base}_spin`);
-      const factory = fit.replace.map(part => wheel?.getObjectByName(`${base}_${part}`));
-      return spin && factory.every(node => node?.type === 'Mesh') ? { spin, factory: factory as Mesh[], side: corner.endsWith('l') ? -1 : 1 } : null;
+      if (!spin) return null;
+      const parts = fit.replace.map(part => wheel?.getObjectByName(`${base}_${part}`));
+      const factory: FactoryTarget[] | null = car === 'riftfin-t2' ? riftfinFactory(parts[0])
+        : parts.every(isMesh) ? parts.map(mesh => ({ mesh })) : null;
+      return factory ? { spin, factory, side: corner.endsWith('l') ? -1 : 1 } : null;
     });
     if (targets.some(target => target === null)) return null; // all four or factory, never a partial install
     const restorers: (() => void)[] = [];
     for (const { spin, factory, side } of targets as NonNullable<typeof targets[number]>[]) {
-      for (const original of factory) {
-        if (car === 'riftfin-t2') {
+      for (const { mesh: original, fused } of factory) {
+        if (fused) {
           const source = original.geometry;
           original.geometry = retainRiftfinRubber(original);
           restorers.push(() => { original.geometry = source; });
