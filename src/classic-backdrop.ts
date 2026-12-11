@@ -155,8 +155,8 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
         float reflection=pow(max(0.,1.-abs(p.x+170.)*.003),8.)*smoothstep(.68,1.,wave);
         col+=vec3(.65,.22,.08)*reflection;
         col=mix(ground,col,water);
-        ${AURORA_ICE_COLOR}
         float terrainRange=distance(p,cameraPosition);
+        ${AURORA_ICE_COLOR}
         if (auroraTailSnow>0. && auroraCurtains>0.) {
           // Let far snow meet the cool horizon rather than looking like a flat white stripe.
           float aerialDepth=smoothstep(85.,310.,terrainRange);

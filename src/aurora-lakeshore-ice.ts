@@ -13,6 +13,7 @@ export function makeAuroraIce() {
     return new Vector2(...route.point(i * LAKE_END / (SHORE_ROWS - 1), side));
   });
   return { auroraIceActive: { value: 0 }, auroraIceDetail: { value: 0 }, auroraTailSnow: { value: 0 },
+    auroraApronSnow: { value: 0 },
     auroraIceOrigin: { value: new Vector2() }, auroraIceEdge: { value: edge } };
 }
 
@@ -24,16 +25,20 @@ export function updateAuroraIce(uniforms: ReturnType<typeof makeAuroraIce>, trac
   uniforms.auroraIceDetail.value = active && quality !== 'low' ? 1 : 0;
   uniforms.auroraTailSnow.value = finiteAurora && quality !== 'low' && Number.isFinite(distance)
     ? MathUtils.smoothstep(distance,5900,6300) : 0;
-  if (active && origin) uniforms.auroraIceOrigin.value.set(origin.x, origin.z);
+  const apron = finiteAurora && quality !== 'low' && Number.isFinite(distance)
+    ? MathUtils.smoothstep(distance, 2220, 2460) * (1 - MathUtils.smoothstep(distance, 3900, 4160)) : 0;
+  uniforms.auroraApronSnow.value = apron;
+  if (origin && (active || apron > 0)) uniforms.auroraIceOrigin.value.set(origin.x, origin.z);
 }
 
 export const AURORA_ICE_UNIFORMS = `
-  uniform float auroraIceActive, auroraIceDetail, auroraCurtains, auroraTailSnow;
+  uniform float auroraIceActive, auroraIceDetail, auroraCurtains, auroraTailSnow, auroraApronSnow;
   uniform vec2 auroraIceOrigin;
   uniform vec2 auroraIceEdge[${SHORE_ROWS}];
 `;
 
 export const AURORA_ICE_COLOR = `
+  float snowOutsideLake = 1.;
   if (auroraIceActive > .5) {
     vec2 iceAt = p.xz + auroraIceOrigin;
     float iceNear = auroraIceEdge[0].y;
@@ -50,6 +55,7 @@ export const AURORA_ICE_COLOR = `
       * (1. - smoothstep(800., 1500., acrossIce))
       * (1. - smoothstep(iceNear, iceNear + 130., iceAt.y))
       * smoothstep(iceFar - 65., iceFar + 55., iceAt.y);
+    snowOutsideLake = 1. - lakeMask;
     vec2 iceFootprint = fwidth(iceAt) * vec2(.11,.09);
     if (lakeMask > .001) {
       float frost = smoothstep(.15,.54,sin(iceAt.y*.038 + .8*sin(iceAt.x*.095)));
@@ -86,5 +92,15 @@ export const AURORA_ICE_COLOR = `
       }
       col = mix(col, ice, lakeMask);
     }
+  }
+  if (auroraApronSnow > 0. && auroraCurtains > 0. && terrainRange < 350.) {
+    // Station-fixed, long powder drifts with uneven broken edges; keep open snow and no extra surface.
+    vec2 snowAt = p.xz + auroraIceOrigin;
+    float windRows = sin(dot(snowAt, vec2(.17,.059)) + .62*sin(snowAt.y*.077))
+      * cos(dot(snowAt, vec2(.021,-.089)) + .39*sin(snowAt.x*.19));
+    float drift = smoothstep(.07,.73,windRows);
+    float driftDensity = smoothstep(-.27,.72,sin(snowAt.x*.103+snowAt.y*.046));
+    float depth = 1. - smoothstep(120.,350.,terrainRange);
+    col *= 1. - snowOutsideLake * auroraApronSnow * depth * drift * (.13 + .14*driftDensity);
   }
 `;
