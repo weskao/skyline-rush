@@ -15,7 +15,7 @@ function withRecessedLamps(base:THREE.MeshStandardMaterial) {
   facade.vertexColors=true;
   facade.emissive.set('#7d64ad');
   facade.emissiveIntensity=.14;
-  facade.customProgramCacheKey=()=>'cosmic-station-facade-v1';
+  facade.customProgramCacheKey=()=>'cosmic-station-facade-v2';
   facade.onBeforeCompile=shader=>{
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>','#include <common>\nvarying vec3 vOrbitalStationLocal;')
@@ -30,6 +30,24 @@ function withRecessedLamps(base:THREE.MeshStandardMaterial) {
         float stationSeam = 1. - smoothstep(.035,.15,abs(vOrbitalStationLocal.y-12.4));
         float stationPanel = mix(.87,1.08,smoothstep(.12,.39,abs(vOrbitalStationLocal.z)));
         diffuseColor.rgb *= mix(1.,stationPanel*(1.- .27*max(stationRib,stationSeam)),stationSide*(1.-warmLens));
+        // The broad upper plating is broken into shaded service bays. This is
+        // stationary surface detail on the existing shell, not another lamp.
+        float stationBayCoordinate = vOrbitalStationLocal.z*2. + .5;
+        float stationBayAA = fwidth(stationBayCoordinate);
+        float bayDistance = abs(fract(stationBayCoordinate)-.5);
+        float bayOpening = 1.-smoothstep(.29,.37+stationBayAA,bayDistance);
+        float bayFrame = (1.-smoothstep(.36,.455+stationBayAA,bayDistance))-bayOpening;
+        float bayHeight = smoothstep(12.65,13.24,vOrbitalStationLocal.y)
+          *(1.-smoothstep(15.60,16.03,vOrbitalStationLocal.y));
+        float bayRoof = smoothstep(15.58,15.88,vOrbitalStationLocal.y)
+          *(1.-smoothstep(16.02,16.35,vOrbitalStationLocal.y));
+        float stationServiceBay = stationSide * (1. - warmLens)
+          * (1.-smoothstep(.065,.23,stationBayAA));
+        float insetShade = bayOpening*bayHeight*stationServiceBay;
+        diffuseColor.rgb *= 1.-insetShade*vec3(.55,.50,.38);
+        diffuseColor.rgb += vec3(.022,.026,.045)*stationServiceBay
+          *max(0.,bayHeight*bayFrame+.8*bayRoof*bayOpening);
+
         #endif`)
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
         #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
