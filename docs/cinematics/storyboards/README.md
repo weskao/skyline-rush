@@ -58,7 +58,9 @@ Uninterrupted playback separately verified the opening sequence and focus in
 Chromium Low and Medium; held frames show composition, not timing or FPS.
 
 - **01–04:** The existing car and Garage rig supply the cyan ignition,
-  right-facing wheel and silhouette, and ring orbit. The real floor and lamp
+  right-facing wheel and silhouette, and ring orbit. The camera pulls back
+  from the wheel into the full car, then rises into the same orbit without
+  changing the framing at either beat marker. The real floor and lamp
   retain their authored materials rather than the concept's gloss.
 - **05–08:** Launch, Tokyo corridor, tire mist, and nitro use the actual track
   and selectable effect library, not the denser neon or haze of the concept.
@@ -66,7 +68,9 @@ Chromium Low and Medium; held frames show composition, not timing or FPS.
   station introduces one continuous drift and nitro pass, with a cooler tint
   on the same road lights only during the opening. The drift camera follows
   the rear quarter so the rear tires and the lane ahead stay visible, even in
-  a narrow or folded pane. The existing tire mist is subtle; no background or
+  a narrow or folded pane. As boost starts on the same line, the camera
+  carries that rear-quarter view forward into the chase instead of jumping
+  from the drift to a separate angle. The existing tire mist is subtle; no background or
   effect is composited into the game from the storyboard.
 - **09–12:** Coast flight, shore reveal, and title keep the real coastline.
   The low takeoff view tracks the car from behind, keeping the short
@@ -77,6 +81,11 @@ Chromium Low and Medium; held frames show composition, not timing or FPS.
   the final location edit the lens starts in the real Home view and the car
   enters quickly from the edge, instead of showing a sky-only angle before the
   showcase. The settled car and live Home use exactly the same camera.
+  Alternate real showroom scenes drive nitro and wheel marks from that
+  same timed cue using their own stage car, without changing the normal
+  showroom or the equipped effects. Medium Tokyo can briefly retain its
+  detached road and decal surfaces for an immediate replay; it releases
+  unused surfaces on expiry, and the cold cut remains a separate concern.
 - **13–15:** The live Garage retains its controls and swaps in the Vantaire GT
   without a second car. The real track gallery keeps the Coast preview and its
   accessible selection controls rather than becoming a static wide image.

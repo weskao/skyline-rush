@@ -25,6 +25,11 @@ const shot = (id: string, ms: number, from: CinematicPose, to: CinematicPose, ea
 });
 
 const hero = pose([-5.7, 1.65, 5.4], [0, .65, 0], 43);
+const studioFit = { compactClearance: .93 };
+const wheelEnd = pose([3.4, .71, 1.22], [1.08, .46, 1.29], 30);
+const studioHero = pose([5.05, 1.37, 5.6], [0, .62, 0], 39);
+const tokyoDriftExit = pose([7, 1.65, -5.9], [0, .84, -.9], 52);
+const tokyoStepFit = { compactClearance: .43, keepRoadSide: true };
 const coastFlightEnd = pose([7.05, .82, -8.2], [0, .95, -1.25], 54);
 const coastTitleStart = pose([4.65, 2.2, -8.45], [0, .92, 1.35], 47);
 const coastFit = { compactClearance: .39, keepRoadSide: true };
@@ -33,13 +38,16 @@ export const OPENING = [
   // The authored Roadster blade is at Z -2.514 in model units. Aim through
   // its off-centre segment; the fender can enter without revealing the rear.
   shot('01-awakening', 1450, pose([2.2, .66, 3.96], [.49, .66, 2.514], 30), pose([1.98, .63, 3.73], [.49, .65, 2.514], 28), 'out'),
-  shot('02-wheel-detail', 1550, pose([3.6, .60, 2.15], [1.12, .48, 1.35], 31), pose([3.4, .71, 1.22], [1.08, .46, 1.29], 30)),
-  shot('03-vehicle-reveal', 1450, pose([5.9, 1.25, 6.25], [0, .6, 0], 41), pose([5.05, 1.37, 5.6], [0, .62, 0], 39), 'out'),
-  shot('04-orbital-camera', 1550, pose([7.4, 3.35, -2.15], [0, .5, 0], 43), pose([5.55, 4.3, -5.55], [0, .5, 0], 44)),
+  { ...shot('02-wheel-detail', 1550, pose([3.6, .60, 2.15], [1.12, .48, 1.35], 31), wheelEnd), ...studioFit },
+  { ...shot('03-vehicle-reveal', 1450, wheelEnd, studioHero, 'out'), ...studioFit, via: pose([5.9, 1.25, 6.25], [0, .6, 0], 41) },
+  { ...shot('04-orbital-camera', 1550, studioHero, pose([5.55, 4.3, -5.55], [0, .5, 0], 44)),
+    ...studioFit, via: pose([7.4, 3.35, -2.15], [0, .5, 0], 43) },
   { ...shot('05-launch', 1200, pose([-1.6, .72, -6], [0, 1.3, 10], 47), pose([1.1, .82, -7.9], [0, 1.7, 18], 49), 'in'), dipOnEntry: true },
   { ...shot('06-tokyo-night', 1250, pose([3.2, 1.82, -8.15], [0, .94, 4.15], 55), pose([3, 1.62, -7.7], [0, .88, 3.92], 54), 'out'), compactClearance: .15, dipOnEntry: true },
-  { ...shot('07-drift', 1250, pose([6.4, 1.48, -5.3], [0, .79, -.85], 51), pose([7, 1.65, -5.9], [0, .84, -.9], 52)), compactClearance: .43, keepRoadSide: true, dipOnEntry: true },
-  shot('08-nitro', 1300, pose([-.4, 1.5, -6.4], [0, .6, 8], 50), pose([-.05, 1.7, -6.8], [0, 1.2, 18], 61), 'in'),
+  { ...shot('07-drift', 1250, pose([6.4, 1.48, -5.3], [0, .79, -.85], 51), tokyoDriftExit), ...tokyoStepFit, dipOnEntry: true },
+  // Widen into the chase while the same car accelerates; don't cut across its motion.
+  { ...shot('08-nitro', 1300, tokyoDriftExit, pose([-.05, 1.7, -6.8], [0, 1.2, 18], 61)),
+    ...tokyoStepFit, via: pose([.2, 1.5, -6.45], [0, .6, 8], 50) },
   { ...shot('09-rocket-flight', 1850, pose([6.8, .48, -6.35], [0, .83, -1.3], 51), coastFlightEnd), ...coastFit, dipOnEntry: true },
   // Keep the car on the same screen side while the crane rises and then returns to road level.
   { ...shot('10-skyline-reveal', 2150, coastFlightEnd, coastTitleStart), ...coastFit, via: pose([10.3, 9.4, -13.2], [0, .78, 3.5], 57) },

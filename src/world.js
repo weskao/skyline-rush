@@ -469,12 +469,12 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         return opening ? preserveCameraView(camera, () => stage.withoutInspectionEffects(drawStudio)) : drawStudio(); } // Studio shares the renderer but an opening shot does not leave its camera behind.
       if (preview && upcomingStage.scene && (!opening || opening.venue === 'home')) {
         if (modelPending && !opening) return frames.wait(snapshot);
-        renderPass.scene = upcomingStage.scene;
-        upcomingStage.update(camera, idleTime, visual, motionPreference.matches || visual.comfortable, heroPose, homeFov);
+        renderPass.scene = upcomingStage.scene; const stageArrival = opening?.venue === 'home' && !motionPreference.matches && !visual.comfortable && visual.enabled;
+        upcomingStage.update(camera, idleTime, visual, motionPreference.matches || visual.comfortable, heroPose, homeFov, stageArrival);
         homeFraming.fitStage(homeFit, snapshot, upcomingStage.activeTrack ?? '', foldable && foldScenePane(foldable) || undefined, projectedCarBounds, upcomingStage.modelHost);
         lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0;
         configureBloom(bloom, visual.quality, UPCOMING_HOME_BLOOM, UPCOMING_BLOOM_THRESHOLD); if (garageHomePreview && !snapshot && upcomingStage.modelHost) garagePaintWarmup.prepare(upcomingStage.scene, upcomingStage.modelHost.car, composer.readBuffer, upcomingStage.activeTrack ?? 'showcase');
-        return drawFrame(race, dt, snapshot, upcomingStage.activeTrack ?? race.trackId, opening ? { ...opening, actor: upcomingStage.modelHost?.car } : undefined);
+        return drawFrame(race, dt, snapshot, upcomingStage.activeTrack ?? race.trackId, opening ? { ...opening, actor: upcomingStage.modelHost?.car, onArrival: stageArrival ? cue => { upcomingStage.drawArrival(race, cue, dt, visual, false); return undefined; } : undefined } : undefined);
       }
       renderPass.scene = scene;
       endlessActive = !!race.endless;
@@ -524,7 +524,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const time = race.elapsed + idleTime; detailLook(trackId, distance, visualPreset === 'track' && !endlessActive && !garageHomePreview);
       const sideTraffic = worldTourScene.detailedLook.traffic;
       if (!endlessActive) void sideTraffic.prefetch(trackId, visual.quality);
-      if (coastAssets.update(trackId, visual.quality, race.phase === 'racing', visualPreset, visual.ultra, curvedClassic ? classicRoute : undefined, distance, race.endless ? race.seed : undefined, time, reducedMotion)) warmupPending = true; if (trackId === 'neon' && !preview && !car.recovery) { const y = neonRoofVisualAltitude(visualCar.distance, visualCar.altitude, tunnelRoofs.material.visible); if (y !== visualCar.altitude) visualCar = Object.assign(player.userData.roofPose ??= {}, visualCar, { altitude: y }); } // new materials compile before GO; only player pose adapts to original roof; the kits hide the fallback roof by material
+      if (coastAssets.update(trackId, visual.quality, race.phase === 'racing', visualPreset, visual.ultra, curvedClassic ? classicRoute : undefined, distance, race.endless ? race.seed : undefined, time, reducedMotion, opening?.venue === 'tokyo')) warmupPending = true; if (trackId === 'neon' && !preview && !car.recovery) { const y = neonRoofVisualAltitude(visualCar.distance, visualCar.altitude, tunnelRoofs.material.visible); if (y !== visualCar.altitude) visualCar = Object.assign(player.userData.roofPose ??= {}, visualCar, { altitude: y }); } // new materials compile before GO; only player pose adapts to original roof; the kits hide the fallback roof by material
       if (!opening && (modelPending || race.phase !== 'racing' && !garageHomePreview && (coastLook.pending
         || coastAssets.sceneryPending(trackId, visual.quality, visual.ultra) || courseScene.pending(trackId, visual.quality) || !endlessActive && sideTraffic.pending(trackId, visual.quality)
         || (race.pickups.length > 0 && effects.pickupsLoading)))) return frames.wait(snapshot);

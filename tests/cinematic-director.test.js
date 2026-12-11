@@ -481,3 +481,65 @@ test('the Home arrival uses the existing live camera from its first frame', asyn
     });
   }
 });
+
+test('Tokyo keeps the drift camera sightline while accelerating into Nitro', () => {
+  const drift = OPENING.find(shot => shot.id === '07-drift');
+  const nitro = OPENING.find(shot => shot.id === '08-nitro');
+  assert.deepEqual(drift.to, nitro.from, 'the same car and shot line carry the action across the beat');
+  assert.equal(drift.compactClearance, nitro.compactClearance);
+  assert.equal(drift.keepRoadSide, nitro.keepRoadSide);
+  for (const aspect of [16 / 9, 390 / 844, 438 / 700]) {
+    const camera = new PerspectiveCamera(54, aspect);
+    const director = createCinematicDirector();
+    director.start(OPENING, 0, () => {});
+    const car = new Vector3(), forward = new Vector3(0, 0, -1), before = new Vector3(), after = new Vector3();
+    director.apply(9699, camera, car, forward);
+    camera.getWorldDirection(before);
+    director.apply(9700, camera, car, forward);
+    camera.getWorldDirection(after);
+    assert.ok(before.dot(after) > .999, 'no hard angle change at boost');
+    director.apply(10600, camera, car, forward);
+    const shot = camera.getWorldDirection(after);
+    assert.ok(shot.z < -.85, 'the view turns forward to show the road and Nitro trail');
+  }
+});
+
+test('the studio pulls back from the wheel and flows into the hero orbit', () => {
+  const wheel = OPENING.find(shot => shot.id === '02-wheel-detail');
+  const reveal = OPENING.find(shot => shot.id === '03-vehicle-reveal');
+  const orbit = OPENING.find(shot => shot.id === '04-orbital-camera');
+  assert.deepEqual(wheel.to, reveal.from);
+  assert.deepEqual(reveal.to, orbit.from);
+  assert.ok(reveal.via.fov > wheel.to.fov, 'pull back to a recognizable whole-car reveal');
+  assert.ok(orbit.via.eye[1] > reveal.to.eye[1] + 1, 'rise into the original orbital angle');
+  const director = createCinematicDirector(), camera = new PerspectiveCamera(44, 16 / 9);
+  const car = new Vector3(), forward = new Vector3(0, 0, -1);
+  director.start(OPENING, 0, () => {});
+  for (const [before, after] of [[2999, 3000], [4449, 4450]]) {
+    director.apply(before, camera, car, forward);
+    const eye = camera.position.clone(), rotation = camera.quaternion.clone();
+    director.apply(after, camera, car, forward);
+    assert.ok(camera.position.distanceTo(eye) < .015);
+    assert.ok(camera.quaternion.angleTo(rotation) < .015);
+  }
+});
+
+test('the full car has breathing room during the narrow studio reveal and orbit', () => {
+  const pane = { x: 462 / 900, y: 0, width: 438 / 900, height: 1 };
+  const hull = [-1.05, 1.05].flatMap(x => [0, 1.25].flatMap(y =>
+    [-2.5, 2.5].map(z => new Vector3(x, y, z))));
+  for (const [aspect, active] of [[390 / 844, undefined], [320 / 700, undefined], [900 / 700, pane]]) {
+    const camera = new PerspectiveCamera(48, aspect);
+    const director = createCinematicDirector();
+    director.start(OPENING, 0, () => {});
+    const min = active ? active.x * 2 - 1 + .025 : -.94;
+    const max = active ? (active.x + active.width) * 2 - 1 - .025 : .94;
+    for (const ms of [3710, 4430, 4470, 5000, 5230, 5600]) {
+      director.draw(ms, camera, new Vector3(), new Vector3(0, 0, -1), () => {
+        camera.updateMatrixWorld();
+        const x = hull.map(p => p.clone().project(camera).x);
+        assert.ok(Math.min(...x) >= min && Math.max(...x) <= max, `clipped in studio at ${ms}, aspect ${aspect}: ${x}`);
+      }, active);
+    }
+  }
+});
