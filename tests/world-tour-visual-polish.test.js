@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { RACE_TRACKS } from '../src/game.js';
 import { createWorldTourScene,WORLD_THEMES,detailPlan } from '../src/world-tour-scene.js';
-import { createSceneryKit,SCENERY_KINDS } from '../src/world-tour-scenery.js';
+import { createSceneryKit,SCENERY_CHUNK_METRES,SCENERY_KINDS } from '../src/world-tour-scenery.js';
+import { solidParts } from '../src/world-tour-solid-parts.js';
 import { trackPoint } from '../src/track-paths.ts';
 
 const ids=['taipei','tokyo','alpine','coastal','cosmic'];
@@ -141,16 +142,32 @@ test('Coastal water plane stays on a fixed sea level when the graded road moves'
   } finally {visual.dispose();}
 });
 
-test('Medium World Tour detail has its own draw-call budget without removing road obstacles',()=>{
+test('Medium World Tour detail has its own roadside prop budget',()=>{
+  const anchor=({distance,side,offset,size,slot})=>[distance,side,offset,size,slot].join('|');
+  const byAnchor=items=>new Map(items.map(item=>[anchor(item),item]));
   for(const id of ids)for(const chunk of [3,8,13]){
-    const high=detailPlan(id,chunk),medium=detailPlan(id,chunk,'medium'),low=detailPlan(id,chunk,true);
-    const keys=items=>new Set(items.map(item=>item.distance+'|'+item.side+'|'+item.kind));
-    const full=keys(high),mid=keys(medium),small=keys(low);
+    const high=detailPlan(id,chunk),medium=detailPlan(id,chunk,'medium'),low=detailPlan(id,chunk,'low');
+    const full=byAnchor(high),mid=byAnchor(medium);
     assert.ok(low.length<medium.length&&medium.length<high.length,
       id+' chunk '+chunk+' must stream low < medium < high roadside models');
-    assert.ok([...small].every(k=>mid.has(k)),id+' low-detail obstacles must remain in Medium');
-    assert.ok([...mid].every(k=>full.has(k)),id+' Medium must be a subset of the full authored scenery');
-    assert.ok(medium.every(item=>item.slot<3||low.some(i=>i.distance===item.distance&&i.side===item.side)),
-      id+' never removes any collision-important prop kept by Low');
+    for(const item of low){
+      const replacement=mid.get(anchor(item));
+      assert.ok(replacement,id+' keeps the Low world anchor in Medium');
+      if(item.kind!==replacement.kind)
+        assert.ok(!solidParts(id,item).length&&!solidParts(id,replacement).length,
+          id+' only substitutes visual geometry at shared Low and Medium anchors');
+    }
+    for(const item of medium)
+      assert.equal(full.get(anchor(item))?.kind,item.kind,id+' Medium props keep their High appearance and anchor');
+  }
+});
+
+test('every World Tour chunk keeps the same collision boxes across quality tiers',()=>{
+  const boxes=(id,chunk,quality)=>detailPlan(id,chunk,quality)
+    .flatMap(item=>solidParts(id,item)).map(box=>JSON.stringify(box)).sort();
+  for(const id of ids)for(let chunk=0;chunk*SCENERY_CHUNK_METRES<=RACE_TRACKS[id].length;chunk++){
+    const low=boxes(id,chunk,'low');
+    assert.deepEqual(boxes(id,chunk,'medium'),low,id+' Medium collision boxes in chunk '+chunk);
+    assert.deepEqual(boxes(id,chunk,'high'),low,id+' High collision boxes in chunk '+chunk);
   }
 });
