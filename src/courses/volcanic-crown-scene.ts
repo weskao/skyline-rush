@@ -12,6 +12,7 @@ import { styleVolcanicHeat,styleVolcanicParticle } from './volcanic-atmosphere-l
 import { dressVolcanicDescentWall } from './volcanic-descent-wall.ts';
 import { dressVolcanicDescentKerbs, hasVolcanicDescentKerbs } from './volcanic-descent-kerbs.ts';
 import { dressVolcanicLavaBanks, hasVolcanicLavaBanks } from './volcanic-lava-banks.ts';
+import { addVolcanicGalleryStone } from './volcanic-gallery-stone-material.ts';
 import { createVolcanicGallerySteam, dressVolcanicGallery, hasVolcanicGallery } from './volcanic-vent-gallery.ts';
 
 // A map-specific streaming chunk. No renderer/camera/animation loop is created here.
@@ -196,6 +197,7 @@ export function createVolcanicCrownChunk(
   });
   let riverMaterial: THREE.ShaderMaterial | undefined;
   let setRoadGleam: ((active:boolean)=>void) | undefined;
+  let setGalleryStone: ((active:boolean)=>void) | undefined;
   if(edge.mode!=='flight'){
     const route=VOLCANIC_CROWN_COURSE_GRAPH.groundRoute;
     const index=route.indexOf(edgeId), length=volcanicEdgeLength(edgeId);
@@ -225,6 +227,10 @@ export function createVolcanicCrownChunk(
       const shoulderMaterial = dressed.hasAttribute('color') ? (coloredShoulder ??= new THREE.MeshStandardMaterial({
         vertexColors: true, roughness: .94, side: THREE.DoubleSide, flatShading: true,
       })) : rock;
+      if (gallery && quality !== 'low' && !setGalleryStone) {
+        const { point, right } = sampleVolcanicRoute(edgeId, (from + to) / 2);
+        setGalleryStone = addVolcanicGalleryStone(shoulderMaterial, point, right);
+      }
       const terrain = new THREE.Mesh(dressed, shoulderMaterial);
       terrain.name=side===1?'right-terrain':'left-terrain';group.add(terrain);
     }
@@ -326,6 +332,7 @@ export function createVolcanicCrownChunk(
     const showAtmosphere = !reduce && atmosphereEnabled;
     if(riverMaterial) riverMaterial.uniforms.uRiverDetail.value=atmosphereEnabled?1:0;
     setRoadGleam?.(atmosphereEnabled);
+    setGalleryStone?.(atmosphereEnabled);
     if(sparks){
       sparks.visible=showAtmosphere;
       if(showAtmosphere)emberClock.value=Math.floor(Math.max(0,time)*30)/30;
