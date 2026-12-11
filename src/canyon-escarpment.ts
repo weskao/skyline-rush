@@ -57,10 +57,10 @@ export function createCanyonEscarpment(scene: THREE.Scene) {
   const sandstone = { value: 0 };
   let previous: ClassicRoad | undefined, previousBay = -1, previousCount = -1;
   return {
-    update(route: ClassicRoad, distance: number, quality: VfxQuality): void {
+    update(route: ClassicRoad, distance: number, quality: VfxQuality, surfaceQuality = quality): void {
       const elevation = route.elevation;
       if (!elevation) return;
-      sandstone.value = canyonRockDetail(quality);
+      sandstone.value = canyonRockDetail(surfaceQuality);
       if (!mesh) {
         const material = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,flatShading:true});
         applyCanyonRockPatina(material, sandstone);

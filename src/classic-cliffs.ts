@@ -13,11 +13,12 @@ export function updateClassicCliffs(
   position: (s:number,x:number,y:number,origin:number)=>number[],
   backdropOffset: (s:number,lateral:number)=>number,
   canyon: ReturnType<typeof createCanyonEscarpment>,
+  canyonSurfaceQuality = quality,
 ): void {
   const bespoke = id === 'aurora' && finite;
   if (bespoke) aurora.update(route,distance,quality); else aurora.hide();
   const canyonAuthored = id === 'canyon' && finite;
-  if (canyonAuthored) canyon.update(route,distance,quality); else canyon.hide();
+  if (canyonAuthored) canyon.update(route,distance,quality,canyonSurfaceQuality); else canyon.hide();
   legacy.visible = (id === 'canyon' && !canyonAuthored) || (id === 'aurora' && !bespoke);
   if (!legacy.visible) return;
   legacy.count = quality === 'low' ? 20 : 40;
@@ -35,8 +36,8 @@ export function createClassicCliffs(scene: THREE.Scene) {
   return {
     update(legacy: THREE.InstancedMesh, id: string, route: ClassicRoad, distance: number, quality: VfxQuality,
       finite: boolean, position: (s:number,x:number,y:number,origin:number)=>number[],
-      backdropOffset: (s:number,lateral:number)=>number): void {
-      updateClassicCliffs(legacy,aurora,id,route,distance,quality,finite,position,backdropOffset,canyon);
+      backdropOffset: (s:number,lateral:number)=>number, canyonSurfaceQuality = quality): void {
+      updateClassicCliffs(legacy,aurora,id,route,distance,quality,finite,position,backdropOffset,canyon,canyonSurfaceQuality);
     },
     dispose(): void { aurora.dispose(); canyon.dispose(); },
   };

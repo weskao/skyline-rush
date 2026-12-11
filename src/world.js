@@ -582,8 +582,9 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
           group.rotation.set(0, curvedClassic ? -roadHeading(section.from - 65) : 0, 0);
         }
       });
+      // Retain the touchscreen cliff-count cap without removing the selected sandstone finish.
       classicCliffs.update(cliffs,trackId,classicRoute,distance,touch?'low':visual.quality,
-        curvedClassic&&!endlessActive,classicPosition,atlasScene.classicBackdropOffset);
+        curvedClassic&&!endlessActive,classicPosition,atlasScene.classicBackdropOffset,visual.quality);
       updateBridgeTowers(towers,!framedClassic && showClassicTowers,distance,classicPosition,roadHeading);
       updateClassicRoadFurniture(pillars, poles, lamps, trackId, race.sections, distance, classicPosition, curvedClassic ? roadHeading : undefined, put, showClassicLamps, trackId==='aurora' && !showClassicTowers);
       if (city.visible) updateSkyline(city, buildings, windows, buildingData, put, distance, center, race.endless ? race.seed : undefined, authoredClassic);
