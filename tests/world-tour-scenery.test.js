@@ -42,3 +42,21 @@ test('six different specific props per world have actual multipart authored form
   }
   kit.dispose();
 });
+
+test('Alpine rock cuts and small track signals use bounded geometry without losing authored parts', () => {
+  const kit = createSceneryKit();
+  const triangles = mesh => (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3;
+  const reference = new THREE.SphereGeometry(1, 10, 8);
+  reference.computeBoundingBox();
+  try {
+    for (const [kind, parts, budget] of [['rock-cut', 4, 192], ['signal', 5, 204], ['rail-track', 13, 224]]) {
+      const group = kit.build('alpine', kind);
+      assert.equal(group.children.length, parts, kind);
+      assert.ok(group.children.reduce((n, mesh) => n + triangles(mesh), 0) <= budget, kind + ' exceeds its triangle budget');
+      for (const mesh of group.children.filter(mesh => mesh.geometry.type === 'SphereGeometry')) {
+        mesh.geometry.computeBoundingBox();
+        assert.ok(mesh.geometry.boundingBox.equals(reference.boundingBox), 'retain the original collision bounds');
+      }
+    }
+  } finally { reference.dispose(); kit.dispose(); }
+});
