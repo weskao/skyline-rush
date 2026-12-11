@@ -88,7 +88,7 @@ function doorPose(side:number, amount:number, fit:DoorFit) {
   const [x,y,z]=fit.pivot as [number,number,number], [dx,dy]=fit.release as [number,number];
   const [pitch,yaw,roll]=fit.euler as [number,number,number];
   return {position:new T.Vector3(side*(x+dx*release),y+dy*release,z),
-    quaternion:new T.Quaternion().setFromEuler(new T.Euler(pitch*lift,side*yaw*(fit===gtFit?lift:release),side*roll*lift,'YXZ'))};
+    quaternion:new T.Quaternion().setFromEuler(new T.Euler(pitch*lift,side*yaw*(fit.yawAfterRelease?lift:release),side*roll*lift,'YXZ'))};
 }
 
 /** Per-preview ownership. Racing never creates a controller or touches these geometries. */
@@ -97,9 +97,22 @@ export const gtDoorPose=(side:number,amount:number)=>doorPose(side,amount,gtFit)
 export const createRoadsterDoorPreview=()=>createDoorPreview(roadsterFit);
 export const createGtDoorPreview=()=>createDoorPreview(gtFit);
 
+export const GARAGE_DOOR_MODELS = new Map([
+  ['roadster2', {
+    fit: roadsterFit,
+    create: createRoadsterDoorPreview,
+    meshes: ['body', 'glass_canopy', 'rocker_l', 'rocker_r', 'Roadster painted canopy frame'],
+  }],
+  ['crimson-gt', {
+    fit: gtFit,
+    create: createGtDoorPreview,
+    meshes: ['body', 'glass_canopy', 'side_intake_l', 'side_intake_r'],
+  }],
+]);
+
 function createDoorPreview(fit:DoorFit) {
-  const isGt=fit===gtFit, label=isGt?"Vantaire GT":"Roadster";
-  const detailName=isGt?'Crimson GT side details':'Roadster side details';
+  const { label, sideDetails, seatCenterX } = fit;
+  const compactCabin = seatCenterX === undefined;
   const interior = new T.Group();
   interior.name = label+' exposed door openings';
   const sides = [new T.Group(),new T.Group()];
@@ -113,24 +126,34 @@ function createDoorPreview(fit:DoorFit) {
     object.position.set(...position);interior.add(object);return object;
   };
   for(const sign of [-1,1]){
-    panel(label+' door sill',[.25,.08,isGt?1.34:1.76],[sign*.95,isGt?.37:.366,.018],seam);
-    if(isGt)continue;
-    const seatX=sign*roadsterFit.seatCenterX;
+    panel(label+' door sill',[.25,.08,compactCabin?1.34:1.76],[sign*.95,compactCabin?.37:.366,.018],seam);
+    if(seatCenterX === undefined)continue;
+    const seatX=sign*seatCenterX;
     panel('Roadster seat cushion',[.46,.13,.51],[seatX,.49,.24],finish);
     panel('Roadster seat back',[.435,.48,.13],[seatX,.72,.48],finish).rotation.x=.19;
     panel('Roadster headrest',[.23,.20,.14],[seatX,.99,.53],finish).rotation.x=.15;
   }
   panel('Roadster cabin floor',[1.66,.09,1.8],[0,.35,.06],floor);
-  if(!isGt)panel('Roadster centre tunnel',[.20,.26,1.38],[0,.48,.03],seam);
+  if(!compactCabin)panel('Roadster centre tunnel',[.20,.26,1.38],[0,.48,.03],seam);
   panel('Roadster inner bulkhead',[1.66,.53,.10],[0,.62,.83],floor);
-  if(!isGt)panel('Roadster cockpit dash',[1.54,.16,.28],[0,.83,-.62],finish);
+  if(!compactCabin)panel('Roadster cockpit dash',[1.54,.16,.28],[0,.83,-.62],finish);
   const parts: Array<{source: T.Mesh; original: T.BufferGeometry; split:ReturnType<typeof partitionRoadsterDoor>}>=[];
   let target:T.Object3D|undefined;
   let mounted=false;
   function detach() {
     for(const {source,original} of parts)source.geometry=original;
-    for(const p of [...sides,interior])p.removeFromParent();
-    const lines=target?.getObjectByName(detailName);if(lines)lines.visible=true;
+    sides.forEach((hinge, index) => {
+      const handle = hinge.children.find(child => child.name === (index === 0 ? 'door_handle_l' : 'door_handle_r'));
+      if (handle && target) {
+        const closed = doorPose(index === 0 ? -1 : 1, 0, fit);
+        hinge.position.copy(closed.position);
+        hinge.quaternion.copy(closed.quaternion);
+        target.attach(handle);
+      }
+      hinge.removeFromParent();
+    });
+    interior.removeFromParent();
+    const lines=target?.getObjectByName(sideDetails);if(lines)lines.visible=true;
     mounted=false;
   }
   function clear() {
@@ -156,8 +179,7 @@ function createDoorPreview(fit:DoorFit) {
         p.add(pane);
       });
     }
-    sides[0]!.name=isGt?'Vantaire GT left door hinge':'Roadster left dihedral door';
-    sides[1]!.name=isGt?'Vantaire GT right door hinge':'Roadster right dihedral door';
+    sides.forEach((hinge, i) => { hinge.name = fit.hinges[i] ?? ''; });
   }
   return {
     update(model:T.Object3D,sources:T.Mesh[], amount:number) {
@@ -166,7 +188,15 @@ function createDoorPreview(fit:DoorFit) {
       if(!target)initialize(model,sources);
       if(!mounted) {
         model.add(interior,...sides);
-        const lines=model.getObjectByName(detailName);if(lines)lines.visible=false;
+        sides.forEach((hinge, index) => {
+          const handle = model.getObjectByName(index === 0 ? 'door_handle_l' : 'door_handle_r');
+          if (handle?.parent !== model) return;
+          const closed = doorPose(index === 0 ? -1 : 1, 0, fit);
+          hinge.position.copy(closed.position);
+          hinge.quaternion.copy(closed.quaternion);
+          hinge.attach(handle);
+        });
+        const lines=model.getObjectByName(sideDetails);if(lines)lines.visible=false;
         for(const {source,split} of parts)source.geometry=split.shell;
         mounted=true;
       }

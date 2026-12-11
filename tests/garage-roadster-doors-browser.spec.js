@@ -2,6 +2,7 @@ import { test, captureHooks, widenModelDeadline } from './helpers/gameplay-brows
 import { expect } from '@playwright/test';
 import { ciTimeout } from './helpers/ci.js';
 import { chooseGarageAngle } from './helpers/garage-angle.js';
+import { test as productionTest, gotoHome } from './helpers/test.js';
 
 test('Roadster Studio shows two real openings, then restores a closed vehicle before flight', async ({page,gameplayURL})=>{
   test.setTimeout(ciTimeout(90000));
@@ -76,3 +77,44 @@ test('Both cars use shared door icons; GT swings its front-hinged doors out with
   await expect(door).toHaveAttribute('aria-checked','false');
   await expect(image).toHaveAttribute('src',sharedClosed);
 });
+
+for (const viewport of [{width: 1440, height: 900}, {width: 390, height: 844}, {width: 844, height: 390}]) {
+  productionTest(`Studio door captures at ${viewport.width}×${viewport.height}`, async ({page}, info) => {
+    productionTest.setTimeout(ciTimeout(90000));
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    const loaded = new Set();
+    page.on('response', response => {
+      const match = new URL(response.url()).pathname.match(/\/models\/cars\/([^/]+)\/[^/]+\.glb$/);
+      if (match && response.ok()) loaded.add(match[1]);
+    });
+    await gotoHome(page);
+    await page.locator('#garage-button').click();
+    await page.locator('#garage-studio-open').click();
+    const doors = page.getByRole('switch', {name: 'Doors'});
+    const preview = page.locator('#garage-preview');
+    const world = page.locator('#world');
+    const studioInstance = async () => JSON.parse(await world.getAttribute('data-garage-model-instances') ?? '{}').studio;
+    const capture = async (id, pose) => {
+      await expect(preview).toHaveAttribute('data-car-in-frame', 'true');
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      return page.screenshot({path: info.outputPath(`${id}-${pose}.png`)});
+    };
+    let previousInstance;
+    for (const [id, model] of [['roadster', 'roadster2'], ['crimson-gt', 'crimson-gt']]) {
+      if (id !== 'roadster') await page.locator(`#garage-screen [data-car="${id}"]`).click();
+      await expect.poll(async () => loaded.has(model) && !!(await studioInstance()) && (await studioInstance()) !== previousInstance,
+        {timeout: ciTimeout(25000)}).toBe(true);
+      previousInstance = await studioInstance();
+      await chooseGarageAngle(page, 'side');
+      await expect(doors).toHaveAttribute('aria-checked', 'false');
+      const closed = await capture(id, 'closed');
+      await doors.click();
+      await expect(doors).toHaveAttribute('aria-checked', 'true');
+      const open = await capture(id, 'open');
+      expect(open.equals(closed)).toBe(false);
+      await doors.click();
+      await expect(doors).toHaveAttribute('aria-checked', 'false');
+    }
+  });
+}

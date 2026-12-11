@@ -9,5 +9,11 @@
   "rearSlope": 0.15,
   "pivot": [0.64, 1.027, -0.72],
   "release": [0.061, 0.018],
-  "euler": [-0.73, 0.24, 0.67]
+  "euler": [-0.73, 0.24, 0.67],
+  "style": "dihedral",
+  "yawAfterRelease": false,
+  "framing": [0.78, 0.63, 0.35],
+  "label": "Roadster",
+  "sideDetails": "Roadster side details",
+  "hinges": ["Roadster left dihedral door", "Roadster right dihedral door"]
 }

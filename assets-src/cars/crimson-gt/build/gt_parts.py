@@ -2,7 +2,9 @@
 (imported, never retyped). Two owner-approved departures let the car keep the concept's proportions: each wheel
 hangs on a static `<wheel>_axle` node that lowers the smaller tyre onto the ground, and the rear nozzles sit ahead
 of and below the contract rear ports by one rigid offset (src/garage-model.ts moves the rear-port VFX with them)."""
+import json
 import math
+from pathlib import Path
 
 from roadster_geom import cylinder, extrude, loft, merge, node, part
 from roadster_parts import (HINGE, LIFT_PORTS, RAM_BASE_Y, RAM_BASE_Z, REAR_PORT_X, WHEEL_Y, WHEELS, WING_POS,
@@ -144,6 +146,28 @@ def cut_arches(body, c, material):
     bpy.data.meshes.remove(mesh)
 
 
+def door_trim(side):
+    """A dark perimeter and a flush pull, seated on the scalloped LOW flank."""
+    fit = json.loads((Path(__file__).resolve().parents[1] / "door-fit.json").read_text())
+    low, high = fit["sillY"] + .014, .744
+    front = lambda y: fit["frontZ"] + fit["frontSlope"] * (y - fit["sillY"]) + .012
+    rear = lambda y: fit["rearZ"] - fit["rearSlope"] * (y - fit["sillY"]) - .012
+    strips = []
+    for height in (low, high):
+        strips.append(patch(front(height), rear(height), lambda z: height - .003,
+                            lambda z: height + .003, ny=1, proud=.004, depth=.003, side=side))
+    for edge, slope in ((front, fit["frontSlope"]), (rear, -fit["rearSlope"])):
+        a, b = edge(low), edge(high)
+        y = lambda z: low + (z - a) / slope
+        strips.append(patch(a, b, lambda z: y(z) - .006, lambda z: y(z) + .006,
+                            ny=1, proud=.004, depth=.003, side=side))
+    # Keep the pull forward of the latch edge, above the flank intake.
+    strips.append(patch(.50, .67, lambda z: .697 + .012 * ((z - .585) / .085)**2,
+                        lambda z: .728 - .010 * ((z - .585) / .085)**2,
+                        ny=2, proud=.012, depth=.003, side=side))
+    return merge(*strips)
+
+
 def build_car(c, mats):
     """c: the collection that holds every shipping object."""
     P, G = mats["gt_paint"], mats
@@ -225,6 +249,7 @@ def build_car(c, mats):
         part("side_intake_" + tag, c, *patch(.15, 1.03, lambda z: .50 - .22 * (z - .15) / .88, lambda z: .51 + .12 * (z - .15) / .88, ny=12, side=side), G["gt_trim"])
         part("corner_intake_" + tag, c, *patch(-2.16, -1.86, lambda z: SILL(z) + .015, lambda z: SILL(z) + .025 + .17 * (-1.86 - z) / .30, ny=2, side=side), G["gt_trim"])
         part("rocker_" + tag, c, *patch(-.92, 1.02, lambda z: .168, lambda z: .255, ny=2, proud=.012, side=side), G["gt_carbon"])
+        part("door_handle_" + tag, c, *door_trim(side), G["gt_trim"])
         # Mirror pod on a short stalk at the A-pillar base (front three-quarter panel).
         pod = lathe([(a, r) for a, r in [(-.08, .012), (-.04, .040), (.05, .046), (.075, .030)]], 10, axis="z")
         mirror = merge(([(side * .88 + 1.6 * x, .875 + .8 * y, -.62 + z) for x, y, z in pod[0]], pod[1]),

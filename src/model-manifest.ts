@@ -144,10 +144,10 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
     source: {
       master: 'assets-src/cars/crimson-gt/crimson-gt.blend',
       script: 'assets-src/cars/crimson-gt/build.py',
-      masterSha256: '10c08c760b5bd8339f515283b50f6ebf9a8afb8ac5823f61c590ad6fffd0c4c5',
-      scriptSha256: '2388210b1850e723b844d6d9c0fc2c0f928e4c0002884848e0a3056d566ef78b',
+      masterSha256: 'ec12f41eafc29358a4c500ee3fd981fbc67b3950288b819587a3e8cd7b5715f6',
+      scriptSha256: '9a64294a342613065ad672ba24128f5cdaad986e5d252e9c2aa3b6ed1e082bd0',
     },
-    glb: { sha256: 'b890db4afec6ddc3aaeaa60548ba4483a10dbd8b5d6cfab0255be6d06d19c918', bytes: 1_226_212 },
+    glb: { sha256: '9bbf3dfb3461d5dce4e21515e75af259ba7de758bea0212e1e315d5c0bf891a0', bytes: 1_235_788 },
     license: { id: 'owned', creator: 'Skyline Rush project' },
     provenance: {
       blender: '5.2.3',
@@ -159,6 +159,8 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
         'node scripts/assets/export-glb.mjs crimson-gt',
         'node scripts/assets/optimize-glb.mjs crimson-gt',
         'node scripts/assets/check-glb.mjs crimson-gt --promote',
+        'node scripts/assets/optimize-glb.mjs crimson-gt --lod low',
+        'node scripts/assets/check-glb.mjs crimson-gt --lod low --promote',
       ],
     },
     nodes: [
