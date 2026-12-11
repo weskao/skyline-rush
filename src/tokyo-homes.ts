@@ -8,7 +8,7 @@ import { TOKYO_PROCEDURAL_HOMES, type TokyoHomePiece } from './tokyo-homes-manif
 import { createClashIndex, footprintBoxes, placedSlabs, type LocalBox, type Slab } from './tokyo-clash.ts';
 import { tokyoLayout, tokyoRunOn } from './tokyo-clearance.ts';
 import { TOKYO_FOOTPRINTS } from './tokyo-footprints.ts';
-import { TOKYO_JP_PARCELS, tokyoParcelParts, type TokyoParcelKind } from './tokyo-jp-parcels.ts';
+import { TOKYO_JP_PARCELS, TOKYO_JP_YARD, tokyoParcelParts, type TokyoParcelKind } from './tokyo-jp-parcels.ts';
 import { hash } from './tokyo-roadside-facade.ts';
 import { roadsideSlabs, tokyoRoadsideBlocks } from './tokyo-roadside.ts';
 import { blocksTokyoShortcut } from './tokyo-shortcuts.ts';
@@ -101,6 +101,14 @@ const clearOfShortcuts = (item: TokyoHomeItem) => {
 const HOMES = TOKYO_PROCEDURAL_HOMES, WALLS = ['wall_gate', 'wall_block', 'wall_board'] as const;
 const GARDENS = ['garden_pine', 'garden_maple', 'garden_hedge'] as const;
 
+/** The air between the outer lane and a parcel's front, the house's width, from over the kerb rail to the eaves: a
+ * building there hides the house from the driving camera (the first walled site stood behind a kit house). */
+const BUILDINGS = new Set(['kit', 'roadside', 'home']); // street props (vending machines, lamps, signs) are thin or low
+export function tokyoParcelSightline(house: Omit<TokyoHomeItem, 'piece'>, kind: TokyoParcelKind): Slab[] {
+  const [x0, , x1, z1, top] = TOKYO_HOME_BOUNDS.home_japanese, front = z1 + (kind === 'fronted' ? 0 : TOKYO_JP_YARD) + .5;
+  return placedSlabs(house, [[x0, 1.5, front, x1, top * .6, Math.abs(house.lateral) - 10]]);
+}
+
 /** A Japanese house parcel's parts in the road frame, all sunk to the lowest ground under any of them; null if any clashes. */
 function parcelAt(at: number, lateral: number, kind: TokyoParcelKind, taken: ReturnType<typeof createClashIndex<string>>) {
   const house = { at, lateral, yaw: -Math.sign(lateral) * Math.PI / 2, scale: [1, 1, 1] as const };
@@ -111,6 +119,7 @@ function parcelAt(at: number, lateral: number, kind: TokyoParcelKind, taken: Ret
   const height = Math.min(...parts.map(part => part.height)), items = parts.map(part => ({ ...part, height }));
   const slabs = items.map(homeSlabs);
   if (slabs.some(slab => taken.clash(slab) !== undefined) || !items.every(clearOfShortcuts)) return null;
+  if (taken.clash(tokyoParcelSightline({ ...house, height }, kind), owner => !BUILDINGS.has(owner)) !== undefined) return null;
   for (const slab of slabs) taken.add(slab, 'home');
   return items;
 }

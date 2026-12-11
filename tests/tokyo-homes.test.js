@@ -9,7 +9,7 @@ import { TOKYO_JP_PARCELS, tokyoParcelParts } from '../src/tokyo-jp-parcels.ts';
 import {
   TOKYO_ALLEY, TOKYO_HOME_BOUNDS, homeBox, homeCorner, homeSlabs, tokyoHomeGround, tokyoHomesPlan,
 } from '../src/tokyo-homes.ts';
-import { createClashIndex, footprintBoxes, placedSlabs } from '../src/tokyo-clash.ts';
+import { clashDepth, createClashIndex, footprintBoxes, placedSlabs } from '../src/tokyo-clash.ts';
 import { tokyoLayout, tokyoRunOn } from '../src/tokyo-clearance.ts';
 import { TOKYO_FOOTPRINTS } from '../src/tokyo-footprints.ts';
 import { roadsideSlabs, tokyoRoadsideBlocks } from '../src/tokyo-roadside.ts';
@@ -34,7 +34,7 @@ const houses = plan.items.filter(item => TOKYO_HOME_PIECES.includes(item.piece))
 /** Each parcel's plan items, matched to its parts by piece and exact place (undefined where a part is missing). */
 const parcels = TOKYO_JP_PARCELS.map(([at, lateral, kind]) => {
   const house = { at, lateral, yaw: -Math.sign(lateral) * Math.PI / 2, scale: [1, 1, 1] };
-  return { at, kind, parts: tokyoParcelParts(kind, TOKYO_HOME_BOUNDS).map(({ piece, x, z }) => {
+  return { at, lateral, kind, parts: tokyoParcelParts(kind, TOKYO_HOME_BOUNDS).map(({ piece, x, z }) => {
     const [partAt, partLateral] = homeCorner(house, x, z);
     return plan.items.find(item => item.piece === piece && Math.abs(item.at - partAt) < 1e-6 && Math.abs(item.lateral - partLateral) < 1e-6);
   }) };
@@ -104,6 +104,22 @@ test('Japanese parcels: one walled and gated, one open with no wall, one walled 
   assert.ok(parcels[0].parts.some(part => part.piece === 'garden_pine') && parcels[1].parts.some(part => part.piece === 'garden_maple'),
     'the walled and the open yards are planted differently');
   assert.deepEqual(new Set(TOKYO_JP_PARCELS.map(([, , kind]) => kind)), new Set(['walled', 'open', 'fronted']));
+});
+
+test('every Japanese parcel shows from the road: no building between the outer lane and its front', () => {
+  // The first walled site (1380 m) passed every clash check and stood behind a kit house, unseen from the driving camera.
+  const [x0, , x1, z1, top] = TOKYO_HOME_BOUNDS.home_japanese;
+  for (const { at, lateral, kind, parts } of parcels) {
+    const house = parts.find(part => part.piece === 'home_japanese');
+    const front = z1 + (kind === 'fronted' ? 0 : 3) + .5, sight = placedSlabs(house, [[x0, 1.5, front, x1, top * .6, Math.abs(lateral) - 10]]);
+    const near = item => Math.abs(item.at - at) < 40;
+    const buildings = [
+      ...tokyoLayout().filter(item => near(item) && TOKYO_FOOTPRINTS[item.piece]).map(item => [item.piece, placedSlabs(item, footprintBoxes(item.piece))]),
+      ...tokyoRoadsideBlocks(at - 40, at + 40).map(block => ['roadside block', roadsideSlabs(block)]),
+      ...plan.items.filter(item => near(item) && !inParcel(item)).map(item => [item.piece, homeSlabs(item)]),
+    ];
+    for (const [name, slabs] of buildings) assert.ok(clashDepth(sight, slabs) <= .05, `${kind} parcel at ${at} is hidden by ${name}`);
+  }
 });
 
 test('tokyo-homes: plan bounds are the shipped GLB node bounds', async () => {

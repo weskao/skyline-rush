@@ -84,8 +84,9 @@ main kit; these homes stand behind them.
   - `jp_garden` is kept in the master only. Its scanned leaves start 0.33 m above the lot with no trunks, and
     read as floating shards, and the kit already has garden species (`prop-reuse.md`). The parcels plant those.
 - Parcels (`src/tokyo-jp-parcels.ts`), placed whole or not at all against the lanes, roadside blocks, street
-  scenery and both shortcuts:
-  - 1.380 km right: walled and gated, 3 m front yard with two pines;
+  scenery and both shortcuts, and only where no building stands between the outer lane and the front
+  (`tokyoParcelSightline`; the first walled site, 1.380 km, stood behind a kit house):
+  - 1.920 km right: walled and gated, 3 m front yard with two pines;
   - 2.000 km left: open, no wall, with a maple and a hedge in the yard;
   - 2.074 km left: walled along its front only, flush with the lot.
   Low draws the house and wall boxes from the existing fallback pools (no plants, like the other yards).
