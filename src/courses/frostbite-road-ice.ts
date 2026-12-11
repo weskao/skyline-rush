@@ -4,7 +4,7 @@ import type { MeshStandardMaterial } from 'three';
  * as the ice texture coordinates so streamed seams and frames stay locked. */
 export function addFrostbiteRoadIce(material: MeshStandardMaterial) {
   const strength = { value: 1 };
-  material.customProgramCacheKey = () => 'frostbite-road-ice-v4';
+  material.customProgramCacheKey = () => 'frostbite-road-ice-v5';
   material.onBeforeCompile = shader => {
     shader.uniforms.atlasIceStrength = strength;
     shader.vertexShader = 'varying vec2 atlasIcePosition;\n' + shader.vertexShader.replace(
@@ -51,6 +51,22 @@ export function addFrostbiteRoadIce(material: MeshStandardMaterial) {
           float excess = max(0.0, iceIblPeak - knee);
           float softPeak = min(iceIblPeak, knee + shoulder * excess / (shoulder + excess));
           reflectedLight.indirectSpecular *= mix(1.0, softPeak / max(iceIblPeak, .0001), atlasIceStrength);
+
+          // Before the sentinel towers, sunlight makes a wide near-white
+          // streak even after the separate environment-reflection ceiling.
+          // This part of the opening road owns this Z range; ramps anchor
+          // the correction in mesh space rather than changing with the car.
+          float entranceMetres = -atlasIcePosition.y;
+          float entranceSpecular = smoothstep(690.0, 810.0, entranceMetres) * (1.0 - smoothstep(1190.0, 1430.0, entranceMetres));
+          if (entranceSpecular > 0.0) {
+            float directPeak = max(reflectedLight.directSpecular.r,
+              max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b));
+            const float entranceKnee = .10;
+            const float entranceShoulder = .24;
+            float entranceExcess = max(0.0, directPeak - entranceKnee);
+            float entranceSoftPeak = min(directPeak, entranceKnee + entranceShoulder * entranceExcess / (entranceShoulder + entranceExcess));
+            reflectedLight.directSpecular *= mix(1.0, entranceSoftPeak / max(directPeak, .0001), entranceSpecular * atlasIceStrength);
+          }
         }`);
   };
   return strength;
