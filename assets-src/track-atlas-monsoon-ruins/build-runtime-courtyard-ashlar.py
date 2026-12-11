@@ -1,4 +1,4 @@
-"""Save the four broken temple courtyard borders from the exact original terrain batch."""
+"""Save the broken temple borders and right stair from their actual opaque terrain batches."""
 import json
 from pathlib import Path
 from subprocess import run
@@ -14,7 +14,7 @@ try{
   race.group.traverse(o=>{
     if(o.name!=='monsoon-jungle-river-valley-terrain')return;
     const g=o.geometry,c=o.material.color.toArray();
-    for(const {station,firstVertex,vertices,firstFace,faces} of g.userData.courtyardAshlar??[]){
+    for(const {station,firstVertex,vertices,firstFace,faces} of [...g.userData.courtyardAshlar??[],...g.userData.courtyardStairs??[]]){
       const points=[...g.attributes.position.array.slice(3*firstVertex,3*(firstVertex+vertices))];
       const colors=[...g.attributes.color.array.slice(3*firstVertex,3*(firstVertex+vertices))].map((x,i)=>x*c[i%3]);
       const indices=[...g.index.array.slice(3*firstFace,3*(firstFace+faces))].map(x=>x-firstVertex);
@@ -36,7 +36,7 @@ def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
     scene.unit_settings.system="METRIC"
-    scene["runtime_source"]="src/courses/monsoon-courtyard-ashlar.ts"
+    scene["runtime_source"]="src/courses/monsoon-courtyard-ashlar.ts and src/courses/monsoon-courtyard-stair.ts"
     paint=bpy.data.materials.new("Wet courtyard ashlar · runtime bank base")
     paint.use_nodes=True
     shader=paint.node_tree.nodes.get("Principled BSDF")
@@ -47,7 +47,8 @@ def build():
     rows=extract()
     for row in rows:
         p,c,i=(row[k] for k in ("points","colors","indices"))
-        name=f"Monsoon courtyard ashlar · {row['station']:04d} m"
+        kind="stair" if row["station"] == 5368 else "ashlar"
+        name=f"Monsoon courtyard {kind} · {row['station']:04d} m"
         origin=(int(p[0]),int(-p[2]),0)
         model=bpy.data.meshes.new(name)
         model.from_pydata([(x-origin[0],-z-origin[1],y) for x,y,z in zip(p[::3],p[1::3],p[2::3])],
@@ -64,7 +65,7 @@ def build():
         scene.collection.objects.link(obj)
     bpy.context.preferences.filepaths.save_version=0
     bpy.ops.wm.save_as_mainfile(filepath=str(HERE/"monsoon-runtime-courtyard-ashlar.blend"),compress=True)
-    print("Exported broken courtyard borders at", [r["station"] for r in rows])
+    print("Exported courtyard stone groups at", [r["station"] for r in rows])
 
 
 if __name__=="__main__":

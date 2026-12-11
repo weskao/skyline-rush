@@ -12,6 +12,8 @@ import { makeMonsoonRain } from './monsoon-scene-rain.ts';
 import { acquireMonsoonRidgeFern, usesMonsoonBroadleaf } from './monsoon-ridge-fern.ts';
 import { setMonsoonRoadFilm } from './monsoon-wet-road.ts';
 import { hasMonsoonCourtyardAshlar } from './monsoon-courtyard-ashlar.ts';
+import { hasMonsoonCourtyardStair } from './monsoon-courtyard-stair.ts';
+import { buildMonsoonGuardianBacking } from './monsoon-guardian-backing.ts';
 import { setupMonsoonGroundPatina } from './monsoon-terrain-patina.ts';
 import { hasMonsoonRidgeMortar } from './monsoon-ridge-dressing.ts';
 import {
@@ -139,6 +141,7 @@ function makeLandmarks(group: THREE.Group, from: number, to: number,
     root.position.copy(location(5300, -135));
     root.position.y = monsoonTerrainHeight(5300, -135);
     group.add(root);
+    root.add(buildMonsoonGuardianBacking(patinaStone));
     const patinaDark = Object.assign(dark.clone(), { vertexColors: true });
     for (let i = 0; i < 6; i++) {
       box(root, 'moss-covered stepped sanctuary',
@@ -286,7 +289,7 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
         new THREE.Vector3(bridge[0], baseY + height / 2, bridge[2]), stone);
     }
   }
-  const togglePatina=edgeId==='ground' ? setupMonsoonGroundPatina(terrain, hasMonsoonRidgeMortar(from,to), hasMonsoonCourtyardAshlar(from,to)) : undefined;
+  const togglePatina=edgeId==='ground' ? setupMonsoonGroundPatina(terrain, hasMonsoonRidgeMortar(from,to), hasMonsoonCourtyardAshlar(from,to)||hasMonsoonCourtyardStair(from,to)) : undefined;
   const banks: THREE.Mesh[] = [];
   let forest: ReturnType<typeof makeForest> | undefined;
   if (edgeId === 'ground') {
@@ -338,12 +341,14 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
   mist.name = 'monsoon-mist-sheets';
   const mistX = mist.children.map(c => c.position.x);
   const mistFlow=(mist.children[0] as THREE.Mesh<THREE.BufferGeometry,THREE.ShaderMaterial> | undefined)?.material;
+  const backing = from<=5300&&5300<to?root.getObjectByName('guardian fractured backing'):undefined;
   let disposed = false;
   let lastFernTime=Number.NaN, lastFernReduced=false, wetRoad=false;
   function update(timeSeconds: number, reducedMotion = false, activeQuality:Quality = quality, distantCanopy=false) {
     if (disposed) return;
     const t = Number.isFinite(timeSeconds) ? timeSeconds : 0;
     const useFilm=edgeId==='ground'&&activeQuality!=='low';
+    if(backing&&backing.visible!==useFilm)backing.visible=useFilm;
     if(useFilm!==wetRoad){
       wetRoad=useFilm;
       setMonsoonDrainQuality(banks, useFilm);
