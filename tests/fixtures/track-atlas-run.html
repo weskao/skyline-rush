@@ -2,6 +2,7 @@
 <script type="module">
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3 } from 'three';
 import { measureAvatarCoverage, measureOpaqueAvatarCoverage, measurePresentedAvatarCoverage, withoutRaceTraffic } from './atlas-avatar-coverage.mjs';
+import { atlasLandmarkInFrustum } from './atlas-landmark-frustum.mjs';
 import { atlasClassicSoloInput, atlasSoloCruiseSpeed } from './atlas-classic-solo.mjs';
 import { createAtlasGraphPilot } from './atlas-graph-solo.mjs';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -265,7 +266,7 @@ window.atlasRun=async (id,station,quality='medium',altitude=0,solo=false)=>{
         const projected=node.getWorldPosition(new Vector3()).project(camera);
         const actor=world.inspectShowcase()[0];
         best={mounted:true,stage:node.name,target,sampleMetres:s,position:node.position.toArray(),
-          projected:projected.toArray(), inFrustum:projected.z>-1&&projected.z<1&&Math.abs(projected.x)<1&&Math.abs(projected.y)<1,
+          projected:projected.toArray(), inFrustum:atlasLandmarkInFrustum(camera,node),
           player:actor.visible,playerScreenX:actor.x,playerScreenY:actor.y,...world.inspectRenderLoad()};
         if(frame>5&&best.inFrustum){
           hideAtlas=true;
@@ -318,7 +319,7 @@ window.atlasRenderBudget=async(id,quality)=>{
   }else{
     const result=await window.atlasRun(id,0,quality,0);
     mounted=result.mounted===true;
-    inFrustum=result.inFrustum===true;
+    inFrustum=result.inFrustum===true&&result.changedPixels>0;
   }
   const renderer=activeComposer.renderer;
   renderer.info.reset();
