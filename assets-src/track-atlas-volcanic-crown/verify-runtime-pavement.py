@@ -29,6 +29,12 @@ for row in rows:
             assert (layer.data[loop.index].uv-Vector(row["uv"][k:k+2])).length<.001
     mat=m.materials[0].node_tree.nodes.get("Principled BSDF")
     assert abs(mat.inputs["Alpha"].default_value-row["alpha"])<.00001
+    if row["colors"]:
+        data=m.color_attributes["AtlasColor"].data
+        assert len(data)==len(m.vertices),row["key"]
+        for i,d in enumerate(data):
+            assert max(abs(a-b) for a,b in zip(d.color[:3],row["colors"][i*3:i*3+3]))<.00001
+        assert mat.inputs["Base Color"].links[0].from_node.layer_name=="AtlasColor"
 marks=[obj for obj in parts if obj["runtime_kind"]=="road-runout-marks"]
 assert len(marks)==125 and len({o.data for o in marks})==1
 for o in bpy.context.scene.objects:

@@ -8,6 +8,7 @@ import { VOLCANIC_OBSTACLES } from './courses/volcanic-crown-obstacles.ts';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
 import { DECK_DEPTH } from './road-falls.ts';
 import { createRoadRunout } from './road-runout.ts';
+import { dressVolcanicFinishBank } from './courses/volcanic-finish-bank.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
 // Authored Volcanic chunks follow the very same unrounded CourseGraph arc lengths that
@@ -100,6 +101,8 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
   const runout = createRoadRunout({ ...end, point: [end.point.x, end.point.y, end.point.z] },
     { width: last.width, length: VIEW_RADIUS, road: { color: '#342e32', roughness: .88, metalness: .07 },
       rail: '#ff8d4e', mark: '#d9c9b8', bed: '#1b1b20' });
+  const bed=runout.group.getObjectByName('road-runout-bed');
+  if(bed instanceof THREE.Mesh) dressVolcanicFinishBank(bed);
   chunks.push({ group: runout.group, x: runout.centre.x, z: runout.centre.z, radius: VIEW_RADIUS / 2,
     update() {}, dispose: runout.dispose, decorativeHazards: [] });
   group.add(runout.group);

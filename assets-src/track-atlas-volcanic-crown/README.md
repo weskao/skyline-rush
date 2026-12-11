@@ -28,8 +28,8 @@ also supplies a shared mesh utility for the Stormline and Frostbite kits.
 ## Editable route layout
 
 `volcanic-crown-route-layout.blend` collects the 15.963 km measured race alignment,
-three shortcut guides or deck footprints, and 584 placed
-objects using 416 editable mesh datablocks. It is a portable authoring
+three shortcut guides or deck footprints, and 591 placed
+objects using 423 editable mesh datablocks. It is a portable authoring
 file, not a browser download. The base geometry is editable here; dynamic lava,
 live lighting, effects and physics remain in the game.
 
@@ -53,6 +53,11 @@ blender -b assets-src/track-atlas-volcanic-crown/volcanic-crown-route-layout.ble
 ```
 
 ### Exact mainline, foundation and finish runway
+
+The 495 m finishing shelves sit beyond both rails on the existing bed draw.
+The pavement archive preserves the original finish deck and rails, and includes
+the shelves' exact vertex colours. The 1.5 km visual buffer is not a playable
+extension of the race.
 
 `volcanic-crown-runtime-pavement.blend` preserves 71 road pieces, 71 basalt
 foundation pieces and the 1,500 m post-finish runway from the game’s
