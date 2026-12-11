@@ -108,7 +108,7 @@ export function createWorldTourScene(scene,vehicles){
   for(const mesh of [roadEdges,shoulders,laneMarks,skyline,windows,terrain,asteroids]){
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;group.add(mesh);
   }
-  const {mesh:water,style:styleWater}=createCoastalTourWater();
+  const {mesh:water,style:styleWater,animate:animateWater}=createCoastalTourWater();
   group.add(water);
   const starPos=new Float32Array(1200*3);
   for(let i=0;i<1200;i++){
@@ -359,7 +359,7 @@ export function createWorldTourScene(scene,vehicles){
       }
       updateWorldTourHeroVisibility(heroGroup,distance,time,reducedMotion||low||endless,!!tokyo?.active,hasReferencePlanet);
       water.visible=landscape==='coast';
-      if(water.visible)styleWater(low,endless);
+      if(water.visible){styleWater(low,endless);animateWater(current.x,current.z,time,reducedMotion);}
       if(stars.visible){
         stars.position.set(0,0,0);stars.geometry.setDrawRange(0,low?400:quality==='medium'?800:Infinity); // Fewer stars on weaker tiers.
         stars.rotation.y=reducedMotion?0:Math.sin(time*.015)*.015;
