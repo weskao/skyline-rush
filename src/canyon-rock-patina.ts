@@ -5,9 +5,16 @@ export const canyonRockDetail = (quality: VfxQuality) => quality === 'high' ? 1 
 
 /** Baked palette remains visible on Low. Instanced positions exclude the moving render origin. */
 export function applyCanyonRockPatina(material: MeshStandardMaterial, strength: {value:number}, mask = false) {
-  material.customProgramCacheKey = () => mask ? 'canyon-sandstone-patina-v3-masked' : 'canyon-sandstone-patina-v3';
+  material.customProgramCacheKey = () => mask ? 'canyon-sandstone-patina-v3-masked' : 'canyon-sandstone-patina-v4';
   const varying = 'varying vec3 vCanyonStone;' + (mask ? ' varying float vCanyonPatinaMask;' : '');
   const detail = mask ? 'atlasSandstoneDetail * vCanyonPatinaMask' : 'atlasSandstoneDetail';
+  const worldFace = mask ? '' : `
+          // Broad stains run obliquely across the repeated baked courses.
+          float canyonLithicFace = .52 + .22*sin(dot(p,vec3(.072,.028,-.049))
+            + .95*sin(p.y*.078+p.z*.038)) + .19*sin(p.x*.106-p.y*.12+p.z*.071);
+          vec3 canyonNaturalStone = mix(vec3(.226,.095,.052),vec3(.408,.211,.122),canyonLithicFace);
+          diffuseColor.rgb = mix(diffuseColor.rgb, canyonNaturalStone, canyonPatinaStrength * .61);
+  `;
   material.onBeforeCompile = shader => {
     shader.uniforms.atlasSandstoneDetail = strength;
     shader.vertexShader = shader.vertexShader
@@ -25,6 +32,7 @@ export function applyCanyonRockPatina(material: MeshStandardMaterial, strength: 
         float canyonPatinaStrength = ${detail};
         if (canyonPatinaStrength > 0.) {
           vec3 p = vCanyonStone;
+          ${worldFace}
           float phase = p.y*1.89 + p.z*.036 + 1.14*sin(p.x*.21+p.z*.15);
           float vertical = p.x*.24 + p.z*.19 + .27*sin(p.y*.27+p.x*.075-p.z*.031);
           float layers = sin(phase);
@@ -42,9 +50,10 @@ export function applyCanyonRockPatina(material: MeshStandardMaterial, strength: 
           // Fade the smallest detail ahead of the broader mineral seams.
           float readability = 1.-smoothstep(.45,2.7,max(fwidth(phase),verticalAA));
           float shade = canyonPatinaStrength * readability;
-          diffuseColor.rgb *= 1. + shade*(.105*layers-.27*thin-.39*canyonVerticalJoint
+          float canyonMineralBands = (.105*layers-.27*thin)${mask ? '' : ' * .54'};
+          diffuseColor.rgb *= 1. + shade*(canyonMineralBands-${mask ? '.39' : '.55'}*canyonVerticalJoint
             + .14*canyonStoneGrit*gritFade);
-          diffuseColor.rgb += shade*max(0.,layers)*vec3(.036,.013,.003);
+          diffuseColor.rgb += shade*max(0.,layers)*vec3(.036,.013,.003)${mask ? '' : ' * .63'};
         }`);
   };
 }
