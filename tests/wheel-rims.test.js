@@ -43,6 +43,7 @@ import { readWheelGlb } from './helpers/wheel-rim-glb.js';
 const corners = ['fl', 'fr', 'rl', 'rr'];
 const read = path => readWheelGlb(new URL('../public/' + path, import.meta.url));
 test('each shipped Three.js rim is a single draw, under the shared budget, with a matching 3× thumbnail', async () => {
+  const finishes = new Set();
   for (const { file } of WHEEL_RIMS) {
     const { scene, parser } = await read(`models/wheel-rims/${file}.glb`);
     assert.equal(parser.json.meshes.length, 1);
@@ -53,6 +54,13 @@ test('each shipped Three.js rim is a single draw, under the shared budget, with 
     assert.ok(rim.geometry.index.count / 3 <= 2500);
     assert.ok(rim.material.emissive.getHex() === 0);
     assert.equal(rim.material.map, null);
+    assert.ok(rim.material.roughness >= .27 && rim.material.roughness <= .56);
+    assert.ok(rim.material.metalness >= .5 && rim.material.metalness <= .8);
+    const finish = rim.material.roughness.toFixed(2) + ':' + rim.material.metalness.toFixed(2);
+    assert.ok(!finishes.has(finish), file + ' has its own metal finish');
+    finishes.add(finish);
+    assert.equal(parser.json.extensionsUsed?.includes('KHR_materials_clearcoat') ?? false, false);
+    assert.equal(parser.json.textures, undefined);
     const image = await readFile(new URL(`../public/feature-assets/wheel-rims/${file}.webp`, import.meta.url));
     assert.equal(image.subarray(8, 12).toString(), 'WEBP');
     assert.ok(image.length < 12_000);

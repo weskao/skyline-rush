@@ -3,6 +3,7 @@ import { test, captureHooks, widenModelDeadline } from './helpers/gameplay-brows
 import { ciTimeout } from './helpers/ci.js';
 import { openGarage } from './helpers/test.js';
 import { openGarageSection } from './helpers/garage-browser.js';
+import { chooseGarageAngle } from './helpers/garage-angle.js';
 import { createWave3LocalDemo } from '../src/wave3-local-demo.ts';
 import { encodeWave3DemoCheckpoint } from '../src/wave3-demo-storage.ts';
 import { WHEEL_RIMS } from '../src/wheel-rim-catalog.ts';
@@ -96,10 +97,24 @@ for (const [car, quality] of [['crimson-gt', 'high'], ['riftfin-t2', 'low']]) {
     await page.locator('#garage-studio-open').click();
     const panel = page.locator('[data-rim-panel="garage"]');
     await panel.locator('summary').click();
-    for (const { id } of WHEEL_RIMS) {
+    const capture = process.env.WHEEL_RIM_VISUAL === '1' && car === 'crimson-gt';
+    const preview = page.locator('#garage-preview');
+    if (capture) {
+      const effects = page.locator('#garage-effects-toggle');
+      if (await effects.getAttribute('aria-pressed') === 'true') await effects.click();
+      await expect(effects).toHaveAttribute('aria-pressed', 'false');
+      await chooseGarageAngle(page, 'side');
+      await expect(preview).toHaveAttribute('data-car-in-frame', 'true');
+    }
+    for (const { id, file, finish } of WHEEL_RIMS) {
       await panel.locator(`[data-rim-style="${id}"]`).click();
+      await expect(panel.locator('[data-rim-finish] strong')).toHaveText(finish.en);
       await expect(world(page)).toHaveAttribute('data-wheel-rim-studio', id);
       expect(await wheelsOn(page, 'studio')).toHaveLength(4);
+      if (capture) {
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        await preview.screenshot({ path: test.info().outputPath(`crimson-gt-five-rims-${file}.png`), scale: 'css' });
+      }
     }
     await panel.locator('[data-rim-apply]').click();
     await expect(panel).toContainText('This car will use it in races');

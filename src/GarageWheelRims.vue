@@ -9,7 +9,8 @@ import { DEMO_QUOTE_LIFETIME_MS, sameDemoScope, type DemoRedemptionQuote, type W
 
 const props = defineProps<{ port: Wave3ExperiencePort; locale: string; active: boolean; store?: boolean }>();
 const cue = inject<(name: string) => void>('game-audio-cue', () => {});
-const tr = (en: string, zh: string) => props.locale === 'zh-TW' ? zh : en;
+const lang = computed(() => props.locale === 'zh-TW' ? 'zh-TW' : 'en');
+const tr = (en: string, zh: string) => lang.value === 'zh-TW' ? zh : en;
 const snapshot = shallowRef(props.port.getSnapshot());
 const car = computed(() => garageCars.previewCar ?? garageStudioView.car);
 const equipped = computed(() => snapshot.value.equippedWheelRims?.[car.value] ?? 'factory');
@@ -141,17 +142,21 @@ const art = (file: string) => `${import.meta.env.BASE_URL}feature-assets/wheel-r
       <div class="rim-options" role="group" :aria-label="tr('Preview wheel rims', '預覽輪框')">
         <button type="button" data-rim-style="factory" :disabled="pending"
           :aria-pressed="picked === 'factory'" @click="select('factory')">
-          <span class="rim-factory-icon" aria-hidden="true">◎</span>
+          <span class="rim-factory-icon" aria-hidden="true"></span>
           <span>{{ tr('Factory', '原廠') }}</span><small v-if="equipped === 'factory'">{{ tr('Applied', '已套用') }}</small>
         </button>
         <button v-for="rim in WHEEL_RIMS" :key="rim.id" type="button" :data-rim-style="rim.id"
           :aria-pressed="picked === rim.id" :disabled="pending" @click="select(rim.id)">
           <img :src="art(rim.file)" width="72" height="72" alt="" loading="lazy" draggable="false">
-          <span>{{ rim.name[locale === 'zh-TW' ? 'zh-TW' : 'en'] }}</span>
+          <span>{{ rim.name[lang] }}</span>
           <small v-if="equipped === rim.id">{{ tr('Applied', '已套用') }}</small>
           <small v-else-if="owns(rim.id)">{{ tr('Purchased', '已購買') }}</small>
           <Wave3CurrencyAmount v-else currency="coins" :amount="rim.cost" :locale="locale" />
         </button>
+      </div>
+      <div v-if="offer" class="rim-finish" data-rim-finish>
+        <span>{{ tr('Finish', '金屬表面') }}</span>
+        <strong>{{ offer.finish[lang] }}</strong>
       </div>
       <div v-if="quote" class="rim-actions" role="group" :aria-label="tr('Confirm wheel rim purchase', '確認購買輪框')">
         <p>{{ tr('Balance after purchase:', '購買後剩餘：') }}
@@ -181,21 +186,40 @@ const art = (file: string) => `${import.meta.env.BASE_URL}feature-assets/wheel-r
 </template>
 
 <style scoped>
-.wheel-shop { border: 1px solid #45647a; border-radius: 9px; background: #0b2034; color: #e1f0fb; margin-block: 8px; }
+.wheel-shop { border: 1px solid #3e5970; border-radius: 12px; background: linear-gradient(155deg, #142538, #0b1725 70%); color: #e4edf6; margin-block: 8px; }
 .wheel-shop summary { box-sizing: border-box; min-height: 44px; padding: 12px; cursor: pointer; font-weight: 750; }
 .wheel-shop-content { display: grid; gap: 9px; padding: 0 10px 10px; min-width: 0; }
 .wheel-shop-content header, .rim-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .wheel-shop[data-rim-panel="store"] .wheel-shop-content { padding-top: 10px; }
 .wheel-shop-content header { justify-content: space-between; }
-.wheel-shop-content p { margin: 0; font-size: 12px; line-height: 1.45; }
-.rim-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 88px), 1fr)); gap: 5px; }
-.wheel-shop :is(button, summary):focus-visible { outline: 2px solid #8cecff; outline-offset: -3px; }
-.wheel-shop button { background: #122e45; border: 1px solid #476b83; border-radius: 6px; min-height: 44px; padding: 6px; color: inherit; font: inherit; cursor: pointer; }
-.rim-options button { display: flex; flex-direction: column; align-items: center; justify-content: start; min-width: 0; font-size: 11px; overflow-wrap: anywhere; text-align: center; }
-.rim-options button[aria-pressed="true"] { border-color: #83e8fe; box-shadow: inset 0 -3px #83e8fe; }
+.wheel-shop-content p { margin: 0; color: #bdc9d6; font-size: 12px; line-height: 1.45; }
+.rim-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 88px), 1fr)); gap: 6px; }
+.wheel-shop :is(button, summary):focus-visible { outline: 2px solid #9cddf3; outline-offset: -3px; }
+.wheel-shop button { background: #15293b; border: 1px solid #486276; border-radius: 7px; min-height: 44px; padding: 6px; color: inherit; font: inherit; cursor: pointer; }
+.rim-options button {
+  display: flex; flex-direction: column; align-items: center; justify-content: start; gap: 2px;
+  min-width: 0; font-size: 11px; overflow-wrap: anywhere; text-align: center;
+  background: radial-gradient(ellipse at 48% 29%, #344859, transparent 60%), linear-gradient(#172735, #101d2a);
+}
+.rim-options button[aria-pressed="true"] { border-color: #8dccde; background-color: #1b3444; box-shadow: inset 0 -3px #80c5d8; }
+.rim-options button > :nth-child(2) { font-weight: 700; line-height: 1.25; }
+.rim-options button > small { color: #b6d8e3; }
 .rim-options img, .rim-factory-icon { width: min(100%, 72px); height: auto; aspect-ratio: 1; object-fit: contain; }
-.rim-factory-icon { display: grid; place-items: center; font-size: 37px; }
+.rim-factory-icon {
+  background: radial-gradient(circle, #a3acb5 0 8%, #15232f 9% 23%, transparent 24% 55%, #677887 56% 63%, transparent 64%),
+    repeating-conic-gradient(from -12deg, #8798a6 0 14deg, #1a2d3c 16deg 58deg, #526777 60deg 72deg);
+  clip-path: circle(40%);
+}
+.rim-finish {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px;
+  padding: 6px 8px; border-inline-start: 2px solid #7595a7; background: #0b1723; font-size: 11px;
+}
+.rim-finish span { color: #b7c9d7; }
 .wheel-shop button:disabled { opacity: .65; cursor: default; }
-.rim-actions [data-rim-review], .rim-actions [data-rim-confirm] { border-color: #e9b364; }
-@media (forced-colors: active) { .rim-options button[aria-pressed="true"] { border-color: Highlight; outline: 1px solid Highlight; } }
+.rim-actions [data-rim-review], .rim-actions [data-rim-confirm] { border-color: #d6a964; }
+@media (hover: hover) { .rim-options button:not(:disabled):hover { border-color: #92acbc; } }
+@media (forced-colors: active) {
+  .rim-options button[aria-pressed="true"] { border-color: Highlight; outline: 1px solid Highlight; }
+  .rim-factory-icon { background: none; border: 2px solid CanvasText; border-radius: 50%; clip-path: none; }
+}
 </style>
