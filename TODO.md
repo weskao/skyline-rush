@@ -19,6 +19,17 @@
 - [x] 本機 `node --test tests/matte-paint-finish.test.js` 4/4、`node --test tests/module-size.test.js` 3/3、TS/Vue/JS 型別檢查通過。
 - [ ] 完整 `make verify`、正式建置、實際 WebGL 與跨車型/跨裝置視覺驗收、exact-HEAD CI quality-gate。此環境的 GitHub tarball 依賴下載受阻，稀疏 checkout 缺少 public 素材；完整驗收保留未勾選。
 
+## Garage doors for every player car (2026-12-11)
+
+- [x] RED on the original packaged assets. The catalog guard passed both Roadster LODs, failed both Crimson GT LODs on missing handles, and failed both Riftfin T2 LODs on the missing Garage action.
+- [x] Use one Garage preview controller with per-model opening profiles. Roadster keeps its dihedral motion. Crimson GT uses a conventional front-hinged swing; the LOW source follows the scalloped flank at its loft stations for the moving shut lines and pulls.
+- [x] Built, baked, promoted and pinned Crimson GT High and Low. High changed from 31,890 triangles, 1,226,212 bytes and 67 draws to 33,306 triangles, 1,235,788 bytes and 69 draws. Low changed from 18,336 triangles, 555,348 bytes and 67 draws to 19,044 triangles, 567,680 bytes and 69 draws. Texture ceiling remains 1024 px. Roadster and Riftfin GLBs retained their original bytes.
+- [x] Captured and reviewed Roadster and Crimson GT closed and open in the built Chrome WebGL Garage at 1440×900, 390×844 and 844×390. All three capture cases passed. Images are in `.artifacts/garage-doors/production-captures/`. The GT's shut line is partly interrupted under the closed side lighting and needs another close surface review.
+- [x] The production build and focused Crimson GT, shared-door and module-size tests passed. The catalog guard passes Roadster and Crimson GT in both LODs. Its two Riftfin cases still fail on the missing Garage action.
+- [x] The existing Crimson GT Chrome scene regression passed on retry and inspected the hinge rotation. The Roadster dev-server case timed out before mounting on both attempts. The built Chrome captures exercised the Roadster open and close action at all three sizes.
+- [ ] Riftfin T2 is pending the body rebuild on `feature/riftfin-t2-car`. Local and remote were still at `91b51888` with no successor change to its builder. Fit its independent front hinges, frameless glass, mirrors and dark cockpit backing to the rebuilt shell.
+- [ ] Complete catalog-wide GREEN and `make verify`. Exact-commit GitHub CI requires a later authorized push.
+
 # World Tour 著色器與燈塔可見性（2026-12-10）
 
 - [x] 在 `48891fbe` 重現台北於 9,400 m 首次繪製河岸時增加一個 WebGL program。用隱藏樣本預熱同一材質，實際賽道從起跑到 9,400 m 維持 94 個 programs，河岸網格仍依距離建立。

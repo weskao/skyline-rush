@@ -49,6 +49,14 @@ equipment as the Roadster, and the procedural Roadster stays its load fallback.
     record shows the terms permit commercial use and redistribution.
   - **Still open:** the owner writes the generator name and terms into the README (not recorded yet).
 
+## New-car Garage door checklist
+
+- [ ] Author a car-specific sports-car hinge style, visible shut lines and exterior handles.
+- [ ] Register both moving door panels with the shared Garage action on every shipped LOD.
+- [ ] Run the catalog-wide door guard and verify closed and open WebGL views on desktop and in
+  phone portrait and landscape. Check panel fit, fender and wheel clearance, and cockpit backing.
+
+
 ## By project (committed once)
 - [x] RED tests first (2026-11-13), part 1: `tests/crimson-gt-model.test.js`, `tests/car-catalog.test.js` and
   `tests/crimson-gt-browser.spec.js`, each RED before its implementation.
