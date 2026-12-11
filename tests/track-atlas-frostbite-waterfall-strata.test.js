@@ -26,34 +26,52 @@ test('only the layered ice curtains and suspended teeth are marked for vertical 
   assert.ok(painted>600&&plain>250,'both ice and non-ice facets must be represented');
 });
 
-test('strata stay in the same opaque terrain draws and leave Low unmodified',()=>{
+test('waterfall and the single shared slate tile stay opaque and leave Low unmodified',()=>{
   const stage=createFrostbiteRaceScene(new THREE.Scene());
   const terrains=[];
   stage.group.traverse(mesh=>{if(mesh.name==='canyon-terrain')terrains.push(mesh);});
   const waterfalls=terrains.filter(mesh=>mesh.geometry.userData.waterfallFirstVertex!==undefined);
-  const unmarked=terrains.find(mesh=>!waterfalls.includes(mesh));
-  assert.ok(waterfalls.length);
-  const normal=unmarked.material;
-  stage.update(3470,'low');
-  assert.ok(waterfalls.every(mesh=>mesh.material===normal&&mesh.parent.children.length===1));
-  stage.update(3470,'high');
-  const material=waterfalls[0].material;
-  assert.ok(waterfalls.every(mesh=>mesh.material===material&&!mesh.material.transparent&&mesh.material.depthWrite));
-  assert.match(material.customProgramCacheKey(),/frostbite-waterfall-strata/);
-  assert.equal(material.map,null);
-  assert.equal(unmarked.material,normal);
-  const shader={vertexShader:THREE.ShaderLib.standard.vertexShader,fragmentShader:THREE.ShaderLib.standard.fragmentShader,uniforms:{}};
-  material.onBeforeCompile(shader);
-  assert.match(shader.fragmentShader,/fwidth\(curtainFlow\)/,'filter the continuous field before measuring the seam');
-  assert.match(shader.fragmentShader,/diffuseColor\.rgb/);
-  assert.doesNotMatch(shader.fragmentShader,/texture\(|\bdiscard\s*;/);
-  assert.match(shader.vertexShader,/atlasCurtainPoint = position/,'absolute position keeps the field locked on course motion');
-  let dispose=0;
-  material.addEventListener('dispose',()=>dispose++);
-  stage.update(3470,'medium');
-  assert.equal(waterfalls[0].material,material);
-  stage.update(3470,'low');
-  assert.ok(waterfalls.every(mesh=>mesh.material===normal));
-  stage.dispose();
-  assert.equal(dispose,1,'the inactive high-quality material is still released');
+  const [slate]=terrains.filter(mesh=>mesh.geometry.userData.waterfallSlateIndex!==undefined);
+  const original=waterfalls.filter(mesh=>mesh!==slate);
+  const unmarked=terrains.find(mesh=>mesh!==slate&&!waterfalls.includes(mesh)
+    && mesh.geometry.userData.cliffTerraceStart===undefined && mesh.geometry.userData.hairpinWallIndex===undefined);
+  assert.ok(slate && original.length && unmarked);
+  const normal=unmarked.material, lowLimit=slate.geometry.userData.waterfallSlateIndex;
+  try {
+    stage.update(3470,'low');
+    assert.ok(waterfalls.every(mesh=>mesh.material===normal&&mesh.parent.children.length===1));
+    assert.equal(slate.material,normal);
+    assert.equal(slate.geometry.drawRange.count,lowLimit);
+    stage.update(3470,'high');
+    const material=original[0].material, mixed=slate.material;
+    assert.ok(original.every(mesh=>mesh.material===material));
+    assert.deepEqual(terrains.filter(mesh=>mesh.material===mixed),[slate]);
+    assert.match(material.customProgramCacheKey(),/frostbite-waterfall-strata/);
+    assert.match(mixed.customProgramCacheKey(),/frostbite-waterfall-slate/);
+    assert.equal(unmarked.material,normal);
+    assert.equal(slate.geometry.drawRange.count,slate.geometry.index.count);
+    const disposals=new Map();
+    for(const [program,withSlate] of [[material,false],[mixed,true]]){
+      assert.ok(!program.transparent&&program.depthWrite);
+      assert.equal(program.map,null);
+      const shader={vertexShader:THREE.ShaderLib.standard.vertexShader,fragmentShader:THREE.ShaderLib.standard.fragmentShader,uniforms:{}};
+      program.onBeforeCompile(shader);
+      assert.match(shader.fragmentShader,/fwidth\(curtainFlow\)/,'filter the continuous field before measuring the seam');
+      assert.match(shader.fragmentShader,/diffuseColor\.rgb/);
+      assert.doesNotMatch(shader.fragmentShader,/texture\(|\bdiscard\s*;/);
+      assert.match(shader.vertexShader,/atlasCurtainPoint = position/,'absolute position keeps the field locked on course motion');
+      assert.equal(/float slate =/.test(shader.fragmentShader),withSlate);
+      disposals.set(program,0);
+      program.addEventListener('dispose',()=>disposals.set(program,disposals.get(program)+1));
+    }
+    stage.update(3470,'medium');
+    assert.ok(original.every(mesh=>mesh.material===material));
+    assert.equal(slate.material,mixed);
+    stage.update(3470,'low');
+    assert.ok(waterfalls.every(mesh=>mesh.material===normal));
+    assert.equal(slate.material,normal);
+    assert.equal(slate.geometry.drawRange.count,lowLimit);
+    stage.dispose();
+    assert.deepEqual([...disposals.values()],[1,1],'release both inactive quality programs exactly once');
+  } finally { stage.dispose(); }
 });
