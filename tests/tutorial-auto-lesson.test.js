@@ -155,12 +155,11 @@ test('main.js drives the tutorial from AUTO and leaves the race rule alone', () 
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.doesNotMatch(main, /isLocked/);
   assert.doesNotMatch(main, /\['assist-button'\]\.disabled/);
-  assert.match(main, /prepareTutorialInput\(input, autoAssist\.isOn\(\)\)/);
   assert.match(main, /createInteractiveTutorial\(autoAssist\.isOn\)/);
-  // One AUTO rule for race and tutorial: an unconditional call, never a second inline copy.
-  assert.match(main, /\n\s*prepareTutorialInput\(input, autoAssist\.isOn\(\)\);/);
+  // One AUTO rule for race and tutorial: an unconditional call, never a second inline copy; only the ordinary race
+  // receives lane assist.
+  assert.match(main, /\n\s*prepareTutorialInput\(input, autoAssist\.isOn\(\), !tutorial\);/);
   assert.doesNotMatch(main, /input\.throttle = true/);
-  assert.doesNotMatch(main, /laneAssist/, 'AUTO is a throttle only: no lane assist input');
 });
 
 test('with AUTO on, no touch lesson line names the accelerator: GAS is hidden then', () => {
