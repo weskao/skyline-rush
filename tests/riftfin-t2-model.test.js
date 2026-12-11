@@ -97,8 +97,9 @@ for (const lod of ['high', 'low']) {
   });
 
   // The scan's own maps made the canopy and wheels read as chrome and its normal map wrinkled the paint
-  // (reference: assets-src/cars/riftfin-t2/matte-gray/): paint is a clean flat finish, the glass smoked, the rims satin.
-  test(`riftfin-t2 ${lod} GLB: body splits into clean paint, smoked glass and trim; wheels into satin rim and tyre`, async () => {
+  // (reference: assets-src/cars/riftfin-t2/matte-gray/): paint is a clean flat finish, the glass smoked. The rims are
+  // polished metal by the owner's choice (2026-12-11), a flat material, not the scan's maps.
+  test(`riftfin-t2 ${lod} GLB: body splits into clean paint, smoked glass and trim; wheels into gloss rim and tyre`, async () => {
     const { scene } = await parseGlb(read(urls[lod]));
     const materials = root => {
       const found = new Map();
@@ -113,8 +114,8 @@ for (const lod of ['high', 'low']) {
     const wheel = materials('wheel_fl');
     assert.deepEqual([...wheel.keys()].sort(), ['riftfin_rim', 'riftfin_tyre']);
     const rim = wheel.get('riftfin_rim');
-    assert.ok(rim.roughness > 0.15 && rim.roughness < 0.25, 'reflective metal rim, short of a chrome mirror');
-    assert.ok(rim.metalness >= 0.99 && rim.color.getHSL({}).l > 0.4, 'brushed metal rim, not gray plastic');
+    assert.ok(rim.roughness > 0.04 && rim.roughness < 0.12, 'gloss metal rim, not brushed or satin');
+    assert.ok(rim.metalness >= 0.99 && rim.color.getHSL({}).l > 0.6, 'bright polished metal, not gunmetal or gray plastic');
   });
 
   // Reference 07: the windows have a bright bevel before the dark cut, the face ends in a raised lip past a groove, the

@@ -59,9 +59,9 @@ MATERIALS = {
     "riftfin_nozzle": ((0.30, 0.30, 0.32), 0.90, 0.26, {}),
     "riftfin_throat": ((0.012, 0.013, 0.015), 0.30, 0.45, {}),
     "riftfin_fan": ((0.165, 0.219, 0.254), 0.65, 0.45, {}),
-    # The reference (matte-gray/) has smoked glass, brushed metal rims and black rubber.
+    # The reference (matte-gray/) has smoked glass, metal rims and black rubber; the owner chose gloss rims (2026-12-11).
     "riftfin_glass": ((0.004, 0.004, 0.005), 0.0, 0.14, {}),      # near-black, lightly glossy: no mirror strip
-    "riftfin_rim": ((0.56, 0.57, 0.59), 1.0, 0.20, {}),           # brushed aluminium: full metal, reflective, not chrome
+    "riftfin_rim": ((0.80, 0.81, 0.83), 1.0, 0.08, {}),           # polished aluminium: full metal, gloss
     "riftfin_tyre": ((0.018, 0.018, 0.019), 0.0, 0.82, {}),
 }
 # Taubin (lambda/mu) smoothing irons out the scan's wrinkles without shrinking the body (a plain Laplacian shrinks it).
