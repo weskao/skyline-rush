@@ -15,7 +15,7 @@ import { createMiniBoostStreaks } from './mini-boost-streaks.js';
 import { LIFT_PORTS, liftPort } from './lift-ports.js';
 import { createNitroSparks } from './nitro-sparks.ts';
 import { createParticlePool } from './effects-particle-pool.js';
-import { blue, bonusStyles, gas, gold, mist, orange, pickupColors, purple, ringColors } from './effects-palette.ts';
+import { blue, bonusStyles, driftMistLook, gas, gold, mist, orange, pickupColors, purple, ringColors } from './effects-palette.ts';
 
 // These finite routes have a verified near-camera pickup absorption occlusion.
 const CHASE_CLEAR_PICKUPS = new Set(['canyon','aurora','alpine','taipei','cosmic','coastal','monsoon-ruins','frostbite-canyon','dune-tempest','skyfall-archipelago','volcanic-crown','stormline-megacity']);
@@ -214,12 +214,14 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
       collectVfx.update(dt, pickupFrame);
       beamMaterial.opacity = reducedMotion ? 0.3 : 0.3 + Math.sin(flowTime * 4) * 0.1;
       previousRace = race;
+      const sprayingWeather = active && !reducedMotion && car.altitude < 0.2 && isRaining(racePreset(race), race.trackId);
       if (active && !reducedMotion && car.drift && car.altitude < 0.2) {
+        const driftMist=driftMistLook(race.trackId,options.quality ?? 'high',sprayingWeather,Boolean(race.endless));
         driftEmission = Math.min(8, driftEmission + dt * (lowQuality ? 16 : 60));
         while (driftEmission >= 1) {
           const side = Math.floor(driftEmission) % 2 ? -1 : 1;
           const { x, d } = rearWheel(side, car, center, originZ, vehicles);
-          emit(x, 0.12, d, side * 1.5, 0.8, car.speed * 0.25, 0.55, 0.5, mist, 0, 2, 0.3);
+          emit(x, 0.12, d, side * 1.5, driftMist.lift, car.speed * 0.25, driftMist.size, 0.5, driftMist.color, 0, 2, driftMist.opacity);
           const tier = driftTier(car.drift.time);
           if (tier > 0) emit(x, 0.15, d, side * (2 + Math.random() * 3), 1.5, car.speed * 0.3, 0.12, 0.4, driftColors[tier - 1], 6);
           driftEmission--;
@@ -236,8 +238,7 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
         emit(x, 0.2, d, side * (1 + Math.random() * 3), 2 + Math.random() * 2, car.speed * 0.9, 0.16, 0.45, driftColors[fired - 1], 6);
       }
       // Board panel 5: wet tyres throw a mist off both rear wheels (pooled particles, Medium+ only).
-      const spraying = active && !reducedMotion && car.altitude < 0.2 && isRaining(racePreset(race), race.trackId);
-      sprayEmission = spraying ? Math.min(4, sprayEmission + dt * sprayRate(options.quality ?? 'high', car.speed)) : 0;
+      sprayEmission = sprayingWeather ? Math.min(4, sprayEmission + dt * sprayRate(options.quality ?? 'high', car.speed)) : 0;
       for (; sprayEmission >= 1; sprayEmission--) {
         const { x, d } = rearWheel(spraySide = -spraySide, car, center, originZ, vehicles);
         emit(x, 0.1, d, spraySide * (0.6 + Math.random()), 1.2 + Math.random(), car.speed * 0.88, 0.7, 0.5, mist, 3, 2, 0.35); // ~0.88: hangs a few metres behind the tyres
