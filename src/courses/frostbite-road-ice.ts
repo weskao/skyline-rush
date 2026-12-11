@@ -4,7 +4,7 @@ import type { MeshStandardMaterial } from 'three';
  * as the ice texture coordinates so streamed seams and frames stay locked. */
 export function addFrostbiteRoadIce(material: MeshStandardMaterial) {
   const strength = { value: 1 };
-  material.customProgramCacheKey = () => 'frostbite-road-ice-v2';
+  material.customProgramCacheKey = () => 'frostbite-road-ice-v3';
   material.onBeforeCompile = shader => {
     shader.uniforms.atlasIceStrength = strength;
     shader.vertexShader = 'varying vec2 atlasIcePosition;\n' + shader.vertexShader.replace(
@@ -40,6 +40,14 @@ export function addFrostbiteRoadIce(material: MeshStandardMaterial) {
         if (glaze > .0) {
           float glancing = 1.0 - clamp(dot(normal,normalize(vViewPosition)),0.0,1.0);
           totalEmissiveRadiance += vec3(.044,.083,.103)*glancing*glancing*glaze;
+        }`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        if (atlasIceStrength > 0.0) {
+          // Limit only the strongest environment reflection. Keep direct
+          // light, diffuse shading and the original blue ice streaks.
+          float iceIblPeak = max(reflectedLight.indirectSpecular.r,
+            max(reflectedLight.indirectSpecular.g,reflectedLight.indirectSpecular.b));
+          float iceIblBloom = smoothstep(.10,.38,iceIblPeak);
+          reflectedLight.indirectSpecular *= 1.0 - .56*iceIblBloom*atlasIceStrength;
         }`);
   };
   return strength;
