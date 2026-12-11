@@ -1,4 +1,4 @@
-import type { DirectionalLight, HemisphereLight, WebGLRenderer } from 'three';
+import { Color, type DirectionalLight, type HemisphereLight, type WebGLRenderer } from 'three';
 import { COAST_LIGHTING } from './coast-visuals.ts';
 import { isUpcomingTrack, type UpcomingTrackId } from './upcoming-tracks.ts';
 
@@ -24,6 +24,17 @@ export function applyTrackLighting(id: string, upcoming: ReturnType<typeof upcom
   else sun.position.set(tour ? -400 : -170, tour ? 230 : 100, tour ? 260 : -190);
   renderer.toneMappingExposure = upcoming?.exposure ?? (tour ? .86 : coast ? COAST_LIGHTING.exposure : 1.12);
   ambient.intensity = upcoming?.fill ?? (tour ? (id === 'cosmic' ? .62 : .98) : coast ? COAST_LIGHTING.ambient : id === 'neon' ? 1.1 : 1.7);
+}
+
+const STORMLINE_VIOLET_KEY=new Color('#b48cff');
+const STORMLINE_OVERCAST_KEY=new Color('#a8bfd5');
+
+/** Match the storm-cloud reflection without tinting the reference lamps, sky, or alternate presets. */
+export function configureStormlineAtlasKey(color:Color,id:string,preset:string,quality:string,endless:boolean,inRun:boolean):void{
+  if(id!=='stormline-megacity')return;
+  const active=preset==='track'&&quality!=='low'&&!endless&&inRun;
+  if(active&&color.equals(STORMLINE_VIOLET_KEY))color.copy(STORMLINE_OVERCAST_KEY);
+  if(!active&&color.equals(STORMLINE_OVERCAST_KEY))color.copy(STORMLINE_VIOLET_KEY);
 }
 
 export const UPCOMING_BLOOM_THRESHOLD = 1.65;
