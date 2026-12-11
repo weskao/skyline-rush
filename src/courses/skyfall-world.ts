@@ -3,6 +3,7 @@ import { updateScenicFlow } from '../scenic-flame.ts';
 import type { VfxQuality as Tier } from '../vfx-settings.ts';
 import { addSkyfallCloudOcean } from './skyfall-cloud-ocean.ts';
 import { addSkyfallTurfVines, tintSkyfallTurf } from './skyfall-island-turf.ts';
+import { shadeSkyfallIslandStone } from './skyfall-island-lithology.ts';
 import { addSkyfallCascades } from './skyfall-cascades.ts';
 import {
   SKYFALL_COURSE, SKYFALL_GROUND_PATH, SKYFALL_OBSTACLES,
@@ -73,6 +74,7 @@ function createSkyfallIslandAssets(quality: Tier) {
   if(layered){tintSkyfallTurf(turf);addSkyfallTurfVines(turf);}
   const stone = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,flatShading:true});
   const grass = new THREE.MeshStandardMaterial({color:layered?0xffffff:0x70a797,vertexColors:layered,roughness:.98,flatShading:true});
+  if(layered)shadeSkyfallIslandStone(stone);
   return { strata, turf, stone, grass };
 }
 

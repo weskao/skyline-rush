@@ -4,14 +4,14 @@ import * as THREE from 'three';
 import { createSkyfallWorld } from '../src/courses/skyfall-world.ts';
 import { SKYFALL_COURSE, getSkyfallEdgeLength, sampleSkyfallRoad } from '../src/courses/skyfall-archipelago.ts';
 
-test('three Skyfall cascades start in one batched rock lip and keep main and air lanes open',()=>{
+test('four Skyfall cascades start in one batched rock lip and keep main and air lanes open',()=>{
   const world=createSkyfallWorld(new THREE.Scene(),'medium');
   try{
     world.group.updateMatrixWorld(true);
     const mouth=world.group.getObjectByName('Skyfall waterfall rock lips');
-    assert.ok(mouth?.isInstancedMesh && mouth.count===3,'anchor each visible waterfall in one opaque rock batch');
+    assert.ok(mouth?.isInstancedMesh && mouth.count===4,'anchor each visible waterfall in one opaque rock batch');
     const falls=world.group.children.filter(o=>o.name==='Skyfall hanging waterfall');
-    assert.equal(falls.length,3,'layering does not add transparent passes');
+    assert.equal(falls.length,4,'one sheet per location and no separate mist overlay');
     assert.equal(new Set(falls.map(o=>o.material)).size,1);
     const geometryBelow = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0,-1,0),0,7);
     const node=new THREE.Vector3(), routes=SKYFALL_COURSE.edges.flatMap(({id})=>{
@@ -31,7 +31,7 @@ test('three Skyfall cascades start in one batched rock lip and keep main and air
       assert.ok(verts.count>=30&&verts.count<=80,'tiered water, with a bounded vertex budget');
       assert.ok(mesh.getAttribute('uv')?.count===verts.count);
       mesh.computeBoundingBox();
-      assert.ok(mesh.boundingBox.min.y < -140 && mesh.boundingBox.max.y===0);
+      assert.ok(mesh.boundingBox.min.y < (fall===falls[3]?-70:-140) && mesh.boundingBox.max.y===0);
       assert.ok(mesh.boundingBox.min.z < -10,'fall fans away from the rock as gravity takes hold');
       verifyEnvelope(mesh.boundingBox.clone().applyMatrix4(fall.matrixWorld));
       geometryBelow.ray.origin.copy(fall.position).add(new THREE.Vector3(0,5,0));
@@ -93,7 +93,10 @@ test('the three native waterfall crests read from the road on the same side of e
   try{
     const falls=world.group.children.filter(o=>o.name==='Skyfall hanging waterfall');
     const bank=[['approach',.8],['b-ground',.85],['descent',.64]];
-    assert.equal(falls.length,bank.length);
+    assert.equal(falls.length,bank.length+1);
+    const opening=sampleSkyfallRoad('approach',getSkyfallEdgeLength('approach')*.102);
+    const d0=new THREE.Vector3(falls[3].position.x-opening.point.x,0,falls[3].position.z-opening.point.z);
+    assert.ok(d0.dot(new THREE.Vector3(opening.right[0],0,opening.right[2]).normalize()) < -70);
     for(const [i,[id,fraction]] of bank.entries()){
       const pose=sampleSkyfallRoad(id,getSkyfallEdgeLength(id)*fraction);
       const d=new THREE.Vector3(falls[i].position.x-pose.point.x,0,falls[i].position.z-pose.point.z);

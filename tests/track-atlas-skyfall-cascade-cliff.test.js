@@ -11,18 +11,20 @@ function cliff(quality){
   bank.material.onBeforeCompile(shader,null);
   return {bank,cascade,shader,group};
 }
-test('layered rock stays in the three original rock-lip instances and not the moving falls',()=>{
+test('layered rock stays in the existing opaque rock-lip batch and not the moving falls',()=>{
   const high=cliff('high'),low=cliff('low');
   try{
-    assert.equal(high.bank.count,3);
+    assert.equal(high.bank.count,4);
+    assert.equal(low.bank.count,3);
     assert.deepEqual(high.bank.geometry.attributes.position.array,low.bank.geometry.attributes.position.array);
     assert.deepEqual(high.bank.geometry.index.array,low.bank.geometry.index.array);
-    assert.deepEqual(high.bank.instanceMatrix.array,low.bank.instanceMatrix.array);
+    assert.deepEqual(high.bank.instanceMatrix.array.slice(0,3*16),low.bank.instanceMatrix.array);
     assert.equal(high.bank.material.transparent,false);
     assert.match(high.shader.fragmentShader,/atlasSkyfallRockBedding/);
     assert.match(high.shader.fragmentShader,/fwidth/);
     assert.doesNotMatch(low.shader.fragmentShader,/atlasSkyfallRockBedding/);
-    assert.equal(high.group.children.filter(o=>o.material===high.cascade).length,3);
+    assert.equal(high.group.children.filter(o=>o.material===high.cascade).length,4);
+    assert.equal(low.group.children.filter(o=>o.material===low.cascade).length,3);
   }finally{
     for(const {group} of [high,low]){
       const materials=new Set();

@@ -8,6 +8,8 @@ const FALLS = [
   ['b-ground',.85,102,30,26,188],
   ['descent',.64,94,32,36,212],
 ] as const;
+// The entry rock face is on the left, before the first cable-deck approach.
+const ENTRY_FALL = ['approach',.102,-76,25,12,89] as const;
 const FRACTIONS = [0,.045,.13,.27,.47,.71,1];
 
 /** A narrow crest separates into sheets and fans out as it falls clear of the cliff. */
@@ -36,6 +38,7 @@ function cascadeRibbons(width: number, drop: number) {
 }
 
 export function addSkyfallCascades(group: THREE.Group, layeredRock=true) {
+  const falls = layeredRock ? [...FALLS, ENTRY_FALL] : FALLS;
   const cascade = createScenicWaterfall('#91ddff', 'cascade');
   const bankGeometry=new THREE.CylinderGeometry(1,.42,1,9,2);
   const vertex=bankGeometry.getAttribute('position');
@@ -51,11 +54,11 @@ export function addSkyfallCascades(group: THREE.Group, layeredRock=true) {
   bankGeometry.computeVertexNormals();
   const banks=new THREE.InstancedMesh(bankGeometry,new THREE.MeshStandardMaterial({
     vertexColors:true,flatShading:true,roughness:.98,
-  }),FALLS.length);
+  }),falls.length);
   if(layeredRock)addSkyfallCascadeCliff(banks.material);
   banks.name='Skyfall waterfall rock lips';
   const pose=new THREE.Object3D();
-  FALLS.forEach(([id,at,setback,crest,width,drop],index)=>{
+  falls.forEach(([id,at,setback,crest,width,drop],index)=>{
     const station=getSkyfallEdgeLength(id)*at;
     const frame=sampleSkyfallRoad(id,station);
     const outward=new THREE.Vector3(frame.right[0],0,frame.right[2]).normalize().multiplyScalar(Math.sign(setback));
