@@ -2,7 +2,7 @@ import type { MeshStandardMaterial } from 'three';
 
 /** A readable road edge and bitumen finish in the existing opaque deck pass. */
 export function applySkyfallRoadFinish(material: MeshStandardMaterial, isFlightDeck: boolean) {
-  material.customProgramCacheKey = () => 'skyfall-road-finish-v1';
+  material.customProgramCacheKey = () => 'skyfall-road-finish-v2';
   material.onBeforeCompile = shader => {
     shader.uniforms.skyfallFlightDeck = { value: isFlightDeck ? 1 : 0 };
     shader.vertexShader = 'varying vec2 skyfallRoadUv;\n' + shader.vertexShader.replace(
@@ -28,10 +28,18 @@ export function applySkyfallRoadFinish(material: MeshStandardMaterial, isFlightD
         pavement = mix(pavement, diffuseColor.rgb * .73, sideStrip * .64);
         vec3 edgePaint = mix(vec3(.48, .46, .37), vec3(.21, .62, .69), skyfallFlightDeck);
         diffuseColor.rgb = mix(pavement, edgePaint, lane * .83);
+        // UV.y is 0.1 per track metre; the 12 m cadence spans streamed chunks.
+        float centrePhase = abs(fract(along / 1.2 + .5) - .5);
+        float dashAA = clamp(fwidth(along / 1.2), .001, .14);
+        float dash = 1.0 - smoothstep(.145, .145 + dashAA, centrePhase);
+        float centreAA = clamp(fwidth(skyfallRoadUv.x), .0007, .026);
+        float centreLine = 1.0 - smoothstep(.0034, .0034 + centreAA, abs(skyfallRoadUv.x - .5));
+        float centrePaint = (1.0 - skyfallFlightDeck) * centreLine * dash * nearDetail * .85;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.59, .61, .60), centrePaint);
       `)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, .43, wetStripe * .86);
-        roughnessFactor = mix(roughnessFactor, .68, lane);
+        roughnessFactor = mix(roughnessFactor, .68, max(lane, centrePaint));
       `);
   };
 }

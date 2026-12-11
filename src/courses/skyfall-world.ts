@@ -78,6 +78,7 @@ function createSkyfallIslandAssets(quality: Tier) {
 
 // Local approach stations, left-bank offsets, exposed heights, and footprints.
 const APPROACH_CRAGS = [
+  [160,-66,20,15,21], [195,-72,31,18,26], [232,-79,23,17,23],
   [656,-66,16,16,21], [698,-79,29,19,28], [740,-71,22,16,25], [719,-80,20,18,27],
   [1384,-72,18,18,27], [1400,-78,26,20,26], [1440,-72,22,16,28], [1484,-77,16,18,24],
 ] as const;

@@ -73,7 +73,7 @@ test('Skyfall approach crags reuse the existing island batches and stay beside e
   for(const quality of ['high','medium','low']){
     const world=createSkyfallWorld(new THREE.Scene(),quality);
     try{
-      world.setFocus([{edgeId:'approach',localS:740},{edgeId:'approach',localS:1440}]);
+      world.setFocus([{edgeId:'approach',localS:160},{edgeId:'approach',localS:740},{edgeId:'approach',localS:1440}]);
       world.group.updateMatrixWorld(true);
       const terraces=islands(world,'Skyfall playable island terraces');
       const ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,-1,0),0,120);
@@ -94,7 +94,7 @@ test('Skyfall approach crags reuse the existing island batches and stay beside e
         for(let i=base;i<mesh.count;i++){
           mesh.getMatrixAt(i,tx);
           const box=rockShape.boundingBox.clone().applyMatrix4(tx);
-          assert.match(chunk.name,/approach:[13]$/);
+          assert.match(chunk.name,/approach:[013]$/);
           for(const {point,width} of paths){
             const lateral=Math.hypot(Math.max(box.min.x-point.x,0,point.x-box.max.x),Math.max(box.min.z-point.z,0,point.z-box.max.z));
             assert.ok(lateral>width/2+5,'crag clears the nearest lane including alternative paths');
@@ -111,7 +111,7 @@ test('Skyfall approach crags reuse the existing island batches and stay beside e
           seen.push(tx.toArray());
         }
       }
-      assert.equal(seen.length,quality==='low'?0:8,'two four-piece cliff groups with no extra Low draw');
+      assert.equal(seen.length,quality==='low'?0:11,'the entry rim and original cliff groups share two draws per occupied chunk');
       expectedLocations.set(quality,seen);
     }finally{world.dispose();}
   }

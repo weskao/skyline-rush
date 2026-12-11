@@ -21,12 +21,13 @@ data=json.loads(run(["node","--input-type=module","-e",source],cwd=here.parent.p
                    text=True,capture_output=True,check=True).stdout)
 scene=bpy.context.scene
 parts=[o for o in scene.objects if o.get("source_file")=="skyfall-runtime-island-strata.blend"]
-assert len(parts)==84 and len({o.data for o in parts})==2
+assert len(parts)==90 and len({o.data for o in parts})==2
 meshes={o.data for o in parts}
 turf=next(mesh for mesh in meshes if mesh.name=="Island turf")
 assert len(turf.vertices)==len(data["p"])//3!=data["base"]
 assert len(turf.polygons)==len(data["f"])//3
-assert len([o for o in parts if o.data==turf])==42
+assert len([o for o in parts if o.data==turf])==45
+assert len([o for o in parts if o.name.startswith(("Approach crag · approach:0", "Approach turf cap · approach:0"))])==6
 for i,v in enumerate(turf.vertices):
     x,y,z=data["p"][i*3:i*3+3]
     assert (v.co-Vector((x,-z,y))).length<.000001
@@ -36,4 +37,4 @@ for i,v in enumerate(turf.vertices):
 assert all(tuple(f.vertices)==tuple(data["f"][i*3:i*3+3]) for i,f in enumerate(turf.polygons))
 assert len([o for o in scene.objects if o.get("atlas_kind")=="air_gap" and o.type=="CURVE"])==3
 assert not bpy.data.libraries
-print(f"Verified {len(turf.vertices)-data['base']} exact vine vertices on the 42 linked high-tier turf instances.")
+print(f"Verified {len(turf.vertices)-data['base']} exact vine vertices on the 45 linked high-tier turf instances.")
