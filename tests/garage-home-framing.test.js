@@ -64,3 +64,11 @@ test('the Garage re-samples the car bounds when the showcase view changes', t =>
   assert.equal(sampled, 2, 'publish only after two fresh drawn frames agree');
   assert.equal(preview.dataset.carInFrame, 'true');
 });
+
+test('Garage Stage inspection waits for its own presented frame, not the previous Home camera', () => {
+  const line = read('world.js').split('\n').find(l => l.includes('inspectGarageStudio()'));
+  assert.match(line, /renderPass\.scene\s*!==\s*garageStage\.scene/);
+  assert.match(line, /canvas\.hasAttribute\('data-frame-loading'\)/);
+  assert.match(line, /garageStage\.inspectBounds\(camera\), frame: renderer\.info\.render\.frame/);
+  assert.match(read('garage-ui.ts'), /attributeFilter: \['data-garage-model-instances', 'data-frame-loading'\]/);
+});
