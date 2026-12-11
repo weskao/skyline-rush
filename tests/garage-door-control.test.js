@@ -64,7 +64,7 @@ test('both cars share exactly two compact transparent PNG door state images', as
 
 test('a car without doors never opens them, even on the ground', async () => {
   const { hasDoors } = await import('../src/car-catalog.ts');
-  assert.deepEqual(['roadster', 'crimson-gt', 'riftfin-t2'].map(hasDoors), [true, true, false]);
+  assert.deepEqual(['roadster', 'crimson-gt', 'riftfin-t2', 'unregistered-car'].map(hasDoors), [true, true, false, false]);
   const control = createGarageDoorControl(() => {}, () => 0, () => {});
   control.sync('riftfin-t2', true);
   assert.equal(control.toggle(false), false);
@@ -73,5 +73,6 @@ test('a car without doors never opens them, even on the ground', async () => {
   assert.equal(control.toggle(false), true);
   assert.equal(control.open, true);
   const panel = readFileSync(new URL('../src/GaragePanel.vue', import.meta.url), 'utf8');
-  assert.match(panel, /<GarageDoorToggle v-if="hasDoors\(shownCar\)"/);
+  assert.match(panel, /const canPreviewDoors = computed\(\(\) => hasDoors\(shownCar.value\)\)/);
+  assert.match(panel, /<GarageDoorToggle v-if="canPreviewDoors"/);
 });

@@ -15,7 +15,7 @@ const OWNED = ['pearl', 'crimson', 'aurora', 'cobalt'];
 
 test('three cars: the Roadster and Crimson GT GLBs from the manifest, then the Riftfin T2', () => {
   assert.deepEqual(Object.keys(CARS), ['roadster', 'crimson-gt', 'riftfin-t2']);
-  assert.deepEqual(CARS['riftfin-t2'], { model: 'riftfin-t2', defaultPaint: 'matte-gray', stars: 24 });
+  assert.deepEqual(CARS['riftfin-t2'], { model: 'riftfin-t2', defaultPaint: 'matte-gray', stars: 24, doorPreview: 'fixed-canopy' });
   assert.equal(CARS.roadster.model, 'roadster2');
   assert.ok(MODEL_MANIFEST[CARS.roadster.model]);
   assert.ok(MODEL_MANIFEST[CARS['crimson-gt'].model], 'the GT model is a manifest entry');

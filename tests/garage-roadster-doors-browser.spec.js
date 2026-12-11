@@ -67,11 +67,20 @@ test('Both cars use shared door icons; GT swings its front-hinged doors out with
   await expect(page.locator('#garage-angle-name')).toHaveAttribute('data-angle', 'top');
   await expect(door).toHaveText(/Close doors/);
   await expect(image).toHaveAttribute('src',sharedOpen);
-  await expect.poll(()=>page.evaluate(()=>{
-    const stage=window.gameScene.composer.passes[0].scene;
-    const hinge=stage.getObjectByName('Vantaire GT right door hinge');
-    return !!hinge && Math.abs(hinge.rotation.y)>.8 && Math.abs(hinge.rotation.x)<.05;
-  }),{timeout:ciTimeout(22000)}).toBe(true);
+  const gtDoorsOpen = () => page.evaluate(() => {
+    const stage = window.gameScene.composer.passes[0].scene;
+    return ['left', 'right'].every(side => {
+      const hinge = stage.getObjectByName('Vantaire GT ' + side + ' door hinge');
+      return !!hinge && Math.abs(hinge.rotation.y) > .8 && Math.abs(hinge.rotation.x) < .05;
+    });
+  });
+  await expect.poll(gtDoorsOpen, { timeout: ciTimeout(22000) }).toBe(true);
+  await page.locator('#garage-studio-back').click();
+  await expect(door).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(gtDoorsOpen).toBe(true);
+  await door.click();
+  await expect(door).toHaveAttribute('aria-checked', 'false');
+  await expect.poll(gtDoorsOpen).toBe(false);
   await page.locator('#garage-screen [data-car="roadster"]').click();
   await expect(door).toHaveAttribute('aria-checked','false');
   await expect(image).toHaveAttribute('src',sharedClosed);

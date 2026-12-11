@@ -11,11 +11,11 @@ export const RIFTFIN_UNLOCK_STARS = 24;
 /** model: MODEL_MANIFEST id drawn over the procedural fallback.
  *  defaultPaint: a shared paint shown until the player picks one for this car.
  *  No size field: car-display-size.ts measures each GLB and shows it at the Roadster's size. */
-interface CarEntry { model: string; defaultPaint: string; stars: number }
+interface CarEntry { model: string; defaultPaint: string; stars: number; doorPreview: 'hinged' | 'fixed-canopy' | 'none' }
 export const CARS = Object.freeze({
-  roadster: { model: 'roadster2', defaultPaint: 'pearl', stars: 0 },
-  'crimson-gt': { model: 'crimson-gt', defaultPaint: 'crimson', stars: GT_UNLOCK_STARS },
-  'riftfin-t2': { model: 'riftfin-t2', defaultPaint: 'matte-gray', stars: RIFTFIN_UNLOCK_STARS },
+  roadster: { model: 'roadster2', defaultPaint: 'pearl', stars: 0, doorPreview: 'hinged' },
+  'crimson-gt': { model: 'crimson-gt', defaultPaint: 'crimson', stars: GT_UNLOCK_STARS, doorPreview: 'hinged' },
+  'riftfin-t2': { model: 'riftfin-t2', defaultPaint: 'matte-gray', stars: RIFTFIN_UNLOCK_STARS, doorPreview: 'fixed-canopy' },
 } satisfies Record<string, CarEntry>);
 export type CarId = keyof typeof CARS;
 export const CAR_KEY = 'skyline-rush-car';
@@ -28,8 +28,6 @@ export const CAR_TRIALS = Object.freeze({
 export type TrialCar = keyof typeof CAR_TRIALS;
 export type TrialField = typeof CAR_TRIALS[TrialCar]['cloud'];
 export const hasTrial = (id: CarId): id is TrialCar => Object.hasOwn(CAR_TRIALS, id);
-/** The Riftfin's canopy is one piece: no door preview, no door switch. */
-export const hasDoors = (id: string): boolean => id !== 'riftfin-t2';
 const TRIAL_MS = 24 * 60 * 60 * 1000;
 export type CarAccess = 'locked' | 'trial' | 'owned';
 
@@ -62,6 +60,8 @@ export function startTrial(id: TrialCar, stars: number, storage?: HistoryStorage
 const CAR_PAINTS_KEY = 'skyline-rush-car-paints'; // { [car]: paint id }; the Roadster keeps the older single-paint key
 
 export const isCar = (id: unknown): id is CarId => typeof id === 'string' && Object.hasOwn(CARS, id);
+/** Opt in only when Garage can render the car's open and closed geometry. */
+export const hasDoors = (id: string): boolean => isCar(id) && CARS[id].doorPreview === 'hinged';
 export const defaultPaint = (car: CarId): string => CARS[car].defaultPaint;
 export const carArtwork = (id: CarId): string => `feature-assets/garage-public/car-picker/${id}@3x.webp`;
 export const earnedCars = (stars: number): CarId[] =>

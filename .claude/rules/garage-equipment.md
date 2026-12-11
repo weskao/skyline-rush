@@ -25,6 +25,14 @@ before drawing it. Guards: `tests/crimson-gt-browser.spec.js` and `tests/garage-
 Verify each changed item on every selectable car. Check the Garage preview and the equipped
 appearance after switching cars, including the home showcase and races where the item appears.
 
+## Door presentation
+
+Opt cars into door previews only when the Garage stage can display their actual open and
+closed geometry. Cars with a fixed canopy show a localized, noninteractive explanation
+in Garage and Inspect, not a dead opening control. This does not restrict their other
+Garage equipment. Verify the behavior when switching between car models, and keep the
+existing ground controls and Inspect camera usable in both phone orientations.
+
 ## Wheel rims
 
 Keep one price/ID/asset catalog in `src/wheel-rim-catalog.ts`. Each rim is a Wave 3
