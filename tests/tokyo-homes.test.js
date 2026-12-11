@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Box3 } from 'three';
+import { Box3, Raycaster, Vector3 } from 'three';
 import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { TOKYO_HOME_PIECES, TOKYO_YARD_PIECES, TOKYO_HOMES_MODEL } from '../src/tokyo-homes-manifest.ts';
 import {
@@ -30,6 +30,51 @@ const corners = item => {
   return [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => homeCorner(item, x, z));
 };
 const houses = plan.items.filter(item => TOKYO_HOME_PIECES.includes(item.piece));
+
+test('the Japanese house has a grounded detailed mesh and a cheaper matching LOD', async () => {
+  const { scene } = await parseGlb(readFileSync(new URL(`../public/${TOKYO_HOMES_MODEL.url}`, import.meta.url)));
+  scene.updateMatrixWorld(true);
+  const detailed = scene.getObjectByName('home_japanese');
+  const medium = scene.getObjectByName('home_japanese_medium');
+  assert.ok(detailed?.isMesh && medium?.isMesh, 'the scan and its LOD are in the shipped kit');
+  const box = new Box3().setFromObject(detailed);
+  const lodBox = new Box3().setFromObject(medium);
+  const triangles = mesh => (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3;
+  assert.ok(box.max.x - box.min.x >= 8 && box.max.x - box.min.x <= 10);
+  assert.ok(box.max.y >= 5 && box.max.y <= 8 && Math.abs(box.min.y) < .02);
+  assert.ok(box.min.distanceTo(lodBox.min) < .02 && box.max.distanceTo(lodBox.max) < .02);
+  assert.ok(triangles(detailed) <= 2200 && triangles(medium) <= 800);
+  assert.ok(triangles(medium) < triangles(detailed) / 2);
+  assert.equal(detailed.material, medium.material);
+  assert.ok(detailed.material.map);
+  const ray = new Raycaster(), origin = new Vector3(), towardHouse = new Vector3(0, 0, -1);
+  for (const mesh of [detailed, medium]) {
+    let filled = 0;
+    for (let column = -8; column <= 8; column++) {
+      for (let row = 3; row <= 11; row++) {
+        ray.set(origin.set(column * .3, row * .3, 10), towardHouse);
+        if (ray.intersectObject(mesh).length) filled++;
+      }
+    }
+    assert.ok(filled >= 130, `${mesh.name} silhouette leaves holes through the facade (${filled}/153 rays hit)`);
+  }
+  const scanLots = houses.filter(item => item.piece === 'home_japanese');
+  assert.equal(scanLots.length, 3);
+  for (const lot of scanLots) {
+    const width = (box.max.x - box.min.x) * lot.scale[0];
+    assert.ok(width >= 8 && width <= 10 && Math.abs(lot.lateral) < 33, `detached house on roadside lot ${lot.at}`);
+  }
+});
+
+test('the Japanese houses leave the surrounding residential kit and street fixtures clear', () => {
+  const index = createClashIndex();
+  for (const item of plan.items) if (item.piece !== 'home_japanese') index.add(homeSlabs(item), item.piece);
+  for (const item of tokyoYataiPlan()) index.add(placedSlabs(item, TOKYO_YATAI_BOXES[item.node]), item.node);
+  for (const item of [...tokyoStreetInfraPlan(), ...tokyoResidentialPoles()]) index.add(tokyoInfraSlabs(item), item.piece);
+  for (const house of houses.filter(item => item.piece === 'home_japanese')) {
+    assert.equal(index.clash(homeSlabs(house)), undefined, `site ${house.at} is clear of reserved lots and fixtures`);
+  }
+});
 
 test('tokyo-homes: plan bounds are the shipped GLB node bounds', async () => {
   const gltf = await parseGlb(readFileSync(new URL(`../public/${TOKYO_HOMES_MODEL.url}`, import.meta.url)));

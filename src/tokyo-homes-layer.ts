@@ -134,7 +134,8 @@ export function createTokyoHomesLayer(parent: Object3D) {
     local.makeScale(x1 - x0, walls, z1 - z0).setPosition(cx, 0, cz);
     bodies.setMatrixAt(bodies.count++, merged.multiplyMatrices(pose, local));
     if (!house) return;
-    local.makeScale((x1 - x0) * 1.06, top - walls, (z1 - z0) * 1.08).setPosition(cx, walls, cz);
+    const overhang = item.piece !== 'home_japanese';
+    local.makeScale((x1 - x0) * (overhang ? 1.06 : 1), top - walls, (z1 - z0) * (overhang ? 1.08 : 1)).setPosition(cx, walls, cz);
     roofs.setMatrixAt(roofs.count++, merged.multiplyMatrices(pose, local));
   }
 

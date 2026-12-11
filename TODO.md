@@ -1,3 +1,13 @@
+# 東京夜行：日式獨棟住宅
+
+- [x] 自 Tripo 的四組立體圖板擷取正面住宅，重建拓撲並烘焙 512 px 色圖。1.380、1.994、2.064 km 的三個地塊均通過接地、尺度、道路、路緣、鐵軌與街道道具淨距檢查。High／Ultra 使用 2,200 三角形，Medium 使用 796，Low 保留程序模型。
+- [x] RED（LOCAL-NODE，`97679481`）：`node --test --test-name-pattern='Japanese house has' tests/tokyo-homes.test.js` 因既有 GLB 缺少掃描住宅及 Medium 節點失敗。
+- [x] 修正初版網格孔洞的 RED（LOCAL-NODE，153 條立面取樣射線僅 18 條命中）。最終 GLB 兩層 LOD 都通過輪廓、足跡與材質測試，經 `check-glb --promote` 驗證並更新 manifest。
+- [x] 模組大小 3/3、`pnpm test` 5,280 項通過、4 項跳過，正式建置通過。LOCAL-CHROME 的 Tokyo 住宅 4 項與既有 Tokyo 正式建置進場案例通過。桌面 High、直向觸控視窗 Medium、橫向觸控視窗 Ultra 均檢視實際追車 WebGL 畫面。
+- [x] Low 屋簷淨距 RED／GREEN：原通用屋簷會伸出掃描住宅的地塊；專用足跡檢查先失敗，限制於地塊內後通過。
+- [x] LOCAL-CHROME 住宅區前後各三輪。各視窗增加一個 draw call、1,592–4,400 個三角形，幀間隔 p50／p95 維持 33.3／33.4 ms。詳見 `assets-src/tokyo-homes/asset-brief.md`。
+- [ ] 完整 `make verify`、此提交的 GitHub `quality-gate` 與實體手機效能。
+
 # 移除失效的「護欄輔助」設定（2026-12-11，`refactor/remove-rail-assist`）
 
 - [x] v0.33.0 操控（`player-lateral.js`）不讀取 `railAssist`，Settings 開關已無作用。移除設定欄位、輸入旗標、面板勾選框與 en／zh-TW 文案；舊存檔中的值會被丟棄。

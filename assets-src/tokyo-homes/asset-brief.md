@@ -43,3 +43,45 @@ Reused, not duplicated: the gable roof follows the pattern of the kit's street-f
 (`assets-src/tokyo-afterdark/neighborhood.py`, inline code there, re-implemented as `gable_roof` in `homes.py`
 because the kit file is another agent's and offers no importable builder). The street-front houses stay in the
 main kit; these homes stand behind them.
+
+## Japanese detached house scan
+
+- Source and credit: Tripo AI output supplied by the Skyline Rush project in `97679481`.
+  `docs/designs/3d-pipeline/track-profiles/tokyo/jp_house.blend` is the unmodified Blender import
+  of `jp_house.glb`. Their Git LFS SHA-256 IDs are
+  `b49e8072cc13d7ece6446372c8f55307ec5c68cc408e5effd56264aa76458ed1` and
+  `ac1f3972957c27c81255fffea997b572b42f02e40311549daab232d2aaef2866`, respectively.
+- Licensing: [Tripo Terms, sections 5.2 and 5.3](https://www.tripo3d.ai/terms) govern the supplied
+  output. The repository does not record the generation plan, input rights or creation-time terms.
+  Keep the Tripo AI credit and verify those source records before a public release.
+- Derived master: `assets-src/tokyo-homes/tokyo-homes.blend`. Rebuild it with `build.py`,
+  which appends the packed source, then run export, optimize (KTX-Software 4.4.2) and check/promote
+  using the commands in `src/tokyo-homes-manifest.ts`. Refresh the GLB byte count, output hash
+  and source hashes there after promotion. The extraction and bake script `japanese.py` SHA-256 is
+  `d9da2ff295d1db69aee9cf1f683f26f0b328c212dbce54548fa57e65de1784c6`.
+- The source combines two exterior studies, a cutaway and a perimeter-wall detail. The build
+  extracts the front exterior and fits its perimeter to an 8.8 × 7.8 m lot with a 5.03 m roof height.
+  High and Ultra use a 2,200-triangle mesh. Medium uses 796 triangles registered to the same envelope.
+  Both share the scan's base colour rebaked onto the voxel-remeshed surface at 512 px and exported as sRGB KTX2.
+  Matte plaster and ceramic tile use scalar roughness.
+  Low uses the existing procedural residential pools.
+- Three clear parcels at 1.380, 1.994 and 2.064 km face the road. The planner checks the exported
+  footprint against the existing lanes, walls, gardens and street scenery before placing each house.
+
+### Tokyo driving render cost
+
+LOCAL-CHROME on an Apple M4 Pro with ANGLE Metal. Baseline `97679481` versus this integration
+(`3317971d` Tokyo homes GLB SHA-256 prefix). Three alternating baseline/candidate runs per viewport,
+fresh pages, seed 12345, 60 warm-up steps and 180 measured steps. Adapted the fixed-step thermal fixture
+to drive from 1,878 to 1,967 m with the default chase camera, a pinned 28 m/s approach speed and
+identical input on both sides. Chrome presented 30 fps for all runs.
+
+| View and tier | Draws at 1,967 m | Triangles at 1,967 m | CPU submit p50 / p95, ms |
+| --- | ---: | ---: | ---: |
+| 1440 × 900 @1× High | 476 → 477 | 294,625 → 299,025 | 3.4 / 3.9 → 3.4 / 4.1 |
+| 390 × 844 @2× Medium | 317 → 318 | 160,788 → 162,380 | 2.8 / 3.5 → 2.6 / 3.3 |
+| 844 × 390 @2× Ultra | 478 → 479 | 299,765 → 304,165 | 3.8 / 4.5 → 3.2 / 3.9 |
+
+Frame intervals held at 33.3 ms p50 and 33.4 ms p95 across the six runs per view.
+Each view adds one texture and one shader program. GPU queries yielded a median of five samples per run
+with high timing variance. The measurements do not establish a GPU-time trend or physical-phone thermal performance.
