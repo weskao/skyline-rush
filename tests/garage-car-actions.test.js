@@ -65,3 +65,55 @@ test('each trial button starts its own car\'s trial and selects that car', () =>
   panel.open = false;
   panel.dispatchEvent(new Event('close'));
 });
+
+test('starting a trial moves focus to that car\'s own button, never another trial car\'s', () => {
+  store.clear();
+  const focused = [];
+  const { panel } = setup(0);
+  panel.querySelector = selector => ({ focus: () => focused.push(selector) });
+  panel.dispatchEvent(new FakeClick({ 'data-car-trial': 'riftfin-t2' }));
+  assert.deepEqual(focused, ['[data-car="riftfin-t2"]']);
+  panel.dispatchEvent(new FakeClick({ 'data-car-trial': 'crimson-gt' }));
+  assert.deepEqual(focused, ['[data-car="riftfin-t2"]', '[data-car="crimson-gt"]']);
+  panel.open = false;
+  panel.dispatchEvent(new Event('close'));
+});
+
+test('a trial that cannot be saved reports the error for any trial car and starts nothing', () => {
+  store.clear();
+  const { panel, calls } = setup(0);
+  const setItem = globalThis.localStorage.setItem;
+  globalThis.localStorage.setItem = () => {}; // storage that silently drops writes
+  try {
+    panel.dispatchEvent(new FakeClick({ 'data-car-trial': 'riftfin-t2' }));
+    assert.equal(garageCars.trialError, true);
+    assert.equal(garageCars.access['riftfin-t2'], 'locked');
+    assert.equal(calls.syncs, 0);
+  } finally { globalThis.localStorage.setItem = setItem; }
+  panel.dispatchEvent(new FakeClick({ 'data-car-trial': 'crimson-gt' }));
+  assert.equal(garageCars.trialError, false, 'the next trial that saves clears the error');
+  panel.open = false;
+  panel.dispatchEvent(new Event('close'));
+});
+
+test('the open Garage schedules the Riftfin trial\'s own expiry and the expiry locks it', async t => {
+  store.clear();
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_700_000_000_000 });
+  const { panel, actions, calls } = setup(0);
+  panel.dispatchEvent(new FakeClick({ 'data-car-trial': 'riftfin-t2' }));
+  assert.equal(calls.expired, 0);
+  t.mock.timers.tick(24 * 60 * 60 * 1000 - 1);
+  assert.equal(calls.expired, 0, 'still live one millisecond before the end');
+  t.mock.timers.tick(1);
+  assert.equal(calls.expired, 1);
+  actions.refresh();
+  assert.equal(garageCars.access['riftfin-t2'], 'locked');
+  assert.notEqual(garageCars.trials['riftfin-t2'], undefined, 'the car shows "Test drive ended", not a second start button');
+  panel.open = false;
+  panel.dispatchEvent(new Event('close'));
+});
+
+test('the car-actions module names no single trial car: every trial car flows through CAR_TRIALS', () => {
+  const source = readFileSync(new URL('../src/garage-car-actions.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /'crimson-gt'|'riftfin-t2'/);
+});

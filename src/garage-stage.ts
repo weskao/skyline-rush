@@ -236,6 +236,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
 
   function setPaint(paint: PaintPreset) {
     applyPaintFinish(car.userData.body.material, paint);
+    paintSweep.setMatte(paint.matte === true);
     car.userData.lightColor.fromArray(paint.light);
     car.userData.brakeLight.color.copy(car.userData.lightColor);
   }
