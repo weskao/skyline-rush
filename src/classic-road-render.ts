@@ -1,5 +1,6 @@
-import { Color, MathUtils, MeshBasicMaterial, type BufferGeometry, type InstancedMesh, type Mesh } from 'three';
+import { Color, MathUtils, MeshBasicMaterial, MeshStandardMaterial, type BufferGeometry, type InstancedMesh, type Mesh } from 'three';
 import { setRoadRow } from './geometry.ts';
+import { installCanyonCurbFace } from './canyon-curb-face.ts';
 import type { ClassicRoad } from './classic-road-routes.ts';
 import type { TrackConfig } from './game-types.ts';
 
@@ -32,6 +33,7 @@ export function classicRoadBoundaries(sections: readonly Section[]): ReadonlyMap
 
 export function createClassicRoadRender(meshes: RoadMeshes, segments: number, put: Put, shortcutTolerance: number) {
   const { road, laneLines, curbs, edgeLines, railLights, tunnelRoofs, tunnelWalls, shortcutDeck, surfaceMarks } = meshes;
+  const paintCanyonCurbs = curbs.material instanceof MeshStandardMaterial ? installCanyonCurbFace(curbs.material) : undefined;
   const batch = Object.values(meshes), geometry = road.geometry, baseIndices = geometry.index!.array.slice();
   let activeRoute: ClassicRoad | undefined, activeTrack: string, activeSections: readonly Section[], activeTile: number, activeSparse: boolean;
   let activeIce = false;
@@ -113,7 +115,8 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
   }
 
   return {
-    update(track: string, route: ClassicRoad, distance: number, sections: readonly Section[], sparse: boolean, curved: boolean, atlasPaint = true, opaqueIce = false, visualAltitude = 0) {
+    update(track: string, route: ClassicRoad, distance: number, sections: readonly Section[], sparse: boolean, curved: boolean, atlasPaint = true, opaqueIce = false, visualAltitude = 0, curbArt = false) {
+      paintCanyonCurbs?.(track === 'canyon' && atlasPaint && curbArt);
       const paintChanged = setLanePaint(atlasPaint && track === 'canyon' ? 'canyon' : opaqueIce ? 'aurora' : 'white');
       // The authored snow route has painted shoulders and isolated reflectors, not a continuous luminous rail.
       railLights.visible = !opaqueIce;
