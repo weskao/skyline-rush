@@ -112,7 +112,26 @@ for (const lod of ['high', 'low']) {
     assert.ok(glass.metalness < 0.05 && glass.roughness < 0.15 && glass.color.getHSL({}).l < 0.05, 'dark smoked, glossy, not metal');
     const wheel = materials('wheel_fl');
     assert.deepEqual([...wheel.keys()].sort(), ['riftfin_rim', 'riftfin_tyre']);
-    assert.ok(wheel.get('riftfin_rim').roughness > 0.25, 'satin rim, not chrome');
+    const rim = wheel.get('riftfin_rim');
+    assert.ok(rim.roughness > 0.15 && rim.roughness < 0.25, 'reflective metal rim, short of a chrome mirror');
+    assert.ok(rim.metalness >= 0.99 && rim.color.getHSL({}).l > 0.4, 'brushed metal rim, not gray plastic');
+  });
+
+  // Reference 07: the windows have a bright bevel before the dark cut, the face ends in a raised lip past a groove, the
+  // centre lock is a chamfered nut with a hex socket. Bevels and chamfers face 30-60 degrees off the axle (local X),
+  // which no flat face, barrel or straight cut does, so they are what catches the reflection.
+  test(`riftfin-t2 ${lod} GLB: the metal rim has bevelled windows, a lip and a chamfered centre lock`, async () => {
+    const { scene } = await parseGlb(read(urls[lod]));
+    let rim;
+    scene.getObjectByName('wheel_fl').traverse(o => { if (o.isMesh && o.material.name === 'riftfin_rim') rim = o; });
+    const { position } = rim.geometry.attributes, index = rim.geometry.index;
+    const v = i => new Vector3().fromBufferAttribute(position, index ? index.getX(i) : i);
+    let bevel = 0;
+    for (let t = 0; t < (index ? index.count : position.count); t += 3) {
+      const a = v(t), n = v(t + 1).sub(a).cross(v(t + 2).sub(a)).normalize();
+      if (Math.abs(n.x) > 0.5 && Math.abs(n.x) < 0.87) bevel++;
+    }
+    assert.ok(bevel >= 150, `bevelled rim triangles: ${bevel}`);
   });
 
   // Wrinkles show as sharp creases between neighbouring paint triangles. The unsmoothed scan had 10.8% (Low 15.2%) of
