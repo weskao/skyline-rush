@@ -4,6 +4,15 @@
 - [x] RED（LOCAL-NODE，develop `4c130f2b`）：新版 `control-settings`／`input` 測試 4 項失敗；修正後 58 項通過。`pnpm test` 5193 通過 0 失敗、typecheck、module-size、build 通過；Settings 面板 13 項 Chromium 測試通過。
 - [ ] GitHub `quality-gate` 驗收；`src/nose-steer.ts` 的 `noseStep`（含其 rail assist 分支）已無呼叫端，待決定是否移除。
 
+# 路邊建築細節 Phase A：程序天際線（2026-12-11）
+
+- [x] 程序天際線（Low、Endless、練習與 kit 未載入時的 Coast／Neon）改為玻璃主體加 5 個飾帶部件：店面簷口、腰帶、懸挑層、退縮頂冠、機房或尖塔（`src/skyline-building.ts`）。飾帶併入原 160 棟的 InstancedMesh（960 個 instance），以 instanceColor 呈較亮混凝土色，draw call 不變。`tests/skyline-building.test.js` 4 項；第 3 項在舊 `updateSkyline` 上 RED（0 ≠ 800），第 4 項在缺 `shadeSkylinePool` 時 RED。提交 `da262ef7`。
+- [x] `pnpm test` 5,150 項通過、0 失敗、4 項跳過；型別檢查與模組大小通過（`src/world.js` 維持 862 行）。`make verify` 的瀏覽器部分無效：執行中工作樹被另一 session rebase 並切到 develop，204 項失敗皆為 Garage／wave3 等無關規格並伴隨 vite 重啟錯誤。改在 `077c87d1` 獨立工作樹重跑：`neon-look`、`coast-scenery`、`shader-warmup`（Low／High）29 項與 `garage-vfx-catalog` 29 項全數通過（LOCAL-CHROME）。
+- [x] `visual-fidelity.mjs`（基準 `55e2c2fd`）：17／20 場景 max 0，`m-race-neon-ultra` 重跑兩次皆 0。`m-home-tokyo` 的 11／8 px 在基準對基準也出現，`m-race-tokyo-high` 在自身重複渲染即差 8，屬既有不穩定場景。
+- [x] 效能 ABAB（LOCAL-CHROME，Neon Low 桌面，`8218c3f1` 對 `da262ef7`，各 3 輪中位數）：1,500 m draw call 154 → 154、render 提交 p50 1.6 → 1.6 ms、三角形約 +9.4k；6,500 m draw call 149 → 149、p50 1.5 → 1.5 ms。僅量 CPU 提交，未量 GPU 時間；未測實體手機。
+- [x] Low 畫質前後實機截圖：Neon 1,500／6,500 m 行駛與 Home，桌面、手機直向與橫向；6,500 m 對照圖已送 Telegram。
+- [ ] 中等以上畫質的 Blender 建築細節：依擁有者決定轉交 Phase B（Neon）與 Phase C（Tokyo）。
+
 # World Tour 著色器與燈塔可見性（2026-12-10）
 
 - [x] 在 `48891fbe` 重現台北於 9,400 m 首次繪製河岸時增加一個 WebGL program。用隱藏樣本預熱同一材質，實際賽道從起跑到 9,400 m 維持 94 個 programs，河岸網格仍依距離建立。
@@ -641,6 +650,18 @@ Baseline A = `d9c144ba`, candidate measured from `feature/perf-thermal-90-integr
 - [ ] Owner follow-up: the roof ends at the rail bridges (`rail_portal`, pivots 698 / 902 m: 9.24 m deck, railing top 10.6 m). Driving the roof into the exit bridge was drawn as a climb onto it while physics drove on. Now each bridge face (690, 705.8, 894.2, 910 m) between the tunnel ceiling and 10.6 m is one barrier hit that holds the car at the face (held speed ≤ 18 m/s so FLY still lifts it out); the bridge deck carries cars at 9.24 m; the detailed tier draws the true altitude (no portal lift). `blockNeonPortal` in `src/neon-roof.ts`.
 - [x] RED → GREEN: `tests/neon-underpass-physics.test.js` 13/13 (exit-bridge wall, bridge deck + railing, portal wall to 10 m, 30/60/120 Hz); browser *stops a roof car at the exit rail bridge* High/Low 2/2, existing *draws a car on the rail roof* 2/2; full `pnpm test` 3962 pass / 0 fail; module-size, typecheck, build exit 0. WebGL High capture: car held at 7.2 m against the girder face.
 - [ ] Known limits: Low draws no bridge, so its wall is invisible there (physics is the same on every tier); the HUD shows up to 65 km/h while the car is held at the face.
+
+# Neon Downtown roadside building detail (2026-12-11)
+
+Owner (zh-TW): 「請根據參考圖 對於路邊一般的建築進行更細緻的繪製處理 使其呈現更多細節 避免或減少出現整個建築只有方方正正的情況」; follow-up: Medium and above show them as detailed Blender models. Session B scope: the Neon city kit (`assets-src/neon-city/build/buildings.py`), drawn on Medium/High/Ultra; Low, fallback and Endless use the shared procedural skyline (Session A).
+
+- [x] RED → GREEN: `tests/neon-roadside-detail.test.js` measures the shipped GLB's LOD 0 of the four street-line buildings: a second roof level above the podium (setback), a parapet round the main roof, ledges/balconies proud of the street face at three or more heights, a storefront canopy along most of the podium. Old GLB: 4/4 fail (one roof level on the blocks, parapet 0%, ledges 0, canopy ≤ 25%); new GLB 4/4 pass.
+- [x] Kit rebuilt through the pipeline (build.py → export-glb → optimize-glb → check-glb --promote: PASS), manifest re-pinned. Retail and office blocks: setback storey on the roof (its roof is the rooftop screen's footing at 21.7 / 36.2 m, so the screen no longer stands 2.6 / 3.1 m above the bare roof), parapet, floor-line ledges, retail balconies, full-width canopy, roof plant moved. `tower_glass_a`: parapet over the crown, sun ledges on its flat runs, full-width entrance canopy. `tower_glass_b`: shopfront recessed 1.2 m under the podium roof with a lit canopy edge, parapet, spandrel ledges round the street face and flanks. Kit 9,376 → 10,740 triangles (budget 11,000), 47 draws unchanged, GLB 1,144,956 → 1,163,920 bytes; per-LOD budgets in `modules.json` raised for the four buildings. Instanced pools unchanged, so no draw call is added on any tier.
+- [x] Visual fidelity (`scripts/final-report/visual-fidelity.mjs`, base origin `556d765a` vs this branch merged onto it): only `m-race-neon-ultra` changes (2.4% of pixels, all on the roadside buildings: canopy bands, ledges, parapet lines); the 19 other scenes are 0 except `d-home-coast` max 6 (no Neon asset; the earlier run measured the same 6 between two candidate renders).
+- [x] Performance, LOCAL-CHROME, 390x844 DPR 3, `scripts/thermal-baseline.mjs neon`, ABAB 3 runs per side, base `556d765a` vs `d89a502c`: draws unchanged (racing 302-303, Home 251), triangles +4.3-4.7% (racing ~274k → ~286k), 60 fps both; GPU frame per-run medians racing 3.71 → 4.20 ms (+0.49 ms; runs 4.41/3.71/3.69 vs 4.02/4.20/4.25), Home 3.68 → 3.60 ms. The racing GPU cost is the added triangles, the owner-requested fidelity; noisy shared host, re-measure on a physical device before release.
+- [x] Real WebGL captures, High, station 1000 m and the Home track preview, desktop 1280x720, phone portrait 390x844 and landscape 844x390 (before = base worktree, after = this branch): street-level change is the canopy band and ledge lines on the podiums; the Home preview keeps the Neon landmark.
+- [x] Checks: `node --test` focused (neon-*, model-manifest, prop-reuse, module-size) 203/203; typecheck pass; `pnpm test` 5190 pass + 1 timing flake (`model-asset-loader` "slow GLB times out", load average 100+) that passes 3/3 alone; Neon browser specs pass after the load dropped. `make verify` (7.1 h, load 65-115 from four parallel sessions) ended red on load timeouts: 31/32 re-run specs pass, the remaining one (`showcase-camera-actions-parity` 844x390) fails on origin `556d765a` too, not this change.
+- [ ] Follow-up (Session A / later): the far `skyline_tower_*` props and the Low procedural boxes are not part of this pass. The tower sun ledges (dark steel on dark glass) read faintly; a lighter cell would need atlas room (98.2% full).
 
 # Neon rooftop support (2026-11-25)
 
