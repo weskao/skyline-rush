@@ -1,5 +1,6 @@
 import { hasStormlineDeckParapet, stormlineDeckParapetGeometry } from './stormline-deck-parapet.ts';
 import * as THREE from 'three';
+import { stormlineFloodFarBank } from './stormline-floodway.ts';
 import { STORMLINE_MEGACITY, type Point3 } from './stormline-megacity.ts';
 import { stormlineCanopyParts } from './stormline-canopies.ts';
 import { stormlineEntryStreetside } from './stormline-entry-streetside.ts';
@@ -258,13 +259,17 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     const dummy = new THREE.Object3D(), color = new THREE.Color();
     for (const [i, {s,index,side}] of towers.entries()) {
       const p = sample(edgeId, s);
-      const setback = edge.width / 2 + 38 + hash(index) * 28;
-      const height = 36 + hash(index + 31) * 124;
+      const originalSetback = edge.width / 2 + 38 + hash(index) * 28;
+      const height = 36 + hash(index + 31) * 124, width = 16 + hash(index + 2) * 20, depth = 18 + hash(index + 5) * 18;
+      // A box corner, not just its center, must clear the far edge of the channel.
+      const radialFoot=(Math.abs(p.right[0])*width+Math.abs(p.right[2])*depth)*.5;
+      const setback=edgeId==='flood-street'&&side<0
+        ? Math.max(originalSetback,stormlineFloodFarBank(edge.width)+3+radialFoot) : originalSetback;
       const pos = v3(p.point).addScaledVector(v3(p.right), setback * side);
       // This S Boulevard corner touches the stacked service-deck flight lane.
       if(edgeId==='s-boulevard'&&s===21){pos.x-=5;pos.z+=40;}
       dummy.position.set(pos.x, height / 2, pos.z);
-      dummy.scale.set(16 + hash(index + 2) * 20, height, 18 + hash(index + 5) * 18);
+      dummy.scale.set(width, height, depth);
       if (facade) {
         facade[i*3] = Math.max(4, Math.round(dummy.scale.x / 3.6));
         facade[i*3+1] = Math.max(8, Math.round(height / 4.3));

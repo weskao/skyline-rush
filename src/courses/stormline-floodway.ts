@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { STORMLINE_MEGACITY } from './stormline-megacity.ts';
 import { sampleStormlineRoad, stormlineRoadLength } from './stormline-course-graph.ts';
+import { appendStormlineRetainingRibs } from './stormline-flood-retaining-ribs.ts';
 
 const EDGE='flood-street';
 const PROFILE=[
@@ -9,6 +10,7 @@ const PROFILE=[
   [40,4.27,0x738593],[44,4.19,0x526b7d],[48,.04,0x364758],
 ] as const;
 const WATER_STRIP=3, CONCRETE_SLOPE=4;
+export const stormlineFloodFarBank=(roadWidth:number)=>Math.max(17,roadWidth/2+3.4)+PROFILE.at(-1)![0];
 
 export function createStormlineFloodway() {
   const width=STORMLINE_MEGACITY.edges.find(e=>e.id===EDGE)!.width;
@@ -97,6 +99,7 @@ export function createStormlineFloodway() {
     }
     catchBasins.push({s,from,to:xyz.length/3});
   }
+  const retainingRibs=appendStormlineRetainingRibs(nearest,length,xyz,rgb,flow,indices);
   const fullBankCount=indices.length;
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
@@ -110,6 +113,7 @@ export function createStormlineFloodway() {
   geometry.computeVertexNormals();
   geometry.userData.floodMouths=mouths;
   geometry.userData.catchBasins=catchBasins;
+  geometry.userData.retainingRibs=retainingRibs;
 
   const material=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.83,metalness:.12});
   const clock={value:0}, motion={value:1};

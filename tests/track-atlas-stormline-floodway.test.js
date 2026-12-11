@@ -61,7 +61,7 @@ test('the two Stormline waterline ends have an opaque throat under a raised conc
 });
 
 
-test('Stormline catch basins reuse the opaque batch and Low omits only the grate faces',()=>{
+test('Stormline catch basins reuse the opaque batch and Low omits only optional enhancement faces',()=>{
   const scene=new THREE.Scene(), race=createStormlineRaceScene(scene);
   try{
     race.update(2440,31,false,'high');
@@ -83,7 +83,11 @@ test('Stormline catch basins reuse the opaque batch and Low omits only the grate
     assert.ok(g.index.count/3<2600);
     race.update(2440,31,false,'low');
     assert.strictEqual(mesh.geometry,g);
-    assert.equal(g.drawRange.count,g.index.count-126*3);
+    const ribs=g.userData.retainingRibs;
+    const ribIndices=ribs.reduce((sum,rib)=>sum+rib.lastIndex-rib.firstIndex,0);
+    assert.equal(ribIndices,72*3);
+    assert.equal(g.drawRange.count,g.index.count-126*3-ribIndices);
+    assert.equal(ribs[0].firstIndex,g.drawRange.count+126*3);
     race.update(2440,31,false,'high');
     assert.equal(g.drawRange.count,g.index.count);
   }finally{race.dispose();}

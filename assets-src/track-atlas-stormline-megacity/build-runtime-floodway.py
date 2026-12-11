@@ -10,7 +10,7 @@ code="""
 import {createStormlineFloodway} from './src/courses/stormline-floodway.ts';
 const asset=createStormlineFloodway(), g=asset.mesh.geometry;
 console.log(JSON.stringify({position:[...g.attributes.position.array],color:[...g.attributes.color.array],
-  flow:[...g.attributes.stormlineFloodFlow.array], faces:[...g.index.array], basins:g.userData.catchBasins, length:asset.length}));
+  flow:[...g.attributes.stormlineFloodFlow.array], faces:[...g.index.array], basins:g.userData.catchBasins, ribs:g.userData.retainingRibs, length:asset.length}));
 asset.dispose();
 """
 d=json.loads(run(['node','--input-type=module','-e',code],cwd=here.parent.parent,
@@ -52,6 +52,10 @@ scene.collection.objects.link(obj)
 for basin in d['basins']:
     group = obj.vertex_groups.new(name=f"Catch basin · {basin['s']:04d} m")
     group.add(list(range(basin['from'], basin['to'])), 1.0, 'REPLACE')
+
+for rib in d['ribs']:
+    group = obj.vertex_groups.new(name=f"Far-bank buttress · {rib['station']:04d} m")
+    group.add(list(range(rib['from'], rib['to'])), 1.0, 'REPLACE')
 
 mesh.materials.append(material)
 scene['runtime_source']='src/courses/stormline-floodway.ts'
