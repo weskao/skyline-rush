@@ -48,6 +48,14 @@ for (const { width, height, showroomRatio } of [
       await writeFile(geometry, JSON.stringify({ viewport: { width, height }, showroom, catalog, ...evidence }, null, 2));
       await info.attach('showroom-geometry', { path: geometry, contentType: 'application/json' });
       await page.screenshot({ path: info.outputPath(`garage-motorsport-${width}x${height}.png`), scale: 'css' });
+      if (!portrait) {
+        const thirdCar = collection.locator('[data-car="riftfin-t2"]');
+        await thirdCar.evaluate(el => el.scrollIntoView({ block: 'center' }));
+        await expect(thirdCar).toBeInViewport({ ratio: .99 });
+        expect((await thirdCar.boundingBox()).height).toBeGreaterThanOrEqual(44);
+        await thirdCar.tap();
+        await expect(thirdCar).toHaveAttribute('data-car-preview', 'true');
+      }
       const angle = garage.locator('#garage-angle-name');
       await garage.locator('#garage-angle-next').tap();
       await expect(angle).toHaveAttribute('data-angle', 'front');

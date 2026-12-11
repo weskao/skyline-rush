@@ -99,7 +99,12 @@ test('desktop Cars keeps the live showroom between Home’s top navigation and t
       await expect(garage.locator(`[data-car="${id}"]`)).toBeInViewport({ ratio: .99 });
     }
     await expect(selectSection('paints')).toBeInViewport({ ratio: .99 });
-    for (const trial of await garage.locator('[data-car-trial]').all()) await expect(trial).toBeInViewport({ ratio: .99 });
+    const trialActions = garage.locator('[data-car-trial]');
+    await expect(trialActions).toHaveCount(2);
+    for (const trial of await trialActions.all()) {
+      await expect(trial).toBeInViewport({ ratio: .99 });
+      expect((await trial.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    }
     if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath(`garage-desktop-${stage}.png`), scale: 'css' });
   }
 
