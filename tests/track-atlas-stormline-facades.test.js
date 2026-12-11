@@ -64,3 +64,32 @@ test('live Low tier mutes cached tower facades and restores detail without rebui
     assert.equal(mesh.material,material);
   } finally { live.dispose(); }
 });
+
+test('only the Stormline entrance approaches add opaque podium lighting and a narrow vertical spine', () => {
+  const chunks = [
+    createStormlineChunk('night-start', 0, 300, sampleStormlineRoad, 'high'),
+    createStormlineChunk('s-boulevard', 0, 300, sampleStormlineRoad, 'medium'),
+    createStormlineChunk('skyline-finish', 0, 300, sampleStormlineRoad, 'high'),
+    createStormlineChunk('night-start', 0, 300, sampleStormlineRoad, 'low'),
+  ];
+  try {
+    const [entry, boulevard, finish, low] = chunks.map(c => c.group.children.find(o => o.name.startsWith('stormline:buildings:')));
+    const programs = [entry, boulevard, finish, low].map(mesh => {
+      const shader = { ...THREE.ShaderLib.standard, uniforms: {} };
+      mesh.material.onBeforeCompile(shader, undefined);
+      return { ...shader, key: mesh.material.customProgramCacheKey() };
+    });
+    for (const i of [0, 1]) {
+      assert.match(programs[i].fragmentShader, /atlasPodiumBelt/);
+      assert.match(programs[i].fragmentShader, /atlasGlazingSpine/);
+      assert.match(programs[i].fragmentShader, /fwidth\(grid\)/);
+      assert.notEqual(programs[i].key, programs[2].key);
+      assert.ok(programs[i].uniforms.atlasStormFacadeEnabled);
+      assert.equal([entry, boulevard][i].material.transparent, false);
+      assert.equal(chunks[i].group.children.filter(o => o.isInstancedMesh).length, 1);
+    }
+    assert.doesNotMatch(programs[2].fragmentShader, /atlasPodiumBelt|atlasGlazingSpine/);
+    assert.doesNotMatch(programs[3].fragmentShader, /atlasPodiumBelt|atlasGlazingSpine/);
+    assert.equal(details(low), undefined);
+  } finally { chunks.forEach(c => c.dispose()); }
+});

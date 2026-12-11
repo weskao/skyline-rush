@@ -254,7 +254,8 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     const facade = quality !== 'low' && (towers.length > 0 || canopySoffit) ? new Float32Array(buildings.count * 3) : undefined;
     if (facade) {
       buildings.geometry.setAttribute('atlasStormFacade', new THREE.InstancedBufferAttribute(facade, 3));
-      addStormlineFacade(glassMat, facadeEnabled, canopySoffit);
+      const streetFrontage = edgeId === 'night-start' || edgeId === 's-boulevard';
+      addStormlineFacade(glassMat, facadeEnabled, canopySoffit, streetFrontage);
     }
     const dummy = new THREE.Object3D(), color = new THREE.Color();
     for (const [i, {s,index,side}] of towers.entries()) {

@@ -1,8 +1,9 @@
 import type { MeshStandardMaterial } from 'three';
 
 /** Static window lights and seams on opaque tower faces, without overlays, textures or additional draws. */
-export function addStormlineFacade(material: MeshStandardMaterial, enabled: { value: number }, canopySoffit = false): void {
-  material.customProgramCacheKey = () => 'stormline-tower-facade-v1' + (canopySoffit ? '-canopy' : '');
+export function addStormlineFacade(material: MeshStandardMaterial, enabled: { value: number }, canopySoffit = false, streetFrontage = false): void {
+  material.customProgramCacheKey = () => 'stormline-tower-facade-v1' +
+    (canopySoffit ? '-canopy' : '') + (streetFrontage ? '-street-frontage' : '');
   material.onBeforeCompile = shader => {
     shader.uniforms.atlasStormFacadeEnabled = enabled;
     shader.vertexShader = shader.vertexShader
@@ -58,6 +59,27 @@ export function addStormlineFacade(material: MeshStandardMaterial, enabled: { va
           float lighted = smoothstep(0.63, 0.72, occupancy) * 0.56 + shaft * 0.38;
           vec3 windowHue = mix(vec3(0.59,0.27,0.076), vec3(0.031,0.35,0.58),
             clamp(shaft + step(0.78, occupancy), 0.0, 1.0));
+          ${streetFrontage ? `
+          // Amber storefront lintels and teal curtain-wall service strips,
+          // anchored in building floors rather than repeated on every window.
+          float profile = fract(seed * 0.371);
+          float floors = grid.y;
+          float lowerLintel = abs(floors - (1.9 + 0.8 * profile));
+          float upperLintel = abs(floors - (3.7 + profile * 1.45));
+          float edgeY = clamp(pixel.y, 0.016, 0.33);
+          float podiumTrim = (1.0 - smoothstep(0.09, 0.14 + edgeY, lowerLintel))
+            + (1.0 - smoothstep(0.075, 0.12 + edgeY, upperLintel)) * 0.82;
+          float storefrontWidth = 1.0 - smoothstep(0.20 + 0.1 * profile, 0.47, abs(facadeUv.x - 0.5));
+          float atlasPodiumBelt = podiumTrim * storefrontWidth * mix(0.25, 1.0, step(0.48, profile));
+          float serviceX = mix(0.22, 0.78, step(0.50, profile));
+          float edgeX = clamp(pixel.x / atlasFacadeCoords.z, 0.001, 0.03);
+          float atlasGlazingSpine = (1.0 - smoothstep(0.012, 0.026 + edgeX, abs(facadeUv.x - serviceX)))
+            * smoothstep(0.14, 0.24, facadeUv.y) * (1.0 - smoothstep(0.83, 0.94, facadeUv.y))
+            * mix(0.35, 0.95, 1.0 - step(0.48, profile));
+          lighted *= 1.0 - 0.58 * clamp(atlasPodiumBelt + atlasGlazingSpine, 0.0, 1.0);
+          totalEmissiveRadiance += strength * (vec3(0.82, 0.30, 0.065) * atlasPodiumBelt
+            + vec3(0.047, 0.45, 0.57) * atlasGlazingSpine);
+          ` : ''}
           float frameLight = 0.015 * (1.0 - border.x) + 0.006 * (1.0 - border.y);
           totalEmissiveRadiance += strength * (windowHue * (1.0-border.x) * (1.0-border.y) * lighted
             + vec3(0.29,0.43,0.61) * frameLight);
