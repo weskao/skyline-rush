@@ -153,3 +153,10 @@ button:not(.store-action-button):disabled { cursor: not-allowed; opacity: .55; }
 @container (min-width: 730px) {
   .demo-showroom[data-rim-store] { grid-template-columns: minmax(110px, 16%) minmax(0, 1fr); grid-template-areas: 'filters checkout'; }
 }
+
+/* Seven categories still occupy two rows in narrow storefronts, with 44px buttons. */
+@container (max-width: 410px) {
+  .demo-filters:has(> [data-rim-open-store]) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .demo-filters:has(> [data-rim-open-store]) > button:first-child { grid-column: span 2; }
+  .demo-filters:has(> [data-rim-open-store]) > button > .collectible-icon { display: none; }
+}

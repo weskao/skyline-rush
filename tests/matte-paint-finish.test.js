@@ -50,3 +50,50 @@ test('the race car and the Coming Soon showcase write paint through the shared f
   assert.match(read('world.js'), /applyPaintFinish\(player\.userData\.body\.material, paint, outdoorCarRoughness\(paint\.roughness\)\)/);
   assert.match(read('upcoming-showcase.ts'), /applyPaintFinish\(car\.userData\.body\.material[^,]*, next\)/);
 });
+
+test('Garage precompiles the other finish using live materials and restores renderer state', async () => {
+  const { createGaragePaintWarmup } = await import('../src/garage-paint-warmup.ts');
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), car = new THREE.Group();
+  const preset = new THREE.MeshPhysicalMaterial({ name: 'roadster_paint', clearcoat: .8 });
+  const trim = new THREE.MeshPhysicalMaterial({ name: 'roadster_trim', clearcoat: .9 });
+  const authored = new THREE.Group(), geometry = new THREE.BoxGeometry();
+  authored.userData.garageModel = 'roadster2';
+  authored.add(new THREE.Mesh(geometry, preset), new THREE.Mesh(geometry, trim));
+  car.add(authored);
+  const composerTarget = new THREE.WebGLRenderTarget(), previousTarget = new THREE.WebGLRenderTarget();
+  let target = previousTarget, compiles = 0, fail = false;
+  const renderer = {
+    getRenderTarget: () => target,
+    setRenderTarget: value => { target = value; },
+    compile(bundle, lens, lighting) {
+      compiles++;
+      assert.equal(lens, camera);
+      assert.equal(lighting, scene);
+      assert.equal(target, composerTarget);
+      assert.equal(bundle.children.length, 1, 'compile only the authored paint, not trim or VFX');
+      assert.equal(bundle.children[0].geometry, geometry, 'reuse the same geometry without uploading it');
+      assert.equal(bundle.children[0].material, preset);
+      assert.equal(preset.clearcoat, compiles < 3 ? 0 : .8);
+      assert.equal(trim.clearcoat, .9);
+      if (fail) throw Error('compile failed');
+    },
+  };
+  const warmup = createGaragePaintWarmup(renderer, camera);
+  warmup.prepare(scene, car, composerTarget, 'coast');
+  assert.equal(preset.clearcoat, .8);
+  assert.equal(target, previousTarget);
+  warmup.prepare(scene, car, composerTarget, 'coast');
+  assert.equal(compiles, 1);
+  warmup.reset();
+  warmup.prepare(scene, car, composerTarget, 'coast');
+  assert.equal(compiles, 2);
+  preset.userData.paintClearcoat = .8;
+  preset.clearcoat = 0;
+  fail = true;
+  assert.throws(() => warmup.prepare(scene, car, composerTarget, 'tokyo'), /compile failed/);
+  assert.equal(preset.clearcoat, 0);
+  assert.equal(target, previousTarget);
+  fail = false;
+  warmup.prepare(scene, car, composerTarget, 'tokyo');
+  assert.equal(compiles, 4);
+});
