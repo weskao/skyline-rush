@@ -385,7 +385,8 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=f
   const gap=race.sections.find(s=>s.type==='gap'),car=race.player;
   const shortcuts=route==='shortcut'?race.sections.filter(s=>s.type==='shortcut'):[];
   const markedShortcut=shortcuts.map(s=>({from:s.from,length:s.to-s.from,covered:0}));
-  const pilot=route==='flight'?createAtlasGraphPilot(race.course.spec):null;
+  const useGraphPilot=route==='flight'||(full&&route==='road'&&id==='skyfall-archipelago');
+  const pilot=useGraphPilot?createAtlasGraphPilot(race.course.spec,route):null;
   const graphCar=pilot?race.course.cars.get('YOU'):null;
   const flightChecks=new Map((pilot?.expected??[]).map(id=>[id,{id,steps:0,minAltitude:Infinity}]));
   race.traffic.length=0;race.rivals.length=0;

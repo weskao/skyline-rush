@@ -1,11 +1,11 @@
 import { routeLength } from '../../src/course-route-frame.ts';
 import { chooseBranchByLateral } from '../../src/course-race.ts';
 
-/** Drive graph flights using only normal throttle, brake, steering and FLY inputs. */
-export function createAtlasGraphPilot(spec){
+/** Drive graph routes using only normal throttle, brake, steering and FLY inputs. */
+export function createAtlasGraphPilot(spec,route='flight'){
   const {graph,noRoad}=spec;
   const lengths=new Map(graph.edges.map(edge=>[edge.id,routeLength(graph,edge.id)]));
-  const forks=new Map(), expected=Object.keys(noRoad);
+  const forks=new Map(), expected=route==='road'?[]:Object.keys(noRoad);
   for(const id of expected){
     const outgoing=graph.edges.find(edge=>edge.id===id);
     const incoming=graph.edges.find(edge=>edge.to===outgoing?.from && graph.groundRoute.includes(edge.id));
@@ -18,7 +18,7 @@ export function createAtlasGraphPilot(spec){
     step(travel,car){
       const {currentEdgeId:id,localS:s}=travel;
       const target=lengths.get(id)-s<150?forks.get(id)??0:0;
-      const spans=noRoad[id]??[];
+      const spans=route==='road'?[]:noRoad[id]??[];
       const fly=spans.some(([start,end])=>s>=start-75&&s<end+8)&&car.altitude+car.verticalSpeed*.3<3.7;
       const inGap=spans.some(([start,end])=>s>=start&&s<=end);
       const nearGap=spans.some(([start,end])=>s>=start-85&&s<=end+105);
