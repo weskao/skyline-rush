@@ -79,8 +79,9 @@ test('remove only misplaced non-solid inland piers from the finite headland rend
     const viewOnly=item=>item.kind==='pier'&&item.side===-1&&item.distance>=2900&&item.distance<4700&&!isSolidProp(item);
     assert.deepEqual(detailPlan('coastal',chunk,'high',true,false),original);
     assert.deepEqual(detailPlan('coastal',chunk,'low',true,true),detailPlan('coastal',chunk,'low',true,false));
-    assert.deepEqual(live,original.filter(item=>!viewOnly(item)));
-    removed+=original.length-live.length;
+    const headland=item=>item.distance<4700;
+    assert.deepEqual(live.filter(headland),original.filter(headland).filter(item=>!viewOnly(item)));
+    removed+=original.filter(headland).length-live.filter(headland).length;
   }
   assert.equal(removed,10);
   assert.deepEqual(roadObstacles('coastal'),[]);

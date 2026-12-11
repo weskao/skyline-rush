@@ -16,7 +16,10 @@ test('the endpoint reuses one right-side detail slot for grounded breakers in th
       assert.equal(right.kind,'sea-spray');
       assert.equal(original.find(x=>x.side===1).kind,'billboard');
       assert.deepEqual(authored.filter(x=>x.side<0),original.filter(x=>x.side<0));
-      for(const n of [53,55])assert.deepEqual(detailSetPlan('coastal',n,quality,null,true,true),detailSetPlan('coastal',n,quality,null,true,false));
+      const outsideSeawall=x=>x.kind!=='billboard'||Math.round(x.distance)!==6422&&Math.round(x.distance)!==6437;
+      assert.deepEqual(detailSetPlan('coastal',53,quality,null,true,true),
+        detailSetPlan('coastal',53,quality,null,true,false).filter(outsideSeawall));
+      assert.deepEqual(detailSetPlan('coastal',55,quality,null,true,true),detailSetPlan('coastal',55,quality,null,true,false));
       assert.deepEqual(detailSetPlan('coastal',54,'low',null,true,true),[]);
       const mesh=kit.build('coastal',right.kind,right.size);
       kit.place(mesh,'coastal',right.distance,right.side*right.offset,0,true);

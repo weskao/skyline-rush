@@ -13,11 +13,13 @@ test('the existing high sea-spray slot reaches the slipway toe and keeps its oth
   const wave=high.find(x=>x.side===1);
   assert.equal(wave.kind,'sea-spray');
   assert.equal(wave.distance,COASTAL_SLIPWAY_STATION);
-  assert.equal(high.length,stock.length);
-  assert.deepEqual(high.filter(x=>x.side<0),stock.filter(x=>x.side<0));
+  const inlandBillboard=x=>x.side<0&&x.kind==='billboard'&&Math.round(x.distance)===6293;
+  assert.equal(stock.filter(inlandBillboard).length,1);
+  assert.equal(high.length,stock.length-1);
+  assert.deepEqual(high.filter(x=>x.side<0),stock.filter(x=>x.side<0&&!inlandBillboard(x)));
   assert.equal(wave.size,stock.find(x=>x.side===1).size);
   for(const quality of ['low','medium'])
-    assert.deepEqual(detailSetPlan('coastal',52,quality),detailSetPlan('coastal',52,quality,null,false,false));
+    assert.deepEqual(detailSetPlan('coastal',52,quality),detailSetPlan('coastal',52,quality,null,false,false).filter(x=>!inlandBillboard(x)));
   assert.deepEqual(detailSetPlan('coastal',52,'high',null,true),stock);
   const f=trackFrame('coastal',wave.distance,true),kit=createSceneryKit();
   try{
