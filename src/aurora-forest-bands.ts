@@ -26,6 +26,9 @@ export function auroraForestBand(distance: number, finite = true) {
 const GROVE_FOOTINGS = [
   [2064,36,4.145,14], [2202,-33,.947,17], [2364,-33,1.987,18], [2484,39,1.985,13],
   [2544,33,.621,16], [2730,-39,.741,20], [2844,42,3.138,16], [2970,-36,1.071,19],
+  // Higher crowns tie the dark faces to the surrounding grove without obscuring the outer signs.
+  [2293,38,4.295,16], [2356,46,12.055,14], [2536,42,7.505,17], [2608,-34,.526,14],
+  [2635,-38,9.358,17], [2815,46,9.861,16], [2887,-38,12.137,13],
 ] as const;
 export const AURORA_FIR_COMPANIONS = GROVE_FOOTINGS.map(([station,lane,foot,height]) => ({
   station,lane,seat:foot+.96,height,radius:height*.21,trunkHeight:Math.max(4.4,height*.26),trunkWidth:.95+height*.047,

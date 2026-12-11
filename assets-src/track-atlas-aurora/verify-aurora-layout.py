@@ -1,7 +1,7 @@
 """Verify portable geometry, lake shoreline and flight footprint in Blender."""
 from pathlib import Path
 from runpy import run_path
-from mathutils import kdtree
+from mathutils import Matrix, kdtree
 
 import bpy
 
@@ -18,7 +18,7 @@ deck, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_deck")
 assert (deck["from_m"], deck["to_m"]) == (9020, 9520)
 assert abs((deck.data.vertices[1].co - deck.data.vertices[0].co).length - 6) < .001
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 631 and len({obj.data for obj in parts}) == 98
+
 runout = [obj for obj in parts if obj.get("source_file") == "aurora-runtime-runout-markers.blend"]
 assert len(runout) == 4 and len({obj.data for obj in runout}) == 1
 banks = [obj for obj in parts if obj.get("source_file") == "aurora-runtime-snowbanks.blend"]
@@ -28,8 +28,27 @@ assert len(stations) == len(banks) and stations <= set(range(2040, 10020, 60))
 assert {obj["race_station_m"] for obj in runout} == {10020,10080,10140,10200}
 
 forest = [obj for obj in parts if obj.get("source_file") == "aurora-runtime-fir-bands.blend"]
-assert len(forest) == 201 and len({obj.data for obj in forest}) == 3
-assert {obj["forest_station_m"] for obj in forest} == set(range(0,4000,60))
+fir_parts = run_path(str(here / "build-runtime-fir-bands.py"))["extract"]()
+assert len(fir_parts) == 3 and len({obj.data for obj in forest}) == 3
+assert len(forest) == sum(len(part["poses"]) for part in fir_parts)
+basis = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+inverse = basis.inverted()
+for part in fir_parts:
+    name = part["name"]
+    objects = {obj["forest_station_m"]: obj for obj in forest if obj.data.name == name}
+    assert set(objects) == {pose["station"] for pose in part["poses"]}
+    mesh = next(iter(objects.values())).data
+    p, f = part["positions"], part["indices"]
+    assert len(mesh.vertices) == len(p) // 3 and len(mesh.polygons) == len(f) // 3
+    for i, v in enumerate(mesh.vertices):
+        x, y, z = p[3*i:3*i+3]
+        assert max(abs(a-b) for a,b in zip(v.co, (x, -z, y))) < .00001
+    assert all(tuple(face.vertices) == tuple(f[3*i:3*i+3]) for i, face in enumerate(mesh.polygons))
+    assert max(abs(a-b) for a,b in zip(mesh.materials[0].diffuse_color[:3], part["color"])) < .000001
+    for pose in part["poses"]:
+        obj = objects[pose["station"]]
+        expected = basis @ Matrix([pose["transform"][i::4] for i in range(4)]) @ inverse
+        assert max(abs(a-b) for x,y in zip(obj.matrix_world, expected) for a,b in zip(x,y)) < .001
 
 lake = [obj for obj in parts if obj.get("source_file") == "aurora-lake-review.blend"]
 assert len(lake) == 3 and all("AtlasColor" in obj.data.color_attributes for obj in lake)
@@ -99,20 +118,32 @@ for shelf in high:
     a, b = road.data.vertices[ix:ix + 2]
     mid = road.matrix_world @ ((a.co + b.co) / 2)
     assert abs((shelf.location - mid).dot((b.co-a.co).normalized())) > 65
-rails = [obj for obj in parts if obj.get("source_file")=="aurora-runtime-lake-rail.blend"]
-source = {r["from"]:r for r in run_path(str(here/"build-runtime-lake-rail.py"))["extract"]()}
-assert len(rails) == len(source) == 69
-for obj in rails:
-    row=source[obj["from_m"]]
-    assert obj["to_m"] == row["to"] <= 1990
-    mesh=obj.data
-    p,c,f=(row[k] for k in ("p","c","f"))
-    assert len(mesh.vertices)==len(p)//3 and len(mesh.polygons)==len(f)//3
-    ink=mesh.color_attributes["AtlasColor"].data
-    for j,v in enumerate(mesh.vertices):
-        x,y,z=p[3*j:3*j+3]
-        assert max(abs(a-b) for a,b in zip(obj.matrix_world @ v.co,(x,-z,y))) < .001
-        assert max(abs(a-b) for a,b in zip(ink[j].color[:3],c[3*j:3*j+3])) < .000001
-    assert all(tuple(face.vertices)==tuple(f[3*j:3*j+3]) for j,face in enumerate(mesh.polygons))
+def verify_rails(label, builder, count, min_m, max_m):
+    rails = [obj for obj in parts if obj.get("source_file") == f"aurora-runtime-{label}-rail.blend"]
+    source = {r["from"]: r for r in run_path(str(here / builder))["extract"]()}
+    assert len(rails) == len(source) == count
+    assert {obj["from_m"] for obj in rails} == source.keys()
+    for obj in rails:
+        row = source[obj["from_m"]]
+        assert min_m <= obj["from_m"] < obj["to_m"] == row["to"] <= max_m
+        mesh = obj.data
+        p,c,f = (row[k] for k in ("p", "c", "f"))
+        assert len(mesh.vertices) == len(p)//3 and len(mesh.polygons) == len(f)//3
+        ink = mesh.color_attributes["AtlasColor"].data
+        for j,v in enumerate(mesh.vertices):
+            x,y,z = p[3*j:3*j+3]
+            point = obj.matrix_world @ v.co
+            assert max(abs(a-b) for a,b in zip(point, (x, -z, y))) < .001
+            assert max(abs(a-b) for a,b in zip(ink[j].color[:3], c[3*j:3*j+3])) < .000001
+            point.z = 0
+            assert centre.find(point)[2] > 12.5
+        assert all(tuple(face.vertices) == tuple(f[3*j:3*j+3]) for j,face in enumerate(mesh.polygons))
+    return rails
+
+
+verify_rails("lake", "build-runtime-lake-rail.py", 69, 0, 1990)
+bend = verify_rails("bend", "build-runtime-bend-rail.py", 20, 1990, 4000)
+assert len(parts) == 430 + len(forest) + len(bend)
+assert len({obj.data for obj in parts}) == 98 + len({obj.data for obj in bend})
 assert not bpy.data.libraries
-print("631 Aurora scenery placements, 98 editable meshes, lake sightline and air deck verified")
+print(f"{len(parts)} Aurora placements, linked firs, both rail groups, lake sightline and air deck verified")
