@@ -1,3 +1,4 @@
+import { addFrostbiteGlacierFascia } from './courses/frostbite-glacier-fascia.ts';
 import * as THREE from 'three';
 import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { FROSTBITE_CANYON_GRAPH as graph, FROSTBITE_SEED } from './courses/frostbite-canyon.ts';
@@ -135,13 +136,14 @@ function nearestRoad(x: number, z: number, from: number, to: number): number {
   return best;
 }
 
-function shortcutStructure(section: TrackSection, height: (x: number, z: number) => number, deckMaterial: THREE.Material, hazard: THREE.Material): THREE.Group {
+function shortcutStructure(section: TrackSection, height: (x: number, z: number) => number, deckMaterial: THREE.Material, hazard: THREE.Material, iceStrength:{value:number}): THREE.Group {
   const style = STYLES[frostbiteLeg((section.from + section.to) / 2).edgeId], kit = KIT[style];
   const { from, to } = section, x = section.x!, top = section.altitude! - SHORTCUT_TOLERANCE, under = top - DECK_DEPTH, span = !!section.span;
   const at = (s: number) => frostbiteFrame(s, span), put = (s: number, lateral: number, y: number, size: [number, number, number]) => matrixAt(s, lateral, y, size, span);
   const side = Math.sign(x), lateral = side * SUPPORT_LATERAL;
   const root = new THREE.Group(); root.name = style;
   const rail = new THREE.MeshStandardMaterial({ color: kit.rail, emissive: kit.rail, emissiveIntensity: kit.glow * .4, roughness: .35, metalness: .2 });
+  if(style==='glacier-ridge')addFrostbiteGlacierFascia(rail,iceStrength);
   const deck = empty(), rails = empty();
   extrude(deck, from, to, box(x - SHORTCUT_HALF_WIDTH, x + SHORTCUT_HALF_WIDTH, under, top), undefined, undefined, at);
   for (const edge of [x - SHORTCUT_HALF_WIDTH, x + SHORTCUT_HALF_WIDTH]) extrude(rails, from, to, box(edge - .3, edge + .3, under - .05, top + .35), undefined, undefined, at);
@@ -280,7 +282,7 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
   const shortcuts = FROSTBITE_TRACK.sections.filter(s => s.type === 'shortcut');
   const structures = new THREE.Group(); structures.name = 'shortcut-structures';
   for (const s of shortcuts) {
-    const root = shortcutStructure(s, height, materials.deck, materials.hazard), c = frameAt((s.from + s.to) / 2).point;
+    const root = shortcutStructure(s, height, materials.deck, materials.hazard, iceStrength), c = frameAt((s.from + s.to) / 2).point;
     structures.add(root);
     chunks.push({ group: root, x: c.x, z: c.z, radius: (s.to - s.from) / 2 + 20 }); // culled like the road chunks
   }
