@@ -1,3 +1,9 @@
+# Garage 車漆 shader 預熱（2026-12-11）
+
+- [x] RED：`91b5188` 的 CI #48745633246 shard 11 與 retry 皆在切換車漆時由 165 增至 169 programs，geometries 維持 555。同步共用 clearcoat variant 預熱與逐一車漆的 GPU 計數檢查；未改畫質或車漆。
+- [x] 本機 `node --test tests/matte-paint-finish.test.js` 4/4、`node --test tests/module-size.test.js` 3/3、TS/Vue/JS 型別檢查通過。
+- [ ] 完整 `make verify`、正式建置、實際 WebGL 與跨車型/跨裝置視覺驗收、exact-HEAD CI quality-gate。此環境的 GitHub tarball 依賴下載受阻，稀疏 checkout 缺少 public 素材；完整驗收保留未勾選。
+
 # World Tour 著色器與燈塔可見性（2026-12-10）
 
 - [x] 在 `48891fbe` 重現台北於 9,400 m 首次繪製河岸時增加一個 WebGL program。用隱藏樣本預熱同一材質，實際賽道從起跑到 9,400 m 維持 94 個 programs，河岸網格仍依距離建立。
