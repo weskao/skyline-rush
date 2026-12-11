@@ -6,6 +6,7 @@ export interface CinematicRaceClock {
   readonly countdown?: number;
   readonly mode?: string;
   readonly standingStart?: boolean;
+  readonly grid?: readonly { id: string; x: number }[];
 }
 
 /** Sample the camera from the authoritative, already-warmed grid clock. Never advance it. */

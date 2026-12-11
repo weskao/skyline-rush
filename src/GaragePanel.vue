@@ -4,7 +4,7 @@ import MotorsportArtIcon from './MotorsportArtIcon.vue';
 import CameraStepperChevron from './CameraStepperChevron.vue';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { getLocale, onLocaleChange, t } from './i18n.ts';
-import { garageCars, garageStudioView, garageView } from './garage-view-state.ts';
+import { garageCars, garageStudioView, garageView, garageSections as sections, garageSectionView as section } from './garage-view-state.ts';
 import { GARAGE_ANGLES } from './garage-camera.ts';
 import { collectibleIconUrl } from './collectible-icons.ts';
 import { PAINTS } from './appearance.ts';
@@ -27,9 +27,7 @@ const wave3DemoEnabled = wave3DemoExperience !== null;
 const locale = ref(getLocale());
 const storeCatalog = ref<{ openStore: () => void } | null>(null);
 const demo = ref<{ navigate: (page: 'home' | 'store' | 'collection', interactive?: boolean) => void } | null>(null);
-const sections = ['cars', 'paints', 'effects', 'missions', 'store', 'collection'] as const;
 const sectionIcon = { cars: '▱', paints: '◈', effects: '✦', missions: '⚑', store: '▣', collection: '▦' };
-const section = ref<(typeof sections)[number]>('cars');
 const storeActive = computed(() => section.value === 'store');
 const catalog = ref<HTMLElement>();
 const claimable = ref(0);
@@ -133,7 +131,7 @@ const isPreviewingPaint = (id: string): boolean =>
 </script>
 
 <template>
-  <dialog id="garage-screen" @close="resetGarage" class="history-screen garage-screen" :data-page="garageStudioView.page" :data-cinematic-section="section" :data-cinematic-vehicle="shownCar" aria-labelledby="garage-title">
+  <dialog id="garage-screen" @close="resetGarage" class="history-screen garage-screen" :data-page="garageStudioView.page" aria-labelledby="garage-title">
     <header class="garage-heading">
       <h2 id="garage-title">{{ copy.title }}</h2>
       <!-- Inspect mode is a state of the one Garage, not a second page: both buttons sit in the same spot. -->

@@ -1,4 +1,4 @@
-import { test, expect } from './helpers/test.js';
+import { test, expect, waitForHome } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 
 test.use({ startupSeen: false, cinematicSeen: false });
@@ -12,6 +12,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
     await enter(page).click();
+    await expect(overlay(page)).toBeVisible({ timeout: ciTimeout(16_000) });
     const skip = overlay(page).getByRole('button', { name: 'Skip opening', exact: true });
     await expect(skip).toBeFocused();
     await expect(page.locator('#app')).toHaveAttribute('inert', '');
@@ -31,12 +32,70 @@ for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
   });
 }
 
+test('desktop opening can be skipped by clicking the picture without clicking Home through it', async ({ page }) => {
+  await page.goto('/');
+  await enter(page).click();
+  const modal = overlay(page);
+  await expect(modal).toBeVisible();
+  await expect(modal.getByText('Click anywhere · Esc or Space', { exact: true })).toBeVisible();
+  const box = await modal.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(modal).toBeHidden({ timeout: ciTimeout(2500) });
+  await expect(home(page)).toBeFocused();
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
+});
+
+test.describe('touch opening', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'zh-TW' });
+  test('touch skips the live picture and the same tap cannot start a race', async ({ page }, info) => {
+    await page.goto('/');
+    await page.locator('#startup-enter').tap();
+    await waitForHome(page);
+    const modal = overlay(page);
+    await expect(modal).toBeVisible();
+    await expect(modal.getByText('點擊畫面任意處', { exact: true })).toBeVisible();
+    await page.screenshot({ path: info.outputPath('opening-touch-hint-zh.png') });
+    const box = await modal.boundingBox(), target = await home(page).boundingBox();
+    // Tap over Start's screen position (not over the Skip button).
+    const x = target.x + target.width / 4, y = target.y + target.height / 2;
+    expect(x).toBeGreaterThan(box.x);
+    expect(x).toBeLessThan(box.x + box.width);
+    expect(y).toBeGreaterThan(box.y);
+    expect(y).toBeLessThan(box.y + box.height);
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id, [x, y])).toBe('cinematic-opening');
+    await page.touchscreen.tap(x, y);
+    await expect(modal).toBeHidden({ timeout: ciTimeout(2500) });
+    await expect(home(page)).toBeFocused();
+    await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
+  });
+});
+
 test('first launch with reduced motion goes directly to Home', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await enter(page).click();
   await expect(home(page)).toBeFocused();
   await expect(overlay(page)).toBeHidden();
+});
+
+test.describe('opening visual preferences', () => {
+  test.use({ lowGraphics: false });
+  for (const [preference, enabled, comfortable, attribute, value] of [
+    ['effects off', false, false, 'data-vfx-enabled', 'false'],
+    ['Comfort mode', true, true, 'data-vfx-comfort', 'true'],
+  ]) {
+    test(`first launch with ${preference} bypasses the world opening`, async ({ page }) => {
+      await page.addInitScript(visuals => {
+        localStorage.setItem('skyline-rush-vfx', JSON.stringify(visuals));
+      }, { quality: 'low', enabled, comfortable });
+      await page.goto('/');
+      await expect(page.locator('body')).toHaveAttribute(attribute, value);
+      await enter(page).click();
+      await expect(home(page)).toBeFocused();
+      await expect(overlay(page)).toBeHidden();
+      await expect(page.locator('#app')).not.toHaveAttribute('inert', '');
+    });
+  }
 });
 
 test('a returning visit enters Home directly and can replay opening from settings', async ({ page }) => {
@@ -50,8 +109,10 @@ test('a returning visit enters Home directly and can replay opening from setting
   await page.locator('[data-settings-section="display"]').click();
   await page.getByRole('button', { name: 'Replay opening', exact: true }).click();
   await expect(overlay(page)).toBeVisible();
-  await overlay(page).getByRole('button').click();
+  await page.keyboard.press('Space');
+  await expect(overlay(page)).toBeHidden({ timeout: ciTimeout(2500) });
   await expect(home(page)).toBeFocused();
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
 });
 
 test('renders Garage, Coast and Tokyo in order, then returns to the same Home', async ({ page }, info) => {
@@ -59,6 +120,8 @@ test('renders Garage, Coast and Tokyo in order, then returns to the same Home', 
   await page.goto('/');
   const canvas = page.locator('#world');
   await canvas.waitFor();
+  // The opening title must not depend on how the Home navigation is laid out.
+  await page.locator('.topbar .brand').evaluate(el => el.classList.remove('brand'));
   await canvas.evaluate(el => {
     window.openingVenues = [];
     const observer = new MutationObserver(() => {
@@ -70,10 +133,12 @@ test('renders Garage, Coast and Tokyo in order, then returns to the same Home', 
   await enter(page).click();
   const modal = overlay(page);
   await expect(modal).toBeVisible();
+  await expect(modal.locator('strong > svg')).toHaveAttribute('viewBox', '0 0 38 38');
+  await expect(modal.locator('strong img')).toHaveAttribute('src', /skyline-rush-wide\.svg$/);
   await expect(canvas).toHaveAttribute('data-opening-venue', 'garage', { timeout: ciTimeout(9000) });
   await page.screenshot({ path: info.outputPath('01-real-garage.png') });
   await expect(modal).toBeHidden({ timeout: ciTimeout(32_000) });
-  expect(await page.evaluate(() => window.openingVenues)).toEqual(['garage', 'coast', 'tokyo', 'coast']);
+  expect(await page.evaluate(() => window.openingVenues)).toEqual(['garage', 'coast', 'tokyo', 'coast', 'home']);
   await expect(canvas).not.toHaveAttribute('data-opening-venue', /./);
   await expect(home(page)).toBeFocused();
 });
@@ -89,6 +154,7 @@ for (const [axis, viewport, panes, scene] of [
     await page.goto('/');
     await expect(page.locator('body')).toHaveAttribute('data-fold-axis', axis);
     await enter(page).click();
+    await expect(overlay(page)).toBeVisible({ timeout: ciTimeout(16_000) });
     const skip = overlay(page).getByRole('button', { name: 'Skip opening' });
     await expect(skip).toBeFocused();
     const box = await skip.boundingBox(), pane = panes[scene];
@@ -101,3 +167,35 @@ for (const [axis, viewport, panes, scene] of [
     await expect(home(page)).toBeFocused();
   });
 }
+
+test('a nested live canvas remains visible while chrome in the same wrapper is hidden', async ({ page }) => {
+  test.setTimeout(ciTimeout(120_000));
+  await page.goto('/');
+  const canvas = page.locator('#world');
+  await canvas.evaluate(el => {
+    const wrapper = document.createElement('div');
+    wrapper.id = 'test-scene-wrapper';
+    const sibling = document.createElement('div');
+    sibling.id = 'test-chrome';
+    sibling.textContent = 'Reorganized menu';
+    el.before(wrapper);
+    wrapper.append(el, sibling);
+    Object.assign(window, { openingTestCanvas: el });
+  });
+  await enter(page).click();
+  await expect(overlay(page)).toBeVisible();
+  await expect(canvas).toHaveAttribute('data-opening-venue', 'garage', { timeout: ciTimeout(12_000) });
+  const opacity = locator => locator.evaluate(el => {
+    let result = 1;
+    for (let current = el; current; current = current.parentElement) result *= Number(getComputedStyle(current).opacity);
+    return result;
+  });
+  const chrome = page.locator('#test-chrome');
+  expect(await opacity(canvas)).toBe(1);
+  expect(await opacity(chrome)).toBe(0);
+  await expect(page.locator('#app')).toHaveAttribute('inert', '');
+  await overlay(page).getByRole('button', { name: 'Skip opening' }).click();
+  await expect(home(page)).toBeFocused();
+  expect(await opacity(chrome)).toBe(1);
+  expect(await canvas.evaluate(el => el === window.openingTestCanvas)).toBe(true);
+});

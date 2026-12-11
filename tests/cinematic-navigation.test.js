@@ -55,3 +55,15 @@ test('inspection and customization select one temporary move, and ordinary catal
   assert.equal(motion.sample(missions, 450, true), null);
   assert.equal(motion.sample(garage, 540, true)?.name, 'garage-catalog');
 });
+
+test('the first camera move after Results uses its actual destination, while Replay has no menu move', () => {
+  for (const [phase, garage, expected] of [
+    ['ready', true, 'garage'],
+    ['ready', false, 'home'],
+    ['countdown', false, null],
+  ]) {
+    const motion = createNavigationMotion();
+    motion.sample({ phase: 'finished', garage: false, trackId: 'coast' }, 0, false);
+    assert.equal(motion.sample({ phase, garage, trackId: 'coast' }, 100, true)?.name ?? null, expected);
+  }
+});

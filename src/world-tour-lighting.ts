@@ -73,7 +73,7 @@ function tokyoStreetLight(station: number, side: number) {
 
 /** Keep the light count fixed when a World Tour car crosses between lighting districts. */
 export function updateWorldTourLamps(lamps: readonly PointLight[], trackId: string, distance: number, reducedMotion: boolean,
-  place: (id: string, d: number, x: number, y: number, origin: number) => readonly [number, number, number], sunny = false): void {
+  place: (id: string, d: number, x: number, y: number, origin: number) => readonly [number, number, number], sunny = false, openingTokyo = false): void {
   const lit = !reducedMotion && ['taipei', 'tokyo', 'coastal'].includes(trackId);
   lamps.forEach((lamp, index) => {
     lamp.visible = lit;
@@ -81,7 +81,8 @@ export function updateWorldTourLamps(lamps: readonly PointLight[], trackId: stri
     const side = index === 0 ? -1 : 1;
     const street = trackId === 'tokyo' ? tokyoStreetLight(distance, side) : null;
     lamp.intensity = sunny ? 0 : street?.intensity ?? (trackId === 'taipei' ? .22 : .17); // still visible: the light count is a shader key
-    lamp.color.set(street?.color ?? (trackId === 'coastal' ? '#c4c9b7' : '#cfbf9f'));
+    const openingTint = openingTokyo && street && !sunny ? (side < 0 ? TOKYO_LIGHTS.cyan : TOKYO_LIGHTS.rose).color : undefined;
+    lamp.color.set(openingTint ?? street?.color ?? (trackId === 'coastal' ? '#c4c9b7' : '#cfbf9f'));
     lamp.position.fromArray(place(trackId, distance + 26, side * (street?.offset ?? 17), street?.height ?? 10.5, distance));
   });
 }

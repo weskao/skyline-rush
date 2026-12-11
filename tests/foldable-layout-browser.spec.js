@@ -211,6 +211,7 @@ test.describe('rotation with two active touch pointers', () => {
   test('releases both hands and keeps per-orientation storage', async ({ page, context }) => {
     await page.addInitScript(() => {
       localStorage.setItem('skyline-rush-auto', 'off');
+      localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1');
       localStorage.setItem('skyline-rush-controls', JSON.stringify({ version: 1, mode: 'buttons', hand: 'right' }));
       localStorage.setItem('skyline-rush-controls-layout-v2', JSON.stringify({
         version: 2, portrait: { nitro: { x: 0.78, y: 0.78 } }, landscape: { nitro: { x: 0.78, y: 0.76 } },
@@ -218,6 +219,7 @@ test.describe('rotation with two active touch pointers', () => {
     });
     await page.goto('/');
     await page.locator('#start-button').click();
+    await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(20_000) });
     const key = 'skyline-rush-controls-layout-v2';
     const saved = await page.evaluate(key => localStorage.getItem(key), key);
     const left = page.locator('[data-control="left"]'), gas = page.locator('[data-control="throttle"]');

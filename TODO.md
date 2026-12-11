@@ -1,3 +1,9 @@
+# 移除失效的「護欄輔助」設定（2026-12-11，`refactor/remove-rail-assist`）
+
+- [x] v0.33.0 操控（`player-lateral.js`）不讀取 `railAssist`，Settings 開關已無作用。移除設定欄位、輸入旗標、面板勾選框與 en／zh-TW 文案；舊存檔中的值會被丟棄。
+- [x] RED（LOCAL-NODE，develop `4c130f2b`）：新版 `control-settings`／`input` 測試 4 項失敗；修正後 58 項通過。`pnpm test` 5193 通過 0 失敗、typecheck、module-size、build 通過；Settings 面板 13 項 Chromium 測試通過。
+- [ ] GitHub `quality-gate` 驗收；`src/nose-steer.ts` 的 `noseStep`（含其 rail assist 分支）已無呼叫端，待決定是否移除。
+
 # 路邊建築細節 Phase A：程序天際線（2026-12-11）
 
 - [x] 程序天際線（Low、Endless、練習與 kit 未載入時的 Coast／Neon）改為玻璃主體加 5 個飾帶部件：店面簷口、腰帶、懸挑層、退縮頂冠、機房或尖塔（`src/skyline-building.ts`）。飾帶併入原 160 棟的 InstancedMesh（960 個 instance），以 instanceColor 呈較亮混凝土色，draw call 不變。`tests/skyline-building.test.js` 4 項；第 3 項在舊 `updateSkyline` 上 RED（0 ≠ 800），第 4 項在缺 `shadeSkylinePool` 時 RED。提交 `da262ef7`。
@@ -6,6 +12,12 @@
 - [x] 效能 ABAB（LOCAL-CHROME，Neon Low 桌面，`8218c3f1` 對 `da262ef7`，各 3 輪中位數）：1,500 m draw call 154 → 154、render 提交 p50 1.6 → 1.6 ms、三角形約 +9.4k；6,500 m draw call 149 → 149、p50 1.5 → 1.5 ms。僅量 CPU 提交，未量 GPU 時間；未測實體手機。
 - [x] Low 畫質前後實機截圖：Neon 1,500／6,500 m 行駛與 Home，桌面、手機直向與橫向；6,500 m 對照圖已送 Telegram。
 - [ ] 中等以上畫質的 Blender 建築細節：依擁有者決定轉交 Phase B（Neon）與 Phase C（Tokyo）。
+
+# Garage 車漆 shader 預熱（2026-12-11）
+
+- [x] RED：`91b5188` 的 CI #48745633246 shard 11 與 retry 皆在切換車漆時由 165 增至 169 programs，geometries 維持 555。同步共用 clearcoat variant 預熱與逐一車漆的 GPU 計數檢查；未改畫質或車漆。
+- [x] 本機 `node --test tests/matte-paint-finish.test.js` 4/4、`node --test tests/module-size.test.js` 3/3、TS/Vue/JS 型別檢查通過。
+- [ ] 完整 `make verify`、正式建置、實際 WebGL 與跨車型/跨裝置視覺驗收、exact-HEAD CI quality-gate。此環境的 GitHub tarball 依賴下載受阻，稀疏 checkout 缺少 public 素材；完整驗收保留未勾選。
 
 # World Tour 著色器與燈塔可見性（2026-12-10）
 
@@ -20,12 +32,30 @@
 
 - [x] 使用現有車型及賽道畫面作為生成參考；製作 22 張 16:9 PNG、兩張總覽及 [分鏡鏡頭表](docs/cinematics/storyboards/README.md)。缺檔測試先失敗，補齊後 4 項素材完整性測試通過。
 - [x] 18 秒即時開場已接入現有 Garage、Coast 與 Tokyo 場景。車輛以獨立呈現狀態起步、漂移、加速及飛行；首次可跳過、之後直接進首頁，並可從設定重播。
+- [x] 開場最後一鏡以標準氮氣尾跡和經典胎紋，讓車輛從畫面外加速駛入、甩尾定位；不修改玩家裝備。
 - [ ] 逐鏡驗收開場構圖、光影、聲音、減少動態、低畫質和現有鏡頭交接；修到參考稿要求。
-- [x] 倒數鏡頭在 GO 前交回駕駛鏡頭；完賽後以呈現時鐘播放終點鏡頭，提供「查看結算」即時略過，不改官方計時、名次、物理、獎勵和存檔。
+  - [x] `b317343` 的 22 鏡已用實際遊戲畫面逐張比對，另驗證兩種畫質的自然開場播放，以及跳過後的真實倒數與結算名次、時間。詳見[分鏡實作檢視](docs/cinematics/storyboards/README.md#live-implementation-review)；這不等同實機效能或像素一致。
+  - [x] 第 9 鏡從真實海岸賽道低角度取景，手機直向在起飛初段不再被護欄遮擋；已查閱同一時點的實際遊戲前後對照，並以兩種折疊模擬確認。
+  - [x] 第 11 鏡維持桌面構圖，在手機直向與兩種折疊模擬中把車輛保留在標誌所在的有效畫面；Chromium 四種版面通過。
+  - [x] 第 9–11 鏡以同一側車尾為構圖基準，近距起飛接到海岸遠景，再在同一條路上減速降落、銜接片名，不重置車輛位置；第 12 鏡直接沿用首頁取景，讓車從能保持前進方向的一側駛入。新增五項先失敗再通過的回歸測試。
+  - [x] 桌機、手機直向及兩種折疊模擬已驗證海岸飛行、片名與首頁駛入；正式版自然播完可回首頁，開賽仍先播動畫才倒數。
+  - [x] 補接輪圈近景到整車環拍、東京甩尾到氮氣追車。桌面、手機直向與折疊模擬用實際遊戲畫面重驗，小畫面保留車頭空間。
+  - [x] 東京 Medium 開場卸載場景時保留少量材質供短時間重播，60 秒後釋放未使用材質。軟體渲染驗證可避免重播時重編譯部分路面著色器；不等同首次切景或實機 FPS 通過。
+  - [x] 沙丘等獨立首頁展示場使用同一駛入節奏，氮氣與胎痕跟隨實際車輛，結束或跳過時恢復普通首頁。
+  - [ ] 首次切入東京與實機效能驗收。
+- [x] 賽前動畫播完或跳過後，才顯示、播放完整 3、2、1 倒數。支援觸控／點擊任意處、Esc／空白鍵，以及「設定 → 顯示」一律跳過。
+  - [x] 第 17 鏡從真實起跑格的車頭外側取景，窄幅沿賽道前移，不跨越護欄；五種 Chromium 模擬版面（含書本式與桌上式折疊）均驗證實際畫面及跳過後的第 3 秒倒數。
+- [x] 開場換景與賽前遠近鏡使用短幅光影銜接，仍只渲染實際遊戲場景、不干擾跳過與倒數。
+  - [x] 低畫格率如果剛好跨過整段過光，下一張已繪製畫面保留短而較淡的光影尾段，不增加渲染或延後倒數。Coast→Tokyo 和起跑格兩個斷點皆先重現失敗再修正。
+  - [x] 開場可在畫面任意處點擊／輕觸，或用 Esc／空白鍵跳過；中英提示依輸入方式切換。桌面滑鼠、繁中手機觸控及設定重播後以空白鍵跳過，皆驗證回首頁焦點且不誤觸開賽。
+- [x] 完賽後以呈現時鐘播放終點鏡頭，提供「查看結算」即時略過，不改官方計時、名次、物理、獎勵和存檔。
+  - [x] 終點由行駛視角接到車身側後方，正常播完保留同一鏡頭當結算背景；手機與折疊使用獨立安全構圖，略過／減少動態不保留電影鏡頭。
+  - [x] 結算直接進入獎勵車庫使用車庫鏡頭；原本的返回首頁及重試互不影響。真實 Vantaire GT 解鎖在一般與減少動態下均重驗通過。
 - [x] 車庫進出、換車、套用賽道及回大廳使用短幅即時鏡頭；返回模式／賽道選單時依畫面尺寸做方向性轉場，保留原控制焦點及下載流程。
 - [x] 車庫檢視、車漆、特效和返回車庫清單共用現有即時場景與短幅鏡頭；保留返回焦點。
 - [ ] 逐鏡調校互動轉場構圖，完成跨裝置外觀、音效及效能驗收。
 - [ ] 驗證鍵盤／觸控、旋轉、低畫質、減少動態、播放中取消、音效與資源清理；保存實際 WebGL 畫面與錄影到 `artifacts/cinematics/`，再核對各鏡頭。
+  - [x] 瀏覽器模擬完賽鏡頭播到一半時由橫向切到直向：車身留在畫面內，影片不重播，結算焦點、名次及時間不變。
 - [ ] 執行完整 `make verify`，並確認精確提交的 GitHub Actions 結果。
 
 ## Tianhang R2 rear diffuser height (2026-12-10)
@@ -102,6 +132,7 @@
 - [x] 徽章亮面改版：使用圓潤立體琺瑯重新繪製 11 款，移除逐格底板；「已裝備」保留亮面勾章與非互動文字。
 - [x] 入場動效增加單次小粒子，遵循特效、舒適、低畫質、減少動態和強制色彩設定。
 - [x] 「已裝備」改為有勾選標示的非互動狀態，與「免費試用」按鈕區分，保留鍵盤焦點。
+- [x] 特效卡片的「已裝備」圖示與文字整組置中；桌面、手機直向及橫向瀏覽器版面已核對。
 - [ ] GitHub 完整回歸及實機驗收。
 
 ## 選擇賽道：滑行與預覽負載（2026-12-10）
@@ -7790,8 +7821,25 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] 噴口：`REAR_PORTS` 改為依車讀取（`src/rear-ports.ts`），Riftfin 恰好兩個同高同徑的後噴口；Roadster 與 GT 不變（`tests/rear-port-count.test.js`）。
 - [x] 目錄與存檔：需 24 顆星或每車一次的 24 小時試駕；雲端存檔與 `firestore.rules` 接受此 ID；名稱為 Riftfin T2／裂鰭 T2；共用塗裝「消光灰」為其出廠色。Node 單元測試綠燈。
 - [x] What's New：v0.34.0 條目已標上版本，Riftfin 另起新的 UPCOMING 條目（en、zh-TW），`tests/release-notes.test.js` 綠燈。尚缺實機畫面或影片，於發版前補錄。
+- [x] 模型重做（2026-12-11，對照 `assets-src/cars/riftfin-t2/matte-gray/01`–`07`）：只留掃描的 +X 半邊鏡射後體素重建，`iron` 填平皺摺與座艙綁帶溝；輪拱、雙燈縫、被龍骨分開的進氣口、尾燈槽、擴散器與座艙玻璃都是切在乾淨邊上的真幾何，輪子依 07 重新建模，不出貨貼圖。High 24,067 三角形／831,800 B／23 draws／2 張貼圖 → 23,130／116,232 B／23 draws／0 張；Low 13,927／346,212 B → 12,456／78,548 B；材質數 8 不變。`check-glb --promote` 兩個 LOD 皆 PASS。`tests/riftfin-t2-model.test.js` 新增左右對稱與雙鰭、玻璃平整兩項並收緊皺摺上限，在舊 GLB 上為 RED（左右差 0.252 m／0.259 m，玻璃摺面 16.9%／24.3%，皺摺 7.6%／12.9%），新 GLB 綠燈。噴口、升力噴嘴與風扇節點未改。對照圖 `.artifacts/riftfin-compare/sheet.png`（`compare/render_compare.py`，Blender Cycles，非遊戲畫面）。
+- [x] 模型第二輪對照（2026-12-11，`build.py`）：進氣口改為被龍骨分開的一道低薄縫；尾燈槽沿車身表面取樣，水平且從龍骨旁延伸到車角；側凹槽加深並加門檻線；後輪之後往車尾收窄；座艙為一整片水滴玻璃並使用平滑泡罩法線；輪子有凸出的六角鎖、切穿的梯形窗與人字胎紋。噴口、升力噴嘴與風扇節點未改。High 23,130 三角形／116,232 B／23 draws → 30,676／137,224 B／23 draws；Low 12,456／78,548 B → 16,322／90,384 B／23 draws；材質 8、貼圖 0。`check-glb --promote` 兩個 LOD 皆 PASS，manifest 已重新釘選。`tests/riftfin-t2-model.test.js` 新增「reference details」一案，在第一輪 GLB 上為 RED（尾燈槽長 0.57 m、進氣口頂 0.43 m、稜線摺角 0.05／無、側凹槽 0.066／0.058 m、收尾比 0.714／0.711、玻璃離中線 0.035 m、法線轉折 242／245 度每公尺、無六角鎖、無胎紋），新 GLB 綠燈（0.93 m、0.25 m 以下、0.40／0.46、0.128／0.120 m、0.670／0.643、0、116／112、6 角凸出 0.15 m、1.2 cm）。選車卡 `car-picker/riftfin-t2@3x.webp` 已重繪。對照圖 `.artifacts/riftfin-compare/sheet.png`（Blender Cycles，非遊戲畫面）。
+- [ ] 模型與概念圖的剩餘差距：俯視輪廓比概念圖短而寬（比例照掃描），車尾只能在後輪之後收窄；尾噴孔較小（合約尺寸不動）；座艙玻璃比概念圖的泡罩小，棚燈下仍會映出燈具；引擎蓋稜線在消光漆下偏淡；胎紋比概念圖粗。需美術確認是否接受。
 - [ ] 瀏覽器驗收（**未執行，擁有者 2026-12-11 要求跳過**）：`tests/riftfin-t2-browser.spec.js` 已撰寫並通過靜態檢查（`browser-timeouts`、`browser-specs-load`），但未實際執行。尚未執行：`HERO_CAR=riftfin-t2` 矩陣、桌面與 390×844、844×390 的真實 WebGL 截圖、`make verify` 的瀏覽器部分，以及 `/screen-record`。
 - [ ] 比例：`fitToRoadsterSize` 的 y、z 共用一個縮放係數，因此 Riftfin 車頂顯示比 Roadster 高約 6.5%，車長則短一些（兩者各在 8% 內，車頂高 × 車長在 3% 內）。需美術確認。
+- [x] 消光灰一致性（feature/riftfin-t2-matte-consistency）：盤點 Home、Garage 展示間、Garage 道路視角、Studio、漂移預覽、Coming Soon、車輛首映、比賽、兩張卡圖與 Low/High 共 10 種畫面。發現兩處差異，皆已修在共用塗裝路徑：
+  - Garage 漂移預覽只收到顏色字串，車身沿用 Roadster 的亮面（metalness 0.15、roughness 0.265、clearcoat 0.8），且 rig 再把它複製到 GLB 上。所有車、所有塗裝都受影響。修正：改傳整個 `PaintPreset`，並呼叫 `applyPaintFinish`。
+  - 車輛首映完全沒有套用塗裝，顯示的是 GLB 內建的材質。修正：新增 `paintCarModel`，套用 catalog 的 `defaultPaint`。
+  - 兩處都只在建立時寫入一次，沒有新增 draw call、材質、shader 或每幀配置。
+  - 防護測試：`tests/car-paint-every-surface.test.js`。修正前為 RED（每種塗裝的 metalness 都是 0.15，首映也沒有接上），修正後 GREEN。規則寫入 `.claude/rules/garage-equipment.md`。
+- [x] 消光灰真實 WebGL 擷取：`tests/riftfin-matte-surfaces-browser.spec.js` 15/15 通過（1440×900、390×844、844×390；Low 與 High）。每個畫面的 `*_paint` 都是 `#45484c`、0.08、0.82、clearcoat 0，主渲染器的 envMapIntensity 一律為 0.3。玻璃為 `#121416`，roughness 在展示間/Studio 是 0.06，在戶外是 0.18（依原設計）。截圖與材質 JSON 放在 `artifacts/riftfin-matte/`（已加入 gitignore），用 `RIFTFIN_SHOTS=artifacts/riftfin-matte` 重新產生。本次擷取使用的是 91b51888 的模型（`feature/riftfin-t2-car` 沒有新 commit）。
+- [ ] 消光灰保留的差異（依原設計，請擁有者確認）：
+  - 各場景的燈光不同，因此同一材質的明暗看起來不一樣：Home 是夜景，偏暗；首映使用自己的 RoomEnvironment，environmentIntensity 0.72，偏亮；漂移預覽沒有環境貼圖。
+  - High 的曝光為 0.8，Low 為 1.07。
+  - 鬼影車為所有車共用的半透明藍色。
+  - 換車時會沿用已裝備的塗裝（擁有者決定）。
+  - 漂移預覽掛載後不會跟著換塗裝（既有行為）。
+  - 未驗證：實機、結果畫面、瀏覽器中的程序化 fallback 車、雲端合併存檔（後兩項只做了程式碼走查）。
+- [ ] 模型皺摺（轉交重建 `feature/riftfin-t2-car` 的 session）：引擎蓋、前保桿、側進氣口、後葉子板與車頂邊緣的皺摺需要撫平，以符合 `assets-src/cars/riftfin-t2/matte-gray/00-overview.jpg` 的流線外型；兩張卡圖也看得到這些皺摺。
 
 ## Hybrid 3D asset pipeline — maintainability rollout
 

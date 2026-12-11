@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createModelCache, type ModelHandle } from './asset-model-loader.ts';
-import { CARS, type CarId } from './car-catalog.ts';
+import { CARS, defaultPaint, type CarId } from './car-catalog.ts';
+import { PAINTS, paintCarModel } from './appearance.ts';
 import { createKtx2Provider } from './garage-model.ts';
 import { addPlayerCarTrim, playerCarAssetQuality } from './player-car-appearance.ts';
 import { CAR_REVEAL_MS, carRevealShot, type CarRevealShot } from './acquisition-car-camera.ts';
@@ -67,6 +68,7 @@ export async function playCarReveal(
     car.position.sub(center);
     scene.add(car);
     addPlayerCarTrim(car, CARS[id].model);
+    paintCarModel(car, PAINTS[defaultPaint(id)]); // its factory paint by the shared path, not the GLB's baked finish
     studio = buildStudio(scene, half);
 
     const room = new RoomEnvironment();

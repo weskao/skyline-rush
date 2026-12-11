@@ -6,7 +6,7 @@ import { FEEDBACK_SOUNDS, FEEDBACK_TEXTURES } from '../src/feedback-sounds.ts';
 
 test('cinematic accents have authored sound and short bounded tails instead of reusing race signals', () => {
   const shots = new Set(OPENING.map(shot => shot.id));
-  assert.equal(Object.keys(OPENING_CUES).length, 7);
+  assert.equal(Object.keys(OPENING_CUES).length, 8);
   for (const [shot, cue] of Object.entries(OPENING_CUES)) {
     assert.ok(shots.has(shot));
     assert.match(cue, /^cinematic-/);

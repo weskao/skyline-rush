@@ -2,7 +2,7 @@ import { createRace } from './game.js';
 import { garagePreset } from './garage-camera.ts';
 import { isOpeningRoad, type OpeningLocation } from './cinematic-locations.ts';
 
-const studio = garagePreset('front');
+const studio = { ...garagePreset('front'), showroom: true } as const;
 
 /** Preview-only actors are isolated from Home selection and from the live race lifecycle. */
 export function createCinematicRehearsal() {

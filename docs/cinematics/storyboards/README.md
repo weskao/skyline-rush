@@ -16,18 +16,99 @@ Fields of view are **vertical degrees**. "Live" means the current responsive cam
 The implementation column identifies the planned owning integration, not a claim that
 the sequence is already wired or visually accepted.
 
+## Maintenance boundary
+
+Shot data, playable road locations, actor lighting and effect cues are independent of the Home
+or Garage layout. The Garage adapter sends its current page, section and displayed car; the
+world adapter supplies the viewport pane. Reordering controls, changing labels or moving the
+canvas does not require editing shot definitions. The opening screen marks the live scene so
+navigation remains hidden even when it shares a layout wrapper with the canvas. The opening
+screen owns its overlay and focus; countdown and race results still come from the game.
+
+## Light, lens and handoff
+
+The editorial dips use one live frame: brief dark-blue grading bridges actual
+venue changes and the Tokyo station reposition, without crossing two rendered
+scenes, hiding Skip, or pausing the 18-second authored clock. Other short cuts,
+such as the wheel-to-body reveal, keep their practical light and action cadence.
+The race grid uses a gentler dip between the aerial, outside-front and chase views;
+the last camera still hands off to the live driving rig before 3–2–1.
+If a slow frame skips the entire dip, the first submitted incoming frame gets
+a weaker grade which eases back over 140 ms of presentation time. This does not
+add a draw or fix the underlying render stall.
+
+The opening can be skipped with a single tap or click anywhere, Esc, or Space.
+The hint matches the current input type and locale; skipping restores Home
+focus without carrying that input into a race.
+
+On wide displays the finish angle eases directly from the driving camera. On
+narrow/folded views it reveals a separately framed, pane-safe shot instead of
+pushing the car past the hinge or edge during a long optical blend. The lens
+moves toward the flank and eases back into a matching rear-quarter pose. With
+natural playback that same last pose and grade stay visible behind Results.
+Skip/Comfort and manual cameras retain their original control paths. This edit
+uses the real runout and camera, not a replay of a different finish or a static
+backdrop.
+
 ## Live implementation review
 
-The current branch renders every opening beat with live scenes. Each beat
-still needs comparison with the authored framing and lighting below; a
-visible 3D shot is not by itself a visual acceptance. The review uses two
-different captures: uninterrupted playback for sequence and focus, and
-held live WebGL renders for shot composition, not timing or FPS.
+The branch renders every opening beat with live scenes. All 22 shots were
+compared with the storyboard at `b317343` using the actual gallery and live WebGL cameras.
+Uninterrupted playback separately verified the opening sequence and focus in
+Chromium Low and Medium; held frames show composition, not timing or FPS.
+
+- **01–04:** The existing car and Garage rig supply the cyan ignition,
+  right-facing wheel and silhouette, and ring orbit. The camera pulls back
+  from the wheel into the full car, then rises into the same orbit without
+  changing the framing at either beat marker. The real floor and lamp
+  retain their authored materials rather than the concept's gloss.
+- **05–08:** Launch, Tokyo corridor, tire mist, and nitro use the actual track
+  and selectable effect library, not the denser neon or haze of the concept.
+  The establishing shot uses the real Tokyo Tower approach. The cut to the
+  station introduces one continuous drift and nitro pass, with a cooler tint
+  on the same road lights only during the opening. The drift camera follows
+  the rear quarter so the rear tires and the lane ahead stay visible, even in
+  a narrow or folded pane. As boost starts on the same line, the camera
+  carries that rear-quarter view forward into the chase instead of jumping
+  from the drift to a separate angle. The existing tire mist is subtle; no background or
+  effect is composited into the game from the storyboard.
+- **09–12:** Coast flight, shore reveal, and title keep the real coastline.
+  The low takeoff view tracks the car from behind, keeping the short
+  portrait camera on the road side of the guardrail until the car clears it.
+  The flight rises into the wide shoreline view, then visibly descends and
+  slows into the title without changing road station. An uncut camera path
+  carries the near flight into the crane and returns to the title angle. At
+  the final location edit the lens starts in the real Home view and the car
+  enters quickly from the edge, instead of showing a sky-only angle before the
+  showcase. The settled car and live Home use exactly the same camera.
+  Alternate real showroom scenes drive nitro and wheel marks from that
+  same timed cue using their own stage car, without changing the normal
+  showroom or the equipped effects. Medium Tokyo can briefly retain its
+  detached road and decal surfaces for an immediate replay; it releases
+  unused surfaces on expiry, and the cold cut remains a separate concern.
+- **13–15:** The live Garage retains its controls and swaps in the Vantaire GT
+  without a second car. The real track gallery keeps the Coast preview and its
+  accessible selection controls rather than becoming a static wide image.
+- **16–19:** The grid overview settles into an outside-lane move and a chase
+  pose. The starting-grid truck now stays on the outside front quarter; in narrow
+  panes it dollies forward rather than crossing the rail. Five browser layouts
+  show the actual field and retain the cut to the normal HUD and countdown.
+  A separate countdown capture shows the real 3 after the film, with the
+  HUD visible. The Coast rail is brighter than the concept; a trial extending
+  finish bloom protection to the grid was not effective enough to keep.
+- **20–22:** The actual line and rear-flank runoff remain visible. In the
+  finish fixture, 8th out of 8 at 1:19.68 was unchanged at Results; Choose
+  track returned control to the existing car and track in Home.
+
+Browser-emulated portrait, landscape, and book/tabletop fold checks are
+separate from physical-device performance, which remains unverified.
 
 Garage Inspect, Paint, and Effects use short moves of the existing camera;
 scrolling ordinary catalog sections doesn't move it. These transitions
 respect the same motion preferences as other menu changes. Folded opening
-and finish actions follow the active scene pane, not the opposite pane.
+and finish actions follow the active scene pane, not the opposite pane. The pre-race film does not
+play a countdown tick on the warm-up render; each digit and tick begin
+after the film completes or is skipped.
 
 ## Opening: 18 seconds
 
@@ -49,6 +130,7 @@ and finish actions follow the active scene pane, not the opposite pane.
 - **Trajectory and lens:** Short macro dolly in. Vertical FOV: 24.
 - **Timing:** 0.00 s cue, 1.45 s duration. Slow ease-out.
 - **Lighting and grade:** Cool lamp practical over deep navy. Restrained lamp bloom; soften background.
+- **Live grade:** Medium and High isolate the cyan lamp with a higher bloom threshold during this shot only. Low keeps its existing no-bloom path; the next cut restores the regular studio grade.
 - **Audio:** Low ignition + bass pulse.
 - **Entry and exit:** Dark practical on → lamp-to-rim match cut.
 - **Integration owner:** opening director and existing World camera.
@@ -77,6 +159,7 @@ and finish actions follow the active scene pane, not the opposite pane.
 - **Trajectory and lens:** Widen then dolly inward. Vertical FOV: 39.
 - **Timing:** 3.00 s cue, 1.45 s duration. Ease-out.
 - **Lighting and grade:** White overhead key; warm bounce. Subtle bloom; strong silhouette.
+- **Live direction:** The opening wheel detail, car reveal, and orbit keep the car facing screen-right, like the storyboard, without changing timing or the player’s vehicle.
 - **Audio:** First music lift.
 - **Entry and exit:** Reflection cut → motion-matched orbit.
 - **Integration owner:** opening director and existing World camera.
@@ -117,6 +200,7 @@ and finish actions follow the active scene pane, not the opposite pane.
 - **Purpose:** Reveal Tokyo at speed.
 - **Eye and aim:** Roadside tracking three-quarter; look along Tokyo's neon canyon.
 - **Trajectory and lens:** Parallel truck; foreground pillars pass. Vertical FOV: 48.
+- **Live framing:** A rear shoulder camera leads into the real station corridor instead of facing across the road; compact and folded screens keep the car inside the active view.
 - **Timing:** 7.20 s cue, 1.25 s duration. Quick ease-out.
 - **Lighting and grade:** Cyan rails, localized magenta. Minor streaks in peripheral pixels.
 - **Audio:** Gear rise + street ambience.
@@ -161,8 +245,9 @@ and finish actions follow the active scene pane, not the opposite pane.
 - **Trajectory and lens:** Rising chase arc off guardrail height. Vertical FOV: 54.
 - **Timing:** 11.00 s cue, 1.85 s duration. Ease-in-out.
 - **Lighting and grade:** Warm shore practicals; lavender outlets. Short distinct exhaust plumes.
+- **Live grade:** The outdoor flight, coast overview, and title beats raise the bloom threshold and limit spill on the car and rails; the everyday race and the Home arrival keep their own lighting.
 - **Audio:** Rocket onset over bass.
-- **Entry and exit:** Continue upward camera → aerial.
+- **Entry and exit:** Continue through the last close-flight camera into the aerial; no venue cut.
 - **Integration owner:** opening director and existing World camera.
 
 
@@ -176,7 +261,7 @@ and finish actions follow the active scene pane, not the opposite pane.
 - **Timing:** 12.85 s cue, 2.15 s duration. Ease-out.
 - **Lighting and grade:** Sun behind coastal thin cloud. Mild haze for depth.
 - **Audio:** Wind and musical held note.
-- **Entry and exit:** Crane settle → sightline match.
+- **Entry and exit:** Rise to a wide shoreline view, then settle with the landing toward the title.
 - **Integration owner:** opening director and existing World camera.
 
 
@@ -185,10 +270,11 @@ and finish actions follow the active scene pane, not the opposite pane.
 ![11 Logo Reveal](./11-logo-reveal.png)
 
 - **Purpose:** Identify the game without obscuring the hero.
-- **Eye and aim:** Front three-quarter overlook; car center-right.
+- **Eye and aim:** Rear three-quarter overlook with the road ahead, matching the flight's screen direction.
 - **Trajectory and lens:** Slow stable push; hold title-safe area. Vertical FOV: 43.
 - **Timing:** 15.00 s cue, 1.40 s duration. Ease-out.
 - **Lighting and grade:** Warm sunrise and cool facing fill. Single title accent; no screen flash.
+- **Live title:** Reuse the Home emblem and wide brand lettering, with readable text if the artwork cannot load. On compact and folded screens the same camera pulls back so the car does not cross the edge of the active frame.
 - **Audio:** Logo resolve + music downbeat.
 - **Entry and exit:** Hero match → logo recedes into Home.
 - **Integration owner:** opening director and existing World camera.
@@ -200,7 +286,7 @@ and finish actions follow the active scene pane, not the opposite pane.
 
 - **Purpose:** Return motion and attention to interaction.
 - **Eye and aim:** Resolve to same Home anchor; reserve menu space.
-- **Trajectory and lens:** Blend into the live Home camera. Vertical FOV: 43→live.
+- **Trajectory and lens:** Start in the actual Home camera and bring the moving car into that frame; retain its selected lens and viewport.
 - **Timing:** 16.40 s cue, 1.60 s duration. Ease-in-out.
 - **Lighting and grade:** Preserve overlook lighting. Clear any cinematic masking.
 - **Audio:** Audio bridge to existing Home music.
@@ -209,6 +295,12 @@ and finish actions follow the active scene pane, not the opposite pane.
 
 
 ## Game-wide transitions
+
+Direction references: [Gran Turismo 7's trackside and music replays](https://www.gran-turismo.com/gb/news/00_1796083.html)
+and [Forza Horizon 5's in-game Initial Drive](https://forza.net/news/gamescom-2021-forza-horizon-5-debuts-cover-cars).
+For Skyline Rush the editorial choice is to keep one car and its line of
+travel identifiable during lens changes, and hand off to the actual live view
+rather than copy either game's footage or presentation timing.
 
 ![Transition keyframes 13–22](./transition-storyboard.png)
 
@@ -276,6 +368,9 @@ and finish actions follow the active scene pane, not the opposite pane.
 - **Purpose:** Set up player and rivals.
 - **Eye and aim:** Trackside just above wheel height; look across grid.
 - **Trajectory and lens:** Low, brief lateral truck. Vertical FOV: 42.
+- **Live framing:** 45°→48° to keep the whole car in the move. The active
+  scene pane owns the framing on folds; the move picks the outside of the
+  player’s starting lane so the next car is not in the foreground. [Crucible midpoint recipe](../../designs/crucible/pre-race-starting-grid.json).
 - **Timing:** 1.40 s cue, 1.10 s duration. Ease-out.
 - **Lighting and grade:** Track key and car reflections. Rivals visible only when mode has them.
 - **Audio:** Engine idle layer.
@@ -320,6 +415,10 @@ and finish actions follow the active scene pane, not the opposite pane.
 - **Trajectory and lens:** Short follow from a safe lateral point. Vertical FOV: 46.
 - **Timing:** 0.00 s cue, 1.35 s duration. Ease-out.
 - **Lighting and grade:** Respect time of day; restrained highlight. Optional purely presentational slowdown.
+- **Live compact framing:** On tall phones and split screens, both finish beats
+  use a car-centred version of the camera. [Crucible portrait runoff recipe](../../designs/crucible/finish-compact-roadster2.json).
+- **Live grade:** The finish film suppresses bloom around painted stripes
+  and strong reflections without changing track exposure or gameplay lighting.
 - **Audio:** One existing finish cue.
 - **Entry and exit:** Cut only after result exists.
 - **Integration owner:** race presentation, results and existing race audio.
@@ -375,13 +474,21 @@ a scene. The car's distance, drift, boost and lift poses belong to the preview,
 not to a user race. Garage, Coast, Tokyo and Coast again are asserted in order
 on successfully presented WebGL frames. The final shot returns to the Home
 track that was already selected; the scene rehearsal does not publish a track
-selection or race-ready event.
+selection or race-ready event. In shot 12, the real Home car approaches from
+outside the lens with the existing launch sound, standard NITRO trail and
+classic rubber drift. It settles onto the untouched display pose. The film
+uses a temporary loadout and restores the equipped cosmetics; reduced
+motion and interrupting the opening retain the normal Home behavior.
 
 The 18-second scene table, frame controller, sound accent map and route
 samples are owned by `src/cinematic-shots.ts`, `src/world-cinematic-frames.ts`,
 `src/cinematic-audio.ts` and `src/cinematic-locations.ts`. Camera and lamp
-changes are restored after the draw. The race grid samples the already-running
-countdown and returns the normal rig before GO. Shots 20–21 now use a 3.5-second presentation-only finish clock and
+changes are restored after the draw. On a race start with a countdown, shots 16–19
+play as a separate three-second presentation before the normal rig shows
+3–2–1. The race clock and countdown sounds stay held during the film.
+Touch or mouse click anywhere, Escape or Space releases the film; Settings
+→ Display can skip it every time. Reduced Motion, Comfort and effects-off
+go straight to the ordinary countdown. Shots 20–21 use a 3.5-second presentation-only finish clock and
 an immediate Show results action. Reduced motion, Comfort and effects-off
 retain the normal result behavior. The new camera never writes a result or
 changes the time/rank. The opening caps a single delayed graphics frame's

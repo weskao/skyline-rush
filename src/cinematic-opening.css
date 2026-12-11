@@ -1,4 +1,8 @@
-#app[data-cinematic-opening] > :not(#world) { opacity: 0 !important; }
+/* Preserve the live scene through arbitrary layout wrappers, but not their UI siblings. */
+#app[data-cinematic-opening] > :not([data-cinematic-scene], :has([data-cinematic-scene])),
+#app[data-cinematic-opening] :has([data-cinematic-scene]) > :not([data-cinematic-scene], :has([data-cinematic-scene])) {
+  opacity: 0 !important;
+}
 #cinematic-opening {
   position: fixed;
   inset: 0;
@@ -12,8 +16,21 @@
   background: none;
   color: #f1f8ff;
   overflow: hidden;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 #cinematic-opening::backdrop { background: transparent; }
+/* The same live canvas stays visible. Do not cross-render venues or obscure Skip. */
+.cinematic-cut-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: #050b15;
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .cinematic-cut-light { display: none; }
+}
 #cinematic-opening:is([data-shot="01-awakening"], [data-shot="02-wheel-detail"])::backdrop {
   background: radial-gradient(ellipse 82% 68% at 48% 60%, #07121c30 0%, #09152187 71%, #030711cc 100%);
 }
@@ -26,24 +43,44 @@ body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #cinematic-o
   bottom: max(16px, calc(env(safe-area-inset-bottom) + 9px));
   right: max(16px, calc(env(safe-area-inset-right) + 9px));
   min-block-size: 44px;
-  padding: 8px 19px;
+  display: grid;
+  gap: 3px;
+  padding: 8px 16px;
   border: 1px solid #b3d1e881;
   border-radius: 12px;
   background: #10212ae8;
   color: inherit;
-  font: 700 14px/1.15 system-ui, sans-serif;
+  text-align: start;
+  font: 700 14px/1.25 system-ui, sans-serif;
   cursor: pointer;
 }
+#opening-skip-hint { color: #d6e6f0; font-size: .86em; font-weight: 500; }
 #cinematic-opening button:focus-visible { outline: 2px solid #ffbc8f; outline-offset: 3px; }
 #cinematic-opening strong {
   position: absolute;
   inset-inline: 12px;
-  top: 18%;
-  text-align: center;
-  font: italic 900 clamp(24px, 6.2vw, 94px)/1 system-ui, sans-serif;
+  top: 16%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .2em;
+  font: italic 900 clamp(17px, 6.2vw, 82px)/1 system-ui, sans-serif;
   text-shadow: 0 4px 24px #000, 0 1px 3px #000;
 }
-#cinematic-opening strong span { color: #ff944c; }
+#cinematic-opening strong[hidden] { display: none; }
+#cinematic-opening strong > svg { flex: 0 0 auto; inline-size: 1em; block-size: 1em; color: #ff944c; }
+.opening-title-lettering { display: grid; inline-size: min(64%, 640px); min-inline-size: 0; container-type: inline-size; }
+.opening-title-lettering > * { grid-area: 1 / 1; }
+.opening-title-copy { text-align: center; white-space: nowrap; font-size: min(1em, 10cqw); }
+.opening-title-copy > b { color: #ff944c; }
+.opening-title-lettering > img { display: none; inline-size: 100%; align-self: center; }
+@media (forced-colors: none) {
+  #cinematic-opening strong[data-brand-art] img { display: block; filter: drop-shadow(0 3px 8px #000a); }
+  #cinematic-opening strong[data-brand-art] .opening-title-copy { visibility: hidden; }
+}
+@media (forced-colors: active) {
+  #cinematic-opening strong > svg, .opening-title-copy > b { color: CanvasText; }
+}
 body:not([data-phase="ready"]) #replay-cinematic-opening { display: none; }
 
 #skip-finish-cinematic {
@@ -61,8 +98,78 @@ body:not([data-phase="ready"]) #replay-cinematic-opening { display: none; }
   cursor: pointer;
 }
 #skip-finish-cinematic[hidden] { display: none; }
+.finish-entry-light { display: none; }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @media (max-aspect-ratio: 82/100) {
+    .finish-entry-light:not([hidden]) { display: block; }
+  }
+  body[data-fold-axis] .finish-entry-light:not([hidden]) {
+    display: block;
+    inset: var(--fold-scene-top) var(--fold-scene-right) var(--fold-scene-bottom) var(--fold-scene-left);
+  }
+  .finish-entry-light {
+    position: fixed;
+    z-index: 33;
+    inset: 0;
+    pointer-events: none;
+    background: #050b15;
+    animation: finish-entry-light 300ms ease-out both;
+  }
+  @keyframes finish-entry-light { from { opacity: .50; } to { opacity: 0; } }
+}
 
 body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #skip-finish-cinematic {
   inset-block-end: calc(var(--fold-scene-bottom) + max(16px, var(--fold-gap-bottom)));
   inset-inline-end: calc(var(--fold-scene-right) + max(16px, var(--fold-gap-right)));
 }
+
+/* The whole scene is a skip target. Keep the prompt near the active fold pane. */
+#skip-race-prelude {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  color: #f5faff;
+  background: linear-gradient(0deg, #060d1699, transparent 37%);
+  cursor: pointer;
+}
+#skip-race-prelude[hidden] { display: none; }
+#skip-race-prelude:focus { outline: none; }
+.race-prelude-hint {
+  position: absolute;
+  inset-inline-end: max(16px, env(safe-area-inset-right));
+  inset-block-end: max(18px, env(safe-area-inset-bottom));
+  display: grid;
+  gap: 3px;
+  min-block-size: 44px;
+  max-inline-size: min(85vw, 360px);
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: #0b1724e8;
+  border: 1px solid #8cb1c899;
+  text-align: start;
+  font: 700 14px/1.25 system-ui, sans-serif;
+}
+.race-prelude-hint > small { color: #d6e6f0; font-size: .86em; font-weight: 500; }
+#skip-race-prelude:focus-visible .race-prelude-hint { outline: 2px solid #ffc29d; outline-offset: 2px; }
+.race-prelude-touch, .opening-skip-touch { display: none; }
+@media (pointer: coarse), (hover: none) {
+  .race-prelude-touch, .opening-skip-touch { display: inline; }
+  .race-prelude-pointer, .opening-skip-pointer { display: none; }
+}
+/* Give the film the view, then restore the unchanged driving HUD on the first digit. */
+body[data-race-prelude] :is(#countdown, #race-info, #touch-controls, .topbar, .telemetry, .scene-shade),
+body:has(#skip-finish-cinematic:not([hidden])) :is(.topbar, .telemetry, .driving-message) { visibility: hidden; }
+body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #skip-race-prelude > .cinematic-cut-light {
+  inset: var(--fold-scene-top) var(--fold-scene-right) var(--fold-scene-bottom) var(--fold-scene-left);
+}
+body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) .race-prelude-hint {
+  inset-block-end: calc(var(--fold-scene-bottom) + max(18px, var(--fold-gap-bottom)));
+  inset-inline-end: calc(var(--fold-scene-right) + max(16px, var(--fold-gap-right)));
+  max-inline-size: min(360px, calc(var(--fold-scene-width) - 32px));
+}
+.race-prelude-setting { cursor: pointer; }
+.race-prelude-setting > input { flex: none; inline-size: 20px; block-size: 20px; accent-color: #ff9e5f; }

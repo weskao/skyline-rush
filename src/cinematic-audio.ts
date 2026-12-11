@@ -11,4 +11,5 @@ export const OPENING_CUES: Readonly<Partial<Record<string, Accent>>> = {
   '08-nitro': 'cinematic-nitro',
   '09-rocket-flight': 'cinematic-lift',
   '11-logo-reveal': 'cinematic-logo',
+  '12-main-menu': 'cinematic-launch',
 };

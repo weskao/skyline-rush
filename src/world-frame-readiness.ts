@@ -1,6 +1,26 @@
 import { createWorldCinematicFrames, type WorldCinematicCamera, type OpeningDrawFrame } from './world-cinematic-frames.ts';
 import type { CinematicRaceClock } from './cinematic-race-clock.ts';
+import { isOpeningRoad } from './cinematic-locations.ts';
 import { createCinematicRehearsal } from './cinematic-rehearsal.ts';
+import { currentFoldableLayout, foldScenePane } from './foldable-viewport.ts';
+
+export const noGarageCinematicView: NonNullable<WorldCinematicCamera['getGarageView']> = () => null;
+
+export function worldCinematicLayout(canvas: HTMLCanvasElement, getGarageView?: WorldCinematicCamera['getGarageView']): Pick<WorldCinematicCamera, 'getGarageView' | 'getScenePane' | 'reportNavigation'> {
+  return {
+    getGarageView,
+    getScenePane: () => {
+      const fold = currentFoldableLayout(), pane = fold && foldScenePane(fold);
+      if (pane) return { x: pane.left / window.innerWidth, y: pane.top / window.innerHeight, width: pane.width / window.innerWidth, height: pane.height / window.innerHeight };
+    },
+    reportNavigation: move => {
+      if (move) canvas.dataset.cinematicNavigation = move;
+      else delete canvas.dataset.cinematicNavigation;
+    },
+  };
+}
+
+export { createHomeArrivalEffects, createHomeArrivalLayers } from './cinematic-home-arrival.ts';
 
 interface DrawableRace extends CinematicRaceClock { trackId: string }
 
@@ -50,10 +70,10 @@ export function createWorldFrameDraw(
   cinematicCamera?: WorldCinematicCamera,
 ) {
   const cinematic = cinematicCamera && createWorldCinematicFrames(cinematicCamera);
-  function draw(race: DrawableRace, dt: number, snapshot = false, showcaseId: string | null = race.trackId, opening?: OpeningDrawFrame, finishMs?: number | null): boolean {
+  function draw(race: DrawableRace, dt: number, snapshot = false, showcaseId: string | null = race.trackId, opening?: OpeningDrawFrame, finishMs?: number | null, preRaceMs?: number | null): boolean {
     renderer.info.reset(); // Exclude shader warmup draws and previous frames from the counters.
     if (cinematic && (!snapshot || opening) && cinematic.needsFrame(race, finishMs)) {
-      cinematic(race, () => { if (deepPerf && !snapshot) deepPerf.draw(dt); else composer.render(dt); }, opening, finishMs);
+      cinematic(race, () => { if (deepPerf && !snapshot) deepPerf.draw(dt); else composer.render(dt); }, opening, finishMs, preRaceMs);
     } else if (deepPerf && !snapshot) deepPerf.draw(dt);
     else composer.render(dt);
     if (renderer.getContext().isContextLost()) return frames.wait(snapshot);
@@ -62,22 +82,24 @@ export function createWorldFrameDraw(
     return true;
   }
   const rehearsal = createCinematicRehearsal();
-  let onLocation = false;
+  let onLocation = false, onArrival = false;
   return Object.assign(draw, {
     prepareOpening(race: DrawableRace, snapshot: boolean, now: number) {
       if (snapshot || race.phase !== 'ready') return null;
       const step = cinematic?.openingAt(now);
-      if (!step?.location || step.location.venue === 'home') {
+      if (!step?.location) {
         if (onLocation) {
           rehearsal.clear();
           if (cinematicCamera) delete cinematicCamera.canvas.dataset.openingVenue;
+          if (onArrival) cinematicCamera?.onHomeArrivalEnd?.();
         }
-        onLocation = false;
+        onLocation = onArrival = false;
         return null;
       }
       onLocation = true;
       const { location } = step;
-      return { now: step.now, venue: location.venue, road: rehearsal.road(location), studio: location.venue === 'garage' ? rehearsal.studio : null };
+      onArrival = location.venue === 'home';
+      return { now: step.now, venue: location.venue, ignition: location.venue === 'garage' && location.ignition, protectHighlights: isOpeningRoad(location) && !!location.protectHighlights, road: rehearsal.road(location), studio: location.venue === 'garage' ? rehearsal.studio : null };
     },
   });
 }

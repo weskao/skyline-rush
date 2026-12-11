@@ -26,13 +26,13 @@ import { setupKeyMapUI, keyLabel } from './keymap-ui.ts';
 import { setupTouchControlsUI } from './touch-controls-ui.ts';
 import { starTotal } from './history.ts';
 import { recordGhost, ghostAt } from './ghost.ts';
-import { bindFinishCinematicUI, createPresentation } from './presentation.ts';
+import { bindFinishCinematicUI, bindRacePreludeUI, createPresentation } from './presentation.ts';
 import { updateRaceHalfwayView } from './race-halfway-view.ts';
 import { equippedCar, loadCarPaint, saveCarPaint } from './car-catalog.ts';
 import { createPerfOverlay } from './perf-overlay.ts';
 import { setupFpsUI } from './fps-ui.ts';
-import { createRenderDemand, setupRenderLifecycle, onFinalPageHide } from './render-lifecycle.ts';
-import { advanceCountdown, countdownSceneOffset, drainSteps, presentedSceneTime, skipsCountdown, SIM_STEP } from './frame-pacing.ts';
+import { createRenderDemand, setupRenderLifecycle, onFinalPageHide, afterRendererSubmit } from './render-lifecycle.ts';
+import { advanceCountdown, countdownFrameSeconds, countdownSceneOffset, drainSteps, presentedSceneTime, skipsCountdown, SIM_STEP } from './frame-pacing.ts';
 import { captureRaceMotion } from './vehicle-render-motion.js';
 import { createStuntRun, stuntHeatContinues, stuntHeatLimit } from './stunt-attack.ts';
 import { trackPressedButtons } from './pressed-buttons.ts';
@@ -87,7 +87,7 @@ let tutorial = null, tutorialReturn = null, raceAfterTutorial = false;
 let world;
 let contextLost = false; // iOS drops WebGL on lock/app switch and may never restore it
 let previousPhase;
-let goUntil = 0;
+let goUntil = 0, countdownBlocked = false;
 let { audio, volume } = readAudio();
 const autoAssist = setupAssistUI({ button: ui['assist-button'], cue: () => sound.cue('ui') });
 let animationId;
@@ -102,7 +102,7 @@ let daily = null; // the challenge being raced; its modifier lives on race.modif
 let sprintSeries = null; // Aggregated Custom heats; never career progress or genuine circuit laps.
 let cup = null; // Three unlocked point-to-point heats, with rival points carried between heats.
 let stunt = null; // Timed score run composed of explicit point-to-point heats, never fake laps.
-const presentation = createPresentation(updateRaceHalfwayView, bindFinishCinematicUI($('#skip-finish-cinematic'), () => !tutorial && vfx.settings().quality !== 'low', () => presentation.skipFinish()));
+const presentation = createPresentation(updateRaceHalfwayView, { ...bindFinishCinematicUI($('#skip-finish-cinematic'), () => !tutorial && vfx.settings().quality !== 'low', () => presentation.skipFinish()), ...bindRacePreludeUI($('#skip-race-prelude'), $('#always-skip-race-prelude'), () => !tutorial, () => { controls.clear(); presentation.skipPrelude(); }) });
 let presentationState = presentation.update(race, 0);
 let resultCounts = [], lastResult;
 try { ({ audio, volume } = readAudio(localStorage)); } catch { /* Audio defaults to on when storage is blocked. */ }
@@ -140,8 +140,8 @@ const hud = createRaceHud({
   onSprintReady: sound.cue,
   timeTrialGhost: race => ghosts.mode(race),
   isAutoThrottle: autoAssist.isOn,
-  getGoUntil: () => goUntil,
-  waitingForScenery: () => world?.raceFramePending(race) ?? false,
+  getGoUntil: () => goUntil, isPreRaceFilm: () => presentationState.preRaceCameraMs !== null,
+  waitingForScenery: () => countdownBlocked || (world?.raceFramePending(race) ?? false),
   setFly: on => controls.setFly(on),
   updatePadHint: (phase, elapsed) => touchUI.updatePadHint(phase, elapsed),
   motionOptions, touchPreference, reducedMotion,
@@ -254,7 +254,7 @@ const historyDialog = setupHistoryDialog({
   calm: calmMotion,
   motionOptions,
 });
-const { showGarage, adoptCar, syncSkins, previewPaint, startRace, acquisitionGarage } = setupGarageUI({
+const { showGarage, adoptCar, syncSkins, previewPaint, startRace, acquisitionGarage, getGarageView } = setupGarageUI({
   getWorld: () => world, canOpen: () => race.phase === 'ready',
   clearControls: () => controls.clear(),
   getEquippedPaint: () => equippedPaint,
@@ -326,7 +326,7 @@ async function restart(trackId = race.trackId) {
   goUntil = 0;
   showTracks();
   startRace(race);
-  sound.update(race, false, world.raceFramePending(race));
+  sound.update(race, false, true); // Reset race audio now; only a grid frame may start the countdown cues.
   focusRace();
 }
 
@@ -501,7 +501,7 @@ function updateUI(now, input) {
   hud.update(now, input);
 }
 if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
-  startup.step(2); world = createWorld($('#world'), vfx.settings(), true); world.preloadTrackAssets(race.trackId); syncSkins();
+  startup.step(2); world = createWorld($('#world'), vfx.settings(), true, getGarageView); world.preloadTrackAssets(race.trackId); syncSkins();
   requestAnimationFrame(maybeShowReleaseNotes);
   if (raceSelect.isUpcomingSelected()) showTracks(); else showHomeStatus(); // restore the preview only after World exists
   previewPaint(equippedPaint);
@@ -517,10 +517,10 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
     const dt = Math.max(0, Math.min(rawDelta, 0.05));
     if (motionRace !== race) { motionRace = race; accumulator = 0; captureRaceMotion(race, previousMotion); }
     world.deepPerf?.start(now, rawDelta, race.phase, race.phase === 'ready' ? raceSelect.currentTrackId() : race.trackId);
-    const countingDown = race.phase === 'countdown';
+    const countingDown = race.phase === 'countdown'; countdownBlocked = presentation.beforeCountdown(race, rawDelta, calmMotion() || document.hidden || contextLost, countingDown && world.raceFramePending(race));
     const due = drainSteps(accumulator, countingDown || (race.phase === 'racing' && world.raceFramePending(race)) ? 0 : dt); accumulator = due.accumulator;
     // Count elapsed seconds after the track scene has attached and warmed on a rendered frame.
-    if (countingDown && previousPhase === 'countdown' && !document.hidden && !world.raceFramePending(race)) advanceCountdown(race, Math.max(0, rawDelta));
+    if (countingDown && !countdownBlocked && previousPhase === 'countdown' && !document.hidden && !world.raceFramePending(race)) advanceCountdown(race, countdownFrameSeconds(rawDelta));
     const input = controls.read(due.steps > 0 && race.phase === 'racing');
     prepareTutorialInput(input, autoAssist.isOn(), !tutorial);
     if (!tutorial && traceRace !== race) { traceRace = race; trace = []; }
@@ -558,9 +558,9 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
         cancelAnimationFrame(animationId); // The opaque startup screen only needs the first lobby frame.
         startup.ready(() => { controls.clear(); sound.cue('ui'); finishStartupReleaseNotes(); animationId = requestAnimationFrame(frame); });
       }
-      if (drawn) world.deepPerf?.submission(performance.now() - renderStarted); // diagnostic only: CPU submission is not load
+      if (drawn) afterRendererSubmit(renderStarted, world.deepPerf, presentation.afterDraw);
     }
-    sound.update(race, presentationState.halfwayStarted, countingDown && world.raceFramePending(race));
+    sound.update(race, presentationState.halfwayStarted, countingDown && (countdownBlocked || world.raceFramePending(race)));
     hudElapsed += dt; if (hudElapsed >= 0.075 || previousPhase !== race.phase) {
       updateUI(now / 1000, input); if (tutorial) renderTutorial();
       hudElapsed = 0;

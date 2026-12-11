@@ -1,6 +1,11 @@
 import type { createSound } from './audio.js';
+import { SKYLINE_EMBLEM_PATH, skylineWordmarkUrl } from './brand-art.ts';
 import { beginWorldOpening } from './world-cinematic-frames.ts';
 import { OPENING_CUES } from './cinematic-audio.ts';
+import { createOpeningCutPlayback } from './cinematic-shots.ts';
+import { mountCinematicCutLight } from './cinematic-cut-light.ts';
+import { createOpeningWatchdog } from './cinematic-opening-clock.ts';
+import { t } from './i18n.ts';
 
 const SEEN = 'skyline-rush-opening-v1';
 const copy = {
@@ -11,6 +16,56 @@ type OpeningSound = Pick<ReturnType<typeof createSound>, 'setOpening' | 'cue'>;
 const gameCanvas = (): HTMLCanvasElement | null => document.querySelector('#world');
 const blockedMotion = (reduced: MediaQueryList) => reduced.matches
   || document.body.dataset.vfxEnabled === 'false' || document.body.dataset.vfxComfort === 'true';
+
+/** Reuse the Home lockup without depending on artwork decoding to show the title. */
+function createOpeningTitle() {
+  const logo = document.createElement('strong');
+  logo.hidden = true;
+  logo.setAttribute('aria-hidden', 'true');
+  const ns = 'http://www.w3.org/2000/svg';
+  const emblem = document.createElementNS(ns, 'svg');
+  emblem.setAttribute('viewBox', '0 0 38 38');
+  emblem.setAttribute('fill', 'none');
+  emblem.setAttribute('aria-hidden', 'true');
+  const mark = document.createElementNS(ns, 'path');
+  mark.setAttribute('d', SKYLINE_EMBLEM_PATH);
+  mark.setAttribute('stroke', 'currentColor');
+  mark.setAttribute('stroke-width', '3');
+  emblem.append(mark);
+  logo.append(emblem);
+  const lettering = document.createElement('span');
+  lettering.className = 'opening-title-lettering';
+  const fallback = document.createElement('span'), rush = document.createElement('b');
+  fallback.className = 'opening-title-copy';
+  rush.textContent = 'RUSH';
+  fallback.append('SKYLINE ', rush);
+  lettering.append(fallback);
+  const art = document.createElement('img');
+  art.alt = '';
+  art.draggable = false;
+  art.decoding = 'async';
+  art.addEventListener('load', () => { logo.dataset.brandArt = 'true'; }, { once: true });
+  art.src = skylineWordmarkUrl('wide');
+  lettering.append(art);
+  logo.append(lettering);
+  return logo;
+}
+
+function configureSkip(button: HTMLButtonElement, locale: keyof typeof copy) {
+  button.type = 'button';
+  button.setAttribute('aria-label', copy[locale].skip);
+  button.setAttribute('aria-keyshortcuts', 'Escape Space');
+  const hint = document.createElement('small');
+  hint.id = 'opening-skip-hint';
+  button.setAttribute('aria-describedby', hint.id);
+  for (const [kind, key] of [['pointer', 'cinematic.skipKeys'], ['touch', 'cinematic.skipTap']]) {
+    const part = document.createElement('span');
+    part.className = `opening-skip-${kind}`;
+    part.textContent = t(key, undefined, locale);
+    hint.append(part);
+  }
+  button.append(copy[locale].skip, hint);
+}
 
 export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
   let active = false;
@@ -25,7 +80,8 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
     const locale = document.documentElement.lang === 'zh-TW' ? 'zh-TW' : 'en';
     const overlay = document.createElement('dialog');
     const skip = document.createElement('button');
-    const logo = document.createElement('strong');
+    const paintCut = mountCinematicCutLight(overlay), cutPlayback = createOpeningCutPlayback();
+    const logo = createOpeningTitle();
     const end = new AbortController();
     const options = { signal: end.signal };
     let raf = 0, fallback = 0;
@@ -38,36 +94,35 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
       overlay.remove();
       app.inert = inertBefore;
       delete app.dataset.cinematicOpening;
+      delete canvas.dataset.cinematicScene;
       sound.setOpening(false);
       if (document.body.dataset.phase === 'ready' && !document.hidden) {
         app.querySelector<HTMLElement>('#start-button')?.focus({ preventScroll: true });
       }
     };
-    const director = beginWorldOpening(canvas, performance.now(), finish);
+    const started = performance.now();
+    const watchdog = createOpeningWatchdog(started);
+    const director = beginWorldOpening(canvas, started, finish);
     if (!director) return;
     try {
       overlay.id = 'cinematic-opening';
+      overlay.setAttribute('data-native-touch', '');
       overlay.setAttribute('aria-label', copy[locale].title);
-      skip.type = 'button';
-      skip.textContent = copy[locale].skip;
-      logo.append('SKYLINE ');
-      const rush = document.createElement('span');
-      rush.textContent = 'RUSH';
-      logo.append(rush);
-      logo.hidden = true;
+      configureSkip(skip, locale);
       overlay.append(logo, skip);
       document.body.append(overlay);
       overlay.showModal();
       active = true;
       app.inert = true;
+      canvas.dataset.cinematicScene = '';
       app.dataset.cinematicOpening = 'true';
       skip.focus({ preventScroll: true });
       seen = true;
       try { localStorage.setItem(SEEN, '1'); } catch { /* Non-blocking. */ }
       sound.setOpening(true);
-      skip.addEventListener('click', () => director.stop('skip'), options);
+      overlay.addEventListener('click', () => director.stop('skip'), options);
       window.addEventListener('keydown', event => {
-        if (event.key !== 'Escape') return;
+        if (event.key !== 'Escape' && event.code !== 'Space') return;
         event.preventDefault();
         event.stopImmediatePropagation();
         director.stop('skip');
@@ -78,10 +133,12 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
       window.addEventListener('pagehide', () => director.stop('cancel'), options);
       media.addEventListener('change', () => { if (blockedMotion(media)) director.stop('cancel'); }, options);
       let previousShot: string | null = null;
-      const reflectFrame = () => {
+      const reflectFrame = (now: number) => {
         if (!director.active) return;
         if (blockedMotion(media)) { director.stop('cancel'); return; }
+        paintCut(cutPlayback(director.presentedElapsed));
         const shot = director.shot;
+        watchdog.advance(now, shot, director.progress);
         if (shot !== previousShot) {
           if (shot) {
             overlay.dataset.shot = shot;
@@ -94,7 +151,13 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
         raf = requestAnimationFrame(reflectFrame);
       };
       raf = requestAnimationFrame(reflectFrame);
-      fallback = window.setTimeout(() => director.stop('complete'), 26_000);
+      const guard = () => {
+        if (!director.active) return;
+        const remaining = watchdog.remaining(performance.now());
+        if (remaining > 0) fallback = window.setTimeout(guard, remaining);
+        else director.stop('cancel');
+      };
+      guard();
     } catch {
       director.stop('cancel');
     }
