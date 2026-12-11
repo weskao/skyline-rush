@@ -25,6 +25,31 @@ canvas does not require editing shot definitions. The opening screen marks the l
 navigation remains hidden even when it shares a layout wrapper with the canvas. The opening
 screen owns its overlay and focus; countdown and race results still come from the game.
 
+## Light, lens and handoff
+
+The editorial dips use one live frame: brief dark-blue grading bridges actual
+venue changes and the Tokyo station reposition, without crossing two rendered
+scenes, hiding Skip, or pausing the 18-second authored clock. Other short cuts,
+such as the wheel-to-body reveal, keep their practical light and action cadence.
+The race grid uses a gentler dip between the aerial, outside-front and chase views;
+the last camera still hands off to the live driving rig before 3–2–1.
+If a slow frame skips the entire dip, the first submitted incoming frame gets
+a weaker grade which eases back over 140 ms of presentation time. This does not
+add a draw or fix the underlying render stall.
+
+The opening can be skipped with a single tap or click anywhere, Esc, or Space.
+The hint matches the current input type and locale; skipping restores Home
+focus without carrying that input into a race.
+
+On wide displays the finish angle eases directly from the driving camera. On
+narrow/folded views it reveals a separately framed, pane-safe shot instead of
+pushing the car past the hinge or edge during a long optical blend. The lens
+moves toward the flank and eases back into a matching rear-quarter pose. With
+natural playback that same last pose and grade stay visible behind Results.
+Skip/Comfort and manual cameras retain their original control paths. This edit
+uses the real runout and camera, not a replay of a different finish or a static
+backdrop.
+
 ## Live implementation review
 
 The branch renders every opening beat with live scenes. All 22 shots were

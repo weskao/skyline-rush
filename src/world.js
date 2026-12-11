@@ -13,7 +13,7 @@ import { createWeatherPoints, centerWeatherOn } from './weather-points.ts';
 import { createSectionSignMaterials } from './section-sign-materials.ts';
 import { createCoastLook } from './coast-look.ts';
 import { tokyoSunny, tourLight, updateWorldTourLamps } from './world-tour-lighting.ts';
-import { applyTrackLighting, configureBloom, configureStudioBloom, upcomingRaceLighting, upcomingRaceBloom, UPCOMING_BLOOM_THRESHOLD, UPCOMING_HOME_BLOOM } from './upcoming-lighting.ts'; import { createTrackDetailLook } from './track-detail-look.ts'; import { createTrackAtlasScene } from './track-atlas-scene.ts';
+import { applyTrackLighting, configureBloom, configureRaceFilmBloom, configureStudioBloom, upcomingRaceLighting, upcomingRaceBloom, UPCOMING_BLOOM_THRESHOLD, UPCOMING_HOME_BLOOM } from './upcoming-lighting.ts'; import { createTrackDetailLook } from './track-detail-look.ts'; import { createTrackAtlasScene } from './track-atlas-scene.ts';
 import { createClassicBackdrop } from './classic-backdrop.ts';
 import { createBridgeTowers } from './bridge-towers.ts';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -801,10 +801,10 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       lens.uniforms.time.value = time;
       const boostGlow = sprintActive ? sprintBloomBoost(sprintFrame, visual.bloom, feedback.ignition) : 0;
       const bloomStrength = lighting ? upcomingRaceBloom(boostGlow) : TOUR_IDS.has(trackId) ? .085 : coastLook.bloomStrength(trackId === 'coast' ? COAST_LIGHTING.bloom : .42) + boostGlow;
-      configureBloom(bloom, visual.quality, bloomStrength, lighting ? UPCOMING_BLOOM_THRESHOLD : coastLook.bloomThreshold(1.1), !!opening?.protectHighlights || (!cameraMode && !photoView && typeof presentation.finishCameraMs === 'number'));
+      const finishFilm = configureRaceFilmBloom(bloom, visual.quality, bloomStrength, lighting ? UPCOMING_BLOOM_THRESHOLD : coastLook.bloomThreshold(1.1), !!opening?.protectHighlights, presentation, !!(cameraMode || photoView));
       if (warmupPending && !opening) { warmupPending = false; warmupShaders(renderer, scene, camera, composer.readBuffer); } if (garageHomePreview && !modelPending && !snapshot) garagePaintWarmup.prepare(scene, player, composer.readBuffer, trackId);
       const showroomFrame = homeShowroom.begin(showroom && (!opening || opening.venue === 'home'), snapshot);
-      try { if (!drawFrame(race, dt, snapshot, garageHomePreview ? null : race.trackId, opening?.venue === 'home' && !reducedMotion && visual.enabled ? { ...opening, onArrival: cue => { const standIn = arrivalEffects.begin(race, cue); effects.update(standIn, motionDt, center, true, reducedMotion, flightVehicles, frameEffects, origin, true, true); aero.update(standIn, motionDt, origin ?? aeroOrigin.set(center, 0, -distance), visual, reducedMotion, null, false, false, true); return showroomFrame ? arrivalLayers() : undefined; } } : opening ?? undefined, cameraMode || photoView ? null : presentation.finishCameraMs, cameraMode || photoView ? null : presentation.preRaceCameraMs)) return false; }
+      try { if (!drawFrame(race, dt, snapshot, garageHomePreview ? null : race.trackId, opening?.venue === 'home' && !reducedMotion && visual.enabled ? { ...opening, onArrival: cue => { const standIn = arrivalEffects.begin(race, cue); effects.update(standIn, motionDt, center, true, reducedMotion, flightVehicles, frameEffects, origin, true, true); aero.update(standIn, motionDt, origin ?? aeroOrigin.set(center, 0, -distance), visual, reducedMotion, null, false, false, true); return showroomFrame ? arrivalLayers() : undefined; } } : opening ?? undefined, finishFilm, cameraMode || photoView ? null : presentation.preRaceCameraMs)) return false; }
       finally { if (showroomFrame) homeShowroom.end(); }
       if (photoCapture) {
         const request = photoCapture;

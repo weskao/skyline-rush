@@ -2,7 +2,10 @@ import type { createSound } from './audio.js';
 import { SKYLINE_EMBLEM_PATH, skylineWordmarkUrl } from './brand-art.ts';
 import { beginWorldOpening } from './world-cinematic-frames.ts';
 import { OPENING_CUES } from './cinematic-audio.ts';
+import { createOpeningCutPlayback } from './cinematic-shots.ts';
+import { mountCinematicCutLight } from './cinematic-cut-light.ts';
 import { createOpeningWatchdog } from './cinematic-opening-clock.ts';
+import { t } from './i18n.ts';
 
 const SEEN = 'skyline-rush-opening-v1';
 const copy = {
@@ -48,6 +51,22 @@ function createOpeningTitle() {
   return logo;
 }
 
+function configureSkip(button: HTMLButtonElement, locale: keyof typeof copy) {
+  button.type = 'button';
+  button.setAttribute('aria-label', copy[locale].skip);
+  button.setAttribute('aria-keyshortcuts', 'Escape Space');
+  const hint = document.createElement('small');
+  hint.id = 'opening-skip-hint';
+  button.setAttribute('aria-describedby', hint.id);
+  for (const [kind, key] of [['pointer', 'cinematic.skipKeys'], ['touch', 'cinematic.skipTap']]) {
+    const part = document.createElement('span');
+    part.className = `opening-skip-${kind}`;
+    part.textContent = t(key, undefined, locale);
+    hint.append(part);
+  }
+  button.append(copy[locale].skip, hint);
+}
+
 export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
   let active = false;
   const media = matchMedia('(prefers-reduced-motion: reduce)');
@@ -61,6 +80,7 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
     const locale = document.documentElement.lang === 'zh-TW' ? 'zh-TW' : 'en';
     const overlay = document.createElement('dialog');
     const skip = document.createElement('button');
+    const paintCut = mountCinematicCutLight(overlay), cutPlayback = createOpeningCutPlayback();
     const logo = createOpeningTitle();
     const end = new AbortController();
     const options = { signal: end.signal };
@@ -86,9 +106,9 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
     if (!director) return;
     try {
       overlay.id = 'cinematic-opening';
+      overlay.setAttribute('data-native-touch', '');
       overlay.setAttribute('aria-label', copy[locale].title);
-      skip.type = 'button';
-      skip.textContent = copy[locale].skip;
+      configureSkip(skip, locale);
       overlay.append(logo, skip);
       document.body.append(overlay);
       overlay.showModal();
@@ -100,9 +120,9 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
       seen = true;
       try { localStorage.setItem(SEEN, '1'); } catch { /* Non-blocking. */ }
       sound.setOpening(true);
-      skip.addEventListener('click', () => director.stop('skip'), options);
+      overlay.addEventListener('click', () => director.stop('skip'), options);
       window.addEventListener('keydown', event => {
-        if (event.key !== 'Escape') return;
+        if (event.key !== 'Escape' && event.code !== 'Space') return;
         event.preventDefault();
         event.stopImmediatePropagation();
         director.stop('skip');
@@ -116,6 +136,7 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
       const reflectFrame = (now: number) => {
         if (!director.active) return;
         if (blockedMotion(media)) { director.stop('cancel'); return; }
+        paintCut(cutPlayback(director.presentedElapsed));
         const shot = director.shot;
         watchdog.advance(now, shot, director.progress);
         if (shot !== previousShot) {

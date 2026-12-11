@@ -16,8 +16,21 @@
   background: none;
   color: #f1f8ff;
   overflow: hidden;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 #cinematic-opening::backdrop { background: transparent; }
+/* The same live canvas stays visible. Do not cross-render venues or obscure Skip. */
+.cinematic-cut-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: #050b15;
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .cinematic-cut-light { display: none; }
+}
 #cinematic-opening:is([data-shot="01-awakening"], [data-shot="02-wheel-detail"])::backdrop {
   background: radial-gradient(ellipse 82% 68% at 48% 60%, #07121c30 0%, #09152187 71%, #030711cc 100%);
 }
@@ -30,14 +43,18 @@ body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #cinematic-o
   bottom: max(16px, calc(env(safe-area-inset-bottom) + 9px));
   right: max(16px, calc(env(safe-area-inset-right) + 9px));
   min-block-size: 44px;
-  padding: 8px 19px;
+  display: grid;
+  gap: 3px;
+  padding: 8px 16px;
   border: 1px solid #b3d1e881;
   border-radius: 12px;
   background: #10212ae8;
   color: inherit;
-  font: 700 14px/1.15 system-ui, sans-serif;
+  text-align: start;
+  font: 700 14px/1.25 system-ui, sans-serif;
   cursor: pointer;
 }
+#opening-skip-hint { color: #d6e6f0; font-size: .86em; font-weight: 500; }
 #cinematic-opening button:focus-visible { outline: 2px solid #ffbc8f; outline-offset: 3px; }
 #cinematic-opening strong {
   position: absolute;
@@ -81,6 +98,25 @@ body:not([data-phase="ready"]) #replay-cinematic-opening { display: none; }
   cursor: pointer;
 }
 #skip-finish-cinematic[hidden] { display: none; }
+.finish-entry-light { display: none; }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @media (max-aspect-ratio: 82/100) {
+    .finish-entry-light:not([hidden]) { display: block; }
+  }
+  body[data-fold-axis] .finish-entry-light:not([hidden]) {
+    display: block;
+    inset: var(--fold-scene-top) var(--fold-scene-right) var(--fold-scene-bottom) var(--fold-scene-left);
+  }
+  .finish-entry-light {
+    position: fixed;
+    z-index: 33;
+    inset: 0;
+    pointer-events: none;
+    background: #050b15;
+    animation: finish-entry-light 300ms ease-out both;
+  }
+  @keyframes finish-entry-light { from { opacity: .50; } to { opacity: 0; } }
+}
 
 body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #skip-finish-cinematic {
   inset-block-end: calc(var(--fold-scene-bottom) + max(16px, var(--fold-gap-bottom)));
@@ -119,13 +155,17 @@ body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #skip-finish
 }
 .race-prelude-hint > small { color: #d6e6f0; font-size: .86em; font-weight: 500; }
 #skip-race-prelude:focus-visible .race-prelude-hint { outline: 2px solid #ffc29d; outline-offset: 2px; }
-.race-prelude-touch { display: none; }
+.race-prelude-touch, .opening-skip-touch { display: none; }
 @media (pointer: coarse), (hover: none) {
-  .race-prelude-touch { display: inline; }
-  .race-prelude-pointer { display: none; }
+  .race-prelude-touch, .opening-skip-touch { display: inline; }
+  .race-prelude-pointer, .opening-skip-pointer { display: none; }
 }
 /* Give the film the view, then restore the unchanged driving HUD on the first digit. */
-body[data-race-prelude] :is(#countdown, #race-info, #touch-controls, .topbar, .telemetry, .scene-shade) { visibility: hidden; }
+body[data-race-prelude] :is(#countdown, #race-info, #touch-controls, .topbar, .telemetry, .scene-shade),
+body:has(#skip-finish-cinematic:not([hidden])) :is(.topbar, .telemetry, .driving-message) { visibility: hidden; }
+body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #skip-race-prelude > .cinematic-cut-light {
+  inset: var(--fold-scene-top) var(--fold-scene-right) var(--fold-scene-bottom) var(--fold-scene-left);
+}
 body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) .race-prelude-hint {
   inset-block-end: calc(var(--fold-scene-bottom) + max(18px, var(--fold-gap-bottom)));
   inset-inline-end: calc(var(--fold-scene-right) + max(16px, var(--fold-gap-right)));
