@@ -93,14 +93,20 @@ export function buildFrostbiteWaterfall(tileMetres: number, ground: Ground) {
 }
 
 /** A second finish only for the existing waterfall tiles; no texture or extra pass. */
+/** Negative U marks the original terrain near a terrace without changing its positions. */
+export function markFrostbiteSlopeStrata(ground: THREE.BufferGeometry): void {
+  const uv = ground.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) - 2);
+}
+
 export function frostbiteWaterfallStrata(base: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
   const material = base.clone();
-  material.customProgramCacheKey = () => 'frostbite-waterfall-strata-v2';
+  material.customProgramCacheKey = () => 'frostbite-waterfall-strata-v3';
   material.onBeforeCompile = shader => {
-    const varyings = 'varying vec3 atlasCurtainPoint;\nvarying vec2 atlasCurtainUV;\n';
+    const varyings = 'varying vec3 atlasCurtainPoint;\nvarying vec2 atlasCurtainUV;\nvarying float atlasSlopeUp;\n';
     shader.vertexShader = varyings + shader.vertexShader.replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\natlasCurtainPoint = position;\natlasCurtainUV = uv;',
+      '#include <begin_vertex>\natlasCurtainPoint = position;\natlasCurtainUV = uv;\natlasSlopeUp = normal.y;',
     );
     shader.fragmentShader = varyings + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       float exposedCurtain = clamp(atlasCurtainUV.x - 2.0, 0.0, 1.0);
@@ -111,6 +117,19 @@ export function frostbiteWaterfallStrata(base: THREE.MeshStandardMaterial): THRE
       vec3 cliffPoint = atlasCurtainPoint;
       float cliffShear = dot(cliffPoint.xz,vec2(.49,.37));
       float cliffFootprint = fwidth(cliffShear);
+      // Streak the connected ground at the foot of a terrace too. The
+      // snow crest, small props and horizontal floor keep their old finish.
+      float slopeVein = dot(cliffPoint.xz,vec2(.074,.063)) + cliffPoint.y*.045;
+      float slopeFootprint = fwidth(slopeVein);
+      if (atlasCurtainUV.x < -.9) {
+        float incline = 1.0-smoothstep(.70,.96,atlasSlopeUp);
+        float field = slopeVein + .20*sin(cliffPoint.y*.12+cliffPoint.x*.022);
+        float shelf = 1.0-smoothstep(.14,.44,abs(fract(field)-.5));
+        float seam = (1.0-smoothstep(.019,.12,abs(fract(field+.13)-.5))) *
+          (1.0-smoothstep(.075,.35,slopeFootprint));
+        diffuseColor.rgb = diffuseColor.rgb*(1.0-.30*incline*shelf) +
+          vec3(.016,.066,.089)*incline*(.42*shelf+.58*seam);
+      }
       if (exposedCliff > 0.0) {
         float bentShear = cliffShear + .22*sin(cliffPoint.y*.29+cliffPoint.z*.11);
         float seam = abs(fract(bentShear)-.5);

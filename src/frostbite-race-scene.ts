@@ -12,7 +12,7 @@ import { addFrostbiteRoadIce } from './courses/frostbite-road-ice.ts';
 import { bakeFrostbiteCliffTerraces,buildFrostbiteCliffTerraces } from './courses/frostbite-cliff-terraces.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 import { buildFrostbiteSentinelRidges } from './courses/frostbite-sentinel-ridges.ts';
-import { bakeFrostbiteWaterfall, buildFrostbiteWaterfall, frostbiteWaterfallStrata } from './courses/frostbite-waterfall.ts';
+import { bakeFrostbiteWaterfall, buildFrostbiteWaterfall, frostbiteWaterfallStrata, markFrostbiteSlopeStrata } from './courses/frostbite-waterfall.ts';
 import { routeLength } from './course-route-frame.ts';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
 import { DECK_DEPTH } from './road-falls.ts';
@@ -261,10 +261,10 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
       position.setY(i,height(x,z,fallbackY)+frostbiteBasinDrift(x,z));
     }
     plane.computeVertexNormals(); paintGlacier(plane);
-    const detail = waterfall.get(tile), ice = basinIce.get(tile);
+    const detail = waterfall.get(tile), ice = basinIce.get(tile), cliffs = cliffTerraces.get(tile);
+    if (cliffs) markFrostbiteSlopeStrata(plane);
     const base = detail ? bakeFrostbiteWaterfall(plane, detail) : plane;
     const banks = ice ? bakeFrostbiteBasinIce(base,ice) : base;
-    const cliffs = cliffTerraces.get(tile);
     const terraces = cliffs ? bakeFrostbiteCliffTerraces(banks,cliffs) : banks;
     const anchors = shoulderAnchors.get(tile);
     const terrain = anchors ? bakeFrostbiteShoulderAnchors(terraces,anchors) : terraces;
