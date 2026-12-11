@@ -7768,6 +7768,20 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [ ] 模型與概念圖的剩餘差距：俯視輪廓比概念圖短而寬（比例照掃描）、尾噴孔較小（合約尺寸不動）、座艙玻璃比概念圖的泡罩小、沒有門檻線、引擎蓋稜線偏軟、沒有人字胎紋。需美術確認是否接受。
 - [ ] 瀏覽器驗收（**未執行，擁有者 2026-12-11 要求跳過**）：`tests/riftfin-t2-browser.spec.js` 已撰寫並通過靜態檢查（`browser-timeouts`、`browser-specs-load`），但未實際執行。尚未執行：`HERO_CAR=riftfin-t2` 矩陣、桌面與 390×844、844×390 的真實 WebGL 截圖、`make verify` 的瀏覽器部分，以及 `/screen-record`。
 - [ ] 比例：`fitToRoadsterSize` 的 y、z 共用一個縮放係數，因此 Riftfin 車頂顯示比 Roadster 高約 6.5%，車長則短一些（兩者各在 8% 內，車頂高 × 車長在 3% 內）。需美術確認。
+- [x] 消光灰一致性（feature/riftfin-t2-matte-consistency）：盤點 Home、Garage 展示間、Garage 道路視角、Studio、漂移預覽、Coming Soon、車輛首映、比賽、兩張卡圖與 Low/High 共 10 種畫面。發現兩處差異，皆已修在共用塗裝路徑：
+  - Garage 漂移預覽只收到顏色字串，車身沿用 Roadster 的亮面（metalness 0.15、roughness 0.265、clearcoat 0.8），且 rig 再把它複製到 GLB 上。所有車、所有塗裝都受影響。修正：改傳整個 `PaintPreset`，並呼叫 `applyPaintFinish`。
+  - 車輛首映完全沒有套用塗裝，顯示的是 GLB 內建的材質。修正：新增 `paintCarModel`，套用 catalog 的 `defaultPaint`。
+  - 兩處都只在建立時寫入一次，沒有新增 draw call、材質、shader 或每幀配置。
+  - 防護測試：`tests/car-paint-every-surface.test.js`。修正前為 RED（每種塗裝的 metalness 都是 0.15，首映也沒有接上），修正後 GREEN。規則寫入 `.claude/rules/garage-equipment.md`。
+- [x] 消光灰真實 WebGL 擷取：`tests/riftfin-matte-surfaces-browser.spec.js` 15/15 通過（1440×900、390×844、844×390；Low 與 High）。每個畫面的 `*_paint` 都是 `#45484c`、0.08、0.82、clearcoat 0，主渲染器的 envMapIntensity 一律為 0.3。玻璃為 `#121416`，roughness 在展示間/Studio 是 0.06，在戶外是 0.18（依原設計）。截圖與材質 JSON 放在 `artifacts/riftfin-matte/`（已加入 gitignore），用 `RIFTFIN_SHOTS=artifacts/riftfin-matte` 重新產生。本次擷取使用的是 91b51888 的模型（`feature/riftfin-t2-car` 沒有新 commit）。
+- [ ] 消光灰保留的差異（依原設計，請擁有者確認）：
+  - 各場景的燈光不同，因此同一材質的明暗看起來不一樣：Home 是夜景，偏暗；首映使用自己的 RoomEnvironment，environmentIntensity 0.72，偏亮；漂移預覽沒有環境貼圖。
+  - High 的曝光為 0.8，Low 為 1.07。
+  - 鬼影車為所有車共用的半透明藍色。
+  - 換車時會沿用已裝備的塗裝（擁有者決定）。
+  - 漂移預覽掛載後不會跟著換塗裝（既有行為）。
+  - 未驗證：實機、結果畫面、瀏覽器中的程序化 fallback 車、雲端合併存檔（後兩項只做了程式碼走查）。
+- [ ] 模型皺摺（轉交重建 `feature/riftfin-t2-car` 的 session）：引擎蓋、前保桿、側進氣口、後葉子板與車頂邊緣的皺摺需要撫平，以符合 `assets-src/cars/riftfin-t2/matte-gray/00-overview.jpg` 的流線外型；兩張卡圖也看得到這些皺摺。
 
 ## Hybrid 3D asset pipeline — maintainability rollout
 
