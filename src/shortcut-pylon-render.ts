@@ -1,10 +1,35 @@
-import type { InstancedMesh } from 'three';
+import type { InstancedMesh, MeshStandardMaterial } from 'three';
 import { putInstance } from './geometry.ts';
 import { SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
 import { usesAuthoredShortcutPylons } from './measured-course-scenes.ts';
 import type { TrackSection } from './game-types.ts';
 
 type TrackPosition = (station: number, lateral: number, height: number, origin: number) => readonly number[];
+
+/** An opaque orbital warning beacon on the original colliding pylon box. */
+export function installCosmicShortcutPylonPaint(material: MeshStandardMaterial) {
+  const paint = { value: 0 };
+  material.onBeforeCompile = shader => {
+    shader.uniforms.cosmicShortcutMarkerPaint = paint;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vCosmicPylonHeight;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCosmicPylonHeight = position.y + .5;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying float vCosmicPylonHeight;
+        uniform float cosmicShortcutMarkerPaint;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float cap = smoothstep(.71, .76, vCosmicPylonHeight) * (1. - smoothstep(.88, .92, vCosmicPylonHeight));
+        float foot = smoothstep(.11, .15, vCosmicPylonHeight) * (1. - smoothstep(.20, .24, vCosmicPylonHeight));
+        float beacon = max(cap, .46 * foot) * cosmicShortcutMarkerPaint;
+        vec3 finish = mix(vec3(.16, .17, .24), vec3(.57, .39, .84), max(cap, .58 * foot));
+        diffuseColor.rgb *= mix(vec3(1.), finish, cosmicShortcutMarkerPaint);`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.38, .16, .72) * beacon;');
+  };
+  return (track: string, endless: boolean, quality: string) => {
+    paint.value = Number(track === 'cosmic' && !endless && (quality === 'medium' || quality === 'high'));
+  };
+}
 
 /** Draw the legacy markers only on routes that do not already have authored beacons. */
 export function updateFallbackShortcutPylons(
