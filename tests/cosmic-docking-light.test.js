@@ -55,3 +55,19 @@ test('the detailed right docking wing has opaque panel seams without altering la
     assert.equal(detailed.geometry.groups.length,0);
   }finally{detailed.dispose();legacy.dispose();base.dispose();}
 });
+
+test('warm roof-lamp spill is restricted to the recessed ceiling of the finite dock',()=>{
+  const base=new MeshStandardMaterial();
+  const live=createCosmicDockingGates(9600,9700,base,true);
+  const low=createCosmicDockingGates(9600,9700,base,false);
+  try{
+    const shader={vertexShader:'#include <common>\n#include <begin_vertex>',
+      fragmentShader:'#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>'};
+    live.material.onBeforeCompile(shader);
+    assert.equal(low.material,base);
+    assert.equal(live.material.transparent,false);
+    assert.match(shader.fragmentShader,/dockingLampDistance\s*=\s*abs\(vec4\(vDockingLocal\.z\)\s*-\s*vec4\(-19\.0,\s*-6\.0,\s*6\.0,\s*19\.0\)\)/);
+    assert.match(shader.fragmentShader,/dockingCeilingPool\s*=\s*innerRoof\s*\*\s*dockInterior\s*\*\s*panelNear/);
+    assert.match(shader.fragmentShader,/totalEmissiveRadiance\s*\+=\s*dockingCeilingPool\s*\*/);
+  }finally{live.dispose();low.dispose();base.dispose();}
+});

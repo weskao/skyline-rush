@@ -14,7 +14,7 @@ function withWarmLamps(base:THREE.MeshStandardMaterial):THREE.MeshStandardMateri
   // without adding a light source, separate draw, or transparent overlay.
   const lamps=base.clone();
   lamps.vertexColors=true;
-  lamps.customProgramCacheKey=()=> 'cosmic-docking-lenses-cladding-interior-window-spill';
+  lamps.customProgramCacheKey=()=> 'cosmic-docking-lenses-cladding-interior-window-roof-spill';
   lamps.onBeforeCompile=shader=>{
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>','#include <common>\nvarying vec3 vDockingLocal;')
@@ -83,6 +83,12 @@ function withWarmLamps(base:THREE.MeshStandardMaterial):THREE.MeshStandardMateri
       float grain=sin(dot(floor(panelGrid),vec2(1.79,2.22)));
       diffuseColor.rgb *= 1.+panelInk*(.18*grain-.53*panelGap);
       diffuseColor.rgb += vec3(.027,.033,.048)*panelInk*panelBevel;
+      // Local bounce on the opaque roof beside the four real lamp rows.
+      vec4 dockingLampDistance = abs(vec4(vDockingLocal.z) - vec4(${COSMIC_DOCK_LAMPS.map(z=>z.toFixed(1)).join(', ')}));
+      float dockingLampGap = min(min(dockingLampDistance.x,dockingLampDistance.y),min(dockingLampDistance.z,dockingLampDistance.w));
+      float dockingCeilingPool = innerRoof*dockInterior*panelNear
+        *(1.-smoothstep(1.4,6.7,dockingLampGap))*(1.-smoothstep(4.8,15.2,abs(vDockingLocal.x)));
+      diffuseColor.rgb += vec3(.126,.071,.028)*dockingCeilingPool;
       #endif
       `)
       .replace('#include <emissivemap_fragment>',`
@@ -105,6 +111,7 @@ function withWarmLamps(base:THREE.MeshStandardMaterial):THREE.MeshStandardMateri
       float dockSegments=1.-smoothstep(.37,.47,abs(fract((bayX+bayY*.56)/5.4)-.5));
       float dockingPortalTrim=dockingEndFace*max(dockLeg,max(dockBend,dockLintel))*dockSegments;
       totalEmissiveRadiance += dockingPortalTrim * vec3(.88,.48,.18);
+      totalEmissiveRadiance += dockingCeilingPool * vec3(.068,.031,.011);
       #endif
     `);
   };
