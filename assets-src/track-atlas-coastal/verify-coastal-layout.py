@@ -54,7 +54,7 @@ assert len(ledges) == 11 and all("inland" in obj.name and obj not in nets for ob
 assert {s for obj in ledges for s in obj["inland_windward_ledge_stations"]} == {2970,3062,3310,3446,3652,3760,4035,4142,4265,4494,4599}
 assert all(len(obj.data.polygons)==120 and len(obj.data.vertices)==obj["base_bank_vertices"]+180 for obj in ledges)
 walls=[obj for obj in banks if obj.get("inland_retaining_wall_m")]
-assert {obj["inland_retaining_wall_m"] for obj in walls}=={4920,5040,6240,6360,6480}
+assert {obj["inland_retaining_wall_m"] for obj in walls}=={4920,5040,5520,5640,6240,6360,6480}
 assert all(len(obj.data.polygons)==200 for obj in walls)
 bank_stations = Counter(int(obj.name.split(" · ")[1].split()[0]) for obj in banks)
 assert bank_stations == Counter({station: 2 for station in range(0, 10560, 120)})

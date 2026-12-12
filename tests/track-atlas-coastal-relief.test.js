@@ -55,7 +55,8 @@ test('finite Coastal seawall slopes reuse the vertex palette and leave pavement,
     // more rings per along-road sample after (not instead of) the original banks.
     const cliffCount=baseCount/8*3;
     assert.equal(a.count,baseCount+cliffCount);
-    assert.equal(b.count,baseCount+cliffCount);
+    const inlandWallCount=(2*(baseCount/8-1)+1)*4+(baseCount/8-1)*4;
+    assert.equal(b.count,baseCount+cliffCount+inlandWallCount);
     assert.ok(a.array.subarray(0,original.array.length).some((v,i)=>v<original.array[i]-.045),
       'the original wet bands stay visible after the base material tint is baked');
     assert.deepEqual(low.geometry.attributes.color.array,lowOld.geometry.attributes.color.array);
@@ -74,7 +75,7 @@ test('finite Coastal seawall slopes reuse the vertex palette and leave pavement,
       assert.equal(a.getZ(i),original.getZ(i));
     }
     for(let side=0;side<2;side++)for(let ring=0;ring<4;ring++){
-      const x=(side+1)*baseCount/2-4+ring,y=side*baseCount/2+ring;
+      const x=(side+1)*baseCount/2-4+ring,y=side*(baseCount/2+inlandWallCount)+ring;
       assert.deepEqual([a.getX(x),a.getY(x),a.getZ(x)],[b.getX(y),b.getY(y),b.getZ(y)]);
     }
   }finally{roots.forEach(g=>g.children.forEach(mesh=>mesh.geometry.dispose()));kit.dispose();}
