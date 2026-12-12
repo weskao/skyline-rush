@@ -7,12 +7,21 @@ from mathutils import Euler,Vector
 here=Path(__file__).resolve().parent
 fn=run_path(str(here/"build-runtime-forest.py"))
 source=fn["extract"]()
+canopy=run_path(str(here/"build-runtime-canopy.py"))
+palettes={row["part"]:row for row in canopy["extract"]()}
 assets=[o for o in bpy.context.scene.objects if o.get("source_file")=="monsoon-runtime-forest.blend"]
 assert len(assets)==6
 for name,rows in zip(fn["PARTS"],source,strict=True):
     inst,=filter(lambda o:o["forest_kind"]==name and o["forest_role"]=="placement",assets)
     template,=filter(lambda o:o["forest_kind"]==name and o["forest_role"]=="template",assets)
     assert template.hide_render and len(template.data.polygons)>0
+    stock=palettes[name]
+    native=template.data.color_attributes["AtlasColor"].data
+    tint=canopy["linear_tint"](stock["tint"])
+    values=stock["c"]
+    assert len(native)*3==len(values)
+    for i,rgb in enumerate(native):
+        assert all(abs(a-b*t)<1e-6 for a,b,t in zip(rgb.color[:3],values[i*3:i*3+3],tint)),(name,i)
     nodes=inst.modifiers[0].node_group.nodes
     assert nodes.get("Object Info").inputs["Object"].default_value==template
     mesh=inst.data
