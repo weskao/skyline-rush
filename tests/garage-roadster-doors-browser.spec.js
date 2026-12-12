@@ -80,7 +80,7 @@ test('Both cars use shared door icons; GT swings its front-hinged doors out with
 });
 
 // Riftfin T2 is a Career unlock (24 stars), so its pass seeds three stars per track; the others run on a fresh save.
-const CAPTURE_CARS = [{name: 'Studio', cars: [['roadster', 'roadster2'], ['crimson-gt', 'crimson-gt']]}, {name: 'Riftfin Studio', cars: [['riftfin-t2', 'riftfin-t2']], stars: true}];
+const CAPTURE_CARS = [{name: 'Studio', cars: [['roadster', 'roadster2'], ['crimson-gt', 'crimson-gt'], ['cyan-widebody-gt', 'cyan-widebody-gt']]}, {name: 'Riftfin Studio', cars: [['riftfin-t2', 'riftfin-t2']], stars: true}];
 for (const {name, cars, stars} of CAPTURE_CARS) for (const viewport of [{width: 1440, height: 900}, {width: 390, height: 844}, {width: 844, height: 390}]) {
   productionTest(`${name} door captures at ${viewport.width}×${viewport.height}`, async ({page}, info) => {
     productionTest.setTimeout(ciTimeout(90000));

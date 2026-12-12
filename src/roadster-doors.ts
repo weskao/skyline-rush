@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { doorAperture, roadsterFit, gtFit, riftfinFit, type DoorFit, type DoorPlane } from './roadster-door-aperture.ts';
+import { doorAperture, roadsterFit, gtFit, riftfinFit, cyanFit, type DoorFit, type DoorPlane } from './roadster-door-aperture.ts';
 
 // Model-space apertures traced from the displayed prototype; not factory hinge dimensions.
 type Vertex = { root: T.Vector3; attr: number[][] };
@@ -18,7 +18,7 @@ function slice(poly: Vertex[], plane: DoorPlane): [Vertex[], Vertex[]] {
   return [front, back];
 }
 /** Split actual body/canopy triangles; keep the source UVs, normals and material coordinates. */
-function partitionDoor(source: T.BufferGeometry, localToCar: T.Matrix4, fit:DoorFit, canopy=false) {
+export function partitionDoor(source: T.BufferGeometry, localToCar: T.Matrix4, fit:DoorFit, canopy=false) {
   const names = Object.keys(source.attributes);
   const attributes = names.map(name => source.getAttribute(name));
   const pos = source.getAttribute('position');
@@ -84,7 +84,7 @@ export function createDoorTravelClock() {
 }
 
 /** A short outward release, then an up-and-forward motion around the A-pillar / windshield edge. */
-function doorPose(side:number, amount:number, fit:DoorFit) {
+export function doorPose(side:number, amount:number, fit:DoorFit) {
   const release=ease(amount,0,.34),lift=ease(amount,.12,1);
   const [x,y,z]=fit.pivot as [number,number,number], [dx,dy]=fit.release as [number,number];
   const [pitch,yaw,roll]=fit.euler as [number,number,number];
@@ -115,6 +115,11 @@ export const GARAGE_DOOR_MODELS = new Map([
     fit: riftfinFit,
     create: createRiftfinDoorPreview,
     meshes: ['body', 'glass_canopy'],
+  }],
+  ['cyan-widebody-gt', {
+    fit: cyanFit,
+    create: () => createDoorPreview(cyanFit),
+    meshes: ['body', 'glass_canopy', 'static_cyan_gt_carbon', 'static_cyan_gt_accent'],
   }],
 ]);
 
