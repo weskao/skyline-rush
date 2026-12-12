@@ -16,7 +16,12 @@ interface RoadShot {
   thrusting: boolean;
   landed?: boolean;
   protectHighlights?: boolean;
+  /** The shot table's staged road pickup: where it lies and whether the car has taken it. Never a race item. */
+  pickup?: Readonly<StagedPickup & { taken: boolean }>;
+  /** Present once the car is down: where and how hard it met the road. One object for the whole film. */
+  touchdown?: Readonly<{ distance: number; speed: number }>;
 }
+type StagedPickup = { distance: number; x: number; tier: NonNullable<CinematicShot['pickup']>['tier'] };
 export type OpeningLocation = { venue: 'garage'; ignition: boolean } | { venue: 'home' } | RoadShot;
 const road = (venue: RoadVenue, travel: Partial<RoadShot>): RoadShot => ({
   venue, distance: 0, x: 0, speed: 0, altitude: 0, verticalSpeed: 0, steering: 0, nitro: false, boosting: false, thrusting: false, ...travel,
@@ -54,8 +59,16 @@ function tokyoStation(t: number): RoadShot {
   return road('tokyo', {
     distance: TOKYO_RAIL.from - 4 + CRUISE * t + NITRO_GAIN * burn * burn / 2 + nitroSpeed * held + BOOST_GAIN * boost * boost / 2,
     x: slide * 1.75 - 1.4, steering: .6 * slide, speed: CRUISE + nitroSpeed + BOOST_GAIN * boost,
-    nitro: t >= nitroAt && t < nitroEnd, boosting: t >= boostAt,
+    nitro: t >= nitroAt && t < nitroEnd, boosting: t >= boostAt, pickup: staged && staged[t >= pickupAt ? 1 : 0],
   });
+}
+// The pickup lies where the car is on its take frame, in the car's lane: [ahead, taken], built once.
+const pickupShot = (OPENING as readonly CinematicShot[]).find(shot => shot.pickup)!;
+const pickupAt = (starts[pickupShot.id] - starts['07-drift'] + pickupShot.pickup!.at) / 1000;
+let staged: readonly [StagedPickup & { taken: boolean }, StagedPickup & { taken: boolean }] | undefined;
+{
+  const { distance, x } = tokyoStation(pickupAt), lying = { distance, x, tier: pickupShot.pickup!.tier };
+  staged = [Object.freeze({ ...lying, taken: false }), Object.freeze({ ...lying, taken: true })];
 }
 
 // Coast: lift-off on the take-off hit, crest, a descent that still has weight at touchdown, then a roll to rest under the title.
@@ -75,8 +88,11 @@ function coastFlight(t: number): RoadShot {
     speed: rising ? 68 + 8 * t : climbSpeed * left ** 1.5,
     altitude: flying ? FLIGHT_HEIGHT * shape : 0, verticalSpeed: flying ? FLIGHT_HEIGHT * slope : 0,
     thrusting: flying && t < CREST + .4, landed: t >= TOUCHDOWN || undefined, protectHighlights: true,
+    touchdown: t >= TOUCHDOWN ? touchdown : undefined,
   });
 }
+let touchdown: RoadShot['touchdown'];
+touchdown = Object.freeze({ distance: coastFlight(TOUCHDOWN).distance, speed: Math.abs(coastFlight(TOUCHDOWN - .001).verticalSpeed) });
 
 /** The animation owns its own road station and actor, never the Home track choice or live race. */
 export function openingLocation(elapsedMs: number): OpeningLocation | null {
