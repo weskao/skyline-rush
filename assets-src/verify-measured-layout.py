@@ -8,7 +8,7 @@ import bpy
 here = Path(__file__).resolve().parent
 track = sys.argv[sys.argv.index("--") + 1]
 length, parts, meshes, windows = {
-    "monsoon-ruins": (12562, 1027, 315, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
+    "monsoon-ruins": (12562, 1029, 317, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
     "volcanic-crown": (15963, 603, 435, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
     "stormline-megacity": (14458, 1782, 130, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
     "frostbite-canyon": (13799, 1917, 211, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
@@ -38,6 +38,10 @@ if track == "monsoon-ruins":
     assert sorted(o["runtime_station_m"] for o in undergrowth) == [500,513,534,570,588,620,654,702]
     assert all(len(o.data.vertices)==25 and len(o.data.polygons)==20 and "AtlasColor" in o.data.color_attributes for o in undergrowth)
     assert len({o.data.materials[0] for o in undergrowth})==1
+    wall = [o for o in assets if o.get("source_file") == "monsoon-runtime-entry-retaining-wall.blend"]
+    assert sorted(o["runtime_station_m"] for o in wall)==[1185,1222]
+    assert all(len(o.data.polygons)==100 and "AtlasColor" in o.data.color_attributes for o in wall)
+    assert len({o.data.materials[0] for o in wall})==1
     approach = [o for o in assets if o.get("source_file") == "monsoon-runtime-courtyard-approach.blend"]
     assert sorted(o["runtime_station_m"] for o in approach) == [5038,5098,5168]
     assert sum(len(o.data.polygons) for o in approach)==320

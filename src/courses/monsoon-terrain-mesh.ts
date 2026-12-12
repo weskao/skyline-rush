@@ -6,6 +6,7 @@ import { appendMonsoonCourtyardStair, hasMonsoonCourtyardStair } from './monsoon
 import { appendMonsoonEntryFigRoots } from './monsoon-entry-fig.ts';
 import { dressMonsoonEntry } from './monsoon-entry-dressing.ts';
 import { appendMonsoonEntryUnderstory } from './monsoon-entry-understory.ts';
+import { appendMonsoonEntryRetainingWall } from './monsoon-entry-retaining-wall.ts';
 import { appendMonsoonEntryPortals } from './monsoon-entry-portals.ts';
 import { dressMonsoonRidge, hasMonsoonRidgeMortar } from './monsoon-ridge-dressing.ts';
 import { appendMonsoonVergeDrain } from './monsoon-verge-drain.ts';
@@ -57,6 +58,8 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
     const stair=appendMonsoonCourtyardStair(from,to,side,positions,colors,indices,earthy);
     if(stair)geometry.userData.courtyardStairs=[stair];
     const accentFirst=indices.length;
+    const entryWall=appendMonsoonEntryRetainingWall(from,to,side,positions,colors,indices,earthy);
+    if(entryWall.length)geometry.userData.entryRetainingWall=entryWall;
     const understory=appendMonsoonEntryUnderstory(from,to,side,positions,colors,indices,earthy);
     if(understory.length)geometry.userData.entryUnderstory=understory;
     const approach=appendMonsoonCourtyardApproach(from,to,side,positions,colors,indices,earthy);
