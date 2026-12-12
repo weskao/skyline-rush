@@ -1,7 +1,8 @@
-"""Mirror the daylight blocks' authored off-road geometry without adding a collider."""
+"""Mirror Taipei daylight or market paving geometry without adding a collider."""
 from pathlib import Path
 from subprocess import run
 import json
+import sys
 import bpy
 
 HERE = Path(__file__).resolve().parent
@@ -14,16 +15,18 @@ g.dispose();
 """
 
 
-def extract():
-    return json.loads(run(["node", "--input-type=module", "-e", SOURCE], cwd=HERE.parent.parent,
+def extract(market=False):
+    source=SOURCE.replace("createTaipeiDaylightGeometry","createTaipeiMarketGeometry") if market else SOURCE
+    return json.loads(run(["node", "--input-type=module", "-e", source], cwd=HERE.parent.parent,
                           check=True, capture_output=True, text=True).stdout)
 
 
-def build():
-    model = extract()
+def build(market=False):
+    model = extract(market)
+    area = "Market" if market else "Daylight"
     xyz, rgb, index = (model[key] for key in ("position", "color", "index"))
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    mesh = bpy.data.meshes.new("Taipei daylight block ground")
+    mesh = bpy.data.meshes.new("Taipei temple market ground" if market else "Taipei daylight block ground")
     mesh.from_pydata(list(zip(xyz[::3],[-z for z in xyz[2::3]],xyz[1::3])),[],
                     list(zip(index[::3],index[1::3],index[2::3])))
     assert not mesh.validate()
@@ -31,7 +34,7 @@ def build():
     ink = mesh.color_attributes.new(name="AtlasColor", type="FLOAT_COLOR", domain="POINT")
     for vertex, color in zip(ink.data, zip(rgb[::3],rgb[1::3],rgb[2::3]), strict=True):
         vertex.color=(*color,1)
-    material = bpy.data.materials.new("Daylight municipal paving")
+    material = bpy.data.materials.new(f"{area} municipal paving")
     material.use_nodes = True
     target = material.node_tree.nodes.get("Principled BSDF")
     target.inputs["Roughness"].default_value=.95
@@ -43,9 +46,9 @@ def build():
     bpy.context.collection.objects.link(obj)
     bpy.context.scene.unit_settings.system="METRIC"
     bpy.context.preferences.filepaths.save_version=0
-    bpy.ops.wm.save_as_mainfile(filepath=str(HERE/"taipei-runtime-daylight-ground.blend"),compress=True)
-    print(f"{len(mesh.vertices)} runtime vertices, {len(mesh.polygons)} daylight paving faces.")
+    bpy.ops.wm.save_as_mainfile(filepath=str(HERE/f"taipei-runtime-{area.lower()}-ground.blend"),compress=True)
+    print(f"{len(mesh.vertices)} runtime vertices, {len(mesh.polygons)} {area.lower()} paving faces.")
 
 
 if __name__ == "__main__":
-    build()
+    build("--market" in sys.argv)

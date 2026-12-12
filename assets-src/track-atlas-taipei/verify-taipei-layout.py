@@ -11,7 +11,7 @@ scene = bpy.context.scene
 road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 717 and len({obj.data for obj in parts}) == 195
+assert len(parts) == 718 and len({obj.data for obj in parts}) == 196
 rows = road.data.attributes["RaceStationM"].data
 for label, station, scale, side in [("office", 1600, 1.7, -128), ("gate", 2070, 1.12, 71), ("temple", 5150, 1.25, -75)]:
     members = [obj for obj in parts if obj.get("source_file") == f"taipei-runtime-{label}.blend"]
@@ -214,16 +214,18 @@ for obj in gate_plants:
         assert max(abs(a-b) for a,b in zip(ink[j].color[:3],record["c"][3*j:3*j+3])) < .000001
     assert all(tuple(f.vertices)==tuple(record["i"][3*i:3*i+3]) for i,f in enumerate(obj.data.polygons))
 assert not bpy.data.libraries
-daylight, = (o for o in parts if o.get("source_file") == "taipei-runtime-daylight-ground.blend")
-ground = run_path(str(here/"build-runtime-daylight-ground.py"))["extract"]()
-ink = daylight.data.color_attributes["AtlasColor"].data
-assert len(daylight.data.vertices) == len(ink) == len(ground["position"])//3
-assert len(daylight.data.polygons)*3 == len(ground["index"]) == 2400
-for i, vert in enumerate(daylight.data.vertices):
-    x,y,z = ground["position"][3*i:3*i+3]
-    assert (daylight.matrix_world @ vert.co - Vector((x,-z,y))).length < .001
-    assert max(abs(a-b) for a,b in zip(ink[i].color[:3],ground["color"][3*i:3*i+3])) < .000001
-assert all(tuple(f.vertices) == tuple(ground["index"][3*i:3*i+3]) for i,f in enumerate(daylight.data.polygons))
+ground_export = run_path(str(here/"build-runtime-daylight-ground.py"))["extract"]
+for market, label, expected in [(False,"daylight",2400),(True,"market",2700)]:
+    paving, = (obj for obj in parts if obj.get("source_file") == f"taipei-runtime-{label}-ground.blend")
+    ground = ground_export(market)
+    ink = paving.data.color_attributes["AtlasColor"].data
+    assert len(paving.data.vertices) == len(ink) == len(ground["position"])//3
+    assert len(paving.data.polygons)*3 == len(ground["index"]) == expected
+    for i, vert in enumerate(paving.data.vertices):
+        x,y,z = ground["position"][3*i:3*i+3]
+        assert (paving.matrix_world @ vert.co - Vector((x,-z,y))).length < .001
+        assert max(abs(a-b) for a,b in zip(ink[i].color[:3],ground["color"][3*i:3*i+3])) < .000001
+    assert all(tuple(f.vertices) == tuple(ground["index"][3*i:3*i+3]) for i,f in enumerate(paving.data.polygons))
 shelters = [obj for obj in parts if obj.get("source_file") == "taipei-runtime-office-shelters.blend"]
 tool = run_path(str(here / "build-runtime-office-shelters.py"))
 shelter_data = tool["extract"]()
