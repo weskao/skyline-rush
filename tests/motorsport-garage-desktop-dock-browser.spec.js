@@ -95,7 +95,7 @@ test('desktop Cars keeps the live showroom between Home’s top navigation and t
     }
     expect(row.y + row.height).toBeLessThanOrEqual(dock.y + dock.height);
     measures[stage] = { box, dock, nav, row };
-    for (const id of ['roadster', 'crimson-gt', 'riftfin-t2']) {
+    for (const id of ['roadster', 'crimson-gt', 'riftfin-t2', 'cyan-widebody-gt']) {
       await expect(garage.locator(`[data-car="${id}"]`)).toBeInViewport({ ratio: .99 });
     }
     await expect(selectSection('paints')).toBeInViewport({ ratio: .99 });

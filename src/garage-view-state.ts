@@ -29,7 +29,7 @@ export function updateGarageStudioView(fields: Partial<typeof garageStudioView>)
 export const garageCars = reactive({
   stars: 0,
   trials: {} as Partial<Record<TrialCar, number>>,
-  access: { roadster: 'owned', 'crimson-gt': 'locked', 'riftfin-t2': 'locked' } as Record<CarId, CarAccess>,
+  access: { roadster: 'owned', 'crimson-gt': 'locked', 'riftfin-t2': 'locked', 'cyan-widebody-gt': 'owned' } as Record<CarId, CarAccess>,
   previewCar: null as CarId | null,
   trialError: false,
 });

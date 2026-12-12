@@ -37,7 +37,7 @@ test('url: relative models/<id>/<id>.glb only', () => {
 });
 
 test('player car models, Blender sources and LODs share the cars namespace', () => {
-  for (const id of ['roadster2', 'crimson-gt', 'riftfin-t2']) {
+  for (const id of ['roadster2', 'crimson-gt', 'riftfin-t2', 'cyan-widebody-gt']) {
     const entry = MODEL_MANIFEST[id];
     const modelDir = `models/cars/${id}`;
     const sourceDir = `assets-src/cars/${id}`;

@@ -7850,3 +7850,11 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [ ] Audit reusable props, instancing, LOD, compression and fallback behavior without lowering graphics fidelity.
 - [ ] Add focused regression tests and compare real WebGL captures on desktop, phone portrait/landscape and tablet; run make verify and exact-HEAD CI.
 - [ ] Expand migration family by family only after the pilot passes; obtain approval before merge.
+
+## Cyan Widebody GT — feature/cyan-widebody-gt
+
+Original graphite/cyan GT concept: select an independent car in Garage, preserve all existing cars, use one shared race model and four correctly placed rear exhaust VFX anchors.
+
+- [x] Reference, Blender source, high/low GLB and actual offline rear-quarter preview.
+- [x] Structural GLB checks and deterministic regression tests for catalogue access, rig pivots, four outlets, tail lamps and LOD budget.
+- [ ] Full local verification and exact-HEAD quality-gate; actual desktop/mobile WebGL captures, cross-track clearance and owner art sign-off. No merge or deployment.

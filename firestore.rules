@@ -166,7 +166,7 @@ service cloud.firestore {
         && data.keys().hasAll(['version', 'unlocked', 'stars', 'bests', 'medals', 'history', 'modeHistory', 'daily'])
         && data.version == 2
         // Optional equipped car (CARS in src/car-catalog.ts); a save without it is the Roadster.
-        && data.get('car', 'roadster') in ['roadster', 'crimson-gt', 'riftfin-t2']
+        && data.get('car', 'roadster') in ['roadster', 'crimson-gt', 'riftfin-t2', 'cyan-widebody-gt']
         && trial is int
         && trial > 0
         && trial <= 9007199254740991
