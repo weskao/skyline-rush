@@ -23,8 +23,11 @@ async function recordFrames(page) {
     window.departureFrames = [];
     composer.render = dt => {
       const race = window.gameplay.race, phase = race.phase;
-      const local = player.worldToLocal(camera.position.clone());
-      const frame = { phase, local: local.toArray(), rise: camera.position.y - player.position.y, fov: camera.fov };
+      // Home's camera is level: measure about the car's position and heading, not its pitch on a graded grid.
+      const along = player.getWorldDirection(camera.position.clone()), yaw = Math.atan2(along.x, along.z);
+      const [dx, dy, dz] = camera.position.clone().sub(player.position).toArray();
+      const local = [Math.cos(yaw) * dx - Math.sin(yaw) * dz, dy, Math.sin(yaw) * dx + Math.cos(yaw) * dz];
+      const frame = { phase, local, rise: camera.position.y - player.position.y, fov: camera.fov };
       render(dt);
       if (phase === 'ready') { window.departureHome = frame; return; }
       if (phase !== 'countdown') return;

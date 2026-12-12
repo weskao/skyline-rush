@@ -28,14 +28,25 @@ export function createRaceDeparture() {
 
   const lookRotation = (out: Quaternion, eye: Vector3, target: Vector3) => out.setFromRotationMatrix(look.lookAt(eye, target, UP));
   const aimOf = (out: Vector3, eye: Vector3, q: Quaternion) => out.set(0, 0, -1).applyQuaternion(q).multiplyScalar(eye.distanceTo(pivot)).add(eye);
+  /** The car's position and heading, without its pitch or roll: Home's spot and the grid sit on different grades (Coast: 3.4°). */
+  const heading = (actor: Object3D) => {
+    actor.updateWorldMatrix(true, false);
+    actor.matrixWorld.decompose(origin, frame, scale);
+    pivot.set(0, 0, 1).applyQuaternion(frame);
+    return frame.setFromAxisAngle(UP, Math.atan2(pivot.x, pivot.z));
+  };
 
   return {
-    /** A Home frame: the pose Home presented about the race car and the lens it presented it with. */
-    remember(race: unknown, pose: Readonly<MenuPose>, camera: PerspectiveCamera) {
+    /** A Home frame: the pose Home presented about the race car (`pose`, in the car's full frame) and its lens. */
+    remember(race: unknown, pose: Readonly<MenuPose>, camera: PerspectiveCamera, actor: Object3D) {
       if (!pose.valid) return;
       homeRace = race;
-      home.position.copy(pose.position);
-      home.rotation.copy(pose.rotation);
+      // Re-express the pose about the car's heading, so a level Home camera stays level on any grid.
+      actor.updateWorldMatrix(true, false);
+      actor.matrixWorld.decompose(origin, homeQ, scale);
+      inverse.copy(heading(actor)).invert().multiply(homeQ);
+      home.position.copy(pose.position).applyQuaternion(inverse);
+      home.rotation.copy(inverse).multiply(pose.rotation);
       home.fov = pose.fov;
       home.valid = true;
       homeLens.copy(camera.projectionMatrix);
@@ -47,8 +58,7 @@ export function createRaceDeparture() {
       const u = departing ? Math.max(0, filmMs) / DEPART_MS : 1;
       if (u >= 1) return submit();
       const blend = smooth(u), settle = smooth(Math.max(0, (u - SETTLE_FROM) / (1 - SETTLE_FROM)));
-      actor.updateWorldMatrix(true, false);
-      actor.matrixWorld.decompose(origin, frame, scale);
+      heading(actor);
       pivot.set(0, PIVOT_HEIGHT, 0).applyQuaternion(frame).add(origin);
       film.eye.copy(camera.position);
       film.q.copy(camera.quaternion);

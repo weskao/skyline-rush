@@ -87,7 +87,7 @@ let tutorial = null, tutorialReturn = null, raceAfterTutorial = false;
 let world;
 let contextLost = false; // iOS drops WebGL on lock/app switch and may never restore it
 let previousPhase;
-let goUntil = 0, countdownBlocked = false;
+let goUntil = 0, countdownBlocked = false, sceneryWait = false; // sceneryWait: the grid frame is not drawn yet (not the film's own hold)
 let { audio, volume } = readAudio();
 const autoAssist = setupAssistUI({ button: ui['assist-button'], cue: () => sound.cue('ui') });
 let animationId;
@@ -141,7 +141,7 @@ const hud = createRaceHud({
   timeTrialGhost: race => ghosts.mode(race),
   isAutoThrottle: autoAssist.isOn,
   getGoUntil: () => goUntil, isPreRaceFilm: () => presentationState.preRaceFilm,
-  waitingForScenery: () => countdownBlocked || (world?.raceFramePending(race) ?? false),
+  waitingForScenery: () => sceneryWait || (world?.raceFramePending(race) ?? false),
   setFly: on => controls.setFly(on),
   updatePadHint: (phase, elapsed) => touchUI.updatePadHint(phase, elapsed),
   motionOptions, touchPreference, reducedMotion,
@@ -517,7 +517,7 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
     const dt = Math.max(0, Math.min(rawDelta, 0.05));
     if (motionRace !== race) { motionRace = race; accumulator = 0; captureRaceMotion(race, previousMotion); }
     world.deepPerf?.start(now, rawDelta, race.phase, race.phase === 'ready' ? raceSelect.currentTrackId() : race.trackId);
-    const countingDown = race.phase === 'countdown'; countdownBlocked = presentation.beforeCountdown(race, rawDelta, calmMotion() || document.hidden || contextLost, countingDown && world.raceFramePending(race));
+    const countingDown = race.phase === 'countdown'; sceneryWait = countingDown && world.raceFramePending(race); countdownBlocked = presentation.beforeCountdown(race, rawDelta, calmMotion() || document.hidden || contextLost, sceneryWait);
     const due = drainSteps(accumulator, countingDown || (race.phase === 'racing' && world.raceFramePending(race)) ? 0 : dt); accumulator = due.accumulator;
     // Count elapsed seconds after the track scene has attached and warmed on a rendered frame.
     if (countingDown && !countdownBlocked && previousPhase === 'countdown' && !document.hidden && !world.raceFramePending(race)) advanceCountdown(race, countdownFrameSeconds(rawDelta));

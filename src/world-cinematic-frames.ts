@@ -126,7 +126,7 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
       if (grid.active) grid.stop('cancel');
       if (!menuReady) return submit();
       const presented = navigation.present(camera, garage ? getStageActor?.() ?? player : player, menu, submit, Boolean(menu && getScenePane?.()));
-      if (!garage) departure.remember(race, navigation.presented, camera);
+      if (!garage) departure.remember(race, navigation.presented, camera, player);
       return presented;
     }
     if (!grid.active) { grid.start(PRE_RACE, 0, () => {}); departure.begin(race); }

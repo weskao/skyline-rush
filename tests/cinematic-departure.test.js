@@ -177,3 +177,40 @@ test('the departure cranes up into the aerial shot 16 opens on before it settles
     assert.ok(peak >= .8 * apex, `${layout.name}: the departure peaks at ${peak.toFixed(2)} m, under the ${apex.toFixed(2)} m aerial`);
   }
 });
+
+test('a grid on a grade opens on Home\'s camera with Home\'s horizon, not tipped with the car', () => {
+  for (const layout of HOME) {
+    const scene = stage(layout), race = { phase: 'ready', trackId: 'coast', grid: [{ id: 'YOU', x: -2.5 }] };
+    homeRig(scene, layout);
+    scene.draw(race, () => {});
+    race.phase = 'countdown';
+    raceRig(scene, layout);
+    // Coast's grid sits on a 3.4° grade: the car pitches, Home's level camera must not.
+    const yaw = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), .4);
+    scene.player.quaternion.copy(yaw).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), .06));
+    scene.player.updateMatrixWorld(true);
+    const first = scene.draw(race, lensOf(scene.camera, scene.player), undefined, null, 0);
+    const rise = first.eye.y - scene.player.position.y;
+    assert.ok(Math.abs(rise - layout.eye[1]) < .05, `${layout.name}: the first frame rises ${rise.toFixed(2)} m, Home rose ${layout.eye[1]} m`);
+    const level = yaw.clone().multiply(new Quaternion().fromArray(layout.q).normalize());
+    assert.ok(first.q.angleTo(level) < .004, `${layout.name}: the first frame keeps Home's horizon`);
+  }
+});
+
+test('a Home car parked on a grade still hands its level camera to a level grid', () => {
+  for (const layout of HOME) {
+    const scene = stage(layout), race = { phase: 'ready', trackId: 'coast', grid: [{ id: 'YOU', x: -2.5 }] };
+    homeRig(scene, layout);
+    // Home's showcase spot tips the car 3.4°; the camera Home shows stays where it is in the world.
+    scene.player.quaternion.setFromAxisAngle(new Vector3(1, 0, 0), .06);
+    scene.player.updateMatrixWorld(true);
+    scene.draw(race, () => {});
+    race.phase = 'countdown';
+    raceRig(scene, layout);
+    const first = scene.draw(race, lensOf(scene.camera, scene.player), undefined, null, 0);
+    const rise = first.eye.y - scene.player.position.y;
+    assert.ok(Math.abs(rise - layout.eye[1]) < .05, `${layout.name}: the first frame rises ${rise.toFixed(2)} m, Home rose ${layout.eye[1]} m`);
+    const level = scene.player.quaternion.clone().multiply(new Quaternion().fromArray(layout.q).normalize());
+    assert.ok(first.q.angleTo(level) < .004, `${layout.name}: the first frame keeps Home's horizon`);
+  }
+});
