@@ -7892,3 +7892,9 @@ Original graphite/cyan GT concept: select an independent car in Garage, preserve
 - [x] Reference, Blender source, high/low GLB and actual offline rear-quarter preview.
 - [x] Structural GLB checks and deterministic regression tests for catalogue access, rig pivots, four outlets, tail lamps and LOD budget.
 - [ ] Full local verification and exact-HEAD quality-gate; actual desktop/mobile WebGL captures, cross-track clearance and owner art sign-off. No merge or deployment.
+
+## 2026-12-12 比賽 HUD 甩尾預覽與重置圖示
+
+- [x] 甩尾時以斜紋預告下一階段的 BOOST 燃料與 Nitro，入帳後沿用既有填充動畫。保留實際讀值、減少動態效果與重置按鈕的無障礙名稱和 R 快捷鍵。
+- [x] RED 時缺少 pendingDriftNitro。GREEN 通過 165 項聚焦測試（含全賽道甩尾、溢出換算與模組大小）、三項型別檢查與兩項橫向 Chrome 測試。658×320 驗證按鈕與能量狀態，844×390 以測試資料驗證 50% → 52% 和 0.5 → 0.6 格。截圖保存在本機 artifacts/hud-drift-5743/。
+- [ ] 完整 make verify 尚未確認。執行期間共享 develop 的 HEAD 變動，須在固定版本重驗。實機與確切提交的 quality-gate 待驗。

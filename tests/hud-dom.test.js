@@ -187,3 +187,30 @@ test('nitro refill owns one animation per segment, cancels when motion is disabl
   update(1, false, true);
   assert.equal(starts, 2, 'returning to motion does not replay a refill');
 });
+
+test('drift preview shows only the unbanked part of the next tier', async () => {
+  const { pendingDriftNitro } = await import('../src/drive-rules.ts');
+  assert.equal(pendingDriftNitro(null), 0);
+  assert.equal(pendingDriftNitro({ time: .3, nitro: 0 }), .1);
+  assert.equal(pendingDriftNitro({ time: .6, nitro: .1 }), .12);
+  assert.ok(Math.abs(pendingDriftNitro({ time: 1.2, nitro: .22 }) - .13) < 1e-9);
+  assert.equal(pendingDriftNitro({ time: 2, nitro: .35 }), 0);
+});
+
+test('drift targets cross segments, clear on cancellation and convert overflow to fuel', async () => {
+  const { setDriftPreview } = await import('../src/hud-dom.ts');
+  const { fuelAfterNitro } = await import('../src/ring-layout.ts');
+  let width = '';
+  const rail = { style: { getPropertyValue: () => width, setProperty: (_, value) => { width = value; } } };
+  setDriftPreview(rail, .95, .1);
+  assert.equal(width, '100%');
+  setDriftPreview(rail, -.05, .1);
+  assert.equal(width, '5%');
+  setDriftPreview(rail, -.05, 0);
+  assert.equal(width, '');
+  setDriftPreview(rail, 1, .1);
+  assert.equal(width, '');
+  assert.equal(fuelAfterNitro(60, 2, .1), 62);
+  assert.equal(fuelAfterNitro(60, 3, .1), 63.2);
+  assert.equal(fuelAfterNitro(99, 3, .1), 100);
+});

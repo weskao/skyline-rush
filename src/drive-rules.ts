@@ -65,6 +65,13 @@ export const DRIFT_LATERAL = 0.9;
 export const DRIFT_FLIP_GRACE = 0.2; // s of neutral steer a drift survives while flipping sides; earns no drift time
 // Per threshold: seconds drifted, total NITRO charges by then (credited as each tier is reached), mini-boost seconds on release.
 export const DRIFT_REWARDS = [{ time: 2, nitro: 0.35, boost: 1.6 }, { time: 1.2, nitro: 0.22, boost: 1.1 }, { time: 0.6, nitro: 0.1, boost: 0.7 }] as const;
+/** Only the next tier is pending. Earlier tiers are already in the tank. */
+export function pendingDriftNitro(drift: { time: number; nitro: number } | null): number {
+  if (!drift) return 0;
+  const next = DRIFT_REWARDS[DRIFT_REWARDS.length - 1 - driftTier(drift.time)];
+  return next ? next.nitro - drift.nitro : 0;
+}
+
 /** NITRO a drift is still owed for the tiers it has reached; marks it credited. */
 export function driftCredit(drift: { time: number; nitro: number }): number {
   const total = DRIFT_REWARDS.find(reward => drift.time >= reward.time)?.nitro ?? 0;
