@@ -101,7 +101,7 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
     const time = race.phase === 'countdown' && typeof preRaceMs === 'number' ? preRaceMs : null;
     if (time === null) {
       if (grid.active) grid.stop('cancel');
-      return menuReady ? navigation.present(camera, garage ? getStageActor?.() ?? player : player, menu, submit) : submit();
+      return menuReady ? navigation.present(camera, garage ? getStageActor?.() ?? player : player, menu, submit, Boolean(menu && getScenePane?.())) : submit();
     }
     if (!grid.active) grid.start(PRE_RACE, 0, () => {});
     const pane = getScenePane?.();

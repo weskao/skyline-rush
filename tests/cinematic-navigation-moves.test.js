@@ -18,11 +18,11 @@ function aim(camera, x, y, z, target = new Vector3(0, .3, 0)) {
   camera.updateMatrixWorld();
 }
 /** One menu frame: the live rig pose, then the presented pose captured during submit. */
-function frame(motion, camera, surface, now, actor, live) {
+function frame(motion, camera, surface, now, actor, live, hinged = false) {
   live(camera);
   const move = motion.sample(surface, now, true);
   let seen;
-  motion.present(camera, actor, move, () => { seen = { p: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov }; });
+  motion.present(camera, actor, move, () => { seen = { p: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov }; }, hinged);
   return { move, seen };
 }
 
@@ -78,14 +78,16 @@ test('arc lift and dolly are sized from the displayed car, not tuned to one mode
 });
 
 test('compact panes keep the lateral orbit short', () => {
-  const sway = aspect => {
+  const sway = (aspect, hinged = false) => {
     const motion = createNavigationMotion(), actor = car(), camera = new PerspectiveCamera(49, aspect);
     const rig = c => aim(c, 0, 3, 9);
-    frame(motion, camera, studio, 0, actor, rig);
-    frame(motion, camera, { ...studio, vehicle: 'gt' }, 16, actor, rig);
-    return Math.abs(frame(motion, camera, { ...studio, vehicle: 'gt' }, 240, actor, rig).seen.p.x);
+    frame(motion, camera, studio, 0, actor, rig, hinged);
+    frame(motion, camera, { ...studio, vehicle: 'gt' }, 16, actor, rig, hinged);
+    return Math.abs(frame(motion, camera, { ...studio, vehicle: 'gt' }, 240, actor, rig, hinged).seen.p.x);
   };
   assert.ok(sway(.5) < sway(16 / 9) * .6);
+  // A book-posture fold pane is near square (410x390) but is still one half of a hinged screen.
+  assert.ok(sway(410 / 390, true) < sway(410 / 390) * .6, 'a hinged pane takes the short move at any aspect');
 });
 
 test('Effects follows the selected vehicle-mounted VFX, and repeated cards in the same group do not move', () => {

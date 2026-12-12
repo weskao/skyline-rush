@@ -87,7 +87,7 @@ export function createNavigationMotion() {
       fresh = true;
     },
     /** Draw one menu frame: the directed move when active, otherwise the live rig. */
-    present<T>(camera: PerspectiveCamera, actor: Object3D | undefined, move: NavigationMoveFrame | null, submit: () => T): T {
+    present<T>(camera: PerspectiveCamera, actor: Object3D | undefined, move: NavigationMoveFrame | null, submit: () => T, hinged = false): T {
       if (!move) {
         const result = submit();
         this.record(camera, actor);
@@ -96,7 +96,7 @@ export function createNavigationMotion() {
       if (!measured) { measureCar(actor, car); measured = true; }
       const arc = NAVIGATION_MOVES[move.name], blend = ease(move.progress, arc.ease);
       // Compact and hinged panes keep the lateral orbit short so the car stays inside the pane.
-      const lateral = camera.aspect < 1 ? .45 : 1;
+      const lateral = hinged || camera.aspect < 1 ? .45 : 1;
       const result = drawMenuPose(camera, actor, start, car, arc, blend, Math.sin(Math.PI * blend), lateral, presented, submit);
       fresh = true;
       return result;
