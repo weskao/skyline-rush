@@ -45,6 +45,7 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
   let lastPhase: string | null = null;
   let reportedMove: CinematicNavigationMove | null = null;
   let finishShots: ReturnType<typeof finishShotsForViewport> | undefined;
+  let finishSide = 0;
   function render<T>(director: Controller, time: number, submit: () => T, actor = player, pane?: CinematicPane, laneX = 0): T {
     actor.getWorldPosition(position);
     actor.getWorldQuaternion(rotation);
@@ -84,12 +85,14 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
       reportNavigation?.(reportedMove);
     }
     if (race.phase === 'finished' && typeof finishMs === 'number') {
-      const finishPane = getScenePane?.(), shots = finishShotsForViewport(camera.aspect, Boolean(finishPane));
+      const finishPane = getScenePane?.(), shots = finishShotsForViewport(camera.aspect, Boolean(finishPane), race.result?.position === 1);
       if (!finish.active || shots !== finishShots) {
+        // Latched: a coasting car that drifts over the centre line must not flip the film.
+        if (!finish.active) finishSide = race.player?.x ?? 0;
         finishShots = shots;
         finish.start(shots, 0, () => {});
       }
-      return render(finish, finishMs, submit, player, finishPane);
+      return render(finish, finishMs, submit, player, finishPane, finishSide);
     }
     if (finish.active) finish.stop('cancel');
     const time = race.phase === 'countdown' && typeof preRaceMs === 'number' ? preRaceMs : null;
