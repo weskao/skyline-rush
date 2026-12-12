@@ -1,6 +1,6 @@
 {
   "expectedBaseline": 67,
-  "packagedBaseline": 9,
+  "packagedBaseline": 13,
   "independentOwnerVisualReview": "pending",
   "runtimeImplementation": "not-started",
   "assessment": {
@@ -93,6 +93,47 @@
       "interaction": "design plate with six original navigation labels and real Studio camera orbit rotation zoom الأرض ground flight and doors; no unsupported controls"
     },
     {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/desktop/cars.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1671,
+        941
+      ],
+      "displayCssPx": [
+        557,
+        313
+      ],
+      "representedViewportCssPx": [
+        1440,
+        810
+      ],
+      "title": "車款",
+      "tab": "cars",
+      "category": null,
+      "device": "desktop",
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen, independent original raster with existing wordmark composited",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/garage-public/car-picker/cyan-widebody-gt@3x.webp",
+        "public/feature-assets/collectible-ui/",
+        "public/feature-assets/wheel-rims/"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/desktop/cars.png",
+      "masterSha256": "273af22b8894e5229186877688a23f1a309f5702d8e348faa383aca0b512e30f",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "a1771c7cde992f973ae0e5a4cab77d4a7057172d676836a72c7401c9ec86ce38",
+      "reviewStatus": "local design check complete; independent owner review pending",
+      "knownDiscrepancies": [
+        "Native 16:9 replacement uses the correct four names, visible shared tabs, and identified 蒼鋒 GT as selected. Test real motion, original icon placements and car/picker asset fidelity in the independent review."
+      ],
+      "layout": "horizontal desktop fullscreen, broad left showroom with right context and a two-row slim catalog",
+      "interaction": "show four actual cars from the reference: 天航 R2, 夜鋒 GT, 裂鰭 T2, 蒼鋒 GT. Two states only in the visual example: in-use and available. Show camera and door controls only as supported. No fake specs."
+    },
+    {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/desktop/effects.webp",
       "format": "WebP",
       "dimensionsPx": [
@@ -131,7 +172,48 @@
         "Separate 16:9 re-render; validated original source dimensions 1672×941. Replaces the initial 16:10 pilot without cropping or upscaling."
       ],
       "layout": "horizontal desktop fullscreen, broad left showroom with right context and a two-row slim catalog",
-      "interaction": "show 推進器, 氣流, 氮氣尾跡, 起跑閃焰 and 甩尾尾跡, with controlled glow in small preview panels only, stage has no active effect. Show effect display toggle."
+      "interaction": "show 推進器, 氣流, 氮氣尾跡, 起跑閃焰 and 甩尾痕跡, with controlled glow in small preview panels only, stage has no active effect. Show effect display toggle."
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/desktop/missions.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1672,
+        941
+      ],
+      "displayCssPx": [
+        557,
+        313
+      ],
+      "representedViewportCssPx": [
+        1440,
+        810
+      ],
+      "title": "任務",
+      "tab": "missions",
+      "category": null,
+      "device": "desktop",
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen, independent original raster with existing wordmark composited",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/garage-public/car-picker/cyan-widebody-gt@3x.webp",
+        "public/feature-assets/collectible-ui/",
+        "public/feature-assets/wheel-rims/"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/desktop/missions.png",
+      "masterSha256": "dd80ed8cbfa006dd763775936bf6d24eceac1f1bef88882e57db8291db11d765",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "4d315ff16da36eb1967b02a4ad3b9309d4c6708956fdc76ec4712192f801b23d",
+      "reviewStatus": "local design check complete; independent owner review pending",
+      "knownDiscrepancies": [
+        "Native 16:9. All four source daily task families and goals are correct (1/1/2/1); states are examples only. Keep claimable, not-started and in-progress copy based on real data in runtime."
+      ],
+      "layout": "horizontal desktop fullscreen, broad left showroom with right context and a two-row slim catalog",
+      "interaction": "show task progress, earned trophy and 領取 actions, no imaginary prize prices or new event types."
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/ultrawide/effects.webp",
@@ -172,7 +254,7 @@
         "The vehicle remains centered in the wide view; effect previews are isolated on the lower strip and the toggle stays above. Display art is concept-only."
       ],
       "layout": "21:9 studio crops, use horizontal breathing room through shelf, do not stretch art or text",
-      "interaction": "show 推進器, 氣流, 氮氣尾跡, 起跑閃焰 and 甩尾尾跡, with controlled glow in small preview panels only, stage has no active effect. Show effect display toggle."
+      "interaction": "show 推進器, 氣流, 氮氣尾跡, 起跑閃焰 and 甩尾痕跡, with controlled glow in small preview panels only, stage has no active effect. Show effect display toggle."
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-portrait/effects.webp",
@@ -213,7 +295,7 @@
         "Category-first stacked portrait layout, one-hand navigation, and showroom toggle. Product thumbnails communicate motion but are not runtime effect artwork."
       ],
       "layout": "tall phone viewport, car in upper third, one-handed bottom 6-label tab strip and clear thumb action, vertically scrollable catalog",
-      "interaction": "show 推進器, 氣流, 氮氣尾跡, 起跑閃焰 and 甩尾尾跡, with controlled glow in small preview panels only, stage has no active effect. Show effect display toggle."
+      "interaction": "show 推進器, 氣流, 氮氣尾跡, 起跑閃焰 and 甩尾痕跡, with controlled glow in small preview panels only, stage has no active effect. Show effect display toggle."
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-portrait/effects.webp",
@@ -254,7 +336,7 @@
         "Two-column browsing with upper-stage car. Confirm real artwork and typography during owner review."
       ],
       "layout": "portrait tablet, stacked stage and two-column cards, touch sized",
-      "interaction": "show 推進器, 氣流, 氮氣尾跡, 起跑閃焰 and 甩尾尾跡, with controlled glow in small preview panels only, stage has no active effect. Show effect display toggle."
+      "interaction": "show 推進器, 氣流, 氮氣尾跡, 起跑閃焰 and 甩尾痕跡, with controlled glow in small preview panels only, stage has no active effect. Show effect display toggle."
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-landscape/effects.webp",
@@ -295,7 +377,7 @@
         "Independent touch+split layout. The render is a concept only; active category and visible effect cards must match actual product selection in the game."
       ],
       "layout": "landscape tablet, large split car area and context/card browser",
-      "interaction": "show 推進器, 氣流, 氮氣尾跡, 起跑閃焰 and 甩尾尾跡, with controlled glow in small preview panels only, stage has no active effect. Show effect display toggle."
+      "interaction": "show 推進器, 氣流, 氮氣尾跡, 起跑閃焰 and 甩尾痕跡, with controlled glow in small preview panels only, stage has no active effect. Show effect display toggle."
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-folded/effects.webp",
@@ -336,7 +418,7 @@
         "Use the narrow cover accordion and 44px touch targets. Check the exact approved category icons and label text before approval."
       ],
       "layout": "narrow portrait cover, single column stack, use expandable action tray, all functions reachable",
-      "interaction": "show 推進器, 氣流, 氮氣尾跡, 起跑閃焰 and 甩尾尾跡, with controlled glow in small preview panels only, stage has no active effect. Show effect display toggle."
+      "interaction": "show 推進器, 氣流, 氮氣尾跡, 起跑閃焰 and 甩尾痕跡, with controlled glow in small preview panels only, stage has no active effect. Show effect display toggle."
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-unfolded/effects.webp",
@@ -377,7 +459,90 @@
         "Continuous open display: keep the showroom above a multi-column browser, unlike the dual-pane hinge case."
       ],
       "layout": "near square foldable unfolded, no backdrop outside UI, flexible stage and 2 columns",
-      "interaction": "show 推進器, 氣流, 氮氣尾跡, 起跑閃焰 and 甩尾尾跡, with controlled glow in small preview panels only, stage has no active effect. Show effect display toggle."
+      "interaction": "show 推進器, 氣流, 氮氣尾跡, 起跑閃焰 and 甩尾痕跡, with controlled glow in small preview panels only, stage has no active effect. Show effect display toggle."
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/missions.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1390,
+        1132
+      ],
+      "displayCssPx": [
+        463,
+        377
+      ],
+      "representedViewportCssPx": [
+        884,
+        720
+      ],
+      "title": "任務",
+      "tab": "missions",
+      "category": null,
+      "device": "foldable-segmented",
+      "orientation": "landscape",
+      "hingeDirection": "vertical",
+      "source": "OpenAI ImageGen, independent original raster with existing wordmark composited",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/garage-public/car-picker/cyan-widebody-gt@3x.webp",
+        "public/feature-assets/collectible-ui/",
+        "public/feature-assets/wheel-rims/"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/foldable-segmented/missions.png",
+      "masterSha256": "9cd1df6afcc9d9117c732566290a50b2f5ecce100aba9b0f213ca52bc289d4af",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "5c4eaae724478184ca3b2c110c6e45a036263572082b71989b81d4d03317407e",
+      "reviewStatus": "local design check complete; independent owner review pending",
+      "knownDiscrepancies": [
+        "Native near 884:720; clean vertical full-height hinge, navigation in left pane, four real daily families and 1/1/2/1 goals in right pane. Real progress data and official icons to be checked in owner review."
+      ],
+      "layout": "vertical segmented large inner screen, 24 CSS px dead center hinge. Hard break dark stripe at x=50%, left pane showroom, right pane browse; no content crossing hinge.",
+      "interaction": "show task progress, earned trophy and 領取 actions, no imaginary prize prices or new event types."
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/wheel-rims.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1672,
+        941
+      ],
+      "displayCssPx": [
+        557,
+        313
+      ],
+      "representedViewportCssPx": [
+        1440,
+        900
+      ],
+      "title": "輪框",
+      "tab": null,
+      "category": "wheel-rims",
+      "device": "shop-categories",
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen, independent original raster with existing wordmark composited",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/garage-public/car-picker/cyan-widebody-gt@3x.webp",
+        "public/feature-assets/collectible-ui/",
+        "public/feature-assets/wheel-rims/"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/shop-categories/wheel-rims.png",
+      "masterSha256": "3c3add683857b4922a7dffab14291c4df6e3dcf87e44235af2ce50d8f7ad461a",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "de865c1d62dda86d0cd2f31cb9a7259a95cf13c44fed7c97afc943bd85b40a43",
+      "reviewStatus": "local design check complete; independent owner review pending",
+      "knownDiscrepancies": [
+        "All five actual rim names and trial coin prices are right. Not a game screenshot; selected state, real wheel tile imagery, wide chosen category versus persistent filters and purchase confirmation should be checked by owner.",
+        "Generated output 1672×941; represented CSS viewport 1440×900. Unstretched, original proportions kept; verify device fit separately."
+      ],
+      "layout": "desktop 16:9 real Trial Shop, focused merchandise, generous selected item stage and seven-category rail",
+      "interaction": "exact actual rim thumbnails in reference order, 裂月三孔 160、六組分叉輻 260、五橋式肋 340、雙層網格 460、八窗厚盤 580; purchase uses trial coins, no performance gains"
     }
   ],
   "missingOrRejected": [
@@ -385,7 +550,7 @@
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/overview/garage-overview.webp",
       "reason": "rejected",
       "notes": [
-        "Incorrect wheel prices 6–20 and unverified plus/top-up control. Wheel rims cost 160/260/340/460/580 trial coins."
+        "Corrective image removes invented vehicle stats and keeps the coherent storefront overview. One filter title still uses 甩尾尾跡, whereas current Garage and Trial Shop i18n use 甩尾痕跡. Correct before packaging."
       ]
     },
     {
@@ -410,24 +575,10 @@
       ]
     },
     {
-      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/desktop/cars.webp",
-      "reason": "rejected",
-      "notes": [
-        "Selected source car is 蒼鋒 GT but labelled 天航 R2; product thumbnails are not exact originals."
-      ]
-    },
-    {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/desktop/paints.webp",
       "reason": "rejected",
       "notes": [
-        "Introduces a separate generic three-material selector that does not match the real finish choices. Use actual individual PAINTS catalog entries."
-      ]
-    },
-    {
-      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/desktop/missions.webp",
-      "reason": "rejected",
-      "notes": [
-        "Invented garage visit/collection missions. Use only the actual daily and weekly race/time/drift/combo families."
+        "Eight real material swatches and actual car are good; current runtime labels differ. Correct visible copy to 深紅、極光綠、冰河藍、珊瑚紅、曜石黑 without disturbing the native design."
       ]
     },
     {
@@ -490,7 +641,7 @@
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-portrait/paints.webp",
       "reason": "rejected",
       "notes": [
-        "Uses repeated invented generic material category filters instead of actual finish cards."
+        "The eight true finish swatches and thumb layout now match, but the second, fourth, fifth, sixth and eighth labels still differ from exact runtime. Apply exact labels from ref/verified-runtime-copy.md."
       ]
     },
     {
@@ -524,7 +675,7 @@
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-landscape/effects.webp",
       "reason": "rejected",
       "notes": [
-        "Old draft uses a shopping-cart CTA under the Garage effect member tab. Dedicated non-commerce revision generated in rework, verify before packaging."
+        "Re-render removes the fake cart CTA, but omits shared navigation and loses the Cyan rear wing. Keep authentic silhouette and fit the six view tabs in landscape."
       ]
     },
     {
@@ -644,70 +795,80 @@
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/cars.webp",
-      "reason": "not yet inspected",
-      "notes": []
+      "reason": "rejected",
+      "notes": [
+        "Top navigation crosses hinge, selected Cyan body given Roadster label. Keep real car labels and original icon/picker art."
+      ]
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/paints.webp",
-      "reason": "not yet inspected",
-      "notes": []
+      "reason": "rejected",
+      "notes": [
+        "Top navigation crosses hinge and invented two-mode filtering."
+      ]
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/effects.webp",
       "reason": "rejected",
       "notes": [
-        "Main panes respect vertical hinge but the top navigation row spans it. Move the full section switcher into one pane or split explicitly around hinge."
+        "New top nav is safely left of hinge, but source vehicle geometry changed substantially and the output is 16:9 instead of the 884:720 target."
       ]
     },
     {
-      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/missions.webp",
-      "reason": "not yet inspected",
-      "notes": []
-    },
-    {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/store.webp",
-      "reason": "not yet inspected",
-      "notes": []
+      "reason": "rejected",
+      "notes": [
+        "Top navigation crosses hinge. Factory rim priced and five custom prices displaced."
+      ]
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/collection.webp",
-      "reason": "not yet inspected",
-      "notes": []
+      "reason": "rejected",
+      "notes": [
+        "Top navigation crosses hinge and invented inclusion of wheel inventory within the generic collection. Use actual collection data."
+      ]
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/all.webp",
-      "reason": "not yet inspected",
-      "notes": []
+      "reason": "rejected",
+      "notes": [
+        "The new draft exists but product grid presents generic navigation and wallet pictograms as shop products. Use real row examples per category, category rail and shared nav."
+      ]
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/thrusters.webp",
-      "reason": "not yet inspected",
-      "notes": []
+      "reason": "rejected",
+      "notes": [
+        "Remove standard/default from purchase selection and verify trial product list/labels; actual Ion 25 points, Plasma helix 100 points, Void pulse 15 diamonds."
+      ]
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/airflow.webp",
-      "reason": "not yet inspected",
-      "notes": []
+      "reason": "rejected",
+      "notes": [
+        "Recheck which styles are present in the Trial Shop; default Standard airflow belongs to Garage. Existing trial offers: Slipstream 350 coins, Vortex 520 coins, Prism 15 diamonds."
+      ]
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/nitro-trails.webp",
-      "reason": "not yet inspected",
-      "notes": []
+      "reason": "rejected",
+      "notes": [
+        "New draft has correct trial coin prices, but “試用” beside a price conflates preview with purchase, and the rear model diverges. Keep correct prices and use explicit preview then purchase in a selected panel."
+      ]
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/launch-flares.webp",
-      "reason": "not yet inspected",
-      "notes": []
+      "reason": "rejected",
+      "notes": [
+        "Three exact prices and currencies now correct, but the image generator drew a non-approved logo and a speculative 返回試玩選單 control, and needs exact 甩尾痕跡 label. Do not include until corrected."
+      ]
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/drift-trails.webp",
-      "reason": "not yet inspected",
-      "notes": []
-    },
-    {
-      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/wheel-rims.webp",
-      "reason": "not yet inspected",
-      "notes": []
+      "reason": "rejected",
+      "notes": [
+        "Seven anonymous style icons do not ground the real Trial Shop five products; use exact localized labels and style art."
+      ]
     }
   ]
 }
