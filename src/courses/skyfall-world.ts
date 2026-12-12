@@ -81,6 +81,8 @@ const APPROACH_CRAGS = [
   [160,-66,20,15,21], [195,-72,31,18,26], [232,-79,23,17,23],
   [656,-66,16,16,21], [698,-79,29,19,28], [740,-71,22,16,25], [719,-80,20,18,27],
   [1384,-72,18,18,27], [1400,-78,26,20,26], [1440,-72,22,16,28], [1484,-77,16,18,24],
+  // Visible from the 1.476 km approach, beyond the already passed rock ledge.
+  [1502,-68,23,13,20], [1519,-61,31,14,20], [1538,-58,25,15,19],
 ] as const;
 
 // Distant silhouettes around the waterfall descent and finish, outside both playable branches.

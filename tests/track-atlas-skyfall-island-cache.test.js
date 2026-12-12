@@ -111,7 +111,7 @@ test('Skyfall approach crags reuse the existing island batches and stay beside e
           seen.push(tx.toArray());
         }
       }
-      assert.equal(seen.length,quality==='low'?0:11,'the entry rim and original cliff groups share two draws per occupied chunk');
+      assert.equal(seen.length,quality==='low'?0:14,'extend the same left bank with the 1.502–1.538 km formations while retaining two existing draws per chunk');
       expectedLocations.set(quality,seen);
     }finally{world.dispose();}
   }

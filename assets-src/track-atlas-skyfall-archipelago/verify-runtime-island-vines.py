@@ -22,7 +22,7 @@ data=json.loads(run(["node","--input-type=module","-e",source],cwd=here.parent.p
                    text=True,capture_output=True,check=True).stdout)
 scene=bpy.context.scene
 parts=[o for o in scene.objects if o.get("source_file")=="skyfall-runtime-island-strata.blend"]
-assert len(parts)==110 and len({o.data for o in parts})==4
+assert len(parts)==116 and len({o.data for o in parts})==4
 meshes={o.data for o in parts}
 turf=next(mesh for mesh in meshes if mesh.name=="Island turf")
 cliff=next(mesh for mesh in meshes if mesh.name=="Flight strata")
@@ -30,7 +30,7 @@ assert len(cliff.vertices)==72 and len(cliff.polygons)==140
 assert len([obj for obj in parts if obj.data==cliff])==6
 assert len(turf.vertices)==len(data["p"])//3!=data["base"]
 assert len(turf.polygons)==len(data["f"])//3
-assert len([o for o in parts if o.data==turf])==49
+assert len([o for o in parts if o.data==turf])==52
 assert len([o for o in parts if o.name.startswith(("Approach crag · approach:0", "Approach turf cap · approach:0"))])==6
 for i,v in enumerate(turf.vertices):
     x,y,z=data["p"][i*3:i*3+3]
@@ -63,5 +63,17 @@ basis=Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
 for name,obj in islands.items():
     matrix=basis @ Matrix([expected[name][i::4] for i in range(4)]) @ basis.inverted()
     assert max(abs(a-b) for x,y in zip(obj.matrix_world,matrix) for a,b in zip(x,y))<.001
+# Match every native approach transform, including the six new pieces at 1.502–1.538 km.
+approach = {obj.name: obj for obj in parts if obj.name.startswith(("Approach crag · ", "Approach turf cap · "))}
+assert len(approach)==28
+for key,row in plan["placements"]:
+    if not row["isCrag"] or row["isDescent"]:
+        continue
+    prefix = "Approach crag" if row["name"]=="Island strata" else "Approach turf cap"
+    obj=approach.pop(f"{prefix} · {key.removeprefix('Skyfall streamed chunk ')}")
+    values=row["transform"]
+    matrix=basis @ Matrix([values[i::4] for i in range(4)]) @ basis.inverted()
+    assert max(abs(a-b) for x,y in zip(obj.matrix_world,matrix) for a,b in zip(x,y))<.001
+assert not approach
 assert not bpy.data.libraries
-print(f"Verified {len(turf.vertices)-data['base']} exact vine vertices on 49 linked ground turf instances, six exact flight crowns, 12 flight-bank transforms and 8 descent counterparts.")
+print(f"Verified {len(turf.vertices)-data['base']} exact vine vertices on 52 linked ground turf instances, six exact flight crowns, 12 flight-bank transforms, 8 descent counterparts, and 28 exact approach transforms.")
