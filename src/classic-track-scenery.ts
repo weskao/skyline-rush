@@ -337,8 +337,8 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
         finite && Boolean(route.elevation),kit.previousFinite===true && Boolean(kit.route?.elevation));
       const first = (Math.floor(distance / STEP) - 2) * STEP;
       const active = DENSITY[quality];
-      if(id==='aurora' && (route!==kit.route || finite!==kit.previousFinite))
-        setAuroraFirProfile(kit.meshes[0],kit.meshes[2],finite && Boolean(route.elevation));
+      if(id==='aurora' && (route!==kit.route || finite!==kit.previousFinite || quality!==kit.previousQuality))
+        setAuroraFirProfile(kit.meshes[0],kit.meshes[2],finite && Boolean(route.elevation),quality!=='low');
       // The ring capacity must match the VISIBLE tier. Cycling all 24 slots
       // while drawing only 8 leaves low-tier players staring at empty gaps.
       const rebuild = route !== kit.route || kit.previousQuality !== quality
