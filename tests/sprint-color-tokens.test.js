@@ -82,6 +82,24 @@ test('the shared energy HUD brightens the BOOST button orange and paints every N
   assert.doesNotMatch(desktop, /\.nitro-meter[^\n]*\.nitro-segment[^\n]*background:/);
 });
 
+test('the energy meters wear their buttons\' bezel colours and burn a gated thrust flow', () => {
+  const ready = action => rules(buttons, new RegExp(`\\.touch-${action}\\[data-${action}-state="ready"\\]$`))[0].body.match(/--rim: ([^;]+);/)[1];
+  const boost = rules(energy, /^body\.boost-draining \.telemetry #fuel-meter$/)[0].body;
+  assert.match(boost, new RegExp(`--charge-core: ${ready('boost').replace(/[()]/g, '\\$&')};`), 'BOOST bar core = BOOST ready rim');
+  assert.match(boost, /--charge-base: var\(--boost\);/, 'no darkened orange under the BOOST bar');
+  const nitro = rules(energy, /^\.telemetry #nitro-meter$/)[0].body;
+  assert.match(nitro, new RegExp(`--nitro-key: ${ready('nitro').replace(/[()]/g, '\\$&')};`), 'full NITRO segment = NITRO ready rim');
+  // Low fuel keeps its red over the BOOST tint, glow included.
+  assert.match(rules(energy, /^body\.low-charge \.telemetry #fuel-meter$/)[0].body, /box-shadow: inset 0 0 0 1px #6b9aad80/);
+  const gated = energy.slice(energy.indexOf('/* Thrust flow'));
+  const media = gated.slice(gated.indexOf('@media (prefers-reduced-motion: no-preference) and (forced-colors: none)'));
+  for (const flow of [/body\[data-phase="racing"\]\.boost-draining:not\(\.vfx-comfort, \[data-vfx-enabled="false"\]\)[^{]*#fuel-meter > i::before \{[^}]*animation: energy-meter-flow/,
+    /body\[data-phase="racing"\]:not\(\.vfx-comfort, \[data-vfx-enabled="false"\]\)[^{]*\[data-nitro-state="active"\][^{]*::before \{[^}]*animation: energy-meter-flow/]) {
+    assert.match(media, flow);
+  }
+  assert.doesNotMatch(gated.slice(0, gated.indexOf('@media')), /animation:/, 'the base flow layer never animates outside the motion gate');
+});
+
 test('energy sweeps stay in the live fill and run once with motion enabled', () => {
   assert.match(energy, /#fuel-meter > i \{[^}]*overflow: hidden/);
   assert.match(energy, /@media \(prefers-reduced-motion: no-preference\) and \(forced-colors: none\) \{[^}]*body\[data-phase="racing"\]:not\(\.vfx-comfort, \[data-vfx-enabled="false"\]\)/);

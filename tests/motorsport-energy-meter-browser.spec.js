@@ -70,7 +70,8 @@ for (const [device, viewport, hasTouch, locale] of [
     await expect(body).toHaveClass(/\bboost-draining\b/);
     await expect(boostLabel).toHaveAttribute('data-state', 'active');
     await expect(fuel).toHaveAttribute('aria-valuetext', /BOOST/);
-    await expect(fuelFill).toHaveCSS('background-image', /color\(srgb 1 0\.58/);
+    // Core = the BOOST button's ready rim (--boost mixed with 15% white), over the full-strength token.
+    await expect(fuelFill).toHaveCSS('background-image', /color\(srgb 1 0\.573[\d]* 0\.36[\d]*\) 55%, rgb\(255, 127, 63\)\)/);
     await expect(rim).toHaveCSS('opacity', '0.72');
     await expect(nitro).toHaveAttribute('data-nitro-state', 'charging');
     await capture('boost');
@@ -88,6 +89,11 @@ for (const [device, viewport, hasTouch, locale] of [
     await page.keyboard.up('e');
     if (device === 'desktop') {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
+      const flow = () => fuelFill.evaluate(el => getComputedStyle(el, '::before').animationName);
+      await page.keyboard.down('Shift');
+      await expect.poll(flow).toBe('energy-meter-flow');
+      await page.keyboard.up('Shift');
+      await expect.poll(flow).toBe('none');
       await page.evaluate(() => { Object.assign(window.gameplay.race.player, { fuel: 60, nitro: 1.8 }); });
       await expect.poll(() => sweep(nitroFills.nth(1))).toBe('energy-meter-sheen');
       await expect.poll(() => sweep(fuelFill)).toBe('energy-meter-sheen');
