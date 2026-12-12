@@ -13,7 +13,7 @@ branch, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_corrido
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 assert (branch["from_m"], branch["to_m"]) == (3000, 3500)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len({obj.data for obj in parts}) == 17
+assert len({obj.data for obj in parts}) == 18
 gate = [obj for obj in parts if obj.get("source_file") == "cosmic-runtime-flight-gate.blend"]
 anchor, = {obj.parent for obj in gate}
 assert len(gate) == 44 and anchor["race_station_m"] == 4248 and abs(anchor.scale.x - .98) < .0001
@@ -26,7 +26,7 @@ shell = [obj for obj in parts if obj.get("source_file") == "cosmic-orbital-shell
 assert len({obj.data for obj in shell}) == 1
 shell_source = run_path(str(here / "build-orbital-shell.py"))["extract"]()
 assert len(shell) == len(shell_source["instances"]) and 132 <= len(shell) <= 145
-assert len(parts) - len(shell) == 1058
+assert len(parts) - len(shell) == 1059
 assert {1080,1200,1320} <= {row["chunk"] * 120 for row in shell_source["instances"]}
 shell_basis = Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
 shell_inverse = shell_basis.inverted()
@@ -72,6 +72,18 @@ assert len(mesh.vertices) == len(v) // 3 <= 570 and len(mesh.polygons) == len(f)
 assert 34 < max(point.co.z for point in mesh.vertices) < 36
 basis = Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
 inverse = basis.inverted()
+gantry, = (obj for obj in parts if obj.get("source_file") == "cosmic-runtime-gantry-platform.blend")
+gantry_source=run_path(str(here / "build-gantry-platform.py"))["extract"]()
+gm, = gantry_source["instances"]
+g_matrix=Matrix(tuple(tuple(gm[column*4+row] for column in range(4)) for row in range(4)))
+assert max(abs(a-b) for x,y in zip(gantry.matrix_world,basis@g_matrix@inverse) for a,b in zip(x,y)) < .001
+gp,gf=(gantry_source[k] for k in ("p","f"))
+assert len(gantry.data.vertices)==len(gp)//3<=480 and len(gantry.data.polygons)==len(gf)//3<=240
+for i,vertex in enumerate(gantry.data.vertices):
+    x,y,z=gp[3*i:3*i+3]
+    assert (vertex.co-Vector((x,-z,y))).length < .00001
+assert all(tuple(face.vertices)==tuple(gf[3*j:3*j+3]) for j,face in enumerate(gantry.data.polygons))
+
 for placed, values in zip(sorted(docking,key=lambda o:o.name),runtime["instances"],strict=True):
     m = Matrix(tuple(tuple(values[column*4+row] for column in range(4)) for row in range(4)))
     want = basis @ m @ inverse
