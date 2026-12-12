@@ -13,7 +13,7 @@ type Put = (mesh: THREE.InstancedMesh, index: number, x: number, y: number, z: n
 
 /** The detailed tracks reuse the original sky draw, not a separate cloud deck. */
 const ATLAS_CLOUD_STYLE = new Map<string, number>([
-  ['skyfall-archipelago',1],['canyon',2],['frostbite-canyon',3],['cosmic',4],['stormline-megacity',5],['monsoon-ruins',6],
+  ['skyfall-archipelago',1],['canyon',2],['frostbite-canyon',3],['cosmic',4],['stormline-megacity',5],['monsoon-ruins',6],['alpine',7],
 ]);
 export const atlasCloudStructure = (id: string, preset: string, endless: boolean, quality: string) =>
   preset === 'track' && !endless && quality !== 'low' ? ATLAS_CLOUD_STYLE.get(id) ?? 0 : 0;
@@ -70,13 +70,18 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           warm=mix(warm,.27,coastalBayLight);
         }
         bool auroraNight=auroraCurtains>0. && aurora>0.;
-        bool monsoonOvercast=cloudStructure>5.5;
-        bool stormOvercast=cloudStructure>4.5&&!monsoonOvercast;
+        bool alpineDaylight=cloudStructure>6.5;
+        bool monsoonOvercast=cloudStructure>5.5&&!alpineDaylight;
+        bool stormOvercast=cloudStructure>4.5&&cloudStructure<5.5;
         bool cosmicPlanet=cloudStructure>3.5&&cloudStructure<4.5;
         bool polarDaylight=cloudStructure>2.5&&cloudStructure<3.5;
         bool canyonDaylight=cloudStructure>1.5&&cloudStructure<2.5;
         bool skyfallCloud=cloudStructure>.5&&cloudStructure<1.5;
-        if (monsoonOvercast) {
+        if (alpineDaylight) {
+          skyTop=vec3(.102,.235,.465);
+          skyHorizon=vec3(.375,.526,.661);
+          warm=0.;
+        } else if (monsoonOvercast) {
           skyTop=vec3(.137,.167,.163);
           skyHorizon=vec3(.393,.447,.419);
           warm=0.0;
@@ -106,10 +111,13 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           skyHorizon=mix(skyHorizon,vec3(.052,.095,.155),.73);
         }
         vec3 col=mix(skyHorizon,skyTop,smoothstep(-.03,.65,h));
+        // Keep the old fog-compatible color below the crest; blue emerges above the horizon.
+        if (alpineDaylight) col=mix(horizon,col,smoothstep(-.095,.068,h));
         float light=pow(max(0.,dot(dir,normalize(vec3(-.22,.055,-1.)))),12.);
         col+=vec3(.65,.21,.07)*light*warm;
         vec2 p=dir.xz/(max(.08,abs(h)))*2.;
         if (auroraNight) p*=vec2(.25,.48);
+        else if (alpineDaylight) p=p*vec2(.26,.49)+vec2(.005,-.002)*time;
         else if (monsoonOvercast) p*=vec2(.36,.61);
         else if (stormOvercast) p*=vec2(.32,.67);
         else if (polarDaylight) p*=vec2(.27,.42);
@@ -147,6 +155,9 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           float cumulus=smoothstep(.42,.66,cloud)*smoothstep(.005,.10,h)*(1.-smoothstep(.48,.86,h));
           vec3 litCloud=mix(vec3(.39,.51,.60),vec3(.92,.90,.84),smoothstep(.44,.75,cloud+light*.14));
           col=mix(col,litCloud,cumulus*.88*cloudOpacity);
+        } else if (alpineDaylight) {
+          float wisps=smoothstep(.49,.71,cloud)*smoothstep(.044,.20,h)*(1.-smoothstep(.41,.71,h));
+          col=mix(col,vec3(.81,.84,.86),wisps*.80*cloudOpacity);
         } else if (coastalMarineCloud > 0.) {
           ${COASTAL_LOW_CLOUD_GLSL}
         } else {
