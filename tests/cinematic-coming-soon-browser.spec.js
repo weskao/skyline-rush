@@ -30,6 +30,14 @@ test('keyboard skip returns focus to an enabled Coming Soon lobby control', asyn
   await expect(tracks).toBeEnabled();
   await page.locator('#settings-button').click();
   await page.locator('[data-settings-section=display]').click();
+  // Deliver the native Settings close notification after the film has already restored focus.
+  // A slow frame can let the real Escape run before this queued close event.
+  await page.locator('#settings-panel').evaluate(dialog => {
+    dialog.addEventListener('close', event => {
+      event.stopImmediatePropagation();
+      dialog.setAttribute('data-test-close-queued', '');
+    }, { capture: true, once: true });
+  });
   await page.getByRole('button', { name: 'Replay opening', exact: true }).click();
   const film = page.locator('#cinematic-opening[open]');
   await expect(film).toBeVisible();
@@ -37,6 +45,10 @@ test('keyboard skip returns focus to an enabled Coming Soon lobby control', asyn
   await expect(film).toHaveCount(0);
   await expect(start).toBeDisabled();
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
+  const settings = page.locator('#settings-panel');
+  await expect(settings).toHaveAttribute('data-test-close-queued', '');
+  await expect(tracks).toBeFocused();
+  await settings.evaluate(dialog => { dialog.dispatchEvent(new Event('close')); });
   await expect(tracks).toBeFocused();
 });
 

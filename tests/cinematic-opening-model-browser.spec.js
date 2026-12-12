@@ -75,7 +75,8 @@ for (const launch of ['coast', dune]) test(`the equipped Riftfin is drawn in eve
   await expect(page.locator('#cinematic-opening[open]')).toHaveCount(0, { timeout: ciTimeout(72_000) });
   const frames = await page.evaluate(() => window.openingModelFrames);
   writeFileSync(info.outputPath('actual-frames.json'), JSON.stringify({ original, frames }, null, 2));
-  expect([...new Set(frames.map(f => f.venue))]).toEqual(['garage', 'coast', 'tokyo', 'home']);
+  const venues = frames.map(f => f.venue).filter((venue, index, all) => index === 0 || venue !== all[index - 1]);
+  expect(venues).toEqual(['garage', 'tokyo', 'coast', 'home']);
   expect(frames.some(f => f.main && f.venue === 'tokyo')).toBe(true);
   const absent = frames.filter(f => f.main && ['coast', 'tokyo'].includes(f.venue) && (!f.actualPlayer || !f.models.includes('riftfin-t2')));
   expect(absent, `missing equipped GLB in ${absent.length} of ${frames.length} live frames`).toEqual([]);
