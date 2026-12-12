@@ -861,6 +861,15 @@ test('verified airborne shortcuts omit only the displaced pickup contact pulse',
       assert.equal(sample({track,tier,endless:true}).pulse,true);
     }
     assert.equal(sample({track:'stormline-megacity',tier:'overcharge'}).pulse,true);
-    assert.equal(sample({track:'monsoon-ruins'}).pulse,true);
+    for (const tier of ['cell','tank','overcharge']) {
+      const track='monsoon-ruins', rain=sample({track,tier});
+      assert.equal(rain.pulse,false,`no floating road mark on a Monsoon ${tier}`);
+      assert.equal(rain.ring,true);
+      assert.equal(rain.shards,true);
+      assert.equal(sample({track,tier,altitude:0}).pulse,true);
+      assert.equal(sample({track,tier,inShortcut:false}).pulse,true);
+      assert.equal(sample({track,tier,endless:true}).pulse,true);
+    }
+    assert.equal(sample({track:'skyfall-archipelago'}).pulse,true);
   }finally{delete globalThis.devicePixelRatio;}
 });
