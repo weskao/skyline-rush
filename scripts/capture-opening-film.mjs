@@ -1,8 +1,8 @@
 // Hold the live opening film at authored times and save the real WebGL frame in every layout.
-// Run: node scripts/capture-opening-film.mjs [--layouts desktop,phone-portrait] [--shots 05,08] [--quality medium] [--probe] [--live]
+// Run: node scripts/capture-opening-film.mjs [--layouts desktop,phone-portrait] [--shots 05,08] [--quality medium] [--probe] [--live] [--out opening]
 // --probe also prints the camera, lens, view and car position of each held frame.
 // --live does not hold the clock: frames are approximate in time but keep time-driven effects (smoke, sparks).
-// Output: artifacts/cinematics/opening/<layout>/<shot>-<a|b|c>.png plus handoff.png and home.png.
+// Output: artifacts/cinematics/<out, default opening>/<layout>/<shot>-<a|b|c>.png plus handoff.png and home.png.
 import { createServer } from 'vite';
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
@@ -23,7 +23,7 @@ const LAYOUTS = {
     segments: [{ left: 0, top: 0, width: 620, height: 408 }, { left: 0, top: 432, width: 620, height: 408 }] },
 };
 const layouts = only('layouts') ?? Object.keys(LAYOUTS), shots = only('shots');
-const quality = arg('quality') ?? 'medium', probe = process.argv.includes('--probe'), live = process.argv.includes('--live');
+const folder = only('out')?.[0] ?? 'opening', quality = arg('quality') ?? 'medium', probe = process.argv.includes('--probe'), live = process.argv.includes('--live');
 const visuals = { ...initialDeviceVisuals({ device: { cores: 4, memoryGiB: 8 } }).settings, quality, enabled: true, comfortable: false };
 
 // Three held frames per shot: after its entry, at its middle and before its exit.
@@ -46,7 +46,7 @@ let failed = false;
 try {
   for (const name of layouts) {
     const { segments, ...device } = LAYOUTS[name];
-    const out = new URL(`../artifacts/cinematics/opening/${name}${live ? '-live' : ''}/`, import.meta.url);
+    const out = new URL(`../artifacts/cinematics/${folder}/${name}${live ? '-live' : ''}/`, import.meta.url);
     mkdirSync(out, { recursive: true });
     const context = await browser.newContext({ ...device, deviceScaleFactor: 1, locale: 'en-US' });
     await context.addInitScript(([key, settings, panes]) => {
