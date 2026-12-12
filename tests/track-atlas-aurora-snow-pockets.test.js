@@ -23,7 +23,7 @@ test('finite firs have pockets of snow and exposed needles rather than three sol
 });
 
 
-test('finite Aurora detailed firs stagger drooping boughs without a vertex or draw budget increase',async()=>{
+test('finite Aurora boughs form a lofted needle ring while keeping the same layered draws',async()=>{
   const {createClassicTrackScenery}=await import('../src/classic-track-scenery.ts');
   const {classicRoadRoute}=await import('../src/classic-road-routes.ts');
   const scenery=createClassicTrackScenery(new Scene()), route=classicRoadRoute('aurora');
@@ -36,13 +36,20 @@ test('finite Aurora detailed firs stagger drooping boughs without a vertex or dr
       }));
     };
     const low=snapshot('low',true),high=snapshot('high',true),medium=snapshot('medium',true);
-    for(let i=0;i<2;i++){
-      assert.deepEqual(high[i].index,low[i].index);
-      assert.equal(high[i].pos.length,low[i].pos.length);
-      const drops=high[i].pos.filter((y,j)=>j%3===1 && y<low[i].pos[j]-.03);
-      assert.ok(drops.length>=9,'authored medium/high have a tangible irregular drop in the bough edge');
-      assert.equal(high[i].id,medium[i].id,'medium and high reuse the detailed crown');
-    }
+    assert.equal(high[0].index.length/3,low[0].index.length/3+28,
+      'the two broad lower skirts need a contour ring; keep the tip economical');
+    assert.ok(high[0].pos.length>low[0].pos.length);
+    assert.deepEqual(high[1].index,low[1].index,'the snow keeps its original mesh budget');
+    assert.equal(high[1].pos.length,low[1].pos.length);
+    const drops=high[1].pos.filter((y,j)=>j%3===1 && y<low[1].pos[j]-.03);
+    assert.ok(drops.length>=9,'authored medium/high snow keeps its irregular lower silhouette');
+    assert.equal(high[0].id,medium[0].id,'medium and high reuse the detailed needles');
+    assert.equal(high[1].id,medium[1].id,'medium and high reuse the detailed snow');
+    const flank=(snapshot,layer)=>{
+      const p=snapshot[layer].pos;
+      return Math.max(...p.filter((_,i)=>i%3===0).map(Math.abs),...p.filter((_,i)=>i%3===2).map(Math.abs));
+    };
+    assert.ok(flank(high,0)<=flank(low,0)+.03,'branch folds must not extend the horizontal envelope');
     assert.deepEqual(snapshot('low',true).map(x=>x.pos),low.map(x=>x.pos),'switching back restores the original Low');
     const endless=snapshot('high',false),stock=spruceGeometry(false);
     try{assert.deepEqual(endless[0].pos,[...stock.attributes.position.array]);}finally{stock.dispose();}

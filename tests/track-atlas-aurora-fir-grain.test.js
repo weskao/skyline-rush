@@ -4,7 +4,7 @@ import { Scene, ShaderLib } from 'three';
 import { createClassicTrackScenery } from '../src/classic-track-scenery.ts';
 import { classicRoadRoute } from '../src/classic-road-routes.ts';
 
-test('finite detailed Aurora firs shade snow and needles without replacing the original geometry budget or Low shader',()=>{
+test('finite detailed Aurora firs shade snow and needles with bounded needle geometry and the original Low shader',()=>{
   const road=classicRoadRoute('aurora');
   const kit=createClassicTrackScenery(new Scene());
   try {
@@ -19,8 +19,13 @@ test('finite detailed Aurora firs shade snow and needles without replacing the o
       assert.match(shader.vertexShader,/atlasFirLocal = position/);
       assert.match(shader.vertexShader,/instanceMatrix\[3\]/,'tree grain is stable through group rebasing');
       assert.match(shader.fragmentShader,i ? /atlasFirGlacierSnow/ : /atlasFirNeedleDark/);
-      assert.deepEqual([...mesh.geometry.index.array],stock[i].index);
-      assert.equal(mesh.geometry.attributes.position.count,stock[i].size);
+      if(i){
+        assert.deepEqual([...mesh.geometry.index.array],stock[i].index);
+        assert.equal(mesh.geometry.attributes.position.count,stock[i].size);
+      }else{
+        assert.equal(mesh.geometry.index.count,stock[0].index.length+28*3);
+        assert.equal(mesh.geometry.attributes.position.count,stock[0].size+16);
+      }
       assert.ok(mesh.material.depthWrite&&!mesh.material.transparent);
       assert.equal(mesh.material.map,null);
       assert.notEqual(mesh.material.customProgramCacheKey(),stock[i].key);
@@ -30,6 +35,8 @@ test('finite detailed Aurora firs shade snow and needles without replacing the o
       for(const [i,m] of [needles,snow].entries()) {
         assert.equal(m.material.onBeforeCompile,stock[i].hook);
         assert.equal(m.material.customProgramCacheKey(),stock[i].key);
+        assert.deepEqual([...m.geometry.index.array],stock[i].index);
+        assert.equal(m.geometry.attributes.position.count,stock[i].size);
       }
     }
   } finally {kit.dispose();}
