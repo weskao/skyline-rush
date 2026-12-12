@@ -6,7 +6,7 @@ Run from the repo root:
 Crimson GT is the second player car. Its shape is built from the studio panels of the concept board (ref/*.png,
 asset-brief.md), not around the Roadster's shape: only the rig pivots (wheels, wing, lift ports) are the Roadster's
 contract numbers, so src/garage-model-rig.ts binds it. Only the LOW collection is created: every object in the file
-ships. Shape: build/gt_body.py, build/gt_parts.py; mesh, node and material helpers are the Roadster's
+ships. Shape and door trim: build/gt_body.py, build/gt_parts.py; mesh, node and material helpers are the Roadster's
 (assets-src/cars/roadster2/build).
 """
 import json

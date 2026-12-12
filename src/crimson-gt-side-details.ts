@@ -8,11 +8,13 @@ const sill = .38;
 const front = (y:number)=>-.74+.55*(y-sill);
 const rear = (y:number)=>.68+.70*(y-sill);
 const boundary = (ys:readonly number[], fn:(y:number)=>number): YZ[]=>ys.map(y=>[y,fn(y)]);
-const profile:readonly Edge[] = [
+const doorOutline:readonly Edge[] = [
   { points:boundary([.402,.52,.65,.753], front), width:.009, tint:['#2d1c25','#71414d'] },
   { points:boundary([.402,.53,.65,.758], rear), width:.010, tint:['#683945','#221923'] },
   { points:[[.402,front(.402)],[.399,-.37],[.398,-.09],[.400,.34],[.402,rear(.402)]], width:.008, tint:['#452b36','#1a171e'] },
   { points:[[.753,front(.753)],[.755,-.22],[.753,.09],[.755,.53],[.758,rear(.758)]], width:.006, tint:['#4e2935','#9c5865'] },
+];
+const flankAccents:readonly Edge[] = [
   // Black sill stays below the cut. Its lower edge falls into the existing intake cove,
   // while the upper, muted wine-coloured facet picks up the GT's metallic paint.
   { points:[[.305,-.83],[.313,-.63],[.326,-.39],[.333,-.15],[.343,.17],[.355,.46],[.366,.69],[.369,.92]], width:.023, tint:['#101015','#35252e'] },
@@ -58,7 +60,7 @@ function sideProjector(body:THREE.Mesh) {
   };
 }
 
-function project(body:THREE.Mesh):THREE.BufferGeometry|undefined {
+function project(body:THREE.Mesh, profile:readonly Edge[]):THREE.BufferGeometry|undefined {
   const vertices:number[]=[], colors:number[]=[], indices:number[]=[];
   const silhouette=sideProjector(body);
   for(const side of [-1,1]){
@@ -117,18 +119,18 @@ function project(body:THREE.Mesh):THREE.BufferGeometry|undefined {
 }
 
 /** GT-only seated details for both flanks. Attach these parent-space positions alongside the uncut body. */
-export function createCrimsonGtSideDetails(body:THREE.Mesh):THREE.Group {
+export function createCrimsonGtSideDetails(body:THREE.Mesh, authoredDoors = false):THREE.Group {
   if(body.matrixAutoUpdate)body.updateMatrix();
   const group=new THREE.Group();
   group.name='Crimson GT side details';
-  const key=body.matrix.elements.join(',');
+  const key=body.matrix.elements.join(',') + (authoredDoors ? ':authored' : '');
   const instances=cache.get(body.geometry)??new Map<string,THREE.BufferGeometry>();
   cache.set(body.geometry,instances);
-  const geometry=instances.get(key)??project(body);
+  const geometry=instances.get(key)??project(body, authoredDoors ? flankAccents : [...doorOutline, ...flankAccents]);
   if(geometry){
     instances.set(key,geometry);
     const mesh=new THREE.Mesh(geometry,fill);
-    mesh.name='Crimson GT door seams, upper haunch and cove';
+    mesh.name=authoredDoors ? 'Crimson GT upper haunch and cove' : 'Crimson GT door seams, upper haunch and cove';
     group.add(mesh);
   }
   return group;

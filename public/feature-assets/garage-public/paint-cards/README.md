@@ -28,3 +28,12 @@ Names and status labels remain live Vue DOM, not baked into artwork. The image U
 The Medium/High card glint is a compositor-friendly CSS sweep, while actual Garage Three.js body paint uses a MeshPhysicalMaterial clearcoat and animated fragment shader sweep. Low, VFX-off, comfortable mode, and Reduced Motion keep the artwork static and disable the sheen. No extra canvas or per-frame GPU material allocation.
 
 Unlock/ownership logic and free-trial release policy are unchanged.
+
+## Planned shared violet finish (preview only; not yet shipped)
+
+- [ ] Confirm the unimplemented purple car reference and factory paint color. The Keel R-01 reference in this branch is mist cyan, not purple. Provisional direction: metallic violet, candidate swatch `#7138b5`; the final color must match the approved purple-car reference.
+- [ ] Create a native 960×510 `violet@3x.webp` by editing the shared Coral paint-card reference, changing only the body paint color/finish; retain the crop, headlights, background, glass, wheels and trim. Compare at 1× with all existing cards.
+- [ ] Add the stable shared `violet` preset to `PAINTS` in `src/appearance.ts`, English and Traditional Chinese labels, and a documented unlock threshold. Do not register a new vehicle or change existing paint entitlements.
+- [ ] Confirm the same artwork and actual material preview/equip on Roadster, Crimson GT, Riftfin T2 and future models in Garage and inspection/Studio mode. Verify car switching, locked/Pages builds, desktop/tablet/phone orientations, screenshots and exact-HEAD CI. Do not enable the preset before the image and tests are ready.
+
+See the shared paint artwork rules in [CLAUDE.md](../../../../CLAUDE.md).
