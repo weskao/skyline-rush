@@ -58,6 +58,8 @@ for (const [name, use, segments] of LAYOUTS) {
     test(`START on Home departs from the Home camera into shot 16 (${name})`, async ({ gameplayPage: page }) => {
       test.setTimeout(ciTimeout(90_000));
       await recordFrames(page);
+      // A click can land before Home draws again: wait for a Home frame recorded from now on.
+      await page.waitForFunction(() => window.departureHome !== undefined, null, { timeout: ciTimeout(30_000) });
       await page.locator('#start-button').click();
       await expect(page.getByRole('button', { name: 'Skip pre-race cinematic' })).toBeVisible({ timeout: ciTimeout(30_000) });
       await expect.poll(() => page.evaluate(() => window.departureFrames.some(frame => frame.digit)), { timeout: ciTimeout(60_000) }).toBe(true);

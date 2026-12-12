@@ -86,6 +86,11 @@ function expectDepartureFromHome({ frames }, homeRise, path) {
   expect(first.light, `${path}: no light dip carried into the first frame`).toBe(0);
 }
 const homeRise = page => page.evaluate(() => window.homeRise);
+/** Before a Home START: a Home frame drawn from now on, so a click that lands before Home draws again still has one. */
+async function homeFrame(page) {
+  await page.evaluate(() => { delete window.homeRise; });
+  await page.waitForFunction(() => window.homeRise !== undefined, null, { timeout: ciTimeout(30_000) });
+}
 
 const LAYOUTS = [
   ['desktop 16:9', { viewport: { width: 1600, height: 900 } }],
@@ -107,6 +112,7 @@ for (const [name, use, segments] of LAYOUTS) {
     test(`the loader hands the screen to the first film frame (${name})`, async ({ gameplayPage: page }) => {
       test.setTimeout(ciTimeout(90_000));
       await recordGridFrames(page);
+      await homeFrame(page);
       await page.locator('#start-button').click();
       const home = await homeRise(page); // settled: Home's last frame was drawn before the click
       expectDepartureFromHome(await filmFrames(page), home, 'Home start');
@@ -119,6 +125,7 @@ test('restart from pause and race again replay the film from its first frame; a 
   await page.setViewportSize({ width: 1600, height: 900 });
   await recordGridFrames(page);
   const racing = () => expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(40_000) });
+  await homeFrame(page);
   await page.locator('#start-button').click();
   const home = await homeRise(page); // settled: Home's last frame was drawn before the click
   expectDepartureFromHome(await filmFrames(page), home, 'Home start');
@@ -161,6 +168,7 @@ test('restart from pause and race again replay the film from its first frame; a 
   await page.locator('#pause-leave').click();
   await page.locator('#leave-home').click();
   await clickLobbyOption(page, '[data-track="tokyo"]');
+  await homeFrame(page);
   await page.locator('#start-button').click();
   const switchedHome = await homeRise(page); // settled: Home's last frame was drawn before the click
   const switched = await filmFrames(page);
