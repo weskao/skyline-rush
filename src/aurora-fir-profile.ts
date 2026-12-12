@@ -1,5 +1,6 @@
 import { ConeGeometry, type BufferGeometry, type MeshStandardMaterial } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { setAuroraFirGrain } from './aurora-fir-grain.ts';
 
 const TIERS = [[-.42,.29,.97],[-.16,.33,.79],[.11,.39,.56]] as const;
 
@@ -49,4 +50,6 @@ export function setAuroraFirProfile(needles:FirLayer,snow:FirLayer,natural:boole
   snow.geometry=spruceGeometry(true,natural,detailed);
   needles.material.color.set(natural ? '#304842' : '#42665e');
   snow.material.color.set(natural ? '#bacbd5' : '#e1f0f1');
+  setAuroraFirGrain(needles.material,detailed,false);
+  setAuroraFirGrain(snow.material,detailed,true);
 }
