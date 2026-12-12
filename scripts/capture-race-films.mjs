@@ -1,6 +1,6 @@
 // Captures the pre-race grid film (shots 16-19) and the finish film (shots 20-21) from the real game,
 // with the film clock pinned at each authored beat. Evidence only: nothing here ships.
-//   node scripts/capture-race-films.mjs [grid|finish|all] [track,track] [layout,layout] [outDir]
+//   node scripts/capture-race-films.mjs [grid|finish|all|departure] [track,track] [layout,layout] [outDir]
 // Tracks default to coast,tokyo,neon,alpine; layouts to desktop,portrait,landscape,tablet,fold-book,fold-tabletop.
 // Writes artifacts/cinematics/race/<track>/<layout>-<film>-<ms>.png. PLAYWRIGHT_PORT picks the dev-server port.
 import { mkdir } from 'node:fs/promises';
@@ -23,6 +23,8 @@ const LAYOUTS = {
     segments: [{ left: 0, top: 0, width: 620, height: 408 }, { left: 0, top: 432, width: 620, height: 408 }] },
 };
 const layouts = layoutArg ? layoutArg.split(',') : Object.keys(LAYOUTS);
+// departure: Home, then shot 16 from the Home camera through its departure (900 ms) to just before the light dip.
+const DEPARTURE_MS = [0, 150, 300, 450, 600, 750, 900, 1040];
 const GRID_MS = [0, 500, 1040, 1100, 1450, 1840, 1900, 2050, 2175, 2300, 2490, 2600, 2750, 2900, 2990];
 const FINISH_MS = [0, 120, 240, 460, 675, 1000, 1340, 1700, 2100, 2600, 3100, 3490];
 // FINISH_PLACE=2 files the player behind the field (level hero); the default lets the race decide, normally first.
@@ -77,8 +79,8 @@ async function openRace(track, layoutName) {
   return { page, context };
 }
 
-async function shoot(page, track, layoutName, name) {
-  await frames(page);
+async function shoot(page, track, layoutName, name, settle = 4) {
+  await frames(page, settle);
   const dir = new URL(`${track}/`, out);
   await mkdir(dir, { recursive: true });
   await page.screenshot({ path: fileURLToPath(new URL(`${layoutName}-${name}.png`, dir)) });
@@ -87,15 +89,20 @@ async function shoot(page, track, layoutName, name) {
 async function capture(track, layoutName) {
   const { page, context } = await openRace(track, layoutName);
   try {
-    const grid = film !== 'finish';
+    const grid = film !== 'finish', departure = film === 'departure';
+    if (departure) {
+      await page.locator('#world:not([data-frame-loading])').waitFor({ timeout: 60_000 });
+      await shoot(page, track, layoutName, 'home', 30);
+    }
     await page.evaluate(pin => { window.raceFilmPin = pin; }, grid ? 0 : null);
     await page.locator('#start-button').click();
     if (grid) {
       await page.locator('body[data-race-prelude]').waitFor({ timeout: 60_000 });
-      for (const ms of GRID_MS) {
+      for (const ms of departure ? DEPARTURE_MS : GRID_MS) {
         await page.evaluate(pin => { window.raceFilmPin = pin; }, ms);
-        await shoot(page, track, layoutName, `grid-${String(ms).padStart(4, '0')}`);
+        await shoot(page, track, layoutName, `${departure ? 'departure' : 'grid'}-${String(ms).padStart(4, '0')}`);
       }
+      if (departure) return;
       await page.evaluate(() => { window.raceFilmPin = null; });
       await page.locator('body:not([data-race-prelude])').waitFor();
       await shoot(page, track, layoutName, 'grid-handoff-live');
