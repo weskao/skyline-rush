@@ -24,6 +24,12 @@ test('Skyfall paints the approach pavement and guides with the shared opaque roa
     material.onBeforeCompile(shader);
     assert.match(shader.fragmentShader,/fwidth\(skyfallRoadUv.x\)/);
     assert.match(shader.fragmentShader,/roughnessFactor = mix/);
+    assert.match(shader.fragmentShader,/float skyReflectedGrazing = pow/);
+    assert.match(shader.fragmentShader,/skyfallWetShoulder\s*\*\s*\(1.0 - skyfallFlightDeck\)/,
+      'the reflected sky lives on the wet road shoulders, never on the flight deck');
+    assert.match(shader.fragmentShader,/reflectedLight\.indirectSpecular\s*\+=/);
+    assert.doesNotMatch(shader.fragmentShader,/sampler2D skyfall/);
+    assert.equal(shader.uniforms.skyfallFlightDeck.value,0);
     for(const [i,road] of highRoads.entries()){
       const geo=road.geometry,base=lowRoads[i].geometry;
       const uv=geo.getAttribute('uv'),pos=geo.getAttribute('position');
@@ -38,5 +44,13 @@ test('Skyfall paints the approach pavement and guides with the shared opaque roa
     }
     assert.equal(highRoads[0].geometry.getAttribute('uv').array.at(-1),
       highRoads[1].geometry.getAttribute('uv').getY(0),'the painted deck pattern meets at streamed chunk boundaries');
+    high.setFocus([{edgeId:'a-air',localS:988}]);
+    const flightRoad=high.group.getObjectByName('Skyfall a-air banked playable road');
+    assert.ok(flightRoad?.material);
+    const flightShader={uniforms:{},vertexShader:THREE.ShaderLib.standard.vertexShader,fragmentShader:THREE.ShaderLib.standard.fragmentShader};
+    flightRoad.material.onBeforeCompile(flightShader);
+    assert.equal(flightShader.uniforms.skyfallFlightDeck.value,1);
+    assert.notEqual(flightRoad.material,material);
+    assert.match(flightShader.fragmentShader,/mix\(\.36, \.64, skyfallFlightDeck\)/);
   } finally { high.dispose(); low.dispose(); }
 });
