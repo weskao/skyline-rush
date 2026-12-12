@@ -56,7 +56,8 @@ test('guardian, falls and instanced tree roots sit on physical authored terrain'
   const falls = find(waterfall.chunk.group, 'monsoon-river-gorge-triple-waterfall');
   const roadAtFalls = sampleMonsoonRoute('ground', 6740).point[1];
   assert.ok(falls.position.y - roadAtFalls > 8, 'falls basin must rest on raised terrain');
-  assert.ok(Math.abs(falls.position.y - monsoonTerrainHeight(6740, 115)) < .01);
+  const fallsSpec = MONSOON_RUINS_COURSE.landmarks.find(x => x.id === 'triple-waterfall');
+  assert.ok(Math.abs(falls.position.y - monsoonTerrainHeight(fallsSpec.distance, fallsSpec.lateral)) < .01);
   waterfall.chunk.dispose();
 
   const from = 1050, to = 1300, forest = mount(from, to, 'ground', 'medium');

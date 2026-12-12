@@ -42,8 +42,9 @@ function geometryFrom(xyz: number[]): THREE.BufferGeometry {
   geo.computeVertexNormals();
   return geo;
 }
-export function makeRoad(edgeId: string, start: number, end: number): THREE.BufferGeometry {
-  const marks = roadMarks(edgeId, start, end), xyz: number[] = [], colors: number[] = [];
+export function makeRoad(edgeId: string, start: number, end: number, paint = false): THREE.BufferGeometry {
+  const marks = roadMarks(edgeId, start, end), xyz: number[] = [], colors: number[] = [], uv: number[] = [];
+  const width = SKYFALL_COURSE.edges.find(edge => edge.id === edgeId)!.width;
   for (let i = 1; i < marks.length; i++) {
     const from = marks[i-1], to = marks[i];
     if (!hasSkyfallRoadContact(edgeId, (from + to) / 2)) continue;
@@ -53,6 +54,8 @@ export function makeRoad(edgeId: string, start: number, end: number): THREE.Buff
     const rowB=lanes.map(x=>new THREE.Vector3(...skyfallVisualSurface(edgeId,to,x,true)));
     for(let j=1;j<lanes.length;j++) {
       quad(xyz,rowA[j-1],rowA[j],rowB[j-1],rowB[j]);
+      const left = lanes[j-1] / width + .5, right = lanes[j] / width + .5;
+      if (paint) uv.push(left,from*.1, right,from*.1, left,to*.1, right,from*.1, right,to*.1, left,to*.1);
       const middle=(lanes[j-1]+lanes[j])/2;
       const shade=Math.abs(middle)<=DRIVE_LIMIT ? .97+.025*Math.cos((from+to)*.013) : .69;
       for(let v=0;v<6;v++)colors.push(shade,shade,shade);
@@ -60,6 +63,7 @@ export function makeRoad(edgeId: string, start: number, end: number): THREE.Buff
   }
   const geometry = geometryFrom(xyz);
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  if (paint) geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   return geometry;
 }
 

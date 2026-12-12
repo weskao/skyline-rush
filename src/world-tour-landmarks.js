@@ -1,5 +1,10 @@
+import { createTaipeiGateUplight } from './taipei-gate-uplight.ts';
+import { coastalNaturalSeaArch } from './coastal-sea-arch.ts';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { taipeiGateMortar } from './taipei-gate-mortar.ts';
+import { animateOfficeFlag, officeFlag } from './taipei-office-flag.ts';
+import { finishTaipeiTemple, taipeiTemplePaperUv, taipeiTempleRoofUv } from './taipei-temple-finish.ts';
 
 // Authored low-poly landmark silhouettes. Geometry is created only when a track
 // changes; the five World Tour courses reuse these construction primitives.
@@ -41,7 +46,7 @@ const templeRoof = (() => {
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
   geometry.setIndex(triangles);geometry.computeVertexNormals();
-  return geometry;
+  return taipeiTempleRoofUv(geometry);
 })();
 
 // Reuse one thin sandstone arch for the ground-floor arcade and deep portico.
@@ -63,8 +68,8 @@ const officeArch = (() => {
   return indexed;
 })();
 
-const templeLantern = new THREE.LatheGeometry(
-  [[0,-1],[.61,-.92],[1,-.33],[1,.33],[.61,.92],[0,1]].map(p=>new THREE.Vector2(...p)), 8);
+const templeLantern = taipeiTemplePaperUv(new THREE.LatheGeometry(
+  [[0,-1],[.61,-.92],[1,-.33],[1,.33],[.61,.92],[0,1]].map(p=>new THREE.Vector2(...p)), 8));
 
 export function makeLandmark(kind, palette = {}) {
   const root = new THREE.Group();
@@ -146,6 +151,11 @@ export function makeLandmark(kind, palette = {}) {
     for(const y of [37,47,56])for(const x of [-5,0,5])block(x,y,11.8,2.5,4,.8,'trim');
     block(0,64,0,15,5,15,'trim');
     block(0,67,0,12,3,12,'roof');
+    add(officeFlag.pole,'trim',0,0,0).name='taipei-office-flagpole';
+    add(officeFlag.field,'brick',0,0,0).name='taipei-office-flag-field';
+    add(officeFlag.canton,'dark',0,0,0).name='taipei-office-flag-canton';
+    add(officeFlag.sun,'trim',0,0,0).name='taipei-office-flag-sun';
+    root.userData.officeFlagTime=animateOfficeFlag([mats.brick,mats.dark,mats.trim]);
     // The central door sits behind carved voussoirs, deep porch walls and low stair treads.
     block(0,5,2.33,6.2,8.4,.52,'dark');
     add(officeArch,'trim',0,6.8,12.8,8.3,4.22,2.2);
@@ -160,6 +170,7 @@ export function makeLandmark(kind, palette = {}) {
     // Cheng'en Gate: the street-side arch is open into a deep chamber.
     // Its inward steps and swept roof reuse the Taipei masonry and tile kits.
     mats.stone.color.set('#948a7f');
+    mats.dark.color.set('#52483e');
     mats.roof.color.set('#985039');
     for(const x of [-15,15])block(x,9,0,16,18,15,'stone');
     for(const x of [-22,22])block(x,17,0,3,8,19,'stone');
@@ -170,10 +181,8 @@ export function makeLandmark(kind, palette = {}) {
       block(0,.16+i*.18,12.45-i*1.4,18-i*.85,.32+i*.36,1.55,'stone').name='taipei-gate-step';
     }
     block(0,21.1,7.55,38,1.1,2.1,'stone');
-    for(const x of [-15,15])for(const y of [3,6,9,12,15]){
-      atlasPart('masonry',x,y,7.54,14,.09,.12,'dark');
-      atlasPart('masonry',x+2*Math.sin(y),y+1.46,7.6,.09,2.78,.12,'dark');
-    }
+    add(taipeiGateMortar,'dark',0,0,0).name='atlas-masonry';
+    root.userData.gateUplight=createTaipeiGateUplight(mats.stone,mats.dark);
 
     block(0,27.7,-1.17,37,13.2,13.6,'brick');
     for(const x of [-16.2,-7,7,16.2])block(x,27.6,6,4.5,12.8,3.9,'brick');
@@ -193,6 +202,7 @@ export function makeLandmark(kind, palette = {}) {
     }
     for(const x of [-18,-12,-6,0,6,12,18])block(x,34.04,11.8,1.22,.66,.76,'gold');
   }else if(kind==='temple'){
+    root.userData.templeLanternTime=finishTaipeiTemple(mats.roof,mats.red);
     // Set the sanctuary back behind a real shadow porch instead of pasting
     // a door onto a solid cube. +Z points to the street after landmark pose.
     block(0,10,-5,38,20,11,'brick');
@@ -214,7 +224,7 @@ export function makeLandmark(kind, palette = {}) {
     }
     for(const x of [-18,-12,-6,6,12,18])atlasPart('eaves',x,20.3,13.7,1.4,.9,.76,'gold');
     for(const x of [-15,-7.5,7.5,15]){
-      add(templeLantern,'red',x,15.1,14.3,1.3,1.1,1.3);
+      add(templeLantern,'red',x,15.1,14.3,1.3,1.1,1.3).name='taipei-temple-paper-lantern';
       block(x,13.7,14.3,.22,.72,.22,'gold');
     }
   }else if(kind==='tower'){
@@ -265,9 +275,12 @@ export function makeLandmark(kind, palette = {}) {
     block(0,32,12,33,2,2,'gold');
     for(const x of [-28,-24,24,28])for(const y of [10,17,24])atlasPart('portal',x,y,10.13,3.1,.24,.38,'dark');
   }else if(kind==='mountain'){
+    mats.stone.color.set('#67727a'); mats.white.color.set('#d5e1e7');
     for(const [x,z,r,h] of [[0,0,55,124],[-70,-22,40,102],[65,24,48,118]]){
-      spire(x,h/2,z,r,h,'stone');
-      spire(x,h-12,z,r*.3,25,'white');
+      // Landmark yaw turns local z across the road, where the original broad
+      // cone skirt pinched the snow-chute camera. Keep the skyline width.
+      add(cone,'stone',x,h/2,z*.52,r,h,r*.52);
+      add(cone,'white',x,h-12,z*.52,r*.3,25,r*.156);
     }
   }else if(kind==='lighthouse'){
     // White masonry tower and linked keeper quarters, as in the cape reference.
@@ -321,6 +334,12 @@ export function makeLandmark(kind, palette = {}) {
       beam([x,y,0],[x+5,60+0.026*(x+5)**2,0],1.1,'red');
     }
     block(0,5,0,130,3,14,'dark');
+  }else if(kind==='coastal-sea-arch'){
+    mats.stone.vertexColors=true;
+    mats.stone.color.set('#ffffff');
+    const arch=add(coastalNaturalSeaArch(),'stone',0,0,0);
+    arch.name='Coastal natural sea arch';
+    arch.userData.ownGeometry=true;
   }else if(kind==='arch'){
     for(const x of [-28,28])spire(x,28,0,26,56,'stone');
     for(let i=0;i<13;i++){
@@ -368,4 +387,14 @@ export function makeLandmark(kind, palette = {}) {
   // Non-copyrighted authored model primitives; no scraped photographs.
   root.userData.landmarkKind=kind;
   return root;
+}
+
+
+export function updateWorldTourHeroVisibility(officeAndLandmarks, distance, currentTime, holdMotion, detailedTokyo, referencePlanet) {
+  for(const hero of officeAndLandmarks.children){
+    const {kind,at}=hero.userData.entry;
+    hero.visible=!detailedTokyo&&!(referencePlanet&&kind==='planet')&&Math.abs(distance-at)<1900;
+    if(hero.visible&&kind==='office')hero.userData.officeFlagTime.value=holdMotion?0:currentTime;
+    if(hero.visible&&kind==='temple')hero.userData.templeLanternTime.value=holdMotion?0:currentTime;
+  }
 }

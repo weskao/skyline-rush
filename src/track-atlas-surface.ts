@@ -1,9 +1,12 @@
-import { Color, Vector4, type MeshStandardMaterial } from 'three';
+import { Color, Vector2, Vector4, type MeshStandardMaterial } from 'three';
 import type { VfxQuality } from './vfx-settings.ts';
+import { ROAD_UV_METRES, ROAD_UV_PERIOD } from './geometry.ts';
+import { CLASSIC_BEACON_SPACING_M } from './classic-gap-furniture.ts';
+import { RACE_TRACKS } from './race-tracks.ts';
 
-type Profile = readonly [tint: string, grain: number, edge: number, seam: number, damp: number, paint?: number];
+type Profile = readonly [tint: string, grain: number, edge: number, seam: number, damp: number, paint?: number, tireWear?: number];
 const profiles: Readonly<Record<string, Profile>> = {
-  canyon: ['#ad815a', .15, .23, 0, .01],
+  canyon: ['#ad815a', .15, .23, 0, .01, 0, .32],
   aurora: ['#bddef2', .10, .21, 0, .075],
   taipei: ['#68727a', .14, .07, 0, .025],
   alpine: ['#aebfc7', .12, .22, 0, .03],
@@ -17,17 +20,29 @@ type HookState = {
   pigment: { value: Color };
   style: { value: Vector4 };
   paint: { value: number };
+  wear: { value: number };
+  ice: { value: Vector2 };
   dust: { value: number };
+  orbitalSheen: { value: number };
+  coastalWet: { value: Vector2 };
   id: string;
 };
 const live = new WeakMap<MeshStandardMaterial, HookState>();
+const [firstIce, secondIce] = RACE_TRACKS.aurora.sections.filter(section => section.type === 'ice');
+const auroraIceRanges = new Vector4(firstIce?.from ?? 0, firstIce?.to ?? 0,
+  secondIce?.from ?? 0, secondIce?.to ?? 0);
 
 const roadNoise = `
 varying vec2 vAtlasRoadUV;
 uniform vec3 atlasGroundTint;
 uniform vec4 atlasRoadStyle;
 uniform float atlasRoadPaintStrength;
+uniform float atlasRoadTireWear;
 uniform float atlasRoadDustClock;
+uniform float atlasOrbitalSheen;
+uniform vec2 atlasRoadIceOrigin;
+uniform vec2 atlasCoastalWetOrigin;
+uniform vec4 atlasRoadIceRanges;
 float atlasGrain(vec2 cell) {
   return fract(52.9829189 * fract(dot(cell, vec2(.06711056,.00583715))));
 }
@@ -46,6 +61,103 @@ float atlasSeam = max(1.-smoothstep(.008,.015,min(atlasUV.y,1.-atlasUV.y)),
   1.-smoothstep(.008,.016,abs(atlasUV.x-.5)));
 diffuseColor.rgb *= 1. + atlasRoadStyle.x*(atlasFine*.78+atlasCoarse*.45) - atlasRoadStyle.z*atlasSeam;
 diffuseColor.rgb = mix(diffuseColor.rgb,atlasGroundTint,atlasShoulder);
+float coastalDampFilm = 0.;
+if (atlasCoastalWetOrigin.y > .5) {
+  float coastalWetStation = vAtlasRoadUV.y * ${ROAD_UV_METRES.toFixed(1)} + atlasCoastalWetOrigin.x;
+  float wetSpan = smoothstep(4710.,4855.,coastalWetStation) *
+    (1.-smoothstep(6430.,6570.,coastalWetStation));
+  if (wetSpan > 0.) {
+    // Long saline streaks pool beside the seaside verge without covering the lane paint.
+    float wetRibbon = .5 + .5*sin(coastalWetStation*.052+atlasUV.x*17.
+      + .62*sin(coastalWetStation*.015-atlasUV.x*43.));
+    float seaward = smoothstep(.34,.86,atlasUV.x);
+    float wetGrit = .88+.16*atlasCoarse+.13*atlasFine;
+    float spillStreak = .5+.5*sin(atlasUV.x*67. + .95*sin(coastalWetStation*.017));
+    float channels = smoothstep(.40,.86,spillStreak);
+    coastalDampFilm = wetSpan * wetGrit * (.36 + .64*seaward) *
+      (.43 + .57*smoothstep(.29,.75,wetRibbon)) * (.58+.42*channels);
+    diffuseColor.rgb *= mix(vec3(1.),vec3(.62,.69,.71),coastalDampFilm);
+  }
+}
+float atlasBlackIce = 0.;
+float atlasIceScratch = 0.;
+float atlasRoadAmber = 0.;
+if (atlasRoadIceOrigin.y > .5) {
+  // This branch is uniform across the road; take derivatives before the sector mask.
+  float iceScratchCell = atlasUV.x*76.;
+  float iceScratchAA = fwidth(iceScratchCell);
+  float station = vAtlasRoadUV.y * ${ROAD_UV_METRES.toFixed(1)} + atlasRoadIceOrigin.x;
+  vec2 starts = atlasRoadIceRanges.xz;
+  vec2 ends = atlasRoadIceRanges.yw;
+  vec2 glazeSpan = smoothstep(starts,starts+1.5,vec2(station))
+    * (1.-smoothstep(ends-1.5,ends,vec2(station)));
+  atlasBlackIce = max(glazeSpan.x,glazeSpan.y);
+  float glazeGrain = sin(station*.043 + atlasUV.x*13.)*.12 + atlasCoarse*.1;
+  float frostRim = smoothstep(.74,.99,abs(atlasUV.x*2.-1.)+glazeGrain);
+  // Thin, interrupted traces follow the ribbon rather than repeating every UV tile.
+  float iceScratchSeed = atlasGrain(vec2(floor(iceScratchCell),3.));
+  float iceScratchLength = sin(station*.37+iceScratchSeed*6.283)
+    + .47*sin(station*.11+iceScratchSeed*23.);
+  float iceScratchDrift = .07*sin(station*.16+iceScratchSeed*8.);
+  float iceScratchCross = abs(fract(iceScratchCell)-(.27+.46*iceScratchSeed+iceScratchDrift));
+  atlasIceScratch = atlasBlackIce * (1.-frostRim)
+    * (1.-smoothstep(.018,.095+iceScratchAA,iceScratchCross))
+    * (1.-smoothstep(.15,.55,iceScratchAA))
+    * smoothstep(-.15,.87,iceScratchLength) * smoothstep(.13,.78,iceScratchSeed);
+  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.014,.025,.036),atlasBlackIce*(.64+glazeGrain));
+  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.17,.255,.32),atlasIceScratch*.28);
+  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.43,.62,.71),atlasBlackIce*frostRim*.36);
+  // Existing reflector posts alternate sides every bay. Keep short ice glints off the center lanes.
+  float atlasReflectorBay = floor(station / ${CLASSIC_BEACON_SPACING_M.toFixed(1)} + .5);
+  float reflectorSide = 2.*mod(atlasReflectorBay, 2.)-1.;
+  float reflectorAlong = station-atlasReflectorBay*${CLASSIC_BEACON_SPACING_M.toFixed(1)};
+  float reflectorRim = smoothstep(.79,.986,.5+reflectorSide*(atlasUV.x-.5));
+  float reflectorBlur = min(fwidth(station),2.4);
+  float reflectorStreak = (1.-smoothstep(1.0,6.2+reflectorBlur,abs(reflectorAlong+1.35)))
+    * (1.-smoothstep(.55,1.8,reflectorBlur));
+  atlasRoadAmber = reflectorStreak*reflectorRim*(.09+.43*atlasBlackIce)*(.88+.24*atlasFine);
+}
+float orbitalPlateGloss = 0.;
+float orbitalPlateLight = 0.;
+if (atlasOrbitalSheen > 0.) {
+  // Two staggered plate seams per 24 m UV tile. This repeats exactly across
+  // streaming rebases and fades before the near joints can flicker.
+  vec2 plate = vAtlasRoadUV * vec2(5., 2.);
+  vec2 plateAA = clamp(fwidth(plate), vec2(.003), vec2(.4));
+  plate.y += .5 * mod(floor(plate.x), 2.);
+  vec2 plateEdge = abs(fract(plate + .5) - .5);
+  vec2 plateGroove = 1.-smoothstep(vec2(.006,.006),vec2(.020,.020)+plateAA,plateEdge);
+  float plateFade = 1.-smoothstep(.055,.23,max(plateAA.x,plateAA.y));
+  float orbitalPlateJoint = max(plateGroove.x,plateGroove.y) * plateFade;
+  vec2 brushed = vAtlasRoadUV * vec2(294., 12.);
+  float brushFade = 1.-smoothstep(.45,1.12,max(fwidth(brushed.x),fwidth(brushed.y)));
+  float brush = (atlasGrain(floor(brushed))-.5)*brushFade;
+  float plateTint = .5+.5*sin(floor(plate.x)*9.27 + mod(floor(plate.y),8.)*1.570796);
+  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.124,.124,.157),.47*atlasOrbitalSheen);
+  diffuseColor.rgb *= 1.+atlasOrbitalSheen*(.15*(plateTint-.5)*plateFade+.18*brush-.49*orbitalPlateJoint);
+  orbitalPlateGloss = (.11+.04*plateTint)*(1.-.8*orbitalPlateJoint)*atlasOrbitalSheen;
+  // Static spill from the orbital shoulder emitters. On the World Tour
+  // ribbon v advances by one every 24 m, so two pulses align to its 12 m bays.
+  // The center lanes stay dark; no reflected scene, texture or draw is needed.
+  float flank = abs(vAtlasRoadUV.x - .5)*2.;
+  float shoulder = smoothstep(.51,.96,flank);
+  float plane = abs(fract(vAtlasRoadUV.y * 2.) - .5);
+  float filterWidth = clamp(fwidth(vAtlasRoadUV.y * 2.),.012,.22);
+  float lamp = (1.-smoothstep(.07,.30+filterWidth,plane)) * (1.-smoothstep(.16,.48,filterWidth));
+  diffuseColor.rgb += vec3(.124,.044,.228)*atlasOrbitalSheen*shoulder*(.36 + .64*lamp);
+  orbitalPlateLight = atlasOrbitalSheen*shoulder*lamp*(1.-.65*orbitalPlateJoint);
+}
+if (atlasRoadTireWear > 0.) {
+  // A whole number of phases at the 64-repeat rebase keeps the worn tire paths fixed.
+  float atlasWearPhase = vAtlasRoadUV.y * .125;
+  float turn = sin(6.283185*atlasWearPhase);
+  float lateral = abs(atlasUV.x-.5 + .010*turn);
+  float wheelTrack = abs(abs(lateral-.104)-.033);
+  float aa = clamp(fwidth(vAtlasRoadUV.x),.003,.042);
+  float rubber = (1.-smoothstep(.008,.020+aa,wheelTrack))*(1.-smoothstep(.018,.042,aa));
+  float wearDensity = .58 + .19*turn + .13*sin(6.283185*atlasWearPhase*4.+1.7) + .11*atlasCoarse;
+  diffuseColor.rgb *= 1.-atlasRoadTireWear*rubber*wearDensity;
+}
 if (atlasRoadDustClock>=0. && atlasEdge>.005) {
   // Sand ripples slide along the edge in the existing opaque material.
   // Integer periods keep the wrap smooth as the road is rebased.
@@ -71,11 +183,19 @@ if (atlasRoadPaintStrength > 0.0) {
 `;
 
 /** Existing PBR material and draw, with no new textures, GLB files or objects. */
-export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: string, quality: VfxQuality, dustTime = -1): boolean {
+export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: string, quality: VfxQuality,
+  dustTime = -1, iceStation = NaN, coastalUVStart = NaN): boolean {
   const profile = quality !== 'low' && Object.hasOwn(profiles,trackId) ? profiles[trackId] : undefined;
   let state = live.get(material);
   const dust = trackId==='canyon' && Number.isFinite(dustTime) ? dustTime : -1;
-  if(state)state.dust.value=dust;
+  const ice = trackId==='aurora' && Number.isFinite(iceStation);
+  const origin = ice ? Math.floor(iceStation / ROAD_UV_PERIOD) * ROAD_UV_PERIOD : 0;
+  const coastal = trackId==='coastal' && Number.isFinite(coastalUVStart);
+  const coastalOrigin = coastal ? Math.floor(coastalUVStart / ROAD_UV_METRES) * ROAD_UV_METRES : 0;
+  if(state){
+    state.dust.value=dust;state.ice.value.set(origin,ice ? 1 : 0);
+    state.coastalWet.value.set(coastalOrigin,coastal ? 1 : 0);
+  }
   if (state?.id === trackId && profile) return false;
   if (!profile) {
     if (!state) return false;
@@ -85,31 +205,47 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
     live.delete(material);
     return true;
   }
-  const [color, grain, edge, seam, damp, paint = 0] = profile;
+  const [color, grain, edge, seam, damp, paint = 0, tireWear = 0] = profile;
   if (state) {
     state.id = trackId;
     state.pigment.value.set(color);
     state.style.value.set(grain,edge,seam,damp);
     state.paint.value = paint;
+    state.wear.value = tireWear;
+    state.orbitalSheen.value = trackId==='cosmic' ? .49 : 0;
     return false; // same GPU program, new map uniforms
   }
   state = {
     id:trackId, original:material.onBeforeCompile, key:material.customProgramCacheKey,
-    pigment:{value:new Color(color)},style:{value:new Vector4(grain,edge,seam,damp)},paint:{value:paint},dust:{value:dust},
+    pigment:{value:new Color(color)},style:{value:new Vector4(grain,edge,seam,damp)},paint:{value:paint},wear:{value:tireWear},dust:{value:dust},
+    ice:{value:new Vector2(origin,ice ? 1 : 0)},orbitalSheen:{value:trackId==='cosmic' ? .49 : 0},
+    coastalWet:{value:new Vector2(coastalOrigin,coastal ? 1 : 0)},
   };
   live.set(material,state);
   const hook = state;
   const key = hook.key.call(material);
-  material.customProgramCacheKey = () => key + '|atlas-asphalt-v3';
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v10';
   material.onBeforeCompile = function(shader,renderer) {
     hook.original.call(this,shader,renderer);
     shader.uniforms.atlasGroundTint = hook.pigment;
     shader.uniforms.atlasRoadStyle = hook.style;
     shader.uniforms.atlasRoadPaintStrength = hook.paint;
+    shader.uniforms.atlasRoadTireWear = hook.wear;
     shader.uniforms.atlasRoadDustClock = hook.dust;
+    shader.uniforms.atlasOrbitalSheen = hook.orbitalSheen;
+    shader.uniforms.atlasRoadIceOrigin = hook.ice;
+    shader.uniforms.atlasCoastalWetOrigin = hook.coastalWet;
+    shader.uniforms.atlasRoadIceRanges = { value: auroraIceRanges };
     shader.vertexShader = 'varying vec2 vAtlasRoadUV;\n' + shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvAtlasRoadUV = uv;');
     shader.fragmentShader = roadNoise + shader.fragmentShader.replace('#include <color_fragment>',roadColor)
-      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor-atlasRoadStyle.w*atlasEdge,0.0,1.0);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(.24,.102,.024)*atlasRoadAmber; totalEmissiveRadiance += vec3(.032,.010,.062)*orbitalPlateLight;')
+      .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+        roughnessFactor=clamp(roughnessFactor-atlasRoadStyle.w*atlasEdge,0.0,1.0);
+        roughnessFactor = mix(roughnessFactor,.68,coastalDampFilm*.94);
+        roughnessFactor = mix(roughnessFactor,.20,atlasBlackIce*.91);
+        roughnessFactor = mix(roughnessFactor,.43,atlasIceScratch*.64);
+        roughnessFactor = clamp(roughnessFactor-orbitalPlateGloss,0.0,1.0);
+      `);
   };
   material.needsUpdate = true;
   return true;

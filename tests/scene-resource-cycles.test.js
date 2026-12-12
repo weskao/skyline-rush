@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createMeasuredCourseScenes, MEASURED_COURSE_IDS } from '../src/measured-course-scenes.ts';
-import { createFrostbiteRaceScene } from '../src/frostbite-race-scene.ts';
 import { createCourseRaceScene } from '../src/course-race-scene.ts';
 import { createWorldTourScene } from '../src/world-tour-scene.js';
 import { RACE_TRACKS } from '../src/game.js';
@@ -25,17 +24,16 @@ function tracker(scene) {
 }
 
 test('switching tracks, restarting and returning never accumulates scene resources', () => {
-  const scene = new THREE.Scene(), measured = createMeasuredCourseScenes(scene), frost = createFrostbiteRaceScene(scene);
+  const scene = new THREE.Scene(), measured = createMeasuredCourseScenes(scene);
   const course = createCourseRaceScene(scene), tour = createWorldTourScene(scene), t = tracker(scene);
   const dune = { trackId: 'dune-tempest', elapsed: 1, course: { spec: DUNE_TEMPEST_RACE,
     cars: new Map([['YOU', { travel: { currentEdgeId: DUNE_TEMPEST_RACE.graph.groundRoute[0], localS: 300 } }]]) } };
   const visit = (id, distance) => { // what world.js does each frame for one track
     measured.update(id, distance, distance / 30, false);
-    if (id === 'frostbite-canyon') frost.update(distance); else frost.hide();
     course.update(id === 'dune-tempest' ? dune : { trackId: id }, 'high');
     tour.update(id, distance, 'high', RACE_TRACKS[id]?.sections ?? [], distance / 30);
   };
-  const tracks = [...MEASURED_COURSE_IDS, 'frostbite-canyon', 'dune-tempest', 'taipei', 'tokyo'];
+  const tracks = [...MEASURED_COURSE_IDS, 'dune-tempest', 'taipei', 'tokyo'];
   // Undisposed = on screen, parked, or held by a shared kit cache. It may grow while the first visit
   // builds each track; after that, a cycle that adds any undisposed resource is an accumulation leak.
   const undisposed = [];
@@ -46,5 +44,5 @@ test('switching tracks, restarting and returning never accumulates scene resourc
     }
     assert.deepEqual(undisposed.slice(1), Array(3).fill(undisposed[1]), `undisposed resources per cycle: ${undisposed}`);
     assert.ok(t.disposed.size > 0, 'streamed resources are released and rebuilt across the cycle');
-  } finally { measured.dispose(); frost.dispose(); course.dispose(); tour.dispose(); }
+  } finally { measured.dispose(); course.dispose(); tour.dispose(); }
 });

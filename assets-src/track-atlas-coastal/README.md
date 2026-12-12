@@ -26,3 +26,42 @@ material palette and landscaped footings remain in the race.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-coastal/build-runtime-seawall.py
 ```
+
+## Editable route layout
+
+`coastal-route-layout.blend` combines the 10 km carriageway with the
+headland, lighthouse approach and runtime compound, sheltered bay and 24 segmented
+seawall modules. The 766 terrain/scenery placements reuse 239 editable
+meshes, and the compound retains 66 independent runtime-source parts. Terrain groups and individual walls
+remain selectable; the **Sea wall inspection** and **Layout overview** cameras
+are included. The 500 m flying shortcut is a non-solid review guide.
+This file isn't downloaded by the game. It does not replace waves,
+water rendering, weather or collision.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-coastal/build-coastal-layout.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-coastal/verify-coastal-layout.py
+```
+
+### Headland supports
+
+`coastal-runtime-headland-anchors.blend` preserves the ten supports from
+3.024 to 4.644 km in the exact roadside frame. The game bakes the pieces into
+the paired bank draw on the finite route; this archive is for editing only.
+
+```sh
+blender -b --python-exit-code 1 -P assets-src/track-atlas-coastal/build-runtime-headland-anchors.py
+```
+
+## Low dune scrub
+
+Coastal's native scrub archive contains all 54 wind-bent marram clusters
+that share the original inland bank draw in the game. The 23 editable
+sections preserve the original game coordinates and vertex colours.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-coastal/build-runtime-bay-scrub.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-coastal/build-coastal-layout.py
+blender -b assets-src/track-atlas-coastal/coastal-route-layout.blend \
+  -t 2 --python-exit-code 1 -P assets-src/track-atlas-coastal/verify-runtime-bay-scrub.py
+```

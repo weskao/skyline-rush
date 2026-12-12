@@ -37,3 +37,6 @@ export function applyTrackSurfaceStyle(trackId: string, road: MeshStandardMateri
   buildings.metalness = trackId === 'coast' ? .055 : trackId === 'neon' ? .24
     : trackId === 'canyon' ? .025 : trackId === 'aurora' ? .04 : .5;
 }
+
+/** Sun-bleached mineral concrete on Canyon; retain the original shared curb elsewhere. */
+export const classicCurbTint = (trackId: string): string => trackId === 'canyon' ? '#8c7160' : '#2b4359';

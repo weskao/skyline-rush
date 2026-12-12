@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { RACE_TRACKS } from '../src/game.js';
 import { createWorldTourScene,WORLD_THEMES,detailPlan } from '../src/world-tour-scene.js';
 import { createSceneryKit,SCENERY_KINDS } from '../src/world-tour-scenery.js';
+import { solidParts } from '../src/world-tour-solid-parts.js';
 import { trackPoint } from '../src/track-paths.ts';
 
 const ids=['taipei','tokyo','alpine','coastal','cosmic'];
@@ -143,7 +144,9 @@ test('Coastal water plane stays on a fixed sea level when the graded road moves'
 
 test('Medium World Tour detail has its own draw-call budget without removing road obstacles',()=>{
   for(const id of ids)for(const chunk of [3,8,13]){
-    const high=detailPlan(id,chunk),medium=detailPlan(id,chunk,'medium'),low=detailPlan(id,chunk,true);
+    const high=detailPlan(id,chunk,'high',false,false);
+    const medium=detailPlan(id,chunk,'medium',false,false);
+    const low=detailPlan(id,chunk,'low',false,false);
     const keys=items=>new Set(items.map(item=>item.distance+'|'+item.side+'|'+item.kind));
     const full=keys(high),mid=keys(medium),small=keys(low);
     assert.ok(low.length<medium.length&&medium.length<high.length,
@@ -152,5 +155,10 @@ test('Medium World Tour detail has its own draw-call budget without removing roa
     assert.ok([...mid].every(k=>full.has(k)),id+' Medium must be a subset of the full authored scenery');
     assert.ok(medium.every(item=>item.slot<3||low.some(i=>i.distance===item.distance&&i.side===item.side)),
       id+' never removes any collision-important prop kept by Low');
+    const obstacles=items=>items.flatMap(item=>solidParts(id,item));
+    for(const quality of ['low','medium','high']){
+      assert.deepEqual(obstacles(detailPlan(id,chunk,quality,false,true)),obstacles(high),
+        id+' finite scenery preserves collision bounds on '+quality);
+    }
   }
 });

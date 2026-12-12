@@ -1,0 +1,40 @@
+/** Hillside fir shapes follow absolute 60 m stations, not draw-buffer slots. */
+export function auroraForestBand(distance: number, finite = true) {
+  if (finite && distance >= 0 && distance < 1990) {
+    const bay = Math.round(distance / 60);
+    // The lake is on the right. Put clustered firs between the left
+    // verge and the inland escarpment, with gaps at the taller banks.
+    const height = [16,22,20,17,25,21,15,13,23,19,27][bay % 11]!;
+    const lane = [33,27,28,41,31,26,52,54,29,25,35][bay % 11]!;
+    return {lane:-lane,height,radius:height*.21,trunkHeight:Math.max(4.4,height*.26),
+      trunkWidth:.95+height*.047};
+  }
+  if (distance < 1990 || distance >= 4000) return undefined;
+  const sector = Math.round(distance / 60);
+  const phase = sector % 11;
+  const height = [14,15.8,22,26,23,17.5,16,20,28,24,18][phase]!;
+  return {
+    lane: (sector % 2 ? 1 : -1) * (finite ? [27,33,25,39,30,26,36,28,24,32,34][phase]! : 49 + sector * 17 % 31),
+    height,
+    radius: height * (.195 + .015 * (sector % 3)),
+    trunkHeight: Math.max(4.4, height * .26),
+    trunkWidth: .95 + height * .047,
+  };
+}
+
+// Positions checked against five downward samples of the existing opaque snow shelf.
+const GROVE_FOOTINGS = [
+  [2064,36,4.145,14], [2202,-33,.947,17], [2364,-33,1.987,18], [2484,39,1.985,13],
+  [2544,33,.621,16], [2730,-39,.741,20], [2844,42,3.138,16], [2970,-36,1.071,19],
+  // Higher crowns tie the dark faces to the surrounding grove without obscuring the outer signs.
+  [2293,38,4.079,16], [2356,46,12.055,14], [2536,42,7.505,17], [2608,-34,.526,14],
+  [2635,-38,9.358,17], [2815,46,9.861,16], [2887,-38,12.137,13],
+] as const;
+export const AURORA_FIR_COMPANIONS = GROVE_FOOTINGS.map(([station,lane,foot,height]) => ({
+  station,lane,seat:foot+.96,height,radius:height*.21,trunkHeight:Math.max(4.4,height*.26),trunkWidth:.95+height*.047,
+}));
+export type AuroraFirCompanion = typeof AURORA_FIR_COMPANIONS[number];
+export function auroraFirCompanions(first:number, last:number, quality:'low'|'medium'|'high') {
+  return quality==='low'||first<1860 ? [] : AURORA_FIR_COMPANIONS.filter(({station},i)=>
+    station>=first&&station<=last&&(quality==='high'||i%2===0));
+}

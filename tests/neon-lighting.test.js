@@ -11,6 +11,7 @@ import { COAST_ENV_VARIANTS, coastEnvPlan } from '../src/coast-lighting.ts';
 import { createCoastLook } from '../src/coast-look.ts';
 import { coastSkyFile, coastSkyYaw, coastSunDirection } from '../src/coast-sky.ts';
 import { COAST_SKY_MANIFEST } from '../src/coast-sky-manifest.ts';
+import { configureRaceLookBloom } from '../src/track-detail-look.ts';
 
 const SHIPPED = JSON.parse(readFileSync(new URL('../assets-src/neon-sky/manifest.json', import.meta.url), 'utf8')).environments;
 const VARIANTS = [['night', SHIPPED.night], ['nightRain', SHIPPED.rain]];
@@ -127,7 +128,7 @@ test('another track\'s HDRI never lights Neon: RoomEnvironment until its own lan
   assert.equal(scene.environment, textures.night, 'a variant that is ready still swaps in at once');
 });
 
-test('the bloom of a Neon race is its variant\'s once the HDRI is up, and world.js asks the look for it on every track', async t => {
+test('the wired bloom selector honors Neon lighting before and after its HDRI loads', () => {
   const sun = { color: new Color('#112233'), intensity: 1, position: new Vector3(0, 10, 0) };
   const scene = { environment: null, environmentIntensity: 1, environmentRotation: { y: 0 } };
   const look = createCoastLook({
@@ -135,18 +136,26 @@ test('the bloom of a Neon race is its variant\'s once the HDRI is up, and world.
     lens: { uniforms: { saturation: { value: 1 }, contrast: { value: 1 }, tint: { value: new Color() } } },
     envs: { get: name => ({ name }), preload: async () => {} },
   });
-  assert.equal(look.bloomStrength(.42), .42, 'before any HDRI: the caller\'s own');
+  const pass = { enabled: true, strength: 0, threshold: 0 };
+  const apply = (preset = 'track', boost = 0) =>
+    configureRaceLookBloom(pass, 'high', 'neon', preset, false, true, boost, false, false, look);
+  apply();
+  assert.deepEqual(pass, { enabled: true, strength: .42, threshold: 1.1 }, 'before any HDRI: the base bloom');
   look.update('neon', 'track', 'high');
   const v = COAST_ENV_VARIANTS.nightRain;
   assert.deepEqual(scene.environment, { name: 'nightRain' });
   assert.equal(look.bloomStrength(.42), v.bloom.strength);
   assert.equal(look.bloomThreshold(1.1), v.bloom.threshold);
+  apply('track', .05);
+  assert.deepEqual(pass, { enabled: true, strength: v.bloom.strength + .05, threshold: v.bloom.threshold });
   assert.equal(scene.environmentRotation.y, coastSkyYaw('nightRain'));
   assert.equal(sun.intensity, v.sun.intensity);
   look.update('neon', 'day', 'high'); // N2: no day look, the track's own sun and RoomEnvironment return
   assert.deepEqual([scene.environment, sun.intensity, look.bloomStrength(.42)], [null, 1, .42]);
+  apply('day');
+  assert.deepEqual(pass, { enabled: true, strength: .42, threshold: 1.1 }, 'manual day restores the caller’s bloom');
   const world = readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
-  assert.match(world, /coastLook\.bloomStrength\(trackId === 'coast' \? COAST_LIGHTING\.bloom : \.42\)/);
+  assert.match(world, /configureRaceLookBloom\(bloom, visual\.quality, trackId,[^;]+\bcoastLook\)/);
 });
 
 // Trap (2026-11-15): the cars reflect one studio room (car-reflections.ts), fixed in the world. On the harbour heading

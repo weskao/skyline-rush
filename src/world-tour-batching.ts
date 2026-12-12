@@ -84,13 +84,27 @@ export function releaseStaticPool(pool: THREE.Group | null | undefined): void {
   for (const child of pool.children) if (child instanceof THREE.InstancedMesh) child.dispose();
   pool.removeFromParent();
 }
+type StaticPoolPartition = number | ((chunkIndex:number)=>number);
+const staticPoolBucket = (index:number, partition:StaticPoolPartition) =>
+  typeof partition==='function' ? partition(index)
+    : Number.isFinite(partition)&&partition>0 ? Math.floor(index/partition) : 0;
+
+// The first six 120m Taipei chunks are the open boulevard. After those,
+// keep paired banks and stable bucket IDs for the winding urban streets.
+export const taipeiOpeningPoolBucket = (index:number) =>
+  index<6 ? Math.floor(index/3) : 2+Math.floor((index-6)/2);
+
 export function poolStaticChunks(
   layer: THREE.Group,
   chunks: Iterable<THREE.Group>,
   previous: THREE.Group | null = null,
-  maxChunkSpan = Number.POSITIVE_INFINITY,
-  cell = Number.POSITIVE_INFINITY,
+  maxChunkSpan:StaticPoolPartition = Number.POSITIVE_INFINITY,
+  spatialCellOrRetain: number | boolean = Number.POSITIVE_INFINITY,
+  keepUnchanged = false,
 ): THREE.Group {
+  const cell = typeof spatialCellOrRetain==='number' ? spatialCellOrRetain : Infinity;
+  const retainUnchanged = typeof spatialCellOrRetain==='boolean' ? spatialCellOrRetain : keepUnchanged;
+  if(retainUnchanged)return reconcileStaticBuckets(layer,chunks,previous,maxChunkSpan,cell);
   releaseStaticPool(previous);
   layer.updateWorldMatrix(true, false);
   const inverse = layer.matrixWorld.clone().invert();
@@ -103,8 +117,7 @@ export function poolStaticChunks(
     chunkOrdinal++;
     // Keep cross-chunk pools spatially bounded: a single far-reaching
     // InstancedMesh defeats per-chunk frustum culling on narrow viewports.
-    const bucket = Number.isFinite(maxChunkSpan) && maxChunkSpan > 0
-      ? Math.floor(chunkIndex / maxChunkSpan) : 0;
+    const bucket = staticPoolBucket(chunkIndex,maxChunkSpan);
     chunk.updateWorldMatrix(true, true);
     chunk.traverse(object => {
       if (!('isMesh' in object) || object.isMesh !== true ||
@@ -163,6 +176,65 @@ export function poolStaticChunks(
   }
   pool.userData.sources = sources;
   pool.userData.drawsSaved = drawsSaved;
+  layer.add(pool);
+  return pool;
+}
+
+type PoolBucket = {
+  chunks: THREE.Group[]; sources: THREE.Mesh[];
+  batches: THREE.InstancedMesh[]; drawsSaved: number;
+};
+type RetainedBuckets = { span:StaticPoolPartition; cell:number; buckets:Map<number,PoolBucket> };
+
+/** Preserve GPU instance buffers and hidden sources while the same immutable chunks remain neighbours. */
+function reconcileStaticBuckets(layer:THREE.Group,chunks:Iterable<THREE.Group>,previous:THREE.Group|null,span:StaticPoolPartition,cell:number):THREE.Group{
+  const old=previous?.userData.retainedBuckets as RetainedBuckets|undefined;
+  const compatible=previous?.parent===layer&&old?.span===span&&old.cell===cell ? old : undefined;
+  if(!compatible)releaseStaticPool(previous);
+  const desired=new Map<number,THREE.Group[]>();
+  let ordinal=0;
+  for(const chunk of chunks){
+    const index=Number.isInteger(chunk.userData.chunkIndex) ? chunk.userData.chunkIndex as number : ordinal;
+    const bucket=staticPoolBucket(index,span);
+    const neighbours=desired.get(bucket)??[];
+    neighbours.push(chunk);desired.set(bucket,neighbours);
+    ordinal++;
+  }
+
+  const kept=new Map<number,PoolBucket>();
+  for(const [bucket,previousBucket] of compatible?.buckets??[]){
+    const neighbours=desired.get(bucket);
+    if(neighbours?.length===previousBucket.chunks.length&&neighbours.every((c,i)=>c===previousBucket.chunks[i])){
+      kept.set(bucket,previousBucket);
+    }else{
+      for(const source of previousBucket.sources)source.visible=true;
+      for(const batch of previousBucket.batches){batch.removeFromParent();batch.dispose();}
+    }
+  }
+
+  const pool=new THREE.Group(), sources:THREE.Mesh[]=[], buckets=new Map<number,PoolBucket>();
+  pool.name='World Tour shared draw batches';
+  let drawsSaved=0;
+  for(const [bucket,neighbours] of desired){
+    let row=kept.get(bucket);
+    if(!row){
+      const partial=poolStaticChunks(layer,neighbours,null,Infinity,cell);
+      row={chunks:neighbours,sources:partial.userData.sources as THREE.Mesh[],
+        batches:partial.children.filter(c=>c instanceof THREE.InstancedMesh),
+        drawsSaved:partial.userData.drawsSaved as number};
+      partial.removeFromParent();
+    }
+    for(const batch of row.batches)pool.add(batch);
+    sources.push(...row.sources);drawsSaved+=row.drawsSaved;buckets.set(bucket,row);
+  }
+  if(compatible&&previous){
+    previous.removeFromParent();
+    previous.userData.sources=[];
+    delete previous.userData.retainedBuckets;
+  }
+  pool.userData.sources=sources;
+  pool.userData.drawsSaved=drawsSaved;
+  pool.userData.retainedBuckets={span,cell,buckets} satisfies RetainedBuckets;
   layer.add(pool);
   return pool;
 }

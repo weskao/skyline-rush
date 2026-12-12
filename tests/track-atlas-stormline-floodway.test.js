@@ -59,3 +59,96 @@ test('the two Stormline waterline ends have an opaque throat under a raised conc
     }
   }finally{race.dispose();}
 });
+
+
+test('Stormline catch basins reuse the opaque batch and Low omits only the grate faces',()=>{
+  const scene=new THREE.Scene(), race=createStormlineRaceScene(scene);
+  try{
+    race.update(2440,31,false,'high');
+    const mesh=race.group.getObjectByName('Stormline floodway · banks and water');
+    const g=mesh.geometry, p=g.attributes.position, f=g.attributes.stormlineFloodFlow;
+    const basins=g.userData.catchBasins;
+    assert.equal(basins.length,9);
+    for(const {s,from,to} of basins){
+      const {point,right}=sampleStormlineRoad('flood-street',s);
+      assert.equal(to-from,28);
+      for(let i=from;i<to;i++){
+        const offset=-(p.getX(i)-point[0])*right[0]-(p.getZ(i)-point[2])*right[2];
+        assert.ok(offset>=17.3 && offset<=19);
+        assert.ok(p.getY(i)>1.05 && p.getY(i)<1.2);
+        assert.equal(f.getX(i),0);
+      }
+    }
+    assert.equal(g.groups.length,0);
+    assert.ok(g.index.count/3<2600);
+    race.update(2440,31,false,'low');
+    assert.strictEqual(mesh.geometry,g);
+    assert.equal(g.drawRange.count,g.index.count-126*3);
+    race.update(2440,31,false,'high');
+    assert.equal(g.drawRange.count,g.index.count);
+  }finally{race.dispose();}
+});
+
+test('the outside flood-control slope has continuous dry-to-wet concrete coordinates in its original mesh',()=>{
+  const scene=new THREE.Scene(), race=createStormlineRaceScene(scene);
+  try {
+    race.update(2480,9,true,'high');
+    const mesh=race.group.getObjectByName('Stormline floodway · banks and water');
+    const g=mesh.geometry, p=g.attributes.position, f=g.attributes.stormlineFloodFlow;
+    const rows=[];
+    for(let i=0;i<f.count;i++){
+      if(f.getX(i)!==-1)continue;
+      const s=f.getY(i), {point,right}=sampleStormlineRoad('flood-street',s);
+      const side=-(p.getX(i)-point[0])*right[0]-(p.getZ(i)-point[2])*right[2];
+      assert.ok(side>24,'do not put a finish layer on the road or its inner barrier');
+      rows.push([s,f.getZ(i),p.getY(i)]);
+    }
+    assert.ok(rows.length>220,'the outside concrete slab must have independent wet-slope UVs');
+    for(let i=0;i<rows.length;i+=2){
+      const [low,high]=[rows[i],rows[i+1]];
+      assert.deepEqual([low[0],low[1],high[1]],[high[0],0,1]);
+      assert.ok(low[2]<0 && high[2]>1.59);
+      assert.ok(i===0||low[0]>rows[i-2][0]);
+    }
+    const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <color_fragment>'};
+    mesh.material.onBeforeCompile(shader);
+    assert.match(shader.fragmentShader,/vStormlineFloodFlow\.x\s*<\s*-\.5/);
+    assert.match(shader.fragmentShader,/stormlineConcreteJoint/);
+    assert.equal(shader.uniforms.atlasFloodClock.value,0,'no motion is needed to read static concrete joints');
+    assert.equal(g.groups.length,0);
+    race.update(2480,22,false,'low');
+    assert.equal(shader.uniforms.atlasFloodMotion.value,0,'low retains the existing bank appearance');
+    assert.strictEqual(mesh.geometry,g);
+  }finally{race.dispose();}
+});
+
+
+test('amber coping markers are shader-only on the dry road-facing floodwall and stable in reduced motion', () => {
+  const scene = new THREE.Scene(), race = createStormlineRaceScene(scene);
+  try {
+    race.update(2480, 17, true, 'high');
+    const mesh = race.group.getObjectByName('Stormline floodway · banks and water');
+    const g = mesh.geometry, p = g.getAttribute('position'), flow = g.getAttribute('stormlineFloodFlow');
+    const mask = g.getAttribute('stormlineFloodNearCoping');
+    assert.ok(mask?.normalized && mask.array instanceof Uint8Array);
+    assert.equal(mask.count, p.count);
+    const stripCount = 2 * (Math.ceil(stormlineRoadLength('flood-street') / 11) + 1);
+    for (let i = 0; i < mask.count; i++) {
+      assert.equal(mask.getX(i), i < stripCount ? 1 : 0);
+      if (i < stripCount) assert.equal(flow.getX(i), 0, 'no markers on water or wet outer slope');
+    }
+    const shader = { uniforms:{}, vertexShader:'#include <common>\n#include <begin_vertex>',
+      fragmentShader:'#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>' };
+    mesh.material.onBeforeCompile(shader);
+    assert.match(shader.fragmentShader,/stormlineCopingInset/);
+    assert.match(shader.fragmentShader,/stormlineCopingMarker/);
+    assert.equal(shader.uniforms.atlasFloodClock.value, 0);
+    assert.equal(shader.uniforms.atlasFloodMotion.value, 1);
+    assert.equal(g.groups.length, 0);
+    race.update(2480, 10, false, 'medium');
+    assert.equal(shader.uniforms.atlasFloodMotion.value, .6);
+    race.update(2480, 20, false, 'low');
+    assert.equal(shader.uniforms.atlasFloodMotion.value, 0);
+    assert.equal(mesh.geometry, g);
+  } finally { race.dispose(); }
+});
